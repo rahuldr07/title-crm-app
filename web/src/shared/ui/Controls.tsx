@@ -215,7 +215,7 @@ export function Radio({ label, field, className, id, card, 'aria-describedby': d
   if (!card) return <input type="radio" className={cn('tf-radio', className)} {...rest} {...name} />
   return (
     <label className={cn('tf-choice tf-choice--card', className)}>
-      <input type="radio" className="tf-choice__input" {...rest} {...name} aria-label={undefined} />
+      <input type="radio" className="tf-choice__input" {...rest} {...name} aria-label={undefined} aria-labelledby={undefined} />
       <span className="tf-choice__title">{card.title}</span>
       {card.detail ? <span className="tf-choice__detail">{card.detail}</span> : null}
     </label>

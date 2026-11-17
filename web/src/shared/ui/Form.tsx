@@ -157,7 +157,7 @@ function FieldBody({
         </label>
         {children}
         {messageId ? (
-          <div className="mt-1 text-13 text-destructive-strong" id={messageId}>
+          <div className="tf-error mt-1" id={messageId}>
             {message}
           </div>
         ) : null}
@@ -167,14 +167,10 @@ function FieldBody({
   return (
     <FieldContext value={binding}>
       <div className={cx('tf-field', className)} style={wide ? { gridColumn: '1/-1', ...style } : style}>
-        {optional ? (
-          <div className="tf-label-row">
-            <label className="tf-label" {...tag}>{label}</label>
-            <span className="tf-optional">Optional</span>
-          </div>
-        ) : (
-          <label className="tf-label" {...tag}>{label}</label>
-        )}
+        <label className="tf-label" {...tag}>
+          {label}
+          {optional ? <span className="tf-optional">Optional</span> : null}
+        </label>
         {children}
         {hint ? (
           <div className="tf-help" id={hintId}>

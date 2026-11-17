@@ -60,7 +60,7 @@ export function FieldsSection() {
             <Input field mono />
           </Field>
         </Form>
-        <Field label="Reference" optional hint="Empty: nothing is entered yet.">
+        <Field label="Reference" optional>
           <Input field placeholder="Order # or client reference" />
         </Field>
         <Field label="Cut-off time">
@@ -92,7 +92,7 @@ export function FieldsSection() {
               ['earned', 'Earned leave', '12 days left'],
             ] as const
           ).map(([k, title, detail]) => (
-            <Radio key={k} label={title} name="gallery-kind" card={{ title, detail }} checked={kind === k} onChange={() => setKind(k)} />
+            <Radio key={k} field name="gallery-kind" card={{ title, detail }} checked={kind === k} onChange={() => setKind(k)} />
           ))}
         </div>
       </Field>
