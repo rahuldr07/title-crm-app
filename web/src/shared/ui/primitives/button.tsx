@@ -3,7 +3,7 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/shared/lib/cn'
 
 const pill =
-  'flex items-center gap-2 rounded-md px-3 py-1.5 pointer-coarse:min-h-11 max-[639px]:min-h-11 text-13 font-medium text-foreground transition-[background,color] duration-130 ease-[ease] hover:bg-background aria-pressed:bg-tone-brand-soft aria-pressed:font-bold aria-pressed:text-primary aria-pressed:inset-ring aria-pressed:inset-ring-primary'
+  'flex items-center gap-2 rounded-md px-3 py-1.5 pointer-coarse:min-h-11 max-[639px]:min-h-11 text-13 font-medium text-foreground transition-[background,color] duration-130 ease-[ease] hover:bg-background aria-pressed:font-bold in-data-[look=classic]:aria-pressed:bg-tone-brand-soft in-data-[look=classic]:aria-pressed:text-primary in-data-[look=classic]:aria-pressed:inset-ring in-data-[look=classic]:aria-pressed:inset-ring-primary not-in-data-[look=classic]:aria-pressed:bg-primary not-in-data-[look=classic]:aria-pressed:text-primary-foreground not-in-data-[look=classic]:aria-pressed:hover:bg-primary'
 
 export const buttonVariants = cva('', {
   variants: {
@@ -17,7 +17,7 @@ export const buttonVariants = cva('', {
       destructive: 'tf-btn tf-btn--destructive',
       link: 'tf-btn tf-btn--link min-h-6 min-w-6',
       pill,
-      urgent: `${pill} text-destructive-strong aria-pressed:bg-tone-danger-soft aria-pressed:text-destructive-strong`,
+      urgent: `${pill} text-destructive-strong in-data-[look=classic]:aria-pressed:bg-tone-danger-soft in-data-[look=classic]:aria-pressed:text-destructive-strong not-in-data-[look=classic]:aria-pressed:text-primary-foreground`,
       eyebrow:
         'inline-flex min-h-8 items-center gap-1.5 self-start rounded-md text-13 font-semibold text-foreground transition-[color] duration-150 ease-[ease] hover:text-primary pointer-coarse:min-h-11 max-[639px]:min-h-11 min-[821px]:hidden print:hidden',
     },

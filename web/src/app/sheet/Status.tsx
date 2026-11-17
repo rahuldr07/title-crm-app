@@ -128,7 +128,7 @@ export function Bands() {
           title="Order 4821"
           sub="Searching"
           actions={<Btn variant="outline">Print</Btn>}
-          tabs={<Tabs tabs={['Open', 'Done']} value={tab} onChange={setTab} />}
+          tabs={<Tabs tabs={[['Open', 3], 'Done']} value={tab} onChange={setTab} />}
         />
       </div>
     </Section>

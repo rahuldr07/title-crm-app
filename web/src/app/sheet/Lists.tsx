@@ -21,6 +21,7 @@ import { FilterBar, StagePipeline } from '@/shared/ui/FilterBar'
 import { Field, Fields, Form } from '@/shared/ui/Form'
 import { PersonPicker } from '@/shared/ui/PersonPicker'
 import { RowActions } from '@/shared/ui/RowActions'
+import { QuickViews } from '@/shared/ui/QuickViews'
 import { Seg, Tabs } from '@/shared/ui/Tabs'
 import { Col, Row, Section } from './Frame'
 import { COUNTY_OPTIONS } from './seed'
@@ -74,6 +75,7 @@ export function Filters() {
   const [products, setProducts] = useState<string[]>([])
   const [q, setQ] = useState('')
   const [view, setView] = useState<'mine' | 'team' | 'late'>('mine')
+  const [quick, setQuick] = useState('all')
   const [tab, setTab] = useState('Details')
   const fit = (o: (typeof orders)[number]) => (!clients.length || clients.includes(o.cl)) && (!products.length || products.includes(o.pr)) && (!q || `${o.id} ${o.prop} ${o.cl}`.toLowerCase().includes(q.toLowerCase()))
   const counts = stageCounts(orders, fit)
@@ -113,6 +115,9 @@ export function Filters() {
           ['late', 'Past due', 2, 'danger'],
         ]}
       />
+      <div className="flex flex-wrap gap-2">
+        <QuickViews views={[{ key: 'all', label: 'All', count: 76 }, { key: 'mine', label: 'Mine', count: 12 }, { key: 'late', label: 'Past due', count: 3, urgent: true }]} active={quick} onPick={setQuick} />
+      </div>
       <Tabs tabs={['Details', 'Assignment', 'Quality', ['Documents', 3]]} value={tab} onChange={setTab} />
     </Section>
   )
