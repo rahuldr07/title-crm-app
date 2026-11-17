@@ -8,8 +8,8 @@ const EMAIL = 'harry.whitfield@keystoneabstract.com'
 const PASSWORD = 'titlecrm-dev'
 
 const routes = [
-  ['commitment', '/commitment'],
-  ['commitment-preview', '/commitment?tab=Preview'],
+  ['commitment', '/commitment', 'Capture'],
+  ['commitment-preview', '/commitment?tab=Preview', 'Schedule A'],
 ]
 const widths = [1440, 390]
 const themes = ['light', 'dark']
@@ -36,12 +36,13 @@ if (SAVE) mkdirSync(DIR, { recursive: true })
 const differ = []
 let total = 0
 
-for (const [name, path] of routes) {
+for (const [name, path, marker] of routes) {
   for (const width of widths) {
     for (const theme of themes) {
       await page.setViewportSize({ width, height: 900 })
       await page.goto(BASE + path, { waitUntil: 'domcontentloaded', timeout: 15_000 })
-      await page.getByRole('main').waitFor({ timeout: 10_000 })
+      await page.getByRole('main').getByRole('heading', { name: 'Commitment report' }).first().waitFor({ timeout: 10_000 })
+      await page.getByRole('main').getByText(marker, { exact: true }).first().waitFor({ timeout: 10_000 })
       await page.addStyleTag({ content: still })
       await page.evaluate((dark) => document.body.classList.toggle('dark', dark), theme === 'dark')
       await page.evaluate(() => document.fonts.ready)
@@ -52,7 +53,10 @@ for (const [name, path] of routes) {
       if (SAVE) {
         writeFileSync(new URL(file, DIR), shot)
         console.log('saved ' + file)
-      } else if (!existsSync(new URL(file, DIR)) || !shot.equals(readFileSync(new URL(file, DIR)))) {
+      } else if (!existsSync(new URL(file, DIR))) {
+        differ.push(file)
+        console.log(`missing ${file} (run --save)`)
+      } else if (!shot.equals(readFileSync(new URL(file, DIR)))) {
         differ.push(file)
         console.log('differs ' + file)
       }
