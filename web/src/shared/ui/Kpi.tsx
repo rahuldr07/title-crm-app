@@ -53,11 +53,11 @@ const GRID = [
   'grid-cols-2 @2xl:grid-cols-3',
 ] as const
 
-export function Kpis({ children, style }: { children: ReactNode; style?: CSSProperties }) {
+export function Kpis({ children, style, strip }: { children: ReactNode; style?: CSSProperties; strip?: boolean }) {
   const n = Children.toArray(children).length
   return (
     <div className="@container/kpis">
-      <div className={`grid gap-3 ${GRID[n] ?? 'grid-cols-2 @3xl:grid-cols-4'}`} style={style}>
+      <div className={strip ? 'tf-kpis--strip grid grid-flow-col' : `grid gap-3 ${GRID[n] ?? 'grid-cols-2 @3xl:grid-cols-4'}`} style={style}>
         {children}
       </div>
     </div>
@@ -76,6 +76,7 @@ export function Kpi({
   hint,
   onClick,
   pressed,
+  cap,
 }: {
   title: string
   value: ReactNode
@@ -88,6 +89,7 @@ export function Kpi({
   hint?: string
   onClick?: (() => void) | undefined
   pressed?: boolean
+  cap?: string | undefined
 }) {
   const body = (
     <>
@@ -105,14 +107,15 @@ export function Kpi({
     </>
   )
   const cls = `tf-metric tf-kpi${tone ? ` tf-kpi--${tone}` : ''}`
+  const capStyle = cap ? ({ '--kpi-cap': cap } as CSSProperties) : undefined
   return onClick ? (
     <Tip text={hint}>
-      <button type="button" className={cls} onClick={onClick} {...(pressed === undefined ? {} : { 'aria-pressed': pressed })}>
+      <button type="button" className={cls} style={capStyle} onClick={onClick} {...(pressed === undefined ? {} : { 'aria-pressed': pressed })}>
         {body}
       </button>
     </Tip>
   ) : (
-    <div className={cls}>{body}</div>
+    <div className={cls} style={capStyle}>{body}</div>
   )
 }
 
