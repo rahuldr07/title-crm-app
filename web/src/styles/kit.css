@@ -95,7 +95,7 @@
 .tf-segmented .tf-tab b[data-tone="danger"] { color: var(--destructive); }
 .tf-segmented .tf-tab[aria-selected="true"], .tf-segmented .tf-tab[aria-checked="true"] { background: var(--primary); color: var(--primary-foreground); font-weight: var(--weight-bold); box-shadow: var(--shadow-sm); }
 .tf-segmented .tf-tab[aria-checked="true"] b, .tf-segmented .tf-tab[aria-selected="true"] b { color: inherit; }
-.tf-underline-tabs { display: flex; gap: var(--space-1); border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; }
+.tf-underline-tabs { margin-bottom: var(--space-5); display: flex; gap: var(--space-1); border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; }
 .tf-board[data-edge] { mask-image: linear-gradient(to left, transparent, #000 var(--space-10)); }
 .tf-underline-tabs[data-edge]::after { content: '›' / ''; position: sticky; right: 0; align-self: center; padding-left: var(--space-4); background: linear-gradient(to right, transparent, var(--background) var(--space-3)); font-size: var(--text-lg); }
 .tf-underline-tabs .tf-tab { height: auto; padding: var(--space-2-5) var(--space-2-5); font-weight: var(--weight-regular); border-radius: var(--radius-sm) var(--radius-sm) 0 0; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; color: var(--muted-foreground); }
@@ -103,7 +103,7 @@
 .tf-underline-tabs .tf-tab:focus-visible { outline-offset: -2px; }
 .tf-underline-tabs .tf-tab[aria-selected="true"] { color: var(--primary); font-weight: var(--weight-extrabold); border-bottom-color: var(--primary); box-shadow: none; background: var(--tone-brand-soft); }
 .tf-underline-tabs .tf-tab[aria-selected="true"]:not([data-look="classic"] *) { font-weight: var(--weight-bold); background: transparent; }
-.tf-pagehead--band .tf-underline-tabs:not([data-look="classic"] *) { border-bottom: 0; }
+.tf-pagehead--band .tf-underline-tabs:not([data-look="classic"] *) { border-bottom: 0; margin-bottom: 0; }
 .tf-pagehead--band .tf-underline-tabs[data-edge]:not([data-look="classic"] *)::after { background: linear-gradient(to right, transparent, var(--hero-to) var(--space-3)); color: var(--hero-soft); }
 .tf-pagehead--band .tf-underline-tabs .tf-tab:not([data-look="classic"] *) { color: var(--hero-soft); margin-bottom: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
 .tf-pagehead--band .tf-underline-tabs .tf-tab:not([aria-selected="true"]):hover:not([data-look="classic"] *) { color: var(--hero-foreground); background: var(--hero-glass); border-bottom-color: transparent; }
