@@ -2,7 +2,7 @@ from typing import Any
 
 from tests.assignment.conftest import base, crew, served
 from tests.attendance.conftest import Someone
-from tests.flows.production import Acting, Desk, add, desk, fetch, ok, refused
+from tests.flows.production import Acting, Desk, add, desk, fetch, moved, ok, refused, seen
 from tests.flows.test_orders_staff_follow import staff, stranger
 from tests.orders.test_orders import ORDERS
 
@@ -97,3 +97,68 @@ def test_pause_without_a_mark_is_a_no_op(desk: Desk) -> None:
     holder = staff(desk, desk.holder(order, "search"))
     assert stage_of(ok(pause(holder, order)), "search")["working_since"] is None
     assert work_events(desk, order) == []
+
+
+def started(desk: Desk, stage: str = "search") -> tuple[dict[str, Any], Acting]:
+    order = add(desk.as_(desk.admin), desk.ids)
+    holder = staff(desk, desk.holder(order, stage))
+    return {**order, **ok(start(holder, order, stage))}, holder
+
+
+def stopped_with(desk: Desk, order: dict[str, Any], stage: str) -> str:
+    last = work_events(desk, order)[-1]
+    assert last["kind"] == "work_stopped"
+    assert last["data"]["stage"] == stage
+    assert stage_of(fetch(desk.as_(desk.admin), order), stage)["working_since"] is None
+    return last["data"]["reason"]
+
+
+def test_finishing_stops_work(desk: Desk) -> None:
+    order, holder = started(desk)
+    order = moved(holder, order, "wip")
+    assert stage_of(order, "search")["working_since"] is not None
+    moved(holder, order, "search_qc")
+    assert stopped_with(desk, order, "search") == "finished"
+
+
+def test_hold_stops_work_and_start_waits_for_return(desk: Desk) -> None:
+    order, holder = started(desk)
+    admin = desk.as_(desk.admin)
+    held = moved(admin, order, "hold", "Waiting on the county")
+    assert stopped_with(desk, order, "search") == "held"
+    refused(start(holder, held), 409, "orders.stage_not_current")
+    back = moved(admin, held, held["resume_status"])
+    assert stage_of(ok(start(holder, back)), "search")["working_since"] is not None
+
+
+def test_moving_back_stops_work(desk: Desk) -> None:
+    order = add(desk.as_(desk.admin), desk.ids)
+    searcher = staff(desk, desk.holder(order, "search"))
+    order = moved(searcher, moved(searcher, order, "wip"), "search_qc")
+    checker = staff(desk, desk.holder(order, "search_qc"))
+    order = {**order, **ok(start(checker, order, "search_qc"))}
+    moved(desk.as_(desk.admin), order, "search", "Needs another look")
+    assert stopped_with(desk, order, "search_qc") == "moved"
+
+
+def test_reassigning_stops_the_old_holders_work(desk: Desk) -> None:
+    order, _ = started(desk)
+    after = give(desk, order, "search", stranger(desk, order, "search"))
+    assert stage_of(after, "search")["working_since"] is None
+    assert stopped_with(desk, order, "search") == "reassigned"
+
+
+def test_unassigning_stops_work(desk: Desk) -> None:
+    order, _ = started(desk)
+    ok(desk.as_(desk.admin).post(f"{ORDERS}/{order['id']}/stages/search/unassign"))
+    assert stopped_with(desk, order, "search") == "unassigned"
+
+
+def test_cancelling_stops_work(desk: Desk) -> None:
+    order, _ = started(desk)
+    ok(
+        desk.as_(desk.admin).post(
+            f"{ORDERS}/{order['id']}/cancel", json={**seen(order), "reason": "Client withdrew"}
+        )
+    )
+    assert stopped_with(desk, order, "search") == "cancelled"

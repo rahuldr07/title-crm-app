@@ -86,6 +86,7 @@ from titlecrm.modules.orders.schemas import (
     StageAssign,
     StageUnassign,
 )
+from titlecrm.modules.orders.work import stop_marks
 from titlecrm.modules.sla import SlaCalendar, load_calendar
 
 NUMBER_PREFIX = "ORD"
@@ -304,6 +305,10 @@ async def _touch_stages(
         s.stage: s
         for s in await ctx.db.scalars(select(OrderStage).where(OrderStage.order_id == order_id))
     }
+    now_on = rules.STAGE_OF_STATUS.get(change.status)
+    for row in held.values():
+        if row.working_since is not None and row.stage is not now_on:
+            await stop_marks(ctx, [row], _stop_reason(change, row.stage))
     if paused_for:
         for row in held.values():
             if row.checkpoint_at is not None and row.status is not rules.StageStatus.FINISHED:
@@ -329,6 +334,16 @@ async def _touch_stages(
         if row.status is not rules.StageStatus.FINISHED:
             row.status = rules.StageStatus.IN_PROGRESS
             row.started_at = row.started_at or ctx.now
+
+
+def _stop_reason(change: rules.Change, stage: rules.Stage) -> rules.StopReason:
+    if stage in change.finish_stages:
+        return rules.StopReason.FINISHED
+    if change.status == rules.CANCELED:
+        return rules.StopReason.CANCELLED
+    if change.resume_status is not None:
+        return rules.StopReason.HELD
+    return rules.StopReason.MOVED
 
 
 async def _holder(
@@ -602,6 +617,8 @@ async def _place_by_hand(
             fields={"override_reason": "Say why this person takes the stage."},
         )
     before = row.assignee_id
+    if before != person.account_id:
+        await stop_marks(ctx, [row], rules.StopReason.REASSIGNED)
     write(
         ctx,
         row,
@@ -726,6 +743,7 @@ async def unassign_stage(
         raise Conflict("assignment.not_placed", "That stage has no one to take off it.")
     _check_holder(body.expected_assignee_id, row)
     before = row.assignee_id
+    await stop_marks(ctx, [row], rules.StopReason.UNASSIGNED)
     clear(row)
     await ctx.db.flush()
     await record_event(
