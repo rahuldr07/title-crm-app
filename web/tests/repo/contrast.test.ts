@@ -49,6 +49,10 @@ describe.each([
     ['--sidebar-foreground', '--sidebar', 4.5],
     ['--ink-text', '--ink', 4.5],
     ['--ink-meta', '--ink', 4.5],
+    ['--hero-foreground', '--hero-from', 4.5],
+    ['--hero-foreground', '--hero-to', 4.5],
+    ['--hero-soft', '--hero-to', 4.5],
+    ['--hero-mark', '--hero-to', 3],
   ] as const)('%s on %s meets %s:1', (fg, bg, min) => {
     expect(vars[fg], fg).toMatch(/^#[0-9a-f]{6}$/i)
     expect(vars[bg], bg).toMatch(/^#[0-9a-f]{6}$/i)

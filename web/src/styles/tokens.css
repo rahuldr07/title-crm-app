@@ -61,8 +61,18 @@ body {
   --sidebar-hover: rgb(255 255 255 / 0.08);
   --sidebar-wash: rgb(255 255 255 / 0.04);
 
-  --hero-gradient: linear-gradient(125deg, #142f57, #1f4e8c);
+  --hero-from: #0f2240;
+  --hero-to: #1f4e8c;
+  --hero: linear-gradient(115deg, var(--hero-from), var(--hero-to));
   --hero-foreground: #ffffff;
+  --hero-soft: #c9d6ea;
+  --hero-mark: #8fb4ef;
+  --hero-glass: rgb(255 255 255 / 0.1);
+  --hero-glass-line: rgb(255 255 255 / 0.26);
+  --hero-ring: #ffffff;
+  --band: color-mix(in oklab, var(--primary) 13%, var(--card));
+  --band-line: color-mix(in oklab, var(--primary) 34%, var(--card));
+  --field-h: 2.625rem;
   --alert-surface: #fff7ea;
   --alert-surface-border: #f0c58a;
 
@@ -232,7 +242,10 @@ body.dark {
   --sidebar-accent: #172c4f;
   --sidebar-border: #18263d;
   --sidebar-ring: #9cbcf2;
-  --hero-gradient: linear-gradient(125deg, #132a4d, #1d4479);
+  --hero-from: #08111f;
+  --hero-to: #173761;
+  --hero-soft: #b4c3da;
+  --hero-mark: #8fb4ef;
   --alert-surface: #231d18;
   --alert-surface-border: #5c4526;
   --chart-1: #6e98df;

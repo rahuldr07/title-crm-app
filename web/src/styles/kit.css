@@ -79,7 +79,7 @@
 :is(.tf-check, .tf-radio, .tf-switch):focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent); }
 .tf-switch:disabled { opacity: var(--disabled-opacity); cursor: not-allowed; }
 .tf-check::before, .tf-radio::before, .tf-switch::before { content: ""; position: absolute; inset: -0.1875rem; }
-.tf-hero { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4) var(--space-5); border-radius: var(--radius-xl); background: var(--hero-gradient); color: var(--hero-foreground); --ring: var(--hero-foreground); }
+.tf-hero { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4) var(--space-5); border-radius: var(--radius-xl); background: var(--hero); color: var(--hero-foreground); --ring: var(--hero-foreground); }
 .tf-hero__title { font: var(--weight-extrabold) var(--text-xl)/1.2 var(--font-heading); margin: 0; }
 .tf-btn--on-hero { background: var(--hero-foreground); color: var(--ink); }
 .tf-btn--on-hero:hover { background: color-mix(in oklab, var(--hero-foreground) 90%, var(--primary)); }
@@ -685,7 +685,7 @@ thead tr:is(:hover, :focus-within) .tf-table__hmenu, .tf-table__hmenu[aria-expan
 .tf-table--lead2 th:nth-child(2), .tf-table--lead2 td:nth-child(2) { position: sticky; left: 2.75rem; z-index: 1; width: 2.75rem; min-width: 2.75rem; padding-inline: var(--space-2); background: var(--card); }
 .tf-table--lead2 th:nth-child(3), .tf-table--lead2 td:nth-child(3) { position: sticky; left: 5.5rem; z-index: 1; background: var(--card); box-shadow: 1px 0 0 var(--border); }
 .tf-table--lead2 th:nth-child(2), .tf-table--lead2 th:nth-child(3) { z-index: 2; }
-.tf-table-wrap, .tf-table { --th-bg: color-mix(in oklab, var(--primary) 13%, var(--card)); --th-rule: color-mix(in oklab, var(--primary) 34%, var(--card)); }
+.tf-table-wrap, .tf-table { --th-bg: var(--band); --th-rule: var(--band-line); }
 .tf-table thead th:nth-child(n) { background: var(--th-bg); border-bottom-color: var(--th-rule); }
 .tf-table-wrap:has(> .tf-table--sticky):not(.tf-table-wrap--page) { background: linear-gradient(var(--th-bg) calc(2.5rem + 1px), var(--th-rule) calc(2.5rem + 1px) calc(2.5rem + 2px), var(--card) calc(2.5rem + 2px)); }
 .tf-table thead .tf-table__grip::after { background: color-mix(in oklab, var(--primary) 30%, transparent); }
