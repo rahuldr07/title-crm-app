@@ -1,5 +1,6 @@
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
+from enum import StrEnum
 from uuid import UUID, uuid7
 
 from sqlalchemy import func, select
@@ -8,6 +9,7 @@ from sqlalchemy.dialects.postgresql import insert
 from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import start_of_day
 from titlecrm.core.errors import Conflict, Invalid, NotFound, refused
+from titlecrm.core.jobs import defer
 from titlecrm.modules.attendance import rules
 from titlecrm.modules.attendance.loading import (
     compute_days,
@@ -72,6 +74,12 @@ from titlecrm.modules.staff import Colleague
 MOST_BACK_DAYS = 62
 CORRECTION_SPAN = timedelta(hours=36)
 OPEN = "That request has already been decided."
+STOP_WORK = "orders.stop_work"
+
+
+class WorkStop(StrEnum):
+    CHECKED_OUT = "checked_out"
+    SHIFT_ENDED = "shift_ended"
 
 
 def _parse_clock(value: str) -> time:
@@ -290,6 +298,19 @@ async def punch(ctx: RequestContext, body: PunchCreate) -> PunchOut:
     )
     ctx.db.add(made)
     await ctx.db.flush()
+    if ctx.user_id is not None and (body.direction is rules.Direction.OUT or latest is not None):
+        await defer(
+            ctx,
+            STOP_WORK,
+            queueing_lock=f"{STOP_WORK}:{ctx.user_id}",
+            account_id=ctx.user_id,
+            reason=WorkStop.CHECKED_OUT
+            if body.direction is rules.Direction.OUT
+            else WorkStop.SHIFT_ENDED,
+            ended_at=ctx.now
+            if body.direction is rules.Direction.OUT or latest is None
+            else latest.punched_at,
+        )
     return punch_out(made)
 
 

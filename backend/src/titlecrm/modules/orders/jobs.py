@@ -1,9 +1,10 @@
-from datetime import date
+from datetime import date, datetime
 from uuid import UUID
 
 from titlecrm.core.database import lock_assignment
 from titlecrm.core.jobs import Work, task
-from titlecrm.modules.orders import placement
+from titlecrm.modules.orders import placement, rules
+from titlecrm.modules.orders.work import stop_work_of
 
 
 @task("orders.replace_unavailable_staff", attempts=3)
@@ -24,3 +25,10 @@ async def replace_unavailable_staff(
             last=to_date,
             rules_changed=bool(rules_changed),
         )
+
+
+@task("orders.stop_work", attempts=3)
+async def stop_work(work: Work, account_id: UUID, reason: str, ended_at: datetime) -> None:
+    async with work.write() as ctx:
+        await ctx.set_command("orders.stop_work")
+        await stop_work_of(ctx, account_id, rules.StopReason(reason), ended_at)

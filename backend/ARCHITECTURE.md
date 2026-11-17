@@ -1939,7 +1939,10 @@ finished or unheld stage (`ck_order_stages_working_needs_holder`). Nobody stops 
 mark by hand; every write that takes the stage away ends it through `stop_marks()` with a
 `StopReason`: `switched` (they started another), `paused`, `finished`, `held` (the order went to an
 exception status), `moved` (it moved off the stage any other way), `cancelled`, `reassigned` and
-`unassigned`. Each start and stop is an order event (`work_started`, `work_stopped` with the stage,
+`unassigned`. Checking out queues `orders.stop_work` (attendance may not import orders), which ends
+the person's mark with `checked_out` at the check-out time; the next check-in queues it too, so a
+mark left open by someone who never checked out ends with `shift_ended`, counted only up to their
+last punch. Each start and stop is an order event (`work_started`, `work_stopped` with the stage,
 the worker, when it began and the seconds worked), so time spent is the sum of the stops and needs
 no table of its own.
 

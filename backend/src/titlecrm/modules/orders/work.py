@@ -1,4 +1,5 @@
 from collections.abc import Iterable
+from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import select
@@ -13,8 +14,12 @@ from titlecrm.modules.orders.schemas import OrderOut
 
 
 async def stop_marks(
-    ctx: RequestContext, rows: Iterable[OrderStage], reason: rules.StopReason
+    ctx: RequestContext,
+    rows: Iterable[OrderStage],
+    reason: rules.StopReason,
+    at: datetime | None = None,
 ) -> None:
+    ended = at or ctx.now
     for row in rows:
         since = row.working_since
         if since is None:
@@ -29,10 +34,22 @@ async def stop_marks(
                 "reason": reason.value,
                 "worker_id": str(row.assignee_id),
                 "started_at": since.isoformat(),
-                "seconds": max(0, int((ctx.now - since).total_seconds())),
+                "ended_at": ended.isoformat(),
+                "seconds": max(0, int((ended - since).total_seconds())),
             },
         )
     await ctx.db.flush()
+
+
+async def stop_work_of(
+    ctx: RequestContext, account: UUID, reason: rules.StopReason, at: datetime
+) -> None:
+    rows = await ctx.db.scalars(
+        select(OrderStage)
+        .where(OrderStage.assignee_id == account, OrderStage.working_since.is_not(None))
+        .with_for_update()
+    )
+    await stop_marks(ctx, list(rows), reason, at)
 
 
 async def start_work(ctx: RequestContext, order_id: UUID, stage: rules.Stage) -> OrderOut:

@@ -1,7 +1,10 @@
 from typing import Any
 
+import pytest
+
 from tests.assignment.conftest import base, crew, served
 from tests.attendance.conftest import Someone
+from tests.conftest import run_jobs
 from tests.flows.production import Acting, Desk, add, desk, fetch, moved, ok, refused, seen
 from tests.flows.test_orders_staff_follow import staff, stranger
 from tests.orders.test_orders import ORDERS
@@ -162,3 +165,36 @@ def test_cancelling_stops_work(desk: Desk) -> None:
         )
     )
     assert stopped_with(desk, order, "search") == "cancelled"
+
+
+PUNCH = "/api/attendance/punch"
+
+
+def punched(desk: Desk, who: Someone, direction: str) -> dict[str, Any]:
+    return ok(desk.as_(who).post(PUNCH, json={"direction": direction}), 201)
+
+
+@pytest.mark.usefixtures("jobs")
+async def test_checking_out_stops_work(desk: Desk) -> None:
+    order, _ = started(desk)
+    worker = desk.holder(order, "search")
+    punched(desk, worker, "in")
+    punched(desk, worker, "out")
+    await run_jobs(desk.engine)
+    assert stopped_with(desk, order, "search") == "checked_out"
+
+
+@pytest.mark.usefixtures("jobs")
+async def test_a_mark_left_open_ends_at_the_last_punch_on_the_next_check_in(desk: Desk) -> None:
+    order = add(desk.as_(desk.admin), desk.ids)
+    worker = desk.holder(order, "search")
+    punched(desk, worker, "in")
+    out = punched(desk, worker, "out")
+    await run_jobs(desk.engine)
+    ok(start(staff(desk, worker), order))
+    punched(desk, worker, "in")
+    await run_jobs(desk.engine)
+    assert stopped_with(desk, order, "search") == "shift_ended"
+    last = work_events(desk, order)[-1]
+    assert last["data"]["ended_at"] == out["punched_at"].replace("Z", "+00:00")
+    assert last["data"]["seconds"] == 0
