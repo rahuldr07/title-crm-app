@@ -90,3 +90,11 @@ export function Tabs<T extends string>({
     </Root>
   )
 }
+
+export function TabPanel({ tab, children }: { tab: string; children: ReactNode }) {
+  return (
+    <div key={tab} role="tabpanel" aria-label={tab} className="animate-[tf-fade-in_200ms_var(--ease-out)]">
+      <InsideTabs value>{children}</InsideTabs>
+    </div>
+  )
+}

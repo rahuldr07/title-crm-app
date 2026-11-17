@@ -1,5 +1,5 @@
 import { useProducts } from '@/domain/clients/clientBook'
-import { standingOf } from '@/domain/orders/orderState'
+import { orderState, standingOf } from '@/domain/orders/orderState'
 import { ownerOf } from '@/domain/orders/ordersFilter'
 import { whoName } from '@/domain/people/roster'
 import { useGo } from '@/shared/hooks/useGo'
@@ -42,6 +42,7 @@ export function DashboardBoard({
   const shown = boardOrders(orders, board, chosen)
   const rows: DataRow[] = dashRows(shown, stageName).map(({ o, sent, age }) => ({
     id: o.id,
+    ...(orderState(o) === 'late' ? { className: 'is-late' } : {}),
     onClick: () => navigate({ to: '/orders/$orderId', params: { orderId: o.id } }),
     c: [
       {

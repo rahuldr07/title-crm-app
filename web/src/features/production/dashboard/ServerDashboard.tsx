@@ -37,6 +37,7 @@ export function ServerDashboard() {
   return (
     <>
       <PageHead
+        band
         title="Dashboard"
         actions={
           <>
@@ -46,65 +47,64 @@ export function ServerDashboard() {
             <Btn onClick={() => navigate({ to: '/orders/new' })}>New order</Btn>
           </>
         }
+        figures={
+          d && !unread ? (
+            <Kpis strip>
+              <Kpi
+                title="Past due"
+                icon="alert"
+                value={d.past_due}
+                tone={d.past_due ? 'bad' : undefined}
+                detail={d.past_due ? 'client already owed an explanation' : 'nothing overdue'}
+                detailTone={d.past_due ? 'bad' : 'ok'}
+                hint="Show the orders that are already late"
+                pressed={board === 'late'}
+                onClick={() => pick('late')}
+              />
+              <Kpi
+                title="Due within 4h"
+                icon="clock"
+                value={d.due_within_4h}
+                tone={d.due_within_4h ? 'warn' : undefined}
+                detail={d.at_risk ? `${d.at_risk} at risk of missing their promise` : 'act now to stay on time'}
+                detailTone="warn"
+                hint="Show the orders with less than four hours left"
+                pressed={board === 'soon'}
+                onClick={() => pick('soon')}
+              />
+              <Kpi
+                title="Open orders"
+                icon="list"
+                value={d.open_orders}
+                detail={`${d.throughput.received_today} received today`}
+                hint="Show everything still moving"
+                pressed={board === 'open'}
+                onClick={() => pick('open')}
+              />
+              <Kpi
+                title="On time · 30d"
+                icon="check"
+                value={pctText(ot?.pct ?? null)}
+                tone={ot?.meets === false ? 'warn' : undefined}
+                detail={ot?.pct === null ? `nothing delivered yet · target ${ot.target}%` : `target ${ot?.target}% · ${ot?.late} late of ${ot?.total}`}
+                detailTone={ot?.meets === false ? 'warn' : 'ok'}
+                hint="Delivered inside the promise over the last thirty days"
+              />
+            </Kpis>
+          ) : undefined
+        }
       />
 
       {unread || !d ? (
         <Banner tone="danger" title="The dashboard could not be read from the server">
           Reload to try again. The figures below are left out rather than guessed.
         </Banner>
-      ) : (
-        <>
-          <Kpis>
-            <Kpi
-              title="Past due"
-              icon="alert"
-              value={d.past_due}
-              tone={d.past_due ? 'bad' : undefined}
-              detail={d.past_due ? 'client already owed an explanation' : 'nothing overdue'}
-              detailTone={d.past_due ? 'bad' : 'ok'}
-              hint="Show the orders that are already late"
-              pressed={board === 'late'}
-              onClick={() => pick('late')}
-            />
-            <Kpi
-              title="Due within 4h"
-              icon="clock"
-              value={d.due_within_4h}
-              tone={d.due_within_4h ? 'warn' : undefined}
-              detail={d.at_risk ? `${d.at_risk} at risk of missing their promise` : 'act now to stay on time'}
-              detailTone="warn"
-              hint="Show the orders with less than four hours left"
-              pressed={board === 'soon'}
-              onClick={() => pick('soon')}
-            />
-            <Kpi
-              title="Open orders"
-              icon="list"
-              value={d.open_orders}
-              detail={`${d.throughput.received_today} received today`}
-              hint="Show everything still moving"
-              pressed={board === 'open'}
-              onClick={() => pick('open')}
-            />
-            <Kpi
-              title="On time · 30d"
-              icon="check"
-              value={pctText(ot?.pct ?? null)}
-              tone={ot?.meets === false ? 'warn' : undefined}
-              detail={ot?.pct === null ? `nothing delivered yet · target ${ot.target}%` : `target ${ot?.target}% · ${ot?.late} late of ${ot?.total}`}
-              detailTone={ot?.meets === false ? 'warn' : 'ok'}
-              hint="Delivered inside the promise over the last thirty days"
-            />
-          </Kpis>
-
-          {d.money && book.caps.priced ? (
-            <Kpis>
-              <Kpi title="Open value" value={usd(d.money.open_value)} detail="fees on orders still open" />
-              <Kpi title="Delivered this week" value={usd(d.money.delivered_week_value)} detail="fees on orders sent since Monday" />
-            </Kpis>
-          ) : null}
-        </>
-      )}
+      ) : d.money && book.caps.priced ? (
+        <Kpis>
+          <Kpi title="Open value" value={usd(d.money.open_value)} detail="fees on orders still open" />
+          <Kpi title="Delivered this week" value={usd(d.money.delivered_week_value)} detail="fees on orders sent since Monday" />
+        </Kpis>
+      ) : null}
 
       <DashboardBoard
         orders={orders}

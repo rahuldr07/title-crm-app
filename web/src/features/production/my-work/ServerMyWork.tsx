@@ -1,4 +1,5 @@
 import { useGo } from '@/shared/hooks/useGo'
+import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Card, CardHead } from '@/shared/ui/Card'
 import { CopyButton } from '@/shared/ui/CopyButton'
@@ -22,7 +23,8 @@ import { useAttendanceBook } from '@/domain/attendance/attendanceBook'
 import { ServerMyMonth } from './ServerMyMonth'
 import { ServerLeaveLeft } from './ServerLeaveLeft'
 import { greeting } from './myDay'
-import { statusWords, summarise, workedFirst } from './serverQueue'
+import { isBehind, statusWords, summarise, workedFirst } from './serverQueue'
+import { WorkingNow } from './WorkingNow'
 
 function When({ at, now }: { at: string | null; now: Date }) {
   if (!at) return <span>—</span>
@@ -54,10 +56,14 @@ export function ServerMyWork() {
   const open = (number: string) => navigate({ to: '/orders/$orderId', params: { orderId: number } })
   const worked = (i: (typeof items)[number]) => !!propertyOf(i.number)?.srv?.stages.some((s) => s.stage === i.stage && s.workingSince)
   const queue = workedFirst(q.open, worked)
+  const noRecord = attendance.server && attendance.noRecord
+  const working = queue.find(worked)
+  const nowOrder = working ? propertyOf(working.number) : undefined
 
   return (
     <>
       <PageHead
+        band
         title={`Good ${greeting(now.getHours())}, ${me.n.split(' ')[0]}`}
         sub={[stages.join(' · '), target == null ? '' : `target ${target} a day`].filter(Boolean).join(' · ') || undefined}
         actions={
@@ -70,30 +76,39 @@ export function ServerMyWork() {
             </Btn>
           </>
         }
+        figures={
+          <Kpis strip>
+            <Kpi title="To do" icon="target" value={q.open.length} detail={q.open.length ? 'stages waiting on you' : 'nothing waiting'} />
+            <Kpi
+              title="Behind"
+              icon="alert"
+              value={q.behind}
+              valueTone={q.behind ? 'bad' : 'ok'}
+              tone={q.behind ? 'bad' : undefined}
+              detail="past their checkpoint"
+            />
+            <Kpi title="Finished" icon="check" value={q.done} valueTone="ok" detail="of the stages planned for today" />
+            <Kpi
+              title="Today’s load"
+              value={target == null ? load : `${load} / ${target}`}
+              detail={target == null ? 'no daily target set' : `${Math.max(0, target - load)} more fit today`}
+            />
+          </Kpis>
+        }
       />
 
       <div className="flex flex-col gap-4">
-        {attendance.server ? <PunchStrip /> : null}
-
-        <Kpis>
-          <Kpi title="To do" icon="target" value={q.open.length} detail={q.open.length ? 'stages waiting on you' : 'nothing waiting'} />
-          <Kpi
-            title="Behind"
-            icon="alert"
-            value={q.behind}
-            valueTone={q.behind ? 'bad' : 'ok'}
-            tone={q.behind ? 'bad' : undefined}
-            detail="past their checkpoint"
-          />
-          <Kpi title="Finished" icon="check" value={q.done} valueTone="ok" detail="of the stages planned for today" />
-          <Kpi
-            title="Today’s load"
-            value={target == null ? load : `${load} / ${target}`}
-            detail={target == null ? 'no daily target set' : `${Math.max(0, target - load)} more fit today`}
-          />
-        </Kpis>
+        {noRecord ? (
+          <Banner tone="warning" title="Your account has no staff record">
+            There is no time clock, month or leave book for it. A company admin can link one under Company, Staff.
+          </Banner>
+        ) : attendance.server ? (
+          <PunchStrip />
+        ) : null}
 
         <Fault text={work.isError ? 'Your queue could not be read from the server. Reload to try again.' : null} />
+
+        {working && nowOrder ? <WorkingNow order={nowOrder} stage={working.stage} checkpoint={working.checkpoint_at} onOpen={() => open(working.number)} /> : null}
 
         <Card>
           <CardHead title={`Your queue · ${q.open.length} to do`} actions={<span className="text-13">Your status (working or idle) is visible to QC and your lead.</span>} />
@@ -109,7 +124,7 @@ export function ServerMyWork() {
               const o = propertyOf(i.number)
               return {
                 id: `${i.order_id}-${i.stage}`,
-                ...(worked(i) ? { className: 'is-flagged' } : {}),
+                ...(isBehind(i, now) || worked(i) ? { className: [isBehind(i, now) && 'is-late', worked(i) && 'is-flagged'].filter(Boolean).join(' ') } : {}),
                 onClick: () => open(i.number),
                 label: `Open order ${i.number}`,
                 search: [i.number, o?.prop ?? '', o?.co ?? ''].join(' '),
@@ -139,7 +154,7 @@ export function ServerMyWork() {
         <WorkDesk othersOnly />
 
         <div className="grid items-start gap-4 min-[900px]:grid-cols-2">
-          <ServerMyMonth />
+          {noRecord ? null : <ServerMyMonth />}
           <ServerLeaveLeft />
         </div>
       </div>

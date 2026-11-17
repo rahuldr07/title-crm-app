@@ -138,6 +138,7 @@ function Intake() {
   return (
     <>
       <PageHead
+        band
         title="Order intake"
         sub={mailboxAddress(tenant.name)}
         actions={
@@ -152,14 +153,16 @@ function Intake() {
             <Btn onClick={() => navigate({ to: '/orders/new' })}>＋ Manual order</Btn>
           </>
         }
+        figures={
+          waiting.length ? (
+            <div className="flex flex-wrap gap-2">
+              <QuickViews views={views} active={kind} onPick={setKind} />
+            </div>
+          ) : undefined
+        }
       />
 
       <Fault text={fault} />
-      {waiting.length ? (
-        <div className="mb-3 flex flex-wrap gap-2">
-          <QuickViews views={views} active={kind} onPick={setKind} />
-        </div>
-      ) : null}
       {mails.length ? (
         mails.map((m) => <MailCard key={m.s} m={m} kept={handled[orderNoOf(m)] === 'kept'} made={orderFromMail(handled[orderNoOf(m)])} onHandle={(how) => handle(m, how)} />)
       ) : (

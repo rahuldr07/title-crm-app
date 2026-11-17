@@ -63,7 +63,7 @@ function MyPerformance() {
   if (!allowed) {
     return (
       <>
-        <PageHead title="How I’m doing" />
+        <PageHead band title="How I’m doing" />
         <Card padded className="max-w-155">
           <Banner
             tone="warning"
@@ -142,6 +142,7 @@ function MyPerformance() {
   return (
     <>
       <PageHead
+        band
         title="How I’m doing"
         sub={`${me.dep.map(stageName).join(' · ') || 'no department'} · ${range.label}`}
         actions={
@@ -149,120 +150,122 @@ function MyPerformance() {
             My profile
           </Btn>
         }
+        figures={
+          <Kpis strip>
+            <Kpi
+              title="Today"
+              icon="check"
+              value={
+                <span className={me.cap && today.done >= me.cap ? 'text-success-strong' : undefined}>
+                  {today.done} of {me.cap}
+                </span>
+              }
+              detail={today.onDesk ? `finished · ${today.onDesk} still in your queue` : 'finished · queue clear'}
+              hint="Your queue"
+              onClick={() => navigate({ to: '/mywork' })}
+            />
+            <Kpi
+              title="Your score"
+              icon="star"
+              value={
+                qcLog.isPending ? (
+                  <SkeletonValue />
+                ) : mineAvg !== null ? (
+                  <span className="text-success-strong">{mineAvg.toFixed(2)}</span>
+                ) : (
+                  '—'
+                )
+              }
+              detail={
+                qcLog.isPending ? (
+                  <SkeletonText className="w-4/5" />
+                ) : mineAvg === null || !spread ? (
+                  'out of 5'
+                ) : mineAvg < spread.lo ? (
+                  'out of 5 — just below the usual range here'
+                ) : mineAvg > spread.hi ? (
+                  'out of 5 — at the top of the range here'
+                ) : (
+                  'out of 5 — in line with everyone here'
+                )
+              }
+              hint={
+                spread
+                  ? `Everyone here averages ${spread.lo.toFixed(2)} to ${spread.hi.toFixed(2)} across the full log`
+                  : 'The average of every rating in range'
+              }
+              onClick={() => showChecks('all')}
+            />
+            <Kpi
+              title="Checked"
+              icon="eye"
+              value={qcLog.isPending ? <SkeletonValue /> : rows.length}
+              detail="pieces of your work a colleague reviewed"
+              hint="Every check in range"
+              onClick={() => showChecks('all')}
+            />
+            <Kpi
+              title="No issues"
+              icon="shield"
+              value={qcLog.isPending ? <SkeletonValue /> : <span className={clean ? 'text-success-strong' : undefined}>{clean}</span>}
+              detail={
+                qcLog.isPending ? (
+                  <SkeletonText className="w-4/5" />
+                ) : (
+                  rows.length ? `${Math.round((clean / rows.length) * 100)}% of the checks` : 'nothing checked yet'
+                )
+              }
+              hint="The ones with nothing raised"
+              onClick={() => showChecks('clean')}
+            />
+            <Kpi
+              title="Repeats"
+              icon="repeat"
+              value={
+                qcLog.isPending ? (
+                  <SkeletonValue />
+                ) : (
+                  <span className={habits.length ? 'text-warning-strong' : undefined}>{habits.length}</span>
+                )
+              }
+              tone={habits.length ? 'warn' : undefined}
+              detail={
+                qcLog.isPending ? (
+                  <SkeletonText className="w-4/5" />
+                ) : habits.length ? (
+                  'the same issue more than once'
+                ) : rows.length ? (
+                  'nothing came up twice'
+                ) : (
+                  'nothing checked yet'
+                )
+              }
+              hint="The ones worth changing a habit for"
+              onClick={showHabits}
+            />
+            <Kpi
+              title="On time"
+              icon="clock"
+              value={history.isPending ? <SkeletonValue /> : t ? `${t.onBudget}%` : '—'}
+              tone={t && t.vsPeers < -5 ? 'warn' : undefined}
+              detail={
+                history.isPending ? (
+                  <SkeletonText className="w-4/5" />
+                ) : t ? (
+                  `of your work — ${t.onBudget - t.expected >= 0 ? '+' : '−'}${Math.abs(t.onBudget - t.expected)} pts against others doing the same (${t.expected}%)`
+                ) : (
+                  'no timed work in range'
+                )
+              }
+              hint="How often you finish inside the time allowed for the stage"
+              onClick={can('assign') && dept ? () => focusSection('mfDept') : budgetHelp}
+            />
+          </Kpis>
+        }
       />
 
       <RangeBar id="mf" value={rangeState} onChange={setRangeState} zone={TZ2} />
 
-      <Kpis>
-        <Kpi
-          title="Today"
-          icon="check"
-          value={
-            <span className={me.cap && today.done >= me.cap ? 'text-success-strong' : undefined}>
-              {today.done} of {me.cap}
-            </span>
-          }
-          detail={today.onDesk ? `finished · ${today.onDesk} still in your queue` : 'finished · queue clear'}
-          hint="Your queue"
-          onClick={() => navigate({ to: '/mywork' })}
-        />
-        <Kpi
-          title="Your score"
-          icon="star"
-          value={
-            qcLog.isPending ? (
-              <SkeletonValue />
-            ) : mineAvg !== null ? (
-              <span className="text-success-strong">{mineAvg.toFixed(2)}</span>
-            ) : (
-              '—'
-            )
-          }
-          detail={
-            qcLog.isPending ? (
-              <SkeletonText className="w-4/5" />
-            ) : mineAvg === null || !spread ? (
-              'out of 5'
-            ) : mineAvg < spread.lo ? (
-              'out of 5 — just below the usual range here'
-            ) : mineAvg > spread.hi ? (
-              'out of 5 — at the top of the range here'
-            ) : (
-              'out of 5 — in line with everyone here'
-            )
-          }
-          hint={
-            spread
-              ? `Everyone here averages ${spread.lo.toFixed(2)} to ${spread.hi.toFixed(2)} across the full log`
-              : 'The average of every rating in range'
-          }
-          onClick={() => showChecks('all')}
-        />
-        <Kpi
-          title="Checked"
-          icon="eye"
-          value={qcLog.isPending ? <SkeletonValue /> : rows.length}
-          detail="pieces of your work a colleague reviewed"
-          hint="Every check in range"
-          onClick={() => showChecks('all')}
-        />
-        <Kpi
-          title="No issues"
-          icon="shield"
-          value={qcLog.isPending ? <SkeletonValue /> : <span className={clean ? 'text-success-strong' : undefined}>{clean}</span>}
-          detail={
-            qcLog.isPending ? (
-              <SkeletonText className="w-4/5" />
-            ) : (
-              rows.length ? `${Math.round((clean / rows.length) * 100)}% of the checks` : 'nothing checked yet'
-            )
-          }
-          hint="The ones with nothing raised"
-          onClick={() => showChecks('clean')}
-        />
-        <Kpi
-          title="Repeats"
-          icon="repeat"
-          value={
-            qcLog.isPending ? (
-              <SkeletonValue />
-            ) : (
-              <span className={habits.length ? 'text-warning-strong' : undefined}>{habits.length}</span>
-            )
-          }
-          tone={habits.length ? 'warn' : undefined}
-          detail={
-            qcLog.isPending ? (
-              <SkeletonText className="w-4/5" />
-            ) : habits.length ? (
-              'the same issue more than once'
-            ) : rows.length ? (
-              'nothing came up twice'
-            ) : (
-              'nothing checked yet'
-            )
-          }
-          hint="The ones worth changing a habit for"
-          onClick={showHabits}
-        />
-        <Kpi
-          title="On time"
-          icon="clock"
-          value={history.isPending ? <SkeletonValue /> : t ? `${t.onBudget}%` : '—'}
-          tone={t && t.vsPeers < -5 ? 'warn' : undefined}
-          detail={
-            history.isPending ? (
-              <SkeletonText className="w-4/5" />
-            ) : t ? (
-              `of your work — ${t.onBudget - t.expected >= 0 ? '+' : '−'}${Math.abs(t.onBudget - t.expected)} pts against others doing the same (${t.expected}%)`
-            ) : (
-              'no timed work in range'
-            )
-          }
-          hint="How often you finish inside the time allowed for the stage"
-          onClick={can('assign') && dept ? () => focusSection('mfDept') : budgetHelp}
-        />
-      </Kpis>
 
       {!qcLog.isPending && !loading && !rows.length ? (
         <>

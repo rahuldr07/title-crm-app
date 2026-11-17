@@ -228,7 +228,7 @@ function MyWork() {
   if (!me.dep.length && !open.length)
     return (
       <>
-        <PageHead title={`Good ${greeting(now().getHours())}, ${me.n.split(' ')[0]}`} sub="No department" />
+        <PageHead band title={`Good ${greeting(now().getHours())}, ${me.n.split(' ')[0]}`} sub="No department" />
         <Banner tone="info" title="You are not in a department, so no stages come to you" action={can('people') ? <Btn onClick={() => navigate({ to: '/company', search: { tab: 'Staff' } })}>Open Staff</Btn> : undefined}>
           The engine gives work only to people in a department. Add yourself to one under Company › Staff to get a queue and a daily target here.
         </Banner>
@@ -238,6 +238,7 @@ function MyWork() {
   return (
     <>
       <PageHead
+        band
         title={`Good ${greeting(now().getHours())}, ${me.n.split(' ')[0]}`}
         sub={`${me.dep.map(stageName).join(' · ') || 'No department'} · target ${me.cap} a day`}
         actions={
@@ -258,6 +259,37 @@ function MyWork() {
               My profile
             </Btn>
           </>
+        }
+        figures={
+                <Kpis strip>
+                  <Kpi
+                    title="Finished today"
+                    icon="check"
+                    value={wk.done}
+                    valueTone="ok"
+                    detail={wk.given ? `${wk.pct}% of ${wk.given} given today` : 'nothing given today'}
+                    hint="What you finished"
+                    onClick={myDone}
+                  />
+                  <Kpi
+                    title="Running late"
+                    icon="alert"
+                    value={risky.length}
+                    valueTone={risky.length ? 'bad' : 'ok'}
+                    tone={risky.length ? 'bad' : undefined}
+                    detail="past a checkpoint"
+                    hint="Which ones, and by how much"
+                    onClick={myLate}
+                  />
+                  <Kpi
+                    title="Room left today"
+                    icon="target"
+                    value={away ? '—' : wk.room}
+                    detail={away ? 'you are on leave today' : `of ${me.cap} · ${wk.carried} carried in, ${wk.given} new`}
+                    hint="How the target is set"
+                    onClick={myCapacity}
+                  />
+                </Kpis>
         }
       />
 
@@ -288,35 +320,6 @@ function MyWork() {
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 max-[559px]:contents min-[1500px]:grid-cols-[minmax(0,1fr)_340px]">
           <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 max-[559px]:contents">
             <MyQueue open={open} done={wk.done} />
-            <Kpis>
-              <Kpi
-                title="Finished today"
-                icon="check"
-                value={wk.done}
-                valueTone="ok"
-                detail={wk.given ? `${wk.pct}% of ${wk.given} given today` : 'nothing given today'}
-                hint="What you finished"
-                onClick={myDone}
-              />
-              <Kpi
-                title="Running late"
-                icon="alert"
-                value={risky.length}
-                valueTone={risky.length ? 'bad' : 'ok'}
-                tone={risky.length ? 'bad' : undefined}
-                detail="past a checkpoint"
-                hint="Which ones, and by how much"
-                onClick={myLate}
-              />
-              <Kpi
-                title="Room left today"
-                icon="target"
-                value={away ? '—' : wk.room}
-                detail={away ? 'you are on leave today' : `of ${me.cap} · ${wk.carried} carried in, ${wk.given} new`}
-                hint="How the target is set"
-                onClick={myCapacity}
-              />
-            </Kpis>
             {wk.done ? <FinishedToday finished={finished} done={wk.done} /> : null}
             <YourUpdatesCard updates={myUpdates} onAdd={addUpdate} />
           </div>

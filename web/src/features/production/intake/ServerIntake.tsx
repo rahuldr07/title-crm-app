@@ -214,9 +214,23 @@ export function ServerIntake() {
   return (
     <>
       <PageHead
+        band
         title="Order intake"
         sub={`${waiting} waiting`}
         actions={<Btn variant="outline" onClick={() => navigate({ to: '/orders/new' })}>Manual order</Btn>}
+        figures={
+          <div className="flex flex-wrap gap-2">
+            <QuickViews
+              views={[
+                { key: 'waiting', label: 'Waiting', count: waiting },
+                { key: 'created', label: 'Created' },
+                { key: 'dismissed', label: 'Dismissed' },
+              ]}
+              active={view}
+              onPick={(k) => setView(k as View)}
+            />
+          </div>
+        }
       />
       <Card padded className="mb-4">
         <div className="text-13">Forward or CC client order emails to</div>
@@ -227,17 +241,6 @@ export function ServerIntake() {
         <Note top={8}>Each email becomes a draft below. Nothing becomes an order until a person presses Create order.</Note>
       </Card>
       <Fault text={fault ?? (failed ? 'The drafts could not be read from the server. Reload to try again.' : null)} />
-      <div className="mb-3 flex flex-wrap gap-2">
-        <QuickViews
-          views={[
-            { key: 'waiting', label: 'Waiting', count: waiting },
-            { key: 'created', label: 'Created' },
-            { key: 'dismissed', label: 'Dismissed' },
-          ]}
-          active={view}
-          onPick={(k) => setView(k as View)}
-        />
-      </div>
       {loading ? <Note top={12}>Loading the drafts.</Note> : null}
       {capped ? <Note bottom={12}>Showing the newest 200 of each kind.</Note> : null}
       {shown.map((d) => (

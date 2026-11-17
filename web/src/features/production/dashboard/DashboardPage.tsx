@@ -149,6 +149,7 @@ function Dashboard() {
   return (
     <>
       <PageHead
+        band
         title="Dashboard"
         actions={
           <>
@@ -158,73 +159,69 @@ function Dashboard() {
             <Btn onClick={() => navigate({ to: '/orders/new' })}>New order</Btn>
           </>
         }
+        figures={
+          <Kpis strip>
+            <Kpi
+              title="Past due"
+              icon="alert"
+              value={overdue.length}
+              tone={overdue.length ? 'bad' : undefined}
+              detail={overdue.length ? 'owe the client a reason' : 'nothing overdue'}
+              detailTone={overdue.length ? 'bad' : 'ok'}
+              hint="Show the orders that are already late"
+              pressed={board === 'late'}
+              onClick={() => pick('late')}
+            />
+            <Kpi
+              title="Due within 4h"
+              icon="clock"
+              value={atRisk}
+              tone={atRisk ? 'warn' : undefined}
+              detail="act now"
+              detailTone="warn"
+              hint="Show the orders with less than four hours left"
+              pressed={board === 'soon'}
+              onClick={() => pick('soon')}
+            />
+            <Kpi
+              title="Open orders"
+              icon="list"
+              value={open}
+              detail={earlier ? `${earlier} from earlier days` : 'all from today'}
+              hint="Show everything still moving"
+              pressed={board === 'open'}
+              onClick={() => pick('open')}
+            />
+            <Kpi
+              title="Unassigned"
+              icon="swap"
+              value={unassigned}
+              detail="stages need a person"
+              hint="Open Assignment › Exceptions"
+              onClick={() => navigate({ to: '/assign', search: { tab: 'Exceptions' } })}
+            />
+            <Kpi
+              title="On time · 30d"
+              icon="check"
+              value={otLoading ? <SkeletonValue /> : ot.pct === null ? '—' : ot.pct.toFixed(1) + '%'}
+              tone={!otLoading && ot.pct !== null && ot.pct < ONTIMETARGET ? 'warn' : undefined}
+              detail={`target ${ONTIMETARGET}%`}
+              detailTone={ot.pct !== null && ot.pct < ONTIMETARGET ? 'warn' : 'ok'}
+              hint="What was late, and where it went over"
+              onClick={otLoading ? undefined : openOnTime}
+            />
+          </Kpis>
+        }
       />
 
-
-      <div className="flex flex-col">
-      <Kpis>
-        <Kpi
-          title="Past due"
-          icon="alert"
-          value={overdue.length}
-          tone={overdue.length ? 'bad' : undefined}
-          detail={overdue.length ? 'owe the client a reason' : 'nothing overdue'}
-          detailTone={overdue.length ? 'bad' : 'ok'}
-          hint="Show the orders that are already late"
-          pressed={board === 'late'}
-          onClick={() => pick('late')}
-        />
-        <Kpi
-          title="Due within 4h"
-          icon="clock"
-          value={atRisk}
-          tone={atRisk ? 'warn' : undefined}
-          detail="act now"
-          detailTone="warn"
-          hint="Show the orders with less than four hours left"
-          pressed={board === 'soon'}
-          onClick={() => pick('soon')}
-        />
-        <Kpi
-          title="Open orders"
-          icon="list"
-          value={open}
-          detail={earlier ? `${earlier} from earlier days` : 'all from today'}
-          hint="Show everything still moving"
-          pressed={board === 'open'}
-          onClick={() => pick('open')}
-        />
-        <Kpi
-          title="Unassigned"
-          icon="swap"
-          value={unassigned}
-          detail="stages need a person"
-          hint="Open Assignment › Exceptions"
-          onClick={() => navigate({ to: '/assign', search: { tab: 'Exceptions' } })}
-        />
-        <Kpi
-          title="On time · 30d"
-          icon="check"
-          value={otLoading ? <SkeletonValue /> : ot.pct === null ? '—' : ot.pct.toFixed(1) + '%'}
-          tone={!otLoading && ot.pct !== null && ot.pct < ONTIMETARGET ? 'warn' : undefined}
-          detail={`target ${ONTIMETARGET}%`}
-          detailTone={ot.pct !== null && ot.pct < ONTIMETARGET ? 'warn' : 'ok'}
-          hint="What was late, and where it went over"
-          onClick={otLoading ? undefined : openOnTime}
-        />
-      </Kpis>
-
-      <div className="max-[639px]:-order-1 max-[639px]:mb-4">
-        <DashboardBoard
-          orders={orders}
-          board={board}
-          counts={counts}
-          chosen={chosen}
-          onToggle={(code) => setChosen((c) => (c.includes(code) ? c.filter((x) => x !== code) : [...c, code]))}
-          onClear={() => setChosen([])}
-        />
-      </div>
-      </div>
+      <DashboardBoard
+        orders={orders}
+        board={board}
+        counts={counts}
+        chosen={chosen}
+        onToggle={(code) => setChosen((c) => (c.includes(code) ? c.filter((x) => x !== code) : [...c, code]))}
+        onClear={() => setChosen([])}
+      />
 
       <div className="mt-6" />
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 min-[1100px]:grid-cols-2">

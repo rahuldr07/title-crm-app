@@ -3,7 +3,7 @@ import { useGo } from '@/shared/hooks/useGo'
 import { PageHead } from '@/shared/ui/PageHead'
 import { Fault } from '@/shared/ui/Fault'
 import { useRefusal } from '@/shared/hooks/useRefusal'
-import { Tabs } from '@/shared/ui/Tabs'
+import { TabPanel, Tabs } from '@/shared/ui/Tabs'
 import { WorkDesk } from '@/shared/ui/WorkDesk'
 import { Btn } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
@@ -43,6 +43,7 @@ export function ServerAssignment() {
   return (
     <>
       <PageHead
+        band
         title="Assignment"
         sub={`${waiting} need a person`}
         actions={
@@ -50,9 +51,10 @@ export function ServerAssignment() {
             Re-run
           </Btn>
         }
+        tabs={<Tabs tabs={[['Exceptions', waiting || null], 'Capacity', 'Desk']} value={tab} onChange={setTab} />}
       />
       <Fault text={fault} />
-      <Tabs tabs={[['Exceptions', waiting || null], 'Capacity', 'Desk']} value={tab} onChange={setTab}>
+      <TabPanel tab={tab}>
         {tab === 'Exceptions' ? (
           exceptions.isPending ? (
             <Note>Loading exceptions.</Note>
@@ -76,7 +78,7 @@ export function ServerAssignment() {
           )
         ) : null}
         {tab === 'Desk' ? <WorkDesk title="Who is working on what" /> : null}
-      </Tabs>
+      </TabPanel>
     </>
   )
 }

@@ -28,6 +28,7 @@ export function MyQueue({ open, done }: { open: DayLoad['items']; done: number }
     const openOrder = () => navigate({ to: '/orders/$orderId', params: { orderId: o.id } })
     return {
       id,
+      ...(cp?.behind ? { className: 'is-late' } : {}),
       onClick: openOrder,
       c: [
         { v: o.id, mono: true, s: <>arrived {fmtHour12(hr)} <Zone z="ET" /></> },

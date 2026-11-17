@@ -31,9 +31,37 @@ export function ServerPerformance() {
   const staff = useStaff()
   const who = (id: string) => (id === account?.account_id ? 'you' : accountName(id, staff, { accountId: account?.account_id, name: account?.name }, 'a teammate'))
 
+  const ready = caps.own && !(mine.isError || (mine.data && mine.data.unread.includes('people')))
+
   return (
     <>
-      <PageHead title="How I’m doing" sub={`${me.n} · ${spanLabel(span)}`} />
+      <PageHead
+        band
+        title="How I’m doing"
+        sub={`${me.n} · ${spanLabel(span)}`}
+        figures={
+          ready ? (
+            <Kpis strip>
+              <Kpi title="Your score" value={mine.isPending ? '…' : <span className="text-success-strong">{scoreText(figures?.overall ?? null)}</span>} detail="out of 5, the average of every rating in range" />
+              <Kpi title="Work checked" value={mine.isPending ? '…' : (figures?.count ?? 0)} detail="pieces of your work a colleague reviewed" />
+              <Kpi
+                title="Defects"
+                value={mine.isPending ? '…' : <span className={figures?.defects ? 'text-warning-strong' : 'text-success-strong'}>{figures?.defects ?? 0}</span>}
+                tone={figures?.defects ? 'warn' : undefined}
+                detail={figures?.count ? `${rateText(figures.defectRate)} of the checks` : 'nothing checked yet'}
+              />
+              <Kpi title="Accuracy" value={scoreText(figures?.accuracy ?? null)} detail="average" />
+              <Kpi title="Completeness" value={scoreText(figures?.completeness ?? null)} detail="average" />
+              <Kpi title="Formatting" value={scoreText(figures?.format ?? null)} detail="average" />
+              <Kpi
+                title="Time on orders"
+                value={time.isPending ? '…' : spanText(worked.seconds * 1000)}
+                detail={worked.seconds ? `across ${worked.orders} order${worked.orders === 1 ? '' : 's'} · ${worked.stages.map(([s, sec]) => `${s} ${spanText(sec * 1000)}`).join(' · ')}` : 'from Start to Pause or Finish'}
+              />
+            </Kpis>
+          ) : undefined
+        }
+      />
       <Seg label="Period" style={{ marginBottom: 14 }} value={span} onChange={setSpan} options={SPANS} />
       {!caps.own ? (
         <Card padded>
@@ -47,25 +75,6 @@ export function ServerPerformance() {
         </Card>
       ) : (
         <>
-          <Kpis>
-            <Kpi title="Your score" value={mine.isPending ? '…' : <span className="text-success-strong">{scoreText(figures?.overall ?? null)}</span>} detail="out of 5, the average of every rating in range" />
-            <Kpi title="Work checked" value={mine.isPending ? '…' : (figures?.count ?? 0)} detail="pieces of your work a colleague reviewed" />
-            <Kpi
-              title="Defects"
-              value={mine.isPending ? '…' : <span className={figures?.defects ? 'text-warning-strong' : 'text-success-strong'}>{figures?.defects ?? 0}</span>}
-              tone={figures?.defects ? 'warn' : undefined}
-              detail={figures?.count ? `${rateText(figures.defectRate)} of the checks` : 'nothing checked yet'}
-            />
-            <Kpi title="Accuracy" value={scoreText(figures?.accuracy ?? null)} detail="average" />
-            <Kpi title="Completeness" value={scoreText(figures?.completeness ?? null)} detail="average" />
-            <Kpi title="Formatting" value={scoreText(figures?.format ?? null)} detail="average" />
-            <Kpi
-              title="Time on orders"
-              value={time.isPending ? '…' : spanText(worked.seconds * 1000)}
-              detail={worked.seconds ? `across ${worked.orders} order${worked.orders === 1 ? '' : 's'} · ${worked.stages.map(([s, sec]) => `${s} ${spanText(sec * 1000)}`).join(' · ')}` : 'from Start to Pause or Finish'}
-            />
-          </Kpis>
-
           <Card top={16}>
             <CardHead title="Your latest checks" actions={<span className="text-muted-foreground text-13">{entries.length} shown</span>} />
             {mine.isPending ? (
