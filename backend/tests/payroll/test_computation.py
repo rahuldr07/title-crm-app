@@ -6,7 +6,7 @@ import pytest
 from sqlalchemy import Engine, text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from tests.attendance.conftest import Someone, hire, moment, roster, shift
+from tests.attendance.conftest import Someone, hire, holiday, moment, roster, shift
 from tests.attendance.test_attendance import worked_day
 from tests.leave.conftest import ask, decide, type_ids
 from tests.payroll.conftest import (
@@ -22,6 +22,9 @@ from tests.payroll.conftest import (
 from titlecrm.core.database import transaction
 from titlecrm.modules.attendance import service as attendance
 from titlecrm.modules.attendance.schemas import CorrectionCreate, DecisionCreate, OvertimeCreate
+from titlecrm.modules.leave import service as leave
+from titlecrm.modules.leave.schemas import CompClaim
+from titlecrm.modules.leave.schemas import DecisionCreate as LeaveDecision
 from titlecrm.modules.permissions.models import BuiltinRole
 
 D = Decimal
@@ -91,6 +94,34 @@ async def test_unpaid_leave_absence_and_approved_overtime_flow_into_the_payslip(
     assert {x["day"] for x in inputs["leave"]} == {"2026-10-06", "2026-10-07"}
     assert "present_days" in inputs["attendance"]
     assert outputs["days"]["unpaid_leave"] == "2.00"
+
+
+async def test_a_day_taken_as_comp_off_is_not_paid_again_as_overtime(
+    served: Served, company_engine: AsyncEngine, tenant: UUID, payroll: Payroll
+) -> None:
+    app, http = served
+    approver = await lead_and_shift(company_engine, tenant, payroll)
+    await type_ids(company_engine, tenant, payroll.admin)
+    worked_on = date(2026, 10, 2)
+    await holiday(company_engine, tenant, worked_on)
+    await worked_day(company_engine, tenant, payroll.bina, worked_on, ((9, 30), (20, 0), False))
+    now = moment(date(2026, 10, 7), 10)
+    async with transaction(company_engine, ctx_for(tenant, payroll.bina, now)) as ctx:
+        comp = await leave.claim_comp_off(ctx, CompClaim(work_on=worked_on))
+    async with transaction(company_engine, ctx_for(tenant, approver, now)) as ctx:
+        await leave.decide_comp_off(ctx, comp.id, LeaveDecision(decision="approved"))
+    async with transaction(company_engine, ctx_for(tenant, payroll.bina, now)) as ctx:
+        claim = await attendance.claim_overtime(
+            ctx, OvertimeCreate(work_on=worked_on, minutes=90, reason="Holiday rush")
+        )
+    async with transaction(company_engine, ctx_for(tenant, approver, now)) as ctx:
+        await attendance.decide_overtime(ctx, claim.id, DecisionCreate(decision="approved"))
+
+    sign_in(app, tenant, payroll.admin)
+    run = make_run(http)
+    slip = http.get(f"{PAYROLL}/runs/{run['id']}/payslips/{payroll.bina.member}").json()
+    paid = [x for x in slip["earnings"] if x["code"] == "overtime"]
+    assert all(D(x["amount"]) == 0 for x in paid)
 
 
 async def test_overtime_rate_is_frozen_at_approval_even_if_settings_change_after(

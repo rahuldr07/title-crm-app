@@ -1,8 +1,9 @@
 from uuid import uuid7
 
-from sqlalchemy import delete, func, select, text
+from sqlalchemy import func, select
 
 from titlecrm.core.context import RequestContext
+from titlecrm.core.database import advisory_lock
 from titlecrm.core.errors import Conflict
 from titlecrm.core.jobs import defer, in_flight
 from titlecrm.modules.reports import builders, rules
@@ -12,7 +13,6 @@ from titlecrm.modules.reports.rules import ExportStatus
 from titlecrm.modules.reports.schemas import ExportCreate, ExportOut
 
 RUN_JOB = "reports.run_export"
-LOCK = text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))")
 
 
 async def create_export(ctx: RequestContext, body: ExportCreate) -> ExportOut:
@@ -21,8 +21,7 @@ async def create_export(ctx: RequestContext, body: ExportCreate) -> ExportOut:
     if ctx.user_id is None:
         raise Conflict("reports.people_only", "Only a signed-in person can ask for an export.")
     group, first, last = await builders.resolve(ctx, body.kind, body)
-    await ctx.db.execute(LOCK, {"key": f"reports.export:{ctx.tenant_id}:{ctx.user_id}"})
-    await ctx.db.execute(delete(ReportExport).where(ReportExport.expires_at <= ctx.now))
+    await advisory_lock(ctx, f"reports.export:{ctx.tenant_id}:{ctx.user_id}")
     waiting = await ctx.db.scalar(
         select(func.count()).where(
             ReportExport.requested_by_id == ctx.user_id,

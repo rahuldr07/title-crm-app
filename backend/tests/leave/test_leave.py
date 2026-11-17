@@ -894,6 +894,91 @@ async def test_a_day_claimed_as_overtime_pay_cannot_also_be_claimed_as_comp_off(
     assert both.value.code == "leave.comp_overtime_claimed"
 
 
+async def worked_holiday(engine: AsyncEngine, tenant: UUID, world: World) -> date:
+    admin, asha = who(world, "admin"), who(world, "asha")
+    await type_ids(engine, tenant, admin)
+    day = await shift(engine, tenant, admin, ("india", "09:30", 360))
+    await roster(engine, tenant, admin, asha, day)
+    holiday_on = date(2026, 9, 30)
+    await holiday(engine, tenant, holiday_on)
+    await punch_at(engine, tenant, asha, moment(holiday_on, 10), "in")
+    await punch_at(engine, tenant, asha, moment(holiday_on, 19), "out")
+    return holiday_on
+
+
+async def test_a_comp_off_cannot_be_approved_once_its_day_is_claimed_as_overtime(
+    company_engine: AsyncEngine, tenant: UUID, world: World
+) -> None:
+    lead, asha = who(world, "lead"), who(world, "asha")
+    holiday_on = await worked_holiday(company_engine, tenant, world)
+    async with transaction(company_engine, at(tenant, asha)) as ctx:
+        comp = await service.claim_comp_off(ctx, CompClaim(work_on=holiday_on))
+    async with transaction(company_engine, at(tenant, asha)) as ctx:
+        await attendance.claim_overtime(
+            ctx, OvertimeCreate(work_on=holiday_on, minutes=180, reason="Rush")
+        )
+    async with transaction(company_engine, at(tenant, lead)) as ctx:
+        with pytest.raises(Conflict) as both:
+            await service.decide_comp_off(ctx, comp.id, DecisionCreate(decision="approved"))
+    assert both.value.code == "leave.comp_overtime_claimed"
+    async with transaction(company_engine, at(tenant, lead)) as ctx:
+        await service.decide_comp_off(ctx, comp.id, DecisionCreate(decision="declined"))
+
+
+@pytest.mark.concurrency
+async def test_a_comp_off_claim_waits_for_an_overtime_claim_on_the_same_person(
+    company_engine: AsyncEngine, tenant: UUID, world: World
+) -> None:
+    asha = who(world, "asha")
+    holiday_on = await worked_holiday(company_engine, tenant, world)
+
+    async def claim() -> str:
+        try:
+            async with transaction(company_engine, at(tenant, asha)) as ctx:
+                await service.claim_comp_off(ctx, CompClaim(work_on=holiday_on))
+        except Conflict as refused:
+            return refused.code
+        return "claimed"
+
+    async with transaction(company_engine, at(tenant, asha)) as ctx:
+        await attendance.claim_overtime(
+            ctx, OvertimeCreate(work_on=holiday_on, minutes=180, reason="Rush")
+        )
+        racing = asyncio.create_task(claim())
+        await asyncio.sleep(0.5)
+        assert not racing.done()
+    assert await racing == "leave.comp_overtime_claimed"
+
+
+@pytest.mark.concurrency
+async def test_cancelling_waits_for_the_persons_lock_before_resequencing(
+    company_engine: AsyncEngine, tenant: UUID, world: World
+) -> None:
+    admin, lead, asha = (who(world, k) for k in ("admin", "lead", "asha"))
+    kinds = await type_ids(company_engine, tenant, admin)
+    approved = await ask(company_engine, tenant, asha, kinds["casual"], MONDAY)
+    await decide(company_engine, tenant, lead, approved)
+
+    async def cancel() -> None:
+        async with transaction(company_engine, at(tenant, asha)) as ctx:
+            await service.cancel_request(ctx, approved)
+
+    async with transaction(company_engine, at(tenant, asha)) as ctx:
+        await service.create_request(
+            ctx,
+            RequestCreate(
+                leave_type_id=kinds["casual"].id,
+                starts_on=NEXT_MONDAY,
+                ends_on=NEXT_MONDAY,
+                reason="Trip",
+            ),
+        )
+        racing = asyncio.create_task(cancel())
+        await asyncio.sleep(0.5)
+        assert not racing.done()
+    await racing
+
+
 async def test_two_half_days_on_one_date_share_the_last_half_day(
     company_engine: AsyncEngine, tenant: UUID, world: World
 ) -> None:

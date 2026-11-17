@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Any
 from uuid import UUID, uuid7
 
@@ -12,12 +12,13 @@ from titlecrm.core.security import record
 from titlecrm.modules.auth import emails, rules
 from titlecrm.modules.auth.factors import new_reset_code, shown_reset_code
 from titlecrm.modules.auth.flows import (
-    end_sign_ins,
-    forget_devices,
+    credentials_changed,
     open_reset,
     privileged,
+    recent,
     revoke_links,
     revoke_session,
+    sign_in_policy,
     signed_in_account,
 )
 from titlecrm.modules.auth.links import recent_links, send_link
@@ -94,9 +95,7 @@ async def disable_account(ctx: RequestContext, account: UUID) -> None:
         return
     found.status = AccountStatus.DISABLED
     await ctx.db.flush()
-    revoked = await end_sign_ins(ctx, account, reason=RevokedBecause.ADMIN_REVOKED)
-    await forget_devices(ctx, account)
-    await revoke_links(ctx, account)
+    revoked = await credentials_changed(ctx, account, RevokedBecause.ADMIN_REVOKED)
     await record(ctx, "account.disabled", account, {"by": str(ctx.user_id), "sessions": revoked})
 
 
@@ -138,9 +137,9 @@ async def revoke_account_sessions(ctx: RequestContext, account: UUID) -> Session
     await ctx.set_command("auth.revoke_account_sessions")
     if await ctx.db.scalar(select(Account.id).where(Account.id == account)) is None:
         raise NotFound("auth.account_not_found", "There is no such account in this company.")
-    revoked = await end_sign_ins(ctx, account, reason=RevokedBecause.ADMIN_REVOKED)
-    await forget_devices(ctx, account)
-    await revoke_links(ctx, account, LinkPurpose.EMAIL_CHANGE)
+    revoked = await credentials_changed(
+        ctx, account, RevokedBecause.ADMIN_REVOKED, links=LinkPurpose.EMAIL_CHANGE
+    )
     await record(
         ctx, "sessions.revoked_by_admin", account, {"by": str(ctx.user_id), "sessions": revoked}
     )
@@ -171,11 +170,10 @@ async def change_sign_in_policy(ctx: RequestContext, body: SignInPolicyUpdate) -
     ctx.require("auth.sign_in_policy.manage")
     ctx.require_step_up()
     await ctx.set_command("auth.change_sign_in_policy")
-    current = await ctx.db.scalar(select(SignInPolicy.email_code_new_devices))
     codes = (
         body.email_code_new_devices
         if body.email_code_new_devices is not None
-        else (True if current is None else current)
+        else (await sign_in_policy(ctx))[1]
     )
     await ctx.db.execute(
         insert(SignInPolicy)
@@ -231,17 +229,6 @@ async def _locked_target(ctx: RequestContext, account: UUID) -> Row[Any]:
     return found
 
 
-async def _recent_resets(ctx: RequestContext, account: UUID) -> list[datetime]:
-    return list(
-        await ctx.db.scalars(
-            select(SecondFactorReset.created_at).where(
-                SecondFactorReset.account_id == account,
-                SecondFactorReset.created_at > ctx.now - timedelta(days=1),
-            )
-        )
-    )
-
-
 async def request_second_factor_reset(
     ctx: RequestContext, account: UUID, identity_check: str, resolve: Resolve
 ) -> SecondFactorResetOut:
@@ -259,7 +246,10 @@ async def request_second_factor_reset(
     if refusal is not None:
         raise refused(refusal)
     needs_approval = await privileged(ctx, account, resolve)
-    if not may_send(await _recent_resets(ctx, account), ctx.now) or (
+    resets = await recent(
+        ctx, SecondFactorReset.created_at, SecondFactorReset.account_id == account
+    )
+    if not may_send(resets, ctx.now) or (
         not needs_approval
         and not may_send(await recent_links(ctx, account, LinkPurpose.SECOND_FACTOR_RESET), ctx.now)
     ):

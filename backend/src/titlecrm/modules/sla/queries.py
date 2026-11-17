@@ -28,22 +28,27 @@ async def promise_rules(ctx: RequestContext, wanted: PromiseRuleFilter) -> list[
     return [PromiseRuleOut.model_validate(row) for row in rows]
 
 
-async def promise_for(ctx: RequestContext, wanted: PromiseLookup) -> PromiseRuleOut:
-    ctx.require("settings.workflow.view")
+async def _resolve(ctx: RequestContext, client_id: UUID, product_id: UUID) -> rules.Promise:
     rows = await ctx.db.scalars(
         select(PromiseRule).where(
             PromiseRule.removed_at.is_(None),
-            PromiseRule.client_id.in_([wanted.client_id]) | PromiseRule.client_id.is_(None),
-            PromiseRule.product_id.in_([wanted.product_id]) | PromiseRule.product_id.is_(None),
+            (PromiseRule.client_id == client_id) | PromiseRule.client_id.is_(None),
+            (PromiseRule.product_id == product_id) | PromiseRule.product_id.is_(None),
         )
     )
     found = rules.promise_for(
         [rules.Promise(r.id, r.client_id, r.product_id, r.promise_hours) for r in rows],
-        wanted.client_id,
-        wanted.product_id,
+        client_id,
+        product_id,
     )
     if not isinstance(found, rules.Promise):
         raise refused(found)
+    return found
+
+
+async def promise_for(ctx: RequestContext, wanted: PromiseLookup) -> PromiseRuleOut:
+    ctx.require("settings.workflow.view")
+    found = await _resolve(ctx, wanted.client_id, wanted.product_id)
     return PromiseRuleOut(
         id=found.id,
         client_id=found.client_id,
@@ -59,20 +64,7 @@ class Promised:
 
 
 async def promised_hours(ctx: RequestContext, client_id: UUID, product_id: UUID) -> Promised:
-    rows = await ctx.db.scalars(
-        select(PromiseRule).where(
-            PromiseRule.removed_at.is_(None),
-            PromiseRule.client_id.in_([client_id]) | PromiseRule.client_id.is_(None),
-            PromiseRule.product_id.in_([product_id]) | PromiseRule.product_id.is_(None),
-        )
-    )
-    found = rules.promise_for(
-        [rules.Promise(r.id, r.client_id, r.product_id, r.promise_hours) for r in rows],
-        client_id,
-        product_id,
-    )
-    if not isinstance(found, rules.Promise):
-        raise refused(found)
+    found = await _resolve(ctx, client_id, product_id)
     return Promised(found.id, found.promise_hours)
 
 

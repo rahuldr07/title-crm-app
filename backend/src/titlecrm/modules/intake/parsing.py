@@ -1,12 +1,11 @@
 import hashlib
 import re
 from dataclasses import dataclass
-from datetime import datetime
 from email import message_from_bytes, policy
 from email.errors import MessageError
 from email.message import EmailMessage
 from email.parser import BytesHeaderParser
-from email.utils import getaddresses, parseaddr, parsedate_to_datetime
+from email.utils import getaddresses, parseaddr
 from html.parser import HTMLParser
 from typing import override
 
@@ -44,7 +43,6 @@ class Parsed:
     subject: str
     text: str
     rfc_message_id: str | None
-    sent_at: datetime | None
     content_hash: str
     attachments: tuple[Attachment, ...]
     dropped: int
@@ -122,14 +120,6 @@ def _header(message: EmailMessage, name: str) -> str:
         return ""
 
 
-def _sent(message: EmailMessage) -> datetime | None:
-    try:
-        found = parsedate_to_datetime(_header(message, "Date"))
-    except TypeError, ValueError:
-        return None
-    return found if found.utcoffset() is not None else None
-
-
 def _content(part: EmailMessage) -> str:
     try:
         found = part.get_content()
@@ -198,50 +188,42 @@ def parse(raw: bytes) -> Parsed:
         return _headers_only(raw)
 
 
-def _headers_only(raw: bytes) -> Parsed:
-    message = BytesHeaderParser(policy=POLICY).parsebytes(raw[:HEADER_BYTES])
+def _read(raw: bytes, *, whole: bool) -> EmailMessage:
+    if whole:
+        message = message_from_bytes(raw, policy=POLICY)
+    else:
+        message = BytesHeaderParser(policy=POLICY).parsebytes(raw[:HEADER_BYTES])
     if not isinstance(message, EmailMessage):
         raise TypeError("the default policy parses into EmailMessage")
+    return message
+
+
+def _parsed(
+    raw: bytes, message: EmailMessage, *, too_large: bool = False, unreadable: bool = False
+) -> Parsed:
     name, address = parseaddr(_header(message, "From"))
     identifier = _header(message, "Message-ID").strip("<> ")
+    partial = too_large or unreadable
+    attachments, dropped = ((), 0) if partial else _attachments(message)
     return Parsed(
         from_address=address.lower()[:320] if "@" in address else "",
         from_name=clean(name, 200) or None,
         to_address=_first_address(_header(message, "To")),
         subject=_header(message, "Subject"),
-        text="",
+        text="" if partial else _body(message),
         rfc_message_id=identifier[:MAX_HEADER] or None,
-        sent_at=None,
         content_hash=hashlib.sha256(raw).hexdigest(),
-        attachments=(),
-        dropped=0,
-        too_large=False,
-        unreadable=True,
+        attachments=attachments,
+        dropped=dropped,
+        too_large=too_large,
+        unreadable=unreadable,
     )
+
+
+def _headers_only(raw: bytes) -> Parsed:
+    return _parsed(raw, _read(raw, whole=False), unreadable=True)
 
 
 def _parse(raw: bytes) -> Parsed:
     too_large = len(raw) > MAX_MESSAGE_BYTES
-    digest = hashlib.sha256(raw).hexdigest()
-    if too_large:
-        message = BytesHeaderParser(policy=POLICY).parsebytes(raw[:HEADER_BYTES])
-    else:
-        message = message_from_bytes(raw, policy=POLICY)
-    if not isinstance(message, EmailMessage):
-        raise TypeError("the default policy parses into EmailMessage")
-    name, address = parseaddr(_header(message, "From"))
-    attachments, dropped = ((), 0) if too_large else _attachments(message)
-    identifier = _header(message, "Message-ID").strip("<> ")
-    return Parsed(
-        from_address=address.lower()[:320] if "@" in address else "",
-        from_name=clean(name, 200) or None,
-        to_address=_first_address(_header(message, "To")),
-        subject=_header(message, "Subject"),
-        text="" if too_large else _body(message),
-        rfc_message_id=identifier[:MAX_HEADER] or None,
-        sent_at=_sent(message),
-        content_hash=digest,
-        attachments=attachments,
-        dropped=dropped,
-        too_large=too_large,
-    )
+    return _parsed(raw, _read(raw, whole=not too_large), too_large=too_large)

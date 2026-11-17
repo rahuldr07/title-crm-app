@@ -22,7 +22,7 @@ from sqlalchemy import (
 from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import local_date, zone
 from titlecrm.core.errors import NotFound
-from titlecrm.core.orm import paged
+from titlecrm.core.orm import contains, paged
 from titlecrm.modules.assignment import (
     ADVICE,
     Cause,
@@ -59,7 +59,7 @@ from titlecrm.modules.orders.placement import (
 from titlecrm.modules.orders.ratings import (
     FIGURES,
     figures_of,
-    present_rating,
+    present_ratings,
     quality_row,
     ranged,
     scores_of,
@@ -93,12 +93,7 @@ from titlecrm.modules.orders.schemas import (
     WorkItem,
 )
 from titlecrm.modules.sla import load_calendar
-from titlecrm.modules.staff import account_of_member, member_of_account
-
-
-def _like(text: str) -> str:
-    escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-    return f"%{escaped}%"
+from titlecrm.modules.staff import account_of_member, member_of_account, placement_roster
 
 
 async def orders(ctx: RequestContext, wanted: OrderFilter) -> list[OrderOut]:
@@ -109,7 +104,7 @@ async def orders(ctx: RequestContext, wanted: OrderFilter) -> list[OrderOut]:
     if wanted.client_id is not None:
         query = query.where(Order.client_id == wanted.client_id)
     if wanted.q is not None:
-        pattern = _like(wanted.q)
+        pattern = contains(wanted.q)
         query = query.where(
             or_(
                 Order.number.ilike(pattern, escape="\\"),
@@ -164,7 +159,6 @@ class DeliveredOrder:
 def _delivered(
     client_id: UUID | None,
     order_ids: Collection[UUID] | None,
-    delivered_before: datetime | None,
     excluding: Select[tuple[UUID | None]] | None,
 ) -> Select[tuple[Order]]:
     query = select(Order).where(Order.status_code == SENT, Order.delivered_at.is_not(None))
@@ -172,8 +166,6 @@ def _delivered(
         query = query.where(Order.client_id == client_id)
     if order_ids is not None:
         query = query.where(Order.id.in_(order_ids))
-    if delivered_before is not None:
-        query = query.where(Order.delivered_at < delivered_before)
     if excluding is not None:
         query = query.where(~exists(excluding.where(excluding.selected_columns[0] == Order.id)))
     return query
@@ -187,7 +179,7 @@ async def delivered_orders(
     after: tuple[datetime, UUID] | None = None,
     limit: int | None = None,
 ) -> list[DeliveredOrder]:
-    query = _delivered(client_id, None, None, excluding)
+    query = _delivered(client_id, None, excluding)
     if after is not None:
         query = query.where(tuple_(Order.delivered_at, Order.id) > tuple_(*map(literal, after)))
     rows = await ctx.db.scalars(query.order_by(Order.delivered_at, Order.id).limit(limit))
@@ -210,14 +202,14 @@ async def delivered_orders(
 
 
 async def hold_delivered(ctx: RequestContext, order_ids: Collection[UUID]) -> set[UUID]:
-    query = _delivered(None, order_ids, None, None).with_for_update(read=True, of=Order)
+    query = _delivered(None, order_ids, None).with_for_update(read=True, of=Order)
     return set(await ctx.db.scalars(query.with_only_columns(Order.id)))
 
 
 async def delivered_order_count(
     ctx: RequestContext, *, excluding: Select[tuple[UUID | None]] | None = None
 ) -> int:
-    query = _delivered(None, None, None, excluding)
+    query = _delivered(None, None, excluding)
     return await ctx.db.scalar(select(func.count()).select_from(query.subquery())) or 0
 
 
@@ -307,8 +299,7 @@ async def order_ratings(ctx: RequestContext, order_id: UUID) -> list[RatingOut]:
         query = query.where(
             or_(OrderRating.rated_id == ctx.user_id, OrderRating.rater_id == ctx.user_id)
         )
-    rows = await ctx.db.scalars(query.order_by(OrderRating.stage))
-    return [await present_rating(ctx, row) for row in rows]
+    return await present_ratings(ctx, list(await ctx.db.scalars(query.order_by(OrderRating.stage))))
 
 
 async def quality_settings(ctx: RequestContext) -> QualitySettingsOut:
@@ -452,19 +443,19 @@ async def exceptions(ctx: RequestContext) -> ExceptionsOut:
             select(Order).where(Order.id.in_(_waiting())).order_by(Order.due_at, Order.id)
         )
     )
-    stages: dict[UUID, list[OrderStage]] = defaultdict(list)
+    stages: dict[UUID, dict[str, OrderStage]] = defaultdict(dict)
     for row in await ctx.db.scalars(
         select(OrderStage).where(OrderStage.order_id.in_([o.id for o in open_orders]))
     ):
-        stages[row.order_id].append(row)
+        stages[row.order_id][row.stage.value] = row
     grouped: dict[Cause, list[ExceptionStage]] = defaultdict(list)
     for order in open_orders:
-        facts = facts_of(order, stages[order.id])
+        facts = facts_of(order, stages[order.id].values())
         for held in facts.stages:
             if held.finished or held.assignee is not None:
                 continue
             found = diagnose(world, facts, held.stage, loads, day)
-            row = next(s for s in stages[order.id] if s.stage.value == held.stage)
+            row = stages[order.id][held.stage]
             cause, rule, detail = (
                 (
                     Cause.UNPLACED,
@@ -560,8 +551,8 @@ async def my_work(ctx: RequestContext, wanted: WorkFilter) -> MyWorkOut:
             .order_by(OrderStage.checkpoint_at.nulls_last(), Order.due_at, Order.id)
         )
         rows = list(found.tuples().all())
-    world = await load_world(ctx)
-    person = next((p for p in world.people if p.member_id == member), None)
+    roster = (await placement_roster(ctx)).people
+    person = next((p for p in roster if p.member_id == member), None)
     return MyWorkOut(
         day=day,
         staff_member_id=member,

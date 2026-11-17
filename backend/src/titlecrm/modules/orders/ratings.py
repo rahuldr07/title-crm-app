@@ -1,3 +1,4 @@
+from collections import defaultdict
 from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
@@ -54,29 +55,34 @@ def scores_of(row: OrderRating | OrderRatingRevision) -> rules.Scores:
     return rules.Scores(row.accuracy, row.completeness, row.format)
 
 
-async def present_rating(ctx: RequestContext, row: OrderRating) -> RatingOut:
-    history = await ctx.db.scalars(
+async def present_ratings(ctx: RequestContext, rows: list[OrderRating]) -> list[RatingOut]:
+    history: dict[UUID, list[OrderRatingRevision]] = defaultdict(list)
+    for old in await ctx.db.scalars(
         select(OrderRatingRevision)
-        .where(OrderRatingRevision.rating_id == row.id)
+        .where(OrderRatingRevision.rating_id.in_([row.id for row in rows]))
         .order_by(OrderRatingRevision.revision)
-    )
-    return RatingOut(
-        id=row.id,
-        order_id=row.order_id,
-        stage=row.stage.value,
-        rated_id=row.rated_id,
-        rater_id=row.rater_id,
-        accuracy=row.accuracy,
-        completeness=row.completeness,
-        format=row.format,
-        overall=row.overall,
-        defect=row.defect,
-        lowest_criterion=rules.lowest(scores_of(row)),
-        note=row.note,
-        rated_at=row.rated_at,
-        revision=row.revision,
-        revisions=[revision_out(old, old.revision) for old in history],
-    )
+    ):
+        history[old.rating_id].append(old)
+    return [
+        RatingOut(
+            id=row.id,
+            order_id=row.order_id,
+            stage=row.stage.value,
+            rated_id=row.rated_id,
+            rater_id=row.rater_id,
+            accuracy=row.accuracy,
+            completeness=row.completeness,
+            format=row.format,
+            overall=row.overall,
+            defect=row.defect,
+            lowest_criterion=rules.lowest(scores_of(row)),
+            note=row.note,
+            rated_at=row.rated_at,
+            revision=row.revision,
+            revisions=[revision_out(old, old.revision) for old in history[row.id]],
+        )
+        for row in rows
+    ]
 
 
 async def missing_ratings(

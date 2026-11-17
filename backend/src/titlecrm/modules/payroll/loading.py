@@ -1,20 +1,21 @@
 import json
 from collections import defaultdict
-from collections.abc import Collection, Sequence
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select
 
 from titlecrm.core.context import RequestContext
+from titlecrm.core.database import advisory_lock
 from titlecrm.core.dates import local_date, zone
 from titlecrm.core.errors import Conflict, NotFound, refused
 from titlecrm.modules.attendance import MonthFacts, pay_facts
 from titlecrm.modules.company import staff_zone
-from titlecrm.modules.leave import LeaveOnDay, pay_leave
+from titlecrm.modules.leave import LeaveOnDay, comp_off_days, pay_leave
 from titlecrm.modules.loans import Deduction, deductions_for, perquisites_for
 from titlecrm.modules.payroll.models import (
     Adjustment,
@@ -33,11 +34,10 @@ from titlecrm.modules.payroll.models import (
 from titlecrm.modules.payroll.rules import pay, runs, views
 from titlecrm.modules.payroll.rules.claims import ClaimStatus, Settled
 from titlecrm.modules.payroll.rules.rates import RateRow, Rates, resolve
-from titlecrm.modules.payroll.rules.tax import financial_year
-from titlecrm.modules.staff import Payee, payees
+from titlecrm.modules.payroll.rules.tax import FIRST_MONTH, financial_year
+from titlecrm.modules.staff import Payee, member_of_account, payees
 
 HOME = "Karnataka"
-SETTLING = text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))")
 MISSING_RUN = "There is no such pay run."
 
 
@@ -91,14 +91,6 @@ def month_start(key: str) -> date:
 
 def month_key(month: date) -> str:
     return f"{month.year:04d}-{month.month:02d}"
-
-
-def last_of(month: date) -> date:
-    return pay.last_day(month)
-
-
-def next_month(month: date) -> date:
-    return date(month.year + month.month // 12, month.month % 12 + 1, 1)
 
 
 def previous_month(month: date) -> date:
@@ -186,8 +178,9 @@ def to_adjustments(
     )
 
 
-async def run_by_month(ctx: RequestContext, month: date) -> Run | None:
-    return await ctx.db.scalar(select(Run).where(Run.period_month == month_key(month)))
+async def run_by_month(ctx: RequestContext, month: date, lock: bool = False) -> Run | None:
+    query = select(Run).where(Run.period_month == month_key(month))
+    return await ctx.db.scalar(query.with_for_update() if lock else query)
 
 
 async def run_states(ctx: RequestContext) -> dict[str, runs.RunStatus]:
@@ -224,7 +217,7 @@ async def extras_of(ctx: RequestContext, period: str, member: UUID) -> Decimal:
 
 
 async def hold_settling(ctx: RequestContext, member: UUID) -> None:
-    await ctx.db.execute(SETTLING, {"key": f"payroll.settlement:{ctx.tenant_id}:{member}"})
+    await advisory_lock(ctx, f"payroll.settlement:{ctx.tenant_id}:{member}")
 
 
 async def settled_from(ctx: RequestContext, member: UUID) -> Settled | None:
@@ -272,7 +265,7 @@ async def known_slips(
     if not ids:
         return found
     year = financial_year(month)
-    first = f"{year:04d}-04"
+    first = f"{year:04d}-{FIRST_MONTH:02d}"
     rows = await ctx.db.scalars(
         select(Payslip)
         .where(
@@ -306,16 +299,21 @@ def eligible_people(
 async def salary_in_settlement(ctx: RequestContext, month: date) -> set[UUID]:
     rows = await ctx.db.scalars(
         select(Settlement).where(
-            Settlement.last_working_on >= month, Settlement.last_working_on <= last_of(month)
+            Settlement.last_working_on >= month, Settlement.last_working_on <= pay.last_day(month)
         )
     )
     return {r.staff_member_id for r in rows if not r.outputs.get("salary_paid_in_run", False)}
 
 
-async def loan_deductions(
-    ctx: RequestContext, period: str, ids: Collection[UUID]
-) -> dict[UUID, list[Deduction]]:
-    return await deductions_for(ctx, period, ids)
+async def own_member(ctx: RequestContext) -> UUID | None:
+    return await member_of_account(ctx, ctx.user_id) if ctx.user_id else None
+
+
+async def deciders_of(ctx: RequestContext) -> list[UUID]:
+    if ctx.user_id is None:
+        return []
+    member = await own_member(ctx)
+    return [ctx.user_id, *([member] if member else [])]
 
 
 async def today_in_staff_zone(ctx: RequestContext) -> date:
@@ -325,21 +323,20 @@ async def today_in_staff_zone(ctx: RequestContext) -> date:
 async def load_scene(
     ctx: RequestContext, month: date, staff: Collection[UUID] | None = None
 ) -> Scene:
-    last = last_of(month)
+    last = pay.last_day(month)
     everyone = await payees(ctx, staff)
     people = eligible_people(everyone, month, await salary_in_settlement(ctx, month))
     ids = [p.id for p in people]
     existing = await run_by_month(ctx, month)
-    held = list(
-        await ctx.db.scalars(
-            select(Adjustment).where(Adjustment.run_id == existing.id)
-            if existing is not None
-            else select(Adjustment).where(Adjustment.id.is_(None))
-        )
+    held = (
+        list(await ctx.db.scalars(select(Adjustment).where(Adjustment.run_id == existing.id)))
+        if existing is not None
+        else []
     )
-    declared_rows = await ctx.db.scalars(
-        select(Declaration).where(Declaration.financial_year == financial_year(month))
-    )
+    wanted = select(Declaration).where(Declaration.financial_year == financial_year(month))
+    if staff is not None:
+        wanted = wanted.where(Declaration.staff_member_id.in_(list(staff)))
+    declared_rows = await ctx.db.scalars(wanted)
     declared = {d.staff_member_id: d.amount for d in declared_rows}
     by_person: dict[UUID, list[Adjustment]] = defaultdict(list)
     for item in held:
@@ -347,7 +344,7 @@ async def load_scene(
     leave: dict[UUID, list[LeaveOnDay]] = defaultdict(list)
     for item in await pay_leave(ctx, ids, month, last):
         leave[item.staff_member_id].append(item)
-    owed = await loan_deductions(ctx, month_key(month), ids)
+    owed = await deductions_for(ctx, month_key(month), ids)
     perqs = await perquisites_for(ctx, month_key(month), ids)
     claimed = await approved_claims(ctx, month_key(month), ids)
     return Scene(
@@ -358,7 +355,7 @@ async def load_scene(
         settings=await current_settings(ctx),
         structures=await structure_rows(ctx),
         people=people,
-        facts=await pay_facts(ctx, ids, month, last),
+        facts=await paid_facts(ctx, ids, month, last),
         leave={k: tuple(v) for k, v in leave.items()},
         adjustments={
             p.id: to_adjustments(
@@ -373,6 +370,16 @@ async def load_scene(
         declared=declared,
         known=await known_slips(ctx, ids, month),
     )
+
+
+async def paid_facts(
+    ctx: RequestContext, ids: Sequence[UUID], first: date, last: date
+) -> dict[UUID, MonthFacts]:
+    taken = await comp_off_days(ctx, ids, first, last)
+    return {
+        member: replace(found, claims=tuple(c for c in found.claims if (member, c[0]) not in taken))
+        for member, found in (await pay_facts(ctx, ids, first, last)).items()
+    }
 
 
 def facts_of(source: MonthFacts | None, leave: Sequence[LeaveOnDay]) -> pay.Facts:
@@ -406,7 +413,7 @@ def plan_scene(
     scene: Scene,
     rows: Sequence[RateRow] | None = None,
     settings: pay.PaySettings | None = None,
-    spec_for: Any = None,
+    spec_for: Callable[[UUID], pay.StructureSpec] | None = None,
 ) -> Plan:
     chosen_settings = settings or scene.settings
     found = resolve(rows if rows is not None else scene.rows, scene.last, chosen_settings.state)
@@ -521,10 +528,6 @@ async def document_states(ctx: RequestContext, run: Run) -> list[runs.DocumentSt
         runs.DocumentState(staff, inputs.get("person", {}).get("name", ""), document is not None)
         for staff, inputs, document in rows
     ]
-
-
-def settings_record(settings: pay.PaySettings) -> dict[str, Any]:
-    return pay.settings_record(settings)
 
 
 def must_be_draft(run: Run) -> None:

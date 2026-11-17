@@ -1,11 +1,13 @@
 import hashlib
 import secrets
 from dataclasses import dataclass, replace
+from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid7
 
 from sqlalchemy import ColumnElement, Row, delete, func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncEngine
+from sqlalchemy.orm import InstrumentedAttribute
 
 from titlecrm.core.context import RequestContext, Scope, SystemActor, UserActor, blocked
 from titlecrm.core.database import transaction
@@ -85,9 +87,22 @@ async def open_challenge(
     return raw, made
 
 
-async def email_codes_on(ctx: RequestContext) -> bool:
-    found = await ctx.db.scalar(select(SignInPolicy.email_code_new_devices))
-    return True if found is None else found
+async def sign_in_policy(ctx: RequestContext) -> tuple[bool, bool]:
+    found = (
+        await ctx.db.execute(
+            select(SignInPolicy.second_factor_required, SignInPolicy.email_code_new_devices)
+        )
+    ).one_or_none()
+    return (False, True) if found is None else (found[0], found[1])
+
+
+async def recent(
+    ctx: RequestContext,
+    at: InstrumentedAttribute[datetime],
+    *where: ColumnElement[bool],
+    window: timedelta = timedelta(days=1),
+) -> list[datetime]:
+    return list(await ctx.db.scalars(select(at).where(*where, at > ctx.now - window)))
 
 
 @dataclass(frozen=True, slots=True)
@@ -214,10 +229,47 @@ async def end_sign_ins(
     return len(revoked)
 
 
+async def credentials_changed(
+    ctx: RequestContext,
+    account: UUID,
+    reason: RevokedBecause,
+    *,
+    device: bytes | None = None,
+    links: LinkPurpose | None = None,
+) -> int:
+    revoked = await end_sign_ins(ctx, account, reason=reason)
+    await forget_devices(ctx, account, device)
+    await revoke_links(ctx, account, links)
+    return revoked
+
+
+async def set_password(
+    ctx: RequestContext,
+    account: UUID,
+    password: tuple[str, bool],
+    *,
+    keep: UUID | None = None,
+    device: bytes | None = None,
+) -> None:
+    fresh, checked = password
+    await ctx.db.execute(
+        update(Account)
+        .where(Account.id == account)
+        .values(password_hash=fresh, password_checked_at=ctx.now if checked else None)
+    )
+    await end_sign_ins(ctx, account, keep)
+    await forget_devices(ctx, account, device)
+    await revoke_links(ctx, account)
+
+
 async def revoke_all_sessions(ctx: RequestContext, account: UUID, keep: bytes | None) -> int:
-    revoked = await end_sign_ins(ctx, account, reason=RevokedBecause.SIGNED_OUT_EVERYWHERE)
-    await forget_devices(ctx, account, keep)
-    await revoke_links(ctx, account, LinkPurpose.EMAIL_CHANGE)
+    revoked = await credentials_changed(
+        ctx,
+        account,
+        RevokedBecause.SIGNED_OUT_EVERYWHERE,
+        device=keep,
+        links=LinkPurpose.EMAIL_CHANGE,
+    )
     await record(ctx, "sessions.revoked_all", account, {"count": revoked})
     return revoked
 

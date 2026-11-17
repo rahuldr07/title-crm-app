@@ -21,10 +21,10 @@ from titlecrm.modules.auth.flows import (
     FIND,
     company_of,
     digest,
-    email_codes_on,
     issue_session,
     open_challenge,
-    second_factor_required,
+    recent,
+    sign_in_policy,
 )
 from titlecrm.modules.auth.flows import Browser as SessionBrowser
 from titlecrm.modules.auth.guards import ClientFailures
@@ -32,7 +32,6 @@ from titlecrm.modules.auth.models import Account, EmailKind, LoginChallenge
 from titlecrm.modules.auth.passwords import verify_password
 from titlecrm.modules.auth.proofs import Gate, Purpose
 from titlecrm.modules.auth.rules import (
-    DISABLE_AT,
     EMAIL_CODE_METHOD,
     ONE_FACTOR_METHOD,
     RESEND_GAP,
@@ -85,15 +84,13 @@ class Browser:
 
 
 async def refuse_code_flood(ctx: RequestContext, account: UUID) -> None:
-    opened = (
-        await ctx.db.scalars(
-            select(LoginChallenge.created_at).where(
-                LoginChallenge.account_id == account,
-                LoginChallenge.kind == ChallengeKind.EMAIL_CODE,
-                LoginChallenge.created_at > ctx.now - timedelta(hours=1),
-            )
-        )
-    ).all()
+    opened = await recent(
+        ctx,
+        LoginChallenge.created_at,
+        LoginChallenge.account_id == account,
+        LoginChallenge.kind == ChallengeKind.EMAIL_CODE,
+        window=timedelta(hours=1),
+    )
     wait = email_code_retry(opened, ctx.now)
     if wait is not None:
         raise TooMany(
@@ -133,11 +130,9 @@ async def after_password(
                 )
             await record(ctx, "sign_in.password_ok", account.account_id)
             methods = await methods_of(ctx, account.account_id)
-            required = await second_factor_required(ctx)
+            required, codes_on = await sign_in_policy(ctx)
             known = await guards.is_known_device(ctx, account.account_id, browser.known)
-            needs_code = email_code_needed(
-                known, bool(methods), required, await email_codes_on(ctx)
-            )
+            needs_code = email_code_needed(known, bool(methods), required, codes_on)
             if not methods and not required and not needs_code:
                 device_digest = digest(browser.raw_device)
                 await guards.clear(ctx, account.account_id, device_digest)
@@ -197,8 +192,7 @@ async def with_password(
                 async with transaction(engine, company_of(row.tenant_id, row.account_id)) as ctx:
                     kind = "sign_in.failed" if claim.counter else "sign_in.throttled"
                     await record(ctx, kind, row.account_id, where)
-                    if claim.counter == "account" and claim.failures == DISABLE_AT:
-                        await record(ctx, "password.disabled", row.account_id)
+                    await guards.note_disable(ctx, row.account_id, claim)
             if not checked:
                 async with transaction(engine, anonymous) as ctx:
                     await record(ctx, "sign_in.failed", None, where)
@@ -282,14 +276,7 @@ async def complete(
             if codes is None:
                 await challenges.fail(ctx, pending, method, client)
             else:
-                remember = bool(
-                    await ctx.db.scalar(
-                        select(LoginChallenge.remember).where(
-                            LoginChallenge.id == pending.challenge_id
-                        )
-                    )
-                )
-                token = await challenges.finish(
+                token, remember = await challenges.finish(
                     ctx, pending, method, seen, digest(browser.raw_device)
                 )
                 if method == EMAIL_CODE_METHOD:

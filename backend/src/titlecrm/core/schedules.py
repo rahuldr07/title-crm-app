@@ -1,16 +1,15 @@
 import logging
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
-from typing import Any, cast
 
 from procrastinate import JobContext
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from titlecrm.core.context import RequestContext, Scope, SystemActor
+from titlecrm.core.context import Scope, platform_context
 from titlecrm.core.database import transaction
 from titlecrm.core.dates import next_occurrence, zone
-from titlecrm.core.jobs import ENGINE, app, default_engine, defer
+from titlecrm.core.jobs import current_engine, defer, periodic
 
 log = logging.getLogger("titlecrm.schedules")
 
@@ -21,10 +20,7 @@ ADVANCE = text("SELECT advance_schedule(:id, :next)")
 
 
 async def dispatch_due(engine: AsyncEngine, now: datetime, limit: int = 500) -> int:
-    platform = RequestContext(
-        scope=Scope.PLATFORM, actor=SystemActor("schedules.dispatch"), now=now
-    )
-    async with transaction(engine, platform) as ctx:
+    async with transaction(engine, platform_context("schedules.dispatch", now)) as ctx:
         due = (await ctx.db.execute(CLAIM, {"now": now, "limit": limit})).all()
         for row in due:
             company = replace(ctx, scope=Scope.TENANT, tenant_id=row.tenant_id)
@@ -41,15 +37,6 @@ async def dispatch_due(engine: AsyncEngine, now: datetime, limit: int = 500) -> 
     return len(due)
 
 
+@periodic("schedules.dispatch", "* * * * *")
 async def dispatch(context: JobContext, timestamp: int) -> None:
-    await dispatch_due(ENGINE.get() or default_engine(), datetime.now(UTC))
-
-
-app.periodic(cron="* * * * *")(
-    cast(
-        "Any",
-        app.task(name="schedules.dispatch", queueing_lock="schedules.dispatch", pass_context=True)(
-            dispatch
-        ),
-    )
-)
+    await dispatch_due(current_engine(), datetime.now(UTC))

@@ -8,7 +8,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from titlecrm.core.config import settings
-from titlecrm.core.context import RequestContext, Scope, SystemActor
+from titlecrm.core.context import RequestContext, platform_context
 from titlecrm.core.database import transaction
 from titlecrm.core.errors import Conflict, Unauthorized
 from titlecrm.core.passkeys import (
@@ -46,33 +46,26 @@ def digest(raw: str) -> bytes:
     return hashlib.sha256(raw.encode()).digest()
 
 
-def csrf_token(session: UUID) -> str:
+def _secret() -> bytes:
     secret = settings().session_secret
     if secret is None:
         raise RuntimeError("TITLECRM_SESSION_SECRET is not set")
-    return hmac.new(
-        secret.get_secret_value().encode(), b"platform:" + session.bytes, hashlib.sha256
-    ).hexdigest()
+    return secret.get_secret_value().encode()
+
+
+def csrf_token(session: UUID) -> str:
+    return hmac.new(_secret(), b"platform:" + session.bytes, hashlib.sha256).hexdigest()
 
 
 def decoy_credential(email: str) -> bytes:
-    secret = settings().session_secret
-    if secret is None:
-        raise RuntimeError("TITLECRM_SESSION_SECRET is not set")
     return hmac.new(
-        secret.get_secret_value().encode(),
-        b"platform-decoy:" + normal_email(email).encode(),
-        hashlib.sha256,
+        _secret(), b"platform-decoy:" + normal_email(email).encode(), hashlib.sha256
     ).digest()
 
 
 async def note_failed_sign_in(engine: AsyncEngine, client: str) -> None:
     async with transaction(engine, platform_context("tenants.sign_in")) as ctx:
         await events.note(ctx, "platform.sign_in_failed", None, {"client": client})
-
-
-def platform_context(who: str) -> RequestContext:
-    return RequestContext(scope=Scope.PLATFORM, actor=SystemActor(who))
 
 
 async def create_platform_account(ctx: RequestContext, email: str, name: str) -> str:
@@ -161,16 +154,20 @@ async def enrol(
         await events.note(ctx, "platform.enrolled", None, {"account": str(found.id)})
 
 
+async def _active(ctx: RequestContext, email: str) -> PlatformAccount | None:
+    return await ctx.db.scalar(
+        select(PlatformAccount)
+        .where(
+            PlatformAccount.email == normal_email(email),
+            PlatformAccount.status == PlatformStatus.ACTIVE,
+        )
+        .with_for_update()
+    )
+
+
 async def sign_in_options(engine: AsyncEngine, email: str) -> dict[str, Any]:
     async with transaction(engine, platform_context("tenants.sign_in")) as ctx:
-        found = await ctx.db.scalar(
-            select(PlatformAccount)
-            .where(
-                PlatformAccount.email == normal_email(email),
-                PlatformAccount.status == PlatformStatus.ACTIVE,
-            )
-            .with_for_update()
-        )
+        found = await _active(ctx, email)
         keys: list[bytes] = (
             []
             if found is None
@@ -191,14 +188,7 @@ async def sign_in_options(engine: AsyncEngine, email: str) -> dict[str, Any]:
 
 async def sign_in(engine: AsyncEngine, email: str, credential: dict[str, Any]) -> str:
     async with transaction(engine, platform_context("tenants.sign_in")) as ctx:
-        found = await ctx.db.scalar(
-            select(PlatformAccount)
-            .where(
-                PlatformAccount.email == normal_email(email),
-                PlatformAccount.status == PlatformStatus.ACTIVE,
-            )
-            .with_for_update()
-        )
+        found = await _active(ctx, email)
         raw_id = credential_id(credential)
         key = (
             None

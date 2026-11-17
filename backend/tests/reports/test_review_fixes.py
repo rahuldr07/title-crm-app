@@ -174,3 +174,21 @@ async def test_the_aging_file_is_named_for_the_day_not_a_window(
     status, _ = await export_of(http, company_engine, "aging", since="2026-01-01")
     assert status["filename"].startswith("aging-")
     assert "2026-01-01" not in status["filename"]
+
+
+async def test_a_late_too_large_retry_leaves_a_finished_export_alone(
+    served: Served, tenant: UUID, company_engine: AsyncEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    http = admin(served, tenant)
+    status, _ = await export_of(http, company_engine, "aging")
+
+    async def huge(*_: object) -> jobs.Made:
+        big = b"x" * (rules.EXPORT_BYTES + 1)
+        return jobs.Made(big, "a.csv")
+
+    monkeypatch.setattr(jobs, "build_file", huge)
+    ctx = RequestContext(
+        scope=Scope.TENANT, actor=SystemActor("reports.run_export"), tenant_id=tenant
+    )
+    await jobs.run_export(Work(ctx, company_engine), UUID(status["id"]))
+    assert http.get(f"{BASE}/exports/{status['id']}").json()["status"] == "done"

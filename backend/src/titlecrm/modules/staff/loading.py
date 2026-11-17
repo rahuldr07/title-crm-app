@@ -165,14 +165,17 @@ def today_in(ctx: RequestContext) -> date:
     return local_date(ctx.now, zone("Asia/Kolkata"))
 
 
-def pay_out(member: UUID, row: StaffPay | None) -> PayOut:
-    has = {
+def on_file(row: StaffPay | None) -> dict[PayField, bool]:
+    return {
         field: row is not None and getattr(row, f"{COLUMN[field]}_encrypted") is not None
         for field in PayField
     }
+
+
+def pay_out(member: UUID, row: StaffPay | None) -> PayOut:
     return PayOut(
         staff_member_id=member,
-        has=has,
+        has=on_file(row),
         bank_ifsc=row.bank_ifsc if row else None,
         bank_account_name=row.bank_account_name if row else None,
         tax_regime=row.tax_regime if row else "new",

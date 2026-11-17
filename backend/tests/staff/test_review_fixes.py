@@ -267,3 +267,27 @@ async def test_a_qc_pairing_to_a_retired_department_is_refused(
         f"{DEPARTMENTS}/add", json={"name": "Checker", "qc_of_department_id": gone["id"]}
     )
     assert problem(created) == (404, "staff.department_not_found")
+
+
+async def test_a_first_pay_save_without_ctc_writes_no_ctc_history(
+    served: Served, company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    app, http = served
+    await sign_in_admin(app, company_engine, tenant)
+    made = add(http, "No Ctc Person")
+    path = f"{STAFF}/{made['id']}/pay"
+    saved = http.post(f"{path}/set", json={"pan": "ABCDE1234F", "bank_ifsc": "HDFC0001234"})
+    assert saved.status_code == 200, saved.text
+    assert http.get(f"{path}/history").json() == []
+
+
+async def test_a_role_cannot_be_given_to_someone_who_has_left(
+    served: Served, company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    app, http = served
+    await sign_in_admin(app, company_engine, tenant)
+    gone = invited(http, "Gone Person")
+    body = {"left_on": "2026-10-01", "reason": "Resigned"}
+    assert http.post(f"{STAFF}/{gone['id']}/leave", json=body).status_code == 200
+    moved = http.post(f"{STAFF}/{gone['id']}/role", json={"role_id": lead_role(http)})
+    assert problem(moved) == (409, "staff.has_left")

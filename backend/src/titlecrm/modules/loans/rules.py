@@ -6,11 +6,10 @@ from enum import StrEnum
 from uuid import UUID
 
 from titlecrm.core.floors import own_request
-from titlecrm.core.money import Rounding
+from titlecrm.core.money import ZERO, Rounding
 from titlecrm.core.refusal import Refusal, RefusalKind
 
 PAISE = Rounding(Decimal("0.01"), ROUND_HALF_UP)
-ZERO = Decimal(0)
 TWELVE = Decimal(12)
 MONTHS = 12
 BPS = Decimal(10000)

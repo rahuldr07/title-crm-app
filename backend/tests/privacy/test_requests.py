@@ -1,5 +1,5 @@
 from dataclasses import replace
-from datetime import date
+from datetime import UTC, date, datetime
 from typing import Any
 from uuid import UUID, uuid7
 
@@ -745,3 +745,19 @@ async def test_an_erased_person_cannot_be_reactivated(
         async with transaction(company_engine, team.ctx(team.admin)) as ctx:
             await staff_service.reactivate(ctx, team.first.member)
     assert refused.value.code == "auth.account_erased"
+
+
+async def test_the_duty_ends_by_the_staff_calendar_not_the_utc_one(
+    company_engine: AsyncEngine, team: Team
+) -> None:
+    await leave(company_engine, team, team.first, date(2018, 10, 14))
+    request = await file(
+        company_engine,
+        team,
+        team.admin,
+        RequestKind.ERASURE,
+        subject_staff_member_id=team.first.member,
+    )
+    late = replace(team.ctx(team.other_admin), now=datetime(2026, 10, 14, 20, 0, tzinfo=UTC))
+    done = await process(company_engine, team, request, ctx=late)
+    assert "employment_record" in done.request.result["anonymised"]

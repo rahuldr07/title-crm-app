@@ -4,7 +4,8 @@ from dataclasses import dataclass
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, func, select
+from sqlalchemy.orm import InstrumentedAttribute
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import local_date, zone
@@ -22,43 +23,24 @@ from titlecrm.modules.invoices.schemas import (
 )
 
 
+async def _grouped[T](
+    ctx: RequestContext,
+    key: InstrumentedAttribute[UUID],
+    value: ColumnElement[T],
+    ids: Sequence[UUID],
+) -> dict[UUID, T]:
+    found = await ctx.db.execute(select(key, value).where(key.in_(ids)).group_by(key))
+    return dict(found.tuples().all())
+
+
 async def sums(
     ctx: RequestContext, ids: Sequence[UUID]
 ) -> tuple[dict[UUID, Decimal], dict[UUID, Decimal], dict[UUID, int]]:
-    paid = dict(
-        (
-            await ctx.db.execute(
-                select(Payment.invoice_id, func.sum(Payment.amount))
-                .where(Payment.invoice_id.in_(ids))
-                .group_by(Payment.invoice_id)
-            )
-        )
-        .tuples()
-        .all()
+    return (
+        await _grouped(ctx, Payment.invoice_id, func.sum(Payment.amount), ids),
+        await _grouped(ctx, CreditNote.invoice_id, func.sum(CreditNote.amount), ids),
+        await _grouped(ctx, InvoiceLine.invoice_id, func.count(), ids),
     )
-    credited = dict(
-        (
-            await ctx.db.execute(
-                select(CreditNote.invoice_id, func.sum(CreditNote.amount))
-                .where(CreditNote.invoice_id.in_(ids))
-                .group_by(CreditNote.invoice_id)
-            )
-        )
-        .tuples()
-        .all()
-    )
-    counts = dict(
-        (
-            await ctx.db.execute(
-                select(InvoiceLine.invoice_id, func.count())
-                .where(InvoiceLine.invoice_id.in_(ids))
-                .group_by(InvoiceLine.invoice_id)
-            )
-        )
-        .tuples()
-        .all()
-    )
-    return paid, credited, counts
 
 
 @dataclass(frozen=True, slots=True)
@@ -153,16 +135,7 @@ async def present(ctx: RequestContext, row: Invoice) -> InvoiceDetail:
         void_note=row.void_note,
         client_snapshot=row.client_snapshot,
         lines=[LineOut.model_validate(line) for line in lines],
-        by_product=[
-            ProductLineOut(
-                product_code=group.product_code,
-                product_name=group.product_name,
-                quantity=group.quantity,
-                unit_amount=group.unit_amount,
-                amount=group.amount,
-            )
-            for group in grouped
-        ],
+        by_product=[ProductLineOut.model_validate(group) for group in grouped],
         payments=[PaymentOut.model_validate(payment) for payment in payments],
         credit_notes=[CreditNoteOut.model_validate(note) for note in notes],
     )

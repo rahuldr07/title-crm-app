@@ -832,6 +832,14 @@ request never waits behind the nightly re-placement for longer than that.
   `payroll.claim_after_settlement` or the settlement is refused as stale and drafted again with the
   claim in it, also when the claim was approved before any settlement row existed. Drafting takes no
   lock, because approval recomputes the draft.
+- A settlement is approved or discarded while its month's run is approved. Approving or discarding
+  a settlement locks that month's run row first, then the settlement advisory lock and its row (the
+  order a claim decision uses), so the two never disagree about whether salary is paid in the run.
+  Two drafts for one person at once get one draft and one 409 from the unique index.
+- A day is claimed as both comp-off and overtime pay. Both claims take the person's
+  `attendance:<company>:<person>` advisory lock; a comp-off is refused (claim or approval) once the
+  day carries a live overtime claim, and a pay run leaves out overtime on a day already taken as an
+  approved comp-off, because `attendance` cannot read `leave`.
 
 ### The assignment engine
 

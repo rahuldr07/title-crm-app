@@ -42,6 +42,10 @@ class Settings(BaseSettings):
         "intake.titlecrm.localhost"
     )
 
+    @property
+    def deployed(self) -> bool:
+        return self.environment in {"staging", "production"}
+
 
 class MigrationSettings(BaseSettings):
     model_config = SettingsConfigDict(

@@ -19,7 +19,6 @@ from titlecrm.modules.orders.models import (
     OrderParty,
     OrderStage,
 )
-from titlecrm.modules.orders.rules import Stage
 from titlecrm.modules.orders.schemas import (
     CostOut,
     EventOut,
@@ -31,8 +30,6 @@ from titlecrm.modules.orders.schemas import (
 from titlecrm.modules.permissions import covers
 from titlecrm.modules.sla import Moments, SlaCalendar, load_calendar
 from titlecrm.modules.staff import names_of_accounts
-
-STAGE_ORDER = list(Stage)
 
 type Labels = tuple[dict[UUID, ProductLabel], dict[UUID, ProductLabel], dict[UUID, str]]
 
@@ -126,7 +123,7 @@ def shape(
     labels: Labels,
 ) -> OrderOut:
     priced = "pricing" in ctx.capabilities
-    ordered = sorted(stages, key=lambda s: STAGE_ORDER.index(s.stage))
+    ordered = sorted(stages, key=lambda s: rules.STAGE_ORDER.index(s.stage))
     client, product = labels[0][order.client_id], labels[1][order.product_id]
     return OrderOut(
         id=order.id,

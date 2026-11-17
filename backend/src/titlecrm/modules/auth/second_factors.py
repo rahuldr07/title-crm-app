@@ -5,7 +5,7 @@ from sqlalchemy import Row, delete, exists, func, select, update
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import Conflict, Invalid, NotFound, TooMany, refused
-from titlecrm.core.passkeys import registered, registration
+from titlecrm.core.passkeys import registration
 from titlecrm.core.security import record
 from titlecrm.modules.auth import challenges, emails
 from titlecrm.modules.auth.challenges import AuthenticatorSetup, issue_recovery_codes
@@ -105,19 +105,20 @@ async def _changed(
     )
 
 
-async def start_authenticator(ctx: RequestContext) -> AuthenticatorSetup:
+async def begin(ctx: RequestContext, command: str) -> tuple[UUID, Row[Any]]:
     ctx.require_step_up()
     account = signed_in_account(ctx)
-    await ctx.set_command("auth.start_authenticator")
-    await lock_own(ctx, account)
+    await ctx.set_command(command)
+    return account, await lock_own(ctx, account)
+
+
+async def start_authenticator(ctx: RequestContext) -> AuthenticatorSetup:
+    account, _ = await begin(ctx, "auth.start_authenticator")
     return await challenges.new_authenticator(ctx, account)
 
 
 async def confirm_authenticator(ctx: RequestContext, code: str) -> SecondFactorsOut:
-    ctx.require_step_up()
-    account = signed_in_account(ctx)
-    await ctx.set_command("auth.add_authenticator")
-    me = await lock_own(ctx, account)
+    account, me = await begin(ctx, "auth.add_authenticator")
     if not await challenges.confirm_seed(ctx, account, code):
         raise Invalid("auth.authenticator_mismatch", MISMATCH, fields={"code": MISMATCH})
     await _changed(ctx, account, me, "totp.enrolled", "authenticator_added")
@@ -125,10 +126,7 @@ async def confirm_authenticator(ctx: RequestContext, code: str) -> SecondFactors
 
 
 async def remove_authenticator(ctx: RequestContext) -> SecondFactorsOut:
-    ctx.require_step_up()
-    account = signed_in_account(ctx)
-    await ctx.set_command("auth.remove_authenticator")
-    me = await lock_own(ctx, account)
+    account, me = await begin(ctx, "auth.remove_authenticator")
     if not await _authenticator(ctx, account):
         raise NotFound("auth.no_authenticator", "This account has no authenticator app.")
     await _may_drop(
@@ -140,56 +138,24 @@ async def remove_authenticator(ctx: RequestContext) -> SecondFactorsOut:
 
 
 async def passkey_options(ctx: RequestContext) -> dict[str, Any]:
-    ctx.require_step_up()
-    account = signed_in_account(ctx)
-    me = await lock_own(ctx, account)
+    account, me = await begin(ctx, "auth.passkey_options")
     await _passkeys_changeable(ctx, account)
     known = await ctx.db.scalars(select(Passkey.credential_id).where(Passkey.account_id == account))
     options, challenge = registration(account, me.email, me.name, list(known))
-    await ctx.db.execute(
-        update(AccountSession)
-        .where(AccountSession.id == ctx.session_id)
-        .values(passkey_challenge=challenge)
-    )
+    await challenges.set_passkey_challenge(ctx, AccountSession, ctx.session_id, challenge)
     return options
 
 
 async def add_passkey(
     ctx: RequestContext, credential: dict[str, Any], name: str
 ) -> SecondFactorsOut:
-    ctx.require_step_up()
-    account = signed_in_account(ctx)
-    await ctx.set_command("auth.add_passkey")
-    me = await lock_own(ctx, account)
+    account, me = await begin(ctx, "auth.add_passkey")
     await _passkeys_changeable(ctx, account)
-    challenge = await ctx.db.scalar(
-        select(AccountSession.passkey_challenge)
-        .where(AccountSession.id == ctx.session_id)
-        .with_for_update()
-    )
+    challenge = await challenges.take_passkey_challenge(ctx, AccountSession, ctx.session_id)
     if await _passkeys(ctx, account) >= MOST_PASSKEYS:
         raise Conflict("auth.too_many_passkeys", "Remove a passkey before adding another.")
-    verified = None if challenge is None else registered(credential, challenge)
-    if verified is None or await ctx.db.scalar(
-        select(Passkey.id).where(Passkey.credential_id == verified[0])
-    ):
+    if not await challenges.new_passkey(ctx, account, challenge, credential, name):
         raise Invalid("auth.passkey_invalid", INVALID, fields={"credential": INVALID})
-    await ctx.db.execute(
-        update(AccountSession)
-        .where(AccountSession.id == ctx.session_id)
-        .values(passkey_challenge=None)
-    )
-    key, public_key, sign_count = verified
-    ctx.db.add(
-        Passkey(
-            tenant_id=ctx.tenant_id,
-            account_id=account,
-            credential_id=key,
-            public_key=public_key,
-            sign_count=sign_count,
-            name=name,
-        )
-    )
     await _changed(ctx, account, me, "passkey.added", "passkey_added")
     return await own_factors(ctx)
 
@@ -211,10 +177,7 @@ async def rename_passkey(ctx: RequestContext, passkey: UUID, name: str) -> Secon
 
 
 async def remove_passkey(ctx: RequestContext, passkey: UUID) -> SecondFactorsOut:
-    ctx.require_step_up()
-    account = signed_in_account(ctx)
-    await ctx.set_command("auth.remove_passkey")
-    me = await lock_own(ctx, account)
+    account, me = await begin(ctx, "auth.remove_passkey")
     mine = select(Passkey.id).where(Passkey.id == passkey, Passkey.account_id == account)
     if await ctx.db.scalar(mine) is None:
         raise NotFound("auth.passkey_not_found", NOT_YOURS)
@@ -227,10 +190,7 @@ async def remove_passkey(ctx: RequestContext, passkey: UUID) -> SecondFactorsOut
 
 
 async def replace_recovery_codes(ctx: RequestContext) -> RecoveryCodesOut:
-    ctx.require_step_up()
-    account = signed_in_account(ctx)
-    await ctx.set_command("auth.replace_recovery_codes")
-    me = await lock_own(ctx, account)
+    account, me = await begin(ctx, "auth.replace_recovery_codes")
     await _unhurried(ctx, account)
     codes = await issue_recovery_codes(ctx, account)
     await emails.queue(

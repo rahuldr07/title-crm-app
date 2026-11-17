@@ -373,7 +373,13 @@ async def import_leads(ctx: RequestContext, body: ImportRequest) -> ImportReport
     ]
     emails = {c["owner_email"] for c in cells if c.get("owner_email")}
     owners = await active_accounts_by_email(ctx, emails) if emails else dict[str, UUID]()
-    held = {name.lower() for name in await ctx.db.scalars(select(Lead.company_name))}
+    names = {c["company_name"].lower() for c in cells if c.get("company_name")}
+    held = {
+        name.lower()
+        for name in await ctx.db.scalars(
+            select(Lead.company_name).where(func.lower(Lead.company_name).in_(names))
+        )
+    }
     pricing = "pricing" in ctx.capabilities
     problems: list[ImportRowReport] = []
     made: list[LeadCreate] = []
@@ -421,7 +427,6 @@ async def import_leads(ctx: RequestContext, body: ImportRequest) -> ImportReport
             continue
         seen.add(form.company_name.lower())
         made.append(form)
-    created = 0
     if not body.dry_run:
         if problems:
             raise Conflict(
@@ -430,7 +435,10 @@ async def import_leads(ctx: RequestContext, body: ImportRequest) -> ImportReport
             )
         for form in made:
             await _make_lead(ctx, form)
-            created += 1
     return ImportReport(
-        dry_run=body.dry_run, rows=len(cells), valid=len(made), created=created, problems=problems
+        dry_run=body.dry_run,
+        rows=len(cells),
+        valid=len(made),
+        created=0 if body.dry_run else len(made),
+        problems=problems,
     )

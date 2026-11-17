@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
@@ -21,15 +21,15 @@ from titlecrm.modules.auth.flows import (
     FIND,
     company_of,
     digest,
-    end_sign_ins,
-    forget_devices,
     lock_account,
     lock_own,
     new_token,
     open_reset,
     privileged,
+    recent,
     revoke_links,
     second_factor_required,
+    set_password,
     signed_in_account,
     stored_password,
 )
@@ -47,7 +47,6 @@ from titlecrm.modules.auth.models import (
 )
 from titlecrm.modules.auth.passwords import hash_password, verify_password
 from titlecrm.modules.auth.rules import (
-    DISABLE_AT,
     FACTOR_FAILURES,
     LIFETIMES,
     RESET_WINDOW,
@@ -127,26 +126,17 @@ async def usable_link(engine: AsyncEngine, raw: str, purpose: LinkPurpose) -> Ro
 
 
 async def recent_links(ctx: RequestContext, account: UUID, purpose: LinkPurpose) -> list[datetime]:
-    return list(
-        await ctx.db.scalars(
-            select(AccountLink.created_at).where(
-                AccountLink.account_id == account,
-                AccountLink.purpose == purpose,
-                AccountLink.created_at > ctx.now - timedelta(days=1),
-            )
-        )
+    return await recent(
+        ctx,
+        AccountLink.created_at,
+        AccountLink.account_id == account,
+        AccountLink.purpose == purpose,
     )
 
 
 async def recent_emails(ctx: RequestContext, account: UUID, kind: EmailKind) -> list[datetime]:
-    return list(
-        await ctx.db.scalars(
-            select(AuthEmail.created_at).where(
-                AuthEmail.account_id == account,
-                AuthEmail.kind == kind,
-                AuthEmail.created_at > ctx.now - timedelta(days=1),
-            )
-        )
+    return await recent(
+        ctx, AuthEmail.created_at, AuthEmail.account_id == account, AuthEmail.kind == kind
     )
 
 
@@ -257,8 +247,8 @@ async def request_link(
                 await send_link(ctx, row.account_id, purpose, me.email, me.name)
 
 
-async def _factor_needed(ctx: RequestContext, account: UUID) -> bool:
-    if await methods_of(ctx, account):
+async def _factor_needed(ctx: RequestContext, account: UUID, methods: list[str]) -> bool:
+    if methods:
         return True
     if not await second_factor_required(ctx):
         return False
@@ -282,10 +272,11 @@ async def check_link(engine: AsyncEngine, raw: str) -> LinkOut:
         return LinkOut(purpose=purpose)
     company = company_of(found.tenant_id, found.account_id)
     async with transaction(engine, company, read_only=True) as ctx:
+        methods = await methods_of(ctx, found.account_id)
         return LinkOut(
             purpose=purpose,
-            methods=await methods_of(ctx, found.account_id),
-            factor_needed=await _factor_needed(ctx, found.account_id),
+            methods=methods,
+            factor_needed=await _factor_needed(ctx, found.account_id, methods),
         )
 
 
@@ -348,7 +339,7 @@ async def complete_reset(
         await ctx.set_command("auth.reset_password")
         account = await lock_account(ctx, link.account_id)
         ok = live(await _locked_link(ctx, link.link_id), LinkPurpose.RESET, ctx.now)
-        if await _factor_needed(ctx, link.account_id):
+        if await _factor_needed(ctx, link.account_id, await methods_of(ctx, link.account_id)):
             if factor is None:
                 raise Forbidden(
                     "auth.second_factor_needed", NEED_FACTOR, fields={"code": NEED_FACTOR}
@@ -367,15 +358,8 @@ async def complete_reset(
                 )
         else:
             await _claim(ctx, link.link_id, LinkPurpose.RESET)
-            await ctx.db.execute(
-                update(Account)
-                .where(Account.id == link.account_id)
-                .values(password_hash=fresh, password_checked_at=ctx.now if checked else None)
-            )
-            await end_sign_ins(ctx, link.account_id)
-            await forget_devices(ctx, link.account_id)
+            await set_password(ctx, link.account_id, (fresh, checked))
             await guards.clear(ctx, link.account_id)
-            await revoke_links(ctx, link.account_id)
             await record(ctx, "password.reset", link.account_id)
             await emails.queue(
                 ctx, link.account_id, EmailKind.CHANGED, account.email, name=account.name
@@ -391,18 +375,10 @@ async def _strip(
     password: tuple[str, bool],
     device: bytes | None,
 ) -> None:
-    fresh, checked = password
     for factor in (TotpCredential, Passkey, RecoveryCode):
         await ctx.db.execute(delete(factor).where(factor.account_id == account))
-    await ctx.db.execute(
-        update(Account)
-        .where(Account.id == account)
-        .values(password_hash=fresh, password_checked_at=ctx.now if checked else None)
-    )
-    await end_sign_ins(ctx, account)
-    await forget_devices(ctx, account)
+    await set_password(ctx, account, password)
     await guards.clear(ctx, account, device)
-    await revoke_links(ctx, account)
     await emails.queue(ctx, account, EmailKind.SECOND_FACTORS_REMOVED, me.email, name=me.name)
 
 
@@ -440,9 +416,8 @@ async def complete_recovery(
             await _claim(ctx, link.link_id, LinkPurpose.RECOVERY)
             await _strip(ctx, link.account_id, account, (fresh, checked), device)
             await record(ctx, "recovery.completed", link.account_id)
-        missed = not (matched or refused)
-        if missed and claimed.counter == "account" and claimed.failures == DISABLE_AT:
-            await record(ctx, "password.disabled", link.account_id)
+        if not (matched or refused):
+            await guards.note_disable(ctx, link.account_id, claimed)
     if refused:
         raise expired()
     if not matched:
@@ -547,8 +522,7 @@ async def change_password(
     if not (await verify_password(body.current_password, seen))[0]:
         async with transaction(engine, company_of(tenant, account)) as ctx:
             await record(ctx, "password_change.failed", account, {"client": client})
-            if claimed.counter == "account" and claimed.failures == DISABLE_AT:
-                await record(ctx, "password.disabled", account)
+            await guards.note_disable(ctx, account, claimed)
         raise Invalid("auth.wrong_password", WRONG, fields={"current_password": WRONG})
     async with transaction(engine, company_of(tenant, account)) as ctx:
         await ctx.set_command("auth.change_password")
@@ -557,15 +531,8 @@ async def change_password(
             raise Conflict(
                 "auth.password_changed", "Your password changed meanwhile; sign in again."
             )
-        await ctx.db.execute(
-            update(Account)
-            .where(Account.id == account)
-            .values(password_hash=fresh, password_checked_at=ctx.now if checked else None)
-        )
-        await end_sign_ins(ctx, account, keep=who.session_id)
-        await forget_devices(ctx, account, device)
+        await set_password(ctx, account, (fresh, checked), keep=who.session_id, device=device)
         await guards.give_back(ctx, account, device, claimed)
-        await revoke_links(ctx, account)
         await record(ctx, "password.changed", account)
         await emails.queue(ctx, account, EmailKind.CHANGED, me.email, name=me.name)
 

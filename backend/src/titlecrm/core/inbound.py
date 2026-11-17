@@ -2,7 +2,7 @@ import hashlib
 import hmac
 import logging
 from datetime import UTC, datetime, timedelta
-from typing import Any, cast
+from typing import Any
 from uuid import UUID, uuid7
 
 from procrastinate import JobContext
@@ -10,9 +10,9 @@ from sqlalchemy import func, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from titlecrm.core.context import RequestContext, Scope, SystemActor
+from titlecrm.core.context import RequestContext, platform_context
 from titlecrm.core.database import transaction
-from titlecrm.core.jobs import ENGINE, app, default_engine, defer
+from titlecrm.core.jobs import current_engine, defer, periodic
 from titlecrm.core.models import InboundEvent
 
 log = logging.getLogger("titlecrm.inbound")
@@ -70,23 +70,13 @@ async def handled(ctx: RequestContext, event: UUID) -> None:
 
 
 async def unhandled(engine: AsyncEngine, now: datetime) -> int:
-    platform = RequestContext(scope=Scope.PLATFORM, actor=SystemActor("inbound.check"), now=now)
-    async with transaction(engine, platform, read_only=True) as ctx:
+    async with transaction(engine, platform_context("inbound.check", now), read_only=True) as ctx:
         stale = (await ctx.db.execute(COUNT, {"before": now - UNHANDLED_AFTER})).scalar_one()
     if stale:
         log.error("%s inbound events are still unhandled after %s", stale, UNHANDLED_AFTER)
     return stale
 
 
+@periodic("inbound.check_unhandled", "*/5 * * * *")
 async def check(context: JobContext, timestamp: int) -> None:
-    await unhandled(ENGINE.get() or default_engine(), datetime.now(UTC))
-
-
-app.periodic(cron="*/5 * * * *")(
-    cast(
-        "Any",
-        app.task(name="inbound.check_unhandled", queueing_lock="inbound.check", pass_context=True)(
-            check
-        ),
-    )
-)
+    await unhandled(current_engine(), datetime.now(UTC))

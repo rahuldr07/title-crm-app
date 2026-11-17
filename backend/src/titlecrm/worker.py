@@ -15,11 +15,11 @@ def configured() -> Settings | None:
 
 
 found = configured()
-if found is not None and found.environment in {"staging", "production"}:
+if found is not None and found.deployed:
     missing = unsendable(found)
     if missing:
         raise RuntimeError(f"{', '.join(missing)} must be set for the worker to send email")
-configure_logging(json=found is not None and found.environment in {"staging", "production"})
+configure_logging(json=found is not None and found.deployed)
 if found is not None and found.sentry_dsn is not None:
     configure_sentry(found.sentry_dsn.get_secret_value(), found.environment)
 load("models")

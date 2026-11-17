@@ -1,14 +1,14 @@
 from collections import defaultdict
-from collections.abc import Collection
+from collections.abc import Collection, Iterable
 from datetime import date, time, timedelta
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import Select, select
 from sqlalchemy.dialects.postgresql import insert
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import local_date, zone
-from titlecrm.core.errors import NotFound
+from titlecrm.core.errors import Invalid, NotFound
 from titlecrm.core.models import Schedule
 from titlecrm.modules.assignment import rules
 from titlecrm.modules.assignment.models import (
@@ -73,13 +73,18 @@ async def ensure_settings(ctx: RequestContext) -> None:
     )
 
 
+async def _group(ctx: RequestContext, query: Select[tuple[UUID, UUID]]) -> dict[UUID, list[UUID]]:
+    found: dict[UUID, list[UUID]] = defaultdict(list)
+    for parent, child in await ctx.db.execute(query):
+        found[parent].append(child)
+    return found
+
+
 async def coverage_by_member(ctx: RequestContext) -> dict[UUID, rules.Coverage]:
     levels = {level.id: level for level in await ctx.db.scalars(select(AssignmentLevel))}
-    products: dict[UUID, set[UUID]] = defaultdict(set)
-    for level_id, product_id in await ctx.db.execute(
-        select(AssignmentLevelProduct.level_id, AssignmentLevelProduct.product_id)
-    ):
-        products[level_id].add(product_id)
+    products = await _group(
+        ctx, select(AssignmentLevelProduct.level_id, AssignmentLevelProduct.product_id)
+    )
     found: dict[UUID, rules.Coverage] = {}
     for member_id, level_id in await ctx.db.execute(
         select(AssignmentLevelMember.staff_member_id, AssignmentLevelMember.level_id)
@@ -90,29 +95,24 @@ async def coverage_by_member(ctx: RequestContext) -> dict[UUID, rules.Coverage]:
     return found
 
 
-async def custom_rules(ctx: RequestContext) -> tuple[rules.CustomRule, ...]:
-    people: dict[UUID, set[UUID]] = defaultdict(set)
-    for rule_id, member_id in await ctx.db.execute(
-        select(AssignmentRulePerson.rule_id, AssignmentRulePerson.staff_member_id)
-    ):
-        people[rule_id].add(member_id)
-    held = await ctx.db.scalars(
-        select(AssignmentRule)
-        .where(AssignmentRule.enabled.is_(True))
-        .order_by(AssignmentRule.created_at, AssignmentRule.id)
-    )
+def as_rules(held: Iterable[CustomRuleOut]) -> tuple[rules.CustomRule, ...]:
     return tuple(
         rules.CustomRule(
-            r.id,
-            r.name,
-            r.kind,
-            r.stage,
-            r.client_id,
-            r.product_id,
-            frozenset(people[r.id]),
+            r.id, r.name, r.kind, r.stage, r.client_id, r.product_id, frozenset(r.person_ids)
         )
         for r in held
+        if r.enabled
     )
+
+
+def check_rule(rule: CustomRuleOut) -> None:
+    if rule.kind is not rules.RuleKind.BLOCK and not rule.person_ids:
+        raise Invalid("assignment.rule_no_people", "Name at least one person for this rule.")
+    if not any((rule.stage, rule.client_id, rule.product_id)):
+        raise Invalid(
+            "assignment.rule_unscoped",
+            "No condition set, so this would apply to every order at every stage.",
+        )
 
 
 async def staff_today(ctx: RequestContext) -> date:
@@ -150,7 +150,7 @@ async def load_world(ctx: RequestContext, days: Collection[date] = ()) -> rules.
     plan_day = plan_day or today
     return rules.World(
         people=people,
-        custom=await custom_rules(ctx),
+        custom=as_rules(await rule_rows(ctx)),
         enforce=rules.Enforce(
             settings.enforce_availability, settings.enforce_target, settings.enforce_product
         ),
@@ -224,13 +224,12 @@ def builtin(row: AssignmentSettings) -> list[BuiltinRuleOut]:
 
 
 async def rule_rows(ctx: RequestContext, only: UUID | None = None) -> list[CustomRuleOut]:
-    people: dict[UUID, list[UUID]] = defaultdict(list)
-    for rule_id, member in await ctx.db.execute(
+    people = await _group(
+        ctx,
         select(AssignmentRulePerson.rule_id, AssignmentRulePerson.staff_member_id).order_by(
             AssignmentRulePerson.created_at, AssignmentRulePerson.id
-        )
-    ):
-        people[rule_id].append(member)
+        ),
+    )
     query = select(AssignmentRule).order_by(AssignmentRule.created_at, AssignmentRule.id)
     if only is not None:
         query = query.where(AssignmentRule.id == only)
@@ -250,18 +249,15 @@ async def rule_rows(ctx: RequestContext, only: UUID | None = None) -> list[Custo
 
 
 async def level_rows(ctx: RequestContext, only: UUID | None = None) -> list[LevelOut]:
-    products: dict[UUID, list[UUID]] = defaultdict(list)
-    for level, product in await ctx.db.execute(
-        select(AssignmentLevelProduct.level_id, AssignmentLevelProduct.product_id)
-    ):
-        products[level].append(product)
-    members: dict[UUID, list[UUID]] = defaultdict(list)
-    for level, member in await ctx.db.execute(
+    products = await _group(
+        ctx, select(AssignmentLevelProduct.level_id, AssignmentLevelProduct.product_id)
+    )
+    members = await _group(
+        ctx,
         select(AssignmentLevelMember.level_id, AssignmentLevelMember.staff_member_id).order_by(
             AssignmentLevelMember.created_at, AssignmentLevelMember.id
-        )
-    ):
-        members[level].append(member)
+        ),
+    )
     query = select(AssignmentLevel).order_by(AssignmentLevel.created_at, AssignmentLevel.id)
     if only is not None:
         query = query.where(AssignmentLevel.id == only)

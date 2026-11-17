@@ -8,10 +8,11 @@ from sqlalchemy import func, select
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import Conflict, Invalid, NotFound
 from titlecrm.modules.clients import require_references
-from titlecrm.modules.counties import county_names
+from titlecrm.modules.counties import county_exists
 from titlecrm.modules.intake.loading import (
     address_out,
     find_draft,
+    likeness,
     present_one,
     recheck,
     require_open,
@@ -33,7 +34,6 @@ from titlecrm.modules.intake.schemas import (
 from titlecrm.modules.orders import (
     OrderCreate,
     OrderDetail,
-    OrderLikeness,
     create_order,
     open_order_like,
 )
@@ -112,7 +112,7 @@ async def change_draft(ctx: RequestContext, draft_id: UUID, body: DraftChange) -
         )
     await require_references(ctx, sent.get("client_id"), sent.get("product_id"))
     county = sent.get("county_id")
-    if county is not None and county not in {c.id for c in await county_names(ctx)}:
+    if county is not None and not await county_exists(ctx, county):
         raise NotFound("counties.not_found", "There is no such county.")
     changed: set[str] = set()
     for name, value in sent.items():
@@ -155,16 +155,7 @@ async def confirm_draft(ctx: RequestContext, draft_id: UUID, body: DraftConfirm)
     draft = await find_draft(ctx, draft_id)
     require_open(draft)
     wanted = _order(draft, await _message(ctx, draft))
-    like = await open_order_like(
-        ctx,
-        OrderLikeness(
-            wanted.client_id,
-            wanted.client_file_number,
-            wanted.property_street,
-            wanted.property_city,
-            wanted.property_state,
-        ),
-    )
+    like = await open_order_like(ctx, likeness(wanted.client_id, wanted))
     if like is not None and not body.confirm_duplicate:
         raise Conflict(
             "intake.duplicate_order",

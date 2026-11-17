@@ -102,16 +102,9 @@ class Facts:
 
 
 def shape(ctx: RequestContext, lead: Lead, facts: Facts) -> LeadOut:
-    last, contacts, client_id, limits, day = (
-        facts.last,
-        facts.contacts,
-        facts.client_id,
-        facts.limits,
-        facts.day,
-    )
     priced = "pricing" in ctx.capabilities
-    idle = rules.days_idle(last, ctx.now)
-    main = contacts[0] if contacts else None
+    idle = rules.days_idle(facts.last, ctx.now)
+    main = facts.contacts[0] if facts.contacts else None
     return LeadOut(
         id=lead.id,
         company_name=lead.company_name,
@@ -123,22 +116,22 @@ def shape(ctx: RequestContext, lead: Lead, facts: Facts) -> LeadOut:
         flagged=lead.flagged,
         lost_reason=lead.lost_reason,
         won_at=lead.won_at,
-        client_id=client_id,
-        last_activity_at=last,
+        client_id=facts.client_id,
+        last_activity_at=facts.last,
         days_idle=idle,
-        staleness=rules.staleness(lead.status, idle, limits),
+        staleness=rules.staleness(lead.status, idle, facts.limits),
         needs_follow_up=rules.needs_follow_up(
-            rules.Touch(lead.status, lead.flagged, lead.next_follow_up_on, last),
-            day,
+            rules.Touch(lead.status, lead.flagged, lead.next_follow_up_on, facts.last),
+            facts.day,
             ctx.now,
-            limits,
+            facts.limits,
         ),
         main_contact=ContactOut.model_validate(main) if main else None,
         created_at=lead.created_at,
     )
 
 
-async def present_many(ctx: RequestContext, leads: list[Lead]) -> list[LeadOut]:
+async def _facts(ctx: RequestContext, leads: list[Lead]) -> list[Facts]:
     ids = [lead.id for lead in leads]
     limits = await thresholds(ctx)
     last = await last_activity(ctx, ids)
@@ -146,24 +139,25 @@ async def present_many(ctx: RequestContext, leads: list[Lead]) -> list[LeadOut]:
     clients = await converted_clients(ctx, ids)
     day = await today(ctx)
     return [
-        shape(
-            ctx,
-            lead,
-            Facts(
-                last.get(lead.id, lead.created_at),
-                contacts.get(lead.id, []),
-                clients.get(lead.id),
-                limits,
-                day,
-            ),
+        Facts(
+            last.get(lead.id, lead.created_at),
+            contacts.get(lead.id, []),
+            clients.get(lead.id),
+            limits,
+            day,
         )
         for lead in leads
     ]
 
 
+async def present_many(ctx: RequestContext, leads: list[Lead]) -> list[LeadOut]:
+    facts = await _facts(ctx, leads)
+    return [shape(ctx, lead, found) for lead, found in zip(leads, facts, strict=True)]
+
+
 async def present_detail(ctx: RequestContext, lead: Lead) -> LeadDetail:
-    (base,) = await present_many(ctx, [lead])
-    contacts = (await contacts_of(ctx, [lead.id])).get(lead.id, [])
+    (facts,) = await _facts(ctx, [lead])
+    base = shape(ctx, lead, facts)
     activities = await ctx.db.scalars(
         select(LeadActivity)
         .where(LeadActivity.lead_id == lead.id)
@@ -172,6 +166,6 @@ async def present_detail(ctx: RequestContext, lead: Lead) -> LeadDetail:
     return LeadDetail(
         **base.model_dump(),
         notes=lead.notes,
-        contacts=[ContactOut.model_validate(c) for c in contacts],
+        contacts=[ContactOut.model_validate(c) for c in facts.contacts],
         activities=[ActivityOut.model_validate(a) for a in activities],
     )

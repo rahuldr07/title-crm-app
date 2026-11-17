@@ -61,7 +61,7 @@ from titlecrm.modules.orders.placement import (
 from titlecrm.modules.orders.planning import open_for_placing, plan_order, rest_out
 from titlecrm.modules.orders.ratings import (
     missing_ratings,
-    present_rating,
+    present_ratings,
     quality_row,
     settings_out,
 )
@@ -105,11 +105,6 @@ async def create_order(ctx: RequestContext, body: OrderCreate) -> OrderDetail:
     await ensure_settings(ctx)
     planned = await plan_order(ctx, body)
     plan = planned.plan
-    due_at = planned.due_at
-    calendar = planned.calendar
-    received_at = planned.received_at
-    found = planned.found
-    promise = planned.promise
     made = Order(
         tenant_id=ctx.tenant_id,
         number=_number(await next_number(ctx, Counter.ORDER)),
@@ -126,12 +121,12 @@ async def create_order(ctx: RequestContext, body: OrderCreate) -> OrderDetail:
         effective_on=body.effective_on,
         instructions=body.instructions,
         county_id=body.county_id,
-        received_at=received_at,
-        promise_hours=promise.hours,
+        received_at=planned.received_at,
+        promise_hours=planned.promise.hours,
         turnaround_hours=plan.turnaround_hours,
-        due_at=due_at,
-        deadline_zone=found.timezone,
-        rate_card_id=found.rate_card_id,
+        due_at=planned.due_at,
+        deadline_zone=planned.found.timezone,
+        rate_card_id=planned.found.rate_card_id,
         fee=plan.fee,
         fee_breakdown=planned.breakdown,
         created_by_id=ctx.user_id,
@@ -163,9 +158,9 @@ async def create_order(ctx: RequestContext, body: OrderCreate) -> OrderDetail:
         made.id,
         rules.EventKind.CREATED,
         to_status_code=plan.status,
-        data={"number": made.number, "due_at": due_at.isoformat(), "tier": body.tier.value},
+        data={"number": made.number, "due_at": planned.due_at.isoformat(), "tier": body.tier.value},
     )
-    return await present_detail(ctx, made, calendar)
+    return await present_detail(ctx, made, planned.calendar)
 
 
 REQUIRED = {"property_street", "property_city", "property_state"}
@@ -249,7 +244,7 @@ async def _removed[T: OrderNote | OrderCost](
 
 async def _apply(
     ctx: RequestContext, order: Order, change: rules.Change, kind: rules.EventKind
-) -> OrderOut:
+) -> SlaCalendar:
     before = order.status_code
     order.status_code = change.status
     order.resume_status_code = change.resume_status
@@ -291,7 +286,7 @@ async def _apply(
         data=data,
     )
     await ctx.db.flush()
-    return await present(ctx, order, live)
+    return live
 
 
 async def _touch_stages(
@@ -400,11 +395,10 @@ async def move_order(ctx: RequestContext, order_id: UUID, body: OrderMove) -> Or
     )
     if unrated is not None:
         raise refused(unrated)
-    moved = await _apply(ctx, order, change, rules.EventKind.MOVED)
+    live = await _apply(ctx, order, change, rules.EventKind.MOVED)
     if placing:
         await _replan(ctx, order, change.reopen_stages)
-        return await present(ctx, order)
-    return moved
+    return await present(ctx, order, live)
 
 
 async def _replan(ctx: RequestContext, order: Order, reopened: tuple[rules.Stage, ...]) -> None:
@@ -427,7 +421,7 @@ async def cancel_order(ctx: RequestContext, order_id: UUID, body: OrderCancel) -
     order.cancelled_by_id = ctx.user_id
     order.cancel_reason = body.reason
     order.cancel_note = body.note
-    return await _apply(ctx, order, change, rules.EventKind.CANCELLED)
+    return await present(ctx, order, await _apply(ctx, order, change, rules.EventKind.CANCELLED))
 
 
 async def reopen_order(ctx: RequestContext, order_id: UUID, body: OrderReopen) -> OrderOut:
@@ -452,7 +446,7 @@ async def reopen_order(ctx: RequestContext, order_id: UUID, body: OrderReopen) -
     order.delivered_at = None
     order.delivery_method = None
     try:
-        await _apply(ctx, order, change, rules.EventKind.REOPENED)
+        live = await _apply(ctx, order, change, rules.EventKind.REOPENED)
     except DBAPIError as error:
         if getattr(getattr(error.orig, "diag", None), "constraint_name", None) == INVOICED:
             raise Conflict(
@@ -461,7 +455,7 @@ async def reopen_order(ctx: RequestContext, order_id: UUID, body: OrderReopen) -
             ) from error
         raise
     await _replan(ctx, order, change.reopen_stages)
-    return await present(ctx, order)
+    return await present(ctx, order, live)
 
 
 async def rate_order(ctx: RequestContext, order_id: UUID, body: RatingCreate) -> RatingOut:
@@ -544,7 +538,7 @@ async def rate_order(ctx: RequestContext, order_id: UUID, body: RatingCreate) ->
             "revision": current.revision,
         },
     )
-    return await present_rating(ctx, current)
+    return (await present_ratings(ctx, [current]))[0]
 
 
 async def change_quality_settings(
@@ -573,6 +567,18 @@ def _check_holder(expected: UUID | None, row: OrderStage) -> None:
         )
 
 
+def _require_override(
+    body: StageAssign | AssignAll, codes: list[str], blocked: str, why: tuple[str, str]
+) -> str | None:
+    if set(codes) - set(body.confirm):
+        raise Conflict("assignment.soft_block", blocked, confirm=codes)
+    if not codes:
+        return None
+    if not (body.override_reason and body.override_reason.strip()):
+        raise Invalid("assignment.reason_required", why[0], fields={"override_reason": why[1]})
+    return body.override_reason
+
+
 async def _place_by_hand(
     ctx: RequestContext, order_id: UUID, stage: rules.Stage, body: StageAssign, *, again: bool
 ) -> OrderOut:
@@ -581,7 +587,8 @@ async def _place_by_hand(
     order = await lock_order(ctx, order_id)
     if order.status_code in (rules.SENT, rules.CANCELED):
         raise Conflict("orders.locked", "A closed order cannot be placed.")
-    row = (await stages_of(ctx, order.id))[stage]
+    held = await stages_of(ctx, order.id)
+    row = held[stage]
     if row.status is rules.StageStatus.FINISHED:
         raise Conflict("orders.stage_finished", "That stage is finished, so it cannot be placed.")
     if again and row.assignee_id is None:
@@ -601,26 +608,23 @@ async def _place_by_hand(
         raise Invalid(
             "assignment.person_not_active", "That person is not an active member of the staff."
         )
-    facts = placement_facts(order, (await stages_of(ctx, order.id)).values())
+    facts = placement_facts(order, held.values())
     loads = own_load(await load_counts(ctx, {day}), row, day)
     verdict = assess(world, facts, stage.value, person, Plan(loads, day)).verdict
     blocked = refuse_hard(verdict)
     if blocked is not None:
         raise refused(blocked)
     codes = soft_codes(verdict)
-    if set(codes) - set(body.confirm):
-        raise Conflict(
-            "assignment.soft_block",
-            "; ".join(v.detail for v in verdict.soft)
-            + ". Resend with these codes in confirm and a reason to place anyway.",
-            confirm=codes,
-        )
-    if codes and not (body.override_reason and body.override_reason.strip()):
-        raise Invalid(
-            "assignment.reason_required",
+    reason = _require_override(
+        body,
+        codes,
+        "; ".join(v.detail for v in verdict.soft)
+        + ". Resend with these codes in confirm and a reason to place anyway.",
+        (
             "Placing past a soft block needs a recorded reason.",
-            fields={"override_reason": "Say why this person takes the stage."},
-        )
+            "Say why this person takes the stage.",
+        ),
+    )
     before = row.assignee_id
     if before != person.account_id:
         await stop_marks(ctx, [row], rules.StopReason.REASSIGNED)
@@ -637,7 +641,7 @@ async def _place_by_hand(
             ],
             f"placed by hand on {person.name}",
             tuple(override_keys(*verdict.soft)),
-            body.override_reason if codes else None,
+            reason,
         ),
     )
     await ctx.db.flush()
@@ -645,7 +649,7 @@ async def _place_by_hand(
         ctx,
         order.id,
         rules.EventKind.PLACED,
-        reason=body.override_reason if codes else None,
+        reason=reason,
         data={
             "stage": stage.value,
             "from": str(before) if before else None,
@@ -683,25 +687,21 @@ async def assign_all(ctx: RequestContext, order_id: UUID, body: AssignAll) -> As
     rows = await stages_of(ctx, order.id)
     rest = await rest_of(ctx, order, rows.values())
     over = [one for one in rest.picks if one.over]
-    if over and OVER_TARGET not in body.confirm:
-        names = ", ".join(
-            f"{one.placed.person.name} is at {one.load} of a {one.placed.person.target} target"
-            for one in over
-        )
-        raise Conflict(
-            "assignment.soft_block",
-            f"{names} on {rest.day.isoformat()}, so this plan puts them over it. Resend with"
-            f" {OVER_TARGET} in confirm and a reason, or assign those stages by hand to someone"
-            " with room.",
-            confirm=[OVER_TARGET],
-        )
-    reason = body.override_reason if over else None
-    if over and not (reason and reason.strip()):
-        raise Invalid(
-            "assignment.reason_required",
+    names = ", ".join(
+        f"{one.placed.person.name} is at {one.load} of a {one.placed.person.target} target"
+        for one in over
+    )
+    reason = _require_override(
+        body,
+        [OVER_TARGET] if over else [],
+        f"{names} on {rest.day.isoformat()}, so this plan puts them over it. Resend with"
+        f" {OVER_TARGET} in confirm and a reason, or assign those stages by hand to someone"
+        " with room.",
+        (
             "Going past a daily target needs a recorded reason.",
-            fields={"override_reason": "Say why these people take more than their target."},
-        )
+            "Say why these people take more than their target.",
+        ),
+    )
     for one in rest.picks:
         placed = one.placed
         write(

@@ -6,9 +6,8 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
-from titlecrm.core.money import INR_RUPEE
+from titlecrm.core.money import INR_RUPEE, ZERO
 
-ZERO = Decimal(0)
 SEPARATOR = "#~#"
 DECEMBER = 12
 BANK_HEADER = (

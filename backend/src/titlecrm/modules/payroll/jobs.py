@@ -3,6 +3,7 @@ from uuid import UUID
 from sqlalchemy.dialects.postgresql import insert
 
 from titlecrm.core.jobs import Work, task
+from titlecrm.core.money import INR_RUPEE
 from titlecrm.modules.payroll.loading import frame_of_row
 from titlecrm.modules.payroll.models import Document, Payslip
 from titlecrm.modules.payroll.rules import views, words
@@ -19,7 +20,7 @@ async def render_payslip(work: Work, payslip_id: UUID) -> None:
             return
         frame = frame_of_row(row)
         company = (await current_workspace(ctx)).name
-        spoken = words.in_words(int(row.net_pay.to_integral_value(rounding="ROUND_HALF_UP")))
+        spoken = words.in_words(int(INR_RUPEE(row.net_pay)))
         await ctx.db.execute(
             insert(Document)
             .values(

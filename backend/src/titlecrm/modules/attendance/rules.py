@@ -36,6 +36,14 @@ class DayStatus(StrEnum):
 
 
 @dataclass(frozen=True, slots=True)
+class Decider:
+    account_id: UUID
+    member_id: UUID | None
+    is_admin: bool
+    departments: frozenset[UUID]
+
+
+@dataclass(frozen=True, slots=True)
 class ShiftSpec:
     code: str
     starts: time
@@ -73,14 +81,6 @@ class DayRecord:
     overtime_minutes: int
     missing: Direction | None
     status: DayStatus
-
-
-@dataclass(frozen=True, slots=True)
-class Decider:
-    account_id: UUID
-    member_id: UUID | None
-    is_admin: bool
-    departments: frozenset[UUID]
 
 
 @dataclass(frozen=True, slots=True)

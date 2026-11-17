@@ -1,3 +1,4 @@
+from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy import select
@@ -5,10 +6,12 @@ from sqlalchemy import select
 from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import local_date, zone
 from titlecrm.core.errors import Forbidden, NotFound
+from titlecrm.core.money import ZERO
 from titlecrm.core.orm import paged
 from titlecrm.modules.company import staff_zone
 from titlecrm.modules.loans import rules
 from titlecrm.modules.loans.loading import (
+    MISSING,
     annual_ctc,
     find_member,
     live_kinds,
@@ -46,14 +49,21 @@ async def _target(ctx: RequestContext, wanted: UUID | None) -> UUID:
     return mine
 
 
-async def limit(ctx: RequestContext, kind: rules.Kind, wanted: UUID | None) -> LimitOut:
-    ctx.require("loans.request")
-    member = await _target(ctx, wanted)
-    pay = await annual_ctc(ctx, member)
-    found = rules.limit_for(kind, pay, await policy(ctx))
+def _limit_out(kind: rules.Kind, pay: Decimal, rule: rules.Policy) -> LimitOut:
+    found = rules.limit_for(kind, pay, rule)
     return LimitOut(
         kind=kind, monthly_pay=found.monthly, limit=found.limit, annual_ctc_known=pay > 0
     )
+
+
+def _sees_all(ctx: RequestContext) -> bool:
+    return "loans.view" in ctx.capabilities or "loans.approve" in ctx.capabilities
+
+
+async def limit(ctx: RequestContext, kind: rules.Kind, wanted: UUID | None) -> LimitOut:
+    ctx.require("loans.request")
+    member = await _target(ctx, wanted)
+    return _limit_out(kind, await annual_ctc(ctx, member), await policy(ctx))
 
 
 async def preview(ctx: RequestContext, body: PreviewCreate) -> PreviewOut:
@@ -63,27 +73,24 @@ async def preview(ctx: RequestContext, body: PreviewCreate) -> PreviewOut:
     rule = await policy(ctx)
     terms = rules.Terms(body.kind, body.amount, body.emi)
     problems = rules.check_request(terms, pay, await live_kinds(ctx, member), rule)
-    found = rules.limit_for(body.kind, pay, rule)
     rows = (
         []
-        if problems or rules.months_needed(body.amount, body.emi) > min(rule.max_months, 120)
+        if problems
         else rules.schedule(terms, local_date(ctx.now, zone(await staff_zone(ctx))), [], None, rule)
     )
     return PreviewOut(
         allowed=not problems,
         problems=[ProblemItem(code=p.code, detail=p.detail) for p in problems],
-        limit=LimitOut(
-            kind=body.kind, monthly_pay=found.monthly, limit=found.limit, annual_ctc_known=pay > 0
-        ),
+        limit=_limit_out(body.kind, pay, rule),
         months=len(rows),
         schedule=schedule_out(rows),
-        perquisite_total=sum((r.perquisite for r in rows), rules.ZERO),
+        perquisite_total=sum((r.perquisite for r in rows), ZERO),
     )
 
 
 async def loans(ctx: RequestContext, wanted: LoanFilter) -> list[LoanOut]:
     ctx.require("loans.request")
-    sees_all = "loans.view" in ctx.capabilities or "loans.approve" in ctx.capabilities
+    sees_all = _sees_all(ctx)
     mine = await (find_member(ctx) if sees_all else my_member(ctx))
     query = select(Loan)
     if not sees_all:
@@ -106,9 +113,8 @@ async def detail(ctx: RequestContext, loan_id: UUID) -> LoanDetailOut:
     ctx.require("loans.request")
     mine = await my_member(ctx)
     found = await loan_or_404(ctx, loan_id)
-    sees_all = "loans.view" in ctx.capabilities or "loans.approve" in ctx.capabilities
-    if found.staff_member_id != mine and not sees_all:
-        raise NotFound("loans.not_found", "There is no such loan or advance.")
+    if found.staff_member_id != mine and not _sees_all(ctx):
+        raise NotFound("loans.not_found", MISSING)
     [shown] = await loan_outs(ctx, [found], "loans.approve" in ctx.capabilities, mine)
     events = await ctx.db.scalars(
         select(LoanEvent).where(LoanEvent.loan_id == found.id).order_by(LoanEvent.occurred_at)
@@ -138,7 +144,7 @@ async def detail(ctx: RequestContext, loan_id: UUID) -> LoanDetailOut:
             for r in paid
         ],
         schedule=schedule_out(rows),
-        perquisite_total=sum((r.perquisite for r in rows), rules.ZERO),
+        perquisite_total=sum((r.perquisite for r in rows), ZERO),
     )
 
 

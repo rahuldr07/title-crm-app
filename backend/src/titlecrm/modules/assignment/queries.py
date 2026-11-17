@@ -4,12 +4,14 @@ from datetime import date
 from uuid import UUID
 
 from titlecrm.core.context import RequestContext
-from titlecrm.core.errors import Invalid, NotFound
+from titlecrm.core.errors import NotFound
 from titlecrm.modules.assignment import rules
 from titlecrm.modules.assignment.loading import (
+    as_rules,
     builtin,
     check_people,
     check_references,
+    check_rule,
     level_rows,
     load_world,
     rule_rows,
@@ -73,13 +75,7 @@ def _drafted(held: list[CustomRuleOut], draft: RuleDraft) -> list[CustomRuleOut]
     for name in draft.change.clear:
         values[name] = None
     changed = CustomRuleOut(**values)
-    if changed.kind is not rules.RuleKind.BLOCK and not changed.person_ids:
-        raise Invalid("assignment.rule_no_people", "Name at least one person for this rule.")
-    if not any((changed.stage, changed.client_id, changed.product_id)):
-        raise Invalid(
-            "assignment.rule_unscoped",
-            "No condition set, so this would apply to every order at every stage.",
-        )
+    check_rule(changed)
     return [changed if r.id == found.id else r for r in held]
 
 
@@ -90,17 +86,4 @@ async def draft_world(ctx: RequestContext, draft: RuleDraft, days: Collection[da
         if body.person_ids is not None:
             await check_people(ctx, body.person_ids)
     world = await load_world(ctx, days)
-    custom = tuple(
-        rules.CustomRule(
-            r.id,
-            r.name,
-            r.kind,
-            r.stage,
-            r.client_id,
-            r.product_id,
-            frozenset(r.person_ids),
-        )
-        for r in _drafted(await rule_rows(ctx), draft)
-        if r.enabled
-    )
-    return replace(world, custom=custom)
+    return replace(world, custom=as_rules(_drafted(await rule_rows(ctx), draft)))

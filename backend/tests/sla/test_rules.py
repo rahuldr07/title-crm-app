@@ -33,7 +33,6 @@ from titlecrm.modules.sla.rules import (
     stage_checkpoints,
     stage_windows,
     standing,
-    working_hours_between,
     working_time_between,
 )
 
@@ -130,20 +129,22 @@ def test_the_working_days_and_hours_are_editable() -> None:
     assert at_ny(due) == (2026, 10, 11, 9, 0)
 
 
-def test_hours_between_counts_only_working_time() -> None:
+def test_time_between_counts_only_working_time() -> None:
     friday, monday = ny(2026, 10, 9, 17), ny(2026, 10, 12, 12)
-    assert working_hours_between(friday, monday, BUSINESS, NO_HOLIDAYS, NY) == 4
-    assert working_hours_between(friday, monday, ALWAYS, NO_HOLIDAYS, NY) == 67
-    assert working_hours_between(monday, friday, BUSINESS, NO_HOLIDAYS, NY) == 0
+    assert working_time_between(friday, monday, BUSINESS, NO_HOLIDAYS, NY) == timedelta(hours=4)
+    assert working_time_between(friday, monday, ALWAYS, NO_HOLIDAYS, NY) == timedelta(hours=67)
+    assert working_time_between(monday, friday, BUSINESS, NO_HOLIDAYS, NY) == timedelta(0)
     holidays = frozenset({date(2026, 10, 12)})
-    assert working_hours_between(friday, ny(2026, 10, 13, 12), BUSINESS, holidays, NY) == 4
+    assert working_time_between(friday, ny(2026, 10, 13, 12), BUSINESS, holidays, NY) == (
+        timedelta(hours=4)
+    )
 
 
 def test_fractions_of_an_hour_are_kept_to_the_second() -> None:
     due = add_working_hours(ny(2026, 10, 7, 10), Decimal("1.5"), BUSINESS, NO_HOLIDAYS, NY)
     assert at_ny(due) == (2026, 10, 7, 11, 30)
-    assert working_hours_between(ny(2026, 10, 7, 10), due, BUSINESS, NO_HOLIDAYS, NY) == Decimal(
-        "1.5"
+    assert working_time_between(ny(2026, 10, 7, 10), due, BUSINESS, NO_HOLIDAYS, NY) == (
+        timedelta(hours=1.5)
     )
 
 
@@ -229,7 +230,7 @@ def test_hours_between_a_start_and_the_due_time_are_the_hours_added(
     start: datetime, hours: int, c: Calendar
 ) -> None:
     due = added(start, hours, c)
-    assert working_hours_between(start, due, c.clock, c.holidays, c.zone) == hours
+    assert working_time_between(start, due, c.clock, c.holidays, c.zone) == timedelta(hours=hours)
 
 
 @given(moments, moments, moments, calendars)

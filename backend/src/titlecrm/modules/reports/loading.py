@@ -20,8 +20,6 @@ from titlecrm.modules.staff.models import (
     StaffMember,
 )
 
-STAGE_ORDER = list(Stage)
-
 
 @dataclass(frozen=True, slots=True)
 class Windows:
@@ -92,7 +90,7 @@ async def open_orders(ctx: RequestContext) -> list[OpenOrder]:
             row.deadline_zone,
             row.fee,
             next(
-                (s for s in STAGE_ORDER if not stages.get(row.id, {}).get(s, True)),
+                (s for s in Stage if not stages.get(row.id, {}).get(s, True)),
                 None,
             ),
         )

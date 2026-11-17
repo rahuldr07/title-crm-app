@@ -1,13 +1,13 @@
 from uuid import UUID
 
-from sqlalchemy import case, func, select
+from sqlalchemy import func, select
 from sqlalchemy.orm import aliased
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.orm import paged
 from titlecrm.core.schemas import Page
-from titlecrm.modules.petty_cash import rules
 from titlecrm.modules.petty_cash.loading import (
+    SIGNED,
     box_or_404,
     box_outs,
     count_out,
@@ -33,10 +33,9 @@ async def box(ctx: RequestContext, box_id: UUID) -> BoxOut:
 async def ledger(ctx: RequestContext, box_id: UUID, wanted: LedgerFilter) -> list[LedgerRowOut]:
     ctx.require("petty_cash.view")
     await box_or_404(ctx, box_id)
-    signed = case((Entry.kind == rules.EntryKind.CREDIT, Entry.amount), else_=-Entry.amount)
-    after = func.sum(signed).over(order_by=(Entry.occurred_on, Entry.voucher))
+    after = func.sum(SIGNED).over(order_by=(Entry.occurred_on, Entry.voucher))
     lines = (
-        select(Entry, (after - signed).label("before"), after.label("after"))
+        select(Entry, (after - SIGNED).label("before"), after.label("after"))
         .where(Entry.box_id == box_id)
         .subquery()
     )

@@ -1,10 +1,10 @@
-from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy import select
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import Conflict
+from titlecrm.core.money import ZERO
 from titlecrm.modules.payroll.exporting import Made, record_export
 from titlecrm.modules.payroll.loading import month_key, month_start, run_frames, run_or_404
 from titlecrm.modules.payroll.models import ExportKind, Payslip, Run
@@ -15,13 +15,18 @@ from titlecrm.modules.payroll.rules.tax import quarter_months
 from titlecrm.modules.payroll.schemas import ExportOut, Form138Filter, Form138Out, Form138RowOut
 from titlecrm.modules.staff import pay_identifiers, payees
 
-ZERO = Decimal(0)
 NOT_READY = "The file is made once the run is approved."
 
 
-def ensure_approved(run: Run) -> None:
+async def _approved(
+    ctx: RequestContext, run_id: UUID, command: str
+) -> tuple[Run, list[tuple[Payslip, views.Frame]]]:
+    ctx.require_step_up()
+    await ctx.set_command(command)
+    run = await run_or_404(ctx, run_id)
     if run.status is RunStatus.DRAFT:
         raise Conflict("payroll.run_not_ready", NOT_READY)
+    return run, await run_frames(ctx, run)
 
 
 def export_out(
@@ -43,11 +48,7 @@ def export_out(
 async def bank_file(ctx: RequestContext, run_id: UUID) -> ExportOut:
     ctx.require("payroll.view")
     ctx.require("people.pay.view")
-    ctx.require_step_up()
-    await ctx.set_command("payroll.bank_file")
-    run = await run_or_404(ctx, run_id)
-    ensure_approved(run)
-    frames = await run_frames(ctx, run)
+    run, frames = await _approved(ctx, run_id, "payroll.bank_file")
     ids = [row.staff_member_id for row, _ in frames]
     sealed = await pay_identifiers(ctx, ids, ["bank_account"])
     people = {p.id: p for p in await payees(ctx, ids)}
@@ -66,19 +67,15 @@ async def bank_file(ctx: RequestContext, run_id: UUID) -> ExportOut:
     credit_day = int(frames[0][1].inputs["structure_spec"]["salary_credit_day"]) if frames else 7
     built = files.bank_file(lines, month_start(run.period_month), credit_day)
     made = Made(ExportKind.BANK_FILE, run.period_month, built.paid, built.total, built.text)
-    checksum = await record_export(ctx, run, made)
     note = f"{len(built.skipped)} left out for missing bank details" if built.skipped else None
+    checksum = await record_export(ctx, run, made)
     return export_out(made, f"salary-{run.period_month}.csv", checksum, note, list(built.skipped))
 
 
 async def ecr(ctx: RequestContext, run_id: UUID) -> ExportOut:
     ctx.require("payroll.view")
     ctx.require("people.pay.view")
-    ctx.require_step_up()
-    await ctx.set_command("payroll.ecr")
-    run = await run_or_404(ctx, run_id)
-    ensure_approved(run)
-    frames = await run_frames(ctx, run)
+    run, frames = await _approved(ctx, run_id, "payroll.ecr")
     uans = await pay_identifiers(ctx, [r.staff_member_id for r, _ in frames], ["uan"])
     built = files.ecr(
         [views.ecr_line(f, uans.get(r.staff_member_id, {}).get("uan")) for r, f in frames]
@@ -97,11 +94,7 @@ async def ecr(ctx: RequestContext, run_id: UUID) -> ExportOut:
 async def esi(ctx: RequestContext, run_id: UUID) -> ExportOut:
     ctx.require("payroll.view")
     ctx.require("people.pay.view")
-    ctx.require_step_up()
-    await ctx.set_command("payroll.esi")
-    run = await run_or_404(ctx, run_id)
-    ensure_approved(run)
-    frames = await run_frames(ctx, run)
+    run, frames = await _approved(ctx, run_id, "payroll.esi")
     numbers = await pay_identifiers(ctx, [r.staff_member_id for r, _ in frames], ["esic_number"])
     built = files.esi_file(
         [

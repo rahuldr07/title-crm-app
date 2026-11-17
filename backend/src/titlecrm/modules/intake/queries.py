@@ -4,9 +4,10 @@ from uuid import UUID
 from sqlalchemy import func, select
 
 from titlecrm.core.context import RequestContext
+from titlecrm.core.database import get_or_404
 from titlecrm.core.errors import NotFound
 from titlecrm.core.orm import paged
-from titlecrm.modules.intake.loading import OPEN, find_draft, present, summary
+from titlecrm.modules.intake.loading import OPEN, find_draft, present, present_one
 from titlecrm.modules.intake.models import IntakeAttachment, IntakeDraft
 from titlecrm.modules.intake.schemas import (
     DraftCount,
@@ -49,12 +50,12 @@ async def drafts(ctx: RequestContext, wanted: DraftFilter) -> list[DraftOut]:
     rows = await ctx.db.scalars(
         paged(query, IntakeDraft.created_at, IntakeDraft.id, wanted.cursor, wanted.limit)
     )
-    return [summary(detail) for detail in await present(ctx, list(rows))]
+    return await present(ctx, list(rows))
 
 
 async def draft(ctx: RequestContext, draft_id: UUID) -> DraftDetail:
     ctx.require("intake.view")
-    return (await present(ctx, [await find_draft(ctx, draft_id)]))[0]
+    return await present_one(ctx, await find_draft(ctx, draft_id))
 
 
 async def draft_count(ctx: RequestContext) -> DraftCount:
@@ -69,8 +70,11 @@ async def open_draft_count(ctx: RequestContext) -> int:
 
 async def attachment(ctx: RequestContext, attachment_id: UUID) -> StoredFile:
     ctx.require("intake.view")
-    found = await ctx.db.get(IntakeAttachment, attachment_id)
-    if found is None:
-        raise NotFound("intake.attachment_not_found", "There is no such attachment.")
+    found = await get_or_404(
+        ctx,
+        IntakeAttachment,
+        attachment_id,
+        NotFound("intake.attachment_not_found", "There is no such attachment."),
+    )
     kind = found.content_type if found.content_type in INLINE_SAFE else "application/octet-stream"
     return StoredFile(found.storage_key, found.filename, kind, found.size)

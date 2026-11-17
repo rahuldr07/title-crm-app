@@ -2,11 +2,10 @@ from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 
-from titlecrm.core.money import INR_RUPEE, INR_TEN
+from titlecrm.core.money import INR_RUPEE, INR_TEN, ZERO
 from titlecrm.modules.payroll.rules.rates import TaxSpec
 
 BPS = Decimal(10000)
-ZERO = Decimal(0)
 FIRST_MONTH = 4
 
 

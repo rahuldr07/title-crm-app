@@ -1,12 +1,11 @@
-from dataclasses import replace
-from decimal import Decimal
+from dataclasses import dataclass, replace
 from typing import Any
 
 from sqlalchemy import func, select
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import Conflict, Invalid, NotFound, refused
-from titlecrm.modules.attendance import pay_facts
+from titlecrm.core.money import ZERO
 from titlecrm.modules.leave import encashable_days, pay_leave
 from titlecrm.modules.loans import open_balance
 from titlecrm.modules.payroll import loading
@@ -20,25 +19,20 @@ from titlecrm.modules.payroll.schemas import MoneyEntry, SettlementCreate
 from titlecrm.modules.staff import payees
 
 NOT_LEAVING = "Full and final is for someone who is on notice or has left."
-ZERO = Decimal(0)
-D = Decimal
+
+
+@dataclass(frozen=True, slots=True)
+class Built:
+    done: settlement.Settlement
+    inputs: dict[str, Any]
+    in_run: bool
+    name: str
 
 
 def settlement_inputs(
-    base: pay.Inputs, found: settlement.Leaving, body: SettlementCreate
+    found: settlement.Leaving, done: settlement.Settlement, body: SettlementCreate
 ) -> dict[str, Any]:
-    record_ = pay.inputs_record(
-        base,
-        pay.overtime_for(
-            pay.structure_of(base.person.annual_ctc, base.spec, base.rates),
-            base.settings,
-            base.rates,
-            base.facts,
-            pay.days_in(base.month)
-            if base.settings.days_basis == "calendar"
-            else base.settings.fixed_days,
-        ),
-    )
+    record_ = pay.inputs_record(found.inputs, done.slip.overtime)
     record_["settlement"] = {
         "fixed_term": body.fixed_term,
         "encashable_days": pay.text(found.encashable_days),
@@ -86,13 +80,9 @@ def settlement_outputs(done: settlement.Settlement, salary_paid: bool) -> dict[s
     }
 
 
-def lines_record(done: settlement.Settlement) -> dict[str, Any]:
-    return {"lines": pay.lines_record(done.lines)}
-
-
 async def build_settlement(
     ctx: RequestContext, body: SettlementCreate, for_update: bool = False
-) -> tuple[settlement.Settlement, dict[str, Any], bool, dict[str, Any]]:
+) -> Built:
     people = await payees(ctx, [body.staff_member_id])
     if not people:
         raise NotFound("payroll.person_not_found", "There is no such person here.")
@@ -109,7 +99,7 @@ async def build_settlement(
     gratuity_spec = rate_rules.resolve_gratuity(scene.rows, body.last_working_on)
     if not isinstance(gratuity_spec, rate_rules.GratuitySpec):
         raise refused(gratuity_spec)
-    facts_all = await pay_facts(ctx, [who.id], month, body.last_working_on)
+    facts_all = await loading.paid_facts(ctx, [who.id], month, body.last_working_on)
     leave_all = await pay_leave(ctx, [who.id], month, body.last_working_on)
     spec = loading.structure_for(scene.structures, who.id, body.last_working_on)
     owed = await open_balance(ctx, who.id, lock=for_update)
@@ -163,9 +153,9 @@ async def build_settlement(
     days = await encashable_days(ctx, who.id, body.last_working_on)
     found = settlement.Leaving(base, gratuity_spec, days, body.fixed_term, in_run)
     done = settlement.settle(found)
-    return (
+    return Built(
         done,
-        settlement_inputs(base, found, body) | {"assumed_months": [d.isoformat() for d in assumed]},
+        settlement_inputs(found, done, body) | {"assumed_months": [d.isoformat() for d in assumed]},
         in_run,
-        {"name": who.full_name},
+        who.full_name,
     )

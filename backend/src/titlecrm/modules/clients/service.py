@@ -6,10 +6,11 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 
 from titlecrm.core.context import RequestContext
+from titlecrm.core.database import get_or_404
 from titlecrm.core.errors import Conflict, Forbidden, NotFound
 from titlecrm.modules.clients.loading import present
 from titlecrm.modules.clients.models import Client, Product, RateCard
-from titlecrm.modules.clients.queries import require_references
+from titlecrm.modules.clients.queries import _find_client, _find_product, require_references
 from titlecrm.modules.clients.schemas import (
     ClientCreate,
     ClientOut,
@@ -30,6 +31,18 @@ DEAL_NEEDS_PRICING = "Setting a deal value needs the pricing permission."
 def _deal_value_allowed(ctx: RequestContext) -> None:
     if "pricing" not in ctx.capabilities:
         raise Forbidden("permissions.missing", DEAL_NEEDS_PRICING)
+
+
+async def _activate[T: (Client, Product)](ctx: RequestContext, found: T, active: bool) -> T:
+    found.active = active
+    await ctx.db.flush()
+    return found
+
+
+async def _rate_card(ctx: RequestContext, card_id: UUID) -> RateCard:
+    return await get_or_404(
+        ctx, RateCard, card_id, NotFound("clients.rate_not_found", "There is no such rate card.")
+    )
 
 
 async def create_client(ctx: RequestContext, body: ClientCreate) -> ClientOut:
@@ -62,9 +75,7 @@ async def change_client(ctx: RequestContext, client_id: UUID, body: ClientUpdate
     if "deal_value" in changes:
         _deal_value_allowed(ctx)
         changes["deal_value"] = body.deal_value
-    found = await ctx.db.get(Client, client_id)
-    if found is None:
-        raise NotFound("clients.client_not_found", "There is no such client.")
+    found = await _find_client(ctx, client_id)
     for name, value in changes.items():
         setattr(found, name, value)
     await ctx.db.flush()
@@ -98,12 +109,7 @@ async def remove_client(ctx: RequestContext, client_id: UUID) -> None:
 async def set_client_active(ctx: RequestContext, client_id: UUID, active: bool) -> ClientOut:
     ctx.require("clients.manage")
     await ctx.set_command("clients.activate" if active else "clients.deactivate")
-    found = await ctx.db.get(Client, client_id)
-    if found is None:
-        raise NotFound("clients.client_not_found", "There is no such client.")
-    found.active = active
-    await ctx.db.flush()
-    return present(ctx, found)
+    return present(ctx, await _activate(ctx, await _find_client(ctx, client_id), active))
 
 
 async def create_product(ctx: RequestContext, body: ProductCreate) -> ProductOut:
@@ -123,9 +129,7 @@ async def create_product(ctx: RequestContext, body: ProductCreate) -> ProductOut
 async def change_product(ctx: RequestContext, product_id: UUID, body: ProductUpdate) -> ProductOut:
     ctx.require("clients.manage")
     await ctx.set_command("clients.change_product")
-    found = await ctx.db.get(Product, product_id)
-    if found is None:
-        raise NotFound("clients.product_not_found", "There is no such product.")
+    found = await _find_product(ctx, product_id)
     found.name = body.name
     await ctx.db.flush()
     return ProductOut.model_validate(found)
@@ -134,12 +138,9 @@ async def change_product(ctx: RequestContext, product_id: UUID, body: ProductUpd
 async def set_product_active(ctx: RequestContext, product_id: UUID, active: bool) -> ProductOut:
     ctx.require("clients.manage")
     await ctx.set_command("clients.activate_product" if active else "clients.deactivate_product")
-    found = await ctx.db.get(Product, product_id)
-    if found is None:
-        raise NotFound("clients.product_not_found", "There is no such product.")
-    found.active = active
-    await ctx.db.flush()
-    return ProductOut.model_validate(found)
+    return ProductOut.model_validate(
+        await _activate(ctx, await _find_product(ctx, product_id), active)
+    )
 
 
 async def create_rate_card(ctx: RequestContext, body: RateCardCreate) -> RateCardOut:
@@ -174,9 +175,7 @@ async def create_rate_card(ctx: RequestContext, body: RateCardCreate) -> RateCar
 async def change_rate_card(ctx: RequestContext, card_id: UUID, body: RateCardUpdate) -> RateCardOut:
     ctx.require("rates.manage")
     await ctx.set_command("rates.change")
-    found = await ctx.db.get(RateCard, card_id)
-    if found is None:
-        raise NotFound("clients.rate_not_found", "There is no such rate card.")
+    found = await _rate_card(ctx, card_id)
     for name, value in body.model_dump(exclude_none=True).items():
         setattr(found, name, value)
     await ctx.db.flush()
@@ -186,7 +185,5 @@ async def change_rate_card(ctx: RequestContext, card_id: UUID, body: RateCardUpd
 async def remove_rate_card(ctx: RequestContext, card_id: UUID) -> None:
     ctx.require("rates.manage")
     await ctx.set_command("rates.remove")
-    found = await ctx.db.get(RateCard, card_id)
-    if found is None:
-        raise NotFound("clients.rate_not_found", "There is no such rate card.")
+    found = await _rate_card(ctx, card_id)
     await ctx.db.delete(found)

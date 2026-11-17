@@ -1,18 +1,20 @@
-from decimal import Decimal
+from collections.abc import Collection
 from uuid import UUID, uuid7
 
 from sqlalchemy import delete, select, update
 from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.exc import IntegrityError
 
 from titlecrm.core.context import RequestContext
+from titlecrm.core.database import conflicts
 from titlecrm.core.errors import Conflict, Forbidden, Invalid, NotFound, refused
 from titlecrm.core.jobs import defer
 from titlecrm.modules.loans import close_with_settlement, record_recoveries
 from titlecrm.modules.payroll import loading, settling
 from titlecrm.modules.payroll.loading import (
+    deciders_of,
     month_start,
     must_be_draft,
+    own_member,
     plan_scene,
     run_by_month,
     run_or_404,
@@ -40,7 +42,7 @@ from titlecrm.modules.payroll.presenting import (
     settlement_row,
     structure_out,
 )
-from titlecrm.modules.payroll.rules import claims, runs, views
+from titlecrm.modules.payroll.rules import claims, pay, runs, views
 from titlecrm.modules.payroll.rules import rates as rate_rules
 from titlecrm.modules.payroll.rules.runs import RunStatus
 from titlecrm.modules.payroll.schemas import (
@@ -64,19 +66,21 @@ from titlecrm.modules.payroll.schemas import (
     StructureOut,
     StructureSet,
 )
-from titlecrm.modules.staff import account_of_member, member_of_account, payees
+from titlecrm.modules.staff import account_of_member, payees
 
 RENDER = "payroll.render_payslip"
 RATE_INDEX = "uq_payroll_rates_tenant_id_kind_state_name_effective_on"
 SETTINGS_INDEX = "uq_payroll_settings_tenant_id"
 RUN_INDEX = "uq_payroll_runs_tenant_id_period_month"
+SETTLEMENT_INDEX = "uq_payroll_settlements_tenant_id_staff_member_id"
 
 
-def _constraint(error: IntegrityError) -> str | None:
-    return getattr(getattr(error.orig, "diag", None), "constraint_name", None)
-
-
-ZERO = Decimal(0)
+async def _check_not_self(
+    ctx: RequestContext, subjects: Collection[UUID], workers: Collection[UUID] = ()
+) -> None:
+    own = runs.check_approver(ctx.user_id or UUID(int=0), await own_member(ctx), subjects, workers)
+    if own is not None:
+        raise refused(own)
 
 
 async def create_rate(ctx: RequestContext, body: RateCreate) -> RateOut:
@@ -94,18 +98,9 @@ async def create_rate(ctx: RequestContext, body: RateCreate) -> RateOut:
         source_note=body.source_note,
         edited_by_id=ctx.user_id,
     )
-    nested = await ctx.db.begin_nested()
-    ctx.db.add(made)
-    try:
-        await ctx.db.flush()
-    except IntegrityError as error:
-        await nested.rollback()
-        if _constraint(error) != RATE_INDEX:
-            raise
-        raise Conflict(
-            "payroll.rate_exists", "That table already has a row starting on that date."
-        ) from error
-    await nested.commit()
+    exists = Conflict("payroll.rate_exists", "That table already has a row starting on that date.")
+    async with conflicts(ctx, {RATE_INDEX: exists}):
+        ctx.db.add(made)
     return rate_out(made)
 
 
@@ -165,23 +160,23 @@ async def set_structure(ctx: RequestContext, body: StructureSet) -> StructureOut
         "pf_on_full_basic": body.pf_on_full_basic,
         "salary_credit_day": body.salary_credit_day,
     }
-    result = await ctx.db.execute(
-        insert(Structure)
-        .values(
-            id=uuid7(),
-            tenant_id=ctx.tenant_id,
-            staff_member_id=body.staff_member_id,
-            effective_on=body.effective_on,
-            **values,
+    made = (
+        await ctx.db.scalars(
+            insert(Structure)
+            .values(
+                id=uuid7(),
+                tenant_id=ctx.tenant_id,
+                staff_member_id=body.staff_member_id,
+                effective_on=body.effective_on,
+                **values,
+            )
+            .on_conflict_do_update(
+                index_elements=["tenant_id", "staff_member_id", "effective_on"], set_=values
+            )
+            .returning(Structure)
+            .execution_options(populate_existing=True)
         )
-        .on_conflict_do_update(
-            index_elements=["tenant_id", "staff_member_id", "effective_on"], set_=values
-        )
-        .returning(Structure.id)
-    )
-    made = await ctx.db.get(Structure, result.scalar_one(), populate_existing=True)
-    if made is None:
-        raise NotFound("payroll.structure_not_found", "That structure could not be saved.")
+    ).one()
     return structure_out(made)
 
 
@@ -195,26 +190,18 @@ async def change_settings(ctx: RequestContext, body: SettingsUpdate) -> Settings
     )
     if body.version == 0:
         made = Settings(tenant_id=ctx.tenant_id, version=1, **values)
-        nested = await ctx.db.begin_nested()
-        ctx.db.add(made)
-        try:
-            await ctx.db.flush()
-        except IntegrityError as error:
-            await nested.rollback()
-            if _constraint(error) != SETTINGS_INDEX:
-                raise
-            raise stale from error
-        await nested.commit()
+        async with conflicts(ctx, {SETTINGS_INDEX: stale}):
+            ctx.db.add(made)
         return settings_out(made, made.state)
-    result = await ctx.db.execute(
+    row = await ctx.db.scalar(
         update(Settings)
         .where(Settings.version == body.version)
         .values(version=body.version + 1, **values)
+        .returning(Settings)
+        .execution_options(populate_existing=True)
     )
-    if getattr(result, "rowcount", 0) != 1:
+    if row is None:
         raise stale
-    ctx.db.expire_all()
-    row = await loading.settings_row(ctx)
     return settings_out(row, body.state)
 
 
@@ -252,24 +239,14 @@ async def create_run(ctx: RequestContext, body: RunCreate) -> RunOut:
     if refusal is not None:
         raise refused(refusal)
     exists = Conflict("payroll.run_exists", "There is already a pay run for that month.")
-    if await run_by_month(ctx, month) is not None:
-        raise exists
     made = Run(
         tenant_id=ctx.tenant_id,
         period_month=body.month,
         status=RunStatus.DRAFT,
         created_by_id=ctx.user_id,
     )
-    nested = await ctx.db.begin_nested()
-    ctx.db.add(made)
-    try:
-        await ctx.db.flush()
-    except IntegrityError as error:
-        await nested.rollback()
-        if _constraint(error) != RUN_INDEX:
-            raise
-        raise exists from error
-    await nested.commit()
+    async with conflicts(ctx, {RUN_INDEX: exists}):
+        ctx.db.add(made)
     return run_out(made)
 
 
@@ -347,26 +324,19 @@ async def approve_run(ctx: RequestContext, run_id: UUID) -> RunOut:
             "payroll.rates_unconfirmed",
             f"Confirm these rates with the CA before approving: {', '.join(waiting)}.",
         )
-    own = runs.check_approver(
-        ctx.user_id or UUID(int=0),
-        await member_of_account(ctx, ctx.user_id) if ctx.user_id else None,
-        await loading.paid_extras_for(ctx, run),
-        await loading.workers_of(ctx, run),
+    await _check_not_self(
+        ctx, await loading.paid_extras_for(ctx, run), await loading.workers_of(ctx, run)
     )
-    if own is not None:
-        raise refused(own)
-    made: list[UUID] = []
-    for item in plan.people:
-        slip_id, values = payslip_values(ctx, run, item)
-        made.append(slip_id)
-        await ctx.db.execute(insert(Payslip).values(**values))
+    slips = [payslip_values(ctx, run, item) for item in plan.people]
+    made = [slip_id for slip_id, _ in slips]
+    await ctx.db.execute(insert(Payslip).values([values for _, values in slips]))
     totals = views.totals_record(plan.totals)
     await record_recoveries(ctx, run.period_month, run.id, [p.payee.id for p in plan.people])
     run.status = RunStatus.APPROVED
     run.approved_at = ctx.now
     run.approved_by_id = ctx.user_id
     run.rate_sources = {"rates": loading.sources_record(plan.rates, scene.rows)}
-    run.settings_used = loading.settings_record(scene.settings)
+    run.settings_used = pay.settings_record(scene.settings)
     run.totals = totals
     run.payslip_count = len(made)
     await ctx.db.flush()
@@ -397,32 +367,48 @@ async def publish_run(ctx: RequestContext, run_id: UUID) -> RunOut:
 async def create_settlement(ctx: RequestContext, body: SettlementCreate) -> SettlementOut:
     ctx.require("payroll.manage")
     await ctx.set_command("payroll.create_settlement")
+    exists = Conflict("payroll.settlement_exists", "This person already has a settlement.")
     if await ctx.db.scalar(
         select(Settlement.id).where(Settlement.staff_member_id == body.staff_member_id)
     ):
-        raise Conflict("payroll.settlement_exists", "This person already has a settlement.")
-    done, inputs, in_run, extra = await settling.build_settlement(ctx, body)
+        raise exists
+    built = await settling.build_settlement(ctx, body)
     made = Settlement(
         id=uuid7(),
         tenant_id=ctx.tenant_id,
         staff_member_id=body.staff_member_id,
         last_working_on=body.last_working_on,
         status=SettlementStatus.DRAFT,
-        inputs=inputs,
-        lines=settling.lines_record(done),
-        outputs=settling.settlement_outputs(done, in_run),
-        net_amount=done.net,
+        inputs=built.inputs,
+        lines={"lines": pay.lines_record(built.done.lines)},
+        outputs=settling.settlement_outputs(built.done, built.in_run),
+        net_amount=built.done.net,
         created_by_id=ctx.user_id,
         created_at=ctx.now,
     )
-    ctx.db.add(made)
-    await ctx.db.flush()
-    return settlement_out(made, extra["name"])
+    async with conflicts(ctx, {SETTLEMENT_INDEX: exists}):
+        ctx.db.add(made)
+    return settlement_out(made, built.name)
+
+
+async def _hold_month(ctx: RequestContext, settlement_id: UUID) -> UUID | None:
+    seen = (
+        await ctx.db.execute(
+            select(Settlement.staff_member_id, Settlement.last_working_on).where(
+                Settlement.id == settlement_id
+            )
+        )
+    ).first()
+    if seen is None:
+        return None
+    await run_by_month(ctx, seen.last_working_on.replace(day=1), lock=True)
+    return seen.staff_member_id
 
 
 async def discard_settlement(ctx: RequestContext, settlement_id: UUID) -> None:
     ctx.require("payroll.manage")
     await ctx.set_command("payroll.discard_settlement")
+    await _hold_month(ctx, settlement_id)
     found = await settlement_row(ctx, settlement_id)
     if found.status is not SettlementStatus.DRAFT:
         raise Conflict("payroll.settlement_state", "Only a draft settlement can be discarded.")
@@ -444,9 +430,7 @@ async def approve_settlement(ctx: RequestContext, settlement_id: UUID) -> None:
     ctx.require("payroll.approve")
     ctx.require_step_up()
     await ctx.set_command("payroll.approve_settlement")
-    member = await ctx.db.scalar(
-        select(Settlement.staff_member_id).where(Settlement.id == settlement_id)
-    )
+    member = await _hold_month(ctx, settlement_id)
     if member is not None:
         await loading.hold_settling(ctx, member)
     found = await settlement_row(ctx, settlement_id)
@@ -455,15 +439,11 @@ async def approve_settlement(ctx: RequestContext, settlement_id: UUID) -> None:
             "payroll.settlement_state",
             f"This settlement is {found.status.value}; only a draft can be approved.",
         )
-    own = runs.check_approver(
-        ctx.user_id or UUID(int=0),
-        await member_of_account(ctx, ctx.user_id) if ctx.user_id else None,
-        [found.staff_member_id],
-    )
-    if own is not None:
-        raise refused(own)
+    await _check_not_self(ctx, [found.staff_member_id])
     again = await settling.build_settlement(ctx, settling.body_of(found), for_update=True)
-    if again[0].net != found.net_amount or again[2] != found.outputs.get("salary_paid_in_run"):
+    if again.done.net != found.net_amount or again.in_run != found.outputs.get(
+        "salary_paid_in_run"
+    ):
         raise Conflict(
             "payroll.settlement_stale",
             "Pay, leave or loans changed since this settlement was drafted. Discard it and"
@@ -488,30 +468,17 @@ async def pay_settlement(ctx: RequestContext, settlement_id: UUID, body: Settlem
             "payroll.settlement_state",
             f"This settlement is {found.status.value}; only an approved one can be paid.",
         )
-    own = runs.check_approver(
-        ctx.user_id or UUID(int=0),
-        await member_of_account(ctx, ctx.user_id) if ctx.user_id else None,
-        [found.staff_member_id],
-    )
-    if own is not None:
-        raise refused(own)
+    await _check_not_self(ctx, [found.staff_member_id])
     found.status = SettlementStatus.PAID
     found.paid_on = body.paid_on
     found.paid_by_id = ctx.user_id
     await ctx.db.flush()
 
 
-async def _deciders(ctx: RequestContext) -> list[UUID]:
-    if ctx.user_id is None:
-        return []
-    member = await member_of_account(ctx, ctx.user_id)
-    return [ctx.user_id, *([member] if member else [])]
-
-
 async def file_claim(ctx: RequestContext, body: ClaimCreate) -> ClaimOut:
     ctx.require("payslips.own")
     await ctx.set_command("payroll.file_claim")
-    mine = await member_of_account(ctx, ctx.user_id) if ctx.user_id else None
+    mine = await own_member(ctx)
     if mine is None:
         raise Invalid(
             "payroll.no_staff_record", "Your account has no staff record, so it cannot claim."
@@ -545,7 +512,7 @@ async def decide_claim(ctx: RequestContext, claim_id: UUID, body: ClaimDecisionC
         select(Run).where(Run.period_month == found.period_month).with_for_update()
     )
     account = await account_of_member(ctx, found.staff_member_id)
-    deciders = await _deciders(ctx)
+    deciders = await deciders_of(ctx)
     problem = claims.check_decide(
         deciders,
         [found.staff_member_id, *([account] if account else [])],

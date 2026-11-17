@@ -1,16 +1,15 @@
 from uuid import UUID
 
-from sqlalchemy import delete, func, select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy import delete, select
 
 from titlecrm.core.context import RequestContext
-from titlecrm.core.database import lock_assignment
-from titlecrm.core.errors import Conflict, Invalid, NotFound
+from titlecrm.core.database import conflicts, lock_assignment
+from titlecrm.core.errors import Conflict, NotFound
 from titlecrm.core.jobs import defer
-from titlecrm.modules.assignment import rules
 from titlecrm.modules.assignment.loading import (
     check_people,
     check_references,
+    check_rule,
     ensure_settings,
     level_rows,
     rule_rows,
@@ -42,15 +41,20 @@ from titlecrm.modules.staff import existing_members
 
 JOB = "orders.replace_unavailable_staff"
 NAME_TAKEN = {
-    "uq_assignment_rules_tenant_id_lower_name": (
+    "uq_assignment_rules_tenant_id_lower_name": Conflict(
         "assignment.rule_name_taken",
         "Two rules with one name make a trace unreadable; choose another name.",
     ),
-    "uq_assignment_levels_tenant_id_lower_name": (
-        "assignment.level_name_taken",
-        "There is already a level with that name.",
+    "uq_assignment_levels_tenant_id_lower_name": Conflict(
+        "assignment.level_name_taken", "There is already a level with that name."
     ),
 }
+LEVEL_KEY = "fk_assignment_level_members_tenant_id_level_id_assignme_5b1f"
+IN_USE = {
+    LEVEL_KEY: Conflict("assignment.level_in_use", "People are on this level; move them first.")
+}
+CHANGED = Conflict("assignment.level_changed", "That level changed; refresh and try again.")
+MOVED = {LEVEL_KEY: CHANGED, "uq_assignment_level_members_tenant_id_staff_member_id": CHANGED}
 
 
 async def _requeue(ctx: RequestContext) -> None:
@@ -58,18 +62,9 @@ async def _requeue(ctx: RequestContext) -> None:
 
 
 async def _store(ctx: RequestContext, row: AssignmentRule | AssignmentLevel | None = None) -> None:
-    nested = await ctx.db.begin_nested()
-    try:
+    async with conflicts(ctx, NAME_TAKEN):
         if row is not None:
             ctx.db.add(row)
-        await ctx.db.flush()
-    except IntegrityError as error:
-        await nested.rollback()
-        name = getattr(getattr(error.orig, "diag", None), "constraint_name", None)
-        if name in NAME_TAKEN:
-            raise Conflict(*NAME_TAKEN[name]) from error
-        raise
-    await nested.commit()
 
 
 async def change_settings(ctx: RequestContext, body: SettingsUpdate) -> SettingsOut:
@@ -140,20 +135,10 @@ async def change_rule(ctx: RequestContext, rule: UUID, body: RuleUpdate) -> Cust
     if body.person_ids is not None:
         await _write_people(ctx, rule, await check_people(ctx, body.person_ids))
     await _store(ctx)
-    kept = await ctx.db.scalar(
-        select(func.count())
-        .select_from(AssignmentRulePerson)
-        .where(AssignmentRulePerson.rule_id == rule)
-    )
-    if row.kind is not rules.RuleKind.BLOCK and not kept:
-        raise Invalid("assignment.rule_no_people", "Name at least one person for this rule.")
-    if not any((row.stage, row.client_id, row.product_id)):
-        raise Invalid(
-            "assignment.rule_unscoped",
-            "No condition set, so this would apply to every order at every stage.",
-        )
+    changed = (await rule_rows(ctx, rule))[0]
+    check_rule(changed)
     await _requeue(ctx)
-    return (await rule_rows(ctx, rule))[0]
+    return changed
 
 
 async def remove_rule(ctx: RequestContext, rule: UUID) -> None:
@@ -224,24 +209,10 @@ async def remove_level(ctx: RequestContext, level: UUID) -> LevelRemoved:
     ctx.require("assign.rules.manage")
     await ctx.set_command("assignment.remove_level")
     await lock_assignment(ctx)
-    held = await ctx.db.scalar(
-        select(func.count())
-        .select_from(AssignmentLevelMember)
-        .where(AssignmentLevelMember.level_id == level)
-    )
-    if held:
-        raise Conflict("assignment.level_in_use", "People are on this level; move them first.")
-    try:
-        async with ctx.db.begin_nested():
-            gone = await ctx.db.scalar(
-                delete(AssignmentLevel)
-                .where(AssignmentLevel.id == level)
-                .returning(AssignmentLevel.id)
-            )
-    except IntegrityError as error:
-        raise Conflict(
-            "assignment.level_in_use", "People are on this level; move them first."
-        ) from error
+    async with conflicts(ctx, IN_USE):
+        gone = await ctx.db.scalar(
+            delete(AssignmentLevel).where(AssignmentLevel.id == level).returning(AssignmentLevel.id)
+        )
     if gone is None:
         raise NotFound("assignment.level_not_found", "There is no such level.")
     return LevelRemoved(id=level, had_members=0)
@@ -261,20 +232,14 @@ async def move_person(ctx: RequestContext, body: LevelMove) -> LevelMoveOut:
         )
     )
     if body.level_id is not None:
-        try:
-            async with ctx.db.begin_nested():
-                ctx.db.add(
-                    AssignmentLevelMember(
-                        tenant_id=ctx.tenant_id,
-                        level_id=body.level_id,
-                        staff_member_id=body.staff_member_id,
-                    )
+        async with conflicts(ctx, MOVED):
+            ctx.db.add(
+                AssignmentLevelMember(
+                    tenant_id=ctx.tenant_id,
+                    level_id=body.level_id,
+                    staff_member_id=body.staff_member_id,
                 )
-                await ctx.db.flush()
-        except IntegrityError as error:
-            raise Conflict(
-                "assignment.level_changed", "That level changed; refresh and try again."
-            ) from error
+            )
     await ctx.db.flush()
     await _requeue(ctx)
     return LevelMoveOut(staff_member_id=body.staff_member_id, level_id=body.level_id)

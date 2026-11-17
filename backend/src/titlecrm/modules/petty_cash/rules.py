@@ -6,9 +6,9 @@ from enum import StrEnum
 from uuid import UUID
 
 from titlecrm.core.floors import own_box
+from titlecrm.core.money import ZERO
 from titlecrm.core.refusal import Refusal, RefusalKind
 
-ZERO = Decimal(0)
 BACKDATE_DAYS = 7
 PENDING = 10**9
 
@@ -128,14 +128,14 @@ def check_entry(posting: Posting, box: Box) -> Refusal | None:
     return _debit(posting, box)
 
 
-def check_counter(counter: UUID, custodian_account: UUID | None) -> Refusal | None:
+def check_counter(counter: UUID | None, custodian_account: UUID | None) -> Refusal | None:
     if custodian_account is None:
         return Refusal(
             RefusalKind.CONFLICT,
             "petty_cash.custodian_no_account",
             "The person who looks after this box has no login, so nobody can count it fairly.",
         )
-    return own_box(counter, custodian_account)
+    return None if counter is None else own_box(counter, custodian_account)
 
 
 def check_custodian_change(due: bool) -> Refusal | None:

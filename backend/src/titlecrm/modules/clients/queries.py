@@ -1,15 +1,16 @@
 from collections.abc import Collection
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy import select
 
 from titlecrm.core.context import RequestContext
+from titlecrm.core.database import get_or_404
 from titlecrm.core.dates import local_date, zone
 from titlecrm.core.errors import Conflict, NotFound, refused
-from titlecrm.core.orm import paged
+from titlecrm.core.orm import contains, paged
 from titlecrm.modules.clients import rules
 from titlecrm.modules.clients.loading import present
 from titlecrm.modules.clients.models import Client, Product, RateCard
@@ -62,10 +63,9 @@ class NamedClient:
 
 
 async def clients_named(ctx: RequestContext, word: str) -> list[NamedClient]:
-    escaped = word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     rows = await ctx.db.scalars(
         select(Client)
-        .where(Client.name.ilike(f"%{escaped}%", escape="\\"))
+        .where(Client.name.ilike(contains(word), escape="\\"))
         .order_by(Client.code, Client.id)
     )
     return [NamedClient(row.id, row.code, row.name, row.active) for row in rows]
@@ -120,10 +120,7 @@ async def clients(ctx: RequestContext, wanted: ClientFilter) -> list[ClientOut]:
 
 async def client(ctx: RequestContext, client_id: UUID) -> ClientOut:
     ctx.require("clients.view")
-    found = await ctx.db.get(Client, client_id)
-    if found is None:
-        raise NotFound("clients.client_not_found", "There is no such client.")
-    return present(ctx, found)
+    return present(ctx, await _find_client(ctx, client_id))
 
 
 async def products(ctx: RequestContext, wanted: ProductFilter) -> list[ProductOut]:
@@ -137,10 +134,7 @@ async def products(ctx: RequestContext, wanted: ProductFilter) -> list[ProductOu
 
 async def product(ctx: RequestContext, product_id: UUID) -> ProductOut:
     ctx.require("clients.view")
-    found = await ctx.db.get(Product, product_id)
-    if found is None:
-        raise NotFound("clients.product_not_found", "There is no such product.")
-    return ProductOut.model_validate(found)
+    return ProductOut.model_validate(await _find_product(ctx, product_id))
 
 
 async def rate_cards(ctx: RequestContext, wanted: RateCardFilter) -> list[RateCardOut]:
@@ -156,15 +150,19 @@ async def rate_cards(ctx: RequestContext, wanted: RateCardFilter) -> list[RateCa
     return [RateCardOut.model_validate(row) for row in rows]
 
 
-async def rate_for(ctx: RequestContext, wanted: RateLookup) -> RateOut:
-    ctx.require("rates.view")
-    rows = await ctx.db.scalars(
-        select(RateCard).where(
-            RateCard.effective_from <= wanted.on,
-            RateCard.client_id.in_([wanted.client_id]) | RateCard.client_id.is_(None),
-            RateCard.product_id.in_([wanted.product_id]) | RateCard.product_id.is_(None),
+async def _rate(
+    ctx: RequestContext, client_id: UUID, product_id: UUID, on: date
+) -> tuple[rules.Card, RateCard]:
+    rows = {
+        row.id: row
+        for row in await ctx.db.scalars(
+            select(RateCard).where(
+                RateCard.effective_from <= on,
+                (RateCard.client_id == client_id) | RateCard.client_id.is_(None),
+                (RateCard.product_id == product_id) | RateCard.product_id.is_(None),
+            )
         )
-    )
+    }
     cards = [
         rules.Card(
             row.id,
@@ -175,12 +173,17 @@ async def rate_for(ctx: RequestContext, wanted: RateLookup) -> RateOut:
             row.priority_surcharge,
             row.rush_surcharge,
         )
-        for row in rows
+        for row in rows.values()
     ]
-    found = rules.rate_for(cards, wanted.client_id, wanted.product_id, wanted.on)
+    found = rules.rate_for(cards, client_id, product_id, on)
     if not isinstance(found, rules.Card):
         raise refused(found)
-    chosen = await ctx.db.get_one(RateCard, found.id)
+    return found, rows[found.id]
+
+
+async def rate_for(ctx: RequestContext, wanted: RateLookup) -> RateOut:
+    ctx.require("rates.view")
+    found, chosen = await _rate(ctx, wanted.client_id, wanted.product_id, wanted.on)
     return RateOut(
         card=RateCardOut.model_validate(chosen),
         standard=rules.price_for(found, rules.Tier.STANDARD),
@@ -189,13 +192,25 @@ async def rate_for(ctx: RequestContext, wanted: RateLookup) -> RateOut:
     )
 
 
+async def _find_client(ctx: RequestContext, client_id: UUID) -> Client:
+    return await get_or_404(
+        ctx, Client, client_id, NotFound("clients.client_not_found", "There is no such client.")
+    )
+
+
+async def _find_product(ctx: RequestContext, product_id: UUID) -> Product:
+    return await get_or_404(
+        ctx, Product, product_id, NotFound("clients.product_not_found", "There is no such product.")
+    )
+
+
 async def require_references(
     ctx: RequestContext, client_id: UUID | None, product_id: UUID | None
 ) -> None:
-    if client_id is not None and await ctx.db.get(Client, client_id) is None:
-        raise NotFound("clients.client_not_found", "There is no such client.")
-    if product_id is not None and await ctx.db.get(Product, product_id) is None:
-        raise NotFound("clients.product_not_found", "There is no such product.")
+    if client_id is not None:
+        await _find_client(ctx, client_id)
+    if product_id is not None:
+        await _find_product(ctx, product_id)
 
 
 @dataclass(frozen=True, slots=True)
@@ -212,39 +227,12 @@ class Quote:
 async def quote(
     ctx: RequestContext, client_id: UUID, product_id: UUID, tier: str, received_at: datetime
 ) -> Quote:
-    held = await ctx.db.get(Client, client_id)
-    if held is None:
-        raise NotFound("clients.client_not_found", "There is no such client.")
+    held = await _find_client(ctx, client_id)
     if not held.active:
         raise Conflict("clients.client_inactive", "That client is deactivated.")
-    product = await ctx.db.get(Product, product_id)
-    if product is None:
-        raise NotFound("clients.product_not_found", "There is no such product.")
-    if not product.active:
+    if not (await _find_product(ctx, product_id)).active:
         raise Conflict("clients.product_inactive", "That product is deactivated.")
-    day = local_date(received_at, zone(held.timezone))
-    rows = await ctx.db.scalars(
-        select(RateCard).where(
-            RateCard.effective_from <= day,
-            RateCard.client_id.in_([client_id]) | RateCard.client_id.is_(None),
-            RateCard.product_id.in_([product_id]) | RateCard.product_id.is_(None),
-        )
-    )
-    cards = [
-        rules.Card(
-            row.id,
-            row.client_id,
-            row.product_id,
-            row.effective_from,
-            row.amount,
-            row.priority_surcharge,
-            row.rush_surcharge,
-        )
-        for row in rows
-    ]
-    found = rules.rate_for(cards, client_id, product_id, day)
-    if not isinstance(found, rules.Card):
-        raise refused(found)
+    found, _ = await _rate(ctx, client_id, product_id, local_date(received_at, zone(held.timezone)))
     return Quote(
         rate_card_id=found.id,
         base_price=found.amount,

@@ -23,6 +23,15 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 17 Nov: backend review fixes, no API change (contract unchanged, 6472 tests pass). Bugs: a day
+  taken as an approved comp-off is no longer also paid as overtime (claims share one lock, a pay
+  run skips such days); cancelling leave locks the person before re-sequencing unpaid days; a
+  first pay save without a CTC writes no false CTC history; a late "too large" retry no longer
+  overwrites a finished report export; settlement approval locks its month's run; double drafts,
+  double exports and passkey options are guarded. Shared core helpers (`advisory_lock`,
+  `get_or_404`, `conflicts`, `contains`, `periodic`, `platform_context`, `ZERO`) replace the
+  module copies; the one-query-per-row reads in petty cash, loans, leave, ratings, reports and
+  invoices are batched. Owner questions 76 and 77 in `docs/open-decisions.md`.
 - 17 Nov (committed on redesign-navy, not pushed): work tracking, plan `plans/work-tracking.md`.
   A stage's holder presses Start / Pause on My work or the order page (migration `0062`,
   `order_stages.working_since`, one per person, events `work_started` / `work_stopped`); every

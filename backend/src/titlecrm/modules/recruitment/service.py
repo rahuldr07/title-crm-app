@@ -2,7 +2,7 @@ from uuid import UUID
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import NotFound, refused
-from titlecrm.core.refusal import Refusal, RefusalKind
+from titlecrm.core.refusal import Refusal
 from titlecrm.modules.recruitment import rules
 from titlecrm.modules.recruitment.loading import (
     candidate_or_404,
@@ -81,14 +81,9 @@ async def create_candidate(ctx: RequestContext, body: CandidateCreate) -> Candid
     ctx.require("recruitment.manage")
     await ctx.set_command("recruitment.create_candidate")
     opening = await opening_or_404(ctx, body.opening_id)
-    if opening.status is rules.OpeningStatus.CLOSED:
-        raise refused(
-            Refusal(
-                RefusalKind.CONFLICT,
-                "recruitment.opening_closed",
-                "This opening is closed.",
-            )
-        )
+    closed = rules.check_open(opening.status)
+    if closed is not None:
+        raise refused(closed)
     made = Candidate(
         tenant_id=ctx.tenant_id,
         opening_id=opening.id,
@@ -106,35 +101,33 @@ async def create_candidate(ctx: RequestContext, body: CandidateCreate) -> Candid
     return shown
 
 
-async def advance_candidate(ctx: RequestContext, candidate_id: UUID) -> CandidateOut:
-    ctx.require("recruitment.manage")
-    await ctx.set_command("recruitment.advance_candidate")
-    found = await candidate_or_404(ctx, candidate_id, lock=True)
-    opening = await opening_or_404(ctx, found.opening_id)
-    before = found.stage
-    after = rules.advance(before, opening.status, found.withdrawn_at is not None)
+async def _step(
+    ctx: RequestContext, found: Candidate, after: rules.Stage | Refusal
+) -> CandidateOut:
     if isinstance(after, Refusal):
         raise refused(after)
+    before = found.stage
     found.stage = after
     await ctx.db.flush()
     await _event(ctx, found.id, before.value, after.value)
     [shown] = await candidate_outs(ctx, [found])
     return shown
+
+
+async def advance_candidate(ctx: RequestContext, candidate_id: UUID) -> CandidateOut:
+    ctx.require("recruitment.manage")
+    await ctx.set_command("recruitment.advance_candidate")
+    found = await candidate_or_404(ctx, candidate_id, lock=True)
+    opening = await opening_or_404(ctx, found.opening_id)
+    withdrawn = found.withdrawn_at is not None
+    return await _step(ctx, found, rules.advance(found.stage, opening.status, withdrawn))
 
 
 async def move_back_candidate(ctx: RequestContext, candidate_id: UUID) -> CandidateOut:
     ctx.require("recruitment.manage")
     await ctx.set_command("recruitment.move_back_candidate")
     found = await candidate_or_404(ctx, candidate_id, lock=True)
-    before = found.stage
-    after = rules.move_back(before, found.withdrawn_at is not None)
-    if isinstance(after, Refusal):
-        raise refused(after)
-    found.stage = after
-    await ctx.db.flush()
-    await _event(ctx, found.id, before.value, after.value)
-    [shown] = await candidate_outs(ctx, [found])
-    return shown
+    return await _step(ctx, found, rules.move_back(found.stage, found.withdrawn_at is not None))
 
 
 async def _close_out(

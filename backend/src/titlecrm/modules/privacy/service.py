@@ -1,14 +1,15 @@
 from uuid import UUID, uuid7
 
-from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.exc import IntegrityError
 
 from titlecrm.core.context import RequestContext
+from titlecrm.core.database import conflicts
+from titlecrm.core.dates import local_date, zone
 from titlecrm.core.errors import Conflict, Forbidden, Invalid, NotFound, refused
 from titlecrm.core.jobs import defer
 from titlecrm.core.security import record
 from titlecrm.modules.auth import account_statuses, anonymise_account, rename_account
+from titlecrm.modules.company import staff_zone
 from titlecrm.modules.privacy import rules
 from titlecrm.modules.privacy.loading import (
     build_export,
@@ -39,6 +40,7 @@ from titlecrm.modules.staff import (
 )
 
 RUN_JOB = "privacy.run_retention"
+ALREADY_OPEN = Conflict("privacy.already_open", "There is already an open request of that kind.")
 
 
 async def change_retention(ctx: RequestContext, body: RetentionUpdate) -> list[RetentionOut]:
@@ -114,16 +116,6 @@ async def file_request(ctx: RequestContext, body: RequestCreate) -> RequestOut:
     if ctx.user_id is None:
         raise Forbidden("privacy.only_people", "Only a signed-in person can file a request.")
     account, member = await _resolve_subject(ctx, body)
-    open_same = await ctx.db.scalar(
-        select(DataRequest.id).where(
-            DataRequest.kind == body.kind,
-            DataRequest.status == RequestStatus.OPEN,
-            DataRequest.subject_account_id.is_not_distinct_from(account),
-            DataRequest.subject_staff_member_id.is_not_distinct_from(member),
-        )
-    )
-    if open_same is not None:
-        raise Conflict("privacy.already_open", "There is already an open request of that kind.")
     made = DataRequest(
         id=uuid7(),
         tenant_id=ctx.tenant_id,
@@ -136,18 +128,8 @@ async def file_request(ctx: RequestContext, body: RequestCreate) -> RequestOut:
         note=body.note,
         changes=changes,
     )
-    nested = await ctx.db.begin_nested()
-    try:
+    async with conflicts(ctx, {"uq_data_requests_open_subject": ALREADY_OPEN}):
         ctx.db.add(made)
-        await ctx.db.flush()
-    except IntegrityError as error:
-        await nested.rollback()
-        if getattr(error.orig, "sqlstate", None) == "23505":
-            raise Conflict(
-                "privacy.already_open", "There is already an open request of that kind."
-            ) from error
-        raise
-    await nested.commit()
     await record(ctx, "privacy.request_filed", ctx.user_id, {"request": str(made.id)})
     return (await present(ctx, [made]))[0]
 
@@ -238,7 +220,7 @@ async def _correct(ctx: RequestContext, found: DataRequest) -> None:
 
 async def _erase(ctx: RequestContext, found: DataRequest) -> None:
     facts = await _facts(ctx, found)
-    plan = rules.plan_erasure(facts, ctx.now.date())
+    plan = rules.plan_erasure(facts, local_date(ctx.now, zone(await staff_zone(ctx))))
     member, account = found.subject_staff_member_id, found.subject_account_id
     if member is not None and rules.CONTACT_DETAILS in plan.anonymise:
         await erase_contact_details(ctx, member)

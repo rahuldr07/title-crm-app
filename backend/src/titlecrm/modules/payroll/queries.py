@@ -1,17 +1,20 @@
+from dataclasses import replace
 from datetime import date
-from decimal import Decimal
 from uuid import UUID
 
 from sqlalchemy import func, select
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import NotFound, refused
+from titlecrm.core.money import ZERO
 from titlecrm.core.orm import paged
 from titlecrm.core.schemas import Page
 from titlecrm.modules.payroll import loading, settling
 from titlecrm.modules.payroll.loading import (
+    deciders_of,
     month_key,
     month_start,
+    own_member,
     plan_scene,
     run_frames,
     run_or_404,
@@ -72,9 +75,8 @@ from titlecrm.modules.payroll.schemas import (
     SlipSummaryOut,
     StructureOut,
 )
-from titlecrm.modules.staff import member_of_account, payees
+from titlecrm.modules.staff import payees
 
-ZERO = Decimal(0)
 OTHERS = "You can see only your own payslips."
 DRAFT_NOTE = "These figures are live and change until the run is approved."
 
@@ -139,6 +141,7 @@ async def run_list(ctx: RequestContext, wanted: RunFilter) -> list[RunOut]:
             await ctx.db.execute(
                 select(Payslip.run_id, func.count())
                 .join(Document, Document.payslip_id == Payslip.id)
+                .where(Payslip.run_id.in_([r.id for r in found]))
                 .group_by(Payslip.run_id)
             )
         )
@@ -302,7 +305,7 @@ async def payslip(ctx: RequestContext, run_id: UUID, staff_id: UUID) -> PayslipO
 
 async def my_payslips(ctx: RequestContext) -> list[MyPayslipOut]:
     ctx.require("payslips.own")
-    mine = await member_of_account(ctx, ctx.user_id) if ctx.user_id else None
+    mine = await own_member(ctx)
     if mine is None:
         return []
     rows = await ctx.db.execute(
@@ -326,7 +329,7 @@ async def my_payslips(ctx: RequestContext) -> list[MyPayslipOut]:
 
 async def my_payslip(ctx: RequestContext, payslip_id: UUID) -> PayslipOut:
     ctx.require("payslips.own")
-    mine = await member_of_account(ctx, ctx.user_id) if ctx.user_id else None
+    mine = await own_member(ctx)
     found = await ctx.db.scalar(select(Payslip).where(Payslip.id == payslip_id))
     run = await ctx.db.get(Run, found.run_id) if found else None
     if found is None or run is None or mine is None or found.staff_member_id != mine:
@@ -350,20 +353,21 @@ async def settlements(ctx: RequestContext, wanted: Page) -> list[SettlementOut]:
 
 async def settlement_preview(ctx: RequestContext, body: SettlementCreate) -> SettlementOut:
     ctx.require("payroll.manage")
-    done, _, in_run, extra = await settling.build_settlement(ctx, body)
+    built = await settling.build_settlement(ctx, body)
+    done = built.done
     lines = [LineOut(code=x.code, label=x.label, amount=x.amount) for x in done.lines]
-    out = settling.settlement_outputs(done, in_run)
+    out = settling.settlement_outputs(done, built.in_run)
     return SettlementOut(
         id=None,
         staff_member_id=body.staff_member_id,
-        name=extra["name"],
+        name=built.name,
         status="preview",
         last_working_on=body.last_working_on,
         lines=lines,
         net=done.net,
         gratuity=out["gratuity"],
         leave=out["leave"],
-        salary_in_run=in_run,
+        salary_in_run=built.in_run,
         approved_at=None,
         paid_on=None,
         created_at=None,
@@ -381,15 +385,7 @@ async def settings_preview(ctx: RequestContext, body: SettingsPreviewCreate) -> 
     before = plan_scene(scene)
     settings_new = scene.settings
     if body.settings is not None:
-        settings_new = pay.PaySettings(
-            state=body.settings.state,
-            days_basis=body.settings.days_basis,
-            fixed_days=body.settings.fixed_days,
-            overtime_base=body.settings.overtime_base,
-            standard_day_minutes=body.settings.standard_day_minutes,
-            encash_leave=body.settings.encash_leave,
-            encashment_divisor=body.settings.encashment_divisor,
-        )
+        settings_new = pay.PaySettings(**body.settings.model_dump(exclude={"version"}))
     rows = list(scene.rows)
     for proposed in body.rates:
         refusal = rate_rules.validate(proposed.kind, proposed.state_name, proposed.settings)
@@ -415,13 +411,7 @@ async def settings_preview(ctx: RequestContext, body: SettingsPreviewCreate) -> 
         current = loading.structure_for(scene.structures, person, scene.last)
         if override is None:
             return current
-        return pay.StructureSpec(
-            override.basic_bps,
-            override.hra_bps_of_basic,
-            override.gratuity_bps_of_basic,
-            override.pf_on_full_basic,
-            current.salary_credit_day,
-        )
+        return replace(current, **override.model_dump())
 
     after = plan_scene(scene, rows, settings_new, spec_for)
     changes = []
@@ -451,7 +441,7 @@ async def settings_preview(ctx: RequestContext, body: SettingsPreviewCreate) -> 
 
 async def my_claims(ctx: RequestContext) -> list[ClaimOut]:
     ctx.require("payslips.own")
-    mine = await member_of_account(ctx, ctx.user_id) if ctx.user_id else None
+    mine = await own_member(ctx)
     if mine is None:
         return []
     rows = await ctx.db.scalars(
@@ -472,8 +462,5 @@ async def claim_list(ctx: RequestContext, wanted: ClaimFilter) -> list[ClaimOut]
     rows = list(
         await ctx.db.scalars(paged(query, Claim.filed_at, Claim.id, wanted.cursor, wanted.limit))
     )
-    deciders: list[UUID] = []
-    if "payroll.manage" in ctx.capabilities and ctx.user_id is not None:
-        member = await member_of_account(ctx, ctx.user_id)
-        deciders = [ctx.user_id, *([member] if member else [])]
+    deciders = await deciders_of(ctx) if "payroll.manage" in ctx.capabilities else []
     return await claim_outs(ctx, rows, deciders)

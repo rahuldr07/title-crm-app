@@ -22,7 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from sqlalchemy.orm import InstrumentedAttribute
 
 from titlecrm.core.config import settings
-from titlecrm.core.context import RequestContext, Scope, SystemActor
+from titlecrm.core.context import RequestContext, Scope, SystemActor, platform_context
 from titlecrm.core.database import OPTIONS, create_engine, transaction
 from titlecrm.core.models import JobFailure
 
@@ -30,6 +30,7 @@ log = logging.getLogger("titlecrm.jobs")
 
 type Fact = UUID | int | date | datetime | StrEnum
 type JobFunction = Callable[..., Awaitable[None]]
+type PeriodicFunction = Callable[[JobContext, int], Awaitable[None]]
 
 ENGINE: ContextVar[AsyncEngine | None] = ContextVar("jobs_engine", default=None)
 STALLED_AFTER_SECONDS = 120
@@ -72,6 +73,10 @@ def default_engine() -> AsyncEngine:
     return create_engine(settings().database_url.get_secret_value())
 
 
+def current_engine() -> AsyncEngine:
+    return ENGINE.get() or default_engine()
+
+
 def task(
     name: str, *, queue: str = "default", attempts: int = 5
 ) -> Callable[[JobFunction], JobFunction]:
@@ -89,7 +94,7 @@ def task(
                 request_id=f"job_{job.id}",
             )
             try:
-                await checked(Work(ctx, ENGINE.get() or default_engine()), **facts)
+                await checked(Work(ctx, current_engine()), **facts)
             except Exception as error:
                 final = job.attempts + 1 >= attempts
                 await note_failure(job, name, final, error)
@@ -118,10 +123,9 @@ def task(
 
 
 async def note_failure(job: Job, name: str, final: bool, error: Exception) -> None:
-    platform = RequestContext(scope=Scope.PLATFORM, actor=SystemActor(name))
     message = type(error).__name__[:ERROR_LENGTH]
     try:
-        async with transaction(ENGINE.get() or default_engine(), platform) as ctx:
+        async with transaction(current_engine(), platform_context(name)) as ctx:
             ctx.db.add(
                 JobFailure(
                     job_id=job.id or 0,
@@ -177,6 +181,16 @@ async def defer(
         log.info("job %s already queued under %s", name, queueing_lock)
 
 
+def periodic(name: str, cron: str) -> Callable[[PeriodicFunction], PeriodicFunction]:
+    def register(function: PeriodicFunction) -> PeriodicFunction:
+        app.periodic(cron=cron)(
+            cast("Any", app.task(name=name, queueing_lock=name, pass_context=True)(function))
+        )
+        return function
+
+    return register
+
+
 def in_flight(name: str, key: str, value: InstrumentedAttribute[Any]) -> ColumnElement[bool]:
     return exists().where(
         JOBS.c.task_name == name,
@@ -185,6 +199,7 @@ def in_flight(name: str, key: str, value: InstrumentedAttribute[Any]) -> ColumnE
     )
 
 
+@periodic("jobs.retry_stalled", "*/5 * * * *")
 async def retry_stalled(context: JobContext, timestamp: int) -> None:
     manager = context.app.job_manager
     for job in await manager.get_stalled_jobs(seconds_since_heartbeat=STALLED_AFTER_SECONDS):
@@ -202,13 +217,3 @@ async def retry_stalled(context: JobContext, timestamp: int) -> None:
                 await manager.retry_job(job, retry_at=datetime.now(UTC) + wait)
         except Exception:
             log.exception("could not recover stalled job %s %s", job.task_name, job.id)
-
-
-app.periodic(cron="*/5 * * * *")(
-    cast(
-        "Any",
-        app.task(name="jobs.retry_stalled", queueing_lock="jobs.retry_stalled", pass_context=True)(
-            retry_stalled
-        ),
-    )
-)

@@ -3,7 +3,7 @@ from datetime import timedelta
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, func, select
+from sqlalchemy import func, select
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import Conflict, Forbidden, Gone, NotFound
@@ -15,15 +15,22 @@ from titlecrm.modules.counties import failing_link_count, link_health
 from titlecrm.modules.intake import open_draft_count
 from titlecrm.modules.invoices import billing_glance, unbilled_total
 from titlecrm.modules.leads import follow_up_total
-from titlecrm.modules.orders import SENT, SOON_HOURS, past_due_count, waiting_count
+from titlecrm.modules.orders import (
+    CANCELED,
+    SENT,
+    SOON_HOURS,
+    past_due_count,
+    visible_order_ids,
+    waiting_count,
+)
 from titlecrm.modules.orders.models import Order
 from titlecrm.modules.reports import builders, rules
 from titlecrm.modules.reports.loading import (
     OpenOrder,
+    Windows,
     open_orders,
     pipeline_departments,
     top_clients,
-    visible,
     windows,
 )
 from titlecrm.modules.reports.models import ReportExport
@@ -48,11 +55,6 @@ from titlecrm.modules.reports.schemas import (
 from titlecrm.modules.sla import Moments, SlaCalendar, SlaStanding, load_calendar, on_time_target
 
 
-async def _count(ctx: RequestContext, *where: ColumnElement[bool]) -> int:
-    query = visible(ctx).where(*where).subquery()
-    return await ctx.db.scalar(select(func.count()).select_from(query)) or 0
-
-
 def _at_risk(ctx: RequestContext, calendar: SlaCalendar, order: OpenOrder) -> bool:
     standing = calendar.in_zone(order.deadline_zone).standing(
         Moments(
@@ -67,74 +69,45 @@ def _at_risk(ctx: RequestContext, calendar: SlaCalendar, order: OpenOrder) -> bo
     return standing is SlaStanding.AT_RISK
 
 
-async def _throughput(ctx: RequestContext) -> Throughput:
-    span = await windows(ctx)
-    return Throughput(
-        received_today=await _count(
-            ctx,
-            Order.received_at >= span.today_start,
-            Order.received_at < span.tomorrow_start,
-            Order.status_code != "canceled",
-        ),
-        received_week=await _count(
-            ctx,
-            Order.received_at >= span.week_start,
-            Order.received_at < span.tomorrow_start,
-            Order.status_code != "canceled",
-        ),
-        delivered_today=await _count(
-            ctx,
-            Order.status_code == SENT,
-            Order.delivered_at >= span.today_start,
-            Order.delivered_at < span.tomorrow_start,
-        ),
-        delivered_week=await _count(
-            ctx,
-            Order.status_code == SENT,
-            Order.delivered_at >= span.week_start,
-            Order.delivered_at < span.tomorrow_start,
-        ),
+async def _figures(ctx: RequestContext, span: Windows) -> tuple[Throughput, OnTime, Decimal]:
+    sent = Order.status_code == SENT
+    received = Order.status_code != CANCELED
+    today = (Order.received_at >= span.today_start) & (Order.received_at < span.tomorrow_start)
+    week = (Order.received_at >= span.week_start) & (Order.received_at < span.tomorrow_start)
+    sent_today = sent & (Order.delivered_at >= span.today_start)
+    sent_week = sent & (Order.delivered_at >= span.week_start)
+    sent_before = Order.delivered_at < span.tomorrow_start
+    recent = sent & (Order.delivered_at >= span.thirty_days_ago) & (Order.delivered_at <= ctx.now)
+    found = await ctx.db.execute(
+        select(
+            func.count().filter(received & today),
+            func.count().filter(received & week),
+            func.count().filter(sent_today & sent_before),
+            func.count().filter(sent_week & sent_before),
+            func.count().filter(recent),
+            func.count().filter(recent & (Order.delivered_at > Order.due_at)),
+            func.coalesce(func.sum(Order.fee).filter(sent_week & sent_before), 0),
+        ).where(Order.id.in_(visible_order_ids(ctx)))
     )
-
-
-async def _on_time(ctx: RequestContext) -> OnTime:
-    span = await windows(ctx)
-    delivered = await _count(
-        ctx,
-        Order.status_code == SENT,
-        Order.delivered_at >= span.thirty_days_ago,
-        Order.delivered_at <= ctx.now,
-    )
-    late = await _count(
-        ctx,
-        Order.status_code == SENT,
-        Order.delivered_at >= span.thirty_days_ago,
-        Order.delivered_at <= ctx.now,
-        Order.delivered_at > Order.due_at,
-    )
+    in_today, in_week, out_today, out_week, delivered, late, value = found.tuples().one()
     target = await on_time_target(ctx)
     rate = rules.on_time_bps(delivered, late)
-    return OnTime(
-        delivered=delivered,
-        late=late,
-        rate_bps=rate,
-        target_bps=target,
-        meets_target=rules.meets_target(rate, target),
+    return (
+        Throughput(
+            received_today=in_today,
+            received_week=in_week,
+            delivered_today=out_today,
+            delivered_week=out_week,
+        ),
+        OnTime(
+            delivered=delivered,
+            late=late,
+            rate_bps=rate,
+            target_bps=target,
+            meets_target=rules.meets_target(rate, target),
+        ),
+        Decimal(value),
     )
-
-
-async def _delivered_week_value(ctx: RequestContext) -> Decimal:
-    span = await windows(ctx)
-    query = (
-        visible(ctx)
-        .where(
-            Order.status_code == SENT,
-            Order.delivered_at >= span.week_start,
-            Order.delivered_at < span.tomorrow_start,
-        )
-        .subquery()
-    )
-    return Decimal(await ctx.db.scalar(select(func.coalesce(func.sum(query.c.fee), 0))) or 0)
 
 
 async def _billing(ctx: RequestContext) -> DashboardBilling | None:
@@ -156,6 +129,7 @@ async def dashboard(ctx: RequestContext) -> DashboardOut:
     ctx.require("orders.view")
     priced = "pricing" in ctx.capabilities
     span = await windows(ctx)
+    throughput, on_time, delivered_week_value = await _figures(ctx, span)
     held = await open_orders(ctx)
     calendar = await load_calendar(ctx)
     soon = timedelta(hours=SOON_HOURS)
@@ -164,8 +138,8 @@ async def dashboard(ctx: RequestContext) -> DashboardOut:
     by_stage = Counter(order.current_stage.value for order in held if order.current_stage)
     departments = await pipeline_departments(ctx)
     return DashboardOut(
-        throughput=await _throughput(ctx),
-        on_time=await _on_time(ctx),
+        throughput=throughput,
+        on_time=on_time,
         open_orders=len(held),
         open_by_status=[StatusCount(status=s, count=n) for s, n in sorted(by_status.items())],
         past_due=sum(1 for order in running if order.due_at < ctx.now),
@@ -185,7 +159,7 @@ async def dashboard(ctx: RequestContext) -> DashboardOut:
         top_clients=await top_clients(ctx, span.thirty_days_ago, priced),
         money=DashboardMoney(
             open_value=sum((order.fee for order in held), Decimal(0)),
-            delivered_week_value=await _delivered_week_value(ctx),
+            delivered_week_value=delivered_week_value,
             billing=await _billing(ctx),
         )
         if priced

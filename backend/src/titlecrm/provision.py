@@ -4,17 +4,17 @@ import re
 from dataclasses import dataclass
 from uuid import UUID, uuid7
 
-from sqlalchemy import select, text
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from titlecrm.core.config import settings
-from titlecrm.core.context import RequestContext, Scope, SystemActor
+from titlecrm.core.context import RequestContext, Scope, SystemActor, platform_context
 from titlecrm.core.database import create_engine, transaction
 from titlecrm.metadata import load
 from titlecrm.modules.auth import send_first_invite
 from titlecrm.modules.tenants.rules import normal_email
+from titlecrm.modules.tenants.service import PROVISION
 
-PROVISION = text("provision_tenant(:id, :slug, :name, :plan, :seats, :admin_email, :admin_name)")
 SLUG = re.compile(r"^[a-z0-9][a-z0-9-]{1,40}$")
 
 
@@ -35,8 +35,7 @@ async def provision(engine: AsyncEngine, company: NewCompany) -> UUID:
     if company.seats < 1:
         raise ValueError("seats is at least 1")
     tenant = company.id or uuid7()
-    platform = RequestContext(scope=Scope.PLATFORM, actor=SystemActor("tenants.provision"))
-    async with transaction(engine, platform) as ctx:
+    async with transaction(engine, platform_context("tenants.provision")) as ctx:
         await ctx.set_command("tenants.provision")
         await ctx.db.execute(
             select(PROVISION),

@@ -28,8 +28,6 @@ def test_headers_text_and_identity_are_read() -> None:
     assert found.to_address == "keystone-test-abc234defg56@intake.titlecrm.localhost"
     assert found.subject.startswith("New Order - File # KS-2026-1184")
     assert found.rfc_message_id == "20261112141402.1184@keystonesettlement.example"
-    assert found.sent_at is not None
-    assert found.sent_at.isoformat() == "2026-11-12T09:14:02-05:00"
     assert "Product: Current Owner Search" in found.text.split("\n")
     assert (found.attachments, found.dropped, found.too_large) == ((), 0, False)
     assert len(found.content_hash) == 64

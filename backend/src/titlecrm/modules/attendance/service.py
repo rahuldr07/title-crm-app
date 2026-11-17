@@ -20,6 +20,7 @@ from titlecrm.modules.attendance.loading import (
     lock_person,
     my_member,
     overtime_out,
+    parties,
     person,
     punch_out,
     shift_out,
@@ -165,14 +166,10 @@ async def change_shift(ctx: RequestContext, shift_id: UUID, body: ShiftUpdate) -
         raise Invalid("attendance.shift_field", "A shift's name and start cannot be cleared.")
     if changes.get("duration_minutes", 60) is None:
         raise Invalid("attendance.shift_field", "A shift's length cannot be cleared.")
-    if "name" in changes:
-        found.name = changes["name"]
     if "starts_at" in changes:
-        found.starts_time = _parse_clock(changes["starts_at"])
-    if "duration_minutes" in changes:
-        found.duration_minutes = changes["duration_minutes"]
-    if "colour" in changes:
-        found.colour = changes["colour"]
+        changes["starts_time"] = _parse_clock(changes.pop("starts_at"))
+    for key, value in changes.items():
+        setattr(found, key, value)
     await ctx.db.flush()
     return shift_out(found)
 
@@ -407,14 +404,21 @@ async def request_correction(ctx: RequestContext, body: CorrectionCreate) -> Cor
     return correction_out(made, await person(ctx, member), None)
 
 
-async def _check_decision(
-    ctx: RequestContext, parties: list[UUID], subject: Colleague
-) -> rules.Decider:
-    decider = await decider_of(ctx)
-    problem = rules.check_decider(decider, parties, subject.department_ids)
+async def _check_decision(ctx: RequestContext, involved: list[UUID], subject: Colleague) -> None:
+    problem = rules.check_decider(await decider_of(ctx), involved, subject.department_ids)
     if problem is not None:
         raise refused(problem)
-    return decider
+
+
+async def _open_claim[T: Correction | OvertimeClaim | ShiftSwap](
+    ctx: RequestContext, model: type[T], claim_id: UUID, missing: tuple[str, str]
+) -> T:
+    found = await ctx.db.scalar(select(model).where(model.id == claim_id).with_for_update())
+    if found is None:
+        raise NotFound(*missing)
+    if found.decision is not None:
+        raise Conflict("attendance.already_decided", OPEN)
+    return found
 
 
 def _stamp(
@@ -429,17 +433,14 @@ def _stamp(
 async def decide_correction(ctx: RequestContext, correction_id: UUID, body: DecisionCreate) -> None:
     ctx.require("attendance.approve_corrections")
     await ctx.set_command("attendance.decide_correction")
-    found = await ctx.db.scalar(
-        select(Correction).where(Correction.id == correction_id).with_for_update()
+    found = await _open_claim(
+        ctx,
+        Correction,
+        correction_id,
+        ("attendance.correction_not_found", "There is no such correction."),
     )
-    if found is None:
-        raise NotFound("attendance.correction_not_found", "There is no such correction.")
-    if found.decision is not None:
-        raise Conflict("attendance.already_decided", OPEN)
     subject = await person(ctx, found.staff_member_id)
-    await _check_decision(
-        ctx, [subject.id, *([subject.account_id] if subject.account_id else [])], subject
-    )
+    await _check_decision(ctx, parties(subject), subject)
     _stamp(ctx, found, body)
     if body.decision is Decision.APPROVED:
         await lock_person(ctx, found.staff_member_id)
@@ -524,17 +525,14 @@ async def claim_overtime(ctx: RequestContext, body: OvertimeCreate) -> OvertimeO
 async def decide_overtime(ctx: RequestContext, claim_id: UUID, body: DecisionCreate) -> None:
     ctx.require("attendance.approve_overtime")
     await ctx.set_command("attendance.decide_overtime")
-    found = await ctx.db.scalar(
-        select(OvertimeClaim).where(OvertimeClaim.id == claim_id).with_for_update()
+    found = await _open_claim(
+        ctx,
+        OvertimeClaim,
+        claim_id,
+        ("attendance.overtime_not_found", "There is no such overtime claim."),
     )
-    if found is None:
-        raise NotFound("attendance.overtime_not_found", "There is no such overtime claim.")
-    if found.decision is not None:
-        raise Conflict("attendance.already_decided", OPEN)
     subject = await person(ctx, found.staff_member_id)
-    await _check_decision(
-        ctx, [subject.id, *([subject.account_id] if subject.account_id else [])], subject
-    )
+    await _check_decision(ctx, parties(subject), subject)
     _stamp(ctx, found, body)
     await ctx.db.flush()
 
@@ -593,17 +591,14 @@ async def respond_to_swap(ctx: RequestContext, swap_id: UUID, body: SwapResponse
 async def decide_swap(ctx: RequestContext, swap_id: UUID, body: DecisionCreate) -> None:
     ctx.require("attendance.approve_swaps")
     await ctx.set_command("attendance.decide_swap")
-    found = await ctx.db.scalar(select(ShiftSwap).where(ShiftSwap.id == swap_id).with_for_update())
-    if found is None:
-        raise NotFound("attendance.swap_not_found", "There is no such swap.")
-    if found.decision is not None:
-        raise Conflict("attendance.already_decided", OPEN)
+    found = await _open_claim(
+        ctx, ShiftSwap, swap_id, ("attendance.swap_not_found", "There is no such swap.")
+    )
     requester = await person(ctx, found.requester_staff_member_id)
     cover = await person(ctx, found.cover_staff_member_id)
-    parties = [requester.id, cover.id]
-    parties += [p.account_id for p in (requester, cover) if p.account_id]
-    await _check_decision(ctx, parties, requester)
-    await _check_decision(ctx, parties, cover)
+    both = parties(requester, cover)
+    await _check_decision(ctx, both, requester)
+    await _check_decision(ctx, both, cover)
     if body.decision is Decision.APPROVED:
         if found.cover_response is not CoverResponse.AGREED:
             raise Conflict("attendance.cover_not_agreed", "The cover has not agreed yet.")
@@ -663,9 +658,7 @@ async def waive_late(ctx: RequestContext, body: LateWaive) -> None:
     ctx.require("attendance.approve_corrections")
     await ctx.set_command("attendance.waive_late")
     subject = await person(ctx, body.staff_member_id)
-    await _check_decision(
-        ctx, [subject.id, *([subject.account_id] if subject.account_id else [])], subject
-    )
+    await _check_decision(ctx, parties(subject), subject)
     values = {"waived": body.waived, "waived_by_id": ctx.user_id if body.waived else None}
     await ctx.db.execute(
         insert(LateReview)

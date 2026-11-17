@@ -3,8 +3,9 @@ from uuid import UUID
 from sqlalchemy import select, update
 
 from titlecrm.core.jobs import Work, defer, task
+from titlecrm.modules.attendance import lock_person
 from titlecrm.modules.leave import rules
-from titlecrm.modules.leave.loading import LIVE, lock_person, person, resequence_unpaid
+from titlecrm.modules.leave.loading import LIVE, person, resequence_unpaid
 from titlecrm.modules.leave.models import CompOff, LeaveRequest, LeaveType
 from titlecrm.modules.leave.service import JOB
 from titlecrm.modules.staff import payees
@@ -39,8 +40,8 @@ async def cancel_after_leaving(work: Work, staff_id: UUID) -> None:
             row.cancelled_at = ctx.now
         await ctx.db.execute(
             update(CompOff)
-            .where(CompOff.staff_member_id == staff_id, CompOff.status == "waiting")
-            .values(status="declined", decided_at=ctx.now, decision_note=LEFT)
+            .where(CompOff.staff_member_id == staff_id, CompOff.status == rules.Status.WAITING)
+            .values(status=rules.Status.DECLINED, decided_at=ctx.now, decision_note=LEFT)
         )
         await ctx.db.flush()
         if not approved:

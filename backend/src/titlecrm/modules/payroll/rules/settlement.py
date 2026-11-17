@@ -2,11 +2,9 @@ from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from decimal import Decimal
 
-from titlecrm.core.money import INR_RUPEE
+from titlecrm.core.money import INR_RUPEE, ZERO
 from titlecrm.modules.payroll.rules import pay
 from titlecrm.modules.payroll.rules.rates import GratuitySpec
-
-ZERO = Decimal(0)
 
 
 @dataclass(frozen=True, slots=True)

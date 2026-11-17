@@ -140,6 +140,8 @@ class LineOut(BaseModel):
 
 
 class ProductLineOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     product_code: str | None
     product_name: str | None
     quantity: int
@@ -303,6 +305,8 @@ class ToBillOut(BaseModel):
 
 
 class StatementLineOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     on: date
     kind: EntryKind
     invoice_id: UUID

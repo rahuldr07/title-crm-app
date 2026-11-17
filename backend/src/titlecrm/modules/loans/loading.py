@@ -1,13 +1,15 @@
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import func, select, text
+from sqlalchemy import ColumnElement, func, select
 
 from titlecrm.core.context import RequestContext
+from titlecrm.core.database import advisory_lock, get_or_404
 from titlecrm.core.dates import local_date, zone
 from titlecrm.core.errors import Invalid, NotFound
+from titlecrm.core.money import ZERO
 from titlecrm.modules.company import staff_zone
 from titlecrm.modules.loans import rules
 from titlecrm.modules.loans.models import Loan, LoanSettings, Recovery
@@ -18,7 +20,7 @@ from titlecrm.modules.loans.schemas import (
 )
 from titlecrm.modules.staff import colleagues, member_of_account, payees
 
-LOCK = text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))")
+MISSING = "There is no such loan or advance."
 NO_RECORD = "Your account has no staff record, so it has no loans."
 DEFAULTS = SettingsOut(
     advance_bps_of_monthly=5000,
@@ -50,7 +52,7 @@ async def my_member(ctx: RequestContext) -> UUID:
 
 
 async def lock_person(ctx: RequestContext, member: UUID) -> None:
-    await ctx.db.execute(LOCK, {"key": f"loans:{ctx.tenant_id}:{member}"})
+    await advisory_lock(ctx, f"loans:{ctx.tenant_id}:{member}")
 
 
 async def settings_row(ctx: RequestContext) -> LoanSettings | None:
@@ -90,13 +92,7 @@ async def annual_ctc(ctx: RequestContext, member: UUID) -> Decimal:
 
 
 async def loan_or_404(ctx: RequestContext, loan_id: UUID, lock: bool = False) -> Loan:
-    query = select(Loan).where(Loan.id == loan_id)
-    if lock:
-        query = query.with_for_update()
-    found = await ctx.db.scalar(query)
-    if found is None:
-        raise NotFound("loans.not_found", "There is no such loan or advance.")
-    return found
+    return await get_or_404(ctx, Loan, loan_id, NotFound("loans.not_found", MISSING), lock=lock)
 
 
 async def recovered_totals(ctx: RequestContext, ids: Sequence[UUID]) -> dict[UUID, Decimal]:
@@ -108,6 +104,20 @@ async def recovered_totals(ctx: RequestContext, ids: Sequence[UUID]) -> dict[UUI
         .group_by(Recovery.loan_id)
     )
     return dict(rows.tuples().all())
+
+
+async def open_loans(
+    ctx: RequestContext,
+    members: Collection[UUID],
+    *where: ColumnElement[bool],
+    lock: bool = False,
+) -> list[tuple[Loan, Decimal]]:
+    if not members:
+        return []
+    query = select(Loan).where(Loan.staff_member_id.in_(list(members)), *where).order_by(Loan.id)
+    rows = list(await ctx.db.scalars(query.with_for_update() if lock else query))
+    totals = await recovered_totals(ctx, [r.id for r in rows])
+    return [(r, totals.get(r.id, ZERO)) for r in rows]
 
 
 async def last_periods(ctx: RequestContext, ids: Sequence[UUID]) -> dict[UUID, str]:
@@ -150,8 +160,8 @@ async def loan_outs(
             kind=r.kind,
             amount=r.amount,
             emi=r.emi,
-            recovered=totals.get(r.id, rules.ZERO),
-            outstanding=rules.outstanding(r.amount, totals.get(r.id, rules.ZERO)),
+            recovered=totals.get(r.id, ZERO),
+            outstanding=rules.outstanding(r.amount, totals.get(r.id, ZERO)),
             status=r.status,
             note=r.note,
             requested_at=r.requested_at,
@@ -163,7 +173,7 @@ async def loan_outs(
                 r.status,
                 r.taken_on,
                 [p for p in (lasts.get(r.id), r.last_run_period) if p],
-                rules.outstanding(r.amount, totals.get(r.id, rules.ZERO)),
+                rules.outstanding(r.amount, totals.get(r.id, ZERO)),
                 today,
             ),
             can_decide=can_decide

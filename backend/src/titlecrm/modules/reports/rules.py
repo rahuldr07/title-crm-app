@@ -11,10 +11,7 @@ LINK_CHECK_GRACE = timedelta(hours=2)
 
 
 def on_time_bps(delivered: int, late: int) -> int | None:
-    if delivered <= 0:
-        return None
-    on_time = Decimal(max(delivered - late, 0) * FULL)
-    return int((on_time / Decimal(delivered)).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+    return share_bps(max(delivered - late, 0), delivered)
 
 
 def meets_target(rate_bps: int | None, target_bps: int) -> bool | None:
@@ -82,7 +79,6 @@ CAPABILITIES: dict[ReportKind, tuple[str, ...]] = {
     ReportKind.AGING: ("reports.view", "orders.view"),
     ReportKind.SLA_BREACHES: ("reports.view", "orders.view"),
 }
-STAGE_ORDER = ("search", "search_qc", "typing", "typing_qc", "rts")
 MEDIA = {
     ExportFormat.CSV: "text/csv; charset=utf-8",
     ExportFormat.XLSX: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -138,16 +134,18 @@ def bucket_of(age_days: int) -> str:
     return BUCKETS[-1][0]
 
 
-def hours(seconds: Decimal | int | float | None) -> str | None:
-    if seconds is None:
+def rounded(value: Decimal | int | float | None) -> str | None:
+    if value is None:
         return None
-    return str((Decimal(str(seconds)) / HOUR).quantize(HOURS_STEP, rounding=ROUND_HALF_UP))
+    return str(Decimal(str(value)).quantize(HOURS_STEP, rounding=ROUND_HALF_UP))
+
+
+def hours(seconds: Decimal | int | float | None) -> str | None:
+    return None if seconds is None else rounded(Decimal(str(seconds)) / HOUR)
 
 
 def average(total: Decimal | int, count: int) -> str | None:
-    if count <= 0:
-        return None
-    return str((Decimal(total) / Decimal(count)).quantize(HOURS_STEP, rounding=ROUND_HALF_UP))
+    return None if count <= 0 else rounded(Decimal(total) / Decimal(count))
 
 
 def share_bps(part: int, whole: int) -> int | None:

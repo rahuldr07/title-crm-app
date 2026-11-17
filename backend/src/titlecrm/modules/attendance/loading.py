@@ -133,6 +133,37 @@ async def live_sites(ctx: RequestContext) -> list[Site]:
     )
 
 
+type Pattern = dict[tuple[UUID, int], UUID | None]
+type Entries = dict[tuple[UUID, date], RosterEntry]
+
+
+async def roster_of(
+    ctx: RequestContext, members: Collection[UUID], first: date, last: date
+) -> tuple[Pattern, Entries]:
+    pattern = {
+        (row.staff_member_id, row.weekday): row.shift_id
+        for row in await ctx.db.scalars(
+            select(RosterDay).where(RosterDay.staff_member_id.in_(members))
+        )
+    }
+    entries = {
+        (row.staff_member_id, row.work_on): row
+        for row in await ctx.db.scalars(
+            select(RosterEntry).where(
+                RosterEntry.staff_member_id.in_(members),
+                RosterEntry.work_on >= first,
+                RosterEntry.work_on <= last,
+            )
+        )
+    }
+    return pattern, entries
+
+
+def rostered(pattern: Pattern, entries: Entries, member: UUID, day: date) -> UUID | None:
+    entry = entries.get((member, day))
+    return entry.shift_id if entry else pattern.get((member, day.isoweekday()))
+
+
 async def slots_for(
     ctx: RequestContext, members: Collection[UUID], first: date, last: date
 ) -> dict[tuple[UUID, date], Slot | None]:
@@ -145,30 +176,11 @@ async def slots_for(
         )
         for row in await ctx.db.scalars(select(Shift))
     }
-    pattern: dict[tuple[UUID, int], UUID | None] = {
-        (row.staff_member_id, row.weekday): row.shift_id
-        for row in await ctx.db.scalars(
-            select(RosterDay).where(RosterDay.staff_member_id.in_(members))
-        )
-    }
-    entries: dict[tuple[UUID, date], UUID | None] = {
-        (row.staff_member_id, row.work_on): row.shift_id
-        for row in await ctx.db.scalars(
-            select(RosterEntry).where(
-                RosterEntry.staff_member_id.in_(members),
-                RosterEntry.work_on >= first,
-                RosterEntry.work_on <= last,
-            )
-        )
-    }
+    pattern, entries = await roster_of(ctx, members, first, last)
     day = first
     while day <= last:
         for member in members:
-            chosen = (
-                entries[(member, day)]
-                if (member, day) in entries
-                else pattern.get((member, day.isoweekday()))
-            )
+            chosen = rostered(pattern, entries, member, day)
             found[(member, day)] = shifts.get(chosen) if chosen else None
         day += timedelta(days=1)
     return found

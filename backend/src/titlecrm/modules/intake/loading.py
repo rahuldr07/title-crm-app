@@ -22,30 +22,40 @@ from titlecrm.modules.intake.schemas import (
     DraftOut,
     MessageOut,
 )
-from titlecrm.modules.orders import OrderLikeness, open_order_like, order_numbers
+from titlecrm.modules.orders import OrderCreate, OrderLikeness, open_order_like, order_numbers
 from titlecrm.modules.permissions import covers
 
 OPEN = (DraftStatus.READY, DraftStatus.NEEDS_REVIEW)
 CLOSED = "This draft is already decided; reopen it first if it was dismissed."
+MESSAGE = (
+    IntakeMessage.id,
+    IntakeMessage.received_at,
+    IntakeMessage.from_address,
+    IntakeMessage.from_name,
+    IntakeMessage.to_address,
+    IntakeMessage.subject,
+    IntakeMessage.attachments_dropped,
+)
 
 
 def facts(draft: IntakeDraft) -> dict[str, object]:
     return {name: getattr(draft, name) for name in rules.REQUIRED}
 
 
+def likeness(client_id: UUID, found: IntakeDraft | OrderCreate) -> OrderLikeness:
+    return OrderLikeness(
+        client_id,
+        found.client_file_number,
+        found.property_street,
+        found.property_city,
+        found.property_state,
+    )
+
+
 async def recheck(ctx: RequestContext, draft: IntakeDraft) -> None:
     found = None
     if draft.client_id is not None:
-        found = await open_order_like(
-            ctx,
-            OrderLikeness(
-                draft.client_id,
-                draft.client_file_number,
-                draft.property_street,
-                draft.property_city,
-                draft.property_state,
-            ),
-        )
+        found = await open_order_like(ctx, likeness(draft.client_id, draft))
     draft.duplicate_of_order_id = found.id if found else None
     whole = not rules.missing(facts(draft)) and found is None
     draft.status = DraftStatus.READY if whole else DraftStatus.NEEDS_REVIEW
@@ -66,11 +76,11 @@ def require_open(draft: IntakeDraft) -> None:
         raise Conflict("intake.draft_closed", CLOSED)
 
 
-async def present(ctx: RequestContext, drafts: Sequence[IntakeDraft]) -> list[DraftDetail]:
+async def present(ctx: RequestContext, drafts: Sequence[IntakeDraft]) -> list[DraftOut]:
     ids = [draft.message_id for draft in drafts]
     messages = {
         row.id: row
-        for row in await ctx.db.scalars(select(IntakeMessage).where(IntakeMessage.id.in_(ids)))
+        for row in await ctx.db.execute(select(*MESSAGE).where(IntakeMessage.id.in_(ids)))
     }
     files: dict[UUID, list[AttachmentOut]] = defaultdict(list)
     for row in await ctx.db.scalars(
@@ -90,11 +100,11 @@ async def present(ctx: RequestContext, drafts: Sequence[IntakeDraft]) -> list[Dr
         if found is not None
     }
     numbers = await order_numbers(ctx, orders) if orders else {}
-    shown: list[DraftDetail] = []
+    shown: list[DraftOut] = []
     for draft in drafts:
         message = messages[draft.message_id]
         shown.append(
-            DraftDetail(
+            DraftOut(
                 id=draft.id,
                 status=draft.status,
                 message=MessageOut(
@@ -131,19 +141,16 @@ async def present(ctx: RequestContext, drafts: Sequence[IntakeDraft]) -> list[Dr
                 decided_at=draft.decided_at,
                 dismiss_reason=draft.dismiss_reason,
                 created_at=draft.created_at,
-                text_body=message.text_body,
             )
         )
     return shown
 
 
-def summary(detail: DraftDetail) -> DraftOut:
-    return DraftOut.model_validate(detail.model_dump(exclude={"text_body"}))
-
-
 async def present_one(ctx: RequestContext, draft: IntakeDraft) -> DraftDetail:
     await ctx.db.flush()
-    return (await present(ctx, [draft]))[0]
+    (shown,) = await present(ctx, [draft])
+    body = select(IntakeMessage.text_body).where(IntakeMessage.id == draft.message_id)
+    return DraftDetail(**dict(shown), text_body=(await ctx.db.execute(body)).scalar_one())
 
 
 def address_out(ctx: RequestContext, found: IntakeAddress | None) -> AddressOut:

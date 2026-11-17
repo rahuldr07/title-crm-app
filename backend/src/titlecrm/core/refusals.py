@@ -32,6 +32,17 @@ def route_of(request: Request) -> str:
     return str(getattr(route, "path", request.url.path))
 
 
+def _own(request: Request, who: RequestContext) -> RequestContext:
+    return RequestContext(
+        scope=Scope.TENANT,
+        actor=who.actor,
+        tenant_id=who.tenant_id,
+        session_id=who.session_id,
+        request_id=request_id(request) or who.request_id,
+        impersonation=who.impersonation,
+    )
+
+
 async def log_refusal(
     engine: AsyncEngine, request: Request, who: RequestContext, refusal: Problem
 ) -> None:
@@ -46,14 +57,7 @@ async def log_refusal(
         "route": route_of(request),
         "method": request.method,
     }
-    own = RequestContext(
-        scope=Scope.TENANT,
-        actor=who.actor,
-        tenant_id=who.tenant_id,
-        session_id=who.session_id,
-        request_id=request_id(request) or who.request_id,
-        impersonation=who.impersonation,
-    )
+    own = _own(request, who)
     try:
         async with transaction(engine, own) as ctx:
             await record(ctx, kind, who.user_id, detail)
@@ -74,13 +78,5 @@ async def record_impersonated(ctx: RequestContext, request: Request) -> None:
 async def log_impersonated(engine: AsyncEngine, request: Request, who: RequestContext) -> None:
     if who.user_id is None or who.tenant_id is None:
         return
-    own = RequestContext(
-        scope=Scope.TENANT,
-        actor=who.actor,
-        tenant_id=who.tenant_id,
-        session_id=who.session_id,
-        request_id=request_id(request) or who.request_id,
-        impersonation=who.impersonation,
-    )
-    async with transaction(engine, own) as ctx:
+    async with transaction(engine, _own(request, who)) as ctx:
         await record_impersonated(ctx, request)

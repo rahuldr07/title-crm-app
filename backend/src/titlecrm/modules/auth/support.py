@@ -10,7 +10,7 @@ from titlecrm.core.devices import clean_user_agent, device_label
 from titlecrm.core.errors import Conflict, Forbidden, NotFound
 from titlecrm.core.middleware import ORIGIN
 from titlecrm.core.security import record, watch
-from titlecrm.modules.auth.flows import new_token, signed_in_account
+from titlecrm.modules.auth.flows import END_SUPPORT, new_token, signed_in_account
 from titlecrm.modules.auth.models import AccountSession, SupportAccessGrant
 from titlecrm.modules.auth.rules import RevokedBecause
 from titlecrm.modules.auth.schemas import (
@@ -24,7 +24,6 @@ START = text(
     "SELECT * FROM start_impersonation(:tenant, :account, :hash, :reason, :minutes,"
     " CAST(:ip AS inet), :device, :agent)"
 )
-END = text("SELECT end_impersonation(:session)")
 UNAVAILABLE = (
     "That company has not allowed support access right now, or that person is not available."
 )
@@ -70,7 +69,7 @@ async def start(ctx: RequestContext, body: ImpersonationCreate) -> tuple[Imperso
 async def end(ctx: RequestContext) -> None:
     if ctx.impersonation is None or ctx.session_id is None:
         raise Conflict("auth.not_impersonating", "This is not a support session.")
-    await ctx.db.execute(END, {"session": ctx.session_id})
+    await ctx.db.execute(END_SUPPORT, {"session": ctx.session_id})
 
 
 async def grant_access(ctx: RequestContext, body: SupportAccessCreate) -> SupportAccessOut:

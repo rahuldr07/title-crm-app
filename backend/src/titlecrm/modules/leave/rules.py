@@ -14,6 +14,7 @@ HALF = Decimal("0.5")
 ONE = Decimal(1)
 ZERO = Decimal(0)
 MOST_SPAN_DAYS = 366
+MOST_BACK_DAYS = 62
 FRIDAY = 4
 
 
@@ -50,6 +51,17 @@ class ExtraKind(StrEnum):
     REST_DAY = "rest_day"
     HOLIDAY = "holiday"
     OVERTIME = "overtime"
+
+
+EXTRA_ORDER: dict[str, int] = {ExtraKind.HOLIDAY: 0, ExtraKind.REST_DAY: 1, ExtraKind.OVERTIME: 2}
+
+
+@dataclass(frozen=True, slots=True)
+class Decider:
+    account_id: UUID
+    member_id: UUID | None
+    is_admin: bool
+    departments: frozenset[UUID]
 
 
 @dataclass(frozen=True, slots=True)
@@ -154,14 +166,6 @@ class CoverFinding:
     mode: CoverMode
     short: bool
     others: tuple[UUID, ...]
-
-
-@dataclass(frozen=True, slots=True)
-class Decider:
-    account_id: UUID
-    member_id: UUID | None
-    is_admin: bool
-    departments: frozenset[UUID]
 
 
 @dataclass(frozen=True, slots=True)
@@ -591,8 +595,10 @@ def absence_pattern(
     total = mondays = fridays = bridges = 0
     dates: list[date] = []
     for first, last in sorted(spans):
+        if last < since:
+            continue
         worked = counted_days(first, last, holidays, counting)
-        if last < since or not worked or len(worked) > policy.pattern_max_days:
+        if not worked or len(worked) > policy.pattern_max_days:
             continue
         head, tail = worked[0], worked[-1]
         monday, friday = head.weekday() == 0, tail.weekday() == FRIDAY
