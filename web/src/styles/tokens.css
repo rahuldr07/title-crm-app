@@ -68,6 +68,7 @@ body {
   --hero-soft: #c9d6ea;
   --hero-mark: #8fb4ef;
   --hero-glass: rgb(255 255 255 / 0.1);
+  --hero-glass-hover: rgb(255 255 255 / 0.18);
   --hero-glass-line: rgb(255 255 255 / 0.26);
   --hero-ring: #ffffff;
   --band: color-mix(in oklab, var(--primary) 13%, var(--card));
