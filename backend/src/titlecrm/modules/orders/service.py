@@ -156,7 +156,7 @@ async def create_order(ctx: RequestContext, body: OrderCreate) -> OrderDetail:
     await record_event(
         ctx,
         made.id,
-        rules.EventKind.CREATED,
+        rules.Logged.CREATED,
         to_status_code=plan.status,
         data={"number": made.number, "due_at": planned.due_at.isoformat(), "tier": body.tier.value},
     )
@@ -182,7 +182,7 @@ async def change_order(ctx: RequestContext, order_id: UUID, body: OrderChange) -
         elif value is not None or name not in REQUIRED:
             setattr(order, name, value)
     order.lock_version += 1
-    await record_event(ctx, order.id, rules.EventKind.CHANGED, data={"fields": fields})
+    await record_event(ctx, order.id, rules.Logged.CHANGED, data={"fields": fields})
     return await present_detail(ctx, order)
 
 
@@ -243,7 +243,7 @@ async def _removed[T: OrderNote | OrderCost](
 
 
 async def _apply(
-    ctx: RequestContext, order: Order, change: rules.Change, kind: rules.EventKind
+    ctx: RequestContext, order: Order, change: rules.Change, kind: rules.Logged
 ) -> SlaCalendar:
     before = order.status_code
     order.status_code = change.status
@@ -395,7 +395,7 @@ async def move_order(ctx: RequestContext, order_id: UUID, body: OrderMove) -> Or
     )
     if unrated is not None:
         raise refused(unrated)
-    live = await _apply(ctx, order, change, rules.EventKind.MOVED)
+    live = await _apply(ctx, order, change, rules.Logged.MOVED)
     if placing:
         await _replan(ctx, order, change.reopen_stages)
     return await present(ctx, order, live)
@@ -421,7 +421,7 @@ async def cancel_order(ctx: RequestContext, order_id: UUID, body: OrderCancel) -
     order.cancelled_by_id = ctx.user_id
     order.cancel_reason = body.reason
     order.cancel_note = body.note
-    return await present(ctx, order, await _apply(ctx, order, change, rules.EventKind.CANCELLED))
+    return await present(ctx, order, await _apply(ctx, order, change, rules.Logged.CANCELLED))
 
 
 async def reopen_order(ctx: RequestContext, order_id: UUID, body: OrderReopen) -> OrderOut:
@@ -446,7 +446,7 @@ async def reopen_order(ctx: RequestContext, order_id: UUID, body: OrderReopen) -
     order.delivered_at = None
     order.delivery_method = None
     try:
-        live = await _apply(ctx, order, change, rules.EventKind.REOPENED)
+        live = await _apply(ctx, order, change, rules.Logged.REOPENED)
     except DBAPIError as error:
         if getattr(getattr(error.orig, "diag", None), "constraint_name", None) == INVOICED:
             raise Conflict(
@@ -529,7 +529,7 @@ async def rate_order(ctx: RequestContext, order_id: UUID, body: RatingCreate) ->
     await record_event(
         ctx,
         order.id,
-        rules.EventKind.RATED,
+        rules.Logged.RATED,
         note=body.note,
         data={
             "stage": stage.value,
@@ -648,7 +648,7 @@ async def _place_by_hand(
     await record_event(
         ctx,
         order.id,
-        rules.EventKind.PLACED,
+        rules.Logged.PLACED,
         reason=reason,
         data={
             "stage": stage.value,
@@ -722,7 +722,7 @@ async def assign_all(ctx: RequestContext, order_id: UUID, body: AssignAll) -> As
         await record_event(
             ctx,
             order.id,
-            rules.EventKind.PLACED,
+            rules.Logged.PLACED,
             reason=reason if one.over else None,
             data={
                 "stage": one.placed.stage,
@@ -754,7 +754,7 @@ async def unassign_stage(
     await record_event(
         ctx,
         order.id,
-        rules.EventKind.PLACED,
+        rules.Logged.PLACED,
         data={"stage": stage.value, "from": str(before), "to": None, "source": "manual"},
     )
     return await present(ctx, order)

@@ -4,6 +4,8 @@ from typing import Any
 from uuid import UUID
 
 import pytest
+from pydantic import TypeAdapter
+from sqlalchemy import bindparam, text
 
 from tests.assignment.conftest import base, crew, served
 from tests.attendance.conftest import Someone
@@ -37,9 +39,27 @@ def stage_of(order: dict[str, Any], stage: str) -> dict[str, Any]:
     return next(s for s in order["stages"] if s["stage"] == stage)
 
 
+WORK = ("work_started", "work_stopped")
+STAMP = TypeAdapter(datetime)
+
+
 def work_events(desk: Desk, order: dict[str, Any]) -> list[dict[str, Any]]:
-    events = fetch(desk.as_(desk.admin), order)["events"]
-    return [e for e in events if e["kind"] in ("work_started", "work_stopped")]
+    with desk.owner.connect() as db:
+        rows = db.execute(
+            text(
+                "SELECT kind, data, occurred_at FROM order_events"
+                " WHERE order_id = :order AND kind IN :kinds ORDER BY occurred_at, id"
+            ).bindparams(bindparam("kinds", expanding=True)),
+            {"order": order["id"], "kinds": list(WORK)},
+        ).all()
+    return [
+        {
+            "kind": kind,
+            "data": data,
+            "occurred_at": STAMP.dump_python(at.astimezone(UTC), mode="json"),
+        }
+        for kind, data, at in rows
+    ]
 
 
 def give(desk: Desk, order: dict[str, Any], stage: str, who: Someone) -> dict[str, Any]:
@@ -68,6 +88,7 @@ def test_holder_starts_and_pauses(desk: Desk) -> None:
     last = work_events(desk, order)[-1]
     assert (last["kind"], last["data"]["reason"]) == ("work_stopped", "paused")
     assert last["data"]["seconds"] >= 0
+    assert not [e for e in fetch(desk.as_(desk.admin), order)["events"] if e["kind"] in WORK]
 
 
 def test_only_the_holder_may_start(desk: Desk) -> None:

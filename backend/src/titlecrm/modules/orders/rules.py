@@ -47,6 +47,16 @@ class EventKind(StrEnum):
     RATED = "rated"
     PLACED = "placed"
     CHANGED = "changed"
+
+
+class Logged(StrEnum):
+    CREATED = "created"
+    MOVED = "moved"
+    CANCELLED = "cancelled"
+    REOPENED = "reopened"
+    RATED = "rated"
+    PLACED = "placed"
+    CHANGED = "changed"
     WORK_STARTED = "work_started"
     WORK_STOPPED = "work_stopped"
 

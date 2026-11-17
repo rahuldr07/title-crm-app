@@ -32,6 +32,9 @@ is live.
   `get_or_404`, `conflicts`, `contains`, `periodic`, `platform_context`, `ZERO`) replace the
   module copies; the one-query-per-row reads in petty cash, loans, leave, ratings, reports and
   invoices are batched. Owner questions 76 and 77 in `docs/open-decisions.md`.
+  CI's oasdiff refused the work-tracking push because `work_started` / `work_stopped` grew the
+  published order event `kind`: the order history now leaves work marks out (the desk and time
+  worked still read them), so the published enum is back to its seven values.
 - 17 Nov (committed on redesign-navy, not pushed): work tracking, plan `plans/work-tracking.md`.
   A stage's holder presses Start / Pause on My work or the order page (migration `0062`,
   `order_stages.working_since`, one per person, events `work_started` / `work_stopped`); every

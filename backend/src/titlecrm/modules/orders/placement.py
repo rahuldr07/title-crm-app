@@ -353,7 +353,7 @@ async def _announce(
     await record_event(
         ctx,
         order.id,
-        rules.EventKind.PLACED,
+        rules.Logged.PLACED,
         data={
             "stage": stage,
             "from": str(old),

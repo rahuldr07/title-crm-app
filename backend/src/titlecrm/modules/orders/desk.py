@@ -24,15 +24,15 @@ from titlecrm.modules.staff import Colleague, colleagues, department_facts, memb
 
 DONE_STATUSES = (rules.SENT, rules.CANCELED)
 ACTION_WORDS = {
-    rules.EventKind.CREATED: "took in",
-    rules.EventKind.MOVED: "moved",
-    rules.EventKind.CANCELLED: "cancelled",
-    rules.EventKind.REOPENED: "reopened",
-    rules.EventKind.RATED: "rated",
-    rules.EventKind.PLACED: "assigned",
-    rules.EventKind.CHANGED: "edited",
-    rules.EventKind.WORK_STARTED: "started",
-    rules.EventKind.WORK_STOPPED: "stopped",
+    rules.Logged.CREATED: "took in",
+    rules.Logged.MOVED: "moved",
+    rules.Logged.CANCELLED: "cancelled",
+    rules.Logged.REOPENED: "reopened",
+    rules.Logged.RATED: "rated",
+    rules.Logged.PLACED: "assigned",
+    rules.Logged.CHANGED: "edited",
+    rules.Logged.WORK_STARTED: "started",
+    rules.Logged.WORK_STOPPED: "stopped",
 }
 
 

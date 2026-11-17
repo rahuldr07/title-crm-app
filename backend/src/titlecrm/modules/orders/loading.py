@@ -79,7 +79,7 @@ async def lock_order(ctx: RequestContext, order_id: UUID) -> Order:
 
 
 async def record_event(
-    ctx: RequestContext, order_id: UUID, kind: rules.EventKind, **fields: Any
+    ctx: RequestContext, order_id: UUID, kind: rules.Logged, **fields: Any
 ) -> None:
     ctx.db.add(
         OrderEvent(
@@ -216,7 +216,7 @@ async def present_detail(
     base = await present(ctx, order, calendar)
     events = await ctx.db.scalars(
         select(OrderEvent)
-        .where(OrderEvent.order_id == order.id)
+        .where(OrderEvent.order_id == order.id, OrderEvent.kind.in_(list(rules.EventKind)))
         .order_by(OrderEvent.occurred_at, OrderEvent.id)
     )
     parties = await ctx.db.scalars(
@@ -282,7 +282,7 @@ async def stop_marks(
         await record_event(
             ctx,
             row.order_id,
-            rules.EventKind.WORK_STOPPED,
+            rules.Logged.WORK_STOPPED,
             data={
                 "stage": row.stage.value,
                 "reason": reason.value,

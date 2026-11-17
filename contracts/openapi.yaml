@@ -51528,8 +51528,6 @@ components:
       - rated
       - placed
       - changed
-      - work_started
-      - work_stopped
       title: EventKind
     titlecrm__modules__orders__rules__Stage:
       type: string

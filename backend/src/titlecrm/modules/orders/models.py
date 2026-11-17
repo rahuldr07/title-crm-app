@@ -8,7 +8,7 @@ from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from titlecrm.core.orm import Choice, CompanyRecord, company_table_args, one_of
-from titlecrm.modules.orders.rules import EventKind, Stage, StageStatus, Tier
+from titlecrm.modules.orders.rules import Logged, Stage, StageStatus, Tier
 
 
 def to_account(local: str) -> ForeignKeyConstraint:
@@ -211,13 +211,13 @@ class OrderEvent(CompanyRecord):
         Index(
             "ix_order_events_tenant_id_order_id_occurred_at", "tenant_id", "order_id", "occurred_at"
         ),
-        one_of("kind", EventKind),
+        one_of("kind", Logged),
         access="append",
         audited=False,
     )
 
     order_id: Mapped[UUID]
-    kind: Mapped[EventKind] = mapped_column(Choice(EventKind))
+    kind: Mapped[Logged] = mapped_column(Choice(Logged))
     from_status_code: Mapped[str | None]
     to_status_code: Mapped[str | None]
     reason: Mapped[str | None]
