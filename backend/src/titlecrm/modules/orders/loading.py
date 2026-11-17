@@ -1,5 +1,5 @@
 from collections.abc import Iterable
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -268,3 +268,31 @@ async def set_parties(ctx: RequestContext, order: Order, parties: dict[str, list
         for role, names in parties.items()
         for i, name in enumerate(names)
     )
+
+
+async def stop_marks(
+    ctx: RequestContext,
+    rows: Iterable[OrderStage],
+    reason: rules.StopReason,
+    at: datetime | None = None,
+) -> None:
+    for row in rows:
+        since = row.working_since
+        if since is None:
+            continue
+        ended = max(at or ctx.now, since)
+        row.working_since = None
+        await record_event(
+            ctx,
+            row.order_id,
+            rules.EventKind.WORK_STOPPED,
+            data={
+                "stage": row.stage.value,
+                "reason": reason.value,
+                "worker_id": str(row.assignee_id),
+                "started_at": since.isoformat(),
+                "ended_at": ended.isoformat(),
+                "seconds": max(0, int((ended - since).total_seconds())),
+            },
+        )
+    await ctx.db.flush()

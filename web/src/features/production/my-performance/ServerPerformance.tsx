@@ -22,8 +22,9 @@ export function ServerPerformance() {
   const caps = useQualityCaps()
   const [span, setSpan] = useState<Span>('all')
   const mine = useQualityStats(windowOf(span), 'own')
-  const time = useTimeWorked(windowOf(span))
-  const worked = timeSummary(time.data ?? [])
+  const myId = account?.account_id
+  const time = useTimeWorked({ ...windowOf(span), ...(myId ? { person_id: myId } : {}) })
+  const worked = timeSummary(time.data ?? [], myId)
   const people = mine.data?.people ?? null
   const figures = people ? combine(people.filter((p) => p.id === account?.account_id)) : null
   const entries = (mine.data?.entries ?? []).filter((e) => e.ratedId === account?.account_id)

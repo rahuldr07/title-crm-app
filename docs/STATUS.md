@@ -23,6 +23,16 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 17 Nov (committed on redesign-navy, not pushed): work tracking, plan `plans/work-tracking.md`.
+  A stage's holder presses Start / Pause on My work or the order page (migration `0062`,
+  `order_stages.working_since`, one per person, events `work_started` / `work_stopped`); every
+  write that takes the stage away ends it, and check-out (or the next check-in) ends it too.
+  `GET /orders/desk` shows who is working on what: everyone sees themselves, QC sees the
+  department theirs checks, a lead their department, admins everyone; it is on My work for QC and
+  the Desk tab of Assignment. Stages carry the holder's name (the Owners column works for staff).
+  My performance shows time on orders (`GET /orders/time-worked`). Checked as JP, Sathya, Ashok and
+  Harry on `keystone-test`. Not built: alerts to QC and leads when someone is idle (needs the
+  owner's choice, see the plan ledger).
 - 13 Nov (not committed): staff follow every order, on the owner's word. Backend migration `0061`
   gives the Staff (`processor`) and QC templates `orders.view` at company scope (roles still
   matching the old template follow; customised ones are left alone); a note needs `orders.work`

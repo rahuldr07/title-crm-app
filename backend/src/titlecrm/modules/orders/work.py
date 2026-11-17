@@ -1,8 +1,7 @@
-from collections.abc import Iterable
 from datetime import datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import Integer, distinct, func, select
+from sqlalchemy import Integer, distinct, func, select, text
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import start_of_day, zone
@@ -15,54 +14,51 @@ from titlecrm.modules.orders.loading import (
     person_scope,
     present,
     record_event,
+    stop_marks,
 )
 from titlecrm.modules.orders.models import OrderEvent, OrderStage
 from titlecrm.modules.orders.placement import stages_of
 from titlecrm.modules.orders.schemas import OrderOut, TimeRange, TimeWorked
 
+WORKER_LOCK = text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))")
 
-async def stop_marks(
-    ctx: RequestContext,
-    rows: Iterable[OrderStage],
-    reason: rules.StopReason,
-    at: datetime | None = None,
-) -> None:
-    ended = at or ctx.now
-    for row in rows:
-        since = row.working_since
-        if since is None:
-            continue
-        row.working_since = None
-        await record_event(
-            ctx,
-            row.order_id,
-            rules.EventKind.WORK_STOPPED,
-            data={
-                "stage": row.stage.value,
-                "reason": reason.value,
-                "worker_id": str(row.assignee_id),
-                "started_at": since.isoformat(),
-                "ended_at": ended.isoformat(),
-                "seconds": max(0, int((ended - since).total_seconds())),
-            },
-        )
-    await ctx.db.flush()
+
+async def lock_worker(ctx: RequestContext, account: UUID | None) -> None:
+    await ctx.db.execute(WORKER_LOCK, {"key": f"work:{ctx.tenant_id}:{account}"})
 
 
 async def stop_work_of(
-    ctx: RequestContext, account: UUID, reason: rules.StopReason, at: datetime
+    ctx: RequestContext,
+    account: UUID,
+    reason: rules.StopReason,
+    before: datetime,
+    at: datetime | None = None,
 ) -> None:
-    rows = await ctx.db.scalars(
-        select(OrderStage)
-        .where(OrderStage.assignee_id == account, OrderStage.working_since.is_not(None))
-        .with_for_update()
+    await lock_worker(ctx, account)
+    rows = list(
+        await ctx.db.scalars(
+            select(OrderStage)
+            .where(
+                OrderStage.assignee_id == account,
+                OrderStage.working_since.is_not(None),
+                OrderStage.working_since < before,
+            )
+            .with_for_update()
+        )
     )
-    await stop_marks(ctx, list(rows), reason, at)
+    last = at or await ctx.db.scalar(
+        select(func.max(OrderEvent.occurred_at)).where(
+            OrderEvent.actor_id == account, OrderEvent.occurred_at < before
+        )
+    )
+    for row in rows:
+        await stop_marks(ctx, [row], reason, last)
 
 
 async def start_work(ctx: RequestContext, order_id: UUID, stage: rules.Stage) -> OrderOut:
     ctx.require("orders.view")
     await ctx.set_command("orders.start_work")
+    await lock_worker(ctx, ctx.user_id)
     order = await lock_order(ctx, order_id)
     row = (await stages_of(ctx, order.id))[stage]
     refusal = rules.work_refusal(

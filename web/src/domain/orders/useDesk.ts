@@ -14,7 +14,7 @@ export function useDesk(departmentId?: string) {
   })
 }
 
-export function useTimeWorked(window: { since?: string; until?: string }) {
+export function useTimeWorked(window: { since?: string; until?: string; person_id?: string }) {
   const { account, authState } = useSession()
   return useQuery({
     queryKey: ['orders', 'time-worked', account?.account_id, account?.tenant_id, window],

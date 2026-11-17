@@ -39,7 +39,7 @@ const TimeWorkedRow = z.object({ person_id: z.string(), stage: z.string(), secon
 
 export type TimeWorked = z.infer<typeof TimeWorkedRow>
 
-export const fetchTimeWorked = (w: { since?: string; until?: string }) => {
+export const fetchTimeWorked = (w: { since?: string; until?: string; person_id?: string }) => {
   const q = new URLSearchParams(Object.entries(w).filter((e): e is [string, string] => !!e[1]))
   return http.get(`/orders/time-worked${q.size ? `?${q.toString()}` : ''}`, { schema: z.array(TimeWorkedRow) })
 }

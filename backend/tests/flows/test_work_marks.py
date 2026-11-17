@@ -1,4 +1,7 @@
+import asyncio
+from datetime import UTC, datetime
 from typing import Any
+from uuid import UUID
 
 import pytest
 
@@ -6,8 +9,18 @@ from tests.assignment.conftest import base, crew, served
 from tests.attendance.conftest import Someone
 from tests.conftest import run_jobs
 from tests.flows.production import Acting, Desk, add, desk, fetch, moved, ok, refused, seen
+from tests.flows.test_orders_adversarial import attempt
 from tests.flows.test_orders_staff_follow import staff, stranger
 from tests.orders.test_orders import ORDERS
+from tests.permissions.conftest import company
+from titlecrm.core.catalogue import TEMPLATES, capabilities_from
+from titlecrm.core.context import RequestContext, Scope, UserActor
+from titlecrm.core.database import transaction
+from titlecrm.core.jobs import defer
+from titlecrm.modules.attendance.service import WorkStop
+from titlecrm.modules.orders import service, work
+from titlecrm.modules.orders.rules import Stage, StopReason
+from titlecrm.modules.orders.schemas import OrderMove
 
 __all__ = ["base", "crew", "desk", "served"]
 
@@ -185,19 +198,38 @@ async def test_checking_out_stops_work(desk: Desk) -> None:
 
 
 @pytest.mark.usefixtures("jobs")
-async def test_a_mark_left_open_ends_at_the_last_punch_on_the_next_check_in(desk: Desk) -> None:
+async def test_work_started_after_a_punch_is_left_alone(desk: Desk) -> None:
     order = add(desk.as_(desk.admin), desk.ids)
     worker = desk.holder(order, "search")
     punched(desk, worker, "in")
-    out = punched(desk, worker, "out")
-    await run_jobs(desk.engine)
+    punched(desk, worker, "out")
     ok(start(staff(desk, worker), order))
+    await run_jobs(desk.engine)
     punched(desk, worker, "in")
     await run_jobs(desk.engine)
+    assert [e["kind"] for e in work_events(desk, order)] == ["work_started"]
+    assert stage_of(fetch(desk.as_(desk.admin), order), "search")["working_since"] is not None
+
+
+@pytest.mark.usefixtures("jobs")
+async def test_a_missed_check_out_ends_the_mark_at_the_last_action(desk: Desk) -> None:
+    order, holder = started(desk)
+    worker = desk.holder(order, "search")
+    moved(holder, order, "wip")
+    last = fetch(desk.as_(desk.admin), order)["events"][-1]["occurred_at"]
+    async with transaction(desk.engine, company(desk.tenant)) as ctx:
+        await defer(
+            ctx,
+            "orders.stop_work",
+            account_id=worker.account,
+            reason=WorkStop.SHIFT_ENDED,
+            before=datetime.now(UTC),
+        )
+    await run_jobs(desk.engine)
     assert stopped_with(desk, order, "search") == "shift_ended"
-    last = work_events(desk, order)[-1]
-    assert last["data"]["ended_at"] == out["punched_at"].replace("Z", "+00:00")
-    assert last["data"]["seconds"] == 0
+    ended = work_events(desk, order)[-1]["data"]
+    assert datetime.fromisoformat(ended["ended_at"]) == datetime.fromisoformat(last)
+    assert ended["ended_at"] >= ended["started_at"]
 
 
 TIME = "/api/orders/time-worked"
@@ -233,3 +265,95 @@ def test_staff_see_only_their_own_time(desk: Desk) -> None:
     )
     assert ok(other.get(TIME)) == []
     assert [r["spans"] for r in ok(holder.get(TIME))] == [1]
+
+
+def leaves(desk: Desk, who: Someone) -> None:
+    ok(
+        desk.as_(desk.admin).post(
+            f"/api/staff/{who.member}/leave",
+            json={"left_on": datetime.now(UTC).date().isoformat(), "reason": "Resigned"},
+        )
+    )
+
+
+def test_re_placing_a_leavers_stage_ends_their_work(desk: Desk) -> None:
+    order, _ = started(desk)
+    worker = desk.holder(order, "search")
+    leaves(desk, worker)
+    ok(desk.as_(desk.admin).post("/api/assignment/replace"))
+    after = stage_of(fetch(desk.as_(desk.admin), order), "search")
+    assert after["assignee_id"] != str(worker.account)
+    assert stopped_with(desk, order, "search") == "reassigned"
+    assert work_events(desk, order)[-1]["data"]["worker_id"] == str(worker.account)
+
+
+def test_clearing_a_stage_nobody_can_take_ends_the_work(desk: Desk) -> None:
+    order, _ = started(desk)
+    for name in ("sam", "sue"):
+        leaves(desk, desk.crew[name])
+    ok(desk.as_(desk.admin).post("/api/assignment/replace"))
+    assert stage_of(fetch(desk.as_(desk.admin), order), "search")["assignee_id"] is None
+    assert stopped_with(desk, order, "search") == "unassigned"
+
+
+def as_staff(desk: Desk, who: Someone) -> RequestContext:
+    grants = TEMPLATES["processor"].grants
+    return RequestContext(
+        scope=Scope.TENANT,
+        actor=UserActor(who.account),
+        tenant_id=desk.tenant,
+        capabilities=capabilities_from(grants),
+        granted=grants,
+        now=datetime.now(UTC),
+    )
+
+
+async def test_two_starts_at_once_leave_one_mark(desk: Desk) -> None:
+    first = add(desk.as_(desk.admin), desk.ids)
+    worker = desk.holder(first, "search")
+    second = add(desk.as_(desk.admin), desk.ids)
+    if desk.holder(second, "search") != worker:
+        second = give(desk, second, "search", worker)
+    gate = asyncio.Barrier(2)
+    outcomes = await asyncio.gather(
+        *(
+            attempt(
+                desk.engine,
+                as_staff(desk, worker),
+                gate,
+                lambda ctx, o=o: work.start_work(ctx, UUID(o["id"]), Stage.SEARCH),
+            )
+            for o in (first, second)
+        )
+    )
+    assert outcomes == ["done", "done"]
+    marks = [
+        stage_of(fetch(desk.as_(desk.admin), o), "search")["working_since"] for o in (first, second)
+    ]
+    assert len([m for m in marks if m]) == 1
+
+
+async def test_a_move_racing_a_stop_records_the_span_once(desk: Desk) -> None:
+    order, holder = started(desk)
+    order = moved(holder, order, "wip")
+    worker = desk.holder(order, "search")
+    gate = asyncio.Barrier(2)
+    moving = OrderMove(to="search_qc", expected_status="wip", lock_version=order["lock_version"])
+    await asyncio.gather(
+        attempt(
+            desk.engine,
+            as_staff(desk, worker),
+            gate,
+            lambda ctx: service.move_order(ctx, UUID(order["id"]), moving),
+        ),
+        attempt(
+            desk.engine,
+            as_staff(desk, worker),
+            gate,
+            lambda ctx: work.stop_work_of(
+                ctx, worker.account, StopReason.CHECKED_OUT, datetime.now(UTC)
+            ),
+        ),
+    )
+    stops = [e for e in work_events(desk, order) if e["kind"] == "work_stopped"]
+    assert len(stops) == 1

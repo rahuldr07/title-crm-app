@@ -32,7 +32,7 @@ from titlecrm.modules.assignment import (
     StageFacts as StageFact,
 )
 from titlecrm.modules.orders import rules
-from titlecrm.modules.orders.loading import record_event
+from titlecrm.modules.orders.loading import record_event, stop_marks
 from titlecrm.modules.orders.models import Order, OrderStage
 from titlecrm.modules.staff import account_of_member
 
@@ -328,6 +328,8 @@ async def replace_stale(
         elif step.pick is not None and step.day is not None:
             who = step.pick.person
             source = "replaced" if step.kind == REPLACED else "auto"
+            if row.assignee_id != who.account_id:
+                await stop_marks(ctx, [row], rules.StopReason.REASSIGNED)
             write(
                 ctx,
                 row,
@@ -336,6 +338,7 @@ async def replace_stale(
                 ),
             )
         elif step.kind == CLEARED:
+            await stop_marks(ctx, [row], rules.StopReason.UNASSIGNED)
             clear(row)
         if step.kind in (REPLACED, CLEARED) and step.before is not None:
             after = step.pick.person.account_id if step.pick is not None else None

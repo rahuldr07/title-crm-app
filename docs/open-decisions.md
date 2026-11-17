@@ -211,3 +211,14 @@ Each keeps today's behaviour until answered.
     order and lists them by product code, as it lists the products. Give products a position the
     admin sets, or keep code order? Today the server uses code order.
 
+
+## Work tracking (17 Nov 2026)
+
+74. **Alerts when someone is idle or past a checkpoint.** The work desk shows it live ("Needs a
+    look"). Sending an alert to QC and the lead needs a job that runs every few minutes for every
+    company, and a job cannot list the companies without a new database function that reads across
+    them. Choose: (a) add that function and alert within 10 minutes, (b) a daily digest on the
+    existing per-company schedule, or (c) the desk only. Today: the desk only.
+75. **Whose time a team quality viewer sees.** Time on orders follows the quality rule: anyone with
+    `quality.view`, even at department scope, can read anyone's time. Narrow it to their department?
+    Today: as the quality figures.

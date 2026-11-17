@@ -32,6 +32,7 @@ from titlecrm.modules.orders.loading import (
     record_event,
     set_parties,
     state_of,
+    stop_marks,
 )
 from titlecrm.modules.orders.models import (
     Order,
@@ -86,7 +87,6 @@ from titlecrm.modules.orders.schemas import (
     StageAssign,
     StageUnassign,
 )
-from titlecrm.modules.orders.work import stop_marks
 from titlecrm.modules.sla import SlaCalendar, load_calendar
 
 NUMBER_PREFIX = "ORD"
@@ -303,7 +303,12 @@ async def _touch_stages(
 ) -> None:
     held = {
         s.stage: s
-        for s in await ctx.db.scalars(select(OrderStage).where(OrderStage.order_id == order_id))
+        for s in await ctx.db.scalars(
+            select(OrderStage)
+            .where(OrderStage.order_id == order_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
     }
     now_on = rules.STAGE_OF_STATUS.get(change.status)
     for row in held.values():

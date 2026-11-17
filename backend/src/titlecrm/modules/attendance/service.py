@@ -298,18 +298,18 @@ async def punch(ctx: RequestContext, body: PunchCreate) -> PunchOut:
     )
     ctx.db.add(made)
     await ctx.db.flush()
-    if ctx.user_id is not None and (body.direction is rules.Direction.OUT or latest is not None):
+    if ctx.user_id is not None and body.direction is rules.Direction.OUT:
         await defer(
             ctx,
             STOP_WORK,
-            queueing_lock=f"{STOP_WORK}:{ctx.user_id}",
             account_id=ctx.user_id,
-            reason=WorkStop.CHECKED_OUT
-            if body.direction is rules.Direction.OUT
-            else WorkStop.SHIFT_ENDED,
-            ended_at=ctx.now
-            if body.direction is rules.Direction.OUT or latest is None
-            else latest.punched_at,
+            reason=WorkStop.CHECKED_OUT,
+            before=ctx.now,
+            ended_at=ctx.now,
+        )
+    elif ctx.user_id is not None and latest is not None and latest.direction is rules.Direction.IN:
+        await defer(
+            ctx, STOP_WORK, account_id=ctx.user_id, reason=WorkStop.SHIFT_ENDED, before=ctx.now
         )
     return punch_out(made)
 

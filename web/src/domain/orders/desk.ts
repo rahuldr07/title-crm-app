@@ -34,8 +34,11 @@ export interface TimeSummary {
   stages: [string, number][]
 }
 
-export const timeSummary = (rows: readonly TimeWorked[]): TimeSummary => ({
-  seconds: rows.reduce((n, r) => n + r.seconds, 0),
-  orders: rows.reduce((n, r) => n + r.orders, 0),
-  stages: rows.map((r): [string, number] => [stageLabel(r.stage), r.seconds]).sort((a, b) => b[1] - a[1]),
-})
+export function timeSummary(all: readonly TimeWorked[], person: string | undefined): TimeSummary {
+  const rows = all.filter((r) => r.person_id === person)
+  return {
+    seconds: rows.reduce((n, r) => n + r.seconds, 0),
+    orders: rows.reduce((n, r) => n + r.orders, 0),
+    stages: rows.map((r): [string, number] => [stageLabel(r.stage), r.seconds]).sort((a, b) => b[1] - a[1]),
+  }
+}

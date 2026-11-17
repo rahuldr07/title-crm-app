@@ -62,7 +62,15 @@ describe('time on orders', () => {
       { person_id: 'a', stage: 'search', seconds: 3600, spans: 2, orders: 2 },
       { person_id: 'a', stage: 'search_qc', seconds: 5400, spans: 1, orders: 1 },
     ]
-    expect(timeSummary(rows)).toEqual({ seconds: 9000, orders: 3, stages: [['Search QC', 5400], ['Search', 3600]] })
-    expect(timeSummary([])).toEqual({ seconds: 0, orders: 0, stages: [] })
+    expect(timeSummary(rows, 'a')).toEqual({ seconds: 9000, orders: 3, stages: [['Search QC', 5400], ['Search', 3600]] })
+    expect(timeSummary([], 'a')).toEqual({ seconds: 0, orders: 0, stages: [] })
+  })
+
+  it('counts only the person asked for, even when the server sent the whole team', () => {
+    const rows = [
+      { person_id: 'me', stage: 'search', seconds: 600, spans: 1, orders: 1 },
+      { person_id: 'lead-sees-this', stage: 'search', seconds: 99999, spans: 9, orders: 9 },
+    ]
+    expect(timeSummary(rows, 'me').seconds).toBe(600)
   })
 })

@@ -28,7 +28,13 @@ async def replace_unavailable_staff(
 
 
 @task("orders.stop_work", attempts=3)
-async def stop_work(work: Work, account_id: UUID, reason: str, ended_at: datetime) -> None:
+async def stop_work(
+    work: Work,
+    account_id: UUID,
+    reason: str,
+    before: datetime,
+    ended_at: datetime | None = None,
+) -> None:
     async with work.write() as ctx:
         await ctx.set_command("orders.stop_work")
-        await stop_work_of(ctx, account_id, rules.StopReason(reason), ended_at)
+        await stop_work_of(ctx, account_id, rules.StopReason(reason), before, ended_at)
