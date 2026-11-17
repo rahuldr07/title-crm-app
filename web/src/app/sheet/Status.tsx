@@ -108,7 +108,7 @@ export function Bands() {
           }
           figures={
             <Kpis strip>
-              <Kpi title="Past due" value={3} tone="bad" />
+              <Kpi title="Past due" value={3} tone="bad" onClick={() => undefined} hint="Filter to past due orders" />
               <Kpi title="Open orders" value={24} />
             </Kpis>
           }
