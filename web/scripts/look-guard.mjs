@@ -1,0 +1,69 @@
+import { chromium } from 'playwright'
+import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
+
+const BASE = process.env.PREVIEW_URL ?? 'http://localhost:4173'
+const DIR = new URL('../.look-guard/', import.meta.url)
+const SAVE = process.argv.includes('--save')
+const EMAIL = 'harry.whitfield@keystoneabstract.com'
+const PASSWORD = 'titlecrm-dev'
+
+const routes = [
+  ['commitment', '/commitment'],
+  ['commitment-preview', '/commitment?tab=Preview'],
+]
+const widths = [1440, 390]
+const themes = ['light', 'dark']
+
+const launchOptions = {
+  args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'],
+  timeout: 30_000,
+  ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}),
+}
+
+const still = '*, *::before, *::after { transition: none !important; animation: none !important; caret-color: transparent !important; }'
+
+const browser = await chromium.launch(launchOptions)
+const context = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1440, height: 900 } })
+await context.route((url) => url.pathname.startsWith('/api/'), (route) => route.abort())
+const page = await context.newPage()
+await page.goto(BASE + '/signin', { waitUntil: 'domcontentloaded', timeout: 15_000 })
+await page.getByRole('textbox', { name: 'Work Email' }).fill(EMAIL)
+await page.getByRole('textbox', { name: 'Password' }).fill(PASSWORD)
+await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+await page.waitForURL((u) => !u.pathname.startsWith('/signin'), { timeout: 15_000 })
+
+if (SAVE) mkdirSync(DIR, { recursive: true })
+const differ = []
+let total = 0
+
+for (const [name, path] of routes) {
+  for (const width of widths) {
+    for (const theme of themes) {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto(BASE + path, { waitUntil: 'domcontentloaded', timeout: 15_000 })
+      await page.getByRole('main').waitFor({ timeout: 10_000 })
+      await page.addStyleTag({ content: still })
+      await page.evaluate((dark) => document.body.classList.toggle('dark', dark), theme === 'dark')
+      await page.evaluate(() => document.fonts.ready)
+      await page.waitForTimeout(500)
+      const shot = await page.screenshot({ fullPage: true, animations: 'disabled', caret: 'hide' })
+      const file = `${name}-${width}-${theme}.png`
+      total++
+      if (SAVE) {
+        writeFileSync(new URL(file, DIR), shot)
+        console.log('saved ' + file)
+      } else if (!existsSync(new URL(file, DIR)) || !shot.equals(readFileSync(new URL(file, DIR)))) {
+        differ.push(file)
+        console.log('differs ' + file)
+      }
+    }
+  }
+}
+
+await browser.close()
+if (SAVE) {
+  console.log(`${total} saved`)
+} else {
+  console.log(`${total - differ.length} of ${total} unchanged`)
+  process.exit(differ.length ? 1 : 0)
+}

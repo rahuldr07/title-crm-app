@@ -21,10 +21,17 @@ const rootRoute = createRootRoute({
 
 type Load = Parameters<typeof lazyRouteComponent>[0]
 
-function page(load: Load) {
+function page(load: Load, look?: 'classic') {
   const Screen = lazyRouteComponent(load)
   function Page() {
     useDateFormat()
+    if (look) {
+      return (
+        <div data-look={look} className="contents">
+          <Screen />
+        </div>
+      )
+    }
     return <Screen />
   }
   const { preload } = Screen
@@ -83,7 +90,7 @@ const routeTree = rootRoute.addChildren([
       ...(typeof s.order === 'string' ? { order: s.order } : {}),
       ...(typeof s.tab === 'string' ? { tab: s.tab } : {}),
     }),
-    component: page(() => import('@/features/production/commitment/CommitmentReportPage')),
+    component: page(() => import('@/features/production/commitment/CommitmentReportPage'), 'classic'),
   }),
 
   createRoute({
