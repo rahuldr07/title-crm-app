@@ -55,6 +55,14 @@ def followed_orders(ctx: RequestContext) -> Select[tuple[Order]]:
     return visible_orders(ctx)
 
 
+def person_scope(ctx: RequestContext, person: UUID | None) -> UUID | None:
+    if "quality.view" in ctx.capabilities:
+        return person
+    if ctx.user_id is None or person not in (None, ctx.user_id):
+        raise Forbidden("permissions.missing", "This needs the quality.view permission.")
+    return ctx.user_id
+
+
 async def check_work(ctx: RequestContext, order: Order) -> None:
     mine = await ctx.db.scalar(_worked(ctx).where(OrderStage.order_id == order.id).limit(1))
     if not covers(ctx, "orders.work", own=mine is not None):

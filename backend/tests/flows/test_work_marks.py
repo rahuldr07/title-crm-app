@@ -198,3 +198,38 @@ async def test_a_mark_left_open_ends_at_the_last_punch_on_the_next_check_in(desk
     last = work_events(desk, order)[-1]
     assert last["data"]["ended_at"] == out["punched_at"].replace("Z", "+00:00")
     assert last["data"]["seconds"] == 0
+
+
+TIME = "/api/orders/time-worked"
+
+
+def test_time_worked_adds_up_each_persons_spans_by_stage(desk: Desk) -> None:
+    order, holder = started(desk)
+    ok(pause(holder, order))
+    ok(start(holder, order))
+    ok(pause(holder, order))
+    worker = str(desk.holder(order, "search").account)
+    spans = [e for e in work_events(desk, order) if e["kind"] == "work_stopped"]
+    rows = ok(desk.as_(desk.admin).get(TIME, params={"person_id": worker}))
+    assert rows == [
+        {
+            "person_id": worker,
+            "stage": "search",
+            "seconds": sum(e["data"]["seconds"] for e in spans),
+            "spans": 2,
+            "orders": 1,
+        }
+    ]
+
+
+def test_staff_see_only_their_own_time(desk: Desk) -> None:
+    order, holder = started(desk)
+    ok(pause(holder, order))
+    other = staff(desk, stranger(desk, order, "search"))
+    refused(
+        other.get(TIME, params={"person_id": str(holder.who.account)}),
+        403,
+        "permissions.missing",
+    )
+    assert ok(other.get(TIME)) == []
+    assert [r["spans"] for r in ok(holder.get(TIME))] == [1]

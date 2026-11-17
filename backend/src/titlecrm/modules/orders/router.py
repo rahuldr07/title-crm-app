@@ -47,6 +47,8 @@ from titlecrm.modules.orders.schemas import (
     RulePreview,
     StageAssign,
     StageUnassign,
+    TimeRange,
+    TimeWorked,
     WorkFilter,
 )
 
@@ -63,6 +65,13 @@ async def list_orders(
 @router.get("/desk")
 async def work_desk(wanted: Annotated[DeskFilter, fastapi.Query()], ctx: Query) -> DeskOut:
     return await desk.work_desk(ctx, wanted)
+
+
+@router.get("/time-worked")
+async def time_worked(
+    wanted: Annotated[TimeRange, fastapi.Query()], ctx: Query
+) -> list[TimeWorked]:
+    return await work.time_worked(ctx, wanted)
 
 
 @router.post("/add", status_code=201)

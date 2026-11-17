@@ -12,14 +12,18 @@ import { accountName } from '@/domain/people/accountName'
 import { useStaff } from '@/domain/people/roster'
 import { useQualityCaps, useQualityStats } from '@/domain/quality/useQualityServer'
 import { SPANS, spanLabel, windowOf, type Span } from '@/domain/quality/qualityView'
+import { timeSummary } from '@/domain/orders/desk'
+import { useTimeWorked } from '@/domain/orders/useDesk'
 import { STAGE_TITLE, combine, rateText, scoreText } from '@/domain/quality/quality.map'
-import { fmtDT, TZ2, toIst } from '@/shared/lib/format'
+import { fmtDT, spanText, TZ2, toIst } from '@/shared/lib/format'
 
 export function ServerPerformance() {
   const { account, me } = useSession()
   const caps = useQualityCaps()
   const [span, setSpan] = useState<Span>('all')
   const mine = useQualityStats(windowOf(span), 'own')
+  const time = useTimeWorked(windowOf(span))
+  const worked = timeSummary(time.data ?? [])
   const people = mine.data?.people ?? null
   const figures = people ? combine(people.filter((p) => p.id === account?.account_id)) : null
   const entries = (mine.data?.entries ?? []).filter((e) => e.ratedId === account?.account_id)
@@ -54,6 +58,11 @@ export function ServerPerformance() {
             <Kpi title="Accuracy" value={scoreText(figures?.accuracy ?? null)} detail="average" />
             <Kpi title="Completeness" value={scoreText(figures?.completeness ?? null)} detail="average" />
             <Kpi title="Formatting" value={scoreText(figures?.format ?? null)} detail="average" />
+            <Kpi
+              title="Time on orders"
+              value={time.isPending ? '…' : spanText(worked.seconds * 1000)}
+              detail={worked.seconds ? `across ${worked.orders} order${worked.orders === 1 ? '' : 's'} · ${worked.stages.map(([s, sec]) => `${s} ${spanText(sec * 1000)}`).join(' · ')}` : 'from Start to Pause or Finish'}
+            />
           </Kpis>
 
           <Card top={16}>
@@ -91,7 +100,7 @@ export function ServerPerformance() {
             )}
           </Card>
           <Note top={12}>
-            Scores come from the server: a stage is rated 1 to 5 on accuracy, completeness and formatting by someone other than the person who did it. Time-against-budget figures are not on the server yet, so they are left out here.
+            Scores come from the server: a stage is rated 1 to 5 on accuracy, completeness and formatting by someone other than the person who did it. Time on orders counts from Start to Pause, Finish or check-out.
           </Note>
         </>
       )}

@@ -21,7 +21,7 @@ from sqlalchemy import (
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import local_date, zone
-from titlecrm.core.errors import Forbidden, NotFound
+from titlecrm.core.errors import NotFound
 from titlecrm.core.orm import paged
 from titlecrm.modules.assignment import (
     ADVICE,
@@ -39,6 +39,7 @@ from titlecrm.modules.orders import rules
 from titlecrm.modules.orders.loading import (
     followed_orders,
     labels_for,
+    person_scope,
     present_detail,
     shape,
     visible_orders,
@@ -294,13 +295,7 @@ async def past_due_count(ctx: RequestContext) -> int:
 
 
 def _scope(ctx: RequestContext, wanted: PersonRange | None = None) -> UUID | None:
-    if "quality.view" in ctx.capabilities:
-        return wanted.person_id if wanted is not None else None
-    if ctx.user_id is None:
-        raise Forbidden("permissions.missing", "This needs the quality.view permission.")
-    if wanted is not None and wanted.person_id not in (None, ctx.user_id):
-        raise Forbidden("permissions.missing", "This needs the quality.view permission.")
-    return ctx.user_id
+    return person_scope(ctx, wanted.person_id if wanted is not None else None)
 
 
 async def order_ratings(ctx: RequestContext, order_id: UUID) -> list[RatingOut]:

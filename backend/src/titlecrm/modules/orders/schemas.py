@@ -574,3 +574,17 @@ class DeskOut(BaseModel):
     as_of: Instant
     departments: list[DeskDepartmentOut]
     people: list[DeskPersonOut]
+
+
+class TimeRange(BaseModel):
+    since: IsoDay | None = None
+    until: IsoDay | None = None
+    person_id: UUID | None = None
+
+
+class TimeWorked(BaseModel):
+    person_id: UUID
+    stage: Stage
+    seconds: int
+    spans: int
+    orders: int

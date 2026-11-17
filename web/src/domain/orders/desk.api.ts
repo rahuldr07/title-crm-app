@@ -34,3 +34,12 @@ export type DeskState = DeskPerson['state']
 
 export const fetchDesk = (departmentId?: string) =>
   http.get(departmentId ? `/orders/desk?department_id=${encodeURIComponent(departmentId)}` : '/orders/desk', { schema: Desk, poll: true })
+
+const TimeWorkedRow = z.object({ person_id: z.string(), stage: z.string(), seconds: z.number(), spans: z.number(), orders: z.number() })
+
+export type TimeWorked = z.infer<typeof TimeWorkedRow>
+
+export const fetchTimeWorked = (w: { since?: string; until?: string }) => {
+  const q = new URLSearchParams(Object.entries(w).filter((e): e is [string, string] => !!e[1]))
+  return http.get(`/orders/time-worked${q.size ? `?${q.toString()}` : ''}`, { schema: z.array(TimeWorkedRow) })
+}

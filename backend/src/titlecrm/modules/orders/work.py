@@ -1,16 +1,24 @@
 from collections.abc import Iterable
-from datetime import datetime
+from datetime import datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import Integer, distinct, func, select
 
 from titlecrm.core.context import RequestContext
+from titlecrm.core.dates import start_of_day, zone
 from titlecrm.core.errors import refused
+from titlecrm.modules.company import staff_zone
 from titlecrm.modules.orders import rules
-from titlecrm.modules.orders.loading import check_work, lock_order, present, record_event
-from titlecrm.modules.orders.models import OrderStage
+from titlecrm.modules.orders.loading import (
+    check_work,
+    lock_order,
+    person_scope,
+    present,
+    record_event,
+)
+from titlecrm.modules.orders.models import OrderEvent, OrderStage
 from titlecrm.modules.orders.placement import stages_of
-from titlecrm.modules.orders.schemas import OrderOut
+from titlecrm.modules.orders.schemas import OrderOut, TimeRange, TimeWorked
 
 
 async def stop_marks(
@@ -93,3 +101,31 @@ async def pause_work(ctx: RequestContext, order_id: UUID, stage: rules.Stage) ->
     await check_work(ctx, order)
     await stop_marks(ctx, [row], rules.StopReason.PAUSED)
     return await present(ctx, order)
+
+
+async def time_worked(ctx: RequestContext, wanted: TimeRange) -> list[TimeWorked]:
+    ctx.require("quality.own")
+    only = person_scope(ctx, wanted.person_id)
+    tz = zone(await staff_zone(ctx))
+    worker = OrderEvent.data["worker_id"].astext
+    stage = OrderEvent.data["stage"].astext
+    query = select(
+        worker,
+        stage,
+        func.sum(OrderEvent.data["seconds"].astext.cast(Integer)),
+        func.count(OrderEvent.id),
+        func.count(distinct(OrderEvent.order_id)),
+    ).where(OrderEvent.kind == rules.EventKind.WORK_STOPPED)
+    if wanted.since is not None:
+        query = query.where(OrderEvent.occurred_at >= start_of_day(wanted.since, tz))
+    if wanted.until is not None:
+        query = query.where(
+            OrderEvent.occurred_at < start_of_day(wanted.until + timedelta(days=1), tz)
+        )
+    if only is not None:
+        query = query.where(worker == str(only))
+    rows = await ctx.db.execute(query.group_by(worker, stage).order_by(worker, stage))
+    return [
+        TimeWorked(person_id=UUID(w), stage=rules.Stage(s), seconds=t, spans=n, orders=o)
+        for w, s, t, n, o in rows
+    ]

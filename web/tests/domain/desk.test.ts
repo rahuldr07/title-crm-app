@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { deskSort, deskTone, deskWords, needsALook, overCheckpoint } from '@/domain/orders/desk'
+import { deskSort, deskTone, deskWords, needsALook, overCheckpoint, timeSummary } from '@/domain/orders/desk'
 import type { DeskPerson } from '@/domain/orders/desk.api'
 
 const NOW = new Date('2026-11-17T08:00:00Z')
@@ -53,5 +53,16 @@ describe('the work desk', () => {
       person({ account_id: 'a', name: 'Abe', state: 'done' }),
     ]
     expect(deskSort(rows, NOW).map((p) => p.name)).toEqual(['Ira', 'Wes', 'Abe', 'Zed'])
+  })
+})
+
+describe('time on orders', () => {
+  it('adds the spans up and lists the stages longest first', () => {
+    const rows = [
+      { person_id: 'a', stage: 'search', seconds: 3600, spans: 2, orders: 2 },
+      { person_id: 'a', stage: 'search_qc', seconds: 5400, spans: 1, orders: 1 },
+    ]
+    expect(timeSummary(rows)).toEqual({ seconds: 9000, orders: 3, stages: [['Search QC', 5400], ['Search', 3600]] })
+    expect(timeSummary([])).toEqual({ seconds: 0, orders: 0, stages: [] })
   })
 })

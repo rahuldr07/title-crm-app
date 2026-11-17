@@ -1942,7 +1942,9 @@ exception status), `moved` (it moved off the stage any other way), `cancelled`, 
 `unassigned`. Checking out queues `orders.stop_work` (attendance may not import orders), which ends
 the person's mark with `checked_out` at the check-out time; the next check-in queues it too, so a
 mark left open by someone who never checked out ends with `shift_ended`, counted only up to their
-last punch. Each start and stop is an order event (`work_started`, `work_stopped` with the stage,
+last punch. `GET /orders/time-worked` sums the `work_stopped` spans by person and stage (seconds,
+spans, orders) over IST days, a span counting on the day it ended; it follows the quality rule
+(`person_scope()`): `quality.view` reads anyone, everyone else only themselves. Each start and stop is an order event (`work_started`, `work_stopped` with the stage,
 the worker, when it began and the seconds worked), so time spent is the sum of the stops and needs
 no table of its own.
 

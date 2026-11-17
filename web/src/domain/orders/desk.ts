@@ -1,4 +1,5 @@
-import type { DeskPerson, DeskState } from './desk.api'
+import type { DeskPerson, DeskState, TimeWorked } from './desk.api'
+import { stageLabel } from './orders.map'
 
 const WORDS: Record<DeskState, string> = {
   working: 'Working',
@@ -26,3 +27,15 @@ const rank = (p: DeskPerson, now: Date): number => (needsALook(p, now) ? 0 : p.s
 
 export const deskSort = (people: readonly DeskPerson[], now: Date): DeskPerson[] =>
   [...people].sort((a, b) => rank(a, now) - rank(b, now) || a.name.localeCompare(b.name))
+
+export interface TimeSummary {
+  seconds: number
+  orders: number
+  stages: [string, number][]
+}
+
+export const timeSummary = (rows: readonly TimeWorked[]): TimeSummary => ({
+  seconds: rows.reduce((n, r) => n + r.seconds, 0),
+  orders: rows.reduce((n, r) => n + r.orders, 0),
+  stages: rows.map((r): [string, number] => [stageLabel(r.stage), r.seconds]).sort((a, b) => b[1] - a[1]),
+})
