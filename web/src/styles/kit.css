@@ -203,6 +203,8 @@
 .tf-panel { border: 1px solid var(--border); border-radius: var(--radius-xl); background: var(--card); box-shadow: var(--shadow-xs); }
 .tf-panel__head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); padding: var(--space-4); border-bottom: 1px solid var(--border); }
 .tf-panel__head h2, .tf-heading { margin: 0; font: var(--weight-semibold) var(--text-base)/1.3 var(--font-heading); }
+.tf-panel__head:not([data-look="classic"] *) { padding: var(--space-3) var(--space-4); background: var(--band); border-bottom-color: var(--band-line); border-radius: calc(var(--radius-xl) - 1px) calc(var(--radius-xl) - 1px) 0 0; }
+.tf-panel__head h2:not([data-look="classic"] *) { font-weight: var(--weight-extrabold); }
 .tf-panel__body { padding: var(--space-4); }
 .tf-kv { display: grid; grid-template-columns: minmax(6rem, auto) minmax(0, 1fr); gap: var(--space-2) var(--space-6); margin: 0; }
 .tf-kv dt { font-size: var(--text-13); }
@@ -409,6 +411,10 @@ a.tf-kpi:hover, button.tf-kpi:hover { border-color: color-mix(in oklab, var(--pr
 .tf-cards__facts dd { margin: 0; min-width: 0; }
 .tf-cards__actions { flex: none; }
 .tf-table tbody tr.is-flagged > td { background: var(--alert-surface); }
+.tf-cards__item.is-flagged:not([data-look="classic"] *) { box-shadow: inset 3px 0 0 var(--destructive); }
+.tf-table tbody tr.is-flagged > td:first-child:not([data-look="classic"] *) { box-shadow: inset 3px 0 0 var(--destructive); }
+.tf-table--pin tbody tr.is-flagged > td:first-child:not([data-look="classic"] *) { box-shadow: inset 3px 0 0 var(--destructive), 1px 0 0 var(--border); }
+.tf-table tbody tr.is-flagged.is-focus > td:first-child:not([data-look="classic"] *) { box-shadow: inset 2px 2px 0 var(--ring), inset 0 -2px 0 var(--ring), inset 3px 0 0 var(--destructive); }
 .tf-table--compact td { padding-block: var(--space-1-5); }
 .tf-sort { display: inline-flex; align-items: center; min-height: 1.5rem; gap: var(--space-1); border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; }
 .tf-sort svg { width: 0.75rem; height: 0.75rem; }
