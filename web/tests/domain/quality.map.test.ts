@@ -18,7 +18,7 @@ import { windowOf } from '@/domain/quality/qualityView'
 import type { WireEntry, WireRating } from '@/domain/quality/quality.api'
 import type { ServerOrder, ServerStage } from '@/data/types'
 
-const stage = (name: string, status: ServerStage['status'], by: string | null = null, assignee: string | null = null): ServerStage => ({ stage: name, name, status, checkpoint: null, finished: null, finishedBy: by, assignee })
+const stage = (name: string, status: ServerStage['status'], by: string | null = null, assignee: string | null = null): ServerStage => ({ stage: name, name, status, checkpoint: null, finished: null, finishedBy: by, assignee, workingSince: null })
 
 const order = (stages: ServerStage[], code = 'typing'): ServerOrder =>
   ({ uuid: 'o1', version: 1, code, resume: null, standing: 'open', slaStanding: null, tier: 'standard', promiseHours: 24, turnaroundHours: 24, clientId: 'c', productId: 'p', feeText: null, dueIso: '', pausedIso: null, stages, cancelReason: null, cancelNote: null, reopenReason: null, reopenNote: null })

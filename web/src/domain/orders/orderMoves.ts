@@ -1,3 +1,4 @@
+import type { Order } from '@/data/types'
 import { AppError } from '@/shared/lib/errors'
 import type { WireStatus } from '@/domain/clients/clients.api'
 
@@ -30,8 +31,23 @@ export const moveTargets = (state: { code: string; resume: string | null }, stat
 
 const HELD_BY: Readonly<Record<string, string>> = { wip: 'search', upload: 'rts' }
 
+export const stageOfStatus = (code: string): string => HELD_BY[code] ?? code
+
 export const ownTargets = (code: string, targets: readonly string[], stages: readonly { stage: string; assignee: string | null }[], me: string | null): string[] =>
   me && stages.some((s) => s.stage === (HELD_BY[code] ?? code) && s.assignee === me) ? targets.slice(0, 1) : []
+
+export interface WorkChoice {
+  since: Date | null
+  why: string | null
+}
+
+export function workChoice(o: Order, stage: string, me: string | null): WorkChoice {
+  const row = o.srv?.stages.find((s) => s.stage === stage)
+  if (!row || !me || row.assignee !== me) return { since: null, why: 'Only the person who holds this stage can start it.' }
+  if (row.workingSince) return { since: row.workingSince, why: null }
+  if (stageOfStatus(o.srv?.code ?? '') !== stage) return { since: null, why: 'This order is not on your stage now.' }
+  return { since: null, why: null }
+}
 
 export const mayCancel = (code: string, statuses: readonly WireStatus[]): boolean => {
   const current = statuses.find((s) => s.code === code)

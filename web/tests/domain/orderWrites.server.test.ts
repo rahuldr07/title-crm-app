@@ -11,6 +11,8 @@ const api = vi.hoisted(() => ({
   moveOrder: vi.fn(),
   cancelOrder: vi.fn(),
   reopenOrder: vi.fn(),
+  startWork: vi.fn(),
+  pauseWork: vi.fn(),
   fetchOrdersMatching: vi.fn(),
 }))
 
@@ -152,5 +154,24 @@ describe('a move that finds the order already changed', () => {
     const { writes } = setup()
     const out = await writes.move({ id: 'ORD-2' } as Order, 'sq', '', '')
     expect(out.failure?.message).toMatch(/not on the server/)
+  })
+})
+
+describe('starting and pausing work', () => {
+  it('starts and pauses the stage on the server and refetches the orders', async () => {
+    api.startWork.mockResolvedValue({})
+    api.pauseWork.mockResolvedValue({})
+    const { writes, invalidated } = setup()
+    expect((await writes.start(held, 'search')).failure).toBeNull()
+    expect(api.startWork).toHaveBeenCalledWith('u1', 'search')
+    expect((await writes.pause(held, 'search')).failure).toBeNull()
+    expect(api.pauseWork).toHaveBeenCalledWith('u1', 'search')
+    expect(invalidated).toContainEqual(['orders'])
+  })
+
+  it('says why when the stage is no longer the order\'s', async () => {
+    api.startWork.mockRejectedValue(new AppError('conflict', 'This order is not on that stage now; start it when it reaches you.', 409, { code: 'orders.stage_not_current' }))
+    const { writes } = setup()
+    expect((await writes.start(held, 'search')).failure?.message).toMatch(/not on that stage/)
   })
 })

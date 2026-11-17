@@ -62,8 +62,11 @@ function stageFrom(w: WireStage): ServerStage {
     finished: w.finished_at ? etWall(w.finished_at) : null,
     finishedBy: w.finished_by_id,
     assignee: w.assignee_id,
+    workingSince: w.working_since ? new Date(w.working_since) : null,
   }
 }
+
+export const workingStage = (o: Order): ServerStage | null => o.srv?.stages.find((s) => s.workingSince !== null) ?? null
 
 const statusAsKey = (code: string): OrderStatus => statusKey(code) as OrderStatus
 

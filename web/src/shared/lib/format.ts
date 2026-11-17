@@ -17,6 +17,11 @@ export const ordinal = (n: number): string => {
 
 export const pad = (n: number | string) => String(n).padStart(2, '0')
 
+export const spanText = (ms: number): string => {
+  const m = Math.max(0, Math.floor(ms / 60000))
+  return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${pad(m % 60)}m`
+}
+
 export const r2 = (n: number) => Math.round(n * 100) / 100
 
 export const ratioText = (r: number, digits = 2): string => `${r.toFixed(digits)}×`

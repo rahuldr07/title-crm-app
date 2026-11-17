@@ -7,6 +7,7 @@ import { Fault } from '@/shared/ui/Fault'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { PageHead } from '@/shared/ui/PageHead'
 import { Zone } from '@/shared/ui/Zone'
+import { WorkButton } from '@/shared/ui/WorkButton'
 import { PunchStrip } from '@/shared/ui/clock/PunchStrip'
 import { wallNow } from '@/shared/lib/clock'
 import { fmtDT } from '@/shared/lib/format'
@@ -20,7 +21,7 @@ import { useAttendanceBook } from '@/domain/attendance/attendanceBook'
 import { ServerMyMonth } from './ServerMyMonth'
 import { ServerLeaveLeft } from './ServerLeaveLeft'
 import { greeting } from './myDay'
-import { statusWords, summarise } from './serverQueue'
+import { statusWords, summarise, workedFirst } from './serverQueue'
 
 function When({ at, now }: { at: string | null; now: Date }) {
   if (!at) return <span>—</span>
@@ -50,6 +51,8 @@ export function ServerMyWork() {
   const stages = [...new Set(items.map((i) => STAGE_LABEL[i.stage]))]
   const propertyOf = (number: string) => book.orders?.find((o) => o.id === number)
   const open = (number: string) => navigate({ to: '/orders/$orderId', params: { orderId: number } })
+  const worked = (i: (typeof items)[number]) => !!propertyOf(i.number)?.srv?.stages.some((s) => s.stage === i.stage && s.workingSince)
+  const queue = workedFirst(q.open, worked)
 
   return (
     <>
@@ -92,7 +95,7 @@ export function ServerMyWork() {
         <Fault text={work.isError ? 'Your queue could not be read from the server. Reload to try again.' : null} />
 
         <Card>
-          <CardHead title={`Your queue · ${q.open.length} to do`} />
+          <CardHead title={`Your queue · ${q.open.length} to do`} actions={<span className="text-13">Your status (working or idle) is visible to QC and your lead.</span>} />
           <DataTable
             frame={false}
             noun="stages"
@@ -100,11 +103,12 @@ export function ServerMyWork() {
             mobile="cards"
             min={760}
             loading={work.isLoading}
-            cols={[{ l: 'Order', w: 170, f: 0 }, { l: 'Your stage', w: 140, f: 0 }, { l: 'Order is at', w: 130, f: 0 }, { l: 'Property' }, { l: 'Your checkpoint', w: 210, f: 0 }, { l: 'Due', w: 210, f: 0 }]}
-            rows={q.open.map((i) => {
+            cols={[{ l: 'Order', w: 150, f: 0 }, { l: 'Your stage', w: 130, f: 0 }, { l: 'Property' }, { l: 'Your checkpoint', w: 190, f: 0 }, { l: 'Due', w: 190, f: 0 }, { l: 'Work', w: 130, f: 0, pin: 'end' as const }]}
+            rows={queue.map((i) => {
               const o = propertyOf(i.number)
               return {
                 id: `${i.order_id}-${i.stage}`,
+                ...(worked(i) ? { className: 'is-flagged' } : {}),
                 onClick: () => open(i.number),
                 label: `Open order ${i.number}`,
                 search: [i.number, o?.prop ?? '', o?.co ?? ''].join(' '),
@@ -119,11 +123,11 @@ export function ServerMyWork() {
                     mono: true,
                     sort: i.number,
                   },
-                  { v: STAGE_LABEL[i.stage], sort: i.stage },
-                  { v: statusWords(i.order_status), small: true },
+                  { v: STAGE_LABEL[i.stage], s: statusWords(i.order_status) === STAGE_LABEL[i.stage] ? undefined : `order at ${statusWords(i.order_status)}`, sort: i.stage },
                   { v: o?.prop || '—', s: [o?.co, o?.st].filter(Boolean).join(', ') },
                   { raw: <When at={i.checkpoint_at} now={now} />, sort: i.checkpoint_at ?? '' },
                   { raw: <When at={i.due_at} now={now} />, sort: i.due_at },
+                  { raw: o ? <WorkButton order={o} stage={i.stage} /> : <span className="text-13">loading…</span> },
                 ],
               }
             })}

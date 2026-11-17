@@ -5,6 +5,7 @@ const Stage = z.object({
   stage: z.string(),
   status: z.string(),
   started_at: z.nullable(z.string()),
+  working_since: z.nullable(z.string()),
   finished_at: z.nullable(z.string()),
   finished_by_id: z.nullable(z.string()),
   checkpoint_at: z.nullable(z.string()),
@@ -144,6 +145,10 @@ export const moveOrder = (id: string, body: Seen & { to: string; reason?: string
 
 export const cancelOrder = (id: string, body: Seen & { reason: string; note?: string }) =>
   http.post(`/orders/${id}/cancel`, body, { schema: Order })
+
+export const startWork = (id: string, stage: string) => http.post(`/orders/${id}/stages/${stage}/start`, undefined, { schema: Order })
+
+export const pauseWork = (id: string, stage: string) => http.post(`/orders/${id}/stages/${stage}/pause`, undefined, { schema: Order })
 
 export const reopenOrder = (id: string, body: Seen & { reason: string; to?: string; note?: string }) =>
   http.post(`/orders/${id}/reopen`, body, { schema: Order })

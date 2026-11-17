@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { etWall, historyFrom, istText, orderFrom, type Lookups } from '@/domain/orders/orders.map'
+import { etWall, historyFrom, istText, orderFrom, workingStage, type Lookups } from '@/domain/orders/orders.map'
 import type { WireEvent, WireOrder } from '@/domain/orders/orders.api'
 
 const look: Lookups = {
@@ -45,8 +45,8 @@ const wire = (over: Partial<WireOrder> = {}): WireOrder => ({
   reopen_note: null,
   lock_version: 3,
   stages: [
-    { stage: 'search', status: 'unplaced', started_at: null, finished_at: null, finished_by_id: null, checkpoint_at: '2026-08-03T20:00:00Z', assignee_id: null },
-    { stage: 'search_qc', status: 'finished', started_at: null, finished_at: '2026-08-03T18:00:00Z', finished_by_id: null, checkpoint_at: null, assignee_id: null },
+    { stage: 'search', status: 'unplaced', started_at: null, working_since: null, finished_at: null, finished_by_id: null, checkpoint_at: '2026-08-03T20:00:00Z', assignee_id: null },
+    { stage: 'search_qc', status: 'finished', started_at: null, working_since: null, finished_at: '2026-08-03T18:00:00Z', finished_by_id: null, checkpoint_at: null, assignee_id: null },
   ],
   ...over,
 })
@@ -62,8 +62,8 @@ describe('orderFrom', () => {
     const o = orderFrom(
       wire({
         stages: [
-          { stage: 'search', status: 'assigned', started_at: null, finished_at: null, finished_by_id: null, checkpoint_at: null, assignee_id: 'acc-1' },
-          { stage: 'search_qc', status: 'unplaced', started_at: null, finished_at: null, finished_by_id: null, checkpoint_at: null, assignee_id: null },
+          { stage: 'search', status: 'assigned', started_at: null, working_since: null, finished_at: null, finished_by_id: null, checkpoint_at: null, assignee_id: 'acc-1' },
+          { stage: 'search_qc', status: 'unplaced', started_at: null, working_since: null, finished_at: null, finished_by_id: null, checkpoint_at: null, assignee_id: null },
         ],
       }),
       look,
@@ -176,5 +176,18 @@ describe('addressOf', () => {
     const { addressOf } = await import('@/domain/orders/orders')
     expect(addressOf({ prop: '9 Oak, Austin', co: '', st: 'TX' })).toBe('9 Oak, Austin, TX')
     expect(addressOf({ prop: '9 Oak, Austin', co: 'Travis', st: 'TX' })).toBe('9 Oak, Austin, Travis County, TX')
+  })
+
+  it('reads when a stage is being worked and finds that stage', () => {
+    const marked = wire({
+      stages: [
+        { stage: 'search', status: 'in_progress', started_at: null, working_since: '2026-11-17T05:00:00Z', finished_at: null, finished_by_id: null, checkpoint_at: null, assignee_id: 'acc-1' },
+        { stage: 'typing', status: 'assigned', started_at: null, working_since: null, finished_at: null, finished_by_id: null, checkpoint_at: null, assignee_id: 'acc-2' },
+      ],
+    })
+    const o = orderFrom(marked, look)
+    expect(o.srv?.stages.map((s) => s.workingSince?.toISOString() ?? null)).toEqual(['2026-11-17T05:00:00.000Z', null])
+    expect(workingStage(o)?.stage).toBe('search')
+    expect(workingStage(orderFrom(wire(), look))).toBeNull()
   })
 })

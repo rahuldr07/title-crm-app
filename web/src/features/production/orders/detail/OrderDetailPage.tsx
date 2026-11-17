@@ -50,6 +50,7 @@ import { OrderHistoryTab } from './OrderHistoryTab'
 import { OrderNotesTab } from './OrderNotesTab'
 import { OrderQualityTab } from './OrderQualityTab'
 import { OrderSummary, StepLine } from './OrderTrack'
+import { WorkingLine } from './WorkingLine'
 import { NotYourOrder } from './OrderUnavailable'
 import { ServerQualityTab } from './ServerQualityTab'
 import { costTotalOf, historyRows, isStatus, withScore } from './orderDetail'
@@ -215,6 +216,7 @@ function OrderView({ base }: { base: Order }) {
         </Banner>
       ) : null}
       <StepLine o={o} statuses={statuses} />
+      <WorkingLine o={o} />
       <OrderSummary o={o} statuses={statuses} pricing={can('pricing')} />
 
         <div className="min-w-0">

@@ -19,7 +19,9 @@ import {
   fetchOrderPage,
   fetchOrdersMatching,
   moveOrder,
+  pauseWork,
   reopenOrder,
+  startWork,
   type NewOrderBody,
   type OrderCursor,
   type WireOrder,
@@ -241,6 +243,18 @@ export function useOrderWrites() {
           reason: reason.trim(),
           ...(note.trim() ? { note: note.trim() } : {}),
         })
+        return {}
+      }),
+    start: (o: Order, stage: string) =>
+      attempt(o.id, async () => {
+        if (!o.srv) throw new AppError('server', 'That order is not on the server.')
+        await startWork(o.srv.uuid, stage)
+        return {}
+      }),
+    pause: (o: Order, stage: string) =>
+      attempt(o.id, async () => {
+        if (!o.srv) throw new AppError('server', 'That order is not on the server.')
+        await pauseWork(o.srv.uuid, stage)
         return {}
       }),
     reopen: (o: Order, reason: string, to: string, note: string) =>

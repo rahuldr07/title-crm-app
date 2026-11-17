@@ -1930,6 +1930,19 @@ they see (403 `orders.not_your_order` otherwise); only the author removes one. C
 reach invoices yet. A move to Sent records `delivery_method` (email by default, or Qualia or
 Titleflow); reopening clears it.
 
+A stage's holder says they are working it with `POST /orders/{id}/stages/{stage}/start` and stops
+with `/pause` (`orders/work.py`). Start needs `orders.view` and `orders.work` reaching the order,
+the caller to hold the stage (403 `orders.not_your_stage`) and the order to be on that stage, not
+paused (409 `orders.stage_not_current`); a second start is a no-op. The mark is
+`order_stages.working_since`: at most one per person (`uq_order_stages_working`), never on a
+finished or unheld stage (`ck_order_stages_working_needs_holder`). Nobody stops another person's
+mark by hand; every write that takes the stage away ends it through `stop_marks()` with a
+`StopReason`: `switched` (they started another), `paused`, `finished`, `held` (the order went to an
+exception status), `moved` (it moved off the stage any other way), `cancelled`, `reassigned` and
+`unassigned`. Each start and stop is an order event (`work_started`, `work_stopped` with the stage,
+the worker, when it began and the seconds worked), so time spent is the sum of the stops and needs
+no table of its own.
+
 The credit is worked out with the clock in force when the pause started. Starting a pause stores
 that clock (mode, business hours, working days, client holidays and zone) in `orders.pause_clock`;
 the resume reads the working time and pushes `due_at` and the unfinished checkpoints with that
