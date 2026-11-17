@@ -109,3 +109,8 @@ def paged[T: tuple[Any, ...]](
     if cursor is not None:
         query = query.where(tuple_(at, key) < tuple_(*(literal(x) for x in cursor)))
     return query.order_by(at.desc(), key.desc()).limit(limit)
+
+
+def contains(text: str) -> str:
+    escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{escaped}%"
