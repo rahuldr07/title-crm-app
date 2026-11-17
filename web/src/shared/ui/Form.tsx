@@ -103,6 +103,7 @@ interface FieldProps {
   wide?: boolean
   as?: FieldRole
   layout?: FieldLayout
+  optional?: boolean
   className?: string
   style?: CSSProperties
 }
@@ -124,6 +125,7 @@ function FieldBody({
   wide,
   as = 'control',
   layout = 'field',
+  optional,
   className,
   style,
   control,
@@ -165,7 +167,14 @@ function FieldBody({
   return (
     <FieldContext value={binding}>
       <div className={cx('tf-field', className)} style={wide ? { gridColumn: '1/-1', ...style } : style}>
-        <label className="tf-label" {...tag}>{label}</label>
+        {optional ? (
+          <div className="tf-label-row">
+            <label className="tf-label" {...tag}>{label}</label>
+            <span className="tf-optional">Optional</span>
+          </div>
+        ) : (
+          <label className="tf-label" {...tag}>{label}</label>
+        )}
         {children}
         {hint ? (
           <div className="tf-help" id={hintId}>

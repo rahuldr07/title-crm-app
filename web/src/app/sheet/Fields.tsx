@@ -7,6 +7,7 @@ import { Combobox } from '@/shared/ui/Combobox'
 import { Checkbox, Input, Radio, Select, Switch, Textarea } from '@/shared/ui/Controls'
 import { DatePicker } from '@/shared/ui/DatePicker'
 import { Field, Fields, Form } from '@/shared/ui/Form'
+import { Why } from '@/shared/ui/Why'
 import { Col, Section } from './Frame'
 import { COUNTY_OPTIONS } from './seed'
 
@@ -26,6 +27,7 @@ export function FieldsSection() {
   const [day, setDay] = useState<Date | null>(null)
   const [tick, setTick] = useState(true)
   const [radio, setRadio] = useState('days')
+  const [kind, setKind] = useState('casual')
   const [shortcuts, setShortcuts] = useState(true)
   const [scores, setScores] = useState(false)
   const form = useZodForm(PAN, { pan: 'ABCDE12' })
@@ -58,6 +60,19 @@ export function FieldsSection() {
             <Input field mono />
           </Field>
         </Form>
+        <Field label="Reference" optional hint="Empty: nothing is entered yet.">
+          <Input field placeholder="Order # or client reference" />
+        </Field>
+        <Field label="Cut-off time">
+          <Input field mono zone="IST" defaultValue="18:30" />
+        </Field>
+        <Field label="Closing balance">
+          <Input field mono suffix="USD" defaultValue="4,310.00" disabled aria-describedby="gal-why-balance" />
+          <Why id="gal-why-balance">Locked until the month is closed.</Why>
+        </Field>
+        <Field label="Payroll month">
+          <Select field value="aug" onChange={() => undefined} disabled why="Payroll is closed for this month." options={[['aug', 'August 2026']]} />
+        </Field>
         <Field label="Search">
           <Input field type="search" prefix={<SearchIcon />} placeholder="Order #, property or client" />
         </Field>
@@ -68,6 +83,19 @@ export function FieldsSection() {
           <Textarea field rows={2} placeholder="A reason is recorded with the placement" />
         </Field>
       </Fields>
+      <Field label="Leave type" as="group" id="gal-kind">
+        <div className="tf-fields" role="radiogroup" aria-labelledby="gal-kind">
+          {(
+            [
+              ['casual', 'Casual leave', '8 days left'],
+              ['sick', 'Sick leave', '5 days left'],
+              ['earned', 'Earned leave', '12 days left'],
+            ] as const
+          ).map(([k, title, detail]) => (
+            <Radio key={k} label={title} name="gallery-kind" card={{ title, detail }} checked={kind === k} onChange={() => setKind(k)} />
+          ))}
+        </div>
+      </Field>
       <div className="gal-g3">
         <Col label="Checkbox">
           <Field layout="wrap" className="tf-choice" label="Keep me signed in on this device">

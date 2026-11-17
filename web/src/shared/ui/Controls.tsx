@@ -162,7 +162,7 @@ function ShortSelect<T extends string>({
   )
 }
 
-export type CheckProps = Own<ComponentProps<'input'>> & Named & { className?: string }
+type CheckProps = Own<ComponentProps<'input'>> & Named & { className?: string }
 
 type CheckboxProps = Own<Omit<ComponentProps<'input'>, 'checked' | 'onChange'>> &
   Named & {
@@ -208,7 +208,16 @@ export function Switch({
   )
 }
 
-export function Radio({ label, field, className, id, 'aria-describedby': describedBy, 'aria-invalid': invalid, ...rest }: CheckProps) {
+type RadioProps = CheckProps & { card?: { title: string; detail?: ReactNode } }
+
+export function Radio({ label, field, className, id, card, 'aria-describedby': describedBy, 'aria-invalid': invalid, ...rest }: RadioProps) {
   const name = useName({ label, field }, id, describedBy, invalid)
-  return <input type="radio" className={cn('tf-radio', className)} {...rest} {...name} />
+  if (!card) return <input type="radio" className={cn('tf-radio', className)} {...rest} {...name} />
+  return (
+    <label className={cn('tf-choice tf-choice--card', className)}>
+      <input type="radio" className="tf-choice__input" {...rest} {...name} aria-label={undefined} />
+      <span className="tf-choice__title">{card.title}</span>
+      {card.detail ? <span className="tf-choice__detail">{card.detail}</span> : null}
+    </label>
+  )
 }
