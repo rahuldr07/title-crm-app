@@ -252,7 +252,7 @@
 .tf-nav-item { position: relative; display: flex; align-items: center; gap: 0.7rem; min-height: 2.375rem; margin: 1px 0; padding: 0.5rem 0.75rem; border-radius: var(--radius-lg); color: var(--sidebar-foreground); font-size: var(--text-sm); font-weight: var(--weight-semibold); text-decoration: none; }
 .tf-nav-item svg { width: 18px; height: 18px; flex: none; }
 .tf-nav-item:hover { background: var(--sidebar-hover); }
-.tf-nav-item[aria-current="page"] { background: var(--sidebar-accent); color: var(--sidebar-accent-foreground); box-shadow: inset 3px 0 0 var(--sidebar-primary); }
+.tf-nav-item[aria-current="page"]:not([data-look="classic"] *) { background: var(--sidebar-accent); color: var(--sidebar-accent-foreground); font-weight: var(--weight-extrabold); box-shadow: inset 3px 0 0 var(--sidebar-primary); }
 .tf-nav-item__badge { margin-left: auto; min-width: 1.375rem; height: 1.375rem; display: grid; place-items: center; padding: 0 0.375rem; border-radius: var(--radius-md); font: var(--weight-bold) var(--text-xs)/1 var(--font-sans); background: var(--sidebar-accent); color: var(--sidebar-foreground); }
 .tf-nav-item__badge[data-tone="warning"] { background: var(--tone-warning-fill); color: var(--warning-strong); }
 .tf-nav-item__badge[data-tone="danger"] { background: var(--destructive); color: var(--destructive-foreground); }
@@ -360,7 +360,7 @@
 .tf-assume { padding: var(--space-4); border: 1px dashed var(--alert-surface-border); border-radius: var(--radius-xl); background: var(--alert-surface); font-size: var(--text-13); }
 .tf-assume > b:first-child { display: block; margin-bottom: var(--space-1); color: var(--warning-strong); font-size: var(--text-sm); }
 .tf-status { display: inline-flex; align-items: center; gap: var(--space-1-5); height: 1.625rem; padding: 0 var(--space-2-5) 0 var(--space-1); border-radius: var(--radius-full); border: 1px solid var(--border); background: var(--card); color: var(--foreground); font: var(--weight-semibold) var(--text-xs)/1 var(--font-sans); white-space: nowrap; }
-.tf-status__glyph { display: grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: 50%; border: 2px solid var(--c, var(--primary)); background: color-mix(in oklab, var(--card), var(--c, var(--primary)) 18%); color: var(--foreground); font: var(--weight-bold) var(--text-xs)/1 var(--font-mono); }
+.tf-status__glyph { display: grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: 50%; border: 2px solid var(--c, var(--primary)); background: color-mix(in oklab, var(--c, var(--primary)) 12%, var(--card)); color: var(--foreground); font: var(--weight-bold) var(--text-xs)/1 var(--font-mono); }
 .tf-status__glyph svg { width: 0.625rem; height: 0.625rem; }
 .tf-badge { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 1.375rem; padding: 0.125rem var(--space-2); border: 1px solid transparent; border-radius: var(--radius-full); font: var(--weight-medium) var(--text-xs)/1.2 var(--font-sans); white-space: nowrap; background: var(--primary); color: var(--primary-foreground); }
 .tf-badge__dot { width: 0.375rem; height: 0.375rem; border-radius: 50%; background: currentColor; flex: none; }
@@ -669,6 +669,8 @@ th[aria-sort="ascending"] .tf-sort, th[aria-sort="descending"] .tf-sort { color:
 .tf-board__col[data-over] { outline-color: var(--ring); }
 .tf-board__col[data-refused] { outline-color: var(--warning); }
 .tf-board__head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin: 0 calc(var(--space-3) * -1); padding: var(--space-3); border-radius: var(--radius-xl) var(--radius-xl) 0 0; background: var(--muted); font-weight: var(--weight-bold); }
+.tf-board__head[data-cap]:not([data-look="classic"] *) { background: var(--band); }
+.tf-board__head[data-cap]:not([data-look="classic"] *)::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; border-radius: var(--radius-xl) var(--radius-xl) 0 0; background: var(--col-cap); }
 .tf-board__cards { display: grid; gap: var(--space-2); min-height: var(--space-12); }
 .tf-board__empty { margin: 0; padding: var(--space-3); border: 1px dashed var(--border); border-radius: var(--radius-lg); font-size: var(--text-13); text-align: center; }
 .tf-board__card { position: relative; display: grid; gap: var(--space-1); grid-template-columns: minmax(0, 1fr); padding: var(--space-3) var(--space-3) var(--space-3) var(--space-6); border-radius: var(--radius-lg); background: var(--card); box-shadow: var(--hairline), var(--shadow-xs); font-size: var(--text-13); touch-action: manipulation; }

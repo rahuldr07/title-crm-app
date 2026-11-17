@@ -1,6 +1,6 @@
 import type { Order } from '@/data/types'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { statusName, useStatuses } from '@/domain/company/statuses'
+import { statusColour, statusName, useStatuses } from '@/domain/company/statuses'
 import { orderAsEdited, orderById } from '@/domain/orders/orders'
 import { deliveryOf, dueMeta, isOpen, standingOf } from '@/domain/orders/orderState'
 import { now } from '@/shared/lib/clock'
@@ -34,7 +34,7 @@ export function OrdersBoard({ orders, onOpen }: { orders: readonly Order[]; onOp
     <Kanban
       fill
       label="Orders by stage, scrolls sideways"
-      columns={columns.map(([key, [name]]) => ({ key, label: name, empty: `No open orders are on ${name}.` }))}
+      columns={columns.map(([key, [name]]) => ({ key, label: name, colour: statusColour(key, statuses), empty: `No open orders are on ${name}.` }))}
       items={open}
       idOf={(o) => o.id}
       columnOf={(o) => o.stt}

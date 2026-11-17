@@ -1,4 +1,4 @@
-import type { KeyboardEvent, ReactNode } from 'react'
+import type { CSSProperties, KeyboardEvent, ReactNode } from 'react'
 import { useDroppable } from '@dnd-kit/core'
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
@@ -10,6 +10,7 @@ export interface KanbanColumn {
   label: string
   total?: ReactNode
   empty?: string
+  colour?: string | undefined
 }
 
 export function Lane({
@@ -26,7 +27,7 @@ export function Lane({
   const { setNodeRef, isOver } = useDroppable({ id: column.key })
   return (
     <section ref={setNodeRef} className="tf-board__col" data-over={isOver ? '' : undefined} data-refused={refused ? '' : undefined} aria-label={`${column.label}, ${ids.length}`}>
-      <h2 className="tf-board__head text-13">
+      <h2 className="tf-board__head text-13" data-cap={column.colour ? '' : undefined} style={column.colour ? ({ '--col-cap': column.colour } as CSSProperties) : undefined}>
         <span className="truncate">{column.label}</span>
         <span className="flex items-baseline gap-2 font-mono tabular-nums">
           {column.total !== undefined ? <span className="text-xs font-medium">{column.total}</span> : null}
