@@ -8,6 +8,7 @@ import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { PageHead } from '@/shared/ui/PageHead'
 import { Zone } from '@/shared/ui/Zone'
 import { WorkButton } from '@/shared/ui/WorkButton'
+import { WorkDesk } from '@/shared/ui/WorkDesk'
 import { PunchStrip } from '@/shared/ui/clock/PunchStrip'
 import { wallNow } from '@/shared/lib/clock'
 import { fmtDT } from '@/shared/lib/format'
@@ -134,6 +135,8 @@ export function ServerMyWork() {
             emptyText="Nothing is waiting on you. New stages land here the moment the engine gives them to you."
           />
         </Card>
+
+        <WorkDesk othersOnly />
 
         <div className="grid items-start gap-4 min-[900px]:grid-cols-2">
           <ServerMyMonth />
