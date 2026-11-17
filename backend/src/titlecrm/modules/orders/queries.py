@@ -134,7 +134,7 @@ async def orders(ctx: RequestContext, wanted: OrderFilter) -> list[OrderOut]:
     ):
         held[stage.order_id].append(stage)
     calendar = await load_calendar(ctx)
-    labels = await labels_for(ctx, rows)
+    labels = await labels_for(ctx, rows, [s for found in held.values() for s in found])
     return [shape(ctx, row, held[row.id], calendar, labels) for row in rows]
 
 

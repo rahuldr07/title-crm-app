@@ -62,6 +62,7 @@ function stageFrom(w: WireStage): ServerStage {
     finished: w.finished_at ? etWall(w.finished_at) : null,
     finishedBy: w.finished_by_id,
     assignee: w.assignee_id,
+    assigneeName: w.assignee_name ?? null,
     workingSince: w.working_since ? new Date(w.working_since) : null,
   }
 }

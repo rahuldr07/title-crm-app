@@ -1,3 +1,4 @@
+from collections.abc import Iterable
 from datetime import timedelta
 from typing import Any
 from uuid import UUID
@@ -29,10 +30,11 @@ from titlecrm.modules.orders.schemas import (
 )
 from titlecrm.modules.permissions import covers
 from titlecrm.modules.sla import Moments, SlaCalendar, load_calendar
+from titlecrm.modules.staff import names_of_accounts
 
 STAGE_ORDER = list(Stage)
 
-type Labels = tuple[dict[UUID, ProductLabel], dict[UUID, ProductLabel]]
+type Labels = tuple[dict[UUID, ProductLabel], dict[UUID, ProductLabel], dict[UUID, str]]
 
 
 def _worked(ctx: RequestContext) -> Select[tuple[UUID]]:
@@ -171,7 +173,12 @@ def shape(
         reopen_reason=order.reopen_reason,
         reopen_note=order.reopen_note,
         lock_version=order.lock_version,
-        stages=[StageOut.model_validate(s, from_attributes=True) for s in ordered],
+        stages=[
+            StageOut.model_validate(s, from_attributes=True).model_copy(
+                update={"assignee_name": labels[2].get(s.assignee_id) if s.assignee_id else None}
+            )
+            for s in ordered
+        ],
     )
 
 
@@ -180,14 +187,21 @@ async def present(
 ) -> OrderOut:
     stages = list(await ctx.db.scalars(select(OrderStage).where(OrderStage.order_id == order.id)))
     return shape(
-        ctx, order, stages, calendar or await load_calendar(ctx), await labels_for(ctx, [order])
+        ctx,
+        order,
+        stages,
+        calendar or await load_calendar(ctx),
+        await labels_for(ctx, [order], stages),
     )
 
 
-async def labels_for(ctx: RequestContext, orders: list[Order]) -> Labels:
+async def labels_for(
+    ctx: RequestContext, orders: list[Order], stages: Iterable[OrderStage]
+) -> Labels:
     return (
         await client_labels(ctx, {o.client_id for o in orders}),
         await product_labels(ctx, {o.product_id for o in orders}),
+        await names_of_accounts(ctx, {s.assignee_id for s in stages if s.assignee_id}),
     )
 
 

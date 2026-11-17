@@ -190,4 +190,14 @@ describe('addressOf', () => {
     expect(workingStage(o)?.stage).toBe('search')
     expect(workingStage(orderFrom(wire(), look))).toBeNull()
   })
+
+  it('names each stage holder from the order, and leaves an unheld stage unnamed', () => {
+    const named = wire({
+      stages: [
+        { stage: 'search', status: 'assigned', started_at: null, working_since: null, finished_at: null, finished_by_id: null, checkpoint_at: null, assignee_id: 'acc-1', assignee_name: 'Uma Sankar' },
+        { stage: 'typing', status: 'unplaced', started_at: null, working_since: null, finished_at: null, finished_by_id: null, checkpoint_at: null, assignee_id: null },
+      ],
+    })
+    expect(orderFrom(named, look).srv?.stages.map((s) => s.assigneeName)).toEqual(['Uma Sankar', null])
+  })
 })

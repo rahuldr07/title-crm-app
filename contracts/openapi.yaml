@@ -48652,6 +48652,11 @@ components:
             format: uuid
           - type: 'null'
           title: Assignee Id
+        assignee_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Assignee Name
         planned_on:
           anyOf:
           - type: string

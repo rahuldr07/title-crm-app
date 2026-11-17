@@ -143,3 +143,15 @@ def test_staff_gain_no_dashboard_reports_exports_or_alerts_and_count_only_their_
     )
     assert (mine, ok(holder.get("/api/badges"))["past_due"]) == (1, 1)
     assert ok(admin.get("/api/badges"))["past_due"] == 2
+
+
+def test_staff_see_who_holds_each_stage_by_name(desk: Desk) -> None:
+    admin = desk.as_(desk.admin)
+    order = add(admin, desk.ids)
+    holder = desk.holder(order, "search")
+    name = ok(admin.get(f"/api/staff/{holder.member}"))["full_name"]
+    outsider = staff(desk, stranger(desk, order, "search"))
+    stages = {s["stage"]: s for s in fetch(outsider, order)["stages"]}
+    assert stages["search"]["assignee_name"] == name
+    listed = next(o for o in ok(outsider.get(ORDERS)) if o["id"] == order["id"])
+    assert {s["stage"]: s["assignee_name"] for s in listed["stages"]}["search"] == name

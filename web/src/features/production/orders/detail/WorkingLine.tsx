@@ -20,7 +20,7 @@ export function WorkingLine({ o }: { o: Order }) {
   const current = srv.stages.find((s) => s.stage === stageOfStatus(srv.code))
   const mine = current?.assignee != null && current.assignee === me
   if (!marked && !mine) return null
-  const who = marked?.assignee === me ? 'You' : accountName(marked?.assignee, staff, { accountId: me, name: account?.name }, 'The stage holder')
+  const who = marked?.assignee === me ? 'You' : (marked?.assigneeName ?? accountName(marked?.assignee, staff, { accountId: me, name: account?.name }, 'The stage holder'))
   return (
     <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm" role="status">
       {marked?.workingSince ? (

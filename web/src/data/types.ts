@@ -220,6 +220,7 @@ export interface ServerStage {
   finished: Date | null
   finishedBy: string | null
   assignee: string | null
+  assigneeName?: string | null
   workingSince: Date | null
 }
 

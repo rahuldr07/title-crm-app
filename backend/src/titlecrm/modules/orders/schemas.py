@@ -116,6 +116,7 @@ class StageOut(BaseModel):
     finished_by_id: UUID | None
     checkpoint_at: Instant | None
     assignee_id: UUID | None
+    assignee_name: str | None = None
     planned_on: Day | None
     placed_by_id: UUID | None
     placed_at: Instant | None

@@ -193,6 +193,13 @@ async def colleagues(ctx: RequestContext, ids: Collection[UUID] | None = None) -
     ]
 
 
+async def names_of_accounts(ctx: RequestContext, ids: Collection[UUID]) -> dict[UUID, str]:
+    rows = await ctx.db.execute(
+        select(StaffMember.account_id, StaffMember.full_name).where(StaffMember.account_id.in_(ids))
+    )
+    return {account: name for account, name in rows if account is not None}
+
+
 async def member_of_account(ctx: RequestContext, account: UUID) -> UUID | None:
     return await ctx.db.scalar(select(StaffMember.id).where(StaffMember.account_id == account))
 

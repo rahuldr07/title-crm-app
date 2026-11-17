@@ -41,7 +41,18 @@ export function OrderPeek({ order, onClose, onOpen, onAssign }: { order: Order |
           ['Status', <Status code={order.stt} />],
           ['Due', <span className="grid gap-1"><Due at={order.due} sent={deliveryOf(order)} standing={standingOf(order)} zone="ET" /><span className="text-13">{fmtDT(toIst(order.due))} <Zone z="IST" /></span></span>],
           ...(order.srv
-            ? ([['Stage owners', 'not on the server yet']] as [string, string][])
+            ? order.srv.stages.map((s): [string, ReactNode] => [
+                s.name,
+                s.assigneeName ? (
+                  <span className="inline-flex items-center gap-2">
+                    <Avatar small name={s.assigneeName} />
+                    {s.assigneeName}
+                    {s.workingSince ? ' · working now' : ''}
+                  </span>
+                ) : (
+                  'Unassigned'
+                ),
+              ])
             : [
                 ...ASSIGN_STAGES.filter((s) => order.a[s]).map((s): [string, ReactNode] => [
                   stageName(s),

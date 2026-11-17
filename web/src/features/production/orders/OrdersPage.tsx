@@ -163,7 +163,14 @@ export default function Orders() {
         {
           sort: o.srv ? undefined : gaps,
           raw: o.srv ? (
-            <span className="tf-muted text-13">not on the server yet</span>
+            <Owners
+              stages={o.srv.stages.map((s) => ({
+                name: s.assigneeName ?? null,
+                conflict: false,
+                title: `${s.name}: ${s.assigneeName ?? 'unassigned'}${s.workingSince ? ' — working on it now' : ''}`,
+                onOpen: undefined,
+              }))}
+            />
           ) : (
             <Owners
               stages={ASSIGN_STAGES.map((s) => {
