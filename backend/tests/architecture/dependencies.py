@@ -37,7 +37,7 @@ USES = {
     "leave": {"attendance"},
     "payroll": {"attendance", "leave", "loans"},
     "assignment": {"leave"},
-    "orders": {"sla", "assignment"},
+    "orders": {"sla", "assignment", "attendance", "leave"},
     "intake": {"orders"},
     "invoices": {"orders"},
     "privacy": {"attendance", "orders"},

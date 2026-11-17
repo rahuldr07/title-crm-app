@@ -6,7 +6,7 @@ from fastapi import APIRouter
 
 from titlecrm.core.dependencies import Command, Query
 from titlecrm.modules.assignment import RuleDraft, assignment_settings_router
-from titlecrm.modules.orders import queries, service, work
+from titlecrm.modules.orders import desk, queries, service, work
 from titlecrm.modules.orders.planning import preview_assign_all, preview_order
 from titlecrm.modules.orders.rules import Stage
 from titlecrm.modules.orders.schemas import (
@@ -19,6 +19,8 @@ from titlecrm.modules.orders.schemas import (
     CostOut,
     DayFilter,
     DepartmentQuality,
+    DeskFilter,
+    DeskOut,
     EntryPage,
     ExceptionsOut,
     MyWorkOut,
@@ -56,6 +58,11 @@ async def list_orders(
     wanted: Annotated[OrderFilter, fastapi.Query()], ctx: Query
 ) -> list[OrderOut]:
     return await queries.orders(ctx, wanted)
+
+
+@router.get("/desk")
+async def work_desk(wanted: Annotated[DeskFilter, fastapi.Query()], ctx: Query) -> DeskOut:
+    return await desk.work_desk(ctx, wanted)
 
 
 @router.post("/add", status_code=201)

@@ -1,6 +1,6 @@
 from collections.abc import Collection
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy import Select, select
@@ -279,6 +279,16 @@ async def swaps(ctx: RequestContext, wanted: PendingFilter) -> list[SwapOut]:
         swap_out(r, people[r.requester_staff_member_id], people[r.cover_staff_member_id], decider)
         for r in rows
     ]
+
+
+async def on_the_clock(ctx: RequestContext, members: Collection[UUID]) -> dict[UUID, datetime]:
+    _, day = await zone_and_today(ctx)
+    found: dict[UUID, datetime] = {}
+    for computed in await compute_days(ctx, list(members), day - timedelta(days=1), day):
+        record = computed.record
+        if record.status is rules.DayStatus.IN_PROGRESS and record.first_in is not None:
+            found[computed.staff_member_id] = record.first_in
+    return found
 
 
 async def available_on(

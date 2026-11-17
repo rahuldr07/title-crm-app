@@ -207,7 +207,7 @@ starting declaration:
 | `payroll` | `attendance`, `leave`, `loans` |
 | `privacy` | `attendance`, `orders` |
 | `assignment` | `attendance`, `leave`, `sla` |
-| `orders` | `sla`, `assignment` |
+| `orders` | `sla`, `assignment`, `attendance`, `leave` (the work desk reads who is on the clock and on leave) |
 | `intake` | `orders` |
 | `invoices` | `orders` |
 
@@ -1942,6 +1942,19 @@ exception status), `moved` (it moved off the stage any other way), `cancelled`, 
 `unassigned`. Each start and stop is an order event (`work_started`, `work_stopped` with the stage,
 the worker, when it began and the seconds worked), so time spent is the sum of the stops and needs
 no table of its own.
+
+`GET /orders/desk` (`orders/desk.py`) is the work desk: who is working on what, today. It needs
+`orders.view`. Who is listed follows the role: everyone sees themselves; a member of a department
+that checks another (`departments.qc_of_department_id`, edited under Company › Departments) sees the
+members of the department it checks, with no extra permission; `assign.view` at department scope
+adds the viewer's own departments, and at company scope every department. `department_id` narrows
+to one of those (403 `orders.desk_not_yours` otherwise). Each person's state is
+`rules.desk_state()`: `working` with a mark, else `leave`, else `off` when not on the clock
+(`attendance.on_the_clock`), else `done` with nothing waiting, else `idle` when nothing happened
+for `IDLE_AFTER` (30 minutes) since the later of check-in and their last order event today, else
+`waiting`. The desk carries the order number, address, stage, since and checkpoint of the mark,
+the last action, and counts (to do on the stage the order is on now, behind its checkpoint,
+finished today); never fees, punch locations or the kind of leave.
 
 The credit is worked out with the clock in force when the pause started. Starting a pause stores
 that clock (mode, business hours, working days, client holidays and zone) in `orders.pause_clock`;

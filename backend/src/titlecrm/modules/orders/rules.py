@@ -719,3 +719,37 @@ def work_refusal(
             "This order is not on that stage now; start it when it reaches you.",
         )
     return None
+
+
+IDLE_AFTER = timedelta(minutes=30)
+
+
+class DeskState(StrEnum):
+    WORKING = "working"
+    IDLE = "idle"
+    WAITING = "waiting"
+    DONE = "done"
+    OFF = "off"
+    LEAVE = "leave"
+
+
+@dataclass(frozen=True, slots=True)
+class Presence:
+    on_since: datetime | None
+    on_leave: bool
+    working: bool
+    to_do: int
+    last_action_at: datetime | None
+
+
+def desk_state(p: Presence, now: datetime) -> DeskState:
+    if p.working:
+        return DeskState.WORKING
+    if p.on_leave:
+        return DeskState.LEAVE
+    if p.on_since is None:
+        return DeskState.OFF
+    if p.to_do == 0:
+        return DeskState.DONE
+    quiet_since = max(p.on_since, p.last_action_at) if p.last_action_at else p.on_since
+    return DeskState.IDLE if now - quiet_since >= IDLE_AFTER else DeskState.WAITING

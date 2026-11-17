@@ -11543,6 +11543,89 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemOut'
+  /api/orders/desk:
+    get:
+      tags:
+      - orders
+      summary: Work Desk
+      operationId: orders_work_desk
+      parameters:
+      - name: department_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Department Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeskOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
   /api/orders/add:
     post:
       tags:
@@ -39249,6 +39332,139 @@ components:
           title: Qc Of Department Id
       type: object
       title: DepartmentUpdate
+    DeskDepartmentOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        name:
+          type: string
+          title: Name
+      type: object
+      required:
+      - id
+      - name
+      title: DeskDepartmentOut
+    DeskOut:
+      properties:
+        as_of:
+          type: string
+          format: date-time
+          title: As Of
+        departments:
+          items:
+            $ref: '#/components/schemas/DeskDepartmentOut'
+          type: array
+          title: Departments
+        people:
+          items:
+            $ref: '#/components/schemas/DeskPersonOut'
+          type: array
+          title: People
+      type: object
+      required:
+      - as_of
+      - departments
+      - people
+      title: DeskOut
+    DeskPersonOut:
+      properties:
+        account_id:
+          type: string
+          format: uuid
+          title: Account Id
+        name:
+          type: string
+          title: Name
+        department_ids:
+          items:
+            type: string
+            format: uuid
+          type: array
+          title: Department Ids
+        state:
+          $ref: '#/components/schemas/DeskState'
+        working:
+          anyOf:
+          - $ref: '#/components/schemas/DeskWorkOut'
+          - type: 'null'
+        last_action_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Last Action At
+        last_action:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Last Action
+        to_do:
+          type: integer
+          title: To Do
+        behind:
+          type: integer
+          title: Behind
+        finished_today:
+          type: integer
+          title: Finished Today
+      type: object
+      required:
+      - account_id
+      - name
+      - department_ids
+      - state
+      - working
+      - last_action_at
+      - last_action
+      - to_do
+      - behind
+      - finished_today
+      title: DeskPersonOut
+    DeskState:
+      type: string
+      enum:
+      - working
+      - idle
+      - waiting
+      - done
+      - 'off'
+      - leave
+      title: DeskState
+    DeskWorkOut:
+      properties:
+        order_id:
+          type: string
+          format: uuid
+          title: Order Id
+        number:
+          type: string
+          title: Number
+        address:
+          type: string
+          title: Address
+        stage:
+          $ref: '#/components/schemas/titlecrm__modules__orders__rules__Stage'
+        since:
+          type: string
+          format: date-time
+          title: Since
+        checkpoint_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Checkpoint At
+      type: object
+      required:
+      - order_id
+      - number
+      - address
+      - stage
+      - since
+      - checkpoint_at
+      title: DeskWorkOut
     Direction:
       type: string
       enum:

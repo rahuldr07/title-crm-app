@@ -7,6 +7,7 @@ from titlecrm.modules.staff.queries import Colleague as Colleague
 from titlecrm.modules.staff.queries import Payee as Payee
 from titlecrm.modules.staff.queries import account_of_member as account_of_member
 from titlecrm.modules.staff.queries import colleagues as colleagues
+from titlecrm.modules.staff.queries import department_facts as department_facts
 from titlecrm.modules.staff.queries import department_names as department_names
 from titlecrm.modules.staff.queries import existing_members as existing_members
 from titlecrm.modules.staff.queries import lock_departments as lock_departments

@@ -193,6 +193,20 @@ async def colleagues(ctx: RequestContext, ids: Collection[UUID] | None = None) -
     ]
 
 
+@dataclass(frozen=True, slots=True)
+class DepartmentFacts:
+    id: UUID
+    name: str
+    qc_of: UUID | None
+
+
+async def department_facts(ctx: RequestContext) -> list[DepartmentFacts]:
+    rows = await ctx.db.scalars(
+        select(Department).where(Department.retired_at.is_(None)).order_by(Department.name)
+    )
+    return [DepartmentFacts(d.id, d.name, d.qc_of_department_id) for d in rows]
+
+
 async def names_of_accounts(ctx: RequestContext, ids: Collection[UUID]) -> dict[UUID, str]:
     rows = await ctx.db.execute(
         select(StaffMember.account_id, StaffMember.full_name).where(StaffMember.account_id.in_(ids))

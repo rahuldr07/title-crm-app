@@ -25,7 +25,7 @@ from titlecrm.core.schemas import (
     Text,
 )
 from titlecrm.modules.assignment import Away
-from titlecrm.modules.orders.rules import EventKind, Stage, StageStatus, Standing, Tier
+from titlecrm.modules.orders.rules import DeskState, EventKind, Stage, StageStatus, Standing, Tier
 from titlecrm.modules.sla import SlaStanding
 
 Code = Annotated[Text, Field(min_length=1, max_length=40)]
@@ -537,3 +537,40 @@ class OrderPreview(BaseModel):
     assignees: list[PreviewAssignee]
     first_assignee: PreviewAssignee | None
     county: PreviewCounty | None
+
+
+class DeskFilter(BaseModel):
+    department_id: UUID | None = None
+
+
+class DeskDepartmentOut(BaseModel):
+    id: UUID
+    name: str
+
+
+class DeskWorkOut(BaseModel):
+    order_id: UUID
+    number: str
+    address: str
+    stage: Stage
+    since: Instant
+    checkpoint_at: Instant | None
+
+
+class DeskPersonOut(BaseModel):
+    account_id: UUID
+    name: str
+    department_ids: list[UUID]
+    state: DeskState
+    working: DeskWorkOut | None
+    last_action_at: Instant | None
+    last_action: str | None
+    to_do: int
+    behind: int
+    finished_today: int
+
+
+class DeskOut(BaseModel):
+    as_of: Instant
+    departments: list[DeskDepartmentOut]
+    people: list[DeskPersonOut]
