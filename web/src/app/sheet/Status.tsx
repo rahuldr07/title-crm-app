@@ -8,6 +8,8 @@ import { Assumption, Banner, Refusal } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Chip, Due, Status } from '@/shared/ui/Chip'
 import { Hero, Kpi, Kpis } from '@/shared/ui/Kpi'
+import { PageHead } from '@/shared/ui/PageHead'
+import { Tabs } from '@/shared/ui/Tabs'
 import { Col, Row, Section } from './Frame'
 
 export function StatusTime() {
@@ -67,6 +69,47 @@ export function Kpis7() {
         <Kpi title="Open orders" icon="☰" value={open.length} detail={`${orders.length - open.length} delivered`} />
         <Kpi title="On track" value={count('open')} tone="ok" detail="no action needed today" />
       </Kpis>
+    </Section>
+  )
+}
+
+export function Bands() {
+  const [tab, setTab] = useState('Open')
+  return (
+    <Section id="bands" n="07b" title="Page band" intro="The navy header a page opts into. Title only draws no empty strip; actions, a figure strip and tabs are slots." bare>
+      <div className="gal-shell">
+        <PageHead band title="Title only" />
+      </div>
+      <div className="gal-shell">
+        <PageHead
+          band
+          eyebrow="Orders"
+          title="Open orders"
+          sub="Everything not yet delivered."
+          parent={{ to: '/gallery', label: 'Back' }}
+          actions={
+            <>
+              <Btn variant="outline">Export</Btn>
+              <Btn>New order</Btn>
+            </>
+          }
+          figures={
+            <Kpis>
+              <Kpi title="Past due" value={3} tone="bad" />
+              <Kpi title="Open orders" value={24} />
+            </Kpis>
+          }
+        />
+      </div>
+      <div className="gal-shell">
+        <PageHead
+          band
+          title="Order 4821"
+          sub="Searching"
+          actions={<Btn variant="outline">Print</Btn>}
+          tabs={<Tabs tabs={['Open', 'Done']} value={tab} onChange={setTab} />}
+        />
+      </div>
     </Section>
   )
 }

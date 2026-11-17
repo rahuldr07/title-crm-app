@@ -10,6 +10,10 @@ export function PageHead({
   actions,
   parent,
   copy,
+  band,
+  aside,
+  figures,
+  tabs,
 }: {
   eyebrow?: string
   title: string
@@ -17,13 +21,18 @@ export function PageHead({
   actions?: ReactNode
   parent?: { to: string; label: string; search?: Record<string, string> }
   copy?: string
+  band?: boolean
+  aside?: ReactNode
+  figures?: ReactNode
+  tabs?: ReactNode
 }) {
   useTitlePart('page', title)
+  const Root = band ? 'header' : 'div'
   return (
-    <div className="tf-pagehead">
+    <Root className={band ? (tabs ? 'tf-pagehead tf-pagehead--band tf-pagehead--tabs' : 'tf-pagehead tf-pagehead--band') : 'tf-pagehead'}>
       <div className="tf-pagehead__main">
         {parent ? (
-          <Parent to={parent.to} search={parent.search}>
+          <Parent to={parent.to} search={parent.search} className={band ? 'text-(--hero-mark) hover:text-(--hero-foreground)' : undefined}>
             {parent.label}
           </Parent>
         ) : null}
@@ -38,8 +47,17 @@ export function PageHead({
         )}
         {sub ? <p className="tf-pagehead__sub">{sub}</p> : null}
       </div>
-      {actions ? <div className="tf-pagehead__actions">{actions}</div> : null}
-    </div>
+      {aside ? (
+        <div className="tf-pagehead__side">
+          {actions ? <div className="tf-pagehead__actions">{actions}</div> : null}
+          <div className="tf-pagehead__aside">{aside}</div>
+        </div>
+      ) : actions ? (
+        <div className="tf-pagehead__actions">{actions}</div>
+      ) : null}
+      {figures ? <div className="tf-pagehead__figures">{figures}</div> : null}
+      {tabs ? <div className="tf-pagehead__tabs">{tabs}</div> : null}
+    </Root>
   )
 }
 

@@ -111,14 +111,16 @@ export function Parent({
   to,
   search,
   children,
+  className,
 }: {
   to: string
   search?: Record<string, string> | undefined
   children: ReactNode
+  className?: string | undefined
 }) {
   const navigate = useGo()
   return (
-    <Button variant="eyebrow" onClick={() => navigate({ to, search })}>
+    <Button variant="eyebrow" className={className} onClick={() => navigate({ to, search })}>
       <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         <path d="M10 3 5 8l5 5" />
       </svg>
