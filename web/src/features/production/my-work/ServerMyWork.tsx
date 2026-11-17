@@ -100,7 +100,7 @@ export function ServerMyWork() {
       <div className="flex flex-col gap-4">
         {noRecord ? (
           <Banner tone="warning" title="Your account has no staff record">
-            There is no time clock, month or leave book for it. A company admin can link one under Company, Staff.
+            There is no time clock for it and no month to count. A company admin can link one under Company, Staff.
           </Banner>
         ) : attendance.server ? (
           <PunchStrip />

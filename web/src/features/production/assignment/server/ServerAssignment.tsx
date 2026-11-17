@@ -15,6 +15,7 @@ import { ServerExceptions } from './ServerExceptions'
 import { ServerCapacity } from './ServerCapacity'
 
 type Tab = 'Exceptions' | 'Capacity' | 'Desk'
+const TABS: Tab[] = ['Exceptions', 'Capacity', 'Desk']
 
 export function ServerAssignment() {
   const { tab: tabParam } = useSearch({ from: '/assign' })
@@ -51,10 +52,10 @@ export function ServerAssignment() {
             Re-run
           </Btn>
         }
-        tabs={<Tabs tabs={[['Exceptions', waiting || null], 'Capacity', 'Desk']} value={tab} onChange={setTab} />}
+        tabs={<Tabs id="assign" tabs={[['Exceptions', waiting || null], 'Capacity', 'Desk']} value={tab} onChange={setTab} />}
       />
       <Fault text={fault} />
-      <TabPanel tab={tab}>
+      <TabPanel id="assign" index={TABS.indexOf(tab)}>
         {tab === 'Exceptions' ? (
           exceptions.isPending ? (
             <Note>Loading exceptions.</Note>

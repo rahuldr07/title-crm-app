@@ -261,35 +261,35 @@ function MyWork() {
           </>
         }
         figures={
-                <Kpis strip>
-                  <Kpi
-                    title="Finished today"
-                    icon="check"
-                    value={wk.done}
-                    valueTone="ok"
-                    detail={wk.given ? `${wk.pct}% of ${wk.given} given today` : 'nothing given today'}
-                    hint="What you finished"
-                    onClick={myDone}
-                  />
-                  <Kpi
-                    title="Running late"
-                    icon="alert"
-                    value={risky.length}
-                    valueTone={risky.length ? 'bad' : 'ok'}
-                    tone={risky.length ? 'bad' : undefined}
-                    detail="past a checkpoint"
-                    hint="Which ones, and by how much"
-                    onClick={myLate}
-                  />
-                  <Kpi
-                    title="Room left today"
-                    icon="target"
-                    value={away ? '—' : wk.room}
-                    detail={away ? 'you are on leave today' : `of ${me.cap} · ${wk.carried} carried in, ${wk.given} new`}
-                    hint="How the target is set"
-                    onClick={myCapacity}
-                  />
-                </Kpis>
+          <Kpis strip>
+            <Kpi
+              title="Finished today"
+              icon="check"
+              value={wk.done}
+              valueTone="ok"
+              detail={wk.given ? `${wk.pct}% of ${wk.given} given today` : 'nothing given today'}
+              hint="What you finished"
+              onClick={myDone}
+            />
+            <Kpi
+              title="Running late"
+              icon="alert"
+              value={risky.length}
+              valueTone={risky.length ? 'bad' : 'ok'}
+              tone={risky.length ? 'bad' : undefined}
+              detail="past a checkpoint"
+              hint="Which ones, and by how much"
+              onClick={myLate}
+            />
+            <Kpi
+              title="Room left today"
+              icon="target"
+              value={away ? '—' : wk.room}
+              detail={away ? 'you are on leave today' : `of ${me.cap} · ${wk.carried} carried in, ${wk.given} new`}
+              hint="How the target is set"
+              onClick={myCapacity}
+            />
+          </Kpis>
         }
       />
 

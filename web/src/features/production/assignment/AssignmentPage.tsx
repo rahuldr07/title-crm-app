@@ -79,6 +79,7 @@ function Assignment() {
         }
         tabs={
           <Tabs
+            id="assign"
             tabs={['Live', ['Exceptions', exc.length || null], 'Capacity', 'Rules', ['Levels', gaps || null]]}
             value={tab}
             onChange={setTab}
@@ -86,7 +87,7 @@ function Assignment() {
         }
       />
 
-      <TabPanel tab={tab}>
+      <TabPanel id="assign" index={TABS.indexOf(tab)}>
         {tab === 'Live' ? <LiveTab board={board} rules={rules} onTab={setTab} /> : null}
         {tab === 'Exceptions' ? <ExceptionsTab board={board} onTab={setTab} /> : null}
         {tab === 'Capacity' ? <CapacityTab board={board} /> : null}

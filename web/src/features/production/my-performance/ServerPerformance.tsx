@@ -67,7 +67,7 @@ export function ServerPerformance() {
         <Card padded>
           <Refusal cap="quality.own" what="see your ratings" />
         </Card>
-      ) : mine.isError || (mine.data && mine.data.unread.includes('people')) ? (
+      ) : !ready ? (
         <Card padded>
           <Banner tone="danger" title="The ratings could not be read from the server" margin={0}>
             Reload to try again.

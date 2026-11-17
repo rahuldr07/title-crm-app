@@ -43,7 +43,9 @@ export function Tabs<T extends string>({
   value,
   onChange,
   children,
+  id,
 }: {
+  id?: string
   tabs: (T | [T, number | null])[]
   value: T
   onChange: (v: T) => void
@@ -75,7 +77,7 @@ export function Tabs<T extends string>({
         {tabs.map((t, i) => {
           const [name, badge] = Array.isArray(t) ? t : [t, null]
           return (
-            <TabsTrigger key={name} value={String(i)}>
+            <TabsTrigger key={name} value={String(i)} {...(id ? { id: `${id}-tab-${i}`, 'aria-controls': `${id}-panel` } : {})}>
               {name}
               {badge ? <span className="tf-badge tf-badge--secondary">{badge}</span> : null}
             </TabsTrigger>
@@ -91,9 +93,9 @@ export function Tabs<T extends string>({
   )
 }
 
-export function TabPanel({ tab, children }: { tab: string; children: ReactNode }) {
+export function TabPanel({ id, index, children }: { id: string; index: number; children: ReactNode }) {
   return (
-    <div key={tab} role="tabpanel" aria-label={tab} className="animate-[tf-fade-in_200ms_var(--ease-out)]">
+    <div key={index} id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-tab-${index}`} className="animate-[tf-fade-in_200ms_var(--ease-out)]">
       <InsideTabs value>{children}</InsideTabs>
     </div>
   )
