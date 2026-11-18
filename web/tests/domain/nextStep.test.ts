@@ -1,6 +1,7 @@
+import { fmtDT } from '@/shared/lib/format'
 import { describe, expect, it } from 'vitest'
 import type { Order, ServerStage } from '@/data/types'
-import { nextStep, type Viewer } from '@/domain/orders/nextStep'
+import { nextStep, type NextStep, type Viewer } from '@/domain/orders/nextStep'
 
 const SATHYA = 'acc-sathya'
 const JP = 'acc-jp'
@@ -94,8 +95,8 @@ function orderAt(at: string, spec: Spec = {}): Order {
 }
 
 const viewer = (id: string, caps: string[] = []): Viewer => ({ id, caps: new Set(caps) })
-const keys = (s: ReturnType<typeof nextStep>): string[] => s.actions.map((a) => a.key)
-const primary = (s: ReturnType<typeof nextStep>) => s.actions.find((a) => a.primary)
+const keys = (s: NextStep): string[] => s.actions.map((a) => a.key)
+const primary = (s: NextStep) => s.actions.find((a) => a.primary)
 
 describe('nextStep for the holder of a working stage', () => {
   it('not started: start is primary, finish and waiting are secondary', () => {
@@ -103,15 +104,20 @@ describe('nextStep for the holder of a working stage', () => {
     expect(s).toMatchObject({ kind: 'work', stage: 'typing', title: 'Your stage: Typing' })
     expect(primary(s)?.key).toBe('start')
     expect(primary(s)?.label).toBe('Start work')
+    expect(keys(s)).toEqual(['start', 'finish'])
+    expect(s.line).toBe('Checkpoint 4:30 AM IST')
+  })
+
+  it('offers Move to waiting only with orders.move', () => {
+    const s = nextStep(orderAt('typing', { holder: PAVAN }), viewer(PAVAN, ['orders.move']), NOW)
     expect(keys(s)).toEqual(['start', 'finish', 'wait'])
-    expect(s.line).toMatch(/Checkpoint/)
   })
 
   it('working: finish to the QC stage is primary and the line says since when in IST', () => {
     const s = nextStep(orderAt('search', { holder: SATHYA, working: true }), viewer(SATHYA), NOW)
     expect(s.kind).toBe('work')
     expect(primary(s)?.label).toBe('Finish & pass on to Search QC')
-    expect(keys(s)).toEqual(['finish', 'pause', 'wait'])
+    expect(keys(s)).toEqual(['finish', 'pause'])
     expect(s.line).toBe('Working since 1:52 PM IST')
   })
 
@@ -136,6 +142,13 @@ describe('nextStep for a QC holder', () => {
   it('the person who worked the stage is refused with the sentence', () => {
     const s = nextStep(orderAt('sq', { holder: SATHYA, worked: { search: SATHYA } }), viewer(SATHYA, ['quality.rate']), NOW)
     expect(s.actions.find((a) => a.key === 'rate-pass')?.why).toMatch(/never rate your own work/)
+  })
+
+  it('start or pause sits beside the rating', () => {
+    const idle = orderAt('sq', { holder: JP, worked: { search: SATHYA } })
+    expect(keys(nextStep(idle, viewer(JP, ['quality.rate']), NOW))).toEqual(['rate-pass', 'start'])
+    const busy = orderAt('sq', { holder: JP, working: true, worked: { search: SATHYA } })
+    expect(keys(nextStep(busy, viewer(JP, ['quality.rate', 'orders.move']), NOW))).toEqual(['rate-pass', 'send-back', 'pause', 'wait'])
   })
 
   it('send back is shown only to orders.move', () => {
@@ -172,9 +185,14 @@ describe('nextStep for the RTS holder', () => {
 
 describe('nextStep for an order that waits', () => {
   it('the holder can resume', () => {
-    const s = nextStep(orderAt('docreq', { holder: SATHYA, resume: 'search' }), viewer(SATHYA), NOW)
+    const s = nextStep(orderAt('docreq', { holder: SATHYA, resume: 'search' }), viewer(SATHYA, ['orders.move']), NOW)
     expect(s).toMatchObject({ kind: 'waiting', stage: 'search', title: 'Waiting · Doc Req' })
     expect(primary(s)).toMatchObject({ key: 'resume', label: 'It is in: resume Search' })
+  })
+
+  it('a holder without orders.move cannot take it off', () => {
+    const s = nextStep(orderAt('docreq', { holder: SATHYA, resume: 'search' }), viewer(SATHYA), NOW)
+    expect(keys(s)).toEqual([])
   })
 
   it('the holder cannot take Fee Approval off', () => {
@@ -185,7 +203,7 @@ describe('nextStep for an order that waits', () => {
 
   it('a lead can take any off, Fee Approval included', () => {
     const s = nextStep(orderAt('fee', { holder: SATHYA, resume: 'search' }), viewer(LEAD, ['orders.move']), NOW)
-    expect(keys(s)).toEqual(['resume'])
+    expect(keys(s)).toEqual(['resume', 'move-to'])
   })
 
   it('someone else sees the band and nothing to press', () => {
@@ -210,6 +228,29 @@ describe('nextStep for a lead', () => {
     expect(primary(s)?.key).toBe('assign')
   })
 
+  it('with assign.manage alone, only Assign is offered', () => {
+    const s = nextStep(orderAt('typing', { holder: PAVAN }), viewer(LEAD, ['assign.manage']), NOW, { names: NAMES })
+    expect(keys(s)).toEqual(['assign'])
+    expect(nextStep(orderAt('typing', { holder: null }), viewer(LEAD, ['assign.manage']), NOW).actions.map((a) => a.key)).toEqual(['assign'])
+  })
+
+  it('moving on from a QC stage names the missing rating', () => {
+    const o = orderAt('sq', { holder: JP, worked: { search: SATHYA } })
+    const lead = viewer(LEAD, ['orders.move'])
+    expect(primary(nextStep(o, lead, NOW, { ratingRequired: true }))?.why).toMatch(/Search has no rating yet/)
+    expect(primary(nextStep(o, lead, NOW, { ratingRequired: true, rated: { search: { score: 4, by: 'JP Ramesh' } } }))?.why).toBeNull()
+    expect(primary(nextStep(o, lead, NOW))?.why).toBeNull()
+  })
+
+  it('marking an order sent names every unrated stage; moving to Upload is not held back', () => {
+    const lead = viewer(LEAD, ['orders.move'])
+    const worked = { search: SATHYA, typing: PAVAN }
+    const ctx = { ratingRequired: true }
+    expect(primary(nextStep(orderAt('upload', { holder: GOWTHAMI, worked }), lead, NOW, ctx))).toMatchObject({ label: 'Mark sent' })
+    expect(primary(nextStep(orderAt('upload', { holder: GOWTHAMI, worked }), lead, NOW, ctx))?.why).toMatch(/Search and Typing have no rating yet/)
+    expect(primary(nextStep(orderAt('rts', { holder: GOWTHAMI, worked }), lead, NOW, ctx))).toMatchObject({ label: 'Move on to Upload', why: null })
+  })
+
   it('without assign.manage there is no Assign', () => {
     const s = nextStep(orderAt('typing', { holder: PAVAN }), viewer(LEAD, ['orders.move']), NOW, { names: NAMES })
     expect(keys(s)).not.toContain('assign')
@@ -221,7 +262,7 @@ describe('nextStep for a viewer who does not hold the stage', () => {
     const o = orderAt('search', { holder: SATHYA, working: true })
     o.srv!.stages[2]!.assignee = PAVAN
     const s = nextStep(o, viewer(PAVAN), NOW, { names: NAMES })
-    expect(s.kind).toBe('view')
+    expect(s).toMatchObject({ kind: 'view', title: '' })
     expect(s.actions).toEqual([])
     expect(s.line).toBe('View only. Search is with Sathya Moorthy, working 1h 08m. It reaches you at Typing.')
   })
@@ -236,14 +277,14 @@ describe('nextStep for closed orders', () => {
   it('sent: on time, with the zone and the method', () => {
     const o = orderAt('sent', { sentAt: new Date(2026, 10, 17, 12, 2) })
     const s = nextStep(o, viewer(OTHER), NOW)
-    expect(s).toMatchObject({ kind: 'sent', stage: null, line: 'Delivered on time, Tue 17 Nov 12:02 PM ET, by email' })
+    expect(s).toMatchObject({ kind: 'sent', stage: null, line: `Delivered on time, ${fmtDT(new Date(2026, 10, 17, 12, 2))} ET, by email` })
     expect(s.actions).toEqual([])
   })
 
   it('sent late, by another method, and reopen only under orders.reopen', () => {
     const o = orderAt('sent', { sentAt: new Date(2026, 10, 19, 12, 2), due: new Date(2026, 10, 18, 12, 0) })
     const s = nextStep(o, viewer(LEAD, ['orders.reopen']), NOW, { deliveredBy: 'Qualia' })
-    expect(s.line).toBe('Delivered late, Thu 19 Nov 12:02 PM ET, by Qualia')
+    expect(s.line).toBe(`Delivered late, ${fmtDT(new Date(2026, 10, 19, 12, 2))} ET, by Qualia`)
     expect(keys(s)).toEqual(['reopen'])
   })
 

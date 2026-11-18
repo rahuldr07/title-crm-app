@@ -1,12 +1,12 @@
 import type { Order, ServerStage } from '@/data/types'
-import { MONTHS, fmtTime, spanText, toIst } from '@/shared/lib/format'
-import { istClock, zoneLabel } from '@/shared/lib/ist'
+import { TZ, fmtDT, iso, pad, spanText } from '@/shared/lib/format'
+import { istClock, zoneLabel, zoneOffset } from '@/shared/lib/ist'
 import { rateChance } from '@/domain/quality/quality.map'
-import { stageOfStatus, workChoice } from './orderMoves'
+import { ownTargets, stageOfStatus, workChoice } from './orderMoves'
 
-export type Stage = 'search' | 'search_qc' | 'typing' | 'typing_qc' | 'rts'
-export type StepKind = 'work' | 'rate' | 'deliver' | 'lead' | 'waiting' | 'view' | 'sent' | 'cancelled'
-export type StepAction = {
+type Stage = 'search' | 'search_qc' | 'typing' | 'typing_qc' | 'rts'
+type StepKind = 'work' | 'rate' | 'deliver' | 'lead' | 'waiting' | 'view' | 'sent' | 'cancelled'
+type StepAction = {
   key: 'start' | 'pause' | 'finish' | 'rate-pass' | 'send-back' | 'wait' | 'resume' | 'upload' | 'mark-sent' | 'move-on' | 'move-to' | 'assign' | 'reopen'
   label: string
   why: string | null
@@ -33,7 +33,7 @@ const WAITING: Readonly<Record<string, string>> = {
   clarification: 'Clarification',
 }
 const FEE_APPROVAL = 'fee_approval'
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const
+const NEW_YORK = 'America/New_York'
 
 const stageOf = (code: string): Stage | null => STAGES.find((s) => s === stageOfStatus(code)) ?? null
 const nextOf = (stage: Stage): Stage | null => STAGES[STAGES.indexOf(stage) + 1] ?? null
@@ -48,8 +48,6 @@ const act = (key: StepAction['key'], label: string, why: string | null = null, p
 const nameOf = (ctx: StepContext, id: string | null | undefined, row?: ServerStage): string | null =>
   (id ? ctx.names?.get(id) : null) ?? row?.assigneeName ?? null
 
-const etStamp = (d: Date): string => `${WEEKDAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} ${fmtTime(d)} ET`
-
 const workedStages = (o: Order): ('search' | 'typing')[] =>
   (['search', 'typing'] as const).filter((s) => rowOf(o, s)?.status === 'finished')
 
@@ -62,23 +60,32 @@ function ratingLine(o: Order, ctx: StepContext): string {
     .join(' · ')
 }
 
-function unratedWhy(o: Order, ctx: StepContext): string | null {
+function unratedWhy(o: Order, ctx: StepContext, only?: readonly ('search' | 'typing')[]): string | null {
   if (!ctx.ratingRequired) return null
-  const left = workedStages(o).filter((s) => !ctx.rated?.[s])
+  const left = (only ?? workedStages(o)).filter((s) => !ctx.rated?.[s])
   if (!left.length) return null
   return `${left.map((s) => TITLE[s]).join(' and ')} ${left.length === 1 ? 'has' : 'have'} no rating yet, and ratings are required before an order is sent.`
 }
 
-const checkpointLine = (row: ServerStage | undefined): string =>
-  row?.checkpoint ? `Checkpoint ${fmtTime(toIst(row.checkpoint))} ${zoneLabel()}` : ''
+function checkpointLine(row: ServerStage | undefined): string {
+  const wall = row?.checkpoint
+  if (!wall) return ''
+  const day = iso(wall)
+  const hhmm = `${pad(wall.getHours())}:${pad(wall.getMinutes())}`
+  return `Checkpoint ${istClock(new Date(`${day}T${hhmm}:00${zoneOffset(day, hhmm, NEW_YORK)}`))} ${zoneLabel()}`
+}
+
+const workingLine = (since: Date): string => `Working since ${istClock(since)} ${zoneLabel()}`
+
+const joinLine = (...parts: string[]): string => parts.filter(Boolean).join(' · ')
 
 function workActions(o: Order, stage: Stage, v: Viewer, nextTitle: string): StepAction[] {
   const choice = workChoice(o, stage, v.id)
   const working = !!choice.since
+  const finish = act('finish', `Finish & pass on to ${nextTitle}`, null, working)
   return [
-    working ? act('finish', `Finish & pass on to ${nextTitle}`, null, true) : act('start', 'Start work', choice.why, true),
-    working ? act('pause', 'Pause') : act('finish', `Finish & pass on to ${nextTitle}`),
-    act('wait', 'Move to waiting'),
+    ...(working ? [finish, act('pause', 'Pause')] : [act('start', 'Start work', choice.why, true), finish]),
+    ...(v.caps.has('orders.move') ? [act('wait', 'Move to waiting')] : []),
   ]
 }
 
@@ -87,19 +94,20 @@ function holderStep(o: Order, stage: Stage, v: Viewer, ctx: StepContext): NextSt
   const code = o.srv?.code ?? ''
   const since = workChoice(o, stage, v.id).since
   const checked = CHECKS[stage]
-  const line = since ? `Working since ${istClock(since)} ${zoneLabel()}` : checkpointLine(row)
+  const line = since ? workingLine(since) : checkpointLine(row)
   if (checked) return rateStep(o, stage, checked, v, ctx, line)
   if (stage === 'rts') {
     const sendWhy = unratedWhy(o, ctx)
+    const waitAction = v.caps.has('orders.move') ? [act('wait', 'Move to waiting')] : []
     const working = !!since
     const actions =
       code === 'upload'
-        ? [act('mark-sent', 'Mark sent', sendWhy, true), ...(working ? [act('pause', 'Pause')] : []), act('wait', 'Move to waiting')]
+        ? [act('mark-sent', 'Mark sent', sendWhy, true), ...(working ? [act('pause', 'Pause')] : []), ...waitAction]
         : [
             act('upload', 'Start upload', null, true),
             act('mark-sent', 'Mark sent', sendWhy),
             working ? act('pause', 'Pause') : act('start', 'Start work', workChoice(o, stage, v.id).why),
-            act('wait', 'Move to waiting'),
+            ...waitAction,
           ]
     return { kind: 'deliver', stage, title: 'Your stage: RTS', line: ratingLine(o, ctx) || line, actions }
   }
@@ -122,7 +130,9 @@ function rateStep(o: Order, stage: Stage, checked: 'search' | 'typing', v: Viewe
   }
   const actions = [act('rate-pass', `Rate & pass to ${next ? TITLE[next] : 'the next stage'}`, why, true)]
   if (v.caps.has('orders.move')) actions.push(act('send-back', `Send back to ${TITLE[checked]}`))
-  actions.push(act('wait', 'Move to waiting'))
+  const choice = workChoice(o, stage, v.id)
+  actions.push(choice.since ? act('pause', 'Pause') : act('start', 'Start work', choice.why))
+  if (v.caps.has('orders.move')) actions.push(act('wait', 'Move to waiting'))
   return { kind: 'rate', stage, title, line, actions }
 }
 
@@ -136,17 +146,17 @@ function waitingStep(o: Order, v: Viewer, ctx: StepContext): NextStep {
   const feeHold = code === FEE_APPROVAL
   const back = from ? TITLE[from] : 'the order'
   const actions: StepAction[] =
-    holds && !feeHold
+    holds && !feeHold && lead
       ? [act('resume', `It is in: resume ${back}`, null, true)]
       : lead
-        ? [act('resume', feeHold ? 'Take off Fee Approval' : 'Take off waiting', null, true)]
+        ? [act('resume', feeHold ? 'Take off Fee Approval' : 'Take off waiting', null, true), act('move-to', 'Move to…')]
         : []
   const who = nameOf(ctx, row?.assignee, row)
   return {
     kind: 'waiting',
     stage: from,
     title: `Waiting · ${WAITING[code] ?? code}`,
-    line: `The clock is paused. It comes back to ${back}${who ? `, held by ${who}` : ''}.`,
+    line: joinLine(`The clock is paused. It comes back to ${back}${who ? `, held by ${who}` : ''}.`, lead ? checkpointLine(row) : ''),
     actions,
   }
 }
@@ -157,12 +167,19 @@ function leadStep(o: Order, stage: Stage, v: Viewer, ctx: StepContext): NextStep
   const since = row?.workingSince ?? null
   const next = nextOf(stage)
   const canAssign = v.caps.has('assign.manage')
+  const canMove = v.caps.has('orders.move')
   const actions: StepAction[] = []
   if (!row?.assignee && canAssign) actions.push(act('assign', 'Assign', null, true))
-  actions.push(act('move-on', next ? `Move on to ${TITLE[next]}` : 'Mark sent', null, !actions.length), act('move-to', 'Move to…'))
-  if (row?.assignee && canAssign) actions.push(act('assign', 'Reassign'))
+  if (canMove) {
+    const code = o.srv?.code ?? ''
+    const checked = CHECKS[stage]
+    const why = checked ? unratedWhy(o, ctx, [checked]) : stage === 'rts' && code === 'upload' ? unratedWhy(o, ctx) : null
+    const label = next ? `Move on to ${TITLE[next]}` : code === 'upload' ? 'Mark sent' : 'Move on to Upload'
+    actions.push(act('move-on', label, why, !actions.length), act('move-to', 'Move to…'))
+  }
+  if (row?.assignee && canAssign) actions.push(act('assign', 'Reassign', null, !actions.length))
   const title = who ? `${TITLE[stage]} · ${who} is ${since ? 'working on it' : 'on it'}` : `${TITLE[stage]} · Nobody has it yet`
-  const line = since ? `Working since ${istClock(since)} ${zoneLabel()}` : checkpointLine(row)
+  const line = joinLine(since ? workingLine(since) : '', checkpointLine(row))
   return { kind: 'lead', stage, title, line, actions }
 }
 
@@ -175,7 +192,7 @@ function viewStep(o: Order, stage: Stage | null, v: Viewer, now: Date, ctx: Step
   const head = stage ? TITLE[stage] : 'This order'
   const state = who ? `${head} is with ${who}${since ? `, working ${spanText(now.getTime() - since.getTime())}` : ''}` : `${head} has nobody yet`
   const reach = mine ? ` It reaches you at ${TITLE[mine]}.` : ''
-  return { kind: 'view', stage, title: 'View only', line: `View only. ${state}.${reach}`, actions: [] }
+  return { kind: 'view', stage, title: '', line: `View only. ${state}.${reach}`, actions: [] }
 }
 
 export function nextStep(order: Order, viewer: Viewer, now: Date, ctx: StepContext = {}): NextStep {
@@ -190,13 +207,14 @@ export function nextStep(order: Order, viewer: Viewer, now: Date, ctx: StepConte
   if (code === 'sent') {
     const at = order.sentAt
     const timing = at && at.getTime() > order.due.getTime() ? 'late' : 'on time'
-    const line = at ? `Delivered ${timing}, ${etStamp(at)}, by ${(ctx.deliveredBy ?? 'email')}` : 'Delivered'
+    const line = at ? `Delivered ${timing}, ${fmtDT(at)} ${TZ}, by ${(ctx.deliveredBy ?? 'email')}` : 'Delivered'
     return { kind: 'sent', stage: null, title: 'Sent', line, actions: reopen }
   }
   if (WAITING[code]) return waitingStep(order, viewer, ctx)
   const stage = stageOf(code)
   const row = stage ? rowOf(order, stage) : undefined
-  if (stage && row?.assignee === viewer.id) return holderStep(order, stage, viewer, ctx)
+  const onward = ownTargets(code, [code], srv?.stages ?? [], viewer.id).length > 0
+  if (stage && onward && row?.assignee === viewer.id) return holderStep(order, stage, viewer, ctx)
   if (stage && (viewer.caps.has('orders.move') || viewer.caps.has('assign.manage'))) return leadStep(order, stage, viewer, ctx)
   return viewStep(order, stage, viewer, now, ctx)
 }
