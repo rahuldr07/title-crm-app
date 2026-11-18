@@ -6,6 +6,7 @@
 
 @import './tokens.css' layer(base);
 @import './kit.css' layer(design);
+@import './classic.css' layer(design);
 
 @custom-variant dark (&:where(:root:is([data-theme="night"], [data-theme="mocha"], [data-theme="lamplight"], [data-theme="contrast-night"]) *));
 

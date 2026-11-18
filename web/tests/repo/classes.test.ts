@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 const ROOT = process.cwd()
-const SHEETS = ['styles/tokens.css', 'styles/kit.css', 'styles/index.css', 'app/sheet/gallery.css'].map((f) => readFileSync(join(ROOT, 'src', f), 'utf8')).join('\n')
+const SHEETS = ['styles/tokens.css', 'styles/kit.css', 'styles/classic.css', 'styles/index.css', 'app/sheet/gallery.css'].map((f) => readFileSync(join(ROOT, 'src', f), 'utf8')).join('\n')
 const OLD = new Set([
   'dark', 'mono', 'gr', 'ok', 'warn', 'bad', 'br', 'app', 'side', 'logo', 'tenant', 'av', 'nm', 'cx', 'navlbl', 'me', 'lo', 'main', 'top', 'clock',
   'ic', 'dot', 'wrap', 'pg', 'sub', 'hd', 'r', 'sec', 'card', 'ch', 'cb', 'lb', 'kpis', 'kpi', 't', 'i', 'v', 'd', 'alert', 'warnk', 'pipe', 'pchip',
