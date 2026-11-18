@@ -109,7 +109,7 @@ export default function ConfirmDialog({ spec, opener, onClose }: { spec: Confirm
             <Btn variant="outline" data-safe onClick={() => !busy && onClose()} {...blockedBy(busy && 'Wait for this to finish.')}>
               {spec.cancel}
             </Btn>
-            <Btn submit data-go variant={spec.intent === 'loss' ? 'destructive' : 'primary'} busy={busy} {...blockedBy(spec.blocked, gated && !ready && waiting)}>
+            <Btn submit data-go variant={spec.intent === 'loss' ? 'danger' : 'primary'} busy={busy} {...blockedBy(spec.blocked, gated && !ready && waiting)}>
               {spec.confirm}
             </Btn>
           </div>

@@ -17,7 +17,7 @@ function useGate(disabled: boolean | undefined, why: string | undefined) {
 
 const WAIT = { 'aria-disabled': true, onClick: (e: { preventDefault: () => void }) => e.preventDefault() } as const
 
-type BtnVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'destructive' | 'hero' | 'inverse'
+type BtnVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'destructive' | 'danger' | 'hero' | 'inverse'
 
 export function Btn({
   variant = 'primary',

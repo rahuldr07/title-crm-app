@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { dueMeta, type Standing } from '@/domain/orders/orderState'
 import { statusGlyph, type StatusGlyph } from '@/domain/orders/statusGlyph'
 import { statusColour, statusName, useStatuses } from '@/domain/company/statuses'
@@ -6,6 +6,7 @@ import type { ChipKind } from '@/data/types'
 import { now } from '@/shared/lib/clock'
 import { leftWhenStopped } from '@/shared/lib/due'
 import { fmtDate, fmtTime, toIst } from '@/shared/lib/format'
+import { hueOf } from '@/shared/lib/hue'
 import { Zone } from './Zone'
 import { Glyph, PauseMark } from './IntentIcon'
 import { Tip } from './Tip'
@@ -39,7 +40,7 @@ export function Status({ code }: { code: string }) {
   const statuses = useStatuses()
   const map = { [code]: [code, ''] as [string, string], ...Object.fromEntries(statuses) }
   return (
-    <span className="tf-status" style={{ '--c': statusColour(code, statuses) } as CSSProperties}>
+    <span className="tf-status" data-hue={hueOf(statusColour(code, statuses)) ?? undefined}>
       <span className="tf-status__dot" aria-hidden="true">
         <StatusMark g={statusGlyph(code, map)} />
       </span>

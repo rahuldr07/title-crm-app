@@ -1,7 +1,8 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { statusColour, statusName, useStatuses } from '@/domain/company/statuses'
 import type { StageCount } from '@/domain/orders/stageCounts'
 import { cn } from '@/shared/lib/cn'
+import { hueOf } from '@/shared/lib/hue'
 import { Btn, LinkButton } from './Button'
 import { Input } from './Controls'
 import {
@@ -89,7 +90,7 @@ export function StagePipeline({
         key={code}
         type="button"
         className="tf-srow"
-        style={{ '--c': statusColour(code, statuses) } as CSSProperties}
+        data-hue={hueOf(statusColour(code, statuses)) ?? undefined}
         aria-pressed={on}
         aria-label={`${name}, ${n} ${n === 1 ? 'order' : 'orders'}${late ? `, ${late} late` : ''}`}
         data-zero={n ? undefined : ''}

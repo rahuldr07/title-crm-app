@@ -395,7 +395,7 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   font-weight: var(--weight-regular);
   line-height: var(--leading-normal);
 }
@@ -477,7 +477,7 @@ main[tabindex='-1']:focus-visible {
 
 .si-wordmark {
   font-size: var(--text-page);
-  font-weight: 650;
+  font-weight: var(--weight-semibold);
   letter-spacing: -0.01em;
   color: var(--primary);
 }
@@ -488,7 +488,7 @@ main[tabindex='-1']:focus-visible {
   margin: 14px 0 6px;
   text-align: center;
   font-size: var(--text-title);
-  font-weight: 700;
+  font-weight: var(--weight-semibold);
   letter-spacing: -0.025em;
   color: var(--foreground);
 }
@@ -652,7 +652,7 @@ main[tabindex='-1']:focus-visible {
   color: var(--foreground);
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: var(--text-xl);
-  font-weight: 650;
+  font-weight: var(--weight-semibold);
   text-align: center;
   caret-color: var(--primary);
   transition:
@@ -721,7 +721,7 @@ main[tabindex='-1']:focus-visible {
 .si-pick-tile {
   width: 40px;
   height: 40px;
-  font-weight: 700;
+  font-weight: var(--weight-semibold);
 }
 .si-pick-name {
   flex: 1;
