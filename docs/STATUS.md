@@ -23,6 +23,15 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 18 Nov (committed on navy-redesign, not pushed): shared UI polish against the owner's bar
+  (`web/CLAUDE.md`, "One fact per cell"). The Due cell says one thing with one quiet line, the
+  zone moved to the column header, order numbers, dates and times left the mono face, the stage
+  pill lost its numbered circle, owners show held avatars or the word "Unassigned", table rows
+  are 44 or 56 px, read-only values are text (`Facts`), the order's Details tab reads as text
+  until Edit details, page heads keep at most three buttons, and the table header's scroll
+  shadow shows only over scrolled rows with no column seams. Gates, smoke, journeys, the four
+  flows, the pricing check and look:guard pass. Leftovers: editable forms elsewhere still show
+  values in inputs, and many report and HR screens still set money and counts in mono by hand.
 - 18 Nov (committed on navy-redesign, not pushed): visual refresh. Every page head is now a navy
   band (colours in `web/src/styles/tokens.css`, white text) holding the title,
   parent link, figures and actions; the DataTable's header colour is the one other colour family

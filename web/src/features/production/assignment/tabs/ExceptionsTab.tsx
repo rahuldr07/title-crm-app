@@ -174,7 +174,7 @@ export function ExceptionsTab({ board, onTab }: { board: AssignmentBoard; onTab:
               paged={byOrder(list).length > 25}
               cols={[
                 { l: 'Order', w: 150, f: 0, card: 'primary' },
-                { l: 'Due', w: 170, f: 0, card: 'secondary' },
+                { l: 'Due (ET)', w: 150, f: 0, card: 'secondary' },
                 { l: 'First checkpoint', w: 190, f: 0, card: 'secondary' },
                 { l: 'Product', w: 90, f: 0, hideBelow: 'lg' },
                 { l: 'Stages to place', pin: 'end', sort: false },
@@ -185,8 +185,8 @@ export function ExceptionsTab({ board, onTab }: { board: AssignmentBoard; onTab:
                 return {
                   id: e.o.id,
                   c: [
-                    { v: e.o.id, mono: true, s: `${e.o.cl} · ${e.o.co ? `${e.o.co}, ${e.o.st}` : e.o.st}` },
-                    order ? { sort: +order.due, raw: <Due at={order.due} sent={deliveryOf(order)} standing={standingOf(order)} zone="ET" /> } : { v: '' },
+                    { v: e.o.id, id: true, s: `${e.o.cl} · ${e.o.co ? `${e.o.co}, ${e.o.st}` : e.o.st}` },
+                    order ? { sort: +order.due, raw: <Due bare at={order.due} sent={deliveryOf(order)} standing={standingOf(order)} zone="ET" /> } : { v: '' },
                     first?.by
                       ? {
                           sort: +first.by,

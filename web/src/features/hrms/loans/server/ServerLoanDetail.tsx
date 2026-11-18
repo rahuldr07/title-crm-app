@@ -97,7 +97,7 @@ export function ServerLoanDetail() {
             noun="events"
             min={480}
             cols={[{ l: 'When', w: 200, f: 0 }, { l: 'What', w: 120, f: 0 }, { l: 'Note' }]}
-            rows={d.events.map((e, i) => ({ id: String(i), c: [{ v: istStamp(e.at), mono: true }, { v: eventLabel(e.action) }, { v: e.note ?? '—' }] }))}
+            rows={d.events.map((e, i) => ({ id: String(i), c: [{ v: istStamp(e.at) }, { v: eventLabel(e.action) }, { v: e.note ?? '—' }] }))}
             emptyText="Nothing has happened yet."
           />
         </CardBody>

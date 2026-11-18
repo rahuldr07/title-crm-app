@@ -202,7 +202,7 @@ export function LateTab({
         rows={rows.map((x) => ({
           id: x.id,
           c: [
-            { v: fmtDate(x.d), mono: true, sort: +x.d },
+            { v: fmtDate(x.d), sort: +x.d },
             {
               raw: (
                 <Inline gap={8}>

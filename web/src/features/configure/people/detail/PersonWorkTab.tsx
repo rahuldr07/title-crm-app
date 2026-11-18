@@ -149,8 +149,8 @@ export function PersonWorkTab({
           id: `${i.o.id}-${i.stage}-${idx}`,
           onClick: () => onOpenOrder(i.o.id),
           c: [
-            { v: fmtHour(i.hr), mono: true, sort: i.hr },
-            { v: i.o.id, s: i.o.pr, mono: true },
+            { v: fmtHour(i.hr), sort: i.hr },
+            { v: i.o.id, s: i.o.pr, id: true },
             { raw: <div className="text-13">{i.o.cl}</div>, sort: i.o.cl },
             { raw: <div className="text-13">{stageName(i.stage)}</div>, sort: stageName(i.stage) },
             i.fin ? { v: 'Completed', chip: 'v' as const } : { v: 'On their desk', chip: 'r' as const },

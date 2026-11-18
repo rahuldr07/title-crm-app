@@ -31,7 +31,7 @@ export function OrderCostsTab({ costs, fee, costTotal, onAdd }: Props) {
         rows={costs.map((c) => ({
           id: c.id,
           c: [
-            { v: fmtDate(c.at), mono: true, sort: +c.at },
+            { v: fmtDate(c.at), sort: +c.at },
             { v: c.what },
             { v: c.by },
             { v: money(c.amt), mono: true, sort: c.amt },

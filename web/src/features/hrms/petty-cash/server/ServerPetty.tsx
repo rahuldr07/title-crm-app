@@ -182,7 +182,7 @@ export function ServerPetty() {
             id: r.id,
             c: [
               { v: r.voucher, mono: true },
-              { v: fmtDate(dayDate(r.occurred_on)), mono: true },
+              { v: fmtDate(dayDate(r.occurred_on)) },
               { v: r.what },
               { v: r.party ?? '—' },
               { v: `${r.kind === 'credit' ? '+' : '−'}${inr2(num(r.amount))}`, mono: true },
@@ -203,7 +203,7 @@ export function ServerPetty() {
           rows={book.counts.map((c) => ({
             id: c.id,
             c: [
-              { v: istStamp(c.counted_at), mono: true },
+              { v: istStamp(c.counted_at) },
               { v: inr2(num(c.counted)), mono: true },
               { v: c.expected ? inr2(num(c.expected)) : '—', mono: true },
               { v: c.variance ? inr2(num(c.variance)) : '—', mono: true, bad: num(c.variance ?? '0') !== 0 },

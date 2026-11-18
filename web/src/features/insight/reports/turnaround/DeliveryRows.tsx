@@ -25,8 +25,8 @@ export function DeliveryRows({ lines, emptyText }: { lines: DeliveryLine[]; empt
         return {
           id: x.id,
           c: [
-            { v: fmtDate(x.d), mono: true, sort: +x.d },
-            { v: x.id, mono: true, s: x.pr },
+            { v: fmtDate(x.d), sort: +x.d },
+            { v: x.id, id: true, s: x.pr },
             { v: x.cl, small: true },
             { v: `${x.slaH}h`, mono: true, sort: x.slaH },
             { v: hh(x.hrs), mono: true, tone: x.late ? 'bad' : 'ok', sort: x.hrs },

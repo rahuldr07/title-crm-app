@@ -349,7 +349,7 @@ export function StageBudgets() {
           id: o.id,
           onClick: () => navigate({ to: '/orders/$orderId', params: { orderId: o.id } }),
           c: [
-            { v: o.id, mono: true },
+            { v: o.id, id: true },
             { v: o.cl, s: o.pr },
             { v: stageName(stage ?? '—') },
             {

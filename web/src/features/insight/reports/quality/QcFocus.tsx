@@ -143,7 +143,7 @@ export function QcOverBudget({ work, lateOnly }: { work: StageWork; lateOnly: bo
         rows={items.map((x, i) => ({
           id: `${x.d.id}-${x.st}-${i}`,
           c: [
-            { v: fmtDate(x.d.d), mono: true, small: true, sort: +x.d.d },
+            { v: fmtDate(x.d.d), small: true, sort: +x.d.d },
             {
               raw: (
                 <>

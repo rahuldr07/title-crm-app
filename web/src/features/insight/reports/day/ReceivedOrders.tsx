@@ -24,8 +24,8 @@ export function ReceivedOrders({ list, emptyText }: { list: EditedOrder[]; empty
         return {
           id: o.id,
           c: [
-            { v: fmtHour(o.recv.getHours()), s: fmtDate(o.recv), mono: true, sort: +o.recv },
-            { v: o.id, mono: true },
+            { v: fmtHour(o.recv.getHours()), s: fmtDate(o.recv), sort: +o.recv },
+            { v: o.id, id: true },
             { v: o.cl, small: true },
             { v: o.pr, small: true },
             st

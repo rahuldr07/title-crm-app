@@ -128,8 +128,8 @@ export function TurnaroundWorstFocus({
         rows={items.map((i) => ({
           id: i.x.id,
           c: [
-            { v: fmtDate(i.x.d), mono: true, sort: +i.x.d },
-            { v: i.x.id, mono: true, s: i.x.pr },
+            { v: fmtDate(i.x.d), sort: +i.x.d },
+            { v: i.x.id, id: true, s: i.x.pr },
             { v: i.x.cl, small: true },
             { v: hh(i.h), mono: true, tone: 'warn', sort: i.h },
             { v: hh(i.c), mono: true, tone: 'gr', sort: i.c },

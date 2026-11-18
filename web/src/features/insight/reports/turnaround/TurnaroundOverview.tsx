@@ -166,8 +166,8 @@ export function TurnaroundOverview({
           return {
             id: x.id,
             c: [
-              { v: fmtDate(x.d), mono: true, sort: +x.d },
-              { v: x.id, mono: true, s: `${x.cl} · ${x.pr}` },
+              { v: fmtDate(x.d), sort: +x.d },
+              { v: x.id, id: true, s: `${x.cl} · ${x.pr}` },
               { v: `${x.slaH}h`, mono: true, sort: x.slaH },
               { v: hh(x.hrs), mono: true, tone: 'bad', sort: x.hrs },
               { v: `+${hh(x.hrs - x.slaH)}`, mono: true, tone: 'warn', sort: x.hrs - x.slaH },

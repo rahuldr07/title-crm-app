@@ -49,7 +49,7 @@ export function OrderNotesTab({ note, notes, onNote, onPost, locked }: Props) {
             title={n.by}
             detail={<span className={n.defect ? 'text-destructive-strong' : undefined}>{n.text}</span>}
             right={
-              <span className="font-mono tabular-nums text-13">
+              <span className="tabular-nums text-13">
                 {fmtDT(n.at)} <Zone z={TZ} />
               </span>
             }

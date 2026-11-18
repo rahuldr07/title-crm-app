@@ -12,11 +12,13 @@ import { KeyValues } from '@/shared/ui/DetailList'
 import { Peek } from '@/shared/ui/Peek'
 import { Zone } from '@/shared/ui/Zone'
 import { fmtDT, toIst } from '@/shared/lib/format'
+import { dueNote } from './dueNote'
 
 export function OrderPeek({ order, onClose, onOpen, onAssign }: { order: Order | undefined; onClose: () => void; onOpen: (id: string) => void; onAssign?: ((id: string) => void) | undefined }) {
   const stageName = useStageName()
   const products = useProducts()
   const gaps = order ? ASSIGN_STAGES.filter((s) => !order.a[s]) : []
+  const note = order ? dueNote(order, stageName) : undefined
   return order ? (
     <Peek
       open
@@ -39,7 +41,7 @@ export function OrderPeek({ order, onClose, onOpen, onAssign }: { order: Order |
         rows={[
           ...(order.prop ? [] : ([['Address', 'No address on file']] as [string, string][])),
           ['Status', <Status code={order.stt} />],
-          ['Due', <span className="grid gap-1"><Due at={order.due} sent={deliveryOf(order)} standing={standingOf(order)} zone="ET" /><span className="text-13">{fmtDT(toIst(order.due))} <Zone z="IST" /></span></span>],
+          ['Due', <span className="grid gap-1"><Due at={order.due} sent={deliveryOf(order)} standing={standingOf(order)} zone="ET" /><span className="text-13 tabular-nums">{fmtDT(toIst(order.due))} <Zone z="IST" /></span>{note ? <span className="text-13">{note}</span> : null}</span>],
           ...(order.srv
             ? order.srv.stages.map((s): [string, ReactNode] => [
                 s.name,

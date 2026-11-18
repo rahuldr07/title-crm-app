@@ -100,7 +100,7 @@ export function leaveRow(l: Leave, x: LeaveRowContext): DataRow {
     c: x.mine
       ? [
           type,
-          { v: leaveSpan(l), mono: true, small: true, sort: +l.from },
+          { v: leaveSpan(l), small: true, sort: +l.from },
           { v: l.reason, small: true },
           { v: l.days, mono: true },
           {

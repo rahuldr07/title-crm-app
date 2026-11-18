@@ -96,7 +96,7 @@ export function ClientRates({ clientId, clientName }: { clientId: string; client
               return { v: label, chip: kind }
             })(),
             { v: r.client_id ? clientName : 'Every client' },
-            { v: fmtDate(parseIso(r.effective_from)), mono: true, sort: r.effective_from },
+            { v: fmtDate(parseIso(r.effective_from)), sort: r.effective_from },
             { v: usd(r.amount), mono: true },
             { v: `+${usd(r.priority_surcharge)}`, mono: true },
             { v: `+${usd(r.rush_surcharge)}`, mono: true },

@@ -59,7 +59,7 @@ export function ServerCostsTab({ uuid, order, fee }: { uuid: string; order: stri
         rows={costs.map((c) => ({
           id: c.id,
           c: [
-            { v: fmtDate(etWall(c.created_at)), mono: true, sort: +etWall(c.created_at) },
+            { v: fmtDate(etWall(c.created_at)), sort: +etWall(c.created_at) },
             { v: c.description },
             { v: usd(c.amount), mono: true, sort: Number(c.amount) },
             {

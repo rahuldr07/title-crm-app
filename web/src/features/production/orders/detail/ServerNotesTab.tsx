@@ -72,7 +72,7 @@ export function ServerNotesTab({ uuid, order, locked = null }: { uuid: string; o
               detail={n.body}
               right={
                 <span className="flex items-center gap-3">
-                  <span className="font-mono tabular-nums text-13">
+                  <span className="tabular-nums text-13">
                     {fmtDT(etWall(n.created_at))} <Zone z="ET" />
                   </span>
                   {n.author_id === account?.account_id ? (

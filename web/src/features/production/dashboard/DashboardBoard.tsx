@@ -47,7 +47,7 @@ export function DashboardBoard({
     c: [
       {
         v: o.id,
-        mono: true,
+        id: true,
         s: (
           <>
             {o.cl} · <abbr title={products.find((p) => p.id === o.pr)?.n ?? o.pr}>{o.pr}</abbr>
@@ -58,7 +58,7 @@ export function DashboardBoard({
         ? { v: whoName(ownerOf(o)), sort: whoName(ownerOf(o)) }
         : { raw: <span className="text-muted-foreground">Nobody yet</span>, sort: '~' },
       { raw: <Status code={o.stt} />, sort: st(o.stt) },
-      { raw: <Due at={o.due} sent={sent} standing={standingOf(o)} zone="ET" />, sort: +o.due },
+      { raw: <Due bare at={o.due} sent={sent} standing={standingOf(o)} zone="ET" />, sort: +o.due },
       {
         raw: (
           <>
@@ -84,7 +84,7 @@ export function DashboardBoard({
           { l: 'Order', w: 130, f: 0, card: 'primary' },
           { l: 'Working on it', f: 1.4, card: 'secondary' },
           { l: 'Stage', w: 150, f: 0, card: 'secondary' },
-          { l: 'Due', w: 190, f: 0, card: 'secondary' },
+          { l: 'Due (ET)', w: 150, f: 0, card: 'secondary' },
           { l: 'Age in stage', w: 130, f: 0, hideBelow: 'lg' },
         ]}
         rows={rows}

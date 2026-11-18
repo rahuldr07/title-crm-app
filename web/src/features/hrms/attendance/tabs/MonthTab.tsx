@@ -130,7 +130,7 @@ export function MonthTab({
             rows={punchRows(clock.punches).map(({ l, id, day }) => ({
               id,
               c: [
-                { v: fmtUsDate(l.d), mono: true, small: true, sort: day },
+                { v: fmtUsDate(l.d), small: true, sort: day },
                 { v: whoName(l.who), small: true },
                 {
                   raw: (

@@ -28,7 +28,7 @@ export function PettyLedger({ rows, cfg, onAdd }: { rows: LedgerRow[]; cfg: Pett
           return {
             id: e.id,
             c: [
-              { v: fmtDate(e.d), mono: true, small: true, sort: +e.d },
+              { v: fmtDate(e.d), small: true, sort: +e.d },
               {
                 v: e.what,
                 small: true,

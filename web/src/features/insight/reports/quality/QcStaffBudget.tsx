@@ -78,8 +78,8 @@ export function QcStaffBudget({ t }: { t: StageWork }) {
               .map((x, i) => ({
                 id: `${x.d.id}-${x.st}-${i}`,
                 c: [
-                  { v: fmtDate(x.d.d), mono: true, sort: +x.d.d },
-                  { v: x.d.id, mono: true, s: `${x.d.cl} · ${x.d.pr}` },
+                  { v: fmtDate(x.d.d), sort: +x.d.d },
+                  { v: x.d.id, id: true, s: `${x.d.cl} · ${x.d.pr}` },
                   { v: stageName(x.st), small: true },
                   { v: hh(x.h), mono: true, tone: 'warn', sort: x.h },
                   {

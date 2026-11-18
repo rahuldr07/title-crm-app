@@ -37,7 +37,7 @@ export function WorkButton({ order, stage }: { order: Order; stage: string }) {
     <span className="inline-flex flex-col items-start gap-1">
       {choice.since ? (
         <Btn variant="outline" size="sm" busy={busy} aria-label={`Pause work on ${order.id}`} onClick={() => run(writes.pause)}>
-          Pause · <span className="font-mono tabular-nums">{spanText(wallNow().getTime() - choice.since.getTime())}</span>
+          Pause · <span className="tabular-nums">{spanText(wallNow().getTime() - choice.since.getTime())}</span>
         </Btn>
       ) : (
         <Btn size="sm" busy={busy} aria-label={`Start work on ${order.id}`} disabled={!!choice.why} why={choice.why ?? ''} onClick={() => run(writes.start)}>

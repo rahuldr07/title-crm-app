@@ -252,7 +252,7 @@ sits on it; `--band` and `--band-line` for the panel
 head, the choice card, `.tf-sum` and the board column head (the DataTable header no longer reads
 them: it is `--card` with one `--border` line, no column dividers and no `#` column, and a
 `--shadow-sm` appears under it only while rows scroll beneath it, via `data-lifted` from
-`useHeadLifted`); and `--field-h` (42 px) for the height of an input, a
+`useHeadLifted`, cast once by the wrap's `::before` strip and never per cell, so it draws no column seams); and `--field-h` (42 px) for the height of an input, a
 select trigger and an input group. Field borders stay on `--input`. The Commitment report is held
 to its old look: `page(load, 'classic')` in `src/app/router.tsx` wraps `/commitment` in
 `data-look="classic"`, and every new kit rule that sets a colour, fill or border ends in
@@ -271,6 +271,27 @@ there must render through a portal. `is-late` marks a late row or card with a fa
 no coloured stripe is drawn on any left or top edge anywhere, and the lateness itself is the
 `Late · 3h 20m` pill (`LateChip`, from `dueMeta`'s `late`) in the Due cell, so it is text and not
 colour alone; `is-flagged` is only the `--alert-surface` fill. A row opts into `is-late` itself.
+
+**One fact per cell (the owner's UI bar, 18 Nov 2026).** `Due` says one thing first, the time left or
+the `Late · 3h` pill, with the date and time as its one quiet line; `bare` drops the zone chip where
+the column header carries it (`Due (ET)`), and `note` puts a shortfall ("Short 16.8h for the stages
+left") in its tooltip, which the order peek and the order page repeat in full. `Status` is one calm
+pill, a soft fill of the status colour with a 6 px dot (a small mark for paused, sent and cancelled),
+and no numbered circle. `Owners` shows the avatars of the stages that are held and the word
+"Unassigned" when nobody holds the stage the order is on (`Owner.now`) or no stage is held; no empty
+circle is drawn. An `abbr` keeps its tooltip and has no dotted underline. Row tools that are not the
+row's own action (copy, quick look) sit in `tf-reveal`, shown on row hover, focus and keyboard
+focus, and left out on a touch pointer, where the row opens the record. A table row is 44 px with one
+line and about 56 px with two (40 and 52 when compact), the pinned column's divider shows only while
+the table is scrolled sideways (`data-scrolled`, set by `useMoreRight`), and a cell's first lines
+share a baseline because every primary line is 14 px and every sub-line 13 px. A value that is only
+read is text: `Facts` and `Fact` (`src/shared/ui/Facts.tsx`, a label over its value, "—" or the
+`none` words when empty) and `ReadOnly` inside a `Field`; never a disabled input. The order's Details
+tab reads as `Facts` and becomes inputs under **Edit details**. A page head shows one primary button
+and at most three in all; the rest go in `PageHead`'s `more` (`RowAction[]`, a ⋯ menu). A card is
+padded 20 px (`Card padded`, `CardBody`), and `Card`'s `top` and `bottom` between 11 and 24 snap to
+the 24 px section gap (`sectionGap()` in `style.ts`). Every card-like surface has 12 px on all four
+corners, the band's KPI strip included.
 
 ## 3. Two data paths, and the screens are on the seed one
 
@@ -519,7 +540,9 @@ state (a disabled control at `--disabled-opacity`, a zero-count chip) — that
 is a different signal from a text colour.
 
 The faces are **Manrope** (variable, 200–800) for everything and **IBM Plex
-Mono** (400, 500, 600) for figures, ids, times and codes, vendored under
+Mono** (400, 500, 600) only where digits line up in a column of figures: money, counts and codes
+(`Cell.mono`, a `num` column). Dates, times, zones and the clock are Manrope with tabular numerals,
+and an order number is Manrope semibold (`Cell.id`). Both are vendored under
 [`src/styles/fonts/`](src/styles/fonts) (OFL, `LICENSE.txt`) rather than
 fetched, so there is no third-party request at first paint and no `<link>` in
 `index.html` to keep in step. Neither face carries the rupee sign, so each has
@@ -862,7 +885,7 @@ A module imports only from its own layer or the ones below it.
   with a pill or search active, the empty row also offers "Clear filters". A table whose
   default pill is not All passes it as `homePill` (Orders opens on Open, from
   `ORDER_PILLS` in `src/domain/orders/ordersFilter.ts`), so that pill shows no "Clear all".
-  Beyond `raw` for a rich cell there are `Cell.tone` and `small`, `DataRow.label`
+  Beyond `raw` for a rich cell there are `Cell.tone`, `small`, `mono` (a figure) and `id` (an order number), `DataRow.label`
   (a clickable row's accessible name) and `className`, `footer` (one node per
   column, a totals row on every page), `below` (a last row, such as "Show N
   more"), `frame={false}`

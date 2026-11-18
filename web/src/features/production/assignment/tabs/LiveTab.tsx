@@ -51,7 +51,7 @@ export function LiveTab({
     id: o.id,
     onClick: () => showTrace(o),
     c: [
-      { v: o.id, mono: true, s: o.cl },
+      { v: o.id, id: true, s: o.cl },
       { raw: <span className="font-mono tabular-nums whitespace-nowrap">{fmtHour12(o.hr)} <Zone z={TZ} /></span>, sort: o.hr },
       { v: o.pr },
       { v: o.st, mono: true },

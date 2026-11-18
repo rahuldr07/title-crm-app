@@ -62,8 +62,8 @@ export function RatingsTable({
           return {
             id: `${x.order}-${x.stage}-${i}`,
             c: [
-              { v: fmtDate(x.d), mono: true, sort: +x.d },
-              { v: x.order, mono: true, s: `${x.cl} · ${x.pr}` },
+              { v: fmtDate(x.d), sort: +x.d },
+              { v: x.order, id: true, s: `${x.cl} · ${x.pr}` },
               { raw: <div className="text-13">{stageName(x.stage)}</div>, sort: stageName(x.stage) },
               { raw: <Marks x={x} legend={legend} />, sort: x.acc + x.comp + x.fmt },
               {

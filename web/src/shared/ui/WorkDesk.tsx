@@ -68,7 +68,7 @@ export function WorkDesk({ othersOnly = false, title }: { othersOnly?: boolean; 
                 ? {
                     raw: (
                       <span className="grid gap-0.5">
-                        <span className="inline-flex items-center gap-1 whitespace-nowrap font-mono tabular-nums">
+                        <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums">
                           {w.number}
                           <CopyButton value={w.number} what="order number" />
                           <span className="font-sans text-13">· {stageLabel(w.stage)}</span>

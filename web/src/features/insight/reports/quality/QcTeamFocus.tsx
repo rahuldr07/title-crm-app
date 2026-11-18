@@ -90,8 +90,8 @@ export function QcTeamFocus({
               return {
                 id: x.id,
                 c: [
-                  { v: fmtDate(x.d), mono: true, sort: +x.d },
-                  { v: x.id, mono: true, s: x.pr },
+                  { v: fmtDate(x.d), sort: +x.d },
+                  { v: x.id, id: true, s: x.pr },
                   { v: x.cl, small: true },
                   { v: `${x.slaH}h`, mono: true, sort: x.slaH },
                   { v: hh(x.hrs), mono: true, tone: x.late ? 'bad' : 'ok', sort: x.hrs },
@@ -188,8 +188,8 @@ export function QcTeamFocus({
             .map((g, i) => ({
               id: `${g.d.id}-${g.st}-${i}`,
               c: [
-                { v: fmtDate(g.d.d), mono: true, sort: +g.d.d },
-                { v: g.d.id, mono: true, s: g.d.pr },
+                { v: fmtDate(g.d.d), sort: +g.d.d },
+                { v: g.d.id, id: true, s: g.d.pr },
                 { v: g.d.cl, small: true },
                 { v: stageName(g.st), small: true },
                 { v: g.who, small: true },
@@ -301,8 +301,8 @@ export function QcTeamFocus({
         rows={list.map((x, i) => ({
           id: `${x.order}-${i}`,
           c: [
-            { v: fmtDate(x.d), mono: true, sort: +x.d },
-            { v: x.order, mono: true, s: `${x.cl} · ${x.pr}` },
+            { v: fmtDate(x.d), sort: +x.d },
+            { v: x.order, id: true, s: `${x.cl} · ${x.pr}` },
             {
               raw: (
                 <>

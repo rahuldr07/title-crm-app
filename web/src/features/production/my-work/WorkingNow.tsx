@@ -13,7 +13,7 @@ export function WorkingNow({ order, stage, checkpoint, onOpen }: { order: Order;
         <div className="tf-now">
           <div className="tf-now__main">
             <span className="tf-eyebrow">Working now</span>
-            <div className="tf-now__order font-mono">{order.id}</div>
+            <div className="tf-now__order">{order.id}</div>
             <div>{[order.prop, order.co, order.st].filter(Boolean).join(', ') || '—'}</div>
           </div>
           <dl className="tf-now__facts">

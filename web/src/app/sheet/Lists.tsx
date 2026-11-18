@@ -38,7 +38,7 @@ export function Tables() {
       k: orderState(o),
       label: `Order ${o.id}`,
       c: [
-        { v: o.id, mono: true, s: o.cl },
+        { v: o.id, id: true, s: o.cl },
         { v: o.pr },
         { v: o.prop, s: [o.co, o.st].filter(Boolean).join(', ') },
         { raw: <Status code={o.stt} />, sort: o.stt },

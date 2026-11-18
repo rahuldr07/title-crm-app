@@ -31,7 +31,7 @@ export function MyQueue({ open, done }: { open: DayLoad['items']; done: number }
       ...(cp?.behind ? { className: 'is-late' } : {}),
       onClick: openOrder,
       c: [
-        { v: o.id, mono: true, s: <>arrived {fmtHour12(hr)} <Zone z="ET" /></> },
+        { v: o.id, id: true, s: <>arrived {fmtHour12(hr)} <Zone z="ET" /></> },
         { v: o.cl, s: o.pr },
         {
           v: stageName(stage),
@@ -46,7 +46,7 @@ export function MyQueue({ open, done }: { open: DayLoad['items']; done: number }
           ),
           sort: o.co ? `${o.co}, ${o.st}` : undefined,
         },
-        { raw: <Due at={due} sent={sent} zone="ET" />, sort: +due },
+        { raw: <Due bare at={due} sent={sent} zone="ET" />, sort: +due },
         {
           raw: (
             <Btn variant="outline" size="sm" className="max-[821px]:min-h-11" onClick={openOrder}>
@@ -84,7 +84,7 @@ export function MyQueue({ open, done }: { open: DayLoad['items']; done: number }
           { l: 'Client', w: 120, f: 0, hideBelow: 'md' },
           { l: 'Your stage', w: 170, f: 0, card: 'secondary' },
           { l: 'Property', hideBelow: 'sm' },
-          { l: 'Due', w: 150, f: 0, card: 'secondary' },
+          { l: 'Due (ET)', w: 150, f: 0, card: 'secondary' },
           { l: 'Open', w: 110, f: 0, pin: 'end', sort: false },
         ]}
         rows={rows}

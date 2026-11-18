@@ -276,8 +276,8 @@ function LeadDetail() {
             <KeyValues
               rows={[
                 ...(can('pricing') ? [['Deal value', lead.deal ? <span className="font-mono tabular-nums">{money(lead.deal)}</span> : '—'] satisfies [ReactNode, ReactNode]] : []),
-                ['First contact', <span className="font-mono tabular-nums">{firstContact ? fmtDate(firstContact) : '—'}</span>],
-                ['Last contact', <span className="font-mono tabular-nums">{fmtDate(lastTouch(lead))}</span>],
+                ['First contact', <span className="tabular-nums">{firstContact ? fmtDate(firstContact) : '—'}</span>],
+                ['Last contact', <span className="tabular-nums">{fmtDate(lastTouch(lead))}</span>],
               ]}
             />
             <Btn variant="outline" size="sm" className="w-full mt-3" onClick={editLead}>

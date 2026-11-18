@@ -26,7 +26,7 @@ export function WorkingLine({ o }: { o: Order }) {
       {marked?.workingSince ? (
         <span>
           <b>{who}</b> {who === 'You' ? 'are' : 'is'} working on {marked.name} since {istClock(marked.workingSince)} <Zone z="IST" />
-          {who === 'You' ? null : <span className="font-mono tabular-nums"> · {spanText(wallNow().getTime() - marked.workingSince.getTime())}</span>}
+          {who === 'You' ? null : <span className="tabular-nums"> · {spanText(wallNow().getTime() - marked.workingSince.getTime())}</span>}
         </span>
       ) : (
         <span>Nobody has started {current?.name ?? 'this stage'} yet.</span>

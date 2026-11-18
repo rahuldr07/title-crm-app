@@ -86,7 +86,7 @@ export function OrderDocumentsTab({ orderId, docs, notBuilt, locked }: Props) {
               ? [
                   { v: d.kind, s: <span className="font-mono tabular-nums">{d.bookPage || 'no book/page'}</span> },
                   extraction(d),
-                  { v: d.recorded ? fmtUsDate(d.recorded) : '—', s: <span className="font-mono tabular-nums">{d.instrument || 'no instrument no'}</span>, mono: true, sort: recordedSort(d.recorded) },
+                  { v: d.recorded ? fmtUsDate(d.recorded) : '—', s: <span className="font-mono tabular-nums">{d.instrument || 'no instrument no'}</span>, sort: recordedSort(d.recorded) },
                   image(d),
                 ]
               : [

@@ -15,7 +15,7 @@ function CardDue({ o }: { o: Order }) {
   const { tone, rel } = dueMeta(o.due, deliveryOf(o), standingOf(o))
   return (
     <span className={`tf-due tf-due--${tone}`}>
-      <span className="flex flex-wrap items-center gap-x-1 font-mono tabular-nums">
+      <span className="flex flex-wrap items-center gap-x-1 tabular-nums">
         <span>{cardDay(o.due, now())}</span>
         <span>{fmtTime(o.due)}</span>
         <Zone z="ET" />
@@ -47,7 +47,7 @@ export function OrdersBoard({ orders, onOpen }: { orders: readonly Order[]; onOp
       moved={(o, to) => ({ title: `Moved to ${statusName(to, statuses)}`, rec: o.id })}
       renderCard={(o) => (
         <>
-          <LinkButton className="justify-start font-mono font-bold tabular-nums" label={`Open order ${o.id}`} onClick={() => onOpen(o.id)}>
+          <LinkButton className="justify-start font-semibold tabular-nums" label={`Open order ${o.id}`} onClick={() => onOpen(o.id)}>
             {o.id}
           </LinkButton>
           <span className="text-13">{o.prop || 'No address on file'}</span>

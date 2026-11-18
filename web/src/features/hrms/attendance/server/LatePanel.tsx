@@ -45,10 +45,10 @@ export function LatePanel() {
   const rows: DataRow[] = late.data.map((x) => ({
     id: `${x.staff_member_id}-${x.work_on}`,
     c: [
-      { v: dayLabel(x.work_on), mono: true },
+      { v: dayLabel(x.work_on) },
       { v: x.full_name },
       { v: x.shift_name ?? '—', s: x.due ? `due ${x.due}` : undefined },
-      { v: `${istClock(x.arrived)} ${zoneLabel()}`, mono: true },
+      { v: `${istClock(x.arrived)} ${zoneLabel()}` },
       { v: `${x.late_minutes} min`, mono: true, tone: x.late_minutes > 30 ? 'bad' : 'warn' },
       {
         raw: x.reason ? (

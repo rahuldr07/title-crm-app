@@ -8,6 +8,7 @@ export function useMoreRight(box: RefObject<HTMLElement | null>, watch: unknown)
     const check = () => {
       const pin = el.querySelector<HTMLElement>(':scope > table > thead .tf-cell-pin')
       if (pin) el.parentElement?.style.setProperty('--pin-w', `${pin.offsetWidth}px`)
+      el.parentElement?.toggleAttribute('data-scrolled', el.scrollLeft > 0)
       setMore(el.scrollLeft + el.clientWidth < el.scrollWidth - 2)
     }
     check()

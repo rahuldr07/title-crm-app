@@ -33,7 +33,8 @@ import { US_STATES } from '@/data/catalog'
 import { TZ, fmtDT, fmtDate, isDate, iso, parseIso } from '@/shared/lib/format'
 import { deliveryOf, isOpen, orderState, standingOf } from '@/domain/orders/orderState'
 import { routeNeeds } from '@/domain/auth/permissions'
-import { hh, orderAtRisk, orderPlan } from '@/domain/assignment/sla'
+import { curStageOf } from '@/domain/assignment/sla'
+import { dueNote } from './dueNote'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
 import { whoName, useStaff, findPerson } from '@/domain/people/roster'
 import { statusName, useStatuses } from '@/domain/company/statuses'
@@ -117,8 +118,8 @@ export default function Orders() {
   const peek = (id: string) => navigate({ to: '/orders', search: (prev: OrdersView) => ({ ...prev, peek: id }), replace: true })
 
   const rows: DataRow[] = useMemo(() => byDue(base).map((o) => {
-    const plan = o.srv ? null : orderPlan(o)
     const gaps = waitingOn(o).length
+    const stageNow = curStageOf(o)
     return {
       id: o.id,
       k: keysOf.get(o.id) ?? pillKeys(o),
@@ -131,10 +132,18 @@ export default function Orders() {
           v: (
             <span className="inline-flex items-center gap-1">
               {o.id}
-              <CopyButton value={o.id} what="order number" />
+              <span className="tf-reveal">
+                <CopyButton value={o.id} what="order number" />
+                <IconButton size="icon" className="h-7 w-7 min-w-7" label={`Quick look at order ${o.id}`} onClick={() => peek(o.id)}>
+                  <Glyph>
+                    <path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8Z" />
+                    <circle cx="8" cy="8" r="2" />
+                  </Glyph>
+                </IconButton>
+              </span>
             </span>
           ),
-          mono: true,
+          id: true,
           sort: o.id,
           s: (
             <>
@@ -146,20 +155,7 @@ export default function Orders() {
         { raw: <Status code={o.stt} />, sort: st(o.stt) },
         {
           sort: +o.due,
-          raw: (
-            <>
-              <Due at={o.due} sent={deliveryOf(o)} standing={standingOf(o)} zone="ET" />
-              {o.srv ? (
-                o.srv.slaStanding === 'at_risk' ? <div className="tf-cell-sub text-warning-strong">at risk of missing its deadline</div> : null
-              ) : plan && orderAtRisk(o) ? (
-                <div className="tf-cell-sub text-destructive-strong">short {hh(plan.short)} for the stages left</div>
-              ) : plan?.behind ? (
-                <div className="tf-cell-sub text-warning-strong">
-                  behind its {stageName(plan?.rows.find((r) => r.behind)?.stage ?? '')} checkpoint
-                </div>
-              ) : null}
-            </>
-          ),
+          raw: <Due bare at={o.due} sent={deliveryOf(o)} standing={standingOf(o)} zone="ET" note={dueNote(o, stageName)} />,
         },
         {
           sort: o.srv ? undefined : gaps,
@@ -168,6 +164,7 @@ export default function Orders() {
               stages={o.srv.stages.map((s) => ({
                 name: s.assigneeName ?? null,
                 conflict: false,
+                now: s.status !== 'finished' && o.srv?.stages.find((x) => x.status !== 'finished') === s,
                 title: `${s.name}: ${s.assigneeName ?? 'unassigned'}${s.workingSince ? ' — working on it now' : ''}`,
                 onOpen: undefined,
               }))}
@@ -179,6 +176,7 @@ export default function Orders() {
                 const person = a ? findPerson(roster, a) : undefined
                 return {
                   name: a ? whoName(a) : null,
+                  now: s === stageNow,
                   conflict: !!person?.conflict && (s === 'Typing' || s === 'Typing QC'),
                   title: a
                     ? `${stageName(s)}: ${whoName(a)}${person?.conflict && (s === 'Typing' || s === 'Typing QC') ? ' — also set to QC their own typing (self-review, which assignment blocks)' : ''} — open their profile`
@@ -187,16 +185,6 @@ export default function Orders() {
                 }
               })}
             />
-          ),
-        },
-        {
-          raw: (
-            <IconButton size="icon" label={`Quick look at order ${o.id}`} onClick={() => peek(o.id)}>
-              <Glyph>
-                <path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8Z" />
-                <circle cx="8" cy="8" r="2" />
-              </Glyph>
-            </IconButton>
           ),
         },
       ],
@@ -402,12 +390,11 @@ export default function Orders() {
         onClear={parts.length ? clearFilters : undefined}
         pills={pills}
         cols={[
-          { l: 'Order', w: 120, card: 'primary' },
+          { l: 'Order', w: 160, card: 'primary' },
           { l: 'Property', w: 140, f: 1.4, card: 'secondary' },
           { l: 'Stage', w: 120, card: 'secondary' },
-          { l: 'Due', w: 180, card: 'secondary' },
+          { l: `Due (${TZ})`, w: 150, card: 'secondary' },
           { l: 'Owners', w: 160, hideBelow: 'md' },
-          { l: '', w: 44, pin: 'end', sort: false, card: 'hide' },
         ]}
         rows={rows}
         page={(Number(view.p) || 1) - 1}

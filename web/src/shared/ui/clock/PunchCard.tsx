@@ -58,7 +58,7 @@ export function PunchCard({ extra }: { extra?: ReactNode }) {
               <div className="mt-2 text-13">{dayLine(t.day)}</div>
               {t.punches.map((p) => (
                 <div className="mt-1 text-13" key={p.id}>
-                  {p.direction === 'in' ? 'In' : 'Out'} at <b className="font-mono tabular-nums">{punchAt(p)} {zoneLabel()}</b>
+                  {p.direction === 'in' ? 'In' : 'Out'} at <b className="tabular-nums">{punchAt(p)} {zoneLabel()}</b>
                   {p.located ? '' : ' · no location'}
                   {flagText(p) ? <span className="text-warning-strong"> · {flagText(p)}</span> : null}
                 </div>

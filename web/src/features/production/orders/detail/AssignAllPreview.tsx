@@ -12,7 +12,7 @@ export function AssignAllPreview({ orderId, plan, over }: { orderId: string; pla
   return (
     <>
       <Note size="body">
-        {open.length} open on <b className="font-mono tabular-nums">{orderId}</b>, each to the eligible person with the most room.
+        {open.length} open on <b className="font-semibold tabular-nums">{orderId}</b>, each to the eligible person with the most room.
       </Note>
       <List>
         {preview.map(({ stage, person }) => (

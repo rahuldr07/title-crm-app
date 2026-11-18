@@ -2,7 +2,7 @@ import { useId, useState } from 'react'
 import { now } from '@/shared/lib/clock'
 import { cn } from '@/shared/lib/cn'
 import { currentDateFormat, fmtDate, iso, isDate, midnight, parseDate, toIst, TZ2, type TZ } from '@/shared/lib/format'
-import { monoFace, useBound, useName } from './binding'
+import { useBound, useName } from './binding'
 import type { Named } from './naming'
 import { Calendar } from './primitives/calendar'
 import { Zone as ZoneMark } from './Zone'
@@ -76,7 +76,7 @@ export function DatePicker({ label, field, zone, value, onChange, min, max, id, 
           <span className={cn('relative min-w-0 flex-1', bar && 'min-w-(--control-w-sm)', className)}>
             <InputBox
               ref={bound?.ref}
-              className={cn(monoFace, 'pr-[5rem]')}
+              className={cn('tabular-nums', 'pr-[5rem]')}
               autoComplete="off"
               placeholder={placeholder ?? currentDateFormat()}
               disabled={disabled}

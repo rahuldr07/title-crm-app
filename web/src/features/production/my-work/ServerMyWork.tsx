@@ -136,7 +136,7 @@ export function ServerMyWork() {
                         <CopyButton value={i.number} what="order number" />
                       </span>
                     ),
-                    mono: true,
+                    id: true,
                     sort: i.number,
                   },
                   { v: STAGE_LABEL[i.stage], s: statusWords(i.order_status) === STAGE_LABEL[i.stage] ? undefined : `order at ${statusWords(i.order_status)}`, sort: i.stage },

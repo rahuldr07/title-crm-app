@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
-import { spaced, type Space } from './style'
+import { sectionGap, spaced, type Space } from './style'
 
 export function Card({
   children,
@@ -17,7 +17,7 @@ export function Card({
   id?: string
 }) {
   return (
-    <div id={id} className={cn('tf-panel', padded && 'p-4', className)} style={spaced(s, style)}>
+    <div id={id} className={cn('tf-panel', padded && 'tf-panel--pad', className)} style={spaced(sectionGap(s), style)}>
       {children}
     </div>
   )

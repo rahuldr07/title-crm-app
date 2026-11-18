@@ -22,11 +22,11 @@ export function FinishedToday({ finished, done }: { finished: DayLoad['items']; 
               icon={<span className="text-success-strong">✓</span>}
               title={
                 <span className="text-13 font-normal">
-                  <span className="font-mono font-semibold tabular-nums">{i.o.id}</span> · {stageName(i.stage)} · {i.o.cl} · {i.o.pr}
+                  <span className="font-semibold tabular-nums">{i.o.id}</span> · {stageName(i.stage)} · {i.o.cl} · {i.o.pr}
                 </span>
               }
               right={
-                <span className="font-mono tabular-nums text-13">
+                <span className="tabular-nums text-13">
                   {fmtHour12(i.hr)} <Zone z="ET" />
                 </span>
               }

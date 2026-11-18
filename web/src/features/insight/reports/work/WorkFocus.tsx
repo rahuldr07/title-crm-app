@@ -92,7 +92,7 @@ export function WorkFocus({
                   rows={list.map((e, i) => ({
                     id: `${e.o.id}-${e.stage}-${i}`,
                     c: [
-                      { v: e.o.id, mono: true, s: e.o.pr },
+                      { v: e.o.id, id: true, s: e.o.pr },
                       { v: stageName(e.stage), small: true },
                       { v: e.o.cl, small: true },
                       { v: e.t, small: true },
@@ -261,8 +261,8 @@ function TaskGroup({ group, mode, tasks }: { group: string; mode: 'dept' | 'staf
         rows={tasks.map((a, i) => ({
           id: `${a.o.id}-${a.stage}-${i}`,
           c: [
-            { v: fmtHour(a.hr), mono: true, sort: a.hr },
-            { v: a.o.id, mono: true, s: a.o.pr },
+            { v: fmtHour(a.hr), sort: a.hr },
+            { v: a.o.id, id: true, s: a.o.pr },
             { v: a.o.cl, small: true },
             { v: mode === 'dept' ? whoName(a.who) : stageName(a.stage), small: true },
             a.fin ? { v: 'Completed', chip: 'v' } : { v: 'On their desk', chip: 'r' },
