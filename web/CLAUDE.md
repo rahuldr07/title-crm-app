@@ -178,7 +178,11 @@ not checked there; a utility on a token is the way to style a one-off.
 seen as a control or surface (button, input, trigger, tab, card, panel, table, menu, popover,
 dialog, toast), 6 px (`xs`/`sm`) for small things inside them (checkbox, tag, kbd, add-on, menu
 item, focus outline) and `full` for pills, avatars, count badges and switches. The classic
-wrapper pins the old sizes in `tokens.css`. **Shadows are five**:
+wrapper pins the old sizes in `tokens.css`, and `[data-look="classic"] :is(.tf-zone, .tf-option, .tf-menu__item)` keeps
+their old step (the rule moved them to 6 px). A portalled popup, menu, tooltip or dialog escapes the wrapper, so the primitives
+read `useLook()` (`shared/ui/look.ts`, provided by `page(load, 'classic')`) and set `data-look` on
+their content. The one corner off the three sizes is `.tf-panel__head`'s 11 px (the panel's 12 px
+minus its 1 px border), which draws as 12 px. **Shadows are five**:
 `--shadow-xs` (at rest: the kit's panels, metric tiles and buttons),
 `--shadow-sm`, `--shadow-md`, `--shadow-lg` (raised over the page: menu,
 popover, tooltip) and `--shadow-xl` (dialog and sheet) — `shadow-xs` …
@@ -255,7 +259,7 @@ place the guard is not in `kit.css` is the button primitive's `pill` variant
 (`shared/ui/primitives/button.tsx`), which carries `in-data-[look=classic]` and
 `not-in-data-[look=classic]` utilities for the pressed state; moving it into a kit rule would
 change the guard's bytes, so it stays. `npm run look:guard`
-(`scripts/look-guard.mjs`, against `PREVIEW_URL`) screenshots the report (2 views at 1440 and 390 px,
+(`scripts/look-guard.mjs`, against `PREVIEW_URL`) screenshots the report area, `<main>` only (2 views at 1440 and 390 px,
 in light and dark) and compares it with the baselines in `.look-guard/`; it must print "8 of 8
 unchanged". Never run it with `--save` to make it pass; save a baseline only when the report is
 meant to change. `.tf-column` (the main column) is a size container so the band can reach its

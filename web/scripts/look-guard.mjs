@@ -47,7 +47,7 @@ for (const [name, path, marker] of routes) {
       await page.evaluate((dark) => document.body.classList.toggle('dark', dark), theme === 'dark')
       await page.evaluate(() => document.fonts.ready)
       await page.waitForTimeout(500)
-      const shot = await page.screenshot({ fullPage: true, animations: 'disabled', caret: 'hide' })
+      const shot = await page.getByRole('main').screenshot({ animations: 'disabled', caret: 'hide' })
       const file = `${name}-${width}-${theme}.png`
       total++
       if (SAVE) {

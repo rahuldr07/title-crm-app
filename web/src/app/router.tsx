@@ -12,6 +12,7 @@ import { NotFound } from './NotFound'
 import { RoutePending } from './RoutePending'
 import { useDateFormat } from '@/shared/hooks/useDateFormat'
 import { safeNext } from '@/shared/lib/nextPath'
+import { LookContext } from '@/shared/ui/look'
 
 const rootRoute = createRootRoute({
   component: AppShell,
@@ -27,9 +28,11 @@ function page(load: Load, look?: 'classic') {
     useDateFormat()
     if (look) {
       return (
-        <div data-look={look} className="contents">
-          <Screen />
-        </div>
+        <LookContext.Provider value={look}>
+          <div data-look={look} className="contents">
+            <Screen />
+          </div>
+        </LookContext.Provider>
       )
     }
     return <Screen />

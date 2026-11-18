@@ -1,6 +1,7 @@
 import type { ComponentProps } from 'react'
 import { Select as SelectPrimitive } from 'radix-ui'
 import { cn } from '@/shared/lib/cn'
+import { useLook } from '@/shared/ui/look'
 
 export const Select = SelectPrimitive.Root
 
@@ -36,9 +37,10 @@ export function SelectTrigger({ className, children, ...props }: ComponentProps<
 }
 
 export function SelectContent({ children }: { children: ComponentProps<typeof SelectPrimitive.Viewport>['children'] }) {
+  const look = useLook()
   return (
     <SelectPrimitive.Portal>
-      <SelectPrimitive.Content position="popper" sideOffset={6} onEscapeKeyDown={(e) => e.stopPropagation()} className="tf-pop">
+      <SelectPrimitive.Content position="popper" sideOffset={6} data-look={look} onEscapeKeyDown={(e) => e.stopPropagation()} className="tf-pop">
         <SelectPrimitive.Viewport className="tf-listbox">{children}</SelectPrimitive.Viewport>
       </SelectPrimitive.Content>
     </SelectPrimitive.Portal>

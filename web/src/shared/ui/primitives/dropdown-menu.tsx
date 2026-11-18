@@ -1,16 +1,19 @@
 import type { ComponentProps } from 'react'
 import { DropdownMenu as Menu } from 'radix-ui'
 import { cn } from '@/shared/lib/cn'
+import { useLook } from '@/shared/ui/look'
 
 export const DropdownMenu = Menu.Root
 export const DropdownMenuTrigger = Menu.Trigger
 export const DropdownMenuRadioGroup = Menu.RadioGroup
 
 export function DropdownMenuContent({ className, ...props }: ComponentProps<typeof Menu.Content>) {
+  const look = useLook()
   return (
     <Menu.Portal>
       <Menu.Content
         data-slot="dropdown-menu-content"
+        data-look={look}
         sideOffset={6}
         align="end"
         className={cn('tf-menu z-50', className)}
