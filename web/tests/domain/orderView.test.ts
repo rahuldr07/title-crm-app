@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { WAITS, nextStep } from '@/domain/orders/nextStep'
+import { WAITS } from '@/data/workflow'
+import { nextStep } from '@/domain/orders/nextStep'
 import { moveChoices, railSteps, sectionOf, seedRated, seedServer, seedStep, stageKeyOf } from '@/features/production/orders/detail/orderView'
 
 const names: Record<string, string> = { us: 'Uma Sankar', jp: 'JP Ramesh', ak: 'Ashok S' }

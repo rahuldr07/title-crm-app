@@ -1,6 +1,7 @@
 import { fmtDT } from '@/shared/lib/format'
 import { describe, expect, it } from 'vitest'
-import { WAITS, nextStep } from '@/domain/orders/nextStep'
+import { WAITS } from '@/data/workflow'
+import { nextStep } from '@/domain/orders/nextStep'
 import { GOWTHAMI, LEAD, NAMES, NOW, OTHER, PAVAN, SATHYA, keys, orderAt, viewer } from './stepOrder'
 
 describe('nextStep for a viewer who does not hold the stage', () => {

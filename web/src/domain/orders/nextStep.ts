@@ -2,6 +2,8 @@ import type { Order, ServerStage } from '@/data/types'
 import { TZ, fmtDT, iso, pad, spanText } from '@/shared/lib/format'
 import { istClock, zoneLabel, zoneOffset } from '@/shared/lib/ist'
 import { rateChance } from '@/domain/quality/quality.map'
+import { SCALE, type WaitGrid } from '@/data/workflow'
+import { currentWorkflow, waitsAt, type WaitingStatus } from '@/domain/company/workflow'
 import { stageOfStatus, workChoice } from './orderMoves'
 
 type Stage = 'search' | 'search_qc' | 'typing' | 'typing_qc' | 'rts'
@@ -15,11 +17,10 @@ type StepAction = {
 }
 export type NextStep = { kind: StepKind; stage: Stage | null; title: string; line: string; actions: StepAction[] }
 export type Viewer = { id: string; caps: ReadonlySet<string> }
-type WaitWho = 'holder' | 'department'
-export type WaitGrid = Readonly<Partial<Record<string, Readonly<Partial<Record<string, WaitWho>>>>>>
 export type StepContext = {
   names?: ReadonlyMap<string, string>
   waits?: WaitGrid
+  statuses?: readonly WaitingStatus[]
   works?: ReadonlySet<string>
   scale?: readonly string[]
   ratingRequired?: boolean
@@ -31,16 +32,6 @@ export type StepContext = {
 const STAGES: readonly Stage[] = ['search', 'search_qc', 'typing', 'typing_qc', 'rts']
 const TITLE: Record<Stage, string> = { search: 'Search', search_qc: 'Search QC', typing: 'Typing', typing_qc: 'Typing QC', rts: 'RTS' }
 const CHECKS: Partial<Record<Stage, 'search' | 'typing'>> = { search_qc: 'search', typing_qc: 'typing' }
-const WAITING: Readonly<Record<string, string>> = {
-  hold: 'Hold',
-  doc_req: 'Doc Req',
-  fee_approval: 'Fee Approval',
-  eff_date: 'Eff Date',
-  clarification: 'Clarification',
-}
-const FIVE_BY_HOLDER: Readonly<Record<string, WaitWho>> = Object.fromEntries(Object.keys(WAITING).map((c) => [c, 'holder' as const]))
-export const WAITS: WaitGrid = { search: FIVE_BY_HOLDER, search_qc: FIVE_BY_HOLDER }
-export const SCALE: readonly string[] = ['Critical', 'Non critical', 'MIS', 'Average', 'Good']
 const NEW_YORK = 'America/New_York'
 
 const stageOf = (code: string): Stage | null => STAGES.find((s) => s === stageOfStatus(code)) ?? null
@@ -55,13 +46,10 @@ const act = (key: StepAction['key'], label: string, why: string | null = null, p
 
 const waitAct = (label: string, codes: readonly string[]): StepAction => ({ ...act('wait', label), codes })
 
-function waitCodes(stage: Stage, v: Viewer, ctx: StepContext, holds: boolean): string[] {
-  const codes = Object.keys(WAITING)
-  if (v.caps.has('orders.move')) return codes
-  const cells = ctx.waits?.[stage] ?? {}
-  const works = !!ctx.works?.has(stage)
-  return codes.filter((c) => (holds && cells[c] === 'holder') || (works && cells[c] === 'department'))
-}
+const statusesOf = (ctx: StepContext): readonly WaitingStatus[] => ctx.statuses ?? currentWorkflow().statuses
+
+const waitCodes = (stage: Stage, v: Viewer, ctx: StepContext, holds: boolean): string[] =>
+  waitsAt({ statuses: statusesOf(ctx), waits: ctx.waits ?? {} }, stage, { holds, works: !!ctx.works?.has(stage), lead: v.caps.has('orders.move') })
 
 const waitOffer = (stage: Stage, v: Viewer, ctx: StepContext, holds: boolean): StepAction[] => {
   const codes = waitCodes(stage, v, ctx, holds)
@@ -185,7 +173,7 @@ function waitingStep(o: Order, v: Viewer, ctx: StepContext): NextStep {
   return {
     kind: 'waiting',
     stage: from,
-    title: `Waiting · ${WAITING[code] ?? code}`,
+    title: `Waiting · ${statusesOf(ctx).find((s) => s.code === code)?.name ?? code}`,
     line: joinLine(`The clock is paused. It comes back to ${back}${who ? `, held by ${who}` : ''}.`, lead ? checkpointLine(row) : ''),
     actions,
   }
@@ -243,7 +231,7 @@ export function nextStep(order: Order, viewer: Viewer, now: Date, ctx: StepConte
     const line = at ? `Delivered ${timing}, ${fmtDT(at)} ${TZ}, by ${(ctx.deliveredBy ?? 'email')}` : 'Delivered'
     return { kind: 'sent', stage: null, title: 'Sent', line, actions: reopen }
   }
-  if (WAITING[code]) return waitingStep(order, viewer, ctx)
+  if (statusesOf(ctx).some((s) => s.code === code)) return waitingStep(order, viewer, ctx)
   const stage = stageOf(code)
   const row = stage ? rowOf(order, stage) : undefined
   if (stage && row?.assignee === viewer.id) return holderStep(order, stage, viewer, ctx)

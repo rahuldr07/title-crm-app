@@ -8,6 +8,7 @@ import { CLOCK, NAMING, type ClockCfg, type NamingRow } from '@/data/workflow'
 import type { Client, Dept, PayConfig, Perm, Person, Role, RoleEvent, SecondRole, Tenant } from '@/data/types'
 import { OWNER_GRANTS, TEMPLATES } from '@/domain/auth/grants'
 import type { DateFormat } from '@/shared/lib/format'
+import type { Workflow } from './workflow'
 
 export type { ClockCfg, NamingRow }
 
@@ -33,6 +34,7 @@ export interface CompanyState {
   roleLog?: RoleEvent[]
   perms: Perm[]
   tenants: Tenant[]
+  workflow?: Workflow
 }
 
 const FIRST = TENANTS[0]

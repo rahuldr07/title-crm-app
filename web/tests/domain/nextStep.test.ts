@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { SCALE, WAITS, nextStep } from '@/domain/orders/nextStep'
+import { SCALE, WAITS } from '@/data/workflow'
+import { nextStep } from '@/domain/orders/nextStep'
 import { DAMODARAN, GOWTHAMI, JP, LEAD, NAMES, NOW, OTHER, PAVAN, SATHYA, keys, orderAt, primary, viewer } from './stepOrder'
 
 describe('nextStep for the holder of a working stage', () => {
@@ -28,7 +29,7 @@ describe('nextStep for the holder of a working stage', () => {
   it('a Search holder is offered the five waits from the grid', () => {
     const s = nextStep(orderAt('search', { holder: SATHYA }), viewer(SATHYA), NOW, { waits: WAITS })
     expect(keys(s)).toEqual(['start', 'finish', 'wait'])
-    expect(s.actions.find((a) => a.key === 'wait')?.codes).toEqual(['hold', 'doc_req', 'fee_approval', 'eff_date', 'clarification'])
+    expect(s.actions.find((a) => a.key === 'wait')?.codes).toEqual(['doc_req', 'hold', 'fee_approval', 'eff_date', 'clarification'])
   })
 
   it('a Typing holder is offered no wait', () => {
@@ -37,7 +38,7 @@ describe('nextStep for the holder of a working stage', () => {
 
   it('a lead holding Typing is offered every wait', () => {
     const s = nextStep(orderAt('typing', { holder: PAVAN }), viewer(PAVAN, ['orders.move']), NOW, { waits: WAITS })
-    expect(s.actions.find((a) => a.key === 'wait')?.codes).toEqual(['hold', 'doc_req', 'fee_approval', 'eff_date', 'clarification'])
+    expect(s.actions.find((a) => a.key === 'wait')?.codes).toEqual(['doc_req', 'hold', 'fee_approval', 'eff_date', 'clarification'])
   })
 
   it('names Typing QC after Typing', () => {
@@ -73,7 +74,7 @@ describe('nextStep for a QC holder', () => {
   it('a Search QC holder is offered waits without orders.move', () => {
     const s = nextStep(orderAt('sq', { holder: JP, worked: { search: SATHYA } }), viewer(JP, ['quality.rate']), NOW, { waits: WAITS })
     expect(keys(s)).toEqual(['rate-pass', 'start', 'wait'])
-    expect(s.actions.find((a) => a.key === 'wait')?.codes).toEqual(['hold', 'doc_req', 'fee_approval', 'eff_date', 'clarification'])
+    expect(s.actions.find((a) => a.key === 'wait')?.codes).toEqual(['doc_req', 'hold', 'fee_approval', 'eff_date', 'clarification'])
   })
 
   it('a Typing QC holder is offered no wait', () => {
@@ -142,7 +143,7 @@ describe('nextStep for an order that waits', () => {
   it('the Search holder takes Fee Approval off', () => {
     const s = nextStep(orderAt('fee', { holder: SATHYA, resume: 'search' }), viewer(SATHYA), NOW, { waits: WAITS })
     expect(primary(s)).toMatchObject({ key: 'resume', label: 'It is in: resume Search' })
-    expect(s.actions.find((a) => a.key === 'wait')?.codes).toEqual(['hold', 'doc_req', 'eff_date', 'clarification'])
+    expect(s.actions.find((a) => a.key === 'wait')?.codes).toEqual(['doc_req', 'hold', 'eff_date', 'clarification'])
   })
 
   it('the Search QC holder takes Fee Approval off', () => {

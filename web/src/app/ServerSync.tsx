@@ -13,6 +13,7 @@ import { usePettyServer } from '@/domain/pettyCash/usePettyServer'
 import { useHiringServer } from '@/domain/recruitment/useHiringServer'
 import { usePayrollServer } from '@/domain/payroll/usePayrollServer'
 import { useNotificationsServer } from '@/domain/notifications/useNotificationsServer'
+import { useWorkflowServer } from '@/domain/company/useWorkflowServer'
 
 export default function ServerSync() {
   useCoverageServer()
@@ -30,5 +31,6 @@ export default function ServerSync() {
   usePettyServer()
   useHiringServer()
   usePayrollServer()
+  useWorkflowServer()
   return null
 }

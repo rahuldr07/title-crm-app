@@ -8,7 +8,7 @@ import { whoName } from '@/domain/people/roster'
 import { statusCode, statusKey } from '@/domain/clients/clients.map'
 import { orderAsEdited, orderById, type EditedOrder, type OrderActor } from './orders'
 import { sendingRefusal } from './ratings'
-import { WAITS } from './nextStep'
+import { WAITS } from '@/data/workflow'
 
 const LAST = ASSIGN_STAGES[ASSIGN_STAGES.length - 1] ?? ''
 
