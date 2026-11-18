@@ -99,7 +99,7 @@ export function DatePicker({ label, field, zone, value, onChange, min, max, id, 
                 aria-label={named ? `Open calendar for ${named}` : labelId ? 'Open calendar for' : 'Open calendar'}
                 aria-labelledby={labelId && `${buttonId} ${labelId}`}
                 disabled={disabled}
-                className="absolute inset-y-1 right-1 inline-flex w-8 items-center pointer-coarse:inset-y-0 pointer-coarse:right-0 pointer-coarse:w-11 justify-center rounded-sm text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-default disabled:opacity-40"
+                className="absolute inset-y-1 right-1 inline-flex w-8 items-center pointer-coarse:inset-y-0 pointer-coarse:right-0 pointer-coarse:w-11 justify-center rounded-full text-ink2 hover:bg-(--state) disabled:cursor-default disabled:opacity-40"
               >
                 <CalendarIcon />
               </button>

@@ -18,7 +18,7 @@ export function DraftBar({ drafts, onSaved, busy = false }: { drafts: DraftHandl
     if (drafts.every((d) => d.save())) onSaved?.()
   }
   return (
-    <div role="status" aria-live="polite" className={count || fault ? 'tf-savebar' : 'sr-only'}>
+    <div role="status" aria-live="polite" className={count || fault ? 'tf-savebar tf-savebar--draft' : 'sr-only'}>
       {count || fault ? (
         <>
           <span className="grid gap-0.5">

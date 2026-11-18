@@ -13,9 +13,7 @@ export function Chevron({ className }: { className?: string }) {
   )
 }
 
-export const panelLook = 'z-100 overflow-hidden rounded-md border border-border bg-card text-sm text-foreground shadow-lg'
-
-export const itemLook = 'cursor-default rounded-sm px-2.5 py-1.5 whitespace-nowrap outline-none select-none data-[state=checked]:font-semibold'
+export const itemLook = 'cursor-default rounded-ctl px-3 py-2 whitespace-nowrap outline-none select-none data-[state=checked]:font-semibold'
 
 export function Check() {
   return (

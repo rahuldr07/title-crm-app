@@ -49,15 +49,15 @@ function Plus() {
 
 function Meta({ o }: { o: ListOpt<string> }) {
   if (o.meta == null && !o.load) return null
-  const tone = o.load?.over ? 'warn' : undefined
+  const bars = o.load ? Math.round(Math.min(1, o.load.target > 0 ? o.load.done / o.load.target : 1) * 5) : 0
   return (
-    <span className="tf-option__meta" data-tone={tone}>
+    <span className="tf-option__meta" data-tone={o.load?.over ? 'warn' : undefined}>
       {o.load && !o.disabled ? (
-        <>
-          <span className="tf-load" data-tone={tone} style={{ '--v': `${Math.min(100, (o.load.target > 0 ? o.load.done / o.load.target : 1) * 100)}%` } as React.CSSProperties}>
-            <i />
-          </span>{' '}
-        </>
+        <span className="tf-load" aria-hidden>
+          {[0, 1, 2, 3, 4].map((i) => (
+            <i key={i} data-on={i < bars ? '' : undefined} />
+          ))}
+        </span>
       ) : null}
       {o.meta}
     </span>

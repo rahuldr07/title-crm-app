@@ -2,7 +2,6 @@ import type { ComponentProps } from 'react'
 import { Popover as PopoverPrimitive } from 'radix-ui'
 import { cn } from '@/shared/lib/cn'
 import { useLook } from '@/shared/ui/look'
-import { panelLook } from './select'
 
 export const Popover = PopoverPrimitive.Root
 
@@ -20,7 +19,7 @@ export function PopoverContent({ className, ...props }: ComponentProps<typeof Po
         align="start"
         sideOffset={4}
         onEscapeKeyDown={(e) => e.stopPropagation()}
-        className={cn(panelLook, 'min-w-(--radix-popover-trigger-width) outline-none', className)}
+        className={cn('tf-pop outline-none', className)}
         {...props}
       />
     </PopoverPrimitive.Portal>

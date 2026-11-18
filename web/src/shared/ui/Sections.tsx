@@ -14,7 +14,7 @@ export function Sections({ items, children }: { items: readonly (readonly [strin
     <div className="tf-secs">
       <nav className="tf-secs__nav" aria-label="Sections">
         {items.map(([id, label]) => (
-          <Pill key={id} className="border border-input" onClick={() => go(id)}>
+          <Pill key={id} onClick={() => go(id)}>
             {label}
           </Pill>
         ))}
