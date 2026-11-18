@@ -328,7 +328,7 @@ button.tf-avatar:not([data-look="classic"], [data-look="classic"] *) { padding: 
 .tf-panel:not([data-look="classic"], [data-look="classic"] *) { --cp: var(--card-pad); --sf: var(--surface2); min-width: 0; border: var(--bw) solid var(--edge); border-radius: var(--radius-card); background: var(--surface2); }
 @media (max-width: 639.98px) { .tf-panel:not([data-look="classic"], [data-look="classic"] *) { --cp: var(--space-4); } }
 .tf-panel--outline:not([data-look="classic"], [data-look="classic"] *) { --sf: inherit; border: 1px solid var(--border); background: transparent; }
-.tf-panel .tf-panel:not(.tf-panel--outline):not([data-look="classic"], [data-look="classic"] *) { --sf: var(--card); background: var(--card) !important; }
+.tf-panel .tf-panel:not(.tf-panel--outline):not([data-look="classic"], [data-look="classic"] *) { --sf: var(--card); background: var(--card); }
 .tf-panel--now:not([data-look="classic"], [data-look="classic"] *) { overflow-wrap: anywhere; }
 .tf-panel__head:not([data-look="classic"], [data-look="classic"] *) { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); min-height: calc(var(--btn-h-sm) + var(--cp) + var(--space-4)); padding: var(--cp) var(--cp) var(--space-4); }
 .tf-panel__head h2:not([data-look="classic"], [data-look="classic"] *) { margin: 0; font: var(--weight-semibold) var(--text-lg)/1.3 var(--font-sans); }
@@ -432,10 +432,10 @@ button.tf-avatar:not([data-look="classic"], [data-look="classic"] *) { padding: 
   .tf-skip:focus { left: var(--space-4); }
 }
 .tf-list:not([data-look="classic"], [data-look="classic"] *) { --lf: var(--surface2); display: grid; gap: var(--space-2); }
-.tf-list > *:not([data-look="classic"], [data-look="classic"] *) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); width: 100%; min-height: var(--row-h); padding: var(--space-3) var(--space-5); border: var(--bw) solid var(--edge); border-radius: var(--radius-card); background: var(--lf); color: inherit; font: inherit; text-align: left; }
+.tf-list > *:not([data-look="classic"], [data-look="classic"] *) { --sf: var(--lf); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); width: 100%; min-height: var(--row-h); padding: var(--space-3) var(--space-5); border: var(--bw) solid var(--edge); border-radius: var(--radius-card); background: var(--lf); color: inherit; font: inherit; text-align: left; }
 .tf-panel .tf-list:not([data-look="classic"], [data-look="classic"] *) { --lf: var(--card); }
 .tf-list--bare:not([data-look="classic"], [data-look="classic"] *) { gap: 0; }
-.tf-list--bare > *:not([data-look="classic"], [data-look="classic"] *) { min-height: 0; padding-inline: var(--cp, 0); border: 0; border-top: 1px solid var(--border); border-radius: 0; background: none; }
+.tf-list--bare > *:not([data-look="classic"], [data-look="classic"] *) { --sf: inherit; min-height: 0; padding-inline: var(--cp, 0); border: 0; border-top: 1px solid var(--border); border-radius: 0; background: none; }
 .tf-list--bare > :first-child:not([data-look="classic"], [data-look="classic"] *) { border-top: 0; }
 .tf-panel > .tf-list--bare:last-child > :last-child:not([data-look="classic"], [data-look="classic"] *) { border-radius: 0 0 calc(var(--radius-card) - var(--bw)) calc(var(--radius-card) - var(--bw)); }
 :is(.tf-panel--pad, .tf-panel__body) .tf-list--bare > *:not([data-look="classic"], [data-look="classic"] *) { padding-inline: 0; }

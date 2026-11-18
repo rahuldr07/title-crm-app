@@ -214,7 +214,7 @@ function SeedPayslipDetail() {
         </div>
 
         {s.reimb.length ? (
-          <Card padded top={16} className="bg-muted">
+          <Card padded top={16}>
             <Label>Reimbursed on top of salary</Label>
             {s.reimb.map(([label, v]) => (
               <Row key={label} label={label} value={v} tone="ok" />
@@ -233,7 +233,7 @@ function SeedPayslipDetail() {
         />
 
         <div className={`${SPLIT} mt-4.5`}>
-          <Card padded className="bg-muted">
+          <Card padded>
             <Label>Paid by the company on top of your salary</Label>
             {s.employer.map(([label, v]) => (
               <Row key={label} label={label} value={v} />
@@ -242,7 +242,7 @@ function SeedPayslipDetail() {
               Not from your pay; part of your cost to company.
             </Note>
           </Card>
-          <Card padded className="bg-muted">
+          <Card padded>
             <Label>Year to date — {fyOfPayMonth(month)}</Label>
             <Row label="Gross earnings" value={y.gross} />
             <Row label="Deductions" value={y.ded} tone="warn" />

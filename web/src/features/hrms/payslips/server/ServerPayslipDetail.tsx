@@ -123,7 +123,7 @@ export function ServerPayslipDetail() {
         </div>
 
         {p.reimbursements.length ? (
-          <Card padded top={16} className="bg-muted">
+          <Card padded top={16}>
             <Label>Reimbursed on top of salary</Label>
             <Lines list={p.reimbursements} tone="ok" />
             <Note top={10}>Paid back at cost and not taxed, which is why it sits outside earnings rather than inside them.</Note>
@@ -133,12 +133,12 @@ export function ServerPayslipDetail() {
         <NetPay paid={run?.status === 'published'} title={`Net pay ${rupees(p.net)}`} words={p.net_in_words} />
 
         <div className={`${SPLIT} mt-4.5`}>
-          <Card padded className="bg-muted">
+          <Card padded>
             <Label>Paid by the company on top of your salary</Label>
             <Lines list={p.employer} />
             <Note top={10}>These do not come out of your pay. They are part of your cost to company.</Note>
           </Card>
-          <Card padded className="bg-muted">
+          <Card padded>
             <Label>Year to date — {p.year_to_date.months} month{p.year_to_date.months === 1 ? '' : 's'}</Label>
             <Pay label="Gross earnings" value={p.year_to_date.gross} />
             <Pay label="Deductions" value={p.year_to_date.deductions} tone="warn" />
