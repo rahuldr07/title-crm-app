@@ -178,7 +178,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const theme = picked?.owner === themeOwner ? picked.theme : ownTheme
 
   useEffect(() => {
-    document.body.classList.toggle('dark', theme === 'dark')
+    document.documentElement.dataset.theme = theme === 'dark' ? 'night' : 'day'
   }, [theme])
 
   useLayoutEffect(() => {

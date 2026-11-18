@@ -667,12 +667,12 @@ th[aria-sort="ascending"] .tf-sort, th[aria-sort="descending"] .tf-sort { color:
 .tf-toaster__more { position: fixed; z-index: var(--z-toast); right: calc(var(--toast-edge) + var(--toast-w) / 2); transform: translateX(50%); display: inline-flex; align-items: center; gap: var(--space-2); height: 1.75rem; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-full); background: var(--ink); color: var(--ink-text); box-shadow: 0 0 0 1px var(--ink-line) inset, var(--shadow-md); font: var(--weight-bold) var(--text-xs)/1 var(--font-sans); white-space: nowrap; }
 .tf-toaster__more button { padding: 0; border: 0; background: none; color: var(--ink-foreground); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .tf-toaster__more button:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ink-brand); border-radius: var(--radius-xs); }
-.tf-toast { --edge: var(--ink-brand); position: relative; display: grid; grid-template-columns: 2.25rem minmax(0, 1fr) auto; column-gap: var(--space-3-5); align-items: start; padding: var(--space-3-5) var(--space-10) var(--space-3-5) var(--space-3-5); color: var(--ink-foreground); font-family: var(--font-sans); transition: opacity 300ms; }
-.tf-toast--ok { --edge: var(--ink-ok); }
-.tf-toast--warn { --edge: var(--ink-warn); }
-.tf-toast--err { --edge: var(--ink-err); }
-.tf-toast--info { --edge: var(--ink-info); }
-.tf-toast__icon { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: var(--radius-lg); color: var(--edge); background: radial-gradient(120% 120% at 30% 20%, color-mix(in oklab, var(--edge) 34%, transparent), color-mix(in oklab, var(--edge) 10%, transparent)); box-shadow: 0 0 0 1px color-mix(in oklab, var(--edge) 30%, transparent) inset, 0 0 18px -4px color-mix(in oklab, var(--edge) 55%, transparent); }
+.tf-toast { --toast-tone: var(--ink-brand); position: relative; display: grid; grid-template-columns: 2.25rem minmax(0, 1fr) auto; column-gap: var(--space-3-5); align-items: start; padding: var(--space-3-5) var(--space-10) var(--space-3-5) var(--space-3-5); color: var(--ink-foreground); font-family: var(--font-sans); transition: opacity 300ms; }
+.tf-toast--ok { --toast-tone: var(--ink-ok); }
+.tf-toast--warn { --toast-tone: var(--ink-warn); }
+.tf-toast--err { --toast-tone: var(--ink-err); }
+.tf-toast--info { --toast-tone: var(--ink-info); }
+.tf-toast__icon { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: var(--radius-lg); color: var(--toast-tone); background: radial-gradient(120% 120% at 30% 20%, color-mix(in oklab, var(--toast-tone) 34%, transparent), color-mix(in oklab, var(--toast-tone) 10%, transparent)); box-shadow: 0 0 0 1px color-mix(in oklab, var(--toast-tone) 30%, transparent) inset, 0 0 18px -4px color-mix(in oklab, var(--toast-tone) 55%, transparent); }
 .tf-toast__icon svg { width: 1.125rem; height: 1.125rem; }
 .tf-toast__icon .tf-spinner { width: 1.125rem; height: 1.125rem; border-width: 2.5px; border-color: color-mix(in oklab, currentColor 25%, transparent); border-top-color: currentColor; }
 .tf-toast__body { display: grid; min-width: 0; padding-top: 1px; }

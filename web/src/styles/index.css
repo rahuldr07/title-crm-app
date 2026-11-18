@@ -7,7 +7,7 @@
 @import './tokens.css' layer(base);
 @import './kit.css' layer(design);
 
-@custom-variant dark (&:where(body.dark, body.dark *));
+@custom-variant dark (&:where(:root:is([data-theme="night"], [data-theme="mocha"], [data-theme="lamplight"], [data-theme="contrast-night"]) *));
 
 @theme inline {
   --font-weight-normal: var(--weight-regular);
@@ -67,6 +67,42 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --color-surface2: var(--surface2);
+  --color-surface3: var(--surface3);
+  --color-control: var(--control);
+  --color-ink2: var(--ink2);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-text: var(--accent-text);
+  --color-danger-solid: var(--danger-solid);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-text: var(--danger-text);
+  --color-warning-solid: var(--warning-solid);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-text: var(--warning-text);
+  --color-success-solid: var(--success-solid);
+  --color-success-soft: var(--success-soft);
+  --color-success-text: var(--success-text);
+  --color-info-solid: var(--info-solid);
+  --color-info-soft: var(--info-soft);
+  --color-info-text: var(--info-text);
+  --color-hue-blue-solid: var(--hue-blue-solid);
+  --color-hue-blue-soft: var(--hue-blue-soft);
+  --color-hue-blue-text: var(--hue-blue-text);
+  --color-hue-violet-solid: var(--hue-violet-solid);
+  --color-hue-violet-soft: var(--hue-violet-soft);
+  --color-hue-violet-text: var(--hue-violet-text);
+  --color-hue-teal-solid: var(--hue-teal-solid);
+  --color-hue-teal-soft: var(--hue-teal-soft);
+  --color-hue-teal-text: var(--hue-teal-text);
+  --color-hue-pink-solid: var(--hue-pink-solid);
+  --color-hue-pink-soft: var(--hue-pink-soft);
+  --color-hue-pink-text: var(--hue-pink-text);
+  --color-hue-amber-solid: var(--hue-amber-solid);
+  --color-hue-amber-soft: var(--hue-amber-soft);
+  --color-hue-amber-text: var(--hue-amber-text);
+  --color-hue-green-solid: var(--hue-green-solid);
+  --color-hue-green-soft: var(--hue-green-soft);
+  --color-hue-green-text: var(--hue-green-text);
   --color-ink: var(--ink);
   --color-ink-foreground: var(--ink-foreground);
   --color-ink-text: var(--ink-text);
@@ -304,9 +340,6 @@ body {
   font-weight: var(--weight-regular);
   line-height: var(--leading-normal);
 }
-body.dark {
-  -webkit-font-smoothing: antialiased;
-}
 button {
   cursor: pointer;
   text-align: left;
@@ -314,6 +347,9 @@ button {
 :focus-visible {
   outline: var(--focus-outline);
   outline-offset: var(--focus-offset);
+}
+main:has([data-look='classic']) {
+  background: var(--background);
 }
 main[tabindex='-1']:focus-visible {
   outline: none;
@@ -377,9 +413,7 @@ main[tabindex='-1']:focus-visible {
   width: auto;
   max-width: 100%;
   vertical-align: top;
-}
-body.dark .si-logo {
-  filter: brightness(1.7) saturate(0.65);
+  filter: var(--logo-filter);
 }
 
 .si-wordmark {
@@ -784,8 +818,56 @@ body {
 }
 
 @media print {
-  body,
-  body.dark {
+  :root[data-theme] {
+    --background: #fff;
+    --card: #fff;
+    --surface2: #fff;
+    --surface3: #fff;
+    --border: #DCE3EC;
+    --control: #6F7682;
+    --foreground: #1B1C1F;
+    --ink2: #454A53;
+    --placeholder: #72757C;
+    --primary: #0B57D0;
+    --primary-foreground: #FFFFFF;
+    --accent-soft: #D3E3FD;
+    --accent-text: #0B57D0;
+    --ring: #0B57D0;
+    --danger-solid: #C35047;
+    --danger-soft: #FDE7E4;
+    --danger-text: #852824;
+    --warning-solid: #AA6A05;
+    --warning-soft: #FEE9D3;
+    --warning-text: #6D4201;
+    --success-solid: #0A924B;
+    --success-soft: #D8F6DE;
+    --success-text: #065D2E;
+    --info-solid: #0B83BC;
+    --info-soft: #DCF0FE;
+    --info-text: #045379;
+    --hue-blue-solid: #387BCC;
+    --hue-blue-soft: #E3EEFC;
+    --hue-blue-text: #144C8D;
+    --hue-violet-solid: #8864C1;
+    --hue-violet-soft: #F0E9FF;
+    --hue-violet-text: #583A84;
+    --hue-teal-solid: #038C8C;
+    --hue-teal-soft: #CDF6F6;
+    --hue-teal-text: #085959;
+    --hue-pink-solid: #B65286;
+    --hue-pink-soft: #FEE5F0;
+    --hue-pink-text: #7B2B56;
+    --hue-amber-solid: #9F7106;
+    --hue-amber-soft: #FCEACD;
+    --hue-amber-text: #654704;
+    --hue-green-solid: #2E9046;
+    --hue-green-soft: #DAF5DD;
+    --hue-green-text: #015E22;
+    --shadow-float: none;
+    --shadow-modal: none;
+    background: #fff;
+  }
+  :root[data-theme] :is([data-look='classic'], main:has([data-look='classic'])) {
     --background: #fff;
     --card: #fff;
     --popover: #fff;
