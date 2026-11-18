@@ -23,6 +23,58 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 18 Nov (committed on navy-redesign, not pushed): the orders redesign and the configurable
+  workflow, plans `.superpowers/archive/plans/orders-redesign.md` and
+  `configurable-workflow.md`; decisions in `backend/decisions/orders-redesign.md` and
+  `configurable-workflow.md`; migrations 0063 to 0070; contract regenerated.
+  Shipped:
+  - Navy polish: one pill style, no per-row zone chips, calm cells and cards; three corner sizes
+    (6 px, 12 px, round; every card 12 px on all corners; the Commitment report keeps its own);
+    the `Late · 3h` pill in the Due cell and a header that lifts only over scrolled rows.
+  - The order page without tabs: head, stage rail, a work panel worked out by `nextStep()` (from
+    the server's `viewer` block on a server order), one Activity feed, Charges, details
+    (`web/CLAUDE.md` invariant 3). QC rates and passes in one move, or sends back with a reason.
+  - Orders list and filters: role views (Mine now, To check, Open first), chips for Stage, Due,
+    With, Client and More, saved views, With column (holder and desk state), "sent back",
+    waiting lane on the board, Waiting tile on the dashboard.
+  - Team page (`/team`) for QC and leads: who is working, idle or needs a look.
+  - Configurable workflow phases 1 to 4: waiting statuses, the waiting grid (who may set them
+    per stage), works and sees per department and stage, QC words, edited in Company › Workflow
+    with one versioned save; statuses retire, never delete; one reader (`useWorkflow()`) on both
+    paths.
+  - One QC score (1 to 5 with a word; older ratings took the least of three).
+  - Charges everyone on the order sees (kind, payee, paid how, receipt), billed at cost once as
+    their own invoice line; no approval.
+  - Holder waits by the grid: Search and Search QC holders set and lift all five with a reason
+    (`order_waits`).
+  - QC send back to the stage it checks, with a reason; the row says "sent back".
+  Not yet run (the owner deferred testing, then stopped it): the full web gates (lint,
+  typecheck, tests, knip, build, budget), the full backend pytest, the browser checks (smoke,
+  journeys, the four flows, check:pricing), `look:guard`, and the real-backend walk. Shown
+  locally from a vite build on :4182. The per-task and whole-branch re-reviews were folded into a
+  merge-time review that has not been done.
+  Known leftovers and parked:
+  - Commit 9437841 does not build on its own (it swept in the order page's deletions); fine under
+    a squash merge.
+  - Contract 61d7ced removes 65 lines that look like schema moves; oasdiff judges at merge.
+    Refusal codes are not in the contract.
+  - Migration 0064 makes `score` NOT NULL (a deploy note); 0065 was edited in place, so a dev
+    database already past it keeps the old backfill; invoice lines drafted under e2350b6 have no
+    `cost_id`.
+  - Test gaps carried to merge time: waits (WF3 2–5, 11), workflow save (WF5 3, 6, 8, 9), screens
+    (WF7 5, 7, 8), the Reports score column; `workflow.test.ts` does not restore its seed.
+  - `company` reads department ids by a raw RLS-scoped select; import-linter to confirm at merge.
+    Privacy export and erasure for `order_waits` not checked.
+  - Web: the server list filters `waiting` and `mine` are unused (the list filters in the
+    browser); with a viewer block, Cancel is only in the head's ⋯ when the server offers no
+    cancel target; two fallback refusal sentences are the web's own; `src/data/types.ts` is over
+    the line limit.
+  - Parked: paused timer minutes (no worked-minutes data); desk idle by department key; the
+    phone `/orders/new` landscape bar.
+  - Non-fees viewers see whether a charge is billable (a yes/no, not money). A late charge needs
+    a lead to reopen the order.
+  Open for the owner: 76 (a lead sends back without a reason), 77 (order alerts share the breach
+  mute), 78 (token and colour direction, pending), 79 (phase 5, editable stages, later).
 - 18 Nov (committed on navy-redesign, not pushed): shared UI polish against the owner's bar
   (`web/CLAUDE.md`, "One fact per cell"). The Due cell says one thing with one quiet line, the
   zone moved to the column header, order numbers, dates and times left the mono face, the stage
@@ -481,6 +533,9 @@ is live.
 
 ## Next
 
+0. Run what was not run on navy-redesign (web gates, budget, smoke, journeys, flows,
+   check:pricing, `look:guard` 8 of 8, full pytest, oasdiff, the real-backend walk), the
+   whole-branch review, then one PR. Owner answers 76–79.
 1. Owner walks through the navy rebuild on `redesign-navy` (every screen, light and dark, desktop and
    phone, every flow on the Vercel demo), then says whether to merge. Things to notice on the walk-through: "Refuse" is now
    "Decline" on attendance, comp-off and the decide buttons; the sheet and the tooltip close without

@@ -15,8 +15,6 @@ it to `backend/decisions/` and delete it here. The code keeps today's behaviour 
    the time spent in Sent? A canceled order brought back is the same question: today it keeps its
    due date, moved only by a pause it was in when canceled, and the time spent canceled is not
    credited.
-6. **Exception statuses.** May an admin turn off "pauses the clock" or "needs a reason" on Hold,
-   Doc Req and the others?
 18. **Orders Export.** Should Orders Export require the `export` capability? Today anyone who
     sees Orders can export; Leads would lose it. Settled 4 Nov 2026 by 32; not yet built.
 27. **Finishing a stage nobody holds.** The order page and the board refuse to finish a stage with
@@ -182,9 +180,9 @@ Each keeps today's behaviour until answered.
     to the Owner by default. Keep "never" until 34 is built, or change the copy now? Today "never".
 65. **Seat plan.** Keep the seed's "16 over" seat warning as a demo of the rule, or fix the seed to
     30 seats? Today it is 16 over.
-66. **Unenforced rules.** Build or remove the QC rules "a score of 1 or 2 requires a comment" and
-    "defects attach to the field and page", and the link type "Required" flag? Today they show and
-    nothing checks them.
+66. **The link type "Required" flag.** Build or remove it? Today it shows and nothing checks it.
+    (The QC half is answered: a defect needs "What was wrong: field and page",
+    `backend/decisions/configurable-workflow.md` W4.)
 67. **Assigned and By staff.** Keep both Reports tabs, or fold Assigned's product split into By
     staff's person view? Today both stay.
 68. **Mark working.** Once a real re-check exists, should "Mark working" stay, and who may override a
@@ -222,3 +220,22 @@ Each keeps today's behaviour until answered.
 75. **Whose time a team quality viewer sees.** Time on orders follows the quality rule: anyone with
     `quality.view`, even at department scope, can read anyone's time. Narrow it to their department?
     Today: as the quality figures.
+
+## Orders redesign and configurable workflow (18 Nov 2026)
+
+Answered on 18 Nov and built: `backend/decisions/orders-redesign.md` and
+`backend/decisions/configurable-workflow.md` (6, exception toggles, is answered there: reason
+required per status in Company › Workflow, clock pause in Company › SLA).
+
+76. **A lead sending work back without a reason.** A stage holder (QC) must give a reason to send an
+    order back; a lead or admin (`orders.move`) may send it back without one. Should the reason be
+    required of everyone? Today only of holders.
+77. **Order alerts and the breach mute.** Past due, a holder's wait and a send back all arrive as the
+    `order_breached` notification kind, so muting one mutes all three. Split them into their own
+    kinds (a nullable `topic` on the notice adds it without a contract break)? Today one switch.
+78. **Tokens and colours.** The owner will decide the token and colour direction later (a major
+    change). Until then the navy look, the three corner sizes and today's tokens stay.
+79. **Phase 5: editable stages.** Adding, reordering and retiring stages, each order's own path,
+    per-stage budgets and the one contract break (stage fields become strings) are designed
+    (`docs/superpowers/specs/2026-11-18-configurable-workflow-design.md` section 8). When, and with
+    the one release where web and backend move together? Today the five stages are fixed.

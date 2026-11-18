@@ -586,6 +586,13 @@ draft against `expected_version` (409 `workflow.version_changed`, nothing writte
 rules and access rows; `company/rules.py` refuses a dropped status, a cell on a status that is not
 waiting, a stage no department works and repeated scale words, and an unknown department is 422.
 
+An order keeps the stages it started with; only the rules follow the live settings
+(`backend/decisions/configurable-workflow.md` W7). Today that is its five `order_stages` rows. When
+stages become editable (phase 5, spec `2026-11-18-configurable-workflow-design.md` section 8),
+`order_stages` takes a snapshot at creation of each stage's position, the stage it checks and its
+share, and every rule about an order's path reads those rows, never the live stage list; a retired
+stage stays on the orders that have it.
+
 QC rates a stage with one `score` (1 to 5) on `order_ratings` and `order_rating_revisions`; a
 score at or under `defect_threshold` is a defect. A rating sends `score` alone, stored in the three
 criteria too, or the three criteria, whose least is the score. Migration 0064 gave every older
