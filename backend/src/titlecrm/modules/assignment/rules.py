@@ -1,4 +1,4 @@
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import date
 from enum import StrEnum
@@ -462,13 +462,11 @@ def away(free: bool, holiday: bool, on_leave: bool) -> Away | None:
     return Away.LEAVE if on_leave else Away.OFF_ROSTER
 
 
-def uncovered(world: World, day: date, codes: Sequence[str]) -> list[str]:
+def uncovered(world: World, day: date, staffed: Mapping[str, Collection[UUID]]) -> list[str]:
     return [
-        world.names.get(code, code)
-        for code in codes
-        if not any(
-            code in p.stages and world.availability.free(p.member_id, day) for p in world.people
-        )
+        name
+        for name, members in staffed.items()
+        if not any(world.availability.free(m, day) for m in members)
     ]
 
 

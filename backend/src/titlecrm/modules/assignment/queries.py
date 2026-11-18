@@ -27,6 +27,7 @@ from titlecrm.modules.assignment.schemas import (
 )
 from titlecrm.modules.company import staff_holidays
 from titlecrm.modules.leave import on_leave
+from titlecrm.modules.staff import placement_roster
 
 
 async def rules_out(ctx: RequestContext) -> RulesOut:
@@ -46,7 +47,14 @@ async def levels(ctx: RequestContext) -> list[LevelOut]:
 
 async def departments_without_cover(ctx: RequestContext, codes: Sequence[str]) -> list[str]:
     world = await load_world(ctx)
-    return rules.uncovered(world, world.today, codes)
+    roster = await placement_roster(ctx)
+    named = {d.code: d for d in roster.departments}
+    staffed = {
+        named[code].name: [p.member_id for p in roster.people if named[code].id in p.department_ids]
+        for code in codes
+        if code in named
+    }
+    return rules.uncovered(world, world.today, staffed)
 
 
 async def away_on(ctx: RequestContext, world: rules.World, day: date) -> dict[UUID, rules.Away]:
