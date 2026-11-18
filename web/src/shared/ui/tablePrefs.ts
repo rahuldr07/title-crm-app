@@ -9,11 +9,17 @@ type Shown = Record<string, boolean>
 
 type Widths = Record<string, number>
 
+interface SavedView {
+  name: string
+  search: Record<string, string>
+}
+
 interface TablePrefs {
   density: Density | undefined
   columns: Record<string, Shown>
   widths: Record<string, Widths>
   size: PageSize | undefined
+  views: Record<string, SavedView[]>
 }
 
 const KEY = 'titlecrm.tables'
@@ -31,6 +37,12 @@ const readWidths = (x: unknown): Record<string, Widths> =>
       )
     : {}
 
+const goodView = (x: unknown): x is SavedView =>
+  isRecord(x) && typeof x.name === 'string' && isRecord(x.search) && Object.values(x.search).every((v) => typeof v === 'string')
+
+const readViews = (x: unknown): Record<string, SavedView[]> =>
+  isRecord(x) ? Object.fromEntries(Object.entries(x).flatMap(([who, list]) => (Array.isArray(list) ? [[who, list.filter(goodView)]] : []))) : {}
+
 export const readPrefs = (raw: unknown): TablePrefs => {
   const read = isRecord(raw) ? raw : {}
   return {
@@ -38,6 +50,7 @@ export const readPrefs = (raw: unknown): TablePrefs => {
     columns: isRecord(read.columns) ? (read.columns as Record<string, Shown>) : {},
     widths: readWidths(read.widths),
     size: read.size === 25 || read.size === 50 || read.size === 100 ? read.size : undefined,
+    views: readViews(read.views),
   }
 }
 
@@ -79,3 +92,7 @@ export const resetWidths = (table: string) =>
   })
 
 export const setSize = (size: PageSize) => prefs.update((p) => ({ ...p, size }))
+
+export const saveView = (person: string, name: string, search: Record<string, string>) =>
+  prefs.update((p) => ({ ...p, views: { ...p.views, [person]: [...(p.views[person] ?? []).filter((v) => v.name !== name), { name, search }] } }))
+

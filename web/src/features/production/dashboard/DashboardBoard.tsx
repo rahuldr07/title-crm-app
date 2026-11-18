@@ -16,6 +16,7 @@ import { boardOrders, boardTitle, dashRows, type Board } from './dashboard'
 const EMPTY: Record<Board, string> = {
   late: 'Nothing past due — the board is clean. Pick a stage above to see what is moving through it.',
   soon: 'Nothing is due within four hours.',
+  waiting: 'Nothing is waiting on anyone.',
   open: 'No open orders.',
 }
 
@@ -42,7 +43,7 @@ export function DashboardBoard({
   const shown = boardOrders(orders, board, chosen)
   const rows: DataRow[] = dashRows(shown, stageName).map(({ o, sent, age }) => ({
     id: o.id,
-    ...(orderState(o) === 'late' ? { className: 'is-late' } : {}),
+    tone: board === 'waiting' ? ('waiting' as const) : orderState(o) === 'late' ? ('late' as const) : undefined,
     onClick: () => navigate({ to: '/orders/$orderId', params: { orderId: o.id } }),
     c: [
       {
@@ -88,6 +89,7 @@ export function DashboardBoard({
           { l: 'Age in stage', w: 130, f: 0, hideBelow: 'lg' },
         ]}
         rows={rows}
+        {...(board === 'waiting' ? { groupBy: (r: DataRow) => st(shown.find((o) => o.id === r.id)?.stt ?? '') } : {})}
         emptyText={
           chosen.length
             ? `Nothing in ${chosen.map(st).join(', ')} on this list. Pick another stage above, or press the same stage again to clear it.`

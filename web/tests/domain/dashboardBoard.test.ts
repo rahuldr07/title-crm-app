@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Order } from '@/data/types'
 import { allOrders } from '@/domain/orders/orders'
 import { orderState } from '@/domain/orders/orderState'
-import { boardOrders, boardTitle } from '@/features/production/dashboard/dashboard'
+import { boardOrders, boardTitle, waitingSummary } from '@/features/production/dashboard/dashboard'
 
 const orders: Order[] = allOrders()
 const code = (c: string) => c.toUpperCase()
@@ -23,6 +23,13 @@ describe('the dashboard board', () => {
     const only = boardOrders(orders, 'open', [stage])
     expect(only.length).toBeGreaterThan(0)
     expect(only.every((o) => o.stt === stage)).toBe(true)
+  })
+
+  it('lists every open order in a waiting status for the waiting tile, and sums them by status', () => {
+    const waiting = boardOrders(orders, 'waiting', [])
+    expect(waiting.length).toBeGreaterThan(0)
+    expect(waiting.every((o) => ['hold', 'docreq', 'fee', 'eff', 'clar'].includes(o.stt))).toBe(true)
+    expect(waitingSummary(orders, code)).toMatch(/^\d+ [A-Z]+/)
   })
 
   it('names the tile and the stages in the heading', () => {

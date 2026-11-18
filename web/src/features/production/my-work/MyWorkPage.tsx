@@ -22,6 +22,7 @@ import { useLeaveBook } from '@/domain/leave/leaveBook'
 import { DaySizingDetail, FinishedTodayDetail, PastCheckpointDetail } from './MyWorkDetails'
 import { YourUpdatesCard } from './YourUpdatesCard'
 import { MyQueue } from './MyQueue'
+import { MyWaiting } from './MyWaiting'
 import { FinishedToday } from './FinishedToday'
 import { YourQualityCard } from './YourQualityCard'
 import { WhereYouFitCard } from './WhereYouFitCard'
@@ -320,6 +321,7 @@ function MyWork() {
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 max-[559px]:contents min-[1500px]:grid-cols-[minmax(0,1fr)_340px]">
           <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 max-[559px]:contents">
             <MyQueue open={open} done={wk.done} />
+            <MyWaiting />
             {wk.done ? <FinishedToday finished={finished} done={wk.done} /> : null}
             <YourUpdatesCard updates={myUpdates} onAdd={addUpdate} />
           </div>

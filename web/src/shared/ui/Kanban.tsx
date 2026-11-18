@@ -163,7 +163,7 @@ export function Kanban<T>({ label, columns, lanes: rows, items, idOf, columnOf, 
       }}
     >
       {lanesShown(columns, rows).map(({ lane, columns: shown }) => (
-        <Strip key={lane?.key ?? ''} label={label} lane={lane} columns={shown} counts={Object.fromEntries(shown.map((c) => [c.key, (lanes[c.key] ?? []).filter((id) => id !== askingId).length]))} phone={phone} fill={!!fill && !rows}>
+        <Strip key={lane?.key ?? ''} label={label} lane={lane} columns={shown} counts={Object.fromEntries(shown.map((c) => [c.key, (lanes[c.key] ?? []).filter((id) => id !== askingId).length + (asked && columnOf(asked) === c.key ? 1 : 0)]))} phone={phone} fill={!!fill && !rows}>
           {shown.map((c) => (
             <Lane key={c.key} column={c} under={!!lane} ids={lanes[c.key] ?? []} refused={hover?.lane === c.key ? hover.text : null}>
               {(lanes[c.key] ?? []).map((id) => {

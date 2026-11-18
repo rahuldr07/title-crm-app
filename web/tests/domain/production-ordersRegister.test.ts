@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { allOrders, orderAsEdited, orderById, ordersFor } from '@/domain/orders/orders'
-import { DEFAULT_PILL, ORDER_PILLS, ownerOf, pillKeys, viewOk, type OrdersFilter } from '@/domain/orders/ordersFilter'
+import { matchesPill, ownerOf, pillsFor } from '@/domain/orders/ordersFilter'
+import { now } from '@/shared/lib/clock'
 import { finishStage, setOrderField } from '@/domain/orders/orderWrites'
 import { packageDocs, reportOrder } from '@/features/production/commitment/commitment'
 import { must } from './must'
@@ -9,21 +10,20 @@ const ADMIN = { id: 'hw', r: 'admin', n: 'Harry Whitfield' }
 const UMA = { id: 'us', r: 'staff', n: 'Uma Sankar' }
 const edited = (id: string) => orderAsEdited(must(orderById(id), 'the order'))
 const ready = (id: string) => packageDocs(edited(id)).filter((d) => d.ready).map((d) => d.name)
-const filter = (pill: string): OrdersFilter => ({ stages: [], clients: [], products: [], dept: 'all', staff: 'all', due: 'all', county: 'all', window: 'all', owner: 'all', pill, query: '' })
+const LEAD = { id: 'hw', lead: true, qc: false }
 
-describe('the Orders pills', () => {
-  it('open on Open, with Paused and Cancelled after All', () => {
-    expect(DEFAULT_PILL).toBe('open')
-    expect(ORDER_PILLS.map(([k]) => k)).toEqual(['open', 'late', 'soon', 'done', 'all', 'paused', 'canceled'])
+describe('the Orders views', () => {
+  it('open on Open for a lead, with no charges-to-decide view', () => {
+    expect(pillsFor(LEAD).map((p) => p.key)).toEqual(['open', 'late', 'due-soon', 'waiting', 'nobody', 'delivered'])
   })
 
-  it('count every order still moving as Open, late, due soon or paused, and nothing delivered or cancelled', () => {
-    expect(pillKeys(edited('4192254-2'))).toEqual(['open', 'late'])
-    expect(pillKeys(edited('4192361-1'))).toEqual(['open', 'paused'])
-    expect(pillKeys(edited('4192410-1'))).toEqual(['done'])
+  it('put every order still moving on Open, and nothing delivered or cancelled', () => {
+    expect(matchesPill(edited('4192254-2'), 'late', LEAD, now())).toBe(true)
+    expect(matchesPill(edited('4192361-1'), 'waiting', LEAD, now())).toBe(true)
+    expect(matchesPill(edited('4192410-1'), 'delivered', LEAD, now())).toBe(true)
     expect(setOrderField(ADMIN, '4192337-1', 'stt', 'canc', 'Client withdrew the order')).toBeNull()
-    expect(pillKeys(edited('4192337-1'))).toEqual(['canceled'])
-    const open = allOrders().filter((o) => viewOk(o, filter('open')))
+    expect(matchesPill(edited('4192337-1'), 'open', LEAD, now())).toBe(false)
+    const open = allOrders().filter((o) => matchesPill(o, 'open', LEAD, now()))
     expect(open.some((o) => o.done || o.stt === 'canc')).toBe(false)
     expect(open.length).toBe(allOrders().filter((o) => !o.done && o.stt !== 'canc').length)
   })

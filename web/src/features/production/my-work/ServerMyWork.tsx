@@ -26,6 +26,7 @@ import { ServerLeaveLeft } from './ServerLeaveLeft'
 import { greeting } from './myDay'
 import { isBehind, statusWords, summarise, workedFirst } from './serverQueue'
 import { WorkingNow } from './WorkingNow'
+import { MyWaiting } from './MyWaiting'
 
 function When({ at, now }: { at: string | null; now: Date }) {
   if (!at) return <span>—</span>
@@ -150,6 +151,8 @@ export function ServerMyWork() {
             emptyText="Nothing is waiting on you. New stages land here the moment the engine gives them to you."
           />
         </Card>
+
+        <MyWaiting />
 
         <WorkDesk />
 

@@ -63,12 +63,12 @@ export const standingOf = (o: Dueable): Standing | undefined => {
   return state === 'paused' || state === 'canceled' ? state : undefined
 }
 
-export function orderState(o: Dueable): OrderState {
+export function orderState(o: Dueable, ref: Date = now()): OrderState {
   if (o.srv) return o.srv.standing
   if (o.stt === 'canc') return 'canceled'
   if (o.done) return 'done'
   if (pausesClock(o.stt) && (o.stt !== 'docreq' || o.a?.[DOC_REQ])) return 'paused'
-  const tone = dueTone(o.due, undefined, false, now())
+  const tone = dueTone(o.due, undefined, false, ref)
   return tone === 'late' || tone === 'soon' ? tone : 'open'
 }
 

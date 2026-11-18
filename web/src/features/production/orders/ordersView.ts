@@ -1,27 +1,74 @@
+import type { Order } from '@/data/types'
+import { curIdx } from '@/domain/assignment/sla'
+import { FACETS, type Facet, type Filters } from '@/domain/orders/ordersFilter'
+import { byDue } from './orderBoard'
+
 export type OrdersView = {
   pill?: string
-  pr?: string
-  cl?: string
-  dept?: string
-  staff?: string
-  due?: string
   stage?: string
-  q?: string
-  co?: string
   dw?: string
-  own?: string
+  w?: string
+  cl?: string
+  pr?: string
+  tier?: string
+  co?: string
+  us?: string
+  sig?: string
+  q?: string
+  sort?: string
   peek?: string
   view?: string
   p?: string
 }
 
-const KEYS = ['pill', 'pr', 'cl', 'dept', 'staff', 'due', 'stage', 'q', 'co', 'dw', 'own', 'peek', 'view'] as const
+type Key = Exclude<keyof OrdersView, 'p'>
+
+const KEYS: readonly Key[] = ['pill', 'stage', 'dw', 'w', 'cl', 'pr', 'tier', 'co', 'us', 'sig', 'q', 'sort', 'peek', 'view']
+
+export const FACET_KEY: Record<Facet, Key> = { stage: 'stage', due: 'dw', with: 'w', client: 'cl', product: 'pr', tier: 'tier', county: 'co', state: 'us', signal: 'sig' }
+
+const SAVED_KEYS: readonly Key[] = ['pill', 'stage', 'dw', 'w', 'cl', 'pr', 'tier', 'co', 'us', 'sig', 'q', 'sort']
+
+const SEP = '|'
+
+export const listOf = (s: string | undefined): string[] => (s ? s.split(SEP) : [])
+
+export const joinList = (xs: readonly string[]): string => xs.join(SEP)
 
 const pageOf = (p: unknown): string | null => (/^[1-9]\d*$/.test(String(p ?? '')) ? String(p) : null)
 
 export const ordersSearch = (s: Record<string, unknown>): OrdersView => {
   const p = pageOf(s.p)
-  return { ...Object.fromEntries(KEYS.filter((k) => typeof s[k] === 'string' && (s[k] !== 'all' || k === 'pill')).map((k) => [k, s[k]])), ...(p ? { p } : {}) }
+  const given = { ...s, ...(typeof s.own === 'string' && s.own !== 'all' && typeof s.w !== 'string' ? { w: s.own } : {}) } as Record<string, unknown>
+  return { ...Object.fromEntries(KEYS.filter((k) => typeof given[k] === 'string' && (given[k] !== 'all' || k === 'pill')).map((k) => [k, given[k]])), ...(p ? { p } : {}) }
+}
+
+export const filtersOf = (v: OrdersView, query: string): Filters => ({
+  query,
+  ...Object.fromEntries(FACETS.flatMap((f) => (v[FACET_KEY[f]] ? [[f, listOf(v[FACET_KEY[f]])]] : []))),
+})
+
+export const savedSearch = (v: OrdersView): Record<string, string> =>
+  Object.fromEntries(SAVED_KEYS.flatMap((k) => (v[k] ? [[k, v[k]]] : [])))
+
+export const sameSearch = (a: Record<string, string>, b: Record<string, string>): boolean => {
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)])
+  return [...keys].every((k) => (a[k] ?? '') === (b[k] ?? ''))
+}
+
+export const SORTS = [
+  ['due', 'Due first'],
+  ['newest', 'Newest'],
+  ['stage', 'Stage'],
+  ['client', 'Client'],
+] as const
+
+export function sortOrders<T extends Order>(orders: readonly T[], sort: string | undefined): T[] {
+  const due = byDue(orders)
+  if (sort === 'newest') return [...orders].sort((a, b) => +b.recv - +a.recv)
+  if (sort === 'stage') return due.sort((a, b) => curIdx(a) - curIdx(b))
+  if (sort === 'client') return due.sort((a, b) => a.cl.localeCompare(b.cl))
+  return due
 }
 
 let last: OrdersView = {}

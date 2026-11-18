@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { orderAsEdited, orderById } from '@/domain/orders/orders'
 import { setAssignments, setOrderField } from '@/domain/orders/orderWrites'
-import { boardColumns, boardMove, boardRefusal, byDue, moveOnBoard, nobodyOn } from '@/features/production/orders/orderBoard'
+import { asksReason, boardColumnOf, boardColumns, boardLanes, boardMove, boardRefusal, byDue, moveOnBoard, nobodyOn } from '@/features/production/orders/orderBoard'
 import { trackSteps } from '@/features/production/orders/detail/trackSteps'
-import { ordersSearch } from '@/features/production/orders/ordersView'
+import { filtersOf, ordersSearch } from '@/features/production/orders/ordersView'
 import { ORDERS } from '@/data/production'
 import { must } from './must'
 
@@ -49,6 +49,19 @@ describe('moving an order on the board', () => {
     const rows = [['search', ['Search', '']], ['hold', ['Hold', '']], ['docreq', ['Doc Req', '']], ['sent', ['Sent', '']]] as never
     expect(boardColumns(rows, ['hold']).map(([k]) => k)).toEqual(['search', 'hold'])
   })
+
+  it('lays the board in two lanes, folding WIP into Search and Upload into RTS', () => {
+    const rows = [['search', ['Search', '']], ['wip', ['WIP', '']], ['rts', ['RTS', '']], ['upload', ['Upload', '']], ['hold', ['Hold', '']]] as never
+    expect(boardLanes(rows).map((l) => [l.key, l.columns])).toEqual([['work', ['search', 'rts']], ['waiting', ['hold']]])
+    expect(boardColumnOf({ stt: 'wip' })).toBe('search')
+    expect(boardColumnOf({ stt: 'upload' })).toBe('rts')
+  })
+
+  it('asks for the reason only on a drop into a waiting column', () => {
+    expect(asksReason({ stt: 'search' }, 'docreq')).toBe(true)
+    expect(asksReason({ stt: 'docreq' }, 'docreq')).toBe(false)
+    expect(asksReason({ stt: 'search' }, 'sq')).toBe(false)
+  })
 })
 
 describe('undoing a move on the board', () => {
@@ -91,6 +104,11 @@ describe('the orders register', () => {
   it('takes the page only as a positive whole number', () => {
     expect(ordersSearch({ p: 3 })).toEqual({ p: '3' })
     for (const p of ['-2', '0', 'abc', '2.5', '', -2, 1.5]) expect(ordersSearch({ p })).toEqual({})
+  })
+
+  it('reads an old at-my-stage link as With, and the filters from the address', () => {
+    expect(ordersSearch({ own: 'us' })).toEqual({ w: 'us' })
+    expect(filtersOf({ cl: 'MGR|NTC', co: 'Cambria, PA', dw: 'late' }, 'x')).toEqual({ query: 'x', client: ['MGR', 'NTC'], county: ['Cambria, PA'], due: ['late'] })
   })
 })
 

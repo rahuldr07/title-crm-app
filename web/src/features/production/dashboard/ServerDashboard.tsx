@@ -8,12 +8,13 @@ import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { Note } from '@/shared/ui/Layout'
 import { PageHead, SectionHead } from '@/shared/ui/PageHead'
 import { useStageName } from '@/domain/company/naming'
+import { statusName, useStatuses } from '@/domain/company/statuses'
 import { usd } from '@/domain/clients/clients.map'
 import { useOrders } from '@/domain/orders/orders'
 import { stageCounts } from '@/domain/orders/stageCounts'
 import { onTimeView, pctText, loadText } from '@/domain/reports/reports.map'
 import { useReportsBook } from '@/domain/reports/reportsBook'
-import { boardHit, type Board } from './dashboard'
+import { boardHit, waitingSummary, type Board } from './dashboard'
 import { DashboardBoard } from './DashboardBoard'
 
 export function ServerDashboard() {
@@ -24,6 +25,8 @@ export function ServerDashboard() {
   const [board, setBoard] = useState<Board>('late')
   const [chosen, setChosen] = useState<string[]>([])
   const d = book.dashboard
+  const statuses = useStatuses()
+  const waiting = orders.filter((o) => boardHit(o, 'waiting')).length
 
   const counts = stageCounts(orders, (o) => boardHit(o, board))
   const ot = d ? onTimeView(d.on_time) : null
@@ -71,6 +74,15 @@ export function ServerDashboard() {
                 hint="Show the orders with less than four hours left"
                 pressed={board === 'soon'}
                 onClick={() => pick('soon')}
+              />
+              <Kpi
+                title="Waiting"
+                icon="pause"
+                value={waiting}
+                detail={waiting ? waitingSummary(orders, (c) => statusName(c, statuses)) : 'nothing waiting'}
+                hint="Show what is waiting on someone, by status"
+                pressed={board === 'waiting'}
+                onClick={() => pick('waiting')}
               />
               <Kpi
                 title="Open orders"

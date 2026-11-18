@@ -7,7 +7,8 @@ import { PageHead, SectionHead } from '@/shared/ui/PageHead'
 import { List, ListItem } from '@/shared/ui/List'
 import { RequireCap } from '@/shared/ui/RequireCap'
 import { useUi } from '@/shared/ui/UiProvider'
-import { openExceptions, useOrders } from '@/domain/orders/orders'
+import { useOrders } from '@/domain/orders/orders'
+import { statusName, useStatuses } from '@/domain/company/statuses'
 import { fmtDate, iso } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { atRiskCount, openCount, pastDue } from '@/domain/orders/orderCounts'
@@ -24,7 +25,7 @@ import { Card, Label } from '@/shared/ui/Card'
 import { TeamWishes } from '@/shared/ui/Wishes'
 import { useStaff } from '@/domain/people/roster'
 import { Note } from '@/shared/ui/Layout'
-import { boardHit, type Board } from './dashboard'
+import { boardHit, waitingSummary, type Board } from './dashboard'
 import { DashboardBoard } from './DashboardBoard'
 import { MoneyGlance } from './MoneyGlance'
 import { DeliveryColumns } from '@/shared/ui/DeliveryColumns'
@@ -112,7 +113,8 @@ function Dashboard() {
   const lateDays = useMemo(() => lateByDay(history.data ?? [], now(), 14), [history.data])
   const wishes = celebrationsWithin(staff, now(), 7)
 
-  const unassigned = openExceptions().length
+  const waiting = orders.filter((o) => boardHit(o, 'waiting')).length
+  const statuses = useStatuses()
   const stageName = useStageName()
   const openOnTime = () =>
     openModal({
@@ -184,6 +186,15 @@ function Dashboard() {
               onClick={() => pick('soon')}
             />
             <Kpi
+              title="Waiting"
+              icon="pause"
+              value={waiting}
+              detail={waiting ? waitingSummary(orders, (c) => statusName(c, statuses)) : 'nothing waiting'}
+              hint="Show what is waiting on someone, by status"
+              pressed={board === 'waiting'}
+              onClick={() => pick('waiting')}
+            />
+            <Kpi
               title="Open orders"
               icon="list"
               value={open}
@@ -191,14 +202,6 @@ function Dashboard() {
               hint="Show everything still moving"
               pressed={board === 'open'}
               onClick={() => pick('open')}
-            />
-            <Kpi
-              title="Unassigned"
-              icon="swap"
-              value={unassigned}
-              detail="stages need a person"
-              hint="Open Assignment › Exceptions"
-              onClick={() => navigate({ to: '/assign', search: { tab: 'Exceptions' } })}
             />
             <Kpi
               title="On time · 30d"

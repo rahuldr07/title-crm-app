@@ -128,20 +128,21 @@ function holderStep(o: Order, stage: Stage, v: Viewer, ctx: StepContext): NextSt
   return { kind: 'work', stage, title: `Your stage: ${TITLE[stage]}`, line, actions: workActions(o, stage, v, ctx, next ? TITLE[next] : 'the next stage') }
 }
 
+function rateWhy(o: Order, stage: Stage, checked: 'search' | 'typing', v: Viewer): string | null {
+  const work = rowOf(o, checked)
+  if (work?.finishedBy && work.finishedBy === v.id) return `You worked ${TITLE[checked]}, so you can never rate your own work.`
+  const srv = o.srv
+  if (!srv) return null
+  const open = { ...srv, stages: srv.stages.map((s) => (s.stage === stage && (s.status === 'assigned' || s.status === 'unplaced') && (s.assignee ?? v.id) === v.id ? { ...s, status: 'in_progress' as const } : s)) }
+  return rateChance(open, checked, v.id, v.caps.has('quality.rate')).why
+}
+
 function rateStep(o: Order, stage: Stage, checked: 'search' | 'typing', v: Viewer, ctx: StepContext, line: string): NextStep {
   const work = rowOf(o, checked)
   const worker = nameOf(ctx, work?.finishedBy, undefined)
   const title = worker ? `Check ${worker}'s ${checked}` : `Check the ${checked}`
   const next = nextOf(stage)
-  const own = !!work?.finishedBy && work.finishedBy === v.id
-  const srv = o.srv
-  let why: string | null = null
-  if (own) why = `You worked ${TITLE[checked]}, so you can never rate your own work.`
-  else if (srv) {
-    const open = { ...srv, stages: srv.stages.map((s) => (s.stage === stage && s.status === 'assigned' && s.assignee === v.id ? { ...s, status: 'in_progress' as const } : s)) }
-    why = rateChance(open, checked, v.id, v.caps.has('quality.rate')).why
-  }
-  const actions = [act('rate-pass', `Rate & pass to ${next ? TITLE[next] : 'the next stage'}`, why, true)]
+  const actions = [act('rate-pass', `Rate & pass to ${next ? TITLE[next] : 'the next stage'}`, rateWhy(o, stage, checked, v), true)]
   if (v.caps.has('orders.move')) actions.push(act('send-back', `Send back to ${TITLE[checked]}`))
   const choice = workChoice(o, stage, v.id)
   actions.push(choice.since ? act('pause', 'Pause') : act('start', 'Start work', choice.why))
@@ -193,6 +194,8 @@ function leadStep(o: Order, stage: Stage, v: Viewer, ctx: StepContext): NextStep
     const checked = CHECKS[stage]
     const why = checked ? unratedWhy(o, ctx, [checked]) : stage === 'rts' && code === 'upload' ? unratedWhy(o, ctx) : null
     const label = next ? `Move on to ${TITLE[next]}` : code === 'upload' ? 'Mark sent' : 'Move on to Upload'
+    if (checked && why && !row?.assignee && v.caps.has('quality.rate') && rateWhy(o, stage, checked, v) === null)
+      actions.push(act('rate-pass', `Rate & pass to ${next ? TITLE[next] : 'the next stage'}`, null, !actions.length))
     actions.push(act('move-on', label, why, !actions.length), act('move-to', 'Move to…'))
   }
   if (row?.assignee && canAssign) actions.push(act('assign', 'Reassign', null, !actions.length))

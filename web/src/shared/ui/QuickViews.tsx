@@ -11,8 +11,8 @@ export interface QuickView {
 
 const OUT = 4
 
-export function QuickViews({ views, active, onPick }: { views: QuickView[]; active: string; onPick: (key: string) => void }) {
-  const out = views.length > OUT + 1 ? views.slice(0, OUT) : views
+export function QuickViews({ views, active, onPick, out: first = OUT }: { views: QuickView[]; active: string; onPick: (key: string) => void; out?: number }) {
+  const out = views.length > first + 1 ? views.slice(0, first) : views
   const rest = views.slice(out.length)
   return (
     <>

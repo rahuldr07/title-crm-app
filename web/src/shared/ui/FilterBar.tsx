@@ -185,6 +185,12 @@ export function StagePipeline({
 
 const TUCKED = '.tf-facet, [data-facet]'
 
+export interface FilterTag {
+  key: string
+  label: string
+  onRemove: () => void
+}
+
 export function FilterBar({
   label,
   className,
@@ -198,6 +204,9 @@ export function FilterBar({
   views,
   compact,
   more,
+  mode = 'tucked',
+  tags,
+  sort,
 }: {
   label?: string
   className?: string
@@ -211,6 +220,9 @@ export function FilterBar({
   views?: ReactNode
   compact?: boolean | undefined
   more?: ReactNode
+  mode?: 'tucked' | 'chips'
+  tags?: FilterTag[] | undefined
+  sort?: ReactNode
 }) {
   const box = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
@@ -224,7 +236,7 @@ export function FilterBar({
     if (next.set < tuck.set && next.count >= 3 && !open && !clearing.current) setOpen(true)
     if (next.set !== tuck.set) clearing.current = false
   }, [facets, tuck.count, tuck.set, open])
-  const tucked = tuck.count >= 3
+  const tucked = mode === 'tucked' && tuck.count >= 3
   return (
     <div className={cn('mb-3 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3', className)}>
       {search || facets || pipeline || views ? (
@@ -257,13 +269,20 @@ export function FilterBar({
           </Btn>
         ) : null}
         {views ? <div className="tf-filterbar__views">{views}</div> : null}
+        {sort ? <span className="ml-auto max-[639px]:hidden">{sort}</span> : null}
         <div className="tf-filterbar__facets" data-tucked={tucked && !open ? '' : undefined}>
           {facets}
         </div>
       </div>
       ) : null}
-      {summary || onClear ? (
+      {summary || onClear || tags?.length ? (
         <div className="tf-filterbar__summary" aria-live="polite">
+          {tags?.map((t) => (
+            <Btn key={t.key} variant="outline" size="sm" aria-label={`Remove ${t.label}`} onClick={t.onRemove}>
+              {t.label}
+              <span aria-hidden="true">×</span>
+            </Btn>
+          ))}
           <span>{summary}</span>
           {onClear ? (
             <LinkButton

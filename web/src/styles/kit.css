@@ -885,7 +885,7 @@ thead tr:is(:hover, :focus-within) .tf-table__hmenu, .tf-table__hmenu[aria-expan
 .tf-alert__below:not([data-look="classic"] *) { color: var(--foreground); }
 html:has(.tf-savebar) { scroll-padding-bottom: 6rem; }
 html:has(.tf-bottomnav):has(.tf-savebar) { scroll-padding-bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px)); }
-@media (max-width: 1079.98px) {
+@media (max-width: 1079.98px) and (min-height: 32rem) {
   .tf-main:has(.tf-formbody) { height: 100dvh; }
   .tf-column:has(.tf-formbody), .tf-content:has(.tf-formbody) :has(.tf-formbody) { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; }
   .tf-content:has(.tf-formbody) { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; padding-bottom: var(--space-4); }

@@ -917,8 +917,11 @@ A module imports only from its own layer or the ones below it.
   only on a table with a filter bar.
   `emptyText` is required and says why the table is empty and what to do next;
   with a pill or search active, the empty row also offers "Clear filters". A table whose
-  default pill is not All passes it as `homePill` (Orders opens on Open, from
-  `ORDER_PILLS` in `src/domain/orders/ordersFilter.ts`), so that pill shows no "Clear all".
+  default pill is not All passes it as `homePill`, so that pill shows no "Clear all". Orders keeps
+  its views in the band's tabs instead: `pillsFor()` in `src/domain/orders/ordersFilter.ts` gives each
+  role its own (staff Mine now, QC To check, a lead Open first), `matchesPill()` and
+  `matchesFilters()` decide an order, and `facetCounts()` counts each option with the other
+  filters applied.
   Beyond `raw` for a rich cell there are `Cell.tone`, `small`, `mono` (a figure) and `id` (an order number), `DataRow.label`
   (a clickable row's accessible name) and `className`, `footer` (one node per
   column, a totals row on every page), `below` (a last row, such as "Show N
@@ -956,7 +959,11 @@ A module imports only from its own layer or the ones below it.
   (`Combobox facet`, or anything marked `data-facet`) behind one **+ Filter**
   button once a bar has three or more, while a set one stays out as a chip and
   quick buttons, ranges and selects always show. Status buttons go through
-  `QuickViews` (four out, the rest under **More**); `RangeBar` shows its dates
+  `QuickViews` (four out, the rest under **More**; `out` changes the four). Orders passes
+  `mode="chips"`: Stage, Due, With, Client and More always out, each a `Combobox facet multi`
+  with counts and "Show N orders", the set values as removable `tags`, a `sort`, Clear all and
+  Save as view (kept per person by `saveView()` in `tablePrefs.ts`, joining the band's tabs).
+  `RangeBar` shows its dates
   only for Custom; `StagePipeline` is one **Stage** button in the bar whose list hides empty waiting stages behind "Show empty" (on the dashboard, `hideEmpty`, every empty stage).
   A new screen passes its filters this way rather than laying out its own. The Two card lists that are not tables keep a
   cap, My work's Finished today and the Quality report's defects:

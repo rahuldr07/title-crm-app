@@ -26,6 +26,7 @@ export type ComboboxProps<T extends string> = Own<Omit<ComponentProps<'button'>,
     facet?: boolean | 'pill'
     mono?: boolean
     className?: string
+    done?: string
   } & (Single<T> | Multi<T>)
 
 const PILL = buttonVariants({ variant: 'pill' })
@@ -73,6 +74,7 @@ export function Combobox<T extends string>({
   facet,
   mono,
   className,
+  done,
   id,
   disabled,
   multi,
@@ -310,7 +312,7 @@ export function Combobox<T extends string>({
                   Clear
                 </Btn>
                 <Btn size="sm" onClick={() => setOpen(false)}>
-                  Done
+                  {done ?? 'Done'}
                 </Btn>
               </span>
             </div>

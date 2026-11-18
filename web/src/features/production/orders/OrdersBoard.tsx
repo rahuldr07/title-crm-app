@@ -1,62 +1,94 @@
-import type { Order } from '@/data/types'
+import { useState } from 'react'
+import type { Order, OrderStatus } from '@/data/types'
+import { curStageOf } from '@/domain/assignment/sla'
 import { useSession } from '@/domain/auth/SessionProvider'
+import { useStageName } from '@/domain/company/naming'
 import { statusName, useStatuses } from '@/domain/company/statuses'
-import { orderAsEdited, orderById } from '@/domain/orders/orders'
+import { orderAsEdited, orderById, type OrderActor } from '@/domain/orders/orders'
+import { setOrderField } from '@/domain/orders/orderWrites'
 import { deliveryOf, dueMeta, isOpen, standingOf } from '@/domain/orders/orderState'
+import { stageKind } from '@/domain/orders/statusGlyph'
 import { now } from '@/shared/lib/clock'
 import { fmtTime } from '@/shared/lib/format'
-import { Zone } from '@/shared/ui/Zone'
-import { ProductCode } from './ProductCode'
+import { Fault } from '@/shared/ui/Fault'
 import { Kanban } from '@/shared/ui/Kanban'
 import { LinkButton } from '@/shared/ui/Button'
-import { boardColumns, boardMove, boardRefusal, cardDay } from './orderBoard'
+import { useUi } from '@/shared/ui/UiProvider'
+import { ProductCode } from './ProductCode'
+import { ReasonForm } from './detail/StepForms'
+import { asksReason, boardColumnOf, boardColumns, boardLanes, boardMove, boardRefusal, cardDay } from './orderBoard'
 
 function CardDue({ o }: { o: Order }) {
   const { tone, rel } = dueMeta(o.due, deliveryOf(o), standingOf(o))
   return (
     <span className={`tf-due tf-due--${tone}`}>
-      <span className="flex flex-wrap items-center gap-x-1 tabular-nums">
-        <span>{cardDay(o.due, now())}</span>
-        <span>{fmtTime(o.due)}</span>
-        <Zone z="ET" />
-      </span>
-      <span className="tf-due__rel">{rel}</span>
+      <span className="tf-due__rel">{rel || `${cardDay(o.due, now())} ${fmtTime(o.due)} ET`}</span>
+      {rel ? <span className="tf-due__when">{cardDay(o.due, now())} {fmtTime(o.due)} ET</span> : null}
     </span>
+  )
+}
+
+function WaitAsk({ me, o, to, name, close }: { me: OrderActor; o: Order; to: string; name: string; close: () => void }) {
+  const { toast } = useUi()
+  const [fault, setFault] = useState<string | null>(null)
+  return (
+    <div className="grid gap-2">
+      <ReasonForm
+        label={`Why ${o.id} goes to ${name}`}
+        verb={`Move to ${name}`}
+        busy={false}
+        onCancel={close}
+        onSend={(reason) => {
+          const refused = setOrderField(me, o.id, 'stt', to as OrderStatus, reason)
+          setFault(refused)
+          if (refused) return
+          toast({ title: `Moved to ${name}`, rec: o.id })
+          close()
+        }}
+      />
+      <Fault text={fault} />
+    </div>
   )
 }
 
 export function OrdersBoard({ orders, onOpen }: { orders: readonly Order[]; onOpen: (id: string) => void }) {
   const { me } = useSession()
   const statuses = useStatuses()
+  const stageName = useStageName()
   const open = orders.filter(isOpen)
   const columns = boardColumns(statuses, open.map((o) => o.stt))
   return (
     <Kanban
-      fill
       label="Orders by stage, scrolls sideways"
       columns={columns.map(([key, [name]]) => ({ key, label: name, empty: `No open orders are on ${name}.` }))}
+      lanes={boardLanes(columns)}
       items={open}
       idOf={(o) => o.id}
-      columnOf={(o) => o.stt}
+      columnOf={boardColumnOf}
       nameOf={(o) => `Order ${o.id}`}
       canMove={(o, to) => {
         const base = orderById(o.id)
         return base ? boardRefusal(me, orderAsEdited(base), to) : 'That order is not here.'
       }}
-      onMove={(o, to) => boardMove(me, o.id, to)}
+      onMove={(o, to) =>
+        asksReason(o, to) ? { ask: (close: () => void) => <WaitAsk me={me} o={o} to={to} name={statusName(to, statuses)} close={close} /> } : boardMove(me, o.id, to)
+      }
       moved={(o, to) => ({ title: `Moved to ${statusName(to, statuses)}`, rec: o.id })}
-      renderCard={(o) => (
-        <>
-          <LinkButton className="justify-start font-semibold tabular-nums" label={`Open order ${o.id}`} onClick={() => onOpen(o.id)}>
-            {o.id}
-          </LinkButton>
-          <span className="text-13">{o.prop || 'No address on file'}</span>
-          <span className="text-13">
-            {o.cl} · <ProductCode code={o.pr} />
-          </span>
-          <CardDue o={o} />
-        </>
-      )}
+      renderCard={(o) => {
+        const from = stageKind(o.stt) === 'waiting' ? curStageOf(o) : null
+        return (
+          <>
+            <LinkButton className="justify-start font-semibold tabular-nums" label={`Open order ${o.id}`} onClick={() => onOpen(o.id)}>
+              {o.id}
+            </LinkButton>
+            <span className="text-13">{o.prop || 'No address on file'}</span>
+            <span className="text-13">
+              {o.cl} · <ProductCode code={o.pr} />
+            </span>
+            {from ? <span className="text-13">From {stageName(from)}</span> : <CardDue o={o} />}
+          </>
+        )
+      }}
     />
   )
 }

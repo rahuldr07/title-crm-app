@@ -74,7 +74,11 @@ describe('saved table choices', () => {
     expect(p.size).toBeUndefined()
     expect(p.widths).toEqual({})
   })
-  it('starts empty from nothing', () => expect(readPrefs(null)).toEqual({ density: undefined, columns: {}, widths: {}, size: undefined }))
+  it('keeps each person’s saved views and drops a malformed one', () => {
+    const p = readPrefs({ views: { us: [{ name: 'Late MGR', search: { cl: 'MGR', dw: 'late' } }, { name: 'Bad', search: { cl: 3 } }], hw: 'no' } })
+    expect(p.views).toEqual({ us: [{ name: 'Late MGR', search: { cl: 'MGR', dw: 'late' } }] })
+  })
+  it('starts empty from nothing', () => expect(readPrefs(null)).toEqual({ density: undefined, columns: {}, widths: {}, size: undefined, views: {} }))
 })
 
 describe('lead columns', () => {
