@@ -805,7 +805,10 @@ autogenerate output is a draft to read, not a migration. The test gate runs pyte
 head, upgrade through every revision, up and down again, and the models matching the migrated
 schema) and Squawk over the offline SQL of every revision. A revision that must break a Squawk
 rule names the rule against its number in `EXCLUDED` in `tests/migrations/test_migrations.py`,
-never in a comment inside its SQL. Each migration sets `lock_timeout` to 5 seconds and
+never in a comment inside its SQL. A constraint added `NOT VALID` to a table that holds rows is
+validated in the next transaction: an empty `op.get_context().autocommit_block()` commits the
+revision's work and the `VALIDATE CONSTRAINT` statements follow it, so the run (and the test
+fixtures) must migrate on a plain connection, never inside an outer `begin()`. Each migration sets `lock_timeout` to 5 seconds and
 `statement_timeout` to 60, so it fails fast rather than queueing the API behind it.
 
 ### Retention and data requests

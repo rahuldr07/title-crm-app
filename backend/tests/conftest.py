@@ -75,7 +75,7 @@ def app(cluster: Cluster, owner: Engine) -> Iterator[Engine]:
 def owner(cluster: Cluster) -> Iterator[Engine]:
     migrated = engine(cluster.create_database("titlecrm"))
     config = migration_config()
-    with migrated.begin() as connection:
+    with migrated.connect() as connection:
         config.attributes["connection"] = connection
         command.upgrade(config, "head")
     with psycopg.connect(cluster.url("postgres", "postgres"), autocommit=True) as admin:
