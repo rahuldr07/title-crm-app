@@ -94,7 +94,7 @@ from titlecrm.modules.orders.schemas import (
     WorkItem,
 )
 from titlecrm.modules.sla import load_calendar
-from titlecrm.modules.staff import account_of_member, member_of_account
+from titlecrm.modules.staff import account_of_member, member_of_account, placement_roster
 
 
 def _like(text: str) -> str:
@@ -518,6 +518,7 @@ async def capacity(ctx: RequestContext, wanted: DayFilter) -> CapacityOut:
     day = first or world.plan_day
     loads = await load_counts(ctx, {day})
     gone = await away_on(ctx, world, day)
+    held = {p.member_id: p.departments for p in (await placement_roster(ctx)).people}
     return CapacityOut(
         day=day,
         people=[
@@ -525,7 +526,7 @@ async def capacity(ctx: RequestContext, wanted: DayFilter) -> CapacityOut:
                 staff_member_id=p.member_id,
                 account_id=p.account_id,
                 name=p.name,
-                departments=sorted(p.stages),
+                departments=sorted(held.get(p.member_id, ())),
                 target=p.target,
                 load=loads.get((p.account_id, day), 0),
                 room=max(0, p.target - loads.get((p.account_id, day), 0)),

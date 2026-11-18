@@ -576,8 +576,15 @@ names a stage carries the same five-value check as `order_stages`.
 holders may set and lift the five waiting statuses, the other stages none; each department works
 the stage with its code, and a QC department sees the stage it checks (`qc_of_department_id`); the
 words are Critical, Non critical, MIS, Average, Good. The assignment pool for a stage is the members
-of the departments that work it (`rules.Person.stages`); `qc_of_department_id` stays in the table,
-unread, until stages become editable.
+of the departments that work it (`rules.Person.stages`); auto-placement, the stage's name and the
+self-review pairs follow the same rows (a department that works S and sees T pairs S with T). Only
+the department screens and the `pair_stage_access` trigger (migration 0067) read
+`qc_of_department_id`: creating a department with a pairing, or changing its pairing, replaces that
+department's `sees` rows with the stages the department it checks works, and bumps the version.
+`POST /api/workflow/change` (`settings.workflow.manage`, command `workflow.change`) saves the whole
+draft against `expected_version` (409 `workflow.version_changed`, nothing written) and replaces the
+rules and access rows; `company/rules.py` refuses a dropped status, a cell on a status that is not
+waiting, a stage no department works and repeated scale words, and an unknown department is 422.
 
 QC rates a stage with one `score` (1 to 5) on `order_ratings` and `order_rating_revisions`; a
 score at or under `defect_threshold` is a defect. A rating sends `score` alone, stored in the three

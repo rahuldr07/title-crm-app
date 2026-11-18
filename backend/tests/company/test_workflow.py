@@ -257,3 +257,31 @@ def test_the_save_is_in_the_audit_log(served: tuple[FastAPI, TestClient], tenant
     assert sorted(saved) == ["DELETE"] * 10 + ["INSERT"] * 5
     settings_rows = http.get("/api/audit/entries", params={"table": "workflow_settings"}).json()
     assert any(r["command"] == "workflow.change" for r in settings_rows)
+
+
+async def test_a_department_pairing_keeps_its_sees_rows(
+    served: tuple[FastAPI, TestClient],
+    tenant: UUID,
+    ctx: RequestContext,
+    company_engine: AsyncEngine,
+) -> None:
+    app, http = served
+    found = await departments(company_engine, ctx)
+    act_as(app, tenant, "departments.manage")
+    made = http.post(
+        "/api/departments/add",
+        json={"name": "Checkers", "qc_of_department_id": str(found["search"])},
+    ).json()["id"]
+
+    def seen() -> set[str]:
+        body = read(app, http, tenant)
+        return {a["stage"] for a in body["access"] if a["department_id"] == made}
+
+    assert seen() == {"search"}
+    act_as(app, tenant, "departments.manage")
+    http.post(f"/api/departments/{made}/change", json={"qc_of_department_id": str(found["typing"])})
+    assert seen() == {"typing"}
+    assert read(app, http, tenant)["version"] == 3
+    act_as(app, tenant, "departments.manage")
+    http.post(f"/api/departments/{made}/change", json={"qc_of_department_id": None})
+    assert seen() == set()

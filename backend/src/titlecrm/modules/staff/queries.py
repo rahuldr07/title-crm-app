@@ -259,15 +259,22 @@ class PlacementPerson:
     account_id: UUID
     name: str
     departments: frozenset[str]
+    department_ids: frozenset[UUID]
     target: int
+
+
+@dataclass(frozen=True, slots=True)
+class RosterDepartment:
+    id: UUID
+    code: str
+    name: str
+    auto: bool
 
 
 @dataclass(frozen=True, slots=True)
 class PlacementRoster:
     people: tuple[PlacementPerson, ...]
-    pairs: dict[str, str]
-    names: dict[str, str]
-    auto_stages: frozenset[str]
+    departments: tuple[RosterDepartment, ...]
 
 
 async def placement_roster(ctx: RequestContext) -> PlacementRoster:
@@ -289,31 +296,34 @@ async def placement_roster(ctx: RequestContext) -> PlacementRoster:
         if status == "active"
     }
     departments = list(
-        await ctx.db.scalars(select(Department).where(Department.retired_at.is_(None)))
+        await ctx.db.scalars(
+            select(Department).where(Department.retired_at.is_(None)).order_by(Department.code)
+        )
     )
     codes = {d.id: d.code for d in departments}
-    held: dict[UUID, set[str]] = {}
+    held: dict[UUID, set[UUID]] = {}
     links = await ctx.db.execute(
         select(StaffDepartment.staff_member_id, StaffDepartment.department_id)
     )
     for member, department in links:
         if department in codes:
-            held.setdefault(member, set()).add(codes[department])
+            held.setdefault(member, set()).add(department)
     return PlacementRoster(
         people=tuple(
             PlacementPerson(
-                m.id, m.account_id, m.full_name, frozenset(held.get(m.id, ())), m.daily_target_count
+                m.id,
+                m.account_id,
+                m.full_name,
+                frozenset(codes[d] for d in held.get(m.id, ())),
+                frozenset(held.get(m.id, ())),
+                m.daily_target_count,
             )
             for m in members
             if m.account_id in live
         ),
-        pairs={
-            d.code: codes[d.qc_of_department_id]
-            for d in departments
-            if d.qc_of_department_id in codes
-        },
-        names={d.code: d.name for d in departments},
-        auto_stages=frozenset(d.code for d in departments if d.is_auto_assigned),
+        departments=tuple(
+            RosterDepartment(d.id, d.code, d.name, d.is_auto_assigned) for d in departments
+        ),
     )
 
 
