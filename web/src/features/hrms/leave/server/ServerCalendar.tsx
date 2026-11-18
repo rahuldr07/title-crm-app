@@ -60,7 +60,7 @@ export function ServerCalendar() {
   if (cal.isPending) {
     return (
       <>
-        <PageHead parent={{ to: '/leave', label: 'Leave' }} title="Leave calendar" />
+        <PageHead band parent={{ to: '/leave', label: 'Leave' }} title="Leave calendar" />
         <Note>Loading the calendar.</Note>
       </>
     )
@@ -68,7 +68,7 @@ export function ServerCalendar() {
   if (cal.isError || !cal.data) {
     return (
       <>
-        <PageHead parent={{ to: '/leave', label: 'Leave' }} title="Leave calendar" />
+        <PageHead band parent={{ to: '/leave', label: 'Leave' }} title="Leave calendar" />
         <Banner tone="danger" title="The calendar could not be read from the server">
           Reload to try again.
         </Banner>
@@ -105,6 +105,7 @@ export function ServerCalendar() {
   return (
     <>
       <PageHead
+        band
         parent={{ to: '/leave', label: 'Leave' }}
         title="Leave calendar"
         sub={book.caps.view ? `Who is off, across the company · ${approved.length} approved this view` : `Your approved leave · ${approved.length}`}

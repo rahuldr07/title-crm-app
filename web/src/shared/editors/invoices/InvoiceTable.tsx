@@ -48,6 +48,7 @@ export function InvoiceTable({
       k: [bal > 0 ? 'owing' : 'paid', ...(i.st === 'overdue' ? ['overdue'] : [])],
       onClick: () => onOpen(i),
       label: `Open ${i.id}`,
+      ...(i.st === 'overdue' && bal > 0 ? { className: 'is-late' } : {}),
       search: `${i.id} ${i.cl} ${i.code} ${i.m}`,
       c: [
         {

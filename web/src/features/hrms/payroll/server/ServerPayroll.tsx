@@ -7,7 +7,7 @@ import { Banner } from '@/shared/ui/Banner'
 import { Btn, Pill } from '@/shared/ui/Button'
 import { Chip } from '@/shared/ui/Chip'
 import { PageHead } from '@/shared/ui/PageHead'
-import { Tabs } from '@/shared/ui/Tabs'
+import { TabPanel, Tabs } from '@/shared/ui/Tabs'
 import { useUi } from '@/shared/ui/UiProvider'
 import { downloadText } from '@/shared/lib/csv'
 import { wallNow } from '@/shared/lib/clock'
@@ -74,6 +74,7 @@ export function ServerPayroll() {
   return (
     <>
       <PageHead
+        band
         title="Payroll"
         sub={sub}
         actions={
@@ -88,6 +89,7 @@ export function ServerPayroll() {
             ) : null}
           </>
         }
+        tabs={<Tabs id="payroll" tabs={[...PAYROLL_TABS]} value={tab} onChange={setTab} />}
       />
 
       {book.unread.includes('runs') ? (
@@ -109,7 +111,7 @@ export function ServerPayroll() {
       </>} />
 
       <Fault text={fault} />
-      <Tabs tabs={[...PAYROLL_TABS]} value={tab} onChange={setTab}>
+      <TabPanel id="payroll" index={PAYROLL_TABS.indexOf(tab)}>
         {tab === 'Leavers' ? (
           <LeaversPanel />
         ) : !run ? (
@@ -123,7 +125,7 @@ export function ServerPayroll() {
         ) : (
           <CostPanel run={run} />
         )}
-      </Tabs>
+      </TabPanel>
     </>
   )
 }

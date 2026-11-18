@@ -231,6 +231,7 @@ function PettyCash() {
   return (
     <>
       <PageHead
+        band
         title="Petty cash"
         sub={`${cfg.custodian} holds the box · counted every ${cfg.countEvery}`}
         actions={
@@ -244,51 +245,49 @@ function PettyCash() {
             <Btn onClick={addEntry}>＋ Entry</Btn>
           </>
         }
+        figures={
+          <Kpis strip>
+            <Kpi
+              title="In the box, on paper"
+              value={inr(balance)}
+              valueTone={balance < cfg.float * LOW ? 'warn' : undefined}
+              tone={balance < cfg.float * LOW ? 'warn' : undefined}
+              detail={`float ${inr(cfg.float)}`}
+              icon="›"
+              hint="How this balance is arrived at"
+              onClick={showBalance}
+            />
+            <Kpi
+              title="Spent in 30 days"
+              value={inr(total(recent))}
+              detail={`${recent.length} payment${recent.length === 1 ? '' : 's'}`}
+              icon="›"
+              hint="Every payment in the window"
+              onClick={showSpent}
+            />
+            <Kpi
+              title="Without a receipt"
+              value={noReceipt.length}
+              valueTone={noReceipt.length ? 'bad' : 'ok'}
+              tone={noReceipt.length ? 'bad' : undefined}
+              detail={`${inr(total(noReceipt))} unvouched`}
+              icon="›"
+              hint="The unvouched payments"
+              onClick={showUnvouched}
+            />
+            <Kpi
+              title="Last counted"
+              value={last ? fmtDate(last.d) : 'never'}
+              tone={due ? 'warn' : undefined}
+              detail={due ? `${last ? `${daysSince(last.d)} days ago · ` : ''}a count is due` : last ? `by ${last.by}` : undefined}
+              detailTone={due ? 'warn' : undefined}
+              icon="›"
+              hint="Every count of the box"
+              onClick={focusCounts}
+            />
+          </Kpis>
+        }
       />
-
-      <Kpis>
-        <Kpi
-          title="In the box, on paper"
-          value={inr(balance)}
-          valueSize="var(--text-page)"
-          valueTone={balance < cfg.float * LOW ? 'warn' : undefined}
-          tone={balance < cfg.float * LOW ? 'warn' : undefined}
-          detail={`float ${inr(cfg.float)}`}
-          icon="›"
-          hint="How this balance is arrived at"
-          onClick={showBalance}
-        />
-        <Kpi
-          title="Spent in 30 days"
-          value={inr(total(recent))}
-          valueSize="var(--text-page)"
-          detail={`${recent.length} payment${recent.length === 1 ? '' : 's'}`}
-          icon="›"
-          hint="Every payment in the window"
-          onClick={showSpent}
-        />
-        <Kpi
-          title="Without a receipt"
-          value={noReceipt.length}
-          valueTone={noReceipt.length ? 'bad' : 'ok'}
-          tone={noReceipt.length ? 'bad' : undefined}
-          detail={`${inr(total(noReceipt))} unvouched`}
-          icon="›"
-          hint="The unvouched payments"
-          onClick={showUnvouched}
-        />
-        <Kpi
-          title="Last counted"
-          value={last ? fmtDate(last.d) : 'never'}
-          valueSize="var(--text-page)"
-          tone={due ? 'warn' : undefined}
-          detail={due ? `${last ? `${daysSince(last.d)} days ago · ` : ''}a count is due` : last ? `by ${last.by}` : undefined}
-          detailTone={due ? 'warn' : undefined}
-          icon="›"
-          hint="Every count of the box"
-          onClick={focusCounts}
-        />
-      </Kpis>
 
       {overLimit.length ? (
         <Banner tone="warning" top={16}>

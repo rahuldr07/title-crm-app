@@ -167,6 +167,7 @@ function SeedCalendar() {
   return (
     <>
       <PageHead
+        band
         parent={{ to: '/leave', label: 'Leave' }}
         title="Leave calendar"
         sub={

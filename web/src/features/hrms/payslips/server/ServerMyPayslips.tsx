@@ -30,7 +30,7 @@ export function ServerMyPayslips() {
   if (book.unread.includes('mine')) {
     return (
       <>
-        <PageHead title="My payslips" />
+        <PageHead band title="My payslips" />
         <Banner tone="danger" title="Your payslips could not be read from the server">
           Reload to try again.
         </Banner>
@@ -41,7 +41,7 @@ export function ServerMyPayslips() {
   if (!newest) {
     return (
       <>
-        <PageHead title="My payslips" sub={me.n} />
+        <PageHead band title="My payslips" sub={me.n} />
         <Card padded className="max-w-140">
           <Note size="body" margin={0}>
             Nothing is published yet. A payslip appears here once payroll for its month is approved and released, so you are not missing anything.
@@ -55,17 +55,24 @@ export function ServerMyPayslips() {
 
   return (
     <>
-      <PageHead title="My payslips" sub={`${me.n} · ${list.length} published`} actions={<Btn onClick={() => open(newest.month)}>Open {monthName(newest.month)}</Btn>} />
-      <Kpis>
-        <Kpi title="Last net pay" value={rupees(newest.net)} valueTone="ok" valueSize="var(--text-page)" detail={monthName(newest.month)} hint="Open that payslip" onClick={() => open(newest.month)} />
-        <Kpi title="Gross that month" value={rupees(newest.gross)} valueSize="var(--text-page)" detail="before deductions" hint="Open that payslip" onClick={() => open(newest.month)} />
-        {ytd ? (
-          <>
-            <Kpi title="Deducted this year" value={rupees(ytd.deductions)} valueTone="warn" valueSize="var(--text-page)" detail={`of which ${rupees(ytd.tds)} tax`} />
-            <Kpi title="Received this year" value={rupees(ytd.net)} valueSize="var(--text-page)" detail={`${ytd.months} month${ytd.months === 1 ? '' : 's'} so far`} />
-          </>
-        ) : null}
-      </Kpis>
+      <PageHead
+        band
+        title="My payslips"
+        sub={`${me.n} · ${list.length} published`}
+        actions={<Btn onClick={() => open(newest.month)}>Open {monthName(newest.month)}</Btn>}
+        figures={
+          <Kpis strip>
+            <Kpi title="Last net pay" value={rupees(newest.net)} valueTone="ok" detail={monthName(newest.month)} hint="Open that payslip" onClick={() => open(newest.month)} />
+            <Kpi title="Gross that month" value={rupees(newest.gross)} detail="before deductions" hint="Open that payslip" onClick={() => open(newest.month)} />
+            {ytd ? (
+              <>
+                <Kpi title="Deducted this year" value={rupees(ytd.deductions)} valueTone="warn" detail={`of which ${rupees(ytd.tds)} tax`} />
+                <Kpi title="Received this year" value={rupees(ytd.net)} detail={`${ytd.months} month${ytd.months === 1 ? '' : 's'} so far`} />
+              </>
+            ) : null}
+          </Kpis>
+        }
+      />
 
       <LoanCard personId={me.id} />
 
@@ -74,7 +81,8 @@ export function ServerMyPayslips() {
       <DataTable
         noun="payslips"
         min={760}
-        cols={[{ l: 'Month', w: 150, f: 0 }, { l: 'Gross', w: 140, f: 0, num: true }, { l: 'Deductions', w: 140, f: 0, num: true }, { l: 'Net pay', w: 140, f: 0, num: true }, { l: '', sort: false }]}
+        mobile="cards"
+        cols={[{ l: 'Month', w: 150, f: 0, card: 'primary' }, { l: 'Gross', w: 140, f: 0, num: true, card: 'hide' }, { l: 'Deductions', w: 140, f: 0, num: true, card: 'secondary' }, { l: 'Net pay', w: 140, f: 0, num: true, card: 'secondary' }, { l: '', sort: false, pin: 'end' }]}
         rows={list.map((s) => ({
           id: s.payslip_id,
           onClick: () => open(s.month),

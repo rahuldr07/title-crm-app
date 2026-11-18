@@ -102,6 +102,7 @@ function Leads() {
   return (
     <>
       <PageHead
+        band
         title="Leads"
         sub={fu ? `${flagged} flagged · ${quiet} gone quiet${pipeline && can('pricing') ? ` · ${money(pipeline)} open pipeline` : ''}` : pipeline && can('pricing') ? `${money(pipeline)} open pipeline` : undefined}
         actions={

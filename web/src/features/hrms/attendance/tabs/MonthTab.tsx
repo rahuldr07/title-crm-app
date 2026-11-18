@@ -117,6 +117,7 @@ export function MonthTab({
         <>
           <SectionHead>Punch log — {clock.punches.length}</SectionHead>
           <DataTable
+            mobile="cards"
             noun="punches"
             min={720}
             cols={[

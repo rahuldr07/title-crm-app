@@ -5,15 +5,16 @@ import type { ToastSpec } from '@/shared/lib/toastSpec'
 import { NOTE_TONE } from '@/features/hrms/leave/noteTone'
 import { Btn } from '@/shared/ui/Button'
 import { DatePicker } from '@/shared/ui/DatePicker'
-import { Input, Select, Textarea } from '@/shared/ui/Controls'
+import { Input, Radio, Select, Textarea } from '@/shared/ui/Controls'
 import { Field, Fields, FormActions } from '@/shared/ui/Form'
 import { Note } from '@/shared/ui/Layout'
+import { LeaveSummary } from '@/features/hrms/leave/LeaveSummary'
 import { iso, parseIso, TZ2 } from '@/shared/lib/format'
 import { addDays, dayLabel, istDay } from '@/shared/lib/ist'
 import { wallNow } from '@/shared/lib/clock'
 import { useLeaveBook } from '@/domain/leave/leaveBook'
 import { useLeavePreview, useLeaveWrites, useLeaveWritesPending } from '@/domain/leave/useLeaveServer'
-import { plural, previewBody, previewNotes, previewReady, requestBody, requestProblem, type RequestInput } from '@/domain/leave/leave.map'
+import { daysText, plural, previewBody, previewNotes, previewReady, requestBody, requestProblem, type RequestInput } from '@/domain/leave/leave.map'
 import { blockedBy } from '@/shared/lib/buttonProps'
 
 const asDay = (d: Date | null): string => (d ? iso(d) : '')
@@ -51,8 +52,22 @@ export function ApplyForm({ start, onDone, onCancel }: { start?: string; onDone:
     <form noValidate onSubmit={(e) => { e.preventDefault(); void send() }}>
       <Fault text={fault} />
       <Fields>
-        <Field label="Kind of leave">
-          <Select label="Kind of leave" value={v.typeId} onChange={(x) => set('typeId', x)} options={usable.map((t) => [t.id, t.name] as const)} />
+        <Field label="Kind of leave" as="group" id="lvKind" wide>
+          <div className="tf-choices" role="radiogroup" aria-labelledby="lvKind">
+            {usable.map((t) => {
+              const b = book.balances?.balances.find((x) => x.leave_type_id === t.id)
+              return (
+                <Radio
+                  key={t.id}
+                  field
+                  name="leave-kind"
+                  card={{ title: t.name, detail: b ? `${daysText(b.left)} ${t.is_comp_off ? 'in hand' : 'left'}` : undefined }}
+                  checked={v.typeId === t.id}
+                  onChange={() => set('typeId', t.id)}
+                />
+              )
+            })}
+          </div>
         </Field>
         <Field label="Length">
           <Select
@@ -85,11 +100,13 @@ export function ApplyForm({ start, onDone, onCancel }: { start?: string; onDone:
           </Field>
         ) : null}
       </Fields>
-      {p ? (
-        <Note size="body" top={10}>
-          <b>{plural(p.days, 'day')}</b> counted{Number(p.unpaid_days) ? `, ${plural(p.unpaid_days, 'day')} unpaid` : ''}. Weekly offs and holidays are not counted.
-        </Note>
-      ) : null}
+      <LeaveSummary
+        days={p ? daysText(p.days) : '—'}
+        left={p && p.remaining !== null ? daysText(p.remaining) : '—'}
+        unpaid={p ? daysText(p.unpaid_days) : '—'}
+        bad={!!p && Number(p.unpaid_days) > 0}
+      />
+      {p ? <Note top={8}>Weekly offs and holidays are not counted.</Note> : null}
       {preview.isError ? <Note top={10}>The server could not check this request yet. You can still send it and it will be checked then.</Note> : null}
       {notes.map((n, i) => (
         <Banner key={i} tone={NOTE_TONE[n.kind]} {...(n.title ? { title: n.title } : {})} top={8}>

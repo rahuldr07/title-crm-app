@@ -15,7 +15,7 @@ import { Field } from '@/shared/ui/Form'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { PageHead } from '@/shared/ui/PageHead'
-import { Tabs } from '@/shared/ui/Tabs'
+import { TabPanel, Tabs } from '@/shared/ui/Tabs'
 import { useUi } from '@/shared/ui/UiProvider'
 import { usePayrollBook } from '@/domain/payroll/payrollBook'
 import { monthName, newestFirst, num, rupees, runStatus } from '@/domain/payroll/payroll.map'
@@ -121,6 +121,7 @@ function ThisMonth({ published, month, setMonth }: { published: WireRun[]; month
           </>} />
           <Fault text={fault} />
           <DataTable
+            mobile="cards"
             noun="payslips"
             min={860}
             cols={[{ l: 'Name', w: 200, f: 0 }, { l: 'Department', w: 140, f: 0 }, { l: 'Gross', w: 130, f: 0, num: true }, { l: 'Deductions', w: 130, f: 0, num: true }, { l: 'Net', w: 130, f: 0, num: true }, { l: '', sort: false }]}
@@ -184,6 +185,7 @@ function OnePerson({ published, people, who, onPick }: { published: WireRun[]; p
           </Kpis>
           <Fault text={fault} />
           <DataTable
+            mobile="cards"
             noun="payslips"
             min={760}
             cols={[{ l: 'Month', w: 170, f: 0 }, { l: 'Gross', w: 130, f: 0, num: true }, { l: 'Deductions', w: 130, f: 0, num: true }, { l: 'Net', w: 130, f: 0, num: true }, { l: 'Unpaid', w: 110, f: 0, num: true }, { l: '', sort: false }]}
@@ -226,7 +228,7 @@ export function ServerPayslips() {
   if (book.unread.includes('runs')) {
     return (
       <>
-        <PageHead title="Payslips" />
+        <PageHead band title="Payslips" />
         <Banner tone="danger" title="Pay runs could not be read from the server">
           Reload to try again.
         </Banner>
@@ -238,6 +240,7 @@ export function ServerPayslips() {
   return (
     <>
       <PageHead
+        band
         title="Payslips"
         sub={tab === 'One person' ? `${people.find((p) => p.id === who)?.name ?? 'Nobody'} · ${published.length} published payslip${published.length === 1 ? '' : 's'}` : latest ? `${monthName(month)} · ${label.toLowerCase()}` : 'Nothing has been published yet'}
         actions={
@@ -245,10 +248,11 @@ export function ServerPayslips() {
             The run
           </Btn>
         }
+        tabs={<Tabs id="payslips" tabs={[...TABS]} value={tab} onChange={(t) => setView({ tab: t })} />}
       />
-      <Tabs tabs={[...TABS]} value={tab} onChange={(t) => setView({ tab: t })}>
+      <TabPanel id="payslips" index={TABS.indexOf(tab)}>
         {tab === 'This month' ? <ThisMonth published={published} month={month} setMonth={(m) => setView({ m })} /> : <OnePerson published={published} people={people} who={who} onPick={(p) => setView({ p })} />}
-      </Tabs>
+      </TabPanel>
     </>
   )
 }

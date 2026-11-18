@@ -65,6 +65,7 @@ export function MonthPanel() {
         </Btn>
       </>} />
       <DataTable
+        mobile="cards"
         noun="people"
         min={780}
         cols={[{ l: 'Who' }, { l: 'Present', w: 90, f: 0 }, { l: 'Late', w: 80, f: 0 }, { l: 'Absent', w: 90, f: 0 }, { l: 'Missing', w: 90, f: 0 }, { l: 'Worked', w: 110, f: 0 }, { l: 'Overtime', w: 110, f: 0 }]}

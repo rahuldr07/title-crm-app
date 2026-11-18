@@ -187,6 +187,7 @@ export function LateTab({
         ))}
       </>} />
       <DataTable
+        mobile="cards"
         noun="late punches"
         min={900}
         cols={[

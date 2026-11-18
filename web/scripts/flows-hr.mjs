@@ -113,7 +113,7 @@ const leave = async () => {
   await go(page, '/leave')
   await m.getByRole('button', { name: 'Apply for leave' }).first().click()
   const form = page.getByRole('dialog')
-  await pick(page, form, 'Type', /^Casual leave/)
+  await form.getByRole('radio', { name: /^Casual leave/ }).check()
   await pick(page, form, 'How long', /^2 days/)
   await typeDate(form, 'Starting', '08/03/2026')
   await form.getByRole('textbox', { name: 'Reason' }).fill('Family function')

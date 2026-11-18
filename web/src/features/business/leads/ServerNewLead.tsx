@@ -41,7 +41,7 @@ export function ServerNewLead() {
 
   return (
     <>
-      <PageHead parent={{ to: '/leads', label: 'Leads' }} title="Add a lead" />
+      <PageHead band parent={{ to: '/leads', label: 'Leads' }} title="Add a lead" />
       <form noValidate onSubmit={(e) => { e.preventDefault(); void submit() }}>
         {fault ? (
           <div role="alert">

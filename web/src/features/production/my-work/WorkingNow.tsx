@@ -10,37 +10,37 @@ export function WorkingNow({ order, stage, checkpoint, onOpen }: { order: Order;
   return (
     <Card className="tf-panel--now">
       <CardBody>
-      <div className="tf-now">
-        <div className="tf-now__main">
-          <span className="tf-eyebrow">Working now</span>
-          <div className="tf-now__order font-mono">{order.id}</div>
-          <div>{[order.prop, order.co, order.st].filter(Boolean).join(', ') || '—'}</div>
-        </div>
-        <dl className="tf-now__facts">
-          <div>
-            <dt>Stage</dt>
-            <dd>{STAGE_LABEL[stage]}</dd>
+        <div className="tf-now">
+          <div className="tf-now__main">
+            <span className="tf-eyebrow">Working now</span>
+            <div className="tf-now__order font-mono">{order.id}</div>
+            <div>{[order.prop, order.co, order.st].filter(Boolean).join(', ') || '—'}</div>
           </div>
-          <div>
-            <dt>Checkpoint</dt>
-            <dd>
-              {checkpoint ? (
-                <>
-                  {istText(checkpoint)} <Zone z="IST" />
-                </>
-              ) : (
-                '—'
-              )}
-            </dd>
+          <dl className="tf-now__facts">
+            <div>
+              <dt>Stage</dt>
+              <dd>{STAGE_LABEL[stage]}</dd>
+            </div>
+            <div>
+              <dt>Checkpoint</dt>
+              <dd>
+                {checkpoint ? (
+                  <>
+                    {istText(checkpoint)} <Zone z="IST" />
+                  </>
+                ) : (
+                  '—'
+                )}
+              </dd>
+            </div>
+          </dl>
+          <div className="tf-now__actions">
+            <WorkButton order={order} stage={stage} />
+            <Btn variant="outline" size="sm" aria-label={`Go to ${order.id}`} onClick={onOpen}>
+              Open
+            </Btn>
           </div>
-        </dl>
-        <div className="tf-now__actions">
-          <WorkButton order={order} stage={stage} />
-          <Btn variant="outline" size="sm" aria-label={`Go to ${order.id}`} onClick={onOpen}>
-            Open
-          </Btn>
         </div>
-      </div>
       </CardBody>
     </Card>
   )

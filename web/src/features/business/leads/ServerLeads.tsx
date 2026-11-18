@@ -101,6 +101,7 @@ export function ServerLeads() {
   return (
     <>
       <PageHead
+        band
         title="Leads"
         actions={
           <>
@@ -135,6 +136,13 @@ export function ServerLeads() {
             </Btn>
           </>
         }
+        figures={
+          <Kpis strip>
+            <Kpi title="Open leads" value={c.open} detail="New, Contacted, Interested or Not now" icon="target" />
+            <Kpi title="Need following up" value={c.follow} tone={c.follow ? 'warn' : undefined} detail="flagged, quiet or due" icon="clock" onClick={() => setPill('follow')} />
+            {book.caps.priced ? <Kpi title="Open pipeline" value={pipeline === '0.00' ? '—' : usd(pipeline)} detail={pipeline === '0.00' ? 'no deal values recorded' : 'a year of work, if every one is won'} icon="star" /> : null}
+          </Kpis>
+        }
       />
       {book.unread.includes('leads') ? (
         <Banner tone="danger" title="The leads could not be read from the server">
@@ -155,11 +163,6 @@ export function ServerLeads() {
           {c.flagged} flagged by hand, and {c.quiet} that {c.quiet === 1 ? 'has' : 'have'} gone quiet or reached a follow-up date.
         </Banner>
       ) : null}
-      <Kpis style={{ marginBottom: 16 }}>
-        <Kpi title="Open leads" value={c.open} detail="New, Contacted, Interested or Not now" icon="target" />
-        <Kpi title="Need following up" value={c.follow} tone={c.follow ? 'warn' : undefined} detail="flagged, quiet or due" icon="clock" onClick={() => setPill('follow')} />
-        {book.caps.priced ? <Kpi title="Open pipeline" value={pipeline === '0.00' ? '—' : usd(pipeline)} detail={pipeline === '0.00' ? 'no deal values recorded' : 'a year of work, if every one is won'} icon="star" /> : null}
-      </Kpis>
       <LeadsView
         rows={rows}
         view={view}

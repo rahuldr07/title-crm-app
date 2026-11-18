@@ -6,7 +6,7 @@ import { CLIENT_CAPABILITY } from '@/domain/company/clients'
 export default function ClientsPage() {
   return (
     <RequireCap cap={CLIENT_CAPABILITY}>
-      <PageHead title="Clients" />
+      <PageHead band title="Clients" />
       <ClientList />
     </RequireCap>
   )

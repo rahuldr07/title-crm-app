@@ -123,12 +123,20 @@ export function ServerLoans() {
   return (
     <>
       <PageHead
+        band
         title="Loans & advances"
         sub={`${waiting.length} waiting · ${inr2(openAmount)} outstanding`}
         actions={
           <Btn onClick={() => go({ to: '/loans/new' })} {...blockedBy(refusal)}>
             New request
           </Btn>
+        }
+        figures={
+          <Kpis strip>
+          <Kpi title="Outstanding" value={inr2(openAmount)} detail={`${book.loans.filter((l) => l.status === 'active' || l.status === 'paused').length} open`} />
+          <Kpi title="Waiting" value={waiting.length} detail={book.caps.approve ? 'for a decision' : 'for a decision by an approver'} />
+          {book.settings ? <Kpi title="Longest term" value={`${book.settings.max_months} months`} detail="set by the company" /> : null}
+          </Kpis>
         }
       />
       {book.noRecord ? (
@@ -142,15 +150,11 @@ export function ServerLoans() {
         </Banner>
       ) : null}
       <Fault text={fault} />
-      <Kpis>
-        <Kpi title="Outstanding" value={inr2(openAmount)} detail={`${book.loans.filter((l) => l.status === 'active' || l.status === 'paused').length} open`} />
-        <Kpi title="Waiting" value={waiting.length} detail={book.caps.approve ? 'for a decision' : 'for a decision by an approver'} />
-        {book.settings ? <Kpi title="Longest term" value={`${book.settings.max_months} months`} detail="set by the company" /> : null}
-      </Kpis>
       <DataTable
         noun="loans"
         min={900}
-        cols={[{ l: 'Who', w: 160, f: 0 }, { l: 'Type', w: 130, f: 0 }, { l: 'Amount', w: 120, f: 0, num: true }, { l: 'EMI', w: 110, f: 0, num: true }, { l: 'Outstanding', w: 130, f: 0, num: true }, { l: 'Status', w: 110, f: 0 }, { l: 'Action', w: 220, f: 0 }]}
+        mobile="cards"
+        cols={[{ l: 'Who', w: 160, f: 0, card: 'primary' }, { l: 'Type', w: 130, f: 0 }, { l: 'Amount', w: 120, f: 0, num: true }, { l: 'EMI', w: 110, f: 0, num: true }, { l: 'Outstanding', w: 130, f: 0, num: true }, { l: 'Status', w: 110, f: 0 }, { l: 'Action', w: 220, f: 0, pin: 'end' }]}
         rows={rows}
         emptyText="No loans or advances yet. New request starts one."
       />

@@ -4,7 +4,7 @@ import { useGo } from '@/shared/hooks/useGo'
 import { Btn } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
 import { PageHead } from '@/shared/ui/PageHead'
-import { Tabs } from '@/shared/ui/Tabs'
+import { TabPanel, Tabs } from '@/shared/ui/Tabs'
 import { ErrorBoundary } from '@/shared/ui/ErrorBoundary'
 import { RequireCap } from '@/shared/ui/RequireCap'
 import { PAYMONTHS } from '@/data/hrms'
@@ -52,7 +52,7 @@ function Payslips() {
   if (!people.length) {
     return (
       <>
-        <PageHead title="Payslips" />
+        <PageHead band title="Payslips" />
         <Card padded>
           <Note size="body" margin={0}>
             No active person has a salary on record, so there is nothing to pay and no payslip to
@@ -80,6 +80,7 @@ function Payslips() {
   return (
     <>
       <PageHead
+        band
         title="Payslips"
         sub={sub}
         actions={
@@ -94,15 +95,16 @@ function Payslips() {
             ) : null}
           </>
         }
+        tabs={<Tabs id="payslips" tabs={[...TABS]} value={tab} onChange={(t) => setView({ tab: t })} />}
       />
 
-      <Tabs tabs={[...TABS]} value={tab} onChange={(t) => setView({ tab: t })}>
+      <TabPanel id="payslips" index={TABS.indexOf(tab)}>
         {tab === 'This month' ? (
           <ThisMonthTab month={month} setMonth={(m) => setView({ m })} totals={totals} />
         ) : (
           <OnePersonTab who={who} people={people} onPick={(p) => setView({ p })} />
         )}
-      </Tabs>
+      </TabPanel>
     </>
   )
 }

@@ -6,7 +6,7 @@ import { useGo } from '@/shared/hooks/useGo'
 import { Btn } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
 import { PageHead } from '@/shared/ui/PageHead'
-import { Tabs } from '@/shared/ui/Tabs'
+import { TabPanel, Tabs } from '@/shared/ui/Tabs'
 import { RequireCap } from '@/shared/ui/RequireCap'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
@@ -181,6 +181,7 @@ function Payroll() {
   return (
     <>
       <PageHead
+        band
         title="Payroll"
         sub={sub}
         actions={
@@ -198,12 +199,13 @@ function Payroll() {
             ) : null}
           </>
         }
+        tabs={<Tabs id="payroll" tabs={TABS} value={tab} onChange={setTab} />}
       />
 
       <PayMonthStrip month={month} onChange={setMonth} />
 
       <Fault text={fault} />
-      <Tabs tabs={TABS} value={tab} onChange={setTab}>
+      <TabPanel id="payroll" index={PAYROLL_TABS.indexOf(tab)}>
         {tab === 'The run' ? (
           <RunTab
             month={month}
@@ -239,7 +241,7 @@ function Payroll() {
             </Card>
           )
         ) : null}
-      </Tabs>
+      </TabPanel>
     </>
   )
 }

@@ -30,6 +30,7 @@ export function RegisterTab({ totals, openPayslip }: { totals: PayTotals; openPa
     <>
       <SectionHead>The register · {totals.list.length} people</SectionHead>
       <DataTable
+        mobile="cards"
         noun="people"
         min={1080}
         cols={[

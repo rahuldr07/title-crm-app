@@ -2,7 +2,7 @@ import { useSearch } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
 import { Banner } from '@/shared/ui/Banner'
 import { PageHead } from '@/shared/ui/PageHead'
-import { Tabs } from '@/shared/ui/Tabs'
+import { TabPanel, Tabs } from '@/shared/ui/Tabs'
 import { Fault } from '@/shared/ui/Fault'
 import { attendanceRefusal, useAttendanceBook } from '@/domain/attendance/attendanceBook'
 import { toDecide, unreadNames } from '@/domain/attendance/attendance.map'
@@ -38,14 +38,14 @@ export function ServerAttendance() {
   ]
   return (
     <>
-      <PageHead title="Attendance and time" />
+      <PageHead band title="Attendance and time" tabs={<Tabs id="attend" tabs={tabs} value={tab} onChange={setTab} />} />
       {unreadAny ? (
         <Banner tone="danger" title="Part of attendance could not be read from the server">
           Could not read: {unreadNames(book.unread)}. Reload to try again. Changes to those parts are off until they load.
         </Banner>
       ) : null}
       <Fault text={refusedClock && !book.noRecord ? refusedClock : null} />
-      <Tabs tabs={tabs} value={tab} onChange={setTab}>
+      <TabPanel id="attend" index={tabs.findIndex(([t]) => t === tab)}>
         {tab === 'Today' ? (
           <>
             <PunchStrip />
@@ -57,7 +57,7 @@ export function ServerAttendance() {
         {tab === 'This month' ? <MonthPanel /> : null}
         {tab === 'Late logins' ? <LatePanel /> : null}
         {tab === 'Setup' ? <SetupPanel /> : null}
-      </Tabs>
+      </TabPanel>
     </>
   )
 }

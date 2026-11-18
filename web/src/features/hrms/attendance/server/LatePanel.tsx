@@ -108,6 +108,7 @@ export function LatePanel() {
         </Btn>
       </>} />
       <DataTable
+        mobile="cards"
         noun="late marks"
         min={900}
         cols={[{ l: 'Date', w: 110, f: 0 }, { l: 'Who', w: 160 }, { l: 'Shift', w: 150, f: 0 }, { l: 'Punched', w: 110, f: 0 }, { l: 'Late by', w: 90, f: 0 }, { l: 'Reason' }, { l: 'Waiver', w: 150, f: 0 }]}

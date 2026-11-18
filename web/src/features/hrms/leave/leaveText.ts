@@ -14,3 +14,7 @@ export function balanceLine(b: Balance, type: Pick<LeaveType, 'k' | 'annual'>, m
   const parts = [`${r2(b.taken - booked)} taken`, ...(booked ? [`${r2(booked)} booked`] : []), ...(b.pending ? [`${r2(b.pending)} pending`] : [])]
   return `${parts.join(' · ')}${type.annual ? ` of ${b.earned} earned` : ''}${unpaid ? ` · ${r2(unpaid)} beyond it, unpaid` : ''}`
 }
+
+const KIND_CAP: Partial<Record<LeaveType['c'], string>> = { b: 'var(--info)', v: 'var(--success)', r: 'var(--warning)', d: 'var(--destructive)' }
+
+export const leaveCap = (type: Pick<LeaveType, 'c'>): string => KIND_CAP[type.c] ?? 'var(--primary)'

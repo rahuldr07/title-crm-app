@@ -230,14 +230,14 @@ export function ServerIntake() {
       <Fault text={fault ?? (failed ? 'The drafts could not be read from the server. Reload to try again.' : null)} />
       <div className="mb-3 flex flex-wrap gap-2">
         <QuickViews
-        views={[
-          { key: 'waiting', label: 'Waiting', count: waiting },
-          { key: 'created', label: 'Created' },
-          { key: 'dismissed', label: 'Dismissed' },
-        ]}
-        active={view}
-        onPick={(k) => setView(k as View)}
-      />
+          views={[
+            { key: 'waiting', label: 'Waiting', count: waiting },
+            { key: 'created', label: 'Created' },
+            { key: 'dismissed', label: 'Dismissed' },
+          ]}
+          active={view}
+          onPick={(k) => setView(k as View)}
+        />
       </div>
       {loading ? <Note top={12}>Loading the drafts.</Note> : null}
       {capped ? <Note bottom={12}>Showing the newest 200 of each kind.</Note> : null}

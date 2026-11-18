@@ -62,6 +62,7 @@ export function MyAttendance() {
   return (
     <>
       <PageHead
+        band
         title="My attendance"
         sub={`${sh.n} · ${shiftHours(sh)}${manager ? ` · ${manager.n} decides your requests` : ''}`}
         actions={<Btn onClick={() => correct(now())}>Correct a day</Btn>}
@@ -98,6 +99,7 @@ export function MyAttendance() {
         ]}
         rows={late.map((x) => ({
           id: x.id,
+          ...(x.waived ? {} : { className: 'is-late' }),
           c: [
             { v: fmtDate(x.d), mono: true, sort: +x.d },
             { v: x.due, mono: true },

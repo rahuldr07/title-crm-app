@@ -1,7 +1,7 @@
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { useMemo, useState } from 'react'
 import { useSearch } from '@tanstack/react-router'
-import { Seg, Tabs } from '@/shared/ui/Tabs'
+import { Seg, TabPanel, Tabs } from '@/shared/ui/Tabs'
 import { Btn } from '@/shared/ui/Button'
 import { QuickViews } from '@/shared/ui/QuickViews'
 import { inBar } from '@/shared/ui/style'
@@ -152,6 +152,7 @@ function Invoicing() {
   return (
     <>
       <PageHead
+        band
         title="Invoicing"
         actions={
           <>
@@ -163,9 +164,43 @@ function Invoicing() {
             <Btn onClick={newInvoice}>New invoice</Btn>
           </>
         }
+        figures={
+          tab === 'Invoices' ? (
+            <Kpis strip>
+              <Kpi
+                title="Invoiced"
+                value={money(invoiced)}
+                detail={filtered ? `${rows.length} invoice${rows.length === 1 ? '' : 's'} · ${scope}` : `${rows.length} invoice${rows.length === 1 ? '' : 's'}`}
+                onClick={() => setStatus('all')}
+              />
+              <Kpi
+                title="Paid"
+                value={money(paid)}
+                detail={`${invoiced ? Math.round((paid / invoiced) * 100) : 0}% collected`}
+                onClick={() => setStatus('paid')}
+              />
+              <Kpi
+                title="Outstanding"
+                value={money(out)}
+                detail={out > 0 ? 'still to collect' : 'all paid'}
+                hint="Ageing by client"
+                onClick={() => setTab('Ageing')}
+              />
+              <Kpi
+                title="Overdue"
+                value={money(outstandingOf(overdue))}
+                tone={overdue.length ? 'bad' : undefined}
+                detail={`${overdue.length} invoice${overdue.length === 1 ? '' : 's'}`}
+                detailTone={overdue.length ? 'bad' : undefined}
+                onClick={() => setStatus('overdue')}
+              />
+            </Kpis>
+          ) : undefined
+        }
+        tabs={<Tabs id="invoicing" tabs={TABS.map((t): Tab | [Tab, number | null] => (t === 'To bill' ? [t, toBill || null] : t))} value={tab} onChange={setTab} />}
       />
 
-      <Tabs tabs={TABS.map((t): Tab | [Tab, number | null] => (t === 'To bill' ? [t, toBill || null] : t))} value={tab} onChange={setTab}>
+      <TabPanel id="invoicing" index={TABS.indexOf(tab)}>
         {tab === 'To bill' ? <ToBill all={all} clients={clients} onInvoice={actions.newInvoice} onClient={openClient} /> : tab === 'Ageing' ? <Ageing all={all} clients={clients} onClient={showClient} /> : <>
         <FilterBar
           label="Invoice filters"
@@ -220,39 +255,6 @@ function Invoicing() {
 
         {tab === 'Invoices' ? (
           <>
-            <div className="mb-4"><Kpis>
-              <Kpi
-                title="Invoiced"
-                value={money(invoiced)}
-                valueSize="var(--text-page)"
-                detail={filtered ? `${rows.length} invoice${rows.length === 1 ? '' : 's'} · ${scope}` : `${rows.length} invoice${rows.length === 1 ? '' : 's'}`}
-                onClick={() => setStatus('all')}
-              />
-              <Kpi
-                title="Paid"
-                value={money(paid)}
-                valueSize="var(--text-page)"
-                detail={`${invoiced ? Math.round((paid / invoiced) * 100) : 0}% collected`}
-                onClick={() => setStatus('paid')}
-              />
-              <Kpi
-                title="Outstanding"
-                value={money(out)}
-                valueSize="var(--text-page)"
-                detail={out > 0 ? 'still to collect' : 'all paid'}
-                hint="Ageing by client"
-                onClick={() => setTab('Ageing')}
-              />
-              <Kpi
-                title="Overdue"
-                value={money(outstandingOf(overdue))}
-                valueSize="var(--text-page)"
-                tone={overdue.length ? 'bad' : undefined}
-                detail={`${overdue.length} invoice${overdue.length === 1 ? '' : 's'}`}
-                detailTone={overdue.length ? 'bad' : undefined}
-                onClick={() => setStatus('overdue')}
-              />
-            </Kpis></div>
             <InvoiceTable
               rows={rows}
               oneClient={client !== 'all'}
@@ -288,7 +290,7 @@ function Invoicing() {
           />
         )}
         </>}
-      </Tabs>
+      </TabPanel>
     </>
   )
 }

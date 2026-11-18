@@ -126,7 +126,8 @@ export function RequestsPanel({ mineId }: { mineId: string | undefined }) {
       <DataTable
         noun="requests"
         min={900}
-        cols={[{ l: 'Who', w: 160, f: 0 }, { l: 'Type', w: 130, f: 0 }, { l: 'Dates', w: 190, f: 0 }, { l: 'Days', w: 90, f: 0 }, { l: 'Reason' }, { l: 'Decision', w: 230, f: 0 }]}
+        mobile="cards"
+        cols={[{ l: 'Who', w: 160, f: 0, card: 'primary' }, { l: 'Type', w: 130, f: 0 }, { l: 'Dates', w: 190, f: 0 }, { l: 'Days', w: 90, f: 0 }, { l: 'Reason' }, { l: 'Decision', w: 230, f: 0, pin: 'end' }]}
         rows={rows}
         emptyText={filter === 'all' ? 'No leave has been asked for yet. Apply for leave starts a request, and it appears here.' : 'Nothing in this state right now. Choose All to see every request.'}
       />
