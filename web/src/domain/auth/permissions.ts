@@ -124,13 +124,14 @@ export function grantRefusal(actor: Actor, was: readonly string[], next: readonl
 export const staffRefusal = (actor: Actor): string | null =>
   refusal(actor, STAFF_CAPABILITY, 'Changing staff records, roles or departments')
 
-export function visibleNav(person: Person | undefined): NavGroup[] {
+export function visibleNav(person: Person | undefined, team = false): NavGroup[] {
   const has = (k: string) => can(person, k)
   return NAV.map((g) => ({
     ...g,
     t: g.t.map((item) => (item[1] === 'attend' && !has('attendance.view') ? (['My attendance', item[1], item[2]] as typeof item) : item)).filter((item) => {
       const route = item[1]
       if (route === 'attend') return true
+      if (route === 'team') return team
       if (route === 'mywork') return !has('all') || !!person?.dep.length
       if (route === 'myperf') return !!person?.dep.length
       if (route === 'mypay') return !has('pricing')

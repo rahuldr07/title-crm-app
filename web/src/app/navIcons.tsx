@@ -42,6 +42,7 @@ export type IconName = keyof typeof PATHS
 
 const OF_ROUTE: Record<string, IconName> = {
   mywork: 'inbox',
+  team: 'users',
   mypay: 'rupee',
   myperf: 'star',
   dash: 'home',

@@ -4,21 +4,30 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { deskSort, deskTone, deskWords, needsALook, stageSummary, type StageTile } from '@/domain/orders/desk'
 import { etWall, stageLabel } from '@/domain/orders/orders.map'
 import { dueMeta } from '@/domain/orders/orderState'
+import type { DeskPerson } from '@/domain/orders/desk.api'
 import { useDesk } from '@/domain/orders/useDesk'
 import { useGo } from '@/shared/hooks/useGo'
 import { wallNow } from '@/shared/lib/clock'
 import { fmtDT, spanText } from '@/shared/lib/format'
 import { istClock } from '@/shared/lib/ist'
+import { Btn } from './Button'
 import { Card, CardHead } from './Card'
 import { Chip } from './Chip'
 import { CopyButton } from './CopyButton'
 import { DataTable } from './DataTable'
+import type { Cell } from './TableCells'
 import { Kpi, Kpis } from './Kpi'
 import { Zone } from './Zone'
 
 const CHIP: Record<'ok' | 'warn' | 'bad', ChipKind> = { ok: 'v', warn: 'r', bad: 'd' }
 
 const few = (names: string[]) => (names.length > 2 ? `${names.slice(0, 2).join(', ')} +${names.length - 2}` : names.join(', '))
+
+export const personCell = (p: DeskPerson, names: ReadonlyMap<string, string>): Cell => ({
+  v: <b>{p.name}</b>,
+  s: p.department_ids.map((d) => names.get(d)).filter(Boolean).join(', ') || undefined,
+  sort: p.name,
+})
 
 export function StageTiles({ tiles }: { tiles: StageTile[] }) {
   return (
@@ -52,7 +61,18 @@ export function WorkDesk({ othersOnly = false, title, summary }: { othersOnly?: 
 
   return (
     <Card>
-      <CardHead title={heading} actions={<span className="text-13">Refreshes every minute · times in <Zone z="IST" /></span>} />
+      <CardHead
+        title={heading}
+        actions={
+          othersOnly ? (
+            <Btn size="sm" variant="outline" onClick={() => navigate({ to: '/team' })}>
+              Open Team
+            </Btn>
+          ) : (
+            <span className="text-13">Refreshes every minute · times in <Zone z="IST" /></span>
+          )
+        }
+      />
       {summary === 'stages' && desk.data ? <StageTiles tiles={stageSummary(desk.data.people, desk.data.departments, now)} /> : null}
       <DataTable
         frame={false}
@@ -84,7 +104,7 @@ export function WorkDesk({ othersOnly = false, title, summary }: { othersOnly?: 
             search: [p.name, w?.number ?? '', w?.address ?? ''].join(' '),
             ...(w ? { onClick: () => navigate({ to: '/orders/$orderId', params: { orderId: w.number } }), label: `Open order ${w.number}` } : {}),
             c: [
-              { v: <b>{p.name}</b>, s: p.department_ids.map((d) => names.get(d)).filter(Boolean).join(', ') || undefined, sort: p.name },
+              personCell(p, names),
               { raw: <Chip kind={tone ? CHIP[tone] : 'n'}>{tone === 'bad' ? 'Working · past checkpoint' : deskWords(p.state)}</Chip>, sort: p.state },
               w
                 ? {

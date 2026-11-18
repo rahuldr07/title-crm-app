@@ -76,6 +76,13 @@ const routeTree = rootRoute.addChildren([
     component: page(() => import('@/features/production/orders/detail/OrderDetailPage')),
   }),
   screen('/mywork', () => import('@/features/production/my-work/MyWorkPage')),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/team',
+    validateSearch: (s: Record<string, unknown>): { view?: string } =>
+      typeof s.view === 'string' ? { view: s.view } : {},
+    component: page(() => import('@/features/production/assignment/TeamPage')),
+  }),
   screen('/mypay', () => import('@/features/hrms/payslips/MyPayslipsPage')),
   screen('/myperf', () => import('@/features/production/my-performance/MyPerformancePage')),
   createRoute({

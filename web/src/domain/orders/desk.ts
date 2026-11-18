@@ -28,6 +28,24 @@ const rank = (p: DeskPerson, now: Date): number => (needsALook(p, now) ? 0 : p.s
 export const deskSort = (people: readonly DeskPerson[], now: Date): DeskPerson[] =>
   [...people].sort((a, b) => rank(a, now) - rank(b, now) || a.name.localeCompare(b.name))
 
+export type TeamViewKey = 'look' | 'all' | 'working' | 'idle'
+
+const IN_VIEW: Record<TeamViewKey, (p: DeskPerson, now: Date) => boolean> = {
+  look: needsALook,
+  all: () => true,
+  working: (p) => p.state === 'working',
+  idle: (p) => p.state === 'idle',
+}
+
+export const teamView = (rows: readonly DeskPerson[], view: TeamViewKey, now: Date): DeskPerson[] => deskSort(rows.filter((p) => IN_VIEW[view](p, now)), now)
+
+export const teamCounts = (rows: readonly DeskPerson[], now: Date) => ({
+  working: rows.filter((p) => IN_VIEW.working(p, now)).length,
+  look: rows.filter((p) => needsALook(p, now)).length,
+  idle: rows.filter((p) => IN_VIEW.idle(p, now)).length,
+  doneToday: rows.reduce((n, p) => n + p.finished_today, 0),
+})
+
 export interface TimeSummary {
   seconds: number
   orders: number

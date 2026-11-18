@@ -4,7 +4,6 @@ import { PageHead } from '@/shared/ui/PageHead'
 import { Fault } from '@/shared/ui/Fault'
 import { useRefusal } from '@/shared/hooks/useRefusal'
 import { TabPanel, Tabs } from '@/shared/ui/Tabs'
-import { WorkDesk } from '@/shared/ui/WorkDesk'
 import { Btn } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
 import { Empty } from '@/shared/ui/Banner'
@@ -14,14 +13,14 @@ import { useAssignmentWrites, useAssignmentWritesPending, useServerCapacity, use
 import { ServerExceptions } from './ServerExceptions'
 import { ServerCapacity } from './ServerCapacity'
 
-type Tab = 'Exceptions' | 'Capacity' | 'Desk'
-const TABS: Tab[] = ['Exceptions', 'Capacity', 'Desk']
+type Tab = 'Exceptions' | 'Capacity'
+const TABS: Tab[] = ['Exceptions', 'Capacity']
 
 export function ServerAssignment() {
   const { tab: tabParam } = useSearch({ from: '/assign' })
   const navigate = useGo()
-  const tab: Tab = tabParam === 'Capacity' || tabParam === 'Desk' ? tabParam : 'Exceptions'
-  const setTab = (t: Tab) => navigate({ to: '/assign', search: t === 'Exceptions' ? {} : { tab: t }, replace: true })
+  const tab: Tab = tabParam === 'Capacity' ? tabParam : 'Exceptions'
+  const setTab = (t: Tab | 'Team') => (t === 'Team' ? navigate({ to: '/team' }) : navigate({ to: '/assign', search: t === 'Exceptions' ? {} : { tab: t }, replace: true }))
   const { toast } = useUi()
   const exceptions = useServerExceptions()
   const capacity = useServerCapacity()
@@ -52,7 +51,7 @@ export function ServerAssignment() {
             Re-run
           </Btn>
         }
-        tabs={<Tabs id="assign" tabs={[['Exceptions', waiting || null], 'Capacity', 'Desk']} value={tab} onChange={setTab} />}
+        tabs={<Tabs id="assign" tabs={[['Exceptions', waiting || null], 'Capacity', 'Team']} value={tab} onChange={setTab} />}
       />
       <Fault text={fault} />
       <TabPanel id="assign" index={TABS.indexOf(tab)}>
@@ -78,7 +77,6 @@ export function ServerAssignment() {
             <ServerCapacity data={capacity.data} />
           )
         ) : null}
-        {tab === 'Desk' ? <WorkDesk title="Who is working on what" /> : null}
       </TabPanel>
     </>
   )
