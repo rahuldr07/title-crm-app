@@ -23,6 +23,10 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 18 Nov (ui-redesign): `look:guard` against baselines saved from `main` gives 0 of 8 unchanged: the
+  report was rebuilt before the navy work (372be7f and others: no Which order head, new Preview with
+  Schedule A and B, print button); at 2183509, before the navy work, it matches today's branch in 7 of 8
+  and the eighth differs by 41 pixels of 2 levels in the phone top bar, so the navy work did not change it.
 - 18 Nov (committed on navy-redesign, not pushed): the orders redesign and the configurable
   workflow, plans `.superpowers/archive/plans/orders-redesign.md` and
   `configurable-workflow.md`; decisions in `backend/decisions/orders-redesign.md` and
