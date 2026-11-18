@@ -14,6 +14,7 @@ from titlecrm.modules.company.schemas import (
     HolidayOut,
     StatusOut,
     StatusUpdate,
+    WorkflowChange,
     WorkflowOut,
 )
 
@@ -66,3 +67,8 @@ workflow_router = APIRouter(prefix="/api/workflow", tags=["company"])
 @workflow_router.get("")
 async def current_workflow(ctx: Query) -> WorkflowOut:
     return await workflow.workflow(ctx)
+
+
+@workflow_router.post("/change")
+async def change_workflow(body: WorkflowChange, ctx: Command) -> WorkflowOut:
+    return await service.change_workflow(ctx, body)

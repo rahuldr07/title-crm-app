@@ -1,9 +1,9 @@
 from datetime import date
 from enum import StrEnum
-from typing import Annotated
+from typing import Annotated, Self
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, StrictBool
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
 
 from titlecrm.core.schemas import ClientZone, IsoDay, Text
 from titlecrm.modules.company.models import (
@@ -102,6 +102,43 @@ class StageAccessOut(BaseModel):
     stage: WorkflowStage
     department_id: UUID
     access: StageAccessKind
+
+
+Code = Annotated[Text, Field(min_length=1, max_length=40)]
+
+
+class WaitingStatusIn(BaseModel):
+    code: Code
+    needs_reason: StrictBool
+    waiting_on: WaitingOn | None
+    retired: StrictBool
+
+
+class WaitRuleIn(BaseModel):
+    status: Code
+    stage: WorkflowStage
+    who: WaitWho
+
+
+class WorkflowChange(BaseModel):
+    expected_version: int
+    statuses: list[WaitingStatusIn]
+    waits: list[WaitRuleIn]
+    access: list[StageAccessOut]
+    scale: Annotated[
+        list[Annotated[Text, Field(min_length=1, max_length=30)]],
+        Field(min_length=5, max_length=5),
+    ]
+
+    @model_validator(mode="after")
+    def each_once(self) -> Self:
+        if len({s.code for s in self.statuses}) != len(self.statuses):
+            raise ValueError("name each status once")
+        if len({(w.status, w.stage) for w in self.waits}) != len(self.waits):
+            raise ValueError("give each status one cell per stage")
+        if len({(a.stage, a.department_id) for a in self.access}) != len(self.access):
+            raise ValueError("give each department one access per stage")
+        return self
 
 
 class WorkflowOut(BaseModel):

@@ -1,5 +1,6 @@
 from collections.abc import Iterator
-from uuid import UUID
+from typing import Any
+from uuid import UUID, uuid7
 
 import pytest
 from fastapi import FastAPI
@@ -95,13 +96,164 @@ async def test_another_company_cannot_read_the_rules(
 ) -> None:
     app, http = served
     other = await provision(company_engine)
+    act_as(app, other, "orders.view")
+    changed = draft(http.get(WORKFLOW).json())
+    changed["scale"] = ["Bad", "Poor", "Fair", "Fine", "Great"]
+    act_as(app, other, "settings.workflow.manage")
+    assert http.post("/api/workflow/change", json=changed).status_code == 200
     act_as(app, tenant, "orders.view")
     mine = http.get(WORKFLOW).json()
     act_as(app, other, "orders.view")
     theirs = http.get(WORKFLOW).json()
+    assert (mine["version"], mine["scale"][0]) == (1, "Critical")
+    assert (theirs["version"], theirs["scale"][0]) == (2, "Bad")
     assert len(mine["waits"]) == len(theirs["waits"]) == 10
     assert len(mine["access"]) == len(theirs["access"]) == 7
     assert not {s["id"] for s in mine["statuses"]} & {s["id"] for s in theirs["statuses"]}
     assert not {a["department_id"] for a in mine["access"]} & {
         a["department_id"] for a in theirs["access"]
     }
+
+
+CHANGE = "/api/workflow/change"
+MANAGE = "settings.workflow.manage"
+
+
+def draft(body: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "expected_version": body["version"],
+        "statuses": [
+            {k: s[k] for k in ("code", "needs_reason", "waiting_on", "retired")}
+            for s in body["statuses"]
+        ],
+        "waits": body["waits"],
+        "access": body["access"],
+        "scale": body["scale"],
+    }
+
+
+def read(app: FastAPI, http: TestClient, tenant: UUID) -> dict[str, Any]:
+    act_as(app, tenant, "orders.view")
+    return http.get(WORKFLOW).json()
+
+
+def save(app: FastAPI, http: TestClient, tenant: UUID, body: dict[str, Any]) -> Any:
+    act_as(app, tenant, MANAGE, "orders.view")
+    return http.post(CHANGE, json=body)
+
+
+async def test_an_admin_saves_and_the_version_moves(
+    served: tuple[FastAPI, TestClient],
+    tenant: UUID,
+    ctx: RequestContext,
+    company_engine: AsyncEngine,
+) -> None:
+    app, http = served
+    found = await departments(company_engine, ctx)
+    body = draft(read(app, http, tenant))
+    body["waits"].append({"status": "hold", "stage": "typing", "who": "department"})
+    body["scale"] = ["Bad", "Poor", "Fair", "Fine", "Great"]
+    saved = save(app, http, tenant, body)
+    assert saved.status_code == 200
+    assert saved.json()["version"] == 2
+    after = read(app, http, tenant)
+    assert after["version"] == 2
+    assert {"status": "hold", "stage": "typing", "who": "department"} in after["waits"]
+    assert after["scale"] == ["Bad", "Poor", "Fair", "Fine", "Great"]
+    assert len(after["access"]) == 7
+    assert {"stage": "rts", "department_id": str(found["rts"]), "access": "works"} in after[
+        "access"
+    ]
+
+
+def test_a_stale_version_is_refused_and_nothing_is_written(
+    served: tuple[FastAPI, TestClient], tenant: UUID
+) -> None:
+    app, http = served
+    first = draft(read(app, http, tenant))
+    second = draft(read(app, http, tenant))
+    first["scale"] = ["Bad", "Poor", "Fair", "Fine", "Great"]
+    assert save(app, http, tenant, first).status_code == 200
+    second["waits"] = list[dict[str, str]]()
+    second["statuses"][0]["retired"] = True
+    assert problem(save(app, http, tenant, second)) == (409, "workflow.version_changed")
+    after = read(app, http, tenant)
+    assert after["version"] == 2
+    assert len(after["waits"]) == 10
+    assert not any(s["retired"] for s in after["statuses"])
+    assert after["scale"] == ["Bad", "Poor", "Fair", "Fine", "Great"]
+
+
+async def test_a_stage_nobody_works_is_refused(
+    served: tuple[FastAPI, TestClient],
+    tenant: UUID,
+    ctx: RequestContext,
+    company_engine: AsyncEngine,
+) -> None:
+    app, http = served
+    found = await departments(company_engine, ctx)
+    body = draft(read(app, http, tenant))
+    body["access"] = [a for a in body["access"] if a["stage"] != "typing_qc"]
+    body["access"].append(
+        {"stage": "typing_qc", "department_id": str(found["typing"]), "access": "sees"}
+    )
+    refused = save(app, http, tenant, body)
+    assert problem(refused) == (422, "workflow.stage_unworked")
+    assert refused.json()["detail"] == "Typing QC needs at least one department that works it."
+    assert read(app, http, tenant)["version"] == 1
+
+
+def test_a_status_cannot_be_dropped(served: tuple[FastAPI, TestClient], tenant: UUID) -> None:
+    app, http = served
+    body = draft(read(app, http, tenant))
+    body["statuses"] = [s for s in body["statuses"] if s["code"] != "hold"]
+    assert problem(save(app, http, tenant, body)) == (422, "workflow.no_delete")
+
+
+def test_a_department_of_no_one_is_refused(
+    served: tuple[FastAPI, TestClient], tenant: UUID
+) -> None:
+    app, http = served
+    body = draft(read(app, http, tenant))
+    body["access"].append({"stage": "rts", "department_id": str(uuid7()), "access": "sees"})
+    assert problem(save(app, http, tenant, body)) == (422, "workflow.unknown_department")
+    assert read(app, http, tenant)["version"] == 1
+
+
+def test_retiring_keeps_the_cells_and_reactivating_brings_them_back(
+    served: tuple[FastAPI, TestClient], tenant: UUID
+) -> None:
+    app, http = served
+    body = draft(read(app, http, tenant))
+    hold = next(s for s in body["statuses"] if s["code"] == "hold")
+    hold["retired"] = True
+    assert save(app, http, tenant, body).status_code == 200
+    retired = read(app, http, tenant)
+    assert next(s for s in retired["statuses"] if s["code"] == "hold")["retired"]
+    assert len(retired["waits"]) == 10
+    again = draft(retired)
+    next(s for s in again["statuses"] if s["code"] == "hold")["retired"] = False
+    assert save(app, http, tenant, again).status_code == 200
+    back = read(app, http, tenant)
+    assert not any(s["retired"] for s in back["statuses"])
+    assert back["version"] == 3
+
+
+def test_staff_cannot_change_the_workflow(served: tuple[FastAPI, TestClient], tenant: UUID) -> None:
+    app, http = served
+    body = draft(read(app, http, tenant))
+    act_as(app, tenant, "orders.view")
+    assert problem(http.post(CHANGE, json=body)) == (403, "permissions.missing")
+
+
+def test_the_save_is_in_the_audit_log(served: tuple[FastAPI, TestClient], tenant: UUID) -> None:
+    app, http = served
+    body = draft(read(app, http, tenant))
+    body["waits"] = [w for w in body["waits"] if w["stage"] != "search_qc"]
+    assert save(app, http, tenant, body).status_code == 200
+    act_as(app, tenant, "audit.view")
+    rows = http.get("/api/audit/entries", params={"table": "waiting_rules"}).json()
+    saved = [r["operation"] for r in rows if r["command"] == "workflow.change"]
+    assert sorted(saved) == ["DELETE"] * 10 + ["INSERT"] * 5
+    settings_rows = http.get("/api/audit/entries", params={"table": "workflow_settings"}).json()
+    assert any(r["command"] == "workflow.change" for r in settings_rows)

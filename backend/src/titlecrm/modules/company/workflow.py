@@ -4,7 +4,6 @@ from uuid import UUID
 from sqlalchemy import select
 
 from titlecrm.core.context import RequestContext
-from titlecrm.core.errors import Conflict
 from titlecrm.modules.company.models import (
     OrderStatus,
     StageAccess,
@@ -56,9 +55,11 @@ async def stage_access(ctx: RequestContext) -> list[StageAccessFact]:
 
 async def workflow(ctx: RequestContext) -> WorkflowOut:
     ctx.require("orders.view")
-    found = await ctx.db.scalar(select(WorkflowSettings))
-    if found is None:
-        raise Conflict("company.workflow_missing", "This company has no workflow settings yet.")
+    return await workflow_out(ctx)
+
+
+async def workflow_out(ctx: RequestContext) -> WorkflowOut:
+    found = (await ctx.db.execute(select(WorkflowSettings))).scalar_one()
     statuses = await ctx.db.scalars(
         select(OrderStatus)
         .where(OrderStatus.kind == StatusKind.EXCEPTION)

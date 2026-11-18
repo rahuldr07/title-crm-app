@@ -64,7 +64,10 @@ def original(name: str) -> str:
 
 
 def grown(name: str, seed: str) -> str:
-    return original(name).replace("END\n$$", f"{seed}END\n$$")
+    found = original(name)
+    if found.count("END\n$$") != 1:
+        raise ValueError(f"{name} has no single END $$ to grow the seed into")
+    return found.replace("END\n$$", f"{seed}END\n$$")
 
 
 def add_check(table: str, name: str, expression: str) -> None:

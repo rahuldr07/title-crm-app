@@ -493,16 +493,14 @@ def test_0063_seeds_existing_companies(
             text("SELECT count(*) FROM waiting_rules WHERE tenant_id = :t AND who = 'holder'"),
             {"t": tenant},
         )
-        access = dict(
-            list(
-                db.execute(
-                    text(
-                        "SELECT access, count(*) FROM stage_access"
-                        " WHERE tenant_id = :t GROUP BY access"
-                    ),
-                    {"t": tenant},
-                ).tuples()
-            )
+        access = set(
+            db.execute(
+                text(
+                    "SELECT a.stage, d.code, a.access FROM stage_access a"
+                    " JOIN departments d ON d.id = a.department_id WHERE a.tenant_id = :t"
+                ),
+                {"t": tenant},
+            ).tuples()
         )
         settings = db.execute(
             text("SELECT version, scale_words FROM workflow_settings WHERE tenant_id = :t"),
@@ -520,8 +518,25 @@ def test_0063_seeds_existing_companies(
             )
         )
     alembic_runner.migrate_down_to("0062")
+    later = uuid7()
+    with alembic_engine.begin() as db:
+        scoped(db, later)
+        db.execute(
+            text("INSERT INTO tenants (id, slug, name, status) VALUES (:t, :t, 'Co', 'active')"),
+            {"t": later},
+        )
+        db.execute(text("SELECT install_workflow_defaults(:t)"), {"t": later})
+        db.execute(text("SELECT install_staff_defaults(:t)"), {"t": later})
+        seeded = db.scalar(
+            text("SELECT count(*) FROM order_statuses WHERE tenant_id = :t"), {"t": later}
+        )
+    assert seeded == 14
     assert holders == 10
-    assert access == {"works": 5, "sees": 2}
+    stages = ("search", "search_qc", "typing", "typing_qc", "rts")
+    assert access == {(s, s, "works") for s in stages} | {
+        ("search", "search_qc", "sees"),
+        ("typing", "typing_qc", "sees"),
+    }
     assert [tuple(row) for row in settings] == [
         (1, ["Critical", "Non critical", "MIS", "Average", "Good"])
     ]
