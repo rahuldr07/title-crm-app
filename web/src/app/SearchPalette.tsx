@@ -5,7 +5,7 @@ import { Palette, type PaletteGroup } from '@/shared/ui/Palette'
 import { useConfirm } from '@/shared/ui/Confirm'
 import { PERSISTS } from '@/shared/lib/persisted'
 import { DEMO_IDENTITY } from '@/shared/lib/demo'
-import { actionOf, paletteGroups, rememberPick, RESET_DEMO, searchScope, SHORTCUT_HELP, THEME } from './palette'
+import { actionOf, paletteGroups, rememberPick, RESET_DEMO, searchScope, SHORTCUT_HELP } from './palette'
 import { RESET_DEMO_CONFIRM } from './resetDemo'
 
 export default function SearchPalette({
@@ -19,7 +19,7 @@ export default function SearchPalette({
   landing: RefObject<HTMLElement | null>
   onHelp: () => void
 }) {
-  const { me, toggleTheme, account } = useSession()
+  const { me, account } = useSession()
   const navigate = useGo()
   const confirm = useConfirm()
   const helpNext = useRef(false)
@@ -40,7 +40,6 @@ export default function SearchPalette({
         const action = actionOf(key)
         if (key === SHORTCUT_HELP) helpNext.current = true
         else if (key === RESET_DEMO) resetNext.current = true
-        else if (key === THEME) toggleTheme()
         else if (action) navigate(action)
         else navigate({ to: key })
       }}

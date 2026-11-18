@@ -182,7 +182,7 @@ export function DataTable({
   const heads = new Map(groups?.map((g) => [g.items[0]?.id, g.key]))
   const sizes = new Map(groupBy ? groupsOf(table.getPrePaginatedRowModel().rows, (r) => groupBy(r.original)).map((g) => [g.key, g.items.length]) : [])
   const matched = table.getFilteredRowModel().rows.length
-  const compact = (prefs.density ?? density) === 'compact'
+  const compact = density === 'compact'
   const { live, all, at, tick, setPicked, copy, keys, spoken, inOrder } = useRowPick({
     on,
     inOrder: table.getPrePaginatedRowModel().rows.map((r) => r.original),
@@ -319,7 +319,6 @@ export function DataTable({
 
   const viewMenu = (
     <ViewMenu
-      density={density}
       columns={table
         .getAllLeafColumns()
         .filter((c) => c.getCanHide())

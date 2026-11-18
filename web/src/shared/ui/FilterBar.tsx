@@ -3,16 +3,12 @@ import { statusColour, statusName, useStatuses } from '@/domain/company/statuses
 import type { StageCount } from '@/domain/orders/stageCounts'
 import { cn } from '@/shared/lib/cn'
 import { Btn, LinkButton } from './Button'
-import { setDensity, useTablePrefs, type Density } from './tablePrefs'
 import { Input } from './Controls'
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from './primitives/dropdown-menu'
 import { Popover, PopoverPanel, PopoverTrigger } from './primitives/popover'
@@ -32,12 +28,11 @@ interface ColumnChoice {
   toggle: (shown: boolean) => void
 }
 
-export function ViewMenu({ columns, density }: { columns: ColumnChoice[]; density: Density }) {
-  const prefs = useTablePrefs()
+export function ViewMenu({ columns }: { columns: ColumnChoice[] }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <LinkButton label="View: density and columns" className="gap-1 font-semibold text-primary">
+        <LinkButton label="View: columns" className="gap-1 font-semibold text-primary">
           View
           <svg width="10" height="7" viewBox="0 0 10 7" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
             <path d="m1 1 4 4 4-4" />
@@ -45,14 +40,8 @@ export function ViewMenu({ columns, density }: { columns: ColumnChoice[]; densit
         </LinkButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent>
-        <DropdownMenuLabel>Density</DropdownMenuLabel>
-        <DropdownMenuRadioGroup value={prefs.density ?? density} onValueChange={(v) => setDensity(v === 'compact' ? 'compact' : 'comfortable')}>
-          <DropdownMenuRadioItem value="comfortable">Comfortable</DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="compact">Compact</DropdownMenuRadioItem>
-        </DropdownMenuRadioGroup>
         {columns.length ? (
           <>
-            <DropdownMenuSeparator />
             <DropdownMenuLabel>Columns</DropdownMenuLabel>
             {columns.map((c) => (
               <DropdownMenuCheckboxItem

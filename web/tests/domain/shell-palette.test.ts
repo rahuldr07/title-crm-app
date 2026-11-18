@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { actionOf, paletteGroups, RESET_DEMO, THEME, type PaletteAccount } from '@/app/palette'
+import { actionOf, paletteGroups, RESET_DEMO, type PaletteAccount } from '@/app/palette'
 import { STAFF } from '@/data/people'
 import type { Person } from '@/data/types'
 
@@ -40,8 +40,6 @@ describe('the command palette offers actions', () => {
     expect(actionOf('/orders/new')).toBeUndefined()
     const pick = paletteGroups(ADMIN, 'new order').flatMap((g) => g.items).find((i) => i.label === 'New order')
     expect(actionOf(pick?.key ?? '')).toEqual({ to: '/orders/new' })
-    expect(labels(STAFF_SEARCH, 'dark', 'Actions')).toEqual(['Switch light or dark theme'])
-    expect(paletteGroups(STAFF_SEARCH, 'dark')[0]?.items[0]?.key).toBe(THEME)
   })
 })
 

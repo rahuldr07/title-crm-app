@@ -1,7 +1,7 @@
-import { useSession } from '@/domain/auth/SessionProvider'
+import { currentAppearance, pickTheme, setAppearance, THEMES, useThemeId } from '@/shared/lib/appearance'
 import { Anchor } from '@/shared/ui/Anchor'
 import { PageHead } from '@/shared/ui/PageHead'
-import { Seg } from '@/shared/ui/Tabs'
+import { Select } from '@/shared/ui/Controls'
 import { Dialogs, ToastsSection } from './sheet/Overlays'
 import { FieldsSection } from './sheet/Fields'
 import { Buttons, Colour, Shape, TypeScale } from './sheet/Foundations'
@@ -35,7 +35,7 @@ const TOC = [
 ] as const
 
 export default function Gallery() {
-  const { theme, toggleTheme } = useSession()
+  const theme = useThemeId()
   return (
     <div className="gal">
       <PageHead
@@ -44,14 +44,11 @@ export default function Gallery() {
         actions={
           <div className="gal-theme">
             <span className="gal-small gal-semi">Theme</span>
-            <Seg
+            <Select
               label="Theme"
               value={theme}
-              onChange={(t) => t !== theme && toggleTheme()}
-              options={[
-                ['light', 'Light'],
-                ['dark', 'Dark'],
-              ]}
+              onChange={(id) => setAppearance(pickTheme(currentAppearance(), id))}
+              options={THEMES.map((t) => [t.id, t.name] as const)}
             />
           </div>
         }

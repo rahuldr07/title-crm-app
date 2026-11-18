@@ -15,7 +15,6 @@ interface SavedView {
 }
 
 interface TablePrefs {
-  density: Density | undefined
   columns: Record<string, Shown>
   widths: Record<string, Widths>
   size: PageSize | undefined
@@ -46,7 +45,6 @@ const readViews = (x: unknown): Record<string, SavedView[]> =>
 export const readPrefs = (raw: unknown): TablePrefs => {
   const read = isRecord(raw) ? raw : {}
   return {
-    density: read.density === 'compact' || read.density === 'comfortable' ? read.density : undefined,
     columns: isRecord(read.columns) ? (read.columns as Record<string, Shown>) : {},
     widths: readWidths(read.widths),
     size: read.size === 25 || read.size === 50 || read.size === 100 ? read.size : undefined,
@@ -73,8 +71,6 @@ prefs.subscribe(() => {
 })
 
 export const useTablePrefs = () => useStore(prefs)
-
-export const setDensity = (density: Density) => prefs.update((p) => ({ ...p, density }))
 
 export const setShown = (table: string, shown: Shown) =>
   prefs.update((p) => ({ ...p, columns: { ...p.columns, [table]: shown } }))

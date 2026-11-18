@@ -13,6 +13,7 @@ import { announceSignOut, onSignOutElsewhere } from './crossTab'
 import { onUnauthorized } from '@/shared/lib/http/client'
 import { DEMO_IDENTITY } from '@/shared/lib/demo'
 import { setLogContext } from '@/shared/lib/log'
+import { setAppearanceOwner } from '@/shared/lib/appearance'
 import { useRoles } from '@/domain/auth/roles'
 import { useStaff, findPerson } from '@/domain/people/roster'
 import {
@@ -26,7 +27,6 @@ type AuthState = 'loading' | 'authenticated' | 'anonymous' | 'demo' | 'locked'
 interface SessionValue {
   me: Person
   tenant: Tenant
-  theme: Theme
   navOpen: boolean
   authority: 'server' | 'seed'
   authState: AuthState
@@ -37,7 +37,6 @@ interface SessionValue {
   signInAs: (id: string) => void
   signOut: () => Promise<void>
   switchTenant: (id: string) => void
-  toggleTheme: () => void
   setNavOpen: (open: boolean) => void
   can: (capability: string) => boolean
   roleLabel: string
@@ -52,36 +51,9 @@ const POLL_MS = 60_000
 
 const NO_TENANT: Tenant = { id: '', name: '', plan: '', state: '' }
 
-type Theme = 'light' | 'dark'
-
-const themeKey = (personId: string) => `titlecrm.theme.${personId}`
-
-function storedTheme(personId: string): string | null {
-  try {
-    return localStorage.getItem(themeKey(personId))
-  } catch {
-    return null
-  }
-}
-
-function keepTheme(personId: string, theme: Theme): void {
-  try {
-    localStorage.setItem(themeKey(personId), theme)
-  } catch {
-    return
-  }
-}
-
-function themeFor(personId: string | null): Theme {
-  const saved = personId ? storedTheme(personId) : null
-  if (saved === 'light' || saved === 'dark') return saved
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
-}
-
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [meId, setMeId] = useState<string | null>(() => readSeedSession())
   const [pickedTenantId, setTenantId] = useState(SEEDED_TENANT_ID || NO_TENANT.id)
-  const [picked, setPicked] = useState<{ owner: string | null; theme: Theme } | null>(null)
   const [navOpen, setNavOpen] = useState(false)
   const queryClient = useQueryClient()
 
@@ -174,12 +146,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [identity, memberships.data, me.data, tenantId, workspaces])
 
   const themeOwner = authState === 'authenticated' || authState === 'demo' || authState === 'locked' ? person.id : null
-  const ownTheme = useMemo(() => themeFor(themeOwner), [themeOwner])
-  const theme = picked?.owner === themeOwner ? picked.theme : ownTheme
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme === 'dark' ? 'night' : 'day'
-  }, [theme])
+  useEffect(() => setAppearanceOwner(themeOwner), [themeOwner])
 
   useLayoutEffect(() => {
     setServerAuthority(serverCaps ? person.id : null, serverCaps ?? null)
@@ -267,7 +235,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     () => ({
       me: person,
       tenant,
-      theme,
       navOpen,
       authority,
       authState,
@@ -278,16 +245,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       signInAs,
       signOut,
       switchTenant: setTenantId,
-      toggleTheme: () => {
-        const next = theme === 'dark' ? 'light' : 'dark'
-        if (themeOwner) keepTheme(themeOwner, next)
-        setPicked({ owner: themeOwner, theme: next })
-      },
       setNavOpen,
       can,
       roleLabel: accountCaps ? roleLabelFor(accountCaps) : roleName(person.r),
     }),
-    [person, tenant, theme, themeOwner, navOpen, authority, authState, answered, locked, memberships.data, known, identity, accountCaps, signInAs, signOut, can],
+    [person, tenant, navOpen, authority, authState, answered, locked, memberships.data, known, identity, accountCaps, signInAs, signOut, can],
   )
 
   return <SessionContext value={value}>{children}</SessionContext>

@@ -11,7 +11,6 @@ const CAP = 8
 
 export const SHORTCUT_HELP = '?'
 
-export const THEME = 'theme'
 
 export const RESET_DEMO = 'reset-demo'
 
@@ -72,7 +71,6 @@ const actionsFor = (person: Person): PaletteItem[] => {
     ...(has('pricing') && shown.has('leads') ? [{ key: 'act:lead', label: 'Add lead', hint: 'Leads' }] : []),
     ...(has('people') && shown.has('company') ? [{ key: 'act:staff', label: 'Add staff', hint: 'Company' }] : []),
     ...(shown.has('leave') ? [{ key: 'act:leave', label: 'Apply for leave', hint: 'Leave' }] : []),
-    { key: THEME, label: 'Switch light or dark theme', hint: 'Appearance' },
     { key: SHORTCUT_HELP, label: 'Keyboard shortcuts', hint: 'Help' },
   ]
 }
@@ -96,7 +94,7 @@ export const searchScope = (person: Person | undefined) =>
 let recent: PaletteItem[] = []
 
 export const rememberPick = (item: PaletteItem | undefined) => {
-  if (!item || item.key === SHORTCUT_HELP || item.key === THEME || item.key === RESET_DEMO || item.key === 'act:signout') return
+  if (!item || item.key === SHORTCUT_HELP || item.key === RESET_DEMO || item.key === 'act:signout') return
   recent = [item, ...recent.filter((x) => x.key !== item.key)].slice(0, 5)
 }
 

@@ -88,7 +88,7 @@ describe('saved table choices', () => {
     expect(savedViews('kb')).toHaveLength(1)
     dropView('kb', 'Mine')
   })
-  it('starts empty from nothing', () => expect(readPrefs(null)).toEqual({ density: undefined, columns: {}, widths: {}, size: undefined, views: {} }))
+  it('starts empty from nothing', () => expect(readPrefs(null)).toEqual({ columns: {}, widths: {}, size: undefined, views: {} }))
 })
 
 describe('lead columns', () => {

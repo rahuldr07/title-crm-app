@@ -1,0 +1,109 @@
+import { createStore, useStoreSlice } from '@/shared/lib/store'
+
+export type ThemeId = 'day' | 'paper' | 'contrast' | 'night' | 'mocha' | 'lamplight' | 'contrast-night'
+
+export const THEMES: readonly { id: ThemeId; name: string; mode: 'day' | 'night'; why: string }[] = [
+  { id: 'day', name: 'Day', mode: 'day', why: 'The default' },
+  { id: 'paper', name: 'Paper', mode: 'day', why: 'Long reading, low glare' },
+  { id: 'contrast', name: 'High contrast', mode: 'day', why: 'Maximum legibility' },
+  { id: 'night', name: 'Night', mode: 'night', why: 'For the dark hours' },
+  { id: 'mocha', name: 'Catppuccin Mocha', mode: 'night', why: 'The palette many already love' },
+  { id: 'lamplight', name: 'Lamplight', mode: 'night', why: 'Dim and warm, for tired eyes' },
+  { id: 'contrast-night', name: 'High contrast night', mode: 'night', why: 'Maximum legibility in the dark' },
+]
+
+export interface Appearance {
+  mode: 'system' | 'day' | 'night'
+  day: ThemeId
+  night: ThemeId
+  text: 'normal' | 'large'
+  density: 'comfortable' | 'compact'
+}
+
+export const DEFAULT_APPEARANCE: Appearance = { mode: 'system', day: 'day', night: 'night', text: 'normal', density: 'comfortable' }
+
+const LAST = 'titlecrm.theme'
+
+const themeOf = (id: unknown, mode: 'day' | 'night') => THEMES.find((t) => t.id === id && t.mode === mode)?.id ?? mode
+
+function parsed(raw: string | null): Record<string, unknown> {
+  try {
+    const read: unknown = JSON.parse(raw ?? 'null')
+    return typeof read === 'object' && read !== null ? (read as Record<string, unknown>) : {}
+  } catch {
+    return {}
+  }
+}
+
+export function readAppearance(raw: string | null): Appearance {
+  const read = raw === 'dark' ? { mode: 'night' } : raw === 'light' ? { mode: 'day' } : parsed(raw)
+  return {
+    mode: read.mode === 'day' || read.mode === 'night' ? read.mode : 'system',
+    day: themeOf(read.day, 'day'),
+    night: themeOf(read.night, 'night'),
+    text: read.text === 'large' ? 'large' : 'normal',
+    density: read.density === 'compact' ? 'compact' : 'comfortable',
+  }
+}
+
+export const resolveTheme = (a: Appearance, systemDark: boolean): ThemeId =>
+  (a.mode === 'system' ? systemDark : a.mode === 'night') ? a.night : a.day
+
+export function pickTheme(a: Appearance, id: ThemeId): Appearance {
+  const side = THEMES.find((t) => t.id === id)?.mode ?? 'day'
+  return { ...a, [side]: id, mode: a.mode === 'system' ? 'system' : side }
+}
+
+function stored(key: string): string | null {
+  try {
+    return localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+
+function keep(key: string, raw: string): void {
+  try {
+    localStorage.setItem(key, raw)
+  } catch {
+    return
+  }
+}
+
+const media = globalThis.matchMedia?.('(prefers-color-scheme: dark)')
+
+const store = createStore<{ owner: string | null; value: Appearance; dark: boolean }>({
+  owner: null,
+  value: readAppearance(stored(LAST)),
+  dark: media?.matches ?? false,
+})
+
+store.subscribe(() => {
+  const { owner, value, dark } = store.get()
+  const raw = JSON.stringify(value)
+  if (owner) keep(`${LAST}.${owner}`, raw)
+  keep(LAST, raw)
+  try {
+    const { dataset } = document.documentElement
+    dataset.theme = resolveTheme(value, dark)
+    if (value.text === 'large') dataset.text = 'large'
+    else delete dataset.text
+    if (value.density === 'compact') dataset.density = 'compact'
+    else delete dataset.density
+  } catch {
+    return
+  }
+})
+
+media?.addEventListener('change', (e) => store.update((s) => ({ ...s, dark: e.matches })))
+
+export const currentAppearance = (): Appearance => store.get().value
+
+export const useAppearance = (): Appearance => useStoreSlice(store, (s) => s.value)
+
+export const useThemeId = (): ThemeId => useStoreSlice(store, (s) => resolveTheme(s.value, s.dark))
+
+export const setAppearance = (patch: Partial<Appearance>): void => store.update((s) => ({ ...s, value: { ...s.value, ...patch } }))
+
+export const setAppearanceOwner = (personId: string | null): void =>
+  store.update((s) => ({ ...s, owner: personId, value: readAppearance(stored(personId ? `${LAST}.${personId}` : LAST)) }))

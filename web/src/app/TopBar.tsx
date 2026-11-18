@@ -73,7 +73,7 @@ export function TopBar({
   notices: boolean
   onNotices: (open: boolean) => void
 }) {
-  const { me, theme, toggleTheme, roleLabel, can, account } = useSession()
+  const { me, roleLabel, can, account } = useSession()
   const navigate = useGo()
   const confirm = useConfirm()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
@@ -160,7 +160,6 @@ export function TopBar({
         actions={[
           { label: 'My profile', onSelect: () => navigate({ to: '/staff/$personId', params: { personId: me.id } }) },
           ...(account ? [{ label: 'Security and devices', onSelect: () => navigate({ to: '/security' }) }] : []),
-          { label: theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode', onSelect: toggleTheme },
           { label: 'Keyboard shortcuts', onSelect: onHelp },
           ...(PERSISTS
             ? [
