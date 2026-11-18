@@ -160,7 +160,9 @@ def _narrowed(
     if wanted.waiting is not None:
         on_wait = Order.status_code.in_(waits)
         found.append(on_wait if wanted.waiting else ~on_wait)
-    if wanted.mine == "finished":
+    if wanted.mine is not None and ctx.user_id is None:
+        found.append(false())
+    elif wanted.mine == "finished":
         found.append(
             Order.id.in_(
                 select(OrderStage.order_id).where(OrderStage.finished_by_id == ctx.user_id)

@@ -37,6 +37,7 @@ ACTION_WORDS = {
     rules.EventKind.WORK_STOPPED: "stopped",
     rules.EventKind.NOTE_ADDED: "noted",
     rules.EventKind.CHARGE_RECORDED: "recorded a charge",
+    rules.EventKind.CHARGE_REMOVED: "removed a charge",
     rules.EventKind.WAIT_STARTED: "set waiting",
     rules.EventKind.WAIT_ENDED: "lifted a wait",
 }

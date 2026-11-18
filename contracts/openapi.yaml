@@ -36486,7 +36486,7 @@ components:
     ActivityCreate:
       properties:
         kind:
-          $ref: '#/components/schemas/titlecrm__modules__leads__schemas__ActivityKind'
+          $ref: '#/components/schemas/ActivityKind'
           default: note
         summary:
           type: string
@@ -36504,6 +36504,14 @@ components:
       required:
       - summary
       title: ActivityCreate
+    ActivityKind:
+      type: string
+      enum:
+      - call
+      - email
+      - meeting
+      - note
+      title: ActivityKind
     AddressOut:
       properties:
         address:
@@ -50072,11 +50080,15 @@ components:
         needs_reason:
           type: boolean
           title: Needs Reason
+        needs_rating:
+          type: boolean
+          title: Needs Rating
       type: object
       required:
       - code
       - kind
       - needs_reason
+      - needs_rating
       title: TargetOut
     TaxRegime:
       type: string
@@ -51557,14 +51569,6 @@ components:
       - product_code
       - product_name
       title: LineOut
-    titlecrm__modules__leads__schemas__ActivityKind:
-      type: string
-      enum:
-      - call
-      - email
-      - meeting
-      - note
-      title: ActivityKind
     titlecrm__modules__leads__schemas__ActivityOut:
       properties:
         id:
@@ -52245,23 +52249,6 @@ components:
       - typing_qc
       - rts
       title: Stage
-    titlecrm__modules__orders__schemas__ActivityKind:
-      type: string
-      enum:
-      - created
-      - moved
-      - cancelled
-      - reopened
-      - rated
-      - placed
-      - changed
-      - work_started
-      - work_stopped
-      - note_added
-      - charge_recorded
-      - wait_started
-      - wait_ended
-      title: ActivityKind
     titlecrm__modules__orders__schemas__ActivityOut:
       properties:
         id:
@@ -52269,7 +52256,8 @@ components:
           format: uuid
           title: Id
         kind:
-          $ref: '#/components/schemas/titlecrm__modules__orders__schemas__ActivityKind'
+          type: string
+          title: Kind
         from_status_code:
           anyOf:
           - type: string

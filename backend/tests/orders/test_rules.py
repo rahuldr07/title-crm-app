@@ -6,7 +6,7 @@ from uuid import uuid7
 import pytest
 
 from titlecrm.core.refusal import Refusal, RefusalKind
-from titlecrm.modules.orders import rules
+from titlecrm.modules.orders import rules, schemas
 from titlecrm.modules.orders.rules import (
     Change,
     Mover,
@@ -746,3 +746,7 @@ def test_a_search_holder_off_their_stage_waits_for_a_lead_when_the_stage_has_no_
     assert code_of(own(waiting("hold", "typing"), "typing", holder_is_me())) == (
         "orders.waiting_on_status"
     )
+
+
+def test_the_published_event_kinds_are_kinds_the_orders_record() -> None:
+    assert {kind.value for kind in schemas.EventKind} <= {kind.value for kind in rules.EventKind}

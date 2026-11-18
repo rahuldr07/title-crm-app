@@ -86,6 +86,7 @@ async def create_draft(ctx: RequestContext, body: DraftCreate) -> InvoiceDetail:
         excluding=select(InvoiceLine.order_id).where(InvoiceLine.order_id.is_not(None)),
     )
     products = await product_labels(ctx, {order.product_id for order in waiting})
+    await hold_delivered(ctx, [order.id for order in waiting])
     charges = await billable_charges(ctx, [order.id for order in waiting])
     plan = rules.plan_draft(
         [_delivered_of(order, products[order.product_id], charges) for order in waiting],

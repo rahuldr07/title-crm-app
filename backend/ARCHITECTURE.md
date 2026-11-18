@@ -610,21 +610,28 @@ included); an order on one is lifted as usual.
 The order page and list read what they show from the server (migration 0069):
 
 - Activity. `order_events` also records `note_added` (`note_id`, `visibility`), `charge_recorded`
-  (`cost_id`, `description`, `amount`, `kind`), `wait_started` and `wait_ended` (`wait_id`,
-  `status`, `resume_status`, `waiting_on` or `started_at`). `OrderDetail.events` keeps the nine
-  published kinds, because oasdiff counts a value added to a response enum as breaking;
-  `OrderDetail.activity` is every event with its own `ActivityKind` and the actor's name.
+  (`cost_id`, `description`, `amount`, `kind`), `charge_removed` (migration 0070), `wait_started`
+  and `wait_ended` (`wait_id`, `status`, `resume_status`, `waiting_on` or `started_at`).
+  `OrderDetail.events` keeps the nine published kinds, because oasdiff counts a value added to a
+  response enum as breaking; `OrderDetail.activity` is every event with the actor's name and
+  `kind` as plain text, so a new kind is not a contract break. A `charge_recorded` entry carries
+  `removed: true` once its charge is gone. Charges are added and removed under a `FOR UPDATE` lock
+  on the order, and a draft holds its orders `FOR SHARE` before it reads their charges.
 - Names. `actor_name`, `author_name`, `assignee_name`, `finished_by_name`, `placed_by_name`,
   `rated_name` and `rater_name` sit beside their account ids.
 - Rows. `OrderOut` carries `holder_id` and `holder_name` (the holder of the stage that owns the
   status or the resume status), `holder_state` (the desk state, on the list and the page only),
-  `sent_back` (the last move into the current main status went back a stage) and `charge_count`.
+  `sent_back` (the last main-to-main move went back a stage into the status the order is on or
+  resumes to, so a wait and a resume keep it) and `charge_count`.
   `GET /api/orders` takes `waiting` (on a waiting status or not) and `mine`: `now` (I hold the
   stage that owns the status or resume status, unfinished), `later` (I hold an unfinished later
-  stage) or `finished` (I finished a stage); `now` and `later` leave out Sent and Canceled.
+  stage) or `finished` (I finished a stage); `now` and `later` leave out Sent and Canceled, and
+  `mine` without a signed-in person lists nothing.
 - Viewer. `OrderDetail.viewer` (on `GET /orders/{id}`) lists the move targets `rules.move` and,
   without `orders.move`, `rules.own_move` allow, each with its kind and `needs_reason` (the status
-  needs one, or the move goes back a stage); `may_start` (`rules.work_refusal` and `orders.work`),
+  needs one, or the move goes back a stage) and `needs_rating` (`missing_ratings` refuses it
+  without a rating, so the page sends `OrderMove.rating`; a target is left out when the viewer
+  cannot rate); `may_start` (`rules.work_refusal` and `orders.work`),
   `may_note`, `may_rate` (`rules.rate` passes for a stage with a top score) and `may_add_charge`;
   `refusals` holds the sentence for each action that is off.
 - Rate and pass. `OrderMove.rating` (`score`, `note`) rates the stage the current QC stage checks

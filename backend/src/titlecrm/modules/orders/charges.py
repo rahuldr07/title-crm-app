@@ -58,7 +58,7 @@ def _open(order: Order) -> None:
 async def add_cost(ctx: RequestContext, order_id: UUID, body: CostCreate) -> CostOut:
     ctx.require("orders.view")
     await ctx.set_command("orders.add_cost")
-    order = await lock_order(ctx, order_id)
+    order = await lock_order(ctx, order_id, whole=True)
     _open(order)
     if not await may_charge(ctx, order):
         raise Forbidden("orders.not_your_stage", NOT_YOUR_CHARGE_STAGE)
@@ -90,7 +90,7 @@ async def add_cost(ctx: RequestContext, order_id: UUID, body: CostCreate) -> Cos
 async def remove_cost(ctx: RequestContext, order_id: UUID, cost_id: UUID) -> None:
     ctx.require("orders.view")
     await ctx.set_command("orders.remove_cost")
-    _open(await lock_order(ctx, order_id))
+    _open(await lock_order(ctx, order_id, whole=True))
     found = await ctx.db.scalar(
         select(OrderCost).where(
             OrderCost.id == cost_id, OrderCost.order_id == order_id, OrderCost.removed_at.is_(None)
@@ -103,6 +103,16 @@ async def remove_cost(ctx: RequestContext, order_id: UUID, cost_id: UUID) -> Non
             "orders.not_your_charge", "Only the person who recorded a charge can remove it."
         )
     found.removed_at = ctx.now
+    await record_event(
+        ctx,
+        order_id,
+        rules.EventKind.CHARGE_REMOVED,
+        data={
+            "cost_id": str(found.id),
+            "description": found.description,
+            "amount": f"{found.amount:.2f}",
+        },
+    )
 
 
 async def billable_charges(

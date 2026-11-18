@@ -72,7 +72,13 @@ def test_only_the_stage_holder_or_fees_record_and_only_fees_set_billable(desk: D
     gone = f"{ORDERS}/{order['id']}/costs/{made['id']}/remove"
     refused(colleague.post(gone), 403, "orders.not_your_charge")
     ok(mine.post(gone), 204)
-    assert fetch(mine, order)["costs"] == []
+    page = fetch(mine, order)
+    assert page["costs"] == []
+    recorded = [a for a in page["activity"] if a["kind"] == "charge_recorded"]
+    assert [(a["data"]["cost_id"], a["data"]["removed"]) for a in recorded] == [(made["id"], True)]
+    assert [a["data"]["cost_id"] for a in page["activity"] if a["kind"] == "charge_removed"] == [
+        made["id"]
+    ]
 
 
 def test_the_months_invoice_carries_the_billable_charge_at_cost(desk: Desk) -> None:

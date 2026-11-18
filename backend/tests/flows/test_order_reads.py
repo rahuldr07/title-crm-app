@@ -70,6 +70,7 @@ def test_the_list_filters_waiting_and_what_is_mine(desk: Desk) -> None:
     docs = moved(mine, order, "doc_req", DOCS)
     assert set(rows(admin, waiting="true")) & {order["id"], other["id"]} == {order["id"]}
     assert order["id"] not in rows(admin, waiting="false")
+    assert other["id"] in rows(admin, waiting="false")
 
     now = rows(mine, mine="now")
     assert order["id"] in now
@@ -90,6 +91,11 @@ def test_a_send_back_shows_on_the_row(desk: Desk) -> None:
     checker = desk.as_(desk.holder(order, "typing_qc"))
     order = moved(checker, order, "typing", "Vesting deed date, page 2")
     assert rows(desk.as_(desk.admin))[order["id"]]["sent_back"] is True
+    lead = desk.as_(desk.lead)
+    order = moved(lead, moved(lead, order, "hold", "County is closed"), "typing")
+    assert rows(desk.as_(desk.admin))[order["id"]]["sent_back"] is True
+    order = moved(typist, order, "typing_qc")
+    assert rows(desk.as_(desk.admin))[order["id"]]["sent_back"] is False
 
 
 def test_the_viewer_block_follows_the_rules_for_each_person(desk: Desk) -> None:
@@ -119,7 +125,8 @@ def test_a_typing_qc_holder_is_offered_the_send_back_with_a_reason(desk: Desk) -
     viewer = fetch(desk.as_(desk.holder(order, "typing_qc")), order)["viewer"]
     targets = {t["code"]: t for t in viewer["targets"]}
     assert targets["typing"]["needs_reason"] is True
-    assert targets["rts"]["needs_reason"] is False
+    assert (targets["rts"]["needs_reason"], targets["rts"]["needs_rating"]) == (False, True)
+    assert targets["typing"]["needs_rating"] is False
     assert "hold" not in targets
 
 

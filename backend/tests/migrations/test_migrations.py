@@ -735,3 +735,18 @@ def test_0069_adds_the_activity_event_kinds(
         assert kind in added
         assert kind not in removed
     assert "work_stopped" in removed
+
+
+def test_0070_adds_the_charge_removed_event_kind(
+    alembic_runner: MigrationContext, alembic_engine: Engine
+) -> None:
+    check = text("SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = :n")
+    alembic_runner.migrate_up_to("0070")
+    with alembic_engine.begin() as db:
+        added = db.scalar(check, {"n": "ck_order_events_kind"})
+    alembic_runner.migrate_down_to("0069")
+    with alembic_engine.begin() as db:
+        removed = db.scalar(check, {"n": "ck_order_events_kind"})
+    assert "charge_removed" in added
+    assert "charge_removed" not in removed
+    assert "wait_ended" in removed

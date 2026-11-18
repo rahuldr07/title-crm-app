@@ -118,7 +118,7 @@ class OrderFilter(BaseModel):
     before_received_at: AwareDatetime | None = None
     before_id: UUID | None = None
     limit: Annotated[int, Field(ge=1, le=200)] = 50
-    waiting: StrictBool | None = None
+    waiting: bool | None = None
     mine: Literal["now", "later", "finished"] | None = None
 
     @model_validator(mode="after")
@@ -162,22 +162,6 @@ class EventKind(StrEnum):
     WORK_STOPPED = "work_stopped"
 
 
-class ActivityKind(StrEnum):
-    CREATED = "created"
-    MOVED = "moved"
-    CANCELLED = "cancelled"
-    REOPENED = "reopened"
-    RATED = "rated"
-    PLACED = "placed"
-    CHANGED = "changed"
-    WORK_STARTED = "work_started"
-    WORK_STOPPED = "work_stopped"
-    NOTE_ADDED = "note_added"
-    CHARGE_RECORDED = "charge_recorded"
-    WAIT_STARTED = "wait_started"
-    WAIT_ENDED = "wait_ended"
-
-
 class EventOut(BaseModel):
     id: UUID
     kind: EventKind
@@ -193,7 +177,7 @@ class EventOut(BaseModel):
 
 class ActivityOut(BaseModel):
     id: UUID
-    kind: ActivityKind
+    kind: str
     from_status_code: str | None
     to_status_code: str | None
     reason: str | None
@@ -311,6 +295,7 @@ class TargetOut(BaseModel):
     code: str
     kind: Literal["main", "exception", "terminal"]
     needs_reason: bool
+    needs_rating: bool
 
 
 class ViewerOut(BaseModel):

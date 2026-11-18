@@ -131,11 +131,11 @@ async def holder_of(
     )
 
 
-async def lock_order(ctx: RequestContext, order_id: UUID) -> Order:
+async def lock_order(ctx: RequestContext, order_id: UUID, *, whole: bool = False) -> Order:
     found = await ctx.db.scalar(
         (await visible_orders(ctx))
         .where(Order.id == order_id)
-        .with_for_update(key_share=True, of=Order)
+        .with_for_update(key_share=not whole, of=Order)
         .execution_options(populate_existing=True)
     )
     if found is None:
@@ -370,10 +370,16 @@ def _holders(
 async def _sent_back(
     ctx: RequestContext, orders: list[Order], statuses: tuple[rules.Status, ...]
 ) -> frozenset[UUID]:
-    status = {o.id: o.status_code for o in orders}
+    status = {o.id: o.resume_status_code or o.status_code for o in orders}
+    main = [s.code for s in statuses if s.kind == rules.MAIN]
     rows = await ctx.db.execute(
         select(OrderEvent.order_id, OrderEvent.from_status_code, OrderEvent.to_status_code)
-        .where(OrderEvent.order_id.in_(status), OrderEvent.kind == rules.EventKind.MOVED)
+        .where(
+            OrderEvent.order_id.in_(status),
+            OrderEvent.kind == rules.EventKind.MOVED,
+            OrderEvent.from_status_code.in_(main),
+            OrderEvent.to_status_code.in_(main),
+        )
         .order_by(OrderEvent.order_id, OrderEvent.occurred_at.desc(), OrderEvent.id.desc())
         .distinct(OrderEvent.order_id)
     )
@@ -413,6 +419,8 @@ async def present_detail(
         names[party.role].append(party.full_name)
     happened = list(events)
     notes = await live(ctx, OrderNote, order)
+    costs = await live(ctx, OrderCost, order)
+    kept = {str(c.id) for c in costs}
     people = await names_of_accounts(
         ctx, {e.actor_id for e in happened if e.actor_id} | {n.author_id for n in notes}
     )
@@ -434,7 +442,7 @@ async def present_detail(
             )
             for n in notes
         ],
-        costs=await shown(ctx, await live(ctx, OrderCost, order)),
+        costs=await shown(ctx, costs),
         activity=[
             ActivityOut(
                 id=e.id,
@@ -443,7 +451,7 @@ async def present_detail(
                 to_status_code=e.to_status_code,
                 reason=e.reason,
                 note=e.note,
-                data=e.data,
+                data=_dropped(e, kept),
                 actor_id=e.actor_id,
                 actor_name=_name(people, e.actor_id),
                 occurred_at=e.occurred_at,
@@ -452,6 +460,12 @@ async def present_detail(
         ],
         viewer=viewer,
     )
+
+
+def _dropped(event: OrderEvent, kept: set[str]) -> dict[str, Any]:
+    if event.kind is not rules.EventKind.CHARGE_RECORDED:
+        return event.data
+    return {**event.data, "removed": event.data.get("cost_id") not in kept}
 
 
 def sees_fees(ctx: RequestContext) -> bool:

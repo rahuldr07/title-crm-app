@@ -52,6 +52,7 @@ class EventKind(StrEnum):
     WORK_STOPPED = "work_stopped"
     NOTE_ADDED = "note_added"
     CHARGE_RECORDED = "charge_recorded"
+    CHARGE_REMOVED = "charge_removed"
     WAIT_STARTED = "wait_started"
     WAIT_ENDED = "wait_ended"
 

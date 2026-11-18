@@ -17,16 +17,16 @@ from titlecrm.modules.orders.loading import (
     works_of,
 )
 from titlecrm.modules.orders.models import Order, OrderStage
-from titlecrm.modules.orders.ratings import quality_row
+from titlecrm.modules.orders.ratings import missing_ratings, quality_row
 from titlecrm.modules.orders.schemas import TargetOut, ViewerOut
 
 type Kind = Literal["main", "exception", "terminal"]
 NO_MOVE = "You can open this order but not move it."
-NO_RATING = "Nobody can rate this order now; a stage is rated while its QC stage is open."
+NO_RATING = "Only QC staff and leads rate a stage; you can read the ratings."
 
 
 async def _targets(
-    ctx: RequestContext, order: Order, statuses: tuple[rules.Status, ...]
+    ctx: RequestContext, order: Order, statuses: tuple[rules.Status, ...], rates: bool
 ) -> list[TargetOut]:
     if "orders.move.own" not in ctx.capabilities:
         return []
@@ -40,14 +40,21 @@ async def _targets(
     for code in rules.allowed_targets(state, statuses):
         target = next(s for s in statuses if s.code == code)
         seen = rules.Seen(order.status_code, order.lock_version, code, "-", None)
-        if isinstance(rules.move(state, statuses, seen, ctx.now), Refusal):
+        change = rules.move(state, statuses, seen, ctx.now)
+        if isinstance(change, Refusal):
             continue
         if not lead and rules.own_move(state, statuses, waits, seen, mover) is not None:
+            continue
+        unrated = await missing_ratings(ctx, order.id, change.finish_stages, code == rules.SENT)
+        if unrated is not None and not rates:
             continue
         back = target.kind == rules.MAIN and rules.goes_back(statuses, order.status_code, code)
         found.append(
             TargetOut(
-                code=code, kind=cast(Kind, target.kind), needs_reason=target.needs_reason or back
+                code=code,
+                kind=cast(Kind, target.kind),
+                needs_reason=target.needs_reason or back,
+                needs_rating=unrated is not None,
             )
         )
     return found
@@ -99,14 +106,17 @@ async def viewer_of(ctx: RequestContext, order: Order) -> ViewerOut:
         s.stage: s
         for s in await ctx.db.scalars(select(OrderStage).where(OrderStage.order_id == order.id))
     }
-    targets = await _targets(ctx, order, statuses)
+    rating = await _rating(ctx, order, held)
+    targets = await _targets(ctx, order, statuses, rating is None)
     working = await may_work(ctx, order)
     start = _start(order, held, ctx.user_id)
-    rating = await _rating(ctx, order, held)
+    locked = rules.check_edit(
+        state_of(order), statuses, rules.Seen(order.status_code, order.lock_version)
+    )
     shut = closed(order)
     charging = shut is None and await may_charge(ctx, order)
     refusals = {
-        "move": None if targets else NO_MOVE,
+        "move": None if targets else locked.detail if locked else NO_MOVE,
         "start": start.detail if start is not None else None if working else NOT_YOUR_ORDER,
         "note": None if working else NOT_YOUR_ORDER,
         "rate": rating.detail if rating is not None else None,
