@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react'
 import { DayPicker } from 'react-day-picker'
 
-const cell = 'inline-flex size-10 items-center justify-center rounded-full tabular-nums'
+const cell = 'inline-flex size-10 max-sm:size-11 pointer-coarse:size-11 items-center justify-center rounded-full tabular-nums'
 
 const step = `${cell} text-foreground hover:bg-(--state) disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent`
 
@@ -18,7 +18,7 @@ export function Calendar(props: ComponentProps<typeof DayPicker>) {
         chevron: 'size-4 fill-current',
         month_caption: 'flex h-10 items-center justify-center font-semibold',
         month_grid: 'mt-1 border-collapse',
-        weekday: 'size-10 text-xs font-semibold text-ink2',
+        weekday: 'size-10 max-sm:size-11 pointer-coarse:size-11 text-xs font-semibold text-ink2',
         day: 'p-0 text-center',
         day_button: `${cell} text-sm hover:bg-(--state)`,
         today: '[&>button]:font-semibold [&>button]:inset-ring-2 [&>button]:inset-ring-control',

@@ -49,7 +49,7 @@ function Plus() {
 
 function Meta({ o }: { o: ListOpt<string> }) {
   if (o.meta == null && !o.load) return null
-  const bars = o.load ? Math.round(Math.min(1, o.load.target > 0 ? o.load.done / o.load.target : 1) * 5) : 0
+  const bars = o.load ? Math.floor(Math.min(1, o.load.target > 0 ? o.load.done / o.load.target : 1) * 5) : 0
   return (
     <span className="tf-option__meta" data-tone={o.load?.over ? 'warn' : undefined}>
       {o.load && !o.disabled ? (
