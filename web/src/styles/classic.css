@@ -218,7 +218,7 @@ button.tf-avatar:is([data-look="classic"], [data-look="classic"] *) { border: 0;
 .tf-due__note:is([data-look="classic"], [data-look="classic"] *) { max-width: 12rem; font-size: var(--text-13); line-height: 1.4; }
 @media (hover: hover) { .tf-due__note:is([data-look="classic"], [data-look="classic"] *) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
 .tf-zone:is([data-look="classic"], [data-look="classic"] *) { text-decoration: none; font-family: var(--font-mono); font-size: var(--text-13); padding: 0.25rem 0.5rem; border-radius: var(--radius-sm); background: var(--muted); white-space: nowrap; }
-:is(.tf-zone, .tf-option, .tf-menu__item):is([data-look="classic"], [data-look="classic"] *) { border-radius: var(--radius-md); }
+[data-look="classic"] :is(.tf-zone, .tf-option, .tf-menu__item):is([data-look="classic"], [data-look="classic"] *) { border-radius: var(--radius-md); }
 .tf-hero .tf-zone:is([data-look="classic"], [data-look="classic"] *) { background: color-mix(in oklab, var(--hero-foreground) 18%, transparent); color: var(--hero-foreground); }
 .tf-avatar--empty:is([data-look="classic"], [data-look="classic"] *) { background: var(--muted); color: var(--foreground); }
 .tf-avatar--conflict:is([data-look="classic"], [data-look="classic"] *) { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--destructive); }
@@ -288,7 +288,7 @@ button.tf-avatar:is([data-look="classic"], [data-look="classic"] *) { border: 0;
   [data-radix-popper-content-wrapper] > .tf-pop:is([data-look="classic"], [data-look="classic"] *) { position: relative; top: 0; left: 0; min-width: var(--radix-popover-trigger-width, var(--radix-select-trigger-width)); }
 }
 @media (max-width: 639px) {
-  [data-radix-popper-content-wrapper]:has(> .tf-pop):is([data-look="classic"], [data-look="classic"] *) { transform: none !important; }
+  [data-radix-popper-content-wrapper]:has(> .tf-pop:is([data-look="classic"], [data-look="classic"] *)) { transform: none !important; }
 }
 @media (max-width: 639px) {
   .tf-dialog:is([data-look="classic"], [data-look="classic"] *) { width: 100%; max-width: 100%; max-height: 92dvh; border-radius: var(--radius-2xl) var(--radius-2xl) 0 0; animation-name: tf-sheet-up; }
@@ -340,8 +340,6 @@ button.tf-avatar:is([data-look="classic"], [data-look="classic"] *) { border: 0;
 .tf-panel[data-folded] > :not(.tf-panel__head):is([data-look="classic"], [data-look="classic"] *) { display: none; }
 @media (pointer: coarse), (max-width: 639px) { .tf-panel__fold:is([data-look="classic"], [data-look="classic"] *) { min-height: var(--touch-target); margin-block: calc(var(--space-2-5) * -1); } }
 .tf-alert__below:is([data-look="classic"], [data-look="classic"] *) { grid-column: 2; min-width: 0; margin-top: var(--space-2); }
-html:has(.tf-savebar):is([data-look="classic"], [data-look="classic"] *) { scroll-padding-bottom: 6rem; }
-html:has(.tf-bottomnav):has(.tf-savebar):is([data-look="classic"], [data-look="classic"] *) { scroll-padding-bottom: calc(9.5rem + env(safe-area-inset-bottom, 0px)); }
 @media (max-width: 1079.98px) and (min-height: 32rem) {
   .tf-formbody ~ .tf-savebar:is([data-look="classic"], [data-look="classic"] *) { position: static; }
 }
