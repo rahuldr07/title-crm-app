@@ -115,8 +115,8 @@ def rate(owner: Engine, team: Team, rated: Someone, rater: Someone) -> None:
         db.execute(
             text(
                 "INSERT INTO order_ratings (id, tenant_id, order_id, stage, rated_id, rater_id,"
-                " accuracy, completeness, format, overall, defect, rated_at)"
-                " VALUES (:i, :t, :o, 'search', :rated, :rater, 5, 4, 4, 4.33, false, now())"
+                " accuracy, completeness, format, score, overall, defect, rated_at) VALUES"
+                " (:i, :t, :o, 'search', :rated, :rater, 5, 4, 4, 4, 4.33, false, now())"
             ),
             {
                 "i": uuid7(),

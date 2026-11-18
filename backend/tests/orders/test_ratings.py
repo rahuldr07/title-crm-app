@@ -132,6 +132,45 @@ def test_three_or_below_on_a_criterion_is_stored_as_a_defect(
     assert (made["defect"], made["lowest_criterion"], made["overall"]) == (True, "format", "4.33")
 
 
+def post_rating(http: TestClient, order: dict[str, Any], **body: Any) -> Any:
+    return http.post(f"{ORDERS}/{order['id']}/ratings/rate", json={"stage": "search", **body})
+
+
+def test_one_score_is_stored_in_every_criterion(
+    served: tuple[FastAPI, TestClient], tenant: UUID, crew: Crew
+) -> None:
+    order = up_to_search_qc(served, tenant, crew)
+    made = post_rating(acting(served, tenant, crew.checker, RATE), order, score=4)
+    assert made.status_code == 200, made.text
+    body = made.json()
+    assert body["score"] == body["accuracy"] == body["completeness"] == body["format"] == 4
+    assert (body["overall"], body["defect"]) == ("4.00", False)
+
+
+def test_three_criteria_still_rate_with_the_least(
+    served: tuple[FastAPI, TestClient], tenant: UUID, crew: Crew
+) -> None:
+    order = up_to_search_qc(served, tenant, crew)
+    made = rate(
+        acting(served, tenant, crew.checker, RATE), order, accuracy=5, completeness=2, format=4
+    )
+    assert (made.json()["score"], made.json()["defect"]) == (2, True)
+
+
+def test_score_and_criteria_together_are_refused(
+    served: tuple[FastAPI, TestClient], tenant: UUID, crew: Crew
+) -> None:
+    order = up_to_search_qc(served, tenant, crew)
+    http = acting(served, tenant, crew.checker, RATE)
+    assert rate(http, order, score=4).status_code == 422
+    assert post_rating(http, order, score=4, accuracy=4).status_code == 422
+    assert post_rating(http, order).status_code == 422
+    assert post_rating(http, order, score=6).status_code == 422
+    assert (
+        "Send one score, or all three criteria." in post_rating(http, order, score=4, format=4).text
+    )
+
+
 def test_the_person_who_worked_the_stage_cannot_rate_it(
     served: tuple[FastAPI, TestClient], tenant: UUID, crew: Crew
 ) -> None:
@@ -179,9 +218,7 @@ def test_a_second_rating_revises_and_keeps_the_history(
     rate(http, order, accuracy=2, completeness=2, format=2)
     again = rate(http, order, accuracy=4, completeness=4, format=4, note="Second look").json()
     assert (again["revision"], again["overall"], again["defect"]) == (2, "4.00", False)
-    assert [(r["revision"], r["overall"], r["defect"]) for r in again["revisions"]] == [
-        (1, "2.00", True)
-    ]
+    assert [(r["revision"], r["score"], r["defect"]) for r in again["revisions"]] == [(1, 2, True)]
     assert len(http.get(f"{ORDERS}/{order['id']}/ratings").json()) == 1
 
 
@@ -194,9 +231,10 @@ def test_one_rating_per_order_and_stage_is_enforced_by_the_database(
         db.execute(
             text(
                 "INSERT INTO order_ratings (id, tenant_id, order_id, stage, rated_id, rater_id,"
-                " accuracy, completeness, format, overall, defect, rated_at)"
+                " accuracy, completeness, format, score, overall, defect, rated_at)"
                 " SELECT gen_random_uuid(), tenant_id, order_id, stage, rated_id, rater_id,"
-                " accuracy, completeness, format, overall, defect, rated_at FROM order_ratings"
+                " accuracy, completeness, format, score, overall, defect, rated_at"
+                " FROM order_ratings"
             )
         )
 
@@ -209,6 +247,8 @@ def test_the_database_refuses_a_self_rating_and_a_score_of_six(
     for change in (
         text("UPDATE order_ratings SET rater_id = rated_id"),
         text("UPDATE order_ratings SET accuracy = 6"),
+        text("UPDATE order_ratings SET score = 6"),
+        text("UPDATE order_ratings SET score = NULL"),
     ):
         with pytest.raises(IntegrityError), owner.begin() as db:
             db.execute(change)
@@ -323,6 +363,7 @@ def figures(row: dict[str, Any]) -> tuple[Any, ...]:
         row["completeness"],
         row["format"],
         row["overall"],
+        row["score"],
         row["defects"],
         row["defect_rate"],
     )
@@ -344,7 +385,7 @@ def test_the_statistics_math_for_three_ratings(
     http = acting(served, tenant, crew.checker, VIEW, OWN)
     people = http.get("/api/quality/people").json()
     assert len(people) == 1
-    assert figures(people[0]) == (3, "4.00", "4.33", "4.00", "4.11", 2, "66.67")
+    assert figures(people[0]) == (3, "4.00", "4.33", "4.00", "4.11", "3.33", 2, "66.67")
     departments = http.get("/api/quality/departments").json()
     assert [(d["department"], d["count"], d["overall"]) for d in departments] == [
         ("search", 3, "4.11")
@@ -352,6 +393,22 @@ def test_the_statistics_math_for_three_ratings(
     clients = http.get("/api/quality/clients").json()
     assert sum(c["count"] for c in clients) == 3
     assert all(Decimal(c["overall"]) > 0 for c in clients)
+
+
+def test_figures_average_the_score(
+    served: tuple[FastAPI, TestClient], tenant: UUID, crew: Crew
+) -> None:
+    for score in (5, 2):
+        order = up_to_search_qc(served, tenant, crew)
+        assert (
+            post_rating(acting(served, tenant, crew.checker, RATE), order, score=score).status_code
+            == 200
+        )
+    http = acting(served, tenant, crew.checker, VIEW, OWN)
+    person = http.get("/api/quality/people").json()[0]
+    assert (person["score"], person["overall"], person["defects"]) == ("3.50", "3.50", 1)
+    entries = http.get("/api/quality/entries").json()
+    assert sorted(entry["score"] for entry in entries) == [2, 5]
 
 
 def test_statistics_split_search_and_typing_departments(

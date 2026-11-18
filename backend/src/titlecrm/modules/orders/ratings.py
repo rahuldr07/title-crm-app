@@ -43,6 +43,7 @@ def revision_out(row: OrderRating | OrderRatingRevision, number: int) -> RatingR
         accuracy=row.accuracy,
         completeness=row.completeness,
         format=row.format,
+        score=row.score,
         overall=row.overall,
         defect=row.defect,
         note=row.note,
@@ -69,6 +70,7 @@ async def present_rating(ctx: RequestContext, row: OrderRating) -> RatingOut:
         accuracy=row.accuracy,
         completeness=row.completeness,
         format=row.format,
+        score=row.score,
         overall=row.overall,
         defect=row.defect,
         lowest_criterion=rules.lowest(scores_of(row)),
@@ -143,18 +145,23 @@ FIGURES = (
     func.coalesce(func.sum(OrderRating.accuracy), 0),
     func.coalesce(func.sum(OrderRating.completeness), 0),
     func.coalesce(func.sum(OrderRating.format), 0),
+    func.coalesce(func.sum(OrderRating.score), 0),
     func.count(OrderRating.id).filter(OrderRating.defect),
 )
 
 
 def figures_of(row: Row[Any], offset: int) -> QualityFigures:
-    found = rules.summarize(*(int(value) for value in row[offset : offset + 5]))
+    count, accuracy, completeness, fmt, score, defects = (
+        int(value) for value in row[offset : offset + 6]
+    )
+    found = rules.summarize(count, rules.Scores(accuracy, completeness, fmt), score, defects)
     return QualityFigures(
         count=found.count,
         accuracy=found.accuracy,
         completeness=found.completeness,
         format=found.format,
         overall=found.overall,
+        score=found.score,
         defects=found.defects,
         defect_rate=found.defect_rate,
     )

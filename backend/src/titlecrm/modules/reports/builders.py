@@ -275,6 +275,7 @@ async def quality(scope: Scope, group: Grouping) -> Built:
             func.avg(OrderRating.accuracy),
             func.avg(OrderRating.completeness),
             func.avg(OrderRating.format),
+            func.avg(OrderRating.score),
             func.count().filter(OrderRating.defect),
         )
         .join(
@@ -292,7 +293,7 @@ async def quality(scope: Scope, group: Grouping) -> Built:
         query = query.group_by(OrderRating.stage)
     found = await scope.ctx.db.execute(scope.orders(query).order_by(key))
     rows: list[Row] = []
-    for name, count, accuracy, completeness, fmt, defects in found.tuples():
+    for name, count, accuracy, completeness, fmt, score, defects in found.tuples():
         label = name if by_staff else name.value
         rows.append(
             [
@@ -301,6 +302,7 @@ async def quality(scope: Scope, group: Grouping) -> Built:
                 rules.average(Decimal(accuracy), 1),
                 rules.average(Decimal(completeness), 1),
                 rules.average(Decimal(fmt), 1),
+                rules.average(Decimal(score), 1),
                 defects,
                 rules.share_bps(defects, count),
             ]
@@ -311,11 +313,12 @@ async def quality(scope: Scope, group: Grouping) -> Built:
         column("accuracy", "Accuracy", ColumnKind.SCORE),
         column("completeness", "Completeness", ColumnKind.SCORE),
         column("format", "Format", ColumnKind.SCORE),
+        column("score", "Score", ColumnKind.SCORE),
         column("defects", "Defects"),
         column("defect_bps", "Defect rate", ColumnKind.BPS),
     ]
     total = totals(columns, rows)
-    total[6] = rules.share_bps(int(total[5] or 0), int(total[1] or 0))
+    total[7] = rules.share_bps(int(total[6] or 0), int(total[1] or 0))
     return columns, rows, total
 
 

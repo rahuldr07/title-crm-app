@@ -3,7 +3,14 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, ForeignKeyConstraint, Index, Text, UniqueConstraint, text
+from sqlalchemy import (
+    CheckConstraint,
+    ForeignKeyConstraint,
+    Index,
+    Text,
+    UniqueConstraint,
+    text,
+)
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -253,6 +260,7 @@ class OrderRating(CompanyRecord):
             name="scores",
         ),
         CheckConstraint("overall BETWEEN 1 AND 5", name="overall"),
+        CheckConstraint("score BETWEEN 1 AND 5", name="score"),
         CheckConstraint("rater_id <> rated_id", name="no_self_rating"),
         CheckConstraint("revision >= 1", name="revision"),
     )
@@ -264,6 +272,7 @@ class OrderRating(CompanyRecord):
     accuracy: Mapped[int]
     completeness: Mapped[int]
     format: Mapped[int]
+    score: Mapped[int]
     overall: Mapped[Decimal]
     defect: Mapped[bool]
     note: Mapped[str | None]
@@ -279,6 +288,7 @@ class OrderRatingRevision(CompanyRecord):
         ),
         to_account("rater_id"),
         UniqueConstraint("tenant_id", "rating_id", "revision"),
+        CheckConstraint("score BETWEEN 1 AND 5", name="score"),
         access="append",
         audited=False,
     )
@@ -289,6 +299,7 @@ class OrderRatingRevision(CompanyRecord):
     accuracy: Mapped[int]
     completeness: Mapped[int]
     format: Mapped[int]
+    score: Mapped[int]
     overall: Mapped[Decimal]
     defect: Mapped[bool]
     note: Mapped[str | None]

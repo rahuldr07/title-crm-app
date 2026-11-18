@@ -477,7 +477,12 @@ async def rate_order(ctx: RequestContext, order_id: UUID, body: RatingCreate) ->
     current = await ctx.db.scalar(
         select(OrderRating).where(OrderRating.order_id == order.id, OrderRating.stage == stage)
     )
-    scores = rules.Scores(body.accuracy, body.completeness, body.format)
+    scores = (
+        rules.Scores(body.score, body.score, body.score)
+        if body.score is not None
+        else rules.Scores(body.accuracy or 0, body.completeness or 0, body.format or 0)
+    )
+    score = rules.score_of(scores)
     threshold = (await quality_row(ctx)).defect_threshold
     refusal = (
         rules.rate(
@@ -503,8 +508,9 @@ async def rate_order(ctx: RequestContext, order_id: UUID, body: RatingCreate) ->
         "accuracy": scores.accuracy,
         "completeness": scores.completeness,
         "format": scores.format,
+        "score": score,
         "overall": rules.overall(scores),
-        "defect": rules.is_defect(scores, threshold),
+        "defect": rules.is_defect(score, threshold),
         "note": body.note,
         "rated_at": ctx.now,
     }
@@ -539,6 +545,7 @@ async def rate_order(ctx: RequestContext, order_id: UUID, body: RatingCreate) ->
         note=body.note,
         data={
             "stage": stage.value,
+            "score": score,
             "overall": f"{figures['overall']:.2f}",
             "defect": figures["defect"],
             "revision": current.revision,

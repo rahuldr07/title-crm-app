@@ -577,6 +577,11 @@ holders may set and lift the five waiting statuses, the other stages none; each 
 the stage with its code, and a QC department sees the stage it checks (`qc_of_department_id`); the
 words are Critical, Non critical, MIS, Average, Good.
 
+QC rates a stage with one `score` (1 to 5) on `order_ratings` and `order_rating_revisions`; a
+score at or under `defect_threshold` is a defect. A rating sends `score` alone, stored in the three
+criteria too, or the three criteria, whose least is the score. Migration 0064 gave every older
+rating and revision the least of its three, so no defect flag or count moved; the criteria stay.
+
 ### Counters
 
 `next_number(ctx, kind)` takes the next value from one `tenant_counters` row with a single upsert

@@ -380,6 +380,7 @@ async def quality_entries(ctx: RequestContext, wanted: EntryPage) -> list[Rating
             accuracy=row.accuracy,
             completeness=row.completeness,
             format=row.format,
+            score=row.score,
             overall=row.overall,
             defect=row.defect,
             lowest_criterion=rules.lowest(scores_of(row)),

@@ -37978,6 +37978,13 @@ components:
             pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
           - type: 'null'
           title: Overall
+        score:
+          anyOf:
+          - type: number
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: 'null'
+          title: Score
         defects:
           type: integer
           title: Defects
@@ -37999,6 +38006,7 @@ components:
       - completeness
       - format
       - overall
+      - score
       - defects
       - defect_rate
       - client_id
@@ -39466,6 +39474,13 @@ components:
             pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
           - type: 'null'
           title: Overall
+        score:
+          anyOf:
+          - type: number
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: 'null'
+          title: Score
         defects:
           type: integer
           title: Defects
@@ -39485,6 +39500,7 @@ components:
       - completeness
       - format
       - overall
+      - score
       - defects
       - defect_rate
       - department
@@ -45211,6 +45227,13 @@ components:
             pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
           - type: 'null'
           title: Overall
+        score:
+          anyOf:
+          - type: number
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: 'null'
+          title: Score
         defects:
           type: integer
           title: Defects
@@ -45232,6 +45255,7 @@ components:
       - completeness
       - format
       - overall
+      - score
       - defects
       - defect_rate
       - person_id
@@ -46272,6 +46296,11 @@ components:
       properties:
         stage:
           $ref: '#/components/schemas/RatingStage'
+        score:
+          type: integer
+          maximum: 5.0
+          minimum: 1.0
+          title: Score
         accuracy:
           type: integer
           maximum: 5.0
@@ -46297,9 +46326,6 @@ components:
       type: object
       required:
       - stage
-      - accuracy
-      - completeness
-      - format
       title: RatingCreate
     RatingEntry:
       properties:
@@ -46337,6 +46363,9 @@ components:
         format:
           type: integer
           title: Format
+        score:
+          type: integer
+          title: Score
         overall:
           anyOf:
           - type: number
@@ -46372,6 +46401,7 @@ components:
       - accuracy
       - completeness
       - format
+      - score
       - overall
       - defect
       - lowest_criterion
@@ -46407,6 +46437,9 @@ components:
         format:
           type: integer
           title: Format
+        score:
+          type: integer
+          title: Score
         overall:
           anyOf:
           - type: number
@@ -46448,6 +46481,7 @@ components:
       - accuracy
       - completeness
       - format
+      - score
       - overall
       - defect
       - lowest_criterion
@@ -46474,6 +46508,9 @@ components:
         format:
           type: integer
           title: Format
+        score:
+          type: integer
+          title: Score
         overall:
           anyOf:
           - type: number
@@ -46499,6 +46536,7 @@ components:
       - accuracy
       - completeness
       - format
+      - score
       - overall
       - defect
       - note

@@ -24,6 +24,7 @@ from titlecrm.core.database import SCHEMA_REVISION
 
 VENDORED = {"0003"}
 EXCLUDED = {
+    "0064": ("constraint-missing-not-valid",),
     "0063": ("constraint-missing-not-valid",),
     "0062": (
         "ban-drop-column",
@@ -530,3 +531,70 @@ def test_0063_seeds_existing_companies(
         "eff_date": "county",
         "clarification": "client",
     }
+
+
+def test_0064_backfills_the_least_and_keeps_the_criteria(
+    alembic_runner: MigrationContext, alembic_engine: Engine
+) -> None:
+    alembic_runner.migrate_up_to("0063")
+    tenant, rating, order, client, product = uuid7(), uuid7(), uuid7(), uuid7(), uuid7()
+    rated, rater = uuid7(), uuid7()
+    with alembic_engine.begin() as db:
+        scoped(db, tenant)
+        db.execute(
+            text("INSERT INTO tenants (id, slug, name, status) VALUES (:t, :t, 'Co', 'active')"),
+            {"t": tenant},
+        )
+        db.execute(text("SELECT install_workflow_defaults(:t)"), {"t": tenant})
+        for who, email in ((rated, "a@acme.example"), (rater, "b@acme.example")):
+            db.execute(
+                text(
+                    "INSERT INTO accounts (id, tenant_id, email, name, status)"
+                    " VALUES (:id, :t, :e, 'Asha', 'active')"
+                ),
+                {"id": who, "t": tenant, "e": email},
+            )
+        db.execute(
+            text("INSERT INTO clients (id, tenant_id, code, name) VALUES (:i, :t, 'ABC', 'A')"),
+            {"i": client, "t": tenant},
+        )
+        db.execute(
+            text("INSERT INTO products (id, tenant_id, code, name) VALUES (:i, :t, 'PRO', 'P')"),
+            {"i": product, "t": tenant},
+        )
+        db.execute(
+            text(
+                "INSERT INTO orders (id, tenant_id, number, client_id, product_id, tier,"
+                " status_code, property_street, property_city, property_state, received_at,"
+                " promise_hours, turnaround_hours, due_at, fee, fee_breakdown)"
+                " VALUES (:i, :t, 'ORD-1', :c, :p, 'standard', 'search', '1 Main', 'Austin', 'TX',"
+                " now(), 24, 24, now(), 30, '{}')"
+            ),
+            {"i": order, "t": tenant, "c": client, "p": product},
+        )
+        db.execute(
+            text(
+                "INSERT INTO order_ratings (id, tenant_id, order_id, stage, rated_id, rater_id,"
+                " accuracy, completeness, format, overall, defect, rated_at, revision) VALUES"
+                " (:id, :t, :o, 'search', :a, :b, 5, 2, 4, 3.67, true, now(), 2)"
+            ),
+            {"id": rating, "t": tenant, "o": order, "a": rated, "b": rater},
+        )
+        db.execute(
+            text(
+                "INSERT INTO order_rating_revisions (id, tenant_id, rating_id, revision, rater_id,"
+                " accuracy, completeness, format, overall, defect, rated_at) VALUES (:id, :t,"
+                " :r, 1, :b, 4, 5, 5, 4.67, false, now())"
+            ),
+            {"id": uuid7(), "t": tenant, "r": rating, "b": rater},
+        )
+    alembic_runner.migrate_up_to("0064")
+    with alembic_engine.begin() as db:
+        scoped(db, tenant)
+        current = db.execute(
+            text("SELECT score, accuracy, completeness, format, defect FROM order_ratings")
+        ).one()
+        old = db.execute(text("SELECT score, defect FROM order_rating_revisions")).one()
+    assert tuple(current) == (2, 5, 2, 4, True)
+    assert tuple(old) == (4, False)
+    alembic_runner.migrate_down_one()

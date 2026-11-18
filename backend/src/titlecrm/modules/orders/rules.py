@@ -566,6 +566,7 @@ class Summary:
     completeness: Decimal | None
     format: Decimal | None
     overall: Decimal | None
+    score: Decimal | None
     defects: int
     defect_rate: Decimal | None
 
@@ -574,10 +575,14 @@ def _forbidden(code: str, detail: str) -> Refusal:
     return Refusal(RefusalKind.FORBIDDEN, code, detail)
 
 
-def check_scores(scores: Scores) -> Refusal | None:
-    if any(not SCORE_MIN <= value <= SCORE_MAX for value in scores.values()):
-        return _invalid("quality.score_range", "Every score is a whole number from 1 to 5.")
+def check_score(score: int) -> Refusal | None:
+    if not SCORE_MIN <= score <= SCORE_MAX:
+        return _invalid("quality.score_range", "A score is a whole number from 1 to 5.")
     return None
+
+
+def check_scores(scores: Scores) -> Refusal | None:
+    return next(filter(None, map(check_score, scores.values())), None)
 
 
 def check_threshold(threshold: int) -> Refusal | None:
@@ -590,8 +595,12 @@ def overall(scores: Scores) -> Decimal:
     return (Decimal(sum(scores.values())) / 3).quantize(CENT, rounding=ROUND_HALF_UP)
 
 
-def is_defect(scores: Scores, threshold: int = DEFECT_AT) -> bool:
-    return min(scores.values()) <= threshold
+def score_of(scores: Scores) -> int:
+    return min(scores.values())
+
+
+def is_defect(score: int, threshold: int = DEFECT_AT) -> bool:
+    return score <= threshold
 
 
 def lowest(scores: Scores) -> str | None:
@@ -685,15 +694,16 @@ def _average(total: int, count: int, per: int) -> Decimal:
     return (Decimal(total) / (count * per)).quantize(CENT, rounding=ROUND_HALF_UP)
 
 
-def summarize(count: int, accuracy: int, completeness: int, format: int, defects: int) -> Summary:
+def summarize(count: int, sums: Scores, score: int, defects: int) -> Summary:
     if count == 0:
-        return Summary(0, None, None, None, None, 0, None)
+        return Summary(0, None, None, None, None, None, 0, None)
     return Summary(
         count,
-        _average(accuracy, count, 1),
-        _average(completeness, count, 1),
-        _average(format, count, 1),
-        _average(accuracy + completeness + format, count, 3),
+        _average(sums.accuracy, count, 1),
+        _average(sums.completeness, count, 1),
+        _average(sums.format, count, 1),
+        _average(sum(sums.values()), count, 3),
+        _average(score, count, 1),
         defects,
         (Decimal(defects) * PERCENT / count).quantize(CENT, rounding=ROUND_HALF_UP),
     )

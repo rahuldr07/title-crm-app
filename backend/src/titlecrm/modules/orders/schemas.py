@@ -227,10 +227,18 @@ class RatingStage(StrEnum):
 
 class RatingCreate(BaseModel):
     stage: RatingStage
-    accuracy: Score
-    completeness: Score
-    format: Score
+    score: Score | SkipJsonSchema[None] = None
+    accuracy: Score | SkipJsonSchema[None] = None
+    completeness: Score | SkipJsonSchema[None] = None
+    format: Score | SkipJsonSchema[None] = None
     note: Note | None = None
+
+    @model_validator(mode="after")
+    def one_way(self) -> Self:
+        missing = {value is None for value in (self.accuracy, self.completeness, self.format)}
+        if missing == {self.score is not None}:
+            return self
+        raise ValueError("Send one score, or all three criteria.")
 
 
 class RatingRevisionOut(BaseModel):
@@ -239,6 +247,7 @@ class RatingRevisionOut(BaseModel):
     accuracy: int
     completeness: int
     format: int
+    score: int
     overall: Annotated[Decimal, PlainSerializer(lambda v: f"{v:.2f}", return_type=str)]
     defect: bool
     note: str | None
@@ -254,6 +263,7 @@ class RatingOut(BaseModel):
     accuracy: int
     completeness: int
     format: int
+    score: int
     overall: Annotated[Decimal, PlainSerializer(lambda v: f"{v:.2f}", return_type=str)]
     defect: bool
     lowest_criterion: str | None
@@ -305,6 +315,7 @@ class QualityFigures(BaseModel):
     completeness: Percent | None
     format: Percent | None
     overall: Percent | None
+    score: Percent | None
     defects: int
     defect_rate: Percent | None
 
@@ -332,6 +343,7 @@ class RatingEntry(BaseModel):
     accuracy: int
     completeness: int
     format: int
+    score: int
     overall: Percent
     defect: bool
     lowest_criterion: str | None
