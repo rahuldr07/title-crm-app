@@ -8,7 +8,7 @@ from uuid import UUID, uuid7
 import pyotp
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, func, insert, select, update
+from sqlalchemy import Engine, func, insert, select, text, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from tests.auth.authenticator import Authenticator, b64
@@ -268,6 +268,23 @@ async def test_registration_options_exclude_the_accounts_own_passkeys(
     assert register(client, key).status_code == 201
     options = write(client, "/passkeys/options").json()["options"]
     assert [found["id"] for found in options["excludeCredentials"]] == [b64(key.credential_id)]
+
+
+async def test_registration_options_name_their_command(
+    client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
+) -> None:
+    _, who, _, _ = await enrolled(client, company_engine, tenant, "optionscommand")
+    ctx = RequestContext(
+        scope=Scope.TENANT,
+        actor=UserActor(who),
+        tenant_id=tenant,
+        session_id=session_of(owner, client.cookies[COOKIE]),
+        stepped_up_at=datetime.now(UTC),
+    )
+    async with transaction(company_engine, ctx) as scoped:
+        await second_factors.passkey_options(scoped)
+        command = await scoped.db.scalar(text("SELECT current_setting('app.command', true)"))
+    assert command == "auth.passkey_options"
 
 
 async def test_a_malformed_or_already_registered_passkey_is_refused(

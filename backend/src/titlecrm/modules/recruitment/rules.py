@@ -61,11 +61,15 @@ def advance(stage: Stage, opening: OpeningStatus, withdrawn: bool) -> Stage | Re
             "recruitment.use_join",
             "Joining creates a staff record: use Mark joined.",
         )
+    return check_open(opening) or target
+
+
+def check_open(opening: OpeningStatus) -> Refusal | None:
     if opening is OpeningStatus.CLOSED:
         return Refusal(
             RefusalKind.CONFLICT, "recruitment.opening_closed", "This opening is closed."
         )
-    return target
+    return None
 
 
 def check_join(

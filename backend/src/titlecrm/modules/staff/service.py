@@ -1,10 +1,10 @@
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterable
 from datetime import date
 from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid7
 
-from sqlalchemy import delete, insert, select, update
+from sqlalchemy import Row, delete, insert, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
 
@@ -156,17 +156,17 @@ async def _live_departments(ctx: RequestContext, wanted: list[UUID]) -> list[UUI
     return unique
 
 
-async def _gate_departments(
-    ctx: RequestContext, member: StaffMember, before: set[UUID], wanted: list[UUID]
-) -> tuple[set[UUID], set[UUID]] | None:
-    added, removed = set(wanted) - before, before - set(wanted)
-    if member.account_id is None or member.employment_status is EmploymentStatus.LEFT:
-        return None
-    if not await grant_carrying(ctx, added | removed):
-        return None
-    ctx.require("permissions.manage")
-    ctx.require_step_up()
-    return added, removed
+async def _defer_once(ctx: RequestContext, job: str, staff: UUID) -> None:
+    await defer(ctx, job, staff_id=staff, queueing_lock=f"{job}:{ctx.tenant_id}:{staff}")
+
+
+def _views(rows: Iterable[Row[Any]]) -> list[rules.DepartmentView]:
+    return [
+        rules.DepartmentView(
+            str(row.id), str(row.qc_of_department_id) if row.qc_of_department_id else None
+        )
+        for row in rows
+    ]
 
 
 async def _write_departments(ctx: RequestContext, member: StaffMember, wanted: list[UUID]) -> None:
@@ -177,37 +177,42 @@ async def _write_departments(ctx: RequestContext, member: StaffMember, wanted: l
             )
         )
     )
-    moved = await _gate_departments(ctx, member, before, wanted)
+    added, removed = set(wanted) - before, before - set(wanted)
+    linked = member.account_id is not None and member.employment_status is not EmploymentStatus.LEFT
+    logged = linked and await grant_carrying(ctx, added | removed)
+    if logged:
+        ctx.require("permissions.manage")
+        ctx.require_step_up()
     await ctx.db.execute(
         delete(StaffDepartment).where(
             StaffDepartment.staff_member_id == member.id,
             StaffDepartment.department_id.not_in(wanted),
         )
     )
-    for department in wanted:
+    if wanted:
         await ctx.db.execute(
             pg_insert(StaffDepartment)
             .values(
-                id=uuid7(),
-                tenant_id=ctx.tenant_id,
-                staff_member_id=member.id,
-                department_id=department,
+                [
+                    {
+                        "id": uuid7(),
+                        "tenant_id": ctx.tenant_id,
+                        "staff_member_id": member.id,
+                        "department_id": department,
+                    }
+                    for department in wanted
+                ]
             )
             .on_conflict_do_nothing()
         )
-    if member.account_id is not None and member.employment_status is not EmploymentStatus.LEFT:
+    if member.account_id is not None and linked:
         await set_departments(ctx, member.account_id, wanted)
-    if moved is not None and member.account_id is not None:
-        await log_department_move(
-            ctx, member.account_id, moved[0], moved[1], f"staff.{member.id}.departments"
-        )
-    if member.account_id is not None and before - set(wanted):
-        await defer(
-            ctx,
-            REPLACE_JOB,
-            staff_id=member.id,
-            queueing_lock=f"{REPLACE_JOB}:{ctx.tenant_id}:{member.id}",
-        )
+        if logged:
+            await log_department_move(
+                ctx, member.account_id, added, removed, f"staff.{member.id}.departments"
+            )
+    if member.account_id is not None and removed:
+        await _defer_once(ctx, REPLACE_JOB, member.id)
 
 
 def _fields(body: StaffCreate | StaffUpdate, *, only_set: bool) -> dict[str, Any]:
@@ -338,6 +343,8 @@ async def assign_role(ctx: RequestContext, member: UUID, body: RoleAssign) -> St
     found = await lock_member(ctx, member)
     if found.account_id is None:
         raise Conflict("staff.no_account", "Invite this person before giving them a role.")
+    if found.employment_status is EmploymentStatus.LEFT:
+        raise Conflict("staff.has_left", "A person who has left cannot be given a role.")
     current = (await roles_of(ctx, [found.account_id])).get(found.account_id)
     if current != body.role_id:
         await _gate_role(ctx, body.role_id)
@@ -359,19 +366,9 @@ async def _clean_up(ctx: RequestContext, found: StaffMember, why: str) -> None:
     found.cleanup_requested_at = ctx.now
     found.cleanup_done_at = None
     await ctx.db.flush()
-    await defer(
-        ctx,
-        REPLACE_JOB,
-        staff_id=found.id,
-        queueing_lock=f"{REPLACE_JOB}:{ctx.tenant_id}:{found.id}",
-    )
+    await _defer_once(ctx, REPLACE_JOB, found.id)
     if found.left_on is not None:
-        await defer(
-            ctx,
-            CANCEL_LEAVE_JOB,
-            staff_id=found.id,
-            queueing_lock=f"{CANCEL_LEAVE_JOB}:{ctx.tenant_id}:{found.id}",
-        )
+        await _defer_once(ctx, CANCEL_LEAVE_JOB, found.id)
     await _event(
         ctx,
         found.id,
@@ -560,6 +557,7 @@ async def set_pay(ctx: RequestContext, member: UUID, body: PayUpdate) -> PayOut 
     if problems:
         raise Invalid("staff.pay_invalid", "Some pay details are not valid.", fields=problems)
     before = (row.annual_ctc, row.ctc_effective_on) if row else (None, None)
+    ctc_sent = bool({"annual_ctc", "ctc_effective_on"} & plain.keys())
     if row is None:
         row = StaffPay(
             id=row_id,
@@ -573,7 +571,8 @@ async def set_pay(ctx: RequestContext, member: UUID, body: PayUpdate) -> PayOut 
         for name, value in {**sealed, **plain}.items():
             setattr(row, name, value)
         await _unique(ctx, ctx.db.flush)
-    await _note_ctc(ctx, member, row, before)
+    if ctc_sent:
+        await _note_ctc(ctx, member, row, before)
     await _event(ctx, member, EventKind.PAY_CHANGED, {"fields": sorted(body.model_fields_set)})
     return pay_out(member, row) if "people.pay.view" in ctx.capabilities else None
 
@@ -667,13 +666,7 @@ async def create_department(ctx: RequestContext, body: DepartmentCreate) -> Depa
             )
         )
     ).all()
-    views = [
-        rules.DepartmentView(
-            str(row.id), str(row.qc_of_department_id) if row.qc_of_department_id else None
-        )
-        for row in existing
-        if row.retired_at is None
-    ]
+    views = _views(row for row in existing if row.retired_at is None)
     new_id = uuid7()
     refusal = rules.qc_refusal(
         str(new_id),
@@ -716,12 +709,7 @@ async def change_department(
                 )
             )
         ).all()
-        views = [
-            rules.DepartmentView(
-                str(row.id), str(row.qc_of_department_id) if row.qc_of_department_id else None
-            )
-            for row in others
-        ]
+        views = _views(others)
         target = changes["qc_of_department_id"]
         refusal = rules.qc_refusal(str(department), str(target) if target else None, views)
         if refusal is not None:

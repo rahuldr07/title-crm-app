@@ -79,7 +79,7 @@ async def start_work(ctx: RequestContext, order_id: UUID, stage: rules.Stage) ->
     await record_event(
         ctx,
         order.id,
-        rules.EventKind.WORK_STARTED,
+        rules.Logged.WORK_STARTED,
         data={"stage": stage.value, "worker_id": str(ctx.user_id)},
     )
     await ctx.db.flush()
@@ -111,7 +111,7 @@ async def time_worked(ctx: RequestContext, wanted: TimeRange) -> list[TimeWorked
         func.sum(OrderEvent.data["seconds"].astext.cast(Integer)),
         func.count(OrderEvent.id),
         func.count(distinct(OrderEvent.order_id)),
-    ).where(OrderEvent.kind == rules.EventKind.WORK_STOPPED)
+    ).where(OrderEvent.kind == rules.Logged.WORK_STOPPED)
     if wanted.since is not None:
         query = query.where(OrderEvent.occurred_at >= start_of_day(wanted.since, tz))
     if wanted.until is not None:

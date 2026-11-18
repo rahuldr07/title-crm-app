@@ -18,7 +18,7 @@ from titlecrm.modules.notifications.models import OutgoingEmail
 from titlecrm.modules.notifications.rules import Kind
 from titlecrm.modules.orders import LateOrder, OrderAlert, alert_facts, late_orders
 from titlecrm.modules.permissions import accounts_holding, accounts_reaching_all, describe_role
-from titlecrm.modules.staff import colleagues, member_of_account, names_of_accounts
+from titlecrm.modules.staff import member_of_account, names_of_accounts
 
 BREACH_LOOKBACK = timedelta(days=2)
 WATCH_LOOKBACK = timedelta(hours=2)
@@ -210,8 +210,7 @@ async def announce_role_expired(
         if given_by is None or given_by == account_id:
             return
         member = await member_of_account(ctx, account_id)
-        named = await colleagues(ctx, [member] if member else [])
-        who = named[0].full_name if named else "A colleague"
+        who = (await names_of_accounts(ctx, [account_id])).get(account_id, "A colleague")
         await notify(
             ctx,
             [given_by],

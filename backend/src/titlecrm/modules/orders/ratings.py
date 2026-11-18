@@ -1,3 +1,4 @@
+from collections import defaultdict
 from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
@@ -59,37 +60,45 @@ def scores_of(row: OrderRating | OrderRatingRevision) -> rules.Scores:
     return rules.Scores(row.accuracy, row.completeness, row.format)
 
 
-async def present_rating(ctx: RequestContext, row: OrderRating) -> RatingOut:
-    history = list(
-        await ctx.db.scalars(
-            select(OrderRatingRevision)
-            .where(OrderRatingRevision.rating_id == row.id)
-            .order_by(OrderRatingRevision.revision)
-        )
-    )
+async def present_ratings(ctx: RequestContext, rows: list[OrderRating]) -> list[RatingOut]:
+    history: dict[UUID, list[OrderRatingRevision]] = defaultdict(list)
+    for old in await ctx.db.scalars(
+        select(OrderRatingRevision)
+        .where(OrderRatingRevision.rating_id.in_([row.id for row in rows]))
+        .order_by(OrderRatingRevision.revision)
+    ):
+        history[old.rating_id].append(old)
     names = await names_of_accounts(
-        ctx, {row.rated_id, row.rater_id, *(old.rater_id for old in history)}
+        ctx,
+        {
+            *(row.rated_id for row in rows),
+            *(row.rater_id for row in rows),
+            *(old.rater_id for olds in history.values() for old in olds),
+        },
     )
-    return RatingOut(
-        id=row.id,
-        order_id=row.order_id,
-        stage=row.stage.value,
-        rated_id=row.rated_id,
-        rated_name=names.get(row.rated_id),
-        rater_id=row.rater_id,
-        rater_name=names.get(row.rater_id),
-        accuracy=row.accuracy,
-        completeness=row.completeness,
-        format=row.format,
-        score=row.score,
-        overall=row.overall,
-        defect=row.defect,
-        lowest_criterion=rules.lowest(scores_of(row)),
-        note=row.note,
-        rated_at=row.rated_at,
-        revision=row.revision,
-        revisions=[revision_out(old, old.revision, names) for old in history],
-    )
+    return [
+        RatingOut(
+            id=row.id,
+            order_id=row.order_id,
+            stage=row.stage.value,
+            rated_id=row.rated_id,
+            rated_name=names.get(row.rated_id),
+            rater_id=row.rater_id,
+            rater_name=names.get(row.rater_id),
+            accuracy=row.accuracy,
+            completeness=row.completeness,
+            format=row.format,
+            score=row.score,
+            overall=row.overall,
+            defect=row.defect,
+            lowest_criterion=rules.lowest(scores_of(row)),
+            note=row.note,
+            rated_at=row.rated_at,
+            revision=row.revision,
+            revisions=[revision_out(old, old.revision, names) for old in history[row.id]],
+        )
+        for row in rows
+    ]
 
 
 async def missing_ratings(

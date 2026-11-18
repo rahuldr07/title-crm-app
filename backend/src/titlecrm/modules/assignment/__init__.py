@@ -1,6 +1,7 @@
 from titlecrm.modules.assignment.loading import ensure_settings as ensure_settings
 from titlecrm.modules.assignment.loading import load_world as load_world
 from titlecrm.modules.assignment.planning import GONE as GONE
+from titlecrm.modules.assignment.planning import Loads as Loads
 from titlecrm.modules.assignment.planning import OrderFacts as OrderFacts
 from titlecrm.modules.assignment.planning import Placed as Placed
 from titlecrm.modules.assignment.planning import Plan as Plan

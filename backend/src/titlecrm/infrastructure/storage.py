@@ -70,7 +70,7 @@ class LocalDisk:
 
 def driver() -> Storage:
     found = settings()
-    if found.environment in {"staging", "production"} and not found.storage_allow_local:
+    if found.deployed and not found.storage_allow_local:
         raise RuntimeError(
             "TITLECRM_STORAGE_ALLOW_LOCAL must be set to keep files on local disk outside"
             " development"

@@ -47,46 +47,56 @@ async def notify(
     if not reachable:
         return 0
     saved = await saved_channels(ctx, reachable, kind)
-    base = settings().app_base_url
-    reached = 0
-    for account in sorted(reachable):
-        wanted = rules.channels(kind, saved.get((account, kind)))
-        fresh = False
-        if wanted.in_app:
-            made = await ctx.db.scalar(
+    wanted = {account: rules.channels(kind, saved.get((account, kind))) for account in reachable}
+    in_app = [account for account in sorted(reachable) if wanted[account].in_app]
+    by_email = [account for account in sorted(reachable) if wanted[account].email]
+    shown: set[UUID] = set()
+    if in_app:
+        shown.update(
+            await ctx.db.scalars(
                 insert(Notification)
                 .values(
-                    id=uuid7(),
-                    tenant_id=ctx.tenant_id,
-                    account_id=account,
-                    kind=kind,
-                    title=notice.title,
-                    body=notice.body,
-                    link=notice.link,
-                    dedupe_key=notice.dedupe,
+                    [
+                        {
+                            "id": uuid7(),
+                            "tenant_id": ctx.tenant_id,
+                            "account_id": account,
+                            "kind": kind,
+                            "title": notice.title,
+                            "body": notice.body,
+                            "link": notice.link,
+                            "dedupe_key": notice.dedupe,
+                        }
+                        for account in in_app
+                    ]
                 )
                 .on_conflict_do_nothing(index_elements=["tenant_id", "account_id", "dedupe_key"])
-                .returning(Notification.id)
+                .returning(Notification.account_id)
             )
-            fresh = made is not None
-        if wanted.email:
-            email_id = await ctx.db.scalar(
-                insert(OutgoingEmail)
-                .values(
-                    id=uuid7(),
-                    tenant_id=ctx.tenant_id,
-                    account_id=account,
-                    kind=kind,
-                    to_address=reachable[account],
-                    subject=notice.title,
-                    body=rules.email_text(notice.body, base, notice.link),
-                    dedupe_key=notice.dedupe,
-                )
-                .on_conflict_do_nothing(index_elements=["tenant_id", "account_id", "dedupe_key"])
-                .returning(OutgoingEmail.id)
+        )
+    if by_email:
+        body = rules.email_text(notice.body, settings().app_base_url, notice.link)
+        queued = await ctx.db.execute(
+            insert(OutgoingEmail)
+            .values(
+                [
+                    {
+                        "id": uuid7(),
+                        "tenant_id": ctx.tenant_id,
+                        "account_id": account,
+                        "kind": kind,
+                        "to_address": reachable[account],
+                        "subject": notice.title,
+                        "body": body,
+                        "dedupe_key": notice.dedupe,
+                    }
+                    for account in by_email
+                ]
             )
-            if email_id is not None:
-                await defer(ctx, SEND_EMAIL, email_id=email_id)
-                fresh = True
-        reached += fresh
-    return reached
+            .on_conflict_do_nothing(index_elements=["tenant_id", "account_id", "dedupe_key"])
+            .returning(OutgoingEmail.id, OutgoingEmail.account_id)
+        )
+        for email_id, account in queued.tuples().all():
+            await defer(ctx, SEND_EMAIL, email_id=email_id)
+            shown.add(account)
+    return len(shown)

@@ -9,15 +9,15 @@ from sqlalchemy import or_, select
 from titlecrm.core.context import RequestContext
 from titlecrm.core.crypto import unseal
 from titlecrm.core.errors import NotFound
-from titlecrm.core.orm import paged
+from titlecrm.core.orm import contains, paged
 from titlecrm.core.schemas import Page
 from titlecrm.modules.auth import account_statuses
 from titlecrm.modules.staff import rules
 from titlecrm.modules.staff.loading import (
-    COLUMN,
     ctc_entries,
     department_rows,
     get_member,
+    on_file,
     one,
     pay_out,
     shape,
@@ -43,11 +43,6 @@ from titlecrm.modules.staff.schemas import (
 )
 
 
-def _like(text: str) -> str:
-    escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-    return f"%{escaped}%"
-
-
 async def staff(ctx: RequestContext, wanted: StaffFilter) -> list[StaffOut]:
     ctx.require("people.view")
     query = select(StaffMember)
@@ -64,7 +59,7 @@ async def staff(ctx: RequestContext, wanted: StaffFilter) -> list[StaffOut]:
             )
         )
     if wanted.q is not None:
-        pattern = _like(wanted.q)
+        pattern = contains(wanted.q)
         query = query.where(
             or_(
                 StaffMember.full_name.ilike(pattern, escape="\\"),
@@ -105,16 +100,13 @@ async def checklist(ctx: RequestContext, member: UUID) -> ChecklistOut:
     pay: rules.PayFacts | None = None
     if "people.pay.view" in ctx.capabilities:
         row = await ctx.db.scalar(select(StaffPay).where(StaffPay.staff_member_id == member))
-
-        def has(field: PayField) -> bool:
-            return row is not None and getattr(row, f"{COLUMN[field]}_encrypted") is not None
-
+        has = on_file(row)
         pay = rules.PayFacts(
             annual_ctc=row.annual_ctc if row else Decimal(0),
-            bank=has(PayField.BANK_ACCOUNT) and row is not None and row.bank_ifsc is not None,
-            pan=has(PayField.PAN),
-            uan=has(PayField.UAN),
-            aadhaar=has(PayField.AADHAAR),
+            bank=has[PayField.BANK_ACCOUNT] and row is not None and row.bank_ifsc is not None,
+            pan=has[PayField.PAN],
+            uan=has[PayField.UAN],
+            aadhaar=has[PayField.AADHAAR],
         )
     steps = rules.joining_steps(
         rules.JoinerFacts(
@@ -128,12 +120,13 @@ async def checklist(ctx: RequestContext, member: UUID) -> ChecklistOut:
         ),
         today_in(ctx),
     )
+    listed = steps or []
     return ChecklistOut(
         staff_member_id=member,
         applies=steps is not None,
-        done=sum(1 for s in steps or [] if s.done),
-        total=len(steps or []),
-        steps=[StepOut(key=s.key, label=s.label, why=s.why, done=s.done) for s in steps or []],
+        done=sum(1 for s in listed if s.done),
+        total=len(listed),
+        steps=[StepOut(key=s.key, label=s.label, why=s.why, done=s.done) for s in listed],
     )
 
 
@@ -375,6 +368,7 @@ async def payees(ctx: RequestContext, ids: Collection[UUID] | None = None) -> li
         )
         for member, name in rows:
             names.setdefault(member, []).append(name)
+    held = {m.id: on_file(p) for m, p in found}
     return [
         Payee(
             id=m.id,
@@ -389,10 +383,10 @@ async def payees(ctx: RequestContext, ids: Collection[UUID] | None = None) -> li
             department_names=tuple(names.get(m.id, ())),
             bank_ifsc=p.bank_ifsc if p else None,
             bank_account_name=p.bank_account_name if p else None,
-            has_bank_account=bool(p and p.bank_account_encrypted),
-            has_uan=bool(p and p.uan_encrypted),
-            has_esic_number=bool(p and p.esic_number_encrypted),
-            has_pan=bool(p and p.pan_encrypted),
+            has_bank_account=held[m.id][PayField.BANK_ACCOUNT],
+            has_uan=held[m.id][PayField.UAN],
+            has_esic_number=held[m.id][PayField.ESIC_NUMBER],
+            has_pan=held[m.id][PayField.PAN],
         )
         for m, p in found
     ]

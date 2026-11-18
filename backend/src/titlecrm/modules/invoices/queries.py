@@ -233,23 +233,22 @@ async def matrix(ctx: RequestContext, wanted: MatrixFilter) -> MatrixOut:
     ctx.require("invoices.view")
     ctx.require("pricing")
     rows = await _issued_invoices(ctx, wanted.status, wanted.issued_from, wanted.issued_to)
-    cells: dict[tuple[UUID, str], tuple[int, rules.Decimal]] = {}
+    cells: dict[tuple[UUID, str], tuple[int, Decimal]] = {}
+    totals: dict[UUID, Decimal] = defaultdict(lambda: ZERO)
+    month_totals: dict[str, Decimal] = defaultdict(lambda: ZERO)
     for row in rows:
         month = row.month or ""
         count, amount = cells.get((row.client_id, month), (0, ZERO))
         cells[(row.client_id, month)] = (count + 1, amount + row.total)
-    months = sorted({month for _, month in cells})
+        totals[row.client_id] += row.total
+        month_totals[month] += row.total
     names = {row.client_id: (row.client_code, row.client_name) for row in rows}
-    totals = {
-        client_id: rules.total_of(
-            amount for (owner, _), (_, amount) in cells.items() if owner == client_id
-        )
-        for client_id in names
-    }
     return MatrixOut(
-        months=months,
+        months=sorted(month_totals),
         clients=[
-            MatrixClient(client_id=client_id, code=code, name=name, total=totals[client_id])
+            MatrixClient(
+                client_id=client_id, code=code, name=name, total=rules.total_of([totals[client_id]])
+            )
             for client_id, (code, name) in sorted(names.items(), key=lambda item: item[1])
         ],
         cells=[
@@ -259,10 +258,7 @@ async def matrix(ctx: RequestContext, wanted: MatrixFilter) -> MatrixOut:
             for (client_id, month), (count, amount) in sorted(cells.items(), key=lambda i: i[0][1])
         ],
         month_totals={
-            month: rules.total_of(
-                amount for (_, held), (_, amount) in cells.items() if held == month
-            )
-            for month in months
+            month: rules.total_of([month_totals[month]]) for month in sorted(month_totals)
         },
         grand_total=rules.total_of(totals.values()),
     )
@@ -370,11 +366,40 @@ async def _billing(
     ctx: RequestContext, client_id: UUID | None
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     waiting = await delivered_orders(ctx, client_id=client_id, excluding=_billed())
-    query = select(Invoice).where(Invoice.issued_on.is_not(None))
+    paid, credited = _settlement()
+    late = _status_clause(rules.InvoiceStatus.OVERDUE, await _today_by_client(ctx))
+    each = select(
+        Invoice.total,
+        paid.label("paid"),
+        credited.label("credited"),
+        (Invoice.total - paid - credited).label("owed"),
+        late.label("late"),
+        select(func.count())
+        .where(InvoiceLine.invoice_id == Invoice.id)
+        .scalar_subquery()
+        .label("lines"),
+    ).where(Invoice.issued_on.is_not(None))
     if client_id is not None:
-        query = query.where(Invoice.client_id == client_id)
-    rows = await summaries(ctx, list(await ctx.db.scalars(query.order_by(Invoice.issued_on))))
-    return _figures(rows), {
+        each = each.where(Invoice.client_id == client_id)
+    row = each.subquery()
+    found = (
+        await ctx.db.execute(
+            select(
+                func.count(),
+                func.coalesce(func.sum(row.c.lines), 0),
+                func.coalesce(func.sum(row.c.total), 0),
+                func.coalesce(func.sum(row.c.paid), 0),
+                func.coalesce(func.sum(row.c.credited), 0),
+                func.coalesce(func.sum(row.c.owed), 0),
+                func.coalesce(func.sum(row.c.owed).filter(row.c.late), 0),
+                func.count().filter(row.c.late),
+            )
+        )
+    ).one()
+    figures = dict(zip(MoneyFigures.model_fields, found, strict=True))
+    for name in ("billed", "paid", "credited", "owed", "overdue"):
+        figures[name] = rules.total_of([figures[name]])
+    return figures, {
         "unbilled_orders": len(waiting),
         "unbilled_amount": rules.total_of(order.fee + order.charges for order in waiting),
         "clients_to_bill": len({order.client_id for order in waiting}),
@@ -544,18 +569,7 @@ async def statement(ctx: RequestContext, wanted: StatementFilter) -> StatementOu
         client_code=client.code,
         client_name=client.name,
         today=today,
-        lines=[
-            StatementLineOut(
-                on=line.on,
-                kind=line.kind,
-                invoice_id=line.invoice_id,
-                description=line.description,
-                charge=line.charge,
-                credit=line.credit,
-                running=line.running,
-            )
-            for line in made.lines
-        ],
+        lines=[StatementLineOut.model_validate(line) for line in made.lines],
         open=[
             OpenItemOut(
                 invoice_id=item.invoice.invoice_id,

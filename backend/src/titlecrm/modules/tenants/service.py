@@ -4,12 +4,15 @@ from sqlalchemy import delete, func, select, text
 from sqlalchemy.exc import DBAPIError, IntegrityError
 
 from titlecrm.core.context import RequestContext
+from titlecrm.core.database import advisory_lock
 from titlecrm.core.errors import Conflict, Gone, NotFound, refused
 from titlecrm.core.jobs import defer
 from titlecrm.core.security import record
 from titlecrm.modules.tenants import events, queries, queue
+from titlecrm.modules.tenants.jobs import DELETE_JOB
 from titlecrm.modules.tenants.models import CompanyExport
 from titlecrm.modules.tenants.presenting import present_row
+from titlecrm.modules.tenants.queries import MISSING
 from titlecrm.modules.tenants.rules import (
     EXPORT_KEPT,
     NOT_READY,
@@ -45,33 +48,29 @@ REQUEST_EXPORT = text(
 )
 EXPORT_FILE = text("SELECT * FROM platform_export_file(:tenant, :by, :id)")
 EXPORT_JOB = "tenants.run_export"
-DELETE_JOB = "tenants.delete_company"
 FIRST_INVITE_JOB = "auth.first_invite"
-MISSING = "There is no such company."
 
 
 async def provision_company(ctx: RequestContext, body: TenantCreate) -> UUID:
     ctx.require_platform()
     await ctx.set_command("tenants.provision")
     tenant = uuid7()
-    nested = await ctx.db.begin_nested()
     try:
-        await ctx.db.execute(
-            select(PROVISION),
-            {
-                "id": tenant,
-                "slug": body.slug,
-                "name": body.name,
-                "plan": body.plan,
-                "seats": body.seats,
-                "admin_email": normal_email(body.admin_email),
-                "admin_name": body.admin_name,
-            },
-        )
+        async with ctx.db.begin_nested():
+            await ctx.db.execute(
+                select(PROVISION),
+                {
+                    "id": tenant,
+                    "slug": body.slug,
+                    "name": body.name,
+                    "plan": body.plan,
+                    "seats": body.seats,
+                    "admin_email": normal_email(body.admin_email),
+                    "admin_name": body.admin_name,
+                },
+            )
     except IntegrityError as error:
-        await nested.rollback()
         raise Conflict("tenants.slug_taken", "Another company already uses that name.") from error
-    await nested.commit()
     await defer(ctx, FIRST_INVITE_JOB, company=tenant)
     await events.note(
         ctx,
@@ -270,10 +269,11 @@ async def request_platform_export(ctx: RequestContext, tenant: UUID) -> ExportOu
 
 async def request_company_export(ctx: RequestContext) -> ExportOut:
     ctx.require("company.export")
-    ctx.require_step_up()
-    await ctx.set_command("company.export")
     if ctx.user_id is None or ctx.tenant_id is None:
         raise Conflict("tenants.people_only", "Only a signed-in person can ask for an export.")
+    ctx.require_step_up()
+    await ctx.set_command("company.export")
+    await advisory_lock(ctx, f"tenants.export:{ctx.tenant_id}:{ctx.user_id}")
     await ctx.db.execute(delete(CompanyExport).where(CompanyExport.expires_at <= ctx.now))
     waiting = await ctx.db.scalar(
         select(func.count()).where(

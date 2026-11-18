@@ -8,7 +8,6 @@ from zoneinfo import ZoneInfo
 from titlecrm.core.dates import local_date
 from titlecrm.core.refusal import Refusal, RefusalKind
 
-SECOND = timedelta(seconds=1)
 MICROSECOND = timedelta(microseconds=1)
 HOUR_SECONDS = 3600
 FULL = 10000
@@ -217,17 +216,6 @@ def working_time_between(
                 total += high - low
         day += timedelta(days=1)
     return total
-
-
-def working_hours_between(
-    begin: datetime,
-    end: datetime,
-    clock: Clock,
-    holidays: frozenset[date],
-    zone: ZoneInfo,
-) -> Decimal:
-    span = working_time_between(begin, end, clock, holidays, zone)
-    return Decimal(span // SECOND) / HOUR_SECONDS
 
 
 def standing(moments: Moments, at_risk_bps: int, calendar: Calendar) -> SlaStanding:

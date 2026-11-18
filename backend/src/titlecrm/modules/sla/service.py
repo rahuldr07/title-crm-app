@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 
 from titlecrm.core.context import RequestContext
+from titlecrm.core.database import get_or_404
 from titlecrm.core.errors import Conflict, NotFound, refused
 from titlecrm.core.refusal import Refusal
 from titlecrm.modules.clients import require_references
@@ -46,14 +47,19 @@ async def create_promise_rule(ctx: RequestContext, body: PromiseRuleCreate) -> P
     return PromiseRuleOut.model_validate(made)
 
 
+async def _rule(ctx: RequestContext, rule_id: UUID) -> PromiseRule:
+    found = await ctx.db.get(PromiseRule, rule_id)
+    if found is None or found.removed_at is not None:
+        raise NotFound("sla.promise_not_found", "There is no such promise rule.")
+    return found
+
+
 async def change_promise_rule(
     ctx: RequestContext, rule_id: UUID, body: PromiseRuleUpdate
 ) -> PromiseRuleOut:
     ctx.require("settings.workflow.manage")
     await ctx.set_command("sla.change_promise_rule")
-    found = await ctx.db.get(PromiseRule, rule_id)
-    if found is None or found.removed_at is not None:
-        raise NotFound("sla.promise_not_found", "There is no such promise rule.")
+    found = await _rule(ctx, rule_id)
     found.promise_hours = body.promise_hours
     await ctx.db.flush()
     return PromiseRuleOut.model_validate(found)
@@ -62,22 +68,28 @@ async def change_promise_rule(
 async def remove_promise_rule(ctx: RequestContext, rule_id: UUID) -> None:
     ctx.require("settings.workflow.manage")
     await ctx.set_command("sla.remove_promise_rule")
-    found = await ctx.db.get(PromiseRule, rule_id)
-    if found is None or found.removed_at is not None:
-        raise NotFound("sla.promise_not_found", "There is no such promise rule.")
+    found = await _rule(ctx, rule_id)
     if found.client_id is None and found.product_id is None:
         raise Conflict("sla.fallback_required", "The default promise stays; every order needs one.")
     found.removed_at = ctx.now
     await ctx.db.flush()
 
 
-def _shares(body: SharesIn) -> rules.Shares:
-    return rules.Shares(body.search, body.search_qc, body.typing, body.typing_qc, body.rts)
-
-
 def _refuse(found: Refusal | None) -> None:
     if found is not None:
         raise refused(found)
+
+
+def _bps_columns(body: SharesIn) -> dict[str, int]:
+    shares = rules.Shares(body.search, body.search_qc, body.typing, body.typing_qc, body.rts)
+    _refuse(rules.check_shares(shares))
+    return {
+        "search_bps": shares.search,
+        "search_qc_bps": shares.search_qc,
+        "typing_bps": shares.typing,
+        "typing_qc_bps": shares.typing_qc,
+        "rts_bps": shares.rts,
+    }
 
 
 async def _installed_settings(ctx: RequestContext) -> SlaSettings:
@@ -102,14 +114,8 @@ async def change_settings(ctx: RequestContext, body: SlaSettingsUpdate) -> SlaSe
     for name, value in changes.items():
         setattr(row, name, value)
     if body.shares is not None:
-        shares = _shares(body.shares)
-        _refuse(rules.check_shares(shares))
-        row.search_bps, row.search_qc_bps, row.typing_bps = (
-            shares.search,
-            shares.search_qc,
-            shares.typing,
-        )
-        row.typing_qc_bps, row.rts_bps = shares.typing_qc, shares.rts
+        for name, value in _bps_columns(body.shares).items():
+            setattr(row, name, value)
     _refuse(rules.check_clock(clock_of(row)))
     _refuse(rules.check_thresholds(row.buffer_bps, row.at_risk_bps))
     await ctx.db.flush()
@@ -120,15 +126,7 @@ async def set_split(ctx: RequestContext, body: SplitSet) -> SplitOut:
     ctx.require("settings.workflow.manage")
     await ctx.set_command("sla.set_split")
     await require_references(ctx, None, body.product_id)
-    shares = _shares(body.shares)
-    _refuse(rules.check_shares(shares))
-    values = {
-        "search_bps": shares.search,
-        "search_qc_bps": shares.search_qc,
-        "typing_bps": shares.typing,
-        "typing_qc_bps": shares.typing_qc,
-        "rts_bps": shares.rts,
-    }
+    values = _bps_columns(body.shares)
     made = await ctx.db.scalars(
         insert(ProductBudgetSplit)
         .values(tenant_id=ctx.tenant_id, product_id=body.product_id, tier=body.tier, **values)
@@ -142,8 +140,11 @@ async def set_split(ctx: RequestContext, body: SplitSet) -> SplitOut:
 async def remove_split(ctx: RequestContext, split_id: UUID) -> None:
     ctx.require("settings.workflow.manage")
     await ctx.set_command("sla.remove_split")
-    found = await ctx.db.get(ProductBudgetSplit, split_id)
-    if found is None:
-        raise NotFound("sla.split_not_found", "There is no such budget split.")
+    found = await get_or_404(
+        ctx,
+        ProductBudgetSplit,
+        split_id,
+        NotFound("sla.split_not_found", "There is no such budget split."),
+    )
     await ctx.db.delete(found)
     await ctx.db.flush()

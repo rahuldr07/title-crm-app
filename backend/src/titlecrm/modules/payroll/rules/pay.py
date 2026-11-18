@@ -5,12 +5,11 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
-from titlecrm.core.money import INR_RUPEE
+from titlecrm.core.money import INR_RUPEE, ZERO
 from titlecrm.modules.payroll.rules import statutory, tax
 from titlecrm.modules.payroll.rules.rates import Rates
 
 BPS = Decimal(10000)
-ZERO = Decimal(0)
 ONE = Decimal(1)
 HALF = Decimal("0.5")
 MONTHS = 12
@@ -192,6 +191,10 @@ def days_in(month: date) -> int:
 
 def last_day(month: date) -> date:
     return month.replace(day=days_in(month))
+
+
+def next_month(month: date) -> date:
+    return date(month.year + month.month // 12, month.month % 12 + 1, 1)
 
 
 def structure_of(
@@ -574,5 +577,5 @@ def earlier_for(
             deducted += found.tds
             if found.esi_period == period and found.esi_covered is not None:
                 covered = found.esi_covered
-        day = date(day.year + day.month // 12, day.month % 12 + 1, 1)
+        day = next_month(day)
     return Earlier(gross, deducted, covered), tuple(assumed)

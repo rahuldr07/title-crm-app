@@ -76,7 +76,7 @@ async def add_cost(ctx: RequestContext, order_id: UUID, body: CostCreate) -> Cos
     await record_event(
         ctx,
         order.id,
-        rules.EventKind.CHARGE_RECORDED,
+        rules.Logged.CHARGE_RECORDED,
         data={
             "cost_id": str(made.id),
             "description": made.description,
@@ -106,7 +106,7 @@ async def remove_cost(ctx: RequestContext, order_id: UUID, cost_id: UUID) -> Non
     await record_event(
         ctx,
         order_id,
-        rules.EventKind.CHARGE_REMOVED,
+        rules.Logged.CHARGE_REMOVED,
         data={
             "cost_id": str(found.id),
             "description": found.description,

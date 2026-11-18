@@ -5,11 +5,12 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from titlecrm.core.context import RequestContext
+from titlecrm.core.database import get_or_404
 from titlecrm.core.errors import Conflict, Invalid, NotFound
 from titlecrm.core.jobs import defer
 from titlecrm.core.models import Schedule
 from titlecrm.modules.counties.models import County, CountyLink
-from titlecrm.modules.counties.queries import _county_out
+from titlecrm.modules.counties.queries import _county_out, _no_county
 from titlecrm.modules.counties.rules import LinkHealth
 from titlecrm.modules.counties.schemas import (
     CountyChange,
@@ -61,9 +62,7 @@ async def add_county(ctx: RequestContext, body: CountyCreate) -> CountyOut:
 async def change_county(ctx: RequestContext, county_id: UUID, body: CountyChange) -> CountyOut:
     ctx.require("counties.manage")
     await ctx.set_command("counties.change")
-    found = await ctx.db.get(County, county_id)
-    if found is None:
-        raise NotFound("counties.not_found", "There is no such county.")
+    found = await get_or_404(ctx, County, county_id, _no_county())
     changes = body.model_dump(exclude_unset=True)
     if changes.get("name") is None:
         changes.pop("name", None)
@@ -89,14 +88,13 @@ async def remove_county(ctx: RequestContext, county_id: UUID) -> None:
     await ctx.set_command("counties.remove")
     gone = await ctx.db.scalar(delete(County).where(County.id == county_id).returning(County.id))
     if gone is None:
-        raise NotFound("counties.not_found", "There is no such county.")
+        raise _no_county()
 
 
 async def add_link(ctx: RequestContext, county_id: UUID, body: LinkCreate) -> LinkOut:
     ctx.require("counties.manage")
     await ctx.set_command("counties.add_link")
-    if await ctx.db.get(County, county_id) is None:
-        raise NotFound("counties.not_found", "There is no such county.")
+    await get_or_404(ctx, County, county_id, _no_county())
     held = await ctx.db.scalar(select(func.count()).select_from(CountyLink))
     if (held or 0) >= MAX_LINKS:
         raise Invalid(

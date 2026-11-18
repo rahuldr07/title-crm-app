@@ -52240,6 +52240,17 @@ components:
       - lead_follow_up
       - security_alert
       title: Kind
+    titlecrm__modules__orders__rules__EventKind:
+      type: string
+      enum:
+      - created
+      - moved
+      - cancelled
+      - reopened
+      - rated
+      - placed
+      - changed
+      title: EventKind
     titlecrm__modules__orders__rules__Stage:
       type: string
       enum:
@@ -52368,19 +52379,6 @@ components:
       - recorded_by_id
       - created_at
       title: CostOut
-    titlecrm__modules__orders__schemas__EventKind:
-      type: string
-      enum:
-      - created
-      - moved
-      - cancelled
-      - reopened
-      - rated
-      - placed
-      - changed
-      - work_started
-      - work_stopped
-      title: EventKind
     titlecrm__modules__orders__schemas__EventOut:
       properties:
         id:
@@ -52388,7 +52386,7 @@ components:
           format: uuid
           title: Id
         kind:
-          $ref: '#/components/schemas/titlecrm__modules__orders__schemas__EventKind'
+          $ref: '#/components/schemas/titlecrm__modules__orders__rules__EventKind'
         from_status_code:
           anyOf:
           - type: string

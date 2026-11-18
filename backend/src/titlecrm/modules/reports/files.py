@@ -4,11 +4,8 @@ from decimal import Decimal, InvalidOperation
 from io import BytesIO, StringIO
 from typing import Any, cast
 
-try:
-    from openpyxl import Workbook
-    from openpyxl.cell import WriteOnlyCell
-except ImportError:
-    Workbook = None
+from openpyxl import Workbook
+from openpyxl.cell import WriteOnlyCell
 
 from titlecrm.core.export import defuse
 from titlecrm.modules.reports.rules import ExportFormat
@@ -73,13 +70,7 @@ def csv_bytes(columns: list[ReportColumn], rows: list[list[str | int | None]]) -
     return out.getvalue().encode("utf-8-sig")
 
 
-def xlsx_available() -> bool:
-    return Workbook is not None
-
-
 def xlsx_bytes(columns: list[ReportColumn], rows: list[list[str | int | None]]) -> bytes:
-    if Workbook is None:
-        raise RuntimeError("openpyxl is not installed")
     book = Workbook(write_only=True)
     sheet = book.create_sheet("Report")
     sheet.append(labels(columns))
@@ -92,13 +83,7 @@ def xlsx_bytes(columns: list[ReportColumn], rows: list[list[str | int | None]]) 
 
 def render(
     wanted: ExportFormat, columns: list[ReportColumn], rows: list[list[str | int | None]]
-) -> tuple[ExportFormat, bytes, str | None]:
+) -> bytes:
     if wanted is ExportFormat.XLSX:
-        if xlsx_available():
-            return ExportFormat.XLSX, xlsx_bytes(columns, rows), None
-        return (
-            ExportFormat.CSV,
-            csv_bytes(columns, rows),
-            "Spreadsheet files are not available on this server, so this is a CSV file.",
-        )
-    return ExportFormat.CSV, csv_bytes(columns, rows), None
+        return xlsx_bytes(columns, rows)
+    return csv_bytes(columns, rows)

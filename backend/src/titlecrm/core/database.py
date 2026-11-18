@@ -1,13 +1,15 @@
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
 from contextvars import ContextVar
 from dataclasses import replace
 
 from sqlalchemy import Connection, event, make_url, text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 from sqlalchemy.orm import Session, SessionTransaction
 
 from titlecrm.core.context import RequestContext
+from titlecrm.core.errors import Conflict, NotFound
 
 OPTIONS = (
     "-c TimeZone=UTC -c lock_timeout=5s -c statement_timeout=30s"
@@ -24,7 +26,7 @@ FIRST_LOCK = text(
     "SELECT txid_current_if_assigned() IS NULL AND NOT EXISTS"
     " (SELECT FROM pg_locks WHERE pid = pg_backend_pid() AND locktype = 'advisory')"
 )
-ASSIGNMENT_LOCK = text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))")
+ADVISORY_LOCK = text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))")
 SCHEMA_REVISION = "0070"
 REVISION = text("SELECT version_num FROM alembic_version")
 PRIVILEGED = text(
@@ -82,12 +84,42 @@ def outside_transaction(system: str) -> None:
         raise RuntimeError(f"{system} was called with a database transaction open")
 
 
+async def advisory_lock(ctx: RequestContext, key: str) -> None:
+    await ctx.db.execute(ADVISORY_LOCK, {"key": key})
+
+
+async def get_or_404[T](
+    ctx: RequestContext, model: type[T], id: object, error: NotFound, *, lock: bool = False
+) -> T:
+    found = await ctx.db.get(model, id, with_for_update=lock)
+    if found is None:
+        raise error
+    return found
+
+
+def constraint_of(error: IntegrityError) -> str | None:
+    return getattr(getattr(error.orig, "diag", None), "constraint_name", None)
+
+
+@asynccontextmanager
+async def conflicts(ctx: RequestContext, known: Mapping[str, Conflict]) -> AsyncIterator[None]:
+    try:
+        async with ctx.db.begin_nested():
+            yield
+            await ctx.db.flush()
+    except IntegrityError as error:
+        found = known.get(constraint_of(error) or "")
+        if found is None:
+            raise
+        raise found from error
+
+
 async def lock_assignment(ctx: RequestContext) -> None:
     if not (await ctx.db.execute(FIRST_LOCK)).scalar_one():
         raise RuntimeError(
             "lock_assignment() must come before any write or lock in its transaction"
         )
-    await ctx.db.execute(ASSIGNMENT_LOCK, {"key": f"assignment:{ctx.tenant_id}"})
+    await advisory_lock(ctx, f"assignment:{ctx.tenant_id}")
 
 
 async def refuse_privileged_role(engine: AsyncEngine) -> None:

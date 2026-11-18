@@ -31,7 +31,6 @@ RUNNING = text(
     " WHERE task_name = :job AND status = 'doing' AND args ->> 'tenant_id' = :tenant)"
 )
 EXISTS = text("SELECT EXISTS (SELECT 1 FROM procrastinate.procrastinate_jobs WHERE id = :id)")
-QUEUED = {"todo"}
 RUNNING_STATES = {"doing", "aborting"}
 
 
@@ -41,7 +40,7 @@ async def job_running(ctx: RequestContext, name: str) -> bool:
 
 async def counts(ctx: RequestContext) -> JobCounts:
     found: dict[str, int] = {row.status: row.total for row in (await ctx.db.execute(COUNTS)).all()}
-    queued = sum(found.pop(state, 0) for state in QUEUED)
+    queued = found.pop("todo", 0)
     running = sum(found.pop(state, 0) for state in RUNNING_STATES)
     failed = found.pop("failed", 0)
     succeeded = found.pop("succeeded", 0)
@@ -71,15 +70,13 @@ async def failures(ctx: RequestContext, before: int | None, limit: int) -> list[
 
 
 async def retry(ctx: RequestContext, job: int) -> tuple[str, UUID | None]:
-    nested = await ctx.db.begin_nested()
     try:
-        row = (await ctx.db.execute(RETRY, {"id": job})).one_or_none()
+        async with ctx.db.begin_nested():
+            row = (await ctx.db.execute(RETRY, {"id": job})).one_or_none()
     except IntegrityError as error:
-        await nested.rollback()
         raise Conflict(
             "tenants.job_already_queued", "The same job is already waiting to run."
         ) from error
-    await nested.commit()
     if row is None and await ctx.db.scalar(EXISTS, {"id": job}):
         raise Conflict(
             "tenants.job_not_failed", "Only a failed job can be retried; this one is not."

@@ -393,3 +393,25 @@ def test_lines_keep_the_product_and_the_invoice_groups_them_by_product_and_price
     renamed = http.post(f"/api/products/{extra['id']}/change", json={"name": "Renamed"})
     assert renamed.status_code == 200, renamed.text
     assert http.get(f"{INVOICES}/{issued['id']}").json()["by_product"] == grouped
+
+
+def test_the_glance_money_matches_the_summary_totals(
+    served: tuple[FastAPI, TestClient], tenant: UUID
+) -> None:
+    http = admin(served, tenant)
+    late = overdue_invoice(http, "AAA", orders=3)
+    pay(http, late, "15.00")
+    settled = overdue_invoice(http, "CCC", orders=1)
+    pay(http, settled, "30.00")
+    other = seed(http, code="BBB")
+    deliver(http, other)
+    credit(http, issue(http, draft(http, other)), "5.00")
+    glance = http.get(f"{INVOICES}/glance").json()
+    totals = http.get(f"{INVOICES}/summary").json()["totals"]
+    assert {name: glance[name] for name in totals} == totals
+    assert (glance["invoices"], glance["orders"], glance["owed"], glance["overdue"]) == (
+        3,
+        5,
+        "100.00",
+        "75.00",
+    )

@@ -153,20 +153,16 @@ def group_lines(lines: Iterable[ProductLine]) -> list[ProductLine]:
     )
 
 
-def _refuse(kind: RefusalKind, code: str, detail: str) -> Refusal:
-    return Refusal(kind, code, detail)
-
-
 def _per_order(unbilled: Sequence[Delivered], order_id: UUID | None) -> list[Delivered] | Refusal:
     if order_id is None:
-        return _refuse(
+        return Refusal(
             RefusalKind.CONFLICT,
             "invoices.order_needed",
             "This client is invoiced for every order, so name the order to invoice.",
         )
     chosen = [order for order in unbilled if order.order_id == order_id]
     if not chosen:
-        return _refuse(
+        return Refusal(
             RefusalKind.CONFLICT,
             "invoices.not_billable",
             "That order is not delivered, or it is already on an invoice.",
@@ -178,12 +174,12 @@ def _monthly(
     unbilled: Sequence[Delivered], month: str | None, tz: ZoneInfo
 ) -> list[Delivered] | Refusal:
     if month is None:
-        return _refuse(
+        return Refusal(
             RefusalKind.CONFLICT, "invoices.month_needed", "Choose the month to invoice."
         )
     chosen = [order for order in unbilled if delivery_month(order.delivered_at, tz) == month]
     if not chosen:
-        return _refuse(
+        return Refusal(
             RefusalKind.CONFLICT,
             "invoices.nothing_to_bill",
             f"Nothing delivered in {month} is waiting to be invoiced.",
@@ -202,7 +198,7 @@ def plan_draft(
     if every_order:
         return _per_order(unbilled, order_id)
     if order_id is not None:
-        return _refuse(
+        return Refusal(
             RefusalKind.CONFLICT,
             "invoices.month_needed",
             "This client is invoiced monthly, so choose the month instead of an order.",
@@ -217,17 +213,17 @@ def earliest_issue(today: date) -> date:
 
 def check_issue(total: Decimal, issued_on: date, today: date) -> Refusal | None:
     if total <= 0:
-        return _refuse(
+        return Refusal(
             RefusalKind.CONFLICT, "invoices.nothing_owed", "An invoice has to be above zero."
         )
     if issued_on > today:
-        return _refuse(
+        return Refusal(
             RefusalKind.CONFLICT,
             "invoices.future_date",
             "An invoice cannot be dated in the future.",
         )
     if issued_on < earliest_issue(today):
-        return _refuse(
+        return Refusal(
             RefusalKind.CONFLICT,
             "invoices.date_too_old",
             f"An invoice cannot be dated before {earliest_issue(today).isoformat()}.",
@@ -268,7 +264,7 @@ def is_partly_paid(position: Position) -> bool:
 
 def _before_issue(on: date, issued_on: date, what: str) -> Refusal | None:
     if on < issued_on:
-        return _refuse(
+        return Refusal(
             RefusalKind.CONFLICT,
             "invoices.date_before_issue",
             f"{what} cannot be dated before the invoice was issued on {issued_on.isoformat()}.",
@@ -278,7 +274,7 @@ def _before_issue(on: date, issued_on: date, what: str) -> Refusal | None:
 
 def check_credit_date(on: date, issued_on: date, today: date) -> Refusal | None:
     if on > today:
-        return _refuse(
+        return Refusal(
             RefusalKind.CONFLICT,
             "invoices.future_date",
             "A credit note cannot be dated in the future.",
@@ -290,11 +286,11 @@ def check_payment(
     amount: Decimal, owed: Decimal, received_on: date, issued_on: date, today: date
 ) -> Refusal | None:
     if amount <= 0:
-        return _refuse(
+        return Refusal(
             RefusalKind.CONFLICT, "invoices.payment_not_positive", "A payment has to be above zero."
         )
     if received_on > today:
-        return _refuse(
+        return Refusal(
             RefusalKind.CONFLICT,
             "invoices.future_date",
             "A payment cannot be dated in the future.",
@@ -303,7 +299,7 @@ def check_payment(
     if early is not None:
         return early
     if amount > owed:
-        return _refuse(
+        return Refusal(
             RefusalKind.CONFLICT,
             "invoices.overpayment",
             f"That is more than the {owed:.2f} still owed on this invoice.",
@@ -313,7 +309,7 @@ def check_payment(
 
 def credit_amount(requested: Decimal | None, owed: Decimal) -> Decimal | Refusal:
     if owed <= 0:
-        return _refuse(
+        return Refusal(
             RefusalKind.CONFLICT,
             "invoices.nothing_to_credit",
             "Nothing is left on this invoice to credit.",
@@ -321,13 +317,13 @@ def credit_amount(requested: Decimal | None, owed: Decimal) -> Decimal | Refusal
     if requested is None:
         return owed
     if requested <= 0:
-        return _refuse(
+        return Refusal(
             RefusalKind.CONFLICT,
             "invoices.credit_not_positive",
             "A credit note has to be above zero.",
         )
     if requested > owed:
-        return _refuse(
+        return Refusal(
             RefusalKind.CONFLICT,
             "invoices.credit_too_large",
             f"A credit note cannot exceed the {owed:.2f} still owed on this invoice.",
@@ -366,17 +362,17 @@ def check_send(
     *, number: str | None, sent_on: date | None, client: str, email: str | None
 ) -> Refusal | None:
     if number is None:
-        return _refuse(
+        return Refusal(
             RefusalKind.CONFLICT, "invoices.not_issued", "Only an issued invoice can be sent."
         )
     if sent_on is not None:
-        return _refuse(
+        return Refusal(
             RefusalKind.CONFLICT,
             "invoices.already_sent",
             f"{number} was already sent on {sent_on.isoformat()}.",
         )
     if not email:
-        return _refuse(
+        return Refusal(
             RefusalKind.CONFLICT,
             "invoices.no_billing_email",
             f"{client} has no billing email — add one on the client first.",

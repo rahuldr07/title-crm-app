@@ -73,8 +73,11 @@ is live.
     phone `/orders/new` landscape bar.
   - Non-fees viewers see whether a charge is billable (a yes/no, not money). A late charge needs
     a lead to reopen the order.
-  Open for the owner: 76 (a lead sends back without a reason), 77 (order alerts share the breach
-  mute), 78 (token and colour direction, pending), 79 (phase 5, editable stages, later).
+  Open for the owner: 78 (a lead sends back without a reason), 79 (order alerts share the breach
+  mute), 80 (token and colour direction, pending), 81 (phase 5, editable stages, later).
+  Merged with main's backend review fixes: the order's published `events` keep main's seven kinds
+  (`rules.EventKind`), every stored kind (`rules.Logged`, with work marks, notes, charges and waits)
+  shows in `activity`, whose `kind` is plain text.
 - 18 Nov (committed on navy-redesign, not pushed): shared UI polish against the owner's bar
   (`web/CLAUDE.md`, "One fact per cell"). The Due cell says one thing with one quiet line, the
   zone moved to the column header, order numbers, dates and times left the mono face, the stage
@@ -120,6 +123,18 @@ is live.
     have no section pills.
   - The journeys do not check the phone trail, and no feature tests exist for the new pieces
     (the repo allows tests only for repository, domain and library rules).
+- 17 Nov: backend review fixes, no API change (contract unchanged, 6472 tests pass). Bugs: a day
+  taken as an approved comp-off is no longer also paid as overtime (claims share one lock, a pay
+  run skips such days); cancelling leave locks the person before re-sequencing unpaid days; a
+  first pay save without a CTC writes no false CTC history; a late "too large" retry no longer
+  overwrites a finished report export; settlement approval locks its month's run; double drafts,
+  double exports and passkey options are guarded. Shared core helpers (`advisory_lock`,
+  `get_or_404`, `conflicts`, `contains`, `periodic`, `platform_context`, `ZERO`) replace the
+  module copies; the one-query-per-row reads in petty cash, loans, leave, ratings, reports and
+  invoices are batched. Owner questions 76 and 77 in `docs/open-decisions.md`.
+  CI's oasdiff refused the work-tracking push because `work_started` / `work_stopped` grew the
+  published order event `kind`: the order history now leaves work marks out (the desk and time
+  worked still read them), so the published enum is back to its seven values.
 - 17 Nov (committed on redesign-navy, not pushed): work tracking, plan `plans/work-tracking.md`.
   A stage's holder presses Start / Pause on My work or the order page (migration `0062`,
   `order_stages.working_since`, one per person, events `work_started` / `work_stopped`); every
@@ -535,7 +550,7 @@ is live.
 
 0. Run what was not run on navy-redesign (web gates, budget, smoke, journeys, flows,
    check:pricing, `look:guard` 8 of 8, full pytest, oasdiff, the real-backend walk), the
-   whole-branch review, then one PR. Owner answers 76–79.
+   whole-branch review, then one PR. Owner answers 76–81.
 1. Owner walks through the navy rebuild on `redesign-navy` (every screen, light and dark, desktop and
    phone, every flow on the Vercel demo), then says whether to merge. Things to notice on the walk-through: "Refuse" is now
    "Decline" on attendance, comp-off and the decide buttons; the sheet and the tooltip close without

@@ -32,7 +32,6 @@ from titlecrm.modules.orders.rules import DeskState, Stage
 from titlecrm.modules.orders.schemas import (
     ActivityOut,
     CostOut,
-    EventKind,
     EventOut,
     NoteOut,
     OrderDetail,
@@ -44,8 +43,6 @@ from titlecrm.modules.orders.schemas import (
 from titlecrm.modules.permissions import covers
 from titlecrm.modules.sla import Moments, SlaCalendar, load_calendar
 from titlecrm.modules.staff import departments_of_account, names_of_accounts
-
-STAGE_ORDER = list(Stage)
 
 
 @dataclass(frozen=True, slots=True)
@@ -144,7 +141,7 @@ async def lock_order(ctx: RequestContext, order_id: UUID, *, whole: bool = False
 
 
 async def record_event(
-    ctx: RequestContext, order_id: UUID, kind: rules.EventKind, **fields: Any
+    ctx: RequestContext, order_id: UUID, kind: rules.Logged, **fields: Any
 ) -> None:
     ctx.db.add(
         OrderEvent(
@@ -230,7 +227,7 @@ def shape(
     labels: Labels,
 ) -> OrderOut:
     priced = "pricing" in ctx.capabilities
-    ordered = sorted(stages, key=lambda s: STAGE_ORDER.index(s.stage))
+    ordered = sorted(stages, key=lambda s: rules.STAGE_ORDER.index(s.stage))
     client, product = labels.clients[order.client_id], labels.products[order.product_id]
     holder = labels.holders.get(order.id)
     return OrderOut(
@@ -376,7 +373,7 @@ async def _sent_back(
         select(OrderEvent.order_id, OrderEvent.from_status_code, OrderEvent.to_status_code)
         .where(
             OrderEvent.order_id.in_(status),
-            OrderEvent.kind == rules.EventKind.MOVED,
+            OrderEvent.kind == rules.Logged.MOVED,
             OrderEvent.from_status_code.in_(main),
             OrderEvent.to_status_code.in_(main),
         )
@@ -424,7 +421,7 @@ async def present_detail(
     people = await names_of_accounts(
         ctx, {e.actor_id for e in happened if e.actor_id} | {n.author_id for n in notes}
     )
-    published = {kind.value for kind in EventKind}
+    published = {kind.value for kind in rules.EventKind}
     return OrderDetail(
         **base.model_dump(),
         events=[
@@ -463,7 +460,7 @@ async def present_detail(
 
 
 def _dropped(event: OrderEvent, kept: set[str]) -> dict[str, Any]:
-    if event.kind is not rules.EventKind.CHARGE_RECORDED:
+    if event.kind is not rules.Logged.CHARGE_RECORDED:
         return event.data
     return {**event.data, "removed": event.data.get("cost_id") not in kept}
 
@@ -523,7 +520,7 @@ async def stop_marks(
         await record_event(
             ctx,
             row.order_id,
-            rules.EventKind.WORK_STOPPED,
+            rules.Logged.WORK_STOPPED,
             data={
                 "stage": row.stage.value,
                 "reason": reason.value,

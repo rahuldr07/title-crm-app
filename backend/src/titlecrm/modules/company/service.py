@@ -5,6 +5,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 
 from titlecrm.core.context import RequestContext
+from titlecrm.core.database import constraint_of
 from titlecrm.core.errors import Conflict, Invalid, NotFound, refused
 from titlecrm.modules.company import workflow
 from titlecrm.modules.company.models import (
@@ -145,16 +146,12 @@ async def _replace_access(ctx: RequestContext, body: WorkflowChange) -> None:
         await ctx.db.flush()
     except IntegrityError as error:
         await nested.rollback()
-        if _constraint(error) != UNKNOWN_DEPARTMENT:
+        if constraint_of(error) != UNKNOWN_DEPARTMENT:
             raise
         raise Invalid(
             "workflow.unknown_department", "One of the departments does not exist here."
         ) from error
     await nested.commit()
-
-
-def _constraint(error: IntegrityError) -> str | None:
-    return getattr(getattr(error.orig, "diag", None), "constraint_name", None)
 
 
 async def change_workflow(ctx: RequestContext, body: WorkflowChange) -> WorkflowOut:

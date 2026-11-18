@@ -2,9 +2,10 @@ from collections.abc import Sequence
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, func, select
 
 from titlecrm.core.context import RequestContext
+from titlecrm.core.database import get_or_404
 from titlecrm.core.errors import NotFound
 from titlecrm.modules.recruitment.models import Candidate, Event, Opening
 from titlecrm.modules.recruitment.rules import Stage
@@ -12,38 +13,28 @@ from titlecrm.modules.recruitment.schemas import CandidateOut, OpeningOut
 
 
 async def opening_or_404(ctx: RequestContext, opening_id: UUID, lock: bool = False) -> Opening:
-    query = select(Opening).where(Opening.id == opening_id)
-    if lock:
-        query = query.with_for_update()
-    found = await ctx.db.scalar(query)
-    if found is None:
-        raise NotFound("recruitment.opening_not_found", "There is no such opening.")
-    return found
+    missing = NotFound("recruitment.opening_not_found", "There is no such opening.")
+    return await get_or_404(ctx, Opening, opening_id, missing, lock=lock)
 
 
 async def candidate_or_404(
     ctx: RequestContext, candidate_id: UUID, lock: bool = False
 ) -> Candidate:
-    query = select(Candidate).where(Candidate.id == candidate_id)
-    if lock:
-        query = query.with_for_update()
-    found = await ctx.db.scalar(query)
-    if found is None:
-        raise NotFound("recruitment.candidate_not_found", "There is no such candidate.")
-    return found
+    missing = NotFound("recruitment.candidate_not_found", "There is no such candidate.")
+    return await get_or_404(ctx, Candidate, candidate_id, missing, lock=lock)
 
 
-async def filled_counts(ctx: RequestContext) -> dict[UUID, int]:
+async def filled_counts(ctx: RequestContext, *where: ColumnElement[bool]) -> dict[UUID, int]:
     rows = await ctx.db.execute(
         select(Candidate.opening_id, func.count())
-        .where(Candidate.stage == Stage.JOINED)
+        .where(Candidate.stage == Stage.JOINED, *where)
         .group_by(Candidate.opening_id)
     )
     return dict(rows.tuples().all())
 
 
 async def filled(ctx: RequestContext, opening_id: UUID) -> int:
-    return (await filled_counts(ctx)).get(opening_id, 0)
+    return (await filled_counts(ctx, Candidate.opening_id == opening_id)).get(opening_id, 0)
 
 
 def opening_out(row: Opening, filled_: int) -> OpeningOut:
@@ -73,7 +64,17 @@ async def stage_times(ctx: RequestContext, ids: Sequence[UUID]) -> dict[UUID, da
 
 
 async def candidate_outs(ctx: RequestContext, rows: Sequence[Candidate]) -> list[CandidateOut]:
-    titles = dict((await ctx.db.execute(select(Opening.id, Opening.title))).tuples().all())
+    titles = dict(
+        (
+            await ctx.db.execute(
+                select(Opening.id, Opening.title).where(
+                    Opening.id.in_({r.opening_id for r in rows})
+                )
+            )
+        )
+        .tuples()
+        .all()
+    )
     since = await stage_times(ctx, [r.id for r in rows])
     return [
         CandidateOut(

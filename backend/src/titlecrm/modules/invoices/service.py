@@ -196,11 +196,11 @@ async def void_draft(ctx: RequestContext, invoice_id: UUID, body: InvoiceVoid) -
     return await present(ctx, found)
 
 
-async def _issued(ctx: RequestContext, invoice_id: UUID) -> Invoice:
+async def _issued(ctx: RequestContext, invoice_id: UUID) -> tuple[Invoice, date]:
     found = await find(ctx, invoice_id, lock=True)
     if found.issued_on is None:
         raise Conflict("invoices.not_issued", "That invoice is still a draft.")
-    return found
+    return found, found.issued_on
 
 
 async def _owed(ctx: RequestContext, found: Invoice) -> Decimal:
@@ -216,13 +216,11 @@ async def record_payment(
     ctx.require("payments.record")
     ctx.require("pricing")
     await ctx.set_command("invoices.record_payment")
-    found = await _issued(ctx, invoice_id)
+    found, issued = await _issued(ctx, invoice_id)
     client = await _client_of(ctx, found.client_id)
     today = local_date(ctx.now, zone(client.timezone))
     received_on = body.received_on or today
-    problem = rules.check_payment(
-        body.amount, await _owed(ctx, found), received_on, found.issued_on or today, today
-    )
+    problem = rules.check_payment(body.amount, await _owed(ctx, found), received_on, issued, today)
     if problem is not None:
         raise refused(problem)
     ctx.db.add(
@@ -246,11 +244,11 @@ async def create_credit_note(
     ctx.require("invoices.manage")
     ctx.require("pricing")
     await ctx.set_command("invoices.create_credit_note")
-    found = await _issued(ctx, invoice_id)
+    found, issued = await _issued(ctx, invoice_id)
     client = await _client_of(ctx, found.client_id)
     today = local_date(ctx.now, zone(client.timezone))
     issued_on = body.issued_on or today
-    problem = rules.check_credit_date(issued_on, found.issued_on or today, today)
+    problem = rules.check_credit_date(issued_on, issued, today)
     if problem is not None:
         raise refused(problem)
     amount = rules.credit_amount(body.amount, await _owed(ctx, found))

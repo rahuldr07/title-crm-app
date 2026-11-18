@@ -6,6 +6,7 @@ from uuid import UUID
 from sqlalchemy import func, literal_column, select
 
 from titlecrm.core.context import RequestContext
+from titlecrm.core.database import get_or_404
 from titlecrm.core.errors import NotFound
 from titlecrm.modules.counties.models import County, CountyLink
 from titlecrm.modules.counties.rules import FAILING, LinkHealth
@@ -30,14 +31,24 @@ def _shape(county: County, links: list[CountyLink]) -> CountyOut:
     )
 
 
-async def _county_out(ctx: RequestContext, county_id: UUID) -> CountyOut:
-    found = await ctx.db.get(County, county_id)
-    if found is None:
-        raise NotFound("counties.not_found", "There is no such county.")
+def _no_county() -> NotFound:
+    return NotFound("counties.not_found", "There is no such county.")
+
+
+async def _with_links(ctx: RequestContext, county_id: UUID) -> tuple[County, list[CountyLink]]:
+    found = await get_or_404(ctx, County, county_id, _no_county())
     links = await ctx.db.scalars(
         select(CountyLink).where(CountyLink.county_id == county_id).order_by(CountyLink.kind)
     )
-    return _shape(found, list(links))
+    return found, list(links)
+
+
+async def _county_out(ctx: RequestContext, county_id: UUID) -> CountyOut:
+    return _shape(*await _with_links(ctx, county_id))
+
+
+async def county_exists(ctx: RequestContext, county_id: UUID) -> bool:
+    return await ctx.db.get(County, county_id) is not None
 
 
 async def counties(ctx: RequestContext) -> list[CountyOut]:
@@ -72,7 +83,7 @@ async def link_checks(ctx: RequestContext) -> LinkChecksOut:
                 County,
                 (County.tenant_id == CountyLink.tenant_id) & (County.id == CountyLink.county_id),
             )
-            .where(CountyLink.last_status.in_(FAILING))
+            .where(CountyLink.last_status.in_(_failing()))
             .order_by(County.state, County.name, CountyLink.kind)
         )
     ).tuples()
@@ -108,13 +119,8 @@ class Coverage:
 
 
 async def coverage_of(ctx: RequestContext, county_id: UUID) -> Coverage:
-    found = await ctx.db.get(County, county_id)
-    if found is None:
-        raise NotFound("counties.not_found", "There is no such county.")
-    links = await ctx.db.scalars(
-        select(CountyLink).where(CountyLink.county_id == county_id).order_by(CountyLink.kind)
-    )
-    return Coverage(found.id, found.state, found.name, list(links))
+    found, links = await _with_links(ctx, county_id)
+    return Coverage(found.id, found.state, found.name, links)
 
 
 def _failing() -> list[object]:
@@ -183,7 +189,7 @@ async def links_broken_since(ctx: RequestContext, since: datetime) -> list[Broke
                 County,
                 (County.tenant_id == CountyLink.tenant_id) & (County.id == CountyLink.county_id),
             )
-            .where(CountyLink.last_status.in_(FAILING), CountyLink.status_since_at >= since)
+            .where(CountyLink.last_status.in_(_failing()), CountyLink.status_since_at >= since)
             .order_by(County.state, County.name, CountyLink.kind)
         )
     ).tuples()

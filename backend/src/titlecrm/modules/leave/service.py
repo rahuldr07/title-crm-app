@@ -1,5 +1,5 @@
 import logging
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid7
@@ -11,19 +11,23 @@ from sqlalchemy.exc import IntegrityError
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import Conflict, Invalid, NotFound, refused
 from titlecrm.core.jobs import app, defer
-from titlecrm.modules.attendance import extra_work, overtime_claimed
+from titlecrm.modules.attendance import (
+    extra_work,
+    lock_person,
+    overtime_claimed,
+    parties,
+    zone_and_today,
+)
 from titlecrm.modules.leave import rules
 from titlecrm.modules.leave.loading import (
     Ask,
     Look,
     Viewer,
-    booked_for,
+    check_request,
     comp_off_out,
     decider_of,
     live_type,
-    lock_person,
     my_member,
-    parties_of,
     person,
     policy_out,
     policy_row,
@@ -31,9 +35,8 @@ from titlecrm.modules.leave.loading import (
     request_out,
     resequence_unpaid,
     scene,
-    type_in_use,
     type_out,
-    zone_and_today,
+    used_types,
 )
 from titlecrm.modules.leave.models import (
     Adjustment,
@@ -62,8 +65,8 @@ from titlecrm.modules.staff import Colleague, lock_departments
 
 log = logging.getLogger("titlecrm.leave")
 JOB = "orders.replace_unavailable_staff"
-MOST_BACK_DAYS = 62
 ALREADY = "That request has already been decided."
+STALE = "Someone else changed the policy. Reload it and try again."
 DEFAULT_TYPES: tuple[dict[str, Any], ...] = (
     {
         "code": "paid",
@@ -166,7 +169,7 @@ async def change_type(ctx: RequestContext, type_id: UUID, body: TypeUpdate) -> T
             "leave.type_quota", "A yearly quota and an accrual go together: set both or neither."
         )
     await ctx.db.flush()
-    return type_out(found, await type_in_use(ctx, found.id))
+    return type_out(found, found.id in await used_types(ctx))
 
 
 async def retire_type(ctx: RequestContext, type_id: UUID) -> None:
@@ -180,13 +183,10 @@ async def change_policy(ctx: RequestContext, body: PolicyUpdate) -> PolicyOut:
     ctx.require("leave.manage")
     await ctx.set_command("leave.change_policy")
     values = body.model_dump(exclude={"version"})
-    stale = Conflict(
-        "leave.policy_stale", "Someone else changed the policy. Reload it and try again."
-    )
     if body.version == 0:
         made = Policy(tenant_id=ctx.tenant_id, version=1, **values)
         ctx.db.add(made)
-        await _flush(ctx, stale.code, stale.detail)
+        await _flush(ctx, "leave.policy_stale", STALE)
         return policy_out(made)
     result = await ctx.db.execute(
         update(Policy)
@@ -194,7 +194,7 @@ async def change_policy(ctx: RequestContext, body: PolicyUpdate) -> PolicyOut:
         .values(version=body.version + 1, **values)
     )
     if getattr(result, "rowcount", 0) != 1:
-        raise stale
+        raise Conflict("leave.policy_stale", STALE)
     ctx.db.expire_all()
     return policy_out(await policy_row(ctx))
 
@@ -254,29 +254,10 @@ async def create_request(ctx: RequestContext, body: RequestCreate) -> RequestOut
     mine = await person(ctx, await my_member(ctx))
     kind = await live_type(ctx, body.leave_type_id)
     await _lock_for(ctx, mine)
-    seen = await scene(
-        ctx,
-        mine,
-        kind,
-        Ask(
-            body.starts_on,
-            body.ends_on,
-            body.half_day,
-            body.cover_reason is not None,
-            body.document_ref is not None,
-        ),
-    )
-    plan = rules.plan_request(seen.inputs)
-    if plan.problems:
-        raise refused(plan.problems[0])
-    clash = rules.check_overlap(
-        body.starts_on,
-        body.ends_on,
-        body.half_day,
-        await booked_for(ctx, mine.id, body.starts_on, body.ends_on),
-    )
-    if clash is not None:
-        raise refused(clash)
+    _, plan, clash = await check_request(ctx, mine, kind, body)
+    problem = plan.problems[0] if plan.problems else clash
+    if problem is not None:
+        raise refused(problem)
     made = LeaveRequest(
         tenant_id=ctx.tenant_id,
         staff_member_id=mine.id,
@@ -313,7 +294,7 @@ async def decide_request(ctx: RequestContext, request_id: UUID, body: DecisionCr
     ctx.require("leave.approve")
     await ctx.set_command("leave.decide_request")
     found, subject, decider = await _decidable(ctx, request_id)
-    problem = rules.check_decider(decider, parties_of(subject), subject.department_ids)
+    problem = rules.check_decider(decider, parties(subject), subject.department_ids)
     if problem is not None:
         raise refused(problem)
     if found.status is not rules.Status.WAITING:
@@ -332,12 +313,12 @@ async def decide_request(ctx: RequestContext, request_id: UUID, body: DecisionCr
         subject,
         kind,
         Ask(found.starts_on, found.ends_on, found.half_day, True, True),
-        Look(exclude=found.id, count_waiting=False),
+        Look(exclude=found.id, count_waiting=False, balance=False),
     )
     cover = rules.check_approval_cover(seen.inputs.cover)
     if cover is not None:
         raise refused(cover)
-    found.unpaid_days = rules.decision_unpaid(seen.kind, found.days, seen.inputs.available)
+    found.unpaid_days = rules.decision_unpaid(seen.kind, found.days, None)
     found.status = rules.Status.APPROVED
     found.decided_at = ctx.now
     found.decided_by_id = ctx.user_id
@@ -354,12 +335,13 @@ async def cancel_request(ctx: RequestContext, request_id: UUID) -> None:
     owner = decider.member_id == found.staff_member_id
     may_decide = (
         "leave.approve" in ctx.capabilities
-        and rules.check_decider(decider, parties_of(subject), subject.department_ids) is None
+        and rules.check_decider(decider, parties(subject), subject.department_ids) is None
     )
     _, today = await zone_and_today(ctx)
     problem = rules.check_cancel(owner, may_decide, found.status, found.starts_on, today)
     if problem is not None:
         raise refused(problem)
+    await lock_person(ctx, subject.id)
     was_approved = found.status is rules.Status.APPROVED
     found.status = rules.Status.CANCELLED
     found.cancelled_at = ctx.now
@@ -367,8 +349,14 @@ async def cancel_request(ctx: RequestContext, request_id: UUID) -> None:
     await ctx.db.flush()
     if was_approved:
         await resequence_unpaid(ctx, subject, await ctx.db.get_one(LeaveType, found.leave_type_id))
-    if was_approved:
         await _queue_replacement(ctx, subject.id, found.starts_on, found.ends_on)
+
+
+async def _refuse_overtime(ctx: RequestContext, member: UUID, on: date) -> None:
+    if await overtime_claimed(ctx, member, on):
+        raise Conflict(
+            "leave.comp_overtime_claimed", "That day is already claimed as overtime pay."
+        )
 
 
 async def claim_comp_off(ctx: RequestContext, body: CompClaim) -> CompOffOut:
@@ -376,9 +364,10 @@ async def claim_comp_off(ctx: RequestContext, body: CompClaim) -> CompOffOut:
     await ctx.set_command("leave.claim_comp_off")
     mine = await person(ctx, await my_member(ctx))
     _, today = await zone_and_today(ctx)
-    if body.work_on > today or (today - body.work_on).days > MOST_BACK_DAYS:
+    if body.work_on > today or (today - body.work_on).days > rules.MOST_BACK_DAYS:
         raise Invalid(
-            "leave.comp_window", f"Claim a day from the last {MOST_BACK_DAYS} days, up to today."
+            "leave.comp_window",
+            f"Claim a day from the last {rules.MOST_BACK_DAYS} days, up to today.",
         )
     kind = await ctx.db.scalar(
         select(LeaveType).where(LeaveType.is_comp_off, LeaveType.retired_at.is_(None))
@@ -387,13 +376,12 @@ async def claim_comp_off(ctx: RequestContext, body: CompClaim) -> CompOffOut:
         raise Invalid("leave.no_comp_off", "This company has no compensatory leave set up.")
     await lock_person(ctx, mine.id)
     worked = await extra_work(ctx, [mine.id], body.work_on, body.work_on)
-    order = {"holiday": 0, "rest_day": 1, "overtime": 2}
     if not worked:
         raise Invalid(
             "leave.comp_not_earned",
             "There is no holiday, rest-day or approved overtime work on that day.",
         )
-    chosen = min(worked, key=lambda w: order[w.kind])
+    chosen = min(worked, key=lambda w: rules.EXTRA_ORDER[w.kind])
     policy = await policy_spec(ctx)
     days = rules.comp_days(chosen.minutes, policy)
     if days == 0:
@@ -401,15 +389,12 @@ async def claim_comp_off(ctx: RequestContext, body: CompClaim) -> CompOffOut:
             "leave.comp_too_short",
             f"A compensatory day needs at least {policy.comp_half_minutes} minutes of work.",
         )
-    if await overtime_claimed(ctx, mine.id, body.work_on):
-        raise Conflict(
-            "leave.comp_overtime_claimed", "That day is already claimed as overtime pay."
-        )
+    await _refuse_overtime(ctx, mine.id, body.work_on)
     taken = await ctx.db.scalar(
         select(CompOff.id).where(
             CompOff.staff_member_id == mine.id,
             CompOff.work_on == body.work_on,
-            CompOff.status != "declined",
+            CompOff.status != rules.Status.DECLINED,
         )
     )
     if taken is not None:
@@ -423,7 +408,7 @@ async def claim_comp_off(ctx: RequestContext, body: CompClaim) -> CompOffOut:
         days=days,
         reason=body.reason,
         expires_on=(
-            date.fromordinal(body.work_on.toordinal() + kind.expires_after_days)
+            body.work_on + timedelta(days=kind.expires_after_days)
             if kind.expires_after_days
             else None
         ),
@@ -440,13 +425,14 @@ async def decide_comp_off(ctx: RequestContext, comp_id: UUID, body: DecisionCrea
     if found is None:
         raise NotFound("leave.comp_off_not_found", "There is no such compensatory claim.")
     subject = await person(ctx, found.staff_member_id)
-    problem = rules.check_decider(
-        await decider_of(ctx), parties_of(subject), subject.department_ids
-    )
+    problem = rules.check_decider(await decider_of(ctx), parties(subject), subject.department_ids)
     if problem is not None:
         raise refused(problem)
-    if found.status != "waiting":
+    if found.status != rules.Status.WAITING:
         raise Conflict("leave.already_decided", ALREADY)
+    if body.decision is rules.Decision.APPROVED:
+        await lock_person(ctx, subject.id)
+        await _refuse_overtime(ctx, subject.id, found.work_on)
     found.status = body.decision.value
     found.decided_at = ctx.now
     found.decided_by_id = ctx.user_id

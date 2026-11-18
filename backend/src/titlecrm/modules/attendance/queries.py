@@ -20,6 +20,8 @@ from titlecrm.modules.attendance.loading import (
     overtime_out,
     people_by_id,
     punch_out,
+    roster_of,
+    rostered,
     shift_out,
     site_out,
     slots_for,
@@ -33,8 +35,6 @@ from titlecrm.modules.attendance.models import (
     Decision,
     OvertimeClaim,
     Punch,
-    RosterDay,
-    RosterEntry,
     Shift,
     ShiftSwap,
 )
@@ -152,32 +152,22 @@ async def roster(ctx: RequestContext, wanted: RosterFilter) -> list[RosterRowOut
         inside = set(await members_in_departments(ctx, [wanted.department_id]))
         people = [p for p in people if p.id in inside]
     ids = [p.id for p in people]
-    slots = await slots_for(ctx, ids, wanted.first, wanted.last)
+    pattern, entries = await roster_of(ctx, ids, wanted.first, wanted.last)
     holidays = await staff_holidays(ctx, wanted.first, wanted.last)
     patterns: dict[UUID, dict[int, UUID | None]] = {i: {} for i in ids}
-    for row in await ctx.db.scalars(select(RosterDay).where(RosterDay.staff_member_id.in_(ids))):
-        patterns[row.staff_member_id][row.weekday] = row.shift_id
-    sources = {
-        (e.staff_member_id, e.work_on): e.source
-        for e in await ctx.db.scalars(
-            select(RosterEntry).where(
-                RosterEntry.staff_member_id.in_(ids),
-                RosterEntry.work_on >= wanted.first,
-                RosterEntry.work_on <= wanted.last,
-            )
-        )
-    }
+    for (member, weekday), shift_id in pattern.items():
+        patterns[member][weekday] = shift_id
     out: list[RosterRowOut] = []
     for p in people:
         cells: list[RosterDayOut] = []
         day = wanted.first
         while day <= wanted.last:
-            slot = slots.get((p.id, day))
+            entry = entries.get((p.id, day))
             cells.append(
                 RosterDayOut(
                     work_on=day,
-                    shift_id=slot.shift_id if slot else None,
-                    source=sources.get((p.id, day)),
+                    shift_id=rostered(pattern, entries, p.id, day),
+                    source=entry.source if entry else None,
                     holiday=day in holidays,
                 )
             )
@@ -195,7 +185,7 @@ async def late_logins(ctx: RequestContext, wanted: DayFilter) -> list[LateOut]:
     people = await _scope(ctx, wanted.staff_member_id)
     names = {p.id: p.full_name for p in people}
     computed = await compute_days(ctx, list(names), wanted.first, wanted.last)
-    late = [c for c in computed if c.record.late_minutes and c.record.first_in is not None]
+    late = [c for c in computed if c.record.late_minutes]
     reviews = await late_reviews(ctx, list(names), wanted.first, wanted.last)
     out: list[LateOut] = []
     for c in sorted(late, key=lambda c: (c.record.work_on, c.staff_member_id), reverse=True):

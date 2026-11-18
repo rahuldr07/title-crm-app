@@ -1,3 +1,4 @@
+import asyncio
 from datetime import date
 from decimal import Decimal
 from uuid import UUID
@@ -11,6 +12,7 @@ from tests.attendance.conftest import Someone
 from tests.conftest import run_jobs
 from tests.loans.test_loans import ask, move
 from tests.payroll.conftest import (
+    OCT,
     PAYROLL,
     Payroll,
     Served,
@@ -21,14 +23,17 @@ from tests.payroll.conftest import (
 )
 from tests.payroll.test_settlement import SETTLE, body, leaver
 from titlecrm.core.database import transaction
+from titlecrm.core.errors import Conflict
 from titlecrm.modules.loans import queries as loan_queries
 from titlecrm.modules.loans.rules import Kind, Move, Status
 from titlecrm.modules.loans.schemas import LoanFilter
+from titlecrm.modules.payroll import service as payroll_service
 from titlecrm.modules.payroll.schemas import (
     AdjustmentCreate,
     DeclarationSet,
     RateCreate,
     RateProposal,
+    SettlementCreate,
 )
 
 D = Decimal
@@ -294,3 +299,98 @@ async def test_a_second_first_time_settings_save_is_stale_not_a_server_error(
         409,
         "payroll.settings_stale",
     )
+
+
+@pytest.mark.concurrency
+async def test_a_settlement_approved_while_its_month_run_is_approved_waits_and_turns_stale(
+    served: Served, company_engine: AsyncEngine, tenant: UUID, payroll: Payroll
+) -> None:
+    app, http = served
+    who = await leaver(company_engine, tenant, payroll, date(2020, 1, 1))
+    sign_in(app, tenant, payroll.admin)
+    run = UUID(make_run(http)["id"])
+    approved, release = asyncio.Event(), asyncio.Event()
+
+    async def approve_run() -> None:
+        async with transaction(company_engine, ctx_for(tenant, payroll.second)) as ctx:
+            await payroll_service.approve_run(ctx, run)
+            approved.set()
+            await release.wait()
+
+    first = asyncio.create_task(approve_run())
+    await approved.wait()
+    async with transaction(company_engine, ctx_for(tenant, payroll.admin)) as ctx:
+        made = await payroll_service.create_settlement(
+            ctx, SettlementCreate.model_validate(body(who))
+        )
+    assert made.id is not None
+    assert made.salary_in_run is False
+
+    async def approve_settlement() -> None:
+        async with transaction(company_engine, ctx_for(tenant, payroll.second)) as ctx:
+            await payroll_service.approve_settlement(ctx, made.id)
+
+    second = asyncio.create_task(approve_settlement())
+    await asyncio.sleep(0.5)
+    assert not second.done()
+    release.set()
+    await first
+    with pytest.raises(Conflict) as stale:
+        await second
+    assert stale.value.code == "payroll.settlement_stale"
+
+
+@pytest.mark.concurrency
+async def test_a_second_settlement_for_the_same_person_at_once_is_a_409(
+    served: Served, company_engine: AsyncEngine, tenant: UUID, payroll: Payroll
+) -> None:
+    who = await leaver(company_engine, tenant, payroll, date(2020, 1, 1))
+    drafted, release = asyncio.Event(), asyncio.Event()
+    wanted = SettlementCreate.model_validate(body(who))
+
+    async def first_draft() -> None:
+        async with transaction(company_engine, ctx_for(tenant, payroll.admin)) as ctx:
+            await payroll_service.create_settlement(ctx, wanted)
+            drafted.set()
+            await release.wait()
+
+    async def second_draft() -> str:
+        try:
+            async with transaction(company_engine, ctx_for(tenant, payroll.second)) as ctx:
+                await payroll_service.create_settlement(ctx, wanted)
+        except Conflict as refused:
+            return refused.code
+        return "made"
+
+    first = asyncio.create_task(first_draft())
+    await drafted.wait()
+    second = asyncio.create_task(second_draft())
+    await asyncio.sleep(0.5)
+    release.set()
+    await first
+    assert await second == "payroll.settlement_exists"
+
+
+async def test_the_year_to_date_sums_this_financial_years_payslips_up_to_the_month(
+    served: Served, tenant: UUID, payroll: Payroll
+) -> None:
+    app, http = served
+    slips = {}
+    for month in ("2026-03", "2026-09", OCT):
+        sign_in(app, tenant, payroll.admin)
+        run = make_run(http, month)["id"]
+        sign_in(app, tenant, payroll.second)
+        assert http.post(f"{PAYROLL}/runs/{run}/approve").status_code == 200
+        found = http.get(f"{PAYROLL}/runs/{run}/payslips/{payroll.asha.member}")
+        assert found.status_code == 200, found.text
+        slips[month] = found.json()
+    sep, oct_ = slips["2026-09"], slips[OCT]
+    both = (sep, oct_)
+    ytd = oct_["year_to_date"]
+    assert D(ytd["gross"]) == sum(D(s["gross"]) for s in both)
+    assert D(ytd["deductions"]) == sum(D(s["total_deductions"]) for s in both)
+    assert D(ytd["net"]) == sum(D(s["net"]) for s in both)
+    assert D(ytd["tds"]) == sum(D(s["statutory"]["tds"]["monthly"]) for s in both)
+    assert ytd["months"] == 2
+    assert sep["year_to_date"]["months"] == 1
+    assert slips["2026-03"]["year_to_date"]["months"] == 1

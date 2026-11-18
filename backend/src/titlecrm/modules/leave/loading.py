@@ -1,19 +1,20 @@
 from collections import defaultdict
 from collections.abc import Collection, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, replace
 from datetime import date
 from decimal import Decimal
-from uuid import UUID, uuid7
-from zoneinfo import ZoneInfo
+from uuid import UUID
 
-from sqlalchemy import ColumnElement, select, text, tuple_
+from sqlalchemy import ColumnElement, select, tuple_
 
 from titlecrm.core.catalogue import PermissionScope, widest
 from titlecrm.core.context import RequestContext
-from titlecrm.core.dates import local_date, zone
 from titlecrm.core.errors import Invalid, NotFound
+from titlecrm.core.money import ZERO
 from titlecrm.core.orm import paged
-from titlecrm.modules.company import staff_holidays, staff_zone
+from titlecrm.core.refusal import Refusal
+from titlecrm.modules.attendance import parties, zone_and_today
+from titlecrm.modules.company import staff_holidays
 from titlecrm.modules.leave import rules
 from titlecrm.modules.leave.models import (
     Adjustment,
@@ -28,8 +29,10 @@ from titlecrm.modules.leave.schemas import (
     CompOffOut,
     CoverOut,
     PolicyOut,
+    PreviewCreate,
     PreviewOut,
     ProblemItem,
+    RequestCreate,
     RequestFilter,
     RequestOut,
     TypeOut,
@@ -38,7 +41,6 @@ from titlecrm.modules.permissions import departments_of
 from titlecrm.modules.staff import Colleague, colleagues, department_names, member_of_account
 
 NO_RECORD = "Your account has no staff record, so there is no leave book for it."
-LOCK = text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))")
 LIVE = (rules.Status.WAITING, rules.Status.APPROVED)
 
 
@@ -47,6 +49,7 @@ class Look:
     exclude: UUID | None = None
     count_waiting: bool = True
     before: date | None = None
+    balance: bool = True
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,20 +75,11 @@ class Scene:
     department_names: dict[UUID, str]
 
 
-async def zone_and_today(ctx: RequestContext) -> tuple[ZoneInfo, date]:
-    tz = zone(await staff_zone(ctx))
-    return tz, local_date(ctx.now, tz)
-
-
 async def my_member(ctx: RequestContext) -> UUID:
     found = await member_of_account(ctx, ctx.user_id) if ctx.user_id else None
     if found is None:
         raise Invalid("leave.no_staff_record", NO_RECORD)
     return found
-
-
-async def lock_person(ctx: RequestContext, member: UUID) -> None:
-    await ctx.db.execute(LOCK, {"key": f"leave:{ctx.tenant_id}:{member}"})
 
 
 async def person(ctx: RequestContext, member: UUID) -> Colleague:
@@ -161,25 +155,7 @@ async def policy_spec(ctx: RequestContext) -> rules.PolicySpec:
 
 
 def policy_out(row: Policy | None) -> PolicyOut:
-    spec = policy_spec_of(row)
-    return PolicyOut(
-        version=row.version if row else 0,
-        year_start_month=spec.year_start_month,
-        notice_days=spec.notice_days,
-        longest_request_days=spec.longest_request_days,
-        allows_half_days=spec.allows_half_days,
-        minimum_cover=spec.minimum_cover,
-        cover_mode=spec.cover_mode,
-        weekly_off_mask=spec.weekly_off_mask,
-        exclude_weekly_offs=spec.exclude_weekly_offs,
-        exclude_holidays=spec.exclude_holidays,
-        backdate_days=spec.backdate_days,
-        pattern_threshold=spec.pattern_threshold,
-        pattern_window_days=spec.pattern_window_days,
-        pattern_max_days=spec.pattern_max_days,
-        comp_half_minutes=spec.comp_half_minutes,
-        comp_full_minutes=spec.comp_full_minutes,
-    )
+    return PolicyOut(version=row.version if row else 0, **asdict(policy_spec_of(row)))
 
 
 def spec_of(row: LeaveType) -> rules.TypeSpec:
@@ -208,12 +184,11 @@ async def live_type(ctx: RequestContext, type_id: UUID) -> LeaveType:
     return found
 
 
-async def type_in_use(ctx: RequestContext, type_id: UUID) -> bool:
+async def used_types(ctx: RequestContext) -> set[UUID]:
+    used: set[UUID] = set()
     for model in (LeaveRequest, Adjustment):
-        used = await ctx.db.scalar(select(model.id).where(model.leave_type_id == type_id).limit(1))
-        if used is not None:
-            return True
-    return False
+        used.update(await ctx.db.scalars(select(model.leave_type_id).distinct()))
+    return used
 
 
 def type_out(row: LeaveType, in_use: bool) -> TypeOut:
@@ -252,9 +227,45 @@ async def uses_of(
             tuple_(LeaveRequest.starts_on, LeaveRequest.id) < (look.before, look.exclude)
         )
     for row in await ctx.db.scalars(query):
-        charged = row.days - (row.unpaid_days or Decimal(0))
+        charged = row.days - (row.unpaid_days or ZERO)
         found.append(rules.Taken(row.starts_on, charged, row.status is rules.Status.WAITING))
     return found
+
+
+type Credits = tuple[list[rules.Earned], list[rules.Adjust]]
+
+
+async def credits_of(ctx: RequestContext, member: UUID, kind: rules.TypeSpec) -> Credits:
+    if kind.is_comp_off:
+        earned = await ctx.db.scalars(
+            select(CompOff).where(
+                CompOff.staff_member_id == member, CompOff.status == rules.Status.APPROVED
+            )
+        )
+        return [rules.Earned(row.work_on, row.days, row.expires_on) for row in earned], []
+    adjusted = await ctx.db.scalars(
+        select(Adjustment).where(
+            Adjustment.staff_member_id == member, Adjustment.leave_type_id == kind.id
+        )
+    )
+    return [], [rules.Adjust(row.effective_on, row.days) for row in adjusted]
+
+
+def balance_from(
+    who: Colleague,
+    spec: tuple[rules.TypeSpec, rules.PolicySpec],
+    day: tuple[date, date],
+    uses: Sequence[rules.Taken],
+    credits: Credits,
+) -> rules.Balance:
+    kind, policy = spec
+    as_of, year_of = day
+    earned, adjustments = credits
+    if kind.is_comp_off:
+        return rules.comp_balance([e for e in earned if e.work_on <= as_of], uses, as_of)
+    return rules.balance_for(
+        kind, rules.Book(who.joined_on, uses, adjustments), policy.year_start_month, year_of, as_of
+    )
 
 
 async def balance_of(
@@ -264,33 +275,8 @@ async def balance_of(
     day: tuple[date, date],
     look: Look | None = None,
 ) -> rules.Balance:
-    kind, policy = spec
-    look = look or Look()
-    as_of, year_of = day
-    uses = await uses_of(ctx, who.id, kind.id, look)
-    if kind.is_comp_off:
-        earned = [
-            rules.Earned(row.work_on, row.days, row.expires_on)
-            for row in await ctx.db.scalars(
-                select(CompOff).where(
-                    CompOff.staff_member_id == who.id,
-                    CompOff.status == "approved",
-                    CompOff.work_on <= as_of,
-                )
-            )
-        ]
-        return rules.comp_balance(earned, uses, as_of)
-    adjustments = [
-        rules.Adjust(row.effective_on, row.days)
-        for row in await ctx.db.scalars(
-            select(Adjustment).where(
-                Adjustment.staff_member_id == who.id, Adjustment.leave_type_id == kind.id
-            )
-        )
-    ]
-    return rules.balance_for(
-        kind, rules.Book(who.joined_on, uses, adjustments), policy.year_start_month, year_of, as_of
-    )
+    uses = await uses_of(ctx, who.id, spec[0].id, look or Look())
+    return balance_from(who, spec, day, uses, await credits_of(ctx, who.id, spec[0]))
 
 
 def balance_out(row: LeaveType, found: rules.Balance) -> BalanceOut:
@@ -377,7 +363,7 @@ async def scene(
     holidays = await staff_holidays(ctx, first, last) if ordered else frozenset()
     counted = rules.counted_days(first, last, holidays, policy) if ordered else ()
     available: Decimal | None = None
-    if kind.tracked and counted:
+    if kind.tracked and counted and look.balance:
         found = await balance_of(
             ctx, who, (kind, policy), (counted[0], counted[0]), replace(look, before=counted[0])
         )
@@ -399,6 +385,16 @@ async def scene(
     )
     names = await department_names(ctx, who.department_ids) if who.department_ids else {}
     return Scene(kind, inputs, names)
+
+
+async def check_request(
+    ctx: RequestContext, who: Colleague, kind: LeaveType, body: RequestCreate | PreviewCreate
+) -> tuple[Scene, rules.Plan, Refusal | None]:
+    first, last, half = body.starts_on, body.ends_on, body.half_day
+    ask = Ask(first, last, half, body.cover_reason is not None, body.document_ref is not None)
+    seen = await scene(ctx, who, kind, ask)
+    booked = await booked_for(ctx, who.id, first, last)
+    return seen, rules.plan_request(seen.inputs), rules.check_overlap(first, last, half, booked)
 
 
 def preview_out(plan: rules.Plan, names: dict[UUID, str]) -> PreviewOut:
@@ -448,14 +444,10 @@ async def type_names(ctx: RequestContext) -> dict[UUID, str]:
     return {row.id: row.name for row in await ctx.db.scalars(select(LeaveType))}
 
 
-def parties_of(who: Colleague) -> list[UUID]:
-    return [who.id, *([who.account_id] if who.account_id else [])]
-
-
 def comp_off_out(row: CompOff, who: Colleague, decider: rules.Decider | None) -> CompOffOut:
     allowed = (
         decider is not None
-        and rules.check_decider(decider, parties_of(who), who.department_ids) is None
+        and rules.check_decider(decider, parties(who), who.department_ids) is None
     )
     return CompOffOut(
         id=row.id,
@@ -470,7 +462,7 @@ def comp_off_out(row: CompOff, who: Colleague, decider: rules.Decider | None) ->
         expires_on=row.expires_on,
         decided_at=row.decided_at,
         decision_note=row.decision_note,
-        can_decide=row.status == "waiting" and allowed,
+        can_decide=row.status == rules.Status.WAITING and allowed,
     )
 
 
@@ -478,7 +470,7 @@ def request_out(row: LeaveRequest, who: Colleague, type_name: str, viewer: Viewe
     decider = viewer.decider
     allowed = (
         decider is not None
-        and rules.check_decider(decider, parties_of(who), who.department_ids) is None
+        and rules.check_decider(decider, parties(who), who.department_ids) is None
     )
     live = row.status in LIVE and row.starts_on >= viewer.today
     return RequestOut(
@@ -533,10 +525,6 @@ async def approved_by_day(
     return found
 
 
-def new_id() -> UUID:
-    return uuid7()
-
-
 async def booked_for(
     ctx: RequestContext, member: UUID, first: date, last: date, exclude: UUID | None = None
 ) -> list[rules.Booked]:
@@ -555,7 +543,6 @@ async def booked_for(
 
 
 async def resequence_unpaid(ctx: RequestContext, who: Colleague, kind_row: LeaveType) -> None:
-    policy = await policy_spec(ctx)
     kind = spec_of(kind_row)
     if not kind.tracked:
         return
@@ -570,12 +557,17 @@ async def resequence_unpaid(ctx: RequestContext, who: Colleague, kind_row: Leave
             .order_by(LeaveRequest.starts_on, LeaveRequest.id)
         )
     )
+    if not rows:
+        return
+    policy = await policy_spec(ctx)
+    holidays = await staff_holidays(ctx, rows[0].starts_on, max(row.ends_on for row in rows))
+    credits = await credits_of(ctx, who.id, kind)
+    taken: list[rules.Taken] = []
     for row in rows:
-        holidays = await staff_holidays(ctx, row.starts_on, row.ends_on)
         counted = rules.counted_days(row.starts_on, row.ends_on, holidays, policy)
-        if not counted:
-            continue
-        look = Look(exclude=row.id, count_waiting=False, before=row.starts_on)
-        found = await balance_of(ctx, who, (kind, policy), (counted[0], counted[0]), look)
-        row.unpaid_days = rules.decision_unpaid(kind, row.days, found.available)
-        await ctx.db.flush()
+        if counted:
+            day = (counted[0], counted[0])
+            found = balance_from(who, (kind, policy), day, taken, credits)
+            row.unpaid_days = rules.decision_unpaid(kind, row.days, found.available)
+        taken.append(rules.Taken(row.starts_on, row.days - (row.unpaid_days or ZERO), False))
+    await ctx.db.flush()

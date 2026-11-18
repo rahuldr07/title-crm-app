@@ -4,7 +4,7 @@ from collections.abc import Mapping
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, exists, false, func, literal, or_, select, true, tuple_
+from sqlalchemy import ColumnElement, exists, false, func, or_, select, true
 
 from titlecrm.core.catalogue import (
     AREAS,
@@ -20,6 +20,7 @@ from titlecrm.core.catalogue import (
 )
 from titlecrm.core.context import HeldRole, RequestContext, Resolved
 from titlecrm.core.errors import NotFound
+from titlecrm.core.orm import paged
 from titlecrm.modules.permissions.models import (
     EFFECTIVE,
     EFFECTIVE_GRANTS,
@@ -174,7 +175,7 @@ async def _effective(ctx: RequestContext) -> dict[UUID, dict[str, PermissionScop
     return found
 
 
-async def _holding(ctx: RequestContext, capability: str) -> set[UUID]:
+async def accounts_holding(ctx: RequestContext, capability: str) -> set[UUID]:
     if capability == IMPERSONATE:
         rows = await ctx.db.scalars(
             select(EFFECTIVE.c.account_id).where(EFFECTIVE.c.capability == IMPERSONATE)
@@ -193,7 +194,7 @@ async def holders(ctx: RequestContext, capability: str) -> list[HolderOut]:
     ctx.require("permissions.view")
     if await ctx.db.scalar(select(Capability.key).where(Capability.key == capability)) is None:
         raise NotFound("permissions.unknown_capability", "There is no such permission.")
-    holding = await _holding(ctx, capability)
+    holding = await accounts_holding(ctx, capability)
     found: dict[UUID, list[GrantSourceOut]] = {}
     targets = {key for key, _ in LEGACY.get(capability, ())}
     if targets:
@@ -324,17 +325,19 @@ def _new_permissions(reviewed: datetime) -> list[str]:
 
 async def _role_rows(ctx: RequestContext, only: UUID | None = None) -> list[RoleOut]:
     query = select(Role).order_by(Role.is_owner.desc(), Role.key.is_(None), Role.key, Role.name)
+    members = select(
+        RoleMember.role_id, RoleMember.account_id, RoleMember.is_primary, RoleMember.ends_at
+    ).where(LIVE)
+    grant_rows = select(RoleGrant.role_id, RoleGrant.permission, RoleGrant.scope)
     if only is not None:
         query = query.where(Role.id == only)
+        members = members.where(RoleMember.role_id == only)
+        grant_rows = grant_rows.where(RoleGrant.role_id == only)
     found = list(await ctx.db.scalars(query))
     holders: dict[UUID, list[RoleHolderOut]] = {}
     for role, account, primary, ends_at in (
         await ctx.db.execute(
-            select(
-                RoleMember.role_id, RoleMember.account_id, RoleMember.is_primary, RoleMember.ends_at
-            )
-            .where(LIVE)
-            .order_by(RoleMember.is_primary.desc(), RoleMember.created_at, RoleMember.id)
+            members.order_by(RoleMember.is_primary.desc(), RoleMember.created_at, RoleMember.id)
         )
     ).tuples():
         holders.setdefault(role, []).append(
@@ -342,11 +345,7 @@ async def _role_rows(ctx: RequestContext, only: UUID | None = None) -> list[Role
         )
     granted: dict[UUID, dict[str, PermissionScope]] = {}
     for role, permission, scope in (
-        await ctx.db.execute(
-            select(RoleGrant.role_id, RoleGrant.permission, RoleGrant.scope).order_by(
-                RoleGrant.permission
-            )
-        )
+        await ctx.db.execute(grant_rows.order_by(RoleGrant.permission))
     ).tuples():
         granted.setdefault(role, {})[permission] = scope
     rows: list[RoleOut] = []
@@ -416,17 +415,13 @@ async def capabilities(ctx: RequestContext) -> list[CapabilityOut]:
 
 async def changes(ctx: RequestContext, wanted: ChangeFilter) -> list[ChangeEntryOut]:
     ctx.require("permissions.view")
-    query = select(PermissionEvent).order_by(
-        PermissionEvent.created_at.desc(), PermissionEvent.id.desc()
-    )
-    if wanted.before_at is not None and wanted.before_id is not None:
-        query = query.where(
-            tuple_(PermissionEvent.created_at, PermissionEvent.id)
-            < tuple_(literal(wanted.before_at), literal(wanted.before_id))
-        )
+    query = select(PermissionEvent)
     if wanted.role_id is not None:
         query = query.where(PermissionEvent.detail.contains({"roles": [str(wanted.role_id)]}))
-    rows = await ctx.db.scalars(query.limit(wanted.limit))
+    cursor = None if wanted.before_at is None else (wanted.before_at, wanted.before_id)
+    rows = await ctx.db.scalars(
+        paged(query, PermissionEvent.created_at, PermissionEvent.id, cursor, wanted.limit)
+    )
     return [
         ChangeEntryOut(
             id=row.id,
@@ -437,10 +432,6 @@ async def changes(ctx: RequestContext, wanted: ChangeFilter) -> list[ChangeEntry
         )
         for row in rows
     ]
-
-
-async def accounts_holding(ctx: RequestContext, capability: str) -> set[UUID]:
-    return await _holding(ctx, capability)
 
 
 async def accounts_reaching_all(ctx: RequestContext, permission: str) -> set[UUID]:
@@ -461,12 +452,10 @@ def scoped(
     scope = ctx.scope_of(permission)
     if scope is None:
         return false()
-    if scope is PermissionScope.COMPANY or (
-        scope is PermissionScope.DEPARTMENT and department is None
-    ):
+    if scope is PermissionScope.COMPANY:
         return true()
-    if scope is PermissionScope.DEPARTMENT and department is not None:
-        return or_(own, department)
+    if scope is PermissionScope.DEPARTMENT:
+        return true() if department is None else or_(own, department)
     return own
 
 

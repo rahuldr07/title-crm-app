@@ -221,21 +221,32 @@ Each keeps today's behaviour until answered.
     `quality.view`, even at department scope, can read anyone's time. Narrow it to their department?
     Today: as the quality figures.
 
+## Found in the 17 Nov 2026 backend review
+
+76. **What a person's data export covers.** The access export holds the account, activity,
+    quality, staff and attendance records. It leaves out loans (with their notes and recoveries),
+    leave requests (with reasons and decision notes) and payslips, and an erasure's "kept" list is
+    silent about them. Add them to the export, or list them as kept with the legal reason? Today:
+    left out.
+77. **One weekday rule for leave and attendance.** Leave counts days off from the company's weekly
+    off mask; attendance uses each person's roster. Someone rostered Tuesday to Saturday is charged
+    leave for Saturday. Should leave follow the person's roster? Today: the company mask.
+
 ## Orders redesign and configurable workflow (18 Nov 2026)
 
 Answered on 18 Nov and built: `backend/decisions/orders-redesign.md` and
 `backend/decisions/configurable-workflow.md` (6, exception toggles, is answered there: reason
 required per status in Company › Workflow, clock pause in Company › SLA).
 
-76. **A lead sending work back without a reason.** A stage holder (QC) must give a reason to send an
+78. **A lead sending work back without a reason.** A stage holder (QC) must give a reason to send an
     order back; a lead or admin (`orders.move`) may send it back without one. Should the reason be
     required of everyone? Today only of holders.
-77. **Order alerts and the breach mute.** Past due, a holder's wait and a send back all arrive as the
+79. **Order alerts and the breach mute.** Past due, a holder's wait and a send back all arrive as the
     `order_breached` notification kind, so muting one mutes all three. Split them into their own
     kinds (a nullable `topic` on the notice adds it without a contract break)? Today one switch.
-78. **Tokens and colours.** The owner will decide the token and colour direction later (a major
+80. **Tokens and colours.** The owner will decide the token and colour direction later (a major
     change). Until then the navy look, the three corner sizes and today's tokens stay.
-79. **Phase 5: editable stages.** Adding, reordering and retiring stages, each order's own path,
+81. **Phase 5: editable stages.** Adding, reordering and retiring stages, each order's own path,
     per-stage budgets and the one contract break (stage fields become strings) are designed
     (`docs/superpowers/specs/2026-11-18-configurable-workflow-design.md` section 8). When, and with
     the one release where web and backend move together? Today the five stages are fixed.

@@ -1,3 +1,6 @@
+from titlecrm.modules.attendance.loading import lock_person as lock_person
+from titlecrm.modules.attendance.loading import parties as parties
+from titlecrm.modules.attendance.loading import zone_and_today as zone_and_today
 from titlecrm.modules.attendance.privacy import export_person as export_person
 from titlecrm.modules.attendance.queries import MonthFacts as MonthFacts
 from titlecrm.modules.attendance.queries import available_on as available_on

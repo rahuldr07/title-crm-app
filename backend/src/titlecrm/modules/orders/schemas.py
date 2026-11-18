@@ -29,6 +29,7 @@ from titlecrm.modules.company import WaitingOn
 from titlecrm.modules.orders.rules import (
     ChargeKind,
     DeskState,
+    EventKind,
     PaidHow,
     Stage,
     StageStatus,
@@ -148,18 +149,6 @@ class StageOut(BaseModel):
     override_reason: str | None
     overridden: list[str]
     placement_trace: list[dict[str, Any]]
-
-
-class EventKind(StrEnum):
-    CREATED = "created"
-    MOVED = "moved"
-    CANCELLED = "cancelled"
-    REOPENED = "reopened"
-    RATED = "rated"
-    PLACED = "placed"
-    CHANGED = "changed"
-    WORK_STARTED = "work_started"
-    WORK_STOPPED = "work_stopped"
 
 
 class EventOut(BaseModel):

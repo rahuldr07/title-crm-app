@@ -4,10 +4,9 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
+from titlecrm.core.money import ZERO
 from titlecrm.modules.payroll.rules import files, pay, statutory
 from titlecrm.modules.payroll.rules.pay import text
-
-ZERO = Decimal(0)
 
 
 @dataclass(frozen=True, slots=True)

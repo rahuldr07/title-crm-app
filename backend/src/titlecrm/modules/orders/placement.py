@@ -10,6 +10,7 @@ from titlecrm.core.context import RequestContext
 from titlecrm.modules.assignment import (
     GONE,
     Builtin,
+    Loads,
     Pick,
     Placed,
     Soft,
@@ -36,9 +37,7 @@ from titlecrm.modules.orders.loading import record_event, stop_marks
 from titlecrm.modules.orders.models import Order, OrderStage
 from titlecrm.modules.staff import account_of_member
 
-type Loads = dict[tuple[UUID, date], int]
 CLOSED = (rules.SENT, rules.CANCELED)
-STAGE_ORDER = list(rules.Stage)
 URGENT = {GONE, Soft.UNAVAILABLE.value, Builtin.DEPARTMENT.value, Builtin.SELF_REVIEW.value}
 
 
@@ -69,7 +68,7 @@ async def load_counts(ctx: RequestContext, days: Iterable[date]) -> Loads:
 
 
 def facts_of(order: Order, stages: Iterable[OrderStage]) -> Facts:
-    ordered = sorted(stages, key=lambda s: STAGE_ORDER.index(s.stage))
+    ordered = sorted(stages, key=lambda s: rules.STAGE_ORDER.index(s.stage))
     return Facts(
         client_id=order.client_id,
         product_id=order.product_id,
@@ -242,7 +241,7 @@ async def open_work(
     visits = [
         (order.id, stage.value)
         for order in orders
-        for stage in STAGE_ORDER
+        for stage in rules.STAGE_ORDER
         if (order.id, stage) in chosen
     ]
     return OpenWork({o.id: o for o in orders}, dict(rows), visits)
@@ -354,7 +353,7 @@ async def _announce(
     await record_event(
         ctx,
         order.id,
-        rules.EventKind.PLACED,
+        rules.Logged.PLACED,
         data={
             "stage": stage,
             "from": str(old),

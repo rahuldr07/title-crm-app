@@ -9,7 +9,7 @@ from uuid import UUID, uuid7
 from limits import parse
 from limits.storage import MemoryStorage
 from limits.strategies import MovingWindowRateLimiter
-from sqlalchemy import Row, case, delete, func, select, update
+from sqlalchemy import ColumnElement, Row, case, delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncEngine
 
@@ -53,16 +53,11 @@ async def claim(ctx: RequestContext, account: UUID, device: bytes | None) -> Cla
         )
         if known is not None:
             return Claim("device", known)
-    counted = await ctx.db.scalar(
-        insert(SignInGuard)
-        .values(id=uuid7(), tenant_id=ctx.tenant_id, account_id=account, failures=1)
-        .on_conflict_do_update(
-            index_elements=[SignInGuard.tenant_id, SignInGuard.account_id],
-            set_={"failures": SignInGuard.failures + 1, "updated_at": func.now()},
-            where=(SignInGuard.failures < DISABLE_AT)
-            & (SignInGuard.wait_until.is_(None) | (SignInGuard.wait_until <= ctx.now)),
-        )
-        .returning(SignInGuard.failures)
+    counted = await _bump(
+        ctx,
+        account,
+        (SignInGuard.failures < DISABLE_AT)
+        & (SignInGuard.wait_until.is_(None) | (SignInGuard.wait_until <= ctx.now)),
     )
     if counted is None:
         failures = await ctx.db.scalar(
@@ -82,19 +77,30 @@ async def _wait(ctx: RequestContext, account: UUID, failures: int) -> None:
     )
 
 
-async def count_failure(ctx: RequestContext, account: UUID) -> None:
-    counted = await ctx.db.scalar(
+async def _bump(
+    ctx: RequestContext, account: UUID, where: ColumnElement[bool] | None = None
+) -> int | None:
+    return await ctx.db.scalar(
         insert(SignInGuard)
         .values(id=uuid7(), tenant_id=ctx.tenant_id, account_id=account, failures=1)
         .on_conflict_do_update(
             index_elements=[SignInGuard.tenant_id, SignInGuard.account_id],
             set_={"failures": SignInGuard.failures + 1, "updated_at": func.now()},
+            where=where,
         )
         .returning(SignInGuard.failures)
     )
-    await _wait(ctx, account, counted or 0)
-    if counted == DISABLE_AT:
+
+
+async def note_disable(ctx: RequestContext, account: UUID, claimed: Claim) -> None:
+    if claimed.counter == "account" and claimed.failures == DISABLE_AT:
         await record(ctx, "password.disabled", account)
+
+
+async def count_failure(ctx: RequestContext, account: UUID) -> None:
+    counted = await _bump(ctx, account) or 0
+    await _wait(ctx, account, counted)
+    await note_disable(ctx, account, Claim("account", counted))
 
 
 async def give_back(

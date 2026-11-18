@@ -922,6 +922,14 @@ request never waits behind the nightly re-placement for longer than that.
   `payroll.claim_after_settlement` or the settlement is refused as stale and drafted again with the
   claim in it, also when the claim was approved before any settlement row existed. Drafting takes no
   lock, because approval recomputes the draft.
+- A settlement is approved or discarded while its month's run is approved. Approving or discarding
+  a settlement locks that month's run row first, then the settlement advisory lock and its row (the
+  order a claim decision uses), so the two never disagree about whether salary is paid in the run.
+  Two drafts for one person at once get one draft and one 409 from the unique index.
+- A day is claimed as both comp-off and overtime pay. Both claims take the person's
+  `attendance:<company>:<person>` advisory lock; a comp-off is refused (claim or approval) once the
+  day carries a live overtime claim, and a pay run leaves out overtime on a day already taken as an
+  approved comp-off, because `attendance` cannot read `leave`.
 
 ### The assignment engine
 
@@ -1986,7 +1994,9 @@ no-break space and the Unicode spaces by code point). A text field the schema tr
 Python's `str.strip()` also removes separators such as U+001F that the schema keeps, which turned
 a valid one-character name into an empty one the table refuses. oasdiff counts a value added to a
 response enum and a pattern added to a request field as breaking, so a published enum or field
-never grows that way: a new state is a new field. A candidate marked withdrawn (decision U3) is
+never grows that way: a new state is a new field. Work marks are stored as order events (`Logged.WORK_STARTED`,
+`WORK_STOPPED`) but left out of an order's published history, whose `EventKind` keeps its seven
+values; the work desk and time worked read them. A candidate marked withdrawn (decision U3) is
 closed out as `rejected`, with the reason, `left_stage` and reopening as for a rejection, and
 `withdrawn_at` and `withdrawn_by_id` set; the event history still records the move as
 `withdrawn`. Dates in `leave`, `attendance` and `recruitment` publish as plain `format: date`, as

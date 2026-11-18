@@ -20,6 +20,7 @@ from tests.reports.conftest import client, served, staff
 from tests.reports.test_reports import FULL, admin, deliver, relax, shift
 from titlecrm.core.context import UserActor
 from titlecrm.core.dependencies import Identity, identity
+from titlecrm.modules.orders import Stage
 from titlecrm.modules.reports import files, rules
 from titlecrm.modules.reports.rules import ExportFormat
 from titlecrm.modules.reports.schemas import ColumnKind, ReportColumn
@@ -130,7 +131,7 @@ def test_turnaround_and_on_time_by_client_and_product(
     only = http.get(f"{BASE}/turnaround", params={"client_id": mine["client_id"]}).json()
     assert [row[0] for row in only["rows"]] == ["MGR Client MGR"]
     stages = http.get(f"{BASE}/turnaround", params={"group": "stage"}).json()
-    assert [row[0] for row in stages["rows"]] == list(rules.STAGE_ORDER)
+    assert [row[0] for row in stages["rows"]] == list(Stage)
     assert http.get(f"{BASE}/turnaround", params={"group": "month"}).json()["code"] == (
         "reports.bad_group"
     )
@@ -325,23 +326,6 @@ async def test_an_xlsx_export_opens_as_a_workbook(
     assert cells[1][1:] == [1, 30]
 
 
-async def test_xlsx_falls_back_to_csv_with_a_note_without_openpyxl(
-    served: Served,
-    tenant: UUID,
-    owner: Engine,
-    company_engine: AsyncEngine,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setattr(files, "xlsx_available", lambda: False)
-    http = admin(served, tenant)
-    deliver(http, owner, seed(http), False)
-    status, content = await export_of(http, company_engine, "revenue", format="xlsx")
-    assert status["format"] == "csv"
-    assert status["filename"].endswith(".csv")
-    assert "CSV" in status["note"]
-    assert parsed(content)[0][0] == "Client"
-
-
 async def test_an_export_hides_money_and_respects_filters(
     served: Served, tenant: UUID, owner: Engine, company_engine: AsyncEngine
 ) -> None:
@@ -407,8 +391,7 @@ def test_export_requests_are_validated(served: Served, tenant: UUID) -> None:
 def test_spreadsheet_formulas_in_cells_are_neutralised() -> None:
     name = ReportColumn(key="staff", label="Staff", kind=ColumnKind.TEXT)
     made = files.render(ExportFormat.CSV, [name], [[" =HYPERLINK(1)"], ["Acme"], ["=SUM(A1)"]])
-    assert made[1].decode().split("\r\n")[1:4] == ["' =HYPERLINK(1)", "Acme", "'=SUM(A1)"]
-    assert files.render(ExportFormat.CSV, [], [])[0] is ExportFormat.CSV
+    assert made.decode().split("\r\n")[1:4] == ["' =HYPERLINK(1)", "Acme", "'=SUM(A1)"]
 
 
 async def test_downloading_an_export_is_logged(

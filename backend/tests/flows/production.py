@@ -6,7 +6,7 @@ from uuid import UUID
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import update
+from sqlalchemy import Engine, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from tests.assignment.conftest import Crew, acts, by_stage, seed
@@ -48,6 +48,7 @@ class Desk:
     engine: AsyncEngine
     crew: Crew
     lead: Someone
+    owner: Engine
     ids: dict[str, str]
 
     @property
@@ -63,9 +64,11 @@ class Desk:
 
 
 @pytest.fixture
-async def desk(served: Served, tenant: UUID, crew: Crew, company_engine: AsyncEngine) -> Desk:
+async def desk(
+    served: Served, tenant: UUID, crew: Crew, company_engine: AsyncEngine, owner: Engine
+) -> Desk:
     lead = await hire(company_engine, tenant, BuiltinRole.LEAD)
-    made = Desk(served, tenant, company_engine, crew, lead, {})
+    made = Desk(served, tenant, company_engine, crew, lead, owner, {})
     admin = crew.admin
     return replace(made, ids=seed(acts(served, tenant, *admin.capabilities, who=admin.account)))
 

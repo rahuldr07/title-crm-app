@@ -27,14 +27,19 @@ class Origin:
 ORIGIN: ContextVar[Origin | None] = ContextVar("titlecrm_origin", default=None)
 
 
-def client_address(scope: Scope) -> str | None:
-    host = (scope.get("client") or (None, 0))[0]
+def _address(host: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
     try:
-        address = ipaddress.ip_address(host) if host else None
+        address = ipaddress.ip_address(host)
     except ValueError:
         return None
     if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped is not None:
-        return str(address.ipv4_mapped)
+        return address.ipv4_mapped
+    return address
+
+
+def client_address(scope: Scope) -> str | None:
+    host = (scope.get("client") or (None, 0))[0]
+    address = _address(host) if host else None
     return None if address is None else str(address).split("%", maxsplit=1)[0]
 
 
@@ -128,12 +133,9 @@ class FloodLimitMiddleware:
 
 def client_key(scope: Scope) -> str:
     host = (scope.get("client") or ("unknown", 0))[0]
-    try:
-        address = ipaddress.ip_address(host)
-    except ValueError:
+    address = _address(host)
+    if address is None:
         return host
-    if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped is not None:
-        return str(address.ipv4_mapped)
     if isinstance(address, ipaddress.IPv6Address):
         return str(ipaddress.ip_network(f"{address}/64", strict=False))
     return str(address)

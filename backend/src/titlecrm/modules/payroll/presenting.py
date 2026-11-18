@@ -3,10 +3,11 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid7
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import NotFound
+from titlecrm.core.money import INR_RUPEE, ZERO
 from titlecrm.modules.payroll import loading
 from titlecrm.modules.payroll.loading import month_start, plan_scene, run_frames
 from titlecrm.modules.payroll.models import (
@@ -19,10 +20,10 @@ from titlecrm.modules.payroll.models import (
     Settlement,
     Structure,
 )
-from titlecrm.modules.payroll.rules import claims, files, views, words
+from titlecrm.modules.payroll.rules import claims, files, pay, views, words
 from titlecrm.modules.payroll.rules import rates as rate_rules
 from titlecrm.modules.payroll.rules.runs import RunStatus
-from titlecrm.modules.payroll.rules.tax import financial_year
+from titlecrm.modules.payroll.rules.tax import FIRST_MONTH, financial_year
 from titlecrm.modules.payroll.schemas import (
     CheckOut,
     ClaimOut,
@@ -38,8 +39,6 @@ from titlecrm.modules.payroll.schemas import (
     YearToDateOut,
 )
 from titlecrm.modules.staff import colleagues, payees
-
-ZERO = Decimal(0)
 
 WARNINGS = {
     "basic_lifted_to_wage_floor": "Basic was raised to half the pay for the Labour Code floor.",
@@ -108,14 +107,6 @@ def checks_of(plan: loading.Plan, banks: dict[UUID, bool]) -> list[CheckOut]:
     return out
 
 
-WARNINGS = {
-    "basic_lifted_to_wage_floor": "Basic was raised to half the pay for the Labour Code floor.",
-    "missing_punches": "Some days have an unpaired punch and were counted as worked.",
-    "no_salary_set": "No salary is set.",
-    "negative_net": "Deductions are more than the pay, so net pay is below zero.",
-}
-
-
 def summary_of(item: loading.Planned, slip_id: UUID | None, has_document: bool) -> SlipSummaryOut:
     return SlipSummaryOut(
         staff_member_id=item.payee.id,
@@ -139,13 +130,13 @@ async def bank_flags(ctx: RequestContext, ids: list[UUID]) -> dict[UUID, bool]:
 def due_date(month: date, day: int | None) -> date | None:
     if day is None:
         return None
-    following = loading.next_month(month)
+    following = pay.next_month(month)
     return following.replace(day=day)
 
 
 async def rate_rows_for(ctx: RequestContext, run: Run, frames: list[views.Frame]) -> dict[str, int]:
     rows = await loading.all_rates(ctx)
-    last = loading.last_of(month_start(run.period_month))
+    last = pay.last_day(month_start(run.period_month))
     state = (frames[0].inputs["settings"]["state"] if frames else None) or loading.HOME
     found = rate_rules.resolve(rows, last, state)
     if not isinstance(found, rate_rules.Rates):
@@ -158,15 +149,25 @@ async def rate_rows_for(ctx: RequestContext, run: Run, frames: list[views.Frame]
     }
 
 
-def year_to_date(rows: list[Payslip], upto: str) -> YearToDateOut:
-    first = f"{financial_year(month_start(upto)):04d}-04"
-    taken = [r for r in rows if first <= r.period_month <= upto]
+async def year_to_date(ctx: RequestContext, staff: UUID, upto: str) -> YearToDateOut:
+    first = f"{financial_year(month_start(upto)):04d}-{FIRST_MONTH:02d}"
+    total = (
+        await ctx.db.execute(
+            select(
+                func.coalesce(func.sum(Payslip.gross), ZERO),
+                func.coalesce(func.sum(Payslip.total_deductions), ZERO),
+                func.coalesce(func.sum(Payslip.net_pay), ZERO),
+                func.coalesce(func.sum(Payslip.tds), ZERO),
+                func.count(),
+            ).where(
+                Payslip.staff_member_id == staff,
+                Payslip.period_month >= first,
+                Payslip.period_month <= upto,
+            )
+        )
+    ).one()
     return YearToDateOut(
-        gross=sum((r.gross for r in taken), ZERO),
-        deductions=sum((r.total_deductions for r in taken), ZERO),
-        net=sum((r.net_pay for r in taken), ZERO),
-        tds=sum((r.tds for r in taken), ZERO),
-        months=len(taken),
+        gross=total[0], deductions=total[1], net=total[2], tds=total[3], months=total[4]
     )
 
 
@@ -194,14 +195,14 @@ def settlement_out(row: Settlement, name: str) -> SettlementOut:
 
 async def form_names(ctx: RequestContext, month: date) -> files.Names:
     rows = await loading.all_rates(ctx)
-    picked = rate_rules.pick(rows, rate_rules.TDS_NEW, loading.last_of(month))
+    picked = rate_rules.pick(rows, rate_rules.TDS_NEW, pay.last_day(month))
     if picked is None:
         return files.Names("392", "Form 138", "Form 130")
     s = picked.settings
     return files.Names(str(s["section"]), str(s["return_form"]), str(s["certificate_form"]))
 
 
-def rate_out(row: Rate, today: date | None = None) -> RateOut:
+def rate_out(row: Rate) -> RateOut:
     return RateOut(
         id=row.id,
         kind=row.kind,
@@ -300,14 +301,6 @@ async def slip_frames(ctx: RequestContext, run: Run) -> list[tuple[Payslip | Non
 async def payslip_view(
     ctx: RequestContext, run: Run, staff: UUID, row: Payslip | None, frame: views.Frame
 ) -> PayslipOut:
-    history = list(
-        await ctx.db.scalars(
-            select(Payslip).where(Payslip.staff_member_id == staff).order_by(Payslip.period_month)
-        )
-    )
-    shown = [r for r in history if r.id != (row.id if row else None)]
-    if row is not None:
-        shown.append(row)
     o, s = frame.outputs, frame.statutory
     has_document = (
         row is not None
@@ -334,11 +327,11 @@ async def payslip_view(
         total_deductions=money(frame, "totals", "deductions"),
         reimbursed=money(frame, "totals", "reimbursed"),
         net=net,
-        net_in_words=words.in_words(int(net.to_integral_value(rounding="ROUND_HALF_UP"))),
+        net_in_words=words.in_words(int(INR_RUPEE(net))),
         structure=o["structure"],
         statutory=s,
         inputs=frame.inputs if row is not None else None,
-        year_to_date=year_to_date(shown, run.period_month),
+        year_to_date=await year_to_date(ctx, staff, run.period_month),
         has_document=has_document,
         warnings=list(o.get("warnings", [])),
         occurred_at=row.occurred_at if row else None,

@@ -3,16 +3,20 @@ from datetime import date
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 
 from titlecrm.core.context import RequestContext
+from titlecrm.core.database import get_or_404
 from titlecrm.core.dates import local_date, zone
 from titlecrm.core.errors import NotFound
+from titlecrm.core.money import ZERO
 from titlecrm.modules.company import staff_zone
 from titlecrm.modules.petty_cash import rules
 from titlecrm.modules.petty_cash.models import Box, Count, Entry
 from titlecrm.modules.petty_cash.schemas import BoxOut, CountOut, LedgerRowOut
-from titlecrm.modules.staff import colleagues, member_of_account
+from titlecrm.modules.staff import colleagues, names_of_accounts
+
+SIGNED = case((Entry.kind == rules.EntryKind.CREDIT, Entry.amount), else_=-Entry.amount)
 
 
 async def today_in(ctx: RequestContext) -> date:
@@ -20,13 +24,8 @@ async def today_in(ctx: RequestContext) -> date:
 
 
 async def box_or_404(ctx: RequestContext, box_id: UUID, lock: bool = False) -> Box:
-    query = select(Box).where(Box.id == box_id)
-    if lock:
-        query = query.with_for_update()
-    found = await ctx.db.scalar(query)
-    if found is None:
-        raise NotFound("petty_cash.not_found", "There is no such petty-cash box.")
-    return found
+    missing = NotFound("petty_cash.not_found", "There is no such petty-cash box.")
+    return await get_or_404(ctx, Box, box_id, missing, lock=lock)
 
 
 def line_of(row: Entry) -> rules.Line:
@@ -41,15 +40,10 @@ async def entries_of(ctx: RequestContext, box_id: UUID) -> list[Entry]:
 
 
 async def held(ctx: RequestContext, box_id: UUID) -> Decimal:
-    rows = await ctx.db.execute(
-        select(Entry.kind, func.coalesce(func.sum(Entry.amount), 0))
-        .where(Entry.box_id == box_id)
-        .group_by(Entry.kind)
+    found = await ctx.db.scalar(
+        select(func.coalesce(func.sum(SIGNED), 0)).where(Entry.box_id == box_id)
     )
-    totals = dict(rows.tuples().all())
-    return Decimal(totals.get(rules.EntryKind.CREDIT, 0)) - Decimal(
-        totals.get(rules.EntryKind.DEBIT, 0)
-    )
+    return Decimal(found or 0)
 
 
 async def last_count(ctx: RequestContext, box_id: UUID) -> Count | None:
@@ -59,29 +53,42 @@ async def last_count(ctx: RequestContext, box_id: UUID) -> Count | None:
 
 
 async def counter_names(ctx: RequestContext, accounts: Collection[UUID | None]) -> dict[UUID, str]:
-    members: dict[UUID, UUID] = {}
-    for account in {a for a in accounts if a is not None}:
-        member = await member_of_account(ctx, account)
-        if member is not None:
-            members[account] = member
-    if not members:
-        return {}
-    names = {c.id: c.full_name for c in await colleagues(ctx, set(members.values()))}
-    return {account: names[member] for account, member in members.items() if member in names}
+    wanted = {a for a in accounts if a is not None}
+    return await names_of_accounts(ctx, wanted) if wanted else {}
 
 
 async def box_outs(ctx: RequestContext, boxes: Sequence[Box]) -> list[BoxOut]:
-    today = await today_in(ctx)
     zone_ = zone(await staff_zone(ctx))
+    today = local_date(ctx.now, zone_)
+    ids = [box.id for box in boxes]
     names = {
         c.id: c.full_name for c in await colleagues(ctx, {b.custodian_staff_id for b in boxes})
     }
-    lasts = {box.id: await last_count(ctx, box.id) for box in boxes}
-    counters = await counter_names(ctx, [c.counted_by_id for c in lasts.values() if c])
+    lasts = {
+        c.box_id: c
+        for c in await ctx.db.scalars(
+            select(Count)
+            .where(Count.box_id.in_(ids))
+            .order_by(Count.box_id, Count.counted_at.desc())
+            .distinct(Count.box_id)
+        )
+    }
+    counters = await counter_names(ctx, [c.counted_by_id for c in lasts.values()])
+    unvouched = (Entry.kind == rules.EntryKind.DEBIT) & ~Entry.receipt
+    figures = {
+        box_id: (Decimal(total), missing)
+        for box_id, total, missing in (
+            await ctx.db.execute(
+                select(Entry.box_id, func.sum(SIGNED), func.count().filter(unvouched))
+                .where(Entry.box_id.in_(ids))
+                .group_by(Entry.box_id)
+            )
+        ).tuples()
+    }
     shown: list[BoxOut] = []
     for box in boxes:
-        lines = [line_of(e) for e in await entries_of(ctx, box.id)]
-        last = lasts[box.id]
+        balance, missing = figures.get(box.id, (ZERO, 0))
+        last = lasts.get(box.id)
         counted_on = local_date(last.counted_at, zone_) if last else None
         shown.append(
             BoxOut(
@@ -92,13 +99,13 @@ async def box_outs(ctx: RequestContext, boxes: Sequence[Box]) -> list[BoxOut]:
                 float_amount=box.float_amount,
                 entry_limit=box.entry_limit,
                 count_every_days=box.count_every_days,
-                balance=rules.balance(lines),
+                balance=balance,
                 last_counted_on=counted_on,
                 last_counted_by_name=(
                     counters.get(last.counted_by_id) if last and last.counted_by_id else None
                 ),
                 count_due=rules.count_due(counted_on, today, box.count_every_days),
-                unvouched=len(rules.unvouched(lines)),
+                unvouched=missing,
                 retired=box.retired_at is not None,
             )
         )

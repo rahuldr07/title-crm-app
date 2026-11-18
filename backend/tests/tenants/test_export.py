@@ -1,9 +1,10 @@
+import asyncio
 import hashlib
 import io
 import json
 import zipfile
 from collections.abc import Iterator
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from typing import cast
 from uuid import UUID, uuid7
 
@@ -23,8 +24,10 @@ from tests.tenants.conftest import enrolled, sign_in
 from titlecrm.core.context import RequestContext, Scope, SystemActor, UserActor
 from titlecrm.core.database import transaction
 from titlecrm.core.dependencies import identity
+from titlecrm.core.errors import Problem
 from titlecrm.modules.tenants import archive, rules
 from titlecrm.modules.tenants import jobs as tenant_jobs
+from titlecrm.modules.tenants import service as tenant_service
 
 BASE = "/api/platform"
 OWN = "/api/company/exports"
@@ -238,6 +241,33 @@ async def test_a_queue_of_waiting_exports_is_capped(
     assert len(listed) == rules.PENDING_MOST
     cursor = {"before_at": listed[0]["requested_at"], "before_id": listed[0]["id"], "limit": 1}
     assert company_app.get(OWN, params=cursor).json() == listed[1:2]
+
+
+@pytest.mark.concurrency
+async def test_simultaneous_export_requests_stay_within_the_cap(
+    company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    who = await person(company_engine, tenant)
+    asking = RequestContext(
+        scope=Scope.TENANT,
+        actor=UserActor(who),
+        tenant_id=tenant,
+        capabilities=frozenset({"company.export"}),
+        stepped_up_at=datetime.now(UTC),
+    )
+    barrier = asyncio.Barrier(rules.PENDING_MOST + 1)
+
+    async def ask() -> str:
+        try:
+            async with transaction(company_engine, asking) as ctx:
+                await barrier.wait()
+                await tenant_service.request_company_export(ctx)
+        except Problem as refusal:
+            return refusal.code
+        return "queued"
+
+    outcomes = await asyncio.gather(*(ask() for _ in range(rules.PENDING_MOST + 1)))
+    assert sorted(outcomes) == ["queued"] * rules.PENDING_MOST + ["tenants.too_many_waiting"]
 
 
 async def test_a_platform_operator_exports_a_company_and_only_they_can_download_it(

@@ -1,13 +1,15 @@
 from collections.abc import Awaitable, Callable, Collection
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Any
 from uuid import UUID, uuid7
 
-from sqlalchemy import delete, func, select, text
+from sqlalchemy import delete, func, insert, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from titlecrm.core.catalogue import OWNER_GRANTS, TEMPLATES, PermissionScope
 from titlecrm.core.context import RequestContext
+from titlecrm.core.database import advisory_lock, get_or_404
 from titlecrm.core.errors import Conflict, NotFound, refused
 from titlecrm.core.jobs import app, defer
 from titlecrm.core.security import record
@@ -23,12 +25,13 @@ from titlecrm.modules.permissions.models import (
     RoleGrant,
     RoleMember,
 )
+from titlecrm.modules.permissions.queries import _effective as effective
 from titlecrm.modules.permissions.queries import capabilities_of
 from titlecrm.modules.permissions.rules import Access, Change, Impact
 
-LOCK = text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))")
 ROLES_MANAGE = "roles.manage"
 NOTICE = "notifications.role_expired"
+LOCKED = "permissions.locked"
 ACCESS_CHANGED = (
     "Your own access changed while this was being saved; reload the page and try again."
 )
@@ -60,24 +63,15 @@ class Seat:
 
 
 async def lock(ctx: RequestContext) -> None:
-    await ctx.db.execute(LOCK, {"key": f"permissions:{ctx.tenant_id}"})
+    if ctx.db.info.get(LOCKED):
+        return
+    await advisory_lock(ctx, f"permissions:{ctx.tenant_id}")
+    ctx.db.info[LOCKED] = True
     if ctx.access_version is None or ctx.user_id is None:
         return
     names = {role.id: role.name for role in ctx.roles}
     if (await capabilities_of(ctx, names)).version != ctx.access_version:
         raise Conflict("permissions.access_changed", ACCESS_CHANGED)
-
-
-async def effective(ctx: RequestContext) -> Effective:
-    rows = await ctx.db.execute(
-        select(
-            EFFECTIVE_GRANTS.c.account_id, EFFECTIVE_GRANTS.c.permission, EFFECTIVE_GRANTS.c.scope
-        )
-    )
-    found: Effective = {}
-    for account, permission, scope in rows.tuples():
-        found.setdefault(account, {})[permission] = PermissionScope(scope)
-    return found
 
 
 async def owners(ctx: RequestContext) -> int:
@@ -96,10 +90,24 @@ async def exempt(ctx: RequestContext) -> Access:
     return TEMPLATES[template].grants if template in TEMPLATES else {}
 
 
+async def get_role(ctx: RequestContext, role: UUID) -> Role:
+    return await get_or_404(
+        ctx, Role, role, NotFound("permissions.role_not_found", "There is no such role.")
+    )
+
+
+async def insert_event(ctx: RequestContext, reason: str, detail: dict[str, Any]) -> UUID:
+    event = uuid7()
+    await ctx.db.execute(
+        insert(PermissionEvent).values(
+            id=event, tenant_id=ctx.tenant_id, actor_id=ctx.user_id, reason=reason, detail=detail
+        )
+    )
+    return event
+
+
 async def role_access(ctx: RequestContext, role: UUID) -> dict[str, PermissionScope]:
-    found = await ctx.db.get(Role, role)
-    if found is None:
-        raise NotFound("permissions.role_not_found", "There is no such role.")
+    found = await get_role(ctx, role)
     if found.is_owner:
         return dict(OWNER_GRANTS)
     rows = await ctx.db.execute(
@@ -136,9 +144,7 @@ async def guarded(
 
 
 async def describe_role(ctx: RequestContext, role: UUID) -> RoleRef:
-    found = await ctx.db.get(Role, role)
-    if found is None:
-        raise NotFound("permissions.role_not_found", "There is no such role.")
+    found = await get_role(ctx, role)
     return RoleRef(
         found.id,
         found.name,
@@ -321,20 +327,13 @@ async def log_department_move(
     removed: Collection[UUID],
     reason: str,
 ) -> None:
-    event = uuid7()
     moved = {
         "account_id": str(account),
         "added": sorted(str(item) for item in added),
         "removed": sorted(str(item) for item in removed),
     }
-    await ctx.db.execute(
-        pg_insert(PermissionEvent).values(
-            id=event,
-            tenant_id=ctx.tenant_id,
-            actor_id=ctx.user_id,
-            reason=reason,
-            detail={"change": {"departments": moved}, "gained": [], "lost": []},
-        )
+    event = await insert_event(
+        ctx, reason, {"change": {"departments": moved}, "gained": [], "lost": []}
     )
     await record(ctx, "permissions.department_moved", ctx.user_id, {"event": str(event), **moved})
 
@@ -357,20 +356,10 @@ async def expire_due(ctx: RequestContext) -> int:
             "ends_at": ends_at.isoformat(),
             "given_by": str(given_by) if given_by else None,
         }
-        event = uuid7()
-        await ctx.db.execute(
-            pg_insert(PermissionEvent).values(
-                id=event,
-                tenant_id=ctx.tenant_id,
-                actor_id=None,
-                reason="The second role reached its end date",
-                detail={
-                    "change": {"role_expired": expired},
-                    "roles": [str(role)],
-                    "gained": [],
-                    "lost": [],
-                },
-            )
+        event = await insert_event(
+            ctx,
+            "The second role reached its end date",
+            {"change": {"role_expired": expired}, "roles": [str(role)], "gained": [], "lost": []},
         )
         await record(ctx, "permissions.role_expired", account, {"event": str(event), **expired})
         if NOTICE in app.tasks:

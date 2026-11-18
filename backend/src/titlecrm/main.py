@@ -69,7 +69,7 @@ SECRET_LENGTH = 32
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     configured = settings()
-    if configured.environment in {"staging", "production"}:
+    if configured.deployed:
         crypto.master()
         missing = [
             name
@@ -97,7 +97,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                 " a trailing /"
             )
             raise RuntimeError(f"{', '.join(missing)} {detail}")
-    configure_logging(json=configured.environment in {"staging", "production"})
+    configure_logging(json=configured.deployed)
     dsn = configured.sentry_dsn
     traced = configure_sentry(dsn.get_secret_value() if dsn else None, configured.environment)
     engine = create_engine(configured.database_url.get_secret_value())

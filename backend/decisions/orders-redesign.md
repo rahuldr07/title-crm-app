@@ -18,5 +18,5 @@ Rulings made while building (`.superpowers/sdd/orders-redesign/progress.md`):
 
 - A lead holding `quality.rate` gets Rate and pass, so a move on is never held for a rating nobody can give.
 - `CostOut.billable` stays a required yes/no for everyone (non-breaking contract); amounts were already open.
-- Order alerts (past due, waits, send backs) reuse the `order_breached` notification kind, so one mute covers them (open decision 77).
-- A lead (`orders.move`) still sends work back without a reason; the reason is required of stage holders only (open decision 76).
+- Order alerts (past due, waits, send backs) reuse the `order_breached` notification kind, so one mute covers them (open decision 79).
+- A lead (`orders.move`) still sends work back without a reason; the reason is required of stage holders only (open decision 78).

@@ -1,9 +1,11 @@
-from collections.abc import Mapping
+from collections.abc import AsyncIterator, Mapping
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, TypedDict
 from uuid import UUID, uuid7
 
-from sqlalchemy import delete, insert, select, update
+from pydantic import TypeAdapter
+from sqlalchemy import delete, func, insert, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
 
@@ -24,8 +26,10 @@ from titlecrm.modules.permissions.membership import (
     Seat,
     describe_role,
     effective,
+    get_role,
     guarded,
     held,
+    insert_event,
     lock,
     owner_role,
     place,
@@ -33,9 +37,9 @@ from titlecrm.modules.permissions.membership import (
     seats_of,
 )
 from titlecrm.modules.permissions.models import (
+    BuiltinRole,
     Capability,
     GrantEffect,
-    PermissionEvent,
     Role,
     RoleGrant,
     RoleMember,
@@ -79,13 +83,26 @@ def _changes(found: tuple[Change, ...]) -> list[AccessChangeOut]:
     return sorted(rows, key=lambda row: (not row.sensitive, str(row.account_id), row.permission))
 
 
-def _detail(outcome: Outcome) -> dict[str, list[dict[str, Any]]]:
+class Impacts(TypedDict):
+    gains: list[AccessChangeOut]
+    losses: list[AccessChangeOut]
+    narrowings: list[AccessChangeOut]
+
+
+def _impact(outcome: Outcome) -> Impacts:
     found = outcome.impact
-    return {
-        "gains": [row.model_dump(mode="json") for row in _changes(found.gained)],
-        "losses": [row.model_dump(mode="json") for row in _changes(found.lost)],
-        "narrowings": [row.model_dump(mode="json") for row in _changes(found.narrowed)],
-    }
+    return Impacts(
+        gains=_changes(found.gained),
+        losses=_changes(found.lost),
+        narrowings=_changes(found.narrowed),
+    )
+
+
+def _detail(outcome: Outcome) -> dict[str, list[dict[str, Any]]]:
+    return IMPACTS.dump_python(_impact(outcome), mode="json")
+
+
+IMPACTS = TypeAdapter(Impacts)
 
 
 def _legacy(outcome: Outcome) -> tuple[list[HeldOut], list[HeldOut]]:
@@ -108,7 +125,6 @@ class Entry:
 
 
 async def _event(ctx: RequestContext, entry: Entry, outcome: Outcome | None) -> UUID:
-    event = uuid7()
     detail: dict[str, Any] = {
         "change": entry.change,
         "roles": sorted({str(role) for role in entry.roles}),
@@ -122,15 +138,7 @@ async def _event(ctx: RequestContext, entry: Entry, outcome: Outcome | None) -> 
             "lost": [row.model_dump(mode="json") for row in lost],
             **_detail(outcome),
         }
-    await ctx.db.execute(
-        insert(PermissionEvent).values(
-            id=event,
-            tenant_id=ctx.tenant_id,
-            actor_id=ctx.user_id,
-            reason=entry.reason,
-            detail=detail,
-        )
-    )
+    event = await insert_event(ctx, entry.reason, detail)
     counts = (
         {}
         if outcome is None
@@ -176,16 +184,31 @@ def _own_reach(
 
 async def _write_grants(ctx: RequestContext, role: UUID, grants: Mapping[str, str]) -> None:
     await ctx.db.execute(delete(RoleGrant).where(RoleGrant.role_id == role))
-    for permission, scope in grants.items():
+    if grants:
         await ctx.db.execute(
             insert(RoleGrant).values(
-                id=uuid7(),
-                tenant_id=ctx.tenant_id,
-                role_id=role,
-                permission=permission,
-                scope=scope,
+                [
+                    {
+                        "id": uuid7(),
+                        "tenant_id": ctx.tenant_id,
+                        "role_id": role,
+                        "permission": permission,
+                        "scope": scope,
+                    }
+                    for permission, scope in grants.items()
+                ]
             )
         )
+
+
+@asynccontextmanager
+async def _known(detail: str) -> AsyncIterator[None]:
+    try:
+        yield
+    except IntegrityError as error:
+        if getattr(error.orig, "sqlstate", None) == "23503":
+            raise NotFound("permissions.unknown_subject", detail) from error
+        raise
 
 
 async def preview_change(
@@ -194,13 +217,7 @@ async def preview_change(
     ctx.require("permissions.manage")
     found = await _trial(ctx, change, keep=False)
     gained, lost = _legacy(found)
-    return PermissionImpactPreview(
-        gained=gained,
-        lost=lost,
-        gains=_changes(found.impact.gained),
-        losses=_changes(found.impact.lost),
-        narrowings=_changes(found.impact.narrowed),
-    )
+    return PermissionImpactPreview(gained=gained, lost=lost, **_impact(found))
 
 
 async def change_permissions(
@@ -219,14 +236,7 @@ async def change_permissions(
         found,
     )
     gained, lost = _legacy(found)
-    return PermissionChangeOut(
-        event_id=event,
-        gained=gained,
-        lost=lost,
-        gains=_changes(found.impact.gained),
-        losses=_changes(found.impact.lost),
-        narrowings=_changes(found.impact.narrowed),
-    )
+    return PermissionChangeOut(event_id=event, gained=gained, lost=lost, **_impact(found))
 
 
 async def _trial(ctx: RequestContext, change: PermissionChangeCreate, *, keep: bool) -> Outcome:
@@ -272,7 +282,7 @@ async def _trial(ctx: RequestContext, change: PermissionChangeCreate, *, keep: b
     await lock(ctx)
     mine = (await effective(ctx)).get(ctx.user_id) if ctx.user_id else None
     if mine is None or not rules.covers(mine, "roles.manage", "company"):
-        raise Forbidden("permissions.missing", "This needs the permissions.manage permission.")
+        raise Forbidden("permissions.missing", "This needs the roles.manage permission.")
     edited = sorted({edit.subject_id for edit in change.grants})
     was = {role: await role_access(ctx, role) for role in edited}
 
@@ -281,14 +291,8 @@ async def _trial(ctx: RequestContext, change: PermissionChangeCreate, *, keep: b
         for role in edited:
             _own_reach(ctx, role, was[role], await role_access(ctx, role))
 
-    try:
+    async with _known("A role or person in this change does not exist."):
         return await guarded(ctx, apply, keep=keep)
-    except IntegrityError as error:
-        if getattr(error.orig, "sqlstate", None) == "23503":
-            raise NotFound(
-                "permissions.unknown_subject", "A role or person in this change does not exist."
-            ) from error
-        raise
 
 
 async def _apply(ctx: RequestContext, change: PermissionChangeCreate) -> None:
@@ -429,9 +433,7 @@ async def create_role(ctx: RequestContext, body: RoleCreate) -> RoleOut:
 async def change_role(ctx: RequestContext, role: UUID, body: RoleUpdate) -> RoleOut:
     ctx.require("permissions.manage")
     await lock(ctx)
-    found = await ctx.db.get(Role, role)
-    if found is None:
-        raise NotFound("permissions.role_not_found", "There is no such role.")
+    found = await get_role(ctx, role)
     grants = None
     reason = None
     if body.grants is not None:
@@ -475,22 +477,14 @@ async def preview_role(ctx: RequestContext, body: RolePreviewCreate) -> AccessIm
     grants = _validated(body.grants)
     if body.role_id is None:
         return AccessImpactPreview(holders=0, gains=[], losses=[], narrowings=[])
-    found = await ctx.db.get(Role, body.role_id)
-    if found is None:
-        raise NotFound("permissions.role_not_found", "There is no such role.")
-    if found.is_owner:
+    if (await get_role(ctx, body.role_id)).is_owner:
         raise Conflict("permissions.owner_fixed", OWNER_FIXED)
     role = body.role_id
-    holders = len(
-        list(await ctx.db.scalars(select(RoleMember.id).where(RoleMember.role_id == role, LIVE)))
-    )
+    holders = (
+        await ctx.db.execute(select(func.count()).where(RoleMember.role_id == role, LIVE))
+    ).scalar_one()
     outcome = await guarded(ctx, lambda: _write_grants(ctx, role, grants), keep=False)
-    return AccessImpactPreview(
-        holders=holders,
-        gains=_changes(outcome.impact.gained),
-        losses=_changes(outcome.impact.lost),
-        narrowings=_changes(outcome.impact.narrowed),
-    )
+    return AccessImpactPreview(holders=holders, **_impact(outcome))
 
 
 async def remove_role(ctx: RequestContext, role: UUID, body: RoleRemove | None = None) -> None:
@@ -499,24 +493,19 @@ async def remove_role(ctx: RequestContext, role: UUID, body: RoleRemove | None =
     wanted = body or RoleRemove()
     await ctx.set_command("permissions.remove_role", wanted.reason)
     await lock(ctx)
-    found = await ctx.db.get(Role, role)
-    if found is None:
-        raise NotFound("permissions.role_not_found", "There is no such role.")
-    described = await describe_role(ctx, role)
-    if described.is_owner or described.is_default:
+    found = await get_role(ctx, role)
+    if found.is_owner or found.key is BuiltinRole.STAFF:
         raise Conflict(
             "permissions.built_in_role",
             f"{found.name} is one of the roles every company needs, so it cannot be removed.",
         )
-    members = list(
-        (
-            await ctx.db.execute(
-                select(RoleMember.id, RoleMember.account_id, RoleMember.is_primary).where(
-                    RoleMember.role_id == role
-                )
+    members = (
+        await ctx.db.execute(
+            select(RoleMember.id, RoleMember.account_id, RoleMember.is_primary).where(
+                RoleMember.role_id == role
             )
-        ).all()
-    )
+        )
+    ).all()
     target = wanted.move_to
     if members and target is None:
         raise Invalid(
@@ -593,12 +582,8 @@ async def _placed(
     seats = [Seat(body.role_id, True, None)]
     if body.second_role_id is not None:
         seats.append(Seat(body.second_role_id, False, body.second_ends_at))
-    try:
+    async with _known("There is no such person."):
         return await place(ctx, account, seats, keep=keep), seats
-    except IntegrityError as error:
-        if getattr(error.orig, "sqlstate", None) == "23503":
-            raise NotFound("permissions.unknown_subject", "There is no such person.") from error
-        raise
 
 
 async def _memberships(ctx: RequestContext, seats: list[Seat]) -> list[MembershipOut]:
@@ -627,12 +612,7 @@ async def preview_access(
 ) -> AccessImpactPreview:
     ctx.require("permissions.manage")
     outcome, _ = await _placed(ctx, account, body, keep=False)
-    return AccessImpactPreview(
-        holders=1,
-        gains=_changes(outcome.impact.gained),
-        losses=_changes(outcome.impact.lost),
-        narrowings=_changes(outcome.impact.narrowed),
-    )
+    return AccessImpactPreview(holders=1, **_impact(outcome))
 
 
 async def change_access(ctx: RequestContext, account: UUID, body: AccessCreate) -> AccessOut:
@@ -653,7 +633,5 @@ async def change_access(ctx: RequestContext, account: UUID, body: AccessCreate) 
     return AccessOut(
         event_id=event,
         memberships=await _memberships(ctx, seats),
-        gains=_changes(outcome.impact.gained),
-        losses=_changes(outcome.impact.lost),
-        narrowings=_changes(outcome.impact.narrowed),
+        **_impact(outcome),
     )

@@ -20,7 +20,7 @@ from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import local_date, zone
 from titlecrm.core.errors import Invalid, NotFound
 from titlecrm.core.export import defuse
-from titlecrm.core.orm import paged
+from titlecrm.core.orm import contains, paged
 from titlecrm.modules.auth import active_account_emails
 from titlecrm.modules.clients import clients_named
 from titlecrm.modules.company import staff_zone
@@ -69,7 +69,7 @@ async def _matching(ctx: RequestContext, wanted: LeadExportFilter) -> Select[tup
     if wanted.owner_id is not None:
         query = query.where(Lead.owner_id == wanted.owner_id)
     if wanted.q is not None:
-        like = f"%{_escape(wanted.q)}%"
+        like = contains(wanted.q)
         contact = (
             select(LeadContact.id)
             .where(
@@ -148,7 +148,7 @@ async def duplicates(ctx: RequestContext, wanted: DuplicateFilter) -> Duplicates
     named: list[DuplicateClientOut] = []
     words = rules.name_words(wanted.company_name or "")
     if wanted.company_name and words:
-        like = f"%{_escape(words[0])}%"
+        like = contains(words[0])
         rows = await ctx.db.scalars(
             visible_leads(ctx)
             .where(Lead.company_name.ilike(like, escape="\\"))
@@ -199,16 +199,11 @@ async def pipeline(ctx: RequestContext) -> list[PipelineOut]:
     priced = "pricing" in ctx.capabilities
     return [
         PipelineOut(
-            status=status,
-            count=held.get(status.value, (0, None))[0],
-            value=(held.get(status.value, (0, None))[1] or Decimal("0.00")) if priced else None,
+            status=status, count=count, value=(value or Decimal("0.00")) if priced else None
         )
         for status in Status
+        for count, value in [held.get(status.value, (0, None))]
     ]
-
-
-def _escape(text: str) -> str:
-    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
 async def lead(ctx: RequestContext, lead_id: UUID) -> LeadDetail:

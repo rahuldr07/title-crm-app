@@ -1,4 +1,4 @@
-from collections.abc import Sequence
+from collections.abc import Callable, Coroutine, Sequence
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
@@ -17,11 +17,12 @@ from sqlalchemy import (
 from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import local_date, start_of_day, zone
 from titlecrm.core.errors import Forbidden, refused
+from titlecrm.core.money import ZERO
 from titlecrm.core.refusal import Refusal
 from titlecrm.modules.auth.models import Account
 from titlecrm.modules.clients.models import Client, Product
 from titlecrm.modules.company import staff_zone
-from titlecrm.modules.orders import CANCELED, SENT, visible_order_ids
+from titlecrm.modules.orders import CANCELED, SENT, Stage, visible_order_ids
 from titlecrm.modules.orders.models import Order, OrderRating, OrderStage
 from titlecrm.modules.reports import rules
 from titlecrm.modules.reports.rules import Grouping, ReportKind
@@ -87,16 +88,19 @@ class Scope:
         return [self.first + timedelta(days=i) for i in range((self.last - self.first).days + 1)]
 
 
-def totals(columns: Sequence[ReportColumn], rows: list[Row], label: str = "Total") -> Row:
-    found: Row = [label]
+def totals(
+    columns: Sequence[ReportColumn], rows: list[Row], **derived: Callable[[dict[str, Cell]], Cell]
+) -> Row:
+    found: dict[str, Cell] = {columns[0].key: "Total"}
     for index, spec in enumerate(columns[1:], start=1):
         if spec.kind is ColumnKind.COUNT:
-            found.append(sum(int(row[index] or 0) for row in rows))
+            found[spec.key] = sum(int(row[index] or 0) for row in rows)
         elif spec.kind is ColumnKind.MONEY:
-            found.append(money(sum((Decimal(str(row[index] or 0)) for row in rows), Decimal(0))))
+            found[spec.key] = money(sum((Decimal(str(row[index] or 0)) for row in rows), ZERO))
         else:
-            found.append(None)
-    return found
+            found[spec.key] = None
+    found |= {key: make(found) for key, make in derived.items()}
+    return [found[spec.key] for spec in columns]
 
 
 async def received_delivered(scope: Scope) -> Built:
@@ -193,14 +197,15 @@ async def turnaround(scope: Scope, group: Grouping) -> Built:
                 late,
                 rules.on_time_bps(count, late),
                 rules.hours(avg_taken),
-                None
-                if avg_promise is None
-                else str(Decimal(avg_promise).quantize(Decimal("0.01"))),
+                rules.rounded(avg_promise),
             ]
         )
     columns = timing_columns(column("name", "Client" if by_client else "Product", ColumnKind.TEXT))
-    total = totals(columns, rows)
-    total[3] = rules.on_time_bps(int(total[1] or 0), int(total[2] or 0))
+    total = totals(
+        columns,
+        rows,
+        on_time_bps=lambda t: rules.on_time_bps(int(t["delivered"] or 0), int(t["late"] or 0)),
+    )
     return columns, rows, total
 
 
@@ -229,9 +234,9 @@ async def turnaround_by_stage(scope: Scope) -> Built:
         column("avg_hours", "Average hours taken", ColumnKind.HOURS),
     ]
     rows: list[Row] = []
-    for stage in rules.STAGE_ORDER:
-        count, avg = by_stage.get(stage, (0, None))
-        rows.append([stage, count, rules.hours(avg)])
+    for stage in Stage:
+        count, avg = by_stage.get(stage.value, (0, None))
+        rows.append([stage.value, count, rules.hours(avg)])
     return columns, rows, totals(columns, rows)
 
 
@@ -268,9 +273,7 @@ async def productivity(scope: Scope) -> Built:
     rows: list[Row] = [
         [name, stages, orders, rules.hours(avg)] for name, stages, orders, avg in found.tuples()
     ]
-    total = totals(columns, rows)
-    total[2] = None
-    return columns, rows, total
+    return columns, rows, totals(columns, rows, orders=lambda _: None)
 
 
 async def quality(scope: Scope, group: Grouping) -> Built:
@@ -307,10 +310,10 @@ async def quality(scope: Scope, group: Grouping) -> Built:
             [
                 label,
                 count,
-                rules.average(Decimal(accuracy), 1),
-                rules.average(Decimal(completeness), 1),
-                rules.average(Decimal(fmt), 1),
-                rules.average(Decimal(score), 1),
+                rules.rounded(accuracy),
+                rules.rounded(completeness),
+                rules.rounded(fmt),
+                rules.rounded(score),
                 defects,
                 rules.share_bps(defects, count),
             ]
@@ -325,8 +328,11 @@ async def quality(scope: Scope, group: Grouping) -> Built:
         column("defects", "Defects"),
         column("defect_bps", "Defect rate", ColumnKind.BPS),
     ]
-    total = totals(columns, rows)
-    total[7] = rules.share_bps(int(total[6] or 0), int(total[1] or 0))
+    total = totals(
+        columns,
+        rows,
+        defect_bps=lambda t: rules.share_bps(int(t["defects"] or 0), int(t["ratings"] or 0)),
+    )
     return columns, rows, total
 
 
@@ -453,20 +459,16 @@ async def sla_breaches(scope: Scope) -> Built:
 
 
 async def build(scope: Scope, kind: ReportKind, group: Grouping) -> Built:
-    if kind is ReportKind.TURNAROUND:
-        return await turnaround(scope, group)
-    if kind is ReportKind.QUALITY:
-        return await quality(scope, group)
-    if kind is ReportKind.REVENUE:
-        return await revenue(scope, group)
-    plain = {
-        ReportKind.PRODUCTIVITY: productivity,
-        ReportKind.SLA_BREACHES: sla_breaches,
-        ReportKind.RECEIVED_DELIVERED: received_delivered,
+    makers: dict[ReportKind, Callable[[], Coroutine[Any, Any, Built]]] = {
+        ReportKind.TURNAROUND: lambda: turnaround(scope, group),
+        ReportKind.QUALITY: lambda: quality(scope, group),
+        ReportKind.REVENUE: lambda: revenue(scope, group),
+        ReportKind.PRODUCTIVITY: lambda: productivity(scope),
+        ReportKind.SLA_BREACHES: lambda: sla_breaches(scope),
+        ReportKind.RECEIVED_DELIVERED: lambda: received_delivered(scope),
+        ReportKind.AGING: lambda: aging(scope, "pricing" in scope.ctx.capabilities),
     }
-    if kind in plain:
-        return await plain[kind](scope)
-    return await aging(scope, "pricing" in scope.ctx.capabilities)
+    return await makers[kind]()
 
 
 async def scoped(ctx: RequestContext, first: date, last: date, wanted: ReportFilter) -> Scope:
