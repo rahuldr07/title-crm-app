@@ -13,6 +13,8 @@
   --font-weight-normal: var(--weight-regular);
   --font-weight-medium: var(--weight-medium);
   --font-weight-semibold: var(--weight-semibold);
+  --font-weight-bold: var(--weight-bold);
+  --font-weight-extrabold: var(--weight-extrabold);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -124,7 +126,13 @@
   --shadow-lg: var(--shadow-lg);
   --shadow-xl: var(--shadow-xl);
   --shadow-ring: var(--focus-ring-input);
+  --shadow-float: var(--shadow-float);
+  --shadow-modal: var(--shadow-modal);
   --radius-xs: var(--radius-xs);
+  --radius-ctl: var(--radius-ctl);
+  --radius-card: var(--radius-card);
+  --radius-sheet: var(--radius-sheet);
+  --radius-dialog: var(--radius-dialog);
   --radius-sm: var(--radius-sm);
   --radius-md: var(--radius-md);
   --radius-lg: var(--radius-lg);
@@ -136,12 +144,13 @@
   --text-xs: var(--text-xs);
   --text-13: var(--text-13);
   --text-sm: var(--text-sm);
+  --text-15: var(--text-15);
   --text-base: var(--text-base);
   --text-lg: var(--text-lg);
   --text-xl: var(--text-xl);
-  --text-3xl: var(--text-3xl);
-  --text-display: var(--text-display);
   --text-page: var(--text-page);
+  --text-title: var(--text-title);
+  --text-fig: var(--text-fig);
 }
 
 @layer base {
@@ -428,7 +437,7 @@ main[tabindex='-1']:focus-visible {
 .si-welcome {
   margin: 14px 0 6px;
   text-align: center;
-  font-size: var(--text-display);
+  font-size: var(--text-title);
   font-weight: 700;
   letter-spacing: -0.025em;
   color: var(--foreground);

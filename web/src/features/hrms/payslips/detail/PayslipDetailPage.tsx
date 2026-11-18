@@ -180,7 +180,7 @@ function SeedPayslipDetail() {
           </div>
           <div className="text-right">
             <div className="tf-muted text-13">Net pay</div>
-            <div className="font-mono tabular-nums whitespace-nowrap text-display font-bold">{inr2(s.net)}</div>
+            <div className="font-mono tabular-nums whitespace-nowrap text-title font-bold">{inr2(s.net)}</div>
           </div>
         </Inline>
 

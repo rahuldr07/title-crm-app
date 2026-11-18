@@ -232,7 +232,7 @@ export function PersonOverview({
         <Card padded>
           <Label>Capacity</Label>
           <Inline align="baseline" gap={8} className="mt-2 mb-2.5 mx-0">
-            <b className="font-mono tabular-nums text-display">
+            <b className="font-mono tabular-nums text-title">
               {work.load}
             </b>
             <span>of {work.cap} today</span>

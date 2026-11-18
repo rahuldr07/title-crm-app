@@ -234,7 +234,7 @@
 .tf-panel--now:not([data-look="classic"] *) { background: var(--hero); border-color: transparent; color: var(--hero-foreground); --ring: var(--hero-ring); }
 .tf-now { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
 .tf-now__main { display: grid; gap: var(--space-1); min-width: 0; flex: 1 1 18rem; }
-.tf-now__order:not([data-look="classic"] *) { font-size: var(--text-3xl); font-weight: var(--weight-bold); }
+.tf-now__order:not([data-look="classic"] *) { font-size: var(--text-title); font-weight: var(--weight-bold); }
 .tf-now__facts { display: flex; flex-wrap: wrap; gap: var(--space-5); margin: 0; }
 .tf-now__facts dt:not([data-look="classic"] *) { color: var(--hero-soft); font-size: var(--text-sm); }
 .tf-now__facts dd { margin: 0; font-weight: var(--weight-semibold); }
@@ -470,7 +470,7 @@ a.tf-kpi:hover, button.tf-kpi:hover { border-color: color-mix(in oklab, var(--pr
 .tf-kpis--strip:not([data-look="classic"] *) { grid-auto-columns: minmax(0, 1fr); background: var(--card); color: var(--foreground); border-radius: var(--radius-xl); overflow: hidden; }
 .tf-kpis--strip .tf-kpi:not([data-look="classic"] *) { border: 0; border-radius: 0; background: transparent; box-shadow: inset 1px 0 0 var(--border); padding: var(--space-4) var(--space-4) var(--space-3); }
 .tf-kpis--strip .tf-kpi:first-child:not([data-look="classic"] *) { box-shadow: none; }
-.tf-kpis--strip .tf-metric__value:not([data-look="classic"] *) { font: var(--weight-extrabold) var(--text-3xl)/1.1 var(--font-heading); letter-spacing: var(--tracking-tight); }
+.tf-kpis--strip .tf-metric__value:not([data-look="classic"] *) { font: var(--weight-extrabold) var(--text-title)/1.1 var(--font-heading); letter-spacing: var(--tracking-tight); }
 .tf-kpis--strip .tf-kpi--bad:not([data-look="classic"] *) { background: var(--tone-danger-fill); }
 .tf-kpis--strip .tf-kpi--bad .tf-metric__value:not([data-look="classic"] *) { color: var(--destructive-strong); }
 .tf-kpis--strip .tf-kpi--warn:not([data-look="classic"] *) { background: transparent; }
@@ -508,7 +508,7 @@ a.tf-kpi:hover, button.tf-kpi:hover { border-color: color-mix(in oklab, var(--pr
 .tf-table tbody tr.is-late > td:not([data-look="classic"] *) { background: var(--late-surface); }
 .tf-cards__item.is-late:not([data-look="classic"] *) { background: var(--late-surface); }
 :is(.tf-table tbody tr.is-waiting > td, .tf-cards__item.is-waiting):not([data-look="classic"] *) { background: color-mix(in oklab, var(--muted) 60%, var(--card)); }
-.tf-table--compact td { height: 2.5rem; padding-block: var(--space-1-5); }
+.tf-table--compact td, [data-density="compact"] .tf-table:not([data-look="classic"] *) td { height: 2.5rem; padding-block: var(--space-1-5); }
 .tf-sort { display: inline-flex; align-items: center; min-height: 1.5rem; gap: var(--space-1); border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; }
 .tf-sort svg { width: 0.75rem; height: 0.75rem; }
 th[aria-sort="ascending"] .tf-sort, th[aria-sort="descending"] .tf-sort { color: inherit; font-weight: var(--weight-bold); }
@@ -895,7 +895,7 @@ html:has(.tf-bottomnav):has(.tf-savebar) { scroll-padding-bottom: calc(9.5rem + 
 @media (max-width: 639.98px) { .tf-savebar:not([data-look="classic"] *) { flex-wrap: nowrap; min-height: 3rem; padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4); } .tf-savebar > :first-child { min-width: 0; } .tf-savebar > .tf-btn { flex: none; } .tf-alert__below { grid-column: 1 / -1; } }
 .tf-work { display: grid; gap: var(--space-3); }
 .tf-work__timer { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); }
-.tf-work__time { font: var(--weight-extrabold) var(--text-3xl)/1.1 var(--font-heading); font-variant-numeric: tabular-nums; letter-spacing: var(--tracking-tight); }
+.tf-work__time { font: var(--weight-extrabold) var(--text-title)/1.1 var(--font-heading); font-variant-numeric: tabular-nums; letter-spacing: var(--tracking-tight); }
 .tf-work__since { display: inline-flex; align-items: center; gap: var(--space-1-5); font-size: var(--text-sm); font-weight: var(--weight-semibold); }
 .tf-work__since[data-on]::before { content: ""; flex: none; width: 0.5rem; height: 0.5rem; border-radius: 50%; }
 .tf-work__since[data-on]:not([data-look="classic"] *)::before { background: var(--success); }

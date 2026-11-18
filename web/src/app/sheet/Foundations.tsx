@@ -75,8 +75,8 @@ export function TypeScale() {
   return (
     <Section id="type" n="02" title="Type" intro="Manrope for everything you read, IBM Plex Mono for anything you compare: money, counts, order numbers, dates and times.">
       <div>
-        {row('33 · display', <span style={{ font: 'var(--weight-extrabold) var(--text-display)/1.1 var(--font-heading)', letterSpacing: 'var(--tracking-display)' }}>Sign-in headline</span>)}
-        {row('30 · metric', <span className="gal-mono" style={{ font: 'var(--weight-extrabold) var(--text-3xl)/1.1 var(--font-heading)' }}>90.1%</span>)}
+        {row('32 · display', <span style={{ font: 'var(--weight-extrabold) var(--text-title)/1.1 var(--font-heading)', letterSpacing: 'var(--tracking-display)' }}>Sign-in headline</span>)}
+        {row('32 · metric', <span className="gal-mono" style={{ font: 'var(--weight-extrabold) var(--text-title)/1.1 var(--font-heading)' }}>90.1%</span>)}
         {row('24 · page title', <span style={{ font: 'var(--weight-extrabold) var(--text-page)/1.2 var(--font-heading)' }}>Orders</span>)}
         {row('18 · section', <span style={{ font: 'var(--weight-bold) var(--text-lg)/1.3 var(--font-heading)' }}>Past due, needs attention first</span>)}
         {row('16 · card title', <span style={{ font: 'var(--weight-semibold) var(--text-base)/1.3 var(--font-heading)' }}>Stage checkpoints</span>)}

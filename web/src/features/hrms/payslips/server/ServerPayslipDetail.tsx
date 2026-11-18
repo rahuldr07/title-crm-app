@@ -98,7 +98,7 @@ export function ServerPayslipDetail() {
           </div>
           <div className="text-right">
             <div className="tf-muted text-13">Net pay</div>
-            <div className="font-mono tabular-nums whitespace-nowrap text-display font-bold">{rupees(p.net)}</div>
+            <div className="font-mono tabular-nums whitespace-nowrap text-title font-bold">{rupees(p.net)}</div>
           </div>
         </Inline>
 

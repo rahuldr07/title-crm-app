@@ -52,7 +52,7 @@ export function YourQualityCard({
       ) : rated.length && qavg !== null ? (
         <>
           <div className="mt-1 mb-3">
-            <div className="font-mono text-3xl font-semibold tabular-nums">
+            <div className="font-mono text-title font-semibold tabular-nums">
               {qavg.toFixed(2)} <span className="text-base font-medium">of 5</span>
             </div>
             <Inline gap={8} className="mt-1 text-13">
