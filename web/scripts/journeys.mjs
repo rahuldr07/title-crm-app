@@ -208,7 +208,7 @@ const admin = async () => {
     (await due.isVisible()) && (await client.isVisible()) && (await main.getByRole('combobox', { name: 'With', exact: true }).isVisible()) && (await main.getByRole('combobox', { name: 'More filters', exact: true }).isVisible()),
   )
   await due.click()
-  await page.getByRole('option', { name: /^Late/ }).click()
+  await page.getByRole('option', { name: /^Late\b/ }).click()
   await page.getByRole('button', { name: /^Show \d+ orders?$/ }).click()
   const lateTag = main.getByRole('button', { name: 'Remove Due: Late' })
   await expect('a chosen option shows as a removable tag', async () => await lateTag.isVisible())
