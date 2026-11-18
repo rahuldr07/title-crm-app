@@ -1,5 +1,6 @@
 import { useSearch } from '@tanstack/react-router'
 import { useSession } from '@/domain/auth/SessionProvider'
+import { mayVisit } from '@/domain/auth/permissions'
 import { needsALook, overCheckpoint, teamCounts, teamView, timeSummary } from '@/domain/orders/desk'
 import type { DeskPerson } from '@/domain/orders/desk.api'
 import { stageLabel } from '@/domain/orders/orders.map'
@@ -14,13 +15,14 @@ import { Chip } from '@/shared/ui/Chip'
 import { DataTable } from '@/shared/ui/DataTable'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { PageHead } from '@/shared/ui/PageHead'
+import { RequireCap } from '@/shared/ui/RequireCap'
 import { TabPanel, Tabs } from '@/shared/ui/Tabs'
 import { personCell } from '@/shared/ui/WorkDesk'
 import { labelOf, TEAM_VIEWS, teamState, teamTitle, viewOf } from './team'
 
 const ago = (at: string, now: Date) => spanText(Math.abs(now.getTime() - new Date(at).getTime()))
 
-export default function TeamPage() {
+function TeamPage() {
   const { account, authState } = useSession()
   const desk = useDesk()
   const time = useTimeWorked({ since: istDay(wallNow()) })
@@ -136,4 +138,9 @@ export default function TeamPage() {
       </TabPanel>
     </>
   )
+}
+
+export default function TeamRoute() {
+  const { me } = useSession()
+  return mayVisit(me, 'team') ? <TeamPage /> : <RequireCap cap="assign" words="assign work or check a stage">{null}</RequireCap>
 }

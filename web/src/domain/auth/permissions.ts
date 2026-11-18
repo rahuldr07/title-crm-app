@@ -124,14 +124,14 @@ export function grantRefusal(actor: Actor, was: readonly string[], next: readonl
 export const staffRefusal = (actor: Actor): string | null =>
   refusal(actor, STAFF_CAPABILITY, 'Changing staff records, roles or departments')
 
-export function visibleNav(person: Person | undefined, team = false): NavGroup[] {
+export function visibleNav(person: Person | undefined): NavGroup[] {
   const has = (k: string) => can(person, k)
   return NAV.map((g) => ({
     ...g,
     t: g.t.map((item) => (item[1] === 'attend' && !has('attendance.view') ? (['My attendance', item[1], item[2]] as typeof item) : item)).filter((item) => {
       const route = item[1]
       if (route === 'attend') return true
-      if (route === 'team') return team
+      if (route === 'team') return mayVisit(person, route)
       if (route === 'mywork') return !has('all') || !!person?.dep.length
       if (route === 'myperf') return !!person?.dep.length
       if (route === 'mypay') return !has('pricing')
@@ -144,15 +144,19 @@ export function visibleNav(person: Person | undefined, team = false): NavGroup[]
 
 export const routeNeeds = (route: string): string | null => NAVPERM[route] ?? null
 
-export function visitable(has: (capability: string) => boolean, route: string): boolean {
+const checksAStage = (person: Person | undefined): boolean =>
+  !!person && (serverFor(person) ? can(person, 'quality.rate') : person.dep.some((n) => companyStore.get().depts.some((d) => d.n === n && d.qc)))
+
+export function visitable(has: (capability: string) => boolean, route: string, checks = () => has('quality.rate')): boolean {
   if (route === 'dash') return has('all')
+  if (route === 'team') return has('assign') || (has('qc') && checks())
   if (route === 'attend') return true
   const need = routeNeeds(route)
   return !need || has(need)
 }
 
 export const mayVisit = (person: Person | undefined, route: string): boolean =>
-  visitable((k) => can(person, k), route)
+  visitable((k) => can(person, k), route, () => checksAStage(person))
 
 export const decidesOwn = (parties: readonly string[], deciderId: string): boolean =>
   parties.includes(deciderId)

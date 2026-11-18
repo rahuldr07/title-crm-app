@@ -65,9 +65,11 @@ describe('navigation reflects capability', () => {
     expect(routesIn(LEAD).length).toBeGreaterThan(routesIn(STAFF_SEARCH).length)
   })
 
-  it('shows Team only when the desk returns someone to follow', () => {
-    expect(routesIn(LEAD)).not.toContain('team')
-    expect(visibleNav(LEAD, true).flatMap((g) => g.t.map((t) => t[1]))).toContain('team')
+  it('shows Team to whoever assigns work or checks a stage', () => {
+    expect(routesIn(ADMIN)).toContain('team')
+    expect(routesIn(LEAD)).toContain('team')
+    expect(routesIn(STAFF_QC)).toContain('team')
+    expect(routesIn(STAFF_SEARCH)).not.toContain('team')
   })
 
   it('payroll, invoicing and petty cash need pricing', () => {

@@ -1,6 +1,5 @@
 import { useRef, type RefObject } from 'react'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { useTeamOthers } from '@/domain/orders/useDesk'
 import { useGo } from '@/shared/hooks/useGo'
 import { Palette, type PaletteGroup } from '@/shared/ui/Palette'
 import { useConfirm } from '@/shared/ui/Confirm'
@@ -27,7 +26,6 @@ export default function SearchPalette({
   const resetNext = useRef(false)
   const who = { server: !!account, resettable: PERSISTS, switchable: DEMO_IDENTITY }
   const shown = useRef<PaletteGroup[]>([])
-  const team = useTeamOthers()
 
   return (
     <Palette
@@ -36,7 +34,7 @@ export default function SearchPalette({
       title="Search"
       label={`Search ${searchScope(me)}`}
       placeholder={`Search ${searchScope(me)}, or pick an action`}
-      groups={(search) => (shown.current = paletteGroups(me, search, who, team.length > 0))}
+      groups={(search) => (shown.current = paletteGroups(me, search, who))}
       onPick={(key) => {
         rememberPick(shown.current.flatMap((g) => g.items).find((i) => i.key === key))
         const action = actionOf(key)

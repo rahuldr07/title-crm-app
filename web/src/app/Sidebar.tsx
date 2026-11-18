@@ -45,7 +45,7 @@ export function Sidebar({
   const { openModal, closeModal } = useUi()
   const navigate = useGo()
 
-  const groups = withoutBar(visibleNav(me, others.length > 0), hide ?? [])
+  const groups = withoutBar(visibleNav(me), hide ?? [])
   const nav = useRef<HTMLElement>(null)
 
   useEffect(() => {
