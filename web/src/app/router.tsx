@@ -1,4 +1,4 @@
-import { ordersSearch } from '@/features/production/orders/ordersView'
+import { ordersSearch } from '@/features/production/orders/ordersSearch'
 import {
   createRootRoute,
   createRoute,

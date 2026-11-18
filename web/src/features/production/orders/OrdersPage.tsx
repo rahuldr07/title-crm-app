@@ -33,7 +33,8 @@ import { OrdersBoard } from './OrdersBoard'
 import { OrdersFilterBar } from './OrdersFilterBar'
 import { ProductCode } from './ProductCode'
 import { orderSignals, signalText, stageLine, toneOf, withOf } from './orderRows'
-import { FACET_KEY, filtersOf, joinList, listOf, rememberOrdersView, sameSearch, savedSearch, sortOrders, type OrdersView } from './ordersView'
+import { FACET_KEY, filtersOf, joinList, listOf, rememberOrdersView, sameSearch, savedSearch, sortOrders } from './ordersView'
+import type { OrdersView } from './ordersSearch'
 
 const SAVED = 'saved:'
 const BOARDLESS: readonly string[] = ['delivered', 'finished']

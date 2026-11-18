@@ -19,7 +19,7 @@ is live.
   and backups wait on it. Per-task status: `backend/TASKS.md`.
 - Front end: the foundations and component rebuild are done; generated API types and the move of
   the remaining screens onto the backend (D1–D5) are not started. Per-task status: `TASKS.md`.
-- Initial JS is at 246.0 of 260 KB and CSS at 26.8 of 40 KB (the owner lifted the CSS cap on 11 Nov).
+- Initial JS is at 248.8 of 260 KB and CSS at 28.4 of 40 KB (the owner lifted the CSS cap on 11 Nov).
 
 ## Recent work (local commits, not pushed)
 

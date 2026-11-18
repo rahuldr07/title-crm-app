@@ -10,7 +10,8 @@ import { FilterBar, type FilterTag } from '@/shared/ui/FilterBar'
 import { dropView, saveView } from '@/shared/ui/tablePrefs'
 import { useUi } from '@/shared/ui/UiProvider'
 import { SIGNALS } from './orderRows'
-import { FACET_KEY, SORTS, joinList, savedSearch, type OrdersView } from './ordersView'
+import { FACET_KEY, SORTS, joinList, savedSearch } from './ordersView'
+import type { OrdersView } from './ordersSearch'
 
 const OUT: readonly Facet[] = ['due', 'with', 'client']
 const MORE: readonly Facet[] = ['signal', 'product', 'tier', 'county', 'state']
