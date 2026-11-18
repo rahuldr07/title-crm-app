@@ -269,6 +269,39 @@
 
 @layer design {
 @font-face {
+  font-family: 'Google Sans Flex';
+  src: url('./fonts/GoogleSansFlex-Variable.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Roboto Mono';
+  src: url('./fonts/RobotoMono-Variable.woff2') format('woff2');
+  font-weight: 400 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Roboto Mono';
+  src: url('./fonts/IBMPlexMono-400-Rupee.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+20B9;
+}
+@font-face {
+  font-family: 'Roboto Mono';
+  src: url('./fonts/IBMPlexMono-500-Rupee.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+  unicode-range: U+20B9;
+}
+@font-face {
+  font-family: 'Roboto Mono';
+  src: url('./fonts/IBMPlexMono-600-Rupee.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+  unicode-range: U+20B9;
+}
+@font-face {
   font-family: 'Manrope';
   src: url('./fonts/Manrope-Variable.woff2') format('woff2');
   font-weight: 200 800;
@@ -321,6 +354,22 @@
   unicode-range: U+20B9;
 }
 
+@font-face {
+  font-family: 'Google Sans Flex Fallback';
+  src: local('Arial'), local('Helvetica');
+  ascent-override: 96.35%;
+  descent-override: 28.53%;
+  line-gap-override: 0%;
+  size-adjust: 100.26%;
+}
+@font-face {
+  font-family: 'Roboto Mono Fallback';
+  src: local('Courier New'), local('Courier');
+  ascent-override: 104.79%;
+  descent-override: 27.1%;
+  line-gap-override: 0%;
+  size-adjust: 100%;
+}
 @font-face {
   font-family: 'Manrope Fallback';
   src: local('Arial'), local('Helvetica');

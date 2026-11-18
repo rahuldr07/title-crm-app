@@ -501,9 +501,9 @@
 :root {
   --field-h: 2.625rem;
 
-  --font-sans: "Manrope", "Manrope Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Google Sans Flex", "Google Sans Flex Fallback", ui-sans-serif, system-ui, sans-serif;
   --font-heading: var(--font-sans);
-  --font-mono: "IBM Plex Mono", "IBM Plex Mono Fallback", ui-monospace, monospace;
+  --font-mono: "Roboto Mono", "Roboto Mono Fallback", ui-monospace, monospace;
 
   --ts: 1;
   --text-xs: calc(0.75rem * var(--ts));

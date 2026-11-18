@@ -664,7 +664,7 @@ The kit and the screens are not restyled here. They keep reading their old names
 9. A person's old table density (`titlecrm.tables`) is not migrated.
 10. The Appearance page ships without the mockup's Sample card until step 2.
 11. Baseline figures (Task 1): CSS ___ KB, initial JS ___ KB. Final (Task 8): CSS ___ KB, initial JS ___ KB.
-12. Fallback metrics (Task 4): ___
+12. Fallback metrics (Task 4): Google Sans Flex Fallback ascent 96.35%, descent 28.53%, line gap 0%, size-adjust 100.26%; Roboto Mono Fallback ascent 104.79%, descent 27.1%, line gap 0%, size-adjust 100%. Google Sans Flex is fixed at `opsz=18` (82 KB without it, 31 KB with). Roboto Mono has no `U+20B9`; its rupee is the IBM Plex Mono `-Rupee` subsets under the `Roboto Mono` name.
 
 ## Cross-plan rulings
 

@@ -1,3 +1,5 @@
+Google Sans Flex: Copyright 2015 The Google Sans Flex Authors (https://github.com/googlefonts/googlesans-flex)
+Roboto Mono: Copyright 2015 The Roboto Mono Project Authors (https://github.com/googlefonts/robotomono)
 Manrope: Copyright 2018 The Manrope Project Authors (https://github.com/sharanda/manrope)
 IBM Plex Mono: Copyright 2017 IBM Corp. with Reserved Font Name "Plex" (https://github.com/IBM/plex)
 
