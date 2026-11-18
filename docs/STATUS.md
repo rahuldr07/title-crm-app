@@ -27,6 +27,8 @@ is live.
   report was rebuilt before the navy work (372be7f and others: no Which order head, new Preview with
   Schedule A and B, print button); at 2183509, before the navy work, it matches today's branch in 7 of 8
   and the eighth differs by 41 pixels of 2 levels in the phone top bar, so the navy work did not change it.
+- 18 Nov (ui-redesign): step 0 backend fixes landed: cancel and reopen on a waiting order, the
+  nobody-available alert by department members, and the 0066-0070 constraint validation split into 0071.
 - 18 Nov (committed on navy-redesign, not pushed): the orders redesign and the configurable
   workflow, plans `.superpowers/archive/plans/orders-redesign.md` and
   `configurable-workflow.md`; decisions in `backend/decisions/orders-redesign.md` and
