@@ -26,6 +26,7 @@ KINDS = (
     " 'courier', 'other'"
 )
 PAID_HOW = "'company_card', 'petty_cash', 'own_money'"
+RECORDER = f"fk_{TABLE}_tenant_id_recorded_by_id_accounts"
 CATALOGUE = sa.table(
     "permission_catalogue",
     sa.column("key", sa.Text()),
@@ -55,7 +56,6 @@ def add_check(name: str, expression: str) -> None:
     op.execute(
         f"ALTER TABLE {TABLE} ADD CONSTRAINT ck_{TABLE}_{name} CHECK ({expression}) NOT VALID"
     )
-    op.execute(f"ALTER TABLE {TABLE} VALIDATE CONSTRAINT ck_{TABLE}_{name}")
 
 
 def columns() -> None:
@@ -71,12 +71,10 @@ def columns() -> None:
     op.add_column(TABLE, sa.Column("recorded_by_id", sa.Uuid(), nullable=True))
     add_check("kind", f"kind IN ({KINDS})")
     add_check("paid_how", f"paid_how IN ({PAID_HOW})")
-    key = f"fk_{TABLE}_tenant_id_recorded_by_id_accounts"
     op.execute(
-        f"ALTER TABLE {TABLE} ADD CONSTRAINT {key} FOREIGN KEY (tenant_id, recorded_by_id)"
+        f"ALTER TABLE {TABLE} ADD CONSTRAINT {RECORDER} FOREIGN KEY (tenant_id, recorded_by_id)"
         " REFERENCES accounts (tenant_id, id) NOT VALID"
     )
-    op.execute(f"ALTER TABLE {TABLE} VALIDATE CONSTRAINT {key}")
 
 
 def permission() -> None:
@@ -124,6 +122,10 @@ def permission() -> None:
 def upgrade() -> None:
     columns()
     permission()
+    with op.get_context().autocommit_block():
+        pass
+    for name in (f"ck_{TABLE}_kind", f"ck_{TABLE}_paid_how", RECORDER):
+        op.execute(f"ALTER TABLE {TABLE} VALIDATE CONSTRAINT {name}")
 
 
 def downgrade() -> None:

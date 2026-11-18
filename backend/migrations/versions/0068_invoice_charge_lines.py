@@ -19,9 +19,11 @@ def upgrade() -> None:
         f"ALTER TABLE {LINES} ADD CONSTRAINT {COST_KEY} FOREIGN KEY (tenant_id, cost_id)"
         f" REFERENCES {COSTS} (tenant_id, id) NOT VALID"
     )
-    op.execute(f"ALTER TABLE {LINES} VALIDATE CONSTRAINT {COST_KEY}")
     op.create_index(UNIQUE, LINES, ["tenant_id", "cost_id"], unique=True)
     op.create_index(RECORDER, COSTS, ["tenant_id", "recorded_by_id"])
+    with op.get_context().autocommit_block():
+        pass
+    op.execute(f"ALTER TABLE {LINES} VALIDATE CONSTRAINT {COST_KEY}")
 
 
 def downgrade() -> None:
