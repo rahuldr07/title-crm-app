@@ -11,11 +11,17 @@ type StepAction = {
   label: string
   why: string | null
   primary?: true
+  codes?: readonly string[]
 }
 export type NextStep = { kind: StepKind; stage: Stage | null; title: string; line: string; actions: StepAction[] }
 export type Viewer = { id: string; caps: ReadonlySet<string> }
+type WaitWho = 'holder' | 'department'
+export type WaitGrid = Readonly<Partial<Record<string, Readonly<Partial<Record<string, WaitWho>>>>>>
 export type StepContext = {
   names?: ReadonlyMap<string, string>
+  waits?: WaitGrid
+  works?: ReadonlySet<string>
+  scale?: readonly string[]
   ratingRequired?: boolean
   rated?: Partial<Record<'search' | 'typing', { score: number; by: string }>>
   deliveredBy?: string
@@ -32,7 +38,9 @@ const WAITING: Readonly<Record<string, string>> = {
   eff_date: 'Eff Date',
   clarification: 'Clarification',
 }
-const FEE_APPROVAL = 'fee_approval'
+const FIVE_BY_HOLDER: Readonly<Record<string, WaitWho>> = Object.fromEntries(Object.keys(WAITING).map((c) => [c, 'holder' as const]))
+export const WAITS: WaitGrid = { search: FIVE_BY_HOLDER, search_qc: FIVE_BY_HOLDER }
+export const SCALE: readonly string[] = ['Critical', 'Non critical', 'MIS', 'Average', 'Good']
 const NEW_YORK = 'America/New_York'
 
 const stageOf = (code: string): Stage | null => STAGES.find((s) => s === stageOfStatus(code)) ?? null
@@ -45,6 +53,21 @@ const act = (key: StepAction['key'], label: string, why: string | null = null, p
   ...(primary ? { primary: true as const } : {}),
 })
 
+const waitAct = (label: string, codes: readonly string[]): StepAction => ({ ...act('wait', label), codes })
+
+function waitCodes(stage: Stage, v: Viewer, ctx: StepContext, holds: boolean): string[] {
+  const codes = Object.keys(WAITING)
+  if (v.caps.has('orders.move')) return codes
+  const cells = ctx.waits?.[stage] ?? {}
+  const works = !!ctx.works?.has(stage)
+  return codes.filter((c) => (holds && cells[c] === 'holder') || (works && cells[c] === 'department'))
+}
+
+const waitOffer = (stage: Stage, v: Viewer, ctx: StepContext, holds: boolean): StepAction[] => {
+  const codes = waitCodes(stage, v, ctx, holds)
+  return codes.length ? [waitAct('Move to waiting', codes)] : []
+}
+
 const nameOf = (ctx: StepContext, id: string | null | undefined, row?: ServerStage): string | null =>
   (id ? ctx.names?.get(id) : null) ?? row?.assigneeName ?? null
 
@@ -55,7 +78,8 @@ function ratingLine(o: Order, ctx: StepContext): string {
   return workedStages(o)
     .map((s) => {
       const r = ctx.rated?.[s]
-      return r ? `${TITLE[s]} rated ${r.score.toFixed(1)} by ${r.by}` : `${TITLE[s]} is not rated yet`
+      const word = r ? (ctx.scale ?? SCALE)[r.score - 1] : undefined
+      return r ? `${TITLE[s]} rated ${r.score}${word ? ` (${word})` : ''} by ${r.by}` : `${TITLE[s]} is not rated yet`
     })
     .join(' · ')
 }
@@ -79,13 +103,13 @@ const workingLine = (since: Date): string => `Working since ${istClock(since)} $
 
 const joinLine = (...parts: string[]): string => parts.filter(Boolean).join(' · ')
 
-function workActions(o: Order, stage: Stage, v: Viewer, nextTitle: string): StepAction[] {
+function workActions(o: Order, stage: Stage, v: Viewer, ctx: StepContext, nextTitle: string): StepAction[] {
   const choice = workChoice(o, stage, v.id)
   const working = !!choice.since
   const finish = act('finish', `Finish & pass on to ${nextTitle}`, null, working)
   return [
     ...(working ? [finish, act('pause', 'Pause')] : [act('start', 'Start work', choice.why, true), finish]),
-    ...(v.caps.has('orders.move') ? [act('wait', 'Move to waiting')] : []),
+    ...waitOffer(stage, v, ctx, true),
   ]
 }
 
@@ -98,7 +122,7 @@ function holderStep(o: Order, stage: Stage, v: Viewer, ctx: StepContext): NextSt
   if (checked) return rateStep(o, stage, checked, v, ctx, line)
   if (stage === 'rts') {
     const sendWhy = unratedWhy(o, ctx)
-    const waitAction = v.caps.has('orders.move') ? [act('wait', 'Move to waiting')] : []
+    const waitAction = waitOffer(stage, v, ctx, true)
     const working = !!since
     const actions =
       code === 'upload'
@@ -112,7 +136,7 @@ function holderStep(o: Order, stage: Stage, v: Viewer, ctx: StepContext): NextSt
     return { kind: 'deliver', stage, title: 'Your stage: RTS', line: ratingLine(o, ctx) || line, actions }
   }
   const next = nextOf(stage)
-  return { kind: 'work', stage, title: `Your stage: ${TITLE[stage]}`, line, actions: workActions(o, stage, v, next ? TITLE[next] : 'the next stage') }
+  return { kind: 'work', stage, title: `Your stage: ${TITLE[stage]}`, line, actions: workActions(o, stage, v, ctx, next ? TITLE[next] : 'the next stage') }
 }
 
 function rateStep(o: Order, stage: Stage, checked: 'search' | 'typing', v: Viewer, ctx: StepContext, line: string): NextStep {
@@ -132,7 +156,7 @@ function rateStep(o: Order, stage: Stage, checked: 'search' | 'typing', v: Viewe
   if (v.caps.has('orders.move')) actions.push(act('send-back', `Send back to ${TITLE[checked]}`))
   const choice = workChoice(o, stage, v.id)
   actions.push(choice.since ? act('pause', 'Pause') : act('start', 'Start work', choice.why))
-  if (v.caps.has('orders.move')) actions.push(act('wait', 'Move to waiting'))
+  actions.push(...waitOffer(stage, v, ctx, true))
   return { kind: 'rate', stage, title, line, actions }
 }
 
@@ -143,13 +167,14 @@ function waitingStep(o: Order, v: Viewer, ctx: StepContext): NextStep {
   const row = from ? rowOf(o, from) : undefined
   const holds = !!row && row.assignee === v.id
   const lead = v.caps.has('orders.move')
-  const feeHold = code === FEE_APPROVAL
   const back = from ? TITLE[from] : 'the order'
+  const allowed = from ? waitCodes(from, v, ctx, holds) : []
+  const others = allowed.filter((c) => c !== code)
   const actions: StepAction[] =
-    holds && !feeHold && lead
-      ? [act('resume', `It is in: resume ${back}`, null, true)]
+    holds && (lead || allowed.includes(code))
+      ? [act('resume', `It is in: resume ${back}`, null, true), ...(others.length ? [waitAct('Switch waiting status', others)] : [])]
       : lead
-        ? [act('resume', feeHold ? 'Take off Fee Approval' : 'Take off waiting', null, true), act('move-to', 'Move to…')]
+        ? [act('resume', 'Take off waiting', null, true), act('move-to', 'Move to…')]
         : []
   const who = nameOf(ctx, row?.assignee, row)
   return {
@@ -192,7 +217,7 @@ function viewStep(o: Order, stage: Stage | null, v: Viewer, now: Date, ctx: Step
   const head = stage ? TITLE[stage] : 'This order'
   const state = who ? `${head} is with ${who}${since ? `, working ${spanText(now.getTime() - since.getTime())}` : ''}` : `${head} has nobody yet`
   const reach = mine ? ` It reaches you at ${TITLE[mine]}.` : ''
-  return { kind: 'view', stage, title: '', line: `View only. ${state}.${reach}`, actions: [] }
+  return { kind: 'view', stage, title: '', line: `View only. ${state}.${reach}`, actions: stage ? waitOffer(stage, v, ctx, false) : [] }
 }
 
 export function nextStep(order: Order, viewer: Viewer, now: Date, ctx: StepContext = {}): NextStep {

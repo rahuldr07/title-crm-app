@@ -1,102 +1,7 @@
 import { fmtDT } from '@/shared/lib/format'
 import { describe, expect, it } from 'vitest'
-import type { Order, ServerStage } from '@/data/types'
-import { nextStep, type NextStep, type Viewer } from '@/domain/orders/nextStep'
-
-const SATHYA = 'acc-sathya'
-const JP = 'acc-jp'
-const PAVAN = 'acc-pavan'
-const DAMODARAN = 'acc-damodaran'
-const GOWTHAMI = 'acc-gowthami'
-const LEAD = 'acc-lead'
-const OTHER = 'acc-other'
-
-const NAMES = new Map([
-  [SATHYA, 'Sathya Moorthy'],
-  [JP, 'JP Ramesh'],
-  [PAVAN, 'Pavan Kumar'],
-  [DAMODARAN, 'Damodaran M'],
-  [GOWTHAMI, 'Gowthami K'],
-])
-
-const NOW = new Date(Date.UTC(2026, 10, 17, 9, 30))
-const WORKING_SINCE = new Date(Date.UTC(2026, 10, 17, 8, 22))
-
-const ORDER = ['search', 'search_qc', 'typing', 'typing_qc', 'rts'] as const
-const TITLE: Record<string, string> = { search: 'Search', search_qc: 'Search QC', typing: 'Typing', typing_qc: 'Typing QC', rts: 'RTS' }
-const CODE: Record<string, string> = { sq: 'search_qc', tqc: 'typing_qc', docreq: 'doc_req', fee: 'fee_approval' }
-
-interface Spec {
-  holder?: string | null
-  working?: boolean
-  worked?: Partial<Record<string, string>>
-  resume?: string
-  sentAt?: Date
-  cancelReason?: string
-  due?: Date
-}
-
-function orderAt(at: string, spec: Spec = {}): Order {
-  const code = CODE[at] ?? at
-  const waiting = ['doc_req', 'fee_approval', 'hold', 'eff_date', 'clarification'].includes(code)
-  const where = waiting ? (spec.resume ?? 'search') : code === 'upload' ? 'rts' : code === 'sent' || code === 'canceled' ? 'rts' : code
-  const here = ORDER.indexOf(where as (typeof ORDER)[number])
-  const stages: ServerStage[] = ORDER.map((stage, i) => {
-    const isHere = i === here
-    const done = i < here || code === 'sent'
-    return {
-      stage,
-      name: TITLE[stage] ?? stage,
-      status: done ? 'finished' : isHere ? (spec.working ? 'in_progress' : 'assigned') : 'unplaced',
-      checkpoint: new Date(2026, 10, 17, 18, 0),
-      finished: done ? new Date(2026, 10, 17, 9, 0) : null,
-      finishedBy: done ? (spec.worked?.[stage] ?? 'someone-else') : null,
-      assignee: isHere ? (spec.holder === undefined ? SATHYA : spec.holder) : (spec.worked?.[stage] ?? null),
-      assigneeName: null,
-      workingSince: isHere && spec.working ? WORKING_SINCE : null,
-    }
-  })
-  return {
-    id: 'ORD-00042',
-    cl: 'Meridian Group',
-    pr: 'FS',
-    stt: 'search',
-    st: 'PA',
-    co: 'Cambria',
-    prop: '12 Main St',
-    a: {},
-    due: spec.due ?? new Date(2026, 10, 18, 12, 0),
-    recv: new Date(2026, 10, 16, 9, 0),
-    fee: 0,
-    age: '',
-    ...(spec.sentAt ? { sentAt: spec.sentAt } : {}),
-    srv: {
-      uuid: 'u1',
-      version: 1,
-      code,
-      resume: waiting ? where : null,
-      standing: 'open',
-      slaStanding: 'on_track',
-      tier: 'standard',
-      promiseHours: 24,
-      turnaroundHours: 24,
-      clientId: 'c1',
-      productId: 'p1',
-      feeText: null,
-      dueIso: '',
-      pausedIso: null,
-      stages,
-      cancelReason: spec.cancelReason ?? null,
-      cancelNote: null,
-      reopenReason: null,
-      reopenNote: null,
-    },
-  }
-}
-
-const viewer = (id: string, caps: string[] = []): Viewer => ({ id, caps: new Set(caps) })
-const keys = (s: NextStep): string[] => s.actions.map((a) => a.key)
-const primary = (s: NextStep) => s.actions.find((a) => a.primary)
+import { SCALE, WAITS, nextStep } from '@/domain/orders/nextStep'
+import { DAMODARAN, GOWTHAMI, JP, LEAD, NAMES, NOW, OTHER, PAVAN, SATHYA, keys, orderAt, primary, viewer } from './stepOrder'
 
 describe('nextStep for the holder of a working stage', () => {
   it('not started: start is primary, finish and waiting are secondary', () => {
@@ -108,7 +13,7 @@ describe('nextStep for the holder of a working stage', () => {
     expect(s.line).toBe('Checkpoint 4:30 AM IST')
   })
 
-  it('offers Move to waiting only with orders.move', () => {
+  it('without the grid, Move to waiting needs orders.move', () => {
     const s = nextStep(orderAt('typing', { holder: PAVAN }), viewer(PAVAN, ['orders.move']), NOW)
     expect(keys(s)).toEqual(['start', 'finish', 'wait'])
   })
@@ -119,6 +24,21 @@ describe('nextStep for the holder of a working stage', () => {
     expect(primary(s)?.label).toBe('Finish & pass on to Search QC')
     expect(keys(s)).toEqual(['finish', 'pause'])
     expect(s.line).toBe('Working since 1:52 PM IST')
+  })
+
+  it('a Search holder is offered the five waits from the grid', () => {
+    const s = nextStep(orderAt('search', { holder: SATHYA }), viewer(SATHYA), NOW, { waits: WAITS })
+    expect(keys(s)).toEqual(['start', 'finish', 'wait'])
+    expect(s.actions.find((a) => a.key === 'wait')?.codes).toEqual(['hold', 'doc_req', 'fee_approval', 'eff_date', 'clarification'])
+  })
+
+  it('a Typing holder is offered no wait', () => {
+    expect(keys(nextStep(orderAt('typing', { holder: PAVAN }), viewer(PAVAN), NOW, { waits: WAITS }))).toEqual(['start', 'finish'])
+  })
+
+  it('a lead holding Typing is offered every wait', () => {
+    const s = nextStep(orderAt('typing', { holder: PAVAN }), viewer(PAVAN, ['orders.move']), NOW, { waits: WAITS })
+    expect(s.actions.find((a) => a.key === 'wait')?.codes).toEqual(['hold', 'doc_req', 'fee_approval', 'eff_date', 'clarification'])
   })
 
   it('names Typing QC after Typing', () => {
@@ -151,6 +71,17 @@ describe('nextStep for a QC holder', () => {
     expect(keys(nextStep(busy, viewer(JP, ['quality.rate', 'orders.move']), NOW))).toEqual(['rate-pass', 'send-back', 'pause', 'wait'])
   })
 
+  it('a Search QC holder is offered waits without orders.move', () => {
+    const s = nextStep(orderAt('sq', { holder: JP, worked: { search: SATHYA } }), viewer(JP, ['quality.rate']), NOW, { waits: WAITS })
+    expect(keys(s)).toEqual(['rate-pass', 'start', 'wait'])
+    expect(s.actions.find((a) => a.key === 'wait')?.codes).toContain('fee_approval')
+  })
+
+  it('a Typing QC holder is offered no wait', () => {
+    const s = nextStep(orderAt('tqc', { holder: DAMODARAN, worked: { typing: PAVAN } }), viewer(DAMODARAN, ['quality.rate']), NOW, { waits: WAITS })
+    expect(keys(s)).toEqual(['rate-pass', 'start'])
+  })
+
   it('send back is shown only to orders.move', () => {
     const base = orderAt('sq', { holder: JP, worked: { search: SATHYA } })
     expect(keys(nextStep(base, viewer(JP, ['quality.rate']), NOW))).not.toContain('send-back')
@@ -162,19 +93,26 @@ describe('nextStep for a QC holder', () => {
 describe('nextStep for the RTS holder', () => {
   it('offers upload first, then mark sent with the unrated stage named', () => {
     const o = orderAt('rts', { holder: GOWTHAMI, worked: { search: SATHYA, typing: PAVAN } })
-    const s = nextStep(o, viewer(GOWTHAMI), NOW, { ratingRequired: true, rated: { search: { score: 4.3, by: 'JP Ramesh' } } })
+    const s = nextStep(o, viewer(GOWTHAMI), NOW, { ratingRequired: true, rated: { search: { score: 4, by: 'JP Ramesh' } } })
     expect(s).toMatchObject({ kind: 'deliver', stage: 'rts', title: 'Your stage: RTS' })
     expect(primary(s)?.key).toBe('upload')
     const sent = s.actions.find((a) => a.key === 'mark-sent')
     expect(sent?.why).toMatch(/Typing/)
-    expect(s.line).toBe('Search rated 4.3 by JP Ramesh · Typing is not rated yet')
+    expect(s.line).toBe('Search rated 4 (Average) by JP Ramesh · Typing is not rated yet')
   })
 
   it('on Upload, mark sent is primary and open when every stage is rated', () => {
     const o = orderAt('upload', { holder: GOWTHAMI, worked: { search: SATHYA, typing: PAVAN } })
-    const s = nextStep(o, viewer(GOWTHAMI), NOW, { ratingRequired: true, rated: { search: { score: 4.3, by: 'JP Ramesh' }, typing: { score: 4.7, by: 'Damodaran M' } } })
+    const s = nextStep(o, viewer(GOWTHAMI), NOW, { ratingRequired: true, rated: { search: { score: 4, by: 'JP Ramesh' }, typing: { score: 5, by: 'Damodaran M' } } })
     expect(primary(s)).toMatchObject({ key: 'mark-sent', why: null })
-    expect(s.line).toBe('Search rated 4.3 by JP Ramesh · Typing rated 4.7 by Damodaran M')
+    expect(s.line).toBe('Search rated 4 (Average) by JP Ramesh · Typing rated 5 (Good) by Damodaran M')
+  })
+
+  it('prints the word from a renamed scale and offers RTS holders no wait', () => {
+    const o = orderAt('upload', { holder: GOWTHAMI, worked: { search: SATHYA } })
+    const s = nextStep(o, viewer(GOWTHAMI), NOW, { waits: WAITS, scale: SCALE.map((w) => w.toUpperCase()), rated: { search: { score: 2, by: 'JP Ramesh' } } })
+    expect(s.line).toBe('Search rated 2 (NON CRITICAL) by JP Ramesh · Typing is not rated yet')
+    expect(keys(s)).not.toContain('wait')
   })
 
   it('does not hold back mark sent when ratings are not required', () => {
@@ -190,20 +128,32 @@ describe('nextStep for an order that waits', () => {
     expect(primary(s)).toMatchObject({ key: 'resume', label: 'It is in: resume Search' })
   })
 
-  it('a holder without orders.move cannot take it off', () => {
+  it('without the grid, a holder cannot take it off', () => {
     const s = nextStep(orderAt('docreq', { holder: SATHYA, resume: 'search' }), viewer(SATHYA), NOW)
     expect(keys(s)).toEqual([])
   })
 
-  it('the holder cannot take Fee Approval off', () => {
-    const s = nextStep(orderAt('fee', { holder: SATHYA, resume: 'search' }), viewer(SATHYA), NOW)
-    expect(s.kind).toBe('waiting')
+  it('the Search holder takes Fee Approval off', () => {
+    const s = nextStep(orderAt('fee', { holder: SATHYA, resume: 'search' }), viewer(SATHYA), NOW, { waits: WAITS })
+    expect(primary(s)).toMatchObject({ key: 'resume', label: 'It is in: resume Search' })
+    expect(s.actions.find((a) => a.key === 'wait')?.codes).toEqual(['hold', 'doc_req', 'eff_date', 'clarification'])
+  })
+
+  it('the Search QC holder takes Fee Approval off', () => {
+    const s = nextStep(orderAt('fee', { holder: JP, resume: 'search_qc' }), viewer(JP), NOW, { waits: WAITS })
+    expect(s).toMatchObject({ kind: 'waiting', stage: 'search_qc', title: 'Waiting · Fee Approval' })
+    expect(primary(s)).toMatchObject({ key: 'resume', label: 'It is in: resume Search QC' })
+  })
+
+  it('a Typing holder cannot take a wait off', () => {
+    const s = nextStep(orderAt('hold', { holder: PAVAN, resume: 'typing' }), viewer(PAVAN), NOW, { waits: WAITS })
     expect(keys(s)).toEqual([])
   })
 
   it('a lead can take any off, Fee Approval included', () => {
     const s = nextStep(orderAt('fee', { holder: SATHYA, resume: 'search' }), viewer(LEAD, ['orders.move']), NOW)
     expect(keys(s)).toEqual(['resume', 'move-to'])
+    expect(primary(s)?.label).toBe('Take off waiting')
   })
 
   it('someone else sees the band and nothing to press', () => {
@@ -265,6 +215,16 @@ describe('nextStep for a viewer who does not hold the stage', () => {
     expect(s).toMatchObject({ kind: 'view', title: '' })
     expect(s.actions).toEqual([])
     expect(s.line).toBe('View only. Search is with Sathya Moorthy, working 1h 08m. It reaches you at Typing.')
+  })
+
+  it('a Department cell offers the wait to a worker of the stage who does not hold it', () => {
+    const s = nextStep(orderAt('typing', { holder: PAVAN }), viewer(OTHER), NOW, { waits: { typing: { hold: 'department' } }, works: new Set(['typing']) })
+    expect(s.actions).toEqual([expect.objectContaining({ key: 'wait', codes: ['hold'] })])
+  })
+
+  it('a Department cell offers nothing to someone whose department does not work the stage', () => {
+    const s = nextStep(orderAt('typing', { holder: PAVAN }), viewer(OTHER), NOW, { waits: { typing: { hold: 'department' } } })
+    expect(s.actions).toEqual([])
   })
 
   it('leaves the reach clause off when the viewer has no later stage', () => {
