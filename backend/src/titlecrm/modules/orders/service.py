@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import timedelta
 from uuid import UUID
 
@@ -26,6 +27,7 @@ from titlecrm.modules.orders import placement, rules
 from titlecrm.modules.orders.loading import (
     check_work,
     load_statuses,
+    load_waits,
     lock_order,
     present,
     present_detail,
@@ -33,6 +35,7 @@ from titlecrm.modules.orders.loading import (
     set_parties,
     state_of,
     stop_marks,
+    works_of,
 )
 from titlecrm.modules.orders.models import (
     Order,
@@ -41,6 +44,7 @@ from titlecrm.modules.orders.models import (
     OrderRating,
     OrderRatingRevision,
     OrderStage,
+    OrderWait,
     QualitySettings,
 )
 from titlecrm.modules.orders.placement import (
@@ -247,10 +251,45 @@ async def _removed[T: OrderNote | OrderCost](
     return found
 
 
+async def _rewait(
+    ctx: RequestContext,
+    order_id: UUID,
+    before: str,
+    change: rules.Change,
+    entered: rules.Status | None,
+) -> None:
+    held = await ctx.db.scalar(
+        select(OrderWait).where(OrderWait.order_id == order_id, OrderWait.ended_at.is_(None))
+    )
+    if held is not None:
+        held.ended_at = ctx.now
+        held.ended_by_id = ctx.user_id
+        held.end_note = change.note
+        await ctx.db.flush()
+    if entered is not None:
+        ctx.db.add(
+            OrderWait(
+                tenant_id=ctx.tenant_id,
+                order_id=order_id,
+                status_code=entered.code,
+                from_status_code=before,
+                reason=change.reason,
+                waiting_on=entered.waiting_on,
+                started_at=ctx.now,
+                set_by_id=ctx.user_id,
+            )
+        )
+
+
 async def _apply(
-    ctx: RequestContext, order: Order, change: rules.Change, kind: rules.EventKind
+    ctx: RequestContext,
+    order: Order,
+    change: rules.Change,
+    kind: rules.EventKind,
+    entered: rules.Status | None = None,
 ) -> OrderOut:
     before = order.status_code
+    await _rewait(ctx, order.id, before, change, entered)
     order.status_code = change.status
     order.resume_status_code = change.resume_status
     live = (await load_calendar(ctx)).in_zone(order.deadline_zone)
@@ -370,6 +409,17 @@ def _seen(
     return rules.Seen(body.expected_status, body.lock_version, to, reason, body.note)
 
 
+def _entered(
+    statuses: tuple[rules.Status, ...], change: rules.Change, body: OrderMove
+) -> rules.Status | None:
+    target = next(s for s in statuses if s.code == change.status)
+    if target.kind != rules.EXCEPTION:
+        return None
+    return replace(
+        target, waiting_on=body.waiting_on.value if body.waiting_on else target.waiting_on
+    )
+
+
 async def move_order(ctx: RequestContext, order_id: UUID, body: OrderMove) -> OrderOut:
     ctx.require("orders.move.own")
     await ctx.set_command("orders.move", body.reason)
@@ -390,12 +440,15 @@ async def move_order(ctx: RequestContext, order_id: UUID, body: OrderMove) -> Or
     if body.to == rules.SENT:
         order.delivery_method = body.delivery_method or "email"
     if "orders.move" not in ctx.capabilities:
+        mover = rules.Mover(
+            await _holder(ctx, order, statuses), ctx.user_id, await works_of(ctx, ctx.user_id)
+        )
         own = rules.own_move(
             state_of(order),
             statuses,
+            await load_waits(ctx),
             _seen(body, body.to, body.reason),
-            await _holder(ctx, order, statuses),
-            ctx.user_id,
+            mover,
         )
         if own is not None:
             raise refused(own)
@@ -404,7 +457,9 @@ async def move_order(ctx: RequestContext, order_id: UUID, body: OrderMove) -> Or
     )
     if unrated is not None:
         raise refused(unrated)
-    moved = await _apply(ctx, order, change, rules.EventKind.MOVED)
+    moved = await _apply(
+        ctx, order, change, rules.EventKind.MOVED, _entered(statuses, change, body)
+    )
     if placing:
         await _replan(ctx, order, change.reopen_stages)
         return await present(ctx, order)

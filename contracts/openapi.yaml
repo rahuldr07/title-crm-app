@@ -43890,6 +43890,10 @@ components:
             $ref: '#/components/schemas/StageOut'
           type: array
           title: Stages
+        waiting:
+          anyOf:
+          - $ref: '#/components/schemas/WaitOut'
+          - type: 'null'
         events:
           items:
             $ref: '#/components/schemas/titlecrm__modules__orders__schemas__EventOut'
@@ -44008,6 +44012,10 @@ components:
             - titleflow
           - type: 'null'
           title: Delivery Method
+        waiting_on:
+          anyOf:
+          - $ref: '#/components/schemas/WaitingOn'
+          - type: 'null'
       type: object
       required:
       - expected_status
@@ -44203,6 +44211,10 @@ components:
             $ref: '#/components/schemas/StageOut'
           type: array
           title: Stages
+        waiting:
+          anyOf:
+          - $ref: '#/components/schemas/WaitOut'
+          - type: 'null'
       type: object
       required:
       - id
@@ -50576,6 +50588,48 @@ components:
       - storage_bytes
       - storage_measured
       title: UsageOut
+    WaitOut:
+      properties:
+        status:
+          type: string
+          title: Status
+        from_status:
+          type: string
+          title: From Status
+        waiting_on:
+          anyOf:
+          - $ref: '#/components/schemas/WaitingOn'
+          - type: 'null'
+        reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reason
+        started_at:
+          type: string
+          format: date-time
+          title: Started At
+        set_by_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Set By Id
+        set_by_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Set By Name
+      type: object
+      required:
+      - status
+      - from_status
+      - waiting_on
+      - reason
+      - started_at
+      - set_by_id
+      - set_by_name
+      title: WaitOut
     WaitRuleOut:
       properties:
         status:

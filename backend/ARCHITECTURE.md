@@ -559,9 +559,9 @@ read today's overtime rate, so editing the rate rewrote months already paid.
 
 ### Workflow configuration
 
-Three company tables in `company`, which owns `order_statuses`; `orders` and `assignment` read them
-through `company/__init__.py` (`waiting_rules()`, `stage_access()`), and `GET /api/workflow`
-(`orders.view`) returns them with the waiting statuses. The five stages stay fixed: each table that
+Three company tables in `company`, which owns `order_statuses`; `orders` reads them through
+`company/__init__.py` (`waiting_rules()`, `stage_access()`, both in pipeline order), and
+`GET /api/workflow` (`orders.view`) returns them with the waiting statuses. The five stages stay fixed: each table that
 names a stage carries the same five-value check as `order_stages`.
 
 | Table | Columns | Rule |
@@ -583,6 +583,15 @@ criteria too, or the three criteria, whose least is the score. Migration 0064 ga
 rating and revision the least of its three, so no defect flag or count moved; the criteria stay. A
 defect needs the note saying what was wrong, with the field and the page (422
 `quality.defect_needs_note`); a score above the line needs none.
+
+An order on a waiting status has one open `order_waits` row (`status_code`, `from_status_code`,
+`reason`, `waiting_on`, `started_at`, `set_by_id`; a partial unique index keeps one per order with
+`ended_at` null). Entering a wait opens a row, switching to another closes it and opens the next,
+leaving it (resume or cancel) closes it with `ended_by_id` and the move's note as `end_note`.
+`OrderOut.waiting` is the open row; a move's `waiting_on` overrides the status's default. Migration
+0065 opened a row for every order already waiting (`started_at` = `paused_at`, else `updated_at`).
+A retired status is not offered and nobody enters it (409 `orders.status_retired`, leads
+included); an order on one is lifted as usual.
 
 ### Counters
 
@@ -1621,7 +1630,13 @@ Permissions:
   `settings.workflow.view`); tests pin both differences. `orders.move.own` and `quality.rate.own`
   are the own scope of `orders.move` and `quality.rate`: the assignee of the stage that owns the
   order's status moves it one step on, the QC stage's assignee may also send it back to the stage it
-  checks with a reason (422 `orders.reason_required` without one), and rates that stage; a
+  checks with a reason (422 `orders.reason_required` without one), and rates that stage. The
+  waiting grid (`waiting_rules`) decides waits at the stage that owns the status, or the
+  `resume_status` while waiting: a `holder` cell lets the stage's assignee, a `department` cell
+  anyone in a department that works the stage, enter that status, lift it, or switch to another
+  status the stage allows them; otherwise 403 `orders.wait_not_at_stage` (or
+  `orders.not_your_stage` for someone with no part in the stage), and a holder who may not lift
+  gets 409 `orders.waiting_on_status`; a
   finished stage's worker is its assignee, else the mover. A wider scope holds the own key too.
 - The first admin of a company comes from provisioning: BE-12's platform-scope call that creates
   the first account also inserts its `role_members` row for the Owner role (primary), in the

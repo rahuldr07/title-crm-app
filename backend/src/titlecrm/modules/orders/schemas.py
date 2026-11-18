@@ -25,6 +25,7 @@ from titlecrm.core.schemas import (
     Text,
 )
 from titlecrm.modules.assignment import Away
+from titlecrm.modules.company import WaitingOn
 from titlecrm.modules.orders.rules import DeskState, EventKind, Stage, StageStatus, Standing, Tier
 from titlecrm.modules.sla import SlaStanding
 
@@ -79,6 +80,7 @@ class OrderMove(Seen):
     reason: Reason | None = None
     note: Note | None = None
     delivery_method: Literal["email", "qualia", "titleflow"] | None = None
+    waiting_on: WaitingOn | None = None
 
 
 class OrderCancel(Seen):
@@ -139,6 +141,16 @@ class EventOut(BaseModel):
     occurred_at: Instant
 
 
+class WaitOut(BaseModel):
+    status: str
+    from_status: str
+    waiting_on: WaitingOn | None
+    reason: str | None
+    started_at: Instant
+    set_by_id: UUID | None
+    set_by_name: str | None
+
+
 class OrderOut(BaseModel):
     id: UUID
     number: str
@@ -182,6 +194,7 @@ class OrderOut(BaseModel):
     reopen_note: str | None
     lock_version: int
     stages: list[StageOut]
+    waiting: WaitOut | None = None
 
 
 class NoteCreate(BaseModel):

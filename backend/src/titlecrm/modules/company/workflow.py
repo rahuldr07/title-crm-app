@@ -11,6 +11,7 @@ from titlecrm.modules.company.models import (
     StatusKind,
     WaitingRule,
     WorkflowSettings,
+    WorkflowStage,
 )
 from titlecrm.modules.company.schemas import (
     StageAccessOut,
@@ -34,20 +35,23 @@ class StageAccessFact:
     access: str
 
 
+PIPELINE = list(WorkflowStage)
+
+
 async def waiting_rules(ctx: RequestContext) -> list[WaitingRuleFact]:
     rows = await ctx.db.execute(
-        select(OrderStatus.code, WaitingRule.stage, WaitingRule.who)
-        .join(OrderStatus, OrderStatus.id == WaitingRule.status_id)
-        .order_by(OrderStatus.position, WaitingRule.stage)
+        select(OrderStatus.code, OrderStatus.position, WaitingRule.stage, WaitingRule.who).join(
+            OrderStatus, OrderStatus.id == WaitingRule.status_id
+        )
     )
-    return [WaitingRuleFact(code, stage.value, who.value) for code, stage, who in rows.tuples()]
+    ordered = sorted(rows.tuples(), key=lambda r: (r[1], PIPELINE.index(r[2])))
+    return [WaitingRuleFact(code, stage.value, who.value) for code, _, stage, who in ordered]
 
 
 async def stage_access(ctx: RequestContext) -> list[StageAccessFact]:
-    rows = await ctx.db.scalars(
-        select(StageAccess).order_by(StageAccess.stage, StageAccess.department_id)
-    )
-    return [StageAccessFact(row.stage.value, row.department_id, row.access.value) for row in rows]
+    rows = await ctx.db.scalars(select(StageAccess))
+    ordered = sorted(rows, key=lambda r: (PIPELINE.index(r.stage), str(r.department_id)))
+    return [StageAccessFact(r.stage.value, r.department_id, r.access.value) for r in ordered]
 
 
 async def workflow(ctx: RequestContext) -> WorkflowOut:

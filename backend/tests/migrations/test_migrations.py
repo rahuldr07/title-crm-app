@@ -2,6 +2,7 @@ import io
 import json
 import subprocess
 import sys
+from datetime import UTC, datetime
 from importlib import import_module
 from pathlib import Path
 from uuid import UUID, uuid7
@@ -598,3 +599,68 @@ def test_0064_backfills_the_least_and_keeps_the_criteria(
     assert tuple(current) == (2, 5, 2, 4, True)
     assert tuple(old) == (4, False)
     alembic_runner.migrate_down_one()
+
+
+def test_0065_opens_a_wait_for_orders_already_waiting(
+    alembic_runner: MigrationContext, alembic_engine: Engine
+) -> None:
+    alembic_runner.migrate_up_to("0064")
+    tenant, client, product, held, moving = uuid7(), uuid7(), uuid7(), uuid7(), uuid7()
+    with alembic_engine.begin() as db:
+        scoped(db, tenant)
+        db.execute(
+            text("INSERT INTO tenants (id, slug, name, status) VALUES (:t, :t, 'Co', 'active')"),
+            {"t": tenant},
+        )
+        db.execute(text("SELECT install_workflow_defaults(:t)"), {"t": tenant})
+        db.execute(
+            text("INSERT INTO clients (id, tenant_id, code, name) VALUES (:i, :t, 'ABC', 'A')"),
+            {"i": client, "t": tenant},
+        )
+        db.execute(
+            text("INSERT INTO products (id, tenant_id, code, name) VALUES (:i, :t, 'PRO', 'P')"),
+            {"i": product, "t": tenant},
+        )
+        for order, number, status, resume, paused in (
+            (held, "ORD-1", "doc_req", "search", "2026-11-01T10:00:00Z"),
+            (moving, "ORD-2", "search", None, None),
+        ):
+            db.execute(
+                text(
+                    "INSERT INTO orders (id, tenant_id, number, client_id, product_id, tier,"
+                    " status_code, resume_status_code, paused_at, property_street, property_city,"
+                    " property_state, received_at, promise_hours, turnaround_hours, due_at, fee,"
+                    " fee_breakdown) VALUES (:i, :t, :n, :c, :p, 'standard', :s, :r, :pa,"
+                    " '1 Main', 'Austin', 'TX', now(), 24, 24, now(), 30, '{}')"
+                ),
+                {
+                    "i": order,
+                    "t": tenant,
+                    "n": number,
+                    "c": client,
+                    "p": product,
+                    "s": status,
+                    "r": resume,
+                    "pa": paused,
+                },
+            )
+    alembic_runner.migrate_up_to("0065")
+    with alembic_engine.begin() as db:
+        scoped(db, tenant)
+        rows = db.execute(
+            text(
+                "SELECT order_id, status_code, from_status_code, waiting_on, started_at,"
+                " ended_at FROM order_waits"
+            )
+        ).all()
+    alembic_runner.migrate_down_to("0064")
+    assert len(rows) == 1
+    order, status, came_from, waiting_on, started, ended = rows[0]
+    assert (order, status, came_from, waiting_on, ended) == (
+        held,
+        "doc_req",
+        "search",
+        "client",
+        None,
+    )
+    assert started == datetime(2026, 11, 1, 10, tzinfo=UTC)

@@ -306,7 +306,9 @@ class OrderRatingRevision(CompanyRecord):
     rated_at: Mapped[datetime]
 
 
-def order_table_args(*items: CheckConstraint | ForeignKeyConstraint, table: str) -> tuple[Any, ...]:
+def order_table_args(
+    *items: CheckConstraint | ForeignKeyConstraint | Index, table: str
+) -> tuple[Any, ...]:
     return company_table_args(
         ForeignKeyConstraint(["tenant_id", "order_id"], ["orders.tenant_id", "orders.id"]),
         Index(f"ix_{table}_tenant_id_order_id", "tenant_id", "order_id"),
@@ -353,3 +355,39 @@ class OrderCost(CompanyRecord):
     amount: Mapped[Decimal]
     billable: Mapped[bool] = mapped_column(server_default=text("true"))
     removed_at: Mapped[datetime | None]
+
+
+def to_status(local: str) -> ForeignKeyConstraint:
+    return ForeignKeyConstraint(
+        ["tenant_id", local], ["order_statuses.tenant_id", "order_statuses.code"]
+    )
+
+
+class OrderWait(CompanyRecord):
+    __tablename__ = "order_waits"
+    __table_args__ = order_table_args(
+        to_status("status_code"),
+        to_status("from_status_code"),
+        to_account("set_by_id"),
+        to_account("ended_by_id"),
+        CheckConstraint("waiting_on IN ('client', 'county', 'lead')", name="waiting_on"),
+        Index(
+            "uq_order_waits_open",
+            "tenant_id",
+            "order_id",
+            unique=True,
+            postgresql_where=text("ended_at IS NULL"),
+        ),
+        table=__tablename__,
+    )
+
+    order_id: Mapped[UUID]
+    status_code: Mapped[str]
+    from_status_code: Mapped[str]
+    reason: Mapped[str | None]
+    waiting_on: Mapped[str | None]
+    started_at: Mapped[datetime]
+    set_by_id: Mapped[UUID | None]
+    ended_at: Mapped[datetime | None]
+    ended_by_id: Mapped[UUID | None]
+    end_note: Mapped[str | None]

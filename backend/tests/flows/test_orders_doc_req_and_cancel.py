@@ -36,7 +36,8 @@ def test_doc_req_pauses_the_order_and_a_cancelled_order_leaves_every_count(desk:
         "search",
         "paused",
     )
-    waiting = refused(go(desk.as_(searcher), docs, "search"), 409, "orders.waiting_on_status")
+    checker = desk.as_(desk.holder(order, "search_qc"))
+    refused(go(checker, docs, "search"), 403, "orders.not_your_stage")
     lead = desk.as_(desk.lead)
     ok(lead.post(f"{ORDERS}/{order['id']}/stages/rts/unassign"))
     listing = ok(lead.get(EXCEPTIONS))
@@ -46,7 +47,6 @@ def test_doc_req_pauses_the_order_and_a_cancelled_order_leaves_every_count(desk:
         "unplaced",
     )
     assert load(desk) == 9
-    assert waiting["detail"].startswith(f"{docs['number']} is on Doc Req, so Search waits")
     board = ok(desk.as_(desk.lead).get("/api/dashboard"))
     assert (board["open_orders"], board["throughput"]["received_today"]) == (2, 2)
     assert {s["status"]: s["count"] for s in board["open_by_status"]} == {

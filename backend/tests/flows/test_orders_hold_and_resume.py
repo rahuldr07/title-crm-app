@@ -35,7 +35,8 @@ def test_a_hold_pauses_the_clock_keeps_the_holders_and_resumes_where_it_left(
     order = moved(searcher, order, "wip")
     lead = desk.as_(desk.lead)
     refused(go(lead, order, "hold"), 422, "orders.reason_required")
-    refused(go(searcher, order, "hold", "Waiting on the county"), 403, "orders.not_your_stage")
+    checker = desk.as_(desk.holder(order, "search_qc"))
+    refused(go(checker, order, "hold", "Waiting on the county"), 403, "orders.not_your_stage")
 
     held = moved(lead, order, "hold", "Waiting on the county", note="Called the clerk twice")
     assert (held["status"], held["resume_status"], held["standing"]) == ("hold", "wip", "paused")
@@ -43,11 +44,7 @@ def test_a_hold_pauses_the_clock_keeps_the_holders_and_resumes_where_it_left(
     assert held["sla_standing"] == "paused"
     assert holders(held) == holders(order)
     assert late_count(desk) == (0, 0)
-    searcher = desk.as_(desk.holder(order, "search"))
-    waiting = refused(go(searcher, held, "wip"), 409, "orders.waiting_on_status")
-    assert waiting["detail"] == (
-        f"{held['number']} is on Hold, so WIP waits until a lead or an admin takes it off Hold."
-    )
+    refused(go(checker, held, "wip"), 403, "orders.not_your_stage")
 
     lead = desk.as_(desk.lead)
     fee = moved(lead, held, "fee_approval", "Client must approve the extra search fee")

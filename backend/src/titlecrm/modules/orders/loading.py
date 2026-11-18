@@ -9,7 +9,13 @@ from titlecrm.core.catalogue import PermissionScope
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import Forbidden, NotFound
 from titlecrm.modules.clients import ProductLabel, client_labels, product_labels
-from titlecrm.modules.company import WorkflowStatus, workflow_statuses
+from titlecrm.modules.company import (
+    WaitingOn,
+    WorkflowStatus,
+    stage_access,
+    waiting_rules,
+    workflow_statuses,
+)
 from titlecrm.modules.orders import rules
 from titlecrm.modules.orders.models import (
     Order,
@@ -18,6 +24,7 @@ from titlecrm.modules.orders.models import (
     OrderNote,
     OrderParty,
     OrderStage,
+    OrderWait,
 )
 from titlecrm.modules.orders.rules import Stage
 from titlecrm.modules.orders.schemas import (
@@ -27,14 +34,17 @@ from titlecrm.modules.orders.schemas import (
     OrderDetail,
     OrderOut,
     StageOut,
+    WaitOut,
 )
 from titlecrm.modules.permissions import covers
 from titlecrm.modules.sla import Moments, SlaCalendar, load_calendar
-from titlecrm.modules.staff import names_of_accounts
+from titlecrm.modules.staff import departments_of_account, names_of_accounts
 
 STAGE_ORDER = list(Stage)
 
-type Labels = tuple[dict[UUID, ProductLabel], dict[UUID, ProductLabel], dict[UUID, str]]
+type Labels = tuple[
+    dict[UUID, ProductLabel], dict[UUID, ProductLabel], dict[UUID, str], dict[UUID, OrderWait]
+]
 
 
 def _worked(ctx: RequestContext) -> Select[tuple[UUID]]:
@@ -101,9 +111,51 @@ async def load_statuses(ctx: RequestContext) -> tuple[rules.Status, ...]:
     held: list[WorkflowStatus] = await workflow_statuses(ctx)
     return tuple(
         rules.Status(
-            s.code, s.kind, s.position, s.pauses_clock, s.needs_reason, s.is_locked, s.name
+            s.code,
+            s.kind,
+            s.position,
+            s.pauses_clock,
+            s.needs_reason,
+            s.is_locked,
+            s.name,
+            s.retired,
+            s.waiting_on,
         )
         for s in held
+    )
+
+
+async def load_waits(ctx: RequestContext) -> tuple[rules.WaitRule, ...]:
+    return tuple(
+        rules.WaitRule(
+            f.status, Stage(f.stage), "department" if f.who == "department" else "holder"
+        )
+        for f in await waiting_rules(ctx)
+    )
+
+
+async def works_of(ctx: RequestContext, account: UUID | None) -> frozenset[Stage]:
+    if account is None:
+        return frozenset()
+    mine = await departments_of_account(ctx, account)
+    return frozenset(
+        Stage(a.stage)
+        for a in await stage_access(ctx)
+        if a.access == "works" and a.department_id in mine
+    )
+
+
+def _wait_out(wait: OrderWait | None, names: dict[UUID, str]) -> WaitOut | None:
+    if wait is None:
+        return None
+    return WaitOut(
+        status=wait.status_code,
+        from_status=wait.from_status_code,
+        waiting_on=WaitingOn(wait.waiting_on) if wait.waiting_on else None,
+        reason=wait.reason,
+        started_at=wait.started_at,
+        set_by_id=wait.set_by_id,
+        set_by_name=names.get(wait.set_by_id) if wait.set_by_id else None,
     )
 
 
@@ -187,6 +239,7 @@ def shape(
             )
             for s in ordered
         ],
+        waiting=_wait_out(labels[3].get(order.id), labels[2]),
     )
 
 
@@ -206,10 +259,21 @@ async def present(
 async def labels_for(
     ctx: RequestContext, orders: list[Order], stages: Iterable[OrderStage]
 ) -> Labels:
+    waits = {
+        w.order_id: w
+        for w in await ctx.db.scalars(
+            select(OrderWait).where(
+                OrderWait.order_id.in_([o.id for o in orders]), OrderWait.ended_at.is_(None)
+            )
+        )
+    }
+    people = {s.assignee_id for s in stages if s.assignee_id}
+    people |= {w.set_by_id for w in waits.values() if w.set_by_id}
     return (
         await client_labels(ctx, {o.client_id for o in orders}),
         await product_labels(ctx, {o.product_id for o in orders}),
-        await names_of_accounts(ctx, {s.assignee_id for s in stages if s.assignee_id}),
+        await names_of_accounts(ctx, people),
+        waits,
     )
 
 

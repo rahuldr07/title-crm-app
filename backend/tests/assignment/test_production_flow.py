@@ -108,18 +108,11 @@ def test_a_holder_cannot_branch_go_back_or_move_a_stage_they_do_not_hold(
     assert (refused.status_code, refused.json()["code"]) == (403, "orders.not_your_stage")
     mine = acts(served, tenant, *STAFF, who=holder(made, "search"))
     order = step(mine, made, "wip")
-    for to, reason in (("search", None), ("hold", "Waiting on the county")):
-        answer = move(mine, order, to, reason)
-        assert (answer.status_code, answer.json()["code"]) == (403, "orders.not_your_stage")
+    answer = move(mine, order, "search")
+    assert (answer.status_code, answer.json()["code"]) == (403, "orders.not_your_stage")
     boss = acts(served, tenant, *RATER)
     held = move(boss, order, "hold", "Waiting on the county")
     assert held.status_code == 200, held.text
-    mine = acts(served, tenant, *STAFF, who=holder(made, "search"))
-    stuck = move(mine, {**order, **held.json()}, "wip")
-    assert (stuck.status_code, stuck.json()["code"]) == (409, "orders.waiting_on_status")
-    assert stuck.json()["detail"] == (
-        f"{made['number']} is on Hold, so WIP waits until a lead or an admin takes it off Hold."
-    )
     other = acts(served, tenant, *STAFF, who=holder(made, "search_qc"))
     elsewhere = move(other, {**order, **held.json()}, "wip")
     assert (elsewhere.status_code, elsewhere.json()["code"]) == (403, "orders.not_your_stage")

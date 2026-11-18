@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from enum import StrEnum
+from typing import Literal
 from uuid import UUID
 
 from titlecrm.core.money import USD_CENTS
@@ -82,6 +83,13 @@ STAGE_OF_STATUS = {
     "upload": Stage.RTS,
 }
 STAGE_ORDER = tuple(Stage)
+STAGE_NAMES = {
+    Stage.SEARCH: "Search",
+    Stage.SEARCH_QC: "Search QC",
+    Stage.TYPING: "Typing",
+    Stage.TYPING_QC: "Typing QC",
+    Stage.RTS: "RTS",
+}
 SOON_HOURS = 4
 PRIORITY_DIVISOR = 2
 RUSH_DIVISOR = 4
@@ -96,10 +104,26 @@ class Status:
     needs_reason: bool
     is_locked: bool
     name: str = ""
+    retired: bool = False
+    waiting_on: str | None = None
 
     @property
     def label(self) -> str:
         return self.name or self.code
+
+
+@dataclass(frozen=True, slots=True)
+class WaitRule:
+    status: str
+    stage: Stage
+    who: Literal["holder", "department"]
+
+
+@dataclass(frozen=True, slots=True)
+class Mover:
+    holder: UUID | None
+    me: UUID | None
+    works: frozenset[Stage]
 
 
 @dataclass(frozen=True, slots=True)
@@ -248,7 +272,9 @@ def allowed_targets(state: OrderState, statuses: tuple[Status, ...]) -> list[str
     current = _find(statuses, state.status)
     if current is None or current.is_locked or current.kind == TERMINAL:
         return []
-    exceptions = [s.code for s in statuses if s.kind == EXCEPTION and s.code != current.code]
+    exceptions = [
+        s.code for s in statuses if s.kind == EXCEPTION and s.code != current.code and not s.retired
+    ]
     if current.kind == EXCEPTION:
         resume = [state.resume_status] if state.resume_status else []
         return [*resume, *exceptions]
@@ -331,16 +357,27 @@ def check_edit(state: OrderState, statuses: tuple[Status, ...], seen: Seen) -> R
     return found if isinstance(found, Refusal) else None
 
 
+def _unusable(target: Status, current: Status) -> Refusal | None:
+    if target.retired:
+        return _conflict(
+            "orders.status_retired", f"{target.label} is retired, so nobody can set it now."
+        )
+    if target.code == CANCELED:
+        return _invalid("orders.use_cancel", "Cancel an order with the cancel action.")
+    if target.code == current.code:
+        return _invalid("orders.same_status", "The order is already in that status.")
+    return None
+
+
 def _destination(
     state: OrderState, statuses: tuple[Status, ...], current: Status, seen: Seen
 ) -> Status | Refusal:
     target = _find(statuses, seen.to) if seen.to else None
     if target is None:
         return _invalid("orders.unknown_status", "There is no such status.")
-    if target.code == CANCELED:
-        return _invalid("orders.use_cancel", "Cancel an order with the cancel action.")
-    if target.code == current.code:
-        return _invalid("orders.same_status", "The order is already in that status.")
+    unusable = _unusable(target, current)
+    if unusable is not None:
+        return unusable
     if target.code not in allowed_targets(state, statuses):
         return _conflict(
             "orders.move_not_allowed",
@@ -363,15 +400,62 @@ def move(
     return _effects(state, statuses, (current, target), seen, now)
 
 
-def own_move(
+def _holds(mover: Mover) -> bool:
+    return mover.me is not None and mover.holder == mover.me
+
+
+def _cell(waits: tuple[WaitRule, ...], status: str, stage: Stage | None) -> WaitRule | None:
+    return next((w for w in waits if w.status == status and w.stage == stage), None)
+
+
+def may_wait(waits: tuple[WaitRule, ...], status: str, stage: Stage | None, mover: Mover) -> bool:
+    cell = _cell(waits, status, stage)
+    if cell is None or stage is None:
+        return False
+    return _holds(mover) or (cell.who == "department" and stage in mover.works)
+
+
+def _not_yours() -> Refusal:
+    return _forbidden(
+        "orders.not_your_stage",
+        "You can move an order one step on from a stage you hold; anything else is for a lead"
+        " or an admin.",
+    )
+
+
+def _not_here(
+    waits: tuple[WaitRule, ...], status: Status, stage: Stage | None, mover: Mover
+) -> Refusal:
+    cell = _cell(waits, status.code, stage)
+    if not _holds(mover) and (cell is None or cell.who != "department"):
+        return _not_yours()
+    where = STAGE_NAMES[stage] if stage is not None else "this stage"
+    return _forbidden(
+        "orders.wait_not_at_stage",
+        f"{status.label} cannot be set at {where}; a lead or an admin can set it.",
+    )
+
+
+def _lift(
     state: OrderState,
     statuses: tuple[Status, ...],
+    waits: tuple[WaitRule, ...],
     seen: Seen,
-    holder: UUID | None,
-    actor: UUID | None,
+    mover: Mover,
 ) -> Refusal | None:
     current = _find(statuses, state.status)
-    if current is not None and current.kind == EXCEPTION and actor is not None and holder == actor:
+    if current is None:
+        return _not_yours()
+    stage = stage_owning(statuses, state.resume_status or "")
+    target = _find(statuses, seen.to or "")
+    if may_wait(waits, current.code, stage, mover):
+        if seen.to is not None and seen.to == state.resume_status:
+            return None
+        if target is not None and target.kind == EXCEPTION:
+            if may_wait(waits, target.code, stage, mover):
+                return None
+            return _not_here(waits, target, stage, mover)
+    if _holds(mover):
         resume = _find(statuses, state.resume_status or "")
         waiting = resume.label if resume is not None else "your stage"
         return _conflict(
@@ -379,28 +463,48 @@ def own_move(
             f"{state.number} is on {current.label}, so {waiting} waits until a lead or an admin"
             f" takes it off {current.label}.",
         )
+    return _not_yours()
+
+
+def own_move(
+    state: OrderState,
+    statuses: tuple[Status, ...],
+    waits: tuple[WaitRule, ...],
+    seen: Seen,
+    mover: Mover,
+) -> Refusal | None:
+    current = _find(statuses, state.status)
+    if current is not None and current.kind == EXCEPTION:
+        return _lift(state, statuses, waits, seen, mover)
     stage = stage_owning(statuses, state.status)
-    mine = actor is not None and holder == actor and stage is not None
+    target = _find(statuses, seen.to or "")
+    if target is not None and target.kind == EXCEPTION:
+        allowed = may_wait(waits, target.code, stage, mover)
+        return None if allowed else _not_here(waits, target, stage, mover)
+    return _onward(state, statuses, seen, mover)
+
+
+def _onward(
+    state: OrderState, statuses: tuple[Status, ...], seen: Seen, mover: Mover
+) -> Refusal | None:
+    stage = stage_owning(statuses, state.status)
+    target = _find(statuses, seen.to or "")
+    mine = _holds(mover) and stage is not None
     if mine and allowed_targets(state, statuses)[:1] == [seen.to]:
         return None
     checked = CHECKED.get(stage) if stage is not None else None
-    back = _find(statuses, seen.to or "")
     if (
         mine
         and checked is not None
-        and back is not None
-        and stage_owning(statuses, back.code) == checked
+        and target is not None
+        and stage_owning(statuses, target.code) == checked
     ):
         if _blank(seen.reason):
             return _invalid(
-                "orders.reason_required", f"Sending work back to {back.label} needs a reason."
+                "orders.reason_required", f"Sending work back to {target.label} needs a reason."
             )
         return None
-    return _forbidden(
-        "orders.not_your_stage",
-        "You can move an order one step on from a stage you hold; anything else is for a lead"
-        " or an admin.",
-    )
+    return _not_yours()
 
 
 def goes_back(statuses: tuple[Status, ...], status: str, to: str | None) -> bool:

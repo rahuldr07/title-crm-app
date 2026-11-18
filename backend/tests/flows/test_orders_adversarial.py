@@ -208,7 +208,6 @@ def test_the_wrong_role_or_department_is_refused_with_the_right_error(desk: Desk
     refused(place(mine, order, "search", searcher), *DENIED)
     for path in (EXCEPTIONS, "/api/assignment/capacity"):
         refused(mine.get(path), *DENIED)
-    refused(go(mine, order, "hold", "Waiting on the county"), 403, "orders.not_your_stage")
     refused(go(mine, order, "search_qc"), 409, "orders.move_not_allowed")
     assert fetch(mine, order)["fee"] is None
     lead = desk.as_(desk.lead)
@@ -599,7 +598,9 @@ def test_a_rule_dry_run_refuses_what_saving_the_rule_would_refuse(desk: Desk) ->
         refused(admin.post(f"/api/assignment/rules/{made['id']}/change", json=change), 404, code)
 
 
-def test_a_held_order_keeps_its_queue_entry_and_only_a_lead_clears_it(desk: Desk) -> None:
+def test_a_held_order_keeps_its_queue_entry_and_nobody_off_the_stage_clears_it(
+    desk: Desk,
+) -> None:
     order = add(desk.as_(desk.admin), desk.ids)
     searcher = desk.holder(order, "search")
     lead = desk.as_(desk.lead)
@@ -611,7 +612,9 @@ def test_a_held_order_keeps_its_queue_entry_and_only_a_lead_clears_it(desk: Desk
     assert [i["order_status"] for i in work["items"] if i["number"] == held["number"]] == [
         "clarification"
     ]
-    refused(go(desk.as_(searcher), held, "search"), 409, "orders.waiting_on_status")
+    refused(
+        go(desk.as_(desk.holder(order, "typing")), held, "search"), 403, "orders.not_your_stage"
+    )
     refused(go(lead, held, "wip"), 409, "orders.move_not_allowed")
     refused(go(lead, held, "canceled", "x"), 422, "orders.use_cancel")
     back = moved(lead, held, "search")
