@@ -8,10 +8,19 @@ from sqlalchemy import select
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import Forbidden, Invalid, NotFound
 from titlecrm.modules.orders import rules
-from titlecrm.modules.orders.loading import load_statuses, lock_order, sees_fees, shown
-from titlecrm.modules.orders.models import Order, OrderCost, OrderStage
+from titlecrm.modules.orders.loading import (
+    holder_of,
+    load_statuses,
+    lock_order,
+    record_event,
+    sees_fees,
+    shown,
+)
+from titlecrm.modules.orders.models import Order, OrderCost
 from titlecrm.modules.orders.schemas import CostCreate, CostOut
 from titlecrm.modules.permissions import covers
+
+NOT_YOUR_CHARGE_STAGE = "Only the person holding the current stage records a charge."
 
 
 @dataclass(frozen=True, slots=True)
@@ -22,31 +31,28 @@ class BillableCharge:
     amount: Decimal
 
 
-async def _holds_stage(ctx: RequestContext, order: Order) -> bool:
-    stage = rules.stage_owning(
-        await load_statuses(ctx), order.resume_status_code or order.status_code
-    )
-    if stage is None or ctx.user_id is None:
-        return False
-    holder = await ctx.db.scalar(
-        select(OrderStage.assignee_id).where(
-            OrderStage.order_id == order.id, OrderStage.stage == stage
+async def may_charge(ctx: RequestContext, order: Order) -> bool:
+    if sees_fees(ctx):
+        return True
+    holder = await holder_of(ctx, order, await load_statuses(ctx))
+    return covers(ctx, "orders.charges", own=holder is not None and holder == ctx.user_id)
+
+
+def closed(order: Order) -> str | None:
+    if order.status_code == rules.SENT:
+        return (
+            f"{order.number} is sent, so its charges are closed. Ask accounts to add the charge"
+            " to the invoice."
         )
-    )
-    return holder == ctx.user_id
+    if order.status_code == rules.CANCELED:
+        return f"{order.number} is canceled, so it takes no charges."
+    return None
 
 
 def _open(order: Order) -> None:
-    if order.status_code == rules.SENT:
-        raise Invalid(
-            "orders.charges_closed",
-            f"{order.number} is sent, so its charges are closed. Ask accounts to add the charge"
-            " to the invoice.",
-        )
-    if order.status_code == rules.CANCELED:
-        raise Invalid(
-            "orders.charges_closed", f"{order.number} is canceled, so it takes no charges."
-        )
+    shut = closed(order)
+    if shut is not None:
+        raise Invalid("orders.charges_closed", shut)
 
 
 async def add_cost(ctx: RequestContext, order_id: UUID, body: CostCreate) -> CostOut:
@@ -54,12 +60,9 @@ async def add_cost(ctx: RequestContext, order_id: UUID, body: CostCreate) -> Cos
     await ctx.set_command("orders.add_cost")
     order = await lock_order(ctx, order_id)
     _open(order)
-    fees = sees_fees(ctx)
-    if not fees and not covers(ctx, "orders.charges", own=await _holds_stage(ctx, order)):
-        raise Forbidden(
-            "orders.not_your_stage", "Only the person holding the current stage records a charge."
-        )
-    if not fees and not body.billable:
+    if not await may_charge(ctx, order):
+        raise Forbidden("orders.not_your_stage", NOT_YOUR_CHARGE_STAGE)
+    if not sees_fees(ctx) and not body.billable:
         raise Forbidden("orders.billable_needs_fees", "Only the fees permission sets billable.")
     made = OrderCost(
         tenant_id=ctx.tenant_id,
@@ -70,6 +73,17 @@ async def add_cost(ctx: RequestContext, order_id: UUID, body: CostCreate) -> Cos
     )
     ctx.db.add(made)
     await ctx.db.flush()
+    await record_event(
+        ctx,
+        order.id,
+        rules.EventKind.CHARGE_RECORDED,
+        data={
+            "cost_id": str(made.id),
+            "description": made.description,
+            "amount": f"{made.amount:.2f}",
+            "kind": made.kind.value,
+        },
+    )
     return (await shown(ctx, [made]))[0]
 
 

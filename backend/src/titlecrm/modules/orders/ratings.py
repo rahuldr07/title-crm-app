@@ -21,6 +21,7 @@ from titlecrm.modules.orders.schemas import (
     RatingOut,
     RatingRevisionOut,
 )
+from titlecrm.modules.staff import names_of_accounts
 
 
 async def quality_row(ctx: RequestContext) -> QualitySettings:
@@ -36,10 +37,13 @@ def settings_out(row: QualitySettings) -> QualitySettingsOut:
     )
 
 
-def revision_out(row: OrderRating | OrderRatingRevision, number: int) -> RatingRevisionOut:
+def revision_out(
+    row: OrderRating | OrderRatingRevision, number: int, names: dict[UUID, str]
+) -> RatingRevisionOut:
     return RatingRevisionOut(
         revision=number,
         rater_id=row.rater_id,
+        rater_name=names.get(row.rater_id),
         accuracy=row.accuracy,
         completeness=row.completeness,
         format=row.format,
@@ -56,17 +60,24 @@ def scores_of(row: OrderRating | OrderRatingRevision) -> rules.Scores:
 
 
 async def present_rating(ctx: RequestContext, row: OrderRating) -> RatingOut:
-    history = await ctx.db.scalars(
-        select(OrderRatingRevision)
-        .where(OrderRatingRevision.rating_id == row.id)
-        .order_by(OrderRatingRevision.revision)
+    history = list(
+        await ctx.db.scalars(
+            select(OrderRatingRevision)
+            .where(OrderRatingRevision.rating_id == row.id)
+            .order_by(OrderRatingRevision.revision)
+        )
+    )
+    names = await names_of_accounts(
+        ctx, {row.rated_id, row.rater_id, *(old.rater_id for old in history)}
     )
     return RatingOut(
         id=row.id,
         order_id=row.order_id,
         stage=row.stage.value,
         rated_id=row.rated_id,
+        rated_name=names.get(row.rated_id),
         rater_id=row.rater_id,
+        rater_name=names.get(row.rater_id),
         accuracy=row.accuracy,
         completeness=row.completeness,
         format=row.format,
@@ -77,7 +88,7 @@ async def present_rating(ctx: RequestContext, row: OrderRating) -> RatingOut:
         note=row.note,
         rated_at=row.rated_at,
         revision=row.revision,
-        revisions=[revision_out(old, old.revision) for old in history],
+        revisions=[revision_out(old, old.revision, names) for old in history],
     )
 
 

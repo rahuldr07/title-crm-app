@@ -35,10 +35,11 @@ def test_typing_qc_sends_typing_back_with_a_reason_and_typing_reopens(desk: Desk
     assert rows["typing_qc"]["status"] == "assigned"
     assert rows["typing_qc"]["assignee_id"] == str(holders["typing_qc"].account)
     assert rows["typing"]["started_at"] not in (None, typed_at)
-    checking = ok(desk.as_(holders["typing_qc"]).get(WORK))["items"]
+    planned = rows["typing_qc"]["planned_on"]
+    checking = ok(desk.as_(holders["typing_qc"]).get(WORK, params={"day": planned}))["items"]
     assert [
         i["status"] for i in checking if (i["number"], i["stage"]) == (order["number"], "typing_qc")
-    ] in ([], ["assigned"])
+    ] == ["assigned"]
     assert rows["search"]["status"] == "finished"
     assert (order["number"], "typing") in queue(desk, holders["typing"])
 

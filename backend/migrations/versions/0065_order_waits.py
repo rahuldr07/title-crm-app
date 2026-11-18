@@ -14,7 +14,8 @@ INSERT INTO order_waits (id, tenant_id, order_id, status_code, from_status_code,
                          waiting_on, started_at, set_by_id)
 SELECT gen_random_uuid(), o.tenant_id, o.id, o.status_code,
        coalesce(o.resume_status_code, o.status_code), e.reason, s.waiting_on,
-       coalesce(o.paused_at, o.updated_at), e.actor_id
+       coalesce(o.paused_at, o.updated_at),
+       (SELECT a.id FROM accounts a WHERE a.tenant_id = o.tenant_id AND a.id = e.actor_id)
   FROM orders o
   JOIN order_statuses s ON s.tenant_id = o.tenant_id AND s.code = o.status_code
   LEFT JOIN LATERAL (
@@ -70,8 +71,8 @@ def upgrade() -> None:
         unique=True,
         postgresql_where=sa.text("ended_at IS NULL"),
     )
-    company_table(TABLE)
     op.execute(OPEN_WAITS)
+    company_table(TABLE)
 
 
 def downgrade() -> None:

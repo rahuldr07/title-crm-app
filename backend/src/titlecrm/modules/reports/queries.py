@@ -15,7 +15,13 @@ from titlecrm.modules.counties import failing_link_count, link_health
 from titlecrm.modules.intake import open_draft_count
 from titlecrm.modules.invoices import billing_glance, unbilled_total
 from titlecrm.modules.leads import follow_up_total
-from titlecrm.modules.orders import SENT, SOON_HOURS, past_due_count, waiting_count
+from titlecrm.modules.orders import (
+    SENT,
+    SOON_HOURS,
+    orders_waiting,
+    past_due_count,
+    waiting_count,
+)
 from titlecrm.modules.orders.models import Order
 from titlecrm.modules.reports import builders, rules
 from titlecrm.modules.reports.loading import (
@@ -36,6 +42,7 @@ from titlecrm.modules.reports.schemas import (
     DashboardBilling,
     DashboardMoney,
     DashboardOut,
+    DashboardWaiting,
     DepartmentLoad,
     ExportOut,
     OnTime,
@@ -49,7 +56,7 @@ from titlecrm.modules.sla import Moments, SlaCalendar, SlaStanding, load_calenda
 
 
 async def _count(ctx: RequestContext, *where: ColumnElement[bool]) -> int:
-    query = visible(ctx).where(*where).subquery()
+    query = (await visible(ctx)).where(*where).subquery()
     return await ctx.db.scalar(select(func.count()).select_from(query)) or 0
 
 
@@ -126,7 +133,7 @@ async def _on_time(ctx: RequestContext) -> OnTime:
 async def _delivered_week_value(ctx: RequestContext) -> Decimal:
     span = await windows(ctx)
     query = (
-        visible(ctx)
+        (await visible(ctx))
         .where(
             Order.status_code == SENT,
             Order.delivered_at >= span.week_start,
@@ -163,6 +170,7 @@ async def dashboard(ctx: RequestContext) -> DashboardOut:
     by_status = Counter(order.status for order in held)
     by_stage = Counter(order.current_stage.value for order in held if order.current_stage)
     departments = await pipeline_departments(ctx)
+    waits = await orders_waiting(ctx)
     return DashboardOut(
         throughput=await _throughput(ctx),
         on_time=await _on_time(ctx),
@@ -190,6 +198,7 @@ async def dashboard(ctx: RequestContext) -> DashboardOut:
         )
         if priced
         else None,
+        waiting=DashboardWaiting(count=waits.count, oldest_started_at=waits.oldest_started_at),
     )
 
 

@@ -597,10 +597,41 @@ An order on a waiting status has one open `order_waits` row (`status_code`, `fro
 `reason`, `waiting_on`, `started_at`, `set_by_id`; a partial unique index keeps one per order with
 `ended_at` null). Entering a wait opens a row, switching to another closes it and opens the next,
 leaving it (resume or cancel) closes it with `ended_by_id` and the move's note as `end_note`.
-`OrderOut.waiting` is the open row; a move's `waiting_on` overrides the status's default. Migration
-0065 opened a row for every order already waiting (`started_at` = `paused_at`, else `updated_at`).
+`from_status_code` (`WaitOut.from_status`) is the main status the wait resumes to, the order's
+`resume_status_code`, also after a switch from one wait to another. `OrderOut.waiting` is the open
+row; a move's `waiting_on` overrides the status's default, and `waiting_on` on a move to a main
+status is 422 `orders.waiting_on_needs_wait`. A move that touches no wait (main to main) reads no
+row. Opening and closing a row adds a `wait_started` or `wait_ended` event beside the `moved` one.
+Migration 0065 opened a row for every order already waiting (`started_at` = `paused_at`, else
+`updated_at`; `set_by_id` only when the account exists), before the table took its audit trigger.
 A retired status is not offered and nobody enters it (409 `orders.status_retired`, leads
 included); an order on one is lifted as usual.
+
+The order page and list read what they show from the server (migration 0069):
+
+- Activity. `order_events` also records `note_added` (`note_id`, `visibility`), `charge_recorded`
+  (`cost_id`, `description`, `amount`, `kind`), `wait_started` and `wait_ended` (`wait_id`,
+  `status`, `resume_status`, `waiting_on` or `started_at`). `OrderDetail.events` keeps the nine
+  published kinds, because oasdiff counts a value added to a response enum as breaking;
+  `OrderDetail.activity` is every event with its own `ActivityKind` and the actor's name.
+- Names. `actor_name`, `author_name`, `assignee_name`, `finished_by_name`, `placed_by_name`,
+  `rated_name` and `rater_name` sit beside their account ids.
+- Rows. `OrderOut` carries `holder_id` and `holder_name` (the holder of the stage that owns the
+  status or the resume status), `holder_state` (the desk state, on the list and the page only),
+  `sent_back` (the last move into the current main status went back a stage) and `charge_count`.
+  `GET /api/orders` takes `waiting` (on a waiting status or not) and `mine`: `now` (I hold the
+  stage that owns the status or resume status, unfinished), `later` (I hold an unfinished later
+  stage) or `finished` (I finished a stage); `now` and `later` leave out Sent and Canceled.
+- Viewer. `OrderDetail.viewer` (on `GET /orders/{id}`) lists the move targets `rules.move` and,
+  without `orders.move`, `rules.own_move` allow, each with its kind and `needs_reason` (the status
+  needs one, or the move goes back a stage); `may_start` (`rules.work_refusal` and `orders.work`),
+  `may_note`, `may_rate` (`rules.rate` passes for a stage with a top score) and `may_add_charge`;
+  `refusals` holds the sentence for each action that is off.
+- Rate and pass. `OrderMove.rating` (`score`, `note`) rates the stage the current QC stage checks
+  in the move's transaction, under `quality.rate.own` and the rating rules, before the rating
+  check; off a QC stage it is 422 `orders.nothing_to_rate`.
+- Dashboard. `DashboardOut.waiting` counts the open waits on the orders the viewer sees and gives
+  the oldest `started_at`.
 
 ### Counters
 
@@ -920,7 +951,8 @@ request never waits behind the nightly re-placement for longer than that.
   last.
 - `visible_orders` (async) shows holders of `orders.view.all` every order and everyone else the orders where
   they hold or finished a stage, plus those whose status or resume status is a main status of a stage
-  their departments see (`stage_access`). Reports (`visible_order_ids`) keep the narrower rule. Since migration 0061 (the owner's decision of 13 Nov 2026) the
+  their departments see (`stage_access`). Reports (`visible_order_ids`, async) count the same
+  orders the lists show. Since migration 0061 (the owner's decision of 13 Nov 2026) the
   Processor and QC templates, and so the built-in Staff role, hold `orders.view` at company scope:
   staff follow every order read-only, with no fee or price build-up, and still move, rate and
   note only their own stages. Seeing an order therefore grants no write on it: every write checks
@@ -1195,6 +1227,14 @@ has to be allowed for the intake address.
   `permissions.accounts_reaching_all(ctx, 'orders.move')` (a department or company grant), and to
   every other holder of `orders.view` only for the late orders where they hold or finished a stage,
   so staff who see every order are not told about every breach.
+- Order alerts (`notifications.order_alert`, queued by `orders.move_order` with the order, the
+  `OrderAlert`, the move's time and the holder): a wait set by someone without `orders.move` (the
+  holder or the stage's department; Fee Approval included) goes to
+  `accounts_reaching_all(ctx, 'orders.move')`; a resume or a send back goes to the holder of the
+  stage the order lands on when someone else made the move. The job reads the `moved` event at that
+  time for the words, never tells the person who moved, and dedupes per order, alert and time.
+  They use the `order_breached` kind, relabelled "Orders that need you: past due, waiting or sent
+  back": a new kind would add a value to `NotificationOut.kind`, a breaking change.
 - An email is a frozen row in `outgoing_emails` (recipient, subject, rendered body) written by
   `notify` and queued as `notifications.send_email` in the same transaction. The job reads the row,
   sends outside any transaction under the key `notification-email/<row id>`, then stamps

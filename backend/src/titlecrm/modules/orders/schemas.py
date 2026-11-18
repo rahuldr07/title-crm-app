@@ -29,7 +29,6 @@ from titlecrm.modules.company import WaitingOn
 from titlecrm.modules.orders.rules import (
     ChargeKind,
     DeskState,
-    EventKind,
     PaidHow,
     Stage,
     StageStatus,
@@ -84,12 +83,21 @@ class OrderChange(Seen):
     sellers: Names | None = None
 
 
+Score = Annotated[int, Field(ge=1, le=5), NotBool]
+
+
+class MoveRating(BaseModel):
+    score: Score
+    note: Note | None = None
+
+
 class OrderMove(Seen):
     to: Code
     reason: Reason | None = None
     note: Note | None = None
     delivery_method: Literal["email", "qualia", "titleflow"] | None = None
     waiting_on: WaitingOn | None = None
+    rating: MoveRating | None = None
 
 
 class OrderCancel(Seen):
@@ -110,6 +118,8 @@ class OrderFilter(BaseModel):
     before_received_at: AwareDatetime | None = None
     before_id: UUID | None = None
     limit: Annotated[int, Field(ge=1, le=200)] = 50
+    waiting: StrictBool | None = None
+    mine: Literal["now", "later", "finished"] | None = None
 
     @model_validator(mode="after")
     def whole_cursor(self) -> Self:
@@ -125,17 +135,47 @@ class StageOut(BaseModel):
     working_since: Instant | None
     finished_at: Instant | None
     finished_by_id: UUID | None
+    finished_by_name: str | None = None
     checkpoint_at: Instant | None
     assignee_id: UUID | None
     assignee_name: str | None = None
     planned_on: Day | None
     placed_by_id: UUID | None
+    placed_by_name: str | None = None
     placed_at: Instant | None
     placement_source: str | None
     placement_reason: str | None
     override_reason: str | None
     overridden: list[str]
     placement_trace: list[dict[str, Any]]
+
+
+class EventKind(StrEnum):
+    CREATED = "created"
+    MOVED = "moved"
+    CANCELLED = "cancelled"
+    REOPENED = "reopened"
+    RATED = "rated"
+    PLACED = "placed"
+    CHANGED = "changed"
+    WORK_STARTED = "work_started"
+    WORK_STOPPED = "work_stopped"
+
+
+class ActivityKind(StrEnum):
+    CREATED = "created"
+    MOVED = "moved"
+    CANCELLED = "cancelled"
+    REOPENED = "reopened"
+    RATED = "rated"
+    PLACED = "placed"
+    CHANGED = "changed"
+    WORK_STARTED = "work_started"
+    WORK_STOPPED = "work_stopped"
+    NOTE_ADDED = "note_added"
+    CHARGE_RECORDED = "charge_recorded"
+    WAIT_STARTED = "wait_started"
+    WAIT_ENDED = "wait_ended"
 
 
 class EventOut(BaseModel):
@@ -147,6 +187,20 @@ class EventOut(BaseModel):
     note: str | None
     data: dict[str, Any]
     actor_id: UUID | None
+    actor_name: str | None = None
+    occurred_at: Instant
+
+
+class ActivityOut(BaseModel):
+    id: UUID
+    kind: ActivityKind
+    from_status_code: str | None
+    to_status_code: str | None
+    reason: str | None
+    note: str | None
+    data: dict[str, Any]
+    actor_id: UUID | None
+    actor_name: str | None
     occurred_at: Instant
 
 
@@ -204,6 +258,11 @@ class OrderOut(BaseModel):
     lock_version: int
     stages: list[StageOut]
     waiting: WaitOut | None = None
+    holder_id: UUID | None = None
+    holder_name: str | None = None
+    holder_state: DeskState | None = None
+    sent_back: bool = False
+    charge_count: int = 0
 
 
 class NoteCreate(BaseModel):
@@ -214,6 +273,7 @@ class NoteCreate(BaseModel):
 class NoteOut(NoteCreate):
     id: UUID
     author_id: UUID
+    author_name: str | None = None
     created_at: Instant
 
 
@@ -247,15 +307,29 @@ class CostOut(BaseModel):
     created_at: Instant
 
 
+class TargetOut(BaseModel):
+    code: str
+    kind: Literal["main", "exception", "terminal"]
+    needs_reason: bool
+
+
+class ViewerOut(BaseModel):
+    targets: list[TargetOut]
+    may_start: bool
+    may_note: bool
+    may_rate: bool
+    may_add_charge: bool
+    refusals: dict[str, str]
+
+
 class OrderDetail(OrderOut):
     events: list[EventOut]
     buyers: list[str]
     sellers: list[str]
     notes: list[NoteOut]
     costs: list[CostOut]
-
-
-Score = Annotated[int, Field(ge=1, le=5), NotBool]
+    activity: list[ActivityOut] = []
+    viewer: ViewerOut | None = None
 
 
 class RatingStage(StrEnum):
@@ -282,6 +356,7 @@ class RatingCreate(BaseModel):
 class RatingRevisionOut(BaseModel):
     revision: int
     rater_id: UUID
+    rater_name: str | None = None
     accuracy: int
     completeness: int
     format: int
@@ -297,7 +372,9 @@ class RatingOut(BaseModel):
     order_id: UUID
     stage: RatingStage
     rated_id: UUID
+    rated_name: str | None = None
     rater_id: UUID
+    rater_name: str | None = None
     accuracy: int
     completeness: int
     format: int

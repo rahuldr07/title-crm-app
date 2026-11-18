@@ -63,8 +63,8 @@ async def windows(ctx: RequestContext) -> Windows:
     )
 
 
-def visible(ctx: RequestContext) -> Select[tuple[Order]]:
-    return select(Order).where(Order.id.in_(visible_order_ids(ctx)))
+async def visible(ctx: RequestContext) -> Select[tuple[Order]]:
+    return select(Order).where(Order.id.in_(await visible_order_ids(ctx)))
 
 
 def live(query: Select[tuple[Order]]) -> Select[tuple[Order]]:
@@ -72,7 +72,7 @@ def live(query: Select[tuple[Order]]) -> Select[tuple[Order]]:
 
 
 async def open_orders(ctx: RequestContext) -> list[OpenOrder]:
-    rows = list(await ctx.db.scalars(live(visible(ctx)).order_by(Order.due_at, Order.id)))
+    rows = list(await ctx.db.scalars(live(await visible(ctx)).order_by(Order.due_at, Order.id)))
     stages: dict[UUID, dict[Stage, bool]] = {}
     found = await ctx.db.execute(
         select(OrderStage.order_id, OrderStage.stage, OrderStage.status).where(
@@ -130,7 +130,7 @@ async def top_clients(
         select(Client.id, Client.code, Client.name, orders, revenue)
         .join(Order, (Order.tenant_id == Client.tenant_id) & (Order.client_id == Client.id))
         .where(
-            Order.id.in_(visible_order_ids(ctx)),
+            Order.id.in_(await visible_order_ids(ctx)),
             Order.received_at >= since,
             Order.status_code != CANCELED,
         )

@@ -719,3 +719,19 @@ def test_0066_gives_orders_charges_to_every_holder_of_orders_work_at_its_scope(
     assert given
     assert {"kind", "payee", "paid_how", "has_receipt", "recorded_by_id"} <= columns
     assert undone == []
+
+
+def test_0069_adds_the_activity_event_kinds(
+    alembic_runner: MigrationContext, alembic_engine: Engine
+) -> None:
+    check = text("SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = :n")
+    alembic_runner.migrate_up_to("0069")
+    with alembic_engine.begin() as db:
+        added = db.scalar(check, {"n": "ck_order_events_kind"})
+    alembic_runner.migrate_down_to("0068")
+    with alembic_engine.begin() as db:
+        removed = db.scalar(check, {"n": "ck_order_events_kind"})
+    for kind in ("note_added", "charge_recorded", "wait_started", "wait_ended"):
+        assert kind in added
+        assert kind not in removed
+    assert "work_stopped" in removed

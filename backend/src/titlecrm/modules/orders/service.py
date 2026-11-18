@@ -1,4 +1,3 @@
-from dataclasses import replace
 from datetime import timedelta
 from uuid import UUID
 
@@ -10,6 +9,7 @@ from titlecrm.core.context import RequestContext
 from titlecrm.core.counters import next_number
 from titlecrm.core.database import lock_assignment
 from titlecrm.core.errors import Conflict, Forbidden, Invalid, NotFound, refused
+from titlecrm.core.jobs import app, defer
 from titlecrm.core.models import Counter
 from titlecrm.core.refusal import Refusal
 from titlecrm.modules.assignment import (
@@ -26,6 +26,7 @@ from titlecrm.modules.assignment import (
 from titlecrm.modules.orders import placement, rules
 from titlecrm.modules.orders.loading import (
     check_work,
+    holder_of,
     load_statuses,
     load_waits,
     lock_order,
@@ -89,7 +90,9 @@ from titlecrm.modules.orders.schemas import (
     StageUnassign,
 )
 from titlecrm.modules.sla import SlaCalendar, load_calendar
+from titlecrm.modules.staff import names_of_accounts
 
+ALERT_JOB = "notifications.order_alert"
 NUMBER_PREFIX = "ORD"
 NUMBER_WIDTH = 5
 INVOICED = "orders_not_reopened_while_invoiced"
@@ -206,7 +209,16 @@ async def add_note(ctx: RequestContext, order_id: UUID, body: NoteCreate) -> Not
     )
     ctx.db.add(made)
     await ctx.db.flush()
-    return NoteOut.model_validate(made, from_attributes=True)
+    await record_event(
+        ctx,
+        order.id,
+        rules.EventKind.NOTE_ADDED,
+        data={"note_id": str(made.id), "visibility": made.visibility},
+    )
+    names = await names_of_accounts(ctx, {made.author_id})
+    return NoteOut.model_validate(made, from_attributes=True).model_copy(
+        update={"author_name": names.get(made.author_id)}
+    )
 
 
 async def remove_note(ctx: RequestContext, order_id: UUID, note_id: UUID) -> None:
@@ -234,32 +246,63 @@ async def _removed[T: OrderNote](
 
 async def _rewait(
     ctx: RequestContext,
-    order_id: UUID,
-    before: str,
+    order: Order,
     change: rules.Change,
     entered: rules.Status | None,
+    waiting_on: str | None,
 ) -> None:
+    if order.resume_status_code is None and entered is None:
+        return
     held = await ctx.db.scalar(
-        select(OrderWait).where(OrderWait.order_id == order_id, OrderWait.ended_at.is_(None))
+        select(OrderWait).where(OrderWait.order_id == order.id, OrderWait.ended_at.is_(None))
     )
     if held is not None:
         held.ended_at = ctx.now
         held.ended_by_id = ctx.user_id
         held.end_note = change.note
         await ctx.db.flush()
-    if entered is not None:
-        ctx.db.add(
-            OrderWait(
-                tenant_id=ctx.tenant_id,
-                order_id=order_id,
-                status_code=entered.code,
-                from_status_code=before,
-                reason=change.reason,
-                waiting_on=entered.waiting_on,
-                started_at=ctx.now,
-                set_by_id=ctx.user_id,
-            )
+        await record_event(
+            ctx,
+            order.id,
+            rules.EventKind.WAIT_ENDED,
+            from_status_code=held.status_code,
+            to_status_code=change.status,
+            note=change.note,
+            data={
+                "wait_id": str(held.id),
+                "status": held.status_code,
+                "resume_status": held.from_status_code,
+                "started_at": held.started_at.isoformat(),
+            },
         )
+    if entered is None or change.resume_status is None:
+        return
+    made = OrderWait(
+        tenant_id=ctx.tenant_id,
+        order_id=order.id,
+        status_code=entered.code,
+        from_status_code=change.resume_status,
+        reason=change.reason,
+        waiting_on=waiting_on or entered.waiting_on,
+        started_at=ctx.now,
+        set_by_id=ctx.user_id,
+    )
+    ctx.db.add(made)
+    await ctx.db.flush()
+    await record_event(
+        ctx,
+        order.id,
+        rules.EventKind.WAIT_STARTED,
+        from_status_code=order.status_code,
+        to_status_code=entered.code,
+        reason=change.reason,
+        data={
+            "wait_id": str(made.id),
+            "status": entered.code,
+            "resume_status": change.resume_status,
+            "waiting_on": made.waiting_on,
+        },
+    )
 
 
 async def _apply(
@@ -267,10 +310,11 @@ async def _apply(
     order: Order,
     change: rules.Change,
     kind: rules.EventKind,
-    entered: rules.Status | None = None,
+    entered: tuple[rules.Status, str | None] | None = None,
 ) -> OrderOut:
     before = order.status_code
-    await _rewait(ctx, order.id, before, change, entered)
+    status, waiting_on = entered or (None, None)
+    await _rewait(ctx, order, change, status, waiting_on)
     order.status_code = change.status
     order.resume_status_code = change.resume_status
     live = (await load_calendar(ctx)).in_zone(order.deadline_zone)
@@ -371,19 +415,6 @@ def _stop_reason(change: rules.Change, stage: rules.Stage) -> rules.StopReason:
     return rules.StopReason.MOVED
 
 
-async def _holder(
-    ctx: RequestContext, order: Order, statuses: tuple[rules.Status, ...]
-) -> UUID | None:
-    stage = rules.stage_owning(statuses, order.resume_status_code or order.status_code)
-    if stage is None:
-        return None
-    return await ctx.db.scalar(
-        select(OrderStage.assignee_id).where(
-            OrderStage.order_id == order.id, OrderStage.stage == stage
-        )
-    )
-
-
 def _seen(
     body: OrderMove | OrderCancel | OrderReopen, to: str | None, reason: str | None
 ) -> rules.Seen:
@@ -392,13 +423,16 @@ def _seen(
 
 def _entered(
     statuses: tuple[rules.Status, ...], change: rules.Change, body: OrderMove
-) -> rules.Status | None:
+) -> tuple[rules.Status, str | None] | None:
     target = next(s for s in statuses if s.code == change.status)
     if target.kind != rules.EXCEPTION:
+        if body.waiting_on is not None:
+            raise Invalid(
+                "orders.waiting_on_needs_wait",
+                "Say whom the order waits on only when you set a waiting status.",
+            )
         return None
-    return replace(
-        target, waiting_on=body.waiting_on.value if body.waiting_on else target.waiting_on
-    )
+    return target, body.waiting_on.value if body.waiting_on else None
 
 
 async def move_order(ctx: RequestContext, order_id: UUID, body: OrderMove) -> OrderOut:
@@ -422,7 +456,7 @@ async def move_order(ctx: RequestContext, order_id: UUID, body: OrderMove) -> Or
         order.delivery_method = body.delivery_method or "email"
     if "orders.move" not in ctx.capabilities:
         mover = rules.Mover(
-            await _holder(ctx, order, statuses), ctx.user_id, await works_of(ctx, ctx.user_id)
+            await holder_of(ctx, order, statuses), ctx.user_id, await works_of(ctx, ctx.user_id)
         )
         own = rules.own_move(
             state_of(order),
@@ -433,18 +467,52 @@ async def move_order(ctx: RequestContext, order_id: UUID, body: OrderMove) -> Or
         )
         if own is not None:
             raise refused(own)
+    entered = _entered(statuses, change, body)
+    if body.rating is not None:
+        await _rate_on_move(ctx, order, statuses, body)
     unrated = await missing_ratings(
         ctx, order.id, change.finish_stages, change.status == rules.SENT
     )
     if unrated is not None:
         raise refused(unrated)
-    moved = await _apply(
-        ctx, order, change, rules.EventKind.MOVED, _entered(statuses, change, body)
-    )
+    left = body.expected_status
+    moved = await _apply(ctx, order, change, rules.EventKind.MOVED, entered)
     if placing:
         await _replan(ctx, order, change.reopen_stages)
-        return await present(ctx, order)
+        moved = await present(ctx, order)
+    await _alert(ctx, order, statuses, left)
     return moved
+
+
+async def _rate_on_move(
+    ctx: RequestContext, order: Order, statuses: tuple[rules.Status, ...], body: OrderMove
+) -> None:
+    ctx.require("quality.rate.own")
+    checker = rules.stage_owning(statuses, order.status_code)
+    stage = rules.CHECKED.get(checker) if checker is not None else None
+    if stage is None or body.rating is None:
+        raise Invalid(
+            "orders.nothing_to_rate",
+            "This order is not on a QC stage, so there is nothing to rate.",
+        )
+    score = body.rating.score
+    await _rate(ctx, order, stage, rules.Scores(score, score, score), body.rating.note)
+
+
+async def _alert(
+    ctx: RequestContext, order: Order, statuses: tuple[rules.Status, ...], left: str
+) -> None:
+    if ALERT_JOB not in app.tasks:
+        return
+    alert = rules.alert_of(statuses, left, order.status_code, "orders.move" in ctx.capabilities)
+    if alert is None:
+        return
+    if alert is rules.OrderAlert.WAITED:
+        await defer(ctx, ALERT_JOB, order_id=order.id, alert=alert, at=ctx.now)
+        return
+    holder = await holder_of(ctx, order, statuses)
+    if holder is not None and holder != ctx.user_id:
+        await defer(ctx, ALERT_JOB, order_id=order.id, alert=alert, at=ctx.now, holder_id=holder)
 
 
 async def _replan(ctx: RequestContext, order: Order, reopened: tuple[rules.Stage, ...]) -> None:
@@ -508,7 +576,22 @@ async def rate_order(ctx: RequestContext, order_id: UUID, body: RatingCreate) ->
     ctx.require("quality.rate.own")
     await ctx.set_command("quality.rate")
     order = await lock_order(ctx, order_id)
-    stage = rules.Stage(body.stage.value)
+    scores = (
+        rules.Scores(body.score, body.score, body.score)
+        if body.score is not None
+        else rules.Scores(body.accuracy or 0, body.completeness or 0, body.format or 0)
+    )
+    rated = await _rate(ctx, order, rules.Stage(body.stage.value), scores, body.note)
+    return await present_rating(ctx, rated)
+
+
+async def _rate(
+    ctx: RequestContext,
+    order: Order,
+    stage: rules.Stage,
+    scores: rules.Scores,
+    note: str | None,
+) -> OrderRating:
     held = {
         s.stage: s
         for s in await ctx.db.scalars(select(OrderStage).where(OrderStage.order_id == order.id))
@@ -516,11 +599,6 @@ async def rate_order(ctx: RequestContext, order_id: UUID, body: RatingCreate) ->
     work, checker = held[stage], held[rules.CHECKER_OF[stage]]
     current = await ctx.db.scalar(
         select(OrderRating).where(OrderRating.order_id == order.id, OrderRating.stage == stage)
-    )
-    scores = (
-        rules.Scores(body.score, body.score, body.score)
-        if body.score is not None
-        else rules.Scores(body.accuracy or 0, body.completeness or 0, body.format or 0)
     )
     score = rules.score_of(scores)
     threshold = (await quality_row(ctx)).defect_threshold
@@ -537,7 +615,7 @@ async def rate_order(ctx: RequestContext, order_id: UUID, body: RatingCreate) ->
                 "quality.rate" in ctx.capabilities,
                 score,
                 threshold,
-                body.note,
+                note,
             )
         )
         or rules.check_scores(scores)
@@ -554,7 +632,7 @@ async def rate_order(ctx: RequestContext, order_id: UUID, body: RatingCreate) ->
         "score": score,
         "overall": rules.overall(scores),
         "defect": rules.is_defect(score, threshold),
-        "note": body.note,
+        "note": note,
         "rated_at": ctx.now,
     }
     if current is None:
@@ -585,7 +663,7 @@ async def rate_order(ctx: RequestContext, order_id: UUID, body: RatingCreate) ->
         ctx,
         order.id,
         rules.EventKind.RATED,
-        note=body.note,
+        note=note,
         data={
             "stage": stage.value,
             "score": score,
@@ -594,7 +672,7 @@ async def rate_order(ctx: RequestContext, order_id: UUID, body: RatingCreate) ->
             "revision": current.revision,
         },
     )
-    return await present_rating(ctx, current)
+    return current
 
 
 async def change_quality_settings(

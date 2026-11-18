@@ -50,6 +50,16 @@ class EventKind(StrEnum):
     CHANGED = "changed"
     WORK_STARTED = "work_started"
     WORK_STOPPED = "work_stopped"
+    NOTE_ADDED = "note_added"
+    CHARGE_RECORDED = "charge_recorded"
+    WAIT_STARTED = "wait_started"
+    WAIT_ENDED = "wait_ended"
+
+
+class OrderAlert(StrEnum):
+    WAITED = "waited"
+    RESUMED = "resumed"
+    SENT_BACK = "sent_back"
 
 
 class ChargeKind(StrEnum):
@@ -522,6 +532,21 @@ def _onward(
             )
         return None
     return _not_yours()
+
+
+def alert_of(
+    statuses: tuple[Status, ...], left: str, entered: str, lead: bool
+) -> OrderAlert | None:
+    before, after = _find(statuses, left), _find(statuses, entered)
+    if before is None or after is None:
+        return None
+    if after.kind == EXCEPTION:
+        return None if lead else OrderAlert.WAITED
+    if after.kind != MAIN:
+        return None
+    if before.kind == EXCEPTION:
+        return OrderAlert.RESUMED
+    return OrderAlert.SENT_BACK if goes_back(statuses, left, entered) else None
 
 
 def goes_back(statuses: tuple[Status, ...], status: str, to: str | None) -> bool:

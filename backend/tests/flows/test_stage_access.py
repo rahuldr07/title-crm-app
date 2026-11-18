@@ -16,8 +16,8 @@ from tests.assignment.conftest import (
     staffer,
 )
 from tests.attendance.conftest import Someone
-from tests.flows.production import Desk, add, desk, ok
-from tests.flows.test_order_waits import at_typing
+from tests.flows.production import Desk, add, desk, moved, ok
+from tests.flows.test_order_waits import DOCS, at_typing
 from tests.flows.test_work_desk import accounts, as_role, seen_people
 from tests.orders.test_orders import ORDERS
 from tests.permissions.conftest import company
@@ -97,6 +97,17 @@ async def test_search_qc_sees_orders_on_search(desk: Desk) -> None:
     assert on_typing["id"] not in listed(
         desk, bystander(desk, on_typing, "search_qc", "quin", "quill")
     )
+
+
+async def test_search_qc_still_sees_a_search_order_while_it_waits(desk: Desk) -> None:
+    order = add(desk.as_(desk.admin), desk.ids)
+    held = moved(desk.as_(desk.holder(order, "search")), order, "doc_req", DOCS)
+    assert (held["status"], held["resume_status"]) == ("doc_req", "search")
+    ramesh = bystander(desk, order, "search_qc", "quin", "quill")
+    assert order["id"] in listed(desk, ramesh)
+    seer = acts(desk.served, desk.tenant, "orders.view", who=ramesh.account)
+    added = seer.post(f"{ORDERS}/{order['id']}/notes/add", json={"body": "Looks fine"})
+    assert (added.status_code, added.json()["code"]) == (403, "orders.not_your_order")
 
 
 async def test_typing_sees_nothing_it_does_not_work(desk: Desk) -> None:

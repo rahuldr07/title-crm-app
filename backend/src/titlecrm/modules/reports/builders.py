@@ -2,6 +2,7 @@ from collections.abc import Sequence
 from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
+from uuid import UUID
 
 from sqlalchemy import (
     Date,
@@ -50,9 +51,16 @@ def seconds_between(later: Any, earlier: Any) -> Any:
 
 class Scope:
     def __init__(
-        self, ctx: RequestContext, first: date, last: date, tz_name: str, wanted: ReportFilter
+        self,
+        ctx: RequestContext,
+        span: tuple[date, date],
+        tz_name: str,
+        wanted: ReportFilter,
+        visible: Select[tuple[UUID]],
     ) -> None:
+        first, last = span
         self.ctx = ctx
+        self.visible = visible
         self.first = first
         self.last = last
         self.tz_name = tz_name
@@ -65,7 +73,7 @@ class Scope:
         return cast(func.timezone(self.tz_name, moment), Date)
 
     def orders(self, query: Select[Any]) -> Select[Any]:
-        query = query.where(Order.id.in_(visible_order_ids(self.ctx)))
+        query = query.where(Order.id.in_(self.visible))
         if self.wanted.client_id is not None:
             query = query.where(Order.client_id == self.wanted.client_id)
         if self.wanted.product_id is not None:
@@ -462,7 +470,7 @@ async def build(scope: Scope, kind: ReportKind, group: Grouping) -> Built:
 
 
 async def scoped(ctx: RequestContext, first: date, last: date, wanted: ReportFilter) -> Scope:
-    return Scope(ctx, first, last, await staff_zone(ctx), wanted)
+    return Scope(ctx, (first, last), await staff_zone(ctx), wanted, await visible_order_ids(ctx))
 
 
 def need(ctx: RequestContext, kind: ReportKind) -> None:

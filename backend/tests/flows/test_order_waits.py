@@ -5,7 +5,7 @@ from uuid import UUID
 from sqlalchemy import select
 
 from tests.assignment.conftest import base, crew, served
-from tests.flows.production import Desk, add, desk, go, moved, ok, rate, refused
+from tests.flows.production import Desk, add, desk, fetch, go, moved, ok, rate, refused
 from tests.orders.test_orders import ORDERS
 from tests.permissions.conftest import company
 from titlecrm.core.database import transaction
@@ -61,7 +61,7 @@ async def test_the_search_holder_sets_switches_and_lifts_a_wait(desk: Desk) -> N
         "search",
         docs["paused_at"],
     )
-    assert (held["waiting"]["from_status"], held["waiting"]["waiting_on"]) == ("doc_req", "lead")
+    assert (held["waiting"]["from_status"], held["waiting"]["waiting_on"]) == ("search", "lead")
     rows = await waits_of(desk, order)
     assert [(r.status_code, r.ended_at is None) for r in rows] == [
         ("doc_req", False),
@@ -79,6 +79,17 @@ async def test_the_search_holder_sets_switches_and_lifts_a_wait(desk: Desk) -> N
     assert datetime.fromisoformat(back["due_at"]) > datetime.fromisoformat(order["due_at"])
     assert all(r.ended_at is not None for r in await waits_of(desk, order))
     refused(go(mine, held, "search"), 409, "orders.status_changed")
+    kinds = [
+        (a["kind"], a["data"].get("status"), a["data"].get("resume_status"))
+        for a in fetch(mine, order)["activity"]
+        if a["kind"].startswith("wait_")
+    ]
+    assert kinds == [
+        ("wait_started", "doc_req", "search"),
+        ("wait_ended", "doc_req", "search"),
+        ("wait_started", "hold", "search"),
+        ("wait_ended", "hold", "search"),
+    ]
 
 
 async def test_a_move_names_who_the_order_waits_on(desk: Desk) -> None:
@@ -86,6 +97,7 @@ async def test_a_move_names_who_the_order_waits_on(desk: Desk) -> None:
     mine = desk.as_(desk.holder(order, "search"))
     county = moved(mine, order, "doc_req", DOCS, waiting_on="county")
     assert county["waiting"]["waiting_on"] == "county"
+    refused(go(mine, county, "search", waiting_on="client"), 422, "orders.waiting_on_needs_wait")
 
 
 def test_typing_has_no_waits_but_a_lead_sets_one_anywhere(desk: Desk) -> None:

@@ -1,4 +1,6 @@
 from collections import Counter
+from collections.abc import Collection
+from dataclasses import dataclass
 from datetime import datetime, time
 from uuid import UUID
 
@@ -33,6 +35,10 @@ ACTION_WORDS = {
     rules.EventKind.CHANGED: "edited",
     rules.EventKind.WORK_STARTED: "started",
     rules.EventKind.WORK_STOPPED: "stopped",
+    rules.EventKind.NOTE_ADDED: "noted",
+    rules.EventKind.CHARGE_RECORDED: "recorded a charge",
+    rules.EventKind.WAIT_STARTED: "set waiting",
+    rules.EventKind.WAIT_ENDED: "lifted a wait",
 }
 
 
@@ -71,6 +77,57 @@ async def work_desk(ctx: RequestContext, wanted: DeskFilter) -> DeskOut:
         for p in everyone
         if p.department_ids & visible or (p.id == member and wanted.department_id is None)
     ]
+    seen = await _presence(ctx, people)
+    out: list[DeskPersonOut] = []
+    for p in people:
+        account = p.account_id
+        if account is None:
+            continue
+        acted = seen.last.get(account)
+        out.append(
+            DeskPersonOut(
+                account_id=account,
+                name=p.full_name,
+                department_ids=sorted(p.department_ids),
+                state=seen.state(p),
+                working=seen.working.get(account),
+                last_action_at=acted[0] if acted else None,
+                last_action=acted[1] if acted else None,
+                to_do=seen.to_do[account],
+                behind=seen.behind[account],
+                finished_today=seen.finished[account],
+            )
+        )
+    return DeskOut(as_of=ctx.now, departments=departments, people=out)
+
+
+@dataclass(frozen=True, slots=True)
+class Seen:
+    now: datetime
+    working: dict[UUID, DeskWorkOut]
+    to_do: Counter[UUID]
+    behind: Counter[UUID]
+    finished: Counter[UUID | None]
+    last: dict[UUID, tuple[datetime, str]]
+    clock: dict[UUID, datetime]
+    away: set[UUID]
+
+    def state(self, p: Colleague) -> rules.DeskState:
+        account = p.account_id
+        acted = self.last.get(account) if account else None
+        return rules.desk_state(
+            rules.Presence(
+                self.clock.get(p.id),
+                p.id in self.away,
+                account in self.working,
+                self.to_do[account] if account else 0,
+                acted[0] if acted else None,
+            ),
+            self.now,
+        )
+
+
+async def _presence(ctx: RequestContext, people: list[Colleague]) -> Seen:
     ids = [p.account_id for p in people if p.account_id]
     tz = zone(await staff_zone(ctx))
     today = local_date(ctx.now, tz)
@@ -129,35 +186,23 @@ async def work_desk(ctx: RequestContext, wanted: DeskFilter) -> DeskOut:
             last[actor] = (at, f"{ACTION_WORDS.get(kind, kind.value)} · {number}")
 
     members = [p.id for p in people]
-    clock = await on_the_clock(ctx, members)
-    away = await on_leave(ctx, members, today)
-    out: list[DeskPersonOut] = []
-    for p in people:
-        account = p.account_id
-        if account is None:
-            continue
-        acted = last.get(account)
-        out.append(
-            DeskPersonOut(
-                account_id=account,
-                name=p.full_name,
-                department_ids=sorted(p.department_ids),
-                state=rules.desk_state(
-                    rules.Presence(
-                        clock.get(p.id),
-                        p.id in away,
-                        account in working,
-                        to_do[account],
-                        acted[0] if acted else None,
-                    ),
-                    ctx.now,
-                ),
-                working=working.get(account),
-                last_action_at=acted[0] if acted else None,
-                last_action=acted[1] if acted else None,
-                to_do=to_do[account],
-                behind=behind[account],
-                finished_today=finished[account],
-            )
-        )
-    return DeskOut(as_of=ctx.now, departments=departments, people=out)
+    return Seen(
+        ctx.now,
+        working,
+        to_do,
+        behind,
+        finished,
+        last,
+        await on_the_clock(ctx, members),
+        set(await on_leave(ctx, members, today)),
+    )
+
+
+async def holder_states(
+    ctx: RequestContext, accounts: Collection[UUID]
+) -> dict[UUID, rules.DeskState]:
+    if not accounts:
+        return {}
+    people = [p for p in await colleagues(ctx) if p.account_id in accounts]
+    seen = await _presence(ctx, people)
+    return {p.account_id: seen.state(p) for p in people if p.account_id}

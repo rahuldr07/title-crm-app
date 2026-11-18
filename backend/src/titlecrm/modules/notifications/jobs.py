@@ -16,9 +16,9 @@ from titlecrm.modules.notifications import rules
 from titlecrm.modules.notifications.delivery import Notice, notify
 from titlecrm.modules.notifications.models import OutgoingEmail
 from titlecrm.modules.notifications.rules import Kind
-from titlecrm.modules.orders import LateOrder, late_orders
+from titlecrm.modules.orders import LateOrder, OrderAlert, alert_facts, late_orders
 from titlecrm.modules.permissions import accounts_holding, accounts_reaching_all, describe_role
-from titlecrm.modules.staff import colleagues, member_of_account
+from titlecrm.modules.staff import colleagues, member_of_account, names_of_accounts
 
 BREACH_LOOKBACK = timedelta(days=2)
 WATCH_LOOKBACK = timedelta(hours=2)
@@ -92,6 +92,37 @@ async def announce_breaches(work: Work) -> None:
                     f"orders-breached:{day.isoformat()}:{fingerprint}",
                 ),
             )
+
+
+@task("notifications.order_alert", attempts=3)
+async def announce_order_alert(
+    work: Work, order_id: UUID, alert: OrderAlert, at: datetime, holder_id: UUID | None = None
+) -> None:
+    async with work.write() as ctx:
+        facts = await alert_facts(ctx, order_id, at)
+        if facts is None:
+            return
+        if alert is OrderAlert.WAITED:
+            audience = await accounts_reaching_all(ctx, "orders.move")
+        else:
+            audience = {holder_id} if holder_id else set()
+        audience -= {facts.actor_id}
+        if not audience:
+            return
+        names = await names_of_accounts(ctx, {facts.actor_id} if facts.actor_id else set())
+        who = names.get(facts.actor_id, "Someone") if facts.actor_id else "Someone"
+        await notify(
+            ctx,
+            audience,
+            Kind.ORDER_BREACHED,
+            Notice(
+                *rules.order_alert_text(
+                    alert.value, facts.number, who, (facts.left, facts.entered), facts.reason
+                ),
+                f"/orders/{order_id}",
+                f"order-{alert.value}:{order_id}:{at.isoformat()}",
+            ),
+        )
 
 
 def _breach_audiences(

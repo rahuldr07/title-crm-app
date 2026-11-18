@@ -222,7 +222,8 @@ async def departments_of_account(ctx: RequestContext, account: UUID) -> frozense
     rows = await ctx.db.scalars(
         select(StaffDepartment.department_id)
         .join(StaffMember, StaffMember.id == StaffDepartment.staff_member_id)
-        .where(StaffMember.account_id == account)
+        .join(Department, Department.id == StaffDepartment.department_id)
+        .where(StaffMember.account_id == account, Department.retired_at.is_(None))
     )
     return frozenset(rows)
 
@@ -230,7 +231,8 @@ async def departments_of_account(ctx: RequestContext, account: UUID) -> frozense
 async def members_in_departments(ctx: RequestContext, departments: Collection[UUID]) -> list[UUID]:
     rows = await ctx.db.scalars(
         select(StaffDepartment.staff_member_id)
-        .where(StaffDepartment.department_id.in_(departments))
+        .join(Department, Department.id == StaffDepartment.department_id)
+        .where(StaffDepartment.department_id.in_(departments), Department.retired_at.is_(None))
         .distinct()
     )
     return list(rows)

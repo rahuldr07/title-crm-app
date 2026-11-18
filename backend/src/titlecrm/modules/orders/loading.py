@@ -1,9 +1,10 @@
 from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Select, delete, or_, select
+from sqlalchemy import Select, delete, func, or_, select
 
 from titlecrm.core.catalogue import PermissionScope
 from titlecrm.core.context import RequestContext
@@ -17,6 +18,7 @@ from titlecrm.modules.company import (
     workflow_statuses,
 )
 from titlecrm.modules.orders import rules
+from titlecrm.modules.orders.desk import holder_states
 from titlecrm.modules.orders.models import (
     Order,
     OrderCost,
@@ -26,14 +28,17 @@ from titlecrm.modules.orders.models import (
     OrderStage,
     OrderWait,
 )
-from titlecrm.modules.orders.rules import Stage
+from titlecrm.modules.orders.rules import DeskState, Stage
 from titlecrm.modules.orders.schemas import (
+    ActivityOut,
     CostOut,
+    EventKind,
     EventOut,
     NoteOut,
     OrderDetail,
     OrderOut,
     StageOut,
+    ViewerOut,
     WaitOut,
 )
 from titlecrm.modules.permissions import covers
@@ -42,21 +47,23 @@ from titlecrm.modules.staff import departments_of_account, names_of_accounts
 
 STAGE_ORDER = list(Stage)
 
-type Labels = tuple[
-    dict[UUID, ProductLabel], dict[UUID, ProductLabel], dict[UUID, str], dict[UUID, OrderWait]
-]
+
+@dataclass(frozen=True, slots=True)
+class Labels:
+    clients: dict[UUID, ProductLabel]
+    products: dict[UUID, ProductLabel]
+    names: dict[UUID, str]
+    waits: dict[UUID, OrderWait]
+    holders: dict[UUID, UUID]
+    states: dict[UUID, DeskState]
+    sent_back: frozenset[UUID]
+    charges: dict[UUID, int]
 
 
 def _worked(ctx: RequestContext) -> Select[tuple[UUID]]:
     return select(OrderStage.order_id).where(
         or_(OrderStage.assignee_id == ctx.user_id, OrderStage.finished_by_id == ctx.user_id)
     )
-
-
-def worked_orders(ctx: RequestContext) -> Select[tuple[Order]]:
-    if "orders.view.all" in ctx.capabilities:
-        return select(Order)
-    return select(Order).where(Order.id.in_(_worked(ctx)))
 
 
 async def _seen_statuses(ctx: RequestContext) -> list[str]:
@@ -98,10 +105,30 @@ def person_scope(ctx: RequestContext, person: UUID | None) -> UUID | None:
     return ctx.user_id
 
 
-async def check_work(ctx: RequestContext, order: Order) -> None:
+NOT_YOUR_ORDER = "Only someone working this order can do that."
+
+
+async def may_work(ctx: RequestContext, order: Order) -> bool:
     mine = await ctx.db.scalar(_worked(ctx).where(OrderStage.order_id == order.id).limit(1))
-    if not covers(ctx, "orders.work", own=mine is not None):
-        raise Forbidden("orders.not_your_order", "Only someone working this order can do that.")
+    return covers(ctx, "orders.work", own=mine is not None)
+
+
+async def check_work(ctx: RequestContext, order: Order) -> None:
+    if not await may_work(ctx, order):
+        raise Forbidden("orders.not_your_order", NOT_YOUR_ORDER)
+
+
+async def holder_of(
+    ctx: RequestContext, order: Order, statuses: tuple[rules.Status, ...]
+) -> UUID | None:
+    stage = rules.stage_owning(statuses, order.resume_status_code or order.status_code)
+    if stage is None:
+        return None
+    return await ctx.db.scalar(
+        select(OrderStage.assignee_id).where(
+            OrderStage.order_id == order.id, OrderStage.stage == stage
+        )
+    )
 
 
 async def lock_order(ctx: RequestContext, order_id: UUID) -> Order:
@@ -204,7 +231,8 @@ def shape(
 ) -> OrderOut:
     priced = "pricing" in ctx.capabilities
     ordered = sorted(stages, key=lambda s: STAGE_ORDER.index(s.stage))
-    client, product = labels[0][order.client_id], labels[1][order.product_id]
+    client, product = labels.clients[order.client_id], labels.products[order.product_id]
+    holder = labels.holders.get(order.id)
     return OrderOut(
         id=order.id,
         number=order.number,
@@ -260,16 +288,33 @@ def shape(
         lock_version=order.lock_version,
         stages=[
             StageOut.model_validate(s, from_attributes=True).model_copy(
-                update={"assignee_name": labels[2].get(s.assignee_id) if s.assignee_id else None}
+                update={
+                    "assignee_name": _name(labels.names, s.assignee_id),
+                    "finished_by_name": _name(labels.names, s.finished_by_id),
+                    "placed_by_name": _name(labels.names, s.placed_by_id),
+                }
             )
             for s in ordered
         ],
-        waiting=_wait_out(labels[3].get(order.id), labels[2]),
+        waiting=_wait_out(labels.waits.get(order.id), labels.names),
+        holder_id=holder,
+        holder_name=_name(labels.names, holder),
+        holder_state=labels.states.get(holder) if holder else None,
+        sent_back=order.id in labels.sent_back,
+        charge_count=labels.charges.get(order.id, 0),
     )
 
 
+def _name(names: dict[UUID, str], account: UUID | None) -> str | None:
+    return names.get(account) if account else None
+
+
 async def present(
-    ctx: RequestContext, order: Order, calendar: SlaCalendar | None = None
+    ctx: RequestContext,
+    order: Order,
+    calendar: SlaCalendar | None = None,
+    *,
+    states: bool = False,
 ) -> OrderOut:
     stages = list(await ctx.db.scalars(select(OrderStage).where(OrderStage.order_id == order.id)))
     return shape(
@@ -277,12 +322,12 @@ async def present(
         order,
         stages,
         calendar or await load_calendar(ctx),
-        await labels_for(ctx, [order], stages),
+        await labels_for(ctx, [order], stages, states=states),
     )
 
 
 async def labels_for(
-    ctx: RequestContext, orders: list[Order], stages: Iterable[OrderStage]
+    ctx: RequestContext, orders: list[Order], stages: Iterable[OrderStage], *, states: bool = False
 ) -> Labels:
     waits = {
         w.order_id: w
@@ -292,20 +337,69 @@ async def labels_for(
             )
         )
     }
-    people = {s.assignee_id for s in stages if s.assignee_id}
+    statuses = await load_statuses(ctx)
+    held = list(stages)
+    holders = _holders(orders, held, statuses)
+    people = {a for s in held for a in (s.assignee_id, s.finished_by_id, s.placed_by_id) if a}
     people |= {w.set_by_id for w in waits.values() if w.set_by_id}
-    return (
+    return Labels(
         await client_labels(ctx, {o.client_id for o in orders}),
         await product_labels(ctx, {o.product_id for o in orders}),
         await names_of_accounts(ctx, people),
         waits,
+        holders,
+        await holder_states(ctx, set(holders.values())) if states else {},
+        await _sent_back(ctx, orders, statuses),
+        await _charge_counts(ctx, [o.id for o in orders]),
     )
 
 
+def _holders(
+    orders: list[Order], stages: list[OrderStage], statuses: tuple[rules.Status, ...]
+) -> dict[UUID, UUID]:
+    current = {
+        o.id: rules.stage_owning(statuses, o.resume_status_code or o.status_code) for o in orders
+    }
+    return {
+        s.order_id: s.assignee_id
+        for s in stages
+        if s.assignee_id and s.stage is current.get(s.order_id)
+    }
+
+
+async def _sent_back(
+    ctx: RequestContext, orders: list[Order], statuses: tuple[rules.Status, ...]
+) -> frozenset[UUID]:
+    status = {o.id: o.status_code for o in orders}
+    rows = await ctx.db.execute(
+        select(OrderEvent.order_id, OrderEvent.from_status_code, OrderEvent.to_status_code)
+        .where(OrderEvent.order_id.in_(status), OrderEvent.kind == rules.EventKind.MOVED)
+        .order_by(OrderEvent.order_id, OrderEvent.occurred_at.desc(), OrderEvent.id.desc())
+        .distinct(OrderEvent.order_id)
+    )
+    return frozenset(
+        order
+        for order, came, went in rows.tuples()
+        if went == status[order] and came and rules.goes_back(statuses, came, went)
+    )
+
+
+async def _charge_counts(ctx: RequestContext, ids: list[UUID]) -> dict[UUID, int]:
+    rows = await ctx.db.execute(
+        select(OrderCost.order_id, func.count())
+        .where(OrderCost.order_id.in_(ids), OrderCost.removed_at.is_(None))
+        .group_by(OrderCost.order_id)
+    )
+    return dict(rows.tuples().all())
+
+
 async def present_detail(
-    ctx: RequestContext, order: Order, calendar: SlaCalendar | None = None
+    ctx: RequestContext,
+    order: Order,
+    calendar: SlaCalendar | None = None,
+    viewer: ViewerOut | None = None,
 ) -> OrderDetail:
-    base = await present(ctx, order, calendar)
+    base = await present(ctx, order, calendar, states=True)
     events = await ctx.db.scalars(
         select(OrderEvent)
         .where(OrderEvent.order_id == order.id)
@@ -317,16 +411,46 @@ async def present_detail(
     names = {"buyer": [], "seller": []}
     for party in parties:
         names[party.role].append(party.full_name)
+    happened = list(events)
+    notes = await live(ctx, OrderNote, order)
+    people = await names_of_accounts(
+        ctx, {e.actor_id for e in happened if e.actor_id} | {n.author_id for n in notes}
+    )
+    published = {kind.value for kind in EventKind}
     return OrderDetail(
         **base.model_dump(),
-        events=[EventOut.model_validate(e, from_attributes=True) for e in events],
+        events=[
+            EventOut.model_validate(e, from_attributes=True).model_copy(
+                update={"actor_name": _name(people, e.actor_id)}
+            )
+            for e in happened
+            if e.kind.value in published
+        ],
         buyers=names["buyer"],
         sellers=names["seller"],
         notes=[
-            NoteOut.model_validate(n, from_attributes=True)
-            for n in await live(ctx, OrderNote, order)
+            NoteOut.model_validate(n, from_attributes=True).model_copy(
+                update={"author_name": people.get(n.author_id)}
+            )
+            for n in notes
         ],
         costs=await shown(ctx, await live(ctx, OrderCost, order)),
+        activity=[
+            ActivityOut(
+                id=e.id,
+                kind=e.kind.value,
+                from_status_code=e.from_status_code,
+                to_status_code=e.to_status_code,
+                reason=e.reason,
+                note=e.note,
+                data=e.data,
+                actor_id=e.actor_id,
+                actor_name=_name(people, e.actor_id),
+                occurred_at=e.occurred_at,
+            )
+            for e in happened
+        ],
+        viewer=viewer,
     )
 
 
