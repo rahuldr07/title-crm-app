@@ -89,16 +89,22 @@ export function LinkButton({ label, disabled, why, ...rest }: ButtonBase & Spoke
 export function Pill({
   on,
   urgent,
+  tone,
   count,
   children,
   disabled,
   why,
   ...rest
-}: Omit<ComponentProps<'button'>, 'aria-pressed' | 'disabled'> & Gate & { on?: boolean; urgent?: boolean; count?: ReactNode }) {
+}: Omit<ComponentProps<'button'>, 'aria-pressed' | 'disabled'> & Gate & { on?: boolean; urgent?: boolean; tone?: 'waiting' | undefined; count?: ReactNode }) {
   const gate = useGate(disabled, why)
   return (
     <>
-      <Button variant={urgent ? 'urgent' : 'pill'} aria-pressed={on} {...gate.attrs} {...rest}>
+      <Button variant={urgent ? 'urgent' : (tone ?? 'pill')} aria-pressed={on} {...gate.attrs} {...rest}>
+        {tone === 'waiting' ? (
+          <svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
+            <path d="M3 2v6M7 2v6" />
+          </svg>
+        ) : null}
         {children}
         {count == null ? null : <span className="font-mono text-13">{count}</span>}
       </Button>

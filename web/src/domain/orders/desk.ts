@@ -42,3 +42,28 @@ export function timeSummary(all: readonly TimeWorked[], person: string | undefin
     stages: rows.map((r): [string, number] => [stageLabel(r.stage), r.seconds]).sort((a, b) => b[1] - a[1]),
   }
 }
+
+const DESK_STAGES = ['search', 'search_qc', 'typing', 'typing_qc', 'rts'] as const
+
+export interface StageTile {
+  stage: string
+  label: string
+  working: string[]
+  over: number
+  idle: number
+}
+
+export function stageSummary(people: readonly DeskPerson[], departments: readonly { id: string; name: string }[], now: Date): StageTile[] {
+  return DESK_STAGES.map((stage) => {
+    const label = stageLabel(stage)
+    const home = new Set(departments.filter((d) => d.name.trim().toLowerCase() === label.toLowerCase()).map((d) => d.id))
+    const on = people.filter((p) => p.state === 'working' && p.working?.stage === stage)
+    return {
+      stage,
+      label,
+      working: on.map((p) => p.name),
+      over: on.filter((p) => overCheckpoint(p, now)).length,
+      idle: people.filter((p) => p.state === 'idle' && p.department_ids.some((d) => home.has(d))).length,
+    }
+  })
+}

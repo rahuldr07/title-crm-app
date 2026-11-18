@@ -52,6 +52,7 @@ export function DecideButtons({
   busy,
   noun,
   rec,
+  inline,
   onSettled,
   onDecide,
 }: {
@@ -60,10 +61,12 @@ export function DecideButtons({
   busy: boolean
   noun: string
   rec: string
+  inline?: boolean
   onSettled: (fault: string | null) => void
   onDecide: (decision: Outcome, note?: string) => Promise<string | null>
 }) {
   const { openModal, closeModal, toast } = useUi()
+  const [asking, setAsking] = useState(false)
   if (!can) return <span className="tf-muted text-13">{why}</span>
   const run = async (decision: Outcome, note?: string) => {
     const e = await onDecide(decision, note || undefined)
@@ -72,6 +75,19 @@ export function DecideButtons({
     toast({ title: `${noun[0]?.toUpperCase()}${noun.slice(1)} ${decision === 'approved' ? 'approved' : 'declined'}`, rec })
     return null
   }
+  const ask = (close: () => void) => (
+    <Why
+      title="Reason"
+      ask="Reason (optional, the person sees it)"
+      onCancel={close}
+      onSend={async (note) => {
+        const e = await run('refused', note)
+        if (!e) close()
+        return e
+      }}
+    />
+  )
+  if (asking) return <div className="grid min-w-64 text-left">{ask(() => setAsking(false))}</div>
   return (
     <span className="flex gap-2">
       <Btn size="sm" busy={busy} onClick={() => void run('approved')}>
@@ -81,23 +97,7 @@ export function DecideButtons({
         size="sm"
         variant="outline"
         busy={busy}
-        onClick={() =>
-          openModal({
-            title: `Decline this ${noun}?`,
-            body: (
-              <Why
-                title="Reason"
-                ask="Reason (optional, the person sees it)"
-                onCancel={closeModal}
-                onSend={async (note) => {
-                  const e = await run('refused', note)
-                  if (!e) closeModal()
-                  return e
-                }}
-              />
-            ),
-          })
-        }
+        onClick={() => (inline ? setAsking(true) : openModal({ title: `Decline this ${noun}?`, body: ask(closeModal) }))}
       >
         Decline
       </Btn>

@@ -18,6 +18,7 @@ export const buttonVariants = cva('', {
       link: 'tf-btn tf-btn--link min-h-6 min-w-6',
       pill,
       urgent: `${pill} text-destructive-strong in-data-[look=classic]:aria-pressed:bg-tone-danger-soft in-data-[look=classic]:aria-pressed:text-destructive-strong`,
+      waiting: `${pill} text-warning-strong`,
       eyebrow:
         'inline-flex min-h-8 items-center gap-1.5 self-start rounded-md text-13 font-semibold text-foreground transition-[color] duration-150 ease-[ease] hover:text-primary pointer-coarse:min-h-11 max-[639px]:min-h-11 min-[821px]:hidden print:hidden',
     },
@@ -42,7 +43,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={cn(buttonVariants({ variant, size: variant === 'pill' || variant === 'urgent' || variant === 'eyebrow' ? null : (size ?? 'md') }), className)}
+      className={cn(buttonVariants({ variant, size: variant === 'pill' || variant === 'urgent' || variant === 'waiting' || variant === 'eyebrow' ? null : (size ?? 'md') }), className)}
       aria-busy={busy || undefined}
       onClick={(e) => (busy ? e.preventDefault() : onClick?.(e))}
       {...props}

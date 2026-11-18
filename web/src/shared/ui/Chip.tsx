@@ -4,6 +4,7 @@ import { statusGlyph, type StatusGlyph } from '@/domain/orders/statusGlyph'
 import { statusColour, statusName, useStatuses } from '@/domain/company/statuses'
 import type { ChipKind } from '@/data/types'
 import { now } from '@/shared/lib/clock'
+import { leftWhenStopped } from '@/shared/lib/due'
 import { fmtDate, fmtTime, toIst } from '@/shared/lib/format'
 import { Zone } from './Zone'
 import { Glyph } from './IntentIcon'
@@ -66,6 +67,8 @@ export function Due({
   days,
   bare,
   note,
+  both,
+  pausedAt,
 }: {
   at: Date
   sent?: Date | null | undefined
@@ -74,17 +77,26 @@ export function Due({
   days?: boolean
   bare?: boolean
   note?: string | undefined
+  both?: boolean
+  pausedAt?: Date | null | undefined
 }) {
   const { tone, rel, late } = dueMeta(at, sent, standing, now(), days)
   const shown = zone === 'IST' ? toIst(at) : at
+  const other = zone === 'IST' ? at : toIst(at)
   return (
     <Tip text={note}>
       <span className={`tf-due tf-due--${tone}`}>
-        {late && tone === 'late' ? <LateChip for={late} /> : <span className="tf-due__rel">{rel}</span>}
+        {late && tone === 'late' ? <LateChip for={late} /> : <span className="tf-due__rel">{tone === 'paused' && pausedAt ? `Clock paused · ${leftWhenStopped(at, pausedAt)}` : rel}</span>}
         <span className="tf-due__when">
           {fmtDate(shown)} {fmtTime(shown)}
-          {bare ? null : <Zone z={zone} />}
+          {bare && !both ? null : <Zone z={zone} />}
         </span>
+        {both ? (
+          <span className="tf-due__when">
+            {fmtDate(other)} {fmtTime(other)}
+            <Zone z={zone === 'IST' ? 'ET' : 'IST'} />
+          </span>
+        ) : null}
       </span>
     </Tip>
   )

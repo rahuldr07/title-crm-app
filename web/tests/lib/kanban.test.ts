@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HANDLED, applyMove, applyMoves, dropTarget, guardMove, isNoMove, keepOrder, laneHolding, lanesOf, outcomeOf, place, withMove, withoutMove } from '@/shared/lib/kanban'
+import { HANDLED, applyMove, applyMoves, dropTarget, guardMove, isNoMove, keepOrder, laneHolding, laneOf, lanesOf, lanesShown, outcomeOf, place, withMove, withoutMove } from '@/shared/lib/kanban'
 
 const items = [
   { id: 'a', s: 'new' },
@@ -82,4 +82,34 @@ describe('what a move answered', () => {
     expect(outcomeOf(null)).toEqual({ undo: null })
     expect(outcomeOf(undefined)).toEqual({ undo: null })
   })
+
+  it('reads a question to ask on the card before the move is made', () => expect(outcomeOf({ ask: 'Why is it waiting?' })).toEqual({ ask: 'Why is it waiting?' }))
+})
+
+describe('a board in lanes', () => {
+  const columns = [{ key: 'search' }, { key: 'typing' }, { key: 'docreq' }, { key: 'hold' }, { key: 'rts' }]
+  const board = [
+    { key: 'work', label: 'In work', columns: ['search', 'typing', 'rts'] },
+    { key: 'waiting', label: 'Waiting', columns: ['docreq', 'hold', 'effdate'] },
+  ]
+
+  it('places a Doc Req order in the Waiting lane', () => {
+    const order = { id: 'ORD-1', status: 'docreq' }
+    expect(laneOf(order.status, board)).toBe('waiting')
+    expect(lanesOf([order], ['search', 'docreq'], (o) => o.id, (o) => o.status).docreq).toEqual(['ORD-1'])
+  })
+
+  it('knows no lane for a column the board does not name', () => expect(laneOf('sent', board)).toBeNull())
+
+  it('lays each lane out with its own columns in the lane’s order', () =>
+    expect(lanesShown(columns, board).map((l) => [l.lane?.key, l.columns.map((c) => c.key)])).toEqual([
+      ['work', ['search', 'typing', 'rts']],
+      ['waiting', ['docreq', 'hold']],
+    ]))
+
+  it('leaves out a lane with no column to show', () =>
+    expect(lanesShown([{ key: 'search' }], board).map((l) => l.lane?.key)).toEqual(['work']))
+
+  it('is one unnamed lane holding every column when the board has no lanes', () =>
+    expect(lanesShown(columns, undefined)).toEqual([{ lane: null, columns }]))
 })

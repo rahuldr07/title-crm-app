@@ -1,4 +1,4 @@
-import type { ReactNode, RefObject } from 'react'
+import { Fragment, type ReactNode, type RefObject } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { cardLayout, cellText, type CardRole } from '@/shared/lib/tableGrid'
 import { cellBody, type Cell } from './TableCells'
@@ -19,6 +19,8 @@ interface CardRow {
   onClick?: (() => void) | undefined
   label?: string | undefined
   className?: string | undefined
+  head?: string | undefined
+  count?: number | undefined
 }
 
 export function TableCards({ cols, rows, noun, emptyText, empty }: { cols: (CardRole & { l: string })[]; rows: CardRow[]; noun: string; emptyText: string; empty?: ReactNode }) {
@@ -27,21 +29,30 @@ export function TableCards({ cols, rows, noun, emptyText, empty }: { cols: (Card
   return (
     <ul className="tf-cards" aria-label={noun}>
       {rows.map((r) => (
-        <li key={r.id} data-row-id={r.id} className={cn('tf-cards__item', r.className)}>
-          {r.onClick ? <button type="button" className="tf-cards__open" aria-label={r.label ?? cellText(r.c[primary])} onClick={r.onClick} /> : null}
-          <div className="tf-cards__main">
-            <div className="tf-cards__title">{cellBody(r.c[primary] ?? {})}</div>
-            <dl className="tf-cards__facts">
-              {secondary.map((i) => (
-                <div key={i} className="contents">
-                  <dt>{cols[i]?.l}</dt>
-                  <dd>{cellBody(r.c[i] ?? {})}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-          {actions >= 0 ? <div className="tf-cards__actions">{cellBody(r.c[actions] ?? {})}</div> : null}
-        </li>
+        <Fragment key={r.id}>
+          {r.head === undefined ? null : (
+            <li className="tf-cards__group">
+              <h3>
+                {r.head} <span>{r.count}</span>
+              </h3>
+            </li>
+          )}
+          <li data-row-id={r.id} className={cn('tf-cards__item', r.className)}>
+            {r.onClick ? <button type="button" className="tf-cards__open" aria-label={r.label ?? cellText(r.c[primary])} onClick={r.onClick} /> : null}
+            <div className="tf-cards__main">
+              <div className="tf-cards__title">{cellBody(r.c[primary] ?? {})}</div>
+              <dl className="tf-cards__facts">
+                {secondary.map((i) => (
+                  <div key={i} className="contents">
+                    <dt>{cols[i]?.l}</dt>
+                    <dd>{cellBody(r.c[i] ?? {})}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+            {actions >= 0 ? <div className="tf-cards__actions">{cellBody(r.c[actions] ?? {})}</div> : null}
+          </li>
+        </Fragment>
       ))}
     </ul>
   )

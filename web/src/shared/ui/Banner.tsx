@@ -44,6 +44,7 @@ export function Banner({
   tone = 'info',
   title,
   children,
+  below,
   action,
   className,
   style,
@@ -52,6 +53,7 @@ export function Banner({
   Omit<ComponentProps<'div'>, 'title'> & {
     tone?: Tone
     title?: ReactNode
+    below?: ReactNode
     action?: ReactNode
   }) {
   const { margin, top, bottom, ...attrs } = rest
@@ -60,6 +62,7 @@ export function Banner({
       {ICON[tone]}
       {title ? <div className="tf-alert__title">{title}</div> : null}
       {children ? <div className="tf-alert__description">{children}</div> : null}
+      {below ? <div className="tf-alert__below">{below}</div> : null}
       {action ? <div className="tf-alert__action">{action}</div> : null}
     </div>
   )

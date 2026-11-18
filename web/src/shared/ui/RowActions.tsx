@@ -1,5 +1,6 @@
 import { Fragment, useId, useRef, type ReactElement, type ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
+import { groupsOf } from '@/shared/lib/groups'
 import { IconButton } from './Button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from './primitives/dropdown-menu'
 
@@ -8,6 +9,8 @@ export interface RowAction {
   onSelect: () => void
   refused?: string | null
   danger?: boolean
+  hint?: string
+  group?: string
 }
 
 export const moveActions = (name: string, i: number, count: number, move: (dir: -1 | 1) => void): RowAction[] => [
@@ -16,7 +19,7 @@ export const moveActions = (name: string, i: number, count: number, move: (dir: 
 ]
 
 function Item({ action, pick }: { action: RowAction; pick: (run: () => void) => void }) {
-  const { label, onSelect, refused, danger } = action
+  const { label, onSelect, refused, danger, hint } = action
   const why = useId()
   return (
     <DropdownMenuItem
@@ -31,9 +34,9 @@ function Item({ action, pick }: { action: RowAction; pick: (run: () => void) => 
     >
       <span className="grid gap-0.5">
         <span className={refused ? 'opacity-45' : undefined}>{label}</span>
-        {refused ? (
-          <span id={why} className="max-w-[260px] text-13 whitespace-normal">
-            {refused}
+        {refused || hint ? (
+          <span id={refused ? why : undefined} className="max-w-[260px] text-13 font-normal whitespace-normal">
+            {refused || hint}
           </span>
         ) : null}
       </span>
@@ -43,7 +46,7 @@ function Item({ action, pick }: { action: RowAction; pick: (run: () => void) => 
 
 export function RowActions({ name, actions, trigger, head }: { name: string; actions: RowAction[]; trigger?: ReactElement; head?: ReactNode }) {
   const picked = useRef<(() => void) | null>(null)
-  const ordered = [...actions.filter((a) => !a.danger), ...actions.filter((a) => a.danger)]
+  const groups = groupsOf(actions, (a) => a.group).map((g) => ({ key: g.key, items: [...g.items.filter((a) => !a.danger), ...g.items.filter((a) => a.danger)] }))
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -66,10 +69,16 @@ export function RowActions({ name, actions, trigger, head }: { name: string; act
             <DropdownMenuSeparator />
           </>
         ) : null}
-        {ordered.map((a, i) => (
-          <Fragment key={a.label}>
-            {a.danger && i > 0 && !ordered[i - 1]?.danger ? <DropdownMenuSeparator /> : null}
-            <Item action={a} pick={(run) => (picked.current = run)} />
+        {groups.map((g, n) => (
+          <Fragment key={g.key ?? ''}>
+            {n > 0 ? <DropdownMenuSeparator /> : null}
+            {g.key ? <DropdownMenuLabel>{g.key}</DropdownMenuLabel> : null}
+            {g.items.map((a, i) => (
+              <Fragment key={a.label}>
+                {a.danger && i > 0 && !g.items[i - 1]?.danger ? <DropdownMenuSeparator /> : null}
+                <Item action={a} pick={(run) => (picked.current = run)} />
+              </Fragment>
+            ))}
           </Fragment>
         ))}
       </DropdownMenuContent>

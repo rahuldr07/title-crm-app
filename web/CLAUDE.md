@@ -293,6 +293,36 @@ padded 20 px (`Card padded`, `CardBody`), and `Card`'s `top` and `bottom` betwee
 the 24 px section gap (`sectionGap()` in `style.ts`). Every card-like surface has 12 px on all four
 corners, the band's KPI strip included.
 
+**The parts the order page, the Orders list and Team are built from (spec 12.2).** Each is a prop on
+a component that already existed, and its default leaves every other caller as it was; `/gallery`
+shows each one under "Order page" and "Orders list". `Track` is the stage rail: a step takes `who`,
+one `meta` line, `onPick` (the holder becomes a button; the caller opens the `PersonPicker`) and
+`tone: 'waiting'` on a `blocked` step (the pause mark), `end` adds the last stop ("Sent"), and below
+640 px it stands as a column. `WorkButton` takes `size`, `display="timer"` (the minutes large, with
+"Working since … IST", "Paused" or "Not started") and a render prop that receives its `WorkState`,
+so Finish sits beside Pause; `WorkControl` is the same thing without the session and the writes.
+`Seg` is the score input: an option's tone with no count colours the chosen option, `caption` prints
+the scale word, and a digit picks the option of that value while the group has focus (`digitKey()`
+in `shared/lib/digitKeys.ts`). `Timeline` entries take `kind` (the dot's colour), `quote` and
+`action`. `DataRow.tone` is `late` (`is-late`) or `waiting` (`is-flagged`), in place of a
+`className`, and `DataTable groupBy` puts a heading row with its count over each group
+(`groupsOf()` in `shared/lib/groups.ts`), on the phone cards too. A pill, a quick view and a table
+pill take `tone: 'waiting'`. `Kanban` takes `lanes` (each a headed strip of its own columns;
+`tone: 'waiting'` puts them on the alert surface; `fill` is off with lanes), and `onMove` may return
+`{ ask }`, a node or a function of `close`: the card waits in the column it was dropped on with that
+form inside it, and goes back when `close` runs or Escape is pressed, unless the item has moved.
+`Kpi` has the `pause` icon. `WorkDesk summary="stages"` prints a tile per stage above the table
+(`stageSummary()` in `desk.ts`; an idle person counts on the stage their department is named for).
+`Banner` takes `below` for a block under its sentence, in full ink. A `RowAction` takes a `hint`
+line and a `group` heading. `Card` takes `collapsible` and `defaultOpen` (the head's title is the
+button), and `CardHead eyebrow` is a quiet line over the title, not an uppercase eyebrow. `Due`
+takes `both` (the other zone on a second line) and `pausedAt` ("Clock paused · 14h 41m left when it
+stopped", from `leftWhenStopped()` in `shared/lib/due.ts`). `DecideButtons inline` asks for the
+reason in place and opens no dialog. `ActionBar` is the dark bar that sticks to the bottom, above
+`BottomNav` on a phone, and `SaveState` is built on it; a page with one gets
+`scroll-padding-bottom`, so a focused field is never left under it. `OrderPeek` takes `waiting`
+(the reason and the follow-up) and adds when the clock stopped and where the order comes back to.
+
 ## 3. Two data paths, and the screens are on the seed one
 
 The application runs both ways, and only one of them is wired to the screens.

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTable, type SortingState } from '@tanstack/react-table'
 import { cn } from '@/shared/lib/cn'
 import { bySortValue, sortValue } from '@/shared/lib/tableSort'
@@ -9,6 +9,7 @@ import { pressable } from './pressable'
 import { EmptyRow, SkeletonRows, cellBody, type Cell } from './TableCells'
 import { FilterBar, ViewMenu } from './FilterBar'
 import { filterSummary } from '@/shared/lib/filterSummary'
+import { groupsOf } from '@/shared/lib/groups'
 import { resetWidths, setShown, useTablePrefs } from './tablePrefs'
 import { cellText, clampPage, contentAfter, featuresOf, leadClass } from '@/shared/lib/tableGrid'
 import { useRowPick } from './useRowPick'
@@ -30,7 +31,10 @@ export interface DataRow {
   label?: string | undefined
   search?: string
   className?: string | undefined
+  tone?: 'waiting' | 'late' | undefined
 }
+
+const TONE = { late: 'is-late', waiting: 'is-flagged' } as const
 
 export function DataTable({
   cols,
@@ -63,6 +67,7 @@ export function DataTable({
   more,
   page: givenPage,
   onPage,
+  groupBy,
 }: DataTableProps) {
   const phone = useMediaQuery('(max-width: 639px)')
   const cards = mobile === 'cards' && phone
@@ -171,7 +176,10 @@ export function DataTable({
     table: prefsKey,
   })
 
-  const pageRows = table.getRowModel().rows
+  const groups = groupBy ? groupsOf(table.getRowModel().rows, (r) => groupBy(r.original)) : null
+  const pageRows = groups ? groups.flatMap((g) => g.items) : table.getRowModel().rows
+  const heads = new Map(groups?.map((g) => [g.items[0]?.id, g.key]))
+  const sizes = new Map(groupBy ? groupsOf(table.getPrePaginatedRowModel().rows, (r) => groupBy(r.original)).map((g) => [g.key, g.items.length]) : [])
   const matched = table.getFilteredRowModel().rows.length
   const compact = (prefs.density ?? density) === 'compact'
   const { live, all, at, tick, setPicked, copy, keys, spoken, inOrder } = useRowPick({
@@ -204,7 +212,7 @@ export function DataTable({
   const pageSticky = useStickToPage(box, filling, `${cards}${span}${pageRows.length}`)
   const lifted = useHeadLifted(box, pageSticky, `${cards}${span}${pageRows.length}`)
   const grid = cards ? (
-    <TableCards cols={shownCols.map(({ i }) => cols[i] ?? { l: '' })} rows={pageRows.map((r) => ({ ...r.original, c: shownCols.map(({ i }) => r.original.c[i] ?? {}) }))} noun={noun} emptyText={emptyText} empty={emptyAction} />
+    <TableCards cols={shownCols.map(({ i }) => cols[i] ?? { l: '' })} rows={pageRows.map((r) => ({ ...r.original, className: cn(r.original.className, r.original.tone && TONE[r.original.tone]), c: shownCols.map(({ i }) => r.original.c[i] ?? {}), ...(heads.has(r.id) ? { head: heads.get(r.id), count: sizes.get(heads.get(r.id) ?? '') } : {}) }))} noun={noun} emptyText={emptyText} empty={emptyAction} />
   ) : (
     <div className="tf-table-box" data-edge={moreRight ? '' : undefined}>
     <div ref={box} role="region" aria-label={on.keys ? `${noun}. Arrow keys move${on.select ? ', Space selects' : ''}, Enter opens.` : `${noun}, scrolls sideways`} tabIndex={0} onKeyDown={keys} data-lifted={lifted ? '' : undefined} className={cn('tf-table-wrap', filling ? 'overflow-auto' : pageSticky && 'tf-table-wrap--page', !frame && 'tf-table-wrap--bare')}>
@@ -250,22 +258,31 @@ export function DataTable({
           ) : pageRows.length ? (
             pageRows.map((row, ri) => {
               const r = row.original
+              const head = heads.get(r.id)
               return (
-                <tr
-                  key={r.id}
-                  data-row-id={r.id}
-                  className={cn(r.onClick && 'is-click', ri === at && 'is-focus', r.className)}
-                  {...(r.onClick ? { ...pressable(r.onClick), 'aria-label': r.label } : {})}
-                  role="row"
-                  aria-selected={on.select ? live.has(r.id) : undefined}
-                >
-                  {on.select ? <TickRow label={`Select ${r.label ?? r.id}`} on={live.has(r.id)} onTick={(range) => tick(r.id, range)} /> : null}
-                  {shownCols.map(({ c, i }) => (
-                    <td className={cn(cellChips, colClass(i))} key={c.id}>
-                      {cellBody(r.c[i] ?? {})}
-                    </td>
-                  ))}
-                </tr>
+                <Fragment key={r.id}>
+                  {head === undefined ? null : (
+                    <tr className="tf-table__group">
+                      <th colSpan={span} scope="colgroup">
+                        {head} <span>{sizes.get(head)}</span>
+                      </th>
+                    </tr>
+                  )}
+                  <tr
+                    data-row-id={r.id}
+                    className={cn(r.onClick && 'is-click', ri === at && 'is-focus', r.className, r.tone && TONE[r.tone])}
+                    {...(r.onClick ? { ...pressable(r.onClick), 'aria-label': r.label } : {})}
+                    role="row"
+                    aria-selected={on.select ? live.has(r.id) : undefined}
+                  >
+                    {on.select ? <TickRow label={`Select ${r.label ?? r.id}`} on={live.has(r.id)} onTick={(range) => tick(r.id, range)} /> : null}
+                    {shownCols.map(({ c, i }) => (
+                      <td className={cn(cellChips, colClass(i))} key={c.id}>
+                        {cellBody(r.c[i] ?? {})}
+                      </td>
+                    ))}
+                  </tr>
+                </Fragment>
               )
             })
           ) : (

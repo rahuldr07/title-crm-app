@@ -19,18 +19,25 @@ export interface TimelineEntry {
   who: ReactNode
   what: ReactNode
   current?: boolean
+  kind?: 'move' | 'note' | 'charge' | 'waiting' | 'rating' | undefined
+  quote?: ReactNode
+  action?: ReactNode
 }
 
 export function Timeline({ entries }: { entries: TimelineEntry[] }) {
   return (
     <ol className="tf-timeline">
       {entries.map((e) => (
-        <li className={`tf-timeline__ev${e.current ? ' is-now' : ''}`} key={e.id}>
+        <li className={`tf-timeline__ev${e.current ? ' is-now' : ''}`} data-kind={e.kind} key={e.id}>
           <span className="tf-timeline__t">{e.when}</span>
           <span className="tf-timeline__rail" />
           <div className="tf-timeline__body">
-            <b>{e.who}</b>
-            {e.what}
+            <div className="tf-timeline__main">
+              <b>{e.who}</b>
+              {e.what}
+              {e.quote ? <blockquote className="tf-timeline__quote">{e.quote}</blockquote> : null}
+            </div>
+            {e.action ? <div className="tf-timeline__action">{e.action}</div> : null}
           </div>
         </li>
       ))}

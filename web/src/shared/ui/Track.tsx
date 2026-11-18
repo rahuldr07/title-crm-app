@@ -3,31 +3,67 @@ import { Glyph } from './IntentIcon'
 
 export type TrackState = 'done' | 'now' | 'blocked' | 'todo'
 
+export interface TrackStep {
+  label: string
+  state: TrackState
+  meta?: string | undefined
+  who?: string | undefined
+  onPick?: (() => void) | undefined
+  tone?: 'waiting' | undefined
+}
+
 const SAID: Record<TrackState, string> = { done: ', done', now: ', in progress', blocked: ', blocked', todo: ', not started' }
 
-export function Track({ steps, label }: { steps: { label: string; state: TrackState; meta?: string }[]; label: string }) {
+const MARK = { done: 'm3.5 8.5 3 3 6-7', blocked: 'M8 3v6M8 12.2v.1', waiting: 'M6 4.5v7M10 4.5v7' } as const
+
+function Dot({ mark }: { mark?: keyof typeof MARK | undefined }) {
   return (
-    <ol aria-label={label} tabIndex={0} className="tf-track m-0 list-none p-0" style={{ '--n': steps.length } as CSSProperties}>
-      {steps.map((s) => (
-        <li key={s.label} className={`tf-track__step${s.state === 'todo' ? '' : ` is-${s.state}`}`} aria-current={s.state === 'now' || s.state === 'blocked' ? 'step' : undefined}>
-          <span className="tf-track__dot" aria-hidden>
-            {s.state === 'done' ? (
-              <Glyph>
-                <path d="m3.5 8.5 3 3 6-7" />
-              </Glyph>
-            ) : s.state === 'blocked' ? (
-              <Glyph>
-                <path d="M8 3v6M8 12.2v.1" />
-              </Glyph>
+    <span className="tf-track__dot" aria-hidden>
+      {mark ? (
+        <Glyph>
+          <path d={MARK[mark]} />
+        </Glyph>
+      ) : null}
+    </span>
+  )
+}
+
+export function Track({ steps, label, end }: { steps: TrackStep[]; label: string; end?: string }) {
+  const sent = steps.every((s) => s.state === 'done')
+  return (
+    <ol aria-label={label} tabIndex={0} className="tf-track m-0 list-none p-0" style={{ '--n': steps.length + (end ? 1 : 0) } as CSSProperties}>
+      {steps.map((s) => {
+        const waiting = s.state === 'blocked' && s.tone === 'waiting'
+        return (
+          <li key={s.label} className={`tf-track__step${s.state === 'todo' ? '' : ` is-${s.state}`}`} data-tone={waiting ? 'waiting' : undefined} aria-current={s.state === 'now' || s.state === 'blocked' ? 'step' : undefined}>
+            <Dot mark={waiting ? 'waiting' : s.state === 'done' || s.state === 'blocked' ? s.state : undefined} />
+            <b>
+              {s.label}
+              <span className="tf-sr-only">{waiting ? ', waiting' : SAID[s.state]}</span>
+            </b>
+            {s.onPick ? (
+              <button type="button" className="tf-track__pick" aria-label={`${s.label}: ${s.who ?? 'nobody yet'}. Choose who does it`} onClick={s.onPick}>
+                {s.who ?? 'Assign'}
+                <Glyph>
+                  <path d="m4.5 6.5 3.5 3.5 3.5-3.5" />
+                </Glyph>
+              </button>
+            ) : s.who ? (
+              <span className="tf-track__who">{s.who}</span>
             ) : null}
-          </span>
+            {s.meta ? <span>{s.meta}</span> : null}
+          </li>
+        )
+      })}
+      {end ? (
+        <li className={`tf-track__step tf-track__end${sent ? ' is-done' : ''}`}>
+          <Dot mark={sent ? 'done' : undefined} />
           <b>
-            {s.label}
-            <span className="tf-sr-only">{SAID[s.state]}</span>
+            {end}
+            <span className="tf-sr-only">{sent ? SAID.done : SAID.todo}</span>
           </b>
-          {s.meta ? <span>{s.meta}</span> : null}
         </li>
-      ))}
+      ) : null}
     </ol>
   )
 }

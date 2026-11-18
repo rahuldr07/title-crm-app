@@ -30,7 +30,7 @@ import { handleMail } from '@/domain/orders/intakeMail'
 import { duplicateOf, feeFor, orderFromDraft, splitAddress, startingDraft } from './newOrder'
 import { newOrderSchema } from './newOrderSchema'
 import { Zone } from '@/shared/ui/Zone'
-import { Form, FormAlert, SaveState } from '@/shared/ui/Form'
+import { ActionBar, Form, FormAlert, SaveState } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
 import { NewOrderAside } from './NewOrderAside'
@@ -190,7 +190,7 @@ function NewOrder() {
           />
         </div>
         <SaveState zone={TZ} className="max-[1079px]:hidden" />
-        <div className="tf-savebar min-[1080px]:hidden">
+        <ActionBar className="min-[1080px]:hidden">
           <span className="grid gap-0.5 text-13">
             <b>Due {fmtDate(live ? live.dueEt : due.at)}</b>
             <span className="tabular-nums">
@@ -201,7 +201,7 @@ function NewOrder() {
           <Btn submit busy={writing}>
             Create order
           </Btn>
-        </div>
+        </ActionBar>
       </Form>
     </>
   )

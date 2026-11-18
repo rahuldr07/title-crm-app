@@ -2,6 +2,7 @@ import { ASSIGN_STAGES } from '@/data/org'
 import { useProducts } from '@/domain/clients/clientBook'
 import type { Order } from '@/data/types'
 import { useStageName } from '@/domain/company/naming'
+import { statusName, useStatuses } from '@/domain/company/statuses'
 import { deliveryOf, standingOf } from '@/domain/orders/orderState'
 import { whoName } from '@/domain/people/roster'
 import type { ReactNode } from 'react'
@@ -10,12 +11,27 @@ import { Btn } from '@/shared/ui/Button'
 import { Due, Status } from '@/shared/ui/Chip'
 import { KeyValues } from '@/shared/ui/DetailList'
 import { Peek } from '@/shared/ui/Peek'
-import { Zone } from '@/shared/ui/Zone'
-import { fmtDT, toIst } from '@/shared/lib/format'
+import { istStamp } from '@/shared/lib/ist'
 import { dueNote } from './dueNote'
 
-export function OrderPeek({ order, onClose, onOpen, onAssign }: { order: Order | undefined; onClose: () => void; onOpen: (id: string) => void; onAssign?: ((id: string) => void) | undefined }) {
+export interface WaitingFacts {
+  reason?: string | null | undefined
+  followUp?: ReactNode
+}
+
+export function OrderPeek({ order, onClose, onOpen, onAssign, waiting }: { order: Order | undefined; onClose: () => void; onOpen: (id: string) => void; onAssign?: ((id: string) => void) | undefined; waiting?: WaitingFacts | undefined }) {
   const stageName = useStageName()
+  const statuses = useStatuses()
+  const paused = !!order && standingOf(order) === 'paused'
+  const held = paused ? order.srv : undefined
+  const facts: [string, ReactNode][] = paused
+    ? [
+        ...(waiting?.reason ? [['Waiting for', waiting.reason] as [string, ReactNode]] : []),
+        ...(held?.pausedIso ? [['Waiting since', <span className="tabular-nums">{istStamp(held.pausedIso)}</span>] as [string, ReactNode]] : []),
+        ...(waiting?.followUp ? [['Follow up', waiting.followUp] as [string, ReactNode]] : []),
+        ...(held?.resume ? [['Comes back to', statusName(held.resume, statuses)] as [string, ReactNode]] : []),
+      ]
+    : []
   const products = useProducts()
   const gaps = order ? ASSIGN_STAGES.filter((s) => !order.a[s]) : []
   const note = order ? dueNote(order, stageName) : undefined
@@ -41,7 +57,8 @@ export function OrderPeek({ order, onClose, onOpen, onAssign }: { order: Order |
         rows={[
           ...(order.prop ? [] : ([['Address', 'No address on file']] as [string, string][])),
           ['Status', <Status code={order.stt} />],
-          ['Due', <span className="grid gap-1"><Due at={order.due} sent={deliveryOf(order)} standing={standingOf(order)} zone="ET" /><span className="text-13 tabular-nums">{fmtDT(toIst(order.due))} <Zone z="IST" /></span>{note ? <span className="text-13">{note}</span> : null}</span>],
+          ['Due', <span className="grid gap-1"><Due at={order.due} sent={deliveryOf(order)} standing={standingOf(order)} zone="ET" both />{note ? <span className="text-13">{note}</span> : null}</span>],
+          ...facts,
           ...(order.srv
             ? order.srv.stages.map((s): [string, ReactNode] => [
                 s.name,

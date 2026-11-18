@@ -34,6 +34,7 @@ interface TablePill {
   label: string
   count?: number
   urgent?: boolean
+  tone?: 'waiting'
 }
 
 export interface DataTableProps {
@@ -67,6 +68,7 @@ export interface DataTableProps {
   more?: RowAction[]
   page?: number
   onPage?: (index: number) => void
+  groupBy?: (row: DataRow) => string
 }
 
 export const stock = tableFeatures({

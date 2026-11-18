@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { ChipKind } from '@/data/types'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { deskSort, deskTone, deskWords, needsALook } from '@/domain/orders/desk'
+import { deskSort, deskTone, deskWords, needsALook, stageSummary, type StageTile } from '@/domain/orders/desk'
 import { etWall, stageLabel } from '@/domain/orders/orders.map'
 import { dueMeta } from '@/domain/orders/orderState'
 import { useDesk } from '@/domain/orders/useDesk'
@@ -13,11 +13,32 @@ import { Card, CardHead } from './Card'
 import { Chip } from './Chip'
 import { CopyButton } from './CopyButton'
 import { DataTable } from './DataTable'
+import { Kpi, Kpis } from './Kpi'
 import { Zone } from './Zone'
 
 const CHIP: Record<'ok' | 'warn' | 'bad', ChipKind> = { ok: 'v', warn: 'r', bad: 'd' }
 
-export function WorkDesk({ othersOnly = false, title }: { othersOnly?: boolean; title?: string }) {
+const few = (names: string[]) => (names.length > 2 ? `${names.slice(0, 2).join(', ')} +${names.length - 2}` : names.join(', '))
+
+export function StageTiles({ tiles }: { tiles: StageTile[] }) {
+  return (
+    <div className="tf-panel__body border-b border-border">
+      <Kpis>
+        {tiles.map((t) => (
+          <Kpi
+            key={t.stage}
+            title={t.label}
+            value={t.working.length}
+            tone={t.over ? 'bad' : t.idle ? 'warn' : undefined}
+            detail={[t.working.length ? few(t.working) : 'Nobody on it', t.over ? `${t.over} past checkpoint` : '', t.idle ? `${t.idle} idle` : ''].filter(Boolean).join(' · ')}
+          />
+        ))}
+      </Kpis>
+    </div>
+  )
+}
+
+export function WorkDesk({ othersOnly = false, title, summary }: { othersOnly?: boolean; title?: string; summary?: 'stages' }) {
   const { account } = useSession()
   const desk = useDesk()
   const navigate = useGo()
@@ -32,6 +53,7 @@ export function WorkDesk({ othersOnly = false, title }: { othersOnly?: boolean; 
   return (
     <Card>
       <CardHead title={heading} actions={<span className="text-13">Refreshes every minute · times in <Zone z="IST" /></span>} />
+      {summary === 'stages' && desk.data ? <StageTiles tiles={stageSummary(desk.data.people, desk.data.departments, now)} /> : null}
       <DataTable
         frame={false}
         noun="people"

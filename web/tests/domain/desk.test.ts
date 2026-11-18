@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { deskSort, deskTone, deskWords, needsALook, overCheckpoint, timeSummary } from '@/domain/orders/desk'
+import { deskSort, deskTone, deskWords, needsALook, overCheckpoint, stageSummary, timeSummary } from '@/domain/orders/desk'
 import type { DeskPerson } from '@/domain/orders/desk.api'
 
 const NOW = new Date('2026-11-17T08:00:00Z')
@@ -73,4 +73,28 @@ describe('time on orders', () => {
     ]
     expect(timeSummary(rows, 'me').seconds).toBe(600)
   })
+})
+
+describe('where the work is, stage by stage', () => {
+  const departments = [
+    { id: 'd1', name: 'Search' },
+    { id: 'd2', name: 'Typing' },
+  ]
+  const people = [
+    person({ account_id: 'a1', name: 'Uma Sankar', state: 'working', working: work('2026-11-17T09:00:00Z') }),
+    person({ account_id: 'a2', name: 'Ravi Kumar', state: 'working', working: work('2026-11-17T07:00:00Z') }),
+    person({ account_id: 'a3', name: 'Asha Devi', state: 'idle' }),
+    person({ account_id: 'a4', name: 'Pavan Kumar', state: 'idle', department_ids: ['d2'] }),
+    person({ account_id: 'a5', name: 'Mala R', state: 'off' }),
+  ]
+  const tiles = stageSummary(people, departments, NOW)
+
+  it('gives one tile per stage in the order work flows', () => expect(tiles.map((t) => t.label)).toEqual(['Search', 'Search QC', 'Typing', 'Typing QC', 'RTS']))
+
+  it('names who is working a stage and counts who is past the checkpoint', () =>
+    expect(tiles[0]).toEqual({ stage: 'search', label: 'Search', working: ['Uma Sankar', 'Ravi Kumar'], over: 1, idle: 1 }))
+
+  it('counts an idle person on the stage their department is named for', () => expect(tiles[2]).toEqual({ stage: 'typing', label: 'Typing', working: [], over: 0, idle: 1 }))
+
+  it('shows a stage nobody is on with nobody working', () => expect(tiles[4]?.working).toEqual([]))
 })

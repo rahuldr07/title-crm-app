@@ -6,6 +6,7 @@ export interface QuickView {
   label: string
   count?: number | undefined
   urgent?: boolean | undefined
+  tone?: 'waiting' | undefined
 }
 
 const OUT = 4
@@ -16,7 +17,7 @@ export function QuickViews({ views, active, onPick }: { views: QuickView[]; acti
   return (
     <>
       {out.map((p) => (
-        <Pill key={p.key} urgent={!!p.urgent} on={p.key === active} count={p.count ?? null} onClick={() => onPick(p.key)}>
+        <Pill key={p.key} urgent={!!p.urgent} tone={p.tone} on={p.key === active} count={p.count ?? null} onClick={() => onPick(p.key)}>
           {p.label}
         </Pill>
       ))}
