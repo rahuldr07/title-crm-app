@@ -17,8 +17,9 @@ def rows(http: Any, **wanted: str) -> dict[str, dict[str, Any]]:
 
 def test_every_account_id_on_the_page_carries_a_name(desk: Desk) -> None:
     order = add(desk.as_(desk.admin), desk.ids)
-    mine = desk.as_(desk.holder(order, "search"))
-    ok(note(mine, order, "Prior policy is in the portal"), 201)
+    searcher = desk.holder(order, "search")
+    mine = desk.as_(searcher)
+    ok(note(staff(desk, searcher), order, "Prior policy is in the portal"), 201)
     order = moved(mine, moved(mine, order, "wip"), "search_qc")
     checker = desk.as_(desk.holder(order, "search_qc"))
     rated = ok(rate(checker, order, "search", note="Clean"))
@@ -36,7 +37,7 @@ def test_every_account_id_on_the_page_carries_a_name(desk: Desk) -> None:
 def test_activity_holds_notes_and_charges_the_event_list_leaves_out(desk: Desk) -> None:
     order = add(desk.as_(desk.admin), desk.ids)
     holder = desk.holder(order, "search")
-    ok(note(desk.as_(holder), order, "Called the county"), 201)
+    ok(note(staff(desk, holder), order, "Called the county"), 201)
     made = ok(charge(staff(desk, holder), order, COPY), 201)
     page = fetch(desk.as_(holder), order)
     name = by_stage(page)["search"]["assignee_name"]
