@@ -52,6 +52,23 @@ class EventKind(StrEnum):
     WORK_STOPPED = "work_stopped"
 
 
+class ChargeKind(StrEnum):
+    COUNTY_COPY = "county_copy"
+    CERTIFIED_COPY = "certified_copy"
+    RECORDING = "recording"
+    COURT = "court"
+    TAX_CERTIFICATE = "tax_certificate"
+    ABSTRACTOR = "abstractor"
+    COURIER = "courier"
+    OTHER = "other"
+
+
+class PaidHow(StrEnum):
+    COMPANY_CARD = "company_card"
+    PETTY_CASH = "petty_cash"
+    OWN_MONEY = "own_money"
+
+
 class StopReason(StrEnum):
     PAUSED = "paused"
     SWITCHED = "switched"

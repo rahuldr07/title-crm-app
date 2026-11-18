@@ -15,7 +15,14 @@ from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from titlecrm.core.orm import Choice, CompanyRecord, company_table_args, one_of
-from titlecrm.modules.orders.rules import EventKind, Stage, StageStatus, Tier
+from titlecrm.modules.orders.rules import (
+    ChargeKind,
+    EventKind,
+    PaidHow,
+    Stage,
+    StageStatus,
+    Tier,
+)
 
 
 def to_account(local: str) -> ForeignKeyConstraint:
@@ -347,13 +354,22 @@ class OrderNote(CompanyRecord):
 class OrderCost(CompanyRecord):
     __tablename__ = "order_costs"
     __table_args__ = order_table_args(
-        CheckConstraint("amount >= 0", name="amount"), table=__tablename__
+        CheckConstraint("amount >= 0", name="amount"),
+        one_of("kind", ChargeKind),
+        one_of("paid_how", PaidHow),
+        to_account("recorded_by_id"),
+        table=__tablename__,
     )
 
     order_id: Mapped[UUID]
     description: Mapped[str]
     amount: Mapped[Decimal]
     billable: Mapped[bool] = mapped_column(server_default=text("true"))
+    kind: Mapped[ChargeKind] = mapped_column(Choice(ChargeKind), server_default=text("'other'"))
+    payee: Mapped[str | None]
+    paid_how: Mapped[PaidHow | None] = mapped_column(Choice(PaidHow))
+    has_receipt: Mapped[bool] = mapped_column(server_default=text("false"))
+    recorded_by_id: Mapped[UUID | None]
     removed_at: Mapped[datetime | None]
 
 

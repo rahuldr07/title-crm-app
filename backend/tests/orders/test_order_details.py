@@ -136,7 +136,7 @@ def test_a_note_needs_orders_work_reaching_the_order_and_only_its_author_removes
     assert note(http, made, "   ").status_code == 422
 
 
-def test_a_pricing_holder_records_costs_that_others_cannot_see_or_add(
+def test_a_pricing_holder_records_costs_others_see_without_billable_but_cannot_add(
     served: Served, tenant: UUID
 ) -> None:
     http = admin(served, tenant)
@@ -150,10 +150,11 @@ def test_a_pricing_holder_records_costs_that_others_cannot_see_or_add(
     ]
     assert http.post(f"{costs}/add", json={"description": "x", "amount": "-1"}).status_code == 422
     viewer = admin(served, tenant, "orders.view", "orders.view.all")
-    assert viewer.get(f"{ORDERS}/{made['id']}").json()["costs"] is None
+    seen = viewer.get(f"{ORDERS}/{made['id']}").json()["costs"]
+    assert [(c["amount"], c["billable"]) for c in seen] == [("12.50", None)]
     assert problem(viewer.post(f"{costs}/add", json={"description": "x", "amount": "1"})) == (
         403,
-        "permissions.missing",
+        "orders.not_your_stage",
     )
     http = admin(served, tenant)
     assert http.post(f"{costs}/{added.json()['id']}/remove").status_code == 204

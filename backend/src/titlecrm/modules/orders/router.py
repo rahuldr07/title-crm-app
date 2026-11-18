@@ -6,7 +6,7 @@ from fastapi import APIRouter
 
 from titlecrm.core.dependencies import Command, Query
 from titlecrm.modules.assignment import RuleDraft, assignment_settings_router
-from titlecrm.modules.orders import desk, queries, service, work
+from titlecrm.modules.orders import charges, desk, queries, service, work
 from titlecrm.modules.orders.planning import preview_assign_all, preview_order
 from titlecrm.modules.orders.rules import Stage
 from titlecrm.modules.orders.schemas import (
@@ -106,12 +106,12 @@ async def remove_note(order_id: UUID, note_id: UUID, ctx: Command) -> None:
 
 @router.post("/{order_id:uuid}/costs/add", status_code=201)
 async def add_cost(order_id: UUID, body: CostCreate, ctx: Command) -> CostOut:
-    return await service.add_cost(ctx, order_id, body)
+    return await charges.add_cost(ctx, order_id, body)
 
 
 @router.post("/{order_id:uuid}/costs/{cost_id:uuid}/remove", status_code=204)
 async def remove_cost(order_id: UUID, cost_id: UUID, ctx: Command) -> None:
-    await service.remove_cost(ctx, order_id, cost_id)
+    await charges.remove_cost(ctx, order_id, cost_id)
 
 
 @router.post("/{order_id:uuid}/move")

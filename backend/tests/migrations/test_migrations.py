@@ -664,3 +664,42 @@ def test_0065_opens_a_wait_for_orders_already_waiting(
         None,
     )
     assert started == datetime(2026, 11, 1, 10, tzinfo=UTC)
+
+
+def test_0066_gives_orders_charges_to_every_holder_of_orders_work_at_its_scope(
+    alembic_runner: MigrationContext, alembic_engine: Engine
+) -> None:
+    alembic_runner.migrate_up_to("0065")
+    tenant = uuid7()
+    with alembic_engine.begin() as db:
+        scoped(db, tenant)
+        db.execute(
+            text("INSERT INTO tenants (id, slug, name, status) VALUES (:t, :t, 'Co', 'active')"),
+            {"t": tenant},
+        )
+        db.execute(text("SELECT install_default_roles(:t)"), {"t": tenant})
+    charges = (
+        "SELECT r.template_key, g.scope FROM role_grants g JOIN roles r ON r.id = g.role_id"
+        " WHERE g.permission = :p ORDER BY r.template_key"
+    )
+    alembic_runner.migrate_up_to("0066")
+    with alembic_engine.begin() as db:
+        scoped(db, tenant)
+        given = db.execute(text(charges), {"p": "orders.charges"}).tuples().all()
+        worked = db.execute(text(charges), {"p": "orders.work"}).tuples().all()
+        columns = set(
+            db.execute(
+                text(
+                    "SELECT column_name FROM information_schema.columns"
+                    " WHERE table_name = 'order_costs'"
+                )
+            ).scalars()
+        )
+    alembic_runner.migrate_down_to("0065")
+    with alembic_engine.begin() as db:
+        scoped(db, tenant)
+        undone = db.execute(text(charges), {"p": "orders.charges"}).all()
+    assert given == worked
+    assert given
+    assert {"kind", "payee", "paid_how", "has_receipt", "recorded_by_id"} <= columns
+    assert undone == []

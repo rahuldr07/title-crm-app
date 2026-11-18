@@ -26,7 +26,16 @@ from titlecrm.core.schemas import (
 )
 from titlecrm.modules.assignment import Away
 from titlecrm.modules.company import WaitingOn
-from titlecrm.modules.orders.rules import DeskState, EventKind, Stage, StageStatus, Standing, Tier
+from titlecrm.modules.orders.rules import (
+    ChargeKind,
+    DeskState,
+    EventKind,
+    PaidHow,
+    Stage,
+    StageStatus,
+    Standing,
+    Tier,
+)
 from titlecrm.modules.sla import SlaStanding
 
 Code = Annotated[Text, Field(min_length=1, max_length=40)]
@@ -208,17 +217,33 @@ class NoteOut(NoteCreate):
     created_at: Instant
 
 
+ChargeAmount = Annotated[
+    NonNegativeMoney,
+    WithJsonSchema({"type": "string", "pattern": r"^(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$"}),
+]
+
+
 class CostCreate(BaseModel):
     description: Name
-    amount: Annotated[
-        NonNegativeMoney,
-        WithJsonSchema({"type": "string", "pattern": r"^(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$"}),
-    ]
+    amount: ChargeAmount
     billable: StrictBool = True
+    kind: ChargeKind = ChargeKind.OTHER
+    payee: Name | None = None
+    paid_how: PaidHow | None = None
+    has_receipt: StrictBool = False
 
 
-class CostOut(CostCreate):
+class CostOut(BaseModel):
     id: UUID
+    description: str
+    amount: ChargeAmount
+    billable: bool | None = None
+    kind: ChargeKind
+    payee: str | None
+    paid_how: PaidHow | None
+    has_receipt: bool
+    recorded_by_id: UUID | None
+    recorded_by_name: str | None = None
     created_at: Instant
 
 

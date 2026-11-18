@@ -20,7 +20,7 @@ OWN, DEPARTMENT, COMPANY = PermissionScope
 LEVELS = {
     "orders": {
         Level.VIEW: {"orders.view", "intake.view"},
-        Level.WORK: {"orders.work", "orders.move"},
+        Level.WORK: {"orders.work", "orders.move", "orders.charges"},
         Level.MANAGE: {
             "orders.edit",
             "orders.cancel",
@@ -126,11 +126,11 @@ STEP_UP = PASSKEY | {"orders.override", "pay.edit", "people.reveal_ids"}
 COMPANY_ONLY_DEPARTMENT_FREE = {"petty.view", "petty.record"}
 
 
-def test_the_catalogue_holds_the_73_permissions_by_area_and_level() -> None:
+def test_the_catalogue_holds_the_74_permissions_by_area_and_level() -> None:
     found: dict[str, dict[Level, set[str]]] = {}
     for key, permission in PERMISSIONS.items():
         found.setdefault(permission.area, {}).setdefault(permission.level, set()).add(key)
-    assert len(PERMISSIONS) == 73
+    assert len(PERMISSIONS) == 74
     assert found == LEVELS
     assert list(AREAS) == list(LEVELS)
 
@@ -156,7 +156,7 @@ def test_each_permission_offers_its_scopes_narrowest_first() -> None:
         assert list(permission.scopes) == sorted(permission.scopes, key=list(PermissionScope).index)
         assert permission.label[0].isupper()
     offered = Counter(permission.scopes for permission in PERMISSIONS.values())
-    assert offered[(OWN, DEPARTMENT, COMPANY)] == 9
+    assert offered[(OWN, DEPARTMENT, COMPANY)] == 10
     assert {key for key, p in PERMISSIONS.items() if p.scopes == (OWN, COMPANY)} == (
         COMPANY_ONLY_DEPARTMENT_FREE
     )
@@ -288,6 +288,7 @@ def test_an_area_row_leaves_out_what_its_scope_cannot_offer() -> None:
     assert "orders.create" not in TEMPLATES["lead"].grants
     assert TEMPLATES["lead"].grants["orders.edit"] is DEPARTMENT
     assert TEMPLATES["processor"].grants == {
+        "orders.charges": OWN,
         "orders.move": OWN,
         "orders.view": COMPANY,
         "orders.work": OWN,

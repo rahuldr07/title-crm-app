@@ -69,7 +69,7 @@ def test_staff_see_every_order_but_never_its_money(desk: Desk) -> None:
         order["id"],
         None,
         None,
-        None,
+        [],
     )
     assert all(o["fee"] is None for o in ok(outsider.get(ORDERS)))
     assert outsider.get("/api/clients").status_code == 403
@@ -97,7 +97,8 @@ def test_staff_work_only_the_orders_they_hold(desk: Desk) -> None:
         outsider.post(
             f"{ORDERS}/{order['id']}/costs/add", json={"description": "x", "amount": "1"}
         ),
-        *DENIED,
+        403,
+        "orders.not_your_stage",
     )
     refused(
         outsider.post(

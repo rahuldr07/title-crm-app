@@ -39,7 +39,6 @@ from titlecrm.modules.orders.loading import (
 )
 from titlecrm.modules.orders.models import (
     Order,
-    OrderCost,
     OrderNote,
     OrderRating,
     OrderRatingRevision,
@@ -72,8 +71,6 @@ from titlecrm.modules.orders.ratings import (
 from titlecrm.modules.orders.schemas import (
     AssignAll,
     AssignAllOut,
-    CostCreate,
-    CostOut,
     NoteCreate,
     NoteOut,
     OrderCancel,
@@ -220,23 +217,7 @@ async def remove_note(ctx: RequestContext, order_id: UUID, note_id: UUID) -> Non
         raise Forbidden("orders.not_your_note", "Only the person who wrote a note can remove it.")
 
 
-async def add_cost(ctx: RequestContext, order_id: UUID, body: CostCreate) -> CostOut:
-    ctx.require("pricing")
-    await ctx.set_command("orders.add_cost")
-    order = await lock_order(ctx, order_id)
-    made = OrderCost(tenant_id=ctx.tenant_id, order_id=order.id, created_at=ctx.now, **dict(body))
-    ctx.db.add(made)
-    await ctx.db.flush()
-    return CostOut.model_validate(made, from_attributes=True)
-
-
-async def remove_cost(ctx: RequestContext, order_id: UUID, cost_id: UUID) -> None:
-    ctx.require("pricing")
-    await ctx.set_command("orders.remove_cost")
-    await _removed(ctx, OrderCost, order_id, cost_id, "cost")
-
-
-async def _removed[T: OrderNote | OrderCost](
+async def _removed[T: OrderNote](
     ctx: RequestContext, model: type[T], order_id: UUID, row_id: UUID, kind: str
 ) -> T:
     await lock_order(ctx, order_id)

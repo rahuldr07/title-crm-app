@@ -201,7 +201,6 @@ def test_the_wrong_role_or_department_is_refused_with_the_right_error(desk: Desk
         (f"{ORDERS}/{order['id']}/stages/rts/unassign", None),
         ("/api/assignment/replace", None),
         (f"{ORDERS}/add", {**desk.ids, **ADDRESS}),
-        (f"{ORDERS}/{order['id']}/costs/add", {"description": "Copy", "amount": "5.00"}),
     )
     for path, body in refusals:
         refused(mine.post(path, json=body), *DENIED)
