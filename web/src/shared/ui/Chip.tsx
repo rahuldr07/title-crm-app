@@ -85,7 +85,7 @@ export function Due({
   const other = zone === 'IST' ? at : toIst(at)
   return (
     <Tip text={note}>
-      <span className={`tf-due tf-due--${tone}`}>
+      <span className={`tf-due tf-due--${tone}`} tabIndex={note ? 0 : undefined}>
         {late && tone === 'late' ? <LateChip for={late} /> : <span className="tf-due__rel">{tone === 'paused' && pausedAt ? `Clock paused · ${leftWhenStopped(at, pausedAt)}` : rel}</span>}
         <span className="tf-due__when">
           {fmtDate(shown)} {fmtTime(shown)}
@@ -97,6 +97,7 @@ export function Due({
             <Zone z={zone === 'IST' ? 'ET' : 'IST'} />
           </span>
         ) : null}
+        {note ? <span className="tf-due__note">{note}</span> : null}
       </span>
     </Tip>
   )

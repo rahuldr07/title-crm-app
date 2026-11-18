@@ -22,4 +22,12 @@ describe('status pill', () => {
     const fill = statusRules.find((r) => r.sel === '.tf-status')?.body.match(/background:\s*color-mix\(in oklab, var\(--c, var\(--primary\)\) (\d+)%, var\(--card\)\)/)
     expect(Number(fill?.[1])).toBeLessThanOrEqual(12)
   })
+  it('draws a chip as the same borderless pill outside the classic report', () => {
+    const badge = rules.find((r) => r.sel === '.tf-badge:not([data-look="classic"] *)')
+    const pill = statusRules.find((r) => r.sel === '.tf-status')
+    expect(badge?.body).toMatch(/border:\s*0/)
+    for (const prop of ['min-height', 'padding', 'gap']) {
+      expect(badge?.body.match(new RegExp(`${prop}:\\s*([^;]+)`))?.[1]).toBe(pill?.body.match(new RegExp(`${prop}:\\s*([^;]+)`))?.[1])
+    }
+  })
 })

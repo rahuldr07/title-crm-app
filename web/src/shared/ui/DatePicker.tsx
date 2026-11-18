@@ -1,8 +1,9 @@
-import { useId, useState } from 'react'
+import { use, useId, useState } from 'react'
 import { now } from '@/shared/lib/clock'
 import { cn } from '@/shared/lib/cn'
 import { currentDateFormat, fmtDate, iso, isDate, midnight, parseDate, toIst, TZ2, type TZ } from '@/shared/lib/format'
 import { useBound, useName } from './binding'
+import { FieldContext } from './fieldContext'
 import type { Named } from './naming'
 import { Calendar } from './primitives/calendar'
 import { Zone as ZoneMark } from './Zone'
@@ -53,7 +54,9 @@ export function DatePicker({ label, field, zone, value, onChange, min, max, id, 
         : ''
   const typed = read(text)
   const name = useName({ label, field }, id, undefined, !!typed && !isDate(typed))
-  const labelId = !label && name.id ? `${name.id}-label` : undefined
+  const fieldLabel = use(FieldContext)?.label
+  const named = label ?? fieldLabel
+  const labelId = !named && name.id ? `${name.id}-label` : undefined
   const today = midnight(zone === TZ2 ? toIst(now()) : now())
 
   const type = (next: string) => {
@@ -93,7 +96,7 @@ export function DatePicker({ label, field, zone, value, onChange, min, max, id, 
               <button
                 type="button"
                 id={buttonId}
-                aria-label={label ? `Open calendar for ${label}` : labelId ? 'Open calendar for' : 'Open calendar'}
+                aria-label={named ? `Open calendar for ${named}` : labelId ? 'Open calendar for' : 'Open calendar'}
                 aria-labelledby={labelId && `${buttonId} ${labelId}`}
                 disabled={disabled}
                 className="absolute inset-y-1 right-1 inline-flex w-8 items-center pointer-coarse:inset-y-0 pointer-coarse:right-0 pointer-coarse:w-11 justify-center rounded-sm text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-default disabled:opacity-40"

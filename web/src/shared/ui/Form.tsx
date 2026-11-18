@@ -146,7 +146,7 @@ function FieldBody({
   const id = own ?? given ?? auto
   const hintId = hint && layout === 'field' ? `${id}-hint` : undefined
   const messageId = message && layout !== 'wrap' ? `${id}-error` : undefined
-  const binding = { ...bindingOf(as, layout === 'wrap', id, hintId, messageId), control }
+  const binding = { ...bindingOf(as, layout === 'wrap', id, hintId, messageId), control, label: typeof label === 'string' ? label : undefined }
   const tag = as === 'control' && layout !== 'wrap' ? { htmlFor: id, id: `${id}-label` } : as === 'group' ? { id } : {}
 
   if (layout === 'wrap') {

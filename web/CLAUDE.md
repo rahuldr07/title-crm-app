@@ -290,7 +290,7 @@ read is text: `Facts` and `Fact` (`src/shared/ui/Facts.tsx`, a label over its va
 tab reads as `Facts` and becomes inputs under **Edit details**. A page head shows one primary button
 and at most three in all; the rest go in `PageHead`'s `more` (`RowAction[]`, a ⋯ menu). A card is
 padded 20 px (`Card padded`, `CardBody`), and `Card`'s `top` and `bottom` between 11 and 24 snap to
-the 24 px section gap (`sectionGap()` in `style.ts`). Every card-like surface has 12 px on all four
+the 24 px section gap (`sectionGap()` in `style.ts`); a list of item cards passes `var(--space-3)` (12 px) as a string, which the snap leaves alone. `Chip` (`.tf-badge`) draws the same borderless pill as `Status` outside the classic report, and a `Facts` grid has a fixed count of columns per width (2, 3 from 640 px, 4 from 1024 px) so facts line up across cards. Every card-like surface has 12 px on all four
 corners, the band's KPI strip included.
 
 **The parts the order page, the Orders list and Team are built from (spec 12.2).** Each is a prop on
@@ -320,7 +320,7 @@ takes `both` (the other zone on a second line) and `pausedAt` ("Clock paused · 
 stopped", from `leftWhenStopped()` in `shared/lib/due.ts`). `DecideButtons inline` asks for the
 reason in place and opens no dialog. `ActionBar` is the dark bar that sticks to the bottom, above
 `BottomNav` on a phone, and `SaveState` is built on it; a page with one gets
-`scroll-padding-bottom`, so a focused field is never left under it. `OrderPeek` takes `waiting`
+`scroll-padding-bottom`, so a focused field is never left under it. Below 1080 px the new order form wraps its body in `.tf-formbody`, which scrolls on its own above the bar, so nothing sits under the bar. `Due note` is focusable for its tooltip and prints as a line on a touch pointer. `OrderPeek` takes `waiting`
 (the reason and the follow-up) and adds when the clock stopped and where the order comes back to.
 
 ## 3. Two data paths, and the screens are on the seed one

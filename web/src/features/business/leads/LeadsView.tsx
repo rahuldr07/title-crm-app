@@ -149,8 +149,8 @@ export function LeadsView({
         { v: r.location, small: true },
         { v: r.label, chip: r.kind },
         r.last
-          ? { v: r.last, sort: r.lastSort, mono: true, s: <span className={r.tone ? TONE[r.tone] : undefined}>{r.idle}</span> }
-          : { v: <span className={r.tone ? TONE[r.tone] : undefined}>{r.idle}</span>, sort: r.lastSort, mono: true },
+          ? { v: <span className="tabular-nums">{r.last}</span>, sort: r.lastSort, s: <span className={r.tone ? TONE[r.tone] : undefined}>{r.idle}</span> }
+          : { v: <span className={cn('tabular-nums', r.tone && TONE[r.tone])}>{r.idle}</span>, sort: r.lastSort },
         ...(priced ? [{ v: r.deal ?? '—', mono: true }] : []),
         { raw: r.flag ? <Chip kind="r">{r.flag}</Chip> : '—' },
       ],

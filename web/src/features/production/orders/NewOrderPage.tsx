@@ -154,40 +154,42 @@ function NewOrder() {
           navigate({ to: '/orders/$orderId', params: { orderId: id } })
         }}
       >
-        <FormAlert alert={alert} bottom={16} />
+        <div className="tf-formbody">
+          <FormAlert alert={alert} bottom={16} />
 
-        {dupe ? (
-          <Banner tone="warning" title={<>{f.client} already has an order on this address</>} action={<><Btn
-                variant="outline"
-                size="sm"
-                onClick={() => navigate({ to: '/orders/$orderId', params: { orderId: dupe.id } })}
-              >
-                Open it
-              </Btn></>}>{dupe.id} — {statusName(dupe.stt)}, due {fmtDT(dupe.due)} <Zone z="ET" />. Placing another may be a
-              duplicate.</Banner>
-        ) : null}
+          {dupe ? (
+            <Banner tone="warning" title={<>{f.client} already has an order on this address</>} action={<><Btn
+                  variant="outline"
+                  size="sm"
+                  onClick={() => navigate({ to: '/orders/$orderId', params: { orderId: dupe.id } })}
+                >
+                  Open it
+                </Btn></>}>{dupe.id} — {statusName(dupe.stt)}, due {fmtDT(dupe.due)} <Zone z="ET" />. Placing another may be a
+                duplicate.</Banner>
+          ) : null}
 
-        <div className="grid items-start gap-5 min-[1080px]:grid-cols-[minmax(0,1fr)_20rem]">
-          <NewOrderForm clients={clients} pricing={pricing} server={server} />
-          <NewOrderAside
-            f={f}
-            due={due}
-            terms={terms}
-            sla={sla}
-            tier={tier}
-            productId={productId}
-            productFee={productFee}
-            fee={fee}
-            county={county}
-            preview={preview}
-            pricing={pricing}
-            server={server}
-            working={writing}
-            live={live}
-            liveState={liveState}
-            liveError={liveError}
-            navigate={navigate}
-          />
+          <div className="grid items-start gap-5 min-[1080px]:grid-cols-[minmax(0,1fr)_20rem]">
+            <NewOrderForm clients={clients} pricing={pricing} server={server} />
+            <NewOrderAside
+              f={f}
+              due={due}
+              terms={terms}
+              sla={sla}
+              tier={tier}
+              productId={productId}
+              productFee={productFee}
+              fee={fee}
+              county={county}
+              preview={preview}
+              pricing={pricing}
+              server={server}
+              working={writing}
+              live={live}
+              liveState={liveState}
+              liveError={liveError}
+              navigate={navigate}
+            />
+          </div>
         </div>
         <SaveState zone={TZ} className="max-[1079px]:hidden" />
         <ActionBar className="min-[1080px]:hidden">

@@ -217,7 +217,7 @@ export function ServerInvoicing() {
             </Banner>
           ) : groups.length ? (
             groups.map((g) => (
-              <Card key={g.clientId} top={14}>
+              <Card key={g.clientId} top="var(--space-3)">
                 <CardHead title={g.name} actions={<span className="text-13">{g.code} · {g.everyOrder ? 'an invoice for every order' : 'one invoice a month'}</span>} />
                 {g.months.map((m) => (
                   <div className="p-3" key={m.month}>

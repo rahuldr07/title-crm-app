@@ -23,7 +23,6 @@ import { assignedToast } from '@/domain/orders/assignToast'
 import { whoName, useStaff } from '@/domain/people/roster'
 import { DataTable } from '@/shared/ui/DataTable'
 import { Note } from '@/shared/ui/Layout'
-import { Zone } from '@/shared/ui/Zone'
 import { fmtDT } from '@/shared/lib/format'
 import { EXCLUSION, byCause, byOrder, exceptionRows, outsideCoverage, type ExceptionRow } from '@/features/production/assignment/exceptions'
 
@@ -152,7 +151,7 @@ export function ExceptionsTab({ board, onTab }: { board: AssignmentBoard; onTab:
       {groups.map(([why, list]) => {
         const [label, tone, remedy] = EXCLUSION[why]
         return (
-          <Card key={why} bottom={13}>
+          <Card key={why} bottom="var(--space-3)">
             <CardHead
               title={label}
               actions={
@@ -175,7 +174,7 @@ export function ExceptionsTab({ board, onTab }: { board: AssignmentBoard; onTab:
               cols={[
                 { l: 'Order', w: 150, f: 0, card: 'primary' },
                 { l: 'Due (ET)', w: 150, f: 0, card: 'secondary' },
-                { l: 'First checkpoint', w: 190, f: 0, card: 'secondary' },
+                { l: 'First checkpoint (ET)', w: 190, f: 0, card: 'secondary' },
                 { l: 'Product', w: 90, f: 0, hideBelow: 'lg' },
                 { l: 'Stages to place', pin: 'end', sort: false },
               ]}
@@ -191,9 +190,7 @@ export function ExceptionsTab({ board, onTab }: { board: AssignmentBoard; onTab:
                       ? {
                           sort: +first.by,
                           raw: (
-                            <span className="font-mono tabular-nums whitespace-nowrap">
-                              {fmtDT(first.by)} <Zone z="ET" />
-                            </span>
+                            <span className="tabular-nums whitespace-nowrap">{fmtDT(first.by)}</span>
                           ),
                           s: rs.some((r) => r.behind) ? 'already behind it' : `${stageName(first.e.stage)} done by then`,
                           bad: rs.some((r) => r.behind),

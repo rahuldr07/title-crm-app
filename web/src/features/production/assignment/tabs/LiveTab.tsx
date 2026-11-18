@@ -23,7 +23,6 @@ import { DataTable, type DataRow } from '@/shared/ui/DataTable'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { arrivalRows } from '@/features/production/assignment/arrivals'
 import { Banner } from '@/shared/ui/Banner'
-import { Zone } from '@/shared/ui/Zone'
 
 const ARRIVALS = 'as-arrivals'
 const focusArrivals = () => focusSection(ARRIVALS)
@@ -52,7 +51,7 @@ export function LiveTab({
     onClick: () => showTrace(o),
     c: [
       { v: o.id, id: true, s: o.cl },
-      { raw: <span className="font-mono tabular-nums whitespace-nowrap">{fmtHour12(o.hr)} <Zone z={TZ} /></span>, sort: o.hr },
+      { raw: <span className="tabular-nums whitespace-nowrap">{fmtHour12(o.hr)}</span>, sort: o.hr },
       { v: o.pr },
       { v: o.st, mono: true },
       ...stages.map(([, who]) => ({
@@ -91,7 +90,7 @@ export function LiveTab({
             const steps = a?.trace ?? e?.trace ?? []
             const who = assigneeOn(o.id, s)
             return (
-              <Card key={s} bottom={11}>
+              <Card key={s} bottom="var(--space-3)">
                 <CardHead
                   title={<h2 className="text-sm m-0">{stageName(s)}</h2>}
                   actions={
@@ -229,7 +228,7 @@ export function LiveTab({
         mobile="cards"
         cols={[
           { l: 'Order', w: 120, f: 0, card: 'primary' },
-          { l: 'Arrived', w: 110, f: 0, card: 'secondary' },
+          { l: `Arrived (${TZ})`, w: 110, f: 0, card: 'secondary' },
           { l: 'Product', w: 80, f: 0 },
           { l: 'State', w: 60, f: 0 },
           ...ASSIGN_STAGES.map((s) => ({ l: stageName(s), w: 96, card: 'secondary' as const })),

@@ -63,12 +63,12 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, mayOpen
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Label>Order</Label>
           {mayEdit ? (
-            <Btn variant="outline" size="sm" onClick={() => setEditing(!editing)}>
-              {editing ? 'Done' : 'Edit details'}
+            <Btn variant={editing ? 'secondary' : 'outline'} size="sm" aria-pressed={editing} onClick={() => setEditing(!editing)}>
+              Edit details
             </Btn>
           ) : null}
         </div>
-        {lockNote && (editing || srv) ? (
+        {lockNote && (editing || srv || !mayEdit) ? (
           <Banner tone="info" margin="0 0 14px">
             {lockNote}
           </Banner>
@@ -196,7 +196,7 @@ export function OrderDetailsTab({ o, parties, plan, pricing, statusKeys, mayOpen
       </Card>
 
       {o.flag ? (
-        <Banner tone="warning" title="Clock paused" top={16} bottom={0}>
+        <Banner tone="warning" title="Clock paused" top="var(--space-6)" bottom={0}>
           {o.flag}
         </Banner>
       ) : null}

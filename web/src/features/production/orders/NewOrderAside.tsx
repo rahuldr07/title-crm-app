@@ -77,10 +77,10 @@ export function NewOrderAside({
     <aside>
       <Card padded className="sticky top-19">
         <Label>Due</Label>
-        <div className="font-mono tabular-nums text-lg font-semibold">
+        <div className="tabular-nums text-lg font-semibold">
           {fmtDT(shownDue)} <Zone z="ET" />
         </div>
-        <div className="tf-muted font-mono tabular-nums text-13 mt-1">
+        <div className="tf-muted tabular-nums text-13 mt-1">
           {live ? live.dueIst : fmtDT(toIst(due.at))} <Zone z="IST" />
         </div>
         {live ? (

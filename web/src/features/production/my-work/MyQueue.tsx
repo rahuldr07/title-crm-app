@@ -10,7 +10,6 @@ import { stageCounts } from '@/domain/orders/stageCounts'
 import { SectionHead } from '@/shared/ui/PageHead'
 import type { DayLoad } from '@/domain/orders/dayLoad'
 import { fmtDT, fmtHour12 } from '@/shared/lib/format'
-import { Zone } from '@/shared/ui/Zone'
 import { STAGE_STATUS } from '@/domain/assignment/sla'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
 import { queueRows } from './myDay'
@@ -31,11 +30,11 @@ export function MyQueue({ open, done }: { open: DayLoad['items']; done: number }
       ...(cp?.behind ? { className: 'is-late' } : {}),
       onClick: openOrder,
       c: [
-        { v: o.id, id: true, s: <>arrived {fmtHour12(hr)} <Zone z="ET" /></> },
+        { v: o.id, id: true, s: `arrived ${fmtHour12(hr)}` },
         { v: o.cl, s: o.pr },
         {
           v: stageName(stage),
-          s: cp?.behind ? 'past your checkpoint' : cp ? <>by {fmtDT(cp.at)} <Zone z="ET" /></> : null,
+          s: cp?.behind ? 'past your checkpoint' : cp ? `by ${fmtDT(cp.at)}` : null,
           bad: !!cp?.behind,
         },
         {
@@ -80,9 +79,9 @@ export function MyQueue({ open, done }: { open: DayLoad['items']; done: number }
         }
         min={964}
         cols={[
-          { l: 'Order', w: 150, f: 0, card: 'primary' },
+          { l: 'Order · arrived (ET)', w: 150, f: 0, card: 'primary' },
           { l: 'Client', w: 120, f: 0, hideBelow: 'md' },
-          { l: 'Your stage', w: 170, f: 0, card: 'secondary' },
+          { l: 'Your stage · by (ET)', w: 170, f: 0, card: 'secondary' },
           { l: 'Property', hideBelow: 'sm' },
           { l: 'Due (ET)', w: 150, f: 0, card: 'secondary' },
           { l: 'Open', w: 110, f: 0, pin: 'end', sort: false },
