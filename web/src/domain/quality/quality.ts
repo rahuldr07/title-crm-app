@@ -95,10 +95,10 @@ export function stageWorkOf(dels: Delivery[]): StageWorkResult {
   return { people: m, dept }
 }
 
-export const qcAverage = (rows: readonly { avg: number }[]): number | null =>
-  rows.length ? rows.reduce((a, x) => a + x.avg, 0) / rows.length : null
+export const qcAverage = (rows: readonly { score: number }[]): number | null =>
+  rows.length ? rows.reduce((a, x) => a + x.score, 0) / rows.length : null
 
-export const averageText = (avg: number | null): string => (avg === null ? '—' : avg.toFixed(2))
+export const averageText = (avg: number | null): string => (avg === null ? '—' : avg.toFixed(1))
 
 export type { standing } from './standing'
 
@@ -106,34 +106,20 @@ export interface RatedPerson {
   n: string
   c: number
   def: number
-  a: number
-  cm: number
-  f: number
   o: number
   tw: StageWork | null
 }
 
 export function ratedPeople(rows: QcEntry[], tw: StageWorkResult): RatedPerson[] {
-  const by: Record<string, { n: string; c: number; acc: number; comp: number; fmt: number; def: number }> = {}
+  const by: Record<string, { n: string; c: number; sum: number; def: number }> = {}
   rows.forEach((x) => {
-    const p = (by[x.onName] ??= { n: x.onName, c: 0, acc: 0, comp: 0, fmt: 0, def: 0 })
+    const p = (by[x.onName] ??= { n: x.onName, c: 0, sum: 0, def: 0 })
     p.c++
-    p.acc += x.acc
-    p.comp += x.comp
-    p.fmt += x.fmt
+    p.sum += x.score
     if (x.defect) p.def++
   })
   return Object.values(by)
-    .map((p) => ({
-      n: p.n,
-      c: p.c,
-      def: p.def,
-      a: p.acc / p.c,
-      cm: p.comp / p.c,
-      f: p.fmt / p.c,
-      o: (p.acc + p.comp + p.fmt) / (3 * p.c),
-      tw: tw.people[p.n] ?? null,
-    }))
+    .map((p) => ({ n: p.n, c: p.c, def: p.def, o: p.sum / p.c, tw: tw.people[p.n] ?? null }))
     .sort((x, y) => y.c - x.c)
 }
 

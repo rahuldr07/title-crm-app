@@ -14,7 +14,9 @@ import { Loading, Skeleton, SkeletonLines, SkeletonText, SkeletonValue } from '@
 import { useBudgetHelp } from '@/shared/hooks/useBudgetHelp'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
-import { QC_CRITERIA, qcAverage, reasonCounts } from '@/domain/quality/quality'
+import { qcAverage, reasonCounts } from '@/domain/quality/quality'
+import { scoreText } from '@/domain/quality/quality.map'
+import { useWorkflow } from '@/domain/company/workflow'
 import { useQcRules } from '@/domain/quality/qcRules'
 import { DEFAULT_RANGE, inRange, resolveRange, type RangeState } from '@/shared/lib/range'
 import { useDeliveries } from '@/shared/hooks/useDeliveries'
@@ -24,7 +26,7 @@ import { useStaff } from '@/domain/people/roster'
 import { ChecksDetail, HabitsDetail } from './PerformanceDetails'
 import { HabitCards } from './HabitCards'
 import { OneOffs } from './OneOffs'
-import { CriteriaCard } from './CriteriaCard'
+import { ScoreCard } from './ScoreCard'
 import { TimingCard } from './TimingCard'
 import { DepartmentFaults } from './DepartmentFaults'
 import { lostPoints, weeklyAverages } from './weekly'
@@ -44,6 +46,7 @@ function MyPerformance() {
   const everyone = useStaff()
   const { me, can } = useSession()
   const stageName = useStageName()
+  const { scale } = useWorkflow()
   const { openModal } = useUi()
   const navigate = useGo()
   const budgetHelp = useBudgetHelp()
@@ -84,7 +87,7 @@ function MyPerformance() {
     )
   }
 
-  const below = rows.filter((x) => x.crit)
+  const below = rows.filter((x) => x.score < 5)
   const clean = rows.length - below.length
   const ranked = reasonCounts(below)
   const habits = ranked.filter(([, n]) => n > 1)
@@ -100,13 +103,6 @@ function MyPerformance() {
   const recent = below.filter((x) => x.d >= half)
   const older = below.filter((x) => x.d < half)
 
-  const axes = QC_CRITERIA.map(([name, field]) => ({
-    name,
-    n: below.filter((x) => x.crit === name).length,
-    avg: rows.length ? rows.reduce((a, x) => a + x[field], 0) / rows.length : null,
-  }))
-  const strongest = rows.length ? axes.filter((a) => a.n === 0) : []
-
   const spread = scoreSpread(log)
 
   const showHabits = () =>
@@ -116,7 +112,7 @@ function MyPerformance() {
     })
 
   const showChecks = (kind: 'all' | 'clean') => {
-    const list = kind === 'clean' ? rows.filter((x) => !x.crit) : rows
+    const list = kind === 'clean' ? rows.filter((x) => x.score === 5) : rows
     openModal({
       title:
         kind === 'clean'
@@ -171,7 +167,7 @@ function MyPerformance() {
                 qcLog.isPending ? (
                   <SkeletonValue />
                 ) : mineAvg !== null ? (
-                  <span className="text-success-strong">{mineAvg.toFixed(2)}</span>
+                  <span className="text-success-strong">{scoreText(mineAvg, scale)}</span>
                 ) : (
                   '—'
                 )
@@ -191,7 +187,7 @@ function MyPerformance() {
               }
               hint={
                 spread
-                  ? `Everyone here averages ${spread.lo.toFixed(2)} to ${spread.hi.toFixed(2)} across the full log`
+                  ? `Everyone here averages ${spread.lo.toFixed(1)} to ${spread.hi.toFixed(1)} across the full log`
                   : 'The average of every rating in range'
               }
               onClick={() => showChecks('all')}
@@ -341,7 +337,7 @@ function MyPerformance() {
           {oneOffs.length ? <OneOffs oneOffs={oneOffs} below={below} /> : null}
 
           <div className="mt-4.5 grid grid-cols-[minmax(0,1fr)] items-start gap-5 min-[821px]:grid-cols-2">
-            <CriteriaCard axes={axes} strongest={strongest} raised={below.length} checked={rows.length} />
+            <ScoreCard scores={rows.map((x) => x.score)} />
             <TimingCard t={t} />
           </div>
 

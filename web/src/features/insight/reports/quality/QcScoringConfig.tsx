@@ -3,7 +3,9 @@ import { Card, Label } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { Field } from '@/shared/ui/Form'
 import { Checkbox } from '@/shared/ui/Controls'
-import { QC_CRITERIA, QC_SCALE } from '@/domain/quality/quality'
+import { QC_SCALE } from '@/domain/quality/quality'
+import { scoreWord } from '@/domain/quality/quality.map'
+import { useWorkflow } from '@/domain/company/workflow'
 import { setQcRule, useQcRules } from '@/domain/quality/qcRules'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useRefusal } from '@/shared/hooks/useRefusal'
@@ -14,6 +16,7 @@ export function QcScoringConfig({ coverage }: { coverage?: { cover: number; even
   const { me } = useSession()
   const [fault, refuse] = useRefusal()
   const rules = useQcRules()
+  const { scale } = useWorkflow()
   const off = rules.filter((r) => !r.on)
 
   return (
@@ -30,10 +33,10 @@ export function QcScoringConfig({ coverage }: { coverage?: { cover: number; even
           assume, so the word is shown next to the number everywhere it appears.
         </Note>
         <div className="grid gap-2">
-          {QC_SCALE.map(([score, label, kind]) => (
+          {QC_SCALE.map(([score, , kind]) => (
             <Inline key={score} gap={12} className="py-2.5 px-3 border border-border rounded-md bg-muted">
               <Chip kind={kind}>
-                {score} · {label}
+                {score} · {scoreWord(score, scale)}
               </Chip>
               <span className="text-muted-foreground text-13 ml-auto">
                 {score === 1 ? 'blocks delivery until resolved' : score <= 3 ? 'logged as a defect' : 'passes'}
@@ -45,22 +48,10 @@ export function QcScoringConfig({ coverage }: { coverage?: { cover: number; even
 
       <Card padded top={18}>
         <Label>What gets scored</Label>
-        <Note bottom={13}>
-          One number couldn't say <i>what</i> was wrong. Three can.
+        <Note margin={0}>
+          Each checked stage gets one score from 1 to 5. What was wrong goes in the rater's own words, which
+          is what the reasons on the scores page are built from.
         </Note>
-        <div className="grid gap-2">
-          {QC_CRITERIA.map(([name, , question]) => (
-            <Inline key={name} align="flex-start" gap={12} className="py-3 px-3.5 border border-border rounded-md">
-              <span className="text-success-strong">✓</span>
-              <span>
-                <b>{name}</b>
-                <div className="text-13">
-                  {question}
-                </div>
-              </span>
-            </Inline>
-          ))}
-        </div>
       </Card>
 
       <Card padded top={18}>

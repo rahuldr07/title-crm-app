@@ -6,6 +6,8 @@ import { currentClients } from '@/domain/company/clients'
 import { outlierNote, rangeCoverage, teamSummary } from '@/features/insight/reports/quality/qcStats'
 import { loadDeliveries } from '@/data/deliveries'
 import { loadQcLog } from '@/data/quality'
+import { SCALE } from '@/data/workflow'
+import { seedEntry } from '@/domain/quality/quality.map'
 import { inRange, resolveRange } from '@/shared/lib/range'
 
 describe('clients on the books who sent nothing', () => {
@@ -24,7 +26,7 @@ describe('clients on the books who sent nothing', () => {
 describe('the coverage How scoring works quotes', () => {
   it('is the rated share of the chosen range, the same figure the scores banner shows', async () => {
     const dels = await loadDeliveries()
-    const log = await loadQcLog()
+    const log = (await loadQcLog()).map((r) => seedEntry(r, SCALE))
     const r = resolveRange({ preset: '30' })
     const shown = teamSummary(dels.filter((x) => inRange(x.d, r)), log.filter((x) => inRange(x.d, r)))
     const quoted = rangeCoverage(dels, log, { preset: '30' })

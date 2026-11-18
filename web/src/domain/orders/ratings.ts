@@ -1,11 +1,11 @@
 import { stageName } from '@/domain/company/naming'
 import { PAIRS } from '@/data/org'
-import type { QcEntry } from '@/data/quality'
+import type { LoggedQc } from '@/data/quality'
 import { can, refusal } from '@/domain/auth/permissions'
 import { wouldSelfReview } from '@/domain/assignment/narrow'
 import { whoName } from '@/domain/people/roster'
 import { ruleOn } from '@/domain/quality/qcRules'
-import { QC_CRITERIA } from '@/domain/quality/quality'
+import { DEFAULT_DEFECT_AT, scoreOf } from '@/domain/quality/quality.map'
 import { now } from '@/shared/lib/clock'
 import {
   change,
@@ -99,16 +99,13 @@ export function markRated(
   return { ok: true }
 }
 
-const lowest = (r: StageRating): [string, number] =>
-  QC_CRITERIA.map(([name, f]): [string, number] => [name, r.scores[f] ?? 0]).reduce((a, b) => (b[1] < a[1] ? b : a))
-
-export function sessionQcEntries(): QcEntry[] {
+export function sessionQcEntries(): LoggedQc[] {
   return Object.entries(orderStates()).flatMap(([id, w]) => {
     const base = orderById(id)
     if (!base || !w.ratings) return []
     const o = orderAsEdited(base)
-    return Object.entries(w.ratings).map(([stage, r]): QcEntry => {
-      const [crit, min] = lowest(r)
+    return Object.entries(w.ratings).map(([stage, r]): LoggedQc => {
+      const marks = { acc: r.scores.acc ?? 0, comp: r.scores.comp ?? 0, fmt: r.scores.fmt ?? 0 }
       return {
         d: r.at,
         order: id,
@@ -119,12 +116,9 @@ export function sessionQcEntries(): QcEntry[] {
         onName: whoName(r.who),
         by: r.by,
         byName: whoName(r.by),
-        acc: r.scores.acc ?? 0,
-        comp: r.scores.comp ?? 0,
-        fmt: r.scores.fmt ?? 0,
+        ...marks,
         avg: ratingAverage(r),
-        defect: min <= 3,
-        crit: min < 5 ? crit : null,
+        defect: scoreOf(marks) <= DEFAULT_DEFECT_AT,
         note: r.comment.trim() || null,
       }
     })

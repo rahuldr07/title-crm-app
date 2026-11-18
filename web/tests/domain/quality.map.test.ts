@@ -10,13 +10,17 @@ import {
   isDefectDraft,
   rateChance,
   rateText,
+  scoreOf,
   scoreText,
+  seedEntry,
   windowFor,
 } from '@/domain/quality/quality.map'
 import { setClock } from './clock'
 import { windowOf } from '@/domain/quality/qualityView'
 import type { WireEntry, WireRating } from '@/domain/quality/quality.api'
 import type { ServerOrder, ServerStage } from '@/data/types'
+import type { LoggedQc } from '@/data/quality'
+import { SCALE } from '@/data/workflow'
 
 const stage = (name: string, status: ServerStage['status'], by: string | null = null, assignee: string | null = null): ServerStage => ({ stage: name, name, status, checkpoint: null, finished: null, finishedBy: by, assignee, workingSince: null })
 
@@ -25,36 +29,45 @@ const order = (stages: ServerStage[], code = 'typing'): ServerOrder =>
 
 describe('figuresFrom and combine', () => {
   it('reads the server decimals and keeps absent figures absent', () => {
-    expect(figuresFrom({ count: 4, accuracy: '4.50', completeness: '4.00', format: '5.00', overall: '4.50', defects: 1, defect_rate: '25.00' })).toEqual({
-      count: 4,
-      accuracy: 4.5,
-      completeness: 4,
-      format: 5,
-      overall: 4.5,
-      defects: 1,
-      defectRate: 25,
-    })
-    expect(figuresFrom({ count: 0, accuracy: null, completeness: null, format: null, overall: null, defects: 0, defect_rate: null }).overall).toBeNull()
+    expect(figuresFrom({ count: 4, score: '4.50', defects: 1, defect_rate: '25.00' })).toEqual({ count: 4, score: 4.5, defects: 1, defectRate: 25 })
+    expect(figuresFrom({ count: 0, score: null, defects: 0, defect_rate: null }).score).toBeNull()
   })
   it('weights groups by how many ratings each holds', () => {
-    const a = { count: 1, accuracy: 5, completeness: 5, format: 5, overall: 5, defects: 0, defectRate: 0 }
-    const b = { count: 3, accuracy: 3, completeness: 3, format: 3, overall: 3, defects: 3, defectRate: 100 }
-    expect(combine([a, b])).toMatchObject({ count: 4, overall: 3.5, defects: 3, defectRate: 75 })
-    expect(combine([]).overall).toBeNull()
+    const a = { count: 1, score: 5, defects: 0, defectRate: 0 }
+    const b = { count: 3, score: 3, defects: 3, defectRate: 100 }
+    expect(combine([a, b])).toMatchObject({ count: 4, score: 3.5, defects: 3, defectRate: 75 })
+    expect(combine([]).score).toBeNull()
   })
-  it('prints scores and rates', () => {
-    expect(scoreText(null)).toBe('—')
-    expect(scoreText(4.5)).toBe('4.50')
+  it('prints a score to one decimal with the word of its rounded value', () => {
+    expect(scoreText(null, SCALE)).toBe('—')
+    expect(scoreText(4.46, SCALE)).toBe('4.5 Good')
+    expect(scoreText(3.2, SCALE)).toBe('3.2 MIS')
+    expect(scoreText(4, ['Bad', 'Poor', 'Fair', 'Fine', 'Great'])).toBe('4.0 Fine')
     expect(rateText(25)).toBe('25%')
     expect(rateText(12.5)).toBe('12.5%')
     expect(rateText(null)).toBe('—')
   })
 })
 
+describe('scoreOf', () => {
+  it('scoreOf takes the least of three seed criteria', () => {
+    expect(scoreOf({ acc: 5, comp: 2, fmt: 4 })).toBe(2)
+    expect(scoreOf({ acc: 5, comp: 5, fmt: 5 })).toBe(5)
+  })
+  it('scoreOf prefers the server score', () => {
+    expect(scoreOf({ score: 4, acc: 2, comp: 5, fmt: 5 })).toBe(4)
+  })
+  it('marks an old seed rating below 5 with the word of its score, not a criterion', () => {
+    const r = { acc: 5, comp: 3, fmt: 4 } as LoggedQc
+    expect(seedEntry(r, SCALE)).toMatchObject({ score: 3, crit: 'MIS' })
+    expect(seedEntry({ ...r, comp: 5, fmt: 5 }, SCALE)).toMatchObject({ score: 5, crit: null })
+  })
+})
+
 describe('entryFrom', () => {
-  it('maps a rating entry', () => {
-    const w: WireEntry = { id: 'e', order_id: 'o', order_number: 'ORD-7', client_id: 'c', stage: 'typing', rated_id: 'p', rater_id: 'q', accuracy: 3, completeness: 4, format: 5, overall: '4.00', defect: true, lowest_criterion: 'accuracy', note: null, rated_at: '2026-08-03T10:00:00Z' }
-    expect(entryFrom(w)).toMatchObject({ order: 'ORD-7', overall: 4, defect: true, lowest: 'accuracy', ratedId: 'p', raterId: 'q' })
+  it('maps a rating entry with its one score', () => {
+    const w: WireEntry = { id: 'e', order_id: 'o', order_number: 'ORD-7', client_id: 'c', stage: 'typing', rated_id: 'p', rater_id: 'q', score: 3, defect: true, note: null, rated_at: '2026-08-03T10:00:00Z' }
+    expect(entryFrom(w)).toMatchObject({ order: 'ORD-7', score: 3, defect: true, ratedId: 'p', raterId: 'q' })
   })
 })
 

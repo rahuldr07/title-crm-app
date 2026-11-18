@@ -28,7 +28,7 @@ export function weeklyAverages(rows: QcEntry[], from: Date, to: Date): WeekPoint
       to: end,
       avg: qcAverage(list),
       n: list.length,
-      lost: list.reduce((a, x) => a + (5 - x.acc) + (5 - x.comp) + (5 - x.fmt), 0),
+      lost: list.reduce((a, x) => a + 5 - x.score, 0),
     })
     if (weeks.length >= MAX_WEEKS) break
   }

@@ -8,18 +8,20 @@ import { List, ListItem } from '@/shared/ui/List'
 import { Chip } from '@/shared/ui/Chip'
 import { Note } from '@/shared/ui/Layout'
 import { useSession } from '@/domain/auth/SessionProvider'
+import { useWorkflow } from '@/domain/company/workflow'
 import { accountName } from '@/domain/people/accountName'
 import { useStaff } from '@/domain/people/roster'
 import { useQualityCaps, useQualityStats } from '@/domain/quality/useQualityServer'
 import { SPANS, spanLabel, windowOf, type Span } from '@/domain/quality/qualityView'
 import { timeSummary } from '@/domain/orders/desk'
 import { useTimeWorked } from '@/domain/orders/useDesk'
-import { STAGE_TITLE, combine, rateText, scoreText } from '@/domain/quality/quality.map'
+import { STAGE_TITLE, combine, rateText, scoreText, scoreWord } from '@/domain/quality/quality.map'
 import { fmtDT, spanText, TZ2, toIst } from '@/shared/lib/format'
 
 export function ServerPerformance() {
   const { account, me } = useSession()
   const caps = useQualityCaps()
+  const { scale } = useWorkflow()
   const [span, setSpan] = useState<Span>('all')
   const mine = useQualityStats(windowOf(span), 'own')
   const myId = account?.account_id
@@ -42,7 +44,7 @@ export function ServerPerformance() {
         figures={
           ready ? (
             <Kpis strip>
-              <Kpi title="Your score" value={mine.isPending ? '…' : <span className="text-success-strong">{scoreText(figures?.overall ?? null)}</span>} detail="out of 5, the average of every rating in range" />
+              <Kpi title="Your score" value={mine.isPending ? '…' : <span className="text-success-strong">{scoreText(figures?.score ?? null, scale)}</span>} detail="out of 5, the average of every rating in range" />
               <Kpi title="Work checked" value={mine.isPending ? '…' : (figures?.count ?? 0)} detail="pieces of your work a colleague reviewed" />
               <Kpi
                 title="Defects"
@@ -50,9 +52,6 @@ export function ServerPerformance() {
                 tone={figures?.defects ? 'warn' : undefined}
                 detail={figures?.count ? `${rateText(figures.defectRate)} of the checks` : 'nothing checked yet'}
               />
-              <Kpi title="Accuracy" value={scoreText(figures?.accuracy ?? null)} detail="average" />
-              <Kpi title="Completeness" value={scoreText(figures?.completeness ?? null)} detail="average" />
-              <Kpi title="Formatting" value={scoreText(figures?.format ?? null)} detail="average" />
               <Kpi
                 title="Time on orders"
                 value={time.isPending ? '…' : spanText(worked.seconds * 1000)}
@@ -91,14 +90,13 @@ export function ServerPerformance() {
                     title={<span className="font-normal"><b>{e.order}</b> · {STAGE_TITLE[e.stage] ?? e.stage}</span>}
                     detail={
                       <>
-                        Accuracy {e.accuracy} · Completeness {e.completeness} · Formatting {e.format}
-                        {e.lowest ? ` · lowest: ${e.lowest}` : ''}. Rated by {who(e.raterId)}, {fmtDT(toIst(e.at))} {TZ2}.
+                        Rated by {who(e.raterId)}, {fmtDT(toIst(e.at))} {TZ2}.
                         {e.note ? <div>{e.note}</div> : null}
                       </>
                     }
                     right={
-                      <Chip kind={e.defect ? 'd' : e.overall >= 4.5 ? 'v' : 'r'}>
-                        {e.overall.toFixed(2)}
+                      <Chip kind={e.defect ? 'd' : e.score === 5 ? 'v' : 'r'}>
+                        {e.score} {scoreWord(e.score, scale)}
                         {e.defect ? ' · defect' : ''}
                       </Chip>
                     }
@@ -110,7 +108,7 @@ export function ServerPerformance() {
             )}
           </Card>
           <Note top={12}>
-            Scores come from the server: a stage is rated 1 to 5 on accuracy, completeness and formatting by someone other than the person who did it. Time on orders counts from Start to Pause, Finish or check-out.
+            Scores come from the server: a stage gets one score from 1 to 5 from someone other than the person who did it. Time on orders counts from Start to Pause, Finish or check-out.
           </Note>
         </>
       )}

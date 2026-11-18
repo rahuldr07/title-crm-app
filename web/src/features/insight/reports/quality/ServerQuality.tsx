@@ -10,6 +10,7 @@ import { useClients } from '@/domain/company/clients'
 import { accountName } from '@/domain/people/accountName'
 import { useStaff } from '@/domain/people/roster'
 import { useSession } from '@/domain/auth/SessionProvider'
+import { useWorkflow } from '@/domain/company/workflow'
 import { useQualityCaps, useQualitySettings, useQualityStats } from '@/domain/quality/useQualityServer'
 import { SPANS, spanLabel, windowOf, type Span } from '@/domain/quality/qualityView'
 import { STAGE_TITLE, combine, defectLine, rateText, scoreText, type Figures } from '@/domain/quality/quality.map'
@@ -18,19 +19,16 @@ interface Row extends Figures {
   id: string
 }
 
-function Table({ label, first, rows, name }: { label: string; first: string; rows: Row[]; name: (id: string) => string }) {
+function Table({ label, first, rows, name, scale }: { label: string; first: string; rows: Row[]; name: (id: string) => string; scale: readonly string[] }) {
   return (
-    <MatrixTable label={label} min={640}>
+    <MatrixTable label={label} min={520}>
       <thead>
         <tr>
           <Th>{first}</Th>
           <Th num>Rated</Th>
           <Th num>Defects</Th>
           <Th num>Defect rate</Th>
-          <Th num>Accuracy</Th>
-          <Th num>Completeness</Th>
-          <Th num>Formatting</Th>
-          <Th num>Quality</Th>
+          <Th num>Score</Th>
         </tr>
       </thead>
       <tbody>
@@ -42,10 +40,7 @@ function Table({ label, first, rows, name }: { label: string; first: string; row
             <td className="tf-cell-num">{r.count}</td>
             <td className={`tf-cell-num ${r.defects ? 'text-warning-strong' : 'text-muted-foreground'}`}>{r.defects || '—'}</td>
             <td className="tf-cell-num">{rateText(r.defectRate)}</td>
-            <td className="tf-cell-num">{scoreText(r.accuracy)}</td>
-            <td className="tf-cell-num">{scoreText(r.completeness)}</td>
-            <td className="tf-cell-num">{scoreText(r.format)}</td>
-            <td className="tf-cell-num">{scoreText(r.overall)}</td>
+            <td className="tf-cell-num">{scoreText(r.score, scale)}</td>
           </tr>
         ))}
       </tbody>
@@ -59,6 +54,7 @@ export function ServerQuality() {
   const clients = useClients()
   const staff = useStaff()
   const { account } = useSession()
+  const { scale } = useWorkflow()
   const [span, setSpan] = useState<Span>('all')
   const stats = useQualityStats(windowOf(span), 'team')
 
@@ -93,7 +89,7 @@ export function ServerQuality() {
           ) : null}
           <Kpis>
             <Kpi title="Rated" value={all.count.toLocaleString()} detail={spanLabel(span)} />
-            <Kpi title="Average score" value={scoreText(all.overall)} detail="out of 5 across every rating" />
+            <Kpi title="Average score" value={scoreText(all.score, scale)} detail="out of 5 across every rating" />
             <Kpi title="Defects" value={all.defects} valueTone={all.defects ? 'warn' : 'ok'} tone={all.defects ? 'warn' : undefined} detail={`${rateText(all.defectRate)} of the ratings`} />
             <Kpi title="Rating before sending" value={settings.required === null ? '—' : settings.required ? 'Required' : 'Optional'} detail={defectLine(settings.defectAt)} />
           </Kpis>
@@ -107,19 +103,19 @@ export function ServerQuality() {
               {data?.departments ? (
                 <Card top={16}>
                   <CardHead title="By department" actions={<span className="text-13">the work stage that was rated</span>} />
-                  <Table label="Quality by department" first="Stage" rows={data.departments} name={(id) => STAGE_TITLE[id] ?? id} />
+                  <Table label="Quality by department" first="Stage" rows={data.departments} name={(id) => STAGE_TITLE[id] ?? id} scale={scale} />
                 </Card>
               ) : null}
               {data?.people ? (
                 <Card top={16}>
                   <CardHead title="By person" actions={<span className="text-13">{people.length} rated</span>} />
-                  <Table label="Quality by person" first="Staff" rows={[...people].sort((a, b) => b.count - a.count)} name={nameOfPerson} />
+                  <Table label="Quality by person" first="Staff" rows={[...people].sort((a, b) => b.count - a.count)} name={nameOfPerson} scale={scale} />
                 </Card>
               ) : null}
               {data?.clients ? (
                 <Card top={16}>
                   <CardHead title="By client" />
-                  <Table label="Quality by client" first="Client" rows={[...data.clients].sort((a, b) => b.count - a.count)} name={nameOfClient} />
+                  <Table label="Quality by client" first="Client" rows={[...data.clients].sort((a, b) => b.count - a.count)} name={nameOfClient} scale={scale} />
                 </Card>
               ) : null}
             </>

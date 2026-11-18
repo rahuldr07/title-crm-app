@@ -2,6 +2,8 @@ import { List, ListItem } from '@/shared/ui/List'
 import type { QcEntry } from '@/data/quality'
 import { fmtDate } from '@/shared/lib/format'
 import { Note } from '@/shared/ui/Layout'
+import { useWorkflow } from '@/domain/company/workflow'
+import { scoreWord } from '@/domain/quality/quality.map'
 
 export function HabitsDetail({ habits }: { habits: [reason: string, count: number][] }) {
   return (
@@ -33,6 +35,7 @@ export function HabitsDetail({ habits }: { habits: [reason: string, count: numbe
 }
 
 export function ChecksDetail({ list }: { list: QcEntry[] }) {
+  const { scale } = useWorkflow()
   return (
     <>
       {list.length ? (
@@ -40,10 +43,10 @@ export function ChecksDetail({ list }: { list: QcEntry[] }) {
           {list.map((x, i) => (
             <ListItem
               key={`${x.order}-${i}`}
-              icon={<span className={x.crit ? 'text-destructive-strong' : 'text-success-strong'}>{x.crit ? '⚑' : '✓'}</span>}
-              title={`${x.order}${x.crit ? ` · ${x.crit}` : ''}`}
+              icon={<span className={x.score < 5 ? 'text-destructive-strong' : 'text-success-strong'}>{x.score < 5 ? '⚑' : '✓'}</span>}
+              title={x.order}
               detail={`${fmtDate(x.d)} · checked by ${x.byName}${x.note ? ` — ${x.note}` : ''}`}
-              right={<span className="font-mono tabular-nums">{x.avg.toFixed(2)}</span>}
+              right={<span className="font-mono tabular-nums">{x.score} {scoreWord(x.score, scale)}</span>}
             />
           ))}
         </List>

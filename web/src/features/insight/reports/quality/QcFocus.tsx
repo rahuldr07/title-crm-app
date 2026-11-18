@@ -3,7 +3,9 @@ import { BarRow } from '@/shared/ui/Bar'
 import { Card, Label } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { SectionHead } from '@/shared/ui/PageHead'
-import { QC_CRITERIA, QC_SCALE, type StageWork } from '@/domain/quality/quality'
+import { QC_SCALE, type StageWork } from '@/domain/quality/quality'
+import { scoreWord } from '@/domain/quality/quality.map'
+import { useWorkflow } from '@/domain/company/workflow'
 import { hh } from '@/domain/assignment/sla'
 import type { QcEntry } from '@/data/quality'
 import { DataTable } from '@/shared/ui/DataTable'
@@ -13,18 +15,15 @@ import { fmtDate, ratioText } from '@/shared/lib/format'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { cx } from '@/shared/ui/style'
 
-const scaleWord = (v: number) => QC_SCALE.find((q) => q[0] === v)?.[1] ?? ''
+const chipOf = (v: number) => QC_SCALE.find((q) => q[0] === v)?.[2] ?? 'n'
 
 export function QcDefects({ defects }: { defects: QcEntry[] }) {
   const stageName = useStageName()
+  const { scale } = useWorkflow()
   const list = [...defects].sort((a, b) => b.d.getTime() - a.d.getTime())
   const shown = useCappedList(list, { keyOf: (x) => `${x.order}-${x.stage}-${x.d.getTime()}` })
 
-  const byCrit = list.reduce<Record<string, number>>((acc, x) => {
-    const failed = QC_CRITERIA.filter(([, field]) => x[field] <= 3).map(([name]) => name)
-    for (const c of failed.length ? failed : ['Accuracy']) acc[c] = (acc[c] ?? 0) + 1
-    return acc
-  }, {})
+  const byScore = [1, 2, 3, 4, 5].map((v) => [v, list.filter((x) => x.score === v).length] as const).filter(([, n]) => n)
 
   return (
     <>
@@ -32,17 +31,15 @@ export function QcDefects({ defects }: { defects: QcEntry[] }) {
         What the {list.length} defect{list.length === 1 ? ' was' : 's were'}
       </SectionHead>
 
-      {Object.keys(byCrit).length ? (
+      {byScore.length ? (
         <Card padded bottom={14}>
-          <Label>By criterion</Label>
+          <Label>By score</Label>
           <Inline align={false} gap={9} wrap className="mt-2">
-            {Object.entries(byCrit)
-              .sort((a, b) => b[1] - a[1])
-              .map(([c, n]) => (
-                <Chip key={c} kind={n > 1 ? 'd' : 'r'}>
-                  {c} · {n}
-                </Chip>
-              ))}
+            {byScore.map(([v, n]) => (
+              <Chip key={v} kind={chipOf(v)}>
+                {v} {scoreWord(v, scale)} · {n}
+              </Chip>
+            ))}
           </Inline>
         </Card>
       ) : null}
@@ -50,8 +47,7 @@ export function QcDefects({ defects }: { defects: QcEntry[] }) {
       <Card>
         <div>
           {shown.shown.map((x, i) => {
-            const failed = QC_CRITERIA.filter(([, field]) => x[field] <= 3)
-            const severe = x.acc <= 2 || x.comp <= 2 || x.fmt <= 2
+            const severe = x.score <= 2
             return (
               <div key={`${x.order}-${x.stage}-${i}`} className="grid grid-cols-[1fr] items-center gap-3 border-t border-border p-4">
                 <div className="block min-w-0">
@@ -63,15 +59,10 @@ export function QcDefects({ defects }: { defects: QcEntry[] }) {
                       <div className="text-sm font-[650] mb-1">
                         {x.note || 'No reason was recorded'}
                       </div>
-                      <div className="text-muted-foreground text-13">
-                        {failed.map(([name, field], j) => (
-                          <span key={name}>
-                            {j ? ' · ' : ''}
-                            <b className={x[field] <= 2 ? 'text-destructive-strong' : 'text-warning-strong'}>
-                              {name} scored {x[field]} — {scaleWord(x[field])}
-                            </b>
-                          </span>
-                        ))}
+                      <div className="text-13">
+                        <b className={severe ? 'text-destructive-strong' : 'text-warning-strong'}>
+                          Scored {x.score} — {scoreWord(x.score, scale)}
+                        </b>
                       </div>
                     </div>
                     <div className="text-right min-w-52.5">
@@ -86,18 +77,6 @@ export function QcDefects({ defects }: { defects: QcEntry[] }) {
                       </div>
                     </div>
                   </Inline>
-                  <Inline align={false} gap={16} className="mt-3 pt-3 border-t border-t-border text-13">
-                    {QC_CRITERIA.map(([name, field]) => (
-                      <span className="text-muted-foreground" key={name}>
-                        {name}
-                        <b
-                          className={`font-mono tabular-nums ${x[field] <= 2 ? 'text-destructive-strong' : x[field] <= 3 ? 'text-warning-strong' : 'text-success-strong'} ml-1`}
-                        >
-                          {x[field]}
-                        </b>
-                      </span>
-                    ))}
-                  </Inline>
                 </div>
               </div>
             )
@@ -107,8 +86,8 @@ export function QcDefects({ defects }: { defects: QcEntry[] }) {
       <ShowAll list={shown} noun="defects" />
 
       <Note top={10}>
-        A defect is any criterion scored 3 or below. The bold line is what the rater wrote — that,
-        not the number, is the thing worth acting on.
+        A defect is a score of 3 or below. The bold line is what the rater wrote — that, not the
+        number, is the thing worth acting on.
       </Note>
     </>
   )
@@ -186,12 +165,12 @@ const SPREAD = {
 
 export function MarkSpread({ marks, mode }: { marks: number[]; mode: keyof typeof SPREAD }) {
   const { cols, gap, pad } = SPREAD[mode]
+  const { scale } = useWorkflow()
 
   return (
     <>
       {[5, 4, 3, 2, 1].map((v) => {
         const n = marks.filter((m) => m === v).length
-        const scale = QC_SCALE.find((q) => q[0] === v)
         return (
           <BarRow
             key={v}
@@ -200,8 +179,8 @@ export function MarkSpread({ marks, mode }: { marks: number[]; mode: keyof typeo
             padding={pad}
             labelClass=""
             label={
-              <Chip kind={scale?.[2] ?? 'n'}>
-                {v} · {scale?.[1] ?? ''}
+              <Chip kind={chipOf(v)}>
+                {v} · {scoreWord(v, scale)}
               </Chip>
             }
             value={n}
@@ -221,18 +200,13 @@ export function MarkSpread({ marks, mode }: { marks: number[]; mode: keyof typeo
 }
 
 export function QcMarks({ ratings }: { ratings: QcEntry[] }) {
-  const all = ratings.flatMap((x) => [x.acc, x.comp, x.fmt])
-
   return (
     <Card padded>
-      <Label>Spread of individual marks</Label>
+      <Label>Spread of scores</Label>
       <Note margin="6px 0 12px">
-        {all.length} criterion marks across {ratings.length} ratings.
+        {ratings.length} rating{ratings.length === 1 ? '' : 's'}, one score each.
       </Note>
-      <MarkSpread marks={all} mode="person" />
-      <Note top={12}>
-        Counted per criterion rather than per rating, so a single order can contribute a 5 and a 3.
-      </Note>
+      <MarkSpread marks={ratings.map((x) => x.score)} mode="person" />
     </Card>
   )
 }

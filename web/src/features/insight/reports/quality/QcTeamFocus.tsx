@@ -202,8 +202,7 @@ export function QcTeamFocus({
   }
 
   if (focus === 'spread') {
-    const marks: number[] = []
-    rows.forEach((x) => marks.push(x.acc, x.comp, x.fmt))
+    const marks = rows.map((x) => x.score)
     const fives = marks.filter((m) => m === 5).length
     const sorted = people.slice().sort((a, b) => b.o - a.o)
     const lo = sorted.length ? Math.min(...sorted.map((x) => x.o)) : 0
@@ -213,13 +212,13 @@ export function QcTeamFocus({
       <>
         {head}
         <SectionHead>
-          Every one of the {marks.length.toLocaleString()} marks behind {averageText(overall)}
+          Every one of the {marks.length.toLocaleString()} scores behind {averageText(overall)}
         </SectionHead>
         <Card padded>
-          <Label>How the marks fall</Label>
+          <Label>How the scores fall</Label>
           <MarkSpread marks={marks} mode="team" />
           <Note top={12}>
-            <b>{marks.length ? ((fives / marks.length) * 100).toFixed(0) : 0}% of all marks are a 5.</b> An
+            <b>{marks.length ? ((fives / marks.length) * 100).toFixed(0) : 0}% of all scores are a 5.</b> An
             average built from that cannot rank anyone — the question is not who scores lower, it is whether
             raters are willing to give a 3.
           </Note>
@@ -241,14 +240,14 @@ export function QcTeamFocus({
                   />
                 </span>
                 <span className="font-mono tabular-nums text-right">
-                  {p.o.toFixed(2)}
+                  {p.o.toFixed(1)}
                 </span>
               </BarGrid>
             )
           })}
           <Note top={12}>
-            The dots span the full width, but the scale underneath runs only from {lo.toFixed(2)} to{' '}
-            {hi.toFixed(2)}. Stretching a {(hi - lo).toFixed(2)} range across a chart is how a flat measure
+            The dots span the full width, but the scale underneath runs only from {lo.toFixed(1)} to{' '}
+            {hi.toFixed(1)}. Stretching a {(hi - lo).toFixed(1)} range across a chart is how a flat measure
             gets mistaken for a meaningful one.
           </Note>
         </Card>
@@ -295,7 +294,7 @@ export function QcTeamFocus({
           { l: 'Order', w: 150, f: 0 },
           { l: 'Who', w: 140, f: 0 },
           { l: 'Stage', w: 120, f: 0 },
-          { l: 'Marks', w: 110, f: 0 },
+          { l: 'Score', w: 140, f: 0 },
           { l: 'What the rater said' },
         ]}
         rows={list.map((x, i) => ({
@@ -315,11 +314,11 @@ export function QcTeamFocus({
               sort: x.onName,
             },
             { v: stageName(x.stage), small: true },
-            { raw: <RatingMarks x={x} />, sort: x.acc + x.comp + x.fmt },
-            { v: x.note ?? 'no reason recorded', small: true, tone: 'bad', s: x.crit ?? undefined },
+            { raw: <RatingMarks x={x} />, sort: x.score },
+            { v: x.note ?? 'no reason recorded', small: true, tone: 'bad' },
           ],
         }))}
-        emptyText="No defects were logged in this range — every mark was a 4 or 5. Pick a longer range above to look further back."
+        emptyText="No defects were logged in this range — every score was a 4 or 5. Pick a longer range above to look further back."
       />
       <Note top={10}>
         Open a name to see everything about that person. A reason appearing more than once is a process
