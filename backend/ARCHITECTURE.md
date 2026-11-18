@@ -580,7 +580,9 @@ words are Critical, Non critical, MIS, Average, Good.
 QC rates a stage with one `score` (1 to 5) on `order_ratings` and `order_rating_revisions`; a
 score at or under `defect_threshold` is a defect. A rating sends `score` alone, stored in the three
 criteria too, or the three criteria, whose least is the score. Migration 0064 gave every older
-rating and revision the least of its three, so no defect flag or count moved; the criteria stay.
+rating and revision the least of its three, so no defect flag or count moved; the criteria stay. A
+defect needs the note saying what was wrong, with the field and the page (422
+`quality.defect_needs_note`); a score above the line needs none.
 
 ### Counters
 
@@ -1618,7 +1620,8 @@ Permissions:
   gains the member reads (`company.view`, `counties.view`, `departments.view`,
   `settings.workflow.view`); tests pin both differences. `orders.move.own` and `quality.rate.own`
   are the own scope of `orders.move` and `quality.rate`: the assignee of the stage that owns the
-  order's status moves it one step on, and the QC stage's assignee rates the stage it checks; a
+  order's status moves it one step on, the QC stage's assignee may also send it back to the stage it
+  checks with a reason (422 `orders.reason_required` without one), and rates that stage; a
   finished stage's worker is its assignee, else the mover. A wider scope holds the own key too.
 - The first admin of a company comes from provisioning: BE-12's platform-scope call that creates
   the first account also inserts its `role_members` row for the Owner role (primary), in the

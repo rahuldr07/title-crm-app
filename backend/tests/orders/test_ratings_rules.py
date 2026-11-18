@@ -146,3 +146,23 @@ def test_while_qc_is_open_only_its_holder_rates_and_an_empty_qc_needs_rate_any()
         "quality.not_qc_holder",
     )
     assert rules.rate(facts(rater=OTHER, rates_any=True, checker_assignee=None)) is None
+
+
+def test_a_defect_needs_the_sentence_saying_what_was_wrong() -> None:
+    refused = rules.rate(facts(score=3, threshold=3))
+    assert refused == Refusal(
+        RefusalKind.INVALID,
+        "quality.defect_needs_note",
+        "Say what was wrong, with the field and the page, before you pass a defect.",
+    )
+    assert code(rules.rate(facts(score=1, threshold=3, note=" "))) == (
+        RefusalKind.INVALID,
+        "quality.defect_needs_note",
+    )
+    assert rules.rate(facts(score=2, threshold=3, note="Vesting deed date, page 2")) is None
+    assert rules.rate(facts(score=4, threshold=3)) is None
+    assert code(rules.rate(facts(score=4, threshold=4))) == (
+        RefusalKind.INVALID,
+        "quality.defect_needs_note",
+    )
+    assert code(rules.rate(facts(score=0))) == (RefusalKind.INVALID, "quality.score_range")

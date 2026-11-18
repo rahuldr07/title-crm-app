@@ -4,6 +4,7 @@ from uuid import UUID
 
 from scripts.seed_base import Seeder, build, scaled_counties, scaled_orders
 from scripts.seed_data import OrderSpec
+from titlecrm.modules.orders import rules as orders_rules
 from titlecrm.modules.orders import service as orders_service
 from titlecrm.modules.orders.schemas import (
     OrderCancel,
@@ -143,6 +144,7 @@ async def mark(seed: Seeder, plan: Plan, order: OrderOut, stage: str, step: int)
                 accuracy=scores[0],
                 completeness=scores[1],
                 format=scores[2],
+                note="Vesting deed date, page 2" if orders_rules.is_defect(min(scores)) else None,
             ),
         )
     seed.counts["ratings"] += 1

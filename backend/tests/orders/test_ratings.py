@@ -33,6 +33,7 @@ SETUP = tuple(ALL)
 __all__ = ["served"]
 CODES = count(1)
 GOOD = {"accuracy": 5, "completeness": 5, "format": 5}
+WRONG = "Vesting deed date, page 2"
 
 
 class Crew:
@@ -128,7 +129,7 @@ def test_three_or_below_on_a_criterion_is_stored_as_a_defect(
     served: tuple[FastAPI, TestClient], tenant: UUID, crew: Crew
 ) -> None:
     order = up_to_search_qc(served, tenant, crew)
-    made = rate(acting(served, tenant, crew.checker, RATE), order, format=3).json()
+    made = rate(acting(served, tenant, crew.checker, RATE), order, format=3, note=WRONG).json()
     assert (made["defect"], made["lowest_criterion"], made["overall"]) == (True, "format", "4.33")
 
 
@@ -152,7 +153,12 @@ def test_three_criteria_still_rate_with_the_least(
 ) -> None:
     order = up_to_search_qc(served, tenant, crew)
     made = rate(
-        acting(served, tenant, crew.checker, RATE), order, accuracy=5, completeness=2, format=4
+        acting(served, tenant, crew.checker, RATE),
+        order,
+        accuracy=5,
+        completeness=2,
+        format=4,
+        note=WRONG,
     )
     assert (made.json()["score"], made.json()["defect"]) == (2, True)
 
@@ -215,7 +221,7 @@ def test_a_second_rating_revises_and_keeps_the_history(
 ) -> None:
     order = up_to_search_qc(served, tenant, crew)
     http = acting(served, tenant, crew.checker, RATE, "orders.view", "orders.view.all")
-    rate(http, order, accuracy=2, completeness=2, format=2)
+    rate(http, order, accuracy=2, completeness=2, format=2, note=WRONG)
     again = rate(http, order, accuracy=4, completeness=4, format=4, note="Second look").json()
     assert (again["revision"], again["overall"], again["defect"]) == (2, "4.00", False)
     assert [(r["revision"], r["score"], r["defect"]) for r in again["revisions"]] == [(1, 2, True)]
@@ -341,7 +347,7 @@ def test_the_defect_line_setting_changes_what_counts_as_a_defect(
         setup.post("/api/quality/settings/change", json={"defect_threshold": 4}).status_code == 200
     )
     order = up_to_search_qc(served, tenant, crew)
-    made = rate(acting(served, tenant, crew.checker, RATE), order, format=4).json()
+    made = rate(acting(served, tenant, crew.checker, RATE), order, format=4, note=WRONG).json()
     assert made["defect"] is True
 
 
@@ -381,6 +387,7 @@ def test_the_statistics_math_for_three_ratings(
             accuracy=scores[0],
             completeness=scores[1],
             format=scores[2],
+            note=WRONG,
         )
     http = acting(served, tenant, crew.checker, VIEW, OWN)
     people = http.get("/api/quality/people").json()
@@ -401,7 +408,9 @@ def test_figures_average_the_score(
     for score in (5, 2):
         order = up_to_search_qc(served, tenant, crew)
         assert (
-            post_rating(acting(served, tenant, crew.checker, RATE), order, score=score).status_code
+            post_rating(
+                acting(served, tenant, crew.checker, RATE), order, score=score, note=WRONG
+            ).status_code
             == 200
         )
     http = acting(served, tenant, crew.checker, VIEW, OWN)

@@ -366,7 +366,7 @@ def move(
 def own_move(
     state: OrderState,
     statuses: tuple[Status, ...],
-    to: str | None,
+    seen: Seen,
     holder: UUID | None,
     actor: UUID | None,
 ) -> Refusal | None:
@@ -379,13 +379,22 @@ def own_move(
             f"{state.number} is on {current.label}, so {waiting} waits until a lead or an admin"
             f" takes it off {current.label}.",
         )
-    onward = allowed_targets(state, statuses)[:1]
+    stage = stage_owning(statuses, state.status)
+    mine = actor is not None and holder == actor and stage is not None
+    if mine and allowed_targets(state, statuses)[:1] == [seen.to]:
+        return None
+    checked = CHECKED.get(stage) if stage is not None else None
+    back = _find(statuses, seen.to or "")
     if (
-        actor is not None
-        and holder == actor
-        and stage_owning(statuses, state.status) is not None
-        and onward == [to]
+        mine
+        and checked is not None
+        and back is not None
+        and stage_owning(statuses, back.code) == checked
     ):
+        if _blank(seen.reason):
+            return _invalid(
+                "orders.reason_required", f"Sending work back to {back.label} needs a reason."
+            )
         return None
     return _forbidden(
         "orders.not_your_stage",
@@ -549,6 +558,9 @@ class RateFacts:
     checker_finisher: UUID | None
     checker_assignee: UUID | None
     rates_any: bool
+    score: int = SCORE_MAX
+    threshold: int = DEFECT_AT
+    note: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -631,7 +643,16 @@ def rate(facts: RateFacts) -> Refusal | None:
         return _forbidden(
             "quality.self_rating", "That stage is your own work, and nobody rates their own stage."
         )
-    return _qc_rater(facts)
+    return _qc_rater(facts) or check_score(facts.score) or _described(facts)
+
+
+def _described(facts: RateFacts) -> Refusal | None:
+    if is_defect(facts.score, facts.threshold) and _blank(facts.note):
+        return _invalid(
+            "quality.defect_needs_note",
+            "Say what was wrong, with the field and the page, before you pass a defect.",
+        )
+    return None
 
 
 def _qc_rater(facts: RateFacts) -> Refusal | None:

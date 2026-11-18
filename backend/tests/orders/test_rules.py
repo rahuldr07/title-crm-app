@@ -514,33 +514,60 @@ def test_a_holder_moves_only_one_step_on_from_the_stage_they_hold() -> None:
     me, other = uuid7(), uuid7()
     known = statuses()
     at_wip = rules.OrderState("wip", None, None, NOW, 1)
-    assert rules.own_move(at_wip, known, "search_qc", me, me) is None
+    assert rules.own_move(at_wip, known, Seen(at_wip.status, 1, "search_qc"), me, me) is None
     for to in ("search", "hold", "typing"):
-        refused = rules.own_move(at_wip, known, to, me, me)
+        refused = rules.own_move(at_wip, known, Seen(at_wip.status, 1, to), me, me)
         assert refused is not None
         assert refused.code == "orders.not_your_stage"
-    assert rules.own_move(at_wip, known, "search_qc", other, me) is not None
-    assert rules.own_move(at_wip, known, "search_qc", None, me) is not None
+    assert rules.own_move(at_wip, known, Seen(at_wip.status, 1, "search_qc"), other, me) is not None
+    assert rules.own_move(at_wip, known, Seen(at_wip.status, 1, "search_qc"), None, me) is not None
     on_hold = rules.OrderState("hold", "wip", NOW, NOW, 1)
-    assert rules.own_move(on_hold, known, "wip", me, me) is not None
+    assert rules.own_move(on_hold, known, Seen(on_hold.status, 1, "wip"), me, me) is not None
 
 
 def test_a_holder_waiting_on_an_exception_is_told_which_status_holds_it_and_who_clears_it() -> None:
     me, other = uuid7(), uuid7()
     named = tuple(replace(s, name=s.code.replace("_", " ").title()) for s in statuses())
     on_hold = rules.OrderState("hold", "typing", NOW, NOW, 1, "ORD-00012")
-    refused = rules.own_move(on_hold, named, "typing", me, me)
+    refused = rules.own_move(on_hold, named, Seen(on_hold.status, 1, "typing"), me, me)
     assert refused == Refusal(
         RefusalKind.CONFLICT,
         "orders.waiting_on_status",
         "ORD-00012 is on Hold, so Typing waits until a lead or an admin takes it off Hold.",
     )
-    unnamed = rules.own_move(on_hold, statuses(), "typing", me, me)
+    unnamed = rules.own_move(on_hold, statuses(), Seen(on_hold.status, 1, "typing"), me, me)
     assert unnamed is not None
     assert unnamed.detail.startswith("ORD-00012 is on hold, so typing waits")
-    stranger = rules.own_move(on_hold, named, "typing", other, me)
+    stranger = rules.own_move(on_hold, named, Seen(on_hold.status, 1, "typing"), other, me)
     assert stranger is not None
     assert (stranger.kind, stranger.code) == (RefusalKind.FORBIDDEN, "orders.not_your_stage")
+
+
+def test_a_qc_holder_sends_work_back_to_the_stage_it_checks_with_a_reason() -> None:
+    me, other = uuid7(), uuid7()
+    named = tuple(replace(s, name=s.code.replace("_", " ").title()) for s in statuses())
+    at_qc = rules.OrderState("typing_qc", None, None, NOW, 1)
+    back = Seen("typing_qc", 1, "typing", "Vesting deed date wrong, page 2")
+    assert rules.own_move(at_qc, named, back, me, me) is None
+    assert rules.own_move(at_qc, named, replace(back, to="rts"), me, me) is None
+    blank = rules.own_move(at_qc, named, replace(back, reason="  "), me, me)
+    assert blank == Refusal(
+        RefusalKind.INVALID, "orders.reason_required", "Sending work back to Typing needs a reason."
+    )
+    for to in ("search_qc", "search", "hold"):
+        refused = rules.own_move(at_qc, named, replace(back, to=to), me, me)
+        assert refused is not None
+        assert refused.code == "orders.not_your_stage"
+    stranger = rules.own_move(at_qc, named, back, other, me)
+    assert stranger is not None
+    assert stranger.code == "orders.not_your_stage"
+    at_search_qc = rules.OrderState("search_qc", None, None, NOW, 1)
+    for to in ("wip", "search"):
+        assert rules.own_move(at_search_qc, named, replace(back, to=to), me, me) is None
+    at_typing = rules.OrderState("typing", None, None, NOW, 1)
+    refused = rules.own_move(at_typing, named, replace(back, to="search_qc"), me, me)
+    assert refused is not None
+    assert refused.code == "orders.not_your_stage"
 
 
 def test_only_a_move_into_an_earlier_stage_goes_back() -> None:

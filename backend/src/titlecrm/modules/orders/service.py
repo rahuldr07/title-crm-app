@@ -391,7 +391,11 @@ async def move_order(ctx: RequestContext, order_id: UUID, body: OrderMove) -> Or
         order.delivery_method = body.delivery_method or "email"
     if "orders.move" not in ctx.capabilities:
         own = rules.own_move(
-            state_of(order), statuses, body.to, await _holder(ctx, order, statuses), ctx.user_id
+            state_of(order),
+            statuses,
+            _seen(body, body.to, body.reason),
+            await _holder(ctx, order, statuses),
+            ctx.user_id,
         )
         if own is not None:
             raise refused(own)
@@ -495,6 +499,9 @@ async def rate_order(ctx: RequestContext, order_id: UUID, body: RatingCreate) ->
                 checker.finished_by_id,
                 checker.assignee_id,
                 "quality.rate" in ctx.capabilities,
+                score,
+                threshold,
+                body.note,
             )
         )
         or rules.check_scores(scores)
