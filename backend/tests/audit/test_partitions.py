@@ -88,7 +88,7 @@ async def scratch(cluster: Cluster, owner: Engine) -> AsyncIterator[tuple[Engine
     name = f"audit_{uuid4().hex}"
     migrated = engine(cluster.create_database(name))
     config = migration_config()
-    with migrated.connect() as connection:
+    with migrated.begin() as connection:
         config.attributes["connection"] = connection
         command.upgrade(config, "head")
     company = database.create_engine(cluster.url(APP_ROLE, name))

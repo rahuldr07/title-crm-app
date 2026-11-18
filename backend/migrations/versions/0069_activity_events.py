@@ -18,9 +18,6 @@ def kinds(values: str) -> None:
     op.execute(
         f"ALTER TABLE {EVENTS} ADD CONSTRAINT ck_{EVENTS}_kind CHECK (kind IN ({values})) NOT VALID"
     )
-    with op.get_context().autocommit_block():
-        pass
-    op.execute(f"ALTER TABLE {EVENTS} VALIDATE CONSTRAINT ck_{EVENTS}_kind")
 
 
 def upgrade() -> None:

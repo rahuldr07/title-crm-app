@@ -21,9 +21,6 @@ def upgrade() -> None:
     )
     op.create_index(UNIQUE, LINES, ["tenant_id", "cost_id"], unique=True)
     op.create_index(RECORDER, COSTS, ["tenant_id", "recorded_by_id"])
-    with op.get_context().autocommit_block():
-        pass
-    op.execute(f"ALTER TABLE {LINES} VALIDATE CONSTRAINT {COST_KEY}")
 
 
 def downgrade() -> None:
