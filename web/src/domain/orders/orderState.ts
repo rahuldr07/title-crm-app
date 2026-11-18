@@ -19,7 +19,7 @@ export const overdueText = (hours: number, days: boolean): string =>
 
 export const lateText = (hours: number, days: boolean): string => {
   if (days && hours > 48) return `${Math.round(hours / 24)}d`
-  const m = Math.round(hours * 60)
+  const m = Math.max(1, Math.round(hours * 60))
   const h = Math.floor(m / 60)
   return h ? (m % 60 ? `${h}h ${m % 60}m` : `${h}h`) : `${m}m`
 }

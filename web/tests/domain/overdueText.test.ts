@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lateText, overdueText } from '@/domain/orders/orderState'
+import { dueMeta, lateText, overdueText } from '@/domain/orders/orderState'
 
 describe('overdueText', () => {
   it('keeps hours for orders', () => {
@@ -19,4 +19,20 @@ describe('lateText', () => {
     expect(lateText(0.5, false)).toBe('30m')
   })
   it('rounds to days past two', () => expect(lateText(66, true)).toBe('3d'))
+  it('never reads zero minutes', () => expect(lateText(10 / 3600, false)).toBe('1m'))
+})
+
+describe('dueMeta late', () => {
+  const ref = new Date(2026, 7, 3, 17, 30)
+  const hours = (n: number) => new Date(ref.getTime() + n * 3600000)
+  it('is set only for an undelivered order past its due time', () => {
+    expect(dueMeta(hours(-3), undefined, undefined, ref).late).toBe('3h')
+    expect(dueMeta(hours(2), undefined, undefined, ref).late).toBeUndefined()
+  })
+  it('is not set once the order was delivered, paused or cancelled', () => {
+    expect(dueMeta(hours(-3), hours(-1), undefined, ref).late).toBeUndefined()
+    expect(dueMeta(hours(-3), hours(-4), undefined, ref).late).toBeUndefined()
+    expect(dueMeta(hours(-3), undefined, 'paused', ref).late).toBeUndefined()
+    expect(dueMeta(hours(-3), undefined, 'canceled', ref).late).toBeUndefined()
+  })
 })
