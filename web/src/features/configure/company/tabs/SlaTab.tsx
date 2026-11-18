@@ -174,7 +174,7 @@ function ClientPromise() {
                       min={1}
                       max={server ? 720 : 336}
                       suffix="hours"
-                      style={{ width: 82 }}
+                      style={{ width: 128 }}
                       label={`Turnaround hours for ${s.cl} ${s.pr}`}
                       defaultValue={s.h}
                       key={`h-${i}-${s.h}`}

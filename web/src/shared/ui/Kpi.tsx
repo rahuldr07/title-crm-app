@@ -53,7 +53,7 @@ const GRID = [
   'grid-cols-2 @2xl:grid-cols-3',
 ] as const
 
-export function Kpis({ children, style, strip, label = 'Figures, scrolls sideways' }: { children: ReactNode; style?: CSSProperties; strip?: boolean; label?: string }) {
+export function Kpis({ children, style, strip, label = 'Figures' }: { children: ReactNode; style?: CSSProperties; strip?: boolean; label?: string }) {
   const n = Children.toArray(children).length
   return (
     <div className="@container/kpis">

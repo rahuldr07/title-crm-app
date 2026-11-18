@@ -44,10 +44,11 @@ export function Input({
   const name = useName({ label, field }, id, describedBy, invalid)
   const bound = wired(useBound(field, rest))
   if (zone || prefix || suffix) {
+    const { style, ...inner } = rest
     return (
-      <div className={cn('tf-input-group', className)}>
+      <div className={cn('tf-input-group', className)} style={style}>
         {prefix ? <span className="tf-input-group__addon">{prefix}</span> : null}
-        <input className={mono ? monoFace : undefined} {...rest} {...bound} {...name} />
+        <input className={mono ? monoFace : undefined} {...inner} {...bound} {...name} />
         {suffix ? <span className="tf-input-group__addon">{suffix}</span> : null}
         {zone ? (
           <abbr className="tf-zone" title={ZONES[zone]}>

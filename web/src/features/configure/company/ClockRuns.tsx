@@ -224,7 +224,7 @@ export function ClockRuns() {
                       min={0}
                       max={50}
                       suffix="%"
-                      style={{ width: 80 }}
+                      style={{ width: 96 }}
                       defaultValue={settings.buffer_bps / 100}
                       key={`b-${settings.buffer_bps}`}
                       onBlur={(e) => {
@@ -249,7 +249,7 @@ export function ClockRuns() {
                       min={1}
                       max={100}
                       suffix="%"
-                      style={{ width: 80 }}
+                      style={{ width: 96 }}
                       defaultValue={settings.at_risk_bps / 100}
                       key={`a-${settings.at_risk_bps}`}
                       onBlur={(e) => {
