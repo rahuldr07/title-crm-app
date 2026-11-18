@@ -558,9 +558,9 @@ class RateFacts:
     checker_finisher: UUID | None
     checker_assignee: UUID | None
     rates_any: bool
-    score: int = SCORE_MAX
-    threshold: int = DEFECT_AT
-    note: str | None = None
+    score: int
+    threshold: int
+    note: str | None
 
 
 @dataclass(frozen=True, slots=True)

@@ -387,7 +387,7 @@ def test_the_statistics_math_for_three_ratings(
             accuracy=scores[0],
             completeness=scores[1],
             format=scores[2],
-            note=WRONG,
+            note=WRONG if min(scores) <= 3 else None,
         )
     http = acting(served, tenant, crew.checker, VIEW, OWN)
     people = http.get("/api/quality/people").json()

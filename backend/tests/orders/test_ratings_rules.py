@@ -11,7 +11,9 @@ SEARCHER, QC, OTHER = uuid7(), uuid7(), uuid7()
 
 
 def facts(**changes: Any) -> RateFacts:
-    base = RateFacts("search_qc", QC, True, SEARCHER, StageStatus.IN_PROGRESS, None, QC, False)
+    base = RateFacts(
+        "search_qc", QC, True, SEARCHER, StageStatus.IN_PROGRESS, None, QC, False, 5, 3, None
+    )
     return replace(base, **changes)
 
 
