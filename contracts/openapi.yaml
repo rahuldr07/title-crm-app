@@ -6229,6 +6229,19 @@ paths:
           passkey: false
           implies: orders.view
           added_in: '2026-11-04'
+        - key: orders.charges
+          area: orders
+          label: Record charges paid on a stage they hold
+          scopes:
+          - own
+          - department
+          - company
+          level: work
+          sensitive: false
+          step_up: false
+          passkey: false
+          implies: orders.view
+          added_in: '2026-11-18'
         - key: orders.edit
           area: orders
           label: Change an order's details
@@ -9143,6 +9156,85 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemOut'
+  /api/workflow/change:
+    post:
+      tags:
+      - company
+      summary: Change Workflow
+      operationId: company_change_workflow
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkflowChange'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
   /api/clients:
     get:
       tags:
@@ -11546,6 +11638,26 @@ paths:
           minimum: 1
           default: 50
           title: Limit
+      - name: waiting
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Waiting
+      - name: mine
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - enum:
+            - now
+            - later
+            - finished
+            type: string
+          - type: 'null'
+          title: Mine
       responses:
         '200':
           description: Successful Response
@@ -36374,7 +36486,7 @@ components:
     ActivityCreate:
       properties:
         kind:
-          $ref: '#/components/schemas/ActivityKind'
+          $ref: '#/components/schemas/titlecrm__modules__leads__schemas__ActivityKind'
           default: note
         summary:
           type: string
@@ -36392,44 +36504,6 @@ components:
       required:
       - summary
       title: ActivityCreate
-    ActivityKind:
-      type: string
-      enum:
-      - call
-      - email
-      - meeting
-      - note
-      title: ActivityKind
-    ActivityOut:
-      properties:
-        id:
-          type: string
-          format: uuid
-          title: Id
-        kind:
-          type: string
-          title: Kind
-        summary:
-          type: string
-          title: Summary
-        occurred_at:
-          type: string
-          format: date-time
-          title: Occurred At
-        created_by_id:
-          anyOf:
-          - type: string
-            format: uuid
-          - type: 'null'
-          title: Created By Id
-      type: object
-      required:
-      - id
-      - kind
-      - summary
-      - occurred_at
-      - created_by_id
-      title: ActivityOut
     AddressOut:
       properties:
         address:
@@ -37626,6 +37700,18 @@ components:
       - detail
       - at
       title: ChangeEntryOut
+    ChargeKind:
+      type: string
+      enum:
+      - county_copy
+      - certified_copy
+      - recording
+      - court
+      - tax_certificate
+      - abstractor
+      - courier
+      - other
+      title: ChargeKind
     CheckOut:
       properties:
         code:
@@ -38560,6 +38646,25 @@ components:
           type: boolean
           title: Billable
           default: true
+        kind:
+          $ref: '#/components/schemas/ChargeKind'
+          default: other
+        payee:
+          anyOf:
+          - type: string
+            maxLength: 200
+            minLength: 1
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Payee
+        paid_how:
+          anyOf:
+          - $ref: '#/components/schemas/PaidHow'
+          - type: 'null'
+        has_receipt:
+          type: boolean
+          title: Has Receipt
+          default: false
       type: object
       required:
       - description
@@ -39126,6 +39231,10 @@ components:
           anyOf:
           - $ref: '#/components/schemas/DashboardMoney'
           - type: 'null'
+        waiting:
+          anyOf:
+          - $ref: '#/components/schemas/DashboardWaiting'
+          - type: 'null'
       type: object
       required:
       - throughput
@@ -39140,6 +39249,22 @@ components:
       - top_clients
       - money
       title: DashboardOut
+    DashboardWaiting:
+      properties:
+        count:
+          type: integer
+          title: Count
+        oldest_started_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Oldest Started At
+      type: object
+      required:
+      - count
+      - oldest_started_at
+      title: DashboardWaiting
     DateFormat:
       type: string
       enum:
@@ -41886,7 +42011,7 @@ components:
           title: Contacts
         activities:
           items:
-            $ref: '#/components/schemas/ActivityOut'
+            $ref: '#/components/schemas/titlecrm__modules__leads__schemas__ActivityOut'
           type: array
           title: Activities
       type: object
@@ -43084,6 +43209,24 @@ components:
       required:
       - move
       title: MoveCreate
+    MoveRating:
+      properties:
+        score:
+          type: integer
+          maximum: 5.0
+          minimum: 1.0
+          title: Score
+        note:
+          anyOf:
+          - type: string
+            maxLength: 2000
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Note
+      type: object
+      required:
+      - score
+      title: MoveRating
     MyPayslipOut:
       properties:
         payslip_id:
@@ -43210,6 +43353,11 @@ components:
           type: string
           format: uuid
           title: Author Id
+        author_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Author Name
         created_at:
           type: string
           format: date-time
@@ -43894,6 +44042,29 @@ components:
           anyOf:
           - $ref: '#/components/schemas/WaitOut'
           - type: 'null'
+        holder_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Holder Id
+        holder_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Holder Name
+        holder_state:
+          anyOf:
+          - $ref: '#/components/schemas/DeskState'
+          - type: 'null'
+        sent_back:
+          type: boolean
+          title: Sent Back
+          default: false
+        charge_count:
+          type: integer
+          title: Charge Count
+          default: 0
         events:
           items:
             $ref: '#/components/schemas/titlecrm__modules__orders__schemas__EventOut'
@@ -43915,12 +44086,20 @@ components:
           type: array
           title: Notes
         costs:
-          anyOf:
-          - items:
-              $ref: '#/components/schemas/titlecrm__modules__orders__schemas__CostOut'
-            type: array
-          - type: 'null'
+          items:
+            $ref: '#/components/schemas/titlecrm__modules__orders__schemas__CostOut'
+          type: array
           title: Costs
+        activity:
+          items:
+            $ref: '#/components/schemas/titlecrm__modules__orders__schemas__ActivityOut'
+          type: array
+          title: Activity
+          default: []
+        viewer:
+          anyOf:
+          - $ref: '#/components/schemas/ViewerOut'
+          - type: 'null'
       type: object
       required:
       - id
@@ -44015,6 +44194,10 @@ components:
         waiting_on:
           anyOf:
           - $ref: '#/components/schemas/WaitingOn'
+          - type: 'null'
+        rating:
+          anyOf:
+          - $ref: '#/components/schemas/MoveRating'
           - type: 'null'
       type: object
       required:
@@ -44215,6 +44398,29 @@ components:
           anyOf:
           - $ref: '#/components/schemas/WaitOut'
           - type: 'null'
+        holder_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Holder Id
+        holder_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Holder Name
+        holder_state:
+          anyOf:
+          - $ref: '#/components/schemas/DeskState'
+          - type: 'null'
+        sent_back:
+          type: boolean
+          title: Sent Back
+          default: false
+        charge_count:
+          type: integer
+          title: Charge Count
+          default: 0
       type: object
       required:
       - id
@@ -44470,6 +44676,13 @@ components:
       - reason
       - can_decide
       title: OvertimeOut
+    PaidHow:
+      type: string
+      enum:
+      - company_card
+      - petty_cash
+      - own_money
+      title: PaidHow
     PasskeyAssertionCreate:
       properties:
         credential:
@@ -46436,10 +46649,20 @@ components:
           type: string
           format: uuid
           title: Rated Id
+        rated_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Rated Name
         rater_id:
           type: string
           format: uuid
           title: Rater Id
+        rater_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Rater Name
         accuracy:
           type: integer
           title: Accuracy
@@ -46511,6 +46734,11 @@ components:
           type: string
           format: uuid
           title: Rater Id
+        rater_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Rater Name
         accuracy:
           type: integer
           title: Accuracy
@@ -49111,6 +49339,11 @@ components:
             format: uuid
           - type: 'null'
           title: Finished By Id
+        finished_by_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Finished By Name
         checkpoint_at:
           anyOf:
           - type: string
@@ -49140,6 +49373,11 @@ components:
             format: uuid
           - type: 'null'
           title: Placed By Id
+        placed_by_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Placed By Name
         placed_at:
           anyOf:
           - type: string
@@ -49819,6 +50057,27 @@ components:
       required:
       - agree
       title: SwapResponse
+    TargetOut:
+      properties:
+        code:
+          type: string
+          title: Code
+        kind:
+          type: string
+          enum:
+          - main
+          - exception
+          - terminal
+          title: Kind
+        needs_reason:
+          type: boolean
+          title: Needs Reason
+      type: object
+      required:
+      - code
+      - kind
+      - needs_reason
+      title: TargetOut
     TaxRegime:
       type: string
       enum:
@@ -50525,6 +50784,13 @@ components:
           title: Fee
           examples:
           - '13945.90'
+        charges:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Charges
+          default: '0'
+          examples:
+          - '13945.90'
       type: object
       required:
       - order_id
@@ -50588,6 +50854,39 @@ components:
       - storage_bytes
       - storage_measured
       title: UsageOut
+    ViewerOut:
+      properties:
+        targets:
+          items:
+            $ref: '#/components/schemas/TargetOut'
+          type: array
+          title: Targets
+        may_start:
+          type: boolean
+          title: May Start
+        may_note:
+          type: boolean
+          title: May Note
+        may_rate:
+          type: boolean
+          title: May Rate
+        may_add_charge:
+          type: boolean
+          title: May Add Charge
+        refusals:
+          additionalProperties:
+            type: string
+          type: object
+          title: Refusals
+      type: object
+      required:
+      - targets
+      - may_start
+      - may_note
+      - may_rate
+      - may_add_charge
+      - refusals
+      title: ViewerOut
     WaitOut:
       properties:
         status:
@@ -50630,6 +50929,24 @@ components:
       - set_by_id
       - set_by_name
       title: WaitOut
+    WaitRuleIn:
+      properties:
+        status:
+          type: string
+          maxLength: 40
+          minLength: 1
+          pattern: ^[^\x00]*$
+          title: Status
+        stage:
+          $ref: '#/components/schemas/WorkflowStage'
+        who:
+          $ref: '#/components/schemas/WaitWho'
+      type: object
+      required:
+      - status
+      - stage
+      - who
+      title: WaitRuleIn
     WaitRuleOut:
       properties:
         status:
@@ -50658,6 +50975,31 @@ components:
       - county
       - lead
       title: WaitingOn
+    WaitingStatusIn:
+      properties:
+        code:
+          type: string
+          maxLength: 40
+          minLength: 1
+          pattern: ^[^\x00]*$
+          title: Code
+        needs_reason:
+          type: boolean
+          title: Needs Reason
+        waiting_on:
+          anyOf:
+          - $ref: '#/components/schemas/WaitingOn'
+          - type: 'null'
+        retired:
+          type: boolean
+          title: Retired
+      type: object
+      required:
+      - code
+      - needs_reason
+      - waiting_on
+      - retired
+      title: WaitingStatusIn
     WaitingStatusOut:
       properties:
         id:
@@ -50752,6 +51094,44 @@ components:
       - order_status
       - placement_source
       title: WorkItem
+    WorkflowChange:
+      properties:
+        expected_version:
+          type: integer
+          title: Expected Version
+        statuses:
+          items:
+            $ref: '#/components/schemas/WaitingStatusIn'
+          type: array
+          title: Statuses
+        waits:
+          items:
+            $ref: '#/components/schemas/WaitRuleIn'
+          type: array
+          title: Waits
+        access:
+          items:
+            $ref: '#/components/schemas/StageAccessOut'
+          type: array
+          title: Access
+        scale:
+          items:
+            type: string
+            maxLength: 30
+            minLength: 1
+            pattern: ^[^\x00]*$
+          type: array
+          maxItems: 5
+          minItems: 5
+          title: Scale
+      type: object
+      required:
+      - expected_version
+      - statuses
+      - waits
+      - access
+      - scale
+      title: WorkflowChange
     WorkflowOut:
       properties:
         version:
@@ -51132,6 +51512,12 @@ components:
             format: uuid
           - type: 'null'
           title: Order Id
+        cost_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Cost Id
         description:
           type: string
           title: Description
@@ -51171,6 +51557,44 @@ components:
       - product_code
       - product_name
       title: LineOut
+    titlecrm__modules__leads__schemas__ActivityKind:
+      type: string
+      enum:
+      - call
+      - email
+      - meeting
+      - note
+      title: ActivityKind
+    titlecrm__modules__leads__schemas__ActivityOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        kind:
+          type: string
+          title: Kind
+        summary:
+          type: string
+          title: Summary
+        occurred_at:
+          type: string
+          format: date-time
+          title: Occurred At
+        created_by_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Created By Id
+      type: object
+      required:
+      - id
+      - kind
+      - summary
+      - occurred_at
+      - created_by_id
+      title: ActivityOut
     titlecrm__modules__leads__schemas__Status:
       type: string
       enum:
@@ -51812,7 +52236,16 @@ components:
       - lead_follow_up
       - security_alert
       title: Kind
-    titlecrm__modules__orders__rules__EventKind:
+    titlecrm__modules__orders__rules__Stage:
+      type: string
+      enum:
+      - search
+      - search_qc
+      - typing
+      - typing_qc
+      - rts
+      title: Stage
+    titlecrm__modules__orders__schemas__ActivityKind:
       type: string
       enum:
       - created
@@ -51824,55 +52257,19 @@ components:
       - changed
       - work_started
       - work_stopped
-      title: EventKind
-    titlecrm__modules__orders__rules__Stage:
-      type: string
-      enum:
-      - search
-      - search_qc
-      - typing
-      - typing_qc
-      - rts
-      title: Stage
-    titlecrm__modules__orders__schemas__CostOut:
-      properties:
-        description:
-          type: string
-          maxLength: 200
-          minLength: 1
-          pattern: ^[^\x00]*$
-          title: Description
-        amount:
-          type: string
-          pattern: ^(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
-          title: Amount
-        billable:
-          type: boolean
-          title: Billable
-          default: true
-        id:
-          type: string
-          format: uuid
-          title: Id
-        created_at:
-          type: string
-          format: date-time
-          title: Created At
-      type: object
-      required:
-      - description
-      - amount
-      - id
-      - created_at
-      title: CostOut
-    titlecrm__modules__orders__schemas__EventOut:
+      - note_added
+      - charge_recorded
+      - wait_started
+      - wait_ended
+      title: ActivityKind
+    titlecrm__modules__orders__schemas__ActivityOut:
       properties:
         id:
           type: string
           format: uuid
           title: Id
         kind:
-          $ref: '#/components/schemas/titlecrm__modules__orders__rules__EventKind'
+          $ref: '#/components/schemas/titlecrm__modules__orders__schemas__ActivityKind'
         from_status_code:
           anyOf:
           - type: string
@@ -51903,6 +52300,142 @@ components:
             format: uuid
           - type: 'null'
           title: Actor Id
+        actor_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Actor Name
+        occurred_at:
+          type: string
+          format: date-time
+          title: Occurred At
+      type: object
+      required:
+      - id
+      - kind
+      - from_status_code
+      - to_status_code
+      - reason
+      - note
+      - data
+      - actor_id
+      - actor_name
+      - occurred_at
+      title: ActivityOut
+    titlecrm__modules__orders__schemas__CostOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        description:
+          type: string
+          title: Description
+        amount:
+          type: string
+          pattern: ^(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Amount
+        billable:
+          type: boolean
+          title: Billable
+        kind:
+          $ref: '#/components/schemas/ChargeKind'
+        payee:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Payee
+        paid_how:
+          anyOf:
+          - $ref: '#/components/schemas/PaidHow'
+          - type: 'null'
+        has_receipt:
+          type: boolean
+          title: Has Receipt
+        recorded_by_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Recorded By Id
+        recorded_by_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Recorded By Name
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+      type: object
+      required:
+      - id
+      - description
+      - amount
+      - billable
+      - kind
+      - payee
+      - paid_how
+      - has_receipt
+      - recorded_by_id
+      - created_at
+      title: CostOut
+    titlecrm__modules__orders__schemas__EventKind:
+      type: string
+      enum:
+      - created
+      - moved
+      - cancelled
+      - reopened
+      - rated
+      - placed
+      - changed
+      - work_started
+      - work_stopped
+      title: EventKind
+    titlecrm__modules__orders__schemas__EventOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        kind:
+          $ref: '#/components/schemas/titlecrm__modules__orders__schemas__EventKind'
+        from_status_code:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: From Status Code
+        to_status_code:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: To Status Code
+        reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reason
+        note:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Note
+        data:
+          additionalProperties: true
+          type: object
+          title: Data
+        actor_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Actor Id
+        actor_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Actor Name
         occurred_at:
           type: string
           format: date-time
