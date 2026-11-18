@@ -10,6 +10,7 @@ const PASSWORD = 'titlecrm-dev'
 const routes = [
   ['commitment', '/commitment', 'Capture'],
   ['commitment-preview', '/commitment?tab=Preview', 'Schedule A'],
+  ['commitment-documents', '/commitment?tab=Documents', 'Package'],
 ]
 const widths = [1440, 390]
 const themes = ['light', 'dark']
@@ -21,6 +22,7 @@ const launchOptions = {
 }
 
 const still = '*, *::before, *::after { transition: none !important; animation: none !important; caret-color: transparent !important; }'
+const unframed = '.tf-topbar { visibility: hidden !important; }'
 
 const browser = await chromium.launch(launchOptions)
 const context = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1440, height: 900 } })
@@ -37,7 +39,9 @@ const differ = []
 let total = 0
 
 async function check(file) {
-  const shot = await page.getByRole('main').screenshot({ animations: 'disabled', caret: 'hide' })
+  const box = await page.getByRole('main').boundingBox()
+  const clip = { x: box.x, y: box.y, width: Math.floor(box.width), height: Math.floor(box.height) }
+  const shot = await page.screenshot({ fullPage: true, clip, animations: 'disabled', caret: 'hide', style: unframed })
   total++
   if (SAVE) {
     writeFileSync(new URL(file, DIR), shot)
@@ -59,7 +63,10 @@ for (const [name, path, marker] of routes) {
       await page.getByRole('main').getByRole('heading', { name: 'Commitment report' }).first().waitFor({ timeout: 10_000 })
       await page.getByRole('main').getByText(marker, { exact: true }).first().waitFor({ timeout: 10_000 })
       await page.addStyleTag({ content: still })
-      await page.evaluate((dark) => document.body.classList.toggle('dark', dark), theme === 'dark')
+      await page.evaluate((dark) => {
+        document.documentElement.dataset.theme = dark ? 'night' : 'day'
+        document.body.classList.toggle('dark', dark)
+      }, theme === 'dark')
       await page.evaluate(() => document.fonts.ready)
       await page.waitForTimeout(500)
       await check(`${name}-${width}-${theme}.png`)
