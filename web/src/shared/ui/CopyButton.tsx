@@ -25,7 +25,7 @@ export function CopyButton({ value, what }: { value: string; what: string }) {
       size="icon"
       label={done ? `Copied ${what}` : `Copy ${what}`}
       data-done={done ? '' : undefined}
-      className="tf-copy h-7 w-7 min-w-7 align-middle pointer-coarse:h-11 pointer-coarse:w-11 max-[639px]:h-11 max-[639px]:w-11"
+      className="tf-copy h-7 w-7 align-middle"
       onClick={copy}
     >
       <svg className="tf-copy__icon tf-copy__base" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
