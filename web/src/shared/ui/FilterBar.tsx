@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { statusColour, statusName, useStatuses } from '@/domain/company/statuses'
 import type { StageCount } from '@/domain/orders/stageCounts'
 import { cn } from '@/shared/lib/cn'
@@ -22,6 +22,7 @@ export interface Search {
   label: string
   value: string
   onChange: (value: string) => void
+  ref?: RefObject<HTMLInputElement | null>
 }
 
 interface ColumnChoice {
@@ -237,6 +238,18 @@ export function FilterBar({
     if (next.set !== tuck.set) clearing.current = false
   }, [facets, tuck.count, tuck.set, open])
   const tucked = mode === 'tucked' && tuck.count >= 3
+  const searchEl = useRef<HTMLInputElement | null>(null)
+  const searchBox = search?.ref ?? searchEl
+  const tagRow = useRef<HTMLDivElement>(null)
+  const refocus = useRef<number | null>(null)
+  const tagKeys = tags?.map((t) => t.key).join('\n') ?? ''
+  useLayoutEffect(() => {
+    const at = refocus.current
+    if (at === null) return
+    refocus.current = null
+    const left = [...(tagRow.current?.querySelectorAll<HTMLElement>('[data-tag]') ?? [])]
+    ;(left[Math.min(at, left.length - 1)] ?? searchBox.current)?.focus()
+  }, [tagKeys, searchBox])
   return (
     <div className={cn('mb-3 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3', className)}>
       {search || facets || pipeline || views ? (
@@ -253,6 +266,7 @@ export function FilterBar({
                 <path d="m10.5 10.5 3 3" />
               </svg>
             }
+            ref={searchBox}
             onChange={(e) => search.onChange(e.target.value)}
           />
         ) : null}
@@ -269,16 +283,26 @@ export function FilterBar({
           </Btn>
         ) : null}
         {views ? <div className="tf-filterbar__views">{views}</div> : null}
-        {sort ? <span className="ml-auto max-[639px]:hidden">{sort}</span> : null}
         <div className="tf-filterbar__facets" data-tucked={tucked && !open ? '' : undefined}>
           {facets}
+          {sort ? <span className="min-[640px]:ml-auto">{sort}</span> : null}
         </div>
       </div>
       ) : null}
       {summary || onClear || tags?.length ? (
-        <div className="tf-filterbar__summary" aria-live="polite">
-          {tags?.map((t) => (
-            <Btn key={t.key} variant="outline" size="sm" aria-label={`Remove ${t.label}`} onClick={t.onRemove}>
+        <div ref={tagRow} className="tf-filterbar__summary" aria-live="polite">
+          {tags?.map((t, i) => (
+            <Btn
+              key={t.key}
+              variant="outline"
+              size="sm"
+              data-tag=""
+              aria-label={`Remove ${t.label}`}
+              onClick={() => {
+                refocus.current = i
+                t.onRemove()
+              }}
+            >
               {t.label}
               <span aria-hidden="true">×</span>
             </Btn>
@@ -288,6 +312,7 @@ export function FilterBar({
             <LinkButton
               onClick={() => {
                 clearing.current = true
+                if (tags?.length) refocus.current = tags.length
                 setOpen(false)
                 onClear()
               }}

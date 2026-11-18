@@ -76,10 +76,11 @@ export function matchesPill(o: Order, pill: string, v: OrderViewer, now: Date): 
   const mine = myStages(o, v.id)
   switch (pill) {
     case 'mine-now':
-    case 'to-check':
       return isOpen(o) && !held(o) && ownerOf(o) === v.id
+    case 'to-check':
+      return isOpen(o) && !held(o) && ownerOf(o) === v.id && !!curStageOf(o)?.endsWith('QC')
     case 'waiting':
-      return held(o) && (v.lead || mine.length > 0)
+      return held(o) && (v.lead || ownerOf(o) === v.id)
     case 'coming':
       return isOpen(o) && !held(o) && ownerOf(o) !== v.id && mine.some((i) => i > curIdx(o))
     case 'finished':

@@ -68,6 +68,7 @@ export function DataTable({
   page: givenPage,
   onPage,
   groupBy,
+  bar,
 }: DataTableProps) {
   const phone = useMediaQuery('(max-width: 639px)')
   const cards = mobile === 'cards' && phone
@@ -316,9 +317,18 @@ export function DataTable({
     </div>
   )
 
+  const viewMenu = (
+    <ViewMenu
+      density={density}
+      columns={table
+        .getAllLeafColumns()
+        .filter((c) => c.getCanHide())
+        .map((c) => ({ id: c.id, label: c.id, shown: c.getIsVisible(), toggle: (on) => c.toggleVisibility(on) }))}
+    />
+  )
   const body = (
     <>
-      {hasBar ? (
+      {bar ? bar(viewMenu) : hasBar ? (
         <FilterBar
           pipeline={pipeline}
           search={search ? { label: search, value: query, onChange: setQuery } : undefined}
@@ -328,15 +338,7 @@ export function DataTable({
           more={more?.length ? <RowActions name={noun} actions={more} /> : null}
           summary={filterSummary(matched, den, noun, said)}
           onClear={filtered ? clear : undefined}
-          view={
-            <ViewMenu
-              density={density}
-              columns={table
-                .getAllLeafColumns()
-                .filter((c) => c.getCanHide())
-                .map((c) => ({ id: c.id, label: c.id, shown: c.getIsVisible(), toggle: (on) => c.toggleVisibility(on) }))}
-            />
-          }
+          view={viewMenu}
         />
       ) : null}
 

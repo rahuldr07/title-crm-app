@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { cellText, clampPage, clampWidth, featuresOf, fitWidth, frozenWidths, leadClass, isGridKey, keepSelected, pageList, rangeIds, toTsv, cardLayout } from '@/shared/lib/tableGrid'
-import { readPrefs } from '@/shared/ui/tablePrefs'
+import { dropView, readPrefs, savedViews, saveView } from '@/shared/ui/tablePrefs'
 
 describe('pageList', () => {
   it('lists every page when there are few', () => expect(pageList(0, 5)).toEqual([0, 1, 2, 3, 4]))
@@ -77,6 +77,16 @@ describe('saved table choices', () => {
   it('keeps each person’s saved views and drops a malformed one', () => {
     const p = readPrefs({ views: { us: [{ name: 'Late MGR', search: { cl: 'MGR', dw: 'late' } }, { name: 'Bad', search: { cl: 3 } }], hw: 'no' } })
     expect(p.views).toEqual({ us: [{ name: 'Late MGR', search: { cl: 'MGR', dw: 'late' } }] })
+  })
+  it('saves a view per person, replaces one of the same name and deletes it', () => {
+    saveView('us', 'Late MGR', { cl: 'MGR' })
+    saveView('us', 'Late MGR', { cl: 'MGR', dw: 'late' })
+    saveView('kb', 'Mine', { w: 'me' })
+    expect(savedViews('us')).toEqual([{ name: 'Late MGR', search: { cl: 'MGR', dw: 'late' } }])
+    dropView('us', 'Late MGR')
+    expect(savedViews('us')).toEqual([])
+    expect(savedViews('kb')).toHaveLength(1)
+    dropView('kb', 'Mine')
   })
   it('starts empty from nothing', () => expect(readPrefs(null)).toEqual({ density: undefined, columns: {}, widths: {}, size: undefined, views: {} }))
 })

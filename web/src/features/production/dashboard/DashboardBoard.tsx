@@ -1,4 +1,5 @@
 import { useProducts } from '@/domain/clients/clientBook'
+import { isHeld } from '@/domain/assignment/sla'
 import { orderState, standingOf } from '@/domain/orders/orderState'
 import { ownerOf } from '@/domain/orders/ordersFilter'
 import { whoName } from '@/domain/people/roster'
@@ -43,7 +44,7 @@ export function DashboardBoard({
   const shown = boardOrders(orders, board, chosen)
   const rows: DataRow[] = dashRows(shown, stageName).map(({ o, sent, age }) => ({
     id: o.id,
-    tone: board === 'waiting' ? ('waiting' as const) : orderState(o) === 'late' ? ('late' as const) : undefined,
+    tone: isHeld(o.stt) ? ('waiting' as const) : orderState(o) === 'late' ? ('late' as const) : undefined,
     onClick: () => navigate({ to: '/orders/$orderId', params: { orderId: o.id } }),
     c: [
       {

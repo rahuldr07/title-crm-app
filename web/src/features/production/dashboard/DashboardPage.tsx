@@ -25,7 +25,7 @@ import { Card, Label } from '@/shared/ui/Card'
 import { TeamWishes } from '@/shared/ui/Wishes'
 import { useStaff } from '@/domain/people/roster'
 import { Note } from '@/shared/ui/Layout'
-import { boardHit, waitingSummary, type Board } from './dashboard'
+import { boardHit, nobodyCount, waitingSummary, type Board } from './dashboard'
 import { DashboardBoard } from './DashboardBoard'
 import { MoneyGlance } from './MoneyGlance'
 import { DeliveryColumns } from '@/shared/ui/DeliveryColumns'
@@ -114,6 +114,7 @@ function Dashboard() {
   const wishes = celebrationsWithin(staff, now(), 7)
 
   const waiting = orders.filter((o) => boardHit(o, 'waiting')).length
+  const nobody = nobodyCount(orders, now())
   const statuses = useStatuses()
   const stageName = useStageName()
   const openOnTime = () =>
@@ -158,6 +159,11 @@ function Dashboard() {
             <Btn variant="outline" onClick={() => navigate({ to: '/reports' })}>
               Reports
             </Btn>
+            {nobody ? (
+              <Btn variant="outline" onClick={() => navigate({ to: '/orders', search: { pill: 'nobody' } })}>
+                Nobody on it · {nobody}
+              </Btn>
+            ) : null}
             <Btn onClick={() => navigate({ to: '/orders/new' })}>New order</Btn>
           </>
         }

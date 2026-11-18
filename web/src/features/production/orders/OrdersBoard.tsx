@@ -11,21 +11,21 @@ import { setOrderField } from '@/domain/orders/orderWrites'
 import { deliveryOf, dueMeta, isOpen, standingOf } from '@/domain/orders/orderState'
 import { stageKind } from '@/domain/orders/statusGlyph'
 import { now } from '@/shared/lib/clock'
-import { fmtTime } from '@/shared/lib/format'
+import { TZ, fmtTime } from '@/shared/lib/format'
 import { Fault } from '@/shared/ui/Fault'
 import { Kanban } from '@/shared/ui/Kanban'
 import { LinkButton } from '@/shared/ui/Button'
 import { useUi } from '@/shared/ui/UiProvider'
 import { ProductCode } from './ProductCode'
 import { ReasonForm } from './detail/StepForms'
-import { asksReason, boardColumnOf, boardColumns, boardLanes, boardMove, boardRefusal, cardDay } from './orderBoard'
+import { asksReason, boardColumnOf, boardColumns, boardLanes, boardMove, boardRefusal, cardDay, retiredRefusal } from './orderBoard'
 
 function CardDue({ o }: { o: Order }) {
   const { tone, rel } = dueMeta(o.due, deliveryOf(o), standingOf(o))
   return (
     <span className={`tf-due tf-due--${tone}`}>
-      <span className="tf-due__rel">{rel || `${cardDay(o.due, now())} ${fmtTime(o.due)} ET`}</span>
-      {rel ? <span className="tf-due__when">{cardDay(o.due, now())} {fmtTime(o.due)} ET</span> : null}
+      <span className="tf-due__rel">{rel || `${cardDay(o.due, now())} ${fmtTime(o.due)} ${TZ}`}</span>
+      {rel ? <span className="tf-due__when">{cardDay(o.due, now())} {fmtTime(o.due)} {TZ}</span> : null}
     </span>
   )
 }
@@ -59,7 +59,7 @@ export function OrdersBoard({ orders, onOpen }: { orders: readonly Order[]; onOp
   const stageName = useStageName()
   const open = orders.filter(isOpen)
   const retired = useWorkflow().statuses.flatMap((s) => (s.retired ? [statusKey(s.code)] : []))
-  const columns = boardColumns(statuses, open.map((o) => o.stt), retired)
+  const columns = boardColumns(statuses, open.map((o) => o.stt))
   return (
     <Kanban
       label="Orders by stage, scrolls sideways"
@@ -71,7 +71,7 @@ export function OrdersBoard({ orders, onOpen }: { orders: readonly Order[]; onOp
       nameOf={(o) => `Order ${o.id}`}
       canMove={(o, to) => {
         const base = orderById(o.id)
-        return base ? boardRefusal(me, orderAsEdited(base), to) : 'That order is not here.'
+        return base ? (retiredRefusal(o, to, retired, statusName(to, statuses)) ?? boardRefusal(me, orderAsEdited(base), to)) : 'That order is not here.'
       }}
       onMove={(o, to) =>
         asksReason(o, to) ? { ask: (close: () => void) => <WaitAsk me={me} o={o} to={to} name={statusName(to, statuses)} close={close} /> } : boardMove(me, o.id, to)

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
+import { now } from '@/shared/lib/clock'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Card, CardHead } from '@/shared/ui/Card'
@@ -14,7 +15,7 @@ import { useOrders } from '@/domain/orders/orders'
 import { stageCounts } from '@/domain/orders/stageCounts'
 import { onTimeView, pctText, loadText } from '@/domain/reports/reports.map'
 import { useReportsBook } from '@/domain/reports/reportsBook'
-import { boardHit, waitingSummary, type Board } from './dashboard'
+import { boardHit, nobodyCount, waitingSummary, type Board } from './dashboard'
 import { DashboardBoard } from './DashboardBoard'
 
 export function ServerDashboard() {
@@ -27,6 +28,7 @@ export function ServerDashboard() {
   const d = book.dashboard
   const statuses = useStatuses()
   const waiting = orders.filter((o) => boardHit(o, 'waiting')).length
+  const nobody = nobodyCount(orders, now())
 
   const counts = stageCounts(orders, (o) => boardHit(o, board))
   const ot = d ? onTimeView(d.on_time) : null
@@ -47,6 +49,11 @@ export function ServerDashboard() {
             <Btn variant="outline" onClick={() => navigate({ to: '/reports' })}>
               Reports
             </Btn>
+            {nobody ? (
+              <Btn variant="outline" onClick={() => navigate({ to: '/orders', search: { pill: 'nobody' } })}>
+                Nobody on it · {nobody}
+              </Btn>
+            ) : null}
             <Btn onClick={() => navigate({ to: '/orders/new' })}>New order</Btn>
           </>
         }

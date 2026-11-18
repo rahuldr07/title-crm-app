@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { orderAsEdited, orderById } from '@/domain/orders/orders'
 import { setAssignments, setOrderField } from '@/domain/orders/orderWrites'
-import { asksReason, boardColumnOf, boardColumns, boardLanes, boardMove, boardRefusal, byDue, moveOnBoard, nobodyOn } from '@/features/production/orders/orderBoard'
+import { asksReason, boardColumnOf, boardColumns, boardLanes, boardMove, boardRefusal, byDue, moveOnBoard, nobodyOn, retiredRefusal } from '@/features/production/orders/orderBoard'
 import { trackSteps } from '@/features/production/orders/detail/trackSteps'
-import { filtersOf, ordersSearch } from '@/features/production/orders/ordersView'
+import { filtersOf, ordersSearch, sameSearch, savedSearch, sortOrders } from '@/features/production/orders/ordersView'
 import { ORDERS } from '@/data/production'
 import { must } from './must'
 
@@ -50,11 +50,13 @@ describe('moving an order on the board', () => {
     expect(boardColumns(rows, ['hold']).map(([k]) => k)).toEqual(['search', 'hold'])
   })
 
-  it('a retired status has no lane', () => {
+  it('a retired status keeps its column while it holds cards, and takes no new ones', () => {
     const rows = [['search', ['Search', '']], ['hold', ['Hold', '']], ['docreq', ['Doc Req', '']]] as never
-    const columns = boardColumns(rows, ['hold', 'docreq'], ['docreq'])
-    expect(columns.map(([k]) => k)).toEqual(['search', 'hold'])
-    expect(boardLanes(columns).find((l) => l.key === 'waiting')?.columns).toEqual(['hold'])
+    expect(boardColumns(rows, ['hold', 'docreq']).map(([k]) => k)).toEqual(['search', 'hold', 'docreq'])
+    expect(boardColumns(rows, ['hold']).map(([k]) => k)).toEqual(['search', 'hold'])
+    expect(retiredRefusal({ stt: 'search' }, 'docreq', ['docreq'], 'Doc Req')).toMatch(/Doc Req is retired/)
+    expect(retiredRefusal({ stt: 'docreq' }, 'docreq', ['docreq'], 'Doc Req')).toBeNull()
+    expect(retiredRefusal({ stt: 'search' }, 'hold', ['docreq'], 'Hold')).toBeNull()
   })
 
   it('lays the board in two lanes, folding WIP into Search and Upload into RTS', () => {
@@ -111,6 +113,31 @@ describe('the orders register', () => {
   it('takes the page only as a positive whole number', () => {
     expect(ordersSearch({ p: 3 })).toEqual({ p: '3' })
     for (const p of ['-2', '0', 'abc', '2.5', '', -2, 1.5]) expect(ordersSearch({ p })).toEqual({})
+  })
+
+  it('reads old links: their views, the soon window, staff and comma-joined lists', () => {
+    expect(ordersSearch({ pill: 'soon' })).toEqual({ pill: 'due-soon' })
+    expect(ordersSearch({ pill: 'done' })).toEqual({ pill: 'delivered' })
+    expect(ordersSearch({ pill: 'paused' })).toEqual({ pill: 'waiting' })
+    expect(ordersSearch({ dw: 'soon' })).toEqual({ pill: 'due-soon' })
+    expect(ordersSearch({ staff: 'us', dept: 'Search', due: '2026-08-03' })).toEqual({ w: 'us' })
+    expect(ordersSearch({ cl: 'MGR,NTC', stage: 'search,sq', co: 'Cambria, PA' })).toEqual({ cl: 'MGR|NTC', stage: 'search|sq', co: 'Cambria, PA' })
+  })
+
+  it('keeps a view by its filters, whatever order they come in', () => {
+    const saved = savedSearch({ cl: 'MGR', dw: 'late', peek: '4192254-2', view: 'board', p: '2' })
+    expect(saved).toEqual({ cl: 'MGR', dw: 'late' })
+    expect(sameSearch(saved, { dw: 'late', cl: 'MGR' })).toBe(true)
+    expect(sameSearch(saved, { cl: 'MGR' })).toBe(false)
+  })
+
+  it('sorts due first by default, then newest, stage or client', () => {
+    const at = (id: string, due: number, recv: number, cl: string, stt: string) => ({ ...must(ORDERS[0], 'a seed order'), id, due: new Date(due), recv: new Date(recv), cl, stt, done: false, a: {} }) as never
+    const list = [at('x', 3, 1, 'B', 'typing'), at('y', 1, 3, 'C', 'search'), at('z', 2, 2, 'A', 'sq')]
+    expect(sortOrders(list, undefined).map((o: { id: string }) => o.id)).toEqual(['y', 'z', 'x'])
+    expect(sortOrders(list, 'newest').map((o: { id: string }) => o.id)).toEqual(['y', 'z', 'x'])
+    expect(sortOrders(list, 'client').map((o: { id: string }) => o.id)).toEqual(['z', 'x', 'y'])
+    expect(sortOrders(list, 'stage').map((o: { id: string }) => o.id)).toEqual(['y', 'z', 'x'])
   })
 
   it('reads an old at-my-stage link as With, and the filters from the address', () => {

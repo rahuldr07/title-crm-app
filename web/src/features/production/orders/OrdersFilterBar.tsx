@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Order } from '@/data/types'
 import { statusName, useStatuses } from '@/domain/company/statuses'
 import { DUE_OPTIONS, FACETS, facetCounts, filtersSet, type Facet, type Filters, type OrderViewer, type Signals } from '@/domain/orders/ordersFilter'
@@ -7,7 +7,7 @@ import { Btn } from '@/shared/ui/Button'
 import { Combobox } from '@/shared/ui/Combobox'
 import { Input } from '@/shared/ui/Controls'
 import { FilterBar, type FilterTag } from '@/shared/ui/FilterBar'
-import { saveView } from '@/shared/ui/tablePrefs'
+import { dropView, saveView } from '@/shared/ui/tablePrefs'
 import { useUi } from '@/shared/ui/UiProvider'
 import { SIGNALS } from './orderRows'
 import { FACET_KEY, SORTS, joinList, savedSearch, type OrdersView } from './ordersView'
@@ -17,20 +17,28 @@ const MORE: readonly Facet[] = ['signal', 'product', 'tier', 'county', 'state']
 const TITLE: Record<Facet, string> = { stage: 'Stage', due: 'Due', with: 'With', client: 'Client', product: 'Product', tier: 'Tier', county: 'County', state: 'State', signal: 'Signals' }
 const TIERS: Record<string, string> = { standard: 'Standard', priority: 'Priority', rush: 'Rush' }
 
-function SaveViewForm({ onSave, onCancel }: { onSave: (name: string) => void; onCancel: () => void }) {
+function SaveViewForm({ taken, onSave, onCancel }: { taken: readonly string[]; onSave: (name: string) => void; onCancel: () => void }) {
   const [name, setName] = useState('')
+  const clash = taken.includes(name.trim())
   return (
-    <div className="grid gap-4">
+    <form
+      className="grid gap-4"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (name.trim()) onSave(name.trim())
+      }}
+    >
       <Input label="Name of the view" placeholder="Late for MGR" value={name} autoFocus onChange={(e) => setName(e.target.value)} />
+      {clash ? <p className="m-0 text-13 text-warning-strong">You have a view named “{name.trim()}”; saving replaces it.</p> : null}
       <div className="flex justify-end gap-2">
         <Btn variant="ghost" onClick={onCancel}>
           Not now
         </Btn>
-        <Btn disabled={!name.trim()} why="Name the view first." onClick={() => onSave(name.trim())}>
-          Save the view
+        <Btn submit disabled={!name.trim()} why="Name the view first.">
+          {clash ? 'Replace the view' : 'Save the view'}
         </Btn>
       </div>
-    </div>
+    </form>
   )
 }
 
@@ -50,6 +58,9 @@ export function OrdersFilterBar({
   onQuery,
   setView,
   onClear,
+  menu,
+  saved,
+  active,
 }: {
   orders: readonly Order[]
   filters: Filters
@@ -66,10 +77,14 @@ export function OrdersFilterBar({
   onQuery: (q: string) => void
   setView: (patch: OrdersView) => void
   onClear: () => void
+  menu?: ReactNode
+  saved: readonly string[]
+  active: string | undefined
 }) {
   const statuses = useStatuses()
   const { openModal, closeModal, toast } = useUi()
-  useShortcuts(useMemo(() => ({ '/': () => document.querySelector<HTMLInputElement>('.tf-filterbar input[type="search"]')?.focus() }), []))
+  const searchRef = useRef<HTMLInputElement | null>(null)
+  useShortcuts(useMemo(() => ({ '/': () => searchRef.current?.focus() }), []))
   const counts = useMemo(
     () => Object.fromEntries(FACETS.map((f) => [f, facetCounts(orders, filters, f, viewer, at, signals)])) as Record<Facet, Record<string, number>>,
     [orders, filters, viewer, at, signals],
@@ -87,7 +102,10 @@ export function OrdersFilterBar({
   const keysOf = (f: Facet): string[] => {
     const have = Object.keys(counts[f])
     if (f === 'due') return DUE_OPTIONS.map(([k]) => k)
-    if (f === 'with') return ['me', 'nobody', ...have.filter((k) => k !== 'me' && k !== 'nobody' && k !== viewer.id).sort((a, b) => nameOf(a).localeCompare(nameOf(b)))]
+    if (f === 'with') {
+      const people = [...new Set([...have.filter((k) => k !== viewer.id), ...chosen(f)])].filter((k) => k !== 'me' && k !== 'nobody')
+      return ['me', 'nobody', ...people.sort((a, b) => nameOf(a).localeCompare(nameOf(b)))]
+    }
     if (f === 'signal') return SIGNALS.map(([k]) => k)
     return [...new Set([...have, ...chosen(f)])].sort((a, b) => label(f, a).localeCompare(label(f, b)))
   }
@@ -107,6 +125,7 @@ export function OrdersFilterBar({
       size: 'sm',
       body: (
         <SaveViewForm
+          taken={saved}
           onCancel={closeModal}
           onSave={(name) => {
             saveView(viewer.id, name, savedSearch(view))
@@ -120,14 +139,15 @@ export function OrdersFilterBar({
     <FilterBar
       mode="chips"
       label="Filter the orders"
-      search={{ label: 'Search order #, property, client or file #', value: query, onChange: onQuery }}
+      compact
+      search={{ label: 'Search order #, property, client or file #', value: query, onChange: onQuery, ref: searchRef }}
       pipeline={pipeline}
       facets={
         <>
           {OUT.map((f) => (
             <Combobox key={f} facet multi search={f !== 'due'} label={TITLE[f]} done={done} options={options(f)} value={chosen(f)} onChange={(v) => set(f, v)} />
           ))}
-          <Combobox facet multi search label="More" done={done} options={more} value={moreChosen} onChange={pickMore} />
+          <Combobox facet multi search label="More filters" done={done} options={more} value={moreChosen} onChange={pickMore} />
         </>
       }
       sort={<Combobox label="Sort" options={SORTS} value={view.sort ?? 'due'} onChange={(v) => setView({ sort: v === 'due' ? '' : v })} />}
@@ -139,7 +159,24 @@ export function OrdersFilterBar({
         </>
       }
       onClear={any ? onClear : undefined}
-      {...(any ? { onSave: askName } : {})}
+      {...(any && !active ? { onSave: askName } : {})}
+      view={
+        <span className="inline-flex items-center gap-3">
+          {active ? (
+            <Btn
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                dropView(viewer.id, active)
+                toast({ title: 'View deleted', rec: active })
+              }}
+            >
+              Delete this view
+            </Btn>
+          ) : null}
+          {menu}
+        </span>
+      }
     />
   )
 }

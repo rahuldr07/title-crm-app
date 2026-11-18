@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useState } from 'react'
+import { useCallback, useDeferredValue, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useSearch } from '@tanstack/react-router'
 import { STAGES } from '@/data/org'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -26,7 +26,7 @@ import { Note } from '@/shared/ui/Layout'
 import { PageHead } from '@/shared/ui/PageHead'
 import { QuickViews } from '@/shared/ui/QuickViews'
 import { Seg } from '@/shared/ui/Tabs'
-import { useTablePrefs } from '@/shared/ui/tablePrefs'
+import { savedViews, useTablePrefs } from '@/shared/ui/tablePrefs'
 import { useUi } from '@/shared/ui/UiProvider'
 import { OrderPeek } from './OrderPeek'
 import { OrdersBoard } from './OrdersBoard'
@@ -36,6 +36,7 @@ import { orderSignals, signalText, stageLine, toneOf, withOf } from './orderRows
 import { FACET_KEY, filtersOf, joinList, listOf, rememberOrdersView, sameSearch, savedSearch, sortOrders, type OrdersView } from './ordersView'
 
 const SAVED = 'saved:'
+const BOARDLESS: readonly string[] = ['delivered', 'finished']
 
 export default function Orders() {
   const statuses = useStatuses()
@@ -43,10 +44,10 @@ export default function Orders() {
   const { me, can } = useSession()
   const { toast } = useUi()
   const navigate = useGo()
-  const prefs = useTablePrefs()
+  useTablePrefs()
   const lead = can('all')
-  const viewer = orderViewer(me, lead)
-  const pills = pillsFor(viewer)
+  const viewer = useMemo(() => orderViewer(me, lead), [me, lead])
+  const pills = useMemo(() => pillsFor(viewer), [viewer])
 
   const view = useSearch({ from: '/orders' })
   const pill = view.pill === 'all' || pills.some((p) => p.key === view.pill) ? (view.pill ?? pills[0]!.key) : pills[0]!.key
@@ -71,35 +72,47 @@ export default function Orders() {
   const orders = useOrders()
   const book = useOrderBook()
   const mayCreate = can('all') && (!book.server || book.caps.create)
-  const scope = ordersFor(me, orders)
+  const [clock, setClock] = useState(() => now().getTime())
+  const [seenOrders, setSeenOrders] = useState(orders)
+  if (seenOrders !== orders) {
+    setSeenOrders(orders)
+    setClock(now().getTime())
+  }
+  const at = useMemo(() => new Date(clock), [clock])
+  const scope = useMemo(() => ordersFor(me, orders), [me, orders])
   const searchFor = useDeferredValue(query)
-  const at = now()
-  const filters = filtersOf(view, searchFor)
-  const names = new Map(scope.flatMap((o) => o.srv?.stages.flatMap((s) => (s.assignee && s.assigneeName ? [[s.assignee, s.assigneeName] as const] : [])) ?? []))
-  const nameOf = (id: string) => names.get(id) ?? whoName(id)
+  const filterKey = JSON.stringify(savedSearch({ ...view, q: searchFor }))
+  const filters = useMemo(() => {
+    const v = JSON.parse(filterKey) as OrdersView
+    return filtersOf(v, v.q ?? '')
+  }, [filterKey])
+  const names = useMemo(() => new Map(scope.flatMap((o) => o.srv?.stages.flatMap((s) => (s.assignee && s.assigneeName ? [[s.assignee, s.assigneeName] as const] : [])) ?? [])), [scope])
+  const nameOf = useCallback((id: string) => names.get(id) ?? whoName(id), [names])
 
-  const matched = scope.filter((o) => matchesFilters(o, filters, viewer, at, orderSignals))
-  const inPill = scope.filter((o) => matchesPill(o, pill, viewer, at))
-  const shown = sortOrders(matched.filter((o) => matchesPill(o, pill, viewer, at)), view.sort)
+  const matched = useMemo(() => scope.filter((o) => matchesFilters(o, filters, viewer, at, orderSignals)), [scope, filters, viewer, at])
+  const inPill = useMemo(() => scope.filter((o) => matchesPill(o, pill, viewer, at)), [scope, pill, viewer, at])
+  const sort = view.sort
+  const shown = useMemo(() => sortOrders(matched.filter((o) => matchesPill(o, pill, viewer, at)), sort), [matched, pill, viewer, at, sort])
+  const pillCounts = useMemo(() => new Map(pills.map((p) => [p.key, matched.filter((o) => matchesPill(o, p.key, viewer, at)).length])), [pills, matched, viewer, at])
   const board = view.view === 'board'
 
-  const saved = prefs.views[me.id] ?? []
+  const saved = savedViews(me.id)
   const here = savedSearch(view)
   const activeSaved = saved.find((v) => sameSearch(v.search, here))
   const tabs = [
-    ...pills.map((p) => ({ ...p, count: matched.filter((o) => matchesPill(o, p.key, viewer, at)).length })),
+    ...pills.map((p) => ({ ...p, count: pillCounts.get(p.key) ?? 0 })),
     ...saved.map((v) => ({ key: `${SAVED}${v.name}`, label: v.name })),
   ]
   const pick = (key: string) => {
     const s = saved.find((v) => `${SAVED}${v.name}` === key)
-    navigate({ to: '/orders', search: s ? { ...s.search, ...(board ? { view: 'board' } : {}) } : { ...view, pill: key, p: undefined }, replace: true })
+    navigate({ to: '/orders', search: s ? { ...s.search, ...(board ? { view: 'board' } : {}) } : { ...view, pill: key === pills[0]?.key ? undefined : key, p: undefined }, replace: true })
   }
 
-  const open = (id: string) => navigate({ to: '/orders/$orderId', params: { orderId: id } })
-  const peek = (id: string) => navigate({ to: '/orders', search: (prev: OrdersView) => ({ ...prev, peek: id }), replace: true })
+  const open = useCallback((id: string) => navigate({ to: '/orders/$orderId', params: { orderId: id } }), [navigate])
+  const peek = useCallback((id: string) => navigate({ to: '/orders', search: (prev: OrdersView) => ({ ...prev, peek: id }), replace: true }), [navigate])
   const peeked = view.peek ? scope.find((o) => o.id === view.peek) : undefined
 
-  const rows: DataRow[] = shown.map((o) => {
+  const rows: DataRow[] = useMemo(() => shown.map((o) => {
     const w = withOf(o, at, nameOf)
     const signs = signalText(o)
     return {
@@ -135,11 +148,11 @@ export default function Orders() {
         { v: o.prop || 'No address on file', s: [o.co, o.st].filter(Boolean).join(', ') },
         { raw: <Status code={o.stt} />, s: stageLine(o, at, stageName) || null, sort: statusName(o.stt, statuses) },
         { v: w.who || null, s: w.state || null, sort: w.who },
-        { raw: <Due bare at={o.due} sent={deliveryOf(o)} standing={standingOf(o)} zone="ET" />, sort: +o.due },
+        { raw: <Due bare at={o.due} sent={deliveryOf(o)} standing={standingOf(o)} zone={TZ} />, sort: +o.due },
         { v: signs || null, small: true, sort: signs },
       ],
     }
-  })
+  }), [shown, at, nameOf, stageName, statuses, open, peek])
 
   const clearFilters = () => {
     setQuery('')
@@ -164,6 +177,28 @@ export default function Orders() {
       onClear={() => setView({ stage: '' })}
     />
   )
+  const filterBar = (menu?: ReactNode) => (
+    <OrdersFilterBar
+      orders={inPill}
+      filters={filters}
+      view={view}
+      viewer={viewer}
+      at={at}
+      signals={orderSignals}
+      nameOf={nameOf}
+      pipeline={pipeline}
+      shown={shown.length}
+      total={inPill.length}
+      truncated={book.server && book.truncated}
+      query={query}
+      onQuery={askFor}
+      setView={setView}
+      onClear={clearFilters}
+      menu={menu}
+      saved={saved.map((v) => v.name)}
+      active={activeSaved?.name}
+    />
+  )
   const openCount = scope.filter(isOpen).length
   const lateCount = lead ? scope.filter((o) => matchesPill(o, 'late', viewer, at)).length : 0
 
@@ -172,7 +207,7 @@ export default function Orders() {
       <PageHead
         band
         title="Orders"
-        sub={lead ? `${openCount} open${lateCount ? ` · ${lateCount} late` : ''} · times in ET` : book.server ? 'Every order, to follow along. You change only the stages given to you.' : `Only the ${scope.length} order${scope.length === 1 ? '' : 's'} you're on`}
+        sub={lead ? `${openCount} open${lateCount ? ` · ${lateCount} late` : ''} · times in ${TZ}` : `The orders you are on · times in ${TZ}`}
         actions={
           <>
             <Seg label="View" value={board ? 'board' : 'list'} onChange={(v) => setView({ view: v === 'board' ? 'board' : '' })} options={[['list', 'List'], ['board', 'Board']]} />
@@ -180,7 +215,7 @@ export default function Orders() {
           </>
         }
         more={[{ label: 'Export', onSelect: exportOrders }]}
-        tabs={<QuickViews views={tabs} out={pills.length} active={activeSaved ? `${SAVED}${activeSaved.name}` : pill} onPick={pick} />}
+        tabs={<QuickViews views={tabs} out={pills.length} moreLabel="Saved views" active={activeSaved ? `${SAVED}${activeSaved.name}` : pill} onPick={pick} />}
       />
 
       {book.server && book.unread ? (
@@ -190,28 +225,27 @@ export default function Orders() {
       ) : null}
       {book.server && book.loading ? <Note top={8}>Loading the orders from the server.</Note> : null}
 
-      <OrdersFilterBar
-        orders={inPill}
-        filters={filters}
-        view={view}
-        viewer={viewer}
-        at={at}
-        signals={orderSignals}
-        nameOf={nameOf}
-        pipeline={pipeline}
-        shown={shown.length}
-        total={inPill.length}
-        truncated={book.server && book.truncated}
-        query={query}
-        onQuery={askFor}
-        setView={setView}
-        onClear={clearFilters}
-      />
+      {book.server && book.truncated ? (
+        <Banner tone="info" title="Showing the newest orders only" margin="0 0 12px">
+          The register holds the most recent 1,000 orders; search by order number to reach older ones.
+        </Banner>
+      ) : null}
 
       {board ? (
-        <OrdersBoard orders={shown} onOpen={open} />
+        <div className="tf-fill">
+          {filterBar()}
+          {BOARDLESS.includes(pill) ? (
+            <Banner tone="info" title="The board shows open orders" margin="0 0 12px" action={<Btn variant="outline" onClick={() => setView({ view: '' })}>Show the list</Btn>}>
+              {pills.find((p) => p.key === pill)?.label ?? 'This view'} holds orders that are no longer moving, so they are on the list, not the board.
+            </Banner>
+          ) : (
+            <OrdersBoard orders={shown} onOpen={open} />
+          )}
+        </div>
       ) : (
         <DataTable
+          fill
+          bar={filterBar}
           mobile="cards"
           noun="orders"
           features={{ select: true }}

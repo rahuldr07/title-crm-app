@@ -51,15 +51,31 @@ describe('the views each role sees', () => {
     expect(matchesPill(D, 'mine-now', STAFF, NOW)).toBe(false)
   })
 
-  it('finishes an order for whoever has no stage left on it', () => {
+  it('finishes an order for whoever has no stage left on it, but not a cancelled one', () => {
     expect(matchesPill(E, 'finished', STAFF, NOW)).toBe(true)
     expect(matchesPill(C, 'finished', STAFF, NOW)).toBe(false)
+    expect(matchesPill({ ...E, stt: 'canc', done: false }, 'finished', STAFF, NOW)).toBe(false)
+  })
+
+  it('puts only a QC stage the viewer holds under To check', () => {
+    const F = order('F', 'sq', 20, { Search: 'us', 'Search QC': 'kb' })
+    expect(matchesPill(F, 'to-check', QC, NOW)).toBe(true)
+    expect(matchesPill(A, 'to-check', STAFF, NOW)).toBe(false)
+    expect(matchesPill(A, 'mine-now', STAFF, NOW)).toBe(true)
+  })
+
+  it('lists an order due within four hours under Due soon', () => {
+    const G = order('G', 'search', 2, { Search: 'pk' })
+    expect(matchesPill(G, 'due-soon', LEAD, NOW)).toBe(true)
+    expect(matchesPill(G, 'late', LEAD, NOW)).toBe(false)
+    expect(matchesPill(A, 'due-soon', LEAD, NOW)).toBe(false)
   })
 
   it('counts every one of the five waiting statuses as waiting, and nothing else', () => {
     for (const stt of ['hold', 'docreq', 'fee', 'eff', 'clar'] as const) expect(matchesPill({ ...D, stt }, 'waiting', LEAD, NOW)).toBe(true)
     expect(matchesPill({ ...D, stt: 'search' }, 'waiting', LEAD, NOW)).toBe(false)
     expect(matchesPill(D, 'waiting', STAFF, NOW)).toBe(true)
+    expect(matchesPill({ ...D, a: { Search: 'zz', Typing: 'us' } }, 'waiting', STAFF, NOW)).toBe(false)
     expect(matchesPill(D, 'waiting', { id: 'nobody-here', lead: false, qc: false }, NOW)).toBe(false)
   })
 

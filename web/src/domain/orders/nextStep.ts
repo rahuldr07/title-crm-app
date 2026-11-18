@@ -26,6 +26,7 @@ export type StepContext = {
   rated?: Partial<Record<'search' | 'typing', { score: number; by: string }>>
   deliveredBy?: string
   cancelledBy?: string
+  rateOpensQc?: boolean
 }
 
 const STAGES: readonly Stage[] = ['search', 'search_qc', 'typing', 'typing_qc', 'rts']
@@ -193,7 +194,8 @@ function leadStep(o: Order, stage: Stage, v: Viewer, ctx: StepContext): NextStep
     const checked = CHECKS[stage]
     const why = checked ? unratedWhy(o, ctx, [checked]) : stage === 'rts' && code === 'upload' ? unratedWhy(o, ctx) : null
     const label = next ? `Move on to ${TITLE[next]}` : code === 'upload' ? 'Mark sent' : 'Move on to Upload'
-    if (checked && why && !row?.assignee && v.caps.has('quality.rate') && rateWhy(o, stage, checked, v) === null)
+    const rates = ctx.rateOpensQc ? rateWhy(o, stage, checked ?? 'search', v) === null : !!o.srv && !!checked && rateChance(o.srv, checked, v.id, true).ok
+    if (checked && why && !row?.assignee && v.caps.has('quality.rate') && rates)
       actions.push(act('rate-pass', `Rate & pass to ${next ? TITLE[next] : 'the next stage'}`, null, !actions.length))
     actions.push(act('move-on', label, why, !actions.length), act('move-to', 'Move to…'))
   }

@@ -75,6 +75,7 @@ export function useOrderView(base: Order) {
     rated,
     scale: wf.scale,
     ratingRequired: real ? !!quality.required : (qcRules.find((r) => r.k === 'mand')?.on ?? false),
+    rateOpensQc: !real,
   }
   const caps = real ? new Set(account?.capabilities ?? []) : seedCaps(can)
   const raw = nextStep({ ...o, srv }, { id: myId ?? '', caps }, real ? wallNow() : now(), ctx)

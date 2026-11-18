@@ -37,9 +37,32 @@ export const joinList = (xs: readonly string[]): string => xs.join(SEP)
 
 const pageOf = (p: unknown): string | null => (/^[1-9]\d*$/.test(String(p ?? '')) ? String(p) : null)
 
-export const ordersSearch = (s: Record<string, unknown>): OrdersView => {
-  const p = pageOf(s.p)
-  const given = { ...s, ...(typeof s.own === 'string' && s.own !== 'all' && typeof s.w !== 'string' ? { w: s.own } : {}) } as Record<string, unknown>
+const OLD_PILL: Readonly<Record<string, string>> = { soon: 'due-soon', done: 'delivered', paused: 'waiting', canceled: 'all' }
+
+const str = (x: unknown): string | undefined => (typeof x === 'string' && x !== 'all' && x !== '' ? x : undefined)
+
+const piped = (x: unknown): string | undefined => {
+  const v = str(x)
+  return v && !v.includes(SEP) ? v.split(',').join(SEP) : v
+}
+
+function fromOld(s: Record<string, unknown>): Record<string, unknown> {
+  const pill = str(s.pill)
+  const dw = str(s.dw)
+  const w = str(s.w) ?? str(s.own) ?? str(s.staff)
+  return {
+    ...s,
+    ...(pill && OLD_PILL[pill] ? { pill: OLD_PILL[pill] } : {}),
+    ...(dw === 'soon' ? { dw: undefined, ...(pill ? {} : { pill: 'due-soon' }) } : {}),
+    ...(w ? { w } : {}),
+    ...Object.fromEntries(['stage', 'cl', 'pr'].flatMap((k) => (str(s[k]) ? [[k, piped(s[k])]] : []))),
+    ...(dw && dw !== 'soon' ? { dw: piped(dw) } : {}),
+  }
+}
+
+export const ordersSearch = (raw: Record<string, unknown>): OrdersView => {
+  const p = pageOf(raw.p)
+  const given = fromOld(raw)
   return { ...Object.fromEntries(KEYS.filter((k) => typeof given[k] === 'string' && (given[k] !== 'all' || k === 'pill')).map((k) => [k, given[k]])), ...(p ? { p } : {}) }
 }
 

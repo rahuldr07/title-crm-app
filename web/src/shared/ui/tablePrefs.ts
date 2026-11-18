@@ -93,6 +93,11 @@ export const resetWidths = (table: string) =>
 
 export const setSize = (size: PageSize) => prefs.update((p) => ({ ...p, size }))
 
+export const savedViews = (person: string): readonly SavedView[] => prefs.get().views[person] ?? []
+
 export const saveView = (person: string, name: string, search: Record<string, string>) =>
   prefs.update((p) => ({ ...p, views: { ...p.views, [person]: [...(p.views[person] ?? []).filter((v) => v.name !== name), { name, search }] } }))
 
+
+export const dropView = (person: string, name: string) =>
+  prefs.update((p) => ({ ...p, views: { ...p.views, [person]: (p.views[person] ?? []).filter((v) => v.name !== name) } }))

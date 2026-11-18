@@ -69,6 +69,7 @@ export interface DataTableProps {
   page?: number
   onPage?: (index: number) => void
   groupBy?: (row: DataRow) => string
+  bar?: (view: ReactNode) => ReactNode
 }
 
 export const stock = tableFeatures({

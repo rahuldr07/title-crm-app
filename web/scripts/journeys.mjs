@@ -204,8 +204,8 @@ const admin = async () => {
   const main = page.getByRole('main')
   const client = main.getByRole('combobox', { name: 'Client', exact: true })
   const due = main.getByRole('combobox', { name: 'Due', exact: true })
-  await expect('Due, With, Client and More are always out', async () =>
-    (await due.isVisible()) && (await client.isVisible()) && (await main.getByRole('combobox', { name: 'With', exact: true }).isVisible()) && (await main.getByRole('combobox', { name: 'More', exact: true }).isVisible()),
+  await expect('Due, With, Client and More filters are always out', async () =>
+    (await due.isVisible()) && (await client.isVisible()) && (await main.getByRole('combobox', { name: 'With', exact: true }).isVisible()) && (await main.getByRole('combobox', { name: 'More filters', exact: true }).isVisible()),
   )
   await due.click()
   await page.getByRole('option', { name: /^Late/ }).click()

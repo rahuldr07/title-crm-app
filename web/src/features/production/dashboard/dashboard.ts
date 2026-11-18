@@ -1,5 +1,6 @@
 import type { Order } from '@/data/types'
 import { isHeld } from '@/domain/assignment/sla'
+import { matchesPill } from '@/domain/orders/ordersFilter'
 import { deliveryOf, isOpen, orderState } from '@/domain/orders/orderState'
 
 export const dashRows = (orders: readonly Order[], stageName: (k: string) => string) =>
@@ -13,6 +14,9 @@ export type Board = 'late' | 'soon' | 'waiting' | 'open'
 
 export const boardHit = (o: Order, board: Board): boolean =>
   board === 'open' ? isOpen(o) : board === 'waiting' ? isOpen(o) && isHeld(o.stt) : orderState(o) === board
+
+export const nobodyCount = (orders: readonly Order[], at: Date): number =>
+  orders.filter((o) => matchesPill(o, 'nobody', { id: '', lead: true, qc: false }, at)).length
 
 export function waitingSummary(orders: readonly Order[], name: (code: string) => string): string {
   const by = new Map<string, number>()
