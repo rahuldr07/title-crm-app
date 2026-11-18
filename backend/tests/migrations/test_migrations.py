@@ -24,6 +24,7 @@ from titlecrm.core.database import SCHEMA_REVISION
 
 VENDORED = {"0003"}
 EXCLUDED = {
+    "0063": ("constraint-missing-not-valid",),
     "0062": (
         "ban-drop-column",
         "constraint-missing-not-valid",
@@ -468,3 +469,64 @@ def test_0062_adds_work_marks_and_their_event_kinds(
             {"n": "ck_order_events_kind"},
         )
         assert "work_started" not in kinds
+
+
+def test_0063_seeds_existing_companies(
+    alembic_runner: MigrationContext, alembic_engine: Engine
+) -> None:
+    alembic_runner.migrate_up_to("0062")
+    tenant = uuid7()
+    with alembic_engine.begin() as db:
+        scoped(db, tenant)
+        db.execute(
+            text("INSERT INTO tenants (id, slug, name, status) VALUES (:t, :t, 'Co', 'active')"),
+            {"t": tenant},
+        )
+        db.execute(text("SELECT install_workflow_defaults(:t)"), {"t": tenant})
+        db.execute(text("SELECT install_staff_defaults(:t)"), {"t": tenant})
+    alembic_runner.migrate_up_to("0063")
+    with alembic_engine.begin() as db:
+        scoped(db, tenant)
+        holders = db.scalar(
+            text("SELECT count(*) FROM waiting_rules WHERE tenant_id = :t AND who = 'holder'"),
+            {"t": tenant},
+        )
+        access = dict(
+            list(
+                db.execute(
+                    text(
+                        "SELECT access, count(*) FROM stage_access"
+                        " WHERE tenant_id = :t GROUP BY access"
+                    ),
+                    {"t": tenant},
+                ).tuples()
+            )
+        )
+        settings = db.execute(
+            text("SELECT version, scale_words FROM workflow_settings WHERE tenant_id = :t"),
+            {"t": tenant},
+        ).all()
+        waiting_on = dict(
+            list(
+                db.execute(
+                    text(
+                        "SELECT code, waiting_on FROM order_statuses"
+                        " WHERE tenant_id = :t AND kind = 'exception'"
+                    ),
+                    {"t": tenant},
+                ).tuples()
+            )
+        )
+    alembic_runner.migrate_down_to("0062")
+    assert holders == 10
+    assert access == {"works": 5, "sees": 2}
+    assert [tuple(row) for row in settings] == [
+        (1, ["Critical", "Non critical", "MIS", "Average", "Good"])
+    ]
+    assert waiting_on == {
+        "doc_req": "client",
+        "hold": "lead",
+        "fee_approval": "client",
+        "eff_date": "county",
+        "clarification": "client",
+    }

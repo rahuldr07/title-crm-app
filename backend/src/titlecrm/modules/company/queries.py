@@ -64,6 +64,8 @@ class WorkflowStatus:
     needs_reason: bool
     is_locked: bool
     name: str
+    waiting_on: str | None
+    retired: bool
 
 
 async def workflow_statuses(ctx: RequestContext) -> list[WorkflowStatus]:
@@ -77,6 +79,8 @@ async def workflow_statuses(ctx: RequestContext) -> list[WorkflowStatus]:
             row.needs_reason,
             row.is_locked,
             row.name,
+            None if row.waiting_on is None else row.waiting_on.value,
+            row.retired_at is not None,
         )
         for row in rows
     ]

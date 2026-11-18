@@ -9070,6 +9070,79 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemOut'
+  /api/workflow:
+    get:
+      tags:
+      - company
+      summary: Current Workflow
+      operationId: company_current_workflow
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkflowOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
   /api/clients:
     get:
       tags:
@@ -48895,6 +48968,28 @@ components:
       - Asia/Kolkata
       - UTC
       title: StaffZone
+    StageAccessKind:
+      type: string
+      enum:
+      - works
+      - sees
+      title: StageAccessKind
+    StageAccessOut:
+      properties:
+        stage:
+          $ref: '#/components/schemas/WorkflowStage'
+        department_id:
+          type: string
+          format: uuid
+          title: Department Id
+        access:
+          $ref: '#/components/schemas/StageAccessKind'
+      type: object
+      required:
+      - stage
+      - department_id
+      - access
+      title: StageAccessOut
     StageAssign:
       properties:
         staff_member_id:
@@ -50443,6 +50538,69 @@ components:
       - storage_bytes
       - storage_measured
       title: UsageOut
+    WaitRuleOut:
+      properties:
+        status:
+          type: string
+          title: Status
+        stage:
+          $ref: '#/components/schemas/WorkflowStage'
+        who:
+          $ref: '#/components/schemas/WaitWho'
+      type: object
+      required:
+      - status
+      - stage
+      - who
+      title: WaitRuleOut
+    WaitWho:
+      type: string
+      enum:
+      - holder
+      - department
+      title: WaitWho
+    WaitingOn:
+      type: string
+      enum:
+      - client
+      - county
+      - lead
+      title: WaitingOn
+    WaitingStatusOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        code:
+          type: string
+          title: Code
+        name:
+          type: string
+          title: Name
+        needs_reason:
+          type: boolean
+          title: Needs Reason
+        pauses_clock:
+          type: boolean
+          title: Pauses Clock
+        waiting_on:
+          anyOf:
+          - $ref: '#/components/schemas/WaitingOn'
+          - type: 'null'
+        retired:
+          type: boolean
+          title: Retired
+      type: object
+      required:
+      - id
+      - code
+      - name
+      - needs_reason
+      - pauses_clock
+      - waiting_on
+      - retired
+      title: WaitingStatusOut
     WithdrawCreate:
       properties:
         reason:
@@ -50502,6 +50660,50 @@ components:
       - order_status
       - placement_source
       title: WorkItem
+    WorkflowOut:
+      properties:
+        version:
+          type: integer
+          title: Version
+        statuses:
+          items:
+            $ref: '#/components/schemas/WaitingStatusOut'
+          type: array
+          title: Statuses
+        waits:
+          items:
+            $ref: '#/components/schemas/WaitRuleOut'
+          type: array
+          title: Waits
+        access:
+          items:
+            $ref: '#/components/schemas/StageAccessOut'
+          type: array
+          title: Access
+        scale:
+          items:
+            type: string
+          type: array
+          maxItems: 5
+          minItems: 5
+          title: Scale
+      type: object
+      required:
+      - version
+      - statuses
+      - waits
+      - access
+      - scale
+      title: WorkflowOut
+    WorkflowStage:
+      type: string
+      enum:
+      - search
+      - search_qc
+      - typing
+      - typing_qc
+      - rts
+      title: WorkflowStage
     YearToDateOut:
       properties:
         gross:

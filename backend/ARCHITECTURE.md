@@ -557,6 +557,26 @@ search and filter on (number, client or person, period, total). A correction is 
 credit note, a supplementary payslip. The TypeScript lost exactly this property: a closed pay run
 read today's overtime rate, so editing the rate rewrote months already paid.
 
+### Workflow configuration
+
+Three company tables in `company`, which owns `order_statuses`; `orders` and `assignment` read them
+through `company/__init__.py` (`waiting_rules()`, `stage_access()`), and `GET /api/workflow`
+(`orders.view`) returns them with the waiting statuses. The five stages stay fixed: each table that
+names a stage carries the same five-value check as `order_stages`.
+
+| Table | Columns | Rule |
+| --- | --- | --- |
+| `waiting_rules` | `status_id` (FK `order_statuses`), `stage`, `who` (`holder` \| `department`) | Unique (tenant, status, stage); no row means leads only |
+| `stage_access` | `stage`, `department_id` (FK `departments`), `access` (`works` \| `sees`) | Unique (tenant, stage, department) |
+| `workflow_settings` | `version` (the editor's optimistic lock), `scale_words` (the five QC words) | One row per company; exactly five words |
+
+`order_statuses` gains `waiting_on` (`client` \| `county` \| `lead`, the form's default) and
+`retired_at`; a status is retired, never deleted. Migration 0063 seeds every company, and
+`install_workflow_defaults()` and `install_staff_defaults()` seed a new one: Search and Search QC
+holders may set and lift the five waiting statuses, the other stages none; each department works
+the stage with its code, and a QC department sees the stage it checks (`qc_of_department_id`); the
+words are Critical, Non critical, MIS, Average, Good.
+
 ### Counters
 
 `next_number(ctx, kind)` takes the next value from one `tenant_counters` row with a single upsert

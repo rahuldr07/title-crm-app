@@ -35,7 +35,7 @@ from titlecrm.modules.auth.proofs import Gate
 from titlecrm.modules.auth.router import router as auth_router
 from titlecrm.modules.clients.router import clients_router, products_router, rates_router
 from titlecrm.modules.company.router import router as company_router
-from titlecrm.modules.company.router import statuses_router
+from titlecrm.modules.company.router import statuses_router, workflow_router
 from titlecrm.modules.counties.router import router as counties_router
 from titlecrm.modules.intake.router import hooks_router as intake_hooks_router
 from titlecrm.modules.intake.router import router as intake_router
@@ -124,6 +124,7 @@ ROUTERS = (
     company_router,
     counties_router,
     statuses_router,
+    workflow_router,
     clients_router,
     products_router,
     rates_router,
