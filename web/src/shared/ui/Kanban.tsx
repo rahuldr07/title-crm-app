@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import {
   DndContext,
@@ -57,6 +57,18 @@ export function Kanban<T>({ label, columns, lanes: rows, items, idOf, columnOf, 
     setPending((p) => withoutMove(p, asking.id))
     setAsking(null)
   }
+  const lastAsk = useRef<string | null>(null)
+  const askingId = asking?.id ?? null
+  useEffect(() => {
+    const was = lastAsk.current
+    lastAsk.current = askingId
+    if (askingId || !was) return
+    const t = setTimeout(() => {
+      if (document.activeElement && document.activeElement !== document.body) return
+      document.querySelector<HTMLElement>(`.tf-board__grip[data-card="${CSS.escape(was)}"]`)?.focus()
+    }, 60)
+    return () => clearTimeout(t)
+  }, [askingId])
   const asked = asking ? byId.get(asking.id) : undefined
   if (asking && (!asked || columnOf(asked) === asking.to)) answer()
   const labelOf = (key: string | null) => columns.find((c) => c.key === key)?.label ?? 'this column'
@@ -151,7 +163,7 @@ export function Kanban<T>({ label, columns, lanes: rows, items, idOf, columnOf, 
       }}
     >
       {lanesShown(columns, rows).map(({ lane, columns: shown }) => (
-        <Strip key={lane?.key ?? ''} label={label} lane={lane} columns={shown} counts={Object.fromEntries(shown.map((c) => [c.key, lanes[c.key]?.length ?? 0]))} phone={phone} fill={!!fill && !rows}>
+        <Strip key={lane?.key ?? ''} label={label} lane={lane} columns={shown} counts={Object.fromEntries(shown.map((c) => [c.key, (lanes[c.key] ?? []).filter((id) => id !== askingId).length]))} phone={phone} fill={!!fill && !rows}>
           {shown.map((c) => (
             <Lane key={c.key} column={c} under={!!lane} ids={lanes[c.key] ?? []} refused={hover?.lane === c.key ? hover.text : null}>
               {(lanes[c.key] ?? []).map((id) => {

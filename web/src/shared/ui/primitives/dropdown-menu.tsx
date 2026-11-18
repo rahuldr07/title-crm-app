@@ -6,6 +6,7 @@ import { useLook } from '@/shared/ui/look'
 export const DropdownMenu = Menu.Root
 export const DropdownMenuTrigger = Menu.Trigger
 export const DropdownMenuRadioGroup = Menu.RadioGroup
+export const DropdownMenuGroup = Menu.Group
 
 export function DropdownMenuContent({ className, ...props }: ComponentProps<typeof Menu.Content>) {
   const look = useLook()

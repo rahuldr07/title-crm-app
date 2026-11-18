@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Textarea } from '@/shared/ui/Controls'
@@ -7,12 +7,16 @@ import { useUi } from '@/shared/ui/UiProvider'
 
 type Outcome = 'approved' | 'refused'
 
-function Why({ title, ask, onCancel, onSend }: { title: string; ask: string; onCancel: () => void; onSend: (note: string) => Promise<string | null> }) {
+function Why({ title, ask, focus, onCancel, onSend }: { title: string; ask: string; focus?: boolean | undefined; onCancel: () => void; onSend: (note: string) => Promise<string | null> }) {
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (focus) box.current?.querySelector('textarea')?.focus()
+  }, [focus])
   const [note, setNote] = useState('')
   const [fault, setFault] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   return (
-    <div>
+    <div ref={box}>
       {fault ? (
         <div role="alert">
           <Banner tone="danger" margin="0 0 12px">
@@ -67,6 +71,11 @@ export function DecideButtons({
 }) {
   const { openModal, closeModal, toast } = useUi()
   const [asking, setAsking] = useState(false)
+  const [back, setBack] = useState(0)
+  const pair = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    if (back) pair.current?.querySelector<HTMLButtonElement>('[data-decline]')?.focus()
+  }, [back])
   if (!can) return <span className="tf-muted text-13">{why}</span>
   const run = async (decision: Outcome, note?: string) => {
     const e = await onDecide(decision, note || undefined)
@@ -75,8 +84,9 @@ export function DecideButtons({
     toast({ title: `${noun[0]?.toUpperCase()}${noun.slice(1)} ${decision === 'approved' ? 'approved' : 'declined'}`, rec })
     return null
   }
-  const ask = (close: () => void) => (
+  const ask = (close: () => void, focus?: boolean) => (
     <Why
+      focus={focus}
       title="Reason"
       ask="Reason (optional, the person sees it)"
       onCancel={close}
@@ -87,9 +97,13 @@ export function DecideButtons({
       }}
     />
   )
-  if (asking) return <div className="grid min-w-64 text-left">{ask(() => setAsking(false))}</div>
+  const done = () => {
+    setAsking(false)
+    setBack((n) => n + 1)
+  }
+  if (asking) return <div className="grid min-w-64 text-left">{ask(done, true)}</div>
   return (
-    <span className="flex gap-2">
+    <span ref={pair} className="flex gap-2">
       <Btn size="sm" busy={busy} onClick={() => void run('approved')}>
         Approve
       </Btn>
@@ -97,6 +111,7 @@ export function DecideButtons({
         size="sm"
         variant="outline"
         busy={busy}
+        data-decline=""
         onClick={() => (inline ? setAsking(true) : openModal({ title: `Decline this ${noun}?`, body: ask(closeModal) }))}
       >
         Decline

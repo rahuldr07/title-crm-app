@@ -42,7 +42,7 @@ export function Track({ steps, label, end }: { steps: TrackStep[]; label: string
               <span className="tf-sr-only">{waiting ? ', waiting' : SAID[s.state]}</span>
             </b>
             {s.onPick ? (
-              <button type="button" className="tf-track__pick" aria-label={`${s.label}: ${s.who ?? 'nobody yet'}. Choose who does it`} onClick={s.onPick}>
+              <button type="button" className="tf-track__pick" aria-label={s.who ? `${s.who}, ${s.label}. Choose who does it` : `Assign ${s.label}, nobody yet`} onClick={s.onPick}>
                 {s.who ?? 'Assign'}
                 <Glyph>
                   <path d="m4.5 6.5 3.5 3.5 3.5-3.5" />

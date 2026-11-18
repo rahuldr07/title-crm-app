@@ -2,7 +2,7 @@ import { Fragment, useId, useRef, type ReactElement, type ReactNode } from 'reac
 import { cn } from '@/shared/lib/cn'
 import { groupsOf } from '@/shared/lib/groups'
 import { IconButton } from './Button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from './primitives/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from './primitives/dropdown-menu'
 
 export interface RowAction {
   label: string
@@ -46,6 +46,7 @@ function Item({ action, pick }: { action: RowAction; pick: (run: () => void) => 
 
 export function RowActions({ name, actions, trigger, head }: { name: string; actions: RowAction[]; trigger?: ReactElement; head?: ReactNode }) {
   const picked = useRef<(() => void) | null>(null)
+  const base = useId()
   const groups = groupsOf(actions, (a) => a.group).map((g) => ({ key: g.key, items: [...g.items.filter((a) => !a.danger), ...g.items.filter((a) => a.danger)] }))
   return (
     <DropdownMenu>
@@ -72,13 +73,15 @@ export function RowActions({ name, actions, trigger, head }: { name: string; act
         {groups.map((g, n) => (
           <Fragment key={g.key ?? ''}>
             {n > 0 ? <DropdownMenuSeparator /> : null}
-            {g.key ? <DropdownMenuLabel>{g.key}</DropdownMenuLabel> : null}
-            {g.items.map((a, i) => (
-              <Fragment key={a.label}>
-                {a.danger && i > 0 && !g.items[i - 1]?.danger ? <DropdownMenuSeparator /> : null}
-                <Item action={a} pick={(run) => (picked.current = run)} />
-              </Fragment>
-            ))}
+            {g.key ? <DropdownMenuLabel id={`${base}-${n}`}>{g.key}</DropdownMenuLabel> : null}
+            <DropdownMenuGroup aria-labelledby={g.key ? `${base}-${n}` : undefined}>
+              {g.items.map((a, i) => (
+                <Fragment key={a.label}>
+                  {a.danger && i > 0 && !g.items[i - 1]?.danger ? <DropdownMenuSeparator /> : null}
+                  <Item action={a} pick={(run) => (picked.current = run)} />
+                </Fragment>
+              ))}
+            </DropdownMenuGroup>
           </Fragment>
         ))}
       </DropdownMenuContent>

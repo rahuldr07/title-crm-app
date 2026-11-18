@@ -426,7 +426,7 @@ const admin = async () => {
   await expect(
     'and it is in the order register',
     async () =>
-      new RegExp(`^\\s*\\d+\\s+${number}\\s[\\s\\S]*12 Journey St, Johnstown\\s+Cambria, PA`).test(
+      new RegExp(`^\\s*${number}\\s[\\s\\S]*12 Journey St, Johnstown\\s+Cambria, PA`).test(
         await page.getByRole('main').getByRole('row', { name: `Open order ${number}`, exact: true }).innerText({ timeout: 500 }),
       ),
   )

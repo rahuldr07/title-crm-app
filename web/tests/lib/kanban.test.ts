@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HANDLED, applyMove, applyMoves, dropTarget, guardMove, isNoMove, keepOrder, laneHolding, laneOf, lanesOf, lanesShown, outcomeOf, place, withMove, withoutMove } from '@/shared/lib/kanban'
+import { HANDLED, applyMove, applyMoves, dropTarget, guardMove, isNoMove, keepOrder, laneHolding, lanesOf, lanesShown, outcomeOf, place, withMove, withoutMove } from '@/shared/lib/kanban'
 
 const items = [
   { id: 'a', s: 'new' },
@@ -95,11 +95,9 @@ describe('a board in lanes', () => {
 
   it('places a Doc Req order in the Waiting lane', () => {
     const order = { id: 'ORD-1', status: 'docreq' }
-    expect(laneOf(order.status, board)).toBe('waiting')
+    expect(lanesShown(columns, board).find((l) => l.columns.some((c) => c.key === order.status))?.lane?.key).toBe('waiting')
     expect(lanesOf([order], ['search', 'docreq'], (o) => o.id, (o) => o.status).docreq).toEqual(['ORD-1'])
   })
-
-  it('knows no lane for a column the board does not name', () => expect(laneOf('sent', board)).toBeNull())
 
   it('lays each lane out with its own columns in the lane’s order', () =>
     expect(lanesShown(columns, board).map((l) => [l.lane?.key, l.columns.map((c) => c.key)])).toEqual([

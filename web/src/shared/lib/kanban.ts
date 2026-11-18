@@ -94,8 +94,6 @@ export interface BoardLane {
   columns: readonly string[]
 }
 
-export const laneOf = (column: string, lanes: readonly BoardLane[]): string | null => lanes.find((l) => l.columns.includes(column))?.key ?? null
-
 export function lanesShown<C extends { key: string }>(columns: readonly C[], lanes: readonly BoardLane[] | undefined): { lane: BoardLane | null; columns: readonly C[] }[] {
   if (!lanes) return [{ lane: null, columns }]
   return lanes

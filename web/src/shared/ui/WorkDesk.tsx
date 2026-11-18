@@ -29,7 +29,7 @@ export function StageTiles({ tiles }: { tiles: StageTile[] }) {
             key={t.stage}
             title={t.label}
             value={t.working.length}
-            tone={t.over ? 'bad' : t.idle ? 'warn' : undefined}
+            tone={t.over ? 'bad' : undefined}
             detail={[t.working.length ? few(t.working) : 'Nobody on it', t.over ? `${t.over} past checkpoint` : '', t.idle ? `${t.idle} idle` : ''].filter(Boolean).join(' · ')}
           />
         ))}

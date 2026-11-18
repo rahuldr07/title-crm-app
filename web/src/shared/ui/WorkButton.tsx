@@ -50,7 +50,7 @@ export function WorkControl({
       {timer ? 'Pause' : <>Pause · <span className="tabular-nums">{span}</span></>}
     </Btn>
   ) : (
-    <Btn size={size} variant={timer && children ? 'outline' : 'primary'} busy={state.busy} aria-label={`Start work on ${name}`} disabled={!!state.why} why={state.why ?? ''} onClick={onStart}>
+    <Btn size={size} variant={timer && children ? 'outline' : 'primary'} busy={state.busy} aria-label={`${timer && paused ? 'Resume' : 'Start'} work on ${name}`} disabled={!!state.why} why={state.why ?? ''} onClick={onStart}>
       {timer ? (paused ? 'Resume work' : 'Start work') : 'Start'}
     </Btn>
   )

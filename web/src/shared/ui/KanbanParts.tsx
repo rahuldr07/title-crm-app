@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useDroppable } from '@dnd-kit/core'
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
@@ -7,6 +7,7 @@ import { cn } from '@/shared/lib/cn'
 import { laneAt, type BoardLane } from '@/shared/lib/kanban'
 import { Seg } from './Tabs'
 import { Why } from './Why'
+import { PauseMark } from './IntentIcon'
 
 export interface KanbanColumn {
   key: string
@@ -69,9 +70,7 @@ export function Strip({
     <section className="tf-lane" data-tone={lane.tone}>
       <h2 className="tf-lane__head">
         {lane.tone === 'waiting' ? (
-          <svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
-            <path d="M3 2v6M7 2v6" />
-          </svg>
+          <PauseMark />
         ) : null}
         {lane.label}
         <span>{columns.reduce((n, c) => n + (counts[c.key] ?? 0), 0)}</span>
@@ -122,6 +121,13 @@ export function Card({ id, name, refused, ask, onAskClose, children }: { id: str
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id })
   const { onKeyDown, ...pointer } = listeners ?? {}
   const why = `card-${id}-why`
+  const box = useRef<HTMLDivElement>(null)
+  const open = !!ask
+  useEffect(() => {
+    if (!open) return
+    const t = setTimeout(() => box.current?.querySelector<HTMLElement>('textarea, input, select, button')?.focus(), 60)
+    return () => clearTimeout(t)
+  }, [open])
   return (
     <article
       ref={setNodeRef}
@@ -133,6 +139,7 @@ export function Card({ id, name, refused, ask, onAskClose, children }: { id: str
         type="button"
         ref={setActivatorNodeRef}
         className="tf-board__grip"
+        data-card={id}
         {...attributes}
         onKeyDown={onKeyDown as ((e: KeyboardEvent<HTMLButtonElement>) => void) | undefined}
         aria-roledescription="movable card"
@@ -151,6 +158,7 @@ export function Card({ id, name, refused, ask, onAskClose, children }: { id: str
       {children}
       {ask ? (
         <div
+          ref={box}
           className="tf-board__ask"
           onMouseDown={(e) => e.stopPropagation()}
           onTouchStart={(e) => e.stopPropagation()}

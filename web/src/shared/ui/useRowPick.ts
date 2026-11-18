@@ -57,7 +57,7 @@ export function useRowPick({
       pick(rangeIds(pageIds, anchor ?? r.id, r.id), true)
       setAnchor((a) => a ?? r.id)
     }
-    box.current?.querySelectorAll('tbody tr')[n]?.scrollIntoView?.({ block: 'nearest' })
+    box.current?.querySelectorAll('tbody tr[data-row-id]')[n]?.scrollIntoView?.({ block: 'nearest' })
   }
   const keys = (e: KeyboardEvent<HTMLDivElement>) => {
     if (!on.keys || !isGridKey(e)) return

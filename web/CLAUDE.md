@@ -304,7 +304,7 @@ so Finish sits beside Pause; `WorkControl` is the same thing without the session
 `Seg` is the score input: an option's tone with no count colours the chosen option, `caption` prints
 the scale word, and a digit picks the option of that value while the group has focus (`digitKey()`
 in `shared/lib/digitKeys.ts`). `Timeline` entries take `kind` (the dot's colour), `quote` and
-`action`. `DataRow.tone` is `late` (`is-late`) or `waiting` (`is-flagged`), in place of a
+`action`. `DataRow.tone` is `late` (`is-late`) or `waiting` (`is-waiting`, a neutral `--muted` fill, never the warm late one), in place of a
 `className`, and `DataTable groupBy` puts a heading row with its count over each group
 (`groupsOf()` in `shared/lib/groups.ts`), on the phone cards too. A pill, a quick view and a table
 pill take `tone: 'waiting'`. `Kanban` takes `lanes` (each a headed strip of its own columns;

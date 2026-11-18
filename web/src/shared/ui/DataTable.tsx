@@ -34,7 +34,7 @@ export interface DataRow {
   tone?: 'waiting' | 'late' | undefined
 }
 
-const TONE = { late: 'is-late', waiting: 'is-flagged' } as const
+const TONE = { late: 'is-late', waiting: 'is-waiting' } as const
 
 export function DataTable({
   cols,
@@ -263,7 +263,7 @@ export function DataTable({
                 <Fragment key={r.id}>
                   {head === undefined ? null : (
                     <tr className="tf-table__group">
-                      <th colSpan={span} scope="colgroup">
+                      <th colSpan={span} scope="rowgroup">
                         {head} <span>{sizes.get(head)}</span>
                       </th>
                     </tr>

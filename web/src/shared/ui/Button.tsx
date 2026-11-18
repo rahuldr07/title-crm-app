@@ -1,4 +1,5 @@
 import { useId, type ComponentProps, type ReactNode } from 'react'
+import { PauseMark } from './IntentIcon'
 import { useGo } from '@/shared/hooks/useGo'
 import { disabledWithWhy, type Gate } from '@/shared/lib/buttonProps'
 import { Button } from './primitives/button'
@@ -101,9 +102,7 @@ export function Pill({
     <>
       <Button variant={urgent ? 'urgent' : (tone ?? 'pill')} aria-pressed={on} {...gate.attrs} {...rest}>
         {tone === 'waiting' ? (
-          <svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
-            <path d="M3 2v6M7 2v6" />
-          </svg>
+          <PauseMark />
         ) : null}
         {children}
         {count == null ? null : <span className="font-mono text-13">{count}</span>}
