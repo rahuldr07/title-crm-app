@@ -29,5 +29,5 @@ export function useWorkflowServer(): void {
   })
   useEffect(() => holdWorkflow(on ? data : undefined), [on, data])
   const manage = connected && account.capabilities.includes('settings.workflow.manage')
-  useEffect(() => setWorkflowBook({ server: connected, unread: connected && (!on || (isError && !data)), manage }), [connected, on, isError, data, manage])
+  useEffect(() => setWorkflowBook({ server: connected, view: on, unread: connected && (!on || (isError && !data)), manage }), [connected, on, isError, data, manage])
 }

@@ -16,13 +16,13 @@ export const seedRules = persistedStore<SeedRules>('workflow', { version: 1, sta
 export const ruleOf = (rules: SeedRules, code: string): StatusRule =>
   rules.statuses[code] ?? { needsReason: true, waitingOn: WAITING_ON[code] ?? null, retired: false }
 
-type Book = { server: boolean; unread: boolean; manage: boolean }
+type Book = { server: boolean; view: boolean; unread: boolean; manage: boolean }
 
-const book = createStore<Book>({ server: false, unread: false, manage: false })
+const book = createStore<Book>({ server: false, view: false, unread: false, manage: false })
 
 export const useWorkflowBook = (): Book => useStore(book)
 
 export function setWorkflowBook(next: Book): void {
   const now = book.get()
-  if (now.server !== next.server || now.unread !== next.unread || now.manage !== next.manage) book.set(next)
+  if (now.server !== next.server || now.view !== next.view || now.unread !== next.unread || now.manage !== next.manage) book.set(next)
 }

@@ -50,8 +50,6 @@ export function StageAccessGrid({ wf, draft, onChange }: { wf: Workflow; draft: 
                           options={ACCESS}
                           onChange={(v) => onChange(setAccess(draft, d.id, stage, v === 'none' ? null : v))}
                         />
-                      ) : access === 'none' ? (
-                        '—'
                       ) : (
                         ACCESS.find(([k]) => k === access)?.[1]
                       )}

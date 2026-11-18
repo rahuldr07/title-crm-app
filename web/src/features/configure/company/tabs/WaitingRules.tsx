@@ -39,7 +39,11 @@ export function WaitingRules({ wf, draft, onChange, open }: { wf: Workflow; draf
               <Th>Reason</Th>
               <Th>Waits on</Th>
               <Th num>Open orders</Th>
-              {draft ? <Th aria-label="Retire or reactivate" /> : null}
+              {draft ? (
+                <Th>
+                  <span className="sr-only">Action</span>
+                </Th>
+              ) : null}
             </tr>
           </thead>
           <tbody>
@@ -70,7 +74,7 @@ export function WaitingRules({ wf, draft, onChange, open }: { wf: Workflow; draf
                     WAITS_ON.find(([k]) => k === (s.waitingOn ?? 'none'))?.[1]
                   )}
                 </td>
-                <td className="text-right font-mono tabular-nums">
+                <td className="text-right tabular-nums">
                   {open(s.code)}
                 </td>
                 {draft ? (

@@ -28,6 +28,8 @@ import { statusKey } from '@/domain/clients/clients.map'
 import { isOpen } from '@/domain/orders/orderState'
 import { useWorkflow } from '@/domain/company/workflow'
 import { useWorkflowRules } from './useWorkflowRules'
+import { useWorkflowBook } from '@/domain/company/workflowBook'
+import { Banner } from '@/shared/ui/Banner'
 import { DraftBar } from '@/shared/ui/DraftBar'
 import { blockedBy } from '@/shared/lib/buttonProps'
 import { WaitingRules } from './WaitingRules'
@@ -52,6 +54,8 @@ export function WorkflowTab() {
   const where = workflowLine(statuses, depts, naming, clock)
   const wf = useWorkflow()
   const rules = useWorkflowRules(wf)
+  const wfBook = useWorkflowBook()
+  const held = rules.draft ? 'Save or discard the rule changes first.' : null
   const waitingOf = (k: string) => wf.statuses.find((s) => statusKey(s.code) === k)
   const openOn = (k: string) => orders.filter((o) => o.stt === k && isOpen(o)).length
 
@@ -159,15 +163,15 @@ export function WorkflowTab() {
                                 name={v[0]}
                                 actions={
                                   server
-                                    ? [{ label: 'Edit', onSelect: () => editStatus(k) }]
+                                    ? [{ label: 'Edit', refused: held, onSelect: () => editStatus(k) }]
                                     : [
                                         ...moveActions(v[0], i, statuses.length, (dir) => refuse(moveStatus(me, k, dir))),
-                                        { label: 'Edit', onSelect: () => editStatus(k) },
+                                        { label: 'Edit', refused: held, onSelect: () => editStatus(k) },
                                         ...(waitingOf(k)
                                           ? [
                                               waitingOf(k)?.retired
-                                                ? { label: 'Reactivate', onSelect: () => refuse(retireStatus(me, k, false)) }
-                                                : { label: 'Retire', onSelect: () => retire(k, v[0]) },
+                                                ? { label: 'Reactivate', refused: held, onSelect: () => refuse(retireStatus(me, k, false)) }
+                                                : { label: 'Retire', refused: held, onSelect: () => retire(k, v[0]) },
                                             ]
                                           : []),
                                       ]
@@ -189,10 +193,17 @@ export function WorkflowTab() {
               </Note>
             ) : null}
 
-            <WaitingRules wf={wf} draft={rules.draft} onChange={rules.set} open={(code) => openOn(statusKey(code))} />
-            <StageAccessGrid wf={wf} draft={rules.draft} onChange={rules.set} />
-            <QcWords wf={wf} draft={rules.draft} onChange={rules.set} />
-            <DraftBar drafts={[rules.handle]} onSaved={() => toast({ title: 'Workflow saved' })} />
+            {wfBook.server && !wf.server ? (
+              <Banner tone="info" top={24}>
+                {rules.lock}
+              </Banner>
+            ) : (
+              <>
+                <WaitingRules wf={wf} draft={rules.draft} onChange={rules.set} open={(code) => openOn(statusKey(code))} />
+                <StageAccessGrid wf={wf} draft={rules.draft} onChange={rules.set} />
+                <QcWords wf={wf} draft={rules.draft} onChange={rules.set} />
+              </>
+            )}
 
           </>
         ) : (
@@ -235,6 +246,7 @@ export function WorkflowTab() {
             </CardBody>
           </Card>
         )}
+      <DraftBar drafts={[rules.handle]} busy={rules.saving} onSaved={() => toast({ title: 'Workflow saved' })} />
     </>
   )
 }

@@ -12,17 +12,22 @@ import { changes, draftOf, type Draft } from './workflowDraft'
 
 const DOING = 'Changing the workflow'
 
+const STALE = 'Someone else saved the workflow first; open the editor again to see their changes.'
+
 export function useWorkflowRules(wf: Workflow) {
   const { me } = useSession()
   const { toast } = useUi()
   const book = useWorkflowBook()
   const writes = useWorkflowWrites()
-  const [draft, setDraft] = useState<Draft | null>(null)
+  const [held, setHeld] = useState<{ draft: Draft; version: number } | null>(null)
+  const draft = held?.draft ?? null
   const [fault, setFault] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
   const lock = book.server
-    ? book.unread
+    ? !book.view
+      ? deniedByServer('Reading the workflow', 'orders.view')
+      : book.unread
       ? 'The workflow could not be read from the server, so changes here are off. Reload to try again.'
       : !wf.server
         ? 'The workflow is still being read from the server.'
@@ -33,26 +38,27 @@ export function useWorkflowRules(wf: Workflow) {
 
   const count = draft ? changes(draft, wf) : 0
   const close = () => {
-    setDraft(null)
+    setHeld(null)
     setFault(null)
   }
 
   const save = (): boolean => {
-    if (!draft || saving) return false
+    if (!held || saving) return false
     if (!book.server) {
-      const refused = saveWorkflow(me, draft, wf)
+      const stale = held.version !== wf.version
+      const refused = stale ? STALE : saveWorkflow(me, held.draft, wf)
       setFault(refused)
-      if (!refused) setDraft(null)
+      if (!refused || stale) setHeld(null)
       return !refused
     }
-    const refused = lock ?? draftRefusal(draft, wf)
+    const refused = lock ?? draftRefusal(held.draft, wf)
     setFault(refused)
     if (refused) return false
     setSaving(true)
-    void writes.save(draft, wf.version).then(({ error, stale }) => {
+    void writes.save(held.draft, held.version).then(({ error, stale }) => {
       setSaving(false)
       setFault(error)
-      if (!error || stale) setDraft(null)
+      if (!error || stale) setHeld(null)
       if (!error) toast({ title: 'Workflow saved' })
     })
     return false
@@ -65,11 +71,12 @@ export function useWorkflowRules(wf: Workflow) {
     count,
     lock,
     handle,
+    saving,
     close,
     edit: () => {
       setFault(null)
-      setDraft(draftOf(wf))
+      setHeld({ draft: draftOf(wf), version: wf.version })
     },
-    set: (d: Draft) => setDraft(d),
+    set: (d: Draft) => setHeld((h) => (h ? { ...h, draft: d } : h)),
   }
 }

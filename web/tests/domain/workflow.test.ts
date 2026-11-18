@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import { seedRules } from '@/domain/company/workflowBook'
 import { currentWorkflow, waitsAt, worksOf, type Workflow } from '@/domain/company/workflow'
 import { workflowFrom } from '@/domain/company/workflow.map'
 import { WorkflowOut, type WireWorkflow } from '@/domain/company/workflow.api'
@@ -42,6 +43,8 @@ const WIRE: WireWorkflow = {
   ],
   scale: ['Critical', 'Non critical', 'MIS', 'Average', 'Good'],
 }
+
+afterEach(() => seedRules.reset())
 
 describe('the workflow reader', () => {
   it('the seed gives Search holders the five statuses', () => {
