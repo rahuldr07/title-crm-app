@@ -36,6 +36,21 @@ if (SAVE) mkdirSync(DIR, { recursive: true })
 const differ = []
 let total = 0
 
+async function check(file) {
+  const shot = await page.getByRole('main').screenshot({ animations: 'disabled', caret: 'hide' })
+  total++
+  if (SAVE) {
+    writeFileSync(new URL(file, DIR), shot)
+    console.log('saved ' + file)
+  } else if (!existsSync(new URL(file, DIR))) {
+    differ.push(file)
+    console.log(`missing ${file} (run --save)`)
+  } else if (!shot.equals(readFileSync(new URL(file, DIR)))) {
+    differ.push(file)
+    console.log('differs ' + file)
+  }
+}
+
 for (const [name, path, marker] of routes) {
   for (const width of widths) {
     for (const theme of themes) {
@@ -47,18 +62,11 @@ for (const [name, path, marker] of routes) {
       await page.evaluate((dark) => document.body.classList.toggle('dark', dark), theme === 'dark')
       await page.evaluate(() => document.fonts.ready)
       await page.waitForTimeout(500)
-      const shot = await page.getByRole('main').screenshot({ animations: 'disabled', caret: 'hide' })
-      const file = `${name}-${width}-${theme}.png`
-      total++
-      if (SAVE) {
-        writeFileSync(new URL(file, DIR), shot)
-        console.log('saved ' + file)
-      } else if (!existsSync(new URL(file, DIR))) {
-        differ.push(file)
-        console.log(`missing ${file} (run --save)`)
-      } else if (!shot.equals(readFileSync(new URL(file, DIR)))) {
-        differ.push(file)
-        console.log('differs ' + file)
+      await check(`${name}-${width}-${theme}.png`)
+      if (width === 1440) {
+        await page.emulateMedia({ media: 'print' })
+        await check(`${name}-${width}-${theme}-print.png`)
+        await page.emulateMedia({ media: 'screen' })
       }
     }
   }
