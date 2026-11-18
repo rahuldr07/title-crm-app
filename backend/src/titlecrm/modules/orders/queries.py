@@ -45,7 +45,7 @@ from titlecrm.modules.orders.loading import (
     visible_orders,
     worked_orders,
 )
-from titlecrm.modules.orders.models import Order, OrderRating, OrderStage
+from titlecrm.modules.orders.models import Order, OrderCost, OrderRating, OrderStage
 from titlecrm.modules.orders.placement import (
     CARRIED,
     CLEARED,
@@ -160,6 +160,7 @@ class DeliveredOrder:
     property_state: str
     delivered_at: datetime
     fee: Decimal
+    charges: Decimal = Decimal(0)
 
 
 def _delivered(
@@ -191,7 +192,8 @@ async def delivered_orders(
     query = _delivered(client_id, None, None, excluding)
     if after is not None:
         query = query.where(tuple_(Order.delivered_at, Order.id) > tuple_(*map(literal, after)))
-    rows = await ctx.db.scalars(query.order_by(Order.delivered_at, Order.id).limit(limit))
+    rows = list(await ctx.db.scalars(query.order_by(Order.delivered_at, Order.id).limit(limit)))
+    charged = await _charged(ctx, [row.id for row in rows])
     return [
         DeliveredOrder(
             row.id,
@@ -204,10 +206,20 @@ async def delivered_orders(
             row.property_state,
             row.delivered_at,
             row.fee,
+            charged.get(row.id, Decimal(0)),
         )
         for row in rows
         if row.delivered_at is not None
     ]
+
+
+async def _charged(ctx: RequestContext, ids: Collection[UUID]) -> dict[UUID, Decimal]:
+    rows = await ctx.db.execute(
+        select(OrderCost.order_id, func.sum(OrderCost.amount))
+        .where(OrderCost.order_id.in_(ids), OrderCost.billable, OrderCost.removed_at.is_(None))
+        .group_by(OrderCost.order_id)
+    )
+    return dict(rows.tuples().all())
 
 
 async def hold_delivered(ctx: RequestContext, order_ids: Collection[UUID]) -> set[UUID]:

@@ -237,7 +237,7 @@ class CostOut(BaseModel):
     id: UUID
     description: str
     amount: ChargeAmount
-    billable: bool | None = None
+    billable: bool
     kind: ChargeKind
     payee: str | None
     paid_how: PaidHow | None
@@ -252,7 +252,7 @@ class OrderDetail(OrderOut):
     buyers: list[str]
     sellers: list[str]
     notes: list[NoteOut]
-    costs: list[CostOut] | None
+    costs: list[CostOut]
 
 
 Score = Annotated[int, Field(ge=1, le=5), NotBool]

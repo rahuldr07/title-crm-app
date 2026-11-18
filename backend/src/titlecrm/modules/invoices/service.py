@@ -66,7 +66,11 @@ def _delivered_of(
         order.fee,
         product.code,
         product.name,
-        tuple(rules.Charge(c.description, c.amount) for c in charges if c.order_id == order.id),
+        tuple(
+            rules.Charge(c.cost_id, c.description, c.amount)
+            for c in charges
+            if c.order_id == order.id
+        ),
     )
 
 
@@ -112,6 +116,7 @@ async def create_draft(ctx: RequestContext, body: DraftCreate) -> InvoiceDetail:
                     tenant_id=ctx.tenant_id,
                     invoice_id=made.id,
                     order_id=line.order_id,
+                    cost_id=line.cost_id,
                     description=line.description,
                     quantity=line.quantity,
                     unit_amount=line.unit_amount,

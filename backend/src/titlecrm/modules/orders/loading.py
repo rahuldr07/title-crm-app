@@ -335,13 +335,11 @@ def sees_fees(ctx: RequestContext) -> bool:
 
 
 async def shown(ctx: RequestContext, rows: Sequence[OrderCost]) -> list[CostOut]:
-    fees = sees_fees(ctx)
     names = await names_of_accounts(ctx, {r.recorded_by_id for r in rows if r.recorded_by_id})
     return [
         CostOut.model_validate(row, from_attributes=True).model_copy(
             update={
-                "billable": row.billable if fees else None,
-                "recorded_by_name": names.get(row.recorded_by_id) if row.recorded_by_id else None,
+                "recorded_by_name": names.get(row.recorded_by_id) if row.recorded_by_id else None
             }
         )
         for row in rows

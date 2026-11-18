@@ -131,6 +131,7 @@ class LineOut(BaseModel):
 
     id: UUID
     order_id: UUID | None
+    cost_id: UUID | None = None
     description: str
     quantity: int
     unit_amount: Money
@@ -215,6 +216,7 @@ class UnbilledOrderOut(BaseModel):
     delivered_at: datetime
     month: str
     fee: Money
+    charges: Money = Decimal(0)
 
 
 class MatrixCell(BaseModel):

@@ -358,6 +358,7 @@ class OrderCost(CompanyRecord):
         one_of("kind", ChargeKind),
         one_of("paid_how", PaidHow),
         to_account("recorded_by_id"),
+        Index("ix_order_costs_tenant_id_recorded_by_id", "tenant_id", "recorded_by_id"),
         table=__tablename__,
     )
 

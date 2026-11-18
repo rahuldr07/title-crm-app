@@ -211,6 +211,7 @@ async def unbilled(ctx: RequestContext, wanted: UnbilledFilter) -> list[Unbilled
             delivered_at=order.delivered_at,
             month=rules.delivery_month(order.delivered_at, zone(clients[order.client_id].timezone)),
             fee=order.fee,
+            charges=order.charges,
         )
         for order in waiting
     ]
@@ -375,7 +376,7 @@ async def _billing(
     rows = await summaries(ctx, list(await ctx.db.scalars(query.order_by(Invoice.issued_on))))
     return _figures(rows), {
         "unbilled_orders": len(waiting),
-        "unbilled_amount": rules.total_of(order.fee for order in waiting),
+        "unbilled_amount": rules.total_of(order.fee + order.charges for order in waiting),
         "clients_to_bill": len({order.client_id for order in waiting}),
     }
 
@@ -467,7 +468,7 @@ async def to_bill(ctx: RequestContext) -> list[ToBillOut]:
             invoices_every_order=clients[client_id].invoices_every_order,
             month=month,
             orders=len(items),
-            amount=rules.total_of(order.fee for order in items),
+            amount=rules.total_of(order.fee + order.charges for order in items),
             oldest_delivered_at=items[0].delivered_at,
             open_draft_id=held.get((client_id, month)),
         )

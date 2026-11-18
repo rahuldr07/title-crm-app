@@ -6,7 +6,7 @@ from uuid import UUID
 from sqlalchemy import select
 
 from titlecrm.core.context import RequestContext
-from titlecrm.core.errors import Forbidden, NotFound
+from titlecrm.core.errors import Forbidden, Invalid, NotFound
 from titlecrm.modules.orders import rules
 from titlecrm.modules.orders.loading import load_statuses, lock_order, sees_fees, shown
 from titlecrm.modules.orders.models import Order, OrderCost, OrderStage
@@ -16,6 +16,7 @@ from titlecrm.modules.permissions import covers
 
 @dataclass(frozen=True, slots=True)
 class BillableCharge:
+    cost_id: UUID
     order_id: UUID
     description: str
     amount: Decimal
@@ -35,10 +36,24 @@ async def _holds_stage(ctx: RequestContext, order: Order) -> bool:
     return holder == ctx.user_id
 
 
+def _open(order: Order) -> None:
+    if order.status_code == rules.SENT:
+        raise Invalid(
+            "orders.charges_closed",
+            f"{order.number} is sent, so its charges are closed. Ask accounts to add the charge"
+            " to the invoice.",
+        )
+    if order.status_code == rules.CANCELED:
+        raise Invalid(
+            "orders.charges_closed", f"{order.number} is canceled, so it takes no charges."
+        )
+
+
 async def add_cost(ctx: RequestContext, order_id: UUID, body: CostCreate) -> CostOut:
     ctx.require("orders.view")
     await ctx.set_command("orders.add_cost")
     order = await lock_order(ctx, order_id)
+    _open(order)
     fees = sees_fees(ctx)
     if not fees and not covers(ctx, "orders.charges", own=await _holds_stage(ctx, order)):
         raise Forbidden(
@@ -61,7 +76,7 @@ async def add_cost(ctx: RequestContext, order_id: UUID, body: CostCreate) -> Cos
 async def remove_cost(ctx: RequestContext, order_id: UUID, cost_id: UUID) -> None:
     ctx.require("orders.view")
     await ctx.set_command("orders.remove_cost")
-    await lock_order(ctx, order_id)
+    _open(await lock_order(ctx, order_id))
     found = await ctx.db.scalar(
         select(OrderCost).where(
             OrderCost.id == cost_id, OrderCost.order_id == order_id, OrderCost.removed_at.is_(None)
@@ -80,12 +95,13 @@ async def billable_charges(
     ctx: RequestContext, order_ids: Collection[UUID]
 ) -> list[BillableCharge]:
     rows = await ctx.db.execute(
-        select(OrderCost.order_id, OrderCost.description, OrderCost.amount)
+        select(OrderCost.id, OrderCost.order_id, OrderCost.description, OrderCost.amount)
         .where(
             OrderCost.order_id.in_(order_ids),
             OrderCost.billable,
             OrderCost.removed_at.is_(None),
         )
         .order_by(OrderCost.created_at, OrderCost.id)
+        .with_for_update(read=True)
     )
-    return [BillableCharge(order, description, amount) for order, description, amount in rows]
+    return [BillableCharge(*row) for row in rows.tuples()]

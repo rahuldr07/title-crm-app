@@ -36,7 +36,7 @@ def test_staff_record_charges_everyone_on_the_order_sees(desk: Desk) -> None:
     )
     assert (made["has_receipt"], made["billable"], made["recorded_by_id"]) == (
         True,
-        None,
+        True,
         str(holder.account),
     )
     assert made["recorded_by_name"]
@@ -44,7 +44,7 @@ def test_staff_record_charges_everyone_on_the_order_sees(desk: Desk) -> None:
     colleague = staff(desk, stranger(desk, order, "search"))
     shown = fetch(colleague, order)
     assert [(c["id"], c["amount"], c["billable"]) for c in shown["costs"]] == [
-        (made["id"], "4.50", None)
+        (made["id"], "4.50", True)
     ]
     assert (shown["fee"], shown["fee_breakdown"]) == (None, None)
     assert fetch(mine, order)["fee"] is None
@@ -89,3 +89,40 @@ def test_the_months_invoice_carries_the_billable_charge_at_cost(desk: Desk) -> N
         "4.50",
     )
     assert not any("Courier" in line["description"] for line in lines)
+
+
+def test_a_charge_is_billed_once_in_the_total_and_again_after_a_void(desk: Desk) -> None:
+    order = add(desk.as_(desk.admin), desk.ids)
+    made = ok(charge(staff(desk, desk.holder(order, "search")), order, COPY), 201)
+    http = billing(desk.served, desk.tenant)
+    waive_ratings(http)
+    for to in PIPELINE:
+        order = {**order, **ok(move(http, order, to))}
+    waiting = ok(http.get("/api/invoices/unbilled"))
+    assert [(o["fee"], o["charges"]) for o in waiting if o["order_id"] == order["id"]] == [
+        (order["fee"], "4.50")
+    ]
+    first = draft(http, desk.ids)
+    fee = next(line["amount"] for line in first["lines"] if line["order_id"] == order["id"])
+    assert first["total"] == f"{float(fee) + 4.5:.2f}"
+    assert [line["cost_id"] for line in first["lines"]] == [None, made["id"]]
+    assert all(group["product_code"] for group in first["by_product"])
+    ok(http.post(f"/api/invoices/{first['id']}/void", json={"note": "Wrong month"}))
+    again = draft(http, desk.ids)
+    assert [line["cost_id"] for line in again["lines"]] == [None, made["id"]]
+    assert again["total"] == first["total"]
+
+
+def test_a_fees_holder_removes_anyones_charge_until_the_order_is_sent(desk: Desk) -> None:
+    order = add(desk.as_(desk.admin), desk.ids)
+    made = ok(charge(staff(desk, desk.holder(order, "search")), order, COPY), 201)
+    http = billing(desk.served, desk.tenant)
+    ok(http.post(f"{ORDERS}/{order['id']}/costs/{made['id']}/remove"), 204)
+    kept = ok(charge(http, order, COPY), 201)
+    waive_ratings(http)
+    for to in PIPELINE:
+        order = {**order, **ok(move(http, order, to))}
+    refused(charge(http, order, COPY), 422, "orders.charges_closed")
+    gone = f"{ORDERS}/{order['id']}/costs/{kept['id']}/remove"
+    refused(http.post(gone), 422, "orders.charges_closed")
+    assert [c["id"] for c in ok(http.get(f"{ORDERS}/{order['id']}"))["costs"]] == [kept["id"]]

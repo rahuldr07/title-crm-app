@@ -139,6 +139,7 @@ async def present(ctx: RequestContext, row: Invoice) -> InvoiceDetail:
             line.product_code, line.product_name, line.quantity, line.unit_amount, line.amount
         )
         for line in lines
+        if line.cost_id is None
     )
     payments = await ctx.db.scalars(
         select(Payment)

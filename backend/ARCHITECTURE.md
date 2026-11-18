@@ -1980,13 +1980,19 @@ received time stay fixed because price, due date and placement are worked out fr
 adds a `changed` event naming the fields. A note (`order_notes`) needs `orders.work` reaching the
 order: at own scope only on an order where the person holds or finished a stage, wider on any order
 they see (403 `orders.not_your_order` otherwise); only the author removes one. Charges (`order_costs`, `orders/charges.py`, migration 0066) show to
-everyone who reaches the order, amount included (owner, 18 Nov 2026); `billable` shows only to holders of
-`orders.fees`, and the fee and totals stay behind it as before. A charge is recorded by someone with
+everyone who reaches the order, amount and `billable` included (owner, 18 Nov 2026: a yes/no billed
+flag is not money); the fee and totals stay behind `orders.fees` as before. A charge is recorded by someone with
 `orders.charges` reaching the order (at own scope: holding the current stage, 403
 `orders.not_your_stage` otherwise) or with `orders.fees`; it has no limit, status or approval and
 never moves the order. Only `orders.fees` records one as not billable. The recorder or a fees holder
-removes one. A billable charge becomes its own invoice line at cost when the order is drafted; the
-line carries no `order_id`, because `invoice_lines` keeps one line per order for the fee. A move to Sent records `delivery_method` (email by default, or Qualia or
+removes one. Nobody adds or removes a charge on a Sent or Canceled order (422
+`orders.charges_closed`): a delivered order is the one invoices draft, and a reopen is refused while
+it is invoiced, so a charge never changes after it is billed. A billable charge becomes its own
+invoice line at cost when the order is drafted, read under a share lock; the line carries no
+`order_id`, because `invoice_lines` keeps one line per order for the fee, and names its charge in
+`cost_id` (unique, migration 0068), so a charge is billed once and a void frees it for the next
+draft. Charge lines stay out of `by_product`; the unbilled list (`charges`), the to-bill amounts and
+the billing glance count fee plus billable charges. A move to Sent records `delivery_method` (email by default, or Qualia or
 Titleflow); reopening clears it.
 
 A stage's holder says they are working it with `POST /orders/{id}/stages/{stage}/start` and stops

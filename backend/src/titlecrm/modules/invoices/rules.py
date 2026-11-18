@@ -34,6 +34,7 @@ class InvoiceStatus(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class Charge:
+    cost_id: UUID
     description: str
     amount: Decimal
 
@@ -62,6 +63,7 @@ class LineDraft:
     amount: Decimal
     product_code: str | None
     product_name: str | None
+    cost_id: UUID | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -124,6 +126,7 @@ def lines_for(order: Delivered) -> list[LineDraft]:
                 line_amount(charge.amount, 1),
                 None,
                 None,
+                charge.cost_id,
             )
             for charge in order.charges
         ),
