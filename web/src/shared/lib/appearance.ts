@@ -79,10 +79,7 @@ const store = createStore<{ owner: string | null; value: Appearance; dark: boole
 })
 
 store.subscribe(() => {
-  const { owner, value, dark } = store.get()
-  const raw = JSON.stringify(value)
-  if (owner) keep(`${LAST}.${owner}`, raw)
-  keep(LAST, raw)
+  const { value, dark } = store.get()
   try {
     const { dataset } = document.documentElement
     dataset.theme = resolveTheme(value, dark)
@@ -103,7 +100,17 @@ export const useAppearance = (): Appearance => useStoreSlice(store, (s) => s.val
 
 export const useThemeId = (): ThemeId => useStoreSlice(store, (s) => resolveTheme(s.value, s.dark))
 
-export const setAppearance = (patch: Partial<Appearance>): void => store.update((s) => ({ ...s, value: { ...s.value, ...patch } }))
+export function setAppearance(patch: Partial<Appearance>): void {
+  const { owner, value } = store.get()
+  const next = { ...value, ...patch }
+  const raw = JSON.stringify(next)
+  if (owner) keep(`${LAST}.${owner}`, raw)
+  keep(LAST, raw)
+  store.update((s) => ({ ...s, value: next }))
+}
 
-export const setAppearanceOwner = (personId: string | null): void =>
-  store.update((s) => ({ ...s, owner: personId, value: readAppearance(stored(personId ? `${LAST}.${personId}` : LAST)) }))
+export function setAppearanceOwner(personId: string | null): void {
+  const value = readAppearance(stored(personId ? `${LAST}.${personId}` : LAST))
+  keep(LAST, JSON.stringify(value))
+  store.update((s) => ({ ...s, owner: personId, value }))
+}

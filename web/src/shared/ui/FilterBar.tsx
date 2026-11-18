@@ -40,21 +40,17 @@ export function ViewMenu({ columns }: { columns: ColumnChoice[] }) {
         </LinkButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent>
-        {columns.length ? (
-          <>
-            <DropdownMenuLabel>Columns</DropdownMenuLabel>
-            {columns.map((c) => (
-              <DropdownMenuCheckboxItem
-                key={c.id}
-                checked={c.shown}
-                onCheckedChange={(on) => c.toggle(on === true)}
-                onSelect={(e) => e.preventDefault()}
-              >
-                {c.label}
-              </DropdownMenuCheckboxItem>
-            ))}
-          </>
-        ) : null}
+        <DropdownMenuLabel>Columns</DropdownMenuLabel>
+        {columns.map((c) => (
+          <DropdownMenuCheckboxItem
+            key={c.id}
+            checked={c.shown}
+            onCheckedChange={(on) => c.toggle(on === true)}
+            onSelect={(e) => e.preventDefault()}
+          >
+            {c.label}
+          </DropdownMenuCheckboxItem>
+        ))}
       </DropdownMenuContent>
     </DropdownMenu>
   )

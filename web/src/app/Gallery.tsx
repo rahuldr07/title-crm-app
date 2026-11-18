@@ -47,7 +47,7 @@ export default function Gallery() {
             <Select
               label="Theme"
               value={theme}
-              onChange={(id) => setAppearance(pickTheme(currentAppearance(), id))}
+              onChange={(id) => setAppearance(pickTheme({ ...currentAppearance(), mode: 'day' }, id))}
               options={THEMES.map((t) => [t.id, t.name] as const)}
             />
           </div>

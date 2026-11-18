@@ -317,14 +317,10 @@ export function DataTable({
     </div>
   )
 
-  const viewMenu = (
-    <ViewMenu
-      columns={table
-        .getAllLeafColumns()
-        .filter((c) => c.getCanHide())
-        .map((c) => ({ id: c.id, label: c.id, shown: c.getIsVisible(), toggle: (on) => c.toggleVisibility(on) }))}
-    />
-  )
+  const hideable = table.getAllLeafColumns().filter((c) => c.getCanHide())
+  const viewMenu = hideable.length ? (
+    <ViewMenu columns={hideable.map((c) => ({ id: c.id, label: c.id, shown: c.getIsVisible(), toggle: (on) => c.toggleVisibility(on) }))} />
+  ) : null
   const body = (
     <>
       {bar ? bar(viewMenu) : hasBar ? (

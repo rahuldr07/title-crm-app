@@ -36,7 +36,7 @@ describe('the command palette offers actions', () => {
     expect(labels(STAFF_SEARCH, 'leave', 'Actions')).toEqual(['Apply for leave'])
   })
 
-  it('turns a picked action into where it goes, or the theme switch', () => {
+  it('turns a picked action into where it goes', () => {
     expect(actionOf('/orders/new')).toBeUndefined()
     const pick = paletteGroups(ADMIN, 'new order').flatMap((g) => g.items).find((i) => i.label === 'New order')
     expect(actionOf(pick?.key ?? '')).toEqual({ to: '/orders/new' })

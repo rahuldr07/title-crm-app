@@ -11,7 +11,6 @@ const CAP = 8
 
 export const SHORTCUT_HELP = '?'
 
-
 export const RESET_DEMO = 'reset-demo'
 
 export interface PaletteAccount {

@@ -5,7 +5,6 @@ import { useLook } from '@/shared/ui/look'
 
 export const DropdownMenu = Menu.Root
 export const DropdownMenuTrigger = Menu.Trigger
-export const DropdownMenuRadioGroup = Menu.RadioGroup
 export const DropdownMenuGroup = Menu.Group
 
 export function DropdownMenuContent({ className, ...props }: ComponentProps<typeof Menu.Content>) {
@@ -65,15 +64,3 @@ export function DropdownMenuCheckboxItem({ className, children, ...props }: Comp
   )
 }
 
-export function DropdownMenuRadioItem({ className, children, ...props }: ComponentProps<typeof Menu.RadioItem>) {
-  return (
-    <Menu.RadioItem data-slot="dropdown-menu-radio-item" className={cn(item, 'relative pl-7', className)} {...props}>
-      <span className="absolute left-2.5 flex">
-        <Menu.ItemIndicator>
-          <span className="block size-1.5 rounded-full bg-current" />
-        </Menu.ItemIndicator>
-      </span>
-      {children}
-    </Menu.RadioItem>
-  )
-}
