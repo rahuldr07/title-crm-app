@@ -31,7 +31,7 @@ export function PersonQualityTab({
   onChecks: (kind: CheckKind) => void
 }) {
   const defects = rated.filter((x) => x.defect)
-  const clean = rated.filter((x) => !x.crit)
+  const clean = rated.filter((x) => x.score >= 5)
   const gavg = qcAverage(given)
   const reasons = reasonCounts(rated)
   const busyValue = loading ? <SkeletonValue className="w-16" /> : null
@@ -128,7 +128,7 @@ export function PersonQualityTab({
           ) : (
             <Card padded top={16}>
               <Note margin={0}>
-                Every rating in this range was a straight 5 on all three criteria.
+                Every rating in this range was a 5.
               </Note>
             </Card>
           )}

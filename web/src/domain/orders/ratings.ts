@@ -78,7 +78,7 @@ export function markRated(
   for (const s of stages) {
     const refused = rateRefusal(actor, o, s)
     if (refused) return { ok: false, why: refused }
-    if (!ratingComplete(ratings[s])) return { ok: false, why: `${stageName(s)} has not been scored on every criterion.` }
+    if (!ratingComplete(ratings[s])) return { ok: false, why: `${stageName(s)} has no score yet.` }
   }
   const at = now()
   const kept = Object.fromEntries(

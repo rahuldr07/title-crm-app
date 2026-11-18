@@ -24,8 +24,8 @@ function onwardOf(o: EditedOrder): { stage: string; to: OrderStatus } | null {
   return { stage, to: next ? (STAGE_STATUS[next] ?? 'sent') : 'sent' }
 }
 
-export function boardColumns(statuses: readonly StatusRow[], held: readonly string[]): StatusRow[] {
-  return statuses.filter(([code]) => stageKind(code) === 'flow' || (stageKind(code) === 'waiting' && held.includes(code)))
+export function boardColumns(statuses: readonly StatusRow[], held: readonly string[], retired: readonly string[] = []): StatusRow[] {
+  return statuses.filter(([code]) => stageKind(code) === 'flow' || (stageKind(code) === 'waiting' && held.includes(code) && !retired.includes(code)))
 }
 
 export function boardRefusal(actor: OrderActor, o: EditedOrder, to: string): string | null {

@@ -246,8 +246,8 @@ export function QcTeamFocus({
             )
           })}
           <Note top={12}>
-            The dots span the full width, but the scale underneath runs only from {lo.toFixed(1)} to{' '}
-            {hi.toFixed(1)}. Stretching a {(hi - lo).toFixed(1)} range across a chart is how a flat measure
+            The dots span the full width, but the scale underneath runs only from {lo.toFixed(2)} to{' '}
+            {hi.toFixed(2)}. Stretching a {(hi - lo).toFixed(2)} range across a chart is how a flat measure
             gets mistaken for a meaningful one.
           </Note>
         </Card>

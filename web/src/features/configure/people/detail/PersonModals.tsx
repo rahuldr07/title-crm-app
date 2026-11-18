@@ -85,15 +85,15 @@ export function ChecksModal({ kind, set, rangeLabel }: { kind: CheckKind; set: Q
             <ListItem
               key={`${x.order}-${x.stage}-${i}`}
               icon={
-                <span className={x.defect ? 'text-destructive-strong' : x.crit ? '' : 'text-success-strong'}>
-                  {x.defect ? '⚑' : x.crit ? '·' : '✓'}
+                <span className={x.defect ? 'text-destructive-strong' : x.score < 5 ? '' : 'text-success-strong'}>
+                  {x.defect ? '⚑' : x.score < 5 ? '·' : '✓'}
                 </span>
               }
               title={`${x.order} · ${stageName(x.stage)}`}
               detail={`${fmtDate(x.d)} · ${
                 kind === 'gave' ? `on ${x.onName}` : `checked by ${x.byName}`
               }${x.note ? ` — ${x.note}` : ''}`}
-              right={<span className="font-mono tabular-nums">{x.avg.toFixed(2)}</span>}
+              right={<span className="font-mono tabular-nums">{x.score}</span>}
             />
           ))}
         </List>

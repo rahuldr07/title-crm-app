@@ -244,6 +244,7 @@ export interface ServerOrder {
   cancelNote: string | null
   reopenReason: string | null
   reopenNote: string | null
+  waiting?: { reason: string | null; by: string | null; at: Date } | null
 }
 
 export interface Order {

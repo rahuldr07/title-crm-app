@@ -14,6 +14,7 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { statusName, useStatuses } from '@/domain/company/statuses'
 import { STAGE_STATUS } from '@/domain/assignment/sla'
 import type { OrderStatus } from '@/data/types'
+import type { WaitingOn } from '@/data/workflow'
 import { useUi } from '@/shared/ui/UiProvider'
 import { checkedBy, hereOf, stageNameOf } from './orderView'
 
@@ -26,6 +27,7 @@ export interface StepInput {
   delivery?: string
   code?: string
   reason?: string
+  waitingOn?: WaitingOn | null
 }
 
 const DONE: Partial<Record<StepKey, string>> = {
@@ -80,7 +82,7 @@ export function useStepRun(o: EditedOrder, stage: string | null) {
     if (!srv) return null
     const onward = moveTargets(srv, Object.values(statusDetail))[0]
     const forward = onward ? statusKey(onward) : ''
-    const go = async (to: string, reason = '', note = '', delivery = '') => (await writes.move(o, to, reason, note, delivery)).failure?.message ?? null
+    const go = async (to: string, reason = '', note = '', delivery = '', on?: WaitingOn) => (await writes.move(o, to, reason, note, delivery, on)).failure?.message ?? null
     const at = stage ?? hereOf(srv)
     if (key === 'start') return (await writes.start(o, at)).failure?.message ?? null
     if (key === 'pause') return (await writes.pause(o, at)).failure?.message ?? null
@@ -91,12 +93,12 @@ export function useStepRun(o: EditedOrder, stage: string | null) {
     if (key === 'rate-pass' && checked) {
       if (!forward) return nowhere
       const s = i.score ?? 0
-      const refused = await rate(srv.uuid, { stage: checked, accuracy: s, completeness: s, format: s, ...(i.defect?.trim() ? { note: i.defect.trim() } : {}) })
+      const refused = await rate(srv.uuid, { stage: checked, score: s, ...(i.defect?.trim() ? { note: i.defect.trim() } : {}) })
       return refused ?? go(forward, '', i.note ?? '')
     }
     if (key === 'send-back' && checked) return go(statusKey(checked), i.reason ?? '')
     if ((key === 'wait' || key === 'move-to') && i.code === 'canceled') return (await writes.cancel(o, i.reason ?? '', '')).failure?.message ?? null
-    if ((key === 'wait' || key === 'move-to') && i.code) return go(statusKey(i.code), i.reason ?? '')
+    if ((key === 'wait' || key === 'move-to') && i.code) return go(statusKey(i.code), i.reason ?? '', '', '', i.waitingOn ?? undefined)
     if (key === 'resume' && srv.resume) return go(statusKey(srv.resume), i.reason ?? '')
     return null
   }

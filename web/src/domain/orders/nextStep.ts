@@ -2,11 +2,10 @@ import type { Order, ServerStage } from '@/data/types'
 import { TZ, fmtDT, iso, pad, spanText } from '@/shared/lib/format'
 import { istClock, zoneLabel, zoneOffset } from '@/shared/lib/ist'
 import { rateChance } from '@/domain/quality/quality.map'
-import { SCALE, type WaitGrid } from '@/data/workflow'
+import { SCALE, type StageCode as Stage, type WaitGrid } from '@/data/workflow'
 import { currentWorkflow, waitsAt, type WaitingStatus } from '@/domain/company/workflow'
 import { stageOfStatus, workChoice } from './orderMoves'
 
-type Stage = 'search' | 'search_qc' | 'typing' | 'typing_qc' | 'rts'
 type StepKind = 'work' | 'rate' | 'deliver' | 'lead' | 'waiting' | 'view' | 'sent' | 'cancelled'
 type StepAction = {
   key: 'start' | 'pause' | 'finish' | 'rate-pass' | 'send-back' | 'wait' | 'resume' | 'upload' | 'mark-sent' | 'move-on' | 'move-to' | 'assign' | 'reopen'

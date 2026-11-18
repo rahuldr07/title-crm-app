@@ -93,6 +93,7 @@ export function orderFrom(w: WireOrder, look: Lookups): Order {
     cancelNote: w.cancel_note,
     reopenReason: w.reopen_reason,
     reopenNote: w.reopen_note,
+    waiting: w.waiting ? { reason: w.waiting.reason, by: w.waiting.set_by_name, at: etWall(w.waiting.started_at) } : null,
   }
   const order: Order = {
     id: w.number,

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { orderAsEdited, orderById } from '@/domain/orders/orders'
 import { finishStage, setAssignments, setOrderField } from '@/domain/orders/orderWrites'
-import { SCALE } from '@/data/workflow'
 import { seedEntry } from '@/domain/quality/quality.map'
 import { markRated, rateRefusal, ratedForSending, ratedStagesOf, sendingRefusal, sessionQcEntries } from '@/domain/orders/ratings'
 import { ORDERS } from '@/data/production'
@@ -110,6 +109,6 @@ describe('ratings made here', () => {
       defect: true,
       note: 'Missed the second mortgage',
     })
-    expect(seedEntry(must(entry, 'a session entry'), SCALE)).toMatchObject({ score: 3, crit: 'MIS' })
+    expect(seedEntry(must(entry, 'a session entry'))).toMatchObject({ score: 3 })
   })
 })

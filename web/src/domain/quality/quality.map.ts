@@ -1,6 +1,6 @@
 import type { ServerOrder } from '@/data/types'
 import type { LoggedQc, QcEntry } from '@/data/quality'
-import type { RatedStage, RatingBody, WireEntry, WireRating, Window } from './quality.api'
+import type { RatedStage, WireEntry, Window } from './quality.api'
 import { iso } from '@/shared/lib/format'
 import type { Span } from '@/shared/lib/range'
 
@@ -54,10 +54,7 @@ export function scoreText(v: number | null, scale: readonly string[]): string {
   return `${shown} ${scoreWord(Number(shown), scale)}`.trim()
 }
 
-export function seedEntry(r: LoggedQc, scale: readonly string[]): QcEntry {
-  const score = scoreOf(r)
-  return { ...r, score, crit: score < 5 ? scoreWord(score, scale) : null }
-}
+export const seedEntry = (r: LoggedQc): QcEntry => ({ ...r, score: scoreOf(r) })
 
 export const rateText = (v: number | null): string => (v === null ? '—' : `${v.toFixed(v % 1 === 0 ? 0 : 1)}%`)
 
@@ -87,43 +84,6 @@ export const entryFrom = (w: WireEntry): Entry => ({
   defect: w.defect,
   note: w.note,
   at: new Date(w.rated_at),
-})
-
-export interface Draft {
-  accuracy: string
-  completeness: string
-  format: string
-  note: string
-}
-
-export const EMPTY_DRAFT: Draft = { accuracy: '', completeness: '', format: '', note: '' }
-
-const SCORE = /^[1-5]$/
-
-export function draftProblem(d: Draft): string | null {
-  const missing = (['accuracy', 'completeness', 'format'] as const).filter((k) => !SCORE.test(d[k]))
-  if (missing.length) return `Score ${missing.join(', ')} from 1 to 5 first.`
-  return null
-}
-
-export const draftBody = (stage: RatedStage, d: Draft): RatingBody => ({
-  stage,
-  accuracy: Number(d.accuracy),
-  completeness: Number(d.completeness),
-  format: Number(d.format),
-  ...(d.note.trim() ? { note: d.note.trim() } : {}),
-})
-
-export const isDefectDraft = (d: Draft, threshold: number): boolean => {
-  const scores = [d.accuracy, d.completeness, d.format]
-  return scores.every((s) => SCORE.test(s)) && Math.min(...scores.map(Number)) <= threshold
-}
-
-export const draftFrom = (r: WireRating): Draft => ({
-  accuracy: String(r.accuracy),
-  completeness: String(r.completeness),
-  format: String(r.format),
-  note: r.note ?? '',
 })
 
 export interface Chance {

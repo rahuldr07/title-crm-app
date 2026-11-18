@@ -4,7 +4,7 @@ import type { OrderStatus } from '@/data/types'
 import { pausesClock } from '@/domain/assignment/sla'
 import { statusKey } from '@/domain/clients/clients.map'
 import { useStoreSlice } from '@/shared/lib/store'
-import { companyStore } from './companyStore'
+import { companyStore, seededStatusName } from './companyStore'
 import { currentStatuses, statusName, useStatuses, type StatusRow } from './statuses'
 
 export type WaitingStatus = { code: string; name: string; needsReason: boolean; pausesClock: boolean; waitingOn: WaitingOn | null; retired: boolean }
@@ -12,14 +12,18 @@ export type Workflow = { version: number; statuses: readonly WaitingStatus[]; wa
 
 const seedWorkflow = (statuses: readonly StatusRow[]): Workflow => ({
   version: 1,
-  statuses: Object.entries(WAITING_ON).map(([code, waitingOn]) => ({
-    code,
-    name: statusName(statusKey(code), statuses),
-    needsReason: true,
-    pausesClock: pausesClock(statusKey(code) as OrderStatus),
-    waitingOn,
-    retired: false,
-  })),
+  statuses: Object.entries(WAITING_ON).map(([code, waitingOn]) => {
+    const key = statusKey(code)
+    const kept = statuses.some(([k]) => k === key)
+    return {
+      code,
+      name: kept ? statusName(key, statuses) : (seededStatusName(key) ?? code),
+      needsReason: true,
+      pausesClock: pausesClock(key as OrderStatus),
+      waitingOn,
+      retired: !kept,
+    }
+  }),
   waits: WAITS,
   access: STAGE_ACCESS,
   scale: SCALE,

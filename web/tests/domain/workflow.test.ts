@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { currentWorkflow, waitsAt, worksOf, type Workflow } from '@/domain/company/workflow'
 import { workflowFrom } from '@/domain/company/workflow.map'
-import type { WireWorkflow } from '@/domain/company/workflow.api'
+import { WorkflowOut, type WireWorkflow } from '@/domain/company/workflow.api'
+import { removeStatus } from '@/domain/company/statuses'
 import { nextStep } from '@/domain/orders/nextStep'
 import { SATHYA, orderAt, viewer, NOW } from './stepOrder'
 
@@ -85,5 +86,20 @@ describe('the workflow reader', () => {
     const wf = retire(currentWorkflow(), 'eff_date')
     const codes = nextStep(o, viewer(SATHYA), NOW, { waits: wf.waits, statuses: wf.statuses }).actions.find((a) => a.key === 'wait')?.codes
     expect(codes).toEqual(['doc_req', 'hold', 'fee_approval', 'clarification'])
+  })
+
+  it('the schema reads a status with no waiting-on and a retired one', () => {
+    const wire = { ...WIRE, statuses: [{ ...status('u9', 'eff_date', 'Eff Date', 'county'), waiting_on: null, retired: true }] }
+    const parsed = WorkflowOut.parse(wire)
+    expect(parsed.statuses[0]).toMatchObject({ waiting_on: null, retired: true })
+    expect(workflowFrom(parsed).statuses[0]).toMatchObject({ waitingOn: null, retired: true })
+    expect(() => WorkflowOut.parse({ ...WIRE, scale: undefined })).toThrow()
+  })
+
+  it('a status removed in Company is retired on the seed and keeps its name', () => {
+    expect(removeStatus({ id: 'hw', r: 'admin' }, 'docreq')).toBeNull()
+    const wf = currentWorkflow()
+    expect(wf.statuses.find((s) => s.code === 'doc_req')).toMatchObject({ name: 'Doc Req', retired: true })
+    expect(waitsAt(wf, 'search', HOLDER)).not.toContain('doc_req')
   })
 })

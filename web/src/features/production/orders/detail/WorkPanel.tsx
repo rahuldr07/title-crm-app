@@ -12,12 +12,14 @@ import { WorkButton } from '@/shared/ui/WorkButton'
 import { blockedBy } from '@/shared/lib/buttonProps'
 import { focusPart, focusSoon } from './focusPart'
 import type { MoveChoice } from './orderView'
-import { DeliveryInput, ReasonForm, ScoreInput, WAIT_HINT, type Delivery, type Score } from './StepForms'
+import type { WaitingStatus } from '@/domain/company/workflow'
+import type { WaitingOn } from '@/data/workflow'
+import { DeliveryInput, ReasonForm, ScoreInput, WAIT_HINT, type Delivery, type ReasonAsk, type Score } from './StepForms'
 import { useStepRun, type StepKey } from './useStepRun'
 import { WaitingBand, type WaitFacts } from './WaitingBand'
 
 type Action = NextStep['actions'][number]
-type Asking = { key: StepKey; code?: string; label: string; verb: string }
+type Asking = { key: StepKey; code?: string; label: string; verb: string; ask?: ReasonAsk }
 
 interface Props {
   o: EditedOrder
@@ -28,6 +30,7 @@ interface Props {
   worker: string | null
   next: { title: string; who: string | null } | null
   choices: MoveChoice[]
+  waits: readonly WaitingStatus[]
   wait: WaitFacts | null
   onAssign: () => void
   onReopen: () => void
@@ -38,7 +41,7 @@ const HOLDS = new Set(['work', 'rate', 'deliver'])
 const PASSES = new Set<StepKey>(['finish', 'rate-pass', 'mark-sent'])
 const EYEBROW: Partial<Record<NextStep['kind'], string>> = { lead: 'Where it is', view: 'Where it is', sent: 'Closed', cancelled: 'Closed' }
 
-export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choices, wait, onAssign, onReopen, onPassed }: Props) {
+export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choices, waits, wait, onAssign, onReopen, onPassed }: Props) {
   const { run, busy, waitName } = useStepRun(o, step.stage)
   const [note, setNote] = useState('')
   const [score, setScore] = useState<Score | ''>('')
@@ -54,7 +57,7 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
   const rest = shown.filter((a) => a !== primary)
   const passes = step.actions.some((a) => a.key === 'finish' || a.key === 'rate-pass')
 
-  const go = async (key: StepKey, extra: { code?: string; reason?: string } = {}) => {
+  const go = async (key: StepKey, extra: { code?: string; reason?: string; waitingOn?: WaitingOn | null } = {}) => {
     if (key === 'assign') return onAssign()
     if (key === 'reopen') return onReopen()
     if (busy) return
@@ -83,14 +86,19 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
     setAsking(a)
   }
 
+  const asksOf = (code: string): ReasonAsk => {
+    const s = waits.find((w) => w.code === code)
+    return { optional: !!s && !s.needsReason, ...(server && s ? { waitingOn: s.waitingOn } : {}) }
+  }
+
   const menu = (a: Action): RowAction[] =>
     a.key === 'wait'
-      ? (a.codes ?? []).map((c) => ({ label: waitName(c), ...(WAIT_HINT[c] ? { hint: WAIT_HINT[c] } : {}), onSelect: () => ask({ key: 'wait', code: c, label: `Why it goes to ${waitName(c)}`, verb: `Move to ${waitName(c)}` }) }))
+      ? (a.codes ?? []).map((c) => ({ label: waitName(c), ...(WAIT_HINT[c] ? { hint: WAIT_HINT[c] } : {}), onSelect: () => ask({ key: 'wait', code: c, label: `Why it goes to ${waitName(c)}`, verb: `Move to ${waitName(c)}`, ask: asksOf(c) }) }))
       : choices.map((c) => {
           const name = c.group === 'Back' ? title(c.code) : c.code === 'canceled' ? 'Cancel the order' : waitName(c.code)
           return c.group === 'Back'
             ? { group: c.group, label: name, onSelect: () => void go('move-to', { code: c.code }) }
-            : { group: c.group, label: name, danger: c.code === 'canceled', ...(WAIT_HINT[c.code] ? { hint: WAIT_HINT[c.code] } : {}), onSelect: () => ask({ key: 'move-to', code: c.code, label: c.code === 'canceled' ? 'Why it is cancelled' : `Why it goes to ${name}`, verb: c.code === 'canceled' ? 'Cancel the order' : `Move to ${name}` }) }
+            : { group: c.group, label: name, danger: c.code === 'canceled', ...(WAIT_HINT[c.code] ? { hint: WAIT_HINT[c.code] } : {}), onSelect: () => ask({ key: 'move-to', code: c.code, label: c.code === 'canceled' ? 'Why it is cancelled' : `Why it goes to ${name}`, verb: c.code === 'canceled' ? 'Cancel the order' : `Move to ${name}`, ...(c.code === 'canceled' ? {} : { ask: asksOf(c.code) }) }) }
         })
 
   const button = (a: Action, lead: boolean) => {
@@ -142,10 +150,10 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
               {shown.length ? actions : null}
             </>
           )}
-          {asking ? <ReasonForm key={asking.verb} label={asking.label} verb={asking.verb} busy={busy} onCancel={() => {
+          {asking ? <ReasonForm key={asking.verb} label={asking.label} verb={asking.verb} busy={busy} {...(asking.ask ? { ask: asking.ask } : {})} onCancel={() => {
             setAsking(null)
             focusSoon('work')
-          }} onSend={(reason) => void go(asking.key, { reason, ...(asking.code ? { code: asking.code } : {}) })} /> : null}
+          }} onSend={(reason, waitingOn) => void go(asking.key, { reason, waitingOn, ...(asking.code ? { code: asking.code } : {}) })} /> : null}
           <Fault text={fault} />
         </div>
       </CardBody>

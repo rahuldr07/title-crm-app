@@ -7,7 +7,8 @@ import { useStageName } from '@/domain/company/naming'
 import { statusName, useStatuses } from '@/domain/company/statuses'
 import { countyName, useCoverage } from '@/domain/counties/counties'
 import { sumMoney } from '@/domain/invoices/invoices.map'
-import { SCALE, WAITS } from '@/data/workflow'
+import { useDepartments } from '@/domain/company/departments'
+import { useWorkflow, worksOf } from '@/domain/company/workflow'
 import { nextStep, type StepContext } from '@/domain/orders/nextStep'
 import { allowedTargets } from '@/domain/orders/orderMoves'
 import { orderRefusal } from '@/domain/orders/orderBook'
@@ -20,13 +21,14 @@ import { useOrderPage } from '@/domain/orders/useOrderPage'
 import { useOrderDetail } from '@/domain/orders/useOrdersServer'
 import { accountName } from '@/domain/people/accountName'
 import { useStaff, whoName } from '@/domain/people/roster'
+import { departmentIds } from '@/domain/people/useStaffServer'
 import { useQcRules } from '@/domain/quality/qcRules'
 import { useOrderRatings, useQualitySettings } from '@/domain/quality/useQualityServer'
 import { now, wallNow } from '@/shared/lib/clock'
 import { money, r2 } from '@/shared/lib/format'
 import { eventKind, type FeedCost, type FeedEvent, type FeedNote } from './activityFeed'
 import { costTotalOf, historyRows } from './orderDetail'
-import { WAIT_CODES, checkedBy, feedEvents, hereOf, moveChoices, railSteps, seedCaps, seedCosts, seedNotes, seedRated, seedServer, seedStep, serverRated, stageNameOf } from './orderView'
+import { checkedBy, feedEvents, hereOf, moveChoices, railSteps, seedCaps, seedCosts, seedNotes, seedRated, seedServer, seedStep, serverRated, stageNameOf } from './orderView'
 
 const DEFECT_AT = 3
 
@@ -47,6 +49,8 @@ export function useOrderView(base: Order) {
   const qcRules = useQcRules()
   const quality = useQualitySettings()
   const { statusDetail } = useBook()
+  const wf = useWorkflow()
+  const depts = useDepartments()
   const w = workingOn(base.id)
   const o = orderAsEdited(base, w)
   const real = o.srv
@@ -61,11 +65,15 @@ export function useOrderView(base: Order) {
   const title = (key: string) => stageName(stageNameOf(key))
   const waitName = (code: string) => statusName(statusKey(code), statuses)
   const names = new Map(srv.stages.flatMap((s) => [s.assignee, s.finishedBy]).filter((id): id is string => !!id).map((id) => [id, id === myId && real ? (account?.name ?? name(id)) : name(id)]))
+  const person = staff.find((p) => (real ? !!myId && p.srv?.accountId === myId : p.id === myId))
+  const departments = real ? departmentIds(person?.dep ?? []) : depts.filter((d) => person?.dep.includes(d.n)).map((d) => d.id)
   const ctx: StepContext = {
     names,
-    waits: WAITS,
+    waits: wf.waits,
+    statuses: wf.statuses,
+    works: worksOf(wf, departments),
     rated,
-    scale: SCALE,
+    scale: wf.scale,
     ratingRequired: real ? !!quality.required : (qcRules.find((r) => r.k === 'mand')?.on ?? false),
   }
   const caps = real ? new Set(account?.capabilities ?? []) : seedCaps(can)
@@ -76,7 +84,7 @@ export function useOrderView(base: Order) {
   const checked = checkedBy(step.stage)
   const workerId = checked ? srv.stages.find((s) => s.stage === checked)?.finishedBy : null
 
-  const waiting = WAIT_CODES.map(waitName)
+  const waiting = wf.statuses.map((s) => s.name)
   const events: FeedEvent[] = real ? feedEvents(detail.history ?? []) : feedEvents(historyRows(base, w.events))
   const notes: FeedNote[] = real ? page.notes.map((n) => ({ id: n.id, at: etWall(n.created_at), by: name(n.author_id), text: n.body, mine: !!myId && n.author_id === myId })) : seedNotes(w.notes)
   const costs: FeedCost[] = real
@@ -90,7 +98,7 @@ export function useOrderView(base: Order) {
         ? { fee: usd(real.feeText), sum: usd(sumMoney([real.feeText, ...(page.costs ?? []).map((c) => c.amount)])) }
         : null
       : { fee: money(o.fee), sum: money(r2(o.fee + costTotalOf(w.costs))) }
-  const told = waitFactsOf(events, waiting)
+  const told = real?.waiting ?? waitFactsOf(events, waiting)
   const here = hereOf(srv)
   const holder = srv.stages.find((s) => s.stage === here)?.assignee
   const allowed = real
@@ -144,7 +152,8 @@ export function useOrderView(base: Order) {
     title,
     waitName,
     rail: railSteps({ srv, me: myId, title, waitName, rated, now: real ? wallNow() : now() }),
-    choices: moveChoices(srv, allowed),
+    choices: moveChoices(srv, allowed.filter((c) => !wf.statuses.some((s) => s.retired && s.code === c))),
+    waits: wf.statuses,
     worker: workerId ? (names.get(workerId) ?? name(workerId)) : null,
     next: after ? { title: title(after.stage), who: after.assignee ? (names.get(after.assignee) ?? name(after.assignee)) : null } : null,
     wait: { reason: told.reason, by: told.by, at: told.at, backTo: `${title(here)}${holder ? `, ${names.get(holder) ?? name(holder)}` : ''}` },
@@ -154,7 +163,7 @@ export function useOrderView(base: Order) {
     facts,
     county,
     place: o.co ? `${countyName(o.co, o.st)}, ${o.st}` : o.st,
-    scale: SCALE,
+    scale: wf.scale,
     defectAt: real ? quality.defectAt : DEFECT_AT,
     pricing: can('pricing'),
   }

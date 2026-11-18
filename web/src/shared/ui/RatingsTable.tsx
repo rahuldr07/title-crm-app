@@ -19,32 +19,26 @@ export function RatingMarks({ x }: { x: QcEntry }) {
 
 export function RatingsTable({
   rows,
-  legend,
   highlightDefectsOnly,
   loading = false,
 }: {
   rows: QcEntry[]
-  legend?: boolean | undefined
   highlightDefectsOnly?: boolean | undefined
   loading?: boolean
 }) {
   const stageName = useStageName()
-  const [date, order, stage, marks, by] = legend
-    ? ([110, 140, 130, 140, 150] as const)
-    : ([105, 150, 130, 140, 140] as const)
-
   return (
     <DataTable
       noun="ratings"
       loading={loading}
-      min={legend ? 1000 : 920}
+      min={920}
       cols={[
-        { l: 'Date', w: date, f: 0 },
-        { l: 'Order', w: order, f: 0 },
-        { l: 'Stage', w: stage, f: 0 },
-        { l: 'Score', w: marks, f: 0 },
+        { l: 'Date', w: 105, f: 0 },
+        { l: 'Order', w: 150, f: 0 },
+        { l: 'Stage', w: 130, f: 0 },
+        { l: 'Score', w: 140, f: 0 },
         { l: 'What the rater said' },
-        { l: 'Rated by', w: by, f: 0 },
+        { l: 'Rated by', w: 140, f: 0 },
       ]}
       rows={[...rows]
         .sort((a, b) => b.d.getTime() - a.d.getTime())

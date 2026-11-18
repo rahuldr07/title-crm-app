@@ -4,6 +4,8 @@ import { curStageOf } from '@/domain/assignment/sla'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useStageName } from '@/domain/company/naming'
 import { statusName, useStatuses } from '@/domain/company/statuses'
+import { useWorkflow } from '@/domain/company/workflow'
+import { statusKey } from '@/domain/clients/clients.map'
 import { orderAsEdited, orderById, type OrderActor } from '@/domain/orders/orders'
 import { setOrderField } from '@/domain/orders/orderWrites'
 import { deliveryOf, dueMeta, isOpen, standingOf } from '@/domain/orders/orderState'
@@ -56,7 +58,8 @@ export function OrdersBoard({ orders, onOpen }: { orders: readonly Order[]; onOp
   const statuses = useStatuses()
   const stageName = useStageName()
   const open = orders.filter(isOpen)
-  const columns = boardColumns(statuses, open.map((o) => o.stt))
+  const retired = useWorkflow().statuses.flatMap((s) => (s.retired ? [statusKey(s.code)] : []))
+  const columns = boardColumns(statuses, open.map((o) => o.stt), retired)
   return (
     <Kanban
       label="Orders by stage, scrolls sideways"

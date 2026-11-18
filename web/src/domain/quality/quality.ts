@@ -125,7 +125,7 @@ export function ratedPeople(rows: QcEntry[], tw: StageWorkResult): RatedPerson[]
 
 export function reasonCounts(rated: readonly QcEntry[]): [string, number][] {
   const reasons: Record<string, number> = {}
-  for (const x of rated) if (x.crit && x.note) reasons[x.note] = (reasons[x.note] ?? 0) + 1
+  for (const x of rated) if (x.score < 5 && x.note) reasons[x.note] = (reasons[x.note] ?? 0) + 1
   return Object.entries(reasons).sort((a, b) => b[1] - a[1])
 }
 
@@ -153,16 +153,6 @@ export function scoreBand(avg: number): ScoreBand {
   if (avg >= 4) return { pct, label: 'Room to improve', tone: 'warn', chip: 'r' }
   return { pct, label: 'Needs attention', tone: 'bad', chip: 'd' }
 }
-
-export const QC_CRITERIA: [
-  name: string,
-  field: keyof Pick<QcEntry, 'acc' | 'comp' | 'fmt'>,
-  question: string,
-][] = [
-  ['Accuracy', 'acc', 'Do the typed values match the instrument?'],
-  ['Completeness', 'comp', 'Is every required section present?'],
-  ['Formatting', 'fmt', 'Dates, names, money and recording references to the client format'],
-]
 
 export interface QcRule {
   k: string

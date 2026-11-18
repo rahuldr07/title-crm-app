@@ -204,6 +204,7 @@ function OrderView({ base }: { base: Order }) {
             worker={v.worker}
             next={v.next}
             choices={v.choices}
+            waits={v.waits}
             wait={{ reason: v.wait.reason, setBy: v.wait.by ? `${v.wait.by}${v.wait.at ? ` · ${whenIst(v.wait.at)}` : ''}` : null, backTo: v.wait.backTo }}
             onAssign={() => v.step.stage && pickStage(v.step.stage)}
             onReopen={server.openReopen}

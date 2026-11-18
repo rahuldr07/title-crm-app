@@ -50,6 +50,13 @@ describe('moving an order on the board', () => {
     expect(boardColumns(rows, ['hold']).map(([k]) => k)).toEqual(['search', 'hold'])
   })
 
+  it('a retired status has no lane', () => {
+    const rows = [['search', ['Search', '']], ['hold', ['Hold', '']], ['docreq', ['Doc Req', '']]] as never
+    const columns = boardColumns(rows, ['hold', 'docreq'], ['docreq'])
+    expect(columns.map(([k]) => k)).toEqual(['search', 'hold'])
+    expect(boardLanes(columns).find((l) => l.key === 'waiting')?.columns).toEqual(['hold'])
+  })
+
   it('lays the board in two lanes, folding WIP into Search and Upload into RTS', () => {
     const rows = [['search', ['Search', '']], ['wip', ['WIP', '']], ['rts', ['RTS', '']], ['upload', ['Upload', '']], ['hold', ['Hold', '']]] as never
     expect(boardLanes(rows).map((l) => [l.key, l.columns])).toEqual([['work', ['search', 'rts']], ['waiting', ['hold']]])

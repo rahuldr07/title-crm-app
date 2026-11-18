@@ -15,7 +15,7 @@ import { useStore } from '@/shared/lib/store'
 import { persistedStore } from '@/shared/lib/persisted'
 import { can, refusal, type Actor } from '@/domain/auth/permissions'
 import { currentOrderBook, findServerOrder, useOrderBook } from './orderBook'
-import { QC_CRITERIA, QC_SCALE } from '@/domain/quality/quality'
+import { QC_SCALE } from '@/domain/quality/quality'
 import type { Assignments, Order, OrderStatus, Person } from '@/data/types'
 
 interface OrderCost {
@@ -57,11 +57,11 @@ export interface OrderEvent {
   stage?: string
 }
 
-type QcField = (typeof QC_CRITERIA)[number][1]
+const QC_FIELDS = ['acc', 'comp', 'fmt'] as const
 
 export interface StageRating {
   who: string
-  scores: Partial<Record<QcField, number>>
+  scores: Partial<Record<(typeof QC_FIELDS)[number], number>>
   comment: string
 }
 
@@ -309,9 +309,9 @@ export function partiesOf(o: Order, w: Working = workingOn(o.id)): OrderParties 
 const ON_SCALE = new Set(QC_SCALE.map(([score]) => score))
 
 export const ratingComplete = (r: StageRating | undefined): boolean =>
-  !!r && QC_CRITERIA.every(([, f]) => ON_SCALE.has(r.scores[f] ?? 0))
+  !!r && QC_FIELDS.every((f) => ON_SCALE.has(r.scores[f] ?? 0))
 
 export const ratingAverage = (r: StageRating): number =>
-  QC_CRITERIA.reduce((a, [, f]) => a + (r.scores[f] ?? 0), 0) / QC_CRITERIA.length
+  QC_FIELDS.reduce((a, f) => a + (r.scores[f] ?? 0), 0) / QC_FIELDS.length
 
 export const ratingsOf = (id: string): Record<string, StoredRating> => workingOn(id).ratings ?? {}

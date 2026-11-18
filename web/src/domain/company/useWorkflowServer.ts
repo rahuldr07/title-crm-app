@@ -5,7 +5,7 @@ import { companyStore } from './companyStore'
 import { fetchWorkflow } from './workflow.api'
 import { workflowFrom } from './workflow.map'
 
-const WORKFLOW_KEY = ['workflow']
+export const WORKFLOW_KEY = ['workflow']
 
 const holdWorkflow = (workflow: ReturnType<typeof workflowFrom> | undefined): void => {
   if (companyStore.get().workflow === workflow) return

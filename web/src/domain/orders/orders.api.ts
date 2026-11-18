@@ -1,5 +1,6 @@
 import { z } from 'zod/mini'
 import { http } from '@/shared/lib/http/client'
+import type { WaitingOn } from '@/data/workflow'
 
 const Stage = z.object({
   stage: z.string(),
@@ -23,6 +24,16 @@ const Event = z.object({
   data: z.record(z.string(), z.unknown()),
   actor_id: z.nullable(z.string()),
   occurred_at: z.string(),
+})
+
+const Wait = z.object({
+  status: z.string(),
+  from_status: z.string(),
+  waiting_on: z.nullable(z.enum(['client', 'county', 'lead'])),
+  reason: z.nullable(z.string()),
+  started_at: z.string(),
+  set_by_id: z.nullable(z.string()),
+  set_by_name: z.nullable(z.string()),
 })
 
 const Order = z.object({
@@ -61,6 +72,7 @@ const Order = z.object({
   reopen_note: z.nullable(z.string()),
   lock_version: z.number(),
   stages: z.array(Stage),
+  waiting: z.optional(z.nullable(Wait)),
 })
 
 const Note = z.object({
@@ -141,7 +153,7 @@ export interface Seen {
   lock_version: number
 }
 
-export const moveOrder = (id: string, body: Seen & { to: string; reason?: string; note?: string; delivery_method?: string }) =>
+export const moveOrder = (id: string, body: Seen & { to: string; reason?: string; note?: string; delivery_method?: string; waiting_on?: WaitingOn }) =>
   http.post(`/orders/${id}/move`, body, { schema: Order })
 
 export const cancelOrder = (id: string, body: Seen & { reason: string; note?: string }) =>

@@ -134,13 +134,13 @@ export function QcStaffDetail({
               {Math.abs(gap) < 0.05
                 ? 'Indistinguishable from everyone else'
                 : gap < 0
-                  ? `${Math.abs(gap).toFixed(1)} below the team average`
-                  : `${gap.toFixed(1)} above the team average`}
+                  ? `${Math.abs(gap).toFixed(2)} below the team average`
+                  : `${gap.toFixed(2)} above the team average`}
             </>
           }
           bottom={0}
         >
-          {me.o.toFixed(1)} against {averageText(teamAvg)} across everyone.{' '}
+          {me.o.toFixed(2)} against {teamAvg === null ? '—' : teamAvg.toFixed(2)} across everyone.{' '}
           {Math.abs(gap) < 0.15
             ? 'On a scale where almost every mark is a 5, a gap this small is noise — read the reasons below, not the number.'
             : gap < 0
@@ -264,7 +264,7 @@ export function QcStaffDetail({
       {t ? <QcStaffBudget t={t} /> : null}
 
       <SectionHead>Every rating in range</SectionHead>
-      <RatingsTable rows={mine} legend highlightDefectsOnly />
+      <RatingsTable rows={mine} highlightDefectsOnly />
         </>
       )}
     </>

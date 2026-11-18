@@ -1,23 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import {
-  EMPTY_DRAFT,
   combine,
-  draftBody,
-  draftFrom,
-  draftProblem,
   entryFrom,
   figuresFrom,
-  isDefectDraft,
   rateChance,
   rateText,
   scoreOf,
   scoreText,
+  scoreWord,
   seedEntry,
   windowFor,
 } from '@/domain/quality/quality.map'
 import { setClock } from './clock'
 import { windowOf } from '@/domain/quality/qualityView'
-import type { WireEntry, WireRating } from '@/domain/quality/quality.api'
+import type { WireEntry } from '@/domain/quality/quality.api'
 import type { ServerOrder, ServerStage } from '@/data/types'
 import type { LoggedQc } from '@/data/quality'
 import { SCALE } from '@/data/workflow'
@@ -57,10 +53,16 @@ describe('scoreOf', () => {
   it('scoreOf prefers the server score', () => {
     expect(scoreOf({ score: 4, acc: 2, comp: 5, fmt: 5 })).toBe(4)
   })
-  it('marks an old seed rating below 5 with the word of its score, not a criterion', () => {
+  it('scores an old seed rating as the least of its three criteria', () => {
     const r = { acc: 5, comp: 3, fmt: 4 } as LoggedQc
-    expect(seedEntry(r, SCALE)).toMatchObject({ score: 3, crit: 'MIS' })
-    expect(seedEntry({ ...r, comp: 5, fmt: 5 }, SCALE)).toMatchObject({ score: 5, crit: null })
+    expect(seedEntry(r).score).toBe(3)
+    expect(seedEntry({ ...r, comp: 5, fmt: 5 }).score).toBe(5)
+  })
+  it('scoreWord gives nothing outside 1 to 5 and rounds between', () => {
+    expect(scoreWord(0, SCALE)).toBe('')
+    expect(scoreWord(6, SCALE)).toBe('')
+    expect(scoreWord(3.4, SCALE)).toBe('MIS')
+    expect(scoreWord(4.5, SCALE)).toBe('Good')
   })
 })
 
@@ -68,29 +70,6 @@ describe('entryFrom', () => {
   it('maps a rating entry with its one score', () => {
     const w: WireEntry = { id: 'e', order_id: 'o', order_number: 'ORD-7', client_id: 'c', stage: 'typing', rated_id: 'p', rater_id: 'q', score: 3, defect: true, note: null, rated_at: '2026-08-03T10:00:00Z' }
     expect(entryFrom(w)).toMatchObject({ order: 'ORD-7', score: 3, defect: true, ratedId: 'p', raterId: 'q' })
-  })
-})
-
-describe('the rating form', () => {
-  it('asks for all three scores before anything is sent', () => {
-    expect(draftProblem(EMPTY_DRAFT)).toMatch(/accuracy, completeness, format/)
-    expect(draftProblem({ ...EMPTY_DRAFT, accuracy: '5', completeness: '4' })).toMatch(/format/)
-    expect(draftProblem({ accuracy: '5', completeness: '4', format: '6', note: '' })).toMatch(/format/)
-    expect(draftProblem({ accuracy: '5', completeness: '4', format: '1', note: '' })).toBeNull()
-  })
-  it('builds the body, leaving a blank note out', () => {
-    expect(draftBody('search', { accuracy: '5', completeness: '4', format: '3', note: '  ' })).toEqual({ stage: 'search', accuracy: 5, completeness: 4, format: 3 })
-    expect(draftBody('typing', { accuracy: '2', completeness: '4', format: '3', note: ' Book/Page ' }).note).toBe('Book/Page')
-  })
-  it('flags a defect at the company threshold and only when every score is set', () => {
-    const d = { accuracy: '3', completeness: '5', format: '5', note: '' }
-    expect(isDefectDraft(d, 3)).toBe(true)
-    expect(isDefectDraft(d, 2)).toBe(false)
-    expect(isDefectDraft({ ...d, format: '' }, 3)).toBe(false)
-  })
-  it('fills the form from an existing rating for a revision', () => {
-    const r = { accuracy: 4, completeness: 5, format: 3, note: 'ok' } as WireRating
-    expect(draftFrom(r)).toEqual({ accuracy: '4', completeness: '5', format: '3', note: 'ok' })
   })
 })
 

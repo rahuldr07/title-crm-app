@@ -3,6 +3,7 @@ import { Btn } from '@/shared/ui/Button'
 import { Input, Textarea } from '@/shared/ui/Controls'
 import { Seg } from '@/shared/ui/Tabs'
 import { blockedBy } from '@/shared/lib/buttonProps'
+import type { WaitingOn } from '@/data/workflow'
 
 export const WAIT_HINT: Readonly<Record<string, string>> = {
   hold: 'Anything else; say until when if you know',
@@ -12,13 +13,46 @@ export const WAIT_HINT: Readonly<Record<string, string>> = {
   clarification: 'The order itself is unclear: a name, the address, the scope',
 }
 
-export function ReasonForm({ label, verb, busy, onSend, onCancel }: { label: string; verb: string; busy: boolean; onSend: (reason: string) => void; onCancel: () => void }) {
+const WAITS_ON: readonly (readonly [WaitingOn, string])[] = [
+  ['client', 'The client'],
+  ['county', 'The county'],
+  ['lead', 'A lead'],
+]
+
+export interface ReasonAsk {
+  optional?: boolean
+  waitingOn?: WaitingOn | null
+}
+
+export function ReasonForm({
+  label,
+  verb,
+  busy,
+  ask = {},
+  onSend,
+  onCancel,
+}: {
+  label: string
+  verb: string
+  busy: boolean
+  ask?: ReasonAsk
+  onSend: (reason: string, on: WaitingOn | null) => void
+  onCancel: () => void
+}) {
   const [reason, setReason] = useState('')
+  const [on, setOn] = useState<WaitingOn | ''>(ask.waitingOn ?? '')
+  const shown = ask.optional ? `${label}, optional` : label
   return (
     <div className="grid gap-3 rounded-lg border border-border p-4">
-      <Textarea label={label} rows={2} autoFocus placeholder={label} value={reason} onChange={(e) => setReason(e.target.value)} />
+      <Textarea label={shown} rows={2} autoFocus placeholder={shown} value={reason} onChange={(e) => setReason(e.target.value)} />
+      {ask.waitingOn !== undefined ? (
+        <div className="grid gap-1.5">
+          <span className="text-13 font-semibold">Waits on</span>
+          <Seg label="Waits on" options={WAITS_ON} value={on} onChange={setOn} />
+        </div>
+      ) : null}
       <div className="flex flex-wrap gap-2">
-        <Btn busy={busy} {...blockedBy(!reason.trim() && 'Write the reason first; it is kept on the order.')} onClick={() => onSend(reason.trim())}>
+        <Btn busy={busy} {...blockedBy(!ask.optional && !reason.trim() && 'Write the reason first; it is kept on the order.')} onClick={() => onSend(reason.trim(), on || null)}>
           {verb}
         </Btn>
         <Btn variant="ghost" onClick={onCancel}>
@@ -55,7 +89,7 @@ export function ScoreInput({
     <div className="grid gap-3">
       <div className="grid gap-1.5">
         <span className="text-13 font-semibold">
-          Score for {worker}, 1 Critical to 5 Good
+          Score for {worker}, {`1 ${scale[0] ?? ''}`.trim()} to {`5 ${scale[4] ?? ''}`.trim()}
         </span>
         <Seg label={`Score for ${worker}`} options={options} value={score} onChange={onScore} caption={score ? scale[Number(score) - 1] : 'Not scored'} />
       </div>

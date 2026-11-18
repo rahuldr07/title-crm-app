@@ -63,4 +63,6 @@ export const companyStore = persistedStore<CompanyState>('company', SEED)
 
 export const promisedSla = (): CompanyState['sla'] => SEED.sla
 
+export const seededStatusName = (k: string): string | undefined => SEED.statuses.find(([x]) => x === k)?.[1][0]
+
 export const keyOf = (n: string): string => n.toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 20) || 'perm'

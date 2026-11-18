@@ -84,9 +84,7 @@ export const fetchRatings = (orderId: string) => http.get(`/orders/${orderId}/ra
 
 export interface RatingBody {
   stage: RatedStage
-  accuracy: number
-  completeness: number
-  format: number
+  score: number
   note?: string
 }
 

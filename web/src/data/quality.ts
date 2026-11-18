@@ -14,11 +14,10 @@ export interface QcEntry {
   score: number
   avg: number
   defect: boolean
-  crit: string | null
   note: string | null
 }
 
-export type LoggedQc = Omit<QcEntry, 'score' | 'crit'>
+export type LoggedQc = Omit<QcEntry, 'score'>
 
 type RawQcEntry = Omit<LoggedQc, 'd'> & { d: string; dk?: string }
 

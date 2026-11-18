@@ -3,7 +3,7 @@ import { http } from '@/shared/lib/http/client'
 
 const Stage = z.enum(['search', 'search_qc', 'typing', 'typing_qc', 'rts'])
 
-const WorkflowOut = z.object({
+export const WorkflowOut = z.object({
   version: z.number(),
   statuses: z.array(
     z.object({

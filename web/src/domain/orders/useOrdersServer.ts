@@ -32,6 +32,7 @@ import { holdServerOrder, leaveServerOrders, setServerOrders, whenOrderHeld, typ
 import { ambiguousFailure, attemptKey, madeByAttempt, searchTermFor } from './createLookup'
 import { wallNow } from '@/shared/lib/clock'
 import { statusCode } from '@/domain/clients/clients.map'
+import type { WaitingOn } from '@/data/workflow'
 
 const KEY = ['orders']
 
@@ -220,7 +221,7 @@ export function useOrderWrites() {
           throw new AppError(e.kind, 'The server did not confirm the order. Nothing is lost: pressing Take in again first looks for it, so it is not placed twice.', e.status, { ...(e.code ? { code: e.code } : {}) })
         }
       }),
-    move: (o: Order, to: string, reason: string, note: string, delivery = '') =>
+    move: (o: Order, to: string, reason: string, note: string, delivery = '', waitingOn?: WaitingOn) =>
       attempt(o.id, async () => {
         const srv = o.srv
         if (!srv) throw new AppError('server', 'That order is not on the server.')
@@ -231,6 +232,7 @@ export function useOrderWrites() {
           ...(reason.trim() ? { reason: reason.trim() } : {}),
           ...(note.trim() ? { note: note.trim() } : {}),
           ...(delivery ? { delivery_method: delivery } : {}),
+          ...(waitingOn ? { waiting_on: waitingOn } : {}),
         })
         return {}
       }),
