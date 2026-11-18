@@ -242,11 +242,12 @@ async def _removed[T: OrderNote](
 async def _rewait(
     ctx: RequestContext,
     order: Order,
+    before: str,
     change: rules.Change,
-    entered: rules.Status | None,
-    waiting_on: str | None,
+    entered: tuple[rules.Status, str | None] | None,
 ) -> None:
-    if order.resume_status_code is None and entered is None:
+    status, waiting_on = entered or (None, None)
+    if order.resume_status_code is None and status is None:
         return
     held = await ctx.db.scalar(
         select(OrderWait).where(OrderWait.order_id == order.id, OrderWait.ended_at.is_(None))
@@ -270,15 +271,15 @@ async def _rewait(
                 "started_at": held.started_at.isoformat(),
             },
         )
-    if entered is None or change.resume_status is None:
+    if status is None or change.resume_status is None:
         return
     made = OrderWait(
         tenant_id=ctx.tenant_id,
         order_id=order.id,
-        status_code=entered.code,
+        status_code=status.code,
         from_status_code=change.resume_status,
         reason=change.reason,
-        waiting_on=waiting_on or entered.waiting_on,
+        waiting_on=waiting_on or status.waiting_on,
         started_at=ctx.now,
         set_by_id=ctx.user_id,
     )
@@ -288,12 +289,12 @@ async def _rewait(
         ctx,
         order.id,
         rules.Logged.WAIT_STARTED,
-        from_status_code=order.status_code,
-        to_status_code=entered.code,
+        from_status_code=before,
+        to_status_code=status.code,
         reason=change.reason,
         data={
             "wait_id": str(made.id),
-            "status": entered.code,
+            "status": status.code,
             "resume_status": change.resume_status,
             "waiting_on": made.waiting_on,
         },
@@ -308,9 +309,8 @@ async def _apply(
     entered: tuple[rules.Status, str | None] | None = None,
 ) -> SlaCalendar:
     before = order.status_code
-    status, waiting_on = entered or (None, None)
-    await _rewait(ctx, order, change, status, waiting_on)
     order.status_code = change.status
+    await _rewait(ctx, order, before, change, entered)
     order.resume_status_code = change.resume_status
     live = (await load_calendar(ctx)).in_zone(order.deadline_zone)
     calendar = live.under(order.pause_clock) if change.resumed_from is not None else live
