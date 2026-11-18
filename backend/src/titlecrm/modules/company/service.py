@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 
@@ -31,6 +31,7 @@ from titlecrm.modules.company.schemas import (
 )
 
 UNKNOWN_DEPARTMENT = "fk_stage_access_tenant_id_department_id_departments"
+LIVE_DEPARTMENTS = text("SELECT id FROM public.departments WHERE retired_at IS NULL")
 
 
 async def change_company(ctx: RequestContext, body: CompanyUpdate) -> CompanyOut:
@@ -167,7 +168,9 @@ async def change_workflow(ctx: RequestContext, body: WorkflowChange) -> Workflow
         )
     saved, statuses = await _saved(ctx, found.scale_words)
     names = {code: row.name for code, row in statuses.items()}
-    problem = check_workflow(_draft(body), saved, tuple(s.value for s in WorkflowStage), names)
+    live = frozenset((await ctx.db.execute(LIVE_DEPARTMENTS)).scalars())
+    stages = tuple(s.value for s in WorkflowStage)
+    problem = check_workflow(_draft(body), saved, stages, names, live)
     if problem is not None:
         raise refused(problem)
     for change in body.statuses:

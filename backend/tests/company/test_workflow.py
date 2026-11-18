@@ -268,20 +268,40 @@ async def test_a_department_pairing_keeps_its_sees_rows(
     app, http = served
     found = await departments(company_engine, ctx)
     act_as(app, tenant, "departments.manage")
-    made = http.post(
+    added = http.post(
         "/api/departments/add",
         json={"name": "Checkers", "qc_of_department_id": str(found["search"])},
-    ).json()["id"]
+    )
+    assert added.status_code == 201
+    made = added.json()["id"]
 
     def seen() -> set[str]:
         body = read(app, http, tenant)
         return {a["stage"] for a in body["access"] if a["department_id"] == made}
 
+    def pair(checked: str | None) -> None:
+        act_as(app, tenant, "departments.manage")
+        response = http.post(
+            f"/api/departments/{made}/change", json={"qc_of_department_id": checked}
+        )
+        assert response.status_code == 200
+
     assert seen() == {"search"}
-    act_as(app, tenant, "departments.manage")
-    http.post(f"/api/departments/{made}/change", json={"qc_of_department_id": str(found["typing"])})
+    assert read(app, http, tenant)["version"] == 2
+    pair(str(found["typing"]))
     assert seen() == {"typing"}
     assert read(app, http, tenant)["version"] == 3
-    act_as(app, tenant, "departments.manage")
-    http.post(f"/api/departments/{made}/change", json={"qc_of_department_id": None})
+    pair(None)
     assert seen() == set()
+    assert read(app, http, tenant)["version"] == 4
+
+
+@pytest.mark.parametrize("repeat", ["statuses", "waits", "access"])
+def test_a_repeated_row_is_refused(
+    served: tuple[FastAPI, TestClient], tenant: UUID, repeat: str
+) -> None:
+    app, http = served
+    body = draft(read(app, http, tenant))
+    body[repeat].append(body[repeat][0])
+    assert save(app, http, tenant, body).status_code == 422
+    assert read(app, http, tenant)["version"] == 1

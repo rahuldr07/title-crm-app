@@ -27,6 +27,7 @@ def check_workflow(
     saved: WorkflowDraft,
     stages: tuple[str, ...],
     names: Mapping[str, str],
+    live: frozenset[UUID],
 ) -> Refusal | None:
     missing = sorted(saved.statuses - draft.statuses)
     if missing:
@@ -44,7 +45,11 @@ def check_workflow(
             "workflow.not_waiting_status",
             f"{unknown[0]} is not a waiting status of this company.",
         )
-    worked = {stage for stage, _, access in draft.access if access == "works"}
+    worked = {
+        stage
+        for stage, department, access in draft.access
+        if access == "works" and department in live
+    }
     for stage in stages:
         if stage not in worked:
             return Refusal(

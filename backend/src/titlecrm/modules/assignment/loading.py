@@ -29,7 +29,7 @@ from titlecrm.modules.assignment.schemas import (
     SettingsOut,
 )
 from titlecrm.modules.clients import require_references
-from titlecrm.modules.company import staff_zone, stage_access
+from titlecrm.modules.company import StageAccessFact, staff_zone, stage_access
 from titlecrm.modules.leave import available_on
 from titlecrm.modules.staff import PlacementRoster, existing_members, placement_roster
 
@@ -124,27 +124,31 @@ class StageFacts:
     auto: frozenset[str]
 
 
-async def stage_facts(ctx: RequestContext, roster: PlacementRoster) -> StageFacts:
+QC_PAIRS = {"search_qc": "search", "typing_qc": "typing"}
+
+
+def facts_of(access: Collection[StageAccessFact], roster: PlacementRoster) -> StageFacts:
     works: dict[UUID, set[str]] = defaultdict(set)
-    sees: dict[UUID, set[str]] = defaultdict(set)
-    for access in await stage_access(ctx):
-        (works if access.access == "works" else sees)[access.department_id].add(access.stage)
-    pairs: dict[str, str] = {}
+    for row in access:
+        if row.access == "works":
+            works[row.department_id].add(row.stage)
     names: dict[str, str] = {}
     for d in sorted(roster.departments, key=lambda d: d.code not in works[d.id]):
         for stage in sorted(works[d.id]):
             names.setdefault(stage, d.name)
-            for checked in sorted(sees[d.id]):
-                pairs.setdefault(stage, checked)
     return StageFacts(
         of_member={
             p.member_id: frozenset(s for d in p.department_ids for s in works[d])
             for p in roster.people
         },
-        pairs=pairs,
+        pairs=dict(QC_PAIRS),
         names=names,
         auto=frozenset(s for d in roster.departments if d.auto for s in works[d.id]),
     )
+
+
+async def stage_facts(ctx: RequestContext, roster: PlacementRoster) -> StageFacts:
+    return facts_of(await stage_access(ctx), roster)
 
 
 async def staff_today(ctx: RequestContext) -> date:

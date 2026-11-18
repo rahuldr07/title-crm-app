@@ -21,6 +21,7 @@ BEGIN
      AND NEW.qc_of_department_id IS NOT DISTINCT FROM OLD.qc_of_department_id THEN
     RETURN NEW;
   END IF;
+  PERFORM 1 FROM public.workflow_settings WHERE tenant_id = NEW.tenant_id FOR UPDATE;
   DELETE FROM public.stage_access
    WHERE tenant_id = NEW.tenant_id AND department_id = NEW.id AND access = 'sees';
   GET DIAGNOSTICS gone = ROW_COUNT;

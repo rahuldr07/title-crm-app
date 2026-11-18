@@ -8,6 +8,7 @@ STAGES = ("search", "search_qc", "typing", "typing_qc", "rts")
 WAITS = ("hold", "doc_req", "clarification", "eff_date", "fee_approval")
 NAMES = {"hold": "Hold", "doc_req": "Doc Req"}
 DEPARTMENTS = {stage: uuid7() for stage in STAGES}
+LIVE = frozenset(DEPARTMENTS.values())
 SAVED = WorkflowDraft(
     statuses=frozenset(WAITS),
     waits=frozenset((s, st, "holder") for s in WAITS for st in ("search", "search_qc")),
@@ -17,7 +18,7 @@ SAVED = WorkflowDraft(
 
 
 def code_of(draft: WorkflowDraft) -> str | None:
-    found = check_workflow(draft, SAVED, STAGES, NAMES)
+    found = check_workflow(draft, SAVED, STAGES, NAMES, LIVE)
     return None if found is None else found.code
 
 
@@ -26,7 +27,9 @@ def test_the_saved_workflow_passes() -> None:
 
 
 def test_a_missing_status_is_refused_by_name() -> None:
-    found = check_workflow(replace(SAVED, statuses=SAVED.statuses - {"hold"}), SAVED, STAGES, NAMES)
+    found = check_workflow(
+        replace(SAVED, statuses=SAVED.statuses - {"hold"}), SAVED, STAGES, NAMES, LIVE
+    )
     assert found is not None
     assert (found.kind, found.code) == (RefusalKind.INVALID, "workflow.no_delete")
     assert found.detail == "Hold is missing; retire a status instead of removing it."
@@ -48,7 +51,7 @@ def test_a_stage_nobody_works_is_refused_by_name() -> None:
         access=frozenset(a for a in SAVED.access if a[0] != "typing_qc")
         | {("typing_qc", DEPARTMENTS["typing"], "sees")},
     )
-    found = check_workflow(draft, SAVED, STAGES, NAMES)
+    found = check_workflow(draft, SAVED, STAGES, NAMES, LIVE)
     assert found is not None
     assert found.code == "workflow.stage_unworked"
     assert found.detail == "Typing QC needs at least one department that works it."
@@ -82,4 +85,15 @@ def test_retiring_and_reactivating_is_allowed() -> None:
         scale=("Bad", "Poor", "Fair", "Fine", "Great"),
     )
     assert code_of(moved) is None
-    assert check_workflow(SAVED, moved, STAGES, NAMES) is None
+    assert check_workflow(SAVED, moved, STAGES, NAMES, LIVE) is None
+
+
+def test_a_retired_department_does_not_work_a_stage() -> None:
+    retired = uuid7()
+    draft = replace(
+        SAVED,
+        access=frozenset(a for a in SAVED.access if a[0] != "rts") | {("rts", retired, "works")},
+    )
+    found = check_workflow(draft, SAVED, STAGES, NAMES, LIVE)
+    assert found is not None
+    assert found.detail == "RTS needs at least one department that works it."
