@@ -24,3 +24,13 @@ export const WorkflowOut = z.object({
 export type WireWorkflow = z.infer<typeof WorkflowOut>
 
 export const fetchWorkflow = () => http.get('/workflow', { schema: WorkflowOut })
+
+interface WorkflowChange {
+  expected_version: number
+  statuses: { code: string; needs_reason: boolean; waiting_on: 'client' | 'county' | 'lead' | null; retired: boolean }[]
+  waits: WireWorkflow['waits']
+  access: WireWorkflow['access']
+  scale: string[]
+}
+
+export const changeWorkflow = (body: WorkflowChange) => http.post('/workflow/change', body, { schema: WorkflowOut })

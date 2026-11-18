@@ -4,6 +4,7 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { companyStore } from './companyStore'
 import { fetchWorkflow } from './workflow.api'
 import { workflowFrom } from './workflow.map'
+import { setWorkflowBook } from './workflowBook'
 
 export const WORKFLOW_KEY = ['workflow']
 
@@ -17,8 +18,9 @@ const holdWorkflow = (workflow: ReturnType<typeof workflowFrom> | undefined): vo
 
 export function useWorkflowServer(): void {
   const { account, authState } = useSession()
-  const on = account !== null && authState === 'authenticated' && account.capabilities.includes('orders.view')
-  const { data } = useQuery({
+  const connected = account !== null && authState === 'authenticated'
+  const on = connected && account.capabilities.includes('orders.view')
+  const { data, isError } = useQuery({
     queryKey: [...WORKFLOW_KEY, account?.account_id, account?.tenant_id],
     queryFn: async () => workflowFrom(await fetchWorkflow()),
     enabled: on,
@@ -26,4 +28,6 @@ export function useWorkflowServer(): void {
     staleTime: 60_000,
   })
   useEffect(() => holdWorkflow(on ? data : undefined), [on, data])
+  const manage = connected && account.capabilities.includes('settings.workflow.manage')
+  useEffect(() => setWorkflowBook({ server: connected, unread: connected && (!on || (isError && !data)), manage }), [connected, on, isError, data, manage])
 }

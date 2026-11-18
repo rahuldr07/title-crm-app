@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { currentWorkflow, waitsAt, worksOf, type Workflow } from '@/domain/company/workflow'
 import { workflowFrom } from '@/domain/company/workflow.map'
 import { WorkflowOut, type WireWorkflow } from '@/domain/company/workflow.api'
-import { removeStatus } from '@/domain/company/statuses'
+import { retireStatus } from '@/domain/company/statuses'
 import { nextStep } from '@/domain/orders/nextStep'
 import { SATHYA, orderAt, viewer, NOW } from './stepOrder'
 
@@ -97,7 +97,7 @@ describe('the workflow reader', () => {
   })
 
   it('a status removed in Company is retired on the seed and keeps its name', () => {
-    expect(removeStatus({ id: 'hw', r: 'admin' }, 'docreq')).toBeNull()
+    expect(retireStatus({ id: 'hw', r: 'admin' }, 'docreq', true)).toBeNull()
     const wf = currentWorkflow()
     expect(wf.statuses.find((s) => s.code === 'doc_req')).toMatchObject({ name: 'Doc Req', retired: true })
     expect(waitsAt(wf, 'search', HOLDER)).not.toContain('doc_req')

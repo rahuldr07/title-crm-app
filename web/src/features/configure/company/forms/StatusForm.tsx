@@ -90,26 +90,3 @@ export function StatusForm({
     </Form>
   )
 }
-
-export function StatusInUse({ name, used, onCancel, onSee }: { name: string; used: number; onCancel: () => void; onSee: () => void }) {
-  return (
-    <>
-      <Note size="body">
-        <b>
-          {used} order{used === 1 ? ' is' : 's are'}
-        </b>{' '}
-        sitting in {name} right now.
-      </Note>
-      <Note>
-        Deleting it would leave {used === 1 ? 'that order' : 'those orders'} pointing at nothing. Move {used === 1 ? 'it' : 'them'} first, then delete
-        the status.
-      </Note>
-      <FormActions>
-        <Btn variant="outline" onClick={onCancel}>
-          Close
-        </Btn>
-        <Btn onClick={onSee}>See {used === 1 ? 'it' : 'them'}</Btn>
-      </FormActions>
-    </>
-  )
-}

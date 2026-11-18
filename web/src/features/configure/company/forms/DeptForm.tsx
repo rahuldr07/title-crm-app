@@ -3,7 +3,7 @@ import { useStageName } from '@/domain/company/naming'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { useConfirm } from '@/shared/ui/Confirm'
-import { Field, Fields, Form, FormActions, FormAlert } from '@/shared/ui/Form'
+import { Field, Fields, Form, FormActions, FormAlert, ReadOnly } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
 import { Input, Select } from '@/shared/ui/Controls'
@@ -38,8 +38,6 @@ export function DeptForm({
     { n: d ? stageName(d.n) : '', desc: d?.desc ?? '', auto: d?.auto === false || !d ? '0' : '1', pair: d?.pair ?? '' },
   )
   const alert = useFormAlert()
-
-  const others = depts.filter((x) => x.id !== id && !x.pair)
 
   const people = d ? staff.filter((s) => s.dep.includes(d.n) && s.active !== false).length : 0
   const load = d ? (dwork[d.n]?.tot ?? 0) : 0
@@ -78,17 +76,8 @@ export function DeptForm({
             ]}
           />
         </Field>
-        <Field label="Is it a QC of another stage?" name="pair" hint="A QC stage never goes to whoever did the stage it checks.">
-          <Select
-            field
-            id="d-p"
-            disabled
-            why="Which stage checks which is fixed by the built-in pipeline."
-            options={[
-              ['', 'No — it does its own work'] as const,
-              ...others.map((x) => [x.n, `Yes — it checks ${stageName(x.n)}`] as const),
-            ]}
-          />
+        <Field label="What it checks" hint="Which departments work and see each stage is set under Company › Workflow › Departments.">
+          <ReadOnly>{d?.pair ? stageName(d.pair) : 'Nothing; it does its own work'}</ReadOnly>
         </Field>
       </Fields>
 

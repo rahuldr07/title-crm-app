@@ -1,5 +1,5 @@
 import { Refusal } from '@/shared/lib/refusal'
-import { moveStatus, removeStatus, useStatuses } from '@/domain/company/statuses'
+import { moveStatus, retireStatus, useStatuses } from '@/domain/company/statuses'
 import { useState } from 'react'
 import { Btn } from '@/shared/ui/Button'
 import { RowActions, moveActions } from '@/shared/ui/RowActions'
@@ -9,8 +9,7 @@ import { SecHead } from '@/shared/ui/PageHead'
 import { Seg } from '@/shared/ui/Tabs'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useConfirm } from '@/shared/ui/Confirm'
-import { useGo } from '@/shared/hooks/useGo'
-import { StatusForm, StatusInUse } from '@/features/configure/company/forms/StatusForm'
+import { StatusForm } from '@/features/configure/company/forms/StatusForm'
 import { useOrders } from '@/domain/orders/orders'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
 import { setNaming, useNaming } from '@/domain/company/naming'
@@ -25,6 +24,15 @@ import { useDepartments } from '@/domain/company/departments'
 import { useClock } from '@/domain/assignment/turnaround'
 import { whereText, workflowLine } from '@/domain/company/workflowLine'
 import { LINE_GROUPS, lineDetail, lineGroup } from '@/features/configure/company/workflowGroups'
+import { statusKey } from '@/domain/clients/clients.map'
+import { isOpen } from '@/domain/orders/orderState'
+import { useWorkflow } from '@/domain/company/workflow'
+import { useWorkflowRules } from './useWorkflowRules'
+import { DraftBar } from '@/shared/ui/DraftBar'
+import { blockedBy } from '@/shared/lib/buttonProps'
+import { WaitingRules } from './WaitingRules'
+import { StageAccessGrid } from './StageAccessGrid'
+import { QcWords } from './QcWords'
 
 const WTABS = ['Stages', 'Naming'] as const
 type WTab = (typeof WTABS)[number]
@@ -34,7 +42,6 @@ export function WorkflowTab() {
   const [fault, refuse] = useRefusal()
   const { openModal, closeModal, closeAll, toast } = useUi()
   const ask = useConfirm()
-  const navigate = useGo()
   const statuses = useStatuses()
   const orders = useOrders()
   const naming = useNaming()
@@ -43,6 +50,10 @@ export function WorkflowTab() {
   const depts = useDepartments()
   const clock = useClock()
   const where = workflowLine(statuses, depts, naming, clock)
+  const wf = useWorkflow()
+  const rules = useWorkflowRules(wf)
+  const waitingOf = (k: string) => wf.statuses.find((s) => statusKey(s.code) === k)
+  const openOn = (k: string) => orders.filter((o) => o.stt === k && isOpen(o)).length
 
   const editStatus = (k?: string) =>
     openModal({
@@ -56,25 +67,22 @@ export function WorkflowTab() {
       ),
     })
 
-  const deleteStatus = (k: string, name: string, used: number) =>
-    used
-      ? openModal({
-          title: 'That status is in use',
-          body: <StatusInUse name={name} used={used} onCancel={closeModal} onSee={() => { closeModal(); navigate({ to: '/orders' }) }} />,
-        })
-      : ask({
-          intent: 'loss',
-          title: `Delete ${name}?`,
-          body: 'Nothing is using it, so nothing breaks.',
-          confirm: 'Delete the status',
-          cancel: 'Keep it',
-          onConfirm: () => {
-            const refused = removeStatus(me, k)
-            if (refused) throw new Refusal(refused)
-            closeAll()
-            toast({ title: 'Status deleted', rec: name })
-          },
-        })
+  const retire = (k: string, name: string) => {
+    const used = openOn(k)
+    ask({
+      intent: 'check',
+      title: `Retire ${name}?`,
+      body: `Nobody can set it again until it is reactivated. ${used ? `${used} open order${used === 1 ? ' is' : 's are'} on it now and stay${used === 1 ? 's' : ''} until someone lifts it.` : 'No open order is on it now.'}`,
+      confirm: 'Retire the status',
+      cancel: 'Keep it',
+      onConfirm: () => {
+        const refused = retireStatus(me, k, true)
+        if (refused) throw new Refusal(refused)
+        closeAll()
+        toast({ title: 'Status retired', rec: name })
+      },
+    })
+  }
 
   const exportStatuses = () =>
     downloadCSV(csvName('statuses'), [
@@ -93,6 +101,18 @@ export function WorkflowTab() {
       <SecHead
         sub={<Seg label="Workflow view" value={tab} onChange={setTab} options={WTABS.map((x) => [x, x] as const)} />}
         actions={
+          <>
+          {tab === 'Stages' ? (
+            rules.draft ? (
+              <Btn variant="outline" onClick={rules.close} {...blockedBy(rules.count > 0 && 'Save or discard the changes first.')}>
+                Done
+              </Btn>
+            ) : (
+              <Btn variant="outline" onClick={rules.edit} {...blockedBy(rules.lock)}>
+                Edit rules
+              </Btn>
+            )
+          ) : null}
           <Btn
             variant="outline"
             onClick={() => {
@@ -102,6 +122,7 @@ export function WorkflowTab() {
           >
             Export
           </Btn>
+          </>
         }
       />
       {tab === 'Stages' ? (
@@ -124,7 +145,7 @@ export function WorkflowTab() {
                     <List bare>
                       {rows.map(({ row: [k, v], i }) => {
                         const used = orders.filter((o) => o.stt === k).length
-                        const detail = [lineDetail(where[k]), used ? (k === 'sent' ? `${used} delivered` : `${used} order${used === 1 ? '' : 's'} here now`) : '']
+                        const detail = [waitingOf(k)?.retired ? 'Retired' : '', lineDetail(where[k]), used ? (k === 'sent' ? `${used} delivered` : `${used} order${used === 1 ? '' : 's'} here now`) : '']
                           .filter(Boolean)
                           .join(' · ')
                         return (
@@ -142,7 +163,13 @@ export function WorkflowTab() {
                                     : [
                                         ...moveActions(v[0], i, statuses.length, (dir) => refuse(moveStatus(me, k, dir))),
                                         { label: 'Edit', onSelect: () => editStatus(k) },
-                                        { label: 'Delete', danger: true, onSelect: () => deleteStatus(k, v[0], used) },
+                                        ...(waitingOf(k)
+                                          ? [
+                                              waitingOf(k)?.retired
+                                                ? { label: 'Reactivate', onSelect: () => refuse(retireStatus(me, k, false)) }
+                                                : { label: 'Retire', onSelect: () => retire(k, v[0]) },
+                                            ]
+                                          : []),
                                       ]
                                 }
                               />
@@ -158,9 +185,14 @@ export function WorkflowTab() {
 
             {server ? (
               <Note top={12}>
-                On the server: names, pause and reason rules change here; adding, deleting, order and colours do not.
+                On the server: names, pause and reason rules change here; adding, order and colours do not.
               </Note>
             ) : null}
+
+            <WaitingRules wf={wf} draft={rules.draft} onChange={rules.set} open={(code) => openOn(statusKey(code))} />
+            <StageAccessGrid wf={wf} draft={rules.draft} onChange={rules.set} />
+            <QcWords wf={wf} draft={rules.draft} onChange={rules.set} />
+            <DraftBar drafts={[rules.handle]} onSaved={() => toast({ title: 'Workflow saved' })} />
 
           </>
         ) : (

@@ -68,3 +68,5 @@ export const STAGE_ACCESS: readonly StageAccess[] = [
   { stage: 'search', department: 'sqc', access: 'sees' },
   { stage: 'typing', department: 'tqc', access: 'sees' },
 ]
+
+export const STAGE_CODES: readonly StageCode[] = ['search', 'search_qc', 'typing', 'typing_qc', 'rts']
