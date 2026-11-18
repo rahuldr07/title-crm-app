@@ -55,6 +55,7 @@ function Num({
   max?: number
 }) {
   const shown = draft.value[k]
+  const unit = suffix !== undefined && suffix.length <= 2
   return (
     <Field label={label} id={`pc-${k}`} hint={hint}>
       <Inline gap={8}>
@@ -66,14 +67,11 @@ function Num({
           min={min}
           max={max}
           style={{ width }}
+          {...(unit ? { suffix } : {})}
           value={String(shown)}
           onChange={(e) => draft.set(k, e.target.value === String(value) ? value : e.target.value)}
         />
-        {suffix ? (
-          <span className="text-13">
-            {suffix}
-          </span>
-        ) : null}
+        {suffix && !unit ? <span className="text-13">{suffix}</span> : null}
       </Inline>
     </Field>
   )

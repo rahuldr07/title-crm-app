@@ -17,7 +17,7 @@ export function Card({
   id?: string
 }) {
   return (
-    <div id={id} tabIndex={id ? -1 : undefined} className={cn('tf-panel', padded && 'p-4', className)} style={spaced(s, style)}>
+    <div id={id} className={cn('tf-panel', padded && 'p-4', className)} style={spaced(s, style)}>
       {children}
     </div>
   )

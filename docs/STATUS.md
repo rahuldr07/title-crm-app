@@ -19,12 +19,12 @@ is live.
   and backups wait on it. Per-task status: `backend/TASKS.md`.
 - Front end: the foundations and component rebuild are done; generated API types and the move of
   the remaining screens onto the backend (D1–D5) are not started. Per-task status: `TASKS.md`.
-- Initial JS is at 245.8 of 260 KB and CSS at 26.8 of 40 KB (the owner lifted the CSS cap on 11 Nov).
+- Initial JS is at 246.0 of 260 KB and CSS at 26.8 of 40 KB (the owner lifted the CSS cap on 11 Nov).
 
 ## Recent work (local commits, not pushed)
 
 - 18 Nov (committed on navy-redesign, not pushed): visual refresh. Every page head is now a navy
-  band (light `#0f2240` to `#1f4e8c`, dark `#08111f` to `#173761`, white text) holding the title,
+  band (colours in `web/src/styles/tokens.css`, white text) holding the title,
   parent link, figures and actions; the DataTable's header colour is the one other colour family
   and no new hue was added. Fields are 42 px tall with units and zones inside the box and a clear
   error line; tabs, pills, figure strips (`Kpis`), panel heads, choice cards and in-page section
@@ -35,7 +35,12 @@ is live.
   checked by `npm run look:guard` (8 of 8 unchanged). Gates, budget, smoke, journeys, the four
   flows and the pricing check pass.
   Known leftovers:
-  - Order detail, person, client, lead and other detail pages have no band yet.
+  - No band yet: the order, client, lead, loan and payslip detail pages, Orders, New order and
+    the Platform console. The Commitment report keeps its old look on purpose.
+  - The sticky main-action bar above the bottom nav on phones moved to the orders redesign (the
+    order page's next-step bar, which defines each page's main action). Forms end in an action
+    band and full-width buttons on phones.
+  - Inside the band a CopyButton turns glass like the other secondary buttons.
   - The stacked stage bar on the dashboard was not built; the existing stage pipeline stays.
   - A manager's own leave balance sits below the team table as plain figures, not in the band.
   - On the demo data My work shows the band and the check-in card, two navy blocks; My performance

@@ -53,11 +53,15 @@ const GRID = [
   'grid-cols-2 @2xl:grid-cols-3',
 ] as const
 
-export function Kpis({ children, style, strip }: { children: ReactNode; style?: CSSProperties; strip?: boolean }) {
+export function Kpis({ children, style, strip, label = 'Figures, scrolls sideways' }: { children: ReactNode; style?: CSSProperties; strip?: boolean; label?: string }) {
   const n = Children.toArray(children).length
   return (
     <div className="@container/kpis">
-      <div className={strip ? 'tf-kpis--strip grid grid-flow-col' : `grid gap-3 ${GRID[n] ?? 'grid-cols-2 @3xl:grid-cols-4'}`} style={style}>
+      <div
+        className={strip ? 'tf-kpis--strip grid grid-flow-col' : `grid gap-3 ${GRID[n] ?? 'grid-cols-2 @3xl:grid-cols-4'}`}
+        style={style}
+        {...(strip ? { tabIndex: 0, role: 'region', 'aria-label': label } : {})}
+      >
         {children}
       </div>
     </div>

@@ -135,13 +135,15 @@ function Form({ settings, base }: { settings: WireSettings; base: WireStructure 
   )
 }
 
+const waitingRates = <R extends { in_force: boolean; confirm_with_ca: boolean }>(rows: readonly R[] | undefined) => (rows ?? []).filter((r) => r.in_force && r.confirm_with_ca)
+
 function Rates() {
   const book = usePayrollBook()
   const writes = usePayrollWrites()
   const { toast } = useUi()
   const [fault, refuse] = useRefusal()
   const q = usePayrollRates(book.caps.view)
-  const waiting = (q.data ?? []).filter((r) => r.in_force && r.confirm_with_ca)
+  const waiting = waitingRates(q.data)
   if (!waiting.length) return null
   return (
     <Card id="spay-rates">
@@ -195,7 +197,7 @@ export function ServerPayrollSettings() {
   return (
     <>
       <div className="text-13 max-w-[70ch] pb-4">One set of rules, applied to every payslip. The server works out each figure, so the preview below is exactly what a run would produce.</div>
-      <Sections items={(rates.data ?? []).some((r) => r.in_force && r.confirm_with_ca) ? [...SECTIONS, RATES_SECTION] : SECTIONS}>
+      <Sections items={waitingRates(rates.data).length ? [...SECTIONS, RATES_SECTION] : SECTIONS}>
         <Form key={`${settings.data.version}-${base?.id ?? 'none'}-${base?.effective_on ?? ''}`} settings={settings.data} base={base} />
         <Rates />
       </Sections>

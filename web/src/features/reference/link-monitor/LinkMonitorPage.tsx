@@ -89,6 +89,7 @@ function LinkMonitor() {
   return (
     <>
       <PageHead
+        band
         title="Link monitor"
         sub={`Checked every ${every}`}
         actions={

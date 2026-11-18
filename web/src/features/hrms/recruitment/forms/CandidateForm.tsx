@@ -47,7 +47,7 @@ export function CandidateForm({
           <Select field id="nc-src" options={SOURCES.map((s) => [s, s] as const)} />
         </Field>
       </Fields>
-      <Field label="Note" name="note" style={{ marginTop: 15 }} hint="Optional. What the next interviewer should know.">
+      <Field label="Note" name="note" style={{ marginTop: 15 }} hint="What the next interviewer should know." optional>
         <Textarea field id="nc-note" />
       </Field>
       <FormActions>

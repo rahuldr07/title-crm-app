@@ -69,11 +69,11 @@ export function ServerNewLead() {
             <Field label="Owner">
               <Select label="Owner" value={v.owner} onChange={(o) => set('owner', o)} options={ownerOptions(staff)} />
             </Field>
-            <Field label="Follow up on" hint="YYYY-MM-DD, optional.">
+            <Field label="Follow up on" hint="YYYY-MM-DD." optional>
               <Input label="Follow up on" mono placeholder="2026-08-20" value={v.followUp} onChange={(e) => set('followUp', e.target.value)} />
             </Field>
             {book.caps.priced ? (
-              <Field label="Deal value (USD)" hint="A year of work, optional.">
+              <Field label="Deal value (USD)" hint="A year of work." optional>
                 <Input label="Deal value" mono value={v.value} onChange={(e) => set('value', e.target.value)} />
               </Field>
             ) : null}

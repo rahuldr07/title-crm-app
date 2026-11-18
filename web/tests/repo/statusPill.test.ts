@@ -15,7 +15,7 @@ describe('status pill', () => {
     const users = statusRules.filter((r) => /var\(--c[,)]/.test(r.body))
     expect(users.length).toBeGreaterThan(0)
     for (const r of users) {
-      expect(r.sel).toBe('.tf-status__glyph')
+      expect(r.sel.replace(':not([data-look="classic"] *)', '')).toBe('.tf-status__glyph')
       for (const decl of r.body.split(';').filter((d) => /var\(--c[,)]/.test(d))) {
         expect(decl.trim()).toMatch(/^(border|border-color|background):/)
       }

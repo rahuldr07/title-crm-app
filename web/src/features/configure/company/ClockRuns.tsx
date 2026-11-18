@@ -223,6 +223,7 @@ export function ClockRuns() {
                       type="number"
                       min={0}
                       max={50}
+                      suffix="%"
                       style={{ width: 80 }}
                       defaultValue={settings.buffer_bps / 100}
                       key={`b-${settings.buffer_bps}`}
@@ -234,7 +235,6 @@ export function ClockRuns() {
                           void save({ buffer_bps: toBps(n) });
                       }}
                     />
-                    <span className="text-13">%</span>
                   </Inline>
                 </Field>
                 <Field
@@ -248,6 +248,7 @@ export function ClockRuns() {
                       type="number"
                       min={1}
                       max={100}
+                      suffix="%"
                       style={{ width: 80 }}
                       defaultValue={settings.at_risk_bps / 100}
                       key={`a-${settings.at_risk_bps}`}
@@ -261,7 +262,6 @@ export function ClockRuns() {
                           void save({ at_risk_bps: toBps(n) });
                       }}
                     />
-                    <span className="text-13">%</span>
                   </Inline>
                 </Field>
               </fieldset>

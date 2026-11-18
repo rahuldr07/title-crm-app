@@ -241,13 +241,18 @@ panel heads and late rows follow the same look. Its tokens are in `tokens.css`: 
 `--hero-to`, `--hero` (the gradient), `--hero-foreground`, `--hero-soft`, `--hero-mark`,
 `--hero-glass`, `--hero-glass-hover`, `--hero-glass-line` and `--hero-ring` for the band and what
 sits on it; `--band` and `--band-line` for the DataTable's header colour and its line (the panel
-head and the figure strip reuse them); and `--field-h` (42 px) for the height of an input, a
+head, the choice card, `.tf-sum` and the board column head reuse them); and `--field-h` (42 px) for the height of an input, a
 select trigger and an input group. Field borders stay on `--input`. The Commitment report is held
 to its old look: `page(load, 'classic')` in `src/app/router.tsx` wraps `/commitment` in
-`data-look="classic"`, and every new kit rule ends in `:not([data-look="classic"] *)` so it never
-reaches inside. A new kit rule without the guard changes that report. `npm run look:guard`
-(`scripts/look-guard.mjs`, against `PREVIEW_URL`) screenshots the report at 1440 and 390 px in
-light and dark and compares it with the baselines in `.look-guard/`; it must print "8 of 8
+`data-look="classic"`, and every new kit rule that sets a colour, fill or border ends in
+`:not([data-look="classic"] *)` so it never reaches inside (a layout-only rule may stay
+unguarded). A new colour, fill or border rule without the guard changes that report. The one
+place the guard is not in `kit.css` is the button primitive's `pill` variant
+(`shared/ui/primitives/button.tsx`), which carries `in-data-[look=classic]` and
+`not-in-data-[look=classic]` utilities for the pressed state; moving it into a kit rule would
+change the guard's bytes, so it stays. `npm run look:guard`
+(`scripts/look-guard.mjs`, against `PREVIEW_URL`) screenshots the report (2 views at 1440 and 390 px,
+in light and dark) and compares it with the baselines in `.look-guard/`; it must print "8 of 8
 unchanged". Never run it with `--save` to make it pass; save a baseline only when the report is
 meant to change. `.tf-column` (the main column) is a size container so the band can reach its
 edges, which makes it the containing block for anything fixed inside `<main>`: a fixed element

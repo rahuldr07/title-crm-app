@@ -24,7 +24,7 @@ function Reasoned({ children }: { children?: React.ReactNode }) {
       <Field label="Reason" name="reason" wide>
         <Textarea field label="Reason" />
       </Field>
-      <Field label="Note" name="note" wide hint="Optional.">
+      <Field label="Note" name="note" wide optional>
         <Textarea field label="Note" />
       </Field>
       {children}

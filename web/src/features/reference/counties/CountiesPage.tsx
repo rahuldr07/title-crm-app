@@ -153,6 +153,7 @@ function Counties() {
   return (
     <>
       <PageHead
+        band
         title="County coverage"
         actions={
           <>

@@ -173,13 +173,13 @@ function ClientPromise() {
                       type="number"
                       min={1}
                       max={server ? 720 : 336}
+                      suffix="hours"
                       style={{ width: 82 }}
                       label={`Turnaround hours for ${s.cl} ${s.pr}`}
                       defaultValue={s.h}
                       key={`h-${i}-${s.h}`}
                       onBlur={(e) => void setHours(i, e.target.value)}
-                    />{' '}
-                    <span className="text-13">hours</span>
+                    />
                   </>
                 ),
               },
