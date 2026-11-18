@@ -10,9 +10,9 @@ export const TEAM_VIEWS: [TeamViewKey, string][] = [
   ['idle', 'Idle'],
 ]
 
-export const viewOf = (label: string): TeamViewKey => TEAM_VIEWS.find(([, l]) => l === label)?.[0] ?? 'look'
+export const viewOf = (keyOrLabel: string | undefined): TeamViewKey => TEAM_VIEWS.find(([k, l]) => k === keyOrLabel || l === keyOrLabel)?.[0] ?? 'look'
 
-export const labelOf = (view: string | undefined): string => TEAM_VIEWS.find(([k]) => k === view)?.[1] ?? 'Needs a look'
+export const labelOf = (view: TeamViewKey): string => TEAM_VIEWS.find(([k]) => k === view)?.[1] ?? ''
 
 const since = (at: string | null | undefined, now: Date): string => (at ? ` ${spanText(now.getTime() - new Date(at).getTime())}` : '')
 

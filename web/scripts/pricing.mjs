@@ -8,7 +8,7 @@ const ADMIN_EMAIL = process.env.PRICING_ADMIN_EMAIL ?? 'harry.whitfield@keystone
 const routes = [
   '/dash', '/orders', '/orders/new', '/orders/4192254-2', '/assign', '/intake',
   '/commitment', '/reports', '/reports?tab=Received&focus=clients', '/attend',
-  '/leave', '/loans', '/counties', '/linkcheck', '/mywork', '/myperf', '/mypay',
+  '/leave', '/loans', '/counties', '/linkcheck', '/mywork', '/myperf', '/mypay', '/team',
   '/company', '/staff/us', '/staff/hw',
 ]
 

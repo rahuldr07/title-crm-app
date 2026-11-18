@@ -90,6 +90,9 @@ const routeTree = rootRoute.addChildren([
     path: '/assign',
     validateSearch: (s: Record<string, unknown>): { tab?: string } =>
       typeof s.tab === 'string' ? { tab: s.tab } : {},
+    beforeLoad: ({ search }) => {
+      if (search.tab === 'Desk') throw redirect({ to: '/team' })
+    },
     component: page(() => import('@/features/production/assignment/AssignmentPage')),
   }),
   screen('/intake', () => import('@/features/production/intake/IntakePage')),

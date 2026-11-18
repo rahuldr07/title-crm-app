@@ -1,21 +1,20 @@
 import { useSearch } from '@tanstack/react-router'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { deskWords, needsALook, overCheckpoint, teamCounts, teamView, timeSummary } from '@/domain/orders/desk'
+import { needsALook, overCheckpoint, teamCounts, teamView, timeSummary } from '@/domain/orders/desk'
 import type { DeskPerson } from '@/domain/orders/desk.api'
 import { stageLabel } from '@/domain/orders/orders.map'
 import { useDesk, useTimeWorked } from '@/domain/orders/useDesk'
 import { useGo } from '@/shared/hooks/useGo'
 import { wallNow } from '@/shared/lib/clock'
 import { spanText } from '@/shared/lib/format'
-import { istClock, istDay } from '@/shared/lib/ist'
+import { istClock, istDay, zoneLabel } from '@/shared/lib/ist'
 import { Empty } from '@/shared/ui/Banner'
-import { Btn } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { DataTable } from '@/shared/ui/DataTable'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { PageHead } from '@/shared/ui/PageHead'
-import { Tabs } from '@/shared/ui/Tabs'
+import { TabPanel, Tabs } from '@/shared/ui/Tabs'
 import { personCell } from '@/shared/ui/WorkDesk'
 import { labelOf, TEAM_VIEWS, teamState, teamTitle, viewOf } from './team'
 
@@ -28,14 +27,19 @@ export default function TeamPage() {
   const { view: param } = useSearch({ from: '/team' })
   const navigate = useGo()
   const now = wallNow()
-  const view = viewOf(labelOf(param))
+  const view = viewOf(param)
+  const zone = zoneLabel()
+  const ready = desk.isSuccess
   const everyone = desk.data?.people ?? []
   const people = everyone.filter((p) => p.account_id !== account?.account_id)
   const me = everyone.find((p) => p.account_id === account?.account_id)
   const names = new Map((desk.data?.departments ?? []).map((d) => [d.id, d.name]))
   const counts = teamCounts(people, now)
   const open = (number: string) => navigate({ to: '/orders/$orderId', params: { orderId: number } })
-  const setView = (label: string) => navigate({ to: '/team', search: viewOf(label) === 'look' ? {} : { view: viewOf(label) }, replace: true })
+  const setView = (label: string) => {
+    const next = viewOf(label)
+    navigate({ to: '/team', search: next === 'look' ? {} : { view: next }, replace: true })
+  }
 
   if (authState !== 'authenticated' || (desk.isSuccess && people.length === 0)) {
     return (
@@ -44,7 +48,7 @@ export default function TeamPage() {
         <Card>
           <Empty icon="◎">
             {me
-              ? `Team lists the people whose work you check, and you check nobody’s. You are ${deskWords(me.state).toLowerCase()}${me.working ? ` on ${me.working.number}` : ''}.`
+              ? `Team lists the people whose work you check, and you check nobody’s. You are ${teamState(me, now)[0].toLowerCase()}${me.working ? ` on ${me.working.number}` : ''}.`
               : 'Team lists the people whose work you check. It reads from the server, and there is nobody to follow here.'}
           </Empty>
         </Card>
@@ -68,22 +72,13 @@ export default function TeamPage() {
         w
           ? { v: `${w.number} · ${stageLabel(w.stage)}`, s: w.address, sort: w.number }
           : p.last_action
-            ? { v: `Last: ${p.last_action}`, s: p.last_action_at ? `at ${istClock(p.last_action_at)}` : undefined, small: true, sort: p.last_action }
+            ? { v: `Last: ${p.last_action}`, s: p.last_action_at ? `at ${istClock(p.last_action_at)} ${zone}` : undefined, small: true, sort: p.last_action }
             : { v: 'Nothing yet today', small: true },
         { raw: <Chip kind={kind}>{state}</Chip>, sort: state },
         w?.checkpoint_at
           ? { v: istClock(w.checkpoint_at), s: late ? `${ago(w.checkpoint_at, now)} past` : `in ${ago(w.checkpoint_at, now)}`, tone: late ? ('bad' as const) : undefined, sort: w.checkpoint_at }
           : { v: '—' },
         { v: `${p.finished_today} of ${planned} stages`, s: spent ? `${spanText(spent * 1000)} on orders` : undefined, sort: p.finished_today },
-        w
-          ? {
-              raw: (
-                <Btn size="sm" variant="ghost" aria-label={`Open order ${w.number}`} onClick={() => open(w.number)}>
-                  Open
-                </Btn>
-              ),
-            }
-          : { v: '' },
       ],
     }
   }
@@ -93,24 +88,27 @@ export default function TeamPage() {
       <PageHead
         band
         title={teamTitle(desk.data?.departments ?? [])}
-        sub={`${people.length} people · refreshes every minute · times in IST`}
+        sub={ready ? `${people.length} people · refreshes every minute · times in ${zone}` : desk.isError ? 'The team could not be read from the server.' : 'Loading the team from the server.'}
         figures={
+          ready ? (
           <Kpis strip label="Team today">
             <Kpi title="Working" value={counts.working} />
             <Kpi title="Needs a look" value={counts.look} valueTone={counts.look ? 'warn' : undefined} />
             <Kpi title="Idle" value={counts.idle} />
             <Kpi title="Done today" value={counts.doneToday} detail="stages finished" />
           </Kpis>
+          ) : undefined
         }
         tabs={
           <Tabs
             id="team"
-            tabs={TEAM_VIEWS.map(([k, l]): [string, number | null] => [l, k === 'all' ? null : k === 'look' ? counts.look || null : counts[k] || null])}
+            tabs={TEAM_VIEWS.map(([k, l]): [string, number | null] => [l, !ready || k === 'all' ? null : counts[k] || null])}
             value={labelOf(view)}
             onChange={setView}
           />
         }
       />
+      <TabPanel id="team" index={TEAM_VIEWS.findIndex(([k]) => k === view)}>
       <Card>
         <DataTable
           frame={false}
@@ -122,9 +120,8 @@ export default function TeamPage() {
             { l: 'Person', w: 190, f: 0, card: 'primary' },
             { l: 'Now', card: 'secondary' },
             { l: 'State', w: 170, f: 0, card: 'secondary' },
-            { l: 'Checkpoint (IST)', w: 150, f: 0, card: 'secondary' },
+            { l: `Checkpoint (${zone})`, w: 150, f: 0, card: 'secondary' },
             { l: 'Today', w: 160, f: 0, card: 'hide' },
-            { l: '', w: 88, f: 0, sort: false, pin: 'end' },
           ]}
           rows={teamView(people, view, now).map(row)}
           emptyText={
@@ -136,6 +133,7 @@ export default function TeamPage() {
           }
         />
       </Card>
+      </TabPanel>
     </>
   )
 }

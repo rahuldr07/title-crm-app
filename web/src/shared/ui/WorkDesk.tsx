@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import type { ChipKind } from '@/data/types'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { deskSort, deskTone, deskWords, needsALook, stageSummary, type StageTile } from '@/domain/orders/desk'
+import { deskSort, deskTone, deskWords, needsALook, type StageTile } from '@/domain/orders/desk'
 import { etWall, stageLabel } from '@/domain/orders/orders.map'
 import { dueMeta } from '@/domain/orders/orderState'
 import type { DeskPerson } from '@/domain/orders/desk.api'
-import { useDesk } from '@/domain/orders/useDesk'
+import { useDesk, useFollowsOthers } from '@/domain/orders/useDesk'
 import { useGo } from '@/shared/hooks/useGo'
 import { wallNow } from '@/shared/lib/clock'
 import { fmtDT, spanText } from '@/shared/lib/format'
@@ -47,16 +47,17 @@ export function StageTiles({ tiles }: { tiles: StageTile[] }) {
   )
 }
 
-export function WorkDesk({ othersOnly = false, title, summary }: { othersOnly?: boolean; title?: string; summary?: 'stages' }) {
+export function WorkDesk() {
   const { account } = useSession()
-  const desk = useDesk()
+  const follows = useFollowsOthers()
+  const desk = useDesk(undefined, follows)
   const navigate = useGo()
   const [pill, setPill] = useState('all')
   const now = wallNow()
-  const people = deskSort((desk.data?.people ?? []).filter((p) => !othersOnly || p.account_id !== account?.account_id), now)
-  if (othersOnly && !desk.isPending && people.length === 0) return null
+  const people = deskSort((desk.data?.people ?? []).filter((p) => p.account_id !== account?.account_id), now)
+  if (!follows || (!desk.isPending && people.length === 0)) return null
   const names = new Map((desk.data?.departments ?? []).map((d) => [d.id, d.name]))
-  const heading = title ?? `${[...new Set(people.flatMap((p) => p.department_ids.map((d) => names.get(d) ?? '')))].filter(Boolean).join(' · ') || 'Team'} desk`
+  const heading = `${[...new Set(people.flatMap((p) => p.department_ids.map((d) => names.get(d) ?? '')))].filter(Boolean).join(' · ') || 'Team'} desk`
   const look = people.filter((p) => needsALook(p, now)).length
 
   return (
@@ -64,16 +65,11 @@ export function WorkDesk({ othersOnly = false, title, summary }: { othersOnly?: 
       <CardHead
         title={heading}
         actions={
-          othersOnly ? (
-            <Btn size="sm" variant="outline" onClick={() => navigate({ to: '/team' })}>
-              Open Team
-            </Btn>
-          ) : (
-            <span className="text-13">Refreshes every minute · times in <Zone z="IST" /></span>
-          )
+          <Btn size="sm" variant="outline" onClick={() => navigate({ to: '/team' })}>
+            Open Team
+          </Btn>
         }
       />
-      {summary === 'stages' && desk.data ? <StageTiles tiles={stageSummary(desk.data.people, desk.data.departments, now)} /> : null}
       <DataTable
         frame={false}
         noun="people"

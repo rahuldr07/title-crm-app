@@ -19,7 +19,7 @@ import { useReportsBook } from '@/domain/reports/reportsBook'
 import { navCountsFrom } from '@/domain/reports/reports.map'
 import { Note } from '@/shared/ui/Layout'
 import { Icon, RouteIcon } from './navIcons'
-import { useDesk } from '@/domain/orders/useDesk'
+import { useTeamOthers } from '@/domain/orders/useDesk'
 import { teamCounts } from '@/domain/orders/desk'
 import { wallNow } from '@/shared/lib/clock'
 
@@ -34,14 +34,13 @@ export function Sidebar({
   hide?: readonly string[] | undefined
   onClose: () => void
 }) {
-  const { account, me, tenant, switchTenant, roleLabel, setNavOpen, memberships, identity, can } = useSession()
+  const { me, tenant, switchTenant, roleLabel, setNavOpen, memberships, identity, can } = useSession()
   const seeded = useWorkspaces()
   const leads = useLeads()
   useLeadBook()
   const reports = useReportsBook()
   const seedCounts = { overdue: usePastDueCount(), followUps: followUpCount(leads), brokenLinks: useBrokenLinks().length, exceptions: useExceptionCount() }
-  const desk = useDesk()
-  const others = (desk.data?.people ?? []).filter((p) => p.account_id !== account?.account_id)
+  const others = useTeamOthers()
   const counts = { ...(reports.server ? navCountsFrom(reports.badges) : seedCounts), team: teamCounts(others, wallNow()).look }
   const { openModal, closeModal } = useUi()
   const navigate = useGo()

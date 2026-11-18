@@ -74,7 +74,7 @@ is live.
   write that takes the stage away ends it, and check-out (or the next check-in) ends it too.
   `GET /orders/desk` shows who is working on what: everyone sees themselves, QC sees the
   department theirs checks, a lead their department, admins everyone; it is on My work for QC and
-  the Desk tab of Assignment. Stages carry the holder's name (the Owners column works for staff).
+  on its own Team page (`/team`, sidebar item with a Needs a look badge; Assignment links to it). Stages carry the holder's name (the Owners column works for staff).
   My performance shows time on orders (`GET /orders/time-worked`). Checked as JP, Sathya, Ashok and
   Harry on `keystone-test`. Not built: alerts to QC and leads when someone is idle (needs the
   owner's choice, see the plan ledger).

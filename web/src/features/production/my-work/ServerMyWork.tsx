@@ -151,7 +151,7 @@ export function ServerMyWork() {
           />
         </Card>
 
-        <WorkDesk othersOnly />
+        <WorkDesk />
 
         <div className="grid items-start gap-4 min-[900px]:grid-cols-2">
           {noRecord ? null : <ServerMyMonth />}

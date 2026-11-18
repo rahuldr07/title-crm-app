@@ -20,7 +20,7 @@ export function ServerAssignment() {
   const { tab: tabParam } = useSearch({ from: '/assign' })
   const navigate = useGo()
   const tab: Tab = tabParam === 'Capacity' ? tabParam : 'Exceptions'
-  const setTab = (t: Tab | 'Team') => (t === 'Team' ? navigate({ to: '/team' }) : navigate({ to: '/assign', search: t === 'Exceptions' ? {} : { tab: t }, replace: true }))
+  const setTab = (t: Tab) => navigate({ to: '/assign', search: t === 'Exceptions' ? {} : { tab: t }, replace: true })
   const { toast } = useUi()
   const exceptions = useServerExceptions()
   const capacity = useServerCapacity()
@@ -47,11 +47,16 @@ export function ServerAssignment() {
         title="Assignment"
         sub={`${waiting} need a person`}
         actions={
-          <Btn variant="outline" busy={busy} onClick={() => void rerun()}>
-            Re-run
-          </Btn>
+          <>
+            <Btn variant="outline" onClick={() => navigate({ to: '/team' })}>
+              Team
+            </Btn>
+            <Btn variant="outline" busy={busy} onClick={() => void rerun()}>
+              Re-run
+            </Btn>
+          </>
         }
-        tabs={<Tabs id="assign" tabs={[['Exceptions', waiting || null], 'Capacity', 'Team']} value={tab} onChange={setTab} />}
+        tabs={<Tabs id="assign" tabs={[['Exceptions', waiting || null], 'Capacity']} value={tab} onChange={setTab} />}
       />
       <Fault text={fault} />
       <TabPanel id="assign" index={TABS.indexOf(tab)}>
