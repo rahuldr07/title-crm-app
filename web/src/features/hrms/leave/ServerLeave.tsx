@@ -5,7 +5,7 @@ import { Btn } from '@/shared/ui/Button'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { Note } from '@/shared/ui/Layout'
 import { PageHead } from '@/shared/ui/PageHead'
-import { Tabs } from '@/shared/ui/Tabs'
+import { TabPanel, Tabs } from '@/shared/ui/Tabs'
 import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { List, ListItem } from '@/shared/ui/List'
@@ -83,6 +83,7 @@ export function ServerLeave() {
   return (
     <>
       <PageHead
+        band
         title="Leave"
         sub={showTeam ? `${onMe.length} waiting on you · ${waiting.length} across the company` : 'Your requests and balances'}
         actions={
@@ -95,6 +96,16 @@ export function ServerLeave() {
             </Btn>
           </>
         }
+        figures={
+          view === 'Requests' && book.balances?.balances.length ? (
+            <Kpis strip>
+              {book.balances.balances.map((b) => (
+                <Kpi key={b.leave_type_id} title={b.name} value={daysText(b.left)} valueTone={Number(b.left) > 0 ? undefined : 'warn'} detail={balanceDetail(b)} />
+              ))}
+            </Kpis>
+          ) : undefined
+        }
+        tabs={<Tabs id="leave" tabs={views} value={view} onChange={setView} />}
       />
       {book.noRecord ? (
         <Banner tone="warning" title="Your account has no staff record">
@@ -107,7 +118,7 @@ export function ServerLeave() {
         </Banner>
       ) : null}
 
-      <Tabs tabs={views} value={view} onChange={setView}>
+      <TabPanel id="leave" index={views.indexOf(view)}>
         {view === 'Policy' ? (
           <PolicyPanel />
         ) : view === 'Comp-offs' ? (
@@ -117,21 +128,14 @@ export function ServerLeave() {
         ) : (
           <>
             {book.balances?.balances.length ? (
-              <>
-                <Kpis>
-                  {book.balances.balances.map((b) => (
-                    <Kpi key={b.leave_type_id} title={b.name} value={daysText(b.left)} valueTone={Number(b.left) > 0 ? undefined : 'warn'} detail={balanceDetail(b)} />
-                  ))}
-                </Kpis>
-                <Note top={10}>Balances are worked out by the server from what was earned and the requests below, not a number anyone typed in.</Note>
-              </>
+              <Note>Balances are worked out by the server from what was earned and the requests below, not a number anyone typed in.</Note>
             ) : book.noRecord ? null : (
               <Note top={10}>No kind of leave with a yearly quota is set up, so there are no balances yet.</Note>
             )}
             <RequestsPanel mineId={mineId} />
           </>
         )}
-      </Tabs>
+      </TabPanel>
     </>
   )
 }

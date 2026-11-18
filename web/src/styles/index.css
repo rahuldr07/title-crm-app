@@ -216,6 +216,10 @@
   [hidden]:where(:not([hidden='until-found'])) {
     display: none !important;
   }
+  abbr[title]:not([data-look='classic'] *) {
+    text-decoration: none;
+    cursor: help;
+  }
 }
 
 @layer design {
@@ -800,6 +804,7 @@ body {
     --tone-success-soft: #fff;
     --tone-warning-soft: #fff;
     --tone-danger-soft: #fff;
+    --late-surface: #fff;
     --alert-surface: #fff;
     --alert-surface-border: #e0e6ef;
     --shadow-xs: none;

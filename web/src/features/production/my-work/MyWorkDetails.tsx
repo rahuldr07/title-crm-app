@@ -21,7 +21,7 @@ export function FinishedTodayDetail({ finished, pct }: { finished: WorkItem[]; p
               icon={<span className="text-success-strong">✓</span>}
               title={`${x.o.id} · ${stageName(x.stage)}`}
               detail={`${x.o.cl} · ${x.o.pr}`}
-              right={<span className="font-mono tabular-nums text-muted-foreground">from {fmtHour12(x.hr)} <Zone z="ET" /></span>}
+              right={<span className="tabular-nums text-muted-foreground">from {fmtHour12(x.hr)} <Zone z="ET" /></span>}
             />
           ))}
         </List>

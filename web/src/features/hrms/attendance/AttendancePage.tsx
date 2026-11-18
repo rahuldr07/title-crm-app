@@ -4,7 +4,7 @@ import { monthParam } from '@/shared/lib/searchParams'
 import { useGo } from '@/shared/hooks/useGo'
 import { Btn } from '@/shared/ui/Button'
 import { PageHead } from '@/shared/ui/PageHead'
-import { Tabs } from '@/shared/ui/Tabs'
+import { TabPanel, Tabs } from '@/shared/ui/Tabs'
 import { RequireCap } from '@/shared/ui/RequireCap'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useTimeclock } from '@/domain/attendance/TimeclockProvider'
@@ -123,6 +123,7 @@ function Attendance() {
   return (
     <>
       <PageHead
+        band
         title="Attendance and time"
         sub={sub}
         actions={
@@ -136,9 +137,10 @@ function Attendance() {
             </Btn>
           ) : undefined
         }
+        tabs={<Tabs id="attend" tabs={tabs} value={tab} onChange={setTab} />}
       />
 
-      <Tabs tabs={tabs} value={tab} onChange={setTab}>
+      <TabPanel id="attend" index={tabs.findIndex((t) => (Array.isArray(t) ? t[0] : t) === tab)}>
         {tab === 'Today' ? (
           <TodayTab
             list={list}
@@ -167,7 +169,7 @@ function Attendance() {
         ) : null}
 
         {tab === 'Rules and sites' ? <RulesTab /> : null}
-      </Tabs>
+      </TabPanel>
     </>
   )
 }

@@ -329,6 +329,7 @@ HAND_WRITTEN_SCOPE = {
     "orders/planning.py",
     "orders/queries.py",
     "orders/service.py",
+    "orders/viewer.py",
     "payroll/queries.py",
     "petty_cash/service.py",
     "privacy/loading.py",

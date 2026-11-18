@@ -1,7 +1,7 @@
 import { Refusal } from '@/shared/lib/refusal'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
-import { Field, Fields, Form, FormActions, FormAlert } from '@/shared/ui/Form'
+import { Field, Fields, Form, FormActions, FormAlert, ReadOnly } from '@/shared/ui/Form'
 import { Input, Select } from '@/shared/ui/Controls'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
@@ -28,18 +28,17 @@ export function ServerDeptForm({ id, onCancel, onDone, onRemove }: { id?: string
   )
   const refused = staffRefusal('manageDepartments', id ? 'Saving this department' : 'Adding a department')
   const fixed = !!d?.is_builtin
-  const others = book.wireDepartments.filter((x) => x.id !== id)
+  const checked = book.wireDepartments.find((x) => x.id === d?.qc_of_department_id)
 
   return (
     <Form
       form={form}
-      onSubmit={({ n, desc, auto, pair }) => {
+      onSubmit={({ n, desc, auto }) => {
         if (refused) return alert.fail(refused)
         const body = {
           name: n,
           description: desc || null,
           is_auto_assigned: auto,
-          ...(fixed ? {} : { qc_of_department_id: pair || null }),
         }
         const work = id ? writes.changeDept(id, fixed ? { name: n, description: body.description } : body) : writes.addDept(body)
         void work.then(({ error }) => {
@@ -76,13 +75,8 @@ export function ServerDeptForm({ id, onCancel, onDone, onRemove }: { id?: string
             ]}
           />
         </Field>
-        <Field label="Is it a QC of another stage?" name="pair" hint="A QC stage never goes to whoever did the stage it checks.">
-          <Select
-            field
-            id="d-p"
-            disabled={fixed}
-            options={[['', 'No — it does its own work'] as const, ...others.map((x) => [x.id, `Yes — it checks ${stageName(x.name)}`] as const)]}
-          />
+        <Field label="What it checks" hint="Which departments work and see each stage is set under Company › Workflow › Departments.">
+          <ReadOnly>{checked ? stageName(checked.name) : 'Nothing; it does its own work'}</ReadOnly>
         </Field>
       </Fields>
       {d ? (

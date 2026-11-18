@@ -8,7 +8,7 @@ import { useGo } from '@/shared/hooks/useGo'
 import { Btn, Pill } from '@/shared/ui/Button'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { PageHead, SectionHead } from '@/shared/ui/PageHead'
-import { Tabs } from '@/shared/ui/Tabs'
+import { TabPanel, Tabs } from '@/shared/ui/Tabs'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useConfirm } from '@/shared/ui/Confirm'
@@ -25,7 +25,7 @@ import { LeaveAlerts } from './LeaveAlerts'
 import { LeavePolicy } from './LeavePolicy'
 import { leaveRow } from './LeaveRow'
 import { LeaveTypesCard } from './LeaveTypesCard'
-import { balanceLine } from './leaveText'
+import { balanceLine, hasQuota } from './leaveText'
 import { useSelectedInView } from '@/shared/hooks/useSelectedInView'
 import type { Leave } from '@/data/types'
 import { whoName, useStaff } from '@/domain/people/roster'
@@ -37,6 +37,8 @@ import { ServerLeave } from './ServerLeave'
 import { FilterBar } from '@/shared/ui/FilterBar'
 
 type View = 'Requests' | 'Policy'
+
+const VIEWS: View[] = ['Requests', 'Policy']
 
 const FILTERS: [string, string][] = [
   ['pending', 'Waiting'],
@@ -201,28 +203,26 @@ function LeaveScreen() {
     .map((l) => ({ l, c: leaveCheck(l.who, l.type, l.days, l.from, l.to).cover }))
     .filter((x) => x.c && x.c.left < policy.minCover)
 
-  const balances = (
-    <Kpis>
-        {types.filter((t) => t.annual > 0 || t.k === 'co').map((t) => {
-          const b = balance[t.k]
-          if (!b) return null
-          return (
-            <Kpi
-              key={t.k}
-              title={t.n}
-              value={b.left}
-              valueTone={b.left ? undefined : 'warn'}
-              detail={balanceLine(b, t, mineOnly, now())}
-            />
-          )
-        })}
-      </Kpis>
+  const balances = (strip: boolean) => (
+    <Kpis strip={strip}>
+      {types.filter(hasQuota).map((t) => {
+        const b = balance[t.k]
+        if (!b) return null
+        return (
+          <Kpi
+            key={t.k}
+            title={t.n}
+            value={b.left}
+            valueTone={b.left ? undefined : 'warn'}
+            detail={balanceLine(b, t, mineOnly, now())}
+          />
+        )
+      })}
+    </Kpis>
   )
 
   const requestsView = (
     <>
-      {mine ? balances : null}
-
       <LeaveAlerts
         mine={mine}
         risky={risky}
@@ -281,7 +281,7 @@ function LeaveScreen() {
       {mine ? null : (
         <>
           <SectionHead>Your own balance</SectionHead>
-          {balances}
+          {balances(false)}
         </>
       )}
       {can('people') ? null : <LeaveTypesCard />}
@@ -291,6 +291,7 @@ function LeaveScreen() {
   return (
     <>
       <PageHead
+        band
         title="Leave"
         sub={
           sub === 'Policy'
@@ -314,15 +315,11 @@ function LeaveScreen() {
             <Btn onClick={apply}>Apply for leave</Btn>
           </>
         }
+        figures={mine && sub === 'Requests' ? balances(true) : undefined}
+        tabs={can('people') ? <Tabs id="leave" tabs={VIEWS} value={sub} onChange={setSub} /> : undefined}
       />
       <Fault text={fault} />
-      {can('people') ? (
-        <Tabs tabs={['Requests', 'Policy'] as View[]} value={sub} onChange={setSub}>
-          {sub === 'Policy' ? <LeavePolicy /> : requestsView}
-        </Tabs>
-      ) : (
-        requestsView
-      )}
+      {can('people') ? <TabPanel id="leave" index={VIEWS.indexOf(sub)}>{sub === 'Policy' ? <LeavePolicy /> : requestsView}</TabPanel> : requestsView}
     </>
   )
 }

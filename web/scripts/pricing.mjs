@@ -8,7 +8,7 @@ const ADMIN_EMAIL = process.env.PRICING_ADMIN_EMAIL ?? 'harry.whitfield@keystone
 const routes = [
   '/dash', '/orders', '/orders/new', '/orders/4192254-2', '/assign', '/intake',
   '/commitment', '/reports', '/reports?tab=Received&focus=clients', '/attend',
-  '/leave', '/loans', '/counties', '/linkcheck', '/mywork', '/myperf', '/mypay',
+  '/leave', '/loans', '/counties', '/linkcheck', '/mywork', '/myperf', '/mypay', '/team',
   '/company', '/staff/us', '/staff/hw',
 ]
 
@@ -38,8 +38,21 @@ const signIn = async (email, reuse) => {
   return page
 }
 
+const CHARGES = '[data-charge], .tf-timeline__ev[data-kind="charge"]'
+
 const lookOn = (page, patterns) => async (where) => {
-  const text = await page.locator('main').innerText().catch(() => '')
+  const text = await page
+    .evaluate((open) => {
+      const main = document.querySelector('main')
+      if (!main) return ''
+      const orderPage = /^\/orders\/(?!new$)[^/]+$/.test(location.pathname)
+      const hidden = orderPage ? [...main.querySelectorAll(open)] : []
+      hidden.forEach((el) => el.setAttribute('hidden', ''))
+      const seen = main.innerText
+      hidden.forEach((el) => el.removeAttribute('hidden'))
+      return seen
+    }, CHARGES)
+    .catch(() => '')
   const hit = text.split('\n').find((line) => patterns.some((p) => p.test(line)))
   if (hit) problems.push(`${where} shows "${hit.trim().slice(0, 80)}"`)
 }

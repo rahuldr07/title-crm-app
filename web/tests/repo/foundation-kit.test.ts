@@ -81,3 +81,22 @@ describe('the kit', () => {
   it('spaces a field after a field grid, and a grid after a field', () => expect(kit).toMatch(/:is\(\.tf-field, \.tf-fields\) \+ :is\(\.tf-field, \.tf-fields\) \{ margin-top/))
   it('shows keyboard focus on a column resize handle', () => expect(rule('.tf-table__grip:focus-visible')).toMatch(/box-shadow|outline: 2px/))
 })
+
+describe('corner sizes', () => {
+  it('resolves the radius tokens to 6, 12 and full outside the classic block', () => {
+    expect(light['--radius']).toBe('0.75rem')
+    expect(['--radius-xs', '--radius-sm'].map((k) => light[k])).toEqual(['6px', '6px'])
+    expect(['--radius-md', '--radius-lg', '--radius-xl', '--radius-2xl'].map((k) => light[k])).toEqual(['12px', 'var(--radius)', '12px', '12px'])
+    expect(light['--radius-full']).toBe('9999px')
+  })
+
+  it('keeps the old radii inside the classic block', () => {
+    expect(vars('[data-look="classic"]')).toEqual({
+      '--radius-xs': '4px',
+      '--radius-sm': 'calc(0.75rem * 0.6)',
+      '--radius-md': 'calc(0.75rem * 0.8)',
+      '--radius-xl': 'calc(0.75rem * 1.4)',
+      '--radius-2xl': 'calc(0.75rem * 1.8)',
+    })
+  })
+})

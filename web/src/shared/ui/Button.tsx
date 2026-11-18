@@ -1,4 +1,5 @@
 import { useId, type ComponentProps, type ReactNode } from 'react'
+import { PauseMark } from './IntentIcon'
 import { useGo } from '@/shared/hooks/useGo'
 import { disabledWithWhy, type Gate } from '@/shared/lib/buttonProps'
 import { Button } from './primitives/button'
@@ -89,16 +90,20 @@ export function LinkButton({ label, disabled, why, ...rest }: ButtonBase & Spoke
 export function Pill({
   on,
   urgent,
+  tone,
   count,
   children,
   disabled,
   why,
   ...rest
-}: Omit<ComponentProps<'button'>, 'aria-pressed' | 'disabled'> & Gate & { on?: boolean; urgent?: boolean; count?: ReactNode }) {
+}: Omit<ComponentProps<'button'>, 'aria-pressed' | 'disabled'> & Gate & { on?: boolean; urgent?: boolean; tone?: 'waiting' | undefined; count?: ReactNode }) {
   const gate = useGate(disabled, why)
   return (
     <>
-      <Button variant={urgent ? 'urgent' : 'pill'} aria-pressed={on} {...gate.attrs} {...rest}>
+      <Button variant={urgent ? 'urgent' : (tone ?? 'pill')} aria-pressed={on} {...gate.attrs} {...rest}>
+        {tone === 'waiting' ? (
+          <PauseMark />
+        ) : null}
         {children}
         {count == null ? null : <span className="font-mono text-13">{count}</span>}
       </Button>
@@ -111,14 +116,16 @@ export function Parent({
   to,
   search,
   children,
+  className,
 }: {
   to: string
   search?: Record<string, string> | undefined
   children: ReactNode
+  className?: string | undefined
 }) {
   const navigate = useGo()
   return (
-    <Button variant="eyebrow" onClick={() => navigate({ to, search })}>
+    <Button variant="eyebrow" className={className} onClick={() => navigate({ to, search })}>
       <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         <path d="M10 3 5 8l5 5" />
       </svg>

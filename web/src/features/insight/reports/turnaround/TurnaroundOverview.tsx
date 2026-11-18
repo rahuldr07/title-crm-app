@@ -154,7 +154,6 @@ export function TurnaroundOverview({
         noun="late deliveries"
         min={860}
         cols={[
-          { l: '#', w: 40, f: 0, sort: false },
           { l: 'Delivered', w: 130, f: 0 },
           { l: 'Order', w: 130, f: 0 },
           { l: 'Promise', w: 110, f: 0 },
@@ -162,14 +161,13 @@ export function TurnaroundOverview({
           { l: 'Over by', w: 130, f: 0 },
           { l: 'Where it went' },
         ]}
-        rows={worstLate(late, 12).map(({ x, over: bad }, xi) => {
+        rows={worstLate(late, 12).map(({ x, over: bad }) => {
           const [top] = bad
           return {
             id: x.id,
             c: [
-              { v: xi + 1, mono: true, tone: 'gr' },
-              { v: fmtDate(x.d), mono: true, sort: +x.d },
-              { v: x.id, mono: true, s: `${x.cl} · ${x.pr}` },
+              { v: fmtDate(x.d), sort: +x.d },
+              { v: x.id, id: true, s: `${x.cl} · ${x.pr}` },
               { v: `${x.slaH}h`, mono: true, sort: x.slaH },
               { v: hh(x.hrs), mono: true, tone: 'bad', sort: x.hrs },
               { v: `+${hh(x.hrs - x.slaH)}`, mono: true, tone: 'warn', sort: x.hrs - x.slaH },

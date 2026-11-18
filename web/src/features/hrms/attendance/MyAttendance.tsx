@@ -62,6 +62,7 @@ export function MyAttendance() {
   return (
     <>
       <PageHead
+        band
         title="My attendance"
         sub={`${sh.n} · ${shiftHours(sh)}${manager ? ` · ${manager.n} decides your requests` : ''}`}
         actions={<Btn onClick={() => correct(now())}>Correct a day</Btn>}
@@ -98,10 +99,11 @@ export function MyAttendance() {
         ]}
         rows={late.map((x) => ({
           id: x.id,
+          ...(x.waived ? {} : { className: 'is-late' }),
           c: [
-            { v: fmtDate(x.d), mono: true, sort: +x.d },
-            { v: x.due, mono: true },
-            { v: x.at, mono: true },
+            { v: fmtDate(x.d), sort: +x.d },
+            { v: x.due },
+            { v: x.at },
             { v: `${x.mins}m`, mono: true, sort: x.mins },
             { v: x.waived ? `Waived · ${x.why ?? 'no reason given'}` : (x.why ?? 'no reason given'), small: true },
             { raw: <Btn variant="outline" size="sm" onClick={() => correct(x.d)} aria-label={`Correct ${fmtDate(x.d)}`}>Correct</Btn> },
@@ -124,7 +126,7 @@ export function MyAttendance() {
           id: a.id,
           c: [
             { v: a.what },
-            { v: a.d, mono: true, sort: a.at },
+            { v: a.d, sort: a.at },
             { v: a.detail, small: true },
             { v: ST[a.st][0], chip: ST[a.st][1] },
           ],

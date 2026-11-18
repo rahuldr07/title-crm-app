@@ -65,6 +65,14 @@ export function SaveState({ zone, className }: { zone: typeof TZ | typeof TZ2; c
   )
 }
 
+export function ActionBar({ children, className, role }: { children: ReactNode; className?: string | undefined; role?: 'status' }) {
+  return (
+    <div role={role} className={cx('tf-savebar', className)}>
+      {children}
+    </div>
+  )
+}
+
 export function Fields({ children, style }: { children: ReactNode; style?: CSSProperties }) {
   return (
     <div className="tf-fields" style={style}>
@@ -103,6 +111,7 @@ interface FieldProps {
   wide?: boolean
   as?: FieldRole
   layout?: FieldLayout
+  optional?: boolean
   className?: string
   style?: CSSProperties
 }
@@ -124,6 +133,7 @@ function FieldBody({
   wide,
   as = 'control',
   layout = 'field',
+  optional,
   className,
   style,
   control,
@@ -134,7 +144,7 @@ function FieldBody({
   const id = own ?? given ?? auto
   const hintId = hint && layout === 'field' ? `${id}-hint` : undefined
   const messageId = message && layout !== 'wrap' ? `${id}-error` : undefined
-  const binding = { ...bindingOf(as, layout === 'wrap', id, hintId, messageId), control }
+  const binding = { ...bindingOf(as, layout === 'wrap', id, hintId, messageId), control, label: typeof label === 'string' ? label : undefined }
   const tag = as === 'control' && layout !== 'wrap' ? { htmlFor: id, id: `${id}-label` } : as === 'group' ? { id } : {}
 
   if (layout === 'wrap') {
@@ -155,7 +165,7 @@ function FieldBody({
         </label>
         {children}
         {messageId ? (
-          <div className="mt-1 text-13 text-destructive-strong" id={messageId}>
+          <div className="tf-error mt-1" id={messageId}>
             {message}
           </div>
         ) : null}
@@ -165,7 +175,10 @@ function FieldBody({
   return (
     <FieldContext value={binding}>
       <div className={cx('tf-field', className)} style={wide ? { gridColumn: '1/-1', ...style } : style}>
-        <label className="tf-label" {...tag}>{label}</label>
+        <label className="tf-label" {...tag}>
+          {label}
+          {optional ? <span className="tf-optional">Optional</span> : null}
+        </label>
         {children}
         {hint ? (
           <div className="tf-help" id={hintId}>

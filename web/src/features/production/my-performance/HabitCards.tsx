@@ -29,7 +29,7 @@ export function HabitCards({
         const stillHappening = recent.filter((x) => x.note === reason).length
         const usedTo = older.filter((x) => x.note === reason).length
         return (
-          <Card padded key={reason} bottom={12}>
+          <Card padded key={reason} bottom="var(--space-3)">
             <Inline gap={12} align="flex-start">
               <span className="text-warning-strong text-lg leading-[1.2]">
                 ⚑

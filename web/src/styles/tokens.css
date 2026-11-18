@@ -61,8 +61,20 @@ body {
   --sidebar-hover: rgb(255 255 255 / 0.08);
   --sidebar-wash: rgb(255 255 255 / 0.04);
 
-  --hero-gradient: linear-gradient(125deg, #142f57, #1f4e8c);
+  --hero-from: #0f2240;
+  --hero-to: #1f4e8c;
+  --hero: linear-gradient(115deg, var(--hero-from), var(--hero-to));
   --hero-foreground: #ffffff;
+  --hero-soft: #c9d6ea;
+  --hero-mark: #8fb4ef;
+  --hero-glass: rgb(255 255 255 / 0.1);
+  --hero-glass-hover: rgb(255 255 255 / 0.18);
+  --hero-glass-line: rgb(255 255 255 / 0.26);
+  --hero-ring: #ffffff;
+  --band: color-mix(in oklab, var(--primary) 13%, var(--card));
+  --band-line: color-mix(in oklab, var(--primary) 34%, var(--card));
+  --field-h: 2.625rem;
+  --late-surface: #fffaf2;
   --alert-surface: #fff7ea;
   --alert-surface-border: #f0c58a;
 
@@ -117,12 +129,12 @@ body {
   --space-16: 4rem;
 
   --radius: 0.75rem;
-  --radius-xs: 4px;
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
+  --radius-xs: 6px;
+  --radius-sm: 6px;
+  --radius-md: 12px;
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-xl: 12px;
+  --radius-2xl: 12px;
   --radius-full: 9999px;
 
   --shadow-xs: 0 6px 24px rgb(12 30 60 / 0.04);
@@ -232,7 +244,11 @@ body.dark {
   --sidebar-accent: #172c4f;
   --sidebar-border: #18263d;
   --sidebar-ring: #9cbcf2;
-  --hero-gradient: linear-gradient(125deg, #132a4d, #1d4479);
+  --hero-from: #08111f;
+  --hero-to: #173761;
+  --hero-soft: #b4c3da;
+  --hero-mark: #8fb4ef;
+  --late-surface: #1d1917;
   --alert-surface: #231d18;
   --alert-surface-border: #5c4526;
   --chart-1: #6e98df;
@@ -246,4 +262,12 @@ body.dark {
   --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.45), 0 4px 6px -4px rgb(0 0 0 / 0.35);
   --shadow-xl: 0 20px 40px -12px rgb(0 0 0 / 0.6), 0 6px 14px -6px rgb(0 0 0 / 0.4);
   --hairline: 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent);
+}
+
+[data-look="classic"] {
+  --radius-xs: 4px;
+  --radius-sm: calc(0.75rem * 0.6);
+  --radius-md: calc(0.75rem * 0.8);
+  --radius-xl: calc(0.75rem * 1.4);
+  --radius-2xl: calc(0.75rem * 1.8);
 }

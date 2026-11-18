@@ -233,7 +233,7 @@ export function LeaversPanel() {
         list.map((s) => {
           const [label, kind] = settlementStatus(s.status)
           return (
-            <Card padded bottom={14} key={s.id ?? s.staff_member_id}>
+            <Card padded bottom="var(--space-3)" key={s.id ?? s.staff_member_id}>
               <Inline align={false} justify="space-between" className="pb-3">
                 <div>
                   <b className="text-base">{s.name}</b>

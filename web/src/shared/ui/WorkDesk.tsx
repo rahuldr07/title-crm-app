@@ -1,37 +1,75 @@
 import { useState } from 'react'
 import type { ChipKind } from '@/data/types'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { deskSort, deskTone, deskWords, needsALook } from '@/domain/orders/desk'
+import { deskSort, deskTone, deskWords, needsALook, type StageTile } from '@/domain/orders/desk'
 import { etWall, stageLabel } from '@/domain/orders/orders.map'
 import { dueMeta } from '@/domain/orders/orderState'
-import { useDesk } from '@/domain/orders/useDesk'
+import type { DeskPerson } from '@/domain/orders/desk.api'
+import { useDesk, useFollowsOthers } from '@/domain/orders/useDesk'
 import { useGo } from '@/shared/hooks/useGo'
 import { wallNow } from '@/shared/lib/clock'
 import { fmtDT, spanText } from '@/shared/lib/format'
 import { istClock } from '@/shared/lib/ist'
+import { Btn } from './Button'
 import { Card, CardHead } from './Card'
 import { Chip } from './Chip'
 import { CopyButton } from './CopyButton'
 import { DataTable } from './DataTable'
+import type { Cell } from './TableCells'
+import { Kpi, Kpis } from './Kpi'
 import { Zone } from './Zone'
 
 const CHIP: Record<'ok' | 'warn' | 'bad', ChipKind> = { ok: 'v', warn: 'r', bad: 'd' }
 
-export function WorkDesk({ othersOnly = false, title }: { othersOnly?: boolean; title?: string }) {
+const few = (names: string[]) => (names.length > 2 ? `${names.slice(0, 2).join(', ')} +${names.length - 2}` : names.join(', '))
+
+export const personCell = (p: DeskPerson, names: ReadonlyMap<string, string>): Cell => ({
+  v: <b>{p.name}</b>,
+  s: p.department_ids.map((d) => names.get(d)).filter(Boolean).join(', ') || undefined,
+  sort: p.name,
+})
+
+export function StageTiles({ tiles }: { tiles: StageTile[] }) {
+  return (
+    <div className="tf-panel__body border-b border-border">
+      <Kpis>
+        {tiles.map((t) => (
+          <Kpi
+            key={t.stage}
+            title={t.label}
+            value={t.working.length}
+            tone={t.over ? 'bad' : undefined}
+            detail={[t.working.length ? few(t.working) : 'Nobody on it', t.over ? `${t.over} past checkpoint` : '', t.idle ? `${t.idle} idle` : ''].filter(Boolean).join(' · ')}
+          />
+        ))}
+      </Kpis>
+    </div>
+  )
+}
+
+export function WorkDesk() {
   const { account } = useSession()
-  const desk = useDesk()
+  const follows = useFollowsOthers()
+  const desk = useDesk(undefined, follows)
   const navigate = useGo()
   const [pill, setPill] = useState('all')
   const now = wallNow()
-  const people = deskSort((desk.data?.people ?? []).filter((p) => !othersOnly || p.account_id !== account?.account_id), now)
-  if (othersOnly && !desk.isPending && people.length === 0) return null
+  const people = deskSort((desk.data?.people ?? []).filter((p) => p.account_id !== account?.account_id), now)
+  if (!follows || (!desk.isPending && people.length === 0)) return null
   const names = new Map((desk.data?.departments ?? []).map((d) => [d.id, d.name]))
-  const heading = title ?? `${[...new Set(people.flatMap((p) => p.department_ids.map((d) => names.get(d) ?? '')))].filter(Boolean).join(' · ') || 'Team'} desk`
+  const heading = `${[...new Set(people.flatMap((p) => p.department_ids.map((d) => names.get(d) ?? '')))].filter(Boolean).join(' · ') || 'Team'} desk`
   const look = people.filter((p) => needsALook(p, now)).length
 
   return (
     <Card>
-      <CardHead title={heading} actions={<span className="text-13">Refreshes every minute · times in <Zone z="IST" /></span>} />
+      <CardHead
+        title={heading}
+        actions={
+          <Btn size="sm" variant="outline" onClick={() => navigate({ to: '/team' })}>
+            Open Team
+          </Btn>
+        }
+      />
       <DataTable
         frame={false}
         noun="people"
@@ -62,13 +100,13 @@ export function WorkDesk({ othersOnly = false, title }: { othersOnly?: boolean; 
             search: [p.name, w?.number ?? '', w?.address ?? ''].join(' '),
             ...(w ? { onClick: () => navigate({ to: '/orders/$orderId', params: { orderId: w.number } }), label: `Open order ${w.number}` } : {}),
             c: [
-              { v: <b>{p.name}</b>, s: p.department_ids.map((d) => names.get(d)).filter(Boolean).join(', ') || undefined, sort: p.name },
+              personCell(p, names),
               { raw: <Chip kind={tone ? CHIP[tone] : 'n'}>{tone === 'bad' ? 'Working · past checkpoint' : deskWords(p.state)}</Chip>, sort: p.state },
               w
                 ? {
                     raw: (
                       <span className="grid gap-0.5">
-                        <span className="inline-flex items-center gap-1 whitespace-nowrap font-mono tabular-nums">
+                        <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums">
                           {w.number}
                           <CopyButton value={w.number} what="order number" />
                           <span className="font-sans text-13">· {stageLabel(w.stage)}</span>

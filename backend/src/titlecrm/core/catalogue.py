@@ -64,6 +64,7 @@ ROWS: tuple[tuple[str, str, str, tuple[PermissionScope, ...], Level, str], ...] 
     ("orders.view", "orders", "See orders, stages and history", ODC, V, ""),
     ("orders.work", "orders", "Add notes, documents and findings on the current stage", ODC, W, ""),
     ("orders.move", "orders", "Move orders between statuses", ODC, W, ""),
+    ("orders.charges", "orders", "Record charges paid on a stage they hold", ODC, W, ""),
     ("orders.edit", "orders", "Change an order's details", DC, M, ""),
     ("orders.cancel", "orders", "Cancel orders", DC, M, ""),
     ("orders.reopen", "orders", "Reopen sent orders", DC, M, ""),
@@ -152,7 +153,11 @@ IMPLIES = {
     "roles.manage": "roles.view",
     "intake.manage": "intake.view",
 }
-ADDED = {"intake.view": date(2026, 11, 12), "intake.manage": date(2026, 11, 12)}
+ADDED = {
+    "intake.view": date(2026, 11, 12),
+    "intake.manage": date(2026, 11, 12),
+    "orders.charges": date(2026, 11, 18),
+}
 
 
 def _implied(key: str, area: str, level: Level) -> str | None:

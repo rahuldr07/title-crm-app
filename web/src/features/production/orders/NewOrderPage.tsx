@@ -30,7 +30,7 @@ import { handleMail } from '@/domain/orders/intakeMail'
 import { duplicateOf, feeFor, orderFromDraft, splitAddress, startingDraft } from './newOrder'
 import { newOrderSchema } from './newOrderSchema'
 import { Zone } from '@/shared/ui/Zone'
-import { Form, FormAlert, SaveState } from '@/shared/ui/Form'
+import { ActionBar, Form, FormAlert, SaveState } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
 import { NewOrderAside } from './NewOrderAside'
@@ -154,43 +154,45 @@ function NewOrder() {
           navigate({ to: '/orders/$orderId', params: { orderId: id } })
         }}
       >
-        <FormAlert alert={alert} bottom={16} />
+        <div className="tf-formbody">
+          <FormAlert alert={alert} bottom={16} />
 
-        {dupe ? (
-          <Banner tone="warning" title={<>{f.client} already has an order on this address</>} action={<><Btn
-                variant="outline"
-                size="sm"
-                onClick={() => navigate({ to: '/orders/$orderId', params: { orderId: dupe.id } })}
-              >
-                Open it
-              </Btn></>}>{dupe.id} — {statusName(dupe.stt)}, due {fmtDT(dupe.due)} <Zone z="ET" />. Placing another may be a
-              duplicate.</Banner>
-        ) : null}
+          {dupe ? (
+            <Banner tone="warning" title={<>{f.client} already has an order on this address</>} action={<><Btn
+                  variant="outline"
+                  size="sm"
+                  onClick={() => navigate({ to: '/orders/$orderId', params: { orderId: dupe.id } })}
+                >
+                  Open it
+                </Btn></>}>{dupe.id} — {statusName(dupe.stt)}, due {fmtDT(dupe.due)} <Zone z="ET" />. Placing another may be a
+                duplicate.</Banner>
+          ) : null}
 
-        <div className="grid items-start gap-5 min-[1080px]:grid-cols-[minmax(0,1fr)_20rem]">
-          <NewOrderForm clients={clients} pricing={pricing} server={server} />
-          <NewOrderAside
-            f={f}
-            due={due}
-            terms={terms}
-            sla={sla}
-            tier={tier}
-            productId={productId}
-            productFee={productFee}
-            fee={fee}
-            county={county}
-            preview={preview}
-            pricing={pricing}
-            server={server}
-            working={writing}
-            live={live}
-            liveState={liveState}
-            liveError={liveError}
-            navigate={navigate}
-          />
+          <div className="grid items-start gap-5 min-[1080px]:grid-cols-[minmax(0,1fr)_20rem]">
+            <NewOrderForm clients={clients} pricing={pricing} server={server} />
+            <NewOrderAside
+              f={f}
+              due={due}
+              terms={terms}
+              sla={sla}
+              tier={tier}
+              productId={productId}
+              productFee={productFee}
+              fee={fee}
+              county={county}
+              preview={preview}
+              pricing={pricing}
+              server={server}
+              working={writing}
+              live={live}
+              liveState={liveState}
+              liveError={liveError}
+              navigate={navigate}
+            />
+          </div>
         </div>
         <SaveState zone={TZ} className="max-[1079px]:hidden" />
-        <div className="tf-savebar min-[1080px]:hidden">
+        <ActionBar className="min-[1080px]:hidden">
           <span className="grid gap-0.5 text-13">
             <b>Due {fmtDate(live ? live.dueEt : due.at)}</b>
             <span className="tabular-nums">
@@ -201,7 +203,7 @@ function NewOrder() {
           <Btn submit busy={writing}>
             Create order
           </Btn>
-        </div>
+        </ActionBar>
       </Form>
     </>
   )

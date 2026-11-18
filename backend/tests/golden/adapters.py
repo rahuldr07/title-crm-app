@@ -336,7 +336,7 @@ def rating(_: Json, case: Json) -> Json:
     return {
         "complete": True,
         "average": text(orders.overall(scores)),
-        "defect": orders.is_defect(scores),
+        "defect": orders.is_defect(orders.score_of(scores)),
     }
 
 
@@ -355,10 +355,13 @@ def summary(_: Json, case: Json) -> Json:
     rows = [orders.Scores(*row) for row in case["input"]["rows"]]
     result = orders.summarize(
         len(rows),
-        sum(r.accuracy for r in rows),
-        sum(r.completeness for r in rows),
-        sum(r.format for r in rows),
-        sum(1 for r in rows if orders.is_defect(r)),
+        orders.Scores(
+            sum(r.accuracy for r in rows),
+            sum(r.completeness for r in rows),
+            sum(r.format for r in rows),
+        ),
+        sum(orders.score_of(r) for r in rows),
+        sum(1 for r in rows if orders.is_defect(orders.score_of(r))),
     )
 
     def shown(value: Decimal | None) -> str | None:

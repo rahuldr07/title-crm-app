@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTable, type SortingState } from '@tanstack/react-table'
 import { cn } from '@/shared/lib/cn'
 import { bySortValue, sortValue } from '@/shared/lib/tableSort'
@@ -9,6 +9,7 @@ import { pressable } from './pressable'
 import { EmptyRow, SkeletonRows, cellBody, type Cell } from './TableCells'
 import { FilterBar, ViewMenu } from './FilterBar'
 import { filterSummary } from '@/shared/lib/filterSummary'
+import { groupsOf } from '@/shared/lib/groups'
 import { resetWidths, setShown, useTablePrefs } from './tablePrefs'
 import { cellText, clampPage, contentAfter, featuresOf, leadClass } from '@/shared/lib/tableGrid'
 import { useRowPick } from './useRowPick'
@@ -17,6 +18,7 @@ import { HeadCell, useColumnWidths } from './TableHead'
 import { HIDE_BELOW, MoreRight, TableCards } from './TableCards'
 import { useMoreRight } from '@/shared/hooks/useMoreRight'
 import { useStickToPage } from '@/shared/hooks/useStickToPage'
+import { useHeadLifted } from '@/shared/hooks/useHeadLifted'
 import { colId, resolve, stock, textOf, type DataTableProps } from './tableModel'
 import { RowActions } from './RowActions'
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
@@ -29,7 +31,10 @@ export interface DataRow {
   label?: string | undefined
   search?: string
   className?: string | undefined
+  tone?: 'waiting' | 'late' | undefined
 }
+
+const TONE = { late: 'is-late', waiting: 'is-waiting' } as const
 
 export function DataTable({
   cols,
@@ -50,7 +55,6 @@ export function DataTable({
   min = 860,
   emptyText,
   emptyAction,
-  numbered,
   loading,
   frame = true,
   density = 'comfortable',
@@ -63,6 +67,8 @@ export function DataTable({
   more,
   page: givenPage,
   onPage,
+  groupBy,
+  bar,
 }: DataTableProps) {
   const phone = useMediaQuery('(max-width: 639px)')
   const cards = mobile === 'cards' && phone
@@ -162,7 +168,7 @@ export function DataTable({
   }, [pageIndex, size])
 
   const shownCols = table.getVisibleLeafColumns().map((c) => ({ c, i: columns.findIndex((x) => x.id === c.id) }))
-  const lead = (numbered ? 1 : 0) + (on.select ? 1 : 0)
+  const lead = on.select ? 1 : 0
   const { widths, widen, fit, fixed, tableWidth } = useColumnWidths({
     box,
     lead,
@@ -171,7 +177,10 @@ export function DataTable({
     table: prefsKey,
   })
 
-  const pageRows = table.getRowModel().rows
+  const groups = groupBy ? groupsOf(table.getRowModel().rows, (r) => groupBy(r.original)) : null
+  const pageRows = groups ? groups.flatMap((g) => g.items) : table.getRowModel().rows
+  const heads = new Map(groups?.map((g) => [g.items[0]?.id, g.key]))
+  const sizes = new Map(groupBy ? groupsOf(table.getPrePaginatedRowModel().rows, (r) => groupBy(r.original)).map((g) => [g.key, g.items.length]) : [])
   const matched = table.getFilteredRowModel().rows.length
   const compact = (prefs.density ?? density) === 'compact'
   const { live, all, at, tick, setPicked, copy, keys, spoken, inOrder } = useRowPick({
@@ -202,13 +211,14 @@ export function DataTable({
   const squeeze = phone && cols.some((c) => c.hideBelow)
   const moreRight = useMoreRight(box, `${cards}${span}${pageRows.length}`)
   const pageSticky = useStickToPage(box, filling, `${cards}${span}${pageRows.length}`)
+  const lifted = useHeadLifted(box, pageSticky, `${cards}${span}${pageRows.length}`)
   const grid = cards ? (
-    <TableCards cols={shownCols.map(({ i }) => cols[i] ?? { l: '' })} rows={pageRows.map((r) => ({ ...r.original, c: shownCols.map(({ i }) => r.original.c[i] ?? {}) }))} noun={noun} emptyText={emptyText} empty={emptyAction} />
+    <TableCards cols={shownCols.map(({ i }) => cols[i] ?? { l: '' })} rows={pageRows.map((r) => ({ ...r.original, className: cn(r.original.className, r.original.tone && TONE[r.original.tone]), c: shownCols.map(({ i }) => r.original.c[i] ?? {}), ...(heads.has(r.id) ? { head: heads.get(r.id), count: sizes.get(heads.get(r.id) ?? '') } : {}) }))} noun={noun} emptyText={emptyText} empty={emptyAction} />
   ) : (
     <div className="tf-table-box" data-edge={moreRight ? '' : undefined}>
-    <div ref={box} role="region" aria-label={on.keys ? `${noun}. Arrow keys move${on.select ? ', Space selects' : ''}, Enter opens.` : `${noun}, scrolls sideways`} tabIndex={0} onKeyDown={keys} className={cn('tf-table-wrap', filling ? 'overflow-auto' : pageSticky && 'tf-table-wrap--page', !frame && 'tf-table-wrap--bare')}>
+    <div ref={box} role="region" aria-label={on.keys ? `${noun}. Arrow keys move${on.select ? ', Space selects' : ''}, Enter opens.` : `${noun}, scrolls sideways`} tabIndex={0} onKeyDown={keys} data-lifted={lifted ? '' : undefined} className={cn('tf-table-wrap', filling ? 'overflow-auto' : pageSticky && 'tf-table-wrap--page', !frame && 'tf-table-wrap--bare')}>
       <table
-        className={cn('tf-table tf-table--sticky tf-table--pin', leadClass(numbered, on.select), compact && 'tf-table--compact', fixed && 'tf-table--fixed')}
+        className={cn('tf-table tf-table--sticky tf-table--pin', leadClass(on.select), compact && 'tf-table--compact', fixed && 'tf-table--fixed')}
         aria-label={noun}
         aria-busy={loading || undefined}
         style={fixed ? { tableLayout: 'fixed', width: tableWidth, minWidth: '100%' } : { minWidth: squeeze ? '100%' : min }}
@@ -218,7 +228,6 @@ export function DataTable({
             {on.select ? (
               <TickAll label={`Select all ${matched} ${noun}`} all={all} some={live.size > 0} onChange={() => setPicked(all ? new Set() : new Set(inOrder.map((r) => r.id)))} />
             ) : null}
-            {numbered ? <th scope="col" className="tf-cell-num">#</th> : null}
             {shownCols.map(({ c, i }, n) => {
               const label = cols[i]?.l ?? ''
               const dir = c.getIsSorted()
@@ -250,27 +259,31 @@ export function DataTable({
           ) : pageRows.length ? (
             pageRows.map((row, ri) => {
               const r = row.original
+              const head = heads.get(r.id)
               return (
-                <tr
-                  key={r.id}
-                  data-row-id={r.id}
-                  className={cn(r.onClick && 'is-click', ri === at && 'is-focus', r.className)}
-                  {...(r.onClick ? { ...pressable(r.onClick), 'aria-label': r.label } : {})}
-                  role="row"
-                  aria-selected={on.select ? live.has(r.id) : undefined}
-                >
-                  {on.select ? <TickRow label={`Select ${r.label ?? r.id}`} on={live.has(r.id)} onTick={(range) => tick(r.id, range)} /> : null}
-                  {numbered ? (
-                    <td className="tf-cell-num">
-                      <span className="tf-cell-sub">{pageIndex * size + ri + 1}</span>
-                    </td>
-                  ) : null}
-                  {shownCols.map(({ c, i }) => (
-                    <td className={cn(cellChips, colClass(i))} key={c.id}>
-                      {cellBody(r.c[i] ?? {})}
-                    </td>
-                  ))}
-                </tr>
+                <Fragment key={r.id}>
+                  {head === undefined ? null : (
+                    <tr className="tf-table__group">
+                      <th colSpan={span} scope="rowgroup">
+                        {head} <span>{sizes.get(head)}</span>
+                      </th>
+                    </tr>
+                  )}
+                  <tr
+                    data-row-id={r.id}
+                    className={cn(r.onClick && 'is-click', ri === at && 'is-focus', r.className, r.tone && TONE[r.tone])}
+                    {...(r.onClick ? { ...pressable(r.onClick), 'aria-label': r.label } : {})}
+                    role="row"
+                    aria-selected={on.select ? live.has(r.id) : undefined}
+                  >
+                    {on.select ? <TickRow label={`Select ${r.label ?? r.id}`} on={live.has(r.id)} onTick={(range) => tick(r.id, range)} /> : null}
+                    {shownCols.map(({ c, i }) => (
+                      <td className={cn(cellChips, colClass(i))} key={c.id}>
+                        {cellBody(r.c[i] ?? {})}
+                      </td>
+                    ))}
+                  </tr>
+                </Fragment>
               )
             })
           ) : (
@@ -281,7 +294,6 @@ export function DataTable({
           <tfoot>
             <tr>
               {on.select ? <td /> : null}
-              {numbered ? <td /> : null}
               {shownCols.map(({ c, i }, n) => (
                 <td className={cn(n > 0 && 'font-mono', colClass(i))} key={c.id}>
                   {footer[i]}
@@ -305,9 +317,18 @@ export function DataTable({
     </div>
   )
 
+  const viewMenu = (
+    <ViewMenu
+      density={density}
+      columns={table
+        .getAllLeafColumns()
+        .filter((c) => c.getCanHide())
+        .map((c) => ({ id: c.id, label: c.id, shown: c.getIsVisible(), toggle: (on) => c.toggleVisibility(on) }))}
+    />
+  )
   const body = (
     <>
-      {hasBar ? (
+      {bar ? bar(viewMenu) : hasBar ? (
         <FilterBar
           pipeline={pipeline}
           search={search ? { label: search, value: query, onChange: setQuery } : undefined}
@@ -317,15 +338,7 @@ export function DataTable({
           more={more?.length ? <RowActions name={noun} actions={more} /> : null}
           summary={filterSummary(matched, den, noun, said)}
           onClear={filtered ? clear : undefined}
-          view={
-            <ViewMenu
-              density={density}
-              columns={table
-                .getAllLeafColumns()
-                .filter((c) => c.getCanHide())
-                .map((c) => ({ id: c.id, label: c.id, shown: c.getIsVisible(), toggle: (on) => c.toggleVisibility(on) }))}
-            />
-          }
+          view={viewMenu}
         />
       ) : null}
 

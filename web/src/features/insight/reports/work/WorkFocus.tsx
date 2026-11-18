@@ -84,7 +84,6 @@ export function WorkFocus({
                   noun="stages"
                   min={800}
                   cols={[
-                    { l: '#', w: 40, f: 0, sort: false },
                     { l: 'Order', w: 160, f: 0 },
                     { l: 'Stage', w: 140, f: 0 },
                     { l: 'Client', w: 150, f: 0 },
@@ -93,8 +92,7 @@ export function WorkFocus({
                   rows={list.map((e, i) => ({
                     id: `${e.o.id}-${e.stage}-${i}`,
                     c: [
-                      { v: i + 1, mono: true, tone: 'gr' },
-                      { v: e.o.id, mono: true, s: e.o.pr },
+                      { v: e.o.id, id: true, s: e.o.pr },
                       { v: stageName(e.stage), small: true },
                       { v: e.o.cl, small: true },
                       { v: e.t, small: true },
@@ -254,7 +252,6 @@ function TaskGroup({ group, mode, tasks }: { group: string; mode: 'dept' | 'staf
         noun="stage tasks"
         min={840}
         cols={[
-          { l: '#', w: 40, f: 0, sort: false },
           { l: 'Arrived', w: 105, f: 0 },
           { l: 'Order', w: 150, f: 0 },
           { l: 'Client', w: 140, f: 0 },
@@ -264,9 +261,8 @@ function TaskGroup({ group, mode, tasks }: { group: string; mode: 'dept' | 'staf
         rows={tasks.map((a, i) => ({
           id: `${a.o.id}-${a.stage}-${i}`,
           c: [
-            { v: i + 1, mono: true, tone: 'gr' },
-            { v: fmtHour(a.hr), mono: true, sort: a.hr },
-            { v: a.o.id, mono: true, s: a.o.pr },
+            { v: fmtHour(a.hr), sort: a.hr },
+            { v: a.o.id, id: true, s: a.o.pr },
             { v: a.o.cl, small: true },
             { v: mode === 'dept' ? whoName(a.who) : stageName(a.stage), small: true },
             a.fin ? { v: 'Completed', chip: 'v' } : { v: 'On their desk', chip: 'r' },

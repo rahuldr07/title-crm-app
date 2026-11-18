@@ -3,12 +3,26 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, ForeignKeyConstraint, Index, Text, UniqueConstraint, text
+from sqlalchemy import (
+    CheckConstraint,
+    ForeignKeyConstraint,
+    Index,
+    Text,
+    UniqueConstraint,
+    text,
+)
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from titlecrm.core.orm import Choice, CompanyRecord, company_table_args, one_of
-from titlecrm.modules.orders.rules import Logged, Stage, StageStatus, Tier
+from titlecrm.modules.orders.rules import (
+    ChargeKind,
+    Logged,
+    PaidHow,
+    Stage,
+    StageStatus,
+    Tier,
+)
 
 
 def to_account(local: str) -> ForeignKeyConstraint:
@@ -253,6 +267,7 @@ class OrderRating(CompanyRecord):
             name="scores",
         ),
         CheckConstraint("overall BETWEEN 1 AND 5", name="overall"),
+        CheckConstraint("score BETWEEN 1 AND 5", name="score"),
         CheckConstraint("rater_id <> rated_id", name="no_self_rating"),
         CheckConstraint("revision >= 1", name="revision"),
     )
@@ -264,6 +279,7 @@ class OrderRating(CompanyRecord):
     accuracy: Mapped[int]
     completeness: Mapped[int]
     format: Mapped[int]
+    score: Mapped[int]
     overall: Mapped[Decimal]
     defect: Mapped[bool]
     note: Mapped[str | None]
@@ -279,6 +295,7 @@ class OrderRatingRevision(CompanyRecord):
         ),
         to_account("rater_id"),
         UniqueConstraint("tenant_id", "rating_id", "revision"),
+        CheckConstraint("score BETWEEN 1 AND 5", name="score"),
         access="append",
         audited=False,
     )
@@ -289,13 +306,16 @@ class OrderRatingRevision(CompanyRecord):
     accuracy: Mapped[int]
     completeness: Mapped[int]
     format: Mapped[int]
+    score: Mapped[int]
     overall: Mapped[Decimal]
     defect: Mapped[bool]
     note: Mapped[str | None]
     rated_at: Mapped[datetime]
 
 
-def order_table_args(*items: CheckConstraint | ForeignKeyConstraint, table: str) -> tuple[Any, ...]:
+def order_table_args(
+    *items: CheckConstraint | ForeignKeyConstraint | Index, table: str
+) -> tuple[Any, ...]:
     return company_table_args(
         ForeignKeyConstraint(["tenant_id", "order_id"], ["orders.tenant_id", "orders.id"]),
         Index(f"ix_{table}_tenant_id_order_id", "tenant_id", "order_id"),
@@ -334,11 +354,57 @@ class OrderNote(CompanyRecord):
 class OrderCost(CompanyRecord):
     __tablename__ = "order_costs"
     __table_args__ = order_table_args(
-        CheckConstraint("amount >= 0", name="amount"), table=__tablename__
+        CheckConstraint("amount >= 0", name="amount"),
+        one_of("kind", ChargeKind),
+        one_of("paid_how", PaidHow),
+        to_account("recorded_by_id"),
+        Index("ix_order_costs_tenant_id_recorded_by_id", "tenant_id", "recorded_by_id"),
+        table=__tablename__,
     )
 
     order_id: Mapped[UUID]
     description: Mapped[str]
     amount: Mapped[Decimal]
     billable: Mapped[bool] = mapped_column(server_default=text("true"))
+    kind: Mapped[ChargeKind] = mapped_column(Choice(ChargeKind), server_default=text("'other'"))
+    payee: Mapped[str | None]
+    paid_how: Mapped[PaidHow | None] = mapped_column(Choice(PaidHow))
+    has_receipt: Mapped[bool] = mapped_column(server_default=text("false"))
+    recorded_by_id: Mapped[UUID | None]
     removed_at: Mapped[datetime | None]
+
+
+def to_status(local: str) -> ForeignKeyConstraint:
+    return ForeignKeyConstraint(
+        ["tenant_id", local], ["order_statuses.tenant_id", "order_statuses.code"]
+    )
+
+
+class OrderWait(CompanyRecord):
+    __tablename__ = "order_waits"
+    __table_args__ = order_table_args(
+        to_status("status_code"),
+        to_status("from_status_code"),
+        to_account("set_by_id"),
+        to_account("ended_by_id"),
+        CheckConstraint("waiting_on IN ('client', 'county', 'lead')", name="waiting_on"),
+        Index(
+            "uq_order_waits_open",
+            "tenant_id",
+            "order_id",
+            unique=True,
+            postgresql_where=text("ended_at IS NULL"),
+        ),
+        table=__tablename__,
+    )
+
+    order_id: Mapped[UUID]
+    status_code: Mapped[str]
+    from_status_code: Mapped[str]
+    reason: Mapped[str | None]
+    waiting_on: Mapped[str | None]
+    started_at: Mapped[datetime]
+    set_by_id: Mapped[UUID | None]
+    ended_at: Mapped[datetime | None]
+    ended_by_id: Mapped[UUID | None]
+    end_note: Mapped[str | None]

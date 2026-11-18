@@ -2,6 +2,7 @@ import io
 import json
 import subprocess
 import sys
+from datetime import UTC, datetime
 from importlib import import_module
 from pathlib import Path
 from uuid import UUID, uuid7
@@ -24,6 +25,9 @@ from titlecrm.core.database import SCHEMA_REVISION
 
 VENDORED = {"0003"}
 EXCLUDED = {
+    "0068": ("require-concurrent-index-creation",),
+    "0064": ("constraint-missing-not-valid",),
+    "0063": ("constraint-missing-not-valid",),
     "0062": (
         "ban-drop-column",
         "constraint-missing-not-valid",
@@ -468,3 +472,281 @@ def test_0062_adds_work_marks_and_their_event_kinds(
             {"n": "ck_order_events_kind"},
         )
         assert "work_started" not in kinds
+
+
+def test_0063_seeds_existing_companies(
+    alembic_runner: MigrationContext, alembic_engine: Engine
+) -> None:
+    alembic_runner.migrate_up_to("0062")
+    tenant = uuid7()
+    with alembic_engine.begin() as db:
+        scoped(db, tenant)
+        db.execute(
+            text("INSERT INTO tenants (id, slug, name, status) VALUES (:t, :t, 'Co', 'active')"),
+            {"t": tenant},
+        )
+        db.execute(text("SELECT install_workflow_defaults(:t)"), {"t": tenant})
+        db.execute(text("SELECT install_staff_defaults(:t)"), {"t": tenant})
+    alembic_runner.migrate_up_to("0063")
+    with alembic_engine.begin() as db:
+        scoped(db, tenant)
+        holders = db.scalar(
+            text("SELECT count(*) FROM waiting_rules WHERE tenant_id = :t AND who = 'holder'"),
+            {"t": tenant},
+        )
+        access = set(
+            db.execute(
+                text(
+                    "SELECT a.stage, d.code, a.access FROM stage_access a"
+                    " JOIN departments d ON d.id = a.department_id WHERE a.tenant_id = :t"
+                ),
+                {"t": tenant},
+            ).tuples()
+        )
+        settings = db.execute(
+            text("SELECT version, scale_words FROM workflow_settings WHERE tenant_id = :t"),
+            {"t": tenant},
+        ).all()
+        waiting_on = dict(
+            list(
+                db.execute(
+                    text(
+                        "SELECT code, waiting_on FROM order_statuses"
+                        " WHERE tenant_id = :t AND kind = 'exception'"
+                    ),
+                    {"t": tenant},
+                ).tuples()
+            )
+        )
+    alembic_runner.migrate_down_to("0062")
+    later = uuid7()
+    with alembic_engine.begin() as db:
+        scoped(db, later)
+        db.execute(
+            text("INSERT INTO tenants (id, slug, name, status) VALUES (:t, :t, 'Co', 'active')"),
+            {"t": later},
+        )
+        db.execute(text("SELECT install_workflow_defaults(:t)"), {"t": later})
+        db.execute(text("SELECT install_staff_defaults(:t)"), {"t": later})
+        seeded = db.scalar(
+            text("SELECT count(*) FROM order_statuses WHERE tenant_id = :t"), {"t": later}
+        )
+    assert seeded == 14
+    assert holders == 10
+    stages = ("search", "search_qc", "typing", "typing_qc", "rts")
+    assert access == {(s, s, "works") for s in stages} | {
+        ("search", "search_qc", "sees"),
+        ("typing", "typing_qc", "sees"),
+    }
+    assert [tuple(row) for row in settings] == [
+        (1, ["Critical", "Non critical", "MIS", "Average", "Good"])
+    ]
+    assert waiting_on == {
+        "doc_req": "client",
+        "hold": "lead",
+        "fee_approval": "client",
+        "eff_date": "county",
+        "clarification": "client",
+    }
+
+
+def test_0064_backfills_the_least_and_keeps_the_criteria(
+    alembic_runner: MigrationContext, alembic_engine: Engine
+) -> None:
+    alembic_runner.migrate_up_to("0063")
+    tenant, rating, order, client, product = uuid7(), uuid7(), uuid7(), uuid7(), uuid7()
+    rated, rater = uuid7(), uuid7()
+    with alembic_engine.begin() as db:
+        scoped(db, tenant)
+        db.execute(
+            text("INSERT INTO tenants (id, slug, name, status) VALUES (:t, :t, 'Co', 'active')"),
+            {"t": tenant},
+        )
+        db.execute(text("SELECT install_workflow_defaults(:t)"), {"t": tenant})
+        for who, email in ((rated, "a@acme.example"), (rater, "b@acme.example")):
+            db.execute(
+                text(
+                    "INSERT INTO accounts (id, tenant_id, email, name, status)"
+                    " VALUES (:id, :t, :e, 'Asha', 'active')"
+                ),
+                {"id": who, "t": tenant, "e": email},
+            )
+        db.execute(
+            text("INSERT INTO clients (id, tenant_id, code, name) VALUES (:i, :t, 'ABC', 'A')"),
+            {"i": client, "t": tenant},
+        )
+        db.execute(
+            text("INSERT INTO products (id, tenant_id, code, name) VALUES (:i, :t, 'PRO', 'P')"),
+            {"i": product, "t": tenant},
+        )
+        db.execute(
+            text(
+                "INSERT INTO orders (id, tenant_id, number, client_id, product_id, tier,"
+                " status_code, property_street, property_city, property_state, received_at,"
+                " promise_hours, turnaround_hours, due_at, fee, fee_breakdown)"
+                " VALUES (:i, :t, 'ORD-1', :c, :p, 'standard', 'search', '1 Main', 'Austin', 'TX',"
+                " now(), 24, 24, now(), 30, '{}')"
+            ),
+            {"i": order, "t": tenant, "c": client, "p": product},
+        )
+        db.execute(
+            text(
+                "INSERT INTO order_ratings (id, tenant_id, order_id, stage, rated_id, rater_id,"
+                " accuracy, completeness, format, overall, defect, rated_at, revision) VALUES"
+                " (:id, :t, :o, 'search', :a, :b, 5, 2, 4, 3.67, true, now(), 2)"
+            ),
+            {"id": rating, "t": tenant, "o": order, "a": rated, "b": rater},
+        )
+        db.execute(
+            text(
+                "INSERT INTO order_rating_revisions (id, tenant_id, rating_id, revision, rater_id,"
+                " accuracy, completeness, format, overall, defect, rated_at) VALUES (:id, :t,"
+                " :r, 1, :b, 4, 5, 5, 4.67, false, now())"
+            ),
+            {"id": uuid7(), "t": tenant, "r": rating, "b": rater},
+        )
+    alembic_runner.migrate_up_to("0064")
+    with alembic_engine.begin() as db:
+        scoped(db, tenant)
+        current = db.execute(
+            text("SELECT score, accuracy, completeness, format, defect FROM order_ratings")
+        ).one()
+        old = db.execute(text("SELECT score, defect FROM order_rating_revisions")).one()
+    assert tuple(current) == (2, 5, 2, 4, True)
+    assert tuple(old) == (4, False)
+    alembic_runner.migrate_down_one()
+
+
+def test_0065_opens_a_wait_for_orders_already_waiting(
+    alembic_runner: MigrationContext, alembic_engine: Engine
+) -> None:
+    alembic_runner.migrate_up_to("0064")
+    tenant, client, product, held, moving = uuid7(), uuid7(), uuid7(), uuid7(), uuid7()
+    with alembic_engine.begin() as db:
+        scoped(db, tenant)
+        db.execute(
+            text("INSERT INTO tenants (id, slug, name, status) VALUES (:t, :t, 'Co', 'active')"),
+            {"t": tenant},
+        )
+        db.execute(text("SELECT install_workflow_defaults(:t)"), {"t": tenant})
+        db.execute(
+            text("INSERT INTO clients (id, tenant_id, code, name) VALUES (:i, :t, 'ABC', 'A')"),
+            {"i": client, "t": tenant},
+        )
+        db.execute(
+            text("INSERT INTO products (id, tenant_id, code, name) VALUES (:i, :t, 'PRO', 'P')"),
+            {"i": product, "t": tenant},
+        )
+        for order, number, status, resume, paused in (
+            (held, "ORD-1", "doc_req", "search", "2026-11-01T10:00:00Z"),
+            (moving, "ORD-2", "search", None, None),
+        ):
+            db.execute(
+                text(
+                    "INSERT INTO orders (id, tenant_id, number, client_id, product_id, tier,"
+                    " status_code, resume_status_code, paused_at, property_street, property_city,"
+                    " property_state, received_at, promise_hours, turnaround_hours, due_at, fee,"
+                    " fee_breakdown) VALUES (:i, :t, :n, :c, :p, 'standard', :s, :r, :pa,"
+                    " '1 Main', 'Austin', 'TX', now(), 24, 24, now(), 30, '{}')"
+                ),
+                {
+                    "i": order,
+                    "t": tenant,
+                    "n": number,
+                    "c": client,
+                    "p": product,
+                    "s": status,
+                    "r": resume,
+                    "pa": paused,
+                },
+            )
+    alembic_runner.migrate_up_to("0065")
+    with alembic_engine.begin() as db:
+        scoped(db, tenant)
+        rows = db.execute(
+            text(
+                "SELECT order_id, status_code, from_status_code, waiting_on, started_at,"
+                " ended_at FROM order_waits"
+            )
+        ).all()
+    alembic_runner.migrate_down_to("0064")
+    assert len(rows) == 1
+    order, status, came_from, waiting_on, started, ended = rows[0]
+    assert (order, status, came_from, waiting_on, ended) == (
+        held,
+        "doc_req",
+        "search",
+        "client",
+        None,
+    )
+    assert started == datetime(2026, 11, 1, 10, tzinfo=UTC)
+
+
+def test_0066_gives_orders_charges_to_every_holder_of_orders_work_at_its_scope(
+    alembic_runner: MigrationContext, alembic_engine: Engine
+) -> None:
+    alembic_runner.migrate_up_to("0065")
+    tenant = uuid7()
+    with alembic_engine.begin() as db:
+        scoped(db, tenant)
+        db.execute(
+            text("INSERT INTO tenants (id, slug, name, status) VALUES (:t, :t, 'Co', 'active')"),
+            {"t": tenant},
+        )
+        db.execute(text("SELECT install_default_roles(:t)"), {"t": tenant})
+    charges = (
+        "SELECT r.template_key, g.scope FROM role_grants g JOIN roles r ON r.id = g.role_id"
+        " WHERE g.permission = :p ORDER BY r.template_key"
+    )
+    alembic_runner.migrate_up_to("0066")
+    with alembic_engine.begin() as db:
+        scoped(db, tenant)
+        given = db.execute(text(charges), {"p": "orders.charges"}).tuples().all()
+        worked = db.execute(text(charges), {"p": "orders.work"}).tuples().all()
+        columns = set(
+            db.execute(
+                text(
+                    "SELECT column_name FROM information_schema.columns"
+                    " WHERE table_name = 'order_costs'"
+                )
+            ).scalars()
+        )
+    alembic_runner.migrate_down_to("0065")
+    with alembic_engine.begin() as db:
+        scoped(db, tenant)
+        undone = db.execute(text(charges), {"p": "orders.charges"}).all()
+    assert given == worked
+    assert given
+    assert {"kind", "payee", "paid_how", "has_receipt", "recorded_by_id"} <= columns
+    assert undone == []
+
+
+def test_0069_adds_the_activity_event_kinds(
+    alembic_runner: MigrationContext, alembic_engine: Engine
+) -> None:
+    check = text("SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = :n")
+    alembic_runner.migrate_up_to("0069")
+    with alembic_engine.begin() as db:
+        added = db.scalar(check, {"n": "ck_order_events_kind"})
+    alembic_runner.migrate_down_to("0068")
+    with alembic_engine.begin() as db:
+        removed = db.scalar(check, {"n": "ck_order_events_kind"})
+    for kind in ("note_added", "charge_recorded", "wait_started", "wait_ended"):
+        assert kind in added
+        assert kind not in removed
+    assert "work_stopped" in removed
+
+
+def test_0070_adds_the_charge_removed_event_kind(
+    alembic_runner: MigrationContext, alembic_engine: Engine
+) -> None:
+    check = text("SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = :n")
+    alembic_runner.migrate_up_to("0070")
+    with alembic_engine.begin() as db:
+        added = db.scalar(check, {"n": "ck_order_events_kind"})
+    alembic_runner.migrate_down_to("0069")
+    with alembic_engine.begin() as db:
+        removed = db.scalar(check, {"n": "ck_order_events_kind"})
+    assert "charge_removed" in added
+    assert "charge_removed" not in removed
+    assert "wait_ended" in removed

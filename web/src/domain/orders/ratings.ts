@@ -1,11 +1,11 @@
 import { stageName } from '@/domain/company/naming'
 import { PAIRS } from '@/data/org'
-import type { QcEntry } from '@/data/quality'
+import type { LoggedQc } from '@/data/quality'
 import { can, refusal } from '@/domain/auth/permissions'
 import { wouldSelfReview } from '@/domain/assignment/narrow'
 import { whoName } from '@/domain/people/roster'
 import { ruleOn } from '@/domain/quality/qcRules'
-import { QC_CRITERIA } from '@/domain/quality/quality'
+import { DEFAULT_DEFECT_AT, scoreOf } from '@/domain/quality/quality.map'
 import { now } from '@/shared/lib/clock'
 import {
   change,
@@ -54,7 +54,7 @@ export function ratedForSending(id: string): boolean {
   return worked.length > 0 && worked.every((s) => counts(o, s, ratings[s]))
 }
 
-export const unratedStages = (o: EditedOrder): string[] =>
+const unratedStages = (o: EditedOrder): string[] =>
   workedOn(o).filter((s) => !counts(o, s, ratingsOf(o.id)[s]))
 
 export function sendingRefusal(id: string): string | null {
@@ -62,7 +62,7 @@ export function sendingRefusal(id: string): string | null {
   const base = orderById(id)
   const left = base ? unratedStages(orderAsEdited(base)) : []
   if (!left.length) return `QC ratings are required before an order is sent, and nobody has worked ${id} yet, so there is nothing rated. Assign and rate its stages first.`
-  return `QC ratings are required before an order is sent, and ${left.map((s) => stageName(s)).join(', ')} ${left.length === 1 ? 'has' : 'have'} no rating from someone other than the person who worked it. Rate it on the Quality tab first.`
+  return `QC ratings are required before an order is sent, and ${left.map((s) => stageName(s)).join(', ')} ${left.length === 1 ? 'has' : 'have'} no rating from someone other than the person who worked it. Its QC stage rates it on the order page first.`
 }
 
 export function markRated(
@@ -78,7 +78,7 @@ export function markRated(
   for (const s of stages) {
     const refused = rateRefusal(actor, o, s)
     if (refused) return { ok: false, why: refused }
-    if (!ratingComplete(ratings[s])) return { ok: false, why: `${stageName(s)} has not been scored on every criterion.` }
+    if (!ratingComplete(ratings[s])) return { ok: false, why: `${stageName(s)} has no score yet.` }
   }
   const at = now()
   const kept = Object.fromEntries(
@@ -99,16 +99,13 @@ export function markRated(
   return { ok: true }
 }
 
-const lowest = (r: StageRating): [string, number] =>
-  QC_CRITERIA.map(([name, f]): [string, number] => [name, r.scores[f] ?? 0]).reduce((a, b) => (b[1] < a[1] ? b : a))
-
-export function sessionQcEntries(): QcEntry[] {
+export function sessionQcEntries(): LoggedQc[] {
   return Object.entries(orderStates()).flatMap(([id, w]) => {
     const base = orderById(id)
     if (!base || !w.ratings) return []
     const o = orderAsEdited(base)
-    return Object.entries(w.ratings).map(([stage, r]): QcEntry => {
-      const [crit, min] = lowest(r)
+    return Object.entries(w.ratings).map(([stage, r]): LoggedQc => {
+      const marks = { acc: r.scores.acc ?? 0, comp: r.scores.comp ?? 0, fmt: r.scores.fmt ?? 0 }
       return {
         d: r.at,
         order: id,
@@ -119,12 +116,9 @@ export function sessionQcEntries(): QcEntry[] {
         onName: whoName(r.who),
         by: r.by,
         byName: whoName(r.by),
-        acc: r.scores.acc ?? 0,
-        comp: r.scores.comp ?? 0,
-        fmt: r.scores.fmt ?? 0,
+        ...marks,
         avg: ratingAverage(r),
-        defect: min <= 3,
-        crit: min < 5 ? crit : null,
+        defect: scoreOf(marks) <= DEFAULT_DEFECT_AT,
         note: r.comment.trim() || null,
       }
     })

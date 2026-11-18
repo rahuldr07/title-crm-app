@@ -100,8 +100,8 @@ export const rememberPick = (item: PaletteItem | undefined) => {
   recent = [item, ...recent.filter((x) => x.key !== item.key)].slice(0, 5)
 }
 
-export function paletteGroups(person: Person | undefined, query: string, account: PaletteAccount = NO_ACCOUNT): PaletteGroup[] {
-  const pages = visibleNav(person).flatMap((g) => g.t.map(([label, route]) => ({ key: `/${route}`, label, hint: g.l })))
+export function paletteGroups(person: Person | undefined, query: string, account: PaletteAccount = NO_ACCOUNT, team = false): PaletteGroup[] {
+  const pages = visibleNav(person, team).flatMap((g) => g.t.map(([label, route]) => ({ key: `/${route}`, label, hint: g.l })))
   const actions = person ? actionsFor(person) : []
   const terms = words(query).split(' ').filter(Boolean)
   if (!person || !terms.length) {

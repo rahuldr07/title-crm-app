@@ -14,10 +14,12 @@ import { RatingsTable } from '@/shared/ui/RatingsTable'
 import { QcDefects, QcMarks, QcOverBudget } from './QcFocus'
 import { averageText, reasonCounts, type RatedPerson, type StageWorkResult } from '@/domain/quality/quality'
 import { standing } from '@/domain/quality/standing'
+import { scoreText } from '@/domain/quality/quality.map'
+import { useWorkflow } from '@/domain/company/workflow'
 import type { QcEntry } from '@/data/quality'
 import type { Range } from '@/shared/lib/range'
 import { useStaff } from '@/domain/people/roster'
-import { criteriaLost, ratersOf } from './qcStats'
+import { ratersOf } from './qcStats'
 import { QcStaffBudget } from './QcStaffBudget'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { ratioText } from '@/shared/lib/format'
@@ -43,6 +45,7 @@ export function QcStaffDetail({
   const [focus, setFocus] = useState('all')
   const navigate = useGo()
   const stageName = useStageName()
+  const { scale } = useWorkflow()
   const mine = rows.filter((x) => x.onName === name).sort((a, b) => +b.d - +a.d)
   const me = people.find((p) => p.n === name)
   const staff = useStaff().find((x) => x.n === name)
@@ -68,10 +71,7 @@ export function QcStaffDetail({
   }
 
   const defects = mine.filter((x) => x.defect)
-  const below = mine.filter((x) => x.crit)
-  const crit = criteriaLost(mine, below)
-  const [topCrit] = crit
-
+  const below = mine.filter((x) => x.score < 5)
   const topReasons = reasonCounts(below)
   const raterRows = ratersOf(mine)
   const [topRater] = raterRows
@@ -121,7 +121,7 @@ export function QcStaffDetail({
               </>
             }
           >
-            Quality {me.o.toFixed(2)} against a team {averageText(teamAvg)}, and inside budget on {t.onBudget}% of{' '}
+            Score {me.o.toFixed(1)} against a team {averageText(teamAvg)}, and inside budget on {t.onBudget}% of{' '}
             {t.c} stages — a median {ratioText(t.ratio)} the time allowed.
           </Banner>
         ) : null}
@@ -140,7 +140,7 @@ export function QcStaffDetail({
           }
           bottom={0}
         >
-          {me.o.toFixed(2)} against {averageText(teamAvg)} across everyone.{' '}
+          {me.o.toFixed(2)} against {teamAvg === null ? '—' : teamAvg.toFixed(2)} across everyone.{' '}
           {Math.abs(gap) < 0.15
             ? 'On a scale where almost every mark is a 5, a gap this small is noise — read the reasons below, not the number.'
             : gap < 0
@@ -156,8 +156,8 @@ export function QcStaffDetail({
         cards={[
           {
             key: 'all',
-            title: 'Quality',
-            value: me.o.toFixed(2),
+            title: 'Score',
+            value: scoreText(me.o, scale),
             detail: `${mine.length} ratings`,
             count: mine.length,
           },
@@ -210,66 +210,33 @@ export function QcStaffDetail({
       ) : (
         <>
       <div className="pair mt-4">
+        <QcMarks ratings={mine} />
         <Card padded>
-          <Label>Where the marks come off</Label>
-          <Note margin="6px 0 12px">
-            {below.length
-              ? `${below.length} rating${below.length === 1 ? '' : 's'} dropped below 5. This is which criterion caused it.`
-              : 'Every rating in this range was a straight 5 on all three criteria.'}
-          </Note>
-          {crit.map((c) => (
+          <Label>Who did the rating</Label>
+          {raterRows.map((x) => (
             <BarRow
-              key={c.c}
-              cols="118px 1fr 92px"
-              gap={11}
-              label={c.c}
-              value={c.n}
-              max={below.length}
-              tone={c.n && c.c === topCrit?.c ? 'warn' : undefined}
+              key={x.n}
+              cols="190px 1fr 110px"
+              labelClass=""
+              label={<b>{x.n}</b>}
+              value={x.c}
+              max={mine.length}
               right={
                 <>
-                  {c.avg.toFixed(2)} {c.n ? <span className="text-muted-foreground">· {c.n}</span> : null}
+                  {x.c} · avg {x.avg.toFixed(1)}
                 </>
               }
             />
           ))}
-          {below.length && topCrit && topCrit.n >= 2 ? (
-            <Note top={12}>
-              <b>{topCrit.c}</b> accounts for {Math.round((topCrit.n / below.length) * 100)}% of the marks
-              lost — that is the thing to coach, not the average.
-            </Note>
-          ) : null}
+          <Note top={12}>
+            {topRater &&
+            raterRows.length > 1 &&
+            Math.max(...raterRows.map((x) => x.avg)) - Math.min(...raterRows.map((x) => x.avg)) > 0.2
+              ? `Worth noticing: their raters do not agree with each other — ${topRater.n} averages ${topRater.avg.toFixed(1)} while another averages ${Math.min(...raterRows.map((x) => x.avg)).toFixed(1)}. On a flat scale, who checks the work can matter more than who did it.`
+              : 'Their raters are broadly consistent with one another, so the score is more likely about the work than about who checked it.'}
+          </Note>
         </Card>
-
-        <QcMarks ratings={mine} />
-
       </div>
-
-      <Card padded>
-        <Label>Who did the rating</Label>
-        {raterRows.map((x) => (
-          <BarRow
-            key={x.n}
-            cols="190px 1fr 110px"
-            labelClass=""
-            label={<b>{x.n}</b>}
-            value={x.c}
-            max={mine.length}
-            right={
-              <>
-                {x.c} · avg {x.avg.toFixed(2)}
-              </>
-            }
-          />
-        ))}
-        <Note top={12}>
-          {topRater &&
-          raterRows.length > 1 &&
-          Math.max(...raterRows.map((x) => x.avg)) - Math.min(...raterRows.map((x) => x.avg)) > 0.2
-            ? `Worth noticing: their raters do not agree with each other — ${topRater.n} averages ${topRater.avg.toFixed(2)} while another averages ${Math.min(...raterRows.map((x) => x.avg)).toFixed(2)}. On a flat scale, who checks the work can matter more than who did it.`
-            : 'Their raters are broadly consistent with one another, so the score is more likely about the work than about who checked it.'}
-        </Note>
-      </Card>
 
       {topReasons.length ? (
         <>
@@ -297,7 +264,7 @@ export function QcStaffDetail({
       {t ? <QcStaffBudget t={t} /> : null}
 
       <SectionHead>Every rating in range</SectionHead>
-      <RatingsTable rows={mine} legend highlightDefectsOnly />
+      <RatingsTable rows={mine} highlightDefectsOnly />
         </>
       )}
     </>

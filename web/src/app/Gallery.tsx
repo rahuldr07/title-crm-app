@@ -6,8 +6,10 @@ import { Dialogs, ToastsSection } from './sheet/Overlays'
 import { FieldsSection } from './sheet/Fields'
 import { Buttons, Colour, Shape, TypeScale } from './sheet/Foundations'
 import { Dropdowns, Filters, Lists, Tables } from './sheet/Lists'
+import { OrderLists } from './sheet/OrderLists'
+import { OrderParts } from './sheet/OrderParts'
 import { People, Progress, States } from './sheet/Showcase'
-import { Kpis7, Messages, StatusTime } from './sheet/Status'
+import { Bands, Kpis7, Messages, StatusTime } from './sheet/Status'
 
 const TOC = [
   ['colour', 'Colour'],
@@ -17,6 +19,7 @@ const TOC = [
   ['fields', 'Fields'],
   ['status', 'Status & time'],
   ['kpi', 'KPIs'],
+  ['bands', 'Page band'],
   ['messages', 'Messages'],
   ['tables', 'Tables'],
   ['filters', 'Filters'],
@@ -27,6 +30,8 @@ const TOC = [
   ['people', 'People'],
   ['progress', 'Progress'],
   ['states', 'Empty & loading'],
+  ['order', 'Order page'],
+  ['orderlists', 'Orders list'],
 ] as const
 
 export default function Gallery() {
@@ -72,6 +77,7 @@ export default function Gallery() {
       <FieldsSection />
       <StatusTime />
       <Kpis7 />
+      <Bands />
       <Messages />
       <Tables />
       <Filters />
@@ -82,6 +88,8 @@ export default function Gallery() {
       <People />
       <Progress />
       <States />
+      <OrderParts />
+      <OrderLists />
     </div>
   )
 }

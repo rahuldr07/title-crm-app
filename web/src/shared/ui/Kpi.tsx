@@ -35,6 +35,7 @@ const ICONS = {
   ),
   shield: <path d="M8 1.5 13.5 3.5v4c0 3.2-2.3 5.7-5.5 7-3.2-1.3-5.5-3.8-5.5-7v-4Z" />,
   repeat: <path d="M13 8a5 5 0 1 1-1.5-3.6M13.5 2.5v3h-3" />,
+  pause: <path d="M5.75 3.5v9M10.25 3.5v9" />,
 }
 
 export type KpiIcon = keyof typeof ICONS
@@ -53,11 +54,15 @@ const GRID = [
   'grid-cols-2 @2xl:grid-cols-3',
 ] as const
 
-export function Kpis({ children, style }: { children: ReactNode; style?: CSSProperties }) {
+export function Kpis({ children, style, strip, label = 'Figures' }: { children: ReactNode; style?: CSSProperties; strip?: boolean; label?: string }) {
   const n = Children.toArray(children).length
   return (
     <div className="@container/kpis">
-      <div className={`grid gap-3 ${GRID[n] ?? 'grid-cols-2 @3xl:grid-cols-4'}`} style={style}>
+      <div
+        className={strip ? 'tf-kpis--strip grid grid-flow-col' : `grid gap-3 ${GRID[n] ?? 'grid-cols-2 @3xl:grid-cols-4'}`}
+        style={style}
+        {...(strip ? { tabIndex: 0, role: 'region', 'aria-label': label } : {})}
+      >
         {children}
       </div>
     </div>

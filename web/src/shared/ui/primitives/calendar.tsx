@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react'
 import { DayPicker } from 'react-day-picker'
 
-const cell = 'inline-flex size-9 items-center justify-center rounded-md tabular-nums outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary'
+const cell = 'inline-flex size-9 items-center justify-center rounded-sm tabular-nums outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary'
 
 const step = `${cell} text-foreground hover:bg-muted disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent`
 

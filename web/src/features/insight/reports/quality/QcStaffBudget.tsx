@@ -66,7 +66,6 @@ export function QcStaffBudget({ t }: { t: StageWork }) {
             noun="late deliveries"
             min={800}
             cols={[
-              { l: '#', w: 40, f: 0, sort: false },
               { l: 'Delivered', w: 120, f: 0 },
               { l: 'Order', w: 140, f: 0 },
               { l: 'Stage', w: 130, f: 0 },
@@ -79,9 +78,8 @@ export function QcStaffBudget({ t }: { t: StageWork }) {
               .map((x, i) => ({
                 id: `${x.d.id}-${x.st}-${i}`,
                 c: [
-                  { v: i + 1, mono: true, tone: 'gr' },
-                  { v: fmtDate(x.d.d), mono: true, sort: +x.d.d },
-                  { v: x.d.id, mono: true, s: `${x.d.cl} · ${x.d.pr}` },
+                  { v: fmtDate(x.d.d), sort: +x.d.d },
+                  { v: x.d.id, id: true, s: `${x.d.cl} · ${x.d.pr}` },
                   { v: stageName(x.st), small: true },
                   { v: hh(x.h), mono: true, tone: 'warn', sort: x.h },
                   {

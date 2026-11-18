@@ -4,8 +4,11 @@ import { statusGlyph, type StatusGlyph } from '@/domain/orders/statusGlyph'
 import { statusColour, statusName, useStatuses } from '@/domain/company/statuses'
 import type { ChipKind } from '@/data/types'
 import { now } from '@/shared/lib/clock'
+import { leftWhenStopped } from '@/shared/lib/due'
 import { fmtDate, fmtTime, toIst } from '@/shared/lib/format'
 import { Zone } from './Zone'
+import { Glyph, PauseMark } from './IntentIcon'
+import { Tip } from './Tip'
 
 export const cellChips = '[&_.tf-badge]:max-w-full [&_.tf-badge]:whitespace-normal [&_.tf-badge]:wrap-anywhere'
 
@@ -20,10 +23,11 @@ export function Chip({ children, kind = 'n', plain }: { children: ReactNode; kin
   )
 }
 
-const MARK = { pause: 'M3 2v6M7 2v6', done: 'M2 5.5l2.5 2.5L8 3', canceled: 'M2.5 2.5l5 5M7.5 2.5l-5 5' } as const
+const MARK = { done: 'M2 5.5l2.5 2.5L8 3', canceled: 'M2.5 2.5l5 5M7.5 2.5l-5 5' } as const
 
 function StatusMark({ g }: { g: StatusGlyph }) {
-  if (g.kind === 'step') return <>{g.n}</>
+  if (g.kind === 'step') return null
+  if (g.kind === 'pause') return <PauseMark />
   return (
     <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
       <path d={MARK[g.kind]} />
@@ -36,10 +40,22 @@ export function Status({ code }: { code: string }) {
   const map = { [code]: [code, ''] as [string, string], ...Object.fromEntries(statuses) }
   return (
     <span className="tf-status" style={{ '--c': statusColour(code, statuses) } as CSSProperties}>
-      <span className="tf-status__glyph" aria-hidden="true">
+      <span className="tf-status__dot" aria-hidden="true">
         <StatusMark g={statusGlyph(code, map)} />
       </span>
       {statusName(code, statuses)}
+    </span>
+  )
+}
+
+export function LateChip({ for: late }: { for: string }) {
+  return (
+    <span className="tf-badge tf-badge--danger tf-due__late">
+      <Glyph>
+        <circle cx="8" cy="8" r="6" />
+        <path d="M8 4.5V8l2.2 1.4" />
+      </Glyph>
+      Late · {late}
     </span>
   )
 }
@@ -50,22 +66,40 @@ export function Due({
   standing,
   zone,
   days,
+  bare,
+  note,
+  both,
+  pausedAt,
 }: {
   at: Date
   sent?: Date | null | undefined
   standing?: Standing | undefined
   zone: 'ET' | 'IST'
   days?: boolean
+  bare?: boolean
+  note?: string | undefined
+  both?: boolean
+  pausedAt?: Date | null | undefined
 }) {
-  const { tone, rel } = dueMeta(at, sent, standing, now(), days)
+  const { tone, rel, late } = dueMeta(at, sent, standing, now(), days)
   const shown = zone === 'IST' ? toIst(at) : at
+  const other = zone === 'IST' ? at : toIst(at)
   return (
-    <span className={`tf-due tf-due--${tone}`}>
-      <span className="tf-due__when">
-        {fmtDate(shown)} {fmtTime(shown)}{' '}
-        <Zone z={zone} />
+    <Tip text={note}>
+      <span className={`tf-due tf-due--${tone}`} tabIndex={note ? 0 : undefined}>
+        {late && tone === 'late' ? <LateChip for={late} /> : <span className="tf-due__rel">{tone === 'paused' && pausedAt ? `Clock paused · ${leftWhenStopped(at, pausedAt)}` : rel}</span>}
+        <span className="tf-due__when">
+          {fmtDate(shown)} {fmtTime(shown)}
+          {bare && !both ? null : <Zone z={zone} />}
+        </span>
+        {both ? (
+          <span className="tf-due__when">
+            {fmtDate(other)} {fmtTime(other)}
+            <Zone z={zone === 'IST' ? 'ET' : 'IST'} />
+          </span>
+        ) : null}
+        {note ? <span className="tf-due__note">{note}</span> : null}
       </span>
-      <span className="tf-due__rel">{rel}</span>
-    </span>
+    </Tip>
   )
 }

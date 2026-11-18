@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
+import { now, wallNow } from '@/shared/lib/clock'
+import { spanText } from '@/shared/lib/format'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Card, CardHead } from '@/shared/ui/Card'
@@ -8,12 +10,13 @@ import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { Note } from '@/shared/ui/Layout'
 import { PageHead, SectionHead } from '@/shared/ui/PageHead'
 import { useStageName } from '@/domain/company/naming'
+import { statusName, useStatuses } from '@/domain/company/statuses'
 import { usd } from '@/domain/clients/clients.map'
 import { useOrders } from '@/domain/orders/orders'
 import { stageCounts } from '@/domain/orders/stageCounts'
 import { onTimeView, pctText, loadText } from '@/domain/reports/reports.map'
 import { useReportsBook } from '@/domain/reports/reportsBook'
-import { boardHit, type Board } from './dashboard'
+import { boardHit, nobodyCount, waitingSummary, type Board } from './dashboard'
 import { DashboardBoard } from './DashboardBoard'
 
 export function ServerDashboard() {
@@ -24,6 +27,11 @@ export function ServerDashboard() {
   const [board, setBoard] = useState<Board>('late')
   const [chosen, setChosen] = useState<string[]>([])
   const d = book.dashboard
+  const statuses = useStatuses()
+  const waiting = d?.waiting?.count ?? orders.filter((o) => boardHit(o, 'waiting')).length
+  const oldest = d?.waiting?.oldest_started_at ? Date.parse(d.waiting.oldest_started_at) : NaN
+  const longest = Number.isNaN(oldest) ? '' : ` · longest ${spanText(wallNow().getTime() - oldest)}`
+  const nobody = nobodyCount(orders, now())
 
   const counts = stageCounts(orders, (o) => boardHit(o, board))
   const ot = d ? onTimeView(d.on_time) : null
@@ -37,14 +45,75 @@ export function ServerDashboard() {
   return (
     <>
       <PageHead
+        band
         title="Dashboard"
         actions={
           <>
             <Btn variant="outline" onClick={() => navigate({ to: '/reports' })}>
               Reports
             </Btn>
+            {nobody ? (
+              <Btn variant="outline" onClick={() => navigate({ to: '/orders', search: { pill: 'nobody' } })}>
+                Nobody on it · {nobody}
+              </Btn>
+            ) : null}
             <Btn onClick={() => navigate({ to: '/orders/new' })}>New order</Btn>
           </>
+        }
+        figures={
+          d && !unread ? (
+            <Kpis strip>
+              <Kpi
+                title="Past due"
+                icon="alert"
+                value={d.past_due}
+                tone={d.past_due ? 'bad' : undefined}
+                detail={d.past_due ? 'client already owed an explanation' : 'nothing overdue'}
+                detailTone={d.past_due ? 'bad' : 'ok'}
+                hint="Show the orders that are already late"
+                pressed={board === 'late'}
+                onClick={() => pick('late')}
+              />
+              <Kpi
+                title="Due within 4h"
+                icon="clock"
+                value={d.due_within_4h}
+                tone={d.due_within_4h ? 'warn' : undefined}
+                detail={d.at_risk ? `${d.at_risk} at risk of missing their promise` : 'act now to stay on time'}
+                detailTone="warn"
+                hint="Show the orders with less than four hours left"
+                pressed={board === 'soon'}
+                onClick={() => pick('soon')}
+              />
+              <Kpi
+                title="Waiting"
+                icon="pause"
+                value={waiting}
+                detail={waiting ? `${waitingSummary(orders, (c) => statusName(c, statuses))}${longest}` : 'nothing waiting'}
+                hint="Show what is waiting on someone, by status"
+                pressed={board === 'waiting'}
+                onClick={() => pick('waiting')}
+              />
+              <Kpi
+                title="Open orders"
+                icon="list"
+                value={d.open_orders}
+                detail={`${d.throughput.received_today} received today`}
+                hint="Show everything still moving"
+                pressed={board === 'open'}
+                onClick={() => pick('open')}
+              />
+              <Kpi
+                title="On time · 30d"
+                icon="check"
+                value={pctText(ot?.pct ?? null)}
+                tone={ot?.meets === false ? 'warn' : undefined}
+                detail={ot?.pct === null ? `nothing delivered yet · target ${ot.target}%` : `target ${ot?.target}% · ${ot?.late} late of ${ot?.total}`}
+                detailTone={ot?.meets === false ? 'warn' : 'ok'}
+                hint="Delivered inside the promise over the last thirty days"
+              />
+            </Kpis>
+          ) : undefined
         }
       />
 
@@ -52,59 +121,12 @@ export function ServerDashboard() {
         <Banner tone="danger" title="The dashboard could not be read from the server">
           Reload to try again. The figures below are left out rather than guessed.
         </Banner>
-      ) : (
-        <>
-          <Kpis>
-            <Kpi
-              title="Past due"
-              icon="alert"
-              value={d.past_due}
-              tone={d.past_due ? 'bad' : undefined}
-              detail={d.past_due ? 'client already owed an explanation' : 'nothing overdue'}
-              detailTone={d.past_due ? 'bad' : 'ok'}
-              hint="Show the orders that are already late"
-              pressed={board === 'late'}
-              onClick={() => pick('late')}
-            />
-            <Kpi
-              title="Due within 4h"
-              icon="clock"
-              value={d.due_within_4h}
-              tone={d.due_within_4h ? 'warn' : undefined}
-              detail={d.at_risk ? `${d.at_risk} at risk of missing their promise` : 'act now to stay on time'}
-              detailTone="warn"
-              hint="Show the orders with less than four hours left"
-              pressed={board === 'soon'}
-              onClick={() => pick('soon')}
-            />
-            <Kpi
-              title="Open orders"
-              icon="list"
-              value={d.open_orders}
-              detail={`${d.throughput.received_today} received today`}
-              hint="Show everything still moving"
-              pressed={board === 'open'}
-              onClick={() => pick('open')}
-            />
-            <Kpi
-              title="On time · 30d"
-              icon="check"
-              value={pctText(ot?.pct ?? null)}
-              tone={ot?.meets === false ? 'warn' : undefined}
-              detail={ot?.pct === null ? `nothing delivered yet · target ${ot.target}%` : `target ${ot?.target}% · ${ot?.late} late of ${ot?.total}`}
-              detailTone={ot?.meets === false ? 'warn' : 'ok'}
-              hint="Delivered inside the promise over the last thirty days"
-            />
-          </Kpis>
-
-          {d.money && book.caps.priced ? (
-            <Kpis>
-              <Kpi title="Open value" value={usd(d.money.open_value)} detail="fees on orders still open" />
-              <Kpi title="Delivered this week" value={usd(d.money.delivered_week_value)} detail="fees on orders sent since Monday" />
-            </Kpis>
-          ) : null}
-        </>
-      )}
+      ) : d.money && book.caps.priced ? (
+        <Kpis>
+          <Kpi title="Open value" value={usd(d.money.open_value)} detail="fees on orders still open" />
+          <Kpi title="Delivered this week" value={usd(d.money.delivered_week_value)} detail="fees on orders sent since Monday" />
+        </Kpis>
+      ) : null}
 
       <DashboardBoard
         orders={orders}

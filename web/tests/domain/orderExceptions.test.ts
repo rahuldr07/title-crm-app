@@ -33,11 +33,12 @@ describe('an order on Hold', () => {
     expect(queueOf('kb', id)).toMatchObject([{ stage: 'Search QC', fin: false }])
   })
 
-  it('cannot be finished or moved on by the stage holder while it waits', () => {
+  it('cannot be finished while it waits, and only a holder the waiting grid allows takes it off', () => {
     const id = atSearch()
     setOrderField(ADMIN, id, 'stt', 'hold', 'Client asked us to wait')
     expect(finishStage(staff('us'), id)).toMatchObject({ done: false, why: expect.stringMatching(/Hold/) })
-    expect(statusRefusal(staff('us'), id, 'search')).toMatch(/Hold/)
+    expect(statusRefusal(staff('us'), id, 'search')).toBeNull()
+    expect(statusRefusal(staff('kb'), id, 'search')).toMatch(/Hold/)
   })
 
   it('goes back to the stage it left when it comes off hold', () => {

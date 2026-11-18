@@ -38,3 +38,35 @@ export const CLOCK: ClockCfg = {
     Typing: false,
   },
 }
+
+export type StageCode = 'search' | 'search_qc' | 'typing' | 'typing_qc' | 'rts'
+export type WaitWho = 'holder' | 'department'
+export type WaitGrid = Readonly<Partial<Record<string, Readonly<Partial<Record<string, WaitWho>>>>>>
+export type WaitingOn = 'client' | 'county' | 'lead'
+export type StageAccess = { stage: StageCode; department: string; access: 'works' | 'sees' }
+
+export const WAITING_ON: Readonly<Record<string, WaitingOn>> = {
+  doc_req: 'client',
+  hold: 'lead',
+  fee_approval: 'client',
+  eff_date: 'county',
+  clarification: 'client',
+}
+
+const FIVE_BY_HOLDER: Readonly<Record<string, WaitWho>> = Object.fromEntries(Object.keys(WAITING_ON).map((c) => [c, 'holder' as const]))
+
+export const WAITS: WaitGrid = { search: FIVE_BY_HOLDER, search_qc: FIVE_BY_HOLDER }
+
+export const SCALE: readonly string[] = ['Critical', 'Non critical', 'MIS', 'Average', 'Good']
+
+export const STAGE_ACCESS: readonly StageAccess[] = [
+  { stage: 'search', department: 'search', access: 'works' },
+  { stage: 'search_qc', department: 'sqc', access: 'works' },
+  { stage: 'typing', department: 'typing', access: 'works' },
+  { stage: 'typing_qc', department: 'tqc', access: 'works' },
+  { stage: 'rts', department: 'rts', access: 'works' },
+  { stage: 'search', department: 'sqc', access: 'sees' },
+  { stage: 'typing', department: 'tqc', access: 'sees' },
+]
+
+export const STAGE_CODES: readonly StageCode[] = ['search', 'search_qc', 'typing', 'typing_qc', 'rts']

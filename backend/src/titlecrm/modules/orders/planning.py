@@ -259,6 +259,8 @@ def rest_out(rest: Rest) -> AssignAllPreview:
 
 async def preview_assign_all(ctx: RequestContext, order_id: UUID) -> AssignAllPreview:
     ctx.require("assign.manage")
-    order = open_for_placing(await ctx.db.scalar(visible_orders(ctx).where(Order.id == order_id)))
+    order = open_for_placing(
+        await ctx.db.scalar((await visible_orders(ctx)).where(Order.id == order_id))
+    )
     stages = await ctx.db.scalars(select(OrderStage).where(OrderStage.order_id == order.id))
     return rest_out(await rest_of(ctx, order, stages))

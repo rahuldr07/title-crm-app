@@ -214,6 +214,7 @@ export function ServerIntake() {
   return (
     <>
       <PageHead
+        band
         title="Order intake"
         sub={`${waiting} waiting`}
         actions={<Btn variant="outline" onClick={() => navigate({ to: '/orders/new' })}>Manual order</Btn>}

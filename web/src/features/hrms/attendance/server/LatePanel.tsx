@@ -45,10 +45,10 @@ export function LatePanel() {
   const rows: DataRow[] = late.data.map((x) => ({
     id: `${x.staff_member_id}-${x.work_on}`,
     c: [
-      { v: dayLabel(x.work_on), mono: true },
+      { v: dayLabel(x.work_on) },
       { v: x.full_name },
       { v: x.shift_name ?? '—', s: x.due ? `due ${x.due}` : undefined },
-      { v: `${istClock(x.arrived)} ${zoneLabel()}`, mono: true },
+      { v: `${istClock(x.arrived)} ${zoneLabel()}` },
       { v: `${x.late_minutes} min`, mono: true, tone: x.late_minutes > 30 ? 'bad' : 'warn' },
       {
         raw: x.reason ? (
@@ -108,6 +108,7 @@ export function LatePanel() {
         </Btn>
       </>} />
       <DataTable
+        mobile="cards"
         noun="late marks"
         min={900}
         cols={[{ l: 'Date', w: 110, f: 0 }, { l: 'Who', w: 160 }, { l: 'Shift', w: 150, f: 0 }, { l: 'Punched', w: 110, f: 0 }, { l: 'Late by', w: 90, f: 0 }, { l: 'Reason' }, { l: 'Waiver', w: 150, f: 0 }]}

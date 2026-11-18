@@ -6,6 +6,12 @@ export const Glyph = ({ children }: { children: ReactNode }) => (
   </svg>
 )
 
+export const PauseMark = () => (
+  <svg viewBox="0 0 10 10" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
+    <path d="M3 2v6M7 2v6" />
+  </svg>
+)
+
 const ICON = {
   check: (
     <Glyph>

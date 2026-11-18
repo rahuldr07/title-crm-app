@@ -112,6 +112,7 @@ function Loans() {
   return (
     <>
       <PageHead
+        band
         title="Loans & advances"
         sub={canAll ? undefined : `${inr(outstandingTotal)} outstanding`}
         actions={
@@ -123,6 +124,19 @@ function Loans() {
             ) : null}
             <Btn onClick={() => go({ to: '/loans/new' })}>+ New request</Btn>
           </>
+        }
+        figures={
+          canAll ? (
+            <Kpis strip>
+              <Kpi title="Outstanding" value={inr(outstandingTotal)} detail={`${openCount} open`} />
+              <Kpi title="Active" value={activeCount} detail="being repaid" />
+              <Kpi
+                title={recoveredMonth ? `Recovered · ${recoveredMonth.split(' ')[0]}` : 'Recovered'}
+                value={inr(recoveredAmt)}
+                valueTone="ok"
+              />
+            </Kpis>
+          ) : undefined
         }
       />
 
@@ -153,19 +167,6 @@ function Loans() {
             ))}
           </div>
         </Card>
-      ) : null}
-
- {canAll ? (
-      <Kpis>
-        <Kpi title="Outstanding" value={inr(outstandingTotal)} valueSize="var(--text-page)" detail={`${openCount} open`} />
-        <Kpi title="Active" value={activeCount} detail="being repaid" />
-        <Kpi
-          title={recoveredMonth ? `Recovered · ${recoveredMonth.split(' ')[0]}` : 'Recovered'}
-          value={inr(recoveredAmt)}
-          valueSize="var(--text-page)"
-          valueTone="ok"
-        />
-      </Kpis>
       ) : null}
 
       <div className="mt-4">

@@ -5,6 +5,7 @@ export const SHORTCUTS = [
   { key: 'n', action: 'Open the next order in your queue', where: 'An order' },
   { key: 'f', action: 'Finish your stage, as the Finish button does', where: 'An order' },
   { key: 'r', action: 'Go to Quality and its first rating', where: 'An order' },
+  { key: '/', action: 'Search the orders', where: 'Orders' },
   { key: '?', action: 'List these shortcuts', where: 'Anywhere' },
   { key: 'Ctrl K', action: 'Search', where: 'Anywhere' },
 ] as const

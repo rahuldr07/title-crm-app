@@ -91,32 +91,32 @@ const staff = async () => {
   )
   await page.keyboard.press('Enter')
   await expect('Enter opens the queued order', async () => /^\/orders\/[^/]+$/.test(new URL(page.url()).pathname))
-  const tabs = page.getByRole('main').getByRole('tab')
-  await tabs.first().waitFor({ timeout: 10_000 })
+  await page.locator('#work').waitFor({ timeout: 10_000 })
   await page.keyboard.press('f')
-  const finishing = page.getByRole('dialog', { name: /^Finish .+ on / })
-  await finishing.waitFor({ timeout: 5_000 })
-  report(true, 'f asks before it finishes the stage')
-  await finishing.getByRole('button', { name: /^Finish [^?]+$/ }).click()
   await expect(
-    'confirming finishes the stage, or says why it cannot',
-    async () => (await page.getByText(/ finished$/).count()) > 0 || (await finishing.getByRole('alert').count()) > 0,
+    'f runs the next step: the stage is passed on, or the panel says why not',
+    async () => (await page.getByText(/ finished$/).count()) > 0 || (await page.locator('#work [role="alert"]').count()) > 0,
   )
-  if (await finishing.count()) await finishing.getByRole('button', { name: 'Not yet' }).click()
-  const n = await tabs.count()
-  report(n > 1, `the order shows its tabs (${n})`)
-  for (let i = 0; i < n; i++) {
-    const name = (await tabs.nth(i).innerText()).trim().split('\n')[0].trim()
-    await tabs.nth(i).click()
-    await expect(
-      `the ${name} tab renders`,
-      async () =>
-        (await tabs.nth(i).getAttribute('aria-selected')) === 'true' &&
-        (await page.getByRole('tabpanel').innerText()).trim().length > 0,
-    )
-    if (i > 0) await expect(`and the ${name} tab is in the address`, async () => new URL(page.url()).searchParams.get('tab') === name)
-    await noDollar(page, `the order's ${name} tab`)
+  for (const [id, name] of [['rail', 'stage rail'], ['work', 'work panel'], ['activity', 'activity'], ['charges', 'charges'], ['order', 'order facts'], ['parties', 'property and parties'], ['links', 'county links'], ['turnaround', 'turnaround']]) {
+    await expect(`the order shows its ${name}`, async () => (await page.locator(`#${id}`).innerText()).trim().length > 0)
   }
+  await page.getByRole('main').getByRole('radio', { name: 'Notes' }).click()
+  await expect('the activity filter narrows to notes', async () => (await page.getByRole('main').getByRole('radio', { name: 'Notes' }).getAttribute('aria-checked')) === 'true')
+  await expect(
+    'the order shows no $ outside its charges',
+    async () =>
+      !(await page.evaluate(() => {
+        const hidden = [...document.querySelectorAll('[data-charge], .tf-timeline__ev[data-kind="charge"]')]
+        hidden.forEach((el) => el.setAttribute('hidden', ''))
+        const text = document.body.innerText
+        hidden.forEach((el) => el.removeAttribute('hidden'))
+        return text
+      })).includes('$'),
+    0,
+  )
+  const order = new URL(page.url()).pathname
+  await open(page, `${order}?tab=History`)
+  await expect('an old History link scrolls to Activity', () => page.evaluate(() => Math.abs(document.getElementById('activity')?.getBoundingClientRect().top ?? 999) < 200))
   await page.context().close()
 }
 
@@ -200,29 +200,26 @@ const admin = async () => {
   await page.keyboard.press('Escape')
   await expect('Esc clears the selection', async () => (await picked.count()) === 0)
 
-  console.log('\nthe orders filters stay tucked until asked for')
+  console.log('\nthe orders filters stay out as chips, with counts and tags')
   const main = page.getByRole('main')
   const client = main.getByRole('combobox', { name: 'Client', exact: true })
-  const county = main.getByRole('combobox', { name: 'County', exact: true })
-  await expect('unused filters are tucked away', async () => !(await county.isVisible()))
-  await main.getByRole('button', { name: /^\+ Filter/ }).click()
-  await expect('+ Filter shows them', async () => await county.isVisible())
-  await client.click()
-  await page.getByRole('option').first().click()
-  await page.keyboard.press('Escape')
-  await main.getByRole('button', { name: 'Hide filters' }).click()
-  await expect('a chosen filter stays out as a chip', async () => (await client.isVisible()) && !(await county.isVisible()))
-  await client.click()
-  await page.getByRole('option').first().click()
-  await page.keyboard.press('Escape')
-  await expect('clearing a chip from itself keeps it in reach', async () =>
-    (await client.isVisible()) && (await page.evaluate(() => document.activeElement?.getAttribute('aria-label'))) === 'Client',
+  const due = main.getByRole('combobox', { name: 'Due', exact: true })
+  await expect('Due, With, Client and More filters are always out', async () =>
+    (await due.isVisible()) && (await client.isVisible()) && (await main.getByRole('combobox', { name: 'With', exact: true }).isVisible()) && (await main.getByRole('combobox', { name: 'More filters', exact: true }).isVisible()),
   )
+  await due.click()
+  await page.getByRole('option', { name: /^Late/ }).click()
+  await page.getByRole('button', { name: /^Show \d+ orders?$/ }).click()
+  const lateTag = main.getByRole('button', { name: 'Remove Due: Late' })
+  await expect('a chosen option shows as a removable tag', async () => await lateTag.isVisible())
+  await expect('the bar says how many it shows', says(page, /showing \d+ of \d+/))
+  await lateTag.click()
+  await expect('removing the tag drops the filter', async () => (await lateTag.count()) === 0)
   await client.click()
   await page.getByRole('option').first().click()
   await page.keyboard.press('Escape')
   await main.getByRole('button', { name: 'Clear all' }).click()
-  await expect('Clear all tucks it away again', async () => !(await client.isVisible()))
+  await expect('Clear all drops every tag', async () => (await main.getByRole('button', { name: /^Remove Client:/ }).count()) === 0)
 
   console.log('\nthe Stage button picks stages from a list')
   const stage = main.getByRole('button', { name: /^Stage( ·|:)/ })
@@ -426,7 +423,7 @@ const admin = async () => {
   await expect(
     'and it is in the order register',
     async () =>
-      new RegExp(`^\\s*\\d+\\s+${number}\\s[\\s\\S]*12 Journey St, Johnstown\\s+Cambria, PA`).test(
+      new RegExp(`^\\s*${number}\\s[\\s\\S]*12 Journey St, Johnstown\\s+Cambria, PA`).test(
         await page.getByRole('main').getByRole('row', { name: `Open order ${number}`, exact: true }).innerText({ timeout: 500 }),
       ),
   )

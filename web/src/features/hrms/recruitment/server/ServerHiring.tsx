@@ -228,6 +228,7 @@ export function ServerHiring() {
   return (
     <>
       <PageHead
+        band
         title="Recruitment"
         sub={`${book.openings.filter((o) => o.status === 'open').length} open roles · ${book.candidates.length} candidates`}
         actions={

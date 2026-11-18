@@ -5,7 +5,7 @@ import fastapi
 from fastapi import APIRouter
 
 from titlecrm.core.dependencies import Command, Query
-from titlecrm.modules.company import queries, service
+from titlecrm.modules.company import queries, service, workflow
 from titlecrm.modules.company.schemas import (
     CompanyOut,
     CompanyUpdate,
@@ -14,6 +14,8 @@ from titlecrm.modules.company.schemas import (
     HolidayOut,
     StatusOut,
     StatusUpdate,
+    WorkflowChange,
+    WorkflowOut,
 )
 
 router = APIRouter(prefix="/api/company", tags=["company"])
@@ -57,3 +59,16 @@ async def statuses(ctx: Query) -> list[StatusOut]:
 @statuses_router.post("/{status_id:uuid}/change")
 async def change_status(status_id: UUID, body: StatusUpdate, ctx: Command) -> StatusOut:
     return await service.change_status(ctx, status_id, body)
+
+
+workflow_router = APIRouter(prefix="/api/workflow", tags=["company"])
+
+
+@workflow_router.get("")
+async def current_workflow(ctx: Query) -> WorkflowOut:
+    return await workflow.workflow(ctx)
+
+
+@workflow_router.post("/change")
+async def change_workflow(body: WorkflowChange, ctx: Command) -> WorkflowOut:
+    return await service.change_workflow(ctx, body)

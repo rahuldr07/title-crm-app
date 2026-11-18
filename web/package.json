@@ -31,6 +31,7 @@
     "flows:orders": "node scripts/flows-orders.mjs",
     "flows:setup": "node scripts/flows-setup.mjs",
     "journeys": "node scripts/journeys.mjs",
+    "look:guard": "node scripts/look-guard.mjs",
     "shots": "node scripts/shots.mjs"
   },
   "dependencies": {

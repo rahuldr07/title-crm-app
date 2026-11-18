@@ -8,6 +8,8 @@ import { Assumption, Banner, Refusal } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Chip, Due, Status } from '@/shared/ui/Chip'
 import { Hero, Kpi, Kpis } from '@/shared/ui/Kpi'
+import { PageHead } from '@/shared/ui/PageHead'
+import { Tabs } from '@/shared/ui/Tabs'
 import { Col, Row, Section } from './Frame'
 
 export function StatusTime() {
@@ -67,6 +69,68 @@ export function Kpis7() {
         <Kpi title="Open orders" icon="☰" value={open.length} detail={`${orders.length - open.length} delivered`} />
         <Kpi title="On track" value={count('open')} tone="ok" detail="no action needed today" />
       </Kpis>
+    </Section>
+  )
+}
+
+function StripCase() {
+  const [on, setOn] = useState(false)
+  return (
+    <Kpis strip>
+      <Kpi title="Past due" icon="alert" value={3} tone="bad" detail="owed an explanation" />
+      <Kpi title="Due in 4h" icon="clock" value={7} pressed={on} onClick={() => setOn(!on)} hint="Filter to orders due within 4 hours" detail="click to filter" />
+      <Kpi title="Open orders" icon="list" value={24} detail="5 delivered" />
+      <Kpi title="On track" icon="check" value={14} detail="no action today" />
+      <Kpi title="Delivered" icon="inbox" value={5} detail="this week" />
+    </Kpis>
+  )
+}
+
+export function Bands() {
+  const [tab, setTab] = useState('Open')
+  return (
+    <Section id="bands" n="07b" title="Page band" intro="The navy header a page opts into. Title only draws no empty strip; actions, a figure strip and tabs are slots." bare>
+      <div className="gal-shell">
+        <PageHead band title="Title only" />
+      </div>
+      <div className="gal-shell">
+        <PageHead
+          band
+          eyebrow="Orders"
+          title="Open orders"
+          sub="Everything not yet delivered."
+          parent={{ to: '/gallery', label: 'Back' }}
+          actions={
+            <>
+              <Btn variant="outline">Export</Btn>
+              <Btn>New order</Btn>
+            </>
+          }
+          figures={
+            <Kpis strip>
+              <Kpi title="Past due" value={3} tone="bad" onClick={() => undefined} hint="Filter to past due orders" />
+              <Kpi title="Open orders" value={24} />
+            </Kpis>
+          }
+        />
+      </div>
+      <div className="gal-shell">
+        <PageHead
+          band
+          title="Figure strip"
+          sub="Five tiles: a bad tile, a clickable tile. Swipes below 640 px."
+          figures={<StripCase />}
+        />
+      </div>
+      <div className="gal-shell">
+        <PageHead
+          band
+          title="Order 4821"
+          sub="Searching"
+          actions={<Btn variant="outline">Print</Btn>}
+          tabs={<Tabs tabs={[['Open', 3], 'Done']} value={tab} onChange={setTab} />}
+        />
+      </div>
     </Section>
   )
 }

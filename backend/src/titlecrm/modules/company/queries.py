@@ -51,15 +51,39 @@ async def holidays(ctx: RequestContext, wanted: HolidayFilter) -> list[HolidayOu
 
 async def statuses(ctx: RequestContext) -> list[StatusOut]:
     ctx.require("settings.workflow.view")
-    return await workflow_statuses(ctx)
-
-
-WorkflowStatus = StatusOut
-
-
-async def workflow_statuses(ctx: RequestContext) -> list[StatusOut]:
     rows = await ctx.db.scalars(select(OrderStatus).order_by(OrderStatus.position, OrderStatus.id))
     return [StatusOut.model_validate(row) for row in rows]
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowStatus:
+    code: str
+    kind: str
+    position: int
+    pauses_clock: bool
+    needs_reason: bool
+    is_locked: bool
+    name: str
+    waiting_on: str | None
+    retired: bool
+
+
+async def workflow_statuses(ctx: RequestContext) -> list[WorkflowStatus]:
+    rows = await ctx.db.scalars(select(OrderStatus).order_by(OrderStatus.position, OrderStatus.id))
+    return [
+        WorkflowStatus(
+            row.code,
+            row.kind.value,
+            row.position,
+            row.pauses_clock,
+            row.needs_reason,
+            row.is_locked,
+            row.name,
+            None if row.waiting_on is None else row.waiting_on.value,
+            row.retired_at is not None,
+        )
+        for row in rows
+    ]
 
 
 DEFAULT_CLIENT_ZONE = "America/New_York"

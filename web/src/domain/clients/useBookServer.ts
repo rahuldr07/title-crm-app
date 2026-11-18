@@ -4,6 +4,7 @@ import { createWriteQueue } from '@/shared/lib/writeQueue'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { AppError } from '@/shared/lib/errors'
 import { companyStore } from '@/domain/company/companyStore'
+import { WORKFLOW_KEY } from '@/domain/company/useWorkflowServer'
 import {
   addClient,
   addProduct,
@@ -160,6 +161,9 @@ export function useBookWrites() {
       attempt(async () => void (await changeRateCard(id, body))),
     removeRate: (id: string) => attempt(async () => void (await removeRateCard(id))),
     saveStatus: (id: string, body: { name?: string; pauses_clock?: boolean; needs_reason?: boolean }) =>
-      attempt(async () => void (await changeStatus(id, body))),
+      attempt(async () => {
+        await changeStatus(id, body)
+        await queryClient.invalidateQueries({ queryKey: WORKFLOW_KEY })
+      }),
   }
 }

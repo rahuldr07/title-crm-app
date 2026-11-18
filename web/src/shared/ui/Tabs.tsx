@@ -5,6 +5,7 @@ import { RadioGroup, RadioGroupItem } from './primitives/radio-group'
 import { Tabs as Root, TabsContent, TabsList, TabsTrigger } from './primitives/tabs'
 import { useTitlePart } from '@/shared/hooks/useTitlePart'
 import { useMoreRight } from '@/shared/hooks/useMoreRight'
+import { digitKey } from '@/shared/lib/digitKeys'
 
 const InsideTabs = createContext(false)
 
@@ -15,26 +16,45 @@ export function Seg<T extends string>({
   label,
   field,
   style,
+  caption,
 }: Named & {
-  options: readonly (readonly [T, ReactNode, ReactNode?, ('warning' | 'danger')?])[]
-  value: T
+  options: readonly (readonly [T, ReactNode, ReactNode?, ('warning' | 'danger' | undefined)?])[]
+  value: T | ''
   onChange: (v: T) => void
   style?: CSSProperties
+  caption?: ReactNode
 }) {
-  return (
+  const group = (
     <RadioGroup
       value={value}
       onValueChange={(v) => onChange(v as T)}
+      onKeyDown={(e) => {
+        const hit = e.ctrlKey || e.metaKey || e.altKey ? null : digitKey(e.key, options.map(([v]) => v))
+        if (!hit) return
+        e.preventDefault()
+        onChange(hit)
+        e.currentTarget.querySelector<HTMLElement>(`[role="radio"][value="${hit}"]`)?.focus()
+      }}
       {...nameOf({ label, field }, use(FieldContext))}
       style={style}
     >
       {options.map(([v, text, count, tone]) => (
-        <RadioGroupItem key={v} value={v}>
+        <RadioGroupItem key={v} value={v} data-tone={count == null ? tone : undefined}>
           {text}
           {count == null ? null : <b data-tone={tone}>{count}</b>}
         </RadioGroupItem>
       ))}
     </RadioGroup>
+  )
+  return caption === undefined ? (
+    group
+  ) : (
+    <span className="tf-seg-row">
+      {group}
+      <span className="tf-seg-row__caption" aria-live="polite">
+        {caption}
+      </span>
+    </span>
   )
 }
 
@@ -43,7 +63,9 @@ export function Tabs<T extends string>({
   value,
   onChange,
   children,
+  id,
 }: {
+  id?: string
   tabs: (T | [T, number | null])[]
   value: T
   onChange: (v: T) => void
@@ -75,7 +97,7 @@ export function Tabs<T extends string>({
         {tabs.map((t, i) => {
           const [name, badge] = Array.isArray(t) ? t : [t, null]
           return (
-            <TabsTrigger key={name} value={String(i)}>
+            <TabsTrigger key={name} value={String(i)} {...(id ? { id: `${id}-tab-${i}`, 'aria-controls': `${id}-panel` } : {})}>
               {name}
               {badge ? <span className="tf-badge tf-badge--secondary">{badge}</span> : null}
             </TabsTrigger>
@@ -88,5 +110,13 @@ export function Tabs<T extends string>({
         </TabsContent>
       )}
     </Root>
+  )
+}
+
+export function TabPanel({ id, index, children }: { id: string; index: number; children: ReactNode }) {
+  return (
+    <div key={index} id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-tab-${index}`} className="animate-[tf-fade-in_200ms_var(--ease-out)]">
+      <InsideTabs value>{children}</InsideTabs>
+    </div>
   )
 }

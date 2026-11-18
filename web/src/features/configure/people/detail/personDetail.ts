@@ -23,7 +23,7 @@ export const checksOf = (kind: CheckKind, rated: QcEntry[], given: QcEntry[]): Q
     : kind === 'defect'
       ? rated.filter((x) => x.defect)
       : kind === 'clean'
-        ? rated.filter((x) => !x.crit)
+        ? rated.filter((x) => x.score >= 5)
         : rated
 
 export interface PersonAccess {

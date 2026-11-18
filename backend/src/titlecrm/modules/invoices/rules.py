@@ -33,6 +33,13 @@ class InvoiceStatus(StrEnum):
 
 
 @dataclass(frozen=True, slots=True)
+class Charge:
+    cost_id: UUID
+    description: str
+    amount: Decimal
+
+
+@dataclass(frozen=True, slots=True)
 class Delivered:
     order_id: UUID
     number: str
@@ -44,17 +51,19 @@ class Delivered:
     fee: Decimal
     product_code: str | None = None
     product_name: str | None = None
+    charges: tuple[Charge, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
 class LineDraft:
-    order_id: UUID
+    order_id: UUID | None
     description: str
     quantity: int
     unit_amount: Decimal
     amount: Decimal
     product_code: str | None
     product_name: str | None
+    cost_id: UUID | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -103,6 +112,25 @@ def line_for(order: Delivered) -> LineDraft:
         order.product_code,
         order.product_name,
     )
+
+
+def lines_for(order: Delivered) -> list[LineDraft]:
+    return [
+        line_for(order),
+        *(
+            LineDraft(
+                None,
+                f"{order.number} · {charge.description}",
+                1,
+                charge.amount,
+                line_amount(charge.amount, 1),
+                None,
+                None,
+                charge.cost_id,
+            )
+            for charge in order.charges
+        ),
+    ]
 
 
 def group_lines(lines: Iterable[ProductLine]) -> list[ProductLine]:

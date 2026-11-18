@@ -22,6 +22,7 @@ from titlecrm.modules.orders.schemas import (
     RatingOut,
     RatingRevisionOut,
 )
+from titlecrm.modules.staff import names_of_accounts
 
 
 async def quality_row(ctx: RequestContext) -> QualitySettings:
@@ -37,13 +38,17 @@ def settings_out(row: QualitySettings) -> QualitySettingsOut:
     )
 
 
-def revision_out(row: OrderRating | OrderRatingRevision, number: int) -> RatingRevisionOut:
+def revision_out(
+    row: OrderRating | OrderRatingRevision, number: int, names: dict[UUID, str]
+) -> RatingRevisionOut:
     return RatingRevisionOut(
         revision=number,
         rater_id=row.rater_id,
+        rater_name=names.get(row.rater_id),
         accuracy=row.accuracy,
         completeness=row.completeness,
         format=row.format,
+        score=row.score,
         overall=row.overall,
         defect=row.defect,
         note=row.note,
@@ -63,23 +68,34 @@ async def present_ratings(ctx: RequestContext, rows: list[OrderRating]) -> list[
         .order_by(OrderRatingRevision.revision)
     ):
         history[old.rating_id].append(old)
+    names = await names_of_accounts(
+        ctx,
+        {
+            *(row.rated_id for row in rows),
+            *(row.rater_id for row in rows),
+            *(old.rater_id for olds in history.values() for old in olds),
+        },
+    )
     return [
         RatingOut(
             id=row.id,
             order_id=row.order_id,
             stage=row.stage.value,
             rated_id=row.rated_id,
+            rated_name=names.get(row.rated_id),
             rater_id=row.rater_id,
+            rater_name=names.get(row.rater_id),
             accuracy=row.accuracy,
             completeness=row.completeness,
             format=row.format,
+            score=row.score,
             overall=row.overall,
             defect=row.defect,
             lowest_criterion=rules.lowest(scores_of(row)),
             note=row.note,
             rated_at=row.rated_at,
             revision=row.revision,
-            revisions=[revision_out(old, old.revision) for old in history[row.id]],
+            revisions=[revision_out(old, old.revision, names) for old in history[row.id]],
         )
         for row in rows
     ]
@@ -149,18 +165,23 @@ FIGURES = (
     func.coalesce(func.sum(OrderRating.accuracy), 0),
     func.coalesce(func.sum(OrderRating.completeness), 0),
     func.coalesce(func.sum(OrderRating.format), 0),
+    func.coalesce(func.sum(OrderRating.score), 0),
     func.count(OrderRating.id).filter(OrderRating.defect),
 )
 
 
 def figures_of(row: Row[Any], offset: int) -> QualityFigures:
-    found = rules.summarize(*(int(value) for value in row[offset : offset + 5]))
+    count, accuracy, completeness, fmt, score, defects = (
+        int(value) for value in row[offset : offset + 6]
+    )
+    found = rules.summarize(count, rules.Scores(accuracy, completeness, fmt), score, defects)
     return QualityFigures(
         count=found.count,
         accuracy=found.accuracy,
         completeness=found.completeness,
         format=found.format,
         overall=found.overall,
+        score=found.score,
         defects=found.defects,
         defect_rate=found.defect_rate,
     )

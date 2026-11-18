@@ -35,7 +35,7 @@ function SeedMyPayslips() {
   if (!me.ctc) {
     return (
       <>
-        <PageHead title="My payslips" />
+        <PageHead band title="My payslips" />
         <Card padded className="max-w-140">
           <Note size="body" margin={0}>
             There is no salary on your record yet, so no payslip has been produced. Whoever runs
@@ -53,46 +53,44 @@ function SeedMyPayslips() {
   return (
     <>
       <PageHead
+        band
         title="My payslips"
         sub={`${me.n} · ${published.length} published`}
         actions={newest ? <Btn onClick={() => openPayslip(newest)}>Open {newest}</Btn> : undefined}
+        figures={
+          latest && year && newest ? (
+            <Kpis strip>
+              <Kpi
+                title="Last net pay"
+                value={inr(latest.net)}
+                valueTone="ok"
+                detail={newest}
+                hint="Open that payslip"
+                onClick={() => openPayslip(newest)}
+              />
+              <Kpi
+                title={`Gross · ${newest}`}
+                value={inr(latest.gross)}
+                detail="before deductions"
+                hint="Open that payslip"
+                onClick={() => openPayslip(newest)}
+              />
+              <Kpi
+                title="Deducted this year"
+                value={inr(year.ded)}
+                detail={`of which ${inr(year.tds)} tax`}
+              />
+              <Kpi
+                title="Received this year"
+                value={inr(year.net)}
+                detail={`${year.months} month${year.months === 1 ? '' : 's'} of ${fyOfPayMonth(newest)}`}
+                hint="Month by month"
+                onClick={() => focusSection('mpList')}
+              />
+            </Kpis>
+          ) : undefined
+        }
       />
-
-      {latest && year && newest ? (
-        <Kpis>
-          <Kpi
-            title="Last net pay"
-            value={inr(latest.net)}
-            valueTone="ok"
-            valueSize="var(--text-page)"
-            detail={newest}
-            hint="Open that payslip"
-            onClick={() => openPayslip(newest)}
-          />
-          <Kpi
-            title={`Gross · ${newest}`}
-            value={inr(latest.gross)}
-            valueSize="var(--text-page)"
-            detail="before deductions"
-            hint="Open that payslip"
-            onClick={() => openPayslip(newest)}
-          />
-          <Kpi
-            title="Deducted this year"
-            value={inr(year.ded)}
-            valueSize="var(--text-page)"
-            detail={`of which ${inr(year.tds)} tax`}
-          />
-          <Kpi
-            title="Received this year"
-            value={inr(year.net)}
-            valueSize="var(--text-page)"
-            detail={`${year.months} month${year.months === 1 ? '' : 's'} of ${fyOfPayMonth(newest)}`}
-            hint="Month by month"
-            onClick={() => focusSection('mpList')}
-          />
-        </Kpis>
-      ) : null}
 
       <LoanCard personId={me.id} />
 

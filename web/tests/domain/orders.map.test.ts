@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { etWall, historyFrom, istText, orderFrom, workingStage, type Lookups } from '@/domain/orders/orders.map'
-import type { WireEvent, WireOrder } from '@/domain/orders/orders.api'
+import type { WireActivity, WireOrder } from '@/domain/orders/orders.api'
 
 const look: Lookups = {
   clients: new Map([['c1', 'Meridian Group']]),
@@ -8,6 +8,8 @@ const look: Lookups = {
   counties: new Map([['k1', 'Cambria']]),
   statuses: (k) => k,
 }
+
+const PLACED = { planned_on: null, placed_by_id: null, placed_at: null, placement_source: null, placement_reason: null, override_reason: null, overridden: [], placement_trace: [] }
 
 const wire = (over: Partial<WireOrder> = {}): WireOrder => ({
   id: 'u1',
@@ -35,18 +37,27 @@ const wire = (over: Partial<WireOrder> = {}): WireOrder => ({
   due_at: '2026-08-04T14:00:00Z',
   paused_at: null,
   delivered_at: null,
+  delivery_method: null,
+  parcel_number: null,
+  effective_on: null,
+  instructions: null,
   rate_card_id: null,
   fee: null,
+  fee_breakdown: null,
   cancelled_at: null,
+  cancelled_by_id: null,
   cancel_reason: null,
   cancel_note: null,
   reopened_at: null,
+  reopened_by_id: null,
   reopen_reason: null,
   reopen_note: null,
   lock_version: 3,
+  sent_back: false,
+  charge_count: 0,
   stages: [
-    { stage: 'search', status: 'unplaced', started_at: null, working_since: null, finished_at: null, finished_by_id: null, checkpoint_at: '2026-08-03T20:00:00Z', assignee_id: null },
-    { stage: 'search_qc', status: 'finished', started_at: null, working_since: null, finished_at: '2026-08-03T18:00:00Z', finished_by_id: null, checkpoint_at: null, assignee_id: null },
+    { ...PLACED, stage: 'search', status: 'unplaced', started_at: null, working_since: null, finished_at: null, finished_by_id: null, checkpoint_at: '2026-08-03T20:00:00Z', assignee_id: null },
+    { ...PLACED, stage: 'search_qc', status: 'finished', started_at: null, working_since: null, finished_at: '2026-08-03T18:00:00Z', finished_by_id: null, checkpoint_at: null, assignee_id: null },
   ],
   ...over,
 })
@@ -62,8 +73,8 @@ describe('orderFrom', () => {
     const o = orderFrom(
       wire({
         stages: [
-          { stage: 'search', status: 'assigned', started_at: null, working_since: null, finished_at: null, finished_by_id: null, checkpoint_at: null, assignee_id: 'acc-1' },
-          { stage: 'search_qc', status: 'unplaced', started_at: null, working_since: null, finished_at: null, finished_by_id: null, checkpoint_at: null, assignee_id: null },
+          { ...PLACED, stage: 'search', status: 'assigned', started_at: null, working_since: null, finished_at: null, finished_by_id: null, checkpoint_at: null, assignee_id: 'acc-1' },
+          { ...PLACED, stage: 'search_qc', status: 'unplaced', started_at: null, working_since: null, finished_at: null, finished_by_id: null, checkpoint_at: null, assignee_id: null },
         ],
       }),
       look,
@@ -124,7 +135,7 @@ describe('orderFrom', () => {
 })
 
 describe('historyFrom', () => {
-  const event = (over: Partial<WireEvent>): WireEvent => ({
+  const event = (over: Partial<WireActivity>): WireActivity => ({
     id: 'e1',
     kind: 'moved',
     from_status_code: 'search',
@@ -133,6 +144,7 @@ describe('historyFrom', () => {
     note: null,
     data: {},
     actor_id: null,
+    actor_name: null,
     occurred_at: '2026-08-03T14:00:00Z',
     ...over,
   })
@@ -154,9 +166,9 @@ describe('historyFrom', () => {
   it('reads a rating, a placement and a change in words', () => {
     const rows = historyFrom(
       [
-        event({ kind: 'rated', reason: null, note: 'Missed a lien', data: { stage: 'search', overall: '4.50' } }),
-        event({ kind: 'placed', reason: null, data: { stage: 'typing', to: 'a2' } }),
-        event({ kind: 'placed', reason: null, data: { stage: 'typing', to: null } }),
+        event({ kind: 'rated', reason: null, note: 'Missed a lien', data: { ...PLACED, stage: 'search', overall: '4.50' } }),
+        event({ kind: 'placed', reason: null, data: { ...PLACED, stage: 'typing', to: 'a2' } }),
+        event({ kind: 'placed', reason: null, data: { ...PLACED, stage: 'typing', to: null } }),
         event({ kind: 'changed', reason: null, data: { fields: ['borrower_name', 'loan_amount'] } }),
       ],
       look,
@@ -171,6 +183,77 @@ describe('historyFrom', () => {
   })
 })
 
+describe('historyFrom on the activity list', () => {
+  const at = '2026-08-03T14:00:00Z'
+  const line = (over: Partial<WireActivity>): WireActivity => ({
+    id: 'a1',
+    kind: 'moved',
+    from_status_code: 'search',
+    to_status_code: 'doc_req',
+    reason: 'Deed missing',
+    note: null,
+    data: {},
+    actor_id: 'acc-1',
+    actor_name: 'Sathya Moorthy',
+    occurred_at: at,
+    ...over,
+  })
+
+  it('names the actor from the server before the lookup', () => {
+    const [row] = historyFrom([line({})], look, () => 'Someone')
+    expect(row?.[2]).toBe('Sathya Moorthy')
+  })
+
+  it('reads a wait move as one line with who it waits on', () => {
+    const rows = historyFrom([line({}), line({ id: 'a2', kind: 'wait_started', data: { waiting_on: 'client' } })], look, () => 'x')
+    expect(rows.map((r) => r.slice(1))).toEqual([['Moved to doc_req', 'Sathya Moorthy', 'from search · waits on the client · Deed missing']])
+  })
+
+  it('reads a switch between waits as one line', () => {
+    const rows = historyFrom(
+      [
+        line({ from_status_code: 'doc_req', to_status_code: 'hold' }),
+        line({ id: 'a2', kind: 'wait_ended', from_status_code: 'doc_req', to_status_code: 'hold' }),
+        line({ id: 'a3', kind: 'wait_started', from_status_code: 'doc_req', to_status_code: 'hold' }),
+      ],
+      look,
+      () => 'x',
+    )
+    expect(rows).toHaveLength(1)
+  })
+
+  it('keeps a wait line with no move beside it', () => {
+    const rows = historyFrom([line({ kind: 'wait_ended', from_status_code: 'doc_req', to_status_code: 'search', reason: null })], look, () => 'x')
+    expect(rows.map((r) => r.slice(1))).toEqual([['Taken off doc_req', 'Sathya Moorthy', 'back to search']])
+  })
+
+  it('leaves notes and charges to their own lists', () => {
+    const rows = historyFrom([line({ kind: 'note_added' }), line({ kind: 'charge_recorded', data: { amount: '4.50' } })], look, () => 'x')
+    expect(rows.map((r) => r[1])).toEqual(['Note added', 'Cost added'])
+    expect(rows.every((r) => !r[3].includes('4.50'))).toBe(true)
+  })
+})
+
+describe('historyFrom with a kind it does not know', () => {
+  it('prints a plain line rather than the code', () => {
+    const [row] = historyFrom([{ id: 'x', kind: 'something_new', from_status_code: null, to_status_code: null, reason: null, note: null, data: {}, actor_id: null, actor_name: null, occurred_at: '2026-08-03T14:00:00Z' }], look, () => 'system')
+    expect(row?.[1]).toBe('Order updated')
+  })
+})
+
+describe('orderFrom with the list and page fields', () => {
+  it('reads the holder, a send back and the charge count', () => {
+    const o = orderFrom(wire({ holder_id: 'acc-1', holder_name: 'Uma Sankar', holder_state: 'idle', sent_back: true, charge_count: 2 }), look)
+    expect(o.srv).toMatchObject({ holder: { id: 'acc-1', name: 'Uma Sankar', state: 'idle' }, sentBack: true, charges: 2, viewer: null })
+  })
+
+  it('reads the viewer block with its refusal sentences', () => {
+    const viewer = { targets: [{ code: 'search_qc', kind: 'main' as const, needs_reason: false, needs_rating: true }], may_start: true, may_note: true, may_rate: false, may_add_charge: false, refusals: { rate: 'Nobody can rate this order now.' } }
+    const o = orderFrom({ ...wire(), viewer }, look)
+    expect(o.srv?.viewer).toEqual({ targets: [{ code: 'search_qc', kind: 'main', needsReason: false, needsRating: true }], mayStart: true, mayNote: true, mayRate: false, mayAddCharge: false, refusals: { rate: 'Nobody can rate this order now.' } })
+  })
+})
+
 describe('addressOf', () => {
   it('leaves out an absent county without a stray comma', async () => {
     const { addressOf } = await import('@/domain/orders/orders')
@@ -181,8 +264,8 @@ describe('addressOf', () => {
   it('reads when a stage is being worked and finds that stage', () => {
     const marked = wire({
       stages: [
-        { stage: 'search', status: 'in_progress', started_at: null, working_since: '2026-11-17T05:00:00Z', finished_at: null, finished_by_id: null, checkpoint_at: null, assignee_id: 'acc-1' },
-        { stage: 'typing', status: 'assigned', started_at: null, working_since: null, finished_at: null, finished_by_id: null, checkpoint_at: null, assignee_id: 'acc-2' },
+        { ...PLACED, stage: 'search', status: 'in_progress', started_at: null, working_since: '2026-11-17T05:00:00Z', finished_at: null, finished_by_id: null, checkpoint_at: null, assignee_id: 'acc-1' },
+        { ...PLACED, stage: 'typing', status: 'assigned', started_at: null, working_since: null, finished_at: null, finished_by_id: null, checkpoint_at: null, assignee_id: 'acc-2' },
       ],
     })
     const o = orderFrom(marked, look)
@@ -194,8 +277,8 @@ describe('addressOf', () => {
   it('names each stage holder from the order, and leaves an unheld stage unnamed', () => {
     const named = wire({
       stages: [
-        { stage: 'search', status: 'assigned', started_at: null, working_since: null, finished_at: null, finished_by_id: null, checkpoint_at: null, assignee_id: 'acc-1', assignee_name: 'Uma Sankar' },
-        { stage: 'typing', status: 'unplaced', started_at: null, working_since: null, finished_at: null, finished_by_id: null, checkpoint_at: null, assignee_id: null },
+        { ...PLACED, stage: 'search', status: 'assigned', started_at: null, working_since: null, finished_at: null, finished_by_id: null, checkpoint_at: null, assignee_id: 'acc-1', assignee_name: 'Uma Sankar' },
+        { ...PLACED, stage: 'typing', status: 'unplaced', started_at: null, working_since: null, finished_at: null, finished_by_id: null, checkpoint_at: null, assignee_id: null },
       ],
     })
     expect(orderFrom(named, look).srv?.stages.map((s) => s.assigneeName)).toEqual(['Uma Sankar', null])

@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from datetime import date
 from decimal import Decimal
 from uuid import UUID
@@ -23,7 +24,13 @@ from titlecrm.modules.invoices.schemas import (
     InvoiceVoid,
     PaymentCreate,
 )
-from titlecrm.modules.orders import DeliveredOrder, delivered_orders, hold_delivered
+from titlecrm.modules.orders import (
+    BillableCharge,
+    DeliveredOrder,
+    billable_charges,
+    delivered_orders,
+    hold_delivered,
+)
 
 INVOICE_PREFIX = "INV"
 CREDIT_PREFIX = "CN"
@@ -45,7 +52,9 @@ async def _client_of(ctx: RequestContext, client_id: UUID) -> BillingClient:
     return found
 
 
-def _delivered_of(order: DeliveredOrder, product: ProductLabel) -> rules.Delivered:
+def _delivered_of(
+    order: DeliveredOrder, product: ProductLabel, charges: Sequence[BillableCharge]
+) -> rules.Delivered:
     return rules.Delivered(
         order.id,
         order.number,
@@ -57,6 +66,11 @@ def _delivered_of(order: DeliveredOrder, product: ProductLabel) -> rules.Deliver
         order.fee,
         product.code,
         product.name,
+        tuple(
+            rules.Charge(c.cost_id, c.description, c.amount)
+            for c in charges
+            if c.order_id == order.id
+        ),
     )
 
 
@@ -72,8 +86,10 @@ async def create_draft(ctx: RequestContext, body: DraftCreate) -> InvoiceDetail:
         excluding=select(InvoiceLine.order_id).where(InvoiceLine.order_id.is_not(None)),
     )
     products = await product_labels(ctx, {order.product_id for order in waiting})
+    await hold_delivered(ctx, [order.id for order in waiting])
+    charges = await billable_charges(ctx, [order.id for order in waiting])
     plan = rules.plan_draft(
-        [_delivered_of(order, products[order.product_id]) for order in waiting],
+        [_delivered_of(order, products[order.product_id], charges) for order in waiting],
         every_order=client.invoices_every_order,
         month=body.month,
         order_id=body.order_id,
@@ -81,7 +97,7 @@ async def create_draft(ctx: RequestContext, body: DraftCreate) -> InvoiceDetail:
     )
     if isinstance(plan, Refusal):
         raise refused(plan)
-    lines = [rules.line_for(order) for order in plan]
+    lines = [line for order in plan for line in rules.lines_for(order)]
     total = rules.total_of(line.amount for line in lines)
     made = Invoice(
         tenant_id=ctx.tenant_id,
@@ -101,6 +117,7 @@ async def create_draft(ctx: RequestContext, body: DraftCreate) -> InvoiceDetail:
                     tenant_id=ctx.tenant_id,
                     invoice_id=made.id,
                     order_id=line.order_id,
+                    cost_id=line.cost_id,
                     description=line.description,
                     quantity=line.quantity,
                     unit_amount=line.unit_amount,

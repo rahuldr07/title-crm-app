@@ -212,16 +212,18 @@ export function AppShell() {
                 notices={notices && !locked}
                 onNotices={setNotices}
               />
-              <main
-                className={bottomNav ? 'tf-content is-entering pb-[calc(--spacing(27)+env(safe-area-inset-bottom))] has-[.tf-fill]:pb-[calc(--spacing(18)+env(safe-area-inset-bottom))]' : 'tf-content is-entering'}
-                id="main"
-                ref={main}
-                tabIndex={-1}
-              >
-                <TenantScope>
-                  <Outlet />
-                </TenantScope>
-              </main>
+              <div className="tf-column">
+                <main
+                  className={bottomNav ? 'tf-content is-entering pb-[calc(--spacing(27)+env(safe-area-inset-bottom))] has-[.tf-fill]:pb-[calc(--spacing(18)+env(safe-area-inset-bottom))]' : 'tf-content is-entering'}
+                  id="main"
+                  ref={main}
+                  tabIndex={-1}
+                >
+                  <TenantScope>
+                    <Outlet />
+                  </TenantScope>
+                </main>
+              </div>
               {bottomNav ? <BottomNav
                   current={current}
                   onMore={(el) => {

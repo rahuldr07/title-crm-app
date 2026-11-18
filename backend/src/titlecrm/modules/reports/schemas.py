@@ -72,6 +72,11 @@ class DashboardMoney(BaseModel):
     billing: DashboardBilling | None
 
 
+class DashboardWaiting(BaseModel):
+    count: int
+    oldest_started_at: datetime | None
+
+
 class DashboardOut(BaseModel):
     throughput: Throughput
     on_time: OnTime
@@ -84,6 +89,7 @@ class DashboardOut(BaseModel):
     department_load: list[DepartmentLoad]
     top_clients: list[ClientVolume]
     money: DashboardMoney | None
+    waiting: DashboardWaiting | None = None
 
 
 class AlertOut(BaseModel):

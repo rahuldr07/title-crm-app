@@ -142,6 +142,7 @@ Copied from `Title-CRM-Frontend-Tasks.xlsx` (Tasks sheet) on 25 Sep 2026. The sp
   useOrders() and other store readers become thin wrappers over query hooks so screens stay unchanged.
 - **D4 · Migrate by navigation group** · Backend integration · High priority · depends on D3, A9 · **Not started**
   Production → Business → HRMS → Reference → Configure; delete web/server when done.
+  Notes: 18 Nov 2026 the order page, the Orders list and board, Team and Company › Workflow read the backend's viewer block, activity, row fields and `GET /api/workflow` (`docs/STATUS.md`); not yet run through the gates or browser checks.
 - **D5 · Session hardening** · Backend integration · High priority · depends on A4 · **Not started**
   Silent token refresh, cross-tab sign-out sync, production build fails if demo mode is on.
 - **E4 · Per-tenant branding** · Missing features · Low priority · depends on B1 · **Not started**

@@ -19,6 +19,7 @@ from titlecrm.modules.orders import (
     CANCELED,
     SENT,
     SOON_HOURS,
+    orders_waiting,
     past_due_count,
     visible_order_ids,
     waiting_count,
@@ -43,6 +44,7 @@ from titlecrm.modules.reports.schemas import (
     DashboardBilling,
     DashboardMoney,
     DashboardOut,
+    DashboardWaiting,
     DepartmentLoad,
     ExportOut,
     OnTime,
@@ -87,7 +89,7 @@ async def _figures(ctx: RequestContext, span: Windows) -> tuple[Throughput, OnTi
             func.count().filter(recent),
             func.count().filter(recent & (Order.delivered_at > Order.due_at)),
             func.coalesce(func.sum(Order.fee).filter(sent_week & sent_before), 0),
-        ).where(Order.id.in_(visible_order_ids(ctx)))
+        ).where(Order.id.in_(await visible_order_ids(ctx)))
     )
     in_today, in_week, out_today, out_week, delivered, late, value = found.tuples().one()
     target = await on_time_target(ctx)
@@ -137,6 +139,7 @@ async def dashboard(ctx: RequestContext) -> DashboardOut:
     by_status = Counter(order.status for order in held)
     by_stage = Counter(order.current_stage.value for order in held if order.current_stage)
     departments = await pipeline_departments(ctx)
+    waits = await orders_waiting(ctx)
     return DashboardOut(
         throughput=throughput,
         on_time=on_time,
@@ -164,6 +167,7 @@ async def dashboard(ctx: RequestContext) -> DashboardOut:
         )
         if priced
         else None,
+        waiting=DashboardWaiting(count=waits.count, oldest_started_at=waits.oldest_started_at),
     )
 
 

@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Refusal } from '@/shared/lib/refusal'
+import { Sections } from '@/shared/ui/Sections'
 import { Btn } from '@/shared/ui/Button'
-import { Card, Label } from '@/shared/ui/Card'
+import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Field, Fields, ReadOnly } from '@/shared/ui/Form'
 import { Input, Select } from '@/shared/ui/Controls'
 import { List, ListItem } from '@/shared/ui/List'
@@ -22,6 +23,11 @@ import { setupSteps } from '@/domain/company/setup'
 import { useProducts } from '@/domain/clients/clientBook'
 import { useStoreSlice } from '@/shared/lib/store'
 import { companyStore } from '@/domain/company/companyStore'
+
+const SECTIONS = [
+  ['co-profile', 'Company'],
+  ['co-data', 'Your data'],
+] as const
 
 const TIMEZONES = ['India Standard Time', 'Eastern', 'Central']
 
@@ -81,114 +87,118 @@ export function CompanyTab({ plan }: { plan: string }) {
         </Btn>
       } />
     ) : null}
-    <div className="grid items-start gap-5 min-[1081px]:grid-cols-2">
-      <Card padded>
-        <Fault text={fault} />
-        <Label>Company</Label>
-        <Fields>
-          <Field label="Name" error={nameError}>
-            <Input
-              field
-              id="co-n"
-              defaultValue={profile.name}
-              readOnly={identity !== null}
-              key={`n-${profile.name}`}
-              onBlur={(e) => {
-                const blank = !e.target.value.trim()
-                setNameError(blank ? 'The company needs a name. The one on file is kept until you type another.' : null)
-                if (!blank) refuse(setProfile(me, 'name', e.target.value))
-              }}
-            />
-          </Field>
-          <Field label="Home state">
-            <Select
-              field
-              id="co-s"
-              value={profile.state}
-              onChange={(v) => refuse(setProfile(me, 'state', v))}
-              options={Object.entries(US_STATES).map(([k, v]) => [k, `${k} — ${v}`] as const)}
-            />
-          </Field>
-          <Field label="Operating timezone">
-            <Select
-              field
-              id="co-tz"
-              value={profile.tz}
-              onChange={(v) => refuse(setProfile(me, 'tz', v))}
-              options={TIMEZONES.map((x) => [x, x] as const)}
-            />
-          </Field>
-          <Field
-            label="Date format"
-            hint={
-              <>
-                Today reads <b className="font-mono tabular-nums">{fmtDate(now())}</b>.
-              </>
-            }
-          >
-            <Select<DateFormat>
-              field
-              id="co-df"
-              value={fmt}
-              onChange={changeFormat}
-              options={[
-                ['MM/DD/YYYY', 'MM/DD/YYYY (US)'],
-                ['DD/MM/YYYY', 'DD/MM/YYYY'],
-              ]}
-            />
-          </Field>
-          <Field label="Plan" as="text">
-            <ReadOnly>{plan || 'Not on the server yet'}</ReadOnly>
-            {over > 0 ? (
-              <div className="grid justify-items-start gap-2">
-                <div className="tf-error">
-                  {active} active people on a {seats}-seat plan, {over} over.
+    <Sections items={SECTIONS}>
+      <Card id="co-profile">
+        <CardHead title="Company" />
+        <CardBody>
+          <Fault text={fault} />
+          <Fields>
+            <Field label="Name" error={nameError}>
+              <Input
+                field
+                id="co-n"
+                defaultValue={profile.name}
+                readOnly={identity !== null}
+                key={`n-${profile.name}`}
+                onBlur={(e) => {
+                  const blank = !e.target.value.trim()
+                  setNameError(blank ? 'The company needs a name. The one on file is kept until you type another.' : null)
+                  if (!blank) refuse(setProfile(me, 'name', e.target.value))
+                }}
+              />
+            </Field>
+            <Field label="Home state">
+              <Select
+                field
+                id="co-s"
+                value={profile.state}
+                onChange={(v) => refuse(setProfile(me, 'state', v))}
+                options={Object.entries(US_STATES).map(([k, v]) => [k, `${k} — ${v}`] as const)}
+              />
+            </Field>
+            <Field label="Operating timezone">
+              <Select
+                field
+                id="co-tz"
+                value={profile.tz}
+                onChange={(v) => refuse(setProfile(me, 'tz', v))}
+                options={TIMEZONES.map((x) => [x, x] as const)}
+              />
+            </Field>
+            <Field
+              label="Date format"
+              hint={
+                <>
+                  Today reads <b className="font-mono tabular-nums">{fmtDate(now())}</b>.
+                </>
+              }
+            >
+              <Select<DateFormat>
+                field
+                id="co-df"
+                value={fmt}
+                onChange={changeFormat}
+                options={[
+                  ['MM/DD/YYYY', 'MM/DD/YYYY (US)'],
+                  ['DD/MM/YYYY', 'DD/MM/YYYY'],
+                ]}
+              />
+            </Field>
+            <Field label="Plan" as="text">
+              <ReadOnly>{plan || 'Not on the server yet'}</ReadOnly>
+              {over > 0 ? (
+                <div className="grid justify-items-start gap-2">
+                  <div className="tf-error">
+                    {active} active people on a {seats}-seat plan, {over} over.
+                  </div>
+                  <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/company', search: { tab: 'Staff' } })}>
+                    Review active staff
+                  </Btn>
                 </div>
-                <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/company', search: { tab: 'Staff' } })}>
-                  Review active staff
-                </Btn>
-              </div>
-            ) : null}
-          </Field>
-        </Fields>
+              ) : null}
+            </Field>
+          </Fields>
+        </CardBody>
       </Card>
 
-      <Card padded>
-        <Label>Your data</Label>
-        <List>
-          <ListItem
-            icon="↓"
-            title="Export everything"
-            detail={
-              pricing
-                ? 'CSVs of orders, clients, staff, coverage and invoices. No documents or quality history.'
-                : 'CSVs of orders, clients, staff and coverage. No fees or invoices.'
-            }
-            right={
-              <Btn
-                variant="outline"
-                size="sm"
-                disabled={!can('company.export')}
-                why="Exporting all company data is for the owner: it needs permission to export all company data."
-                onClick={runExport}
-              >
-                Export
-              </Btn>
-            }
-          />
-          <ListItem
-            icon={<span className="text-destructive-strong">⚠</span>}
-            title="Close this workspace"
-            detail="This removes access for everyone. Export first."
-            right={
-              <Btn variant="destructive" size="sm" onClick={confirmClose}>
-                Close
-              </Btn>
-            }
-          />
-        </List>
+      <Card id="co-data">
+        <CardHead title="Your data" />
+        <CardBody>
+          <List>
+            <ListItem
+              icon="↓"
+              title="Export everything"
+              detail={
+                pricing
+                  ? 'CSVs of orders, clients, staff, coverage and invoices. No documents or quality history.'
+                  : 'CSVs of orders, clients, staff and coverage. No fees or invoices.'
+              }
+              right={
+                <Btn
+                  variant="outline"
+                  size="sm"
+                  disabled={!can('company.export')}
+                  why="Exporting all company data is for the owner: it needs permission to export all company data."
+                  onClick={runExport}
+                >
+                  Export
+                </Btn>
+              }
+            />
+            <ListItem
+              icon={<span className="text-destructive-strong">⚠</span>}
+              title="Close this workspace"
+              detail="This removes access for everyone. Export first."
+              right={
+                <Btn variant="destructive" size="sm" onClick={confirmClose}>
+                  Close
+                </Btn>
+              }
+            />
+          </List>
+        </CardBody>
       </Card>
-    </div>
+    </Sections>
     </>
   )
 }

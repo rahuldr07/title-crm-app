@@ -8,6 +8,7 @@ import { CLOCK, NAMING, type ClockCfg, type NamingRow } from '@/data/workflow'
 import type { Client, Dept, PayConfig, Perm, Person, Role, RoleEvent, SecondRole, Tenant } from '@/data/types'
 import { OWNER_GRANTS, TEMPLATES } from '@/domain/auth/grants'
 import type { DateFormat } from '@/shared/lib/format'
+import type { Workflow } from './workflow'
 
 export type { ClockCfg, NamingRow }
 
@@ -33,6 +34,7 @@ export interface CompanyState {
   roleLog?: RoleEvent[]
   perms: Perm[]
   tenants: Tenant[]
+  workflow?: Workflow
 }
 
 const FIRST = TENANTS[0]
@@ -60,5 +62,7 @@ const SEED: CompanyState = {
 export const companyStore = persistedStore<CompanyState>('company', SEED)
 
 export const promisedSla = (): CompanyState['sla'] => SEED.sla
+
+export const seededStatusName = (k: string): string | undefined => SEED.statuses.find(([x]) => x === k)?.[1][0]
 
 export const keyOf = (n: string): string => n.toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 20) || 'perm'

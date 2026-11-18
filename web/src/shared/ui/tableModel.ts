@@ -34,6 +34,7 @@ interface TablePill {
   label: string
   count?: number
   urgent?: boolean
+  tone?: 'waiting'
 }
 
 export interface DataTableProps {
@@ -55,7 +56,6 @@ export interface DataTableProps {
   min?: number
   emptyText: string
   emptyAction?: ReactNode
-  numbered?: boolean
   loading?: boolean
   frame?: boolean
   density?: Density
@@ -68,6 +68,8 @@ export interface DataTableProps {
   more?: RowAction[]
   page?: number
   onPage?: (index: number) => void
+  groupBy?: (row: DataRow) => string
+  bar?: (view: ReactNode) => ReactNode
 }
 
 export const stock = tableFeatures({

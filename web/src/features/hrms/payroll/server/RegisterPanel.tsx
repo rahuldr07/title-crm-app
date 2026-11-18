@@ -29,6 +29,7 @@ export function RegisterPanel({ run }: { run: WireRun }) {
     <>
       <SectionHead>The register — {d.rows.length} people</SectionHead>
       <DataTable
+        mobile="cards"
         noun="people"
         min={960}
         cols={[{ l: 'Name', w: 150, f: 1.6 }, { l: 'Department', w: 90, f: 1.2 }, { l: 'LOP', w: 40, f: 0 }, ...AMOUNTS.map((l) => ({ l, w: 64 }))]}

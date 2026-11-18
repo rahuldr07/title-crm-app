@@ -117,7 +117,6 @@ export function TurnaroundWorstFocus({
         noun="overruns"
         min={920}
         cols={[
-          { l: '#', w: 40, f: 0, sort: false },
           { l: 'Delivered', w: 105, f: 0 },
           { l: 'Order', w: 150, f: 0 },
           { l: 'Client', w: 130, f: 0 },
@@ -126,12 +125,11 @@ export function TurnaroundWorstFocus({
           { l: 'Over by', w: 130, f: 0 },
           { l: 'Outcome' },
         ]}
-        rows={items.map((i, ii) => ({
+        rows={items.map((i) => ({
           id: i.x.id,
           c: [
-            { v: ii + 1, mono: true, tone: 'gr' },
-            { v: fmtDate(i.x.d), mono: true, sort: +i.x.d },
-            { v: i.x.id, mono: true, s: i.x.pr },
+            { v: fmtDate(i.x.d), sort: +i.x.d },
+            { v: i.x.id, id: true, s: i.x.pr },
             { v: i.x.cl, small: true },
             { v: hh(i.h), mono: true, tone: 'warn', sort: i.h },
             { v: hh(i.c), mono: true, tone: 'gr', sort: i.c },

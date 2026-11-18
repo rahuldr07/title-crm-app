@@ -38,3 +38,5 @@ coverage/
 .vercel
 
 .claude/worktrees/
+
+.look-guard/

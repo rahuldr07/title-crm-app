@@ -68,7 +68,7 @@ export function PersonRoles({ personId, onDone }: { personId: string; onDone: (s
         <Field label="Job role" hint="Everyone has exactly one.">
           <Select field value={job} onChange={setJob} options={options} />
         </Field>
-        <Field label="Second role" hint="Optional, for someone doing two jobs or covering for someone.">
+        <Field label="Second role" hint="For someone doing two jobs or covering for someone." optional>
           <Select field value={extra} onChange={setExtra} options={[['', 'None'] as const, ...options.filter(([id]) => id !== job && id !== OWNER_ROLE)]} />
         </Field>
         {extra ? (

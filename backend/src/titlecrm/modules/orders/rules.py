@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from enum import StrEnum
+from typing import Literal
 from uuid import UUID
 
 from titlecrm.core.money import USD_CENTS
@@ -59,6 +60,34 @@ class Logged(StrEnum):
     CHANGED = "changed"
     WORK_STARTED = "work_started"
     WORK_STOPPED = "work_stopped"
+    NOTE_ADDED = "note_added"
+    CHARGE_RECORDED = "charge_recorded"
+    CHARGE_REMOVED = "charge_removed"
+    WAIT_STARTED = "wait_started"
+    WAIT_ENDED = "wait_ended"
+
+
+class OrderAlert(StrEnum):
+    WAITED = "waited"
+    RESUMED = "resumed"
+    SENT_BACK = "sent_back"
+
+
+class ChargeKind(StrEnum):
+    COUNTY_COPY = "county_copy"
+    CERTIFIED_COPY = "certified_copy"
+    RECORDING = "recording"
+    COURT = "court"
+    TAX_CERTIFICATE = "tax_certificate"
+    ABSTRACTOR = "abstractor"
+    COURIER = "courier"
+    OTHER = "other"
+
+
+class PaidHow(StrEnum):
+    COMPANY_CARD = "company_card"
+    PETTY_CASH = "petty_cash"
+    OWN_MONEY = "own_money"
 
 
 class StopReason(StrEnum):
@@ -92,6 +121,13 @@ STAGE_OF_STATUS = {
     "upload": Stage.RTS,
 }
 STAGE_ORDER = tuple(Stage)
+STAGE_NAMES = {
+    Stage.SEARCH: "Search",
+    Stage.SEARCH_QC: "Search QC",
+    Stage.TYPING: "Typing",
+    Stage.TYPING_QC: "Typing QC",
+    Stage.RTS: "RTS",
+}
 SOON_HOURS = 4
 PRIORITY_DIVISOR = 2
 RUSH_DIVISOR = 4
@@ -106,10 +142,26 @@ class Status:
     needs_reason: bool
     is_locked: bool
     name: str = ""
+    retired: bool = False
+    waiting_on: str | None = None
 
     @property
     def label(self) -> str:
         return self.name or self.code
+
+
+@dataclass(frozen=True, slots=True)
+class WaitRule:
+    status: str
+    stage: Stage
+    who: Literal["holder", "department"]
+
+
+@dataclass(frozen=True, slots=True)
+class Mover:
+    holder: UUID | None
+    me: UUID | None
+    works: frozenset[Stage]
 
 
 @dataclass(frozen=True, slots=True)
@@ -258,7 +310,9 @@ def allowed_targets(state: OrderState, statuses: tuple[Status, ...]) -> list[str
     current = _find(statuses, state.status)
     if current is None or current.is_locked or current.kind == TERMINAL:
         return []
-    exceptions = [s.code for s in statuses if s.kind == EXCEPTION and s.code != current.code]
+    exceptions = [
+        s.code for s in statuses if s.kind == EXCEPTION and s.code != current.code and not s.retired
+    ]
     if current.kind == EXCEPTION:
         resume = [state.resume_status] if state.resume_status else []
         return [*resume, *exceptions]
@@ -341,16 +395,27 @@ def check_edit(state: OrderState, statuses: tuple[Status, ...], seen: Seen) -> R
     return found if isinstance(found, Refusal) else None
 
 
+def _unusable(target: Status, current: Status) -> Refusal | None:
+    if target.retired:
+        return _conflict(
+            "orders.status_retired", f"{target.label} is retired, so nobody can set it now."
+        )
+    if target.code == CANCELED:
+        return _invalid("orders.use_cancel", "Cancel an order with the cancel action.")
+    if target.code == current.code:
+        return _invalid("orders.same_status", "The order is already in that status.")
+    return None
+
+
 def _destination(
     state: OrderState, statuses: tuple[Status, ...], current: Status, seen: Seen
 ) -> Status | Refusal:
     target = _find(statuses, seen.to) if seen.to else None
     if target is None:
         return _invalid("orders.unknown_status", "There is no such status.")
-    if target.code == CANCELED:
-        return _invalid("orders.use_cancel", "Cancel an order with the cancel action.")
-    if target.code == current.code:
-        return _invalid("orders.same_status", "The order is already in that status.")
+    unusable = _unusable(target, current)
+    if unusable is not None:
+        return unusable
     if target.code not in allowed_targets(state, statuses):
         return _conflict(
             "orders.move_not_allowed",
@@ -373,15 +438,62 @@ def move(
     return _effects(state, statuses, (current, target), seen, now)
 
 
-def own_move(
+def _holds(mover: Mover) -> bool:
+    return mover.me is not None and mover.holder == mover.me
+
+
+def _cell(waits: tuple[WaitRule, ...], status: str, stage: Stage | None) -> WaitRule | None:
+    return next((w for w in waits if w.status == status and w.stage == stage), None)
+
+
+def may_wait(waits: tuple[WaitRule, ...], status: str, stage: Stage | None, mover: Mover) -> bool:
+    cell = _cell(waits, status, stage)
+    if cell is None or stage is None:
+        return False
+    return _holds(mover) or (cell.who == "department" and stage in mover.works)
+
+
+def _not_yours() -> Refusal:
+    return _forbidden(
+        "orders.not_your_stage",
+        "You can move an order one step on from a stage you hold; anything else is for a lead"
+        " or an admin.",
+    )
+
+
+def _not_here(
+    waits: tuple[WaitRule, ...], status: Status, stage: Stage | None, mover: Mover
+) -> Refusal:
+    cell = _cell(waits, status.code, stage)
+    if not _holds(mover) and (cell is None or cell.who != "department"):
+        return _not_yours()
+    where = STAGE_NAMES[stage] if stage is not None else "this stage"
+    return _forbidden(
+        "orders.wait_not_at_stage",
+        f"{status.label} cannot be set at {where}; a lead or an admin can set it.",
+    )
+
+
+def _lift(
     state: OrderState,
     statuses: tuple[Status, ...],
-    to: str | None,
-    holder: UUID | None,
-    actor: UUID | None,
+    waits: tuple[WaitRule, ...],
+    seen: Seen,
+    mover: Mover,
 ) -> Refusal | None:
     current = _find(statuses, state.status)
-    if current is not None and current.kind == EXCEPTION and actor is not None and holder == actor:
+    if current is None:
+        return _not_yours()
+    stage = stage_owning(statuses, state.resume_status or "")
+    target = _find(statuses, seen.to or "")
+    if may_wait(waits, current.code, stage, mover):
+        if seen.to is not None and seen.to == state.resume_status:
+            return None
+        if target is not None and target.kind == EXCEPTION:
+            if may_wait(waits, target.code, stage, mover):
+                return None
+            return _not_here(waits, target, stage, mover)
+    if _holds(mover):
         resume = _find(statuses, state.resume_status or "")
         waiting = resume.label if resume is not None else "your stage"
         return _conflict(
@@ -389,19 +501,63 @@ def own_move(
             f"{state.number} is on {current.label}, so {waiting} waits until a lead or an admin"
             f" takes it off {current.label}.",
         )
-    onward = allowed_targets(state, statuses)[:1]
-    if (
-        actor is not None
-        and holder == actor
-        and stage_owning(statuses, state.status) is not None
-        and onward == [to]
-    ):
+    return _not_yours()
+
+
+def own_move(
+    state: OrderState,
+    statuses: tuple[Status, ...],
+    waits: tuple[WaitRule, ...],
+    seen: Seen,
+    mover: Mover,
+) -> Refusal | None:
+    current = _find(statuses, state.status)
+    if current is not None and current.kind == EXCEPTION:
+        return _lift(state, statuses, waits, seen, mover)
+    stage = stage_owning(statuses, state.status)
+    target = _find(statuses, seen.to or "")
+    if target is not None and target.kind == EXCEPTION:
+        allowed = may_wait(waits, target.code, stage, mover)
+        return None if allowed else _not_here(waits, target, stage, mover)
+    return _onward(state, statuses, seen, mover)
+
+
+def _onward(
+    state: OrderState, statuses: tuple[Status, ...], seen: Seen, mover: Mover
+) -> Refusal | None:
+    stage = stage_owning(statuses, state.status)
+    target = _find(statuses, seen.to or "")
+    mine = _holds(mover) and stage is not None
+    if mine and allowed_targets(state, statuses)[:1] == [seen.to]:
         return None
-    return _forbidden(
-        "orders.not_your_stage",
-        "You can move an order one step on from a stage you hold; anything else is for a lead"
-        " or an admin.",
-    )
+    checked = CHECKED.get(stage) if stage is not None else None
+    if (
+        mine
+        and checked is not None
+        and target is not None
+        and stage_owning(statuses, target.code) == checked
+    ):
+        if _blank(seen.reason):
+            return _invalid(
+                "orders.reason_required", f"Sending work back to {target.label} needs a reason."
+            )
+        return None
+    return _not_yours()
+
+
+def alert_of(
+    statuses: tuple[Status, ...], left: str, entered: str, lead: bool
+) -> OrderAlert | None:
+    before, after = _find(statuses, left), _find(statuses, entered)
+    if before is None or after is None:
+        return None
+    if after.kind == EXCEPTION:
+        return None if lead else OrderAlert.WAITED
+    if after.kind != MAIN:
+        return None
+    if before.kind == EXCEPTION:
+        return OrderAlert.RESUMED
+    return OrderAlert.SENT_BACK if goes_back(statuses, left, entered) else None
 
 
 def goes_back(statuses: tuple[Status, ...], status: str, to: str | None) -> bool:
@@ -559,6 +715,9 @@ class RateFacts:
     checker_finisher: UUID | None
     checker_assignee: UUID | None
     rates_any: bool
+    score: int
+    threshold: int
+    note: str | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -576,6 +735,7 @@ class Summary:
     completeness: Decimal | None
     format: Decimal | None
     overall: Decimal | None
+    score: Decimal | None
     defects: int
     defect_rate: Decimal | None
 
@@ -584,10 +744,14 @@ def _forbidden(code: str, detail: str) -> Refusal:
     return Refusal(RefusalKind.FORBIDDEN, code, detail)
 
 
-def check_scores(scores: Scores) -> Refusal | None:
-    if any(not SCORE_MIN <= value <= SCORE_MAX for value in scores.values()):
-        return _invalid("quality.score_range", "Every score is a whole number from 1 to 5.")
+def check_score(score: int) -> Refusal | None:
+    if not SCORE_MIN <= score <= SCORE_MAX:
+        return _invalid("quality.score_range", "A score is a whole number from 1 to 5.")
     return None
+
+
+def check_scores(scores: Scores) -> Refusal | None:
+    return next(filter(None, map(check_score, scores.values())), None)
 
 
 def check_threshold(threshold: int) -> Refusal | None:
@@ -600,8 +764,12 @@ def overall(scores: Scores) -> Decimal:
     return (Decimal(sum(scores.values())) / 3).quantize(CENT, rounding=ROUND_HALF_UP)
 
 
-def is_defect(scores: Scores, threshold: int = DEFECT_AT) -> bool:
-    return min(scores.values()) <= threshold
+def score_of(scores: Scores) -> int:
+    return min(scores.values())
+
+
+def is_defect(score: int, threshold: int = DEFECT_AT) -> bool:
+    return score <= threshold
 
 
 def lowest(scores: Scores) -> str | None:
@@ -632,7 +800,16 @@ def rate(facts: RateFacts) -> Refusal | None:
         return _forbidden(
             "quality.self_rating", "That stage is your own work, and nobody rates their own stage."
         )
-    return _qc_rater(facts)
+    return _qc_rater(facts) or check_score(facts.score) or _described(facts)
+
+
+def _described(facts: RateFacts) -> Refusal | None:
+    if is_defect(facts.score, facts.threshold) and _blank(facts.note):
+        return _invalid(
+            "quality.defect_needs_note",
+            "Say what was wrong, with the field and the page, before you pass a defect.",
+        )
+    return None
 
 
 def _qc_rater(facts: RateFacts) -> Refusal | None:
@@ -695,15 +872,16 @@ def _average(total: int, count: int, per: int) -> Decimal:
     return (Decimal(total) / (count * per)).quantize(CENT, rounding=ROUND_HALF_UP)
 
 
-def summarize(count: int, accuracy: int, completeness: int, format: int, defects: int) -> Summary:
+def summarize(count: int, sums: Scores, score: int, defects: int) -> Summary:
     if count == 0:
-        return Summary(0, None, None, None, None, 0, None)
+        return Summary(0, None, None, None, None, None, 0, None)
     return Summary(
         count,
-        _average(accuracy, count, 1),
-        _average(completeness, count, 1),
-        _average(format, count, 1),
-        _average(accuracy + completeness + format, count, 3),
+        _average(sums.accuracy, count, 1),
+        _average(sums.completeness, count, 1),
+        _average(sums.format, count, 1),
+        _average(sum(sums.values()), count, 3),
+        _average(score, count, 1),
         defects,
         (Decimal(defects) * PERCENT / count).quantize(CENT, rounding=ROUND_HALF_UP),
     )

@@ -3,8 +3,7 @@ import { useGo } from '@/shared/hooks/useGo'
 import { PageHead } from '@/shared/ui/PageHead'
 import { Fault } from '@/shared/ui/Fault'
 import { useRefusal } from '@/shared/hooks/useRefusal'
-import { Tabs } from '@/shared/ui/Tabs'
-import { WorkDesk } from '@/shared/ui/WorkDesk'
+import { TabPanel, Tabs } from '@/shared/ui/Tabs'
 import { Btn } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
 import { Empty } from '@/shared/ui/Banner'
@@ -14,12 +13,13 @@ import { useAssignmentWrites, useAssignmentWritesPending, useServerCapacity, use
 import { ServerExceptions } from './ServerExceptions'
 import { ServerCapacity } from './ServerCapacity'
 
-type Tab = 'Exceptions' | 'Capacity' | 'Desk'
+type Tab = 'Exceptions' | 'Capacity'
+const TABS: Tab[] = ['Exceptions', 'Capacity']
 
 export function ServerAssignment() {
   const { tab: tabParam } = useSearch({ from: '/assign' })
   const navigate = useGo()
-  const tab: Tab = tabParam === 'Capacity' || tabParam === 'Desk' ? tabParam : 'Exceptions'
+  const tab: Tab = tabParam === 'Capacity' ? tabParam : 'Exceptions'
   const setTab = (t: Tab) => navigate({ to: '/assign', search: t === 'Exceptions' ? {} : { tab: t }, replace: true })
   const { toast } = useUi()
   const exceptions = useServerExceptions()
@@ -43,16 +43,23 @@ export function ServerAssignment() {
   return (
     <>
       <PageHead
+        band
         title="Assignment"
         sub={`${waiting} need a person`}
         actions={
-          <Btn variant="outline" busy={busy} onClick={() => void rerun()}>
-            Re-run
-          </Btn>
+          <>
+            <Btn variant="outline" onClick={() => navigate({ to: '/team' })}>
+              Team
+            </Btn>
+            <Btn variant="outline" busy={busy} onClick={() => void rerun()}>
+              Re-run
+            </Btn>
+          </>
         }
+        tabs={<Tabs id="assign" tabs={[['Exceptions', waiting || null], 'Capacity']} value={tab} onChange={setTab} />}
       />
       <Fault text={fault} />
-      <Tabs tabs={[['Exceptions', waiting || null], 'Capacity', 'Desk']} value={tab} onChange={setTab}>
+      <TabPanel id="assign" index={TABS.indexOf(tab)}>
         {tab === 'Exceptions' ? (
           exceptions.isPending ? (
             <Note>Loading exceptions.</Note>
@@ -75,8 +82,7 @@ export function ServerAssignment() {
             <ServerCapacity data={capacity.data} />
           )
         ) : null}
-        {tab === 'Desk' ? <WorkDesk title="Who is working on what" /> : null}
-      </Tabs>
+      </TabPanel>
     </>
   )
 }

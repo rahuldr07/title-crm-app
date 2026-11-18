@@ -4,7 +4,7 @@ import { useStaffEditor } from '@/shared/editors/useStaffEditor'
 import { log } from '@/shared/lib/log'
 import { useGo } from '@/shared/hooks/useGo'
 import { PageHead } from '@/shared/ui/PageHead'
-import { Tabs } from '@/shared/ui/Tabs'
+import { TabPanel, Tabs } from '@/shared/ui/Tabs'
 import { RequireCap } from '@/shared/ui/RequireCap'
 import { ErrorBoundary } from '@/shared/ui/ErrorBoundary'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -42,9 +42,9 @@ function Company() {
 
   return (
     <>
-      <PageHead title="Company" />
+      <PageHead band title="Company" tabs={<Tabs id="company" tabs={COTABS} value={tab} onChange={setTab} />} />
 
-      <Tabs tabs={COTABS} value={tab} onChange={setTab}>
+      <TabPanel id="company" index={COTABS.indexOf(tab)}>
         {tab === 'Company' ? <CompanyTab plan={tenant.plan} /> : null}
 
         {tab === 'Staff' ? <StaffTab /> : null}
@@ -60,7 +60,7 @@ function Company() {
         {tab === 'Turnaround & SLA' ? <SlaTab sub={search.sub} onSub={(s) => go({ to: '/company', search: { tab, sub: s } })} /> : null}
 
         {tab === 'Payroll' ? <PayrollTab /> : null}
-      </Tabs>
+      </TabPanel>
     </>
   )
 }

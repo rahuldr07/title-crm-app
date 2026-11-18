@@ -42,7 +42,6 @@ export function WorkTable({
   return (
     <DataTable
       noun="stage tasks"
-      numbered
       min={min}
       cols={[
         { l: 'Order', w: 150, f: 0 },
@@ -58,7 +57,7 @@ export function WorkTable({
           id: `${item.o.id}-${idx}`,
           onClick: () => onOpen(item.o.id),
           c: [
-            { v: item.o.id, mono: true, s: item.o.cl },
+            { v: item.o.id, id: true, s: item.o.cl },
             mode === 'who'
               ? {
                   raw: (
@@ -77,7 +76,7 @@ export function WorkTable({
               : { v: stageName(item.stage ?? '') },
             { v: item.o.pr },
             { v: item.o.st, mono: true },
-            { v: fmtHour(item.hr), mono: true, sort: item.hr },
+            { v: fmtHour(item.hr), sort: item.hr },
             item.fin ? { v: 'Completed', chip: 'v' } : { v: 'Pending', chip: 'r' },
           ],
         }

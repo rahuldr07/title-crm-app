@@ -3,8 +3,6 @@ from decimal import Decimal
 from typing import Any
 from uuid import uuid7
 
-import pytest
-
 from titlecrm.core.refusal import Refusal, RefusalKind
 from titlecrm.modules.orders import rules
 from titlecrm.modules.orders.rules import RateFacts, Scores, Stage, StageStatus, Worked
@@ -13,7 +11,9 @@ SEARCHER, QC, OTHER = uuid7(), uuid7(), uuid7()
 
 
 def facts(**changes: Any) -> RateFacts:
-    base = RateFacts("search_qc", QC, True, SEARCHER, StageStatus.IN_PROGRESS, None, QC, False)
+    base = RateFacts(
+        "search_qc", QC, True, SEARCHER, StageStatus.IN_PROGRESS, None, QC, False, 5, 3, None
+    )
     return replace(base, **changes)
 
 
@@ -28,23 +28,24 @@ def test_overall_is_the_decimal_mean_of_three_scores_half_up() -> None:
     assert isinstance(rules.overall(Scores(3, 3, 3)), Decimal)
 
 
-@pytest.mark.parametrize(
-    ("scores", "defect"),
-    [
-        (Scores(5, 5, 5), False),
-        (Scores(4, 4, 4), False),
-        (Scores(5, 5, 3), True),
-        (Scores(3, 5, 5), True),
-        (Scores(1, 5, 5), True),
-    ],
-)
-def test_three_or_below_on_any_criterion_is_a_defect(scores: Scores, defect: bool) -> None:
-    assert rules.is_defect(scores) is defect
+def test_a_score_at_the_line_is_a_defect() -> None:
+    assert rules.is_defect(3, 3)
+    assert not rules.is_defect(4, 3)
+    assert rules.is_defect(3)
+    assert not rules.is_defect(4)
 
 
-def test_the_defect_line_is_configurable() -> None:
-    assert rules.is_defect(Scores(4, 5, 5), 4) is True
-    assert rules.is_defect(Scores(3, 5, 5), 2) is False
+def test_three_criteria_take_the_least() -> None:
+    assert rules.score_of(Scores(5, 2, 4)) == 2
+
+
+def test_a_score_outside_one_to_five_is_refused() -> None:
+    refused = rules.check_score(6)
+    assert refused is not None
+    assert refused.code == "quality.score_range"
+    assert rules.check_score(0) is not None
+    assert rules.check_score(1) is None
+    assert rules.check_score(5) is None
 
 
 def test_the_lowest_criterion_is_named_only_below_five() -> None:
@@ -129,13 +130,14 @@ def test_a_missing_rating_is_a_conflict_that_names_the_stages() -> None:
 
 
 def test_summary_averages_are_exact_decimals_and_empty_is_none() -> None:
-    empty = rules.summarize(0, 0, 0, 0, 0)
-    assert (empty.count, empty.overall, empty.defect_rate) == (0, None, None)
-    found = rules.summarize(3, 11, 13, 12, 2)
+    empty = rules.summarize(0, Scores(0, 0, 0), 0, 0)
+    assert (empty.count, empty.overall, empty.score, empty.defect_rate) == (0, None, None, None)
+    found = rules.summarize(3, Scores(11, 13, 12), 10, 2)
     assert found.accuracy == Decimal("3.67")
     assert found.completeness == Decimal("4.33")
     assert found.format == Decimal("4.00")
     assert found.overall == Decimal("4.00")
+    assert found.score == Decimal("3.33")
     assert found.defect_rate == Decimal("66.67")
 
 
@@ -146,3 +148,23 @@ def test_while_qc_is_open_only_its_holder_rates_and_an_empty_qc_needs_rate_any()
         "quality.not_qc_holder",
     )
     assert rules.rate(facts(rater=OTHER, rates_any=True, checker_assignee=None)) is None
+
+
+def test_a_defect_needs_the_sentence_saying_what_was_wrong() -> None:
+    refused = rules.rate(facts(score=3, threshold=3))
+    assert refused == Refusal(
+        RefusalKind.INVALID,
+        "quality.defect_needs_note",
+        "Say what was wrong, with the field and the page, before you pass a defect.",
+    )
+    assert code(rules.rate(facts(score=1, threshold=3, note=" "))) == (
+        RefusalKind.INVALID,
+        "quality.defect_needs_note",
+    )
+    assert rules.rate(facts(score=2, threshold=3, note="Vesting deed date, page 2")) is None
+    assert rules.rate(facts(score=4, threshold=3)) is None
+    assert code(rules.rate(facts(score=4, threshold=4))) == (
+        RefusalKind.INVALID,
+        "quality.defect_needs_note",
+    )
+    assert code(rules.rate(facts(score=0))) == (RefusalKind.INVALID, "quality.score_range")

@@ -14,3 +14,6 @@ export function balanceLine(b: Balance, type: Pick<LeaveType, 'k' | 'annual'>, m
   const parts = [`${r2(b.taken - booked)} taken`, ...(booked ? [`${r2(booked)} booked`] : []), ...(b.pending ? [`${r2(b.pending)} pending`] : [])]
   return `${parts.join(' · ')}${type.annual ? ` of ${b.earned} earned` : ''}${unpaid ? ` · ${r2(unpaid)} beyond it, unpaid` : ''}`
 }
+
+
+export const hasQuota = (type: Pick<LeaveType, 'k' | 'annual'>): boolean => type.annual > 0 || type.k === 'co'

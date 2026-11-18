@@ -10,6 +10,7 @@ export const NAV: NavGroup[] = [
     l: 'Production',
     t: [
       ['My work', 'mywork', '◱'],
+      ['Team', 'team', '◎'],
       ['My payslips', 'mypay', '₹'],
       ['How I’m doing', 'myperf', '★'],
       ['Dashboard', 'dash', '◱'],

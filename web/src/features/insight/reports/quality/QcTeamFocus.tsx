@@ -74,7 +74,6 @@ export function QcTeamFocus({
           noun="deliveries"
           min={940}
           cols={[
-            { l: '#', w: 40, f: 0, sort: false },
             { l: 'Date', w: 110, f: 0 },
             { l: 'Order', w: 150, f: 0 },
             { l: 'Client', w: 150, f: 0 },
@@ -86,14 +85,13 @@ export function QcTeamFocus({
           rows={dels
             .slice()
             .sort((a, b) => +b.d - +a.d)
-            .map((x, xi) => {
+            .map((x) => {
               const rated = rows.filter((y) => y.order === x.id)
               return {
                 id: x.id,
                 c: [
-                  { v: xi + 1, mono: true, tone: 'gr' },
-                  { v: fmtDate(x.d), mono: true, sort: +x.d },
-                  { v: x.id, mono: true, s: x.pr },
+                  { v: fmtDate(x.d), sort: +x.d },
+                  { v: x.id, id: true, s: x.pr },
                   { v: x.cl, small: true },
                   { v: `${x.slaH}h`, mono: true, sort: x.slaH },
                   { v: hh(x.hrs), mono: true, tone: x.late ? 'bad' : 'ok', sort: x.hrs },
@@ -179,7 +177,6 @@ export function QcTeamFocus({
           noun="checks"
           min={800}
           cols={[
-            { l: '#', w: 40, f: 0, sort: false },
             { l: 'Delivered', w: 110, f: 0 },
             { l: 'Order', w: 160, f: 0 },
             { l: 'Client', w: 150, f: 0 },
@@ -191,9 +188,8 @@ export function QcTeamFocus({
             .map((g, i) => ({
               id: `${g.d.id}-${g.st}-${i}`,
               c: [
-                { v: i + 1, mono: true, tone: 'gr' },
-                { v: fmtDate(g.d.d), mono: true, sort: +g.d.d },
-                { v: g.d.id, mono: true, s: g.d.pr },
+                { v: fmtDate(g.d.d), sort: +g.d.d },
+                { v: g.d.id, id: true, s: g.d.pr },
                 { v: g.d.cl, small: true },
                 { v: stageName(g.st), small: true },
                 { v: g.who, small: true },
@@ -206,8 +202,7 @@ export function QcTeamFocus({
   }
 
   if (focus === 'spread') {
-    const marks: number[] = []
-    rows.forEach((x) => marks.push(x.acc, x.comp, x.fmt))
+    const marks = rows.map((x) => x.score)
     const fives = marks.filter((m) => m === 5).length
     const sorted = people.slice().sort((a, b) => b.o - a.o)
     const lo = sorted.length ? Math.min(...sorted.map((x) => x.o)) : 0
@@ -217,13 +212,13 @@ export function QcTeamFocus({
       <>
         {head}
         <SectionHead>
-          Every one of the {marks.length.toLocaleString()} marks behind {averageText(overall)}
+          Every one of the {marks.length.toLocaleString()} scores behind {averageText(overall)}
         </SectionHead>
         <Card padded>
-          <Label>How the marks fall</Label>
+          <Label>How the scores fall</Label>
           <MarkSpread marks={marks} mode="team" />
           <Note top={12}>
-            <b>{marks.length ? ((fives / marks.length) * 100).toFixed(0) : 0}% of all marks are a 5.</b> An
+            <b>{marks.length ? ((fives / marks.length) * 100).toFixed(0) : 0}% of all scores are a 5.</b> An
             average built from that cannot rank anyone — the question is not who scores lower, it is whether
             raters are willing to give a 3.
           </Note>
@@ -245,7 +240,7 @@ export function QcTeamFocus({
                   />
                 </span>
                 <span className="font-mono tabular-nums text-right">
-                  {p.o.toFixed(2)}
+                  {p.o.toFixed(1)}
                 </span>
               </BarGrid>
             )
@@ -295,20 +290,18 @@ export function QcTeamFocus({
         noun="defects"
         min={940}
         cols={[
-          { l: '#', w: 40, f: 0, sort: false },
           { l: 'Date', w: 105, f: 0 },
           { l: 'Order', w: 150, f: 0 },
           { l: 'Who', w: 140, f: 0 },
           { l: 'Stage', w: 120, f: 0 },
-          { l: 'Marks', w: 110, f: 0 },
+          { l: 'Score', w: 140, f: 0 },
           { l: 'What the rater said' },
         ]}
         rows={list.map((x, i) => ({
           id: `${x.order}-${i}`,
           c: [
-            { v: i + 1, mono: true, tone: 'gr' },
-            { v: fmtDate(x.d), mono: true, sort: +x.d },
-            { v: x.order, mono: true, s: `${x.cl} · ${x.pr}` },
+            { v: fmtDate(x.d), sort: +x.d },
+            { v: x.order, id: true, s: `${x.cl} · ${x.pr}` },
             {
               raw: (
                 <>
@@ -321,11 +314,11 @@ export function QcTeamFocus({
               sort: x.onName,
             },
             { v: stageName(x.stage), small: true },
-            { raw: <RatingMarks x={x} />, sort: x.acc + x.comp + x.fmt },
-            { v: x.note ?? 'no reason recorded', small: true, tone: 'bad', s: x.crit ?? undefined },
+            { raw: <RatingMarks x={x} />, sort: x.score },
+            { v: x.note ?? 'no reason recorded', small: true, tone: 'bad' },
           ],
         }))}
-        emptyText="No defects were logged in this range — every mark was a 4 or 5. Pick a longer range above to look further back."
+        emptyText="No defects were logged in this range — every score was a 4 or 5. Pick a longer range above to look further back."
       />
       <Note top={10}>
         Open a name to see everything about that person. A reason appearing more than once is a process

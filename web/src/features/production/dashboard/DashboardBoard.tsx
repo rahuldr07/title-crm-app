@@ -1,5 +1,6 @@
 import { useProducts } from '@/domain/clients/clientBook'
-import { standingOf } from '@/domain/orders/orderState'
+import { isHeld } from '@/domain/assignment/sla'
+import { orderState, standingOf } from '@/domain/orders/orderState'
 import { ownerOf } from '@/domain/orders/ordersFilter'
 import { whoName } from '@/domain/people/roster'
 import { useGo } from '@/shared/hooks/useGo'
@@ -16,6 +17,7 @@ import { boardOrders, boardTitle, dashRows, type Board } from './dashboard'
 const EMPTY: Record<Board, string> = {
   late: 'Nothing past due — the board is clean. Pick a stage above to see what is moving through it.',
   soon: 'Nothing is due within four hours.',
+  waiting: 'Nothing is waiting on anyone.',
   open: 'No open orders.',
 }
 
@@ -42,11 +44,12 @@ export function DashboardBoard({
   const shown = boardOrders(orders, board, chosen)
   const rows: DataRow[] = dashRows(shown, stageName).map(({ o, sent, age }) => ({
     id: o.id,
+    tone: isHeld(o.stt) ? ('waiting' as const) : orderState(o) === 'late' ? ('late' as const) : undefined,
     onClick: () => navigate({ to: '/orders/$orderId', params: { orderId: o.id } }),
     c: [
       {
         v: o.id,
-        mono: true,
+        id: true,
         s: (
           <>
             {o.cl} · <abbr title={products.find((p) => p.id === o.pr)?.n ?? o.pr}>{o.pr}</abbr>
@@ -57,7 +60,7 @@ export function DashboardBoard({
         ? { v: whoName(ownerOf(o)), sort: whoName(ownerOf(o)) }
         : { raw: <span className="text-muted-foreground">Nobody yet</span>, sort: '~' },
       { raw: <Status code={o.stt} />, sort: st(o.stt) },
-      { raw: <Due at={o.due} sent={sent} standing={standingOf(o)} zone="ET" />, sort: +o.due },
+      { raw: <Due bare at={o.due} sent={sent} standing={standingOf(o)} zone="ET" />, sort: +o.due },
       {
         raw: (
           <>
@@ -73,7 +76,6 @@ export function DashboardBoard({
     <>
       <SectionHead>{boardTitle(board, shown.length, chosen, st)}</SectionHead>
       <DataTable
-        numbered
         min={860}
         mobile="cards"
         paged={rows.length > 25}
@@ -84,10 +86,11 @@ export function DashboardBoard({
           { l: 'Order', w: 130, f: 0, card: 'primary' },
           { l: 'Working on it', f: 1.4, card: 'secondary' },
           { l: 'Stage', w: 150, f: 0, card: 'secondary' },
-          { l: 'Due', w: 190, f: 0, card: 'secondary' },
+          { l: 'Due (ET)', w: 150, f: 0, card: 'secondary' },
           { l: 'Age in stage', w: 130, f: 0, hideBelow: 'lg' },
         ]}
         rows={rows}
+        {...(board === 'waiting' ? { groupBy: (r: DataRow) => st(shown.find((o) => o.id === r.id)?.stt ?? '') } : {})}
         emptyText={
           chosen.length
             ? `Nothing in ${chosen.map(st).join(', ')} on this list. Pick another stage above, or press the same stage again to clear it.`

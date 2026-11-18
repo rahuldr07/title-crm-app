@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { cellText, clampPage, clampWidth, featuresOf, fitWidth, frozenWidths, leadClass, isGridKey, keepSelected, pageList, rangeIds, toTsv, cardLayout } from '@/shared/lib/tableGrid'
-import { readPrefs } from '@/shared/ui/tablePrefs'
+import { dropView, readPrefs, savedViews, saveView } from '@/shared/ui/tablePrefs'
 
 describe('pageList', () => {
   it('lists every page when there are few', () => expect(pageList(0, 5)).toEqual([0, 1, 2, 3, 4]))
@@ -74,19 +74,26 @@ describe('saved table choices', () => {
     expect(p.size).toBeUndefined()
     expect(p.widths).toEqual({})
   })
-  it('starts empty from nothing', () => expect(readPrefs(null)).toEqual({ density: undefined, columns: {}, widths: {}, size: undefined }))
+  it('keeps each person’s saved views and drops a malformed one', () => {
+    const p = readPrefs({ views: { us: [{ name: 'Late MGR', search: { cl: 'MGR', dw: 'late' } }, { name: 'Bad', search: { cl: 3 } }], hw: 'no' } })
+    expect(p.views).toEqual({ us: [{ name: 'Late MGR', search: { cl: 'MGR', dw: 'late' } }] })
+  })
+  it('saves a view per person, replaces one of the same name and deletes it', () => {
+    saveView('us', 'Late MGR', { cl: 'MGR' })
+    saveView('us', 'Late MGR', { cl: 'MGR', dw: 'late' })
+    saveView('kb', 'Mine', { w: 'me' })
+    expect(savedViews('us')).toEqual([{ name: 'Late MGR', search: { cl: 'MGR', dw: 'late' } }])
+    dropView('us', 'Late MGR')
+    expect(savedViews('us')).toEqual([])
+    expect(savedViews('kb')).toHaveLength(1)
+    dropView('kb', 'Mine')
+  })
+  it('starts empty from nothing', () => expect(readPrefs(null)).toEqual({ density: undefined, columns: {}, widths: {}, size: undefined, views: {} }))
 })
 
 describe('lead columns', () => {
-  it('pins nothing extra on a plain table', () => {
-    expect(leadClass(undefined, false)).toBeUndefined()
-    expect(leadClass(false, false)).toBeUndefined()
-  })
-  it('pins past one lead column', () => {
-    expect(leadClass(true, false)).toBe('tf-table--num')
-    expect(leadClass(undefined, true)).toBe('tf-table--num')
-  })
-  it('pins past both the tick and the number', () => expect(leadClass(true, true)).toBe('tf-table--lead2'))
+  it('pins nothing extra on a plain table', () => expect(leadClass(false)).toBeUndefined())
+  it('pins past the tick column', () => expect(leadClass(true)).toBe('tf-table--num'))
 })
 
 describe('freezing widths', () => {

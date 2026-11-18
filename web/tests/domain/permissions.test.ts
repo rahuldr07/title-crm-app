@@ -65,6 +65,11 @@ describe('navigation reflects capability', () => {
     expect(routesIn(LEAD).length).toBeGreaterThan(routesIn(STAFF_SEARCH).length)
   })
 
+  it('shows Team only when the desk returns someone to follow', () => {
+    expect(routesIn(LEAD)).not.toContain('team')
+    expect(visibleNav(LEAD, true).flatMap((g) => g.t.map((t) => t[1]))).toContain('team')
+  })
+
   it('payroll, invoicing and petty cash need pricing', () => {
     for (const route of ['payroll', 'payslips', 'billing', 'petty']) {
       expect(routesIn(ADMIN)).toContain(route)

@@ -8,7 +8,7 @@ export function Tabs({ className, ...props }: ComponentProps<typeof TabsPrimitiv
 
 export function TabsList({ className, ...props }: ComponentProps<typeof TabsPrimitive.List>) {
   return (
-    <TabsPrimitive.List className={cn('tf-underline-tabs mb-5', className)} {...props} />
+    <TabsPrimitive.List className={cn('tf-underline-tabs', className)} {...props} />
   )
 }
 

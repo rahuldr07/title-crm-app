@@ -9,8 +9,10 @@ from sqlalchemy import (
     ColumnElement,
     Select,
     String,
+    and_,
     cast,
     exists,
+    false,
     func,
     literal,
     literal_column,
@@ -39,12 +41,20 @@ from titlecrm.modules.orders import rules
 from titlecrm.modules.orders.loading import (
     followed_orders,
     labels_for,
+    load_statuses,
     person_scope,
     present_detail,
     shape,
     visible_orders,
 )
-from titlecrm.modules.orders.models import Order, OrderRating, OrderStage
+from titlecrm.modules.orders.models import (
+    Order,
+    OrderCost,
+    OrderEvent,
+    OrderRating,
+    OrderStage,
+    OrderWait,
+)
 from titlecrm.modules.orders.placement import (
     CARRIED,
     CLEARED,
@@ -92,17 +102,20 @@ from titlecrm.modules.orders.schemas import (
     WorkFilter,
     WorkItem,
 )
+from titlecrm.modules.orders.viewer import viewer_of
 from titlecrm.modules.sla import load_calendar
 from titlecrm.modules.staff import account_of_member, member_of_account, placement_roster
 
 
 async def orders(ctx: RequestContext, wanted: OrderFilter) -> list[OrderOut]:
     ctx.require("orders.view")
-    query = visible_orders(ctx)
+    query = await visible_orders(ctx)
     if wanted.status is not None:
         query = query.where(Order.status_code == wanted.status)
     if wanted.client_id is not None:
         query = query.where(Order.client_id == wanted.client_id)
+    if wanted.waiting is not None or wanted.mine is not None:
+        query = query.where(*_narrowed(ctx, wanted, await load_statuses(ctx)))
     if wanted.q is not None:
         pattern = contains(wanted.q)
         query = query.where(
@@ -130,16 +143,54 @@ async def orders(ctx: RequestContext, wanted: OrderFilter) -> list[OrderOut]:
     ):
         held[stage.order_id].append(stage)
     calendar = await load_calendar(ctx)
-    labels = await labels_for(ctx, rows, [s for found in held.values() for s in found])
+    labels = await labels_for(ctx, rows, [s for found in held.values() for s in found], states=True)
     return [shape(ctx, row, held[row.id], calendar, labels) for row in rows]
+
+
+def _narrowed(
+    ctx: RequestContext, wanted: OrderFilter, statuses: tuple[rules.Status, ...]
+) -> list[ColumnElement[bool]]:
+    found: list[ColumnElement[bool]] = []
+    waits = [s.code for s in statuses if s.kind == rules.EXCEPTION]
+    if wanted.waiting is not None:
+        on_wait = Order.status_code.in_(waits)
+        found.append(on_wait if wanted.waiting else ~on_wait)
+    if wanted.mine is not None and ctx.user_id is None:
+        found.append(false())
+    elif wanted.mine == "finished":
+        found.append(
+            Order.id.in_(
+                select(OrderStage.order_id).where(OrderStage.finished_by_id == ctx.user_id)
+            )
+        )
+    elif wanted.mine is not None:
+        current = func.coalesce(Order.resume_status_code, Order.status_code)
+        mine = select(OrderStage.order_id).where(
+            OrderStage.order_id == Order.id,
+            OrderStage.assignee_id == ctx.user_id,
+            OrderStage.status != rules.StageStatus.FINISHED,
+        )
+        held: list[ColumnElement[bool]] = []
+        for status in rules.main_chain(statuses):
+            stage = rules.stage_owning(statuses, status.code)
+            if stage is None:
+                continue
+            at = rules.STAGE_ORDER.index(stage)
+            now = wanted.mine == "now"
+            stages = rules.STAGE_ORDER[at : at + 1] if now else rules.STAGE_ORDER[at + 1 :]
+            held.append(
+                and_(current == status.code, exists(mine.where(OrderStage.stage.in_(stages))))
+            )
+        found.extend((Order.status_code.not_in([SENT, CANCELED]), or_(false(), *held)))
+    return found
 
 
 async def order(ctx: RequestContext, order_id: UUID) -> OrderDetail:
     ctx.require("orders.view")
-    found = await ctx.db.scalar(visible_orders(ctx).where(Order.id == order_id))
+    found = await ctx.db.scalar((await visible_orders(ctx)).where(Order.id == order_id))
     if found is None:
         raise NotFound("orders.not_found", "There is no such order.")
-    return await present_detail(ctx, found)
+    return await present_detail(ctx, found, viewer=await viewer_of(ctx, found))
 
 
 @dataclass(frozen=True, slots=True)
@@ -154,6 +205,7 @@ class DeliveredOrder:
     property_state: str
     delivered_at: datetime
     fee: Decimal
+    charges: Decimal = Decimal(0)
 
 
 def _delivered(
@@ -182,7 +234,8 @@ async def delivered_orders(
     query = _delivered(client_id, None, excluding)
     if after is not None:
         query = query.where(tuple_(Order.delivered_at, Order.id) > tuple_(*map(literal, after)))
-    rows = await ctx.db.scalars(query.order_by(Order.delivered_at, Order.id).limit(limit))
+    rows = list(await ctx.db.scalars(query.order_by(Order.delivered_at, Order.id).limit(limit)))
+    charged = await _charged(ctx, [row.id for row in rows])
     return [
         DeliveredOrder(
             row.id,
@@ -195,10 +248,20 @@ async def delivered_orders(
             row.property_state,
             row.delivered_at,
             row.fee,
+            charged.get(row.id, Decimal(0)),
         )
         for row in rows
         if row.delivered_at is not None
     ]
+
+
+async def _charged(ctx: RequestContext, ids: Collection[UUID]) -> dict[UUID, Decimal]:
+    rows = await ctx.db.execute(
+        select(OrderCost.order_id, func.sum(OrderCost.amount))
+        .where(OrderCost.order_id.in_(ids), OrderCost.billable, OrderCost.removed_at.is_(None))
+        .group_by(OrderCost.order_id)
+    )
+    return dict(rows.tuples().all())
 
 
 async def hold_delivered(ctx: RequestContext, order_ids: Collection[UUID]) -> set[UUID]:
@@ -273,12 +336,30 @@ async def order_numbers(ctx: RequestContext, ids: Collection[UUID]) -> dict[UUID
     return {row.id: row.number for row in rows}
 
 
-def visible_order_ids(ctx: RequestContext) -> Select[tuple[UUID]]:
-    return visible_orders(ctx).with_only_columns(Order.id)
+async def visible_order_ids(ctx: RequestContext) -> Select[tuple[UUID]]:
+    return (await visible_orders(ctx)).with_only_columns(Order.id)
+
+
+@dataclass(frozen=True, slots=True)
+class OrdersWaiting:
+    count: int
+    oldest_started_at: datetime | None
+
+
+async def orders_waiting(ctx: RequestContext) -> OrdersWaiting:
+    seen = (await visible_orders(ctx)).with_only_columns(Order.id)
+    row = (
+        await ctx.db.execute(
+            select(func.count(), func.min(OrderWait.started_at)).where(
+                OrderWait.ended_at.is_(None), OrderWait.order_id.in_(seen)
+            )
+        )
+    ).one()
+    return OrdersWaiting(row[0], row[1])
 
 
 async def past_due_count(ctx: RequestContext) -> int:
-    late = followed_orders(ctx).where(
+    late = (await followed_orders(ctx)).where(
         Order.status_code.not_in([literal_column(f"'{SENT}'"), literal_column(f"'{CANCELED}'")]),
         Order.paused_at.is_(None),
         Order.due_at < ctx.now,
@@ -292,7 +373,7 @@ def _scope(ctx: RequestContext, wanted: PersonRange | None = None) -> UUID | Non
 
 async def order_ratings(ctx: RequestContext, order_id: UUID) -> list[RatingOut]:
     ctx.require("orders.view")
-    if await ctx.db.scalar(visible_orders(ctx).where(Order.id == order_id)) is None:
+    if await ctx.db.scalar((await visible_orders(ctx)).where(Order.id == order_id)) is None:
         raise NotFound("orders.not_found", "There is no such order.")
     query = select(OrderRating).where(OrderRating.order_id == order_id)
     if "quality.view" not in ctx.capabilities:
@@ -371,6 +452,7 @@ async def quality_entries(ctx: RequestContext, wanted: EntryPage) -> list[Rating
             accuracy=row.accuracy,
             completeness=row.completeness,
             format=row.format,
+            score=row.score,
             overall=row.overall,
             defect=row.defect,
             lowest_criterion=rules.lowest(scores_of(row)),
@@ -379,6 +461,42 @@ async def quality_entries(ctx: RequestContext, wanted: EntryPage) -> list[Rating
         )
         for row, number, client_id in rows.tuples()
     ]
+
+
+@dataclass(frozen=True, slots=True)
+class AlertFacts:
+    number: str
+    left: str
+    entered: str
+    reason: str | None
+    actor_id: UUID | None
+
+
+async def alert_facts(ctx: RequestContext, order_id: UUID, at: datetime) -> AlertFacts | None:
+    found = (
+        await ctx.db.execute(
+            select(Order.number, OrderEvent)
+            .join(Order, Order.id == OrderEvent.order_id)
+            .where(
+                OrderEvent.order_id == order_id,
+                OrderEvent.kind == rules.Logged.MOVED,
+                OrderEvent.occurred_at == at,
+            )
+            .limit(1)
+        )
+    ).first()
+    if found is None:
+        return None
+    number, event = found
+    labels = {s.code: s.label for s in await load_statuses(ctx)}
+    left, entered = event.from_status_code or "", event.to_status_code or ""
+    return AlertFacts(
+        number,
+        labels.get(left, left),
+        labels.get(entered, entered),
+        event.reason,
+        event.actor_id,
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -507,6 +625,7 @@ async def capacity(ctx: RequestContext, wanted: DayFilter) -> CapacityOut:
     day = first or world.plan_day
     loads = await load_counts(ctx, {day})
     gone = await away_on(ctx, world, day)
+    held = {p.member_id: p.departments for p in (await placement_roster(ctx)).people}
     return CapacityOut(
         day=day,
         people=[
@@ -514,7 +633,7 @@ async def capacity(ctx: RequestContext, wanted: DayFilter) -> CapacityOut:
                 staff_member_id=p.member_id,
                 account_id=p.account_id,
                 name=p.name,
-                departments=sorted(p.departments),
+                departments=sorted(held.get(p.member_id, ())),
                 target=p.target,
                 load=loads.get((p.account_id, day), 0),
                 room=max(0, p.target - loads.get((p.account_id, day), 0)),

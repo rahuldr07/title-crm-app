@@ -1,10 +1,14 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { createContext, use, useState, type CSSProperties, type ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
-import { spaced, type Space } from './style'
+import { sectionGap, spaced, type Space } from './style'
+
+const Fold = createContext<{ open: boolean; toggle: () => void } | null>(null)
 
 export function Card({
   children,
   padded,
+  collapsible,
+  defaultOpen = true,
   className,
   style,
   id,
@@ -12,21 +16,43 @@ export function Card({
 }: Space & {
   children: ReactNode
   padded?: boolean
+  collapsible?: boolean
+  defaultOpen?: boolean
   className?: string
   style?: CSSProperties
   id?: string
 }) {
+  const [open, setOpen] = useState(defaultOpen)
   return (
-    <div id={id} className={cn('tf-panel', padded && 'p-4', className)} style={spaced(s, style)}>
-      {children}
+    <div id={id} data-folded={collapsible && !open ? '' : undefined} className={cn('tf-panel', padded && 'tf-panel--pad', className)} style={spaced(sectionGap(s), style)}>
+      <Fold value={collapsible ? { open, toggle: () => setOpen(!open) } : null}>{children}</Fold>
     </div>
   )
 }
 
-export function CardHead({ title, actions }: { title: ReactNode; actions?: ReactNode }) {
+export function CardHead({ title, eyebrow, actions }: { title: ReactNode; eyebrow?: ReactNode; actions?: ReactNode }) {
+  const fold = use(Fold)
+  const name = fold ? (
+    <button type="button" className="tf-panel__fold" aria-expanded={fold.open} onClick={fold.toggle}>
+      {title}
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d="m4 6 4 4 4-4" />
+      </svg>
+    </button>
+  ) : (
+    title
+  )
+  const heading = fold || typeof title === 'string' ? <h2>{name}</h2> : name
   return (
     <div className="tf-panel__head">
-      {typeof title === 'string' ? <h2>{title}</h2> : title}
+      {eyebrow ? (
+        <div className="grid gap-0.5">
+          <span className="text-13 font-semibold">{eyebrow}</span>
+          {heading}
+        </div>
+      ) : (
+        heading
+      )}
       {actions ? <div className="ml-auto flex items-center gap-2">{actions}</div> : null}
     </div>
   )

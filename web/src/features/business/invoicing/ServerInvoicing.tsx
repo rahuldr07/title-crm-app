@@ -14,7 +14,7 @@ import { DataTable } from '@/shared/ui/DataTable'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
 import { PageHead } from '@/shared/ui/PageHead'
-import { Tabs } from '@/shared/ui/Tabs'
+import { TabPanel, Tabs } from '@/shared/ui/Tabs'
 import { Note } from '@/shared/ui/Layout'
 import { useUi } from '@/shared/ui/UiProvider'
 import { usd } from '@/domain/clients/clients.map'
@@ -93,6 +93,7 @@ export function ServerInvoicing() {
   return (
     <>
       <PageHead
+        band
         title="Invoicing"
         actions={
           <>
@@ -104,6 +105,15 @@ export function ServerInvoicing() {
             </Btn>
           </>
         }
+        figures={
+          <Kpis strip>
+            <Kpi title="Invoiced" value={usd(totals.invoiced)} detail={`${rows.filter((i) => i.status !== 'draft' && i.status !== 'void').length} issued invoices`} />
+            <Kpi title="Paid" value={usd(totals.paid)} valueTone="ok" detail="payments recorded" />
+            <Kpi title="Outstanding" value={usd(totals.outstanding)} tone={totals.outstanding !== '0.00' ? 'warn' : undefined} detail="still to collect, after credit notes" />
+            <Kpi title="Overdue" value={usd(totals.overdue)} tone={totals.overdue !== '0.00' ? 'bad' : undefined} detail="past terms" />
+          </Kpis>
+        }
+        tabs={<Tabs id="invoicing" tabs={[...TABS]} value={tab} onChange={setTab} />}
       />
       <Fault text={fault} />
       {unread.length ? (
@@ -117,15 +127,7 @@ export function ServerInvoicing() {
         </Banner>
       ) : null}
 
-      <Kpis>
-        <Kpi title="Invoiced" value={usd(totals.invoiced)} detail={`${rows.filter((i) => i.status !== 'draft' && i.status !== 'void').length} issued invoices`} />
-        <Kpi title="Paid" value={usd(totals.paid)} valueTone="ok" detail="payments recorded" />
-        <Kpi title="Outstanding" value={usd(totals.outstanding)} tone={totals.outstanding !== '0.00' ? 'warn' : undefined} detail="still to collect, after credit notes" />
-        <Kpi title="Overdue" value={usd(totals.overdue)} tone={totals.overdue !== '0.00' ? 'bad' : undefined} detail="past terms" />
-      </Kpis>
-
-      <div className="mt-4" />
-      <Tabs tabs={[...TABS]} value={tab} onChange={setTab}>
+      <TabPanel id="invoicing" index={TABS.indexOf(tab)}>
         {tab === 'Invoices' ? (
           <>
             <FilterBar facets={<>
@@ -161,17 +163,18 @@ export function ServerInvoicing() {
             ) : (
               <DataTable
                 noun="invoices"
+                mobile="cards"
                 min={1100}
                 cols={[
-                  { l: 'Invoice', w: 190, f: 0 },
-                  { l: 'Client', w: 160, f: 1 },
+                  { l: 'Invoice', w: 190, f: 0, card: 'primary' },
+                  { l: 'Client', w: 160, f: 1, card: 'secondary' },
                   { l: 'Month', w: 100, f: 0 },
                   { l: 'Issued', w: 110, f: 0 },
                   { l: 'Due', w: 110, f: 0 },
                   { l: 'Total', w: 120, f: 0, num: true },
-                  { l: 'Outstanding', w: 120, f: 0, num: true },
-                  { l: 'Status', w: 110, f: 0 },
-                  { l: '', w: 90, f: 0 },
+                  { l: 'Outstanding', w: 120, f: 0, num: true, card: 'secondary' },
+                  { l: 'Status', w: 110, f: 0, card: 'secondary' },
+                  { l: '', w: 90, f: 0, pin: 'end' },
                 ]}
                 rows={rows.map((i) => {
                   const [label, kind] = STATUS_LABEL[i.status]
@@ -180,13 +183,14 @@ export function ServerInvoicing() {
                     id: i.id,
                     onClick: () => open(i),
                     label: `Open ${invoiceName(i)}`,
+                    ...(i.status === 'overdue' ? { className: 'is-late' } : {}),
                     search: `${invoiceName(i)} ${i.client_name} ${i.client_code}`,
                     c: [
                       { v: invoiceName(i), mono: true, s: `${i.line_count} line${i.line_count === 1 ? '' : 's'}` },
                       { v: i.client_name, s: i.client_code },
                       { v: i.month ?? '—', mono: true },
-                      { v: day(i.issued_on), mono: true },
-                      { v: day(i.due_on), mono: true },
+                      { v: day(i.issued_on) },
+                      { v: day(i.due_on) },
                       { v: usd(i.total), mono: true, sort: Number(i.total) },
                       { v: <span className={a.pay ? 'text-warning-strong' : ''}>{a.pay ? usd(i.outstanding) : '—'}</span>, mono: true, sort: Number(i.outstanding) },
                       { v: label, chip: kind },
@@ -213,7 +217,7 @@ export function ServerInvoicing() {
             </Banner>
           ) : groups.length ? (
             groups.map((g) => (
-              <Card key={g.clientId} top={14}>
+              <Card key={g.clientId} top="var(--space-3)">
                 <CardHead title={g.name} actions={<span className="text-13">{g.code} · {g.everyOrder ? 'an invoice for every order' : 'one invoice a month'}</span>} />
                 {g.months.map((m) => (
                   <div className="p-3" key={m.month}>
@@ -314,7 +318,7 @@ export function ServerInvoicing() {
             </Card>
           )
         ) : null}
-      </Tabs>
+      </TabPanel>
       <Note top={12}>
         Once issued, only payments and credit notes change an invoice. <Chip kind="n">server</Chip>
       </Note>

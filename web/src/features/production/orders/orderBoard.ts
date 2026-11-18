@@ -7,7 +7,7 @@ import { orderAsEdited, orderById, type EditedOrder, type OrderActor } from '@/d
 import { finishStage, setOrderField } from '@/domain/orders/orderWrites'
 import { statusRefusal } from '@/domain/orders/statusMoves'
 import { stageKind } from '@/domain/orders/statusGlyph'
-import type { MoveResult } from '@/shared/lib/kanban'
+import type { BoardLane, MoveResult } from '@/shared/lib/kanban'
 import { fmtDate } from '@/shared/lib/format'
 
 const ON_SERVER_BOARD = 'This order is on the server, so move it from its own page, where the server checks the move.'
@@ -27,6 +27,9 @@ function onwardOf(o: EditedOrder): { stage: string; to: OrderStatus } | null {
 export function boardColumns(statuses: readonly StatusRow[], held: readonly string[]): StatusRow[] {
   return statuses.filter(([code]) => stageKind(code) === 'flow' || (stageKind(code) === 'waiting' && held.includes(code)))
 }
+
+export const retiredRefusal = (o: Pick<Order, 'stt'>, to: string, retired: readonly string[], name: string): string | null =>
+  to !== o.stt && retired.includes(to) ? `${name} is retired, so no order moves into it; its column stays while orders still wait there.` : null
 
 export function boardRefusal(actor: OrderActor, o: EditedOrder, to: string): string | null {
   if (to === o.stt) return null
@@ -61,9 +64,20 @@ export function boardMove(actor: OrderActor, id: string, to: string): MoveResult
   return { undo: finishing || statusRefusal(actor, id, from) !== null ? null : () => setOrderField(actor, id, 'stt', from) }
 }
 
-const BOARD_PART: Record<string, string> = { late: 'that are late', soon: 'due soon', paused: 'that are paused' }
+const FOLD: Readonly<Record<string, string>> = { wip: 'search', upload: 'rts' }
 
-export const boardParts = (pill: string, parts: readonly string[]): string[] => [...(BOARD_PART[pill] ? [BOARD_PART[pill]] : []), ...parts]
+export const boardColumnOf = (o: Pick<Order, 'stt'>): string => FOLD[o.stt] ?? o.stt
+
+export function boardLanes(columns: readonly StatusRow[]): BoardLane[] {
+  const flow = columns.flatMap(([c]) => (stageKind(c) === 'flow' && !FOLD[c] ? [c] : []))
+  const waiting = columns.flatMap(([c]) => (stageKind(c) === 'waiting' ? [c] : []))
+  return [
+    { key: 'work', label: 'In work', columns: flow },
+    { key: 'waiting', label: 'Waiting', tone: 'waiting', columns: waiting },
+  ]
+}
+
+export const asksReason = (o: Pick<Order, 'stt'>, to: string): boolean => to !== o.stt && stageKind(to) === 'waiting'
 
 export const byDue = <T extends Pick<Order, 'due' | 'done'>>(orders: readonly T[]): T[] =>
   [...orders].sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0) || (a.done ? +b.due - +a.due : +a.due - +b.due))

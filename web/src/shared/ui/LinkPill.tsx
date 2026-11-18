@@ -17,7 +17,7 @@ export function LinkPill({ status, children }: { status: LinkStatus; children?: 
   const { ring, mark } = SHAPE[status]
   return (
     <span className="tf-status" style={{ '--c': ring } as CSSProperties}>
-      <span className="tf-status__glyph" aria-hidden="true">
+      <span className="tf-status__dot" aria-hidden="true">
         <Glyph>{mark}</Glyph>
       </span>
       {children ?? LSTATE[status][0]}

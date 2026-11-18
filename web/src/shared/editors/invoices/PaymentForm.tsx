@@ -51,7 +51,7 @@ export function PaymentForm({
         <Field label="Received on" name="on">
           <DatePicker field zone={TZ} />
         </Field>
-        <Field label="Reference" hint="Cheque or transfer number, shown on the client’s statement. Optional." name="ref">
+        <Field label="Reference" hint="Cheque or transfer number, shown on the client’s statement." name="ref" optional>
           <Input field autoComplete="off" />
         </Field>
       </Fields>

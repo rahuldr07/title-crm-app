@@ -4,6 +4,9 @@ import { useStoreSlice } from '@/shared/lib/store'
 import { namedStatus, useNaming } from './naming'
 import { refusal, type Actor } from '@/domain/auth/permissions'
 import { WORKFLOW_EDITOR } from './company'
+import { WAITING_ON } from '@/data/workflow'
+import { statusCode } from '@/domain/clients/clients.map'
+import { ruleOf, seedRules } from './workflowBook'
 
 export type { StatusRow }
 
@@ -54,9 +57,11 @@ export function saveStatus(actor: Actor, name: string, colour: string, k?: strin
   return null
 }
 
-export function removeStatus(actor: Actor, k: string): string | null {
+export function retireStatus(actor: Actor, k: string, retired: boolean): string | null {
   const refused = refusal(actor, WORKFLOW_EDITOR, 'Changing the order statuses')
   if (refused) return refused
-  companyStore.update((prev) => ({ ...prev, statuses: prev.statuses.filter(([x]) => x !== k) }))
+  const code = statusCode(k)
+  if (!(code in WAITING_ON)) return `${statusName(k)} is not a waiting status, so it cannot be retired.`
+  seedRules.update((r) => ({ ...r, version: r.version + 1, statuses: { ...r.statuses, [code]: { ...ruleOf(r, code), retired } } }))
   return null
 }

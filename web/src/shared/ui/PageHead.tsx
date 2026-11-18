@@ -1,6 +1,7 @@
 import { CopyButton } from './CopyButton'
 import type { ReactNode } from 'react'
 import { Parent } from './Button'
+import { RowActions, type RowAction } from './RowActions'
 import { useTitlePart } from '@/shared/hooks/useTitlePart'
 
 export function PageHead({
@@ -8,22 +9,40 @@ export function PageHead({
   title,
   sub,
   actions,
+  more,
   parent,
   copy,
+  band,
+  aside,
+  figures,
+  tabs,
 }: {
   eyebrow?: string
   title: string
   sub?: ReactNode
   actions?: ReactNode
+  more?: RowAction[] | undefined
   parent?: { to: string; label: string; search?: Record<string, string> }
   copy?: string
+  band?: boolean
+  aside?: ReactNode
+  figures?: ReactNode
+  tabs?: ReactNode
 }) {
   useTitlePart('page', title)
+  const Root = band ? 'header' : 'div'
+  const acts =
+    actions || more?.length ? (
+      <div className="tf-pagehead__actions">
+        {actions}
+        {more?.length ? <RowActions name={title} actions={more} /> : null}
+      </div>
+    ) : null
   return (
-    <div className="tf-pagehead">
+    <Root className={band ? (tabs ? 'tf-pagehead tf-pagehead--band tf-pagehead--tabs' : 'tf-pagehead tf-pagehead--band') : 'tf-pagehead'}>
       <div className="tf-pagehead__main">
         {parent ? (
-          <Parent to={parent.to} search={parent.search}>
+          <Parent to={parent.to} search={parent.search} className={band ? 'not-in-data-[look=classic]:text-(--hero-mark) not-in-data-[look=classic]:hover:text-(--hero-foreground)' : undefined}>
             {parent.label}
           </Parent>
         ) : null}
@@ -38,8 +57,17 @@ export function PageHead({
         )}
         {sub ? <p className="tf-pagehead__sub">{sub}</p> : null}
       </div>
-      {actions ? <div className="tf-pagehead__actions">{actions}</div> : null}
-    </div>
+      {aside ? (
+        <div className="tf-pagehead__side">
+          {acts}
+          <div className="tf-pagehead__aside">{aside}</div>
+        </div>
+      ) : (
+        acts
+      )}
+      {figures ? <div className="tf-pagehead__figures">{figures}</div> : null}
+      {tabs ? <div className="tf-pagehead__tabs">{tabs}</div> : null}
+    </Root>
   )
 }
 

@@ -284,6 +284,7 @@ async def test_the_session_carries_scoped_grants_beside_the_old_keys(
     found = response.json()
     assert "orders.view" in found["capabilities"]
     assert found["grants"] == {
+        "orders.charges": "own",
         "orders.move": "own",
         "orders.view": "company",
         "orders.work": "own",

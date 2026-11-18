@@ -71,15 +71,32 @@ type Said = string | null | void
 
 export type Undo = () => Said | Promise<Said>
 
-export type MoveResult = Said | typeof HANDLED | { undo: Undo | null }
+type Ask<N> = { ask: N | ((close: () => void) => N) }
 
-export type Outcome = { refused: string } | typeof HANDLED | { undo: Undo | null }
+export type MoveResult<N = never> = Said | typeof HANDLED | { undo: Undo | null } | Ask<N>
 
-export function outcomeOf(said: MoveResult): Outcome {
+export type Outcome<N = never> = { refused: string } | typeof HANDLED | { undo: Undo | null } | Ask<N>
+
+export function outcomeOf<N = never>(said: MoveResult<N>): Outcome<N> {
   if (typeof said === 'string') return { refused: said }
   if (said && 'handled' in said) return HANDLED
+  if (said && 'ask' in said) return { ask: said.ask }
   return { undo: said?.undo ?? null }
 }
 
 export const laneAt = (scrollLeft: number, step: number, count: number) =>
   step > 0 && count > 0 ? Math.max(0, Math.min(count - 1, Math.round(scrollLeft / step))) : 0
+
+export interface BoardLane {
+  key: string
+  label: string
+  tone?: 'waiting'
+  columns: readonly string[]
+}
+
+export function lanesShown<C extends { key: string }>(columns: readonly C[], lanes: readonly BoardLane[] | undefined): { lane: BoardLane | null; columns: readonly C[] }[] {
+  if (!lanes) return [{ lane: null, columns }]
+  return lanes
+    .map((lane) => ({ lane, columns: lane.columns.flatMap((key) => columns.filter((c) => c.key === key)) }))
+    .filter((l) => l.columns.length > 0)
+}

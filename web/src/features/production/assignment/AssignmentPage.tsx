@@ -2,7 +2,7 @@ import { useSearch } from '@tanstack/react-router'
 import { Btn } from '@/shared/ui/Button'
 import { Chip } from '@/shared/ui/Chip'
 import { PageHead } from '@/shared/ui/PageHead'
-import { Tabs } from '@/shared/ui/Tabs'
+import { TabPanel, Tabs } from '@/shared/ui/Tabs'
 import { useGo } from '@/shared/hooks/useGo'
 import { RequireCap } from '@/shared/ui/RequireCap'
 import { useUi } from '@/shared/ui/UiProvider'
@@ -44,6 +44,7 @@ function Assignment() {
   return (
     <>
       <PageHead
+        band
         title="Assignment"
         sub={
           <span className="inline-flex flex-wrap items-center gap-2">
@@ -76,25 +77,23 @@ function Assignment() {
             Re-run today’s placement
           </Btn>
         }
+        tabs={
+          <Tabs
+            id="assign"
+            tabs={['Live', ['Exceptions', exc.length || null], 'Capacity', 'Rules', ['Levels', gaps || null]]}
+            value={tab}
+            onChange={setTab}
+          />
+        }
       />
 
-      <Tabs
-        tabs={[
-          'Live',
-          ['Exceptions', exc.length || null],
-          'Capacity',
-          'Rules',
-          ['Levels', gaps || null],
-        ]}
-        value={tab}
-        onChange={setTab}
-      >
+      <TabPanel id="assign" index={TABS.indexOf(tab)}>
         {tab === 'Live' ? <LiveTab board={board} rules={rules} onTab={setTab} /> : null}
         {tab === 'Exceptions' ? <ExceptionsTab board={board} onTab={setTab} /> : null}
         {tab === 'Capacity' ? <CapacityTab board={board} /> : null}
         {tab === 'Rules' ? <RulesTab board={board} onTab={setTab} /> : null}
         {tab === 'Levels' ? <LevelsTab /> : null}
-      </Tabs>
+      </TabPanel>
     </>
   )
 }

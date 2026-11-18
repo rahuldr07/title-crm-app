@@ -11,13 +11,15 @@ export interface QcEntry {
   acc: number
   comp: number
   fmt: number
+  score: number
   avg: number
   defect: boolean
-  crit: string | null
   note: string | null
 }
 
-type RawQcEntry = Omit<QcEntry, 'd'> & { d: string; dk?: string }
+export type LoggedQc = Omit<QcEntry, 'score'>
+
+type RawQcEntry = Omit<LoggedQc, 'd'> & { d: string; dk?: string }
 
 export const QC_DAYS = 90
 
@@ -60,9 +62,9 @@ export const QC_FIX: Record<string, string> = {
     'Write "Not Available" in full. N/A is read as "not applicable", which is a different claim.',
 }
 
-let pending: Promise<QcEntry[]> | null = null
+let pending: Promise<LoggedQc[]> | null = null
 
-export function loadQcLog(): Promise<QcEntry[]> {
+export function loadQcLog(): Promise<LoggedQc[]> {
   pending ??= import('./quality-log.json').then((m) =>
     (m.default as RawQcEntry[]).map(({ dk: _key, ...r }) => ({ ...r, d: new Date(r.d) })),
   )

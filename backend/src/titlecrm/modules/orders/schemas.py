@@ -25,7 +25,17 @@ from titlecrm.core.schemas import (
     Text,
 )
 from titlecrm.modules.assignment import Away
-from titlecrm.modules.orders.rules import DeskState, EventKind, Stage, StageStatus, Standing, Tier
+from titlecrm.modules.company import WaitingOn
+from titlecrm.modules.orders.rules import (
+    ChargeKind,
+    DeskState,
+    EventKind,
+    PaidHow,
+    Stage,
+    StageStatus,
+    Standing,
+    Tier,
+)
 from titlecrm.modules.sla import SlaStanding
 
 Code = Annotated[Text, Field(min_length=1, max_length=40)]
@@ -74,11 +84,21 @@ class OrderChange(Seen):
     sellers: Names | None = None
 
 
+Score = Annotated[int, Field(ge=1, le=5), NotBool]
+
+
+class MoveRating(BaseModel):
+    score: Score
+    note: Note | None = None
+
+
 class OrderMove(Seen):
     to: Code
     reason: Reason | None = None
     note: Note | None = None
     delivery_method: Literal["email", "qualia", "titleflow"] | None = None
+    waiting_on: WaitingOn | None = None
+    rating: MoveRating | None = None
 
 
 class OrderCancel(Seen):
@@ -99,6 +119,8 @@ class OrderFilter(BaseModel):
     before_received_at: AwareDatetime | None = None
     before_id: UUID | None = None
     limit: Annotated[int, Field(ge=1, le=200)] = 50
+    waiting: bool | None = None
+    mine: Literal["now", "later", "finished"] | None = None
 
     @model_validator(mode="after")
     def whole_cursor(self) -> Self:
@@ -114,11 +136,13 @@ class StageOut(BaseModel):
     working_since: Instant | None
     finished_at: Instant | None
     finished_by_id: UUID | None
+    finished_by_name: str | None = None
     checkpoint_at: Instant | None
     assignee_id: UUID | None
     assignee_name: str | None = None
     planned_on: Day | None
     placed_by_id: UUID | None
+    placed_by_name: str | None = None
     placed_at: Instant | None
     placement_source: str | None
     placement_reason: str | None
@@ -136,7 +160,31 @@ class EventOut(BaseModel):
     note: str | None
     data: dict[str, Any]
     actor_id: UUID | None
+    actor_name: str | None = None
     occurred_at: Instant
+
+
+class ActivityOut(BaseModel):
+    id: UUID
+    kind: str
+    from_status_code: str | None
+    to_status_code: str | None
+    reason: str | None
+    note: str | None
+    data: dict[str, Any]
+    actor_id: UUID | None
+    actor_name: str | None
+    occurred_at: Instant
+
+
+class WaitOut(BaseModel):
+    status: str
+    from_status: str
+    waiting_on: WaitingOn | None
+    reason: str | None
+    started_at: Instant
+    set_by_id: UUID | None
+    set_by_name: str | None
 
 
 class OrderOut(BaseModel):
@@ -182,6 +230,12 @@ class OrderOut(BaseModel):
     reopen_note: str | None
     lock_version: int
     stages: list[StageOut]
+    waiting: WaitOut | None = None
+    holder_id: UUID | None = None
+    holder_name: str | None = None
+    holder_state: DeskState | None = None
+    sent_back: bool = False
+    charge_count: int = 0
 
 
 class NoteCreate(BaseModel):
@@ -192,21 +246,54 @@ class NoteCreate(BaseModel):
 class NoteOut(NoteCreate):
     id: UUID
     author_id: UUID
+    author_name: str | None = None
     created_at: Instant
+
+
+ChargeAmount = Annotated[
+    NonNegativeMoney,
+    WithJsonSchema({"type": "string", "pattern": r"^(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$"}),
+]
 
 
 class CostCreate(BaseModel):
     description: Name
-    amount: Annotated[
-        NonNegativeMoney,
-        WithJsonSchema({"type": "string", "pattern": r"^(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$"}),
-    ]
+    amount: ChargeAmount
     billable: StrictBool = True
+    kind: ChargeKind = ChargeKind.OTHER
+    payee: Name | None = None
+    paid_how: PaidHow | None = None
+    has_receipt: StrictBool = False
 
 
-class CostOut(CostCreate):
+class CostOut(BaseModel):
     id: UUID
+    description: str
+    amount: ChargeAmount
+    billable: bool
+    kind: ChargeKind
+    payee: str | None
+    paid_how: PaidHow | None
+    has_receipt: bool
+    recorded_by_id: UUID | None
+    recorded_by_name: str | None = None
     created_at: Instant
+
+
+class TargetOut(BaseModel):
+    code: str
+    kind: Literal["main", "exception", "terminal"]
+    needs_reason: bool
+    needs_rating: bool
+
+
+class ViewerOut(BaseModel):
+    targets: list[TargetOut]
+    may_start: bool
+    may_note: bool
+    may_rate: bool
+    may_add_charge: bool
+    refusals: dict[str, str]
 
 
 class OrderDetail(OrderOut):
@@ -214,10 +301,9 @@ class OrderDetail(OrderOut):
     buyers: list[str]
     sellers: list[str]
     notes: list[NoteOut]
-    costs: list[CostOut] | None
-
-
-Score = Annotated[int, Field(ge=1, le=5), NotBool]
+    costs: list[CostOut]
+    activity: list[ActivityOut] = []
+    viewer: ViewerOut | None = None
 
 
 class RatingStage(StrEnum):
@@ -227,18 +313,28 @@ class RatingStage(StrEnum):
 
 class RatingCreate(BaseModel):
     stage: RatingStage
-    accuracy: Score
-    completeness: Score
-    format: Score
+    score: Score | SkipJsonSchema[None] = None
+    accuracy: Score | SkipJsonSchema[None] = None
+    completeness: Score | SkipJsonSchema[None] = None
+    format: Score | SkipJsonSchema[None] = None
     note: Note | None = None
+
+    @model_validator(mode="after")
+    def one_way(self) -> Self:
+        missing = {value is None for value in (self.accuracy, self.completeness, self.format)}
+        if missing == {self.score is not None}:
+            return self
+        raise ValueError("Send one score, or all three criteria.")
 
 
 class RatingRevisionOut(BaseModel):
     revision: int
     rater_id: UUID
+    rater_name: str | None = None
     accuracy: int
     completeness: int
     format: int
+    score: int
     overall: Annotated[Decimal, PlainSerializer(lambda v: f"{v:.2f}", return_type=str)]
     defect: bool
     note: str | None
@@ -250,10 +346,13 @@ class RatingOut(BaseModel):
     order_id: UUID
     stage: RatingStage
     rated_id: UUID
+    rated_name: str | None = None
     rater_id: UUID
+    rater_name: str | None = None
     accuracy: int
     completeness: int
     format: int
+    score: int
     overall: Annotated[Decimal, PlainSerializer(lambda v: f"{v:.2f}", return_type=str)]
     defect: bool
     lowest_criterion: str | None
@@ -305,6 +404,7 @@ class QualityFigures(BaseModel):
     completeness: Percent | None
     format: Percent | None
     overall: Percent | None
+    score: Percent | None
     defects: int
     defect_rate: Percent | None
 
@@ -332,6 +432,7 @@ class RatingEntry(BaseModel):
     accuracy: int
     completeness: int
     format: int
+    score: int
     overall: Percent
     defect: bool
     lowest_criterion: str | None

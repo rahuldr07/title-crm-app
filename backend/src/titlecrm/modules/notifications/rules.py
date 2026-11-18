@@ -24,7 +24,7 @@ DEFAULTS = {
 }
 LABELS = {
     Kind.LINK_CHECK_FAILED: "County links found not working",
-    Kind.ORDER_BREACHED: "An order passed its due time",
+    Kind.ORDER_BREACHED: "Orders that need you: past due, waiting or sent back",
     Kind.LEAD_FOLLOW_UP: "Leads that need following up",
     Kind.SECURITY_ALERT: "Unusual sign-in or access activity",
 }
@@ -47,3 +47,15 @@ def names_line(names: Sequence[str]) -> str:
 
 def email_text(body: str, base_url: str, link: str | None) -> str:
     return body if link is None else f"{body}\n\n{base_url}{link}\n"
+
+
+def order_alert_text(
+    alert: str, number: str, who: str, moved: tuple[str, str], reason: str | None
+) -> tuple[str, str]:
+    left, entered = moved
+    why = f": {reason}" if reason else "."
+    if alert == "waited":
+        return f"{number} is waiting on {entered}", f"{who} set {entered} at {left}{why}"
+    if alert == "resumed":
+        return f"{number} is back on {entered}", f"{who} took it off {left}."
+    return f"{number} came back to {entered}", f"{who} sent it back from {left}{why}"

@@ -34,9 +34,10 @@ describe('moving an order’s status', () => {
     expect(stt(id)).toBe('search')
   })
 
-  it('lets the holder of the stage the order is on move it to the next one, and nowhere else', () => {
+  it('lets the holder of the stage the order is on move it to the next one or a waiting status the grid allows, and nowhere else', () => {
     const id = order('search')
-    expect(setOrderField(staff('us'), id, 'stt', 'hold')).toMatch(/Search/)
+    expect(statusRefusal(staff('us'), id, 'hold')).toBeNull()
+    expect(statusRefusal(staff('us'), id, 'canc')).not.toBeNull()
     expect(setOrderField(staff('us'), id, 'stt', 'rts')).not.toBeNull()
     expect(setOrderField(staff('us'), id, 'stt', 'sq')).toBeNull()
     expect(stt(id)).toBe('sq')
@@ -65,7 +66,7 @@ describe('the statuses a person is offered', () => {
     const id = order('search')
     const o = orderAsEdited(must(orderById(id), 'the order'))
     const mine = statusChoices(staff('us'), o)
-    expect(mine.keys).toEqual(['search'])
+    expect([...mine.keys].sort()).toEqual(['clar', 'docreq', 'eff', 'fee', 'hold', 'search'])
     expect(mine.why).toMatch(/someone who sees every order/)
     const theirs = statusChoices(staff('kb'), o)
     expect(theirs.keys).toEqual(['search'])

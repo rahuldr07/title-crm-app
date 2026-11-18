@@ -112,7 +112,7 @@ export function ServerPetty() {
   if (!box) {
     return (
       <>
-        <PageHead title="Petty cash" />
+        <PageHead band title="Petty cash" />
         {book.unread.includes('boxes') ? (
           <Banner tone="danger" title="Petty cash could not be read from the server">
             Reload to try again.
@@ -130,6 +130,7 @@ export function ServerPetty() {
   return (
     <>
       <PageHead
+        band
         title="Petty cash"
         sub={`${box.name} · kept by ${box.custodian_name}`}
         actions={
@@ -142,17 +143,19 @@ export function ServerPetty() {
             </Btn>
           </>
         }
+        figures={
+          <Kpis strip>
+            <Kpi title="Balance" value={inr2(num(box.balance))} detail={`float ${inr2(num(box.float_amount))}`} />
+            <Kpi title="Last counted" value={box.last_counted_on ? fmtDate(dayDate(box.last_counted_on)) : 'Never'} detail={box.count_due ? 'a count is due' : `every ${box.count_every_days} days`} />
+            <Kpi title="No receipt" value={box.unvouched} detail="payments without a voucher" />
+          </Kpis>
+        }
       />
       {book.unread.length ? (
         <Banner tone="danger" title="Part of petty cash could not be read from the server">
           {book.unread.join(', ')}. Reload to try again.
         </Banner>
       ) : null}
-      <Kpis>
-        <Kpi title="Balance" value={inr2(num(box.balance))} detail={`float ${inr2(num(box.float_amount))}`} />
-        <Kpi title="Last counted" value={box.last_counted_on ? fmtDate(dayDate(box.last_counted_on)) : 'Never'} detail={box.count_due ? 'a count is due' : `every ${box.count_every_days} days`} />
-        <Kpi title="No receipt" value={box.unvouched} detail="payments without a voucher" />
-      </Kpis>
       {box.count_due ? (
         <Banner tone="warning" title="A count is due" top={14}>
           Until someone independent has counted the box, the ledger balance is a figure rather than a fact.
@@ -173,12 +176,13 @@ export function ServerPetty() {
         <DataTable
           noun="entries"
           min={760}
-          cols={[{ l: 'Voucher', w: 90, f: 0 }, { l: 'Date', w: 110, f: 0 }, { l: 'What' }, { l: 'Party', w: 150, f: 0 }, { l: 'Amount', w: 120, f: 0, num: true }, { l: 'Balance', w: 120, f: 0, num: true }, { l: 'Receipt', w: 90, f: 0 }]}
+          mobile="cards"
+          cols={[{ l: 'Voucher', w: 90, f: 0, card: 'primary' }, { l: 'Date', w: 110, f: 0 }, { l: 'What' }, { l: 'Party', w: 150, f: 0 }, { l: 'Amount', w: 120, f: 0, num: true }, { l: 'Balance', w: 120, f: 0, num: true }, { l: 'Receipt', w: 90, f: 0 }]}
           rows={book.ledger.map((r) => ({
             id: r.id,
             c: [
               { v: r.voucher, mono: true },
-              { v: fmtDate(dayDate(r.occurred_on)), mono: true },
+              { v: fmtDate(dayDate(r.occurred_on)) },
               { v: r.what },
               { v: r.party ?? '—' },
               { v: `${r.kind === 'credit' ? '+' : '−'}${inr2(num(r.amount))}`, mono: true },
@@ -194,11 +198,12 @@ export function ServerPetty() {
         <DataTable
           noun="counts"
           min={560}
+          mobile="cards"
           cols={[{ l: 'When', w: 200, f: 0 }, { l: 'Counted', w: 120, f: 0, num: true }, { l: 'Expected', w: 120, f: 0, num: true }, { l: 'Difference', w: 120, f: 0, num: true }, { l: 'Note' }]}
           rows={book.counts.map((c) => ({
             id: c.id,
             c: [
-              { v: istStamp(c.counted_at), mono: true },
+              { v: istStamp(c.counted_at) },
               { v: inr2(num(c.counted)), mono: true },
               { v: c.expected ? inr2(num(c.expected)) : '—', mono: true },
               { v: c.variance ? inr2(num(c.variance)) : '—', mono: true, bad: num(c.variance ?? '0') !== 0 },

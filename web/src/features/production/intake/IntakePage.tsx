@@ -138,6 +138,7 @@ function Intake() {
   return (
     <>
       <PageHead
+        band
         title="Order intake"
         sub={mailboxAddress(tenant.name)}
         actions={

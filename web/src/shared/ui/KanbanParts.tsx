@@ -1,9 +1,13 @@
-import type { KeyboardEvent, ReactNode } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useDroppable } from '@dnd-kit/core'
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
+import { useMoreRight } from '@/shared/hooks/useMoreRight'
 import { cn } from '@/shared/lib/cn'
+import { laneAt, type BoardLane } from '@/shared/lib/kanban'
+import { Seg } from './Tabs'
 import { Why } from './Why'
+import { PauseMark } from './IntentIcon'
 
 export interface KanbanColumn {
   key: string
@@ -12,27 +16,96 @@ export interface KanbanColumn {
   empty?: string
 }
 
+export function Strip({
+  label,
+  lane,
+  columns,
+  counts,
+  phone,
+  fill,
+  children,
+}: {
+  label: string
+  lane: BoardLane | null
+  columns: readonly KanbanColumn[]
+  counts: Record<string, number>
+  phone: boolean
+  fill: boolean
+  children: ReactNode
+}) {
+  const board = useRef<HTMLDivElement>(null)
+  const more = useMoreRight(board, columns.map((c) => c.key).join('\n'))
+  const [at, setAt] = useState(0)
+  const step = () => {
+    const [a, b] = [...(board.current?.children ?? [])] as HTMLElement[]
+    return a && b ? b.offsetLeft - a.offsetLeft : 0
+  }
+  const show = (key: string) => {
+    const i = Math.max(0, columns.findIndex((c) => c.key === key))
+    board.current?.scrollTo({ left: i * step(), behavior: 'smooth' })
+    setAt(i)
+  }
+  const name = lane ? `${label}: ${lane.label}` : label
+  const strip = (
+    <>
+      {phone && columns.length > 1 ? (
+        <div className="mb-3">
+          <Seg label={`${name}: show a column`} options={columns.map((c) => [c.key, c.label, counts[c.key] ?? 0] as const)} value={columns[at]?.key ?? ''} onChange={show} />
+        </div>
+      ) : null}
+      <div
+        ref={board}
+        data-edge={more ? '' : undefined}
+        className={cn('tf-board', fill && 'tf-board--fill')}
+        role="region"
+        aria-label={name}
+        tabIndex={0}
+        onScroll={phone ? (e) => setAt(laneAt(e.currentTarget.scrollLeft, step(), columns.length)) : undefined}
+      >
+        {children}
+      </div>
+    </>
+  )
+  return lane ? (
+    <section className="tf-lane" data-tone={lane.tone}>
+      <h2 className="tf-lane__head">
+        {lane.tone === 'waiting' ? (
+          <PauseMark />
+        ) : null}
+        {lane.label}
+        <span>{columns.reduce((n, c) => n + (counts[c.key] ?? 0), 0)}</span>
+      </h2>
+      {strip}
+    </section>
+  ) : (
+    strip
+  )
+}
+
 export function Lane({
   column,
   ids,
   refused,
+  under,
   children,
 }: {
   column: KanbanColumn
+  under?: boolean
   ids: string[]
   refused: string | null
   children: ReactNode
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: column.key })
+  const Head = under ? 'h3' : 'h2'
   return (
     <section ref={setNodeRef} className="tf-board__col" data-over={isOver ? '' : undefined} data-refused={refused ? '' : undefined} aria-label={`${column.label}, ${ids.length}`}>
-      <h2 className="tf-board__head text-13">
+      <Head className="tf-board__head text-13">
         <span className="truncate">{column.label}</span>
         <span className="flex items-baseline gap-2 font-mono tabular-nums">
           {column.total !== undefined ? <span className="text-xs font-medium">{column.total}</span> : null}
           <span>{ids.length}</span>
         </span>
-      </h2>
+      </Head>
       {refused ? <Why id={`lane-${column.key}-why`}>{refused}</Why> : null}
       <SortableContext id={column.key} items={ids} strategy={verticalListSortingStrategy}>
         <div className="tf-board__cards">
@@ -44,10 +117,17 @@ export function Lane({
   )
 }
 
-export function Card({ id, name, refused, children }: { id: string; name: string; refused: string | null; children: ReactNode }) {
+export function Card({ id, name, refused, ask, onAskClose, children }: { id: string; name: string; refused: string | null; ask?: ReactNode; onAskClose?: () => void; children: ReactNode }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id })
   const { onKeyDown, ...pointer } = listeners ?? {}
   const why = `card-${id}-why`
+  const box = useRef<HTMLDivElement>(null)
+  const open = !!ask
+  useEffect(() => {
+    if (!open) return
+    const t = setTimeout(() => box.current?.querySelector<HTMLElement>('textarea, input, select, button')?.focus(), 60)
+    return () => clearTimeout(t)
+  }, [open])
   return (
     <article
       ref={setNodeRef}
@@ -59,6 +139,7 @@ export function Card({ id, name, refused, children }: { id: string; name: string
         type="button"
         ref={setActivatorNodeRef}
         className="tf-board__grip"
+        data-card={id}
         {...attributes}
         onKeyDown={onKeyDown as ((e: KeyboardEvent<HTMLButtonElement>) => void) | undefined}
         aria-roledescription="movable card"
@@ -75,6 +156,20 @@ export function Card({ id, name, refused, children }: { id: string; name: string
         </svg>
       </button>
       {children}
+      {ask ? (
+        <div
+          ref={box}
+          className="tf-board__ask"
+          onMouseDown={(e) => e.stopPropagation()}
+          onTouchStart={(e) => e.stopPropagation()}
+          onKeyDown={(e) => {
+            e.stopPropagation()
+            if (e.key === 'Escape') onAskClose?.()
+          }}
+        >
+          {ask}
+        </div>
+      ) : null}
       {refused ? <Why id={why}>{refused}</Why> : null}
     </article>
   )

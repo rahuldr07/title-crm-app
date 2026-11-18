@@ -4,7 +4,7 @@ import { Btn } from '@/shared/ui/Button'
 import { Field, Fields, Form, FormActions, FormAlert } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
-import { Input, Select, Textarea } from '@/shared/ui/Controls'
+import { Input, Radio, Select, Textarea } from '@/shared/ui/Controls'
 import { DatePicker } from '@/shared/ui/DatePicker'
 import { fileLeave, useLeavePolicy, useLeaveTypes } from '@/domain/leave/leaveStore'
 import { useLeaveBalance } from '@/domain/leave/balance'
@@ -12,10 +12,11 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { leaveCheck, type Note } from '@/domain/leave/leave'
 import { whoName } from '@/domain/people/roster'
 import { now } from '@/shared/lib/clock'
-import { fmtDate, midnight, parseIso, toIst, TZ2 } from '@/shared/lib/format'
+import { fmtDate, midnight, parseIso, r2, toIst, TZ2 } from '@/shared/lib/format'
 import { leaveSchema, leaveSpan } from './leaveSchema'
 import { NOTE_TONE } from '@/features/hrms/leave/noteTone'
-import { noticeText } from '@/features/hrms/leave/leaveText'
+import { hasQuota, noticeText } from '@/features/hrms/leave/leaveText'
+import { LeaveSummary } from '@/features/hrms/leave/LeaveSummary'
 import { Banner } from '@/shared/ui/Banner'
 import type { ToastSpec } from '@/shared/lib/toastSpec'
 
@@ -67,6 +68,7 @@ export function LeaveForm({
   const days = parseFloat(length)
   const { start, end } = leaveSpan(from, days)
   const check = leaveCheck(personId, type, days, start, end)
+  const quotaType = types.some((t) => t.k === type && hasQuota(t))
 
   const send = ({ reason, cover }: { reason: string; cover: string }) => {
     const refused = fileLeave(me, {
@@ -101,18 +103,22 @@ export function LeaveForm({
   return (
     <Form form={form} onSubmit={send}>
       <Fields>
-        <Field label="Type" name="type">
-          <Select
-            field
-            id="lvT"
-            options={types.map(
-              (t) =>
-                [
-                  t.k,
-                  `${t.n}${t.annual || (balance[t.k]?.earned ?? 0) > 0 ? ` — ${balance[t.k]?.left ?? 0} left` : ''}`,
-                ] as const,
-            )}
-          />
+        <Field label="Type" as="group" id="lvT" wide>
+          <div className="tf-choices" role="radiogroup" aria-labelledby="lvT">
+            {types.map((t) => {
+              const b = balance[t.k]
+              return (
+                <Radio
+                  key={t.k}
+                  field
+                  name="leave-type"
+                  card={{ title: t.n, detail: hasQuota(t) ? `${b?.left ?? 0} left` : undefined }}
+                  checked={type === t.k}
+                  onChange={() => form.setValue('type', t.k, { shouldDirty: true, shouldValidate: true })}
+                />
+              )
+            })}
+          </div>
         </Field>
         <Field label="How long" name="days">
           <Select
@@ -153,6 +159,13 @@ export function LeaveForm({
           <Input field id="lvC" placeholder="Who is covering, or why it can wait" />
         </Field>
       ) : null}
+
+      <LeaveSummary
+        days={Number.isFinite(days) ? r2(days) : '—'}
+        left={quotaType && Number.isFinite(days) ? r2(Math.max(0, (balance[type]?.left ?? 0) - days)) : '—'}
+        unpaid={Number.isFinite(days) ? r2(check.overBalance) : '—'}
+        bad={check.overBalance > 0}
+      />
 
       <FormAlert alert={alert} margin="10px 0 0" />
 

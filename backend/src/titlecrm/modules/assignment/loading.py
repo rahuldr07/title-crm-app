@@ -1,5 +1,6 @@
 from collections import defaultdict
 from collections.abc import Collection, Iterable
+from dataclasses import dataclass
 from datetime import date, time, timedelta
 from uuid import UUID
 
@@ -28,9 +29,9 @@ from titlecrm.modules.assignment.schemas import (
     SettingsOut,
 )
 from titlecrm.modules.clients import require_references
-from titlecrm.modules.company import staff_zone
+from titlecrm.modules.company import StageAccessFact, staff_zone, stage_access
 from titlecrm.modules.leave import available_on
-from titlecrm.modules.staff import existing_members, placement_roster
+from titlecrm.modules.staff import PlacementRoster, existing_members, placement_roster
 
 NIGHTLY_JOB = "orders.replace_unavailable_staff"
 NIGHTLY = time(0, 30)
@@ -105,6 +106,41 @@ def as_rules(held: Iterable[CustomRuleOut]) -> tuple[rules.CustomRule, ...]:
     )
 
 
+@dataclass(frozen=True, slots=True)
+class StageFacts:
+    of_member: dict[UUID, frozenset[str]]
+    pairs: dict[str, str]
+    names: dict[str, str]
+    auto: frozenset[str]
+
+
+QC_PAIRS = {"search_qc": "search", "typing_qc": "typing"}
+
+
+def facts_of(access: Collection[StageAccessFact], roster: PlacementRoster) -> StageFacts:
+    works: dict[UUID, set[str]] = defaultdict(set)
+    for row in access:
+        if row.access == "works":
+            works[row.department_id].add(row.stage)
+    names: dict[str, str] = {}
+    for d in sorted(roster.departments, key=lambda d: d.code not in works[d.id]):
+        for stage in sorted(works[d.id]):
+            names.setdefault(stage, d.name)
+    return StageFacts(
+        of_member={
+            p.member_id: frozenset(s for d in p.department_ids for s in works[d])
+            for p in roster.people
+        },
+        pairs=dict(QC_PAIRS),
+        names=names,
+        auto=frozenset(s for d in roster.departments if d.auto for s in works[d.id]),
+    )
+
+
+async def stage_facts(ctx: RequestContext, roster: PlacementRoster) -> StageFacts:
+    return facts_of(await stage_access(ctx), roster)
+
+
 def check_rule(rule: CustomRuleOut) -> None:
     if rule.kind is not rules.RuleKind.BLOCK and not rule.person_ids:
         raise Invalid("assignment.rule_no_people", "Name at least one person for this rule.")
@@ -123,13 +159,14 @@ async def load_world(ctx: RequestContext, days: Collection[date] = ()) -> rules.
     settings = await settings_row(ctx)
     roster = await placement_roster(ctx)
     covers = await coverage_by_member(ctx)
+    stages = await stage_facts(ctx, roster)
     today = await staff_today(ctx)
     people = tuple(
         rules.Person(
             p.account_id,
             p.member_id,
             p.name,
-            p.departments,
+            stages.of_member[p.member_id],
             p.target,
             covers.get(p.member_id, rules.NO_LIMIT),
             position,
@@ -155,9 +192,9 @@ async def load_world(ctx: RequestContext, days: Collection[date] = ()) -> rules.
             settings.enforce_availability, settings.enforce_target, settings.enforce_product
         ),
         availability=rules.Availability(frozenset(open_days)),
-        pairs=roster.pairs,
-        names=roster.names,
-        auto_stages=roster.auto_stages,
+        pairs=stages.pairs,
+        names=stages.names,
+        auto_stages=stages.auto,
         auto_place=settings.auto_place,
         rerun=settings.on_change is rules.OnChange.RERUN,
         today=today,

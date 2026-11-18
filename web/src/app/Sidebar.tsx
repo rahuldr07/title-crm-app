@@ -19,6 +19,9 @@ import { useReportsBook } from '@/domain/reports/reportsBook'
 import { navCountsFrom } from '@/domain/reports/reports.map'
 import { Note } from '@/shared/ui/Layout'
 import { Icon, RouteIcon } from './navIcons'
+import { useTeamOthers } from '@/domain/orders/useDesk'
+import { teamCounts } from '@/domain/orders/desk'
+import { wallNow } from '@/shared/lib/clock'
 
 export function Sidebar({
   current,
@@ -37,11 +40,12 @@ export function Sidebar({
   useLeadBook()
   const reports = useReportsBook()
   const seedCounts = { overdue: usePastDueCount(), followUps: followUpCount(leads), brokenLinks: useBrokenLinks().length, exceptions: useExceptionCount() }
-  const counts = reports.server ? navCountsFrom(reports.badges) : seedCounts
+  const others = useTeamOthers()
+  const counts = { ...(reports.server ? navCountsFrom(reports.badges) : seedCounts), team: teamCounts(others, wallNow()).look }
   const { openModal, closeModal } = useUi()
   const navigate = useGo()
 
-  const groups = withoutBar(visibleNav(me), hide ?? [])
+  const groups = withoutBar(visibleNav(me, others.length > 0), hide ?? [])
   const nav = useRef<HTMLElement>(null)
 
   useEffect(() => {

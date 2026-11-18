@@ -87,6 +87,7 @@ function Counties() {
     { label: 'Link monitor', onSelect: () => navigate({ to: '/linkcheck' }) },
     ...(isAdmin ? [{ label: 'Import CSV', onSelect: () => notBuilt('Importing a CSV', 'a file picker and a column mapper', exportCounties) }] : []),
   ]
+  const headMore = more.filter((a) => a.label !== 'Link monitor')
 
   const exportCounties = () =>
     downloadCSV(csvName('counties'), [
@@ -153,29 +154,15 @@ function Counties() {
   return (
     <>
       <PageHead
+        band
         title="County coverage"
+        more={headMore}
         actions={
           <>
-            {editsTypes ? (
-              <Btn variant="outline" className={hidePhone} onClick={() => manageTypes()}>
-                Link types
-              </Btn>
-            ) : null}
             <Btn variant="outline" className={hidePhone} onClick={() => navigate({ to: '/linkcheck' })}>
               Link monitor
             </Btn>
-            {isAdmin ? (
-              <>
-                <Btn
-                  variant="outline"
-                  className={hidePhone}
-                  onClick={() => notBuilt('Importing a CSV', 'a file picker and a column mapper', exportCounties)}
-                >
-                  Import CSV
-                </Btn>
-                <Btn onClick={() => editCounty(null)}>＋ Add county</Btn>
-              </>
-            ) : null}
+            {isAdmin ? <Btn onClick={() => editCounty(null)}>＋ Add county</Btn> : null}
           </>
         }
       />

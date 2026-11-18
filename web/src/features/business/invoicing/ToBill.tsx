@@ -30,7 +30,7 @@ export function ToBill({ all, clients, onInvoice, onClient }: { all: Invoice[]; 
             { v: <span className="font-semibold text-primary">{c.n}</span>, sort: c.n },
             { v: f.unbilled.toLocaleString(), mono: true, sort: f.unbilled },
             { v: money(f.unbilledAmt), mono: true, sort: f.unbilledAmt, s: <span className="hidden [.tf-cards_&]:block">{f.unbilled.toLocaleString()} delivered, not invoiced</span> },
-            { v: oldest ? fmtDate(oldest) : '—', mono: true, sort: oldest ? +oldest : 0 },
+            { v: oldest ? fmtDate(oldest) : '—', sort: oldest ? +oldest : 0 },
             {
               v: why ?? '',
               raw: why ? (

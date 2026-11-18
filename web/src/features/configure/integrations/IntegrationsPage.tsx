@@ -28,7 +28,7 @@ const PLUG = 'M12 22v-5M9 8V2M15 8V2M18 8v5a6 6 0 0 1-12 0V8z'
 
 function ConnectorIcon({ k }: { k: string }) {
   return (
-    <span className="grid size-8 flex-none place-items-center rounded-md bg-tone-brand-soft text-primary">
+    <span className="grid size-8 flex-none place-items-center rounded-sm bg-tone-brand-soft text-primary">
       <svg
         className="size-4"
         viewBox="0 0 24 24"
@@ -56,7 +56,7 @@ function Integrations() {
 
   return (
     <>
-      <PageHead title="Integrations" />
+      <PageHead band title="Integrations" />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {CONNECTORS.map((c) => (

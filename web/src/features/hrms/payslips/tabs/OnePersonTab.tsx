@@ -141,6 +141,7 @@ export function OnePersonTab({
           </Kpis>
 
           <DataTable
+            mobile="cards"
             noun="payslips"
             min={760}
             cols={[

@@ -8,7 +8,7 @@ const BRAND = [
   ['Secondary', '--secondary'],
   ['Brand fill', '--tone-brand-fill'],
   ['Sidebar', '--sidebar'],
-  ['Hero', '--hero-gradient'],
+  ['Hero', '--hero'],
   ['Page', '--background'],
   ['Card', '--card'],
   ['Muted', '--muted'],

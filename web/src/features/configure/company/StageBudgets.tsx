@@ -1,13 +1,14 @@
 import { useStageName } from '@/domain/company/naming'
 import { useId, useState } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
-import { Assumption, Banner } from '@/shared/ui/Banner'
+import { Assumption } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
-import { Card, Label } from '@/shared/ui/Card'
+import { Card, CardBody, CardHead, Label } from '@/shared/ui/Card'
 import { SectionHead } from '@/shared/ui/PageHead'
 import { useUi } from '@/shared/ui/UiProvider'
 import { ASSIGN_STAGES } from '@/data/org'
-import { budgetOK, hh, shareTotal, stageWindows } from '@/domain/assignment/sla'
+import { STAGE_STATUS, budgetOK, hh, shareTotal, stageWindows } from '@/domain/assignment/sla'
+import { useStatuses, statusColour } from '@/domain/company/statuses'
 import { Due } from '@/shared/ui/Chip'
 import { r2 } from '@/shared/lib/format'
 import { addOverride, removeOverride, setBuffer, setShare, useBudget } from '@/domain/assignment/turnaround'
@@ -32,6 +33,7 @@ export function StageBudgets() {
   const { toast } = useUi()
   const navigate = useGo()
   const stageName = useStageName()
+  const statuses = useStatuses()
   const [pr, setPr] = useState('base')
   const [draft, setDraft] = useState<Record<string, Record<string, number>>>({})
   const sla = useSlaBook()
@@ -109,220 +111,232 @@ export function StageBudgets() {
       </Assumption>
 
       <div className="mt-4.5 grid grid-cols-1 items-start gap-5 min-[1081px]:grid-cols-2">
-        <Card padded>
-          <Label>Share of the clock</Label>
-          <div className="mt-2.5 mb-3.5 mx-0">
-            <Select
-              style={{ width: '100%', maxWidth: 420 }}
-              label="Which products this split applies to"
-              value={pr}
-              onChange={setPr}
-              options={[
-                ['base', 'Default: products without their own split'] as const,
-                ...budget.over.map((o) => [o.pr, `${o.pr}: its own split`] as const),
-              ]}
-            />
-          </div>
+        <Card>
+          <CardHead title="Share of the clock" />
+          <CardBody>
+            <div className="mb-3.5">
+              <Select
+                style={{ width: '100%', maxWidth: 420 }}
+                label="Which products this split applies to"
+                value={pr}
+                onChange={setPr}
+                options={[
+                  ['base', 'Default: products without their own split'] as const,
+                  ...budget.over.map((o) => [o.pr, `${o.pr}: its own split`] as const),
+                ]}
+              />
+            </div>
 
-          {ASSIGN_STAGES.map((st, i) => (
-            <div key={st} className="sharerow">
-              <Field layout="bare" className="sh-n" label={stageName(st)}>
+            <div className="tf-stack" role="img" aria-label={`Share of the clock: ${ASSIGN_STAGES.map((st) => `${stageName(st)} ${r2(sh[st] ?? 0)}%`).join(', ')}`}>
+              {ASSIGN_STAGES.map((st) => (
+                <span key={st} style={{ flexGrow: sh[st] ?? 0, background: statusColour(STAGE_STATUS[st] ?? st, statuses) }} />
+              ))}
+            </div>
+
+            {ASSIGN_STAGES.map((st, i) => (
+              <div key={st} className="sharerow">
+                <Field layout="bare" className="sh-n" label={stageName(st)}>
+                  <Input
+                    field
+                    bare
+                    id={`${shareId}-${i}`}
+                    className="sh-r"
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={1}
+                    label={`${stageName(st)} share of the clock`}
+                    value={sh[st] ?? 0}
+                    onChange={(e) => setStage(st, e.target.value)}
+                  />
+                </Field>
+                <div className="sh-p">
+                  <Input
+                    mono
+                    type="number"
+                    min={0}
+                    max={100}
+                    suffix="%"
+                    style={{ width: 62 }}
+                    label={`${stageName(st)} share as a percentage`}
+                    value={sh[st] ?? 0}
+                    onChange={(e) => setStage(st, e.target.value)}
+                  />
+                </div>
+                <span className="font-mono tabular-nums sh-h">{hh(sliceOf(st))}</span>
+              </div>
+            ))}
+
+            <div className={ok ? 'tf-total tf-total--ok' : 'tf-total tf-total--bad'}>
+              {ok ? (
+                <>
+                  <span aria-hidden="true">✓</span> Adds up to {r2(tot)}%
+                </>
+              ) : (
+                <>
+                  <b>{`${diff > 0 ? `${diff}% unallocated` : `${Math.abs(diff)}% over`} · ${r2(tot)}%`}</b>
+                  <span>
+                    {diff > 0
+                      ? 'Unallocated time is time nobody owns, so the checkpoints will be looser than they look.'
+                      : 'The stages promise more time than the clock has, so some checkpoints fall past the deadline.'}
+                  </span>
+                </>
+              )}
+            </div>
+
+            {live && draft[pr] ? (
+              <Inline align={false} gap={8} className="mt-3">
+                <Btn size="sm" disabled={!ok} why="The stage shares do not add up to 100 yet." onClick={() => void saveSplit()}>
+                  Save split
+                </Btn>
+                <Btn variant="outline" size="sm" onClick={() => setDraft(({ [pr]: _gone, ...rest }) => rest)}>
+                  Discard
+                </Btn>
+                <span className="text-13 self-center">
+                  {ok ? 'Unsaved change' : 'The server only saves a split that adds up to 100%'}
+                </span>
+              </Inline>
+            ) : null}
+
+            <Field
+              label="Buffer held back at the end"
+              id="bufin"
+              style={{ marginTop: 16 }}
+            >
+              <Inline gap={9}>
                 <Input
                   field
-                  bare
-                  id={`${shareId}-${i}`}
-                  className="sh-r"
-                  type="range"
-                  min={0}
-                  max={100}
-                  step={1}
-                  label={`${stageName(st)} share of the clock`}
-                  value={sh[st] ?? 0}
-                  onChange={(e) => setStage(st, e.target.value)}
-                />
-              </Field>
-              <div className="sh-p">
-                <Input
                   mono
                   type="number"
                   min={0}
-                  max={100}
-                  style={{ width: 62 }}
-                  label={`${stageName(st)} share as a percentage`}
-                  value={sh[st] ?? 0}
-                  onChange={(e) => setStage(st, e.target.value)}
+                  max={50}
+                  style={{ width: 80 }}
+                  defaultValue={budget.buffer}
+                  key={`buf-${budget.buffer}`}
+                  onBlur={(e) => (live ? void saveBuffer(e.target.value) : refuse(setBuffer(me, e.target.value)))}
                 />
                 <span className="text-13">
-                  %
+                  % · {hh((24 * budget.buffer) / 100)} of slack on a 24h order
                 </span>
-              </div>
-              <span className="font-mono tabular-nums sh-h">{hh(sliceOf(st))}</span>
-            </div>
-          ))}
+              </Inline>
+            </Field>
 
-          {ok ? (
-            <p className="mt-3 flex items-baseline gap-1.5 text-13 font-semibold text-success-strong">
-              <span aria-hidden="true">✓</span> Adds up to {r2(tot)}%
-            </p>
-          ) : (
-            <Banner tone="warning" top={12} title={`${diff > 0 ? `${diff}% unallocated` : `${Math.abs(diff)}% over`} · ${r2(tot)}%`}>
-              {diff > 0
-                ? 'Unallocated time is time nobody owns, so the checkpoints will be looser than they look.'
-                : 'The stages promise more time than the clock has, so some checkpoints fall past the deadline.'}
-            </Banner>
-          )}
-
-          {live && draft[pr] ? (
-            <Inline align={false} gap={8} className="mt-3">
-              <Btn size="sm" disabled={!ok} why="The stage shares do not add up to 100 yet." onClick={() => void saveSplit()}>
-                Save split
-              </Btn>
-              <Btn variant="outline" size="sm" onClick={() => setDraft(({ [pr]: _gone, ...rest }) => rest)}>
-                Discard
-              </Btn>
-              <span className="text-13 self-center">
-                {ok ? 'Unsaved change' : 'The server only saves a split that adds up to 100%'}
-              </span>
-            </Inline>
-          ) : null}
-
-          <Field
-            label="Buffer held back at the end"
-            id="bufin"
-            style={{ marginTop: 16 }}
-          >
-            <Inline gap={9}>
-              <Input
-                field
-                mono
-                type="number"
-                min={0}
-                max={50}
-                style={{ width: 80 }}
-                defaultValue={budget.buffer}
-                key={`buf-${budget.buffer}`}
-                onBlur={(e) => (live ? void saveBuffer(e.target.value) : refuse(setBuffer(me, e.target.value)))}
-              />
-              <span className="text-13">
-                % · {hh((24 * budget.buffer) / 100)} of slack on a 24h order
-              </span>
-            </Inline>
-          </Field>
-
-          {pr === 'base' ? (
-            <Btn
-              variant="outline"
-              size="sm"
-              className="mt-3.5"
-              disabled={!spare.length} why="Every product already has its own split."
-              onClick={() => {
-                const [next] = spare
-                if (!next) return
-                if (live) return void giveOwn(next)
-                refuse(addOverride(me, next))
-                setPr(next)
-                toast({ title: 'Split added', rec: next, text: 'This product now has its own split.' })
-              }}
-            >
-              ＋ Give a product its own split
-            </Btn>
-          ) : (
-            <Inline align={false} gap={8} className="mt-3.5">
+            {pr === 'base' ? (
               <Btn
                 variant="outline"
                 size="sm"
+                className="mt-3.5"
+                disabled={!spare.length} why="Every product already has its own split."
                 onClick={() => {
-                  if (live) return void dropOwn()
-                  refuse(removeOverride(me, pr))
-                  setPr('base')
-                  toast({ title: 'Split removed', rec: pr, text: 'Falls back to the default split.' })
+                  const [next] = spare
+                  if (!next) return
+                  if (live) return void giveOwn(next)
+                  refuse(addOverride(me, next))
+                  setPr(next)
+                  toast({ title: 'Split added', rec: next, text: 'This product now has its own split.' })
                 }}
               >
-                Remove this override
+                ＋ Give a product its own split
               </Btn>
-              <span className="text-13 self-center">
-                {pr} orders would fall back to the default split
-              </span>
-            </Inline>
-          )}
+            ) : (
+              <Inline align={false} gap={8} className="mt-3.5">
+                <Btn
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    if (live) return void dropOwn()
+                    refuse(removeOverride(me, pr))
+                    setPr('base')
+                    toast({ title: 'Split removed', rec: pr, text: 'Falls back to the default split.' })
+                  }}
+                >
+                  Remove this override
+                </Btn>
+                <span className="text-13 self-center">
+                  {pr} orders would fall back to the default split
+                </span>
+              </Inline>
+            )}
+          </CardBody>
         </Card>
 
-        <Card padded>
-          <Label>What each department must hit</Label>
-          <Note margin="6px 0 12px">
-            From arrival, on a 24-hour promise{pr === 'base' ? '' : ` (${pr})`}.
-          </Note>
-          <MatrixTable label="Checkpoint each department must hit" min={340}>
-            <thead>
-              <tr>
-                <Th>Department</Th>
-                <Th num>Its slice</Th>
-                <Th num>Done by</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {cps.map((c) => (
-                <tr key={c.stage}>
-                  <td>
-                    <b>{stageName(c.stage)}</b>
-                  </td>
-                  <td className="text-right font-mono tabular-nums">{hh(c.hours)}</td>
-                  <td className="text-right font-semibold">{hh(c.by)}</td>
+        <Card>
+          <CardHead title="What each department must hit" />
+          <CardBody>
+            <Note margin="0 0 12px">
+              From arrival, on a 24-hour promise{pr === 'base' ? '' : ` (${pr})`}.
+            </Note>
+            <MatrixTable label="Checkpoint each department must hit" min={340}>
+              <thead>
+                <tr>
+                  <Th>Department</Th>
+                  <Th num>Its slice</Th>
+                  <Th num>Done by</Th>
                 </tr>
-              ))}
-              <tr>
-                <td>Buffer</td>
-                <td className="text-right font-mono tabular-nums">{hh((24 * budget.buffer) / 100)}</td>
-                <td className="bg-tone-brand-soft text-right font-semibold text-primary">24h</td>
-              </tr>
-            </tbody>
-          </MatrixTable>
-
-          <div className="mt-5">
-            <Label>The same split on other promises</Label>
-          </div>
-          <MatrixTable label="Checkpoints on other turnaround promises" min={340}>
-            <thead>
-              <tr>
-                <Th>Promise</Th>
-                {ASSIGN_STAGES.map((st) => (
-                  <Th key={st} num>
-                    {stageName(st)}
-                  </Th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {[4, 24, 48, 72].map((H) => {
-                const run = stageWindows(H, budget.buffer, sh)
-                return (
-                  <tr key={H}>
+              </thead>
+              <tbody>
+                {cps.map((c) => (
+                  <tr key={c.stage}>
                     <td>
-                      <b>{H}h</b>
-                      {H === 4 ? (
-                        <span className="text-xs">
-                          {' '}
-                          rush
-                        </span>
-                      ) : null}
+                      <b>{stageName(c.stage)}</b>
                     </td>
-                    {run.map((c) => (
-                      <td key={c.stage} className="text-right font-mono tabular-nums">
-                        {hh(c.by)}
-                      </td>
-                    ))}
+                    <td className="text-right font-mono tabular-nums">{hh(c.hours)}</td>
+                    <td className="text-right font-semibold">{hh(c.by)}</td>
                   </tr>
-                )
-              })}
-            </tbody>
-          </MatrixTable>
+                ))}
+                <tr>
+                  <td>Buffer</td>
+                  <td className="text-right font-mono tabular-nums">{hh((24 * budget.buffer) / 100)}</td>
+                  <td className="bg-tone-brand-soft text-right font-semibold text-primary">24h</td>
+                </tr>
+              </tbody>
+            </MatrixTable>
+
+            <div className="mt-5">
+              <Label>The same split on other promises</Label>
+            </div>
+            <MatrixTable label="Checkpoints on other turnaround promises" min={340}>
+              <thead>
+                <tr>
+                  <Th>Promise</Th>
+                  {ASSIGN_STAGES.map((st) => (
+                    <Th key={st} num>
+                      {stageName(st)}
+                    </Th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {[4, 24, 48, 72].map((H) => {
+                  const run = stageWindows(H, budget.buffer, sh)
+                  return (
+                    <tr key={H}>
+                      <td>
+                        <b>{H}h</b>
+                        {H === 4 ? (
+                          <span className="text-xs">
+                            {' '}
+                            rush
+                          </span>
+                        ) : null}
+                      </td>
+                      {run.map((c) => (
+                        <td key={c.stage} className="text-right font-mono tabular-nums">
+                          {hh(c.by)}
+                        </td>
+                      ))}
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </MatrixTable>
+          </CardBody>
         </Card>
       </div>
 
       <SectionHead>What this catches right now</SectionHead>
       <DataTable
         noun="orders"
-        numbered
         min={820}
         cols={[
           { l: 'Order', w: 150, f: 0 },
@@ -335,7 +349,7 @@ export function StageBudgets() {
           id: o.id,
           onClick: () => navigate({ to: '/orders/$orderId', params: { orderId: o.id } }),
           c: [
-            { v: o.id, mono: true },
+            { v: o.id, id: true },
             { v: o.cl, s: o.pr },
             { v: stageName(stage ?? '—') },
             {

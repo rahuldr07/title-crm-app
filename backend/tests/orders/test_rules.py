@@ -9,6 +9,7 @@ from titlecrm.core.refusal import Refusal, RefusalKind
 from titlecrm.modules.orders import rules
 from titlecrm.modules.orders.rules import (
     Change,
+    Mover,
     NewOrder,
     OrderState,
     Seen,
@@ -17,6 +18,7 @@ from titlecrm.modules.orders.rules import (
     Status,
     Tier,
     TierTerms,
+    WaitRule,
 )
 
 NOW = datetime(2026, 10, 7, 12, 0, tzinfo=UTC)
@@ -26,6 +28,7 @@ NO_TERMS = TierTerms(None, None, None)
 MAIN = ["search", "wip", "search_qc", "typing", "typing_qc", "rts", "upload"]
 EXCEPTIONS = ["doc_req", "hold", "fee_approval", "eff_date", "clarification"]
 QUIET = "quiet"
+NONE: frozenset[Stage] = frozenset()
 
 
 def statuses() -> tuple[Status, ...]:
@@ -514,33 +517,93 @@ def test_a_holder_moves_only_one_step_on_from_the_stage_they_hold() -> None:
     me, other = uuid7(), uuid7()
     known = statuses()
     at_wip = rules.OrderState("wip", None, None, NOW, 1)
-    assert rules.own_move(at_wip, known, "search_qc", me, me) is None
-    for to in ("search", "hold", "typing"):
-        refused = rules.own_move(at_wip, known, to, me, me)
+    assert (
+        rules.own_move(at_wip, known, (), Seen(at_wip.status, 1, "search_qc"), Mover(me, me, NONE))
+        is None
+    )
+    for to in ("search", "typing"):
+        refused = rules.own_move(at_wip, known, (), Seen(at_wip.status, 1, to), Mover(me, me, NONE))
         assert refused is not None
         assert refused.code == "orders.not_your_stage"
-    assert rules.own_move(at_wip, known, "search_qc", other, me) is not None
-    assert rules.own_move(at_wip, known, "search_qc", None, me) is not None
+    held = rules.own_move(at_wip, known, (), Seen(at_wip.status, 1, "hold"), Mover(me, me, NONE))
+    assert held is not None
+    assert held.code == "orders.wait_not_at_stage"
+    assert (
+        rules.own_move(
+            at_wip, known, (), Seen(at_wip.status, 1, "search_qc"), Mover(other, me, NONE)
+        )
+        is not None
+    )
+    assert (
+        rules.own_move(
+            at_wip, known, (), Seen(at_wip.status, 1, "search_qc"), Mover(None, me, NONE)
+        )
+        is not None
+    )
     on_hold = rules.OrderState("hold", "wip", NOW, NOW, 1)
-    assert rules.own_move(on_hold, known, "wip", me, me) is not None
+    assert (
+        rules.own_move(on_hold, known, (), Seen(on_hold.status, 1, "wip"), Mover(me, me, NONE))
+        is not None
+    )
 
 
 def test_a_holder_waiting_on_an_exception_is_told_which_status_holds_it_and_who_clears_it() -> None:
     me, other = uuid7(), uuid7()
     named = tuple(replace(s, name=s.code.replace("_", " ").title()) for s in statuses())
     on_hold = rules.OrderState("hold", "typing", NOW, NOW, 1, "ORD-00012")
-    refused = rules.own_move(on_hold, named, "typing", me, me)
+    refused = rules.own_move(
+        on_hold, named, (), Seen(on_hold.status, 1, "typing"), Mover(me, me, NONE)
+    )
     assert refused == Refusal(
         RefusalKind.CONFLICT,
         "orders.waiting_on_status",
         "ORD-00012 is on Hold, so Typing waits until a lead or an admin takes it off Hold.",
     )
-    unnamed = rules.own_move(on_hold, statuses(), "typing", me, me)
+    unnamed = rules.own_move(
+        on_hold, statuses(), (), Seen(on_hold.status, 1, "typing"), Mover(me, me, NONE)
+    )
     assert unnamed is not None
     assert unnamed.detail.startswith("ORD-00012 is on hold, so typing waits")
-    stranger = rules.own_move(on_hold, named, "typing", other, me)
+    stranger = rules.own_move(
+        on_hold, named, (), Seen(on_hold.status, 1, "typing"), Mover(other, me, NONE)
+    )
     assert stranger is not None
     assert (stranger.kind, stranger.code) == (RefusalKind.FORBIDDEN, "orders.not_your_stage")
+
+
+def test_a_qc_holder_sends_work_back_to_the_stage_it_checks_with_a_reason() -> None:
+    me, other = uuid7(), uuid7()
+    named = tuple(replace(s, name=s.code.replace("_", " ").title()) for s in statuses())
+    at_qc = rules.OrderState("typing_qc", None, None, NOW, 1)
+    back = Seen("typing_qc", 1, "typing", "Vesting deed date wrong, page 2")
+    assert rules.own_move(at_qc, named, (), back, Mover(me, me, NONE)) is None
+    assert rules.own_move(at_qc, named, (), replace(back, to="rts"), Mover(me, me, NONE)) is None
+    blank = rules.own_move(at_qc, named, (), replace(back, reason="  "), Mover(me, me, NONE))
+    assert blank == Refusal(
+        RefusalKind.INVALID, "orders.reason_required", "Sending work back to Typing needs a reason."
+    )
+    for to in ("search_qc", "search"):
+        refused = rules.own_move(at_qc, named, (), replace(back, to=to), Mover(me, me, NONE))
+        assert refused is not None
+        assert refused.code == "orders.not_your_stage"
+    held = rules.own_move(at_qc, named, (), replace(back, to="hold"), Mover(me, me, NONE))
+    assert held is not None
+    assert held.code == "orders.wait_not_at_stage"
+    stranger = rules.own_move(at_qc, named, (), back, Mover(other, me, NONE))
+    assert stranger is not None
+    assert stranger.code == "orders.not_your_stage"
+    at_search_qc = rules.OrderState("search_qc", None, None, NOW, 1)
+    for to in ("wip", "search"):
+        assert (
+            rules.own_move(at_search_qc, named, (), replace(back, to=to), Mover(me, me, NONE))
+            is None
+        )
+    at_typing = rules.OrderState("typing", None, None, NOW, 1)
+    refused = rules.own_move(
+        at_typing, named, (), replace(back, to="search_qc"), Mover(me, me, NONE)
+    )
+    assert refused is not None
+    assert refused.code == "orders.not_your_stage"
 
 
 def test_only_a_move_into_an_earlier_stage_goes_back() -> None:
@@ -552,3 +615,138 @@ def test_only_a_move_into_an_earlier_stage_goes_back() -> None:
     assert not rules.goes_back(known, "hold", "search")
     assert not rules.goes_back(known, "typing", "hold")
     assert not rules.goes_back(known, "typing", None)
+
+
+ME, OTHER = uuid7(), uuid7()
+S = STATUSES
+FIVE = ("hold", "doc_req", "clarification", "eff_date", "fee_approval")
+SEED_WAITS = tuple(
+    WaitRule(status, stage, "holder")
+    for stage in (Stage.SEARCH, Stage.SEARCH_QC)
+    for status in FIVE
+)
+S_RETIRED_HOLD = tuple(replace(s, retired=s.code == "hold") for s in S)
+
+
+def at(status: str) -> OrderState:
+    return state(status)
+
+
+def waiting(status: str, resume: str) -> OrderState:
+    return state(status, resume, NOW)
+
+
+def holder_is_me() -> Mover:
+    return Mover(ME, ME, NONE)
+
+
+def someone_else() -> Mover:
+    return Mover(OTHER, ME, NONE)
+
+
+def own(
+    found: OrderState,
+    to: str,
+    mover: Mover,
+    waits: tuple[WaitRule, ...] = SEED_WAITS,
+    known: tuple[Status, ...] = S,
+) -> Refusal | None:
+    return rules.own_move(
+        found, known, waits, seen(found.status, to, "Waiting on the client"), mover
+    )
+
+
+def code_of(found: Refusal | None) -> str | None:
+    return None if found is None else found.code
+
+
+def test_seed_waits_are_the_owners_ten_holder_cells() -> None:
+    assert len(SEED_WAITS) == 10
+    assert {w.stage for w in SEED_WAITS} == {Stage.SEARCH, Stage.SEARCH_QC}
+
+
+def test_search_holder_sets_any_of_the_five() -> None:
+    for status in FIVE:
+        assert own(at("search"), status, holder_is_me()) is None
+        assert own(at("wip"), status, holder_is_me()) is None
+
+
+def test_search_qc_holder_lifts_fee_approval() -> None:
+    assert own(waiting("fee_approval", "search_qc"), "search_qc", holder_is_me()) is None
+
+
+def test_holder_switches_doc_req_to_hold() -> None:
+    assert own(waiting("doc_req", "search"), "hold", holder_is_me()) is None
+
+
+def test_typing_holder_cannot_set_hold() -> None:
+    refused = own(at("typing"), "hold", holder_is_me())
+    assert refused == Refusal(
+        RefusalKind.FORBIDDEN,
+        "orders.wait_not_at_stage",
+        "hold cannot be set at Typing; a lead or an admin can set it.",
+    )
+
+
+def test_a_holder_cannot_switch_into_a_status_the_stage_does_not_allow() -> None:
+    only_hold = (
+        WaitRule("hold", Stage.SEARCH, "holder"),
+        WaitRule("doc_req", Stage.SEARCH, "holder"),
+    )
+    assert own(waiting("hold", "search"), "doc_req", holder_is_me(), only_hold) is None
+    assert code_of(own(waiting("hold", "search"), "eff_date", holder_is_me(), only_hold)) == (
+        "orders.wait_not_at_stage"
+    )
+    assert code_of(own(waiting("eff_date", "search"), "hold", holder_is_me(), only_hold)) == (
+        "orders.waiting_on_status"
+    )
+
+
+def test_department_cell_lets_a_worker_of_the_stage_set_it() -> None:
+    cell = (WaitRule("hold", Stage.TYPING, "department"),)
+    worker = Mover(OTHER, ME, frozenset({Stage.TYPING}))
+    assert own(at("typing"), "hold", worker, cell) is None
+    assert own(waiting("hold", "typing"), "typing", worker, cell) is None
+
+
+def test_a_department_that_only_sees_the_stage_cannot() -> None:
+    cell = (WaitRule("hold", Stage.TYPING, "department"),)
+    assert code_of(own(at("typing"), "hold", someone_else(), cell)) == "orders.wait_not_at_stage"
+    elsewhere = Mover(OTHER, ME, frozenset({Stage.SEARCH}))
+    assert code_of(own(at("typing"), "hold", elsewhere, cell)) == "orders.wait_not_at_stage"
+
+
+def test_lifting_a_retired_status_is_allowed() -> None:
+    on_hold = waiting("hold", "search")
+    assert own(on_hold, "search", holder_is_me(), known=S_RETIRED_HOLD) is None
+    lifted = change(rules.move(on_hold, S_RETIRED_HOLD, seen("hold", "search"), NOW))
+    assert (lifted.status, lifted.resume_status) == ("search", None)
+
+
+def test_a_retired_status_is_not_offered() -> None:
+    assert "hold" not in rules.allowed_targets(at("search"), S_RETIRED_HOLD)
+    assert "hold" in rules.allowed_targets(at("search"), S)
+
+
+def test_entering_a_retired_status_is_refused_lead_included() -> None:
+    refused = rules.move(at("search"), S_RETIRED_HOLD, seen(to="hold", reason="x"), NOW)
+    assert refused == Refusal(
+        RefusalKind.CONFLICT, "orders.status_retired", "hold is retired, so nobody can set it now."
+    )
+
+
+def test_non_holder_refused() -> None:
+    assert code_of(own(at("search"), "hold", someone_else())) == "orders.not_your_stage"
+    assert code_of(own(waiting("hold", "search"), "search", someone_else())) == (
+        "orders.not_your_stage"
+    )
+
+
+def test_a_search_holder_off_their_stage_waits_for_a_lead_when_the_stage_has_no_cell() -> None:
+    assert code_of(own(waiting("hold", "typing"), "typing", holder_is_me())) == (
+        "orders.waiting_on_status"
+    )
+
+
+def test_the_published_event_kinds_are_kinds_the_orders_record() -> None:
+    assert {kind.value for kind in rules.EventKind} <= {kind.value for kind in rules.Logged}

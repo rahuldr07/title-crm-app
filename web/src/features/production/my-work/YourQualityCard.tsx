@@ -7,6 +7,8 @@ import { Chip } from '@/shared/ui/Chip'
 import type { QcEntry } from '@/data/quality'
 import { fmtDate } from '@/shared/lib/format'
 import { Inline, Note } from '@/shared/ui/Layout'
+import { useWorkflow } from '@/domain/company/workflow'
+import { scoreWord } from '@/domain/quality/quality.map'
 
 export function YourQualityCard({
   showScores,
@@ -25,6 +27,7 @@ export function YourQualityCard({
   rangeLabel: string
   onAll: () => void
 }) {
+  const { scale } = useWorkflow()
   return (
     <Card padded>
       <Label>Quality, {rangeLabel.toLowerCase()}</Label>
@@ -69,7 +72,7 @@ export function YourQualityCard({
                     key={`${x.order}-${i}`}
                     icon={<span className="text-warning-strong text-base">⚑</span>}
                     title={<span className="text-13">{x.note}</span>}
-                    detail={`${x.crit} · ${x.order} · ${fmtDate(x.d)}`}
+                    detail={`${`${x.score} ${scoreWord(x.score, scale)}`.trim()} · ${x.order} · ${fmtDate(x.d)}`}
                   />
                 ))}
             </List>

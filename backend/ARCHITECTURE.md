@@ -557,6 +557,96 @@ search and filter on (number, client or person, period, total). A correction is 
 credit note, a supplementary payslip. The TypeScript lost exactly this property: a closed pay run
 read today's overtime rate, so editing the rate rewrote months already paid.
 
+### Workflow configuration
+
+Three company tables in `company`, which owns `order_statuses`; `orders` and `assignment` read them through
+`company/__init__.py` (`waiting_rules()`, `stage_access()`, both in pipeline order), and
+`GET /api/workflow` (`orders.view`) returns them with the waiting statuses. The five stages stay fixed: each table that
+names a stage carries the same five-value check as `order_stages`.
+
+| Table | Columns | Rule |
+| --- | --- | --- |
+| `waiting_rules` | `status_id` (FK `order_statuses`), `stage`, `who` (`holder` \| `department`) | Unique (tenant, status, stage); no row means leads only |
+| `stage_access` | `stage`, `department_id` (FK `departments`), `access` (`works` \| `sees`) | Unique (tenant, stage, department) |
+| `workflow_settings` | `version` (the editor's optimistic lock), `scale_words` (the five QC words) | One row per company; exactly five words |
+
+`order_statuses` gains `waiting_on` (`client` \| `county` \| `lead`, the form's default) and
+`retired_at`; a status is retired, never deleted. Migration 0063 seeds every company, and
+`install_workflow_defaults()` and `install_staff_defaults()` seed a new one: Search and Search QC
+holders may set and lift the five waiting statuses, the other stages none; each department works
+the stage with its code, and a QC department sees the stage it checks (`qc_of_department_id`); the
+words are Critical, Non critical, MIS, Average, Good. The assignment pool for a stage is the members
+of the departments that work it (`rules.Person.stages`); auto-placement, the stage's name and the
+self-review pairs follow the same rows (a department that works S and sees T pairs S with T). Only
+the department screens and the `pair_stage_access` trigger (migration 0067) read
+`qc_of_department_id`: creating a department with a pairing, or changing its pairing, replaces that
+department's `sees` rows with the stages the department it checks works, and bumps the version.
+`POST /api/workflow/change` (`settings.workflow.manage`, command `workflow.change`) saves the whole
+draft against `expected_version` (409 `workflow.version_changed`, nothing written) and replaces the
+rules and access rows; `company/rules.py` refuses a dropped status, a cell on a status that is not
+waiting, a stage no department works and repeated scale words, and an unknown department is 422.
+
+An order keeps the stages it started with; only the rules follow the live settings
+(`backend/decisions/configurable-workflow.md` W7). Today that is its five `order_stages` rows. When
+stages become editable (phase 5, spec `2026-11-18-configurable-workflow-design.md` section 8),
+`order_stages` takes a snapshot at creation of each stage's position, the stage it checks and its
+share, and every rule about an order's path reads those rows, never the live stage list; a retired
+stage stays on the orders that have it.
+
+QC rates a stage with one `score` (1 to 5) on `order_ratings` and `order_rating_revisions`; a
+score at or under `defect_threshold` is a defect. A rating sends `score` alone, stored in the three
+criteria too, or the three criteria, whose least is the score. Migration 0064 gave every older
+rating and revision the least of its three, so no defect flag or count moved; the criteria stay. A
+defect needs the note saying what was wrong, with the field and the page (422
+`quality.defect_needs_note`); a score above the line needs none.
+
+An order on a waiting status has one open `order_waits` row (`status_code`, `from_status_code`,
+`reason`, `waiting_on`, `started_at`, `set_by_id`; a partial unique index keeps one per order with
+`ended_at` null). Entering a wait opens a row, switching to another closes it and opens the next,
+leaving it (resume or cancel) closes it with `ended_by_id` and the move's note as `end_note`.
+`from_status_code` (`WaitOut.from_status`) is the main status the wait resumes to, the order's
+`resume_status_code`, also after a switch from one wait to another. `OrderOut.waiting` is the open
+row; a move's `waiting_on` overrides the status's default, and `waiting_on` on a move to a main
+status is 422 `orders.waiting_on_needs_wait`. A move that touches no wait (main to main) reads no
+row. Opening and closing a row adds a `wait_started` or `wait_ended` event beside the `moved` one.
+Migration 0065 opened a row for every order already waiting (`started_at` = `paused_at`, else
+`updated_at`; `set_by_id` only when the account exists), before the table took its audit trigger.
+A retired status is not offered and nobody enters it (409 `orders.status_retired`, leads
+included); an order on one is lifted as usual.
+
+The order page and list read what they show from the server (migration 0069):
+
+- Activity. `order_events` also records `note_added` (`note_id`, `visibility`), `charge_recorded`
+  (`cost_id`, `description`, `amount`, `kind`), `charge_removed` (migration 0070), `wait_started`
+  and `wait_ended` (`wait_id`, `status`, `resume_status`, `waiting_on` or `started_at`).
+  `OrderDetail.events` keeps the nine published kinds, because oasdiff counts a value added to a
+  response enum as breaking; `OrderDetail.activity` is every event with the actor's name and
+  `kind` as plain text, so a new kind is not a contract break. A `charge_recorded` entry carries
+  `removed: true` once its charge is gone. Charges are added and removed under a `FOR UPDATE` lock
+  on the order, and a draft holds its orders `FOR SHARE` before it reads their charges.
+- Names. `actor_name`, `author_name`, `assignee_name`, `finished_by_name`, `placed_by_name`,
+  `rated_name` and `rater_name` sit beside their account ids.
+- Rows. `OrderOut` carries `holder_id` and `holder_name` (the holder of the stage that owns the
+  status or the resume status), `holder_state` (the desk state, on the list and the page only),
+  `sent_back` (the last main-to-main move went back a stage into the status the order is on or
+  resumes to, so a wait and a resume keep it) and `charge_count`.
+  `GET /api/orders` takes `waiting` (on a waiting status or not) and `mine`: `now` (I hold the
+  stage that owns the status or resume status, unfinished), `later` (I hold an unfinished later
+  stage) or `finished` (I finished a stage); `now` and `later` leave out Sent and Canceled, and
+  `mine` without a signed-in person lists nothing.
+- Viewer. `OrderDetail.viewer` (on `GET /orders/{id}`) lists the move targets `rules.move` and,
+  without `orders.move`, `rules.own_move` allow, each with its kind and `needs_reason` (the status
+  needs one, or the move goes back a stage) and `needs_rating` (`missing_ratings` refuses it
+  without a rating, so the page sends `OrderMove.rating`; a target is left out when the viewer
+  cannot rate); `may_start` (`rules.work_refusal` and `orders.work`),
+  `may_note`, `may_rate` (`rules.rate` passes for a stage with a top score) and `may_add_charge`;
+  `refusals` holds the sentence for each action that is off.
+- Rate and pass. `OrderMove.rating` (`score`, `note`) rates the stage the current QC stage checks
+  in the move's transaction, under `quality.rate.own` and the rating rules, before the rating
+  check; off a QC stage it is 422 `orders.nothing_to_rate`.
+- Dashboard. `DashboardOut.waiting` counts the open waits on the orders the viewer sees and gives
+  the oldest `started_at`.
+
 ### Counters
 
 `next_number(ctx, kind)` takes the next value from one `tenant_counters` row with a single upsert
@@ -881,10 +971,12 @@ request never waits behind the nightly re-placement for longer than that.
   order (`staff_members.created_at, id`), so it is deterministic. A target of 0 never takes work
   from the engine; when the target filter is off or lifted (a hand placement, Assign all) it ranks
   last.
-- `visible_orders` shows holders of `orders.view.all` every order and everyone else only the orders where
-  they hold or finished a stage. Since migration 0061 (the owner's decision of 13 Nov 2026) the
+- `visible_orders` (async) shows holders of `orders.view.all` every order and everyone else the orders where
+  they hold or finished a stage, plus those whose status or resume status is a main status of a stage
+  their departments see (`stage_access`). Reports (`visible_order_ids`, async) count the same
+  orders the lists show. Since migration 0061 (the owner's decision of 13 Nov 2026) the
   Processor and QC templates, and so the built-in Staff role, hold `orders.view` at company scope:
-  staff follow every order read-only, with no fee, price build-up or costs, and still move, rate and
+  staff follow every order read-only, with no fee or price build-up, and still move, rate and
   note only their own stages. Seeing an order therefore grants no write on it: every write checks
   its own permission and reach. The past-due badge (`orders.past_due_count`) counts, for someone
   who moves only their own stages (`orders.move` at own scope), only the orders they work.
@@ -1157,6 +1249,14 @@ has to be allowed for the intake address.
   `permissions.accounts_reaching_all(ctx, 'orders.move')` (a department or company grant), and to
   every other holder of `orders.view` only for the late orders where they hold or finished a stage,
   so staff who see every order are not told about every breach.
+- Order alerts (`notifications.order_alert`, queued by `orders.move_order` with the order, the
+  `OrderAlert`, the move's time and the holder): a wait set by someone without `orders.move` (the
+  holder or the stage's department; Fee Approval included) goes to
+  `accounts_reaching_all(ctx, 'orders.move')`; a resume or a send back goes to the holder of the
+  stage the order lands on when someone else made the move. The job reads the `moved` event at that
+  time for the words, never tells the person who moved, and dedupes per order, alert and time.
+  They use the `order_breached` kind, relabelled "Orders that need you: past due, waiting or sent
+  back": a new kind would add a value to `NotificationOut.kind`, a breaking change.
 - An email is a frozen row in `outgoing_emails` (recipient, subject, rendered body) written by
   `notify` and queued as `notifications.send_email` in the same transaction. The job reads the row,
   sends outside any transaction under the key `notification-email/<row id>`, then stamps
@@ -1601,7 +1701,14 @@ Permissions:
   gains the member reads (`company.view`, `counties.view`, `departments.view`,
   `settings.workflow.view`); tests pin both differences. `orders.move.own` and `quality.rate.own`
   are the own scope of `orders.move` and `quality.rate`: the assignee of the stage that owns the
-  order's status moves it one step on, and the QC stage's assignee rates the stage it checks; a
+  order's status moves it one step on, the QC stage's assignee may also send it back to the stage it
+  checks with a reason (422 `orders.reason_required` without one), and rates that stage. The
+  waiting grid (`waiting_rules`) decides waits at the stage that owns the status, or the
+  `resume_status` while waiting: a `holder` cell lets the stage's assignee, a `department` cell
+  anyone in a department that works the stage, enter that status, lift it, or switch to another
+  status the stage allows them; otherwise 403 `orders.wait_not_at_stage` (or
+  `orders.not_your_stage` for someone with no part in the stage), and a holder who may not lift
+  gets 409 `orders.waiting_on_status`; a
   finished stage's worker is its assignee, else the mover. A wider scope holds the own key too.
 - The first admin of a company comes from provisioning: BE-12's platform-scope call that creates
   the first account also inserts its `role_members` row for the Owner role (primary), in the
@@ -1936,8 +2043,20 @@ version check as a move, and refuses Sent and Canceled; client, product, tier, c
 received time stay fixed because price, due date and placement are worked out from them. Each edit
 adds a `changed` event naming the fields. A note (`order_notes`) needs `orders.work` reaching the
 order: at own scope only on an order where the person holds or finished a stage, wider on any order
-they see (403 `orders.not_your_order` otherwise); only the author removes one. Costs (`order_costs`) need `pricing` to add, remove or see, and do not
-reach invoices yet. A move to Sent records `delivery_method` (email by default, or Qualia or
+they see (403 `orders.not_your_order` otherwise); only the author removes one. Charges (`order_costs`, `orders/charges.py`, migration 0066) show to
+everyone who reaches the order, amount and `billable` included (owner, 18 Nov 2026: a yes/no billed
+flag is not money); the fee and totals stay behind `orders.fees` as before. A charge is recorded by someone with
+`orders.charges` reaching the order (at own scope: holding the current stage, 403
+`orders.not_your_stage` otherwise) or with `orders.fees`; it has no limit, status or approval and
+never moves the order. Only `orders.fees` records one as not billable. The recorder or a fees holder
+removes one. Nobody adds or removes a charge on a Sent or Canceled order (422
+`orders.charges_closed`): a delivered order is the one invoices draft, and a reopen is refused while
+it is invoiced, so a charge never changes after it is billed. A billable charge becomes its own
+invoice line at cost when the order is drafted, read under a share lock; the line carries no
+`order_id`, because `invoice_lines` keeps one line per order for the fee, and names its charge in
+`cost_id` (unique, migration 0068), so a charge is billed once and a void frees it for the next
+draft. Charge lines stay out of `by_product`; the unbilled list (`charges`), the to-bill amounts and
+the billing glance count fee plus billable charges. A move to Sent records `delivery_method` (email by default, or Qualia or
 Titleflow); reopening clears it.
 
 A stage's holder says they are working it with `POST /orders/{id}/stages/{stage}/start` and stops
@@ -1960,8 +2079,7 @@ no table of its own.
 
 `GET /orders/desk` (`orders/desk.py`) is the work desk: who is working on what, today. It needs
 `orders.view`. Who is listed follows the role: everyone sees themselves; a member of a department
-that checks another (`departments.qc_of_department_id`, edited under Company › Departments) sees the
-members of the department it checks, with no extra permission; `assign.view` at department scope
+that sees a stage (`stage_access`, `sees`) follows the members of the departments that work it, with no extra permission; `assign.view` at department scope
 adds the viewer's own departments, and at company scope every department. `department_id` narrows
 to one of those (403 `orders.desk_not_yours` otherwise). Each person's state is
 `rules.desk_state()`: `working` with a mark, else `leave`, else `off` when not on the clock

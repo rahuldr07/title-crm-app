@@ -105,6 +105,7 @@ export function LeavePolicy() {
           }
         />
         <DataTable
+          mobile="cards"
           frame={false}
           noun="leave types"
           min={900}

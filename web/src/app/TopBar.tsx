@@ -90,7 +90,7 @@ export function TopBar({
     staffParent: !roster || can(roster),
     role: (id) => companyStore.get().roles.find((r) => r.id === id)?.n,
   })
-  const shown = drawer.offCanvas ? (crumbs.length === 1 ? crumbs : []) : crumbs.length > 1 ? crumbs : []
+  const shown = drawer.offCanvas ? crumbs.slice(-1) : crumbs.length > 1 ? crumbs : []
 
   return (
     <header className="tf-topbar">

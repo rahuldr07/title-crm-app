@@ -70,13 +70,16 @@ class InvoiceLine(CompanyRecord):
         ForeignKeyConstraint(["tenant_id", "invoice_id"], ["invoices.tenant_id", "invoices.id"]),
         ForeignKeyConstraint(["tenant_id", "order_id"], ["orders.tenant_id", "orders.id"]),
         UniqueConstraint("tenant_id", "order_id"),
+        ForeignKeyConstraint(["tenant_id", "cost_id"], ["order_costs.tenant_id", "order_costs.id"]),
         Index("ix_invoice_lines_tenant_id_invoice_id", "tenant_id", "invoice_id"),
+        Index("uq_invoice_lines_tenant_id_cost_id", "tenant_id", "cost_id", unique=True),
         CheckConstraint("quantity >= 1", name="quantity"),
         CheckConstraint("unit_amount >= 0 AND amount >= 0", name="amounts"),
     )
 
     invoice_id: Mapped[UUID]
     order_id: Mapped[UUID | None]
+    cost_id: Mapped[UUID | None]
     description: Mapped[str]
     quantity: Mapped[int] = mapped_column(server_default=text("1"))
     unit_amount: Mapped[Decimal]

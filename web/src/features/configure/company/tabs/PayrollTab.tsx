@@ -1,5 +1,5 @@
 import { Assumption, Banner, Empty } from '@/shared/ui/Banner'
-import { Card, Label } from '@/shared/ui/Card'
+import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { DetailRow } from '@/shared/ui/DetailList'
 import { LATEST_PAY_MONTH } from '@/domain/payroll/payruns'
 import { payTotals } from '@/domain/payroll/payroll'
@@ -10,6 +10,7 @@ import { setPayCfg, usePayCfg } from '@/domain/company/company'
 import { useSession } from '@/domain/auth/SessionProvider'
 import type { PayConfig } from '@/data/types'
 import { useDraft, type DraftState } from '@/shared/hooks/useDraft'
+import { Sections } from '@/shared/ui/Sections'
 import { DraftBar } from '@/shared/ui/DraftBar'
 import { useUi } from '@/shared/ui/UiProvider'
 import { Inline, Note } from '@/shared/ui/Layout'
@@ -22,6 +23,13 @@ import { usePayrollBook } from '@/domain/payroll/payrollBook'
 import { ServerPayrollSettings } from './ServerPayrollSettings'
 
 const WAGE_RULE = 50
+
+const SECTIONS = [
+  ['pay-salary', 'Salary structure'],
+  ['pay-statutory', 'Statutory'],
+  ['pay-levy', 'State levy'],
+  ['pay-produce', 'What it produces'],
+] as const
 
 type PayDraft = { [K in keyof PayConfig]: PayConfig[K] | string }
 
@@ -47,6 +55,7 @@ function Num({
   max?: number
 }) {
   const shown = draft.value[k]
+  const unit = suffix !== undefined && suffix.length <= 2
   return (
     <Field label={label} id={`pc-${k}`} hint={hint}>
       <Inline gap={8}>
@@ -58,14 +67,11 @@ function Num({
           min={min}
           max={max}
           style={{ width }}
+          {...(unit ? { suffix } : {})}
           value={String(shown)}
           onChange={(e) => draft.set(k, e.target.value === String(value) ? value : e.target.value)}
         />
-        {suffix ? (
-          <span className="text-13">
-            {suffix}
-          </span>
-        ) : null}
+        {suffix && !unit ? <span className="text-13">{suffix}</span> : null}
       </Inline>
     </Field>
   )
@@ -117,10 +123,10 @@ function PayrollSettings() {
         <b>Have your provider confirm TDS before anyone is paid on these figures.</b>
       </Assumption>
 
-      <div className="grid items-start gap-5 min-[1081px]:grid-cols-2">
-        <div>
-          <Card padded>
-            <Label>Salary structure</Label>
+      <Sections items={SECTIONS}>
+        <Card id="pay-salary">
+          <CardHead title="Salary structure" />
+          <CardBody>
             <Fields>
               <Num
                 k="basicPct"
@@ -147,26 +153,25 @@ function PayrollSettings() {
                 hint="Set aside monthly."
               />
             </Fields>
-          </Card>
+            {pay.basicPct < WAGE_RULE ? (
+              <Banner
+                tone="danger"
+                title={`Basic is below the ${WAGE_RULE}% the labour codes require`}
+                top={12}
+              >
+                PF and gratuity are understated. Raise it before the next run.
+              </Banner>
+            ) : (
+              <Banner tone="success" top={12}>
+                Basic at {pay.basicPct}% meets the {WAGE_RULE}% wage rule.
+              </Banner>
+            )}
+          </CardBody>
+        </Card>
 
-          {pay.basicPct < WAGE_RULE ? (
-            <Banner
-              tone="danger"
-              title={`Basic is below the ${WAGE_RULE}% the labour codes require`}
-              top={12}
-            >
-              PF and gratuity are understated. Raise it before the next run.
-            </Banner>
-          ) : (
-            <Banner tone="success" top={12}>
-              Basic at {pay.basicPct}% meets the {WAGE_RULE}% wage rule.
-            </Banner>
-          )}
-        </div>
-
-        <div>
-          <Card padded>
-            <Label>Statutory</Label>
+        <Card id="pay-statutory">
+          <CardHead title="Statutory" />
+          <CardBody>
             <Fields>
               <Num
                 k="pfPct"
@@ -190,7 +195,6 @@ function PayrollSettings() {
                 suffix="%"
                 draft={draft}
                 value={pay.esiPct}
-                
               />
               <Num
                 k="esiGrossLimit"
@@ -206,63 +210,63 @@ function PayrollSettings() {
                 suffix={`${pay.sym} a month`}
                 draft={draft}
                 value={pay.ptAmount}
-                
               />
             </Fields>
-          </Card>
-
-          <div className="mt-3">
-            <List>
-              <ListItem
-                title="Contribute PF on the full basic"
-                detail={`Not capped at ${inr(pay.pfWageCeiling)}: ${inr(t.erpf)} becomes about ${inr(pfOnFull)} a month.`}
-                right={
-                  <Switch
-                    label="Contribute PF on the full basic"
-                    checked={draft.value.pfOnFullBasic === true}
-                    onChange={(on) => draft.set('pfOnFullBasic', on === pay.pfOnFullBasic ? pay.pfOnFullBasic : on)}
-                  />
-                }
-              />
-            </List>
-          </div>
-        </div>
-      </div>
-
-      <div className="mt-4 grid items-start gap-5 min-[1081px]:grid-cols-2">
-        <Card padded>
-          <Label>Where the state levy applies</Label>
-          <Fields>
-            <Field label="Professional tax state">
-              <Select
-                field
-                id="pc-ptState"
-                value={String(draft.value.ptState)}
-                onChange={(v) => draft.set('ptState', v)}
-                options={stateOptions(String(draft.value.ptState))}
-              />
-            </Field>
-            <Num
-              k="payDay"
-              label="Salary credited on"
-              draft={draft}
-              value={pay.payDay}
-              width={90}
-              min={1}
-              max={28}
-              hint="Day of the following month."
-            />
-          </Fields>
+            <div className="mt-3">
+              <List>
+                <ListItem
+                  title="Contribute PF on the full basic"
+                  detail={`Not capped at ${inr(pay.pfWageCeiling)}: ${inr(t.erpf)} becomes about ${inr(pfOnFull)} a month.`}
+                  right={
+                    <Switch
+                      label="Contribute PF on the full basic"
+                      checked={draft.value.pfOnFullBasic === true}
+                      onChange={(on) => draft.set('pfOnFullBasic', on === pay.pfOnFullBasic ? pay.pfOnFullBasic : on)}
+                    />
+                  }
+                />
+              </List>
+            </div>
+          </CardBody>
         </Card>
 
-        <Card padded>
-          <Label>What the current settings produce</Label>
-          {produced.map(([label, value]) => (
-            <DetailRow key={label} label={label} value={<b className="font-mono tabular-nums">{inr(value)}</b>} />
-          ))}
-          <Note top={12}>Across {t.list.length} people, once saved.</Note>
+        <Card id="pay-levy">
+          <CardHead title="Where the state levy applies" />
+          <CardBody>
+            <Fields>
+              <Field label="Professional tax state">
+                <Select
+                  field
+                  id="pc-ptState"
+                  value={String(draft.value.ptState)}
+                  onChange={(v) => draft.set('ptState', v)}
+                  options={stateOptions(String(draft.value.ptState))}
+                />
+              </Field>
+              <Num
+                k="payDay"
+                label="Salary credited on"
+                draft={draft}
+                value={pay.payDay}
+                width={90}
+                min={1}
+                max={28}
+                hint="Day of the following month."
+              />
+            </Fields>
+          </CardBody>
         </Card>
-      </div>
+
+        <Card id="pay-produce">
+          <CardHead title="What the current settings produce" />
+          <CardBody>
+            {produced.map(([label, value]) => (
+              <DetailRow key={label} label={label} value={<b className="font-mono tabular-nums">{inr(value)}</b>} />
+            ))}
+            <Note top={12}>Across {t.list.length} people, once saved.</Note>
+          </CardBody>
+        </Card>
+      </Sections>
 
       <DraftBar drafts={[draft]} onSaved={() => toast({ title: 'Payroll settings saved' })} />
     </>

@@ -55,7 +55,7 @@ export function ClientStatement({ client: c }: { client: Client }) {
             id: o.i.id,
             c: [
               { v: `${o.i.id} · ${o.i.m}`, mono: true },
-              { v: fmtDate(o.due), mono: true, sort: +o.due },
+              { v: fmtDate(o.due), sort: +o.due },
               { v: o.late ? o.late : '—', mono: true, tone: o.late ? 'bad' : undefined, sort: o.late },
               { v: money(o.bal), mono: true, sort: o.bal },
             ],
@@ -79,7 +79,7 @@ export function ClientStatement({ client: c }: { client: Client }) {
           rows={s.lines.map((l) => ({
             id: l.key,
             c: [
-              { v: fmtDate(l.on), mono: true, sort: +l.on },
+              { v: fmtDate(l.on), sort: +l.on },
               { v: l.what },
               { v: l.charge ? money(l.charge) : '—', mono: true, sort: l.charge },
               { v: l.credit ? money(l.credit) : '—', mono: true, sort: l.credit },

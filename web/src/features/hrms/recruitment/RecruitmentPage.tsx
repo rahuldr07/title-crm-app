@@ -2,7 +2,7 @@ import { useStageName } from '@/domain/company/naming'
 import { useState } from 'react'
 import { useSearch } from '@tanstack/react-router'
 import { Btn, LinkButton, Pill } from '@/shared/ui/Button'
-import { Tabs } from '@/shared/ui/Tabs'
+import { TabPanel, Tabs } from '@/shared/ui/Tabs'
 import { HiringBoard } from './HiringBoard'
 import { Card } from '@/shared/ui/Card'
 import { PageHead } from '@/shared/ui/PageHead'
@@ -34,6 +34,8 @@ const dupesOf = (list: readonly Candidate[]) => {
 
 const BOARD_STAGES = HIRESTAGES.filter((st) => st !== 'Joined')
 type View = 'Pipeline' | 'Joined and out' | 'Open positions'
+
+const VIEWS: View[] = ['Pipeline', 'Joined and out', 'Open positions']
 
 function Recruitment() {
   const stageName = useStageName()
@@ -120,113 +122,115 @@ function Recruitment() {
   return (
     <>
       <PageHead
+        band
         title="Recruitment"
         sub={`${seats} position${seats === 1 ? '' : 's'} open across ${openings.length} role${
           openings.length === 1 ? '' : 's'
         } · ${shown.length} ${shown.length === 1 ? 'person' : 'people'} in the pipeline`}
         actions={
           <>
-            <Btn variant="outline" onClick={raise}>＋ New opening</Btn>
-            <Btn onClick={apply} disabled={!openings.length} why="Raise an opening first; a candidate applies to one.">＋ Candidate</Btn>
+              <Btn variant="outline" onClick={raise}>＋ New opening</Btn>
+              <Btn onClick={apply} disabled={!openings.length} why="Raise an opening first; a candidate applies to one.">＋ Candidate</Btn>
           </>
         }
+        tabs={<Tabs id="hiring" tabs={[['Pipeline', shown.length || null], ['Joined and out', closed.length || null], ['Open positions', openings.length || null]] as [View, number | null][]} value={tab} onChange={setTabView} />}
       />
 
-      <Tabs tabs={[['Pipeline', shown.length || null], ['Joined and out', closed.length || null], ['Open positions', openings.length || null]]} value={tab} onChange={setTabView}>
-      {tab === 'Pipeline' ? (
-        <>
-        {roles}
-        {shown.length ? (
-          <HiringBoard
-            fill={false}
-            label="Candidates by stage"
-            columns={BOARD_STAGES.map((st) => ({ key: st, label: st, empty: st === 'Applied' ? 'Nobody new.' : `Nobody at ${st}.` }))}
-            items={oldestFirst(shown, moved)}
-            idOf={(c) => c.id}
-            columnOf={(c) => c.stage}
-            nameOf={(c) => c.n}
-            canMove={stageMoveRefusal}
-            onMove={onMove}
-            renderCard={(c) => {
-              const times = timesOf(c)
-              return (
-                <>
-                  <LinkButton className="justify-start text-left font-bold" label={`Open ${c.n}, ${c.exp} yr${c.exp === 1 ? '' : 's'} · ${c.src}`} onClick={() => openCandidate(c)}>
-                    {c.n}
-                  </LinkButton>
-                  <span className="text-13">
-                    {c.exp} yr{c.exp === 1 ? '' : 's'} · {c.src}
-                  </span>
-                  <span className="text-13">{inStage(c, moved)}</span>
-                  {times > 1 ? <span className="text-13 text-warning-strong">Possible duplicate ({times})</span> : c.note ? <span className="text-13">{c.note}</span> : null}
-                </>
-              )
-            }}
-          />
-        ) : (
-          <Card padded>
-            <Note size="body" margin={0}>
-              {forRole.length ? 'Nobody left in the pipeline for this role. See Joined and out.' : 'Nobody has applied yet.'}
-            </Note>
-          </Card>
-        )}
-        </>
-      ) : tab === 'Joined and out' ? (
-        <>
-        {roles}
-        {closed.length ? (
-          <List>
-            {closed.map((c) => (
-              <ListItem
-                key={c.id}
-                onClick={() => openCandidate(c)}
-                icon={<Chip kind={c.staff ? 'v' : c.out?.k === 'rejected' ? 'd' : 'n'}>{outcomeOf(c)}</Chip>}
-                title={c.n}
-                detail={c.out ? `${c.out.why} · left at ${c.stage} · ${c.out.by}, ${fmtDate(c.out.at)}` : `${c.exp} yr${c.exp === 1 ? '' : 's'} · ${c.src}`}
+      <TabPanel id="hiring" index={VIEWS.indexOf(tab)}>
+        {tab === 'Pipeline' ? (
+          <>
+            {roles}
+            {shown.length ? (
+              <HiringBoard
+                fill={false}
+                label="Candidates by stage"
+                columns={BOARD_STAGES.map((st) => ({ key: st, label: st, empty: st === 'Applied' ? 'Nobody new.' : `Nobody at ${st}.` }))}
+                items={oldestFirst(shown, moved)}
+                idOf={(c) => c.id}
+                columnOf={(c) => c.stage}
+                nameOf={(c) => c.n}
+                canMove={stageMoveRefusal}
+                onMove={onMove}
+                renderCard={(c) => {
+                  const times = timesOf(c)
+                  return (
+                    <>
+                      <LinkButton className="justify-start text-left font-bold" label={`Open ${c.n}, ${c.exp} yr${c.exp === 1 ? '' : 's'} · ${c.src}`} onClick={() => openCandidate(c)}>
+                        {c.n}
+                      </LinkButton>
+                      <span className="text-13">
+                        {c.exp} yr{c.exp === 1 ? '' : 's'} · {c.src}
+                      </span>
+                      <span className="text-13">{inStage(c, moved)}</span>
+                      {times > 1 ? <span className="text-13 text-warning-strong">Possible duplicate ({times})</span> : c.note ? <span className="text-13">{c.note}</span> : null}
+                    </>
+                  )
+                }}
               />
-            ))}
-          </List>
+            ) : (
+              <Card padded>
+                <Note size="body" margin={0}>
+                  {forRole.length ? 'Nobody left in the pipeline for this role. See Joined and out.' : 'Nobody has applied yet.'}
+                </Note>
+              </Card>
+            )}
+          </>
+        ) : tab === 'Joined and out' ? (
+          <>
+            {roles}
+            {closed.length ? (
+              <List>
+                {closed.map((c) => (
+                  <ListItem
+                    key={c.id}
+                    onClick={() => openCandidate(c)}
+                    icon={<Chip kind={c.staff ? 'v' : c.out?.k === 'rejected' ? 'd' : 'n'}>{outcomeOf(c)}</Chip>}
+                    title={c.n}
+                    detail={c.out ? `${c.out.why} · left at ${c.stage} · ${c.out.by}, ${fmtDate(c.out.at)}` : `${c.exp} yr${c.exp === 1 ? '' : 's'} · ${c.src}`}
+                  />
+                ))}
+              </List>
+            ) : (
+              <Card padded>
+                <Note size="body" margin={0}>Nobody has joined or left the pipeline yet. Open a card on the board to reject, mark withdrawn or move someone back.</Note>
+              </Card>
+            )}
+          </>
         ) : (
-          <Card padded>
-            <Note size="body" margin={0}>Nobody has joined or left the pipeline yet. Open a card on the board to reject, mark withdrawn or move someone back.</Note>
-          </Card>
-        )}
-        </>
-      ) : (
-      <List>
-        {openings.map((o) => {
-          const mine = candidates.filter((c) => c.job === o.id)
-          const atOffer = mine.filter((c) => c.stage === 'Offer' || c.stage === 'Verification').length
-          return (
-            <ListItem
-              key={o.id}
-              onClick={() => {
-                setJob(o.id)
-                setTabView('Pipeline')
-              }}
-              icon={<span className="font-bold text-primary text-13 whitespace-nowrap">{o.n - freeSeats(o, candidates)} of {o.n} filled</span>}
-              title={o.title}
-              detail={
-                <>
-                  <span className="block">
-                    {stageName(o.dep)} · {o.type} · opened {fmtDate(o.open)} by {o.by}
+        <List>
+          {openings.map((o) => {
+            const mine = candidates.filter((c) => c.job === o.id)
+            const atOffer = mine.filter((c) => c.stage === 'Offer' || c.stage === 'Verification').length
+            return (
+              <ListItem
+                key={o.id}
+                onClick={() => {
+                  setJob(o.id)
+                  setTabView('Pipeline')
+                }}
+                icon={<span className="font-bold text-primary text-13 whitespace-nowrap">{o.n - freeSeats(o, candidates)} of {o.n} filled</span>}
+                title={o.title}
+                detail={
+                  <>
+                    <span className="block">
+                      {stageName(o.dep)} · {o.type} · opened {fmtDate(o.open)} by {o.by}
+                    </span>
+                    <span className="block">{o.why}</span>
+                  </>
+                }
+                right={
+                  <span className="text-13">
+                    {mine.length} in pipeline
+                    <br />
+                    {atOffer} at offer
                   </span>
-                  <span className="block">{o.why}</span>
-                </>
-              }
-              right={
-                <span className="text-13">
-                  {mine.length} in pipeline
-                  <br />
-                  {atOffer} at offer
-                </span>
-              }
-            />
-          )
-        })}
-      </List>
-      )}
-      </Tabs>
+                }
+              />
+            )
+          })}
+        </List>
+        )}
+      </TabPanel>
     </>
   )
 }

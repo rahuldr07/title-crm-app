@@ -38,13 +38,17 @@ export interface Owner {
   name: string | null
   title: string
   conflict?: boolean
+  now?: boolean
   onOpen?: (() => void) | undefined
 }
 
 export function Owners({ stages }: { stages: Owner[] }) {
+  const held = stages.filter((s) => s.name)
+  const open = stages.filter((s) => !s.name)
+  const waiting = open.some((s) => s.now) || !held.length
   return (
     <span className="tf-owners">
-      {stages.map((s) => (
+      {held.map((s) => (
         <Avatar
           key={s.title}
           small
@@ -61,6 +65,11 @@ export function Owners({ stages }: { stages: Owner[] }) {
           }
         />
       ))}
+      {waiting && open.length ? (
+        <span className="tf-owners__none" title={open.map((s) => s.title).join('\n')}>
+          Unassigned
+        </span>
+      ) : null}
     </span>
   )
 }

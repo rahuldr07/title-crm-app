@@ -3,7 +3,7 @@ import { useGo } from '@/shared/hooks/useGo'
 import { Btn } from '@/shared/ui/Button'
 import { NotFoundRecord } from '@/shared/ui/NotFoundRecord'
 import { PageHead } from '@/shared/ui/PageHead'
-import { Tabs } from '@/shared/ui/Tabs'
+import { TabPanel, Tabs } from '@/shared/ui/Tabs'
 import { useBudgetHelp } from '@/shared/hooks/useBudgetHelp'
 import { useStaffEditor } from '@/shared/editors/useStaffEditor'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -120,6 +120,7 @@ function PersonDetail({ personId }: { personId: string }) {
   return (
     <>
       <PageHead
+        band
         parent={parent}
         title={person.n}
         actions={
@@ -142,6 +143,7 @@ function PersonDetail({ personId }: { personId: string }) {
             {edit ? <Btn onClick={edit}>Edit details</Btn> : null}
           </>
         }
+        tabs={<Tabs id="person" tabs={[...TABS]} value={tab} onChange={setTab} />}
       />
 
       <PersonHead
@@ -153,8 +155,7 @@ function PersonDetail({ personId }: { personId: string }) {
       />
 
       <div className="mt-4">
-        <Tabs tabs={[...TABS]} value={tab} onChange={setTab}>
-
+        <TabPanel id="person" index={TABS.indexOf(tab)}>
           {tab === 'Overview' ? (
             <PersonOverview
               person={person}
@@ -212,7 +213,7 @@ function PersonDetail({ personId }: { personId: string }) {
           {tab === 'Access' ? (
             <PersonAccessTab person={person} role={role} perms={perms} dis={dis} onEdit={edit} onRoles={access.edit ? toRoles : undefined} />
           ) : null}
-        </Tabs>
+        </TabPanel>
       </div>
     </>
   )

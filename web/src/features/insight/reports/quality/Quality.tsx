@@ -13,7 +13,9 @@ import { useReportExport } from '@/features/insight/reports/reportExport'
 import { FocusKpis } from '@/features/insight/reports/FocusKpis'
 import { inRange, resolveRange, type RangeState } from '@/shared/lib/range'
 import { median } from '@/shared/lib/stats'
-import { averageText, ratedPeople, stageWorkOf } from '@/domain/quality/quality'
+import { ratedPeople, stageWorkOf } from '@/domain/quality/quality'
+import { scoreText } from '@/domain/quality/quality.map'
+import { useWorkflow } from '@/domain/company/workflow'
 import { standing } from '@/domain/quality/standing'
 import { ServerQuality } from './ServerQuality'
 import { useOrderBook } from '@/domain/orders/orderBook'
@@ -89,6 +91,7 @@ function Scores({
   const everyone = useStaff()
   const navigate = useGo()
   const stageName = useStageName()
+  const { scale } = useWorkflow()
   const [focus, setFocus] = useState('all')
   const [person, setPerson] = useState<string | null>(null)
 
@@ -209,7 +212,7 @@ function Scores({
           {
             key: 'spread',
             title: 'Average score',
-            value: <span className={evenScores ? 'text-warning-strong' : ''}>{averageText(overall)}</span>,
+            value: <span className={evenScores ? 'text-warning-strong' : ''}>{scoreText(overall, scale)}</span>,
             detail: evenScores ? 'no spread' : `${spread} distinct levels`,
             count: rows.length,
           },
@@ -218,7 +221,7 @@ function Scores({
             title: 'Defects logged',
             value: defects.length,
             tone: defects.length ? 'bad' : undefined,
-            detail: 'a 3 or below on any criterion',
+            detail: 'a score of 3 or below',
             count: defects.length,
           },
         ]}
@@ -250,7 +253,7 @@ function Scores({
               { l: 'Staff', w: 190, f: 0 },
               { l: 'Rated', w: 80, f: 0, num: true },
               { l: 'Defects', w: 90, f: 0, num: true },
-              { l: 'Quality', w: 90, f: 0, num: true },
+              { l: 'Score', w: 130, f: 0, num: true },
               { l: 'Stages', w: 90, f: 0, num: true },
               { l: 'On budget', w: 120, f: 0, num: true },
               { l: 'vs budget', w: 110, f: 0, num: true },
@@ -280,7 +283,7 @@ function Scores({
                   },
                   { v: p.c, mono: true },
                   { v: p.def || '—', mono: true, tone: p.def ? 'warn' : undefined, sort: p.def },
-                  { v: p.o.toFixed(2), mono: true, sort: p.o },
+                  { v: scoreText(p.o, scale), mono: true, sort: p.o },
                   { v: t ? t.c : '—', mono: true, sort: t?.c },
                   {
                     v: t ? `${t.onBudget}%` : '—',
@@ -298,7 +301,7 @@ function Scores({
               <b key="n">Everyone</b>,
               rows.length,
               defects.length,
-              averageText(overall),
+              scoreText(overall, scale),
               stageTotal,
               stageTotal ? `${Math.round(((stageTotal - twp.reduce((a, x) => a + x.over, 0)) / stageTotal) * 100)}%` : '—',
               ratioText(median(twp.map((x) => x.ratio))),

@@ -115,6 +115,7 @@ function NewLead() {
   return (
     <>
       <PageHead
+        band
         parent={{ to: '/leads', label: 'Leads' }}
         title="Add a lead"
       />

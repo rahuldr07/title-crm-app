@@ -56,6 +56,7 @@ function NewLoan() {
   return (
     <>
       <PageHead
+        band
         parent={{ to: '/loans', label: 'Loans & advances' }}
         title="New request"
       />

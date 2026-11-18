@@ -12,6 +12,7 @@ import { NotFound } from './NotFound'
 import { RoutePending } from './RoutePending'
 import { useDateFormat } from '@/shared/hooks/useDateFormat'
 import { safeNext } from '@/shared/lib/nextPath'
+import { LookContext } from '@/shared/ui/look'
 
 const rootRoute = createRootRoute({
   component: AppShell,
@@ -21,10 +22,19 @@ const rootRoute = createRootRoute({
 
 type Load = Parameters<typeof lazyRouteComponent>[0]
 
-function page(load: Load) {
+function page(load: Load, look?: 'classic') {
   const Screen = lazyRouteComponent(load)
   function Page() {
     useDateFormat()
+    if (look) {
+      return (
+        <LookContext.Provider value={look}>
+          <div data-look={look} className="contents">
+            <Screen />
+          </div>
+        </LookContext.Provider>
+      )
+    }
     return <Screen />
   }
   const { preload } = Screen
@@ -66,6 +76,13 @@ const routeTree = rootRoute.addChildren([
     component: page(() => import('@/features/production/orders/detail/OrderDetailPage')),
   }),
   screen('/mywork', () => import('@/features/production/my-work/MyWorkPage')),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/team',
+    validateSearch: (s: Record<string, unknown>): { view?: string } =>
+      typeof s.view === 'string' ? { view: s.view } : {},
+    component: page(() => import('@/features/production/assignment/TeamPage')),
+  }),
   screen('/mypay', () => import('@/features/hrms/payslips/MyPayslipsPage')),
   screen('/myperf', () => import('@/features/production/my-performance/MyPerformancePage')),
   createRoute({
@@ -73,6 +90,9 @@ const routeTree = rootRoute.addChildren([
     path: '/assign',
     validateSearch: (s: Record<string, unknown>): { tab?: string } =>
       typeof s.tab === 'string' ? { tab: s.tab } : {},
+    beforeLoad: ({ search }) => {
+      if (search.tab === 'Desk') throw redirect({ to: '/team' })
+    },
     component: page(() => import('@/features/production/assignment/AssignmentPage')),
   }),
   screen('/intake', () => import('@/features/production/intake/IntakePage')),
@@ -83,7 +103,7 @@ const routeTree = rootRoute.addChildren([
       ...(typeof s.order === 'string' ? { order: s.order } : {}),
       ...(typeof s.tab === 'string' ? { tab: s.tab } : {}),
     }),
-    component: page(() => import('@/features/production/commitment/CommitmentReportPage')),
+    component: page(() => import('@/features/production/commitment/CommitmentReportPage'), 'classic'),
   }),
 
   createRoute({

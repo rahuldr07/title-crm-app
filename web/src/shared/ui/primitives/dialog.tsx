@@ -1,6 +1,7 @@
 import type { ComponentProps } from 'react'
 import { Dialog as DialogPrimitive } from 'radix-ui'
 import { cn } from '@/shared/lib/cn'
+import { useLook } from '@/shared/ui/look'
 
 export const Dialog = DialogPrimitive.Root
 
@@ -19,10 +20,11 @@ export function DialogContent({
   size = 'md',
   ...props
 }: ComponentProps<typeof DialogPrimitive.Content> & { size?: keyof typeof WIDTH }) {
+  const look = useLook()
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className="tf-scrim">
-        <DialogPrimitive.Content className={cn('tf-dialog outline-none', WIDTH[size], className)} {...props} />
+        <DialogPrimitive.Content data-look={look} className={cn('tf-dialog outline-none', WIDTH[size], className)} {...props} />
       </DialogPrimitive.Overlay>
     </DialogPrimitive.Portal>
   )

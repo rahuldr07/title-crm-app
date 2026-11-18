@@ -5,7 +5,7 @@ import { Btn } from './Button'
 import { blockedBy } from '@/shared/lib/buttonProps'
 import { useUi } from './UiProvider'
 
-export function DraftBar({ drafts, onSaved }: { drafts: DraftHandle[]; onSaved?: () => void }) {
+export function DraftBar({ drafts, onSaved, busy = false }: { drafts: DraftHandle[]; onSaved?: () => void; busy?: boolean }) {
   const { confirmLeave } = useUi()
   const count = drafts.reduce((n, d) => n + d.count, 0)
   const fault = drafts.find((d) => d.fault)?.fault ?? null
@@ -26,10 +26,10 @@ export function DraftBar({ drafts, onSaved }: { drafts: DraftHandle[]; onSaved?:
             {fault ? <span role="alert" className="text-13">{fault}</span> : null}
           </span>
           <span className="flex gap-2">
-            <Btn variant="inverse" size="sm" onClick={() => drafts.forEach((d) => d.discard())}>
+            <Btn variant="inverse" size="sm" onClick={() => drafts.forEach((d) => d.discard())} {...blockedBy(busy && 'The changes are being saved.')}>
               Discard
             </Btn>
-            <Btn size="sm" onClick={save} {...blockedBy(!count && 'Nothing to save yet.')}>
+            <Btn size="sm" onClick={save} busy={busy} {...blockedBy(!count && 'Nothing to save yet.')}>
               Save changes
             </Btn>
           </span>
