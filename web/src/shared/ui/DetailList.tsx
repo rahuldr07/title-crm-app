@@ -74,8 +74,8 @@ export function DetailRow({
         ...(last ? {} : { borderBottom: '1px solid var(--border)' }),
       }}
     >
-      <span className={labelClass}>{label}</span>
-      <span style={{ textAlign: 'right', fontWeight: 600 }}>{value}</span>
+      <span className={labelClass ?? 'text-ink2'}>{label}</span>
+      <span style={{ textAlign: 'right', fontWeight: 'var(--weight-semibold)' }}>{value}</span>
     </div>
   )
 }

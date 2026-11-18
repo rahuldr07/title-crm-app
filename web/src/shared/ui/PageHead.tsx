@@ -42,7 +42,7 @@ export function PageHead({
     <Root className={band ? (tabs ? 'tf-pagehead tf-pagehead--band tf-pagehead--tabs' : 'tf-pagehead tf-pagehead--band') : 'tf-pagehead'}>
       <div className="tf-pagehead__main">
         {parent ? (
-          <Parent to={parent.to} search={parent.search} className={band ? 'not-in-data-[look=classic]:text-(--hero-mark) not-in-data-[look=classic]:hover:text-(--hero-foreground)' : undefined}>
+          <Parent to={parent.to} search={parent.search}>
             {parent.label}
           </Parent>
         ) : null}

@@ -5,6 +5,8 @@ export function Avatar({
   name,
   conflict,
   small,
+  big,
+  state,
   title,
   onClick,
   style,
@@ -12,23 +14,25 @@ export function Avatar({
   name?: string | null
   conflict?: boolean
   small?: boolean
+  big?: boolean
+  state?: 'in' | 'break' | 'off' | undefined
   title?: string | undefined
   onClick?: ((e: React.MouseEvent) => void) | undefined
   style?: CSSProperties
 }) {
-  const cls = `tf-avatar${small ? ' tf-avatar--sm' : ''}${name ? ' tf-avatar--brand' : ' tf-avatar--empty'}${conflict ? ' tf-avatar--conflict' : ''}`
+  const cls = `tf-avatar${small ? ' tf-avatar--sm' : big ? ' tf-avatar--lg' : ''}${name ? ' tf-avatar--brand' : ' tf-avatar--empty'}${conflict ? ' tf-avatar--conflict' : ''}`
   const text = name ? initials(name) : '·'
   const label = title ?? name ?? 'Unassigned'
   const unnamed = name ? {} : { 'aria-label': label }
   if (onClick) {
     return (
-      <button type="button" className={cls} title={label} {...unnamed} onClick={onClick} style={style}>
+      <button type="button" className={cls} data-state={state} title={label} {...unnamed} onClick={onClick} style={style}>
         {text}
       </button>
     )
   }
   return (
-    <span className={cls} title={label} style={style} {...(name ? {} : { role: 'img', ...unnamed })}>
+    <span className={cls} data-state={state} title={label} style={style} {...(name ? {} : { role: 'img', ...unnamed })}>
       {text}
     </span>
   )

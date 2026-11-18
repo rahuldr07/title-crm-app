@@ -7,6 +7,7 @@ const Fold = createContext<{ open: boolean; toggle: () => void } | null>(null)
 export function Card({
   children,
   padded,
+  outline,
   collapsible,
   defaultOpen = true,
   className,
@@ -16,6 +17,7 @@ export function Card({
 }: Space & {
   children: ReactNode
   padded?: boolean
+  outline?: boolean
   collapsible?: boolean
   defaultOpen?: boolean
   className?: string
@@ -24,7 +26,7 @@ export function Card({
 }) {
   const [open, setOpen] = useState(defaultOpen)
   return (
-    <div id={id} data-folded={collapsible && !open ? '' : undefined} className={cn('tf-panel', padded && 'tf-panel--pad', className)} style={spaced(sectionGap(s), style)}>
+    <div id={id} data-folded={collapsible && !open ? '' : undefined} className={cn('tf-panel', padded && 'tf-panel--pad', outline && 'tf-panel--outline', className)} style={spaced(sectionGap(s), style)}>
       <Fold value={collapsible ? { open, toggle: () => setOpen(!open) } : null}>{children}</Fold>
     </div>
   )

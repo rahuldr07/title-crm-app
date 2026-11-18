@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 export function List({ children, bare }: { children: ReactNode; bare?: boolean }) {
-  return <div className={bare ? 'tf-list rounded-none border-0' : 'tf-list'}>{children}</div>
+  return <div className={bare ? 'tf-list tf-list--bare rounded-none border-0' : 'tf-list'}>{children}</div>
 }
 
 export function ListItem({

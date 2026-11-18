@@ -1,4 +1,4 @@
-import { Children, type CSSProperties, type ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { Glyph } from './IntentIcon'
 import { Tip } from './Tip'
 import { cx, toneText } from './style'
@@ -42,29 +42,10 @@ export type KpiIcon = keyof typeof ICONS
 
 const drawn = (icon: string) => (icon in ICONS ? <Glyph>{ICONS[icon as KpiIcon]}</Glyph> : icon)
 
-const ODD = 'tf-kpis--odd [&>*:last-child]:col-span-2'
-
-const GRID = [
-  'grid-cols-1',
-  'grid-cols-1',
-  'grid-cols-2',
-  `grid-cols-2 ${ODD} @2xl:grid-cols-3 @2xl:[&>*:last-child]:col-span-1`,
-  'grid-cols-2 @3xl:grid-cols-4',
-  `grid-cols-2 ${ODD} @2xl:grid-cols-3 @2xl:[&>*:last-child]:col-span-1 @4xl:grid-cols-5`,
-  'grid-cols-2 @2xl:grid-cols-3',
-] as const
-
-export function Kpis({ children, style, strip, label = 'Figures' }: { children: ReactNode; style?: CSSProperties; strip?: boolean; label?: string }) {
-  const n = Children.toArray(children).length
+export function Kpis({ children, style, label }: { children: ReactNode; style?: CSSProperties; strip?: boolean; label?: string }) {
   return (
-    <div className="@container/kpis">
-      <div
-        className={strip ? 'tf-kpis--strip grid grid-flow-col' : `grid gap-3 ${GRID[n] ?? 'grid-cols-2 @3xl:grid-cols-4'}`}
-        style={style}
-        {...(strip ? { tabIndex: 0, role: 'region', 'aria-label': label } : {})}
-      >
-        {children}
-      </div>
+    <div className="tf-kpis" style={style} {...(label ? { role: 'group', 'aria-label': label } : {})}>
+      {children}
     </div>
   )
 }
@@ -94,6 +75,7 @@ export function Kpi({
   onClick?: (() => void) | undefined
   pressed?: boolean
 }) {
+  const shown = valueTone ?? tone
   const body = (
     <>
       <span className="tf-metric__label">
@@ -101,7 +83,7 @@ export function Kpi({
         {icon ? <span className="tf-metric__icon">{drawn(icon)}</span> : null}
       </span>
       <span
-        className={cx('tf-metric__value', valueSize !== undefined && 'tf-metric__value--fit', valueTone && toneText[valueTone])}
+        className={cx('tf-metric__value', valueSize !== undefined && 'tf-metric__value--fit', shown && toneText[shown])}
         style={valueSize === undefined ? undefined : ({ '--kpi-v': typeof valueSize === 'number' ? `${valueSize}px` : valueSize } as CSSProperties)}
       >
         {value}
@@ -109,7 +91,7 @@ export function Kpi({
       {detail ? <span className={cx('tf-metric__hint', detailTone && toneText[detailTone])}>{detail}</span> : null}
     </>
   )
-  const cls = `tf-metric tf-kpi${tone ? ` tf-kpi--${tone}` : ''}`
+  const cls = 'tf-metric tf-kpi'
   return onClick ? (
     <Tip text={hint}>
       <button type="button" className={cls} onClick={onClick} {...(pressed === undefined ? {} : { 'aria-pressed': pressed })}>
@@ -134,9 +116,9 @@ export function Hero({
 }) {
   return (
     <section className="tf-hero">
-      {eyebrow ? <span className="tf-eyebrow opacity-85">{eyebrow}</span> : null}
+      {eyebrow ? <span className="tf-eyebrow">{eyebrow}</span> : null}
       <h2 className="tf-hero__title">{title}</h2>
-      {text ? <p className="m-0 opacity-85">{text}</p> : null}
+      {text ? <p>{text}</p> : null}
       {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
     </section>
   )

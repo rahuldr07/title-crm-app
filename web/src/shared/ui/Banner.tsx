@@ -118,15 +118,18 @@ export function Empty({
   title,
   children,
   action,
+  good,
 }: {
   icon?: ReactNode
   title?: string
   children: ReactNode
   action?: ReactNode
+  good?: boolean
 }) {
+  const mark = icon ?? (good ? ICON.success : null)
   return (
-    <div className="tf-empty">
-      {icon ? <div className="tf-empty__icon">{icon}</div> : null}
+    <div className={good ? 'tf-empty tf-empty--good' : 'tf-empty'}>
+      {mark ? <div className="tf-empty__icon">{mark}</div> : null}
       {title ? <h3 className="tf-empty__title">{title}</h3> : null}
       <p className="tf-empty__text">{children}</p>
       {action}
