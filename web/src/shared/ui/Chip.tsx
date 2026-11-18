@@ -6,12 +6,11 @@ import type { ChipKind } from '@/data/types'
 import { now } from '@/shared/lib/clock'
 import { fmtDate, fmtTime, toIst } from '@/shared/lib/format'
 import { Zone } from './Zone'
+import { Glyph } from './IntentIcon'
 
 export const cellChips = '[&_.tf-badge]:max-w-full [&_.tf-badge]:whitespace-normal [&_.tf-badge]:wrap-anywhere'
 
 const TONE: Record<ChipKind, string> = { n: 'secondary', b: 'info', v: 'success', r: 'warning', d: 'danger' }
-
-export const KIND_VAR: Record<ChipKind, string> = { n: 'var(--primary)', b: 'var(--info)', v: 'var(--success)', r: 'var(--warning)', d: 'var(--destructive)' }
 
 export function Chip({ children, kind = 'n', plain }: { children: ReactNode; kind?: ChipKind; plain?: boolean }) {
   return (
@@ -46,6 +45,18 @@ export function Status({ code }: { code: string }) {
   )
 }
 
+export function LateChip({ for: late }: { for: string }) {
+  return (
+    <span className="tf-badge tf-badge--danger tf-due__late">
+      <Glyph>
+        <circle cx="8" cy="8" r="6" />
+        <path d="M8 4.5V8l2.2 1.4" />
+      </Glyph>
+      Late · {late}
+    </span>
+  )
+}
+
 export function Due({
   at,
   sent,
@@ -59,7 +70,7 @@ export function Due({
   zone: 'ET' | 'IST'
   days?: boolean
 }) {
-  const { tone, rel } = dueMeta(at, sent, standing, now(), days)
+  const { tone, rel, late } = dueMeta(at, sent, standing, now(), days)
   const shown = zone === 'IST' ? toIst(at) : at
   return (
     <span className={`tf-due tf-due--${tone}`}>
@@ -67,7 +78,7 @@ export function Due({
         {fmtDate(shown)} {fmtTime(shown)}{' '}
         <Zone z={zone} />
       </span>
-      <span className="tf-due__rel">{rel}</span>
+      {late && tone === 'late' ? <LateChip for={late} /> : <span className="tf-due__rel">{rel}</span>}
     </span>
   )
 }

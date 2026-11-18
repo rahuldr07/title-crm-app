@@ -80,7 +80,6 @@ export function Kpi({
   hint,
   onClick,
   pressed,
-  cap,
 }: {
   title: string
   value: ReactNode
@@ -93,7 +92,6 @@ export function Kpi({
   hint?: string
   onClick?: (() => void) | undefined
   pressed?: boolean
-  cap?: string | undefined
 }) {
   const body = (
     <>
@@ -111,15 +109,14 @@ export function Kpi({
     </>
   )
   const cls = `tf-metric tf-kpi${tone ? ` tf-kpi--${tone}` : ''}`
-  const capStyle = cap ? ({ '--kpi-cap': cap } as CSSProperties) : undefined
   return onClick ? (
     <Tip text={hint}>
-      <button type="button" className={cls} style={capStyle} onClick={onClick} {...(pressed === undefined ? {} : { 'aria-pressed': pressed })}>
+      <button type="button" className={cls} onClick={onClick} {...(pressed === undefined ? {} : { 'aria-pressed': pressed })}>
         {body}
       </button>
     </Tip>
   ) : (
-    <div className={cls} style={capStyle}>{body}</div>
+    <div className={cls}>{body}</div>
   )
 }
 

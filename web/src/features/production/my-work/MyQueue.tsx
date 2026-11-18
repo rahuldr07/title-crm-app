@@ -78,7 +78,6 @@ export function MyQueue({ open, done }: { open: DayLoad['items']; done: number }
             />
           ) : undefined
         }
-        numbered
         min={964}
         cols={[
           { l: 'Order', w: 150, f: 0, card: 'primary' },

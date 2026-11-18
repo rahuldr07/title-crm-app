@@ -25,7 +25,7 @@ import { LeaveAlerts } from './LeaveAlerts'
 import { LeavePolicy } from './LeavePolicy'
 import { leaveRow } from './LeaveRow'
 import { LeaveTypesCard } from './LeaveTypesCard'
-import { balanceLine, hasQuota, leaveCap } from './leaveText'
+import { balanceLine, hasQuota } from './leaveText'
 import { useSelectedInView } from '@/shared/hooks/useSelectedInView'
 import type { Leave } from '@/data/types'
 import { whoName, useStaff } from '@/domain/people/roster'
@@ -215,7 +215,6 @@ function LeaveScreen() {
             value={b.left}
             valueTone={b.left ? undefined : 'warn'}
             detail={balanceLine(b, t, mineOnly, now())}
-            cap={strip ? leaveCap(t) : undefined}
           />
         )
       })}

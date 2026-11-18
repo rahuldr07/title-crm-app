@@ -74,7 +74,6 @@ export function QcTeamFocus({
           noun="deliveries"
           min={940}
           cols={[
-            { l: '#', w: 40, f: 0, sort: false },
             { l: 'Date', w: 110, f: 0 },
             { l: 'Order', w: 150, f: 0 },
             { l: 'Client', w: 150, f: 0 },
@@ -86,12 +85,11 @@ export function QcTeamFocus({
           rows={dels
             .slice()
             .sort((a, b) => +b.d - +a.d)
-            .map((x, xi) => {
+            .map((x) => {
               const rated = rows.filter((y) => y.order === x.id)
               return {
                 id: x.id,
                 c: [
-                  { v: xi + 1, mono: true, tone: 'gr' },
                   { v: fmtDate(x.d), mono: true, sort: +x.d },
                   { v: x.id, mono: true, s: x.pr },
                   { v: x.cl, small: true },
@@ -179,7 +177,6 @@ export function QcTeamFocus({
           noun="checks"
           min={800}
           cols={[
-            { l: '#', w: 40, f: 0, sort: false },
             { l: 'Delivered', w: 110, f: 0 },
             { l: 'Order', w: 160, f: 0 },
             { l: 'Client', w: 150, f: 0 },
@@ -191,7 +188,6 @@ export function QcTeamFocus({
             .map((g, i) => ({
               id: `${g.d.id}-${g.st}-${i}`,
               c: [
-                { v: i + 1, mono: true, tone: 'gr' },
                 { v: fmtDate(g.d.d), mono: true, sort: +g.d.d },
                 { v: g.d.id, mono: true, s: g.d.pr },
                 { v: g.d.cl, small: true },
@@ -295,7 +291,6 @@ export function QcTeamFocus({
         noun="defects"
         min={940}
         cols={[
-          { l: '#', w: 40, f: 0, sort: false },
           { l: 'Date', w: 105, f: 0 },
           { l: 'Order', w: 150, f: 0 },
           { l: 'Who', w: 140, f: 0 },
@@ -306,7 +301,6 @@ export function QcTeamFocus({
         rows={list.map((x, i) => ({
           id: `${x.order}-${i}`,
           c: [
-            { v: i + 1, mono: true, tone: 'gr' },
             { v: fmtDate(x.d), mono: true, sort: +x.d },
             { v: x.order, mono: true, s: `${x.cl} · ${x.pr}` },
             {

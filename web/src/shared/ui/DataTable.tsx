@@ -17,6 +17,7 @@ import { HeadCell, useColumnWidths } from './TableHead'
 import { HIDE_BELOW, MoreRight, TableCards } from './TableCards'
 import { useMoreRight } from '@/shared/hooks/useMoreRight'
 import { useStickToPage } from '@/shared/hooks/useStickToPage'
+import { useHeadLifted } from '@/shared/hooks/useHeadLifted'
 import { colId, resolve, stock, textOf, type DataTableProps } from './tableModel'
 import { RowActions } from './RowActions'
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
@@ -50,7 +51,6 @@ export function DataTable({
   min = 860,
   emptyText,
   emptyAction,
-  numbered,
   loading,
   frame = true,
   density = 'comfortable',
@@ -162,7 +162,7 @@ export function DataTable({
   }, [pageIndex, size])
 
   const shownCols = table.getVisibleLeafColumns().map((c) => ({ c, i: columns.findIndex((x) => x.id === c.id) }))
-  const lead = (numbered ? 1 : 0) + (on.select ? 1 : 0)
+  const lead = on.select ? 1 : 0
   const { widths, widen, fit, fixed, tableWidth } = useColumnWidths({
     box,
     lead,
@@ -202,13 +202,14 @@ export function DataTable({
   const squeeze = phone && cols.some((c) => c.hideBelow)
   const moreRight = useMoreRight(box, `${cards}${span}${pageRows.length}`)
   const pageSticky = useStickToPage(box, filling, `${cards}${span}${pageRows.length}`)
+  const lifted = useHeadLifted(box, pageSticky, `${cards}${span}${pageRows.length}`)
   const grid = cards ? (
     <TableCards cols={shownCols.map(({ i }) => cols[i] ?? { l: '' })} rows={pageRows.map((r) => ({ ...r.original, c: shownCols.map(({ i }) => r.original.c[i] ?? {}) }))} noun={noun} emptyText={emptyText} empty={emptyAction} />
   ) : (
     <div className="tf-table-box" data-edge={moreRight ? '' : undefined}>
-    <div ref={box} role="region" aria-label={on.keys ? `${noun}. Arrow keys move${on.select ? ', Space selects' : ''}, Enter opens.` : `${noun}, scrolls sideways`} tabIndex={0} onKeyDown={keys} className={cn('tf-table-wrap', filling ? 'overflow-auto' : pageSticky && 'tf-table-wrap--page', !frame && 'tf-table-wrap--bare')}>
+    <div ref={box} role="region" aria-label={on.keys ? `${noun}. Arrow keys move${on.select ? ', Space selects' : ''}, Enter opens.` : `${noun}, scrolls sideways`} tabIndex={0} onKeyDown={keys} data-lifted={lifted ? '' : undefined} className={cn('tf-table-wrap', filling ? 'overflow-auto' : pageSticky && 'tf-table-wrap--page', !frame && 'tf-table-wrap--bare')}>
       <table
-        className={cn('tf-table tf-table--sticky tf-table--pin', leadClass(numbered, on.select), compact && 'tf-table--compact', fixed && 'tf-table--fixed')}
+        className={cn('tf-table tf-table--sticky tf-table--pin', leadClass(on.select), compact && 'tf-table--compact', fixed && 'tf-table--fixed')}
         aria-label={noun}
         aria-busy={loading || undefined}
         style={fixed ? { tableLayout: 'fixed', width: tableWidth, minWidth: '100%' } : { minWidth: squeeze ? '100%' : min }}
@@ -218,7 +219,6 @@ export function DataTable({
             {on.select ? (
               <TickAll label={`Select all ${matched} ${noun}`} all={all} some={live.size > 0} onChange={() => setPicked(all ? new Set() : new Set(inOrder.map((r) => r.id)))} />
             ) : null}
-            {numbered ? <th scope="col" className="tf-cell-num">#</th> : null}
             {shownCols.map(({ c, i }, n) => {
               const label = cols[i]?.l ?? ''
               const dir = c.getIsSorted()
@@ -260,11 +260,6 @@ export function DataTable({
                   aria-selected={on.select ? live.has(r.id) : undefined}
                 >
                   {on.select ? <TickRow label={`Select ${r.label ?? r.id}`} on={live.has(r.id)} onTick={(range) => tick(r.id, range)} /> : null}
-                  {numbered ? (
-                    <td className="tf-cell-num">
-                      <span className="tf-cell-sub">{pageIndex * size + ri + 1}</span>
-                    </td>
-                  ) : null}
                   {shownCols.map(({ c, i }) => (
                     <td className={cn(cellChips, colClass(i))} key={c.id}>
                       {cellBody(r.c[i] ?? {})}
@@ -281,7 +276,6 @@ export function DataTable({
           <tfoot>
             <tr>
               {on.select ? <td /> : null}
-              {numbered ? <td /> : null}
               {shownCols.map(({ c, i }, n) => (
                 <td className={cn(n > 0 && 'font-mono', colClass(i))} key={c.id}>
                   {footer[i]}

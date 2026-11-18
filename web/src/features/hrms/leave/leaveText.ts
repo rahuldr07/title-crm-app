@@ -1,5 +1,4 @@
 import type { Balance } from '@/domain/leave/balance'
-import { KIND_VAR } from '@/shared/ui/Chip'
 import { r2 } from '@/shared/lib/format'
 import type { Leave, LeaveType } from '@/data/types'
 
@@ -16,6 +15,5 @@ export function balanceLine(b: Balance, type: Pick<LeaveType, 'k' | 'annual'>, m
   return `${parts.join(' · ')}${type.annual ? ` of ${b.earned} earned` : ''}${unpaid ? ` · ${r2(unpaid)} beyond it, unpaid` : ''}`
 }
 
-export const leaveCap = (type: Pick<LeaveType, 'c'>): string => KIND_VAR[type.c]
 
 export const hasQuota = (type: Pick<LeaveType, 'k' | 'annual'>): boolean => type.annual > 0 || type.k === 'co'

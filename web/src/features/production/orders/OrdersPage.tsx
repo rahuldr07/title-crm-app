@@ -31,7 +31,7 @@ import { ASSIGN_STAGES, STAGES } from '@/data/org'
 import { ProductCode } from './ProductCode'
 import { US_STATES } from '@/data/catalog'
 import { TZ, fmtDT, fmtDate, isDate, iso, parseIso } from '@/shared/lib/format'
-import { deliveryOf, isOpen, standingOf } from '@/domain/orders/orderState'
+import { deliveryOf, isOpen, orderState, standingOf } from '@/domain/orders/orderState'
 import { routeNeeds } from '@/domain/auth/permissions'
 import { hh, orderAtRisk, orderPlan } from '@/domain/assignment/sla'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
@@ -123,6 +123,7 @@ export default function Orders() {
       id: o.id,
       k: keysOf.get(o.id) ?? pillKeys(o),
       onClick: () => open(o.id),
+      ...(orderState(o) === 'late' ? { className: 'is-late' } : {}),
       label: `Open order ${o.id}`,
       search: searchText(o),
       c: [
@@ -409,7 +410,6 @@ export default function Orders() {
           { l: '', w: 44, pin: 'end', sort: false, card: 'hide' },
         ]}
         rows={rows}
-        numbered
         page={(Number(view.p) || 1) - 1}
         onPage={(i) => setView({ p: i ? String(i + 1) : '' })}
         emptyText="No orders match this filter."

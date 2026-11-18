@@ -48,7 +48,6 @@ export function RatingsTable({
       loading={loading}
       min={legend ? 1000 : 920}
       cols={[
-        { l: '#', w: 40, f: 0, sort: false },
         { l: 'Date', w: date, f: 0 },
         { l: 'Order', w: order, f: 0 },
         { l: 'Stage', w: stage, f: 0 },
@@ -63,7 +62,6 @@ export function RatingsTable({
           return {
             id: `${x.order}-${x.stage}-${i}`,
             c: [
-              { v: i + 1, mono: true },
               { v: fmtDate(x.d), mono: true, sort: +x.d },
               { v: x.order, mono: true, s: `${x.cl} · ${x.pr}` },
               { raw: <div className="text-13">{stageName(x.stage)}</div>, sort: stageName(x.stage) },

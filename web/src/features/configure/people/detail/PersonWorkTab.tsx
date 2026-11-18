@@ -139,7 +139,6 @@ export function PersonWorkTab({
         noun="stages"
         min={800}
         cols={[
-          { l: '#', w: 40, f: 0, sort: false },
           { l: 'Arrived', w: 105, f: 0 },
           { l: 'Order', w: 160, f: 0 },
           { l: 'Client', w: 150, f: 0 },
@@ -150,7 +149,6 @@ export function PersonWorkTab({
           id: `${i.o.id}-${i.stage}-${idx}`,
           onClick: () => onOpenOrder(i.o.id),
           c: [
-            { v: <span>{idx + 1}</span>, mono: true },
             { v: fmtHour(i.hr), mono: true, sort: i.hr },
             { v: i.o.id, s: i.o.pr, mono: true },
             { raw: <div className="text-13">{i.o.cl}</div>, sort: i.o.cl },

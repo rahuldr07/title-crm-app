@@ -337,7 +337,6 @@ export function StageBudgets() {
       <SectionHead>What this catches right now</SectionHead>
       <DataTable
         noun="orders"
-        numbered
         min={820}
         cols={[
           { l: 'Order', w: 150, f: 0 },

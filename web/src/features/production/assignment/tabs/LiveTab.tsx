@@ -225,7 +225,6 @@ export function LiveTab({
         {hour ? `Arrived at ${hour12(hour)}` : 'Most recent orders'}
       </SectionHead>
       <DataTable
-        numbered
         min={980}
         mobile="cards"
         cols={[

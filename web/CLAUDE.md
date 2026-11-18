@@ -248,8 +248,11 @@ in `src/shared/ui/style.ts`.
 panel heads and late rows follow the same look. Its tokens are in `tokens.css`: `--hero-from`,
 `--hero-to`, `--hero` (the gradient), `--hero-foreground`, `--hero-soft`, `--hero-mark`,
 `--hero-glass`, `--hero-glass-hover`, `--hero-glass-line` and `--hero-ring` for the band and what
-sits on it; `--band` and `--band-line` for the DataTable's header colour and its line (the panel
-head, the choice card, `.tf-sum` and the board column head reuse them); and `--field-h` (42 px) for the height of an input, a
+sits on it; `--band` and `--band-line` for the panel
+head, the choice card, `.tf-sum` and the board column head (the DataTable header no longer reads
+them: it is `--card` with one `--border` line, no column dividers and no `#` column, and a
+`--shadow-sm` appears under it only while rows scroll beneath it, via `data-lifted` from
+`useHeadLifted`); and `--field-h` (42 px) for the height of an input, a
 select trigger and an input group. Field borders stay on `--input`. The Commitment report is held
 to its old look: `page(load, 'classic')` in `src/app/router.tsx` wraps `/commitment` in
 `data-look="classic"`, and every new kit rule that sets a colour, fill or border ends in
@@ -264,8 +267,10 @@ in light and dark) and compares it with the baselines in `.look-guard/`; it must
 unchanged". Never run it with `--save` to make it pass; save a baseline only when the report is
 meant to change. `.tf-column` (the main column) is a size container so the band can reach its
 edges, which makes it the containing block for anything fixed inside `<main>`: a fixed element
-there must render through a portal. `is-late` marks a late row or card (a red edge and the alert
-fill); `is-flagged` is only the alert fill. A row opts into `is-late` itself.
+there must render through a portal. `is-late` marks a late row or card with a faint `--late-surface` fill and nothing else:
+no coloured stripe is drawn on any left or top edge anywhere, and the lateness itself is the
+`Late · 3h 20m` pill (`LateChip`, from `dueMeta`'s `late`) in the Due cell, so it is text and not
+colour alone; `is-flagged` is only the `--alert-surface` fill. A row opts into `is-late` itself.
 
 ## 3. Two data paths, and the screens are on the seed one
 

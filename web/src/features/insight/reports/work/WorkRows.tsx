@@ -42,7 +42,6 @@ export function WorkTable({
   return (
     <DataTable
       noun="stage tasks"
-      numbered
       min={min}
       cols={[
         { l: 'Order', w: 150, f: 0 },

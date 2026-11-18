@@ -58,8 +58,7 @@ export const cellText = (c: { v?: unknown; sort?: string | number | undefined; s
 
 export const toTsv = (head: string[], rows: string[][]) => [head, ...rows].map((r) => r.join('\t')).join('\n')
 
-export const leadClass = (numbered: boolean | undefined, select: boolean) =>
-  numbered && select ? 'tf-table--lead2' : numbered || select ? 'tf-table--num' : undefined
+export const leadClass = (select: boolean) => (select ? 'tf-table--num' : undefined)
 
 export const frozenWidths = (ids: string[], px: number[], except: string): Record<string, number> =>
   Object.fromEntries(ids.flatMap((id, n) => (id === except || px[n] === undefined ? [] : [[id, clampWidth(px[n])]])))

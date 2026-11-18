@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { statusColour, useStatuses } from '@/domain/company/statuses'
+import { useStatuses } from '@/domain/company/statuses'
 import { orderState } from '@/domain/orders/orderState'
 import { useOrders } from '@/domain/orders/orders'
 import { now } from '@/shared/lib/clock'
@@ -77,10 +77,10 @@ function StripCase() {
   const [on, setOn] = useState(false)
   return (
     <Kpis strip>
-      <Kpi title="Past due" icon="alert" value={3} tone="bad" cap={statusColour('search')} detail="owed an explanation" />
-      <Kpi title="Due in 4h" icon="clock" value={7} cap={statusColour('typing')} pressed={on} onClick={() => setOn(!on)} hint="Filter to orders due within 4 hours" detail="click to filter" />
+      <Kpi title="Past due" icon="alert" value={3} tone="bad" detail="owed an explanation" />
+      <Kpi title="Due in 4h" icon="clock" value={7} pressed={on} onClick={() => setOn(!on)} hint="Filter to orders due within 4 hours" detail="click to filter" />
       <Kpi title="Open orders" icon="list" value={24} detail="5 delivered" />
-      <Kpi title="On track" icon="check" value={14} cap={statusColour('sent')} detail="no action today" />
+      <Kpi title="On track" icon="check" value={14} detail="no action today" />
       <Kpi title="Delivered" icon="inbox" value={5} detail="this week" />
     </Kpis>
   )
@@ -118,7 +118,7 @@ export function Bands() {
         <PageHead
           band
           title="Figure strip"
-          sub="Five tiles: a stage colour cap, a bad tile, a clickable tile. Swipes below 640 px."
+          sub="Five tiles: a bad tile, a clickable tile. Swipes below 640 px."
           figures={<StripCase />}
         />
       </div>

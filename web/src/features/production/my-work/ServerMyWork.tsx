@@ -1,4 +1,5 @@
 import { useGo } from '@/shared/hooks/useGo'
+import { LateChip } from '@/shared/ui/Chip'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Card, CardHead } from '@/shared/ui/Card'
@@ -29,13 +30,13 @@ import { WorkingNow } from './WorkingNow'
 function When({ at, now }: { at: string | null; now: Date }) {
   if (!at) return <span>—</span>
   const shown = etWall(at)
-  const { tone, rel } = dueMeta(new Date(at), undefined, undefined, now)
+  const { tone, rel, late } = dueMeta(new Date(at), undefined, undefined, now)
   return (
     <span className={`tf-due tf-due--${tone}`}>
       <span className="tf-due__when">
         {fmtDT(shown)} <Zone z="ET" />
       </span>
-      <span className="tf-due__rel">{rel}</span>
+      {late && tone === 'late' ? <LateChip for={late} /> : <span className="tf-due__rel">{rel}</span>}
     </span>
   )
 }
@@ -115,7 +116,6 @@ export function ServerMyWork() {
           <DataTable
             frame={false}
             noun="stages"
-            numbered
             mobile="cards"
             min={760}
             loading={work.isLoading}

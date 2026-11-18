@@ -17,7 +17,14 @@ const STANDING_REL: Record<Standing, string> = {
 export const overdueText = (hours: number, days: boolean): string =>
   days && hours > 48 ? `${Math.round(hours / 24)}d overdue` : `${Math.round(hours)}h overdue`
 
-export function dueMeta(d: Date, sent?: Date | null, standing?: Standing, ref: Date = now(), days = false): { tone: DueTone; rel: string } {
+export const lateText = (hours: number, days: boolean): string => {
+  if (days && hours > 48) return `${Math.round(hours / 24)}d`
+  const m = Math.round(hours * 60)
+  const h = Math.floor(m / 60)
+  return h ? (m % 60 ? `${h}h ${m % 60}m` : `${h}h`) : `${m}m`
+}
+
+export function dueMeta(d: Date, sent?: Date | null, standing?: Standing, ref: Date = now(), days = false): { tone: DueTone; rel: string; late?: string } {
   if (standing && standing !== 'done') return { tone: standing === 'open' ? dueTone(d, undefined, false, ref) : standing, rel: STANDING_REL[standing] }
   if (sent === null) return { tone: 'done', rel: 'delivered — no time on record' }
   if (sent) {
@@ -31,7 +38,7 @@ export function dueMeta(d: Date, sent?: Date | null, standing?: Standing, ref: D
       : diff < 24
         ? `in ${Math.round(diff)}h`
         : `in ${Math.round(diff / 24)}d`
-  return { tone: dueTone(d, undefined, false, ref), rel }
+  return { tone: dueTone(d, undefined, false, ref), rel, ...(diff < 0 ? { late: lateText(-diff, days) } : {}) }
 }
 
 export interface Dueable {

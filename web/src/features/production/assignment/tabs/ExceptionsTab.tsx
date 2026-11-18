@@ -169,7 +169,6 @@ export function ExceptionsTab({ board, onTab }: { board: AssignmentBoard; onTab:
             <DataTable
               frame={false}
               noun="orders"
-              numbered
               min={940}
               mobile="cards"
               paged={byOrder(list).length > 25}

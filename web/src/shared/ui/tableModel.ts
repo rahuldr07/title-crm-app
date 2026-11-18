@@ -55,7 +55,6 @@ export interface DataTableProps {
   min?: number
   emptyText: string
   emptyAction?: ReactNode
-  numbered?: boolean
   loading?: boolean
   frame?: boolean
   density?: Density

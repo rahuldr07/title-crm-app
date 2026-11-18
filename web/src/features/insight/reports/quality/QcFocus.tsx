@@ -131,7 +131,6 @@ export function QcOverBudget({ work, lateOnly }: { work: StageWork; lateOnly: bo
 
       <DataTable
         noun="overruns"
-        numbered
         min={860}
         cols={[
           { l: 'Delivered', w: 120, f: 0 },

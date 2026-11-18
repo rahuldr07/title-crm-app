@@ -74,7 +74,6 @@ export function DashboardBoard({
     <>
       <SectionHead>{boardTitle(board, shown.length, chosen, st)}</SectionHead>
       <DataTable
-        numbered
         min={860}
         mobile="cards"
         paged={rows.length > 25}

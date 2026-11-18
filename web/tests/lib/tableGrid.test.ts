@@ -78,15 +78,8 @@ describe('saved table choices', () => {
 })
 
 describe('lead columns', () => {
-  it('pins nothing extra on a plain table', () => {
-    expect(leadClass(undefined, false)).toBeUndefined()
-    expect(leadClass(false, false)).toBeUndefined()
-  })
-  it('pins past one lead column', () => {
-    expect(leadClass(true, false)).toBe('tf-table--num')
-    expect(leadClass(undefined, true)).toBe('tf-table--num')
-  })
-  it('pins past both the tick and the number', () => expect(leadClass(true, true)).toBe('tf-table--lead2'))
+  it('pins nothing extra on a plain table', () => expect(leadClass(false)).toBeUndefined())
+  it('pins past the tick column', () => expect(leadClass(true)).toBe('tf-table--num'))
 })
 
 describe('freezing widths', () => {

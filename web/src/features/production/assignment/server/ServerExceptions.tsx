@@ -66,7 +66,6 @@ function Group({ group, people, refuse }: { group: WireExceptionGroup; people: r
       <DataTable
         frame={false}
         noun="stages"
-        numbered
         mobile="cards"
         min={700}
         cols={[{ l: 'Order', w: 150, f: 0 }, { l: 'Stage', w: 130, f: 0 }, { l: 'Why' }, { l: 'Assign to' }]}

@@ -74,6 +74,7 @@ body {
   --band: color-mix(in oklab, var(--primary) 13%, var(--card));
   --band-line: color-mix(in oklab, var(--primary) 34%, var(--card));
   --field-h: 2.625rem;
+  --late-surface: #fffaf2;
   --alert-surface: #fff7ea;
   --alert-surface-border: #f0c58a;
 
@@ -247,6 +248,7 @@ body.dark {
   --hero-to: #173761;
   --hero-soft: #b4c3da;
   --hero-mark: #8fb4ef;
+  --late-surface: #1d1917;
   --alert-surface: #231d18;
   --alert-surface-border: #5c4526;
   --chart-1: #6e98df;

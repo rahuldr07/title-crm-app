@@ -12,7 +12,6 @@ export function DeliveryRows({ lines, emptyText }: { lines: DeliveryLine[]; empt
       noun="deliveries"
       min={940}
       cols={[
-        { l: '#', w: 40, f: 0, sort: false },
         { l: 'Delivered', w: 105, f: 0 },
         { l: 'Order', w: 150, f: 0 },
         { l: 'Client', w: 130, f: 0 },
@@ -21,12 +20,11 @@ export function DeliveryRows({ lines, emptyText }: { lines: DeliveryLine[]; empt
         { l: 'Outcome', w: 110, f: 0 },
         { l: 'Where the time went' },
       ]}
-      rows={lines.map(({ x, over }, xi) => {
+      rows={lines.map(({ x, over }) => {
         const [top] = over
         return {
           id: x.id,
           c: [
-            { v: xi + 1, mono: true, tone: 'gr' },
             { v: fmtDate(x.d), mono: true, sort: +x.d },
             { v: x.id, mono: true, s: x.pr },
             { v: x.cl, small: true },
