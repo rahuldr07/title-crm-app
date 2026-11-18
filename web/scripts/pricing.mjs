@@ -45,7 +45,8 @@ const lookOn = (page, patterns) => async (where) => {
     .evaluate((open) => {
       const main = document.querySelector('main')
       if (!main) return ''
-      const hidden = [...main.querySelectorAll(open)]
+      const orderPage = /^\/orders\/(?!new$)[^/]+$/.test(location.pathname)
+      const hidden = orderPage ? [...main.querySelectorAll(open)] : []
       hidden.forEach((el) => el.setAttribute('hidden', ''))
       const seen = main.innerText
       hidden.forEach((el) => el.removeAttribute('hidden'))

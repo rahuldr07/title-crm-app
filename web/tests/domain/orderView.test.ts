@@ -70,8 +70,10 @@ describe('railSteps', () => {
 })
 
 describe('moveChoices', () => {
+  const every = ['search', 'search_qc', 'typing', 'hold', 'doc_req', 'fee_approval', 'eff_date', 'clarification', 'canceled']
+
   it('groups earlier stages, the other waiting statuses and cancel', () => {
-    expect(moveChoices(seed('typing', 2)).map((c) => `${c.group}:${c.code}`)).toEqual([
+    expect(moveChoices(seed('typing', 2), every).map((c) => `${c.group}:${c.code}`)).toEqual([
       'Back:search_qc',
       'Back:search',
       'Waiting:hold',
@@ -84,9 +86,20 @@ describe('moveChoices', () => {
   })
 
   it('on a waiting order, the stage it left comes first and the current status is left out', () => {
-    const list = moveChoices(seed('hold', 1, { was: 'sq' })).map((c) => `${c.group}:${c.code}`)
+    const list = moveChoices(seed('hold', 1, { was: 'sq' }), every).map((c) => `${c.group}:${c.code}`)
     expect(list.slice(0, 2)).toEqual(['Back:search_qc', 'Back:search'])
     expect(list).not.toContain('Waiting:hold')
+  })
+
+  it('offers only what the allowed targets hold: no earlier stage from a waiting order, no cancel without the permission', () => {
+    const allowed = ['search_qc', 'doc_req', 'fee_approval', 'eff_date', 'clarification']
+    expect(moveChoices(seed('hold', 1, { was: 'sq' }), allowed).map((c) => `${c.group}:${c.code}`)).toEqual([
+      'Back:search_qc',
+      'Waiting:doc_req',
+      'Waiting:fee_approval',
+      'Waiting:eff_date',
+      'Waiting:clarification',
+    ])
   })
 })
 

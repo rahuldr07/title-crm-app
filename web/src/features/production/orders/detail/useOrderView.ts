@@ -1,14 +1,19 @@
 import type { Order } from '@/data/types'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { curIdx, orderPlan } from '@/domain/assignment/sla'
-import { statusKey, usd } from '@/domain/clients/clients.map'
-import { useProducts } from '@/domain/clients/clientBook'
+import { statusCode, statusKey, usd } from '@/domain/clients/clients.map'
+import { useBook, useProducts } from '@/domain/clients/clientBook'
 import { useStageName } from '@/domain/company/naming'
 import { statusName, useStatuses } from '@/domain/company/statuses'
 import { countyName, useCoverage } from '@/domain/counties/counties'
 import { sumMoney } from '@/domain/invoices/invoices.map'
 import { SCALE, WAITS } from '@/data/workflow'
 import { nextStep, type StepContext } from '@/domain/orders/nextStep'
+import { allowedTargets } from '@/domain/orders/orderMoves'
+import { orderRefusal } from '@/domain/orders/orderBook'
+import { statusChoices } from '@/domain/orders/statusMoves'
+import { NOTE_WORK, stageWorkRefusal } from '@/domain/orders/orderWrites'
+import { refusal } from '@/domain/auth/permissions'
 import { etWall } from '@/domain/orders/orders.map'
 import { orderAsEdited, partiesOf, ratingsOf, workingOn } from '@/domain/orders/orders'
 import { useOrderPage } from '@/domain/orders/useOrderPage'
@@ -41,6 +46,7 @@ export function useOrderView(base: Order) {
   const products = useProducts()
   const qcRules = useQcRules()
   const quality = useQualitySettings()
+  const { statusDetail } = useBook()
   const w = workingOn(base.id)
   const o = orderAsEdited(base, w)
   const real = o.srv
@@ -72,7 +78,7 @@ export function useOrderView(base: Order) {
 
   const waiting = WAIT_CODES.map(waitName)
   const events: FeedEvent[] = real ? feedEvents(detail.history ?? []) : feedEvents(historyRows(base, w.events))
-  const notes: FeedNote[] = real ? page.notes.map((n) => ({ id: n.id, at: etWall(n.created_at), by: name(n.author_id), text: n.body })) : seedNotes(w.notes)
+  const notes: FeedNote[] = real ? page.notes.map((n) => ({ id: n.id, at: etWall(n.created_at), by: name(n.author_id), text: n.body, mine: !!myId && n.author_id === myId })) : seedNotes(w.notes)
   const costs: FeedCost[] = real
     ? (page.costs ?? []).map((c) => ({ id: c.id, at: etWall(c.created_at), by: 'Someone', kind: c.description, payee: null, amount: usd(c.amount) }))
     : seedCosts(w.costs, money)
@@ -87,6 +93,25 @@ export function useOrderView(base: Order) {
   const told = waitFactsOf(events, waiting)
   const here = hereOf(srv)
   const holder = srv.stages.find((s) => s.stage === here)?.assignee
+  const allowed = real
+    ? allowedTargets(real, Object.values(statusDetail)).filter((c) => c !== 'canceled' || !orderRefusal('cancel', 'Cancelling an order'))
+    : statusChoices(me, o).keys.map(statusCode)
+  const onOrder = !!myId && srv.stages.some((s) => s.assignee === myId || s.finishedBy === myId)
+  const noteOff = !real
+    ? stageWorkRefusal(me, o.id, NOTE_WORK)
+    : page.failed
+      ? 'The notes could not be read from the server. Reload to try again.'
+      : caps.has('orders.move') || (!!myId && holder === myId)
+        ? null
+        : onOrder
+          ? 'A note is added by whoever holds the stage the order is on now, or by a lead.'
+          : 'You are not on this order, so you cannot add notes to it.'
+  const chargeNote =
+    real && page.failed
+      ? 'The charges could not be read from the server. Reload to try again.'
+      : real && !page.loading && page.costs === null
+        ? 'Charges are shown to accounts that see pricing until the server opens them to everyone on the order.'
+        : null
 
   const parties = real ? null : partiesOf(base, w)
   const product = products.find((p) => p.id === o.pr)
@@ -119,12 +144,13 @@ export function useOrderView(base: Order) {
     title,
     waitName,
     rail: railSteps({ srv, me: myId, title, waitName, rated, now: real ? wallNow() : now() }),
-    choices: moveChoices(srv),
+    choices: moveChoices(srv, allowed),
     worker: workerId ? (names.get(workerId) ?? name(workerId)) : null,
     next: after ? { title: title(after.stage), who: after.assignee ? (names.get(after.assignee) ?? name(after.assignee)) : null } : null,
     wait: { reason: told.reason, by: told.by, at: told.at, backTo: `${title(here)}${holder ? `, ${names.get(holder) ?? name(holder)}` : ''}` },
     feed: { events, notes, costs, waiting },
-    charges: { costs, total, fee, unread: real && page.failed ? 'The charges could not be read from the server. Reload to try again.' : null },
+    charges: { costs, total, fee, note: chargeNote, addOff: refusal(me, 'pricing', 'Adding a charge to an order') },
+    noteOff,
     facts,
     county,
     place: o.co ? `${countyName(o.co, o.st)}, ${o.st}` : o.st,

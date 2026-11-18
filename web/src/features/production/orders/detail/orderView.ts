@@ -117,13 +117,14 @@ export interface MoveChoice {
   code: string
 }
 
-export function moveChoices(srv: Pick<ServerOrder, 'code' | 'resume' | 'stages'>): MoveChoice[] {
+export function moveChoices(srv: Pick<ServerOrder, 'code' | 'resume' | 'stages'>, allowed: readonly string[]): MoveChoice[] {
   const here = hereOf(srv)
   const at = srv.stages.findIndex((s) => s.stage === here)
   const back = srv.stages.slice(0, at).reverse().map((s): MoveChoice => ({ group: 'Back', code: s.stage }))
   const resume = WAIT_CODES.includes(srv.code) && at >= 0 ? [{ group: 'Back' as const, code: here }] : []
   const waits = WAIT_CODES.filter((c) => c !== srv.code).map((c): MoveChoice => ({ group: 'Waiting', code: c }))
-  return [...resume, ...back, ...waits, { group: 'Close it', code: 'canceled' }]
+  const all: MoveChoice[] = [...resume, ...back, ...waits, { group: 'Close it', code: 'canceled' }]
+  return all.filter((c) => allowed.includes(c.code))
 }
 
 export function seedRated(ratings: Readonly<Record<string, { scores: Partial<Record<string, number>>; by: string }>>, name: (id: string) => string): Rated {

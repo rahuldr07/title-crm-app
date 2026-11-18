@@ -62,7 +62,7 @@ export function sendingRefusal(id: string): string | null {
   const base = orderById(id)
   const left = base ? unratedStages(orderAsEdited(base)) : []
   if (!left.length) return `QC ratings are required before an order is sent, and nobody has worked ${id} yet, so there is nothing rated. Assign and rate its stages first.`
-  return `QC ratings are required before an order is sent, and ${left.map((s) => stageName(s)).join(', ')} ${left.length === 1 ? 'has' : 'have'} no rating from someone other than the person who worked it. Rate it on the Quality tab first.`
+  return `QC ratings are required before an order is sent, and ${left.map((s) => stageName(s)).join(', ')} ${left.length === 1 ? 'has' : 'have'} no rating from someone other than the person who worked it. Its QC stage rates it on the order page first.`
 }
 
 export function markRated(

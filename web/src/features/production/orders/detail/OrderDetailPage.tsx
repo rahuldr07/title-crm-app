@@ -13,9 +13,8 @@ import { NotFoundRecord } from '@/shared/ui/NotFoundRecord'
 import { PageHead } from '@/shared/ui/PageHead'
 import { Track } from '@/shared/ui/Track'
 import { useUi } from '@/shared/ui/UiProvider'
-import { fmtDT } from '@/shared/lib/format'
+import { TZ, TZ2, fmtDT, toIst } from '@/shared/lib/format'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { refusal } from '@/domain/auth/permissions'
 import { curStageOf } from '@/domain/assignment/sla'
 import { useStageName } from '@/domain/company/naming'
 import { nextInQueue, useQueue } from '@/domain/orders/dayLoad'
@@ -23,7 +22,7 @@ import { checkpointClock } from '@/domain/orders/nextStep'
 import { mayCancel, mayReopen } from '@/domain/orders/orderMoves'
 import { useOrderBook } from '@/domain/orders/orderBook'
 import { deliveryOf, standingOf } from '@/domain/orders/orderState'
-import { addNote, NOTE_WORK, stageWorkRefusal } from '@/domain/orders/orderWrites'
+import { addNote } from '@/domain/orders/orderWrites'
 import { etWall } from '@/domain/orders/orders.map'
 import { mayOpenOrder, orderAsEdited, orderById, useOrderState, workingOn } from '@/domain/orders/orders'
 import { useOrderPageWrites } from '@/domain/orders/useOrderPage'
@@ -39,7 +38,8 @@ import { CountyLinks, FactCard } from './OrderSections'
 import { NotYourOrder } from './OrderUnavailable'
 import { ServerOrderEdit } from './ServerOrderEdit'
 import { SeedStagePick, ServerStagePick } from './StagePick'
-import { WorkPanel } from './WorkPanel'
+import { PassedPanel, WorkPanel } from './WorkPanel'
+import { focusPart } from './focusPart'
 import { sectionOf, stageNameOf } from './orderView'
 import { useOrderFlows } from './useOrderFlows'
 import { useOrderView } from './useOrderView'
@@ -57,7 +57,7 @@ function OrderView({ base }: { base: Order }) {
   const v = useOrderView(base)
   const { o, srv } = v
   const real = o.srv
-  const { me, can, account } = useSession()
+  const { me, can } = useSession()
   const everyone = useStaff()
   const navigate = useGo()
   const { openModal, closeModal, toast } = useUi()
@@ -68,15 +68,16 @@ function OrderView({ base }: { base: Order }) {
   const pageWrites = useOrderPageWrites(real?.uuid ?? '')
   const pending = useOrderWritesPending()
   const queue = useQueue(me)
-  const [slot, setSlot] = useState<HTMLElement | null>(null)
+  const [passed, setPassed] = useState<{ order: string; line: string } | null>(null)
   const tab = useSearch({ from: '/orders/$orderId' }).tab
 
   useEffect(() => {
     const id = sectionOf(tab)
-    if (id) document.getElementById(id)?.scrollIntoView({ block: 'start' })
+    if (id) focusPart(id, true)
   }, [tab])
 
-  const mayAssign = real ? !assigner.locked : can('assign')
+  const closed = !!o.done || o.stt === 'canc' || srv.code === 'canceled'
+  const mayAssign = (real ? !assigner.locked : can('assign')) && !closed
   const pickStage = (key: string) =>
     openModal({
       title: `Who does ${v.title(key)} on ${o.id}`,
@@ -95,13 +96,12 @@ function OrderView({ base }: { base: Order }) {
     })
   const rail = v.rail.map((s, i) => {
     const row = srv.stages[i]
-    return mayAssign && row && row.status !== 'finished' && !o.done ? { ...s, onPick: () => pickStage(row.stage) } : s
+    return mayAssign && row && row.status !== 'finished' ? { ...s, onPick: () => pickStage(row.stage) } : s
   })
   const open = srv.stages.some((s) => s.status !== 'finished' && !s.assignee)
   const assignAll = () => (real ? void assigner.assignAll().then(refuse) : flows.assignAll())
 
   const openNext = () => {
-    const next = nextInQueue(queue, o.id)
     if (!next) return toast({ title: 'Nothing else is waiting in your queue', text: 'Every other stage given to you today is finished.', tone: 'info' })
     navigate({ to: '/orders/$orderId', params: { orderId: next.id } })
   }
@@ -129,7 +129,11 @@ function OrderView({ base }: { base: Order }) {
   }
 
   const address = o.prop ? [o.prop, v.place].filter(Boolean).join(', ') : v.place
-  const when = (at: Date) => `${fmtDT(at)} ET`
+  const when = (at: Date) => `${fmtDT(at)} ${TZ}`
+  const whenIst = (at: Date) => `${fmtDT(toIst(at))} ${TZ2}`
+  const next = nextInQueue(queue, o.id)
+  const passedLine = (key: string) =>
+    key === 'mark-sent' ? 'Marked sent to the client.' : v.next ? `Passed on to ${v.next.title}. ${v.next.who ? `${v.next.who} has it now.` : 'Nobody holds it yet, so a lead assigns it.'}` : 'Passed on.'
 
   return (
     <>
@@ -169,7 +173,7 @@ function OrderView({ base }: { base: Order }) {
         <CardHead
           title="Stages"
           actions={
-            mayAssign && open && !o.done ? (
+            mayAssign && open ? (
               <Btn size="sm" variant="outline" onClick={assignAll}>
                 Assign all
               </Btn>
@@ -182,6 +186,14 @@ function OrderView({ base }: { base: Order }) {
       </Card>
       <div className="grid items-start gap-6 min-[1080px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
         <div className="grid min-w-0 gap-6">
+          {passed?.order === o.id ? (
+            <PassedPanel
+              line={passed.line}
+              next={next?.id ?? null}
+              onNext={openNext}
+              onBack={() => navigate({ to: '/mywork' })}
+            />
+          ) : (
           <WorkPanel
             key={`${o.id}:${v.step.stage ?? ''}:${v.step.kind}`}
             o={o}
@@ -192,18 +204,19 @@ function OrderView({ base }: { base: Order }) {
             worker={v.worker}
             next={v.next}
             choices={v.choices}
-            wait={{ reason: v.wait.reason, setBy: v.wait.by ? <>{v.wait.by}{v.wait.at ? <> · {when(v.wait.at)}</> : null}</> : null, backTo: v.wait.backTo }}
-            slot={slot}
+            wait={{ reason: v.wait.reason, setBy: v.wait.by ? `${v.wait.by}${v.wait.at ? ` · ${whenIst(v.wait.at)}` : ''}` : null, backTo: v.wait.backTo }}
             onAssign={() => v.step.stage && pickStage(v.step.stage)}
             onReopen={server.openReopen}
+            onPassed={(key) => setPassed({ order: o.id, line: passedLine(key) })}
           />
+          )}
           <OrderActivity
             {...v.feed}
             when={when}
             busy={pending}
-            postOff={real ? null : stageWorkRefusal(me, o.id, NOTE_WORK)}
+            postOff={v.noteOff}
             onPost={postNote}
-            removable={(id) => !!real && v.feed.notes.some((n) => n.id === id && n.by === account?.name)}
+            removable={(id) => !!real && v.feed.notes.some((n) => n.id === id && n.mine)}
             onRemove={(id) => void pageWrites.removeNote(id).then(refuse)}
           />
         </div>
@@ -212,8 +225,8 @@ function OrderView({ base }: { base: Order }) {
             rows={v.charges.costs.map((c) => ({ ...c, when: when(c.at) }))}
             total={v.charges.total}
             fee={v.charges.fee}
-            note={v.charges.unread}
-            addOff={real ? null : refusal(me, 'pricing', 'Adding a charge to an order')}
+            note={v.charges.note}
+            addOff={v.charges.addOff}
             onAdd={addCharge}
           />
           {real ? <ServerOrderEdit srv={real} order={o.id} /> : null}
@@ -223,7 +236,7 @@ function OrderView({ base }: { base: Order }) {
           <FactCard id="turnaround" title="Turnaround" rows={[['Promise', v.facts.promise], ...srv.stages.map((s): [string, string] => [v.title(s.stage), s.status === 'finished' ? 'Done' : s.checkpoint ? `By ${checkpointClock(s.checkpoint)}` : '—'])]} />
         </div>
       </div>
-      <div ref={setSlot} />
+      <div aria-hidden className="h-20 min-[640px]:hidden" />
     </>
   )
 }

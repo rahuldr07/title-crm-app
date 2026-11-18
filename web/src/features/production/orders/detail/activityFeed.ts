@@ -13,6 +13,7 @@ export interface FeedNote {
   at: Date
   by: string
   text: string
+  mine?: boolean
 }
 
 export interface FeedCost {

@@ -282,7 +282,7 @@ const SERVER_FINISH = 'This order is on the server. Move it from the status cont
 
 export type Finish = { done: true; from: string; to: string } | { done: false; why: string }
 
-export function finishStage(actor: OrderActor, id: string): Finish {
+export function finishStage(actor: OrderActor, id: string, note = ''): Finish {
   const base = orderById(id)
   if (!base) return { done: false, why: 'That order is not here.' }
   if (base.srv) return { done: false, why: SERVER_FINISH }
@@ -313,10 +313,12 @@ export function finishStage(actor: OrderActor, id: string): Finish {
   if (unrated) return { done: false, why: unrated }
   const to: OrderStatus = next ? (STAGE_STATUS[next] ?? 'sent') : 'sent'
   const owner = next ? o.a[next] : null
+  const said = note.trim()
   change(id, (w) => ({
     ...w,
     edits: { ...w.edits, stt: to },
     ...(to === 'sent' ? { sentAt: now() } : {}),
+    ...(said ? { notes: [{ id: `N${w.notes.length + 1}`, at: now(), by, text: said }, ...w.notes] } : {}),
     events: logged(w, {
       by,
       what: `${stageName(from)} finished`,

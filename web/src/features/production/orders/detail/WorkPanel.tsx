@@ -10,6 +10,7 @@ import { ActionBar } from '@/shared/ui/Form'
 import { RowActions, type RowAction } from '@/shared/ui/RowActions'
 import { WorkButton } from '@/shared/ui/WorkButton'
 import { blockedBy } from '@/shared/lib/buttonProps'
+import { focusPart, focusSoon } from './focusPart'
 import type { MoveChoice } from './orderView'
 import { DeliveryInput, ReasonForm, ScoreInput, WAIT_HINT, type Delivery, type Score } from './StepForms'
 import { useStepRun, type StepKey } from './useStepRun'
@@ -28,15 +29,16 @@ interface Props {
   next: { title: string; who: string | null } | null
   choices: MoveChoice[]
   wait: WaitFacts | null
-  slot: HTMLElement | null
   onAssign: () => void
   onReopen: () => void
+  onPassed: (key: StepKey) => void
 }
 
 const HOLDS = new Set(['work', 'rate', 'deliver'])
+const PASSES = new Set<StepKey>(['finish', 'rate-pass', 'mark-sent'])
 const EYEBROW: Partial<Record<NextStep['kind'], string>> = { lead: 'Where it is', view: 'Where it is', sent: 'Closed', cancelled: 'Closed' }
 
-export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choices, wait, slot, onAssign, onReopen }: Props) {
+export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choices, wait, onAssign, onReopen, onPassed }: Props) {
   const { run, busy, waitName } = useStepRun(o, step.stage)
   const [note, setNote] = useState('')
   const [score, setScore] = useState<Score | ''>('')
@@ -47,7 +49,7 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
   const server = !!o.srv
   const timer = server && !!step.stage && HOLDS.has(step.kind)
   const stageRow = o.srv?.stages.find((s) => s.stage === step.stage)
-  const shown = step.actions.filter((a) => !(timer && (a.key === 'start' || a.key === 'pause')))
+  const shown = step.actions.filter((a) => !(timer && (a.key === 'start' || a.key === 'pause')) && !(a.key === 'move-to' && !choices.length))
   const primary = shown.find((a) => a.primary)
   const rest = shown.filter((a) => a !== primary)
   const passes = step.actions.some((a) => a.key === 'finish' || a.key === 'rate-pass')
@@ -55,9 +57,13 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
   const go = async (key: StepKey, extra: { code?: string; reason?: string } = {}) => {
     if (key === 'assign') return onAssign()
     if (key === 'reopen') return onReopen()
+    if (busy) return
     const refused = await run(key, { note, delivery, ...(score ? { score: Number(score) } : {}), defect, ...extra })
     setFault(refused)
-    if (!refused) setAsking(null)
+    if (refused) return
+    setAsking(null)
+    if (HOLDS.has(step.kind) && PASSES.has(key)) onPassed(key)
+    focusSoon('work')
   }
 
   const pick = async (s: Score) => {
@@ -99,7 +105,7 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
     )
   }
 
-  const scoring = step.kind === 'rate' && step.actions.some((a) => a.key === 'rate-pass' && !a.why)
+  const scoring = step.actions.some((a) => a.key === 'rate-pass' && !a.why)
   const actions = (
     <div className="flex flex-wrap items-start gap-2">
       {primary ? <span className="inline-flex max-w-sm flex-col items-start gap-1 max-[639px]:hidden">{button(primary, true)}</span> : null}
@@ -136,25 +142,67 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
               {shown.length ? actions : null}
             </>
           )}
-          {asking ? <ReasonForm key={asking.verb} label={asking.label} verb={asking.verb} busy={busy} onCancel={() => setAsking(null)} onSend={(reason) => void go(asking.key, { reason, ...(asking.code ? { code: asking.code } : {}) })} /> : null}
+          {asking ? <ReasonForm key={asking.verb} label={asking.label} verb={asking.verb} busy={busy} onCancel={() => {
+            setAsking(null)
+            focusSoon('work')
+          }} onSend={(reason) => void go(asking.key, { reason, ...(asking.code ? { code: asking.code } : {}) })} /> : null}
           <Fault text={fault} />
         </div>
       </CardBody>
-      {primary && slot
+      {primary
         ? createPortal(
-            <ActionBar className="min-[640px]:hidden">
+            <ActionBar className="tf-savebar--dock min-[640px]:hidden">
               <span className="min-w-0 text-13">{whyOf(primary) ?? heading}</span>
               {whyOf(primary) ? (
-                <Btn variant="outline" onClick={() => document.getElementById('work')?.scrollIntoView({ block: 'start' })}>
+                <Btn variant="outline" onClick={() => focusPart('work', true)}>
                   Go to it
                 </Btn>
               ) : (
                 button(primary, true)
               )}
             </ActionBar>,
-            slot,
+            document.body,
           )
         : null}
+    </Card>
+  )
+}
+
+export function PassedPanel({ line, next, onNext, onBack }: { line: string; next: string | null; onNext: () => void; onBack: () => void }) {
+  const lead = next ? (
+    <Btn size="lg" data-primary="" onClick={onNext}>
+      Open next: {next}
+    </Btn>
+  ) : (
+    <Btn size="lg" data-primary="" onClick={onBack}>
+      Back to my work
+    </Btn>
+  )
+  return (
+    <Card id="work">
+      <CardHead eyebrow="Your stage" title="Passed on" />
+      <CardBody>
+        <div className="grid gap-4">
+          <p className="m-0 text-sm" role="status">
+            {line}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <span className="max-[639px]:hidden">{lead}</span>
+            {next ? (
+              <Btn size="lg" variant="outline" onClick={onBack}>
+                Back to my work
+              </Btn>
+            ) : null}
+          </div>
+        </div>
+      </CardBody>
+      {createPortal(
+        <ActionBar className="tf-savebar--dock min-[640px]:hidden">
+          <span className="min-w-0 text-13">Passed on</span>
+          {lead}
+        </ActionBar>,
+        document.body,
+      )}
     </Card>
   )
 }

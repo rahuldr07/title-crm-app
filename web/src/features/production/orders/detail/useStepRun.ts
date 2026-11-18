@@ -1,9 +1,8 @@
 import { useState } from 'react'
 import type { NextStep } from '@/domain/orders/nextStep'
 import type { EditedOrder } from '@/domain/orders/orders'
-import { addNote, finishStage, setOrderField } from '@/domain/orders/orderWrites'
+import { finishStage, setOrderField } from '@/domain/orders/orderWrites'
 import { markRated } from '@/domain/orders/ratings'
-import { statusRefusal } from '@/domain/orders/statusMoves'
 import { useStageName } from '@/domain/company/naming'
 import type { ToastSpec } from '@/shared/lib/toastSpec'
 import { moveTargets } from '@/domain/orders/orderMoves'
@@ -58,20 +57,9 @@ export function useStepRun(o: EditedOrder, stage: string | null) {
   const seedRun = (key: StepKey, i: StepInput, tell: (spec: ToastSpec) => void): string | null => {
     const stt = (code: string) => setOrderField(me, o.id, 'stt', statusKey(code) as OrderStatus, i.reason)
     const finish = (): string | null => {
-      if (i.note?.trim()) {
-        const refused = addNote(me, o.id, i.note.trim())
-        if (refused) return refused
-      }
-      const before = o.stt
-      const r = finishStage(me, o.id)
+      const r = finishStage(me, o.id, i.note ?? '')
       if (!r.done) return r.why
-      const undo = statusRefusal(me, o.id, before) === null ? () => void setOrderField(me, o.id, 'stt', before) : null
-      tell({
-        title: `${stageName(r.from)} finished`,
-        rec: o.id,
-        text: r.to === 'Sent' ? 'Sent to the client.' : `Handed to ${stageName(r.to)}.`,
-        ...(undo ? { action: { label: 'Undo', undo: true, on: undo } } : {}),
-      })
+      tell({ title: `${stageName(r.from)} finished`, rec: o.id, text: r.to === 'Sent' ? 'Sent to the client.' : `Handed to ${stageName(r.to)}.` })
       return null
     }
     const checked = checkedBy(stage)
@@ -90,15 +78,18 @@ export function useStepRun(o: EditedOrder, stage: string | null) {
 
   const serverRun = async (key: StepKey, i: StepInput): Promise<string | null> => {
     if (!srv) return null
-    const forward = statusKey(moveTargets(srv, Object.values(statusDetail))[0] ?? '')
+    const onward = moveTargets(srv, Object.values(statusDetail))[0]
+    const forward = onward ? statusKey(onward) : ''
     const go = async (to: string, reason = '', note = '', delivery = '') => (await writes.move(o, to, reason, note, delivery)).failure?.message ?? null
     const at = stage ?? hereOf(srv)
     if (key === 'start') return (await writes.start(o, at)).failure?.message ?? null
     if (key === 'pause') return (await writes.pause(o, at)).failure?.message ?? null
-    if (key === 'finish' || key === 'move-on' || key === 'upload') return go(forward, '', i.note ?? '')
+    const nowhere = 'This order has nowhere to move on to from here, or the statuses could not be read. Reload to try again.'
+    if (key === 'finish' || key === 'move-on' || key === 'upload') return forward ? go(forward, '', i.note ?? '') : nowhere
     if (key === 'mark-sent') return go('sent', '', i.note ?? '', i.delivery ?? 'email')
     const checked = checkedBy(stage)
     if (key === 'rate-pass' && checked) {
+      if (!forward) return nowhere
       const s = i.score ?? 0
       const refused = await rate(srv.uuid, { stage: checked, accuracy: s, completeness: s, format: s, ...(i.defect?.trim() ? { note: i.defect.trim() } : {}) })
       return refused ?? go(forward, '', i.note ?? '')

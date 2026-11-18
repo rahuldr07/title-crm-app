@@ -40,10 +40,14 @@ export function OrderActivity({ events, notes, costs, waiting, when, postOff, bu
   const [filter, setFilter] = useState<FeedFilter>('all')
   const [text, setText] = useState('')
   const [fault, setFault] = useState<string | null>(null)
+  const [posting, setPosting] = useState(false)
   const feed = activityFeed(events, notes, costs, filter, waiting)
 
   const post = async () => {
+    if (busy || posting) return
+    setPosting(true)
     const refused = text.trim() ? await onPost(text.trim()) : 'Type the note first.'
+    setPosting(false)
     setFault(refused)
     if (!refused) setText('')
   }
@@ -62,7 +66,7 @@ export function OrderActivity({ events, notes, costs, waiting, when, postOff, bu
           <div className="min-w-0 flex-1 basis-60">
             <Input label="Add a note" placeholder="Add a note for everyone on this order" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void post()} />
           </div>
-          <Btn busy={busy} onClick={() => void post()}>
+          <Btn busy={busy || posting} onClick={() => void post()}>
             Add note
           </Btn>
         </div>
