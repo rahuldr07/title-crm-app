@@ -178,6 +178,19 @@ function OrderView({ base }: { base: Order }) {
             </span>
           </span>
         }
+        more={
+          srv && !viewOnly
+            ? [
+                ...(mayReopen(srv.code) ? [{ label: 'Reopen', refused: writing ? 'Another change is being saved.' : reopenOff, onSelect: server.openReopen }] : []),
+                {
+                  label: 'Cancel order',
+                  danger: true,
+                  refused: writing ? 'Another change is being saved.' : blockedBy(cancelOff, o.stt === 'canc' && 'This order is already cancelled.', !mayCancel(srv.code, wireStatuses) && 'This order is locked or finished, so it cannot be cancelled.').why ?? null,
+                  onSelect: server.openCancel,
+                },
+              ]
+            : undefined
+        }
         actions={
           <>
             <Btn variant="outline" onClick={() => navigate({ to: '/commitment', search: { order: o.id } })}>
@@ -185,14 +198,6 @@ function OrderView({ base }: { base: Order }) {
             </Btn>
             {viewOnly ? null : srv ? (
               <>
-                <Btn variant="outline" busy={writing} {...blockedBy(cancelOff, o.stt === 'canc' && 'This order is already cancelled.', !mayCancel(srv.code, wireStatuses) && 'This order is locked or finished, so it cannot be cancelled.')} onClick={server.openCancel}>
-                  Cancel order
-                </Btn>
-                {mayReopen(srv.code) ? (
-                  <Btn variant="outline" {...blockedBy(reopenOff)} busy={writing} onClick={server.openReopen}>
-                    Reopen
-                  </Btn>
-                ) : null}
                 <Btn busy={writing} {...blockedBy(moveOff, !serverMoves.length && 'This order has no status it can move to.')} onClick={server.openMove}>
                   Move
                 </Btn>

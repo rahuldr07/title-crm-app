@@ -1,6 +1,7 @@
 import { CopyButton } from './CopyButton'
 import type { ReactNode } from 'react'
 import { Parent } from './Button'
+import { RowActions, type RowAction } from './RowActions'
 import { useTitlePart } from '@/shared/hooks/useTitlePart'
 
 export function PageHead({
@@ -8,6 +9,7 @@ export function PageHead({
   title,
   sub,
   actions,
+  more,
   parent,
   copy,
   band,
@@ -19,6 +21,7 @@ export function PageHead({
   title: string
   sub?: ReactNode
   actions?: ReactNode
+  more?: RowAction[] | undefined
   parent?: { to: string; label: string; search?: Record<string, string> }
   copy?: string
   band?: boolean
@@ -28,6 +31,13 @@ export function PageHead({
 }) {
   useTitlePart('page', title)
   const Root = band ? 'header' : 'div'
+  const acts =
+    actions || more?.length ? (
+      <div className="tf-pagehead__actions">
+        {actions}
+        {more?.length ? <RowActions name={title} actions={more} /> : null}
+      </div>
+    ) : null
   return (
     <Root className={band ? (tabs ? 'tf-pagehead tf-pagehead--band tf-pagehead--tabs' : 'tf-pagehead tf-pagehead--band') : 'tf-pagehead'}>
       <div className="tf-pagehead__main">
@@ -49,12 +59,12 @@ export function PageHead({
       </div>
       {aside ? (
         <div className="tf-pagehead__side">
-          {actions ? <div className="tf-pagehead__actions">{actions}</div> : null}
+          {acts}
           <div className="tf-pagehead__aside">{aside}</div>
         </div>
-      ) : actions ? (
-        <div className="tf-pagehead__actions">{actions}</div>
-      ) : null}
+      ) : (
+        acts
+      )}
       {figures ? <div className="tf-pagehead__figures">{figures}</div> : null}
       {tabs ? <div className="tf-pagehead__tabs">{tabs}</div> : null}
     </Root>

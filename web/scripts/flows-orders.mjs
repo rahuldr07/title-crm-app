@@ -128,8 +128,14 @@ const rate = async (page, id, person) => {
   await dialog(page).getByRole('button', { name: 'Save ratings' }).click()
   await expect(`${person} is rated on ${id}`, async () => (await main(page).getByRole('tabpanel').innerText()).includes('4.0'))
 }
-const moveTo = async (page, status, why) => {
+const pickStage = async (page, status) => {
+  const edit = main(page).getByRole('button', { name: 'Edit details' })
+  await edit.or(page.getByRole('combobox', { name: 'Stage', exact: true })).first().waitFor()
+  if (await edit.count()) await edit.click()
   await pick(page, 'Stage', new RegExp(`^${status}$`))
+}
+const moveTo = async (page, status, why) => {
+  await pickStage(page, status)
   const d = dialog(page)
   await expect(`${status} asks why first`, async () => (await d.getByRole('button', { name: /^(Move to|Cancel \d)/ }).isDisabled()) || (await d.innerText()).includes('Write why first'))
   await d.getByRole('textbox').fill(why)
@@ -217,7 +223,7 @@ await openOrder(desk, id)
 await expect('the holder cannot finish while it is on Hold, and is told why', async () => (await text(desk)).includes('is on Hold, so Typing waits'))
 await as(desk, ADMIN)
 await openOrder(desk, id)
-await pick(desk, 'Stage', /^Typing$/)
+await pickStage(desk, 'Typing')
 await expect('taking it off Hold puts it back on Typing', async () => /Typing , in progress/.test(await track(desk)))
 
 await as(desk, who('ashok.s'))
