@@ -28,9 +28,9 @@ from titlecrm.modules.assignment.schemas import (
     SettingsOut,
 )
 from titlecrm.modules.clients import require_references
-from titlecrm.modules.company import staff_zone
+from titlecrm.modules.company import staff_zone, stage_access
 from titlecrm.modules.leave import available_on
-from titlecrm.modules.staff import existing_members, placement_roster
+from titlecrm.modules.staff import existing_members, members_in_departments, placement_roster
 
 NIGHTLY_JOB = "orders.replace_unavailable_staff"
 NIGHTLY = time(0, 30)
@@ -115,6 +115,18 @@ async def custom_rules(ctx: RequestContext) -> tuple[rules.CustomRule, ...]:
     )
 
 
+async def stages_by_member(ctx: RequestContext) -> dict[UUID, frozenset[str]]:
+    working: dict[str, set[UUID]] = defaultdict(set)
+    for access in await stage_access(ctx):
+        if access.access == "works":
+            working[access.stage].add(access.department_id)
+    found: dict[UUID, set[str]] = defaultdict(set)
+    for stage, departments in working.items():
+        for member in await members_in_departments(ctx, departments):
+            found[member].add(stage)
+    return {member: frozenset(stages) for member, stages in found.items()}
+
+
 async def staff_today(ctx: RequestContext) -> date:
     return local_date(ctx.now, zone(await staff_zone(ctx)))
 
@@ -123,13 +135,14 @@ async def load_world(ctx: RequestContext, days: Collection[date] = ()) -> rules.
     settings = await settings_row(ctx)
     roster = await placement_roster(ctx)
     covers = await coverage_by_member(ctx)
+    works = await stages_by_member(ctx)
     today = await staff_today(ctx)
     people = tuple(
         rules.Person(
             p.account_id,
             p.member_id,
             p.name,
-            p.departments,
+            works.get(p.member_id, frozenset()),
             p.target,
             covers.get(p.member_id, rules.NO_LIMIT),
             position,

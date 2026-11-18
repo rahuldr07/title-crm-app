@@ -559,7 +559,7 @@ read today's overtime rate, so editing the rate rewrote months already paid.
 
 ### Workflow configuration
 
-Three company tables in `company`, which owns `order_statuses`; `orders` reads them through
+Three company tables in `company`, which owns `order_statuses`; `orders` and `assignment` read them through
 `company/__init__.py` (`waiting_rules()`, `stage_access()`, both in pipeline order), and
 `GET /api/workflow` (`orders.view`) returns them with the waiting statuses. The five stages stay fixed: each table that
 names a stage carries the same five-value check as `order_stages`.
@@ -575,7 +575,9 @@ names a stage carries the same five-value check as `order_stages`.
 `install_workflow_defaults()` and `install_staff_defaults()` seed a new one: Search and Search QC
 holders may set and lift the five waiting statuses, the other stages none; each department works
 the stage with its code, and a QC department sees the stage it checks (`qc_of_department_id`); the
-words are Critical, Non critical, MIS, Average, Good.
+words are Critical, Non critical, MIS, Average, Good. The assignment pool for a stage is the members
+of the departments that work it (`rules.Person.stages`); `qc_of_department_id` stays in the table,
+unread, until stages become editable.
 
 QC rates a stage with one `score` (1 to 5) on `order_ratings` and `order_rating_revisions`; a
 score at or under `defect_threshold` is a defect. A rating sends `score` alone, stored in the three
@@ -909,8 +911,9 @@ request never waits behind the nightly re-placement for longer than that.
   order (`staff_members.created_at, id`), so it is deterministic. A target of 0 never takes work
   from the engine; when the target filter is off or lifted (a hand placement, Assign all) it ranks
   last.
-- `visible_orders` shows holders of `orders.view.all` every order and everyone else only the orders where
-  they hold or finished a stage. Since migration 0061 (the owner's decision of 13 Nov 2026) the
+- `visible_orders` (async) shows holders of `orders.view.all` every order and everyone else the orders where
+  they hold or finished a stage, plus those whose status or resume status is a main status of a stage
+  their departments see (`stage_access`). Reports (`visible_order_ids`) keep the narrower rule. Since migration 0061 (the owner's decision of 13 Nov 2026) the
   Processor and QC templates, and so the built-in Staff role, hold `orders.view` at company scope:
   staff follow every order read-only, with no fee, price build-up or costs, and still move, rate and
   note only their own stages. Seeing an order therefore grants no write on it: every write checks
@@ -1993,8 +1996,7 @@ no table of its own.
 
 `GET /orders/desk` (`orders/desk.py`) is the work desk: who is working on what, today. It needs
 `orders.view`. Who is listed follows the role: everyone sees themselves; a member of a department
-that checks another (`departments.qc_of_department_id`, edited under Company › Departments) sees the
-members of the department it checks, with no extra permission; `assign.view` at department scope
+that sees a stage (`stage_access`, `sees`) follows the members of the departments that work it, with no extra permission; `assign.view` at department scope
 adds the viewer's own departments, and at company scope every department. `department_id` narrows
 to one of those (403 `orders.desk_not_yours` otherwise). Each person's state is
 `rules.desk_state()`: `working` with a mark, else `leave`, else `off` when not on the clock

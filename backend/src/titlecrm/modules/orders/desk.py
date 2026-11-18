@@ -9,7 +9,7 @@ from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import local_date, zone
 from titlecrm.core.errors import Forbidden
 from titlecrm.modules.attendance import on_the_clock
-from titlecrm.modules.company import staff_zone
+from titlecrm.modules.company import staff_zone, stage_access
 from titlecrm.modules.leave import on_leave
 from titlecrm.modules.orders import rules
 from titlecrm.modules.orders.models import Order, OrderEvent, OrderStage
@@ -41,7 +41,9 @@ async def _reach(
 ) -> tuple[set[UUID], list[DeskDepartmentOut]]:
     facts = await department_facts(ctx)
     mine = me.department_ids if me else frozenset()
-    checked = {d.qc_of for d in facts if d.id in mine and d.qc_of is not None}
+    access = await stage_access(ctx)
+    seen = {a.stage for a in access if a.access == "sees" and a.department_id in mine}
+    checked = {a.department_id for a in access if a.access == "works" and a.stage in seen}
     scope = ctx.scope_of("assign.view")
     if scope is PermissionScope.COMPANY:
         visible = {d.id for d in facts}

@@ -43,6 +43,7 @@ from titlecrm.modules.orders.loading import (
     present_detail,
     shape,
     visible_orders,
+    worked_orders,
 )
 from titlecrm.modules.orders.models import Order, OrderRating, OrderStage
 from titlecrm.modules.orders.placement import (
@@ -103,7 +104,7 @@ def _like(text: str) -> str:
 
 async def orders(ctx: RequestContext, wanted: OrderFilter) -> list[OrderOut]:
     ctx.require("orders.view")
-    query = visible_orders(ctx)
+    query = await visible_orders(ctx)
     if wanted.status is not None:
         query = query.where(Order.status_code == wanted.status)
     if wanted.client_id is not None:
@@ -141,7 +142,7 @@ async def orders(ctx: RequestContext, wanted: OrderFilter) -> list[OrderOut]:
 
 async def order(ctx: RequestContext, order_id: UUID) -> OrderDetail:
     ctx.require("orders.view")
-    found = await ctx.db.scalar(visible_orders(ctx).where(Order.id == order_id))
+    found = await ctx.db.scalar((await visible_orders(ctx)).where(Order.id == order_id))
     if found is None:
         raise NotFound("orders.not_found", "There is no such order.")
     return await present_detail(ctx, found)
@@ -282,11 +283,11 @@ async def order_numbers(ctx: RequestContext, ids: Collection[UUID]) -> dict[UUID
 
 
 def visible_order_ids(ctx: RequestContext) -> Select[tuple[UUID]]:
-    return visible_orders(ctx).with_only_columns(Order.id)
+    return worked_orders(ctx).with_only_columns(Order.id)
 
 
 async def past_due_count(ctx: RequestContext) -> int:
-    late = followed_orders(ctx).where(
+    late = (await followed_orders(ctx)).where(
         Order.status_code.not_in([literal_column(f"'{SENT}'"), literal_column(f"'{CANCELED}'")]),
         Order.paused_at.is_(None),
         Order.due_at < ctx.now,
@@ -300,7 +301,7 @@ def _scope(ctx: RequestContext, wanted: PersonRange | None = None) -> UUID | Non
 
 async def order_ratings(ctx: RequestContext, order_id: UUID) -> list[RatingOut]:
     ctx.require("orders.view")
-    if await ctx.db.scalar(visible_orders(ctx).where(Order.id == order_id)) is None:
+    if await ctx.db.scalar((await visible_orders(ctx)).where(Order.id == order_id)) is None:
         raise NotFound("orders.not_found", "There is no such order.")
     query = select(OrderRating).where(OrderRating.order_id == order_id)
     if "quality.view" not in ctx.capabilities:
@@ -524,7 +525,7 @@ async def capacity(ctx: RequestContext, wanted: DayFilter) -> CapacityOut:
                 staff_member_id=p.member_id,
                 account_id=p.account_id,
                 name=p.name,
-                departments=sorted(p.departments),
+                departments=sorted(p.stages),
                 target=p.target,
                 load=loads.get((p.account_id, day), 0),
                 room=max(0, p.target - loads.get((p.account_id, day), 0)),

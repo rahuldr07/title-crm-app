@@ -114,7 +114,7 @@ class Person:
     account_id: UUID
     member_id: UUID
     name: str
-    departments: frozenset[str]
+    stages: frozenset[str]
     target: int
     coverage: Coverage
     position: int
@@ -316,7 +316,7 @@ def filters(situation: Situation, subject: Subject) -> list[Filter]:
             True,
             Cause.NO_CANDIDATE,
             Builtin.DEPARTMENT,
-            lambda p: stage in p.departments,
+            lambda p: stage in p.stages,
             lambda p: f"{p.name} is not in {_name(situation, stage)}",
             always=True,
         )
@@ -467,8 +467,7 @@ def uncovered(world: World, day: date, codes: Sequence[str]) -> list[str]:
         world.names.get(code, code)
         for code in codes
         if not any(
-            code in p.departments and world.availability.free(p.member_id, day)
-            for p in world.people
+            code in p.stages and world.availability.free(p.member_id, day) for p in world.people
         )
     ]
 

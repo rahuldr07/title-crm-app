@@ -53,16 +53,41 @@ def _worked(ctx: RequestContext) -> Select[tuple[UUID]]:
     )
 
 
-def visible_orders(ctx: RequestContext) -> Select[tuple[Order]]:
+def worked_orders(ctx: RequestContext) -> Select[tuple[Order]]:
     if "orders.view.all" in ctx.capabilities:
         return select(Order)
     return select(Order).where(Order.id.in_(_worked(ctx)))
 
 
-def followed_orders(ctx: RequestContext) -> Select[tuple[Order]]:
+async def _seen_statuses(ctx: RequestContext) -> list[str]:
+    if ctx.user_id is None:
+        return []
+    mine = await departments_of_account(ctx, ctx.user_id)
+    seen = {
+        Stage(a.stage)
+        for a in await stage_access(ctx)
+        if a.access == "sees" and a.department_id in mine
+    }
+    return [code for code, stage in rules.STAGE_OF_STATUS.items() if stage in seen]
+
+
+async def visible_orders(ctx: RequestContext) -> Select[tuple[Order]]:
+    if "orders.view.all" in ctx.capabilities:
+        return select(Order)
+    codes = await _seen_statuses(ctx)
+    return select(Order).where(
+        or_(
+            Order.id.in_(_worked(ctx)),
+            Order.status_code.in_(codes),
+            Order.resume_status_code.in_(codes),
+        )
+    )
+
+
+async def followed_orders(ctx: RequestContext) -> Select[tuple[Order]]:
     if ctx.scope_of("orders.move") is PermissionScope.OWN:
         return select(Order).where(Order.id.in_(_worked(ctx)))
-    return visible_orders(ctx)
+    return await visible_orders(ctx)
 
 
 def person_scope(ctx: RequestContext, person: UUID | None) -> UUID | None:
@@ -81,7 +106,7 @@ async def check_work(ctx: RequestContext, order: Order) -> None:
 
 async def lock_order(ctx: RequestContext, order_id: UUID) -> Order:
     found = await ctx.db.scalar(
-        visible_orders(ctx)
+        (await visible_orders(ctx))
         .where(Order.id == order_id)
         .with_for_update(key_share=True, of=Order)
         .execution_options(populate_existing=True)
