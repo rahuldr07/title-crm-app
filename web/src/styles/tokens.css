@@ -128,12 +128,12 @@ body {
   --space-16: 4rem;
 
   --radius: 0.75rem;
-  --radius-xs: 4px;
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
+  --radius-xs: 6px;
+  --radius-sm: 6px;
+  --radius-md: 12px;
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-xl: 12px;
+  --radius-2xl: 12px;
   --radius-full: 9999px;
 
   --shadow-xs: 0 6px 24px rgb(12 30 60 / 0.04);
@@ -260,4 +260,12 @@ body.dark {
   --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.45), 0 4px 6px -4px rgb(0 0 0 / 0.35);
   --shadow-xl: 0 20px 40px -12px rgb(0 0 0 / 0.6), 0 6px 14px -6px rgb(0 0 0 / 0.4);
   --hairline: 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent);
+}
+
+[data-look="classic"] {
+  --radius-xs: 4px;
+  --radius-sm: calc(0.75rem * 0.6);
+  --radius-md: calc(0.75rem * 0.8);
+  --radius-xl: calc(0.75rem * 1.4);
+  --radius-2xl: calc(0.75rem * 1.8);
 }

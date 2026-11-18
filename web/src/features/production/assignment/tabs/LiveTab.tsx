@@ -210,7 +210,7 @@ export function LiveTab({
                 <span className="font-mono tabular-nums text-xs">{h.n}</span>
                 <span className="flex w-full flex-1 items-end">
                   <span
-                    className={`w-full rounded-t-md ${on ? 'bg-primary-active' : 'bg-primary'} ${hour !== null && !on ? 'opacity-35' : ''}`}
+                    className={`w-full rounded-t-sm ${on ? 'bg-primary-active' : 'bg-primary'} ${hour !== null && !on ? 'opacity-35' : ''}`}
                     style={{ height: `${(h.n / peak) * 100}%` }}
                   />
                 </span>

@@ -172,9 +172,13 @@ names a custom property that no stylesheet or inline style defines, and when a
 `is-*`, or an old `design.css` name) that has no rule. Tailwind utilities are
 not checked there; a utility on a token is the way to style a one-off.
 
-**Radii are seven**: `--radius-xs` 4 px, `--radius-sm`, `--radius-md`,
-`--radius-lg` (12 px, the `--radius` base), `--radius-xl`, `--radius-2xl` and
-`--radius-full` (`rounded-xs` … `rounded-full`). **Shadows are five**:
+**Radii are seven names and three sizes**: `--radius-xs` and `--radius-sm` are 6 px;
+`--radius-md`, `--radius-lg` (the `--radius` base), `--radius-xl` and `--radius-2xl` are 12 px;
+`--radius-full` is round (`rounded-xs` … `rounded-full`). Use 12 px (`md`/`lg`/`xl`) for anything
+seen as a control or surface (button, input, trigger, tab, card, panel, table, menu, popover,
+dialog, toast), 6 px (`xs`/`sm`) for small things inside them (checkbox, tag, kbd, add-on, menu
+item, focus outline) and `full` for pills, avatars, count badges and switches. The classic
+wrapper pins the old sizes in `tokens.css`. **Shadows are five**:
 `--shadow-xs` (at rest: the kit's panels, metric tiles and buttons),
 `--shadow-sm`, `--shadow-md`, `--shadow-lg` (raised over the page: menu,
 popover, tooltip) and `--shadow-xl` (dialog and sheet) — `shadow-xs` …
