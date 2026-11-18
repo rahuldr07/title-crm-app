@@ -254,6 +254,7 @@ const routeTree = rootRoute.addChildren([
   screen('/onboard', () => import('@/features/configure/onboarding/OnboardingPage')),
   screen('/platform', () => import('@/features/platform/PlatformPage')),
   screen('/security', () => import('@/features/auth/security/SecurityPage')),
+  screen('/settings/appearance', () => import('@/features/configure/settings/AppearancePage')),
   ...(import.meta.env.DEV ? [screen('/gallery', () => import('./Gallery'))] : []),
 
   createRoute({

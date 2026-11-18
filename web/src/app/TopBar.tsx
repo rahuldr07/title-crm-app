@@ -160,6 +160,7 @@ export function TopBar({
         actions={[
           { label: 'My profile', onSelect: () => navigate({ to: '/staff/$personId', params: { personId: me.id } }) },
           ...(account ? [{ label: 'Security and devices', onSelect: () => navigate({ to: '/security' }) }] : []),
+          { label: 'Appearance', onSelect: () => navigate({ to: '/settings/appearance' }) },
           { label: 'Keyboard shortcuts', onSelect: onHelp },
           ...(PERSISTS
             ? [

@@ -15,7 +15,7 @@ export interface TrailContext {
   role?: (roleId: string) => string | undefined
 }
 
-const OWN_PAGES: Record<string, string> = { security: 'Sign-in & security', onboard: 'Set up' }
+const OWN_PAGES: Record<string, string> = { security: 'Sign-in & security', onboard: 'Set up', settings: 'Appearance' }
 
 const SUB_PAGES: Record<string, string> = { 'orders/new': 'New order', 'leads/new': 'New lead', 'leave/calendar': 'Calendar', 'loans/new': 'New request' }
 
@@ -36,7 +36,7 @@ function detail(route: string, id: string, ctx: TrailContext): Crumb[] | null {
 export function trailOf(pathname: string, ctx: TrailContext): Crumb[] {
   const [route, id] = pathname.split('/').filter(Boolean).map(decodeURIComponent)
   if (!route || !ctx.may(route)) return []
-  if (id) return detail(route, id, ctx) ?? []
   const label = ROUTE_LABEL[route] ?? OWN_PAGES[route]
+  if (id) return detail(route, id, ctx) ?? (route === 'settings' && label ? [{ label }] : [])
   return label ? [{ label }] : []
 }

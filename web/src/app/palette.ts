@@ -70,6 +70,7 @@ const actionsFor = (person: Person): PaletteItem[] => {
     ...(has('pricing') && shown.has('leads') ? [{ key: 'act:lead', label: 'Add lead', hint: 'Leads' }] : []),
     ...(has('people') && shown.has('company') ? [{ key: 'act:staff', label: 'Add staff', hint: 'Company' }] : []),
     ...(shown.has('leave') ? [{ key: 'act:leave', label: 'Apply for leave', hint: 'Leave' }] : []),
+    { key: '/settings/appearance', label: 'Appearance', hint: 'Theme, text size and density' },
     { key: SHORTCUT_HELP, label: 'Keyboard shortcuts', hint: 'Help' },
   ]
 }

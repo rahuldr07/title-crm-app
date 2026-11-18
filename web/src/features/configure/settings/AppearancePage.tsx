@@ -1,0 +1,115 @@
+import { pickTheme, setAppearance, THEMES, useAppearance, useThemeId, type Appearance } from '@/shared/lib/appearance'
+import { Card } from '@/shared/ui/Card'
+import { Radio, Switch } from '@/shared/ui/Controls'
+import { Field } from '@/shared/ui/Form'
+import { List, ListItem } from '@/shared/ui/List'
+import { PageHead, SectionHead } from '@/shared/ui/PageHead'
+
+const MODES = [
+  ['day', 'When the device is in light mode, use', 'Light themes'],
+  ['night', 'When the device is in dark mode, use', 'Dark themes'],
+] as const
+
+const SWATCH = ['bg-background', 'bg-card', 'bg-primary'] as const
+
+const TEXT = [
+  ['normal', 'Normal', 'Fits the most on a screen.'],
+  ['large', 'Large', 'Everything grows together.'],
+] as const
+
+const DENSITY = [
+  ['comfortable', 'Comfortable', 'Taller rows and more air. Easier late in the shift.'],
+  ['compact', 'Compact', 'More rows on a screen. Buttons stay just as easy to hit.'],
+] as const
+
+function Themes({ appearance }: { appearance: Appearance }) {
+  const inUse = useThemeId()
+  const system = appearance.mode === 'system'
+  return (
+    <>
+      <List bare>
+        <ListItem
+          title="Match system"
+          detail={<span id="ap-match-detail">Follow this device’s light and dark setting: one theme in the light, another in the dark.</span>}
+          right={
+            <Switch
+              label="Match system"
+              describedBy="ap-match-detail"
+              checked={system}
+              onChange={(on) => setAppearance({ mode: on ? 'system' : (THEMES.find((t) => t.id === inUse)?.mode ?? 'day') })}
+            />
+          }
+        />
+      </List>
+      {MODES.map(([mode, slot, plain]) => (
+        <Field key={mode} label={system ? slot : plain} as="group" id={`ap-${mode}`} className="mt-4">
+          <div className="tf-choices" role="radiogroup" aria-labelledby={`ap-${mode}`}>
+            {THEMES.filter((t) => t.mode === mode).map((t) => (
+              <Radio
+                key={t.id}
+                field
+                name={system ? `ap-theme-${mode}` : 'ap-theme'}
+                card={{
+                  title: t.name,
+                  detail: (
+                    <>
+                      {t.why}
+                      <span data-theme={t.id} aria-hidden className="mt-1.5 flex gap-1">
+                        {SWATCH.map((fill) => (
+                          <span key={fill} className={`size-5 rounded-xs border border-control ${fill}`} />
+                        ))}
+                      </span>
+                    </>
+                  ),
+                }}
+                checked={(system ? appearance[mode] : inUse) === t.id}
+                onChange={() => setAppearance(pickTheme(appearance, t.id))}
+              />
+            ))}
+          </div>
+        </Field>
+      ))}
+    </>
+  )
+}
+
+function Choices<T extends string>({
+  name,
+  options,
+  value,
+  onChange,
+}: {
+  name: string
+  options: readonly (readonly [T, string, string])[]
+  value: T
+  onChange: (value: T) => void
+}) {
+  return (
+    <div className="tf-choices" role="radiogroup" aria-labelledby={name}>
+      {options.map(([k, title, detail]) => (
+        <Radio key={k} label={title} name={name} card={{ title, detail }} checked={value === k} onChange={() => onChange(k)} />
+      ))}
+    </div>
+  )
+}
+
+export default function AppearancePage() {
+  const appearance = useAppearance()
+  return (
+    <>
+      <PageHead title="Appearance" sub="How Title CRM looks on this device. Only you see these choices, and they are saved as you make them." />
+      <SectionHead>Theme</SectionHead>
+      <Card padded>
+        <Themes appearance={appearance} />
+      </Card>
+      <SectionHead id="ap-text">Text size</SectionHead>
+      <Card padded>
+        <Choices name="ap-text" options={TEXT} value={appearance.text} onChange={(text) => setAppearance({ text })} />
+      </Card>
+      <SectionHead id="ap-density">Density</SectionHead>
+      <Card padded>
+        <Choices name="ap-density" options={DENSITY} value={appearance.density} onChange={(density) => setAppearance({ density })} />
+      </Card>
+    </>
+  )
+}

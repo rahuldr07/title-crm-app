@@ -18,7 +18,7 @@ const FEATURES = [
   'insight/reports',
   'configure/company', 'configure/integrations', 'configure/onboarding',
   'auth/sign-in', 'auth/security',
-  'configure/people',
+  'configure/people', 'configure/settings',
 ]
 const COMPANY = 'src/domain/company/companyStore.ts'
 const COVERAGE = 'src/domain/counties/counties.ts'

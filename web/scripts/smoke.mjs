@@ -18,6 +18,7 @@ const routes = [
   '/',
   '/payslips/pd',
   '/staff/pd', '/clients/MGR', '/leads/l1', '/leads/new', '/roles/lead', '/roles/new',
+  '/settings/appearance',
   '/staff/nobody', '/clients/NOPE', '/leads/nope',
 ]
 
