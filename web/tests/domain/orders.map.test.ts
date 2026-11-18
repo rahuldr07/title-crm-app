@@ -206,7 +206,7 @@ describe('historyFrom on the activity list', () => {
 
   it('reads a wait move as one line with who it waits on', () => {
     const rows = historyFrom([line({}), line({ id: 'a2', kind: 'wait_started', data: { waiting_on: 'client' } })], look, () => 'x')
-    expect(rows.map((r) => r.slice(1))).toEqual([['Moved to doc_req', 'Sathya Moorthy', 'from search · waits on the client · Deed missing']])
+    expect(rows.map((r) => r.slice(1))).toEqual([['Moved to docreq', 'Sathya Moorthy', 'from search · waits on the client · Deed missing']])
   })
 
   it('reads a switch between waits as one line', () => {
@@ -224,7 +224,7 @@ describe('historyFrom on the activity list', () => {
 
   it('keeps a wait line with no move beside it', () => {
     const rows = historyFrom([line({ kind: 'wait_ended', from_status_code: 'doc_req', to_status_code: 'search', reason: null })], look, () => 'x')
-    expect(rows.map((r) => r.slice(1))).toEqual([['Taken off doc_req', 'Sathya Moorthy', 'back to search']])
+    expect(rows.map((r) => r.slice(1))).toEqual([['Taken off docreq', 'Sathya Moorthy', 'back to search']])
   })
 
   it('leaves notes and charges to their own lists', () => {
