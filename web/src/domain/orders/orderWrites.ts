@@ -50,7 +50,7 @@ export function stageWorkRefusal(actor: OrderActor, id: string, doing: string): 
   return `${id} is on ${stageName(cur)}${holder ? `, which is ${whoName(holder)}’s` : ', which nobody holds yet'}, so ${doing} is for whoever holds that stage while the order is there. You can again when it reaches a stage you hold; ${EVERY} can at any time.`
 }
 
-export const headerRefusal = (actor: OrderActor): string | null =>
+const headerRefusal = (actor: OrderActor): string | null =>
   refusal(actor, 'all', 'Changing an order’s product, borrower, property address or loan amount')
 
 const serverRefusal = (id: string, doing: string): string | null => (orderById(id)?.srv ? ON_SERVER(doing) : null)
@@ -72,7 +72,7 @@ function selfReviewAt(assign: Readonly<Record<string, string | null | undefined>
 const selfReviewRefusal = (stage: string, personId: string, paired: string) =>
   `${whoName(personId)} is on ${stageName(paired)}, so giving them ${stageName(stage)} as well would have them check their own work.`
 
-export const DOC_WORK = 'adding or editing its documents'
+const DOC_WORK = 'adding or editing its documents'
 
 export function addDoc(actor: OrderActor, id: string): string | null {
   const refused = stageWorkRefusal(actor, id, DOC_WORK)

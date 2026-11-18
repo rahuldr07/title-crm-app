@@ -285,12 +285,12 @@ focus, and left out on a touch pointer, where the row opens the record. A table 
 line and about 56 px with two (40 and 52 when compact), the pinned column's divider shows only while
 the table is scrolled sideways (`data-scrolled`, set by `useMoreRight`), and a cell's first lines
 share a baseline because every primary line is 14 px and every sub-line 13 px. A value that is only
-read is text: `Facts` and `Fact` (`src/shared/ui/Facts.tsx`, a label over its value, "—" or the
-`none` words when empty) and `ReadOnly` inside a `Field`; never a disabled input. The order's Details
-tab reads as `Facts` and becomes inputs under **Edit details**. A page head shows one primary button
+read is text: `KeyValues` (`tf-kv`, a label beside its value; a value the record does not hold is
+left out) and `ReadOnly` inside a `Field`; never a disabled input. The order page's side sections
+read as `KeyValues`, and a server order's details become inputs under **Edit details**. A page head shows one primary button
 and at most three in all; the rest go in `PageHead`'s `more` (`RowAction[]`, a ⋯ menu). A card is
 padded 20 px (`Card padded`, `CardBody`), and `Card`'s `top` and `bottom` between 11 and 24 snap to
-the 24 px section gap (`sectionGap()` in `style.ts`); a list of item cards passes `var(--space-3)` (12 px) as a string, which the snap leaves alone. `Chip` (`.tf-badge`) draws the same borderless pill as `Status` outside the classic report, and a `Facts` grid has a fixed count of columns per width (2, 3 from 640 px, 4 from 1024 px) so facts line up across cards. Every card-like surface has 12 px on all four
+the 24 px section gap (`sectionGap()` in `style.ts`); a list of item cards passes `var(--space-3)` (12 px) as a string, which the snap leaves alone. `Chip` (`.tf-badge`) draws the same borderless pill as `Status` outside the classic report. Every card-like surface has 12 px on all four
 corners, the band's KPI strip included.
 
 **The parts the order page, the Orders list and Team are built from (spec 12.2).** Each is a prop on
@@ -685,8 +685,9 @@ screen offers:
   Fee Approval, Eff Date and Clarification keep the stage the order left (`was`
   on the order, `isHeld()` / `heldFrom()`), stop the clock where Company › SLA
   pauses it (`pausesClock()`, standing "clock paused"), take a reason on the
-  order page (kept on its history), cannot be finished or moved on by the stage
-  holder, and coming off returns to that stage; Doc Req goes to the Doc Req
+  order page (kept on its history), cannot be finished while they wait, are set
+  and lifted by the stage holder only where the waiting grid allows it (`WAITS` in
+  `nextStep.ts`: Search and Search QC) or by `all`, and coming off returns to that stage; Doc Req goes to the Doc Req
   holder's queue and `finishStage()` on it returns the order to the stage it
   left; while nobody holds Doc Req the clock keeps running (`orderState.ts`) and
   the dialog names who is away. A cancelled order is out of every queue and neither delivered nor
@@ -810,7 +811,10 @@ locked role keeps its lock and cannot be removed.
 **Pricing is behind `can('pricing')` on every money element**, and
 `npm run check:pricing` (`scripts/pricing.mjs`, run in CI's browser job) signs
 in as a lead and fails on any dollar figure on any route or tab. A new money
-element that forgets the check fails there.
+element that forgets the check fails there. It skips one named exception: the
+charge rows and the charges total on the order page (`data-charge`) and the
+charge entries in its Activity (`data-kind="charge"`), which everyone on the order
+sees (owner, 17 Nov 2026); the client's fee and the fee + charges total stay checked.
 
 **Logic goes in a `.ts` beside its page** (`src/features/**/*.ts`); a `.tsx`
 only renders. `src/features/production/orders/fromMail.ts` and

@@ -5,8 +5,6 @@ import type { Span } from '@/shared/lib/range'
 
 export const DEFAULT_DEFECT_AT = 3
 
-export const RATED_STAGES: readonly RatedStage[] = ['search', 'typing']
-
 const CHECKER: Record<RatedStage, string> = { search: 'search_qc', typing: 'typing_qc' }
 
 export const STAGE_TITLE: Record<string, string> = { search: 'Search', typing: 'Typing' }

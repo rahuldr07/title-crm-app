@@ -54,7 +54,7 @@ export function ratedForSending(id: string): boolean {
   return worked.length > 0 && worked.every((s) => counts(o, s, ratings[s]))
 }
 
-export const unratedStages = (o: EditedOrder): string[] =>
+const unratedStages = (o: EditedOrder): string[] =>
   workedOn(o).filter((s) => !counts(o, s, ratingsOf(o.id)[s]))
 
 export function sendingRefusal(id: string): string | null {

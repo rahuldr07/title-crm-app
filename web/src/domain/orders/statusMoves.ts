@@ -5,26 +5,34 @@ import { STAGE_STATUS, curIdx, curStageOf, isHeld } from '@/domain/assignment/sl
 import { can, refusal } from '@/domain/auth/permissions'
 import { currentStatuses, statusName } from '@/domain/company/statuses'
 import { whoName } from '@/domain/people/roster'
+import { statusCode, statusKey } from '@/domain/clients/clients.map'
 import { orderAsEdited, orderById, type EditedOrder, type OrderActor } from './orders'
 import { sendingRefusal } from './ratings'
+import { WAITS } from './nextStep'
 
 const LAST = ASSIGN_STAGES[ASSIGN_STAGES.length - 1] ?? ''
 
 const EVERY = 'someone who sees every order'
 
+const holderWaits = (stage: string): string[] =>
+  Object.entries(WAITS[statusCode(STAGE_STATUS[stage] ?? '')] ?? {})
+    .filter(([, who]) => who === 'holder')
+    .map(([code]) => statusKey(code))
+
 function ownMoves(actor: OrderActor, o: EditedOrder): string[] {
-  if (isHeld(o.stt)) return []
   const cur = curStageOf(o)
   if (!cur || o.a[cur] !== actor.id) return []
+  const waits = holderWaits(cur)
+  if (isHeld(o.stt)) return waits.includes(o.stt) ? [STAGE_STATUS[cur] ?? '', ...waits].filter(Boolean) : []
   const next = ASSIGN_STAGES[ASSIGN_STAGES.indexOf(cur) + 1]
-  return [STAGE_STATUS[cur], next ? STAGE_STATUS[next] : 'sent'].filter((k): k is OrderStatus => !!k)
+  return [...[STAGE_STATUS[cur], next ? STAGE_STATUS[next] : 'sent'].filter((k): k is OrderStatus => !!k), ...waits]
 }
 
 function movesWhy(actor: OrderActor, o: EditedOrder): string {
   if (isHeld(o.stt)) return `${o.id} is on ${statusName(o.stt)}, so it waits there until ${EVERY} takes it off ${statusName(o.stt)}.`
   const cur = curStageOf(o)
   const own = ownMoves(actor, o)
-  const onward = own[own.length - 1]
+  const onward = own[1]
   if (onward && cur)
     return `You hold ${stageName(cur)}, so you can move ${o.id} on to ${statusName(onward)} when your part is done. Cancelling it, holding it or moving it anywhere else is for ${EVERY}.`
   const holder = cur ? o.a[cur] : null

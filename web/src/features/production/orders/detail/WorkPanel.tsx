@@ -1,0 +1,160 @@
+import { useState } from 'react'
+import { createPortal } from 'react-dom'
+import type { NextStep } from '@/domain/orders/nextStep'
+import type { EditedOrder } from '@/domain/orders/orders'
+import { Btn } from '@/shared/ui/Button'
+import { Card, CardBody, CardHead } from '@/shared/ui/Card'
+import { Input } from '@/shared/ui/Controls'
+import { Fault } from '@/shared/ui/Fault'
+import { ActionBar } from '@/shared/ui/Form'
+import { RowActions, type RowAction } from '@/shared/ui/RowActions'
+import { WorkButton } from '@/shared/ui/WorkButton'
+import { blockedBy } from '@/shared/lib/buttonProps'
+import type { MoveChoice } from './orderView'
+import { DeliveryInput, ReasonForm, ScoreInput, WAIT_HINT, type Delivery, type Score } from './StepForms'
+import { useStepRun, type StepKey } from './useStepRun'
+import { WaitingBand, type WaitFacts } from './WaitingBand'
+
+type Action = NextStep['actions'][number]
+type Asking = { key: StepKey; code?: string; label: string; verb: string }
+
+interface Props {
+  o: EditedOrder
+  step: NextStep
+  title: (stage: string) => string
+  scale: readonly string[]
+  defectAt: number
+  worker: string | null
+  next: { title: string; who: string | null } | null
+  choices: MoveChoice[]
+  wait: WaitFacts | null
+  slot: HTMLElement | null
+  onAssign: () => void
+  onReopen: () => void
+}
+
+const HOLDS = new Set(['work', 'rate', 'deliver'])
+const EYEBROW: Partial<Record<NextStep['kind'], string>> = { lead: 'Where it is', view: 'Where it is', sent: 'Closed', cancelled: 'Closed' }
+
+export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choices, wait, slot, onAssign, onReopen }: Props) {
+  const { run, busy, waitName } = useStepRun(o, step.stage)
+  const [note, setNote] = useState('')
+  const [score, setScore] = useState<Score | ''>('')
+  const [defect, setDefect] = useState('')
+  const [delivery, setDelivery] = useState<Delivery>('email')
+  const [asking, setAsking] = useState<Asking | null>(null)
+  const [fault, setFault] = useState<string | null>(null)
+  const server = !!o.srv
+  const timer = server && !!step.stage && HOLDS.has(step.kind)
+  const stageRow = o.srv?.stages.find((s) => s.stage === step.stage)
+  const shown = step.actions.filter((a) => !(timer && (a.key === 'start' || a.key === 'pause')))
+  const primary = shown.find((a) => a.primary)
+  const rest = shown.filter((a) => a !== primary)
+  const passes = step.actions.some((a) => a.key === 'finish' || a.key === 'rate-pass')
+
+  const go = async (key: StepKey, extra: { code?: string; reason?: string } = {}) => {
+    if (key === 'assign') return onAssign()
+    if (key === 'reopen') return onReopen()
+    const refused = await run(key, { note, delivery, ...(score ? { score: Number(score) } : {}), defect, ...extra })
+    setFault(refused)
+    if (!refused) setAsking(null)
+  }
+
+  const pick = async (s: Score) => {
+    setScore(s)
+    if (timer && !score && stageRow?.status === 'assigned' && !stageRow.workingSince) setFault(await run('start'))
+  }
+
+  const whyOf = (a: Action): string | null => {
+    if (a.why) return a.why
+    if (a.key !== 'rate-pass') return null
+    if (!score) return 'Choose a score from 1 to 5 first.'
+    return Number(score) <= defectAt && !defect.trim() ? 'A score this low is a defect: say what was wrong, the field and the page.' : null
+  }
+
+  const ask = (a: Asking) => {
+    setFault(null)
+    setAsking(a)
+  }
+
+  const menu = (a: Action): RowAction[] =>
+    a.key === 'wait'
+      ? (a.codes ?? []).map((c) => ({ label: waitName(c), ...(WAIT_HINT[c] ? { hint: WAIT_HINT[c] } : {}), onSelect: () => ask({ key: 'wait', code: c, label: `Why it goes to ${waitName(c)}`, verb: `Move to ${waitName(c)}` }) }))
+      : choices.map((c) => {
+          const name = c.group === 'Back' ? title(c.code) : c.code === 'canceled' ? 'Cancel the order' : waitName(c.code)
+          return c.group === 'Back'
+            ? { group: c.group, label: name, onSelect: () => void go('move-to', { code: c.code }) }
+            : { group: c.group, label: name, danger: c.code === 'canceled', ...(WAIT_HINT[c.code] ? { hint: WAIT_HINT[c.code] } : {}), onSelect: () => ask({ key: 'move-to', code: c.code, label: c.code === 'canceled' ? 'Why it is cancelled' : `Why it goes to ${name}`, verb: c.code === 'canceled' ? 'Cancel the order' : `Move to ${name}` }) }
+        })
+
+  const button = (a: Action, lead: boolean) => {
+    if (a.key === 'wait' || a.key === 'move-to')
+      return <RowActions key={a.key + a.label} name={o.id} trigger={<Btn variant="outline" size="lg">{a.label}</Btn>} actions={menu(a)} />
+    const why = whyOf(a)
+    const onClick = () => (a.key === 'send-back' ? ask({ key: 'send-back', label: `What ${worker ?? 'they'} has to fix: field and page`, verb: a.label }) : void go(a.key))
+    return (
+      <Btn key={a.key + a.label} size="lg" variant={lead ? 'primary' : 'outline'} busy={busy} data-primary={lead ? '' : undefined} {...blockedBy(why)} onClick={onClick}>
+        {a.label}
+      </Btn>
+    )
+  }
+
+  const scoring = step.kind === 'rate' && step.actions.some((a) => a.key === 'rate-pass' && !a.why)
+  const actions = (
+    <div className="flex flex-wrap items-start gap-2">
+      {primary ? <span className="inline-flex max-w-sm flex-col items-start gap-1 max-[639px]:hidden">{button(primary, true)}</span> : null}
+      {rest.map((a) => button(a, false))}
+    </div>
+  )
+  const band = step.kind === 'waiting' && wait
+  const heading = step.kind === 'view' ? 'View only' : step.kind === 'waiting' ? 'Waiting' : step.title.replace(/^Your stage: /, '')
+  const eyebrow = step.kind === 'rate' && step.stage ? `Your stage · ${title(step.stage)}` : HOLDS.has(step.kind) ? 'Your stage' : EYEBROW[step.kind]
+
+  return (
+    <Card id="work">
+      {band ? null : <CardHead eyebrow={eyebrow} title={heading} />}
+      <CardBody>
+        <div className="grid gap-4">
+          {band ? (
+            <WaitingBand title={step.title} line={step.line} facts={wait}>
+              {shown.length ? actions : null}
+            </WaitingBand>
+          ) : (
+            <>
+              {timer && step.stage ? <WorkButton order={o} stage={step.stage} size="lg" display="timer" /> : null}
+              {step.line ? <p className="m-0 text-sm">{step.line.replace(/^View only\. /, '')}</p> : null}
+              {scoring ? <ScoreInput scale={scale} defectAt={defectAt} score={score} defect={defect} worker={worker ?? 'the stage'} onScore={(s) => void pick(s)} onDefect={setDefect} /> : null}
+              {step.actions.some((a) => a.key === 'mark-sent' && a.primary) ? <DeliveryInput value={delivery} onChange={setDelivery} /> : null}
+              {passes && next ? (
+                <Input
+                  label={`Note for ${next.who ? `${next.who} at ` : ''}${next.title}, optional`}
+                  placeholder={`Note for ${next.who ? `${next.who} at ` : ''}${next.title} (optional)`}
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                />
+              ) : null}
+              {shown.length ? actions : null}
+            </>
+          )}
+          {asking ? <ReasonForm key={asking.verb} label={asking.label} verb={asking.verb} busy={busy} onCancel={() => setAsking(null)} onSend={(reason) => void go(asking.key, { reason, ...(asking.code ? { code: asking.code } : {}) })} /> : null}
+          <Fault text={fault} />
+        </div>
+      </CardBody>
+      {primary && slot
+        ? createPortal(
+            <ActionBar className="min-[640px]:hidden">
+              <span className="min-w-0 text-13">{whyOf(primary) ?? heading}</span>
+              {whyOf(primary) ? (
+                <Btn variant="outline" onClick={() => document.getElementById('work')?.scrollIntoView({ block: 'start' })}>
+                  Go to it
+                </Btn>
+              ) : (
+                button(primary, true)
+              )}
+            </ActionBar>,
+            slot,
+          )
+        : null}
+    </Card>
+  )
+}

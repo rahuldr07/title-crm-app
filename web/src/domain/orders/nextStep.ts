@@ -2,7 +2,7 @@ import type { Order, ServerStage } from '@/data/types'
 import { TZ, fmtDT, iso, pad, spanText } from '@/shared/lib/format'
 import { istClock, zoneLabel, zoneOffset } from '@/shared/lib/ist'
 import { rateChance } from '@/domain/quality/quality.map'
-import { ownTargets, stageOfStatus, workChoice } from './orderMoves'
+import { stageOfStatus, workChoice } from './orderMoves'
 
 type Stage = 'search' | 'search_qc' | 'typing' | 'typing_qc' | 'rts'
 type StepKind = 'work' | 'rate' | 'deliver' | 'lead' | 'waiting' | 'view' | 'sent' | 'cancelled'
@@ -91,13 +91,14 @@ function unratedWhy(o: Order, ctx: StepContext, only?: readonly ('search' | 'typ
   return `${left.map((s) => TITLE[s]).join(' and ')} ${left.length === 1 ? 'has' : 'have'} no rating yet, and ratings are required before an order is sent.`
 }
 
-function checkpointLine(row: ServerStage | undefined): string {
-  const wall = row?.checkpoint
+export function checkpointClock(wall: Date | null | undefined): string {
   if (!wall) return ''
   const day = iso(wall)
   const hhmm = `${pad(wall.getHours())}:${pad(wall.getMinutes())}`
-  return `Checkpoint ${istClock(new Date(`${day}T${hhmm}:00${zoneOffset(day, hhmm, NEW_YORK)}`))} ${zoneLabel()}`
+  return `${istClock(new Date(`${day}T${hhmm}:00${zoneOffset(day, hhmm, NEW_YORK)}`))} ${zoneLabel()}`
 }
+
+const checkpointLine = (row: ServerStage | undefined): string => (row?.checkpoint ? `Checkpoint ${checkpointClock(row.checkpoint)}` : '')
 
 const workingLine = (since: Date): string => `Working since ${istClock(since)} ${zoneLabel()}`
 
@@ -174,7 +175,7 @@ function waitingStep(o: Order, v: Viewer, ctx: StepContext): NextStep {
   const switchTo = others.length ? [waitAct('Switch waiting status', others)] : []
   const actions: StepAction[] =
     holds && lifts
-      ? [act('resume', `It is in: resume ${back}`, null, true), ...switchTo]
+      ? [act('resume', `It is in: resume ${back}`, null, true), ...switchTo, ...(lead ? [act('move-to', 'Move to…')] : [])]
       : lead
         ? [act('resume', 'Take off waiting', null, true), act('move-to', 'Move to…')]
         : lifts
@@ -245,8 +246,7 @@ export function nextStep(order: Order, viewer: Viewer, now: Date, ctx: StepConte
   if (WAITING[code]) return waitingStep(order, viewer, ctx)
   const stage = stageOf(code)
   const row = stage ? rowOf(order, stage) : undefined
-  const onward = ownTargets(code, [code], srv?.stages ?? [], viewer.id).length > 0
-  if (stage && onward && row?.assignee === viewer.id) return holderStep(order, stage, viewer, ctx)
+  if (stage && row?.assignee === viewer.id) return holderStep(order, stage, viewer, ctx)
   if (stage && (viewer.caps.has('orders.move') || viewer.caps.has('assign.manage'))) return leadStep(order, stage, viewer, ctx)
   return viewStep(order, stage, viewer, now, ctx)
 }

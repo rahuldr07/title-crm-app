@@ -91,32 +91,32 @@ const staff = async () => {
   )
   await page.keyboard.press('Enter')
   await expect('Enter opens the queued order', async () => /^\/orders\/[^/]+$/.test(new URL(page.url()).pathname))
-  const tabs = page.getByRole('main').getByRole('tab')
-  await tabs.first().waitFor({ timeout: 10_000 })
+  await page.locator('#work').waitFor({ timeout: 10_000 })
   await page.keyboard.press('f')
-  const finishing = page.getByRole('dialog', { name: /^Finish .+ on / })
-  await finishing.waitFor({ timeout: 5_000 })
-  report(true, 'f asks before it finishes the stage')
-  await finishing.getByRole('button', { name: /^Finish [^?]+$/ }).click()
   await expect(
-    'confirming finishes the stage, or says why it cannot',
-    async () => (await page.getByText(/ finished$/).count()) > 0 || (await finishing.getByRole('alert').count()) > 0,
+    'f runs the next step: the stage is passed on, or the panel says why not',
+    async () => (await page.getByText(/ finished$/).count()) > 0 || (await page.locator('#work [role="alert"]').count()) > 0,
   )
-  if (await finishing.count()) await finishing.getByRole('button', { name: 'Not yet' }).click()
-  const n = await tabs.count()
-  report(n > 1, `the order shows its tabs (${n})`)
-  for (let i = 0; i < n; i++) {
-    const name = (await tabs.nth(i).innerText()).trim().split('\n')[0].trim()
-    await tabs.nth(i).click()
-    await expect(
-      `the ${name} tab renders`,
-      async () =>
-        (await tabs.nth(i).getAttribute('aria-selected')) === 'true' &&
-        (await page.getByRole('tabpanel').innerText()).trim().length > 0,
-    )
-    if (i > 0) await expect(`and the ${name} tab is in the address`, async () => new URL(page.url()).searchParams.get('tab') === name)
-    await noDollar(page, `the order's ${name} tab`)
+  for (const [id, name] of [['rail', 'stage rail'], ['work', 'work panel'], ['activity', 'activity'], ['charges', 'charges'], ['order', 'order facts'], ['parties', 'property and parties'], ['links', 'county links'], ['turnaround', 'turnaround']]) {
+    await expect(`the order shows its ${name}`, async () => (await page.locator(`#${id}`).innerText()).trim().length > 0)
   }
+  await page.getByRole('main').getByRole('radio', { name: 'Notes' }).click()
+  await expect('the activity filter narrows to notes', async () => (await page.getByRole('main').getByRole('radio', { name: 'Notes' }).getAttribute('aria-checked')) === 'true')
+  await expect(
+    'the order shows no $ outside its charges',
+    async () =>
+      !(await page.evaluate(() => {
+        const hidden = [...document.querySelectorAll('[data-charge], .tf-timeline__ev[data-kind="charge"]')]
+        hidden.forEach((el) => el.setAttribute('hidden', ''))
+        const text = document.body.innerText
+        hidden.forEach((el) => el.removeAttribute('hidden'))
+        return text
+      })).includes('$'),
+    0,
+  )
+  const order = new URL(page.url()).pathname
+  await open(page, `${order}?tab=History`)
+  await expect('an old History link scrolls to Activity', () => page.evaluate(() => Math.abs(document.getElementById('activity')?.getBoundingClientRect().top ?? 999) < 200))
   await page.context().close()
 }
 

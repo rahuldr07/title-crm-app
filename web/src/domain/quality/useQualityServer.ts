@@ -17,8 +17,6 @@ import { DEFAULT_DEFECT_AT, entryFrom, figuresFrom } from './quality.map'
 
 const queue = createWriteQueue()
 
-export const useRatingWritesPending = queue.usePending
-
 export interface QualityCaps {
   rate: boolean
   rateOwn: boolean

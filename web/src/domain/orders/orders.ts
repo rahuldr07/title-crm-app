@@ -57,7 +57,7 @@ export interface OrderEvent {
   stage?: string
 }
 
-export type QcField = (typeof QC_CRITERIA)[number][1]
+type QcField = (typeof QC_CRITERIA)[number][1]
 
 export interface StageRating {
   who: string
@@ -203,9 +203,6 @@ function seedOrders(): EditedOrder[] {
 
 export const mayOpenOrder = (viewer: Actor, o: Pick<Order, 'a' | 'srv'>): boolean =>
   !!o.srv || can(viewer, 'all') || Object.values(o.a).includes(viewer.id)
-
-export const onServerOrder = (accountId: string | undefined, o: Pick<Order, 'srv'>): boolean =>
-  !!accountId && !!o.srv?.stages.some((s) => s.assignee === accountId || s.finishedBy === accountId)
 
 export const ordersFor = <T extends Pick<Order, 'a' | 'srv'>>(viewer: Actor, orders: readonly T[]): T[] =>
   orders.filter((o) => mayOpenOrder(viewer, o))

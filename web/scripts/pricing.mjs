@@ -38,8 +38,20 @@ const signIn = async (email, reuse) => {
   return page
 }
 
+const CHARGES = '[data-charge], .tf-timeline__ev[data-kind="charge"]'
+
 const lookOn = (page, patterns) => async (where) => {
-  const text = await page.locator('main').innerText().catch(() => '')
+  const text = await page
+    .evaluate((open) => {
+      const main = document.querySelector('main')
+      if (!main) return ''
+      const hidden = [...main.querySelectorAll(open)]
+      hidden.forEach((el) => el.setAttribute('hidden', ''))
+      const seen = main.innerText
+      hidden.forEach((el) => el.removeAttribute('hidden'))
+      return seen
+    }, CHARGES)
+    .catch(() => '')
   const hit = text.split('\n').find((line) => patterns.some((p) => p.test(line)))
   if (hit) problems.push(`${where} shows "${hit.trim().slice(0, 80)}"`)
 }

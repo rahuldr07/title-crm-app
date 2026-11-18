@@ -141,7 +141,7 @@ export interface Seen {
   lock_version: number
 }
 
-export const moveOrder = (id: string, body: Seen & { to: string; reason?: string; note?: string }) =>
+export const moveOrder = (id: string, body: Seen & { to: string; reason?: string; note?: string; delivery_method?: string }) =>
   http.post(`/orders/${id}/move`, body, { schema: Order })
 
 export const cancelOrder = (id: string, body: Seen & { reason: string; note?: string }) =>
