@@ -61,7 +61,6 @@ const Entry = z.object({
   rated_at: z.string(),
 })
 
-export type WireRating = z.infer<typeof Rating>
 export type WireEntry = z.infer<typeof Entry>
 export type RatedStage = z.infer<typeof Stage>
 

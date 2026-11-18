@@ -160,7 +160,6 @@ export type WireNote = z.infer<typeof Note>
 export type WireCost = z.infer<typeof Cost>
 export type WireOrderDetail = z.infer<typeof OrderDetail>
 
-export type WireStage = z.infer<typeof Stage>
 export type WireActivity = z.infer<typeof Activity>
 export type WireViewer = z.infer<typeof Viewer>
 export type ChargeKind = (typeof CHARGE_KINDS)[number]
