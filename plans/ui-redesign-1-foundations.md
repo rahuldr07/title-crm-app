@@ -663,7 +663,7 @@ The kit and the screens are not restyled here. They keep reading their old names
 8. Before first paint is a same-origin blocking script reading `titlecrm.theme`, a device copy of the last applied preference, because the person is not known that early. Signed-out screens use the same copy.
 9. A person's old table density (`titlecrm.tables`) is not migrated.
 10. The Appearance page ships without the mockup's Sample card until step 2.
-11. Baseline figures (Task 1): CSS ___ KB, initial JS ___ KB. Final (Task 8): CSS ___ KB, initial JS ___ KB.
+11. Baseline figures (Task 1, measured in Task 8 from a build of 4c2ca03): CSS 28.4 KB, initial JS 248.8 KB. Final (Task 8, 954400a): CSS 32.2 KB, initial JS 249.3 KB (gzip, as `scripts/budget.mjs` counts them; the budget's browser half was not run).
 12. Fallback metrics (Task 4): Google Sans Flex Fallback ascent 96.35%, descent 28.53%, line gap 0%, size-adjust 100.26%; Roboto Mono Fallback ascent 104.79%, descent 27.1%, line gap 0%, size-adjust 100%. Google Sans Flex is fixed at `opsz=18` (82 KB without it, 31 KB with). Roboto Mono has no `U+20B9`; its rupee is the IBM Plex Mono `-Rupee` subsets under the `Roboto Mono` name.
 
 ## Cross-plan rulings

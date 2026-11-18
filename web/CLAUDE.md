@@ -70,7 +70,7 @@ behind them, so a script and CI cannot drift apart
 CI's browser job first holds the build to the bundle and lab-vitals budget in
 `scripts/budget.mjs` (`npm run budget`). It then serves the build
 (`npm run preview`, :4173) and runs these
-scripts against it: `npm run smoke` (every route, as an admin),
+scripts against it: `npm run smoke` (every route, as an admin; its themes are under Keyboard, theme and phones),
 `npm run check:pricing` (invariant 6), `npm run journeys`
 (`scripts/journeys.mjs`) and the four `npm run flows:*` scripts
 (`scripts/flows-{orders,billing,hr,setup}.mjs`, every business flow end to end as
@@ -149,8 +149,22 @@ There are three stylesheets, and they stay three:
 
 - [`src/styles/tokens.css`](src/styles/tokens.css) is the contract: every
   colour, radius, shadow, space, size, face, duration and z-index as a custom
-  property on `:root, body`, with the dark values under `body.dark`. It sits in
-  the `base` cascade layer.
+  property. The colours are one block per theme, keyed by `data-theme` on
+  `<html>` (Day is also `:root`), and every block defines the same carriers:
+  `--background`, `--card`, `--surface2`, `--surface3`, `--border`,
+  `--control`, `--foreground`, `--ink2`, `--placeholder`, `--primary` and
+  its partners, the `-solid` / `-soft` / `-text` trio of each state and of the
+  six stage hues, `--scrim`, `--shadow-float`, `--shadow-modal`. The scales
+  are on `:root`, with `:root[data-text="large"]` and
+  `:root[data-density="compact"]` changing them. Below the themes, one alias
+  block on `:root, [data-theme]` keeps the old kit's names (`--muted`,
+  `--input`, `--destructive-strong`, `--sidebar-*`, `--hero-*`, `--band` …)
+  pointing at the new carriers, so the kit and the screens draw in every
+  theme before they are restyled; step 2 of the redesign deletes the block
+  once no rule names an alias. Last comes the Commitment report's own copy of
+  the old tokens and fonts on `[data-look="classic"]` and
+  `main:has([data-look="classic"])`, light, with its dark values under the
+  four dark theme ids. It sits in the `base` cascade layer.
 - [`src/styles/kit.css`](src/styles/kit.css) is the component kit, the `tf-*`
   classes ported from `docs/redesign/design-system` (`components.css`) and
   extended where a screen needed a piece the design system lacks (the stage
@@ -172,9 +186,11 @@ names a custom property that no stylesheet or inline style defines, and when a
 `is-*`, or an old `design.css` name) that has no rule. Tailwind utilities are
 not checked there; a utility on a token is the way to style a one-off.
 
-**Radii are seven names and three sizes**: `--radius-xs` and `--radius-sm` are 6 px;
-`--radius-md`, `--radius-lg` (the `--radius` base), `--radius-xl` and `--radius-2xl` are 12 px;
-`--radius-full` is round (`rounded-xs` … `rounded-full`). Use 12 px (`md`/`lg`/`xl`) for anything
+**Radii are six**: `--radius-xs` 6 px, `--radius-ctl` 12, `--radius-card` 18,
+`--radius-sheet` 24, `--radius-dialog` 28 and `--radius-full` (`rounded-xs`, `rounded-ctl` …
+`rounded-full`). The kit still draws with the legacy names until step 2 removes them:
+`--radius-sm` is `--radius-xs`, and `--radius-md`, `--radius-lg`, `--radius-xl` and
+`--radius-2xl` are `--radius-ctl`, so on screen there are still three sizes. Use 12 px (`md`/`lg`/`xl`) for anything
 seen as a control or surface (button, input, trigger, tab, card, panel, table, menu, popover,
 dialog, toast), 6 px (`xs`/`sm`) for small things inside them (checkbox, tag, kbd, add-on, menu
 item, focus outline) and `full` for pills, avatars, count badges and switches. The classic
@@ -182,12 +198,12 @@ wrapper pins the old sizes in `tokens.css`, and `[data-look="classic"] :is(.tf-z
 their old step (the rule moved them to 6 px). A portalled popup, menu, tooltip or dialog escapes the wrapper, so the primitives
 read `useLook()` (`shared/ui/look.ts`, provided by `page(load, 'classic')`) and set `data-look` on
 their content. The one corner off the three sizes is `.tf-panel__head`'s 11 px (the panel's 12 px
-minus its 1 px border), which draws as 12 px. **Shadows are five**:
-`--shadow-xs` (at rest: the kit's panels, metric tiles and buttons),
-`--shadow-sm`, `--shadow-md`, `--shadow-lg` (raised over the page: menu,
-popover, tooltip) and `--shadow-xl` (dialog and sheet) — `shadow-xs` …
-`shadow-xl` — plus the focus
-halo `shadow-ring` (`--focus-ring-input`). Tailwind's own radius and shadow
+minus its 1 px border), which draws as 12 px. **Shadows are two**, set per theme:
+`--shadow-float` (raised over the page: menu, popover, tooltip) and `--shadow-modal` (dialog and
+sheet), plus the focus halo `shadow-ring` (`--focus-ring-input`); nothing has a shadow at rest.
+The legacy names stay until step 2 removes them: `--shadow-xs` and `--shadow-sm` are
+`0 0 #0000` (not `none`, which would void a comma list such as a hairline plus a shadow),
+`--shadow-md` and `--shadow-lg` are `--shadow-float`, `--shadow-xl` is `--shadow-modal`. Tailwind's own radius and shadow
 steps are reset in `index.css` (`@theme inline reference`, `--radius-*:
 initial`, `--shadow-*: initial`), so no other step exists. A line drawn with
 `box-shadow` — a spread with no blur, such as a hairline or a selected outline
@@ -195,14 +211,21 @@ initial`, `--shadow-*: initial`), so no other step exists. A line drawn with
 `inset-ring`. Spacing is Tailwind's scale in 2 px half-steps, no quarter steps.
 In CSS, and in an inline style, a radius or shadow is a `var()` of its token.
 
-The **Ink** tokens are the toaster's dark surface, the same in both themes:
+The **Ink** tokens are the toaster's dark surface, the same in every theme:
 `--ink` and `--ink-surface` (the toast's background), `--ink-foreground` and
 `--ink-text` (title and body), `--ink-meta` (the record and the time),
 `--ink-line` (dividers and the quiet action), `--ink-shadow`, and the tone marks
-`--ink-ok`, `--ink-warn`, `--ink-err`, `--ink-info` and `--ink-brand`.
-`tests/repo/contrast.test.ts` holds `--ink-text` and `--ink-meta` to 4.5:1 on
-`--ink`, and the foreground, strong-tone, input, ring and sidebar pairs to AA
-in both themes; the print sheet must stay dark text on white.
+`--ink-ok`, `--ink-warn`, `--ink-err`, `--ink-info` and `--ink-brand`; a toast
+carries its mark as `--toast-tone` (`kit.css`). `tests/repo/contrast.test.ts`
+is to hold `--ink-text` and `--ink-meta` to 4.5:1 on `--ink`, and every pair in
+`PAIRS` to AA in every theme; it still checks the old two-theme pairs and is
+rewritten in the final test phase. The print sheet must stay dark text on
+white: `@media print` in `index.css` pins the Day carriers on white under any theme.
+
+Besides its block in `tokens.css`, a new dark theme is added in four places: `THEMES` in
+`src/shared/lib/appearance.ts`, the night list in `public/theme.js`, the
+`dark` variant in `index.css` (`@custom-variant dark`) and the classic-dark
+selector in `tokens.css`. A light theme needs `THEMES` and `public/theme.js`.
 
 `tests/repo/hygiene.test.ts` fails on `rounded-[…]`, `shadow-[…]`, a radius
 or shadow step that is not on the scale, an arbitrary px spacing utility, a
@@ -244,7 +267,8 @@ A state class is `is-*` (`is-now`, `is-done`, `is-lit` for the focus flash,
 mapped from the domain's `ok`/`warn`/`bad` words by `toneText`
 in `src/shared/ui/style.ts`.
 
-**The navy refresh.** A page's head draws a navy band (`PageHead`), and fields, strips, tabs,
+**The navy refresh.** Its tokens are aliases until step 2, so the band now draws flat in the
+sheet's colours. `PageHead` draws the band, and fields, strips, tabs,
 panel heads and late rows follow the same look. Its tokens are in `tokens.css`: `--hero-from`,
 `--hero-to`, `--hero` (the gradient), `--hero-foreground`, `--hero-soft`, `--hero-mark`,
 `--hero-glass`, `--hero-glass-hover`, `--hero-glass-line` and `--hero-ring` for the band and what
@@ -263,8 +287,11 @@ place the guard is not in `kit.css` is the button primitive's `pill` variant
 `not-in-data-[look=classic]` utilities for the pressed state; moving it into a kit rule would
 change the guard's bytes, so it stays. `npm run look:guard`
 (`scripts/look-guard.mjs`, against `PREVIEW_URL`) screenshots the report area, `<main>` only (2 views at 1440 and 390 px,
-in light and dark) and compares it with the baselines in `.look-guard/`; it must print "8 of 8
-unchanged". Never run it with `--save` to make it pass; save a baseline only when the report is
+under `data-theme` `day` and `night`, plus a print shot of each view at 1440) and compares it with the
+baselines in `.look-guard/`; it must print "12 of 12 unchanged". The baselines are local
+(`.look-guard/` is not committed) and are regenerated with `--save` from commit 4c2ca03, before the
+first token change. The script still switches themes by `body.dark`, which no longer themes anything,
+until the final test phase moves it to `data-theme`. Never run it with `--save` to make it pass; save a baseline only when the report is
 meant to change. `.tf-column` (the main column) is a size container so the band can reach its
 edges, which makes it the containing block for anything fixed inside `<main>`: a fixed element
 there must render through a portal. `is-late` marks a late row or card with a faint `--late-surface` fill and nothing else:
@@ -541,13 +568,18 @@ The sizes are tokens in `tokens.css`, each a utility through the reference
 block in `index.css`:
 
 ```
---text-xs   12   --text-sm    14   --text-xl      20   --text-3xl     30
---text-13   13   --text-base  16   --text-page    24   --text-display 33
-                 --text-lg    18
+--text-xs   12   --text-15    15   --text-xl      20   --text-fig  44
+--text-13   13   --text-base  16   --text-page    24
+--text-sm   14   --text-lg    18   --text-title   32
 ```
 
+Each is `calc(<rem> * var(--ts))`: `--ts` is 1, and 1.125 under
+`:root[data-text="large"]` (the person's Large text size), so every step grows
+together and the browser's own font size still counts.
+
 **No text is under 12 px**, and the page title (`PageHead`, `.tf-page-title`)
-is `--text-page`, 24 px. Body copy is `--text-sm` (14 px, set on `body`);
+is `--text-page`, 24 px. Body copy is `--text-sm` (14 px, set on `body`) until
+step 2 of the redesign moves it to `--text-base`;
 secondary lines, table sub-lines and hints are `text-13` or `text-xs`. A section
 or card heading (`SectionHead`, `Label`, `CardHead`) is `.tf-heading`: sentence case, 16 px,
 semibold. An eyebrow is `.tf-eyebrow` (12 px, uppercase, `--tracking-eyebrow`, the one
@@ -557,31 +589,42 @@ prop maps its names (`small`, `label`, `body` …) onto these steps
 (`textStyle()` in `src/shared/ui/style.ts`). **Never write a raw px font
 size**: a literal `'12.5px'` appearing again is a regression, not a local
 choice. The old `--t-*` scale (`text-small`, `text-label`, `text-h1` …) is
-gone; a new step goes in `tokens.css`, the reference block and `cn()`'s `text`
+gone, and so are `--text-3xl` and `--text-display` outside the Commitment report; a new step goes in `tokens.css`, the reference block and `cn()`'s `text`
 list.
 
-**There is no grey text.** `--muted-foreground` is the same colour as
-`--foreground` in both themes, so `.tf-muted`, `text-muted-foreground` and every
-kit rule that names it print in full ink. Do not reintroduce a grey text
+The weights are three: `--weight-regular` 400, `--weight-medium` 500 and
+`--weight-semibold` 600. `--weight-bold` and `--weight-extrabold` are legacy
+aliases of semibold until step 2.
+
+**There is no grey text.** There are two inks, `--foreground` and `--ink2`
+(a secondary line), and no third. `--muted-foreground` is `--foreground` in
+every theme, so `.tf-muted`, `text-muted-foreground` and every
+kit rule that names it print in full ink. Do not reintroduce another text
 colour, hardcoded or through a new token. The one exception is `--placeholder`, the
-placeholder's own colour (upright, at least 4.5:1, clearly quieter than a value;
-`tests/repo/foundation-kit.test.ts`). This does not touch opacity used as a
+placeholder's own colour (upright, at least 4.5:1 on `--card`, clearly quieter than a value;
+`tests/repo/foundation-kit.test.ts` is to hold it there and is rewritten in the final test phase). This does not touch opacity used as a
 state (a disabled control at `--disabled-opacity`, a zero-count chip) — that
 is a different signal from a text colour.
 
-The faces are **Manrope** (variable, 200–800) for everything and **IBM Plex
-Mono** (400, 500, 600) only where digits line up in a column of figures: money, counts and codes
-(`Cell.mono`, a `num` column). Dates, times, zones and the clock are Manrope with tabular numerals,
-and an order number is Manrope semibold (`Cell.id`). Both are vendored under
+The faces are **Google Sans Flex** (variable, 400–700, its optical size fixed
+at 18 in the vendored file) for everything and **Roboto Mono** (variable,
+400–600) only where digits line up in a column of figures: money and counts
+(`Cell.mono`, a `num` column). Dates, times, zones and the clock are Google
+Sans Flex with tabular numerals, and an order number is Google Sans Flex
+semibold (`Cell.id`). Both are vendored under
 [`src/styles/fonts/`](src/styles/fonts) (OFL, `LICENSE.txt`) rather than
 fetched, so there is no third-party request at first paint and no `<link>` in
-`index.html` to keep in step. Neither face carries the rupee sign, so each has
-a `-Rupee` subset that `@font-face` loads only for `U+20B9`. The fallbacks,
-`Manrope Fallback` (Arial or Helvetica) and `IBM Plex Mono Fallback` (Courier
-New or Courier), carry `ascent-override`, `descent-override`,
-`line-gap-override` and `size-adjust` measured from the vendored files — that,
-not a preload, is what stops the swap from shifting layout. If the fonts are
-ever replaced, those numbers have to be measured again from the new files.
+`index.html` to keep in step. Roboto Mono has no rupee sign, so the IBM Plex
+Mono `-Rupee` subsets are declared under the `Roboto Mono` name for `U+20B9`
+only; Google Sans Flex draws its own. ↑ and ↓ are in neither face, and ∕ only in
+Roboto Mono, so they fall back. **Manrope** and **IBM Plex Mono** stay vendored only for the Commitment
+report, whose classic block sets them as its faces. The fallbacks carry
+`ascent-override`, `descent-override`, `line-gap-override` and `size-adjust`
+measured from the vendored files — that, not a preload, is what stops the
+swap from shifting layout: `Google Sans Flex Fallback` (Arial or Helvetica)
+96.35%, 28.53%, 0%, 100.26%, and `Roboto Mono Fallback` (Courier New or
+Courier) 104.79%, 27.1%, 0%, 100%. If the fonts are ever replaced, those
+numbers have to be measured again from the new files.
 
 ## 6. One source per fact, and the seed is read-only
 
@@ -911,10 +954,12 @@ A module imports only from its own layer or the ones below it.
   header is sticky in its own scroll box; any other table takes its natural
   height, so a table with more of the page after it never scrolls inside the page. A column sorts when its cells carry text or a number (`sort: false` on
   the column turns it off; `Cell.sort` gives a date or a rank its value).
-  The `density` prop is the screen's default (`compact` on My work and Orders)
-  and a person's own choice in the View menu overrides it; both it and column
-  visibility (per table) are kept in `tablePrefs.ts` (localStorage), offered
-  only on a table with a filter bar.
+  The `density` prop is the screen's default (`compact` on My work and Orders).
+  Density is no longer a table preference: a person's own is an appearance
+  setting (`data-density` on `<html>`, under Keyboard, theme and phones), whose
+  tokens no kit rule reads until step 2. Column visibility (per table) is kept
+  in `tablePrefs.ts` (localStorage) and offered in the View menu only on a
+  table with a filter bar and a column that can hide.
   `emptyText` is required and says why the table is empty and what to do next;
   with a pill or search active, the empty row also offers "Clear filters". A table whose
   default pill is not All passes it as `homePill`, so that pill shows no "Clear all". Orders keeps
@@ -1015,7 +1060,7 @@ focus; `LineChart` (`Chart.tsx`, Recharts, kept in its lazy route's chunk); and
 slower than 300 ms shows `RoutePending` (`src/app/RoutePending.tsx`). `Palette`
 (Ctrl+K or ⌘K, or the top bar's Search; lazy-loaded on first open) opens on its actions (New order,
 Add lead, Add staff and Apply for leave, each only where the person's nav shows that screen and
-`can()` allows it, plus the theme and Keyboard shortcuts) and finds pages (with the Company tabs and the setup checklist for whoever may open Company), the account menu's Sign-in and security, Reset demo data and Sign out (each only where that menu offers it), orders, people and clients
+`can()` allows it, plus Appearance and Keyboard shortcuts) and finds pages (with the Company tabs and the setup checklist for whoever may open Company), the account menu's Sign-in and security, Reset demo data and Sign out (each only where that menu offers it), orders, people and clients
 (`src/app/palette.ts`), each through the check its own screen makes —
 `visibleNav()`, `ordersFor()`, `personAccess().performance`, `CLIENT_CAPABILITY`
 — and no result line shows money (`check:pricing` searches it as a lead).
@@ -1146,17 +1191,35 @@ key, and `tests/domain/shortcuts.test.ts` holds `shortcutAllowed()` to that
 list. A new popup that takes focus carries one of those roles, or `j`, `k`,
 `n`, `f` and `r` fire inside it.
 
-**Theme** is switched from the top bar's account menu (with My profile, Keyboard shortcuts, Security
-and Sign out; a `RowActions` with a `trigger` and a `head`). It is `body.dark`, kept per person (`titlecrm.theme.<personId>`) and
-falling back to the system's `prefers-color-scheme` until they choose
-(`SessionProvider`). A colour a component or a new rule needs is a token with
-a `body.dark` value, not a literal. Nothing checks that by itself: the kit
+**Theme, text size and density** are one `Appearance` (`mode` system, day or
+night; the `day` and `night` theme ids; `text` normal or large; `density`
+comfortable or compact), chosen on Settings › Appearance (`/settings/appearance`,
+`src/features/configure/settings/AppearancePage.tsx`), which the account menu's
+Appearance item and the palette's Appearance action open. The seven themes are
+`THEMES` in [`src/shared/lib/appearance.ts`](src/shared/lib/appearance.ts):
+Day, Paper and High contrast in the light; Night, Catppuccin Mocha, Lamplight
+and High contrast night in the dark. On Match system the device's
+`prefers-color-scheme` picks between the day and the night theme, and follows
+it while the app is open. The store in `appearance.ts` sets `data-theme`, and
+`data-text="large"` and `data-density="compact"` when chosen, on `<html>`. It
+keeps two keys: `titlecrm.theme.<personId>`, each person's own (JSON of
+`Appearance`), written only when they choose, and `titlecrm.theme`, a device
+copy of the last one applied. [`public/theme.js`](public/theme.js) reads the
+device copy and sets the same attributes before first paint, because the
+person is not known that early; signed-out screens keep that copy, and
+`SessionProvider` swaps in the person's own on sign-in (`setAppearanceOwner`).
+It is a file and not an inline script because the CSP is `script-src 'self'`;
+it repeats the theme ids, so a new theme goes in both lists. An old stored
+`dark` or `light`, an unknown id or broken JSON falls back field by field. A
+colour a component or a new rule needs is a token with a value in every theme
+block, not a literal. Nothing checks that by itself: the kit
 keeps a few literal translucent whites on the Ink toaster (the quiet action and
 the progress track) and the print sheet in `index.css` pins its colours, and every
 other colour is a token (the scrims are `--overlay`). What is enforced is the
-result: `npm run smoke` runs axe on every route in light and dark and fails
-below AA. Text on `--primary` is `--primary-foreground`, which is dark navy in
-the dark theme because white on the lighter dark-theme primary is under 3:1.
+result: `npm run smoke` runs axe on every route and fails below AA. The final
+test phase makes it run every theme at 1440 and 420 px; until then it still
+toggles `body.dark`, which no longer themes anything, so it audits Day only. Text on `--primary` is `--primary-foreground`, which is dark in the
+dark themes because white on their lighter primary is under 3:1.
 
 **The top bar** carries a trail on detail and sub-pages (`trailOf()` in `src/app/trail.ts`:
 Orders / 4192254-2, the parent a link), only the page's name on a phone, and nothing on a root page,
@@ -1170,7 +1233,7 @@ Orders, Leave, My payslips and More, which opens the drawer with only what the b
 its toasts sit above it. On a touch pointer or below 640 px, buttons, inputs, triggers,
 tabs, menu items, quick-view pills, the back link and the toast's close are 44 px targets;
 everything else keeps the 24 px AA floor that `npm run smoke` checks with axe
-in light, dark and 420 px. A checkbox is an 18 px box in a 24 px hit area.
+at 420 px. A checkbox is an 18 px box in a 24 px hit area.
 `MatrixTable` scrolls in its own box with its first column pinned, so the
 first column is the row's name (the Assigned pivots carry no rank column for
 that reason), and a first column that would fill a phone's box is capped
@@ -1207,7 +1270,7 @@ anywhere in `src/` but `log.ts`. It is a test rather than `no-console` because
 ## Security headers and the gallery
 
 `vercel.json` sends a Content-Security-Policy (scripts, fonts and connections
-from the app's own origin only, inline styles allowed, no framing), `Referrer-Policy: same-origin`, `nosniff` and a
+from the app's own origin only, so no inline script: the theme boot is `public/theme.js`; inline styles allowed, no framing), `Referrer-Policy: same-origin`, `nosniff` and a
 Permissions-Policy. `npm run smoke` applies the same CSP to every response it
 serves (read from `vercel.json`, so the two cannot drift) and fails on a
 violation. `tests/repo/hygiene.test.ts` fails on `dangerouslySetInnerHTML` or

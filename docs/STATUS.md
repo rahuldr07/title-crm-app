@@ -19,10 +19,38 @@ is live.
   and backups wait on it. Per-task status: `backend/TASKS.md`.
 - Front end: the foundations and component rebuild are done; generated API types and the move of
   the remaining screens onto the backend (D1–D5) are not started. Per-task status: `TASKS.md`.
-- Initial JS is at 248.8 of 260 KB and CSS at 28.4 of 40 KB (the owner lifted the CSS cap on 11 Nov).
+- Front end, UI redesign (branch `ui-redesign`): step 1, the foundations, is done; step 2 (the kit)
+  is next. Spec `docs/superpowers/specs/2026-11-18-ui-redesign-design.md`, plans
+  `plans/ui-redesign-{1-foundations,2-kit,3-shell}.md`.
+- Initial JS is at 249.3 of 260 KB and CSS at 32.2 of 40 KB (gzip, after redesign step 1; 248.8 and
+  28.4 before it; the owner lifted the CSS cap on 11 Nov).
 
 ## Recent work (local commits, not pushed)
 
+- 18 Nov (ui-redesign): redesign step 1, the foundations (plan `plans/ui-redesign-1-foundations.md`,
+  commits 4c2ca03..954400a). Seven themes keyed by `data-theme` on `<html>` (Day, Paper, High
+  contrast; Night, Catppuccin Mocha, Lamplight, High contrast night), new radius, shadow and type
+  scales with a Large text size (`--ts`), the faces Google Sans Flex and Roboto Mono, and each
+  person's theme, text size and density kept in `src/shared/lib/appearance.ts` and applied before
+  first paint by `web/public/theme.js`, chosen on Settings › Appearance (`/settings/appearance`,
+  from the account menu and the palette). Density left the tables' View menu. `web/CLAUDE.md`
+  invariants 2 and 5 and "Keyboard, theme and phones" describe it.
+  Until step 2 the app shows the new colours, faces, weights and themes on the old kit's shapes:
+  an alias block maps the old token names onto the new ones, so layout, radii (6 and 12 px) and
+  sizes (body 14 px) are unchanged, the page head and sidebar are flat in the sheet's colours, and
+  nothing has a shadow at rest. The Commitment report keeps its old look through its own copy of
+  the old tokens and fonts. Rulings the owner should see (the plan's Ledger has all of them):
+  a person's old table density (`titlecrm.tables`) is not carried over; the Appearance page has no
+  Sample card until step 2; the theme is read before sign-in from a device copy of the last one
+  applied (`titlecrm.theme`), so signed-out screens show that; ↑, ↓ and ∕ are not in the new faces
+  and fall back to Arial or Courier.
+  Not tested, by the owner's rule (18 Nov): tests and browser checks are deferred to one final test
+  phase, and only lint, typecheck and build ran (all pass). Known and waiting for that phase:
+  `contrast.test.ts`, `foundation-kit.test.ts` and `hygiene.test.ts` still describe the old tokens;
+  `smoke`, `look:guard` and `shots` still toggle `body.dark`, which no longer themes anything;
+  plan Task 7 (smoke in every theme, the appearance journey) and its contrast fixes; knip flags
+  `DEFAULT_APPEARANCE`, `readAppearance` and `resolveTheme` until those tests use them. The tooltip
+  (`bg-sidebar text-white`) fails contrast in the light themes and is restyled in step 2.
 - 18 Nov (ui-redesign): `look:guard` against baselines saved from `main` gives 0 of 8 unchanged: the
   report was rebuilt before the navy work (372be7f and others: no Which order head, new Preview with
   Schedule A and B, print button); at 2183509, before the navy work, it matches today's branch in 7 of 8
