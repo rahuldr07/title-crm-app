@@ -471,8 +471,8 @@
   --chart-5: var(--hue-pink-solid);
   --state: color-mix(in srgb, var(--foreground) 8%, transparent);
   --state-strong: color-mix(in srgb, var(--foreground) 14%, transparent);
-  --shadow-xs: none;
-  --shadow-sm: none;
+  --shadow-xs: 0 0 #0000;
+  --shadow-sm: 0 0 #0000;
   --shadow-md: var(--shadow-float);
   --shadow-lg: var(--shadow-float);
   --shadow-xl: var(--shadow-modal);
@@ -790,7 +790,9 @@ main:has([data-look="classic"]) {
   --radius-xl: calc(0.75rem * 1.4);
   --radius-2xl: calc(0.75rem * 1.8);
   font-family: var(--font-sans);
+  font-size: var(--text-sm);
   font-weight: var(--weight-regular);
+  line-height: var(--leading-normal);
   color: var(--foreground);
 }
 

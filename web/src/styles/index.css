@@ -863,8 +863,8 @@ body {
     --hue-green-solid: #2E9046;
     --hue-green-soft: #DAF5DD;
     --hue-green-text: #015E22;
-    --shadow-float: none;
-    --shadow-modal: none;
+    --shadow-float: 0 0 #0000;
+    --shadow-modal: 0 0 #0000;
     background: #fff;
   }
   :root[data-theme] :is([data-look='classic'], main:has([data-look='classic'])) {
