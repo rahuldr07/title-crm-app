@@ -15,13 +15,12 @@ import { orderRefusal } from '@/domain/orders/orderBook'
 import { statusChoices } from '@/domain/orders/statusMoves'
 import { NOTE_WORK, stageWorkRefusal } from '@/domain/orders/orderWrites'
 import { refusal } from '@/domain/auth/permissions'
-import { etWall } from '@/domain/orders/orders.map'
+import { etWall, viewerFrom } from '@/domain/orders/orders.map'
 import { orderAsEdited, partiesOf, ratingsOf, workingOn } from '@/domain/orders/orders'
 import { useOrderPage } from '@/domain/orders/useOrderPage'
 import { useOrderDetail } from '@/domain/orders/useOrdersServer'
 import { accountName } from '@/domain/people/accountName'
 import { useStaff, whoName } from '@/domain/people/roster'
-import { departmentIds } from '@/domain/people/useStaffServer'
 import { useQcRules } from '@/domain/quality/qcRules'
 import { useOrderRatings, useQualitySettings } from '@/domain/quality/useQualityServer'
 import { now, wallNow } from '@/shared/lib/clock'
@@ -60,13 +59,15 @@ export function useOrderView(base: Order) {
   const plan = real ? null : orderPlan(o)
   const myId = real ? (account?.account_id ?? null) : me.id
   const name = (id: string) => (real ? accountName(id, staff, { accountId: account?.account_id, name: account?.name }) : whoName(id))
-  const srv = real ?? seedServer({ stt: o.stt, a: o.a, was: o.was, at: curIdx(o), checkpoints: Object.fromEntries((plan?.rows ?? []).map((r) => [r.stage, r.at])), name })
+  const waitCodes = wf.statuses.map((s) => s.code)
+  const sv = page.detail?.viewer ? viewerFrom(page.detail.viewer) : null
+  const srv = real ? { ...real, viewer: sv } : seedServer({ stt: o.stt, a: o.a, was: o.was, at: curIdx(o), checkpoints: Object.fromEntries((plan?.rows ?? []).map((r) => [r.stage, r.at])), name, waits: waitCodes })
   const rated = real ? serverRated(ratings.data ?? [], name) : seedRated(ratingsOf(o.id), name)
   const title = (key: string) => stageName(stageNameOf(key))
   const waitName = (code: string) => statusName(statusKey(code), statuses)
   const names = new Map(srv.stages.flatMap((s) => [s.assignee, s.finishedBy]).filter((id): id is string => !!id).map((id) => [id, id === myId && real ? (account?.name ?? name(id)) : name(id)]))
-  const person = staff.find((p) => (real ? !!myId && p.srv?.accountId === myId : p.id === myId))
-  const departments = real ? departmentIds(person?.dep ?? []) : depts.filter((d) => person?.dep.includes(d.n)).map((d) => d.id)
+  const person = real ? undefined : staff.find((p) => p.id === myId)
+  const departments = depts.filter((d) => person?.dep.includes(d.n)).map((d) => d.id)
   const ctx: StepContext = {
     names,
     waits: wf.waits,
@@ -87,9 +88,9 @@ export function useOrderView(base: Order) {
 
   const waiting = wf.statuses.map((s) => s.name)
   const events: FeedEvent[] = real ? feedEvents(detail.history ?? []) : feedEvents(historyRows(base, w.events))
-  const notes: FeedNote[] = real ? page.notes.map((n) => ({ id: n.id, at: etWall(n.created_at), by: name(n.author_id), text: n.body, mine: !!myId && n.author_id === myId })) : seedNotes(w.notes)
+  const notes: FeedNote[] = real ? page.notes.map((n) => ({ id: n.id, at: etWall(n.created_at), by: n.author_name ?? name(n.author_id), text: n.body, mine: !!myId && n.author_id === myId })) : seedNotes(w.notes)
   const costs: FeedCost[] = real
-    ? (page.costs ?? []).map((c) => ({ id: c.id, at: etWall(c.created_at), by: 'Someone', kind: c.description, payee: null, amount: usd(c.amount) }))
+    ? (page.costs ?? []).map((c) => ({ id: c.id, at: etWall(c.created_at), by: c.recorded_by_name ?? (c.recorded_by_id ? name(c.recorded_by_id) : 'Someone'), kind: c.description, payee: c.payee, amount: usd(c.amount), billable: c.billable }))
     : seedCosts(w.costs, money)
   const total = real ? usd(sumMoney((page.costs ?? []).map((c) => c.amount))) : money(costTotalOf(w.costs))
   const fee = !can('pricing')
@@ -100,27 +101,33 @@ export function useOrderView(base: Order) {
         : null
       : { fee: money(o.fee), sum: money(r2(o.fee + costTotalOf(w.costs))) }
   const told = real?.waiting ?? waitFactsOf(events, waiting)
-  const here = hereOf(srv)
+  const here = hereOf(srv, waitCodes)
   const holder = srv.stages.find((s) => s.stage === here)?.assignee
   const allowed = real
-    ? allowedTargets(real, Object.values(statusDetail)).filter((c) => c !== 'canceled' || !orderRefusal('cancel', 'Cancelling an order'))
+    ? (sv ? sv.targets.map((t) => t.code) : allowedTargets(real, Object.values(statusDetail))).filter((c) => c !== 'canceled' || !orderRefusal('cancel', 'Cancelling an order'))
     : statusChoices(me, o).keys.map(statusCode)
   const onOrder = !!myId && srv.stages.some((s) => s.assignee === myId || s.finishedBy === myId)
   const noteOff = !real
     ? stageWorkRefusal(me, o.id, NOTE_WORK)
     : page.failed
       ? 'The notes could not be read from the server. Reload to try again.'
-      : caps.has('orders.move') || (!!myId && holder === myId)
+      : sv
+        ? sv.mayNote
+          ? null
+          : (sv.refusals.note ?? 'You cannot add a note to this order.')
+        : caps.has('orders.move') || (!!myId && holder === myId)
         ? null
         : onOrder
           ? 'A note is added by whoever holds the stage the order is on now, or by a lead.'
           : 'You are not on this order, so you cannot add notes to it.'
-  const chargeNote =
-    real && page.failed
-      ? 'The charges could not be read from the server. Reload to try again.'
-      : real && !page.loading && page.costs === null
-        ? 'Charges are shown to accounts that see pricing until the server opens them to everyone on the order.'
-        : null
+  const chargeNote = real && page.failed ? 'The charges could not be read from the server. Reload to try again.' : null
+  const addOff = !real
+    ? refusal(me, 'pricing', 'Adding a charge to an order')
+    : sv
+      ? sv.mayAddCharge
+        ? null
+        : (sv.refusals.add_charge ?? 'You cannot add a charge to this order.')
+      : 'Adding a charge waits until the order has loaded.'
 
   const parties = real ? null : partiesOf(base, w)
   const product = products.find((p) => p.id === o.pr)
@@ -152,14 +159,14 @@ export function useOrderView(base: Order) {
     me: myId,
     title,
     waitName,
-    rail: railSteps({ srv, me: myId, title, waitName, rated, now: real ? wallNow() : now() }),
-    choices: moveChoices(srv, allowed.filter((c) => !wf.statuses.some((s) => s.retired && s.code === c))),
+    rail: railSteps({ srv, me: myId, title, waitName, rated, now: real ? wallNow() : now(), waits: waitCodes }),
+    choices: moveChoices(srv, allowed.filter((c) => !wf.statuses.some((s) => s.retired && s.code === c)), waitCodes),
     waits: wf.statuses,
     worker: workerId ? (names.get(workerId) ?? name(workerId)) : null,
     next: after ? { title: title(after.stage), who: after.assignee ? (names.get(after.assignee) ?? name(after.assignee)) : null } : null,
     wait: { reason: told.reason, by: told.by, at: told.at, backTo: `${title(here)}${holder ? `, ${names.get(holder) ?? name(holder)}` : ''}` },
     feed: { events, notes, costs, waiting },
-    charges: { costs, total, fee, note: chargeNote, addOff: refusal(me, 'pricing', 'Adding a charge to an order') },
+    charges: { costs, total, fee, note: chargeNote, addOff },
     noteOff,
     facts,
     county,

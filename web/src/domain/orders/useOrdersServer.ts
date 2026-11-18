@@ -22,6 +22,7 @@ import {
   pauseWork,
   reopenOrder,
   startWork,
+  type MoveRating,
   type NewOrderBody,
   type OrderCursor,
   type WireOrder,
@@ -155,7 +156,7 @@ export function useOrderDetail(uuid: string | undefined): { history: HistoryLine
   const history = useMemo(
     () =>
       detail.data
-        ? historyFrom(detail.data.events, { statuses: (k) => statusName(k, statuses) }, (id) => (!id ? 'system' : accountName(id, staff, { accountId: account?.account_id, name: account?.name })))
+        ? historyFrom(detail.data.activity, { statuses: (k) => statusName(k, statuses) }, (id) => (!id ? 'system' : accountName(id, staff, { accountId: account?.account_id, name: account?.name })))
         : null,
     [detail.data, statuses, account, staff],
   )
@@ -175,6 +176,7 @@ export function useOrderWrites() {
     await queryClient.invalidateQueries({ queryKey: ['order'] })
     await queryClient.invalidateQueries({ queryKey: ['order-by-number'] })
     void queryClient.invalidateQueries({ queryKey: ['reports'] })
+    void queryClient.invalidateQueries({ queryKey: ['quality'] })
   }
 
   const attempt = (order: string, work: () => Promise<Partial<Outcome>>): Promise<Outcome> =>
@@ -221,7 +223,7 @@ export function useOrderWrites() {
           throw new AppError(e.kind, 'The server did not confirm the order. Nothing is lost: pressing Take in again first looks for it, so it is not placed twice.', e.status, { ...(e.code ? { code: e.code } : {}) })
         }
       }),
-    move: (o: Order, to: string, reason: string, note: string, delivery = '', waitingOn?: WaitingOn) =>
+    move: (o: Order, to: string, reason: string, note: string, delivery = '', waitingOn?: WaitingOn, rating?: MoveRating) =>
       attempt(o.id, async () => {
         const srv = o.srv
         if (!srv) throw new AppError('server', 'That order is not on the server.')
@@ -233,6 +235,7 @@ export function useOrderWrites() {
           ...(note.trim() ? { note: note.trim() } : {}),
           ...(delivery ? { delivery_method: delivery } : {}),
           ...(waitingOn ? { waiting_on: waitingOn } : {}),
+          ...(rating ? { rating } : {}),
         })
         return {}
       }),

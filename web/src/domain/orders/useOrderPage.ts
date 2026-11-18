@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { AppError } from '@/shared/lib/errors'
-import { addCost, addNote, changeOrder, fetchOrder, removeCost, removeNote, type OrderEdit, type Seen, type WireCost, type WireNote, type WireOrderDetail } from './orders.api'
+import { addCost, addNote, changeOrder, fetchOrder, removeCost, removeNote, type CostBody, type OrderEdit, type Seen, type WireCost, type WireNote, type WireOrderDetail } from './orders.api'
 import { orderQueue } from './useOrdersServer'
 
 export interface OrderPage {
@@ -45,7 +45,7 @@ export function useOrderPageWrites(uuid: string) {
   return {
     addNote: (body: string) => attempt(() => addNote(uuid, body)),
     removeNote: (noteId: string) => attempt(() => removeNote(uuid, noteId)),
-    addCost: (description: string, amount: string, billable: boolean) => attempt(() => addCost(uuid, { description, amount, billable })),
+    addCost: (body: CostBody) => attempt(() => addCost(uuid, body), true),
     removeCost: (costId: string) => attempt(() => removeCost(uuid, costId)),
     change: (seen: Seen, edit: OrderEdit) => attempt(() => changeOrder(uuid, { ...seen, ...edit }), true),
   }

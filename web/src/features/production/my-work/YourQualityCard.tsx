@@ -72,7 +72,7 @@ export function YourQualityCard({
                     key={`${x.order}-${i}`}
                     icon={<span className="text-warning-strong text-base">⚑</span>}
                     title={<span className="text-13">{x.note}</span>}
-                    detail={`${x.score} ${scoreWord(x.score, scale)} · ${x.order} · ${fmtDate(x.d)}`}
+                    detail={`${`${x.score} ${scoreWord(x.score, scale)}`.trim()} · ${x.order} · ${fmtDate(x.d)}`}
                   />
                 ))}
             </List>

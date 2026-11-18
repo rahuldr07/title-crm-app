@@ -11,7 +11,7 @@ import type { FeedCost, FeedEvent, FeedNote } from './activityFeed'
 type Action = NextStep['actions'][number]
 type Rated = NonNullable<StepContext['rated']>
 
-export const WAIT_CODES: readonly string[] = ['hold', 'doc_req', 'fee_approval', 'eff_date', 'clarification']
+const WAIT_CODES: readonly string[] = ['hold', 'doc_req', 'fee_approval', 'eff_date', 'clarification']
 const CHECKED: Readonly<Record<string, 'search' | 'typing'>> = { search_qc: 'search', typing_qc: 'typing' }
 
 export const stageKeyOf = (name: string): string => statusCode(STAGE_STATUS[name] ?? name)
@@ -25,6 +25,7 @@ export interface SeedShape {
   at: number
   checkpoints: Readonly<Record<string, Date>>
   name: (id: string) => string
+  waits?: readonly string[]
 }
 
 export function seedServer(o: SeedShape): ServerOrder {
@@ -48,7 +49,7 @@ export function seedServer(o: SeedShape): ServerOrder {
     uuid: '',
     version: 0,
     code,
-    resume: WAIT_CODES.includes(code) ? (o.was ? statusCode(o.was) : stageKeyOf(ASSIGN_STAGES[o.at] ?? 'Search')) : null,
+    resume: (o.waits ?? WAIT_CODES).includes(code) ? (o.was ? statusCode(o.was) : stageKeyOf(ASSIGN_STAGES[o.at] ?? 'Search')) : null,
     standing: 'open',
     slaStanding: null,
     tier: 'standard',
@@ -64,6 +65,11 @@ export function seedServer(o: SeedShape): ServerOrder {
     cancelNote: null,
     reopenReason: null,
     reopenNote: null,
+    waiting: null,
+    holder: null,
+    sentBack: false,
+    charges: 0,
+    viewer: null,
   }
 }
 
@@ -79,7 +85,7 @@ export function seedStep(step: NextStep): NextStep {
 export const seedCaps = (can: (cap: string) => boolean): Set<string> =>
   new Set([...(can('all') ? ['orders.move', 'quality.rate'] : []), ...(can('assign') ? ['assign.manage'] : [])])
 
-export const hereOf = (srv: Pick<ServerOrder, 'code' | 'resume'>): string => (srv.resume && WAIT_CODES.includes(srv.code) ? srv.resume : stageOfStatus(srv.code))
+export const hereOf = (srv: Pick<ServerOrder, 'code' | 'resume'>, waits: readonly string[] = WAIT_CODES): string => (srv.resume && waits.includes(srv.code) ? srv.resume : stageOfStatus(srv.code))
 
 export interface RailInput {
   srv: ServerOrder
@@ -88,13 +94,14 @@ export interface RailInput {
   waitName: (code: string) => string
   rated: Rated | undefined
   now: Date
+  waits?: readonly string[]
 }
 
-export function railSteps({ srv, me, title, waitName, rated, now }: RailInput): TrackStep[] {
+export function railSteps({ srv, me, title, waitName, rated, now, waits = WAIT_CODES }: RailInput): TrackStep[] {
   const code = srv.code
   const closed = code === 'sent' || code === 'canceled'
-  const here = hereOf(srv)
-  const waiting = WAIT_CODES.includes(code)
+  const here = hereOf(srv, waits)
+  const waiting = waits.includes(code)
   return srv.stages.map((s): TrackStep => {
     const who = s.assignee ? (s.assignee === me ? 'You' : (s.assigneeName ?? undefined)) : undefined
     const by = s.checkpoint ? checkpointClock(s.checkpoint) : ''
@@ -117,12 +124,12 @@ export interface MoveChoice {
   code: string
 }
 
-export function moveChoices(srv: Pick<ServerOrder, 'code' | 'resume' | 'stages'>, allowed: readonly string[]): MoveChoice[] {
-  const here = hereOf(srv)
+export function moveChoices(srv: Pick<ServerOrder, 'code' | 'resume' | 'stages'>, allowed: readonly string[], waitCodes: readonly string[] = WAIT_CODES): MoveChoice[] {
+  const here = hereOf(srv, waitCodes)
   const at = srv.stages.findIndex((s) => s.stage === here)
   const back = srv.stages.slice(0, at).reverse().map((s): MoveChoice => ({ group: 'Back', code: s.stage }))
-  const resume = WAIT_CODES.includes(srv.code) && at >= 0 ? [{ group: 'Back' as const, code: here }] : []
-  const waits = WAIT_CODES.filter((c) => c !== srv.code).map((c): MoveChoice => ({ group: 'Waiting', code: c }))
+  const resume = waitCodes.includes(srv.code) && at >= 0 ? [{ group: 'Back' as const, code: here }] : []
+  const waits = waitCodes.filter((c) => c !== srv.code).map((c): MoveChoice => ({ group: 'Waiting', code: c }))
   const all: MoveChoice[] = [...resume, ...back, ...waits, { group: 'Close it', code: 'canceled' }]
   return all.filter((c) => allowed.includes(c.code))
 }
@@ -137,9 +144,9 @@ export function seedRated(ratings: Readonly<Record<string, { scores: Partial<Rec
   return out
 }
 
-export function serverRated(list: readonly { stage: string; accuracy: number; completeness: number; format: number; rater_id: string }[], name: (id: string) => string): Rated {
+export function serverRated(list: readonly { stage: string; score: number; rater_id: string }[], name: (id: string) => string): Rated {
   const out: Rated = {}
-  for (const r of list) if (r.stage === 'search' || r.stage === 'typing') out[r.stage] = { score: Math.min(r.accuracy, r.completeness, r.format), by: name(r.rater_id) }
+  for (const r of list) if (r.stage === 'search' || r.stage === 'typing') out[r.stage] = { score: r.score, by: name(r.rater_id) }
   return out
 }
 

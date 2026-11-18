@@ -31,7 +31,7 @@ import { useStaff, whoName } from '@/domain/people/roster'
 import type { Order } from '@/data/types'
 import type { WireStageCode } from '@/domain/assignment/assignment.api'
 import { lastOrdersView } from '@/features/production/orders/ordersView'
-import { CostForm } from './CostForm'
+import { ChargeForm } from './CostForm'
 import { OrderActivity } from './OrderActivity'
 import { OrderCharges } from './OrderCharges'
 import { CountyLinks, FactCard } from './OrderSections'
@@ -63,7 +63,7 @@ function OrderView({ base }: { base: Order }) {
   const { openModal, closeModal, toast } = useUi()
   const [fault, refuse] = useRefusal()
   const flows = useOrderFlows({ o, w: workingOn(base.id), refuse })
-  const server = useServerMoves(real ? o : undefined)
+  const server = useServerMoves(real ? { ...o, srv } : undefined)
   const assigner = useServerAssign(real, o.id)
   const pageWrites = useOrderPageWrites(real?.uuid ?? '')
   const pending = useOrderWritesPending()
@@ -110,8 +110,8 @@ function OrderView({ base }: { base: Order }) {
     real
       ? openModal({
           title: `Add a charge to ${o.id}`,
-          body: <CostForm onCancel={closeModal} onSubmit={async (what, amount) => {
-            const refused = await pageWrites.addCost(what.trim(), amount.toFixed(2), true)
+          body: <ChargeForm onCancel={closeModal} onSubmit={async (body) => {
+            const refused = await pageWrites.addCost(body)
             if (!refused) {
               closeModal()
               toast({ title: 'Charge added', rec: o.id })

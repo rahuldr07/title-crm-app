@@ -244,7 +244,22 @@ export interface ServerOrder {
   cancelNote: string | null
   reopenReason: string | null
   reopenNote: string | null
-  waiting?: { reason: string | null; by: string | null; at: Date } | null
+  waiting: { reason: string | null; by: string | null; at: Date } | null
+  holder: { id: string; name: string | null; state: HolderState | null } | null
+  sentBack: boolean
+  charges: number
+  viewer: ServerViewer | null
+}
+
+type HolderState = 'working' | 'idle' | 'waiting' | 'done' | 'off' | 'leave'
+
+export interface ServerViewer {
+  targets: readonly { code: string; kind: 'main' | 'exception' | 'terminal'; needsReason: boolean; needsRating: boolean }[]
+  mayStart: boolean
+  mayNote: boolean
+  mayRate: boolean
+  mayAddCharge: boolean
+  refusals: Readonly<Partial<Record<'move' | 'start' | 'note' | 'rate' | 'add_charge', string>>>
 }
 
 export interface Order {

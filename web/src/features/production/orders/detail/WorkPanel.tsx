@@ -61,7 +61,8 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
     if (key === 'assign') return onAssign()
     if (key === 'reopen') return onReopen()
     if (busy) return
-    const refused = await run(key, { note, delivery, ...(score ? { score: Number(score) } : {}), defect, ...extra })
+    const defective = !!score && Number(score) <= defectAt
+    const refused = await run(key, { note, delivery, ...(score ? { score: Number(score) } : {}), defect: defective ? defect : '', ...extra })
     setFault(refused)
     if (refused) return
     setAsking(null)

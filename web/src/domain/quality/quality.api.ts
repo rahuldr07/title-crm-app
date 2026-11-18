@@ -82,14 +82,6 @@ const query = (w: Window): string => {
 
 export const fetchRatings = (orderId: string) => http.get(`/orders/${orderId}/ratings`, { schema: z.array(Rating) })
 
-export interface RatingBody {
-  stage: RatedStage
-  score: number
-  note?: string
-}
-
-export const rateOrder = (orderId: string, body: RatingBody) => http.post(`/orders/${orderId}/ratings/rate`, body, { schema: Rating })
-
 export const fetchQualitySettings = () => http.get('/quality/settings', { schema: Settings })
 export const fetchQualityPeople = (w: Window) => http.get(`/quality/people${query(w)}`, { schema: z.array(Person) })
 export const fetchQualityDepartments = (w: Window) => http.get(`/quality/departments${query(w)}`, { schema: z.array(Department) })

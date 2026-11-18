@@ -1,6 +1,7 @@
 import type { Order } from '@/data/types'
 import { curStageOf, isHeld, orderPlan } from '@/domain/assignment/sla'
 import { checkpointClock } from '@/domain/orders/nextStep'
+import { deskWords } from '@/domain/orders/desk'
 import { workingOn } from '@/domain/orders/orders'
 import { isOpen, orderState } from '@/domain/orders/orderState'
 import { ownerOf } from '@/domain/orders/ordersFilter'
@@ -12,15 +13,16 @@ export const SIGNALS = [
 ] as const
 
 export function orderSignals(o: Order): string[] {
-  if (o.srv) return []
+  if (o.srv) return o.srv.charges ? ['charge'] : []
   const w = workingOn(o.id)
   return [...(w.notes.length ? ['note'] : []), ...(w.costs.length ? ['charge'] : [])]
 }
 
+const part = (n: number, one: string) => (n ? `${n} ${one}${n === 1 ? '' : 's'}` : '')
+
 export function signalText(o: Order): string {
-  if (o.srv) return ''
+  if (o.srv) return [o.srv.sentBack && isOpen(o) ? 'sent back' : '', part(o.srv.charges, 'charge')].filter(Boolean).join(' · ')
   const w = workingOn(o.id)
-  const part = (n: number, one: string) => (n ? `${n} ${one}${n === 1 ? '' : 's'}` : '')
   return [part(w.notes.length, 'note'), part(w.costs.length, 'charge')].filter(Boolean).join(' · ')
 }
 
@@ -37,7 +39,7 @@ export function stageLine(o: Order, at: Date, stageName: (k: string) => string):
     const row = currentRow(o)
     if (!row?.checkpoint) return ''
     const behind = o.srv.slaStanding === 'at_risk' || o.srv.slaStanding === 'breached'
-    return `by ${checkpointClock(row.checkpoint)} · ${behind ? 'behind its checkpoint' : 'on track'}`
+    return `by ${checkpointClock(row.checkpoint)} · ${o.srv.sentBack ? 'sent back' : behind ? 'behind its checkpoint' : 'on track'}`
   }
   const cur = orderPlan(o).rows.find((r) => r.current)
   return cur ? `by ${checkpointClock(cur.at)} · ${cur.behind ? 'behind its checkpoint' : 'on track'}` : ''
@@ -47,9 +49,12 @@ export function withOf(o: Order, at: Date, name: (id: string) => string): { who:
   if (!isOpen(o)) return { who: '', state: '' }
   if (o.srv) {
     const row = currentRow(o)
-    if (!row?.assignee) return { who: 'Nobody yet', state: '' }
-    const state = isHeld(o.stt) ? 'waiting' : row.workingSince ? `working ${spanText(at.getTime() - row.workingSince.getTime())}` : 'not started'
-    return { who: row.assigneeName ?? name(row.assignee), state }
+    const holder = o.srv.holder
+    const id = holder?.id ?? row?.assignee
+    if (!id) return { who: 'Nobody yet', state: '' }
+    const desk = holder?.state && holder.state !== 'working' ? deskWords(holder.state).toLowerCase() : 'not started'
+    const state = isHeld(o.stt) ? 'waiting' : row?.workingSince ? `working ${spanText(at.getTime() - row.workingSince.getTime())}` : desk
+    return { who: holder?.name ?? row?.assigneeName ?? name(id), state }
   }
   const holder = ownerOf(o)
   return holder ? { who: name(holder), state: isHeld(o.stt) ? 'waiting' : '' } : { who: 'Nobody yet', state: '' }

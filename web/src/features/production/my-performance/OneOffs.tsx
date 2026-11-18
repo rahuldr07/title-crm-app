@@ -20,7 +20,7 @@ export function OneOffs({ oneOffs, below }: { oneOffs: [reason: string, count: n
                 key={reason}
                 icon={<span className="text-base">○</span>}
                 title={<span className="text-sm">{reason}</span>}
-                detail={`${x ? `${x.score} ${scoreWord(x.score, scale)} · ${x.order} · ${fmtDate(x.d)}` : ''}${QC_FIX[reason] ? ` — ${QC_FIX[reason]}` : ''}`}
+                detail={`${x ? `${`${x.score} ${scoreWord(x.score, scale)}`.trim()} · ${x.order} · ${fmtDate(x.d)}` : ''}${QC_FIX[reason] ? ` — ${QC_FIX[reason]}` : ''}`}
               />
             )
           })}

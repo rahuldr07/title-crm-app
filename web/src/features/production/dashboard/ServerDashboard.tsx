@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
-import { now } from '@/shared/lib/clock'
+import { now, wallNow } from '@/shared/lib/clock'
+import { spanText } from '@/shared/lib/format'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Card, CardHead } from '@/shared/ui/Card'
@@ -27,7 +28,9 @@ export function ServerDashboard() {
   const [chosen, setChosen] = useState<string[]>([])
   const d = book.dashboard
   const statuses = useStatuses()
-  const waiting = orders.filter((o) => boardHit(o, 'waiting')).length
+  const waiting = d?.waiting?.count ?? orders.filter((o) => boardHit(o, 'waiting')).length
+  const oldest = d?.waiting?.oldest_started_at ? Date.parse(d.waiting.oldest_started_at) : NaN
+  const longest = Number.isNaN(oldest) ? '' : ` · longest ${spanText(wallNow().getTime() - oldest)}`
   const nobody = nobodyCount(orders, now())
 
   const counts = stageCounts(orders, (o) => boardHit(o, board))
@@ -86,7 +89,7 @@ export function ServerDashboard() {
                 title="Waiting"
                 icon="pause"
                 value={waiting}
-                detail={waiting ? waitingSummary(orders, (c) => statusName(c, statuses)) : 'nothing waiting'}
+                detail={waiting ? `${waitingSummary(orders, (c) => statusName(c, statuses))}${longest}` : 'nothing waiting'}
                 hint="Show what is waiting on someone, by status"
                 pressed={board === 'waiting'}
                 onClick={() => pick('waiting')}

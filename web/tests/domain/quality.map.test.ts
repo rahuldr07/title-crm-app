@@ -21,7 +21,7 @@ import { SCALE } from '@/data/workflow'
 const stage = (name: string, status: ServerStage['status'], by: string | null = null, assignee: string | null = null): ServerStage => ({ stage: name, name, status, checkpoint: null, finished: null, finishedBy: by, assignee, workingSince: null })
 
 const order = (stages: ServerStage[], code = 'typing'): ServerOrder =>
-  ({ uuid: 'o1', version: 1, code, resume: null, standing: 'open', slaStanding: null, tier: 'standard', promiseHours: 24, turnaroundHours: 24, clientId: 'c', productId: 'p', feeText: null, dueIso: '', pausedIso: null, stages, cancelReason: null, cancelNote: null, reopenReason: null, reopenNote: null })
+  ({ uuid: 'o1', version: 1, code, resume: null, standing: 'open', slaStanding: null, tier: 'standard', promiseHours: 24, turnaroundHours: 24, clientId: 'c', productId: 'p', feeText: null, dueIso: '', pausedIso: null, stages, cancelReason: null, cancelNote: null, reopenReason: null, reopenNote: null, waiting: null, holder: null, sentBack: false, charges: 0, viewer: null })
 
 describe('figuresFrom and combine', () => {
   it('reads the server decimals and keeps absent figures absent', () => {

@@ -7,7 +7,8 @@ import { useStageName } from '@/domain/company/naming'
 import type { ToastSpec } from '@/shared/lib/toastSpec'
 import { moveTargets } from '@/domain/orders/orderMoves'
 import { useOrderWrites } from '@/domain/orders/useOrdersServer'
-import { useRateOrder } from '@/domain/quality/useQualityServer'
+import type { MoveRating } from '@/domain/orders/orders.api'
+import { useWorkflow } from '@/domain/company/workflow'
 import { statusKey } from '@/domain/clients/clients.map'
 import { useBook } from '@/domain/clients/clientBook'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -47,12 +48,12 @@ const DONE: Partial<Record<StepKey, string>> = {
 export function useStepRun(o: EditedOrder, stage: string | null) {
   const { me } = useSession()
   const writes = useOrderWrites()
-  const rate = useRateOrder()
   const { statusDetail } = useBook()
   const statuses = useStatuses()
   const { toast } = useUi()
   const [busy, setBusy] = useState(false)
   const stageName = useStageName()
+  const waitCodes = useWorkflow().statuses.map((s) => s.code)
   const srv = o.srv
   const name = (code: string) => statusName(statusKey(code), statuses)
 
@@ -82,8 +83,8 @@ export function useStepRun(o: EditedOrder, stage: string | null) {
     if (!srv) return null
     const onward = moveTargets(srv, Object.values(statusDetail))[0]
     const forward = onward ? statusKey(onward) : ''
-    const go = async (to: string, reason = '', note = '', delivery = '', on?: WaitingOn) => (await writes.move(o, to, reason, note, delivery, on)).failure?.message ?? null
-    const at = stage ?? hereOf(srv)
+    const go = async (to: string, reason = '', note = '', delivery = '', on?: WaitingOn, rating?: MoveRating) => (await writes.move(o, to, reason, note, delivery, on, rating)).failure?.message ?? null
+    const at = stage ?? hereOf(srv, waitCodes)
     if (key === 'start') return (await writes.start(o, at)).failure?.message ?? null
     if (key === 'pause') return (await writes.pause(o, at)).failure?.message ?? null
     const nowhere = 'This order has nowhere to move on to from here, or the statuses could not be read. Reload to try again.'
@@ -92,9 +93,11 @@ export function useStepRun(o: EditedOrder, stage: string | null) {
     const checked = checkedBy(stage)
     if (key === 'rate-pass' && checked) {
       if (!forward) return nowhere
-      const s = i.score ?? 0
-      const refused = await rate(srv.uuid, { stage: checked, score: s, ...(i.defect?.trim() ? { note: i.defect.trim() } : {}) })
-      return refused ?? go(forward, '', i.note ?? '')
+      const row = srv.stages.find((s) => s.stage === at)
+      const opened = row?.status === 'assigned' ? (await writes.start(o, at)).failure?.message : null
+      if (opened) return opened
+      const defect = i.defect?.trim()
+      return go(forward, '', i.note ?? '', '', undefined, { score: i.score ?? 0, ...(defect ? { note: defect } : {}) })
     }
     if (key === 'send-back' && checked) return go(statusKey(checked), i.reason ?? '')
     if ((key === 'wait' || key === 'move-to') && i.code === 'canceled') return (await writes.cancel(o, i.reason ?? '', '')).failure?.message ?? null

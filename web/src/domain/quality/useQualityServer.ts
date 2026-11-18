@@ -1,7 +1,5 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { AppError } from '@/shared/lib/errors'
-import { createWriteQueue } from '@/shared/lib/writeQueue'
 import {
   fetchQualityClients,
   fetchQualityDepartments,
@@ -9,13 +7,9 @@ import {
   fetchQualityPeople,
   fetchQualitySettings,
   fetchRatings,
-  rateOrder,
-  type RatingBody,
   type Window,
 } from './quality.api'
 import { DEFAULT_DEFECT_AT, entryFrom, figuresFrom } from './quality.map'
-
-const queue = createWriteQueue()
 
 export interface QualityCaps {
   rate: boolean
@@ -61,23 +55,6 @@ export function useOrderRatings(uuid: string | undefined) {
     retry: false,
     staleTime: 15_000,
   })
-}
-
-export function useRateOrder() {
-  const queryClient = useQueryClient()
-  return (orderUuid: string, body: RatingBody): Promise<string | null> =>
-    queue.run(async () => {
-      try {
-        await rateOrder(orderUuid, body)
-        return null
-      } catch (e) {
-        return e instanceof AppError ? e.message : 'The server could not be reached. Try again.'
-      } finally {
-        await queryClient.invalidateQueries({ queryKey: ['quality'] })
-        await queryClient.invalidateQueries({ queryKey: ['orders'] })
-        await queryClient.invalidateQueries({ queryKey: ['order'] })
-      }
-    })
 }
 
 type Read<T> = { ok: true; value: T } | { ok: false }

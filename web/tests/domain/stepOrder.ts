@@ -1,4 +1,4 @@
-import type { Order, ServerStage } from '@/data/types'
+import type { Order, ServerStage, ServerViewer } from '@/data/types'
 import type { NextStep, Viewer } from '@/domain/orders/nextStep'
 
 export const SATHYA = 'acc-sathya'
@@ -32,6 +32,7 @@ interface Spec {
   sentAt?: Date
   cancelReason?: string
   due?: Date
+  viewer?: ServerViewer
 }
 
 export function orderAt(at: string, spec: Spec = {}): Order {
@@ -88,6 +89,11 @@ export function orderAt(at: string, spec: Spec = {}): Order {
       cancelNote: null,
       reopenReason: null,
       reopenNote: null,
+      waiting: null,
+      holder: null,
+      sentBack: false,
+      charges: 0,
+      viewer: spec.viewer ?? null,
     },
   }
 }

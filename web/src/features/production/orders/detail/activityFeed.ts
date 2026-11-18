@@ -23,6 +23,7 @@ export interface FeedCost {
   kind: string
   payee: string | null
   amount: string
+  billable?: boolean
 }
 
 export interface FeedEntry {
@@ -43,6 +44,7 @@ const SYSTEM = new Set(['system', ''])
 
 export function eventKind(what: string, waiting: readonly string[] = WAITING_NAMES, detail = ''): FeedKind {
   if (/ rated$/.test(what)) return 'rating'
+  if (what === 'Charge removed') return 'charge'
   const to = what.startsWith('Moved to ') ? what.slice('Moved to '.length) : what === 'Stage edited' ? (detail.split(' · ')[0] ?? '') : ''
   return waiting.includes(to) ? 'waiting' : 'move'
 }

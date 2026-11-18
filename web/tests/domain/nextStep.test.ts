@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { SCALE, WAITS } from '@/data/workflow'
+import type { ServerViewer } from '@/data/types'
 import { nextStep } from '@/domain/orders/nextStep'
 import { DAMODARAN, GOWTHAMI, JP, LEAD, NAMES, NOW, OTHER, PAVAN, SATHYA, keys, orderAt, primary, viewer } from './stepOrder'
 
@@ -219,5 +220,72 @@ describe('nextStep for a lead', () => {
   it('without assign.manage there is no Assign', () => {
     const s = nextStep(orderAt('typing', { holder: PAVAN }), viewer(LEAD, ['orders.move']), NOW, { names: NAMES })
     expect(keys(s)).not.toContain('assign')
+  })
+})
+
+describe('nextStep prefers the server viewer block', () => {
+  const block = (over: Partial<ServerViewer> = {}): ServerViewer => ({ targets: [], mayStart: true, mayNote: true, mayRate: false, mayAddCharge: true, refusals: {}, ...over })
+  const main = (code: string, needsRating = false) => ({ code, kind: 'main' as const, needsReason: false, needsRating })
+  const wait = (code: string) => ({ code, kind: 'exception' as const, needsReason: true, needsRating: false })
+
+  it('holds finish back with the server sentence when it offers no move', () => {
+    const sv = block({ refusals: { move: 'You can open this order but not move it.' } })
+    const s = nextStep(orderAt('search', { holder: SATHYA, working: true, viewer: sv }), viewer(SATHYA, ['orders.move']), NOW, { waits: WAITS })
+    expect(primary(s)).toMatchObject({ key: 'finish', why: 'You can open this order but not move it.' })
+    expect(keys(s)).toEqual(['finish', 'pause'])
+  })
+
+  it('offers the waits the server offers, in the workflow order, not the grid', () => {
+    const sv = block({ targets: [main('search_qc'), wait('hold'), wait('doc_req')] })
+    const s = nextStep(orderAt('typing', { holder: PAVAN, viewer: sv }), viewer(PAVAN), NOW, { waits: WAITS })
+    expect(s.actions.find((a) => a.key === 'wait')?.codes).toEqual(['doc_req', 'hold'])
+  })
+
+  it('uses the server start refusal word for word', () => {
+    const sv = block({ mayStart: false, refusals: { start: 'The clock is stopped while the order waits.' } })
+    const s = nextStep(orderAt('typing', { holder: PAVAN, viewer: sv }), viewer(PAVAN), NOW)
+    expect(primary(s)).toMatchObject({ key: 'start', why: 'The clock is stopped while the order waits.' })
+  })
+
+  it('lets a QC holder score a stage not yet open when the server lets them start it', () => {
+    const sv = block({ targets: [main('typing')], refusals: { rate: 'Nobody can rate this order now; a stage is rated while its QC stage is open.' } })
+    const s = nextStep(orderAt('sq', { holder: JP, worked: { search: SATHYA }, viewer: sv }), viewer(JP, ['quality.rate']), NOW)
+    expect(primary(s)).toMatchObject({ key: 'rate-pass', why: null })
+  })
+
+  it('refuses the rating with the server sentence when it cannot be given', () => {
+    const sv = block({ mayStart: false, targets: [main('typing')], refusals: { rate: 'Only the person who finished the QC stage can change its rating.' } })
+    const s = nextStep(orderAt('sq', { holder: JP, working: true, worked: { search: SATHYA }, viewer: sv }), viewer(JP, ['quality.rate']), NOW)
+    expect(primary(s)).toMatchObject({ key: 'rate-pass', why: 'Only the person who finished the QC stage can change its rating.' })
+  })
+
+  it('offers send back when the server offers the move, without orders.move', () => {
+    const sv = block({ mayRate: true, targets: [main('typing'), { code: 'search', kind: 'main', needsReason: true, needsRating: false }] })
+    const s = nextStep(orderAt('sq', { holder: JP, working: true, worked: { search: SATHYA }, viewer: sv }), viewer(JP, ['quality.rate']), NOW)
+    expect(keys(s)).toContain('send-back')
+  })
+
+  it('never offers a lead rate and pass the server would refuse', () => {
+    const o = orderAt('sq', { holder: null, worked: { search: SATHYA }, viewer: block({ targets: [main('typing')], refusals: { rate: 'Nobody can rate this order now.' } }) })
+    const s = nextStep(o, viewer(LEAD, ['orders.move', 'quality.rate']), NOW, { ratingRequired: true })
+    expect(keys(s)).not.toContain('rate-pass')
+    expect(primary(s)?.key).toBe('move-on')
+  })
+
+  it('lets the holder take a wait off when the server offers the way back', () => {
+    const sv = block({ targets: [main('search')] })
+    const s = nextStep(orderAt('docreq', { holder: SATHYA, resume: 'search', viewer: sv }), viewer(SATHYA), NOW)
+    expect(primary(s)).toMatchObject({ key: 'resume', label: 'It is in: resume Search' })
+    expect(keys(nextStep(orderAt('docreq', { holder: SATHYA, resume: 'search', viewer: block() }), viewer(SATHYA), NOW, { waits: WAITS }))).toEqual([])
+  })
+
+  it('holds a lead move on back with the rating reason when the server says the move needs one', () => {
+    const o = orderAt('sq', { holder: JP, worked: { search: SATHYA }, viewer: block({ mayRate: true, targets: [main('typing', true)] }) })
+    expect(primary(nextStep(o, viewer(LEAD, ['orders.move']), NOW))).toMatchObject({ key: 'move-on', why: 'This stage needs its rating before the order moves on, so rate it first.' })
+  })
+
+  it('lets rate and pass carry the rating the move needs', () => {
+    const o = orderAt('sq', { holder: JP, working: true, worked: { search: SATHYA }, viewer: block({ mayRate: true, targets: [main('typing', true)] }) })
+    expect(primary(nextStep(o, viewer(JP, ['quality.rate']), NOW))).toMatchObject({ key: 'rate-pass', why: null })
   })
 })

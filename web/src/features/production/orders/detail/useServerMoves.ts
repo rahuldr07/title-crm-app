@@ -19,15 +19,17 @@ export function useServerMoves(held: EditedOrder | undefined) {
   const wireStatuses = Object.values(statusDetail)
   const { caps } = useOrderBook()
   const me = useSession().account?.account_id ?? null
-  const targets = srv && wireStatuses.length ? moveTargets(srv, wireStatuses) : []
-  const serverMoves = (caps.move || !srv ? targets : ownTargets(srv.code, targets, srv.stages, me)).map(statusKey)
+  const sv = srv?.viewer ?? null
+  const targets = sv ? sv.targets.map((t) => t.code) : srv && wireStatuses.length ? moveTargets(srv, wireStatuses) : []
+  const serverMoves = (sv || caps.move || !srv ? targets : ownTargets(srv.code, targets, srv.stages, me)).map(statusKey)
   const statusesOff = srv && !wireStatuses.length ? 'The statuses could not be read from the server, so moving this order is off. Reload to try again.' : null
   const notYours = targets.length && !serverMoves.length ? 'You can move an order on only from a stage you hold; anything else is for a lead or an admin.' : null
-  const moveOff = srv ? (orderRefusal(caps.move ? 'move' : 'moveOwn', 'Moving an order') ?? statusesOff ?? notYours) : null
+  const moveOff = sv ? (sv.targets.length ? null : (sv.refusals.move ?? notYours)) : srv ? (orderRefusal(caps.move ? 'move' : 'moveOwn', 'Moving an order') ?? statusesOff ?? notYours) : null
   const cancelOff = srv ? (orderRefusal('cancel', 'Cancelling an order') ?? statusesOff) : null
   const reopenOff = srv ? orderRefusal('reopen', 'Reopening an order') : null
   const name = (k: string) => statusName(k, statuses)
-  const needsReason = (key: string): boolean => wireStatuses.some((x) => statusKey(x.code) === key && x.needs_reason)
+  const needsReason = (key: string): boolean =>
+    sv ? sv.targets.some((t) => statusKey(t.code) === key && t.needsReason) : wireStatuses.some((x) => statusKey(x.code) === key && x.needs_reason)
   const choices = (keys: readonly string[]) => keys.map((k) => ({ key: k, name: name(k), needsReason: needsReason(k) }))
 
   const run = async (order: string, work: () => Promise<{ failure: Failure | null }>, done: string): Promise<string | null> => {
