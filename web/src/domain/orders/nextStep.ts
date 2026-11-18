@@ -169,13 +169,17 @@ function waitingStep(o: Order, v: Viewer, ctx: StepContext): NextStep {
   const lead = v.caps.has('orders.move')
   const back = from ? TITLE[from] : 'the order'
   const allowed = from ? waitCodes(from, v, ctx, holds) : []
+  const lifts = lead || allowed.includes(code)
   const others = allowed.filter((c) => c !== code)
+  const switchTo = others.length ? [waitAct('Switch waiting status', others)] : []
   const actions: StepAction[] =
-    holds && (lead || allowed.includes(code))
-      ? [act('resume', `It is in: resume ${back}`, null, true), ...(others.length ? [waitAct('Switch waiting status', others)] : [])]
+    holds && lifts
+      ? [act('resume', `It is in: resume ${back}`, null, true), ...switchTo]
       : lead
         ? [act('resume', 'Take off waiting', null, true), act('move-to', 'Move to…')]
-        : []
+        : lifts
+          ? [act('resume', 'Take off waiting', null, true), ...switchTo]
+          : []
   const who = nameOf(ctx, row?.assignee, row)
   return {
     kind: 'waiting',
@@ -203,6 +207,7 @@ function leadStep(o: Order, stage: Stage, v: Viewer, ctx: StepContext): NextStep
     actions.push(act('move-on', label, why, !actions.length), act('move-to', 'Move to…'))
   }
   if (row?.assignee && canAssign) actions.push(act('assign', 'Reassign', null, !actions.length))
+  if (!canMove) actions.push(...waitOffer(stage, v, ctx, false))
   const title = who ? `${TITLE[stage]} · ${who} is ${since ? 'working on it' : 'on it'}` : `${TITLE[stage]} · Nobody has it yet`
   const line = joinLine(since ? workingLine(since) : '', checkpointLine(row))
   return { kind: 'lead', stage, title, line, actions }
@@ -217,7 +222,9 @@ function viewStep(o: Order, stage: Stage | null, v: Viewer, now: Date, ctx: Step
   const head = stage ? TITLE[stage] : 'This order'
   const state = who ? `${head} is with ${who}${since ? `, working ${spanText(now.getTime() - since.getTime())}` : ''}` : `${head} has nobody yet`
   const reach = mine ? ` It reaches you at ${TITLE[mine]}.` : ''
-  return { kind: 'view', stage, title: '', line: `View only. ${state}.${reach}`, actions: stage ? waitOffer(stage, v, ctx, false) : [] }
+  const actions = stage ? waitOffer(stage, v, ctx, false) : []
+  const line = actions.length ? `${state}. You can move it to waiting.${reach}` : `View only. ${state}.${reach}`
+  return { kind: 'view', stage, title: '', line, actions }
 }
 
 export function nextStep(order: Order, viewer: Viewer, now: Date, ctx: StepContext = {}): NextStep {

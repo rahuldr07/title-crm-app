@@ -74,7 +74,7 @@ describe('nextStep for a QC holder', () => {
   it('a Search QC holder is offered waits without orders.move', () => {
     const s = nextStep(orderAt('sq', { holder: JP, worked: { search: SATHYA } }), viewer(JP, ['quality.rate']), NOW, { waits: WAITS })
     expect(keys(s)).toEqual(['rate-pass', 'start', 'wait'])
-    expect(s.actions.find((a) => a.key === 'wait')?.codes).toContain('fee_approval')
+    expect(s.actions.find((a) => a.key === 'wait')?.codes).toEqual(['hold', 'doc_req', 'fee_approval', 'eff_date', 'clarification'])
   })
 
   it('a Typing QC holder is offered no wait', () => {
@@ -106,6 +106,13 @@ describe('nextStep for the RTS holder', () => {
     const s = nextStep(o, viewer(GOWTHAMI), NOW, { ratingRequired: true, rated: { search: { score: 4, by: 'JP Ramesh' }, typing: { score: 5, by: 'Damodaran M' } } })
     expect(primary(s)).toMatchObject({ key: 'mark-sent', why: null })
     expect(s.line).toBe('Search rated 4 (Average) by JP Ramesh · Typing rated 5 (Good) by Damodaran M')
+  })
+
+  it('names each of the five scores', () => {
+    const o = orderAt('upload', { holder: GOWTHAMI, worked: { search: SATHYA, typing: PAVAN } })
+    const line = (score: number) => nextStep(o, viewer(GOWTHAMI), NOW, { rated: { search: { score, by: 'JP Ramesh' } } }).line.split(' · ')[0]
+    expect([1, 2, 3, 4, 5].map(line)).toEqual([1, 2, 3, 4, 5].map((n) => `Search rated ${n} (${['Critical', 'Non critical', 'MIS', 'Average', 'Good'][n - 1]}) by JP Ramesh`))
+    expect(SCALE).toEqual(['Critical', 'Non critical', 'MIS', 'Average', 'Good'])
   })
 
   it('prints the word from a renamed scale and offers RTS holders no wait', () => {
@@ -154,6 +161,14 @@ describe('nextStep for an order that waits', () => {
     const s = nextStep(orderAt('fee', { holder: SATHYA, resume: 'search' }), viewer(LEAD, ['orders.move']), NOW)
     expect(keys(s)).toEqual(['resume', 'move-to'])
     expect(primary(s)?.label).toBe('Take off waiting')
+  })
+
+  it('a Department cell lets a worker of the stage take the wait off and switch it', () => {
+    const waits = { search: { hold: 'department', doc_req: 'department' } } as const
+    const s = nextStep(orderAt('hold', { holder: SATHYA, resume: 'search' }), viewer(OTHER), NOW, { waits, works: new Set(['search']) })
+    expect(primary(s)).toMatchObject({ key: 'resume', label: 'Take off waiting' })
+    expect(s.actions.find((a) => a.key === 'wait')).toMatchObject({ label: 'Switch waiting status', codes: ['doc_req'] })
+    expect(keys(nextStep(orderAt('hold', { holder: SATHYA, resume: 'search' }), viewer(OTHER), NOW, { waits }))).toEqual([])
   })
 
   it('someone else sees the band and nothing to press', () => {
@@ -218,8 +233,27 @@ describe('nextStep for a viewer who does not hold the stage', () => {
   })
 
   it('a Department cell offers the wait to a worker of the stage who does not hold it', () => {
-    const s = nextStep(orderAt('typing', { holder: PAVAN }), viewer(OTHER), NOW, { waits: { typing: { hold: 'department' } }, works: new Set(['typing']) })
+    const s = nextStep(orderAt('typing', { holder: PAVAN }), viewer(OTHER), NOW, { names: NAMES, waits: { typing: { hold: 'department' } }, works: new Set(['typing']) })
     expect(s.actions).toEqual([expect.objectContaining({ key: 'wait', codes: ['hold'] })])
+    expect(s.line).toBe('Typing is with Pavan Kumar. You can move it to waiting.')
+  })
+
+  it('the waiting line keeps the working time and the reach clause', () => {
+    const o = orderAt('typing', { holder: PAVAN, working: true })
+    expect(nextStep(o, viewer(OTHER), NOW, { names: NAMES, waits: { typing: { hold: 'department' } }, works: new Set(['typing']) }).line).toBe(
+      'Typing is with Pavan Kumar, working 1h 08m. You can move it to waiting.',
+    )
+    const open = orderAt('typing', { holder: null })
+    open.srv!.stages[3]!.assignee = OTHER
+    expect(nextStep(open, viewer(OTHER), NOW, { waits: { typing: { hold: 'department' } }, works: new Set(['typing']) }).line).toBe(
+      'Typing has nobody yet. You can move it to waiting. It reaches you at Typing QC.',
+    )
+  })
+
+  it('an assign.manage viewer gets the Department-cell wait like a plain worker', () => {
+    const s = nextStep(orderAt('typing', { holder: PAVAN }), viewer(LEAD, ['assign.manage']), NOW, { waits: { typing: { hold: 'department' } }, works: new Set(['typing']) })
+    expect(keys(s)).toEqual(['assign', 'wait'])
+    expect(s.actions.find((a) => a.key === 'wait')?.codes).toEqual(['hold'])
   })
 
   it('a Department cell offers nothing to someone whose department does not work the stage', () => {
