@@ -5,7 +5,7 @@ import { useNaming } from "@/domain/company/naming";
 import { useStatuses } from "@/domain/company/statuses";
 import { useDepartments } from "@/domain/company/departments";
 import { clockedStatuses, workflowLine } from "@/domain/company/workflowLine";
-import { Card, Label } from "@/shared/ui/Card";
+import { Card, CardBody, CardHead } from "@/shared/ui/Card";
 import { Seg } from "@/shared/ui/Tabs";
 import {
   setSlaClock,
@@ -107,197 +107,201 @@ export function ClockRuns() {
       <Fault text={fault} />
 
       <div className="grid items-start gap-5 min-[1081px]:grid-cols-2">
-        <Card padded>
-          <Label>How the clock runs</Label>
-          <div className="grid gap-3.5">
-            {field(
-              "start",
-              "Clock starts",
-              [
-                ["email", "When the email arrives"],
-                ["created", "When the order is created"],
-              ],
-              clock.start === "email"
-                ? "Stricter; matches what the client sees."
-                : "Hides the gap before someone opens the email.",
-            )}
-            {field(
-              "run",
-              "Runs",
-              [
-                ["247", "24/7 including weekends"],
-                ["biz", "Business hours only"],
-              ],
-              (settings ? runFrom(settings.clock_mode) : clock.run) === "247"
-                ? "Never stops, weekends included."
-                : "Skips nights, weekends and US client holidays; India staff holidays never move a deadline.",
-            )}
-            {field(
-              "tz",
-              "Deadline stated in",
-              [
-                ["ET", "Eastern (client)"],
-                ["IST", "IST (team)"],
-              ],
-              clock.tz === "ET"
-                ? "Which zone the promise is judged in."
-                : "Clients judge a breach in their own zone, not IST.",
-            )}
-          </div>
-          {settings ? (
-            <fieldset disabled={slaPending} className="m-0 mt-4 grid min-w-0 gap-3.5 border-0 p-0">
-              {settings.clock_mode === "business_hours" ? (
-                <>
-                  <Field
-                    label="Business day"
-                    as="group"
-                    hint={`Times are in ${settings.zone}.`}
-                  >
-                    <Inline gap={8}>
-                      <Input
-                        field
-                        type="time"
-                        label="Business day starts"
-                        defaultValue={settings.business_start}
-                        key={`s-${settings.business_start}`}
-                        onBlur={(e) =>
-                          e.target.value &&
-                          e.target.value !== settings.business_start &&
-                          void save({ business_start: e.target.value })
-                        }
-                      />
-                      <span className="text-13">to</span>
-                      <Input
-                        field
-                        type="time"
-                        label="Business day ends"
-                        defaultValue={settings.business_end}
-                        key={`e-${settings.business_end}`}
-                        onBlur={(e) =>
-                          e.target.value &&
-                          e.target.value !== settings.business_end &&
-                          void save({ business_end: e.target.value })
-                        }
-                      />
-                    </Inline>
-                  </Field>
-                  <Field
-                    label="Working days"
-                    as="group"
-                    hint="The clock stops outside these days."
-                  >
-                    <Inline gap={10} wrap>
-                      {WEEKDAYS.map(([d, text]) => (
-                        <Field
-                          key={d}
-                          layout="wrap"
-                          label={text}
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: 6,
-                          }}
-                        >
-                          <Checkbox
-                            field
-                            checked={settings.business_weekdays.includes(d)}
-                            onChange={(e) =>
-                              void saveDay(d, e.target.checked)
-                            }
-                          />
-                        </Field>
-                      ))}
-                    </Inline>
-                  </Field>
-                </>
-              ) : null}
-              <Field
-                label="Buffer held back at the end"
-                hint="A share of every promise kept in reserve before the client deadline."
-              >
-                <Inline gap={9}>
-                  <Input
-                    field
-                    mono
-                    type="number"
-                    min={0}
-                    max={50}
-                    style={{ width: 80 }}
-                    defaultValue={settings.buffer_bps / 100}
-                    key={`b-${settings.buffer_bps}`}
-                    onBlur={(e) => {
-                      const n = parseFloat(e.target.value);
-                      if (!Number.isFinite(n) || n < 0 || n > 50)
-                        return refuse("The buffer is a number from 0 to 50.");
-                      if (toBps(n) !== settings.buffer_bps)
-                        void save({ buffer_bps: toBps(n) });
-                    }}
-                  />
-                  <span className="text-13">%</span>
-                </Inline>
-              </Field>
-              <Field
-                label="At-risk threshold"
-                hint="An order is flagged at risk once this share of its time has gone."
-              >
-                <Inline gap={9}>
-                  <Input
-                    field
-                    mono
-                    type="number"
-                    min={1}
-                    max={100}
-                    style={{ width: 80 }}
-                    defaultValue={settings.at_risk_bps / 100}
-                    key={`a-${settings.at_risk_bps}`}
-                    onBlur={(e) => {
-                      const n = parseFloat(e.target.value);
-                      if (!Number.isFinite(n) || n < 1 || n > 100)
-                        return refuse(
-                          "The at-risk threshold is a number from 1 to 100.",
-                        );
-                      if (toBps(n) !== settings.at_risk_bps)
-                        void save({ at_risk_bps: toBps(n) });
-                    }}
-                  />
-                  <span className="text-13">%</span>
-                </Inline>
-              </Field>
-            </fieldset>
-          ) : null}
+        <Card>
+          <CardHead title="How the clock runs" />
+          <CardBody>
+            <div className="grid gap-3.5">
+              {field(
+                "start",
+                "Clock starts",
+                [
+                  ["email", "When the email arrives"],
+                  ["created", "When the order is created"],
+                ],
+                clock.start === "email"
+                  ? "Stricter; matches what the client sees."
+                  : "Hides the gap before someone opens the email.",
+              )}
+              {field(
+                "run",
+                "Runs",
+                [
+                  ["247", "24/7 including weekends"],
+                  ["biz", "Business hours only"],
+                ],
+                (settings ? runFrom(settings.clock_mode) : clock.run) === "247"
+                  ? "Never stops, weekends included."
+                  : "Skips nights, weekends and US client holidays; India staff holidays never move a deadline.",
+              )}
+              {field(
+                "tz",
+                "Deadline stated in",
+                [
+                  ["ET", "Eastern (client)"],
+                  ["IST", "IST (team)"],
+                ],
+                clock.tz === "ET"
+                  ? "Which zone the promise is judged in."
+                  : "Clients judge a breach in their own zone, not IST.",
+              )}
+            </div>
+            {settings ? (
+              <fieldset disabled={slaPending} className="m-0 mt-4 grid min-w-0 gap-3.5 border-0 p-0">
+                {settings.clock_mode === "business_hours" ? (
+                  <>
+                    <Field
+                      label="Business day"
+                      as="group"
+                      hint={`Times are in ${settings.zone}.`}
+                    >
+                      <Inline gap={8}>
+                        <Input
+                          field
+                          type="time"
+                          label="Business day starts"
+                          defaultValue={settings.business_start}
+                          key={`s-${settings.business_start}`}
+                          onBlur={(e) =>
+                            e.target.value &&
+                            e.target.value !== settings.business_start &&
+                            void save({ business_start: e.target.value })
+                          }
+                        />
+                        <span className="text-13">to</span>
+                        <Input
+                          field
+                          type="time"
+                          label="Business day ends"
+                          defaultValue={settings.business_end}
+                          key={`e-${settings.business_end}`}
+                          onBlur={(e) =>
+                            e.target.value &&
+                            e.target.value !== settings.business_end &&
+                            void save({ business_end: e.target.value })
+                          }
+                        />
+                      </Inline>
+                    </Field>
+                    <Field
+                      label="Working days"
+                      as="group"
+                      hint="The clock stops outside these days."
+                    >
+                      <Inline gap={10} wrap>
+                        {WEEKDAYS.map(([d, text]) => (
+                          <Field
+                            key={d}
+                            layout="wrap"
+                            label={text}
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 6,
+                            }}
+                          >
+                            <Checkbox
+                              field
+                              checked={settings.business_weekdays.includes(d)}
+                              onChange={(e) =>
+                                void saveDay(d, e.target.checked)
+                              }
+                            />
+                          </Field>
+                        ))}
+                      </Inline>
+                    </Field>
+                  </>
+                ) : null}
+                <Field
+                  label="Buffer held back at the end"
+                  hint="A share of every promise kept in reserve before the client deadline."
+                >
+                  <Inline gap={9}>
+                    <Input
+                      field
+                      mono
+                      type="number"
+                      min={0}
+                      max={50}
+                      style={{ width: 80 }}
+                      defaultValue={settings.buffer_bps / 100}
+                      key={`b-${settings.buffer_bps}`}
+                      onBlur={(e) => {
+                        const n = parseFloat(e.target.value);
+                        if (!Number.isFinite(n) || n < 0 || n > 50)
+                          return refuse("The buffer is a number from 0 to 50.");
+                        if (toBps(n) !== settings.buffer_bps)
+                          void save({ buffer_bps: toBps(n) });
+                      }}
+                    />
+                    <span className="text-13">%</span>
+                  </Inline>
+                </Field>
+                <Field
+                  label="At-risk threshold"
+                  hint="An order is flagged at risk once this share of its time has gone."
+                >
+                  <Inline gap={9}>
+                    <Input
+                      field
+                      mono
+                      type="number"
+                      min={1}
+                      max={100}
+                      style={{ width: 80 }}
+                      defaultValue={settings.at_risk_bps / 100}
+                      key={`a-${settings.at_risk_bps}`}
+                      onBlur={(e) => {
+                        const n = parseFloat(e.target.value);
+                        if (!Number.isFinite(n) || n < 1 || n > 100)
+                          return refuse(
+                            "The at-risk threshold is a number from 1 to 100.",
+                          );
+                        if (toBps(n) !== settings.at_risk_bps)
+                          void save({ at_risk_bps: toBps(n) });
+                      }}
+                    />
+                    <span className="text-13">%</span>
+                  </Inline>
+                </Field>
+              </fieldset>
+            ) : null}
+          </CardBody>
         </Card>
 
-        <Card padded>
-          <Label>Pause the clock while waiting on the client</Label>
-          {settings && !pauseUnreadable ? (
-            <Note margin="0 0 10px">Applies from the next move into or out of a status.</Note>
-          ) : null}
-          {pauseUnreadable ? (
-            <Note margin="0 0 10px">
-              {book.caps.viewWorkflow
-                ? "The statuses could not be read from the server, so which of them pause the clock is not shown and cannot be changed. Reload to try again."
-                : "Your account cannot view workflow settings on the server, so which statuses pause the clock is not shown."}
-            </Note>
-          ) : null}
-          <fieldset
-            disabled={bookPending || (serverPause !== null && !book.caps.manageWorkflow) || pauseUnreadable}
-            className="m-0 min-w-0 border-0 p-0"
-          >
-            <List>
-              {pauseRows.map(({ key: k, name, on: v }) => (
-                <ListItem
-                  key={k}
-                  title={name}
-                  right={<Switch label={`Pause the clock in ${name}`} checked={v} onChange={(on) => void togglePause(k, on)} />}
-                />
-              ))}
-            </List>
-          </fieldset>
-          {paused === 0 && !pauseUnreadable ? (
-            <Note top={12}>
-              <b className="text-warning-strong">Nothing is paused, so waiting on the client counts against you.</b>
-            </Note>
-          ) : null}
+        <Card>
+          <CardHead title="Pause the clock while waiting on the client" />
+          <CardBody>
+            {settings && !pauseUnreadable ? (
+              <Note margin="0 0 10px">Applies from the next move into or out of a status.</Note>
+            ) : null}
+            {pauseUnreadable ? (
+              <Note margin="0 0 10px">
+                {book.caps.viewWorkflow
+                  ? "The statuses could not be read from the server, so which of them pause the clock is not shown and cannot be changed. Reload to try again."
+                  : "Your account cannot view workflow settings on the server, so which statuses pause the clock is not shown."}
+              </Note>
+            ) : null}
+            <fieldset
+              disabled={bookPending || (serverPause !== null && !book.caps.manageWorkflow) || pauseUnreadable}
+              className="m-0 min-w-0 border-0 p-0"
+            >
+              <List>
+                {pauseRows.map(({ key: k, name, on: v }) => (
+                  <ListItem
+                    key={k}
+                    title={name}
+                    right={<Switch label={`Pause the clock in ${name}`} checked={v} onChange={(on) => void togglePause(k, on)} />}
+                  />
+                ))}
+              </List>
+            </fieldset>
+            {paused === 0 && !pauseUnreadable ? (
+              <Note top={12}>
+                <b className="text-warning-strong">Nothing is paused, so waiting on the client counts against you.</b>
+              </Note>
+            ) : null}
+          </CardBody>
         </Card>
       </div>
 

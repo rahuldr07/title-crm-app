@@ -1,9 +1,10 @@
 import { Fault } from '@/shared/ui/Fault'
 import { useRefusal } from '@/shared/hooks/useRefusal'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Assumption, Banner } from '@/shared/ui/Banner'
+import { Sections } from '@/shared/ui/Sections'
 import { Btn } from '@/shared/ui/Button'
-import { Card, Label } from '@/shared/ui/Card'
+import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Checkbox, Input, Select } from '@/shared/ui/Controls'
 import { DetailRow } from '@/shared/ui/DetailList'
 import { Field, Fields } from '@/shared/ui/Form'
@@ -19,7 +20,13 @@ import { usePayrollWrites } from '@/shared/editors/usePayrollWrites'
 import type { WireSettings, WireStructure } from '@/domain/payroll/payroll.api'
 import { blockedBy } from '@/shared/lib/buttonProps'
 
-function Form({ settings, base }: { settings: WireSettings; base: WireStructure | undefined }) {
+const SECTIONS = [
+  ['spay-salary', 'Salary structure'],
+  ['spay-month', 'How the month is counted'],
+  ['spay-change', 'What would change'],
+] as const
+
+function Form({ settings, base, rates }: { settings: WireSettings; base: WireStructure | undefined; rates: ReactNode }) {
   const book = usePayrollBook()
   const writes = usePayrollWrites()
   const busy = usePayrollWritesPending()
@@ -57,10 +64,10 @@ function Form({ settings, base }: { settings: WireSettings; base: WireStructure 
           </Banner>
         </div>
       ) : null}
-      <div className="grid items-start gap-5 min-[1081px]:grid-cols-2">
-        <div>
-          <Card padded>
-            <Label>Salary structure</Label>
+      <Sections items={SECTIONS}>
+        <Card id="spay-salary">
+          <CardHead title="Salary structure" />
+          <CardBody>
             <Fields>
               {text('basicPct', 'Basic as a share of CTC (%)', 'The labour codes require at least 50%. The server lifts basic to the floor and says so on the payslip.')}
               {text('hraPct', 'House rent allowance (% of basic)', 'The balance of the package becomes special allowance.')}
@@ -70,11 +77,12 @@ function Form({ settings, base }: { settings: WireSettings; base: WireStructure 
             <Field label="Contribute PF on the full basic" layout="wrap" className="mt-3 flex items-center gap-2.5">
               <Checkbox field checked={v.pfOnFullBasic} onChange={(e) => set('pfOnFullBasic', e.target.checked)} />
             </Field>
-          </Card>
-        </div>
-        <div>
-          <Card padded>
-            <Label>How the month is counted</Label>
+          </CardBody>
+        </Card>
+
+        <Card id="spay-month">
+          <CardHead title="How the month is counted" />
+          <CardBody>
             <Fields>
               {text('state', 'Professional tax state', 'Shown on every payslip, so it should say the state you actually pay in.', false)}
               <Field label="Days basis">
@@ -90,37 +98,40 @@ function Form({ settings, base }: { settings: WireSettings; base: WireStructure 
             <Field label="Encash unused leave when someone leaves" layout="wrap" className="mt-3 flex items-center gap-2.5">
               <Checkbox field checked={v.encashLeave} onChange={(e) => set('encashLeave', e.target.checked)} />
             </Field>
-          </Card>
-        </div>
-      </div>
+          </CardBody>
+        </Card>
 
-      <Card padded top={16}>
-        <Label>What these settings would change{p ? `, ${monthName(p.month)}` : ''}</Label>
-        {problem ? (
-          <Note margin={0}>{problem}</Note>
-        ) : !book.caps.manage ? (
-          <Note margin={0}>Previewing a change needs permission to run payroll.</Note>
-        ) : preview.isError ? (
-          <Note margin={0}>The server could not work the preview out. {preview.error instanceof Error ? preview.error.message : ''}</Note>
-        ) : p ? (
-          <>
-            <DetailRow label="Net payable now" value={<b className="font-mono tabular-nums">{rupees(p.before.net)}</b>} />
-            <DetailRow label="Net payable with these settings" value={<b className="font-mono tabular-nums">{rupees(p.after.net)}</b>} />
-            <DetailRow label="Change in net pay" value={<b className="font-mono tabular-nums">{changeText(p.net_change)}</b>} />
-            <DetailRow label="Change in cost to the company" value={<b className="font-mono tabular-nums">{changeText(p.cost_change)}</b>} />
-            <Note top={12}>
-              Worked out by the server across {p.people.length} {p.people.length === 1 ? 'person' : 'people'} for {monthName(p.month)}, using the same rules as a real run. Saving does not touch a run that is already approved.
-            </Note>
-          </>
-        ) : (
-          <Note margin={0}>Working out the difference.</Note>
-        )}
-        <Inline gap={8} className="mt-3.5">
-          <Btn busy={busy} {...blockedBy(problem)} onClick={() => void save()}>
-            Save settings
-          </Btn>
-        </Inline>
-      </Card>
+        <Card id="spay-change">
+          <CardHead title={`What these settings would change${p ? `, ${monthName(p.month)}` : ''}`} />
+          <CardBody>
+          {problem ? (
+            <Note margin={0}>{problem}</Note>
+          ) : !book.caps.manage ? (
+            <Note margin={0}>Previewing a change needs permission to run payroll.</Note>
+          ) : preview.isError ? (
+            <Note margin={0}>The server could not work the preview out. {preview.error instanceof Error ? preview.error.message : ''}</Note>
+          ) : p ? (
+            <>
+              <DetailRow label="Net payable now" value={<b className="font-mono tabular-nums">{rupees(p.before.net)}</b>} />
+              <DetailRow label="Net payable with these settings" value={<b className="font-mono tabular-nums">{rupees(p.after.net)}</b>} />
+              <DetailRow label="Change in net pay" value={<b className="font-mono tabular-nums">{changeText(p.net_change)}</b>} />
+              <DetailRow label="Change in cost to the company" value={<b className="font-mono tabular-nums">{changeText(p.cost_change)}</b>} />
+              <Note top={12}>
+                Worked out by the server across {p.people.length} {p.people.length === 1 ? 'person' : 'people'} for {monthName(p.month)}, using the same rules as a real run. Saving does not touch a run that is already approved.
+              </Note>
+            </>
+          ) : (
+            <Note margin={0}>Working out the difference.</Note>
+          )}
+          <Inline gap={8} className="mt-3.5">
+            <Btn busy={busy} {...blockedBy(problem)} onClick={() => void save()}>
+              Save settings
+            </Btn>
+          </Inline>
+          </CardBody>
+        </Card>
+        {rates}
+      </Sections>
     </>
   )
 }
@@ -134,34 +145,37 @@ function Rates() {
   const waiting = (q.data ?? []).filter((r) => r.in_force && r.confirm_with_ca)
   if (!waiting.length) return null
   return (
-    <Card padded top={16}>
-      <Label>Statutory rates to confirm</Label>
-      <Fault text={fault} />
-      <List>
-        {waiting.map((r) => (
-          <ListItem
-            key={r.id}
-            title={`${r.kind}${r.state_name ? ` — ${r.state_name}` : ''}`}
-            detail={`In force from ${r.effective_on}. ${r.source_note}`}
-            right={
-              <Btn
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  if (!refuse(payrollRefusal(book, 'Confirming a rate', 'manage'))) return
-                  void writes.confirmRate(r.id).then((out) => {
-                    if (out.error) return void refuse(out.error)
-                    toast({ title: 'Rate confirmed', rec: `${r.kind}${r.state_name ? ` — ${r.state_name}` : ''}` })
-                  })
-                }}
-              >
-                Confirm
-              </Btn>
-            }
-          />
-        ))}
-      </List>
-      <Note top={10}>These rates were set up as defaults. Have your accountant confirm each one before anyone is paid on it.</Note>
+    <Card id="spay-rates">
+      <CardHead title="Statutory rates to confirm" />
+      <CardBody>
+        <Fault text={fault} />
+        <List>
+          {waiting.map((r) => (
+            <ListItem
+              key={r.id}
+              title={`${r.kind}${r.state_name ? ` — ${r.state_name}` : ''}`}
+              detail={`In force from ${r.effective_on}. ${r.source_note}`}
+              right={
+                <Btn
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    if (!refuse(payrollRefusal(book, 'Confirming a rate', 'manage'))) return
+                    void writes.confirmRate(r.id).then((out) => {
+                      if (out.error) return void refuse(out.error)
+                      toast({ title: 'Rate confirmed', rec: `${r.kind}${r.state_name ? ` — ${r.state_name}` : ''}` })
+                    })
+                  }}
+                >
+                  Confirm
+                </Btn>
+              }
+            />
+          ))}
+        </List>
+        <Note top={10}>These rates were set up as defaults. Have your accountant confirm each one before anyone is paid on it.</Note>
+
+      </CardBody>
     </Card>
   )
 }
@@ -182,8 +196,7 @@ export function ServerPayrollSettings() {
   return (
     <>
       <div className="text-13 max-w-[70ch] pb-4">One set of rules, applied to every payslip. The server works out each figure, so the preview below is exactly what a run would produce.</div>
-      <Form key={`${settings.data.version}-${base?.id ?? 'none'}-${base?.effective_on ?? ''}`} settings={settings.data} base={base} />
-      <Rates />
+      <Form key={`${settings.data.version}-${base?.id ?? 'none'}-${base?.effective_on ?? ''}`} settings={settings.data} base={base} rates={<Rates />} />
       <Assumption title="Tax slabs and statutory rates come from the rate tables">
         Each rate has a source note and a confirmation. <b>Have your provider confirm before anyone is paid on these figures.</b>
       </Assumption>

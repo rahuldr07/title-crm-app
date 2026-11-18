@@ -25,7 +25,7 @@ import { LeaveAlerts } from './LeaveAlerts'
 import { LeavePolicy } from './LeavePolicy'
 import { leaveRow } from './LeaveRow'
 import { LeaveTypesCard } from './LeaveTypesCard'
-import { balanceLine, leaveCap } from './leaveText'
+import { balanceLine, hasQuota, leaveCap } from './leaveText'
 import { useSelectedInView } from '@/shared/hooks/useSelectedInView'
 import type { Leave } from '@/data/types'
 import { whoName, useStaff } from '@/domain/people/roster'
@@ -205,7 +205,7 @@ function LeaveScreen() {
 
   const balances = (strip: boolean) => (
     <Kpis strip={strip}>
-      {types.filter((t) => t.annual > 0 || t.k === 'co').map((t) => {
+      {types.filter(hasQuota).map((t) => {
         const b = balance[t.k]
         if (!b) return null
         return (

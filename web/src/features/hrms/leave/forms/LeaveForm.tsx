@@ -15,7 +15,7 @@ import { now } from '@/shared/lib/clock'
 import { fmtDate, midnight, parseIso, r2, toIst, TZ2 } from '@/shared/lib/format'
 import { leaveSchema, leaveSpan } from './leaveSchema'
 import { NOTE_TONE } from '@/features/hrms/leave/noteTone'
-import { noticeText } from '@/features/hrms/leave/leaveText'
+import { hasQuota, noticeText } from '@/features/hrms/leave/leaveText'
 import { LeaveSummary } from '@/features/hrms/leave/LeaveSummary'
 import { Banner } from '@/shared/ui/Banner'
 import type { ToastSpec } from '@/shared/lib/toastSpec'
@@ -68,7 +68,6 @@ export function LeaveForm({
   const days = parseFloat(length)
   const { start, end } = leaveSpan(from, days)
   const check = leaveCheck(personId, type, days, start, end)
-  const hasQuota = (t: { k: string; annual: number }) => t.annual > 0 || t.k === 'co'
   const quotaType = types.some((t) => t.k === type && hasQuota(t))
 
   const send = ({ reason, cover }: { reason: string; cover: string }) => {

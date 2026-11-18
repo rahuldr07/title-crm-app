@@ -9,7 +9,9 @@ import { Zone } from './Zone'
 
 export const cellChips = '[&_.tf-badge]:max-w-full [&_.tf-badge]:whitespace-normal [&_.tf-badge]:wrap-anywhere'
 
-export const TONE: Record<ChipKind, string> = { n: 'secondary', b: 'info', v: 'success', r: 'warning', d: 'danger' }
+const TONE: Record<ChipKind, string> = { n: 'secondary', b: 'info', v: 'success', r: 'warning', d: 'danger' }
+
+export const KIND_VAR: Record<ChipKind, string> = { n: 'var(--primary)', b: 'var(--info)', v: 'var(--success)', r: 'var(--warning)', d: 'var(--destructive)' }
 
 export function Chip({ children, kind = 'n', plain }: { children: ReactNode; kind?: ChipKind; plain?: boolean }) {
   return (

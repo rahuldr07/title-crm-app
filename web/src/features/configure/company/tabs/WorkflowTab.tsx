@@ -167,39 +167,39 @@ export function WorkflowTab() {
           <Card>
             <CardHead title="Names used across the product" />
             <CardBody>
-            <Note bottom={14}>
-              Renaming here renames it everywhere.
-              {server ? ' Status names change on the Stages tab.' : ''}
-            </Note>
-            <MatrixTable label="Names used across the product">
-              <thead>
-                <tr>
-                  <Th>Concept</Th>
-                  <Th>Display name</Th>
-                  <Th>Short code</Th>
-                  <Th>Used on</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {naming.map((r) => (
-                  <tr key={r.concept}>
-                    <td>{r.concept}</td>
-                    <td>
-                      <Input
-                        style={{ maxWidth: 190 }}
-                        label={`Display name for ${r.concept}`}
-                        disabled={server && r.status !== null}
-                        defaultValue={r.name}
-                        key={`${r.concept}-${r.name}`}
-                        onBlur={(e) => refuse(setNaming(me, r.concept, e.target.value))}
-                      />
-                    </td>
-                    <td className="font-mono tabular-nums">{r.short}</td>
-                    <td>{r.used}</td>
+              <Note bottom={14}>
+                Renaming here renames it everywhere.
+                {server ? ' Status names change on the Stages tab.' : ''}
+              </Note>
+              <MatrixTable label="Names used across the product">
+                <thead>
+                  <tr>
+                    <Th>Concept</Th>
+                    <Th>Display name</Th>
+                    <Th>Short code</Th>
+                    <Th>Used on</Th>
                   </tr>
-                ))}
-              </tbody>
-            </MatrixTable>
+                </thead>
+                <tbody>
+                  {naming.map((r) => (
+                    <tr key={r.concept}>
+                      <td>{r.concept}</td>
+                      <td>
+                        <Input
+                          style={{ maxWidth: 190 }}
+                          label={`Display name for ${r.concept}`}
+                          disabled={server && r.status !== null}
+                          defaultValue={r.name}
+                          key={`${r.concept}-${r.name}`}
+                          onBlur={(e) => refuse(setNaming(me, r.concept, e.target.value))}
+                        />
+                      </td>
+                      <td className="font-mono tabular-nums">{r.short}</td>
+                      <td>{r.used}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </MatrixTable>
             </CardBody>
           </Card>
         )}

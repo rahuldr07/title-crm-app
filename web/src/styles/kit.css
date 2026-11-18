@@ -272,12 +272,14 @@
 .tf-total:not([data-look="classic"] *) { display: grid; gap: var(--space-1); margin-top: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); font-size: var(--text-13); }
 .tf-total--ok:not([data-look="classic"] *) { display: flex; gap: var(--space-2); background: var(--tone-success-fill); color: var(--success-strong); font-weight: var(--weight-semibold); }
 .tf-total--bad:not([data-look="classic"] *) { background: var(--tone-danger-fill); color: var(--destructive-strong); }
-.tf-secs { display: grid; gap: var(--space-4); }
-.tf-secs__nav { display: flex; gap: var(--space-2); overflow-x: auto; padding-bottom: var(--space-1); }
-.tf-secs__nav > * { flex: none; }
-.tf-secs__body { display: grid; gap: var(--space-4); min-width: 0; align-content: start; }
-.tf-secs__body > .tf-panel { scroll-margin-top: var(--space-4); }
-@media (min-width: 1024px) { .tf-secs { grid-template-columns: 13rem minmax(0, 1fr); align-items: start; } .tf-secs__nav { position: sticky; top: var(--space-4); flex-direction: column; align-items: stretch; overflow: visible; padding: 0; } }
+.tf-secs:not([data-look="classic"] *) { display: grid; gap: var(--space-4); }
+.tf-secs__nav:not([data-look="classic"] *) { display: flex; gap: var(--space-2); overflow-x: auto; padding-bottom: var(--space-1); }
+.tf-secs__nav > *:not([data-look="classic"] *) { flex: none; }
+.tf-secs__body:not([data-look="classic"] *) { display: grid; gap: var(--space-4); min-width: 0; align-content: start; }
+.tf-secs__body > .tf-panel:not([data-look="classic"] *) { scroll-margin-top: calc(var(--topbar-height) + var(--space-4)); }
+.tf-secs__body > .tf-panel:focus:not([data-look="classic"] *) { outline: none; }
+.tf-secs__body > .tf-panel:focus-visible:not([data-look="classic"] *) { outline: 2px solid var(--ring); outline-offset: 2px; }
+@media (min-width: 1024px) { .tf-secs:not([data-look="classic"] *) { grid-template-columns: 13rem minmax(0, 1fr); align-items: start; } .tf-secs__nav:not([data-look="classic"] *) { position: sticky; top: calc(var(--topbar-height) + var(--space-4)); flex-direction: column; align-items: stretch; overflow: visible; padding: 0; } }
 .tf-savebar:not([data-look="classic"] *) { bottom: var(--space-3); }
 :has(.tf-bottomnav) .tf-savebar:not([data-look="classic"] *) { bottom: calc(3.5rem + var(--space-3) + env(safe-area-inset-bottom, 0px)); }
 .tf-sidebar { display: flex; flex-direction: column; width: var(--sidebar-width); padding: var(--space-6) var(--space-3); background: var(--sidebar); color: var(--sidebar-foreground); --ring: var(--sidebar-ring); }
