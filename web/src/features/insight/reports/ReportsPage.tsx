@@ -2,7 +2,7 @@ import { useGo } from '@/shared/hooks/useGo'
 import { useSearch } from '@tanstack/react-router'
 import { Btn } from '@/shared/ui/Button'
 import { PageHead } from '@/shared/ui/PageHead'
-import { Tabs } from '@/shared/ui/Tabs'
+import { TabPanel, Tabs } from '@/shared/ui/Tabs'
 import { RequireCap } from '@/shared/ui/RequireCap'
 import { LoadFailed } from '@/shared/ui/ErrorBoundary'
 import { useUi } from '@/shared/ui/UiProvider'
@@ -65,7 +65,7 @@ function Reports() {
   if (needsHistory && (history.isError || qc.isError)) {
     return (
       <>
-        <PageHead title="Reports" />
+        <PageHead band title="Reports" />
         <LoadFailed
           what={history.isError ? 'The delivery history' : 'The QC log'}
           error={history.error ?? qc.error}
@@ -83,15 +83,17 @@ function Reports() {
   return (
     <>
       <PageHead
+        band
         title="Reports"
         actions={
           <Btn variant="outline" onClick={exportTab} {...blockedBy(!can('reports.export') && 'Downloading reports needs permission to download reports, and your role does not have it. Ask a company admin for access.', loading && 'The report is still loading.', !exporter && 'This report has nothing to export.')}>
             Export
           </Btn>
         }
+        tabs={<Tabs id="reports" tabs={tabs} value={tab} onChange={(t) => go(t)} />}
       />
 
-      <Tabs tabs={tabs} value={tab} onChange={(t) => go(t)}>
+      <TabPanel id="reports" index={tabs.indexOf(tab)}>
         <ReportPeriod tab={tab} day={day} onDay={setDay} range={range} onRange={setRange} />
         {tab === 'Received' ? <Received day={day} initialFocus={tabParam === 'Received' ? focus : undefined} /> : null}
         {tab === 'Assigned' ? <Assigned day={day} onOpenStaff={() => go('By staff')} /> : null}
@@ -114,7 +116,7 @@ function Reports() {
         {tab === 'Quality' ? (
           <Quality deliveries={history.data ?? []} log={qc.data ?? []} loading={loading} range={range} onRange={setRange} />
         ) : null}
-      </Tabs>
+      </TabPanel>
     </>
   )
 }

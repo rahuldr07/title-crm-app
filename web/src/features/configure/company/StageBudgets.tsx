@@ -1,13 +1,14 @@
 import { useStageName } from '@/domain/company/naming'
 import { useId, useState } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
-import { Assumption, Banner } from '@/shared/ui/Banner'
+import { Assumption } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
-import { Card, Label } from '@/shared/ui/Card'
+import { Card, CardBody, CardHead, Label } from '@/shared/ui/Card'
 import { SectionHead } from '@/shared/ui/PageHead'
 import { useUi } from '@/shared/ui/UiProvider'
 import { ASSIGN_STAGES } from '@/data/org'
-import { budgetOK, hh, shareTotal, stageWindows } from '@/domain/assignment/sla'
+import { STAGE_STATUS, budgetOK, hh, shareTotal, stageWindows } from '@/domain/assignment/sla'
+import { useStatuses, statusColour } from '@/domain/company/statuses'
 import { Due } from '@/shared/ui/Chip'
 import { r2 } from '@/shared/lib/format'
 import { addOverride, removeOverride, setBuffer, setShare, useBudget } from '@/domain/assignment/turnaround'
@@ -32,6 +33,7 @@ export function StageBudgets() {
   const { toast } = useUi()
   const navigate = useGo()
   const stageName = useStageName()
+  const statuses = useStatuses()
   const [pr, setPr] = useState('base')
   const [draft, setDraft] = useState<Record<string, Record<string, number>>>({})
   const sla = useSlaBook()
@@ -109,9 +111,10 @@ export function StageBudgets() {
       </Assumption>
 
       <div className="mt-4.5 grid grid-cols-1 items-start gap-5 min-[1081px]:grid-cols-2">
-        <Card padded>
-          <Label>Share of the clock</Label>
-          <div className="mt-2.5 mb-3.5 mx-0">
+        <Card>
+          <CardHead title="Share of the clock" />
+          <CardBody>
+          <div className="mb-3.5">
             <Select
               style={{ width: '100%', maxWidth: 420 }}
               label="Which products this split applies to"
@@ -122,6 +125,12 @@ export function StageBudgets() {
                 ...budget.over.map((o) => [o.pr, `${o.pr}: its own split`] as const),
               ]}
             />
+          </div>
+
+          <div className="tf-stack" role="img" aria-label={`Share of the clock: ${ASSIGN_STAGES.map((st) => `${stageName(st)} ${r2(sh[st] ?? 0)}%`).join(', ')}`}>
+            {ASSIGN_STAGES.map((st) => (
+              <span key={st} style={{ flexGrow: sh[st] ?? 0, background: statusColour(STAGE_STATUS[st] ?? st, statuses) }} />
+            ))}
           </div>
 
           {ASSIGN_STAGES.map((st, i) => (
@@ -147,30 +156,33 @@ export function StageBudgets() {
                   type="number"
                   min={0}
                   max={100}
+                  suffix="%"
                   style={{ width: 62 }}
                   label={`${stageName(st)} share as a percentage`}
                   value={sh[st] ?? 0}
                   onChange={(e) => setStage(st, e.target.value)}
                 />
-                <span className="text-13">
-                  %
-                </span>
               </div>
               <span className="font-mono tabular-nums sh-h">{hh(sliceOf(st))}</span>
             </div>
           ))}
 
-          {ok ? (
-            <p className="mt-3 flex items-baseline gap-1.5 text-13 font-semibold text-success-strong">
-              <span aria-hidden="true">✓</span> Adds up to {r2(tot)}%
-            </p>
-          ) : (
-            <Banner tone="warning" top={12} title={`${diff > 0 ? `${diff}% unallocated` : `${Math.abs(diff)}% over`} · ${r2(tot)}%`}>
-              {diff > 0
-                ? 'Unallocated time is time nobody owns, so the checkpoints will be looser than they look.'
-                : 'The stages promise more time than the clock has, so some checkpoints fall past the deadline.'}
-            </Banner>
-          )}
+          <div className={ok ? 'tf-total tf-total--ok' : 'tf-total tf-total--bad'}>
+            {ok ? (
+              <>
+                <span aria-hidden="true">✓</span> Adds up to {r2(tot)}%
+              </>
+            ) : (
+              <>
+                <b>{`${diff > 0 ? `${diff}% unallocated` : `${Math.abs(diff)}% over`} · ${r2(tot)}%`}</b>
+                <span>
+                  {diff > 0
+                    ? 'Unallocated time is time nobody owns, so the checkpoints will be looser than they look.'
+                    : 'The stages promise more time than the clock has, so some checkpoints fall past the deadline.'}
+                </span>
+              </>
+            )}
+          </div>
 
           {live && draft[pr] ? (
             <Inline align={false} gap={8} className="mt-3">
@@ -245,11 +257,13 @@ export function StageBudgets() {
               </span>
             </Inline>
           )}
+          </CardBody>
         </Card>
 
-        <Card padded>
-          <Label>What each department must hit</Label>
-          <Note margin="6px 0 12px">
+        <Card>
+          <CardHead title="What each department must hit" />
+          <CardBody>
+          <Note margin="0 0 12px">
             From arrival, on a 24-hour promise{pr === 'base' ? '' : ` (${pr})`}.
           </Note>
           <MatrixTable label="Checkpoint each department must hit" min={340}>
@@ -316,6 +330,7 @@ export function StageBudgets() {
               })}
             </tbody>
           </MatrixTable>
+          </CardBody>
         </Card>
       </div>
 

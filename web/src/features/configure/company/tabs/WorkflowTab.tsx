@@ -3,7 +3,7 @@ import { moveStatus, removeStatus, useStatuses } from '@/domain/company/statuses
 import { useState } from 'react'
 import { Btn } from '@/shared/ui/Button'
 import { RowActions, moveActions } from '@/shared/ui/RowActions'
-import { Card, CardHead, Label } from '@/shared/ui/Card'
+import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { List, ListItem } from '@/shared/ui/List'
 import { SecHead } from '@/shared/ui/PageHead'
 import { Seg } from '@/shared/ui/Tabs'
@@ -164,8 +164,9 @@ export function WorkflowTab() {
 
           </>
         ) : (
-          <Card padded>
-            <Label>Names used across the product</Label>
+          <Card>
+            <CardHead title="Names used across the product" />
+            <CardBody>
             <Note bottom={14}>
               Renaming here renames it everywhere.
               {server ? ' Status names change on the Stages tab.' : ''}
@@ -199,6 +200,7 @@ export function WorkflowTab() {
                 ))}
               </tbody>
             </MatrixTable>
+            </CardBody>
           </Card>
         )}
     </>

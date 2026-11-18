@@ -1,4 +1,5 @@
 import type { Balance } from '@/domain/leave/balance'
+import { TONE } from '@/shared/ui/Chip'
 import { r2 } from '@/shared/lib/format'
 import type { Leave, LeaveType } from '@/data/types'
 
@@ -15,6 +16,7 @@ export function balanceLine(b: Balance, type: Pick<LeaveType, 'k' | 'annual'>, m
   return `${parts.join(' · ')}${type.annual ? ` of ${b.earned} earned` : ''}${unpaid ? ` · ${r2(unpaid)} beyond it, unpaid` : ''}`
 }
 
-const KIND_CAP: Partial<Record<LeaveType['c'], string>> = { b: 'var(--info)', v: 'var(--success)', r: 'var(--warning)', d: 'var(--destructive)' }
-
-export const leaveCap = (type: Pick<LeaveType, 'c'>): string => KIND_CAP[type.c] ?? 'var(--primary)'
+export const leaveCap = (type: Pick<LeaveType, 'c'>): string => {
+  const tone = TONE[type.c]
+  return tone === 'secondary' ? 'var(--primary)' : `var(--${tone === 'danger' ? 'destructive' : tone})`
+}

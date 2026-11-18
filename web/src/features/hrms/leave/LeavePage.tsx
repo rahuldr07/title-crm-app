@@ -215,7 +215,7 @@ function LeaveScreen() {
             value={b.left}
             valueTone={b.left ? undefined : 'warn'}
             detail={balanceLine(b, t, mineOnly, now())}
-            cap={leaveCap(t)}
+            cap={strip ? leaveCap(t) : undefined}
           />
         )
       })}

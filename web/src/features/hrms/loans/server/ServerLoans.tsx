@@ -133,9 +133,9 @@ export function ServerLoans() {
         }
         figures={
           <Kpis strip>
-          <Kpi title="Outstanding" value={inr2(openAmount)} detail={`${book.loans.filter((l) => l.status === 'active' || l.status === 'paused').length} open`} />
-          <Kpi title="Waiting" value={waiting.length} detail={book.caps.approve ? 'for a decision' : 'for a decision by an approver'} />
-          {book.settings ? <Kpi title="Longest term" value={`${book.settings.max_months} months`} detail="set by the company" /> : null}
+            <Kpi title="Outstanding" value={inr2(openAmount)} detail={`${book.loans.filter((l) => l.status === 'active' || l.status === 'paused').length} open`} />
+            <Kpi title="Waiting" value={waiting.length} detail={book.caps.approve ? 'for a decision' : 'for a decision by an approver'} />
+            {book.settings ? <Kpi title="Longest term" value={`${book.settings.max_months} months`} detail="set by the company" /> : null}
           </Kpis>
         }
       />

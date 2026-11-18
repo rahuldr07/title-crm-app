@@ -27,6 +27,7 @@ function SetUp() {
   return (
     <>
       <PageHead
+        band
         title={`Set up ${name}`}
         sub={left ? `${left} of ${steps.length} steps need a look` : `All ${steps.length} steps are in place`}
       />

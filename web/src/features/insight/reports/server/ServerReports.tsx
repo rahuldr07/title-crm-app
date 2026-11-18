@@ -4,7 +4,7 @@ import { useGo } from '@/shared/hooks/useGo'
 import { Btn } from '@/shared/ui/Button'
 import { PageHead } from '@/shared/ui/PageHead'
 import { Select } from '@/shared/ui/Controls'
-import { Seg, Tabs } from '@/shared/ui/Tabs'
+import { Seg, TabPanel, Tabs } from '@/shared/ui/Tabs'
 import { FilterBar } from '@/shared/ui/FilterBar'
 import { Fault } from '@/shared/ui/Fault'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -30,6 +30,7 @@ export function ServerReports() {
   return (
     <>
       <PageHead
+        band
         title="Reports"
         actions={
           <>
@@ -47,6 +48,14 @@ export function ServerReports() {
             </Btn>
           </>
         }
+        tabs={
+          <Tabs
+            id="reports"
+            tabs={tabs.map((t) => t.title)}
+            value={current.title}
+            onChange={(t) => navigate({ to: '/reports', search: reportSearch(t, tabs[0]?.title ?? t) })}
+          />
+        }
       />
       <Fault text={exp.fault} />
       {windowed(current.kind) ? (
@@ -55,13 +64,9 @@ export function ServerReports() {
           facets={<Seg label="Date range" options={REPORT_DAYS} value={days} onChange={setDays} />}
         />
       ) : null}
-      <Tabs
-        tabs={tabs.map((t) => t.title)}
-        value={current.title}
-        onChange={(t) => navigate({ to: '/reports', search: reportSearch(t, tabs[0]?.title ?? t) })}
-      >
+      <TabPanel id="reports" index={tabs.indexOf(current)}>
         <ServerReport key={current.kind} kind={current.kind} title={current.title} window={window} />
-      </Tabs>
+      </TabPanel>
     </>
   )
 }

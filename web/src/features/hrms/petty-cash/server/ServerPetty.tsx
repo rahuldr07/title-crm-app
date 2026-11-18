@@ -145,9 +145,9 @@ export function ServerPetty() {
         }
         figures={
           <Kpis strip>
-          <Kpi title="Balance" value={inr2(num(box.balance))} detail={`float ${inr2(num(box.float_amount))}`} />
-          <Kpi title="Last counted" value={box.last_counted_on ? fmtDate(dayDate(box.last_counted_on)) : 'Never'} detail={box.count_due ? 'a count is due' : `every ${box.count_every_days} days`} />
-          <Kpi title="No receipt" value={box.unvouched} detail="payments without a voucher" />
+            <Kpi title="Balance" value={inr2(num(box.balance))} detail={`float ${inr2(num(box.float_amount))}`} />
+            <Kpi title="Last counted" value={box.last_counted_on ? fmtDate(dayDate(box.last_counted_on)) : 'Never'} detail={box.count_due ? 'a count is due' : `every ${box.count_every_days} days`} />
+            <Kpi title="No receipt" value={box.unvouched} detail="payments without a voucher" />
           </Kpis>
         }
       />

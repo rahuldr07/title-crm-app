@@ -68,7 +68,8 @@ export function LeaveForm({
   const days = parseFloat(length)
   const { start, end } = leaveSpan(from, days)
   const check = leaveCheck(personId, type, days, start, end)
-  const quotaType = types.some((t) => t.k === type && (t.annual > 0 || type === 'co'))
+  const hasQuota = (t: { k: string; annual: number }) => t.annual > 0 || t.k === 'co'
+  const quotaType = types.some((t) => t.k === type && hasQuota(t))
 
   const send = ({ reason, cover }: { reason: string; cover: string }) => {
     const refused = fileLeave(me, {
@@ -107,13 +108,12 @@ export function LeaveForm({
           <div className="tf-choices" role="radiogroup" aria-labelledby="lvT">
             {types.map((t) => {
               const b = balance[t.k]
-              const quota = t.annual || (b?.earned ?? 0) > 0
               return (
                 <Radio
                   key={t.k}
                   field
                   name="leave-type"
-                  card={{ title: t.n, detail: quota ? `${b?.left ?? 0} left` : undefined }}
+                  card={{ title: t.n, detail: hasQuota(t) ? `${b?.left ?? 0} left` : undefined }}
                   checked={type === t.k}
                   onChange={() => form.setValue('type', t.k, { shouldDirty: true, shouldValidate: true })}
                 />

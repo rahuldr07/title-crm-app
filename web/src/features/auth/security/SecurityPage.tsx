@@ -7,7 +7,7 @@ import { PageHead } from '@/shared/ui/PageHead'
 import { Card, CardHead } from '@/shared/ui/Card'
 import { Btn } from '@/shared/ui/Button'
 import { Chip } from '@/shared/ui/Chip'
-import { Tabs } from '@/shared/ui/Tabs'
+import { TabPanel, Tabs } from '@/shared/ui/Tabs'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
 import { Empty } from '@/shared/ui/Banner'
 import { Note } from '@/shared/ui/Layout'
@@ -197,7 +197,7 @@ export default function SecurityPage() {
   if (!account) {
     return (
       <>
-        <PageHead title="Sign-in & security" />
+        <PageHead band title="Sign-in & security" />
         <Card>
           <Empty
             icon={
@@ -221,13 +221,19 @@ export default function SecurityPage() {
 
   return (
     <>
-      <PageHead title="Sign-in & security" sub={`${account.name} · ${account.email} · ${account.company_name}`} />
-      <Tabs tabs={tabs} value={tab} onChange={setTab} />
-      {tab === 'Devices' ? <Devices /> : null}
-      {tab === 'Sign-in history' ? <History /> : null}
-      {tab === 'Privacy' ? <PrivacyPanel /> : null}
-      {tab === 'Support access' ? <SupportAccessPanel /> : null}
-      {tab === 'Company log' ? <SecurityLog onError={(e) => log.warn('Security log', e)} /> : null}
+      <PageHead
+        band
+        title="Sign-in & security"
+        sub={`${account.name} · ${account.email} · ${account.company_name}`}
+        tabs={<Tabs id="security" tabs={tabs} value={tab} onChange={setTab} />}
+      />
+      <TabPanel id="security" index={tabs.indexOf(tab)}>
+        {tab === 'Devices' ? <Devices /> : null}
+        {tab === 'Sign-in history' ? <History /> : null}
+        {tab === 'Privacy' ? <PrivacyPanel /> : null}
+        {tab === 'Support access' ? <SupportAccessPanel /> : null}
+        {tab === 'Company log' ? <SecurityLog onError={(e) => log.warn('Security log', e)} /> : null}
+      </TabPanel>
     </>
   )
 }

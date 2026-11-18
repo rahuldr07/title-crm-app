@@ -31,6 +31,7 @@ function RoleDetail({ roleId }: { roleId: string }) {
   return (
     <>
       <PageHead
+        band
         parent={BACK}
         title={fresh ? 'New role' : `Edit ${r?.n ?? ''}`}
         sub="Tick what the role can do in each module, and whose records it reaches."

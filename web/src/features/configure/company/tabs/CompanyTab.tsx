@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Refusal } from '@/shared/lib/refusal'
+import { Sections } from '@/shared/ui/Sections'
 import { Btn } from '@/shared/ui/Button'
-import { Card, Label } from '@/shared/ui/Card'
+import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Field, Fields, ReadOnly } from '@/shared/ui/Form'
 import { Input, Select } from '@/shared/ui/Controls'
 import { List, ListItem } from '@/shared/ui/List'
@@ -22,6 +23,11 @@ import { setupSteps } from '@/domain/company/setup'
 import { useProducts } from '@/domain/clients/clientBook'
 import { useStoreSlice } from '@/shared/lib/store'
 import { companyStore } from '@/domain/company/companyStore'
+
+const SECTIONS = [
+  ['co-profile', 'Company'],
+  ['co-data', 'Your data'],
+] as const
 
 const TIMEZONES = ['India Standard Time', 'Eastern', 'Central']
 
@@ -81,10 +87,11 @@ export function CompanyTab({ plan }: { plan: string }) {
         </Btn>
       } />
     ) : null}
-    <div className="grid items-start gap-5 min-[1081px]:grid-cols-2">
-      <Card padded>
+    <Sections items={SECTIONS}>
+      <Card id="co-profile">
+        <CardHead title="Company" />
+        <CardBody>
         <Fault text={fault} />
-        <Label>Company</Label>
         <Fields>
           <Field label="Name" error={nameError}>
             <Input
@@ -151,10 +158,12 @@ export function CompanyTab({ plan }: { plan: string }) {
             ) : null}
           </Field>
         </Fields>
+        </CardBody>
       </Card>
 
-      <Card padded>
-        <Label>Your data</Label>
+      <Card id="co-data">
+        <CardHead title="Your data" />
+        <CardBody>
         <List>
           <ListItem
             icon="↓"
@@ -187,8 +196,9 @@ export function CompanyTab({ plan }: { plan: string }) {
             }
           />
         </List>
+        </CardBody>
       </Card>
-    </div>
+    </Sections>
     </>
   )
 }
