@@ -236,6 +236,24 @@ A state class is `is-*` (`is-now`, `is-done`, `is-lit` for the focus flash,
 mapped from the domain's `ok`/`warn`/`bad` words by `toneText`
 in `src/shared/ui/style.ts`.
 
+**The navy refresh.** A page's head draws a navy band (`PageHead`), and fields, strips, tabs,
+panel heads and late rows follow the same look. Its tokens are in `tokens.css`: `--hero-from`,
+`--hero-to`, `--hero` (the gradient), `--hero-foreground`, `--hero-soft`, `--hero-mark`,
+`--hero-glass`, `--hero-glass-hover`, `--hero-glass-line` and `--hero-ring` for the band and what
+sits on it; `--band` and `--band-line` for the DataTable's header colour and its line (the panel
+head and the figure strip reuse them); and `--field-h` (42 px) for the height of an input, a
+select trigger and an input group. Field borders stay on `--input`. The Commitment report is held
+to its old look: `page(load, 'classic')` in `src/app/router.tsx` wraps `/commitment` in
+`data-look="classic"`, and every new kit rule ends in `:not([data-look="classic"] *)` so it never
+reaches inside. A new kit rule without the guard changes that report. `npm run look:guard`
+(`scripts/look-guard.mjs`, against `PREVIEW_URL`) screenshots the report at 1440 and 390 px in
+light and dark and compares it with the baselines in `.look-guard/`; it must print "8 of 8
+unchanged". Never run it with `--save` to make it pass; save a baseline only when the report is
+meant to change. `.tf-column` (the main column) is a size container so the band can reach its
+edges, which makes it the containing block for anything fixed inside `<main>`: a fixed element
+there must render through a portal. `is-late` marks a late row or card (a red edge and the alert
+fill); `is-flagged` is only the alert fill. A row opts into `is-late` itself.
+
 ## 3. Two data paths, and the screens are on the seed one
 
 The application runs both ways, and only one of them is wired to the screens.

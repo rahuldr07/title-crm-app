@@ -4,7 +4,7 @@ Where Title CRM stands, in one page. Read this first; update it at the end of ev
 The detailed lists are `backend/TASKS.md` and `TASKS.md` (front end); questions for the owner are in
 `docs/open-decisions.md`.
 
-Last updated: 7 Nov 2026.
+Last updated: 18 Nov 2026.
 
 ## In one line
 
@@ -19,10 +19,41 @@ is live.
   and backups wait on it. Per-task status: `backend/TASKS.md`.
 - Front end: the foundations and component rebuild are done; generated API types and the move of
   the remaining screens onto the backend (D1–D5) are not started. Per-task status: `TASKS.md`.
-- Initial JS is at 245.8 of 260 KB and CSS at 24.0 of 40 KB (the owner lifted the CSS cap on 11 Nov).
+- Initial JS is at 245.8 of 260 KB and CSS at 26.8 of 40 KB (the owner lifted the CSS cap on 11 Nov).
 
 ## Recent work (local commits, not pushed)
 
+- 18 Nov (committed on navy-redesign, not pushed): visual refresh. Every page head is now a navy
+  band (light `#0f2240` to `#1f4e8c`, dark `#08111f` to `#173761`, white text) holding the title,
+  parent link, figures and actions; the DataTable's header colour is the one other colour family
+  and no new hue was added. Fields are 42 px tall with units and zones inside the box and a clear
+  error line; tabs, pills, figure strips (`Kpis`), panel heads, choice cards and in-page section
+  pills (`Sections`) share one look; the sidebar marks the selected item; board columns take their
+  stage colour; late rows and cards carry a red edge (`is-late`). All pages in Production,
+  Business, HR, Reports and Company settings moved onto the band. The tokens and the rules for
+  keeping the Commitment report unchanged are in `web/CLAUDE.md` (invariant 2); the report is
+  checked by `npm run look:guard` (8 of 8 unchanged). Gates, budget, smoke, journeys, the four
+  flows and the pricing check pass.
+  Known leftovers:
+  - Order detail, person, client, lead and other detail pages have no band yet.
+  - The stacked stage bar on the dashboard was not built; the existing stage pipeline stays.
+  - A manager's own leave balance sits below the team table as plain figures, not in the band.
+  - On the demo data My work shows the band and the check-in card, two navy blocks; My performance
+    shows its date-range bar below the band it drives; on phones the figure strip now comes
+    before the board.
+  - On phones a figure strip scrolls sideways with tiles 52% wide (the earlier 42% made labels
+    wrap), so the next tile is only half hidden.
+  - A warn-toned tile loses its tint inside a strip; an urgent pill turns plain navy when
+    selected; the working-now card has no Finish (finishing stays on the order page).
+  - The date picker's zone pill looks different from an input's zone add-on; "Optional" turns red
+    with the label on an invalid field; a choice-card group has no invalid style.
+  - The "Sent" ring is 2.97:1 against its fill in dark mode (the stage colours are company data,
+    so it is the owner's call); the lighter navy mark on the band's right end is 3.9:1, so
+    eyebrows and parent links stay at the left.
+  - The section pills do not follow the scroll, and tab views switched by a segmented control
+    have no section pills.
+  - The journeys do not check the phone trail, and no feature tests exist for the new pieces
+    (the repo allows tests only for repository, domain and library rules).
 - 17 Nov (committed on redesign-navy, not pushed): work tracking, plan `plans/work-tracking.md`.
   A stage's holder presses Start / Pause on My work or the order page (migration `0062`,
   `order_stages.working_since`, one per person, events `work_started` / `work_stopped`); every

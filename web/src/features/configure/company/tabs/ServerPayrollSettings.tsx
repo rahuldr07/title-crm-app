@@ -1,6 +1,6 @@
 import { Fault } from '@/shared/ui/Fault'
 import { useRefusal } from '@/shared/hooks/useRefusal'
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { Assumption, Banner } from '@/shared/ui/Banner'
 import { Sections } from '@/shared/ui/Sections'
 import { Btn } from '@/shared/ui/Button'
@@ -26,7 +26,9 @@ const SECTIONS = [
   ['spay-change', 'What would change'],
 ] as const
 
-function Form({ settings, base, rates }: { settings: WireSettings; base: WireStructure | undefined; rates: ReactNode }) {
+const RATES_SECTION = ['spay-rates', 'Statutory rates'] as const
+
+function Form({ settings, base }: { settings: WireSettings; base: WireStructure | undefined }) {
   const book = usePayrollBook()
   const writes = usePayrollWrites()
   const busy = usePayrollWritesPending()
@@ -64,46 +66,45 @@ function Form({ settings, base, rates }: { settings: WireSettings; base: WireStr
           </Banner>
         </div>
       ) : null}
-      <Sections items={SECTIONS}>
-        <Card id="spay-salary">
-          <CardHead title="Salary structure" />
-          <CardBody>
-            <Fields>
-              {text('basicPct', 'Basic as a share of CTC (%)', 'The labour codes require at least 50%. The server lifts basic to the floor and says so on the payslip.')}
-              {text('hraPct', 'House rent allowance (% of basic)', 'The balance of the package becomes special allowance.')}
-              {text('gratuityPct', 'Gratuity provision (% of basic)', 'Set aside monthly against the eventual payout.')}
-              {text('salaryCreditDay', 'Salary credited on day', 'Day of the following month. Stated on the payslip.')}
-            </Fields>
-            <Field label="Contribute PF on the full basic" layout="wrap" className="mt-3 flex items-center gap-2.5">
-              <Checkbox field checked={v.pfOnFullBasic} onChange={(e) => set('pfOnFullBasic', e.target.checked)} />
-            </Field>
-          </CardBody>
-        </Card>
+      <Card id="spay-salary">
+        <CardHead title="Salary structure" />
+        <CardBody>
+          <Fields>
+            {text('basicPct', 'Basic as a share of CTC (%)', 'The labour codes require at least 50%. The server lifts basic to the floor and says so on the payslip.')}
+            {text('hraPct', 'House rent allowance (% of basic)', 'The balance of the package becomes special allowance.')}
+            {text('gratuityPct', 'Gratuity provision (% of basic)', 'Set aside monthly against the eventual payout.')}
+            {text('salaryCreditDay', 'Salary credited on day', 'Day of the following month. Stated on the payslip.')}
+          </Fields>
+          <Field label="Contribute PF on the full basic" layout="wrap" className="mt-3 flex items-center gap-2.5">
+            <Checkbox field checked={v.pfOnFullBasic} onChange={(e) => set('pfOnFullBasic', e.target.checked)} />
+          </Field>
+        </CardBody>
+      </Card>
 
-        <Card id="spay-month">
-          <CardHead title="How the month is counted" />
-          <CardBody>
-            <Fields>
-              {text('state', 'Professional tax state', 'Shown on every payslip, so it should say the state you actually pay in.', false)}
-              <Field label="Days basis">
-                <Select field label="Days basis" value={v.daysBasis} onChange={(x) => set('daysBasis', x)} options={[['calendar', 'Days in the calendar month'], ['fixed', 'A fixed number of days']] as const} />
-              </Field>
-              {text('fixedDays', 'Fixed days', 'Used when the basis is a fixed number, 20 to 31.')}
-              <Field label="Overtime is paid on">
-                <Select field label="Overtime is paid on" value={v.overtimeBase} onChange={(x) => set('overtimeBase', x)} options={[['gross', 'Gross pay'], ['basic', 'Basic only']] as const} />
-              </Field>
-              {text('standardDayMinutes', 'Standard day (minutes)', 'Overtime starts after this much work in a day.')}
-              {text('encashmentDivisor', 'Leave encashment divisor', 'Days a month is divided into to price one day of leave.')}
-            </Fields>
-            <Field label="Encash unused leave when someone leaves" layout="wrap" className="mt-3 flex items-center gap-2.5">
-              <Checkbox field checked={v.encashLeave} onChange={(e) => set('encashLeave', e.target.checked)} />
+      <Card id="spay-month">
+        <CardHead title="How the month is counted" />
+        <CardBody>
+          <Fields>
+            {text('state', 'Professional tax state', 'Shown on every payslip, so it should say the state you actually pay in.', false)}
+            <Field label="Days basis">
+              <Select field label="Days basis" value={v.daysBasis} onChange={(x) => set('daysBasis', x)} options={[['calendar', 'Days in the calendar month'], ['fixed', 'A fixed number of days']] as const} />
             </Field>
-          </CardBody>
-        </Card>
+            {text('fixedDays', 'Fixed days', 'Used when the basis is a fixed number, 20 to 31.')}
+            <Field label="Overtime is paid on">
+              <Select field label="Overtime is paid on" value={v.overtimeBase} onChange={(x) => set('overtimeBase', x)} options={[['gross', 'Gross pay'], ['basic', 'Basic only']] as const} />
+            </Field>
+            {text('standardDayMinutes', 'Standard day (minutes)', 'Overtime starts after this much work in a day.')}
+            {text('encashmentDivisor', 'Leave encashment divisor', 'Days a month is divided into to price one day of leave.')}
+          </Fields>
+          <Field label="Encash unused leave when someone leaves" layout="wrap" className="mt-3 flex items-center gap-2.5">
+            <Checkbox field checked={v.encashLeave} onChange={(e) => set('encashLeave', e.target.checked)} />
+          </Field>
+        </CardBody>
+      </Card>
 
-        <Card id="spay-change">
-          <CardHead title={`What these settings would change${p ? `, ${monthName(p.month)}` : ''}`} />
-          <CardBody>
+      <Card id="spay-change">
+        <CardHead title={`What these settings would change${p ? `, ${monthName(p.month)}` : ''}`} />
+        <CardBody>
           {problem ? (
             <Note margin={0}>{problem}</Note>
           ) : !book.caps.manage ? (
@@ -128,10 +129,8 @@ function Form({ settings, base, rates }: { settings: WireSettings; base: WireStr
               Save settings
             </Btn>
           </Inline>
-          </CardBody>
-        </Card>
-        {rates}
-      </Sections>
+        </CardBody>
+      </Card>
     </>
   )
 }
@@ -174,7 +173,6 @@ function Rates() {
           ))}
         </List>
         <Note top={10}>These rates were set up as defaults. Have your accountant confirm each one before anyone is paid on it.</Note>
-
       </CardBody>
     </Card>
   )
@@ -184,6 +182,7 @@ export function ServerPayrollSettings() {
   const book = usePayrollBook()
   const settings = usePayrollSettings(book.caps.view)
   const structures = usePayrollStructures(book.caps.view)
+  const rates = usePayrollRates(book.caps.view)
   if (settings.isError || structures.isError) {
     return (
       <Banner tone="danger" title="Payroll settings could not be read from the server">
@@ -196,7 +195,10 @@ export function ServerPayrollSettings() {
   return (
     <>
       <div className="text-13 max-w-[70ch] pb-4">One set of rules, applied to every payslip. The server works out each figure, so the preview below is exactly what a run would produce.</div>
-      <Form key={`${settings.data.version}-${base?.id ?? 'none'}-${base?.effective_on ?? ''}`} settings={settings.data} base={base} rates={<Rates />} />
+      <Sections items={(rates.data ?? []).some((r) => r.in_force && r.confirm_with_ca) ? [...SECTIONS, RATES_SECTION] : SECTIONS}>
+        <Form key={`${settings.data.version}-${base?.id ?? 'none'}-${base?.effective_on ?? ''}`} settings={settings.data} base={base} />
+        <Rates />
+      </Sections>
       <Assumption title="Tax slabs and statutory rates come from the rate tables">
         Each rate has a source note and a confirmation. <b>Have your provider confirm before anyone is paid on these figures.</b>
       </Assumption>
