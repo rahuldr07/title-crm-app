@@ -134,6 +134,32 @@ export function monthGrid(first: string): string[] {
   return Array.from({ length: cells }, (_, i) => addDays(from, i))
 }
 
+const shortName = (n: string) => {
+  const [first, ...rest] = n.split(' ')
+  const last = rest[rest.length - 1]
+  return last ? `${first} ${last[0]}` : (first ?? '')
+}
+
+export function calendarCells({ grid, first, today, selected, by, holidays }: { grid: readonly string[]; first: string; today: string; selected: string; by: Map<string, WireCalendar['entries']>; holidays: ReadonlySet<string> }) {
+  return grid.map((day) => {
+    const off = by.get(day) ?? []
+    const wd = dayDate(day).getDay()
+    const names = [...new Set(off.map((e) => shortName(e.full_name)))]
+    return {
+      key: day,
+      n: Number(day.slice(8)),
+      out: day.slice(0, 7) !== first.slice(0, 7),
+      off: wd === 0 || wd === 6,
+      today: day === today,
+      selected: day === selected,
+      label: `${dayLabel(day)} — ${off.length ? `${off.length} on leave` : 'nobody on leave'}${holidays.has(day) ? ', holiday' : ''}`,
+      holiday: holidays.has(day) ? 'Holiday' : undefined,
+      text: names.length === 1 ? names[0] : names.length === 2 ? `${names[0]} +1` : `${names.length} people`,
+      dots: off.slice(0, 5).map((e) => ({ key: e.request_id, colour: 'var(--primary)' })),
+    }
+  })
+}
+
 export const stepMonth = (day: string, n: number): string => {
   const [y, m] = day.split('-').map(Number)
   const t = new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1 + n, 1))
@@ -276,6 +302,9 @@ export function adjustmentProblem(v: { who: string; typeId: string; day: string;
   if (!v.reason.trim()) return 'Say why the balance is changing.'
   return null
 }
+
+export const compOffState = (s: string): [string, ChipKind] =>
+  s === 'approved' ? ['Approved', 'v'] : s === 'declined' ? ['Declined', 'd'] : s === 'waiting' ? ['Waiting', 'r'] : s === 'cancelled' ? ['Canceled', 'n'] : [`${s.slice(0, 1).toUpperCase()}${s.slice(1)}`, 'n']
 
 export const compKindText = (k: 'rest_day' | 'holiday' | 'overtime'): string => (k === 'rest_day' ? 'Worked a rest day' : k === 'holiday' ? 'Worked a holiday' : 'Worked overtime')
 

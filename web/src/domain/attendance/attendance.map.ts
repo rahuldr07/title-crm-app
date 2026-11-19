@@ -105,6 +105,9 @@ export function nextPunch(onTheClock: boolean): 'in' | 'out' {
 export const toDecide = (c: readonly WireCorrection[], o: readonly WireOvertime[], s: readonly WireSwap[]): number =>
   [...c, ...o, ...s].filter((x) => x.can_decide).length
 
+export const swapsToAnswer = (swaps: readonly WireSwap[], mineId: string | undefined): WireSwap[] =>
+  swaps.filter((s) => s.cover_staff_member_id === mineId && s.cover_response === null && s.decision === null)
+
 export const SWAP_STATE = (s: Pick<WireSwap, 'decision' | 'cover_response'>): [string, ChipKind] => {
   if (s.decision === 'approved') return ['Approved', 'v']
   if (s.decision === 'refused') return ['Declined', 'd']

@@ -2,13 +2,13 @@ import { useState } from 'react'
 import { Banner } from '@/shared/ui/Banner'
 import { Fault } from '@/shared/ui/Fault'
 import type { ToastSpec } from '@/shared/lib/toastSpec'
-import { NOTE_TONE } from '@/shared/editors/requests/noteTone'
+import { NOTE_TONE } from './noteTone'
 import { Btn } from '@/shared/ui/Button'
 import { DatePicker } from '@/shared/ui/DatePicker'
 import { Input, Radio, Select, Textarea } from '@/shared/ui/Controls'
 import { Field, Fields, FormActions } from '@/shared/ui/Form'
 import { Note } from '@/shared/ui/Layout'
-import { LeaveSummary } from '@/shared/editors/requests/LeaveSummary'
+import { LeaveSummary } from './LeaveSummary'
 import { iso, parseIso, TZ2 } from '@/shared/lib/format'
 import { addDays, dayLabel, istDay } from '@/shared/lib/ist'
 import { wallNow } from '@/shared/lib/clock'
@@ -19,7 +19,7 @@ import { blockedBy } from '@/shared/lib/buttonProps'
 
 const asDay = (d: Date | null): string => (d ? iso(d) : '')
 
-export function ApplyForm({ start, onDone, onCancel }: { start?: string; onDone: (m: ToastSpec) => void; onCancel: () => void }) {
+export function ApplyForm({ start, cancelLabel = 'Cancel', onDone, onCancel }: { start?: string; cancelLabel?: string; onDone: (m: ToastSpec) => void; onCancel: () => void }) {
   const book = useLeaveBook()
   const writes = useLeaveWrites()
   const busy = useLeaveWritesPending()
@@ -115,7 +115,7 @@ export function ApplyForm({ start, onDone, onCancel }: { start?: string; onDone:
       ))}
       <FormActions>
         <Btn variant="outline" onClick={onCancel}>
-          Cancel
+          {cancelLabel}
         </Btn>
         <Btn submit busy={busy} {...blockedBy(p && !p.allowed && (p.problems[0]?.detail || 'The server will not take this request as it stands.'))}>
           Send

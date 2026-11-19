@@ -5,7 +5,7 @@ import { Btn } from '@/shared/ui/Button'
 import { Card, CardBody, CardHead, Label } from '@/shared/ui/Card'
 import { List, ListItem } from '@/shared/ui/List'
 import { Zone } from '@/shared/ui/Zone'
-import { MonthCalendar, type CalCell } from '@/shared/ui/MonthCalendar'
+import { MonthCalendar } from '@/shared/ui/MonthCalendar'
 import { Chip } from '@/shared/ui/Chip'
 import { Avatar } from '@/shared/ui/Avatar'
 import { PageHead } from '@/shared/ui/PageHead'
@@ -15,17 +15,11 @@ import { wallNow } from '@/shared/lib/clock'
 import { dayDate, dayLabel, istDay } from '@/shared/lib/ist'
 import { useLeaveBook } from '@/domain/leave/leaveBook'
 import { useLeaveCalendar } from '@/domain/leave/useLeaveServer'
-import { dayMap, daysText, monthGrid, spanText, stepMonth } from '@/domain/leave/leave.map'
-import { ApplyForm } from './ApplyForm'
+import { calendarCells, dayMap, daysText, monthGrid, spanText, stepMonth } from '@/domain/leave/leave.map'
+import { ApplyForm } from '@/shared/editors/requests/ApplyForm'
 
 const WEEKDAY_FULL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const MONTH = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' })
-
-const shortName = (n: string) => {
-  const [first, ...rest] = n.split(' ')
-  const last = rest[rest.length - 1]
-  return last ? `${first} ${last[0]}` : (first ?? '')
-}
 
 export function ServerCalendar() {
   const navigate = useGo()
@@ -84,23 +78,7 @@ export function ServerCalendar() {
   const mineThatDay = there.some((e) => e.staff_member_id === mine)
   const picked = dayDate(selected)
 
-  const cells: CalCell[] = grid.map((day) => {
-    const off = by.get(day) ?? []
-    const wd = dayDate(day).getDay()
-    const names = [...new Set(off.map((e) => shortName(e.full_name)))]
-    return {
-      key: day,
-      n: Number(day.slice(8)),
-      out: day.slice(0, 7) !== first.slice(0, 7),
-      off: wd === 0 || wd === 6,
-      today: day === today,
-      selected: day === selected,
-      label: `${dayLabel(day)} — ${off.length ? `${off.length} on leave` : 'nobody on leave'}${holidays.has(day) ? ', holiday' : ''}`,
-      holiday: holidays.has(day) ? 'Holiday' : undefined,
-      text: names.length === 1 ? names[0] : names.length === 2 ? `${names[0]} +1` : `${names.length} people`,
-      dots: off.slice(0, 5).map((e) => ({ key: e.request_id, colour: 'var(--primary)' })),
-    }
-  })
+  const cells = calendarCells({ grid, first, today, selected, by, holidays })
 
   return (
     <>

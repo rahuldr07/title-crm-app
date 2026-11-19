@@ -14,7 +14,7 @@ import { useAttendanceWrites, useAttendanceWritesPending, istToday } from '@/dom
 
 const asDay = (d: Date | null): string => (d ? iso(d) : '')
 
-function Shell({ fault, children, onCancel, onSend, send }: { fault: string | null; children: React.ReactNode; onCancel: () => void; onSend: () => void; send: string }) {
+function Shell({ fault, children, cancelLabel = 'Cancel', onCancel, onSend, send }: { fault: string | null; children: React.ReactNode; cancelLabel?: string | undefined; onCancel: () => void; onSend: () => void; send: string }) {
   const busy = useAttendanceWritesPending()
   return (
     <form
@@ -34,7 +34,7 @@ function Shell({ fault, children, onCancel, onSend, send }: { fault: string | nu
       {children}
       <FormActions>
         <Btn variant="outline" onClick={onCancel}>
-          Cancel
+          {cancelLabel}
         </Btn>
         <Btn submit busy={busy}>
           {send}
@@ -44,7 +44,7 @@ function Shell({ fault, children, onCancel, onSend, send }: { fault: string | nu
   )
 }
 
-export function CorrectionForm({ onDone, onCancel }: { onDone: (m: string) => void; onCancel: () => void }) {
+export function CorrectionForm({ cancelLabel, onDone, onCancel }: { cancelLabel?: string; onDone: (m: string) => void; onCancel: () => void }) {
   const writes = useAttendanceWrites()
   const [v, setV] = useState({ day: '', kind: 'missed_out' as CorrectionKindCode, inAt: '09:30', outAt: '18:30', outNextDay: false, reason: '' })
   const [fault, setFault] = useState<string | null>(null)
@@ -57,7 +57,7 @@ export function CorrectionForm({ onDone, onCancel }: { onDone: (m: string) => vo
     onDone('Correction sent for approval')
   }
   return (
-    <Shell fault={fault} onCancel={onCancel} onSend={() => void send()} send="Send">
+    <Shell fault={fault} cancelLabel={cancelLabel} onCancel={onCancel} onSend={() => void send()} send="Send">
       <Fields>
         <Field label="Which day">
           <DatePicker label="Which day" zone={TZ2} value={v.day ? parseIso(v.day) : null} onChange={(d) => set('day', asDay(d))} />
@@ -85,7 +85,7 @@ export function CorrectionForm({ onDone, onCancel }: { onDone: (m: string) => vo
   )
 }
 
-export function OvertimeClaimForm({ onDone, onCancel }: { onDone: (m: string) => void; onCancel: () => void }) {
+export function OvertimeClaimForm({ cancelLabel, onDone, onCancel }: { cancelLabel?: string; onDone: (m: string) => void; onCancel: () => void }) {
   const writes = useAttendanceWrites()
   const [v, setV] = useState({ day: '', minutes: '60', reason: '' })
   const [fault, setFault] = useState<string | null>(null)
@@ -97,7 +97,7 @@ export function OvertimeClaimForm({ onDone, onCancel }: { onDone: (m: string) =>
     onDone('Overtime sent for approval')
   }
   return (
-    <Shell fault={fault} onCancel={onCancel} onSend={() => void send()} send="Send">
+    <Shell fault={fault} cancelLabel={cancelLabel} onCancel={onCancel} onSend={() => void send()} send="Send">
       <Fields>
         <Field label="Which day">
           <DatePicker label="Which day" zone={TZ2} value={v.day ? parseIso(v.day) : null} onChange={(d) => setV((p) => ({ ...p, day: asDay(d) }))} />
@@ -113,7 +113,7 @@ export function OvertimeClaimForm({ onDone, onCancel }: { onDone: (m: string) =>
   )
 }
 
-export function SwapAskForm({ peers, onDone, onCancel }: { peers: { id: string; name: string }[]; onDone: (m: string) => void; onCancel: () => void }) {
+export function SwapAskForm({ peers, cancelLabel, onDone, onCancel }: { peers: { id: string; name: string }[]; cancelLabel?: string; onDone: (m: string) => void; onCancel: () => void }) {
   const writes = useAttendanceWrites()
   const [v, setV] = useState({ cover: peers[0]?.id ?? '', day: '', reason: '' })
   const [fault, setFault] = useState<string | null>(null)
@@ -125,7 +125,7 @@ export function SwapAskForm({ peers, onDone, onCancel }: { peers: { id: string; 
     onDone('Sent to your cover, then to your manager')
   }
   return (
-    <Shell fault={fault} onCancel={onCancel} onSend={() => void send()} send="Send">
+    <Shell fault={fault} cancelLabel={cancelLabel} onCancel={onCancel} onSend={() => void send()} send="Send">
       <Fields>
         <Field label="Which day">
           <DatePicker label="Which day" zone={TZ2} value={v.day ? parseIso(v.day) : null} onChange={(d) => setV((p) => ({ ...p, day: asDay(d) }))} />

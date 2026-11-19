@@ -21,11 +21,16 @@ import { PunchClock } from '@/shared/ui/clock/PunchClock'
 import { useAskFor } from './AskFor'
 import { MonthCard } from './MonthCard'
 import { MyRequests } from './MyRequests'
+import { ServerMyTime } from './ServerMyTime'
 import { TimeSide } from './TimeSide'
 import { leaveRequestId, seedRequests, type MyRequest } from './myRequests'
 import { askKind, punchView } from './myTime'
 
 export default function MyTimePage() {
+  return useSession().account ? <ServerMyTime /> : <SeedMyTime />
+}
+
+function SeedMyTime() {
   const { me } = useSession()
   const { toast } = useUi()
   const confirm = useConfirm()

@@ -6,7 +6,7 @@ import { Fault } from '@/shared/ui/Fault'
 import { useRefusal } from '@/shared/hooks/useRefusal'
 import { useAttendanceBook } from '@/domain/attendance/attendanceBook'
 import { useAttendanceWrites, useAttendanceWritesPending } from '@/domain/attendance/useAttendanceServer'
-import { CORRECTION_KIND, DECISION_STATE, SWAP_STATE, minutesText } from '@/domain/attendance/attendance.map'
+import { CORRECTION_KIND, DECISION_STATE, SWAP_STATE, minutesText, swapsToAnswer } from '@/domain/attendance/attendance.map'
 import { dayLabel, istClock, zoneLabel } from '@/shared/lib/ist'
 import { DecideButtons, whyNot } from '@/shared/ui/DecideButtons'
 import { Btn } from '@/shared/ui/Button'
@@ -23,6 +23,7 @@ export function ApprovalsTab() {
   const [fault, refuse] = useRefusal()
   const mineId = book.today?.day.staff_member_id
   const { corrections, overtime, swaps } = book
+  const toAnswer = new Set(swapsToAnswer(swaps, mineId).map((s) => s.id))
   const answer = (id: string, agree: boolean, rec: string) =>
     void writes.answerSwap(id, agree).then((o) => {
       if (refuse(o.error)) toast({ title: agree ? 'You agreed to cover' : 'You declined to cover', rec })
@@ -121,7 +122,7 @@ export function ApprovalsTab() {
         <List>
           {[...open(swaps), ...closed(swaps)].map((s) => {
             const [label, kind] = SWAP_STATE(s)
-            const iAmCover = s.cover_staff_member_id === mineId && s.cover_response === null && s.decision === null
+            const iAmCover = toAnswer.has(s.id)
             return (
               <ListItem
                 wrap
