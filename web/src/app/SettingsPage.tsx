@@ -6,7 +6,7 @@ import { useGo } from '@/shared/hooks/useGo'
 import { useTitlePart } from '@/shared/hooks/useTitlePart'
 import { ErrorBoundary } from '@/shared/ui/ErrorBoundary'
 import { PageHead } from '@/shared/ui/PageHead'
-import { SettingsLayout } from '@/shared/ui/SettingsLayout'
+import { SettingsHead, SettingsLayout } from '@/shared/ui/SettingsLayout'
 import { Loading, SkeletonLines } from '@/shared/ui/Skeleton'
 import { NotFound } from './NotFound'
 import { SECTIONS, companyTab, groupsOf, sectionOf, sectionsFor } from './settings'
@@ -49,12 +49,7 @@ export default function SettingsPage() {
   if (!Screen) return <NotFound />
   const body = (
     <>
-      <div className="grid gap-1">
-        <h2 ref={heading} tabIndex={-1} className="tf-heading tf-heading--sec">
-          {section.label}
-        </h2>
-        <p className="m-0 max-w-[68ch] text-sm text-ink2">{section.sub}</p>
-      </div>
+      <SettingsHead ref={heading} title={section.label} sub={section.sub} />
       <ErrorBoundary key={section.id} what={section.label}>
         <Suspense fallback={pending}>
           <Screen />

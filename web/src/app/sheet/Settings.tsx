@@ -4,7 +4,7 @@ import { Card } from '@/shared/ui/Card'
 import { KeyValues } from '@/shared/ui/DetailList'
 import { SectionHead } from '@/shared/ui/PageHead'
 import { Sections } from '@/shared/ui/Sections'
-import { SettingsLayout, SettingsSection, type SettingsGroup } from '@/shared/ui/SettingsLayout'
+import { SettingsHead, SettingsLayout, SettingsSection, type SettingsGroup } from '@/shared/ui/SettingsLayout'
 import { Col, Narrow, Section } from './Frame'
 import { LONG } from './seed'
 
@@ -28,7 +28,8 @@ export function SettingsPieces() {
   return (
     <Section id="settings" n="17" title="Settings" intro="The one Settings page: its sections in groups at the side, a strip of pills on a narrow screen, and each section with its own title, line and action. Sections is the older in-page jump list, kept until its last screen moves.">
       <SettingsLayout groups={GROUPS} current={current} onPick={setCurrent}>
-        <SettingsSection title={label} sub="The limits a request is checked against." actions={<Btn size="sm" variant="outline">Add a kind</Btn>}>
+        <SettingsHead title={label} sub="What the section is for, in one line." />
+        <SettingsSection title="Limits" sub="The limits a request is checked against." actions={<Btn size="sm" variant="outline">Add a kind</Btn>}>
           <KeyValues rows={[['Notice normally expected', '3 days'], ['Longest single request', '10 days']]} />
         </SettingsSection>
         <SettingsSection title="Who covers whom" sub="A department never drops under its minimum because of leave.">
@@ -48,6 +49,7 @@ export function SettingsPieces() {
       <Col label="Long text in a 20rem box">
         <Narrow>
           <SettingsLayout groups={LONG_GROUPS} current={long} onPick={setLong}>
+            <SettingsHead title={LONG.name} sub={LONG.fact} />
             <SettingsSection title={LONG.name} sub={LONG.fact} actions={<Btn size="sm">{LONG.act}</Btn>}>
               <KeyValues rows={[['Checked against', LONG.fact]]} />
             </SettingsSection>

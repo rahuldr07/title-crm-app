@@ -1,4 +1,4 @@
-import { Fragment, useId, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { Fragment, useId, useLayoutEffect, useRef, type ReactNode, type Ref } from 'react'
 import { Pill } from './Button'
 
 export interface SettingsGroup { label: string; items: readonly { id: string; label: string }[] }
@@ -16,6 +16,7 @@ export function SettingsLayout({ groups, current, onPick, children }: { groups: 
     show()
     const seen = new ResizeObserver(show)
     seen.observe(el)
+    for (const pill of el.children) seen.observe(pill)
     return () => seen.disconnect()
   }, [current])
   return (
@@ -54,6 +55,17 @@ export function SettingsLayout({ groups, current, onPick, children }: { groups: 
   )
 }
 
+export function SettingsHead({ title, sub, ref }: { title: string; sub?: ReactNode; ref?: Ref<HTMLHeadingElement> }) {
+  return (
+    <div className="grid gap-1">
+      <h2 ref={ref} tabIndex={-1} className="tf-heading tf-heading--sec">
+        {title}
+      </h2>
+      {sub ? <p className="m-0 max-w-[68ch] text-sm text-ink2">{sub}</p> : null}
+    </div>
+  )
+}
+
 export function SettingsSection({ title, sub, actions, children }: { title: string; sub?: ReactNode; actions?: ReactNode; children: ReactNode }) {
   return (
     <section className="tf-set__section">
@@ -62,7 +74,7 @@ export function SettingsSection({ title, sub, actions, children }: { title: stri
           <h3 className="tf-heading">{title}</h3>
           {sub ? <p>{sub}</p> : null}
         </div>
-        {actions}
+        {actions ? <span className="flex flex-wrap items-center gap-2">{actions}</span> : null}
       </div>
       {children}
     </section>
