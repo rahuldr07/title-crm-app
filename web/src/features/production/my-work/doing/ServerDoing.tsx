@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { Banner, Empty, Refusal } from '@/shared/ui/Banner'
-import { Card, CardHead } from '@/shared/ui/Card'
+import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
-import { PageHead } from '@/shared/ui/PageHead'
 import { Seg } from '@/shared/ui/Tabs'
 import { List, ListItem } from '@/shared/ui/List'
 import { Chip } from '@/shared/ui/Chip'
@@ -12,14 +11,14 @@ import { useWorkflow } from '@/domain/company/workflow'
 import { accountName } from '@/domain/people/accountName'
 import { useStaff } from '@/domain/people/roster'
 import { useQualityCaps, useQualityStats } from '@/domain/quality/useQualityServer'
-import { SPANS, spanLabel, windowOf, type Span } from '@/domain/quality/qualityView'
+import { SPANS, windowOf, type Span } from '@/domain/quality/qualityView'
 import { timeSummary } from '@/domain/orders/desk'
 import { useTimeWorked } from '@/domain/orders/useDesk'
 import { STAGE_TITLE, combine, rateText, scoreText, scoreWord } from '@/domain/quality/quality.map'
 import { fmtDT, spanText, TZ2, toIst } from '@/shared/lib/format'
 
-export function ServerPerformance() {
-  const { account, me } = useSession()
+export function ServerDoing() {
+  const { account } = useSession()
   const caps = useQualityCaps()
   const { scale } = useWorkflow()
   const [span, setSpan] = useState<Span>('all')
@@ -37,30 +36,23 @@ export function ServerPerformance() {
 
   return (
     <>
-      <PageHead
-        band
-        title="How I’m doing"
-        sub={`${me.n} · ${spanLabel(span)}`}
-        figures={
-          ready ? (
-            <Kpis strip>
-              <Kpi title="Your score" value={mine.isPending ? '…' : <span className="text-success-text">{scoreText(figures?.score ?? null, scale)}</span>} detail="out of 5, the average of every rating in range" />
-              <Kpi title="Work checked" value={mine.isPending ? '…' : (figures?.count ?? 0)} detail="pieces of your work a colleague reviewed" />
-              <Kpi
-                title="Defects"
-                value={mine.isPending ? '…' : <span className={figures?.defects ? 'text-warning-text' : 'text-success-text'}>{figures?.defects ?? 0}</span>}
-                tone={figures?.defects ? 'warn' : undefined}
-                detail={figures?.count ? `${rateText(figures.defectRate)} of the checks` : 'nothing checked yet'}
-              />
-              <Kpi
-                title="Time on orders"
-                value={time.isPending ? '…' : spanText(worked.seconds * 1000)}
-                detail={worked.seconds ? `across ${worked.orders} order${worked.orders === 1 ? '' : 's'} · ${worked.stages.map(([s, sec]) => `${s} ${spanText(sec * 1000)}`).join(' · ')}` : 'from Start to Pause or Finish'}
-              />
-            </Kpis>
-          ) : undefined
-        }
-      />
+      {ready ? (
+        <Kpis strip style={{ marginBottom: 'var(--space-5)' }}>
+          <Kpi title="Your score" value={mine.isPending ? '…' : <span className="text-success-text">{scoreText(figures?.score ?? null, scale)}</span>} detail="out of 5, the average of every rating in range" />
+          <Kpi title="Work checked" value={mine.isPending ? '…' : (figures?.count ?? 0)} detail="pieces of your work a colleague reviewed" />
+          <Kpi
+            title="Defects"
+            value={mine.isPending ? '…' : <span className={figures?.defects ? 'text-warning-text' : 'text-success-text'}>{figures?.defects ?? 0}</span>}
+            tone={figures?.defects ? 'warn' : undefined}
+            detail={figures?.count ? `${rateText(figures.defectRate)} of the checks` : 'nothing checked yet'}
+          />
+          <Kpi
+            title="Time on orders"
+            value={time.isPending ? '…' : spanText(worked.seconds * 1000)}
+            detail={worked.seconds ? `across ${worked.orders} order${worked.orders === 1 ? '' : 's'} · ${worked.stages.map(([s, sec]) => `${s} ${spanText(sec * 1000)}`).join(' · ')}` : 'from Start to Pause or Finish'}
+          />
+        </Kpis>
+      ) : null}
       <Seg label="Period" style={{ marginBottom: 14 }} value={span} onChange={setSpan} options={SPANS} />
       {!caps.own ? (
         <Card padded>
@@ -77,7 +69,7 @@ export function ServerPerformance() {
           <Card top={16}>
             <CardHead title="Your latest checks" actions={<span className="text-foreground text-13">{entries.length} shown</span>} />
             {mine.isPending ? (
-              <div className="p-4 text-foreground">Loading the ratings.</div>
+              <CardBody>Loading the ratings.</CardBody>
             ) : mine.data?.unread.includes('entries') ? (
               <Banner tone="danger" margin="12px">
                 The list of checks could not be read from the server.

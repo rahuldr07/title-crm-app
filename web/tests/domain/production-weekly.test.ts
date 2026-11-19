@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { QcEntry } from '@/data/quality'
-import { lostPoints, weeklyAverages } from '@/features/production/my-performance/weekly'
+import { lostPoints, weeklyAverages } from '@/features/production/my-work/doing/weekly'
 
 const entry = (d: Date, score: number) => ({ d, score }) as unknown as QcEntry
 

@@ -1,5 +1,8 @@
 import type { QcEntry } from '@/data/quality'
-import { fmtDate } from '@/shared/lib/format'
+import type { Person } from '@/data/types'
+import { fmtDate, iso } from '@/shared/lib/format'
+import { heldStages } from '@/domain/orders/dayLoad'
+import type { EditedOrder } from '@/domain/orders/orders'
 import { qcAverage } from '@/domain/quality/quality'
 import type { ChartPoint } from '@/shared/ui/Chart'
 
@@ -46,3 +49,13 @@ export const lostPoints = (weeks: WeekPoint[]): ChartPoint[] =>
     heading: `${fmtDate(w.from)} – ${fmtDate(w.to)}`,
     text: !w.n ? 'no checks' : w.lost ? `${w.lost} mark${w.lost === 1 ? '' : 's'} lost across ${checks(w.n)}` : `nothing lost across ${checks(w.n)}`,
   }))
+
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+
+export function finishedThisWeek(person: Pick<Person, 'id'>, orders: readonly EditedOrder[], today: Date): { x: string; values: number[] }[] {
+  const back = (today.getDay() + 6) % 7
+  return Array.from({ length: back + 1 }, (_, i) => {
+    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - back + i)
+    return { x: WEEKDAYS[d.getDay()] ?? '', values: [heldStages(person, orders, false, iso(d)).filter((h) => h.fin).length] }
+  })
+}

@@ -82,6 +82,7 @@ const hostPages = (who: MenuWho, shown: readonly PaletteItem[]): PaletteItem[] =
     )
 
 const otherPages = (who: MenuWho): PaletteItem[] => [
+  ...(who.queue ? [{ key: `${PART}/mywork:doing`, label: 'How I’m doing', hint: 'My work' }] : []),
   ...(who.has('all') ? [{ key: '/time', label: 'Team time', hint: 'People' }, { key: '/orders/inbox', label: 'Order inbox', hint: 'Orders' }] : []),
   { key: '/counties', label: 'Counties', hint: 'Reference' },
   { key: '/commitment', label: 'Commitment report', hint: 'Orders' },

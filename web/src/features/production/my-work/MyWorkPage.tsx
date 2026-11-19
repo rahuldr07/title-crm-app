@@ -1,10 +1,15 @@
+import { lazy, Suspense, type ReactNode } from 'react'
+import { useSearch } from '@tanstack/react-router'
 import { useStageName } from '@/domain/company/naming'
+import { whoOf } from '@/domain/auth/menu'
 import { useGo } from '@/shared/hooks/useGo'
 import { Banner, Empty } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
 import { blockedBy } from '@/shared/lib/buttonProps'
 import { PageHead } from '@/shared/ui/PageHead'
+import { TabPanel, Tabs } from '@/shared/ui/Tabs'
+import { SkeletonLines } from '@/shared/ui/Skeleton'
 import { YourWish } from '@/shared/ui/Wishes'
 import { PunchLine } from '@/shared/ui/clock/PunchClock'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -30,10 +35,31 @@ import { celebrationsWithin } from '@/domain/people/celebrations'
 import { now } from '@/shared/lib/clock'
 import { useStaff, whoName } from '@/domain/people/roster'
 import { ServerMyWork } from './ServerMyWork'
+import { TodayPanel } from './TodayPanel'
+
+const Doing = lazy(() => import('./doing/Doing').then((m) => ({ default: m.Doing })))
+const ServerDoing = lazy(() => import('./doing/ServerDoing').then((m) => ({ default: m.ServerDoing })))
+
+const TABS = ['Today', 'How I’m doing'] as const
 
 export default function MyWorkRoute() {
-  const { account } = useSession()
-  return account ? <ServerMyWork /> : <MyWork />
+  const { account, me } = useSession()
+  const { part } = useSearch({ from: '/mywork' })
+  const go = useGo()
+  const queue = whoOf(me).queue
+  const doing = queue && part === 'doing'
+  const tabs = queue ? (
+    <Tabs id="mywork" tabs={[...TABS]} value={TABS[doing ? 1 : 0]} onChange={(t) => go({ to: '/mywork', search: t === TABS[1] ? { part: 'doing' } : {}, replace: true })} />
+  ) : undefined
+  if (!doing) return account ? <ServerMyWork tabs={tabs} /> : <MyWork tabs={tabs} />
+  return (
+    <>
+      <PageHead title="My work" tabs={tabs} />
+      <TabPanel id="mywork" index={1}>
+        <Suspense fallback={<SkeletonLines lines={5} />}>{account ? <ServerDoing /> : <Doing />}</Suspense>
+      </TabPanel>
+    </>
+  )
 }
 
 function Punch({ away }: { away: string | null }) {
@@ -76,7 +102,7 @@ function Punch({ away }: { away: string | null }) {
   )
 }
 
-function MyWork() {
+function MyWork({ tabs }: { tabs: ReactNode }) {
   const staff = useStaff()
   const { me, can } = useSession()
   const stageName = useStageName()
@@ -142,29 +168,31 @@ function MyWork() {
 
   return (
     <>
-      <PageHead title="My work" sub={nextLine(next?.o)} />
-      <YourWish celebrations={yours} firstName={me.n.split(' ')[0] ?? me.n} />
-      {away ? <Banner tone="info" title={away} /> : null}
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 min-[1080px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
-        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 max-[1079px]:contents">
-          {cur ? (
-            <NowCard key={`${cur.o.id}-${cur.stage}`} order={cur.o} started={started} />
-          ) : (
-            <Card>
-              <Empty good title="Your queue is clear">
-                New orders show up here on their own.
-              </Empty>
-            </Card>
-          )}
-          <Punch away={away} />
-          {cur ? <NextUp rows={rest.slice(0, 4).map((i) => nextRow(i.o))} more={rest.length - 4} checking={checking} /> : null}
-          <MyWaiting />
+      <PageHead title="My work" sub={nextLine(next?.o)} tabs={tabs} />
+      <TodayPanel tabs={tabs}>
+        <YourWish celebrations={yours} firstName={me.n.split(' ')[0] ?? me.n} />
+        {away ? <Banner tone="info" title={away} /> : null}
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 min-[1080px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
+          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 max-[1079px]:contents">
+            {cur ? (
+              <NowCard key={`${cur.o.id}-${cur.stage}`} order={cur.o} started={started} />
+            ) : (
+              <Card>
+                <Empty good title="Your queue is clear">
+                  New orders show up here on their own.
+                </Empty>
+              </Card>
+            )}
+            <Punch away={away} />
+            {cur ? <NextUp rows={rest.slice(0, 4).map((i) => nextRow(i.o))} more={rest.length - 4} checking={checking} /> : null}
+            <MyWaiting />
+          </div>
+          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 max-[1079px]:contents">
+            <TargetCard done={wk.done} target={me.cap} checking={checking} />
+            <ForYou rows={forYou} onPost={addUpdate} dept={stageName(me.dep[0] ?? '') || 'your team'} />
+          </div>
         </div>
-        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 max-[1079px]:contents">
-          <TargetCard done={wk.done} target={me.cap} checking={checking} />
-          <ForYou rows={forYou} onPost={addUpdate} dept={stageName(me.dep[0] ?? '') || 'your team'} />
-        </div>
-      </div>
+      </TodayPanel>
     </>
   )
 }

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Banner, Empty } from '@/shared/ui/Banner'
 import { Card } from '@/shared/ui/Card'
 import { Fault } from '@/shared/ui/Fault'
@@ -12,13 +13,14 @@ import { checkedBy } from '@/domain/orders/stepView'
 import { useAttendanceBook } from '@/domain/attendance/attendanceBook'
 import { summarise } from './serverQueue'
 import { MyWaiting } from './MyWaiting'
+import { TodayPanel } from './TodayPanel'
 import { NowCard } from './NowCard'
 import { NextUp } from './NextUp'
 import { TargetCard } from './TargetCard'
 import { ForYou } from './ForYou'
 import { dueSoonRows, nextLine, nextRow, nowAndNext } from './myWork'
 
-export function ServerMyWork() {
+export function ServerMyWork({ tabs }: { tabs: ReactNode }) {
   const work = useServerMyWork()
   const book = useOrderBook()
   const attendance = useAttendanceBook()
@@ -39,40 +41,42 @@ export function ServerMyWork() {
 
   return (
     <>
-      <PageHead title="My work" sub={work.isError || reading ? undefined : nextLine(next?.o)} />
-      {attendance.server && attendance.noRecord ? (
-        <Banner tone="warning" title="Your account has no staff record">
-          There is no time clock for it and no month to count. A company admin can link one under Company, Staff.
-        </Banner>
-      ) : null}
-      <Fault text={work.isError ? 'Your queue could not be read from the server. Reload to try again.' : null} />
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 min-[1080px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
-        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 max-[1079px]:contents">
-          {cur ? (
-            <NowCard key={`${cur.o.id}-${cur.i.stage}`} order={cur.o} started={started} />
-          ) : reading ? (
-            <Card padded>
-              <SkeletonLines lines={3} />
-            </Card>
-          ) : work.isError ? null : (
-            <Card>
-              <Empty good title="Your queue is clear">
-                New orders show up here on their own.
-              </Empty>
-            </Card>
-          )}
-          {attendance.server && !attendance.noRecord ? <PunchCard quiet /> : null}
-          {cur ? <NextUp rows={rest.slice(0, 4).map((x) => nextRow(x.o))} more={rest.length - 4} checking={checking} /> : null}
-          <MyWaiting />
+      <PageHead title="My work" sub={work.isError || reading ? undefined : nextLine(next?.o)} tabs={tabs} />
+      <TodayPanel tabs={tabs}>
+        {attendance.server && attendance.noRecord ? (
+          <Banner tone="warning" title="Your account has no staff record">
+            There is no time clock for it and no month to count. A company admin can link one under Company, Staff.
+          </Banner>
+        ) : null}
+        <Fault text={work.isError ? 'Your queue could not be read from the server. Reload to try again.' : null} />
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 min-[1080px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
+          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 max-[1079px]:contents">
+            {cur ? (
+              <NowCard key={`${cur.o.id}-${cur.i.stage}`} order={cur.o} started={started} />
+            ) : reading ? (
+              <Card padded>
+                <SkeletonLines lines={3} />
+              </Card>
+            ) : work.isError ? null : (
+              <Card>
+                <Empty good title="Your queue is clear">
+                  New orders show up here on their own.
+                </Empty>
+              </Card>
+            )}
+            {attendance.server && !attendance.noRecord ? <PunchCard quiet /> : null}
+            {cur ? <NextUp rows={rest.slice(0, 4).map((x) => nextRow(x.o))} more={rest.length - 4} checking={checking} /> : null}
+            <MyWaiting />
+          </div>
+          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 max-[1079px]:contents">
+            {work.data ? <TargetCard done={q.done + mine.filter((x) => x.done).length} target={work.data.target} checking={checking} /> : null}
+            {soon.length ? <ForYou rows={soon} /> : null}
+          </div>
         </div>
-        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 max-[1079px]:contents">
-          {work.data ? <TargetCard done={q.done + mine.filter((x) => x.done).length} target={work.data.target} checking={checking} /> : null}
-          {soon.length ? <ForYou rows={soon} /> : null}
+        <div className="mt-6">
+          <WorkDesk title="People you check" />
         </div>
-      </div>
-      <div className="mt-6">
-        <WorkDesk title="People you check" />
-      </div>
+      </TodayPanel>
     </>
   )
 }

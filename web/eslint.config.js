@@ -11,7 +11,7 @@ const UI = { regex: '^@/shared/(ui|hooks|editors)(/|$)', message: 'Rules and sto
 const DOMAIN = { regex: '^@/domain(/|$)', message: '`shared/lib` knows nothing about orders, pay or people; that belongs in `domain/`.' }
 const FEATURES = [
   'production/dashboard', 'production/orders', 'production/assignment', 'production/intake',
-  'production/commitment', 'production/my-work', 'production/my-performance',
+  'production/commitment', 'production/my-work',
   'business/leads', 'business/invoicing', 'business/clients',
   'hrms/attendance', 'hrms/leave', 'hrms/payroll', 'hrms/payslips', 'hrms/recruitment', 'hrms/petty-cash', 'hrms/loans', 'hrms/approvals',
   'reference/counties', 'reference/link-monitor',

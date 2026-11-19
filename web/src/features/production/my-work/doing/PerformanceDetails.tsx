@@ -5,35 +5,6 @@ import { Note } from '@/shared/ui/Layout'
 import { useWorkflow } from '@/domain/company/workflow'
 import { scoreWord } from '@/domain/quality/quality.map'
 
-export function HabitsDetail({ habits }: { habits: [reason: string, count: number][] }) {
-  return (
-    <>
-      {habits.length ? (
-        <List>
-          {habits.map(([reason, n]) => (
-            <ListItem
-              key={reason}
-              icon={<span className="text-danger-text">⚑</span>}
-              title={reason}
-              detail="the same thing raised on separate pieces of work"
-              right={<span className="font-mono tabular-nums">{n} times</span>}
-            />
-          ))}
-        </List>
-      ) : (
-        <Note size="body" margin={0}>
-          Nothing has come up twice. What was raised was raised once.
-        </Note>
-      )}
-      <Note top={12}>
-        {
-          'Something raised once is a slip. The same thing raised three times is a habit, and only the second kind is worth changing how you work for.'
-        }
-      </Note>
-    </>
-  )
-}
-
 export function ChecksDetail({ list }: { list: QcEntry[] }) {
   const { scale } = useWorkflow()
   return (

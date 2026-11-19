@@ -78,7 +78,12 @@ const routeTree = rootRoute.addChildren([
       typeof s.tab === 'string' ? { tab: s.tab } : {},
     component: page(() => import('@/features/production/orders/detail/OrderDetailPage')),
   }),
-  host('/mywork', 'part'),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/mywork',
+    validateSearch: texts('part'),
+    component: page(() => import('@/features/production/my-work/MyWorkPage')),
+  }),
   host('/team', 'part', 'view', 'tab'),
   screen('/orders/inbox', () => import('@/features/production/intake/IntakePage')),
   createRoute({
