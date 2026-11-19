@@ -1619,8 +1619,9 @@ the foundations mockup, with long-text specimens of each new piece in a 20 rem b
 its head switches the theme, the text size and the density. The route exists only
 under `import.meta.env.DEV` (`src/app/router.tsx`), so it is not in `dist`.
 `SMOKE_ROUTES` (a comma list) replaces smoke's route list; while it is set the CSP
-header is not applied (the dev server's scripts are inline) and the 420 px sideways
-check runs a second time with `data-text="large"` and `data-density="compact"`. The
+header is not applied (the dev server's scripts are inline). The 420 px sideways
+check runs a second time with `data-text="large"` and `data-density="compact"` on
+every smoke route, whether or not `SMOKE_ROUTES` is set. The
 gallery audit is `npm run dev` (on a free port) and then
 `SMOKE_URL=http://localhost:<port> SMOKE_DEMO=true SMOKE_ROUTES=/gallery npm run smoke`,
 which must report no problems. `tests/repo/gallery.test.ts` fails when a PascalCase export of `src/shared/ui` that a screen composes is
