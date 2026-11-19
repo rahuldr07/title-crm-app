@@ -9,6 +9,7 @@ export interface Section {
   sub: string
   load: Load
   lacks: (who: MenuWho) => string | undefined
+  server?: boolean
 }
 
 const needs =
@@ -26,7 +27,7 @@ export const SECTIONS: readonly Section[] = [
   { id: 'roles', group: 'People and access', label: 'Roles and access', sub: 'A role decides what a person sees in the menu and what they may do. Open one to change it.', load: () => import('@/features/configure/company/RolesSection'), lacks: people },
   { id: 'workflow', group: 'Production', label: 'Workflow', sub: 'The stages an order moves through and the waits it can sit in. The names here are the names on every screen.', load: () => import('@/features/configure/company/WorkflowSection'), lacks: people },
   { id: 'turnaround', group: 'Production', label: 'SLA and turnaround', sub: 'What clients are promised, how that time is shared between stages, and when the clock runs.', load: () => import('@/features/configure/company/TurnaroundSection'), lacks: people },
-  { id: 'assignment', group: 'Production', label: 'Assignment rules', sub: 'How a new order finds a person. Team shows the result; the rules live here.', load: () => import('@/features/production/assignment/AssignmentRulesSection'), lacks: (w) => (w.server ? 'assign' : needs('assign')(w)) },
+  { id: 'assignment', group: 'Production', label: 'Assignment rules', sub: 'How a new order finds a person. Team shows the result; the rules live here.', load: () => import('@/features/production/assignment/AssignmentRulesSection'), lacks: needs('assign'), server: false },
   { id: 'qc', group: 'Production', label: 'QC scoring', sub: 'How QC rates Search and Typing. QC rates and passes the order on in one move, or sends it back with a reason.', load: () => import('@/features/insight/reports/quality/QcScoringSection'), lacks: needs('all') },
   { id: 'attendance', group: 'Time and leave', label: 'Attendance rules and sites', sub: 'Shifts, what counts as late, overtime, and where a check-in counts as “in the office”.', load: () => import('@/features/hrms/attendance/AttendanceRulesSection'), lacks: needs('all', 'people') },
   { id: 'leave', group: 'Time and leave', label: 'Leave policy and kinds', sub: 'The kinds of leave, how many days each person gets, and what a request must respect.', load: () => import('@/features/hrms/leave/LeavePolicySection'), lacks: (w) => needs(w.server ? 'leave.manage' : 'people')(w) },
@@ -36,7 +37,7 @@ export const SECTIONS: readonly Section[] = [
   { id: 'products', group: 'Business', label: 'Products and prices', sub: 'What you sell. A client’s agreed price is on the client page.', load: () => import('@/features/configure/company/ProductsSection'), lacks: people },
   { id: 'counties', group: 'Reference', label: 'Counties and links', sub: 'The register behind Counties: the kinds of link, the nightly check and bulk import.', load: () => import('@/features/reference/counties/CountyReferenceSection'), lacks: (w) => (w.server ? needs('counties.manage')(w) : w.has('all') ? undefined : needs('config')(w)) },
   { id: 'integrations', group: 'Connections', label: 'Integrations', sub: 'Other services Title CRM talks to. Each one is set up once.', load: () => import('@/features/configure/integrations/IntegrationsSection'), lacks: needs('config') },
-  { id: 'security', group: 'Security', label: 'Security and company log', sub: 'Who did what, what the company keeps, and who outside the company may look.', load: () => import('@/features/auth/security/SecuritySection'), lacks: (w) => (w.server && ['people', 'audit.view', 'privacy.request', 'privacy.requests.manage', 'auth.support_access.manage'].some(w.has) ? undefined : 'audit.view') },
+  { id: 'security', group: 'Security', label: 'Security and company log', sub: 'Who did what, what the company keeps, and who outside the company may look.', load: () => import('@/features/auth/security/SecuritySection'), lacks: (w) => (['people', 'audit.view', 'privacy.request', 'privacy.requests.manage', 'auth.support_access.manage'].some(w.has) ? undefined : 'audit.view'), server: true },
   { id: 'appearance', group: 'You', label: 'Appearance', sub: 'Theme, text size and density are each person’s own choice, kept on their device.', load: () => import('@/features/configure/settings/AppearanceSection'), lacks: anyone },
   { id: 'notifications', group: 'You', label: 'Notifications', sub: 'Notices about your work, in the bell and by email.', load: () => import('@/features/configure/settings/NotificationsSection'), lacks: anyone },
 ]
@@ -52,7 +53,9 @@ const COMPANY_TABS: Record<string, string> = {
 
 export const companyTab = (tab: unknown): string | undefined => (typeof tab === 'string' ? COMPANY_TABS[tab] : undefined)
 
-export const sectionsFor = (who: MenuWho): Section[] => SECTIONS.filter((s) => !s.lacks(who))
+export const onPath = (who: MenuWho) => (s: Section) => s.server === undefined || s.server === who.server
+
+export const sectionsFor = (who: MenuWho): Section[] => SECTIONS.filter((s) => onPath(who)(s) && !s.lacks(who))
 
 export function sectionOf(who: MenuWho, asked: string | undefined): Section | undefined {
   const shown = sectionsFor(who)

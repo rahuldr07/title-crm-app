@@ -11,7 +11,7 @@ import { PageHead } from '@/shared/ui/PageHead'
 import { SettingsHead, SettingsLayout } from '@/shared/ui/SettingsLayout'
 import { Loading, SkeletonLines } from '@/shared/ui/Skeleton'
 import { NotFound } from './NotFound'
-import { SECTIONS, companyTab, groupsOf, sectionOf, sectionsFor } from './settings'
+import { SECTIONS, companyTab, groupsOf, onPath, sectionOf, sectionsFor } from './settings'
 
 const SCREENS: Record<string, ComponentType> = Object.fromEntries(SECTIONS.map((s) => [s.id, lazy(s.load as () => Promise<{ default: ComponentType }>)]))
 
@@ -29,7 +29,7 @@ export default function SettingsPage() {
   const who = whoOf(me)
   const shown = sectionsFor(who)
   const section = sectionOf(who, asked)
-  const refused = asked !== undefined && asked !== section?.id && Object.hasOwn(SCREENS, asked)
+  const refused = asked !== undefined && asked !== section?.id && SECTIONS.filter(onPath(who)).some((s) => s.id === asked)
   const old = asked === 'company' ? companyTab(search.tab) : undefined
   const heading = useRef<HTMLHeadingElement>(null)
   const picked = useRef(false)
