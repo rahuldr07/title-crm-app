@@ -34,7 +34,7 @@ export function InkToast({ id, spec }: { id: string | number; spec: ToastSpec })
   )
   if (mini) {
     return (
-      <div key={tone} className="tf-toast tf-toast--mini tf-toast--ok">
+      <div key={tone} className="tf-toast tf-toast--mini">
         <span className="tf-toast__icon" aria-hidden>
           {icon}
         </span>
@@ -46,7 +46,7 @@ export function InkToast({ id, spec }: { id: string | number; spec: ToastSpec })
   return (
     <div
       key={tone}
-      className={`tf-toast tf-toast--${kind}`}
+      className="tf-toast"
       role={tone === 'err' ? 'alert' : undefined}
       style={action?.undo ? ({ '--dur': `${durationOf(spec)}ms` } as CSSProperties) : undefined}
     >
@@ -71,7 +71,7 @@ export function InkToast({ id, spec }: { id: string | number; spec: ToastSpec })
           {action ? (
             <button
               type="button"
-              className={`tf-toast__action${action.quiet ? ' tf-toast__action--quiet' : ''}`}
+              className="tf-toast__action"
               onClick={() => {
                 toast.dismiss(id)
                 action.on()

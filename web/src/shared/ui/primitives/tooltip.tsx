@@ -19,7 +19,8 @@ export function TooltipContent({ className, sideOffset = 6, ...props }: Componen
         data-look={look}
         sideOffset={sideOffset}
         className={cn(
-          'z-70 max-w-[280px] rounded-md bg-sidebar px-2.5 py-1.5 font-sans text-13 font-medium text-white shadow-lg animate-[tf-pop-in_var(--duration-base)_var(--ease-out)] dark:border dark:border-border print:hidden',
+          'z-70 animate-[tf-pop-in_var(--duration-base)_var(--ease-out)] print:hidden',
+          look === 'classic' ? 'max-w-[280px] rounded-md bg-sidebar px-2.5 py-1.5 font-sans text-13 font-medium text-white shadow-lg dark:border dark:border-border' : 'tf-tooltip',
           className,
         )}
         {...props}

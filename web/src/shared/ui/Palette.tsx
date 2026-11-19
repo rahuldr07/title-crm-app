@@ -71,7 +71,7 @@ function Choose({ label, placeholder, groups, onPick }: Choices) {
           </CommandGroup>
         ))}
       </CommandList>
-      <p className="flex flex-wrap gap-x-4 gap-y-1 border-t border-border bg-muted px-4.5 py-2.5 text-xs pointer-coarse:hidden" aria-hidden>
+      <p className="flex flex-wrap gap-x-4 gap-y-1 border-t border-border px-4.5 py-2.5 text-xs pointer-coarse:hidden" aria-hidden>
         <span>
           <kbd className="tf-kbd">↑</kbd> <kbd className="tf-kbd">↓</kbd> to move
         </span>
@@ -107,7 +107,7 @@ export function Palette({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         aria-describedby={undefined}
-        className="mt-[10vh] max-w-[560px] self-start overflow-hidden max-[639px]:mt-0 max-[639px]:rounded-t-none max-[639px]:rounded-b-2xl max-[639px]:[animation-name:tf-fade-in] max-[639px]:before:hidden"
+        className="mt-[10vh] max-w-[560px] self-start overflow-hidden max-[639px]:mt-0 max-[639px]:rounded-t-none max-[639px]:rounded-b-dialog max-[639px]:[animation-name:tf-fade-in] max-[639px]:before:hidden"
         onOpenAutoFocus={() => {
           opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
         }}
