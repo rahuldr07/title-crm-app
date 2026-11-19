@@ -45,6 +45,8 @@ const DONE: Partial<Record<StepKey, string>> = {
   'move-to': 'Moved',
 }
 
+const NOT_HERE = 'This step could not be taken from here. Reload the order and try again.'
+
 export function useStepRun(o: EditedOrder, stage: string | null) {
   const { me } = useSession()
   const writes = useOrderWrites()
@@ -76,7 +78,7 @@ export function useStepRun(o: EditedOrder, stage: string | null) {
     if (key === 'send-back' && checked) return stt(checked)
     if ((key === 'wait' || key === 'move-to') && i.code) return stt(i.code)
     if (key === 'resume') return setOrderField(me, o.id, 'stt', (o.was ?? STAGE_STATUS[stageNameOf(stage ?? '')] ?? o.stt))
-    return null
+    return NOT_HERE
   }
 
   const serverRun = async (key: StepKey, i: StepInput): Promise<string | null> => {
@@ -103,7 +105,7 @@ export function useStepRun(o: EditedOrder, stage: string | null) {
     if ((key === 'wait' || key === 'move-to') && i.code === 'canceled') return (await writes.cancel(o, i.reason ?? '', '')).failure?.message ?? null
     if ((key === 'wait' || key === 'move-to') && i.code) return go(statusKey(i.code), i.reason ?? '', '', '', i.waitingOn ?? undefined)
     if (key === 'resume' && srv.resume) return go(statusKey(srv.resume), i.reason ?? '')
-    return null
+    return NOT_HERE
   }
 
   const run = async (key: StepKey, i: StepInput = {}): Promise<string | null> => {
