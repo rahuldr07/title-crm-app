@@ -14,7 +14,7 @@ function Fresh({ children, undo, onPress }: { children: ReactNode; undo?: boolea
   }, [])
   return (
     <div
-      className={undo ? 'tf-steps__undo' : 'tf-steps__act'}
+      className={undo ? 'tf-steps__undo' : undefined}
       onClickCapture={(e) => {
         if (e.timeStamp - born.current < 700) {
           e.preventDefault()

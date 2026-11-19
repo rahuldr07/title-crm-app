@@ -3,10 +3,13 @@ import { ActivityFeed, Composer, type FeedEntry } from '@/shared/ui/ActivityFeed
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Chip, Status } from '@/shared/ui/Chip'
-import { PunchClock } from '@/shared/ui/clock/PunchClock'
-import { CorrectionForm } from '@/shared/ui/clock/RequestForms'
+import { PunchClock, PunchLine } from '@/shared/ui/clock/PunchClock'
+import { CorrectionForm, OvertimeClaimForm, SwapAskForm } from '@/shared/ui/clock/RequestForms'
 import { DecideButtons, whyNot } from '@/shared/ui/DecideButtons'
+import { Held } from '@/shared/ui/Held'
 import { KeyValues } from '@/shared/ui/DetailList'
+import { MonthCalendar, type CalCell } from '@/shared/ui/MonthCalendar'
+import { fmtDate } from '@/shared/lib/format'
 import { Paper, PaperHead } from '@/shared/ui/Paper'
 import { ApprovalCard, DecidedRow, RequestCard, type RequestStatus } from '@/shared/ui/RequestCard'
 import { Steps, type Step, type StepState } from '@/shared/ui/Steps'
@@ -79,6 +82,43 @@ function Clocks() {
     </>
   )
 }
+
+function Asks() {
+  const { openModal, closeModal, toast } = useUi()
+  const done = (m: string) => {
+    closeModal()
+    toast(m)
+  }
+  return (
+    <PunchLine
+      status={PUNCH.in.status}
+      figure="6:10 worked today"
+      action={
+        <>
+          <Btn variant="outline" onClick={() => openModal({ title: 'Claim overtime', body: <OvertimeClaimForm onCancel={closeModal} onDone={done} /> })}>
+            Claim overtime
+          </Btn>
+          <Btn variant="outline" onClick={() => openModal({ title: 'Swap a shift', body: <SwapAskForm peers={[{ id: 'pk', name: 'Pavan Kumar' }]} onCancel={closeModal} onDone={done} /> })}>
+            Swap a shift
+          </Btn>
+        </>
+      }
+    />
+  )
+}
+
+const CELLS: CalCell[] = Array.from({ length: 14 }, (_, i) => ({
+  key: `d${i}`,
+  n: i + 15,
+  out: false,
+  off: i % 7 === 0 || i % 7 === 6,
+  today: i === 4,
+  selected: i === 5,
+  label: `${i + 15} November`,
+  ...(i === 11 ? { holiday: 'Thanksgiving' } : {}),
+  events: i === 2 ? [{ key: 'e', name: 'Uma Sankar', kind: 'v' as const }] : [],
+  dots: i === 2 ? [{ key: 'e', colour: 'var(--success-text)' }] : [],
+}))
 
 function Working() {
   const [done, setDone] = useState(0)
@@ -259,8 +299,14 @@ export function WorkPieces() {
       <Working />
       <span className="gal-label">Punch clock: out, in, on a break, and refused</span>
       <Clocks />
-      <span className="gal-label">Steps: done, now with a body and an action, to do; Review keeps its body once done</span>
-      <Steps label="Billing for October" steps={steps} />
+      <span className="gal-label">Punch line: the clock as one line, with the asks it opens</span>
+      <Asks />
+      <span className="gal-label">Month calendar: rest days, today, the picked day, a holiday and a person off</span>
+      <MonthCalendar cells={CELLS} onPick={() => undefined} />
+      <span className="gal-label">Steps: done, now with a body and an action, to do; Review keeps its body once done; held against a double press</span>
+      <Held>
+        <Steps label="Billing for October" steps={steps} />
+      </Held>
       <Requests />
       <Feed />
       <div className="gal-g2 items-start">
@@ -277,7 +323,7 @@ export function WorkPieces() {
           <Paper>
             <PaperHead aside={<b className="text-page">$1,285.09</b>}>
               <b>Invoice INV-2026-0805</b>
-              <p>Meridian Lending · issued 08/03/2026</p>
+              <p>Meridian Lending · issued {fmtDate(new Date(2026, 7, 3))}</p>
             </PaperHead>
             <KeyValues rows={[['Orders', '14'], ['Terms', 'Net 30']]} />
           </Paper>

@@ -43,7 +43,7 @@ export function PunchClock({
         ))}
         <li>All times {zone}</li>
       </ul>
-      {children ? <div className="tf-punch__more">{children}</div> : null}
+      {children ? <div>{children}</div> : null}
     </Card>
   )
 }

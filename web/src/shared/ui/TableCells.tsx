@@ -29,7 +29,7 @@ export const cellBody = (x: Cell) => (
 
 export function SkeletonRows({ lead, ids }: { lead: number; ids: string[] }) {
   return Array.from({ length: 6 }, (_, r) => (
-    <tr key={r} className="tf-skeleton-row">
+    <tr key={r}>
       {Array.from({ length: lead }, (_, n) => (
         <td key={`lead${n}`} />
       ))}

@@ -30,7 +30,7 @@ export function ActivityFeed({ label, entries, empty }: { label: string; entries
             {e.quote ? <div className="tf-feed__quote">{e.quote}</div> : null}
             <span className="tf-feed__when">{e.when}</span>
           </div>
-          {e.action ? <div className="tf-feed__action">{e.action}</div> : null}
+          {e.action ? <div>{e.action}</div> : null}
         </li>
       ))}
     </ul>
