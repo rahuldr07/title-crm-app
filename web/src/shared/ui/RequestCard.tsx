@@ -1,4 +1,4 @@
-import type { MouseEvent, ReactNode } from 'react'
+import { useEffect, type MouseEvent, type ReactNode } from 'react'
 import type { ChipKind } from '@/data/types'
 import { Avatar } from './Avatar'
 import { Chip } from './Chip'
@@ -8,18 +8,26 @@ export interface RequestStatus { kind: ChipKind; label: string }
 let pressed = -Infinity
 
 function once(e: MouseEvent) {
-  if (!(e.target as Element).closest('button')) return
+  if (!(e.target as Element).closest('button, a')) return
   if (e.timeStamp - pressed < 700) {
     e.preventDefault()
     e.stopPropagation()
   } else pressed = e.timeStamp
 }
 
-const Actions = ({ children }: { children: ReactNode }) => (
-  <div className="tf-req__actions" onClickCapture={once}>
-    {children}
-  </div>
-)
+function Actions({ children }: { children: ReactNode }) {
+  useEffect(() => {
+    pressed = performance.now()
+    return () => {
+      pressed = performance.now()
+    }
+  }, [])
+  return (
+    <div className="tf-req__actions" onClickCapture={once}>
+      {children}
+    </div>
+  )
+}
 
 export function RequestCard({ kind, status, fact, action }: { kind: string; status: RequestStatus; fact: ReactNode; action?: ReactNode }) {
   return (
@@ -56,7 +64,7 @@ export function ApprovalCard({
   own?: string
 }) {
   return (
-    <article className="tf-req" aria-label={`${who}, ${kind}`}>
+    <article className="tf-req" tabIndex={-1} aria-label={`${who}, ${kind}`}>
       <Avatar name={who} />
       <div className="tf-req__main">
         <div className="tf-req__who">

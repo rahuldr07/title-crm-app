@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { Avatar } from './Avatar'
 import { Btn } from './Button'
 import { Input } from './Controls'
@@ -8,7 +8,7 @@ import { Glyph } from './IntentIcon'
 export interface FeedEntry { id: string; who: string | null; text: ReactNode; quote?: ReactNode; when: ReactNode; kind?: 'move' | 'note' | 'charge' | 'waiting' | 'rating'; action?: ReactNode }
 
 export function ActivityFeed({ label, entries, empty }: { label: string; entries: FeedEntry[]; empty: string }) {
-  if (!entries.length) return <p className="tf-muted m-0">{empty}</p>
+  if (!entries.length) return <p className="tf-muted">{empty}</p>
   return (
     <ul className="tf-feed" aria-label={label}>
       {entries.map((e) => (
@@ -37,14 +37,17 @@ export function ActivityFeed({ label, entries, empty }: { label: string; entries
   )
 }
 
+const BLANK = 'Write a note first.'
+
 export function Composer({ label, placeholder, send, onSend }: { label: string; placeholder?: string; send: string; onSend: (text: string) => Promise<string | null> }) {
   const [text, setText] = useState('')
   const [fault, setFault] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const id = useId()
   const submit = async (form: HTMLFormElement) => {
     if (busy) return
     const said = text.trim()
-    if (!said) return setFault('Write a note first.')
+    if (!said) return setFault(BLANK)
     setBusy(true)
     try {
       const e = await onSend(said)
@@ -64,9 +67,22 @@ export function Composer({ label, placeholder, send, onSend }: { label: string; 
         void submit(e.currentTarget)
       }}
     >
-      <Fault text={fault} />
+      <div id={id}>
+        <Fault text={fault} />
+      </div>
       <div>
-        <Input label={label} placeholder={placeholder} value={text} onChange={(e) => setText(e.target.value)} />
+        <Input
+          label={label}
+          placeholder={placeholder}
+          value={text}
+          readOnly={busy}
+          aria-invalid={!!fault}
+          aria-describedby={fault ? id : undefined}
+          onChange={(e) => {
+            setText(e.target.value)
+            if (fault === BLANK) setFault(null)
+          }}
+        />
         <Btn variant="outline" submit busy={busy}>
           {send}
         </Btn>
