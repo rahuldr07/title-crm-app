@@ -36,13 +36,16 @@ interface Props {
   onAssign: () => void
   onReopen: () => void
   onPassed: (key: StepKey) => void
+  inline?: boolean
 }
 
 const HOLDS = new Set(['work', 'rate', 'deliver'])
 const PASSES = new Set<StepKey>(['finish', 'rate-pass', 'mark-sent'])
 const EYEBROW: Partial<Record<NextStep['kind'], string>> = { lead: 'Where it is', view: 'Where it is', sent: 'Closed', cancelled: 'Closed' }
 
-export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choices, waits, wait, onAssign, onReopen, onPassed }: Props) {
+export const isWhereItIs = (kind: NextStep['kind']): boolean => kind in EYEBROW
+
+export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choices, waits, wait, onAssign, onReopen, onPassed, inline }: Props) {
   const { run, busy, waitName } = useStepRun(o, step.stage)
   const [note, setNote] = useState('')
   const [score, setScore] = useState<Score | ''>('')
@@ -103,13 +106,13 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
             : { group: c.group, label: name, danger: c.code === 'canceled', ...(WAIT_HINT[c.code] ? { hint: WAIT_HINT[c.code] } : {}), onSelect: () => ask({ key: 'move-to', code: c.code, label: c.code === 'canceled' ? 'Why it is cancelled' : `Why it goes to ${name}`, verb: c.code === 'canceled' ? 'Cancel the order' : `Move to ${name}`, ...(c.code === 'canceled' ? {} : { ask: asksOf(c.code) }) }) }
         })
 
-  const button = (a: Action, lead: boolean) => {
+  const button = (a: Action, lead: boolean, size: 'sm' | 'lg' = inline ? 'sm' : 'lg') => {
     if (a.key === 'wait' || a.key === 'move-to')
-      return <RowActions key={a.key + a.label} name={o.id} trigger={<Btn variant="outline" size="lg">{a.label}</Btn>} actions={menu(a)} />
+      return <RowActions key={a.key + a.label} name={o.id} trigger={<Btn variant="outline" size={size}>{a.label}</Btn>} actions={menu(a)} />
     const why = whyOf(a)
     const onClick = () => (a.key === 'send-back' ? ask({ key: 'send-back', label: `What ${worker ?? 'they'} has to fix: field and page`, verb: a.label }) : void go(a.key))
     return (
-      <Btn key={a.key + a.label} size="lg" variant={lead ? 'primary' : 'outline'} busy={busy} data-primary={lead ? '' : undefined} {...blockedBy(why)} onClick={onClick}>
+      <Btn key={a.key + a.label} size={size} variant={lead ? 'primary' : 'outline'} busy={busy} data-primary={lead ? '' : undefined} {...blockedBy(why)} onClick={onClick}>
         {a.label}
       </Btn>
     )
@@ -125,6 +128,37 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
   const band = step.kind === 'waiting' && wait
   const heading = step.kind === 'view' ? 'View only' : step.kind === 'waiting' ? 'Waiting' : step.title.replace(/^Your stage: /, '')
   const eyebrow = step.kind === 'rate' && step.stage ? `Your stage · ${title(step.stage)}` : HOLDS.has(step.kind) ? 'Your stage' : EYEBROW[step.kind]
+
+  const asked = asking ? <ReasonForm key={asking.verb} label={asking.label} verb={asking.verb} busy={busy} {...(asking.ask ? { ask: asking.ask } : {})} onCancel={() => {
+    setAsking(null)
+    focusSoon('work')
+  }} onSend={(reason, waitingOn) => void go(asking.key, { reason, waitingOn, ...(asking.code ? { code: asking.code } : {}) })} /> : null
+  const dock = primary ? (
+    <Dock>
+      <span className="min-w-0 text-13">{whyOf(primary) ?? heading}</span>
+      {whyOf(primary) ? (
+        <Btn variant="outline" onClick={() => focusPart('work', true)}>
+          Go to it
+        </Btn>
+      ) : (
+        button(primary, true, 'lg')
+      )}
+    </Dock>
+  ) : null
+
+  if (inline)
+    return (
+      <div id="work" role="group" aria-label="Where it is" className="grid gap-2">
+        <p className="m-0 text-sm">
+          <b>{heading}</b>
+          {step.line ? ` · ${step.line.replace(/^View only\. /, '')}` : ''}
+        </p>
+        {shown.length ? actions : null}
+        {asked}
+        <Fault text={fault} />
+        {dock}
+      </div>
+    )
 
   return (
     <Card id="work">
@@ -152,25 +186,11 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
               {shown.length ? actions : null}
             </>
           )}
-          {asking ? <ReasonForm key={asking.verb} label={asking.label} verb={asking.verb} busy={busy} {...(asking.ask ? { ask: asking.ask } : {})} onCancel={() => {
-            setAsking(null)
-            focusSoon('work')
-          }} onSend={(reason, waitingOn) => void go(asking.key, { reason, waitingOn, ...(asking.code ? { code: asking.code } : {}) })} /> : null}
+          {asked}
           <Fault text={fault} />
         </div>
       </CardBody>
-      {primary ? (
-        <Dock>
-          <span className="min-w-0 text-13">{whyOf(primary) ?? heading}</span>
-          {whyOf(primary) ? (
-            <Btn variant="outline" onClick={() => focusPart('work', true)}>
-              Go to it
-            </Btn>
-          ) : (
-            button(primary, true)
-          )}
-        </Dock>
-      ) : null}
+      {dock}
     </Card>
   )
 }

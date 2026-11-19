@@ -77,6 +77,7 @@ export function ChargeForm({ onCancel, onSubmit }: { onCancel: () => void; onSub
       <Field layout="wrap" name="receipt" label="I have a receipt">
         <Checkbox field />
       </Field>
+      <p className="m-0 text-13">Everyone on the order sees charges. Nobody has to approve them.</p>
       <FormActions>
         <Btn variant="outline" onClick={onCancel}>
           Cancel

@@ -30,12 +30,13 @@ export function railSteps({ srv, me, title, waitName, rated, now, waits = WAIT_C
       const r = rated?.[s.stage as 'search' | 'typing']
       return { ...base, state: 'done', meta: r ? `Rated ${r.score}` : 'Done' }
     }
+    const open = { ...base, ...(by ? { by } : {}) }
     if (s.stage === here && !closed) {
-      if (waiting) return { ...base, state: 'blocked', tone: 'waiting', meta: `Waiting · ${waitName(code)}` }
-      if (s.workingSince) return { ...base, state: 'now', meta: `Working · ${spanText(now.getTime() - s.workingSince.getTime())}` }
-      return { ...base, state: 'now', meta: who ? `Not started${by ? ` · by ${by}` : ''}` : 'Nobody yet' }
+      if (waiting) return { ...open, state: 'blocked', tone: 'waiting', meta: `Waiting · ${waitName(code)}` }
+      if (s.workingSince) return { ...open, state: 'now', meta: `Working · ${spanText(now.getTime() - s.workingSince.getTime())}` }
+      return { ...open, state: 'now', meta: who ? 'Not started' : 'Nobody yet' }
     }
-    return { ...base, state: 'todo', meta: who ? (by ? `By ${by}` : undefined) : 'Nobody yet' }
+    return { ...open, state: 'todo', meta: who ? undefined : 'Nobody yet' }
   })
 }
 

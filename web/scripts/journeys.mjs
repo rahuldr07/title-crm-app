@@ -98,7 +98,7 @@ const staff = async () => {
     'f runs the next step: the stage is passed on, or the panel says why not',
     async () => (await page.getByText(/ finished$/).count()) > 0 || (await page.locator('#work [role="alert"]').count()) > 0,
   )
-  for (const [id, name] of [['rail', 'stage rail'], ['work', 'work panel'], ['activity', 'activity'], ['charges', 'charges'], ['order', 'order facts'], ['parties', 'property and parties'], ['links', 'county links'], ['turnaround', 'turnaround']]) {
+  for (const [id, name] of [['rail', 'stage rail'], ['work', 'work panel'], ['activity', 'activity'], ['charges', 'charges'], ['order', 'details'], ['links', 'county links']]) {
     await expect(`the order shows its ${name}`, async () => (await page.locator(`#${id}`).innerText()).trim().length > 0)
   }
   await page.getByRole('main').getByRole('radio', { name: 'Notes' }).click()

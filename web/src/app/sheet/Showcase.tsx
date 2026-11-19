@@ -15,7 +15,7 @@ import { Hero, Kpi, Kpis } from '@/shared/ui/Kpi'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { List, ListItem } from '@/shared/ui/List'
 import { ShowAll } from '@/shared/ui/ShowAll'
-import { WebLink } from '@/shared/ui/WebLink'
+import { OpenLink, WebLink } from '@/shared/ui/WebLink'
 import { TeamWishes, YourWish } from '@/shared/ui/Wishes'
 import { Col, Row, Section } from './Frame'
 
@@ -57,6 +57,7 @@ export function Cards() {
               ['Name', 'Meridian Lending'],
               ['Terms', 'Net 30'],
               ['Site', <WebLink address="meridianlending.example" about="Meridian Lending" />],
+              ['Open', <OpenLink address="meridianlending.example" label="Open Meridian Lending" />],
             ]}
           />
           <Note top={12}>A value the record does not hold is left out.</Note>

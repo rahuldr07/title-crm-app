@@ -6,7 +6,7 @@ import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { CopyButton } from '@/shared/ui/CopyButton'
 import { KeyValues } from '@/shared/ui/DetailList'
 import { LinkPill } from '@/shared/ui/LinkPill'
-import { WebLink } from '@/shared/ui/WebLink'
+import { OpenLink } from '@/shared/ui/WebLink'
 
 export type Rows = [ReactNode, ReactNode][]
 
@@ -29,21 +29,19 @@ export function CountyLinks({ county, place }: { county: County | undefined; pla
       <CardHead title="County links" />
       <CardBody>
         {county ? (
-          <ul className="m-0 grid list-none gap-3 p-0">
+          <ul className="m-0 grid list-none gap-2 p-0">
             {linkTypes.map((t) => {
               const l = county.links[t.k]
               const status = !l?.u ? 'none' : isBrokenLink(l) ? 'broken' : l.s
               return (
-                <li key={t.k} className="grid gap-1">
-                  <span className="flex flex-wrap items-center justify-between gap-2">
-                    <b>{t.n}</b>
-                    <LinkPill status={status} />
-                  </span>
+                <li key={t.k} className="flex items-center gap-2">
+                  <b className="mr-auto min-w-0 wrap-anywhere">{t.n}</b>
+                  <LinkPill status={status} />
                   {l?.u ? (
-                    <span className="flex min-w-0 items-center gap-1 text-13 wrap-anywhere pointer-coarse:[&_a]:py-3 max-[639px]:[&_a]:py-3">
-                      <WebLink address={l.u} about={`${t.n} for ${county.n}`} />
+                    <>
+                      <OpenLink address={l.u} label={`Open ${t.n} for ${county.n}: ${l.u}`} />
                       <CopyButton value={l.u} what={`${t.n} link`} />
-                    </span>
+                    </>
                   ) : null}
                 </li>
               )

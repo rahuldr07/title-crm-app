@@ -19,7 +19,6 @@ import { curStageOf } from '@/domain/assignment/sla'
 import { useStageName } from '@/domain/company/naming'
 import { countyName } from '@/domain/counties/counties'
 import { nextInQueue, useQueue } from '@/domain/orders/dayLoad'
-import { checkpointClock } from '@/domain/orders/nextStep'
 import { mayCancel, mayReopen } from '@/domain/orders/orderMoves'
 import { useOrderBook } from '@/domain/orders/orderBook'
 import { deliveryOf, standingOf } from '@/domain/orders/orderState'
@@ -40,7 +39,7 @@ import { CountyLinks, FactCard } from './OrderSections'
 import { NotYourOrder } from './OrderUnavailable'
 import { ServerOrderEdit } from './ServerOrderEdit'
 import { SeedStagePick, ServerStagePick } from './StagePick'
-import { PassedPanel, WorkPanel } from './WorkPanel'
+import { PassedPanel, WorkPanel, isWhereItIs } from './WorkPanel'
 import { focusPart } from './focusPart'
 import { sectionOf } from './orderView'
 import { useOrderFlows } from './useOrderFlows'
@@ -78,6 +77,7 @@ function OrderView({ base }: { base: Order }) {
     if (id) focusPart(id, true)
   }, [tab])
 
+  const folded = isWhereItIs(v.step.kind) && passed?.order !== o.id
   const closed = !!o.done || o.stt === 'canc' || srv.code === 'canceled'
   const mayAssign = (real ? !assigner.locked : can('assign')) && !closed
   const pickStage = (key: string) =>
@@ -136,6 +136,26 @@ function OrderView({ base }: { base: Order }) {
   const passedLine = (key: string) =>
     key === 'mark-sent' ? 'Marked sent to the client.' : v.next ? `Passed on to ${v.next.title}. ${v.next.who ? `${v.next.who} has it now.` : 'Nobody holds it yet, so a lead assigns it.'}` : 'Passed on.'
 
+  const work = (
+    <WorkPanel
+      inline={folded}
+      key={`${o.id}:${v.step.stage ?? ''}:${v.step.kind}`}
+      o={o}
+      step={v.step}
+      title={v.title}
+      scale={v.scale}
+      defectAt={v.defectAt}
+      worker={v.worker}
+      next={v.next}
+      choices={v.choices}
+      waits={v.waits}
+      wait={{ reason: v.wait.reason, setBy: v.wait.by ? `${v.wait.by}${v.wait.at ? ` · ${whenIst(v.wait.at)}` : ''}` : null, backTo: v.wait.backTo }}
+      onAssign={() => v.step.stage && pickStage(v.step.stage)}
+      onReopen={server.openReopen}
+      onPassed={(key) => setPassed({ order: o.id, line: passedLine(key) })}
+    />
+  )
+
   return (
     <>
       <OrderKeys {...(o.srv ? { n: openNext } : { n: openNext, f: () => press('#work [data-primary]'), r: () => document.querySelector<HTMLElement>('#work [role="radio"]')?.focus() })} />
@@ -158,10 +178,11 @@ function OrderView({ base }: { base: Order }) {
         }
         aside={<Due at={o.due} sent={deliveryOf(o)} standing={standingOf(o)} zone="ET" both pausedAt={real?.pausedIso ? etWall(real.pausedIso) : null} />}
         actions={
-          <Btn variant="outline" onClick={() => navigate({ to: '/commitment', search: { order: o.id } })}>
+          <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/commitment', search: { order: o.id } })}>
             Report
           </Btn>
         }
+        figures={folded ? work : undefined}
         more={[
           { label: 'Add a charge', refused: v.charges.note ?? v.charges.addOff, onSelect: addCharge },
           { label: `Open ${o.co ? countyName(o.co, o.st) : 'county'} links`, onSelect: () => void requestAnimationFrame(() => focusPart('links', true)) },
@@ -174,7 +195,7 @@ function OrderView({ base }: { base: Order }) {
         ]}
       />
       <Fault text={fault} />
-      <div className="grid gap-6">
+      <div className="grid gap-3">
         {passed?.order === o.id ? (
           <PassedPanel
             line={passed.line}
@@ -182,27 +203,12 @@ function OrderView({ base }: { base: Order }) {
             onNext={openNext}
             onBack={() => navigate({ to: '/mywork' })}
           />
-        ) : (
-          <WorkPanel
-            key={`${o.id}:${v.step.stage ?? ''}:${v.step.kind}`}
-            o={o}
-            step={v.step}
-            title={v.title}
-            scale={v.scale}
-            defectAt={v.defectAt}
-            worker={v.worker}
-            next={v.next}
-            choices={v.choices}
-            waits={v.waits}
-            wait={{ reason: v.wait.reason, setBy: v.wait.by ? `${v.wait.by}${v.wait.at ? ` · ${whenIst(v.wait.at)}` : ''}` : null, backTo: v.wait.backTo }}
-            onAssign={() => v.step.stage && pickStage(v.step.stage)}
-            onReopen={server.openReopen}
-            onPassed={(key) => setPassed({ order: o.id, line: passedLine(key) })}
-          />
+        ) : folded ? null : (
+          work
         )}
         <Card id="rail">
           <CardHead
-            title="Stages"
+            title={`Stages · ${v.facts.promise}`}
             actions={
               mayAssign && open ? (
                 <Btn size="sm" variant="outline" onClick={assignAll}>
@@ -215,7 +221,7 @@ function OrderView({ base }: { base: Order }) {
             <Track label="Order progress" end="Sent" steps={rail} />
           </CardBody>
         </Card>
-        <div className="grid items-start gap-6 min-[1080px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
+        <div className="grid items-start gap-3 min-[1080px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
           <OrderActivity
             {...v.feed}
             when={when}
@@ -225,7 +231,7 @@ function OrderView({ base }: { base: Order }) {
             removable={(id) => !!real && v.feed.notes.some((n) => n.id === id && n.mine)}
             onRemove={(id) => void pageWrites.removeNote(id).then(refuse)}
           />
-          <div className="grid min-w-0 gap-6">
+          <div className="grid min-w-0 gap-3">
             <OrderCharges
               rows={v.charges.costs.map((c) => ({ ...c, when: when(c.at) }))}
               total={v.charges.total}
@@ -235,10 +241,8 @@ function OrderView({ base }: { base: Order }) {
               onAdd={addCharge}
             />
             {real ? <ServerOrderEdit srv={real} order={o.id} /> : null}
-            <FactCard id="order" title="Order" rows={[...v.facts.order, ['Received', when(o.recv)]]} />
-            <FactCard id="parties" title="Property and parties" rows={v.facts.parties} />
+            <FactCard id="order" title="Details" rows={[...v.facts.order, ['Received', when(o.recv)], ...v.facts.parties]} />
             <CountyLinks county={v.county} place={v.place} />
-            <FactCard id="turnaround" title="Turnaround" rows={[['Promise', v.facts.promise], ...srv.stages.map((s): [string, string] => [v.title(s.stage), s.status === 'finished' ? 'Done' : s.checkpoint ? `By ${checkpointClock(s.checkpoint)}` : '—'])]} />
           </div>
         </div>
       </div>

@@ -42,8 +42,8 @@ export function OrderActivity({ events, notes, costs, waiting, when, postOff, bu
     <Card id="activity" className="min-w-0">
       <CardHead title="Activity" />
       <CardBody>
-        <div className="grid gap-4">
-          <div className="-mx-1 overflow-x-auto px-1 pb-1 [&>[role=radiogroup]]:flex-nowrap pointer-coarse:[&_[role=radio]]:min-w-11 max-[639px]:[&_[role=radio]]:min-w-11">
+        <div className="grid gap-3">
+          <div className="-mx-1 overflow-x-auto px-1 pb-1 [&>[role=radiogroup]]:flex-nowrap pointer-coarse:[&_[role=radio]]:min-w-11 max-[639px]:[&_[role=radio]]:min-w-11 max-[639px]:[&_[role=radio]]:px-2.5">
             <Seg label="Show" options={FILTERS} value={filter} onChange={setFilter} />
           </div>
           {postOff ? (
