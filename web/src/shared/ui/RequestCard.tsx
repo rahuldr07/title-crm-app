@@ -58,8 +58,8 @@ export function ApprovalCard({
           <b>{who}</b>
           <span className="tf-req__sub">{kind}</span>
           {status ? <Chip kind={status.kind}>{status.label}</Chip> : null}
+          <span className="tf-req__fact">{fact}</span>
         </div>
-        <div className="tf-req__fact">{fact}</div>
         {facts?.length ? (
           <dl className="tf-req__facts">
             {facts.map(([k, v]) => (
@@ -71,10 +71,9 @@ export function ApprovalCard({
           </dl>
         ) : null}
         {note ? (
-          <div className="tf-req__note">
-            <b>{note.from} wrote</b>
-            {note.text}
-          </div>
+          <p className="tf-req__note" tabIndex={0}>
+            “{note.text}” — {note.from}
+          </p>
         ) : null}
       </div>
       {own ? <p className="tf-req__actions tf-req__sub">{own}</p> : actions ? <Actions>{actions}</Actions> : null}

@@ -891,7 +891,7 @@ th:is([aria-sort="ascending"], [aria-sort="descending"]) .tf-sort svg:not([data-
 .tf-paper__head > *:not([data-look="classic"], [data-look="classic"] *) { min-width: 0; }
 .tf-paper__aside:not([data-look="classic"], [data-look="classic"] *) { margin-left: auto; text-align: right; }
 @media (max-width: 639.98px) { .tf-paper:not([data-look="classic"], [data-look="classic"] *) { padding: var(--space-4); } .tf-paper__mark:not([data-look="classic"], [data-look="classic"] *)::before { font-size: calc(var(--text-fig) * 1.6); } }
-.tf-req:not([data-look="classic"], [data-look="classic"] *) { --sf: var(--surface2); --sf2: var(--card); display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) fit-content(40%); align-items: start; gap: var(--space-4); min-width: 0; padding: var(--space-5) var(--space-6); border: var(--bw) solid var(--edge); border-radius: var(--radius-card); background: var(--sf); overflow-wrap: anywhere; }
+.tf-req:not([data-look="classic"], [data-look="classic"] *) { --sf: var(--surface2); --sf2: var(--card); display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) fit-content(40%); align-items: start; gap: var(--space-4); min-width: 0; padding: var(--space-3-5) var(--space-5); border: var(--bw) solid var(--edge); border-radius: var(--radius-card); background: var(--sf); overflow-wrap: anywhere; }
 .tf-panel .tf-req:not([data-look="classic"], [data-look="classic"] *) { --sf: var(--card); --sf2: var(--surface2); }
 .tf-panel .tf-feed:not([data-look="classic"], [data-look="classic"] *) { --sf2: var(--card); }
 .tf-req--mine:not([data-look="classic"], [data-look="classic"] *) { grid-template-columns: minmax(0, 1fr) fit-content(50%); align-items: center; padding-block: var(--space-3-5); }
@@ -901,14 +901,17 @@ th:is([aria-sort="ascending"], [aria-sort="descending"]) .tf-sort svg:not([data-
 .tf-req__who:not([data-look="classic"], [data-look="classic"] *) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
 :is(.tf-req, .tf-feed__main) b:not([data-look="classic"], [data-look="classic"] *) { font-weight: var(--weight-semibold); }
 .tf-req__sub:not([data-look="classic"], [data-look="classic"] *) { color: var(--ink2); }
-.tf-req__fact:not([data-look="classic"], [data-look="classic"] *) { margin-top: var(--space-1-5); font-size: var(--text-lg); font-weight: var(--weight-semibold); }
-.tf-req__facts:not([data-look="classic"], [data-look="classic"] *) { display: grid; gap: var(--space-1-5); margin-top: var(--space-2); }
-.tf-req__facts > div:not([data-look="classic"], [data-look="classic"] *) { display: flex; align-items: baseline; gap: var(--space-2); }
-.tf-req__facts dt:not([data-look="classic"], [data-look="classic"] *) { flex: none; min-width: 5.75rem; color: var(--ink2); font-size: var(--text-13); font-weight: var(--weight-semibold); }
-.tf-req__facts dd:not([data-look="classic"], [data-look="classic"] *) { min-width: 0; }
-:is(.tf-req__note, .tf-feed__quote):not([data-look="classic"], [data-look="classic"] *) { margin-top: var(--space-2); padding: var(--space-2-5) var(--space-3-5); border: var(--bw) solid var(--edge); border-radius: var(--radius-ctl); background: var(--sf2, var(--surface2)); }
-.tf-req__note > b:not([data-look="classic"], [data-look="classic"] *) { display: block; color: var(--ink2); font-size: var(--text-13); }
-.tf-req__actions:not([data-look="classic"], [data-look="classic"] *) { align-self: center; min-width: 0; }
+.tf-req__fact:not([data-look="classic"], [data-look="classic"] *) { font-weight: var(--weight-semibold); }
+.tf-req__facts:not([data-look="classic"], [data-look="classic"] *) { display: flex; flex-wrap: wrap; column-gap: var(--space-1-5); margin-top: var(--space-1); color: var(--ink2); font-size: var(--text-13); }
+.tf-req__facts > div:not([data-look="classic"], [data-look="classic"] *) { display: flex; gap: var(--space-1); }
+.tf-req__facts > div:not(:last-child):not([data-look="classic"], [data-look="classic"] *)::after { content: "\00b7"; margin-left: var(--space-1); }
+.tf-req__facts dt:not([data-look="classic"], [data-look="classic"] *) { flex: none; font-weight: var(--weight-semibold); }
+.tf-req__facts dd:not([data-look="classic"], [data-look="classic"] *) { min-width: 0; color: var(--ink); }
+:is(.tf-feed__quote):not([data-look="classic"], [data-look="classic"] *) { margin-top: var(--space-2); padding: var(--space-2-5) var(--space-3-5); border: var(--bw) solid var(--edge); border-radius: var(--radius-ctl); background: var(--sf2, var(--surface2)); }
+.tf-req__note:not([data-look="classic"], [data-look="classic"] *) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: var(--space-1); color: var(--ink2); font-size: var(--text-13); cursor: pointer; }
+.tf-req__note:is(:focus, :focus-within):not([data-look="classic"], [data-look="classic"] *) { display: block; }
+.tf-req__actions:not([data-look="classic"], [data-look="classic"] *) { align-self: start; min-width: 0; }
+.tf-req--mine > .tf-req__actions:not([data-look="classic"], [data-look="classic"] *) { align-self: center; }
 p.tf-req__actions:not([data-look="classic"], [data-look="classic"] *) { max-width: 15rem; font-size: var(--text-13); }
 .tf-req:not(.tf-req--mine) > .tf-req__actions .tf-btn:not([data-look="classic"], [data-look="classic"] *) { min-width: 6.75rem; }
 @media (max-width: 639.98px) {
@@ -920,7 +923,6 @@ p.tf-req__actions:not([data-look="classic"], [data-look="classic"] *) { max-widt
   .tf-req > .tf-req__actions:not([data-look="classic"], [data-look="classic"] *) { grid-column: 1 / -1; max-width: none; }
   .tf-req:not(.tf-req--mine) > .tf-req__actions > span:not([data-look="classic"], [data-look="classic"] *) { display: flex; }
   .tf-req:not(.tf-req--mine) > .tf-req__actions > span > .tf-btn:not([data-look="classic"], [data-look="classic"] *) { flex: 1 1 0; }
-  .tf-req__facts > div:not([data-look="classic"], [data-look="classic"] *) { flex-direction: column; gap: 0; }
 }
 .tf-feed > li:not([data-look="classic"], [data-look="classic"] *) { display: grid; grid-template-columns: 2rem minmax(0, 1fr) fit-content(40%); gap: var(--space-3); padding: var(--space-3-5) 0; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
 .tf-feed > li:first-child:not([data-look="classic"], [data-look="classic"] *) { border-top: 0; }
