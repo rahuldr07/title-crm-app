@@ -8,8 +8,8 @@ import { deskPlan, deskWords, needsALook, overCheckpoint, seedLook, type TeamVie
 import type { DeskPerson } from '@/domain/orders/desk.api'
 import { addressOf } from '@/domain/orders/orders'
 import { stageLabel } from '@/domain/orders/orders.map'
-import { fmtTime, labelOf, spanText } from '@/shared/lib/format'
-import { istClock, zoneLabel } from '@/shared/lib/ist'
+import { fmtDate, fmtTime, iso, labelOf, spanText } from '@/shared/lib/format'
+import { dayLabel, istClock, istDay, zoneLabel } from '@/shared/lib/ist'
 
 export type TeamTab = 'now' | 'load' | 'place'
 
@@ -24,7 +24,7 @@ export const tabOf = (keyOrLabel: string | undefined): TeamTab => TEAM_TABS.find
 const OLD_TABS: Record<string, TeamTab | 'Rules' | 'Levels'> = { Exceptions: 'place', Capacity: 'load', Rules: 'Rules', Levels: 'Levels' }
 
 export function oldTeam(part: string | undefined, tab: string | undefined): { to: string; params?: Record<string, string>; search: Record<string, string> } | null {
-  const next = tab ? OLD_TABS[tab] : undefined
+  const next = tab && Object.hasOwn(OLD_TABS, tab) ? OLD_TABS[tab] : undefined
   if (part === undefined && !next) return null
   if (next === 'Rules' || next === 'Levels') return { to: '/settings/$section', params: { section: 'assignment' }, search: { tab: next } }
   return { to: '/team', search: next ? { tab: next } : {} }
@@ -69,6 +69,11 @@ const gap = (at: Date, now: Date, late: boolean): string => {
   return late ? `${span} past` : `in ${span}`
 }
 
+const serverClock = (at: string, now: Date): string => {
+  const day = istDay(new Date(at))
+  return day === istDay(now) ? istClock(at) : `${dayLabel(day)} ${istClock(at)}`
+}
+
 const rank = (r: DeskRow): number => (r.look ? 0 : r.working ? 1 : r.away ? 3 : 2)
 
 const inDeskOrder = (rows: DeskRow[]): DeskRow[] => rows.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name))
@@ -89,7 +94,7 @@ export function serverDesk(people: readonly DeskPerson[], names: ReadonlyMap<str
         ...(w
           ? { on: { number: w.number, line: `${w.number} · ${stageLabel(w.stage)}`, sub: w.address } }
           : { idle: p.last_action ? `Last: ${p.last_action}${p.last_action_at ? `, at ${istClock(p.last_action_at)} ${zoneLabel()}` : ''}` : 'Nothing yet today' }),
-        ...(w?.checkpoint_at ? { checkpoint: { at: istClock(w.checkpoint_at), rel: gap(new Date(w.checkpoint_at), now, late), late } } : {}),
+        ...(w?.checkpoint_at ? { checkpoint: { at: serverClock(w.checkpoint_at, now), rel: gap(new Date(w.checkpoint_at), now, late), late } } : {}),
         today: { todo: p.to_do, done: p.finished_today, behind: p.behind },
       }
     }),
@@ -127,7 +132,7 @@ export function seedDesk(people: readonly Person[], loads: Readonly<Record<strin
         ...(next
           ? { on: { number: next.o.id, line: `Next: ${next.o.id}`, sub: `${stageName(next.stage)} · ${addressOf(next.o)}` } }
           : {}),
-        ...(plan.at ? { checkpoint: { at: fmtTime(plan.at), rel: gap(plan.at, now, plan.late), late: plan.late } } : {}),
+        ...(plan.at ? { checkpoint: { at: iso(plan.at) === iso(now) ? fmtTime(plan.at) : `${fmtDate(plan.at)} ${fmtTime(plan.at)}`, rel: gap(plan.at, now, plan.late), late: plan.late } } : {}),
         today: { todo, done: load?.done ?? 0, behind: plan.behind },
       }
     }),

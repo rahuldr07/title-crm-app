@@ -4,6 +4,7 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { STAFF_CAPABILITY } from '@/domain/auth/permissions'
 import { useDepartments } from '@/domain/company/departments'
 import { useDayLoads } from '@/domain/orders/dayLoad'
+import { mayOpenOrder, orderAsEdited, orderById } from '@/domain/orders/orders'
 import { useDesk } from '@/domain/orders/useDesk'
 import { useStaff } from '@/domain/people/roster'
 import { useGo } from '@/shared/hooks/useGo'
@@ -18,7 +19,7 @@ import { DataTable } from '@/shared/ui/DataTable'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { deskCounts, deskFor, seedDesk, serverDesk, TEAM_VIEWS, teamState, viewOf, type DeskRow } from './team'
 
-function Desk({ rows, zone, between, loading, failed }: { rows: readonly DeskRow[]; zone: string; between?: number; loading?: boolean; failed?: boolean }) {
+function Desk({ rows, zone, mayOpen, between, loading, failed }: { rows: readonly DeskRow[]; zone: string; mayOpen: (number: string) => boolean; between?: number; loading?: boolean; failed?: boolean }) {
   const { can } = useSession()
   const { view: param } = useSearch({ from: '/team' })
   const navigate = useGo()
@@ -56,12 +57,12 @@ function Desk({ rows, zone, between, loading, failed }: { rows: readonly DeskRow
             { l: 'Person', w: 200, f: 0, card: 'primary' },
             { l: 'State', w: 190, f: 0, card: 'secondary' },
             { l: 'On order', card: 'secondary' },
-            { l: `Checkpoint (${zone})`, w: 160, f: 0, sort: false, card: 'secondary' },
-            { l: 'Today', w: 150, f: 0, card: 'hide' },
+            { l: `Checkpoint (${zone})`, w: 190, f: 0, sort: false, card: 'secondary' },
+            { l: 'Today', w: 150, f: 0, card: 'secondary' },
           ]}
           rows={shown.map((r) => {
             const person = opens ? r.personId : undefined
-            const order = r.on?.number
+            const order = r.on && mayOpen(r.on.number) ? r.on.number : undefined
             const open = person
               ? () => navigate({ to: '/people/$personId', params: { personId: person } })
               : order
@@ -70,7 +71,7 @@ function Desk({ rows, zone, between, loading, failed }: { rows: readonly DeskRow
             return {
               id: r.id,
               k: [...(r.look ? ['look'] : []), ...(r.working ? ['working'] : []), ...(r.away ? ['away'] : [])],
-              search: [r.name, order ?? '', r.on?.sub ?? ''].join(' '),
+              search: [r.name, r.on?.number ?? '', r.on?.sub ?? ''].join(' '),
               ...(open ? { onClick: open, label: person ? `Open ${r.name}` : `Open order ${order ?? ''}, ${r.name}` } : {}),
               c: [
                 { v: r.name, s: r.dept },
@@ -119,6 +120,7 @@ function ServerNow() {
     <Desk
       rows={serverDesk(people, names, at)}
       zone={zoneLabel()}
+      mayOpen={() => true}
       between={people.filter((p) => p.state === 'waiting').length}
       loading={desk.isPending}
       failed={desk.isError}
@@ -134,7 +136,11 @@ function SeedNow() {
   const loads = useDayLoads(people)
   const rows = useMemo(() => seedDesk(people, loads, now()), [people, loads])
   if (!people.length) return <Nobody>Team lists the people whose work you check, and you check nobody’s.</Nobody>
-  return <Desk rows={rows} zone={TZ} />
+  const mayOpen = (number: string) => {
+    const order = orderById(number)
+    return !!order && mayOpenOrder(me, orderAsEdited(order))
+  }
+  return <Desk rows={rows} zone={TZ} mayOpen={mayOpen} />
 }
 
 export function TeamNow() {

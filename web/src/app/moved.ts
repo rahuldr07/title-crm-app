@@ -43,7 +43,7 @@ const RULES = {
   },
   '/integ': () => section('integrations'),
   '/onboard': () => section('setup'),
-  '/assign': ({ search }: At): Target => ASSIGN[String(search.tab)] ?? { to: '/team' },
+  '/assign': ({ search }: At): Target => (typeof search.tab === 'string' && Object.hasOwn(ASSIGN, search.tab) && ASSIGN[search.tab]) || { to: '/team' },
   '/staff/$personId': ({ search, params }: At): Target => ({ to: '/people/$personId', params, search }),
   '/settings': (_: At, who: MenuWho): Target => section(sectionsFor(who)[0]?.id ?? 'appearance'),
 } as const satisfies Record<string, (at: At, who: MenuWho) => Target>

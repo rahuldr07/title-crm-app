@@ -34,7 +34,8 @@ function Load({ rows }: { rows: readonly LoadRow[] }) {
           <Kpi
             key={d.dept}
             title={d.dept}
-            value={loadText(d.load, d.target)}
+            value={<span className="whitespace-nowrap">{loadText(d.load, d.target)}</span>}
+            valueSize="var(--text-page)"
             detail={`${deptRoom(d)} · ${d.inn} of ${d.all} in`}
           />
         ))}
@@ -54,6 +55,7 @@ function Load({ rows }: { rows: readonly LoadRow[] }) {
         return (
           <section key={d.dept}>
             <SectionHead>{d.dept}</SectionHead>
+            {d.inn ? (
             <BarList
               label={`${d.dept}, load against target`}
               max={100}
@@ -64,7 +66,7 @@ function Load({ rows }: { rows: readonly LoadRow[] }) {
                   label: opens ? (
                     <Anchor
                       href={`/people/${r.id}`}
-                      className="text-primary underline"
+                      className="inline-flex min-h-11 items-center text-primary underline"
                       onClick={(e) => {
                         if (e.metaKey || e.ctrlKey || e.shiftKey) return
                         e.preventDefault()
@@ -81,6 +83,7 @@ function Load({ rows }: { rows: readonly LoadRow[] }) {
                   valueSub: personRoom(r),
                 }))}
             />
+            ) : null}
             {away.length ? <Note top={12}>Not in: {away.map((r) => `${r.name} (${(r.away ?? '').toLowerCase()})`).join(', ')}</Note> : null}
           </section>
         )

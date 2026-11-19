@@ -1,6 +1,5 @@
 import { useSearch } from '@tanstack/react-router'
 import { Chip } from '@/shared/ui/Chip'
-import { PageHead } from '@/shared/ui/PageHead'
 import { TabPanel, Tabs } from '@/shared/ui/Tabs'
 import { useGo } from '@/shared/hooks/useGo'
 import { RequireCap } from '@/shared/ui/RequireCap'
@@ -18,7 +17,7 @@ const TABS: AssignTab[] = ['Placed today', 'Rules', 'Levels']
 const isTab = (t?: string): t is AssignTab => !!t && (TABS as string[]).includes(t)
 
 function Assignment() {
-  const { tab: tabParam } = useSearch({ from: '/settings/$section' })
+  const { tab: tabParam } = useSearch({ strict: false })
   const navigate = useGo()
   const tab: AssignTab = isTab(tabParam) ? tabParam : 'Placed today'
   const setTab = (t: AssignTab) =>
@@ -34,16 +33,13 @@ function Assignment() {
 
   return (
     <>
-      <PageHead
-        title="Work rules"
-        sub={
-          <span className="inline-flex flex-wrap items-center gap-2">
-            <Chip kind="v">Placing as orders arrive</Chip>
-            {`${exc.length} need a person`}
-          </span>
-        }
-        tabs={<Tabs id="assign" tabs={['Placed today', 'Rules', ['Levels', gaps || null]]} value={tab} onChange={setTab} />}
-      />
+      <p className="m-0 mb-3 inline-flex flex-wrap items-center gap-2 text-13">
+        <Chip kind="v">Placing as orders arrive</Chip>
+        {`${exc.length} need a person`}
+      </p>
+      <div className="mb-4">
+        <Tabs id="assign" tabs={['Placed today', 'Rules', ['Levels', gaps || null]]} value={tab} onChange={setTab} />
+      </div>
 
       <TabPanel id="assign" index={TABS.indexOf(tab)}>
         {tab === 'Placed today' ? <LiveTab board={board} rules={rules} onTab={onTab} /> : null}
