@@ -406,7 +406,7 @@
   --state: color-mix(in srgb, var(--foreground) 8%, transparent);
   --state-strong: color-mix(in srgb, var(--foreground) 14%, transparent);
   --focus-ring-input: 0 0 0 3px var(--ring);
-  --scrollbar-thumb: var(--control);
+  --scrollbar-thumb: color-mix(in srgb, var(--foreground) 18%, var(--background));
   --selection: var(--accent-soft);
 
   --font-sans: "Google Sans Flex", "Google Sans Flex Fallback", ui-sans-serif, system-ui, sans-serif;

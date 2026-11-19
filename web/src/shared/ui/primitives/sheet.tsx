@@ -22,7 +22,7 @@ export function SheetContent({
   }
   return (
     <SheetPrimitive.Portal>
-      <SheetPrimitive.Overlay className="fixed inset-0 z-55 bg-(--overlay) data-[state=open]:animate-[tf-fade-in_220ms_var(--ease-out)]" />
+      <SheetPrimitive.Overlay className="fixed inset-0 z-55 bg-(--scrim) data-[state=open]:animate-[tf-fade-in_220ms_var(--ease-out)]" />
       <SheetPrimitive.Content
         aria-describedby={undefined}
         className="fixed inset-y-0 left-0 z-60 data-[state=open]:animate-[tf-drawer-in_220ms_var(--ease-out)]"
