@@ -24,3 +24,5 @@ export function Col({ label, children }: { label?: ReactNode; children: ReactNod
     </div>
   )
 }
+
+export const Narrow = ({ children }: { children: ReactNode }) => <div className="gal-narrow">{children}</div>

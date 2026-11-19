@@ -9,7 +9,8 @@ const CSP = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 
   .headers.flatMap((h) => h.headers)
   .find((h) => h.key === 'Content-Security-Policy').value
 
-const routes = [
+const ONLY = process.env.SMOKE_ROUTES
+const routes = ONLY ? ONLY.split(',') : [
   '/dash', '/orders', '/assign', '/attend', '/payroll', '/counties', '/linkcheck',
   '/reports', '/company', '/leads', '/billing', '/mywork', '/intake',
   '/commitment', '/leave', '/payslips', '/hiring', '/petty', '/integ', '/onboard',
@@ -87,7 +88,7 @@ for (const route of routes) {
   const browser = await chromium.launch(launchOptions)
   try {
     const context = await browser.newContext({ storageState })
-    await context.route(BASE + '/**', async (r) => {
+    if (!ONLY) await context.route(BASE + '/**', async (r) => {
       if (r.request().resourceType() !== 'document') return r.fallback()
       const response = await r.fetch()
       await r.fulfill({ response, headers: { ...response.headers(), 'content-security-policy': CSP } })
@@ -133,6 +134,14 @@ for (const route of routes) {
     await audit(page, route, '420px')
     const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
     if (sideways > 0) problems.push(`${route} 420px scrolls sideways by ${sideways}px`)
+    if (ONLY) {
+      const large = await page.evaluate(() => {
+        document.documentElement.dataset.text = 'large'
+        document.documentElement.dataset.density = 'compact'
+        return document.documentElement.scrollWidth - document.documentElement.clientWidth
+      })
+      if (large > 0) problems.push(`${route} 420px scrolls sideways by ${large}px with Large text and Compact density`)
+    }
     if (route === '/orders') {
       const stage = page.getByRole('main').getByRole('button', { name: /^Stage( ·|:)/ })
       if (!(await stage.count())) problems.push(`${route} 420px has no Stage button`)

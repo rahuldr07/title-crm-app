@@ -1,46 +1,74 @@
-import { useOrders } from '@/domain/orders/orders'
-import { fmtDT, money, TZ } from '@/shared/lib/format'
-import { Btn, LinkButton } from '@/shared/ui/Button'
+import { HUES } from '@/shared/lib/hue'
+import { MailButton } from '@/shared/ui/Anchor'
+import { Btn, IconButton, LinkButton, Press } from '@/shared/ui/Button'
+import { CopyButton } from '@/shared/ui/CopyButton'
+import { Glyph } from '@/shared/ui/IntentIcon'
 import { Col, Row, Section } from './Frame'
 
-const BRAND = [
-  ['Primary', '--primary'],
-  ['Accent', '--accent-soft'],
-  ['Page', '--background'],
-  ['Card', '--card'],
-  ['Surface', '--surface2'],
-  ['Field edge', '--control'],
-  ['Focus', '--ring'],
+const CARRIERS = [
+  ['Surfaces', ['--background', '--card', '--surface2', '--surface3', '--border', '--control']],
+  ['Ink', ['--foreground', '--ink2', '--placeholder']],
+  ['Accent', ['--primary', '--primary-foreground', '--accent-soft', '--accent-text', '--ring']],
 ] as const
 
-const MEANING = [
-  ['Success', '--success-text'],
-  ['Warning', '--warning-text'],
-  ['Danger', '--danger-text'],
-  ['Info', '--info-text'],
+const STATES = ['danger', 'warning', 'success', 'info'] as const
+
+const STEPS = [
+  ['--text-fig', '44 · figure', '90.1%'],
+  ['--text-title', '32 · title', 'Sign in to Title CRM'],
+  ['--text-page', '24 · page title', 'Orders'],
+  ['--text-xl', '20 · dialog title', 'Cancel order 4192254-2?'],
+  ['--text-lg', '18 · section', 'Past due, needs attention first'],
+  ['--text-base', '16 · body', 'The stages still to run need 10.8 h of work and the deadline passed 6 h ago.'],
+  ['--text-15', '15 · control', 'Cambria, PA'],
+  ['--text-sm', '14 · table', '118 Sara Ln, Johnstown'],
+  ['--text-13', '13 · meta', 'Received 08/02 5:30 PM ET · MGR × LIEN'],
+  ['--text-xs', '12 · label', 'Due (ET)'],
+] as const
+
+const WEIGHTS = [
+  ['--weight-regular', '400 regular'],
+  ['--weight-medium', '500 medium'],
+  ['--weight-semibold', '600 semibold'],
 ] as const
 
 const SHAPES = [
-  ['--radius-xs', '6 check'],
-  ['--radius-ctl', '12 control'],
-  ['--radius-card', '18 card'],
-  ['--radius-sheet', '24 sheet'],
-  ['--radius-dialog', '28 dialog'],
-  ['--radius-full', 'full chip'],
+  ['--radius-xs', 'xs · 6'],
+  ['--radius-ctl', 'ctl · 12'],
+  ['--radius-card', 'card · 18'],
+  ['--radius-sheet', 'sheet · 24'],
+  ['--radius-dialog', 'dialog · 28'],
+  ['--radius-full', 'full'],
 ] as const
 
 const DEPTH = [
-  ['--shadow-float', 'Float', 'Menu, popover'],
-  ['--shadow-modal', 'Modal', 'Dialog, toast'],
+  ['--shadow-float', 'Float', 'Menu, popover, toast'],
+  ['--shadow-modal', 'Modal', 'Dialog, sheet'],
 ] as const
 
-const Swatches = ({ items }: { items: readonly (readonly [string, string])[] }) => (
+const VARIANTS = ['primary', 'secondary', 'outline', 'ghost', 'destructive', 'danger', 'hero', 'inverse'] as const
+const SIZES = ['sm', 'md', 'lg'] as const
+
+const Swatches = ({ items }: { items: readonly string[] }) => (
   <div className="gal-sw-grid">
-    {items.map(([name, token]) => (
+    {items.map((token) => (
       <div className="gal-sw" key={token}>
         <i style={{ background: `var(${token})` }} />
-        <b>{name}</b>
         <code>{token}</code>
+      </div>
+    ))}
+  </div>
+)
+
+const Trios = ({ names, prefix }: { names: readonly string[]; prefix: string }) => (
+  <div className="gal-sw-grid">
+    {names.map((name) => (
+      <div className="gal-trio" key={name} style={{ background: `var(--${prefix}${name}-soft)`, color: `var(--${prefix}${name}-text)` }}>
+        <i style={{ background: `var(--${prefix}${name}-solid)` }} />
+        <code>
+          --{prefix}
+          {name}-*
+        </code>
       </div>
     ))}
   </div>
@@ -48,36 +76,46 @@ const Swatches = ({ items }: { items: readonly (readonly [string, string])[] }) 
 
 export function Colour() {
   return (
-    <Section id="colour" n="01" title="Colour" intro="Brand for action and selection, four tones for meaning, and status colours that belong to the company. Switch the theme above to check dark.">
-      <span className="gal-label">Brand and surfaces</span>
-      <Swatches items={BRAND} />
-      <span className="gal-label">Meaning</span>
-      <Swatches items={MEANING} />
+    <Section id="colour" n="01" title="Colour" intro="Every carrier by name. The accent is for the one primary action, selection, progress and links; the four states and the six hues only ever appear as a solid, soft and text trio, with a word.">
+      {CARRIERS.map(([label, items]) => (
+        <Col key={label} label={label}>
+          <Swatches items={items} />
+        </Col>
+      ))}
+      <Col label="States: solid, soft, text">
+        <Trios names={STATES} prefix="" />
+      </Col>
+      <Col label="Hues: solid, soft, text">
+        <Trios names={HUES} prefix="hue-" />
+      </Col>
     </Section>
   )
 }
 
 export function TypeScale() {
-  const order = useOrders()[0]
-  const sample = order ? `${order.id} · ${money(order.fee)} · ₹24,052 · ${fmtDT(order.due)}` : ''
-  const row = (spec: string, node: React.ReactNode) => (
-    <div className="gal-type">
-      <code>{spec}</code>
-      {node}
-    </div>
-  )
   return (
-    <Section id="type" n="02" title="Type" intro="Manrope for everything you read, IBM Plex Mono for anything you compare: money, counts, order numbers, dates and times.">
+    <Section id="type" n="02" title="Type" intro="Google Sans Flex for everything you read, Roboto Mono for anything you compare: money, counts, order numbers, dates and times. Ten steps, three weights.">
       <div>
-        {row('32 · display', <span style={{ font: 'var(--weight-semibold) var(--text-title)/1.1 var(--font-sans)', letterSpacing: 'var(--tracking-display)' }}>Sign-in headline</span>)}
-        {row('32 · metric', <span className="gal-mono" style={{ font: 'var(--weight-semibold) var(--text-title)/1.1 var(--font-sans)' }}>90.1%</span>)}
-        {row('24 · page title', <span style={{ font: 'var(--weight-semibold) var(--text-page)/1.2 var(--font-sans)' }}>Orders</span>)}
-        {row('18 · section', <span style={{ font: 'var(--weight-semibold) var(--text-lg)/1.3 var(--font-sans)' }}>Past due, needs attention first</span>)}
-        {row('16 · card title', <span style={{ font: 'var(--weight-semibold) var(--text-base)/1.3 var(--font-sans)' }}>Stage checkpoints</span>)}
-        {row('14 · body', <span>The stages still to run need 10.8h of work and the deadline passed 6h ago.</span>)}
-        {row('13 · secondary', <span className="gal-small">Received {order ? fmtDT(order.recv) : ''} {TZ} · {order?.cl} × {order?.pr}</span>)}
-        {row('12 · label, chip', <span className="gal-label">Due (ET)</span>)}
-        {row('14 · mono', <span className="gal-mono">{sample}</span>)}
+        {STEPS.map(([token, spec, text]) => (
+          <div className="gal-type" key={token}>
+            <code>
+              {spec}
+              <br />
+              {token}
+            </code>
+            <span style={{ fontSize: `var(${token})`, lineHeight: 1.2 }}>{text}</span>
+          </div>
+        ))}
+        {WEIGHTS.map(([token, spec]) => (
+          <div className="gal-type" key={token}>
+            <code>{spec}</code>
+            <span style={{ fontWeight: `var(${token})` }}>Finish the search and pass it on</span>
+          </div>
+        ))}
+        <div className="gal-type">
+          <code>mono</code>
+          <span className="gal-mono">4192254-2 · $1,285.09 · ₹24,052 · 08/03 6:00 PM ET</span>
+        </div>
       </div>
     </Section>
   )
@@ -85,7 +123,7 @@ export function TypeScale() {
 
 export function Shape() {
   return (
-    <Section id="shape" n="03" title="Shape and depth" intro="Radius grows with the size of the object; shadow says whether something sits on the page or floats above it." bare>
+    <Section id="shape" n="03" title="Shape and depth" intro="Radius grows with the size of the object. A line at rest; a shadow only on what floats or is modal." bare>
       <Row>
         {SHAPES.map(([r, name]) => (
           <div className="gal-col" key={r} style={{ justifyItems: 'center' }}>
@@ -100,6 +138,8 @@ export function Shape() {
             <b>{name}</b>
             <br />
             {use}
+            <br />
+            <code>{token}</code>
           </div>
         ))}
       </div>
@@ -107,30 +147,34 @@ export function Shape() {
   )
 }
 
+const Plus = () => (
+  <Glyph>
+    <path d="M8 3v10M3 8h10" />
+  </Glyph>
+)
+
 export function Buttons() {
   const why = 'Needs the server, which is not connected yet.'
   return (
-    <Section id="buttons" n="04" title="Buttons" intro="One primary action per area. The rest step down in weight.">
-      <Row>
-        <Btn>Finish Search</Btn>
-        <Btn variant="secondary">Assign all</Btn>
-        <Btn variant="outline">Open report</Btn>
-        <Btn variant="ghost">Cancel</Btn>
-        <Btn variant="destructive">Mark lost</Btn>
-        <LinkButton>Show 27 more</LinkButton>
-      </Row>
-      <Row>
-        <Btn size="lg">Create order</Btn>
-        <Btn>Default</Btn>
-        <Btn size="sm" variant="outline">
-          Small
-        </Btn>
-      </Row>
-      <div className="gal-g2">
-        <Col label="Busy">
-          <div>
+    <Section id="buttons" n="05" title="Buttons" intro="One primary action per area; the rest step down in weight. Destructive is the quiet red outline, danger the filled red a confirmed loss uses. Hero and inverse are old names that draw as primary and ghost.">
+      {SIZES.map((size) => (
+        <Row key={size}>
+          {VARIANTS.map((variant) => (
+            <Btn key={variant} variant={variant} size={size}>
+              {variant} {size}
+            </Btn>
+          ))}
+        </Row>
+      ))}
+      <div className="gal-g3">
+        <Col label="With an icon, and busy">
+          <Row>
+            <Btn>
+              <Plus />
+              New order
+            </Btn>
             <Btn busy>Approving payroll</Btn>
-          </div>
+          </Row>
         </Col>
         <Col label="Disabled, with the reason">
           <div>
@@ -138,6 +182,29 @@ export function Buttons() {
               Create the workspace
             </Btn>
           </div>
+        </Col>
+        <Col label="Icon button with its tooltip, and copy">
+          <Row>
+            <IconButton size="icon" label="Add a note">
+              <Plus />
+            </IconButton>
+            <IconButton size="icon" label="Add a charge" disabled why="The order is already invoiced.">
+              <Plus />
+            </IconButton>
+            <span className="gal-mono">4192254-2</span>
+            <CopyButton value="4192254-2" what="order number" />
+          </Row>
+        </Col>
+        <Col label="Link button, Press and a mail link">
+          <Row>
+            <LinkButton>Show 27 more</LinkButton>
+            <Press className="tf-btn tf-btn--outline" label="Try again">
+              Try again
+            </Press>
+            <MailButton href="mailto:ap@example.com" onClick={(e) => e.preventDefault()}>
+              Open in mail
+            </MailButton>
+          </Row>
         </Col>
       </div>
     </Section>

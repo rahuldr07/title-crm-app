@@ -1,5 +1,7 @@
 import { pickTheme, setAppearance, THEMES, useAppearance, useThemeId, type Appearance } from '@/shared/lib/appearance'
+import { Btn } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
+import { Chip, Status } from '@/shared/ui/Chip'
 import { Radio, Switch } from '@/shared/ui/Controls'
 import { Field } from '@/shared/ui/Form'
 import { List, ListItem } from '@/shared/ui/List'
@@ -13,8 +15,8 @@ const MODES = [
 const SWATCH = ['bg-background', 'bg-card', 'bg-primary'] as const
 
 const TEXT = [
-  ['normal', 'Normal', 'Fits the most on a screen.'],
-  ['large', 'Large', 'Everything grows together.'],
+  ['normal', 'Normal', '16 px. Fits the most on a screen.'],
+  ['large', 'Large', '18 px. Everything grows together.'],
 ] as const
 
 const DENSITY = [
@@ -109,6 +111,22 @@ export default function AppearancePage() {
       <SectionHead id="ap-density">Density</SectionHead>
       <Card padded>
         <Choices name="ap-density" options={DENSITY} value={appearance.density} onChange={(density) => setAppearance({ density })} />
+      </Card>
+      <SectionHead>Sample</SectionHead>
+      <Card padded>
+        <p className="m-0">Change a setting above and this sample, the menu and every page follow at once.</p>
+        <div className="my-4 flex flex-wrap items-center gap-2">
+          <Status code="search" />
+          <Chip>Draft</Chip>
+          <Chip kind="b">Never checked</Chip>
+          <Chip kind="v">Paid</Chip>
+          <Chip kind="r">Due today</Chip>
+          <Chip kind="d">Overdue</Chip>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Btn>Finish</Btn>
+          <Btn variant="outline">Pause</Btn>
+        </div>
       </Card>
     </>
   )

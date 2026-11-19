@@ -1,33 +1,107 @@
 import { useState } from 'react'
+import type { DeskPerson } from '@/domain/orders/desk.api'
+import { stageSummary } from '@/domain/orders/desk'
 import { wallNow } from '@/shared/lib/clock'
-import { TZ, hrs } from '@/shared/lib/format'
-import { Banner } from '@/shared/ui/Banner'
 import { Btn, LinkButton } from '@/shared/ui/Button'
 import { Card, CardBody, CardHead } from '@/shared/ui/Card'
-import { Due } from '@/shared/ui/Chip'
-import { DecideButtons } from '@/shared/ui/DecideButtons'
-import { KeyValues, Timeline } from '@/shared/ui/DetailList'
-import { ActionBar } from '@/shared/ui/Form'
-import { RowActions } from '@/shared/ui/RowActions'
-import { Seg } from '@/shared/ui/Tabs'
+import { Textarea } from '@/shared/ui/Controls'
+import { Timeline } from '@/shared/ui/DetailList'
+import { Kanban } from '@/shared/ui/Kanban'
 import { Track } from '@/shared/ui/Track'
 import { WorkControl, type WorkState } from '@/shared/ui/WorkButton'
-import { Col, Row, Section } from './Frame'
+import { StageTiles } from '@/shared/ui/WorkDesk'
+import { Col, Section } from './Frame'
 
-const SCALE = { '1': 'Critical', '2': 'Non critical', '3': 'MIS', '4': 'Average', '5': 'Good' } as const
-type Score = keyof typeof SCALE
-const SCORES = (Object.keys(SCALE) as Score[]).map((v) => [v, v, undefined, Number(v) <= 3 ? 'danger' : undefined] as const)
+interface Sample {
+  id: string
+  prop: string
+  status: string
+  with: string
+  state: string
+  due: number
+  waits?: string
+  why?: string
+}
 
-function ScoreRow({ label, ask, start }: { label: string; ask: string; start: Score | '' }) {
-  const [score, setScore] = useState<Score | ''>(start)
+const SAMPLE: Sample[] = [
+  { id: '4192254-2', prop: '118 Sara Ln, Johnstown', status: 'search', with: 'Sathya Moorthy', state: 'Working 42m', due: 15 },
+  { id: '4192260-1', prop: '9 Elm St, Altoona', status: 'typing', with: 'Pavan Kumar', state: 'Not started', due: -3 },
+  { id: '4192263-4', prop: '77 Ridge Rd, Ebensburg', status: 'docreq', with: 'Sathya Moorthy', state: 'Waiting 1d 4h', due: 20, waits: 'Doc Req', why: 'Deed book 412 page 88 cannot be read.' },
+  { id: '4192270-1', prop: '4 Mill Ct, Windber', status: 'docreq', with: 'Uma Sankar', state: 'Waiting 3h', due: 30, waits: 'Doc Req', why: 'Plat map missing from the package.' },
+  { id: '4192271-3', prop: '31 Oak Ave, Portage', status: 'hold', with: 'Pavan Kumar', state: 'Waiting 2d', due: 44, waits: 'Hold', why: 'Client asked us to stop until Friday.' },
+]
+
+
+const DESK: DeskPerson[] = [
+  ['Sathya Moorthy', 'working', 'search', 60],
+  ['Uma Sankar', 'working', 'search', -20],
+  ['JP Ramesh', 'working', 'search_qc', 45],
+  ['Pavan Kumar', 'idle', null, 0],
+  ['Damodaran M', 'working', 'typing_qc', 90],
+].map(([name, state, stage, mins], i) => ({
+  account_id: `a${i}`,
+  name: name as string,
+  department_ids: [stage ? 'x' : 'typing'],
+  state: state as DeskPerson['state'],
+  working: stage ? { order_id: `o${i}`, number: '4192254-2', address: '118 Sara Ln', stage: stage as string, since: wallNow().toISOString(), checkpoint_at: new Date(wallNow().getTime() + (mins as number) * 60000).toISOString() } : null,
+  last_action_at: null,
+  last_action: null,
+  to_do: 3,
+  behind: 0,
+  finished_today: 2,
+}))
+
+function Board() {
+  const [items, setItems] = useState(SAMPLE)
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-border py-3 first:border-t-0 first:pt-0">
-      <div className="min-w-0">
-        <b className="block">{label}</b>
-        <span className="text-13">{ask}</span>
-      </div>
-      <Seg label={label} options={SCORES} value={score} onChange={setScore} caption={score ? SCALE[score] : 'Not scored'} />
-    </div>
+    <Kanban
+      label="Orders board"
+      columns={[
+        { key: 'search', label: 'Search' },
+        { key: 'typing', label: 'Typing' },
+        { key: 'rts', label: 'RTS', empty: 'Nothing ready to send.' },
+        { key: 'docreq', label: 'Doc Req' },
+        { key: 'hold', label: 'Hold' },
+      ]}
+      lanes={[
+        { key: 'work', label: 'In work', columns: ['search', 'typing', 'rts'] },
+        { key: 'waiting', label: 'Waiting', tone: 'waiting', columns: ['docreq', 'hold'] },
+      ]}
+      items={items}
+      idOf={(o) => o.id}
+      columnOf={(o) => o.status}
+      nameOf={(o) => `order ${o.id}`}
+      renderCard={(o) => (
+        <>
+          <b className="tabular-nums">{o.id}</b>
+          <span>{o.prop}</span>
+          <span>{o.waits ? `${o.state} · ${o.why}` : `${o.with} · ${o.state}`}</span>
+        </>
+      )}
+      canMove={(o, to) => (to === 'rts' && o.status !== 'typing' ? `Order ${o.id} has not been typed yet, so it cannot be ready to send.` : null)}
+      onMove={(o, to) => {
+        const move = (why?: string) => setItems((all) => all.map((x) => (x.id === o.id ? { ...x, status: to, ...(why ? { waits: to === 'hold' ? 'Hold' : 'Doc Req', why, state: 'Waiting 0m' } : {}) } : x)))
+        if (to !== 'docreq' && to !== 'hold') return move()
+        return { ask: (close) => <Reason onCancel={close} onSend={move} /> }
+      }}
+    />
+  )
+}
+
+function Reason({ onCancel, onSend }: { onCancel: () => void; onSend: (why: string) => void }) {
+  const [why, setWhy] = useState('')
+  return (
+    <>
+      <Textarea label="What is it waiting for?" placeholder="What is it waiting for?" rows={2} value={why} onChange={(e) => setWhy(e.target.value)} />
+      <span className="flex flex-wrap gap-2">
+        <Btn size="sm" disabled={!why.trim()} why="Say what it is waiting for." onClick={() => onSend(why.trim())}>
+          Move to waiting
+        </Btn>
+        <Btn size="sm" variant="outline" onClick={onCancel}>
+          Cancel
+        </Btn>
+      </span>
+    </>
   )
 }
 
@@ -63,10 +137,9 @@ function Work() {
 
 export function OrderParts() {
   const [picked, setPicked] = useState('')
-  const [decided, setDecided] = useState('')
   return (
-    <Section id="order" n="18" title="Order page parts" intro="What the order page is built from: the stage rail, the work timer, the score input, the waiting band, the activity feed and the phone action bar.">
-      <span className="gal-label">Stage rail: holder, one line, reassign, waiting and the end</span>
+    <Section id="work" n="14" title="Work: track, board, timer and history" intro="Where an order is on its way to the client, the same orders as a board, the work timer with the next step beside it, and what happened when.">
+      <span className="gal-label">Stage track: done, now, to do, a holder, one line, reassign and the end</span>
       <Track
         label="Order progress"
         end="Sent"
@@ -78,6 +151,18 @@ export function OrderParts() {
           { label: 'RTS', state: 'todo', meta: 'Nobody yet', onPick: () => setPicked('RTS') },
         ]}
       />
+      <span className="gal-small" role="status">
+        {picked ? `Would open the person picker for ${picked}.` : 'A stage with a caret opens the person picker.'}
+      </span>
+      <span className="gal-label">Blocked with nobody on it, and waiting on someone else</span>
+      <Track
+        label="A blocked order"
+        steps={[
+          { label: 'Search', state: 'done', who: 'Sathya Moorthy' },
+          { label: 'Search QC', state: 'blocked', meta: 'Unassigned' },
+          { label: 'Typing', state: 'todo' },
+        ]}
+      />
       <Track
         label="A waiting order"
         end="Sent"
@@ -85,76 +170,20 @@ export function OrderParts() {
           { label: 'Search', state: 'blocked', tone: 'waiting', who: 'Sathya Moorthy', meta: 'Waiting · Doc Req' },
           { label: 'Search QC', state: 'todo', who: 'JP Ramesh' },
           { label: 'Typing', state: 'todo', who: 'Pavan Kumar' },
-          { label: 'Typing QC', state: 'todo', who: 'Damodaran M' },
-          { label: 'RTS', state: 'todo', who: 'Gowthami K' },
         ]}
       />
-      <span className="gal-small" role="status">
-        {picked ? `Would open the person picker for ${picked}.` : 'A stage with a caret opens the person picker.'}
-      </span>
 
-      <span className="gal-label">Work timer, with the next step beside it</span>
+      <span className="gal-label">Board in lanes: a card dropped on RTS too early is refused; one dropped on a waiting column asks why, in place</span>
+      <Board />
+      <Card>
+        <CardHead title="Where the work is" />
+        <StageTiles tiles={stageSummary(DESK, [{ id: 'typing', name: 'Typing' }], wallNow())} />
+      </Card>
+
+      <span className="gal-label">Work control: a timer working and paused, not started, refused, and the small button a queue row uses</span>
       <Work />
 
-      <span className="gal-label">Score input: press 1 to 5 while it has focus</span>
-      <div>
-        <ScoreRow label="Accuracy" ask="Do the typed values match the instrument?" start="5" />
-        <ScoreRow label="Completeness" ask="Is every required section present?" start="3" />
-        <ScoreRow label="Formatting" ask="Dates, names, money and recording references to the client format" start="" />
-      </div>
-
-      <span className="gal-label">Waiting band</span>
-      <Banner
-        tone="warning"
-        role="status"
-        title="Waiting on the client · Doc Req"
-        below={
-          <KeyValues
-            rows={[
-              ['Reason', 'Deed book 412 page 88 cannot be read. Asked the client for a clean copy.'],
-              ['Set by', 'Sathya Moorthy · 08/03 10:12 AM IST'],
-              ['Follow up', 'Tomorrow, 08/04'],
-              ['Comes back to', 'Search'],
-            ]}
-          />
-        }
-        action={
-          <>
-            <Btn size="sm">It is in: resume Search</Btn>
-            <Btn size="sm" variant="outline">
-              Change the follow-up
-            </Btn>
-          </>
-        }
-      >
-        The clock is paused. 14h 41m were left when it stopped.
-      </Banner>
-
-      <div className="gal-g2">
-        <Col label="Due in the head: both zones, and a paused clock">
-          <Row>
-            <Due at={hrs(15)} zone={TZ} both />
-            <Due at={hrs(15)} zone={TZ} both standing="paused" pausedAt={hrs(0.3)} />
-          </Row>
-        </Col>
-        <Col label="A menu in groups, each choice with its hint">
-          <Row>
-          <RowActions
-            name="order 4192254-2"
-            trigger={<Btn variant="outline">Move to…</Btn>}
-            actions={[
-              { group: 'Waiting', label: 'Doc Req', hint: 'A document is missing or cannot be read', onSelect: noop },
-              { group: 'Waiting', label: 'Clarification', hint: 'The order itself is unclear', onSelect: noop },
-              { group: 'Waiting', label: 'Fee Approval', refused: 'Add the charge first; it sends the order here.', onSelect: noop },
-              { group: 'Back', label: 'Search', hint: 'Sathya Moorthy gets it again', onSelect: noop },
-              { group: 'Close it', label: 'Cancel the order', danger: true, onSelect: noop },
-            ]}
-          />
-          </Row>
-        </Col>
-      </div>
-
-      <span className="gal-label">Activity: the dot says the kind, a note is quoted, an entry can carry its own action</span>
+      <span className="gal-label">Timeline: the dot says the kind, a note is quoted, an entry can carry its own action</span>
       <Timeline
         entries={[
           { id: 'w', kind: 'waiting', when: '08/03 10:12 AM IST', who: 'Sathya Moorthy moved it to Doc Req', what: 'Waiting on the client', quote: 'Deed book 412 page 88 cannot be read.' },
@@ -164,43 +193,6 @@ export function OrderParts() {
           { id: 'm', kind: 'move', when: '08/02 4:29 PM IST', who: 'Order received', what: 'MGR · LIEN · Standard', current: true },
         ]}
       />
-
-      <div className="gal-g2 items-start">
-        <Card collapsible defaultOpen={false}>
-          <CardHead title="Property and parties" />
-          <CardBody>
-            <KeyValues
-              rows={[
-                ['Address', '118 Sara Ln, Johnstown, PA 15902'],
-                ['County', 'Cambria, PA'],
-                ['Parcel', '58-014-212'],
-              ]}
-            />
-          </CardBody>
-        </Card>
-        <Card collapsible>
-          <CardHead title="Charges" actions={<Btn size="sm" variant="outline">Add a charge</Btn>} />
-          <CardBody>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <span>
-                <b className="block">Online access</b>
-                <span className="text-13">Landex · my own money · amount hidden</span>
-              </span>
-              <DecideButtons can why="" busy={false} noun="charge" rec="Online access" inline onSettled={noop} onDecide={(d) => Promise.resolve(setDecided(d)).then(() => null)} />
-            </div>
-            {decided ? <p className="m-0 mt-2 text-13">Decision sent: {decided}.</p> : null}
-          </CardBody>
-        </Card>
-      </div>
-
-      <span className="gal-label">Phone action bar: the one next step, above the bottom navigation</span>
-      <ActionBar>
-        <span className="grid text-13">
-          <b>Search · 42m</b>
-          <span>Since 10:12 AM IST</span>
-        </span>
-        <Btn>Finish &amp; pass on</Btn>
-      </ActionBar>
     </Section>
   )
 }

@@ -1,209 +1,165 @@
-import { useEffect, useState } from 'react'
-import { z } from 'zod/mini'
-import { PRODUCTS } from '@/data/catalog'
+import { useState } from 'react'
 import { ASSIGN_STAGES } from '@/data/org'
-import { statusName, useStatuses } from '@/domain/company/statuses'
 import { useStageName } from '@/domain/company/naming'
-import { deliveryOf, orderState } from '@/domain/orders/orderState'
+import { deliveryOf, isOpen, orderState } from '@/domain/orders/orderState'
 import { useOrders } from '@/domain/orders/orders'
 import { stageCounts } from '@/domain/orders/stageCounts'
 import { findPerson, useStaff, whoName } from '@/domain/people/roster'
-import { useZodForm } from '@/shared/hooks/useZodForm'
 import { TZ, money } from '@/shared/lib/format'
+import { DEFAULT_RANGE } from '@/shared/lib/range'
 import { Owners } from '@/shared/ui/Avatar'
+import { LinkButton } from '@/shared/ui/Button'
 import { Due, Status } from '@/shared/ui/Chip'
 import { Combobox } from '@/shared/ui/Combobox'
-import { Select } from '@/shared/ui/Controls'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
-import { KeyValues } from '@/shared/ui/DetailList'
-import { List, ListItem } from '@/shared/ui/List'
 import { FilterBar, StagePipeline } from '@/shared/ui/FilterBar'
-import { Field, Fields, Form } from '@/shared/ui/Form'
-import { PersonPicker } from '@/shared/ui/PersonPicker'
+import { RangeBar } from '@/shared/ui/RangeBar'
 import { RowActions } from '@/shared/ui/RowActions'
-import { QuickViews } from '@/shared/ui/QuickViews'
-import { Seg, Tabs } from '@/shared/ui/Tabs'
-import { Col, Row, Section } from './Frame'
-import { COUNTY_OPTIONS } from './seed'
-
-export function Tables() {
-  const stageName = useStageName()
-  const staff = useStaff()
-  const rows: DataRow[] = useOrders()
-    .filter((o) => !o.done)
-    .sort((a, b) => a.due.getTime() - b.due.getTime())
-    .slice(0, 5)
-    .map((o) => ({
-      id: o.id,
-      k: orderState(o),
-      label: `Order ${o.id}`,
-      c: [
-        { v: o.id, id: true, s: o.cl },
-        { v: o.pr },
-        { v: o.prop, s: [o.co, o.st].filter(Boolean).join(', ') },
-        { raw: <Status code={o.stt} />, sort: o.stt },
-        { raw: <Due at={o.due} sent={deliveryOf(o)} zone={TZ} />, sort: o.due.getTime() },
-        {
-          raw: (
-            <Owners
-              stages={ASSIGN_STAGES.map((s) => {
-                const id = o.a[s]
-                const person = findPerson(staff, id)
-                return { name: id ? whoName(id) : null, conflict: !!person?.conflict && (s === 'Typing' || s === 'Typing QC'), title: `${stageName(s)}: ${id ? whoName(id) : 'unassigned'}` }
-              })}
-            />
-          ),
-        },
-        { v: money(o.fee), mono: true, sort: o.fee },
-      ],
-    }))
-  const cols = [{ l: 'Order', w: 120, sort: true }, { l: 'Product', w: 95 }, { l: 'Property', w: 200, f: 1.4 }, { l: 'Stage', w: 120 }, { l: 'Due', w: 190, sort: true }, { l: `Stage owners, ${stageName('Search')} → ${stageName('RTS')}`, w: 190 }, { l: 'Fee', w: 90 }]
-  return (
-    <Section id="tables" n="09" title="Tables" intro="The workhorse. The header stays when you scroll, the first column stays when you swipe sideways, and the page itself never scrolls sideways.">
-      <DataTable noun="orders" min={860} cols={cols} rows={rows} emptyText="No orders match." search="Search orders" />
-    </Section>
-  )
-}
+import { Section } from './Frame'
+import { TableStates } from './TableStates'
 
 const uniq = (xs: string[]) => [...new Set(xs)].sort()
+const noop = () => undefined
 
-export function Filters() {
-  const orders = useOrders()
-  const statuses = useStatuses()
-  const [stages, setStages] = useState<string[]>(['search'])
-  const [clients, setClients] = useState<string[]>([])
+const SORTS = [
+  ['due', 'Due first'],
+  ['new', 'Newest first'],
+] as const
+
+function Chips() {
+  const orders = useOrders().filter(isOpen)
+  const [clients, setClients] = useState<string[]>(['MGR'])
   const [products, setProducts] = useState<string[]>([])
   const [q, setQ] = useState('')
-  const [view, setView] = useState<'mine' | 'team' | 'late'>('mine')
-  const [quick, setQuick] = useState('all')
-  const [tab, setTab] = useState('Details')
-  const fit = (o: (typeof orders)[number]) => (!clients.length || clients.includes(o.cl)) && (!products.length || products.includes(o.pr)) && (!q || `${o.id} ${o.prop} ${o.cl}`.toLowerCase().includes(q.toLowerCase()))
-  const counts = stageCounts(orders, fit)
-  const shown = orders.filter((o) => !o.done && fit(o) && (!stages.length || stages.includes(o.stt))).length
-  const open = orders.filter((o) => !o.done).length
-  const countOf = (key: 'cl' | 'pr', v: string) => String(orders.filter((o) => !o.done && o[key] === v).length)
-  const parts = [...(stages.length ? [`in ${stages.map((c) => statusName(c, statuses)).join(', ')}`] : []), ...(clients.length ? [`for ${clients.join(', ')}`] : []), ...(products.length ? [`${products.join(', ')} only`] : [])]
+  const [sort, setSort] = useState<'due' | 'new'>('due')
+  const shown = orders.filter((o) => (!clients.length || clients.includes(o.cl)) && (!products.length || products.includes(o.pr)) && (!q || `${o.id} ${o.prop}`.toLowerCase().includes(q.toLowerCase())))
+  const tags = [...clients.map((v) => ({ key: `c${v}`, label: `Client: ${v}`, onRemove: () => setClients(clients.filter((x) => x !== v)) })), ...products.map((v) => ({ key: `p${v}`, label: `Product: ${v}`, onRemove: () => setProducts(products.filter((x) => x !== v)) }))]
   const clear = () => {
-    setStages([])
     setClients([])
     setProducts([])
     setQ('')
   }
   return (
-    <Section id="filters" n="10" title="Filters" intro="One bar above every list. The pipeline picks stages in the order work flows, facets narrow the rest, and one sentence says what is on screen. Try it: the counts move with every filter.">
-      <FilterBar
-        label="Filters"
-        pipeline={<StagePipeline counts={counts} chosen={stages} onToggle={(c) => setStages(stages.includes(c) ? stages.filter((x) => x !== c) : [...stages, c])} onClear={() => setStages([])} />}
-        search={{ label: 'Order, address, county or client', value: q, onChange: setQ }}
+    <DataTable
+      noun="orders"
+      min={560}
+      paged={false}
+      cols={[{ l: 'Order', w: 150 }, { l: 'Property', f: 1 }, { l: 'Client', w: 110 }]}
+      rows={shown.slice(0, 4).map((o) => ({ id: o.id, c: [{ v: o.id, id: true }, { v: o.prop }, { v: o.cl }] }))}
+      emptyText="No orders match these filters."
+      emptyAction={<LinkButton onClick={clear}>Clear all</LinkButton>}
+      bar={(view) => (
+        <FilterBar
+          mode="chips"
+          label="Filter the orders"
+          search={{ label: 'Search order # or property', value: q, onChange: setQ }}
+          facets={
+            <>
+              <Combobox facet multi search label="Client" options={uniq(orders.map((o) => o.cl)).map((v) => ({ v, label: v }))} value={clients} onChange={setClients} />
+              <Combobox facet multi label="Product" options={uniq(orders.map((o) => o.pr)).map((v) => ({ v, label: v }))} value={products} onChange={setProducts} />
+            </>
+          }
+          sort={<Combobox label="Sort" options={SORTS} value={sort} onChange={setSort} />}
+          tags={tags}
+          summary={`Showing ${Math.min(shown.length, 4)} of ${orders.length}`}
+          onClear={tags.length || q ? clear : undefined}
+          onSave={noop}
+          view={view}
+        />
+      )}
+    />
+  )
+}
+
+export function Tables() {
+  const stageName = useStageName()
+  const staff = useStaff()
+  const orders = useOrders()
+  const [stages, setStages] = useState<string[]>([])
+  const [clients, setClients] = useState<string[]>(['MGR'])
+  const [products, setProducts] = useState<string[]>([])
+  const [counties, setCounties] = useState<string[]>([])
+  const [range, setRange] = useState(DEFAULT_RANGE)
+  const open = orders.filter(isOpen)
+  const fit = (o: (typeof orders)[number]) => (!clients.length || clients.includes(o.cl)) && (!products.length || products.includes(o.pr)) && (!counties.length || counties.includes(o.co))
+  const shown = open.filter((o) => fit(o) && (!stages.length || stages.includes(o.stt))).sort((a, b) => a.due.getTime() - b.due.getTime())
+  const facet = (label: string, key: 'cl' | 'pr' | 'co', value: string[], set: (v: string[]) => void) => (
+    <Combobox facet multi label={label} options={uniq(open.map((o) => o[key])).map((v) => ({ v, label: v, meta: String(open.filter((o) => o[key] === v).length) }))} value={value} onChange={set} />
+  )
+  const rows: DataRow[] = shown.map((o) => ({
+    id: o.id,
+    k: [orderState(o), o.stt],
+    label: `Order ${o.id}`,
+    onClick: noop,
+    c: [
+      { v: o.id, id: true, s: o.cl },
+      { v: o.pr },
+      { v: o.prop, s: [o.co, o.st].filter(Boolean).join(', ') },
+      { raw: <Status code={o.stt} />, sort: o.stt },
+      { raw: <Due at={o.due} sent={deliveryOf(o)} zone={TZ} bare />, sort: o.due.getTime() },
+      {
+        raw: (
+          <Owners
+            stages={ASSIGN_STAGES.map((s) => {
+              const id = o.a[s]
+              return { name: id ? whoName(id) : null, conflict: !!findPerson(staff, id)?.conflict && (s === 'Typing' || s === 'Typing QC'), title: `${stageName(s)}: ${id ? whoName(id) : 'unassigned'}` }
+            })}
+          />
+        ),
+      },
+      { v: money(o.fee), mono: true, sort: o.fee },
+      { raw: <RowActions name={`order ${o.id}`} actions={[{ label: 'Open', onSelect: noop }, { label: 'Reassign', hint: 'Opens the person picker', onSelect: noop }, { label: 'Cancel', refused: 'Only a lead can cancel an order.', danger: true, onSelect: noop }]} /> },
+    ],
+  }))
+  const count = (k: string) => rows.filter((r) => (r.k as string[]).includes(k)).length
+  const set = [...(stages.length ? [`in ${stages.join(', ')}`] : []), ...(clients.length ? [`for ${clients.join(', ')}`] : []), ...(products.length ? [`${products.join(', ')} only`] : []), ...(counties.length ? [`in ${counties.join(', ')}`] : [])]
+  return (
+    <Section id="tables" n="18" title="Tables" intro="One DataTable for every list: a quiet bar with search, quick views and filters, a header that stays, rows at the person's own density, and a page that never scrolls sideways. Tick a row for the bulk bar; narrow the window for the More columns cue.">
+      <DataTable
+        noun="orders"
+        min={1040}
+        cols={[{ l: 'Order', w: 130 }, { l: 'Product', w: 95 }, { l: 'Property', w: 200, f: 1.4 }, { l: 'Stage', w: 130 }, { l: `Due (${TZ})`, w: 170 }, { l: 'Stage owners', w: 170, sort: false }, { l: 'Fee', w: 100, num: true }, { l: '', w: 56, pin: 'end', sort: false }]}
+        rows={rows}
+        total={open.length}
+        search="Search orders"
+        features={{ select: true }}
+        pills={[
+          { key: 'all', label: 'All', count: rows.length },
+          { key: 'late', label: 'Past due', count: count('late'), urgent: true },
+          { key: 'soon', label: 'Due soon', count: count('soon') },
+          { key: 'hold', label: 'Waiting', count: count('hold') + count('docreq'), tone: 'waiting' },
+          { key: 'search', label: stageName('Search'), count: count('search') },
+          { key: 'typing', label: stageName('Typing'), count: count('typing') },
+        ]}
+        pipeline={<StagePipeline counts={stageCounts(orders, fit)} chosen={stages} onToggle={(c) => setStages(stages.includes(c) ? stages.filter((x) => x !== c) : [...stages, c])} onClear={() => setStages([])} />}
         facets={
           <>
-            <Combobox facet multi label="Client" options={uniq(orders.map((o) => o.cl)).map((v) => ({ v, label: v, meta: countOf('cl', v) }))} value={clients} onChange={setClients} />
-            <Combobox facet multi label="Product" options={uniq(orders.map((o) => o.pr)).map((v) => ({ v, label: v, meta: countOf('pr', v) }))} value={products} onChange={setProducts} />
+            {facet('Client', 'cl', clients, setClients)}
+            {facet('Product', 'pr', products, setProducts)}
+            {facet('County', 'co', counties, setCounties)}
           </>
         }
-        summary={`Showing ${shown} of ${open} open orders${parts.length ? ` ${parts.join(', ')}` : ''}`}
-        onClear={parts.length ? clear : undefined}
+        parts={set}
+        onClear={
+          set.length
+            ? () => {
+                setStages([])
+                setClients([])
+                setProducts([])
+                setCounties([])
+              }
+            : undefined
+        }
+        more={[{ label: 'Export', onSelect: noop }]}
+        footer={['Total', '', '', '', '', '', money(shown.reduce((n, o) => n + o.fee, 0)), '']}
+        below={<LinkButton>Show the delivered orders too</LinkButton>}
+        emptyText="No open orders. New ones appear here as they are taken in."
       />
-      <span className="gal-label">Views and record tabs</span>
-      <Seg
-        label="Saved views"
-        value={view}
-        onChange={setView}
-        options={[
-          ['mine', 'My queue', 12],
-          ['team', 'Team', 17],
-          ['late', 'Past due', 2, 'danger'],
-        ]}
-      />
-      <div className="flex flex-wrap gap-2">
-        <QuickViews views={[{ key: 'all', label: 'All', count: 76 }, { key: 'mine', label: 'Mine', count: 12 }, { key: 'late', label: 'Past due', count: 3, urgent: true }]} active={quick} onPick={setQuick} />
-      </div>
-      <Tabs tabs={['Details', 'Assignment', 'Quality', ['Documents', 3]]} value={tab} onChange={setTab} />
-    </Section>
-  )
-}
-
-const SHIFTS = [
-  ['day', 'Day, 6 AM to 3 PM IST'],
-  ['late', 'Late, 2 PM to 11 PM IST'],
-] as const
-
-export function Dropdowns() {
-  const staff = useStaff()
-  const [county, setCounty] = useState('Cambria, PA')
-  const [person, setPerson] = useState('')
-  const [products, setProducts] = useState<string[]>(['COS', 'TOS'])
-  const [rows, setRows] = useState('25')
-  const form = useZodForm(z.object({ shift: z.string().check(z.minLength(1, 'Pick a shift. It sets when this person’s day starts in IST.')) }), { shift: '' })
-  useEffect(() => {
-    void form.trigger()
-  }, [form])
-  const noop = () => undefined
-  return (
-    <Section id="dropdowns" n="11" title="Dropdowns, menus, popovers" intro="One listbox for every choice that needs more than a word: search, groups, a check on the chosen value, and a line of why when an option needs one. All of these work with the keyboard.">
-      <Fields>
-        <Field label="County" hint="Grouped by state, with search. It decides the recording conventions.">
-          <Combobox field search value={county} onChange={setCounty} options={COUNTY_OPTIONS} />
-        </Field>
-        <Field label="Give Search to" hint="Load against today's target. Anyone at target can still be picked, but it asks why.">
-          <PersonPicker label="Give Search to" people={staff} value={person} onChange={setPerson} stage="Search" clear="Nobody yet" />
-        </Field>
-        <Field label="Products this client orders">
-          <Combobox field multi value={products} onChange={setProducts} options={PRODUCTS.map((p) => ({ v: p.id, label: p.id, desc: p.n }))} />
-        </Field>
-        <Form form={form} onSubmit={noop} guard={false}>
-          <Field label="Shift" name="shift">
-            <Combobox field options={SHIFTS} />
-          </Field>
-        </Form>
-        <Field label="Role">
-          <Combobox field disabled why="Changing a role needs the people capability." value="staff" options={[['staff', 'Staff']]} />
-        </Field>
-        <Field label="Rows per page" hint="Short, plain lists only.">
-          <Select field value={rows} onChange={setRows} options={[['25', '25'], ['50', '50'], ['100', '100']]} />
-        </Field>
-      </Fields>
-      <Row>
-        <Col label="Row actions">
-          <RowActions name="Shelby, TN" actions={[{ label: 'Edit', onSelect: noop }, { label: 'Move up', refused: 'Shelby, TN is already first.', onSelect: noop }, { label: 'Remove', danger: true, onSelect: noop }]} />
-        </Col>
-        <Col label="Tooltip">
-          <span className="tf-tooltip" role="tooltip">
-            MGR × LIEN is 24h · received 08/02 5:30 PM ET
-          </span>
-        </Col>
-        <Col label="Popover">
-          <div className="tf-popover">
-            <b className="gal-small" style={{ display: "block", marginBottom: "var(--space-2)" }}>How your day is sized</b>
-            <KeyValues
-              rows={[
-                ['Target', <span className="gal-mono">19</span>],
-                ['Done', <span className="gal-mono">15</span>],
-                ['Room left', <span className="gal-mono">4</span>],
-              ]}
-            />
-          </div>
-        </Col>
-      </Row>
-    </Section>
-  )
-}
-
-export function Lists() {
-  return (
-    <Section id="lists" n="11b" title="Lists" intro="A short stack of rows: an icon, a title with one line under it, and something on the right. A row that goes somewhere is a button, with hover and focus.">
-      <Col label="Rows that open something">
-        <List>
-          <ListItem icon="⚑" title="2 orders past due" detail="The client is already owed an explanation" right="→" onClick={() => undefined} />
-          <ListItem icon="◷" title="3 leads need following up" detail="Flagged, or gone quiet on their own" right="→" onClick={() => undefined} />
-        </List>
-      </Col>
-      <Col label="Rows that only inform">
-        <List>
-          <ListItem title="Audit log" detail="Default 395 days, at least 90. Cleared automatically." />
-          <ListItem title="Exports" detail="Default 30 days, at least 7. Not cleared automatically yet." />
-        </List>
-      </Col>
+      <span className="gal-label">The bar in chips mode: every filter out, the set values as removable tags, a sort and Save as view</span>
+      <Chips />
+      <span className="gal-label">A date range above a report</span>
+      <RangeBar id="gal-range" value={range} onChange={setRange} note="sample history" />
+      <TableStates />
     </Section>
   )
 }
