@@ -30,8 +30,8 @@ export interface FeedEntry {
   id: string
   at: Date
   kind: FeedKind
-  who: string
-  what: string
+  who: string | null
+  text: string
   quote?: string
   noteId?: string
   charge?: { kind: string; payee: string | null; amount: string }
@@ -71,18 +71,18 @@ export function activityFeed(
         id: `e${i}`,
         at: e.at,
         kind: eventKind(e.what, waiting, e.detail),
-        who: SYSTEM.has(e.by) ? e.what : `${e.by} · ${e.what}`,
-        what: e.detail,
+        who: SYSTEM.has(e.by) ? null : e.by,
+        text: [e.what, e.detail].filter(Boolean).join(' · '),
       }),
     )
-  const said = notes.map((n): FeedEntry => ({ id: `n-${n.id}`, at: n.at, kind: 'note', who: `${n.by} added a note`, what: '', quote: n.text, noteId: n.id }))
+  const said = notes.map((n): FeedEntry => ({ id: `n-${n.id}`, at: n.at, kind: 'note', who: n.by, text: 'added a note', quote: n.text, noteId: n.id }))
   const charged = costs.map(
     (c): FeedEntry => ({
       id: `c-${c.id}`,
       at: c.at,
       kind: 'charge',
-      who: `${c.by} recorded a charge`,
-      what: [c.kind, c.payee, c.amount].filter(Boolean).join(' · '),
+      who: c.by,
+      text: `recorded a charge: ${[c.kind, c.payee, c.amount].filter(Boolean).join(' · ')}`,
       charge: { kind: c.kind, payee: c.payee, amount: c.amount },
     }),
   )

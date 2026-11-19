@@ -1,5 +1,5 @@
 import { Btn } from '@/shared/ui/Button'
-import { Card, CardHead } from '@/shared/ui/Card'
+import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Field, Fields, Form, FormActions, FormAlert } from '@/shared/ui/Form'
 import { Input, Textarea } from '@/shared/ui/Controls'
 import { Note } from '@/shared/ui/Layout'
@@ -115,7 +115,7 @@ export function ServerOrderEdit({ srv, order }: { srv: ServerOrder; order: strin
   }
 
   return (
-    <Card className="mb-4">
+    <Card>
       <CardHead
         title="Search details"
         actions={
@@ -124,7 +124,7 @@ export function ServerOrderEdit({ srv, order }: { srv: ServerOrder; order: strin
           </Btn>
         }
       />
-      <div className="p-4">
+      <CardBody>
         <Fields>
           <Field label="Client file number" as="text">
             <span className="inline-flex items-center gap-1 font-mono">
@@ -151,7 +151,7 @@ export function ServerOrderEdit({ srv, order }: { srv: ServerOrder; order: strin
             <span>{d?.instructions ?? 'None'}</span>
           </Field>
         </Fields>
-      </div>
+      </CardBody>
     </Card>
   )
 }

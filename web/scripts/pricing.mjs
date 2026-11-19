@@ -40,7 +40,7 @@ const signIn = async (email, reuse) => {
   return page
 }
 
-const CHARGES = '[data-charge], .tf-timeline__ev[data-kind="charge"]'
+const CHARGES = '[data-charge], .tf-feed > [data-kind="charge"]'
 
 const lookOn = (page, patterns) => async (where) => {
   const text = await page

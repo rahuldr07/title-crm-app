@@ -69,6 +69,7 @@ export function OrderCharges({ rows, total, fee, addOff, note, onAdd }: Props) {
             <b className="font-mono tabular-nums">{fee.sum}</b>
           </div>
         ) : null}
+        {note ? null : <p className="m-0 mt-3 text-13">Everyone on the order sees charges. Nobody has to approve them.</p>}
       </CardBody>
     </Card>
   )

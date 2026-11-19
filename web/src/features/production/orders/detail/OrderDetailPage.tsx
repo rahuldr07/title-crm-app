@@ -17,6 +17,7 @@ import { TZ, TZ2, fmtDT, toIst } from '@/shared/lib/format'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { curStageOf } from '@/domain/assignment/sla'
 import { useStageName } from '@/domain/company/naming'
+import { countyName } from '@/domain/counties/counties'
 import { nextInQueue, useQueue } from '@/domain/orders/dayLoad'
 import { checkpointClock } from '@/domain/orders/nextStep'
 import { mayCancel, mayReopen } from '@/domain/orders/orderMoves'
@@ -129,7 +130,6 @@ function OrderView({ base }: { base: Order }) {
     return refused
   }
 
-  const address = o.prop ? [o.prop, v.place].filter(Boolean).join(', ') : v.place
   const when = (at: Date) => `${fmtDT(at)} ${TZ}`
   const whenIst = (at: Date) => `${fmtDT(toIst(at))} ${TZ2}`
   const next = nextInQueue(queue, o.id)
@@ -142,16 +142,18 @@ function OrderView({ base }: { base: Order }) {
       <PageHead
         band
         parent={{ to: '/orders', label: 'Orders', search: lastOrdersView() }}
-        title={o.id}
-        copy="order number"
+        title={o.prop || o.id}
+        copy={o.prop ? 'address' : 'order number'}
         sub={
           <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
             <Status code={o.stt} />
-            <span className="inline-flex items-center gap-1">
-              {address}
-              {o.prop ? <CopyButton value={address} what="address" /> : null}
-            </span>
-            <span>{[o.cl, o.pr].filter(Boolean).join(' · ')}</span>
+            {o.prop ? (
+              <span className="inline-flex items-center gap-1 font-mono">
+                {o.id}
+                <CopyButton value={o.id} what="order number" />
+              </span>
+            ) : null}
+            <span>{[v.place, o.cl, o.pr].filter(Boolean).join(' · ')}</span>
           </span>
         }
         aside={<Due at={o.due} sent={deliveryOf(o)} standing={standingOf(o)} zone="ET" both pausedAt={real?.pausedIso ? etWall(real.pausedIso) : null} />}
@@ -160,41 +162,27 @@ function OrderView({ base }: { base: Order }) {
             Report
           </Btn>
         }
-        more={
-          real
+        more={[
+          { label: 'Add a charge', refused: v.charges.note ?? v.charges.addOff, onSelect: addCharge },
+          { label: `Open ${o.co ? countyName(o.co, o.st) : 'county'} links`, onSelect: () => void requestAnimationFrame(() => focusPart('links', true)) },
+          ...(real
             ? [
                 ...(mayReopen(real.code) ? [{ label: 'Reopen', refused: pending ? 'Another change is being saved.' : server.reopenOff, onSelect: server.openReopen }] : []),
                 ...(mayCancel(real.code, server.wireStatuses) ? [{ label: 'Cancel order', danger: true, refused: pending ? 'Another change is being saved.' : server.cancelOff, onSelect: server.openCancel }] : []),
               ]
-            : undefined
-        }
+            : []),
+        ]}
       />
       <Fault text={fault} />
-      <Card id="rail" bottom={24}>
-        <CardHead
-          title="Stages"
-          actions={
-            mayAssign && open ? (
-              <Btn size="sm" variant="outline" onClick={assignAll}>
-                Assign all
-              </Btn>
-            ) : null
-          }
-        />
-        <CardBody>
-          <Track label="Order progress" end="Sent" steps={rail} />
-        </CardBody>
-      </Card>
-      <div className="grid items-start gap-6 min-[1080px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
-        <div className="grid min-w-0 gap-6">
-          {passed?.order === o.id ? (
-            <PassedPanel
-              line={passed.line}
-              next={next?.id ?? null}
-              onNext={openNext}
-              onBack={() => navigate({ to: '/mywork' })}
-            />
-          ) : (
+      <div className="grid gap-6">
+        {passed?.order === o.id ? (
+          <PassedPanel
+            line={passed.line}
+            next={next?.id ?? null}
+            onNext={openNext}
+            onBack={() => navigate({ to: '/mywork' })}
+          />
+        ) : (
           <WorkPanel
             key={`${o.id}:${v.step.stage ?? ''}:${v.step.kind}`}
             o={o}
@@ -211,31 +199,49 @@ function OrderView({ base }: { base: Order }) {
             onReopen={server.openReopen}
             onPassed={(key) => setPassed({ order: o.id, line: passedLine(key) })}
           />
-          )}
-          <OrderActivity
-            {...v.feed}
-            when={when}
-            busy={pending}
-            postOff={v.noteOff}
-            onPost={postNote}
-            removable={(id) => !!real && v.feed.notes.some((n) => n.id === id && n.mine)}
-            onRemove={(id) => void pageWrites.removeNote(id).then(refuse)}
+        )}
+        <Card id="rail">
+          <CardHead
+            title="Stages"
+            actions={
+              mayAssign && open ? (
+                <Btn size="sm" variant="outline" onClick={assignAll}>
+                  Assign all
+                </Btn>
+              ) : null
+            }
           />
-        </div>
-        <div className="grid min-w-0 gap-6">
-          <OrderCharges
-            rows={v.charges.costs.map((c) => ({ ...c, when: when(c.at) }))}
-            total={v.charges.total}
-            fee={v.charges.fee}
-            note={v.charges.note}
-            addOff={v.charges.addOff}
-            onAdd={addCharge}
-          />
-          {real ? <ServerOrderEdit srv={real} order={o.id} /> : null}
-          <FactCard id="order" title="Order" rows={[...v.facts.order, ['Received', when(o.recv)]]} />
-          <FactCard id="parties" title="Property and parties" rows={v.facts.parties} />
-          <CountyLinks county={v.county} place={v.place} />
-          <FactCard id="turnaround" title="Turnaround" rows={[['Promise', v.facts.promise], ...srv.stages.map((s): [string, string] => [v.title(s.stage), s.status === 'finished' ? 'Done' : s.checkpoint ? `By ${checkpointClock(s.checkpoint)}` : '—'])]} />
+          <CardBody>
+            <Track label="Order progress" end="Sent" steps={rail} />
+          </CardBody>
+        </Card>
+        <div className="grid items-start gap-6 min-[1080px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
+          <div className="grid min-w-0 gap-6">
+            <OrderActivity
+              {...v.feed}
+              when={when}
+              busy={pending}
+              postOff={v.noteOff}
+              onPost={postNote}
+              removable={(id) => !!real && v.feed.notes.some((n) => n.id === id && n.mine)}
+              onRemove={(id) => void pageWrites.removeNote(id).then(refuse)}
+            />
+          </div>
+          <div className="grid min-w-0 gap-6">
+            <OrderCharges
+              rows={v.charges.costs.map((c) => ({ ...c, when: when(c.at) }))}
+              total={v.charges.total}
+              fee={v.charges.fee}
+              note={v.charges.note}
+              addOff={v.charges.addOff}
+              onAdd={addCharge}
+            />
+            {real ? <ServerOrderEdit srv={real} order={o.id} /> : null}
+            <FactCard id="order" title="Order" rows={[...v.facts.order, ['Received', when(o.recv)]]} />
+            <FactCard id="parties" title="Property and parties" rows={v.facts.parties} />
+            <CountyLinks county={v.county} place={v.place} />
+            <FactCard id="turnaround" title="Turnaround" rows={[['Promise', v.facts.promise], ...srv.stages.map((s): [string, string] => [v.title(s.stage), s.status === 'finished' ? 'Done' : s.checkpoint ? `By ${checkpointClock(s.checkpoint)}` : '—'])]} />
+          </div>
         </div>
       </div>
       <div aria-hidden className="h-20 min-[640px]:hidden" />

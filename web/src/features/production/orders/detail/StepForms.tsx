@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Btn } from '@/shared/ui/Button'
+import { Card } from '@/shared/ui/Card'
 import { Input, Textarea } from '@/shared/ui/Controls'
 import { Seg } from '@/shared/ui/Tabs'
 import { blockedBy } from '@/shared/lib/buttonProps'
@@ -43,7 +44,7 @@ export function ReasonForm({
   const [on, setOn] = useState<WaitingOn | ''>(ask.waitingOn ?? '')
   const shown = ask.optional ? `${label}, optional` : label
   return (
-    <div className="grid gap-3 rounded-ctl border border-border p-4">
+    <Card outline padded className="grid gap-3">
       <Textarea label={shown} rows={2} autoFocus placeholder={shown} value={reason} onChange={(e) => setReason(e.target.value)} />
       {ask.waitingOn !== undefined ? (
         <div className="grid gap-1.5">
@@ -59,7 +60,7 @@ export function ReasonForm({
           Not now
         </Btn>
       </div>
-    </div>
+    </Card>
   )
 }
 

@@ -34,18 +34,18 @@ describe('activityFeed', () => {
 
   it('a charge entry carries its kind, payee and amount', () => {
     const [charge] = activityFeed(events, notes, costs, 'charges', WAITING)
-    expect(charge).toMatchObject({ kind: 'charge', who: 'Sathya Moorthy recorded a charge', charge: { kind: 'County copy fee', payee: 'Cambria County Recorder', amount: '$4.50' } })
-    expect(charge?.what).toBe('County copy fee · Cambria County Recorder · $4.50')
+    expect(charge).toMatchObject({ kind: 'charge', who: 'Sathya Moorthy', charge: { kind: 'County copy fee', payee: 'Cambria County Recorder', amount: '$4.50' } })
+    expect(charge?.text).toBe('recorded a charge: County copy fee · Cambria County Recorder · $4.50')
   })
 
   it('leaves the payee out of the line when there is none', () => {
     const [charge] = activityFeed([], [], [{ ...costs[0]!, payee: null }], 'all', WAITING)
-    expect(charge?.what).toBe('County copy fee · $4.50')
+    expect(charge?.text).toBe('recorded a charge: County copy fee · $4.50')
   })
 
   it('a note is quoted with its author', () => {
     const [note] = activityFeed(events, notes, costs, 'notes', WAITING)
-    expect(note).toMatchObject({ kind: 'note', who: 'Sathya Moorthy added a note', quote: 'Two parcels share this address.', noteId: 'n1' })
+    expect(note).toMatchObject({ kind: 'note', who: 'Sathya Moorthy', text: 'added a note', quote: 'Two parcels share this address.', noteId: 'n1' })
   })
 
   it('filters to notes, moves, charges and waiting', () => {

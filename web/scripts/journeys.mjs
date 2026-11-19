@@ -106,7 +106,7 @@ const staff = async () => {
     'the order shows no $ outside its charges',
     async () =>
       !(await page.evaluate(() => {
-        const hidden = [...document.querySelectorAll('[data-charge], .tf-timeline__ev[data-kind="charge"]')]
+        const hidden = [...document.querySelectorAll('[data-charge], .tf-feed > [data-kind="charge"]')]
         hidden.forEach((el) => el.setAttribute('hidden', ''))
         const text = document.body.innerText
         hidden.forEach((el) => el.removeAttribute('hidden'))
@@ -408,9 +408,9 @@ const admin = async () => {
   await expect('a valid order saves and opens', async () => /^\/orders\/\d+-\d+$/.test(new URL(page.url()).pathname))
   const number = new URL(page.url()).pathname.split('/').pop()
   await expect(
-    'under its number, with the address it was given',
+    'under the address it was given, with its number',
     async () =>
-      (await page.getByRole('heading', { level: 1 }).innerText()) === number && (await page.getByRole('main').innerText()).includes('12 Journey St, Johnstown'),
+      (await page.getByRole('heading', { level: 1 }).innerText()).includes('12 Journey St') && (await page.getByRole('main').innerText()).includes(number),
   )
   await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Orders', exact: true }).click()
   await page.getByRole('main').getByRole('searchbox').first().fill(number)
