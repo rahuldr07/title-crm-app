@@ -16,7 +16,7 @@ import { AGE_BUCKETS, type AgeBucket } from '@/domain/invoices/aging'
 import { NO_FILTER, STATUS_LABEL, actionsFor, cellOf, filterInvoices, groupUnbilled, invoiceName, statusCounts, sumMoney, toCents, type InvoiceFilter } from '@/domain/invoices/invoices.map'
 import type { WireInvoice, WireMatrix, WireUnbilled } from '@/domain/invoices/invoices.api'
 import { Note } from '@/shared/ui/Layout'
-import { plural, serverMonthLabel, type ServerAgeRow } from './billingSteps'
+import { plural, serverMonthLabel, type ServerAgeRow } from './billingMonth'
 
 export const day = (iso: string | null): string => (iso ? fmtUsDate(usDay(iso)) : '—')
 

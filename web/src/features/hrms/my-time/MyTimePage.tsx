@@ -23,7 +23,7 @@ import { MonthCard } from './MonthCard'
 import { MyRequests } from './MyRequests'
 import { ServerMyTime } from './ServerMyTime'
 import { TimeSide } from './TimeSide'
-import { leaveRequestId, seedRequests, type MyRequest } from './myRequests'
+import { leaveRequestId, seedRequests, type MyRequest } from './requestRows'
 import { askKind, punchView } from './myTime'
 
 export default function MyTimePage() {

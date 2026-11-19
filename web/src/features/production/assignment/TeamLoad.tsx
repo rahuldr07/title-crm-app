@@ -13,7 +13,7 @@ import { Card } from '@/shared/ui/Card'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { Note } from '@/shared/ui/Layout'
 import { SectionHead } from '@/shared/ui/PageHead'
-import { deptLoad, deptRoom, loadSegs, loadText, personRoom, seedLoad, serverLoad, type LoadRow } from './teamLoad'
+import { deptLoad, deptRoom, loadSegs, loadText, personRoom, seedLoad, serverLoad, type LoadRow } from './loadRows'
 
 function Load({ rows }: { rows: readonly LoadRow[] }) {
   const { can } = useSession()

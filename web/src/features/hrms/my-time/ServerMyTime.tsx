@@ -24,7 +24,7 @@ import { MyRequests } from './MyRequests'
 import { ServerLeaveLeft } from './ServerLeaveLeft'
 import { ServerMyMonth } from './ServerMyMonth'
 import { useServerAskFor } from './ServerAskFor'
-import type { MyRequest } from './myRequests'
+import type { MyRequest } from './requestRows'
 import { askKind } from './myTime'
 import { serverRequests } from './serverRequests'
 

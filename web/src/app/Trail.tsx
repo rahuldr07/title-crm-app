@@ -8,7 +8,7 @@ import { leadById } from '@/domain/leads/leads'
 import { useLoanOwners } from '@/domain/loans/loanOwners'
 import { useGo } from '@/shared/hooks/useGo'
 import { Anchor } from '@/shared/ui/Anchor'
-import { trailOf } from './trail'
+import { trailOf } from './crumbs'
 import { hostAt, partsFor } from './parts'
 import { sectionsFor } from './settings'
 

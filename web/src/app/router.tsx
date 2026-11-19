@@ -14,7 +14,7 @@ import { safeNext } from '@/shared/lib/nextPath'
 import { LookContext } from '@/shared/ui/look'
 import { hosted } from './Hosted'
 import { moved } from './Moved'
-import { MOVED_PATHS } from './moved'
+import { MOVED_PATHS } from './redirects'
 import type { HostPath, Load } from './parts'
 
 const rootRoute = createRootRoute({

@@ -6,7 +6,7 @@ import { List, ListItem } from '@/shared/ui/List'
 import { Held } from '@/shared/ui/Held'
 import { LinkButton } from '@/shared/ui/Button'
 import { Steps } from '@/shared/ui/Steps'
-import { billingSteps, monthAfter, STEP_COPY, stepText, type BillingFacts, type BillStep } from './billingSteps'
+import { billingSteps, monthAfter, STEP_COPY, stepText, type BillingFacts, type BillStep } from './billingMonth'
 
 export interface BillRow { key: string; title: ReactNode; detail: ReactNode; amount: string; action?: ReactNode }
 

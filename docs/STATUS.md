@@ -139,7 +139,7 @@ is live.
   `/approvals`, `/time`, `/orders/inbox`, `/clients/prospects/…`, `/settings/$section` …); an
   address that merges several of today's screens is a host (`HOSTS` in `src/app/parts.ts`,
   `?part=` picks the part, a Section switch shows when a person sees more than one), and every old
-  address still opens and redirects through one table (`src/app/moved.ts`), with its query kept.
+  address still opens and redirects through one table (`src/app/redirects.ts`), with its query kept.
   The shell is restyled: the top bar holds Search, the IST and ET clocks, the bell and a 44 px
   account button, its height one token (`--topbar-height`, 72 px, 60 at 820 px and below); the
   trail moved to the top of the page; the account menu has six entries; at 820 px and below

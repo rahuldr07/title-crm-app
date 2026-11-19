@@ -8,7 +8,7 @@ import type { WireLoan } from '@/domain/loans/loans.api'
 import { KIND_LABEL, STATUS_LABEL, money } from '@/domain/loans/loans.map'
 import { dayLabel } from '@/shared/lib/ist'
 import type { RequestStatus } from '@/shared/ui/RequestCard'
-import { leaveRequestId, type MyRequest } from './myRequests'
+import { leaveRequestId, type MyRequest } from './requestRows'
 
 type Row = Omit<MyRequest, 'withdraw'> & { leave?: WireRequest }
 

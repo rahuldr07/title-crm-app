@@ -6,7 +6,7 @@ import { Card } from '@/shared/ui/Card'
 import { SectionHead } from '@/shared/ui/PageHead'
 import { RequestCard } from '@/shared/ui/RequestCard'
 import { ShowAll } from '@/shared/ui/ShowAll'
-import type { MyRequest } from './myRequests'
+import type { MyRequest } from './requestRows'
 
 export function MyRequests({ rows }: { rows: readonly MyRequest[] }) {
   const [order, setOrder] = useState(() => rows.map((r) => r.id))
