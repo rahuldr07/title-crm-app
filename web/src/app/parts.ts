@@ -22,7 +22,7 @@ export const HOSTS: Readonly<Record<HostPath, { label: string; parts: readonly P
     label: 'Clients',
     parts: [
       part('list', 'Clients', () => import('@/features/business/clients/ClientsPage'), (w) => w.has('pricing')),
-      part('prospects', 'Prospects', () => import('@/features/business/leads/LeadsPage'), (w) => w.has('pricing') && (!w.server || w.has('leads.view'))),
+      part('prospects', 'Prospects', () => import('@/features/business/clients/LeadsPage'), (w) => w.has('pricing') && (!w.server || w.has('leads.view'))),
     ],
   },
   '/payroll': {

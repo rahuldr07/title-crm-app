@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { invoicesNow } from '@/domain/invoices/invoices'
 import { currentClients } from '@/domain/company/clients'
 import { statusPills, toBillRows } from '@/features/business/invoicing/invoiceView'
-import { codeOf } from '@/features/business/leads/detail/leadDetail'
-import { agoText } from '@/features/business/leads/leadAgo'
+import { codeOf } from '@/features/business/clients/detail/leadDetail'
+import { agoText } from '@/features/business/clients/leadAgo'
 
 describe('the To bill list', () => {
   it('puts the clients that can be invoiced now first, each with its oldest delivery waiting', () => {

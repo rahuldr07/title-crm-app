@@ -101,8 +101,8 @@ const routeTree = rootRoute.addChildren([
     component: page(() => import('@/features/production/commitment/CommitmentReportPage'), 'classic'),
   }),
 
-  screen('/leads/new', () => import('@/features/business/leads/NewLeadPage')),
-  screen('/clients/prospects/$leadId', () => import('@/features/business/leads/detail/LeadDetailPage')),
+  screen('/leads/new', () => import('@/features/business/clients/NewLeadPage')),
+  screen('/clients/prospects/$leadId', () => import('@/features/business/clients/detail/LeadDetailPage')),
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/billing',
