@@ -43,7 +43,7 @@ function People() {
   const { openModal, closeModal, toast } = useUi()
   const staff = useStaff()
   const loads = useDayLoads(staff)
-  useLedger()
+  const ledger = useLedger()
   const server = useStaffBook().server
   const writes = useStaffWrites()
   const pending = useStaffWritesPending()
@@ -52,7 +52,7 @@ function People() {
   const [dept, setDept] = useState('')
   const [query, setQuery] = useState('')
 
-  const rows = useMemo(() => peopleRows(staff, now(), loads), [staff, loads])
+  const rows = useMemo(() => peopleRows(staff, now(), loads, ledger), [staff, loads, ledger])
   const shownViews = PEOPLE_VIEWS.filter(([k]) => !server || SERVER_VIEWS.includes(k))
   const view = shownViews.some(([k]) => k === viewOf(asked)) ? viewOf(asked) : 'active'
   const setView = (next: string) => go({ to: '/people', search: next === 'active' ? {} : { view: next }, replace: true })
@@ -187,7 +187,6 @@ function People() {
         facets={depts.length > 1 ? <Combobox facet label="Department" options={depts.map((d) => [d, d] as const)} value={dept} onChange={setDept} /> : undefined}
         parts={dept ? [`in ${dept}`] : []}
         onClear={dept ? () => setDept('') : undefined}
-        more={[{ label: 'Export the list', onSelect: exportList }]}
         cols={[
           { l: 'Name', w: 260, f: 1.4, card: 'primary' },
           { l: 'Department', w: 160, card: 'secondary' },

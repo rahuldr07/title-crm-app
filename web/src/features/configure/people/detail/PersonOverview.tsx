@@ -38,6 +38,7 @@ function Box({ title, aside, children }: { title: string; aside?: ReactNode; chi
 export function PersonOverview({
   person,
   isMe,
+  personal,
   levelsApi,
   onOpenLevel,
   onRole,
@@ -45,6 +46,7 @@ export function PersonOverview({
 }: {
   person: Person
   isMe: boolean
+  personal: boolean
   levelsApi: ReturnType<typeof useLevels>
   onOpenLevel: ((levelId: string) => void) | undefined
   onRole: (() => void) | undefined
@@ -52,7 +54,7 @@ export function PersonOverview({
 }) {
   const stageName = useStageName()
   const server = useStaffBook().server
-  const emergency = emergencyView(person, true)
+  const emergency = emergencyView(person, personal)
   const second = server ? null : heldRoles(person).second
   const lead = server ? null : managerOf(person)
   const sh = shiftOf(person)
@@ -63,7 +65,7 @@ export function PersonOverview({
       'Role',
       <span className="inline-flex flex-wrap items-center gap-2">
         {roleName(person.r)}
-        {onRole ? <LinkButton onClick={onRole}>see what it allows</LinkButton> : null}
+        {onRole ? <LinkButton className="pointer-coarse:min-h-11 max-sm:min-h-11" onClick={onRole}>see what it allows</LinkButton> : null}
       </span>,
     ],
     ['Shift', server && !person.shift ? '' : `${sh.n} · ${shiftHours(sh)}`],
@@ -75,7 +77,7 @@ export function PersonOverview({
   ])
 
   const contact = filled([
-    ...contactRows(person, true)
+    ...contactRows(person, personal)
       .filter(([k]) => k !== 'Email')
       .map(([k, v]): [string, ReactNode] => [
         k,
@@ -125,7 +127,7 @@ export function PersonOverview({
             <ul className="grid gap-1">
               {links.map((l) => (
                 <li key={l.label}>
-                  <LinkButton onClick={l.go}>{l.label}</LinkButton>
+                  <LinkButton className="pointer-coarse:min-h-11 max-sm:min-h-11" onClick={l.go}>{l.label}</LinkButton>
                 </li>
               ))}
             </ul>

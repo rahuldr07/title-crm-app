@@ -1,5 +1,5 @@
 import type { Person } from '@/data/types'
-import { liveRow } from '@/domain/attendance/month'
+import { monthSoFar } from '@/domain/attendance/month'
 import { currentLedger } from '@/domain/attendance/timeclock'
 import { currentTimeRules } from '@/domain/attendance/timeRules'
 import { ist } from '@/domain/attendance/workingDay'
@@ -10,7 +10,7 @@ import { leaveBalance } from '@/domain/leave/balance'
 import { currentLeaveTypes } from '@/domain/leave/leaveStore'
 import { currentOvertime } from '@/domain/payroll/overtime'
 import { addDays, dayDate, istClock, zoneLabel } from '@/shared/lib/ist'
-import { fmtDate, iso, monthLabel, parseUsDate, r2 } from '@/shared/lib/format'
+import { fmtDate, iso, parseUsDate, r2 } from '@/shared/lib/format'
 
 export interface PersonTime {
   figures: { title: string; value: string; detail?: string }[]
@@ -22,13 +22,14 @@ const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
 const daysText = (n: number) => `${r2(n)} day${n === 1 ? '' : 's'}`
 
+const overtimeText = (mins: number) => (mins ? minutesText(mins) : 'None')
+
 const sameMonth = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth()
 
 const late = (n: number, grace: number) => ({ title: 'Late marks this month', value: String(n), detail: `Counted after the ${grace} min grace` })
 
 export function seedPersonTime(person: Person, at: Date): PersonTime {
-  const mn = monthLabel(at)
-  const row = liveRow(person, mn)
+  const row = monthSoFar(person, at)
   const ledger = currentLedger()
   const marks = ledger.late.filter((x) => x.who === person.id && !x.waived && sameMonth(x.d, at))
   const ot = currentOvertime().filter((o) => o.who === person.id && o.st === 'approved' && sameMonth(parseUsDate(o.d), at))
@@ -48,9 +49,9 @@ export function seedPersonTime(person: Person, at: Date): PersonTime {
   const counted = currentLeaveTypes().filter((t) => t.annual > 0 || t.k === 'co')
   return {
     figures: [
-      { title: 'Days worked this month', value: row ? `${row.present} of ${row.working}` : '—', detail: row?.lop ? `${daysText(row.lop)} unpaid` : 'No unpaid days' },
+      { title: 'Days worked this month', value: `${row.present} of ${row.working}`, detail: row.lop ? `${daysText(row.lop)} unpaid` : 'No unpaid days' },
       late(marks.length, currentTimeRules().lateGraceMins),
-      { title: 'Overtime approved this month', value: minutesText(ot.reduce((a, o) => a + o.mins, 0)) },
+      { title: 'Overtime approved this month', value: overtimeText(ot.reduce((a, o) => a + o.mins, 0)) },
       { title: 'Leave taken this year', value: daysText(taken) },
     ],
     week,
@@ -93,7 +94,7 @@ export function serverPersonTime(personId: string, f: ServerTimeFacts): PersonTi
     figures: [
       { title: 'Days worked this month', value: `${worked} of ${rostered}`, detail: absent ? `${daysText(absent)} absent` : 'No absences' },
       f.grace === null ? { title: 'Late marks this month', value: String(f.lates) } : late(f.lates, f.grace),
-      { title: 'Overtime approved this month', value: minutesText(ot.reduce((a, o) => a + o.minutes, 0)) },
+      { title: 'Overtime approved this month', value: overtimeText(ot.reduce((a, o) => a + o.minutes, 0)) },
       { title: 'Leave taken this year', value: daysText(r2(taken)) },
     ],
     week,

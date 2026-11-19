@@ -7,25 +7,16 @@ import type { DayLoad } from '@/domain/orders/dayLoad'
 import { STAFF_CAPABILITY } from '@/domain/auth/permissions'
 import { ASK_ADMIN, capWords } from '@/domain/auth/capWords'
 
-export type CheckKind = 'all' | 'defect' | 'clean' | 'gave'
+export type CheckKind = 'all' | 'defect'
 
 export const CHECK_TITLE: Record<CheckKind, string> = {
   all: 'Every check on their work',
   defect: 'Scored 3 or below',
-  clean: 'Nothing raised',
-  gave: 'Checks they carried out',
 }
 
 export const maskTail = (v: string | undefined) => (v ? `•••• ${v.replace(/\s/g, '').slice(-4)}` : '')
 
-export const checksOf = (kind: CheckKind, rated: QcEntry[], given: QcEntry[]): QcEntry[] =>
-  kind === 'gave'
-    ? given
-    : kind === 'defect'
-      ? rated.filter((x) => x.defect)
-      : kind === 'clean'
-        ? rated.filter((x) => x.score >= 5)
-        : rated
+export const checksOf = (kind: CheckKind, rated: QcEntry[]): QcEntry[] => (kind === 'defect' ? rated.filter((x) => x.defect) : rated)
 
 export interface PersonAccess {
   personal: boolean
@@ -86,9 +77,16 @@ const OWN: Record<string, Standing> = {
 
 export const ownStanding = (sd: Standing): Standing => OWN[sd[0]] ?? sd
 
-export function recordGaps(person: Person): { have: number; of: number; missing: string[] } {
+export function recordGaps(person: Person): { have: number; of: number; missing: string[]; invalid: string[] } {
   const steps = recordSteps(person)
-  return { have: steps.filter((x) => x.done).length, of: steps.length, missing: steps.filter((x) => !x.done).map((x) => x.label) }
+  const typed = (k: string) => (k === 'bank' ? !!person.bank?.acct : k === 'pan' || k === 'uan' || k === 'aadhaar' ? !!person[k].trim() : false)
+  const open = steps.filter((x) => !x.done)
+  return {
+    have: steps.length - open.length,
+    of: steps.length,
+    missing: open.filter((x) => !typed(x.k)).map((x) => x.label),
+    invalid: open.filter((x) => typed(x.k)).map((x) => x.label),
+  }
 }
 
 export const offFloor = (person: Pick<Person, 'dep' | 'cap'>): boolean => !person.dep.length && !person.cap

@@ -43,22 +43,22 @@ export const viewOf = (asked: string | undefined): PeopleView => PEOPLE_VIEWS.fi
 
 const STATE_WORD: Record<'in' | 'break' | 'off', string> = { in: 'Checked in', break: 'On a break', off: 'Checked out' }
 
-const stateOf = (p: Person): State => {
-  const m = currentLedger().marks[p.id]
+const stateOf = (p: Person, ledger: ReturnType<typeof currentLedger>): State => {
+  const m = ledger.marks[p.id]
   if (!m?.in) return undefined
   if (m.out) return 'off'
   return m.breakOut && !m.breakIn ? 'break' : 'in'
 }
 
-function seedRow(p: Person, at: Date): Pick<PeopleRow, 'state' | 'stateWord' | 'disabled'> {
+function seedRow(p: Person, at: Date, ledger: ReturnType<typeof currentLedger>): Pick<PeopleRow, 'state' | 'stateWord' | 'disabled'> {
   if (p.active === false) return { state: undefined, stateWord: 'Disabled', disabled: true }
-  const state = stateOf(p)
+  const state = stateOf(p, ledger)
   return { state, stateWord: state ? STATE_WORD[state] : labelOf(AVAIL, availOn(p, at))[0], disabled: false }
 }
 
 const AWAY = new Set(['leave', 'shift'].map((k) => labelOf(AVAIL, k)[0]))
 
-export function peopleRows(staff: readonly Person[], at: Date, loads: DayLoads): PeopleRow[] {
+export function peopleRows(staff: readonly Person[], at: Date, loads: DayLoads, ledger: ReturnType<typeof currentLedger> = currentLedger()): PeopleRow[] {
   return staff.map((p) => {
     const sh = shiftOf(p)
     return {
@@ -69,7 +69,7 @@ export function peopleRows(staff: readonly Person[], at: Date, loads: DayLoads):
       role: roleName(p.r),
       shift: p.srv ? (p.shift ? sh.n : '—') : `${sh.n} · ${sh.from}–${sh.to}`,
       load: p.cap ? `${loadOf(loads, p.id)} of ${p.cap}` : null,
-      ...(p.srv ? { state: undefined, stateWord: statusText(p), disabled: lifecycleOf(p) === 'left' } : seedRow(p, at)),
+      ...(p.srv ? { state: undefined, stateWord: statusText(p), disabled: lifecycleOf(p) === 'left' } : seedRow(p, at, ledger)),
     }
   })
 }

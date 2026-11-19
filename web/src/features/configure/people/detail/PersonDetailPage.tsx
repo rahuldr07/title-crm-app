@@ -63,18 +63,21 @@ function PersonDetail({ personId }: { personId: string }) {
   const range = resolveRange(DEFAULT_RANGE)
   const stageWork = useStageWork(range)
 
+  const shown = menuFor(whoOf(me)).flatMap((g) => g.t.map((t) => t.to))
+  const parent = shown.includes('/people') ? { to: '/people', label: 'People' } : shown.includes('/team') ? { to: '/team', label: 'Team' } : undefined
+
   if (!person) {
-    return <NotFoundRecord what="person" backTo="/people" backLabel="People" />
+    const back = parent ?? { to: '/team', label: 'Team' }
+    return <NotFoundRecord what="person" backTo={back.to} backLabel={back.label} />
   }
 
   const log = qcLog.data ?? []
   const access = personAccess(me.id, person.id, can)
   const tabs = tabsFor(access)
-  const tab = tabs.find((x) => x === asked) ?? tabs[0]
+  const tab = tabs.find((x) => x === asked) ?? (access.edit ? 'Overview' : tabs[0])
   const withheld = access.performance ? null : PERFORMANCE_WITHHELD
 
   const rated = withheld ? [] : log.filter((x) => x.onName === person.n && inRange(x.d, range))
-  const given = withheld ? [] : log.filter((x) => x.byName === person.n && inRange(x.d, range))
   const teamRows = log.filter((x) => inRange(x.d, range))
 
   const work = dayLoadOf(person, orders)
@@ -99,15 +102,12 @@ function PersonDetail({ personId }: { personId: string }) {
     })
 
   const openChecks = (kind: CheckKind) => {
-    const set = checksOf(kind, rated, given)
+    const set = checksOf(kind, rated)
     openModal({
       title: `${person.n} — ${CHECK_TITLE[kind].toLowerCase()} · ${set.length}`,
-      body: <ChecksModal kind={kind} set={set} rangeLabel={range.label} />,
+      body: <ChecksModal set={set} rangeLabel={range.label} />,
     })
   }
-
-  const shown = menuFor(whoOf(me)).flatMap((g) => g.t.map((t) => t.to))
-  const parent = shown.includes('/people') ? { to: '/people', label: 'People' } : shown.includes('/team') ? { to: '/team', label: 'Team' } : undefined
 
   const head = (
     <PageHead
@@ -142,6 +142,7 @@ function PersonDetail({ personId }: { personId: string }) {
             <PersonOverview
               person={person}
               isMe={isMe}
+              personal={access.personal}
               levelsApi={levelsApi}
               onOpenLevel={
                 mayVisit(me, 'assign')

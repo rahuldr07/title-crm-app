@@ -2,7 +2,7 @@ import { HOLIDAYS } from '@/data/people'
 import { ABSENCES } from '@/data/absences'
 import { currentLeave } from '@/domain/leave/leaveStore'
 import { currentLedger } from './timeclock'
-import { MONTHS, iso, midnight, usDate } from '@/shared/lib/format'
+import { MONTHS, iso, midnight, parseUsDate, usDate } from '@/shared/lib/format'
 import type { Attendance, Leave, Person, Regularisation } from '@/data/types'
 
 export type MonthRow = Attendance[string][string]
@@ -60,6 +60,30 @@ export function leaveDays(l: Pick<Leave, 'from' | 'to' | 'type' | 'half' | 'over
       return { d, paid: each - u, unpaid: u }
     })
     .reverse()
+}
+
+export function monthSoFar(p: Pick<Person, 'id' | 'doj'>, at: Date): { present: number; working: number; lop: number } {
+  const start = new Date(at.getFullYear(), at.getMonth(), 1)
+  const joined = p.doj ? parseUsDate(p.doj) : null
+  const working = daysFrom(start, at).filter((d) => !restDay(d) && (!joined || Number.isNaN(joined.getTime()) || d >= joined)).length
+  const from = iso(start)
+  const through = iso(midnight(at))
+  const within = (d: Date) => iso(d) >= from && iso(d) <= through
+  const away = new Set<string>()
+  let paidLeave = 0
+  let lop = 0
+  for (const l of currentLeave()) {
+    if (l.who !== p.id || l.st !== 'approved') continue
+    for (const x of leaveDays(l)) {
+      if (!within(x.d)) continue
+      away.add(iso(x.d))
+      paidLeave += x.paid
+      lop += x.unpaid
+    }
+  }
+  const worked = new Set(currentLedger().corrections.filter((c) => c.who === p.id && c.st === 'approved').map((c) => iso(c.d)))
+  lop += ABSENCES.filter((a) => a.who === p.id && within(a.d) && !away.has(iso(a.d)) && !worked.has(iso(a.d))).length
+  return { present: Math.max(0, working - paidLeave - lop), working, lop }
 }
 
 export function liveRow(

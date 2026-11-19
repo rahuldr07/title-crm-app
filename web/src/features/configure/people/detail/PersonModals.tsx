@@ -4,7 +4,6 @@ import { List, ListItem } from '@/shared/ui/List'
 import { fmtDate, fmtHour } from '@/shared/lib/format'
 import type { DayLoad } from '@/domain/orders/dayLoad'
 import type { QcEntry } from '@/data/quality'
-import type { CheckKind } from './personDetail'
 import { Note } from '@/shared/ui/Layout'
 
 function ModalNote({ children }: { children: ReactNode }) {
@@ -44,7 +43,7 @@ export function StagesModal({ items, cap }: { items: DayLoad['items']; cap: numb
   )
 }
 
-export function ChecksModal({ kind, set, rangeLabel }: { kind: CheckKind; set: QcEntry[]; rangeLabel: string }) {
+export function ChecksModal({ set, rangeLabel }: { set: QcEntry[]; rangeLabel: string }) {
   const stageName = useStageName()
   return (
     <>
@@ -59,9 +58,7 @@ export function ChecksModal({ kind, set, rangeLabel }: { kind: CheckKind; set: Q
                 </span>
               }
               title={`${x.order} · ${stageName(x.stage)}`}
-              detail={`${fmtDate(x.d)} · ${
-                kind === 'gave' ? `on ${x.onName}` : `checked by ${x.byName}`
-              }${x.note ? ` — ${x.note}` : ''}`}
+              detail={`${fmtDate(x.d)} · checked by ${x.byName}${x.note ? ` — ${x.note}` : ''}`}
               right={<span className="font-mono tabular-nums">{x.score}</span>}
             />
           ))}
@@ -72,9 +69,7 @@ export function ChecksModal({ kind, set, rangeLabel }: { kind: CheckKind; set: Q
         </Note>
       )}
       <ModalNote>
-        {kind === 'gave'
-          ? 'What someone raises on others is as much a part of their record as what is raised on them — a checker who never finds anything is not necessarily a good checker.'
-          : 'About a third of finished work is never rated, so these counts are a sample rather than a census. Read the reasons before the average.'}
+        About a third of finished work is never rated, so these counts are a sample rather than a census. Read the reasons before the average.
       </ModalNote>
     </>
   )

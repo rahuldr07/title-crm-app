@@ -4,16 +4,26 @@ import type { Person } from '@/data/types'
 import { recordGaps } from './personDetail'
 
 export function PersonRecord({ person }: { person: Person }) {
-  const { have, of, missing } = recordGaps(person)
+  const { have, of, missing, invalid } = recordGaps(person)
   return (
     <Card>
       <CardHead title="Record" />
       <CardBody>
-        <Meter value={have} max={of} tone={missing.length ? 'warn' : 'ok'} />
+        <Meter value={have} max={of} tone={missing.length || invalid.length ? 'warn' : 'ok'} />
         <p className="mt-3 text-13">
-          {missing.length ? (
+          {missing.length || invalid.length ? (
             <>
-              {have} of {of} details are in. Missing: <b>{missing.join(', ')}</b>.
+              {have} of {of} details are in.
+              {missing.length ? (
+                <>
+                  {' '}Missing: <b>{missing.join(', ')}</b>.
+                </>
+              ) : null}
+              {invalid.length ? (
+                <>
+                  {' '}Not valid: <b>{invalid.join(', ')}</b>.
+                </>
+              ) : null}
             </>
           ) : (
             `All ${of} details are in.`

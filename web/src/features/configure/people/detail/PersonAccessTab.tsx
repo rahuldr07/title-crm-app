@@ -121,7 +121,7 @@ export function PersonAccessTab({
           <Note top={12}>
             {onRoles ? (
               <>
-                From the role: change it under <LinkButton onClick={onRoles}>Company → Roles</LinkButton>.
+                From the role: change it under <LinkButton className="pointer-coarse:min-h-11 max-sm:min-h-11" onClick={onRoles}>Company → Roles</LinkButton>.
               </>
             ) : (
               'From the role: a company admin changes it under Company → Roles.'
