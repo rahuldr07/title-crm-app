@@ -13,7 +13,7 @@ import { KeyValues } from '@/shared/ui/DetailList'
 import { LinkPill } from '@/shared/ui/LinkPill'
 import { EmbedHead, PageHead, SecHead, SectionHead } from '@/shared/ui/PageHead'
 import { QuickViews } from '@/shared/ui/QuickViews'
-import { Loading, Skeleton, SkeletonLines, SkeletonText, SkeletonValue } from '@/shared/ui/Skeleton'
+import { Loading, Skeleton, SkeletonLines, SkeletonPage, SkeletonText, SkeletonValue } from '@/shared/ui/Skeleton'
 import { TabPanel, Tabs } from '@/shared/ui/Tabs'
 import { Seg } from '@/shared/ui/Seg'
 import { Zone } from '@/shared/ui/Zone'
@@ -239,6 +239,7 @@ export function Messages() {
           </div>
           <SkeletonLines lines={3} />
         </Loading>
+        <SkeletonPage shape="detail" />
         <DataTable noun="orders" min={600} cols={[{ l: 'Order', w: 140 }, { l: 'County', f: 1 }, { l: 'Status', w: 120 }]} rows={[]} loading emptyText="No orders match." />
       </Col>
     </Section>

@@ -27,15 +27,17 @@ export const cellBody = (x: Cell) => (
   </>
 )
 
+const BAR = ['w-3/5', 'w-2/5', 'w-1/2', 'w-1/3']
+
 export function SkeletonRows({ lead, ids }: { lead: number; ids: string[] }) {
-  return Array.from({ length: 6 }, (_, r) => (
+  return Array.from({ length: 8 }, (_, r) => (
     <tr key={r}>
       {Array.from({ length: lead }, (_, n) => (
         <td key={`lead${n}`} />
       ))}
       {ids.map((id, n) => (
         <td key={id}>
-          <SkeletonText className={n === 0 ? 'w-3/5' : 'w-2/5'} />
+          <SkeletonText className={BAR[(r + n) % BAR.length]} />
         </td>
       ))}
     </tr>

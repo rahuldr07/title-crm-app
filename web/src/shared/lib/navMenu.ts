@@ -37,3 +37,22 @@ export function itemAt(pathname: string): NavItem | undefined {
     .filter((t) => pathname === t.to || pathname.startsWith(`${t.to}/`))
     .sort((a, b) => b.to.length - a.to.length)[0]
 }
+
+export type PageShape = 'list' | 'detail' | 'dashboard' | 'settings'
+
+const SHAPE: Record<string, PageShape> = {
+  dash: 'dashboard',
+  mywork: 'dashboard',
+  myperf: 'dashboard',
+  team: 'dashboard',
+  time: 'dashboard',
+  settings: 'settings',
+}
+
+const DETAIL = new Set(['orders', 'people', 'clients', 'leads', 'billing'])
+
+export function shapeAt(pathname: string): PageShape {
+  const [top = '', second] = pathname.split('/').filter(Boolean)
+  if (DETAIL.has(top) && second && second !== 'new') return 'detail'
+  return SHAPE[top] ?? 'list'
+}

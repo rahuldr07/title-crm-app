@@ -911,17 +911,6 @@ body {
   }
 }
 
-.boot {
-  min-height: 100vh;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 14px;
-  font-size: var(--text-sm);
-  color: var(--foreground);
-  animation: tf-fade-in 0.2s 0.3s both;
-}
-
 .pair {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 500px), 1fr));

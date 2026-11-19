@@ -10,6 +10,7 @@ import { roleName } from '@/domain/auth/permissions'
 import { PageHead } from '@/shared/ui/PageHead'
 import { SettingsHead, SettingsLayout } from '@/shared/ui/SettingsLayout'
 import { Loading, SkeletonLines } from '@/shared/ui/Skeleton'
+import { Card } from '@/shared/ui/Card'
 import { NotFound } from './NotFound'
 import { SECTIONS, companyTab, groupsOf, onPath, sectionOf, sectionsFor } from './settings'
 
@@ -17,7 +18,9 @@ const SCREENS: Record<string, ComponentType> = Object.fromEntries(SECTIONS.map((
 
 const pending = (
   <Loading>
-    <SkeletonLines lines={8} className="h-64" />
+    <Card padded>
+      <SkeletonLines lines={6} className="h-48" />
+    </Card>
   </Loading>
 )
 
@@ -47,7 +50,7 @@ export default function SettingsPage() {
     return (
       <>
         <PageHead title="Settings" />
-        <div className="grid gap-6">
+        <div className="grid gap-(--stack)">
           <SettingsHead title={closed.label} sub={closed.sub} />
           <Refusal cap={closed.lacks(who) ?? ''} what={`open ${closed.label}`} who={`The ${roleName(me.r)} role does not include it. Ask a company admin for access if you need it.`} />
         </div>
@@ -83,7 +86,7 @@ export default function SettingsPage() {
           {body}
         </SettingsLayout>
       ) : (
-        <div className="grid gap-6">{body}</div>
+        <div className="grid gap-(--stack)">{body}</div>
       )}
     </>
   )

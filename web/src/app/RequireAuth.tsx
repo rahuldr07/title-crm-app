@@ -2,10 +2,41 @@ import { useEffect, type ReactNode } from 'react'
 import { useRouterState } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { Skeleton } from '@/shared/ui/Skeleton'
+import { Skeleton, SkeletonPage } from '@/shared/ui/Skeleton'
 import { safeNext } from '@/shared/lib/nextPath'
 
 const PUBLIC = new Set(['/platform', '/signin', '/invite', '/reset-password', '/recover', '/forgot-password'])
+
+function SkeletonShell() {
+  return (
+    <>
+      <span role="status" className="sr-only">
+        Opening your workspace…
+      </span>
+      <div aria-hidden="true" className="tf-app">
+        <div className="tf-sidebar tf-sidebar--rail max-[820px]:hidden">
+          <div className="tf-sidebar__brand">
+            <Skeleton className="size-7.5 rounded-(--radius-ctl)" />
+            <Skeleton className="h-4 w-24" />
+          </div>
+          {Array.from({ length: 8 }, (_, i) => (
+            <Skeleton key={i} className="h-(--nav-h) rounded-full" />
+          ))}
+        </div>
+        <div className="tf-main">
+          <div className="tf-topbar">
+            <Skeleton className="h-(--ctl-h) w-full max-w-160 rounded-full" />
+          </div>
+          <div className="tf-column">
+            <div className="tf-content">
+              <SkeletonPage shape="list" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
+  )
+}
 
 export function RequireAuth({ children }: { children: ReactNode }) {
   const { authState } = useSession()
@@ -20,14 +51,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
     }
   }, [authState, isPublic, pathname, search, navigate])
 
-  if (authState === 'loading') {
-    return (
-      <div className="boot" role="status" aria-live="polite">
-        <Skeleton className="h-3 w-45 rounded-xs" />
-        Opening your workspace…
-      </div>
-    )
-  }
+  if (authState === 'loading') return <SkeletonShell />
 
   if (authState === 'anonymous' && !isPublic) return null
 
