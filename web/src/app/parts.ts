@@ -78,6 +78,8 @@ export const HOSTS: Readonly<Record<HostPath, { label: string; parts: readonly P
   },
 }
 
+export const hostAt = (to: string): HostPath | undefined => (to === '/settings' ? '/settings/$section' : to in HOSTS ? (to as HostPath) : undefined)
+
 export const partsFor = (host: HostPath, who: MenuWho): Part[] => HOSTS[host].parts.filter((p) => p.show(who))
 
 export function partOf(host: HostPath, who: MenuWho, asked: string | undefined): Part | undefined {

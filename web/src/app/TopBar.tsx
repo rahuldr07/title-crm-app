@@ -21,6 +21,9 @@ import { Icon } from './navIcons'
 import { useBell } from './useBell'
 import { onApple } from './paletteKey'
 import { trailOf, type Crumb } from './trail'
+import { hostAt, partsFor } from './parts'
+import { whoOf } from '@/domain/auth/menu'
+import { loanOwner } from '@/domain/loans/loanStore'
 
 const Notices = lazy(() => import('./Notices'))
 
@@ -83,11 +86,15 @@ export function TopBar({
 
   const roster = routeNeeds('people')
   const crumbs = trailOf(pathname, {
-    may: (route) => mayVisit(me, route),
+    may: (to) => {
+      const host = hostAt(to)
+      return mayVisit(me, to) && (!host || partsFor(host, whoOf(me)).length > 0)
+    },
     name: (id) => personById(id)?.n,
     mine: (id) => id === me.id,
     lead: (id) => leadById(id)?.co,
     staffParent: !roster || can(roster),
+    loan: loanOwner,
     role: (id) => companyStore.get().roles.find((r) => r.id === id)?.n,
   })
   const shown = drawer.offCanvas ? crumbs.slice(-1) : crumbs.length > 1 ? crumbs : []

@@ -5,7 +5,8 @@ import { useGo } from '@/shared/hooks/useGo'
 import { useTitlePart } from '@/shared/hooks/useTitlePart'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { COMPANY_NAME } from '@/data/brand'
-import { can as capabilityOf, mayVisit } from '@/domain/auth/permissions'
+import { mayVisit } from '@/domain/auth/permissions'
+import { homeOf, whoOf } from '@/domain/auth/menu'
 import { fetchAccount } from '@/domain/auth/auth.api'
 import { capabilitiesFor, landingFor } from '@/domain/auth/serverCaps'
 import { DEMO_IDENTITY } from '@/shared/lib/demo'
@@ -64,7 +65,7 @@ export default function SignIn() {
     const person = personById(personId)
     const wanted = next?.split('/').filter(Boolean)[0]
     if (next && wanted && mayVisit(person, wanted)) return next
-    return capabilityOf(person, 'all') ? '/dash' : '/mywork'
+    return homeOf(whoOf(person))
   }
 
   const signedIn = async () => {

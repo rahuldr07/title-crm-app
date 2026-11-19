@@ -1,3 +1,4 @@
+import { accountWho, homeOf } from './menu'
 import { visitable } from './permissions'
 
 const DERIVED: Readonly<Record<string, readonly string[]>> = {
@@ -36,5 +37,5 @@ export const routeOf = (path: string): string => path.split(/[?#]/)[0]?.split('/
 export function landingFor(capabilities: readonly string[], next: string | undefined): string {
   const wanted = next ? routeOf(next) : ''
   if (next && wanted && visitable((k) => capabilities.includes(k), wanted)) return next
-  return capabilities.includes('all') ? '/dash' : '/mywork'
+  return homeOf(accountWho((k) => capabilities.includes(k)))
 }

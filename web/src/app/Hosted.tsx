@@ -32,6 +32,7 @@ export function hosted(host: HostPath): () => ReactNode {
     const part = partOf(host, who, key)
     if (settings && part && part.key !== key) return <Navigate to="/settings/$section" params={{ section: part.key }} replace />
     const open = part ?? refusedPart(host, key)
+    if (settings && !part && open?.key !== key) return <Navigate to="/settings/appearance" replace />
     if (!open) return <NotFound />
     const pick = (next: string) =>
       settings

@@ -94,7 +94,7 @@ export function Sidebar({
                   onClick={() => {
                     switchTenant(t.id)
                     closeModal()
-                    go('/dash')
+                    go('/')
                   }}
                 />
               ),

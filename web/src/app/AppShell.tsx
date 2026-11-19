@@ -14,6 +14,7 @@ import { TenantScope } from './TenantScope'
 import { focusablesIn } from '@/shared/ui/focusTrap'
 import { useDrawer } from './useDrawer'
 import { itemAt } from '@/shared/lib/navMenu'
+import { loanOwner } from '@/domain/loans/loanStore'
 import { Anchor } from '@/shared/ui/Anchor'
 import { useTitlePart } from '@/shared/hooks/useTitlePart'
 import { log, setLogContext } from '@/shared/lib/log'
@@ -104,8 +105,10 @@ const LINK_ROUTES = new Set(['/platform', '/invite', '/reset-password', '/recove
 
 export function AppShell() {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
-  const current = itemAt(pathname)?.to ?? ''
-  const { authState, setNavOpen, tenant } = useSession()
+  const { authState, setNavOpen, tenant, me } = useSession()
+  const loan = pathname.match(/^\/me\/pay\/loans\/([^/]+)/)?.[1]
+  const owner = loan ? loanOwner(decodeURIComponent(loan)) : undefined
+  const current = owner && owner !== me.id ? '' : (itemAt(pathname)?.to ?? '')
   const { openModal, closeAll } = useUi()
   const main = useRef<HTMLElement>(null)
   const { drawer, burger, setOpen } = useDrawer()

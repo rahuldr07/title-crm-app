@@ -107,7 +107,7 @@ export function MonthTab({
             },
           ],
         }))}
-        emptyText="Nobody is on the team in this view, so there is no attendance to show. Add people under Company › Staff, or pick another month."
+        emptyText="Nobody is on the team in this view, so there is no attendance to show. Add people under People, or pick another month."
       />
       <Note top={10}>{monthNote(month, runIn(runs, month).state)}</Note>
 

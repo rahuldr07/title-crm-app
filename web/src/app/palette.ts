@@ -75,14 +75,21 @@ const menuPages = (who: MenuWho): PaletteItem[] => menuFor(who).flatMap((g) => g
 const hostPages = (who: MenuWho, shown: readonly PaletteItem[]): PaletteItem[] =>
   (Object.keys(HOSTS) as HostPath[])
     .filter((host) => host === '/counties' || shown.some((p) => p.key === (host === SETTINGS ? '/settings' : host)))
-    .flatMap((host) => partsFor(host, who).map((p) => ({ key: `${PART}${host}:${p.key}`, label: p.label, hint: HOSTS[host].label })))
+    .flatMap((host) =>
+      partsFor(host, who)
+        .filter((p) => p.label !== HOSTS[host].label && (host !== SETTINGS || p.key !== 'company'))
+        .map((p) => ({ key: `${PART}${host}:${p.key}`, label: p.label, hint: HOSTS[host].label })),
+    )
 
 const otherPages = (who: MenuWho): PaletteItem[] => [
   ...(who.has('all') ? [{ key: '/time', label: 'Team time', hint: 'People' }, { key: '/orders/inbox', label: 'Order inbox', hint: 'Orders' }] : []),
+  { key: '/counties', label: 'Counties', hint: 'Reference' },
   { key: '/commitment', label: 'Commitment report', hint: 'Orders' },
 ]
 
-const once = (pages: readonly PaletteItem[]): PaletteItem[] => pages.filter((p, i) => pages.findIndex((x) => x.label === p.label) === i)
+const targetOf = (p: PaletteItem) => `${p.label} ${JSON.stringify(actionOf(p.key) ?? p.key)}`
+
+const once = (pages: readonly PaletteItem[]): PaletteItem[] => pages.filter((p, i) => pages.findIndex((x) => targetOf(x) === targetOf(p)) === i)
 
 const actionsFor = (who: MenuWho): PaletteItem[] => [
   ...(who.has('all') ? [{ key: 'act:order', label: 'New order', hint: 'Orders' }] : []),

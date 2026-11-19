@@ -59,7 +59,7 @@ function LeadDetail() {
   }
 
   const lead = leadById(leadId, leads)
-  if (!lead) return <NotFoundRecord what="lead" backTo="/leads" backLabel="Leads" />
+  if (!lead) return <NotFoundRecord what="lead" backTo="/clients" backLabel="Prospects" search={{ part: 'prospects' }} />
 
   const age = leadAge(lead)
   const stale = isStale(lead)

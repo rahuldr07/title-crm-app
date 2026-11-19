@@ -67,7 +67,7 @@ function LoanDetail() {
   const visible = loan && (loan.who === me.id || canAll)
 
   if (!loan || !visible) {
-    return <NotFoundRecord what="loan or advance" backTo="/loans" backLabel="Loans & advances" />
+    return <NotFoundRecord what="loan or advance" backTo="/me/pay" backLabel="Loans and advances" search={{ part: 'loans' }} />
   }
 
   const person = findPerson(everyone, loan.who)

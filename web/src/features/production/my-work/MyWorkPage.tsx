@@ -230,8 +230,8 @@ function MyWork() {
     return (
       <>
         <PageHead band title={`Good ${greeting(now().getHours())}, ${me.n.split(' ')[0]}`} sub="No department" />
-        <Banner tone="info" title="You are not in a department, so no stages come to you" action={can('people') ? <Btn onClick={() => navigate({ to: '/people' })}>Open Staff</Btn> : undefined}>
-          The engine gives work only to people in a department. Add yourself to one under Company › Staff to get a queue and a daily target here.
+        <Banner tone="info" title="You are not in a department, so no stages come to you" action={can('people') ? <Btn onClick={() => navigate({ to: '/people' })}>Open People</Btn> : undefined}>
+          The engine gives work only to people in a department. Add yourself to one under People to get a queue and a daily target here.
         </Banner>
       </>
     )

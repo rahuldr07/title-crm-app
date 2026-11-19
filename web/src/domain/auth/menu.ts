@@ -10,16 +10,13 @@ export interface MenuWho {
   checks: boolean
 }
 
+export const accountWho = (has: MenuWho['has']): MenuWho => ({ has, server: true, queue: has('assign.own'), checks: has('quality.rate') })
+
 export function whoOf(person: Person | undefined): MenuWho {
   const has = (k: string) => can(person, k)
-  const server = !!person && authorityFor(person) === 'server'
+  if (person && authorityFor(person) === 'server') return accountWho(has)
   const deps = person?.dep ?? []
-  return {
-    has,
-    server,
-    queue: server ? has('assign.own') : deps.length > 0,
-    checks: server ? has('quality.rate') : deps.some((n) => companyStore.get().depts.some((d) => d.n === n && d.qc)),
-  }
+  return { has, server: false, queue: deps.length > 0, checks: deps.some((n) => companyStore.get().depts.some((d) => d.n === n && d.qc)) }
 }
 
 const any = (w: MenuWho, ...keys: string[]) => keys.some((k) => w.has(k))

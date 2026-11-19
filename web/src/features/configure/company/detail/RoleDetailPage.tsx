@@ -27,7 +27,7 @@ function RoleDetail({ roleId }: { roleId: string }) {
   const fresh = roleId === 'new'
   const r = roles.find((x) => x.id === roleId)
   const back = () => navigate({ to: '/settings/$section', params: { section: 'company' }, search: { tab: 'Roles' } })
-  if (!fresh && !r) return <NotFoundRecord what="role" backTo="/company" backLabel="Roles" search={{ tab: 'Roles' }} />
+  if (!fresh && !r) return <NotFoundRecord what="role" backTo="/settings/company" backLabel="Roles" search={{ tab: 'Roles' }} />
   return (
     <>
       <PageHead

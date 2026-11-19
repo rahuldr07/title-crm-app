@@ -22,6 +22,8 @@ export const useLoans = (): Book => useStore(store)
 
 export const currentLoans = (): LoanRecord[] => store.get().loans
 
+export const loanOwner = (loanId: string): string | undefined => currentLoans().find((l) => l.id === loanId)?.who
+
 export const currentLoanPayments = (): LoanPayment[] => store.get().payments
 
 export interface RequestInput {

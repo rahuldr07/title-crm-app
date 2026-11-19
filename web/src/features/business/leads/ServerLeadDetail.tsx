@@ -197,7 +197,7 @@ export function ServerLeadDetail() {
   const winRefused = leadRefusal(book, 'Winning a lead', 'clients')
   const me = account ? { id: account.account_id, name: account.name } : null
 
-  if (q.error instanceof AppError && q.error.status === 404) return <NotFoundRecord what="lead" backTo="/leads" backLabel="Leads" />
+  if (q.error instanceof AppError && q.error.status === 404) return <NotFoundRecord what="lead" backTo="/clients" backLabel="Prospects" search={{ part: 'prospects' }} />
   if (q.isError) return <Banner tone="danger" title="The lead could not be read from the server">Reload to try again.</Banner>
   if (!lead) return <p className="text-foreground">Loading the lead.</p>
 

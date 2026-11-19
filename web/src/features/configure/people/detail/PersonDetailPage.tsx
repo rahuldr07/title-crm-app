@@ -60,7 +60,7 @@ function PersonDetail({ personId }: { personId: string }) {
   const stageWork = useStageWork(range)
 
   if (!person) {
-    return <NotFoundRecord what="person" backTo="/company" backLabel="Staff" />
+    return <NotFoundRecord what="person" backTo="/people" backLabel="People" />
   }
 
   const { dwork } = liveWork(orders)
