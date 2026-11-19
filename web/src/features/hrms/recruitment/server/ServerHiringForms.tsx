@@ -52,7 +52,7 @@ export function OpeningModal({ onDone }: { onDone: (m: ToastSpec) => void }) {
       </Fields>
       <FormActions>
         <Btn submit busy={busy}>
-          Open the role
+          Add the opening
         </Btn>
       </FormActions>
     </form>

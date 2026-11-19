@@ -17,11 +17,16 @@ import { HiringBoard } from '@/features/hrms/recruitment/HiringBoard'
 import { HIRING_TABS, hiringSearch, hiringTab, type HiringTab } from '@/features/hrms/recruitment/hiringTabs'
 import type { WireCandidate } from '@/domain/recruitment/hiring.api'
 import { fmtDate } from '@/shared/lib/format'
+import { wallNow } from '@/shared/lib/clock'
 import type { ToastSpec } from '@/shared/lib/toastSpec'
 import { blockedBy } from '@/shared/lib/buttonProps'
 import { CandidateModal, OpeningModal } from './ServerHiringForms'
 import { outcomeKind, ServerCandidatePeek } from './ServerCandidatePeek'
 
+const appliedAgo = (at: string) => {
+  const days = Math.max(0, Math.floor((wallNow().getTime() - new Date(at).getTime()) / 86400000))
+  return days ? `Applied ${days}d ago` : 'Applied today'
+}
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
 const BOARD_STAGES = PIPELINE.filter((s) => s !== 'joined')
 
@@ -119,7 +124,7 @@ export function ServerHiring() {
                     <span className="text-13">
                       {years(c.experience_years)} yrs{c.source ? ` · ${c.source}` : ''}
                     </span>
-                    <span className="text-13 text-ink2">Applied {fmtDate(new Date(c.applied_at))}</span>
+                    <span className="text-13 text-ink2">{appliedAgo(c.applied_at)}</span>
                   </>
                 )}
               />

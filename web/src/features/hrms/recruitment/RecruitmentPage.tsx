@@ -175,7 +175,7 @@ function Recruitment() {
             mobile="cards"
             min={860}
             emptyText="No opening is raised yet. Use New opening in the ⋯ menu to start one."
-            cols={[{ l: 'Opening', f: 2 }, { l: 'Filled' }, { l: 'On the board', num: true }, { l: 'At offer', num: true }, { l: 'Opened' }, { l: 'Why', f: 3 }]}
+            cols={[{ l: 'Opening', f: 2 }, { l: 'Filled', card: 'secondary' }, { l: 'On the board', num: true }, { l: 'At offer', num: true }, { l: 'Opened', card: 'secondary' }, { l: 'Why', f: 3, card: 'secondary' }]}
             rows={openings.map((o) => {
               const mine = live.filter((c) => c.job === o.id)
               const filled = o.n - freeSeats(o, candidates)

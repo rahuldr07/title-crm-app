@@ -100,7 +100,7 @@ export function OpeningForm({
             Cancel
           </Btn>
         ) : null}
-        <Btn submit>Open the role</Btn>
+        <Btn submit>Add the opening</Btn>
       </FormActions>
 
       <Note size="label" top={12}>

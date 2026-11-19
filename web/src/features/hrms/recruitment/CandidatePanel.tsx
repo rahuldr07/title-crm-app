@@ -13,6 +13,7 @@ import { Fault } from '@/shared/ui/Fault'
 import { KeyValues } from '@/shared/ui/DetailList'
 import { Peek } from '@/shared/ui/Peek'
 import { RowActions, type RowAction } from '@/shared/ui/RowActions'
+import { PeekActions } from './PeekActions'
 import { fmtDate } from '@/shared/lib/format'
 import { blockedBy } from '@/shared/lib/buttonProps'
 import type { Candidate, CandidateOut } from '@/data/types'
@@ -91,12 +92,12 @@ export function CandidatePanel({ c, times, onClose }: { c: Candidate; times: num
       onOpenChange={(open) => !open && onClose()}
       title={c.n}
       eyebrow={job ? `${job.title} · ${stageName(job.dep)}` : 'Opening closed'}
-      sub={live ? inStage(c, moved) : outcomeOf(c)}
+      {...(live && moved[c.id] ? { sub: inStage(c, moved) } : {})}
       actions={
-        <>
+        <PeekActions>
           {more.length ? <RowActions name={c.n} actions={more} /> : null}
           {primary}
-        </>
+        </PeekActions>
       }
     >
       <Fault text={fault} />
