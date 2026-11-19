@@ -23,7 +23,7 @@ export const CORRECTION_KIND: Record<CorrectionKindCode, string> = {
   no_punch: 'No punches at all',
 }
 
-export const istInstant = (day: string, hhmm: string, zone: string = staffZoneName()): string => `${day}T${hhmm}:00${zoneOffset(day, hhmm, zone)}`
+export const zonedInstant = (day: string, hhmm: string, zone: string = staffZoneName()): string => `${day}T${hhmm}:00${zoneOffset(day, hhmm, zone)}`
 
 export const clockOk = (v: string): boolean => /^([01]\d|2[0-3]):[0-5]\d$/.test(v.trim())
 
@@ -60,8 +60,8 @@ export function correctionBody(v: CorrectionInput) {
   return {
     work_on: v.day,
     kind: v.kind,
-    ...(needsIn ? { claimed_in_at: istInstant(v.day, v.inAt.trim()) } : {}),
-    ...(needsOut ? { claimed_out_at: istInstant(leavesNextDay(v) ? addDays(v.day, 1) : v.day, v.outAt.trim()) } : {}),
+    ...(needsIn ? { claimed_in_at: zonedInstant(v.day, v.inAt.trim()) } : {}),
+    ...(needsOut ? { claimed_out_at: zonedInstant(leavesNextDay(v) ? addDays(v.day, 1) : v.day, v.outAt.trim()) } : {}),
     reason: v.reason.trim(),
   }
 }

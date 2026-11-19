@@ -4,7 +4,7 @@ import {
   correctionProblem,
   dayLine,
   DECISION_STATE,
-  istInstant,
+  zonedInstant,
   minutesText,
   unreadNames,
   monthRange,
@@ -45,8 +45,8 @@ describe('time text', () => {
   })
 
   it('pins a typed clock time to India time on the chosen day', () => {
-    expect(istInstant('2026-10-12', '09:30')).toBe('2026-10-12T09:30:00+05:30')
-    expect(new Date(istInstant('2026-10-12', '09:30')).toISOString()).toBe('2026-10-12T04:00:00.000Z')
+    expect(zonedInstant('2026-10-12', '09:30')).toBe('2026-10-12T09:30:00+05:30')
+    expect(new Date(zonedInstant('2026-10-12', '09:30')).toISOString()).toBe('2026-10-12T04:00:00.000Z')
   })
 })
 
@@ -77,8 +77,8 @@ describe('a correction', () => {
   })
 
   it('writes instants in the company zone', () => {
-    expect(istInstant('2026-10-12', '09:30', 'UTC')).toBe('2026-10-12T09:30:00+00:00')
-    expect(istInstant('2026-10-12', '09:30', 'Asia/Kolkata')).toBe('2026-10-12T09:30:00+05:30')
+    expect(zonedInstant('2026-10-12', '09:30', 'UTC')).toBe('2026-10-12T09:30:00+00:00')
+    expect(zonedInstant('2026-10-12', '09:30', 'Asia/Kolkata')).toBe('2026-10-12T09:30:00+05:30')
   })
 
   it('sends only the claimed times, as India-time instants', () => {
