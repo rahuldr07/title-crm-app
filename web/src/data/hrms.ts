@@ -793,11 +793,11 @@ export const LEAVETYPES: LeaveType[] = [
   {
     k: "pl",
     n: "Paid leave",
-    annual: 18,
+    annual: 12,
     carry: 9,
     enc: true,
     c: "v",
-    d: "Earned monthly. Up to 9 days carry into next year; the rest lapses.",
+    d: "Earned monthly, at the leave days per month set in the policy. Up to 9 days carry into next year; the rest lapses.",
   },
   {
     k: "cl",
@@ -845,6 +845,7 @@ export const LEAVEPOLICY: LeavePolicy = {
   carryMonth: "Dec",
   halfDays: true,
   approver: "manager",
+  daysPerMonth: 1,
 }
 
 export const LVSTATUS: LabelMap = {

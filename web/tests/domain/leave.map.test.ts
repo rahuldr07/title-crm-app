@@ -183,6 +183,7 @@ describe('policy', () => {
     pattern_max_days: 2,
     comp_half_minutes: 240,
     comp_full_minutes: 480,
+    days_per_month: '1.5',
   }
 
   it('round-trips through the form and keeps the version the server gave', () => {
@@ -199,6 +200,8 @@ describe('policy', () => {
     expect(policyProblem({ ...policyInput(wire), compFull: '100' })).toMatch(/at least as long/)
     expect(policyProblem({ ...policyInput(wire), yearStart: '13' })).toMatch(/1 to 12/)
     expect(policyProblem({ ...policyInput(wire), notice: '-1' })).toMatch(/Notice/)
+    expect(policyProblem({ ...policyInput(wire), daysPerMonth: '1.25' })).toMatch(/steps of 0.5/)
+    expect(policyProblem({ ...policyInput(wire), daysPerMonth: '31' })).toMatch(/steps of 0.5/)
     expect(policyProblem(policyInput(wire))).toBeNull()
   })
 })

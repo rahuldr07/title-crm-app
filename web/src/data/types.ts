@@ -386,6 +386,7 @@ export interface Regularisation {
   d: Date
   was: string
   ask: string
+  place?: 'office' | 'home'
   st: 'pending' | 'approved' | 'rejected'
 }
 
@@ -467,6 +468,7 @@ export interface LeavePolicy {
   carryMonth: string
   halfDays: boolean
   approver: string
+  daysPerMonth: number
 }
 
 interface AttendanceRow {

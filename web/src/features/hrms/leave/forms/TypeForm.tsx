@@ -36,8 +36,8 @@ export function TypeForm({
         <Field label="Name" wide name="n">
           <Input field id="lt-n" />
         </Field>
-        <Field label="Days a year" hint="Zero means it is earned rather than granted, like comp-off." name="annual">
-          <Input field mono id="lt-a" type="number" min={0} />
+        <Field label="Days a year" hint={initial.k === 'pl' ? 'Set by Leave days per month in the policy.' : 'Zero means it is earned rather than granted, like comp-off.'} name="annual">
+          <Input field mono id="lt-a" type="number" min={0} readOnly={initial.k === 'pl'} />
         </Field>
         <Field label="Carries over" name="carry">
           <Input field mono id="lt-c" type="number" min={0} />

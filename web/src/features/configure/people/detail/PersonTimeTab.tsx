@@ -4,8 +4,11 @@ import { useAttendanceBook } from '@/domain/attendance/attendanceBook'
 import { useLedger } from '@/domain/attendance/timeclock'
 import { useTimeRules } from '@/domain/attendance/timeRules'
 import { istToday, useDays, useLate } from '@/domain/attendance/useAttendanceServer'
-import { useLeaveBook } from '@/domain/leave/leaveBook'
-import { useLeave } from '@/domain/leave/leaveStore'
+import { leaveRefusal, useLeaveBook } from '@/domain/leave/leaveBook'
+import { setLeaveRate, useLeave, useLeavePolicy, useLeaveRates } from '@/domain/leave/leaveStore'
+import { useBalancesOf, useLeaveWrites } from '@/domain/leave/useLeaveServer'
+import { refusal } from '@/domain/auth/permissions'
+import { useSession } from '@/domain/auth/SessionProvider'
 import { useOvertime } from '@/domain/payroll/overtime'
 import { useGo } from '@/shared/hooks/useGo'
 import { now } from '@/shared/lib/clock'
@@ -17,6 +20,7 @@ import { Chip } from '@/shared/ui/Chip'
 import { KeyValues } from '@/shared/ui/DetailList'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { Note } from '@/shared/ui/Layout'
+import { LeaveRateCard } from './LeaveRateCard'
 import { seedPersonTime, serverPersonTime, type PersonTime } from './personTime'
 
 function useServerTime(person: Person, on: boolean): PersonTime | null {
@@ -38,6 +42,43 @@ function useServerTime(person: Person, on: boolean): PersonTime | null {
     requests: leave.requests,
     today,
   })
+}
+
+function RateCard({ person, server }: { person: Person; server: boolean }) {
+  const { me } = useSession()
+  const book = useLeaveBook()
+  const writes = useLeaveWrites()
+  const policy = useLeavePolicy()
+  const rates = useLeaveRates()
+  const theirs = useBalancesOf(person.id, server)
+  const first = person.n.split(' ')[0] ?? person.n
+  if (!server) {
+    const own = rates[person.id] ?? null
+    return (
+      <LeaveRateCard
+        key={`${person.id}:${own}`}
+        name={first}
+        fallback={policy.daysPerMonth}
+        override={own}
+        refused={refusal(me, 'people', 'Setting leave days per month')}
+        save={(n) => Promise.resolve(setLeaveRate(me, person.id, n))}
+      />
+    )
+  }
+  if (!theirs.data) return null
+  const b = theirs.data
+  const own = b.days_per_month_override === null ? null : Number(b.days_per_month_override)
+  const fallback = book.policy ? Number(book.policy.days_per_month) : Number(b.days_per_month)
+  return (
+    <LeaveRateCard
+      key={`${person.id}:${own}`}
+      name={first}
+      fallback={fallback}
+      override={own}
+      refused={leaveRefusal(book, 'Setting leave days per month', 'manage')}
+      save={(n) => writes.allowance(person.id, n === null ? null : String(n)).then((o) => o.error)}
+    />
+  )
 }
 
 export function PersonTimeTab({ person }: { person: Person }) {
@@ -106,6 +147,9 @@ export function PersonTimeTab({ person }: { person: Person }) {
           ) : null}
         </div>
       ) : null}
+      <div className="mt-4 max-w-xl">
+        <RateCard person={person} server={server} />
+      </div>
     </>
   )
 }

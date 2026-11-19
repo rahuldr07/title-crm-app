@@ -93,7 +93,7 @@ describe('gratuity at the five-year threshold', () => {
       'Gratuity — 5.0 years served, under the five-year threshold',
       0,
     ])
-    expect(f.total).toBe(34541)
+    expect(f.total).toBe(31272)
   })
 
   it('pays five years of it on the anniversary itself', () => {
@@ -101,7 +101,7 @@ describe('gratuity at the five-year threshold', () => {
     const f = settlement(UMA, LAST_DAY)
     expect(f.yrs).toBe(5)
     expect(f.lines[2]).toEqual(['Gratuity — 5 completed years at 15 days of basic', FIVE_YEARS_OF_IT])
-    expect(f.total).toBe(75407)
+    expect(f.total).toBe(72138)
   })
 
   it('pays the same five years the day after', () => {
@@ -127,7 +127,7 @@ describe('gratuity at the five-year threshold', () => {
     const f = settlement(undated, LAST_DAY)
     expect(f.yrs).toBeNull()
     expect(f.lines[2]).toEqual(['Gratuity — no joining date on record', 0])
-    expect(f.total).toBe(34541)
+    expect(f.total).toBe(31272)
   })
 
   it('reads a date it cannot parse as no date rather than as NaN years', () => {
@@ -143,12 +143,12 @@ describe('the rest of a settlement', () => {
   it('encashes the paid leave left at the basic day rate', () => {
     setClock(() => fiveYearsAfter(UMA_JOINED))
     const f = settlement(UMA, LAST_DAY)
-    expect(f.bal.pl?.left).toBe(14)
-    expect(f.lines[1]).toEqual(['Leave encashment — 14 days of paid leave', 7628])
+    expect(f.bal.pl?.left).toBe(8)
+    expect(f.lines[1]).toEqual(['Leave encashment — 8 days of paid leave', 4359])
   })
 
   it('says "day" when only one is left', () => {
-    setClock(() => new Date(2026, 2, 15))
+    setClock(() => new Date(2026, 4, 15))
     expect(settlement(BHAVANI, LAST_DAY).lines[1]).toEqual([
       'Leave encashment — 1 day of paid leave',
       462,
@@ -160,11 +160,11 @@ describe('the rest of a settlement', () => {
     const f = settlement(NEIL, LAST_DAY)
     expect(f.lines).toEqual([
       ['Salary to the last working day', 21689],
-      ['Leave encashment — 11 days of paid leave', 4830],
+      ['Leave encashment — 6 days of paid leave', 2635],
       ['Gratuity — 5 completed years at 15 days of basic', 32934],
       ['Loan outstanding, recovered', -8000],
     ])
-    expect(f.total).toBe(51453)
+    expect(f.total).toBe(49258)
 
     const loan = LOANS.find((l) => l.who === 'nb')
     expect(loan && loan.amt - loan.paid).toBe(8000)
@@ -196,8 +196,8 @@ describe('the rest of a settlement', () => {
     const unrostered: Person = { ...UMA, id: 'zz' }
     const f = settlement(unrostered, LAST_DAY)
     expect(f.lines[0]).toEqual(['Salary to the last working day', 26950])
-    expect(f.lines[1]).toEqual(['Leave encashment — 17 days of paid leave', 9263])
-    expect(f.total).toBe(77079)
+    expect(f.lines[1]).toEqual(['Leave encashment — 11 days of paid leave', 5994])
+    expect(f.total).toBe(73810)
   })
 
   it('is the sum of the lines it shows, so nothing is added off the slip', () => {

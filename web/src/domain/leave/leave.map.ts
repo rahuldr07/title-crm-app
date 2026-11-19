@@ -188,6 +188,7 @@ export interface PolicyInput {
   maxDays: string
   compHalf: string
   compFull: string
+  daysPerMonth: string
 }
 
 export const policyInput = (p: WireLeavePolicy): PolicyInput => ({
@@ -206,11 +207,17 @@ export const policyInput = (p: WireLeavePolicy): PolicyInput => ({
   maxDays: String(p.pattern_max_days),
   compHalf: String(p.comp_half_minutes),
   compFull: String(p.comp_full_minutes),
+  daysPerMonth: p.days_per_month,
 })
 
 const whole = (v: string, lo: number, hi: number): boolean => /^\d+$/.test(v.trim()) && Number(v) >= lo && Number(v) <= hi
 
+export const DAYS_PER_MONTH_MESSAGE = 'Leave days per month is a number from 0 to 30 in steps of 0.5, like 1 or 1.5.'
+
+export const daysPerMonthOk = (n: number): boolean => Number.isFinite(n) && n >= 0 && n <= 30 && Number.isInteger(n * 2)
+
 export function policyProblem(v: PolicyInput): string | null {
+  if (!/^\d{1,2}(\.\d+)?$/.test(v.daysPerMonth.trim()) || !daysPerMonthOk(Number(v.daysPerMonth))) return DAYS_PER_MONTH_MESSAGE
   if (!whole(v.yearStart, 1, 12)) return 'The leave year starts in a month from 1 to 12.'
   if (!whole(v.notice, 0, 90)) return 'Notice is whole days, from 0 to 90.'
   if (!whole(v.longest, 1, 366)) return 'The longest request is whole days, from 1 to 366.'
@@ -242,6 +249,7 @@ export const policyBody = (v: PolicyInput, version: number): WireLeavePolicy => 
   pattern_max_days: Number(v.maxDays),
   comp_half_minutes: Number(v.compHalf),
   comp_full_minutes: Number(v.compFull),
+  days_per_month: v.daysPerMonth,
 })
 
 export interface TypeInput {

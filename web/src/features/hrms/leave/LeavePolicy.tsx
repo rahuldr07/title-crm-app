@@ -34,11 +34,12 @@ export function LeavePolicy() {
   const { me } = useSession()
   const saved = useLeavePolicy()
   const [fault, refuse] = useRefusal()
-  const policyDraft = useDraft<Policy>(saved, (k, v) => setLeavePolicy(me, k, v), { noticeDays: 'Notice normally expected', maxConsecutive: 'Longest single request', minCover: 'People who must stay working', clashRule: 'When a request would leave a department short' })
+  const policyDraft = useDraft<Policy>(saved, (k, v) => setLeavePolicy(me, k, v), { daysPerMonth: 'Leave days per month', noticeDays: 'Notice normally expected', maxConsecutive: 'Longest single request', minCover: 'People who must stay working', clashRule: 'When a request would leave a department short' })
   const policy = policyDraft.value
   const types = useLeaveTypes()
   const requests = useLeave()
   const setPolicy = policyDraft.set
+  const annualOf = (t: LeaveType) => (t.k === 'pl' ? saved.daysPerMonth * 12 : t.annual)
 
   const editType = (existing?: LeaveType) =>
     openModal({
@@ -108,7 +109,7 @@ export function LeavePolicy() {
             id: t.k,
             c: [
               { v: t.n, chip: t.c },
-              { v: t.annual || (t.k === 'co' ? 'Earned' : 'No limit'), mono: !!t.annual, s: t.annual ? `${r2(t.annual / 12)} a month` : undefined, sort: t.annual },
+              { v: annualOf(t) || (t.k === 'co' ? 'Earned' : 'No limit'), mono: !!annualOf(t), s: annualOf(t) ? (t.k === 'pl' ? 'Set by Leave days per month' : `${r2(annualOf(t) / 12)} a month`) : undefined, sort: annualOf(t) },
               { v: t.carry || 'None', mono: !!t.carry, s: t.enc ? 'Unused days paid out' : undefined, sort: t.carry },
               { v: t.d, small: true },
               {
@@ -131,6 +132,7 @@ export function LeavePolicy() {
       <SettingsSection title="Policy" sub="What a request must respect. The approver sees a warning when one does not.">
         <Card padded>
           <Fields>
+            <NumberField invalid={policyDraft.bad === 'daysPerMonth'} id="lp-daysPerMonth" label="Leave days per month" value={policy.daysPerMonth} step={0.5} suffix="days a month" hint="Each person earns this many Paid leave days a month, in steps of 0.5. A person can have their own figure on their page." onChange={(v) => setPolicy('daysPerMonth', v)} />
             <NumberField invalid={policyDraft.bad === 'noticeDays'} id="lp-noticeDays" label="Notice normally expected" value={policy.noticeDays} suffix="days" hint="Shorter is allowed and shown to the approver as short notice." onChange={(v) => setPolicy('noticeDays', v)} />
             <NumberField invalid={policyDraft.bad === 'maxConsecutive'} id="lp-maxConsecutive" label="Longest single request" value={policy.maxConsecutive} suffix="days" hint="Beyond this the form says it needs a conversation, not just an approval." onChange={(v) => setPolicy('maxConsecutive', v)} />
             <NumberField invalid={policyDraft.bad === 'minCover'} id="lp-minCover" label="People who must stay working" value={policy.minCover} suffix="per department" hint="Counted for every day of the request." onChange={(v) => setPolicy('minCover', v)} />

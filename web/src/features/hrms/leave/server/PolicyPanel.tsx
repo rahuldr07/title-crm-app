@@ -24,7 +24,7 @@ import { AdjustForm, CoverRuleForm, MONTHS, TypeForm } from './PolicyForms'
 
 const mono = (v: React.ReactNode) => <span className="font-mono tabular-nums">{v}</span>
 
-type Typed = 'notice' | 'longest' | 'backdate' | 'cover' | 'threshold' | 'window' | 'maxDays' | 'compHalf' | 'compFull'
+type Typed = 'daysPerMonth' | 'notice' | 'longest' | 'backdate' | 'cover' | 'threshold' | 'window' | 'maxDays' | 'compHalf' | 'compFull'
 type Toggle = 'half' | 'excludeOffs' | 'excludeHolidays'
 
 const TOGGLES: [Toggle, string][] = [
@@ -39,6 +39,7 @@ function PolicyRead({ p }: { p: WireLeavePolicy }) {
       <KeyValues
         rows={[
           ['Leave year starts', MONTHS[p.year_start_month - 1]],
+          ['Leave days per month', p.days_per_month],
           ['Notice expected', `${p.notice_days} days`],
           ['Longest request', `${p.longest_request_days} days`],
           ['Filing after the fact', `${p.backdate_days} days`],
@@ -68,7 +69,7 @@ function PolicyEdit({ p }: { p: WireLeavePolicy }) {
   const num = (k: Typed, label: string, unit: string, hint?: string) => (
     <Field label={label} hint={hint}>
       <Inline gap={8}>
-        <Input field mono inputMode="numeric" className="w-24" value={v[k]} onChange={(e) => draft.set(k, e.target.value)} />
+        <Input field mono inputMode={k === 'daysPerMonth' ? 'decimal' : 'numeric'} className="w-24" value={v[k]} onChange={(e) => draft.set(k, e.target.value)} />
         <span className="text-13">{unit}</span>
       </Inline>
     </Field>
@@ -86,6 +87,7 @@ function PolicyEdit({ p }: { p: WireLeavePolicy }) {
             <Field label="The leave year starts in">
               <Select field value={v.yearStart} onChange={(x) => draft.set('yearStart', x)} options={MONTHS.map((m, i) => [String(i + 1), m] as const)} />
             </Field>
+            {num('daysPerMonth', 'Leave days per month', 'days a month', 'Each person earns this many Paid leave days a month, in steps of 0.5. A person can have their own figure on their page.')}
             {num('notice', 'Notice normally expected', 'days', 'Shorter is allowed and shown as short notice.')}
             {num('longest', 'Longest single request', 'days')}
             {num('backdate', 'Filed after the fact, at most', 'days')}
@@ -196,7 +198,7 @@ export function PolicyPanel() {
               <ListItem
                 key={t.id}
                 title={t.name}
-                detail={`${t.is_comp_off ? 'Earned by working a rest day' : `${daysText(t.days_per_year)} days a year, ${ACCRUAL[t.accrual].toLowerCase()}`} · ${t.paid ? 'paid' : 'unpaid'}${t.in_use ? ' · in use' : ''}`}
+                detail={`${t.is_comp_off ? 'Earned by working a rest day' : `${daysText(t.days_per_year)} days a year, ${ACCRUAL[t.accrual].toLowerCase()}`}${t.code === 'paid' && t.accrual === 'monthly' ? ' (set by Leave days per month)' : ''} · ${t.paid ? 'paid' : 'unpaid'}${t.in_use ? ' · in use' : ''}`}
                 right={
                   <span className="flex gap-2">
                     <Btn size="sm" variant="outline" {...blockedBy(refused)} onClick={() => open('Edit kind of leave', <TypeForm type={t} onDone={done} onCancel={closeModal} />)}>

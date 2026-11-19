@@ -58,10 +58,12 @@ export function TypeForm({ type, onDone, onCancel }: { type: WireLeaveType | nul
   const [v, setV] = useState<TypeInput>(type ? typeInput(type) : blankType())
   const [fault, setFault] = useState<string | null>(null)
   const set = <K extends keyof TypeInput>(k: K, x: TypeInput[K]) => setV((p) => ({ ...p, [k]: x }))
+  const driven = type?.code === 'paid' && type.accrual === 'monthly'
   const send = async () => {
     const problem = typeProblem(v, type !== null)
     if (problem) return setFault(problem)
-    const body = typeBody(v)
+    const { days_per_year, ...rest } = typeBody(v)
+    const body = driven || days_per_year === undefined ? rest : { ...rest, days_per_year }
     const out = type ? await writes.changeType(type.id, body) : await writes.addType({ ...body, code: v.code.trim(), name: v.name.trim(), is_comp_off: v.compOff })
     if (out.error) return setFault(out.error)
     onDone({ title: type ? 'Leave type updated' : 'Leave type added', rec: v.name.trim() })
@@ -80,8 +82,8 @@ export function TypeForm({ type, onDone, onCancel }: { type: WireLeaveType | nul
         <Field label="Description" wide>
           <Textarea label="Description" value={v.description} onChange={(e) => set('description', e.target.value)} />
         </Field>
-        <Field label="Days per year">
-          <Input label="Days per year" value={v.perYear} onChange={(e) => set('perYear', e.target.value)} mono />
+        <Field label="Days per year" hint={driven ? 'Set by Leave days per month in the policy.' : undefined}>
+          <Input label="Days per year" value={v.perYear} onChange={(e) => set('perYear', e.target.value)} mono readOnly={driven} />
         </Field>
         <Field label="How it is earned">
           <Select label="How it is earned" value={v.accrual} onChange={(x) => set('accrual', x)} options={(Object.keys(ACCRUAL) as AccrualCode[]).map((k) => [k, ACCRUAL[k]] as const)} />

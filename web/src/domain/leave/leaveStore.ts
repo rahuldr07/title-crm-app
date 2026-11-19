@@ -3,15 +3,17 @@ import { useStoreSlice } from '@/shared/lib/store'
 import { persistedStore } from '@/shared/lib/persisted'
 import { now } from '@/shared/lib/clock'
 import { OWN_REQUEST, decidesOwn, refusal, type Actor } from '@/domain/auth/permissions'
+import { DAYS_PER_MONTH_MESSAGE, daysPerMonthOk } from './leave.map'
 import type { Leave, LeavePolicy, LeaveType, Person } from '@/data/types'
 
 interface LeaveBook {
   requests: Leave[]
   policy: LeavePolicy
   types: LeaveType[]
+  rates: Record<string, number>
 }
 
-const store = persistedStore<LeaveBook>('leave', { requests: LEAVE, policy: LEAVEPOLICY, types: LEAVETYPES })
+const store = persistedStore<LeaveBook>('leave', { requests: LEAVE, policy: LEAVEPOLICY, types: LEAVETYPES, rates: {} })
 
 const COMP_OFF_IN_HAND = 2
 
@@ -24,6 +26,8 @@ export const currentLeave = (): Leave[] => store.get().requests
 export const useLeave = (): Leave[] => useStoreSlice(store, (s) => s.requests)
 export const currentLeavePolicy = (): LeavePolicy => store.get().policy
 export const useLeavePolicy = (): LeavePolicy => useStoreSlice(store, (s) => s.policy)
+export const currentLeaveRates = (): Record<string, number> => store.get().rates
+export const useLeaveRates = (): Record<string, number> => useStoreSlice(store, (s) => s.rates)
 export const currentLeaveTypes = (): LeaveType[] => store.get().types
 export const useLeaveTypes = (): LeaveType[] => useStoreSlice(store, (s) => s.types)
 
@@ -74,7 +78,19 @@ export function cancelLeave(actor: Actor, id: string): string | null {
 export function setLeavePolicy<K extends keyof LeavePolicy>(actor: Actor, k: K, v: LeavePolicy[K]): string | null {
   const refused = refusal(actor, LEAVE_POLICY_EDITOR, 'Changing the leave policy')
   if (refused) return refused
+  if (k === 'daysPerMonth' && !daysPerMonthOk(Number(v))) return DAYS_PER_MONTH_MESSAGE
   store.update((s) => ({ ...s, policy: { ...s.policy, [k]: v } }))
+  return null
+}
+
+export function setLeaveRate(actor: Actor, personId: string, days: number | null): string | null {
+  const refused = refusal(actor, LEAVE_POLICY_EDITOR, 'Setting leave days per month')
+  if (refused) return refused
+  if (days !== null && !daysPerMonthOk(days)) return DAYS_PER_MONTH_MESSAGE
+  store.update((s) => {
+    const { [personId]: _gone, ...rest } = s.rates
+    return { ...s, rates: days === null ? rest : { ...rest, [personId]: days } }
+  })
   return null
 }
 

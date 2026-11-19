@@ -42,6 +42,7 @@ const Policy = z.object({
   pattern_max_days: z.number(),
   comp_half_minutes: z.number(),
   comp_full_minutes: z.number(),
+  days_per_month: z.string(),
 })
 
 const CoverRule = z.object({
@@ -68,7 +69,13 @@ const Balance = z.object({
   left: z.string(),
 })
 
-const Balances = z.object({ staff_member_id: z.string(), full_name: z.string(), balances: z.array(Balance) })
+const Balances = z.object({
+  staff_member_id: z.string(),
+  full_name: z.string(),
+  days_per_month: z.string(),
+  days_per_month_override: z.nullable(z.string()),
+  balances: z.array(Balance),
+})
 
 const Cover = z.object({
   department_id: z.string(),
@@ -237,5 +244,6 @@ export const changeType = (id: string, body: TypeBody) => http.post(`/leave/type
 export const retireType = (id: string) => http.post(`/leave/types/${id}/retire`)
 export const changePolicy = (body: WireLeavePolicy) => http.post('/leave/policy/change', body, { schema: Policy })
 export const setCoverRule = (body: { department_id: string; minimum_cover?: number; cover_mode?: CoverModeCode }) => http.post('/leave/cover-rules/set', body)
+export const setAllowance = (staff_member_id: string, days_per_month: string | null) => http.post('/leave/allowance/set', { staff_member_id, days_per_month })
 export const addAdjustment = (body: { staff_member_id: string; leave_type_id: string; effective_on: string; days: string; reason: string }) =>
   http.post('/leave/adjustments/add', body, { schema: z.object({ id: z.string() }) }).then((made) => made.id)

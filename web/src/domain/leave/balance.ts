@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
-import { currentLeave, currentLeaveTypes, compOffEarned, useLeave, useLeaveTypes } from './leaveStore'
+import { currentLeave, currentLeavePolicy, currentLeaveRates, currentLeaveTypes, compOffEarned, useLeave, useLeaveRates, useLeavePolicy, useLeaveTypes } from './leaveStore'
 import { now } from '@/shared/lib/clock'
-import type { Leave, LeaveType } from '@/data/types'
+import type { Leave, LeavePolicy, LeaveType } from '@/data/types'
 
 export interface Balance {
   earned: number
@@ -11,10 +11,19 @@ export interface Balance {
   annual: number
 }
 
+const PAID = 'pl'
+
+export const daysPerMonthOf = (
+  pid: string,
+  policy: Pick<LeavePolicy, 'daysPerMonth'> = currentLeavePolicy(),
+  rates: Readonly<Record<string, number>> = currentLeaveRates(),
+): number => rates[pid] ?? policy.daysPerMonth
+
 export function leaveBalance(
   pid: string,
   requests: readonly Leave[] = currentLeave(),
   types: readonly LeaveType[] = currentLeaveTypes(),
+  rate: number = daysPerMonthOf(pid),
 ): Record<string, Balance> {
   const out: Record<string, Balance> = {}
   const mine = requests.filter((l) => l.who === pid)
@@ -22,8 +31,9 @@ export function leaveBalance(
   types.forEach((t) => {
     const taken = days(t.k, 'approved')
     const pending = days(t.k, 'pending')
-    const earned = t.k === 'co' ? compOffEarned(pid) : Math.round((t.annual * (now().getMonth() + 1)) / 12)
-    out[t.k] = { earned, taken, pending, left: Math.max(0, earned - taken - pending), annual: t.annual }
+    const annual = t.k === PAID ? rate * 12 : t.annual
+    const earned = t.k === 'co' ? compOffEarned(pid) : t.k === PAID ? rate * (now().getMonth() + 1) : Math.round((annual * (now().getMonth() + 1)) / 12)
+    out[t.k] = { earned, taken, pending, left: Math.max(0, earned - taken - pending), annual }
   })
   return out
 }
@@ -31,5 +41,7 @@ export function leaveBalance(
 export function useLeaveBalance(pid: string): Record<string, Balance> {
   const requests = useLeave()
   const types = useLeaveTypes()
-  return useMemo(() => leaveBalance(pid, requests, types), [pid, requests, types])
+  const policy = useLeavePolicy()
+  const rates = useLeaveRates()
+  return useMemo(() => leaveBalance(pid, requests, types, daysPerMonthOf(pid, policy, rates)), [pid, requests, types, policy, rates])
 }

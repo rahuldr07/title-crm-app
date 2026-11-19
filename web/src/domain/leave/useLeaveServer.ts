@@ -25,6 +25,7 @@ import {
   installDefaults,
   previewRequest,
   retireType,
+  setAllowance,
   setCoverRule,
   type CoverModeCode,
   type RequestBody,
@@ -126,6 +127,18 @@ export function useLeaveCalendar(first: string, last: string, enabled: boolean) 
   })
 }
 
+export function useBalancesOf(who: string, enabled: boolean) {
+  const { account, authState } = useSession()
+  const on = account !== null && authState === 'authenticated' && enabled
+  return useQuery({
+    queryKey: [...LEAVE_KEY, 'balances-of', account?.account_id, account?.tenant_id, who],
+    queryFn: () => fetchBalances(who),
+    enabled: on,
+    retry: false,
+    staleTime: 15_000,
+  })
+}
+
 export function useLeavePreview(body: RequestBody | null) {
   const { account, authState } = useSession()
   const on = account !== null && authState === 'authenticated' && body !== null
@@ -164,6 +177,7 @@ export function useLeaveWrites() {
     changeType: (id: string, body: TypeBody) => attempt(() => changeType(id, body)),
     retireType: (id: string) => attempt(() => retireType(id)),
     defaults: () => attempt(() => installDefaults()),
+    allowance: (who: string, days: string | null) => attempt(() => setAllowance(who, days)),
     adjust: (body: { staff_member_id: string; leave_type_id: string; effective_on: string; days: string; reason: string }) => attempt(() => addAdjustment(body)),
   }
 }
