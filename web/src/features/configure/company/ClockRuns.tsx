@@ -5,7 +5,7 @@ import { useNaming } from "@/domain/company/naming";
 import { useStatuses } from "@/domain/company/statuses";
 import { useDepartments } from "@/domain/company/departments";
 import { clockedStatuses, workflowLine } from "@/domain/company/workflowLine";
-import { Card, CardBody, CardHead } from "@/shared/ui/Card";
+import { Card, CardBody, Label } from "@/shared/ui/Card";
 import { Seg } from "@/shared/ui/Tabs";
 import {
   setSlaClock,
@@ -268,8 +268,8 @@ export function ClockRuns() {
         </Card>
 
         <Card>
-          <CardHead title="Pause the clock while waiting on the client" />
           <CardBody>
+            <Label as="h4">Pause the clock while waiting on the client</Label>
             {settings && !pauseUnreadable ? (
               <Note margin="0 0 10px">Applies from the next move into or out of a status.</Note>
             ) : null}

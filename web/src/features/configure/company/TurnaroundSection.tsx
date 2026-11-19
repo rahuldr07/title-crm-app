@@ -8,12 +8,15 @@ import { focusElement } from '@/shared/ui/focus'
 import { ClientPromise } from './ClientPromise'
 import { ClockRuns } from './ClockRuns'
 import { StageBudgets } from './StageBudgets'
+import { useTurnaroundDraft } from './useTurnaroundDraft'
+import { DraftBar } from '@/shared/ui/DraftBar'
 
 const IDS: Record<string, string> = { 'Client promise': 'set-promise', 'Stage budgets': 'set-budgets', 'How the clock runs': 'set-clock' }
 
 function Turnaround() {
   const { sub } = useSearch({ strict: false })
   const sla = useSlaBook()
+  const draft = useTurnaroundDraft()
   const locked = sla.server && !sla.settings
   const unread = locked ? (
     <Note margin={0}>
@@ -31,7 +34,7 @@ function Turnaround() {
 
   return (
     <>
-      <ClientPromise id="set-promise" />
+      <ClientPromise id="set-promise" draft={draft} />
       <SettingsSection id="set-budgets" title="Stage budgets" sub="The share of the promise each stage may use. An order that goes over its share is flagged for the lead.">
         {unread}
         {sla.server && sla.settings && sla.unread.includes('holidays') ? (
@@ -43,7 +46,7 @@ function Turnaround() {
           </Note>
         ) : null}
         <fieldset disabled={locked} className="m-0 min-w-0 border-0 p-0">
-          <StageBudgets />
+          <StageBudgets draft={draft} />
         </fieldset>
       </SettingsSection>
       <SettingsSection id="set-clock" title="How the clock runs" sub="When the clock starts, when it runs and when it pauses.">
@@ -52,6 +55,7 @@ function Turnaround() {
           <ClockRuns />
         </fieldset>
       </SettingsSection>
+      <DraftBar drafts={[draft.handle]} busy={draft.saving} />
     </>
   )
 }

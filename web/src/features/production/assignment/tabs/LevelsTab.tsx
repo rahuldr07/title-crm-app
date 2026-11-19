@@ -17,6 +17,8 @@ import { gapWhere, gapsSentence, levelsNoticeTitle } from '@/features/production
 import { useSession } from '@/domain/auth/SessionProvider'
 import { Note } from '@/shared/ui/Layout'
 import { FilterBar } from '@/shared/ui/FilterBar'
+import { DraftBar } from '@/shared/ui/DraftBar'
+import { useDraft } from '@/shared/hooks/useDraft'
 import { NewLevelForm } from '@/features/production/assignment/forms/NewLevelForm'
 
 export function LevelsTab() {
@@ -25,6 +27,10 @@ export function LevelsTab() {
   const { me } = useSession()
   const lv = useLevels(me)
   const { openModal, closeModal, toast } = useUi()
+  const names = useDraft<Record<string, string>>(
+    Object.fromEntries(lv.levels.flatMap((l) => [[`n:${l.id}`, l.n], [`note:${l.id}`, l.note ?? '']])),
+    (key, value) => (key.startsWith('n:') ? lv.rename(key.slice(2), value) : lv.setNote(key.slice(5), value)),
+  )
   const { levels, selected, select, onLevel, coverageGaps, personLevel } = lv
 
   const level = levels.find((l) => l.id === selected) ?? levels[0]
@@ -171,9 +177,11 @@ export function LevelsTab() {
         level={level}
         prodsOn={prodsOn}
         held={held}
+        names={names}
       />
 
       <LevelPeople lv={lv} level={level} held={held} eligible={eligible} ungraded={ungraded} />
+      <DraftBar drafts={[names]} onSaved={() => toast({ title: 'Product lists saved' })} />
     </>
   )
 }

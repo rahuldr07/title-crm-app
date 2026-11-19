@@ -1,5 +1,5 @@
-import { Suspense, useEffect, useRef } from 'react'
-import { lazyRouteComponent, Navigate, useParams, useSearch } from '@tanstack/react-router'
+import { lazy, Suspense, useEffect, useRef, type ComponentType } from 'react'
+import { Navigate, useParams, useSearch } from '@tanstack/react-router'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { whoOf } from '@/domain/auth/menu'
 import { useGo } from '@/shared/hooks/useGo'
@@ -11,7 +11,7 @@ import { Loading, SkeletonLines } from '@/shared/ui/Skeleton'
 import { NotFound } from './NotFound'
 import { SECTIONS, companyTab, groupsOf, sectionOf, sectionsFor } from './settings'
 
-const SCREENS: Record<string, ReturnType<typeof lazyRouteComponent>> = Object.fromEntries(SECTIONS.map((s) => [s.id, lazyRouteComponent(s.load)]))
+const SCREENS: Record<string, ComponentType> = Object.fromEntries(SECTIONS.map((s) => [s.id, lazy(s.load as () => Promise<{ default: ComponentType }>)]))
 
 const pending = (
   <Loading>

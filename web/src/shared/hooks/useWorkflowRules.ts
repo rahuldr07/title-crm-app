@@ -43,7 +43,8 @@ export function useWorkflowRules(wf: Workflow) {
   }
 
   const save = (): boolean => {
-    if (!held || saving) return false
+    if (!held) return true
+    if (saving) return false
     if (!book.server) {
       const stale = held.version !== wf.version
       const refused = stale ? STALE : saveWorkflow(me, held.draft, wf)

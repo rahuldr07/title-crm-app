@@ -3,15 +3,14 @@ import { useId, useState } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
 import { Assumption } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
-import { Card, CardBody, CardHead, Label } from '@/shared/ui/Card'
-import { SectionHead } from '@/shared/ui/PageHead'
+import { Card, Label } from '@/shared/ui/Card'
 import { useUi } from '@/shared/ui/UiProvider'
 import { ASSIGN_STAGES } from '@/data/org'
 import { STAGE_STATUS, budgetOK, hh, shareTotal, stageWindows } from '@/domain/assignment/sla'
 import { useStatuses, statusColour } from '@/domain/company/statuses'
 import { Due } from '@/shared/ui/Chip'
 import { r2 } from '@/shared/lib/format'
-import { addOverride, removeOverride, setBuffer, setShare, useBudget } from '@/domain/assignment/turnaround'
+import { addOverride, removeOverride, useBudget } from '@/domain/assignment/turnaround'
 import { DataTable } from '@/shared/ui/DataTable'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useRefusal } from '@/shared/hooks/useRefusal'
@@ -24,9 +23,10 @@ import { useBook, useProducts } from '@/domain/clients/clientBook'
 import { useSlaBook, slaRefusal } from '@/domain/sla/slaBook'
 import { useSlaWrites } from '@/domain/sla/useSlaServer'
 import { pctToShares } from '@/domain/sla/sla.map'
+import type { TurnaroundDraft } from './useTurnaroundDraft'
 import { riskyOrders } from '@/features/configure/company/slaRules'
 
-export function StageBudgets() {
+export function StageBudgets({ draft }: { draft: TurnaroundDraft }) {
   const { me } = useSession()
   const [fault, refuse] = useRefusal()
   const budget = useBudget()
@@ -35,7 +35,6 @@ export function StageBudgets() {
   const stageName = useStageName()
   const statuses = useStatuses()
   const [pr, setPr] = useState('base')
-  const [draft, setDraft] = useState<Record<string, Record<string, number>>>({})
   const sla = useSlaBook()
   const book = useBook()
   const writes = useSlaWrites()
@@ -44,9 +43,7 @@ export function StageBudgets() {
   const mayManage = () => (live ? slaRefusal('manage', 'settings.workflow.manage', 'Changing stage budgets') : null)
   const shareId = useId()
 
-  const ov = pr === 'base' ? null : budget.over.find((x) => x.pr === pr)
-  const saved = ov ? ov.shares : budget.base
-  const sh = live ? (draft[pr] ?? saved) : saved
+  const sh = draft.sharesOf(pr)
   const tot = shareTotal(sh)
   const ok = budgetOK(sh)
   const diff = r2(100 - tot)
@@ -56,31 +53,6 @@ export function StageBudgets() {
   const spare = products.map((p) => p.id).filter((id) => !budget.over.some((o) => o.pr === id))
 
   const risky = riskyOrders()
-
-  const setStage = (st: string, v: string) => {
-    if (!live) return refuse(setShare(me, pr, st, v))
-    const n = Math.max(0, Math.min(100, parseFloat(v)))
-    if (Number.isFinite(n)) setDraft((d) => ({ ...d, [pr]: { ...sh, [st]: n } }))
-  }
-
-  const saveSplit = async () => {
-    const shares = pctToShares(sh)
-    const denied = mayManage()
-    const productId = book.products.find((p) => p.code === pr)?.id
-    const refused = denied ?? (pr === 'base' ? await writes.change({ shares }) : productId ? await writes.saveSplit(productId, shares) : 'That product is not on the server.')
-    refuse(refused)
-    if (!refused) {
-      setDraft(({ [pr]: _gone, ...rest }) => rest)
-      toast({ title: 'Split saved' })
-    }
-  }
-
-  const saveBuffer = async (v: string) => {
-    const n = parseFloat(v)
-    if (!Number.isFinite(n) || n < 0 || n > 50) return refuse('The buffer is a number from 0 to 50.')
-    if (n === budget.buffer) return
-    refuse(mayManage() ?? (await writes.change({ buffer_bps: Math.round(n * 100) })))
-  }
 
   const giveOwn = async (next: string) => {
     const productId = book.products.find((p) => p.code === next)?.id
@@ -111,9 +83,9 @@ export function StageBudgets() {
       </Assumption>
 
       <div className="mt-4.5 grid grid-cols-1 items-start gap-5">
-        <Card>
-          <CardHead title="Share of the clock" />
-          <CardBody>
+        <Card padded>
+          <Label as="h4">Share of the clock</Label>
+          <div>
             <div className="mb-3.5">
               <Select
                 style={{ width: '100%', maxWidth: 420 }}
@@ -140,14 +112,14 @@ export function StageBudgets() {
                     field
                     bare
                     id={`${shareId}-${i}`}
-                    className="sh-r"
+                    className="sh-r h-11"
                     type="range"
                     min={0}
                     max={100}
                     step={1}
                     label={`${stageName(st)} share of the clock`}
                     value={sh[st] ?? 0}
-                    onChange={(e) => setStage(st, e.target.value)}
+                    onChange={(e) => draft.setShare(pr, st, e.target.value)}
                   />
                 </Field>
                 <div className="sh-p">
@@ -156,12 +128,12 @@ export function StageBudgets() {
                     type="number"
                     min={0}
                     max={100}
-                    suffix="%"
-                    style={{ width: 62 }}
+                    style={{ width: 72 }}
                     label={`${stageName(st)} share as a percentage`}
                     value={sh[st] ?? 0}
-                    onChange={(e) => setStage(st, e.target.value)}
+                    onChange={(e) => draft.setShare(pr, st, e.target.value)}
                   />
+                  <span className="text-13">%</span>
                 </div>
                 <span className="font-mono tabular-nums sh-h">{hh(sliceOf(st))}</span>
               </div>
@@ -184,20 +156,6 @@ export function StageBudgets() {
               )}
             </div>
 
-            {live && draft[pr] ? (
-              <Inline align={false} gap={8} className="mt-3">
-                <Btn size="sm" disabled={!ok} why="The stage shares do not add up to 100 yet." onClick={() => void saveSplit()}>
-                  Save split
-                </Btn>
-                <Btn variant="outline" size="sm" onClick={() => setDraft(({ [pr]: _gone, ...rest }) => rest)}>
-                  Discard
-                </Btn>
-                <span className="text-13 self-center">
-                  {ok ? 'Unsaved change' : 'The server only saves a split that adds up to 100%'}
-                </span>
-              </Inline>
-            ) : null}
-
             <Field
               label="Buffer held back at the end"
               id="bufin"
@@ -211,9 +169,8 @@ export function StageBudgets() {
                   min={0}
                   max={50}
                   style={{ width: 80 }}
-                  defaultValue={budget.buffer}
-                  key={`buf-${budget.buffer}`}
-                  onBlur={(e) => (live ? void saveBuffer(e.target.value) : refuse(setBuffer(me, e.target.value)))}
+                  value={draft.bufferOf()}
+                  onChange={(e) => draft.setBuffer(e.target.value)}
                 />
                 <span className="text-13">
                   % · {hh((24 * budget.buffer) / 100)} of slack on a 24h order
@@ -257,12 +214,12 @@ export function StageBudgets() {
                 </span>
               </Inline>
             )}
-          </CardBody>
+          </div>
         </Card>
 
-        <Card>
-          <CardHead title="What each department must hit" />
-          <CardBody>
+        <Card padded>
+          <Label as="h4">What each department must hit</Label>
+          <div>
             <Note margin="0 0 12px">
               From arrival, on a 24-hour promise{pr === 'base' ? '' : ` (${pr})`}.
             </Note>
@@ -287,13 +244,13 @@ export function StageBudgets() {
                 <tr>
                   <td>Buffer</td>
                   <td className="text-right font-mono tabular-nums">{hh((24 * budget.buffer) / 100)}</td>
-                  <td className="bg-accent-soft text-right font-semibold text-primary">24h</td>
+                  <td className="bg-accent-soft text-right font-semibold text-foreground">24h</td>
                 </tr>
               </tbody>
             </MatrixTable>
 
             <div className="mt-5">
-              <Label>The same split on other promises</Label>
+              <Label as="h4">The same split on other promises</Label>
             </div>
             <MatrixTable label="Checkpoints on other turnaround promises" min={340}>
               <thead>
@@ -330,11 +287,13 @@ export function StageBudgets() {
                 })}
               </tbody>
             </MatrixTable>
-          </CardBody>
+          </div>
         </Card>
       </div>
 
-      <SectionHead>What this catches right now</SectionHead>
+      <div className="mt-5">
+        <Label as="h4">What this catches right now</Label>
+      </div>
       <DataTable
         noun="orders"
         min={820}

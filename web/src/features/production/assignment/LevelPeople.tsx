@@ -85,7 +85,7 @@ export function LevelPeople({
                 <Btn
                   variant="outline"
                   size="sm"
-                  className="py-0.5 px-2"
+                  className="min-w-11"
                   aria-label={`Take ${x.n} off ${level.n}`}
                   onClick={() => place(x.id, '', `${x.n} is on no list, so takes any product`)}
                 >

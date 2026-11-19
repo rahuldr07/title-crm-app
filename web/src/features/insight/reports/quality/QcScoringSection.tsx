@@ -2,7 +2,8 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { useWorkflow } from '@/domain/company/workflow'
 import { useWorkflowBook } from '@/domain/company/workflowBook'
 import { setQcRule, useQcRules } from '@/domain/quality/qcRules'
-import { useDraft } from '@/shared/hooks/useDraft'
+import { useRefusal } from '@/shared/hooks/useRefusal'
+import { Fault } from '@/shared/ui/Fault'
 import { useWorkflowRules } from '@/shared/hooks/useWorkflowRules'
 import { blockedBy } from '@/shared/lib/buttonProps'
 import { Banner } from '@/shared/ui/Banner'
@@ -20,7 +21,7 @@ function QcScoring() {
   const book = useWorkflowBook()
   const words = useWorkflowRules(wf)
   const rules = useQcRules()
-  const on = useDraft<Record<string, boolean>>(Object.fromEntries(rules.map((r) => [r.k, r.on])), (key, value) => setQcRule(me, key, value))
+  const [fault, refuse] = useRefusal()
 
   return (
     <>
@@ -46,8 +47,14 @@ function QcScoring() {
           }
         />
       )}
-      <QcScoringConfig rules={rules} on={on.value} onRule={on.set} />
-      <DraftBar drafts={[words.handle, on]} busy={words.saving} onSaved={() => toast({ title: 'QC scoring saved' })} />
+      <Fault text={fault} />
+      <QcScoringConfig
+        rules={rules}
+        onRule={(rule, on) => {
+          if (refuse(setQcRule(me, rule.k, on))) toast({ title: on ? 'Rule turned on' : 'Rule turned off', rec: rule.n })
+        }}
+      />
+      <DraftBar drafts={[words.handle]} busy={words.saving} onSaved={() => toast({ title: 'QC scoring saved' })} />
     </>
   )
 }

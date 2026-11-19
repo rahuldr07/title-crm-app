@@ -199,7 +199,7 @@ export function LiveTab({
             const on = hour === h.hr
             return (
               <Press
-                className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1 rounded-ctl border-0 bg-transparent p-0 cursor-pointer"
+                className="flex min-w-11 flex-1 flex-col items-center justify-end gap-1 rounded-ctl border-0 bg-transparent p-0 cursor-pointer"
                 key={h.hr}
                 aria-pressed={on}
                 label={`${h.n} orders at ${hour12(h.hr)}`}

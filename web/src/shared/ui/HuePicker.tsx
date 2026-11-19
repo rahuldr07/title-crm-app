@@ -5,6 +5,7 @@ import { nameOf, type Named } from './naming'
 import { Why } from './Why'
 
 const STEP: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
+const LAST = HUES.length - 1
 
 export function HuePicker({
   value,
@@ -21,10 +22,11 @@ export function HuePicker({
   const none = on ? undefined : `${uid}n`
   const move = (e: KeyboardEvent<HTMLDivElement>) => {
     const step = STEP[e.key]
-    if (!step || disabled) return
+    const at = on ? HUES.indexOf(on) : -1
+    const to = e.key === 'Home' ? 0 : e.key === 'End' ? LAST : !step ? -1 : at < 0 ? (step > 0 ? 0 : LAST) : (at + step + HUES.length) % HUES.length
+    if (to < 0 || disabled) return
     e.preventDefault()
-    const radios = [...e.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')]
-    const to = (radios.indexOf(document.activeElement as HTMLElement) + step + HUES.length) % HUES.length
+    const radios = e.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')
     onChange(HUE_HEX[HUES[to]!])
     radios[to]?.focus()
   }

@@ -15,7 +15,8 @@ export function DraftBar({ drafts, onSaved, busy = false }: { drafts: DraftHandl
     disabled: count === 0,
   })
   const save = () => {
-    if (drafts.every((d) => d.save())) onSaved?.()
+    const saved = drafts.filter((d) => d.count > 0).map((d) => d.save())
+    if (saved.every(Boolean)) onSaved?.()
   }
   return (
     <div role="status" aria-live="polite" className={count || fault ? 'tf-savebar tf-savebar--draft' : 'sr-only'}>

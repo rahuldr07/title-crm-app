@@ -1,13 +1,13 @@
 import { Banner } from '@/shared/ui/Banner'
 import { Card } from '@/shared/ui/Card'
 import { Field } from '@/shared/ui/Form'
-import { Checkbox } from '@/shared/ui/Controls'
+import { Switch } from '@/shared/ui/Controls'
 import type { QcRule } from '@/domain/quality/quality'
 import { Note } from '@/shared/ui/Layout'
 import { SettingsSection } from '@/shared/ui/SettingsLayout'
 
-export function QcScoringConfig({ rules, on, onRule }: { rules: QcRule[]; on: Record<string, boolean>; onRule: (key: string, on: boolean) => void }) {
-  const off = rules.filter((r) => !on[r.k])
+export function QcScoringConfig({ rules, onRule }: { rules: QcRule[]; onRule: (rule: QcRule, on: boolean) => void }) {
+  const off = rules.filter((r) => !r.on)
 
   return (
     <>
@@ -17,13 +17,13 @@ export function QcScoringConfig({ rules, on, onRule }: { rules: QcRule[]; on: Re
         </Card>
       </SettingsSection>
 
-      <SettingsSection title="Rules" sub="What a rating is required for, and who may see it.">
+      <SettingsSection title="Rules" sub="What a rating is required for, and who may see it. Each switch acts at once.">
         <div className="grid gap-2">
           {rules.map((r) => (
             <Field
               key={r.k}
               layout="wrap"
-              className={`flex items-start gap-3 rounded-ctl border border-border px-3.5 py-3 text-sm ${on[r.k] ? 'bg-surface2' : 'bg-card'}`}
+              className={`flex items-center gap-3 rounded-ctl border border-border px-3.5 py-3 text-sm ${r.on ? 'bg-surface2' : 'bg-card'}`}
               label={
                 <span>
                   <b>{r.n}</b>
@@ -31,7 +31,7 @@ export function QcScoringConfig({ rules, on, onRule }: { rules: QcRule[]; on: Re
                 </span>
               }
             >
-              <Checkbox field checked={on[r.k] ?? false} className="-mt-0.5" onChange={(e) => onRule(r.k, e.target.checked)} />
+              <Switch field checked={r.on} onChange={(on) => onRule(r, on)} />
             </Field>
           ))}
         </div>

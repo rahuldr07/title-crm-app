@@ -7,6 +7,7 @@ import { Field, Fields } from '@/shared/ui/Form'
 import { Input } from '@/shared/ui/Controls'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { Card } from '@/shared/ui/Card'
+import type { DraftState } from '@/shared/hooks/useDraft'
 import { SettingsSection } from '@/shared/ui/SettingsLayout'
 import { List, ListItem } from '@/shared/ui/List'
 import { useUi } from '@/shared/ui/UiProvider'
@@ -58,37 +59,37 @@ export function LevelCoverage({
   level,
   prodsOn,
   held,
+  names,
 }: {
   lv: ReturnType<typeof useLevels>
   level: Level
   prodsOn: number
   held: Person[]
+  names: DraftState<Record<string, string>>
 }) {
   const { openModal, toast } = useUi()
   const stageName = useStageName()
   const { setCov, levelSentence } = lv
 
   return (
-    <SettingsSection title={level.n} sub="What the searchers on this list can be given.">
+    <SettingsSection title="What this list covers" sub="What the searchers on this list can be given.">
       <Card padded>
         <Fields>
           <Field label="List name">
             <Input
               field
               id="lv-n"
-              defaultValue={level.n}
-              key={`n-${level.id}`}
-              onBlur={(e) => lv.rename(level.id, e.target.value)}
+              value={names.value[`n:${level.id}`] ?? ''}
+              onChange={(e) => names.set(`n:${level.id}`, e.target.value)}
             />
           </Field>
           <Field label="What it means">
             <Input
               field
               id="lv-note"
-              defaultValue={level.note ?? ''}
-              key={`note-${level.id}`}
+              value={names.value[`note:${level.id}`] ?? ''}
               placeholder="Learning: current owner searches only"
-              onBlur={(e) => lv.setNote(level.id, e.target.value)}
+              onChange={(e) => names.set(`note:${level.id}`, e.target.value)}
             />
           </Field>
         </Fields>

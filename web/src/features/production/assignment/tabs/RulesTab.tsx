@@ -7,8 +7,6 @@ import { Btn } from '@/shared/ui/Button'
 import { RowActions } from '@/shared/ui/RowActions'
 import { Card } from '@/shared/ui/Card'
 import { SettingsSection } from '@/shared/ui/SettingsLayout'
-import { DraftBar } from '@/shared/ui/DraftBar'
-import { useDraft } from '@/shared/hooks/useDraft'
 import { Chip } from '@/shared/ui/Chip'
 import { List, ListItem } from '@/shared/ui/List'
 import { useUi } from '@/shared/ui/UiProvider'
@@ -19,6 +17,7 @@ import type { AssignmentBoard } from '@/domain/assignment/engine'
 import { Switch } from '@/shared/ui/Controls'
 import { RULE_KIND, heldOnly, removeProblem, ruleEffectParts, ruleProblem, ruleThen, ruleWhen, toggleProblem, type RuleDraft } from '@/domain/assignment/ruleText'
 import type { Rule } from '@/data/types'
+import { ENGINEOPTS } from '@/data/org'
 import { useStaff } from '@/domain/people/roster'
 import { DryRunResult } from '@/features/production/assignment/DryRunResult'
 import { EngineSettings } from '@/features/production/assignment/EngineSettings'
@@ -41,7 +40,6 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
   const [reshow, setReshow] = useState(0)
 
   const on = rules.filter((r) => r.on).length
-  const engineDraft = useDraft(engine, setEngine)
 
   const showDryRun = useCallback(
     (d?: RuleDraft) => {
@@ -238,7 +236,12 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
         </Card>
       </SettingsSection>
 
-      <EngineSettings engine={engineDraft.value} onPick={engineDraft.set} />
+      <EngineSettings
+        engine={engine}
+        onPick={(k, v) => {
+          if (refuse(setEngine(k, v))) toast({ title: 'Engine setting saved', rec: 'Engine', text: ENGINEOPTS[k].find((o) => o[0] === v)?.[1] ?? String(v) })
+        }}
+      />
 
       <SettingsSection title="Test a change before it goes live" sub={`Run today’s ${run.today.length} orders through the current rules. Nobody’s queue changes.`}>
         <span className="flex flex-wrap gap-2">
@@ -250,7 +253,6 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
           </Btn>
         </span>
       </SettingsSection>
-      <DraftBar drafts={[engineDraft]} onSaved={() => toast({ title: 'Engine settings saved', rec: 'Engine' })} />
     </>
   )
 }

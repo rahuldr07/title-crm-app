@@ -134,7 +134,7 @@ export function WorkflowTab() {
                   >
                     Export
                   </Btn>
-                  <Btn size="sm" disabled={server} why="Statuses are not on the server yet, so they cannot be changed here." onClick={() => editStatus()}>
+                  <Btn size="sm" variant="outline" disabled={server} why="Statuses are not on the server yet, so they cannot be changed here." onClick={() => editStatus()}>
                     ＋ Add status
                   </Btn>
                 </>
@@ -195,7 +195,7 @@ export function WorkflowTab() {
 
       <SettingsSection title="Names used across the product" sub={`Renaming here renames it everywhere.${server ? ' A status is renamed from its own row above.' : ''}`}>
         <Card padded>
-          <MatrixTable label="Names used across the product">
+          <MatrixTable label="Names used across the product" min={640}>
             <thead>
               <tr>
                 <Th>Concept</Th>
@@ -210,7 +210,7 @@ export function WorkflowTab() {
                   <td>{r.concept}</td>
                   <td>
                     <Input
-                      style={{ maxWidth: 190 }}
+                      style={{ minWidth: 144, maxWidth: 190 }}
                       label={`Display name for ${r.concept}`}
                       disabled={server && r.status !== null}
                       value={names.value[r.concept] ?? ''}
