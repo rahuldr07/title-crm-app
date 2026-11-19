@@ -9,8 +9,10 @@ import { ActivityFeed, Composer, type FeedEntry } from '@/shared/ui/ActivityFeed
 import { Avatar, Owners } from '@/shared/ui/Avatar'
 import { Empty } from '@/shared/ui/Banner'
 import { BarRow } from '@/shared/ui/Bar'
+import { BarList, ColumnChart, Legend, StackBar } from '@/shared/ui/BarCharts'
 import { Btn } from '@/shared/ui/Button'
-import { Chip } from '@/shared/ui/Chip'
+import { Chip, Status } from '@/shared/ui/Chip'
+import { PunchClock } from '@/shared/ui/clock/PunchClock'
 import { DataTable } from '@/shared/ui/DataTable'
 import { DecideButtons, whyNot } from '@/shared/ui/DecideButtons'
 import { Glyph } from '@/shared/ui/IntentIcon'
@@ -20,6 +22,7 @@ import { ApprovalCard, DecidedRow, RequestCard, type RequestStatus } from '@/sha
 import { SettingsLayout, SettingsSection, type SettingsGroup } from '@/shared/ui/SettingsLayout'
 import { Steps, type Step, type StepState } from '@/shared/ui/Steps'
 import { Track, type TrackState } from '@/shared/ui/Track'
+import { WorkingCard } from '@/shared/ui/WorkingCard'
 import { Col, Row, Section } from './Frame'
 
 const short = (d: Date) => `${fmtDT(d).replace(/\/\d{4}/, '')} ${TZ}`
@@ -79,6 +82,74 @@ export function People() {
   )
 }
 
+function Charts() {
+  const [on, setOn] = useState(true)
+  const [done, setDone] = useState(0)
+  return (
+    <>
+      <div className="gal-g2">
+        <Col label="Bar list · today's load against the daily target">
+          <Legend items={[{ name: 'Carried in from yesterday', tone: 'carry' }, { name: 'Given out today', tone: 'accent' }, { name: 'Team average', tone: 'mark' }]} />
+          <BarList
+            label="Today's load"
+            max={12}
+            rows={[
+              { id: 'a', label: 'Gowthami', sub: 'Search', segs: [{ tone: 'carry', value: 3 }, { tone: 'accent', value: 6 }], mark: 7, value: '9 of 12', valueSub: '3 carried' },
+              { id: 'b', label: 'Meena V', sub: 'Typing', segs: [{ tone: 'carry', value: 5 }, { tone: 'accent', value: 9 }], mark: 7, value: '14 of 12', valueSub: 'over target' },
+              { id: 'c', label: 'A person with a long name that wraps', segs: [{ tone: 'accent', value: 2 }, { tone: 'rest', value: 4 }], value: '2 of 6' },
+              { id: 'd', label: 'Nobody yet', segs: [{ tone: 'accent', value: NaN }], value: '0' },
+            ]}
+          />
+        </Col>
+        <Col label="Columns · two series, and the short one with nothing in it">
+          <ColumnChart
+            label="Orders in and out"
+            series={[{ name: 'Received', tone: 'blue' }, { name: 'Sent to the client', tone: 'green' }]}
+            groups={['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((x, i) => ({ x, values: [[18, 24, 21, 30, 26, 9, 0][i]!, [15, 22, 25, 27, 29, 12, 0][i]!] }))}
+          />
+          <ColumnChart short label="Orders finished, last 4 weeks" series={[{ name: 'Finished', tone: 'accent' }]} groups={['27 Oct', '3 Nov', '10 Nov', '17 Nov'].map((x) => ({ x, values: [0] }))} />
+        </Col>
+      </div>
+      <StackBar
+        label="Average order"
+        parts={[
+          { name: 'Search', tone: 'blue', value: 310, text: '5 h 10 min' },
+          { name: 'Search QC', tone: 'violet', value: 110, text: '1 h 50 min' },
+          { name: 'Typing', tone: 'teal', value: 380, text: '6 h 20 min' },
+          { name: 'Typing QC', tone: 'pink', value: 100, text: '1 h 40 min' },
+          { name: 'Ready to send', tone: 'green', value: 40, text: '40 min' },
+          { name: 'Waiting on someone', tone: 'rest', value: 240, text: '4 h' },
+        ]}
+      />
+      <PunchClock
+        status={on ? { kind: 'v', label: 'Checked in' } : { kind: 'n', label: 'Checked out' }}
+        shift="Wed 18 Nov shift"
+        figure={on ? '6:10' : '8:27'}
+        unit="worked tonight"
+        zone="IST"
+        facts={[['In', '8:04 PM'], ['Breaks', '0:22 of 0:30'], ['Out', on ? '—' : '2:15 AM']]}
+        actions={<Btn size="lg" onClick={() => setOn(!on)}>{on ? 'Check out' : 'Check in again'}</Btn>}
+      />
+      <WorkingCard
+        label="Working now"
+        stage={<Status code="Typing" />}
+        state={<Chip kind="v">Working</Chip>}
+        due={{ label: 'Due to the client', value: 'in 2 h 40 min', lines: ['Wed 18 Nov, 4:00 PM ET', 'Thu 19 Nov, 2:30 AM IST'] }}
+        actions={
+          <>
+            <Btn variant="outline">Pause</Btn>
+            <Btn onClick={() => setDone(done + 1)}>Finish typing</Btn>
+            <span>Finished {done} times: a double-click counts once.</span>
+          </>
+        }
+      >
+        <h3 className="tf-heading">1418 Sycamore Hollow Road, Unit 12B</h3>
+        <p>Bucks County · Meridian Lending · Full search</p>
+      </WorkingCard>
+    </>
+  )
+}
+
 export function Progress() {
   const staff = useStaff()
   const orders = useOrders()
@@ -125,6 +196,7 @@ export function Progress() {
           </div>
         </Col>
       </div>
+      <Charts />
       {first ? (
         <Timeline
           entries={[

@@ -1,14 +1,11 @@
 import type { CSSProperties, ReactNode } from 'react'
+import { share } from '@/shared/lib/share'
 import { Tip } from './Tip'
-
-function fill(value: number, max: number) {
-  return max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0
-}
 
 type MeterTone = 'ok' | 'warn' | 'bad'
 
 function Fill({ value, max, tone, budget }: { value: number; max: number; tone?: MeterTone | undefined; budget?: boolean }) {
-  return <i className={budget ? 'is-budget' : tone ? `is-${tone}` : undefined} style={{ width: `${fill(value, max)}%` }} />
+  return <i className={budget ? 'is-budget' : tone ? `is-${tone}` : undefined} style={{ width: `${share(value, max)}%` }} />
 }
 
 export function Meter({ value, max, tone }: { value: number; max: number; tone?: MeterTone | undefined }) {
@@ -79,7 +76,7 @@ export function BarRow({
       {budget ? (
         <span className="tf-meter">
           <Fill value={budget.value} max={budget.max} budget />
-          <i className={tone ? `is-${tone}` : undefined} style={{ width: `${fill(value, max)}%`, top: '25%', bottom: '25%' }} />
+          <i className={tone ? `is-${tone}` : undefined} style={{ width: `${share(value, max)}%`, top: '25%', bottom: '25%' }} />
         </span>
       ) : (
         <Tip text={title}>
@@ -90,8 +87,8 @@ export function BarRow({
           >
             {split ? (
               <>
-                <i className="is-carried" style={{ width: `${fill(split.carried, max)}%` }} />
-                <i className="is-added" style={{ left: `${fill(split.carried, max)}%`, width: `${Math.min(fill(split.added, max), 100 - fill(split.carried, max))}%` }} />
+                <i className="is-carried" style={{ width: `${share(split.carried, max)}%` }} />
+                <i className="is-added" style={{ left: `${share(split.carried, max)}%`, width: `${Math.min(share(split.added, max), 100 - share(split.carried, max))}%` }} />
               </>
             ) : (
               <Fill value={value} max={max} tone={tone} />
