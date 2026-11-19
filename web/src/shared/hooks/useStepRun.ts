@@ -17,7 +17,7 @@ import { STAGE_STATUS } from '@/domain/assignment/sla'
 import type { OrderStatus } from '@/data/types'
 import type { WaitingOn } from '@/data/workflow'
 import { useUi } from '@/shared/ui/UiProvider'
-import { checkedBy, hereOf, stageNameOf } from './orderView'
+import { checkedBy, hereOf, stageNameOf } from '@/domain/orders/stepView'
 
 export type StepKey = NextStep['actions'][number]['key']
 

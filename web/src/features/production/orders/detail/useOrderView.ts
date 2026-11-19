@@ -1,33 +1,28 @@
 import type { Order } from '@/data/types'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { curIdx, orderPlan } from '@/domain/assignment/sla'
-import { statusCode, statusKey, usd } from '@/domain/clients/clients.map'
+import { orderPlan } from '@/domain/assignment/sla'
+import { statusCode, usd } from '@/domain/clients/clients.map'
 import { useBook, useProducts } from '@/domain/clients/clientBook'
-import { useStageName } from '@/domain/company/naming'
-import { statusName, useStatuses } from '@/domain/company/statuses'
 import { countyName, useCoverage } from '@/domain/counties/counties'
 import { sumMoney } from '@/domain/invoices/invoices.map'
-import { useDepartments } from '@/domain/company/departments'
-import { useWorkflow, worksOf } from '@/domain/company/workflow'
-import { nextStep, type StepContext } from '@/domain/orders/nextStep'
+import { useWorkflow } from '@/domain/company/workflow'
 import { allowedTargets } from '@/domain/orders/orderMoves'
 import { orderRefusal } from '@/domain/orders/orderBook'
 import { statusChoices } from '@/domain/orders/statusMoves'
 import { NOTE_WORK, stageWorkRefusal } from '@/domain/orders/orderWrites'
 import { refusal } from '@/domain/auth/permissions'
 import { etWall, viewerFrom } from '@/domain/orders/orders.map'
-import { orderAsEdited, partiesOf, ratingsOf, workingOn } from '@/domain/orders/orders'
+import { partiesOf, ratingsOf, workingOn } from '@/domain/orders/orders'
+import { checkedBy, hereOf, seedCaps, seedRated, serverRated } from '@/domain/orders/stepView'
 import { useOrderPage } from '@/domain/orders/useOrderPage'
 import { useOrderDetail } from '@/domain/orders/useOrdersServer'
-import { accountName } from '@/domain/people/accountName'
-import { useStaff, whoName } from '@/domain/people/roster'
-import { useQcRules } from '@/domain/quality/qcRules'
 import { useOrderRatings, useQualitySettings } from '@/domain/quality/useQualityServer'
 import { now, wallNow } from '@/shared/lib/clock'
 import { money, r2 } from '@/shared/lib/format'
+import { useOrderStep } from '@/shared/hooks/useOrderStep'
 import { eventKind, type FeedCost, type FeedEvent, type FeedNote } from './activityFeed'
 import { costTotalOf, historyRows } from './orderDetail'
-import { checkedBy, feedEvents, hereOf, moveChoices, railSteps, seedCaps, seedCosts, seedNotes, seedRated, seedServer, seedStep, serverRated, stageNameOf } from './orderView'
+import { feedEvents, moveChoices, railSteps, seedCosts, seedNotes } from './orderView'
 
 const DEFECT_AT = 3
 
@@ -39,50 +34,25 @@ function waitFactsOf(events: readonly FeedEvent[], waiting: readonly string[]) {
 }
 
 export function useOrderView(base: Order) {
+  const reader = useOrderStep(base)
+  const { o, srv, step, myId, name, title, waitName } = reader
   const { me, can, account } = useSession()
-  const staff = useStaff()
-  const statuses = useStatuses()
-  const stageName = useStageName()
   const { counties } = useCoverage()
   const products = useProducts()
-  const qcRules = useQcRules()
   const quality = useQualitySettings()
   const { statusDetail } = useBook()
   const wf = useWorkflow()
-  const depts = useDepartments()
   const w = workingOn(base.id)
-  const o = orderAsEdited(base, w)
   const real = o.srv
   const page = useOrderPage(real?.uuid)
   const detail = useOrderDetail(real?.uuid)
   const ratings = useOrderRatings(real?.uuid)
   const plan = real ? null : orderPlan(o)
-  const myId = real ? (account?.account_id ?? null) : me.id
-  const name = (id: string) => (real ? accountName(id, staff, { accountId: account?.account_id, name: account?.name }) : whoName(id))
   const waitCodes = wf.statuses.map((s) => s.code)
   const sv = page.detail?.viewer ? viewerFrom(page.detail.viewer) : null
-  const srv = real ? { ...real, viewer: sv } : seedServer({ stt: o.stt, a: o.a, was: o.was, at: curIdx(o), checkpoints: Object.fromEntries((plan?.rows ?? []).map((r) => [r.stage, r.at])), name, waits: waitCodes })
   const rated = real ? serverRated(ratings.data ?? [], name) : seedRated(ratingsOf(o.id), name)
-  const title = (key: string) => stageName(stageNameOf(key))
-  const waitName = (code: string) => statusName(statusKey(code), statuses)
   const names = new Map(srv.stages.flatMap((s) => [s.assignee, s.finishedBy]).filter((id): id is string => !!id).map((id) => [id, id === myId && real ? (account?.name ?? name(id)) : name(id)]))
-  const person = real ? undefined : staff.find((p) => p.id === myId)
-  const departments = depts.filter((d) => person?.dep.includes(d.n)).map((d) => d.id)
-  const ctx: StepContext = {
-    names,
-    waits: wf.waits,
-    statuses: wf.statuses,
-    works: worksOf(wf, departments),
-    rated,
-    scale: wf.scale,
-    ratingRequired: real ? !!quality.required : (qcRules.find((r) => r.k === 'mand')?.on ?? false),
-    rateOpensQc: !real,
-  }
   const caps = real ? new Set(account?.capabilities ?? []) : seedCaps(can)
-  const raw = nextStep({ ...o, srv }, { id: myId ?? '', caps }, real ? wallNow() : now(), ctx)
-  const step = real ? raw : seedStep(raw)
-  const at = step.stage ? srv.stages.findIndex((s) => s.stage === step.stage) : -1
-  const after = at >= 0 ? srv.stages[at + 1] : undefined
   const checked = checkedBy(step.stage)
   const workerId = checked ? srv.stages.find((s) => s.stage === checked)?.finishedBy : null
 
@@ -152,18 +122,13 @@ export function useOrderView(base: Order) {
   }
 
   return {
-    o,
-    srv,
-    step,
+    ...reader,
     rated,
     me: myId,
-    title,
-    waitName,
     rail: railSteps({ srv, me: myId, title, waitName, rated, now: real ? wallNow() : now(), waits: waitCodes }),
     choices: moveChoices(srv, allowed.filter((c) => !wf.statuses.some((s) => s.retired && s.code === c)), waitCodes),
     waits: wf.statuses,
     worker: workerId ? (names.get(workerId) ?? name(workerId)) : null,
-    next: after ? { title: title(after.stage), who: after.assignee ? (names.get(after.assignee) ?? name(after.assignee)) : null } : null,
     wait: { reason: told.reason, by: told.by, at: told.at, backTo: `${title(here)}${holder ? `, ${names.get(holder) ?? name(holder)}` : ''}` },
     feed: { events, notes, costs, waiting },
     charges: { costs, total, fee, note: chargeNote, addOff },

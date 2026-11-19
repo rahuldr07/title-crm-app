@@ -15,7 +15,7 @@ import type { MoveChoice } from './orderView'
 import type { WaitingStatus } from '@/domain/company/workflow'
 import type { WaitingOn } from '@/data/workflow'
 import { DeliveryInput, ReasonForm, ScoreInput, WAIT_HINT, type Delivery, type ReasonAsk, type Score } from './StepForms'
-import { useStepRun, type StepKey } from './useStepRun'
+import { useStepRun, type StepKey } from '@/shared/hooks/useStepRun'
 import { WaitingBand, type WaitFacts } from './WaitingBand'
 
 type Action = NextStep['actions'][number]

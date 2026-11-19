@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { WAITS } from '@/data/workflow'
 import { nextStep } from '@/domain/orders/nextStep'
-import { moveChoices, railSteps, sectionOf, seedRated, seedServer, seedStep, stageKeyOf } from '@/features/production/orders/detail/orderView'
+import { seedRated, seedServer, seedStep, stageKeyOf } from '@/domain/orders/stepView'
+import { moveChoices, railSteps, sectionOf } from '@/features/production/orders/detail/orderView'
 
 const names: Record<string, string> = { us: 'Uma Sankar', jp: 'JP Ramesh', ak: 'Ashok S' }
 const name = (id: string) => names[id] ?? id
