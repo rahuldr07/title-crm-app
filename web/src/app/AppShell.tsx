@@ -3,6 +3,8 @@ import { Outlet, useRouterState } from '@tanstack/react-router'
 import { Sidebar } from './Sidebar'
 import { TopBar } from './TopBar'
 import { BottomNav } from './BottomNav'
+import { Trail } from './Trail'
+import { barFor, whoOf } from '@/domain/auth/menu'
 import { CommandPalette } from './CommandPalette'
 import { useShortcuts } from '@/shared/hooks/useShortcuts'
 import { ModalGuard, useUi, type ModalSpec } from '@/shared/ui/UiProvider'
@@ -115,6 +117,7 @@ export function AppShell() {
   const [palette, setPalette] = useState(false)
   const [notices, setNotices] = useState(false)
   const more = useRef<HTMLButtonElement | null>(null)
+  const [rest, setRest] = useState(false)
 
   const shown = useRef(pathname)
   const arrived = useRef(false)
@@ -162,7 +165,7 @@ export function AppShell() {
   useShortcuts(signedIn && !locked ? { '?': help } : {})
   useTitlePart('workspace', signedIn ? tenant.name : undefined)
   const bottomNav = drawer.offCanvas
-  const side = <Sidebar current={current} drawer={drawer} onClose={() => setOpen(false)} />
+  const side = <Sidebar current={current} drawer={drawer} onClose={() => setOpen(false)} skip={rest && drawer.offCanvas ? barFor(whoOf(me)) : []} />
 
   return (
     <TooltipProvider>
@@ -203,7 +206,10 @@ export function AppShell() {
               <TopBar
                 drawer={drawer}
                 burger={burger}
-                onToggle={() => setOpen(!drawer.open)}
+                onToggle={() => {
+                  setRest(false)
+                  setOpen(!drawer.open)
+                }}
                 onSearch={() => setPalette(true)}
                 onHelp={help}
                 notices={notices && !locked}
@@ -211,11 +217,12 @@ export function AppShell() {
               />
               <div className="tf-column">
                 <main
-                  className={bottomNav ? 'tf-content is-entering pb-[calc(--spacing(27)+env(safe-area-inset-bottom))] has-[.tf-fill]:pb-[calc(--spacing(18)+env(safe-area-inset-bottom))]' : 'tf-content is-entering'}
+                  className={bottomNav ? 'tf-content is-entering pb-[calc(--spacing(31)+env(safe-area-inset-bottom))] has-[.tf-fill]:pb-[calc(--spacing(22)+env(safe-area-inset-bottom))]' : 'tf-content is-entering'}
                   id="main"
                   ref={main}
                   tabIndex={-1}
                 >
+                  <Trail />
                   <TenantScope>
                     <Outlet />
                   </TenantScope>
@@ -225,6 +232,7 @@ export function AppShell() {
                   current={current}
                   onMore={(el) => {
                     more.current = el
+                    setRest(true)
                     setOpen(true)
                   }}
                 /> : null}

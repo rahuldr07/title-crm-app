@@ -113,9 +113,6 @@ const found = <T>(
   return { heading, total: all.length, items: all.slice(0, CAP).map(item) }
 }
 
-export const searchScope = (person: Person | undefined) =>
-  can(person, CLIENT_CAPABILITY) ? 'pages, orders, people and clients' : 'pages, orders and people'
-
 let recent: PaletteItem[] = []
 
 export const rememberPick = (item: PaletteItem | undefined) => {

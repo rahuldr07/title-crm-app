@@ -341,6 +341,7 @@ button {
   outline-offset: 2px;
 }
 main:has([data-look='classic']) {
+  border-radius: inherit;
   background: var(--background);
 }
 main[tabindex='-1']:focus-visible {

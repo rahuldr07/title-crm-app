@@ -1,11 +1,6 @@
-import { companyStore } from '@/domain/company/companyStore'
 import { lazy, Suspense, useState, type RefObject } from 'react'
-import { useRouterState } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { mayVisit, routeNeeds } from '@/domain/auth/permissions'
-import { personById } from '@/domain/people/roster'
-import { leadById } from '@/domain/leads/leads'
 import { fmtTime, initials, toIst, TZ, TZ2 } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { DEMO_IDENTITY } from '@/shared/lib/demo'
@@ -14,50 +9,15 @@ import { RESET_DEMO_CONFIRM } from './resetDemo'
 import { useConfirm } from '@/shared/ui/Confirm'
 import { SIDENAV_ID, type Drawer } from './drawer'
 import { Btn, IconButton, Press } from '@/shared/ui/Button'
-import { Anchor } from '@/shared/ui/Anchor'
 import { RowActions } from '@/shared/ui/RowActions'
 import { Zone } from '@/shared/ui/Zone'
 import { Icon } from './navIcons'
 import { useBell } from './useBell'
-import { onApple } from './paletteKey'
-import { trailOf, type Crumb } from './trail'
-import { hostAt, partsFor } from './parts'
-import { whoOf } from '@/domain/auth/menu'
-import { loanOwner } from '@/domain/loans/loanStore'
+import { onApple, searchScope } from './paletteKey'
 
 const Notices = lazy(() => import('./Notices'))
 
 const KEY = typeof navigator !== 'undefined' && onApple(navigator.platform) ? '⌘K' : 'Ctrl K'
-
-function Trail({ crumbs }: { crumbs: Crumb[] }) {
-  const navigate = useGo()
-  return (
-    <nav className="tf-crumb" aria-label="Breadcrumb">
-      {crumbs.length ? (
-        <ol>
-          {crumbs.map((c) => (
-            <li key={c.label} aria-current={c.to ? undefined : 'page'}>
-              {c.to ? (
-                <Anchor
-                  href={c.to}
-                  onClick={(e) => {
-                    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
-                    e.preventDefault()
-                    navigate({ to: c.to ?? '/', search: c.search })
-                  }}
-                >
-                  {c.label}
-                </Anchor>
-              ) : (
-                <b>{c.label}</b>
-              )}
-            </li>
-          ))}
-        </ol>
-      ) : null}
-    </nav>
-  )
-}
 
 export function TopBar({
   drawer,
@@ -76,28 +36,12 @@ export function TopBar({
   notices: boolean
   onNotices: (open: boolean) => void
 }) {
-  const { me, roleLabel, can, account } = useSession()
+  const { me, roleLabel, account } = useSession()
   const navigate = useGo()
   const confirm = useConfirm()
-  const pathname = useRouterState({ select: (s) => s.location.pathname })
   const bell = useBell()
   const [bellUsed, setBellUsed] = useState(false)
   if (notices && !bellUsed) setBellUsed(true)
-
-  const roster = routeNeeds('people')
-  const crumbs = trailOf(pathname, {
-    may: (to) => {
-      const host = hostAt(to)
-      return mayVisit(me, to) && (!host || partsFor(host, whoOf(me)).length > 0)
-    },
-    name: (id) => personById(id)?.n,
-    mine: (id) => id === me.id,
-    lead: (id) => leadById(id)?.co,
-    staffParent: !roster || can(roster),
-    loan: loanOwner,
-    role: (id) => companyStore.get().roles.find((r) => r.id === id)?.n,
-  })
-  const shown = drawer.offCanvas ? crumbs.slice(-1) : crumbs.length > 1 ? crumbs : []
 
   return (
     <header className="tf-topbar">
@@ -114,28 +58,32 @@ export function TopBar({
         </IconButton>
       ) : null}
 
-      <Trail crumbs={shown} />
+      {drawer.offCanvas ? null : (
+        <Btn variant="outline" className="tf-topbar__search" aria-label="Search" aria-keyshortcuts="Control+K Meta+K" onClick={onSearch}>
+          <Icon name="search" />
+          <span className="truncate">Search {searchScope(me)}</span>
+          <kbd className="tf-kbd shrink-0 max-[1099px]:hidden pointer-coarse:hidden" aria-hidden>
+            {KEY}
+          </kbd>
+        </Btn>
+      )}
 
-      <span className="tf-clock max-[1279px]:hidden">
-        <b>
-          {fmtTime(now())} <Zone z={TZ} />
-        </b>{' '}
-        · {fmtTime(toIst(now()))} <Zone z={TZ2} />
+      <span className="tf-clock">
+        <span>
+          <b>{fmtTime(toIst(now()))}</b> <Zone z={TZ2} />
+          <span className="max-[1023px]:hidden"> · your time</span>
+        </span>
+        <span className="max-[359px]:hidden">
+          <b>{fmtTime(now())}</b> <Zone z={TZ} />
+          <span className="max-[1023px]:hidden"> · client time</span>
+        </span>
       </span>
 
-      <Btn
-        variant="outline"
-        className="tf-topbar__search max-[1199px]:min-w-0"
-        aria-label="Search"
-        aria-keyshortcuts="Control+K Meta+K"
-        onClick={onSearch}
-      >
-        <Icon name="search" />
-        <span className="max-[1023px]:hidden">Search</span>
-        <kbd className="tf-kbd max-[1199px]:hidden pointer-coarse:hidden" aria-hidden>
-          {KEY}
-        </kbd>
-      </Btn>
+      {drawer.offCanvas ? (
+        <IconButton size="icon" label="Search" aria-keyshortcuts="Control+K Meta+K" onClick={onSearch}>
+          <Icon name="search" />
+        </IconButton>
+      ) : null}
 
       <IconButton size="icon" label={bell.label} onClick={() => onNotices(true)}>
         <Icon name="bell" />
@@ -157,16 +105,16 @@ export function TopBar({
         trigger={
           <Press className="tf-who" label={`Account menu for ${me.n}`}>
             <span className="tf-avatar tf-avatar--brand tf-avatar--sm">{initials(me.n)}</span>
-            <span className="tf-who__id max-[1199px]:hidden">
+            <span className="tf-who__id max-[1099px]:hidden">
               <b>{me.n}</b>
-              <small>{roleLabel}</small>
+              {roleLabel}
             </span>
-            <Icon name="down" />
           </Press>
         }
         actions={[
           { label: 'My profile', onSelect: () => navigate({ to: '/people/$personId', params: { personId: me.id } }) },
-          ...(account ? [{ label: 'Security and devices', onSelect: () => navigate({ to: '/security' }) }] : []),
+          ...(account ? [{ label: 'Security', onSelect: () => navigate({ to: '/security' }) }] : []),
+          { label: 'Notifications', onSelect: () => onNotices(true) },
           { label: 'Appearance', onSelect: () => navigate({ to: '/settings/appearance' }) },
           { label: 'Keyboard shortcuts', onSelect: onHelp },
           ...(PERSISTS

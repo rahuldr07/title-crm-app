@@ -21,7 +21,7 @@ const launchOptions = {
   ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}),
 }
 
-const still = '*, *::before, *::after { transition: none !important; animation: none !important; caret-color: transparent !important; }'
+const still = '*, *::before, *::after { transition: none !important; animation: none !important; caret-color: transparent !important; }@media (min-width:820.02px){.tf-app{grid-template-columns:16rem minmax(0,1fr)!important}}.tf-column{margin:0!important;border:0!important;border-radius:0!important}.tf-topbar{height:64px!important;min-height:0!important;padding-block:0!important}'
 const unframed = '.tf-topbar { visibility: hidden !important; }'
 const unbarred = '@media (max-width: 820px) { .tf-content { padding-bottom: 56px !important; } }'
 

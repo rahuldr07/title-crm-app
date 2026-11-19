@@ -48,7 +48,7 @@ try {
   console.log('setup checklist')
   const ctx = await context()
   const admin = await signIn(ctx, ADMIN)
-  await go(admin, '/company?tab=Company')
+  await go(admin, '/settings/company?tab=Company')
   await admin.getByRole('button', { name: 'Open the setup checklist' }).click()
   await admin.waitForTimeout(500)
   check(/Set up .*\d+ of \d+ steps need a look/s.test(await main(admin)), 'the checklist says how many steps need a look')
@@ -57,7 +57,7 @@ try {
   check(admin.url().includes('tab=Turnaround'), 'Fix on the client promise opens Turnaround & SLA')
 
   console.log('a department joins as an on-demand branch')
-  await go(admin, '/company?tab=Departments')
+  await go(admin, '/settings/company?tab=Departments')
   await admin.getByRole('button', { name: '＋ Add department' }).click()
   let d = admin.getByRole('dialog').last()
   await d.getByRole('textbox', { name: 'Name' }).fill('Recording')
@@ -67,7 +67,7 @@ try {
   check(/Recording/.test(depts) && !/6\. Recording/.test(depts), 'Recording is listed, off to one side, not as pipeline step 6')
 
   console.log('a stage rename shows on orders')
-  await go(admin, '/company?tab=Workflow')
+  await go(admin, '/settings/company?tab=Workflow')
   await admin.getByRole('radio', { name: 'Naming' }).or(admin.getByRole('button', { name: 'Naming' })).first().click()
   const box = admin.getByRole('textbox').first()
   await box.fill('Abstract search')
@@ -76,7 +76,7 @@ try {
   check(/Abstract search/.test(await main(admin)), 'orders print the renamed stage')
 
   console.log('a role by module and action, given as cover with an end date')
-  await go(admin, '/company?tab=Roles')
+  await go(admin, '/settings/company?tab=Roles')
   await admin.getByRole('button', { name: '＋ New role' }).click()
   d = admin.getByRole('main')
   await d.getByRole('heading', { name: 'New role' }).waitFor()
@@ -115,7 +115,7 @@ try {
 
   console.log('the lead is refused, staff see only their own alerts')
   const lead = await signIn(await context(), LEAD)
-  await go(lead, '/company?tab=Roles')
+  await go(lead, '/settings/company?tab=Roles')
   check(/can’t open this screen/i.test(await main(lead)), 'a lead cannot open Roles')
   const staff = await signIn(await context(), STAFF)
   const bell = staff.getByRole('button', { name: /^Notifications/ })
@@ -127,7 +127,7 @@ try {
 
   console.log('phone')
   const phone = await signIn(await context(390), ADMIN)
-  for (const p of ['/company?tab=Roles', '/roles/new', '/onboard', '/company?tab=Departments']) {
+  for (const p of ['/settings/company?tab=Roles', '/roles/new', '/settings/setup', '/settings/company?tab=Departments']) {
     await go(phone, p)
     check(!(await wide(phone)), `${p} does not scroll sideways at 390`)
   }

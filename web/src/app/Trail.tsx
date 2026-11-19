@@ -1,0 +1,56 @@
+import { useRouterState } from '@tanstack/react-router'
+import { companyStore } from '@/domain/company/companyStore'
+import { useSession } from '@/domain/auth/SessionProvider'
+import { mayVisit, routeNeeds } from '@/domain/auth/permissions'
+import { whoOf } from '@/domain/auth/menu'
+import { personById } from '@/domain/people/roster'
+import { leadById } from '@/domain/leads/leads'
+import { loanOwner } from '@/domain/loans/loanStore'
+import { useGo } from '@/shared/hooks/useGo'
+import { Anchor } from '@/shared/ui/Anchor'
+import { trailOf } from './trail'
+import { hostAt, partsFor } from './parts'
+
+export function Trail() {
+  const { me, can } = useSession()
+  const navigate = useGo()
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
+  const roster = routeNeeds('people')
+  const crumbs = trailOf(pathname, {
+    may: (to) => {
+      const host = hostAt(to)
+      return mayVisit(me, to) && (!host || partsFor(host, whoOf(me)).length > 0)
+    },
+    name: (id) => personById(id)?.n,
+    mine: (id) => id === me.id,
+    lead: (id) => leadById(id)?.co,
+    staffParent: !roster || can(roster),
+    loan: loanOwner,
+    role: (id) => companyStore.get().roles.find((r) => r.id === id)?.n,
+  })
+  if (crumbs.length < 2) return null
+  return (
+    <nav className="tf-crumb" aria-label="Breadcrumb">
+      <ol>
+        {crumbs.map((c) => (
+          <li key={c.label} aria-current={c.to ? undefined : 'page'}>
+            {c.to ? (
+              <Anchor
+                href={c.to}
+                onClick={(e) => {
+                  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+                  e.preventDefault()
+                  navigate({ to: c.to ?? '/', search: c.search })
+                }}
+              >
+                {c.label}
+              </Anchor>
+            ) : (
+              <b>{c.label}</b>
+            )}
+          </li>
+        ))}
+      </ol>
+    </nav>
+  )
+}

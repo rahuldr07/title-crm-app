@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react'
 import { toast, Toaster as Sonner, useSonner } from 'sonner'
 
 const BASE = 26
-const LIFTED = 'calc(78px + env(safe-area-inset-bottom))'
+const LIFTED = 'calc(94px + env(safe-area-inset-bottom))'
 const ROOM = '2.25rem'
 const VISIBLE = 3
 

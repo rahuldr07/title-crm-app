@@ -18,7 +18,7 @@ export function useGo(): Go {
   const navigate = useNavigate()
   return useCallback<Go>(
     (opts) => {
-      navigate(opts).catch((error: unknown) => {
+      navigate({ resetScroll: false, ...opts }).catch((error: unknown) => {
         log.error('Navigation failed', error)
       })
     },

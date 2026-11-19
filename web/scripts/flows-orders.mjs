@@ -81,7 +81,7 @@ const kpi = async (page, title) => {
   return m ? Number(m[1].replace(/,/g, '')) : NaN
 }
 const exceptions = async (page) => {
-  await go(page, '/assign?tab=Exceptions')
+  await go(page, '/team?part=assign&tab=Exceptions')
   const m = (await text(page)).match(/(\d+) need a person/)
   return m ? Number(m[1]) : 0
 }
@@ -180,13 +180,13 @@ const deliveredOf = async () => {
   return m ? Number(m[1].replace(/,/g, '')) : NaN
 }
 const turnaround = await deliveredOf()
-await go(desk, '/intake')
+await go(desk, '/orders/inbox')
 await main(desk).getByRole('button', { name: 'Review & create order' }).click()
 await main(desk).getByRole('button', { name: 'Create order' }).waitFor()
 await main(desk).getByRole('button', { name: 'Create order' }).click()
 await desk.waitForURL((u) => /^\/orders\/\d/.test(u.pathname))
 const fromMail = new URL(desk.url()).pathname.split('/').pop()
-await go(desk, '/intake')
+await go(desk, '/orders/inbox')
 await expect('intake shows the mail as created, not still ready', async () => (await text(desk)).includes(`Order ${fromMail} created`))
 const id = await newOrder(desk, { county: 'Fulton', address: '12 Oak St, Atlanta' })
 await expect('the order is taken with its due date', async () => (await toasts(desk)).includes('Order taken'))
@@ -252,7 +252,7 @@ await expect('Reports › Turnaround counts the delivery', async () => (await de
 await go(desk, `/orders/${id}?tab=History`)
 await expect('an old History link lands on Activity, which keeps the hold reason', async () => (await text(desk)).includes('Client asked us to wait'))
 await as(desk, who('uma.sankar'))
-await go(desk, '/myperf')
+await go(desk, '/mywork?part=doing')
 await expect('Uma sees the comment on How I’m doing', async () => (await text(desk)).includes('Vesting deed page missing'))
 
 console.log('Doc Req and cancel')

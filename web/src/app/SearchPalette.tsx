@@ -5,7 +5,8 @@ import { Palette, type PaletteGroup } from '@/shared/ui/Palette'
 import { useConfirm } from '@/shared/ui/Confirm'
 import { PERSISTS } from '@/shared/lib/persisted'
 import { DEMO_IDENTITY } from '@/shared/lib/demo'
-import { actionOf, paletteGroups, rememberPick, RESET_DEMO, searchScope, SHORTCUT_HELP } from './palette'
+import { actionOf, paletteGroups, rememberPick, RESET_DEMO, SHORTCUT_HELP } from './palette'
+import { searchScope } from './paletteKey'
 import { RESET_DEMO_CONFIRM } from './resetDemo'
 
 export default function SearchPalette({

@@ -474,12 +474,12 @@
   --icon: 1rem;
   --icon-lg: 1.1875rem;
   --control-w-sm: 10rem;
-  --sidebar-width: 16rem;
+  --sidebar-width: 16.5rem;
   --table-min-height: 16rem;
-  --topbar-height: 64px;
-  --topbar-height-narrow: 64px;
+  --topbar-height: 72px;
+  --topbar-height-narrow: 60px;
   --content-max-width: 94.375rem;
-  --page-gutter: 48px;
+  --page-gutter: 2.5rem;
   --page-gutter-narrow: 1rem;
 
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -513,7 +513,8 @@
 }
 
 [data-look="classic"],
-main:has([data-look="classic"]) {
+main:has([data-look="classic"]),
+.tf-column:has([data-look="classic"]) {
   color-scheme: light;
 
   --background: #f7f9fc;
@@ -680,7 +681,7 @@ main:has([data-look="classic"]) {
   color: var(--foreground);
 }
 
-:root:is([data-theme="night"], [data-theme="mocha"], [data-theme="lamplight"], [data-theme="contrast-night"]) :is([data-look="classic"], main:has([data-look="classic"])) {
+:root:is([data-theme="night"], [data-theme="mocha"], [data-theme="lamplight"], [data-theme="contrast-night"]) :is([data-look="classic"], main:has([data-look="classic"]), .tf-column:has([data-look="classic"])) {
   color-scheme: dark;
   --background: #0a111d;
   --foreground: #e3e9f3;

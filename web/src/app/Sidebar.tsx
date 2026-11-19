@@ -4,10 +4,6 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
 import { menuFor, whoOf } from '@/domain/auth/menu'
 import { initials } from '@/shared/lib/format'
-import { useExceptionCount, usePastDueCount } from '@/domain/orders/orderCounts'
-import { useBrokenLinks } from '@/domain/counties/links'
-import { followUpCount, useLeads } from '@/domain/leads/leads'
-import { useLeadBook } from '@/domain/leads/leadBook'
 import { useWorkspaces } from '@/domain/company/company'
 import { Chip } from '@/shared/ui/Chip'
 import { List, ListItem } from '@/shared/ui/List'
@@ -15,36 +11,32 @@ import { IconButton, Press } from '@/shared/ui/Button'
 import { Anchor } from '@/shared/ui/Anchor'
 import { SIDENAV_ID, type Drawer } from './drawer'
 import { navBadge } from './badges'
-import { useReportsBook } from '@/domain/reports/reportsBook'
-import { navCountsFrom } from '@/domain/reports/reports.map'
+import { useNavCounts } from './useNavCounts'
+import { shiftOf } from '@/domain/attendance/workingDay'
 import { Note } from '@/shared/ui/Layout'
 import { Icon, RouteIcon } from './navIcons'
-import { useTeamOthers } from '@/domain/orders/useDesk'
-import { teamCounts } from '@/domain/orders/desk'
-import { wallNow } from '@/shared/lib/clock'
 
 export function Sidebar({
   current,
   drawer,
   onClose,
+  skip = [],
 }: {
   current: string
   drawer: Drawer
   onClose: () => void
+  skip?: readonly string[]
 }) {
-  const { me, tenant, switchTenant, roleLabel, setNavOpen, memberships, identity, can } = useSession()
+  const { me, tenant, switchTenant, setNavOpen, memberships, identity, can } = useSession()
   const seeded = useWorkspaces()
-  const leads = useLeads()
-  useLeadBook()
-  const reports = useReportsBook()
-  const exceptions = useExceptionCount()
-  const seedCounts = { overdue: usePastDueCount(), followUps: followUpCount(leads), brokenLinks: useBrokenLinks().length, exceptions: can('assign') ? exceptions : 0 }
-  const others = useTeamOthers()
-  const counts = { ...(reports.server ? navCountsFrom(reports.badges) : seedCounts), team: teamCounts(others, wallNow()).look }
+  const counts = useNavCounts()
   const { openModal, closeModal } = useUi()
   const navigate = useGo()
 
-  const groups = menuFor(whoOf(me))
+  const menu = menuFor(whoOf(me))
+  const rest = menu.map((g) => ({ ...g, t: g.t.filter((t) => !skip.includes(t.to)) })).filter((g) => g.t.length)
+  const groups = rest.length ? rest : menu
+  const shift = me.shift ? shiftOf(me) : null
   const nav = useRef<HTMLElement>(null)
 
   useEffect(() => {
@@ -114,7 +106,7 @@ export function Sidebar({
           Title CRM
         </div>
         {drawer.open ? (
-          <IconButton size="icon" variant="inverse" label="Close navigation" onClick={onClose}>
+          <IconButton size="icon" label="Close navigation" onClick={onClose}>
             <Icon name="x" />
           </IconButton>
         ) : null}
@@ -124,14 +116,14 @@ export function Sidebar({
         <span className="tf-avatar tf-avatar--brand tf-avatar--sm">{initials(tenant.name)}</span>
         <span>
           <b>{tenant.name}</b>
-          <small>{tenant.plan}</small>
+          {tenant.plan}
         </span>
         <Icon name="down" />
       </Press>
 
       <nav ref={nav} className="tf-sidebar__nav" aria-label="Main navigation">
-        {groups.map((g) => (
-          <div key={g.t[0]?.to}>
+        {groups.map((g, i) => (
+          <div key={g.t[0]?.to} className={g.l || !i ? undefined : 'pt-3'}>
             {g.l ? <div className="tf-sidebar__group">{g.l}</div> : null}
             {g.t.map(({ label, to }) => {
               const badge = navBadge(to, counts, can('all'))
@@ -150,7 +142,7 @@ export function Sidebar({
                   <RouteIcon to={to} />
                   <span>{label}</span>
                   {badge ? (
-                    <span className="tf-nav-item__badge" data-tone={badge.quiet ? undefined : badge.warn ? 'warning' : 'danger'}>
+                    <span className="tf-nav-item__badge" aria-label={`${badge.n} waiting`}>
                       {badge.n}
                     </span>
                   ) : null}
@@ -161,16 +153,11 @@ export function Sidebar({
         ))}
       </nav>
 
-      {drawer.offCanvas ? <div className="tf-sidebar__me">
-        <span className="tf-avatar tf-avatar--brand">{initials(me.n)}</span>
-        <span>
-          <b>{me.n}</b>
-          <small>{roleLabel}</small>
-        </span>
-        <IconButton size="icon" variant="inverse" label="Sign out" onClick={() => go('/signin')}>
-          <Icon name="logout" />
-        </IconButton>
-      </div> : null}
+      {shift ? (
+        <p className="tf-sidebar__foot">
+          {shift.n} · {shift.from} – {shift.to} IST
+        </p>
+      ) : null}
     </aside>
   )
 }
