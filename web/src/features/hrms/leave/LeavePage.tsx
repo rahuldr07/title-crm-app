@@ -58,7 +58,7 @@ function LeaveScreen() {
   const requests = useLeave()
   const types = useLeaveTypes()
   const policy = useLeavePolicy()
-  const { tab: tabParam, pill, apply: applyParam } = useSearch({ from: '/leave' })
+  const { tab: tabParam, pill, apply: applyParam } = useSearch({ from: '/me/time' })
   const sub: View = can('people') && tabParam === 'Policy' ? 'Policy' : 'Requests'
   const mine = !can('leave.view')
   const fallback = mine ? 'all' : 'pending'

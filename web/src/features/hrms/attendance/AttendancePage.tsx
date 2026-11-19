@@ -27,8 +27,6 @@ import { RosterTab } from './tabs/RosterTab'
 import { MonthTab } from './tabs/MonthTab'
 import { LateTab } from './tabs/LateTab'
 import { RulesTab } from './tabs/RulesTab'
-import { MyAttendance } from './MyAttendance'
-import { useSession } from '@/domain/auth/SessionProvider'
 import { attendanceTab, type AttendanceTab as Tab } from './attendanceTabs'
 import { UNAVAILABLE } from './roster'
 import { monthRows } from './attendance'
@@ -40,13 +38,13 @@ function Attendance() {
   const { toast } = useUi()
   const clock = useTimeclock()
 
-  const search = useSearch({ from: '/attend' })
+  const search = useSearch({ from: '/time' })
   const tab = attendanceTab(search.tab)
-  const setTab = (t: Tab) => navigate({ to: '/attend', search: t === 'Today' ? {} : { tab: t }, replace: true })
+  const setTab = (t: Tab) => navigate({ to: '/time', search: t === 'Today' ? {} : { tab: t }, replace: true })
   const month = monthParam(search.m, PAYMONTHS) ?? LATEST_PAY_MONTH
   const lateFilter = search.late ?? 'all'
-  const setMonth = (m: string) => navigate({ to: '/attend', search: { ...search, m: m === LATEST_PAY_MONTH ? undefined : m }, replace: true })
-  const setLateFilter = (f: string) => navigate({ to: '/attend', search: { ...search, late: f === 'all' ? undefined : f }, replace: true })
+  const setMonth = (m: string) => navigate({ to: '/time', search: { ...search, m: m === LATEST_PAY_MONTH ? undefined : m }, replace: true })
+  const setLateFilter = (f: string) => navigate({ to: '/time', search: { ...search, late: f === 'all' ? undefined : f }, replace: true })
 
   useLeave()
   const list = everyone.filter((p) => p.dep.length && p.active !== false)
@@ -176,8 +174,6 @@ function Attendance() {
 
 export default function AttendanceRoute() {
   const book = useAttendanceBook()
-  const { can } = useSession()
-  if (!book.server && !can('attendance.view')) return <MyAttendance />
   return (
     <RequireCap cap="all">
       <ServerScreen title="Attendance and time" needs={['attendance.punch']} connected={book.server} server={<ServerAttendance />} seed={<Attendance />} />

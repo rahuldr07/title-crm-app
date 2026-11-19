@@ -25,7 +25,7 @@ const TABS: AssignTab[] = ['Live', 'Exceptions', 'Capacity', 'Rules', 'Levels']
 const isTab = (t?: string): t is AssignTab => !!t && (TABS as string[]).includes(t)
 
 function Assignment() {
-  const { tab: tabParam } = useSearch({ from: '/assign' })
+  const { tab: tabParam } = useSearch({ from: '/team' })
   const navigate = useGo()
   const tab: AssignTab = isTab(tabParam) ? tabParam : 'Live'
   const setTab = (t: AssignTab) =>

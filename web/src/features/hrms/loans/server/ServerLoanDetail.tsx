@@ -16,7 +16,7 @@ import { eventLabel, KIND_LABEL, MOVE_LABEL, money, movesFor, STATUS_LABEL } fro
 import { useLoanMover } from './ServerLoans'
 
 export function ServerLoanDetail() {
-  const { loanId } = useParams({ from: '/loans/$loanId' })
+  const { loanId } = useParams({ from: '/me/pay/loans/$loanId' })
   const book = useLoansBook()
   const busy = useLoanWritesPending()
   const [move, fault] = useLoanMover()

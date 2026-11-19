@@ -56,7 +56,7 @@ export function ServerLeave() {
   const navigate = useGo()
   const book = useLeaveBook()
   const { openModal, closeModal, toast } = useUi()
-  const { tab: tabParam, pill } = useSearch({ from: '/leave' })
+  const { tab: tabParam, pill } = useSearch({ from: '/me/time' })
   const mineId = book.balances?.staff_member_id
   const waiting = book.requests.filter((r) => r.status === 'waiting')
   const onMe = waiting.filter((r) => r.can_decide)

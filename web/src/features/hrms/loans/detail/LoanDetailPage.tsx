@@ -48,8 +48,8 @@ type Tab = (typeof TABS)[number]
 const isTab = (v: unknown): v is Tab => TABS.includes(v as Tab)
 
 function LoanDetail() {
-  const { loanId } = useParams({ from: '/loans/$loanId' })
-  const { tab: tabParam } = useSearch({ from: '/loans/$loanId' })
+  const { loanId } = useParams({ from: '/me/pay/loans/$loanId' })
+  const { tab: tabParam } = useSearch({ from: '/me/pay/loans/$loanId' })
   const go = useGo()
   const stageName = useStageName()
   const { me, can } = useSession()

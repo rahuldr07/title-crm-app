@@ -17,7 +17,7 @@ type Tab = 'Exceptions' | 'Capacity'
 const TABS: Tab[] = ['Exceptions', 'Capacity']
 
 export function ServerAssignment() {
-  const { tab: tabParam } = useSearch({ from: '/assign' })
+  const { tab: tabParam } = useSearch({ from: '/team' })
   const navigate = useGo()
   const tab: Tab = tabParam === 'Capacity' ? tabParam : 'Exceptions'
   const setTab = (t: Tab) => navigate({ to: '/assign', search: t === 'Exceptions' ? {} : { tab: t }, replace: true })

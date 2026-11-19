@@ -27,7 +27,7 @@ function Payslips() {
   const navigate = useGo()
   const runs = useRuns()
   const download = usePayslipDownloads()
-  const search = useSearch({ from: '/payslips' })
+  const search = useSearch({ from: '/payroll' })
 
   const people = useMemo(() => paidStaff(), [])
 

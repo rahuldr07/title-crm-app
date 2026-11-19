@@ -33,7 +33,7 @@ const TABS = ['Overview', 'Work', 'Quality', 'Access'] as const
 type Tab = (typeof TABS)[number]
 
 export default function PersonDetailRoute() {
-  const { personId } = useParams({ from: '/staff/$personId' })
+  const { personId } = useParams({ from: '/people/$personId' })
   return <PersonDetail key={personId} personId={personId} />
 }
 
@@ -47,7 +47,7 @@ function PersonDetail({ personId }: { personId: string }) {
   const perms = usePerms()
   const roles = useRoles()
   const levelsApi = useLevels(me)
-  const { tab: asked } = useSearch({ from: '/staff/$personId' })
+  const { tab: asked } = useSearch({ from: '/people/$personId' })
   const tab = TABS.find((x) => x === asked) ?? TABS[0]
   const setTab = (next: Tab) => navigate({ to: '/staff/$personId', params: { personId }, search: { tab: next } })
 

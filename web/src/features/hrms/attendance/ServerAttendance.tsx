@@ -22,9 +22,9 @@ const isTab = (t?: string): t is Tab => !!t && (TAB_NAMES as string[]).includes(
 export function ServerAttendance() {
   const book = useAttendanceBook()
   const navigate = useGo()
-  const { tab: tabParam } = useSearch({ from: '/attend' })
+  const { tab: tabParam } = useSearch({ from: '/time' })
   const tab: Tab = isTab(tabParam) ? tabParam : 'Today'
-  const setTab = (t: Tab) => navigate({ to: '/attend', search: t === 'Today' ? {} : { tab: t }, replace: true })
+  const setTab = (t: Tab) => navigate({ to: '/time', search: t === 'Today' ? {} : { tab: t }, replace: true })
   const waiting = toDecide(book.corrections, book.overtime, book.swaps)
   const unreadAny = book.unread.length > 0
   const refusedClock = attendanceRefusal(book, 'The time clock', 'punch')

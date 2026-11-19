@@ -10,6 +10,8 @@ const routes = [
   '/commitment', '/reports', '/reports?tab=Received&focus=clients', '/attend',
   '/leave', '/loans', '/counties', '/linkcheck', '/mywork', '/myperf', '/mypay', '/team',
   '/company', '/staff/us', '/staff/hw',
+  '/me/time', '/me/pay', '/me/pay?part=loans', '/approvals', '/time', '/people', '/people/us', '/people/hw',
+  '/orders/inbox', '/team?part=assign',
 ]
 
 const DOLLARS = /\$\s?\d/

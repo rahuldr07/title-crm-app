@@ -29,7 +29,7 @@ export function ServerLeads() {
   const { account } = useSession()
   const staff = useStaff()
   const { openModal, closeModal, toast } = useUi()
-  const { view: wanted } = useSearch({ from: '/leads' })
+  const { view: wanted } = useSearch({ from: '/clients' })
   const view = wanted === 'board' ? 'board' : 'list'
   const [pill, setPill] = useState('all')
   const leads = book.leads

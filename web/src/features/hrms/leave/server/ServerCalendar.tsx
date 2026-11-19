@@ -31,7 +31,7 @@ export function ServerCalendar() {
   const navigate = useGo()
   const book = useLeaveBook()
   const { openModal, closeModal, toast } = useUi()
-  const { d } = useSearch({ from: '/leave/calendar' })
+  const { d } = useSearch({ from: '/me/time' })
   const today = istDay(wallNow())
   const selected = d && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : today
   const first = `${selected.slice(0, 8)}01`

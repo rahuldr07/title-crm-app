@@ -49,7 +49,7 @@ function Loans() {
   const { toast } = useUi()
   const { loans, payments } = useLoans()
 
-  const { pill } = useSearch({ from: '/loans' })
+  const { pill } = useSearch({ from: '/me/pay' })
   const tab: LoanStatus | 'all' = TABS.find(([key]) => key === pill)?.[0] ?? 'all'
   const setTab = (key: LoanStatus | 'all') => go({ to: '/loans', search: key === 'all' ? {} : { pill: key }, replace: true })
   const [q, setQ] = useState('')

@@ -13,14 +13,16 @@ import { RoutePending } from './RoutePending'
 import { useDateFormat } from '@/shared/hooks/useDateFormat'
 import { safeNext } from '@/shared/lib/nextPath'
 import { LookContext } from '@/shared/ui/look'
+import { hosted } from './Hosted'
+import { moved } from './Moved'
+import { MOVED_PATHS } from './moved'
+import type { HostPath, Load } from './parts'
 
 const rootRoute = createRootRoute({
   component: AppShell,
   notFoundComponent: NotFound,
   errorComponent: RouteError,
 })
-
-type Load = Parameters<typeof lazyRouteComponent>[0]
 
 function page(load: Load, look?: 'classic') {
   const Screen = lazyRouteComponent(load)
@@ -43,6 +45,14 @@ function page(load: Load, look?: 'classic') {
 
 const screen = <P extends string>(path: P, load: Load) =>
   createRoute({ getParentRoute: () => rootRoute, path, component: page(load) })
+
+const texts =
+  <K extends string>(...keys: K[]) =>
+  (s: Record<string, unknown>): Partial<Record<K, string>> =>
+    Object.fromEntries(keys.flatMap((k) => (typeof s[k] === 'string' ? [[k, s[k]]] : []))) as Partial<Record<K, string>>
+
+const host = <P extends HostPath, K extends string>(path: P, ...keys: K[]) =>
+  createRoute({ getParentRoute: () => rootRoute, path, validateSearch: texts(...keys), component: hosted(path) })
 
 const routeTree = rootRoute.addChildren([
   createRoute({
@@ -75,27 +85,9 @@ const routeTree = rootRoute.addChildren([
       typeof s.tab === 'string' ? { tab: s.tab } : {},
     component: page(() => import('@/features/production/orders/detail/OrderDetailPage')),
   }),
-  screen('/mywork', () => import('@/features/production/my-work/MyWorkPage')),
-  createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/team',
-    validateSearch: (s: Record<string, unknown>): { view?: string } =>
-      typeof s.view === 'string' ? { view: s.view } : {},
-    component: page(() => import('@/features/production/assignment/TeamPage')),
-  }),
-  screen('/mypay', () => import('@/features/hrms/payslips/MyPayslipsPage')),
-  screen('/myperf', () => import('@/features/production/my-performance/MyPerformancePage')),
-  createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/assign',
-    validateSearch: (s: Record<string, unknown>): { tab?: string } =>
-      typeof s.tab === 'string' ? { tab: s.tab } : {},
-    beforeLoad: ({ search }) => {
-      if (search.tab === 'Desk') throw redirect({ to: '/team' })
-    },
-    component: page(() => import('@/features/production/assignment/AssignmentPage')),
-  }),
-  screen('/intake', () => import('@/features/production/intake/IntakePage')),
+  host('/mywork', 'part'),
+  host('/team', 'part', 'view', 'tab'),
+  screen('/orders/inbox', () => import('@/features/production/intake/IntakePage')),
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/commitment',
@@ -106,21 +98,15 @@ const routeTree = rootRoute.addChildren([
     component: page(() => import('@/features/production/commitment/CommitmentReportPage'), 'classic'),
   }),
 
-  createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/leads',
-    validateSearch: (s: Record<string, unknown>): { view?: string } => (typeof s.view === 'string' ? { view: s.view } : {}),
-    component: page(() => import('@/features/business/leads/LeadsPage')),
-  }),
   screen('/leads/new', () => import('@/features/business/leads/NewLeadPage')),
-  screen('/leads/$leadId', () => import('@/features/business/leads/detail/LeadDetailPage')),
+  screen('/clients/prospects/$leadId', () => import('@/features/business/leads/detail/LeadDetailPage')),
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/billing',
     validateSearch: (s: Record<string, unknown>): { tab?: string } => (typeof s.tab === 'string' ? { tab: s.tab } : {}),
     component: page(() => import('@/features/business/invoicing/InvoicingPage')),
   }),
-  screen('/clients', () => import('@/features/business/clients/ClientsPage')),
+  host('/clients', 'part', 'view'),
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/clients/$clientCode',
@@ -130,50 +116,13 @@ const routeTree = rootRoute.addChildren([
 
   createRoute({
     getParentRoute: () => rootRoute,
-    path: '/attend',
-    validateSearch: (s: Record<string, unknown>): { tab?: string; m?: string; late?: string } => ({
-      ...(typeof s.tab === 'string' ? { tab: s.tab } : {}),
-      ...(typeof s.m === 'string' ? { m: s.m } : {}),
-      ...(typeof s.late === 'string' ? { late: s.late } : {}),
-    }),
+    path: '/time',
+    validateSearch: texts('tab', 'm', 'late'),
     component: page(() => import('@/features/hrms/attendance/AttendancePage')),
   }),
-  createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/leave',
-    validateSearch: (s: Record<string, unknown>): { tab?: string; pill?: string; apply?: string } => ({
-      ...(typeof s.tab === 'string' ? { tab: s.tab } : {}),
-      ...(typeof s.pill === 'string' ? { pill: s.pill } : {}),
-      ...(typeof s.apply === 'string' ? { apply: s.apply } : {}),
-    }),
-    component: page(() => import('@/features/hrms/leave/LeavePage')),
-  }),
-  createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/leave/calendar',
-    validateSearch: (s: Record<string, unknown>): { d?: string } =>
-      typeof s.d === 'string' ? { d: s.d } : {},
-    component: lazyRouteComponent(() => import('@/features/hrms/leave/LeaveCalendarPage')),
-  }),
-  createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/payroll',
-    validateSearch: (s: Record<string, unknown>): { tab?: string; m?: string } => ({
-      ...(typeof s.tab === 'string' ? { tab: s.tab } : {}),
-      ...(typeof s.m === 'string' ? { m: s.m } : {}),
-    }),
-    component: page(() => import('@/features/hrms/payroll/PayrollPage')),
-  }),
-  createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/payslips',
-    validateSearch: (s: Record<string, unknown>): { tab?: string; m?: string; p?: string } => ({
-      ...(typeof s.tab === 'string' ? { tab: s.tab } : {}),
-      ...(typeof s.m === 'string' ? { m: s.m } : {}),
-      ...(typeof s.p === 'string' ? { p: s.p } : {}),
-    }),
-    component: page(() => import('@/features/hrms/payslips/PayslipsPage')),
-  }),
+  host('/payroll', 'part', 'tab', 'm', 'p'),
+  host('/me/time', 'part', 'tab', 'pill', 'apply', 'd'),
+  host('/me/pay', 'part', 'pill'),
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/payslips/$personId',
@@ -188,29 +137,16 @@ const routeTree = rootRoute.addChildren([
     component: page(() => import('@/features/hrms/recruitment/RecruitmentPage')),
   }),
   screen('/petty', () => import('@/features/hrms/petty-cash/PettyCashPage')),
-  createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/loans',
-    validateSearch: (s: Record<string, unknown>): { pill?: string } => (typeof s.pill === 'string' ? { pill: s.pill } : {}),
-    component: page(() => import('@/features/hrms/loans/LoansPage')),
-  }),
   screen('/loans/new', () => import('@/features/hrms/loans/NewLoanPage')),
   createRoute({
     getParentRoute: () => rootRoute,
-    path: '/loans/$loanId',
+    path: '/me/pay/loans/$loanId',
     validateSearch: (s: Record<string, unknown>): { tab?: string } =>
       typeof s.tab === 'string' ? { tab: s.tab } : {},
     component: page(() => import('@/features/hrms/loans/detail/LoanDetailPage')),
   }),
 
-  createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/counties',
-    validateSearch: (s: Record<string, unknown>): { f?: string } =>
-      typeof s.f === 'string' ? { f: s.f } : {},
-    component: page(() => import('@/features/reference/counties/CountiesPage')),
-  }),
-  screen('/linkcheck', () => import('@/features/reference/link-monitor/LinkMonitorPage')),
+  host('/counties', 'part', 'f'),
 
   createRoute({
     getParentRoute: () => rootRoute,
@@ -234,27 +170,31 @@ const routeTree = rootRoute.addChildren([
 
   createRoute({
     getParentRoute: () => rootRoute,
-    path: '/staff/$personId',
+    path: '/people/$personId',
     validateSearch: (s: Record<string, unknown>): { tab?: string } => (typeof s.tab === 'string' ? { tab: s.tab } : {}),
     component: page(() => import('@/features/configure/people/detail/PersonDetailPage')),
   }),
 
-  screen('/integ', () => import('@/features/configure/integrations/IntegrationsPage')),
   createRoute({
     getParentRoute: () => rootRoute,
-    path: '/company',
-    validateSearch: (s: Record<string, unknown>): { tab?: string; sub?: string; add?: string } => ({
-      ...(typeof s.tab === 'string' ? { tab: s.tab } : {}),
-      ...(typeof s.sub === 'string' ? { sub: s.sub } : {}),
-      ...(typeof s.add === 'string' ? { add: s.add } : {}),
-    }),
-    component: page(() => import('@/features/configure/company/CompanyPage')),
+    path: '/people',
+    validateSearch: texts('add'),
+    component: page(() => import('@/features/configure/company/PeoplePage')),
   }),
+  screen('/approvals', () => import('@/features/hrms/approvals/ApprovalsPage')),
   screen('/roles/$roleId', () => import('@/features/configure/company/detail/RoleDetailPage')),
-  screen('/onboard', () => import('@/features/configure/onboarding/OnboardingPage')),
   screen('/platform', () => import('@/features/platform/PlatformPage')),
   screen('/security', () => import('@/features/auth/security/SecurityPage')),
   screen('/settings/appearance', () => import('@/features/configure/settings/AppearancePage')),
+  host('/settings/$section', 'tab', 'sub'),
+  ...MOVED_PATHS.map((path) =>
+    createRoute({
+      getParentRoute: () => rootRoute,
+      path,
+      validateSearch: texts('tab', 'sub', 'add', 'm', 'late', 'pill', 'apply', 'd', 'p', 'view'),
+      component: moved(path),
+    }),
+  ),
   ...(import.meta.env.DEV ? [screen('/gallery', () => import('./Gallery'))] : []),
 
   createRoute({

@@ -117,6 +117,14 @@ const staff = async () => {
   const order = new URL(page.url()).pathname
   await open(page, `${order}?tab=History`)
   await expect('an old History link scrolls to Activity', () => page.evaluate(() => Math.abs(document.getElementById('activity')?.getBoundingClientRect().top ?? 999) < 200))
+
+  await open(page, '/attend')
+  await expect('/attend lands a person on My time', async () => new URL(page.url()).pathname === '/me/time')
+  await expect('and shows their own days', says(page, /correct a day/))
+  await page.getByRole('main').getByRole('radiogroup', { name: 'Section' }).getByRole('radio', { name: 'Leave', exact: true }).click()
+  await expect('the Section switch opens Leave', async () =>
+    new URL(page.url()).searchParams.get('part') === 'leave' && (await page.getByRole('main').getByRole('heading', { name: 'Leave', exact: true }).count()) > 0,
+  )
   await page.context().close()
 }
 
@@ -244,10 +252,9 @@ const admin = async () => {
   await expect('Done closes the list', async () => (await stages.count()) === 0)
 
   console.log('\nregister rows reach their detail screen')
-  await open(page, '/company')
-  await tab(page, 'Staff')
+  await open(page, '/people')
   await page.getByRole('row', { name: 'Open Uma Sankar’s record' }).click()
-  await expect('a roster row opens the person', async () => /\/staff\//.test(page.url()))
+  await expect('a roster row opens the person', async () => /\/people\//.test(page.url()))
 
   console.log('\nperson detail')
   await open(page, '/staff/pd')
@@ -370,7 +377,7 @@ const admin = async () => {
   await page.getByRole('tab', { name: /^Joined and out/ }).click()
   await page.getByRole('tabpanel').getByRole('button', { name: /Anitha Shetty/ }).click()
   await page.getByRole('dialog', { name: 'Anitha Shetty' }).getByRole('button', { name: 'Open staff record' }).click()
-  await expect('the record opens the new staff record', async () => /^\/staff\/[^/]+$/.test(new URL(page.url()).pathname))
+  await expect('the record opens the new staff record', async () => /^\/people\/[^/]+$/.test(new URL(page.url()).pathname))
   await expect('under the recruit’s name', async () => (await page.getByRole('heading', { level: 1 }).innerText()) === 'Anitha Shetty')
 
   console.log('\nnew lead')
@@ -392,7 +399,7 @@ const admin = async () => {
 
   await page.getByRole('textbox', { name: 'What you know so far' }).fill('Spoke to Jo, quoted standard turnaround.')
   await add.click()
-  await expect('a valid lead saves and opens', async () => /\/leads\/l\d+$/.test(page.url()))
+  await expect('a valid lead saves and opens', async () => /\/clients\/prospects\/l\d+$/.test(page.url()))
   await expect('and the new lead shows', says(page, /testworth/))
   await expect('carrying the note it was created with', says(page, /notes\s+1\b/))
 
@@ -443,6 +450,20 @@ const admin = async () => {
     await open(page, path)
     await expect(`a missing ${what} says so rather than blanking`, says(page, /not here/))
   }
+
+  console.log('\nold addresses land on the new ones')
+  const selected = async (name) => (await page.getByRole('main').getByRole('tab', { name, exact: true }).getAttribute('aria-selected', { timeout: 500 })) === 'true'
+  await open(page, '/company?tab=Roles')
+  await expect('/company?tab=Roles opens Settings › Company on Roles', async () => {
+    const u = new URL(page.url())
+    return u.pathname === '/settings/company' && u.searchParams.get('tab') === 'Roles' && (await selected('Roles'))
+  })
+  await open(page, '/leave?apply=leave')
+  await expect('/leave?apply=leave opens My time with the leave form', async () =>
+    new URL(page.url()).pathname === '/me/time' && (await page.getByRole('dialog', { name: 'Apply for leave' }).count()) === 1,
+  )
+  await open(page, '/staff/pd?tab=Work')
+  await expect('/staff/pd?tab=Work opens the person on Work', async () => new URL(page.url()).pathname === '/people/pd' && (await selected('Work')))
   await page.context().close()
 }
 

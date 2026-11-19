@@ -40,7 +40,7 @@ import { agoText } from '@/features/business/leads/leadAgo'
 import { noteSchema } from './leadForms'
 
 function LeadDetail() {
-  const { leadId } = useParams({ from: '/leads/$leadId' })
+  const { leadId } = useParams({ from: '/clients/prospects/$leadId' })
   const navigate = useGo()
   const { me, can } = useSession()
   const { toast, openModal, closeModal } = useUi()

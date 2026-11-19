@@ -215,7 +215,7 @@ export default function Orders() {
             {mayCreate ? <Btn onClick={() => navigate({ to: '/orders/new' })}>＋ New order</Btn> : null}
           </>
         }
-        more={[{ label: 'Export', onSelect: exportOrders }]}
+        more={[{ label: 'Export', onSelect: exportOrders }, ...(lead ? [{ label: 'Inbox', onSelect: () => navigate({ to: '/orders/inbox' }) }] : [])]}
         tabs={<QuickViews views={tabs} out={pills.length} moreLabel="Saved views" active={activeSaved ? `${SAVED}${activeSaved.name}` : pill} onPick={pick} />}
       />
 

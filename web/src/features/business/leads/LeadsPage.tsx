@@ -30,7 +30,7 @@ const STAGES = Object.entries(LSTATUS).map(([k, v]) => [k, v[0]] as const)
 
 function Leads() {
   const navigate = useGo()
-  const { view: wanted } = useSearch({ from: '/leads' })
+  const { view: wanted } = useSearch({ from: '/clients' })
   const view = wanted === 'board' ? 'board' : 'list'
   const [pill, setPill] = useState('all')
   const leads = useLeads()

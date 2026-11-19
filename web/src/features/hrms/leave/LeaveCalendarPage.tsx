@@ -71,7 +71,7 @@ function SeedCalendar() {
   const { openModal, closeModal, toast } = useUi()
   const navigate = useGo()
   const stageName = useStageName()
-  const { d } = useSearch({ from: '/leave/calendar' })
+  const { d } = useSearch({ from: '/me/time' })
   const staff = useStaff()
   const requests = useLeave()
   const types = useLeaveTypes()

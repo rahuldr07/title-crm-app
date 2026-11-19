@@ -179,7 +179,7 @@ function EditModal({ lead, onClose }: { lead: WireLeadDetail; onClose: (message:
 }
 
 export function ServerLeadDetail() {
-  const { leadId } = useParams({ from: '/leads/$leadId' })
+  const { leadId } = useParams({ from: '/clients/prospects/$leadId' })
   const navigate = useGo()
   const book = useLeadBook()
   const { account } = useSession()

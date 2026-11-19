@@ -214,7 +214,7 @@ function OnePerson({ published, people, who, onPick }: { published: WireRun[]; p
 export function ServerPayslips() {
   const go = useGo()
   const book = usePayrollBook()
-  const search = useSearch({ from: '/payslips' })
+  const search = useSearch({ from: '/payroll' })
   const published = newestFirst(book.runs).filter((r) => r.status === 'published')
   const latest = published[0]
   const tab: Tab = TABS.includes(search.tab as Tab) ? (search.tab as Tab) : 'This month'
