@@ -1,4 +1,4 @@
-import { fmtDate } from './format'
+import { currentDateFormat, fmtDate } from './format'
 
 const FALLBACK_ZONE = 'Asia/Kolkata'
 
@@ -62,4 +62,20 @@ export const dayLabel = (day: string): string => fmtDate(dayDate(day))
 export function istStamp(instant: string): string {
   const at = new Date(instant)
   return `${dayLabel(istDay(at))} ${istClock(at)} ${zoneLabel()}`
+}
+
+const IST_STAMP = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Kolkata',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+})
+
+export function istInstant(iso: string): string {
+  const parts = Object.fromEntries(IST_STAMP.formatToParts(new Date(iso)).map((p) => [p.type, p.value]))
+  const day = currentDateFormat() === 'DD/MM/YYYY' ? `${parts.day}/${parts.month}/${parts.year}` : `${parts.month}/${parts.day}/${parts.year}`
+  return `${day} ${parts.hour}:${parts.minute} IST`
 }

@@ -4,7 +4,7 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { whoOf } from '@/domain/auth/menu'
 import { useGo } from '@/shared/hooks/useGo'
 import { useDateFormat } from '@/shared/hooks/useDateFormat'
-import { Seg } from '@/shared/ui/Tabs'
+import { Seg } from '@/shared/ui/Seg'
 import { NotFound } from './NotFound'
 import { partOf, partsFor, refusedPart, type HostPath, type Part } from './parts'
 

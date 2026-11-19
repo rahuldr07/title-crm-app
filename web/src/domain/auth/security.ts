@@ -1,21 +1,6 @@
-import { currentDateFormat } from '@/shared/lib/format'
 import type { SecurityEvent, Session } from './auth.api'
 
-const IST = new Intl.DateTimeFormat('en-GB', {
-  timeZone: 'Asia/Kolkata',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-})
-
-export function istInstant(iso: string): string {
-  const parts = Object.fromEntries(IST.formatToParts(new Date(iso)).map((p) => [p.type, p.value]))
-  const day = currentDateFormat() === 'DD/MM/YYYY' ? `${parts.day}/${parts.month}/${parts.year}` : `${parts.month}/${parts.day}/${parts.year}`
-  return `${day} ${parts.hour}:${parts.minute} IST`
-}
+export { istInstant } from '@/shared/lib/ist'
 
 const METHOD: Record<string, string> = {
   password: 'Password',

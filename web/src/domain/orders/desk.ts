@@ -3,7 +3,7 @@ import { orderPlan } from '@/domain/assignment/sla'
 import { availOn } from '@/domain/leave/leave'
 import { inArrivalOrder, type DayLoad } from './dayLoad'
 import type { DeskPerson, DeskState, TimeWorked } from './desk.api'
-import { stageLabel } from './orders.map'
+import { stageLabel } from './stageLabel'
 
 const WORDS: Record<DeskState, string> = {
   working: 'Working',

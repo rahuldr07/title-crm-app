@@ -24,7 +24,8 @@ is live.
   `plans/ui-redesign-4-staff.md`) is under way, with its tasks 1 and 2 (the shared next-step reader,
   My work) landed. Spec `docs/superpowers/specs/2026-11-18-ui-redesign-design.md`, plans
   `plans/ui-redesign-{1-foundations,2-kit,3-shell,4-staff}.md`.
-- Initial JS is at 254.1 of 260 KB and CSS at 47 B under 40 KB after redesign step 3 (39.7 KB after
+- Initial JS is at 250.8 of 260 KB on 19 Nov (from 260.1: the select, the tab strip, the order
+  mapping and the security helpers left the first load). CSS was 47 B under 40 KB after redesign step 3 (39.7 KB after
   step 2, 32.2 after step 1, 28.4 before it). The CSS cap was raised from 40 to 48 KB on 19 Nov
   (`web/scripts/budget.mjs`), because the kit left 47 B spare before the screen steps, for the
   owner's 11 Nov reason (24 → 40, "so readability work is not traded against size"); open decision

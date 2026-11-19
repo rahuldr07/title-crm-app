@@ -1,6 +1,9 @@
 import type { Order, OrderStatus, ServerOrder, ServerStage, ServerViewer } from '@/data/types'
 import { statusKey } from '@/domain/clients/clients.map'
 import type { WireActivity, WireOrder, WireViewer } from './orders.api'
+import { stageLabel } from './stageLabel'
+
+export { stageLabel }
 
 export interface Lookups {
   clients: ReadonlyMap<string, string>
@@ -39,16 +42,6 @@ export function istText(instant: string): string {
   const at = Object.fromEntries(IST.formatToParts(new Date(instant)).map((p) => [p.type, p.value]))
   return `${at.month}/${at.day}/${at.year} ${at.hour}:${at.minute} ${at.dayPeriod}`
 }
-
-const STAGE_NAME: Record<string, string> = {
-  search: 'Search',
-  search_qc: 'Search QC',
-  typing: 'Typing',
-  typing_qc: 'Typing QC',
-  rts: 'RTS',
-}
-
-export const stageLabel = (code: string): string => STAGE_NAME[code] ?? code
 
 const SENT = 'sent'
 

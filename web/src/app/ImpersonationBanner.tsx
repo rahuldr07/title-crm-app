@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { endImpersonation } from '@/domain/auth/auth.api'
 import { Btn } from '@/shared/ui/Button'
-import { istInstant } from '@/domain/auth/security'
+import { istInstant } from '@/shared/lib/ist'
 import { AppError } from '@/shared/lib/errors'
 import { Banner } from '@/shared/ui/Banner'
 
