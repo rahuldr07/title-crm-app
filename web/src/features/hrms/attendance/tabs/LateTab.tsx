@@ -16,6 +16,7 @@ import { fmtDate } from '@/shared/lib/format'
 import { Inline } from '@/shared/ui/Layout'
 import { FilterBar } from '@/shared/ui/FilterBar'
 import { Seg } from '@/shared/ui/Tabs'
+import { Held } from '@/shared/ui/Held'
 import { useState } from 'react'
 
 const REPEAT_AT = 3
@@ -37,6 +38,7 @@ export function LateTab({
   const [fault, refuse] = useRefusal()
   const clock = useTimeclock()
   const [part, setPart] = useState<'people' | 'punches'>('punches')
+  const [touched, setTouched] = useState<string[]>([])
   const showPeople = part === 'people'
   const showPunches = part === 'punches'
 
@@ -48,14 +50,14 @@ export function LateTab({
   const byPerson = lateByPerson(list, open)
 
   const repeat = byPerson.filter((x) => x.n >= REPEAT_AT)
-  const rows =
-    filter === 'repeat'
-      ? open.filter((x) => repeat.some((r) => r.p.id === x.who))
-      : filter === 'unexplained'
-        ? open.filter((x) => !x.why)
-        : filter === 'waived'
-          ? waived
-          : open
+  const pickFilter = (f: string) => {
+    setTouched([])
+    onFilter(f)
+  }
+  const keep = (x: { id: string }) => touched.includes(x.id)
+  const pick = (x: (typeof open)[number]) =>
+    filter === 'repeat' ? repeat.some((r) => r.p.id === x.who) : filter === 'unexplained' ? !x.why : filter !== 'waived'
+  const rows = clock.late.filter((x) => (filter === 'waived' ? x.waived : !x.waived && pick(x)) || keep(x))
 
   const filters: [string, string, number][] = [
     ['all', 'All', open.length],
@@ -73,7 +75,7 @@ export function LateTab({
           valueTone={open.length ? 'warn' : 'ok'}
           tone={open.length ? 'warn' : undefined}
           detail={`${thisMonth.length} of them this month`}
-          onClick={() => onFilter('all')}
+          onClick={() => pickFilter('all')}
         />
         <Kpi title="People affected" value={byPerson.length} detail={`of ${list.length} on the team`} />
         <Kpi
@@ -84,7 +86,7 @@ export function LateTab({
           detail={`${REPEAT_AT} or more times in the range`}
           onClick={() => {
               setPart('punches')
-              onFilter('repeat')
+              pickFilter('repeat')
             }}
         />
         <Kpi
@@ -102,7 +104,7 @@ export function LateTab({
           action={
             <Btn variant="outline" size="sm" onClick={() => {
               setPart('punches')
-              onFilter('repeat')
+              pickFilter('repeat')
             }}>
               Show them
             </Btn>
@@ -181,11 +183,12 @@ export function LateTab({
       <>
       <FilterBar label="Filter late logins" facets={<>
         {filters.map(([k, label, n]) => (
-          <Pill key={k} on={filter === k} count={n} onClick={() => onFilter(k)}>
+          <Pill key={k} on={filter === k} count={n} onClick={() => pickFilter(k)}>
             {label}
           </Pill>
         ))}
       </>} />
+      <Held>
       <DataTable
         mobile="cards"
         noun="late punches"
@@ -244,6 +247,7 @@ export function LateTab({
                   size="sm"
                   onClick={() => {
                     const next = !x.waived
+                    setTouched((t) => [...t, x.id])
                     if (refuse(clock.setWaived(x.id, next)))
                       toast({
                         title: next ? 'Waived' : 'Waiver removed',
@@ -265,6 +269,7 @@ export function LateTab({
             : 'No late punch fits this filter. Choose All to see every one.'
         }
       />
+      </Held>
       </>
       ) : null}
     </>

@@ -160,9 +160,9 @@ export function ServerPetty() {
             <Kpi title="Last counted" value={box.last_counted_on ? `${fmtDate(dayDate(box.last_counted_on))} IST` : 'Never'} detail={box.count_due ? 'a count is due' : `every ${box.count_every_days} days`} />
             <Kpi
               title="At the last count"
-              value={short === null ? '—' : short ? `${shortWords(short)} ${inr2(Math.abs(short))}` : 'Matched'}
+              value={!lastCount ? '—' : short === null ? inr2(num(lastCount.counted)) : short ? `${shortWords(short)} ${inr2(Math.abs(short))}` : 'Matched'}
               tone={short ? 'bad' : undefined}
-              detail={short === null ? 'not counted yet' : 'against the ledger'}
+              detail={!lastCount ? 'not counted yet' : short === null ? 'counted, no ledger figure to compare' : 'against the ledger'}
             />
           </Kpis>
         }

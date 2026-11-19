@@ -108,7 +108,7 @@ export function TodayTab({
                           title={`${sh.n} · ${shiftHours(sh)}`}
                           className="flex items-center gap-2 text-left rounded-ctl p-2 w-full bg-surface2 border border-border"
                         >
-                          <Avatar name={p.n} small state={tone === 'v' ? 'in' : label === 'On leave' ? 'off' : undefined} />
+                          <Avatar name={p.n} small state={tone === 'v' ? 'in' : tone === 'r' ? 'off' : undefined} />
                           <span className="flex-1 min-w-0">
                             <span className="text-13 font-semibold block whitespace-nowrap overflow-hidden text-ellipsis">{p.n}</span>
                             {label === common ? null : <span className="text-13">{label}</span>}

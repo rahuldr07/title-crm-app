@@ -31,7 +31,7 @@ export function NoticePreferences(): ReactNode {
   if (prefs.isError || !prefs.data) {
     return (
       <Banner tone="danger" title="Your preferences could not be read">
-        Close this and open it again to retry.
+        Reload the page to try again.
       </Banner>
     )
   }

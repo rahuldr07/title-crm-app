@@ -443,10 +443,10 @@ button.tf-avatar:not([data-look="classic"], [data-look="classic"] *) { padding: 
 .tf-list > * > :empty:not([data-look="classic"], [data-look="classic"] *) { display: none; }
 .tf-list b:not([data-look="classic"], [data-look="classic"] *) { display: block; font-weight: var(--weight-semibold); }
 .tf-list small:not([data-look="classic"], [data-look="classic"] *) { display: block; margin-top: var(--space-0-5); font-size: var(--text-13); color: var(--ink2); }
-.tf-list > button:not([data-look="classic"], [data-look="classic"] *) { cursor: pointer; }
-.tf-list > button:hover:not([data-look="classic"], [data-look="classic"] *) { background: var(--surface3); }
-.tf-list--bare > button:hover:not([data-look="classic"], [data-look="classic"] *) { background: var(--state); }
-.tf-list > button:focus-visible:not([data-look="classic"], [data-look="classic"] *) { outline-offset: -3px; }
+.tf-list > :is(button, a):not([data-look="classic"], [data-look="classic"] *) { cursor: pointer; }
+.tf-list > :is(button, a):hover:not([data-look="classic"], [data-look="classic"] *) { background: var(--surface3); }
+.tf-list--bare > :is(button, a):hover:not([data-look="classic"], [data-look="classic"] *) { background: var(--state); }
+.tf-list > :is(button, a):focus-visible:not([data-look="classic"], [data-look="classic"] *) { outline-offset: -3px; }
 @media (max-width: 560px) { .tf-list > [data-wrap]:not([data-look="classic"], [data-look="classic"] *) { grid-template-columns: auto minmax(0, 1fr); } .tf-list > [data-wrap] > :last-child:not([data-look="classic"], [data-look="classic"] *) { grid-column: 1 / -1; } }
 @keyframes tf-fade-in { from { opacity: 0; } }
 @keyframes tf-rise-in { from { opacity: 0; transform: translateY(6px); } }

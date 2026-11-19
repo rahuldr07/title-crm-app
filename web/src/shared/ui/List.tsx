@@ -15,6 +15,7 @@ export function ListItem({
   right,
   below,
   onClick,
+  href,
   wrap,
   disabled,
 }: {
@@ -24,6 +25,7 @@ export function ListItem({
   right?: ReactNode
   below?: ReactNode
   onClick?: () => void
+  href?: string
   wrap?: boolean
   disabled?: boolean
 }) {
@@ -38,6 +40,12 @@ export function ListItem({
       {below ? <div className="col-span-full">{below}</div> : null}
     </>
   )
+  if (href)
+    return (
+      <a href={href} target="_blank" rel="noopener noreferrer" data-wrap={wrap || undefined}>
+        {inner}
+      </a>
+    )
   return onClick ? (
     <button type="button" data-wrap={wrap || undefined} onClick={onClick}>
       {inner}

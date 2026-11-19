@@ -80,11 +80,13 @@ export function AreaRoleForm({
   const held = MODULES.reduce((n, m) => n + moduleCount(g, m)[0], 0)
   const all = MODULES.reduce((n, m) => n + moduleCount(g, m)[1], 0)
   const holders = id ? staff.filter((s) => s.active !== false && (s.r === id || second[s.id]?.r === id)) : []
-  const changed = JSON.stringify(g) !== JSON.stringify(r ? roleGrants(r) : {})
+  const caps = (x: Grants) => Object.entries(x).filter(([, v]) => v).sort().join()
+  const changed = caps(g) !== caps(r ? roleGrants(r) : {})
+  const unsaved = changed || form.formState.isDirty
   useBlocker({
-    shouldBlockFn: () => (changed && !done.current ? confirmLeave().then((leave) => !leave) : false),
-    enableBeforeUnload: () => changed && !done.current,
-    disabled: !changed,
+    shouldBlockFn: () => (unsaved && !done.current ? confirmLeave().then((leave) => !leave) : false),
+    enableBeforeUnload: () => unsaved && !done.current,
+    disabled: !unsaved,
   })
   const words = seedCaps(g).map((k) => perms.find((p) => p.k === k)?.n ?? k)
   const startFrom = (v: string) => {
@@ -100,6 +102,7 @@ export function AreaRoleForm({
   return (
     <Form
       form={form}
+      guard={false}
       className="grid items-start gap-5 min-[1081px]:grid-cols-[minmax(0,1fr)_320px]"
       onSubmit={({ n, desc }) => {
         if (!owner && !Object.keys(g).length) return alert.fail('A role that can do nothing is not much use. Tick at least one action.')

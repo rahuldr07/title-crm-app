@@ -7,7 +7,6 @@ import { shiftHours, shiftOf } from '@/domain/attendance/workingDay'
 import { useStageName } from '@/domain/company/naming'
 import { useStaff } from '@/domain/people/roster'
 import { useStaffBook } from '@/domain/people/staffBook'
-import { useGo } from '@/shared/hooks/useGo'
 import { fmtUsDate } from '@/shared/lib/format'
 import { Avatar } from '@/shared/ui/Avatar'
 import { Banner } from '@/shared/ui/Banner'
@@ -44,7 +43,6 @@ function contact(person: Person): Row[] {
 
 export default function MyProfilePage() {
   const { me, account, can, roleLabel } = useSession()
-  const go = useGo()
   const staff = useStaff()
   const book = useStaffBook()
   const stageName = useStageName()
@@ -106,10 +104,10 @@ export default function MyProfilePage() {
         <CardHead title="Elsewhere" />
         <List bare>
           {admin && person ? (
-            <ListItem title="My record in People" detail="Change your own details" onClick={() => go({ to: '/people/$personId', params: { personId: person.id } })} />
+            <ListItem title="My record in People" detail="Change your own details" href={`/people/${person.id}`} />
           ) : null}
           {links.map((l) => (
-            <ListItem key={l.to} title={l.label} detail={l.detail} onClick={() => go({ to: l.to })} />
+            <ListItem key={l.to} title={l.label} detail={l.detail} href={l.to} />
           ))}
         </List>
       </Card>
