@@ -12,7 +12,7 @@ import { now } from '@/shared/lib/clock'
 import { atRiskCount, openCount, pastDue, useExceptionCount } from '@/domain/orders/orderCounts'
 import { stageCounts } from '@/domain/orders/stageCounts'
 import { receivedOn } from '@/domain/orders/received'
-import { isOpen, orderState } from '@/domain/orders/orderState'
+import { isOpen } from '@/domain/orders/orderState'
 import { useDayLoads } from '@/domain/orders/dayLoad'
 import { seedLook } from '@/domain/orders/desk'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -28,7 +28,8 @@ import { TeamWishes } from '@/shared/ui/Wishes'
 import { useStaff } from '@/domain/people/roster'
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { useReportsBook } from '@/domain/reports/reportsBook'
-import { checkpointText, deptBars, firstCheckpoint, insidePromise, needsOf, oldestLate, waitingCount, waitingNote } from './dashboard'
+import { checkpointText, deptBars, firstCheckpoint, insidePromise, needsOf, oldestLate, sentOn, waitingCount, waitingNote } from './dashboard'
+import { seedLoad } from '@/domain/assignment/loadRows'
 import { MoneyGlance } from './MoneyGlance'
 import { Needs, OverviewHead, WorkCards } from './Overview'
 import { ServerDashboard } from './ServerDashboard'
@@ -64,7 +65,7 @@ function Dashboard() {
   })
 
   const received = receivedOn(orders, iso(now()))
-  const sent = received.filter((o) => orderState(o) === 'done')
+  const sent = sentOn(orders, iso(now()))
   const below = !history.isPending && ot.pct !== null && ot.pct < ONTIMETARGET
 
   const stages = stageCounts(orders, isOpen, statuses)
@@ -76,7 +77,7 @@ function Dashboard() {
       value: s.n,
       valueSub: s.late ? `${s.late} late` : undefined,
     }))
-  const depts = deptBars(desks.map((p) => ({ dept: stageName(p.dep[0] ?? ''), load: loads[p.id]?.load ?? 0, target: p.cap, in: availOn(p, now()) === 'ok' })))
+  const depts = deptBars(seedLoad(desks, loads, now()))
   const wishes = celebrationsWithin(allStaff, now(), 7)
 
   return (

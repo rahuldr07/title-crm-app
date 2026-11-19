@@ -4,7 +4,6 @@ import { STAGE_LABEL, type WireCapacity, type WireStageCode } from '@/domain/ass
 import { stageName } from '@/domain/company/naming'
 import { availOn } from '@/domain/leave/leave'
 import type { DayLoad } from '@/domain/orders/dayLoad'
-import type { BarSeg } from '@/shared/ui/BarCharts'
 import { labelOf } from '@/shared/lib/format'
 
 export interface LoadRow {
@@ -66,12 +65,3 @@ export const deptRoom = (d: { load: number; target: number; inn: number }): stri
   !d.inn ? 'Nobody in' : d.target <= 0 ? 'No target set' : d.target > d.load ? `Room for ${d.target - d.load}` : 'Full'
 
 export const personRoom = (r: LoadRow): string => (r.target <= 0 ? 'no target set' : r.target > r.load ? `room for ${r.target - r.load}` : 'At target')
-
-export function loadSegs(r: LoadRow): BarSeg[] {
-  if (r.target <= 0) return []
-  const carried = Math.min(100, (r.carried / r.target) * 100)
-  return [
-    { tone: 'carry', value: carried },
-    { tone: 'accent', value: Math.min(100 - carried, (r.given / r.target) * 100) },
-  ]
-}

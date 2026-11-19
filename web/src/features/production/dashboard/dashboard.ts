@@ -6,6 +6,7 @@ import { ownerOf } from '@/domain/orders/ordersFilter'
 import { deliveryOf, dueMeta, isOpen, orderState } from '@/domain/orders/orderState'
 import { personById } from '@/domain/people/roster'
 import type { BarListRow } from '@/shared/ui/BarCharts'
+import { deptLoad, deptRoom, loadText, type LoadRow } from '@/domain/assignment/loadRows'
 import { fmtDT, fmtTime, iso, spanText, TZ } from '@/shared/lib/format'
 
 export interface Need {
@@ -75,6 +76,12 @@ export function firstCheckpoint(list: readonly Exception[]): Date | undefined {
   return at.sort((a, b) => +a - +b)[0]
 }
 
+export const sentOn = (orders: readonly Order[], day: string): Order[] =>
+  orders.filter((o) => {
+    const sent = deliveryOf(o)
+    return !!sent && iso(sent) === day
+  })
+
 export const insidePromise = (orders: readonly Order[]): number =>
   orders.filter((o) => {
     const sent = deliveryOf(o)
@@ -93,28 +100,12 @@ export function waitingNote(n: number, orders: readonly Order[], name: (code: st
 
 export const waitingCount = (orders: readonly Order[]): number => orders.filter(waiting).length
 
-export interface Loaded {
-  dept: string
-  load: number
-  target: number
-  in: boolean
-}
-
-const sum = (rows: readonly Loaded[], of: (r: Loaded) => number): number => rows.reduce((n, r) => n + of(r), 0)
-
-export function deptBars(rows: readonly Loaded[]): BarListRow[] {
-  return [...new Set(rows.map((r) => r.dept))].map((dept) => {
-    const all = rows.filter((r) => r.dept === dept)
-    const inn = all.filter((r) => r.in)
-    const load = sum(inn, (r) => r.load)
-    const target = sum(inn, (r) => r.target)
-    return {
-      id: dept,
-      label: dept,
-      sub: `${inn.length} of ${all.length} in`,
-      segs: [{ tone: 'accent', value: target > 0 ? (load / target) * 100 : 0 }],
-      value: target > 0 ? `${load} of ${target}` : String(load),
-      valueSub: !inn.length ? 'nobody in' : target <= 0 ? 'no target set' : target > load ? `room for ${target - load}` : 'full',
-    }
-  })
-}
+export const deptBars = (rows: readonly LoadRow[]): BarListRow[] =>
+  deptLoad(rows).map((d) => ({
+    id: d.dept,
+    label: d.dept,
+    sub: `${d.inn} of ${d.all} in`,
+    segs: [{ tone: 'accent', value: d.target > 0 ? (d.load / d.target) * 100 : 0 }],
+    value: loadText(d.load, d.target),
+    valueSub: deptRoom(d),
+  }))

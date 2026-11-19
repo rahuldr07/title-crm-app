@@ -8,12 +8,21 @@ import { useGo } from '@/shared/hooks/useGo'
 import { now } from '@/shared/lib/clock'
 import { Anchor } from '@/shared/ui/Anchor'
 import { Empty } from '@/shared/ui/Banner'
-import { BarList, Legend } from '@/shared/ui/BarCharts'
+import { BarList, Legend, type BarSeg } from '@/shared/ui/BarCharts'
 import { Card } from '@/shared/ui/Card'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { Note } from '@/shared/ui/Layout'
 import { SectionHead } from '@/shared/ui/PageHead'
-import { deptLoad, deptRoom, loadSegs, loadText, personRoom, seedLoad, serverLoad, type LoadRow } from './loadRows'
+import { deptLoad, deptRoom, loadText, personRoom, seedLoad, serverLoad, type LoadRow } from '@/domain/assignment/loadRows'
+
+function loadSegs(r: LoadRow): BarSeg[] {
+  if (r.target <= 0) return []
+  const carried = Math.min(100, (r.carried / r.target) * 100)
+  return [
+    { tone: 'carry', value: carried },
+    { tone: 'accent', value: Math.min(100 - carried, (r.given / r.target) * 100) },
+  ]
+}
 
 function Load({ rows }: { rows: readonly LoadRow[] }) {
   const { can } = useSession()

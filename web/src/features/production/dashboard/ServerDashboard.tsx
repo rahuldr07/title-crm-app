@@ -6,7 +6,7 @@ import { List, ListItem } from '@/shared/ui/List'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { SectionHead } from '@/shared/ui/PageHead'
 import { useApprovalCount } from '@/domain/approvals/approvalCount'
-import { STAGE_LABEL, type WireStageCode } from '@/domain/assignment/assignment.api'
+import { serverLoad } from '@/domain/assignment/loadRows'
 import { useServerCapacity, useServerExceptions } from '@/domain/assignment/useAssignmentServer'
 import { weekdayShort } from '@/domain/attendance/attendance.map'
 import { menuFor, whoOf } from '@/domain/auth/menu'
@@ -78,7 +78,7 @@ export function ServerDashboard() {
   const load = !can('assign')
     ? null
     : capacity.data
-      ? { rows: deptBars(capacity.data.people.map((p) => ({ dept: STAGE_LABEL[p.departments[0] as WireStageCode] ?? p.departments[0] ?? 'No department', load: p.load, target: p.target, in: p.available }))) }
+      ? { rows: deptBars(serverLoad(capacity.data)) }
       : { rows: [], note: capacity.isPending ? 'Loading workloads.' : 'The workloads could not be read. Reload to try again.' }
   const priced = book.caps.priced
 
