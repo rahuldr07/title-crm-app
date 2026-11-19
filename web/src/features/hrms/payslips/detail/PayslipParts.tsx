@@ -3,7 +3,7 @@ import { useGo } from '@/shared/hooks/useGo'
 import { Assumption, Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Card, CardBody, CardHead, Label } from '@/shared/ui/Card'
-import { DetailRow, KeyValues } from '@/shared/ui/DetailList'
+import { DetailRow } from '@/shared/ui/DetailList'
 import { Note } from '@/shared/ui/Layout'
 import { List, ListItem } from '@/shared/ui/List'
 import { PageHead } from '@/shared/ui/PageHead'
@@ -46,6 +46,16 @@ function Lines({ title, rows, total }: { title: string; rows: Line[]; total?: Li
   )
 }
 
+function Reasons({ rows }: { rows: SlipView['reasons'] }) {
+  return (
+    <List bare>
+      {rows.map((w) => (
+        <ListItem key={w.head} title={w.head} detail={w.detail} />
+      ))}
+    </List>
+  )
+}
+
 export function PayslipSheet({ v, mark }: { v: SlipView; mark: 'DRAFT' | undefined }) {
   return (
     <div className="max-w-215">
@@ -54,14 +64,23 @@ export function PayslipSheet({ v, mark }: { v: SlipView; mark: 'DRAFT' | undefin
           aside={
             <>
               <span className="text-13">Net pay</span>
-              <p className="text-title tabular-nums">{v.net}</p>
+              <p className="font-mono text-title tabular-nums">{v.net}</p>
             </>
           }
         >
           <h2 className="tf-heading">{v.company}</h2>
           <p className="text-13">{v.state}</p>
         </PaperHead>
-        <KeyValues rows={v.facts} />
+        <div className="@container">
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-3 @2xl:grid-cols-3">
+            {v.facts.map(([k, val]) => (
+              <div key={k} className="min-w-0">
+                <dt className="text-13 text-ink2">{k}</dt>
+                <dd className="m-0">{val}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
         <div className="@container">
           <div className="grid gap-6 @xl:grid-cols-2">
             <Lines title="Earnings" rows={v.earnings} total={['Gross earnings', v.gross]} />
@@ -71,11 +90,11 @@ export function PayslipSheet({ v, mark }: { v: SlipView; mark: 'DRAFT' | undefin
         </div>
         <Card outline padded>
           <DetailRow label={<b>Net pay</b>} value={<Amount strong>{v.net}</Amount>} />
-          <Note margin={0}>{v.netWords}</Note>
           {v.reimbursed.map(([label, amt], i) => (
             <DetailRow key={`${label}-${i}`} label={`Reimbursed on top of salary: ${label}`} value={<Amount>{amt}</Amount>} />
           ))}
           <DetailRow label={<b>{v.paidTo}</b>} value={<Amount strong>{v.paidTotal}</Amount>} last />
+          <Note margin={0}>{v.netWords}</Note>
         </Card>
         <div className="@container">
           <div className="grid gap-6 @xl:grid-cols-2">
@@ -83,16 +102,16 @@ export function PayslipSheet({ v, mark }: { v: SlipView; mark: 'DRAFT' | undefin
             <Lines title={v.ytdLabel} rows={v.ytd} />
           </div>
         </div>
-        <Card collapsible defaultOpen={false} outline>
+        <Card collapsible defaultOpen={false} outline className="print:hidden">
           <CardHead title="How these figures were arrived at" />
           <CardBody>
-            <List bare>
-              {v.reasons.map((w) => (
-                <ListItem key={w.head} title={w.head} detail={w.detail} />
-              ))}
-            </List>
+            <Reasons rows={v.reasons} />
           </CardBody>
         </Card>
+        <div className="hidden print:block">
+          <Label>How these figures were arrived at</Label>
+          <Reasons rows={v.reasons} />
+        </div>
         <Assumption title={v.assumption[0]}>{v.assumption[1]}</Assumption>
         <Note size="label" margin={0}>
           Computer-generated. No signature is required.
@@ -121,6 +140,7 @@ export function PayslipHead({ own, name, month, run, draft, onCsv, children }: {
       />
       {children ? (
         <Banner
+          className="print:hidden"
           tone="warning"
           title="Draft, not final"
           action={

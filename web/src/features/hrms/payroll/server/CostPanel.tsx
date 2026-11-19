@@ -1,5 +1,4 @@
 import { Assumption, Banner } from '@/shared/ui/Banner'
-import { Btn } from '@/shared/ui/Button'
 import { Fault } from '@/shared/ui/Fault'
 import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Card, Label } from '@/shared/ui/Card'
@@ -15,7 +14,7 @@ import { usePayrollWrites } from '@/shared/editors/usePayrollWrites'
 import type { WireExport, WireRun } from '@/domain/payroll/payroll.api'
 import { fmtDate } from '@/shared/lib/format'
 import { dayDate } from '@/shared/lib/ist'
-import { blockedBy } from '@/shared/lib/buttonProps'
+import { FileRow, type FileChoice } from '@/features/hrms/payroll/PayrollSteps'
 
 type Made = { error: string | null; value?: WireExport }
 
@@ -55,22 +54,20 @@ export function FileButtons({ run, quarterly }: { run: WireRun; quarterly?: bool
     ['ESI return', () => writes.esi(run.id)],
   ]
 
+  const choices: FileChoice[] = [
+    ...files.map(([label, make]) => ({ label, blocked: !!gate || !frozen, onPress: () => void draw(make) })),
+    ...(quarterly ? [{ label: 'Form 138 (quarter)', blocked: !!gate, onPress: () => void quarter() }] : []),
+  ]
+
   return (
     <>
-      <Inline align={false} gap={8} wrap>
-        {files.map(([label, make]) => (
-          <Btn key={label} variant="outline" size="sm" {...blockedBy(gate, !frozen && 'Approve the run first. Files are drawn from approved payslips.')} busy={busy} onClick={() => void draw(make)}>
-            {label}
-          </Btn>
-        ))}
-        {quarterly ? (
-          <Btn variant="outline" size="sm" {...blockedBy(gate)} busy={busy} onClick={() => void quarter()}>
-            Form 138 (quarter)
-          </Btn>
-        ) : null}
-      </Inline>
+      <FileRow
+        files={choices}
+        busy={busy}
+        why={gate ?? (frozen ? null : `${quarterly ? 'The bank, PF and ESI files' : 'These files'} are drawn from approved payslips. Approve the run first.`)}
+        note="These carry PAN, UAN, ESIC and bank numbers, so each one asks you to confirm it is you and leaves a record of who drew it."
+      />
       <Fault text={fault} />
-      {gate ? <Note top={10}>{gate}</Note> : <Note top={10}>These carry PAN, UAN, ESIC and bank numbers, so each one asks you to confirm it is you and leaves a record of who drew it.</Note>}
     </>
   )
 }
@@ -117,7 +114,6 @@ export function CostPanel({ run }: { run: WireRun }) {
         <div className="mt-3.5">
           <FileButtons run={run} quarterly />
         </div>
-        {run.status === 'draft' ? <Note top={10}>Files are drawn from approved payslips. Approve the run first.</Note> : null}
         <Assumption title="These are the right figures in the right shape, not portal-ready files">
           Each downloads with the columns the corresponding portal asks for. <b>The exact file layouts change, and each portal has its own validator</b> — have whoever files your returns run one through before you rely on it.
         </Assumption>

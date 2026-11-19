@@ -104,7 +104,7 @@ export function ServerPayroll() {
 
   const finishReview = () => {
     setReviewedIn(month)
-    toast({ title: 'Review finished', rec: name, text: 'Next: approve.' })
+    toast({ title: 'Review finished', rec: name, text: 'Next: approve.', action: { label: 'Undo', on: () => setReviewedIn(null), undo: true } })
   }
 
   const press = () => (step === 'attendance' ? void start() : step === 'review' ? finishReview() : step === 'approve' ? approve() : step === 'publish' ? publish() : undefined)

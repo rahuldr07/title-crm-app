@@ -11,6 +11,7 @@ export function RunTab({
   totals,
   checks,
   noBank,
+  bankNote,
   register,
 }: {
   facts: CopyFacts
@@ -19,6 +20,7 @@ export function RunTab({
   totals: PayTotals
   checks: CheckRow[]
   noBank: number
+  bankNote: string | null
   register: () => void
 }) {
   const unpaid = totals.lop.reduce((a, x) => a + x.unpaid, 0)
@@ -26,10 +28,10 @@ export function RunTab({
     <>
       <PayFigures
         items={[
-          ['On the payroll', totals.list.length, noBank ? `${noBank} without a bank account` : 'all payable'],
+          ['On the payroll', totals.list.length, bankNote ?? 'all payable'],
           ['Gross earnings', inr(totals.gross), unpaid ? `${unpaid} unpaid day${unpaid === 1 ? '' : 's'} taken off` : 'before deductions'],
           ['Deductions', inr(totals.ded), deductionParts(totals).map(([k]) => k).join(' · ') || 'none this month'],
-          ['Net to pay', inr(totals.net), totals.claims ? `plus ${inr(totals.claims)} in claims` : `to ${totals.list.length - noBank} bank accounts`],
+          ['Net to pay', inr(totals.net - totals.claims), totals.claims ? `plus ${inr(totals.claims)} in claims` : `to ${totals.list.length - noBank} bank accounts`],
         ]}
       />
       <RulesLine />

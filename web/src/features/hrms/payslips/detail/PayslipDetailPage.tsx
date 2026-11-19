@@ -136,11 +136,10 @@ function SeedPayslipDetail() {
 
   const slip = seedSlipRun(run.state)
   const note = payslipNote(slip, person.n.split(' ')[0])
-  const reimbursed = s.reimb.reduce((a, [, v]) => a + v, 0)
   const view: SlipView = {
     company: tenant.name,
     state: `Payslip for ${month} · ${slipState(slip)}${run.by && slip !== 'draft' ? `, approved by ${run.by}` : ''}`,
-    net: inr2(s.net),
+    net: inr2(s.net - s.claims),
     netWords: `Rupees ${words(s.net)}`,
     facts: [
       ['Name', person.n],
@@ -157,7 +156,7 @@ function SeedPayslipDetail() {
     totalDed: inr2(s.totalDed),
     reimbursed: s.reimb.map(([l, v]) => [l, inr2(v)]),
     paidTo: bankProblem(person.bank) ? 'No usable bank account on record, so this is not in the bank file' : `Paid to the bank account ending ${person.bank.acct.trim().slice(-4)}${slip === 'published' ? ` on the ${ordinal(cfg.payDay)}` : ''}`,
-    paidTotal: inr2(s.net + reimbursed),
+    paidTotal: inr2(s.net),
     employer: s.employer.map(([l, v]) => [l, inr2(v)]),
     ytdLabel: `Year to date · ${fyOfPayMonth(month)}`,
     ytd: [

@@ -1,4 +1,5 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useId, useState, type ReactNode } from 'react'
+import { Held } from '@/shared/ui/Held'
 import { Btn, LinkButton } from '@/shared/ui/Button'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { List, ListItem } from '@/shared/ui/List'
@@ -21,30 +22,10 @@ export function PayrollSteps({ facts, stage, reviewed, bodies }: { facts: CopyFa
   )
 }
 
-function Held({ children }: { children: ReactNode }) {
-  const born = useRef(Infinity)
-  useEffect(() => {
-    born.current = performance.now()
-  }, [])
-  return (
-    <span
-      className="contents"
-      onClickCapture={(e) => {
-        if (e.timeStamp - born.current < 700) {
-          e.preventDefault()
-          e.stopPropagation()
-        }
-      }}
-    >
-      {children}
-    </span>
-  )
-}
-
 export function StepPrimary({ step, label, busy, onPress }: { step: PayStep | null; label: string | null; busy?: boolean; onPress: () => void }) {
   if (!step || !label) return null
   return (
-    <Held key={step}>
+    <Held>
       <Btn busy={!!busy} onClick={onPress}>
         {label}
       </Btn>
@@ -81,7 +62,12 @@ export interface CheckRow {
   list?: CheckRow[] | undefined
 }
 
-const mark = (bad: boolean) => <span className={`${bad ? 'text-danger-text' : 'text-warning-text'} text-base`} aria-hidden="true">{bad ? '⚑' : '◷'}</span>
+const mark = (bad: boolean) => (
+  <span className={`${bad ? 'text-danger-text' : 'text-warning-text'} text-base`}>
+    <span aria-hidden="true">{bad ? '⚑' : '◷'}</span>
+    <span className="sr-only">{bad ? 'Stops the bank file:' : 'Check:'}</span>
+  </span>
+)
 
 const fixOf = (r: CheckRow) =>
   r.fix ? (
@@ -104,7 +90,7 @@ export function CheckList({ rows, empty }: { rows: CheckRow[]; empty: string }) 
             detail={r.detail}
             right={
               r.list ? (
-                <Held key={String(open === r.key)}>
+                <Held>
                   <Btn variant="outline" size="sm" aria-expanded={open === r.key} onClick={() => setOpen(open === r.key ? null : r.key)}>
                     {open === r.key ? 'Hide who' : 'Show who'}
                   </Btn>
@@ -132,5 +118,38 @@ export function PublishBody({ register }: { register: () => void }) {
         All of them in the register
       </Btn>
     </div>
+  )
+}
+
+export interface FileChoice {
+  label: string
+  blocked: boolean
+  onPress: () => void
+}
+
+export function FileRow({ files, why, busy, note }: { files: FileChoice[]; why: string | null; busy?: boolean; note?: string }) {
+  const id = useId()
+  return (
+    <>
+      <div className="flex flex-wrap gap-2">
+        {files.map((f) => (
+          <Btn
+            key={f.label}
+            variant="outline"
+            size="sm"
+            busy={!!busy}
+            {...(f.blocked ? { 'aria-disabled': true, 'aria-describedby': id } : {})}
+            onClick={f.blocked ? undefined : f.onPress}
+          >
+            {f.label}
+          </Btn>
+        ))}
+      </div>
+      {why || note ? (
+        <Note id={id} top={10}>
+          {why ?? note}
+        </Note>
+      ) : null}
+    </>
   )
 }

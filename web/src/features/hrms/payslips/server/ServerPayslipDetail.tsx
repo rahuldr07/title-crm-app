@@ -55,7 +55,7 @@ export function ServerPayslipDetail() {
   const view: SlipView = {
     company: tenant.name,
     state: `Payslip for ${monthName(p.month)} · ${slipState(slip)}`,
-    net: rupees(p.net),
+    net: rupees((Number(p.net) - Number(p.reimbursed)).toFixed(2)),
     netWords: p.net_in_words,
     facts: [['Name', p.name], ['Employee ID', p.employee_code ?? '—'], ['Department', p.departments.join(', ') || '—'], ...dayFacts(p)],
     earnings: lines(p.earnings),
@@ -65,7 +65,7 @@ export function ServerPayslipDetail() {
     totalDed: rupees(p.total_deductions),
     reimbursed: lines(p.reimbursements),
     paidTo: 'Paid to the bank account on file',
-    paidTotal: rupees(String(Number(p.net) + Number(p.reimbursed))),
+    paidTotal: rupees(p.net),
     employer: lines(p.employer),
     ytdLabel: `Year to date · ${p.year_to_date.months} month${p.year_to_date.months === 1 ? '' : 's'}`,
     ytd: [

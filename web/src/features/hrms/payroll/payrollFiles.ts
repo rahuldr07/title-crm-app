@@ -49,7 +49,7 @@ export function statutoryFile(actor: Actor, [, , header, row]: StatutoryFile, li
   return { rows: [header, ...list.map(row)], refused: null }
 }
 
-const BANK_HEADER = ['Beneficiary', 'Account', 'IFSC', 'Amount', 'Narration']
+export const BANK_HEADER = ['Beneficiary', 'Account', 'IFSC', 'Amount', 'Narration']
 
 export function bankFile(actor: Actor, list: Payslip[], month: string): Exported<{ payable: number; left: number }> {
   const refused = exportRefusal(actor, BANK_HEADER)

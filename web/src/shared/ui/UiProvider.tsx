@@ -86,7 +86,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
         onDismiss?.()
       },
     }
-    setAsks((all) => [...all, item])
+    setAsks((all) => (all.some((x) => x.spec.title === spec.title) ? all : [...all, item]))
   }, [])
 
   const confirmLeave = useCallback(

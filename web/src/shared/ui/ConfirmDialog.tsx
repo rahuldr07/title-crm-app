@@ -9,10 +9,13 @@ import { Dialog, DialogContent } from './primitives/dialog'
 import { DialogTop } from './DialogParts'
 import { blockedBy } from '@/shared/lib/buttonProps'
 
+const HOLD = 700
+
 export default function ConfirmDialog({ spec, opener, onClose }: { spec: ConfirmSpec; opener: HTMLElement | null; onClose: () => void }) {
   const id = useId()
   const [typed, setTyped] = useState('')
   const [busy, setBusy] = useState(false)
+  const [born] = useState(() => performance.now())
   const [fault, setFault] = useState<string | null>(null)
   const gated = Boolean(spec.reason || spec.typeToConfirm)
   const ready = canConfirm(spec, typed)
@@ -55,7 +58,7 @@ export default function ConfirmDialog({ spec, opener, onClose }: { spec: Confirm
         }}
         onEscapeKeyDown={(e) => busy && e.preventDefault()}
         onInteractOutside={(e) => {
-          if (typed || busy) e.preventDefault()
+          if (typed || busy || performance.now() - born < HOLD) e.preventDefault()
         }}
       >
         <form

@@ -61,7 +61,9 @@ function Payroll() {
   const totals = payTotals(month)
   const cfg = payCfgOf(month)
   const noCtc = (run.kept?.staff ?? staff).filter((x) => x.active !== false && !x.ctc)
-  const noBank = totals.list.filter((x) => bankProblem(x.p.bank) !== null).length
+  const problems = totals.list.flatMap((x) => bankProblem(x.p.bank) ?? [])
+  const noBank = problems.length
+  const bankNote = noBank ? (new Set(problems).size === 1 ? `${noBank} · ${(problems[0] ?? '').toLowerCase()}` : `${noBank} left out of the bank file`) : null
   const leavers = totals.list.map((x) => x.p).filter((p) => p.leaving)
   const save = useSaveCsv(month)
 
@@ -80,10 +82,10 @@ function Payroll() {
   const rowOf = (c: Check): CheckRow => ({ key: c.key, title: c.title, detail: c.detail, bad: c.bad, fix: c.fix && { label: c.fix.label, onPress: fixOf(c.fix.kind, c.fix.id) }, list: c.list?.map(rowOf) })
   const checks = seedChecks({ month, list: totals.list, noCtc, loans, claims }).map(rowOf)
 
-  const setState = (to: RunState, title: string) => {
+  const setState = (to: RunState, title: string, undo?: () => void) => {
     const refused = setRunState(me, month, to)
     if (refused) throw new Refusal(refused)
-    toast({ title, rec: month })
+    toast({ title, rec: month, ...(undo ? { action: { label: 'Undo', on: undo, undo: true } } : {}) })
   }
 
   const lockRun = () =>
@@ -98,19 +100,23 @@ function Payroll() {
       ],
       confirm: 'Lock attendance',
       cancel: 'Not yet',
-      onConfirm: () => setState('locked', 'Attendance locked'),
+      onConfirm: () =>
+        setState('locked', 'Attendance locked', () => {
+          setReviewedIn(null)
+          setRunState(me, month, 'draft')
+        }),
     })
 
   const finishReview = () => {
     setReviewedIn(month)
-    toast({ title: 'Review finished', rec: month, text: 'Next: approve.' })
+    toast({ title: 'Review finished', rec: month, text: 'Next: approve.', action: { label: 'Undo', on: () => setReviewedIn(null), undo: true } })
   }
 
   const approveRun = () =>
     ask({
       intent: 'check',
       title: `Approve ${month} payroll?`,
-      body: `${inr(totals.net)} to ${totals.list.length} people${totals.claims ? `, plus ${inr(totals.claims)} in claims` : ''}. After this the month is closed to edits.`,
+      body: `${inr(totals.net - totals.claims)} to ${totals.list.length} people${totals.claims ? `, plus ${inr(totals.claims)} in claims` : ''}. After this the month is closed to edits.`,
       facts: [
         ['People', String(totals.list.length)],
         ['Net', inr(totals.net)],
@@ -187,6 +193,7 @@ function Payroll() {
             totals={totals}
             checks={checks}
             noBank={noBank}
+            bankNote={bankNote}
             register={() => setTab('Register')}
           />
         ) : null}
