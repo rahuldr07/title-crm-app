@@ -4,7 +4,6 @@ import { useGo } from '@/shared/hooks/useGo'
 import { Empty } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
-import { PageHead } from '@/shared/ui/PageHead'
 import { RequireCap } from '@/shared/ui/RequireCap'
 import { SettingsSection } from '@/shared/ui/SettingsLayout'
 import { PrivacyPanel } from './PrivacyPanel'
@@ -21,22 +20,19 @@ export default function SecuritySection() {
   if (!companyLog && !privacy && !support) return <RequireCap cap="people">{null}</RequireCap>
   if (!account)
     return (
-      <>
-        <PageHead title="Settings" />
-        <Card>
-          <Empty
-            icon="⊘"
-            title="Security and company log is not open on this session"
-            action={
-              <Btn size="sm" variant="outline" onClick={() => go({ to: '/settings' })}>
-                Back to Settings
-              </Btn>
-            }
-          >
-            This session did not come through the sign-in service, so the company log, privacy and support access are not available.
-          </Empty>
-        </Card>
-      </>
+      <Card>
+        <Empty
+          icon="⊘"
+          title="Security and company log is not open on this session"
+          action={
+            <Btn size="sm" variant="outline" onClick={() => go({ to: '/settings' })}>
+              Back to Settings
+            </Btn>
+          }
+        >
+          This session did not come through the sign-in service, so the company log, privacy and support access are not available.
+        </Empty>
+      </Card>
     )
   return (
     <>
