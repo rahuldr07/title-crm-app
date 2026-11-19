@@ -76,6 +76,7 @@ export interface LoanTerms {
 
 export const fetchLoans = () => http.get('/loans', { schema: z.array(Loan) })
 export const fetchLoanSettings = () => http.get('/loans/settings', { schema: Settings })
+export const fetchLoanLimit = (kind: LoanKindCode) => http.get(`/loans/limit?kind=${kind}`, { schema: Limit })
 export const fetchLoanDetail = (id: string) => http.get(`/loans/${id}`, { schema: Detail })
 export const previewLoan = (body: LoanTerms) => http.post('/loans/preview', body, { schema: Preview })
 export const requestLoan = (body: LoanTerms & { note: string }) => http.post('/loans/add', body, { schema: Loan })

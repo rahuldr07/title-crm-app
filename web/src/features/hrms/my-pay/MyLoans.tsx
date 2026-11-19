@@ -16,7 +16,8 @@ import { askOf, type Ask, type LoanView } from './myPay'
 export function useAskLoan(on: boolean): (kind: Ask) => void {
   const go = useGo()
   const { openModal, closeModal, toast } = useUi()
-  const asked = askOf(useSearch({ from: '/me/pay' }).ask)
+  const raw = useSearch({ from: '/me/pay' }).ask
+  const asked = on ? askOf(raw) : undefined
   const open = (kind: Ask) =>
     openModal({
       title: kind === 'loan' ? 'Ask for a loan' : 'Ask for an advance',
@@ -34,8 +35,9 @@ export function useAskLoan(on: boolean): (kind: Ask) => void {
     })
   const opened = useRef<Ask | null>(null)
   useEffect(() => {
-    if (!asked || !on) {
+    if (!asked) {
       opened.current = null
+      if (raw !== undefined) go({ to: '/me/pay', search: {}, replace: true })
       return
     }
     if (opened.current === asked) return
@@ -53,17 +55,24 @@ export function LoanPanel({ loan }: { loan: LoanView }) {
       <Label>{loan.kind} · left to pay</Label>
       <p className="font-mono tabular-nums text-title">{loan.left}</p>
       <Note top={6} bottom={12}>
-        of {loan.taken} taken
+        of <span className="font-mono tabular-nums">{loan.taken}</span> taken
       </Note>
       <Meter value={loan.paid} max={loan.amount} />
       <div className="mt-4 grid gap-4">
-        <KeyValues rows={loan.facts} />
+        <KeyValues
+          rows={[
+            ['Each payslip', <span className="font-mono tabular-nums">{loan.each}</span>],
+            ...(loan.paidText ? [['Paid', <span className="font-mono tabular-nums">{loan.paidText}</span>] as [ReactNode, ReactNode]] : []),
+            ...(loan.paused ? [['Next due', 'Paused'] as [ReactNode, ReactNode]] : loan.next ? [['Next due', loan.next] as [ReactNode, ReactNode]] : []),
+          ]}
+        />
+        {loan.unread ? <Note>{loan.unread}</Note> : null}
         {loan.rows.length ? (
           <Card outline collapsible defaultOpen={false}>
             <CardHead title="Every instalment" />
             <List bare>
               {loan.rows.map((r) => (
-                <ListItem key={r.seq} title={r.due} detail={r.paid ? 'Paid' : 'To come'} right={<span className="font-mono tabular-nums">{r.amount}</span>} />
+                <ListItem key={r.seq} title={r.due} detail={r.paid ? 'Paid' : loan.paused ? 'Paused' : 'To come'} right={<span className="font-mono tabular-nums">{r.amount}</span>} />
               ))}
             </List>
           </Card>

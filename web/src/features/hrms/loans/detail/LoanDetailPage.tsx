@@ -67,7 +67,7 @@ function LoanDetail() {
   const visible = loan && (loan.who === me.id || canAll)
 
   if (!loan || !visible) {
-    return <NotFoundRecord what="loan or advance" backTo="/me/pay" backLabel="Loans and advances" search={{ part: 'loans' }} />
+    return <NotFoundRecord what="loan or advance" backTo="/me/pay" backLabel="My pay" />
   }
 
   const person = findPerson(everyone, loan.who)
@@ -147,7 +147,7 @@ function LoanDetail() {
   return (
     <>
       <PageHead
-        parent={{ to: '/me/pay', search: { part: 'loans' }, label: 'Loans & advances' }}
+        parent={loan.who === me.id ? { to: '/me/pay', label: 'My pay' } : { to: '/me/pay', search: { part: 'loans' }, label: 'All loans' }}
         title={`${person?.n ?? whoName(loan.who)} · ${labelOf(LNKIND, loan.kind)[0]}`}
         sub={<Chip kind={labelOf(LNSTATUS, loan.st)[1]}>{labelOf(LNSTATUS, loan.st)[0]}</Chip>}
         actions={actions}

@@ -1,15 +1,18 @@
+import { useAttendanceBook } from '@/domain/attendance/attendanceBook'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { inr2 } from '@/domain/company/money'
-import type { WireLoan } from '@/domain/loans/loans.api'
+import { useLeaveBook } from '@/domain/leave/leaveBook'
 import { money } from '@/domain/loans/loans.map'
 import { loanRefusal, useLoansBook } from '@/domain/loans/loansBook'
-import { useLoanDetail } from '@/domain/loans/useLoansServer'
-import { monthName, num, rupees } from '@/domain/payroll/payroll.map'
+import { useAdvanceLimit, useLoanDetails } from '@/domain/loans/useLoansServer'
+import { monthKeyOf, monthName, num, rupees } from '@/domain/payroll/payroll.map'
 import { usePayrollBook } from '@/domain/payroll/payrollBook'
 import { loadMyPayslip, useMyPayslip } from '@/domain/payroll/usePayrollServer'
 import { useGo } from '@/shared/hooks/useGo'
 import { savePayslip } from '@/shared/hooks/payslipFile'
 import { useRefusal } from '@/shared/hooks/useRefusal'
+import { wallNow } from '@/shared/lib/clock'
+import { istDay } from '@/shared/lib/ist'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
@@ -21,12 +24,7 @@ import { useUi } from '@/shared/ui/UiProvider'
 import { ComingNext } from './ComingNext'
 import { LatestPay } from './LatestPay'
 import { LoanPanel, MyLoans, useAskLoan } from './MyLoans'
-import { comingNext, loanKind, nextMonthKey, wireLoanView } from './myPay'
-
-function ServerLoan({ loan }: { loan: WireLoan }) {
-  const detail = useLoanDetail(loan.id, true)
-  return <LoanPanel loan={wireLoanView(loan, detail.data?.schedule ?? [])} />
-}
+import { comingNext, loanKind, wireInstalment, wireLoanView } from './myPay'
 
 export function ServerMyPay() {
   const go = useGo()
@@ -39,20 +37,30 @@ export function ServerMyPay() {
   const list = book.mine
   const newest = list[0]
   const latest = useMyPayslip(newest?.payslip_id)
-  const open = (month: string) => go({ to: '/payslips/$personId', params: { personId: 'me' }, search: { m: month } })
+  const openPayslip = (month: string) => go({ to: '/payslips/$personId', params: { personId: 'me' }, search: { m: month } })
 
   const unread = book.unread.includes('mine')
-  const mineId = latest.data?.staff_member_id
+  const today = useAttendanceBook().today
+  const balances = useLeaveBook().balances
+  const mineId = today?.day.staff_member_id ?? balances?.staff_member_id ?? latest.data?.staff_member_id
   const known = !loansBook.caps.view || mineId !== undefined
   const mine = loansBook.caps.view ? loansBook.loans.filter((l) => l.staff_member_id === mineId) : loansBook.loans
-  const live = mine.filter((l) => l.status === 'requested' || l.status === 'active' || l.status === 'paused')
+  const open = mine.filter((l) => l.status === 'active' || l.status === 'paused')
+  const details = useLoanDetails(open.map((l) => l.id))
+  const noAdvance = known && !mine.some((l) => l.kind === 'advance' && (l.status === 'requested' || l.status === 'active' || l.status === 'paused'))
+  const askAdvance = loanRefusal(loansBook, 'Asking for an advance', 'request', 'loans')
+  const limit = useAdvanceLimit(noAdvance && !askAdvance).data
+  const month = monthKeyOf(istDay(wallNow()))
   const refused = loanRefusal(loansBook, 'Asking for a loan', 'request', 'loans')
   const ytd = latest.data?.year_to_date
   const coming = comingNext({
     month: '',
     overtimeMins: 0,
     claims: [],
-    instalments: mine.filter((l) => l.status === 'active').map((l) => ({ label: `${loanKind(l.kind)} instalment`, amount: Math.min(money(l.emi), money(l.outstanding)) })),
+    instalments: open.flatMap((l, i) => {
+      const schedule = details[i]?.data?.schedule
+      return (schedule && wireInstalment(l, schedule, month)) || []
+    }),
     unpaidDays: 0,
   })
 
@@ -73,8 +81,8 @@ export function ServerMyPay() {
             </Card>
           ) : (
             <>
-              <LatestPay month={monthName(newest.month)} net={rupees(newest.net)} gross={rupees(newest.gross)} deductions={rupees(newest.deductions)} onOpen={() => open(newest.month)} />
-              <ComingNext month={monthName(nextMonthKey(newest.month))} rows={coming} show={inr2} />
+              <LatestPay month={monthName(newest.month)} net={rupees(newest.net)} gross={rupees(newest.gross)} deductions={rupees(newest.deductions)} onOpen={() => openPayslip(newest.month)} />
+              <ComingNext month={monthName(month)} rows={coming} show={inr2} />
               <section aria-labelledby="my-payslips">
                 <SectionHead id="my-payslips">Payslips</SectionHead>
                 <Fault text={fault} />
@@ -91,7 +99,7 @@ export function ServerMyPay() {
                   ]}
                   rows={list.map((s) => ({
                     id: s.payslip_id,
-                    onClick: () => open(s.month),
+                    onClick: () => openPayslip(s.month),
                     label: `Open the ${monthName(s.month)} payslip`,
                     c: [
                       { v: monthName(s.month), sort: s.month },
@@ -137,16 +145,16 @@ export function ServerMyPay() {
             <MyLoans
               waiting={mine.filter((l) => l.status === 'requested').map((l) => ({ id: l.id, kind: loanKind(l.kind), fact: `${inr2(money(l.amount))} · ${inr2(money(l.emi))} a month` }))}
               advance={
-                live.some((l) => l.kind === 'advance')
-                  ? null
-                  : { text: known ? 'You have no advance open. The form shows the most you can ask for.' : 'The form shows the most you can ask for.', refused: loanRefusal(loansBook, 'Asking for an advance', 'request', 'loans'), ask: () => ask('advance') }
+                noAdvance
+                  ? { text: `You have no advance open.${limit ? ` You can ask for up to ${inr2(money(limit.limit))}.` : ''}`, refused: askAdvance, ask: () => ask('advance') }
+                  : null
               }
             >
-              {mine
-                .filter((l) => l.status === 'active' || l.status === 'paused')
-                .map((l) => (
-                  <ServerLoan key={l.id} loan={l} />
-                ))}
+              {open.map((l, i) => {
+                const d = details[i]
+                const unread = d?.data ? null : d?.isError ? 'The instalments could not be read from the server. Reload to try again.' : 'Reading the instalments from the server.'
+                return <LoanPanel key={l.id} loan={wireLoanView(l, d?.data?.schedule ?? null, unread)} />
+              })}
             </MyLoans>
           )}
         </div>

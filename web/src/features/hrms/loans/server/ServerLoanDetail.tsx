@@ -22,13 +22,14 @@ export function ServerLoanDetail() {
   const [move, fault] = useLoanMover()
   const q = useLoanDetail(loanId, true)
   const d = q.data
+  const parent = book.caps.view || book.caps.approve ? { to: '/me/pay', search: { part: 'loans' }, label: 'All loans' } : { to: '/me/pay', label: 'My pay' }
 
   if (q.isError) {
     return (
       <>
-        <PageHead parent={{ to: '/me/pay', search: { part: 'loans' }, label: 'Loans & advances' }} title="Loan" />
+        <PageHead parent={parent} title="Loan" />
         <Banner tone="danger" title="This loan could not be read">
-          It may not exist, or it is not yours to see. Go back to the list.
+          It may not exist, or it is not yours to see. Go back to My pay.
         </Banner>
       </>
     )
@@ -36,7 +37,7 @@ export function ServerLoanDetail() {
   if (!d) {
     return (
       <>
-        <PageHead parent={{ to: '/me/pay', search: { part: 'loans' }, label: 'Loans & advances' }} title="Loan" />
+        <PageHead parent={parent} title="Loan" />
         <Note top={12}>Loading the loan from the server.</Note>
       </>
     )
@@ -48,7 +49,7 @@ export function ServerLoanDetail() {
   return (
     <>
       <PageHead
-        parent={{ to: '/me/pay', search: { part: 'loans' }, label: 'Loans & advances' }}
+        parent={parent}
         title={`${KIND_LABEL[l.kind]} for ${l.staff_name}`}
         sub={<Chip kind={kind}>{label}</Chip>}
         actions={

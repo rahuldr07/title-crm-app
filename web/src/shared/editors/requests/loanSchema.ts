@@ -8,7 +8,7 @@ export const loanSchema = (policyOf: (kind: LoanKind, amount: number) => PolicyR
     .object({
       kind: z.enum(['loan', 'advance']),
       amt: numberFrom(Number).check(z.gt(0, 'Enter an amount greater than zero.')),
-      emi: numberFrom(Number).check(z.gt(0, 'Enter an EMI greater than zero.')),
+      emi: numberFrom(Number).check(z.gt(0, 'Enter an amount per payslip above zero.')),
       note: filled('Say what it is for — the person deciding this will ask otherwise.'),
     })
     .check(

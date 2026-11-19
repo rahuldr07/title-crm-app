@@ -166,6 +166,11 @@ export function payslipOf(person: Person, mn: string): Payslip {
   }
 }
 
+export function monthlyNetOf(p: Person): number {
+  const mn = PAYMONTHS.at(-1)
+  return mn ? payslipOf(p, mn).net : structureOf(p).gross
+}
+
 export function ytd(p: Person, mn: string, only?: readonly string[]) {
   const fy = fyOfMonth(mn)
   const upto = PAYMONTHS.slice(0, PAYMONTHS.indexOf(mn) + 1).filter((m) => fyOfMonth(m) === fy && (!only || only.includes(m)))

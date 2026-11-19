@@ -1,11 +1,11 @@
 import { PAYMONTHS } from '@/data/hrms'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { inr } from '@/domain/company/money'
-import { LOAN_POLICY, scheduleFor } from '@/domain/loans/loans'
+import { advanceLimit, scheduleFor } from '@/domain/loans/loans'
 import { useLoans } from '@/domain/loans/loanStore'
 import { claimMonth, fileClaim, useClaims } from '@/domain/payroll/claims'
 import { useOvertime } from '@/domain/payroll/overtime'
-import { otMinsFor, payslipOf, ytd } from '@/domain/payroll/payroll'
+import { monthlyNetOf, otMinsFor, payslipOf, ytd } from '@/domain/payroll/payroll'
 import { usePayrollBook } from '@/domain/payroll/payrollBook'
 import { attendanceOf, useRuns } from '@/domain/payroll/payruns'
 import { useGo } from '@/shared/hooks/useGo'
@@ -60,8 +60,6 @@ function SeedMyPay() {
 
   const mine = loans.filter((l) => l.who === me.id)
   const live = mine.filter((l) => l.st === 'requested' || l.st === 'active' || l.st === 'paused')
-  const lastMonth = PAYMONTHS.at(-1)
-  const limit = Math.floor(((lastMonth ? payslipOf(me, lastMonth).net : 0) * LOAN_POLICY.advancePctOfNet) / 100)
   const coming = comingNext({
     month,
     overtimeMins: otMinsFor(me.id, month, overtime),
@@ -98,7 +96,7 @@ function SeedMyPay() {
         title="My pay"
         sub="Only you, Payroll and the admin see this page."
         actions={<Btn onClick={claim}>File a claim</Btn>}
-        more={[{ label: 'Ask for a loan', refused: live.some((l) => l.kind === 'loan') ? 'You already have a staff loan open — one at a time.' : null, onSelect: () => ask('loan') }]}
+        more={[{ label: 'Ask for a loan', refused: live.some((l) => l.kind === 'loan') ? 'You already have a staff loan open. One at a time.' : null, onSelect: () => ask('loan') }]}
       />
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 min-[1080px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6">
@@ -171,7 +169,7 @@ function SeedMyPay() {
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6">
           <MyLoans
             waiting={mine.filter((l) => l.st === 'requested').map((l) => ({ id: l.id, kind: loanKind(l.kind), fact: `${inr(l.amt)} · ${inr(l.emi)} a month` }))}
-            advance={live.some((l) => l.kind === 'advance') ? null : { text: `You have no advance open. You can ask for up to ${inr(limit)}.`, refused: null, ask: () => ask('advance') }}
+            advance={live.some((l) => l.kind === 'advance') ? null : { text: `You have no advance open. You can ask for up to ${inr(advanceLimit(monthlyNetOf(me)))}.`, refused: null, ask: () => ask('advance') }}
           >
             {mine
               .filter((l) => l.st === 'active' || l.st === 'paused')

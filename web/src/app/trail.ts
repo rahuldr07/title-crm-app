@@ -39,7 +39,7 @@ function detail(parts: string[], ctx: TrailContext): Crumb[] {
   if (under === 'clients/prospects') return [up('/clients', 'prospects'), { label: ctx.lead(id) ?? id }]
   if (under === 'me/pay/loans') {
     const owner = ctx.loan?.(id)
-    return [owner && !ctx.mine(owner) ? { ...up('/me/pay', 'loans'), label: 'Loans' } : up('/me/pay', 'loans'), { label: id }]
+    return [owner && !ctx.mine(owner) ? { ...up('/me/pay', 'loans'), label: 'All loans' } : up('/me/pay'), { label: id }]
   }
   if (under === 'people') return [...(ctx.staffParent ? [up('/people')] : []), { label: person }]
   if (under === 'payslips') return [ctx.mine(id) ? up('/me/pay') : up('/payroll', 'payslips'), { label: person }]

@@ -10,14 +10,13 @@ import { useZodForm } from '@/shared/hooks/useZodForm'
 import { blockedBy } from '@/shared/lib/buttonProps'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { inr, inr2 } from '@/domain/company/money'
-import { LOAN_POLICY, policyCheck } from '@/domain/loans/loans'
+import { LOAN_POLICY, advanceLimit, policyCheck } from '@/domain/loans/loans'
 import { requestLoan, useLoans } from '@/domain/loans/loanStore'
 import { loanRefusal, useLoansBook } from '@/domain/loans/loansBook'
 import { money, termsBody, termsProblem } from '@/domain/loans/loans.map'
 import { useLoanPreview, useLoanWrites, useLoanWritesPending } from '@/domain/loans/useLoansServer'
-import { payslipOf } from '@/domain/payroll/payroll'
+import { monthlyNetOf } from '@/domain/payroll/payroll'
 import { structureOf } from '@/domain/payroll/structure'
-import { PAYMONTHS } from '@/data/hrms'
 import type { LoanKind } from '@/data/types'
 import { AskResult } from './LeaveSummary'
 import { loanSchema } from './loanSchema'
@@ -55,9 +54,8 @@ function Buttons({ cancelLabel = 'Cancel', onCancel, send }: { cancelLabel: stri
 function SeedAsk({ kind: fixed, cancelLabel, sendLabel = 'Send request', onDone, onCancel }: Props) {
   const { me } = useSession()
   const { loans } = useLoans()
-  const latestMonth = PAYMONTHS[PAYMONTHS.length - 1]
   const monthlyGross = structureOf(me).gross
-  const monthlyNet = latestMonth ? payslipOf(me, latestMonth).net : monthlyGross
+  const monthlyNet = monthlyNetOf(me)
   const existing = loans.filter((l) => l.who === me.id)
   const policyOf = (kind: LoanKind, amount: number) => policyCheck(kind, amount, monthlyGross, monthlyNet, existing)
 
@@ -85,7 +83,7 @@ function SeedAsk({ kind: fixed, cancelLabel, sendLabel = 'Send request', onDone,
         <Field
           label="Amount"
           name="amt"
-          hint={`Up to ${inr(kind === 'advance' ? Math.floor((monthlyNet * LOAN_POLICY.advancePctOfNet) / 100) : monthlyGross * LOAN_POLICY.loanMultipleOfGross)} (${kind === 'advance' ? `${LOAN_POLICY.advancePctOfNet}% of your monthly net` : `${LOAN_POLICY.loanMultipleOfGross}× your monthly gross`})`}
+          hint={`Up to ${inr(kind === 'advance' ? advanceLimit(monthlyNet) : monthlyGross * LOAN_POLICY.loanMultipleOfGross)} (${kind === 'advance' ? `${LOAN_POLICY.advancePctOfNet}% of your monthly net` : `${LOAN_POLICY.loanMultipleOfGross}× your monthly gross`})`}
         >
           <Input field id="ln-amt" type="number" min={0} prefix="₹" />
         </Field>

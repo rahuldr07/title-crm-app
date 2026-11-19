@@ -1,9 +1,9 @@
 import { useEffect } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { AppError } from '@/shared/lib/errors'
 import { createWriteQueue } from '@/shared/lib/writeQueue'
-import { changeLoanSettings, fetchLoanDetail, fetchLoans, fetchLoanSettings, moveLoan, previewLoan, requestLoan, type LoanMove, type LoanTerms, type WireLoanSettings } from './loans.api'
+import { changeLoanSettings, fetchLoanDetail, fetchLoanLimit, fetchLoans, fetchLoanSettings, moveLoan, previewLoan, requestLoan, type LoanMove, type LoanTerms, type WireLoanSettings } from './loans.api'
 import { leaveServerLoans, setServerLoans, type LoanCaps, type LoanSlice } from './loansBook'
 
 const LOANS_KEY = ['loans']
@@ -69,6 +69,31 @@ export function useLoanDetail(id: string | undefined, enabled: boolean) {
     enabled: on,
     retry: false,
     staleTime: 10_000,
+  })
+}
+
+export function useLoanDetails(ids: readonly string[]) {
+  const { account, authState } = useSession()
+  const on = account !== null && authState === 'authenticated'
+  return useQueries({
+    queries: ids.map((id) => ({
+      queryKey: [...LOANS_KEY, 'detail', account?.account_id, account?.tenant_id, id],
+      queryFn: () => fetchLoanDetail(id),
+      enabled: on,
+      retry: false,
+      staleTime: 10_000,
+    })),
+  })
+}
+
+export function useAdvanceLimit(enabled: boolean) {
+  const { account, authState } = useSession()
+  return useQuery({
+    queryKey: [...LOANS_KEY, 'limit', account?.account_id, account?.tenant_id, 'advance'],
+    queryFn: () => fetchLoanLimit('advance'),
+    enabled: account !== null && authState === 'authenticated' && enabled,
+    retry: false,
+    staleTime: 20_000,
   })
 }
 

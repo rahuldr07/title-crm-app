@@ -84,6 +84,8 @@ export function statusAfter(loan: LoanRecord, action: LoanAction, actorId: strin
 
 export const LOAN_POLICY = { advancePctOfNet: 50, loanMultipleOfGross: 2 } as const
 
+export const advanceLimit = (monthlyNet: number): number => Math.floor((monthlyNet * LOAN_POLICY.advancePctOfNet) / 100)
+
 export type PolicyResult = { ok: true } | { ok: false; reason: string }
 
 export function policyCheck(
@@ -97,7 +99,7 @@ export function policyCheck(
   if (live.some((l) => l.kind === kind)) {
     return {
       ok: false,
-      reason: `Already has ${kind === 'loan' ? 'a staff loan' : 'a salary advance'} open — one of each at a time`,
+      reason: `You already have ${kind === 'loan' ? 'a staff loan' : 'a salary advance'} open. One of each at a time.`,
     }
   }
   if (kind === 'advance' && amount > monthlyNet * (LOAN_POLICY.advancePctOfNet / 100)) {

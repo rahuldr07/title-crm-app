@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import type { Claim, LoanPayment, LoanRecord } from '@/data/types'
 import { hm } from '@/domain/attendance/workingDay'
 import { inr, inr2 } from '@/domain/company/money'
@@ -57,17 +56,15 @@ export interface LoanView {
   taken: string
   paid: number
   amount: number
-  facts: [ReactNode, ReactNode][]
+  each: string
+  paidText: string | null
+  next: string | null
+  paused: boolean
+  unread: string | null
   rows: readonly { seq: number; due: string; amount: string; paid: boolean }[]
 }
 
 const paidOf = (rows: LoanView['rows'], fallback: string): string => (rows.length ? `${rows.filter((r) => r.paid).length} of ${rows.length}` : fallback)
-
-const factsOf = (each: string, paid: string, paused: boolean, next: string | undefined): LoanView['facts'] => [
-  ['Each payslip', each],
-  ['Paid', paid],
-  ...(paused ? [['Next due', 'Paused'] as [string, string]] : next ? [['Next due', next] as [string, string]] : []),
-]
 
 export const loanKind = (kind: Ask): string => KIND_LABEL[kind]
 
@@ -80,13 +77,19 @@ export function seedLoanView(loan: LoanRecord, payments: LoanPayment[]): LoanVie
     taken: inr(loan.amt),
     paid: loan.paid,
     amount: loan.amt,
-    facts: factsOf(inr(loan.emi), paidOf(rows, inr(loan.paid)), loan.st === 'paused', rows.find((r) => !r.paid)?.due),
+    each: inr(loan.emi),
+    paidText: paidOf(rows, inr(loan.paid)),
+    next: rows.find((r) => !r.paid)?.due ?? null,
+    paused: loan.st === 'paused',
+    unread: null,
     rows,
   }
 }
 
-export function wireLoanView(loan: WireLoan, schedule: readonly { seq: number; period: string; amount: string; paid: boolean }[]): LoanView {
-  const rows = schedule.map((r) => ({ seq: r.seq, due: monthName(r.period), amount: inr2(money(r.amount)), paid: r.paid }))
+export type WireSchedule = readonly { seq: number; period: string; amount: string; paid: boolean }[]
+
+export function wireLoanView(loan: WireLoan, schedule: WireSchedule | null, unread: string | null): LoanView {
+  const rows = (schedule ?? []).map((r) => ({ seq: r.seq, due: monthName(r.period), amount: inr2(money(r.amount)), paid: r.paid }))
   return {
     id: loan.id,
     kind: loanKind(loan.kind),
@@ -94,13 +97,16 @@ export function wireLoanView(loan: WireLoan, schedule: readonly { seq: number; p
     taken: inr2(money(loan.amount)),
     paid: money(loan.recovered),
     amount: money(loan.amount),
-    facts: factsOf(inr2(money(loan.emi)), paidOf(rows, inr2(money(loan.recovered))), loan.status === 'paused', rows.find((r) => !r.paid)?.due),
+    each: inr2(money(loan.emi)),
+    paidText: schedule ? paidOf(rows, inr2(money(loan.recovered))) : null,
+    next: rows.find((r) => !r.paid)?.due ?? null,
+    paused: loan.status === 'paused',
+    unread,
     rows,
   }
 }
 
-export function nextMonthKey(key: string): string {
-  const [y, m] = key.split('-').map(Number)
-  if (!y || !m) return key
-  return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`
+export function wireInstalment(loan: WireLoan, schedule: WireSchedule, month: string): { label: string; amount: number } | null {
+  const row = schedule.find((r) => !r.paid)
+  return loan.status === 'active' && row && row.period <= month ? { label: `${loanKind(loan.kind)} instalment ${row.seq} of ${schedule.length}`, amount: money(row.amount) } : null
 }
