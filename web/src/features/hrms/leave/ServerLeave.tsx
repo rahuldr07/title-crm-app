@@ -105,7 +105,7 @@ export function ServerLeave() {
         }
         figures={
           view === 'Requests' && book.balances?.balances.length ? (
-            <Kpis strip>
+            <Kpis>
               {book.balances.balances.map((b) => (
                 <Kpi key={b.leave_type_id} title={b.name} value={daysText(b.left)} valueTone={Number(b.left) > 0 ? undefined : 'warn'} detail={balanceDetail(b)} />
               ))}
@@ -116,7 +116,7 @@ export function ServerLeave() {
       />
       {book.noRecord ? (
         <Banner tone="warning" title="Your account has no staff record">
-          Balances and requests belong to a staff record. A company admin can link one under Company, Staff. You can still decide others’ requests.
+          Balances and requests belong to a staff record. A company admin can link one under People, on the person’s page. You can still decide others’ requests.
         </Banner>
       ) : null}
       {book.unread.length ? (

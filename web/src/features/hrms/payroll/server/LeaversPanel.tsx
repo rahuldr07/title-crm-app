@@ -116,7 +116,7 @@ function NewSettlement({ onDone, onCancel }: { onDone: () => void; onCancel: () 
           </Field>
         </Fields>
       ) : (
-        <Note size="body">Nobody is on notice or has left. Mark someone as on notice under Company, Staff, and they appear here.</Note>
+        <Note size="body">Nobody is on notice or has left. Mark someone as on notice on their page under People, and they appear here.</Note>
       )}
       <EntryRows title="Recovery" list={recoveries} onChange={setRecoveries} />
       <EntryRows title="Addition" list={additions} onChange={setAdditions} />

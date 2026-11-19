@@ -88,7 +88,7 @@ export function ServerMyTime() {
       />
       {noRecord ? (
         <Banner tone="warning" title="Your account has no staff record">
-          Balances and requests belong to a staff record. A company admin can link one under Company, Staff. You can still decide others’ requests.
+          Balances and requests belong to a staff record. A company admin can link one under People, on the person’s page. You can still decide others’ requests.
         </Banner>
       ) : null}
       {unread ? (
