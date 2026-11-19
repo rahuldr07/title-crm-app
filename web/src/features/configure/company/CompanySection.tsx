@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Refusal } from '@/shared/lib/refusal'
-import { Sections } from '@/shared/ui/Sections'
+import { RequireCap } from '@/shared/ui/RequireCap'
+import { SettingsSection } from '@/shared/ui/SettingsLayout'
 import { Btn } from '@/shared/ui/Button'
-import { Card, CardBody, CardHead } from '@/shared/ui/Card'
+import { Card } from '@/shared/ui/Card'
 import { Field, Fields, ReadOnly } from '@/shared/ui/Form'
 import { Input, Select } from '@/shared/ui/Controls'
 import { List, ListItem } from '@/shared/ui/List'
@@ -24,15 +25,11 @@ import { useProducts } from '@/domain/clients/clientBook'
 import { useStoreSlice } from '@/shared/lib/store'
 import { companyStore } from '@/domain/company/companyStore'
 
-const SECTIONS = [
-  ['co-profile', 'Company'],
-  ['co-data', 'Your data'],
-] as const
-
 const TIMEZONES = ['India Standard Time', 'Eastern', 'Central']
 
-export function CompanyTab({ plan }: { plan: string }) {
-  const { me, identity } = useSession()
+function Company() {
+  const { me, identity, tenant } = useSession()
+  const plan = tenant.plan
   const [fault, refuse] = useRefusal()
   const [nameError, setNameError] = useState<string | null>(null)
   const held = useProfile()
@@ -80,17 +77,15 @@ export function CompanyTab({ plan }: { plan: string }) {
 
   return (
     <>
-    {left ? (
-      <Banner tone="info" margin="0 0 16px" title={`${left} setup step${left === 1 ? '' : 's'} need${left === 1 ? 's' : ''} a look`} action={
-        <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/settings/$section', params: { section: 'setup' } })}>
-          Open the setup checklist
-        </Btn>
-      } />
-    ) : null}
-    <Sections items={SECTIONS}>
-      <Card id="co-profile">
-        <CardHead title="Company" />
-        <CardBody>
+      {left ? (
+        <Banner tone="info" title={`${left} setup step${left === 1 ? '' : 's'} need${left === 1 ? 's' : ''} a look`} action={
+          <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/settings/$section', params: { section: 'setup' } })}>
+            Open the setup checklist
+          </Btn>
+        } />
+      ) : null}
+      <SettingsSection title="Company">
+        <Card padded>
           <Fault text={fault} />
           <Fields>
             <Field label="Name" error={nameError}>
@@ -158,12 +153,10 @@ export function CompanyTab({ plan }: { plan: string }) {
               ) : null}
             </Field>
           </Fields>
-        </CardBody>
-      </Card>
-
-      <Card id="co-data">
-        <CardHead title="Your data" />
-        <CardBody>
+        </Card>
+      </SettingsSection>
+      <SettingsSection title="Your data">
+        <Card padded>
           <List>
             <ListItem
               icon="↓"
@@ -196,9 +189,16 @@ export function CompanyTab({ plan }: { plan: string }) {
               }
             />
           </List>
-        </CardBody>
-      </Card>
-    </Sections>
+        </Card>
+      </SettingsSection>
     </>
+  )
+}
+
+export default function CompanySection() {
+  return (
+    <RequireCap cap="people">
+      <Company />
+    </RequireCap>
   )
 }

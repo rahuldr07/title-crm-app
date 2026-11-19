@@ -1,13 +1,12 @@
 import { Btn } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
-import { PageHead } from '@/shared/ui/PageHead'
-import { ErrorBoundary } from '@/shared/ui/ErrorBoundary'
+import { SettingsSection } from '@/shared/ui/SettingsLayout'
 import { RequireCap } from '@/shared/ui/RequireCap'
 import { useNotBuilt } from '@/shared/hooks/useNotBuilt'
 import { CONNECTORS } from '@/data/integrations'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
-import { Inline, Note } from '@/shared/ui/Layout'
+import { Inline } from '@/shared/ui/Layout'
 
 const VERB: Record<string, string> = {
   Connect: 'Connecting',
@@ -55,9 +54,7 @@ function Integrations() {
     ])
 
   return (
-    <>
-      <PageHead band title="Integrations" />
-
+    <SettingsSection title={`${CONNECTORS.length} services`} sub="Titleflow is optional: Title CRM works without it.">
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {CONNECTORS.map((c) => (
           <Card padded key={c.k} className="flex flex-col">
@@ -82,18 +79,14 @@ function Integrations() {
           </Card>
         ))}
       </div>
-
-      <Note top={16}>Titleflow is optional: Title CRM works without it.</Note>
-    </>
+    </SettingsSection>
   )
 }
 
-export default function IntegrationsRoute() {
+export default function IntegrationsSection() {
   return (
     <RequireCap cap="config">
-      <ErrorBoundary what="Integrations">
-        <Integrations />
-      </ErrorBoundary>
+      <Integrations />
     </RequireCap>
   )
 }

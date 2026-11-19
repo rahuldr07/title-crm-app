@@ -23,8 +23,8 @@ export interface SetupStep {
   detail: string
   done: boolean
   route: string
-  tab?: string
-  sub?: string
+  section?: string
+  search?: Record<string, string>
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
@@ -62,16 +62,16 @@ export function setupSteps(products: readonly Product[]): SetupStep[] {
   const broken = brokenLinks().length
   const counties = currentCounties()
   return [
-    { key: 'profile', title: 'Company profile', detail: c.profile.name && c.profile.state ? `${c.profile.name}, ${c.profile.state}, ${c.profile.tz}, dates as ${c.profile.dateFormat}` : 'Name the company and its home state', done: !!(c.profile.name && c.profile.state), route: 'company', tab: 'Company' },
-    { key: 'depts', title: 'Departments and who staffs them', detail: empty.length ? `${listed(empty.map((d) => stageName(d.n)))} ${empty.length === 1 ? 'has' : 'have'} nobody available today, so an order needing ${empty.length === 1 ? 'it' : 'them'} has nowhere to go` : `${plural(c.depts.length, 'department')}, each with someone available today`, done: !empty.length, route: 'company', tab: 'Departments' },
-    { key: 'workflow', title: 'Workflow stages and names', detail: blank ? 'A status has no name' : twice.length ? `More than one status is called ${listed(twice)}, so the screens cannot tell them apart` : `${plural(c.statuses.length, 'status', 'statuses')}, each with its own name`, done: !blank && !twice.length, route: 'company', tab: 'Workflow' },
-    { key: 'sla', title: 'Client promise (turnaround)', detail: under.length ? `${under.map((p) => p.id).join(', ')} take longer than the fallback promise; add a rule for each` : `${plural(c.sla.length - 1, 'rule')} plus the fallback`, done: !under.length, route: 'company', tab: 'Turnaround & SLA' },
-    { key: 'budgets', title: 'Stage budgets', detail: sums.every((x) => x === 100) ? 'Every split adds up to 100%' : 'A split does not add up to 100%', done: sums.every((x) => x === 100), route: 'company', tab: 'Turnaround & SLA', sub: 'Stage budgets' },
-    { key: 'roles', title: 'Roles and who holds them', detail: roleless.length ? `Nobody holds ${listed(roleless.map((r) => r.n))} yet` : `${plural(c.roles.length, 'role')}, each held by someone`, done: !roleless.length, route: 'company', tab: 'Roles' },
-    { key: 'payroll', title: 'Payroll rules', detail: gaps.length ? `Missing: ${listed(gaps)}` : `Basic ${c.pay.basicPct}% of CTC, PF ${c.pay.pfPct}%, professional tax for ${c.pay.ptState}, paid on day ${c.pay.payDay}`, done: !gaps.length, route: 'company', tab: 'Payroll' },
-    { key: 'leave', title: 'Leave policy', detail: `${plural(currentLeaveTypes().length, 'kind')} of leave`, done: currentLeaveTypes().length > 0, route: 'leave', tab: 'Policy' },
-    { key: 'attendance', title: 'Shifts and attendance rules', detail: offShift.length ? `${listed(offShift.map((x) => x.n))} ${offShift.length === 1 ? 'is' : 'are'} on a shift that no longer exists` : `${plural(SHIFTS.length, 'shift')}, everyone on one; ${rules.lateGraceMins} minutes' grace before a late mark`, done: !offShift.length, route: 'attend', tab: 'Rules' },
+    { key: 'profile', title: 'Company profile', detail: c.profile.name && c.profile.state ? `${c.profile.name}, ${c.profile.state}, ${c.profile.tz}, dates as ${c.profile.dateFormat}` : 'Name the company and its home state', done: !!(c.profile.name && c.profile.state), route: 'settings', section: 'company' },
+    { key: 'depts', title: 'Departments and who staffs them', detail: empty.length ? `${listed(empty.map((d) => stageName(d.n)))} ${empty.length === 1 ? 'has' : 'have'} nobody available today, so an order needing ${empty.length === 1 ? 'it' : 'them'} has nowhere to go` : `${plural(c.depts.length, 'department')}, each with someone available today`, done: !empty.length, route: 'settings', section: 'departments' },
+    { key: 'workflow', title: 'Workflow stages and names', detail: blank ? 'A status has no name' : twice.length ? `More than one status is called ${listed(twice)}, so the screens cannot tell them apart` : `${plural(c.statuses.length, 'status', 'statuses')}, each with its own name`, done: !blank && !twice.length, route: 'settings', section: 'workflow' },
+    { key: 'sla', title: 'Client promise (turnaround)', detail: under.length ? `${under.map((p) => p.id).join(', ')} take longer than the fallback promise; add a rule for each` : `${plural(c.sla.length - 1, 'rule')} plus the fallback`, done: !under.length, route: 'settings', section: 'turnaround' },
+    { key: 'budgets', title: 'Stage budgets', detail: sums.every((x) => x === 100) ? 'Every split adds up to 100%' : 'A split does not add up to 100%', done: sums.every((x) => x === 100), route: 'settings', section: 'turnaround', search: { sub: 'Stage budgets' } },
+    { key: 'roles', title: 'Roles and who holds them', detail: roleless.length ? `Nobody holds ${listed(roleless.map((r) => r.n))} yet` : `${plural(c.roles.length, 'role')}, each held by someone`, done: !roleless.length, route: 'settings', section: 'roles' },
+    { key: 'payroll', title: 'Payroll rules', detail: gaps.length ? `Missing: ${listed(gaps)}` : `Basic ${c.pay.basicPct}% of CTC, PF ${c.pay.pfPct}%, professional tax for ${c.pay.ptState}, paid on day ${c.pay.payDay}`, done: !gaps.length, route: 'settings', section: 'pay' },
+    { key: 'leave', title: 'Leave policy', detail: `${plural(currentLeaveTypes().length, 'kind')} of leave`, done: currentLeaveTypes().length > 0, route: 'me/time', search: { part: 'leave', tab: 'Policy' } },
+    { key: 'attendance', title: 'Shifts and attendance rules', detail: offShift.length ? `${listed(offShift.map((x) => x.n))} ${offShift.length === 1 ? 'is' : 'are'} on a shift that no longer exists` : `${plural(SHIFTS.length, 'shift')}, everyone on one; ${rules.lateGraceMins} minutes' grace before a late mark`, done: !offShift.length, route: 'time', search: { tab: 'Rules and sites' } },
     { key: 'counties', title: 'Counties and their links', detail: broken ? `${plural(broken, 'link')} not working` : `${plural(counties.length, 'county', 'counties')} covered`, done: counties.length > 0 && !broken, route: 'counties' },
-    { key: 'linkcheck', title: 'Link check', detail: now() >= nextLinkCheck() ? 'The check is due: run it' : 'Runs on schedule', done: now() < nextLinkCheck(), route: 'linkcheck' },
+    { key: 'linkcheck', title: 'Link check', detail: now() >= nextLinkCheck() ? 'The check is due: run it' : 'Runs on schedule', done: now() < nextLinkCheck(), route: 'counties', search: { part: 'links' } },
   ]
 }

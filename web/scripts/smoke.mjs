@@ -24,6 +24,8 @@ const routes = ONLY ? ONLY.split(',') : [
   '/me/time', '/me/time?part=leave', '/me/time?part=calendar', '/me/pay', '/me/pay?part=loans', '/me/pay/loans/L1',
   '/approvals', '/time', '/people', '/people/pd', '/people/nobody',
   '/settings/company', '/settings/integrations', '/settings/setup', '/orders/inbox',
+  '/settings/holidays', '/settings/departments', '/settings/roles', '/settings/workflow', '/settings/turnaround',
+  '/settings/assignment', '/settings/pay', '/settings/products', '/settings/nope',
   '/clients?part=prospects', '/clients/prospects/l1', '/clients/prospects/nope',
   '/payroll?part=payslips', '/counties?part=links', '/team?part=assign', '/mywork?part=doing',
 ]

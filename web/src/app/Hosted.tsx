@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { lazyRouteComponent, Navigate, useParams, useSearch } from '@tanstack/react-router'
+import { lazyRouteComponent, useSearch } from '@tanstack/react-router'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { whoOf } from '@/domain/auth/menu'
 import { useGo } from '@/shared/hooks/useGo'
@@ -19,25 +19,17 @@ function screenOf(part: Part) {
 }
 
 export function hosted(host: HostPath): () => ReactNode {
-  const settings = host === '/settings/$section'
   return function Hosted() {
     useDateFormat()
     const { me } = useSession()
     const go = useGo()
     const { part: asked } = useSearch({ strict: false })
-    const { section } = useParams({ strict: false })
-    const key = settings ? section : asked
     const who = whoOf(me)
     const shown = partsFor(host, who)
-    const part = partOf(host, who, key)
-    if (settings && part && part.key !== key) return <Navigate to="/settings/$section" params={{ section: part.key }} replace />
-    const open = part ?? refusedPart(host, key)
-    if (settings && !part && open?.key !== key) return <Navigate to="/settings/appearance" replace />
+    const part = partOf(host, who, asked)
+    const open = part ?? refusedPart(host, asked)
     if (!open) return <NotFound />
-    const pick = (next: string) =>
-      settings
-        ? go({ to: '/settings/$section', params: { section: next }, replace: true })
-        : go({ to: host, search: { part: next }, replace: true })
+    const pick = (next: string) => go({ to: host, search: { part: next }, replace: true })
     const Screen = screenOf(open)
     return (
       <>

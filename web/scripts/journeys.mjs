@@ -454,9 +454,9 @@ const admin = async () => {
   console.log('\nold addresses land on the new ones')
   const selected = async (name) => (await page.getByRole('main').getByRole('tab', { name, exact: true }).getAttribute('aria-selected', { timeout: 500 })) === 'true'
   await open(page, '/company?tab=Roles')
-  await expect('/company?tab=Roles opens Settings › Company on Roles', async () => {
+  await expect('/company?tab=Roles opens Settings › Roles and access', async () => {
     const u = new URL(page.url())
-    return u.pathname === '/settings/company' && u.searchParams.get('tab') === 'Roles' && (await selected('Roles'))
+    return u.pathname === '/settings/roles' && !u.searchParams.has('tab') && (await page.getByRole('main').getByRole('heading', { name: 'Roles and access', level: 2 }).count()) === 1
   })
   await open(page, '/leave?apply=leave')
   await expect('/leave?apply=leave opens My time with the leave form', async () =>

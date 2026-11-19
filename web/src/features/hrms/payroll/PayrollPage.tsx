@@ -186,7 +186,7 @@ function Payroll() {
         sub={sub}
         actions={
           <>
-            <Btn variant="outline" onClick={() => navigate({ to: '/settings/$section', params: { section: 'company' }, search: { tab: 'Payroll' } })}>
+            <Btn variant="outline" onClick={() => navigate({ to: '/settings/$section', params: { section: 'pay' } })}>
               Settings
             </Btn>
             {tab === 'Register' ? (

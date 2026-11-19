@@ -5,7 +5,7 @@ import { Chip, Status } from '@/shared/ui/Chip'
 import { Radio, Switch } from '@/shared/ui/Controls'
 import { Field } from '@/shared/ui/Form'
 import { List, ListItem } from '@/shared/ui/List'
-import { PageHead, SectionHead } from '@/shared/ui/PageHead'
+import { SettingsSection } from '@/shared/ui/SettingsLayout'
 
 const MODES = [
   ['day', 'When the device is in light mode, use', 'Light themes'],
@@ -77,17 +77,19 @@ function Themes({ appearance }: { appearance: Appearance }) {
 
 function Choices<T extends string>({
   name,
+  label,
   options,
   value,
   onChange,
 }: {
   name: string
+  label: string
   options: readonly (readonly [T, string, string])[]
   value: T
   onChange: (value: T) => void
 }) {
   return (
-    <div className="tf-choices" role="radiogroup" aria-labelledby={name}>
+    <div className="tf-choices" role="radiogroup" aria-label={label}>
       {options.map(([k, title, detail]) => (
         <Radio key={k} label={title} name={name} card={{ title, detail }} checked={value === k} onChange={() => onChange(k)} />
       ))}
@@ -95,39 +97,41 @@ function Choices<T extends string>({
   )
 }
 
-export default function AppearancePage() {
+export default function AppearanceSection() {
   const appearance = useAppearance()
   return (
     <>
-      <PageHead title="Appearance" sub="How Title CRM looks on this device. Only you see these choices, and they are saved as you make them." />
-      <SectionHead>Theme</SectionHead>
-      <Card padded>
-        <Themes appearance={appearance} />
-      </Card>
-      <SectionHead id="ap-text">Text size</SectionHead>
-      <Card padded>
-        <Choices name="ap-text" options={TEXT} value={appearance.text} onChange={(text) => setAppearance({ text })} />
-      </Card>
-      <SectionHead id="ap-density">Density</SectionHead>
-      <Card padded>
-        <Choices name="ap-density" options={DENSITY} value={appearance.density} onChange={(density) => setAppearance({ density })} />
-      </Card>
-      <SectionHead>Sample</SectionHead>
-      <Card padded>
-        <p className="m-0">Change a setting above and this sample, the menu and every page follow at once.</p>
-        <div className="my-4 flex flex-wrap items-center gap-2">
-          <Status code="search" />
-          <Chip>Draft</Chip>
-          <Chip kind="b">Never checked</Chip>
-          <Chip kind="v">Paid</Chip>
-          <Chip kind="r">Due today</Chip>
-          <Chip kind="d">Overdue</Chip>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Btn>Finish</Btn>
-          <Btn variant="outline">Pause</Btn>
-        </div>
-      </Card>
+      <SettingsSection title="Theme" sub="Only you see these choices, and they are saved as you make them.">
+        <Card padded>
+          <Themes appearance={appearance} />
+        </Card>
+      </SettingsSection>
+      <SettingsSection title="Text size">
+        <Card padded>
+          <Choices name="ap-text" label="Text size" options={TEXT} value={appearance.text} onChange={(text) => setAppearance({ text })} />
+        </Card>
+      </SettingsSection>
+      <SettingsSection title="Density">
+        <Card padded>
+          <Choices name="ap-density" label="Density" options={DENSITY} value={appearance.density} onChange={(density) => setAppearance({ density })} />
+        </Card>
+      </SettingsSection>
+      <SettingsSection title="Sample" sub="Change a setting above and this sample, the menu and every page follow at once.">
+        <Card padded>
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <Status code="search" />
+            <Chip>Draft</Chip>
+            <Chip kind="b">Never checked</Chip>
+            <Chip kind="v">Paid</Chip>
+            <Chip kind="r">Due today</Chip>
+            <Chip kind="d">Overdue</Chip>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Btn>Finish</Btn>
+            <Btn variant="outline">Pause</Btn>
+          </div>
+        </Card>
+      </SettingsSection>
     </>
   )
 }

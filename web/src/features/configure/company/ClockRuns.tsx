@@ -16,7 +16,6 @@ import { useSession } from "@/domain/auth/SessionProvider";
 import { useRefusal } from "@/shared/hooks/useRefusal";
 import { Fault } from "@/shared/ui/Fault";
 import { Inline, Note } from "@/shared/ui/Layout";
-import { Holidays } from "@/features/configure/company/Holidays";
 import { slaRefusal, useSlaBook } from "@/domain/sla/slaBook";
 import { useSlaWrites, useSlaWritesPending } from "@/domain/sla/useSlaServer";
 import { modeFrom, runFrom, toBps, WEEKDAYS } from "@/domain/sla/sla.map";
@@ -304,9 +303,6 @@ export function ClockRuns() {
           </CardBody>
         </Card>
       </div>
-
-      <Holidays />
-
     </>
   );
 }

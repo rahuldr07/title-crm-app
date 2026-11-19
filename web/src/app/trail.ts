@@ -14,6 +14,7 @@ export interface TrailContext {
   staffParent: boolean
   role?: (roleId: string) => string | undefined
   loan?: (loanId: string) => string | undefined
+  section?: (id: string) => string | undefined
 }
 
 const labelOf = (to: string) => MENU.flatMap((g) => g.t).find((t) => t.to === to)?.label ?? to
@@ -23,7 +24,6 @@ const up = (to: string, part?: string): Crumb => ({ label: labelOf(to), to, ...(
 const FIXED: Record<string, Crumb[]> = {
   '/security': [{ label: 'Sign-in & security' }],
   '/commitment': [{ label: 'Commitment report' }],
-  '/settings/appearance': [{ label: 'Appearance' }],
   '/orders/new': [up('/orders'), { label: 'New order' }],
   '/orders/inbox': [up('/orders'), { label: 'Inbox' }],
   '/leads/new': [up('/clients', 'prospects'), { label: 'New lead' }],
@@ -44,8 +44,11 @@ function detail(parts: string[], ctx: TrailContext): Crumb[] {
   }
   if (under === 'people') return [...(ctx.staffParent ? [up('/people')] : []), { label: person }]
   if (under === 'payslips') return [ctx.mine(id) ? up('/me/pay') : up('/payroll', 'payslips'), { label: person }]
-  if (under === 'roles') return [{ label: 'Roles', to: '/settings/company', search: { tab: 'Roles' } }, { label: id === 'new' ? 'New role' : (ctx.role?.(id) ?? id) }]
-  if (under === 'settings') return [{ label: labelOf('/settings') }]
+  if (under === 'roles') return [{ label: 'Roles and access', to: '/settings/roles' }, { label: id === 'new' ? 'New role' : (ctx.role?.(id) ?? id) }]
+  if (under === 'settings') {
+    const label = ctx.section?.(id)
+    return label ? [{ label: labelOf('/settings') }, { label }] : []
+  }
   return []
 }
 
@@ -54,7 +57,7 @@ export function trailOf(pathname: string, ctx: TrailContext): Crumb[] {
   const path = `/${parts.join('/')}`
   const item = itemAt(path)
   const [route] = parts
-  const open = path === '/settings/appearance' || (route === 'people' && parts.length > 1)
+  const open = route === 'settings' || (route === 'people' && parts.length > 1)
   if (!route || (!open && !ctx.may(GATES[path] ?? GATES[route] ?? item?.to ?? route))) return []
   return FIXED[path] ?? (item?.to === path ? [{ label: item.label }] : detail(parts, ctx))
 }

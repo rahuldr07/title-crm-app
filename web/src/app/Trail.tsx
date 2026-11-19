@@ -10,6 +10,7 @@ import { useGo } from '@/shared/hooks/useGo'
 import { Anchor } from '@/shared/ui/Anchor'
 import { trailOf } from './trail'
 import { hostAt, partsFor } from './parts'
+import { sectionsFor } from './settings'
 
 export function Trail() {
   const { me, can } = useSession()
@@ -27,6 +28,7 @@ export function Trail() {
     lead: (id) => leadById(id)?.co,
     staffParent: !roster || can(roster),
     loan: (id) => owners[id],
+    section: (id) => sectionsFor(whoOf(me)).find((x) => x.id === id)?.label,
     role: (id) => companyStore.get().roles.find((r) => r.id === id)?.n,
   })
   if (crumbs.length < 2) return null

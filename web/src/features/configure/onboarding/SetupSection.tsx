@@ -1,7 +1,7 @@
 import { Btn } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
-import { PageHead } from '@/shared/ui/PageHead'
+import { SettingsSection } from '@/shared/ui/SettingsLayout'
 import { List, ListItem } from '@/shared/ui/List'
 import { RequireCap } from '@/shared/ui/RequireCap'
 import { setupSteps } from '@/domain/company/setup'
@@ -16,7 +16,6 @@ import { useGo } from '@/shared/hooks/useGo'
 
 function SetUp() {
   const products = useProducts()
-  const name = useStoreSlice(companyStore, (c) => c.profile.name)
   useStoreSlice(companyStore, (c) => c)
   useCoverage()
   useLeaveTypes()
@@ -25,12 +24,7 @@ function SetUp() {
   const steps = setupSteps(products)
   const left = steps.filter((x) => !x.done).length
   return (
-    <>
-      <PageHead
-        band
-        title={`Set up ${name}`}
-        sub={left ? `${left} of ${steps.length} steps need a look` : `All ${steps.length} steps are in place`}
-      />
+    <SettingsSection title={left ? `${left} of ${steps.length} steps need a look` : `All ${steps.length} steps are in place`}>
       <Card>
         <List bare>
           {steps.map((x) => (
@@ -51,7 +45,7 @@ function SetUp() {
                   disabled={!mayVisit(me, x.route)}
                   why="Your role cannot open this screen."
                   aria-label={`${x.done ? 'Review' : 'Fix'} ${x.title}`}
-                  onClick={() => go({ to: `/${x.route}`, search: x.tab ? { tab: x.tab, ...(x.sub ? { sub: x.sub } : {}) } : {} })}
+                  onClick={() => (x.section ? go({ to: '/settings/$section', params: { section: x.section }, search: x.search ?? {} }) : go({ to: `/${x.route}`, search: x.search ?? {} }))}
                 >
                   {x.done ? 'Review' : 'Fix'}
                 </Btn>
@@ -60,11 +54,11 @@ function SetUp() {
           ))}
         </List>
       </Card>
-    </>
+    </SettingsSection>
   )
 }
 
-export default function OnboardingRoute() {
+export default function SetupSection() {
   return (
     <RequireCap cap="people">
       <SetUp />

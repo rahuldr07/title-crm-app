@@ -79,7 +79,7 @@ export function ServerPayroll() {
         sub={sub}
         actions={
           <>
-            <Btn variant="outline" onClick={() => go({ to: '/settings/$section', params: { section: 'company' } })}>
+            <Btn variant="outline" onClick={() => go({ to: '/settings/$section', params: { section: 'pay' } })}>
               Settings
             </Btn>
             {tab === 'Register' && run ? (

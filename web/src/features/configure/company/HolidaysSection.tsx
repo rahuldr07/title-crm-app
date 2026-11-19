@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { Btn } from '@/shared/ui/Button'
-import { Card, Label } from '@/shared/ui/Card'
+import { Banner } from '@/shared/ui/Banner'
+import { Card } from '@/shared/ui/Card'
 import { Field } from '@/shared/ui/Form'
 import { Input } from '@/shared/ui/Controls'
 import { Inline, Note } from '@/shared/ui/Layout'
-import { SectionHead } from '@/shared/ui/PageHead'
+import { RequireCap } from '@/shared/ui/RequireCap'
+import { SettingsSection } from '@/shared/ui/SettingsLayout'
 import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Fault } from '@/shared/ui/Fault'
 import { useUi } from '@/shared/ui/UiProvider'
@@ -59,51 +61,67 @@ function HolidayList({ calendar, title, note, label }: (typeof LISTS)[number]) {
   }
 
   return (
-    <Card padded>
-      <Fault text={fault} />
-      <Label>{title}</Label>
-      <Note margin="0 0 12px">{note}</Note>
-      {rows.length ? (
-        <ul className="m-0 mb-3 grid list-none gap-1.5 p-0">
-          {rows.map((h) => (
-            <li key={h.id} className="flex items-center gap-2.5 rounded-ctl border border-border px-3 py-2 text-sm">
-              <span className="font-mono tabular-nums">{dayLabel(h.day)}</span>
-              <b>{h.name}</b>
-              <Btn variant="outline" size="sm" className="ml-auto" onClick={() => void remove(h.id, h.name)}>
-                Remove
-              </Btn>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <Note margin="0 0 12px">No {label}s are set.</Note>
-      )}
-      <Inline gap={8} wrap align="end">
-        <Field layout="bare" label={`${label} date`}>
-          <Input field type="date" min={`${years[0]}-01-01`} max={`${years[years.length - 1]}-12-31`} value={day} onChange={(e) => setDay(e.target.value)} />
-        </Field>
-        <Field layout="bare" label={`${label} name`}>
-          <Input field value={name} placeholder="Name" onChange={(e) => setName(e.target.value)} />
-        </Field>
-        <Btn size="sm" onClick={() => void add()}>
-          ＋ Add
-        </Btn>
-      </Inline>
-    </Card>
+    <SettingsSection title={title} sub={note}>
+      <Card padded>
+        <Fault text={fault} />
+        {rows.length ? (
+          <ul className="m-0 mb-3 grid list-none gap-1.5 p-0">
+            {rows.map((h) => (
+              <li key={h.id} className="flex items-center gap-2.5 rounded-ctl border border-border px-3 py-2 text-sm">
+                <span className="font-mono tabular-nums">{dayLabel(h.day)}</span>
+                <b>{h.name}</b>
+                <Btn variant="outline" size="sm" className="ml-auto" onClick={() => void remove(h.id, h.name)}>
+                  Remove
+                </Btn>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <Note margin="0 0 12px">No {label}s are set.</Note>
+        )}
+        <Inline gap={8} wrap align="end">
+          <Field layout="bare" label={`${label} date`}>
+            <Input field type="date" min={`${years[0]}-01-01`} max={`${years[years.length - 1]}-12-31`} value={day} onChange={(e) => setDay(e.target.value)} />
+          </Field>
+          <Field layout="bare" label={`${label} name`}>
+            <Input field value={name} placeholder="Name" onChange={(e) => setName(e.target.value)} />
+          </Field>
+          <Btn size="sm" onClick={() => void add()}>
+            ＋ Add
+          </Btn>
+        </Inline>
+      </Card>
+    </SettingsSection>
   )
 }
 
-export function Holidays() {
+function Holidays() {
   const sla = useSlaBook()
-  if (!sla.server || !sla.caps.viewHolidays) return null
+  if (!sla.server)
+    return (
+      <Banner tone="info" title="Holidays are fixed on demo data">
+        They can be changed once the company is on the server.
+      </Banner>
+    )
+  if (!sla.caps.viewHolidays || sla.unread.includes('holidays'))
+    return (
+      <Banner tone="warning" title="The holidays could not be read from the server">
+        {sla.caps.viewHolidays ? 'Reload to try again.' : 'Your account cannot view holidays. Ask a company admin for access if you need it.'}
+      </Banner>
+    )
   return (
     <>
-      <SectionHead>Holidays</SectionHead>
-      <div className="grid items-start gap-5 min-[1081px]:grid-cols-2">
-        {LISTS.map((l) => (
-          <HolidayList key={l.calendar} {...l} />
-        ))}
-      </div>
+      {LISTS.map((l) => (
+        <HolidayList key={l.calendar} {...l} />
+      ))}
     </>
+  )
+}
+
+export default function HolidaysSection() {
+  return (
+    <RequireCap cap="people">
+      <Holidays />
+    </RequireCap>
   )
 }

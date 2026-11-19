@@ -9,7 +9,7 @@ import { Btn } from '@/shared/ui/Button'
 import { Chip } from '@/shared/ui/Chip'
 import { TabPanel, Tabs } from '@/shared/ui/Tabs'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
-import { Empty } from '@/shared/ui/Banner'
+import { Banner, Empty } from '@/shared/ui/Banner'
 import { Note } from '@/shared/ui/Layout'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useConfirm } from '@/shared/ui/Confirm'
@@ -25,13 +25,10 @@ import {
 } from '@/domain/auth/auth.api'
 import { eventName, eventTone, istInstant, methodName, sessionState } from '@/domain/auth/security'
 import { AppError } from '@/shared/lib/errors'
-import { log } from '@/shared/lib/log'
-import { SecurityLog } from './SecurityLog'
-import { PrivacyPanel } from './PrivacyPanel'
-import { SupportAccessPanel } from './SupportAccessPanel'
 import { blockedBy } from '@/shared/lib/buttonProps'
 
-type Tab = 'Devices' | 'Sign-in history' | 'Company log' | 'Privacy' | 'Support access'
+const TABS = ['Devices', 'Sign-in history'] as const
+type Tab = (typeof TABS)[number]
 
 const ended = (error: unknown) => (error instanceof AppError ? error.message : 'That did not work. Try again.')
 
@@ -186,13 +183,7 @@ export default function SecurityPage() {
   const navigate = useGo()
   const [tab, setTab] = useState<Tab>('Devices')
   const held = account?.capabilities ?? []
-  const tabs: Tab[] = [
-    'Devices',
-    'Sign-in history',
-    ...(held.includes('audit.view') || can('people') ? (['Company log'] as const) : []),
-    ...(held.includes('privacy.request') || held.includes('privacy.requests.manage') ? (['Privacy'] as const) : []),
-    ...(held.includes('auth.support_access.manage') ? (['Support access'] as const) : []),
-  ]
+  const company = can('people') || ['audit.view', 'privacy.request', 'privacy.requests.manage', 'auth.support_access.manage'].some((k) => held.includes(k))
 
   if (!account) {
     return (
@@ -225,14 +216,24 @@ export default function SecurityPage() {
         band
         title="Sign-in & security"
         sub={`${account.name} · ${account.email} · ${account.company_name}`}
-        tabs={<Tabs id="security" tabs={tabs} value={tab} onChange={setTab} />}
+        tabs={<Tabs id="security" tabs={[...TABS]} value={tab} onChange={setTab} />}
       />
-      <TabPanel id="security" index={tabs.indexOf(tab)}>
+      {company ? (
+        <Banner
+          tone="info"
+          title="Looking for the whole company?"
+          action={
+            <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/settings/$section', params: { section: 'security' } })}>
+              Open it
+            </Btn>
+          }
+        >
+          The company log, privacy and support access are in Settings › Security and company log.
+        </Banner>
+      ) : null}
+      <TabPanel id="security" index={TABS.indexOf(tab)}>
         {tab === 'Devices' ? <Devices /> : null}
         {tab === 'Sign-in history' ? <History /> : null}
-        {tab === 'Privacy' ? <PrivacyPanel /> : null}
-        {tab === 'Support access' ? <SupportAccessPanel /> : null}
-        {tab === 'Company log' ? <SecurityLog onError={(e) => log.warn('Security log', e)} /> : null}
       </TabPanel>
     </>
   )

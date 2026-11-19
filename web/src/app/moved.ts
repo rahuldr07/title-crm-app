@@ -1,5 +1,5 @@
 import { homeOf, type MenuWho } from '@/domain/auth/menu'
-import { partsFor } from './parts'
+import { companyTab, sectionsFor } from './settings'
 
 export interface Target {
   to: string
@@ -28,18 +28,17 @@ const RULES = {
   '/leads': into('/clients', 'prospects'),
   '/leads/$leadId': ({ params }: At): Target => ({ to: '/clients/prospects/$leadId', params }),
   '/linkcheck': (): Target => ({ to: '/counties', search: { part: 'links' } }),
-  '/company': ({ search }: At): Target =>
-    search.tab === 'Staff' || search.add === 'staff'
+  '/company': ({ search }: At): Target => {
+    const { tab, ...rest } = search
+    return tab === 'Staff' || search.add === 'staff'
       ? { to: '/people', search: search.add === undefined ? {} : { add: search.add } }
-      : { ...section('company'), search },
+      : { ...section(companyTab(tab) ?? 'company'), search: rest }
+  },
   '/integ': () => section('integrations'),
   '/onboard': () => section('setup'),
   '/assign': ({ search }: At): Target => (search.tab === 'Desk' ? { to: '/team' } : { to: '/team', search: { part: 'assign', ...search } }),
   '/staff/$personId': ({ search, params }: At): Target => ({ to: '/people/$personId', params, search }),
-  '/settings': (_: At, who: MenuWho): Target => {
-    const first = partsFor('/settings/$section', who)[0]
-    return first ? section(first.key) : { to: '/settings/appearance' }
-  },
+  '/settings': (_: At, who: MenuWho): Target => section(sectionsFor(who)[0]?.id ?? 'appearance'),
 } as const satisfies Record<string, (at: At, who: MenuWho) => Target>
 
 type MovedPath = keyof typeof RULES

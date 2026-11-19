@@ -10,7 +10,7 @@ export interface Part {
   show: (who: MenuWho) => boolean
 }
 
-export type HostPath = '/team' | '/counties' | '/clients' | '/payroll' | '/me/time' | '/me/pay' | '/settings/$section'
+export type HostPath = '/team' | '/counties' | '/clients' | '/payroll' | '/me/time' | '/me/pay'
 
 const always = () => true
 const part = (key: string, label: string, load: Load, show: Part['show'] = always): Part => ({ key, label, load, show })
@@ -61,17 +61,9 @@ export const HOSTS: Readonly<Record<HostPath, { label: string; parts: readonly P
       part('loans', 'Loans and advances', () => import('@/features/hrms/loans/LoansPage'), (w) => !w.server || w.has('loans.request')),
     ],
   },
-  '/settings/$section': {
-    label: 'Settings',
-    parts: [
-      part('company', 'Company', () => import('@/features/configure/company/CompanyPage'), (w) => w.has('people')),
-      part('integrations', 'Integrations', () => import('@/features/configure/integrations/IntegrationsPage'), (w) => w.has('config')),
-      part('setup', 'Setup checklist', () => import('@/features/configure/onboarding/OnboardingPage'), (w) => w.has('people')),
-    ],
-  },
 }
 
-export const hostAt = (to: string): HostPath | undefined => (to === '/settings' ? '/settings/$section' : to in HOSTS ? (to as HostPath) : undefined)
+export const hostAt = (to: string): HostPath | undefined => (to in HOSTS ? (to as HostPath) : undefined)
 
 export const partsFor = (host: HostPath, who: MenuWho): Part[] => HOSTS[host].parts.filter((p) => p.show(who))
 

@@ -5,7 +5,8 @@ import { Card, CardHead } from '@/shared/ui/Card'
 import { List, ListItem } from '@/shared/ui/List'
 import { Chip } from '@/shared/ui/Chip'
 import { Select } from '@/shared/ui/Controls'
-import { SecHead } from '@/shared/ui/PageHead'
+import { RequireCap } from '@/shared/ui/RequireCap'
+import { SettingsSection } from '@/shared/ui/SettingsLayout'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useRoles, usePerms } from '@/domain/auth/roles'
 import { useStaff } from '@/domain/people/roster'
@@ -49,7 +50,7 @@ function Holders({ people, tag, onOpen }: { people: Person[]; tag: (p: Person) =
   )
 }
 
-export function RolesTab() {
+function Roles() {
   const { openModal, closeModal, closeAll, toast } = useUi()
   const { authority } = useSession()
   const navigate = useGo()
@@ -104,24 +105,26 @@ export function RolesTab() {
   const confirmRemove = (id: string) => (server ? removeServer : removeLocal)(id, (m) => { closeAll(); toast(m) })
 
   return (
-    <>
-      <SecHead
-        sub={`${ROLELIST.length} roles`}
-        actions={
-          <>
-            <Btn
-              variant="outline"
-              onClick={() => {
-                const out = exportRoles()
-                toast({ title: 'File saved', rec: out.name, text: `${server ? `${PERMS.length} permissions` : `${AREA_KEYS.length} areas`}, ${ROLELIST.length} roles` })
-              }}
-            >
-              Export
-            </Btn>
-            <Btn onClick={() => editRole()}>＋ New role</Btn>
-          </>
-        }
-      />
+    <SettingsSection
+      title={`${ROLELIST.length} role${ROLELIST.length === 1 ? '' : 's'}`}
+      actions={
+        <>
+          <Btn
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              const out = exportRoles()
+              toast({ title: 'File saved', rec: out.name, text: `${server ? `${PERMS.length} permissions` : `${AREA_KEYS.length} areas`}, ${ROLELIST.length} roles` })
+            }}
+          >
+            Export
+          </Btn>
+          <Btn size="sm" onClick={() => editRole()}>
+            ＋ New role
+          </Btn>
+        </>
+      }
+    >
       {authority === 'server' && server ? (
         <Banner tone="info" title="The server decides what each role can do">
           Name or remove roles here; what a role can do changes through a reviewed permission change.
@@ -134,7 +137,7 @@ export function RolesTab() {
       ) : null}
 
       {!server && anyWide ? (
-        <Banner tone="info" title="Department scope works company-wide for now" margin="0 0 16px">
+        <Banner tone="info" title="Department scope works company-wide for now">
           Cells marked “{COMPANY_TODAY}” reach every department until it is enforced.
         </Banner>
       ) : null}
@@ -263,7 +266,7 @@ export function RolesTab() {
       </Card>
       ) : null}
 
-      <Card top={18}>
+      <Card>
         <CardHead
           title="Who holds each role"
           actions={
@@ -318,7 +321,14 @@ export function RolesTab() {
           })}
         </List>
       </Card>
+    </SettingsSection>
+  )
+}
 
-    </>
+export default function RolesSection() {
+  return (
+    <RequireCap cap="people">
+      <Roles />
+    </RequireCap>
   )
 }

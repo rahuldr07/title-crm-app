@@ -95,7 +95,7 @@ function Scores({
   const [focus, setFocus] = useState('all')
   const [person, setPerson] = useState<string | null>(null)
 
-  const toBudgets = () => navigate({ to: '/settings/$section', params: { section: 'company' }, search: { tab: 'Turnaround & SLA' } })
+  const toBudgets = () => navigate({ to: '/settings/$section', params: { section: 'turnaround' } })
   const mayOpenCompany = useMayOpen('company')
 
   const r = resolveRange(range)

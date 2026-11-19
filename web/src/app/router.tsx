@@ -188,8 +188,12 @@ const routeTree = rootRoute.addChildren([
   screen('/roles/$roleId', () => import('@/features/configure/company/detail/RoleDetailPage')),
   screen('/platform', () => import('@/features/platform/PlatformPage')),
   screen('/security', () => import('@/features/auth/security/SecurityPage')),
-  screen('/settings/appearance', () => import('@/features/configure/settings/AppearancePage')),
-  host('/settings/$section', 'tab', 'sub'),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/settings/$section',
+    validateSearch: texts('tab', 'sub'),
+    component: page(() => import('./SettingsPage')),
+  }),
   ...MOVED_PATHS.map((path) =>
     createRoute({
       getParentRoute: () => rootRoute,

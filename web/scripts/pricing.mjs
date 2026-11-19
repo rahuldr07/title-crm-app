@@ -93,7 +93,7 @@ try {
   await page.context().close()
 
   const admin = await signIn(ADMIN_EMAIL)
-  await admin.goto(BASE + '/company?tab=Roles', { waitUntil: 'domcontentloaded', timeout: 15_000 })
+  await admin.goto(BASE + '/settings/roles', { waitUntil: 'domcontentloaded', timeout: 15_000 })
   const pick = async (scope, label, option) => {
     await scope.getByRole('combobox', { name: label }).click()
     await admin.getByRole('option', { name: option, exact: true }).click()
@@ -118,17 +118,30 @@ try {
   console.log('gave Ashok S a role with “people” and no money\n')
   await admin.evaluate(() => sessionStorage.clear())
   await signIn(EMAIL, admin)
-  await admin.goto(BASE + '/company', { waitUntil: 'domcontentloaded', timeout: 15_000 })
-  await admin.locator('main [role="tab"]').first().waitFor({ timeout: 15_000 })
+  await admin.goto(BASE + '/settings/company', { waitUntil: 'domcontentloaded', timeout: 15_000 })
+  const sections = admin.getByRole('navigation', { name: 'Settings sections' }).getByRole('listitem').getByRole('button')
+  await sections.first().waitFor({ timeout: 15_000 })
 
-  const route = '/company (people without pricing)'
-  const n = await walkTabs(admin, route, lookOn(admin, [DOLLARS, RUPEES]))
-  console.log(route.padEnd(40) + `${n} tabs`)
-  if (!n) problems.push(`${route} showed no tabs`)
-  await admin.locator('main [role="tab"]', { hasText: /^Payroll$/ }).click()
+  const route = '/settings (people without pricing)'
+  const adminLook = lookOn(admin, [DOLLARS, RUPEES])
+  const n = await sections.count()
+  for (let i = 0; i < n; i++) {
+    const label = (await sections.nth(i).innerText()).trim()
+    await sections.nth(i).click()
+    await admin.getByRole('main').getByRole('heading', { name: label, level: 2 }).waitFor({ timeout: 5_000 })
+    await admin.waitForTimeout(300)
+    await adminLook(`${route} › ${label}`)
+    await walkTabs(admin, `${route} › ${label}`, adminLook)
+  }
+  console.log(route.padEnd(40) + `${n} sections`)
+  if (!n) problems.push(`${route} showed no sections`)
+  if (await sections.filter({ hasText: /^Pay settings$/ }).count()) problems.push(`${route} lists Pay settings, so the role change did not take`)
+  await admin.goto(BASE + '/settings/pay', { waitUntil: 'domcontentloaded', timeout: 15_000 })
+  await admin.waitForSelector('main', { timeout: 15_000 })
+  await admin.waitForTimeout(300)
   const payroll = await admin.locator('main').innerText()
   if (!payroll.includes('see pricing and invoices'))
-    problems.push(`${route} › Payroll did not say it needs “pricing”, so the role change did not take`)
+    problems.push(`/settings/pay did not say it needs “pricing”, so the role change did not take`)
 } catch (e) {
   problems.push(`run failed :: ${e.message.split('\n')[0]}`)
 } finally {

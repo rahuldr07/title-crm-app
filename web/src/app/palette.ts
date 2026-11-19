@@ -1,13 +1,13 @@
 import type { Person } from '@/data/types'
-import { COTABS } from '@/data/org'
 import { menuFor, whoOf, type MenuWho } from '@/domain/auth/menu'
-import { can, mayVisit, roleName } from '@/domain/auth/permissions'
+import { can, roleName } from '@/domain/auth/permissions'
 import { CLIENT_CAPABILITY, currentClients } from '@/domain/company/clients'
 import { allOrders, orderLabel, ordersFor } from '@/domain/orders/orders'
 import { currentStaff } from '@/domain/people/roster'
 import { personAccess } from '@/features/configure/people/detail/personDetail'
 import type { PaletteGroup, PaletteItem } from '@/shared/ui/Palette'
 import { HOSTS, partsFor, type HostPath } from './parts'
+import { sectionsFor } from './settings'
 
 const CAP = 8
 
@@ -37,17 +37,14 @@ const GOES: Record<string, Go> = {
   'act:signout': { to: '/signin' },
 }
 
-const TAB = 'co:'
+const SECTION = 'set:'
 const PART = 'part:'
-const SETTINGS: HostPath = '/settings/$section'
-
-const section = (name: string): Go => ({ to: SETTINGS, params: { section: name } })
 
 export function actionOf(key: string): Go | undefined {
-  if (key.startsWith(TAB)) return { ...section('company'), search: { tab: key.slice(TAB.length) } }
+  if (key.startsWith(SECTION)) return { to: '/settings/$section', params: { section: key.slice(SECTION.length) } }
   if (!key.startsWith(PART)) return GOES[key]
   const [host = '', part = ''] = key.slice(PART.length).split(':')
-  return host === SETTINGS ? section(part) : { to: host, search: { part } }
+  return { to: host, search: { part } }
 }
 
 const accountActions = (a: PaletteAccount): PaletteItem[] => [
@@ -56,28 +53,19 @@ const accountActions = (a: PaletteAccount): PaletteItem[] => [
   { key: 'act:signout', label: a.switchable ? 'Sign out or switch person' : 'Sign out', hint: 'Account' },
 ]
 
-const TAB_NEEDS: Record<string, string> = { Clients: CLIENT_CAPABILITY, Payroll: 'pricing' }
-
-const companyPages = (person: Person): PaletteItem[] =>
-  mayVisit(person, 'company')
-    ? COTABS.filter((t) => {
-        const need = TAB_NEEDS[t]
-        return t !== 'Staff' && (!need || can(person, need))
-      }).map((t) => ({
-        key: `${TAB}${t}`,
-        label: t === 'Company' ? 'Company profile' : t === 'Payroll' ? 'Payroll settings' : t,
-        hint: 'Company',
-      }))
-    : []
+const sectionPages = (who: MenuWho): PaletteItem[] =>
+  sectionsFor(who)
+    .filter((x) => x.group !== 'You')
+    .map((x) => ({ key: `${SECTION}${x.id}`, label: x.label, hint: 'Settings' }))
 
 const menuPages = (who: MenuWho): PaletteItem[] => menuFor(who).flatMap((g) => g.t.map((t) => ({ key: t.to, label: t.label, hint: g.l || 'Menu' })))
 
 const hostPages = (who: MenuWho, shown: readonly PaletteItem[]): PaletteItem[] =>
   (Object.keys(HOSTS) as HostPath[])
-    .filter((host) => host === '/counties' || shown.some((p) => p.key === (host === SETTINGS ? '/settings' : host)))
+    .filter((host) => host === '/counties' || shown.some((p) => p.key === host))
     .flatMap((host) =>
       partsFor(host, who)
-        .filter((p) => p.label !== HOSTS[host].label && (host !== SETTINGS || p.key !== 'company'))
+        .filter((p) => p.label !== HOSTS[host].label)
         .map((p) => ({ key: `${PART}${host}:${p.key}`, label: p.label, hint: HOSTS[host].label })),
     )
 
@@ -138,7 +126,7 @@ export function paletteGroups(person: Person | undefined, query: string, account
   const may = (k: string) => can(person, k)
   return [
     found('Actions', [...actions, ...accountActions(account)], (a) => `${a.label} ${a.hint}`, (a) => a, hit),
-    found('Pages', once([...pages, ...hostPages(who, pages), ...otherPages(who), ...companyPages(person)]), (p) => `${p.label} ${p.hint}`, (p) => p, hit),
+    found('Pages', once([...pages, ...hostPages(who, pages), ...otherPages(who), ...sectionPages(who)]), (p) => `${p.label} ${p.hint}`, (p) => p, hit),
     found(
       'Orders',
       ordersFor(person, allOrders()),

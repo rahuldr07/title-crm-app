@@ -85,7 +85,7 @@ function PersonDetail({ personId }: { personId: string }) {
   const maySeePersonal = access.personal
 
   const edit = access.edit ? () => editStaff(person.id) : undefined
-  const toRoles = () => navigate({ to: '/settings/$section', params: { section: 'company' }, search: { tab: 'Roles' } })
+  const toRoles = () => navigate({ to: '/settings/$section', params: { section: 'roles' } })
 
   const openStages = () =>
     openModal({

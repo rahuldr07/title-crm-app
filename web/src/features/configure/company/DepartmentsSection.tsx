@@ -3,7 +3,9 @@ import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { RowActions, moveActions } from '@/shared/ui/RowActions'
 import { Card } from '@/shared/ui/Card'
-import { SecHead } from '@/shared/ui/PageHead'
+import { RequireCap } from '@/shared/ui/RequireCap'
+import { SettingsSection } from '@/shared/ui/SettingsLayout'
+import { useGo } from '@/shared/hooks/useGo'
 import { useUi } from '@/shared/ui/UiProvider'
 import { DeptForm, useDeptRemoval } from '@/features/configure/company/forms/DeptForm'
 import { ServerDeptForm, useServerDeptRemoval } from '@/features/configure/company/forms/ServerDeptForm'
@@ -19,8 +21,9 @@ import { Fault } from '@/shared/ui/Fault'
 import { availOn } from '@/domain/leave/leave'
 import { now } from '@/shared/lib/clock'
 
-export function DepartmentsTab({ onOpenStaff }: { onOpenStaff: () => void }) {
+function Departments() {
   const { me } = useSession()
+  const go = useGo()
   const [fault, refuse] = useRefusal()
   const { openModal, closeModal, closeAll, toast } = useUi()
   const depts = useDepartments()
@@ -82,26 +85,27 @@ export function DepartmentsTab({ onOpenStaff }: { onOpenStaff: () => void }) {
     ])
 
   return (
-    <>
+    <SettingsSection
+      title={`${depts.length} department${depts.length === 1 ? '' : 's'}`}
+      actions={
+        <>
+          <Btn
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              const out = exportDepts()
+              toast({ title: 'File saved', rec: out.name, text: `${out.rows.length - 1} departments` })
+            }}
+          >
+            Export
+          </Btn>
+          <Btn size="sm" onClick={() => editDept()}>
+            ＋ Add department
+          </Btn>
+        </>
+      }
+    >
       <Fault text={fault} />
-      <SecHead
-        sub={null}
-        actions={
-          <>
-            <Btn
-              variant="outline"
-              onClick={() => {
-                const out = exportDepts()
-                toast({ title: 'File saved', rec: out.name, text: `${out.rows.length - 1} departments` })
-              }}
-            >
-              Export
-            </Btn>
-            <Btn onClick={() => editDept()}>＋ Add department</Btn>
-          </>
-        }
-      />
-
       <Card>
         <DataTable
           frame={false}
@@ -156,16 +160,23 @@ export function DepartmentsTab({ onOpenStaff }: { onOpenStaff: () => void }) {
         <Banner
           tone="warning"
           title="Some departments rest on one person"
-          top={16}
           action={
-            <Btn variant="outline" size="sm" onClick={onOpenStaff}>
-              Staff
+            <Btn variant="outline" size="sm" onClick={() => go({ to: '/people' })}>
+              People
             </Btn>
           }
         >
           {thin.map((d) => stageName(d.n)).join(', ')}. If they are away, that stage stops.
         </Banner>
       ) : null}
-    </>
+    </SettingsSection>
+  )
+}
+
+export default function DepartmentsSection() {
+  return (
+    <RequireCap cap="people">
+      <Departments />
+    </RequireCap>
   )
 }
