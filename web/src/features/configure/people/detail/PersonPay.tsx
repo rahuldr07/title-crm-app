@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Btn } from '@/shared/ui/Button'
-import { Card, Label } from '@/shared/ui/Card'
+import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { DetailRow } from '@/shared/ui/DetailList'
 import { Note } from '@/shared/ui/Layout'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -48,8 +48,9 @@ export function PersonPay({ personId, maySeePersonal }: { personId: string; mayS
   }
 
   return (
-    <Card padded>
-      <Label>Statutory and pay</Label>
+    <Card>
+      <CardHead title="Pay and identity" actions={<span className="text-13">Hidden until you press Show</span>} />
+      <CardBody>
       <Fault text={fault} />
       {!maySeePersonal || !readable ? (
         <Note margin="10px 0 0">{refusal ?? STATUTORY_WITHHELD}</Note>
@@ -102,10 +103,11 @@ export function PersonPay({ personId, maySeePersonal }: { personId: string; mayS
             }
           />
           <Note top={10}>
-            Sealed numbers stay hidden until you ask. Showing one asks you to confirm it is you and is written to the audit log.
+            Each Show asks you to confirm it is you and is written to the company log.
           </Note>
         </>
       )}
+      </CardBody>
     </Card>
   )
 }

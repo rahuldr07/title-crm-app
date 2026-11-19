@@ -13,13 +13,17 @@ import { Note } from '@/shared/ui/Layout'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useRoles } from '@/domain/auth/roles'
 import { useStepUp } from '@/shared/editors/StepUp'
-import { staffRefusal } from '@/domain/people/staffBook'
+import { staffRefusal, useStaffBook } from '@/domain/people/staffBook'
 import { useStaffWrites, useStaffWritesPending } from '@/domain/people/useStaffServer'
 import { leaveProblem, movesFor, lifecycleOf } from '@/domain/people/lifecycle'
 import { statusText, usDay } from '@/domain/people/staff.map'
 import { fmtUsDate, iso, TZ2, isDate } from '@/shared/lib/format'
 import type { Person } from '@/data/types'
 import { blockedBy } from '@/shared/lib/buttonProps'
+import type { RowAction } from '@/shared/ui/RowActions'
+import { useSession } from '@/domain/auth/SessionProvider'
+import { staffRefusal as seedRefusal } from '@/domain/auth/permissions'
+import { saveStaff } from '@/domain/people/roster'
 
 function ReasonModal({ title, verb, onCancel, onSubmit }: { title: string; verb: string; onCancel: () => void; onSubmit: (reason: string, day: string) => Promise<string | null> }) {
   const [reason, setReason] = useState('')
@@ -231,3 +235,54 @@ export function PersonLifecycle({ person }: { person: Person }) {
   )
 }
 
+
+export function usePersonMoves(person: Person | undefined, refuse: (refused: string | null) => boolean): RowAction[] {
+  const { me } = useSession()
+  const server = useStaffBook().server
+  const writes = useStaffWrites()
+  const pending = useStaffWritesPending()
+  const { openModal, closeModal, toast } = useUi()
+  if (!person) return []
+  if (!server) {
+    const refused = seedRefusal(me)
+    const set = (active: boolean) => {
+      if (refuse(saveStaff(me, { ...person, active }, person.id).refused)) toast({ title: active ? 'Enabled' : 'Disabled', rec: person.n })
+    }
+    return [person.active === false ? { label: 'Enable', refused, onSelect: () => set(true) } : { label: 'Disable', refused, danger: true, onSelect: () => set(false) }]
+  }
+  const moves = movesFor(person)
+  const refused = staffRefusal('manageStaff', 'Changing this record') ?? (pending ? 'Another change is still saving.' : null)
+  return [
+    ...(moves.reactivate ? [{ label: 'Enable', refused, onSelect: () => void writes.reactivate(person.id).then(({ error }) => refuse(error) && toast({ title: 'Back to active', rec: person.n })) }] : []),
+    ...(moves.leave
+      ? [
+          {
+            label: 'Record leaving',
+            refused,
+            danger: true,
+            onSelect: () =>
+              openModal({
+                title: `Record ${person.n} leaving`,
+                body: (
+                  <ReasonModal
+                    title="Record leaving"
+                    verb="Record leaving"
+                    onCancel={closeModal}
+                    onSubmit={async (reason, day) => {
+                      const problem = leaveProblem(day, person.srv?.joined ?? '')
+                      if (problem) return problem
+                      const { error: failed } = await writes.leave(person.id, day, reason)
+                      if (!failed) {
+                        closeModal()
+                        toast({ title: 'Leaving recorded', rec: person.n })
+                      }
+                      return failed
+                    }}
+                  />
+                ),
+              }),
+          },
+        ]
+      : []),
+  ]
+}

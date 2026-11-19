@@ -12,7 +12,6 @@ import { useUi } from '@/shared/ui/UiProvider'
 import { useStaff, findPerson } from '@/domain/people/roster'
 import { usePerms, useRoles } from '@/domain/auth/roles'
 import { useLevels } from '@/domain/assignment/levels'
-import { liveWork } from '@/domain/orders/liveWork'
 import { useOrders } from '@/domain/orders/orders'
 import { dayLoadOf } from '@/domain/orders/dayLoad'
 import { qcAverage, type StageWork } from '@/domain/quality/quality'
@@ -32,6 +31,9 @@ import { PersonQualityTab } from './PersonQualityTab'
 import { PersonAccessTab } from './PersonAccessTab'
 import { PersonTimeTab } from './PersonTimeTab'
 import { ChecksModal, StagesModal } from './PersonModals'
+import { usePersonMoves } from './PersonLifecycle'
+import { Fault } from '@/shared/ui/Fault'
+import { useRefusal } from '@/shared/hooks/useRefusal'
 
 export default function PersonDetailRoute() {
   const { personId } = useParams({ from: '/people/$personId' })
@@ -52,6 +54,8 @@ function PersonDetail({ personId }: { personId: string }) {
   const setTab = (next: PersonTab) => navigate({ to: '/people/$personId', params: { personId }, search: { tab: next } })
 
   const person = findPerson(staff, personId)
+  const [fault, refuse] = useRefusal()
+  const moves = usePersonMoves(person, refuse)
 
   const history = useDeliveries()
   const qcLog = useQcLog()
@@ -63,7 +67,6 @@ function PersonDetail({ personId }: { personId: string }) {
     return <NotFoundRecord what="person" backTo="/people" backLabel="People" />
   }
 
-  const { dwork } = liveWork(orders)
   const log = qcLog.data ?? []
   const access = personAccess(me.id, person.id, can)
   const tabs = tabsFor(access)
@@ -87,6 +90,7 @@ function PersonDetail({ personId }: { personId: string }) {
 
   const edit = access.edit ? () => editStaff(person.id) : undefined
   const toRoles = () => navigate({ to: '/settings/$section', params: { section: 'roles' } })
+  const toReports = () => navigate({ to: '/reports', search: { tab: 'Work', sw: person.id } })
 
   const openStages = () =>
     openModal({
@@ -109,10 +113,10 @@ function PersonDetail({ personId }: { personId: string }) {
     <PageHead
       {...(parent ? { parent } : {})}
       title={person.n}
-      actions={edit ? <Btn onClick={edit}>Edit details</Btn> : undefined}
+      actions={edit ? <Btn onClick={edit}>Edit</Btn> : undefined}
       more={[
-        ...(mayVisit(me, 'reports') ? [{ label: 'In Reports', onSelect: () => navigate({ to: '/reports', search: { tab: 'Work', sw: person.id } }) }] : []),
-        ...(access.edit ? [{ label: 'Roles', onSelect: toRoles }] : []),
+        ...(mayVisit(me, 'reports') ? [{ label: 'In Reports', onSelect: toReports }] : []),
+        ...(access.edit ? [{ label: 'Roles', onSelect: toRoles }, ...moves] : []),
       ]}
       tabs={tab ? <Tabs id="person" tabs={tabs} value={tab} onChange={setTab} /> : undefined}
     />
@@ -129,6 +133,7 @@ function PersonDetail({ personId }: { personId: string }) {
   return (
     <>
       {head}
+      <Fault text={fault} />
       <PersonHead person={person} sd={sd && isMe ? ownStanding(sd) : sd} dis={dis} isMe={isMe} mayEdit={!!edit} />
 
       <div className="mt-4">
@@ -136,17 +141,6 @@ function PersonDetail({ personId }: { personId: string }) {
           {tab === 'Overview' ? (
             <PersonOverview
               person={person}
-              work={work}
-              dwork={dwork}
-              t={t}
-              qavg={qavg}
-              teamAvg={teamAvg}
-              sd={sd}
-              ratedCount={rated.length}
-              rangeLabel={range.label}
-              loading={loading}
-              withheld={withheld}
-              maySeePersonal={access.personal}
               isMe={isMe}
               levelsApi={levelsApi}
               onOpenLevel={
@@ -157,8 +151,12 @@ function PersonDetail({ personId }: { personId: string }) {
                     }
                   : undefined
               }
-              onTab={setTab}
-              onEdit={edit}
+              onRole={access.edit && role ? () => navigate({ to: '/roles/$roleId', params: { roleId: role.id } }) : undefined}
+              links={[
+                ...(mayVisit(me, 'time') ? [{ label: 'Team time', go: () => navigate({ to: '/time' }) }] : []),
+                ...(mayVisit(me, 'reports') ? [{ label: 'Their work in Reports', go: toReports }] : []),
+                ...(mayVisit(me, 'payslips') && can('pricing') ? [{ label: 'Their payslips', go: () => navigate({ to: '/payslips/$personId', params: { personId: person.id } }) }] : []),
+              ]}
             />
           ) : null}
           {tab === 'Work' ? (

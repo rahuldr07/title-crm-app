@@ -20,8 +20,11 @@ const isNew = (p: Person): boolean => {
 const filled = (kind: 'pan' | 'uan' | 'aadhaar', v: string) => !!v.trim() && !idProblem(kind, v)
 
 export function onboarding(p: Person): OnboardingStep[] | null {
-  if (p.active === false || !isNew(p)) return null
-  const steps: OnboardingStep[] = [
+  return p.active === false || !isNew(p) ? null : recordSteps(p)
+}
+
+export function recordSteps(p: Person): OnboardingStep[] {
+  return [
     { k: 'login', label: 'Work email', why: 'They sign in with it and see their own work, leave and payslips.', done: !!p.e?.trim() },
     { k: 'dep', label: 'Department', why: 'Assignment gives work only to someone in a department.', done: p.dep.length > 0 },
     { k: 'doj', label: 'Date of joining', why: 'The first month’s pay, leave accrual and gratuity count from it.', done: !!p.doj },
@@ -32,5 +35,4 @@ export function onboarding(p: Person): OnboardingStep[] | null {
     { k: 'aadhaar', label: 'Aadhaar', why: 'PF and ESIC filings ask for it.', done: filled('aadhaar', p.aadhaar) },
     { k: 'emg', label: 'Emergency contact', why: 'Who is called if something happens at work.', done: !!p.emg?.n.trim() && !!p.emg.mob.trim() },
   ]
-  return steps
 }

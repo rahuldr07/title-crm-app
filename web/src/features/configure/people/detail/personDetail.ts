@@ -1,5 +1,6 @@
 import type { QcEntry } from '@/data/quality'
 import type { ChipKind, Person } from '@/data/types'
+import { recordSteps } from '@/domain/people/onboarding'
 import { AVAIL } from '@/data/people'
 import { labelOf } from '@/shared/lib/format'
 import type { DayLoad } from '@/domain/orders/dayLoad'
@@ -55,7 +56,6 @@ export const personAccess = (
 const withheld = (what: string) => `${what} are shown only to people with permission to ${capWords(STAFF_CAPABILITY)}. ${ASK_ADMIN}`
 
 export const STATUTORY_WITHHELD = withheld('Statutory identifiers and bank details')
-export const CONTACT_WITHHELD = withheld('Home address and emergency contact')
 export const PERFORMANCE_WITHHELD = `Quality scores, defects and stage timings are a personal record, shown to the person themselves and to people with permission to ${capWords(STAFF_CAPABILITY)} or to ${capWords(WORK_MANAGER)}. ${ASK_ADMIN}`
 
 export const contactRows = (
@@ -86,6 +86,13 @@ const OWN: Record<string, Standing> = {
 
 export const ownStanding = (sd: Standing): Standing => OWN[sd[0]] ?? sd
 
+export function recordGaps(person: Person): { have: number; of: number; missing: string[] } {
+  const steps = recordSteps(person)
+  return { have: steps.filter((x) => x.done).length, of: steps.length, missing: steps.filter((x) => !x.done).map((x) => x.label) }
+}
+
+export const offFloor = (person: Pick<Person, 'dep' | 'cap'>): boolean => !person.dep.length && !person.cap
+
 export function capacityNote(work: Pick<DayLoad, 'carried' | 'given' | 'room'>, avail: Person['avail'], isMe: boolean): string {
   if (avail !== 'ok') return `${labelOf(AVAIL, avail)[0]} today, so the engine passes ${isMe ? 'you' : 'them'} over. The ${work.carried} carried in from earlier days wait for ${isMe ? 'you' : 'them'}.`
   const head = `${work.carried} carried in from earlier days and ${work.given} given today.`
@@ -93,8 +100,6 @@ export function capacityNote(work: Pick<DayLoad, 'carried' | 'given' | 'room'>, 
     ? `${head} ${work.room} more before the engine stops offering ${isMe ? 'you' : 'them'} work.`
     : `${head} At target, so the engine will not give ${isMe ? 'you' : 'them'} anything else today.`
 }
-
-export const offFloor = (person: Pick<Person, 'dep' | 'cap'>): boolean => !person.dep.length && !person.cap
 
 export const deskNote = (work: Pick<DayLoad, 'carried'>): string =>
   work.carried ? `still to finish · ${work.carried} carried in` : 'still to finish'

@@ -1,12 +1,11 @@
 import { useState } from 'react'
 import { Btn } from '@/shared/ui/Button'
-import { Card, Label } from '@/shared/ui/Card'
+import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { DetailRow } from '@/shared/ui/DetailList'
 import type { Person } from '@/data/types'
-import { maskTail, STATUTORY_WITHHELD } from './personDetail'
-import { Note } from '@/shared/ui/Layout'
+import { maskTail } from './personDetail'
 
-export function PersonStatutory({ person, maySeePersonal }: { person: Person; maySeePersonal: boolean }) {
+export function PersonStatutory({ person }: { person: Person }) {
   const [shown, setShown] = useState<string[]>([])
   const bank = person.bank?.acct ? `${person.bank.acct} · ${person.bank.ifsc}` : ''
   const rows: [string, string, string][] = [
@@ -17,10 +16,9 @@ export function PersonStatutory({ person, maySeePersonal }: { person: Person; ma
     ['Bank', bank, person.bank?.acct ? `${maskTail(person.bank.acct)} · ${person.bank.ifsc}` : ''],
   ]
   return (
-    <Card padded>
-      <Label>Statutory</Label>
-      {maySeePersonal ? (
-        <>
+    <Card>
+      <CardHead title="Pay and identity" actions={<span className="text-13">Hidden until you press Show</span>} />
+      <CardBody>
           {rows.map(([label, value, masked], i) => {
             const open = shown.includes(label)
             return (
@@ -50,10 +48,7 @@ export function PersonStatutory({ person, maySeePersonal }: { person: Person; ma
               />
             )
           })}
-        </>
-      ) : (
-        <Note margin="10px 0 0">{STATUTORY_WITHHELD}</Note>
-      )}
+      </CardBody>
     </Card>
   )
 }

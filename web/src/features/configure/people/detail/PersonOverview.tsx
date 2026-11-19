@@ -1,255 +1,137 @@
+import type { ReactNode } from 'react'
 import { useStageName } from '@/domain/company/naming'
-import { Meter, BarGrid } from '@/shared/ui/Bar'
 import { Banner } from '@/shared/ui/Banner'
-import { Btn, LinkButton } from '@/shared/ui/Button'
-import { Card, Label } from '@/shared/ui/Card'
-import { DetailList, DetailRow } from '@/shared/ui/DetailList'
+import { LinkButton } from '@/shared/ui/Button'
+import { Card, CardBody, CardHead } from '@/shared/ui/Card'
+import { KeyValues } from '@/shared/ui/DetailList'
 import { CopyButton } from '@/shared/ui/CopyButton'
-import { Anchor } from '@/shared/ui/Anchor'
-import { Kpi, Kpis } from '@/shared/ui/Kpi'
-import { Loading, Skeleton, SkeletonText, SkeletonValue } from '@/shared/ui/Skeleton'
+import { Note } from '@/shared/ui/Layout'
 import type { Person } from '@/data/types'
 import { COVSTAGES } from '@/data/org'
-import type { LiveWork } from '@/domain/orders/liveWork'
-import type { DayLoad } from '@/domain/orders/dayLoad'
 import type { useLevels } from '@/domain/assignment/levels'
-import { averageText, type StageWork, type standing } from '@/domain/quality/quality'
+import { shiftHours, shiftOf } from '@/domain/attendance/workingDay'
+import { roleName } from '@/domain/auth/permissions'
+import { heldRoles } from '@/domain/auth/areaAccess'
+import { managerOf } from '@/domain/leave/leave'
+import { useStaffBook } from '@/domain/people/staffBook'
+import { statusText } from '@/domain/people/staff.map'
+import { fmtUsDate } from '@/shared/lib/format'
 import { PersonStatutory } from './PersonStatutory'
 import { PersonPay } from './PersonPay'
-import { useStaffBook } from '@/domain/people/staffBook'
 import { PersonLevelCard } from './PersonLevelCard'
-import { PersonOnboarding } from './PersonOnboarding'
-import { CONTACT_WITHHELD, capacityNote, contactRows, deskNote, emergencyView, offFloor, ownStanding } from './personDetail'
-import { availOn } from '@/domain/leave/leave'
-import { now } from '@/shared/lib/clock'
-import { AVAIL } from '@/data/people'
-import { labelOf } from '@/shared/lib/format'
-import { Inline, Note } from '@/shared/ui/Layout'
+import { PersonRecord } from './PersonOnboarding'
+import { contactRows, emergencyView } from './personDetail'
 
-const STANDING_TONE = { v: 'success', d: 'danger', r: 'warning', b: 'info', n: 'info' } as const
+type Rows = [ReactNode, ReactNode][]
+
+const filled = (rows: [string, ReactNode][]): Rows => rows.filter(([, v]) => v !== '' && v !== null && v !== undefined)
+
+function Box({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
+  return (
+    <Card>
+      <CardHead title={title} actions={aside} />
+      <CardBody>{children}</CardBody>
+    </Card>
+  )
+}
 
 export function PersonOverview({
   person,
-  work,
-  dwork,
-  t,
-  qavg,
-  teamAvg,
-  sd,
-  ratedCount,
-  rangeLabel,
-  loading,
-  withheld,
-  maySeePersonal,
   isMe,
   levelsApi,
   onOpenLevel,
-  onTab,
-  onEdit,
+  onRole,
+  links,
 }: {
   person: Person
-  work: DayLoad
-  dwork: LiveWork['dwork']
-  t: StageWork | null
-  qavg: number | null
-  teamAvg: number | null
-  sd: ReturnType<typeof standing> | null
-  ratedCount: number
-  rangeLabel: string
-  loading: boolean
-  withheld: string | null
-  maySeePersonal: boolean
   isMe: boolean
   levelsApi: ReturnType<typeof useLevels>
   onOpenLevel: ((levelId: string) => void) | undefined
-  onTab: (tab: 'Work' | 'Quality') => void
-  onEdit: (() => void) | undefined
+  onRole: (() => void) | undefined
+  links: { label: string; go: () => void }[]
 }) {
   const stageName = useStageName()
-  const serverStaff = useStaffBook().server
-  const emergency = emergencyView(person, maySeePersonal)
-  const avail = availOn(person, now())
-  const away = avail !== 'ok'
-  const shownSd = sd && isMe ? ownStanding(sd) : sd
-  const their = isMe ? 'Your' : 'Their'
+  const server = useStaffBook().server
+  const emergency = emergencyView(person, true)
+  const second = server ? null : heldRoles(person).second
+  const lead = server ? null : managerOf(person)
+  const sh = shiftOf(person)
+
+  const work = filled([
+    ['Department', person.dep.map((d) => stageName(d)).join(', ') || '—'],
+    [
+      'Role',
+      <span className="inline-flex flex-wrap items-center gap-2">
+        {roleName(person.r)}
+        {onRole ? <LinkButton onClick={onRole}>see what it allows</LinkButton> : null}
+      </span>,
+    ],
+    ['Shift', server && !person.shift ? '' : `${sh.n} · ${shiftHours(sh)}`],
+    ['Daily target', person.cap ? `${person.cap} stages` : ''],
+    ['Joined', person.doj ? fmtUsDate(person.doj) : ''],
+    ['Employment', statusText(person)],
+    ['Work email', person.e],
+    ['Reports to', lead && lead.id !== person.id ? lead.n : ''],
+  ])
+
+  const contact = filled([
+    ...contactRows(person, true)
+      .filter(([k]) => k !== 'Email')
+      .map(([k, v]): [string, ReactNode] => [
+        k,
+        <span className="inline-flex items-center gap-1 wrap-anywhere">
+          {v}
+          {k === 'Mobile' ? <CopyButton value={v} what="mobile number" /> : null}
+        </span>,
+      ]),
+    ...(emergency.kind === 'known'
+      ? ([
+          ['In an emergency, call', `${emergency.emg.n}, ${emergency.emg.rel}`],
+          [
+            'Their number',
+            <span className="inline-flex items-center gap-1 tabular-nums">
+              {emergency.emg.mob}
+              <CopyButton value={emergency.emg.mob} what="emergency number" />
+            </span>,
+          ],
+        ] as [string, ReactNode][])
+      : []),
+  ])
+
   return (
-    <>
-      <Kpis style={{ marginTop: 16 }}>
-        <Kpi
-          title="Today"
-          value={work.given}
-          detail={away ? `${labelOf(AVAIL, avail)[0].toLowerCase()} today${work.carried ? ` · ${work.carried} carried in wait` : ''}` : work.carried ? `given · ${work.carried} carried in · target ${work.cap}` : `given · target ${work.cap}`}
-          hint={`${their} day, stage by stage`}
-          onClick={() => onTab('Work')}
-        />
-        <Kpi
-          title="Completed"
-          value={<span className={work.done ? 'text-success-text' : undefined}>{work.done}</span>}
-          detail={`${work.pct}% of ${isMe ? 'your' : 'their'} day`}
-          hint={`${their} day, stage by stage`}
-          onClick={() => onTab('Work')}
-        />
-        <Kpi
-          title={isMe ? 'On your desk' : 'On their desk'}
-          value={<span className={work.onDesk ? 'text-warning-text' : undefined}>{work.onDesk}</span>}
-          tone={work.onDesk ? 'warn' : undefined}
-          detail={deskNote(work)}
-          hint="What is still open"
-          onClick={() => onTab('Work')}
-        />
-        <Kpi
-          title="Quality"
-          value={withheld ? '—' : loading ? <SkeletonValue className="w-16" /> : averageText(qavg)}
-          detail={
-            withheld ? (
-              'a personal record — why it is not shown'
-            ) : loading ? (
-              <SkeletonText className="w-4/5" />
-            ) : (
-              `${ratedCount} rating${ratedCount === 1 ? '' : 's'} · ${rangeLabel}`
-            )
-          }
-          hint={withheld ? 'Who can see it' : 'Every rating and why marks came off'}
-          onClick={() => onTab('Quality')}
-        />
-      </Kpis>
-
-      {maySeePersonal ? <PersonOnboarding person={person} isMe={isMe} onEdit={onEdit} /> : null}
-
-      {loading && !withheld && person.dep.length ? (
-        <Card padded top={16}>
-          <Loading>
-            <Skeleton className="h-[69px] rounded-ctl" />
-          </Loading>
-        </Card>
-      ) : shownSd && qavg !== null && t ? (
-        <>
-          <Banner
-            tone={STANDING_TONE[shownSd[1]]}
-            title={shownSd[2]}
-            action={
-              <Btn variant="outline" size="sm" onClick={() => onTab('Quality')}>
-                The detail
-              </Btn>
-            }
-            top={16}
-          >
-            {isMe ? 'Your quality' : 'Quality'} {qavg.toFixed(2)} against a team {averageText(teamAvg)}; inside budget on {t.onBudget}% of {t.c}{' '}
-            stages where others on the same stages manage {t.expected}%.
-          </Banner>
-        </>
-      ) : null}
-
-      <div className="mt-4 grid items-start gap-5 min-[1081px]:grid-cols-2">
-        <Card padded>
-          <Label>Contact and emergency</Label>
-          <DetailList
-            gap={14}
-            rows={contactRows(person, maySeePersonal).map(([k, v]): [string, React.ReactNode] => [
-              k,
-              <span className="inline-flex items-center gap-1 wrap-anywhere">
-                {v}
-                {k === 'Address' ? null : <CopyButton value={v} what={k === 'Email' ? 'email address' : 'mobile number'} />}
-              </span>,
-            ])}
-          />
-          {emergency.kind === 'known' ? (
-            <DetailRow
-              gap={14}
-              last
-              label="Emergency contact"
-              value={
-                <span>
-                  {emergency.emg.n}, {emergency.emg.rel} ·{' '}
-                  <Anchor className="font-mono tabular-nums text-primary" href={`tel:${emergency.emg.mob.replace(/[^\d+]/g, '')}`}>
-                    {emergency.emg.mob}
-                  </Anchor>
-                </span>
-              }
-            />
-          ) : emergency.kind === 'none' ? (
+    <div className="mt-4 grid items-start gap-5 min-[1081px]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="grid gap-5">
+        <Box title="Work">
+          <KeyValues rows={work} />
+        </Box>
+        {person.dep.some((d) => COVSTAGES.includes(d)) ? <PersonLevelCard person={person} isMe={isMe} levelsApi={levelsApi} onOpenLevel={onOpenLevel} /> : null}
+        {server ? <PersonPay personId={person.id} maySeePersonal /> : <PersonStatutory person={person} />}
+        <Box title="Contact">
+          {contact.length ? <KeyValues rows={contact} /> : <Note margin={0}>No phone or address on record.</Note>}
+          {emergency.kind === 'none' ? (
             <Banner tone="warning" top={12}>
               <b>No emergency contact on record.</b> {isMe ? 'Ask a company admin to add one, so somebody is called if something happens here.' : 'Add one so somebody is called if something happens.'}
             </Banner>
-          ) : (
-            <Note margin="10px 0 0">
-              {CONTACT_WITHHELD}
-            </Note>
-          )}
-        </Card>
-
-        {serverStaff ? (
-          <PersonPay personId={person.id} maySeePersonal={maySeePersonal} />
-        ) : (
-          <PersonStatutory
-            person={person}
-            maySeePersonal={maySeePersonal}
-          />
-        )}
-      </div>
-
-      {offFloor(person) ? null : (
-      <div className="mt-4 grid items-start gap-5 min-[1081px]:grid-cols-2">
-        <Card padded>
-          <Label>{isMe ? 'Where you work' : 'Where they work'}</Label>
-          {person.dep.length ? (
-            person.dep.map((d) => {
-              const st = work.stages[d] ?? { done: 0, pend: 0 }
-              const dept = dwork[d]
-              return (
-                <BarGrid key={d} cols="130px 1fr 150px" gap={12} padding="7px 0">
-                  <span>
-                    <b>{stageName(d)}</b>
-                  </span>
-                  <Meter value={st.done + st.pend} max={Math.max(1, work.given)} />
-                  <span className="tabular-nums text-right">
-                    {st.done + st.pend} today
-                    {dept?.staff ? ` · team of ${dept.staff.length}` : ''}
-                  </span>
-                </BarGrid>
-              )
-            })
-          ) : (
-            <Note margin={0}>
-              No department, so the assignment engine can never pick them.{' '}
-              {onEdit ? (
-                <>
-                  <LinkButton onClick={onEdit}>Fix that</LinkButton>
-                  .
-                </>
-              ) : (
-                'Someone who can manage staff records can add one.'
-              )}
-            </Note>
-          )}
-          {person.dep.length === 1 ? (
-            <Note top={12}>
-              Only in {stageName(person.dep[0] ?? '')}, so it is a person short when {isMe ? 'you are' : 'they are'} away.
-            </Note>
           ) : null}
-        </Card>
-
-        <Card padded>
-          <Label>Capacity</Label>
-          <Inline align="baseline" gap={8} className="mt-2 mb-2.5 mx-0">
-            <b className="font-mono tabular-nums text-title">
-              {work.load}
-            </b>
-            <span>of {work.cap} today</span>
-          </Inline>
-          <Meter
-            value={work.load}
-            max={work.cap}
-            tone={work.room && !away ? 'ok' : 'warn'}
-          />
-          <Note top={12}>{capacityNote(work, avail, isMe)}</Note>
-        </Card>
-
-        {person.dep.some((d) => COVSTAGES.includes(d)) ? (
-          <PersonLevelCard person={person} isMe={isMe} levelsApi={levelsApi} onOpenLevel={onOpenLevel} />
+        </Box>
+      </div>
+      <div className="grid gap-5">
+        <PersonRecord person={person} />
+        <Box title="Access">
+          <KeyValues rows={filled([['Role', roleName(person.r)], ['Second role', server ? '' : second ? second.n : 'None']])} />
+        </Box>
+        {links.length ? (
+          <Box title="Elsewhere">
+            <ul className="grid gap-1">
+              {links.map((l) => (
+                <li key={l.label}>
+                  <LinkButton onClick={l.go}>{l.label}</LinkButton>
+                </li>
+              ))}
+            </ul>
+          </Box>
         ) : null}
       </div>
-      )}
-    </>
+    </div>
   )
 }
