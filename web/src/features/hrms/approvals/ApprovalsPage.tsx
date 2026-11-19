@@ -94,7 +94,7 @@ export default function ApprovalsPage() {
         sub={waitingText(waiting.length)}
         actions={
           clean.length >= 2 ? (
-            <Btn busy={pending} onClick={approveClean}>
+            <Btn variant="outline" busy={pending} onClick={approveClean}>
               Approve the {clean.length} with nothing to check
             </Btn>
           ) : undefined
