@@ -49,7 +49,7 @@ export default function SettingsPage() {
         <PageHead title="Settings" />
         <div className="grid gap-6">
           <SettingsHead title={closed.label} sub={closed.sub} />
-          <Refusal cap="" words="change this setting" what={`open ${closed.label}`} who={`The ${roleName(me.r)} role does not include it. Ask a company admin for access if you need it.`} />
+          <Refusal cap={closed.lacks(who) ?? ''} what={`open ${closed.label}`} who={`The ${roleName(me.r)} role does not include it. Ask a company admin for access if you need it.`} />
         </div>
       </>
     )
