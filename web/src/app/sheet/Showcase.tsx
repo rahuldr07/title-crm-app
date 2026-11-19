@@ -1,19 +1,22 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { ASSIGN_STAGES } from '@/data/org'
 import { useStageName } from '@/domain/company/naming'
 import { targetState } from '@/domain/orders/dayLoad'
 import { useOrders } from '@/domain/orders/orders'
 import { findPerson, useStaff, whoName } from '@/domain/people/roster'
 import { fmtDate, fmtDT, iso, TZ } from '@/shared/lib/format'
+import { ActivityFeed, Composer, type FeedEntry } from '@/shared/ui/ActivityFeed'
 import { Avatar, Owners } from '@/shared/ui/Avatar'
 import { Empty } from '@/shared/ui/Banner'
 import { BarRow } from '@/shared/ui/Bar'
 import { Btn } from '@/shared/ui/Button'
 import { Chip } from '@/shared/ui/Chip'
 import { DataTable } from '@/shared/ui/DataTable'
+import { DecideButtons, whyNot } from '@/shared/ui/DecideButtons'
 import { Glyph } from '@/shared/ui/IntentIcon'
 import { KeyValues, Timeline } from '@/shared/ui/DetailList'
 import { Paper, PaperHead } from '@/shared/ui/Paper'
+import { ApprovalCard, DecidedRow, RequestCard, type RequestStatus } from '@/shared/ui/RequestCard'
 import { SettingsLayout, SettingsSection, type SettingsGroup } from '@/shared/ui/SettingsLayout'
 import { Steps, type Step, type StepState } from '@/shared/ui/Steps'
 import { Track, type TrackState } from '@/shared/ui/Track'
@@ -148,6 +151,81 @@ const SETTINGS: readonly SettingsGroup[] = [
   { label: 'People', items: [{ id: 'roles', label: 'Roles and what each may do' }, { id: 'leave', label: 'Leave policy and kinds' }] },
 ]
 
+const WAITING: RequestStatus = { kind: 'r', label: 'Waiting' }
+
+const FEED: FeedEntry[] = [
+  { id: 'f1', who: 'Gowthami', text: 'added a note', quote: 'The 2019 mortgage has no release on record. Asked the county for the book and page.', when: 'Today, 9:14 PM IST', kind: 'note', action: <Btn size="sm" variant="ghost">Edit</Btn> },
+  { id: 'f2', who: null, text: 'moved the order from Search to Search QC', when: 'Today, 8:40 PM IST', kind: 'move' },
+  { id: 'f3', who: 'Gowthami', text: 'asked for a charge: Online access, Landex', when: 'Today, 8:02 PM IST', kind: 'charge' },
+]
+
+function Requests() {
+  const [done, setDone] = useState<ReactNode>(null)
+  const [said, setSaid] = useState<FeedEntry[]>([])
+  const fact = 'Mon 23 – Fri 27 Nov · 5 days'
+  return (
+    <>
+      <Col label="My requests: waiting with Withdraw, and decided">
+        <RequestCard kind="Casual leave" status={WAITING} fact="Tue 24 – Thu 26 Nov · 3 days · with JP Ramesh" action={<Btn size="sm" variant="outline">Withdraw</Btn>} />
+        <RequestCard kind="Punch correction" status={{ kind: 'v', label: 'Approved' }} fact="Mon 16 Nov · check-out added at 5:02 AM IST" />
+      </Col>
+      <Col label="Approvals: to decide, the viewer's own, and decided">
+        {done ?? (
+          <ApprovalCard
+            who="Sathya Moorthy"
+            kind="Search · Casual leave"
+            status={{ kind: 'r', label: 'Short notice' }}
+            fact={fact}
+            facts={[
+              ['Cover', 'Search would be at 5 of 8 on 24 and 25 Nov. That is the minimum.'],
+              ['Balance', '3 casual days now · 2 days beyond it are unpaid, taken from the December payslip'],
+              ['Notice', 'Asked 5 days ahead. The policy asks for 7.'],
+            ]}
+            note={{ from: 'Sathya', text: 'Family function in Madurai.' }}
+            actions={
+              <DecideButtons
+                can
+                why=""
+                busy={false}
+                noun="leave"
+                rec="Sathya Moorthy"
+                inline
+                onSettled={() => {}}
+                onDecide={(d, why) => {
+                  setDone(
+                    <DecidedRow outcome={d === 'approved' ? 'approved' : 'declined'}>
+                      <b>Sathya Moorthy</b> · Casual leave · {fact}
+                      {why ? ` · “${why}”` : null}
+                    </DecidedRow>,
+                  )
+                  return Promise.resolve(null)
+                }}
+              />
+            }
+          />
+        )}
+        <ApprovalCard who="Ashok S" kind="Typing lead · Earned leave" fact="Fri 4 Dec · 1 day" facts={[['Cover', 'Typing stays at 6 of 7. Nobody else is off.']]} own={whyNot(true)} actions={<Btn size="sm">Approve</Btn>} />
+        <DecidedRow outcome="declined">
+          <b>Pavan Kumar</b> · Overtime · Tue 17 Nov · 2 hours · “Not asked for in advance”
+        </DecidedRow>
+      </Col>
+      <Col label="Activity: a note with a quote, a system entry, a charge, the composer and the empty line">
+        <Composer
+          label="Add a note"
+          placeholder="Add a note. Everyone on this order sees it."
+          send="Add note"
+          onSend={(text) => {
+            setSaid((list) => [{ id: `s${list.length}`, who: 'You', text: 'added a note', quote: text, when: 'Just now', kind: 'note' }, ...list])
+            return Promise.resolve(null)
+          }}
+        />
+        <ActivityFeed label="Activity on this order" entries={[...said, ...FEED]} empty="Nothing of this kind on the order yet." />
+        <ActivityFeed label="Charges on this order" entries={[]} empty="Nothing of this kind on the order yet." />
+      </Col>
+    </>
+  )
+}
+
 export function Pages() {
   const [current, setCurrent] = useState('leave')
   const [at, setAt] = useState(2)
@@ -168,6 +246,7 @@ export function Pages() {
         </PaperHead>
         <KeyValues rows={[['Name', 'Sathya Moorthy'], ['Department', 'Search'], ['Working days', '22']]} />
       </Paper>
+      <Requests />
     </Section>
   )
 }
