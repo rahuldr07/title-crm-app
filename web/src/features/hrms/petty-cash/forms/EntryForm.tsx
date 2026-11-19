@@ -9,7 +9,8 @@ import { inr } from '@/domain/company/money'
 import { now } from '@/shared/lib/clock'
 import { useStaff } from '@/domain/people/roster'
 import { Combobox } from '@/shared/ui/Combobox'
-import { Input, Select } from '@/shared/ui/Controls'
+import { Select } from '@/shared/ui/Controls'
+import { Input } from '@/shared/ui/Input'
 import { entrySchema } from './entrySchema'
 
 export function EntryForm({

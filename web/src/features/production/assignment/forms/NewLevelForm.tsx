@@ -2,7 +2,7 @@ import { Btn } from '@/shared/ui/Button'
 import { Field, Fields, Form, FormActions, FormAlert } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
-import { Input } from '@/shared/ui/Controls'
+import { Input } from '@/shared/ui/Input'
 import { Note } from '@/shared/ui/Layout'
 import { newLevelSchema } from './newLevelSchema'
 

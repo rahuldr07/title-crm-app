@@ -1,6 +1,6 @@
 import { Banner } from '@/shared/ui/Banner'
 import { Card } from '@/shared/ui/Card'
-import { Input } from '@/shared/ui/Controls'
+import { Input } from '@/shared/ui/Input'
 import { KeyValues } from '@/shared/ui/DetailList'
 import { DraftBar } from '@/shared/ui/DraftBar'
 import { Field, Fields } from '@/shared/ui/Form'

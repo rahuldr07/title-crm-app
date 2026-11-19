@@ -3,8 +3,6 @@ import { statusKey } from '@/domain/clients/clients.map'
 import type { WireActivity, WireOrder, WireViewer } from './orders.api'
 import { stageLabel } from './stageLabel'
 
-export { stageLabel }
-
 export interface Lookups {
   clients: ReadonlyMap<string, string>
   products: ReadonlyMap<string, string>

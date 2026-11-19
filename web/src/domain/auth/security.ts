@@ -1,7 +1,5 @@
 import type { SecurityEvent, Session } from './auth.api'
 
-export { istInstant } from '@/shared/lib/ist'
-
 const METHOD: Record<string, string> = {
   password: 'Password',
   'password+totp': 'Password + authenticator',

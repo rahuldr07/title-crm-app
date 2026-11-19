@@ -1,5 +1,5 @@
 import { Field } from '@/shared/ui/Form'
-import { Input } from '@/shared/ui/Controls'
+import { Input } from '@/shared/ui/Input'
 import { Inline } from '@/shared/ui/Layout'
 
 export function NumberField({

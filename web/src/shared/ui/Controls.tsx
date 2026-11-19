@@ -3,12 +3,11 @@ import { cn } from '@/shared/lib/cn'
 import type { ComboboxProps } from './Combobox'
 import { monoFace, useBound, useName, type Own } from './binding'
 import type { Named } from './naming'
-import { Input, wired } from './Input'
+import { wired } from './Input'
 import { Chevron, Select as SelectRoot, SelectContent, SelectItem, SelectTrigger } from './primitives/select'
 import { Textarea as TextareaBox } from './primitives/textarea'
 import { Why } from './Why'
 
-export { Input }
 
 export type TextareaProps = Own<ComponentProps<'textarea'>> & Named & { className?: string }
 

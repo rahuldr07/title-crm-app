@@ -7,7 +7,7 @@ import type { DayLoad } from '@/domain/orders/dayLoad'
 import { deskPlan, deskWords, needsALook, overCheckpoint, seedLook, type TeamViewKey } from '@/domain/orders/desk'
 import type { DeskPerson } from '@/domain/orders/desk.api'
 import { addressOf } from '@/domain/orders/orders'
-import { stageLabel } from '@/domain/orders/orders.map'
+import { stageLabel } from '@/domain/orders/stageLabel'
 import { fmtDate, fmtTime, iso, labelOf, spanText } from '@/shared/lib/format'
 import { dayLabel, istClock, istDay, zoneLabel } from '@/shared/lib/ist'
 

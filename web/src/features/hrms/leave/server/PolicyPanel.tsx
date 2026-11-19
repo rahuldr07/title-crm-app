@@ -1,6 +1,7 @@
 import { Btn } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
-import { Checkbox, Input, Select, Switch } from '@/shared/ui/Controls'
+import { Checkbox, Select, Switch } from '@/shared/ui/Controls'
+import { Input } from '@/shared/ui/Input'
 import { Field, Fields } from '@/shared/ui/Form'
 import { KeyValues } from '@/shared/ui/DetailList'
 import { SettingsSection } from '@/shared/ui/SettingsLayout'

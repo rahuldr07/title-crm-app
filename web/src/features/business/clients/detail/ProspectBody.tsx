@@ -10,7 +10,7 @@ import { Field } from '@/shared/ui/Form'
 import { Note } from '@/shared/ui/Layout'
 import { PageHead, SectionHead } from '@/shared/ui/PageHead'
 import type { RowAction } from '@/shared/ui/RowActions'
-import { Seg } from '@/shared/ui/Tabs'
+import { Seg } from '@/shared/ui/Seg'
 import { blockedBy } from '@/shared/lib/buttonProps'
 
 export interface ProspectWrites {

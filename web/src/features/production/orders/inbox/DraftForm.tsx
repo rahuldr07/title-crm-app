@@ -1,6 +1,7 @@
 import { Btn } from '@/shared/ui/Button'
 import { Field, Fields, Form, FormActions, FormAlert } from '@/shared/ui/Form'
-import { Input, Select } from '@/shared/ui/Controls'
+import { Select } from '@/shared/ui/Controls'
+import { Input } from '@/shared/ui/Input'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
 import { useClients } from '@/domain/company/clients'

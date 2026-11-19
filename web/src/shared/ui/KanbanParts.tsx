@@ -5,7 +5,7 @@ import { CSS } from '@dnd-kit/utilities'
 import { useMoreRight } from '@/shared/hooks/useMoreRight'
 import { cn } from '@/shared/lib/cn'
 import { laneAt, type BoardLane } from '@/shared/lib/kanban'
-import { Seg } from './Tabs'
+import { Seg } from './Seg'
 import { Why } from './Why'
 import { PauseMark } from './IntentIcon'
 

@@ -1,7 +1,7 @@
 import { Card } from '@/shared/ui/Card'
 import { SettingsSection } from '@/shared/ui/SettingsLayout'
 import { Field, ReadOnly } from '@/shared/ui/Form'
-import { Seg } from '@/shared/ui/Tabs'
+import { Seg } from '@/shared/ui/Seg'
 import { ENGINEOPTS } from '@/data/org'
 import type { EngineConfig } from '@/data/types'
 import { Banner } from '@/shared/ui/Banner'

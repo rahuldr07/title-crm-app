@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { STAGE_CODES, type StageCode, type WaitWho } from '@/data/workflow'
 import { refusal, type Actor } from '@/domain/auth/permissions'
-import { stageLabel } from '@/domain/orders/orders.map'
+import { stageLabel } from '@/domain/orders/stageLabel'
 import { AppError } from '@/shared/lib/errors'
 import { WORKFLOW_EDITOR } from './company'
 import { stageName } from './naming'

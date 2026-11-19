@@ -7,7 +7,8 @@ import { useDraft } from '@/shared/hooks/useDraft'
 import { DraftBar } from '@/shared/ui/DraftBar'
 import { useUi } from '@/shared/ui/UiProvider'
 import { Field, Fields } from '@/shared/ui/Form'
-import { Input, Select } from '@/shared/ui/Controls'
+import { Select } from '@/shared/ui/Controls'
+import { Input } from '@/shared/ui/Input'
 import { SettingsSection } from '@/shared/ui/SettingsLayout'
 
 const digits = (v: string) => Number(v.replace(/\D/g, ''))

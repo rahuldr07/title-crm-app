@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Seg } from '@/shared/ui/Tabs'
+import { Seg } from '@/shared/ui/Seg'
 import { Btn } from '@/shared/ui/Button'
 import { QuickViews } from '@/shared/ui/QuickViews'
 import { inBar } from '@/shared/ui/style'

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { IconButton, Press } from '@/shared/ui/Button'
-import { Checkbox, Input } from '@/shared/ui/Controls'
+import { Checkbox } from '@/shared/ui/Controls'
+import { Input } from '@/shared/ui/Input'
 import { Field, Form, FormAlert } from '@/shared/ui/Form'
 import { useGo } from '@/shared/hooks/useGo'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'

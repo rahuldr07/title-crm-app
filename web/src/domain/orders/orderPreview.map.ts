@@ -1,4 +1,5 @@
-import { etWall, stageLabel } from './orders.map'
+import { etWall } from './orders.map'
+import { stageLabel } from './stageLabel'
 import { istClock, istDay, dayLabel } from '@/shared/lib/ist'
 import type { LinkStatus } from '@/data/types'
 import type { WirePreview } from './orderPreview.api'

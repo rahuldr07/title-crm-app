@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Btn } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
-import { Input, Textarea } from '@/shared/ui/Controls'
-import { Seg } from '@/shared/ui/Tabs'
+import { Textarea } from '@/shared/ui/Controls'
+import { Input } from '@/shared/ui/Input'
+import { Seg } from '@/shared/ui/Seg'
 import { blockedBy } from '@/shared/lib/buttonProps'
 import type { WaitingOn } from '@/data/workflow'
 

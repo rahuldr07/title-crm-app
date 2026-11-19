@@ -15,7 +15,7 @@ import { lateByPerson } from '@/features/hrms/attendance/attendance'
 import { fmtDate } from '@/shared/lib/format'
 import { Inline } from '@/shared/ui/Layout'
 import { FilterBar } from '@/shared/ui/FilterBar'
-import { Seg } from '@/shared/ui/Tabs'
+import { Seg } from '@/shared/ui/Seg'
 import { Held } from '@/shared/ui/Held'
 import { useState } from 'react'
 

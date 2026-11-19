@@ -3,8 +3,6 @@ import { Tabs as Root, TabsContent, TabsList, TabsTrigger } from './primitives/t
 import { useTitlePart } from '@/shared/hooks/useTitlePart'
 import { useMoreRight } from '@/shared/hooks/useMoreRight'
 
-export { Seg } from './Seg'
-
 const InsideTabs = createContext(false)
 
 export function Tabs<T extends string>({

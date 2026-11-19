@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ClipboardEvent, type KeyboardEvent } from 'react'
-import { Input } from '@/shared/ui/Controls'
+import { Input } from '@/shared/ui/Input'
 import { CODE_LENGTH, clearCode, digitAt, editCode, isComplete } from './signInFlow'
 
 export function CodeBoxes({

@@ -2,7 +2,7 @@ import { currentAppearance, pickTheme, setAppearance, THEMES, useAppearance, use
 import { Anchor } from '@/shared/ui/Anchor'
 import { PageHead } from '@/shared/ui/PageHead'
 import { Select } from '@/shared/ui/Controls'
-import { Seg } from '@/shared/ui/Tabs'
+import { Seg } from '@/shared/ui/Seg'
 import { Charts } from './sheet/Charts'
 import { FieldsSection, Forms } from './sheet/Fields'
 import { Buttons, Colour, Shape, TypeScale } from './sheet/Foundations'

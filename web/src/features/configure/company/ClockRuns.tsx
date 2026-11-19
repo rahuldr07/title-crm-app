@@ -1,12 +1,13 @@
 import { Field } from "@/shared/ui/Form";
-import { Checkbox, Input, Switch } from "@/shared/ui/Controls";
+import { Checkbox, Switch } from "@/shared/ui/Controls";
+import { Input } from "@/shared/ui/Input";
 import { List, ListItem } from "@/shared/ui/List";
 import { useNaming } from "@/domain/company/naming";
 import { useStatuses } from "@/domain/company/statuses";
 import { useDepartments } from "@/domain/company/departments";
 import { clockedStatuses, workflowLine } from "@/domain/company/workflowLine";
 import { Card, CardBody, Label } from "@/shared/ui/Card";
-import { Seg } from "@/shared/ui/Tabs";
+import { Seg } from "@/shared/ui/Seg";
 import {
   setSlaClock,
   setPause,

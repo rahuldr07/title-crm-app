@@ -5,7 +5,7 @@ import { useOrders } from '@/domain/orders/orders'
 import { receivedDays } from '@/domain/orders/received'
 import { DayPicker } from './day/DayPicker'
 import type { ReportTab } from './reportView'
-import { Seg } from '@/shared/ui/Tabs'
+import { Seg } from '@/shared/ui/Seg'
 import { REPORT_DAYS, type ReportDays } from '@/domain/reports/reportWindow'
 
 const FIXED: Partial<Record<ReportTab, string>> = {

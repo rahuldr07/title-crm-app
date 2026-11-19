@@ -5,7 +5,7 @@ import { cn } from '@/shared/lib/cn'
 import { hueOf } from '@/shared/lib/hue'
 import { Btn, IconButton, LinkButton } from './Button'
 import { Button } from './primitives/button'
-import { Input } from './Controls'
+import { Input } from './Input'
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,

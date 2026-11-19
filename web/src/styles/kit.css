@@ -164,16 +164,6 @@ html:has(.tf-bottomnav):has(.tf-savebar):not([data-look="classic"], [data-look="
   .tf-formbody:not([data-look="classic"], [data-look="classic"] *) { position: relative; flex: 1 1 0; min-height: 12rem; overflow-y: auto; margin-inline: calc(-1 * var(--space-1)); padding: var(--space-1) var(--space-1) 0; scroll-padding-block: var(--space-4); }
   .tf-formbody ~ .tf-savebar:not([data-look="classic"], [data-look="classic"] *) { position: static; }
 }
-.tf-secs:not([data-look="classic"], [data-look="classic"] *) { display: grid; gap: var(--space-5); }
-.tf-secs__nav:not([data-look="classic"], [data-look="classic"] *) { display: flex; gap: var(--space-2); overflow-x: auto; padding-bottom: var(--space-1); }
-.tf-secs__nav > *:not([data-look="classic"], [data-look="classic"] *) { flex: none; }
-.tf-secs__body:not([data-look="classic"], [data-look="classic"] *) { display: grid; align-content: start; gap: var(--stack); min-width: 0; }
-.tf-secs__body > .tf-panel:not([data-look="classic"], [data-look="classic"] *) { scroll-margin-top: calc(var(--topbar-height) + var(--space-4)); }
-@media (min-width: 1024px) {
-  .tf-secs:not([data-look="classic"], [data-look="classic"] *) { grid-template-columns: 14.75rem minmax(0, 1fr); gap: var(--space-10); align-items: start; }
-  .tf-secs__nav:not([data-look="classic"], [data-look="classic"] *) { position: sticky; top: calc(var(--topbar-height) + var(--space-4)); flex-direction: column; align-items: stretch; gap: var(--space-0-5); overflow: visible; padding: 0; }
-  .tf-secs__nav > *:not([data-look="classic"], [data-look="classic"] *) { justify-content: flex-start; border-color: transparent; }
-}
 .tf-pop:not([data-look="classic"], [data-look="classic"] *) { position: absolute; top: calc(100% + 6px); left: 0; z-index: var(--z-popover); display: grid; min-width: 100%; width: max-content; max-width: min(24rem, calc(100vw - 2rem)); padding: var(--space-1-5); border: var(--bw) solid var(--edge); border-radius: var(--radius-card); background: var(--card); color: var(--foreground); box-shadow: var(--shadow-float); transform-origin: top left; animation: tf-pop-in var(--duration-medium) var(--ease-out) backwards; }
 .tf-pop__search:not([data-look="classic"], [data-look="classic"] *) { display: flex; align-items: center; gap: var(--space-2); min-height: var(--touch-target); margin: calc(var(--space-1-5) * -1) calc(var(--space-1-5) * -1) var(--space-1-5); padding: 0 var(--space-3-5); border-bottom: 1px solid var(--border); }
 .tf-pop__search svg:not([data-look="classic"], [data-look="classic"] *) { flex: none; width: var(--icon); height: var(--icon); color: var(--ink2); }

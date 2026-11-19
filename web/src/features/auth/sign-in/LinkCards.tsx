@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { IconButton, Press } from '@/shared/ui/Button'
-import { Input } from '@/shared/ui/Controls'
+import { Input } from '@/shared/ui/Input'
 import { Field, Form, FormAlert } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'

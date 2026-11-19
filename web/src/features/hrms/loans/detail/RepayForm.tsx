@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Btn } from '@/shared/ui/Button'
-import { Input } from '@/shared/ui/Controls'
+import { Input } from '@/shared/ui/Input'
 import { Field, FormActions } from '@/shared/ui/Form'
 import { Fault } from '@/shared/ui/Fault'
 import { inr } from '@/domain/company/money'

@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { Field, Fields } from '@/shared/ui/Form'
-import { Input, Switch } from '@/shared/ui/Controls'
+import { Switch } from '@/shared/ui/Controls'
+import { Input } from '@/shared/ui/Input'
 import { Card } from '@/shared/ui/Card'
 import { DetailRow } from '@/shared/ui/DetailList'
 import { List, ListItem } from '@/shared/ui/List'

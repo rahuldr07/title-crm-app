@@ -5,7 +5,7 @@ import { DUE_OPTIONS, FACETS, facetCounts, filtersSet, type Facet, type Filters,
 import { useShortcuts } from '@/shared/hooks/useShortcuts'
 import { Btn } from '@/shared/ui/Button'
 import { Combobox } from '@/shared/ui/Combobox'
-import { Input } from '@/shared/ui/Controls'
+import { Input } from '@/shared/ui/Input'
 import { FilterBar, type FilterTag } from '@/shared/ui/FilterBar'
 import { dropView, saveView } from '@/shared/ui/tablePrefs'
 import { useUi } from '@/shared/ui/UiProvider'

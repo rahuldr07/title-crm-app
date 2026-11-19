@@ -8,7 +8,7 @@ import type { PettyCount } from '@/data/types'
 import { inr } from '@/domain/company/money'
 import { now } from '@/shared/lib/clock'
 import { Note } from '@/shared/ui/Layout'
-import { Input } from '@/shared/ui/Controls'
+import { Input } from '@/shared/ui/Input'
 import { countSchema, readCount } from './countSchema'
 
 export function CountForm({

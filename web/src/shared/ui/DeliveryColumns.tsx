@@ -1,7 +1,7 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { Card, Label } from '@/shared/ui/Card'
 import { Note } from '@/shared/ui/Layout'
-import { Seg } from '@/shared/ui/Tabs'
+import { Seg } from '@/shared/ui/Seg'
 import { Tip } from '@/shared/ui/Tip'
 import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
 import { fmtDate } from '@/shared/lib/format'

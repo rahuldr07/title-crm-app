@@ -139,21 +139,6 @@ export const QC_SCALE: [score: number, label: string, kind: ChipKind][] = [
 
 export const markTone = (v: number): 'bad' | 'warn' | 'ok' => (v < 4 ? 'bad' : v < 5 ? 'warn' : 'ok')
 
-export interface ScoreBand {
-  pct: number
-  label: string
-  tone: 'bad' | 'warn' | 'ok'
-  chip: ChipKind
-}
-
-export function scoreBand(avg: number): ScoreBand {
-  const top = QC_SCALE[QC_SCALE.length - 1]?.[0] ?? 5
-  const pct = Math.round((Math.min(Math.max(avg, 0), top) / top) * 100)
-  if (avg >= 4.5) return { pct, label: 'Excellent', tone: 'ok', chip: 'v' }
-  if (avg >= 4) return { pct, label: 'Room to improve', tone: 'warn', chip: 'r' }
-  return { pct, label: 'Needs attention', tone: 'bad', chip: 'd' }
-}
-
 export interface QcRule {
   k: string
   n: string

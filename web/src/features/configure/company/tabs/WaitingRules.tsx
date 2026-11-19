@@ -1,7 +1,7 @@
 import { STAGE_CODES, type WaitWho, type WaitingOn } from '@/data/workflow'
 import type { Workflow } from '@/domain/company/workflow'
 import { useStageName } from '@/domain/company/naming'
-import { stageLabel } from '@/domain/orders/orders.map'
+import { stageLabel } from '@/domain/orders/stageLabel'
 import { Btn } from '@/shared/ui/Button'
 import type { ReactNode } from 'react'
 import { Card } from '@/shared/ui/Card'
@@ -9,7 +9,7 @@ import { SettingsSection } from '@/shared/ui/SettingsLayout'
 import { Checkbox, Select } from '@/shared/ui/Controls'
 import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
 import { Note } from '@/shared/ui/Layout'
-import { Seg } from '@/shared/ui/Tabs'
+import { Seg } from '@/shared/ui/Seg'
 import { setStatus, setWait, type Draft } from '@/domain/company/workflowDraft'
 
 const WAITS_ON: readonly (readonly [WaitingOn | 'none', string])[] = [

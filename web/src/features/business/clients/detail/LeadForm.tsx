@@ -8,7 +8,8 @@ import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
 import { Field, Fields, Form, FormAlert } from '@/shared/ui/Form'
 import { Combobox } from '@/shared/ui/Combobox'
-import { Input, Select } from '@/shared/ui/Controls'
+import { Select } from '@/shared/ui/Controls'
+import { Input } from '@/shared/ui/Input'
 import { leadSchema } from './leadForms'
 
 export function LeadForm({

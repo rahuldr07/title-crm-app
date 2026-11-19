@@ -2,7 +2,8 @@ import type { LeaveType } from '@/data/types'
 import { Field, Fields, Form, FormAlert } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
-import { Checkbox, Input } from '@/shared/ui/Controls'
+import { Checkbox } from '@/shared/ui/Controls'
+import { Input } from '@/shared/ui/Input'
 import { typeSchema } from './typeSchema'
 
 export function TypeForm({

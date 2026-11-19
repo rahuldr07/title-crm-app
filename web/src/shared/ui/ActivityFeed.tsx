@@ -1,7 +1,7 @@
 import { useId, useRef, useState, type ReactNode } from 'react'
 import { Avatar } from './Avatar'
 import { Btn } from './Button'
-import { Input } from './Controls'
+import { Input } from './Input'
 import { Fault } from './Fault'
 import { Glyph } from './IntentIcon'
 

@@ -20,8 +20,6 @@ export interface Appearance {
   density: 'comfortable' | 'compact'
 }
 
-export const DEFAULT_APPEARANCE: Appearance = { mode: 'system', day: 'day', night: 'night', text: 'normal', density: 'comfortable' }
-
 const LAST = 'titlecrm.theme'
 
 const themeOf = (id: unknown, mode: 'day' | 'night') => THEMES.find((t) => t.id === id && t.mode === mode)?.id ?? mode
@@ -35,7 +33,7 @@ function parsed(raw: string | null): Record<string, unknown> {
   }
 }
 
-export function readAppearance(raw: string | null): Appearance {
+function readAppearance(raw: string | null): Appearance {
   const read = raw === 'dark' ? { mode: 'night' } : raw === 'light' ? { mode: 'day' } : parsed(raw)
   return {
     mode: read.mode === 'day' || read.mode === 'night' ? read.mode : 'system',
@@ -46,7 +44,7 @@ export function readAppearance(raw: string | null): Appearance {
   }
 }
 
-export const resolveTheme = (a: Appearance, systemDark: boolean): ThemeId =>
+const resolveTheme = (a: Appearance, systemDark: boolean): ThemeId =>
   (a.mode === 'system' ? systemDark : a.mode === 'night') ? a.night : a.day
 
 export function pickTheme(a: Appearance, id: ThemeId): Appearance {

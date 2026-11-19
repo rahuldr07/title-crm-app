@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { ActivityFeed, Composer } from '@/shared/ui/ActivityFeed'
 import { LinkButton } from '@/shared/ui/Button'
 import { Card, CardBody, CardHead } from '@/shared/ui/Card'
-import { Seg } from '@/shared/ui/Tabs'
+import { Seg } from '@/shared/ui/Seg'
 import { activityFeed, type FeedCost, type FeedEvent, type FeedFilter, type FeedNote } from './activityFeed'
 
 const FILTERS: readonly (readonly [FeedFilter, string])[] = [

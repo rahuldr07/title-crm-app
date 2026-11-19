@@ -3,7 +3,8 @@ import type { z } from 'zod/mini'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
 import { Field, Fields, Form, FormAlert } from '@/shared/ui/Form'
-import { Checkbox, Input } from '@/shared/ui/Controls'
+import { Checkbox } from '@/shared/ui/Controls'
+import { Input } from '@/shared/ui/Input'
 import { contactSchema } from './leadForms'
 
 type ContactFields = z.output<typeof contactSchema>

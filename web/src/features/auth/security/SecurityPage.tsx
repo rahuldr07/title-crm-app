@@ -23,7 +23,8 @@ import {
   type Cursor,
   type Session,
 } from '@/domain/auth/auth.api'
-import { eventName, eventTone, istInstant, methodName, sessionState } from '@/domain/auth/security'
+import { eventName, eventTone, methodName, sessionState } from '@/domain/auth/security'
+import { istInstant } from '@/shared/lib/ist'
 import { AppError } from '@/shared/lib/errors'
 import { blockedBy } from '@/shared/lib/buttonProps'
 
