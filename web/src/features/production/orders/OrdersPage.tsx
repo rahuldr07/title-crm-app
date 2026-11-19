@@ -24,20 +24,19 @@ import { DataTable, type DataRow } from '@/shared/ui/DataTable'
 import { StagePipeline } from '@/shared/ui/FilterBar'
 import { Glyph } from '@/shared/ui/IntentIcon'
 import { Note } from '@/shared/ui/Layout'
-import { PageHead } from '@/shared/ui/PageHead'
-import { QuickViews } from '@/shared/ui/QuickViews'
 import { Seg } from '@/shared/ui/Tabs'
 import { savedViews, useTablePrefs } from '@/shared/ui/tablePrefs'
 import { useUi } from '@/shared/ui/UiProvider'
+import { useInboxCount } from './inbox/inboxCount'
 import { OrderPeek } from './OrderPeek'
 import { OrdersBoard } from './OrdersBoard'
 import { OrdersFilterBar } from './OrdersFilterBar'
+import { OrdersHead, SAVED } from './OrdersHead'
 import { ProductCode } from './ProductCode'
 import { orderSignals, signalText, toneOf, withOf, yourPart } from './orderRows'
 import { FACET_KEY, filtersOf, joinList, listOf, rememberOrdersView, sameSearch, savedSearch, sortOrders } from './ordersView'
 import type { OrdersView } from './ordersSearch'
 
-const SAVED = 'saved:'
 const BOARDLESS: readonly string[] = ['delivered', 'finished']
 
 export default function Orders() {
@@ -106,7 +105,9 @@ export default function Orders() {
     ...pills.map((p) => ({ ...p, count: pillCounts.get(p.key) ?? 0 })),
     ...saved.map((v) => ({ key: `${SAVED}${v.name}`, label: v.name })),
   ]
+  const inbox = useInboxCount()
   const pick = (key: string) => {
+    if (key === 'inbox') return navigate({ to: '/orders/inbox' })
     const s = saved.find((v) => `${SAVED}${v.name}` === key)
     navigate({ to: '/orders', search: s ? { ...s.search, ...(board ? { view: 'board' } : {}) } : { ...view, pill: key === pills[0]?.key ? undefined : key, p: undefined }, replace: true })
   }
@@ -208,9 +209,11 @@ export default function Orders() {
 
   return (
     <>
-      <PageHead
-        band
-        title="Orders"
+      <OrdersHead
+        views={tabs}
+        active={activeSaved ? `${SAVED}${activeSaved.name}` : pill}
+        onPick={pick}
+        inbox={inbox}
         sub={lead ? `${openCount} open${lateCount ? ` · ${lateCount} late` : ''} · times in ${TZ}` : viewer.qc ? 'Orders you check, and the ones on their way to you.' : 'The orders you are on. You can work the ones at your stage and read the rest.'}
         actions={
           <>
@@ -218,8 +221,7 @@ export default function Orders() {
             {mayCreate ? <Btn onClick={() => navigate({ to: '/orders/new' })}>＋ New order</Btn> : null}
           </>
         }
-        more={[{ label: 'Export', onSelect: exportOrders }, ...(lead ? [{ label: 'Inbox', onSelect: () => navigate({ to: '/orders/inbox' }) }] : [])]}
-        tabs={<QuickViews views={tabs} out={pills.length} moreLabel="Saved views" active={activeSaved ? `${SAVED}${activeSaved.name}` : pill} onPick={pick} />}
+        more={[{ label: 'Export', onSelect: exportOrders }]}
       />
 
       {book.server && book.unread ? (

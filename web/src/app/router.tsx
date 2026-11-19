@@ -90,7 +90,7 @@ const routeTree = rootRoute.addChildren([
     validateSearch: texts('tab', 'view', 'part'),
     component: page(() => import('@/features/production/assignment/TeamPage')),
   }),
-  screen('/orders/inbox', () => import('@/features/production/intake/IntakePage')),
+  screen('/orders/inbox', () => import('@/features/production/orders/inbox/InboxPage')),
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/commitment',

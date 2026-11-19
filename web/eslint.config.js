@@ -10,7 +10,7 @@ const FEATURE = { regex: '^@/features(/|$)', message: '`shared/` and `domain/` s
 const UI = { regex: '^@/shared/(ui|hooks|editors)(/|$)', message: 'Rules and stores do not depend on the components and hooks built on them.' }
 const DOMAIN = { regex: '^@/domain(/|$)', message: '`shared/lib` knows nothing about orders, pay or people; that belongs in `domain/`.' }
 const FEATURES = [
-  'production/dashboard', 'production/orders', 'production/assignment', 'production/intake',
+  'production/dashboard', 'production/orders', 'production/assignment',
   'production/commitment', 'production/my-work',
   'business/leads', 'business/invoicing', 'business/clients',
   'hrms/attendance', 'hrms/leave', 'hrms/payroll', 'hrms/payslips', 'hrms/recruitment', 'hrms/petty-cash', 'hrms/loans', 'hrms/approvals', 'hrms/my-time',
