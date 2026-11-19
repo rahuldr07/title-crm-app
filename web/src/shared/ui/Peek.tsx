@@ -22,7 +22,9 @@ const find = ({ el, label, row, near }: Opener): HTMLElement | null => {
     (x) => label && (x.getAttribute('aria-label') ?? x.textContent?.trim()) === label,
   )
   const [inRow, beside] = [row, near].map((id) => (id ? document.querySelector<HTMLElement>(`[data-row-id="${CSS.escape(id)}"]`) : null))
-  return same ?? inRow ?? beside ?? document.querySelector<HTMLElement>('main')
+  const back = inRow ?? beside
+  const reach = back && back.tabIndex < 0 ? back.querySelector<HTMLElement>('button, a[href]') : back
+  return same ?? reach ?? document.querySelector<HTMLElement>('main')
 }
 
 export function Peek({

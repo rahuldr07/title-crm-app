@@ -13,6 +13,7 @@ import type { ConfirmSpec } from './Confirm'
 import { createModalSlot, type ModalSpec } from './modalSlot'
 import { toast, type Toast } from './toasts'
 import { createHolds } from '@/shared/lib/holds'
+import { holdPageBeneath, notePress } from './pressHold'
 import { useSession } from '@/domain/auth/SessionProvider'
 
 export type { ModalSpec }
@@ -43,28 +44,6 @@ interface UiValue {
 const UiContext = createContext<UiValue | null>(null)
 
 let nextAsk = 0
-
-const inDialog = (t: EventTarget | null): boolean => t instanceof Element && t.closest('[role="dialog"], [role="alertdialog"]') !== null
-
-let pressedInDialog = -Infinity
-
-function notePress(e: PointerEvent): void {
-  if (inDialog(e.target)) pressedInDialog = e.timeStamp
-}
-
-function holdPageBeneath(): void {
-  if (performance.now() - pressedInDialog > 1000) return
-  const stop = (e: Event) => {
-    if (inDialog(e.target)) return
-    e.preventDefault()
-    e.stopPropagation()
-  }
-  const kinds = ['click', 'pointerdown', 'pointerup'] as const
-  for (const k of kinds) window.addEventListener(k, stop, true)
-  window.setTimeout(() => {
-    for (const k of kinds) window.removeEventListener(k, stop, true)
-  }, 400)
-}
 
 export const ModalGuard = createContext<Guard | null>(null)
 

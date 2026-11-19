@@ -1,7 +1,11 @@
-import type { ComponentProps } from 'react'
+import { useEffect, type ComponentProps } from 'react'
 import { Dialog as SheetPrimitive } from 'radix-ui'
+import { holdPageBeneath } from '@/shared/ui/pressHold'
 
-export const Sheet = SheetPrimitive.Root
+export function Sheet(props: ComponentProps<typeof SheetPrimitive.Root>) {
+  useEffect(() => (props.open ? holdPageBeneath : undefined), [props.open])
+  return <SheetPrimitive.Root {...props} />
+}
 
 export function SheetContent({
   title,
