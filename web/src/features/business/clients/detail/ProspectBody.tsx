@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { ActivityFeed, Composer, type FeedEntry } from '@/shared/ui/ActivityFeed'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
@@ -11,6 +11,7 @@ import { Note } from '@/shared/ui/Layout'
 import { PageHead, SectionHead } from '@/shared/ui/PageHead'
 import type { RowAction } from '@/shared/ui/RowActions'
 import { Seg } from '@/shared/ui/Seg'
+import { Why } from '@/shared/ui/Why'
 import { blockedBy } from '@/shared/lib/buttonProps'
 
 export interface ProspectWrites {
@@ -47,6 +48,7 @@ export function ProspectBody({ facts: f, writes }: { facts: ProspectFacts; write
   const [kind, setKind] = useState(f.kinds?.[0]?.[0] ?? 'note')
   const [fault, setFault] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const whyFlag = useId()
   const run = async (work: () => Promise<string | null>) => {
     if (busy) return
     setBusy(true)
@@ -140,9 +142,12 @@ export function ProspectBody({ facts: f, writes }: { facts: ProspectFacts; write
             ) : null}
             <KeyValues rows={[['Last contact', f.last], ...(f.deal ? ([['Deal value', <span className="font-mono tabular-nums">{f.deal}</span>]] as [ReactNode, ReactNode][]) : [])]} />
             {open ? (
-              <Field layout="wrap" className="mt-4 flex items-center justify-between gap-3" label={<span><b>Flag for follow-up</b><span className="block text-13 text-ink2">Shows in the Needs follow-up view.</span></span>}>
-                <Switch field checked={f.flagged} disabled={!!f.refused || busy} onChange={(on) => void run(() => writes.flag(on))} />
-              </Field>
+              <>
+                <Field layout="wrap" className="mt-4 flex items-center justify-between gap-3" label={<span><b>Flag for follow-up</b><span className="block text-13 text-ink2">Shows in the Needs follow-up view.</span></span>}>
+                  <Switch field checked={f.flagged} disabled={!!f.refused} describedBy={f.refused ? whyFlag : undefined} onChange={(on) => void run(() => writes.flag(on))} />
+                </Field>
+                {f.refused ? <Why id={whyFlag}>{f.refused}</Why> : null}
+              </>
             ) : null}
           </Card>
           {f.contacts}
