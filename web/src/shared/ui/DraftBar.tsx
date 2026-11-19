@@ -15,10 +15,12 @@ export function DraftBar({ drafts, onSaved, busy = false }: { drafts: DraftHandl
     disabled: count === 0,
   })
   const save = () => {
-    const saved = drafts.filter((d) => d.count > 0).map((d) => d.save())
+    const dirty = drafts.filter((d) => d.count > 0)
+    const saved = dirty.map((d) => d.save())
     if (saved.every((x) => x === true)) return onSaved?.()
     const wrote = saved.reduce<number>((n, x) => n + (typeof x === 'number' ? x : 0), 0)
-    if (wrote) toast({ title: wrote === 1 ? '1 change saved' : `${wrote} changes saved`, text: 'The one refused is still in the draft.' })
+    const left = saved.reduce<number>((n, x, i) => n + (typeof x === 'number' ? (dirty[i]?.count ?? 0) - x : 0), 0)
+    if (wrote) toast({ title: wrote === 1 ? '1 change saved' : `${wrote} changes saved`, text: left === 1 ? 'The one refused is still in the draft.' : `The ${left} refused are still in the draft.` })
   }
   return (
     <div role="status" aria-live="polite" className={count || fault ? 'tf-savebar tf-savebar--draft' : 'sr-only'}>

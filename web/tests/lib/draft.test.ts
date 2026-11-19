@@ -18,7 +18,7 @@ describe('a settings draft', () => {
       return null
     })
     expect(wrote).toEqual(['a=2', 'b=y'])
-    expect(out).toEqual({ left: {}, refused: null, key: null, wrote: 2 })
+    expect(out).toEqual({ left: {}, refused: [], wrote: 2 })
   })
 
   it('writes the rest past a refusal and keeps only the refused change in the draft', () => {
@@ -28,7 +28,12 @@ describe('a settings draft', () => {
       return k === 'b' ? 'Not allowed.' : null
     })
     expect(wrote).toEqual(['a', 'b', 'c'])
-    expect(out).toEqual({ left: { b: 'y' }, refused: 'Not allowed.', key: 'b', wrote: 2 })
+    expect(out).toEqual({ left: { b: 'y' }, refused: [['b', 'Not allowed.']], wrote: 2 })
+  })
+
+  it('keeps every refusal, with its reason', () => {
+    const out = commitDraft(saved, { a: 2, b: 'y', c: false }, (k) => (k === 'a' ? null : `No ${String(k)}.`))
+    expect(out).toEqual({ left: { b: 'y', c: false }, refused: [['b', 'No b.'], ['c', 'No c.']], wrote: 1 })
   })
 
   it('names the count in words', () => {

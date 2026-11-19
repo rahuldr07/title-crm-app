@@ -9,21 +9,16 @@ export function commitDraft<T extends object>(
   saved: T,
   draft: Draft<T>,
   write: <K extends keyof T>(key: K, value: T[K]) => string | null,
-): { left: Draft<T>; refused: string | null; key: keyof T | null; wrote: number } {
+): { left: Draft<T>; refused: [keyof T, string][]; wrote: number } {
   const left: Draft<T> = {}
-  let refused: string | null = null
-  let key: keyof T | null = null
-  let wrote = 0
+  const refused: [keyof T, string][] = []
   for (const k of draftChanges(saved, draft)) {
     const no = write(k, draft[k] as T[typeof k])
-    if (no) left[k] = draft[k]
-    else wrote += 1
-    if (no && !refused) {
-      refused = no
-      key = k
-    }
+    if (!no) continue
+    left[k] = draft[k]
+    refused.push([k, no])
   }
-  return { left, refused, key, wrote }
+  return { left, refused, wrote: draftChanges(saved, draft).length - refused.length }
 }
 
 export const unsavedLabel = (n: number): string => (n === 1 ? '1 unsaved change' : `${n} unsaved changes`)

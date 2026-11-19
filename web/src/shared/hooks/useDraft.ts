@@ -30,12 +30,12 @@ export function useDraft<T extends object>(saved: T, write: <K extends keyof T>(
       setBad(null)
     },
     save: () => {
-      const { left, refused, key, wrote } = commitDraft(saved, draft, write)
-      const name = key === null ? undefined : names?.[key]
+      const { left, refused, wrote } = commitDraft(saved, draft, write)
+      const said = [...new Set(refused.map(([k, why]) => (names?.[k] ? `${names[k]}: ${why}` : why)))]
       setDraft(left)
-      setFault(refused && name ? `${name}: ${refused}` : refused)
-      setBad(key)
-      return refused ? wrote : true
+      setFault(said.join(' ') || null)
+      setBad(refused[0]?.[0] ?? null)
+      return refused.length ? wrote : true
     },
   }
 }
