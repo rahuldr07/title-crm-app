@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearch } from '@tanstack/react-router'
 import { KIND_LABEL, type ApprovalKind, type ApprovalRow } from '@/domain/approvals/approvals'
 import { useApprovals } from '@/domain/approvals/useApprovals'
@@ -11,7 +11,6 @@ import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Empty } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
-import { useConfirm } from '@/shared/ui/Confirm'
 import { Fault } from '@/shared/ui/Fault'
 import { PageHead, SectionHead } from '@/shared/ui/PageHead'
 import { ApprovalCard, DecidedRow } from '@/shared/ui/RequestCard'
@@ -34,37 +33,59 @@ export default function ApprovalsPage() {
   const pending = [useLeaveWritesPending(), useAttendanceWritesPending(), useLoanWritesPending()].some(Boolean)
   const { kind } = useSearch({ from: '/approvals' })
   const go = useGo()
-  const ask = useConfirm()
-  const { toast } = useUi()
+  const { toast, ask } = useUi()
+  const asking = useRef(false)
   const [refused, refuse] = useRefusal()
   const [decided, setDecided] = useState<Decided[]>([])
 
   const kinds = kindsIn(waiting)
   const shownKind = kinds.find(([k]) => k === kind)?.[0]
   const shown = shownKind ? waiting.filter((r) => r.kind === shownKind) : waiting
-  const clean = cleanOf(waiting)
+  const clean = cleanOf(shown)
+  const live = useRef(waiting)
+  const stale = !loading && !!kind && !shownKind
+  useEffect(() => {
+    live.current = waiting
+  })
+  useEffect(() => {
+    if (stale) go({ to: '/approvals', search: {}, replace: true })
+  }, [stale, go])
   const record = (row: ApprovalRow, outcome: Outcome, note?: string) =>
     setDecided((list) => [{ id: row.id, outcome, text: decidedText(row, note) }, ...list.filter((d) => d.id !== row.id)])
 
-  const approveClean = () =>
-    ask({
-      intent: 'check',
-      title: `Approve ${clean.length} requests?`,
-      body: `${clean.map((r) => `${r.who} (${r.label})`).join(', ')}. None of these can be undone here.`,
-      confirm: `Approve ${clean.length}`,
-      cancel: 'Cancel',
-      onConfirm: async () => {
-        const faults: string[] = []
-        for (const row of clean) {
-          const e = await row.decide('approved')
-          if (e) faults.push(e)
-          else record(row, 'approved')
+  const approveClean = () => {
+    if (asking.current) return
+    asking.current = true
+    const ids = clean.map((r) => r.id)
+    const onConfirm = async () => {
+      const faults: string[] = []
+      let done = 0
+      for (const id of ids) {
+        const row = live.current.find((r) => r.id === id)
+        const e = row ? await row.decide('approved') : 'A request was decided or withdrawn while this was open.'
+        if (e) faults.push(e)
+        else if (row) {
+          done += 1
+          record(row, 'approved')
         }
-        const done = clean.length - faults.length
-        if (done) toast({ title: `${done} approved` })
-        refuse(faults.length ? `${faults.length} ${faults.length === 1 ? 'was' : 'were'} not approved. ${faults[0]}` : null)
+      }
+      if (done) toast({ title: `${done} approved` })
+      refuse(faults.length ? `${faults.length} ${faults.length === 1 ? 'was' : 'were'} not approved. ${faults[0]}` : null)
+    }
+    ask(
+      {
+        intent: 'check',
+        title: `Approve ${clean.length} requests?`,
+        body: `${clean.map((r) => `${r.who} (${r.label})`).join(', ')}. None of these can be undone here.`,
+        confirm: `Approve ${clean.length}`,
+        cancel: 'Cancel',
+        onConfirm,
       },
-    })
+      () => {
+        asking.current = false
+      },
+    )
+  }
 
   return (
     <>
@@ -80,13 +101,14 @@ export default function ApprovalsPage() {
         }
       />
       {kinds.length > 1 ? (
-        <Seg
-          label="Kind"
-          style={{ marginBottom: 'var(--space-4)' }}
-          options={[['all', 'All', waiting.length] as const, ...kinds.map(([k, n]) => [k, KIND_LABEL[k], n] as const)]}
-          value={shownKind ?? 'all'}
-          onChange={(k: ApprovalKind | 'all') => go({ to: '/approvals', search: k === 'all' ? {} : { kind: k }, replace: true })}
-        />
+        <div className="mb-4">
+          <Seg
+            label="Kind"
+            options={[['all', 'All', waiting.length] as const, ...kinds.map(([k, n]) => [k, KIND_LABEL[k], n] as const)]}
+            value={shownKind ?? 'all'}
+            onChange={(k: ApprovalKind | 'all') => go({ to: '/approvals', search: k === 'all' ? {} : { kind: k }, replace: true })}
+          />
+        </div>
       ) : null}
       <Fault text={fault} />
       <Fault text={refused} />

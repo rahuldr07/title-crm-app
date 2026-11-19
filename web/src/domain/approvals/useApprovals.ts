@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { attendanceRefusal, useAttendanceBook } from '@/domain/attendance/attendanceBook'
 import { useLedger } from '@/domain/attendance/timeclock'
 import { useAttendanceWrites } from '@/domain/attendance/useAttendanceServer'
@@ -20,19 +20,24 @@ import { serverRows } from './serverRows'
 export function useApprovals(): { waiting: ApprovalRow[]; mine: ApprovalRow[]; loading: boolean; fault: string | null } {
   const { me, can, authority } = useSession()
   const server = authority === 'server'
-  useLeave()
-  useLeavePolicy()
-  useLeaveTypes()
-  useLedger()
-  useOvertime()
-  useLoans()
-  useClaims()
-  useStaff()
+  const requests = useLeave()
+  const policy = useLeavePolicy()
+  const types = useLeaveTypes()
+  const { corrections, swaps } = useLedger()
+  const overtime = useOvertime()
+  const { loans: loanList } = useLoans()
+  const claims = useClaims()
+  const staff = useStaff()
   const leave = useLeaveBook()
   const attendance = useAttendanceBook()
   const loans = useLoansBook()
   const writes = { leave: useLeaveWrites(), attendance: useAttendanceWrites(), loans: useLoanWrites() }
-  if (!server) return { ...seedRows(me, can), loading: false, fault: null }
+  const seed = useMemo(
+    () => (server ? null : seedRows(me, can, { leave: requests, corrections, swaps, overtime, loans: loanList, claims })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- seedRows reads the policy, the kinds of leave and the roster through their stores
+    [server, me, can, requests, corrections, swaps, overtime, loanList, claims, policy, types, staff],
+  )
+  if (seed) return { ...seed, loading: false, fault: null }
   const rows = serverRows({ leave, attendance, loans }, writes, attendance.today?.day.staff_member_id, can('pricing'))
   const loading = (can('leave.request') && !leave.server) || (can('attendance.punch') && !attendance.server) || (can('loans.request') && !loans.server)
   const fault =

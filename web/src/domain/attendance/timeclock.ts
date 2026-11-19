@@ -103,6 +103,7 @@ export function decideCorrection(decider: Decider, id: string, st: 'approved' | 
   if (decidesOwn([r.who], decider.id)) return OWN_REQUEST
   const refused = deciderRefusal(decider, 'Deciding an attendance correction')
   if (refused) return refused
+  if (r.st !== 'pending') return 'That correction has already been decided.'
   const sameDay = (x: LateMark) => st === 'approved' && x.who === r.who && iso(x.d) === iso(r.d)
   store.update((l) => ({
     ...l,
@@ -118,6 +119,7 @@ export function decideSwap(decider: Decider, id: string, st: 'approved' | 'rejec
   if (decidesOwn([x.from, x.to], decider.id)) return OWN_REQUEST
   const refused = deciderRefusal(decider, 'Deciding a shift swap')
   if (refused) return refused
+  if (x.st !== 'pending') return 'That swap has already been decided.'
   store.update((l) => ({ ...l, swaps: l.swaps.map((s) => (s.id === id ? { ...s, st, by: decider.n } : s)) }))
   return null
 }

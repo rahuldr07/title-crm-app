@@ -9,7 +9,9 @@ type Outcome = 'approved' | 'refused'
 
 function Why({ title, ask, focus, onCancel, onSend }: { title: string; ask: string; focus?: boolean | undefined; onCancel: () => void; onSend: (note: string) => Promise<string | null> }) {
   const box = useRef<HTMLDivElement>(null)
+  const born = useRef(Infinity)
   useEffect(() => {
+    born.current = performance.now()
     if (focus) box.current?.querySelector('textarea')?.focus()
   }, [focus])
   const [note, setNote] = useState('')
@@ -30,12 +32,13 @@ function Why({ title, ask, focus, onCancel, onSend }: { title: string; ask: stri
         </Field>
       </Fields>
       <FormActions>
-        <Btn variant="outline" onClick={onCancel}>
+        <Btn variant="outline" data-step="" onClick={onCancel}>
           Cancel
         </Btn>
         <Btn
           busy={busy}
-          onClick={() => {
+          onClick={(e) => {
+            if (e.timeStamp - born.current < 250) return
             setBusy(true)
             void onSend(note.trim()).then((e) => {
               setBusy(false)
@@ -119,6 +122,7 @@ export function DecideButtons({
         variant="outline"
         busy={busy}
         data-decline=""
+        data-step=""
         onClick={() => (inline ? setAsking(true) : openModal({ title: `Decline this ${noun}?`, body: ask(closeModal) }))}
       >
         Decline

@@ -38,7 +38,7 @@ export function serverRows({ leave, attendance, loans }: Books, writes: Writes, 
       .filter((r) => r.status === 'waiting')
       .map((r) => {
         const unpaid = Number(r.unpaid_days) || 0
-        const flags = [...(r.short_notice ? ['Short notice'] : []), ...(unpaid ? [`${plural(r.unpaid_days ?? '0', 'day')} unpaid`] : [])]
+        const flags = [...(r.cover_reason ? ['Cover to check'] : []), ...(r.short_notice ? ['Short notice'] : []), ...(unpaid ? [`${plural(r.unpaid_days ?? '0', 'day')} unpaid`] : [])]
         const row: Found = {
           id: `leave:${r.id}`,
           kind: 'leave',
@@ -65,7 +65,7 @@ export function serverRows({ leave, attendance, loans }: Books, writes: Writes, 
           who: r.full_name,
           label: 'Punch correction',
           fact: `${dayLabel(r.work_on)} · ${CORRECTION_KIND[r.kind]}`,
-          facts: [...fact('Asks for', asks), ['Day', `${dayLabel(r.work_on)} ${zoneLabel()}`]],
+          facts: fact('Asks for', asks),
           ...said(r.reason),
           flags: [],
           clean: false,

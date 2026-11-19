@@ -34,6 +34,7 @@ export function decideOvertime(
   if (decidesOwn([o.who], decider.id)) return OWN_REQUEST
   const refused = refusal(decider, OVERTIME_DECIDER, 'Deciding an overtime claim')
   if (refused) return refused
+  if (o.st !== 'pending') return 'That claim has already been decided.'
   store.update((list) => list.map((x) => (x.id === id ? { ...x, st, by: decider.n } : x)))
   return null
 }

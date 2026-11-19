@@ -22,12 +22,15 @@ export function ApprovalList({
   onRefused: (fault: string) => void
 }) {
   const box = useRef<HTMLDivElement>(null)
-  const left = useRef<{ id: string; index: number } | null>(null)
+  const left = useRef<{ id: string; index: number; at: number } | null>(null)
   const [, wake] = useState(0)
   useEffect(() => {
     const was = left.current
-    if (!was || rows.some((r) => r.id === was.id)) return
+    if (!was) return
+    const late = performance.now() - was.at > 5000
+    if (!late && rows.some((r) => r.id === was.id)) return
     left.current = null
+    if (late) return
     const cards = box.current?.querySelectorAll<HTMLElement>(':scope > article') ?? []
     const next = nextFocus(was.index, cards.length)
     ;(next === null ? box.current : cards[next])?.focus()
@@ -57,7 +60,7 @@ export function ApprovalList({
                     {...(server ? {} : { ask: 'Reason (optional)' })}
                     onSettled={(fault) => {
                       if (fault) return onRefused(fault)
-                      left.current = { id: row.id, index }
+                      left.current = { id: row.id, index, at: performance.now() }
                       wake((n) => n + 1)
                       onDecided(row, sent.outcome, sent.note)
                     }}

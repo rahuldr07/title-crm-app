@@ -8,11 +8,16 @@ export interface RequestStatus { kind: ChipKind; label: string }
 let pressed = -Infinity
 
 function once(e: MouseEvent) {
-  if (!(e.target as Element).closest('button, a')) return
+  const hit = (e.target as Element).closest('button, a')
+  if (!hit) return
   if (e.timeStamp - pressed < 700) {
     e.preventDefault()
     e.stopPropagation()
-  } else pressed = e.timeStamp
+  } else if (!hit.hasAttribute('data-step')) pressed = e.timeStamp
+}
+
+function hold(e: MouseEvent) {
+  if ((e.target as Element).closest('button, a') && e.timeStamp - pressed < 700) e.preventDefault()
 }
 
 function Actions({ children }: { children: ReactNode }) {
@@ -23,7 +28,7 @@ function Actions({ children }: { children: ReactNode }) {
     }
   }, [])
   return (
-    <div className="tf-req__actions" onClickCapture={once}>
+    <div className="tf-req__actions" onClickCapture={once} onMouseDownCapture={hold}>
       {children}
     </div>
   )
