@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { useSearch } from '@tanstack/react-router'
 import { Btn, LinkButton } from '@/shared/ui/Button'
 import { Chip } from '@/shared/ui/Chip'
@@ -10,11 +9,11 @@ import { TabPanel, Tabs } from '@/shared/ui/Tabs'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useGo } from '@/shared/hooks/useGo'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
-import { fmtDate, money, TZ } from '@/shared/lib/format'
+import { fmtDate, money, monthLabel, TZ } from '@/shared/lib/format'
 import { useClients } from '@/domain/company/clients'
 import { useInvoiceBook } from '@/domain/invoices/invoiceBook'
 import { useInvoiceStore } from '@/domain/invoices/invoiceStore'
-import { balance, dueOn, invoicesNow } from '@/domain/invoices/invoices'
+import { balance, draftFor, dueOn, invoicesNow } from '@/domain/invoices/invoices'
 import { useInvoiceActions } from '@/shared/editors/invoices/useInvoiceActions'
 import { owedFirst } from '@/shared/editors/invoices/owedFirst'
 import type { Invoice } from '@/data/types'
@@ -36,13 +35,19 @@ function Billing() {
   const months = seedMonths(all)
   const month = months.find((m) => m === search.m) ?? months[0] ?? ''
   const view = billingView(search.view ?? search.tab)
-  const [grid, setGrid] = useState(search.tab === 'Client × month')
-  const go = (v: BillingView, m = month) =>
-    navigate({ to: '/billing', search: { ...(v === 'month' ? {} : { view: v }), ...(m === months[0] ? {} : { m }) }, replace: true })
+  const grid = search.by === 'month' || search.tab === 'Client × month'
+  const go = (v: BillingView, m = month, by = false) =>
+    navigate({ to: '/billing', search: { ...(v === 'month' ? {} : { view: v }), ...(m === months[0] ? {} : { m }), ...(by ? { by: 'month' } : {}) }, replace: true })
+  const setGrid = (on: boolean) => go('invoices', month, on)
   const openClient = (name: string, tab?: string) => navigate({ to: '/clients/$clientCode', params: { clientCode: name }, ...(tab ? { search: { tab } } : {}) })
   const actions = useInvoiceActions((name) => openClient(name))
-  const draft = (name: string) => navigate({ to: '/billing/$invoiceId', params: { invoiceId: 'draft' }, search: { client: name, m: month } })
-  const ref = (i: Invoice) => <LinkButton onClick={() => actions.open(i)}>{i.id}</LinkButton>
+  const draft = (name: string, m = month) => navigate({ to: '/billing/$invoiceId', params: { invoiceId: 'draft' }, search: { client: name, m } })
+  const draftWaiting = (name: string) => {
+    const c = clients.find((x) => x.n === name)
+    const day = c ? draftFor(c, all).issued : null
+    draft(name, day ? monthLabel(day) : month)
+  }
+  const ref = (i: Invoice) => <LinkButton className="pointer-coarse:min-h-11 max-sm:min-h-11" onClick={() => actions.open(i)}>{i.id}</LinkButton>
   const terms = (i: Invoice) => clients.find((c) => c.n === i.cl)?.terms ?? ''
   const d = seedMonth(clients, all, month)
 
@@ -141,16 +146,13 @@ function Billing() {
       <PageHead
         title="Billing"
         sub={`${month} · work your way down. Each line has one thing to do.`}
-        actions={<Select label="Month" className="w-44" value={month} onChange={(m) => go(view, m)} options={months.map((m) => [m, m] as const)} />}
+        actions={<Select label="Month" className="w-44" value={month} onChange={(m) => go(view, m, view === 'invoices' && grid)} options={months.map((m) => [m, m] as const)} />}
         more={[
           { label: 'Export invoices as CSV', onSelect: exportInvoices },
           { label: 'New invoice for one client', onSelect: () => actions.newInvoice('') },
           {
             label: 'Client by month',
-            onSelect: () => {
-              setGrid(true)
-              go('invoices')
-            },
+            onSelect: () => setGrid(true),
           },
         ]}
         tabs={<Tabs id="billing" tabs={labels} value={label} onChange={(l) => go(VIEWS.find(([, x]) => x === l)?.[0] ?? 'month')} />}
@@ -158,6 +160,7 @@ function Billing() {
       <TabPanel id="billing" index={labels.indexOf(label)}>
         {view === 'month' ? (
           <BillingMonth
+            onAll={() => go('invoices')}
             month={month}
             facts={d.facts}
             rows={rows}
@@ -172,7 +175,7 @@ function Billing() {
         ) : view === 'invoices' ? (
           <AllInvoices grid={grid} setGrid={setGrid} onClient={(name) => openClient(name)} />
         ) : view === 'unbilled' ? (
-          <ToBill all={all} clients={clients} onInvoice={draft} onClient={(name) => openClient(name)} />
+          <ToBill all={all} clients={clients} onInvoice={draftWaiting} onClient={(name) => openClient(name)} />
         ) : (
           <Ageing all={all} clients={clients} onClient={(name) => openClient(name, 'Statement')} />
         )}

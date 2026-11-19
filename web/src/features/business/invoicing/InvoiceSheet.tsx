@@ -22,6 +22,8 @@ interface Sheet {
   terms: string
 }
 
+export const Mono = ({ children }: { children: ReactNode }) => <span className="font-mono tabular-nums">{children}</span>
+
 const Fact = ({ term, children }: { term: string; children: ReactNode }) => (
   <div className="min-w-0">
     <dt className="text-13 text-ink2">{term}</dt>
@@ -80,15 +82,17 @@ function InvoiceSheet({ state, sheet: s }: { state: InvoiceState; sheet: Sheet }
 export function InvoiceBody({ state, track, note, sheet, money, feed }: { state: InvoiceState; track: TrackStep[]; note: ReturnType<typeof invoiceNote>; sheet: Sheet; money: [string, string][]; feed: FeedEntry[] }) {
   return (
     <div className="flex flex-col gap-5">
-      <Track label="Where this invoice is" steps={track} />
-      {note ? (
-        <Banner tone={note.tone} title={note.title} role="status" margin={0}>
-          {note.text}
-        </Banner>
-      ) : null}
-      <div className="grid items-start gap-5 min-[1080px]:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="contents print:hidden">
+        <Track label="Where this invoice is" steps={track} />
+        {note ? (
+          <Banner tone={note.tone} title={note.title} role="status" margin={0}>
+            {note.text}
+          </Banner>
+        ) : null}
+      </div>
+      <div className="grid items-start gap-5 min-[1080px]:grid-cols-[minmax(0,1fr)_20rem] print:block">
         <InvoiceSheet state={state} sheet={sheet} />
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-5 print:hidden">
           <Card>
             <CardHead title="Money on this invoice" />
             <CardBody>

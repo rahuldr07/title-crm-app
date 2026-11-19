@@ -46,8 +46,7 @@ export const STEP_COPY: Record<BillStep, { title: string; now: string; none: str
   overdue: { title: 'Past due from earlier months', now: 'These are past their due date. A statement shows the client everything still open.', none: 'Nothing from earlier months is past due.', tag: 'to chase' },
 }
 
-export const stepText = (id: BillStep, state: StepState, count: number, month: string): string =>
-  state === 'now' ? STEP_COPY[id].now.replace('{m}', month) : count ? 'Comes after the step above. To work these now, open All invoices.' : STEP_COPY[id].none
+export const stepText = (id: BillStep, state: StepState, month: string): string => (state === 'now' ? STEP_COPY[id].now.replace('{m}', month) : STEP_COPY[id].none)
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`
 
@@ -71,7 +70,7 @@ export const seedMonths = (all: readonly Invoice[]): string[] => [...new Set([mo
 
 export const billDay = (label: string): Date | null => {
   const end = monthDay(label)
-  return end && end > now() ? now() : end
+  return end && end > now() && new Date(end.getFullYear(), end.getMonth(), 1) <= now() ? now() : end
 }
 
 interface SeedReady { c: Client; orders: number; amt: number; unpriced: number }

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useSearch } from '@tanstack/react-router'
 import { wallNow } from '@/shared/lib/clock'
 import { useGo } from '@/shared/hooks/useGo'
@@ -21,7 +21,8 @@ import { invoiceRefusal, useInvoiceBook } from '@/domain/invoices/invoiceBook'
 import { useInvoiceData, useInvoiceWrites, useInvoiceWritesPending } from '@/domain/invoices/useInvoicesServer'
 import { invoiceName, toCents } from '@/domain/invoices/invoices.map'
 import type { WireInvoice } from '@/domain/invoices/invoices.api'
-import { BillingMonth, Held, type BillRow } from './BillingSteps'
+import { BillingMonth, type BillRow } from './BillingSteps'
+import { Held } from '@/shared/ui/Held'
 import { billingSteps, billingView, plural, serverAgeing, serverMonth, serverMonthLabel, serverMonths, VIEWS, type BillingView, type ServerReady } from './billingSteps'
 import { DraftForm, PayForm } from './ServerInvoiceForms'
 import { day, ServerInvoiceList, ServerOwed, ServerUnbilled } from './ServerInvoices'
@@ -37,7 +38,7 @@ export function ServerBilling() {
   const search = useSearch({ from: '/billing' })
   const navigate = useGo()
   const [fault, refuse] = useRefusal()
-  const [grid, setGrid] = useState(search.tab === 'Client × month')
+  const grid = search.by === 'month' || search.tab === 'Client × month'
   const today = iso(etWall(wallNow().toISOString()))
   const invoices = useMemo(() => data?.invoices ?? [], [data])
   const unbilled = useMemo(() => data?.unbilled ?? [], [data])
@@ -45,8 +46,9 @@ export function ServerBilling() {
   const month = months.find((m) => m === search.m) ?? months[0] ?? today.slice(0, 7)
   const label = serverMonthLabel(month)
   const view = billingView(search.view ?? search.tab)
-  const go = (v: BillingView, m = month) =>
-    navigate({ to: '/billing', search: { ...(v === 'month' ? {} : { view: v }), ...(m === months[0] ? {} : { m }) }, replace: true })
+  const go = (v: BillingView, m = month, by = false) =>
+    navigate({ to: '/billing', search: { ...(v === 'month' ? {} : { view: v }), ...(m === months[0] ? {} : { m }), ...(by ? { by: 'month' } : {}) }, replace: true })
+  const setGrid = (on: boolean) => go('invoices', month, on)
   const manage = invoiceRefusal(book, 'manage', 'Invoicing')
   const record = invoiceRefusal(book, 'record', 'Recording a payment')
   const d = serverMonth(invoices, unbilled, month)
@@ -87,7 +89,7 @@ export function ServerBilling() {
     title: i.client_name,
     detail: (
       <>
-        <LinkButton onClick={() => open(i)}>{invoiceName(i)}</LinkButton> · {toCents(i.paid) > 0n ? `${usd(i.paid)} paid so far` : `due ${day(i.due_on)} ET`}
+        <LinkButton className="pointer-coarse:min-h-11 max-sm:min-h-11" onClick={() => open(i)}>{invoiceName(i)}</LinkButton> · {toCents(i.paid) > 0n ? `${usd(i.paid)} paid so far` : `due ${day(i.due_on)} ET`}
         {i.status === 'overdue' ? <> · <Chip kind="d">Past due</Chip></> : null}
       </>
     ),
@@ -172,7 +174,7 @@ export function ServerBilling() {
         sub={`${label} · work your way down. Each line has one thing to do.`}
         actions={
           <>
-            <Select label="Month" className="w-44" value={month} onChange={(m) => go(view, m)} options={months.map((m) => [m, serverMonthLabel(m)] as const)} />
+            <Select label="Month" className="w-44" value={month} onChange={(m) => go(view, m, view === 'invoices' && grid)} options={months.map((m) => [m, serverMonthLabel(m)] as const)} />
             {bulk ? (
               <Held>
                 <Btn key={bulk.label} {...blockedBy(bulk.gate)} busy={pending} onClick={() => void bulk.run()}>
@@ -187,10 +189,7 @@ export function ServerBilling() {
           { label: 'New invoice for one client', onSelect: newDraft, refused: manage },
           {
             label: 'Client by month',
-            onSelect: () => {
-              setGrid(true)
-              go('invoices')
-            },
+            onSelect: () => setGrid(true),
           },
         ]}
         tabs={<Tabs id="billing" tabs={labels} value={tab} onChange={(l) => go(views.find(([, x]) => x === l)?.[0] ?? 'month')} />}
@@ -210,6 +209,7 @@ export function ServerBilling() {
           <ServerOwed rows={serverAgeing(invoices, today)} today={today} />
         ) : (
           <BillingMonth
+            onAll={() => go('invoices')}
             month={label}
             facts={d.facts}
             rows={rows}

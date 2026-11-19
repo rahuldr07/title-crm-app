@@ -1,38 +1,12 @@
-import { useEffect, useRef, type ReactNode, type SyntheticEvent } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { Empty } from '@/shared/ui/Banner'
 import { Card } from '@/shared/ui/Card'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { List, ListItem } from '@/shared/ui/List'
+import { Held } from '@/shared/ui/Held'
+import { LinkButton } from '@/shared/ui/Button'
 import { Steps } from '@/shared/ui/Steps'
 import { billingSteps, monthAfter, STEP_COPY, stepText, type BillingFacts, type BillStep } from './billingSteps'
-
-const HOLD = 700
-
-const pressable = (e: SyntheticEvent) => (e.target as Element).closest('button, a')
-
-export function Held({ children, onPress }: { children: ReactNode; onPress?: (at: Element) => void }) {
-  const pressed = useRef(-Infinity)
-  const held = (e: SyntheticEvent) => {
-    if (!pressable(e) || e.timeStamp - pressed.current >= HOLD) return false
-    e.preventDefault()
-    e.stopPropagation()
-    return true
-  }
-  return (
-    <div
-      className="contents"
-      onPointerDownCapture={held}
-      onClickCapture={(e) => {
-        const hit = pressable(e)
-        if (held(e) || !hit || hit.hasAttribute('aria-haspopup')) return
-        pressed.current = e.timeStamp
-        onPress?.(hit)
-      }}
-    >
-      {children}
-    </div>
-  )
-}
 
 export interface BillRow { key: string; title: ReactNode; detail: ReactNode; amount: string; action?: ReactNode }
 
@@ -57,7 +31,7 @@ const Rows = ({ rows }: { rows: BillRow[] }) => (
   </List>
 )
 
-export function BillingMonth({ month, facts, rows, blocked, figures }: { month: string; facts: BillingFacts; rows: Record<BillStep, BillRow[]>; blocked: BillRow[]; figures: Figure[] }) {
+export function BillingMonth({ month, facts, rows, blocked, figures, onAll }: { month: string; onAll: () => void; facts: BillingFacts; rows: Record<BillStep, BillRow[]>; blocked: BillRow[]; figures: Figure[] }) {
   const steps = billingSteps(facts)
   const next = monthAfter(month)
   const last = useRef<HTMLElement | null>(null)
@@ -66,13 +40,14 @@ export function BillingMonth({ month, facts, rows, blocked, figures }: { month: 
     const li = last.current
     last.current = null
     if (!li) return
-    const t = window.setTimeout(() => {
-      if (li.isConnected && document.activeElement === document.body) li.focus({ preventScroll: true })
-    }, 0)
-    return () => window.clearTimeout(t)
+    const fallen = () => document.activeElement === document.body || document.activeElement?.tagName === 'MAIN'
+    const ts = [0, 150, 400].map((ms) => window.setTimeout(() => {
+      if (li.isConnected && fallen()) li.focus({ preventScroll: true })
+    }, ms))
+    return () => ts.forEach((t) => window.clearTimeout(t))
   }, [shape])
   const press = (at: Element) => {
-    last.current = at.closest('li')
+    last.current = at.closest('ol > li')
   }
   return (
     <div className="flex flex-col gap-6">
@@ -89,7 +64,18 @@ export function BillingMonth({ month, facts, rows, blocked, figures }: { month: 
             state: s.state,
             title: STEP_COPY[s.id].title,
             ...(s.count ? { tag: `${s.count} ${STEP_COPY[s.id].tag}` } : {}),
-            text: stepText(s.id, s.state, s.count, month),
+            text:
+              s.state === 'todo' && s.count ? (
+                <>
+                  Comes after the step above. To work these now, open{' '}
+                  <LinkButton className="pointer-coarse:min-h-11 max-sm:min-h-11" onClick={onAll}>
+                    All invoices
+                  </LinkButton>
+                  .
+                </>
+              ) : (
+                stepText(s.id, s.state, month)
+              ),
             body: (
               <Held onPress={press}>
                 {rows[s.id].length ? <Rows rows={rows[s.id]} /> : null}

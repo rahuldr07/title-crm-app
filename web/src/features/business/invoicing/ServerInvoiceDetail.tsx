@@ -19,9 +19,9 @@ import { Note } from '@/shared/ui/Layout'
 import { NotFoundRecord } from '@/shared/ui/NotFoundRecord'
 import { PageHead } from '@/shared/ui/PageHead'
 import { useUi } from '@/shared/ui/UiProvider'
-import { Held } from './BillingSteps'
+import { Held } from '@/shared/ui/Held'
 import { plural, serverMonthLabel } from './billingSteps'
-import { InvoiceBody } from './InvoiceSheet'
+import { InvoiceBody, Mono } from './InvoiceSheet'
 import { invoiceActions, invoiceNote, invoiceTrack, STATE_LABEL, type InvoiceState, type InvoiceWays } from './invoiceView'
 import { CreditForm, IssueForm, PayForm } from './ServerInvoiceForms'
 import { day } from './ServerInvoices'
@@ -86,21 +86,22 @@ export function ServerInvoicePage({ id }: { id: string }) {
     toast({ title: out.name, rec: 'Export', text: plural(i.lines.length, 'line') })
   }
   const feed: FeedEntry[] = [
-    ...(i.voided_at ? [{ id: 'void', who: null, text: 'voided the draft', ...(i.void_note ? { quote: i.void_note } : {}), when: `${day(i.voided_at.slice(0, 10))} ET` }] : []),
-    ...i.credit_notes.map((c) => ({ id: c.id, who: null, text: `added credit note ${c.number} for ${usd(c.amount)}`, quote: c.reason_note, when: `${day(c.issued_on)} ET` })),
-    ...i.payments.map((p) => ({ id: p.id, who: null, text: `recorded a payment of ${usd(p.amount)} by ${METHOD_LABEL[p.method]}${p.reference ? ` · ${p.reference}` : ''}`, when: `${day(p.received_on)} ET` })),
-    ...(i.issued_on ? [{ id: 'issued', who: null, text: `issued it for ${usd(i.total)}`, when: `${day(i.issued_on)} ET` }] : []),
+    ...(i.voided_at ? [{ id: 'void', who: '', text: 'Draft voided', ...(i.void_note ? { quote: i.void_note } : {}), when: `${day(i.voided_at.slice(0, 10))} ET` }] : []),
+    ...i.credit_notes.map((c) => ({ id: c.id, who: '', text: <>Credit note {c.number} for <Mono>{usd(c.amount)}</Mono></>, quote: c.reason_note, when: `${day(c.issued_on)} ET` })),
+    ...i.payments.map((p) => ({ id: p.id, who: '', text: <>Payment of <Mono>{usd(p.amount)}</Mono> by {METHOD_LABEL[p.method]}{p.reference ? ` · ${p.reference}` : ''}</>, when: `${day(p.received_on)} ET` })),
+    ...(i.issued_on ? [{ id: 'issued', who: '', text: <>Issued for <Mono>{usd(i.total)}</Mono></>, when: `${day(i.issued_on)} ET` }] : []),
   ]
   const owed = toCents(i.outstanding) > 0n && toCents(i.outstanding) < toCents(i.total) && state !== 'draft' && state !== 'void'
 
   return (
-    <>
+    <div className="contents print:[main:has(&)>nav]:hidden">
+      <div className="contents print:hidden">
       <PageHead
         parent={{ to: '/billing', label: 'Billing', ...(i.month ? { search: { m: i.month } } : {}) }}
         title={state === 'draft' ? `Draft invoice for ${i.client_code}` : state === 'void' ? `Void draft for ${i.client_code}` : `Invoice ${i.number ?? ''}`}
         sub={
           <>
-            <Chip kind={kind}>{label}</Chip> {i.client_name} · {month} · {orders} · {usd(i.total)}
+            <Chip kind={kind}>{label}</Chip> {i.client_name} · {month} · {orders} · <Mono>{usd(i.total)}</Mono>
           </>
         }
         actions={
@@ -123,6 +124,7 @@ export function ServerInvoicePage({ id }: { id: string }) {
         )}
       />
       <Fault text={fault} />
+      </div>
       <InvoiceBody
         state={state}
         track={invoiceTrack(state, ways).map((s) => (s.state === 'now' && state === 'part' ? { ...s, meta: `${usd(i.paid)} in so far` } : s))}
@@ -146,6 +148,6 @@ export function ServerInvoicePage({ id }: { id: string }) {
         ]}
         feed={feed}
       />
-    </>
+    </div>
   )
 }

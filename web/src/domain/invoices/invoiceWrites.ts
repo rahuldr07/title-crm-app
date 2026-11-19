@@ -35,18 +35,24 @@ function draftProblem({ cl, issued }: InvoiceDraft, all: Invoice[]): string | nu
   return null
 }
 
+export function issueProblem(draft: InvoiceDraft, all: Invoice[] = invoicesNow()): string | null {
+  const problem = draftProblem(draft, all)
+  if (problem) return problem
+  const { orders, amt } = draftOn(draft.cl, draft.issued, all)
+  if (!orders.length) return `${draft.cl} has no delivered orders waiting for an invoice up to ${fmtDate(draft.issued)}.`
+  return amt > 0 ? null : 'An invoice has to be above zero.'
+}
+
 export function issueInvoice(actor: Actor, draft: InvoiceDraft): Saved {
   const refused = refusal(actor, INVOICE_CAPABILITY, 'Issuing an invoice')
   if (refused) return { id: null, refused }
   const client = currentClients().find((c) => c.n === draft.cl)
   if (!client) return { id: null, refused: 'Choose the client to bill.' }
   const all = invoicesNow()
-  const problem = draftProblem(draft, all)
+  const problem = issueProblem(draft, all)
   if (problem) return { id: null, refused: problem }
   const { issued } = draft
   const { orders, lines, amt } = draftOn(client.n, issued, all)
-  if (!orders.length) return { id: null, refused: `${client.n} has no delivered orders waiting for an invoice up to ${fmtDate(issued)}.` }
-  if (!(amt > 0)) return { id: null, refused: 'An invoice has to be above zero.' }
   const id = nextId(`INV-${iso(issued).slice(0, 7)}`, all.map((i) => i.id), 2)
   const invoice: Invoice = {
     id,

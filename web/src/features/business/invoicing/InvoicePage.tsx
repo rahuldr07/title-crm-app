@@ -7,7 +7,7 @@ import { useClients } from '@/domain/company/clients'
 import { useInvoiceBook } from '@/domain/invoices/invoiceBook'
 import { useInvoiceStore } from '@/domain/invoices/invoiceStore'
 import { balance, draftOn, dueOn, invoicesNow } from '@/domain/invoices/invoices'
-import { issueInvoice } from '@/domain/invoices/invoiceWrites'
+import { issueInvoice, issueProblem } from '@/domain/invoices/invoiceWrites'
 import { useInvoiceActions } from '@/shared/editors/invoices/useInvoiceActions'
 import { useGo } from '@/shared/hooks/useGo'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
@@ -21,9 +21,9 @@ import { RequireCap } from '@/shared/ui/RequireCap'
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { useUi } from '@/shared/ui/UiProvider'
 import type { FeedEntry } from '@/shared/ui/ActivityFeed'
-import { Held } from './BillingSteps'
+import { Held } from '@/shared/ui/Held'
 import { billDay, plural } from './billingSteps'
-import { InvoiceBody, type SheetLine } from './InvoiceSheet'
+import { InvoiceBody, Mono, type SheetLine } from './InvoiceSheet'
 import { invoiceActions, invoiceNote, invoiceTrack, seedState, STATE_LABEL, type InvoiceState, type InvoiceWays } from './invoiceView'
 import { ServerInvoicePage } from './ServerInvoiceDetail'
 
@@ -55,7 +55,9 @@ function SeedInvoice({ id, client, month }: { id: string; client: Client; month:
   const orders = i ? i.orders : draft.orders.length
   const lines: SheetLine[] = i ? (i.lines ? sheetLines(i.lines) : [{ key: 'all', name: `${plural(i.orders, 'order')} for ${i.m}`, qty: i.orders, unit: '—', amount: money(i.amt) }]) : sheetLines(draft.lines)
   const owed = i ? balance(i) : 0
-  const { primary, more } = invoiceActions(state, WAYS)
+  const problem = !i && day ? issueProblem({ cl: client.n, issued: day }, all) : null
+  const { primary: next, more } = invoiceActions(state, WAYS)
+  const primary = problem ? null : next
   const [label, kind] = i?.st === 'overdue' ? (['Past due', 'd'] as const) : STATE_LABEL[state]
 
   const issue = () => {
@@ -76,22 +78,23 @@ function SeedInvoice({ id, client, month }: { id: string; client: Client; month:
     ? [
         ...payments
           .filter((p) => p.inv === i.id)
-          .map((p, n) => ({ id: `p${n}`, who: null, text: `recorded a payment of ${money(p.amt)}${p.ref ? ` · ${p.ref}` : ''}`, when: `${fmtDate(p.on)} ${TZ}` }))
+          .map((p, n) => ({ id: `p${n}`, who: '', text: <>Payment of <Mono>{money(p.amt)}</Mono> recorded{p.ref ? ` · ${p.ref}` : ''}</>, when: `${fmtDate(p.on)} ${TZ}` }))
           .reverse(),
-        ...(paidEarlier > 0 ? [{ id: 'early', who: null, text: `recorded ${money(paidEarlier)} paid before this register`, when: `${fmtDate(i.issued)} ${TZ}` }] : []),
-        ...(i.sent ? [{ id: 'sent', who: null, text: 'marked it sent', when: `${fmtDate(i.sent)} ${TZ}` }] : []),
-        { id: 'issued', who: null, text: `issued it for ${money(i.amt)}`, when: `${fmtDate(i.issued)} ${TZ}` },
+        ...(paidEarlier > 0 ? [{ id: 'early', who: '', text: <><Mono>{money(paidEarlier)}</Mono> paid before payments were kept one by one</>, when: `by ${fmtDate(i.issued)} ${TZ}` }] : []),
+        ...(i.sent ? [{ id: 'sent', who: '', text: 'Sent to the client', when: `${fmtDate(i.sent)} ${TZ}` }] : []),
+        { id: 'issued', who: '', text: <>Issued for <Mono>{money(i.amt)}</Mono></>, when: `${fmtDate(i.issued)} ${TZ}` },
       ]
     : []
 
   return (
-    <>
+    <div className="contents print:[main:has(&)>nav]:hidden">
+      <div className="contents print:hidden">
       <PageHead
         parent={{ to: '/billing', label: 'Billing', search: { m: i?.m ?? month } }}
         title={i ? `Invoice ${i.id}` : `Draft invoice for ${client.n}`}
         sub={
           <>
-            <Chip kind={kind}>{label}</Chip> {client.n} · {i?.m ?? month} · {plural(orders, 'order')} · {money(amt)}
+            <Chip kind={kind}>{label}</Chip> {client.n} · {i?.m ?? month} · {plural(orders, 'order')} · <Mono>{money(amt)}</Mono>
           </>
         }
         actions={
@@ -105,7 +108,8 @@ function SeedInvoice({ id, client, month }: { id: string; client: Client; month:
         }
         more={more.flatMap((m) => (m === 'csv' ? [{ label: 'Download as CSV', onSelect: csv }] : m === 'client' ? [{ label: `Open ${client.n}`, onSelect: openClient }] : []))}
       />
-      <Fault text={fault} />
+      <Fault text={fault ?? problem} />
+      </div>
       <InvoiceBody
         state={state}
         track={invoiceTrack(state, WAYS).map((s) => (s.state === 'now' && state === 'part' && i ? { ...s, meta: `${money(i.paid)} in so far` } : s))}
@@ -114,7 +118,7 @@ function SeedInvoice({ id, client, month }: { id: string; client: Client; month:
           company: tenant.name,
           number: i?.id ?? null,
           billTo: client.n,
-          period: `Orders sent up to ${fmtDate(i?.issued ?? day ?? new Date(NaN))}`,
+          period: `Orders sent up to ${fmtDate(i?.issued ?? day ?? new Date(NaN))} ${TZ}`,
           dates: i ? `${fmtDate(i.issued)} · ${fmtDate(dueOn(i, client.terms))}` : `Not issued · ${client.terms}`,
           lines,
           total: money(amt),
@@ -128,7 +132,7 @@ function SeedInvoice({ id, client, month }: { id: string; client: Client; month:
         ]}
         feed={feed}
       />
-    </>
+    </div>
   )
 }
 

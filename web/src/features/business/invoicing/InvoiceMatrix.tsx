@@ -51,7 +51,7 @@ export function InvoiceMatrix({
               <Th>Client · USD</Th>
               {months.map((m) => (
                 <Th key={m} num style={month === m ? { background: 'var(--accent-soft)', color: 'var(--primary)' } : undefined}>
-                  <CellButton className="min-h-6" title={month === m ? `Show every month` : `Filter to ${m}`} onClick={() => setMonth(month === m ? 'all' : m)}>
+                  <CellButton className="min-h-6 pointer-coarse:min-h-11 max-sm:min-h-11" title={month === m ? `Show every month` : `Filter to ${m}`} onClick={() => setMonth(month === m ? 'all' : m)}>
                     {m} ▾
                   </CellButton>
                 </Th>
@@ -65,7 +65,7 @@ export function InvoiceMatrix({
               return (
                 <tr key={c.n} style={client === c.n ? { background: 'var(--accent-soft)' } : undefined}>
                   <td className="align-baseline">
-                    <CellButton className="min-h-6 font-semibold" onClick={() => setClient(client === c.n ? 'all' : c.n)}>
+                    <CellButton className="min-h-6 pointer-coarse:min-h-11 max-sm:min-h-11 font-semibold" onClick={() => setClient(client === c.n ? 'all' : c.n)}>
                       {c.n}
                     </CellButton>
                   </td>
@@ -74,7 +74,7 @@ export function InvoiceMatrix({
                     return (
                       <td className="text-right align-baseline font-mono tabular-nums" key={m}>
                         <CellButton
-                          className={`min-h-6 font-mono tabular-nums ${v.amt ? (OWED[measure] ?? '') : ''}`}
+                          className={`min-h-6 pointer-coarse:min-h-11 max-sm:min-h-11 font-mono tabular-nums ${v.amt ? (OWED[measure] ?? '') : ''}`}
                           title={`${c.n}, ${m}: ${v.n} invoice${v.n === 1 ? '' : 's'}`}
                           onClick={() => {
                             setClient(c.n)
