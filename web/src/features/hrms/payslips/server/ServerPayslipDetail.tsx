@@ -1,11 +1,7 @@
 import { useParams, useSearch } from '@tanstack/react-router'
-import { useGo } from '@/shared/hooks/useGo'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { Assumption, Banner } from '@/shared/ui/Banner'
-import { Btn } from '@/shared/ui/Button'
-import { Card, Label } from '@/shared/ui/Card'
-import { DetailRow } from '@/shared/ui/DetailList'
-import { Inline, Note } from '@/shared/ui/Layout'
+import { Banner } from '@/shared/ui/Banner'
+import { Note } from '@/shared/ui/Layout'
 import { PageHead } from '@/shared/ui/PageHead'
 import { useUi } from '@/shared/ui/UiProvider'
 import { usePayrollBook } from '@/domain/payroll/payrollBook'
@@ -13,24 +9,12 @@ import { dayFacts, monthName, rupees, warningsText, whyFigures } from '@/domain/
 import { useMyPayslip, useRunPayslip } from '@/domain/payroll/usePayrollServer'
 import type { WireLine } from '@/domain/payroll/payroll.api'
 import { downloadPayslip } from '@/shared/hooks/payslipFile'
-import { DraftMark, Money, NetPay, Reasons, SPLIT, Total } from '@/features/hrms/payslips/detail/PayslipParts'
-
-const Pay = ({ label, value, tone }: { label: string; value: string; tone?: 'warn' | 'ok' }) => <Money label={label} value={rupees(value)} tone={tone} />
-
-const Sum = ({ label, value, tone }: { label: string; value: string; tone?: 'warn' | 'ok' }) => <Total label={label} value={rupees(value)} tone={tone} />
-
-const Lines = ({ list, tone }: { list: readonly WireLine[]; tone?: 'warn' | 'ok' }) => (
-  <>
-    {list.map((l, i) => (
-      <Pay key={`${l.code}-${i}`} label={l.label} value={l.amount} {...(tone ? { tone } : {})} />
-    ))}
-  </>
-)
+import { PayslipHead, PayslipSheet, type SlipView } from '@/features/hrms/payslips/detail/PayslipParts'
+import { payslipMark, payslipNote, serverSlipRun, slipState } from '@/features/hrms/payslips/payslips'
 
 export function ServerPayslipDetail() {
   const { personId } = useParams({ from: '/payslips/$personId' })
   const { m } = useSearch({ from: '/payslips/$personId' })
-  const go = useGo()
   const book = usePayrollBook()
   const { tenant } = useSession()
   const { toast } = useUi()
@@ -64,103 +48,52 @@ export function ServerPayslipDetail() {
     )
   }
 
-  const facts: [string, string][] = [['Name', p.name], ['Employee ID', p.employee_code ?? '—'], ['Department', p.departments.join(', ') || '—'], ...dayFacts(p)]
+  const slip = own ? 'published' : serverSlipRun(run?.status)
+  const note = payslipNote(slip, p.name.split(' ')[0])
   const lop = Number(p.days['lop'] ?? 0)
-  const why = whyFigures(p)
+  const lines = (list: readonly WireLine[]): [string, string][] => list.map((l) => [l.label, rupees(l.amount)])
+  const view: SlipView = {
+    company: tenant.name,
+    state: `Payslip for ${monthName(p.month)} · ${slipState(slip)}`,
+    net: rupees(p.net),
+    netWords: p.net_in_words,
+    facts: [['Name', p.name], ['Employee ID', p.employee_code ?? '—'], ['Department', p.departments.join(', ') || '—'], ...dayFacts(p)],
+    earnings: lines(p.earnings),
+    gross: rupees(p.gross),
+    lopNote: lop > 0 ? `Reduced for ${lop} unpaid day${lop === 1 ? '' : 's'}.` : undefined,
+    deductions: lines(p.deductions),
+    totalDed: rupees(p.total_deductions),
+    reimbursed: lines(p.reimbursements),
+    paidTo: 'Paid to the bank account on file',
+    paidTotal: rupees(String(Number(p.net) + Number(p.reimbursed))),
+    employer: lines(p.employer),
+    ytdLabel: `Year to date · ${p.year_to_date.months} month${p.year_to_date.months === 1 ? '' : 's'}`,
+    ytd: [
+      ['Gross earnings', rupees(p.year_to_date.gross)],
+      ['Deductions', rupees(p.year_to_date.deductions)],
+      ['Tax deducted', rupees(p.year_to_date.tds)],
+      ['Net received', rupees(p.year_to_date.net)],
+    ],
+    reasons: whyFigures(p),
+    assumption: [
+      'Tax here follows the rates on file',
+      <>
+        The server works tax out from the rate tables your company has confirmed. <b>Confirm the numbers with whoever files your returns before anyone is paid on them.</b>
+      </>,
+    ],
+  }
 
   return (
     <>
-      <PageHead
-        parent={parent}
-        title="Payslip"
-        sub={`${p.name} · ${monthName(p.month)}${p.live ? ' · live figures' : ''}`}
-        actions={
-          <>
-            <Btn onClick={() => window.print()}>Print or save as PDF</Btn>
-            <Btn variant="outline" onClick={() => toast({ title: 'Payslip saved', rec: `${p.name}, ${monthName(p.month)}`, text: downloadPayslip(p, tenant.name) })}>
-              Download CSV
-            </Btn>
-          </>
-        }
-      />
+      <PayslipHead own={own} name={p.name} month={monthName(p.month)} run={p.month} draft={slip !== 'published'} onCsv={() => toast({ title: 'Payslip saved', rec: `${p.name}, ${monthName(p.month)}`, text: downloadPayslip(p, tenant.name) })}>
+        {note}
+      </PayslipHead>
       {p.warnings.length ? (
         <Banner tone="danger" title="Worth a look">
           {warningsText(p.warnings)}
         </Banner>
       ) : null}
-
-      <Card padded className="relative max-w-235">
-        {p.live ? <DraftMark state="not approved yet" /> : null}
-        <Inline align="flex-start" justify="space-between" gap={20} wrap className="pb-4" style={{ borderBottom: '2px solid var(--foreground)' }}>
-          <div>
-            <div className="text-lg font-semibold">{tenant.name}</div>
-            <div className="tf-muted text-13">{p.live ? 'DRAFT · ' : ''}Payslip for {monthName(p.month)}</div>
-          </div>
-          <div className="text-right">
-            <div className="tf-muted text-13">Net pay</div>
-            <div className="font-mono tabular-nums whitespace-nowrap text-title font-semibold">{rupees(p.net)}</div>
-          </div>
-        </Inline>
-
-        <div className="grid mt-4 mb-1 min-[1081px]:grid-cols-2" style={{ columnGap: 'var(--space-6)' }}>
-          {facts.map(([label, v]) => (
-            <DetailRow key={label} label={label} value={<b>{v}</b>} />
-          ))}
-        </div>
-
-        <div className={`${SPLIT} mt-4.5`}>
-          <div>
-            <Label>Earnings</Label>
-            <Lines list={p.earnings} />
-            {lop > 0 ? <Note top={6}>Reduced for {lop} unpaid day{lop === 1 ? '' : 's'}.</Note> : null}
-            <Sum label="Gross earnings" value={p.gross} />
-          </div>
-          <div>
-            <Label>Deductions</Label>
-            <Lines list={p.deductions} tone="warn" />
-            <Sum label="Total deductions" value={p.total_deductions} tone="warn" />
-          </div>
-        </div>
-
-        {p.reimbursements.length ? (
-          <Card padded top={16}>
-            <Label>Reimbursed on top of salary</Label>
-            <Lines list={p.reimbursements} tone="ok" />
-            <Note top={10}>Paid back at cost and not taxed, which is why it sits outside earnings rather than inside them.</Note>
-          </Card>
-        ) : null}
-
-        <NetPay paid={run?.status === 'published'} title={`Net pay ${rupees(p.net)}`} words={p.net_in_words} />
-
-        <div className={`${SPLIT} mt-4.5`}>
-          <Card padded>
-            <Label>Paid by the company on top of your salary</Label>
-            <Lines list={p.employer} />
-            <Note top={10}>These do not come out of your pay. They are part of your cost to company.</Note>
-          </Card>
-          <Card padded>
-            <Label>Year to date — {p.year_to_date.months} month{p.year_to_date.months === 1 ? '' : 's'}</Label>
-            <Pay label="Gross earnings" value={p.year_to_date.gross} />
-            <Pay label="Deductions" value={p.year_to_date.deductions} tone="warn" />
-            <Pay label="Tax deducted" value={p.year_to_date.tds} tone="warn" />
-            <Sum label="Net received" value={p.year_to_date.net} tone="ok" />
-          </Card>
-        </div>
-
-        <div className="mt-5">
-          <Reasons rows={why} />
-        </div>
-
-        <Assumption title="Tax here follows the rates on file">
-          The server works tax out from the rate tables your company has confirmed. <b>Confirm the numbers with whoever files your returns before anyone is paid on them.</b>
-        </Assumption>
-        <Note size="label" top={14}>Computer-generated. No signature is required.</Note>
-      </Card>
-      {own ? null : (
-        <Btn variant="outline" onClick={() => go({ to: '/payroll', search: { part: 'payslips' } })}>
-          Back to payslips
-        </Btn>
-      )}
+      <PayslipSheet v={view} mark={payslipMark(slip, own)} />
     </>
   )
 }

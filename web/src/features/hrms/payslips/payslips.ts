@@ -1,4 +1,5 @@
 import { PAYMONTHS } from '@/data/hrms'
+import type { RunState } from '@/data/types'
 import type { Payslip } from '@/domain/payroll/payroll'
 import { LATEST_PAY_MONTH, type RunRecord } from '@/domain/payroll/payruns'
 
@@ -34,3 +35,23 @@ export const sumPayslips = (slips: Payslip[]): PayslipSums =>
     }),
     { gross: 0, ded: 0, net: 0, tds: 0, unpaid: 0 },
   )
+
+export type SlipRun = 'none' | 'draft' | 'approved' | 'published'
+
+export const seedSlipRun = (state: RunState): SlipRun => (state === 'paid' ? 'published' : state === 'approved' ? 'approved' : 'draft')
+
+export const serverSlipRun = (status: string | undefined): SlipRun => (status === undefined ? 'none' : status === 'published' ? 'published' : status === 'approved' ? 'approved' : 'draft')
+
+export function payslipMark(run: SlipRun, own: boolean): 'DRAFT' | undefined {
+  return run === 'published' || own ? undefined : 'DRAFT'
+}
+
+export function payslipNote(run: SlipRun, name = 'this person'): string | null {
+  if (run === 'published') return null
+  return run === 'approved'
+    ? `The run is approved but not published: nothing is paid, and ${name} cannot see this yet.`
+    : `The run is still being reviewed: figures can change, nothing is paid, and ${name} cannot see this yet.`
+}
+
+export const slipState = (run: SlipRun): string =>
+  run === 'published' ? 'approved and published' : run === 'approved' ? 'approved, not published yet' : 'not approved yet'

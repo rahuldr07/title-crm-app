@@ -7,8 +7,8 @@ import { Avatar } from '@/shared/ui/Avatar'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn, Pill } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
-import { Chip } from '@/shared/ui/Chip'
 import { Combobox } from '@/shared/ui/Combobox'
+import { Select } from '@/shared/ui/Controls'
 import { DataTable } from '@/shared/ui/DataTable'
 import { Fault } from '@/shared/ui/Fault'
 import { Field } from '@/shared/ui/Form'
@@ -21,8 +21,6 @@ import { usePayrollBook } from '@/domain/payroll/payrollBook'
 import { monthName, newestFirst, num, rupees, runStatus } from '@/domain/payroll/payroll.map'
 import { loadPayslip, useRunDetails } from '@/domain/payroll/usePayrollServer'
 import type { WireRun, WireSlipSummary } from '@/domain/payroll/payroll.api'
-import { fmtDate } from '@/shared/lib/format'
-import { dayDate, istDay } from '@/shared/lib/ist'
 import { savePayslip } from '@/shared/hooks/payslipFile'
 import { FilterBar } from '@/shared/ui/FilterBar'
 
@@ -44,9 +42,8 @@ function Download({ run, who, name, refuse }: { run: WireRun; who: WireSlipSumma
   )
 }
 
-function ThisMonth({ published, month, setMonth }: { published: WireRun[]; month: string; setMonth: (m: string) => void }) {
+function ThisMonth({ published, month }: { published: WireRun[]; month: string }) {
   const go = useGo()
-  const { openModal, closeModal } = useUi()
   const [only, setOnly] = useState<'all' | 'lop'>('all')
   const [query, setQuery] = useState('')
   const [fault, refuse] = useRefusal()
@@ -61,39 +58,8 @@ function ThisMonth({ published, month, setMonth }: { published: WireRun[]; month
   const withLop = (d?.people ?? []).filter((p) => num(p.lop_days) > 0)
   const open = (id: string) => go({ to: '/payslips/$personId', params: { personId: id }, search: { m: month } })
 
-  const credited = () =>
-    d &&
-    openModal({
-      title: `What was credited — ${monthName(month)}`,
-      body: (
-        <>
-          <Inline align={false} justify="space-between" className="py-2 px-0.5">
-            <span>Gross earnings</span>
-            <span className="font-mono tabular-nums">{rupees(d.totals.gross)}</span>
-          </Inline>
-          <Inline align={false} justify="space-between" className="py-2 px-0.5">
-            <span>Less deductions</span>
-            <span className="font-mono tabular-nums text-danger-text">−{rupees(d.totals.deductions)}</span>
-          </Inline>
-          <Inline align={false} justify="space-between" className="pt-3 pb-0 px-0.5 text-base border-t border-t-border mt-2.5">
-            <b>Credited to {d.totals.people} accounts</b>
-            <b className="font-mono tabular-nums text-success-text">{rupees(d.totals.net)}</b>
-          </Inline>
-          <Note margin="14px 0 0">The figures the run was approved on. A payslip is not recomputed when it is opened.</Note>
-        </>
-      ),
-      footer: <Btn onClick={closeModal}>Close</Btn>,
-    })
-
   return (
     <>
-      <FilterBar label="Month" facets={<>
-        {published.map((r) => (
-          <Pill key={r.id} on={month === r.month} onClick={() => setMonth(r.month)}>
-            {monthName(r.month)} <Chip kind="v">Published</Chip>
-          </Pill>
-        ))}
-      </>} />
       {!run ? (
         <Card padded>
           <Note margin={0}>No payslips are out yet. They are produced when a run is published, and showing a draft to anyone would be worse than showing nothing.</Note>
@@ -105,12 +71,6 @@ function ThisMonth({ published, month, setMonth }: { published: WireRun[]; month
         <Note top={12}>Loading {monthName(month)} from the server.</Note>
       ) : (
         <>
-          <Kpis>
-            <Kpi title="Payslips out" value={d.totals.people} detail="visible to each person" />
-            <Kpi title="Total net" value={rupees(d.totals.net)} valueTone="ok" valueSize="var(--text-page)" detail="as credited" icon="›" hint="Gross less deductions" onClick={credited} />
-            <Kpi title="With a deduction for unpaid days" value={withLop.length} valueTone={withLop.length ? 'warn' : 'ok'} tone={withLop.length ? 'warn' : undefined} detail="the ones people query" icon="›" hint="Filter the list to just these" onClick={() => setOnly('lop')} />
-            <Kpi title="Published" value={run.published_at ? fmtDate(dayDate(istDay(new Date(run.published_at)))) : '—'} valueSize="var(--text-page)" detail="open the run" icon="›" onClick={() => go({ to: '/payroll' })} />
-          </Kpis>
           <FilterBar label="Which payslips" search={{ label: 'Find a person or department', value: query, onChange: setQuery }} facets={<>
             <Pill on={only === 'all'} onClick={() => setOnly('all')}>
               Everyone
@@ -244,14 +204,14 @@ export function ServerPayslips() {
         title="Payslips"
         sub={tab === 'One person' ? `${people.find((p) => p.id === who)?.name ?? 'Nobody'} · ${published.length} published payslip${published.length === 1 ? '' : 's'}` : latest ? `${monthName(month)} · ${label.toLowerCase()}` : 'Nothing has been published yet'}
         actions={
-          <Btn variant="outline" onClick={() => go({ to: '/payroll' })}>
-            The run
-          </Btn>
+          tab === 'This month' && published.length ? (
+            <Select label="Payslip month" className="w-44" value={month} onChange={(m) => setView({ m })} options={published.map((r) => [r.month, monthName(r.month)] as const)} />
+          ) : undefined
         }
         tabs={<Tabs id="payslips" tabs={[...TABS]} value={tab} onChange={(t) => setView({ tab: t })} />}
       />
       <TabPanel id="payslips" index={TABS.indexOf(tab)}>
-        {tab === 'This month' ? <ThisMonth published={published} month={month} setMonth={(m) => setView({ m })} /> : <OnePerson published={published} people={people} who={who} onPick={(p) => setView({ p })} />}
+        {tab === 'This month' ? <ThisMonth published={published} month={month} /> : <OnePerson published={published} people={people} who={who} onPick={(p) => setView({ p })} />}
       </TabPanel>
     </>
   )

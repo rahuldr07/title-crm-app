@@ -1,10 +1,8 @@
 import { useStageName } from '@/domain/company/naming'
 import { useParams, useSearch } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
-import { Assumption } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
-import { Card, Label } from '@/shared/ui/Card'
-import { DetailRow } from '@/shared/ui/DetailList'
+import { Card } from '@/shared/ui/Card'
 import { PageHead } from '@/shared/ui/PageHead'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { PAYMONTHS } from '@/data/hrms'
@@ -16,20 +14,14 @@ import { fyOfPayMonth } from '@/domain/payroll/fiscalYear'
 import { inr, inr2 } from '@/domain/company/money'
 import { roleName } from '@/domain/auth/permissions'
 import { usePayslipDownloads } from '@/shared/hooks/usePayslipDownloads'
-import { fmtUsDate, ordinal } from '@/shared/lib/format'
-import { Inline, Note } from '@/shared/ui/Layout'
-import { DraftMark, Money, NetPay, Reasons, SPLIT, Total } from './PayslipParts'
+import { ordinal } from '@/shared/lib/format'
+import { bankProblem } from '@/shared/lib/forms'
+import { Note } from '@/shared/ui/Layout'
+import { PayslipHead, PayslipSheet, type SlipView } from './PayslipParts'
+import { payslipMark, payslipNote, seedSlipRun, slipState } from '@/features/hrms/payslips/payslips'
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { usePayrollBook } from '@/domain/payroll/payrollBook'
 import { ServerPayslipDetail } from '@/features/hrms/payslips/server/ServerPayslipDetail'
-
-const Row = ({ label, value, tone }: { label: string; value: number; tone?: 'warn' | 'ok' }) => (
-  <Money label={label} value={inr2(value)} tone={tone} />
-)
-
-const Sum = ({ label, value, tone }: { label: string; value: number; tone?: 'warn' | 'ok' }) => (
-  <Total label={label} value={inr2(value)} tone={tone} />
-)
 
 function SeedPayslipDetail() {
   const { personId } = useParams({ from: '/payslips/$personId' })
@@ -142,129 +134,53 @@ function SeedPayslipDetail() {
     },
   ]
 
-  const facts: [string, string | number][] = [
-    ['Name', person.n],
-    ['Department', person.dep.map(stageName).join(', ') || '—'],
-    ['Role', roleName(person.r)],
-    ['Days in month', s.a.days],
-    ['Working days', s.a.working],
-    ['Paid leave', s.a.paidLeave],
-    ['Unpaid days', s.a.lop],
-  ]
+  const slip = seedSlipRun(run.state)
+  const note = payslipNote(slip, person.n.split(' ')[0])
+  const reimbursed = s.reimb.reduce((a, [, v]) => a + v, 0)
+  const view: SlipView = {
+    company: tenant.name,
+    state: `Payslip for ${month} · ${slipState(slip)}${run.by && slip !== 'draft' ? `, approved by ${run.by}` : ''}`,
+    net: inr2(s.net),
+    netWords: `Rupees ${words(s.net)}`,
+    facts: [
+      ['Name', person.n],
+      ['Department', person.dep.map(stageName).join(', ') || '—'],
+      ['Role', roleName(person.r)],
+      ['Days in the month', String(s.a.days)],
+      ['Working days', String(s.a.working)],
+      ['Paid leave · unpaid days', `${s.a.paidLeave} · ${s.a.lop}`],
+    ],
+    earnings: s.earn.map(([l, v]) => [l, inr2(v)]),
+    gross: inr2(s.gross),
+    lopNote: s.unpaid ? `Basic and both allowances are paid for ${s.a.working - s.unpaid} of ${s.a.working} working days. ${s.unpaid} unpaid day${s.unpaid === 1 ? '' : 's'} at ${inr(s.perDay)} a day comes to ${inr2(s.lopAmt)} less than the full month of ${inr2(s.st.gross)}.` : undefined,
+    deductions: s.ded.map(([l, v]) => [l, inr2(v)]),
+    totalDed: inr2(s.totalDed),
+    reimbursed: s.reimb.map(([l, v]) => [l, inr2(v)]),
+    paidTo: bankProblem(person.bank) ? 'No usable bank account on record, so this is not in the bank file' : `Paid to the bank account ending ${person.bank.acct.trim().slice(-4)}${slip === 'published' ? ` on the ${ordinal(cfg.payDay)}` : ''}`,
+    paidTotal: inr2(s.net + reimbursed),
+    employer: s.employer.map(([l, v]) => [l, inr2(v)]),
+    ytdLabel: `Year to date · ${fyOfPayMonth(month)}`,
+    ytd: [
+      ['Gross earnings', inr2(y.gross)],
+      ['Deductions', inr2(y.ded)],
+      ['Tax deducted', inr2(y.tds)],
+      ['Net received', inr2(y.net)],
+    ],
+    reasons,
+    assumption: [
+      'Tax here is illustrative',
+      <>
+        The slabs are the new-regime rates and the arithmetic is right, but a real payroll takes account of declarations, other income and prior employment. <b>Confirm the numbers with whoever files your returns before anyone is paid on them.</b>
+      </>,
+    ],
+  }
 
   return (
     <>
-      <PageHead
-        parent={mine ? { to: '/me/pay', label: 'My pay' } : { to: '/payroll', search: { part: 'payslips' }, label: 'Payslips' }}
-        title={run.published ? 'Payslip' : 'Payslip (draft)'}
-        sub={`${person.n} · ${month}`}
-        actions={
-          <>
-            <Btn onClick={() => window.print()}>Print or save as PDF</Btn>
-            <Btn variant="outline" onClick={() => download.payslip(person, month)}>
-              Download CSV
-            </Btn>
-          </>
-        }
-      />
-
-      <Card padded className="relative max-w-235">
-        {run.published ? null : <DraftMark state={runStateOf(run.state)[0].toLowerCase()} />}
-        <Inline align="flex-start" justify="space-between" gap={20} wrap className="pb-4" style={{ borderBottom: '2px solid var(--foreground)' }}>
-          <div>
-            <div className="text-lg font-semibold">{tenant.name}</div>
-            <div className="tf-muted text-13">
-              {run.published ? '' : 'DRAFT · '}Payslip for {month}
-              {run.at ? ` · approved ${fmtUsDate(run.at)}` : ''}
-            </div>
-          </div>
-          <div className="text-right">
-            <div className="tf-muted text-13">Net pay</div>
-            <div className="font-mono tabular-nums whitespace-nowrap text-title font-semibold">{inr2(s.net)}</div>
-          </div>
-        </Inline>
-
-        <div className="grid mt-4 mb-1 min-[1081px]:grid-cols-2" style={{ columnGap: 'var(--space-6)' }}>
-          {facts.map(([label, v]) => (
-            <DetailRow key={label} label={label} value={<b>{String(v)}</b>} />
-          ))}
-        </div>
-
-        <div className={`${SPLIT} mt-4.5`}>
-          <div>
-            <Label>Earnings</Label>
-            {s.earn.map(([label, v]) => (
-              <Row key={label} label={label} value={v} />
-            ))}
-            {s.unpaid ? (
-              <p className="py-2 text-13 text-warning-text">
-                Basic and both allowances are paid for {s.a.working - s.unpaid} of {s.a.working} working days. {s.unpaid} unpaid day
-                {s.unpaid === 1 ? '' : 's'} at {inr(s.perDay)} a day comes to {inr2(s.lopAmt)} less than the full month of {inr2(s.st.gross)}.
-              </p>
-            ) : null}
-            <Sum label="Gross earnings" value={s.gross} />
-          </div>
-          <div>
-            <Label>Deductions</Label>
-            {s.ded.map(([label, v]) => (
-              <Row key={label} label={label} value={v} tone="warn" />
-            ))}
-            <Sum label="Total deductions" value={s.totalDed} tone="warn" />
-          </div>
-        </div>
-
-        {s.reimb.length ? (
-          <Card padded top={16}>
-            <Label>Reimbursed on top of salary</Label>
-            {s.reimb.map(([label, v]) => (
-              <Row key={label} label={label} value={v} tone="ok" />
-            ))}
-            <Note top={10}>
-              Paid back at cost and not taxed, which is why it sits outside earnings rather than inside
-              them.
-            </Note>
-          </Card>
-        ) : null}
-
-        <NetPay
-          paid={!!run.published}
-          title={`Net pay ${inr2(s.net)}`}
-          words={`Rupees ${words(s.net)} · ${run.published ? `credited to the account on file on the ${ordinal(cfg.payDay)}` : 'not paid: the run is not approved and published yet'}`}
-        />
-
-        <div className={`${SPLIT} mt-4.5`}>
-          <Card padded>
-            <Label>Paid by the company on top of your salary</Label>
-            {s.employer.map(([label, v]) => (
-              <Row key={label} label={label} value={v} />
-            ))}
-            <Note top={10}>
-              Not from your pay; part of your cost to company.
-            </Note>
-          </Card>
-          <Card padded>
-            <Label>Year to date — {fyOfPayMonth(month)}</Label>
-            <Row label="Gross earnings" value={y.gross} />
-            <Row label="Deductions" value={y.ded} tone="warn" />
-            <Row label="Tax deducted" value={y.tds} tone="warn" />
-            <Sum label="Net received" value={y.net} tone="ok" />
-          </Card>
-        </div>
-
-        <div className="mt-5">
-          <Reasons rows={reasons} />
-        </div>
-
-        <Assumption title="Tax here is illustrative">
-          The slabs are the new-regime rates and the arithmetic is right, but a real payroll takes
-          account of declarations, other income and prior employment.{' '}
-          <b>Confirm the numbers with whoever files your returns before anyone is paid on them.</b>
-        </Assumption>
-
-        <Note size="label" top={14}>
-          Computer-generated. No signature is required.
-        </Note>
-      </Card>
+      <PayslipHead own={mine} name={person.n} month={month} run={month} draft={slip !== 'published'} onCsv={() => download.payslip(person, month)}>
+        {note}
+      </PayslipHead>
+      <PayslipSheet v={view} mark={payslipMark(slip, mine)} />
     </>
   )
 }

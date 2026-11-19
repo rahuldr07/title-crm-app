@@ -1,153 +1,37 @@
 import { useStageName } from '@/domain/company/naming'
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
 import { Avatar } from '@/shared/ui/Avatar'
-import { Btn, Pill } from '@/shared/ui/Button'
-import { Card } from '@/shared/ui/Card'
-import { Kpi, Kpis } from '@/shared/ui/Kpi'
-import { List, ListItem } from '@/shared/ui/List'
-import { focusElement } from '@/shared/ui/focus'
-import { useUi } from '@/shared/ui/UiProvider'
-import { runStateOf, useRuns } from '@/domain/payroll/payruns'
+import { Pill } from '@/shared/ui/Button'
+import { Banner } from '@/shared/ui/Banner'
+import { runIn, useRuns } from '@/domain/payroll/payruns'
 import type { PayTotals } from '@/domain/payroll/payroll'
 import { inr } from '@/domain/company/money'
-import { filterPayslips } from '@/features/hrms/payslips/payslips'
+import { filterPayslips, payslipNote, seedSlipRun } from '@/features/hrms/payslips/payslips'
 import { DataTable } from '@/shared/ui/DataTable'
-import { fmtUsDate } from '@/shared/lib/format'
-import { Inline, Note } from '@/shared/ui/Layout'
+import { Inline } from '@/shared/ui/Layout'
 import { FilterBar } from '@/shared/ui/FilterBar'
-import { PayMonthStrip } from '@/shared/editors/PayMonthStrip'
 
-export function ThisMonthTab({
-  month,
-  setMonth,
-  totals,
-}: {
-  month: string
-  setMonth: (m: string) => void
-  totals: PayTotals
-}) {
+export function ThisMonthTab({ month, totals }: { month: string; totals: PayTotals }) {
   const navigate = useGo()
   const stageName = useStageName()
   const runs = useRuns()
-  const { openModal, closeModal } = useUi()
   const [only, setOnly] = useState<'all' | 'lop'>('all')
   const [query, setQuery] = useState('')
-  const list = useRef<HTMLDivElement>(null)
-
-  const run = runs[month]
+  const note = payslipNote(seedSlipRun(runIn(runs, month).state), 'the people on it')
 
   const openPayslip = (personId: string) =>
     navigate({ to: '/payslips/$personId', params: { personId }, search: { m: month } })
 
   const rows = useMemo(() => filterPayslips(totals.list, only, query), [totals.list, only, query])
 
-  const focusList = () => focusElement(list.current)
-
-  const showCredited = () =>
-    openModal({
-      title: `What was credited — ${month}`,
-      body: (
-        <>
-          <List>
-            <ListItem
-              title="Gross earnings"
-              detail="before anything is taken off"
-              right={<span className="font-mono tabular-nums">{inr(totals.gross)}</span>}
-            />
-            <ListItem
-              title="Less deductions"
-              detail="PF, PT, ESI and tax"
-              right={<span className="font-mono tabular-nums text-danger-text">−{inr(totals.ded)}</span>}
-            />
-          </List>
-          <Inline align={false} justify="space-between" className="pt-3 pb-0 px-0.5 text-base border-t border-t-border mt-2.5">
-            <b>Credited to {totals.list.length} accounts</b>
-            <b className="font-mono tabular-nums text-success-text">{inr(totals.net)}</b>
-          </Inline>
-          <Note margin="14px 0 0">
-            Figures the register was approved on; not recomputed on opening.
-          </Note>
-        </>
-      ),
-      footer: (
-        <>
-          <Btn
-            variant="outline"
-            onClick={() => {
-              closeModal()
-              navigate({ to: '/payroll' })
-            }}
-          >
-            The run
-          </Btn>
-          <Btn onClick={closeModal}>Close</Btn>
-        </>
-      ),
-    })
-
   return (
     <>
-      <PayMonthStrip month={month} onChange={setMonth} />
-
-      {!run?.published ? (
-        <Card padded>
-          <Note margin={0}>
-            {month} is <b>{runStateOf(run?.state ?? 'draft')[0].toLowerCase()}</b>. Payslips are
-            produced when the run is published — until then there is nothing to show, and showing a
-            draft to anyone would be worse than showing nothing.
-          </Note>
-          <div className="mt-3.5">
-            <Btn onClick={() => navigate({ to: '/payroll', search: { m: month } })}>Open the run</Btn>
-          </div>
-        </Card>
-      ) : (
-        <>
-          <Kpis style={{ marginBottom: 16 }}>
-            <Kpi
-              title="Payslips out"
-              value={totals.list.length}
-              detail="visible to each person"
-              hint="Show everyone, filters cleared"
-              onClick={() => {
-                setOnly('all')
-                setQuery('')
-                focusList()
-              }}
-            />
-            <Kpi
-              title="Total net"
-              value={inr(totals.net)}
-              valueTone="ok"
-              valueSize="var(--text-page)"
-              detail="as credited"
-              icon="›"
-              hint="Gross less deductions"
-              onClick={showCredited}
-            />
-            <Kpi
-              title="With a deduction for unpaid days"
-              value={totals.lop.length}
-              valueTone={totals.lop.length ? 'warn' : 'ok'}
-              tone={totals.lop.length ? 'warn' : undefined}
-              detail="the ones people query"
-              icon="›"
-              hint="Filter the list to just these"
-              onClick={() => {
-                setOnly('lop')
-                focusList()
-              }}
-            />
-            <Kpi
-              title="Approved by"
-              value={(run.by ?? '—').split(' ')[0]}
-              valueSize="var(--text-page)"
-              detail={run.at ? `${fmtUsDate(run.at)} · open the run` : 'open the run'}
-              hint="Open the run it was approved on"
-              onClick={() => navigate({ to: '/payroll', search: { m: month } })}
-            />
-          </Kpis>
-
+      {note ? (
+        <Banner tone="warning" title={`${month} payslips are drafts`}>
+          {note}
+        </Banner>
+      ) : null}
           <FilterBar label="Which payslips" search={{ label: 'Find a person or department', value: query, onChange: setQuery }} facets={<>
             <Pill on={only === 'all'} onClick={() => setOnly('all')}>
               Everyone
@@ -157,7 +41,7 @@ export function ThisMonthTab({
             </Pill>
           </>} />
 
-          <div ref={list}>
+          <div>
             <DataTable
               noun="payslips"
               min={730}
@@ -201,9 +85,6 @@ export function ThisMonthTab({
               }
             />
           </div>
-
-        </>
-      )}
     </>
   )
 }

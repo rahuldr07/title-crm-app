@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useSearch } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
 import { Btn } from '@/shared/ui/Button'
+import { Select } from '@/shared/ui/Controls'
 import { Card } from '@/shared/ui/Card'
 import { PageHead } from '@/shared/ui/PageHead'
 import { TabPanel, Tabs } from '@/shared/ui/Tabs'
@@ -84,26 +85,20 @@ function Payslips() {
         title="Payslips"
         sub={sub}
         actions={
-          <>
-            <Btn variant="outline" onClick={() => navigate({ to: '/payroll' })}>
-              The run
-            </Btn>
-            {tab === 'This month' && run?.published ? (
+          tab === 'This month' ? (
+            <>
+              <Select label="Payslip month" className="w-44" value={month} onChange={(m) => setView({ m })} options={PAYMONTHS.map((m) => [m, m] as const)} />
               <Btn variant="outline" onClick={() => download.register(month, totals.list)}>
                 Export all
               </Btn>
-            ) : null}
-          </>
+            </>
+          ) : undefined
         }
         tabs={<Tabs id="payslips" tabs={[...TABS]} value={tab} onChange={(t) => setView({ tab: t })} />}
       />
 
       <TabPanel id="payslips" index={TABS.indexOf(tab)}>
-        {tab === 'This month' ? (
-          <ThisMonthTab month={month} setMonth={(m) => setView({ m })} totals={totals} />
-        ) : (
-          <OnePersonTab who={who} people={people} onPick={(p) => setView({ p })} />
-        )}
+        {tab === 'This month' ? <ThisMonthTab month={month} totals={totals} /> : <OnePersonTab who={who} people={people} onPick={(p) => setView({ p })} />}
       </TabPanel>
     </>
   )

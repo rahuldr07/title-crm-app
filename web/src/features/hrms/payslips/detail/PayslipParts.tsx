@@ -1,69 +1,137 @@
 import type { ReactNode } from 'react'
-import { DetailRow } from '@/shared/ui/DetailList'
+import { useGo } from '@/shared/hooks/useGo'
+import { Assumption, Banner } from '@/shared/ui/Banner'
+import { Btn } from '@/shared/ui/Button'
+import { Card, CardBody, CardHead, Label } from '@/shared/ui/Card'
+import { DetailRow, KeyValues } from '@/shared/ui/DetailList'
+import { Note } from '@/shared/ui/Layout'
 import { List, ListItem } from '@/shared/ui/List'
-import { Inline } from '@/shared/ui/Layout'
-import { Label } from '@/shared/ui/Card'
-import { Banner } from '@/shared/ui/Banner'
+import { PageHead } from '@/shared/ui/PageHead'
+import { Paper, PaperHead } from '@/shared/ui/Paper'
 
-export const SPLIT = 'grid items-start gap-5 min-[1081px]:grid-cols-2'
+type Line = [label: string, amount: string]
 
-type Tone = 'warn' | 'ok'
-
-const FIGURE = 'font-mono tabular-nums whitespace-nowrap'
-
-const toneClass = (tone: Tone | undefined) => (tone ? `text-${tone}` : '')
-
-export function Money({ label, value, tone }: { label: string; value: string; tone?: Tone | undefined }) {
-  return <DetailRow label={label} value={<b className={`${FIGURE} ${toneClass(tone)}`}>{value}</b>} />
+export interface SlipView {
+  company: string
+  state: string
+  net: string
+  netWords: string
+  facts: [string, string][]
+  earnings: Line[]
+  gross: string
+  lopNote?: string | undefined
+  deductions: Line[]
+  totalDed: string
+  reimbursed: Line[]
+  paidTo: string
+  paidTotal: string
+  employer: Line[]
+  ytdLabel: string
+  ytd: Line[]
+  reasons: { head: string; detail: string }[]
+  assumption: [title: string, text: ReactNode]
 }
 
-export function Total({ label, value, tone }: { label: string; value: string; tone?: Tone | undefined }) {
-  return (
-    <Inline align={false} justify="space-between" className="pt-3 pb-0 px-0 text-base">
-      <b>{label}</b>
-      <b className={`${FIGURE} ${toneClass(tone)}`}>{value}</b>
-    </Inline>
-  )
-}
+const Amount = ({ children, strong }: { children: string; strong?: boolean }) => (strong ? <b className="font-mono tabular-nums whitespace-nowrap">{children}</b> : <span className="font-mono tabular-nums whitespace-nowrap">{children}</span>)
 
-export function NetPay({ title, words, paid }: { title: string; words: ReactNode; paid: boolean }) {
+function Lines({ title, rows, total }: { title: string; rows: Line[]; total?: Line }) {
   return (
-    <div className={`mt-4.5 rounded-ctl px-4 py-3.5 ${paid ? 'bg-success-soft' : 'bg-surface3'}`}>
-      <Inline gap={12} align="flex-start">
-        <span className={`text-base ${paid ? 'text-success-text' : ''}`} aria-hidden="true">{paid ? '✓' : '○'}</span>
-        <div>
-          <b className="text-base">{title}</b>
-          <div className="text-13">{words}</div>
-        </div>
-      </Inline>
+    <div className="min-w-0">
+      <Label>{title}</Label>
+      {rows.map(([label, v], i) => (
+        <DetailRow key={`${label}-${i}`} label={label} value={<Amount>{v}</Amount>} />
+      ))}
+      {total ? <DetailRow label={<b>{total[0]}</b>} value={<Amount strong>{total[1]}</Amount>} last /> : null}
     </div>
   )
 }
 
-export function Reasons({ rows }: { rows: { head: string; detail: string }[] }) {
+export function PayslipSheet({ v, mark }: { v: SlipView; mark: 'DRAFT' | undefined }) {
   return (
-    <>
-      <Label>How these figures were arrived at</Label>
-      <List bare>
-        {rows.map((w) => (
-          <ListItem key={w.head} title={w.head} detail={w.detail} />
-        ))}
-      </List>
-    </>
+    <div className="max-w-215">
+      <Paper {...(mark ? { mark } : {})}>
+        <PaperHead
+          aside={
+            <>
+              <span className="text-13">Net pay</span>
+              <p className="text-title tabular-nums">{v.net}</p>
+            </>
+          }
+        >
+          <h2 className="tf-heading">{v.company}</h2>
+          <p className="text-13">{v.state}</p>
+        </PaperHead>
+        <KeyValues rows={v.facts} />
+        <div className="@container">
+          <div className="grid gap-6 @xl:grid-cols-2">
+            <Lines title="Earnings" rows={v.earnings} total={['Gross earnings', v.gross]} />
+            <Lines title="Deductions" rows={v.deductions} total={['Deductions', v.totalDed]} />
+          </div>
+          {v.lopNote ? <Note top={8}>{v.lopNote}</Note> : null}
+        </div>
+        <Card outline padded>
+          <DetailRow label={<b>Net pay</b>} value={<Amount strong>{v.net}</Amount>} />
+          <Note margin={0}>{v.netWords}</Note>
+          {v.reimbursed.map(([label, amt], i) => (
+            <DetailRow key={`${label}-${i}`} label={`Reimbursed on top of salary: ${label}`} value={<Amount>{amt}</Amount>} />
+          ))}
+          <DetailRow label={<b>{v.paidTo}</b>} value={<Amount strong>{v.paidTotal}</Amount>} last />
+        </Card>
+        <div className="@container">
+          <div className="grid gap-6 @xl:grid-cols-2">
+            <Lines title="Paid by the company on top of your salary" rows={v.employer} />
+            <Lines title={v.ytdLabel} rows={v.ytd} />
+          </div>
+        </div>
+        <Card collapsible defaultOpen={false} outline>
+          <CardHead title="How these figures were arrived at" />
+          <CardBody>
+            <List bare>
+              {v.reasons.map((w) => (
+                <ListItem key={w.head} title={w.head} detail={w.detail} />
+              ))}
+            </List>
+          </CardBody>
+        </Card>
+        <Assumption title={v.assumption[0]}>{v.assumption[1]}</Assumption>
+        <Note size="label" margin={0}>
+          Computer-generated. No signature is required.
+        </Note>
+      </Paper>
+    </div>
   )
 }
 
-export function DraftMark({ state }: { state: string }) {
+export function PayslipHead({ own, name, month, run, draft, onCsv, children }: { own: boolean; name: string; month: string; run: string; draft: boolean; onCsv: () => void; children?: ReactNode }) {
+  const go = useGo()
   return (
     <>
-      <svg aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 h-full w-full" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid meet">
-        <text x="200" y="170" textAnchor="middle" transform="rotate(-28 200 150)" fill="var(--warning-text)" fillOpacity="0.12" fontSize="110" fontWeight="800">
-          DRAFT
-        </text>
-      </svg>
-      <Banner tone="warning" title="DRAFT — not final">
-        Run is {state}: figures can change, nothing paid, not visible to the person yet.
-      </Banner>
+      <PageHead
+        parent={own ? { to: '/me/pay', label: 'My pay' } : { to: '/payroll', search: { m: run }, label: 'Payroll' }}
+        title={draft ? 'Payslip (draft)' : 'Payslip'}
+        sub={`${name} · ${month}`}
+        actions={
+          <>
+            <Btn variant="outline" onClick={onCsv}>
+              CSV
+            </Btn>
+            <Btn onClick={() => window.print()}>Print or save as PDF</Btn>
+          </>
+        }
+      />
+      {children ? (
+        <Banner
+          tone="warning"
+          title="Draft, not final"
+          action={
+            <Btn size="sm" variant="outline" onClick={() => go({ to: '/payroll', search: { m: run } })}>
+              Back to the run
+            </Btn>
+          }
+        >
+          {children}
+        </Banner>
+      ) : null}
     </>
   )
 }
