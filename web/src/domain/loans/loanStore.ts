@@ -1,6 +1,7 @@
 import { nextId } from '@/shared/lib/ids'
 import { LOANEVENTS, LOANPAYMENTS, LOANS } from '@/data/loans'
 import { useStore } from '@/shared/lib/store'
+import { loanOwners } from './loanOwners'
 import { persistedStore } from '@/shared/lib/persisted'
 import { MANUAL, isRepaid, loanDeductionsFor, statusAfter, type LoanAction, type Decision } from './loans'
 import { now } from '@/shared/lib/clock'
@@ -22,7 +23,9 @@ export const useLoans = (): Book => useStore(store)
 
 export const currentLoans = (): LoanRecord[] => store.get().loans
 
-export const loanOwner = (loanId: string): string | undefined => currentLoans().find((l) => l.id === loanId)?.who
+const publish = () => loanOwners.set(Object.fromEntries(store.get().loans.map((l) => [l.id, l.who])))
+publish()
+store.subscribe(publish)
 
 export const currentLoanPayments = (): LoanPayment[] => store.get().payments
 

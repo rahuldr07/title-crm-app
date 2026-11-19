@@ -42,7 +42,7 @@ export function PageHead({
     <Root className={band ? (tabs ? 'tf-pagehead tf-pagehead--band tf-pagehead--tabs' : 'tf-pagehead tf-pagehead--band') : 'tf-pagehead'}>
       <div className="tf-pagehead__main">
         {parent ? (
-          <Parent to={parent.to} search={parent.search}>
+          <Parent to={parent.to} search={parent.search} className="max-[820px]:in-[main:has(>.tf-crumb)]:hidden">
             {parent.label}
           </Parent>
         ) : null}

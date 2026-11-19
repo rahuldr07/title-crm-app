@@ -59,7 +59,7 @@ export function TopBar({
       ) : null}
 
       {drawer.offCanvas ? null : (
-        <Btn variant="outline" className="tf-topbar__search" aria-label="Search" aria-keyshortcuts="Control+K Meta+K" onClick={onSearch}>
+        <Btn variant="outline" className="tf-topbar__search" aria-keyshortcuts="Control+K Meta+K" onClick={onSearch}>
           <Icon name="search" />
           <span className="truncate">Search {searchScope(me)}</span>
           <kbd className="tf-kbd shrink-0 max-[1099px]:hidden pointer-coarse:hidden" aria-hidden>

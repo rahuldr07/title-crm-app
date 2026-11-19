@@ -27,7 +27,7 @@ export function Sidebar({
   onClose: () => void
   skip?: readonly string[]
 }) {
-  const { me, tenant, switchTenant, setNavOpen, memberships, identity, can } = useSession()
+  const { me, tenant, switchTenant, setNavOpen, memberships, identity } = useSession()
   const seeded = useWorkspaces()
   const counts = useNavCounts()
   const { openModal, closeModal } = useUi()
@@ -126,7 +126,7 @@ export function Sidebar({
           <div key={g.t[0]?.to} className={g.l || !i ? undefined : 'pt-3'}>
             {g.l ? <div className="tf-sidebar__group">{g.l}</div> : null}
             {g.t.map(({ label, to }) => {
-              const badge = navBadge(to, counts, can('all'))
+              const n = navBadge(to, counts)
               return (
                 <Anchor
                   key={to}
@@ -141,9 +141,9 @@ export function Sidebar({
                 >
                   <RouteIcon to={to} />
                   <span>{label}</span>
-                  {badge ? (
-                    <span className="tf-nav-item__badge" aria-label={`${badge.n} waiting`}>
-                      {badge.n}
+                  {n ? (
+                    <span className="tf-nav-item__badge" aria-label={`${n} waiting`}>
+                      {n}
                     </span>
                   ) : null}
                 </Anchor>

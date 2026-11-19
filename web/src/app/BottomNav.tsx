@@ -8,7 +8,7 @@ import { navBadge } from './badges'
 import { useNavCounts } from './useNavCounts'
 
 export function BottomNav({ current, onMore }: { current: string; onMore: (el: HTMLButtonElement) => void }) {
-  const { me, can } = useSession()
+  const { me } = useSession()
   const counts = useNavCounts()
   const navigate = useGo()
   const who = whoOf(me)
@@ -18,7 +18,7 @@ export function BottomNav({ current, onMore }: { current: string; onMore: (el: H
   return (
     <nav aria-label="Quick navigation" className="tf-bottomnav">
       {shown.map(({ label, to }) => {
-        const n = navBadge(to, counts, can('all'))?.n
+        const n = navBadge(to, counts)
         return (
         <Anchor
           key={to}

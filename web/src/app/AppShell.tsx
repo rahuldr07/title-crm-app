@@ -16,7 +16,7 @@ import { TenantScope } from './TenantScope'
 import { focusablesIn } from '@/shared/ui/focusTrap'
 import { useDrawer } from './useDrawer'
 import { itemAt } from '@/shared/lib/navMenu'
-import { loanOwner } from '@/domain/loans/loanStore'
+import { useLoanOwners } from '@/domain/loans/loanOwners'
 import { Anchor } from '@/shared/ui/Anchor'
 import { useTitlePart } from '@/shared/hooks/useTitlePart'
 import { log, setLogContext } from '@/shared/lib/log'
@@ -109,7 +109,7 @@ export function AppShell() {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const { authState, setNavOpen, tenant, me } = useSession()
   const loan = pathname.match(/^\/me\/pay\/loans\/([^/]+)/)?.[1]
-  const owner = loan ? loanOwner(decodeURIComponent(loan)) : undefined
+  const owner = useLoanOwners()[loan ? decodeURIComponent(loan) : '']
   const current = owner && owner !== me.id ? '' : (itemAt(pathname)?.to ?? '')
   const { openModal, closeAll } = useUi()
   const main = useRef<HTMLElement>(null)
@@ -217,7 +217,7 @@ export function AppShell() {
               />
               <div className="tf-column">
                 <main
-                  className={bottomNav ? 'tf-content is-entering pb-[calc(--spacing(31)+env(safe-area-inset-bottom))] has-[.tf-fill]:pb-[calc(--spacing(22)+env(safe-area-inset-bottom))]' : 'tf-content is-entering'}
+                  className={bottomNav ? 'tf-content is-entering pb-[calc(var(--bar-h)+--spacing(13)+env(safe-area-inset-bottom))] has-[.tf-fill]:pb-[calc(var(--bar-h)+--spacing(4)+env(safe-area-inset-bottom))]' : 'tf-content is-entering'}
                   id="main"
                   ref={main}
                   tabIndex={-1}

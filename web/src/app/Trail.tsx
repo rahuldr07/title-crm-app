@@ -5,7 +5,7 @@ import { mayVisit, routeNeeds } from '@/domain/auth/permissions'
 import { whoOf } from '@/domain/auth/menu'
 import { personById } from '@/domain/people/roster'
 import { leadById } from '@/domain/leads/leads'
-import { loanOwner } from '@/domain/loans/loanStore'
+import { useLoanOwners } from '@/domain/loans/loanOwners'
 import { useGo } from '@/shared/hooks/useGo'
 import { Anchor } from '@/shared/ui/Anchor'
 import { trailOf } from './trail'
@@ -16,6 +16,7 @@ export function Trail() {
   const navigate = useGo()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const roster = routeNeeds('people')
+  const owners = useLoanOwners()
   const crumbs = trailOf(pathname, {
     may: (to) => {
       const host = hostAt(to)
@@ -25,7 +26,7 @@ export function Trail() {
     mine: (id) => id === me.id,
     lead: (id) => leadById(id)?.co,
     staffParent: !roster || can(roster),
-    loan: loanOwner,
+    loan: (id) => owners[id],
     role: (id) => companyStore.get().roles.find((r) => r.id === id)?.n,
   })
   if (crumbs.length < 2) return null
