@@ -1,31 +1,12 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Chip } from './Chip'
 import { Glyph } from './IntentIcon'
+import { Held } from './Held'
 
 export type StepState = 'done' | 'now' | 'todo'
 export interface Step { id: string; title: string; tag?: string; text: ReactNode; state: StepState; body?: ReactNode; keep?: boolean; action?: ReactNode; undo?: ReactNode }
 
 const SAID: Record<StepState, string> = { done: 'Done', now: 'Now', todo: 'Not yet' }
-
-function Fresh({ children, undo, onPress }: { children: ReactNode; undo?: boolean; onPress: () => void }) {
-  const born = useRef(Infinity)
-  useEffect(() => {
-    born.current = performance.now()
-  }, [])
-  return (
-    <div
-      className={undo ? 'tf-steps__undo' : undefined}
-      onClickCapture={(e) => {
-        if (e.timeStamp - born.current < 700) {
-          e.preventDefault()
-          e.stopPropagation()
-        } else onPress()
-      }}
-    >
-      {children}
-    </div>
-  )
-}
 
 function Item({ s, n }: { s: Step; n: number }) {
   const li = useRef<HTMLLIElement>(null)
@@ -61,8 +42,16 @@ function Item({ s, n }: { s: Step; n: number }) {
             </h2>
             <p>{s.text}</p>
           </div>
-          {s.state === 'now' && s.action ? <Fresh onPress={press}>{s.action}</Fresh> : null}
-          {s.state === 'done' && s.undo ? <Fresh undo onPress={press}>{s.undo}</Fresh> : null}
+          {s.state === 'now' && s.action ? (
+            <Held fresh className="" onPress={press}>
+              {s.action}
+            </Held>
+          ) : null}
+          {s.state === 'done' && s.undo ? (
+            <Held fresh className="tf-steps__undo" onPress={press}>
+              {s.undo}
+            </Held>
+          ) : null}
         </div>
         {s.body && (s.state === 'now' || (s.state === 'done' && s.keep)) ? <div className="tf-steps__body">{s.body}</div> : null}
       </div>

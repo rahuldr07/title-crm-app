@@ -1,36 +1,18 @@
-import { useEffect, type MouseEvent, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import type { ChipKind } from '@/data/types'
 import { Avatar } from './Avatar'
 import { Chip } from './Chip'
+import { Held, holdScope } from './Held'
 
 export interface RequestStatus { kind: ChipKind; label: string }
 
-let pressed = -Infinity
-
-function once(e: MouseEvent) {
-  const hit = (e.target as Element).closest('button, a')
-  if (!hit) return
-  if (e.timeStamp - pressed < 700) {
-    e.preventDefault()
-    e.stopPropagation()
-  } else if (!hit.hasAttribute('data-step')) pressed = e.timeStamp
-}
-
-function hold(e: MouseEvent) {
-  if ((e.target as Element).closest('button, a') && e.timeStamp - pressed < 700) e.preventDefault()
-}
+const cards = holdScope()
 
 function Actions({ children }: { children: ReactNode }) {
-  useEffect(() => {
-    pressed = performance.now()
-    return () => {
-      pressed = performance.now()
-    }
-  }, [])
   return (
-    <div className="tf-req__actions" onClickCapture={once} onMouseDownCapture={hold}>
+    <Held scope={cards} fresh className="tf-req__actions">
       {children}
-    </div>
+    </Held>
   )
 }
 

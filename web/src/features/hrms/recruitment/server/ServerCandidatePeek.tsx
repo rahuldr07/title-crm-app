@@ -18,7 +18,7 @@ import { fmtDate } from '@/shared/lib/format'
 import { blockedBy } from '@/shared/lib/buttonProps'
 import type { ToastSpec } from '@/shared/lib/toastSpec'
 import { JoinModal } from './ServerHiringForms'
-import { PeekActions } from '@/features/hrms/recruitment/PeekActions'
+import { Held } from '@/shared/ui/Held'
 
 const outcome = (c: WireCandidate): string => (c.staff_member_id ? 'Joined' : STAGE_LABEL[c.stage])
 
@@ -97,10 +97,10 @@ export function ServerCandidatePeek({ c, onClose }: { c: WireCandidate; onClose:
       title={c.full_name}
       eyebrow={c.opening_title}
       actions={
-        <PeekActions>
+        <Held>
           {live ? <RowActions name={c.full_name} actions={[{ label: 'Reject', danger: true, refused: manage, onSelect: reject }]} /> : null}
           {primary}
-        </PeekActions>
+        </Held>
       }
     >
       <Fault text={fault} />

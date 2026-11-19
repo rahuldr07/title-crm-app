@@ -1,26 +1,6 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Card } from './Card'
-
-function Actions({ children }: { children: ReactNode }) {
-  const pressed = useRef(Infinity)
-  useEffect(() => {
-    pressed.current = performance.now()
-  }, [])
-  return (
-    <div
-      className="tf-nowcard__acts"
-      onClickCapture={(e) => {
-        if (!(e.target as Element).closest('button, a')) return
-        if (e.timeStamp - pressed.current < 700) {
-          e.preventDefault()
-          e.stopPropagation()
-        } else pressed.current = e.timeStamp
-      }}
-    >
-      {children}
-    </div>
-  )
-}
+import { Held } from './Held'
 
 export function WorkingCard({
   label,
@@ -56,7 +36,11 @@ export function WorkingCard({
           ))}
         </div>
       ) : null}
-      {actions ? <Actions>{actions}</Actions> : null}
+      {actions ? (
+        <Held fresh className="tf-nowcard__acts">
+          {actions}
+        </Held>
+      ) : null}
     </Card>
   )
 }
