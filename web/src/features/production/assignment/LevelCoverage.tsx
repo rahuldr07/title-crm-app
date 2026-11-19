@@ -7,6 +7,7 @@ import { Field, Fields } from '@/shared/ui/Form'
 import { Input } from '@/shared/ui/Controls'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { Card } from '@/shared/ui/Card'
+import { SettingsSection } from '@/shared/ui/SettingsLayout'
 import { List, ListItem } from '@/shared/ui/List'
 import { useUi } from '@/shared/ui/UiProvider'
 import type { useLevels } from '@/domain/assignment/levels'
@@ -68,91 +69,93 @@ export function LevelCoverage({
   const { setCov, levelSentence } = lv
 
   return (
-    <Card padded>
-      <Fields>
-        <Field label="List name">
-          <Input
-            field
-            id="lv-n"
-            defaultValue={level.n}
-            key={`n-${level.id}`}
-            onBlur={(e) => lv.rename(level.id, e.target.value)}
-          />
-        </Field>
-        <Field label="What it means">
-          <Input
-            field
-            id="lv-note"
-            defaultValue={level.note ?? ''}
-            key={`note-${level.id}`}
-            placeholder="Learning: current owner searches only"
-            onBlur={(e) => lv.setNote(level.id, e.target.value)}
-          />
-        </Field>
-      </Fields>
+    <SettingsSection title={level.n} sub="What the searchers on this list can be given.">
+      <Card padded>
+        <Fields>
+          <Field label="List name">
+            <Input
+              field
+              id="lv-n"
+              defaultValue={level.n}
+              key={`n-${level.id}`}
+              onBlur={(e) => lv.rename(level.id, e.target.value)}
+            />
+          </Field>
+          <Field label="What it means">
+            <Input
+              field
+              id="lv-note"
+              defaultValue={level.note ?? ''}
+              key={`note-${level.id}`}
+              placeholder="Learning: current owner searches only"
+              onBlur={(e) => lv.setNote(level.id, e.target.value)}
+            />
+          </Field>
+        </Fields>
 
-      <PillRow
-        label="Products"
-        count={prodsOn}
-        total={PRODUCTS.length}
-        onAll={() => setCov(level.id, 'allproducts')}
-        onNone={() => setCov(level.id, 'noproducts')}
-      >
-        {PRODUCTS.map((pr) => {
-          const on = level.products === 'all' || level.products.includes(pr.id)
-          return (
-            <Pill key={pr.id} on={on} title={pr.n} onClick={() => setCov(level.id, 'product', pr.id)}>
-              {on ? <Glyph><path d="m3.5 8.5 3 3 6-7" /></Glyph> : null}
-              {pr.id}
-            </Pill>
-          )
-        })}
-      </PillRow>
+        <PillRow
+          label="Products"
+          count={prodsOn}
+          total={PRODUCTS.length}
+          onAll={() => setCov(level.id, 'allproducts')}
+          onNone={() => setCov(level.id, 'noproducts')}
+        >
+          {PRODUCTS.map((pr) => {
+            const on = level.products === 'all' || level.products.includes(pr.id)
+            return (
+              <Pill key={pr.id} on={on} title={pr.n} onClick={() => setCov(level.id, 'product', pr.id)}>
+                {on ? <Glyph><path d="m3.5 8.5 3 3 6-7" /></Glyph> : null}
+                {pr.id}
+              </Pill>
+            )
+          })}
+        </PillRow>
 
-      <Banner
-        tone={prodsOn ? 'info' : 'danger'}
+        <Banner
+          tone={prodsOn ? 'info' : 'danger'}
        
-        top={20}
-        action={
-          <Btn
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              const r = lv.remove(level.id)
-              if (r.ok) return toast({ title: `${level.n} removed` })
-              openModal({
-                title: `${level.n} is in use`,
-                body: (
-                  <>
-                    <List>
-                      {r.held.map((p) => (
-                        <ListItem
-                          key={p.id}
-                          icon={<Avatar name={p.n} />}
-                          title={p.n}
-                          detail={p.dep.map(stageName).join(', ')}
-                          right={<span className="tf-muted text-13">on this list</span>}
-                        />
-                      ))}
-                    </List>
-                    <Note top={14}>
-                      Move these people to another list first. Removing a list from under somebody would
-                      silently widen what they can be given.
-                    </Note>
-                  </>
-                ),
-              })
-            }}
-          >
-            Delete list
-          </Btn>
-        }
-      >
-        <b>{levelSentence(level)}</b>
-        <div className="mt-1 text-13">
-          {onLevelSentence(held.length)}
-        </div>
-      </Banner>
-    </Card>
+          top={20}
+          action={
+            <Btn
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                const r = lv.remove(level.id)
+                if (r.ok) return toast({ title: `${level.n} removed` })
+                openModal({
+                  title: `${level.n} is in use`,
+                  body: (
+                    <>
+                      <List>
+                        {r.held.map((p) => (
+                          <ListItem
+                            key={p.id}
+                            icon={<Avatar name={p.n} />}
+                            title={p.n}
+                            detail={p.dep.map(stageName).join(', ')}
+                            right={<span className="tf-muted text-13">on this list</span>}
+                          />
+                        ))}
+                      </List>
+                      <Note top={14}>
+                        Move these people to another list first. Removing a list from under somebody would
+                        silently widen what they can be given.
+                      </Note>
+                    </>
+                  ),
+                })
+              }}
+            >
+              Delete list
+            </Btn>
+          }
+        >
+          <b>{levelSentence(level)}</b>
+          <div className="mt-1 text-13">
+            {onLevelSentence(held.length)}
+          </div>
+        </Banner>
+      </Card>
+    </SettingsSection>
   )
 }

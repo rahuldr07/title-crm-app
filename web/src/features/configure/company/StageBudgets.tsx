@@ -110,7 +110,7 @@ export function StageBudgets() {
         Measure a week of finished orders per department; the median is your split.
       </Assumption>
 
-      <div className="mt-4.5 grid grid-cols-1 items-start gap-5 min-[1081px]:grid-cols-2">
+      <div className="mt-4.5 grid grid-cols-1 items-start gap-5">
         <Card>
           <CardHead title="Share of the clock" />
           <CardBody>

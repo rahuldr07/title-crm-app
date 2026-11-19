@@ -56,7 +56,7 @@ export function Doing() {
     return (
       <Card padded className="max-w-155">
         <Banner tone="warning" title="Ratings are not shown to the person rated on this account" margin={0}>
-          That is a company setting, not something about you. An admin turns it on under <b>Reports → Quality → How scoring works</b>, the rule
+          That is a company setting, not something about you. An admin turns it on under <b>Settings → QC scoring</b>, the rule
           “Scores are visible to the person rated”.
         </Banner>
         <Note top={12}>

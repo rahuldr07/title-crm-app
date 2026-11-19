@@ -2,13 +2,15 @@ import { Btn } from '@/shared/ui/Button'
 import { Field, Form, FormActions, FormAlert } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
+import { useWatch } from 'react-hook-form'
 import { Checkbox, Input } from '@/shared/ui/Controls'
+import { HuePicker } from '@/shared/ui/HuePicker'
+import { HUE_HEX } from '@/shared/lib/hue'
 import { bookRefusal, useBook } from '@/domain/clients/clientBook'
 import { useBookWrites } from '@/domain/clients/useBookServer'
 import { isDuplicateName } from '@/shared/lib/forms'
 import { saveStatus, useStatuses } from '@/domain/company/statuses'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { Note } from '@/shared/ui/Layout'
 import { statusSchema } from './statusSchema'
 import type { ToastSpec } from '@/shared/lib/toastSpec'
 
@@ -31,12 +33,13 @@ export function StatusForm({
     statusSchema((n) => isDuplicateName(statuses, n, ([, v]) => v[0], ([k]) => k === statusKey)),
     {
       name: cur?.[0] ?? '',
-      colour: cur?.[1] ?? '#6366F1',
+      colour: cur?.[1] ?? HUE_HEX.violet,
       pauses: held?.pauses_clock ?? false,
       reason: held?.needs_reason ?? false,
     },
   )
   const alert = useFormAlert()
+  const colour = useWatch({ control: form.control, name: 'colour' })
 
   return (
     <Form
@@ -63,10 +66,16 @@ export function StatusForm({
 
       <Field
         label="Colour"
-        name="colour"
+        as="group"
         hint="Used on the board and in every status chip. Colour is never the only signal — the name is always shown beside it."
       >
-        <Input field id="stCol" type="color" style={{ width: 90, padding: 4 }} disabled={server} />
+        <HuePicker
+          field
+          value={colour}
+          onChange={(hex) => form.setValue('colour', hex, { shouldDirty: true })}
+          disabled={server}
+          why="The server keeps the name and the two rules below. The colour stays in this browser’s seed data."
+        />
       </Field>
 
       {server ? (
@@ -77,7 +86,6 @@ export function StatusForm({
           <Field layout="wrap" name="reason" label={<>{' '}Asks for a reason when an order moves here</>}>
             <Checkbox field />
           </Field>
-          <Note top={8}>The server keeps the name and these two rules. The colour stays in this browser’s seed data.</Note>
         </>
       ) : null}
 
