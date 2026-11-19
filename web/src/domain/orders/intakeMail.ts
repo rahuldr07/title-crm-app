@@ -17,5 +17,3 @@ export function handleMail(actor: Actor, key: string, how: MailHandled | null): 
   })
   return null
 }
-
-export const orderFromMail = (how: MailHandled | undefined): string | null => (typeof how === 'object' ? how.order : null)
