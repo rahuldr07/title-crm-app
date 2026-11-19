@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { Chip } from './Chip'
 import { Glyph } from './IntentIcon'
 
@@ -6,6 +6,26 @@ export type StepState = 'done' | 'now' | 'todo'
 export interface Step { id: string; title: string; tag?: string; text: ReactNode; state: StepState; body?: ReactNode; keep?: boolean; action?: ReactNode; undo?: ReactNode }
 
 const SAID: Record<StepState, string> = { done: 'Done', now: 'Now', todo: 'Not yet' }
+
+function Undo({ children }: { children: ReactNode }) {
+  const born = useRef(Infinity)
+  useEffect(() => {
+    born.current = performance.now()
+  }, [])
+  return (
+    <div
+      className="tf-steps__undo"
+      onClickCapture={(e) => {
+        if (e.timeStamp - born.current < 700) {
+          e.preventDefault()
+          e.stopPropagation()
+        }
+      }}
+    >
+      {children}
+    </div>
+  )
+}
 
 export function Steps({ label, steps }: { label: string; steps: Step[] }) {
   return (
@@ -31,7 +51,8 @@ export function Steps({ label, steps }: { label: string; steps: Step[] }) {
                 </h2>
                 <p>{s.text}</p>
               </div>
-              {s.state === 'now' ? s.action : s.state === 'done' ? s.undo : null}
+              {s.state === 'now' ? s.action : null}
+              {s.state === 'done' && s.undo ? <Undo>{s.undo}</Undo> : null}
             </div>
             {s.body && (s.state === 'now' || (s.state === 'done' && s.keep)) ? <div className="tf-steps__body">{s.body}</div> : null}
           </div>

@@ -136,7 +136,7 @@ export function Progress() {
 
 const STEPS = [
   { id: 'count', title: 'Count the work', text: 'Every order delivered in October is counted.', act: 'Count' },
-  { id: 'review', title: 'Review the drafts', text: 'Each client has one draft. Open one to see every line before it is issued.', act: 'Mark reviewed', keep: true, body: <Btn size="sm" variant="outline">Open a draft</Btn> },
+  { id: 'review', title: 'Review the drafts', text: 'Each client has one draft. Open one to see every line before it is issued.', act: 'Mark reviewed', keep: true, body: <Row><Btn size="sm" variant="outline">Open a draft</Btn></Row> },
   { id: 'issue', title: 'Issue the invoices', tag: '3 to do', text: 'An invoice gets its number when it is issued. After that a change is a credit note.', act: 'Issue all 3', body: <Chip kind="r">Meridian Lending has no billing address</Chip> },
   { id: 'send', title: 'Send to the clients', text: 'Nothing to send until an invoice is issued.', act: 'Send', body: 'Shown only while this step is now.' },
 ]
