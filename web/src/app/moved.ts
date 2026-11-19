@@ -23,8 +23,8 @@ const ASSIGN: Record<string, Target> = {
 }
 
 const RULES = {
-  '/attend': ({ search }: At, who: MenuWho): Target => (who.has('attendance.view') ? { to: '/time', search } : { to: '/me/time', search: { part: 'time' } }),
-  '/leave': into('/me/time', 'leave'),
+  '/attend': ({ search }: At, who: MenuWho): Target => (who.has('attendance.view') ? { to: '/time', search } : { to: '/me/time' }),
+  '/leave': (at: At): Target => (at.search.apply ? { to: '/me/time', search: { apply: at.search.apply } } : into('/me/time', 'leave')(at)),
   '/leave/calendar': into('/me/time', 'calendar'),
   '/mypay': (): Target => ({ to: '/me/pay' }),
   '/myperf': (): Target => ({ to: '/mywork', search: { part: 'doing' } }),

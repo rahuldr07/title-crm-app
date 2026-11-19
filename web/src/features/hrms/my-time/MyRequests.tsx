@@ -1,0 +1,48 @@
+import { useState } from 'react'
+import { useCappedList } from '@/shared/hooks/useCappedList'
+import { Empty } from '@/shared/ui/Banner'
+import { Btn } from '@/shared/ui/Button'
+import { Card } from '@/shared/ui/Card'
+import { SectionHead } from '@/shared/ui/PageHead'
+import { RequestCard } from '@/shared/ui/RequestCard'
+import { ShowAll } from '@/shared/ui/ShowAll'
+import type { MyRequest } from './myRequests'
+
+export function MyRequests({ rows }: { rows: readonly MyRequest[] }) {
+  const [order, setOrder] = useState(() => rows.map((r) => r.id))
+  const fresh = rows.filter((r) => !order.includes(r.id)).map((r) => r.id)
+  if (fresh.length) setOrder([...fresh, ...order])
+  const list = useCappedList(
+    [...rows].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)),
+    { cap: 6, keyOf: (r) => r.id },
+  )
+  return (
+    <section aria-labelledby="my-requests">
+      <SectionHead id="my-requests">My requests</SectionHead>
+      {rows.length ? (
+        <div className="grid gap-2">
+          {list.shown.map((r) => (
+            <RequestCard
+              key={r.id}
+              kind={r.kind}
+              status={r.status}
+              fact={r.fact}
+              action={
+                r.withdraw ? (
+                  <Btn size="sm" variant="outline" aria-label={`Withdraw ${r.kind}, ${r.fact}`} onClick={r.withdraw}>
+                    Withdraw
+                  </Btn>
+                ) : undefined
+              }
+            />
+          ))}
+          <ShowAll list={list} noun="requests" />
+        </div>
+      ) : (
+        <Card>
+          <Empty>Nothing asked for yet. Anything you ask for shows here with its decision.</Empty>
+        </Card>
+      )}
+    </section>
+  )
+}

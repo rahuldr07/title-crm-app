@@ -7,21 +7,27 @@ import { DatePicker } from '@/shared/ui/DatePicker'
 import { Note } from '@/shared/ui/Layout'
 import { fmtDate, TZ2 } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
+import { useWatch } from 'react-hook-form'
+import { AskResult } from '@/shared/editors/requests/LeaveSummary'
+import { correctionText } from '@/features/hrms/my-time/askText'
 import { correctionSchema } from './correctionSchema'
 
 export function CorrectionForm({
   day,
   decider,
+  cancelLabel = 'Cancel',
   onSubmit,
   onCancel,
 }: {
   day: Date
   decider: string | null
+  cancelLabel?: string
   onSubmit: (day: string, ask: string) => string | null
   onCancel: () => void
 }) {
   const form = useZodForm(correctionSchema, { day: fmtDate(day), ask: '' })
   const alert = useFormAlert()
+  const [typed, ask] = useWatch({ control: form.control, name: ['day', 'ask'] })
   return (
     <Form
       form={form}
@@ -42,11 +48,12 @@ export function CorrectionForm({
       <Note top={10}>
         What the time clock recorded goes with it, so {decider ?? 'your approver'} sees both. One open request per day.
       </Note>
+      <AskResult>{correctionText(typed, ask)}</AskResult>
       <FormActions>
         <Btn variant="outline" onClick={onCancel}>
-          Cancel
+          {cancelLabel}
         </Btn>
-        <Btn submit>Send for approval</Btn>
+        <Btn submit>{decider ? `Send to ${decider}` : 'Send'}</Btn>
       </FormActions>
     </Form>
   )

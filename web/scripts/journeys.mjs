@@ -120,10 +120,8 @@ const staff = async () => {
 
   await open(page, '/attend')
   await expect('/attend lands a person on My time', async () => new URL(page.url()).pathname === '/me/time')
-  await expect('and shows their own days', says(page, /correct a day/))
-  await page.getByRole('main').getByRole('radiogroup', { name: 'Section' }).getByRole('radio', { name: 'Leave', exact: true }).click()
-  await expect('the Section switch opens Leave', async () =>
-    new URL(page.url()).searchParams.get('part') === 'leave' && (await page.getByRole('main').getByRole('heading', { name: 'Leave', exact: true }).count()) > 0,
+  await expect('and shows their own time on one page with no switch', async () =>
+    (await says(page, /my requests[^]*your month/)()) && (await page.getByRole('main').getByRole('radiogroup', { name: 'Section' }).count()) === 0,
   )
   await page.context().close()
 }
@@ -449,7 +447,7 @@ const admin = async () => {
   })
   await open(page, '/leave?apply=leave')
   await expect('/leave?apply=leave opens My time with the leave form', async () =>
-    new URL(page.url()).pathname === '/me/time' && (await page.getByRole('dialog', { name: 'Apply for leave' }).count()) === 1,
+    new URL(page.url()).pathname === '/me/time' && (await page.getByRole('dialog', { name: 'When are you off?' }).count()) === 1,
   )
   await open(page, '/staff/pd?tab=Work')
   await expect('/staff/pd?tab=Work opens the person on Work', async () => new URL(page.url()).pathname === '/people/pd' && (await selected('Work')))

@@ -6,7 +6,7 @@ import { shiftHours, shiftOf } from '@/domain/attendance/workingDay'
 import { whoName } from '@/domain/people/roster'
 import { fmtDate, iso } from '@/shared/lib/format'
 import type { Person } from '@/data/types'
-import { rosterDay, weekFrom } from './roster'
+import { rosterDay, weekFrom } from '@/domain/attendance/roster'
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 

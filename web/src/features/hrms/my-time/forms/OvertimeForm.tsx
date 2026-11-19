@@ -9,14 +9,21 @@ import { useTimeRules } from '@/domain/attendance/timeRules'
 import { hm } from '@/domain/attendance/workingDay'
 import { fmtDate, TZ2 } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
+import { useWatch } from 'react-hook-form'
+import { AskResult } from '@/shared/editors/requests/LeaveSummary'
+import { overtimeText } from '@/features/hrms/my-time/askText'
 import { MIN_MINUTES, overtimeSchema } from './overtimeSchema'
 
 export function OvertimeForm({
   workedMins,
+  decider,
+  cancelLabel = 'Cancel',
   onCancel,
   onSubmit,
 }: {
   workedMins: number
+  decider: string | null
+  cancelLabel?: string
   onCancel: () => void
   onSubmit: (date: string, minutes: number, why: string) => string | null
 }) {
@@ -24,6 +31,7 @@ export function OvertimeForm({
   const over = Math.max(0, workedMins - otAfterMins)
   const form = useZodForm(overtimeSchema, { date: fmtDate(now()), minutes: String(over || 60), why: '' })
   const alert = useFormAlert()
+  const [date, minutes] = useWatch({ control: form.control, name: ['date', 'minutes'] })
 
   return (
     <Form
@@ -59,11 +67,12 @@ export function OvertimeForm({
 
       <FormAlert alert={alert} margin="10px 0 0" />
 
+      <AskResult>{overtimeText(date, parseInt(minutes, 10))}</AskResult>
       <FormActions>
         <Btn variant="outline" onClick={onCancel}>
-          Cancel
+          {cancelLabel}
         </Btn>
-        <Btn submit>Send for approval</Btn>
+        <Btn submit>{decider ? `Send to ${decider}` : 'Send'}</Btn>
       </FormActions>
     </Form>
   )

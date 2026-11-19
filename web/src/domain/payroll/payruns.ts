@@ -85,6 +85,13 @@ export const runIn = (runs: Record<string, RunRecord>, mn: string): RunRecord =>
 
 const PUBLISHED: [string, ChipKind, string] = ['Published', 'v', 'Payslips published and the bank file generated.']
 
+export const monthNote = (month: string, state: RunState): string =>
+  state === 'draft'
+    ? `Moves with leave and correction decisions until ${month} payroll locks.`
+    : state === 'locked'
+      ? `Locked by ${month} payroll.`
+      : `Closed with ${month} payroll.`
+
 export const runStateOf = (state: RunState): [label: string, kind: ChipKind, note: string] =>
   state === 'paid' ? PUBLISHED : (RUNSTATE[state] ?? [state, 'n', ''])
 

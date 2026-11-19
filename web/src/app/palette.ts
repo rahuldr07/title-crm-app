@@ -33,7 +33,7 @@ const GOES: Record<string, Go> = {
   'act:order': { to: '/orders/new' },
   'act:lead': { to: '/leads/new' },
   'act:staff': { to: '/people', search: { add: 'staff' } },
-  'act:leave': { to: '/me/time', search: { part: 'leave', apply: 'leave' } },
+  'act:leave': { to: '/me/time', search: { apply: 'leave' } },
   'act:signout': { to: '/signin' },
 }
 
@@ -84,7 +84,7 @@ const actionsFor = (who: MenuWho): PaletteItem[] => [
   ...(who.has('all') ? [{ key: 'act:order', label: 'New order', hint: 'Orders' }] : []),
   ...(who.has('pricing') ? [{ key: 'act:lead', label: 'Add lead', hint: 'Clients' }] : []),
   ...(who.has('people') ? [{ key: 'act:staff', label: 'Add staff', hint: 'People' }] : []),
-  ...(partsFor('/me/time', who).some((p) => p.key === 'leave') ? [{ key: 'act:leave', label: 'Apply for leave', hint: 'Leave' }] : []),
+  ...(partsFor('/me/time', who).length ? [{ key: 'act:leave', label: 'Apply for leave', hint: 'Leave' }] : []),
   { key: '/settings/appearance', label: 'Appearance', hint: 'Theme, text size and density' },
   { key: SHORTCUT_HELP, label: 'Keyboard shortcuts', hint: 'Help' },
 ]

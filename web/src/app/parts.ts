@@ -14,7 +14,7 @@ export type HostPath = '/counties' | '/clients' | '/payroll' | '/me/time' | '/me
 
 const always = () => true
 const part = (key: string, label: string, load: Load, show: Part['show'] = always): Part => ({ key, label, load, show })
-const ownLeave = (w: MenuWho) => !w.server || w.has('leave.request')
+const teamLeave = (w: MenuWho) => (w.server ? w.has('leave.request') : w.has('leave.view') || w.has('leave.approve'))
 const payroll = (w: MenuWho) => (w.server ? w.has('payroll.view') : w.has('pricing'))
 
 export const HOSTS: Readonly<Record<HostPath, { label: string; parts: readonly Part[] }>> = {
@@ -42,9 +42,9 @@ export const HOSTS: Readonly<Record<HostPath, { label: string; parts: readonly P
   '/me/time': {
     label: 'My time',
     parts: [
-      part('time', 'Attendance', () => import('@/features/hrms/attendance/MyAttendance').then((m) => ({ default: m.MyAttendance })), (w) => !w.server),
-      part('leave', 'Leave', () => import('@/features/hrms/leave/LeavePage'), ownLeave),
-      part('calendar', 'Leave calendar', () => import('@/features/hrms/leave/LeaveCalendarPage'), ownLeave),
+      part('mine', 'My time', () => import('@/features/hrms/my-time/MyTimePage'), (w) => !w.server),
+      part('leave', 'Team leave', () => import('@/features/hrms/leave/LeavePage'), teamLeave),
+      part('calendar', 'Leave calendar', () => import('@/features/hrms/leave/LeaveCalendarPage'), teamLeave),
     ],
   },
   '/me/pay': {

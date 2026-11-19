@@ -10,7 +10,7 @@ import { labelOf, midnight, r2 } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import type { Leave, LeaveType, Person } from '@/data/types'
 import { Inline } from '@/shared/ui/Layout'
-import { noticeText } from './leaveText'
+import { noticeText } from '@/shared/editors/requests/leaveText'
 import { payMonthNote } from '@/domain/payroll/payruns'
 
 export interface LeaveRowContext {

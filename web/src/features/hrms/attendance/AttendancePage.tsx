@@ -28,7 +28,7 @@ import { MonthTab } from './tabs/MonthTab'
 import { LateTab } from './tabs/LateTab'
 import { RulesTab } from './tabs/RulesTab'
 import { attendanceTab, type AttendanceTab as Tab } from './attendanceTabs'
-import { UNAVAILABLE } from './roster'
+import { UNAVAILABLE } from '@/domain/attendance/roster'
 import { monthRows } from './attendance'
 
 function Attendance() {

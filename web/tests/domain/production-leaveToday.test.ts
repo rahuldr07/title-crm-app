@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { leaveToday } from '@/features/production/my-work/myDay'
+import { leaveToday } from '@/domain/attendance/roster'
 import { currentLeave, currentLeaveTypes } from '@/domain/leave/leaveStore'
 import { now } from '@/shared/lib/clock'
 

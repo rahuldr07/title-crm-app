@@ -14,9 +14,9 @@ import { whoName } from '@/domain/people/roster'
 import { now } from '@/shared/lib/clock'
 import { fmtDate, midnight, parseIso, r2, toIst, TZ2 } from '@/shared/lib/format'
 import { leaveSchema, leaveSpan } from './leaveSchema'
-import { NOTE_TONE } from '@/features/hrms/leave/noteTone'
-import { hasQuota, noticeText } from '@/features/hrms/leave/leaveText'
-import { LeaveSummary } from '@/features/hrms/leave/LeaveSummary'
+import { NOTE_TONE } from './noteTone'
+import { hasQuota, noticeText } from './leaveText'
+import { LeaveSummary } from './LeaveSummary'
 import { Banner } from '@/shared/ui/Banner'
 import type { ToastSpec } from '@/shared/lib/toastSpec'
 
@@ -40,11 +40,15 @@ function NoteBanner({ note }: { note: Note }) {
 export function LeaveForm({
   personId,
   startOn,
+  cancelLabel = 'Cancel',
+  sendLabel = 'Send for approval',
   onSent,
   onCancel,
 }: {
   personId: string
-  startOn?: string
+  startOn?: string | undefined
+  cancelLabel?: string
+  sendLabel?: string
   onSent: (spec: ToastSpec) => void
   onCancel: () => void
 }) {
@@ -171,10 +175,10 @@ export function LeaveForm({
 
       <FormActions>
         <Btn variant="outline" onClick={onCancel}>
-          Cancel
+          {cancelLabel}
         </Btn>
         <Btn submit disabled={check.blocked} why="Department cover rules block these dates. Pick other days.">
-          Send for approval
+          {sendLabel}
         </Btn>
       </FormActions>
     </Form>

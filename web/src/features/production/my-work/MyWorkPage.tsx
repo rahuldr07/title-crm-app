@@ -4,7 +4,7 @@ import { useStageName } from '@/domain/company/naming'
 import { whoOf } from '@/domain/auth/menu'
 import { useGo } from '@/shared/hooks/useGo'
 import { Banner, Empty } from '@/shared/ui/Banner'
-import { Btn } from '@/shared/ui/Button'
+import { Btn, LinkButton } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
 import { blockedBy } from '@/shared/lib/buttonProps'
 import { PageHead } from '@/shared/ui/PageHead'
@@ -22,7 +22,7 @@ import { NowCard } from './NowCard'
 import { NextUp } from './NextUp'
 import { TargetCard } from './TargetCard'
 import { ForYou } from './ForYou'
-import { leaveToday } from './myDay'
+import { leaveToday } from '@/domain/attendance/roster'
 import { dueSoonRows, nextLine, nextRow, nowAndNext, type ForYouRow } from './myWork'
 import { useLeave, useLeaveTypes } from '@/domain/leave/leaveStore'
 import { fromYourDepartment, postUpdate, useUpdates } from './updates'
@@ -80,6 +80,7 @@ export default function MyWorkRoute() {
 
 function Punch({ away }: { away: string | null }) {
   const { me } = useSession()
+  const go = useGo()
   const { toast } = useUi()
   const clock = useTimeclock()
   const mark = clock.markOf(me.id)
@@ -113,7 +114,11 @@ function Punch({ away }: { away: string | null }) {
         )
       }
     >
-      {rest && !rest.ok ? <p className="m-0 mt-3 text-13">{rest.msg}</p> : null}
+      {rest && !rest.ok ? (
+        <p className="m-0 mt-3 text-13">
+          {rest.msg} {mark?.out || onBreak ? null : <LinkButton onClick={() => go({ to: '/me/time' })}>Start a break on My time</LinkButton>}
+        </p>
+      ) : null}
     </PunchLine>
   )
 }

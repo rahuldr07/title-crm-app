@@ -12,7 +12,7 @@ import { shiftHours, shiftOf } from '@/domain/attendance/workingDay'
 import { fmtDate, iso, usDate } from '@/shared/lib/format'
 import type { Person } from '@/data/types'
 import { Zone } from '@/shared/ui/Zone'
-import { rosterDay, weekFrom } from '@/features/hrms/attendance/roster'
+import { rosterDay, weekFrom } from '@/domain/attendance/roster'
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 

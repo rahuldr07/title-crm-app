@@ -8,7 +8,7 @@ import { Card, CardBody, CardHead, Label } from '@/shared/ui/Card'
 import { Banner } from '@/shared/ui/Banner'
 import { List, ListItem } from '@/shared/ui/List'
 import { Zone } from '@/shared/ui/Zone'
-import { MonthCalendar, type CalCell } from './MonthCalendar'
+import { MonthCalendar, TINT, type CalCell } from '@/shared/ui/MonthCalendar'
 import { Chip } from '@/shared/ui/Chip'
 import { Avatar } from '@/shared/ui/Avatar'
 import { PageHead } from '@/shared/ui/PageHead'
@@ -21,23 +21,15 @@ import { HOLIDAYS } from '@/data/people'
 import { restDay } from '@/domain/attendance/month'
 import { fmtDate, iso, midnight, monthLabel, parseIso, toIst, usDate } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
-import { LeaveForm } from './forms/LeaveForm'
+import { LeaveForm } from '@/shared/editors/requests/LeaveForm'
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { useLeaveBook } from '@/domain/leave/leaveBook'
 import { ServerCalendar } from './server/ServerCalendar'
-import type { ChipKind, Leave, LeaveType, Person } from '@/data/types'
+import type { Leave, LeaveType, Person } from '@/data/types'
 
 const WEEKDAY_FULL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const DOTS_SHOWN = 5
 const UPCOMING_SHOWN = 6
-
-const TINT: Record<ChipKind, string> = {
-  v: 'var(--success-text)',
-  b: 'var(--primary)',
-  r: 'var(--warning-text)',
-  d: 'var(--danger-text)',
-  n: 'var(--foreground)',
-}
 
 const shortName = (n: string) => {
   const [first, ...rest] = n.split(' ')

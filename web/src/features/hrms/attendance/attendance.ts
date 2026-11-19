@@ -1,4 +1,4 @@
-import type { LateMark, Person, Punch, RunState } from '@/data/types'
+import type { LateMark, Person, Punch } from '@/data/types'
 import { attendanceOf } from '@/domain/payroll/payruns'
 import { parseUsDate } from '@/shared/lib/format'
 
@@ -9,13 +9,6 @@ export const monthRows = (list: readonly Person[], month: string) =>
     const x = attendanceOf(month, p) ?? NONE
     return { p, x, pct: x.working ? Math.round((x.present / x.working) * 100) : 0 }
   })
-
-export const monthNote = (month: string, state: RunState): string =>
-  state === 'draft'
-    ? `Moves with leave and correction decisions until ${month} payroll locks.`
-    : state === 'locked'
-      ? `Locked by ${month} payroll.`
-      : `Closed with ${month} payroll.`
 
 export const punchRows = (punches: readonly Punch[]) =>
   punches.map((l, i) => ({ l, id: `${l.who}-${l.t}-${i}`, day: +parseUsDate(l.d) }))

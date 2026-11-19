@@ -34,7 +34,7 @@ export function PunchClock({
           {unit ? <small>{unit}</small> : null}
         </p>
       </div>
-      <div className="tf-punch__acts">{actions}</div>
+      {actions ? <div className="tf-punch__acts">{actions}</div> : null}
       <ul className="tf-punch__facts">
         {facts.map(([k, v], i) => (
           <li key={i}>
