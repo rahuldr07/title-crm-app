@@ -79,3 +79,11 @@ export function istInstant(iso: string): string {
   const day = currentDateFormat() === 'DD/MM/YYYY' ? `${parts.day}/${parts.month}/${parts.year}` : `${parts.month}/${parts.day}/${parts.year}`
   return `${day} ${parts.hour}:${parts.minute} IST`
 }
+
+export function istMinutes(instant: string | Date): number {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: staffZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(
+    typeof instant === 'string' ? new Date(instant) : instant,
+  )
+  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value)
+  return get('hour') * 60 + get('minute')
+}

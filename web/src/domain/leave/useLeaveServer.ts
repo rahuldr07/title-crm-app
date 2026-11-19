@@ -18,6 +18,7 @@ import {
   fetchCompOffs,
   fetchCoverRules,
   fetchEligible,
+  fetchLeaveDays,
   fetchPatterns,
   fetchPolicy,
   fetchRequests,
@@ -121,6 +122,18 @@ export function useLeaveCalendar(first: string, last: string, enabled: boolean) 
   return useQuery({
     queryKey: [...LEAVE_KEY, 'calendar', account?.account_id, account?.tenant_id, first, last],
     queryFn: () => fetchCalendar(first, last),
+    enabled: on,
+    retry: false,
+    staleTime: 15_000,
+  })
+}
+
+export function useLeaveDays(first: string, last: string, enabled: boolean, who: string) {
+  const { account, authState } = useSession()
+  const on = account !== null && authState === 'authenticated' && enabled
+  return useQuery({
+    queryKey: [...LEAVE_KEY, 'days', account?.account_id, account?.tenant_id, first, last, who],
+    queryFn: () => fetchLeaveDays(first, last, who),
     enabled: on,
     retry: false,
     staleTime: 15_000,

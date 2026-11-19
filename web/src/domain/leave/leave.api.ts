@@ -247,3 +247,17 @@ export const setCoverRule = (body: { department_id: string; minimum_cover?: numb
 export const setAllowance = (staff_member_id: string, days_per_month: string | null) => http.post('/leave/allowance/set', { staff_member_id, days_per_month })
 export const addAdjustment = (body: { staff_member_id: string; leave_type_id: string; effective_on: string; days: string; reason: string }) =>
   http.post('/leave/adjustments/add', body, { schema: z.object({ id: z.string() }) }).then((made) => made.id)
+
+const LeaveDay = z.object({
+  staff_member_id: z.string(),
+  day: z.string(),
+  leave_type_id: z.string(),
+  type_name: z.string(),
+  weight: z.union([z.number(), z.string()]),
+  unpaid: z.union([z.number(), z.string()]),
+})
+
+export type WireLeaveDay = z.infer<typeof LeaveDay>
+
+export const fetchLeaveDays = (first: string, last: string, who?: string) =>
+  http.get(`/leave/days?${new URLSearchParams({ first, last, ...(who ? { staff_member_id: who } : {}) }).toString()}`, { schema: z.array(LeaveDay) })

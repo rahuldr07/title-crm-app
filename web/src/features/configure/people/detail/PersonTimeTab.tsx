@@ -23,6 +23,8 @@ import { Note } from '@/shared/ui/Layout'
 import { SkeletonLines } from '@/shared/ui/Skeleton'
 import { useUi } from '@/shared/ui/UiProvider'
 import { refusalOf } from '@/shared/lib/errors'
+import { SectionHead } from '@/shared/ui/PageHead'
+import { StatsPanel } from '@/shared/ui/stats/PersonStats'
 import { LeaveRateCard } from './LeaveRateCard'
 import { seedPersonTime, serverPersonTime, type PersonTime } from './personTime'
 
@@ -169,6 +171,8 @@ export function PersonTimeTab({ person }: { person: Person }) {
           ) : null}
         </div>
       ) : null}
+      <SectionHead>Stats</SectionHead>
+      <StatsPanel personId={person.id} />
       <div className="mt-4 max-w-xl">
         <RateCard person={person} server={server} />
       </div>

@@ -33,6 +33,7 @@ export const HOSTS: Readonly<Record<HostPath, { label: string; parts: readonly P
     label: 'My time',
     parts: [
       part('mine', 'My time', () => import('@/features/hrms/my-time/MyTimePage')),
+      part('stats', 'Stats', () => import('@/features/hrms/my-time/MyStatsPage')),
       part('leave', 'Team leave', () => import('@/features/hrms/leave/LeavePage'), teamLeave),
       part('calendar', 'Leave calendar', () => import('@/features/hrms/leave/LeaveCalendarPage'), teamLeave),
     ],
