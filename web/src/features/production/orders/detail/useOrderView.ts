@@ -11,12 +11,12 @@ import { orderRefusal } from '@/domain/orders/orderBook'
 import { statusChoices } from '@/domain/orders/statusMoves'
 import { NOTE_WORK, stageWorkRefusal } from '@/domain/orders/orderWrites'
 import { refusal } from '@/domain/auth/permissions'
-import { etWall, viewerFrom } from '@/domain/orders/orders.map'
-import { partiesOf, ratingsOf, workingOn } from '@/domain/orders/orders'
-import { checkedBy, hereOf, seedCaps, seedRated, serverRated } from '@/domain/orders/stepView'
+import { etWall } from '@/domain/orders/orders.map'
+import { partiesOf, workingOn } from '@/domain/orders/orders'
+import { checkedBy, hereOf } from '@/domain/orders/stepView'
 import { useOrderPage } from '@/domain/orders/useOrderPage'
 import { useOrderDetail } from '@/domain/orders/useOrdersServer'
-import { useOrderRatings, useQualitySettings } from '@/domain/quality/useQualityServer'
+import { useQualitySettings } from '@/domain/quality/useQualityServer'
 import { now, wallNow } from '@/shared/lib/clock'
 import { money, r2 } from '@/shared/lib/format'
 import { useOrderStep } from '@/shared/hooks/useOrderStep'
@@ -34,9 +34,8 @@ function waitFactsOf(events: readonly FeedEvent[], waiting: readonly string[]) {
 }
 
 export function useOrderView(base: Order) {
-  const reader = useOrderStep(base)
-  const { o, srv, step, myId, name, title, waitName } = reader
-  const { me, can, account } = useSession()
+  const { o, srv, step, next, myId, name, title, waitName, rated, names, caps } = useOrderStep(base)
+  const { me, can } = useSession()
   const { counties } = useCoverage()
   const products = useProducts()
   const quality = useQualitySettings()
@@ -46,13 +45,9 @@ export function useOrderView(base: Order) {
   const real = o.srv
   const page = useOrderPage(real?.uuid)
   const detail = useOrderDetail(real?.uuid)
-  const ratings = useOrderRatings(real?.uuid)
   const plan = real ? null : orderPlan(o)
   const waitCodes = wf.statuses.map((s) => s.code)
-  const sv = page.detail?.viewer ? viewerFrom(page.detail.viewer) : null
-  const rated = real ? serverRated(ratings.data ?? [], name) : seedRated(ratingsOf(o.id), name)
-  const names = new Map(srv.stages.flatMap((s) => [s.assignee, s.finishedBy]).filter((id): id is string => !!id).map((id) => [id, id === myId && real ? (account?.name ?? name(id)) : name(id)]))
-  const caps = real ? new Set(account?.capabilities ?? []) : seedCaps(can)
+  const sv = srv.viewer
   const checked = checkedBy(step.stage)
   const workerId = checked ? srv.stages.find((s) => s.stage === checked)?.finishedBy : null
 
@@ -122,13 +117,18 @@ export function useOrderView(base: Order) {
   }
 
   return {
-    ...reader,
+    o,
+    srv,
+    step,
     rated,
     me: myId,
+    title,
+    waitName,
     rail: railSteps({ srv, me: myId, title, waitName, rated, now: real ? wallNow() : now(), waits: waitCodes }),
     choices: moveChoices(srv, allowed.filter((c) => !wf.statuses.some((s) => s.retired && s.code === c)), waitCodes),
     waits: wf.statuses,
     worker: workerId ? (names.get(workerId) ?? name(workerId)) : null,
+    next,
     wait: { reason: told.reason, by: told.by, at: told.at, backTo: `${title(here)}${holder ? `, ${names.get(holder) ?? name(holder)}` : ''}` },
     feed: { events, notes, costs, waiting },
     charges: { costs, total, fee, note: chargeNote, addOff },

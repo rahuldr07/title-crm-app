@@ -26,6 +26,9 @@ export interface OrderStep {
   name: (id: string) => string
   title: (stageKey: string) => string
   waitName: (code: string) => string
+  rated: NonNullable<StepContext['rated']>
+  names: Map<string, string>
+  caps: Set<string>
 }
 
 export function useOrderStep(base: Order): OrderStep {
@@ -70,5 +73,5 @@ export function useOrderStep(base: Order): OrderStep {
   const at = step.stage ? srv.stages.findIndex((s) => s.stage === step.stage) : -1
   const after = at >= 0 ? srv.stages[at + 1] : undefined
   const next = after ? { title: title(after.stage), who: after.assignee ? (names.get(after.assignee) ?? name(after.assignee)) : null } : null
-  return { o, srv, step, next, myId, name, title, waitName }
+  return { o, srv, step, next, myId, name, title, waitName, rated, names, caps }
 }
