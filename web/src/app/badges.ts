@@ -19,7 +19,7 @@ export function navBadge(to: string, counts: NavCounts): number {
 const SAYS: Record<string, (n: number) => string> = {
   '/dash': (n) => `${n} overdue`,
   '/clients': (n) => `${n} to follow up`,
-  '/team': (n) => `${n} need a look`,
+  '/team': (n) => `${n} ${n === 1 ? 'needs' : 'need'} a look`,
   '/approvals': (n) => `${n} waiting`,
   '/counties': (n) => `${n} broken ${n === 1 ? 'link' : 'links'}`,
 }
