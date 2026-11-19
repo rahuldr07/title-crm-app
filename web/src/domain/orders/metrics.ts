@@ -26,26 +26,6 @@ export function onTime30(deliveries: Delivery[]): OnTime {
   }
 }
 
-const CAPACITY_AMBER = 90
-const CAPACITY_RED = 100
-
-export interface CapacityTone {
-  fill: string
-  text: 'gr' | 'warn' | 'bad'
-  meter: 'ok' | 'warn' | 'bad'
-}
-
-export function capacityTone(pct: number): CapacityTone {
-  if (pct > CAPACITY_RED) return { fill: 'var(--danger-text)', text: 'bad', meter: 'bad' }
-  if (pct >= CAPACITY_AMBER) return { fill: 'var(--warning-text)', text: 'warn', meter: 'warn' }
-  return { fill: 'var(--primary)', text: 'gr', meter: 'ok' }
-}
-
-export const loadTone = (load: number, cap: number): 'warn' | 'bad' | undefined => {
-  const t = capacityTone(cap ? (load / cap) * 100 : load ? 101 : 0).meter
-  return t === 'ok' ? undefined : t
-}
-
 export interface LateDay {
   day: Date
   total: number

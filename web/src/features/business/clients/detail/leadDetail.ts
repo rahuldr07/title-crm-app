@@ -10,7 +10,7 @@ type Note = Lead['notes'][number]
 
 const SMALL = new Set(['of', 'and', 'the'])
 
-export const codeOf = (co: string): string =>
+const codeOf = (co: string): string =>
   co
     .split(/[^A-Za-z0-9]+/)
     .filter((w) => w && !SMALL.has(w.toLowerCase()))

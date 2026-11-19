@@ -127,8 +127,8 @@ describe('the repository', () => {
   })
 
   it('names only radius and shadow steps on the scale', () => {
-    const radius = /^rounded(?:-(?:[trblse]|tl|tr|bl|br|ss|se|es|ee))?(?:-(xs|sm|md|lg|xl|2xl|full|none))?$/
-    const shadow = /^(?:inset-)?shadow(?:-(xs|sm|md|lg|xl|ring|none))?$/
+    const radius = /^rounded(?:-(?:[trblse]|tl|tr|bl|br|ss|se|es|ee))?(?:-(xs|ctl|card|sheet|dialog|full|none))?$/
+    const shadow = /^(?:inset-)?shadow(?:-(float|modal|ring|none))?$/
     const offenders = files
       .filter((f) => f.startsWith('src/') && /\.tsx?$/.test(f))
       .flatMap((f) =>

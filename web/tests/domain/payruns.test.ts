@@ -119,4 +119,16 @@ describe('moving a pay run on', () => {
     expect(setRunState({ id: 'sk', r: 'lead', n: 'Ashok S' }, DRAFT, 'locked')).toMatch(/needs permission to see pricing and invoices/)
     expect(runOf(DRAFT)?.state).toBe('draft')
   })
+  it('starts a locked month over, dropping the frozen attendance, but refuses to reopen an approved one', () => {
+    const harry = { id: 'hw', r: 'admin', n: 'Harry Whitfield' }
+    expect(setRunState(harry, DRAFT, 'locked')).toBeNull()
+    expect(runOf(DRAFT)?.att).toBeDefined()
+    expect(setRunState(harry, DRAFT, 'draft')).toBeNull()
+    expect(runOf(DRAFT)).toMatchObject({ state: 'draft' })
+    expect(runOf(DRAFT)?.att).toBeUndefined()
+    expect(setRunState(harry, DRAFT, 'locked')).toBeNull()
+    expect(setRunState(harry, DRAFT, 'approved')).toBeNull()
+    expect(setRunState(harry, DRAFT, 'draft')).toBe(`${DRAFT} is approved. An approved month cannot be reopened. Correct it with an adjustment next month.`)
+    expect(runOf(DRAFT)?.state).toBe('approved')
+  })
 })

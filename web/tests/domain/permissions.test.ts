@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { can, decidesOwn, mayVisit, roleName, roleOf } from '@/domain/auth/permissions'
-import { menuFor, whoOf } from '@/domain/auth/menu'
+import { barFor, homeOf, menuFor, whoOf } from '@/domain/auth/menu'
 import { NAVPERM, ROLELIST } from '@/data/org'
 import { STAFF } from '@/data/people'
 import { personById, whoName, currentStaff, saveStaff } from '@/domain/people/roster'
@@ -56,6 +56,47 @@ describe('roles carry the capabilities they claim', () => {
     for (const need of Object.values(NAVPERM)) {
       if (need) expect(declared.has(need), `no role grants "${need}"`).toBe(true)
     }
+  })
+})
+
+describe('the menu is shaped by the job', () => {
+  const menu = (p: Person) => menuFor(whoOf(p)).map((g) => [g.l, g.t.map((t) => t.label)])
+
+  it('gives staff their own work and nothing that would refuse them', () => {
+    expect(menu(STAFF_SEARCH)).toEqual([['', ['My work', 'Orders', 'Counties', 'My time', 'My pay']]])
+  })
+
+  it('gives a QC the Team desk of the people they check as well', () => {
+    expect(menu(STAFF_QC)).toEqual([['', ['My work', 'Orders', 'Team', 'Counties', 'My time', 'My pay']]])
+  })
+
+  it('gives a lead who works a stage Overview, Team, Approvals and Reports, with their own time and pay apart', () => {
+    expect(menu(LEAD)).toEqual([
+      ['', ['Overview', 'My work', 'Orders', 'Team', 'Approvals', 'Reports']],
+      ['Me', ['My time', 'My pay']],
+    ])
+  })
+
+  it('gives a company admin the business, people and office groups and Settings', () => {
+    expect(menu(ADMIN)).toEqual([
+      ['', ['Overview', 'Orders', 'Team', 'Approvals']],
+      ['Business', ['Clients', 'Billing']],
+      ['People', ['People', 'Team time', 'Payroll', 'Hiring']],
+      ['Office', ['Petty cash', 'Reports']],
+      ['', ['Settings']],
+      ['Me', ['My time', 'My pay']],
+    ])
+  })
+
+  it('puts the personal set on the phone bar for anyone without every order, else the team set', () => {
+    expect(barFor(whoOf(STAFF_SEARCH))).toEqual(['/mywork', '/orders', '/me/time', '/me/pay'])
+    expect(barFor(whoOf(STAFF_QC))).toEqual(['/mywork', '/orders', '/me/time', '/me/pay'])
+    expect(barFor(whoOf(LEAD))).toEqual(['/dash', '/orders', '/approvals', '/team'])
+    expect(barFor(whoOf(ADMIN))).toEqual(['/dash', '/orders', '/approvals', '/team'])
+  })
+
+  it('lands each person on the first item of their menu', () => {
+    expect([STAFF_SEARCH, STAFF_QC, LEAD, ADMIN].map((p) => homeOf(whoOf(p)))).toEqual(['/mywork', '/mywork', '/dash', '/dash'])
   })
 })
 

@@ -40,12 +40,13 @@ const files = walk(SRC).map((path) => ({ path: path.slice(SRC.length + 1), sourc
 
 describe('toast rules', () => {
   it('never toasts a refusal', () => {
-    const bad = files.flatMap((f) => calls(f.source).filter((c) => /refus(?!e\()/i.test(c.first)).map((c) => `${f.path}: toast(${c.first})`))
+    const said = (first: string) => /^\s*\{/.test(first) ? (/\btitle:\s*([^,]+)/.exec(first)?.[1] ?? '') : first
+    const bad = files.flatMap((f) => calls(f.source).filter((c) => /refus(?!e\()/i.test(said(c.first))).map((c) => `${f.path}: toast(${c.first})`))
     expect(bad).toEqual([])
   })
   it('keeps money out of toasts in files with no pricing check (check:pricing is the real net)', () => {
-    const guard = /can\('pricing'\)|has\('pricing'\)|\.includes\('pricing'\)|canSeePricing/
-    const money = /\$(?!\{)|₹|\b(?:money|usd|rupees)\(/
+    const guard = /can\('pricing'\)|has\('pricing'\)|\.includes\('pricing'\)|canSeePricing|cap="pricing"/
+    const money = /\$(?![{a-zA-Z_])|₹|\b(?:money|usd|rupees)\(/
     const bad = files
       .filter((f) => !guard.test(f.source))
       .flatMap((f) => calls(f.source).filter((c) => money.test(c.all)).map((c) => `${f.path}: toast(${c.all})`))

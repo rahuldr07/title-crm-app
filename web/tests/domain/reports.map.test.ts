@@ -56,14 +56,24 @@ describe('alerts from the server', () => {
 })
 
 describe('sidebar badges', () => {
-  it('reads absent counts as zero so no badge shows', () => {
+  it('reads absent server counts as zero, so no badge shows', () => {
     const counts = navCountsFrom({ past_due: null, follow_ups: null, broken_links: 3, unbilled: null })
-    expect(navBadge('dash', counts)).toBeNull()
-    expect(navBadge('linkcheck', counts)).toEqual({ n: 3, warn: false })
+    expect(navBadge('/dash', counts)).toBe(0)
+    expect(navBadge('/counties', counts)).toBe(3)
   })
 
-  it('shows the server follow-up count as a warning on leads', () => {
-    expect(navBadge('leads', navCountsFrom({ past_due: 0, follow_ups: 4, broken_links: 0, unbilled: 0 }))).toEqual({ n: 4, warn: true })
+  it('puts each count on the item that holds its screen', () => {
+    const seed = { overdue: 0, followUps: 0, brokenLinks: 5 }
+    expect(navBadge('/team', { ...seed, exceptions: 3 })).toBe(3)
+    expect(navBadge('/team', { ...seed, team: 2, exceptions: 3 })).toBe(2)
+    expect(navBadge('/team', seed)).toBe(0)
+    expect(navBadge('/dash', { ...seed, overdue: 5 })).toBe(5)
+    expect(navBadge('/approvals', { ...seed, approvals: 4 })).toBe(4)
+    expect(navBadge('/orders', seed)).toBe(0)
+  })
+
+  it('puts the server follow-up count on Clients', () => {
+    expect(navBadge('/clients', navCountsFrom({ past_due: 0, follow_ups: 4, broken_links: 0, unbilled: 0 }))).toBe(4)
   })
 })
 

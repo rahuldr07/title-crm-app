@@ -14,10 +14,10 @@ const STANDING_REL: Record<Standing, string> = {
   open: '',
 }
 
-export const overdueText = (hours: number, days: boolean): string =>
+const overdueText = (hours: number, days: boolean): string =>
   days && hours > 48 ? `${Math.round(hours / 24)}d overdue` : `${Math.round(hours)}h overdue`
 
-export const lateText = (hours: number, days: boolean): string => {
+const lateText = (hours: number, days: boolean): string => {
   if (days && hours > 48) return `${Math.round(hours / 24)}d`
   const m = Math.max(1, Math.round(hours * 60))
   const h = Math.floor(m / 60)

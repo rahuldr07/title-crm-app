@@ -3,7 +3,9 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 const ROOT = process.cwd()
-const SHEETS = ['styles/tokens.css', 'styles/kit.css', 'styles/classic.css', 'styles/index.css', 'app/sheet/gallery.css'].map((f) => readFileSync(join(ROOT, 'src', f), 'utf8')).join('\n')
+const sheet = (f: string) => readFileSync(join(ROOT, 'src', f), 'utf8')
+const OURS = ['styles/tokens.css', 'styles/kit.css', 'styles/index.css', 'app/sheet/gallery.css'].map(sheet).join('\n')
+const SHEETS = `${OURS}\n${sheet('styles/classic.css')}`
 const OLD = new Set([
   'dark', 'mono', 'gr', 'ok', 'warn', 'bad', 'br', 'app', 'side', 'logo', 'tenant', 'av', 'nm', 'cx', 'navlbl', 'me', 'lo', 'main', 'top', 'clock',
   'ic', 'dot', 'wrap', 'pg', 'sub', 'hd', 'r', 'sec', 'card', 'ch', 'cb', 'lb', 'kpis', 'kpi', 't', 'i', 'v', 'd', 'alert', 'warnk', 'pipe', 'pchip',
@@ -55,10 +57,10 @@ describe('the stylesheets', () => {
 
   it('define every custom property a var() names', () => {
     const set = new Set(
-      [SHEETS, ...files.map((x) => x.src)].flatMap((s) => [...s.matchAll(/['"]?(--[a-z][\w-]*)['"]?\s*:/g)].map((m) => m[1]!)),
+      [SHEETS, ...files.map((x) => x.src)].flatMap((s) => [...s.matchAll(/['"]?(--[a-z][\w-]*)['"]?\s*:|setProperty\(['"](--[a-z][\w-]*)/g)].map((m) => (m[1] ?? m[2])!)),
     )
     const tailwind = (v: string) => /^--(tw-|radix-|spacing$|default-|font-weight-)/.test(v)
-    const missing = [{ f: 'src/styles', src: SHEETS }, ...files].flatMap(({ f, src }) =>
+    const missing = [{ f: 'src/styles', src: OURS }, ...files].flatMap(({ f, src }) =>
       [...src.matchAll(/(?:var|-)\((?:[a-z-]+:)?(--[a-z][\w-]*)/g)]
         .map((m) => m[1]!)
         .filter((v) => !v.endsWith('-') && !set.has(v) && !tailwind(v))

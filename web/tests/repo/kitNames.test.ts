@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { rulesOf, sheet } from './css'
 
-const kit = readFileSync(join(process.cwd(), 'src/styles/kit.css'), 'utf8')
+const G = ':not([data-look="classic"], [data-look="classic"] *)'
 
 describe('kit class names', () => {
   it('starts each block class once, so a new piece cannot restyle an old one by sharing its name', () => {
-    const starts = [...kit.matchAll(/^(\.tf-[\w-]+) \{/gm)].map((m) => m[1])
+    const starts = rulesOf(sheet('kit.css'))
+      .filter((r) => r.at.length === 0 && r.sel.endsWith(G))
+      .map((r) => r.sel.slice(0, -G.length))
+      .filter((s) => /^\.tf-[\w-]+$/.test(s))
+    expect(starts.length).toBeGreaterThan(50)
     expect(starts.filter((name, i) => starts.indexOf(name) !== i)).toEqual([])
   })
 })

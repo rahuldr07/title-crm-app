@@ -202,9 +202,9 @@ sizes (`--toast-w`, `--toast-edge`) and `[data-look="classic"] .tf-menu__item`,
 which keeps the report's menu item on its old corner. The guard is a selector and
 not `@scope (:root) to ([data-look="classic"])` because `@scope` needs Firefox 146
 and the floor is Firefox 128 (Tailwind 4's); moving the floor is the owner's call.
-`tests/repo/kitGuard.test.ts` is to hold every part to `G` and is written in the
-final test phase; until then a missing guard shows only as a changed report in
-`look:guard`, and a mangled at-rule only in the browser. `tests/repo/kitNames.test.ts`
+`tests/repo/kitGuard.test.ts` holds every part to `G` (and every `classic.css` rule to
+`C`), and fails on the guard inside an at-rule's prelude, where it mangles the rule.
+`tests/repo/kitNames.test.ts`
 fails when a block class starts twice in `kit.css`: wrappers keep their class
 names, and a new block name is used only for a new piece.
 
@@ -243,11 +243,11 @@ kept only for the report, which is never edited: `--font-weight-bold` and
 `--color-success-strong` (its `font-bold` and `text-success-strong`). The tooltip's
 classic branch (`primitives/tooltip.tsx`) reads `--radius-md`, `--sidebar` and
 `--shadow-lg` through Tailwind's bare `(--x)` form; those names now exist only in
-the classic block. `tests/repo/legacyNames.test.ts`, written in the final test
-phase, is to fail on an old name anywhere in `src/` outside
-`features/production/commitment/`, `classic.css`, the two classic blocks, those two
-`@theme` lines and the tooltip's classic branch, in the `var(--x)` and the bare
-`(--x)` form alike.
+the classic block. `tests/repo/legacyNames.test.ts` fails on an old name (one the classic
+blocks define and no other block does) anywhere in `src/` outside
+`features/production/commitment/`, `classic.css`, the two classic blocks, the report's
+menu item rule, those two `@theme` lines and the tooltip's classic branch, in the
+`var(--x)` and the bare `(--x)` form alike.
 
 A colour, radius or shadow changes by changing its token, never by a new
 literal in a rule or a component. The old `design.css` and its compatibility
@@ -255,7 +255,8 @@ aliases (`--brand`, `--gr`, `--hair`, `--flag`, `--sh1`, `--r-md`, `--t-small`
 and the rest) are gone; `tests/repo/classes.test.ts` fails when a `var()`
 names a custom property that no stylesheet or inline style defines, and when a
 `className` names a kit, sign-in or state class (`tf-*`, `si-*`, `so-*`,
-`is-*`, or an old `design.css` name) that has no rule. Tailwind utilities are
+`is-*`, or an old `design.css` name) that has no rule. The frozen `classic.css` is
+not held to the first: it still reads the `--c` and `--v` the old wrappers set. Tailwind utilities are
 not checked there; a utility on a token is the way to style a one-off.
 
 **Radii are six**, with no other name: `--radius-xs` 6 px, `--radius-ctl` 12,
@@ -292,8 +293,10 @@ that holds AA in every theme, with their focus rings and quiet hovers in `--card
 family any more: the `--ink-*` tokens are retired. A toast's tone is the shape of
 its icon, drawn in `--card`, not a colour; its record is mono on a faint `--card`
 chip; in the two contrast themes it draws `--shadow-float` alone, with no `--card`
-ring. `tests/repo/contrast.test.ts` is to hold every pair in `PAIRS` to AA in every
-theme; it still names step 1's tokens and is rewritten in the final test phase.
+ring. `tests/repo/contrast.test.ts` holds every pair in `PAIRS` (the base's pair list,
+`docs/redesign/ui-2026-11/base/audit.js`, in the app's names, plus `--placeholder` and
+`--ink2` on `--warning-soft`) to AA in every theme of `THEMES`, and fails when a theme
+leaves out a colour Day defines.
 The print sheet must stay dark text on white: `@media print` in `index.css` pins
 the Day carriers on white under any theme.
 
@@ -306,8 +309,7 @@ selector in `tokens.css`. A light theme needs `THEMES` and `public/theme.js`.
 or shadow step that is not on the scale, an arbitrary px spacing utility, a
 `-px` spacing step (`gap-px`), any fractional step but a half (`w-5.25`,
 `mt-1.75`) and an inline `borderRadius` written as a number or in px, anywhere
-in `src/`; its list of steps still allows the retired radius and shadow names
-until the final test phase rewrites it. It names no exceptions: the kit draws the
+in `src/`. It names no exceptions: the kit draws the
 pinned column (`tf-table--pin`) and the selected tab itself. The wrapper props
 that take a number (`Inline gap`; `top`, `bottom` and `margin` on `Note`,
 `Card` and `Banner`) and the inline styles computed from data are not
@@ -470,7 +472,7 @@ bar that sticks to the bottom, a `--card` band over a hairline, above `BottomNav
   while done. Each slot is a fresh node that ignores clicks for 700 ms after it mounts, so a double
   click does one thing, and after a step's own action or Undo its `<li>` takes focus (no scroll)
   when focus fell to `<body>`; a change from a refetch moves nothing. Its callers are the two
-  monthly checklists, Billing (`BillingSteps.tsx` over `billingSteps()` in `billingSteps.ts`:
+  monthly checklists, Billing (`BillingSteps.tsx` over `billingSteps()` in `billingMonth.ts`:
   `bill`, `issue`, `send`, `pay`, `overdue`, the first step with rows is `now`, and a path leaves
   out the step it has no write for: the seed has no `issue`, the server no `send`) and Payroll
   (`PayrollSteps.tsx` over `payrollSteps()` in `runChecklist.ts`: `attendance`, `figures`,
@@ -479,8 +481,7 @@ bar that sticks to the bottom, a `--card` band over a hairline, above `BottomNav
 - `SettingsLayout`, `SettingsSection` (`SettingsLayout.tsx`): the one Settings page. One `nav` holds
   a grouped list beside the body and, under 44 rem of the layout's own width (`@container tf-set`,
   not the viewport), a strip of pills that starts on the current one. Section titles are `h3`; the
-  page draws the `h2` (`SettingsHead`). `Sections` (`Sections.tsx`) is no longer used by any
-  screen and is shown only on `/gallery`.
+  page draws the `h2` (`SettingsHead`).
 - `Paper`, `PaperHead` (`Paper.tsx`): an invoice or payslip sheet, with an optional diagonal `mark`
   drawn under the content and read as "This is a draft." or "This is a void." Its callers are the invoice
   (`InvoiceSheet.tsx`, marked `DRAFT` or `VOID` by `invoiceMark()`) and the payslip
@@ -806,7 +807,7 @@ classic block, and `font-bold` only in the report (invariant 2).
 rebuilt. Do not reintroduce another text
 colour, hardcoded or through a new token. The one exception is `--placeholder`, the
 placeholder's own colour (upright, at least 4.5:1 on `--card`, clearly quieter than a value;
-`tests/repo/foundation-kit.test.ts` is to hold it there and is rewritten in the final test phase). This does not touch opacity used as a
+`tests/repo/foundation-kit.test.ts` holds it there, with the type scale, density and the six radii). This does not touch opacity used as a
 state (a disabled control at `--disabled-opacity`, a zero-count chip) — that
 is a different signal from a text colour.
 
@@ -1144,7 +1145,8 @@ A module imports only from its own layer or the ones below it.
   each other.
 - Tests live in three folders: `tests/repo` holds the repository rules (comments
   and documents, seed writes, path collisions, date formatting, console calls,
-  stylesheet classes and custom properties, contrast, toasts),
+  stylesheet classes and custom properties, the kit guard, old token names, contrast,
+  the type scale and corners, the gallery, toasts; `tests/repo/css.ts` reads the stylesheets),
   `tests/domain` the domain rules (permissions, roles, status moves, ratings,
   order writes, leads, hiring, money, invoices and their writes, payroll, pay
   runs, loans, the single-key switch) and `tests/lib` the pure helpers in
@@ -1374,7 +1376,7 @@ made only in Approvals. Ask for…
 opens on arrival from `?apply=` on My time and `?ask=loan|advance` on My pay (`/loans/new`
 redirects to the latter). Every old path stays registered
 (`MOVED_PATHS`) and renders `moved()` (`src/app/Moved.tsx`), which replaces the
-address with `movedTo()` from the one table in `src/app/moved.ts`, keeping the
+address with `movedTo()` from the one table in `src/app/redirects.ts`, keeping the
 query and params; `/attend`, `/settings` and `/` go by who is asking, so the
 redirect runs in a component that reads the session, not in `beforeLoad`. `/assign` goes by
 its tab (above), `/company` by its tab to a Settings section or to People, `/leads*` into Clients
@@ -1433,7 +1435,7 @@ toast and dialog (`toast.clear()`, run by `UiProvider` when the signed-in person
 changes), so no Undo outlives the person who made it. A decision in Approvals has no Undo, because the writes cannot be taken back, and after one focus moves to the next
 card's `article`, or to the list when none is left (`nextFocus()`). A refusal is never a toast: it is an inline
 `Refusal` or the form's `FormAlert` (`tests/repo/toastRules.test.ts` fails on a
-`toast()` whose argument names a refusal). Money never appears in a toast for
+`toast()` whose title names a refusal). Money never appears in a toast for
 someone without `pricing`; the same test fails on a toast with money in a file
 that never checks `pricing`, and `check:pricing` is the real net. A toast is the
 inverse surface (invariant 2): its tone is the shape of its icon, not a colour, and
@@ -1545,7 +1547,7 @@ account button, a 44 px avatar with the name beside it above 1099 px. Its height
 read. The account menu has six entries: My profile (`/me/profile`, read-only, naming who to ask), Security (a server account only),
 Notifications (`/settings/notifications`, which the bell's own panel still sits beside), Appearance, Keyboard shortcuts and Sign out (Sign out or switch person on the demo),
 plus Reset demo data where the demo keeps its data. The trail (`Trail`, `trailOf()` in
-`src/app/trail.ts`: Orders / 4192254-2, the parent a link) is no longer in the bar: it sits at the
+`src/app/crumbs.ts`: Orders / 4192254-2, the parent a link) is no longer in the bar: it sits at the
 top of the page, inside `<main>`, only on detail and sub-pages, and links a parent only where the
 page's own rule lets the person open it (`mayVisit()`, and a host with a part they see). The page
 scrolls with the window under the sticky bar (fill tables, sticky heads and focus handling depend on
@@ -1621,12 +1623,11 @@ header is not applied (the dev server's scripts are inline) and the 420 px sidew
 check runs a second time with `data-text="large"` and `data-density="compact"`. The
 gallery audit is `npm run dev` (on a free port) and then
 `SMOKE_URL=http://localhost:<port> SMOKE_DEMO=true SMOKE_ROUTES=/gallery npm run smoke`,
-which must report no problems. `tests/repo/gallery.test.ts`, written in the final test
-phase, is to fail when a PascalCase export of `src/shared/ui` that a screen composes is
+which must report no problems. `tests/repo/gallery.test.ts` fails when a PascalCase export of `src/shared/ui` that a screen composes is
 not on the gallery; `NOT_SHOWN` lists only what cannot render without a session, a
 server book or the app shell and has a shown presentational twin (`UiProvider`,
 `ErrorBoundary`, `RequireCap`, `ServerScreen`, `NotFoundRecord`, `PunchCard`,
-`PunchStrip`, `WorkButton`, `WorkDesk`, `Palette`, and the shell's `ConfirmDialog`,
+`WorkButton`, `WorkDesk`, `Palette`, and the shell's `ConfirmDialog`,
 `ModalGuard` and `DialogTop`).
 
 ## No comments, no docs

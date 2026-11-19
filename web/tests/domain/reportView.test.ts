@@ -7,6 +7,16 @@ describe('the report tab in the address', () => {
     expect(tabOf('By staff', undefined, false)).toEqual({ tab: 'Work', sub: 'By person' })
   })
 
+  it('lands each old tab name on the tab and view that took its place', () => {
+    expect(tabOf('Received', undefined, false)).toEqual({ tab: 'Day' })
+    expect(tabOf('Assigned', undefined, false)).toEqual({ tab: 'Day', sub: 'Given out' })
+    expect(tabOf('By staff', undefined, false)).toEqual({ tab: 'Work', sub: 'By person' })
+    expect(tabOf('By department', undefined, false)).toEqual({ tab: 'Work', sub: 'By department' })
+    expect(tabOf('Aging', undefined, false)).toEqual({ tab: 'Turnaround', sub: 'Open by age' })
+    expect(tabOf('SLA breaches', undefined, false)).toEqual({ tab: 'Turnaround', sub: 'Past the promise' })
+    expect(tabOf('Quality', 'By person', false)).toEqual({ tab: 'Quality', sub: 'By person' })
+  })
+
   it('falls back to Day for an unknown tab, and for Money without pricing', () => {
     expect(tabOf('Nonsense', undefined, true).tab).toBe('Day')
     expect(tabOf('Money', undefined, false).tab).toBe('Day')

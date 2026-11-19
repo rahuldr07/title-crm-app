@@ -1,9 +1,6 @@
 import type { QcEntry } from '@/data/quality'
 import type { ChipKind, Person } from '@/data/types'
 import { recordSteps } from '@/domain/people/onboarding'
-import { AVAIL } from '@/data/people'
-import { labelOf } from '@/shared/lib/format'
-import type { DayLoad } from '@/domain/orders/dayLoad'
 import { STAFF_CAPABILITY } from '@/domain/auth/permissions'
 import { ASK_ADMIN, capWords } from '@/domain/auth/capWords'
 
@@ -90,14 +87,3 @@ export function recordGaps(person: Person): { have: number; of: number; missing:
 }
 
 export const offFloor = (person: Pick<Person, 'dep' | 'cap'>): boolean => !person.dep.length && !person.cap
-
-export function capacityNote(work: Pick<DayLoad, 'carried' | 'given' | 'room'>, avail: Person['avail'], isMe: boolean): string {
-  if (avail !== 'ok') return `${labelOf(AVAIL, avail)[0]} today, so the engine passes ${isMe ? 'you' : 'them'} over. The ${work.carried} carried in from earlier days wait for ${isMe ? 'you' : 'them'}.`
-  const head = `${work.carried} carried in from earlier days and ${work.given} given today.`
-  return work.room
-    ? `${head} ${work.room} more before the engine stops offering ${isMe ? 'you' : 'them'} work.`
-    : `${head} At target, so the engine will not give ${isMe ? 'you' : 'them'} anything else today.`
-}
-
-export const deskNote = (work: Pick<DayLoad, 'carried'>): string =>
-  work.carried ? `still to finish · ${work.carried} carried in` : 'still to finish'

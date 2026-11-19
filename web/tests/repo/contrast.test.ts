@@ -1,19 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { THEMES } from '@/shared/lib/appearance'
 
-const css = `\n${readFileSync(join(process.cwd(), 'src/styles/tokens.css'), 'utf8')}`
+const read = (f: string) => readFileSync(join(process.cwd(), 'src/styles', f), 'utf8')
+const tokens = `\n${read('tokens.css')}`
 
-function block(selector: string): Record<string, string> {
-  const start = css.indexOf(`\n${selector} {`)
-  const end = css.indexOf('\n}', start)
-  const vars: Record<string, string> = {}
-  for (const m of css.slice(start, end).matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)) vars[m[1]!] = m[2]!.trim()
-  return vars
+const varsIn = (text: string): Record<string, string> =>
+  Object.fromEntries([...text.matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)].map((m) => [m[1]!, m[2]!.trim()]))
+
+function theme(id: string): Record<string, string> {
+  const start = tokens.indexOf(`[data-theme="${id}"] {`)
+  expect(start, id).toBeGreaterThan(-1)
+  return varsIn(tokens.slice(start, tokens.indexOf('\n}', start)))
 }
-
-const light = block(':root,\nbody')
-const dark = { ...light, ...block('body.dark') }
 
 function channel(v: number): number {
   const s = v / 255
@@ -31,44 +31,65 @@ function ratio(fg: string, bg: string): number {
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
 }
 
-describe.each([
-  ['light', light],
-  ['dark', dark],
-])('%s tokens', (_theme, vars) => {
-  it.each([
-    ['--foreground', '--background', 4.5],
-    ['--foreground', '--card', 4.5],
-    ['--primary-foreground', '--primary', 4.5],
-    ['--secondary-foreground', '--secondary', 4.5],
-    ['--destructive-strong', '--card', 4.5],
-    ['--warning-strong', '--card', 4.5],
-    ['--success-strong', '--card', 4.5],
-    ['--info-strong', '--card', 4.5],
-    ['--input', '--card', 3],
-    ['--ring', '--card', 3],
-    ['--sidebar-foreground', '--sidebar', 4.5],
-    ['--ink-text', '--ink', 4.5],
-    ['--ink-meta', '--ink', 4.5],
-    ['--hero-foreground', '--hero-from', 4.5],
-    ['--hero-foreground', '--hero-to', 4.5],
-    ['--hero-soft', '--hero-to', 4.5],
-    ['--hero-mark', '--hero-to', 3],
-  ] as const)('%s on %s meets %s:1', (fg, bg, min) => {
-    expect(vars[fg], fg).toMatch(/^#[0-9a-f]{6}$/i)
-    expect(vars[bg], bg).toMatch(/^#[0-9a-f]{6}$/i)
-    expect(ratio(vars[fg]!, vars[bg]!)).toBeGreaterThanOrEqual(min)
+const SURFACES = ['--background', '--card', '--surface2']
+const STATES = ['danger', 'warning', 'success', 'info']
+const HUES = ['blue', 'violet', 'teal', 'pink', 'amber', 'green']
+
+const PAIRS: readonly (readonly [string, string, number])[] = [
+  ...SURFACES.flatMap((s) => [
+    ['--foreground', s, 4.5],
+    ['--ink2', s, 4.5],
+    ['--accent-text', s, 4.5],
+    ['--control', s, 3],
+    ['--ring', s, 3],
+    ['--primary', s, 3],
+  ] as const),
+  ['--foreground', '--surface3', 4.5],
+  ['--ink2', '--surface3', 4.5],
+  ['--primary-foreground', '--primary', 4.5],
+  ['--foreground', '--accent-soft', 4.5],
+  ['--ink2', '--accent-soft', 4.5],
+  ['--primary', '--accent-soft', 3],
+  ['--card', '--danger-text', 4.5],
+  ['--card', '--foreground', 4.5],
+  ['--placeholder', '--card', 4.5],
+  ['--ink2', '--warning-soft', 4.5],
+  ...STATES.flatMap((k) => [
+    [`--${k}-text`, `--${k}-soft`, 4.5],
+    [`--${k}-solid`, `--${k}-soft`, 3],
+    [`--${k}-solid`, '--card', 3],
+    [`--${k}-solid`, '--surface2', 3],
+    [`--${k}-text`, '--card', 4.5],
+    [`--${k}-text`, '--surface2', 4.5],
+  ] as const),
+  ...HUES.flatMap((h) => [
+    [`--hue-${h}-text`, `--hue-${h}-soft`, 4.5],
+    [`--hue-${h}-solid`, `--hue-${h}-soft`, 3],
+    [`--hue-${h}-solid`, '--card', 3],
+    [`--hue-${h}-solid`, '--surface2', 3],
+  ] as const),
+]
+
+describe('every theme', () => {
+  it.each(THEMES.map((t) => t.id))('%s holds every pair it uses to AA', (id) => {
+    const vars = theme(id)
+    const failing = PAIRS.filter(([fg, bg, min]) => !/^#[0-9a-f]{6}$/i.test(vars[fg] ?? '') || !/^#[0-9a-f]{6}$/i.test(vars[bg] ?? '') || ratio(vars[fg]!, vars[bg]!) < min)
+    expect(failing.map(([fg, bg, min]) => `${fg} on ${bg} under ${min}:1`)).toEqual([])
+  })
+
+  it('define every colour the Day theme defines', () => {
+    const day = Object.keys(theme('day'))
+    for (const t of THEMES) expect(Object.keys(theme(t.id)), t.id).toEqual(expect.arrayContaining(day))
   })
 })
 
 describe('print', () => {
-  it('sets dark text on white even from dark mode', () => {
-    const index = readFileSync(join(process.cwd(), 'src/styles/index.css'), 'utf8')
+  it('pins dark text on white under any theme', () => {
+    const index = read('index.css')
     const at = index.indexOf('@media print')
-    const print = index.slice(at, index.indexOf('\n  }', at))
-    const vars = Object.fromEntries([...print.matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)].map((m) => [m[1]!, m[2]!.trim()]))
+    const vars = varsIn(index.slice(at, index.indexOf('\n  }', at)))
     expect(vars['--background']).toBe('#fff')
-    for (const k of ['--foreground', '--card-foreground', '--popover-foreground']) {
-      expect(ratio(vars[k]!, '#ffffff')).toBeGreaterThanOrEqual(4.5)
-    }
+    expect(vars['--card']).toBe('#fff')
+    for (const k of ['--foreground', '--ink2']) expect(ratio(vars[k]!, '#ffffff')).toBeGreaterThanOrEqual(4.5)
   })
 })

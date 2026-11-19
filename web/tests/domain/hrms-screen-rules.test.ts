@@ -3,25 +3,24 @@ import { attendanceTab } from '@/features/hrms/attendance/attendanceTabs'
 import { rosterDay, weekFrom } from '@/domain/attendance/roster'
 import { swapClash } from '@/domain/attendance/swapClash'
 import { worthAConversation } from '@/features/hrms/attendance/patterns'
-import { balanceLine, noticeText } from '@/shared/editors/requests/leaveText'
 import { instalmentStatus } from '@/features/hrms/loans/detail/instalment'
-import { inStage, oldestFirst } from '@/features/hrms/recruitment/hiring'
 import { currentLeave, decideLeave, fileLeave } from '@/domain/leave/leaveStore'
 import { runOf } from '@/domain/payroll/payruns'
 import { currentStaff, personById } from '@/domain/people/roster'
-import { now } from '@/shared/lib/clock'
 import type { Swap } from '@/data/types'
 import { must } from './must'
 
 const ASHOK = { id: 'sk', r: 'lead', n: 'Ashok S' }
 const runs = () => ({ 'Jul 2026': must(runOf('Jul 2026'), 'July'), 'Jun 2026': must(runOf('Jun 2026'), 'June') })
 
-describe('the attendance tabs', () => {
-  it('are five, and the old tab names land on the tab they were merged into', () => {
-    expect(attendanceTab('Patterns')).toBe('By month')
-    expect(attendanceTab('How it works')).toBe('Rules and sites')
-    expect(attendanceTab('Rules')).toBe('Rules and sites')
-    expect(attendanceTab('Late logins')).toBe('Late logins')
+describe('the Team time tabs', () => {
+  it('are four, and an old tab name lands on the tab it was merged into', () => {
+    expect(attendanceTab('Patterns')).toBe('Month')
+    expect(attendanceTab('By month')).toBe('Month')
+    expect(attendanceTab('This month')).toBe('Month')
+    expect(attendanceTab('Late logins')).toBe('Late marks')
+    expect(attendanceTab('Approvals')).toBe('Today')
+    expect(attendanceTab('Roster')).toBe('Roster')
     expect(attendanceTab('nonsense')).toBe('Today')
     expect(attendanceTab()).toBe('Today')
   })
@@ -71,47 +70,10 @@ describe('absence worth a conversation', () => {
   })
 })
 
-describe('leave wording', () => {
-  it('calls a past start backdated, never negative notice', () => {
-    expect(noticeText(-7)).toBe('Backdated 7 days')
-    expect(noticeText(-1)).toBe('Backdated 1 day')
-    expect(noticeText(0)).toBe('starting today')
-    expect(noticeText(2)).toBe('2 days notice')
-  })
-
-  it('says booked for approved leave that has not started, and what went beyond the balance', () => {
-    const b = { earned: 5, taken: 8, pending: 0, left: 0, annual: 8 }
-    const mine = [
-      { id: 'a', who: 'us', type: 'cl', from: new Date(2026, 6, 6), to: new Date(2026, 6, 6), days: 1, st: 'approved' as const, reason: '', by: null, at: null },
-      { id: 'b', who: 'us', type: 'cl', from: new Date(2026, 7, 5), to: new Date(2026, 7, 11), days: 7, st: 'approved' as const, reason: '', by: null, at: null, overBalance: 3 },
-    ]
-    expect(balanceLine(b, { k: 'cl', annual: 8 }, mine, now())).toBe('1 taken · 7 booked of 5 earned · 3 beyond it, unpaid')
-    expect(balanceLine({ ...b, taken: 1 }, { k: 'cl', annual: 8 }, mine.slice(0, 1), now())).toBe('1 taken of 5 earned')
-  })
-})
-
 describe('a loan instalment', () => {
   it('is in the run, not paid, while that month’s payroll is open', () => {
     expect(instalmentStatus({ status: 'paid', mn: 'Jul 2026' }, runs())).toEqual(['In the Jul 2026 run, draft', 'b'])
     expect(instalmentStatus({ status: 'paid', mn: 'Jun 2026' }, runs())).toEqual(['Paid', 'v'])
     expect(instalmentStatus({ status: 'due' }, runs())).toEqual(['Due next', 'r'])
-  })
-})
-
-describe('days in stage on the hiring board', () => {
-  it('counts from the move, or says how long ago they applied when no move is on record', () => {
-    const c = { id: 'C1', at: new Date(2026, 6, 20), stage: 'Offer' as const }
-    expect(inStage(c, {})).toBe('Applied 14d ago')
-    expect(inStage(c, { C1: new Date(2026, 6, 31) })).toBe('3d in Offer')
-    expect(inStage({ ...c, stage: 'Applied' }, {})).toBe('14d in Applied')
-    expect(inStage({ ...c, at: new Date(2026, 7, 3) }, {})).toBe('In Offer since today')
-    expect(inStage(c, { C1: new Date(2026, 7, 3, 9) })).toBe('In Offer since today')
-  })
-
-  it('puts the longest waiting first', () => {
-    const a = { id: 'A', at: new Date(2026, 6, 25) }
-    const b = { id: 'B', at: new Date(2026, 6, 20) }
-    expect(oldestFirst([a, b], {}).map((x) => x.id)).toEqual(['B', 'A'])
-    expect(oldestFirst([a, b], { B: new Date(2026, 6, 30) }).map((x) => x.id)).toEqual(['A', 'B'])
   })
 })

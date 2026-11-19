@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ATT, PAYMONTHS } from '@/data/hrms'
-import { liveRow, leaveDays } from '@/domain/attendance/month'
+import { liveRow, leaveDays, monthSoFar } from '@/domain/attendance/month'
 import { currentLedger, decideCorrection } from '@/domain/attendance/timeclock'
 import { currentLeave, decideLeave, fileLeave, type LeaveRequest } from '@/domain/leave/leaveStore'
 import { attendanceOf, payMonthNote, setRunState } from '@/domain/payroll/payruns'
@@ -19,6 +19,22 @@ const approve = (who: string, request: Omit<LeaveRequest, 'who' | 'reason'>) => 
   expect(fileLeave({ id: who, r: 'staff' }, { who, reason: 'Family', ...request })).toBeNull()
   expect(decideLeave(ASHOK, must(currentLeave()[0], 'the request just filed').id, 'approved')).toBeNull()
 }
+
+describe('the month so far on a person’s page', () => {
+  const JUL_10 = new Date(2026, 6, 10, 12)
+
+  it('counts the working days to date, not the whole month, and none before they joined', () => {
+    expect(monthSoFar(uma(), JUL_10)).toEqual({ present: 9, working: 9, lop: 0 })
+    expect(monthSoFar({ id: 'new', doj: '07/08/2026' }, JUL_10)).toEqual({ present: 3, working: 3, lop: 0 })
+  })
+
+  it('takes approved leave off the days present, counting only unpaid days as loss of pay, and only up to the day', () => {
+    approve('us', { type: 'lop', from: new Date(2026, 6, 6), to: new Date(2026, 6, 7), days: 2 })
+    approve('us', { type: 'pl', from: new Date(2026, 6, 9), to: new Date(2026, 6, 9), days: 1 })
+    approve('us', { type: 'lop', from: new Date(2026, 6, 20), to: new Date(2026, 6, 20), days: 1 })
+    expect(monthSoFar(uma(), JUL_10)).toEqual({ present: 6, working: 9, lop: 2 })
+  })
+})
 
 describe('the open month’s attendance', () => {
   it('takes in approved unpaid leave, so By month, the payslip and the run all see it', () => {

@@ -28,7 +28,7 @@ function todaysTasks(orders: readonly EditedOrder[] = allOrders()): WorkTask[] {
   })
 }
 
-export function liveWork(orders: readonly EditedOrder[] = allOrders()): LiveWork {
+function liveWork(orders: readonly EditedOrder[] = allOrders()): LiveWork {
   const { ctx } = board().run
   const tasks = todaysTasks(orders)
   const work = staffRows(ctx.staff, tasks)

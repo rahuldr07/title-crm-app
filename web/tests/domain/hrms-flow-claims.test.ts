@@ -24,6 +24,14 @@ describe('a reimbursement claim', () => {
     expect(after.tds).toBe(before.tds)
   })
 
+  it('pays the claims with the salary once: net pay is what the salary leaves, and what is paid adds the claims', () => {
+    expect(decideClaim(HARRY, 'X3', 'approved')).toBeNull()
+    const slip = payslipOf(dev(), 'Jul 2026')
+    expect(slip.claims).toBe(slip.reimb.reduce((sum, [, amt]) => sum + amt, 0))
+    expect(slip.claims).toBeGreaterThan(0)
+    expect(slip.net - slip.claims).toBe(slip.gross - slip.totalDed)
+  })
+
   it('counts the seed’s pending claim only once it is approved', () => {
     const before = payslipOf(dev(), 'Jul 2026').net
     expect(decideClaim(HARRY, 'X3', 'approved')).toBeNull()

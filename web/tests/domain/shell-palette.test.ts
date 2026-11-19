@@ -20,12 +20,12 @@ describe('the command palette offers actions', () => {
   it('opens on the actions an admin may take, before the pages', () => {
     const groups = paletteGroups(ADMIN, '')
     expect(groups.map((g) => g.heading).slice(0, 2)).toEqual(['Actions', 'Pages'])
-    expect(labels(ADMIN, '', 'Actions')).toEqual(expect.arrayContaining(['New order', 'Add lead', 'Add staff']))
+    expect(labels(ADMIN, '', 'Actions')).toEqual(expect.arrayContaining(['New order', 'Add prospect', 'Add staff']))
   })
 
   it('offers each action only behind the permission its screen checks', () => {
     expect(labels(LEAD, '', 'Actions')).toContain('New order')
-    expect(labels(LEAD, '', 'Actions')).not.toContain('Add lead')
+    expect(labels(LEAD, '', 'Actions')).not.toContain('Add prospect')
     expect(labels(LEAD, '', 'Actions')).not.toContain('Add staff')
     expect(labels(STAFF_SEARCH, '', 'Actions')).not.toContain('New order')
     expect(labels(STAFF_SEARCH, '', 'Actions')).toContain('Apply for leave')
@@ -46,16 +46,15 @@ describe('the command palette offers actions', () => {
 describe('the command palette finds settings and account actions', () => {
   const ACCOUNT = { server: true, resettable: true, switchable: true }
 
-  it('finds the Company tabs and the setup checklist for someone who may open Company', () => {
-    expect(labels(ADMIN, 'roles', 'Pages')).toContain('Roles')
-    expect(labels(ADMIN, 'sla', 'Pages')).toEqual(['Turnaround & SLA'])
-    expect(labels(ADMIN, 'turnaround', 'Pages')).toEqual(['Turnaround & SLA'])
+  it('finds the Settings sections for someone who may open them', () => {
+    expect(labels(ADMIN, 'roles', 'Pages')).toContain('Roles and access')
+    expect(labels(ADMIN, 'turnaround', 'Pages')).toEqual(['SLA and turnaround'])
     expect(labels(ADMIN, 'setup', 'Pages')).toEqual(['Setup checklist'])
-    const roles = paletteGroups(ADMIN, 'roles').flatMap((g) => g.items).find((i) => i.label === 'Roles')
-    expect(actionOf(roles?.key ?? '')).toEqual({ to: '/company', search: { tab: 'Roles' } })
+    const roles = paletteGroups(ADMIN, 'roles').flatMap((g) => g.items).find((i) => i.label === 'Roles and access')
+    expect(actionOf(roles?.key ?? '')).toEqual({ to: '/settings/$section', params: { section: 'roles' } })
   })
 
-  it('keeps the Company tabs from someone the Company screen refuses', () => {
+  it('keeps the company Settings sections from someone they would refuse', () => {
     expect(labels(LEAD, 'roles', 'Pages')).toEqual([])
     expect(labels(STAFF_SEARCH, 'setup', 'Pages')).toEqual([])
   })
@@ -73,6 +72,6 @@ describe('the command palette finds settings and account actions', () => {
 
   it('keeps the blank palette to the everyday actions and pages', () => {
     expect(labels(ADMIN, '', 'Actions')).not.toContain('Sign out')
-    expect(labels(ADMIN, '', 'Pages')).not.toContain('Roles')
+    expect(labels(ADMIN, '', 'Pages')).not.toContain('Roles and access')
   })
 })

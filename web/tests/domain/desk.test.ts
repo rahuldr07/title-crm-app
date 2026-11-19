@@ -108,16 +108,16 @@ describe('the team a QC checks', () => {
     person({ account_id: 't5', name: 'Mala R', state: 'off', finished_today: 0 }),
   ]
 
-  it('counts who is working, who needs a look, who is idle and the stages done today', () =>
-    expect(teamCounts(team, NOW)).toEqual({ working: 3, look: 2, idle: 1, doneToday: 6 }))
+  it('counts who is working, who needs a look, who is away and the stages done today', () =>
+    expect(teamCounts(team, NOW)).toEqual({ working: 3, look: 2, away: 1, doneToday: 6 }))
 
   it('lists the ones needing a look in desk order', () => expect(teamView(team, 'look', NOW).map((p) => p.name)).toEqual(['Lokesh R', 'Sathya Moorthy']))
 
   it('puts the ones needing a look first in every view', () => {
     expect(teamView(team, 'all', NOW).map((p) => p.name)).toEqual(['Lokesh R', 'Sathya Moorthy', 'Karthik V', 'Uma Sankar', 'Mala R'])
     expect(teamView(team, 'working', NOW).map((p) => p.name)).toEqual(['Sathya Moorthy', 'Karthik V', 'Uma Sankar'])
-    expect(teamView(team, 'away', NOW).map((p) => p.name)).toEqual(['Lokesh R'])
+    expect(teamView(team, 'away', NOW).map((p) => p.name)).toEqual(['Mala R'])
   })
 
-  it('counts nothing on an empty team', () => expect(teamCounts([], NOW)).toEqual({ working: 0, look: 0, idle: 0, doneToday: 0 }))
+  it('counts nothing on an empty team', () => expect(teamCounts([], NOW)).toEqual({ working: 0, look: 0, away: 0, doneToday: 0 }))
 })

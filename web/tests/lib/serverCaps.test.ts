@@ -54,13 +54,13 @@ describe('landingFor', () => {
     expect(landingFor(has(OWNER), '/billing?x=1')).toBe('/billing?x=1')
   })
   it('falls back to the role landing when they do not', () => {
-    expect(landingFor(has(READER), '/billing')).toBe('/mywork')
+    expect(landingFor(has(READER), '/billing')).toBe('/orders')
     expect(landingFor(has(LEAD), '/billing')).toBe('/dash')
     expect(landingFor(has(OWNER), undefined)).toBe('/dash')
   })
-  it('lands a server Staff account on My work, and keeps it off the lead screens', () => {
+  it('lands a server Staff account with a queue on My work, one without on Orders, and keeps both off the lead screens', () => {
     expect(landingFor(has(STAFF), undefined)).toBe('/mywork')
-    expect(landingFor(has(['orders.view']), '/dash')).toBe('/mywork')
+    expect(landingFor(has(['orders.view']), '/dash')).toBe('/orders')
     for (const route of ['dash', 'intake', 'reports']) expect(visitable((k) => has(STAFF).includes(k), route)).toBe(false)
   })
   it('reads the route from a path with a query or fragment', () => {

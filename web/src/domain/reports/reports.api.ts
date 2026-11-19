@@ -69,7 +69,7 @@ const ReportOut = z.object({
   totals: z.nullable(z.array(Cell)),
 })
 
-export const ExportOut = z.object({
+const ExportOut = z.object({
   id: z.string(),
   kind: Kind,
   status: z.enum(['queued', 'done', 'failed']),

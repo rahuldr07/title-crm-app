@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { CLIENTS } from '@/data/catalog'
 import { saveClient } from '@/domain/company/clients'
 import { draftFor, invoicesNow } from '@/domain/invoices/invoices'
-import { issueInvoice, sendInvoice, sendRefusal } from '@/domain/invoices/invoiceWrites'
+import { issueInvoice, issueProblem, sendInvoice, sendRefusal } from '@/domain/invoices/invoiceWrites'
 import { now } from '@/shared/lib/clock'
 import { must } from './must'
 import { resetClock, setClock } from './clock'
@@ -37,6 +37,19 @@ describe('issuing an invoice', () => {
     expect(issueInvoice(BILLING, draft('NTC'))).toMatchObject({ id: 'INV-2026-0901', refused: null })
     expect(issueInvoice(BILLING, draft('MGR'))).toMatchObject({ id: 'INV-2026-0902', refused: null })
     expect(invoicesNow().find((i) => i.id === 'INV-2026-0902')).toMatchObject({ cl: 'MGR', m: 'Sep 2026', paid: 0, st: 'open' })
+  })
+})
+
+describe('what keeps a draft from being issued', () => {
+  it('is nothing for a client with delivered orders waiting in a month under way', () => {
+    expect(issueProblem(draft('NTC'))).toBeNull()
+  })
+
+  it('is a month not begun, a month already invoiced, or nothing to bill, each naming what to do', () => {
+    expect(issueProblem(draft('NTC', new Date(2026, 9, 1)))).toMatch(/^Oct 2026 has not begun .* date it Sep 2026 or earlier\.$/)
+    expect(issueProblem(draft('MGR', new Date(2026, 7, 3)))).toMatch(/^MGR already has INV-2026-0406 for Aug 2026 — record a payment against it, or choose another month\.$/)
+    expect(issueInvoice(BILLING, draft('NTC')).refused).toBeNull()
+    expect(issueProblem(draft('NTC', new Date(2026, 7, 31)))).toBe('NTC has no delivered orders waiting for an invoice up to 08/31/2026.')
   })
 })
 

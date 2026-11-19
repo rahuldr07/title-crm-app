@@ -58,7 +58,7 @@ export const nextStage = (step: SignInStep, email: string): Stage => {
   return { kind: 'factor' }
 }
 
-export const digitsOnly = (raw: string): string => raw.normalize('NFKC').replace(/\D/g, '').slice(0, CODE_LENGTH)
+const digitsOnly = (raw: string): string => raw.normalize('NFKC').replace(/\D/g, '').slice(0, CODE_LENGTH)
 
 const BLANK = ' '
 
