@@ -37,21 +37,23 @@ export function ServerDoing() {
   return (
     <>
       {ready ? (
-        <Kpis strip style={{ marginBottom: 'var(--space-5)' }}>
-          <Kpi title="Your score" value={mine.isPending ? '…' : <span className="text-success-text">{scoreText(figures?.score ?? null, scale)}</span>} detail="out of 5, the average of every rating in range" />
-          <Kpi title="Work checked" value={mine.isPending ? '…' : (figures?.count ?? 0)} detail="pieces of your work a colleague reviewed" />
-          <Kpi
-            title="Defects"
-            value={mine.isPending ? '…' : <span className={figures?.defects ? 'text-warning-text' : 'text-success-text'}>{figures?.defects ?? 0}</span>}
-            tone={figures?.defects ? 'warn' : undefined}
-            detail={figures?.count ? `${rateText(figures.defectRate)} of the checks` : 'nothing checked yet'}
-          />
-          <Kpi
-            title="Time on orders"
-            value={time.isPending ? '…' : spanText(worked.seconds * 1000)}
-            detail={worked.seconds ? `across ${worked.orders} order${worked.orders === 1 ? '' : 's'} · ${worked.stages.map(([s, sec]) => `${s} ${spanText(sec * 1000)}`).join(' · ')}` : 'from Start to Pause or Finish'}
-          />
-        </Kpis>
+        <div className="mb-5">
+          <Kpis strip>
+            <Kpi title="Your score" value={mine.isPending ? '…' : <span className="text-success-text">{scoreText(figures?.score ?? null, scale)}</span>} detail="out of 5, the average of every rating in range" />
+            <Kpi title="Work checked" value={mine.isPending ? '…' : (figures?.count ?? 0)} detail="pieces of your work a colleague reviewed" />
+            <Kpi
+              title="Defects"
+              value={mine.isPending ? '…' : <span className={figures?.defects ? 'text-warning-text' : 'text-success-text'}>{figures?.defects ?? 0}</span>}
+              tone={figures?.defects ? 'warn' : undefined}
+              detail={figures?.count ? `${rateText(figures.defectRate)} of the checks` : 'nothing checked yet'}
+            />
+            <Kpi
+              title="Time on orders"
+              value={time.isPending ? '…' : spanText(worked.seconds * 1000)}
+              detail={worked.seconds ? `across ${worked.orders} order${worked.orders === 1 ? '' : 's'} · ${worked.stages.map(([s, sec]) => `${s} ${spanText(sec * 1000)}`).join(' · ')}` : 'from Start to Pause or Finish'}
+            />
+          </Kpis>
+        </div>
       ) : null}
       <Seg label="Period" style={{ marginBottom: 14 }} value={span} onChange={setSpan} options={SPANS} />
       {!caps.own ? (

@@ -9,7 +9,7 @@ import { Card } from '@/shared/ui/Card'
 import { blockedBy } from '@/shared/lib/buttonProps'
 import { PageHead } from '@/shared/ui/PageHead'
 import { TabPanel, Tabs } from '@/shared/ui/Tabs'
-import { SkeletonLines } from '@/shared/ui/Skeleton'
+import { Loading, SkeletonLines } from '@/shared/ui/Skeleton'
 import { YourWish } from '@/shared/ui/Wishes'
 import { PunchLine } from '@/shared/ui/clock/PunchClock'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -46,6 +46,7 @@ export default function MyWorkRoute() {
   const { account, me } = useSession()
   const { part } = useSearch({ from: '/mywork' })
   const go = useGo()
+  const stageName = useStageName()
   const queue = whoOf(me).queue
   const doing = queue && part === 'doing'
   const tabs = queue ? (
@@ -54,9 +55,24 @@ export default function MyWorkRoute() {
   if (!doing) return account ? <ServerMyWork tabs={tabs} /> : <MyWork tabs={tabs} />
   return (
     <>
-      <PageHead title="My work" tabs={tabs} />
+      <PageHead title="My work" sub={account ? me.n : me.dep.map(stageName).join(' · ')} tabs={tabs} />
       <TabPanel id="mywork" index={1}>
-        <Suspense fallback={<SkeletonLines lines={5} />}>{account ? <ServerDoing /> : <Doing />}</Suspense>
+        <Suspense
+          fallback={
+            <Loading>
+              <div className="mb-5 grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-5">
+                {[0, 1, 2, 3].map((i) => (
+                  <SkeletonLines key={i} lines={2} />
+                ))}
+              </div>
+              <Card padded>
+                <SkeletonLines lines={7} className="h-[235px]" />
+              </Card>
+            </Loading>
+          }
+        >
+          {account ? <ServerDoing /> : <Doing />}
+        </Suspense>
       </TabPanel>
     </>
   )

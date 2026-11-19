@@ -29,7 +29,7 @@ import { WeekCard } from './WeekCard'
 import { finishedThisWeek, lostPoints, weeklyAverages } from './weekly'
 import { scoreSpread } from './performance'
 import { Note } from '@/shared/ui/Layout'
-import { LineChart } from '@/shared/ui/Chart'
+import { ColumnChart } from '@/shared/ui/BarCharts'
 import { TZ2 } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 
@@ -102,63 +102,65 @@ export function Doing() {
 
   return (
     <>
-      <Kpis strip style={{ marginBottom: 'var(--space-5)' }}>
-        <Kpi
-          title="Your score"
-          icon="star"
-          value={qcLog.isPending ? <SkeletonValue /> : mineAvg !== null ? <span className="text-success-text">{scoreText(mineAvg, scale)}</span> : '—'}
-          detail={
-            qcLog.isPending ? (
-              <SkeletonText className="w-4/5" />
-            ) : mineAvg === null || !spread ? (
-              'out of 5'
-            ) : mineAvg < spread.lo ? (
-              'out of 5 — just below the usual range here'
-            ) : mineAvg > spread.hi ? (
-              'out of 5 — at the top of the range here'
-            ) : (
-              'out of 5 — in line with everyone here'
-            )
-          }
-          hint={spread ? `Everyone here averages ${spread.lo.toFixed(1)} to ${spread.hi.toFixed(1)} across the full log` : 'The average of every rating in range'}
-          onClick={() => showChecks('all')}
-        />
-        <Kpi
-          title="Checked"
-          icon="eye"
-          value={qcLog.isPending ? <SkeletonValue /> : rows.length}
-          detail="pieces of your work a colleague reviewed"
-          hint="Every check in range"
-          onClick={() => showChecks('all')}
-        />
-        <Kpi
-          title="No issues"
-          icon="shield"
-          value={qcLog.isPending ? <SkeletonValue /> : <span className={clean ? 'text-success-text' : undefined}>{clean}</span>}
-          detail={
-            qcLog.isPending ? <SkeletonText className="w-4/5" /> : rows.length ? `${Math.round((clean / rows.length) * 100)}% of the checks` : 'nothing checked yet'
-          }
-          hint="The ones with nothing raised"
-          onClick={() => showChecks('clean')}
-        />
-        <Kpi
-          title="On time"
-          icon="clock"
-          value={history.isPending ? <SkeletonValue /> : t ? `${t.onBudget}%` : '—'}
-          tone={t && t.vsPeers < -5 ? 'warn' : undefined}
-          detail={
-            history.isPending ? (
-              <SkeletonText className="w-4/5" />
-            ) : t ? (
-              `of your work — ${t.onBudget - t.expected >= 0 ? '+' : '−'}${Math.abs(t.onBudget - t.expected)} pts against others doing the same (${t.expected}%)`
-            ) : (
-              'no timed work in range'
-            )
-          }
-          hint="How often you finish inside the time allowed for the stage"
-          onClick={can('assign') && dept ? () => focusSection('mfDept') : budgetHelp}
-        />
-      </Kpis>
+      <div className="mb-5">
+        <Kpis strip>
+          <Kpi
+            title="Your score"
+            icon="star"
+            value={qcLog.isPending ? <SkeletonValue /> : mineAvg !== null ? <span className="text-success-text">{scoreText(mineAvg, scale)}</span> : '—'}
+            detail={
+              qcLog.isPending ? (
+                <SkeletonText className="w-4/5" />
+              ) : mineAvg === null || !spread ? (
+                'out of 5'
+              ) : mineAvg < spread.lo ? (
+                'out of 5 — just below the usual range here'
+              ) : mineAvg > spread.hi ? (
+                'out of 5 — at the top of the range here'
+              ) : (
+                'out of 5 — in line with everyone here'
+              )
+            }
+            hint={spread ? `Everyone here averages ${spread.lo.toFixed(1)} to ${spread.hi.toFixed(1)} across the full log` : 'The average of every rating in range'}
+            onClick={() => showChecks('all')}
+          />
+          <Kpi
+            title="Checked"
+            icon="eye"
+            value={qcLog.isPending ? <SkeletonValue /> : rows.length}
+            detail="pieces of your work a colleague reviewed"
+            hint="Every check in range"
+            onClick={() => showChecks('all')}
+          />
+          <Kpi
+            title="No issues"
+            icon="shield"
+            value={qcLog.isPending ? <SkeletonValue /> : <span className={clean ? 'text-success-text' : undefined}>{clean}</span>}
+            detail={
+              qcLog.isPending ? <SkeletonText className="w-4/5" /> : rows.length ? `${Math.round((clean / rows.length) * 100)}% of the checks` : 'nothing checked yet'
+            }
+            hint="The ones with nothing raised"
+            onClick={() => showChecks('clean')}
+          />
+          <Kpi
+            title="On time"
+            icon="clock"
+            value={history.isPending ? <SkeletonValue /> : t ? `${t.onBudget}%` : '—'}
+            tone={t && t.vsPeers < -5 ? 'warn' : undefined}
+            detail={
+              history.isPending ? (
+                <SkeletonText className="w-4/5" />
+              ) : t ? (
+                `of your work — ${t.onBudget - t.expected >= 0 ? '+' : '−'}${Math.abs(t.onBudget - t.expected)} pts against others doing the same (${t.expected}%)`
+              ) : (
+                'no timed work in range'
+              )
+            }
+            hint="How often you finish inside the time allowed for the stage"
+            onClick={can('assign') && dept ? () => focusSection('mfDept') : budgetHelp}
+          />
+        </Kpis>
+      </div>
 
       <RangeBar id="mf" value={rangeState} onChange={setRangeState} zone={TZ2} />
 
@@ -192,12 +194,11 @@ export function Doing() {
                 <CardBody>
                   {chartedWeeks > 1 ? (
                     <>
-                      <LineChart
-                        label="Marks you lost in checks, by week"
-                        points={lostPoints(weeks)}
-                        max={Math.max(4, ...weeks.map((w) => w.lost))}
-                        xLabel="Week ending"
-                        yLabel="Marks lost"
+                      <ColumnChart
+                        short
+                        label="Marks you lost in checks, by week ending"
+                        series={[{ name: 'Marks lost', tone: 'amber' }]}
+                        groups={lostPoints(weeks).flatMap((p) => (p.value === null ? [] : [{ x: p.tick, values: [p.value] }]))}
                       />
                       <Note top={6}>Lower is better. Weeks with no checks are left out.</Note>
                     </>

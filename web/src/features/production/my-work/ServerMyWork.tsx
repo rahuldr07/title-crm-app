@@ -41,7 +41,7 @@ export function ServerMyWork({ tabs }: { tabs: ReactNode }) {
 
   return (
     <>
-      <PageHead title="My work" sub={work.isError || reading ? undefined : nextLine(next?.o)} tabs={tabs} />
+      <PageHead title="My work" sub={work.isError ? 'Your queue is not available.' : reading ? 'Reading your queue.' : nextLine(next?.o)} tabs={tabs} />
       <TodayPanel tabs={tabs}>
         {attendance.server && attendance.noRecord ? (
           <Banner tone="warning" title="Your account has no staff record">
