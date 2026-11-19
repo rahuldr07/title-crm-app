@@ -1,5 +1,5 @@
 import { Fragment, useId, useLayoutEffect, useRef, type ReactNode, type Ref } from 'react'
-import { Pill } from './Button'
+import { Button } from './primitives/button'
 
 export interface SettingsGroup { label: string; items: readonly { id: string; label: string }[] }
 
@@ -10,7 +10,7 @@ export function SettingsLayout({ groups, current, onPick, children }: { groups: 
     const el = strip.current
     if (!el) return
     const show = () => {
-      const pill = el.querySelector<HTMLElement>('[aria-pressed="true"]')
+      const pill = el.querySelector<HTMLElement>('[aria-current="true"]')
       if (pill) el.scrollLeft = pill.offsetLeft - parseFloat(getComputedStyle(el).paddingLeft)
     }
     show()
@@ -43,9 +43,9 @@ export function SettingsLayout({ groups, current, onPick, children }: { groups: 
         <div className="tf-set__strip" ref={strip}>
           {groups.flatMap((g) =>
             g.items.map((it) => (
-              <Pill key={it.id} on={it.id === current} onClick={() => onPick(it.id)}>
+              <Button key={it.id} variant="pill" aria-current={it.id === current ? 'true' : undefined} onClick={() => onPick(it.id)}>
                 {it.label}
-              </Pill>
+              </Button>
             )),
           )}
         </div>

@@ -34,7 +34,7 @@ export function HuePicker({
     <div className="tf-hue">
       <div role="radiogroup" {...name} aria-describedby={[described, none, reason].filter(Boolean).join(' ') || undefined} aria-disabled={disabled || undefined} onKeyDown={move}>
         {HUES.map((hue) => (
-          <button key={hue} type="button" role="radio" aria-checked={hue === on} data-hue={hue} disabled={disabled} tabIndex={hue === (on ?? HUES[0]) ? 0 : -1} onClick={() => onChange(HUE_HEX[hue])}>
+          <button key={hue} type="button" role="radio" aria-checked={hue === on} data-hue={hue} aria-disabled={disabled || undefined} tabIndex={hue === (on ?? HUES[0]) ? 0 : -1} onClick={() => disabled || onChange(HUE_HEX[hue])}>
             <i aria-hidden="true" />
             {hue[0]!.toUpperCase() + hue.slice(1)}
           </button>
