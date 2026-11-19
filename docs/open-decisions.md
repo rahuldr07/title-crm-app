@@ -250,3 +250,11 @@ required per status in Company › Workflow, clock pause in Company › SLA).
     per-stage budgets and the one contract break (stage fields become strings) are designed
     (`docs/superpowers/specs/2026-11-18-configurable-workflow-design.md` section 8). When, and with
     the one release where web and backend move together? Today the five stages are fixed.
+
+## UI redesign (19 Nov 2026)
+
+82. **CSS budget.** The redesign's kit and shell left 47 B under the 40 KB gzip cap before the
+    screen steps, so the cap was raised to 48 KB on 19 Nov (`web/scripts/budget.mjs`), for the
+    reason given when it went from 24 to 40 on 11 Nov: so readability work is not traded against
+    size. Keep 48 KB, or hold to 40 and prune (the first lever is `classic.css`, the Commitment
+    report's frozen copy of the old kit, about 7 KB)? Today: 48 KB.

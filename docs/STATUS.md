@@ -19,16 +19,66 @@ is live.
   and backups wait on it. Per-task status: `backend/TASKS.md`.
 - Front end: the foundations and component rebuild are done; generated API types and the move of
   the remaining screens onto the backend (D1–D5) are not started. Per-task status: `TASKS.md`.
-- Front end, UI redesign (branch `ui-redesign`): steps 1 (the foundations) and 2 (the kit and
-  shared components) are done; step 3 (the shell and navigation) is next. Spec
-  `docs/superpowers/specs/2026-11-18-ui-redesign-design.md`, plans
-  `plans/ui-redesign-{1-foundations,2-kit,3-shell}.md`.
-- Initial JS is at 249.3 of 260 KB and CSS at 40,656 of 40,960 B (39.7 of 40 KB; `npm run budget`,
-  which gzips in Node, prints 39.8) after redesign step 2; 32.2 KB after step 1 and 28.4 before it.
-  The owner lifted the CSS cap on 11 Nov; a restyle now replaces rules and never adds beside them.
+- Front end, UI redesign (branch `ui-redesign`): steps 1 (the foundations), 2 (the kit and
+  shared components) and 3 (the shell and navigation) are done; step 4 (the staff and QC screens,
+  `plans/ui-redesign-4-staff.md`) is under way, with its tasks 1 and 2 (the shared next-step reader,
+  My work) landed. Spec `docs/superpowers/specs/2026-11-18-ui-redesign-design.md`, plans
+  `plans/ui-redesign-{1-foundations,2-kit,3-shell,4-staff}.md`.
+- Initial JS is at 254.1 of 260 KB and CSS at 47 B under 40 KB after redesign step 3 (39.7 KB after
+  step 2, 32.2 after step 1, 28.4 before it). The CSS cap was raised from 40 to 48 KB on 19 Nov
+  (`web/scripts/budget.mjs`), because the kit left 47 B spare before the screen steps, for the
+  owner's 11 Nov reason (24 → 40, "so readability work is not traded against size"); open decision
+  82 asks the owner to confirm it. A restyle still replaces rules and never adds beside them; the
+  first lever if it must shrink is `classic.css`, the report's frozen copy of the kit (about 7 KB).
 
 ## Recent work (local commits, not pushed)
 
+- 19 Nov (ui-redesign): redesign step 3, the shell and navigation (plan
+  `plans/ui-redesign-3-shell.md`, commits 27b4bbb..05d8c80 plus this record). One rule,
+  `menuFor(whoOf(me))` over the `SHOW` table in `src/domain/auth/menu.ts`, gives each person a
+  menu shaped by what they hold, on both data paths; the sidebar, the phone bar, the drawer, the
+  palette's pages and the landing page all read it, and sign-in lands on `homeOf()`, the menu's
+  first item. The screens moved to their new addresses (`/me/time`, `/me/pay`, `/people`,
+  `/approvals`, `/time`, `/orders/inbox`, `/clients/prospects/…`, `/settings/$section` …); an
+  address that merges several of today's screens is a host (`HOSTS` in `src/app/parts.ts`,
+  `?part=` picks the part, a Section switch shows when a person sees more than one), and every old
+  address still opens and redirects through one table (`src/app/moved.ts`), with its query kept.
+  The shell is restyled: the top bar holds Search, the IST and ET clocks, the bell and a 44 px
+  account button, its height one token (`--topbar-height`, 72 px, 60 at 820 px and below); the
+  trail moved to the top of the page; the account menu has six entries; at 820 px and below
+  everyone has the phone bar (`--bar-h`), whose More opens only what the bar lacks while the
+  burger opens the whole menu. A navigation that changes only the search keeps the scroll
+  (`useGo`). The loans store left the first load (`loanOwners` carries only who owns each loan),
+  which brought initial JS back from 257.7 to 254.1 KB. The Commitment report is unchanged:
+  `look:guard` holds the old frame around it and `.tf-column` takes its background, so the sheet
+  draws no seam. `web/CLAUDE.md` describes it (Gates, invariant 3, section 7 "Addresses and the
+  menu" and the palette, "Keyboard, theme and phones").
+  Placeholders, and what replaces each:
+  - The hosts: `/mywork` (My work, How I'm doing) and `/counties` (Counties, Link health), My time
+    and My pay, by step 4 (tasks 2, 3, 8, 9 to 11); `/team` (Team, Assignment) by step 5 task 2;
+    `/clients` (Clients, Prospects), `/payroll` (Payroll, Payslips) and `/settings/$section`
+    (Company, Integrations, Setup checklist) by step 6 (tasks 1 to 5, 9 and 10).
+  - `/approvals` is a list of links to where each kind of request is decided, until step 5 task 1;
+    `/people` is Company's Staff tab on its own page, until step 6 task 11.
+  - Order inbox is reached from Orders' page-head menu until step 4 task 5 makes it a view of
+    Orders; `/leads/new` and `/loans/new` stay pages until steps 4 and 6 make them dialogs.
+  Open points the owner should see (the plan's Ledger has all of them):
+  - Team time is in the menu with `all` and `people`; the route still opens with `all`, so a lead
+    reaches it from Approvals and the palette. An HR role without `all` is refused by today's gate
+    and gets no Team time until step 6 rebuilds the screen (Ledger 3).
+  - On the server My time has no Attendance part: a person's own attendance there lives inside the
+    team screen behind `all`. The clock stays on My work; step 4 builds My time for both paths
+    (Ledger 6).
+  - Menu counts are today's facts on their new items; Approvals and My work get theirs with their
+    screens (Ledger 9). Admins no longer see the broken-link count, because Counties is in the menu
+    only without `all`; they reach link health from Counties and the palette.
+  - More opens only what the bar lacks, not the whole menu as drawn (supersedes Ledger 11).
+  - A server loan keeps My pay in the trail even when it is someone else's, because the shell does
+    not know a server loan's owner.
+  Not tested, by the owner's rule (18 Nov): every task ran lint, typecheck and build (look:guard and
+  budget were also run). `journeys.mjs` has the menu walk per role and the redirect walk, and the
+  flows and `shots.mjs` were moved to the new addresses, but none of them has been run; the walk of
+  the phone bar, More and the drawer is not written. All wait for the final test phase.
 - 19 Nov (ui-redesign): redesign step 2, the kit and shared components (plan
   `plans/ui-redesign-2-kit.md`, commits f3ccf5c..c645202 plus this record). `kit.css` was redrawn a
   family at a time under the class names the wrappers already emit, so every screen picks up the
