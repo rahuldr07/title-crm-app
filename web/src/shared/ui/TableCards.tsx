@@ -25,7 +25,7 @@ interface CardRow {
 
 export function TableCards({ cols, rows, noun, emptyText, empty }: { cols: (CardRole & { l: string })[]; rows: CardRow[]; noun: string; emptyText: string; empty?: ReactNode }) {
   const { primary, secondary, actions } = cardLayout(cols)
-  if (!rows.length) return <Empty action={empty}>{emptyText}</Empty>
+  if (!rows.length) return emptyText || empty ? <Empty action={empty}>{emptyText}</Empty> : null
   return (
     <ul className="tf-cards" aria-label={noun}>
       {rows.map((r) => (

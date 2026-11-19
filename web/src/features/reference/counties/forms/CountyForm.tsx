@@ -77,25 +77,26 @@ export function CountyForm({
 
   const confirmRemove = (county: County) => {
     const held = linkTypes.filter((t) => county.links[t.k]?.u).length
+    const name = countyName(county.n, county.st)
     ask({
       intent: 'loss',
-      title: `Remove ${countyName(county.n, county.st)}, ${county.st}?`,
+      title: `Remove ${name}, ${county.st}?`,
       body: `It comes off the coverage record. ${
         held ? `The ${held} link${held === 1 ? '' : 's'} on file ${held === 1 ? 'goes' : 'go'} with it.` : 'It has no links on file, so nothing else is lost.'
-      } Order intake validates against this record, so an order for ${county.n} can no longer be taken.`,
-      confirm: `Remove ${county.n}`,
+      } Order intake validates against this record, so an order for ${name} can no longer be taken.`,
+      confirm: `Remove ${name}`,
       cancel: 'Keep it',
       onConfirm: async () => {
         if (server) {
           const failed = await writes.removeCounty(county)
           if (failed) throw new Refusal(failed)
           closeAll()
-          return toast({ title: 'County removed', rec: `${county.n}, ${county.st}` })
+          return toast({ title: 'County removed', rec: `${name}, ${county.st}` })
         }
         const refused = removeCounty(me, county.n, county.st)
         if (refused) throw new Refusal(refused)
         closeAll()
-        toast({ title: 'County removed', rec: `${county.n}, ${county.st}` })
+        toast({ title: 'County removed', rec: `${name}, ${county.st}` })
       },
     })
   }

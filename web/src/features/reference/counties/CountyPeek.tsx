@@ -99,10 +99,10 @@ export function CountyPeek({ county, orders, onClose }: { county: County | undef
                     {problem ? <span className="block text-danger-text">{problem}</span> : null}
                   </>
                 }
-                right={l.s === 'ok' ? null : <LinkPill status={l.s} />}
+                right={l.s === 'ok' || !l.u ? null : <LinkPill status={l.s} />}
                 below={
                   l.u || mayEdit ? (
-                    <div className="flex flex-wrap items-center gap-3">
+                    <div className="flex flex-wrap items-baseline gap-3">
                       {l.u ? (
                         <WebLink row address={l.u} about={`${t.n} for ${county.n}`}>
                           Open

@@ -42,7 +42,7 @@ export function SkeletonRows({ lead, ids }: { lead: number; ids: string[] }) {
   ))
 }
 
-export function EmptyRow({ span, text, action, onClear }: { span: number; text: string; action?: ReactNode; onClear?: (() => void) | undefined }) {
+export function EmptyRow({ span, text, action, onClear, clearLabel }: { span: number; text: string; action?: ReactNode; onClear?: (() => void) | undefined; clearLabel: string }) {
   return (
     <tr className="tf-table__none">
       <td colSpan={span} style={{ position: 'static' }}>
@@ -51,7 +51,7 @@ export function EmptyRow({ span, text, action, onClear }: { span: number; text: 
             action ??
             (onClear ? (
               <Btn size="sm" variant="outline" onClick={onClear}>
-                Clear filters
+                {clearLabel}
               </Btn>
             ) : undefined)
           }

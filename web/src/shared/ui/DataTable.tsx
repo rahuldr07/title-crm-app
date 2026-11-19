@@ -200,6 +200,9 @@ export function DataTable({
     onClear?.()
   }
   const pill = pills?.find((p) => p.key === active)
+  const onlySearch = !!query.trim() && active === homePill && !onClear
+  const saidAbove = !bar && hasBar && filtered && matched === 0 && rows.length > 0
+  const noneText = saidAbove ? '' : emptyText
   const said = [...(pill && active !== 'all' ? [pill.said ?? pill.label.toLowerCase()] : []), ...parts, ...(query.trim() ? [`matching “${query.trim()}”`] : [])]
 
   const span = shownCols.length + lead
@@ -208,7 +211,7 @@ export function DataTable({
   const moreRight = useMoreRight(box, `${cards}${span}${pageRows.length}`)
   const pageSticky = useStickToPage(box, filling, `${cards}${span}${pageRows.length}`)
   const grid = cards ? (
-    <TableCards cols={shownCols.map(({ i }) => cols[i] ?? { l: '' })} rows={pageRows.map((r) => ({ ...r.original, className: cn(r.original.className, r.original.tone && TONE[r.original.tone]), c: shownCols.map(({ i }) => r.original.c[i] ?? {}), ...(heads.has(r.id) ? { head: heads.get(r.id), count: sizes.get(heads.get(r.id) ?? '') } : {}) }))} noun={noun} emptyText={emptyText} empty={emptyAction} />
+    <TableCards cols={shownCols.map(({ i }) => cols[i] ?? { l: '' })} rows={pageRows.map((r) => ({ ...r.original, className: cn(r.original.className, r.original.tone && TONE[r.original.tone]), c: shownCols.map(({ i }) => r.original.c[i] ?? {}), ...(heads.has(r.id) ? { head: heads.get(r.id), count: sizes.get(heads.get(r.id) ?? '') } : {}) }))} noun={noun} emptyText={noneText} empty={emptyAction} />
   ) : (
     <div className="tf-table-box" data-edge={moreRight ? '' : undefined}>
     <div ref={box} role="region" aria-label={on.keys ? `${noun}. Arrow keys move${on.select ? ', Space selects' : ''}, Enter opens.` : `${noun}, scrolls sideways`} tabIndex={0} onKeyDown={keys} className={cn('tf-table-wrap', filling ? 'overflow-auto' : pageSticky && 'tf-table-wrap--page', !frame && 'tf-table-wrap--bare')}>
@@ -282,7 +285,7 @@ export function DataTable({
               )
             })
           ) : (
-            <EmptyRow span={span} text={emptyText} action={emptyAction} onClear={filtered ? clear : undefined} />
+            <EmptyRow span={span} text={noneText} action={emptyAction} onClear={filtered ? clear : undefined} clearLabel={onlySearch ? 'Clear the search' : 'Clear filters'} />
           )}
         </tbody>
         {footer && pageRows.length > 0 && !loading ? (
@@ -326,7 +329,7 @@ export function DataTable({
           facets={facets}
           compact={fill || phone}
           more={more?.length ? <RowActions name={noun} actions={more} /> : null}
-          summary={filterSummary(matched, den, noun, said)}
+          summary={filterSummary(matched, den, noun, said, onlySearch)}
           onClear={filtered ? clear : undefined}
           view={viewMenu}
         />

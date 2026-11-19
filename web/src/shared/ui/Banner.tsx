@@ -131,7 +131,7 @@ export function Empty({
     <div className={good ? 'tf-empty tf-empty--good' : 'tf-empty'}>
       {mark ? <div className="tf-empty__icon">{mark}</div> : null}
       {title ? <h3 className="tf-empty__title">{title}</h3> : null}
-      <p className="tf-empty__text">{children}</p>
+      {children ? <p className="tf-empty__text">{children}</p> : null}
       {action}
     </div>
   )

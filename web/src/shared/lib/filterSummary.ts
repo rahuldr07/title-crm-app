@@ -35,8 +35,8 @@ const SINGULAR: Record<string, string> = {
   stages: 'stage',
 }
 
-export function filterSummary(shown: number, total: number, noun: string, parts: string[]): string {
+export function filterSummary(shown: number, total: number, noun: string, parts: string[], onlySearch = false): string {
   const tail = parts.length ? ` ${parts.join(', ')}` : ''
-  if (shown === 0) return `No ${noun}${tail}.${parts.length ? ' Take a filter off to see more.' : ''}`
+  if (shown === 0) return `No ${noun}${tail}.${parts.length ? ` ${onlySearch ? 'Clear the search' : 'Take a filter off'} to see more.` : ''}`
   return `Showing ${shown} of ${total} ${total === 1 ? (SINGULAR[noun] ?? noun) : noun}${tail}.`
 }

@@ -166,7 +166,7 @@ function Counties() {
           { l: 'County', w: 140, card: 'primary' },
           ...linkTypes.map((t) => ({ l: t.n, w: 150, card: 'secondary' as const })),
           { l: 'Index from', w: 96, card: 'hide' },
-          ...(ordersUnread ? [] : [{ l: lead ? 'Open orders' : 'My open orders', w: 96, num: true, card: 'hide' as const }]),
+          ...(ordersUnread ? [] : [{ l: lead ? 'Open orders' : 'My orders', w: 96, num: true, card: 'hide' as const }]),
         ]}
         rows={shown.map((c) => ({
           id: countyId(c),
