@@ -506,8 +506,7 @@ button.tf-avatar:not([data-look="classic"], [data-look="classic"] *) { padding: 
 .tf-kpis > .tf-kpi:first-child:not([data-look="classic"], [data-look="classic"] *)::before { content: none; }
 .tf-metric__label:not([data-look="classic"], [data-look="classic"] *) { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); font-size: var(--text-13); font-weight: var(--weight-semibold); color: var(--ink2); }
 .tf-metric__icon svg:not([data-look="classic"], [data-look="classic"] *) { display: block; width: var(--icon); height: var(--icon); }
-.tf-metric__value:not([data-look="classic"], [data-look="classic"] *) { font: var(--weight-medium) var(--text-title)/1.1 var(--font-sans); letter-spacing: var(--tracking-tight); font-variant-numeric: tabular-nums; }
-.tf-metric__value--fit:not([data-look="classic"], [data-look="classic"] *) { font-size: min(var(--kpi-v), 13cqi); }
+.tf-metric__value:not([data-look="classic"], [data-look="classic"] *) { font: var(--weight-medium) min(var(--kpi-v, var(--text-title)), 13cqi)/1.1 var(--font-sans); letter-spacing: var(--tracking-tight); font-variant-numeric: tabular-nums; }
 .tf-metric__hint:not([data-look="classic"], [data-look="classic"] *) { font-size: var(--text-sm); color: var(--ink2); }
 :is(a, button).tf-metric:not([data-look="classic"], [data-look="classic"] *) { cursor: pointer; }
 :is(a, button).tf-metric:not([aria-pressed="true"]):hover:not([data-look="classic"], [data-look="classic"] *) { background: var(--surface3); }

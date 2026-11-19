@@ -83,7 +83,7 @@ export function Kpi({
         {icon ? <span className="tf-metric__icon">{drawn(icon)}</span> : null}
       </span>
       <span
-        className={cx('tf-metric__value', valueSize !== undefined && 'tf-metric__value--fit', shown && toneText[shown])}
+        className={cx('tf-metric__value', shown && toneText[shown])}
         style={valueSize === undefined ? undefined : ({ '--kpi-v': typeof valueSize === 'number' ? `${valueSize}px` : valueSize } as CSSProperties)}
       >
         {value}
