@@ -682,6 +682,18 @@ main[tabindex='-1']:focus-visible {
   margin-top: 6px;
   font-size: var(--text-xs);
 }
+@media (pointer: coarse), (max-width: 639.98px) {
+  :is(.si-row, .si-resend) .tf-btn--link::after {
+    content: '';
+    position: absolute;
+  }
+  .si-row .tf-btn--link::after {
+    inset: -10px 0;
+  }
+  .si-resend .tf-btn--link::after {
+    inset: -14px 0 -6px;
+  }
+}
 
 .si-pick {
   display: grid;
@@ -704,8 +716,7 @@ main[tabindex='-1']:focus-visible {
   cursor: pointer;
   transition:
     border-color 0.15s,
-    transform 0.15s,
-    box-shadow 0.15s;
+    transform 0.15s;
 }
 .si-pick-row:hover:not(:disabled) {
   border-color: var(--primary);
@@ -950,7 +961,7 @@ body {
     --shadow-xl: none;
     background: #fff;
   }
-  .tf-app:not([data-look='classic'], [data-look='classic'] *) {
+  .tf-app:not([data-look="classic"], [data-look="classic"] *) {
     display: block;
   }
   .tf-sidebar,

@@ -380,7 +380,6 @@ button.tf-avatar:not([data-look="classic"], [data-look="classic"] *) { padding: 
 .tf-sidebar--drawer:not([data-look="classic"], [data-look="classic"] *) { max-width: 86vw; height: 100dvh; }
 .tf-sidebar__top:not([data-look="classic"], [data-look="classic"] *) { display: flex; align-items: flex-start; justify-content: space-between; }
 .tf-sidebar__ws:not([data-look="classic"], [data-look="classic"] *) { display: flex; align-items: center; gap: var(--space-2-5); width: 100%; margin-bottom: var(--space-3); padding: var(--space-2-5) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-ctl); background: var(--state); color: var(--foreground); font: inherit; text-align: left; cursor: pointer; }
-.tf-sidebar__ws:hover:not([data-look="classic"], [data-look="classic"] *) { background: var(--state); }
 .tf-sidebar__ws > span:nth-child(2):not([data-look="classic"], [data-look="classic"] *) { flex: 1; min-width: 0; }
 .tf-sidebar__ws b:not([data-look="classic"], [data-look="classic"] *) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--foreground); font-size: var(--text-sm); }
 .tf-sidebar__ws small:not([data-look="classic"], [data-look="classic"] *) { font-size: var(--text-xs); }

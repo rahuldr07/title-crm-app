@@ -131,7 +131,7 @@ export function PasswordStep({
           </Press>
         </div>
         <FormAlert alert={alert} title="Could not sign you in" margin={0} />
-        <Press submit className="tf-btn tf-btn--lg mt-1 h-13 w-full text-base font-bold" label={busy ? 'Signing in…' : 'Sign in'} busy={busy}>
+        <Press submit className="tf-btn tf-btn--primary tf-btn--lg mt-1 h-13 w-full text-base font-bold" label={busy ? 'Signing in…' : 'Sign in'} busy={busy}>
           {busy ? 'Signing in…' : 'Sign in'}
           {busy ? null : <ArrowIcon />}
         </Press>
@@ -282,7 +282,7 @@ export function CodeStep({
       >
         <CodeBoxes value={code} onChange={setCode} onComplete={(value) => void confirm(value)} disabled={busy} invalid={!!alert.fault} />
         <FormAlert alert={alert} title="Could not sign you in" margin={0} />
-        <Press submit className="tf-btn tf-btn--lg mt-1 h-13 w-full text-base font-bold" label={busy ? 'Checking…' : 'Verify and sign in'} busy={busy} disabled={!isComplete(code)} why="Enter all six digits of the code.">
+        <Press submit className="tf-btn tf-btn--primary tf-btn--lg mt-1 h-13 w-full text-base font-bold" label={busy ? 'Checking…' : 'Verify and sign in'} busy={busy} disabled={!isComplete(code)} why="Enter all six digits of the code.">
           {busy ? 'Checking…' : 'Verify and sign in'}
         </Press>
       </form>
@@ -319,7 +319,7 @@ export function FactorStep({ onBack }: { onBack: (notice?: string) => void }) {
         Your account uses an authenticator app or a passkey. Signing in with those comes to this screen
         soon; until then, ask your administrator to reset your second factors.
       </p>
-      <Press className="tf-btn tf-btn--lg mt-1 h-13 w-full text-base font-bold" onClick={() => onBack()}>
+      <Press className="tf-btn tf-btn--primary tf-btn--lg mt-1 h-13 w-full text-base font-bold" onClick={() => onBack()}>
         Back to sign in
       </Press>
     </>
