@@ -1,4 +1,6 @@
 import type { ReactNode, Ref } from 'react'
+import { useGo } from '@/shared/hooks/useGo'
+import { Anchor } from './Anchor'
 
 export function List({ children, bare, ref }: { children: ReactNode; bare?: boolean; ref?: Ref<HTMLDivElement> }) {
   return (
@@ -29,6 +31,7 @@ export function ListItem({
   wrap?: boolean
   disabled?: boolean
 }) {
+  const navigate = useGo()
   const inner = (
     <>
       <span>{icon}</span>
@@ -42,16 +45,16 @@ export function ListItem({
   )
   if (href)
     return (
-      <a href={href} target="_blank" rel="noopener noreferrer" data-wrap={wrap || undefined}>
+      <Anchor href={href} go={() => navigate({ to: href })} data-wrap={wrap || undefined}>
         {inner}
-      </a>
+      </Anchor>
     )
   return onClick ? (
     <button type="button" data-wrap={wrap || undefined} onClick={onClick}>
       {inner}
     </button>
   ) : (
-    <div data-wrap={wrap || undefined} aria-disabled={disabled || undefined} className={disabled ? 'text-ink2 [&_b]:font-normal' : undefined}>
+    <div data-wrap={wrap || undefined} className={disabled ? 'text-ink2 [&_b]:font-normal' : undefined}>
       {inner}
     </div>
   )

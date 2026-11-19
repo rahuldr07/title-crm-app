@@ -10,7 +10,7 @@ import { List, ListItem } from '@/shared/ui/List'
 import { IconButton, Press } from '@/shared/ui/Button'
 import { Anchor } from '@/shared/ui/Anchor'
 import { SIDENAV_ID, type Drawer } from './drawer'
-import { navBadge } from './badges'
+import { badgeSays, navBadge } from './badges'
 import { useNavCounts } from './useNavCounts'
 import { shiftOf } from '@/domain/attendance/workingDay'
 import { Note } from '@/shared/ui/Layout'
@@ -133,18 +133,17 @@ export function Sidebar({
                   href={to}
                   className="tf-nav-item"
                   aria-current={to === current ? 'page' : undefined}
-                  onClick={(e) => {
-                    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
-                    e.preventDefault()
-                    go(to)
-                  }}
+                  go={() => go(to)}
                 >
                   <RouteIcon to={to} />
                   <span>{label}</span>
                   {n ? (
-                    <span className="tf-nav-item__badge" aria-label={`${n} waiting`}>
-                      {n}
-                    </span>
+                    <>
+                      <span className="tf-nav-item__badge" aria-hidden="true">
+                        {n}
+                      </span>
+                      <span className="tf-sr-only">, {badgeSays(to, n)}</span>
+                    </>
                   ) : null}
                 </Anchor>
               )

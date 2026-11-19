@@ -4,7 +4,7 @@ import { useGo } from '@/shared/hooks/useGo'
 import { Anchor } from '@/shared/ui/Anchor'
 import { Press } from '@/shared/ui/Button'
 import { Icon, RouteIcon } from './navIcons'
-import { navBadge } from './badges'
+import { badgeSays, navBadge } from './badges'
 import { useNavCounts } from './useNavCounts'
 
 export function BottomNav({ current, onMore }: { current: string; onMore: (el: HTMLButtonElement) => void }) {
@@ -24,21 +24,18 @@ export function BottomNav({ current, onMore }: { current: string; onMore: (el: H
           key={to}
           href={to}
           aria-current={to === current ? 'page' : undefined}
-          onClick={(e) => {
-            if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
-            e.preventDefault()
-            navigate({ to })
-          }}
+          go={() => navigate({ to })}
         >
           <span>
             <RouteIcon to={to} />
             {n ? (
-              <span className="tf-dot -top-0.5 right-1" aria-label={`${n} waiting`}>
+              <span className="tf-dot -top-0.5 right-1" aria-hidden="true">
                 {n > 9 ? '9+' : n}
               </span>
             ) : null}
           </span>
           {label}
+          {n ? <span className="tf-sr-only">, {badgeSays(to, n)}</span> : null}
         </Anchor>
         )
       })}

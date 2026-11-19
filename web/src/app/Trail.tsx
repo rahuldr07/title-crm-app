@@ -41,11 +41,7 @@ export function Trail() {
             {c.to ? (
               <Anchor
                 href={c.to}
-                onClick={(e) => {
-                  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
-                  e.preventDefault()
-                  navigate({ to: c.to ?? '/', search: c.search })
-                }}
+                go={() => navigate({ to: c.to ?? '/', search: c.search })}
               >
                 {c.label}
               </Anchor>
