@@ -97,6 +97,7 @@ const hiring = async () => {
   await staff.getByRole('textbox', { name: 'Email' }).fill('meena.rao@keystoneabstract.com')
   await staff.getByRole('button', { name: 'Add staff' }).click()
   await expect('joining opens the new person', async () => /^\/people\/[^/]+$/.test(new URL(page.url()).pathname))
+  await expect('the new person’s page is drawn', says(page, /Meena Rao/))
   await go(page, '/hiring')
   await expect('joining takes a seat off the opening', async () => (await seats()) === before - 1)
   await sleep(400)
