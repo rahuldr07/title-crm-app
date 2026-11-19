@@ -88,7 +88,7 @@ export function ScoreInput({
   const options = SCORES.map((v) => [v, v, undefined, Number(v) <= defectAt ? ('danger' as const) : undefined] as const)
   return (
     <div className="grid gap-3">
-      <div className="grid gap-1.5">
+      <div className="grid gap-1.5 pointer-coarse:[&_[role=radio]]:min-w-11 max-[639px]:[&_[role=radio]]:min-w-11">
         <span className="text-13 font-semibold">
           Score for {worker}, {`1 ${scale[0] ?? ''}`.trim()} to {`5 ${scale[4] ?? ''}`.trim()}
         </span>

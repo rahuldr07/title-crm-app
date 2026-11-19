@@ -54,7 +54,6 @@ export function OrderCharges({ rows, total, fee, addOff, note, onAdd }: Props) {
         ) : (
           <p className="m-0 text-13">No charges yet. A county fee or a copy paid for this order goes here, and it is billed at cost.</p>
         )}
-        {addOff && !note ? <p className="m-0 mt-3 text-13">{addOff}</p> : null}
         {rows.length && !note ? (
           <div data-charge="" className="mt-4 flex items-baseline justify-between gap-3 border-t border-border pt-3 text-13">
             <span>Charges on this order</span>

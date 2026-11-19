@@ -1,14 +1,14 @@
 import type { CSSProperties } from 'react'
 import { toast, Toaster as Sonner, useSonner } from 'sonner'
 
-const BASE = 26
-const LIFTED = 'calc(var(--bar-h) + 22px + env(safe-area-inset-bottom))'
+const BASE = '26px'
+const LIFTED = 'var(--bar-h) + 22px + env(safe-area-inset-bottom)'
 const ROOM = '2.25rem'
 const VISIBLE = 3
 
 export default function Toaster({ lift }: { lift: boolean }) {
   const more = useSonner().toasts.length - VISIBLE
-  const floor = lift ? LIFTED : `${BASE}px`
+  const floor = `calc(${lift ? LIFTED : BASE} + var(--dock-h, 0px))`
   const bottom = more > 0 ? `calc(${floor} + ${ROOM})` : floor
   return (
     <>

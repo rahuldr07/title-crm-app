@@ -39,11 +39,11 @@ export function OrderActivity({ events, notes, costs, waiting, when, postOff, bu
   const feed = activityFeed(events, notes, costs, filter, waiting)
 
   return (
-    <Card id="activity">
+    <Card id="activity" className="min-w-0">
       <CardHead title="Activity" />
       <CardBody>
         <div className="grid gap-4">
-          <div className="-mx-1 overflow-x-auto px-1 pb-1 [&>[role=radiogroup]]:flex-nowrap">
+          <div className="-mx-1 overflow-x-auto px-1 pb-1 [&>[role=radiogroup]]:flex-nowrap pointer-coarse:[&_[role=radio]]:min-w-11 max-[639px]:[&_[role=radio]]:min-w-11">
             <Seg label="Show" options={FILTERS} value={filter} onChange={setFilter} />
           </div>
           {postOff ? (

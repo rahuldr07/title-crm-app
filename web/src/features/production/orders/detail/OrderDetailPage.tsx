@@ -216,17 +216,15 @@ function OrderView({ base }: { base: Order }) {
           </CardBody>
         </Card>
         <div className="grid items-start gap-6 min-[1080px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
-          <div className="grid min-w-0 gap-6">
-            <OrderActivity
-              {...v.feed}
-              when={when}
-              busy={pending}
-              postOff={v.noteOff}
-              onPost={postNote}
-              removable={(id) => !!real && v.feed.notes.some((n) => n.id === id && n.mine)}
-              onRemove={(id) => void pageWrites.removeNote(id).then(refuse)}
-            />
-          </div>
+          <OrderActivity
+            {...v.feed}
+            when={when}
+            busy={pending}
+            postOff={v.noteOff}
+            onPost={postNote}
+            removable={(id) => !!real && v.feed.notes.some((n) => n.id === id && n.mine)}
+            onRemove={(id) => void pageWrites.removeNote(id).then(refuse)}
+          />
           <div className="grid min-w-0 gap-6">
             <OrderCharges
               rows={v.charges.costs.map((c) => ({ ...c, when: when(c.at) }))}

@@ -40,7 +40,7 @@ export function CountyLinks({ county, place }: { county: County | undefined; pla
                     <LinkPill status={status} />
                   </span>
                   {l?.u ? (
-                    <span className="flex min-w-0 items-center gap-1 text-13 wrap-anywhere">
+                    <span className="flex min-w-0 items-center gap-1 text-13 wrap-anywhere pointer-coarse:[&_a]:py-3 max-[639px]:[&_a]:py-3">
                       <WebLink address={l.u} about={`${t.n} for ${county.n}`} />
                       <CopyButton value={l.u} what={`${t.n} link`} />
                     </span>

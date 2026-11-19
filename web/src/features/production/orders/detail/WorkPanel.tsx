@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { NextStep } from '@/domain/orders/nextStep'
 import type { EditedOrder } from '@/domain/orders/orders'
@@ -158,32 +158,51 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
           <Fault text={fault} />
         </div>
       </CardBody>
-      {primary
-        ? createPortal(
-            <ActionBar className="tf-savebar--dock min-[640px]:hidden">
-              <span className="min-w-0 text-13">{whyOf(primary) ?? heading}</span>
-              {whyOf(primary) ? (
-                <Btn variant="outline" onClick={() => focusPart('work', true)}>
-                  Go to it
-                </Btn>
-              ) : (
-                button(primary, true)
-              )}
-            </ActionBar>,
-            document.body,
-          )
-        : null}
+      {primary ? (
+        <Dock>
+          <span className="min-w-0 text-13">{whyOf(primary) ?? heading}</span>
+          {whyOf(primary) ? (
+            <Btn variant="outline" onClick={() => focusPart('work', true)}>
+              Go to it
+            </Btn>
+          ) : (
+            button(primary, true)
+          )}
+        </Dock>
+      ) : null}
     </Card>
   )
 }
 
+function Dock({ children }: { children: ReactNode }) {
+  useEffect(() => {
+    const bar = document.querySelector<HTMLElement>('.tf-savebar--dock')
+    if (!bar) return
+    const root = document.documentElement
+    const seen = new ResizeObserver(() => root.style.setProperty('--dock-h', `${bar.offsetHeight}px`))
+    seen.observe(bar)
+    return () => {
+      seen.disconnect()
+      root.style.removeProperty('--dock-h')
+    }
+  }, [])
+  return createPortal(<ActionBar className="tf-savebar--dock min-[640px]:hidden">{children}</ActionBar>, document.body)
+}
+
 export function PassedPanel({ line, next, onNext, onBack }: { line: string; next: string | null; onNext: () => void; onBack: () => void }) {
+  const shown = useRef(Infinity)
+  useEffect(() => {
+    shown.current = performance.now()
+  }, [])
+  const settled = (run: () => void) => () => {
+    if (performance.now() - shown.current >= 700) run()
+  }
   const lead = next ? (
-    <Btn size="lg" data-primary="" onClick={onNext}>
+    <Btn size="lg" data-primary="" onClick={settled(onNext)}>
       Open next: {next}
     </Btn>
   ) : (
-    <Btn size="lg" data-primary="" onClick={onBack}>
+    <Btn size="lg" data-primary="" onClick={settled(onBack)}>
       Back to my work
     </Btn>
   )
@@ -205,13 +224,10 @@ export function PassedPanel({ line, next, onNext, onBack }: { line: string; next
           </div>
         </div>
       </CardBody>
-      {createPortal(
-        <ActionBar className="tf-savebar--dock min-[640px]:hidden">
-          <span className="min-w-0 text-13">Passed on</span>
-          {lead}
-        </ActionBar>,
-        document.body,
-      )}
+      <Dock>
+        <span className="min-w-0 text-13">Passed on</span>
+        {lead}
+      </Dock>
     </Card>
   )
 }
