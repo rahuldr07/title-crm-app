@@ -218,11 +218,11 @@ export function PassedPanel({ line, next, onNext, onBack }: { line: string; next
   const lead = (
     <Held fresh>
       {next ? (
-        <Btn size="lg" data-primary="" onClick={onNext}>
+        <Btn data-primary="" onClick={onNext}>
           Open next: {next}
         </Btn>
       ) : (
-        <Btn size="lg" data-primary="" onClick={onBack}>
+        <Btn data-primary="" onClick={onBack}>
           Back to my work
         </Btn>
       )}
@@ -239,7 +239,7 @@ export function PassedPanel({ line, next, onNext, onBack }: { line: string; next
           <div className="flex flex-wrap gap-2">
             <span className="max-[639px]:hidden">{lead}</span>
             {next ? (
-              <Btn size="lg" variant="outline" onClick={onBack}>
+              <Btn variant="outline" onClick={onBack}>
                 Back to my work
               </Btn>
             ) : null}

@@ -38,7 +38,7 @@ export function Loading({ children, className }: { children: ReactNode; classNam
       <span role="status" className="sr-only">
         Loading…
       </span>
-      <div aria-busy="true" className={className}>
+      <div aria-busy="true" className={cn('tf-skel-hold', className)}>
         {children}
       </div>
     </>
@@ -47,12 +47,12 @@ export function Loading({ children, className }: { children: ReactNode; classNam
 
 const WIDTHS = ['w-24', 'w-40', 'w-32', 'w-20', 'w-28']
 
-function Head({ actions }: { actions?: boolean }) {
+function Head({ actions, sub = true }: { actions?: boolean; sub?: boolean }) {
   return (
     <div className="tf-pagehead">
       <div className="tf-pagehead__main">
         <Shimmer className="h-8 w-60 max-w-full" />
-        <Shimmer className="h-4 w-80 max-w-full" />
+        {sub ? <Shimmer className="h-4 w-80 max-w-full" /> : null}
       </div>
       {actions ? <Shimmer className="h-(--ctl-h) w-28 rounded-full" /> : null}
     </div>
@@ -72,9 +72,12 @@ function Rows({ n, cols }: { n: number; cols: number }) {
   return (
     <div className="tf-panel overflow-hidden">
       {Array.from({ length: n + 1 }, (_, r) => (
-        <div key={r} className="flex h-(--row-h) items-center gap-6 border-b border-(--border) px-4 last:border-b-0">
+        <div key={r} className={cn('flex items-center gap-6 border-b border-(--border) px-4 last:border-b-0 max-[639px]:gap-4', r === 0 ? 'h-(--row-h)' : 'h-[calc(var(--row-h)+0.875rem)]')}>
           {Array.from({ length: cols }, (_, c) => (
-            <Shimmer key={c} className={cn('h-3.5 shrink-0 max-[639px]:nth-[n+4]:hidden', c === 0 ? 'w-28' : WIDTHS[(r + c) % WIDTHS.length], r === 0 && 'h-3')} />
+            <span key={c} className={cn('grid shrink-0 gap-1.5 max-[639px]:nth-[n+3]:hidden', c === 0 ? 'w-28' : WIDTHS[(r + c) % WIDTHS.length])}>
+              <Shimmer className={cn('h-3.5 w-full', r === 0 && 'h-3')} />
+              {r > 0 && c < 3 ? <Shimmer className="h-3 w-2/3" /> : null}
+            </span>
           ))}
         </div>
       ))}
@@ -85,11 +88,16 @@ function Rows({ n, cols }: { n: number; cols: number }) {
 function List() {
   return (
     <>
-      <Head actions />
-      <div className="mb-(--gap) flex flex-wrap gap-2">
-        {WIDTHS.slice(0, 4).map((w, i) => (
-          <Shimmer key={i} className={cn('h-(--btn-h-sm) rounded-full', w)} />
+      <Head actions sub={false} />
+      <div className="mb-(--gap) flex h-(--ctl-h) gap-2 border-b border-(--border)">
+        {WIDTHS.slice(0, 3).map((w, i) => (
+          <Shimmer key={i} className={cn('mt-2 h-5', w)} />
         ))}
+      </div>
+      <Shimmer className="mb-3 h-4 w-72 max-w-full" />
+      <div className="mb-(--gap) flex items-center gap-2">
+        <Shimmer className="h-(--ctl-h) w-full max-w-md rounded-full" />
+        <Shimmer className="ml-auto h-(--ctl-h) w-24 rounded-full" />
       </div>
       <Rows n={10} cols={5} />
     </>
@@ -100,8 +108,14 @@ function Detail() {
   return (
     <>
       <Head actions />
+      <Shimmer className="mb-3 h-4 w-96 max-w-full" />
+      <div className="mb-(--gap) flex gap-2">
+        {WIDTHS.slice(0, 3).map((w, i) => (
+          <Shimmer key={i} className={cn('h-(--ctl-h) rounded-full', w)} />
+        ))}
+      </div>
       <Block className="mb-(--gap)" lines={2} />
-      <div className="grid items-start gap-(--stack) min-[1081px]:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid items-start gap-(--gap) min-[1081px]:grid-cols-[minmax(0,1fr)_340px]">
         <Block lines={9} />
         <div className="grid gap-(--gap)">
           <Block lines={2} />
@@ -113,10 +127,18 @@ function Detail() {
   )
 }
 
+const NEEDS = ['h-18', 'h-18', 'h-15', 'h-15']
+
 function Dashboard() {
   return (
     <>
       <Head actions />
+      <Shimmer className="mb-3 h-6 w-44" />
+      <div className="mb-(--stack) grid gap-2">
+        {NEEDS.map((h, i) => (
+          <Shimmer key={i} className={cn('rounded-(--radius-card)', h)} />
+        ))}
+      </div>
       <div className="mb-(--stack) grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-(--gap)">
         {Array.from({ length: 4 }, (_, i) => (
           <div key={i} className="grid gap-2 py-1">
@@ -144,24 +166,32 @@ function Settings() {
             <Shimmer key={i} className="h-(--nav-h) rounded-full" />
           ))}
         </div>
-        <div className="tf-panel tf-panel--pad grid gap-(--stack)">
-          <Shimmer className="h-6 w-48" />
-          {Array.from({ length: 4 }, (_, i) => (
-            <div key={i} className="grid gap-2">
-              <Shimmer className="h-3.5 w-32" />
-              <Shimmer className="h-(--ctl-h) w-full max-w-md rounded-(--radius-ctl)" />
-            </div>
-          ))}
-        </div>
+        <SettingsBody />
       </div>
     </>
   )
 }
 
-export function SkeletonPage({ shape }: { shape: PageShape }) {
+function SettingsBody() {
   return (
-    <Loading>
-      {shape === 'detail' ? <Detail /> : shape === 'dashboard' ? <Dashboard /> : shape === 'settings' ? <Settings /> : <List />}
-    </Loading>
+    <div className="grid gap-(--stack)">
+      <div className="grid gap-2">
+        <Shimmer className="h-6 w-48" />
+        <Shimmer className="h-4 w-80 max-w-full" />
+      </div>
+      <div className="tf-panel tf-panel--pad grid gap-(--stack)">
+        {Array.from({ length: 4 }, (_, i) => (
+          <div key={i} className="grid gap-2">
+            <Shimmer className="h-3.5 w-32" />
+            <Shimmer className="h-(--ctl-h) w-full max-w-md rounded-(--radius-ctl)" />
+          </div>
+        ))}
+      </div>
+    </div>
   )
+}
+
+export function SkeletonPage({ shape, bare }: { shape: PageShape | 'section'; bare?: boolean }) {
+  const page = shape === 'section' ? <SettingsBody /> : shape === 'detail' ? <Detail /> : shape === 'dashboard' ? <Dashboard /> : shape === 'settings' ? <Settings /> : <List />
+  return bare ? page : <Loading>{page}</Loading>
 }

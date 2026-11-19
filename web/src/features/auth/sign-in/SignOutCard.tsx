@@ -68,7 +68,7 @@ export function SignOutCard() {
           {leaving ? null : <ArrowIcon />}
         </Press>
         {account ? (
-          <Press className="tf-btn tf-btn--outline tf-btn--lg mt-3 h-12 w-full" onClick={() => navigate({ to: '/security' })}>
+          <Press className="tf-btn tf-btn--outline mt-3 w-full" onClick={() => navigate({ to: '/security' })}>
             Where you’re signed in
           </Press>
         ) : null}

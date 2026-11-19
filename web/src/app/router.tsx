@@ -251,7 +251,8 @@ export const router = createRouter({
   defaultPreload: 'intent',
   defaultErrorComponent: RouteError,
   defaultPendingComponent: RoutePending,
-  defaultPendingMs: 300,
+  defaultPendingMs: 0,
+  defaultPendingMinMs: 0,
   scrollRestoration: false,
 })
 

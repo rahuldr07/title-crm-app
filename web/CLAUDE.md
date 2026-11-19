@@ -285,7 +285,7 @@ style, a radius or shadow is a `var()` of its token.
 changes `--ctl-h`, `--row-h` and `--nav-h` (40 px, 36 compact), `--cell-py` (8 px, 4 compact),
 `--card-pad` (16 px, 12 compact), `--gap` (12 px, 8) and `--stack` (20 px, 16). Under
 `@media (pointer: coarse), (max-width: 639.98px)` `--ctl-h`, `--row-h`, `--nav-h` and `--btn-h-sm`
-are 44 px in both densities, and `--touch-target` is `var(--ctl-h)`, so every control keeps a 44 px target
+are 44 px in both densities, and `--touch-target` is `var(--ctl-h)` (resolved once on `:root`, so a subtree that sets its own `--ctl-h` must set `--touch-target` too), so every control keeps a 44 px target
 on touch and a phone width. The classic block restates the old values (and the old compact ones) so the report
 does not move.
 
@@ -1293,7 +1293,9 @@ with its refusal; `Tip`, the tooltip on an `IconButton`'s `label`, a clickable
 focus; `LineChart` (`Chart.tsx`, Recharts, kept in its lazy route's chunk); and
 `Loading` around `Skeleton` pieces the size of what replaces them. `.tf-skeleton` is a `--surface3` fill with a slow
 opacity pulse (`tf-pulse`, 1.6 s), appears only after 250 ms through an `animation-delay` (a fast load shows nothing), and
-holds still under reduced motion. A pending route shows `SkeletonPage` (`RoutePending`), whose shape (`list`, `detail`,
+holds still under reduced motion. The hold sits on the container (`Loading`, the shell: `.tf-skel-hold`), so the frames wait
+with the bars, and the router's `defaultPendingMs` is 0 so the two delays do not stack; `index.css`'s reduced-motion
+reset skips `.tf-skeleton` and `.tf-skel-hold` so the 250 ms hold survives it. A pending route shows `SkeletonPage` (`RoutePending`), whose shape (`list`, `detail`,
 `dashboard`, `settings`) `shapeAt()` picks by top-level segment in `shared/lib/navMenu.ts`, built from `--row-h`, `--card-pad`
 and `--radius-card` so nothing moves when the page arrives; `RequireAuth` shows `SkeletonShell` (sidebar, top bar, list)
 while the session opens, with "Opening your workspace…" for screen readers only. `Palette`
@@ -1549,7 +1551,7 @@ dark themes because white on their lighter primary is under 3:1.
 
 **The top bar** (`TopBar`) holds Search (a wide button with its shortcut; at 820 px and below a
 burger leads the bar and Search is an icon beside the bell), the IST and ET clocks ("your time" and "client time" on wide screens), the bell and the
-account button, a 40 px avatar (44 on touch) with the name beside it above 1099 px. Its height is one token,
+account button, a 40 px avatar (36 compact, 44 on touch) with the name beside it above 1099 px. Its height is one token,
 `--topbar-height` (64 px, 60 px at 820 px and below), which the sticky table heads and section navs
 read. The account menu has six entries: My profile (`/me/profile`, read-only, naming who to ask), Security (a server account only),
 Notifications (`/settings/notifications`, which the bell's own panel still sits beside), Appearance, Keyboard shortcuts and Sign out (Sign out or switch person on the demo),

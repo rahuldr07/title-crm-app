@@ -9,20 +9,13 @@ import { Refusal } from '@/shared/ui/Banner'
 import { roleName } from '@/domain/auth/permissions'
 import { PageHead } from '@/shared/ui/PageHead'
 import { SettingsHead, SettingsLayout } from '@/shared/ui/SettingsLayout'
-import { Loading, SkeletonLines } from '@/shared/ui/Skeleton'
-import { Card } from '@/shared/ui/Card'
+import { SkeletonPage } from '@/shared/ui/Skeleton'
 import { NotFound } from './NotFound'
 import { SECTIONS, companyTab, groupsOf, onPath, sectionOf, sectionsFor } from './settings'
 
 const SCREENS: Record<string, ComponentType> = Object.fromEntries(SECTIONS.map((s) => [s.id, lazy(s.load as () => Promise<{ default: ComponentType }>)]))
 
-const pending = (
-  <Loading>
-    <Card padded>
-      <SkeletonLines lines={6} className="h-48" />
-    </Card>
-  </Loading>
-)
+const pending = <SkeletonPage shape="section" />
 
 export default function SettingsPage() {
   const { me } = useSession()

@@ -13,7 +13,7 @@ function SkeletonShell() {
       <span role="status" className="sr-only">
         Opening your workspace…
       </span>
-      <div aria-hidden="true" className="tf-app">
+      <div aria-hidden="true" className="tf-app tf-skel-hold">
         <div className="tf-sidebar tf-sidebar--rail max-[820px]:hidden">
           <div className="tf-sidebar__brand">
             <Skeleton className="size-7.5 rounded-(--radius-ctl)" />
@@ -29,7 +29,7 @@ function SkeletonShell() {
           </div>
           <div className="tf-column">
             <div className="tf-content">
-              <SkeletonPage shape="list" />
+              <SkeletonPage shape="list" bare />
             </div>
           </div>
         </div>
@@ -51,7 +51,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
     }
   }, [authState, isPublic, pathname, search, navigate])
 
-  if (authState === 'loading') return <SkeletonShell />
+  if (authState === 'loading') return isPublic ? null : <SkeletonShell />
 
   if (authState === 'anonymous' && !isPublic) return null
 
