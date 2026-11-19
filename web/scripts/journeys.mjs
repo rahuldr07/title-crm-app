@@ -522,7 +522,7 @@ const menu = async () => {
   for (const [role, email, names] of MENUS) {
     const page = await signIn(email)
     const links = page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link')
-    const shown = async () => (await links.allInnerTexts()).map((t) => t.replace(/\s*\d+$/, '').trim())
+    const shown = async () => (await links.allInnerTexts()).map((t) => t.split('\n')[0].trim())
     await expect(`the ${role} menu is ${names.join(', ')}`, async () => (await shown()).join() === names.join())
     for (const [i, name] of names.entries()) {
       await links.nth(i).click()
