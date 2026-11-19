@@ -1,6 +1,6 @@
 const activates = (key: string): boolean => key === 'Enter' || key === ' '
 
-const CONTROL = 'a,button,input,select,textarea,label,[role=button],[role=link]'
+const CONTROL = 'a,button,input,select,textarea,label,[role=button],[role=link],[role=menuitem]'
 
 interface Closest {
   closest?: (selector: string) => unknown

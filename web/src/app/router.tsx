@@ -187,8 +187,8 @@ const routeTree = rootRoute.addChildren([
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/people',
-    validateSearch: texts('add'),
-    component: page(() => import('@/features/configure/company/PeoplePage')),
+    validateSearch: texts('add', 'view'),
+    component: page(() => import('@/features/configure/people/PeoplePage')),
   }),
   createRoute({
     getParentRoute: () => rootRoute,

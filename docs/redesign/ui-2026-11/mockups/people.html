@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Title CRM · People</title>
+<link rel="stylesheet" href="../base/tokens.css">
+<link rel="stylesheet" href="../base/components.css">
+<style>
+body{background:var(--bg);color:var(--ink);font-family:var(--font);margin:0;padding:var(--s-6)}
+.boards{display:flex;gap:var(--s-8);align-items:flex-start;flex-wrap:wrap}
+.board{background:var(--sheet);border-radius:var(--r-sheet);padding:var(--s-8);box-sizing:border-box}
+.w1440{width:1100px}.w390{width:390px;padding:var(--s-4)}
+.cap{font-size:var(--t-meta);color:var(--ink2);margin:0 0 var(--s-3)}
+.who{display:flex;gap:var(--s-3);align-items:center}
+.grid{display:grid;grid-template-columns:2fr 1.2fr 1fr 1.6fr 1.2fr 48px;gap:var(--s-3);align-items:center;padding:var(--s-2) 0;border-bottom:1px solid var(--hair)}
+.grid.h{font-size:var(--t-meta);color:var(--ink2);font-weight:600}
+.bar{display:flex;gap:var(--s-2);flex-wrap:wrap;align-items:center}
+.cardrow{border-radius:var(--r-card);background:var(--surface2,var(--sheet));padding:var(--s-4);display:grid;gap:var(--s-2)}
+</style>
+</head>
+<body>
+<p class="cap">People (plan 6, Task 11, ruling 13). Admin and HR (anyone holding <code>people</code>) see the same page; a lead opens a person from Team and gets the route's refusal here. Views Active (default), In now, Away today, Disabled, All; Department is a facet. Today is the state as a word and the load under it. No pay figure anywhere on the list. On the server the staff book carries no presence, so In now and Away today are left out and Today is the employment state (Active, On notice, Left).</p>
+<div class="boards">
+ <div>
+  <p class="cap">Admin or HR · 1440</p>
+  <div class="board w1440"><div class="content stack">
+   <div class="pagehead"><div><h1 class="title">People</h1><p class="sub">Everyone who signs in. Open a person for their record, pay details and access.</p></div>
+    <div class="headact"><button type="button" class="btn primary">Add a person</button><button type="button" class="iconbtn outlined" aria-label="More actions">⋯</button></div></div>
+   <p class="cap">⋯ More: Import people from a CSV file · Export the list · Departments (<code>/settings/departments</code>)</p>
+   <div class="bar"><span class="pill on">Active 10</span><span class="pill">In now 1</span><span class="pill">Away today 2</span><span class="pill">Disabled 1</span><span class="pill">All 11</span><button type="button" class="btn small">Department</button><input class="input" placeholder="Search name, email or department"></div>
+   <div class="grid h"><span>Name</span><span>Department</span><span>Role</span><span>Shift (IST)</span><span>Today</span><span></span></div>
+   <div class="grid"><span class="who"><i class="avatar" data-state="in">SM</i><span><b>Sathya Moorthy</b><br><span class="meta">sathya@keystone.example</span></span></span><span>Search</span><span>Staff</span><span>US night · 20:00–05:00</span><span><span class="pill p-success">Checked in</span><br><span class="meta">6 of 10 today</span></span><span>⋯</span></div>
+   <div class="grid"><span class="who"><i class="avatar">UM</i><span><b>Uma</b><br><span class="meta">uma@keystone.example</span></span></span><span>Search QC</span><span>QC</span><span>US night · 20:00–05:00</span><span><span class="pill">On leave</span><br><span class="meta">0 of 8 today</span></span><span>⋯</span></div>
+   <div class="grid"><span class="who"><i class="avatar">PN</i><span><b>Priya N</b><br><span class="meta">priya@keystone.example</span></span></span><span>—</span><span>Company admin</span><span>India day · 09:30–18:30</span><span><span class="pill p-success">Available</span></span><span>⋯</span></div>
+   <p class="cap">Row ⋯: Edit, and Disable (or Enable for someone disabled). Each is greyed with its refusal when the write would refuse. A row opens <code>/people/&lt;id&gt;</code>. Empty: “Nobody matches. Clear the filters, or add a person.”</p>
+  </div></div>
+ </div>
+ <div>
+  <p class="cap">Admin or HR · 390, as cards</p>
+  <div class="board w390"><div class="content stack">
+   <div class="pagehead"><div><h1 class="title">People</h1><p class="sub">Everyone who signs in. Open a person for their record, pay details and access.</p></div></div>
+   <button type="button" class="btn primary">Add a person</button>
+   <div class="bar"><input class="input" placeholder="Search"><button type="button" class="btn small">Filters</button></div>
+   <div class="bar"><span class="pill on">Active 10</span><span class="pill">In now 1</span><span class="pill">Away today 2</span><span class="pill">More</span></div>
+   <div class="cardrow"><span class="who"><i class="avatar" data-state="in">SM</i><b>Sathya Moorthy</b><span style="margin-left:auto">⋯</span></span><span class="meta">Department · Search</span><span class="meta">Today · Checked in, 6 of 10</span></div>
+   <div class="cardrow"><span class="who"><i class="avatar">UM</i><b>Uma</b><span style="margin-left:auto">⋯</span></span><span class="meta">Department · Search QC</span><span class="meta">Today · On leave</span></div>
+  </div></div>
+ </div>
+</div>
+</body>
+</html>
