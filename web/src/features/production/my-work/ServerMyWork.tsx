@@ -45,7 +45,7 @@ export function ServerMyWork({ tabs }: { tabs: ReactNode }) {
       <TodayPanel tabs={tabs}>
         {attendance.server && attendance.noRecord ? (
           <Banner tone="warning" title="Your account has no staff record">
-            There is no time clock for it and no month to count. A company admin can link one under Company, Staff.
+            There is no time clock for it and no month to count. A company admin can link one under People, on the person’s page.
           </Banner>
         ) : null}
         <Fault text={work.isError ? 'Your queue could not be read from the server. Reload to try again.' : null} />
