@@ -20,6 +20,9 @@ import { Chip } from '@/shared/ui/Chip'
 import { KeyValues } from '@/shared/ui/DetailList'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { Note } from '@/shared/ui/Layout'
+import { SkeletonLines } from '@/shared/ui/Skeleton'
+import { useUi } from '@/shared/ui/UiProvider'
+import { refusalOf } from '@/shared/lib/errors'
 import { LeaveRateCard } from './LeaveRateCard'
 import { seedPersonTime, serverPersonTime, type PersonTime } from './personTime'
 
@@ -52,6 +55,11 @@ function RateCard({ person, server }: { person: Person; server: boolean }) {
   const rates = useLeaveRates()
   const theirs = useBalancesOf(person.id, server)
   const first = person.n.split(' ')[0] ?? person.n
+  const { toast } = useUi()
+  const saved = (error: string | null) => {
+    if (!error) toast({ title: 'Leave days per month saved', rec: person.n })
+    return error
+  }
   if (!server) {
     const own = rates[person.id] ?? null
     return (
@@ -61,14 +69,28 @@ function RateCard({ person, server }: { person: Person; server: boolean }) {
         fallback={policy.daysPerMonth}
         override={own}
         refused={refusal(me, 'people', 'Setting leave days per month')}
-        save={(n) => Promise.resolve(setLeaveRate(me, person.id, n))}
+        save={(n) => Promise.resolve(saved(setLeaveRate(me, person.id, n)))}
       />
     )
   }
-  if (!theirs.data) return null
+  if (theirs.isPending)
+    return (
+      <Card padded>
+        <SkeletonLines lines={4} />
+      </Card>
+    )
+  if (!theirs.data)
+    return (
+      <Card>
+        <CardHead title="Leave days per month" />
+        <CardBody>
+          <Note margin={0}>{refusalOf(theirs.error) ?? 'Leave days per month could not be read from the server. Reload to try again.'}</Note>
+        </CardBody>
+      </Card>
+    )
   const b = theirs.data
   const own = b.days_per_month_override === null ? null : Number(b.days_per_month_override)
-  const fallback = book.policy ? Number(book.policy.days_per_month) : Number(b.days_per_month)
+  const fallback = book.policy ? Number(book.policy.days_per_month) : own === null ? Number(b.days_per_month) : null
   return (
     <LeaveRateCard
       key={`${person.id}:${own}`}
@@ -76,7 +98,7 @@ function RateCard({ person, server }: { person: Person; server: boolean }) {
       fallback={fallback}
       override={own}
       refused={leaveRefusal(book, 'Setting leave days per month', 'manage')}
-      save={(n) => writes.allowance(person.id, n === null ? null : String(n)).then((o) => o.error)}
+      save={(n) => writes.allowance(person.id, n === null ? null : String(n)).then((o) => saved(o.error))}
     />
   )
 }
