@@ -111,6 +111,8 @@ export const NAVPERM: Record<string, string | null> = {
   leave: null,
   hiring: "people",
   petty: "pricing",
+  time: "all",
+  people: "people",
 }
 
 export const RULES: Rule[] = [

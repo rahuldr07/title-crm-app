@@ -1,7 +1,6 @@
 import { NAVPERM } from '@/data/org'
 import { companyStore } from '@/domain/company/companyStore'
 import type { Person, Role } from '@/data/types'
-import { NAV, type NavGroup } from '@/shared/lib/navMenu'
 import { createStore, useStore } from '@/shared/lib/store'
 import { holdPersistence } from '@/shared/lib/persisted'
 import { denied } from '@/domain/auth/capWords'
@@ -124,33 +123,18 @@ export function grantRefusal(actor: Actor, was: readonly string[], next: readonl
 export const staffRefusal = (actor: Actor): string | null =>
   refusal(actor, STAFF_CAPABILITY, 'Changing staff records, roles or departments')
 
-export function visibleNav(person: Person | undefined): NavGroup[] {
-  const has = (k: string) => can(person, k)
-  return NAV.map((g) => ({
-    ...g,
-    t: g.t.map((item) => (item[1] === 'attend' && !has('attendance.view') ? (['My attendance', item[1], item[2]] as typeof item) : item)).filter((item) => {
-      const route = item[1]
-      if (route === 'attend') return true
-      if (route === 'team') return mayVisit(person, route)
-      if (route === 'mywork') return !has('all') || !!person?.dep.length
-      if (route === 'myperf') return !!person?.dep.length
-      if (route === 'mypay') return !has('pricing')
-      if (route === 'dash') return has('all')
-      const need = NAVPERM[route]
-      return !need || has(need)
-    }),
-  })).filter((g) => g.t.length > 0)
-}
+const segmentOf = (route: string): string => route.split('/').find(Boolean) ?? ''
 
-export const routeNeeds = (route: string): string | null => NAVPERM[route] ?? null
+export const routeNeeds = (route: string): string | null => NAVPERM[segmentOf(route)] ?? null
 
 const checksAStage = (person: Person | undefined): boolean =>
   !!person && (serverFor(person) ? can(person, 'quality.rate') : person.dep.some((n) => companyStore.get().depts.some((d) => d.n === n && d.qc)))
 
 export function visitable(has: (capability: string) => boolean, route: string, checks = () => has('quality.rate')): boolean {
-  if (route === 'dash') return has('all')
-  if (route === 'team') return has('assign') || (has('qc') && checks())
-  if (route === 'attend') return true
+  const segment = segmentOf(route)
+  if (segment === 'dash') return has('all')
+  if (segment === 'team') return has('assign') || (has('qc') && checks())
+  if (segment === 'attend') return true
   const need = routeNeeds(route)
   return !need || has(need)
 }

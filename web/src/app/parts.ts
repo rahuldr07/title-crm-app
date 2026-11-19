@@ -17,7 +17,7 @@ const part = (key: string, label: string, load: Load, show: Part['show'] = alway
 const ownLeave = (w: MenuWho) => !w.server || w.has('leave.request')
 const payroll = (w: MenuWho) => (w.server ? w.has('payroll.view') : w.has('pricing'))
 
-const HOSTS: Readonly<Record<HostPath, { label: string; parts: readonly Part[] }>> = {
+export const HOSTS: Readonly<Record<HostPath, { label: string; parts: readonly Part[] }>> = {
   '/mywork': {
     label: 'My work',
     parts: [

@@ -1,4 +1,4 @@
-import { ROUTE_LABEL } from '@/shared/lib/navMenu'
+import { MENU, itemAt } from '@/shared/lib/navMenu'
 
 export interface Crumb {
   label: string
@@ -15,31 +15,40 @@ export interface TrailContext {
   role?: (roleId: string) => string | undefined
 }
 
-const OWN_PAGES: Record<string, string> = { security: 'Sign-in & security', onboard: 'Set up' }
+const labelOf = (to: string) => MENU.flatMap((g) => g.t).find((t) => t.to === to)?.label ?? to
 
-const SECTIONS: Record<string, string> = { appearance: 'Appearance', company: 'Company', integrations: 'Integrations', setup: 'Setup checklist' }
+const up = (to: string, part?: string): Crumb => ({ label: labelOf(to), to, ...(part ? { search: { part } } : {}) })
 
-const SUB_PAGES: Record<string, string> = { 'orders/new': 'New order', 'leads/new': 'New lead', 'leave/calendar': 'Calendar', 'loans/new': 'New request' }
+const FIXED: Record<string, Crumb[]> = {
+  '/security': [{ label: 'Sign-in & security' }],
+  '/commitment': [{ label: 'Commitment report' }],
+  '/settings/appearance': [{ label: 'Appearance' }],
+  '/orders/new': [up('/orders'), { label: 'New order' }],
+  '/orders/inbox': [up('/orders'), { label: 'Inbox' }],
+  '/leads/new': [up('/clients', 'prospects'), { label: 'New lead' }],
+  '/loans/new': [up('/me/pay', 'loans'), { label: 'New request' }],
+}
 
-const up = (route: string): Crumb => ({ label: ROUTE_LABEL[route] ?? route, to: `/${route}` })
-
-function detail(route: string, id: string, ctx: TrailContext): Crumb[] | null {
-  const sub = SUB_PAGES[`${route}/${id}`]
-  if (sub) return [up(route), { label: sub }]
+function detail(parts: string[], ctx: TrailContext): Crumb[] {
+  const id = parts.at(-1) ?? ''
+  const under = parts.slice(0, -1).join('/')
   const person = ctx.name(id) ?? id
-  if (route === 'leads') return [up(route), { label: ctx.lead(id) ?? id }]
-  if (route === 'orders' || route === 'loans' || route === 'clients') return [up(route), { label: id }]
-  if (route === 'roles') return [{ label: 'Roles', to: '/company', search: { tab: 'Roles' } }, { label: id === 'new' ? 'New role' : (ctx.role?.(id) ?? id) }]
-  if (route === 'payslips') return [ctx.mine(id) ? up('mypay') : up('payslips'), { label: person }]
-  if (route === 'staff' || route === 'people') return [...(ctx.staffParent ? [{ label: 'Staff', to: '/company', search: { tab: 'Staff' } }] : []), { label: person }]
-  return null
+  if (under === 'orders' || under === 'clients') return [up(`/${under}`), { label: id }]
+  if (under === 'clients/prospects') return [up('/clients', 'prospects'), { label: ctx.lead(id) ?? id }]
+  if (under === 'me/pay/loans') return [up('/me/pay', 'loans'), { label: id }]
+  if (under === 'people') return [...(ctx.staffParent ? [up('/people')] : []), { label: person }]
+  if (under === 'payslips') return [ctx.mine(id) ? up('/me/pay') : up('/payroll', 'payslips'), { label: person }]
+  if (under === 'roles') return [{ label: 'Roles', to: '/settings/company', search: { tab: 'Roles' } }, { label: id === 'new' ? 'New role' : (ctx.role?.(id) ?? id) }]
+  if (under === 'settings') return [{ label: labelOf('/settings') }]
+  return []
 }
 
 export function trailOf(pathname: string, ctx: TrailContext): Crumb[] {
-  const [route, id] = pathname.split('/').filter(Boolean).map(decodeURIComponent)
-  if (!route || !ctx.may(route)) return []
-  if (route === 'settings') return id && SECTIONS[id] ? [{ label: SECTIONS[id] }] : []
-  const label = ROUTE_LABEL[route] ?? OWN_PAGES[route]
-  if (id) return detail(route, id, ctx) ?? []
-  return label ? [{ label }] : []
+  const parts = pathname.split('/').filter(Boolean).map(decodeURIComponent)
+  const path = `/${parts.join('/')}`
+  const item = itemAt(path)
+  const [route] = parts
+  const profile = route === 'people' && parts.length > 1
+  if (!route || (!profile && !ctx.may(item?.to ?? route))) return []
+  return FIXED[path] ?? (item?.to === path ? [{ label: item.label }] : detail(parts, ctx))
 }

@@ -108,7 +108,7 @@ try {
   console.log('Uma signs in and sees the change')
   const uma = await signIn(admin, STAFF)
   const nav = await uma.getByRole('navigation').first().innerText()
-  check(/Company/.test(nav) && !/Payroll\n/.test(nav), 'Uma gets Company in her menu and no Payroll')
+  check(/People/.test(nav) && !/Payroll/.test(nav), 'Uma gets People in her menu and no Payroll')
   await go(uma, '/payroll')
   check(/can’t open this screen/i.test(await main(uma)), 'Payroll refuses Uma inline')
   await ctx.close()

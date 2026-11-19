@@ -1,4 +1,4 @@
-import type { MenuWho } from '@/domain/auth/menu'
+import { homeOf, type MenuWho } from '@/domain/auth/menu'
 import { partsFor } from './parts'
 
 export interface Target {
@@ -47,6 +47,7 @@ type MovedPath = keyof typeof RULES
 export const MOVED_PATHS = Object.keys(RULES) as readonly MovedPath[]
 
 export function movedTo(path: string, at: At, who: MenuWho): Target {
+  if (path === '/') return { to: homeOf(who) }
   const rule = (RULES as Record<string, (at: At, who: MenuWho) => Target>)[path]
   return rule ? rule(at, who) : { to: path }
 }

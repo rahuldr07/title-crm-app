@@ -13,7 +13,7 @@ import { ImpersonationBanner } from './ImpersonationBanner'
 import { TenantScope } from './TenantScope'
 import { focusablesIn } from '@/shared/ui/focusTrap'
 import { useDrawer } from './useDrawer'
-import { BAR_ROUTES } from './drawer'
+import { itemAt } from '@/shared/lib/navMenu'
 import { Anchor } from '@/shared/ui/Anchor'
 import { useTitlePart } from '@/shared/hooks/useTitlePart'
 import { log, setLogContext } from '@/shared/lib/log'
@@ -31,8 +31,6 @@ const Toaster = lazy(() =>
     return { default: () => <></> }
   }),
 )
-
-const routeIdOf = (pathname: string) => pathname.split('/').filter(Boolean)[0] ?? 'dash'
 
 function Modal({ spec, open, onClose }: { spec: ModalSpec; open: boolean; onClose: () => void }) {
   const { busy } = useUi()
@@ -106,14 +104,13 @@ const LINK_ROUTES = new Set(['/platform', '/invite', '/reset-password', '/recove
 
 export function AppShell() {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
-  const current = routeIdOf(pathname)
-  const { authState, setNavOpen, tenant, can } = useSession()
+  const current = itemAt(pathname)?.to ?? ''
+  const { authState, setNavOpen, tenant } = useSession()
   const { openModal, closeAll } = useUi()
   const main = useRef<HTMLElement>(null)
   const { drawer, burger, setOpen } = useDrawer()
   const [palette, setPalette] = useState(false)
   const [notices, setNotices] = useState(false)
-  const [moreOnly, setMoreOnly] = useState(false)
   const more = useRef<HTMLButtonElement | null>(null)
 
   const shown = useRef(pathname)
@@ -161,8 +158,8 @@ export function AppShell() {
   const help = useCallback(() => openModal({ title: 'Keyboard shortcuts', body: <Suspense fallback={null}><ShortcutHelp /></Suspense> }), [openModal])
   useShortcuts(signedIn && !locked ? { '?': help } : {})
   useTitlePart('workspace', signedIn ? tenant.name : undefined)
-  const bottomNav = drawer.offCanvas && !can('all')
-  const side = <Sidebar current={current} drawer={drawer} hide={bottomNav && moreOnly ? BAR_ROUTES : undefined} onClose={() => setOpen(false)} />
+  const bottomNav = drawer.offCanvas
+  const side = <Sidebar current={current} drawer={drawer} onClose={() => setOpen(false)} />
 
   return (
     <TooltipProvider>
@@ -185,7 +182,7 @@ export function AppShell() {
             {drawer.offCanvas ? (
               <Sheet open={drawer.open} onOpenChange={setOpen}>
                 <SheetContent
-                  title={bottomNav && moreOnly ? 'More' : 'Navigation'}
+                  title="Navigation"
                   onCloseAutoFocus={(e) => {
                     e.preventDefault()
                     if (document.activeElement === document.body) (more.current ?? burger.current)?.focus()
@@ -203,10 +200,7 @@ export function AppShell() {
               <TopBar
                 drawer={drawer}
                 burger={burger}
-                onToggle={() => {
-                  setMoreOnly(false)
-                  setOpen(!drawer.open)
-                }}
+                onToggle={() => setOpen(!drawer.open)}
                 onSearch={() => setPalette(true)}
                 onHelp={help}
                 notices={notices && !locked}
@@ -228,7 +222,6 @@ export function AppShell() {
                   current={current}
                   onMore={(el) => {
                     more.current = el
-                    setMoreOnly(true)
                     setOpen(true)
                   }}
                 /> : null}

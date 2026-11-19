@@ -6,6 +6,7 @@ const PASSWORD = 'titlecrm-dev'
 const STAFF = 'uma.sankar@keystoneabstract.com'
 const LEAD = 'ashok.s@keystoneabstract.com'
 const ADMIN = 'hari@gmail.com'
+const QC = 'jp.ramesh@keystoneabstract.com'
 
 const launchOptions = {
   args: [
@@ -176,7 +177,7 @@ const admin = async () => {
   await page.keyboard.press('Control+k')
   const palette = page.getByRole('dialog', { name: 'Search' })
   await palette.waitFor({ timeout: 5_000 })
-  await page.keyboard.type('county cov')
+  await page.keyboard.type('counties')
   await page.keyboard.press('Enter')
   await expect('Ctrl+K, a page name and Enter land on that page', async () => new URL(page.url()).pathname === '/counties')
   await expect('and the palette closes', async () => (await palette.count()) === 0)
@@ -467,11 +468,37 @@ const admin = async () => {
   await page.context().close()
 }
 
+const PERSONAL = ['My work', 'Orders', 'Counties', 'My time', 'My pay']
+const MENUS = [
+  ['staff', STAFF, PERSONAL],
+  ['QC', QC, PERSONAL.toSpliced(2, 0, 'Team')],
+  ['lead', LEAD, ['Overview', 'My work', 'Orders', 'Team', 'Approvals', 'Reports', 'My time', 'My pay']],
+  ['admin', ADMIN, ['Overview', 'Orders', 'Team', 'Approvals', 'Clients', 'Billing', 'People', 'Team time', 'Payroll', 'Hiring', 'Petty cash', 'Reports', 'Settings', 'My time', 'My pay']],
+]
+
+const menu = async () => {
+  for (const [role, email, names] of MENUS) {
+    const page = await signIn(email)
+    const links = page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link')
+    const shown = async () => (await links.allInnerTexts()).map((t) => t.replace(/\s*\d+$/, '').trim())
+    await expect(`the ${role} menu is ${names.join(', ')}`, async () => (await shown()).join() === names.join())
+    for (const [i, name] of names.entries()) {
+      await links.nth(i).click()
+      await expect(`${name} opens for ${role}`, async () => {
+        const refused = /can’t open this screen/i.test(await text(page)) || (await page.getByRole('main').getByRole('heading', { name: /^Not open to/ }).count()) > 0
+        return !refused && (await links.nth(i).getAttribute('aria-current')) === 'page'
+      })
+    }
+    await page.context().close()
+  }
+}
+
 try {
   for (const [role, journey] of [
     ['staff', staff],
     ['lead', lead],
     ['admin', admin],
+    ['menu', menu],
   ]) {
     console.log(`\n${role} journey`)
     await journey().catch((e) => report(false, `the ${role} journey stopped: ${e.message.split('\n')[0]}`))

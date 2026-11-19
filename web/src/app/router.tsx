@@ -4,7 +4,6 @@ import {
   createRoute,
   createRouter,
   lazyRouteComponent,
-  redirect,
 } from '@tanstack/react-router'
 import { AppShell } from './AppShell'
 import { RouteError } from './RouteError'
@@ -55,13 +54,7 @@ const host = <P extends HostPath, K extends string>(path: P, ...keys: K[]) =>
   createRoute({ getParentRoute: () => rootRoute, path, validateSearch: texts(...keys), component: hosted(path) })
 
 const routeTree = rootRoute.addChildren([
-  createRoute({
-    getParentRoute: () => rootRoute,
-    path: '/',
-    beforeLoad: () => {
-      throw redirect({ to: '/dash' })
-    },
-  }),
+  createRoute({ getParentRoute: () => rootRoute, path: '/', component: moved('/') }),
 
   screen('/dash', () => import('@/features/production/dashboard/DashboardPage')),
   createRoute({

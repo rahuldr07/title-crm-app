@@ -41,30 +41,23 @@ const PATHS = {
 export type IconName = keyof typeof PATHS
 
 const OF_ROUTE: Record<string, IconName> = {
-  mywork: 'inbox',
-  team: 'users',
-  mypay: 'rupee',
-  myperf: 'star',
-  dash: 'home',
-  orders: 'list',
-  assign: 'shuffle',
-  intake: 'mail',
-  commitment: 'file',
-  leads: 'target',
-  clients: 'users',
-  billing: 'dollar',
-  attend: 'clock',
-  leave: 'calendar',
-  payroll: 'rupee',
-  payslips: 'receipt',
-  hiring: 'userplus',
-  petty: 'wallet',
-  loans: 'coins',
-  counties: 'map',
-  linkcheck: 'link',
-  reports: 'chart',
-  integ: 'plug',
-  company: 'settings',
+  '/dash': 'home',
+  '/mywork': 'inbox',
+  '/orders': 'list',
+  '/team': 'users',
+  '/approvals': 'check',
+  '/counties': 'map',
+  '/clients': 'target',
+  '/billing': 'dollar',
+  '/people': 'users',
+  '/time': 'clock',
+  '/payroll': 'rupee',
+  '/hiring': 'userplus',
+  '/petty': 'wallet',
+  '/reports': 'chart',
+  '/settings': 'settings',
+  '/me/time': 'calendar',
+  '/me/pay': 'rupee',
 }
 
 export function Icon({ name }: { name: IconName }) {
@@ -75,4 +68,4 @@ export function Icon({ name }: { name: IconName }) {
   )
 }
 
-export const RouteIcon = ({ route }: { route: string }) => <Icon name={OF_ROUTE[route] ?? 'file'} />
+export const RouteIcon = ({ to }: { to: string }) => <Icon name={OF_ROUTE[to] ?? 'file'} />

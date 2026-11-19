@@ -23,6 +23,7 @@ const launchOptions = {
 
 const still = '*, *::before, *::after { transition: none !important; animation: none !important; caret-color: transparent !important; }'
 const unframed = '.tf-topbar { visibility: hidden !important; }'
+const unbarred = '@media (max-width: 820px) { .tf-content { padding-bottom: 56px !important; } }'
 
 const browser = await chromium.launch(launchOptions)
 const context = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1440, height: 900 } })
@@ -62,10 +63,11 @@ for (const [name, path, marker] of routes) {
       await page.goto(BASE + path, { waitUntil: 'domcontentloaded', timeout: 15_000 })
       await page.getByRole('main').getByRole('heading', { name: 'Commitment report' }).first().waitFor({ timeout: 10_000 })
       await page.getByRole('main').getByText(marker, { exact: true }).first().waitFor({ timeout: 10_000 })
-      await page.addStyleTag({ content: still })
+      await page.addStyleTag({ content: still + unbarred })
       await page.evaluate((dark) => {
         document.documentElement.dataset.theme = dark ? 'night' : 'day'
         document.body.classList.toggle('dark', dark)
+        document.querySelector('.tf-bottomnav')?.remove()
       }, theme === 'dark')
       await page.evaluate(() => document.fonts.ready)
       await page.waitForTimeout(500)

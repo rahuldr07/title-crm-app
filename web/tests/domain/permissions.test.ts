@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { can, decidesOwn, mayVisit, roleName, roleOf, visibleNav } from '@/domain/auth/permissions'
+import { can, decidesOwn, mayVisit, roleName, roleOf } from '@/domain/auth/permissions'
+import { menuFor, whoOf } from '@/domain/auth/menu'
 import { NAVPERM, ROLELIST } from '@/data/org'
 import { STAFF } from '@/data/people'
-import { NAV } from '@/shared/lib/navMenu'
 import { personById, whoName, currentStaff, saveStaff } from '@/domain/people/roster'
 import { saveRole } from '@/domain/auth/roles'
 import { newPerson } from '@/domain/people/people'
@@ -19,7 +19,7 @@ const LEAD = person('sk')
 const STAFF_SEARCH = person('us')
 const STAFF_QC = person('jr')
 
-const routesIn = (p: Person) => visibleNav(p).flatMap((g) => g.t.map((t) => t[1]))
+const routesIn = (p: Person) => menuFor(whoOf(p)).flatMap((g) => g.t.map((t) => t.to))
 
 describe('roles carry the capabilities they claim', () => {
   it('admin holds everything except overriding a blocking rule', () => {
@@ -66,45 +66,36 @@ describe('navigation reflects capability', () => {
   })
 
   it('shows Team to whoever assigns work or checks a stage', () => {
-    expect(routesIn(ADMIN)).toContain('team')
-    expect(routesIn(LEAD)).toContain('team')
-    expect(routesIn(STAFF_QC)).toContain('team')
-    expect(routesIn(STAFF_SEARCH)).not.toContain('team')
+    expect(routesIn(ADMIN)).toContain('/team')
+    expect(routesIn(LEAD)).toContain('/team')
+    expect(routesIn(STAFF_QC)).toContain('/team')
+    expect(routesIn(STAFF_SEARCH)).not.toContain('/team')
   })
 
   it('payroll, invoicing and petty cash need pricing', () => {
-    for (const route of ['payroll', 'payslips', 'billing', 'petty']) {
+    for (const route of ['/payroll', '/billing', '/petty']) {
       expect(routesIn(ADMIN)).toContain(route)
       expect(routesIn(LEAD)).not.toContain(route)
       expect(routesIn(STAFF_SEARCH)).not.toContain(route)
     }
   })
 
-  it('company and recruitment need people', () => {
-    for (const route of ['company', 'hiring']) {
+  it('people and hiring need people', () => {
+    for (const route of ['/people', '/hiring']) {
       expect(routesIn(ADMIN)).toContain(route)
       expect(routesIn(STAFF_SEARCH)).not.toContain(route)
     }
   })
 
-  it('assignment needs assign', () => {
-    expect(routesIn(ADMIN)).toContain('assign')
-    expect(routesIn(LEAD)).toContain('assign')
-    expect(routesIn(STAFF_SEARCH)).not.toContain('assign')
-  })
-
   it('the personal screens are the inverse of the company ones', () => {
-    expect(routesIn(ADMIN)).toContain('dash')
-    expect(routesIn(ADMIN)).not.toContain('mywork')
-    expect(routesIn(STAFF_SEARCH)).toContain('mywork')
-    expect(routesIn(STAFF_SEARCH)).not.toContain('dash')
-
-    expect(routesIn(ADMIN)).not.toContain('mypay')
-    expect(routesIn(STAFF_SEARCH)).toContain('mypay')
+    expect(routesIn(ADMIN)).toContain('/dash')
+    expect(routesIn(ADMIN)).not.toContain('/mywork')
+    expect(routesIn(STAFF_SEARCH)).toContain('/mywork')
+    expect(routesIn(STAFF_SEARCH)).not.toContain('/dash')
   })
 
   it('everyone signed in reaches the open screens', () => {
-    for (const route of ['orders', 'counties', 'linkcheck', 'leave', 'commitment']) {
+    for (const route of ['/orders', '/me/time', '/me/pay']) {
       for (const p of [ADMIN, LEAD, STAFF_SEARCH, STAFF_QC]) {
         expect(routesIn(p), `${route} for ${p.n}`).toContain(route)
       }
@@ -112,20 +103,14 @@ describe('navigation reflects capability', () => {
   })
 })
 
-describe('hiding a nav item and refusing the URL agree', () => {
-  const everyRoute = NAV.flatMap((g) => g.t.map((t) => t[1]))
-
+describe('showing a nav item and opening the URL agree', () => {
   it.each([
     ['admin', ADMIN],
     ['lead', LEAD],
     ['search staff', STAFF_SEARCH],
     ['QC staff', STAFF_QC],
-  ])('%s: every hidden route is also refused, and every shown route allowed', (_label, p) => {
-    const shown = new Set(routesIn(p))
-    for (const route of everyRoute) {
-      if (['mywork', 'mypay', 'myperf'].includes(route)) continue
-      expect(mayVisit(p, route), `${route} for ${p.n}`).toBe(shown.has(route))
-    }
+  ])('%s: every shown route is allowed', (_label, p) => {
+    for (const route of routesIn(p)) expect(mayVisit(p, route), `${route} for ${p.n}`).toBe(true)
   })
 
   it('an unknown route needs no capability, and an absent person has none', () => {

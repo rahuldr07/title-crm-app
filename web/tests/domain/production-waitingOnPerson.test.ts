@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ASSIGN_STAGES } from '@/data/org'
 import { board } from '@/domain/assignment/engine'
 import { DOC_REQ } from '@/domain/assignment/sla'
-import { visibleNav } from '@/domain/auth/permissions'
+import { menuFor, whoOf } from '@/domain/auth/menu'
 import { openCount, pastDue } from '@/domain/orders/orderCounts'
 import { allOrders, openExceptions, orderAsEdited, orderById, pipelineToday, waitingOn } from '@/domain/orders/orders'
 import { isOpen, orderState } from '@/domain/orders/orderState'
@@ -108,11 +108,11 @@ describe('Doc Req with nobody on it', () => {
 })
 
 describe('My work in the nav', () => {
-  const routes = (id: string) => visibleNav(personById(id)).flatMap((g) => g.t.map((i) => i[1]))
+  const routes = (id: string) => menuFor(whoOf(personById(id))).flatMap((g) => g.t.map((i) => i.to))
 
   it('shows to a lead who works stages, as to staff, and not to an admin with no department', () => {
-    expect(routes('sk')).toContain('mywork')
-    expect(routes('us')).toContain('mywork')
-    expect(routes('hw')).not.toContain('mywork')
+    expect(routes('sk')).toContain('/mywork')
+    expect(routes('us')).toContain('/mywork')
+    expect(routes('hw')).not.toContain('/mywork')
   })
 })

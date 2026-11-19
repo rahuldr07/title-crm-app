@@ -81,7 +81,7 @@ export function TopBar({
   const [bellUsed, setBellUsed] = useState(false)
   if (notices && !bellUsed) setBellUsed(true)
 
-  const roster = routeNeeds('company')
+  const roster = routeNeeds('people')
   const crumbs = trailOf(pathname, {
     may: (route) => mayVisit(me, route),
     name: (id) => personById(id)?.n,

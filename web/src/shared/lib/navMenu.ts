@@ -1,62 +1,39 @@
-type NavItem = [label: string, route: string, glyph: string]
+export interface NavItem {
+  label: string
+  to: string
+}
 
 export interface NavGroup {
   l: string
   t: NavItem[]
 }
 
-export const NAV: NavGroup[] = [
+const item = (label: string, to: string): NavItem => ({ label, to })
+
+export const MENU: readonly NavGroup[] = [
   {
-    l: 'Production',
+    l: '',
     t: [
-      ['My work', 'mywork', '◱'],
-      ['Team', 'team', '◎'],
-      ['My payslips', 'mypay', '₹'],
-      ['How I’m doing', 'myperf', '★'],
-      ['Dashboard', 'dash', '◱'],
-      ['Orders', 'orders', '☰'],
-      ['Assignment', 'assign', '⇄'],
-      ['Order intake', 'intake', '✉'],
-      ['Commitment report', 'commitment', '✎'],
+      item('Overview', '/dash'),
+      item('My work', '/mywork'),
+      item('Orders', '/orders'),
+      item('Team', '/team'),
+      item('Approvals', '/approvals'),
+      item('Counties', '/counties'),
     ],
   },
+  { l: 'Business', t: [item('Clients', '/clients'), item('Billing', '/billing')] },
   {
-    l: 'Business',
-    t: [
-      ['Leads', 'leads', '◎'],
-      ['Clients', 'clients', '◫'],
-      ['Invoicing', 'billing', '$'],
-    ],
+    l: 'People',
+    t: [item('People', '/people'), item('Team time', '/time'), item('Payroll', '/payroll'), item('Hiring', '/hiring')],
   },
-  {
-    l: 'HRMS',
-    t: [
-      ['Attendance', 'attend', '◷'],
-      ['Leave', 'leave', '◎'],
-      ['Payroll', 'payroll', '₹'],
-      ['Payslips', 'payslips', '▤'],
-      ['Recruitment', 'hiring', '⊕'],
-      ['Petty cash', 'petty', '◫'],
-      ['Loans & advances', 'loans', '⇌'],
-    ],
-  },
-  {
-    l: 'Reference',
-    t: [
-      ['County coverage', 'counties', '◈'],
-      ['Link monitor', 'linkcheck', '◉'],
-    ],
-  },
-  { l: 'Insight', t: [['Reports', 'reports', '▤']] },
-  {
-    l: 'Configure',
-    t: [
-      ['Integrations', 'integ', '⚯'],
-      ['Company', 'company', '⚙'],
-    ],
-  },
+  { l: 'Office', t: [item('Petty cash', '/petty'), item('Reports', '/reports')] },
+  { l: '', t: [item('Settings', '/settings')] },
+  { l: 'Me', t: [item('My time', '/me/time'), item('My pay', '/me/pay')] },
 ]
 
-export const ROUTE_LABEL: Record<string, string> = Object.fromEntries(
-  NAV.flatMap((g) => g.t.map((t) => [t[1], t[0]])),
-)
+export function itemAt(pathname: string): NavItem | undefined {
+  return MENU.flatMap((g) => g.t)
+    .filter((t) => pathname === t.to || pathname.startsWith(`${t.to}/`))
+    .sort((a, b) => b.to.length - a.to.length)[0]
+}

@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
-import { visibleNav } from '@/domain/auth/permissions'
+import { menuFor, whoOf } from '@/domain/auth/menu'
 import { initials } from '@/shared/lib/format'
 import { useExceptionCount, usePastDueCount } from '@/domain/orders/orderCounts'
 import { useBrokenLinks } from '@/domain/counties/links'
@@ -13,7 +13,7 @@ import { Chip } from '@/shared/ui/Chip'
 import { List, ListItem } from '@/shared/ui/List'
 import { IconButton, Press } from '@/shared/ui/Button'
 import { Anchor } from '@/shared/ui/Anchor'
-import { SIDENAV_ID, withoutBar, type Drawer } from './drawer'
+import { SIDENAV_ID, type Drawer } from './drawer'
 import { navBadge } from './badges'
 import { useReportsBook } from '@/domain/reports/reportsBook'
 import { navCountsFrom } from '@/domain/reports/reports.map'
@@ -26,12 +26,10 @@ import { wallNow } from '@/shared/lib/clock'
 export function Sidebar({
   current,
   drawer,
-  hide,
   onClose,
 }: {
   current: string
   drawer: Drawer
-  hide?: readonly string[] | undefined
   onClose: () => void
 }) {
   const { me, tenant, switchTenant, roleLabel, setNavOpen, memberships, identity, can } = useSession()
@@ -39,22 +37,23 @@ export function Sidebar({
   const leads = useLeads()
   useLeadBook()
   const reports = useReportsBook()
-  const seedCounts = { overdue: usePastDueCount(), followUps: followUpCount(leads), brokenLinks: useBrokenLinks().length, exceptions: useExceptionCount() }
+  const exceptions = useExceptionCount()
+  const seedCounts = { overdue: usePastDueCount(), followUps: followUpCount(leads), brokenLinks: useBrokenLinks().length, exceptions: can('assign') ? exceptions : 0 }
   const others = useTeamOthers()
   const counts = { ...(reports.server ? navCountsFrom(reports.badges) : seedCounts), team: teamCounts(others, wallNow()).look }
   const { openModal, closeModal } = useUi()
   const navigate = useGo()
 
-  const groups = withoutBar(visibleNav(me), hide ?? [])
+  const groups = menuFor(whoOf(me))
   const nav = useRef<HTMLElement>(null)
 
   useEffect(() => {
     nav.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: 'nearest' })
   }, [current, drawer.open])
 
-  const go = (route: string) => {
+  const go = (to: string) => {
     setNavOpen(false)
-    navigate({ to: `/${route}` })
+    navigate({ to })
   }
 
   const workspaces = identity
@@ -95,7 +94,7 @@ export function Sidebar({
                   onClick={() => {
                     switchTenant(t.id)
                     closeModal()
-                    go('dash')
+                    go('/dash')
                   }}
                 />
               ),
@@ -132,23 +131,23 @@ export function Sidebar({
 
       <nav ref={nav} className="tf-sidebar__nav" aria-label="Main navigation">
         {groups.map((g) => (
-          <div key={g.l}>
-            <div className="tf-sidebar__group">{g.l}</div>
-            {g.t.map(([label, route]) => {
-              const badge = navBadge(route, counts, can('all'))
+          <div key={g.t[0]?.to}>
+            {g.l ? <div className="tf-sidebar__group">{g.l}</div> : null}
+            {g.t.map(({ label, to }) => {
+              const badge = navBadge(to, counts, can('all'))
               return (
                 <Anchor
-                  key={route}
-                  href={`/${route}`}
+                  key={to}
+                  href={to}
                   className="tf-nav-item"
-                  aria-current={route === current ? 'page' : undefined}
+                  aria-current={to === current ? 'page' : undefined}
                   onClick={(e) => {
                     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
                     e.preventDefault()
-                    go(route)
+                    go(to)
                   }}
                 >
-                  <RouteIcon route={route} />
+                  <RouteIcon to={to} />
                   <span>{label}</span>
                   {badge ? (
                     <span className="tf-nav-item__badge" data-tone={badge.quiet ? undefined : badge.warn ? 'warning' : 'danger'}>
@@ -168,7 +167,7 @@ export function Sidebar({
           <b>{me.n}</b>
           <small>{roleLabel}</small>
         </span>
-        <IconButton size="icon" variant="inverse" label="Sign out" onClick={() => go('signin')}>
+        <IconButton size="icon" variant="inverse" label="Sign out" onClick={() => go('/signin')}>
           <Icon name="logout" />
         </IconButton>
       </div> : null}
