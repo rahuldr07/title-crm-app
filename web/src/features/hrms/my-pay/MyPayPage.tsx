@@ -98,8 +98,8 @@ function SeedMyPay() {
         actions={<Btn onClick={claim}>File a claim</Btn>}
         more={[{ label: 'Ask for a loan', refused: live.some((l) => l.kind === 'loan') ? 'You already have a staff loan open. One at a time.' : null, onSelect: () => ask('loan') }]}
       />
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 min-[1080px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
-        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-(--stack) min-[1080px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--stack)">
           {latest && newest ? (
             <LatestPay month={newest} net={inr(latest.net)} gross={inr(latest.gross)} deductions={inr(latest.totalDed)} unpaidDays={latest.a.lop} onOpen={() => openPayslip(newest)} />
           ) : null}
@@ -166,7 +166,7 @@ function SeedMyPay() {
             )}
           </section>
         </div>
-        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--stack)">
           <MyLoans
             waiting={mine.filter((l) => l.st === 'requested').map((l) => ({ id: l.id, kind: loanKind(l.kind), fact: `${inr(l.amt)} · ${inr(l.emi)} a month` }))}
             advance={live.some((l) => l.kind === 'advance') ? null : { text: `You have no advance open. You can ask for up to ${inr(advanceLimit(monthlyNetOf(me)))}.`, refused: null, ask: () => ask('advance') }}

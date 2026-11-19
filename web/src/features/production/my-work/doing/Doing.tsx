@@ -102,7 +102,7 @@ export function Doing() {
 
   return (
     <>
-      <div className="mb-5">
+      <div className="mb-(--stack)">
         <Kpis>
           <Kpi
             title="Your score"
@@ -169,7 +169,7 @@ export function Doing() {
           <Card padded top={16}>
             <Skeleton className="h-[178px] rounded-xs" />
           </Card>
-          <div className="mt-4.5 grid grid-cols-[minmax(0,1fr)] items-start gap-5 min-[821px]:grid-cols-2">
+          <div className="mt-4.5 grid grid-cols-[minmax(0,1fr)] items-start gap-(--stack) min-[821px]:grid-cols-2">
             <Card padded>
               <SkeletonLines lines={7} className="h-[235px]" />
             </Card>
@@ -188,7 +188,7 @@ export function Doing() {
               </Empty>
             </Card>
           ) : (
-            <div className="mt-4 grid grid-cols-[minmax(0,1fr)] items-start gap-5 min-[821px]:grid-cols-2">
+            <div className="mt-4 grid grid-cols-[minmax(0,1fr)] items-start gap-(--stack) min-[821px]:grid-cols-2">
               <Card>
                 <CardHead title="Marks lost, week by week" />
                 <CardBody>
@@ -211,7 +211,7 @@ export function Doing() {
             </div>
           )}
 
-          <div className="mt-4.5 grid grid-cols-[minmax(0,1fr)] items-start gap-5 min-[821px]:grid-cols-2">
+          <div className="mt-4.5 grid grid-cols-[minmax(0,1fr)] items-start gap-(--stack) min-[821px]:grid-cols-2">
             <WeekCard today={dayLoadOf(me, orders)} days={finishedThisWeek(me, orders, now())} />
             <TimingCard t={t} />
           </div>

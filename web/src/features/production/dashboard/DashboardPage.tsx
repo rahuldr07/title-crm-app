@@ -84,7 +84,7 @@ function Dashboard() {
     <>
       <OverviewHead sub={`${weekdayShort(iso(now()))} ${fmtDate(now())} · ${inn} of ${staff.length} people are in`} mayCreate />
       <Needs needs={needs} />
-      <div className="mt-6">
+      <div className="mt-(--stack)">
         <Kpis label="Today">
           <Kpi title="Open orders" value={openCount()} detail={`${received.length} came in today`} hint="Open Orders" onClick={() => navigate({ to: '/orders' })} />
           <Kpi title="Due in 4 hours" value={atRiskCount()} hint="Open the orders due soon" onClick={() => navigate({ to: '/orders', search: { pill: 'due-soon' } })} />
@@ -106,7 +106,7 @@ function Dashboard() {
       <WorkCards stages={stages} waiting={waitingNote(waitingCount(orders), orders, (c) => statusName(c, statuses))} load={can('assign') ? { rows: depts } : null} />
       {can('pricing') ? <MoneyGlance /> : null}
       {wishes.length ? (
-        <div className="mt-6">
+        <div className="mt-(--stack)">
           <TeamWishes celebrations={wishes} title="Birthdays and anniversaries this week" />
         </div>
       ) : null}

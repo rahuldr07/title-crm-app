@@ -56,7 +56,7 @@ export function SeedFiles({ month, totals, bank }: { month: string; totals: PayT
 
 export function CostTab({ month, totals }: { month: string; totals: PayTotals }) {
   return (
-    <div className="grid items-start gap-5 min-[1081px]:grid-cols-[minmax(0,1fr)_320px]">
+    <div className="grid items-start gap-(--stack) min-[1081px]:grid-cols-[minmax(0,1fr)_320px]">
       <Card padded>
         <Label>What {month} costs the company</Label>
         {(

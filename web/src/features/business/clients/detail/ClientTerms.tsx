@@ -18,9 +18,9 @@ export function ClientTerms({ client: c, prefixes, rates }: { client: Client; pr
   const theirs = useSla().filter((s) => s.cl === c.n)
   const openSla = () => go({ to: '/settings/$section', params: { section: 'turnaround' }, search: { sub: 'Client promise' } })
   return (
-    <div className="grid min-w-0 gap-6">
+    <div className="grid min-w-0 gap-(--stack)">
       {rates && c.id ? <ClientRates clientId={c.id} clientName={c.n} /> : rates ? null : <ClientPrices client={c} />}
-      <div className="grid min-w-0 items-start gap-6 min-[1081px]:grid-cols-2">
+      <div className="grid min-w-0 items-start gap-(--stack) min-[1081px]:grid-cols-2">
         <Card>
           <CardHead
             title="Promised turnaround"

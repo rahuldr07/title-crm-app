@@ -38,7 +38,7 @@ function Layout({ client, people, feed, lead, onNote }: { client: Client; people
     </Btn>
   ) : null
   return (
-    <div className="grid items-start gap-6 min-[1081px]:grid-cols-[minmax(0,1fr)_340px]">
+    <div className="grid items-start gap-(--stack) min-[1081px]:grid-cols-[minmax(0,1fr)_340px]">
       <section className="min-w-0" aria-labelledby="cl-notes">
         <SectionHead id="cl-notes">Notes</SectionHead>
         {onNote ? (

@@ -101,8 +101,8 @@ export function PersonOverview({
   ])
 
   return (
-    <div className="mt-4 grid items-start gap-5 min-[1081px]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-      <div className="grid gap-5">
+    <div className="mt-4 grid items-start gap-(--stack) min-[1081px]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="grid gap-(--stack)">
         <Box title="Work">
           <KeyValues rows={work} />
         </Box>
@@ -117,7 +117,7 @@ export function PersonOverview({
           ) : null}
         </Box>
       </div>
-      <div className="grid gap-5">
+      <div className="grid gap-(--stack)">
         <PersonRecord person={person} />
         <Box title="Access">
           <KeyValues rows={filled([['Role', roleName(person.r)], ['Second role', server ? '' : second ? second.n : 'None']])} />

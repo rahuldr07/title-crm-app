@@ -115,13 +115,13 @@ export function ServerMyTime() {
           {s.reason}
         </Banner>
       ))}
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 min-[1080px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-(--stack) min-[1080px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
         <div className="min-w-0">
           <PunchCard />
           <MyRequests rows={rows} />
           <ServerMyMonth />
         </div>
-        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--stack)">
           <ServerLeaveLeft />
         </div>
       </div>

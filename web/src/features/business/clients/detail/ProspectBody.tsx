@@ -110,7 +110,7 @@ export function ProspectBody({ facts: f, writes }: { facts: ProspectFacts; write
         </Banner>
       ) : null}
 
-      <div className="grid items-start gap-6 min-[1081px]:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid items-start gap-(--stack) min-[1081px]:grid-cols-[minmax(0,1fr)_340px]">
         <section className="min-w-0" aria-labelledby="pr-activity">
           <SectionHead id="pr-activity">Activity</SectionHead>
           <Card padded>

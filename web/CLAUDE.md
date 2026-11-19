@@ -186,8 +186,8 @@ There are four stylesheets, and they stay four:
   map that names the tokens for the utilities, a compact element reset, the
   fonts, and the few rules that are the app's own and not a kit component: the
   signed-in and signed-out cards (`.si-*`, `.so-*`), the stage-budget slider
-  rows (`.sharerow`), `BarRow` (`.barrow`), the two-card `.pair`, the boot
-  screen and the print sheet.
+  rows (`.sharerow`), `BarRow` (`.barrow`), the two-card `.pair` and the print
+  sheet.
 
 **The guard.** Every comma part of every selector in `kit.css` carries `G` =
 `:not([data-look="classic"], [data-look="classic"] *)` on its subject, before any
@@ -212,7 +212,7 @@ Two things follow from the copy. A `@keyframes` is global whatever layer it sits
 in: `classic.css`, read last, defines `tf-spin`, `tf-pop-in`, `tf-modal-in` and
 `tf-sheet-up`, and the report reads `tf-fade-in` from `kit.css`, so those five
 names are frozen and new kit motion takes a new name (`tf-sheet-in`,
-`tf-drawer-in`, `tf-sheen`, `tf-rise-in`, `tf-ring`). And `.tf-content`, `.tf-main`
+`tf-drawer-in`, `tf-pulse`, `tf-rise-in`, `tf-ring`). And `.tf-content`, `.tf-main`
 and `.tf-column` are ancestors of the report, which `C` cannot reach: a rule that
 restyles them adds a `:has([data-look="classic"])` hold (the page frame's padding reads `--frame-top`, `--frame-bottom` and `--frame-bottom-narrow`, which the classic block pins to the old values) or keeps the report's
 frame geometry.
@@ -282,9 +282,12 @@ Tailwind's scale in 2 px half-steps, no quarter steps. In CSS, and in an inline
 style, a radius or shadow is a `var()` of its token.
 
 **Density** is the person's, never the screen's: `:root[data-density="compact"]`
-changes `--ctl-h` (a field, 48 px, 44 compact), `--cell-py` (a table cell's padding,
-8 px, 6 compact), `--card-pad` (16 px, 12 compact) and `--stack` (32 px, 24); `--row-h`
-is 44 px in both. `--gap` and `--nav-h` are on the scale with no reader yet.
+changes `--ctl-h`, `--row-h` and `--nav-h` (40 px, 36 compact), `--cell-py` (8 px, 4 compact),
+`--card-pad` (16 px, 12 compact), `--gap` (12 px, 8) and `--stack` (20 px, 16). Under
+`@media (pointer: coarse), (max-width: 639.98px)` `--ctl-h`, `--row-h`, `--nav-h` and `--btn-h-sm`
+are 44 px in both densities, and `--touch-target` is `var(--ctl-h)`, so every control keeps a 44 px target
+on touch and a phone width. The classic block restates the old values (and the old compact ones) so the report
+does not move.
 
 **The inverse surface.** The toaster, the bulk bar, the draft bar and the tooltip
 are the theme turned inside out: a `--foreground` fill with `--card` text, a pair
@@ -388,7 +391,7 @@ and `danger` the filled red, used only for a confirmed loss (`useConfirm`'s
 their screens are rebuilt; the pill variant no longer carries classic utilities.
 A button keeps its width in a row and wraps its label only when it is wider than its
 container, so it never pushes a page sideways. Every target is `--touch-target`
-(44 px), with two exceptions on a fine pointer: `sm` is 36 px with a hit area 4 px
+(`--ctl-h`: 40 px on a fine pointer, 44 px on touch), with two exceptions on a fine pointer: `sm` is 32 px (`--btn-h-sm`) with a hit area 4 px
 above and below, and a row tool beside another (`CopyButton`, the Orders Quick look)
 is 28 px through its caller's `h-7 w-7`, which meets WCAG 2.5.8. On a coarse
 pointer or under 640 px the kit's touch block (`@media (pointer: coarse),
@@ -412,8 +415,8 @@ opens the peek, so Copy and Quick look need no inline target; on a fine pointer 
 order. An `abbr` keeps its tooltip and has no dotted underline. Row tools that are not the
 row's own action (copy, quick look) sit in `tf-reveal`, shown on row hover, focus and keyboard
 focus, and always shown on a pointer that cannot hover, where each is a 44 px target. A table cell
-reads `--row-h` (44 px) as its height and `--cell-py` as its padding, so a one-line row is 44 px and a
-row with a sub-line about 55 (about 51 compact); a pill or an avatar over a sub-line makes 57 to 61,
+reads `--row-h` (40 px) as its height and `--cell-py` as its padding, so a one-line row is 40 px and a
+row with a sub-line about 52 (about 44 compact); a pill or an avatar over a sub-line makes 57 to 61,
 which the screen steps trim by putting less in the cell. A cell's primary line is 15 px
 (`--text-15`) and its sub-line one 13 px line in `--ink2` with an ellipsis, so first lines share a
 baseline. The header is 48 px, 13 px semibold `--ink2` on `--card` over one `--border` line, with
@@ -770,9 +773,9 @@ The sizes are tokens in `tokens.css`, each a utility through the reference
 block in `index.css`:
 
 ```
---text-xs   12   --text-15    15   --text-xl      20   --text-fig  44
---text-13   13   --text-base  16   --text-page    24
---text-sm   14   --text-lg    18   --text-title   32
+--text-xs   12   --text-15    15   --text-xl      20   --text-fig  36
+--text-13   13   --text-base  16   --text-page    22
+--text-sm   14   --text-lg    18   --text-title   28
 ```
 
 Each is `calc(<rem> * var(--ts))`: `--ts` is 1, and 1.125 under
@@ -780,7 +783,7 @@ Each is `calc(<rem> * var(--ts))`: `--ts` is 1, and 1.125 under
 together and the browser's own font size still counts.
 
 **No text is under 12 px**, and the page title (`PageHead`, `.tf-page-title`)
-is `--text-title`, 32 px medium (`--text-page`, 24 px, under 640 px). Body copy is
+is `--text-title`, 28 px medium (`--text-page`, 22 px, under 640 px). Body copy is
 `--text-base` (16 px, set on `body`), a table cell `--text-15`, and meta lines — `.tf-muted`,
 a table's sub-line, a hint, a figure's, fact's or column's label — are `text-13` or `text-sm`
 in `--ink2`. A card heading (`Label`, `CardHead`) is `.tf-heading`: sentence case, 18 px,
@@ -1288,8 +1291,12 @@ never on a queue, where an action that cannot run stays in the menu, disabled,
 with its refusal; `Tip`, the tooltip on an `IconButton`'s `label`, a clickable
 `Kpi`'s `hint` and a `Bar`'s `title`, which opens on hover and on keyboard
 focus; `LineChart` (`Chart.tsx`, Recharts, kept in its lazy route's chunk); and
-`Loading` around `Skeleton` pieces the size of what replaces them, while a route
-slower than 300 ms shows `RoutePending` (`src/app/RoutePending.tsx`). `Palette`
+`Loading` around `Skeleton` pieces the size of what replaces them. `.tf-skeleton` is a `--surface3` fill with a slow
+opacity pulse (`tf-pulse`, 1.6 s), appears only after 250 ms through an `animation-delay` (a fast load shows nothing), and
+holds still under reduced motion. A pending route shows `SkeletonPage` (`RoutePending`), whose shape (`list`, `detail`,
+`dashboard`, `settings`) `shapeAt()` picks by top-level segment in `shared/lib/navMenu.ts`, built from `--row-h`, `--card-pad`
+and `--radius-card` so nothing moves when the page arrives; `RequireAuth` shows `SkeletonShell` (sidebar, top bar, list)
+while the session opens, with "Opening your workspace…" for screen readers only. `Palette`
 (Ctrl+K or ⌘K, or the top bar's Search; lazy-loaded on first open) opens on its actions (New order
 with `all`, Add prospect with `pricing`, Add staff with `people`, Apply for leave where My time's Leave
 part shows, plus Appearance and Keyboard shortcuts) and finds pages — the person's menu, the parts
@@ -1542,8 +1549,8 @@ dark themes because white on their lighter primary is under 3:1.
 
 **The top bar** (`TopBar`) holds Search (a wide button with its shortcut; at 820 px and below a
 burger leads the bar and Search is an icon beside the bell), the IST and ET clocks ("your time" and "client time" on wide screens), the bell and the
-account button, a 44 px avatar with the name beside it above 1099 px. Its height is one token,
-`--topbar-height` (72 px, 60 px at 820 px and below), which the sticky table heads and section navs
+account button, a 40 px avatar (44 on touch) with the name beside it above 1099 px. Its height is one token,
+`--topbar-height` (64 px, 60 px at 820 px and below), which the sticky table heads and section navs
 read. The account menu has six entries: My profile (`/me/profile`, read-only, naming who to ask), Security (a server account only),
 Notifications (`/settings/notifications`, which the bell's own panel still sits beside), Appearance, Keyboard shortcuts and Sign out (Sign out or switch person on the demo),
 plus Reset demo data where the demo keeps its data. The trail (`Trail`, `trailOf()` in

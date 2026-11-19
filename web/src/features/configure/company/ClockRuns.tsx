@@ -73,7 +73,7 @@ export function ClockRuns() {
     <>
       <Fault text={fault} />
 
-      <div className="grid items-start gap-5">
+      <div className="grid items-start gap-(--stack)">
         <Card>
           <CardBody>
             <div className="grid gap-3.5">

@@ -86,7 +86,7 @@ export function CostPanel({ run }: { run: WireRun }) {
   if (!d) return <Note top={12}>Loading the cost from the server.</Note>
 
   return (
-    <div className="grid items-start gap-5 min-[1081px]:grid-cols-[minmax(0,1fr)_320px]">
+    <div className="grid items-start gap-(--stack) min-[1081px]:grid-cols-[minmax(0,1fr)_320px]">
       <Card padded>
         <Label>What {monthName(run.month)} costs the company</Label>
         {d.lines.map((l) => (

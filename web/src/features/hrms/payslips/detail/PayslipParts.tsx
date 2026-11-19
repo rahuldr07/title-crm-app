@@ -82,7 +82,7 @@ export function PayslipSheet({ v, mark }: { v: SlipView; mark: 'DRAFT' | undefin
           </dl>
         </div>
         <div className="@container">
-          <div className="grid gap-6 @xl:grid-cols-2">
+          <div className="grid gap-(--stack) @xl:grid-cols-2">
             <Lines title="Earnings" rows={v.earnings} total={['Gross earnings', v.gross]} />
             <Lines title="Deductions" rows={v.deductions} total={['Deductions', v.totalDed]} />
           </div>
@@ -97,7 +97,7 @@ export function PayslipSheet({ v, mark }: { v: SlipView; mark: 'DRAFT' | undefin
           <Note margin={0}>{v.netWords}</Note>
         </Card>
         <div className="@container">
-          <div className="grid gap-6 @xl:grid-cols-2">
+          <div className="grid gap-(--stack) @xl:grid-cols-2">
             <Lines title="Paid by the company on top of your salary" rows={v.employer} />
             <Lines title={v.ytdLabel} rows={v.ytd} />
           </div>

@@ -32,7 +32,7 @@ function PillRow({
   children: React.ReactNode
 }) {
   return (
-    <div className="mt-5">
+    <div className="mt-(--stack)">
       <Inline align="baseline" gap={10} className="mb-2">
         <div className="tf-heading">{label}</div>
         <span className="tf-muted text-13">

@@ -104,7 +104,7 @@ export function AreaRoleForm({
     <Form
       form={form}
       guard={false}
-      className="grid items-start gap-5 min-[1081px]:grid-cols-[minmax(0,1fr)_320px]"
+      className="grid items-start gap-(--stack) min-[1081px]:grid-cols-[minmax(0,1fr)_320px]"
       onSubmit={({ n, desc }) => {
         if (!owner && !Object.keys(g).length) return alert.fail('A role that can do nothing is not much use. Tick at least one action.')
         const k = owner ? null : beyondHeld(grantsOf(me), r ? roleGrants(r) : {}, g)

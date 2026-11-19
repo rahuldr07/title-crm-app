@@ -109,7 +109,7 @@ function ClientDetail() {
           {fig && pricing ? <Kpi title="Not yet invoiced" value={money(fig.unbilledAmt)} tone={fig.unbilled ? 'warn' : undefined} detail={`${fig.unbilled.toLocaleString()} delivered order${fig.unbilled === 1 ? '' : 's'}`} /> : null}
         </Kpis>
       </section>
-      <div className="mt-6 grid items-start gap-6 min-[1081px]:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="mt-(--stack) grid items-start gap-(--stack) min-[1081px]:grid-cols-[minmax(0,1fr)_340px]">
         <Card>
           <CardHead
             title="About this client"

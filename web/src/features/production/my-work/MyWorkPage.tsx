@@ -60,7 +60,7 @@ export default function MyWorkRoute() {
         <Suspense
           fallback={
             <Loading>
-              <div className="mb-5 grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-5">
+              <div className="mb-(--stack) grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-(--stack)">
                 {[0, 1, 2, 3].map((i) => (
                   <SkeletonLines key={i} lines={2} />
                 ))}
@@ -193,8 +193,8 @@ function MyWork({ tabs }: { tabs: ReactNode }) {
       <TodayPanel tabs={tabs}>
         <YourWish celebrations={yours} firstName={me.n.split(' ')[0] ?? me.n} />
         {away ? <Banner tone="info" title={away} /> : null}
-        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 min-[1080px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
-          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 max-[1079px]:contents">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-(--stack) min-[1080px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
+          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--stack) max-[1079px]:contents">
             {cur ? (
               <NowCard key={`${cur.o.id}-${cur.stage}`} order={cur.o} started={started} />
             ) : (
@@ -208,7 +208,7 @@ function MyWork({ tabs }: { tabs: ReactNode }) {
             {cur ? <NextUp rows={rest.slice(0, 4).map((i) => nextRow(i.o))} more={rest.length - 4} checking={checking} /> : null}
             <MyWaiting />
           </div>
-          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 max-[1079px]:contents">
+          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--stack) max-[1079px]:contents">
             <TargetCard done={wk.done} target={me.cap} checking={checking} />
             <ForYou rows={forYou} onPost={addUpdate} dept={stageName(me.dep[0] ?? '') || 'your team'} />
           </div>

@@ -16,7 +16,7 @@ export function PayrollSteps({ facts, stage, reviewed, bodies }: { facts: CopyFa
     return { ...s, title: copy[s.id].title, text: s.state === 'done' ? copy[s.id].done : copy[s.id].text, ...(body ? { body } : {}) }
   })
   return (
-    <div className="mt-6">
+    <div className="mt-(--stack)">
       <Steps label={`Payroll for ${facts.month}`} steps={steps} />
     </div>
   )

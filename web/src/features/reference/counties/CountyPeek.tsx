@@ -125,7 +125,7 @@ export function CountyPeek({ county, orders, onClose }: { county: County | undef
       )}
 
       {here.length ? (
-        <div className="mt-5">
+        <div className="mt-(--stack)">
           <Label>{can('all') ? 'Open orders here' : 'Your open orders here'}</Label>
           <List>
             {here.slice(0, SHOWN).map((o) => (

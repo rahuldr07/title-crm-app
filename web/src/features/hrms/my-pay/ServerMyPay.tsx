@@ -73,8 +73,8 @@ export function ServerMyPay() {
   return (
     <>
       <PageHead title="My pay" sub="Only you, Payroll and the admin see this page." more={[{ label: 'Ask for a loan', refused, onSelect: () => ask('loan') }]} />
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 min-[1080px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
-        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-(--stack) min-[1080px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--stack)">
           {unread ? (
             <Banner tone="danger" title="Your payslips could not be read from the server">
               Reload to try again.
@@ -137,7 +137,7 @@ export function ServerMyPay() {
             </section>
           ) : null}
         </div>
-        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--stack)">
           {loansBook.noRecord ? (
             <Banner tone="warning" title="Your account has no staff record">
               Loans belong to a staff record. A company admin can link one under People, on the person’s page.

@@ -37,7 +37,7 @@ export function ServerDoing() {
   return (
     <>
       {ready ? (
-        <div className="mb-5">
+        <div className="mb-(--stack)">
           <Kpis>
             <Kpi title="Your score" value={mine.isPending ? '…' : <span className="text-success-text">{scoreText(figures?.score ?? null, scale)}</span>} detail="out of 5, the average of every rating in range" />
             <Kpi title="Work checked" value={mine.isPending ? '…' : (figures?.count ?? 0)} detail="pieces of your work a colleague reviewed" />

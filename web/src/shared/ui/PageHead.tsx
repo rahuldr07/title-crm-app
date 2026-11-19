@@ -83,7 +83,7 @@ export function SectionHead({ children, id, action }: { children: ReactNode; id?
     )
   }
   return (
-    <h2 className="tf-heading tf-heading--sec mt-6 mb-3" id={id}>
+    <h2 className="tf-heading tf-heading--sec mt-(--stack) mb-3" id={id}>
       {children}
     </h2>
   )

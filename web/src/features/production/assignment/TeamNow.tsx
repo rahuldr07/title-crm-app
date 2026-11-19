@@ -40,7 +40,7 @@ function Desk({ rows, zone, mayOpen, between, loading, failed }: { rows: readonl
         <Kpi title="Need a look" value={all.look} valueTone={all.look ? 'warn' : undefined} />
         <Kpi title="Not in today" value={all.away} />
       </Kpis>
-      <div className="mt-6">
+      <div className="mt-(--stack)">
         <DataTable
           noun="people"
           mobile="cards"

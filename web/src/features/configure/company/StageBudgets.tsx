@@ -83,7 +83,7 @@ export function StageBudgets({ draft }: { draft: TurnaroundDraft }) {
         Measure a week of finished orders per department; the median is your split.
       </Assumption>
 
-      <div className="mt-4.5 grid grid-cols-1 items-start gap-5">
+      <div className="mt-4.5 grid grid-cols-1 items-start gap-(--stack)">
         <Card padded>
           <Label as="h4">Share of the clock</Label>
           <div>
@@ -250,7 +250,7 @@ export function StageBudgets({ draft }: { draft: TurnaroundDraft }) {
               </tbody>
             </MatrixTable>
 
-            <div className="mt-5">
+            <div className="mt-(--stack)">
               <Label as="h4">The same split on other promises</Label>
             </div>
             <MatrixTable label="Checkpoints on other turnaround promises" min={340}>
@@ -292,7 +292,7 @@ export function StageBudgets({ draft }: { draft: TurnaroundDraft }) {
         </Card>
       </div>
 
-      <div className="mt-5">
+      <div className="mt-(--stack)">
         <Label as="h4">What this catches right now</Label>
       </div>
       <DataTable

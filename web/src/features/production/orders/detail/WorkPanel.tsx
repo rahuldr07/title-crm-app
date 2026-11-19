@@ -106,7 +106,7 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
             : { group: c.group, label: name, danger: c.code === 'canceled', ...(WAIT_HINT[c.code] ? { hint: WAIT_HINT[c.code] } : {}), onSelect: () => ask({ key: 'move-to', code: c.code, label: c.code === 'canceled' ? 'Why it is cancelled' : `Why it goes to ${name}`, verb: c.code === 'canceled' ? 'Cancel the order' : `Move to ${name}`, ...(c.code === 'canceled' ? {} : { ask: asksOf(c.code) }) }) }
         })
 
-  const button = (a: Action, lead: boolean, size: 'sm' | 'lg' = inline ? 'sm' : 'lg') => {
+  const button = (a: Action, lead: boolean, size: 'sm' | 'md' | 'lg' = inline ? 'sm' : 'md') => {
     if (a.key === 'wait' || a.key === 'move-to')
       return <RowActions key={a.key + a.label} name={o.id} trigger={<Btn variant="outline" size={size}>{a.label}</Btn>} actions={menu(a)} />
     const why = whyOf(a)
@@ -160,32 +160,36 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
       </div>
     )
 
+  if (band)
+    return (
+      <div id="work" className="grid gap-2">
+        <WaitingBand title={step.title} line={step.line} facts={wait}>
+          {shown.length ? actions : null}
+        </WaitingBand>
+        {asked}
+        <Fault text={fault} />
+        {dock}
+      </div>
+    )
+
   return (
     <Card id="work">
-      {band ? null : <CardHead eyebrow={eyebrow} title={heading} />}
+      <CardHead eyebrow={eyebrow} title={heading} />
       <CardBody>
-        <div className="grid gap-4">
-          {band ? (
-            <WaitingBand title={step.title} line={step.line} facts={wait}>
-              {shown.length ? actions : null}
-            </WaitingBand>
-          ) : (
-            <>
-              {timer && step.stage ? <WorkButton order={o} stage={step.stage} size="lg" display="timer" /> : null}
-              {step.line ? <p className="m-0 text-sm">{step.line.replace(/^View only\. /, '')}</p> : null}
-              {scoring ? <ScoreInput scale={scale} defectAt={defectAt} score={score} defect={defect} worker={worker ?? 'the stage'} onScore={(s) => void pick(s)} onDefect={setDefect} /> : null}
-              {step.actions.some((a) => a.key === 'mark-sent' && a.primary) ? <DeliveryInput value={delivery} onChange={setDelivery} /> : null}
-              {passes && next ? (
-                <Input
-                  label={`Note for ${next.who ? `${next.who} at ` : ''}${next.title}, optional`}
-                  placeholder={`Note for ${next.who ? `${next.who} at ` : ''}${next.title} (optional)`}
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                />
-              ) : null}
-              {shown.length ? actions : null}
-            </>
-          )}
+        <div className="grid gap-3">
+          {timer && step.stage ? <WorkButton order={o} stage={step.stage} size="lg" display="timer" /> : null}
+          {step.line ? <p className="m-0 text-sm">{step.line.replace(/^View only\. /, '')}</p> : null}
+          {scoring ? <ScoreInput scale={scale} defectAt={defectAt} score={score} defect={defect} worker={worker ?? 'the stage'} onScore={(s) => void pick(s)} onDefect={setDefect} /> : null}
+          {step.actions.some((a) => a.key === 'mark-sent' && a.primary) ? <DeliveryInput value={delivery} onChange={setDelivery} /> : null}
+          {passes && next ? (
+            <Input
+              label={`Note for ${next.who ? `${next.who} at ` : ''}${next.title}, optional`}
+              placeholder={`Note for ${next.who ? `${next.who} at ` : ''}${next.title} (optional)`}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          ) : null}
+          {shown.length ? actions : null}
           {asked}
           <Fault text={fault} />
         </div>

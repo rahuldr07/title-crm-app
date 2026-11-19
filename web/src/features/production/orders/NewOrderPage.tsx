@@ -223,7 +223,7 @@ function NewOrder() {
                 duplicate.</Banner>
           ) : null}
 
-          <div className="grid items-start gap-5 min-[1080px]:grid-cols-[minmax(0,1fr)_20rem]">
+          <div className="grid items-start gap-(--stack) min-[1080px]:grid-cols-[minmax(0,1fr)_20rem]">
             <NewOrderForm clients={clients} pricing={pricing} server={server} />
             <NewOrderAside
               f={f}

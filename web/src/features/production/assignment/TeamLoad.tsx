@@ -49,7 +49,7 @@ function Load({ rows }: { rows: readonly LoadRow[] }) {
           />
         ))}
       </Kpis>
-      <div className="mt-6">
+      <div className="mt-(--stack)">
         <Legend
           items={[
             ...(rows.some((r) => r.carried) ? [{ name: 'Carried in from yesterday', tone: 'carry' as const }] : []),

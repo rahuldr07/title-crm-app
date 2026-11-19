@@ -78,7 +78,7 @@ function SeedMyTime() {
         sub={`${shift.n}, ${shiftHours(shift)}${manager ? ` · ${manager.n} decides your requests` : ''}`}
         actions={<Btn onClick={() => ask()}>Ask for…</Btn>}
       />
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 min-[1080px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-(--stack) min-[1080px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
         <div className="min-w-0">
           <PunchClock
             status={punch.status}
@@ -89,19 +89,19 @@ function SeedMyTime() {
             facts={punch.facts}
             actions={
               !mark ? (
-                <Btn size="lg" variant="secondary" {...blockedBy(away && 'You are on approved leave today, so there is nothing to check in to.')} onClick={() => clock.checkIn(me.id, (text) => toast({ title: 'Checked in', text }))}>
+                <Btn variant="secondary" {...blockedBy(away && 'You are on approved leave today, so there is nothing to check in to.')} onClick={() => clock.checkIn(me.id, (text) => toast({ title: 'Checked in', text }))}>
                   Check in
                 </Btn>
               ) : mark.out ? null : punch.onBreak ? (
-                <Btn size="lg" variant="secondary" onClick={() => toast({ title: 'Break ended', text: clock.breakEnd(me.id) })}>
+                <Btn variant="secondary" onClick={() => toast({ title: 'Break ended', text: clock.breakEnd(me.id) })}>
                   End break
                 </Btn>
               ) : (
                 <>
-                  <Btn size="lg" variant="outline" onClick={() => toast({ title: 'Break started', text: clock.breakStart(me.id) })}>
+                  <Btn variant="outline" onClick={() => toast({ title: 'Break started', text: clock.breakStart(me.id) })}>
                     Start break
                   </Btn>
-                  <Btn size="lg" variant="secondary" onClick={() => clock.checkOut(me.id, (text) => toast({ title: 'Checked out', text }))}>
+                  <Btn variant="secondary" onClick={() => clock.checkOut(me.id, (text) => toast({ title: 'Checked out', text }))}>
                     Check out
                   </Btn>
                 </>
@@ -118,7 +118,7 @@ function SeedMyTime() {
           <MyRequests rows={rows} />
           <MonthCard me={me} onCorrect={(day) => ask('fix', day)} />
         </div>
-        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--stack)">
           <TimeSide me={me} />
         </div>
       </div>

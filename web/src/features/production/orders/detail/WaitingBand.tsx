@@ -15,7 +15,7 @@ export function WaitingBand({ title, line, facts, children }: { title: string; l
     ['Comes back to', facts.backTo],
   ]
   return (
-    <Banner tone="warning" role="status" title={title} below={<KeyValues rows={rows} />} action={children}>
+    <Banner tone="warning" role="status" className="mb-0" title={title} below={<KeyValues rows={rows} />} action={children}>
       {line}
     </Banner>
   )

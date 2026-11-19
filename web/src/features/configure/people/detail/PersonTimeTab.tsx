@@ -77,7 +77,7 @@ export function PersonTimeTab({ person }: { person: Person }) {
         />
       ) : null}
       {time ? (
-        <div className="mt-4 grid items-start gap-5 min-[1081px]:grid-cols-2">
+        <div className="mt-4 grid items-start gap-(--stack) min-[1081px]:grid-cols-2">
           <Card>
             <CardHead title="This week" actions={<span className="text-13">Times in IST</span>} />
             <CardBody>

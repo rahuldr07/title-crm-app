@@ -89,7 +89,7 @@ export function ServerCalendar() {
         sub={book.caps.view ? `Who is off, across the company · ${approved.length} approved this view` : `Your approved leave · ${approved.length}`}
         actions={<Btn onClick={() => apply()}>Apply for leave</Btn>}
       />
-      <div className="grid items-start gap-5 min-[1081px]:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid items-start gap-(--stack) min-[1081px]:grid-cols-[minmax(0,1fr)_380px]">
         <Card padded>
           <div className="mb-3.5 flex items-center gap-2">
             <Btn variant="outline" size="sm" aria-label="Previous month" onClick={() => select(stepMonth(first, -1))}>
@@ -110,7 +110,7 @@ export function ServerCalendar() {
             Approved leave only. A request still waiting on a decision is not leave yet. Dates are India dates <Zone z="IST" />.
           </Note>
         </Card>
-        <div className="grid gap-5">
+        <div className="grid gap-(--stack)">
           <Card padded>
             <Label>
               {WEEKDAY_FULL[picked.getDay()]} {dayLabel(selected)} <Zone z="IST" />

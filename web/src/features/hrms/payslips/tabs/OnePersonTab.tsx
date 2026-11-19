@@ -42,7 +42,7 @@ export function OnePersonTab({ who, people, onPick }: { who: Person | undefined;
             <Kpi title="Unpaid days" value={sum.unpaid} detail={sum.unpaid ? 'open a month to see why' : 'every month paid in full'} />
           </Kpis>
 
-          <div className="mt-6">
+          <div className="mt-(--stack)">
             <DataTable
               mobile="cards"
               noun="payslips"

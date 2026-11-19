@@ -50,7 +50,7 @@ export function BillingMonth({ month, facts, rows, blocked, figures, onAll }: { 
     last.current = at.closest('ol > li')
   }
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-(--stack)">
       <Kpis label={`${month} in figures`}>
         {figures.map((f) => (
           <Kpi key={f.title} title={f.title} value={f.value} detail={f.detail} {...(f.bad ? { valueTone: 'bad' as const } : {})} />

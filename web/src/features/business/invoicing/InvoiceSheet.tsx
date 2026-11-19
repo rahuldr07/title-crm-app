@@ -81,7 +81,7 @@ function InvoiceSheet({ state, sheet: s }: { state: InvoiceState; sheet: Sheet }
 
 export function InvoiceBody({ state, track, note, sheet, money, feed }: { state: InvoiceState; track: TrackStep[]; note: ReturnType<typeof invoiceNote>; sheet: Sheet; money: [string, string][]; feed: FeedEntry[] }) {
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-(--stack)">
       <div className="contents print:hidden">
         <Track label="Where this invoice is" steps={track} />
         {note ? (
@@ -90,9 +90,9 @@ export function InvoiceBody({ state, track, note, sheet, money, feed }: { state:
           </Banner>
         ) : null}
       </div>
-      <div className="grid items-start gap-5 min-[1080px]:grid-cols-[minmax(0,1fr)_20rem] print:block">
+      <div className="grid items-start gap-(--stack) min-[1080px]:grid-cols-[minmax(0,1fr)_20rem] print:block">
         <InvoiceSheet state={state} sheet={sheet} />
-        <div className="flex flex-col gap-5 print:hidden">
+        <div className="flex flex-col gap-(--stack) print:hidden">
           <Card>
             <CardHead title="Money on this invoice" />
             <CardBody>

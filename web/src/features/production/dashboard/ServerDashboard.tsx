@@ -86,7 +86,7 @@ export function ServerDashboard() {
     <>
       {head}
       <Needs needs={needs} />
-      <div className="mt-6">
+      <div className="mt-(--stack)">
         <Kpis label="Today">
           <Kpi title="Open orders" value={d.open_orders} detail={`${d.throughput.received_today} came in today`} hint="Open Orders" onClick={() => navigate({ to: '/orders' })} />
           <Kpi

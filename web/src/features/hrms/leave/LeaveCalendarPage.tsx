@@ -170,7 +170,7 @@ function SeedCalendar() {
         actions={<Btn onClick={() => apply()}>Apply for leave</Btn>}
       />
 
-      <div className="grid items-start gap-5 min-[1081px]:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid items-start gap-(--stack) min-[1081px]:grid-cols-[minmax(0,1fr)_380px]">
         <Card padded>
           <div className="mb-3.5 flex flex-wrap items-center gap-3.5">
             <div className="flex items-center gap-2">
@@ -218,7 +218,7 @@ function SeedCalendar() {
           </Note>
         </Card>
 
-        <div className="grid gap-5">
+        <div className="grid gap-(--stack)">
           <Card padded>
             <Label>
               {WEEKDAY_FULL[selected.getDay()]} · {fmtDate(selected)} <Zone z="IST" />
