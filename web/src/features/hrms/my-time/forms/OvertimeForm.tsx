@@ -13,7 +13,8 @@ import { now } from '@/shared/lib/clock'
 import { useWatch } from 'react-hook-form'
 import { AskResult } from '@/shared/editors/requests/LeaveSummary'
 import { overtimeText } from '@/features/hrms/my-time/askText'
-import { MAX_MINUTES, MIN_MINUTES, overtimeSchema } from './overtimeSchema'
+import { MAX_OVERTIME_MINUTES } from '@/domain/payroll/overtime'
+import { MIN_MINUTES, overtimeSchema } from './overtimeSchema'
 
 export function OvertimeForm({
   workedMins,
@@ -47,7 +48,7 @@ export function OvertimeForm({
           <DatePicker field zone={TZ2} />
         </Field>
         <Field label="Minutes" name="minutes">
-          <Input field mono type="number" min={MIN_MINUTES} max={MAX_MINUTES} step={15} />
+          <Input field mono type="number" min={MIN_MINUTES} max={MAX_OVERTIME_MINUTES} step={15} />
         </Field>
       </Fields>
 
