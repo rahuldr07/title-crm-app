@@ -9,6 +9,10 @@ const CSP = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 
   .headers.flatMap((h) => h.headers)
   .find((h) => h.key === 'Content-Security-Policy').value
 
+const THEMES = process.env.SMOKE_THEMES?.split(',') ?? [
+  ...new Set([...readFileSync(new URL('../src/styles/tokens.css', import.meta.url), 'utf8').matchAll(/\[data-theme="([a-z-]+)"\] \{/g)].map((m) => m[1])),
+]
+
 const ONLY = process.env.SMOKE_ROUTES
 const routes = ONLY ? ONLY.split(',') : [
   '/dash', '/orders', '/assign', '/attend', '/payroll', '/counties', '/linkcheck',
@@ -95,7 +99,7 @@ async function audit(page, route, view) {
 for (const route of routes) {
   const browser = await chromium.launch(launchOptions)
   try {
-    const context = await browser.newContext({ storageState })
+    const context = await browser.newContext({ storageState, viewport: { width: 1440, height: 900 } })
     if (!ONLY) await context.route(BASE + '/**', async (r) => {
       if (r.request().resourceType() !== 'document') return r.fallback()
       const response = await r.fetch()
@@ -134,12 +138,13 @@ for (const route of routes) {
     console.log(route.padEnd(14) + heading.slice(0, 58))
 
     await page.evaluate(axe.source)
-    await audit(page, route, 'light')
-    await page.evaluate(() => document.body.classList.add('dark'))
-    await audit(page, route, 'dark')
-    await page.evaluate(() => document.body.classList.remove('dark'))
-    await page.setViewportSize({ width: 420, height: 900 })
-    await audit(page, route, '420px')
+    for (const width of ['', ' 420px']) {
+      if (width) await page.setViewportSize({ width: 420, height: 900 })
+      for (const id of THEMES) {
+        await page.evaluate((t) => (document.documentElement.dataset.theme = t), id)
+        await audit(page, route, id + width)
+      }
+    }
     const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
     if (sideways > 0) problems.push(`${route} 420px scrolls sideways by ${sideways}px`)
     if (ONLY) {

@@ -138,6 +138,41 @@ const staff = async () => {
   await page.context().close()
 }
 
+const appearance = async () => {
+  const page = await signIn(STAFF)
+  const html = () => page.evaluate(() => ({ ...document.documentElement.dataset }))
+  const set = async (theme, text, density) => {
+    const d = await html()
+    return d.theme === theme && d.text === text && d.density === density
+  }
+  await page.getByRole('button', { name: /^Account menu for/ }).click()
+  await page.getByRole('menuitem', { name: 'Appearance' }).click()
+  await expect('the account menu opens Settings › Appearance', async () => new URL(page.url()).pathname === '/settings/appearance')
+  const main = page.getByRole('main')
+  const match = main.getByRole('switch', { name: 'Match system' })
+  await match.uncheck()
+  await main.getByRole('radio', { name: /^Night/ }).check()
+  await expect('Night sets the theme', async () => (await html()).theme === 'night')
+  await main.getByRole('radio', { name: /^Large/ }).check()
+  await main.getByRole('radio', { name: /^Compact/ }).check()
+  await expect('Large and Compact set the text and the density', () => set('night', 'large', 'compact'))
+  await page.route('**/assets/*.js', (r) => r.abort())
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await expect('theme.js alone sets all three before the app loads', () => set('night', 'large', 'compact'))
+  await page.unroute('**/assets/*.js')
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  await match.check()
+  await main.getByRole('radio', { name: /^Catppuccin Mocha/ }).check()
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await expect('Match system follows a dark device to Mocha with no reload', async () => (await html()).theme === 'mocha')
+  await page.emulateMedia({ colorScheme: 'light' })
+  await expect('and a light device back to Day', async () => (await html()).theme === 'day')
+  await main.getByRole('radio', { name: /^Normal/ }).check()
+  await main.getByRole('radio', { name: /^Comfortable/ }).check()
+  await expect('Normal and Comfortable clear both attributes', () => set('day', undefined, undefined))
+  await page.context().close()
+}
+
 const lead = async () => {
   const page = await signIn(LEAD)
   await open(page, '/team?tab=place')
@@ -499,6 +534,7 @@ const menu = async () => {
 try {
   for (const [role, journey] of [
     ['staff', staff],
+    ['appearance', appearance],
     ['lead', lead],
     ['admin', admin],
     ['menu', menu],
