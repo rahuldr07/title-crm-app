@@ -1,4 +1,5 @@
 import { useParams, useSearch } from '@tanstack/react-router'
+import { Refusal } from '@/shared/ui/Banner'
 import { useGo } from '@/shared/hooks/useGo'
 import { Btn } from '@/shared/ui/Button'
 import { NotFoundRecord } from '@/shared/ui/NotFoundRecord'
@@ -17,20 +18,20 @@ import { dayLoadOf } from '@/domain/orders/dayLoad'
 import { qcAverage, type StageWork } from '@/domain/quality/quality'
 import { standing } from '@/domain/quality/standing'
 import { DEFAULT_RANGE, inRange, resolveRange } from '@/shared/lib/range'
-import { mayVisit, routeNeeds } from '@/domain/auth/permissions'
+import { mayVisit, STAFF_CAPABILITY } from '@/domain/auth/permissions'
+import { menuFor, whoOf } from '@/domain/auth/menu'
+import { capWords } from '@/domain/auth/capWords'
 import { useDeliveries } from '@/shared/hooks/useDeliveries'
 import { useQcLog } from '@/shared/hooks/useQcLog'
 import { useStageWork } from '@/shared/hooks/useStageWork'
-import { CHECK_TITLE, checksOf, ownStanding, PERFORMANCE_WITHHELD, personAccess, type CheckKind } from './personDetail'
+import { CHECK_TITLE, checksOf, ownStanding, PERFORMANCE_WITHHELD, personAccess, tabsFor, type CheckKind, type PersonTab } from './personDetail'
 import { PersonHead } from './PersonHead'
 import { PersonOverview } from './PersonOverview'
 import { PersonWorkTab } from './PersonWorkTab'
 import { PersonQualityTab } from './PersonQualityTab'
 import { PersonAccessTab } from './PersonAccessTab'
-import { ChecksModal, LateModal, StagesModal } from './PersonModals'
-
-const TABS = ['Overview', 'Work', 'Quality', 'Access'] as const
-type Tab = (typeof TABS)[number]
+import { PersonTimeTab } from './PersonTimeTab'
+import { ChecksModal, StagesModal } from './PersonModals'
 
 export default function PersonDetailRoute() {
   const { personId } = useParams({ from: '/people/$personId' })
@@ -48,8 +49,7 @@ function PersonDetail({ personId }: { personId: string }) {
   const roles = useRoles()
   const levelsApi = useLevels(me)
   const { tab: asked } = useSearch({ from: '/people/$personId' })
-  const tab = TABS.find((x) => x === asked) ?? TABS[0]
-  const setTab = (next: Tab) => navigate({ to: '/people/$personId', params: { personId }, search: { tab: next } })
+  const setTab = (next: PersonTab) => navigate({ to: '/people/$personId', params: { personId }, search: { tab: next } })
 
   const person = findPerson(staff, personId)
 
@@ -66,6 +66,8 @@ function PersonDetail({ personId }: { personId: string }) {
   const { dwork } = liveWork(orders)
   const log = qcLog.data ?? []
   const access = personAccess(me.id, person.id, can)
+  const tabs = tabsFor(access)
+  const tab = tabs.find((x) => x === asked) ?? tabs[0]
   const withheld = access.performance ? null : PERFORMANCE_WITHHELD
 
   const rated = withheld ? [] : log.filter((x) => x.onName === person.n && inRange(x.d, range))
@@ -82,7 +84,6 @@ function PersonDetail({ personId }: { personId: string }) {
   const isMe = person.id === me.id
   const loading = qcLog.isPending || history.isPending
 
-  const maySeePersonal = access.personal
 
   const edit = access.edit ? () => editStaff(person.id) : undefined
   const toRoles = () => navigate({ to: '/settings/$section', params: { section: 'roles' } })
@@ -93,14 +94,6 @@ function PersonDetail({ personId }: { personId: string }) {
       body: <StagesModal items={[...work.items].sort((a, b) => a.hr - b.hr)} cap={person.cap} />,
     })
 
-  const openLate = () => {
-    const over = t ? t.items.filter((x) => x.over && x.d.late) : []
-    openModal({
-      title: `Late deliveries their stage overran — ${over.length}`,
-      body: <LateModal over={over} />,
-    })
-  }
-
   const openChecks = (kind: CheckKind) => {
     const set = checksOf(kind, rated, given)
     openModal({
@@ -109,53 +102,37 @@ function PersonDetail({ personId }: { personId: string }) {
     })
   }
 
-  const rosterNeeds = routeNeeds('company')
-  const parent =
-    !rosterNeeds || can(rosterNeeds)
-      ? { to: '/people', label: 'Staff' }
-      : can('all')
-        ? { to: '/dash', label: 'Dashboard' }
-        : { to: '/mywork', label: 'My work' }
+  const shown = menuFor(whoOf(me)).flatMap((g) => g.t.map((t) => t.to))
+  const parent = shown.includes('/people') ? { to: '/people', label: 'People' } : shown.includes('/team') ? { to: '/team', label: 'Team' } : undefined
+
+  const head = (
+    <PageHead
+      {...(parent ? { parent } : {})}
+      title={person.n}
+      actions={edit ? <Btn onClick={edit}>Edit details</Btn> : undefined}
+      more={[
+        ...(mayVisit(me, 'reports') ? [{ label: 'In Reports', onSelect: () => navigate({ to: '/reports', search: { tab: 'Work', sw: person.id } }) }] : []),
+        ...(access.edit ? [{ label: 'Roles', onSelect: toRoles }] : []),
+      ]}
+      tabs={tab ? <Tabs id="person" tabs={tabs} value={tab} onChange={setTab} /> : undefined}
+    />
+  )
+
+  if (!tab)
+    return (
+      <>
+        {head}
+        <Refusal cap={STAFF_CAPABILITY} what={`open ${person.n}’s record`} words={`${capWords(STAFF_CAPABILITY)} or ${capWords('assign')}`} />
+      </>
+    )
 
   return (
     <>
-      <PageHead
-        band
-        parent={parent}
-        title={person.n}
-        actions={
-          <>
-            {mayVisit(me, 'reports') ? (
-              <Btn
-                variant="outline"
-                onClick={() =>
-                  navigate({ to: '/reports', search: { tab: 'By staff', sw: person.id } })
-                }
-              >
-                In workload
-              </Btn>
-            ) : null}
-            {access.edit ? (
-              <Btn variant="outline" onClick={toRoles}>
-                Roles
-              </Btn>
-            ) : null}
-            {edit ? <Btn onClick={edit}>Edit details</Btn> : null}
-          </>
-        }
-        tabs={<Tabs id="person" tabs={[...TABS]} value={tab} onChange={setTab} />}
-      />
-
-      <PersonHead
-        person={person}
-        sd={sd && isMe ? ownStanding(sd) : sd}
-        dis={dis}
-        isMe={isMe}
-        mayEdit={!!edit}
-      />
+      {head}
+      <PersonHead person={person} sd={sd && isMe ? ownStanding(sd) : sd} dis={dis} isMe={isMe} mayEdit={!!edit} />
 
       <div className="mt-4">
-        <TabPanel id="person" index={TABS.indexOf(tab)}>
+        <TabPanel id="person" index={tabs.indexOf(tab)}>
           {tab === 'Overview' ? (
             <PersonOverview
               person={person}
@@ -169,14 +146,14 @@ function PersonDetail({ personId }: { personId: string }) {
               rangeLabel={range.label}
               loading={loading}
               withheld={withheld}
-              maySeePersonal={maySeePersonal}
+              maySeePersonal={access.personal}
               isMe={isMe}
               levelsApi={levelsApi}
               onOpenLevel={
                 mayVisit(me, 'assign')
                   ? (levelId) => {
                       levelsApi.select(levelId)
-                      navigate({ to: '/team', search: { part: 'assign' } })
+                      navigate({ to: '/settings/$section', params: { section: 'assignment' }, search: { tab: 'Levels' } })
                     }
                   : undefined
               }
@@ -193,23 +170,14 @@ function PersonDetail({ personId }: { personId: string }) {
               loading={loading}
               rangeLabel={range.label}
               onStages={openStages}
-              onLate={openLate}
               onBudgetHelp={budgetHelp}
               onOpenOrder={(orderId) => navigate({ to: '/orders/$orderId', params: { orderId } })}
             />
           ) : null}
           {tab === 'Quality' ? (
-            <PersonQualityTab
-              withheld={withheld}
-              rated={rated}
-              given={given}
-              qavg={qavg}
-              teamAvg={teamAvg}
-              loading={loading}
-              rangeLabel={range.label}
-              onChecks={openChecks}
-            />
+            <PersonQualityTab name={person.n} withheld={withheld} rated={rated} qavg={qavg} teamAvg={teamAvg} loading={loading} rangeLabel={range.label} onChecks={openChecks} />
           ) : null}
+          {tab === 'Time' ? <PersonTimeTab person={person} /> : null}
           {tab === 'Access' ? (
             <PersonAccessTab person={person} role={role} perms={perms} dis={dis} onEdit={edit} onRoles={access.edit ? toRoles : undefined} />
           ) : null}

@@ -12,6 +12,7 @@ export interface TrailContext {
   mine: (personId: string) => boolean
   lead: (leadId: string) => string | undefined
   staffParent: boolean
+  teamParent?: boolean
   role?: (roleId: string) => string | undefined
   loan?: (loanId: string) => string | undefined
   section?: (id: string) => string | undefined
@@ -42,7 +43,7 @@ function detail(parts: string[], ctx: TrailContext): Crumb[] {
     const owner = ctx.loan?.(id)
     return [owner && !ctx.mine(owner) ? { ...up('/me/pay', 'loans'), label: 'All loans' } : up('/me/pay'), { label: id }]
   }
-  if (under === 'people') return [...(ctx.staffParent ? [up('/people')] : []), { label: person }]
+  if (under === 'people') return [...(ctx.staffParent ? [up('/people')] : ctx.teamParent ? [up('/team')] : []), { label: person }]
   if (under === 'payslips') return [ctx.mine(id) ? up('/me/pay') : up('/payroll', 'payslips'), { label: person }]
   if (under === 'roles') return [{ label: 'Roles and access', to: '/settings/roles' }, { label: id === 'new' ? 'New role' : (ctx.role?.(id) ?? id) }]
   if (under === 'settings') {

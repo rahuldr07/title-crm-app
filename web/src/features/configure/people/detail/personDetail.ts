@@ -29,8 +29,15 @@ export const checksOf = (kind: CheckKind, rated: QcEntry[], given: QcEntry[]): Q
 export interface PersonAccess {
   personal: boolean
   performance: boolean
+  time: boolean
   edit: boolean
 }
+
+const PERSON_TABS = ['Work', 'Quality', 'Time', 'Overview', 'Access'] as const
+export type PersonTab = (typeof PERSON_TABS)[number]
+
+export const tabsFor = (access: PersonAccess): PersonTab[] =>
+  PERSON_TABS.filter((t) => (t === 'Work' || t === 'Quality' ? access.performance : t === 'Time' ? access.time : t === 'Overview' ? access.personal : access.edit))
 
 const WORK_MANAGER = 'assign'
 
@@ -41,6 +48,7 @@ export const personAccess = (
 ): PersonAccess => ({
   personal: viewerId === personId || can(STAFF_CAPABILITY),
   performance: viewerId === personId || can(STAFF_CAPABILITY) || can(WORK_MANAGER),
+  time: viewerId === personId || can(STAFF_CAPABILITY) || can('all'),
   edit: can(STAFF_CAPABILITY),
 })
 

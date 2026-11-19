@@ -164,6 +164,12 @@ const lead = async () => {
   )
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect('undo puts the stage back', async () => (await count()) === before)
+
+  console.log('\na person opened from Team')
+  await open(page, '/team?tab=load')
+  await page.getByRole('main').getByRole('link').filter({ hasText: /\w/ }).and(page.locator('[href^="/people/"]')).first().click()
+  await expect('lands on the Work tab', async () => (await page.getByRole('main').getByRole('tab', { name: 'Work', exact: true }).getAttribute('aria-selected')) === 'true')
+  await expect('with Work, Quality and Time only', async () => (await page.getByRole('main').getByRole('tab').allInnerTexts()).map((t) => t.trim()).join() === 'Work,Quality,Time')
   await page.context().close()
 }
 
@@ -259,7 +265,7 @@ const admin = async () => {
   await open(page, '/staff/pd')
   await expect('names the person', says(page, /prasad/))
   await tab(page, 'Work')
-  await expect('the work tab renders', says(page, /stages today|inside budget/))
+  await expect('the work tab renders', says(page, /finished today|inside the stage time/))
   await tab(page, 'Quality')
   await expect('the quality tab renders', says(page, /ratings|defects/))
   await tab(page, 'Access')

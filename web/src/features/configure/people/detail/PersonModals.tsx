@@ -1,9 +1,8 @@
 import { useStageName } from '@/domain/company/naming'
 import type { ReactNode } from 'react'
 import { List, ListItem } from '@/shared/ui/List'
-import { fmtDate, fmtHour, ratioText } from '@/shared/lib/format'
+import { fmtDate, fmtHour } from '@/shared/lib/format'
 import type { DayLoad } from '@/domain/orders/dayLoad'
-import type { StageWork } from '@/domain/quality/quality'
 import type { QcEntry } from '@/data/quality'
 import type { CheckKind } from './personDetail'
 import { Note } from '@/shared/ui/Layout'
@@ -40,36 +39,6 @@ export function StagesModal({ items, cap }: { items: DayLoad['items']; cap: numb
       <ModalNote>
         Their target is <b>{cap} a day</b>, set on their record rather than by the
         department. The assignment run stops offering them work once they reach it.
-      </ModalNote>
-    </>
-  )
-}
-
-export function LateModal({ over }: { over: StageWork['items'] }) {
-  const stageName = useStageName()
-  return (
-    <>
-      {over.length ? (
-        <List>
-          {over.map((x, i) => (
-            <ListItem
-              key={`${x.d.id}-${x.st}-${i}`}
-              icon={<span className="text-danger-text">⚑</span>}
-              title={`${x.d.id} · ${stageName(x.st)}`}
-              detail={`${x.d.cl} · ${x.d.pr} · took ${x.h.toFixed(1)}h against a ${x.budget.toFixed(1)}h budget`}
-              right={<span className="font-mono tabular-nums text-danger-text">{ratioText(x.ratio)}</span>}
-            />
-          ))}
-        </List>
-      ) : (
-        <Note size="body" margin={0}>
-          None. Where an order ran late, their stage was inside its budget.
-        </Note>
-      )}
-      <ModalNote>
-        Only counted when <b>their own stage</b> was the one that overran. An order can be late
-        for reasons upstream of the person holding it, and blaming them for that is how a
-        metric stops being trusted.
       </ModalNote>
     </>
   )

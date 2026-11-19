@@ -1,190 +1,109 @@
-import { Meter } from '@/shared/ui/Bar'
-import { Card } from '@/shared/ui/Card'
+import { useStageName } from '@/domain/company/naming'
+import { BarList } from '@/shared/ui/BarCharts'
+import { Card, CardBody, CardHead } from '@/shared/ui/Card'
+import { Chip } from '@/shared/ui/Chip'
 import { List, ListItem } from '@/shared/ui/List'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { SectionHead } from '@/shared/ui/PageHead'
-import { RatingsTable } from '@/shared/ui/RatingsTable'
-import { Loading, SkeletonLines, SkeletonText, SkeletonValue } from '@/shared/ui/Skeleton'
+import { Loading, SkeletonLines, SkeletonValue } from '@/shared/ui/Skeleton'
 import type { QcEntry } from '@/data/quality'
 import type { CheckKind } from './personDetail'
-import { averageText, qcAverage, reasonCounts } from '@/domain/quality/quality'
-import { Inline, Note } from '@/shared/ui/Layout'
-import { cx } from '@/shared/ui/style'
+import { QC_SCALE, averageText } from '@/domain/quality/quality'
+import { fmtDate } from '@/shared/lib/format'
+import { Note } from '@/shared/ui/Layout'
+
+const LATEST = 10
 
 export function PersonQualityTab({
+  name,
   withheld,
   rated,
-  given,
   qavg,
   teamAvg,
   loading,
   rangeLabel,
   onChecks,
 }: {
+  name: string
   withheld: string | null
   rated: QcEntry[]
-  given: QcEntry[]
   qavg: number | null
   teamAvg: number | null
   loading: boolean
   rangeLabel: string
   onChecks: (kind: CheckKind) => void
 }) {
-  const defects = rated.filter((x) => x.defect)
-  const clean = rated.filter((x) => x.score >= 5)
-  const gavg = qcAverage(given)
-  const reasons = reasonCounts(rated)
-  const busyValue = loading ? <SkeletonValue className="w-16" /> : null
-  const busyDetail = loading ? <SkeletonText className="w-4/5" /> : null
-
+  const stageName = useStageName()
   if (withheld)
     return (
       <Card padded top={16}>
-        <Note margin={0}>
-          {withheld}
-        </Note>
+        <Note margin={0}>{withheld}</Note>
       </Card>
     )
+  const busy = loading ? <SkeletonValue className="w-16" /> : null
+  const defects = rated.filter((x) => x.defect).length
+  const latest = [...rated].sort((a, b) => +b.d - +a.d).slice(0, LATEST)
+  const word = (score: number) => QC_SCALE.find(([s]) => s === Math.round(score))
+  const first = name.split(' ')[0] ?? name
 
   return (
     <>
       <Kpis style={{ marginTop: 16 }}>
         <Kpi
-          title="Quality"
-          value={busyValue ?? averageText(qavg)}
-          detail={busyDetail ?? `${rated.length} ratings`}
+          title="Average rating"
+          value={busy ?? (qavg === null ? '—' : `${averageText(qavg)} of 5`)}
+          detail={teamAvg === null ? undefined : `Team average ${averageText(teamAvg)}`}
           hint="Every rating on their work"
           onClick={() => onChecks('all')}
         />
-        <Kpi
-          title="Defects"
-          value={
-            busyValue ?? (
-              <span className={!rated.length ? '' : defects.length ? 'text-danger-text' : 'text-success-text'}>
-                {rated.length ? defects.length : '—'}
-              </span>
-            )
-          }
-          tone={defects.length ? 'bad' : undefined}
-          detail={busyDetail ?? (rated.length ? 'a 3 or below' : 'nothing to count')}
-          hint="The ones scored 3 or below"
-          onClick={() => onChecks('defect')}
-        />
-        <Kpi
-          title="Clean"
-          value={
-            busyValue ?? (
-              <span className={rated.length ? 'text-success-text' : ''}>{rated.length ? clean.length : '—'}</span>
-            )
-          }
-          detail={
-            busyDetail ??
-            (rated.length
-              ? `${Math.round((clean.length / rated.length) * 100)}% straight fives`
-              : 'never rated in this range')
-          }
-          hint="The ones with nothing raised"
-          onClick={() => onChecks('clean')}
-        />
-        <Kpi
-          title="Ratings they gave"
-          value={busyValue ?? (given.length || '—')}
-          detail={busyDetail ?? (gavg !== null ? `averaging ${gavg.toFixed(2)}` : 'not a QC role')}
-          hint="What they raised on other people"
-          onClick={() => onChecks('gave')}
-        />
+        <Kpi title="Rated in the period" value={busy ?? rated.length} detail={rangeLabel} />
+        <Kpi title="Defects" value={busy ?? (rated.length ? defects : '—')} tone={defects ? 'bad' : undefined} detail="A 3 or below" hint="The ones scored 3 or below" onClick={() => onChecks('defect')} />
       </Kpis>
 
       {loading ? (
-        <>
-          <Loading>
-            <SkeletonText className="mx-0.5 mt-6.5 mb-3 w-48 text-xs" />
-            <Card padded>
-              <SkeletonLines lines={4} className="h-[127px]" />
-            </Card>
-          </Loading>
-          <SectionHead>Every rating — {rangeLabel}</SectionHead>
-          <RatingsTable rows={[]} loading />
-        </>
+        <Loading>
+          <Card padded top={16}>
+            <SkeletonLines lines={4} className="h-[127px]" />
+          </Card>
+        </Loading>
       ) : rated.length ? (
         <>
-          {reasons.length ? (
-            <>
-              <SectionHead>Why marks came off</SectionHead>
-              <Card>
-                <List bare>
-                  {reasons.map(([why, n]) => (
-                    <ListItem
-                      key={why}
-                      icon={<span className={cx(n > 1 ? 'text-warning-text' : '', 'text-base')}>{n > 1 ? '⚑' : '·'}</span>}
-                      title={why}
-                      detail={n > 1 ? <span className="text-warning-text">{n} times — a habit, not a slip</span> : undefined}
-                      right={<span className="font-mono tabular-nums">{n}</span>}
-                    />
-                  ))}
-                </List>
-              </Card>
-            </>
-          ) : (
-            <Card padded top={16}>
-              <Note margin={0}>
-                Every rating in this range was a 5.
-              </Note>
+          {qavg !== null && teamAvg !== null ? (
+            <Card top={16}>
+              <CardHead title="Against the team average" />
+              <CardBody>
+              <BarList
+                label="Average rating against the team average"
+                max={5}
+                rows={[
+                  { id: 'me', label: first, segs: [{ tone: 'accent', value: qavg }], value: averageText(qavg) },
+                  { id: 'team', label: 'Team', segs: [{ tone: 'rest', value: teamAvg }], value: averageText(teamAvg) },
+                ]}
+              />
+              </CardBody>
             </Card>
-          )}
-
-          <SectionHead>Every rating — {rangeLabel}</SectionHead>
-          <RatingsTable rows={rated} />
+          ) : null}
+          <SectionHead>Latest ratings</SectionHead>
+          <List>
+            {latest.map((x, i) => {
+              const w = word(x.score)
+              return (
+                <ListItem
+                  key={`${x.order}-${x.stage}-${i}`}
+                  icon={<Chip kind={w?.[2] ?? 'n'}>{`${x.score} · ${w?.[1] ?? ''}`}</Chip>}
+                  title={`${x.order} · ${stageName(x.stage)}`}
+                  detail={`${x.cl} · rated by ${x.byName} · ${fmtDate(x.d)}`}
+                  below={x.note ? <q>{x.note}</q> : undefined}
+                />
+              )
+            })}
+          </List>
         </>
       ) : (
         <Card padded top={16}>
-          <Note margin={0}>
-            No ratings in this range. Either their work was not checked, or they do not do work that
-            gets checked.
-          </Note>
+          <Note margin={0}>No ratings in this range. Either their work was not checked, or they do not do work that gets checked.</Note>
         </Card>
       )}
-
-      {given.length && gavg !== null && teamAvg !== null ? (
-        <>
-          <SectionHead>As a checker — {given.length} ratings given</SectionHead>
-          <Card padded>
-            <Inline align="baseline" gap={10} className="mb-2.5">
-              <b className="font-mono tabular-nums text-page">
-                {gavg.toFixed(2)}
-              </b>
-              <span>
-                average given, against {averageText(teamAvg)} across everyone
-              </span>
-            </Inline>
-            <Meter
-              value={Math.min(100, Math.round((gavg / 5) * 100))}
-              max={100}
-              tone={Math.abs(gavg - teamAvg) > 0.06 ? 'warn' : 'ok'}
-            />
-            <Note top={12}>
-              {Math.abs(gavg - teamAvg) <= 0.06 ? (
-                'They mark in line with everyone else, so their scores can be compared with anyone’s.'
-              ) : gavg > teamAvg ? (
-                <>
-                  They mark <b>{(gavg - teamAvg).toFixed(2)} higher</b> than the company average. Work
-                  they check will look better than the same work checked by someone else — worth
-                  knowing before comparing two people’s scores.
-                </>
-              ) : (
-                <>
-                  They mark <b>{(teamAvg - gavg).toFixed(2)} lower</b> than the company average. Anyone
-                  they check will look worse than the same work checked by someone else.
-                </>
-              )}
-            </Note>
-            <Note>
-              On a scale where almost everything is a 5, who checks the work can matter more than who
-              did it.
-            </Note>
-          </Card>
-        </>
-      ) : null}
     </>
   )
 }

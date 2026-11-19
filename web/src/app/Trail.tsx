@@ -1,8 +1,8 @@
 import { useRouterState } from '@tanstack/react-router'
 import { companyStore } from '@/domain/company/companyStore'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { mayVisit, routeNeeds } from '@/domain/auth/permissions'
-import { whoOf } from '@/domain/auth/menu'
+import { mayVisit } from '@/domain/auth/permissions'
+import { menuFor, whoOf } from '@/domain/auth/menu'
 import { personById } from '@/domain/people/roster'
 import { leadById } from '@/domain/leads/leads'
 import { useLoanOwners } from '@/domain/loans/loanOwners'
@@ -13,10 +13,10 @@ import { hostAt, partsFor } from './parts'
 import { sectionsFor } from './settings'
 
 export function Trail() {
-  const { me, can } = useSession()
+  const { me } = useSession()
   const navigate = useGo()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
-  const roster = routeNeeds('people')
+  const shown = menuFor(whoOf(me)).flatMap((g) => g.t.map((t) => t.to))
   const owners = useLoanOwners()
   const crumbs = trailOf(pathname, {
     may: (to) => {
@@ -26,7 +26,8 @@ export function Trail() {
     name: (id) => personById(id)?.n,
     mine: (id) => id === me.id,
     lead: (id) => leadById(id)?.co,
-    staffParent: !roster || can(roster),
+    staffParent: shown.includes('/people'),
+    teamParent: shown.includes('/team'),
     loan: (id) => owners[id],
     section: (id) => sectionsFor(whoOf(me)).find((x) => x.id === id)?.label,
     role: (id) => companyStore.get().roles.find((r) => r.id === id)?.n,

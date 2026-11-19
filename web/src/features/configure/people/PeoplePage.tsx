@@ -115,7 +115,7 @@ function People() {
         id: r.id,
         k: PEOPLE_VIEWS.filter(([k]) => inPeopleView(r, k)).map(([k]) => k),
         onClick: () => go({ to: '/people/$personId', params: { personId: r.id } }),
-        label: `Open ${r.name}`,
+        label: `Open ${r.name}’s record`,
         search: `${r.name} ${r.sub} ${r.dept}`,
         c: [
           {

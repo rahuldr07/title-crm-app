@@ -1,17 +1,17 @@
 import { useStageName } from '@/domain/company/naming'
-import { BarRow } from '@/shared/ui/Bar'
+import { Btn } from '@/shared/ui/Button'
 import { Card, Label } from '@/shared/ui/Card'
-import { DataTable } from '@/shared/ui/DataTable'
+import { Due } from '@/shared/ui/Chip'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
+import { List, ListItem } from '@/shared/ui/List'
 import { SectionHead } from '@/shared/ui/PageHead'
-import { Loading, SkeletonText, SkeletonValue } from '@/shared/ui/Skeleton'
+import { SkeletonValue } from '@/shared/ui/Skeleton'
 import { AVAIL } from '@/data/people'
-import { ASSIGN_STAGES } from '@/data/org'
 import type { Person } from '@/data/types'
-import type { DayLoad } from '@/domain/orders/dayLoad'
-import { median } from '@/shared/lib/stats'
+import { inArrivalOrder, type DayLoad } from '@/domain/orders/dayLoad'
+import { addressOf } from '@/domain/orders/orders'
 import type { StageWork } from '@/domain/quality/quality'
-import { fmtHour, labelOf, ratioText } from '@/shared/lib/format'
+import { labelOf } from '@/shared/lib/format'
 import { Note } from '@/shared/ui/Layout'
 
 export function PersonWorkTab({
@@ -22,7 +22,6 @@ export function PersonWorkTab({
   loading,
   rangeLabel,
   onStages,
-  onLate,
   onBudgetHelp,
   onOpenOrder,
 }: {
@@ -33,135 +32,76 @@ export function PersonWorkTab({
   loading: boolean
   rangeLabel: string
   onStages: () => void
-  onLate: () => void
   onBudgetHelp: () => void
   onOpenOrder: (orderId: string) => void
 }) {
   const stageName = useStageName()
-  const dayItems = [...work.items].sort((a, b) => a.hr - b.hr)
+  if (withheld)
+    return (
+      <Card padded top={16}>
+        <Note margin={0}>{withheld}</Note>
+      </Card>
+    )
+  const queue = inArrivalOrder(work.items.filter((i) => !i.fin))
+  const head = queue[0]
+  const value = (v: string | number) => (loading ? <SkeletonValue className="w-16" /> : v)
 
   return (
     <>
-      <Kpis style={{ marginTop: 16 }}>
-        <Kpi
-          title="Stages today"
-          value={work.given}
-          detail={`${work.done} done · ${work.given - work.done} open`}
-          hint="Their day, stage by stage"
-          onClick={onStages}
-        />
-        {withheld ? null : (
-          <>
-        <Kpi
-          title="Inside budget"
-          value={loading ? <SkeletonValue className="w-16" /> : t ? `${t.onBudget}%` : '—'}
-          valueTone={t ? (t.vsPeers >= -5 ? 'ok' : 'warn') : undefined}
-          tone={t && t.vsPeers < -5 ? 'warn' : undefined}
-          detail={loading ? <SkeletonText className="w-4/5" /> : t ? `peers ${t.expected}%` : 'no history in range'}
-          hint="What this is measured against"
-          onClick={onBudgetHelp}
-        />
-        <Kpi
-          title="Median time used"
-          value={loading ? <SkeletonValue className="w-16" /> : t ? ratioText(t.ratio) : '—'}
-          detail="of the budget allowed"
-          hint="What this is measured against"
-          onClick={onBudgetHelp}
-        />
-        <Kpi
-          title="Late orders they overran"
-          value={
-            loading ? (
-              <SkeletonValue className="w-12" />
-            ) : (
-              <span className={t?.causedLate ? 'text-danger-text' : 'text-success-text'}>{t ? t.causedLate : '—'}</span>
-            )
-          }
-          tone={t?.causedLate ? 'bad' : undefined}
-          detail="their stage went over"
-          hint="Which orders, and by how much"
-          onClick={onLate}
-        />
-          </>
-        )}
-      </Kpis>
-      {withheld ? (
-        <Note top={12}>
-          {withheld}
-        </Note>
-      ) : null}
-
-      {loading || t ? (
-        <Card padded top={16}>
-          <Label>Time against budget, by department — {rangeLabel}</Label>
-          {loading || !t ? (
-            <Loading>
-              {Array.from({ length: Math.max(person.dep.length, 1) }, (_, i) => (
-                <SkeletonText key={i} className="box-content py-2" />
-              ))}
-            </Loading>
-          ) : (
-            ASSIGN_STAGES.map((st) => {
-              const l = t.stages[st]
-              if (!l?.length) return null
-              const md = median(l.map((x) => x.ratio))
-              const ov = l.filter((x) => x.over).length
-              return (
-                <BarRow
-                  key={st}
-                  cols="120px 1fr 200px"
-                  padding="7px 0"
-                  label={stageName(st)}
-                  value={md}
-                  max={2}
-                  budget={{ value: 1, max: 2 }}
-                  tone={md > 1 ? 'warn' : undefined}
-                  right={
-                    <>
-                      {ratioText(md)}{' '}
-                      <span className={ov / l.length > 0.3 ? 'text-warning-text' : ''}>
-                        · over on {ov} of {l.length}
-                      </span>
-                    </>
-                  }
-                />
-              )
-            })
-          )}
-          <Note top={12}>
-            Pale bar: budget. Solid: their median.
+      <Card outline padded top={16}>
+        <Label>On the desk now</Label>
+        {head ? (
+          <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-lg font-semibold wrap-anywhere">{addressOf(head.o)}</p>
+              <p className="text-13 text-ink2">
+                {head.o.id} · {head.o.cl} · {stageName(head.stage)}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <Due at={head.o.due} zone="ET" />
+              <Btn variant="outline" size="sm" onClick={() => onOpenOrder(head.o.id)}>
+                Look at the order
+              </Btn>
+            </div>
+          </div>
+        ) : (
+          <Note margin="8px 0 0">
+            {person.avail !== 'ok' ? `Nothing on the desk. ${labelOf(AVAIL, person.avail)[0]} today, so the engine passes them over.` : 'Nothing on the desk now.'}
           </Note>
-        </Card>
-      ) : null}
+        )}
+      </Card>
 
-      <SectionHead>Today, stage by stage</SectionHead>
-      <DataTable
-        noun="stages"
-        min={800}
-        cols={[
-          { l: 'Arrived', w: 105, f: 0 },
-          { l: 'Order', w: 160, f: 0 },
-          { l: 'Client', w: 150, f: 0 },
-          { l: 'Stage', w: 150, f: 0 },
-          { l: 'Status' },
-        ]}
-        rows={dayItems.map((i, idx) => ({
-          id: `${i.o.id}-${i.stage}-${idx}`,
-          onClick: () => onOpenOrder(i.o.id),
-          c: [
-            { v: fmtHour(i.hr), sort: i.hr },
-            { v: i.o.id, s: i.o.pr, id: true },
-            { raw: <div className="text-13">{i.o.cl}</div>, sort: i.o.cl },
-            { raw: <div className="text-13">{stageName(i.stage)}</div>, sort: stageName(i.stage) },
-            i.fin ? { v: 'Completed', chip: 'v' as const } : { v: 'On their desk', chip: 'r' as const },
-          ],
-        }))}
-        emptyText={
-          person.avail !== 'ok'
-            ? `Nothing assigned today. They are ${labelOf(AVAIL, person.avail)[0].toLowerCase()}, so the engine passes them over until they are available again.`
-            : 'Nothing assigned today. The engine had work but did not need them — widen their departments with Edit details if they should take more.'
-        }
-      />
+      <Kpis style={{ marginTop: 16 }}>
+        <Kpi title="Finished today" value={`${work.done} of ${work.cap}`} detail={`${work.given} given today`} hint="Their day, stage by stage" onClick={onStages} />
+        <Kpi title="Still to do" value={work.onDesk + work.carried} detail={work.carried ? `${work.carried} carried in from earlier days` : 'nothing carried in'} />
+        <Kpi title="Finished in the period" value={value(t ? t.c : '—')} detail={rangeLabel} />
+        <Kpi
+          title="Inside the stage time"
+          value={value(t ? `${t.onBudget}%` : '—')}
+          tone={t && t.vsPeers < -5 ? 'warn' : undefined}
+          detail={t ? `${t.over} of ${t.c} ran over · peers ${t.expected}%` : 'no history in range'}
+          hint="What this is measured against"
+          onClick={onBudgetHelp}
+        />
+      </Kpis>
+
+      <SectionHead action={<span className="text-13">Due times in ET</span>}>In the queue</SectionHead>
+      {queue.length ? (
+        <List>
+          {queue.map((i, idx) => (
+            <ListItem
+              key={`${i.o.id}-${i.stage}-${idx}`}
+              title={addressOf(i.o)}
+              detail={`${i.o.id} · ${i.o.cl} · ${stageName(i.stage)}`}
+              right={<Due at={i.o.due} zone="ET" bare />}
+              onClick={() => onOpenOrder(i.o.id)}
+            />
+          ))}
+        </List>
+      ) : (
+        <Note>Nothing waiting in the queue.</Note>
+      )}
     </>
   )
 }
