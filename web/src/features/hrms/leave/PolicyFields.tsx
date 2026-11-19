@@ -10,6 +10,7 @@ export function NumberField({
   hint,
   step,
   onChange,
+  invalid,
 }: {
   id: string
   label: string
@@ -18,6 +19,7 @@ export function NumberField({
   hint: string
   step?: number
   onChange: (v: number) => void
+  invalid?: boolean
 }) {
   return (
     <Field label={label} id={id} hint={hint}>
@@ -30,6 +32,7 @@ export function NumberField({
           step={step}
           value={value}
           className="w-24"
+          {...(invalid ? { 'aria-invalid': true } : {})}
           onChange={(e) => {
             const n = parseFloat(e.target.value)
             if (n >= 0) onChange(n)

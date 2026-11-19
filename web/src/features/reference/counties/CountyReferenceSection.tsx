@@ -3,6 +3,7 @@ import { COUNTY_EDITOR, LINK_TYPE_EDITOR, linkTypeRefusal, useCoverage } from '@
 import { useNotBuilt } from '@/shared/hooks/useNotBuilt'
 import { blockedBy } from '@/shared/lib/buttonProps'
 import { Btn } from '@/shared/ui/Button'
+import { RequireCap } from '@/shared/ui/RequireCap'
 import { Card } from '@/shared/ui/Card'
 import { SettingsSection } from '@/shared/ui/SettingsLayout'
 import { useUi } from '@/shared/ui/UiProvider'
@@ -16,9 +17,11 @@ export default function CountyReferenceSection() {
   const { linkTypes, server, manage } = useCoverage()
   const locked = linkTypeRefusal(me)
   const mayImport = server ? manage : can(COUNTY_EDITOR)
+  const allowed = server ? manage : can(COUNTY_EDITOR) || can(LINK_TYPE_EDITOR)
   const edit = (k?: string) =>
     openModal({ title: k ? `Edit ${linkTypes.find((t) => t.k === k)?.n ?? 'kind of link'}` : 'Add a kind of link', body: <EditType k={k} onDone={closeModal} /> })
 
+  if (!allowed) return <RequireCap cap={server ? 'counties.manage' : LINK_TYPE_EDITOR}>{null}</RequireCap>
   return (
     <>
       <SettingsSection
@@ -47,9 +50,7 @@ export default function CountyReferenceSection() {
             Import
           </Btn>
         }
-      >
-        {null}
-      </SettingsSection>
+      />
     </>
   )
 }

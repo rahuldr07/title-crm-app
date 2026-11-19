@@ -28,11 +28,24 @@ const WAGE_RULE = 50
 
 type PayDraft = { [K in keyof PayConfig]: PayConfig[K] | string }
 
+const NAMES: Partial<Record<keyof PayConfig, string>> = {
+  basicPct: 'Basic',
+  hraPctOfBasic: 'House rent allowance',
+  gratuityPct: 'Gratuity set aside',
+  pfPct: 'Provident fund',
+  pfWageCeiling: 'PF wage ceiling',
+  esiPct: 'ESI, employee share',
+  esiGrossLimit: 'ESI gross limit',
+  ptAmount: 'Professional tax',
+  ptState: 'Professional tax state',
+  payDay: 'Salary credit day',
+}
+
 function Num({ draft, k, label, unit, hint, money }: { draft: DraftState<PayDraft>; k: keyof PayConfig; label: string; unit?: string; hint?: string; money?: string }) {
   return (
     <Field label={label} hint={hint}>
       <Inline gap={8}>
-        <Input field mono inputMode="decimal" className={money ? 'w-36' : 'w-24'} {...(money ? { prefix: money } : {})} value={String(draft.value[k])} onChange={(e) => draft.set(k, e.target.value)} />
+        <Input field mono inputMode="decimal" className={money ? 'w-36' : 'w-24'} {...(draft.bad === k ? { 'aria-invalid': true } : {})} {...(money ? { prefix: money } : {})} value={String(draft.value[k])} onChange={(e) => draft.set(k, e.target.value)} />
         {unit ? <span className="text-13">{unit}</span> : null}
       </Inline>
     </Field>
@@ -43,7 +56,7 @@ function PaySettings() {
   const { me } = useSession()
   const { toast } = useUi()
   const pay = usePayCfg()
-  const draft = useDraft<PayDraft>(pay, (k, v) => setPayCfg(me, k, typeof v === 'boolean' ? v : String(v)))
+  const draft = useDraft<PayDraft>(pay, (k, v) => setPayCfg(me, k, typeof v === 'boolean' ? v : String(v)), NAMES)
   const [fault, refuse] = useRefusal()
   const t = payTotals(LATEST_PAY_MONTH)
   const pfOnFull = t.list.reduce((a, x) => a + Math.round(((x.earn[0]?.[1] ?? 0) * pay.pfPct) / 100), 0)

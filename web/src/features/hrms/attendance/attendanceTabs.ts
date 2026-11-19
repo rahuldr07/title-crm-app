@@ -12,3 +12,5 @@ const OLD: Record<string, AttendanceTab> = {
 
 export const attendanceTab = (t?: string): AttendanceTab =>
   t && (TEAM_TABS as readonly string[]).includes(t) ? (t as AttendanceTab) : ((t ? OLD[t] : undefined) ?? 'Today')
+
+export const SETUP_TABS: readonly string[] = ['Rules and sites', 'Rules', 'Setup', 'How it works']

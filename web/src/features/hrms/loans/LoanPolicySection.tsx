@@ -6,6 +6,7 @@ import { DraftBar } from '@/shared/ui/DraftBar'
 import { Field, Fields } from '@/shared/ui/Form'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { RequireCap } from '@/shared/ui/RequireCap'
+import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { SettingsSection } from '@/shared/ui/SettingsLayout'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useServerDraft } from '@/shared/hooks/useDraft'
@@ -108,15 +109,14 @@ function ServerPolicy() {
           These are the starting values. Nothing has been saved yet.
         </Banner>
       )}
-      {book.caps.manage ? <PolicyEdit key={JSON.stringify(s)} settings={s} /> : <PolicyRead settings={s} />}
+      {book.caps.manage ? <PolicyEdit settings={s} /> : <PolicyRead settings={s} />}
     </>
   )
 }
 
 export default function LoanPolicySection() {
   const book = useLoansBook()
-  if (book.server) return <ServerPolicy />
-  return (
+  const seed = (
     <RequireCap cap="people">
       <Banner tone="info" margin={0}>
         These limits are fixed on demo data. They can be changed once the company is on the server.
@@ -124,4 +124,5 @@ export default function LoanPolicySection() {
       <KeyValues rows={seedRows()} />
     </RequireCap>
   )
+  return <ServerScreen title="Loan and advance policy" needs={['loans.request']} connected={book.server} server={<ServerPolicy />} seed={seed} />
 }

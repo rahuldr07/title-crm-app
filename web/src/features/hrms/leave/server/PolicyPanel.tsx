@@ -221,7 +221,7 @@ export function PolicyPanel() {
       ) : refused ? (
         <PolicyRead p={p} />
       ) : (
-        <PolicyEdit key={p.version} p={p} />
+        <PolicyEdit p={p} />
       )}
 
       <SettingsSection title="Department rules" sub="A department without its own rule follows the company’s." actions={<Btn size="sm" variant="outline" {...blockedBy(refused)} onClick={() => open('Department cover rule', <CoverRuleForm onDone={done} onCancel={closeModal} />)}>Set a rule</Btn>}>
@@ -240,9 +240,7 @@ export function PolicyPanel() {
         title="Adjust a balance"
         sub="Adds or takes away days from one person’s balance, with a reason that stays on record."
         actions={<Btn size="sm" variant="outline" {...blockedBy(refused, book.types.filter((t) => !t.is_comp_off && t.accrual !== 'none').length === 0 && 'No kind of leave accrues, so there is no balance to adjust.')} onClick={() => open('Adjust a balance', <AdjustForm onDone={done} onCancel={closeModal} />)}>Adjust</Btn>}
-      >
-        {null}
-      </SettingsSection>
+      />
     </>
   )
 }

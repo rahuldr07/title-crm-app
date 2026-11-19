@@ -1,6 +1,6 @@
 import { Refusal } from '@/shared/lib/refusal'
 import { useEffect, useRef } from 'react'
-import { useSearch } from '@tanstack/react-router'
+import { Navigate, useSearch } from '@tanstack/react-router'
 import { useStageName } from '@/domain/company/naming'
 import { useGo } from '@/shared/hooks/useGo'
 import { Btn, Pill } from '@/shared/ui/Button'
@@ -291,5 +291,7 @@ function LeaveScreen() {
 
 export default function LeaveRoute() {
   const book = useLeaveBook()
+  const { tab, part: _part, ...rest } = useSearch({ from: '/me/time' })
+  if (tab === 'Policy') return <Navigate to="/settings/$section" params={{ section: 'leave' }} search={rest} replace />
   return <ServerScreen title="Leave" needs={['leave.request']} connected={book.server} server={<ServerLeave />} seed={<LeaveScreen />} />
 }

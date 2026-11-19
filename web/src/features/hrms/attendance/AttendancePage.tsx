@@ -1,5 +1,5 @@
 import { useStageName } from '@/domain/company/naming'
-import { useSearch } from '@tanstack/react-router'
+import { Navigate, useSearch } from '@tanstack/react-router'
 import { monthParam } from '@/shared/lib/searchParams'
 import { useGo } from '@/shared/hooks/useGo'
 import { PageHead } from '@/shared/ui/PageHead'
@@ -25,7 +25,7 @@ import { TodayTab } from './tabs/TodayTab'
 import { RosterTab } from './tabs/RosterTab'
 import { MonthTab } from './tabs/MonthTab'
 import { LateTab } from './tabs/LateTab'
-import { attendanceTab, TEAM_TABS, type AttendanceTab as Tab } from './attendanceTabs'
+import { SETUP_TABS, attendanceTab, TEAM_TABS, type AttendanceTab as Tab } from './attendanceTabs'
 import { UNAVAILABLE } from '@/domain/attendance/roster'
 import { monthRows } from './attendance'
 import { useRulesLink } from '@/shared/hooks/useRulesLink'
@@ -163,6 +163,8 @@ function Attendance() {
 
 export default function AttendanceRoute() {
   const book = useAttendanceBook()
+  const { tab, ...rest } = useSearch({ from: '/time' })
+  if (tab && SETUP_TABS.includes(tab)) return <Navigate to="/settings/$section" params={{ section: 'attendance' }} search={rest} replace />
   return (
     <RequireCap cap="all">
       <ServerScreen title="Team time" needs={['attendance.punch']} connected={book.server} server={<ServerAttendance />} seed={<Attendance />} />

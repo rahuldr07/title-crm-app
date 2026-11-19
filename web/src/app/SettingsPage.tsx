@@ -5,6 +5,8 @@ import { whoOf } from '@/domain/auth/menu'
 import { useGo } from '@/shared/hooks/useGo'
 import { useTitlePart } from '@/shared/hooks/useTitlePart'
 import { ErrorBoundary } from '@/shared/ui/ErrorBoundary'
+import { Refusal } from '@/shared/ui/Banner'
+import { roleName } from '@/domain/auth/permissions'
 import { PageHead } from '@/shared/ui/PageHead'
 import { SettingsHead, SettingsLayout } from '@/shared/ui/SettingsLayout'
 import { Loading, SkeletonLines } from '@/shared/ui/Skeleton'
@@ -40,8 +42,17 @@ export default function SettingsPage() {
   }, [at?.id])
 
   if (old) return <Navigate to="/settings/$section" params={{ section: old }} search={typeof search.sub === 'string' ? { sub: search.sub } : {}} replace />
-  const Refused = refused ? SCREENS[asked] : undefined
-  if (Refused) return <Refused />
+  const closed = refused ? SECTIONS.find((s) => s.id === asked) : undefined
+  if (closed)
+    return (
+      <>
+        <PageHead title="Settings" />
+        <div className="grid gap-6">
+          <SettingsHead title={closed.label} sub={closed.sub} />
+          <Refusal cap="" words="change this setting" what={`open ${closed.label}`} who={`The ${roleName(me.r)} role does not include it. Ask a company admin for access if you need it.`} />
+        </div>
+      </>
+    )
   if (!section) return <NotFound />
   if (section.id !== asked) return <Navigate to="/settings/$section" params={{ section: section.id }} replace />
 

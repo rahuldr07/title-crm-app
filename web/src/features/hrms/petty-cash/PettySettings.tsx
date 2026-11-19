@@ -18,7 +18,8 @@ export function PettySettings({ cfg }: { cfg: PettyConfig }) {
   const { toast } = useUi()
   const staff = useStaff()
   const d = useDraft<PettyConfig>(cfg, (k, v) =>
-    (k === 'float' || k === 'limit') && !(Number(v) > 0) ? 'Float and cash ceiling need an amount above ₹0.' : setConfig(me, k, v),
+    (k === 'float' || k === 'limit') && !(Number(v) > 0) ? 'Enter an amount above ₹0.' : setConfig(me, k, v),
+    { float: 'Float', limit: 'Cash ceiling', custodian: 'Who holds the box', countEvery: 'Counted every' },
   )
   const people = staff.filter((p) => p.active !== false).map((p) => p.n)
   const holders = people.includes(d.value.custodian) ? people : [d.value.custodian, ...people]
@@ -29,10 +30,10 @@ export function PettySettings({ cfg }: { cfg: PettyConfig }) {
         <Card padded>
           <Fields>
             <Field label="Float" hint="A top-up brings the box back to this.">
-              <Input field mono className="w-36" inputMode="numeric" prefix="₹" value={grouped(d.value.float)} onChange={(e) => d.set('float', digits(e.target.value))} />
+              <Input field mono className="w-36" inputMode="numeric" prefix="₹" value={grouped(d.value.float)} {...(d.bad === 'float' ? { 'aria-invalid': true } : {})} onChange={(e) => d.set('float', digits(e.target.value))} />
             </Field>
             <Field label="Cash ceiling" hint="Above this, pay by bank transfer.">
-              <Input field mono className="w-36" inputMode="numeric" prefix="₹" value={grouped(d.value.limit)} onChange={(e) => d.set('limit', digits(e.target.value))} />
+              <Input field mono className="w-36" inputMode="numeric" prefix="₹" value={grouped(d.value.limit)} {...(d.bad === 'limit' ? { 'aria-invalid': true } : {})} onChange={(e) => d.set('limit', digits(e.target.value))} />
             </Field>
           </Fields>
         </Card>

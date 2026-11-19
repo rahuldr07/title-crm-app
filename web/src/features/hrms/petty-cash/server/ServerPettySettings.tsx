@@ -67,7 +67,7 @@ export function ServerPettySettings() {
     )
   }
   const refused = pettyRefusal(book, 'Changing the cash box', 'manage', 'boxes')
-  if (!refused) return <BoxEdit key={`${box.id}-${box.float_amount}-${box.entry_limit}-${box.count_every_days}`} box={box} />
+  if (!refused) return <BoxEdit key={box.id} box={box} />
   return (
     <SettingsSection title="The box" sub={refused}>
       <KeyValues

@@ -188,7 +188,7 @@ export function ServerPayrollSettings() {
   const base = defaultStructure(structures.data, istDay(wallNow()))
   return (
     <>
-      <PayForm key={`${settings.data.version}-${base?.id ?? 'none'}-${base?.effective_on ?? ''}`} settings={settings.data} base={base} />
+      <PayForm settings={settings.data} base={base} />
       <Rates />
       <Assumption title="Tax slabs and statutory rates come from the rate tables">
         Each rate has a source note and a confirmation. <b>Have your provider confirm before anyone is paid on these figures.</b>

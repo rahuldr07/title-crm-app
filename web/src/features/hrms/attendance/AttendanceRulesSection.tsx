@@ -9,7 +9,7 @@ import { RequireCap } from '@/shared/ui/RequireCap'
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { SettingsSection } from '@/shared/ui/SettingsLayout'
 import { Fault } from '@/shared/ui/Fault'
-import { Inline, Note } from '@/shared/ui/Layout'
+import { Inline } from '@/shared/ui/Layout'
 import { useRefusal } from '@/shared/hooks/useRefusal'
 import { useDraft } from '@/shared/hooks/useDraft'
 import { DraftBar } from '@/shared/ui/DraftBar'
@@ -25,7 +25,7 @@ import { lateSummary, overtimeSummary } from './lateAndOvertime'
 import { Sites } from './tabs/Sites'
 import { SetupPanel } from './server/SetupPanel'
 
-function NumberField({ label, value, unit, hint, step, onChange }: { label: string; value: number; unit: string; hint: string; step: number; onChange: (v: number) => void }) {
+function NumberField({ label, value, unit, hint, step, onChange, invalid }: { label: string; value: number; unit: string; hint: string; step: number; onChange: (v: number) => void; invalid: boolean }) {
   return (
     <Field label={label} hint={hint}>
       <Inline gap={8}>
@@ -37,6 +37,7 @@ function NumberField({ label, value, unit, hint, step, onChange }: { label: stri
           step={step}
           value={value}
           className="w-24"
+          {...(invalid ? { 'aria-invalid': true } : {})}
           onChange={(e) => {
             const n = parseFloat(e.target.value)
             if (n >= 0) onChange(n)
@@ -48,7 +49,7 @@ function NumberField({ label, value, unit, hint, step, onChange }: { label: stri
   )
 }
 
-function DurationField({ label, value, unit, hint, onChange }: { label: string; value: number; unit: string; hint: string; onChange: (mins: number) => void }) {
+function DurationField({ label, value, unit, hint, onChange, invalid }: { label: string; value: number; unit: string; hint: string; onChange: (mins: number) => void; invalid: boolean }) {
   const [text, setText] = useState(durationText(value))
   const [held, setHeld] = useState(value)
   if (held !== value) {
@@ -65,7 +66,7 @@ function DurationField({ label, value, unit, hint, onChange }: { label: string; 
           inputMode="decimal"
           value={text}
           className="w-24"
-          {...(bad ? { 'aria-invalid': true } : {})}
+          {...(bad || invalid ? { 'aria-invalid': true } : {})}
           onChange={(e) => {
             setText(e.target.value)
             const m = parseDuration(e.target.value)
@@ -107,26 +108,12 @@ function Shifts() {
   )
 }
 
-function RuleSummary() {
-  const time = useTimeRules()
-  return (
-    <SettingsSection title="Late and overtime">
-      <Card padded>
-        <Note size="body" margin={0}>
-          A punch more than {time.lateGraceMins} minutes after the shift start is late. Overtime counts after {durationText(time.otAfterMins)} hours in a day, at {time.otRate}× the ordinary hourly rate
-          and at most {durationText(time.otMonthlyCapMins)} hours a month{time.otNeedsApproval ? ', and is paid only once approved' : ', and is paid as claimed'}. A company admin changes these rules.
-        </Note>
-      </Card>
-    </SettingsSection>
-  )
-}
-
 function RuleEditor() {
   const { me } = useSession()
   const { toast } = useUi()
   const clock = useTimeclock()
   const rules = useTimeRules()
-  const draft = useDraft<TimeRules>(rules, (k, v) => setTimeRule(me, k, v))
+  const draft = useDraft<TimeRules>(rules, (k, v) => setTimeRule(me, k, v), { lateGraceMins: 'Late grace', otRate: 'Overtime is paid at', otAfterMins: 'Overtime starts after', otMonthlyCapMins: 'Most overtime in a month' })
   const [fault, refuse] = useRefusal()
   const time = draft.value
   const set = draft.set
@@ -140,10 +127,10 @@ function RuleEditor() {
         {twoCols(
           <Card padded>
             <Fields>
-              <NumberField label="Late grace" value={time.lateGraceMins} unit="minutes" step={5} hint="A punch inside the grace is not late." onChange={(v) => set('lateGraceMins', v)} />
-              <NumberField label="Overtime is paid at" value={time.otRate} unit="× the hourly rate" step={0.25} hint="From each person's own salary." onChange={(v) => set('otRate', v)} />
-              <DurationField label="Overtime starts after" value={time.otAfterMins} unit="hours in a day" hint="On the punches, less breaks." onChange={(v) => set('otAfterMins', v)} />
-              <DurationField label="Most overtime in a month" value={time.otMonthlyCapMins} unit="hours" hint="Beyond it a claim is flagged, not refused." onChange={(v) => set('otMonthlyCapMins', v)} />
+              <NumberField label="Late grace" value={time.lateGraceMins} unit="minutes" step={5} hint="A punch inside the grace is not late." onChange={(v) => set('lateGraceMins', v)} invalid={draft.bad === 'lateGraceMins'} />
+              <NumberField label="Overtime is paid at" value={time.otRate} unit="× the hourly rate" step={0.25} hint="From each person's own salary." onChange={(v) => set('otRate', v)} invalid={draft.bad === 'otRate'} />
+              <DurationField label="Overtime starts after" value={time.otAfterMins} unit="hours in a day" hint="On the punches, less breaks." onChange={(v) => set('otAfterMins', v)} invalid={draft.bad === 'otAfterMins'} />
+              <DurationField label="Most overtime in a month" value={time.otMonthlyCapMins} unit="hours" hint="Beyond it a claim is flagged, not refused." onChange={(v) => set('otMonthlyCapMins', v)} invalid={draft.bad === 'otMonthlyCapMins'} />
             </Fields>
           </Card>,
           <Produces
@@ -181,11 +168,10 @@ function RuleEditor() {
 }
 
 function SeedRules() {
-  const { can } = useSession()
   return (
     <>
       <Shifts />
-      {can('people') ? <RuleEditor /> : <RuleSummary />}
+      <RuleEditor />
       <Sites />
     </>
   )
@@ -194,7 +180,7 @@ function SeedRules() {
 export default function AttendanceRulesSection() {
   const book = useAttendanceBook()
   return (
-    <RequireCap cap="all">
+    <RequireCap cap="people">
       <ServerScreen title="Attendance rules and sites" needs={['attendance.punch']} connected={book.server} server={<SetupPanel />} seed={<SeedRules />} />
     </RequireCap>
   )

@@ -34,7 +34,7 @@ export function LeavePolicy() {
   const { me } = useSession()
   const saved = useLeavePolicy()
   const [fault, refuse] = useRefusal()
-  const policyDraft = useDraft<Policy>(saved, (k, v) => setLeavePolicy(me, k, v))
+  const policyDraft = useDraft<Policy>(saved, (k, v) => setLeavePolicy(me, k, v), { noticeDays: 'Notice normally expected', maxConsecutive: 'Longest single request', minCover: 'People who must stay working', clashRule: 'When a request would leave a department short' })
   const policy = policyDraft.value
   const types = useLeaveTypes()
   const requests = useLeave()
@@ -96,12 +96,12 @@ export function LeavePolicy() {
         <DataTable
           mobile="cards"
           noun="kinds of leave"
-          min={760}
+          min={680}
           cols={[
-            { l: 'Kind', w: 180, f: 0, card: 'primary' },
-            { l: 'Days a year', w: 110, f: 0, num: true },
-            { l: 'Carried over', w: 150, f: 0, num: true, sort: false },
-            { l: 'Rule', w: 260 },
+            { l: 'Kind', w: 160, f: 0, card: 'primary' },
+            { l: 'Days a year', w: 100, f: 0, num: true },
+            { l: 'Carried over', w: 140, f: 0, num: true, sort: false },
+            { l: 'Rule', w: 220 },
             { l: '', w: 64, f: 0, sort: false, pin: 'end' },
           ]}
           rows={types.map((t) => ({
@@ -131,9 +131,9 @@ export function LeavePolicy() {
       <SettingsSection title="Policy" sub="What a request must respect. The approver sees a warning when one does not.">
         <Card padded>
           <Fields>
-            <NumberField id="lp-noticeDays" label="Notice normally expected" value={policy.noticeDays} suffix="days" hint="Shorter is allowed and shown to the approver as short notice." onChange={(v) => setPolicy('noticeDays', v)} />
-            <NumberField id="lp-maxConsecutive" label="Longest single request" value={policy.maxConsecutive} suffix="days" hint="Beyond this the form says it needs a conversation, not just an approval." onChange={(v) => setPolicy('maxConsecutive', v)} />
-            <NumberField id="lp-minCover" label="People who must stay working" value={policy.minCover} suffix="per department" hint="Counted for every day of the request." onChange={(v) => setPolicy('minCover', v)} />
+            <NumberField invalid={policyDraft.bad === 'noticeDays'} id="lp-noticeDays" label="Notice normally expected" value={policy.noticeDays} suffix="days" hint="Shorter is allowed and shown to the approver as short notice." onChange={(v) => setPolicy('noticeDays', v)} />
+            <NumberField invalid={policyDraft.bad === 'maxConsecutive'} id="lp-maxConsecutive" label="Longest single request" value={policy.maxConsecutive} suffix="days" hint="Beyond this the form says it needs a conversation, not just an approval." onChange={(v) => setPolicy('maxConsecutive', v)} />
+            <NumberField invalid={policyDraft.bad === 'minCover'} id="lp-minCover" label="People who must stay working" value={policy.minCover} suffix="per department" hint="Counted for every day of the request." onChange={(v) => setPolicy('minCover', v)} />
           </Fields>
         </Card>
         <Fault text={fault} />

@@ -6,7 +6,7 @@ import { blockedBy } from '@/shared/lib/buttonProps'
 import { useUi } from './UiProvider'
 
 export function DraftBar({ drafts, onSaved, busy = false }: { drafts: DraftHandle[]; onSaved?: () => void; busy?: boolean }) {
-  const { confirmLeave } = useUi()
+  const { confirmLeave, toast } = useUi()
   const count = drafts.reduce((n, d) => n + d.count, 0)
   const fault = drafts.find((d) => d.fault)?.fault ?? null
   useBlocker({
@@ -16,7 +16,9 @@ export function DraftBar({ drafts, onSaved, busy = false }: { drafts: DraftHandl
   })
   const save = () => {
     const saved = drafts.filter((d) => d.count > 0).map((d) => d.save())
-    if (saved.every(Boolean)) onSaved?.()
+    if (saved.every((x) => x === true)) return onSaved?.()
+    const wrote = saved.reduce<number>((n, x) => n + (typeof x === 'number' ? x : 0), 0)
+    if (wrote) toast({ title: wrote === 1 ? '1 change saved' : `${wrote} changes saved`, text: 'The one refused is still in the draft.' })
   }
   return (
     <div role="status" aria-live="polite" className={count || fault ? 'tf-savebar tf-savebar--draft' : 'sr-only'}>
