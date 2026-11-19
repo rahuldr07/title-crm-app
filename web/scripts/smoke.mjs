@@ -147,14 +147,16 @@ for (const route of routes) {
     }
     const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
     if (sideways > 0) problems.push(`${route} 420px scrolls sideways by ${sideways}px`)
-    if (ONLY) {
-      const large = await page.evaluate(() => {
-        document.documentElement.dataset.text = 'large'
-        document.documentElement.dataset.density = 'compact'
-        return document.documentElement.scrollWidth - document.documentElement.clientWidth
-      })
-      if (large > 0) problems.push(`${route} 420px scrolls sideways by ${large}px with Large text and Compact density`)
-    }
+    const large = await page.evaluate(() => {
+      const html = document.documentElement
+      html.dataset.text = 'large'
+      html.dataset.density = 'compact'
+      const over = html.scrollWidth - html.clientWidth
+      delete html.dataset.text
+      delete html.dataset.density
+      return over
+    })
+    if (large > 0) problems.push(`${route} 420px scrolls sideways by ${large}px with Large text and Compact density`)
     if (route === '/orders') {
       const stage = page.getByRole('main').getByRole('button', { name: /^Stage( ·|:)/ })
       if (!(await stage.count())) problems.push(`${route} 420px has no Stage button`)
