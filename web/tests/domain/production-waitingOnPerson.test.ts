@@ -8,7 +8,6 @@ import { allOrders, openExceptions, orderAsEdited, orderById, pipelineToday, wai
 import { isOpen, orderState } from '@/domain/orders/orderState'
 import { setAssignee, setOrderField } from '@/domain/orders/orderWrites'
 import { personById } from '@/domain/people/roster'
-import { boardHit } from '@/features/production/dashboard/dashboard'
 import { holdNote } from '@/features/production/orders/detail/holdNote'
 import { must } from './must'
 
@@ -74,7 +73,7 @@ describe('a cancelled order', () => {
     expect(gaps).toBeGreaterThan(0)
     expect(setOrderField(ADMIN, id, 'stt', 'canc', 'Client withdrew the order')).toBeNull()
     expect(openCount()).toBe(open - 1)
-    expect(boardHit(edited(id), 'open')).toBe(false)
+    expect(isOpen(edited(id))).toBe(false)
     expect(openExceptions()).toHaveLength(before - gaps)
   })
 })

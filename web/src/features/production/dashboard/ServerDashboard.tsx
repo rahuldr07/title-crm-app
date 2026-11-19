@@ -1,191 +1,147 @@
-import { useState } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
-import { now, wallNow } from '@/shared/lib/clock'
-import { spanText } from '@/shared/lib/format'
+import { wallNow } from '@/shared/lib/clock'
 import { Banner } from '@/shared/ui/Banner'
-import { Btn } from '@/shared/ui/Button'
-import { Card, CardHead } from '@/shared/ui/Card'
+import { Card } from '@/shared/ui/Card'
 import { List, ListItem } from '@/shared/ui/List'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
-import { Note } from '@/shared/ui/Layout'
-import { PageHead, SectionHead } from '@/shared/ui/PageHead'
+import { SectionHead } from '@/shared/ui/PageHead'
+import { useApprovalCount } from '@/domain/approvals/approvalCount'
+import { STAGE_LABEL, type WireStageCode } from '@/domain/assignment/assignment.api'
+import { useServerCapacity, useServerExceptions } from '@/domain/assignment/useAssignmentServer'
+import { weekdayShort } from '@/domain/attendance/attendance.map'
+import { menuFor, whoOf } from '@/domain/auth/menu'
+import { useSession } from '@/domain/auth/SessionProvider'
 import { useStageName } from '@/domain/company/naming'
 import { statusName, useStatuses } from '@/domain/company/statuses'
 import { usd } from '@/domain/clients/clients.map'
+import { teamCounts } from '@/domain/orders/desk'
+import { useOrderBook } from '@/domain/orders/orderBook'
 import { useOrders } from '@/domain/orders/orders'
-import { stageCounts } from '@/domain/orders/stageCounts'
+import { etWall } from '@/domain/orders/orders.map'
+import { useTeamOthers } from '@/domain/orders/useDesk'
 import { onTimeView, pctText, loadText } from '@/domain/reports/reports.map'
 import { useReportsBook } from '@/domain/reports/reportsBook'
-import { boardHit, nobodyCount, waitingSummary, type Board } from './dashboard'
-import { DashboardBoard } from './DashboardBoard'
+import { dayLabel, istDay } from '@/shared/lib/ist'
+import { checkpointText, deptBars, needsOf, oldestLate, waitingCount, waitingNote } from './dashboard'
+import { Money } from './MoneyGlance'
+import { Needs, OverviewHead, WorkCards } from './Overview'
 
 export function ServerDashboard() {
   const navigate = useGo()
+  const { me, can } = useSession()
   const book = useReportsBook()
+  const orderBook = useOrderBook()
   const orders = useOrders()
   const stageName = useStageName()
-  const [board, setBoard] = useState<Board>('late')
-  const [chosen, setChosen] = useState<string[]>([])
-  const d = book.dashboard
   const statuses = useStatuses()
-  const waiting = d?.waiting?.count ?? orders.filter((o) => boardHit(o, 'waiting')).length
-  const oldest = d?.waiting?.oldest_started_at ? Date.parse(d.waiting.oldest_started_at) : NaN
-  const longest = Number.isNaN(oldest) ? '' : ` · longest ${spanText(wallNow().getTime() - oldest)}`
-  const nobody = nobodyCount(orders, now())
+  const others = useTeamOthers()
+  const approvals = useApprovalCount()
+  const exceptions = useServerExceptions()
+  const capacity = useServerCapacity()
+  const d = book.dashboard
+  const at = wallNow()
+  const today = istDay(at)
+  const inn = others.filter((p) => p.state !== 'off' && p.state !== 'leave').length
+  const sub = `${weekdayShort(today)} ${dayLabel(today)}${others.length ? ` · ${inn} of ${others.length} people are in` : ''}`
+  const head = <OverviewHead sub={sub} mayCreate={orderBook.caps.create} />
 
-  const counts = stageCounts(orders, (o) => boardHit(o, board))
-  const ot = d ? onTimeView(d.on_time) : null
-  const pick = (b: Board) => {
-    setBoard((was) => (was === b ? 'late' : b))
-    setChosen([])
+  if (!d || book.unread.includes('dashboard')) {
+    return (
+      <>
+        {head}
+        <Banner tone="danger" title="The overview could not be read from the server">
+          Reload to try again. The figures are left out rather than guessed.
+        </Banner>
+      </>
+    )
   }
 
-  const unread = book.unread.includes('dashboard')
+  const first = (exceptions.data?.groups ?? []).flatMap((g) => g.stages.flatMap((s) => s.checkpoint_at ?? [])).sort()[0]
+  const needs = needsOf({
+    late: d.past_due,
+    oldestLate: oldestLate(orders, stageName),
+    nobody: exceptions.data?.total ?? 0,
+    firstCheckpoint: checkpointText(first ? etWall(first) : undefined, etWall(at.toISOString())),
+    approvals,
+    look: teamCounts(others, at).look,
+    mayPlace: can('assign'),
+    mayDecide: menuFor(whoOf(me)).some((g) => g.t.some((t) => t.to === '/approvals')),
+  })
+  const ot = onTimeView(d.on_time)
+  const waiting = d.waiting?.count ?? waitingCount(orders)
+  const stages = d.department_load.map((x) => ({
+    id: x.department_id,
+    label: stageName(x.code),
+    sub: loadText(x.open_orders, x.people),
+    segs: [{ tone: 'accent' as const, value: x.open_orders }],
+    value: x.open_orders,
+  }))
+  const load = !can('assign')
+    ? null
+    : capacity.data
+      ? { rows: deptBars(capacity.data.people.map((p) => ({ dept: STAGE_LABEL[p.departments[0] as WireStageCode] ?? p.departments[0] ?? 'No department', load: p.load, target: p.target, in: p.available }))) }
+      : { rows: [], note: capacity.isPending ? 'Loading workloads.' : 'The workloads could not be read. Reload to try again.' }
+  const priced = book.caps.priced
 
   return (
     <>
-      <PageHead
-        band
-        title="Dashboard"
-        actions={
-          <>
-            <Btn variant="outline" onClick={() => navigate({ to: '/reports' })}>
-              Reports
-            </Btn>
-            {nobody ? (
-              <Btn variant="outline" onClick={() => navigate({ to: '/orders', search: { pill: 'nobody' } })}>
-                Nobody on it · {nobody}
-              </Btn>
-            ) : null}
-            <Btn onClick={() => navigate({ to: '/orders/new' })}>New order</Btn>
-          </>
-        }
-        figures={
-          d && !unread ? (
-            <Kpis strip>
-              <Kpi
-                title="Past due"
-                icon="alert"
-                value={d.past_due}
-                tone={d.past_due ? 'bad' : undefined}
-                detail={d.past_due ? 'client already owed an explanation' : 'nothing overdue'}
-                detailTone={d.past_due ? 'bad' : 'ok'}
-                hint="Show the orders that are already late"
-                pressed={board === 'late'}
-                onClick={() => pick('late')}
-              />
-              <Kpi
-                title="Due within 4h"
-                icon="clock"
-                value={d.due_within_4h}
-                tone={d.due_within_4h ? 'warn' : undefined}
-                detail={d.at_risk ? `${d.at_risk} at risk of missing their promise` : 'act now to stay on time'}
-                detailTone="warn"
-                hint="Show the orders with less than four hours left"
-                pressed={board === 'soon'}
-                onClick={() => pick('soon')}
-              />
-              <Kpi
-                title="Waiting"
-                icon="pause"
-                value={waiting}
-                detail={waiting ? `${waitingSummary(orders, (c) => statusName(c, statuses))}${longest}` : 'nothing waiting'}
-                hint="Show what is waiting on someone, by status"
-                pressed={board === 'waiting'}
-                onClick={() => pick('waiting')}
-              />
-              <Kpi
-                title="Open orders"
-                icon="list"
-                value={d.open_orders}
-                detail={`${d.throughput.received_today} received today`}
-                hint="Show everything still moving"
-                pressed={board === 'open'}
-                onClick={() => pick('open')}
-              />
-              <Kpi
-                title="On time · 30d"
-                icon="check"
-                value={pctText(ot?.pct ?? null)}
-                tone={ot?.meets === false ? 'warn' : undefined}
-                detail={ot?.pct === null ? `nothing delivered yet · target ${ot.target}%` : `target ${ot?.target}% · ${ot?.late} late of ${ot?.total}`}
-                detailTone={ot?.meets === false ? 'warn' : 'ok'}
-                hint="Delivered inside the promise over the last thirty days"
-              />
-            </Kpis>
-          ) : undefined
-        }
-      />
-
-      {unread || !d ? (
-        <Banner tone="danger" title="The dashboard could not be read from the server">
-          Reload to try again. The figures below are left out rather than guessed.
-        </Banner>
-      ) : d.money && book.caps.priced ? (
-        <Kpis>
-          <Kpi title="Open value" value={usd(d.money.open_value)} detail="fees on orders still open" />
-          <Kpi title="Delivered this week" value={usd(d.money.delivered_week_value)} detail="fees on orders sent since Monday" />
+      {head}
+      <Needs needs={needs} />
+      <div className="mt-6">
+        <Kpis label="Today">
+          <Kpi title="Open orders" value={d.open_orders} detail={`${d.throughput.received_today} came in today`} hint="Open Orders" onClick={() => navigate({ to: '/orders' })} />
+          <Kpi
+            title="Due in 4 hours"
+            value={d.due_within_4h}
+            detail={d.at_risk ? `${d.at_risk} at risk of missing their promise` : undefined}
+            hint="Open the orders due soon"
+            onClick={() => navigate({ to: '/orders', search: { pill: 'due-soon' } })}
+          />
+          <Kpi
+            title="Sent today"
+            value={d.throughput.delivered_today}
+            detail={`${d.throughput.delivered_week} this week`}
+            hint="Open the delivered orders"
+            onClick={() => navigate({ to: '/orders', search: { pill: 'delivered' } })}
+          />
+          <Kpi
+            title="On time, last 30 days"
+            value={pctText(ot.pct)}
+            tone={ot.meets === false ? 'warn' : undefined}
+            detail={`The target is ${ot.target}%`}
+            hint="Open Reports › Turnaround"
+            onClick={() => navigate({ to: '/reports', search: { tab: 'Turnaround' } })}
+          />
         </Kpis>
-      ) : null}
-
-      <DashboardBoard
-        orders={orders}
-        board={board}
-        counts={counts}
-        chosen={chosen}
-        onToggle={(code) => setChosen((c) => (c.includes(code) ? c.filter((x) => x !== code) : [...c, code]))}
-        onClear={() => setChosen([])}
-      />
-      <Note top={8}>
-        Tiles from the server; rows from the orders loaded here, so they can differ.
-      </Note>
-
-      {d ? (
-        <>
-          <SectionHead>Today</SectionHead>
-          <Kpis>
-            <Kpi title="Received" value={d.throughput.received_today} detail={`${d.throughput.received_week} this week`} />
-            <Kpi title="Delivered" value={d.throughput.delivered_today} valueTone="ok" detail={`${d.throughput.delivered_week} this week`} />
-          </Kpis>
-
-          <SectionHead>Where the work is</SectionHead>
-          <Card>
-            <CardHead title="Open orders by department" />
-            <List>
-              {d.department_load.map((x) => (
-                <ListItem
-                  key={x.department_id}
-                  title={stageName(x.code)}
-                  detail={loadText(x.open_orders, x.people)}
-                  right={<span className={`font-mono tabular-nums ${x.people === 0 && x.open_orders > 0 ? 'text-danger-text' : ''}`}>{x.open_orders}</span>}
-                />
-              ))}
-            </List>
-          </Card>
-
+      </div>
+      <WorkCards stages={stages} waiting={waitingNote(waiting, orders, (c) => statusName(c, statuses))} load={load} />
+      {priced && (d.money || d.top_clients.length) ? (
+        <Money>
+          {d.money ? (
+            <Kpis label="Money">
+              <Kpi title="Open value" value={usd(d.money.open_value)} detail="fees on orders still open" />
+              <Kpi title="Delivered this week" value={usd(d.money.delivered_week_value)} detail="fees on orders sent since Monday" />
+            </Kpis>
+          ) : null}
           {d.top_clients.length ? (
             <>
               <SectionHead>Busiest clients · 30 days</SectionHead>
               <Card>
-                <List>
+                <List bare>
                   {d.top_clients.map((c) => (
                     <ListItem
                       key={c.client_id}
                       title={c.name}
                       detail={`${c.code} · ${c.orders} order${c.orders === 1 ? '' : 's'}`}
-                      right={c.revenue !== null && book.caps.priced ? <span className="font-mono tabular-nums">{usd(c.revenue)}</span> : null}
+                      right={c.revenue !== null ? <span className="font-mono tabular-nums">{usd(c.revenue)}</span> : null}
                     />
                   ))}
                 </List>
               </Card>
             </>
           ) : null}
-        </>
+        </Money>
       ) : null}
-
-      <Note top={12}>
-        Server figures, counted in India time. Seed-only panels are hidden while connected.
-      </Note>
     </>
   )
 }

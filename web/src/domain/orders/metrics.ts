@@ -1,5 +1,4 @@
 import { ONTIMETARGET } from '@/data/budget'
-import { ASSIGN_STAGES } from '@/data/org'
 import type { Delivery } from '@/data/deliveries'
 import { now } from '@/shared/lib/clock'
 import { iso } from '@/shared/lib/format'
@@ -27,22 +26,6 @@ export function onTime30(deliveries: Delivery[]): OnTime {
   }
 }
 
-export function whereTheTimeWent(late: Delivery[]): [stage: string, count: number][] {
-  const by: Record<string, number> = {}
-  for (const d of late) {
-    let worst: string | null = null
-    let most = 0
-    for (const s of ASSIGN_STAGES) {
-      const h = d.st[s] ?? 0
-      if (h > most) {
-        most = h
-        worst = s
-      }
-    }
-    if (worst) by[worst] = (by[worst] ?? 0) + 1
-  }
-  return Object.entries(by).sort((a, b) => b[1] - a[1])
-}
 
 const CAPACITY_AMBER = 90
 const CAPACITY_RED = 100

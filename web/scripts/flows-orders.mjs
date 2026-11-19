@@ -77,7 +77,7 @@ const pick = async (page, label, option) => {
 }
 const kpi = async (page, title) => {
   const t = await text(page)
-  const m = t.match(new RegExp(`${title}\\n([\\d,]+)`))
+  const m = t.match(title === 'Received' ? /([\d,]+) came in today/ : new RegExp(`${title}\\n([\\d,]+)`))
   return m ? Number(m[1].replace(/,/g, '')) : NaN
 }
 const exceptions = async (page) => {
@@ -167,7 +167,7 @@ await desk.keyboard.press('Escape')
 console.log('intake and placement')
 await go(desk, '/dash')
 const received = await kpi(desk, 'Received')
-const delivered = await kpi(desk, 'Delivered')
+const delivered = await kpi(desk, 'Sent today')
 const before = await exceptions(desk)
 const deliveredOf = async () => {
   await go(desk, '/reports?tab=Turnaround')
@@ -196,7 +196,7 @@ await assignRest(desk, 'Due today, everyone else is full')
 await expect('Assign all places every stage', async () => (await toasts(desk)).includes('stages assigned'))
 await expect('and the exception count falls back', async () => (await exceptions(desk)) <= before + 4)
 await go(desk, '/dash')
-await expect('the dashboard counts the two new orders as received', async () => (await kpi(desk, 'Received')) === received + 2)
+await expect('Overview counts the two new orders as received', async () => (await kpi(desk, 'Received')) === received + 2)
 
 const on = await holders(desk, id)
 console.log('stage owners', JSON.stringify(on))
@@ -246,7 +246,7 @@ await expect('the order is sent', async () => (await toasts(desk)).includes('Sen
 console.log('downstream')
 await as(desk, ADMIN)
 await go(desk, '/dash')
-await expect('the dashboard counts it delivered', async () => (await kpi(desk, 'Delivered')) === delivered + 1)
+await expect('Overview counts it delivered', async () => (await kpi(desk, 'Sent today')) === delivered + 1)
 await expect('and shows what is ready to bill', async () => (await text(desk)).includes('Ready to bill'))
 await expect('Reports › Turnaround counts the delivery', async () => (await deliveredOf()) === turnaround + 1)
 await go(desk, `/orders/${id}?tab=History`)
