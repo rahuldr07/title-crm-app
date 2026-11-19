@@ -68,10 +68,11 @@ try {
 
   console.log('a stage rename shows on orders')
   await go(admin, '/settings/workflow')
-  await admin.getByRole('radio', { name: 'Naming' }).or(admin.getByRole('button', { name: 'Naming' })).first().click()
-  const box = admin.getByRole('textbox').first()
+  const box = admin.getByRole('textbox', { name: 'Display name for Title search' })
   await box.fill('Abstract search')
   await box.press('Tab')
+  await admin.getByRole('button', { name: 'Save changes' }).click()
+  await admin.getByRole('button', { name: 'Save changes' }).waitFor({ state: 'detached' })
   await go(admin, '/orders?q=MGR')
   check(/Abstract search/.test(await main(admin)), 'orders print the renamed stage')
 
@@ -116,7 +117,7 @@ try {
   console.log('the lead is refused, staff see only their own alerts')
   const lead = await signIn(await context(), LEAD)
   await go(lead, '/settings/roles')
-  check(/can’t open this screen/i.test(await main(lead)), 'a lead cannot open Roles')
+  check(/you can’t open roles and access/i.test(await main(lead)), 'a lead cannot open Roles')
   const staff = await signIn(await context(), STAFF)
   const bell = staff.getByRole('button', { name: /^Notifications/ })
   await bell.click()
@@ -132,9 +133,9 @@ try {
     check(!(await wide(phone)), `${p} does not scroll sideways at 390`)
   }
 } catch (e) {
-  failures.push(`run failed: ${e.message.split('\n')[0]}`)
+  failures.push(`run failed: ${e.message.split('\n').slice(0, 3).join(' ')}`)
 } finally {
   await browser.close()
 }
-console.log(failures.length ? `\n${failures.length} failure(s)` : '\nall setup flows pass')
+console.log(failures.length ? `\n${failures.length} failure(s):\n  ` + failures.join('\n  ') : '\nall setup flows pass')
 process.exit(failures.length ? 1 : 0)

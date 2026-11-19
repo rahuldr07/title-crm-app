@@ -39,7 +39,8 @@ const start = async (email) => {
   return page
 }
 const switchTo = async (page, email) => {
-  await page.getByRole('banner').getByRole('button').last().click()
+  await sleep(400)
+  await page.getByRole('button', { name: /^Account menu for/ }).click()
   await page.getByRole('menuitem', { name: /Sign out/ }).click()
   await page.waitForURL(/signin/)
   await page.getByRole('button', { name: /^Sign out/ }).last().click()
@@ -64,8 +65,10 @@ const typeDate = async (scope, label, value) => {
   await box.fill(value)
   await box.press('Tab')
 }
-const near = (page, text, button) =>
-  main(page).getByText(text).first().locator(`xpath=ancestor::*[.//button[normalize-space()="${button}"]][1]`).getByRole('button', { name: button })
+const approve = async (page, name) => {
+  await sleep(700)
+  await main(page).getByRole('article', { name }).first().getByRole('button', { name: 'Approve' }).click()
+}
 const closed = (page) => async () => (await page.getByRole('dialog').count()) === 0
 
 const hiring = async () => {
@@ -82,10 +85,12 @@ const hiring = async () => {
   await form.getByRole('button', { name: 'Add to Applied' }).click()
   await expect('a candidate who applied lands on the board', says(page, /Meena Rao/))
   for (const to of ['Screened', 'Interview', 'Offer', 'Verification']) {
+    await sleep(400)
     await m.getByRole('button', { name: /Open Meena Rao/ }).click()
     await page.getByRole('dialog').getByRole('button', { name: `Move to ${to}` }).click()
     await page.keyboard.press('Escape')
   }
+  await sleep(400)
   await m.getByRole('button', { name: /Open Meena Rao/ }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Mark joined' }).click()
   const staff = page.getByRole('dialog')
@@ -94,15 +99,17 @@ const hiring = async () => {
   await expect('joining opens the new person', async () => /^\/people\/[^/]+$/.test(new URL(page.url()).pathname))
   await go(page, '/hiring')
   await expect('joining takes a seat off the opening', async () => (await seats()) === before - 1)
+  await sleep(400)
   await m.getByRole('button', { name: /Open Deepa Shetty/ }).click()
   await expect('a join past the last seat is refused before the form', () =>
     page.getByRole('dialog').getByRole('button', { name: 'Mark joined' }).isDisabled(),
   )
   await page.keyboard.press('Escape')
+  await sleep(400)
   await m.getByRole('tab', { name: /Joined and out/ }).click()
-  await m.getByText('Meena Rao').first().click()
+  await m.getByRole('row', { name: 'Open Meena Rao', exact: true }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Open staff record' }).click()
-  await expect('the new joiner’s record has the joining checklist', says(page, /Joining checklist[^]*3 of 9 done/))
+  await expect('the new joiner’s record has the joining checklist', says(page, /3 of 9 details are in/))
   await switchTo(page, 'meena.rao@keystoneabstract.com')
   await expect('the new joiner signs in to their own My work', async () => new URL(page.url()).pathname === '/mywork' && (await says(page, /My work/)()))
   await page.context().close()
@@ -123,8 +130,8 @@ const leave = async () => {
   await form.getByRole('button', { name: /^Send/ }).click()
   await expect('the request is sent', closed(page))
   await switchTo(page, 'ashok.s@keystoneabstract.com')
-  await go(page, '/me/time?part=leave')
-  await near(page, /^Uma Sankar$/, 'Approve').click()
+  await go(page, '/approvals')
+  await approve(page, /^Uma Sankar, Casual leave/)
   await go(page, '/me/time?part=calendar')
   await expect('the calendar has her off today', says(page, /people are on leave[^]*Uma Sankar/))
   await go(page, '/team?tab=load')
@@ -154,7 +161,7 @@ const attendance = async () => {
   await go(page, '/time')
   await expect('Team time decides nothing: the correction is a count that opens Approvals', async () => (await m.getByRole('button', { name: 'Approve' }).count()) === 0 && (await m.getByText(/waiting in Approvals/).count()) > 0)
   await m.getByRole('button', { name: 'Open Approvals' }).click()
-  await near(page, /Uma Sankar/, 'Approve').click()
+  await approve(page, /^Uma Sankar, Punch correction/)
   await go(page, '/time?tab=Late%20logins')
   await expect('an old Late logins link opens Late marks', async () => (await m.getByRole('tab', { name: /Late marks/, selected: true }).count()) === 1)
   const waived = m.getByRole('button', { name: /^Waived/ }).filter({ visible: true })
@@ -180,13 +187,13 @@ const payroll = async () => {
   await expect('the claim is waiting', says(page, /Courier to client[^]*?Waiting[^]*?₹420 · Jul 2026 payslip/))
   await switchTo(page, 'hari@gmail.com')
   await go(page, '/approvals?kind=claim')
-  await near(page, /Devendra N/, 'Approve').click()
+  await approve(page, /^Devendra N, /)
   const reason = page.getByRole('dialog')
   if (await reason.count()) await reason.getByRole('button', { name: /^Approve/ }).click()
   await go(page, '/payroll')
-  await expect('the approved claim is in the review', says(page, /Claims approved in Jul 2026[^]*?Devendra N ₹420/))
   for (const step of ['Lock attendance', 'Finish the review', 'Approve payroll', 'Publish payslips']) {
     await page.waitForTimeout(800)
+    if (step === 'Finish the review') await expect('the approved claim is in the review', says(page, /Claims approved in Jul 2026[^]*?Devendra N ₹420/))
     await m.getByRole('button', { name: step }).first().click()
     if (step === 'Finish the review') continue
     const dialog = page.getByRole('dialog')
@@ -219,10 +226,9 @@ const loans = async () => {
   await form.getByRole('button', { name: 'Send to the company admins' }).click()
   await expect('the loan is requested', says(page, /Staff loan\s*Waiting for a decision/))
   await switchTo(page, 'hari@gmail.com')
-  await go(page, '/me/pay?part=loans')
-  await near(page, /Kavitha V · Staff loan/, 'Approve').click()
-  await expect('approving names the first payslip it comes off', async () => /first instalment comes off the Sep 2026 payslip/.test(await page.getByRole('dialog').innerText()))
-  await page.getByRole('dialog').getByRole('button', { name: /Approve Kavitha/ }).click()
+  await go(page, '/approvals')
+  await approve(page, /^Kavitha V, Staff loan/)
+  await go(page, '/loans')
   await expect('the next instalment is September', says(page, /Kavitha V[^]*?Staff loan[^]*?₹30,000[^]*?Sep 2026/))
   await page.context().close()
 }

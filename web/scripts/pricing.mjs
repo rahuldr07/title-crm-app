@@ -140,8 +140,8 @@ try {
   await admin.waitForSelector('main', { timeout: 15_000 })
   await admin.waitForTimeout(300)
   const payroll = await admin.locator('main').innerText()
-  if (!payroll.includes('see pricing and invoices'))
-    problems.push(`/settings/pay did not say it needs “pricing”, so the role change did not take`)
+  if (!payroll.includes('You can’t open Pay settings'))
+    problems.push(`/settings/pay did not refuse Pay settings, so the role change did not take`)
 } catch (e) {
   problems.push(`run failed :: ${e.message.split('\n')[0]}`)
 } finally {

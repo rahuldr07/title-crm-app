@@ -52,7 +52,7 @@ const signIn = async (email) => {
 
 const open = async (page, path) => {
   await page.goto(BASE + path, { waitUntil: 'domcontentloaded', timeout: 15_000 })
-  await page.getByRole('main').waitFor({ timeout: 10_000 })
+  await page.locator('main').waitFor({ timeout: 10_000 })
 }
 const text = async (page) => (await page.getByRole('main').innerText()).toLowerCase()
 const says = (page, pattern) => async () => pattern.test(await text(page))
@@ -89,6 +89,7 @@ const staff = async () => {
   await expect('the swap is sent', async () => (await page.getByRole('dialog').count()) === 0)
 
   await open(page, '/mywork')
+  await sleep(700)
   await page.getByRole('main').getByRole('button', { name: 'Open the order' }).click()
   await expect('the card opens the order being worked', async () => /^\/orders\/[^/]+$/.test(new URL(page.url()).pathname))
   await page.locator('#work').waitFor({ timeout: 10_000 })
@@ -347,6 +348,7 @@ const admin = async () => {
   await expect('sending without a billing email is refused, with the fix', async () => /ntc has no billing email — add one on the client first/i.test(await sending.innerText()))
   await sending.getByRole('button', { name: 'Open NTC' }).click()
   await expect('which opens the client', async () => new URL(page.url()).pathname === '/clients/NTC')
+  await sleep(400)
   await page.getByRole('main').getByRole('button', { name: 'Edit', exact: true }).first().click()
   await page.getByRole('main').getByRole('textbox', { name: 'Email' }).fill('billing@ntc.example')
   await page.getByRole('main').getByRole('button', { name: 'Save changes' }).click()
@@ -385,6 +387,7 @@ const admin = async () => {
   await details.getByRole('spinbutton', { name: 'Deal value (USD)' }).fill('12000')
   await details.getByRole('button', { name: 'Save changes' }).click()
   await expect('the deal value is kept on the lead', says(page, /deal value\s+\$12,000/))
+  await sleep(400)
   await page.getByRole('main').getByRole('button', { name: 'Make a client' }).click()
   const convert = page.getByRole('dialog', { name: 'Make Vanderbilt American Title a client' })
   await expect('the client form starts from the lead', async () =>
@@ -395,6 +398,7 @@ const admin = async () => {
   await convert.getByRole('textbox', { name: 'Client code' }).fill('VAT')
   await convert.getByRole('button', { name: 'Add client' }).click()
   await expect('the client is created and the dialog closes', async () => (await convert.count()) === 0)
+  await sleep(400)
   await page.getByRole('main').getByRole('button', { name: 'Open the client page' }).click()
   await expect('the banner opens the new client', async () => decodeURIComponent(new URL(page.url()).pathname) === '/clients/Vanderbilt American Title')
   await expect('which carries the deal value', says(page, /deal value\s+\$12,000/))
@@ -413,7 +417,7 @@ const admin = async () => {
   await expect('the recruit joins and the dialog closes', async () => (await join.count()) === 0)
   await expect('joining opens the new person', async () => /^\/people\/[^/]+$/.test(new URL(page.url()).pathname))
   await open(page, '/hiring?tab=Joined%20and%20out')
-  await page.getByRole('tabpanel').getByRole('button', { name: /Anitha Shetty/ }).click()
+  await page.getByRole('tabpanel').getByRole('row', { name: 'Open Anitha Shetty', exact: true }).click()
   await page.getByRole('dialog', { name: 'Anitha Shetty' }).getByRole('button', { name: 'Open staff record' }).click()
   await expect('the record opens the new staff record', async () => /^\/people\/[^/]+$/.test(new URL(page.url()).pathname))
   await expect('under the recruit’s name', async () => (await page.getByRole('heading', { level: 1 }).innerText()) === 'Anitha Shetty')
@@ -422,18 +426,18 @@ const admin = async () => {
   await open(page, '/leads/new')
   const add = page.getByRole('dialog').getByRole('button', { name: 'Add prospect' })
   await add.click()
-  await expect('an empty save is refused, with a reason', says(page, /a company name is required/))
+  await expect('an empty save is refused, with a reason', async () => /a company name is required/.test((await page.getByRole('dialog').innerText()).toLowerCase()))
   report(await page.getByRole('dialog').isVisible(), 'and stays on the form')
 
   await page.getByRole('textbox', { name: 'Company', exact: true }).fill('Testworth Title Co')
   await page.getByRole('textbox', { name: 'Main contact', exact: true }).fill('Jo Tester')
   await page.getByRole('textbox', { name: 'Their email', exact: true }).fill('not-an-email')
   await add.click()
-  await expect('a malformed email is caught', says(page, /does not look right/))
+  await expect('a malformed email is caught', async () => /does not look right/.test((await page.getByRole('dialog').innerText()).toLowerCase()))
 
   await page.getByRole('textbox', { name: 'Their email', exact: true }).fill('jo@testworth.com')
   await add.click()
-  await expect('a lead cannot be saved without a first note', says(page, /write a first note/))
+  await expect('a lead cannot be saved without a first note', async () => /write a first note/.test((await page.getByRole('dialog').innerText()).toLowerCase()))
 
   await page.getByRole('textbox', { name: 'What you know so far' }).fill('Spoke to Jo, quoted standard turnaround.')
   await add.click()

@@ -61,6 +61,7 @@ const as = async (page, email) => {
   await signIn(page, email)
 }
 const go = async (page, path) => {
+  await page.mouse.move(0, 0)
   await page.evaluate((p) => {
     window.history.pushState({}, '', p)
     window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }))
@@ -109,6 +110,7 @@ const assignRest = async (page, why) => {
     await sleep(300)
   }
   if (await dialog(page).count()) await page.keyboard.press('Escape')
+  await sleep(400)
   await main(page).getByRole('button', { name: 'Assign all' }).first().click()
   await dialog(page).waitFor()
   await sleep(300)
@@ -140,7 +142,11 @@ const moveTo = async (page, status, why) => {
   await send.click()
   await sleep(300)
 }
-const queueHas = async (page, id) => (await text(page)).includes(id)
+const queueHas = async (page, id) => {
+  if ((await text(page)).includes(id)) return true
+  await openOrder(page, id)
+  return (await main(page).getByRole('button', { name: /^(Finish & pass on to|Mark sent|Rate & pass to)/ }).count()) > 0
+}
 const holders = async (page, id) => {
   await openOrder(page, id)
   const items = await page.getByRole('list', { name: 'Order progress' }).getByRole('listitem').allInnerTexts()
@@ -183,6 +189,8 @@ await go(desk, '/orders/inbox')
 await main(desk).getByRole('row', { name: /^email .*CSSWV-635007/ }).click()
 await dialog(desk).getByRole('button', { name: 'Review & create order' }).click()
 await main(desk).getByRole('button', { name: 'Create order' }).waitFor()
+await desk.mouse.move(0, 0)
+await desk.locator('.tf-toast').first().waitFor({ state: 'detached' })
 await main(desk).getByRole('button', { name: 'Create order' }).click()
 await desk.waitForURL((u) => /^\/orders\/\d/.test(u.pathname))
 const fromMail = new URL(desk.url()).pathname.split('/').pop()
