@@ -36,16 +36,16 @@ export function MoneyGlance() {
           value={money(g.unbilledAmt)}
           valueSize={FIT}
           detail={`${g.unbilled.toLocaleString()} order${g.unbilled === 1 ? '' : 's'} sent and not yet invoiced · ${g.clientsToBill} client${g.clientsToBill === 1 ? '' : 's'}`}
-          hint="Open Billing › To bill"
-          onClick={() => navigate({ to: '/billing', search: { tab: 'To bill' } })}
+          hint="Open Billing › Unbilled orders"
+          onClick={() => navigate({ to: '/billing', search: { view: 'unbilled' } })}
         />
         <Kpi
           title="Billed, not yet paid"
           value={money(g.outstanding)}
           valueSize={FIT}
           detail="across every open invoice"
-          hint="Open Billing › Ageing"
-          onClick={() => navigate({ to: '/billing', search: { tab: 'Ageing' } })}
+          hint="Open Billing › Who owes what"
+          onClick={() => navigate({ to: '/billing', search: { view: 'owed' } })}
         />
         <Kpi
           title="Past the client’s terms"
@@ -53,8 +53,8 @@ export function MoneyGlance() {
           valueSize={FIT}
           {...(g.overdue ? { tone: 'warn' as const } : {})}
           detail={`${g.overdueInvoices} invoice${g.overdueInvoices === 1 ? '' : 's'}`}
-          hint="Open Billing › Ageing"
-          onClick={() => navigate({ to: '/billing', search: { tab: 'Ageing' } })}
+          hint="Open Billing › Who owes what"
+          onClick={() => navigate({ to: '/billing', search: { view: 'owed' } })}
         />
       </Kpis>
     </Money>
