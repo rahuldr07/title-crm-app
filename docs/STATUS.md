@@ -21,9 +21,8 @@ is live.
   the remaining screens onto the backend (D1–D5) are not started. Per-task status: `TASKS.md`.
 - Front end, UI redesign (branch `ui-redesign`): steps 1 (the foundations), 2 (the kit and
   shared components), 3 (the shell and navigation), 4 (the staff and QC screens), 5 (the lead
-  screens) and 6 (business, people and settings) are done, except the `knip` sweep, which waits
-  for the final phase. Step 7 is next: rewrite the tests to what the product needs, one full pass
-  of every gate and script, and the whole-branch review. Spec
+  screens), 6 (business, people and settings) and 7 (the final phase) are done. The branch waits for
+  the owner's review and merge; nothing is pushed. Spec
   `docs/superpowers/specs/2026-11-18-ui-redesign-design.md`; the step plans are in
   `.superpowers/archive/plans/ui-redesign-*.md` and the rulings made along the way in
   `.superpowers/sdd/ui-redesign-{4-staff,5-lead,6-business}/progress.md`.
@@ -36,6 +35,27 @@ is live.
   first lever if it must shrink is `classic.css`, the report's frozen copy of the kit (about 7 KB).
 
 ## Recent work (local commits, not pushed)
+
+- 19 Nov (ui-redesign): redesign step 7, the final phase.
+  - `knip` is clean (f4ad69b).
+  - The tests were rewritten to what the product needs: 177 files and 1,365 tests (75 failing) became
+    148 files and 1,284 tests, all passing. Repo guards were added: the Commitment report kept out,
+    old names, every shared piece on the gallery, contrast in all seven themes, and class names
+    that have a rule.
+  - Every browser gate was run in all seven themes at 1440 and 420 px: smoke (axe), journeys (now
+    with the appearance walk), check:pricing, flows orders, billing, hr and setup, look:guard 18 of
+    18, and budget.
+  - The whole-branch review was split three ways, into the shared kit and data, HR and auth, and
+    production and business. It found 41 issues: none Critical and 5 Important. Among the Important
+    ones were a list link that left the app, People never showing "On a break", Sent today
+    counting by arrival, the week chart keyed off UTC, and the server's My pay leaving out overtime
+    and unpaid days.
+  - One fix round and a scoped re-review followed (9/10). Its three minor regressions were fixed.
+    The two items queued by step 7 also landed: a closed Settings section names the permission it
+    needs, and the loan approval card names its first payslip.
+  - Reports and rulings are in `.superpowers/sdd/final-*.md` and `final-carry.md`.
+  - Not run here: the server data path walks in `final-carry.md`, because they need a database
+    this checkout must not use.
 
 - 19 Nov (ui-redesign): redesign step 6, business, people and settings (plan
   `ui-redesign-6-business.md`, commits dbef4a0 to 4e3d597). Built on both data paths unless noted.
