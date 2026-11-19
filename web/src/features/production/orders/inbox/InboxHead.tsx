@@ -1,6 +1,7 @@
 import { useMemo, type ReactNode } from 'react'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { ordersFor, useOrders } from '@/domain/orders/orders'
+import { useOrderBook } from '@/domain/orders/orderBook'
 import { matchesFilters, matchesPill, orderViewer, pillsFor } from '@/domain/orders/ordersFilter'
 import { useGo } from '@/shared/hooks/useGo'
 import { now } from '@/shared/lib/clock'
@@ -12,7 +13,8 @@ import { OrdersHead, SAVED } from '@/features/production/orders/OrdersHead'
 import { filtersOf, lastOrdersView } from '@/features/production/orders/ordersView'
 
 export function InboxHead({ count, sub, more }: { count: number; sub: ReactNode; more?: RowAction[] }) {
-  const { me } = useSession()
+  const { me, can } = useSession()
+  const book = useOrderBook()
   const navigate = useGo()
   useTablePrefs()
   const orders = useOrders()
@@ -35,7 +37,7 @@ export function InboxHead({ count, sub, more }: { count: number; sub: ReactNode;
       }}
       sub={sub}
       inbox={count}
-      actions={<Btn onClick={() => navigate({ to: '/orders/new' })}>＋ New order</Btn>}
+      actions={can('all') && (!book.server || book.caps.create) ? <Btn onClick={() => navigate({ to: '/orders/new' })}>＋ New order</Btn> : undefined}
       {...(more ? { more } : {})}
     />
   )

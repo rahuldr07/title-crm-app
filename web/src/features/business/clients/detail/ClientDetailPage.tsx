@@ -28,6 +28,7 @@ import { clientFigures } from '@/domain/invoices/billing'
 import { ordersFor, useOrders } from '@/domain/orders/orders'
 import { statusName } from '@/domain/company/statuses'
 import { useSession } from '@/domain/auth/SessionProvider'
+import { useOrderBook } from '@/domain/orders/orderBook'
 import { bookRefusal, useBook } from '@/domain/clients/clientBook'
 import { useBookWrites } from '@/domain/clients/useBookServer'
 import { PER_ORDER } from '@/domain/clients/clients.map'
@@ -51,6 +52,7 @@ function ClientDetail() {
   const clients = useClients()
   const { payments } = useInvoiceStore()
   const { server, caps } = useBook()
+  const orderBook = useOrderBook()
   const writes = useBookWrites()
   const prefixes = usePrefixes()
   const orders = ordersFor(me, useOrders()).filter((o) => o.cl === clientCode)
@@ -193,7 +195,7 @@ function ClientDetail() {
         }
         more={[
           ...(statement ? [{ label: 'Email the statement', onSelect: () => window.location.assign(statement) }] : []),
-          { label: 'New order', onSelect: () => go({ to: '/orders/new' }) },
+          ...(can('all') && (!orderBook.server || orderBook.caps.create) ? [{ label: 'New order', onSelect: () => go({ to: '/orders/new' }) }] : []),
           {
             label: 'Export orders as CSV',
             onSelect: () => {
