@@ -70,7 +70,8 @@ function ClientDetail() {
   const fig = server ? null : clientFigures(c, seed)
   const mine = owedFirst(seed.filter((x) => x.cl === c.n), [c])
   const month = monthOf(orders, today)
-  const issued = pricing && fig?.unbilled ? draftFor(c, seed).issued : null
+  const draft = pricing && fig?.unbilled ? draftFor(c, seed) : null
+  const issued = draft?.issued ?? null
   const draftMonth = issued ? monthLabel(issued) : null
   const active = c.active !== false
   const productOf = (code: string) => PRODUCTS.find((p) => p.id === code)?.n ?? code
@@ -186,6 +187,8 @@ function ClientDetail() {
         actions={
           draftMonth ? (
             <Btn onClick={() => go({ to: '/billing/$invoiceId', params: { invoiceId: 'draft' }, search: { client: c.n, m: draftMonth } })}>Draft {draftMonth} invoice</Btn>
+          ) : draft?.why ? (
+            <p className="tf-muted m-0 max-w-xs text-sm">{draft.why}</p>
           ) : undefined
         }
         more={[

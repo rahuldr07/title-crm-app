@@ -1,5 +1,5 @@
 import { Fault } from '@/shared/ui/Fault'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useParams } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
 import { Banner } from '@/shared/ui/Banner'
@@ -213,6 +213,7 @@ export function ServerLeadDetail() {
   const clients = useClients()
   const { openModal, closeModal, toast } = useUi()
   const ask = useConfirm()
+  const winning = useRef(false)
   const q = useLeadDetail(leadId)
   const writes = useLeadWrites()
   const lead = q.data
@@ -265,7 +266,9 @@ export function ServerLeadDetail() {
         note: (kind, text) => said(writes.note(lead.id, kind as ActivityKind, text), 'Added to activity'),
         stage: (to) => said(writes.change(lead.id, { status: to as (typeof OPEN_STATUSES)[number] }), `Stage saved: ${STATUS_LABEL[to as LeadStatus][0]}`),
         flag: (on) => said(writes.change(lead.id, { flagged: on }), on ? 'Flagged for follow-up' : 'Flag cleared'),
-        win: () =>
+        win: () => {
+          if (winning.current) return
+          winning.current = true
           openModal({
             title: `Make ${name} a client`,
             body: (
@@ -277,7 +280,11 @@ export function ServerLeadDetail() {
                 }}
               />
             ),
-          }),
+            onClose: () => {
+              winning.current = false
+            },
+          })
+        },
         lose: () => ask(loseSpec(name, async (why) => (await writes.lose(lead.id, why)).error, (why) => toast({ title: `${name} marked lost`, rec: name, text: why }))),
       }}
     />

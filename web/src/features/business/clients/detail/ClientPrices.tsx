@@ -33,7 +33,7 @@ export function ClientPrices({ client: c }: { client: Client }) {
     })
   }
   return (
-    <section aria-labelledby="cl-prices">
+    <section aria-labelledby="cl-prices" className="min-w-0">
       <SectionHead id="cl-prices">What {c.n} pays per order</SectionHead>
       <Note margin="0 0 12px">
         {own ? `${own} at an agreed price. ` : ''}New orders take a new price; orders already in keep theirs. Rush and priority add their surcharge on top.
