@@ -1,0 +1,77 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import type { ApprovalRow } from '@/domain/approvals/approvals'
+import { DecideButtons } from '@/shared/ui/DecideButtons'
+import { ApprovalCard } from '@/shared/ui/RequestCard'
+import { KIND_NOUN, nextFocus } from './approvalsView'
+
+export type Outcome = 'approved' | 'declined'
+
+export function ApprovalList({
+  rows,
+  busy,
+  server,
+  empty,
+  onDecided,
+  onRefused,
+}: {
+  rows: readonly ApprovalRow[]
+  busy: boolean
+  server: boolean
+  empty: ReactNode
+  onDecided: (row: ApprovalRow, outcome: Outcome, note?: string) => void
+  onRefused: (fault: string) => void
+}) {
+  const box = useRef<HTMLDivElement>(null)
+  const left = useRef<{ id: string; index: number } | null>(null)
+  const [, wake] = useState(0)
+  useEffect(() => {
+    const was = left.current
+    if (!was || rows.some((r) => r.id === was.id)) return
+    left.current = null
+    const cards = box.current?.querySelectorAll<HTMLElement>(':scope > article') ?? []
+    const next = nextFocus(was.index, cards.length)
+    ;(next === null ? box.current : cards[next])?.focus()
+  })
+  return (
+    <div ref={box} tabIndex={-1} aria-label="Requests waiting" className="grid gap-3">
+      {rows.length
+        ? rows.map((row, index) => {
+            const sent: { outcome: Outcome; note?: string } = { outcome: 'approved' }
+            return (
+              <ApprovalCard
+                key={row.id}
+                who={row.who}
+                kind={row.label}
+                {...(row.flags.length ? { status: { kind: 'r' as const, label: row.flags.join(' · ') } } : {})}
+                fact={row.fact}
+                facts={row.facts}
+                {...(row.note ? { note: { from: row.who.split(' ')[0] ?? row.who, text: row.note } } : {})}
+                actions={
+                  <DecideButtons
+                    inline
+                    can
+                    why=""
+                    busy={busy}
+                    noun={KIND_NOUN[row.kind]}
+                    rec={row.who}
+                    {...(server ? {} : { ask: 'Reason (optional)' })}
+                    onSettled={(fault) => {
+                      if (fault) return onRefused(fault)
+                      left.current = { id: row.id, index }
+                      wake((n) => n + 1)
+                      onDecided(row, sent.outcome, sent.note)
+                    }}
+                    onDecide={(d, note) => {
+                      sent.outcome = d === 'approved' ? 'approved' : 'declined'
+                      if (note) sent.note = note
+                      return row.decide(sent.outcome, note)
+                    }}
+                  />
+                }
+              />
+            )
+          })
+        : empty}
+    </div>
+  )
+}

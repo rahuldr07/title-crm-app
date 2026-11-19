@@ -57,6 +57,7 @@ export function DecideButtons({
   noun,
   rec,
   inline,
+  ask: label = 'Reason (optional, the person sees it)',
   onSettled,
   onDecide,
 }: {
@@ -66,6 +67,7 @@ export function DecideButtons({
   noun: string
   rec: string
   inline?: boolean
+  ask?: string
   onSettled: (fault: string | null) => void
   onDecide: (decision: Outcome, note?: string) => Promise<string | null>
 }) {
@@ -88,7 +90,7 @@ export function DecideButtons({
     <Why
       focus={focus}
       title="Reason"
-      ask="Reason (optional, the person sees it)"
+      ask={label}
       onCancel={close}
       onSend={async (note) => {
         const e = await run('refused', note)
@@ -101,7 +103,12 @@ export function DecideButtons({
     setAsking(false)
     setBack((n) => n + 1)
   }
-  if (asking) return <div className="grid min-w-64 text-left">{ask(done, true)}</div>
+  if (asking)
+    return (
+      <div className="grid min-w-64 text-left" onKeyDown={(e) => (e.key === 'Escape' ? done() : undefined)}>
+        {ask(done, true)}
+      </div>
+    )
   return (
     <span ref={pair} className="flex gap-2">
       <Btn size="sm" busy={busy} onClick={() => void run('approved')}>

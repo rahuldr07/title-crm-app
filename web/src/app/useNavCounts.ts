@@ -1,3 +1,4 @@
+import { useApprovalCount } from '@/domain/approvals/approvalCount'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useExceptionCount, usePastDueCount } from '@/domain/orders/orderCounts'
 import { useBrokenLinks } from '@/domain/counties/links'
@@ -18,5 +19,6 @@ export function useNavCounts(): NavCounts {
   const exceptions = useExceptionCount()
   const seed = { overdue: usePastDueCount(), followUps: followUpCount(leads), brokenLinks: useBrokenLinks().length, exceptions: can('assign') ? exceptions : 0 }
   const others = useTeamOthers()
-  return { ...(reports.server ? navCountsFrom(reports.badges) : seed), team: teamCounts(others, wallNow()).look }
+  const approvals = useApprovalCount()
+  return { ...(reports.server ? navCountsFrom(reports.badges) : seed), team: teamCounts(others, wallNow()).look, approvals }
 }

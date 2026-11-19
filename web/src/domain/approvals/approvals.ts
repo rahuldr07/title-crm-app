@@ -1,0 +1,47 @@
+export type ApprovalKind = 'leave' | 'correction' | 'overtime' | 'swap' | 'compoff' | 'loan' | 'claim'
+
+export const KIND_LABEL: Record<ApprovalKind, string> = {
+  leave: 'Leave',
+  correction: 'Punch corrections',
+  overtime: 'Overtime',
+  swap: 'Shift swaps',
+  compoff: 'Comp-offs',
+  loan: 'Loans and advances',
+  claim: 'Claims',
+}
+
+export interface ApprovalRow {
+  id: string
+  kind: ApprovalKind
+  whoId: string
+  who: string
+  label: string
+  fact: string
+  facts: [string, string][]
+  note?: string
+  flags: string[]
+  clean: boolean
+  mine: boolean
+  decider?: string
+  decide: (decision: 'approved' | 'declined', note?: string) => Promise<string | null>
+}
+
+export interface Approvals {
+  waiting: ApprovalRow[]
+  mine: ApprovalRow[]
+}
+
+export type Found = Omit<ApprovalRow, 'mine' | 'decider'>
+
+const KINDS = Object.keys(KIND_LABEL)
+
+const inKindOrder = (rows: ApprovalRow[]): ApprovalRow[] =>
+  rows.map((r, i) => [r, i] as const).sort(([a, i], [b, j]) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) || i - j).map(([r]) => r)
+
+export function sorted(found: readonly (readonly [row: Found, place: 'waiting' | 'mine' | null])[], decider?: string): Approvals {
+  const of = (place: 'waiting' | 'mine') =>
+    inKindOrder(found.flatMap(([row, at]) => (at === place ? [{ ...row, mine: place === 'mine', ...(place === 'mine' && decider ? { decider } : {}) }] : [])))
+  return { waiting: of('waiting'), mine: of('mine') }
+}
+
+export const fact = (label: string, text: string | null | undefined | false): [string, string][] => (text ? [[label, text]] : [])

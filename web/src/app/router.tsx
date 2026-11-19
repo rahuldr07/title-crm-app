@@ -174,7 +174,12 @@ const routeTree = rootRoute.addChildren([
     validateSearch: texts('add'),
     component: page(() => import('@/features/configure/company/PeoplePage')),
   }),
-  screen('/approvals', () => import('@/features/hrms/approvals/ApprovalsPage')),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/approvals',
+    validateSearch: texts('kind'),
+    component: page(() => import('@/features/hrms/approvals/ApprovalsPage')),
+  }),
   screen('/roles/$roleId', () => import('@/features/configure/company/detail/RoleDetailPage')),
   screen('/platform', () => import('@/features/platform/PlatformPage')),
   screen('/security', () => import('@/features/auth/security/SecurityPage')),
