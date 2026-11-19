@@ -3,7 +3,8 @@ import { statusColour, statusName, useStatuses } from '@/domain/company/statuses
 import type { StageCount } from '@/domain/orders/stageCounts'
 import { cn } from '@/shared/lib/cn'
 import { hueOf } from '@/shared/lib/hue'
-import { Btn, LinkButton } from './Button'
+import { Btn, IconButton, LinkButton } from './Button'
+import { Button } from './primitives/button'
 import { Input } from './Controls'
 import {
   DropdownMenu,
@@ -33,12 +34,12 @@ export function ViewMenu({ columns }: { columns: ColumnChoice[] }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <LinkButton label="View: columns" className="gap-1 font-semibold text-primary">
-          View
-          <svg width="10" height="7" viewBox="0 0 10 7" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-            <path d="m1 1 4 4 4-4" />
+        <IconButton size="icon" label="View: columns">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+            <rect x="2" y="3" width="12" height="10" rx="1.5" />
+            <path d="M6 3v10M10 3v10" />
           </svg>
-        </LinkButton>
+        </IconButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent>
         <DropdownMenuLabel>Columns</DropdownMenuLabel>
@@ -125,7 +126,7 @@ export function StagePipeline({
             ) : (
               <>
                 Stage · {flow.reduce((sum, c) => sum + c.n, 0)} in production
-                {late ? <span className="font-bold text-destructive-strong"> · {late} late</span> : null}
+                {late ? <span className="font-semibold text-destructive-strong"> · {late} late</span> : null}
               </>
             )}
           </span>
@@ -236,64 +237,78 @@ export function FilterBar({
     const left = [...(tagRow.current?.querySelectorAll<HTMLElement>('[data-tag]') ?? [])]
     ;(left[Math.min(at, left.length - 1)] ?? searchBox.current)?.focus()
   }, [tagKeys, searchBox])
+  const bar = !!(search || facets || pipeline || views)
+  const filters = !!(compact && (pipeline || facets))
   return (
     <div className={cn('mb-3 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3', className)}>
-      {search || facets || pipeline || views ? (
+      {bar ? (
       <div ref={box} className="tf-filterbar" data-compact={compact ? '' : undefined} data-shown={shown ? '' : undefined} {...(label ? { role: 'group', 'aria-label': label } : {})}>
-        {search ? (
-          <Input
-            type="search"
-            label={search.label}
-            placeholder={search.label}
-            value={search.value}
-            prefix={
-              <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
-                <circle cx="7" cy="7" r="4.5" />
-                <path d="m10.5 10.5 3 3" />
-              </svg>
-            }
-            ref={searchBox}
-            onChange={(e) => search.onChange(e.target.value)}
-          />
-        ) : null}
-        {compact && (pipeline || facets) ? (
-          <Btn variant="outline" className="min-[640px]:hidden" aria-expanded={shown} onClick={() => setShown(!shown)}>
-            {shown ? 'Hide filters' : `Filters${tuck.set ? ` · ${tuck.set}` : ''}`}
-          </Btn>
-        ) : null}
-        {more ? <span className="min-[640px]:hidden">{more}</span> : null}
-        {pipeline ? <span className="tf-filterbar__pipe">{pipeline}</span> : null}
-        {tucked ? (
-          <Btn variant="outline" className="tf-filterbar__more" aria-expanded={open} onClick={() => setOpen(!open)}>
-            {open ? 'Hide filters' : `+ Filter${tuck.set ? ` · ${tuck.set}` : ''}`}
-          </Btn>
-        ) : null}
         {views ? <div className="tf-filterbar__views">{views}</div> : null}
-        <div className="tf-filterbar__facets" data-tucked={tucked && !open ? '' : undefined}>
-          {facets}
-          {sort ? <span className="min-[640px]:ml-auto">{sort}</span> : null}
+        {search || filters || tucked || sort || view || more ? (
+        <div className="tf-filterbar__find">
+          {search ? (
+            <Input
+              type="search"
+              label={search.label}
+              placeholder={search.label}
+              value={search.value}
+              prefix={
+                <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+                  <circle cx="7" cy="7" r="4.5" />
+                  <path d="m10.5 10.5 3 3" />
+                </svg>
+              }
+              ref={searchBox}
+              onChange={(e) => search.onChange(e.target.value)}
+            />
+          ) : null}
+          {filters ? (
+            <Btn variant="outline" className="min-[640px]:hidden" aria-expanded={shown} onClick={() => setShown(!shown)}>
+              {shown ? 'Hide filters' : `Filters${tuck.set ? ` · ${tuck.set}` : ''}`}
+            </Btn>
+          ) : null}
+          {tucked ? (
+            <Button variant="pill" className="tf-chip--add tf-filterbar__more" aria-expanded={open} onClick={() => setOpen(!open)}>
+              {open ? 'Hide filters' : `+ Filter${tuck.set ? ` · ${tuck.set}` : ''}`}
+            </Button>
+          ) : null}
+          {sort ? <span className="tf-filterbar__sort">{sort}</span> : null}
+          {view}
+          {more ? <span className="min-[640px]:hidden">{more}</span> : null}
         </div>
+        ) : null}
+        {pipeline || facets ? (
+        <div className="tf-filterbar__row" data-empty={!pipeline && tucked && !open && !tuck.set ? '' : undefined}>
+          {pipeline ? <span className="tf-filterbar__pipe">{pipeline}</span> : null}
+          <div className="tf-filterbar__facets" data-tucked={tucked && !open ? '' : undefined}>
+            {facets}
+          </div>
+        </div>
+        ) : null}
       </div>
       ) : null}
-      {summary || onClear || tags?.length ? (
+      {summary || onClear || tags?.length || (view && !bar) ? (
         <div ref={tagRow} className="tf-filterbar__summary" aria-live="polite">
-          {tags?.map((t, i) => (
-            <Btn
-              key={t.key}
-              variant="outline"
-              size="sm"
-              data-tag=""
-              aria-label={`Remove ${t.label}`}
-              onClick={() => {
-                refocus.current = i
-                t.onRemove()
-              }}
-            >
-              {t.label}
-              <span aria-hidden="true">×</span>
-            </Btn>
-          ))}
           <span>{summary}</span>
+          {tags?.map((t, i) => (
+            <span key={t.key} className="tf-chip tf-chip--set">
+              {t.label}
+              <button
+                type="button"
+                className="tf-chip__x"
+                data-tag=""
+                aria-label={`Remove ${t.label}`}
+                onClick={() => {
+                  refocus.current = i
+                  t.onRemove()
+                }}
+              >
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
+                  <path d="m4 4 8 8M12 4l-8 8" />
+                </svg>
+              </button>
+            </span>
+          ))}
           {onClear ? (
             <LinkButton
               onClick={() => {
@@ -311,7 +326,7 @@ export function FilterBar({
               Save as view
             </Btn>
           ) : null}
-          {view ? <span className="ml-auto">{view}</span> : null}
+          {view && !bar ? <span className="ml-auto">{view}</span> : null}
         </div>
       ) : null}
     </div>

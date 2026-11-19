@@ -99,7 +99,6 @@ export function MyAttendance() {
         ]}
         rows={late.map((x) => ({
           id: x.id,
-          ...(x.waived ? {} : { className: 'is-late' }),
           c: [
             { v: fmtDate(x.d), sort: +x.d },
             { v: x.due },

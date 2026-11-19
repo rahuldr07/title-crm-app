@@ -66,7 +66,6 @@ export function MyWaiting() {
       <DataTable
         noun="waiting orders"
         mobile="cards"
-        density="compact"
         paged={rows.length > 25}
         features={{ menu: false }}
         min={640}

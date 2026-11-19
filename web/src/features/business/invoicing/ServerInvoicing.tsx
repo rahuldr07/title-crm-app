@@ -183,7 +183,6 @@ export function ServerInvoicing() {
                     id: i.id,
                     onClick: () => open(i),
                     label: `Open ${invoiceName(i)}`,
-                    ...(i.status === 'overdue' ? { className: 'is-late' } : {}),
                     search: `${invoiceName(i)} ${i.client_name} ${i.client_code}`,
                     c: [
                       { v: invoiceName(i), mono: true, s: `${i.line_count} line${i.line_count === 1 ? '' : 's'}` },

@@ -12,7 +12,6 @@ import {
   type Updater,
 } from '@tanstack/react-table'
 import type { DataRow } from './DataTable'
-import type { Density } from './tablePrefs'
 import type { TableFeatures } from '@/shared/lib/tableGrid'
 import type { Breakpoint } from './TableCards'
 import type { RowAction } from './RowActions'
@@ -58,7 +57,6 @@ export interface DataTableProps {
   emptyAction?: ReactNode
   loading?: boolean
   frame?: boolean
-  density?: Density
   below?: ReactNode
   footer?: ReactNode[]
   paged?: boolean

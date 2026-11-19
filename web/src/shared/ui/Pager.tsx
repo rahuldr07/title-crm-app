@@ -85,7 +85,7 @@ export function Pager({
             <span aria-hidden className="tf-tablefoot__rows">
               Rows per page
             </span>
-            <Select label="Rows per page" mono className="tf-tablefoot__pick" value={String(size)} options={SIZES} onChange={(v) => setSize(toSize(v))} />
+            <Select label="Rows per page" className="tf-tablefoot__pick" value={String(size)} options={SIZES} onChange={(v) => setSize(toSize(v))} />
           </span>
         ) : null}
         {count > 1 ? (

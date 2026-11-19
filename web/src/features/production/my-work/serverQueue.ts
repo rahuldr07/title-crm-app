@@ -6,7 +6,7 @@ export interface QueueSummary {
   done: number
 }
 
-export const isBehind = (i: WireWorkItem, at: Date): boolean => !!i.checkpoint_at && new Date(i.checkpoint_at) < at
+const isBehind = (i: WireWorkItem, at: Date): boolean => !!i.checkpoint_at && new Date(i.checkpoint_at) < at
 
 export function summarise(items: readonly WireWorkItem[], at: Date): QueueSummary {
   const open = items

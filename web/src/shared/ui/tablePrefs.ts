@@ -1,8 +1,6 @@
 import { createStore, useStore } from '@/shared/lib/store'
 import { MAX_WIDTH, MIN_WIDTH } from '@/shared/lib/tableGrid'
 
-export type Density = 'comfortable' | 'compact'
-
 export type PageSize = 25 | 50 | 100
 
 type Shown = Record<string, boolean>

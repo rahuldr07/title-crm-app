@@ -251,7 +251,6 @@ export default function Orders() {
           noun="orders"
           features={{ select: true }}
           min={980}
-          density="compact"
           cols={[
             { l: 'Order', w: 150, card: 'primary' },
             { l: 'Property', w: 160, f: 1.4, card: 'secondary' },

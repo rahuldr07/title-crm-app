@@ -27,7 +27,6 @@ export function MyQueue({ open, done }: { open: DayLoad['items']; done: number }
     const openOrder = () => navigate({ to: '/orders/$orderId', params: { orderId: o.id } })
     return {
       id,
-      ...(cp?.behind ? { className: 'is-late' } : {}),
       onClick: openOrder,
       c: [
         { v: o.id, id: true, s: `arrived ${fmtHour12(hr)}` },
@@ -66,7 +65,6 @@ export function MyQueue({ open, done }: { open: DayLoad['items']; done: number }
         features={{ select: rows.length > 1, menu: rows.length > 1 }}
         paged={rows.length > 25}
         mobile="cards"
-        density="compact"
         pipeline={
           open.length > 1 ? (
             <StagePipeline

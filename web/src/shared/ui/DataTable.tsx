@@ -18,7 +18,6 @@ import { HeadCell, useColumnWidths } from './TableHead'
 import { HIDE_BELOW, MoreRight, TableCards } from './TableCards'
 import { useMoreRight } from '@/shared/hooks/useMoreRight'
 import { useStickToPage } from '@/shared/hooks/useStickToPage'
-import { useHeadLifted } from '@/shared/hooks/useHeadLifted'
 import { colId, resolve, stock, textOf, type DataTableProps } from './tableModel'
 import { RowActions } from './RowActions'
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
@@ -34,7 +33,7 @@ export interface DataRow {
   tone?: 'waiting' | 'late' | undefined
 }
 
-const TONE = { late: 'is-late', waiting: 'is-waiting' } as const
+const TONE: Partial<Record<'waiting' | 'late', string>> = { waiting: 'is-waiting' }
 
 export function DataTable({
   cols,
@@ -57,7 +56,6 @@ export function DataTable({
   emptyAction,
   loading,
   frame = true,
-  density = 'comfortable',
   below,
   footer,
   paged = true,
@@ -182,7 +180,6 @@ export function DataTable({
   const heads = new Map(groups?.map((g) => [g.items[0]?.id, g.key]))
   const sizes = new Map(groupBy ? groupsOf(table.getPrePaginatedRowModel().rows, (r) => groupBy(r.original)).map((g) => [g.key, g.items.length]) : [])
   const matched = table.getFilteredRowModel().rows.length
-  const compact = density === 'compact'
   const { live, all, at, tick, setPicked, copy, keys, spoken, inOrder } = useRowPick({
     on,
     inOrder: table.getPrePaginatedRowModel().rows.map((r) => r.original),
@@ -211,14 +208,13 @@ export function DataTable({
   const squeeze = phone && cols.some((c) => c.hideBelow)
   const moreRight = useMoreRight(box, `${cards}${span}${pageRows.length}`)
   const pageSticky = useStickToPage(box, filling, `${cards}${span}${pageRows.length}`)
-  const lifted = useHeadLifted(box, pageSticky, `${cards}${span}${pageRows.length}`)
   const grid = cards ? (
     <TableCards cols={shownCols.map(({ i }) => cols[i] ?? { l: '' })} rows={pageRows.map((r) => ({ ...r.original, className: cn(r.original.className, r.original.tone && TONE[r.original.tone]), c: shownCols.map(({ i }) => r.original.c[i] ?? {}), ...(heads.has(r.id) ? { head: heads.get(r.id), count: sizes.get(heads.get(r.id) ?? '') } : {}) }))} noun={noun} emptyText={emptyText} empty={emptyAction} />
   ) : (
     <div className="tf-table-box" data-edge={moreRight ? '' : undefined}>
-    <div ref={box} role="region" aria-label={on.keys ? `${noun}. Arrow keys move${on.select ? ', Space selects' : ''}, Enter opens.` : `${noun}, scrolls sideways`} tabIndex={0} onKeyDown={keys} data-lifted={lifted ? '' : undefined} className={cn('tf-table-wrap', filling ? 'overflow-auto' : pageSticky && 'tf-table-wrap--page', !frame && 'tf-table-wrap--bare')}>
+    <div ref={box} role="region" aria-label={on.keys ? `${noun}. Arrow keys move${on.select ? ', Space selects' : ''}, Enter opens.` : `${noun}, scrolls sideways`} tabIndex={0} onKeyDown={keys} className={cn('tf-table-wrap', filling ? 'overflow-auto' : pageSticky && 'tf-table-wrap--page', !frame && 'tf-table-wrap--bare')}>
       <table
-        className={cn('tf-table tf-table--sticky tf-table--pin', leadClass(on.select), compact && 'tf-table--compact', fixed && 'tf-table--fixed')}
+        className={cn('tf-table tf-table--sticky tf-table--pin', leadClass(on.select), fixed && 'tf-table--fixed')}
         aria-label={noun}
         aria-busy={loading || undefined}
         style={fixed ? { tableLayout: 'fixed', width: tableWidth, minWidth: '100%' } : { minWidth: squeeze ? '100%' : min }}

@@ -24,7 +24,7 @@ import { useAttendanceBook } from '@/domain/attendance/attendanceBook'
 import { ServerMyMonth } from './ServerMyMonth'
 import { ServerLeaveLeft } from './ServerLeaveLeft'
 import { greeting } from './myDay'
-import { isBehind, statusWords, summarise, workedFirst } from './serverQueue'
+import { statusWords, summarise, workedFirst } from './serverQueue'
 import { WorkingNow } from './WorkingNow'
 import { MyWaiting } from './MyWaiting'
 
@@ -125,7 +125,7 @@ export function ServerMyWork() {
               const o = propertyOf(i.number)
               return {
                 id: `${i.order_id}-${i.stage}`,
-                ...(isBehind(i, now) || worked(i) ? { className: [isBehind(i, now) && 'is-late', worked(i) && 'is-flagged'].filter(Boolean).join(' ') } : {}),
+                ...(worked(i) ? { className: 'is-flagged' } : {}),
                 onClick: () => open(i.number),
                 label: `Open order ${i.number}`,
                 search: [i.number, o?.prop ?? '', o?.co ?? ''].join(' '),
