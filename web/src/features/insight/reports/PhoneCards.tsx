@@ -29,7 +29,7 @@ export function PhoneCards({ label, rows }: { label: string; rows: PhoneRow[] })
             <Facts facts={r.facts.slice(0, SHOWN)} />
             {r.facts.length > SHOWN ? (
               <details className="mt-1 text-13">
-                <summary className="cursor-pointer font-semibold text-primary">Show {r.facts.length - SHOWN} more</summary>
+                <summary className="min-h-11 cursor-pointer py-3 font-semibold text-primary">Show {r.facts.length - SHOWN} more</summary>
                 <div className="mt-1">
                   <Facts facts={r.facts.slice(SHOWN)} />
                 </div>

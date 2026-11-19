@@ -6,7 +6,7 @@ import { windowColumns } from '@/features/insight/reports/reportSeries'
 import { StackBar } from '@/shared/ui/BarCharts'
 import { HUES } from '@/shared/lib/hue'
 import { Card, CardBody, CardHead } from '@/shared/ui/Card'
-import { Press } from '@/shared/ui/Button'
+import { LinkButton } from '@/shared/ui/Button'
 import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
 import { SectionHead } from '@/shared/ui/PageHead'
 import { DataTable } from '@/shared/ui/DataTable'
@@ -15,6 +15,8 @@ import type { Delivery } from '@/data/deliveries'
 import { groupRows, worstLate, type StageRow } from './deliveryStats'
 import { fmtDate } from '@/shared/lib/format'
 import { Note } from '@/shared/ui/Layout'
+
+const CALM = HUES.filter((h) => h !== 'amber')
 
 function TurnaroundGroup({
   d,
@@ -102,14 +104,19 @@ export function TurnaroundOverview({
         <CardBody>
           <StackBar
             label="Median hours in each stage"
-            parts={stages.map((x, i) => ({ name: `${stageName(x.st)} · ${hh(x.budget)} budget`, tone: HUES[i % HUES.length] ?? 'accent', value: x.med, text: hh(x.med) }))}
+            parts={stages.map((x, i) => ({
+              name: `${stageName(x.st)} · ${hh(x.budget)} budget · ${x.overPct}% of orders over`,
+              tone: x.med > x.budget ? 'amber' : (CALM[i % CALM.length] ?? 'accent'),
+              value: x.med,
+              text: x.med > x.budget ? `${hh(x.med)}, over budget` : hh(x.med),
+            }))}
           />
           <Note top={16}>
             Median hours in each stage, beside its budget from{' '}
             {mayOpenCompany ? (
-              <Press className="text-primary font-semibold" onClick={onBudgets}>
+              <LinkButton onClick={onBudgets}>
                 Company → Stage budgets
-              </Press>
+              </LinkButton>
             ) : (
               'Company → Stage budgets'
             )}

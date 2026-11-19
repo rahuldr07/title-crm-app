@@ -100,7 +100,7 @@ export function Assigned({ day, onOpenStaff }: { day: string; onOpenStaff: () =>
                       <tr key={s.id}>
                         <td>
                           <Press
-                            className="font-[650]"
+                            className="inline-flex min-h-11 items-center font-[650]"
                             style={{ color: 'var(--primary)' }}
                             onClick={() => navigate({ to: '/people/$personId', params: { personId: s.id } })}
                           >

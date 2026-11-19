@@ -173,7 +173,7 @@ export function DeptChart() {
           rows={rows.map((x) => ({
             id: x.d,
             label: stageName(x.d),
-            sub: `${x.avail} of ${x.staff.length} available`,
+            sub: x.staff.length ? `${x.avail} of ${x.staff.length} available` : 'nobody in',
             segs: [
               { tone: 'accent', value: x.done },
               { tone: 'rest', value: x.pend },

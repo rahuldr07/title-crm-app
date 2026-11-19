@@ -60,16 +60,21 @@ export function ColumnChart({
   series,
   groups,
   format = String,
+  spoken = format,
+  peaks,
   short,
 }: {
   label: string
   series: readonly { name: string; tone: BarTone }[]
   groups: readonly { x: string; values: number[] }[]
   format?: (v: number) => string
+  spoken?: (v: number) => string
+  peaks?: boolean
   short?: boolean
 }) {
   const max = Math.max(0, ...groups.flatMap((g) => g.values.map(real)))
-  const said = groups.map((g) => `${g.x} ${series.map((s, i) => `${s.name} ${format(real(g.values[i]))}`).join(', ')}`).join('; ')
+  const said = groups.map((g) => `${g.x} ${series.map((s, i) => `${s.name} ${spoken(real(g.values[i]))}`).join(', ')}`).join('; ')
+  const top = (g: { values: number[] }) => g.values.map(real).indexOf(Math.max(...g.values.map(real)))
   return (
     <div className="tf-vbars" role="img" aria-label={`${label}: ${said}`} data-short={short ? '' : undefined}>
       {series.length > 1 ? <Legend items={series} /> : null}
@@ -79,7 +84,7 @@ export function ColumnChart({
             <div>
               {series.map((s, i) => (
                 <span key={s.name}>
-                  <b data-keep={at === groups.length - 1 || (max > 0 && real(g.values[i]) === max) ? '' : undefined}>{format(real(g.values[i]))}</b>
+                  <b data-keep={at === groups.length - 1 || (max > 0 && real(g.values[i]) === max) ? '' : undefined}>{peaks && i !== top(g) ? '' : format(real(g.values[i]))}</b>
                   <Bar tone={s.tone} style={{ height: `${share(real(g.values[i]), max) * 0.82}%` }} />
                 </span>
               ))}

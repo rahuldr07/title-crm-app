@@ -81,7 +81,9 @@ export function MoneyTab() {
                 { name: 'Paid', tone: 'green' },
               ]}
               groups={months.map((x) => ({ x: x.m, values: [x.billed, x.paid] }))}
-              format={(n) => (Math.abs(n) < 1000 ? money(Math.round(n)).replace('.00', '') : `${money(Math.round(n / 1000)).replace('.00', '')}k`)}
+              format={(n) => (Math.abs(n) < 1000 ? money(Math.round(n)).replace('.00', '') : `$${(n / 1000).toFixed(1)}k`)}
+              spoken={money}
+              peaks
             />
           </CardBody>
         </Card>

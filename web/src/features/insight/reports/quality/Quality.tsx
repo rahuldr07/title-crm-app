@@ -234,7 +234,7 @@ function Scores({
                 <BarList
                   label={`Average rating by what QC checks, ${r.label}`}
                   max={5}
-                  rows={checkAverages(rows).map((x) => ({ id: x.key, label: x.name, segs: [{ tone: 'accent', value: x.avg }], value: x.avg.toFixed(1), valueSub: 'of 5' }))}
+                  rows={checkAverages(rows).map((x) => ({ id: x.key, label: x.name, segs: [{ tone: 'accent', value: x.avg }], value: (Math.floor(x.avg * 10) / 10).toFixed(1), valueSub: 'of 5' }))}
                 />
               </CardBody>
             </Card>

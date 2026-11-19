@@ -1,5 +1,5 @@
 import { inBar } from '@/shared/ui/style'
-import { fmtDate, iso } from '@/shared/lib/format'
+import { fmtDate, iso, parseIso } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { Select } from '@/shared/ui/Controls'
 import { FilterBar } from '@/shared/ui/FilterBar'
@@ -27,6 +27,7 @@ export function DayPicker({
         value={value}
         onChange={onChange}
         options={[
+          ...(value === 'all' || days.some((d) => d.dk === value) ? [] : [[value, `${fmtDate(parseIso(value))} · no orders received`] as const]),
           ...days.map(
             (d) => [d.dk, `${d.dk === today ? 'Today' : DAY_LABEL[d.date.getDay()]}, ${fmtDate(d.date)} · ${orders(d.n)}`] as const,
           ),

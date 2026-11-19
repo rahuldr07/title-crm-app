@@ -150,13 +150,15 @@ export function ByDepartment({
             c: [
               { v: <b>{stageName(x.d)}</b>, small: true, s: x.auto ? undefined : 'exception branch', sort: stageName(x.d) },
               {
-                v: (
+                v: x.staff.length ? (
                   <>
                     {x.avail}
                     <span className="text-foreground"> / {x.staff.length}</span>
                   </>
+                ) : (
+                  '—'
                 ),
-                s: 'available',
+                s: x.staff.length ? 'available' : 'nobody in',
                 mono: true,
                 sort: x.avail,
               },
@@ -175,13 +177,15 @@ export function ByDepartment({
               { v: x.pend || '—', mono: true, tone: x.pend ? 'warn' : 'gr' },
               { v: unplaced || '—', mono: true, tone: unplaced ? 'bad' : 'gr' },
               {
-                raw: (
+                raw: x.cap ? (
                   <>
-                    <Meter value={used} max={x.cap} tone={capacityWarn(x.cap ? Math.round((used / x.cap) * 100) : 0, unplaced)} />
+                    <Meter value={used} max={x.cap} tone={capacityWarn(Math.round((used / x.cap) * 100), unplaced)} />
                     <div className="tf-cell-sub">
                       {used} of {x.cap}
                     </div>
                   </>
+                ) : (
+                  '—'
                 ),
                 sort: x.cap ? used / x.cap : 0,
               },
