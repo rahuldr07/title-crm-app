@@ -62,6 +62,7 @@ export function Composer({ label, placeholder, send, onSend }: { label: string; 
   return (
     <form
       className="tf-composer"
+      aria-busy={busy}
       onSubmit={(e) => {
         e.preventDefault()
         void submit(e.currentTarget)
@@ -75,10 +76,10 @@ export function Composer({ label, placeholder, send, onSend }: { label: string; 
           label={label}
           placeholder={placeholder}
           value={text}
-          readOnly={busy}
           aria-invalid={!!fault}
           aria-describedby={fault ? id : undefined}
           onChange={(e) => {
+            if (busy) return
             setText(e.target.value)
             if (fault === BLANK) setFault(null)
           }}
