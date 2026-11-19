@@ -130,6 +130,11 @@ const staff = async () => {
   await expect('My profile is read-only and shows no pay', async () =>
     (await says(page, /about me[^]*elsewhere/)()) && (await page.getByRole('main').getByRole('textbox').count()) === 0 && !/₹/.test(await text(page)),
   )
+  await page.getByRole('button', { name: /^Account menu for/ }).click()
+  await page.getByRole('menuitem', { name: 'Notifications' }).click()
+  await expect('the account menu opens Settings › Notifications, not a dialog', async () =>
+    new URL(page.url()).pathname === '/settings/notifications' && (await page.getByRole('dialog').count()) === 0,
+  )
   await page.context().close()
 }
 

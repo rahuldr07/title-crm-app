@@ -114,7 +114,7 @@ export function TopBar({
         actions={[
           { label: 'My profile', onSelect: () => navigate({ to: '/me/profile' }) },
           ...(account ? [{ label: 'Security', onSelect: () => navigate({ to: '/security' }) }] : []),
-          { label: 'Notifications', onSelect: () => onNotices(true) },
+          { label: 'Notifications', onSelect: () => navigate({ to: '/settings/notifications' }) },
           { label: 'Appearance', onSelect: () => navigate({ to: '/settings/appearance' }) },
           { label: 'Keyboard shortcuts', onSelect: onHelp },
           ...(PERSISTS
