@@ -16,13 +16,20 @@ describe('an old address', () => {
 
   it('sends the old personal screens to My time, My pay and My work, keeping the part asked for', () => {
     expect(movedTo('/leave', at({ apply: 'leave' }), STAFF)).toEqual({ to: '/me/time', search: { apply: 'leave' } })
-    expect(movedTo('/leave', at({ q: 'x' }), STAFF)).toEqual({ to: '/me/time', search: { part: 'leave', q: 'x' } })
-    expect(movedTo('/leave/calendar', at(), STAFF)).toEqual({ to: '/me/time', search: { part: 'calendar' } })
+    expect(movedTo('/leave', at({ q: 'x' }), ADMIN)).toEqual({ to: '/me/time', search: { part: 'leave', q: 'x' } })
+    expect(movedTo('/leave/calendar', at(), ADMIN)).toEqual({ to: '/me/time', search: { part: 'calendar' } })
     expect(movedTo('/mypay', at(), STAFF)).toEqual({ to: '/me/pay' })
     expect(movedTo('/myperf', at(), STAFF)).toEqual({ to: '/mywork', search: { part: 'doing' } })
-    expect(movedTo('/loans', at(), STAFF)).toEqual({ to: '/me/pay', search: { part: 'loans' } })
+    expect(movedTo('/loans', at(), ADMIN)).toEqual({ to: '/me/pay', search: { part: 'loans' } })
     expect(movedTo('/loans/new', at(), STAFF)).toEqual({ to: '/me/pay', search: { ask: 'loan' } })
     expect(movedTo('/loans/$loanId', at({}, { loanId: 'L1' }), STAFF)).toEqual({ to: '/me/pay/loans/$loanId', params: { loanId: 'L1' }, search: {} })
+  })
+
+  it('sends a team part the person cannot open to their own page on the same host', () => {
+    expect(movedTo('/leave', at({ q: 'x' }), STAFF)).toEqual({ to: '/me/time', search: { q: 'x' } })
+    expect(movedTo('/leave/calendar', at(), STAFF)).toEqual({ to: '/me/time', search: {} })
+    expect(movedTo('/loans', at(), STAFF)).toEqual({ to: '/me/pay', search: {} })
+    expect(movedTo('/payslips', at(), STAFF)).toEqual({ to: '/payroll', search: { part: 'payslips' } })
   })
 
   it('sends attendance to Team time for someone who reads it, to My time for everyone else, and its rules to Settings', () => {

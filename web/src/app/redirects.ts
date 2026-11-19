@@ -1,4 +1,5 @@
 import { homeOf, type MenuWho } from '@/domain/auth/menu'
+import { partsFor, type HostPath } from './parts'
 import { companyTab, sectionsFor } from './settings'
 
 export interface Target {
@@ -12,7 +13,12 @@ interface At {
   params: Record<string, string>
 }
 
-const into = (to: string, part: string) => ({ search }: At): Target => ({ to, search: { part, ...search } })
+const into =
+  (to: HostPath, part: string) =>
+  ({ search }: At, who: MenuWho): Target => {
+    const shown = partsFor(to, who)
+    return { to, search: shown.length === 0 || shown.some((p) => p.key === part) ? { part, ...search } : search }
+  }
 const section = (name: string): Target => ({ to: '/settings/$section', params: { section: name } })
 
 const ASSIGN: Record<string, Target> = {
@@ -30,10 +36,10 @@ const RULES = {
     if (typeof tab === 'string' && ATTEND_RULES.includes(tab)) return { ...section('attendance'), search: rest }
     return who.has('attendance.view') ? { to: '/time', search } : { to: '/me/time' }
   },
-  '/leave': (at: At): Target => {
+  '/leave': (at: At, who: MenuWho): Target => {
     const { tab, ...rest } = at.search
     if (tab === 'Policy') return { ...section('leave'), search: rest }
-    return at.search.apply ? { to: '/me/time', search: { apply: at.search.apply } } : into('/me/time', 'leave')(at)
+    return at.search.apply ? { to: '/me/time', search: { apply: at.search.apply } } : into('/me/time', 'leave')(at, who)
   },
   '/leave/calendar': into('/me/time', 'calendar'),
   '/mypay': (): Target => ({ to: '/me/pay' }),
