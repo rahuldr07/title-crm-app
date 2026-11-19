@@ -1,43 +1,31 @@
 import { useStageName } from '@/domain/company/naming'
 import { useGo } from '@/shared/hooks/useGo'
-import { Banner } from '@/shared/ui/Banner'
+import { Banner, Empty } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
+import { Card } from '@/shared/ui/Card'
 import { blockedBy } from '@/shared/lib/buttonProps'
-import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { PageHead } from '@/shared/ui/PageHead'
-import { focusSection } from '@/shared/ui/focus'
-import { TeamWishes, YourWish } from '@/shared/ui/Wishes'
+import { YourWish } from '@/shared/ui/Wishes'
+import { PunchClock } from '@/shared/ui/clock/PunchClock'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useTimeclock } from '@/domain/attendance/TimeclockProvider'
 import { UpdateForm } from '@/features/production/my-work/forms/UpdateForm'
-import { SwapForm } from '@/features/production/my-work/forms/SwapForm'
-import { OvertimeForm } from '@/features/production/my-work/forms/OvertimeForm'
 import { NeedsYou } from './NeedsYou'
-import { MyHero } from './MyHero'
-import { LeaveCard, MonthCard } from './MonthLeave'
-import { PunchStrip } from '@/shared/ui/clock/PunchStrip'
-import { useAttendanceBook } from '@/domain/attendance/attendanceBook'
-import { useLeaveBook } from '@/domain/leave/leaveBook'
-import { DaySizingDetail, FinishedTodayDetail, PastCheckpointDetail } from './MyWorkDetails'
-import { YourUpdatesCard } from './YourUpdatesCard'
-import { MyQueue } from './MyQueue'
 import { MyWaiting } from './MyWaiting'
-import { FinishedToday } from './FinishedToday'
-import { YourQualityCard } from './YourQualityCard'
-import { WhereYouFitCard } from './WhereYouFitCard'
-import { greeting, leaveToday } from './myDay'
+import { NowCard } from './NowCard'
+import { NextUp } from './NextUp'
+import { TargetCard } from './TargetCard'
+import { ForYou } from './ForYou'
+import { leaveToday } from './myDay'
+import { dueSoonRows, nextLine, nextRow, nowAndNext, type ForYouRow } from './myWork'
 import { useLeave, useLeaveTypes } from '@/domain/leave/leaveStore'
 import { fromYourDepartment, postUpdate, useUpdates } from './updates'
 import { unreadTotal, useChats } from './chats'
-import { useLiveWork } from '@/domain/orders/liveWork'
 import { inArrivalOrder, useDayLoad, useQueue } from '@/domain/orders/dayLoad'
-import { orderPlan } from '@/domain/assignment/sla'
-import { useQcRules } from '@/domain/quality/qcRules'
-import { DEFAULT_RANGE, inRange, resolveRange } from '@/shared/lib/range'
-import { useQcLog } from '@/shared/hooks/useQcLog'
-import { clockNow, restCheck, shiftOf, worked } from '@/domain/attendance/workingDay'
-import { qcAverage, scoreBand } from '@/domain/quality/quality'
+import { curStageOf, isHeld } from '@/domain/assignment/sla'
+import { checkedBy, stageKeyOf } from '@/domain/orders/stepView'
+import { clockNow, hm, mins, restCheck, shiftHours, shiftOf } from '@/domain/attendance/workingDay'
 import { celebrationsWithin } from '@/domain/people/celebrations'
 import { now } from '@/shared/lib/clock'
 import { useStaff, whoName } from '@/domain/people/roster'
@@ -48,98 +36,88 @@ export default function MyWorkRoute() {
   return account ? <ServerMyWork /> : <MyWork />
 }
 
+function Punch({ away }: { away: string | null }) {
+  const { me } = useSession()
+  const { toast } = useUi()
+  const clock = useTimeclock()
+  const shift = shiftOf(me)
+  const mark = clock.markOf(me.id)
+  const onBreak = !!mark?.breakIn && !mark.breakOut
+  const worked = mark ? Math.max(0, mins(mark.out ?? clockNow()) - mins(mark.in) - (mark.breakMins ?? 0)) : 0
+  const rest = restCheck(mark, clockNow())
+  const status = !mark
+    ? ({ kind: 'n', label: away ? 'On leave today' : 'Not checked in' } as const)
+    : mark.out
+      ? ({ kind: 'n', label: 'Checked out' } as const)
+      : onBreak
+        ? ({ kind: 'r', label: 'On a break' } as const)
+        : ({ kind: 'v', label: 'Checked in' } as const)
+  return (
+    <PunchClock
+      status={status}
+      shift={`${shift.n} · ${shiftHours(shift)}`}
+      figure={hm(worked)}
+      unit="worked today"
+      zone="IST"
+      facts={[
+        ...(mark ? [['In', mark.in] as const] : []),
+        ...(mark?.breakMins ? [['Breaks', `${mark.breakMins} min`] as const] : []),
+        ...(mark?.out ? [['Out', mark.out] as const] : []),
+        ...(mark?.late ? [['Late', `${mark.late} min`] as const] : []),
+      ]}
+      actions={
+        !mark ? (
+          <Btn variant="secondary" {...blockedBy(away && 'You are on approved leave today, so there is nothing to check in to.')} onClick={() => clock.checkIn(me.id, (text) => toast({ title: 'Checked in', text }))}>
+            Check in
+          </Btn>
+        ) : mark.out ? null : (
+          <>
+            {onBreak ? (
+              <Btn variant="secondary" onClick={() => toast({ title: 'Break ended', text: clock.breakEnd(me.id) })}>
+                End break
+              </Btn>
+            ) : (
+              <Btn variant="outline" onClick={() => toast({ title: 'Break started', text: clock.breakStart(me.id) })}>
+                Start break
+              </Btn>
+            )}
+            <Btn variant={onBreak ? 'outline' : 'secondary'} onClick={() => clock.checkOut(me.id, (text) => toast({ title: 'Checked out', text }))}>
+              Check out
+            </Btn>
+          </>
+        )
+      }
+    >
+      {rest && !rest.ok ? <p>{rest.msg}</p> : null}
+    </PunchClock>
+  )
+}
+
 function MyWork() {
   const staff = useStaff()
   const { me, can } = useSession()
   const stageName = useStageName()
   const { openModal, closeModal, toast } = useUi()
-  const clock = useTimeclock()
-  const attendance = useAttendanceBook()
-  const leaveBook = useLeaveBook()
   const requests = useLeave()
   const kinds = useLeaveTypes()
   const navigate = useGo()
-  const qcLog = useQcLog()
   const updates = useUpdates()
-  const { dwork } = useLiveWork()
   const wk = useDayLoad(me)
-  const mine = inArrivalOrder(useQueue(me))
-  const open = mine.filter((i) => !i.fin)
-  const finished = mine.filter((i) => i.fin)
-  const risky = open.map((i) => ({ i, p: orderPlan(i.o) })).filter((x) => x.p.doomed || x.p.behind)
-
-  const range = resolveRange(DEFAULT_RANGE)
-  const rated = (qcLog.data ?? []).filter((x) => x.onName === me.n && inRange(x.d, range))
-  const showScores = useQcRules().find((r) => r.k === 'see')?.on ?? false
-  const qavg = qcAverage(rated)
-  const band = showScores && qavg !== null ? scoreBand(qavg) : null
-
-  const shift = shiftOf(me)
-  const mark = clock.markOf(me.id)
-  const away = attendance.server ? null : leaveToday(requests, kinds, me.id, now())
-  const rest = restCheck(mark, clockNow())
-
-  const wishes = celebrationsWithin(staff, now(), 7)
-  const yours = wishes.filter((c) => c.person.id === me.id && c.inDays === 0)
-  const theirs = wishes.filter((c) => c.person.id !== me.id)
-
-  const myUpdates = updates.filter((u) => u.who === me.id).slice(0, 4)
-  const deptUpdates = fromYourDepartment(updates, me)
   const unread = unreadTotal(useChats(), me.id)
+  const open = inArrivalOrder(useQueue(me))
+    .filter((i) => !i.fin && !isHeld(i.o.stt))
+    .filter((i, n, all) => all.findIndex((x) => x.o.id === i.o.id) === n)
+  const reached = open.find((i) => curStageOf(i.o) === i.stage)
+  const { now: cur, started, rest } = nowAndNext(
+    [...open].sort((a, b) => a.o.due.getTime() - b.o.due.getTime()),
+    (i) => i === reached,
+  )
+  const next = started ? rest[0] : cur
+  const checking = !!checkedBy(stageKeyOf((cur ?? next)?.stage ?? me.dep[0] ?? ''))
+  const away = leaveToday(requests, kinds, me.id, now())
+  const yours = celebrationsWithin(staff, now(), 7).filter((c) => c.person.id === me.id && c.inDays === 0)
 
-  const workedToday = mark?.out ? worked(mark) - (mark.breakMins ?? 0) : 0
-
-  const askSwap = () => {
-    const peers = staff.filter((x) => x.id !== me.id && x.active !== false && x.dep.some((d) => me.dep.includes(d)))
-    if (!peers.length)
-      return toast({
-        tone: 'warn',
-        title: 'Nobody to swap with',
-        text: 'Nobody else is in your department.',
-      })
-    openModal({
-      title: 'Ask someone to take a shift',
-      body: (
-        <SwapForm
-          peers={peers}
-          onCancel={closeModal}
-          onSubmit={(to, date, why) => {
-            const refused = clock.requestSwap(me.id, to, date, why)
-            if (refused) return refused
-            closeModal()
-            toast({
-              title: 'Swap sent to your manager',
-              rec: date,
-              text: `${whoName(to)} covers if they approve.`,
-            })
-            return null
-          }}
-        />
-      ),
-    })
-  }
-
-  const raiseOvertime = () =>
-    openModal({
-      title: 'Claim overtime',
-      body: (
-        <OvertimeForm
-          workedMins={workedToday}
-          onCancel={closeModal}
-          onSubmit={(date, minutes, why) => {
-            const refused = clock.claimOvertime(me.id, date, minutes, why)
-            if (refused) return refused
-            closeModal()
-            toast({
-              title: 'Overtime sent for approval',
-              rec: date,
-              text: `${minutes} minutes, with your reason.`,
-            })
-            return null
-          }}
-        />
-      ),
-    })
+  const openNeedsYou = () => openModal({ title: 'Needs you', body: <NeedsYou me={me} /> })
 
   const addUpdate = () =>
     openModal({
@@ -160,192 +138,50 @@ function MyWork() {
       ),
     })
 
-  const openNeedsYou = () => openModal({ title: 'Needs you', body: <NeedsYou me={me} /> })
-
-  const myDone = () =>
-    openModal({
-      title: `Finished today: ${finished.length}`,
-      body: <FinishedTodayDetail finished={finished} pct={wk.pct} />,
-    })
-
-  const myLate = () =>
-    openModal({
-      title: `Past a checkpoint — ${risky.length}`,
-      body: <PastCheckpointDetail risky={risky} />,
-      footer: (
-        <>
-          <Btn
-            variant="outline"
-            onClick={() => {
-              closeModal()
-              focusSection('mwQueue')
-            }}
-          >
-            Your queue
-          </Btn>
-          <Btn onClick={closeModal}>Close</Btn>
-        </>
-      ),
-    })
-
-  const myCapacity = () =>
-    openModal({
-      title: 'How your day is sized',
-      body: <DaySizingDetail me={me} day={wk} />,
-    })
-
-  const heroActions = (
-    <>
-      {!mark ? (
-        <Btn variant="hero" {...blockedBy(away && 'You are on approved leave today, so there is nothing to check in to.')} onClick={() => clock.checkIn(me.id, (text) => toast({ title: 'Checked in', text }))}>
-          Check in
-        </Btn>
-      ) : !mark.out ? (
-        <>
-          {mark.breakIn && !mark.breakOut ? (
-            <Btn variant="hero" onClick={() => toast({ title: 'Break ended', text: clock.breakEnd(me.id) })}>
-              End break
-            </Btn>
-          ) : (
-            <Btn variant="inverse" onClick={() => toast({ title: 'Break started', text: clock.breakStart(me.id) })}>
-              Start break
-            </Btn>
-          )}
-          <Btn variant="inverse" onClick={() => clock.checkOut(me.id, (text) => toast({ title: 'Checked out', text }))}>
-            Check out
-          </Btn>
-        </>
-      ) : (
-        <Btn variant="inverse" onClick={raiseOvertime}>
-          Claim overtime
-        </Btn>
-      )}
-      <Btn variant="inverse" onClick={askSwap}>
-        Swap a shift
-      </Btn>
-    </>
-  )
-
   if (!me.dep.length && !open.length)
     return (
       <>
-        <PageHead band title={`Good ${greeting(now().getHours())}, ${me.n.split(' ')[0]}`} sub="No department" />
-        <Banner tone="info" title="You are not in a department, so no stages come to you" action={can('people') ? <Btn onClick={() => navigate({ to: '/people' })}>Open People</Btn> : undefined}>
-          The engine gives work only to people in a department. Add yourself to one under People to get a queue and a daily target here.
+        <PageHead title="My work" sub="You are not in a department yet." />
+        <Banner tone="info" title="You are not in a department, so no orders come to you" action={can('people') ? <Btn onClick={() => navigate({ to: '/people' })}>Open People</Btn> : undefined}>
+          {can('people') ? 'Work goes only to people in a department. Add yourself to one under People to get a queue and a daily target here.' : 'Work goes only to people in a department. Ask a company admin to add you to one.'}
         </Banner>
       </>
     )
 
+  const forYou: ForYouRow[] = [
+    ...dueSoonRows(next?.o),
+    ...[...fromYourDepartment(updates, me)]
+      .sort((a, b) => b.d.getTime() - a.d.getTime())
+      .slice(0, 2)
+      .map((u) => ({ id: u.id, title: `${whoName(u.who)} · ${u.kind}`, detail: u.b, to: { label: 'See', go: openNeedsYou } })),
+    ...(unread ? [{ id: 'chats', title: `${unread} unread message${unread === 1 ? '' : 's'}`, detail: 'From people you work with.', to: { label: 'Read', go: openNeedsYou } }] : []),
+  ]
+
   return (
     <>
-      <PageHead
-        band
-        title={`Good ${greeting(now().getHours())}, ${me.n.split(' ')[0]}`}
-        sub={`${me.dep.map(stageName).join(' · ') || 'No department'} · target ${me.cap} a day`}
-        actions={
-          <>
-            <Btn variant="outline" onClick={openNeedsYou}>
-              Needs you
-              {deptUpdates.length + unread ? ` · ${deptUpdates.length + unread} new` : ''}
-            </Btn>
-            <Btn
-              variant="ghost"
-              onClick={() =>
-                navigate({
-                  to: '/people/$personId',
-                  params: { personId: me.id },
-                })
-              }
-            >
-              My profile
-            </Btn>
-          </>
-        }
-        figures={
-          <Kpis strip>
-            <Kpi
-              title="Finished today"
-              icon="check"
-              value={wk.done}
-              valueTone="ok"
-              detail={wk.given ? `${wk.pct}% of ${wk.given} given today` : 'nothing given today'}
-              hint="What you finished"
-              onClick={myDone}
-            />
-            <Kpi
-              title="Running late"
-              icon="alert"
-              value={risky.length}
-              valueTone={risky.length ? 'bad' : 'ok'}
-              tone={risky.length ? 'bad' : undefined}
-              detail="past a checkpoint"
-              hint="Which ones, and by how much"
-              onClick={myLate}
-            />
-            <Kpi
-              title="Room left today"
-              icon="target"
-              value={away ? '—' : wk.room}
-              detail={away ? 'you are on leave today' : `of ${me.cap} · ${wk.carried} carried in, ${wk.given} new`}
-              hint="How the target is set"
-              onClick={myCapacity}
-            />
-          </Kpis>
-        }
-      />
-
-      <div className="flex flex-col gap-4">
-        <YourWish celebrations={yours} firstName={me.n.split(' ')[0] ?? me.n} />
-
-        <div>
-          <MyHero
-            shift={shift}
-            mark={mark}
-            rest={rest}
-            local={!attendance.server}
-            away={away}
-            actions={attendance.server ? null : heroActions}
-          />
-          {attendance.server ? <PunchStrip /> : null}
+      <PageHead title="My work" sub={nextLine(next?.o)} />
+      <YourWish celebrations={yours} firstName={me.n.split(' ')[0] ?? me.n} />
+      {away ? <Banner tone="info" title={away} /> : null}
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 min-[1080px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 max-[1079px]:contents">
+          {cur ? (
+            <NowCard key={cur.o.id} order={cur.o} started={started} />
+          ) : (
+            <Card>
+              <Empty good title="Your queue is clear">
+                New orders show up here on their own.
+              </Empty>
+            </Card>
+          )}
+          {cur ? <NextUp rows={rest.slice(0, 4).map((i) => nextRow(i.o))} more={rest.length - 4} checking={checking} /> : null}
+          <MyWaiting />
         </div>
-
-        {risky.length ? (
-          <Banner
-            tone="danger"
-            title={`${risky.length} of yours ${risky.length === 1 ? 'is' : 'are'} behind where they should be`}
-          >
-            {risky.some((x) => x.p.doomed) ? 'One or more cannot finish in time: tell your lead now.' : 'Still recoverable, but the slack is going.'}
-          </Banner>
-        ) : null}
-
-        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 max-[559px]:contents min-[1500px]:grid-cols-[minmax(0,1fr)_340px]">
-          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 max-[559px]:contents">
-            <MyQueue open={open} done={wk.done} />
-            <MyWaiting />
-            {wk.done ? <FinishedToday finished={finished} done={wk.done} /> : null}
-            <YourUpdatesCard updates={myUpdates} onAdd={addUpdate} />
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 max-[1079px]:contents">
+          <div className="max-[1079px]:order-first">
+            <Punch away={away} />
           </div>
-
-          <aside className="grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-4 max-[559px]:contents min-[760px]:grid-cols-2 min-[1500px]:grid-cols-[minmax(0,1fr)]">
-            <YourQualityCard
-              showScores={showScores}
-              pending={qcLog.isPending}
-              rated={rated}
-              qavg={qavg}
-              rangeLabel={range.label}
-              band={band}
-              onAll={() =>
-                navigate({
-                  to: '/people/$personId',
-                  params: { personId: me.id },
-                })
-              }
-            />
-            <MonthCard me={me} server={attendance.server} />
-            <LeaveCard me={me} server={leaveBook.server} />
-            <WhereYouFitCard deps={me.dep} deptTotals={dwork} stages={wk.stages} />
-            {theirs.length ? <TeamWishes celebrations={theirs} title="Around the team" /> : null}
-          </aside>
+          <TargetCard done={wk.done} target={me.cap} checking={checking} />
+          <ForYou rows={forYou} onPost={addUpdate} dept={stageName(me.dep[0] ?? '') || 'your team'} />
         </div>
       </div>
     </>

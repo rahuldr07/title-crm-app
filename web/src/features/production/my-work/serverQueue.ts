@@ -15,11 +15,3 @@ export function summarise(items: readonly WireWorkItem[], at: Date): QueueSummar
   const behind = open.filter((i) => isBehind(i, at)).length
   return { open, behind, done: items.length - open.length }
 }
-
-export const workedFirst = <T>(open: readonly T[], worked: (item: T) => boolean): T[] =>
-  [...open].sort((a, b) => Number(worked(b)) - Number(worked(a)))
-
-export const statusWords = (code: string): string => {
-  const words = code.replace(/_/g, ' ').replace(/\bqc\b/g, 'QC')
-  return code.length <= 3 ? code.toUpperCase() : words.charAt(0).toUpperCase() + words.slice(1)
-}

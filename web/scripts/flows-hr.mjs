@@ -102,7 +102,7 @@ const hiring = async () => {
   await page.getByRole('dialog').getByRole('button', { name: 'Open staff record' }).click()
   await expect('the new joiner’s record has the joining checklist', says(page, /Joining checklist[^]*3 of 9 done/))
   await switchTo(page, 'meena.rao@keystoneabstract.com')
-  await expect('the new joiner signs in to their own My work', async () => new URL(page.url()).pathname === '/mywork' && (await says(page, /Good \w+, Meena/)()))
+  await expect('the new joiner signs in to their own My work', async () => new URL(page.url()).pathname === '/mywork' && (await says(page, /My work/)()))
   await page.context().close()
 }
 

@@ -1,0 +1,64 @@
+import { useGo } from '@/shared/hooks/useGo'
+import { useShortcuts } from '@/shared/hooks/useShortcuts'
+import { fmtDT } from '@/shared/lib/format'
+import { Btn } from '@/shared/ui/Button'
+import { Card, CardBody, CardHead } from '@/shared/ui/Card'
+import { Chip } from '@/shared/ui/Chip'
+import { stepFocus } from '@/shared/ui/focus'
+import { List, ListItem } from '@/shared/ui/List'
+import { Zone } from '@/shared/ui/Zone'
+import type { NextRow } from './myWork'
+
+export function NextUp({ rows, more, checking }: { rows: readonly NextRow[]; more: number; checking: boolean }) {
+  const navigate = useGo()
+  const step = (by: 1 | -1) => stepFocus(document.getElementById('nextUp'), '.tf-list > button', by)
+  useShortcuts({ j: () => step(1), k: () => step(-1) })
+  return (
+    <Card id="nextUp">
+      <CardHead
+        title={checking ? 'To check next' : 'Next up'}
+        actions={
+          <>
+            <span className="text-13 text-ink2">in due order</span>
+            <Btn variant="ghost" size="sm" onClick={() => navigate({ to: '/orders' })}>
+              All my orders
+            </Btn>
+          </>
+        }
+      />
+      {rows.length ? (
+        <List bare>
+          {rows.map((r) => (
+            <ListItem
+              key={r.id}
+              wrap
+              title={r.address}
+              detail={r.meta}
+              onClick={() => navigate({ to: '/orders/$orderId', params: { orderId: r.id } })}
+              right={
+                <span className="block text-right max-[560px]:text-left">
+                  <b>{r.left}</b>
+                  <small>
+                    {fmtDT(r.due)} <Zone z="ET" />
+                  </small>
+                </span>
+              }
+              below={r.sentBack ? <Chip kind="r">{r.sentBack}</Chip> : undefined}
+            />
+          ))}
+        </List>
+      ) : (
+        <CardBody>
+          <p className="m-0 text-sm text-ink2">Nothing after this one.</p>
+        </CardBody>
+      )}
+      {more > 0 ? (
+        <CardBody>
+          <p className="m-0 text-13 text-ink2">
+            And {more} more, due later.
+          </p>
+        </CardBody>
+      ) : null}
+    </Card>
+  )
+}

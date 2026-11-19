@@ -67,10 +67,12 @@ const noDollar = (page, where) =>
 const staff = async () => {
   const page = await signIn(STAFF)
   await expect('staff land on their queue', async () => new URL(page.url()).pathname === '/mywork')
-  await page.getByRole('heading', { name: /^Your queue/ }).waitFor({ timeout: 10_000 })
+  await page.getByRole('heading', { name: 'Next up' }).waitFor({ timeout: 10_000 })
   await noDollar(page, 'my work')
 
-  await page.getByRole('button', { name: 'Swap a shift' }).click()
+  await open(page, '/me/time')
+  await page.getByRole('main').getByRole('button', { name: 'Ask for…' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /^Shift swap/ }).click()
   const swap = page.getByRole('dialog')
   const day = swap.getByRole('textbox', { name: 'Which day' })
   const typed = await day.inputValue()
@@ -83,15 +85,12 @@ const staff = async () => {
   await page.keyboard.press('Enter')
   await expect('a day picked with the keyboard fills the box', async () => (await day.inputValue()) !== typed && (await page.getByRole('grid').count()) === 0)
   await swap.getByRole('textbox', { name: 'Why' }).fill('Family function')
-  await swap.getByRole('button', { name: 'Send', exact: true }).click()
+  await swap.getByRole('button', { name: /^Send/ }).click()
   await expect('the swap is sent', async () => (await page.getByRole('dialog').count()) === 0)
 
-  await page.keyboard.press('j')
-  await expect('j moves to the first row of the queue', () =>
-    page.evaluate(() => document.getElementById('mwQueue')?.parentElement?.contains(document.activeElement) === true),
-  )
-  await page.keyboard.press('Enter')
-  await expect('Enter opens the queued order', async () => /^\/orders\/[^/]+$/.test(new URL(page.url()).pathname))
+  await open(page, '/mywork')
+  await page.getByRole('main').getByRole('button', { name: 'Open the order' }).click()
+  await expect('the card opens the order being worked', async () => /^\/orders\/[^/]+$/.test(new URL(page.url()).pathname))
   await page.locator('#work').waitFor({ timeout: 10_000 })
   await page.keyboard.press('f')
   await expect(

@@ -1,7 +1,7 @@
 export const SHORTCUTS = [
-  { key: 'j', action: 'Move to the next row', where: 'My work — your queue' },
-  { key: 'k', action: 'Move to the previous row', where: 'My work — your queue' },
-  { key: 'Enter', action: 'Open the row', where: 'My work — your queue' },
+  { key: 'j', action: 'Move to the next row', where: 'My work — next up' },
+  { key: 'k', action: 'Move to the previous row', where: 'My work — next up' },
+  { key: 'Enter', action: 'Open the row', where: 'My work — next up' },
   { key: 'n', action: 'Open the next order in your queue', where: 'An order' },
   { key: 'f', action: 'Finish your stage, as the Finish button does', where: 'An order' },
   { key: 'r', action: 'Go to Quality and its first rating', where: 'An order' },

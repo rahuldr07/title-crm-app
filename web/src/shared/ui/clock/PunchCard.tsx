@@ -12,7 +12,7 @@ import { blockedBy } from '@/shared/lib/buttonProps'
 import { useRefusal } from '@/shared/hooks/useRefusal'
 import { PunchClock } from './PunchClock'
 
-export function PunchCard({ extra }: { extra?: ReactNode }) {
+export function PunchCard({ extra, quiet }: { extra?: ReactNode; quiet?: boolean }) {
   const book = useAttendanceBook()
   const writes = useAttendanceWrites()
   const busy = useAttendanceWritesPending()
@@ -45,7 +45,7 @@ export function PunchCard({ extra }: { extra?: ReactNode }) {
   const said = !t ? (!book.noRecord ? 'Today could not be read.' : refused ? null : 'Your account has no staff record, so there is no time clock for it.') : t.day.status === 'missing_punch' ? dayLine(t.day) : null
 
   return (
-    <div className="mb-4">
+    <div className={quiet ? undefined : 'mb-4'}>
       <PunchClock
         status={t ? { kind: DAY_STATUS[t.day.status][1], label: DAY_STATUS[t.day.status][0] } : { kind: 'n', label: book.noRecord ? 'No time clock' : 'Not read' }}
         shift={t ? `${t.day.shift_name ?? 'No shift on your roster today'} · ${dayLabel(t.day.work_on)}` : 'Today'}
@@ -61,7 +61,7 @@ export function PunchCard({ extra }: { extra?: ReactNode }) {
         ]}
         actions={
           <>
-            <Btn size="lg" {...blockedBy(refused, !t && 'Today could not be read.')} busy={busy || waiting} onClick={go}>
+            <Btn size={quiet ? 'md' : 'lg'} variant={quiet ? 'secondary' : 'primary'} {...blockedBy(refused, !t && 'Today could not be read.')} busy={busy || waiting} onClick={go}>
               {next === 'in' ? 'Check in' : 'Check out'}
             </Btn>
             {extra}

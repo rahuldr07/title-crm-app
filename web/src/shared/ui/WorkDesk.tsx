@@ -47,7 +47,7 @@ export function StageTiles({ tiles }: { tiles: StageTile[] }) {
   )
 }
 
-export function WorkDesk() {
+export function WorkDesk({ title }: { title?: string }) {
   const { account } = useSession()
   const follows = useFollowsOthers()
   const desk = useDesk(undefined, follows)
@@ -57,7 +57,7 @@ export function WorkDesk() {
   const people = deskSort((desk.data?.people ?? []).filter((p) => p.account_id !== account?.account_id), now)
   if (!follows || (!desk.isPending && people.length === 0)) return null
   const names = new Map((desk.data?.departments ?? []).map((d) => [d.id, d.name]))
-  const heading = `${[...new Set(people.flatMap((p) => p.department_ids.map((d) => names.get(d) ?? '')))].filter(Boolean).join(' · ') || 'Team'} desk`
+  const heading = title ?? `${[...new Set(people.flatMap((p) => p.department_ids.map((d) => names.get(d) ?? '')))].filter(Boolean).join(' · ') || 'Team'} desk`
   const look = people.filter((p) => needsALook(p, now)).length
 
   return (

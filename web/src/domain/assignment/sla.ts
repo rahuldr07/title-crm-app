@@ -235,7 +235,4 @@ export function orderPlan(o: Plannable): OrderPlan {
 
 export const orderAtRisk = (o: Plannable) => !o.done && orderPlan(o).doomed
 
-export const dueOf = (o: Plannable & { due?: Date }): Date =>
-  o.due ?? new Date(o.recv.getTime() + arrivalHours(o) * 36e5)
-
 export const hh = (h: number) => (h >= 1 ? `${Math.round(h * 10) / 10}h` : `${Math.round(h * 60)}m`)

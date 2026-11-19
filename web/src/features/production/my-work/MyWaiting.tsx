@@ -10,10 +10,10 @@ import { setOrderField } from '@/domain/orders/orderWrites'
 import { statusRefusal } from '@/domain/orders/statusMoves'
 import { useGo } from '@/shared/hooks/useGo'
 import { Btn } from '@/shared/ui/Button'
+import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Status } from '@/shared/ui/Chip'
-import { DataTable, type DataRow } from '@/shared/ui/DataTable'
 import { Fault } from '@/shared/ui/Fault'
-import { SectionHead } from '@/shared/ui/PageHead'
+import { List, ListItem } from '@/shared/ui/List'
 import { useUi } from '@/shared/ui/UiProvider'
 
 const backTo = (o: EditedOrder): OrderStatus | undefined => o.was ?? STAGE_STATUS[curStageOf(o) ?? '']
@@ -31,52 +31,44 @@ export function MyWaiting() {
     setFault(refused)
     if (!refused) toast({ title: `Resumed ${from}`, rec: o.id })
   }
-  const rows: DataRow[] = mine.map((o) => {
-    const from = stageName(curStageOf(o) ?? '')
-    const to = backTo(o)
-    const mayResume = !o.srv && !!to && statusRefusal(me, o.id, to) === null
-    const openIt = () => navigate({ to: '/orders/$orderId', params: { orderId: o.id } })
-    return {
-      id: o.id,
-      tone: 'waiting',
-      onClick: openIt,
-      label: `Open order ${o.id}`,
-      c: [
-        { v: o.id, id: true, s: o.prop || 'No address on file' },
-        { raw: <Status code={o.stt} />, s: `from ${from}` },
-        {
-          raw:
-            mayResume && to ? (
-              <Btn variant="outline" size="sm" className="max-[821px]:min-h-11" onClick={() => resume(o, to, from)}>
-                It is in: resume {from}
-              </Btn>
-            ) : (
-              <Btn variant="outline" size="sm" className="max-[821px]:min-h-11" onClick={openIt}>
-                Open
-              </Btn>
-            ),
-        },
-      ],
-    }
-  })
   return (
-    <section>
-      <SectionHead>My waiting orders: {mine.length}</SectionHead>
-      <Fault text={fault} />
-      <DataTable
-        noun="waiting orders"
-        mobile="cards"
-        paged={rows.length > 25}
-        features={{ menu: false }}
-        min={640}
-        cols={[
-          { l: 'Order', w: 150, card: 'primary' },
-          { l: 'Waiting', w: 180, card: 'secondary' },
-          { l: 'Resume', w: 220, pin: 'end', sort: false },
-        ]}
-        rows={rows}
-        emptyText="Nothing of yours is waiting."
-      />
-    </section>
+    <Card>
+      <CardHead title="Waiting on someone" actions={<span className="text-13 text-ink2">clock stopped</span>} />
+      {fault ? (
+        <CardBody>
+          <Fault text={fault} />
+        </CardBody>
+      ) : null}
+      <List bare>
+        {mine.map((o) => {
+          const from = stageName(curStageOf(o) ?? '')
+          const to = backTo(o)
+          const mayResume = !o.srv && !!to && statusRefusal(me, o.id, to) === null
+          return (
+            <ListItem
+              key={o.id}
+              wrap
+              title={o.prop || 'No address on file'}
+              detail={
+                <>
+                  {o.id} · <Status code={o.stt} /> · from {from}
+                </>
+              }
+              right={
+                mayResume && to ? (
+                  <Btn variant="outline" size="sm" onClick={() => resume(o, to, from)}>
+                    It is in: resume {from}
+                  </Btn>
+                ) : (
+                  <Btn variant="outline" size="sm" aria-label={`Open ${o.id}`} onClick={() => navigate({ to: '/orders/$orderId', params: { orderId: o.id } })}>
+                    Open
+                  </Btn>
+                )
+              }
+            />
+          )
+        })}
+      </List>
+    </Card>
   )
 }
