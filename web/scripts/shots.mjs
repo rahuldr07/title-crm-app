@@ -29,7 +29,8 @@ const acts = {
     await page.getByRole('dialog').waitFor()
   },
   invoice: async (page) => {
-    await page.getByRole('button', { name: 'New invoice' }).click()
+    await page.getByRole('main').getByRole('button', { name: 'Actions for Billing' }).click()
+    await page.getByRole('menuitem', { name: 'New invoice for one client' }).click()
     await page.getByRole('dialog').waitFor()
   },
   payment: async (page) => {
@@ -243,11 +244,13 @@ const all = process.env.SHOTS_GALLERY ? gallery : [
   ['leads-phone', '/leads', 420, false],
   ['leads-board-phone', '/leads?view=board', 420, false],
   ['billing', '/billing', 1440, false],
-  ['billing-matrix', '/billing?tab=Client+%C3%97+month', 1440, false],
+  ['billing-matrix', '/billing?view=invoices&tab=Client+%C3%97+month', 1440, false],
+  ['billing-unbilled', '/billing?view=unbilled', 1440, false],
+  ['billing-owed', '/billing?view=owed', 1440, false],
   ['billing-dark', '/billing', 1440, true],
   ['billing-phone', '/billing', 420, false],
   ['billing-invoice', '/billing', 1440, false, EMAIL, 'invoice'],
-  ['billing-payment', '/billing', 1440, false, EMAIL, 'payment'],
+  ['billing-payment', '/billing?view=invoices', 1440, false, EMAIL, 'payment'],
   ['attend', '/attend', 1440, false],
   ['attend-roster', '/attend?tab=Roster', 1440, false],
   ['attend-month', '/attend?tab=This+month', 1440, false],

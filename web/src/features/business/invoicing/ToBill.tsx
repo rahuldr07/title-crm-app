@@ -36,8 +36,8 @@ export function ToBill({ all, clients, onInvoice, onClient }: { all: Invoice[]; 
               raw: why ? (
                 <span className="text-13">{why}</span>
               ) : (
-                <Btn size="sm" variant="outline" onClick={() => onInvoice(c.n)}>
-                  Invoice {c.n}
+                <Btn size="sm" variant="outline" aria-label={`Draft ${c.n}`} onClick={() => onInvoice(c.n)}>
+                  Draft
                 </Btn>
               ),
             },

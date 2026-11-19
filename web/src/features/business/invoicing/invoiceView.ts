@@ -1,6 +1,7 @@
 import { ISTATUS } from '@/data/business'
 import { fmtDate, labelOf, money } from '@/shared/lib/format'
-import { EMPTY_RANGE, inRange, outstandingOf, RANGE_PRESETS, rangeForMonth, rangeMonth, sameRange, sumBy, type DateRange } from '@/domain/invoices/invoices'
+import type { CsvRow } from '@/shared/lib/csv'
+import { balance, EMPTY_RANGE, inRange, outstandingOf, RANGE_PRESETS, rangeForMonth, rangeMonth, sameRange, sumBy, type DateRange } from '@/domain/invoices/invoices'
 import { billableOrders, clientFigures } from '@/domain/invoices/billing'
 import { issueWhy } from '@/shared/editors/invoices/billableFirst'
 import type { Client, Invoice } from '@/data/types'
@@ -15,6 +16,11 @@ export function rangeLabelOf(range: DateRange, month: string): string | null {
   return `${range.from ? fmtDate(new Date(range.from)) : 'anything'} to ${range.to ? fmtDate(new Date(range.to)) : 'now'}`
 }
 
+export const invoiceCsv = (list: readonly Invoice[]): CsvRow[] => [
+  ['Invoice', 'Client', 'Code', 'Month', 'Orders', 'Amount', 'Paid', 'Outstanding', 'Status', 'Issued'],
+  ...list.map((i) => [i.id, i.cl, i.code, i.m, i.orders, i.amt, i.paid, balance(i), labelOf(ISTATUS, i.st)[0], fmtDate(i.issued)]),
+]
+
 export function scopeLabel(client: string, rangeLabel: string | null, status: string): string {
   return (
     [client !== 'all' ? client : null, rangeLabel, status !== 'all' ? labelOf(ISTATUS, status)[0].toLowerCase() : null]
@@ -22,7 +28,6 @@ export function scopeLabel(client: string, rangeLabel: string | null, status: st
       .join(' · ') || 'all invoices'
   )
 }
-
 
 export type Measure = 'amt' | 'out' | 'overdue'
 

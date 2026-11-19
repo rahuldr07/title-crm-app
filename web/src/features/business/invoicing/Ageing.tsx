@@ -21,7 +21,7 @@ export function Ageing({ all, clients, onClient }: { all: Invoice[]; clients: Cl
         rows={rows.map((r) => ({
           id: r.cl,
           onClick: () => onClient(r.cl),
-          label: `Show what ${r.cl} owes`,
+          label: `Open the statement for ${r.cl}`,
           c: [
             { v: <span className="font-semibold text-primary">{r.cl}</span>, sort: r.cl },
             ...AGE_BUCKETS.map((b, n) => ({ v: shown(r.owed[b]), mono: true, sort: r.owed[b], tone: n > 0 && r.owed[b] ? ('bad' as const) : undefined })),
