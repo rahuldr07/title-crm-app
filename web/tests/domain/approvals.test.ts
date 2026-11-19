@@ -45,9 +45,9 @@ describe('the Approvals inbox', () => {
     expect(row.clean).toBe(false)
   })
 
-  it('names both payslips when unpaid leave crosses a month', () => {
-    expect(unpaidPayslip('2026-07-28', '2026-07-30')).toBe('the Jul 2026 payslip')
-    expect(unpaidPayslip('2026-07-28', '2026-08-04')).toBe('the Jul 2026 or Aug 2026 payslip')
+  it('puts unpaid leave that crosses a month on the payslip of its last day, as My pay does', () => {
+    expect(unpaidPayslip('2026-07-30')).toBe('the Jul 2026 payslip')
+    expect(unpaidPayslip('2026-08-04')).toBe('the Aug 2026 payslip')
   })
 
   it('names the payslip a loan’s first instalment comes off', () => {
