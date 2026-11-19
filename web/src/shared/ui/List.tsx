@@ -1,7 +1,11 @@
-import type { ReactNode } from 'react'
+import type { ReactNode, Ref } from 'react'
 
-export function List({ children, bare }: { children: ReactNode; bare?: boolean }) {
-  return <div className={bare ? 'tf-list tf-list--bare rounded-none border-0' : 'tf-list'}>{children}</div>
+export function List({ children, bare, ref }: { children: ReactNode; bare?: boolean; ref?: Ref<HTMLDivElement> }) {
+  return (
+    <div ref={ref} className={bare ? 'tf-list tf-list--bare rounded-none border-0' : 'tf-list'}>
+      {children}
+    </div>
+  )
 }
 
 export function ListItem({

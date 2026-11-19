@@ -47,3 +47,16 @@ export function PunchClock({
     </Card>
   )
 }
+
+export function PunchLine({ status, figure, action, children }: { status: { kind: ChipKind; label: string }; figure: string; action?: ReactNode; children?: ReactNode }) {
+  return (
+    <Card padded>
+      <div className="flex flex-wrap items-center gap-3">
+        <Chip kind={status.kind}>{status.label}</Chip>
+        <span className="text-sm tabular-nums">{figure}</span>
+        {action ? <span className="ml-auto inline-flex flex-col items-end gap-1">{action}</span> : null}
+      </div>
+      {children}
+    </Card>
+  )
+}

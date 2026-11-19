@@ -6,7 +6,7 @@ import { Card } from '@/shared/ui/Card'
 import { blockedBy } from '@/shared/lib/buttonProps'
 import { PageHead } from '@/shared/ui/PageHead'
 import { YourWish } from '@/shared/ui/Wishes'
-import { PunchClock } from '@/shared/ui/clock/PunchClock'
+import { PunchLine } from '@/shared/ui/clock/PunchClock'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useTimeclock } from '@/domain/attendance/TimeclockProvider'
@@ -25,7 +25,7 @@ import { unreadTotal, useChats } from './chats'
 import { inArrivalOrder, useDayLoad, useQueue } from '@/domain/orders/dayLoad'
 import { curStageOf, isHeld } from '@/domain/assignment/sla'
 import { checkedBy, stageKeyOf } from '@/domain/orders/stepView'
-import { clockNow, hm, mins, restCheck, shiftHours, shiftOf } from '@/domain/attendance/workingDay'
+import { clockNow, hm, mins, restCheck } from '@/domain/attendance/workingDay'
 import { celebrationsWithin } from '@/domain/people/celebrations'
 import { now } from '@/shared/lib/clock'
 import { useStaff, whoName } from '@/domain/people/roster'
@@ -40,7 +40,6 @@ function Punch({ away }: { away: string | null }) {
   const { me } = useSession()
   const { toast } = useUi()
   const clock = useTimeclock()
-  const shift = shiftOf(me)
   const mark = clock.markOf(me.id)
   const onBreak = !!mark?.breakIn && !mark.breakOut
   const worked = mark ? Math.max(0, mins(mark.out ?? clockNow()) - mins(mark.in) - (mark.breakMins ?? 0)) : 0
@@ -53,43 +52,27 @@ function Punch({ away }: { away: string | null }) {
         ? ({ kind: 'r', label: 'On a break' } as const)
         : ({ kind: 'v', label: 'Checked in' } as const)
   return (
-    <PunchClock
+    <PunchLine
       status={status}
-      shift={`${shift.n} · ${shiftHours(shift)}`}
-      figure={hm(worked)}
-      unit="worked today"
-      zone="IST"
-      facts={[
-        ...(mark ? [['In', mark.in] as const] : []),
-        ...(mark?.breakMins ? [['Breaks', `${mark.breakMins} min`] as const] : []),
-        ...(mark?.out ? [['Out', mark.out] as const] : []),
-        ...(mark?.late ? [['Late', `${mark.late} min`] as const] : []),
-      ]}
-      actions={
+      figure={`${hm(worked)} worked today`}
+      action={
         !mark ? (
           <Btn variant="secondary" {...blockedBy(away && 'You are on approved leave today, so there is nothing to check in to.')} onClick={() => clock.checkIn(me.id, (text) => toast({ title: 'Checked in', text }))}>
             Check in
           </Btn>
-        ) : mark.out ? null : (
-          <>
-            {onBreak ? (
-              <Btn variant="secondary" onClick={() => toast({ title: 'Break ended', text: clock.breakEnd(me.id) })}>
-                End break
-              </Btn>
-            ) : (
-              <Btn variant="outline" onClick={() => toast({ title: 'Break started', text: clock.breakStart(me.id) })}>
-                Start break
-              </Btn>
-            )}
-            <Btn variant={onBreak ? 'outline' : 'secondary'} onClick={() => clock.checkOut(me.id, (text) => toast({ title: 'Checked out', text }))}>
-              Check out
-            </Btn>
-          </>
+        ) : mark.out ? undefined : onBreak ? (
+          <Btn variant="secondary" onClick={() => toast({ title: 'Break ended', text: clock.breakEnd(me.id) })}>
+            End break
+          </Btn>
+        ) : (
+          <Btn variant="secondary" onClick={() => clock.checkOut(me.id, (text) => toast({ title: 'Checked out', text }))}>
+            Check out
+          </Btn>
         )
       }
     >
-      {rest && !rest.ok ? <p>{rest.msg}</p> : null}
-    </PunchClock>
+      {rest && !rest.ok ? <p className="m-0 mt-3 text-13">{rest.msg}</p> : null}
+    </PunchLine>
   )
 }
 
@@ -165,7 +148,7 @@ function MyWork() {
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 min-[1080px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 max-[1079px]:contents">
           {cur ? (
-            <NowCard key={cur.o.id} order={cur.o} started={started} />
+            <NowCard key={`${cur.o.id}-${cur.stage}`} order={cur.o} started={started} />
           ) : (
             <Card>
               <Empty good title="Your queue is clear">
@@ -173,13 +156,11 @@ function MyWork() {
               </Empty>
             </Card>
           )}
+          <Punch away={away} />
           {cur ? <NextUp rows={rest.slice(0, 4).map((i) => nextRow(i.o))} more={rest.length - 4} checking={checking} /> : null}
           <MyWaiting />
         </div>
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 max-[1079px]:contents">
-          <div className="max-[1079px]:order-first">
-            <Punch away={away} />
-          </div>
           <TargetCard done={wk.done} target={me.cap} checking={checking} />
           <ForYou rows={forYou} onPost={addUpdate} dept={stageName(me.dep[0] ?? '') || 'your team'} />
         </div>

@@ -8,7 +8,7 @@ export function TargetCard({ done, target, checking }: { done: number; target: n
     <Card padded>
       <div className="grid gap-3">
         <Kpis>
-          <Kpi title={checking ? 'Checked today' : 'Finished today'} value={done} detail={target === null ? undefined : `of ${target}`} />
+          <Kpi title={checking ? 'Checked today' : 'Finished today'} value={done} detail={target ? `of ${target}` : undefined} />
         </Kpis>
         {target ? <Meter value={done} max={target} /> : null}
         <p className="m-0 text-13 text-ink2">{targetLine(done, target)}</p>

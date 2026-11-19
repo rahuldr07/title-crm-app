@@ -14,7 +14,7 @@ export function ForYou({ rows, onPost, dept }: { rows: readonly ForYouRow[]; onP
               key={r.id}
               wrap
               title={r.title}
-              detail={r.detail}
+              detail={<span className="line-clamp-2">{r.detail}</span>}
               right={
                 r.to ? (
                   <Btn variant="ghost" size="sm" onClick={r.to.go}>
@@ -25,16 +25,17 @@ export function ForYou({ rows, onPost, dept }: { rows: readonly ForYouRow[]; onP
             />
           ))}
         </List>
-      ) : (
+      ) : null}
+      {!rows.length || onPost ? (
         <CardBody>
-          <p className="m-0 text-sm text-ink2">Nothing needs you right now.</p>
-        </CardBody>
-      )}
-      {onPost ? (
-        <CardBody>
-          <Btn variant="outline" onClick={onPost}>
-            Post an update to {dept}
-          </Btn>
+          <div className="grid justify-items-start gap-4">
+            {rows.length ? null : <p className="m-0 text-sm text-ink2">Nothing needs you right now.</p>}
+            {onPost ? (
+              <Btn variant="outline" onClick={onPost}>
+                Post an update to {dept}
+              </Btn>
+            ) : null}
+          </div>
         </CardBody>
       ) : null}
     </Card>

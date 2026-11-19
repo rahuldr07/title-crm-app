@@ -52,9 +52,9 @@ export function dueWords(o: Order): DueWords {
 
 const place = (o: Order): string => [o.co, o.st].filter(Boolean).join(', ')
 
-export const addressOf = (o: Order): string => o.prop || 'No address on file'
+export const addressOf = (o: Order): string => o.prop || o.id
 
-export const metaOf = (o: Order, product = false): string => [o.id, place(o), o.cl, product ? o.pr : ''].filter(Boolean).join(' · ')
+export const metaOf = (o: Order, product = false): string => [o.prop ? o.id : 'No address on file', place(o), o.cl, product ? o.pr : ''].filter(Boolean).join(' · ')
 
 export const nextRow = (o: Order): NextRow => ({
   id: o.id,
@@ -72,7 +72,7 @@ export function nowAndNext<T>(queue: readonly T[], working: (x: T) => boolean): 
 }
 
 export const targetLine = (done: number, target: number | null): string =>
-  target === null ? 'No daily target is set.' : done >= target ? 'Target reached. Anything more today is extra.' : `${target - done} more to reach today’s target.`
+  !target ? 'No daily target is set.' : done >= target ? 'Target reached. Anything more today is extra.' : `${target - done} more to reach today’s target.`
 
 const dueLine = (o: Order): string => {
   const d = dueWords(o)
@@ -83,3 +83,15 @@ export const nextLine = (next: Order | undefined): string => (next ? `Next: ${du
 
 export const dueSoonRows = (next: Order | undefined): ForYouRow[] =>
   next && dueWords(next).soon ? [{ id: `due-${next.id}`, title: dueLine(next), detail: 'Take it next to stay on time.' }] : []
+
+let passing = false
+
+export const passFocus = (on: boolean): void => {
+  passing = on
+}
+
+export const takeFocus = (): boolean => {
+  const was = passing
+  passing = false
+  return was
+}

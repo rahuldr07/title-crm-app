@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
 import { useShortcuts } from '@/shared/hooks/useShortcuts'
 import { fmtDT } from '@/shared/lib/format'
@@ -11,10 +12,11 @@ import type { NextRow } from './myWork'
 
 export function NextUp({ rows, more, checking }: { rows: readonly NextRow[]; more: number; checking: boolean }) {
   const navigate = useGo()
-  const step = (by: 1 | -1) => stepFocus(document.getElementById('nextUp'), '.tf-list > button', by)
+  const list = useRef<HTMLDivElement>(null)
+  const step = (by: 1 | -1) => stepFocus(list.current, 'button', by)
   useShortcuts({ j: () => step(1), k: () => step(-1) })
   return (
-    <Card id="nextUp">
+    <Card>
       <CardHead
         title={checking ? 'To check next' : 'Next up'}
         actions={
@@ -27,7 +29,7 @@ export function NextUp({ rows, more, checking }: { rows: readonly NextRow[]; mor
         }
       />
       {rows.length ? (
-        <List bare>
+        <List bare ref={list}>
           {rows.map((r) => (
             <ListItem
               key={r.id}

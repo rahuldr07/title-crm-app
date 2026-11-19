@@ -10,7 +10,7 @@ import { DAY_STATUS, dayLine, flagText, minutesText, nextPunch, punchAt } from '
 import { dayLabel, zoneLabel } from '@/shared/lib/ist'
 import { blockedBy } from '@/shared/lib/buttonProps'
 import { useRefusal } from '@/shared/hooks/useRefusal'
-import { PunchClock } from './PunchClock'
+import { PunchClock, PunchLine } from './PunchClock'
 
 export function PunchCard({ extra, quiet }: { extra?: ReactNode; quiet?: boolean }) {
   const book = useAttendanceBook()
@@ -44,10 +44,24 @@ export function PunchCard({ extra, quiet }: { extra?: ReactNode; quiet?: boolean
 
   const said = !t ? (!book.noRecord ? 'Today could not be read.' : refused ? null : 'Your account has no staff record, so there is no time clock for it.') : t.day.status === 'missing_punch' ? dayLine(t.day) : null
 
+  const status = t ? { kind: DAY_STATUS[t.day.status][1], label: DAY_STATUS[t.day.status][0] } : { kind: 'n' as const, label: book.noRecord ? 'No time clock' : 'Not read' }
+  const punch = (
+    <Btn size={quiet ? 'md' : 'lg'} variant={quiet ? 'secondary' : 'primary'} {...blockedBy(refused, !t && 'Today could not be read.')} busy={busy || waiting} onClick={go}>
+      {next === 'in' ? 'Check in' : 'Check out'}
+    </Btn>
+  )
+  if (quiet)
+    return (
+      <PunchLine status={status} figure={t ? `${minutesText(t.day.worked_minutes)} worked today` : ''} action={punch}>
+        {fault ? <Fault text={fault} /> : null}
+        {said ? <p className="m-0 mt-3 text-13">{said}</p> : null}
+      </PunchLine>
+    )
+
   return (
-    <div className={quiet ? undefined : 'mb-4'}>
+    <div className="mb-4">
       <PunchClock
-        status={t ? { kind: DAY_STATUS[t.day.status][1], label: DAY_STATUS[t.day.status][0] } : { kind: 'n', label: book.noRecord ? 'No time clock' : 'Not read' }}
+        status={status}
         shift={t ? `${t.day.shift_name ?? 'No shift on your roster today'} · ${dayLabel(t.day.work_on)}` : 'Today'}
         figure={t ? minutesText(t.day.worked_minutes) : '—'}
         {...(t ? { unit: 'worked' } : {})}
@@ -61,9 +75,7 @@ export function PunchCard({ extra, quiet }: { extra?: ReactNode; quiet?: boolean
         ]}
         actions={
           <>
-            <Btn size={quiet ? 'md' : 'lg'} variant={quiet ? 'secondary' : 'primary'} {...blockedBy(refused, !t && 'Today could not be read.')} busy={busy || waiting} onClick={go}>
-              {next === 'in' ? 'Check in' : 'Check out'}
-            </Btn>
+            {punch}
             {extra}
           </>
         }

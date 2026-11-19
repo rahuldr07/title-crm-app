@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Order } from '@/data/types'
 import { checkedBy } from '@/domain/orders/stepView'
 import { useGo } from '@/shared/hooks/useGo'
@@ -11,9 +11,10 @@ import { Fault } from '@/shared/ui/Fault'
 import { WorkButton } from '@/shared/ui/WorkButton'
 import { WorkingCard } from '@/shared/ui/WorkingCard'
 import { Zone } from '@/shared/ui/Zone'
-import { addressOf, dueWords, metaOf } from './myWork'
+import { addressOf, dueWords, metaOf, passFocus, takeFocus } from './myWork'
 
-const RUNS: ReadonlySet<string> = new Set(['start', 'finish', 'move-on', 'mark-sent'])
+const RUNS: ReadonlySet<string> = new Set(['start', 'finish', 'mark-sent'])
+const HOLDS: ReadonlySet<string> = new Set(['work', 'rate', 'deliver'])
 
 export function NowCard({ order, started }: { order: Order; started: boolean }) {
   const navigate = useGo()
@@ -21,18 +22,28 @@ export function NowCard({ order, started }: { order: Order; started: boolean }) 
   const { run, busy } = useStepRun(o, step.stage)
   const [fault, setFault] = useState<string | null>(null)
   const due = dueWords(o)
-  const main = step.actions.find((a) => a.primary && RUNS.has(a.key))
-  const rates = step.actions.some((a) => a.key === 'rate-pass')
-  const timed = !!o.srv && step.actions.some((a) => a.key === 'pause')
+  const holds = HOLDS.has(step.kind)
+  const main = holds ? step.actions.find((a) => a.primary && RUNS.has(a.key)) : undefined
+  const rates = holds && step.actions.some((a) => a.key === 'rate-pass')
+  const timed = holds && !!o.srv && step.actions.some((a) => a.key === 'pause')
+  const where = holds ? '' : step.kind === 'view' ? step.line.replace(/^View only\. /, '') : step.title
+  const head = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (takeFocus()) head.current?.focus()
+  }, [])
   const open = () => navigate({ to: '/orders/$orderId', params: { orderId: o.id } })
-  const go = async () => {
+  const go = async (e: { currentTarget: Element }) => {
     if (!main || busy) return
-    setFault(await run(main.key))
+    passFocus(main.key !== 'start' && e.currentTarget.contains(document.activeElement))
+    const refused = await run(main.key)
+    setFault(refused)
+    if (refused) passFocus(false)
+    else setTimeout(() => passFocus(false), 1000)
   }
   const buttons = (
     <>
       {main ? (
-        <Btn busy={busy} {...blockedBy(main.why)} onClick={() => void go()}>
+        <Btn busy={busy} {...blockedBy(main.why)} onClick={(e) => void go(e)}>
           {main.label}
         </Btn>
       ) : null}
@@ -41,9 +52,11 @@ export function NowCard({ order, started }: { order: Order; started: boolean }) 
           Open and rate
         </Btn>
       ) : null}
-      <Btn variant="outline" onClick={open}>
-        Open the order
-      </Btn>
+      {rates ? null : (
+        <Btn variant="outline" onClick={open}>
+          Open the order
+        </Btn>
+      )}
     </>
   )
 
@@ -80,8 +93,11 @@ export function NowCard({ order, started }: { order: Order; started: boolean }) 
         </>
       }
     >
-      <h2 className="m-0 text-lg font-semibold">{addressOf(o)}</h2>
+      <h2 ref={head} tabIndex={-1} className="m-0 text-lg font-semibold">
+        {addressOf(o)}
+      </h2>
       <p className="m-0 mt-1 text-13 text-ink2">{metaOf(o, true)}</p>
+      {where ? <p className="m-0 mt-3 text-sm">{where}</p> : null}
     </WorkingCard>
   )
 }

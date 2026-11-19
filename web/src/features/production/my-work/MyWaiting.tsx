@@ -48,10 +48,10 @@ export function MyWaiting() {
             <ListItem
               key={o.id}
               wrap
-              title={o.prop || 'No address on file'}
+              title={o.prop || o.id}
               detail={
                 <>
-                  {o.id} · <Status code={o.stt} /> · from {from}
+                  {o.prop ? o.id : 'No address on file'} · <Status code={o.stt} /> · from {from}
                 </>
               }
               right={

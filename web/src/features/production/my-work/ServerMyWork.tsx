@@ -49,7 +49,7 @@ export function ServerMyWork() {
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 min-[1080px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 max-[1079px]:contents">
           {cur ? (
-            <NowCard key={cur.o.id} order={cur.o} started={started} />
+            <NowCard key={`${cur.o.id}-${cur.i.stage}`} order={cur.o} started={started} />
           ) : reading ? (
             <Card padded>
               <SkeletonLines lines={3} />
@@ -61,15 +61,11 @@ export function ServerMyWork() {
               </Empty>
             </Card>
           )}
+          {attendance.server && !attendance.noRecord ? <PunchCard quiet /> : null}
           {cur ? <NextUp rows={rest.slice(0, 4).map((x) => nextRow(x.o))} more={rest.length - 4} checking={checking} /> : null}
           <MyWaiting />
         </div>
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 max-[1079px]:contents">
-          {attendance.server && !attendance.noRecord ? (
-            <div className="max-[1079px]:order-first">
-              <PunchCard quiet />
-            </div>
-          ) : null}
           {work.data ? <TargetCard done={q.done + mine.filter((x) => x.done).length} target={work.data.target} checking={checking} /> : null}
           {soon.length ? <ForYou rows={soon} /> : null}
         </div>
