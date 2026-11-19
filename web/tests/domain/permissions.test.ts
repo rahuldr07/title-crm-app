@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { can, decidesOwn, mayVisit, roleName, roleOf } from '@/domain/auth/permissions'
-import { barFor, homeOf, menuFor, whoOf } from '@/domain/auth/menu'
+import { accountWho, barFor, homeOf, menuFor, whoOf } from '@/domain/auth/menu'
 import { NAVPERM, ROLELIST } from '@/data/org'
 import { STAFF } from '@/data/people'
 import { personById, whoName, currentStaff, saveStaff } from '@/domain/people/roster'
@@ -133,6 +133,12 @@ describe('navigation reflects capability', () => {
     expect(routesIn(ADMIN)).not.toContain('/mywork')
     expect(routesIn(STAFF_SEARCH)).toContain('/mywork')
     expect(routesIn(STAFF_SEARCH)).not.toContain('/dash')
+  })
+
+  it('a server account that only runs payroll has no Approvals to open', () => {
+    const routes = (...caps: string[]) => menuFor(accountWho((k) => caps.includes(k))).flatMap((g) => g.t.map((t) => t.to))
+    expect(routes('payroll.prepare', 'payroll.manage')).not.toContain('/approvals')
+    expect(routes('leave.approve')).toContain('/approvals')
   })
 
   it('everyone signed in reaches the open screens', () => {

@@ -26,7 +26,7 @@ const SHOW: Record<string, (w: MenuWho) => boolean> = {
   '/mywork': (w) => w.has('own') && w.queue,
   '/orders': () => true,
   '/team': (w) => w.has('assign') || (w.has('qc') && w.checks),
-  '/approvals': (w) => any(w, 'leave.approve', 'attendance.approve', 'loans.approve', 'payroll.prepare', 'payroll.manage'),
+  '/approvals': (w) => any(w, 'leave.approve', 'attendance.approve', 'loans.approve') || (!w.server && any(w, 'payroll.prepare', 'payroll.manage')),
   '/counties': (w) => !w.has('all'),
   '/clients': (w) => w.has('pricing') && w.has('clients.view'),
   '/billing': (w) => w.has('pricing') && w.has('invoices.view'),
