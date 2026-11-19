@@ -90,7 +90,7 @@ export function ServerLoans() {
 
   const rows: DataRow[] = book.loans.map((l) => {
     const [label, kind] = STATUS_LABEL[l.status]
-    const moves = movesFor(l, book.caps.manage, !book.caps.view)
+    const moves = movesFor(l, book.caps.manage, !book.caps.view).filter((m) => m !== 'approve' && m !== 'reject')
     return {
       id: l.id,
       onClick: () => go({ to: '/me/pay/loans/$loanId', params: { loanId: l.id } }),
@@ -106,7 +106,7 @@ export function ServerLoans() {
             <span className="flex gap-2" onClick={(e) => e.stopPropagation()}>
               {moves.length ? (
                 moves.map((m) => (
-                  <Btn key={m} size="sm" variant={m === 'approve' || m === 'resume' ? 'primary' : 'outline'} busy={busy} onClick={() => move(l, m)}>
+                  <Btn key={m} size="sm" variant={m === 'resume' ? 'primary' : 'outline'} busy={busy} onClick={() => move(l, m)}>
                     {MOVE_LABEL[m]}
                   </Btn>
                 ))
@@ -127,9 +127,16 @@ export function ServerLoans() {
         title="Loans & advances"
         sub={`${waiting.length} waiting · ${inr2(openAmount)} outstanding`}
         actions={
-          <Btn onClick={() => go({ to: '/me/pay', search: { ask: 'loan' } })} {...blockedBy(refusal)}>
-            New request
-          </Btn>
+          <>
+            {book.caps.approve && waiting.length ? (
+              <Btn variant="outline" onClick={() => go({ to: '/approvals', search: { kind: 'loan' } })}>
+                {waiting.length} to decide in Approvals
+              </Btn>
+            ) : null}
+            <Btn onClick={() => go({ to: '/me/pay', search: { ask: 'loan' } })} {...blockedBy(refusal)}>
+              New request
+            </Btn>
+          </>
         }
         figures={
           <Kpis strip>

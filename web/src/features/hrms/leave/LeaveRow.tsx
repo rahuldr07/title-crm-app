@@ -1,11 +1,10 @@
-import { whoName, findPerson } from '@/domain/people/roster'
+import { whoName } from '@/domain/people/roster'
 import { Avatar } from '@/shared/ui/Avatar'
 import { Btn } from '@/shared/ui/Button'
 import { Chip } from '@/shared/ui/Chip'
 import type { DataRow } from '@/shared/ui/DataTable'
 import { LVSTATUS } from '@/data/hrms'
-import { leaveSpan, managerOf } from '@/domain/leave/leave'
-import { decidesOwn } from '@/domain/auth/permissions'
+import { leaveSpan } from '@/domain/leave/leave'
 import { labelOf, midnight, r2 } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import type { Leave, LeaveType, Person } from '@/data/types'
@@ -18,9 +17,7 @@ export interface LeaveRowContext {
   staff: Person[]
   types: LeaveType[]
   meId: string
-  canAssign: boolean
   stageName: (k: string) => string
-  onDecide: (id: string, st: 'approved' | 'rejected') => void
   onCancel: (l: Leave) => void
 }
 
@@ -67,20 +64,6 @@ function Decision({ l, x }: { l: Leave; x: LeaveRowContext }) {
       </Btn>
     )
   if (x.mine) return withdrawable ? <Withdraw l={l} x={x} /> : l.by ? <div className="text-13">Decided by {l.by}</div> : null
-  if (l.st === 'pending' && x.canAssign && !decidesOwn([l.who], x.meId)) {
-    const approver = managerOf(findPerson(x.staff, l.who))
-    return (
-      <div className="grid gap-1">
-        <span className="flex flex-wrap gap-1.5 items-center">
-          <Btn variant="outline" onClick={() => x.onDecide(l.id, 'rejected')}>
-            Decline
-          </Btn>
-          <Btn onClick={() => x.onDecide(l.id, 'approved')}>Approve</Btn>
-        </span>
-        {approver && approver.id !== x.meId ? <span className="tf-cell-sub">{approver.n} usually approves</span> : null}
-      </div>
-    )
-  }
   return (
     <span className="flex flex-wrap gap-1.5 items-center">
       <Chip kind={status[1]}>{l.st === 'pending' ? 'Awaiting approval' : status[0]}</Chip>

@@ -44,7 +44,7 @@ export function ServerLoanDetail() {
   }
   const l = d.loan
   const [label, kind] = STATUS_LABEL[l.status]
-  const moves = movesFor(l, book.caps.manage, !book.caps.view)
+  const moves = movesFor(l, book.caps.manage, !book.caps.view).filter((m) => m !== 'approve' && m !== 'reject')
 
   return (
     <>
@@ -55,7 +55,7 @@ export function ServerLoanDetail() {
         actions={
           <>
             {moves.map((m) => (
-              <Btn key={m} variant={m === 'approve' || m === 'resume' ? 'primary' : 'outline'} busy={busy} onClick={() => move(l, m)}>
+              <Btn key={m} variant={m === 'resume' ? 'primary' : 'outline'} busy={busy} onClick={() => move(l, m)}>
                 {MOVE_LABEL[m]}
               </Btn>
             ))}

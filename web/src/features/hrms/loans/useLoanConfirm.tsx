@@ -9,7 +9,7 @@ import { inr } from '@/domain/company/money'
 import { outstanding, statusAfter, type LoanAction } from '@/domain/loans/loans'
 import { now } from '@/shared/lib/clock'
 import { whoName } from '@/domain/people/roster'
-import { approveLoans, decideLoan } from '@/domain/loans/loanStore'
+import { decideLoan } from '@/domain/loans/loanStore'
 import type { LoanRecord } from '@/data/types'
 import { labelOf, monthLabel } from '@/shared/lib/format'
 
@@ -56,21 +56,5 @@ export function useLoanConfirm() {
       },
     })
   }
-  const approveAll = (loans: LoanRecord[]) =>
-    ask({
-      intent: 'check',
-      title: `Approve all ${loans.length} requests?`,
-      body: `Each becomes active today. The first instalments come off the ${firstMonth()} payslips.`,
-      facts: loans.map((l) => [whoName(l.who), `${labelOf(LNKIND, l.kind)[0]} · ${inr(l.amt)}`] as [string, string]),
-      confirm: `Approve ${loans.length}`,
-      cancel: 'Cancel',
-      onConfirm: () => {
-        const out = approveLoans(me, loans.map((l) => l.id))
-        const why = out.refused.map((r) => `${whoName(loans.find((l) => l.id === r.id)?.who ?? '')}: ${r.reason}.`).join(' ')
-        if (!out.approved.length) throw new Refusal(`None were approved. ${why}`)
-        refuse(out.refused.length ? `Approved ${out.approved.length}; ${out.refused.length} not approved. ${why}` : null)
-        toast({ title: `Approved ${out.approved.length}` })
-      },
-    })
-  return [confirm, fault, approveAll] as const
+  return [confirm, fault] as const
 }

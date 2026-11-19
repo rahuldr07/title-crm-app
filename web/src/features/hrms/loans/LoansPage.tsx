@@ -106,7 +106,7 @@ function Loans() {
     toast({ title: 'File saved', rec: out.name, text: `${out.rows.length - 1} rows` })
   }
 
-  const [confirm, fault, approveAll] = useLoanConfirm()
+  const [confirm, fault] = useLoanConfirm()
   const waiting = canAll ? scope.filter((l) => l.st === 'requested' && l.who !== me.id) : []
 
   return (
@@ -120,6 +120,11 @@ function Loans() {
             {canAll ? (
               <Btn variant="outline" onClick={exportLoans}>
                 ↓ Export CSV
+              </Btn>
+            ) : null}
+            {waiting.length ? (
+              <Btn variant="outline" onClick={() => go({ to: '/approvals', search: { kind: 'loan' } })}>
+                {waiting.length} to decide in Approvals
               </Btn>
             ) : null}
             <Btn onClick={() => go({ to: '/me/pay', search: { ask: 'loan' } })}>+ New request</Btn>
@@ -139,35 +144,6 @@ function Loans() {
           ) : undefined
         }
       />
-
-      {waiting.length ? (
-        <Card padded bottom={16}>
-          <Inline justify="space-between" wrap>
-            <Label>Waiting on you · {waiting.length}</Label>
-            {waiting.length > 1 ? (
-              <Btn variant="outline" size="sm" onClick={() => approveAll(waiting)}>
-                Approve all {waiting.length}
-              </Btn>
-            ) : null}
-          </Inline>
-          <div className="grid gap-2 mt-2">
-            {waiting.map((l) => (
-              <Inline key={l.id} justify="space-between" wrap gap={8}>
-                <span className="text-13">
-                  <b>{whoName(l.who)}</b> · {labelOf(LNKIND, l.kind)[0]} of <span className="tabular-nums">{inr(l.amt)}</span> at{' '}
-                  <span className="tabular-nums">{inr(l.emi)}</span> a month · {l.note}
-                </span>
-                <span className="flex gap-1.5">
-                  <Btn variant="outline" onClick={() => confirm('reject', l)}>
-                    Decline
-                  </Btn>
-                  <Btn onClick={() => confirm('approve', l)}>Approve</Btn>
-                </span>
-              </Inline>
-            ))}
-          </div>
-        </Card>
-      ) : null}
 
       <div className="mt-4">
         <Fault text={fault} />

@@ -125,10 +125,9 @@ function LoanDetail() {
   const actions =
     canAll && loan.st === 'requested' && loan.who !== me.id ? (
       <>
-        <Btn variant="outline" onClick={() => confirm('reject', loan)}>
-          Decline
+        <Btn variant="outline" onClick={() => go({ to: '/approvals', search: { kind: 'loan' } })}>
+          Decide in Approvals
         </Btn>
-        <Btn onClick={() => confirm('approve', loan)}>Approve</Btn>
       </>
     ) : canAll && loan.st === 'active' ? (
       <>

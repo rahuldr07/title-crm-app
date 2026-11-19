@@ -1,5 +1,3 @@
-import { Fault } from '@/shared/ui/Fault'
-import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Refusal } from '@/shared/lib/refusal'
 import { useEffect, useRef } from 'react'
 import { useSearch } from '@tanstack/react-router'
@@ -11,7 +9,7 @@ import { PageHead, SectionHead } from '@/shared/ui/PageHead'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useConfirm } from '@/shared/ui/Confirm'
-import { cancelLeave, decideLeave, useLeave, useLeavePolicy, useLeaveTypes } from '@/domain/leave/leaveStore'
+import { cancelLeave, useLeave, useLeavePolicy, useLeaveTypes } from '@/domain/leave/leaveStore'
 import { useLeaveBalance } from '@/domain/leave/balance'
 import { approvesFor, leaveCheck, managerOf } from '@/domain/leave/leave'
 import { decidesOwn } from '@/domain/auth/permissions'
@@ -27,7 +25,7 @@ import { LeaveTypesCard } from './LeaveTypesCard'
 import { balanceLine, hasQuota } from '@/shared/editors/requests/leaveText'
 import { useSelectedInView } from '@/shared/hooks/useSelectedInView'
 import type { Leave } from '@/data/types'
-import { whoName, useStaff } from '@/domain/people/roster'
+import { useStaff } from '@/domain/people/roster'
 import { DataTable } from '@/shared/ui/DataTable'
 import { Note } from '@/shared/ui/Layout'
 import { ServerScreen } from '@/shared/ui/ServerScreen'
@@ -71,29 +69,9 @@ function LeaveScreen() {
   const waitingOnMe = requests.filter((l) => l.st === 'pending' && reportsToMe.some((x) => x.id === l.who))
   const pendingAll = requests.filter((l) => l.st === 'pending')
 
-  const [fault, refuse] = useRefusal()
   const attendance = useAttendanceBook()
 
-  const mayApprove = can('leave.approve') ? pendingAll.filter((l) => !l.clash && !decidesOwn([l.who], me.id)) : []
-  const approveAll = () =>
-    ask({
-      intent: 'check',
-      title: `Approve ${mayApprove.length} leave requests?`,
-      body: `${mayApprove.map((l) => whoName(l.who)).join(', ')}. Requests that would leave a department below cover are left for you to decide one by one.`,
-      confirm: `Approve ${mayApprove.length}`,
-      cancel: 'Cancel',
-      onConfirm: () => {
-        const refused = mayApprove.map((l) => decideLeave(me, l.id, 'approved')).find((x) => x)
-        if (refused) throw new Refusal(refused)
-        toast({ title: `${mayApprove.length} leave requests approved` })
-      },
-    })
-
-  const decide = (id: string, st: 'approved' | 'rejected') => {
-    const l = requests.find((x) => x.id === id)
-    if (!l) return
-    if (refuse(decideLeave(me, id, st))) toast({ title: st === 'approved' ? 'Leave approved' : 'Leave declined', rec: whoName(l.who) })
-  }
+  const toDecide = can('leave.approve') ? pendingAll.filter((l) => !decidesOwn([l.who], me.id)).length : 0
 
   const cancel = (l: Leave) => {
     const started = l.from < now()
@@ -257,9 +235,7 @@ function LeaveScreen() {
             staff,
             types,
             meId: me.id,
-            canAssign: can('leave.approve'),
             stageName,
-            onDecide: decide,
             onCancel: cancel,
           }),
         )}
@@ -295,9 +271,9 @@ function LeaveScreen() {
         }
         actions={
           <>
-            {mayApprove.length > 1 && filter === 'pending' ? (
-              <Btn variant="outline" onClick={approveAll}>
-                Approve {mayApprove.length} without a cover clash
+            {toDecide ? (
+              <Btn variant="outline" onClick={() => navigate({ to: '/approvals', search: { kind: 'leave' } })}>
+                {toDecide} to decide in Approvals
               </Btn>
             ) : null}
             <Btn variant="outline" onClick={() => navigate({ to: '/me/time', search: { part: 'calendar' } })}>
@@ -308,7 +284,6 @@ function LeaveScreen() {
         }
         figures={mine ? balances(true) : undefined}
       />
-      <Fault text={fault} />
       {requestsView}
     </>
   )

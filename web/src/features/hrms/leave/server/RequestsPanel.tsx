@@ -1,19 +1,16 @@
 import { Refusal } from '@/shared/lib/refusal'
 import { useSearch } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
-import { Fault } from '@/shared/ui/Fault'
-import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Pill, Btn } from '@/shared/ui/Button'
 import { Chip } from '@/shared/ui/Chip'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
 import { Banner } from '@/shared/ui/Banner'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useConfirm } from '@/shared/ui/Confirm'
-import { DecideButtons, whyNot } from '@/shared/ui/DecideButtons'
 import { istDay } from '@/shared/lib/ist'
 import { wallNow } from '@/shared/lib/clock'
 import { useLeaveBook } from '@/domain/leave/leaveBook'
-import { useLeaveWrites, useLeaveWritesPending } from '@/domain/leave/useLeaveServer'
+import { useLeaveWrites } from '@/domain/leave/useLeaveServer'
 import { countBy, daysText, mayCancel, matches, spanText, STATUS, type RequestFilterKey } from '@/domain/leave/leave.map'
 import type { WireRequest } from '@/domain/leave/leave.api'
 import { FilterBar } from '@/shared/ui/FilterBar'
@@ -28,14 +25,12 @@ const FILTERS: [RequestFilterKey, string][] = [
 export function RequestsPanel({ mineId }: { mineId: string | undefined }) {
   const book = useLeaveBook()
   const writes = useLeaveWrites()
-  const busy = useLeaveWritesPending()
   const { toast } = useUi()
   const ask = useConfirm()
   const navigate = useGo()
   const { pill, tab } = useSearch({ from: '/me/time' })
   const filter: RequestFilterKey = FILTERS.some(([k]) => k === pill) ? (pill as RequestFilterKey) : 'waiting'
   const setFilter = (k: RequestFilterKey) => navigate({ to: '/me/time', search: { part: 'leave', ...(tab ? { tab } : {}), ...(k === 'waiting' ? {} : { pill: k }) }, replace: true })
-  const [fault, refuse] = useRefusal()
   const list = book.requests
   const shown = list.filter((r) => matches(filter, r))
   const today = istDay(wallNow())
@@ -75,34 +70,16 @@ export function RequestsPanel({ mineId }: { mineId: string | undefined }) {
           ),
         },
         {
-          raw:
-            r.status === 'waiting' ? (
-              <span className="flex flex-wrap items-center gap-2">
-                <DecideButtons
-                  can={r.can_decide}
-                  why={whyNot(r.staff_member_id === mineId)}
-                  busy={busy}
-                  noun="request"
-                  rec={r.full_name}
-                  onSettled={refuse}
-                  onDecide={async (d, n) => (await writes.decide(r.id, d === 'refused' ? 'declined' : 'approved', n)).error}
-                />
-                {r.can_cancel ? (
-                  <Btn size="sm" variant="outline" onClick={() => cancel(r)}>
-                    Cancel
-                  </Btn>
-                ) : null}
-              </span>
-            ) : (
-              <span className="flex flex-wrap items-center gap-2">
-                <Chip kind={kind}>{label}</Chip>
-                {r.can_cancel ? (
-                  <Btn size="sm" variant="outline" onClick={() => cancel(r)}>
-                    Cancel
-                  </Btn>
-                ) : null}
-              </span>
-            ),
+          raw: (
+            <span className="flex flex-wrap items-center gap-2">
+              <Chip kind={kind}>{label}</Chip>
+              {r.can_cancel ? (
+                <Btn size="sm" variant="outline" onClick={() => cancel(r)}>
+                  Cancel
+                </Btn>
+              ) : null}
+            </span>
+          ),
         },
       ],
     }
@@ -115,7 +92,6 @@ export function RequestsPanel({ mineId }: { mineId: string | undefined }) {
           Reload to try again.
         </Banner>
       ) : null}
-      <Fault text={fault} />
       <FilterBar className="mt-4" facets={<>
         {FILTERS.map(([key, label]) => (
           <Pill key={key} on={filter === key} count={key === 'all' ? list.length : countBy(list, key === 'waiting' ? 'waiting' : key)} onClick={() => setFilter(key)}>

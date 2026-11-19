@@ -90,6 +90,11 @@ export function ServerLeave() {
         sub={showTeam ? `${onMe.length} waiting on you · ${waiting.length} across the company` : 'Your requests and balances'}
         actions={
           <>
+            {onMe.length ? (
+              <Btn variant="outline" onClick={() => navigate({ to: '/approvals', search: { kind: 'leave' } })}>
+                {onMe.length} to decide in Approvals
+              </Btn>
+            ) : null}
             <Btn variant="outline" onClick={() => navigate({ to: '/me/time', search: { part: 'calendar' } })}>
               Leave calendar
             </Btn>
@@ -122,7 +127,7 @@ export function ServerLeave() {
 
       <TabPanel id="leave" index={views.indexOf(view)}>
         {view === 'Comp-offs' ? (
-          <CompOffPanel mineId={mineId} />
+          <CompOffPanel />
         ) : view === 'Patterns' ? (
           <Patterns />
         ) : (
