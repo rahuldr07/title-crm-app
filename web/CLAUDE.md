@@ -145,7 +145,7 @@ do with this one.
 
 ## 2. The tokens are the visual contract, and the kit draws with them
 
-There are three stylesheets, and they stay three:
+There are four stylesheets, and they stay four:
 
 - [`src/styles/tokens.css`](src/styles/tokens.css) is the contract: every
   colour, radius, shadow, space, size, face, duration and z-index as a custom
@@ -153,29 +153,90 @@ There are three stylesheets, and they stay three:
   `<html>` (Day is also `:root`), and every block defines the same carriers:
   `--background`, `--card`, `--surface2`, `--surface3`, `--border`,
   `--control`, `--foreground`, `--ink2`, `--placeholder`, `--primary` and
-  its partners, the `-solid` / `-soft` / `-text` trio of each state and of the
-  six stage hues, `--scrim`, `--shadow-float`, `--shadow-modal`. The scales
-  are on `:root`, with `:root[data-text="large"]` and
-  `:root[data-density="compact"]` changing them. Below the themes, one alias
-  block on `:root, [data-theme]` keeps the old kit's names (`--muted`,
-  `--input`, `--destructive-strong`, `--sidebar-*`, `--hero-*`, `--band` …)
-  pointing at the new carriers, so the kit and the screens draw in every
-  theme before they are restyled; step 2 of the redesign deletes the block
-  once no rule names an alias. Last comes the Commitment report's own copy of
-  the old tokens and fonts on `[data-look="classic"]` and
-  `main:has([data-look="classic"])`, light, with its dark values under the
-  four dark theme ids. It sits in the `base` cascade layer.
+  its partners, the `-solid` / `-soft` / `-text` trio of each state (`danger`,
+  `warning`, `success`, `info`) and of the six hues (`--hue-blue` …
+  `--hue-green`), `--edge` and `--bw` (a card's edge, drawn only in the contrast
+  themes), `--link-deco`, `--scrim`, `--shadow-float`, `--shadow-modal`. The
+  scales are on `:root`, with `:root[data-text="large"]` and
+  `:root[data-density="compact"]` changing them. There is no alias block: step 2
+  of the redesign retired it, and nothing outside the Commitment report names an
+  old token (`--muted`, `--input`, `--destructive-strong`, `--hero-*`, `--band`,
+  `--ink-*`, `--field-h`, `--radius-md`, `--shadow-sm` …). Last comes the report's
+  own copy of the old tokens and fonts on `[data-look="classic"]` and
+  `main:has([data-look="classic"])`, light, with its dark values under the four
+  dark theme ids. It sits in the `base` cascade layer.
 - [`src/styles/kit.css`](src/styles/kit.css) is the component kit, the `tf-*`
-  classes ported from `docs/redesign/design-system` (`components.css`) and
-  extended where a screen needed a piece the design system lacks (the stage
-  pipeline, the toaster, the calendar). It sits in the `design` layer and draws
-  only with tokens.
+  classes drawn from the redesign's base (`docs/redesign/ui-2026-11/base/components.css`)
+  under the class names the wrappers already emitted, and extended where a screen
+  needed a piece the base lacks. It sits in the `design` layer and draws only with
+  tokens.
+- [`src/styles/classic.css`](src/styles/classic.css) is the Commitment report's
+  frozen kit: the old kit rules the report renders, copied once in step 2 and never
+  restyled, each selector scoped by `C` = `:is([data-look="classic"], [data-look="classic"] *)`.
+  It is edited only when the report is meant to change. It is imported after
+  `kit.css`, in the same `design` layer.
 - [`src/styles/index.css`](src/styles/index.css) holds Tailwind, the `@theme`
   map that names the tokens for the utilities, a compact element reset, the
   fonts, and the few rules that are the app's own and not a kit component: the
   signed-in and signed-out cards (`.si-*`, `.so-*`), the stage-budget slider
   rows (`.sharerow`), `BarRow` (`.barrow`), the two-card `.pair`, the boot
   screen and the print sheet.
+
+**The guard.** Every comma part of every selector in `kit.css` carries `G` =
+`:not([data-look="classic"], [data-look="classic"] *)` on its subject, before any
+pseudo-element, layout rules included, so no kit rule reaches the report and the
+report draws only from `classic.css`. `G` names the element that carries
+`data-look` as well as what is inside it, so a popup opened from the report is
+classic throughout: a portalled popup, menu, tooltip or dialog escapes the
+wrapper, so the primitives read `useLook()` (`shared/ui/look.ts`, provided by
+`page(load, 'classic')` in `src/app/router.tsx`) and set `data-look` on their
+content. Three rules stand outside the guard on purpose: `.is-lit`, `:root`'s toast
+sizes (`--toast-w`, `--toast-edge`) and `[data-look="classic"] .tf-menu__item`,
+which keeps the report's menu item on its old corner. The guard is a selector and
+not `@scope (:root) to ([data-look="classic"])` because `@scope` needs Firefox 146
+and the floor is Firefox 128 (Tailwind 4's); moving the floor is the owner's call.
+`tests/repo/kitGuard.test.ts` is to hold every part to `G` and is written in the
+final test phase; until then a missing guard shows only as a changed report in
+`look:guard`, and a mangled at-rule only in the browser. `tests/repo/kitNames.test.ts`
+fails when a block class starts twice in `kit.css`: wrappers keep their class
+names, and a new block name is used only for a new piece.
+
+Two things follow from the copy. A `@keyframes` is global whatever layer it sits
+in: `classic.css`, read last, defines `tf-spin`, `tf-pop-in`, `tf-modal-in` and
+`tf-sheet-up`, and the report reads `tf-fade-in` from `kit.css`, so those five
+names are frozen and new kit motion takes a new name (`tf-sheet-in`,
+`tf-drawer-in`, `tf-sheen`, `tf-rise-in`, `tf-ring`). And `.tf-content`, `.tf-main`
+and `.tf-column` are ancestors of the report, which `C` cannot reach: a rule that
+restyles them adds a `:has([data-look="classic"])` hold or keeps the report's
+frame geometry.
+
+`npm run look:guard` (`scripts/look-guard.mjs`, against `PREVIEW_URL`) screenshots
+the report's `<main>` with the top bar hidden — the Capture, Preview and Documents
+views at 1440 and 390 px under `data-theme` `day` and `night`, plus a print shot of
+each view at 1440 — and compares them with the baselines in `.look-guard/`; it must
+print "18 of 18 unchanged". The baselines are local (`.look-guard/` is not
+committed) and are saved with `--save` from commit 4c2ca03, before the first token
+change. Never run it with `--save` to make it pass; save a baseline only when the
+report is meant to change.
+
+**The classic reverse map.** Step 2 renamed the utilities in the shared wrappers to
+the new names (`bg-surface2`, `text-danger-text`, `border-control`, `rounded-ctl` …),
+and the report renders some of those wrappers. So the first classic block ends by
+pointing the new names back at the old values — `--surface2` and `--surface3` at
+`--muted`, `--control` at `--input`, `--ink2` at `--foreground`, `--accent-soft` at
+`--secondary`, each state trio at the old strong, soft-tone and base colours,
+`--radius-ctl` at `--radius-lg`, `--shadow-float` and `--shadow-modal` at
+`--shadow-lg` and `--shadow-xl`, `--ctl-h` and `--btn-h-sm` at the old control
+heights — and the report draws as it did. Two `@theme` lines in `index.css` are
+kept only for the report, which is never edited: `--font-weight-bold` and
+`--color-success-strong` (its `font-bold` and `text-success-strong`). The tooltip's
+classic branch (`primitives/tooltip.tsx`) reads `--radius-md`, `--sidebar` and
+`--shadow-lg` through Tailwind's bare `(--x)` form; those names now exist only in
+the classic block. `tests/repo/legacyNames.test.ts`, written in the final test
+phase, is to fail on an old name anywhere in `src/` outside
+`features/production/commitment/`, `classic.css`, the two classic blocks, those two
+`@theme` lines and the tooltip's classic branch, in the `var(--x)` and the bare
+`(--x)` form alike.
 
 A colour, radius or shadow changes by changing its token, never by a new
 literal in a rule or a component. The old `design.css` and its compatibility
@@ -186,41 +247,44 @@ names a custom property that no stylesheet or inline style defines, and when a
 `is-*`, or an old `design.css` name) that has no rule. Tailwind utilities are
 not checked there; a utility on a token is the way to style a one-off.
 
-**Radii are six**: `--radius-xs` 6 px, `--radius-ctl` 12, `--radius-card` 18,
-`--radius-sheet` 24, `--radius-dialog` 28 and `--radius-full` (`rounded-xs`, `rounded-ctl` …
-`rounded-full`). The kit still draws with the legacy names until step 2 removes them:
-`--radius-sm` is `--radius-xs`, and `--radius-md`, `--radius-lg`, `--radius-xl` and
-`--radius-2xl` are `--radius-ctl`, so on screen there are still three sizes. Use 12 px (`md`/`lg`/`xl`) for anything
-seen as a control or surface (button, input, trigger, tab, card, panel, table, menu, popover,
-dialog, toast), 6 px (`xs`/`sm`) for small things inside them (checkbox, tag, kbd, add-on, menu
-item, focus outline) and `full` for pills, avatars, count badges and switches. The classic
-wrapper pins the old sizes in `tokens.css`, and `[data-look="classic"] :is(.tf-zone, .tf-option, .tf-menu__item)` keeps
-their old step (the rule moved them to 6 px). A portalled popup, menu, tooltip or dialog escapes the wrapper, so the primitives
-read `useLook()` (`shared/ui/look.ts`, provided by `page(load, 'classic')`) and set `data-look` on
-their content. The one corner off the three sizes is `.tf-panel__head`'s 11 px (the panel's 12 px
-minus its 1 px border), which draws as 12 px. **Shadows are two**, set per theme:
-`--shadow-float` (raised over the page: menu, popover, tooltip) and `--shadow-modal` (dialog and
-sheet), plus the focus halo `shadow-ring` (`--focus-ring-input`); nothing has a shadow at rest.
-The legacy names stay until step 2 removes them: `--shadow-xs` and `--shadow-sm` are
-`0 0 #0000` (not `none`, which would void a comma list such as a hairline plus a shadow),
-`--shadow-md` and `--shadow-lg` are `--shadow-float`, `--shadow-xl` is `--shadow-modal`. Tailwind's own radius and shadow
-steps are reset in `index.css` (`@theme inline reference`, `--radius-*:
-initial`, `--shadow-*: initial`), so no other step exists. A line drawn with
-`box-shadow` — a spread with no blur, such as a hairline or a selected outline
-— is a border, not a shadow: it takes a colour token through `ring` /
-`inset-ring`. Spacing is Tailwind's scale in 2 px half-steps, no quarter steps.
-In CSS, and in an inline style, a radius or shadow is a `var()` of its token.
+**Radii are six**, with no other name: `--radius-xs` 6 px, `--radius-ctl` 12,
+`--radius-card` 18, `--radius-sheet` 24, `--radius-dialog` 28 and `--radius-full`
+(`rounded-xs`, `rounded-ctl`, `rounded-card`, `rounded-sheet`, `rounded-dialog`,
+`rounded-full`). `full` is every button, chip, pill, status, segment, avatar and
+switch; `card` every card-like surface (a card, a table's frame, a list item, a
+menu, a popover, a picker, a banner, a request card, the paper); `ctl` a field, a
+tab, a listbox option, a menu item, a toast, a figure and a note or quote box
+inside a card; `xs` the small things inside them (a checkbox, a kbd, the tooltip,
+a toast's record chip, the header's sort and ⋯, a chart swatch); `sheet` the peek
+panel and a phone popup; `dialog` the dialog, a phone bottom sheet and the lock
+card. **Shadows are two**, set per theme: `--shadow-float` (what floats over the
+page: a menu, popover, picker, toast, the bulk and draft bars, a dragged card) and
+`--shadow-modal` (dialog and sheet), plus the focus halo `shadow-ring`
+(`--focus-ring-input`, 3 px of `--ring`); nothing has a shadow at rest. Tailwind's
+own radius and shadow steps are reset in `index.css` (`@theme inline reference`,
+`--radius-*: initial`, `--shadow-*: initial`), so no other step exists, and `cn()`
+(`src/shared/lib/cn.ts`) knows only these. A line drawn with `box-shadow` — a
+spread with no blur, such as a hairline or a selected outline — is a border, not a
+shadow: it takes a colour token through `ring` / `inset-ring`. Spacing is
+Tailwind's scale in 2 px half-steps, no quarter steps. In CSS, and in an inline
+style, a radius or shadow is a `var()` of its token.
 
-The **Ink** tokens are the toaster's dark surface, the same in every theme:
-`--ink` and `--ink-surface` (the toast's background), `--ink-foreground` and
-`--ink-text` (title and body), `--ink-meta` (the record and the time),
-`--ink-line` (dividers and the quiet action), `--ink-shadow`, and the tone marks
-`--ink-ok`, `--ink-warn`, `--ink-err`, `--ink-info` and `--ink-brand`; a toast
-carries its mark as `--toast-tone` (`kit.css`). `tests/repo/contrast.test.ts`
-is to hold `--ink-text` and `--ink-meta` to 4.5:1 on `--ink`, and every pair in
-`PAIRS` to AA in every theme; it still checks the old two-theme pairs and is
-rewritten in the final test phase. The print sheet must stay dark text on
-white: `@media print` in `index.css` pins the Day carriers on white under any theme.
+**Density** is the person's, never the screen's: `:root[data-density="compact"]`
+changes `--ctl-h` (a field, 48 px, 44 compact), `--cell-py` (a table cell's padding,
+8 px, 6 compact), `--card-pad` (24 px, 16 compact) and `--stack` (32 px, 24); `--row-h`
+is 44 px in both. `--gap` and `--nav-h` are on the scale with no reader yet.
+
+**The inverse surface.** The toaster, the bulk bar, the draft bar and the tooltip
+are the theme turned inside out: a `--foreground` fill with `--card` text, a pair
+that holds AA in every theme, with their focus rings and quiet hovers in `--card`
+(the hover a `color-mix` of `--card` into transparent). There is no fixed dark
+family any more: the `--ink-*` tokens are retired. A toast's tone is the shape of
+its icon, drawn in `--card`, not a colour; its record is mono on a faint `--card`
+chip; in the two contrast themes it draws `--shadow-float` alone, with no `--card`
+ring. `tests/repo/contrast.test.ts` is to hold every pair in `PAIRS` to AA in every
+theme; it still names step 1's tokens and is rewritten in the final test phase.
+The print sheet must stay dark text on white: `@media print` in `index.css` pins
+the Day carriers on white under any theme.
 
 Besides its block in `tokens.css`, a new dark theme is added in four places: `THEMES` in
 `src/shared/lib/appearance.ts`, the night list in `public/theme.js`, the
@@ -231,24 +295,24 @@ selector in `tokens.css`. A light theme needs `THEMES` and `public/theme.js`.
 or shadow step that is not on the scale, an arbitrary px spacing utility, a
 `-px` spacing step (`gap-px`), any fractional step but a half (`w-5.25`,
 `mt-1.75`) and an inline `borderRadius` written as a number or in px, anywhere
-in `src/`. It names no exceptions now: the tab underline, the brand glow and
-the pinned column's fade went with the old stylesheet, and the kit draws the
+in `src/`; its list of steps still allows the retired radius and shadow names
+until the final test phase rewrites it. It names no exceptions: the kit draws the
 pinned column (`tf-table--pin`) and the selected tab itself. The wrapper props
 that take a number (`Inline gap`; `top`, `bottom` and `margin` on `Note`,
 `Card` and `Banner`) and the inline styles computed from data are not
 utilities and are not checked.
 
 The cascade is `@layer theme, base, design, components, utilities`. The
-tokens and the reset are `base`; the kit and every rule in `index.css` are
-`design`, so a Tailwind utility beats a kit rule without `!important`. The
-theme map is `@theme inline`: a utility inlines `var(--token)` and never reads a
-Tailwind copy of it. The steps whose names match their tokens (`--radius-md`,
-`--shadow-lg`, `--text-sm`, `--font-mono` …) are in an `@theme inline
-reference` block, so Tailwind makes the utility without emitting a
-`--radius-md: var(--radius-md)` that would only resolve because a later layer
-wins. A new text step goes in `tokens.css`, the reference block and `cn()`'s
-`text` list (`src/shared/lib/cn.ts`), or tailwind-merge takes `text-13` for a
-colour and drops the `text-white` beside it.
+tokens and the reset are `base`; the kit, `classic.css` and every rule in
+`index.css` are `design`, so a Tailwind utility beats a kit rule without
+`!important` (and a kit rule never uses it). The theme map is `@theme inline`: a
+utility inlines `var(--token)` and never reads a Tailwind copy of it. The steps
+whose names match their tokens (`--radius-ctl`, `--shadow-float`, `--text-sm`,
+`--font-mono` …) are in an `@theme inline reference` block, so Tailwind makes the
+utility without emitting a `--radius-ctl: var(--radius-ctl)` that would only
+resolve because a later layer wins. A new text step goes in `tokens.css`, the
+reference block and `cn()`'s `text` list (`src/shared/lib/cn.ts`), or
+tailwind-merge takes `text-13` for a colour and drops the `text-foreground` beside it.
 
 Tailwind scans `src/` only (`source('..')` on the import) and is told to skip
 a few words it would otherwise turn into utilities from ordinary code
@@ -258,71 +322,99 @@ ever wanted as a class, take it off that list. The preflight is not imported;
 the reset in `index.css` keeps the parts the app relies on (box sizing, margins,
 borders, headings, lists, replaced elements, form controls, `[hidden]`). The CSS
 budget in `scripts/budget.mjs` is 40 KB gzip (the owner lifted it from 24 on
-11 Nov 2026 so readability work is not traded against size).
+11 Nov 2026 so readability work is not traded against size); `classic.css` is
+about a fifth of it, so a restyle replaces a family's rules and never adds beside them.
 
 A state class is `is-*` (`is-now`, `is-done`, `is-lit` for the focus flash,
-`is-entering` for the page's short fade on arrival, `is-flagged` for a table row on
-`--alert-surface`); a tone in a screen is a utility on its strong token
-(`text-success-strong`, `text-warning-strong`, `text-destructive-strong`),
-mapped from the domain's `ok`/`warn`/`bad` words by `toneText`
-in `src/shared/ui/style.ts`.
+`is-entering` for the page's short fade on arrival, `is-flagged` for a table row or
+card on `--warning-soft`); a tone in a screen is a utility on its text token
+(`text-success-text`, `text-warning-text`, `text-danger-text`), mapped from the
+domain's `ok`/`warn`/`bad` words by `toneText` in `src/shared/ui/style.ts`.
 
-**The navy refresh.** Its tokens are aliases until step 2, so the band now draws flat in the
-sheet's colours. `PageHead` draws the band, and fields, strips, tabs,
-panel heads and late rows follow the same look. Its tokens are in `tokens.css`: `--hero-from`,
-`--hero-to`, `--hero` (the gradient), `--hero-foreground`, `--hero-soft`, `--hero-mark`,
-`--hero-glass`, `--hero-glass-hover`, `--hero-glass-line` and `--hero-ring` for the band and what
-sits on it; `--band` and `--band-line` for the panel
-head, the choice card, `.tf-sum` and the board column head (the DataTable header no longer reads
-them: it is `--card` with one `--border` line, no column dividers and no `#` column, and a
-`--shadow-sm` appears under it only while rows scroll beneath it, via `data-lifted` from
-`useHeadLifted`, cast once by the wrap's `::before` strip and never per cell, so it draws no column seams); and `--field-h` (42 px) for the height of an input, a
-select trigger and an input group. Field borders stay on `--input`. The Commitment report is held
-to its old look: `page(load, 'classic')` in `src/app/router.tsx` wraps `/commitment` in
-`data-look="classic"`, and every new kit rule that sets a colour, fill or border ends in
-`:not([data-look="classic"] *)` so it never reaches inside (a layout-only rule may stay
-unguarded). A new colour, fill or border rule without the guard changes that report. The one
-place the guard is not in `kit.css` is the button primitive's `pill` variant
-(`shared/ui/primitives/button.tsx`), which carries `in-data-[look=classic]` and
-`not-in-data-[look=classic]` utilities for the pressed state; moving it into a kit rule would
-change the guard's bytes, so it stays. `npm run look:guard`
-(`scripts/look-guard.mjs`, against `PREVIEW_URL`) screenshots the report area, `<main>` only (2 views at 1440 and 390 px,
-under `data-theme` `day` and `night`, plus a print shot of each view at 1440) and compares it with the
-baselines in `.look-guard/`; it must print "12 of 12 unchanged". The baselines are local
-(`.look-guard/` is not committed) and are regenerated with `--save` from commit 4c2ca03, before the
-first token change. The script still switches themes by `body.dark`, which no longer themes anything,
-until the final test phase moves it to `data-theme`. Never run it with `--save` to make it pass; save a baseline only when the report is
-meant to change. `.tf-column` (the main column) is a size container so the band can reach its
-edges, which makes it the containing block for anything fixed inside `<main>`: a fixed element
-there must render through a portal. `is-late` marks a late row or card with a faint `--late-surface` fill and nothing else:
-no coloured stripe is drawn on any left or top edge anywhere, and the lateness itself is the
-`Late · 3h 20m` pill (`LateChip`, from `dueMeta`'s `late`) in the Due cell, so it is text and not
-colour alone; `is-flagged` is only the `--alert-surface` fill. A row opts into `is-late` itself.
+**Surfaces carry their own.** A piece that must match or oppose what it sits on
+reads a carrier its surface sets, never a surface named by hand. `--sf` is the
+surface a piece sits on (a card sets `--surface2`, a card inside a card `--card`; a
+request card, a table card and a list item set their own), read by an avatar's
+presence ring and by a `frame={false}` table's header and pinned cells. `--sf2` is
+the opposite surface, read by a request card's note and a feed's quote, so the box
+is always the other surface from its card. `--lf` is a list's item fill
+(`--surface2`, `--card` inside a card). `--cp` is the card's padding
+(`--card-pad`, `--space-4` under 640 px), which a card head and a bare list's rows
+read so they line up with the card's edge. A new piece that sits on a card reads
+these.
+
+**Status by hue.** A company status keeps whatever colour Company gives it; on
+screen it is the nearest of the six palette hues by hue angle (`hueOf()` in
+`src/shared/lib/hue.ts`). A colour with under 40 of 255 between its channels, a
+missing one or one that is not a 6-digit hex has no hue and draws the neutral pill
+(a `--control` outline); distance in RGB was rejected because it sends navy to
+teal. `Status` (`Chip.tsx`) and the status options in `FilterBar` set `data-hue`,
+and the kit turns it into three carriers: `--ps` the soft fill, `--pt` the text and
+`--pd` the 8 px dot (that hue's `-soft`, `-text` and `-solid`). A toned `Chip`
+(`.tf-badge--danger` …) sets the same three from its state's trio, and the stage
+row (`.tf-srow`) reads `--pd`.
+
+**Containers.** `.tf-column` (the main column) is an inline-size container, and so
+are `.tf-set` (named `tf-set`), `.tf-punch`, `.tf-hbars`, each `ColumnChart` group,
+`.tf-req`, `.tf-nowcard` and a `fill` table's scroll box, which lay themselves out
+by their own width with `@container` rules. Containment makes each the containing
+block for anything fixed inside it, so a fixed element there must render through a
+portal (the popups, the bulk bar and the toaster do), and gives it no width of its
+own, so one of them in a shrink-to-fit parent (a flex row without `flex: 1`, an
+`auto` grid track) collapses: put them in a stack or a grid cell.
+
+**Buttons and targets.** `Btn` sizes are `sm` 36 px, `md` 44, `lg` 56 and `icon` a
+44 px circle, and every button is a pill. `primary` is the one filled accent action
+on a view, `secondary` tonal, `outline` the bare button, `ghost` text only,
+`destructive` the quiet red outline (17 callers, so no screen grows a loud button)
+and `danger` the filled red, used only for a confirmed loss (`useConfirm`'s
+`loss`). `inverse` and `hero` still compile and draw as `ghost` and `primary` until
+their screens are rebuilt; the pill variant no longer carries classic utilities.
+A button keeps its width in a row and wraps its label only when it is wider than its
+container, so it never pushes a page sideways. Every target is `--touch-target`
+(44 px), with two exceptions on a fine pointer: `sm` is 36 px with a hit area 4 px
+above and below, and a row tool beside another (`CopyButton`, the Orders Quick look)
+is 28 px through its caller's `h-7 w-7`, which meets WCAG 2.5.8. On a coarse
+pointer or under 640 px the kit's touch block (`@media (pointer: coarse),
+(max-width: 639px)` in `kit.css`) makes `sm`, every icon button and a clickable
+avatar 44 px, a link in a table cell or card a 44 px box, and a checkbox or radio
+inside a `label` sit in a 44 px row. A hit area is never stretched over a
+neighbour: the pseudo-element that once did it sent Copy clicks to Quick look.
 
 **One fact per cell (the owner's UI bar, 18 Nov 2026).** `Due` says one thing first, the time left or
 the `Late · 3h` pill, with the date and time as its one quiet line; `bare` drops the zone chip where
 the column header carries it (`Due (ET)`), and `note` puts a shortfall ("Short 16.8h for the stages
 left") in its tooltip, which the order peek and the order page repeat in full. `Status` is one calm
-pill, a soft fill of the status colour with a 6 px dot (a small mark for paused, sent and cancelled),
-and no numbered circle. `Owners` shows the avatars of the stages that are held and the word
+pill, the soft fill of its hue with an 8 px dot (a small mark for paused, sent and cancelled), and no
+numbered circle. `Owners` shows the avatars of the stages that are held and the word
 "Unassigned" when nobody holds the stage the order is on (`Owner.now`) or no stage is held; no empty
 circle is drawn. An `abbr` keeps its tooltip and has no dotted underline. Row tools that are not the
 row's own action (copy, quick look) sit in `tf-reveal`, shown on row hover, focus and keyboard
-focus, and left out on a touch pointer, where the row opens the record. A table row is 44 px with one
-line and about 56 px with two (40 and 52 when compact), the pinned column's divider shows only while
-the table is scrolled sideways (`data-scrolled`, set by `useMoreRight`), and a cell's first lines
-share a baseline because every primary line is 14 px and every sub-line 13 px. A value that is only
-read is text: `KeyValues` (`tf-kv`, a label beside its value; a value the record does not hold is
-left out) and `ReadOnly` inside a `Field`; never a disabled input. The order page's side sections
-read as `KeyValues`, and a server order's details become inputs under **Edit details**. A page head shows one primary button
-and at most three in all; the rest go in `PageHead`'s `more` (`RowAction[]`, a ⋯ menu). A card is
-padded 20 px (`Card padded`, `CardBody`), and `Card`'s `top` and `bottom` between 11 and 24 snap to
-the 24 px section gap (`sectionGap()` in `style.ts`); a list of item cards passes `var(--space-3)` (12 px) as a string, which the snap leaves alone. `Chip` (`.tf-badge`) draws the same borderless pill as `Status` outside the classic report. Every card-like surface has 12 px on all four
-corners, the band's KPI strip included.
+focus, and always shown on a pointer that cannot hover, where each is a 44 px target. A table cell
+reads `--row-h` (44 px) as its height and `--cell-py` as its padding, so a one-line row is 44 px and a
+row with a sub-line about 55 (about 51 compact); a pill or an avatar over a sub-line makes 57 to 61,
+which the screen steps trim by putting less in the cell. A cell's primary line is 15 px
+(`--text-15`) and its sub-line one 13 px line in `--ink2` with an ellipsis, so first lines share a
+baseline. The header is 48 px, 13 px semibold `--ink2` on `--card` over one `--border` line, with
+no column dividers. A late row has no fill and no stripe: `DataRow.tone` `late` adds no class, and
+the lateness is the `Late · 3h 20m` pill (`LateChip`, from `dueMeta`'s `late`) in the Due cell, so it
+is text and not colour alone; no coloured stripe is drawn on any edge anywhere. `is-flagged` is the
+`--warning-soft` fill and `tone: 'waiting'` (`is-waiting`) the `--surface2` one. The pinned column's
+divider shows only while the table is scrolled sideways (`data-scrolled`, set by `useMoreRight`). A
+value that is only read is text: `KeyValues` (`tf-kv`, a label beside its value; a value the record
+does not hold is left out) and `ReadOnly` inside a `Field`; never a disabled input. The order page's
+side sections read as `KeyValues`, and a server order's details become inputs under **Edit
+details**. A page head shows one primary button and at most three in all; the rest go in
+`PageHead`'s `more` (`RowAction[]`, a ⋯ menu). A card is the `--surface2` fill with no border and no
+shadow, on `--radius-card`, padded `--card-pad` (`Card padded`, `CardBody`); `Card outline` is a
+hairline box with no fill, for rows inside a card. `Card`'s `top` and `bottom` between 11 and 24 snap
+to the 24 px section gap (`sectionGap()` in `style.ts`); a list of item cards passes
+`var(--space-3)` (12 px) as a string, which the snap leaves alone. `Chip` (`.tf-badge`) is the same
+pill as `Status`: a toned chip takes its state's trio, a plain one a `--control` outline.
 
 **The parts the order page, the Orders list and Team are built from (spec 12.2).** Each is a prop on
 a component that already existed, and its default leaves every other caller as it was; `/gallery`
-shows each one under "Order page" and "Orders list". `Track` is the stage rail: a step takes `who`,
+shows each one. `Track` is the stage rail: a step takes `who`,
 one `meta` line, `onPick` (the holder becomes a button; the caller opens the `PersonPicker`) and
 `tone: 'waiting'` on a `blocked` step (the pause mark), `end` adds the last stop ("Sent"), and below
 640 px it stands as a column. `WorkButton` takes `size`, `display="timer"` (the minutes large, with
@@ -331,7 +423,7 @@ so Finish sits beside Pause; `WorkControl` is the same thing without the session
 `Seg` is the score input: an option's tone with no count colours the chosen option, `caption` prints
 the scale word, and a digit picks the option of that value while the group has focus (`digitKey()`
 in `shared/lib/digitKeys.ts`). `Timeline` entries take `kind` (the dot's colour), `quote` and
-`action`. `DataRow.tone` is `late` (`is-late`) or `waiting` (`is-waiting`, a neutral `--muted` fill, never the warm late one), in place of a
+`action`. `DataRow.tone` is `late` (no class) or `waiting` (`is-waiting`), in place of a
 `className`, and `DataTable groupBy` puts a heading row with its count over each group
 (`groupsOf()` in `shared/lib/groups.ts`), on the phone cards too. A pill, a quick view and a table
 pill take `tone: 'waiting'`. `Kanban` takes `lanes` (each a headed strip of its own columns;
@@ -345,10 +437,66 @@ line and a `group` heading. `Card` takes `collapsible` and `defaultOpen` (the he
 button), and `CardHead eyebrow` is a quiet line over the title, not an uppercase eyebrow. `Due`
 takes `both` (the other zone on a second line) and `pausedAt` ("Clock paused · 14h 41m left when it
 stopped", from `leftWhenStopped()` in `shared/lib/due.ts`). `DecideButtons inline` asks for the
-reason in place and opens no dialog. `ActionBar` is the dark bar that sticks to the bottom, above
-`BottomNav` on a phone, and `SaveState` is built on it; a page with one gets
+reason in place and opens no dialog (Approve before Decline, the reason optional). `ActionBar` is the
+bar that sticks to the bottom, a `--card` band over a hairline, above `BottomNav` on a phone, and
+`SaveState` is built on it; a page with one gets
 `scroll-padding-bottom`, so a focused field is never left under it. Below 1080 px the new order form wraps its body in `.tf-formbody`, which scrolls on its own above the bar, so nothing sits under the bar. `Due note` is focusable for its tooltip and prints as a line on a touch pointer. `OrderPeek` takes `waiting`
 (the reason and the follow-up) and adds when the clock stopped and where the order comes back to.
+
+**The pieces steps 3 to 6 compose (redesign step 2).** Presentational, in `src/shared/ui`, each on
+`/gallery` in every state and with long text in a narrow box:
+
+- `Steps` (`Steps.tsx`): a monthly checklist (Billing, Payroll), an `<ol>` of `done`, `now` and
+  `todo` steps; `body` shows while now (or done with `keep`), `action` only while now, `undo` only
+  while done. Each slot is a fresh node that ignores clicks for 700 ms after it mounts, so a double
+  click does one thing, and after a step's own action or Undo its `<li>` takes focus (no scroll)
+  when focus fell to `<body>`; a change from a refetch moves nothing.
+- `SettingsLayout`, `SettingsSection` (`SettingsLayout.tsx`): the one Settings page. One `nav` holds
+  a grouped list beside the body and, under 44 rem of the layout's own width (`@container tf-set`,
+  not the viewport), a strip of pills that starts on the current one. Section titles are `h3`; the
+  page draws the `h2`. `Sections` stays beside it until step 6.
+- `Paper`, `PaperHead` (`Paper.tsx`): an invoice or payslip sheet, with an optional diagonal `mark`
+  drawn under the content and read as "This is a draft."
+- `RequestCard`, `ApprovalCard`, `DecidedRow` (`RequestCard.tsx`): a person's own request with its
+  status and one action; a request to decide (who and kind, the fact large, `facts` as a `<dl>`, the
+  person's `note`, the `actions`, or with `own` that sentence and no actions); and the decided line.
+  Every action slot shares one guard: a click on a button or link within 700 ms of the last one let
+  through, or of any slot mounting or unmounting, is swallowed, so a card leaving after a slow server
+  cannot hand the same click to the next one. `ApprovalCard` is an `<article tabIndex={-1}>` named
+  "who, kind", so a screen can move focus to the next card after a decision.
+- `ActivityFeed`, `Composer` (`ActivityFeed.tsx`): one list of who, what, an optional quote and when
+  (`who: null` is "Title CRM"), or `empty`'s line; and the note box, which answers a blank note with
+  "Write a note first.", is busy until `onSend` settles, clears and refocuses on `null` and keeps the
+  text under the returned sentence otherwise. `Timeline` stays beside it until step 4.
+- `BarList`, `ColumnChart`, `StackBar`, `Legend` (`BarCharts.tsx`): bars with an optional target mark,
+  grouped columns (`role="img"`, its name lists every value; in a narrow group the printed values and
+  every second label hide, the largest and the last never), one stacked bar with its key, and a
+  legend. Every length goes through `share()` (`src/shared/lib/share.ts`), which clamps to 0–100 and
+  turns `NaN` or a max of 0 into 0, so nothing prints `NaN`.
+- `PunchClock` (`clock/PunchClock.tsx`): the punch card's look (status, shift, the worked figure,
+  actions, facts and "All times …"), laid out by its own width; `PunchCard` renders through it with
+  its old props. A disabled action's reason is drawn once, on its own line under the buttons.
+- `WorkingCard` (`WorkingCard.tsx`): what a person is working on now, the due block at the side and
+  an actions row that swallows clicks for 700 ms after the card mounts or after the last press. A
+  screen keys it by order id, so the next order mounts a fresh card, and sets `busy` on its Finish
+  button while the write is pending, so a slow server cannot let one click finish the next order.
+
+The wrappers that changed in step 2 (everything else kept its props):
+
+| Wrapper | Change |
+| --- | --- |
+| `Btn`, `Press` | `variant` gains `danger`; `destructive` is the quiet red outline, `secondary` tonal, `inverse` and `hero` draw as `ghost` and `primary`. Sizes `sm` 36, `md` 44, `lg` 56, `icon` a 44 px circle |
+| `Card` | `outline` (a hairline box, no fill); the default is the tonal fill |
+| `Empty` | `good` (the ring in the success pair, for "nothing left to do") |
+| `Avatar` | `state` (`in`, `break`, `off`: the presence dot) and `big` (56 px) |
+| `DataTable`, `MatrixTable` | `density` removed; `cellChips` gone (a badge in a table never wraps) |
+| `DataRow.tone` | `late` draws nothing, `waiting` is the `--surface2` fill |
+| `PageHead` | `band` keeps its layout and draws no band |
+| `Kpis`, `Kpi` | always the figure strip (hairlines, no boxes); `tone` colours the value |
+| `Status` | draws the nearest palette hue (`hueOf`), neutral when there is none |
+| `Pill` | the kit's `tf-chip` instead of utilities |
+| `PunchCard` | renders through `PunchClock` |
+| `ToastSpec` | `action.quiet` is gone |
 
 ## 3. Two data paths, and the screens are on the seed one
 
@@ -578,12 +726,13 @@ Each is `calc(<rem> * var(--ts))`: `--ts` is 1, and 1.125 under
 together and the browser's own font size still counts.
 
 **No text is under 12 px**, and the page title (`PageHead`, `.tf-page-title`)
-is `--text-page`, 24 px. Body copy is `--text-sm` (14 px, set on `body`) until
-step 2 of the redesign moves it to `--text-base`;
-secondary lines, table sub-lines and hints are `text-13` or `text-xs`. A section
-or card heading (`SectionHead`, `Label`, `CardHead`) is `.tf-heading`: sentence case, 16 px,
-semibold. An eyebrow is `.tf-eyebrow` (12 px, uppercase, `--tracking-eyebrow`, the one
-tracking for every uppercase label) and a view has at most one, such as the hero's. A size is a class —
+is `--text-title`, 32 px medium (`--text-page`, 24 px, under 640 px). Body copy is
+`--text-base` (16 px, set on `body`), a table cell `--text-15`, and meta lines — `.tf-muted`,
+a table's sub-line, a hint, a figure's, fact's or column's label — are `text-13` or `text-sm`
+in `--ink2`. A card heading (`Label`, `CardHead`) is `.tf-heading`: sentence case, 18 px,
+semibold; `SectionHead` adds `.tf-heading--sec`, 20 px medium. An eyebrow is `.tf-eyebrow`
+(13 px semibold `--ink2`, sentence case) and a view has at most one; only the sidebar's group
+labels are uppercase (`--tracking-eyebrow`). A size is a class —
 `text-13`, `text-lg` — and an inline size is `var(--text-…)`; `Note`'s `size`
 prop maps its names (`small`, `label`, `body` …) onto these steps
 (`textStyle()` in `src/shared/ui/style.ts`). **Never write a raw px font
@@ -593,13 +742,15 @@ gone, and so are `--text-3xl` and `--text-display` outside the Commitment report
 list.
 
 The weights are three: `--weight-regular` 400, `--weight-medium` 500 and
-`--weight-semibold` 600. `--weight-bold` and `--weight-extrabold` are legacy
-aliases of semibold until step 2.
+`--weight-semibold` 600 (`font-normal`, `font-medium`, `font-semibold`).
+`--weight-bold` and `--weight-extrabold` exist only in the Commitment report's
+classic block, and `font-bold` only in the report (invariant 2).
 
 **There is no grey text.** There are two inks, `--foreground` and `--ink2`
-(a secondary line), and no third. `--muted-foreground` is `--foreground` in
-every theme, so `.tf-muted`, `text-muted-foreground` and every
-kit rule that names it print in full ink. Do not reintroduce another text
+(a meta line: `.tf-muted`, a table's sub-line, a hint, a label), and no third.
+`--muted-foreground` exists only in the classic block; the screens that used
+`text-muted-foreground` now say `text-foreground` and keep full ink until they are
+rebuilt. Do not reintroduce another text
 colour, hardcoded or through a new token. The one exception is `--placeholder`, the
 placeholder's own colour (upright, at least 4.5:1 on `--card`, clearly quieter than a value;
 `tests/repo/foundation-kit.test.ts` is to hold it there and is rewritten in the final test phase). This does not touch opacity used as a
@@ -954,12 +1105,12 @@ A module imports only from its own layer or the ones below it.
   header is sticky in its own scroll box; any other table takes its natural
   height, so a table with more of the page after it never scrolls inside the page. A column sorts when its cells carry text or a number (`sort: false` on
   the column turns it off; `Cell.sort` gives a date or a rank its value).
-  The `density` prop is the screen's default (`compact` on My work and Orders).
-  Density is no longer a table preference: a person's own is an appearance
-  setting (`data-density` on `<html>`, under Keyboard, theme and phones), whose
-  tokens no kit rule reads until step 2. Column visibility (per table) is kept
-  in `tablePrefs.ts` (localStorage) and offered in the View menu only on a
-  table with a filter bar and a column that can hide.
+  There is no `density` prop on `DataTable` or `MatrixTable`: the row height is
+  the person's, an appearance setting (`data-density` on `<html>`, under Keyboard,
+  theme and phones) that sets the cells' `--cell-py` (invariant 2), so no screen
+  picks it and the View menu does not offer it. The View menu (an icon button,
+  "View: columns") offers only column visibility, kept per table in `tablePrefs.ts`
+  (localStorage), and appears only on a table with a column that can hide.
   `emptyText` is required and says why the table is empty and what to do next;
   with a pill or search active, the empty row also offers "Clear filters". A table whose
   default pill is not All passes it as `homePill`, so that pill shows no "Clear all". Orders keeps
@@ -982,8 +1133,12 @@ A module imports only from its own layer or the ones below it.
   `pin: 'end'` (its cells stay at the right edge, for row actions), `hideBelow` (`sm`, `md`, `lg`,
   `xl`: dropped below 640, 820, 1024 or 1280 px) and `card`; `mobile="cards"` shows each row below
   640 px as a card with the primary column, up to three secondary ones and the pinned actions
-  (`cardLayout()` in `tableGrid.ts`). When the rows scroll sideways a "More columns →" cue shows
-  at the right edge. `num: true` on a money or count column right-aligns its header, cells and
+  (`cardLayout()` in `tableGrid.ts`). When the rows scroll sideways a "More columns" cue shows
+  at the right edge of the header band (`MoreRight` in `TableCards.tsx`): a 24 px arrow disc,
+  named "More columns, scroll sideways" for a screen reader, that takes no pointer events, so a
+  click on it reaches the header or the row beneath and it does not scroll the table. On a coarse
+  pointer it straddles the table's top edge, clear of the header's ⋯ glyph. It is never drawn over
+  the rows. `num: true` on a money or count column right-aligns its header, cells and
   footer with tabular figures, so no cell aligns itself by hand. `page` and `onPage` make the page
   controlled, for a screen that keeps it in the address (Orders' `p`); a change of filter, search
   or sort sends page 0 back through `onPage`.
@@ -1010,7 +1165,11 @@ A module imports only from its own layer or the ones below it.
   Save as view (kept per person by `saveView()` in `tablePrefs.ts`, joining the band's tabs).
   `RangeBar` shows its dates
   only for Custom; `StagePipeline` is one **Stage** button in the bar whose list hides empty waiting stages behind "Show empty" (on the dashboard, `hideEmpty`, every empty stage).
-  A new screen passes its filters this way rather than laying out its own. The Two card lists that are not tables keep a
+  Every control in the bar is 44 px. The bar puts the quick views and the find group (search,
+  sort, View, ⋯) first and the pipeline and facets after them; a short bar is one row, and the
+  pipeline and facets wrap as a unit onto a second row only when they do not fit beside the
+  search, which keeps a 28 rem width so its placeholder is never squeezed.
+  A new screen passes its filters this way rather than laying out its own. The two card lists that are not tables keep a
   cap, My work's Finished today and the Quality report's defects:
   `useCappedList()` (over `src/shared/lib/cap.ts`) with `ShowAll`, which folds
   back when the list's items change. Anything a row needs worked out is worked
@@ -1102,7 +1261,7 @@ A primitive is added the first time a wrapper needs it, and exports only what
 is used (knip). A primitive knows nothing of the screen it sits in: no
 `in-[.class]` variant. The wrapper or caller that renders the context passes
 the look instead — `inBar` (`src/shared/ui/style.ts`) and `DatePicker`'s `bar`
-for a control in a filter bar, `cellChips` on `DataTable`'s cells, the sign-in
+for a control in a filter bar, the sign-in
 page's own classes for its inputs and checkbox.
 
 ## Toasts, dialogs, listboxes and disabled controls
@@ -1120,13 +1279,16 @@ changes), so no Undo outlives the person who made it. A refusal is never a toast
 `Refusal` or the form's `FormAlert` (`tests/repo/toastRules.test.ts` fails on a
 `toast()` whose argument names a refusal). Money never appears in a toast for
 someone without `pricing`; the same test fails on a toast with money in a file
-that never checks `pricing`, and `check:pricing` is the real net.
+that never checks `pricing`, and `check:pricing` is the real net. A toast is the
+inverse surface (invariant 2): its tone is the shape of its icon, not a colour, and
+`ToastSpec.action` has no quiet form.
 
 **A dialog asks before a consequential write, and says only what is true.**
 `useConfirm()` (`src/shared/ui/Confirm.tsx`) takes an `intent`: `check` for an
 ordinary confirmation, `override` for going past a rule (a warning icon and the
-rule named in the body), `loss` for something that cannot be undone (a
-destructive button, and `typeToConfirm` when the loss is large). `facts` lists
+rule named in the body), `loss` for something that cannot be undone (the filled
+red `Btn variant="danger"`, the one place it is used, and `typeToConfirm` when the
+loss is large). `facts` lists
 what will change, `reason` makes the person write why, and `blocked` disables
 the confirm with its reason. The body and the button claim only what the write
 does: if the action cannot happen here (no server, no capability), `onConfirm`
@@ -1212,10 +1374,9 @@ It is a file and not an inline script because the CSP is `script-src 'self'`;
 it repeats the theme ids, so a new theme goes in both lists. An old stored
 `dark` or `light`, an unknown id or broken JSON falls back field by field. A
 colour a component or a new rule needs is a token with a value in every theme
-block, not a literal. Nothing checks that by itself: the kit
-keeps a few literal translucent whites on the Ink toaster (the quiet action and
-the progress track) and the print sheet in `index.css` pins its colours, and every
-other colour is a token (the scrims are `--overlay`). What is enforced is the
+block, not a literal. Nothing checks that by itself: the kit holds no literal
+colour (a mask's `#000` is not one), the print sheet in `index.css` pins its
+colours, and every other colour is a token (the scrims are `--scrim`). What is enforced is the
 result: `npm run smoke` runs axe on every route and fails below AA. The final
 test phase makes it run every theme at 1440 and 420 px; until then it still
 toggles `body.dark`, which no longer themes anything, so it audits Day only. Text on `--primary` is `--primary-foreground`, which is dark in the
@@ -1230,10 +1391,13 @@ seen, and only alerts whose screen the person may open.
 
 **Phones.** Below 820 px anyone without `all` gets `BottomNav` — My work,
 Orders, Leave, My payslips and More, which opens the drawer with only what the bar lacks — and the page and
-its toasts sit above it. On a touch pointer or below 640 px, buttons, inputs, triggers,
-tabs, menu items, quick-view pills, the back link and the toast's close are 44 px targets;
-everything else keeps the 24 px AA floor that `npm run smoke` checks with axe
-at 420 px. A checkbox is an 18 px box in a 24 px hit area.
+its toasts sit above it. Buttons, fields, triggers, chips, menu items and list
+options are 44 px targets everywhere, and on a touch pointer or below 640 px so are
+tabs, a `Seg` option, a small button, an icon button, a link in a table cell or card,
+the back link and the toast's close (invariant 2, "Buttons and targets"); nothing
+keeps less than the 24 px AA floor that `npm run smoke` checks with axe at 420 px. A
+checkbox is a 22 px box in a 44 px hit area, and inside a `label` on a touch pointer
+its row is 44 px, so the hit area stays inside the row.
 `MatrixTable` scrolls in its own box with its first column pinned, so the
 first column is the row's name (the Assigned pivots carry no rank column for
 that reason), and a first column that would fill a phone's box is capped
@@ -1278,9 +1442,23 @@ violation. `tests/repo/hygiene.test.ts` fails on `dangerouslySetInnerHTML` or
 secret (`SECRET`, `TOKEN`, `KEY`, `PASSWORD`, `PRIVATE`), because every
 `VITE_` value is bundled into the page.
 
-`/gallery` (`src/app/Gallery.tsx`) shows the shared components on one page
-for development. The route exists only under `import.meta.env.DEV`
-(`src/app/router.tsx`), so it is not in `dist`.
+`/gallery` (`src/app/Gallery.tsx`, its sections in `src/app/sheet/`) shows every
+shared piece a screen composes, in every state, in eighteen sections in the order of
+the foundations mockup, with long-text specimens of each new piece in a 20 rem box;
+its head switches the theme, the text size and the density. The route exists only
+under `import.meta.env.DEV` (`src/app/router.tsx`), so it is not in `dist`.
+`SMOKE_ROUTES` (a comma list) replaces smoke's route list; while it is set the CSP
+header is not applied (the dev server's scripts are inline) and the 420 px sideways
+check runs a second time with `data-text="large"` and `data-density="compact"`. The
+gallery audit is `npm run dev` (on a free port) and then
+`SMOKE_URL=http://localhost:<port> SMOKE_DEMO=true SMOKE_ROUTES=/gallery npm run smoke`,
+which must report no problems. `tests/repo/gallery.test.ts`, written in the final test
+phase, is to fail when a PascalCase export of `src/shared/ui` that a screen composes is
+not on the gallery; `NOT_SHOWN` lists only what cannot render without a session, a
+server book or the app shell and has a shown presentational twin (`UiProvider`,
+`ErrorBoundary`, `RequireCap`, `ServerScreen`, `NotFoundRecord`, `PunchCard`,
+`PunchStrip`, `WorkButton`, `WorkDesk`, `Palette`, and the shell's `ConfirmDialog`,
+`ModalGuard` and `DialogTop`).
 
 ## No comments, no docs
 

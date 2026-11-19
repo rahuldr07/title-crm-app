@@ -4,7 +4,7 @@ Where Title CRM stands, in one page. Read this first; update it at the end of ev
 The detailed lists are `backend/TASKS.md` and `TASKS.md` (front end); questions for the owner are in
 `docs/open-decisions.md`.
 
-Last updated: 18 Nov 2026.
+Last updated: 19 Nov 2026.
 
 ## In one line
 
@@ -19,14 +19,76 @@ is live.
   and backups wait on it. Per-task status: `backend/TASKS.md`.
 - Front end: the foundations and component rebuild are done; generated API types and the move of
   the remaining screens onto the backend (D1–D5) are not started. Per-task status: `TASKS.md`.
-- Front end, UI redesign (branch `ui-redesign`): step 1, the foundations, is done; step 2 (the kit)
-  is next. Spec `docs/superpowers/specs/2026-11-18-ui-redesign-design.md`, plans
+- Front end, UI redesign (branch `ui-redesign`): steps 1 (the foundations) and 2 (the kit and
+  shared components) are done; step 3 (the shell and navigation) is next. Spec
+  `docs/superpowers/specs/2026-11-18-ui-redesign-design.md`, plans
   `plans/ui-redesign-{1-foundations,2-kit,3-shell}.md`.
-- Initial JS is at 249.3 of 260 KB and CSS at 32.2 of 40 KB (gzip, after redesign step 1; 248.8 and
-  28.4 before it; the owner lifted the CSS cap on 11 Nov).
+- Initial JS is at 249.3 of 260 KB and CSS at 40,656 of 40,960 B (39.7 of 40 KB; `npm run budget`,
+  which gzips in Node, prints 39.8) after redesign step 2; 32.2 KB after step 1 and 28.4 before it.
+  The owner lifted the CSS cap on 11 Nov; a restyle now replaces rules and never adds beside them.
 
 ## Recent work (local commits, not pushed)
 
+- 19 Nov (ui-redesign): redesign step 2, the kit and shared components (plan
+  `plans/ui-redesign-2-kit.md`, commits f3ccf5c..c645202 plus this record). `kit.css` was redrawn a
+  family at a time under the class names the wrappers already emit, so every screen picks up the
+  new look with its behaviour and props unchanged: buttons (pills, 44 px), chips and pills,
+  status drawn as the nearest of six palette hues, tabs and segments, fields (48 px), pickers,
+  forms and the draft bar, cards (tonal, no border, no shadow, 18 px corners), figures, facts,
+  lists, banners, empty states, avatars with a presence dot, menus, dialogs, the peek panel,
+  toasts on the inverse surface, the board, the stage rail, meters, the DataTable and its filter
+  bar, the shell's class names and the sign-in pages. New shared pieces for steps 3 to 6: `Steps`,
+  `SettingsLayout`, `Paper`, `RequestCard` / `ApprovalCard` / `DecidedRow`, `ActivityFeed` /
+  `Composer`, `BarList` / `ColumnChart` / `StackBar` / `Legend`, `PunchClock` (the punch card now
+  renders through it) and `WorkingCard`. The alias block is gone: 115 files moved to the new token
+  names, and the Commitment report is held by a guard on every kit rule, a frozen copy of its old
+  rules (`classic.css`, the fourth stylesheet) and a reverse map in its token block; `look:guard`
+  printed 18 of 18 unchanged after every task. `/gallery` shows every shared piece in every state,
+  with theme, text size and density switches and long-text specimens, and `SMOKE_ROUTES` lets smoke
+  audit it. `web/CLAUDE.md` invariants 2, 5 and 7, "Toasts, dialogs", "Keyboard, theme and phones"
+  and "Security headers and the gallery" describe it.
+  What every screen looks like now: the new kit on the old layouts. Pages keep today's structure,
+  widths and sections; the page head draws no band; tables read the person's density; the shell
+  (sidebar, top bar, the sheet's frame) keeps its geometry until step 3.
+  Rulings the owner should see (the plan's Ledger has all of them):
+  - The shell's look and geometry are step 3's; the page scrolls as a whole, not inside a framed
+    sheet as in the mockup, so filling tables, sticky heads and the action bar keep working; the
+    content width is not narrowed to the mockup's 1100 px until steps 4 to 6 rebuild the screens
+    (Ledger 4).
+  - `density` is gone from `DataTable` and `MatrixTable`: row height is each person's (Settings ›
+    Appearance), so Orders and My work lost their compact default. Rows are 44 px with one line and
+    about 55 with two; a pill or avatar over a sub-line makes 57 to 61, trimmed when the screens are
+    rebuilt (Ledger 6).
+  - `destructive` (17 buttons) is a quiet red outline, so no screen gained a loud button; the filled
+    red is the new `danger`, used only by a confirmed loss (Ledger 7).
+  - Meta lines (`.tf-muted`, table sub-lines, hints) are now the second ink, `--ink2`; screens that
+    used `text-muted-foreground` keep full ink until they are rebuilt (Ledger 9).
+  - Also: the guard is a selector, not `@scope`, because `@scope` needs Firefox 146 and the floor is
+    128 (Ledger 1); the More columns cue sits over the header and takes no clicks, so it no longer
+    scrolls the table (Ledger 5); a status colour with no clear hue, or pure red, draws the neutral
+    or the pink pill (Ledger 8); `DecideButtons` stays Approve then Decline with the reason optional;
+    small row tools are 28 px on a mouse and 44 on touch.
+  Not tested, by the owner's rule (18 Nov): every task ran only lint, typecheck and build (all pass;
+  look:guard and budget were also run); tests and browser checks wait for one final test phase,
+  which rewrites the suite. Known stale or missing there:
+  - `contrast.test.ts` (PAIRS name deleted tokens; add `--ink2` on `--accent-soft` and
+    `--warning-soft`), `foundation-kit.test.ts` (its `rule()` helper expects unguarded selectors;
+    DataTable, grip, heading and placeholder cases), `hygiene.test.ts` (still allows the retired
+    radius and shadow steps), `statusPill.test.ts` (not updated for `hueOf`).
+  - Not written: `kitGuard.test.ts` (it would have caught the mangled `@media` found in review),
+    `legacyNames.test.ts` (must catch the bare `(--x)` form and allow the tooltip's classic branch),
+    `gallery.test.ts` (`NOT_SHOWN` also needs `ConfirmDialog`, `ModalGuard`, `DialogTop`),
+    `tests/lib/hue.test.ts`, `tests/lib/share.test.ts`, and the journey that clicks a row under the
+    More columns cue.
+  - `smoke` and `shots` still toggle `body.dark` (only `look:guard` was moved to `data-theme`), so
+    the seven-theme axe sweep has not run; Gate C (journeys, check:pricing, the four flows) has not
+    run on step 2; knip flags `DEFAULT_APPEARANCE`, `readAppearance`, `resolveTheme`, `HUE_HEX` and
+    `BarSeg` until their tests or screens use them.
+  - For the axe pass: a header ⋯ partly under the More columns cue on touch; a new container
+    (`.tf-req`, `.tf-nowcard`, `.tf-punch`, `.tf-hbars`) collapses in a shrink-to-fit parent.
+  Carried to the screen steps: My work keys `WorkingCard` by order id and sets `busy` on Finish
+  (step 4); trim the Orders Stage and Property cells to one primary fact (step 4); the board card's
+  open link is 24 px on touch; `Timeline` and `Sections` are deleted with their last callers.
 - 18 Nov (ui-redesign): redesign step 1, the foundations (plan `plans/ui-redesign-1-foundations.md`,
   commits 4c2ca03..954400a). Seven themes keyed by `data-theme` on `<html>` (Day, Paper, High
   contrast; Night, Catppuccin Mocha, Lamplight, High contrast night), new radius, shadow and type
