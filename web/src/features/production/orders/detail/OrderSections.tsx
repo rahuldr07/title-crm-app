@@ -50,7 +50,7 @@ export function CountyLinks({ county, place }: { county: County | undefined; pla
             })}
           </ul>
         ) : (
-          <p className="m-0 text-13">{place} is not in the county record, so there are no links for it yet. County coverage adds it.</p>
+          <p className="m-0 text-13">{place} is not in the county record, so there are no links for it yet. Counties adds it.</p>
         )}
       </CardBody>
     </Card>

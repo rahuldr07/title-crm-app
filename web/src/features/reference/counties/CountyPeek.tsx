@@ -18,7 +18,6 @@ import { CountyForm } from './forms/CountyForm'
 import { countyKey } from './countyFacet'
 
 const SHOWN = 4
-const TARGET = 'pointer-coarse:[&_a]:-my-3 pointer-coarse:[&_a]:py-3 max-[639px]:[&_a]:-my-3 max-[639px]:[&_a]:py-3'
 
 const sinceText = (since: Date): string => {
   const days = daysSince(since)
@@ -32,7 +31,7 @@ export function CountyPeek({ county, orders, onClose }: { county: County | undef
   const { openModal, closeModal, toast } = useUi()
   if (!county) return null
   const mayEdit = server ? manage : can(COUNTY_EDITOR)
-  const place = `${county.n}, ${county.st}`
+  const place = `${countyName(county.n, county.st)}, ${county.st}`
   const here = orders.filter((o) => isOpen(o) && countyKey({ n: o.co.trim(), st: o.st }) === countyKey(county))
   const checked = lastCheckAge()
 
@@ -57,7 +56,7 @@ export function CountyPeek({ county, orders, onClose }: { county: County | undef
 
   const edit = () =>
     openModal({
-      title: `${countyName(county.n, county.st)}, ${county.st}`,
+      title: place,
       body: (
         <CountyForm
           county={county}
@@ -74,7 +73,7 @@ export function CountyPeek({ county, orders, onClose }: { county: County | undef
     <Peek
       open
       onOpenChange={(open) => !open && onClose()}
-      title={`${countyName(county.n, county.st)}, ${county.st}`}
+      title={place}
       sub={`${county.idx ? `Index from ${county.idx}` : 'Index searched by hand'} · ${checked ? `checked ${checked}` : 'not yet checked'}`}
       actions={
         mayEdit ? (
@@ -88,13 +87,6 @@ export function CountyPeek({ county, orders, onClose }: { county: County | undef
         <List>
           {linkTypes.map((t) => {
             const l = county.links[t.k] ?? { u: '', s: 'none' as const }
-            const open = l.u ? (
-              <span className={TARGET}>
-                <WebLink address={l.u} about={`${t.n} for ${county.n}`}>
-                  Open
-                </WebLink>
-              </span>
-            ) : null
             const problem = l.s === 'ok' ? '' : [l.err, l.since ? sinceText(l.since) : ''].filter(Boolean).join(' · ')
             return (
               <ListItem
@@ -103,15 +95,19 @@ export function CountyPeek({ county, orders, onClose }: { county: County | undef
                 title={t.n}
                 detail={
                   <>
-                    <span className="block wrap-anywhere">{l.u || 'No link on file for this county.'}</span>
+                    <span className="block wrap-anywhere">{l.u || (mayEdit ? 'No link on file for this county.' : 'No link on file. A lead can add it.')}</span>
                     {problem ? <span className="block text-danger-text">{problem}</span> : null}
                   </>
                 }
-                right={l.s === 'ok' ? open : <LinkPill status={l.s} />}
+                right={l.s === 'ok' ? null : <LinkPill status={l.s} />}
                 below={
-                  (l.s !== 'ok' && open) || mayEdit ? (
+                  l.u || mayEdit ? (
                     <div className="flex flex-wrap items-center gap-3">
-                      {l.s === 'ok' ? null : open}
+                      {l.u ? (
+                        <WebLink row address={l.u} about={`${t.n} for ${county.n}`}>
+                          Open
+                        </WebLink>
+                      ) : null}
                       {mayEdit ? (
                         <Btn variant="outline" size="sm" aria-label={`${l.u ? 'Replace the link' : 'Add a link'}: ${t.n}`} onClick={() => fixLink(t.k)}>
                           {l.u ? 'Replace the link' : 'Add a link'}
@@ -137,7 +133,7 @@ export function CountyPeek({ county, orders, onClose }: { county: County | undef
                 key={o.id}
                 title={o.prop || 'No address on file'}
                 detail={o.id}
-                right={<Due bare at={o.due} sent={deliveryOf(o)} standing={standingOf(o)} zone={TZ} />}
+                right={<Due at={o.due} sent={deliveryOf(o)} standing={standingOf(o)} zone={TZ} />}
                 onClick={() => go({ to: '/orders/$orderId', params: { orderId: o.id } })}
               />
             ))}

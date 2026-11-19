@@ -22,16 +22,18 @@ export function viewsIn(county: County, open: ReadonlyMap<string, number>): Coun
   return [...(open.get(countyKey(county)) ? ['mine' as const] : []), ...(gaps.broken.length ? ['bad' as const] : []), ...(gaps.missing.length ? ['gap' as const] : [])]
 }
 
-export function viewsOf(counties: readonly County[], open: ReadonlyMap<string, number>, lead: boolean): { key: CountyView; label: string; count: number }[] {
+export function viewsOf(counties: readonly County[], open: ReadonlyMap<string, number>, lead: boolean): { key: CountyView; label: string; said?: string; count: number }[] {
   const keys = counties.map((c) => viewsIn(c, open))
   const count = (k: CountyView) => keys.filter((x) => x.includes(k)).length
   return [
     { key: 'all', label: 'All counties', count: counties.length },
-    ...(lead ? [] : [{ key: 'mine' as const, label: 'On my orders', count: count('mine') }]),
-    { key: 'bad', label: 'Broken links', count: count('bad') },
-    { key: 'gap', label: 'Missing links', count: count('gap') },
+    ...(lead ? [] : [{ key: 'mine' as const, label: 'On my orders', said: 'on my orders', count: count('mine') }]),
+    { key: 'bad', label: 'Broken links', said: 'with a broken link', count: count('bad') },
+    { key: 'gap', label: 'Missing links', said: 'with a missing link', count: count('gap') },
   ]
 }
 
+const counted = (n: number): string => `${n} ${n === 1 ? 'county' : 'counties'}`
+
 export const checkLine = (every: string, last: string, broken: number, missing: number): string =>
-  `Every link is checked every ${every}. ${last ? `Last check ${last}` : 'No check has run yet'}: ${broken} broken, ${missing} missing.`
+  `Every link is checked every ${every}. ${last ? `Last check ${last}` : 'No check has run yet'}: ${counted(broken)} with a broken link, ${counted(missing)} with a missing link.`

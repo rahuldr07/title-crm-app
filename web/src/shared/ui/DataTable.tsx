@@ -199,8 +199,8 @@ export function DataTable({
     setActive(homePill)
     onClear?.()
   }
-  const label = pills?.find((p) => p.key === active)?.label
-  const said = [...(label && active !== 'all' ? [label.toLowerCase()] : []), ...parts, ...(query.trim() ? [`matching “${query.trim()}”`] : [])]
+  const pill = pills?.find((p) => p.key === active)
+  const said = [...(pill && active !== 'all' ? [pill.said ?? pill.label.toLowerCase()] : []), ...parts, ...(query.trim() ? [`matching “${query.trim()}”`] : [])]
 
   const span = shownCols.length + lead
   const colClass = (i: number) => cn(cols[i]?.hideBelow && HIDE_BELOW[cols[i].hideBelow], cols[i]?.pin && 'tf-cell-pin', cols[i]?.num && 'tf-num') || undefined

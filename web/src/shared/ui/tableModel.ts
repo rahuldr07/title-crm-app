@@ -31,6 +31,7 @@ export interface Col {
 interface TablePill {
   key: string
   label: string
+  said?: string
   count?: number
   urgent?: boolean
   tone?: 'waiting'

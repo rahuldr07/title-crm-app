@@ -1,11 +1,11 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useSearch } from '@tanstack/react-router'
 import { US_STATES } from '@/data/catalog'
 import type { County } from '@/data/types'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { COUNTY_EDITOR, LINK_TYPE_EDITOR, countyName, linkCheckRefusal, useCoverage } from '@/domain/counties/counties'
 import { everyText } from '@/domain/counties/linkCheckText'
-import { LSTATE, lastCheckAge, linkGaps } from '@/domain/counties/links'
+import { LSTATE, lastCheckAge } from '@/domain/counties/links'
 import { useCoverageWrites } from '@/domain/counties/useCoverageServer'
 import { useOrderBook } from '@/domain/orders/orderBook'
 import { ordersFor, useOrders } from '@/domain/orders/orders'
@@ -32,9 +32,8 @@ import { countyKey } from './countyFacet'
 import { CountyForm } from './forms/CountyForm'
 
 const DEMO_CHECK = 'The demo cannot reach county sites. Open a link to check it yourself.'
-const TARGET = 'pointer-coarse:[&_a]:-my-3 pointer-coarse:[&_a]:py-3 max-[639px]:[&_a]:-my-3 max-[639px]:[&_a]:py-3'
 const NONE: Record<CountyView, string> = {
-  all: 'No county matches. Clear the search or the filters to see every county.',
+  all: 'No county matches.',
   mine: 'None of your open orders is in a county on file.',
   bad: 'No county has a broken link.',
   gap: 'No county is missing a link.',
@@ -68,8 +67,12 @@ function Counties() {
   const peek = (c: string | undefined) => go({ to: '/counties', search: (prev: { f?: string }) => ({ ...(prev.f ? { f: prev.f } : {}), ...(c ? { c } : {}) }), replace: true })
 
   const shown = state ? counties.filter((c) => c.st === state) : counties
-  const gaps = counties.map(linkGaps)
-  const sum = (of: 'broken' | 'missing') => gaps.reduce((n, g) => n + g[of].length, 0)
+  const countOf = (k: CountyView) => views.find((v) => v.key === k)?.count ?? 0
+  const peeked = search.c ? counties.find((c) => countyId(c) === search.c) : undefined
+  const unknown = !!search.c && !peeked
+  useEffect(() => {
+    if (unknown) go({ to: '/counties', search: (prev: { f?: string }) => (prev.f ? { f: prev.f } : {}), replace: true })
+  }, [unknown, go])
   const linkOf = (c: County, k: string) => c.links[k] ?? { u: '', s: 'none' as const }
 
   const exportCounties = () =>
@@ -131,7 +134,7 @@ function Counties() {
       <PageHead
         band
         title="Counties"
-        sub={checkLine(server ? 'night' : everyText(check.every), lastCheckAge() ?? '', sum('broken'), sum('missing'))}
+        sub={checkLine(server ? 'night' : everyText(check.every), lastCheckAge() ?? '', countOf('bad'), countOf('gap'))}
         more={more}
         actions={
           mayCheck ? (
@@ -160,10 +163,10 @@ function Counties() {
         parts={state ? [`in ${US_STATES[state] ?? state}`] : []}
         onClear={state ? () => setState('') : undefined}
         cols={[
-          { l: 'County', w: 200, card: 'primary' },
-          ...linkTypes.map((t) => ({ l: t.n, w: 130, card: 'secondary' as const })),
-          { l: 'Index from', w: 120, card: 'hide' },
-          ...(ordersUnread ? [] : [{ l: lead ? 'Open orders' : 'My open orders', w: 130, num: true, card: 'hide' as const }]),
+          { l: 'County', w: 140, card: 'primary' },
+          ...linkTypes.map((t) => ({ l: t.n, w: 150, card: 'secondary' as const })),
+          { l: 'Index from', w: 96, card: 'hide' },
+          ...(ordersUnread ? [] : [{ l: lead ? 'Open orders' : 'My open orders', w: 96, num: true, card: 'hide' as const }]),
         ]}
         rows={shown.map((c) => ({
           id: countyId(c),
@@ -179,11 +182,9 @@ function Counties() {
                 sort: LSTATE[l.s][0],
                 raw:
                   l.s === 'ok' ? (
-                    <span className={TARGET}>
-                      <WebLink address={l.u} about={`${t.n} for ${c.n}`}>
-                        Working
-                      </WebLink>
-                    </span>
+                    <WebLink row address={l.u} about={`${t.n} for ${c.n}`}>
+                      Working
+                    </WebLink>
                   ) : (
                     <LinkPill status={l.s} />
                   ),
@@ -209,7 +210,7 @@ function Counties() {
         }
       />
 
-      <CountyPeek county={search.c ? counties.find((c) => countyId(c) === search.c) : undefined} orders={ordersUnread ? [] : mine} onClose={() => peek(undefined)} />
+      <CountyPeek county={peeked} orders={ordersUnread ? [] : mine} onClose={() => peek(undefined)} />
     </>
   )
 }
