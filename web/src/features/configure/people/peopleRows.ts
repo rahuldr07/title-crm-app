@@ -47,7 +47,7 @@ const stateOf = (p: Person, ledger: ReturnType<typeof currentLedger>): State => 
   const m = ledger.marks[p.id]
   if (!m?.in) return undefined
   if (m.out) return 'off'
-  return m.breakOut && !m.breakIn ? 'break' : 'in'
+  return m.breakIn && !m.breakOut ? 'break' : 'in'
 }
 
 function seedRow(p: Person, at: Date, ledger: ReturnType<typeof currentLedger>): Pick<PeopleRow, 'state' | 'stateWord' | 'disabled'> {
