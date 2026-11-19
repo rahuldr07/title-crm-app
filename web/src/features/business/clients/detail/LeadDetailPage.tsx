@@ -1,114 +1,82 @@
-import { Fault } from '@/shared/ui/Fault'
-import { useRefusal } from '@/shared/hooks/useRefusal'
-import { ServerScreen } from '@/shared/ui/ServerScreen'
-import type { ReactNode } from 'react'
-import { useWatch } from 'react-hook-form'
+import { useRef } from 'react'
 import { useParams } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
+import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Btn } from '@/shared/ui/Button'
-import { Card, CardBody, CardHead } from '@/shared/ui/Card'
-import { KeyValues, Timeline } from '@/shared/ui/DetailList'
 import { NotFoundRecord } from '@/shared/ui/NotFoundRecord'
-import { PageHead } from '@/shared/ui/PageHead'
 import { RequireCap } from '@/shared/ui/RequireCap'
-import { useSession } from '@/domain/auth/SessionProvider'
+import { ServerScreen } from '@/shared/ui/ServerScreen'
+import { useConfirm } from '@/shared/ui/Confirm'
 import { useUi } from '@/shared/ui/UiProvider'
+import { ClientForm } from '@/shared/editors/ClientForm'
 import { LSTATUS } from '@/data/budget'
 import { STALE_WARN } from '@/data/business'
-import { whoName } from '@/domain/people/roster'
-import { daysSince, fmtDate, labelOf, money, TZ } from '@/shared/lib/format'
-import { now } from '@/shared/lib/clock'
-import { isStale, lastTouch, leadAge, leadById, useLeads } from '@/domain/leads/leads'
-import { convertLead, loseLead, losing, updateLead } from '@/domain/leads/leadWrites'
-import { useConfirm } from '@/shared/ui/Confirm'
-import { loseSpec } from '@/features/business/clients/lostReason'
-import { useClientEditor } from '@/shared/editors/useClientEditor'
 import type { Lead } from '@/data/types'
-import { Form, FormAlert, SaveState } from '@/shared/ui/Form'
-import { useFormAlert } from '@/shared/hooks/useFormAlert'
-import { useZodForm } from '@/shared/hooks/useZodForm'
-import { Select, Textarea } from '@/shared/ui/Controls'
-import { Inline } from '@/shared/ui/Layout'
-import { ServerLeadDetail } from './ServerLeadDetail'
+import { useSession } from '@/domain/auth/SessionProvider'
+import { whoName } from '@/domain/people/roster'
+import { labelOf, money } from '@/shared/lib/format'
+import { now } from '@/shared/lib/clock'
+import { isStale, leadAge, leadById, useLeads } from '@/domain/leads/leads'
+import { convertLead, loseLead, losing, updateLead } from '@/domain/leads/leadWrites'
 import { useLeadBook } from '@/domain/leads/leadBook'
+import { loseSpec } from '@/features/business/clients/lostReason'
+import { agoText } from '@/features/business/clients/leadAgo'
 import { ContactForm } from './ContactForm'
-import { LeadBanner } from './LeadBanner'
 import { LeadContacts } from './LeadContacts'
 import { LeadForm } from './LeadForm'
-import { clientDraft, firstContact as firstOf, newestFirst } from './leadDetail'
-import { agoText } from '@/features/business/clients/leadAgo'
-import { noteSchema } from './leadForms'
+import { ProspectBody } from './ProspectBody'
+import { ServerLeadDetail } from './ServerLeadDetail'
+import { clientDraft, seedFeed } from './leadDetail'
+
+const OPEN = (['new', 'contacted', 'interested', 'notnow'] as const).map((k) => [k, labelOf(LSTATUS, k)[0]] as const)
 
 function LeadDetail() {
   const { leadId } = useParams({ from: '/clients/prospects/$leadId' })
-  const navigate = useGo()
+  const go = useGo()
   const { me, can } = useSession()
   const { toast, openModal, closeModal } = useUi()
-  const { editClient } = useClientEditor()
   const ask = useConfirm()
-
   const leads = useLeads()
-  const note = useZodForm(noteSchema, { t: '' })
-  const draft = useWatch({ control: note.control, name: 't' })
-  const alert = useFormAlert()
-
   const [fault, refuse] = useRefusal()
-
-  const edit = (fn: (l: Lead) => Lead): boolean => {
-    return refuse(updateLead(me, leadId, fn))
-  }
+  const winning = useRef(false)
 
   const lead = leadById(leadId, leads)
-  if (!lead) return <NotFoundRecord what="lead" backTo="/clients" backLabel="Prospects" search={{ part: 'prospects' }} />
+  if (!lead) return <NotFoundRecord what="prospect" backTo="/clients" backLabel="Clients" search={{ view: 'prospects' }} />
 
+  const edit = (fn: (l: Lead) => Lead): string | null => updateLead(me, leadId, fn)
+  const undoTo = (was: Partial<Lead>) => ({ label: 'Undo', undo: true, on: () => void refuse(edit((l) => ({ ...l, ...was }))) })
+  const priced = can('pricing')
   const age = leadAge(lead)
-  const stale = isStale(lead)
-  const notes = newestFirst(lead.notes)
+  const owner = whoName(lead.own)
+  const place = lead.loc && lead.loc !== '—' ? lead.loc : null
+  const openClient = lead.client ? () => go({ to: '/clients/$clientCode', params: { clientCode: lead.client ?? '' } }) : null
+  const state = lead.client ? 'client' : lead.st === 'lost' ? 'lost' : 'open'
+  const label = labelOf(LSTATUS, lead.st)[0]
 
-  const undoTo = (was: Partial<Pick<Lead, 'st' | 'flag' | 'lost' | 'contacts'>>) => ({ label: 'Undo', undo: true, on: () => edit((l) => ({ ...l, ...was })) })
-
-  const setStatus = (v: Lead['st']) => {
-    if (v === lead.st) return
-    if (v === 'lost') {
-      const back = undoTo({ st: lead.st, flag: !!lead.flag })
-      return ask(loseSpec(lead.co, (why) => loseLead(me, leadId, why), (why) => toast({ title: 'Marked lost', rec: lead.co, text: why, action: back })))
-    }
-    if (edit((l) => ({ ...l, st: v, flag: v === 'won' ? false : !!l.flag })))
-      toast({ title: `Status changed to ${labelOf(LSTATUS, v)[0]}`, rec: lead.co, action: undoTo({ st: lead.st, flag: !!lead.flag, lost: lead.lost }) })
+  const win = () => {
+    if (winning.current) return
+    const was = { st: lead.st, flag: !!lead.flag }
+    if (lead.st !== 'won' && !refuse(edit((l) => ({ ...l, st: 'won', flag: false })))) return
+    winning.current = true
+    openModal({
+      title: `Make ${lead.co} a client`,
+      body: (
+        <ClientForm
+          draft={clientDraft(lead)}
+          save={(next) => convertLead(me, leadId, next)}
+          onCancel={closeModal}
+          onDone={(spec) => {
+            closeModal()
+            toast({ title: `${lead.co} is a client now`, rec: spec.rec ?? lead.co, link: { label: 'Open the client page', on: () => go({ to: '/clients/$clientCode', params: { clientCode: spec.rec ?? lead.co } }) } })
+          }}
+        />
+      ),
+      onClose: () => {
+        winning.current = false
+        if (!leadById(leadId)?.client && was.st !== 'won') updateLead(me, leadId, (l) => ({ ...l, ...was }))
+      },
+    })
   }
-
-  const toggleFlag = () => {
-    const on = !lead.flag
-    if (edit((l) => ({ ...l, flag: on }))) toast({ title: on ? 'Flagged for follow-up' : 'Flag cleared', rec: lead.co, action: undoTo({ flag: !!lead.flag }) })
-  }
-
-  const makeMain = (index: number) => {
-    if (edit((l) => ({ ...l, contacts: l.contacts.map((c, i) => ({ ...c, main: i === index })) })))
-      toast({ title: `${lead.contacts[index]?.n ?? 'Contact'} is the main contact`, rec: lead.co, action: undoTo({ contacts: lead.contacts }) })
-  }
-
-  const removeContact = (index: number) => {
-    if (lead.contacts.length < 2) return
-    const gone = lead.contacts[index]
-    if (edit((l) => {
-      const left = l.contacts.filter((_, i) => i !== index)
-      return { ...l, contacts: gone?.main && left[0] ? [{ ...left[0], main: true }, ...left.slice(1)] : left }
-    }))
-      toast({ title: `${gone?.n || gone?.e || 'Contact'} removed`, rec: lead.co, action: undoTo({ contacts: lead.contacts }) })
-  }
-
-  const addNote = ({ t }: { t: string }) => {
-    if (!t) return alert.fail('A note needs something in it')
-    const refused = updateLead(me, leadId, (l) => ({ ...l, notes: [...l.notes, { w: me.id, at: now(), t }] }))
-    if (refused) return alert.fail(refused)
-    note.reset({ t: '' })
-    toast({ title: 'Note added', rec: lead.co, text: 'The quiet clock resets.' })
-  }
-
-  const toClient = () =>
-    lead.client
-      ? navigate({ to: '/clients/$clientCode', params: { clientCode: lead.client } })
-      : editClient(undefined, clientDraft(lead), (next) => convertLead(me, leadId, next))
 
   const editContact = (index: number) => {
     const existing = index >= 0 ? lead.contacts[index] : undefined
@@ -119,12 +87,9 @@ function LeadDetail() {
           id="lc-form"
           initial={{ n: '', role: '', e: '', p: '', ...existing, main: !!existing?.main }}
           onSave={(held) => {
-            const refused = updateLead(me, leadId, (l) => {
+            const refused = edit((l) => {
               const others = held.main ? l.contacts.map((c) => ({ ...c, main: false })) : l.contacts
-              return {
-                ...l,
-                contacts: index >= 0 && others[index] ? others.map((c, i) => (i === index ? { ...c, ...held } : c)) : [...others, held],
-              }
+              return { ...l, contacts: index >= 0 && others[index] ? others.map((c, i) => (i === index ? { ...c, ...held } : c)) : [...others, held] }
             })
             if (refused) return refused
             closeModal()
@@ -146,6 +111,22 @@ function LeadDetail() {
     })
   }
 
+  const makeMain = (index: number) => {
+    if (refuse(edit((l) => ({ ...l, contacts: l.contacts.map((c, i) => ({ ...c, main: i === index })) }))))
+      toast({ title: `${lead.contacts[index]?.n ?? 'Contact'} is the main contact`, rec: lead.co, action: undoTo({ contacts: lead.contacts }) })
+  }
+
+  const removeContact = (index: number) => {
+    const gone = lead.contacts[index]
+    const ok = refuse(
+      edit((l) => {
+        const left = l.contacts.filter((_, i) => i !== index)
+        return { ...l, contacts: gone?.main && left[0] ? [{ ...left[0], main: true }, ...left.slice(1)] : left }
+      }),
+    )
+    if (ok) toast({ title: `${gone?.n || gone?.e || 'Contact'} removed`, rec: lead.co, action: undoTo({ contacts: lead.contacts }) })
+  }
+
   const editLead = () =>
     openModal({
       title: `Edit ${lead.co}`,
@@ -154,7 +135,7 @@ function LeadDetail() {
           id="ld-form"
           initial={{ co: lead.co, loc: lead.loc, st: lead.st, own: lead.own, deal: lead.deal ? String(lead.deal) : '', lost: '' }}
           onSave={(held) => {
-            const refused = updateLead(me, leadId, (l) => {
+            const refused = edit((l) => {
               const next: Lead = { ...l, co: held.co, loc: held.loc || '—', st: held.st, own: held.own, deal: held.deal || undefined, flag: ['won', 'lost'].includes(held.st) ? false : !!l.flag }
               return held.st === 'lost' && l.st !== 'lost' ? losing(me.id, held.lost)(next) : next
             })
@@ -177,117 +158,57 @@ function LeadDetail() {
       ),
     })
 
-  const firstContact = firstOf(lead.notes)
-
   return (
-    <>
-      <PageHead
-        parent={{ to: '/clients', search: { part: 'prospects' }, label: 'Leads' }}
-        title={lead.co}
-        sub={`${lead.loc} · ${lead.contacts.length} contact${lead.contacts.length === 1 ? '' : 's'} · owned by ${whoName(lead.own)}`}
-        actions={
-          <>
-            <Select
-              label="Status"
-              className="w-fit min-w-36"
-              value={lead.st}
-              onChange={setStatus}
-              options={Object.entries(LSTATUS).map(([k, v]) => [k as Lead['st'], v[0]] as const)}
-            />
-            <Btn variant="outline" aria-pressed={!!lead.flag} onClick={toggleFlag}>
-              {lead.flag ? '✓ Flagged for follow-up' : 'Flag for follow-up'}
-            </Btn>
-          </>
-        }
-      />
-      <Fault text={fault} />
-
-      <LeadBanner
-        lead={lead}
-        age={age}
-        stale={stale}
-        onClient={toClient}
-      />
-
-      <div className="grid items-start gap-5 min-[1081px]:grid-cols-[minmax(0,1fr)_320px] min-[1081px]:grid-rows-[auto_1fr]">
-        <div className="min-[1081px]:col-start-2 min-[1081px]:row-start-1">
-          <LeadContacts contacts={lead.contacts} onEdit={editContact} onMain={makeMain} onRemove={removeContact} />
-        </div>
-        <div className="min-w-0 min-[1081px]:col-start-1 min-[1081px]:row-span-2 min-[1081px]:row-start-1">
-          <Card>
-            <CardHead
-              title="Notes"
-              actions={
-                <span className="text-13 text-foreground">
-                  {lead.notes.length} · last {agoText(age)}
-                </span>
-              }
-            />
-            <CardBody>
-              <Form form={note} onSubmit={addNote}>
-                <FormAlert alert={alert} bottom={10} />
-                <Textarea
-                  label="Add a note"
-                  id="lead-note"
-                  placeholder="What happened: what they said, what you quoted, what you agreed"
-                  value={draft}
-                  onChange={(e) => note.setValue('t', e.target.value, { shouldDirty: true })}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-                      e.preventDefault()
-                      e.currentTarget.form?.requestSubmit()
-                    }
-                  }}
-                />
-                <Inline wrap gap={9} className="mt-2.5">
-                  <Btn size="sm" submit disabled={!draft.trim()} why="Write a note first.">
-                    Add note
-                  </Btn>
-                  <span className="text-13 text-foreground ml-auto">
-                    Restarts the {STALE_WARN}-day clock
-                  </span>
-                </Inline>
-                <SaveState zone={TZ} />
-              </Form>
-            </CardBody>
-            <CardBody>
-              <Timeline
-                entries={notes.map((n, i) => ({
-                  id: `${n.at.getTime()}-${i}`,
-                  when: (
-                    <>
-                      {fmtDate(n.at)}
-                      <br />
-                      {agoText(daysSince(n.at))}
-                    </>
-                  ),
-                  who: whoName(n.w ?? n.who ?? ''),
-                  what: ` ${n.t}`,
-                }))}
-              />
-            </CardBody>
-          </Card>
-        </div>
-
-        <aside className="min-[1081px]:col-start-2 min-[1081px]:row-start-2">
-          <Card>
-            <CardHead title="Details" />
-            <CardBody>
-            <KeyValues
-              rows={[
-                ...(can('pricing') ? [['Deal value', lead.deal ? <span className="font-mono tabular-nums">{money(lead.deal)}</span> : '—'] satisfies [ReactNode, ReactNode]] : []),
-                ['First contact', <span className="tabular-nums">{firstContact ? fmtDate(firstContact) : '—'}</span>],
-                ['Last contact', <span className="tabular-nums">{fmtDate(lastTouch(lead))}</span>],
-              ]}
-            />
-            <Btn variant="outline" size="sm" className="w-full mt-3" onClick={editLead}>
-              Edit details
-            </Btn>
-            </CardBody>
-          </Card>
-        </aside>
-      </div>
-    </>
+    <ProspectBody
+      facts={{
+        name: lead.co,
+        sub: [state === 'client' ? 'Client' : state === 'lost' ? 'Lost' : `Prospect · ${label}`, place, `${owner} looks after it`, ...(priced && lead.deal ? [`worth about ${money(lead.deal)} a year`] : [])].filter(Boolean).join(' · '),
+        stage: lead.st,
+        stages: OPEN,
+        state,
+        lost: lead.lost ?? null,
+        client: openClient,
+        last: `${agoText(age)} · ${isStale(lead) ? 'gone quiet' : `counts as gone quiet after ${STALE_WARN} days`}`,
+        deal: priced && lead.deal ? money(lead.deal) : null,
+        flagged: !!lead.flag,
+        clockDays: STALE_WARN,
+        kinds: null,
+        feed: seedFeed(lead.notes),
+        refused: null,
+        winRefused: null,
+        more: [{ label: 'Edit details', onSelect: editLead }],
+        contacts: <LeadContacts contacts={lead.contacts} onEdit={editContact} onMain={makeMain} onRemove={removeContact} />,
+        fault,
+        ...(state === 'lost'
+          ? {
+              reopen: () => {
+                const refused = edit((l) => ({ ...l, st: 'contacted' }))
+                if (!refused) toast({ title: 'Reopened as a prospect', rec: lead.co })
+                return Promise.resolve(refused)
+              },
+            }
+          : {}),
+      }}
+      writes={{
+        note: (_kind, t) => {
+          const refused = edit((l) => ({ ...l, notes: [...l.notes, { w: me.id, at: now(), t }] }))
+          if (!refused) toast({ title: 'Added to activity', rec: lead.co, text: 'The follow-up clock starts again.' })
+          return Promise.resolve(refused)
+        },
+        stage: (to) => {
+          const refused = edit((l) => ({ ...l, st: to as Lead['st'] }))
+          if (!refused) toast({ title: `Stage saved: ${labelOf(LSTATUS, to)[0]}`, rec: lead.co, action: undoTo({ st: lead.st }) })
+          return Promise.resolve(refused)
+        },
+        flag: (on) => {
+          const refused = edit((l) => ({ ...l, flag: on }))
+          if (!refused) toast({ title: on ? 'Flagged for follow-up' : 'Flag cleared', rec: lead.co, action: undoTo({ flag: !!lead.flag }) })
+          return Promise.resolve(refused)
+        },
+        lose: () => ask(loseSpec(lead.co, (why) => loseLead(me, leadId, why), (why) => toast({ title: `${lead.co} marked lost`, rec: lead.co, text: why, action: undoTo({ st: lead.st, flag: !!lead.flag }) }))),
+        win,
+      }}
+    />
   )
 }
 
@@ -295,7 +216,7 @@ export default function Guarded() {
   const server = useLeadBook().server
   return (
     <RequireCap cap="pricing">
-      <ServerScreen title="Lead" needs={['leads.view']} connected={server} server={<ServerLeadDetail />} seed={<LeadDetail />} />
+      <ServerScreen title="Prospect" needs={['leads.view']} connected={server} server={<ServerLeadDetail />} seed={<LeadDetail />} />
     </RequireCap>
   )
 }

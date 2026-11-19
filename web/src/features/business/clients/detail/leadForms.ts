@@ -11,8 +11,6 @@ export const leadSchema = z.object({
   lost: z.string().check(z.trim()),
 })
 
-export const noteSchema = z.object({ t: z.string().check(z.trim()) })
-
 export const contactSchema = z
   .object({
     n: z.string(),

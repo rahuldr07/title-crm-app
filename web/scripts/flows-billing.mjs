@@ -110,7 +110,7 @@ check('new client added', /Ridgeline Title/.test(await main()))
 await go('/clients/MGR'); await sleep(400)
 await page.getByRole('main').getByRole('button', { name: /more|actions/i }).last().click().catch(() => {})
 await sleep(300)
-const rm = page.getByRole('menuitem', { name: 'Remove client' })
+const rm = page.getByRole('menuitem', { name: 'Remove the client' })
 if (await rm.count()) { await rm.click(); await sleep(300); const cd = await page.getByRole('dialog').innerText(); check('remove MGR blocked with reason', /mark it inactive instead/.test(cd)); await shot('remove'); await page.keyboard.press('Escape') } else check('remove menu found', false)
 
 console.log(fails.length ? `\n${fails.length} FAILED` : '\nall ok')

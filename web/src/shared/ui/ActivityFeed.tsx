@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react'
+import { useId, useRef, useState, type ReactNode } from 'react'
 import { Avatar } from './Avatar'
 import { Btn } from './Button'
 import { Input } from './Controls'
@@ -43,16 +43,18 @@ export function Composer({ label, placeholder, send, onSend }: { label: string; 
   const [text, setText] = useState('')
   const [fault, setFault] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const sent = useRef(-Infinity)
   const id = useId()
   const submit = async (form: HTMLFormElement) => {
     if (busy) return
     const said = text.trim()
-    if (!said) return setFault(BLANK)
+    if (!said) return performance.now() - sent.current < 700 ? undefined : setFault(BLANK)
     setBusy(true)
     try {
       const e = await onSend(said)
       setFault(e)
       if (e) return
+      sent.current = performance.now()
       setText('')
       form.querySelector('input')?.focus()
     } finally {

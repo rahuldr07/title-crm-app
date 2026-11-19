@@ -1,7 +1,8 @@
 import { Refusal } from '@/shared/lib/refusal'
 import { Btn } from '@/shared/ui/Button'
 import { blockedBy } from '@/shared/lib/buttonProps'
-import { Card, CardHead } from '@/shared/ui/Card'
+import { Card } from '@/shared/ui/Card'
+import { SectionHead } from '@/shared/ui/PageHead'
 import { DataTable } from '@/shared/ui/DataTable'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { useUi } from '@/shared/ui/UiProvider'
@@ -64,15 +65,19 @@ export function ClientRates({ clientId, clientName }: { clientId: string; client
     })
 
   return (
-    <Card>
-      <CardHead
-        title={`Rate cards that price ${clientName}`}
-        actions={
-          <Btn size="sm" {...gate} onClick={() => edit()}>
-            ＋ Add rate
+    <section aria-labelledby="cl-rates">
+      <SectionHead
+        id="cl-rates"
+        action={
+          <Btn size="sm" variant="outline" {...gate} onClick={() => edit()}>
+            Add a rate
           </Btn>
         }
-      />
+      >
+        Rate cards that price {clientName}
+      </SectionHead>
+      <Note margin="0 0 12px">The newest card in force wins; this client’s own cards beat cards for every client.</Note>
+      <Card>
       <DataTable
         frame={false}
         noun="rates"
@@ -116,9 +121,7 @@ export function ClientRates({ clientId, clientName }: { clientId: string; client
         }))}
         emptyText={`No rate card prices ${clientName} yet. Add one, or a card for every client.`}
       />
-      <Note className="px-5 pb-4" top={10}>
-        The newest card in force wins; this client’s own cards beat cards for every client.
-      </Note>
-    </Card>
+      </Card>
+    </section>
   )
 }

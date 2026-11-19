@@ -5,28 +5,27 @@ import { useGo } from '@/shared/hooks/useGo'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Chip } from '@/shared/ui/Chip'
-import { Zone } from '@/shared/ui/Zone'
-import { KeyValues, Timeline } from '@/shared/ui/DetailList'
 import { Field, Fields, FormActions } from '@/shared/ui/Form'
 import { Checkbox, Input, Select, Textarea } from '@/shared/ui/Controls'
 import { Inline } from '@/shared/ui/Layout'
 import { ReachLink, telOf } from '@/shared/editors/ReachLink'
 import { NotFoundRecord } from '@/shared/ui/NotFoundRecord'
-import { PageHead } from '@/shared/ui/PageHead'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useStaff } from '@/domain/people/roster'
 import { useClients } from '@/domain/company/clients'
 import { useUi } from '@/shared/ui/UiProvider'
 import { usd } from '@/domain/clients/clients.map'
-import { fmtDT, TZ } from '@/shared/lib/format'
 import { AppError } from '@/shared/lib/errors'
-import { etWall } from '@/domain/orders/orders.map'
 import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { leadRefusal, useLeadBook } from '@/domain/leads/leadBook'
 import { useLeadDetail, useLeadWrites, useLeadWritesPending } from '@/domain/leads/useLeadsServer'
-import { STATUS_LABEL, codeFor, codeProblem, contactBody, contactName, contactProblem, idleText, isClosed, ownerName, valueProblem } from '@/domain/leads/leads.map'
-import type { ActivityKind, WireContact, WireLeadDetail } from '@/domain/leads/leads.api'
+import { OPEN_STATUSES, STATUS_LABEL, codeFor, codeProblem, contactBody, contactName, contactProblem, idleText, ownerName, valueProblem } from '@/domain/leads/leads.map'
+import type { ActivityKind, LeadStatus, WireContact, WireLeadDetail } from '@/domain/leads/leads.api'
 import { blockedBy } from '@/shared/lib/buttonProps'
+import { useConfirm } from '@/shared/ui/Confirm'
+import { loseSpec } from '@/features/business/clients/lostReason'
+import { ProspectBody } from './ProspectBody'
+import { serverFeed } from './leadDetail'
 
 const KINDS: ActivityKind[] = ['note', 'call', 'email', 'meeting']
 
@@ -80,7 +79,7 @@ function ContactModal({ lead, existing, onClose }: { lead: string; existing: Wir
   )
 }
 
-export function WinModal({ lead, onClose }: { lead: Pick<WireLeadDetail, 'id' | 'company_name'>; onClose: (message: string | null) => void }) {
+export function WinModal({ lead, onClose }: { lead: Pick<WireLeadDetail, 'id' | 'company_name'>; onClose: (message: string | null, client?: string) => void }) {
   const writes = useLeadWrites()
   const busy = useLeadWritesPending()
   const [code, setCode] = useState(codeFor(lead.company_name))
@@ -93,7 +92,7 @@ export function WinModal({ lead, onClose }: { lead: Pick<WireLeadDetail, 'id' | 
     if (!name.trim()) return setFault('A client needs a name.')
     const out = await writes.win(lead.id, { client_code: code.trim(), client_name: name.trim(), timezone: zone })
     if (out.error) return setFault(out.error)
-    onClose(`${lead.company_name} is now the client ${code.trim()}`)
+    onClose(`${lead.company_name} is now the client ${code.trim()}`, name.trim())
   }
   return (
     <form noValidate onSubmit={(e) => { e.preventDefault(); void submit() }}>
@@ -178,187 +177,109 @@ function EditModal({ lead, onClose }: { lead: WireLeadDetail; onClose: (message:
   )
 }
 
+function Contacts({ lead, refused, edit }: { lead: WireLeadDetail; refused: string | null; edit: (c: WireContact | undefined) => void }) {
+  return (
+    <Card>
+      <CardHead title="Contacts" actions={<Btn size="sm" variant="outline" {...blockedBy(refused)} onClick={() => edit(undefined)}>Add</Btn>} />
+      <CardBody>
+        {lead.contacts.map((c, i) => (
+          <div key={c.id} className={i ? 'border-t border-border py-3' : 'pb-3'}>
+            <Inline gap={8}>
+              <b className="text-sm">{contactName(c)}</b>
+              {c.is_main ? <Chip kind="b">Main</Chip> : null}
+              <Btn variant="outline" size="sm" className="ml-auto" {...blockedBy(refused)} onClick={() => edit(c)}>
+                Edit
+              </Btn>
+            </Inline>
+            {c.role ? <div className="text-13 text-ink2 mt-1">{c.role}</div> : null}
+            <div className="mt-1 grid justify-items-start">
+              {c.email ? <ReachLink href={`mailto:${c.email}`} icon="mail">{c.email}</ReachLink> : null}
+              {c.phone ? <ReachLink href={telOf(c.phone)} icon="phone" mono>{c.phone}</ReachLink> : null}
+            </div>
+          </div>
+        ))}
+        {lead.contacts.length ? null : <p className="tf-muted">Nobody to contact yet.</p>}
+      </CardBody>
+    </Card>
+  )
+}
+
 export function ServerLeadDetail() {
   const { leadId } = useParams({ from: '/clients/prospects/$leadId' })
-  const navigate = useGo()
+  const go = useGo()
   const book = useLeadBook()
   const { account } = useSession()
   const staff = useStaff()
   const clients = useClients()
   const { openModal, closeModal, toast } = useUi()
+  const ask = useConfirm()
   const q = useLeadDetail(leadId)
   const writes = useLeadWrites()
-  const busy = useLeadWritesPending()
-  const [kind, setKind] = useState<ActivityKind>('note')
-  const [text, setText] = useState('')
-  const [fault, setFault] = useState<string | null>(null)
   const lead = q.data
-  const refused = leadRefusal(book, 'Changing this lead')
-  const winRefused = leadRefusal(book, 'Winning a lead', 'clients')
+  const refused = leadRefusal(book, 'Changing this prospect')
+  const winRefused = leadRefusal(book, 'Making a client', 'clients')
   const me = account ? { id: account.account_id, name: account.name } : null
 
-  if (q.error instanceof AppError && q.error.status === 404) return <NotFoundRecord what="lead" backTo="/clients" backLabel="Prospects" search={{ part: 'prospects' }} />
-  if (q.isError) return <Banner tone="danger" title="The lead could not be read from the server">Reload to try again.</Banner>
-  if (!lead) return <p className="text-foreground">Loading the lead.</p>
+  if (q.error instanceof AppError && q.error.status === 404) return <NotFoundRecord what="prospect" backTo="/clients" backLabel="Clients" search={{ view: 'prospects' }} />
+  if (q.isError) return <Banner tone="danger" title="The prospect could not be read from the server">Reload to try again.</Banner>
+  if (!lead) return <p className="text-foreground">Loading the prospect.</p>
 
-  const [label, tone] = STATUS_LABEL[lead.status]
-  const closed = isClosed(lead.status)
+  const owner = ownerName(lead.owner_id, staff, me)
   const client = clients.find((c) => c.id === lead.client_id)
+  const state = lead.status === 'won' ? 'client' : lead.status === 'lost' ? 'lost' : 'open'
+  const worth = book.caps.priced && lead.expected_value ? usd(lead.expected_value) : null
+  const warn = book.settings?.stale_warn_days ?? null
+  const name = lead.company_name
   const done = (m: string | null) => {
     closeModal()
-    if (m) toast({ title: m, rec: lead.company_name })
+    if (m) toast({ title: m, rec: name })
   }
-  const modal = (title: string, body: React.ReactNode) => openModal({ title, body })
-
-  const addNote = async () => {
-    if (!text.trim()) return setFault('A note needs something in it.')
-    setFault(null)
-    const out = await writes.note(lead.id, kind, text.trim())
-    if (out.error) return setFault(out.error)
-    setText('')
-    toast({ title: 'Note added', rec: lead.company_name, text: 'The quiet clock resets.' })
-  }
-  const toggleFlag = async () => {
-    const out = await writes.change(lead.id, { flagged: !lead.flagged })
-    if (out.error) return setFault(out.error)
-    setFault(null)
-    toast({ title: lead.flagged ? 'Flag cleared' : 'Flagged for follow-up', rec: lead.company_name })
+  const said = async (work: Promise<{ error: string | null }>, title: string) => {
+    const out = await work
+    if (!out.error) toast({ title, rec: name })
+    return out.error
   }
 
   return (
-    <>
-      <PageHead
-        parent={{ to: '/clients', search: { part: 'prospects' }, label: 'Leads' }}
-        title={lead.company_name}
-        sub={`${lead.location_note ?? 'no location'} · ${lead.contacts.length} contact${lead.contacts.length === 1 ? '' : 's'} · owned by ${ownerName(lead.owner_id, staff, me)}`}
-        actions={
-          <>
-            <Chip kind={tone}>{label}</Chip>
-            {!closed ? (
-              <>
-                <Btn variant={lead.flagged ? 'primary' : 'outline'} {...blockedBy(refused)} busy={busy} onClick={() => void toggleFlag()}>
-                  {lead.flagged ? '✓ Flagged for follow-up' : 'Flag for follow-up'}
-                </Btn>
-                <Btn variant="outline" {...blockedBy(refused)} onClick={() => modal(`Mark ${lead.company_name} lost`, <LoseModal lead={lead} onClose={done} />)}>
-                  Lost
-                </Btn>
-                <Btn {...blockedBy(winRefused)} onClick={() => modal(`Win ${lead.company_name}`, <WinModal lead={lead} onClose={done} />)}>
-                  Won
-                </Btn>
-              </>
-            ) : null}
-          </>
-        }
-      />
-
-      <Fault text={fault} />
-
-      {lead.status === 'won' ? (
-        <Banner tone="success" title="Won: this lead is now a client">
-          {client ? (
-            <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/clients/$clientCode', params: { clientCode: client.n } })}>
-              Open {client.n}
-            </Btn>
-          ) : (
-            'The client was created.'
-          )}
-        </Banner>
-      ) : lead.status === 'lost' ? (
-        <Banner tone="danger" title="Lost">
-          {lead.lost_reason ?? 'No reason recorded.'}
-        </Banner>
-      ) : lead.needs_follow_up ? (
-        <Banner tone="warning" title={lead.flagged ? 'Flagged for follow-up' : `No contact for ${idleText(lead.days_idle)}`}>
-          {lead.next_follow_up_on ? `Follow-up date ${lead.next_follow_up_on}. ` : ''}Add a note once you have been in touch.
-        </Banner>
-      ) : null}
-
-      <div className="grid items-start gap-5 min-[1081px]:grid-cols-[minmax(0,1fr)_320px] min-[1081px]:grid-rows-[auto_1fr]">
-        <div className="min-w-0 min-[1081px]:col-start-1 min-[1081px]:row-span-2 min-[1081px]:row-start-1">
-          <Card>
-            <CardHead
-              title="Activity"
-              actions={
-                <span className="text-13 text-foreground">
-                  {lead.activities.length} · last {idleText(lead.days_idle)}
-                </span>
-              }
-            />
-            <CardBody>
-              <Inline wrap gap={9} className="mb-2">
-                <Select label="Kind" style={{ minWidth: 120 }} value={kind} onChange={setKind} options={KINDS.map((k) => [k, k[0]?.toUpperCase() + k.slice(1)] as const)} />
-              </Inline>
-              <Textarea label="Add to the activity" placeholder="What happened: what they said, what you quoted, what you agreed" value={text} onChange={(e) => setText(e.target.value)} />
-              <Inline wrap gap={9} className="mt-2.5">
-                <Btn size="sm" {...blockedBy(refused, !text.trim() && 'Write a note first.')} busy={busy} onClick={() => void addNote()}>
-                  Add
-                </Btn>
-                <span className="text-13 text-foreground ml-auto">Adding resets the quiet clock</span>
-              </Inline>
-            </CardBody>
-            <CardBody>
-              <Timeline
-                entries={lead.activities.map((a) => ({
-                  id: a.id,
-                  when: (
-                    <>
-                      {fmtDT(etWall(a.occurred_at))} <Zone z={TZ} />
-                    </>
-                  ),
-                  who: `${a.kind} · ${a.created_by_id ? ownerName(a.created_by_id, staff, me) : 'system'}`,
-                  what: ` ${a.summary}`,
-                }))}
+    <ProspectBody
+      facts={{
+        name,
+        sub: [state === 'client' ? 'Client' : state === 'lost' ? 'Lost' : `Prospect · ${STATUS_LABEL[lead.status][0]}`, lead.location_note, `${owner} looks after it`, ...(worth ? [`worth about ${worth} a year`] : [])].filter(Boolean).join(' · '),
+        stage: lead.status,
+        stages: OPEN_STATUSES.map((s) => [s, STATUS_LABEL[s][0]] as const),
+        state,
+        lost: lead.lost_reason,
+        client: client ? () => go({ to: '/clients/$clientCode', params: { clientCode: client.n } }) : null,
+        last: `${idleText(lead.days_idle)}${state === 'open' && lead.staleness !== 'ok' ? ' · gone quiet' : warn ? ` · counts as gone quiet after ${warn} days` : ''}${lead.next_follow_up_on ? ` · follow up on ${lead.next_follow_up_on}` : ''}`,
+        deal: worth,
+        flagged: lead.flagged,
+        clockDays: warn,
+        kinds: KINDS.map((k) => [k, `${k[0]?.toUpperCase()}${k.slice(1)}`] as const),
+        feed: serverFeed(lead.activities, (id) => ownerName(id, staff, me)),
+        refused,
+        winRefused,
+        more: [{ label: 'Edit details', refused: state === 'open' ? refused : `${name} is closed, so its details stay as they are.`, onSelect: () => openModal({ title: `Edit ${name}`, body: <EditModal lead={lead} onClose={done} /> }) }],
+        contacts: <Contacts lead={lead} refused={refused} edit={(c) => openModal({ title: c ? 'Edit contact' : `Add a contact at ${name}`, body: <ContactModal lead={lead.id} existing={c} onClose={done} /> })} />,
+      }}
+      writes={{
+        note: (kind, text) => said(writes.note(lead.id, kind as ActivityKind, text), 'Added to activity'),
+        stage: (to) => said(writes.change(lead.id, { status: to as (typeof OPEN_STATUSES)[number] }), `Stage saved: ${STATUS_LABEL[to as LeadStatus][0]}`),
+        flag: (on) => said(writes.change(lead.id, { flagged: on }), on ? 'Flagged for follow-up' : 'Flag cleared'),
+        win: () =>
+          openModal({
+            title: `Make ${name} a client`,
+            body: (
+              <WinModal
+                lead={lead}
+                onClose={(m, client) => {
+                  closeModal()
+                  if (m && client) toast({ title: `${name} is a client now`, rec: client, link: { label: 'Open the client page', on: () => go({ to: '/clients/$clientCode', params: { clientCode: client } }) } })
+                }}
               />
-            </CardBody>
-          </Card>
-        </div>
-        <div className="min-[1081px]:col-start-2 min-[1081px]:row-start-1">
-          <Card>
-            <CardHead title="Contacts" />
-            <CardBody>
-            {lead.contacts.map((c, i) => (
-              <div key={c.id} className={i ? 'border-t border-border py-3' : 'pb-3'}>
-                <Inline gap={8}>
-                  <b className="text-sm">{contactName(c)}</b>
-                  {c.is_main ? <Chip kind="b">Main</Chip> : null}
-                  <Btn variant="outline" size="sm" className="ml-auto py-1 px-2" {...blockedBy(refused)} onClick={() => modal('Edit contact', <ContactModal lead={lead.id} existing={c} onClose={done} />)}>
-                    Edit
-                  </Btn>
-                </Inline>
-                {c.role ? <div className="text-13 text-foreground mt-1">{c.role}</div> : null}
-                <div className="mt-1 grid justify-items-start">
-                  {c.email ? <ReachLink href={`mailto:${c.email}`} icon="mail">{c.email}</ReachLink> : null}
-                  {c.phone ? <ReachLink href={telOf(c.phone)} icon="phone" mono>{c.phone}</ReachLink> : null}
-                </div>
-              </div>
-            ))}
-            <Btn variant="outline" size="sm" className="w-full mt-3" {...blockedBy(refused)} onClick={() => modal(`Add a contact at ${lead.company_name}`, <ContactModal lead={lead.id} existing={undefined} onClose={done} />)}>
-              ＋ Add a contact
-            </Btn>
-            </CardBody>
-          </Card>
-        </div>
-        <aside className="min-[1081px]:col-start-2 min-[1081px]:row-start-2">
-          <Card padded>
-            <h2 className="mb-2.5 text-base font-semibold">Details</h2>
-            <KeyValues
-              rows={[
-                ['Status', <Chip kind={tone}>{label}</Chip>],
-                ['Owner', ownerName(lead.owner_id, staff, me)],
-                ['Location', lead.location_note ?? '—'],
-                ...(book.caps.priced ? [['Deal value', lead.expected_value ? <span className="font-mono tabular-nums">{usd(lead.expected_value)}</span> : '—'] as [React.ReactNode, React.ReactNode]] : []),
-                ['Follow up on', lead.next_follow_up_on ?? '—'],
-                ['Notes', lead.notes ?? '—'],
-              ]}
-            />
-            {!closed ? (
-              <Btn variant="outline" size="sm" className="w-full mt-3" {...blockedBy(refused)} onClick={() => modal(`Edit ${lead.company_name}`, <EditModal lead={lead} onClose={done} />)}>
-                Edit details
-              </Btn>
-            ) : null}
-          </Card>
-        </aside>
-      </div>
-    </>
+            ),
+          }),
+        lose: () => ask(loseSpec(name, async (why) => (await writes.lose(lead.id, why)).error, (why) => toast({ title: `${name} marked lost`, rec: name, text: why }))),
+      }}
+    />
   )
 }

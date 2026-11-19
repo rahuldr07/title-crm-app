@@ -1,6 +1,7 @@
 import { PRODUCTS } from '@/data/catalog'
 import { Btn } from '@/shared/ui/Button'
-import { Card, CardHead } from '@/shared/ui/Card'
+import { Card } from '@/shared/ui/Card'
+import { SectionHead } from '@/shared/ui/PageHead'
 import { DataTable } from '@/shared/ui/DataTable'
 import { Note } from '@/shared/ui/Layout'
 import { useUi } from '@/shared/ui/UiProvider'
@@ -32,11 +33,12 @@ export function ClientPrices({ client: c }: { client: Client }) {
     })
   }
   return (
-    <Card>
-      <CardHead title={`What ${c.n} pays per order`} />
-      <Note size="label" margin={0} className="px-4 pt-3 pb-2">
-        {own ? `${own} at an agreed price. ` : ''}Rush and priority add their surcharge on top.
+    <section aria-labelledby="cl-prices">
+      <SectionHead id="cl-prices">What {c.n} pays per order</SectionHead>
+      <Note margin="0 0 12px">
+        {own ? `${own} at an agreed price. ` : ''}New orders take a new price; orders already in keep theirs. Rush and priority add their surcharge on top.
       </Note>
+      <Card>
       <DataTable
         frame={false}
         noun="products"
@@ -70,6 +72,7 @@ export function ClientPrices({ client: c }: { client: Client }) {
         })}
         emptyText="There are no products in the catalogue."
       />
-    </Card>
+      </Card>
+    </section>
   )
 }

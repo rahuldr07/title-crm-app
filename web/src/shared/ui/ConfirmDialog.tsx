@@ -35,7 +35,7 @@ export default function ConfirmDialog({ spec, opener, onClose }: { spec: Confirm
     }
   }
 
-  const waiting = spec.reason ? 'Write why first' : `Type ${spec.typeToConfirm} first`
+  const waiting = spec.reason ? 'Write the reason to continue.' : `Type ${spec.typeToConfirm} first`
 
   return (
     <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>

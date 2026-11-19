@@ -2,7 +2,7 @@ import { Fault } from '@/shared/ui/Fault'
 import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Empty } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
-import { Card, CardHead } from '@/shared/ui/Card'
+import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { List, ListItem } from '@/shared/ui/List'
 import { Note } from '@/shared/ui/Layout'
 import { useUi } from '@/shared/ui/UiProvider'
@@ -42,19 +42,18 @@ export function ClientPrefixes({ client: c, prefixes }: { client: Client; prefix
   return (
     <Card>
       <CardHead
-        title="Order prefixes"
+        title="Order number prefixes"
         actions={
-          <Btn size="sm" onClick={add}>
-            ＋ Add
+          <Btn size="sm" variant="outline" onClick={add}>
+            Add
           </Btn>
         }
       />
+      <CardBody>
       <Fault text={fault} />
       {prefixes.length ? (
         <>
-          <Note size="label" margin={0} className="px-4 pt-3">
-            Incoming mail with these prefixes goes to {c.n}.
-          </Note>
+          <Note margin={0}>An emailed order whose number starts with one of these is filed under {c.n}. A prefix cannot belong to two clients.</Note>
           <List bare>
             {prefixes.map((p) => (
               <ListItem
@@ -75,6 +74,7 @@ export function ClientPrefixes({ client: c, prefixes }: { client: Client; prefix
           No prefixes, so mail for {c.n} has to be matched by hand.
         </Empty>
       )}
+      </CardBody>
     </Card>
   )
 }
