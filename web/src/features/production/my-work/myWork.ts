@@ -2,6 +2,7 @@ import type { Order } from '@/data/types'
 import { dueMeta } from '@/domain/orders/orderState'
 import { etWall, istText } from '@/domain/orders/orders.map'
 import { now, wallNow } from '@/shared/lib/clock'
+import { SOON_HOURS } from '@/shared/lib/due'
 import { fmtDT, toIst } from '@/shared/lib/format'
 
 export interface NextRow {
@@ -30,7 +31,7 @@ export interface DueWords {
   ist: string
 }
 
-const SOON_MS = 3 * 3600000
+const SOON_MS = SOON_HOURS * 3600000
 
 export function dueWords(o: Order): DueWords {
   const iso = o.srv?.dueIso
