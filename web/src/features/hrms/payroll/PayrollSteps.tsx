@@ -145,11 +145,12 @@ export function FileRow({ files, why, busy, note }: { files: FileChoice[]; why: 
           </Btn>
         ))}
       </div>
-      {why || note ? (
+      {why ? (
         <Note id={id} top={10}>
-          {why ?? note}
+          {why}
         </Note>
       ) : null}
+      {note ? <Note top={why ? 4 : 10}>{note}</Note> : null}
     </>
   )
 }

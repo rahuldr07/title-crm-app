@@ -88,6 +88,8 @@ function Payroll() {
     toast({ title, rec: month, ...(undo ? { action: { label: 'Undo', on: undo, undo: true } } : {}) })
   }
 
+  const net: [string, string][] = [['Net to pay', inr(totals.net - totals.claims)], ...(totals.claims ? [['Claims', inr(totals.claims)] as [string, string]] : [])]
+
   const lockRun = () =>
     ask({
       intent: 'check',
@@ -96,7 +98,7 @@ function Payroll() {
       facts: [
         ['People', String(totals.list.length)],
         ['Gross', inr(totals.gross)],
-        ['Net', inr(totals.net)],
+        ...net,
       ],
       confirm: 'Lock attendance',
       cancel: 'Not yet',
@@ -119,7 +121,7 @@ function Payroll() {
       body: `${inr(totals.net - totals.claims)} to ${totals.list.length} people${totals.claims ? `, plus ${inr(totals.claims)} in claims` : ''}. After this the month is closed to edits.`,
       facts: [
         ['People', String(totals.list.length)],
-        ['Net', inr(totals.net)],
+        ...net,
       ],
       confirm: `Approve ${month} payroll`,
       cancel: 'Not yet',
@@ -138,7 +140,7 @@ function Payroll() {
       body: `Everyone on the run sees their ${month} payslip in My pay straight away. The bank file for ${cfg.bankName} is ready at the same time.`,
       facts: [
         ['Accounts', String(totals.list.length)],
-        ['Net', inr(totals.net)],
+        ...net,
       ],
       confirm: `Publish ${month} payslips`,
       cancel: 'Cancel',
