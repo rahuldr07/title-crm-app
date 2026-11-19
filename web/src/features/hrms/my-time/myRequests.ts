@@ -3,7 +3,6 @@ import type { Leave, LeaveType, LoanRecord, Person, Regularisation, Swap } from 
 import { hm } from '@/domain/attendance/workingDay'
 import { inr } from '@/domain/company/money'
 import { leaveSpan } from '@/domain/leave/leave'
-import { can } from '@/domain/auth/permissions'
 import { whoName } from '@/domain/people/roster'
 import { fmtDate, fmtUsDate, parseUsDate, r2 } from '@/shared/lib/format'
 import type { RequestStatus } from '@/shared/ui/RequestCard'
@@ -19,14 +18,12 @@ export interface MyRequest {
 
 const APPROVED: RequestStatus = { kind: 'v', label: 'Approved' }
 const DECLINED: RequestStatus = { kind: 'n', label: 'Declined' }
+const UNDECIDED: RequestStatus = { kind: 'r', label: 'Waiting for a decision' }
 const WITHDRAWN: RequestStatus = { kind: 'n', label: 'Withdrawn' }
 
 const waiting = (decider: string | null): RequestStatus => ({ kind: 'r', label: decider ? `Waiting for ${decider}` : 'Waiting' })
 
 const days = (n: number) => `${r2(n)} day${n === 1 ? '' : 's'}`
-
-export const loanDecider = (staff: readonly Person[], me: Person): string | null =>
-  staff.find((p) => p.id !== me.id && p.active !== false && can(p, 'pricing'))?.n ?? null
 
 export const leaveRequestId = (id: string): string => `leave:${id}`
 
@@ -39,7 +36,6 @@ export function seedRequests({
   overtime,
   loans,
   decider,
-  loanDecider = null,
 }: {
   me: Person
   leave: readonly Leave[]
@@ -49,7 +45,6 @@ export function seedRequests({
   overtime: readonly Overtime[]
   loans: readonly LoanRecord[]
   decider: string | null
-  loanDecider?: string | null
 }): Omit<MyRequest, 'withdraw'>[] {
   const decided = (st: string): RequestStatus => (st === 'pending' ? waiting(decider) : st === 'approved' ? APPROVED : st === 'cancelled' ? WITHDRAWN : DECLINED)
   return [
@@ -77,7 +72,7 @@ export function seedRequests({
         id: `loan:${l.id}`,
         kind: l.kind === 'loan' ? 'Staff loan' : 'Salary advance',
         fact: `${inr(l.amt)} · ${inr(l.emi)} a month`,
-        status: l.st === 'requested' ? waiting(loanDecider) : l.st === 'rejected' ? DECLINED : APPROVED,
+        status: l.st === 'requested' ? UNDECIDED : l.st === 'rejected' ? DECLINED : APPROVED,
         at: +l.reqAt,
       })),
   ].sort((a, b) => b.at - a.at)

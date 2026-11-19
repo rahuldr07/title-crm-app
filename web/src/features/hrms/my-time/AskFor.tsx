@@ -25,7 +25,6 @@ import { useUi } from '@/shared/ui/UiProvider'
 import { CorrectionForm } from './forms/CorrectionForm'
 import { OvertimeForm } from './forms/OvertimeForm'
 import { SwapForm } from './forms/SwapForm'
-import { loanDecider } from './myRequests'
 import type { AskKind } from './myTime'
 
 const STEP: Record<AskKind, { name: string; title: string }> = {
@@ -128,8 +127,7 @@ function AskStep({ kind, day, onBack }: { kind: AskKind; day: Date | undefined; 
   }
   if (kind === 'swap')
     return <SwapForm from={me.id} peers={peersOf(staff, me)} decider={decider} cancelLabel="Back" onCancel={onBack} onSubmit={(to, date, why) => sent(clock.requestSwap(me.id, to, date, why))} />
-  const pays = loanDecider(staff, me)
-  return <LoanAskForm kind="advance" cancelLabel="Back" {...(pays ? { sendLabel: `Send to ${pays}` } : {})} onDone={done} onCancel={onBack} />
+  return <LoanAskForm kind="advance" cancelLabel="Back" sendLabel="Send to the company admins" onDone={done} onCancel={onBack} />
 }
 
 export function useAskFor(): (kind?: AskKind, day?: Date) => void {

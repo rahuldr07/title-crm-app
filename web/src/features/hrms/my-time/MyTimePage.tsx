@@ -8,7 +8,6 @@ import { leaveToday } from '@/domain/attendance/roster'
 import { managerOf } from '@/domain/leave/leave'
 import { cancelLeave, useLeave, useLeaveTypes } from '@/domain/leave/leaveStore'
 import { useLoans } from '@/domain/loans/loanStore'
-import { useStaff } from '@/domain/people/roster'
 import { useGo } from '@/shared/hooks/useGo'
 import { blockedBy } from '@/shared/lib/buttonProps'
 import { now } from '@/shared/lib/clock'
@@ -23,7 +22,7 @@ import { useAskFor } from './AskFor'
 import { MonthCard } from './MonthCard'
 import { MyRequests } from './MyRequests'
 import { TimeSide } from './TimeSide'
-import { leaveRequestId, loanDecider, seedRequests, type MyRequest } from './myRequests'
+import { leaveRequestId, seedRequests, type MyRequest } from './myRequests'
 import { askKind, punchView } from './myTime'
 
 export default function MyTimePage() {
@@ -36,7 +35,6 @@ export default function MyTimePage() {
   const leave = useLeave()
   const types = useLeaveTypes()
   const { loans } = useLoans()
-  const staff = useStaff()
   const { apply } = useSearch({ from: '/me/time' })
   const shift = shiftOf(me)
   const manager = managerOf(me)
@@ -74,7 +72,7 @@ export default function MyTimePage() {
     })
   }
   const open = new Map(leave.filter((l) => l.who === me.id && (l.st === 'pending' || l.st === 'approved') && l.from >= now()).map((l) => [leaveRequestId(l.id), l]))
-  const rows: MyRequest[] = seedRequests({ me, leave, types, corrections: clock.corrections, swaps: clock.swaps, overtime: clock.overtime, loans, decider: manager?.n ?? null, loanDecider: loanDecider(staff, me) }).map((r) => {
+  const rows: MyRequest[] = seedRequests({ me, leave, types, corrections: clock.corrections, swaps: clock.swaps, overtime: clock.overtime, loans, decider: manager?.n ?? null }).map((r) => {
     const l = open.get(r.id)
     return l ? { ...r, withdraw: () => withdraw(l) } : r
   })
