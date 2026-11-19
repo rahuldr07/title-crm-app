@@ -68,8 +68,7 @@ export function ServerDashboard() {
     mayDecide: menuFor(whoOf(me)).some((g) => g.t.some((t) => t.to === '/approvals')),
   })
   const ot = onTimeView(d.on_time)
-  const waiting = d.waiting?.count ?? waitingCount(orders)
-  const stages = d.department_load.map((x) => ({
+    const stages = d.department_load.map((x) => ({
     id: x.department_id,
     label: stageName(x.code),
     sub: loadText(x.open_orders, x.people),
@@ -101,11 +100,9 @@ export function ServerDashboard() {
             title="Sent today"
             value={d.throughput.delivered_today}
             detail={`${d.throughput.delivered_week} this week`}
-            hint="Open the delivered orders"
-            onClick={() => navigate({ to: '/orders', search: { pill: 'delivered' } })}
           />
           <Kpi
-            title="On time, last 30 days"
+            title="On time, 30 days"
             value={pctText(ot.pct)}
             tone={ot.meets === false ? 'warn' : undefined}
             detail={`The target is ${ot.target}%`}
@@ -114,7 +111,7 @@ export function ServerDashboard() {
           />
         </Kpis>
       </div>
-      <WorkCards stages={stages} waiting={waitingNote(waiting, orders, (c) => statusName(c, statuses))} load={load} />
+      <WorkCards stages={stages} waiting={d.waiting ? waitingNote(d.waiting.count, [], String) : waitingNote(waitingCount(orders), orders, (c) => statusName(c, statuses))} load={load} />
       {priced && (d.money || d.top_clients.length) ? (
         <Money>
           {d.money ? (

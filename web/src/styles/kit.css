@@ -352,7 +352,7 @@ button.tf-avatar:not([data-look="classic"], [data-look="classic"] *) { padding: 
 .tf-panel__fold:not([data-look="classic"], [data-look="classic"] *) { display: flex; align-items: center; gap: var(--space-2); min-height: var(--btn-h-sm); padding: 0; border: 0; border-radius: var(--radius-xs); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .tf-panel__fold svg:not([data-look="classic"], [data-look="classic"] *) { width: var(--icon); height: var(--icon); flex: none; transition: transform var(--duration-base); }
 .tf-panel__fold[aria-expanded="false"] svg:not([data-look="classic"], [data-look="classic"] *) { transform: rotate(-90deg); }
-@media (pointer: coarse), (max-width: 639.98px) { .tf-panel__fold:not([data-look="classic"], [data-look="classic"] *) { min-height: var(--touch-target); } }
+@media (pointer: coarse), (max-width: 639.98px) { .tf-btn--link:not([data-look="classic"], [data-look="classic"] *) { position: relative; } .tf-btn--link:not(:is(.tf-table td, .tf-cards__item, .tf-board__card) *):not([data-look="classic"], [data-look="classic"] *)::after { content: ""; position: absolute; inset: -0.625rem 0; } .tf-panel__fold:not([data-look="classic"], [data-look="classic"] *) { min-height: var(--touch-target); } }
 .tf-panel[data-folded] > :not(.tf-panel__head):not([data-look="classic"], [data-look="classic"] *) { display: none; }
 .tf-panel[data-folded] > .tf-panel__head:not([data-look="classic"], [data-look="classic"] *) { padding-bottom: var(--cp); }
 .tf-kv:not([data-look="classic"], [data-look="classic"] *) { display: grid; grid-template-columns: minmax(6rem, auto) minmax(0, 1fr); align-items: baseline; gap: var(--space-2) var(--space-6); margin: 0; }

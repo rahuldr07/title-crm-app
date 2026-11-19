@@ -71,7 +71,17 @@ export function PageHead({
   )
 }
 
-export function SectionHead({ children, id }: { children: ReactNode; id?: string }) {
+export function SectionHead({ children, id, action }: { children: ReactNode; id?: string; action?: ReactNode }) {
+  if (action) {
+    return (
+      <div className="mt-4 mb-1 flex min-h-11 flex-wrap items-center justify-between gap-x-3">
+        <h2 className="tf-heading tf-heading--sec" id={id}>
+          {children}
+        </h2>
+        {action}
+      </div>
+    )
+  }
   return (
     <h2 className="tf-heading tf-heading--sec mt-6 mb-3" id={id}>
       {children}

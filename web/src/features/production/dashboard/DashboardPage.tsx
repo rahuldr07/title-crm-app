@@ -91,11 +91,9 @@ function Dashboard() {
             title="Sent today"
             value={sent.length}
             detail={`${insidePromise(sent)} inside the promise`}
-            hint="Open the delivered orders"
-            onClick={() => navigate({ to: '/orders', search: { pill: 'delivered' } })}
           />
           <Kpi
-            title="On time, last 30 days"
+            title="On time, 30 days"
             value={history.isPending ? <SkeletonValue /> : ot.pct === null ? '—' : `${ot.pct.toFixed(1)}%`}
             tone={below ? 'warn' : undefined}
             detail={`The target is ${ONTIMETARGET}%`}
@@ -106,7 +104,11 @@ function Dashboard() {
       </div>
       <WorkCards stages={stages} waiting={waitingNote(waitingCount(orders), orders, (c) => statusName(c, statuses))} load={can('assign') ? { rows: depts } : null} />
       {can('pricing') ? <MoneyGlance /> : null}
-      {wishes.length ? <TeamWishes celebrations={wishes} title="Birthdays and anniversaries this week" style={{ marginTop: 'var(--space-6)' }} /> : null}
+      {wishes.length ? (
+        <div className="mt-6">
+          <TeamWishes celebrations={wishes} title="Birthdays and anniversaries this week" />
+        </div>
+      ) : null}
     </>
   )
 }

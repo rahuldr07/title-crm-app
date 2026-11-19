@@ -29,11 +29,11 @@ export function needsOf(input: {
 }): Need[] {
   const { late, nobody, approvals, look } = input
   const rows: Need[] = [
-    { key: 'late', n: late, title: `${late} ${late === 1 ? 'order is' : 'orders are'} past due`, detail: input.oldestLate ?? '', go: 'See them in Orders', to: { to: '/orders', search: { pill: 'late' } } },
+    { key: 'late', n: late, title: `${late === 1 ? 'order is' : 'orders are'} past due`, detail: input.oldestLate ?? '', go: 'See them in Orders', to: { to: '/orders', search: { pill: 'late' } } },
     {
       key: 'nobody',
       n: input.mayPlace ? nobody : 0,
-      title: `${nobody} ${nobody === 1 ? 'stage has nobody on it' : 'stages have nobody on them'}`,
+      title: nobody === 1 ? 'stage has nobody on it' : 'stages have nobody on them',
       detail: input.firstCheckpoint ?? '',
       go: 'Give them out',
       to: { to: '/team', search: { tab: 'place' } },
@@ -41,12 +41,12 @@ export function needsOf(input: {
     {
       key: 'waiting',
       n: input.mayDecide ? approvals : 0,
-      title: `${approvals} ${approvals === 1 ? 'request is' : 'requests are'} waiting for your answer`,
+      title: `${approvals === 1 ? 'request is' : 'requests are'} waiting for your answer`,
       detail: '',
       go: 'Open Approvals',
       to: { to: '/approvals' },
     },
-    { key: 'look', n: look, title: `${look} ${look === 1 ? 'person needs' : 'people need'} a look`, detail: '', go: 'Open Team', to: { to: '/team', search: { view: 'look' } } },
+    { key: 'look', n: look, title: `${look === 1 ? 'person needs' : 'people need'} a look`, detail: '', go: 'Open Team', to: { to: '/team', search: { view: 'look' } } },
   ]
   return rows.filter((r) => r.n > 0)
 }

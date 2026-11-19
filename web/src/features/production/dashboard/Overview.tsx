@@ -26,7 +26,7 @@ export function Needs({ needs }: { needs: readonly Need[] }) {
               key={r.key}
               wrap
               icon={<span className="block min-w-9 text-center text-page font-medium tabular-nums">{r.n}</span>}
-              title={r.title.replace(/^\d+ /, '')}
+              title={r.title}
               detail={r.detail}
               right={<span className="text-13 font-semibold whitespace-nowrap text-primary">{r.go} ›</span>}
               onClick={() => navigate(r.to)}

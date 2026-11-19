@@ -16,10 +16,7 @@ export function Money({ children }: { children: ReactNode }) {
   const navigate = useGo()
   return (
     <section>
-      <div className="flex flex-wrap items-end justify-between gap-x-3">
-        <SectionHead>Money</SectionHead>
-        <LinkButton onClick={() => navigate({ to: '/billing' })}>Open Billing</LinkButton>
-      </div>
+      <SectionHead action={<LinkButton onClick={() => navigate({ to: '/billing' })}>Open Billing</LinkButton>}>Money</SectionHead>
       {children}
     </section>
   )

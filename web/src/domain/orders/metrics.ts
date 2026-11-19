@@ -26,7 +26,6 @@ export function onTime30(deliveries: Delivery[]): OnTime {
   }
 }
 
-
 const CAPACITY_AMBER = 90
 const CAPACITY_RED = 100
 
