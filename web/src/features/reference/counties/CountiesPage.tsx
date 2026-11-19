@@ -10,7 +10,7 @@ import { useCoverageWrites } from '@/domain/counties/useCoverageServer'
 import { useOrderBook } from '@/domain/orders/orderBook'
 import { ordersFor, useOrders } from '@/domain/orders/orders'
 import { useGo } from '@/shared/hooks/useGo'
-import { useNotBuilt } from '@/shared/hooks/useNotBuilt'
+import { useRulesLink } from '@/shared/hooks/useRulesLink'
 import { useRefusal } from '@/shared/hooks/useRefusal'
 import { blockedBy } from '@/shared/lib/buttonProps'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
@@ -24,9 +24,7 @@ import { LinkPill } from '@/shared/ui/LinkPill'
 import { PageHead } from '@/shared/ui/PageHead'
 import { useUi } from '@/shared/ui/UiProvider'
 import { WebLink } from '@/shared/ui/WebLink'
-import { CheckSchedule } from './CheckSchedule'
 import { CountyPeek } from './CountyPeek'
-import { LinkTypes, type LtView } from './LinkTypes'
 import { checkLine, countyId, openByCounty, viewsIn, viewsOf, type CountyView } from './counties'
 import { countyKey } from './countyFacet'
 import { CountyForm } from './forms/CountyForm'
@@ -43,7 +41,6 @@ function Counties() {
   const go = useGo()
   const { openModal, closeModal, toast } = useUi()
   const { can, me } = useSession()
-  const notBuilt = useNotBuilt()
   const { counties, linkTypes, check, server, manage } = useCoverage()
   const writes = useCoverageWrites()
   const book = useOrderBook()
@@ -55,7 +52,7 @@ function Counties() {
 
   const lead = can('all')
   const mayEdit = server ? manage : can(COUNTY_EDITOR)
-  const editsTypes = can(LINK_TYPE_EDITOR) && !server
+  const rules = useRulesLink('counties', server ? manage : can(COUNTY_EDITOR) || can(LINK_TYPE_EDITOR))
   const mayCheck = !linkCheckRefusal(me)
   const ordersUnread = book.server && book.unread
 
@@ -96,14 +93,6 @@ function Counties() {
       ),
     })
 
-  const manageTypes = (at: LtView = { at: 'list' }): void => {
-    const named = at.at !== 'list' && at.k ? linkTypes.find((t) => t.k === at.k)?.n : null
-    openModal({
-      title: at.at === 'edit' ? (named ? `Edit ${named}` : 'Add a link type') : 'Link types',
-      body: <LinkTypes view={at} onView={manageTypes} onClose={closeModal} />,
-    })
-  }
-
   const checkNow = () =>
     void writes.runCheck().then((failed) => {
       if (refuse(failed)) toast({ tone: 'info', title: 'Check started', rec: 'Counties', text: 'Results appear here in a few seconds.' })
@@ -111,10 +100,8 @@ function Counties() {
 
   const more = [
     ...(mayEdit ? [{ label: 'Add county', onSelect: addCounty }] : []),
-    ...(editsTypes ? [{ label: 'Link types', onSelect: () => manageTypes() }] : []),
     ...(mayEdit
       ? [
-          { label: 'Import CSV', onSelect: () => notBuilt('Importing a CSV', 'a file picker and a column mapper', exportCounties) },
           {
             label: 'Export',
             onSelect: () => {
@@ -124,7 +111,7 @@ function Counties() {
           },
         ]
       : []),
-    ...(mayCheck ? [{ label: 'Check schedule', onSelect: () => openModal({ title: 'Check schedule', body: <CheckSchedule />, footer: <Btn onClick={closeModal}>Done</Btn> }) }] : []),
+    ...rules,
   ]
 
   const states = [...new Set(counties.map((c) => c.st))].sort()

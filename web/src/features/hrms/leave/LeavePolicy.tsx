@@ -1,14 +1,14 @@
 import { Refusal } from '@/shared/lib/refusal'
-import type { CSSProperties } from 'react'
-import { Btn, LinkButton } from '@/shared/ui/Button'
+import { Btn } from '@/shared/ui/Button'
 import { RowActions } from '@/shared/ui/RowActions'
 import { Field, Fields } from '@/shared/ui/Form'
-import { Checkbox, Radio } from '@/shared/ui/Controls'
-import { Card, CardHead, Label } from '@/shared/ui/Card'
-import { Chip } from '@/shared/ui/Chip'
+import { Radio, Switch } from '@/shared/ui/Controls'
+import { Card } from '@/shared/ui/Card'
+import { Fault } from '@/shared/ui/Fault'
+import { SettingsSection } from '@/shared/ui/SettingsLayout'
+import { useRefusal } from '@/shared/hooks/useRefusal'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useConfirm } from '@/shared/ui/Confirm'
-import { useGo } from '@/shared/hooks/useGo'
 import {
   removeLeaveType,
   saveLeaveType,
@@ -25,27 +25,16 @@ import { r2 } from '@/shared/lib/format'
 import { NumberField } from './PolicyFields'
 import { TypeForm } from './forms/TypeForm'
 import { DataTable } from '@/shared/ui/DataTable'
-import { Note } from '@/shared/ui/Layout'
 import { useDraft } from '@/shared/hooks/useDraft'
 import { DraftBar } from '@/shared/ui/DraftBar'
-
-const OPTION: CSSProperties = {
-  display: 'flex',
-  alignItems: 'center',
-  gap: 10,
-  fontSize: 'var(--text-sm)',
-  padding: '11px 13px',
-  border: '1px solid var(--border)',
-  borderRadius: 'var(--radius-ctl)',
-  marginTop: 12,
-}
 
 export function LeavePolicy() {
   const { toast, openModal, closeModal } = useUi()
   const ask = useConfirm()
   const { me } = useSession()
-  const go = useGo()
-  const policyDraft = useDraft<Policy>(useLeavePolicy(), (k, v) => setLeavePolicy(me, k, v))
+  const saved = useLeavePolicy()
+  const [fault, refuse] = useRefusal()
+  const policyDraft = useDraft<Policy>(saved, (k, v) => setLeavePolicy(me, k, v))
   const policy = policyDraft.value
   const types = useLeaveTypes()
   const requests = useLeave()
@@ -95,36 +84,33 @@ export function LeavePolicy() {
 
   return (
     <>
-      <Card>
-        <CardHead
-          title="Leave types"
-          actions={
-            <Btn size="sm" onClick={() => editType()}>
-              ＋ Add a type
-            </Btn>
-          }
-        />
+      <SettingsSection
+        title="Kinds of leave"
+        sub="A quota change moves everyone’s balance from now. A kind already used cannot be removed."
+        actions={
+          <Btn size="sm" variant="outline" onClick={() => editType()}>
+            Add a kind
+          </Btn>
+        }
+      >
         <DataTable
           mobile="cards"
-          frame={false}
-          noun="leave types"
-          min={900}
+          noun="kinds of leave"
+          min={760}
           cols={[
-            { l: 'Type', w: 190, f: 0 },
-            { l: 'Days a year', w: 110, f: 0 },
-            { l: 'Carries over', w: 110, f: 0, sort: false },
-            { l: 'Encashable', w: 120, f: 0 },
-            { l: 'How it behaves' },
-            { l: '', w: 64, f: 0, sort: false },
+            { l: 'Kind', w: 180, f: 0, card: 'primary' },
+            { l: 'Days a year', w: 110, f: 0, num: true },
+            { l: 'Carried over', w: 150, f: 0, num: true, sort: false },
+            { l: 'Rule', w: 260 },
+            { l: '', w: 64, f: 0, sort: false, pin: 'end' },
           ]}
           rows={types.map((t) => ({
             id: t.k,
             c: [
               { v: t.n, chip: t.c },
-              { v: t.annual || (t.k === 'co' ? 'as earned' : 'no limit'), mono: !!t.annual, s: t.annual ? `${r2(t.annual / 12)} a month` : undefined, sort: t.annual },
-              { v: t.carry || 'none', mono: true, tone: t.carry ? undefined : 'gr', sort: t.carry },
-              { raw: t.enc ? <Chip kind="v">Yes</Chip> : <span className="tf-muted">No</span>, sort: t.enc ? 1 : 0 },
-              { v: t.d, tone: 'gr', small: true },
+              { v: t.annual || (t.k === 'co' ? 'Earned' : 'No limit'), mono: !!t.annual, s: t.annual ? `${r2(t.annual / 12)} a month` : undefined, sort: t.annual },
+              { v: t.carry || 'None', mono: !!t.carry, s: t.enc ? 'Unused days paid out' : undefined, sort: t.carry },
+              { v: t.d, small: true },
               {
                 raw: (
                   <RowActions
@@ -138,99 +124,57 @@ export function LeavePolicy() {
               },
             ],
           }))}
-          emptyText="No leave types yet, so nobody can apply for leave. Add the first one with ＋ Add a type."
+          emptyText="No kind of leave yet, so nobody can apply for leave. Add the first one with Add a kind."
         />
-      </Card>
-      <Note top={10}>A quota change moves everyone’s balance from now. A type already used cannot be removed.</Note>
+      </SettingsSection>
 
-      <div className="mt-4.5 grid gap-4">
+      <SettingsSection title="Policy" sub="What a request must respect. The approver sees a warning when one does not.">
         <Card padded>
-          <Label>When somebody applies</Label>
           <Fields>
-            <NumberField
-              id="lp-noticeDays"
-              label="Notice normally expected"
-              value={policy.noticeDays}
-              suffix="days ahead"
-              hint="A request inside this is allowed, but flagged to the approver so it is a decision rather than a surprise."
-              onChange={(v) => setPolicy('noticeDays', v)}
-            />
-            <NumberField
-              id="lp-maxConsecutive"
-              label="Longest single request"
-              value={policy.maxConsecutive}
-              suffix="days"
-              hint="Beyond this the form says it needs a conversation, not just an approval."
-              onChange={(v) => setPolicy('maxConsecutive', v)}
-            />
+            <NumberField id="lp-noticeDays" label="Notice normally expected" value={policy.noticeDays} suffix="days" hint="Shorter is allowed and shown to the approver as short notice." onChange={(v) => setPolicy('noticeDays', v)} />
+            <NumberField id="lp-maxConsecutive" label="Longest single request" value={policy.maxConsecutive} suffix="days" hint="Beyond this the form says it needs a conversation, not just an approval." onChange={(v) => setPolicy('maxConsecutive', v)} />
+            <NumberField id="lp-minCover" label="People who must stay working" value={policy.minCover} suffix="per department" hint="Counted for every day of the request." onChange={(v) => setPolicy('minCover', v)} />
           </Fields>
-          <Field
-            layout="wrap"
-            style={OPTION}
-            label={
-              <span>
-                <b>Allow half days</b>
-                <div className="tf-muted text-13">Without them people take a whole day they did not need.</div>
-              </span>
-            }
-          >
-            <Checkbox field checked={policy.halfDays} onChange={(e) => setPolicy('halfDays', e.target.checked)} />
-          </Field>
         </Card>
-
-        <Card padded>
-          <Label>When it would leave a department short</Label>
-          <NumberField
-            id="lp-minCover"
-            label="People who must stay working"
-            value={policy.minCover}
-            suffix="at least"
-            hint="Counted across the department for every day of the request."
-            onChange={(v) => setPolicy('minCover', v)}
+        <Fault text={fault} />
+        <Field
+          layout="wrap"
+          className="flex items-center gap-3 rounded-ctl border border-border px-3.5 py-3 text-sm"
+          label={
+            <span>
+              <b>Allow half days</b>
+              <span className="block text-13">Without them people take a whole day they did not need.</span>
+            </span>
+          }
+        >
+          <Switch
+            field
+            checked={saved.halfDays}
+            onChange={(on) => {
+              if (refuse(setLeavePolicy(me, 'halfDays', on))) toast({ title: on ? 'Half days allowed' : 'Half days turned off', rec: 'Leave policy' })
+            }}
           />
-          <div className="grid gap-2 mt-3">
-            {Object.entries(CLASHRULES).map(([k, v]) => {
-              const on = policy.clashRule === k
-              return (
-                <Field
-                  key={k}
-                  layout="wrap"
-                  label={
-                    <span>
-                      <b>{v[0]}</b>
-                      <div className="tf-muted text-13">{v[1]}</div>
-                    </span>
-                  }
-                  style={{
-                    display: 'flex',
-                    alignItems: 'flex-start',
-                    gap: 10,
-                    fontSize: 'var(--text-sm)',
-                    padding: '11px 13px',
-                    border: `1px solid ${on ? 'var(--primary)' : 'var(--border)'}`,
-                    borderRadius: 'var(--radius-ctl)',
-                    background: on ? 'var(--accent-soft)' : 'var(--card)',
-                  }}
-                >
-                  <Radio
-                    field
-                    name="clashrule"
-                    checked={on}
-                    onChange={() => setPolicy('clashRule', k)}
-                    style={{ marginTop: 2 }}
-                  />
-                </Field>
-              )
-            })}
+        </Field>
+        <Field label="When a request would leave a department short" as="group">
+          <div className="grid gap-2">
+            {Object.entries(CLASHRULES).map(([k, v]) => (
+              <Field
+                key={k}
+                layout="wrap"
+                className={`flex items-start gap-3 rounded-ctl border px-3.5 py-3 text-sm ${policy.clashRule === k ? 'border-primary bg-accent-soft' : 'border-border'}`}
+                label={
+                  <span>
+                    <b>{v[0]}</b>
+                    <span className="block text-13">{v[1]}</span>
+                  </span>
+                }
+              >
+                <Radio field name="clashrule" checked={policy.clashRule === k} onChange={() => setPolicy('clashRule', k)} />
+              </Field>
+            ))}
           </div>
-          <Note top={12}>“Ask for a reason” keeps the record honest; blocking tends to be worked around.</Note>
-        </Card>
-      </div>
-
-      <Note top={16}>
-        Late logins and overtime rules are under{' '}
-        <LinkButton onClick={() => go({ to: '/time', search: { tab: 'Rules' } })}>Attendance › Rules</LinkButton>.
-      </Note>
+        </Field>
+      </SettingsSection>
       <DraftBar drafts={[policyDraft]} onSaved={() => toast({ title: 'Leave policy saved' })} />
     </>
   )

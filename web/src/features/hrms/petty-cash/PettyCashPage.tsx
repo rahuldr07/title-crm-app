@@ -27,7 +27,7 @@ import { EntryForm } from '@/features/hrms/petty-cash/forms/EntryForm'
 import { CountForm } from '@/features/hrms/petty-cash/forms/CountForm'
 import { PettyCounts } from './PettyCounts'
 import { PettyLedger } from './PettyLedger'
-import { PettySettings } from './PettySettings'
+import { useRulesLink } from '@/shared/hooks/useRulesLink'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { usePettyBook } from '@/domain/pettyCash/pettyBook'
@@ -40,6 +40,7 @@ function PettyCash() {
   const { openModal, closeModal, toast } = useUi()
   const { entries, counts, cfg } = useBox()
   const countsPanel = useRef<HTMLDivElement>(null)
+  const rules = useRulesLink('petty', true)
 
   const ledger = useMemo(() => pettyLedger(entries), [entries])
   const balance = ledger.at(-1)?.after ?? 0
@@ -234,6 +235,7 @@ function PettyCash() {
         band
         title="Petty cash"
         sub={`${cfg.custodian} holds the box · counted every ${cfg.countEvery}`}
+        more={rules}
         actions={
           <>
             <Btn variant="outline" onClick={exportLedger}>
@@ -297,9 +299,8 @@ function PettyCash() {
 
       <PettyLedger rows={rows} cfg={cfg} onAdd={addEntry} />
 
-      <div className="mt-4.5 grid items-start gap-5 min-[1081px]:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="mt-4.5">
         <PettyCounts counts={counts} entries={entries} panelRef={countsPanel} />
-        <PettySettings cfg={cfg} />
       </div>
     </>
   )

@@ -17,6 +17,7 @@ import { usePettyWrites, usePettyWritesPending } from '@/domain/pettyCash/usePet
 import { amountProblem, num, overCeiling, unvouched } from '@/domain/pettyCash/petty.map'
 import type { EntryKindCode } from '@/domain/pettyCash/petty.api'
 import { blockedBy } from '@/shared/lib/buttonProps'
+import { useRulesLink } from '@/shared/hooks/useRulesLink'
 import { fmtDate } from '@/shared/lib/format'
 import { dayDate, istStamp } from '@/shared/lib/ist'
 
@@ -102,6 +103,7 @@ export function ServerPetty() {
   const book = usePettyBook()
   const { openModal, closeModal, toast } = useUi()
   const box = book.boxes.find((b) => !b.retired) ?? book.boxes[0]
+  const rules = useRulesLink('petty', true)
   const done = (spec: ToastSpec) => {
     closeModal()
     toast(spec)
@@ -133,6 +135,7 @@ export function ServerPetty() {
         band
         title="Petty cash"
         sub={`${box.name} · kept by ${box.custodian_name}`}
+        more={rules}
         actions={
           <>
             <Btn variant="outline" {...blockedBy(countRefusal)} onClick={() => openModal({ title: 'Count the box', body: <CountModal boxId={box.id} onDone={done} /> })}>

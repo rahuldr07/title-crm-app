@@ -13,8 +13,9 @@ export function commitDraft<T extends object>(
   const left: Draft<T> = {}
   let refused: string | null = null
   for (const k of draftChanges(saved, draft)) {
-    if (!refused) refused = write(k, draft[k] as T[typeof k])
-    if (refused) left[k] = draft[k]
+    const no = write(k, draft[k] as T[typeof k])
+    if (no) left[k] = draft[k]
+    refused ??= no
   }
   return { left, refused }
 }

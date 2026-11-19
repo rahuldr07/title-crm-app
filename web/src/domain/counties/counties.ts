@@ -44,7 +44,7 @@ export const linkCheckRefusal = (actor: Actor): string | null =>
       ? null
       : SERVER_REFUSAL('Changing the link check — its schedule, who it tells, or running it')
     : refusal(actor, COUNTY_EDITOR, 'Changing the link check — its schedule, who it tells, or running it')
-const typeRefusal = (actor: Actor) =>
+export const linkTypeRefusal = (actor: Actor) =>
   store.get().server
     ? 'The server does not store link types yet, so they cannot be changed while it is connected.'
     : refusal(actor, LINK_TYPE_EDITOR, 'Changing the link types')
@@ -121,7 +121,7 @@ const linkTypeKey = (name: string) =>
   name.toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 20) || 'link'
 
 export function saveLinkType(actor: Actor, t: { n: string; note: string; req: boolean }, k?: string): string | null {
-  const refused = typeRefusal(actor)
+  const refused = linkTypeRefusal(actor)
   if (refused) return refused
   store.update((coverage) => {
     if (k) {
@@ -146,7 +146,7 @@ export function saveLinkType(actor: Actor, t: { n: string; note: string; req: bo
 }
 
 export function removeLinkType(actor: Actor, k: string): string | null {
-  const refused = typeRefusal(actor)
+  const refused = linkTypeRefusal(actor)
   if (refused) return refused
   store.update((coverage) => ({
     ...coverage,
@@ -160,7 +160,7 @@ export function removeLinkType(actor: Actor, k: string): string | null {
 }
 
 export function moveLinkType(actor: Actor, k: string, dir: -1 | 1): string | null {
-  const refused = typeRefusal(actor)
+  const refused = linkTypeRefusal(actor)
   if (refused) return refused
   const coverage = store.get()
   const linkTypes = [...coverage.linkTypes]

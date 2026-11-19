@@ -14,11 +14,11 @@ import { balanceDetail, daysText, unreadNames } from '@/domain/leave/leave.map'
 import { useLeaveBook } from '@/domain/leave/leaveBook'
 import { ApplyForm } from '@/shared/editors/requests/ApplyForm'
 import { CompOffPanel } from './server/CompOffPanel'
-import { PolicyPanel } from './server/PolicyPanel'
+import { useRulesLink } from '@/shared/hooks/useRulesLink'
 import { RequestsPanel } from './server/RequestsPanel'
 import { blockedBy } from '@/shared/lib/buttonProps'
 
-type View = 'Requests' | 'Comp-offs' | 'Patterns' | 'Policy'
+type View = 'Requests' | 'Comp-offs' | 'Patterns'
 
 function Patterns() {
   const book = useLeaveBook()
@@ -61,6 +61,7 @@ export function ServerLeave() {
   const waiting = book.requests.filter((r) => r.status === 'waiting')
   const onMe = waiting.filter((r) => r.can_decide)
   const showTeam = book.caps.view
+  const rules = useRulesLink('leave', book.caps.manage)
 
   const apply = () =>
     openModal({
@@ -76,7 +77,7 @@ export function ServerLeave() {
       ),
     })
 
-  const views: View[] = ['Requests', 'Comp-offs', ...(showTeam ? (['Patterns'] as View[]) : []), 'Policy']
+  const views: View[] = ['Requests', 'Comp-offs', ...(showTeam ? (['Patterns'] as View[]) : [])]
   const view: View = views.find((v) => v === tabParam) ?? 'Requests'
   const setView = (v: View) => navigate({ to: '/me/time', search: v === 'Requests' ? { part: 'leave', ...(pill ? { pill } : {}) } : { part: 'leave', tab: v }, replace: true })
 
@@ -85,6 +86,7 @@ export function ServerLeave() {
       <PageHead
         band
         title="Leave"
+        more={rules}
         sub={showTeam ? `${onMe.length} waiting on you · ${waiting.length} across the company` : 'Your requests and balances'}
         actions={
           <>
@@ -109,7 +111,7 @@ export function ServerLeave() {
       />
       {book.noRecord ? (
         <Banner tone="warning" title="Your account has no staff record">
-          Balances and requests belong to a staff record. A company admin can link one under Company, Staff. You can still read the policy and decide others’ requests.
+          Balances and requests belong to a staff record. A company admin can link one under Company, Staff. You can still decide others’ requests.
         </Banner>
       ) : null}
       {book.unread.length ? (
@@ -119,9 +121,7 @@ export function ServerLeave() {
       ) : null}
 
       <TabPanel id="leave" index={views.indexOf(view)}>
-        {view === 'Policy' ? (
-          <PolicyPanel />
-        ) : view === 'Comp-offs' ? (
+        {view === 'Comp-offs' ? (
           <CompOffPanel mineId={mineId} />
         ) : view === 'Patterns' ? (
           <Patterns />

@@ -21,14 +21,14 @@ describe('a settings draft', () => {
     expect(out).toEqual({ left: {}, refused: null })
   })
 
-  it('stops at the first refusal and keeps it and the rest in the draft', () => {
+  it('writes the rest past a refusal and keeps only the refused change in the draft', () => {
     const wrote: string[] = []
     const out = commitDraft(saved, { a: 2, b: 'y', c: false }, (k) => {
       wrote.push(String(k))
       return k === 'b' ? 'Not allowed.' : null
     })
-    expect(wrote).toEqual(['a', 'b'])
-    expect(out).toEqual({ left: { b: 'y', c: false }, refused: 'Not allowed.' })
+    expect(wrote).toEqual(['a', 'b', 'c'])
+    expect(out).toEqual({ left: { b: 'y' }, refused: 'Not allowed.' })
   })
 
   it('names the count in words', () => {

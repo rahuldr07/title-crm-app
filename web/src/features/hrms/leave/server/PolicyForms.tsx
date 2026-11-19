@@ -10,9 +10,9 @@ import { Note } from '@/shared/ui/Layout'
 import { useDepartments } from '@/domain/company/departments'
 import { useLeaveBook } from '@/domain/leave/leaveBook'
 import { useLeaveWrites, useLeaveWritesPending } from '@/domain/leave/useLeaveServer'
-import { ACCRUAL, COVER_MODE, adjustmentProblem, daysText, policyBody, policyInput, policyProblem, typeBody, typeProblem, WEEKDAY_BITS, type PolicyInput, type TypeInput } from '@/domain/leave/leave.map'
+import { ACCRUAL, COVER_MODE, adjustmentProblem, daysText, typeBody, typeProblem, type TypeInput } from '@/domain/leave/leave.map'
 import { useStaff } from '@/domain/people/roster'
-import type { AccrualCode, CoverModeCode, WireLeavePolicy, WireLeaveType } from '@/domain/leave/leave.api'
+import type { AccrualCode, CoverModeCode, WireLeaveType } from '@/domain/leave/leave.api'
 
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
@@ -31,60 +31,6 @@ function Shell({ fault, children, onCancel, onSend }: { fault: string | null; ch
         </Btn>
       </FormActions>
     </form>
-  )
-}
-
-export function PolicyForm({ now, onDone, onCancel }: { now: WireLeavePolicy; onDone: (m: ToastSpec) => void; onCancel: () => void }) {
-  const writes = useLeaveWrites()
-  const [v, setV] = useState<PolicyInput>(policyInput(now))
-  const [fault, setFault] = useState<string | null>(null)
-  const set = <K extends keyof PolicyInput>(k: K, x: PolicyInput[K]) => setV((p) => ({ ...p, [k]: x }))
-  const text = (k: keyof PolicyInput, label: string) => (
-    <Field label={label}>
-      <Input label={label} value={String(v[k])} onChange={(e) => set(k, e.target.value as never)} mono />
-    </Field>
-  )
-  const send = async () => {
-    const problem = policyProblem(v)
-    if (problem) return setFault(problem)
-    const out = await writes.policy(policyBody(v, now.version))
-    if (out.error) return setFault(out.error)
-    onDone({ title: 'Leave policy saved', rec: 'Leave policy' })
-  }
-  return (
-    <Shell fault={fault} onCancel={onCancel} onSend={() => void send()}>
-      <Fields>
-        <Field label="Leave year starts in">
-          <Select label="Leave year starts in" value={v.yearStart} onChange={(x) => set('yearStart', x)} options={MONTHS.map((m, i) => [String(i + 1), m] as const)} />
-        </Field>
-        {text('notice', 'Notice expected (days)')}
-        {text('longest', 'Longest request (days)')}
-        {text('backdate', 'File after the fact (days)')}
-        {text('cover', 'Minimum people working in a department')}
-        <Field label="When cover would fall short">
-          <Select label="When cover would fall short" value={v.mode} onChange={(x) => set('mode', x)} options={(Object.keys(COVER_MODE) as CoverModeCode[]).map((k) => [k, COVER_MODE[k][0]] as const)} />
-        </Field>
-        <Field label="Weekly offs" wide>
-          <span className="flex flex-wrap gap-4">
-            {WEEKDAY_BITS.map((d, i) => (
-              <Checkbox key={d} label={d} checked={v.offs[i] ?? false} onChange={(e) => set('offs', v.offs.map((x, j) => (j === i ? e.target.checked : x)))} />
-            ))}
-          </span>
-        </Field>
-        <Field label="Counting days" wide>
-          <span className="flex flex-wrap gap-4">
-            <Checkbox label="Skip weekly offs" checked={v.excludeOffs} onChange={(e) => set('excludeOffs', e.target.checked)} />
-            <Checkbox label="Skip holidays" checked={v.excludeHolidays} onChange={(e) => set('excludeHolidays', e.target.checked)} />
-            <Checkbox label="Allow half days" checked={v.half} onChange={(e) => set('half', e.target.checked)} />
-          </span>
-        </Field>
-        {text('threshold', 'Pattern: absences that raise a flag')}
-        {text('window', 'Pattern: look back (days)')}
-        {text('maxDays', 'Pattern: longest absence counted (days)')}
-        {text('compHalf', 'Half compensatory day needs (minutes worked)')}
-        {text('compFull', 'Full compensatory day needs (minutes worked)')}
-      </Fields>
-    </Shell>
   )
 }
 

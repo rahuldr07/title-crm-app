@@ -1252,9 +1252,9 @@ cannot know — the sentence a domain writer refuses with — goes to
 toast; a submit that drew no refusal counts as saved. A settings panel that is not
 a `Form` keeps a draft instead of writing on every keystroke: `useDraft(saved, write)`
 (`src/shared/hooks/useDraft.ts`, over `src/shared/lib/draft.ts`) holds the changed
-fields, and `DraftBar` shows “N unsaved changes” with Discard and Save, writes field
-by field until one is refused (the refusal shows in the bar, the rest stay in the
-draft) and asks before leaving while a change is unsaved. Leave policy and Payroll
+fields, and `DraftBar` shows “N unsaved changes” with Discard and Save, writes every
+changed field, keeps a refused one in the draft with its sentence in the bar while the
+rest save, and asks before leaving while a change is unsaved. Leave policy and Payroll
 settings use it; the company profile still saves as it changes. Every `Form` blocks leaving while it is dirty
 (`useUnsavedGuard`: a route change, a reload or closing its dialog asks first),
 except sign-in, which passes `guard={false}`, and a page form shows `SaveState`

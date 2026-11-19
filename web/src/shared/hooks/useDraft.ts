@@ -33,3 +33,34 @@ export function useDraft<T extends object>(saved: T, write: <K extends keyof T>(
     },
   }
 }
+
+export function useServerDraft<T extends object>(saved: T, write: (next: T) => Promise<string | null>, onSaved: () => void): DraftState<T> & { saving: boolean } {
+  const [draft, setDraft] = useState<Draft<T>>({})
+  const [fault, setFault] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+  const value = withDraft(saved, draft)
+  const run = async () => {
+    setSaving(true)
+    const refused = await write(value)
+    setSaving(false)
+    setFault(refused)
+    if (refused) return
+    setDraft({})
+    onSaved()
+  }
+  return {
+    value,
+    count: draftChanges(saved, draft).length,
+    fault,
+    saving,
+    set: (key, v) => setDraft((d) => ({ ...d, [key]: v })),
+    discard: () => {
+      setDraft({})
+      setFault(null)
+    },
+    save: () => {
+      if (!saving) void run()
+      return false
+    },
+  }
+}

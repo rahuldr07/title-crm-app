@@ -29,7 +29,7 @@ export function NumberField({
           min={0}
           step={step}
           value={value}
-          style={{ width: 100 }}
+          className="w-24"
           onChange={(e) => {
             const n = parseFloat(e.target.value)
             if (n >= 0) onChange(n)

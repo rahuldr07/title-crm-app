@@ -22,9 +22,19 @@ const ASSIGN: Record<string, Target> = {
   Levels: { ...section('assignment'), search: { tab: 'Levels' } },
 }
 
+const ATTEND_RULES = ['Rules and sites', 'Rules', 'Setup', 'How it works']
+
 const RULES = {
-  '/attend': ({ search }: At, who: MenuWho): Target => (who.has('attendance.view') ? { to: '/time', search } : { to: '/me/time' }),
-  '/leave': (at: At): Target => (at.search.apply ? { to: '/me/time', search: { apply: at.search.apply } } : into('/me/time', 'leave')(at)),
+  '/attend': ({ search }: At, who: MenuWho): Target => {
+    const { tab, ...rest } = search
+    if (typeof tab === 'string' && ATTEND_RULES.includes(tab)) return { ...section('attendance'), search: rest }
+    return who.has('attendance.view') ? { to: '/time', search } : { to: '/me/time' }
+  },
+  '/leave': (at: At): Target => {
+    const { tab, ...rest } = at.search
+    if (tab === 'Policy') return { ...section('leave'), search: rest }
+    return at.search.apply ? { to: '/me/time', search: { apply: at.search.apply } } : into('/me/time', 'leave')(at)
+  },
   '/leave/calendar': into('/me/time', 'calendar'),
   '/mypay': (): Target => ({ to: '/me/pay' }),
   '/myperf': (): Target => ({ to: '/mywork', search: { part: 'doing' } }),
@@ -33,7 +43,8 @@ const RULES = {
   '/loans/$loanId': ({ search, params }: At): Target => ({ to: '/me/pay/loans/$loanId', params, search }),
   '/payslips': into('/payroll', 'payslips'),
   '/intake': (): Target => ({ to: '/orders/inbox' }),
-  '/leads': into('/clients', 'prospects'),
+  '/leads': ({ search }: At): Target => ({ to: '/clients', search: { ...search, view: search.view === 'board' ? 'board' : 'prospects' } }),
+  '/leads/new': (): Target => ({ to: '/clients', search: { add: 'prospect' } }),
   '/leads/$leadId': ({ params }: At): Target => ({ to: '/clients/prospects/$leadId', params }),
   '/linkcheck': (): Target => ({ to: '/counties', search: { f: 'bad' } }),
   '/company': ({ search }: At): Target => {

@@ -23,31 +23,14 @@ import { useConfirm } from '@/shared/ui/Confirm'
 import { Note } from '@/shared/ui/Layout'
 import { linkTypeSchema } from './linkTypeSchema'
 
-export type LtView = { at: 'list' } | { at: 'edit'; k?: string }
-
-export function LinkTypes({
-  view,
-  onView,
-  onClose,
-}: {
-  view: LtView
-  onView: (v: LtView) => void
-  onClose: () => void
-}) {
+export function LinkTypeList({ onEdit, locked }: { onEdit: (k: string) => void; locked: string | null }) {
   const { linkTypes, counties } = useCoverage()
   const { me } = useSession()
   const [fault, refuse] = useRefusal()
 
-  if (view.at === 'edit') {
-    return <EditType k={view.k} onView={onView} />
-  }
-
   return (
     <>
       <Fault text={fault} />
-      <Note bottom={14}>
-        A new type adds an empty slot to all {counties.length} counties.
-      </Note>
       <List>
         {linkTypes.map((t, i) => {
           const u = typeUsage(t.k)
@@ -70,29 +53,26 @@ export function LinkTypes({
                 </>
               }
               right={
-                <RowActions
-                  name={t.n}
-                  actions={[
-                    ...moveActions(t.n, i, linkTypes.length, (dir) => refuse(moveLinkType(me, t.k, dir))),
-                    { label: 'Edit', onSelect: () => onView({ at: 'edit', k: t.k }) },
-                  ]}
-                />
+                locked ? undefined : (
+                  <RowActions
+                    name={t.n}
+                    actions={[
+                      ...moveActions(t.n, i, linkTypes.length, (dir) => refuse(moveLinkType(me, t.k, dir))),
+                      { label: 'Edit', onSelect: () => onEdit(t.k) },
+                    ]}
+                  />
+                )
               }
             />
           )
         })}
       </List>
-      <FormActions>
-        <Btn variant="outline" onClick={onClose}>
-          Close
-        </Btn>
-        <Btn onClick={() => onView({ at: 'edit' })}>＋ Add a link type</Btn>
-      </FormActions>
+      {locked ? <Note margin={0}>{locked}</Note> : <Note margin={0}>A new kind adds an empty slot to all {counties.length} counties.</Note>}
     </>
   )
 }
 
-function EditType({ k, onView }: { k?: string | undefined; onView: (v: LtView) => void }) {
+export function EditType({ k, onDone }: { k?: string | undefined; onDone: () => void }) {
   const { linkTypes, counties } = useCoverage()
   const { me } = useSession()
   const ask = useConfirm()
@@ -111,7 +91,7 @@ function EditType({ k, onView }: { k?: string | undefined; onView: (v: LtView) =
       onSubmit={(next) => {
         const refused = saveLinkType(me, next, k)
         if (refused) return alert.fail(refused)
-        onView({ at: 'list' })
+        onDone()
       }}
     >
       <FormAlert alert={alert} bottom={14} />
@@ -153,8 +133,8 @@ function EditType({ k, onView }: { k?: string | undefined; onView: (v: LtView) =
       )}
 
       <FormActions>
-        <Btn variant="outline" onClick={() => onView({ at: 'list' })}>
-          Back
+        <Btn variant="outline" onClick={() => onDone()}>
+          Cancel
         </Btn>
         {k ? (
           <Btn
@@ -173,7 +153,7 @@ function EditType({ k, onView }: { k?: string | undefined; onView: (v: LtView) =
                 onConfirm: () => {
                   const refused = removeLinkType(me, k)
                   if (refused) throw new Refusal(refused)
-                  onView({ at: 'list' })
+                  onDone()
                 },
               })
             }

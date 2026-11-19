@@ -26,10 +26,11 @@ import { TodayTab } from './tabs/TodayTab'
 import { RosterTab } from './tabs/RosterTab'
 import { MonthTab } from './tabs/MonthTab'
 import { LateTab } from './tabs/LateTab'
-import { RulesTab } from './tabs/RulesTab'
 import { attendanceTab, type AttendanceTab as Tab } from './attendanceTabs'
 import { UNAVAILABLE } from '@/domain/attendance/roster'
 import { monthRows } from './attendance'
+import { useRulesLink } from '@/shared/hooks/useRulesLink'
+import { useSession } from '@/domain/auth/SessionProvider'
 
 function Attendance() {
   const everyone = useStaff()
@@ -54,6 +55,8 @@ function Attendance() {
   const openPerson = (id: string) => navigate({ to: '/people/$personId', params: { personId: id } })
 
   const openLate = clock.late.filter((x) => !x.waived)
+  const { can } = useSession()
+  const rulesLink = useRulesLink('attendance', can('all') && can('people'))
 
   const inNow = list.filter((p) => {
     const m = clock.markOf(p.id)
@@ -67,7 +70,6 @@ function Attendance() {
     ['Roster', null],
     ['By month', null],
     ['Late logins', openLate.length || null],
-    ['Rules and sites', null],
   ]
 
   const sub =
@@ -77,9 +79,7 @@ function Attendance() {
         ? `${month} · ${list.length} people`
         : tab === 'Roster'
           ? 'Four weeks ahead, with holidays, leave and swaps'
-          : tab === 'Late logins'
-            ? `Last 30 days · ${lateGraceMins} minutes of grace before a punch counts as late`
-            : 'Late, overtime and sites'
+          : `Last 30 days · ${lateGraceMins} minutes of grace before a punch counts as late`
 
   const exportMonth = () => {
     const out = downloadCSV(csvName(`attendance-${month.replace(' ', '-')}`), [
@@ -124,6 +124,7 @@ function Attendance() {
         band
         title="Attendance and time"
         sub={sub}
+        more={rulesLink}
         actions={
           tab === 'By month' ? (
             <Btn variant="outline" onClick={exportMonth}>
@@ -166,7 +167,6 @@ function Attendance() {
           />
         ) : null}
 
-        {tab === 'Rules and sites' ? <RulesTab /> : null}
       </TabPanel>
     </>
   )

@@ -8,7 +8,6 @@ import { useGo } from '@/shared/hooks/useGo'
 import { Btn, Pill } from '@/shared/ui/Button'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { PageHead, SectionHead } from '@/shared/ui/PageHead'
-import { TabPanel, Tabs } from '@/shared/ui/Tabs'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useConfirm } from '@/shared/ui/Confirm'
@@ -22,7 +21,7 @@ import { fmtDate } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { LeaveForm } from '@/shared/editors/requests/LeaveForm'
 import { LeaveAlerts } from './LeaveAlerts'
-import { LeavePolicy } from './LeavePolicy'
+import { useRulesLink } from '@/shared/hooks/useRulesLink'
 import { leaveRow } from './LeaveRow'
 import { LeaveTypesCard } from './LeaveTypesCard'
 import { balanceLine, hasQuota } from '@/shared/editors/requests/leaveText'
@@ -35,10 +34,6 @@ import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { useLeaveBook } from '@/domain/leave/leaveBook'
 import { ServerLeave } from './ServerLeave'
 import { FilterBar } from '@/shared/ui/FilterBar'
-
-type View = 'Requests' | 'Policy'
-
-const VIEWS: View[] = ['Requests', 'Policy']
 
 const FILTERS: [string, string][] = [
   ['pending', 'Waiting'],
@@ -59,14 +54,11 @@ function LeaveScreen() {
   const types = useLeaveTypes()
   const policy = useLeavePolicy()
   const { tab: tabParam, pill, apply: applyParam } = useSearch({ from: '/me/time' })
-  const sub: View = can('people') && tabParam === 'Policy' ? 'Policy' : 'Requests'
+  const rules = useRulesLink('leave', can('people'))
   const mine = !can('leave.view')
   const fallback = mine ? 'all' : 'pending'
   const filter = FILTERS.some(([k]) => k === pill) ? (pill ?? fallback) : fallback
-  const go = (view: View, f: string) =>
-    navigate({ to: '/me/time', search: { part: 'leave', ...(view === 'Requests' ? {} : { tab: view }), ...(f === fallback ? {} : { pill: f }) }, replace: true })
-  const setSub = (v: View) => go(v, filter)
-  const setFilter = (f: string) => go(sub, f)
+  const setFilter = (f: string) => navigate({ to: '/me/time', search: { part: 'leave', ...(f === fallback ? {} : { pill: f }) }, replace: true })
 
   const scope = mine ? requests.filter((l) => l.who === me.id) : requests
   const strip = useSelectedInView<HTMLDivElement>(filter)
@@ -229,7 +221,7 @@ function LeaveScreen() {
         approvedSoon={approvedSoon}
         waitingOnMe={waitingOnMe}
         others={pendingAll.length - waitingOnMe.length}
-        onPolicy={() => setSub('Policy')}
+        onPolicy={rules[0]?.onSelect}
       />
 
       <div ref={strip}>
@@ -293,10 +285,9 @@ function LeaveScreen() {
       <PageHead
         band
         title="Leave"
+        more={rules}
         sub={
-          sub === 'Policy'
-            ? `${types.length} types`
-            : mine
+          mine
               ? manager
                 ? `Your requests and balances · approved by ${manager.n}`
                 : 'Your requests and balances'
@@ -304,7 +295,7 @@ function LeaveScreen() {
         }
         actions={
           <>
-            {sub === 'Requests' && mayApprove.length > 1 && filter === 'pending' ? (
+            {mayApprove.length > 1 && filter === 'pending' ? (
               <Btn variant="outline" onClick={approveAll}>
                 Approve {mayApprove.length} without a cover clash
               </Btn>
@@ -315,11 +306,10 @@ function LeaveScreen() {
             <Btn onClick={apply}>Apply for leave</Btn>
           </>
         }
-        figures={mine && sub === 'Requests' ? balances(true) : undefined}
-        tabs={can('people') ? <Tabs id="leave" tabs={VIEWS} value={sub} onChange={setSub} /> : undefined}
+        figures={mine ? balances(true) : undefined}
       />
       <Fault text={fault} />
-      {can('people') ? <TabPanel id="leave" index={VIEWS.indexOf(sub)}>{sub === 'Policy' ? <LeavePolicy /> : requestsView}</TabPanel> : requestsView}
+      {requestsView}
     </>
   )
 }

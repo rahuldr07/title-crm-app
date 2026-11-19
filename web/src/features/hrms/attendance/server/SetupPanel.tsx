@@ -1,15 +1,19 @@
 import { zoneLabel } from '@/shared/lib/ist'
 import { Fault } from '@/shared/ui/Fault'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { ToastSpec } from '@/shared/lib/toastSpec'
 import { useConfirm } from '@/shared/ui/Confirm'
 import { Refusal } from '@/shared/lib/refusal'
 import { Btn } from '@/shared/ui/Button'
-import { Card, CardBody, CardHead } from '@/shared/ui/Card'
-import { Checkbox, Input } from '@/shared/ui/Controls'
+import { Card } from '@/shared/ui/Card'
+import { Input, Switch } from '@/shared/ui/Controls'
 import { Field, Fields, FormActions } from '@/shared/ui/Form'
 import { List, ListItem } from '@/shared/ui/List'
-import { Note } from '@/shared/ui/Layout'
+import { Inline, Note } from '@/shared/ui/Layout'
+import { SettingsSection } from '@/shared/ui/SettingsLayout'
+import { DraftBar } from '@/shared/ui/DraftBar'
+import { useServerDraft } from '@/shared/hooks/useDraft'
+import { useRefusal } from '@/shared/hooks/useRefusal'
 import { useUi } from '@/shared/ui/UiProvider'
 import { attendanceRefusal, useAttendanceBook } from '@/domain/attendance/attendanceBook'
 import { useAttendanceWrites, useAttendanceWritesPending } from '@/domain/attendance/useAttendanceServer'
@@ -105,43 +109,50 @@ function ShiftForm({ shift, onDone, onCancel }: { shift: WireShift | null; onDon
   )
 }
 
-function SettingsForm({ now, onDone, onCancel }: { now: WireSettings; onDone: (m: ToastSpec) => void; onCancel: () => void }) {
+const MINUTES: [keyof SettingsInput, string, string, string][] = [
+  ['grace', 'Late grace', 'minutes', 'After this a check-in is a late mark.'],
+  ['otMin', 'Shortest overtime claim', 'minutes', 'A shorter stretch is not overtime.'],
+  ['otCap', 'Most overtime in a month', 'minutes', 'Beyond it a claim is flagged.'],
+  ['rate', 'Overtime is paid at', '% of the ordinary rate', '150 is one and a half times.'],
+]
+
+function Rules({ now, refused }: { now: WireSettings; refused: string | null }) {
   const writes = useAttendanceWrites()
-  const [v, setV] = useState<SettingsInput>({
-    grace: String(now.late_grace_minutes),
-    otMin: String(now.overtime_min_minutes),
-    otCap: String(now.overtime_monthly_cap_minutes),
-    approval: now.overtime_needs_approval,
-    rate: String(now.overtime_rate_bps / 100),
-  })
-  const [fault, setFault] = useState<string | null>(null)
-  const send = async () => {
-    const problem = settingsProblem(v)
-    if (problem) return setFault(problem)
-    const out = await writes.settings(settingsBody(v))
-    if (out.error) return setFault(out.error)
-    onDone({ title: 'Attendance rules saved', rec: 'Attendance rules' })
-  }
+  const { toast } = useUi()
+  const saved: SettingsInput = { grace: String(now.late_grace_minutes), otMin: String(now.overtime_min_minutes), otCap: String(now.overtime_monthly_cap_minutes), approval: now.overtime_needs_approval, rate: String(now.overtime_rate_bps / 100) }
+  const send = async (v: SettingsInput) => refused ?? settingsProblem(v) ?? (await writes.settings(settingsBody(v))).error
+  const draft = useServerDraft(saved, send, () => toast({ title: 'Attendance rules saved', rec: 'Attendance rules' }))
+  const [fault, refuse] = useRefusal()
   return (
-    <Form fault={fault} onCancel={onCancel} onSend={() => void send()} label="Save">
-      <Fields>
-        <Field label="Grace before a punch is late (minutes)">
-          <Input label="Grace" value={v.grace} onChange={(e) => setV((p) => ({ ...p, grace: e.target.value }))} mono />
-        </Field>
-        <Field label="Shortest overtime claim (minutes)">
-          <Input label="Shortest overtime claim" value={v.otMin} onChange={(e) => setV((p) => ({ ...p, otMin: e.target.value }))} mono />
-        </Field>
-        <Field label="Overtime cap per month (minutes)">
-          <Input label="Overtime cap" value={v.otCap} onChange={(e) => setV((p) => ({ ...p, otCap: e.target.value }))} mono />
-        </Field>
-        <Field label="Overtime pays (percent of the ordinary rate)">
-          <Input label="Overtime rate" value={v.rate} onChange={(e) => setV((p) => ({ ...p, rate: e.target.value }))} mono />
-        </Field>
-        <Field label="Approval" wide>
-          <Checkbox label="Overtime needs approval" checked={v.approval} onChange={(e) => setV((p) => ({ ...p, approval: e.target.checked }))} />
-        </Field>
-      </Fields>
-    </Form>
+    <SettingsSection title="Late and overtime" sub="A change applies to everyone from the next punch.">
+      <Card padded>
+        <Fields>
+          {MINUTES.map(([k, label, unit, hint]) => (
+            <Field key={k} label={label} hint={hint}>
+              <Inline gap={8}>
+                <Input field mono inputMode="decimal" className="w-24" value={String(draft.value[k])} disabled={!!refused} onChange={(e) => draft.set(k, e.target.value)} />
+                <span className="text-13">{unit}</span>
+              </Inline>
+            </Field>
+          ))}
+        </Fields>
+      </Card>
+      <Fault text={fault} />
+      <Field layout="wrap" className="flex items-center gap-3 rounded-ctl border border-border px-3.5 py-3 text-sm" label={<b>Overtime must be approved before it is paid</b>}>
+        <Switch
+          field
+          checked={now.overtime_needs_approval}
+          disabled={!!refused}
+          onChange={(on) =>
+            void send({ ...saved, approval: on }).then((no) => {
+              if (refuse(no)) toast({ title: on ? 'Overtime now needs approval' : 'Overtime is paid as claimed', rec: 'Attendance rules' })
+            })
+          }
+        />
+      </Field>
+      {refused ? <Note margin={0}>{refused}</Note> : null}
+      <DraftBar drafts={[draft]} busy={draft.saving} />
+    </SettingsSection>
   )
 }
 
@@ -157,7 +168,6 @@ export function SetupPanel() {
     toast(m)
   }
   const edit = (title: string, body: React.ReactNode) => openModal({ title, body })
-  const mono = (v: React.ReactNode) => <span className="font-mono tabular-nums">{v}</span>
 
   const confirmAway = (what: string, name: string, body: string, work: () => Promise<{ error: string | null }>, title: string) =>
     ask({
@@ -173,89 +183,66 @@ export function SetupPanel() {
       },
     })
 
+  const rowButtons = (onEdit: () => void, away: ReactNode) => (
+    <span className="flex gap-2">
+      <Btn size="sm" variant="outline" {...blockedBy(refused)} onClick={onEdit}>
+        Edit
+      </Btn>
+      {away}
+    </span>
+  )
+
   return (
     <>
-      <Card>
-        <CardHead title="Office sites" actions={<Btn size="sm" {...blockedBy(refused)} onClick={() => edit('Add a site', <SiteForm site={null} onDone={done} onCancel={closeModal} />)}>＋ Add site</Btn>} />
-        {book.sites.length ? (
-          <List bare>
-            {book.sites.map((s) => (
-              <ListItem
-                key={s.id}
-                title={s.name}
-                detail={`${s.latitude}, ${s.longitude} · ${s.radius_metres} m`}
-                right={
-                  <span className="flex gap-2">
-                    <Btn size="sm" variant="outline" {...blockedBy(refused)} onClick={() => edit('Edit site', <SiteForm site={s} onDone={done} onCancel={closeModal} />)}>
-                      Edit
-                    </Btn>
-                    <Btn size="sm" variant="outline" {...blockedBy(refused)} busy={busy} onClick={() => confirmAway('Remove', s.name, 'It is removed from the list of sites.', () => writes.removeSite(s.id), `${s.name} removed`)}>
-                      Remove
-                    </Btn>
-                  </span>
-                }
-              />
-            ))}
-          </List>
-        ) : (
-          <CardBody>
-            <Note>No site is set, so every punch is flagged “no site” until you add one.</Note>
-          </CardBody>
-        )}
-      </Card>
-
-      <Card top={16}>
-        <CardHead title="Shifts" actions={<Btn size="sm" {...blockedBy(refused)} onClick={() => edit('Add a shift', <ShiftForm shift={null} onDone={done} onCancel={closeModal} />)}>＋ Add shift</Btn>} />
+      <SettingsSection title="Shifts" sub={`All times in ${zoneLabel()}.`} actions={<Btn size="sm" variant="outline" {...blockedBy(refused)} onClick={() => edit('Add a shift', <ShiftForm shift={null} onDone={done} onCancel={closeModal} />)}>Add a shift</Btn>}>
         {book.shifts.length ? (
-          <List bare>
+          <List>
             {book.shifts.map((s) => (
               <ListItem
                 key={s.id}
                 title={s.name}
                 detail={`${s.starts_at} to ${s.ends_at} ${zoneLabel()} · ${minutesText(s.duration_minutes)}${s.crosses_midnight ? ' · crosses midnight' : ''}`}
-                right={
-                  <span className="flex gap-2">
-                    <Btn size="sm" variant="outline" {...blockedBy(refused)} onClick={() => edit('Edit shift', <ShiftForm shift={s} onDone={done} onCancel={closeModal} />)}>
-                      Edit
-                    </Btn>
-                    <Btn size="sm" variant="outline" {...blockedBy(refused)} busy={busy} onClick={() => confirmAway('Retire', s.name, 'A shift still on someone’s roster cannot be retired.', () => writes.retireShift(s.id), `${s.name} retired`)}>
-                      Retire
-                    </Btn>
-                  </span>
-                }
+                right={rowButtons(
+                  () => edit('Edit shift', <ShiftForm shift={s} onDone={done} onCancel={closeModal} />),
+                  <Btn size="sm" variant="outline" {...blockedBy(refused)} busy={busy} onClick={() => confirmAway('Retire', s.name, 'A shift still on someone’s roster cannot be retired.', () => writes.retireShift(s.id), `${s.name} retired`)}>
+                    Retire
+                  </Btn>,
+                )}
               />
             ))}
           </List>
         ) : (
-          <CardBody>
-            <Note>No shift is defined, so nobody can be rostered yet.</Note>
-          </CardBody>
+          <Note margin={0}>No shift is defined, so nobody can be rostered yet.</Note>
         )}
-      </Card>
+      </SettingsSection>
 
-      <Card top={16}>
-        <CardHead
-          title="Rules"
-          actions={
-            <Btn size="sm" {...blockedBy(refused, !book.settings && 'The attendance rules have not loaded yet.')} onClick={() => book.settings && edit('Attendance rules', <SettingsForm now={book.settings} onDone={done} onCancel={closeModal} />)}>
-              Change
-            </Btn>
-          }
-        />
-        {book.settings ? (
-          <List bare>
-            <ListItem title="Grace before a punch counts as late" right={mono(`${book.settings.late_grace_minutes} min`)} />
-            <ListItem title="Shortest overtime claim" right={mono(`${book.settings.overtime_min_minutes} min`)} />
-            <ListItem title="Overtime cap per month" right={mono(minutesText(book.settings.overtime_monthly_cap_minutes))} />
-            <ListItem title="Overtime needs approval" right={mono(book.settings.overtime_needs_approval ? 'yes' : 'no')} />
-            <ListItem title="Overtime pays" right={mono(`${book.settings.overtime_rate_bps / 100}% of the ordinary rate`)} />
+      {book.settings ? <Rules now={book.settings} refused={refused} /> : (
+        <SettingsSection title="Late and overtime">
+          <Note margin={0}>The rules could not be read from the server. Reload to try again.</Note>
+        </SettingsSection>
+      )}
+
+      <SettingsSection title="Sites" sub="A check-in outside every site is marked away, never refused." actions={<Btn size="sm" variant="outline" {...blockedBy(refused)} onClick={() => edit('Add a site', <SiteForm site={null} onDone={done} onCancel={closeModal} />)}>Add a site</Btn>}>
+        {book.sites.length ? (
+          <List>
+            {book.sites.map((s) => (
+              <ListItem
+                key={s.id}
+                title={s.name}
+                detail={`Within ${s.radius_metres} m of ${s.latitude}, ${s.longitude}`}
+                right={rowButtons(
+                  () => edit('Edit site', <SiteForm site={s} onDone={done} onCancel={closeModal} />),
+                  <Btn size="sm" variant="outline" {...blockedBy(refused)} busy={busy} onClick={() => confirmAway('Remove', s.name, 'It is removed from the list of sites.', () => writes.removeSite(s.id), `${s.name} removed`)}>
+                    Remove
+                  </Btn>,
+                )}
+              />
+            ))}
           </List>
         ) : (
-          <CardBody>
-            <Note>The rules could not be read from the server.</Note>
-          </CardBody>
+          <Note margin={0}>No site is set, so every punch is flagged “no site” until you add one.</Note>
         )}
-      </Card>
+      </SettingsSection>
     </>
   )
 }

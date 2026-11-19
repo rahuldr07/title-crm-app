@@ -11,16 +11,19 @@ import { LatePanel } from './server/LatePanel'
 import { MonthPanel } from './server/MonthPanel'
 import { PunchStrip } from '@/shared/ui/clock/PunchStrip'
 import { RosterPanel } from './server/RosterPanel'
-import { SetupPanel } from './server/SetupPanel'
+import { useRulesLink } from '@/shared/hooks/useRulesLink'
+import { useSession } from '@/domain/auth/SessionProvider'
 import { TeamToday } from './server/TeamToday'
 
-type Tab = 'Today' | 'Approvals' | 'Roster' | 'This month' | 'Late logins' | 'Setup'
+type Tab = 'Today' | 'Approvals' | 'Roster' | 'This month' | 'Late logins'
 
-const TAB_NAMES: Tab[] = ['Today', 'Approvals', 'Roster', 'This month', 'Late logins', 'Setup']
+const TAB_NAMES: Tab[] = ['Today', 'Approvals', 'Roster', 'This month', 'Late logins']
 const isTab = (t?: string): t is Tab => !!t && (TAB_NAMES as string[]).includes(t)
 
 export function ServerAttendance() {
   const book = useAttendanceBook()
+  const { can } = useSession()
+  const rules = useRulesLink('attendance', can('all') && can('people'))
   const navigate = useGo()
   const { tab: tabParam } = useSearch({ from: '/time' })
   const tab: Tab = isTab(tabParam) ? tabParam : 'Today'
@@ -34,11 +37,10 @@ export function ServerAttendance() {
     ['Roster', null],
     ['This month', null],
     ['Late logins', null],
-    ['Setup', null],
   ]
   return (
     <>
-      <PageHead band title="Attendance and time" tabs={<Tabs id="attend" tabs={tabs} value={tab} onChange={setTab} />} />
+      <PageHead band title="Attendance and time" more={rules} tabs={<Tabs id="attend" tabs={tabs} value={tab} onChange={setTab} />} />
       {unreadAny ? (
         <Banner tone="danger" title="Part of attendance could not be read from the server">
           Could not read: {unreadNames(book.unread)}. Reload to try again. Changes to those parts are off until they load.
@@ -56,7 +58,6 @@ export function ServerAttendance() {
         {tab === 'Roster' ? <RosterPanel /> : null}
         {tab === 'This month' ? <MonthPanel /> : null}
         {tab === 'Late logins' ? <LatePanel /> : null}
-        {tab === 'Setup' ? <SetupPanel /> : null}
       </TabPanel>
     </>
   )

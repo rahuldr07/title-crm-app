@@ -20,7 +20,7 @@ export function LeaveAlerts({
   approvedSoon: { l: Leave }[]
   waitingOnMe: Leave[]
   others: number
-  onPolicy: () => void
+  onPolicy: (() => void) | undefined
 }) {
   const policy = useLeavePolicy()
   const stageName = useStageName()
@@ -28,9 +28,9 @@ export function LeaveAlerts({
     <>
       {!mine && (risky.length || approvedSoon.length) ? (
         <Banner tone="danger" className="mt-3.5" title={<>{risky.length + approvedSoon.length} thing
-              {risky.length + approvedSoon.length === 1 ? '' : 's'} would leave a department below cover</>} action={<><Btn variant="outline" size="sm" onClick={onPolicy}>
+              {risky.length + approvedSoon.length === 1 ? '' : 's'} would leave a department below cover</>} action={onPolicy ? <Btn variant="outline" size="sm" onClick={onPolicy}>
               The policy
-            </Btn></>}>{risky.length ? (
+            </Btn> : undefined}>{risky.length ? (
               <>
                 <b>{risky.length} waiting on a decision:</b>{' '}
                 {risky.map((l) => `${whoName(l.who)} — ${stageName(l.clash?.dep ?? '')} down to ${l.clash?.left}`).join(' · ')}.
