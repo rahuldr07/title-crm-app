@@ -20,12 +20,13 @@ is live.
 - Front end: the foundations and component rebuild are done; generated API types and the move of
   the remaining screens onto the backend (D1–D5) are not started. Per-task status: `TASKS.md`.
 - Front end, UI redesign (branch `ui-redesign`): steps 1 (the foundations), 2 (the kit and
-  shared components), 3 (the shell and navigation) and 4 (the staff and QC screens,
-  `plans/ui-redesign-4-staff.md`) are done, except step 4's `knip` sweep, which moves to the final
-  phase because other steps' unfinished files would show as orphans. Steps 5 (the lead screens,
-  `plans/ui-redesign-5-lead.md`) and 6 (business and settings, `plans/ui-redesign-6-business.md`)
-  are in progress. Spec `docs/superpowers/specs/2026-11-18-ui-redesign-design.md`, plans
-  `plans/ui-redesign-{1-foundations,2-kit,3-shell,4-staff,5-lead,6-business}.md`.
+  shared components), 3 (the shell and navigation), 4 (the staff and QC screens), 5 (the lead
+  screens) and 6 (business, people and settings) are done, except the `knip` sweep, which waits
+  for the final phase. Step 7 is next: rewrite the tests to what the product needs, one full pass
+  of every gate and script, and the whole-branch review. Spec
+  `docs/superpowers/specs/2026-11-18-ui-redesign-design.md`; the step plans are in
+  `.superpowers/archive/plans/ui-redesign-*.md` and the rulings made along the way in
+  `.superpowers/sdd/ui-redesign-{4-staff,5-lead,6-business}/progress.md`.
 - Initial JS is at 250.8 of 260 KB on 19 Nov (from 260.1: the select, the tab strip, the order
   mapping and the security helpers left the first load). CSS was 47 B under 40 KB after redesign step 3 (39.7 KB after
   step 2, 32.2 after step 1, 28.4 before it). The CSS cap was raised from 40 to 48 KB on 19 Nov
@@ -35,6 +36,70 @@ is live.
   first lever if it must shrink is `classic.css`, the report's frozen copy of the kit (about 7 KB).
 
 ## Recent work (local commits, not pushed)
+
+- 19 Nov (ui-redesign): redesign step 6, business, people and settings (plan
+  `ui-redesign-6-business.md`, commits dbef4a0 to 4e3d597). Built on both data paths unless noted.
+  Settings is one page: `SECTIONS` in `src/app/settings.ts` lists 20 sections in ten groups, each a
+  lazy chunk, and the time, leave, pay, loan, petty cash, county, production, security,
+  appearance and notification rules all moved into it; typed values save through the draft bar,
+  switches act at once. Billing and Payroll are monthly checklists (`Steps`); the invoice has
+  its own page and the payslip prints on paper, marked DRAFT or VOID. Clients and prospects
+  are one list with a prospects board, and the client and prospect pages are rebuilt. People has
+  its own page and the person page is rebuilt for admins; Team time, Petty cash, My profile,
+  Notifications, the role page, sign-in and Security are on the new kit. Leave, comp-off, Loans
+  and Team time no longer decide anything: they say "N to decide in Approvals". Two bugs the
+  reviews found are fixed for good: a payslip counted claims twice (Net pay is now net less
+  claims, paid is net), and a double press opened two confirms (`UiProvider.ask` ignores a title
+  already open, the confirm ignores its scrim for 700 ms, and `Held` is the one in-place guard).
+  `web/CLAUDE.md` has the rules ("Settings is a table", invariants 2, 3, 6 and 7). Not run, by
+  the owner's rule (18 Nov): the scripts and every server path of these screens; the carries for
+  the final test phase are at the end of the plan and in the progress file.
+  Open points the owner should see (the plan's rulings have all of them; each is also a question
+  in `docs/open-decisions.md` where the owner decides):
+  - Billing steps differ by path: the seed has no stored draft, void or credit note, and the server
+    has no "send" write and no statement. A path leaves out the step it cannot do. The other way
+    is new work in the backend and a seed draft store.
+  - Payroll's "Finish the review" is page state and decides nothing (neither path has a write for
+    it), so it asks again after a reload. Approval is still refused or allowed by today's write.
+  - Team time keeps its gate, `all`; an HR role without `all` still gets no Team time. Opening it
+    is a new rule (decision 24 asks).
+  - The role page keeps its confirm-with-reason in place of a draft bar, because a permission
+    change is consequential (decision 85); "Who holds it" has no Add (a role is given on the
+    person's Access tab). My profile is read-only, as the brief says (86). Account menu ›
+    Notifications opens Settings; the bell keeps its own panel. Each costs one button or form to
+    change.
+  - Someone holding `people` lands on a person's Overview; a lead lands on Work (87). One default.
+  - Holidays and Products show one sentence on demo data ("fixed on demo data"). The server path
+    of every Settings section was read, not walked.
+  - Team time, Petty cash, My profile, Notifications and People were drawn by the implementer
+    without approval (`docs/redesign/ui-2026-11/mockups/`); the reviews accepted them (88).
+
+- 19 Nov (ui-redesign): redesign step 5, the lead screens (plan `ui-redesign-5-lead.md`, commits
+  c1c125c to 4e3d597, the person page shared with step 6). Approvals is one inbox over seven kinds
+  of request on both paths (leave, correction, overtime, swap, comp-off, loan, claim): each card
+  carries its own decide write, a decision has no Undo, focus moves to the next card, and one
+  button approves the requests with nothing to check after asking once. Team is one page (Now,
+  Today's load, Nobody on it) and the assignment rules are Settings › Assignment rules;
+  Overview answers what needs the lead now; Reports are five tabs under one period row; Hiring is
+  a board with a peek; the person page opens from Team on Work, Quality and Time. Not run, by the
+  owner's rule: the scripts and the server path of Approvals (focus after a refetch, stale refusal,
+  comp-offs, loans without `pricing`) and of Reports.
+  Open points the owner should see:
+  - What counts as "nothing to check": leave with no flag (cover at or above the minimum, inside
+    the balance and the notice), overtime not above the clock, an agreed swap, a comp-off. A
+    punch correction, a loan or advance and a claim are always read one at a time. Costs if
+    wrong: `clean` is widened or narrowed in two files.
+  - Kinds by path: the seed has no comp-off requests, the server no claims; on the seed, loans and
+    claims are decided with `pricing`, so a seed lead's inbox holds leave, corrections, overtime and
+    swaps.
+  - Reports keeps one period row, not one period for all data, and no department picker across
+    tabs: the seed's Day tab is by received day, Work is live and Money by calendar month, and
+    re-cutting them would be new logic over sample history.
+  - Hiring keeps its gate (`people`, `recruitment.view`), so the mockup's look-only lead view is not
+    built.
+  - Not built from the person-page mockup, each a new function or new data: "Give an order",
+    "Send a message", "Change target or level", the eight-week charts and "where today's time
+    went" on the seed.
 
 - 19 Nov (ui-redesign): redesign step 4, the staff and QC screens (plan
   `plans/ui-redesign-4-staff.md`, commits from aaa5ace on). Built on both data paths unless noted: the shared next-step reader (Task 1);
@@ -60,10 +125,10 @@ is live.
   - Ledger 9: staff "I found the right link" is not built, because no write exists for it.
   - A "nice to have" link type still counts as missing on Counties, as before; say if it should
     not (this inflates the missing counts).
-  - The seed has no overtime month cap. This and the link-type question above are not yet in
-    `docs/open-decisions.md`.
-  Placeholders left: the "Team leave", "Leave calendar" and "All loans" parts stay for deciders
-  until step 5 rebuilds Approvals; `/clients` and `/payroll` stay hosts until step 6.
+  - The seed has no overtime month cap. This and the link-type question above are now in
+    `docs/open-decisions.md` (83, 84).
+  Placeholders left, since replaced: step 5 rebuilt Approvals and step 6 took the decide controls
+  out of Leave and Loans (their parts stay as lists) and rebuilt Clients.
 
 - 19 Nov (ui-redesign): redesign step 3, the shell and navigation (plan
   `plans/ui-redesign-3-shell.md`, commits 27b4bbb..05d8c80 plus this record). One rule,
@@ -726,21 +791,25 @@ is live.
 
 ## Next
 
-0. Run what was not run on navy-redesign (web gates, budget, smoke, journeys, flows,
+0. Redesign step 7: rewrite the tests to what the product needs (the lists in each plan's "Carry"
+   section), run every gate and script once (lint, typecheck, test, build, knip, budget, look:guard,
+   smoke, journeys, check:pricing, the four `flows:*`), walk the server path of each rebuilt
+   screen, then the whole-branch review. After it, the owner walks the branch.
+1. Run what was not run on navy-redesign (web gates, budget, smoke, journeys, flows,
    check:pricing, `look:guard` 8 of 8, full pytest, oasdiff, the real-backend walk), the
    whole-branch review, then one PR. Owner answers 76–81.
-1. Owner walks through the navy rebuild on `redesign-navy` (every screen, light and dark, desktop and
+2. Owner walks through the navy rebuild on `redesign-navy` (every screen, light and dark, desktop and
    phone, every flow on the Vercel demo), then says whether to merge. Things to notice on the walk-through: "Refuse" is now
    "Decline" on attendance, comp-off and the decide buttons; the sheet and the tooltip close without
    an exit animation; table sub-lines are 12 px; Safari loses the thin scrollbar.
-2. Owner answers 41–73 in `docs/open-decisions.md` (secondary text colour D2, a colleague's day
+3. Owner answers 41–73 in `docs/open-decisions.md` (secondary text colour D2, a colleague's day
    load and target, one brand name across Firstkey Title / Title CRM / Keystone Abstract, the admin
    bottom nav, per-screen bulk actions, em-dashes in copy) and the still-open 24–27.
-3. RBAC phase 2 (`plans/rbac.md` section 11), then build the remaining answers in
+4. RBAC phase 2 (`plans/rbac.md` section 11), then build the remaining answers in
    `docs/open-decisions.md`.
-4. Owner picks hosting, which unblocks BE-11, then BE-19, BE-24 and BE-35.
-5. Front end D1–D4: move the remaining screens onto the backend, then BE-33 deletes `web/server`.
-6. Owner reviews the 32 tasks in review.
+5. Owner picks hosting, which unblocks BE-11, then BE-19, BE-24 and BE-35.
+6. Front end D1–D4: move the remaining screens onto the backend, then BE-33 deletes `web/server`.
+7. Owner reviews the 32 tasks in review.
 
 ## How work is done here
 

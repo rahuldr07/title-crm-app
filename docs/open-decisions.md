@@ -28,7 +28,10 @@ it to `backend/decisions/` and delete it here. The code keeps today's behaviour 
 24. **Who sees Leads.** The Leads screens need `pricing` only because of the deal value. Should
     Leads get its own capability (as the server's `leads.view` already is), so a lead or sales
     person sees the pipeline without money, with `pricing` kept for the deal value column, KPI
-    and field? Today Leads needs `pricing`.
+    and field? Today Leads needs `pricing`. Prospects are now the Prospects view of Clients
+    (redesign step 6) behind the same gate, so the question stands as asked. Team time is the same
+    shape: it opens with `all`, so an HR role that holds `people` without `all` gets no Team time.
+    Opening it would be a new rule.
 
 ## Assignment
 
@@ -258,3 +261,21 @@ required per status in Company › Workflow, clock pause in Company › SLA).
     reason given when it went from 24 to 40 on 11 Nov: so readability work is not traded against
     size. Keep 48 KB, or hold to 40 and prune (the first lever is `classic.css`, the Commitment
     report's frozen copy of the old kit, about 7 KB)? Today: 48 KB.
+
+83. **Link types that are only nice to have.** On Counties a link type marked nice to have still
+    counts as missing when a county lacks it, which inflates the missing counts. Should a nice-to-have
+    type be left out of "missing"? Today it counts, as before the redesign.
+84. **A monthly overtime cap.** The seed keeps no cap on the overtime a person can claim in a
+    month, so Approvals reads every seed overtime request as within what the clock counted. Should
+    there be a monthly cap, and what is it? Today none.
+85. **The role page: confirm or draft bar.** Changing what a role may do asks for a written reason
+    and a confirm, where every other setting saves through the draft bar. Keep the reason, since a
+    permission change is consequential, or use the draft bar like the rest? Today: the reason.
+86. **My profile.** My profile is read-only and names who to ask, because no write lets a person
+    change their own record. Should a person edit their own phone, address and emergency contact?
+    Today they cannot.
+87. **Where an admin lands on a person.** Someone holding `people` opens a person on Overview (the
+    record); a lead opens on Work. Should the admin land on Work too? Today: Overview.
+88. **Mockups drawn without approval.** The implementers drew five screens' mockups themselves, and
+    the reviews accepted them: Team time, Petty cash, My profile, Notifications and People
+    (`docs/redesign/ui-2026-11/mockups/`). Walk them and say if any should change.
