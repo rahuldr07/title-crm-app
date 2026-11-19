@@ -462,7 +462,7 @@
   --ctl-h: 3rem;
   --row-h: 2.75rem;
   --cell-py: 0.5rem;
-  --card-pad: 1.5rem;
+  --card-pad: 1rem;
   --gap: 1rem;
   --stack: 2rem;
   --nav-h: 3rem;
@@ -479,7 +479,10 @@
   --topbar-height: 72px;
   --bar-h: 4.5rem;
   --content-max-width: 94.375rem;
-  --page-gutter: 2.5rem;
+  --page-gutter: 1.5rem;
+  --frame-top: var(--space-3);
+  --frame-bottom: var(--space-8);
+  --frame-bottom-narrow: var(--space-8);
   --page-gutter-narrow: 1rem;
 
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -522,6 +525,10 @@
 main:has([data-look="classic"]),
 .tf-column:has([data-look="classic"]) {
   color-scheme: light;
+
+  --frame-top: 1.25rem;
+  --frame-bottom: 64px;
+  --frame-bottom-narrow: 56px;
 
   --background: #f7f9fc;
   --foreground: #0b1524;
