@@ -5,6 +5,7 @@ import { useStageName } from '@/domain/company/naming'
 import { Avatar } from '@/shared/ui/Avatar'
 import { Btn } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
+import { SettingsSection } from '@/shared/ui/SettingsLayout'
 import { Field } from '@/shared/ui/Form'
 import { Select } from '@/shared/ui/Controls'
 import { Inline, Note } from '@/shared/ui/Layout'
@@ -41,10 +42,10 @@ export function LevelPeople({
   return (
     <>
       <Fault text={fault} />
-      <Card padded top={16}>
-        <Inline gap={12} wrap>
-          <div className="tf-heading">Who is on {level.n}</div>
-          <Inline gap={8} className="ml-auto">
+      <SettingsSection
+        title={`Who is on ${level.n}`}
+        actions={
+          <Inline gap={8}>
             <Field layout="bare" label="Add somebody" className="tf-muted text-13">
               <Select<string>
                 field
@@ -64,8 +65,10 @@ export function LevelPeople({
               />
             </Field>
           </Inline>
-        </Inline>
-        <Inline wrap gap={8} align={false} className="mt-3">
+        }
+      >
+        <Card padded>
+        <Inline wrap gap={8} align={false}>
           {held.length ? (
             held.map((x) => (
               <span
@@ -100,10 +103,11 @@ export function LevelPeople({
             until you put them on one.
           </Note>
         ) : null}
-      </Card>
+        </Card>
+      </SettingsSection>
 
-      <Card padded top={16}>
-        <div className="tf-heading mb-2">All product lists</div>
+      <SettingsSection title="All product lists">
+        <Card padded>
         <List>
           {levels.map((l) => (
             <ListItem
@@ -118,7 +122,8 @@ export function LevelPeople({
         <Note top={12}>
           Product lists apply to <b>{COVSTAGES.map(stageName).join(' and ')}</b> only.
         </Note>
-      </Card>
+        </Card>
+      </SettingsSection>
     </>
   )
 }

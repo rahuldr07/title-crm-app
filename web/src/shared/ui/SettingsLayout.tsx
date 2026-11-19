@@ -66,9 +66,9 @@ export function SettingsHead({ title, sub, ref }: { title: string; sub?: ReactNo
   )
 }
 
-export function SettingsSection({ title, sub, actions, children }: { title: string; sub?: ReactNode; actions?: ReactNode; children: ReactNode }) {
+export function SettingsSection({ title, sub, actions, id, children }: { title: string; sub?: ReactNode; actions?: ReactNode; id?: string; children: ReactNode }) {
   return (
-    <section className="tf-set__section">
+    <section className="tf-set__section" id={id} tabIndex={id ? -1 : undefined}>
       <div className="tf-set__head">
         <div>
           <h3 className="tf-heading">{title}</h3>

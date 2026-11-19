@@ -144,7 +144,7 @@ const all = process.env.SHOTS_GALLERY ? gallery : [
   ['assign-capacity', '/team?tab=load', 1440, false],
   ['assign-rules', '/settings/assignment?tab=Rules', 1440, false],
   ['assign-levels', '/settings/assignment?tab=Levels', 1440, false],
-  ['assign-trace', '/settings/assignment', 1440, false, EMAIL, 'trace'],
+  ['assign-trace', '/settings/assignment?tab=Placed%20today', 1440, false, EMAIL, 'trace'],
   ['assign-picker', '/team?tab=place', 1440, false, EMAIL, 'picker'],
   ['assign-override', '/team?tab=place', 1440, false, EMAIL, 'override'],
   ['assign-rule-editor', '/settings/assignment?tab=Rules', 1440, false, EMAIL, 'rule'],
