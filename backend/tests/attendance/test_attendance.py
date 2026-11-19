@@ -941,22 +941,59 @@ async def test_a_correction_carries_the_location_and_the_lead_applies_it(
     asha, lead = world["asha"], world["lead"]
     await worked_day(company_engine, tenant, asha, MONDAY, ((9, 0), (17, 0), False))
     now = moment(date(2026, 10, 7), 10)
-    with pytest.raises(ValidationError):
-        CorrectionCreate(work_on=MONDAY, kind="location", reason="Worked from home")
     async with transaction(company_engine, acting(tenant, asha, now)) as ctx:
         asked = await service.request_correction(
             ctx,
             CorrectionCreate(
-                work_on=MONDAY, kind="location", location="home", reason="Worked from home"
+                work_on=MONDAY, kind="no_punch", location="home", reason="Worked from home"
             ),
         )
-    assert (asked.kind, asked.location) == ("location", "home")
+    assert (asked.kind, asked.location) == ("no_punch", "home")
     assert await where_on(company_engine, tenant, asha, asha, MONDAY) == "office"
     async with transaction(company_engine, acting(tenant, lead, now)) as ctx:
         await service.decide_correction(ctx, asked.id, DecisionCreate(decision="approved"))
     assert await where_on(company_engine, tenant, asha, asha, MONDAY) == "home"
     found = await day_of(company_engine, tenant, asha, asha, MONDAY)
     assert found.worked_minutes == 480
+
+
+async def test_a_location_correction_for_a_day_with_no_punches_is_refused(
+    company_engine: AsyncEngine, tenant: UUID, world: dict[str, Someone]
+) -> None:
+    asha, lead = world["asha"], world["lead"]
+    now = moment(date(2026, 10, 7), 10)
+    async with transaction(company_engine, acting(tenant, asha, now)) as ctx:
+        with pytest.raises(Conflict) as refused:
+            await service.request_correction(
+                ctx,
+                CorrectionCreate(work_on=MONDAY, kind="missed_in", location="home", reason="WFH"),
+            )
+    assert refused.value.code == "attendance.correction_no_punches"
+    async with transaction(company_engine, acting(tenant, asha, now)) as ctx:
+        asked = await service.request_correction(
+            ctx,
+            CorrectionCreate(
+                work_on=MONDAY,
+                kind="missed_in",
+                claimed_in_at=moment(MONDAY, 9),
+                location="home",
+                reason="WFH",
+            ),
+        )
+    async with transaction(company_engine, acting(tenant, lead, now)) as ctx:
+        await service.decide_correction(ctx, asked.id, DecisionCreate(decision="approved"))
+    assert await where_on(company_engine, tenant, asha, asha, MONDAY) == "home"
+
+
+async def test_a_day_without_punches_reads_no_location_until_one_exists(
+    company_engine: AsyncEngine, tenant: UUID, world: dict[str, Someone]
+) -> None:
+    asha = world["asha"]
+    async with transaction(company_engine, acting(tenant, asha, moment(MONDAY, 8))) as ctx:
+        await service.set_location(ctx, LocationSet(work_on=MONDAY, location="home"))
+    assert await where_on(company_engine, tenant, asha, asha, MONDAY) is None
+    await punch_at(company_engine, tenant, asha, moment(MONDAY, 9), "in")
+    assert await where_on(company_engine, tenant, asha, asha, MONDAY) == "home"
 
 
 async def test_the_home_choice_reaches_only_those_who_may_see_the_day(

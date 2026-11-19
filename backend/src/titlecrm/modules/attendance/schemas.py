@@ -204,12 +204,6 @@ class CorrectionCreate(BaseModel):
     location: WorkLocation | None = None
     reason: Reason
 
-    @model_validator(mode="after")
-    def located(self) -> CorrectionCreate:
-        if self.kind is CorrectionKind.LOCATION and self.location is None:
-            raise ValueError("a location correction needs the location")
-        return self
-
 
 class DecisionCreate(BaseModel):
     decision: Decision

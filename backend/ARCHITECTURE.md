@@ -548,6 +548,24 @@ Stored:
 Computed at read time: invoice status (paid, overdue, part-paid, open), staleness of a lead, a
 leave balance, "at risk", "delivered 3h late", every percentage and total on a report.
 
+### Where a day was worked, and leave days per month
+
+- A punch is append-only, so where a day was worked (`office` or `home`) is a row in
+  `attendance_work_places`, one per person and work day. The first punch of a day writes it and
+  never overwrites a choice already made that day; `POST /api/attendance/location` changes it on
+  the person's current work day only. A day with no punches reads `location: null` whatever the row
+  says. After the day, the change is a punch correction that carries `location` (any kind; with no
+  claimed times it changes only the location, and needs the day to have punches). A response enum
+  never grows (section 11), which is why the correction carries a field and not a new kind.
+- Leave days per month is `leave_policy.days_per_month` (steps of 0.5, default 1) with a per-person
+  override. Every change is also written to `leave_rate_changes` as a figure that applies from the
+  month it was made, so earlier months keep what they earned; the first company change writes the
+  old figure as the starting row. The leave type with code `paid` and accrual `monthly` earns the
+  figure of each month; its `days_per_year` is kept at the company figure times 12 whenever the
+  policy changes and cannot be edited directly. A tenant whose monthly Paid type has another code is
+  not covered; key it on a flag if that is ever needed. Migration 0073 sets each existing company's
+  figure from its Paid type, so no one's accrual changed.
+
 ### Frozen records
 
 Issued invoices, approved pay runs and payslips are frozen. Each lives in a table the app role may

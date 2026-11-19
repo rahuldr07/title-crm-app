@@ -38748,7 +38748,6 @@ components:
       - missed_in
       - missed_out
       - no_punch
-      - location
       title: CorrectionKind
     CorrectionOut:
       properties:

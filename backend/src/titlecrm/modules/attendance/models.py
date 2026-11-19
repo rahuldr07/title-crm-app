@@ -26,7 +26,6 @@ class CorrectionKind(StrEnum):
     MISSED_IN = "missed_in"
     MISSED_OUT = "missed_out"
     NO_PUNCH = "no_punch"
-    LOCATION = "location"
 
 
 class RosterSource(StrEnum):

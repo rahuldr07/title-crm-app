@@ -308,7 +308,7 @@ async def punch(ctx: RequestContext, body: PunchCreate) -> PunchOut:
     )
     ctx.db.add(made)
     if first_of_day:
-        await set_place(ctx, member, work_on, body.location)
+        await set_place(ctx, member, work_on, body.location, keep=True)
     await ctx.db.flush()
     if ctx.user_id is not None and body.direction is rules.Direction.OUT:
         await defer(
@@ -398,12 +398,25 @@ async def _check_against_punches(
         )
 
 
+async def _need_punches(ctx: RequestContext, member: UUID, work_on: date) -> None:
+    found = await ctx.db.scalar(
+        select(Punch.id).where(Punch.staff_member_id == member, Punch.work_on == work_on).limit(1)
+    )
+    if found is None:
+        raise Conflict(
+            "attendance.correction_no_punches",
+            "That day has no punches, so there is no place of work to correct.",
+        )
+
+
 async def request_correction(ctx: RequestContext, body: CorrectionCreate) -> CorrectionOut:
     ctx.require("attendance.punch")
     await ctx.set_command("attendance.request_correction")
     member = await my_member(ctx)
     await _past_day(ctx, body.work_on)
-    problem = rules.check_correction(body.kind.value, body.claimed_in_at, body.claimed_out_at)
+    problem = rules.check_correction(
+        body.kind.value, body.claimed_in_at, body.claimed_out_at, body.location
+    )
     if problem is not None:
         raise refused(problem)
     tz, _ = await zone_and_today(ctx)
@@ -417,9 +430,12 @@ async def request_correction(ctx: RequestContext, body: CorrectionCreate) -> Cor
         ):
             raise Invalid("attendance.correction_range", "The time is too far from that day.")
     await lock_person(ctx, member)
-    await _check_against_punches(
-        ctx, member, body.work_on, (body.kind.value, body.claimed_in_at, body.claimed_out_at)
-    )
+    if rules.only_location(body.location, body.claimed_in_at, body.claimed_out_at):
+        await _need_punches(ctx, member, body.work_on)
+    else:
+        await _check_against_punches(
+            ctx, member, body.work_on, (body.kind.value, body.claimed_in_at, body.claimed_out_at)
+        )
     open_one = await ctx.db.scalar(
         select(Correction.id).where(
             Correction.staff_member_id == member,
@@ -484,12 +500,15 @@ async def decide_correction(ctx: RequestContext, correction_id: UUID, body: Deci
     _stamp(ctx, found, body)
     if body.decision is Decision.APPROVED:
         await lock_person(ctx, found.staff_member_id)
-        await _check_against_punches(
-            ctx,
-            found.staff_member_id,
-            found.work_on,
-            (found.kind.value, found.claimed_in_at, found.claimed_out_at),
-        )
+        if rules.only_location(found.location, found.claimed_in_at, found.claimed_out_at):
+            await _need_punches(ctx, found.staff_member_id, found.work_on)
+        else:
+            await _check_against_punches(
+                ctx,
+                found.staff_member_id,
+                found.work_on,
+                (found.kind.value, found.claimed_in_at, found.claimed_out_at),
+            )
         for direction, at in (
             (rules.Direction.IN, found.claimed_in_at),
             (rules.Direction.OUT, found.claimed_out_at),

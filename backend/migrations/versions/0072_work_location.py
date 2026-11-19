@@ -8,16 +8,7 @@ down_revision = "0071"
 branch_labels = None
 depends_on = None
 
-KINDS = "'missed_in', 'missed_out', 'no_punch'"
 LOCATIONS = "'office', 'home'"
-
-
-def kinds(values: str) -> None:
-    op.execute("ALTER TABLE attendance_corrections DROP CONSTRAINT ck_attendance_corrections_kind")
-    op.execute(
-        "ALTER TABLE attendance_corrections ADD CONSTRAINT ck_attendance_corrections_kind"
-        f" CHECK (kind IN ({values})) NOT VALID"
-    )
 
 
 def upgrade() -> None:
@@ -51,12 +42,9 @@ def upgrade() -> None:
         "ALTER TABLE attendance_corrections ADD CONSTRAINT ck_attendance_corrections_location"
         f" CHECK (location IN ({LOCATIONS})) NOT VALID"
     )
-    kinds(f"{KINDS}, 'location'")
 
 
 def downgrade() -> None:
-    op.execute("DELETE FROM attendance_corrections WHERE kind = 'location'")
-    kinds(KINDS)
     op.execute(
         "ALTER TABLE attendance_corrections DROP CONSTRAINT ck_attendance_corrections_location"
     )

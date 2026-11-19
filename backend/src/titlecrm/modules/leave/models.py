@@ -242,13 +242,31 @@ class Adjustment(CompanyRecord):
     created_by_id: Mapped[UUID | None]
 
 
-class Allowance(CompanyRecord):
-    __tablename__ = "leave_allowances"
+class RateChange(CompanyRecord):
+    __tablename__ = "leave_rate_changes"
     __table_args__ = company_table_args(
         to_member(),
-        UniqueConstraint("tenant_id", "staff_member_id"),
-        CheckConstraint(HALF_STEPS, name="days_per_month"),
+        Index(
+            "uq_leave_rate_changes_company",
+            "tenant_id",
+            "effective_from",
+            unique=True,
+            postgresql_where=text("staff_member_id IS NULL"),
+        ),
+        Index(
+            "uq_leave_rate_changes_person",
+            "tenant_id",
+            "staff_member_id",
+            "effective_from",
+            unique=True,
+            postgresql_where=text("staff_member_id IS NOT NULL"),
+        ),
+        CheckConstraint("days_per_month IS NULL OR (" + HALF_STEPS + ")", name="days_per_month"),
+        CheckConstraint(
+            "staff_member_id IS NOT NULL OR days_per_month IS NOT NULL", name="company_rate"
+        ),
     )
 
-    staff_member_id: Mapped[UUID]
-    days_per_month: Mapped[Decimal] = mapped_column(PER_MONTH)
+    staff_member_id: Mapped[UUID | None]
+    effective_from: Mapped[date]
+    days_per_month: Mapped[Decimal | None] = mapped_column(PER_MONTH)

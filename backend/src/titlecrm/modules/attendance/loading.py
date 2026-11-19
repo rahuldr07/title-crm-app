@@ -239,8 +239,10 @@ async def compute_days(
                 marks.get((member, day), []),
                 rules.Clock(settings.late_grace_minutes, ctx.now, tz),
             )
-            place = places.get((member, day)) or (
-                rules.WorkLocation.OFFICE if record.first_in else None
+            place = (
+                places.get((member, day), rules.WorkLocation.OFFICE)
+                if marks.get((member, day))
+                else None
             )
             out.append(
                 Computed(member, record, slot, (member, day) in flagged, day in holidays, place)
@@ -409,20 +411,24 @@ def swap_out(
 
 
 async def set_place(
-    ctx: RequestContext, member: UUID, on: date, location: rules.WorkLocation
+    ctx: RequestContext,
+    member: UUID,
+    on: date,
+    location: rules.WorkLocation,
+    keep: bool = False,
 ) -> None:
+    made = insert(WorkPlace).values(
+        id=uuid7(),
+        tenant_id=ctx.tenant_id,
+        staff_member_id=member,
+        work_on=on,
+        location=location,
+    )
+    keys = ["tenant_id", "staff_member_id", "work_on"]
     await ctx.db.execute(
-        insert(WorkPlace)
-        .values(
-            id=uuid7(),
-            tenant_id=ctx.tenant_id,
-            staff_member_id=member,
-            work_on=on,
-            location=location,
-        )
-        .on_conflict_do_update(
-            index_elements=["tenant_id", "staff_member_id", "work_on"], set_={"location": location}
-        )
+        made.on_conflict_do_nothing(index_elements=keys)
+        if keep
+        else made.on_conflict_do_update(index_elements=keys, set_={"location": location})
     )
 
 

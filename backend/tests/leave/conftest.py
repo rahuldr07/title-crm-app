@@ -46,7 +46,12 @@ async def set_policy(
 async def type_ids(engine: AsyncEngine, tenant: UUID, admin: Someone) -> dict[str, TypeOut]:
     async with transaction(engine, at(tenant, admin)) as ctx:
         await service.install_default_types(ctx)
-    await set_policy(engine, tenant, admin, days_per_month="1.5")
+    async with transaction(
+        engine, at(tenant, admin, moment(date(2020, 1, 1), 10)), read_only=True
+    ) as ctx:
+        current = await queries.policy(ctx)
+    async with transaction(engine, at(tenant, admin, moment(date(2020, 1, 1), 10))) as ctx:
+        await service.change_policy(ctx, policy_body(current, days_per_month="1.5"))
     async with transaction(engine, at(tenant, admin), read_only=True) as ctx:
         return {t.code: t for t in await queries.types(ctx)}
 

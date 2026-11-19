@@ -750,3 +750,41 @@ def test_0070_adds_the_charge_removed_event_kind(
     assert "charge_removed" in added
     assert "charge_removed" not in removed
     assert "wait_ended" in removed
+
+
+def test_0073_keeps_each_companys_paid_accrual(
+    alembic_runner: MigrationContext, alembic_engine: Engine
+) -> None:
+    alembic_runner.migrate_up_to("0072")
+    kept, plain, other = (uuid7() for _ in range(3))
+    with alembic_engine.begin() as db:
+        for tenant in (kept, plain, other):
+            scoped(db, tenant)
+            db.execute(
+                text(
+                    "INSERT INTO tenants (id, slug, name, status) VALUES (:t, :t, 'Co', 'active')"
+                ),
+                {"t": tenant},
+            )
+            db.execute(
+                text(
+                    "INSERT INTO leave_types (id, tenant_id, code, name, days_per_year, accrual)"
+                    " VALUES (:id, :t, 'paid', 'Paid leave', :days, 'monthly')"
+                ),
+                {"id": uuid7(), "t": tenant, "days": 12 if tenant == other else 18},
+            )
+        scoped(db, kept)
+        db.execute(
+            text("INSERT INTO leave_policy (id, tenant_id) VALUES (:id, :t)"),
+            {"id": uuid7(), "t": kept},
+        )
+    alembic_runner.migrate_up_to("0073")
+    with alembic_engine.begin() as db:
+        found = {
+            tenant: db.scalar(
+                text("SELECT days_per_month FROM leave_policy WHERE tenant_id = :t"),
+                {"t": tenant},
+            )
+            for tenant in (kept, plain, other)
+        }
+    assert [float(found[t]) for t in (kept, plain, other)] == [1.5, 1.5, 1.0]

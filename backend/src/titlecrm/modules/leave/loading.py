@@ -5,7 +5,7 @@ from datetime import date
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, select, tuple_
+from sqlalchemy import ColumnElement, or_, select, tuple_, update
 
 from titlecrm.core.catalogue import PermissionScope, widest
 from titlecrm.core.context import RequestContext
@@ -18,12 +18,12 @@ from titlecrm.modules.company import staff_holidays
 from titlecrm.modules.leave import rules
 from titlecrm.modules.leave.models import (
     Adjustment,
-    Allowance,
     CompOff,
     CoverRule,
     LeaveRequest,
     LeaveType,
     Policy,
+    RateChange,
 )
 from titlecrm.modules.leave.schemas import (
     BalanceOut,
@@ -272,15 +272,66 @@ def balance_from(
 
 async def override_of(ctx: RequestContext, member: UUID) -> Decimal | None:
     return await ctx.db.scalar(
-        select(Allowance.days_per_month).where(Allowance.staff_member_id == member)
+        select(RateChange.days_per_month)
+        .where(RateChange.staff_member_id == member)
+        .order_by(RateChange.effective_from.desc())
+        .limit(1)
     )
 
 
 async def earning_kind(
     ctx: RequestContext, member: UUID, kind: rules.TypeSpec, policy: rules.PolicySpec
 ) -> rules.TypeSpec:
-    override = await override_of(ctx, member)
-    return kind.earning(policy.days_per_month if override is None else override)
+    if not kind.follows_monthly_days:
+        return kind
+    rows = await ctx.db.scalars(
+        select(RateChange)
+        .where(or_(RateChange.staff_member_id.is_(None), RateChange.staff_member_id == member))
+        .order_by(RateChange.effective_from)
+    )
+    company: list[tuple[date, Decimal]] = []
+    person: list[tuple[date, Decimal | None]] = []
+    for row in rows:
+        if row.staff_member_id is None and row.days_per_month is not None:
+            company.append((row.effective_from, row.days_per_month))
+        elif row.staff_member_id is not None:
+            person.append((row.effective_from, row.days_per_month))
+    return kind.earning(rules.Rates(tuple(company), tuple(person), policy.days_per_month))
+
+
+async def record_rate(ctx: RequestContext, member: UUID | None, value: Decimal | None) -> None:
+    _, today = await zone_and_today(ctx)
+    month = today.replace(day=1)
+    scope = (
+        RateChange.staff_member_id.is_(None)
+        if member is None
+        else (RateChange.staff_member_id == member)
+    )
+    row = await ctx.db.scalar(select(RateChange).where(scope, RateChange.effective_from == month))
+    if row is not None:
+        row.days_per_month = value
+    elif member is not None or value is not None:
+        ctx.db.add(
+            RateChange(
+                tenant_id=ctx.tenant_id,
+                staff_member_id=member,
+                effective_from=month,
+                days_per_month=value,
+            )
+        )
+    await ctx.db.flush()
+
+
+async def follow_monthly_days(ctx: RequestContext, per_month: Decimal) -> None:
+    await ctx.db.execute(
+        update(LeaveType)
+        .where(
+            LeaveType.code == rules.PAID,
+            LeaveType.accrual == rules.Accrual.MONTHLY,
+            LeaveType.retired_at.is_(None),
+        )
+        .values(days_per_year=per_month * 12)
+    )
 
 
 async def balance_of(

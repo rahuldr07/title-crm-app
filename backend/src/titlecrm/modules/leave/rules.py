@@ -66,6 +66,20 @@ class Decider:
 
 
 @dataclass(frozen=True, slots=True)
+class Rates:
+    company: tuple[tuple[date, Decimal], ...]
+    person: tuple[tuple[date, Decimal | None], ...]
+    current: Decimal
+
+    def at(self, month: date) -> Decimal:
+        chosen = [value for start, value in self.person if start <= month]
+        if chosen and chosen[-1] is not None:
+            return chosen[-1]
+        earlier = [value for start, value in self.company if start <= month]
+        return earlier[-1] if earlier else self.current
+
+
+@dataclass(frozen=True, slots=True)
 class TypeSpec:
     id: UUID
     code: str
@@ -79,11 +93,14 @@ class TypeSpec:
     carry_forward_cap: Decimal
     is_comp_off: bool
     expires_after_days: int | None
+    rates: Rates | None = None
 
-    def earning(self, per_month: Decimal) -> TypeSpec:
-        if self.code != PAID or self.accrual is not Accrual.MONTHLY:
-            return self
-        return replace(self, days_per_year=per_month * 12)
+    @property
+    def follows_monthly_days(self) -> bool:
+        return self.code == PAID and self.accrual is Accrual.MONTHLY
+
+    def earning(self, rates: Rates) -> TypeSpec:
+        return replace(self, rates=rates) if self.follows_monthly_days else self
 
     @property
     def tracked(self) -> bool:
@@ -255,6 +272,13 @@ def entitlement(kind: TypeSpec, joined_on: date, year: tuple[date, date], throug
     reached = min(through, end)
     if reached < from_day:
         return ZERO
+    if kind.rates is not None:
+        total = ZERO
+        month = from_day.replace(day=1)
+        while month <= reached:
+            total += kind.rates.at(month)
+            month = (month + timedelta(days=32)).replace(day=1)
+        return ENTITLEMENT(total)
     return ENTITLEMENT(kind.days_per_year * months_between(from_day, reached) / 12)
 
 

@@ -4,7 +4,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid7
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 
@@ -26,26 +26,29 @@ from titlecrm.modules.leave.loading import (
     check_request,
     comp_off_out,
     decider_of,
+    follow_monthly_days,
     live_type,
     my_member,
     person,
     policy_out,
     policy_row,
     policy_spec,
+    record_rate,
     request_out,
     resequence_unpaid,
     scene,
+    spec_of,
     type_out,
     used_types,
 )
 from titlecrm.modules.leave.models import (
     Adjustment,
-    Allowance,
     CompOff,
     CoverRule,
     LeaveRequest,
     LeaveType,
     Policy,
+    RateChange,
 )
 from titlecrm.modules.leave.schemas import (
     AdjustmentCreate,
@@ -129,6 +132,8 @@ async def create_type(ctx: RequestContext, body: TypeCreate) -> TypeOut:
     ctx.require("leave.manage")
     await ctx.set_command("leave.create_type")
     made = LeaveType(tenant_id=ctx.tenant_id, **body.model_dump())
+    if spec_of(made).follows_monthly_days:
+        made.days_per_year = (await policy_spec(ctx)).days_per_month * 12
     ctx.db.add(made)
     await _flush(
         ctx,
@@ -150,6 +155,8 @@ async def install_default_types(ctx: RequestContext) -> list[TypeOut]:
         if spec["code"] in have or (spec.get("is_comp_off") and comp is not None):
             continue
         made = LeaveType(tenant_id=ctx.tenant_id, **spec)
+        if spec["code"] == rules.PAID:
+            made.days_per_year = (await policy_spec(ctx)).days_per_month * 12
         ctx.db.add(made)
         added.append(made)
     await ctx.db.flush()
@@ -160,7 +167,13 @@ async def change_type(ctx: RequestContext, type_id: UUID, body: TypeUpdate) -> T
     ctx.require("leave.manage")
     await ctx.set_command("leave.change_type")
     found = await live_type(ctx, type_id)
-    for key, value in body.model_dump(exclude_unset=True).items():
+    changes = body.model_dump(exclude_unset=True)
+    if "days_per_year" in changes and spec_of(found).follows_monthly_days:
+        raise Invalid(
+            "leave.type_quota_follows_policy",
+            "This kind of leave is earned by the monthly figure. Change Leave days per month.",
+        )
+    for key, value in changes.items():
         if value is None and key not in {"description", "expires_after_days"}:
             raise Invalid("leave.type_field", f"{key} cannot be cleared.")
         setattr(found, key, value)
@@ -185,6 +198,12 @@ async def change_policy(ctx: RequestContext, body: PolicyUpdate) -> PolicyOut:
     ctx.require("leave.manage")
     await ctx.set_command("leave.change_policy")
     values = body.model_dump(exclude={"version"}, exclude_none=True)
+    before = (await policy_spec(ctx)).days_per_month
+    wanted = body.days_per_month
+    if wanted is not None and wanted != before:
+        await record_company_rate(ctx, before, wanted)
+    if wanted is not None:
+        await follow_monthly_days(ctx, wanted)
     if body.version == 0:
         made = Policy(tenant_id=ctx.tenant_id, version=1, **values)
         ctx.db.add(made)
@@ -199,6 +218,23 @@ async def change_policy(ctx: RequestContext, body: PolicyUpdate) -> PolicyOut:
         raise Conflict("leave.policy_stale", STALE)
     ctx.db.expire_all()
     return policy_out(await policy_row(ctx))
+
+
+async def record_company_rate(ctx: RequestContext, before: Decimal, after: Decimal) -> None:
+    started = await ctx.db.scalar(
+        select(RateChange.id).where(RateChange.staff_member_id.is_(None)).limit(1)
+    )
+    if started is None:
+        ctx.db.add(
+            RateChange(
+                tenant_id=ctx.tenant_id,
+                staff_member_id=None,
+                effective_from=date.min,
+                days_per_month=before,
+            )
+        )
+        await ctx.db.flush()
+    await record_rate(ctx, None, after)
 
 
 async def set_cover_rule(ctx: RequestContext, body: CoverRuleSet) -> None:
@@ -225,22 +261,8 @@ async def set_allowance(ctx: RequestContext, body: AllowanceSet) -> None:
     ctx.require("leave.manage")
     await ctx.set_command("leave.set_allowance")
     who = await person(ctx, body.staff_member_id)
-    if body.days_per_month is None:
-        await ctx.db.execute(delete(Allowance).where(Allowance.staff_member_id == who.id))
-        return
-    await ctx.db.execute(
-        insert(Allowance)
-        .values(
-            id=uuid7(),
-            tenant_id=ctx.tenant_id,
-            staff_member_id=who.id,
-            days_per_month=body.days_per_month,
-        )
-        .on_conflict_do_update(
-            index_elements=["tenant_id", "staff_member_id"],
-            set_={"days_per_month": body.days_per_month},
-        )
-    )
+    await lock_person(ctx, who.id)
+    await record_rate(ctx, who.id, body.days_per_month)
 
 
 async def add_adjustment(ctx: RequestContext, body: AdjustmentCreate) -> AdjustmentOut:

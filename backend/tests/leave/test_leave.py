@@ -128,7 +128,9 @@ async def test_the_balance_follows_the_quota_and_the_year_start_setting(
 ) -> None:
     admin, asha = who(world, "admin"), who(world, "asha")
     await type_ids(company_engine, tenant, admin)
-    await set_policy(company_engine, tenant, admin, days_per_month="2")
+    async with transaction(company_engine, at(tenant, admin, moment(date(2021, 1, 1), 10))) as ctx:
+        current = await queries.policy(ctx)
+        await service.change_policy(ctx, policy_body(current, days_per_month="2"))
     higher = await balance(company_engine, tenant, asha, asha, "paid")
     assert higher.earned == D(14)
     await set_policy(company_engine, tenant, admin, year_start_month=1)
@@ -1181,19 +1183,19 @@ async def test_the_monthly_days_set_the_paid_quota_and_a_person_can_override_the
     company_engine: AsyncEngine, tenant: UUID, world: World
 ) -> None:
     admin, asha, ben = who(world, "admin"), who(world, "asha"), who(world, "ben")
-    await type_ids(company_engine, tenant, admin)
+    kinds = await type_ids(company_engine, tenant, admin)
     await set_policy(company_engine, tenant, admin, days_per_month="1")
     async with transaction(company_engine, at(tenant, admin), read_only=True) as ctx:
         assert (await queries.policy(ctx)).days_per_month == D(1)
-    default = await balance(company_engine, tenant, asha, asha, "paid")
-    assert default.earned == D(7)
+        paid = next(t for t in await queries.types(ctx) if t.code == "paid")
+    assert paid.days_per_year == D(12)
+    assert (await balance(company_engine, tenant, asha, asha, "paid")).earned == D(10)
     async with transaction(company_engine, at(tenant, admin)) as ctx:
         await service.set_allowance(
             ctx, AllowanceSet(staff_member_id=asha.member, days_per_month=D("2.5"))
         )
-    higher = await balance(company_engine, tenant, asha, asha, "paid")
-    assert higher.earned == D("17.5")
-    assert (await balance(company_engine, tenant, ben, ben, "paid")).earned == D(7)
+    assert (await balance(company_engine, tenant, asha, asha, "paid")).earned == D("11.5")
+    assert (await balance(company_engine, tenant, ben, ben, "paid")).earned == D(10)
     async with transaction(company_engine, at(tenant, asha), read_only=True) as ctx:
         shown = await queries.balances(ctx)
     assert (shown.days_per_month, shown.days_per_month_override) == (D("2.5"), D("2.5"))
@@ -1204,7 +1206,51 @@ async def test_the_monthly_days_set_the_paid_quota_and_a_person_can_override_the
         await service.set_allowance(
             ctx, AllowanceSet(staff_member_id=asha.member, days_per_month=None)
         )
-    assert (await balance(company_engine, tenant, asha, asha, "paid")).earned == D(7)
+    assert (await balance(company_engine, tenant, asha, asha, "paid")).earned == D(10)
+    assert kinds["paid"].id == paid.id
+
+
+async def test_a_change_applies_from_the_month_it_is_made(
+    company_engine: AsyncEngine, tenant: UUID, world: World
+) -> None:
+    admin, asha = who(world, "admin"), who(world, "asha")
+    await type_ids(company_engine, tenant, admin)
+    async with transaction(company_engine, at(tenant, admin, moment(date(2020, 1, 1), 10))) as ctx:
+        current = await queries.policy(ctx)
+        await service.change_policy(ctx, policy_body(current, days_per_month="1"))
+    december = moment(date(2026, 12, 15), 10)
+    async with transaction(company_engine, at(tenant, admin, december), read_only=True) as ctx:
+        current = await queries.policy(ctx)
+    async with transaction(company_engine, at(tenant, admin, december)) as ctx:
+        await service.change_policy(ctx, policy_body(current, days_per_month="2"))
+        await service.set_allowance(
+            ctx, AllowanceSet(staff_member_id=asha.member, days_per_month=D(3))
+        )
+    async with transaction(company_engine, at(tenant, asha, december), read_only=True) as ctx:
+        found = await queries.balances(ctx)
+    assert next(b for b in found.balances if b.code == "paid").earned == D(11)
+    async with transaction(
+        company_engine, at(tenant, asha, moment(date(2026, 11, 20), 10)), read_only=True
+    ) as ctx:
+        before = await queries.balances(ctx)
+    assert next(b for b in before.balances if b.code == "paid").earned == D(8)
+
+
+async def test_the_paid_yearly_quota_follows_the_monthly_figure_and_cannot_be_edited(
+    company_engine: AsyncEngine, tenant: UUID, world: World
+) -> None:
+    admin = who(world, "admin")
+    kinds = await type_ids(company_engine, tenant, admin)
+    async with transaction(company_engine, at(tenant, admin)) as ctx:
+        with pytest.raises(Invalid) as refused:
+            await service.change_type(ctx, kinds["paid"].id, TypeUpdate(days_per_year=D(24)))
+    assert refused.value.code == "leave.type_quota_follows_policy"
+    assert "Leave days per month" in refused.value.detail
+    await set_policy(company_engine, tenant, admin, days_per_month="2")
+    async with transaction(company_engine, at(tenant, admin), read_only=True) as ctx:
+        paid = next(t for t in await queries.types(ctx) if t.code == "paid")
+        casual = next(t for t in await queries.types(ctx) if t.code == "casual")
+    assert (paid.days_per_year, casual.days_per_year) == (D(24), D(8))
 
 
 async def test_the_monthly_days_come_in_half_steps_and_only_admins_set_them(

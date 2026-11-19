@@ -274,9 +274,20 @@ def check_overtime(
     return None
 
 
+def only_location(
+    location: WorkLocation | None, claimed_in: datetime | None, claimed_out: datetime | None
+) -> bool:
+    return location is not None and claimed_in is None and claimed_out is None
+
+
 def check_correction(
-    kind: str, claimed_in: datetime | None, claimed_out: datetime | None
+    kind: str,
+    claimed_in: datetime | None,
+    claimed_out: datetime | None,
+    location: WorkLocation | None = None,
 ) -> Refusal | None:
+    if only_location(location, claimed_in, claimed_out):
+        return None
     needs_in = kind in {"missed_in", "no_punch"}
     needs_out = kind in {"missed_out", "no_punch"}
     if (needs_in and claimed_in is None) or (needs_out and claimed_out is None):
