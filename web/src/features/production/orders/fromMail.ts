@@ -22,6 +22,8 @@ const field = (m: MailItem, key: string) => m.x.find(([k]) => k.toLowerCase() ==
 const productOf = (said: string) =>
   PRODUCTS.find((p) => p.id.toLowerCase() === said.toLowerCase() || p.n.toLowerCase() === said.toLowerCase())?.id
 
+export const senderOf = (m: MailItem): string => m.f.split('·').pop()?.trim() ?? m.f
+
 export function draftFromMail(m: MailItem): Partial<Draft> {
   const d: Partial<Draft> = {}
   const ref = field(m, 'Order no')
@@ -47,8 +49,8 @@ export function draftFromMail(m: MailItem): Partial<Draft> {
   const id = product ? productOf(product) : undefined
   if (id) d.product = id
 
-  const sender = m.f.split('·').pop()?.trim()
-  if (sender && m.f.includes('·') && currentClients().some((c) => c.n === sender)) d.client = sender
+  const sender = senderOf(m)
+  if (m.f.includes('·') && currentClients().some((c) => c.n === sender)) d.client = sender
 
   return d
 }

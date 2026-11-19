@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useWatch } from 'react-hook-form'
 import { useGo } from '@/shared/hooks/useGo'
 import { Btn } from '@/shared/ui/Button'
@@ -27,7 +27,9 @@ import { statusName } from '@/domain/company/statuses'
 import { useClients } from '@/domain/company/clients'
 import { priceFor, useClientPrices } from '@/domain/clients/clientPrices'
 import { handleMail } from '@/domain/orders/intakeMail'
-import { duplicateOf, feeFor, orderFromDraft, splitAddress, startingDraft } from './newOrder'
+import { duplicateOf, feeFor, mailRead, orderFromDraft, splitAddress, startingDraft } from './newOrder'
+import { senderOf } from './fromMail'
+import { lastOrdersView } from './ordersView'
 import { newOrderSchema } from './newOrderSchema'
 import { Zone } from '@/shared/ui/Zone'
 import { ActionBar, Form, FormAlert, SaveState } from '@/shared/ui/Form'
@@ -49,7 +51,12 @@ function NewOrder() {
   const served = useProducts()
   const { counties } = useCoverage()
   const pricing = can('pricing')
-  const { mail } = useSearch({ from: '/orders/new' })
+  const linked = useSearch({ from: '/orders/new' }).mail
+  const mail = server ? undefined : linked
+  const read = useMemo(() => mailRead(mail), [mail])
+  const held = useRef(false)
+  const [sending, setSending] = useState(false)
+  const busy = writing || sending
   const form = useZodForm(newOrderSchema, useMemo(() => startingDraft(mail, server ? served[0]?.id : undefined), [mail, server, served]))
   const f = useWatch({ control: form.control, compute: (v) => v })
   const firstProduct = served[0]?.id
@@ -109,11 +116,21 @@ function NewOrder() {
 
   return (
     <>
-      <PageHead title="New order" />
+      <PageHead
+        parent={{ to: '/orders', label: 'Orders', search: lastOrdersView() }}
+        title="New order"
+        sub="Fill what the client sent. The due time and who gets it are worked out as you type."
+        actions={
+          <Btn variant="outline" onClick={() => navigate({ to: '/orders', search: lastOrdersView() })}>
+            Cancel
+          </Btn>
+        }
+      />
 
       <Form
         form={form}
         onSubmit={(d) => {
+          if (held.current) return
           if (server) {
             const denied = orderRefusal('create', 'Taking in a new order')
             if (denied) return alert.fail(denied)
@@ -126,6 +143,8 @@ function NewOrder() {
             const where = counties.find((c) => c.n === d.county.trim() && c.st === d.st)
             if (!where?.id) return alert.fail(`${d.county}, ${d.st} is not in the county record on the server. Pick a county from the list.`)
             alert.clear()
+            held.current = true
+            setSending(true)
             void writes
               .create({
                 client_id: client.id,
@@ -138,7 +157,11 @@ function NewOrder() {
                 ...(d.ref.trim() ? { client_file_number: d.ref.trim() } : {}),
               })
               .then(async (out) => {
-                if (out.failure) return alert.fail(out.failure.message)
+                if (out.failure) {
+                  held.current = false
+                  setSending(false)
+                  return alert.fail(out.failure.message)
+                }
                 const number = out.number ?? ''
                 toast({ title: 'Order taken', ...(number ? { rec: number } : {}), text: `The server set the due date to ${out.due ? fmtDT(etWall(out.due)) : ''} ${TZ}.` })
                 if (number) await waitForOrder(number)
@@ -149,6 +172,7 @@ function NewOrder() {
           const id = nextOrderId()
           const refused = addOrder(me, orderFromDraft(d, { id, due: due.at, fee, recv: now() }))
           if (refused) return alert.fail(refused)
+          held.current = true
           if (mail) handleMail(me, mail, { order: id })
           toast({ title: 'Order taken', rec: id, text: `Due ${fmtDT(due.at)} ${TZ}.` })
           navigate({ to: '/orders/$orderId', params: { orderId: id } })
@@ -156,6 +180,27 @@ function NewOrder() {
       >
         <div className="tf-formbody">
           <FormAlert alert={alert} bottom={16} />
+
+          {read ? (
+            <Banner
+              tone="info"
+              title={<>Filled from {senderOf(read)}’s email, received {fmtDT(read.t)} <Zone z="ET" /></>}
+              action={
+                <Btn
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    form.reset(startingDraft(undefined))
+                    navigate({ to: '/orders/new', search: {}, replace: true, ignoreBlocker: true })
+                  }}
+                >
+                  Start empty instead
+                </Btn>
+              }
+            >
+              Check the fields against the email before you create the order.
+            </Banner>
+          ) : null}
 
           {dupe ? (
             <Banner tone="warning" title={<>{f.client} already has an order on this address</>} action={<><Btn
@@ -183,7 +228,7 @@ function NewOrder() {
               preview={preview}
               pricing={pricing}
               server={server}
-              working={writing}
+              working={busy}
               live={live}
               liveState={liveState}
               liveError={liveError}
@@ -200,7 +245,7 @@ function NewOrder() {
             </span>
             <SaveState zone={TZ} className="contents" />
           </span>
-          <Btn submit busy={writing}>
+          <Btn submit busy={busy}>
             Create order
           </Btn>
         </ActionBar>

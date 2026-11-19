@@ -403,7 +403,7 @@ const admin = async () => {
   await page.getByRole('textbox', { name: 'Address' }).fill('12 Journey St, Johnstown')
   await page.getByRole('combobox', { name: 'County' }).click()
   await page.getByRole('option', { name: 'Cambria, PA', exact: true }).click()
-  await page.getByRole('textbox', { name: 'Buyer / borrower' }).fill('Jo Tester')
+  await page.getByRole('textbox', { name: 'Buyer or borrower' }).fill('Jo Tester')
   await create.click()
   await expect('a valid order saves and opens', async () => /^\/orders\/\d+-\d+$/.test(new URL(page.url()).pathname))
   const number = new URL(page.url()).pathname.split('/').pop()
