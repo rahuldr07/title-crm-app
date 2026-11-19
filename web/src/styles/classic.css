@@ -173,9 +173,9 @@
 .tf-list > * > :empty:is([data-look="classic"], [data-look="classic"] *) { display: none; }
 .tf-list b:is([data-look="classic"], [data-look="classic"] *) { display: block; font-weight: var(--weight-semibold); }
 .tf-list small:is([data-look="classic"], [data-look="classic"] *) { display: block; margin-top: 2px; font-size: var(--text-13); }
-.tf-list > :is(button, a):is([data-look="classic"], [data-look="classic"] *) { cursor: pointer; }
-.tf-list > :is(button, a):hover:is([data-look="classic"], [data-look="classic"] *) { background: var(--muted); }
-.tf-list > :is(button, a):focus-visible:is([data-look="classic"], [data-look="classic"] *) { outline: none; background: var(--muted); box-shadow: inset 0 0 0 2px var(--ring); }
+.tf-list > button:is([data-look="classic"], [data-look="classic"] *) { cursor: pointer; }
+.tf-list > button:hover:is([data-look="classic"], [data-look="classic"] *) { background: var(--muted); }
+.tf-list > button:focus-visible:is([data-look="classic"], [data-look="classic"] *) { outline: none; background: var(--muted); box-shadow: inset 0 0 0 2px var(--ring); }
 .tf-dialog > *:is([data-look="classic"], [data-look="classic"] *), .tf-dialog__body > *:is([data-look="classic"], [data-look="classic"] *) { min-width: 0; }
 @media (pointer: coarse), (max-width: 639px) {
   .tf-btn:is([data-look="classic"], [data-look="classic"] *), .tf-input:is([data-look="classic"], [data-look="classic"] *), .tf-input-group:is([data-look="classic"], [data-look="classic"] *), .tf-trigger:is([data-look="classic"], [data-look="classic"] *), .tf-tab:is([data-look="classic"], [data-look="classic"] *), .tf-nav-item:is([data-look="classic"], [data-look="classic"] *), .tf-menu__item:is([data-look="classic"], [data-look="classic"] *) { min-height: var(--touch-target); }
