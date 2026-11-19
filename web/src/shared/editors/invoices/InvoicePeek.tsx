@@ -13,6 +13,7 @@ import { InvoiceDue } from './InvoiceDue'
 import { InvoiceLines } from './InvoiceLines'
 import { List, ListItem } from '@/shared/ui/List'
 import { SectionHead } from '@/shared/ui/PageHead'
+import { useGo } from '@/shared/hooks/useGo'
 
 export function InvoicePeek({
   invoice,
@@ -28,6 +29,7 @@ export function InvoicePeek({
   onSend: (i: Invoice) => void
 }) {
   const i = invoice
+  const navigate = useGo()
   const payments = useInvoiceStore().payments.filter((p) => p.inv === i?.id)
   const last = payments.at(-1)
   const bal = i ? balance(i) : 0
@@ -44,6 +46,9 @@ export function InvoicePeek({
       actions={
         i ? (
           <>
+            <Btn variant="outline" onClick={() => navigate({ to: '/billing/$invoiceId', params: { invoiceId: i.id }, search: { m: i.m } })}>
+              Open the invoice
+            </Btn>
             <Btn variant={i.sent ? 'outline' : 'primary'} onClick={() => onSend(i)}>
               {i.sent ? 'Send again' : 'Send'}
             </Btn>

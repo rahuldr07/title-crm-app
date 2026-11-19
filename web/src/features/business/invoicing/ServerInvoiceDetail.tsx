@@ -1,125 +1,151 @@
-import type { ReactNode } from 'react'
-import { CopyButton } from '@/shared/ui/CopyButton'
+import { useSession } from '@/domain/auth/SessionProvider'
+import { usd } from '@/domain/clients/clients.map'
+import { invoiceRefusal, useInvoiceBook } from '@/domain/invoices/invoiceBook'
+import type { InvoiceStatus } from '@/domain/invoices/invoices.api'
+import { METHOD_LABEL, toCents } from '@/domain/invoices/invoices.map'
+import { useInvoiceDetail, useInvoiceWrites, useInvoiceWritesPending } from '@/domain/invoices/useInvoicesServer'
+import { useGo } from '@/shared/hooks/useGo'
+import { useRefusal } from '@/shared/hooks/useRefusal'
+import { AppError } from '@/shared/lib/errors'
+import { csvName, downloadCSV } from '@/shared/lib/csv'
+import type { ToastSpec } from '@/shared/lib/toastSpec'
+import type { FeedEntry } from '@/shared/ui/ActivityFeed'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Chip } from '@/shared/ui/Chip'
-import { KeyValues } from '@/shared/ui/DetailList'
-import { FormActions } from '@/shared/ui/Form'
-import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
+import { useConfirm } from '@/shared/ui/Confirm'
+import { Fault } from '@/shared/ui/Fault'
 import { Note } from '@/shared/ui/Layout'
-import { usd } from '@/domain/clients/clients.map'
-import { fmtUsDate } from '@/shared/lib/format'
-import { usDay } from '@/domain/people/staff.map'
-import { invoiceRefusal, useInvoiceBook } from '@/domain/invoices/invoiceBook'
-import { useInvoiceDetail } from '@/domain/invoices/useInvoicesServer'
-import { METHOD_LABEL, STATUS_LABEL, actionsFor } from '@/domain/invoices/invoices.map'
-import { blockedBy } from '@/shared/lib/buttonProps'
+import { NotFoundRecord } from '@/shared/ui/NotFoundRecord'
+import { PageHead } from '@/shared/ui/PageHead'
+import { useUi } from '@/shared/ui/UiProvider'
+import { Held } from './BillingSteps'
+import { plural, serverMonthLabel } from './billingSteps'
+import { InvoiceBody } from './InvoiceSheet'
+import { invoiceActions, invoiceNote, invoiceTrack, STATE_LABEL, type InvoiceState, type InvoiceWays } from './invoiceView'
+import { CreditForm, IssueForm, PayForm } from './ServerInvoiceForms'
+import { day } from './ServerInvoices'
 
-const day = (iso: string | null): string => (iso ? fmtUsDate(usDay(iso)) : '—')
+const stateOf = (status: InvoiceStatus, paid: string): InvoiceState =>
+  status === 'partly_paid' ? 'part' : status === 'overdue' ? (toCents(paid) > 0n ? 'part' : 'issued') : status
 
-export function InvoiceDetailModal({ id, onClose, onPay, onCredit, onIssue, onVoid }: { id: string; onClose: () => void; onPay: () => void; onCredit: () => void; onIssue: () => void; onVoid: () => void }) {
+const LABEL = { issue: 'Issue invoice', send: 'Send to client', pay: 'Record a payment' } as const
+
+export function ServerInvoicePage({ id }: { id: string }) {
   const q = useInvoiceDetail(id)
   const book = useInvoiceBook()
-  const manage = invoiceRefusal(book, 'manage', 'Changing this invoice')
-  const record = invoiceRefusal(book, 'record', 'Recording a payment')
-  if (q.isError) return <Banner tone="danger">The invoice could not be read from the server.</Banner>
+  const writes = useInvoiceWrites()
+  const pending = useInvoiceWritesPending()
+  const { tenant } = useSession()
+  const { openModal, closeModal, toast } = useUi()
+  const ask = useConfirm()
+  const navigate = useGo()
+  const [fault, refuse] = useRefusal()
+  if (q.isError) {
+    if (q.error instanceof AppError && q.error.status === 404) return <NotFoundRecord what="invoice" backTo="/billing" backLabel="Billing" />
+    return (
+      <>
+        <PageHead parent={{ to: '/billing', label: 'Billing' }} title="Invoice" />
+        <Banner tone="danger">The invoice could not be read from the server. Reload to try again.</Banner>
+      </>
+    )
+  }
   const i = q.data
-  if (!i) return <p className="text-foreground">Loading the invoice.</p>
-  const a = actionsFor(i)
-  const [label, kind] = STATUS_LABEL[i.status]
+  if (!i) return <Note top={12}>Loading the invoice from the server.</Note>
+  const manage = !invoiceRefusal(book, 'manage', 'Changing this invoice')
+  const ways: InvoiceWays = { issue: manage, send: false, pay: !invoiceRefusal(book, 'record', 'Recording a payment'), credit: manage, void: manage }
+  const state = stateOf(i.status, i.paid)
+  const { primary, more } = invoiceActions(state, ways)
+  const [label, kind] = i.status === 'overdue' ? (['Past due', 'd'] as const) : state === 'issued' ? (['Issued, waiting for payment', 'b'] as const) : STATE_LABEL[state]
+  const month = i.month ? serverMonthLabel(i.month) : 'one order'
+  const orders = plural(i.lines.filter((l) => l.order_id).length || i.lines.length, 'order')
+  const done = (spec: ToastSpec) => {
+    closeModal()
+    toast(spec)
+  }
+  const run = {
+    issue: () => openModal({ title: `Issue the draft for ${i.client_code}`, body: <IssueForm invoice={i} onCancel={closeModal} onDone={done} /> }),
+    send: () => undefined,
+    pay: () => openModal({ title: `Record a payment from ${i.client_code}`, body: <PayForm invoice={i} onCancel={closeModal} onDone={done} /> }),
+  }
+  const voidIt = () =>
+    ask({
+      intent: 'loss',
+      title: 'Void this draft?',
+      body: `Its ${orders} become unbilled again, ready for a new draft.`,
+      confirm: 'Void the draft',
+      cancel: 'Keep the draft',
+      reason: { label: 'Reason', placeholder: 'For example: drafted before the month closed' },
+      onConfirm: async (why) => {
+        const out = await writes.void(i.id, (why ?? '').trim())
+        if (refuse(out.error)) toast({ title: 'Draft voided', rec: i.client_code, text: 'Its orders are unbilled again.' })
+      },
+    })
+  const csv = () => {
+    const out = downloadCSV(csvName(i.number ?? `draft-${i.client_code}`), [['Description', 'Quantity', 'Unit', 'Amount'], ...i.lines.map((l) => [l.description, l.quantity, l.unit_amount, l.amount]), ['Total', '', '', i.total]])
+    toast({ title: out.name, rec: 'Export', text: plural(i.lines.length, 'line') })
+  }
+  const feed: FeedEntry[] = [
+    ...(i.voided_at ? [{ id: 'void', who: null, text: 'voided the draft', ...(i.void_note ? { quote: i.void_note } : {}), when: `${day(i.voided_at.slice(0, 10))} ET` }] : []),
+    ...i.credit_notes.map((c) => ({ id: c.id, who: null, text: `added credit note ${c.number} for ${usd(c.amount)}`, quote: c.reason_note, when: `${day(c.issued_on)} ET` })),
+    ...i.payments.map((p) => ({ id: p.id, who: null, text: `recorded a payment of ${usd(p.amount)} by ${METHOD_LABEL[p.method]}${p.reference ? ` · ${p.reference}` : ''}`, when: `${day(p.received_on)} ET` })),
+    ...(i.issued_on ? [{ id: 'issued', who: null, text: `issued it for ${usd(i.total)}`, when: `${day(i.issued_on)} ET` }] : []),
+  ]
+  const owed = toCents(i.outstanding) > 0n && toCents(i.outstanding) < toCents(i.total) && state !== 'draft' && state !== 'void'
+
   return (
     <>
-      <KeyValues
-        rows={[
-          ...(i.number ? ([['Invoice', <span className="inline-flex items-center gap-1 font-mono">{i.number}<CopyButton value={i.number} what="invoice number" /></span>]] as [string, ReactNode][]) : []),
-          ['Client', `${i.client_name} (${i.client_code})`],
-          ['Status', <Chip kind={kind}>{label}</Chip>],
-          ['Month', i.month ?? '—'],
-          ['Issued', day(i.issued_on)],
-          ['Due', day(i.due_on)],
-          ['Total', <span className="font-mono tabular-nums">{usd(i.total)}</span>],
-          ['Paid', <span className="font-mono tabular-nums">{usd(i.paid)}</span>],
-          ['Credited', <span className="font-mono tabular-nums">{usd(i.credited)}</span>],
-          ['Outstanding', <b className="font-mono tabular-nums">{usd(i.outstanding)}</b>],
-        ]}
+      <PageHead
+        parent={{ to: '/billing', label: 'Billing', ...(i.month ? { search: { m: i.month } } : {}) }}
+        title={state === 'draft' ? `Draft invoice for ${i.client_code}` : state === 'void' ? `Void draft for ${i.client_code}` : `Invoice ${i.number ?? ''}`}
+        sub={
+          <>
+            <Chip kind={kind}>{label}</Chip> {i.client_name} · {month} · {orders} · {usd(i.total)}
+          </>
+        }
+        actions={
+          primary ? (
+            <Held>
+              <Btn key={primary} busy={pending} onClick={run[primary]}>
+                {LABEL[primary]}
+              </Btn>
+            </Held>
+          ) : null
+        }
+        more={more.map((m) =>
+          m === 'credit'
+            ? { label: 'Credit note', onSelect: () => openModal({ title: `Credit note on ${i.number ?? 'this invoice'}`, body: <CreditForm invoice={i} onCancel={closeModal} onDone={done} /> }) }
+            : m === 'void'
+              ? { label: 'Void the draft', danger: true, onSelect: voidIt }
+              : m === 'csv'
+                ? { label: 'Download as CSV', onSelect: csv }
+                : { label: `Open ${i.client_name}`, onSelect: () => navigate({ to: '/clients/$clientCode', params: { clientCode: i.client_name } }) },
+        )}
       />
-      {i.void_note ? (
-        <Banner tone="danger" margin="12px 0 0">
-          Voided: {i.void_note}
-        </Banner>
-      ) : null}
-      <h3 className="mt-4 mb-1 text-sm">Lines</h3>
-      <MatrixTable label="Invoice lines" min={460}>
-        <thead>
-          <tr>
-            <Th>Description</Th>
-            <Th num>Qty</Th>
-            <Th num>Unit</Th>
-            <Th num>Amount</Th>
-          </tr>
-        </thead>
-        <tbody>
-          {i.lines.map((l) => (
-            <tr key={l.id}>
-              <td>{l.description}</td>
-              <td className="text-right font-mono tabular-nums">{l.quantity}</td>
-              <td className="text-right font-mono tabular-nums">{usd(l.unit_amount)}</td>
-              <td className="text-right font-mono tabular-nums">{usd(l.amount)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </MatrixTable>
-      {i.payments.length ? (
-        <>
-          <h3 className="mt-4 mb-1 text-sm">Payments</h3>
-          <ul className="m-0 list-none p-0 text-13">
-            {i.payments.map((p) => (
-              <li className="py-1" key={p.id}>
-                {day(p.received_on)} · <span className="font-mono tabular-nums">{usd(p.amount)}</span> · {METHOD_LABEL[p.method]}
-                {p.reference ? ` · ${p.reference}` : ''}
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : null}
-      {i.credit_notes.length ? (
-        <>
-          <h3 className="mt-4 mb-1 text-sm">Credit notes</h3>
-          <ul className="m-0 list-none p-0 text-13">
-            {i.credit_notes.map((c) => (
-              <li className="py-1" key={c.id}>
-                <span className="font-mono tabular-nums">{c.number}</span> · {day(c.issued_on)} · <span className="font-mono tabular-nums">{usd(c.amount)}</span> · {c.reason_note}
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : null}
-      {!a.issue && !a.pay ? <Note top={12}>Nothing more can be done to this invoice.</Note> : null}
-      <FormActions>
-        <Btn variant="outline" onClick={onClose}>
-          Close
-        </Btn>
-        {a.void ? (
-          <Btn variant="destructive" {...blockedBy(manage)} onClick={onVoid}>
-            Void draft
-          </Btn>
-        ) : null}
-        {a.issue ? (
-          <Btn {...blockedBy(manage)} onClick={onIssue}>
-            Issue
-          </Btn>
-        ) : null}
-        {a.credit ? (
-          <Btn variant="outline" {...blockedBy(manage)} onClick={onCredit}>
-            Credit note
-          </Btn>
-        ) : null}
-        {a.pay ? (
-          <Btn {...blockedBy(record)} onClick={onPay}>
-            Record payment
-          </Btn>
-        ) : null}
-      </FormActions>
+      <Fault text={fault} />
+      <InvoiceBody
+        state={state}
+        track={invoiceTrack(state, ways).map((s) => (s.state === 'now' && state === 'part' ? { ...s, meta: `${usd(i.paid)} in so far` } : s))}
+        note={invoiceNote(state, i.client_name, orders)}
+        sheet={{
+          company: tenant.name,
+          number: i.number,
+          billTo: i.client_name,
+          period: i.month ? `Orders sent in ${month}` : 'One order',
+          dates: i.issued_on ? `${day(i.issued_on)} · ${day(i.due_on)}` : 'Not issued · due by the client’s terms',
+          lines: i.lines.map((l) => ({ key: l.id, name: l.description, qty: l.quantity, unit: usd(l.unit_amount), amount: usd(l.amount) })),
+          total: usd(i.total),
+          shown: owed ? ['Still owed', usd(i.outstanding)] : ['Total', usd(i.total)],
+          terms: 'Once issued, only payments and credit notes change this invoice.',
+        }}
+        money={[
+          ['Amount', usd(i.total)],
+          ['Paid', usd(i.paid)],
+          ['Credited', usd(i.credited)],
+          ['Still owed', usd(state === 'draft' || state === 'void' ? '0.00' : i.outstanding)],
+        ]}
+        feed={feed}
+      />
     </>
   )
 }

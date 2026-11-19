@@ -36,6 +36,7 @@ function detail(parts: string[], ctx: TrailContext): Crumb[] {
   const under = parts.slice(0, -1).join('/')
   const person = ctx.name(id) ?? id
   if (under === 'orders' || under === 'clients') return [up(`/${under}`), { label: id }]
+  if (under === 'billing') return [up('/billing'), { label: id === 'draft' ? 'Draft' : /^INV-/.test(id) ? id : 'Invoice' }]
   if (under === 'clients/prospects') return [up('/clients'), { label: ctx.lead(id) ?? id }]
   if (under === 'me/pay/loans') {
     const owner = ctx.loan?.(id)

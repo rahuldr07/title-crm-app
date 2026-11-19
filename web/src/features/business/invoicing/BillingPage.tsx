@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useSearch } from '@tanstack/react-router'
-import { Btn } from '@/shared/ui/Button'
+import { Btn, LinkButton } from '@/shared/ui/Button'
 import { Chip } from '@/shared/ui/Chip'
 import { Select } from '@/shared/ui/Controls'
 import { PageHead } from '@/shared/ui/PageHead'
@@ -41,6 +41,8 @@ function Billing() {
     navigate({ to: '/billing', search: { ...(v === 'month' ? {} : { view: v }), ...(m === months[0] ? {} : { m }) }, replace: true })
   const openClient = (name: string, tab?: string) => navigate({ to: '/clients/$clientCode', params: { clientCode: name }, ...(tab ? { search: { tab } } : {}) })
   const actions = useInvoiceActions((name) => openClient(name))
+  const draft = (name: string) => navigate({ to: '/billing/$invoiceId', params: { invoiceId: 'draft' }, search: { client: name, m: month } })
+  const ref = (i: Invoice) => <LinkButton onClick={() => actions.open(i)}>{i.id}</LinkButton>
   const terms = (i: Invoice) => clients.find((c) => c.n === i.cl)?.terms ?? ''
   const d = seedMonth(clients, all, month)
 
@@ -54,7 +56,7 @@ function Billing() {
     title: i.cl,
     detail: (
       <>
-        {i.id} · {i.paid ? `${money(i.paid)} paid so far` : `sent, due ${fmtDate(dueOn(i, terms(i)))} ${TZ}`}
+        {ref(i)} · {i.paid ? `${money(i.paid)} paid so far` : `sent, due ${fmtDate(dueOn(i, terms(i)))} ${TZ}`}
         {i.st === 'overdue' ? <> · <Chip kind="d">Past due</Chip></> : null}
       </>
     ),
@@ -75,7 +77,7 @@ function Billing() {
         detail: `${plural(r.orders, 'order')} sent, not invoiced`,
         amount: money(r.amt),
         action: (
-          <Btn size="sm" variant="outline" aria-label={`Draft ${r.c.n}`} onClick={() => actions.newInvoice(r.c.n)}>
+          <Btn size="sm" variant="outline" aria-label={`Draft ${r.c.n}`} onClick={() => draft(r.c.n)}>
             Draft
           </Btn>
         ),
@@ -84,7 +86,11 @@ function Billing() {
     send: d.send.map((i) => ({
       key: i.id,
       title: i.cl,
-      detail: `${i.id} · due ${fmtDate(dueOn(i, terms(i)))} ${TZ}`,
+      detail: (
+        <>
+          {ref(i)} · due {fmtDate(dueOn(i, terms(i)))} {TZ}
+        </>
+      ),
       amount: money(i.amt),
       action: (
         <Btn size="sm" variant="outline" aria-label={`Send ${i.id}`} onClick={() => actions.send(i)}>
@@ -98,7 +104,7 @@ function Billing() {
       title: i.cl,
       detail: (
         <>
-          {i.id} · <Chip kind="d">{plural(late, 'day')} past due</Chip>
+          {ref(i)} · <Chip kind="d">{plural(late, 'day')} past due</Chip>
         </>
       ),
       amount: money(balance(i)),
@@ -166,7 +172,7 @@ function Billing() {
         ) : view === 'invoices' ? (
           <AllInvoices grid={grid} setGrid={setGrid} onClient={(name) => openClient(name)} />
         ) : view === 'unbilled' ? (
-          <ToBill all={all} clients={clients} onInvoice={actions.newInvoice} onClient={(name) => openClient(name)} />
+          <ToBill all={all} clients={clients} onInvoice={draft} onClient={(name) => openClient(name)} />
         ) : (
           <Ageing all={all} clients={clients} onClient={(name) => openClient(name, 'Statement')} />
         )}

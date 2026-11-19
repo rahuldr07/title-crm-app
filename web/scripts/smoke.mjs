@@ -19,7 +19,7 @@ const routes = ONLY ? ONLY.split(',') : [
   '/',
   '/payslips/pd',
   '/staff/pd', '/clients/MGR', '/leads/l1', '/leads/new', '/roles/lead', '/roles/new',
-  '/settings/appearance', '/billing?tab=Ageing', '/billing?view=invoices', '/billing?view=unbilled', '/billing?m=Jul+2026', '/me/profile', '/settings/notifications',
+  '/settings/appearance', '/billing?tab=Ageing', '/billing?view=invoices', '/billing?view=unbilled', '/billing?m=Jul+2026', '/billing/draft?client=CSS&m=Aug+2026', '/billing/INV-2026-0405', '/billing/nope', '/me/profile', '/settings/notifications',
   '/staff/nobody', '/clients/NOPE', '/leads/nope',
   '/me/time', '/me/time?part=leave', '/me/time?part=calendar', '/me/pay', '/me/pay?part=loans', '/me/pay/loans/L1',
   '/approvals', '/time', '/people', '/people/pd', '/people/nobody',

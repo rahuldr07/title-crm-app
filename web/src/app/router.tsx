@@ -110,6 +110,12 @@ const routeTree = rootRoute.addChildren([
   }),
   createRoute({
     getParentRoute: () => rootRoute,
+    path: '/billing/$invoiceId',
+    validateSearch: texts('client', 'm'),
+    component: page(() => import('@/features/business/invoicing/InvoicePage')),
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
     path: '/clients',
     validateSearch: texts('view', 'add', 'part'),
     component: page(() => import('@/features/business/clients/ClientsPage')),

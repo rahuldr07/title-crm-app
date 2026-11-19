@@ -8,7 +8,7 @@ import { blockedBy } from '@/shared/lib/buttonProps'
 import { csvName } from '@/shared/lib/csv'
 import { iso } from '@/shared/lib/format'
 import { Banner } from '@/shared/ui/Banner'
-import { Btn } from '@/shared/ui/Button'
+import { Btn, LinkButton } from '@/shared/ui/Button'
 import { Chip } from '@/shared/ui/Chip'
 import { Select } from '@/shared/ui/Controls'
 import { Fault } from '@/shared/ui/Fault'
@@ -23,8 +23,7 @@ import { invoiceName, toCents } from '@/domain/invoices/invoices.map'
 import type { WireInvoice } from '@/domain/invoices/invoices.api'
 import { BillingMonth, Held, type BillRow } from './BillingSteps'
 import { billingSteps, billingView, plural, serverAgeing, serverMonth, serverMonthLabel, serverMonths, VIEWS, type BillingView, type ServerReady } from './billingSteps'
-import { InvoiceDetailModal } from './ServerInvoiceDetail'
-import { CreditForm, DraftForm, IssueForm, PayForm, VoidForm } from './ServerInvoiceForms'
+import { DraftForm, PayForm } from './ServerInvoiceForms'
 import { day, ServerInvoiceList, ServerOwed, ServerUnbilled } from './ServerInvoices'
 
 const READS = { invoices: 'The invoices', unbilled: 'The unbilled orders', matrix: 'The client by month grid' } as const
@@ -57,15 +56,8 @@ export function ServerBilling() {
     closeModal()
     toast(spec)
   }
-  const open = (i: WireInvoice) =>
-    openModal({
-      title: invoiceName(i),
-      body: <InvoiceDetailModal id={i.id} onClose={closeModal} onPay={() => pay(i)} onCredit={() => credit(i)} onIssue={() => issue(i)} onVoid={() => voidIt(i)} />,
-    })
-  const issue = (i: WireInvoice) => openModal({ title: `Issue ${invoiceName(i)}`, body: <IssueForm invoice={i} onCancel={() => open(i)} onDone={done} /> })
-  const voidIt = (i: WireInvoice) => openModal({ title: `Void ${invoiceName(i)}`, body: <VoidForm invoice={i} onCancel={() => open(i)} onDone={done} /> })
+  const open = (i: WireInvoice) => navigate({ to: '/billing/$invoiceId', params: { invoiceId: i.id }, search: { m: i.month ?? month } })
   const pay = (i: WireInvoice) => openModal({ title: `Record a payment on ${invoiceName(i)}`, body: <PayForm invoice={i} onCancel={closeModal} onDone={done} /> })
-  const credit = (i: WireInvoice) => openModal({ title: `Credit note on ${invoiceName(i)}`, body: <CreditForm invoice={i} onCancel={() => open(i)} onDone={done} /> })
   const clients = useMemo(() => [...new Map([...invoices, ...unbilled].map((i) => [i.client_id, i.client_name])).entries()], [invoices, unbilled])
   const newDraft = () => openModal({ title: 'New invoice for one client', body: <DraftForm clients={clients} clientId={undefined} month={month} orderId={undefined} onCancel={closeModal} onDone={done} /> })
 
@@ -95,7 +87,7 @@ export function ServerBilling() {
     title: i.client_name,
     detail: (
       <>
-        {invoiceName(i)} · {toCents(i.paid) > 0n ? `${usd(i.paid)} paid so far` : `due ${day(i.due_on)} ET`}
+        <LinkButton onClick={() => open(i)}>{invoiceName(i)}</LinkButton> · {toCents(i.paid) > 0n ? `${usd(i.paid)} paid so far` : `due ${day(i.due_on)} ET`}
         {i.status === 'overdue' ? <> · <Chip kind="d">Past due</Chip></> : null}
       </>
     ),

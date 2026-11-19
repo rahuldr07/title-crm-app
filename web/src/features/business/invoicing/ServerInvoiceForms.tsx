@@ -83,30 +83,6 @@ export function IssueForm({ invoice, onCancel, onDone }: { invoice: WireInvoice;
   )
 }
 
-export function VoidForm({ invoice, onCancel, onDone }: { invoice: WireInvoice; onCancel: () => void; onDone: (toast: ToastSpec) => void }) {
-  const writes = useInvoiceWrites()
-  const busy = useInvoiceWritesPending()
-  const [note, setNote] = useState('')
-  const [fault, setFault] = useState<string | null>(null)
-  const submit = async () => {
-    if (!note.trim()) return setFault('A reason is required, so the register explains itself later.')
-    const out = await writes.void(invoice.id, note.trim())
-    if (out.error) return setFault(out.error)
-    onDone({ title: 'Draft voided', rec: invoiceName(invoice), text: 'Its orders are unbilled again.' })
-  }
-  return (
-    <form noValidate onSubmit={(e) => { e.preventDefault(); void submit() }}>
-      <Fault text={fault} />
-      <Fields>
-        <Field label="Reason" wide>
-          <Textarea field label="Reason" value={note} onChange={(e) => setNote(e.target.value)} />
-        </Field>
-      </Fields>
-      <Actions onCancel={onCancel} verb="Void draft" busy={busy} danger />
-    </form>
-  )
-}
-
 export function PayForm({ invoice, onCancel, onDone }: { invoice: WireInvoice; onCancel: () => void; onDone: (toast: ToastSpec) => void }) {
   const writes = useInvoiceWrites()
   const busy = useInvoiceWritesPending()

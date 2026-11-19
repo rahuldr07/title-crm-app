@@ -69,7 +69,7 @@ export const monthAfter = (label: string): string => {
 
 export const seedMonths = (all: readonly Invoice[]): string[] => [...new Set([monthLabel(now()), ...invoiceMonths(all).reverse()])]
 
-const billDay = (label: string): Date | null => {
+export const billDay = (label: string): Date | null => {
   const end = monthDay(label)
   return end && end > now() ? now() : end
 }
