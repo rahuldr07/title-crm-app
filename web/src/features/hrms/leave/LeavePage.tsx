@@ -173,8 +173,8 @@ function LeaveScreen() {
     .map((l) => ({ l, c: leaveCheck(l.who, l.type, l.days, l.from, l.to).cover }))
     .filter((x) => x.c && x.c.left < policy.minCover)
 
-  const balances = (strip: boolean) => (
-    <Kpis strip={strip}>
+  const balances = () => (
+    <Kpis>
       {types.filter(hasQuota).map((t) => {
         const b = balance[t.k]
         if (!b) return null
@@ -249,7 +249,7 @@ function LeaveScreen() {
       {mine ? null : (
         <>
           <SectionHead>Your own balance</SectionHead>
-          {balances(false)}
+          {balances()}
         </>
       )}
       {can('people') ? null : <LeaveTypesCard />}
@@ -282,7 +282,7 @@ function LeaveScreen() {
             <Btn onClick={apply}>Apply for leave</Btn>
           </>
         }
-        figures={mine ? balances(true) : undefined}
+        figures={mine ? balances() : undefined}
       />
       {requestsView}
     </>

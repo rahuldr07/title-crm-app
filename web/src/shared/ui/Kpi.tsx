@@ -42,7 +42,7 @@ export type KpiIcon = keyof typeof ICONS
 
 const drawn = (icon: string) => (icon in ICONS ? <Glyph>{ICONS[icon as KpiIcon]}</Glyph> : icon)
 
-export function Kpis({ children, style, label }: { children: ReactNode; style?: CSSProperties; strip?: boolean; label?: string }) {
+export function Kpis({ children, style, label }: { children: ReactNode; style?: CSSProperties; label?: string }) {
   return (
     <div className="tf-kpis" style={style} {...(label ? { role: 'group', 'aria-label': label } : {})}>
       {children}

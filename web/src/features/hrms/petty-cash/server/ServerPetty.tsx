@@ -155,7 +155,7 @@ export function ServerPetty() {
           </>
         }
         figures={
-          <Kpis strip>
+          <Kpis>
             <Kpi title="In the box now" value={inr2(num(box.balance))} detail={`float ${inr2(num(box.float_amount))}`} />
             <Kpi title="Spent this month" value={inr2(spent)} detail="paid out of the box" />
             <Kpi title="Last counted" value={box.last_counted_on ? `${fmtDate(dayDate(box.last_counted_on))} IST` : 'Never'} detail={box.count_due ? 'a count is due' : `every ${box.count_every_days} days`} />

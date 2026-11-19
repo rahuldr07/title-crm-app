@@ -103,7 +103,7 @@ export function Doing() {
   return (
     <>
       <div className="mb-5">
-        <Kpis strip>
+        <Kpis>
           <Kpi
             title="Your score"
             icon="star"

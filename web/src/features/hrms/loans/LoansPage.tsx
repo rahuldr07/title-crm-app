@@ -132,7 +132,7 @@ function Loans() {
         }
         figures={
           canAll ? (
-            <Kpis strip>
+            <Kpis>
               <Kpi title="Outstanding" value={inr(outstandingTotal)} detail={`${openCount} open`} />
               <Kpi title="Active" value={activeCount} detail="being repaid" />
               <Kpi

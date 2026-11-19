@@ -170,7 +170,7 @@ function PettyCash() {
           </>
         }
         figures={
-          <Kpis strip>
+          <Kpis>
             <Kpi
               title="In the box now"
               value={inr(glance.inBox)}
