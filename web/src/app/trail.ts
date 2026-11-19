@@ -27,7 +27,6 @@ const FIXED: Record<string, Crumb[]> = {
   '/commitment': [{ label: 'Commitment report' }],
   '/orders/new': [up('/orders'), { label: 'New order' }],
   '/orders/inbox': [up('/orders'), { label: 'Inbox' }],
-  '/leads/new': [up('/clients', 'prospects'), { label: 'New lead' }],
 }
 
 const GATES: Record<string, string> = { '/orders/inbox': 'intake', roles: 'company' }
@@ -37,7 +36,7 @@ function detail(parts: string[], ctx: TrailContext): Crumb[] {
   const under = parts.slice(0, -1).join('/')
   const person = ctx.name(id) ?? id
   if (under === 'orders' || under === 'clients') return [up(`/${under}`), { label: id }]
-  if (under === 'clients/prospects') return [up('/clients', 'prospects'), { label: ctx.lead(id) ?? id }]
+  if (under === 'clients/prospects') return [up('/clients'), { label: ctx.lead(id) ?? id }]
   if (under === 'me/pay/loans') {
     const owner = ctx.loan?.(id)
     return [owner && !ctx.mine(owner) ? { ...up('/me/pay', 'loans'), label: 'All loans' } : up('/me/pay'), { label: id }]

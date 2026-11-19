@@ -103,7 +103,8 @@ check('report billed rose by the invoice', money(rep1, 'Billed') !== money(rep0,
 check('report has ageing', /Ageing of what is owed/.test(rep1) && /Over 90 days/.test(rep1))
 
 await go('/clients'); await sleep(400); await shot('clients')
-await page.getByRole('main').getByRole('button', { name: /Add client/ }).first().click()
+await page.getByRole('main').getByRole('button', { name: 'Actions for Clients' }).click()
+await page.getByRole('menuitem', { name: 'Add a client directly' }).click()
 const nc = page.getByRole('dialog')
 await nc.getByRole('textbox', { name: 'Client name' }).fill('Ridgeline Title')
 await nc.getByRole('textbox', { name: 'Client code' }).fill('RDG')

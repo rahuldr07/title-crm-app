@@ -101,7 +101,6 @@ const routeTree = rootRoute.addChildren([
     component: page(() => import('@/features/production/commitment/CommitmentReportPage'), 'classic'),
   }),
 
-  screen('/leads/new', () => import('@/features/business/clients/NewLeadPage')),
   screen('/clients/prospects/$leadId', () => import('@/features/business/clients/detail/LeadDetailPage')),
   createRoute({
     getParentRoute: () => rootRoute,
@@ -109,7 +108,12 @@ const routeTree = rootRoute.addChildren([
     validateSearch: texts('m', 'view', 'tab'),
     component: page(() => import('@/features/business/invoicing/BillingPage')),
   }),
-  host('/clients', 'part', 'view'),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/clients',
+    validateSearch: texts('view', 'add', 'part'),
+    component: page(() => import('@/features/business/clients/ClientsPage')),
+  }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/clients/$clientCode',

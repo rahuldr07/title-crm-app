@@ -91,7 +91,8 @@ const acts = {
     await page.getByRole('dialog').waitFor()
   },
   addClient: async (page) => {
-    await page.getByRole('button', { name: /Add client/ }).first().click()
+    await page.getByRole('button', { name: 'Actions for Clients' }).click()
+    await page.getByRole('menuitem', { name: 'Add a client directly' }).click()
     await page.getByRole('dialog').waitFor()
   },
   addDept: async (page) => {
@@ -318,7 +319,7 @@ const all = process.env.SHOTS_GALLERY ? gallery : [
   ['loans-staff', '/me/pay?part=loans', 1440, false, STAFF],
   ['lead', '/leads/l1', 1440, false],
   ['lead-dark', '/leads/l1', 1440, true],
-  ['lead-new', '/leads/new', 1440, false],
+  ['lead-new', '/clients?add=prospect', 1440, false],
   ['dash-phone', '/dash', 420, false],
   ['lead-phone', '/leads/l1', 420, false],
   ['mywork', '/mywork', 1440, false, STAFF],

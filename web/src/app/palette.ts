@@ -31,7 +31,7 @@ interface Go {
 
 const GOES: Record<string, Go> = {
   'act:order': { to: '/orders/new' },
-  'act:lead': { to: '/leads/new' },
+  'act:lead': { to: '/clients', search: { add: 'prospect' } },
   'act:staff': { to: '/people', search: { add: 'staff' } },
   'act:leave': { to: '/me/time', search: { apply: 'leave' } },
   'act:signout': { to: '/signin' },
@@ -82,7 +82,7 @@ const once = (pages: readonly PaletteItem[]): PaletteItem[] => pages.filter((p, 
 
 const actionsFor = (who: MenuWho): PaletteItem[] => [
   ...(who.has('all') ? [{ key: 'act:order', label: 'New order', hint: 'Orders' }] : []),
-  ...(who.has('pricing') ? [{ key: 'act:lead', label: 'Add lead', hint: 'Clients' }] : []),
+  ...(who.has('pricing') ? [{ key: 'act:lead', label: 'Add prospect', hint: 'Clients' }] : []),
   ...(who.has('people') ? [{ key: 'act:staff', label: 'Add staff', hint: 'People' }] : []),
   ...(partsFor('/me/time', who).length ? [{ key: 'act:leave', label: 'Apply for leave', hint: 'Leave' }] : []),
   { key: '/me/profile', label: 'My profile', hint: 'Account' },

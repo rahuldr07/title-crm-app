@@ -10,7 +10,7 @@ export interface Part {
   show: (who: MenuWho) => boolean
 }
 
-export type HostPath = '/clients' | '/payroll' | '/me/time' | '/me/pay'
+export type HostPath = '/payroll' | '/me/time' | '/me/pay'
 
 const always = () => true
 const part = (key: string, label: string, load: Load, show: Part['show'] = always): Part => ({ key, label, load, show })
@@ -18,13 +18,6 @@ const teamLeave = (w: MenuWho) => (w.server ? w.has('leave.request') : w.has('le
 const payroll = (w: MenuWho) => (w.server ? w.has('payroll.view') : w.has('pricing'))
 
 export const HOSTS: Readonly<Record<HostPath, { label: string; parts: readonly Part[] }>> = {
-  '/clients': {
-    label: 'Clients',
-    parts: [
-      part('list', 'Clients', () => import('@/features/business/clients/ClientsPage'), (w) => w.has('pricing')),
-      part('prospects', 'Prospects', () => import('@/features/business/clients/LeadsPage'), (w) => w.has('pricing') && (!w.server || w.has('leads.view'))),
-    ],
-  },
   '/payroll': {
     label: 'Payroll',
     parts: [

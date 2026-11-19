@@ -1,13 +1,12 @@
-import { PageHead } from '@/shared/ui/PageHead'
 import { RequireCap } from '@/shared/ui/RequireCap'
-import { ClientList } from '@/shared/editors/ClientList'
 import { CLIENT_CAPABILITY } from '@/domain/company/clients'
+import { useBook } from '@/domain/clients/clientBook'
+import { useLeadBook } from '@/domain/leads/leadBook'
+import { SeedClients } from './SeedClients'
+import { ServerClients } from './ServerClients'
 
 export default function ClientsPage() {
-  return (
-    <RequireCap cap={CLIENT_CAPABILITY}>
-      <PageHead band title="Clients" />
-      <ClientList />
-    </RequireCap>
-  )
+  const clients = useBook().server
+  const leads = useLeadBook().server
+  return <RequireCap cap={CLIENT_CAPABILITY}>{clients || leads ? <ServerClients /> : <SeedClients />}</RequireCap>
 }
