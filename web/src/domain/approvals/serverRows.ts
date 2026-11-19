@@ -28,6 +28,12 @@ const said = (text: string | null) => (text?.trim() ? { note: text.trim() } : {}
 
 const sent = (o: Promise<{ error: string | null }>) => o.then((x) => x.error)
 
+export const unpaidPayslip = (starts: string, ends: string): string => {
+  const a = monthLabel(dayDate(starts))
+  const b = monthLabel(dayDate(ends))
+  return a === b ? `the ${a} payslip` : `the ${a} or ${b} payslip`
+}
+
 const refused = (d: 'approved' | 'declined') => (d === 'approved' ? 'approved' : 'refused')
 
 export function serverRows({ leave, attendance, loans }: Books, writes: Writes, mineId: string | undefined, pricing: boolean): Approvals {
@@ -46,7 +52,7 @@ export function serverRows({ leave, attendance, loans }: Books, writes: Writes, 
           who: r.full_name,
           label: r.type_name,
           fact: `${spanText(r)} · ${plural(r.days, 'day')}`,
-          facts: [...fact('Cover', r.cover_reason), ...fact('Unpaid', unpaid > 0 && `${plural(r.unpaid_days ?? '0', 'day')} unpaid, on the ${monthLabel(dayDate(r.ends_on))} payslip`)],
+          facts: [...fact('Cover', r.cover_reason), ...fact('Unpaid', unpaid > 0 && `${plural(r.unpaid_days ?? '0', 'day')} unpaid, on ${unpaidPayslip(r.starts_on, r.ends_on)}`)],
           ...said(r.reason),
           flags,
           clean: !flags.length,

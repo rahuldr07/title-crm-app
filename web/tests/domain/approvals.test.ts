@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { unpaidPayslip } from '@/domain/approvals/serverRows'
 import { seedRows } from '@/domain/approvals/seedRows'
 import { currentLedger } from '@/domain/attendance/timeclock'
 import { can } from '@/domain/auth/permissions'
@@ -42,6 +43,11 @@ describe('the Approvals inbox', () => {
     expect(row.facts).toContainEqual(['Unpaid', '2 days unpaid, on the Aug 2026 payslip'])
     expect(row.flags).toContain('2 days unpaid')
     expect(row.clean).toBe(false)
+  })
+
+  it('names both payslips when unpaid leave crosses a month', () => {
+    expect(unpaidPayslip('2026-07-28', '2026-07-30')).toBe('the Jul 2026 payslip')
+    expect(unpaidPayslip('2026-07-28', '2026-08-04')).toBe('the Jul 2026 or Aug 2026 payslip')
   })
 
   it('names the payslip a loan’s first instalment comes off', () => {
