@@ -16,7 +16,7 @@ export function DropdownMenuContent({ className, ...props }: ComponentProps<type
         data-look={look}
         sideOffset={6}
         align="end"
-        className={cn('tf-menu z-50', className)}
+        className={cn('tf-menu z-70', className)}
         {...props}
       />
     </Menu.Portal>
@@ -41,7 +41,7 @@ const item = 'tf-menu__item'
 
 function Tick() {
   return (
-    <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden className="size-2.5">
+    <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
       <path d="m2 5 2 2 4-5" />
     </svg>
   )

@@ -5,7 +5,7 @@ export interface ToastSpec {
   title: string
   rec?: string
   text?: string
-  action?: { label: string; on: () => void; undo?: boolean; quiet?: boolean }
+  action?: { label: string; on: () => void; undo?: boolean }
   link?: { label: string; on: () => void }
   progress?: number
 }

@@ -11,7 +11,7 @@ export function Toasts() {
       <Btn variant="outline" size="sm" onClick={() => toast('Saved the gallery.')}>
         Short toast
       </Btn>
-      <Btn variant="outline" size="sm" onClick={() => toast({ title: 'Payment recorded', rec: 'INV-2026-0405', text: 'Applied in full.', action: { label: 'View', quiet: true, on: noop } })}>
+      <Btn variant="outline" size="sm" onClick={() => toast({ title: 'Payment recorded', rec: 'INV-2026-0405', text: 'Applied in full.', action: { label: 'View', on: noop } })}>
         Record a payment
       </Btn>
       <Btn variant="outline" size="sm" onClick={() => toast({ title: 'Moved to Typing', rec: '4192033-2', text: 'Sneha N has it next.', action: { label: 'Undo', undo: true, on: noop } })}>

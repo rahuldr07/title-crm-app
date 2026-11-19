@@ -36,7 +36,7 @@ export function useInvoiceActions(onClient: (name: string) => void) {
           <PaymentForm
             invoice={i}
             onCancel={closeModal}
-            onDone={(spec) => done(view ? { ...spec, action: { label: 'View', quiet: true, on: view } } : spec)}
+            onDone={(spec) => done(view ? { ...spec, action: { label: 'View', on: view } } : spec)}
           />
         ),
       }),

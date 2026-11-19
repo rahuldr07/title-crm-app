@@ -74,7 +74,7 @@ export function RunPanel({ month, run, setTab }: { month: string; run: WireRun; 
       ],
       confirm: `Approve ${monthName(month)} payroll`,
       cancel: 'Not yet',
-      onConfirm: () => act(() => writes.approve(run.id, `Approve ${monthName(month)} payroll`), { title: 'Payroll approved', rec: monthName(month), text: `${run.payslip_count} payslips are made. Publish them when the run looks right.`, action: { label: 'View', quiet: true, on: () => setTab('Register') } }),
+      onConfirm: () => act(() => writes.approve(run.id, `Approve ${monthName(month)} payroll`), { title: 'Payroll approved', rec: monthName(month), text: `${run.payslip_count} payslips are made. Publish them when the run looks right.`, action: { label: 'View', on: () => setTab('Register') } }),
     })
   }
 
