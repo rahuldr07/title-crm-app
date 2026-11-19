@@ -20,10 +20,12 @@ is live.
 - Front end: the foundations and component rebuild are done; generated API types and the move of
   the remaining screens onto the backend (D1–D5) are not started. Per-task status: `TASKS.md`.
 - Front end, UI redesign (branch `ui-redesign`): steps 1 (the foundations), 2 (the kit and
-  shared components) and 3 (the shell and navigation) are done; step 4 (the staff and QC screens,
-  `plans/ui-redesign-4-staff.md`) is under way, with its tasks 1 and 2 (the shared next-step reader,
-  My work) landed. Spec `docs/superpowers/specs/2026-11-18-ui-redesign-design.md`, plans
-  `plans/ui-redesign-{1-foundations,2-kit,3-shell,4-staff}.md`.
+  shared components), 3 (the shell and navigation) and 4 (the staff and QC screens,
+  `plans/ui-redesign-4-staff.md`) are done, except step 4's `knip` sweep, which moves to the final
+  phase because other steps' unfinished files would show as orphans. Steps 5 (the lead screens,
+  `plans/ui-redesign-5-lead.md`) and 6 (business and settings, `plans/ui-redesign-6-business.md`)
+  are in progress. Spec `docs/superpowers/specs/2026-11-18-ui-redesign-design.md`, plans
+  `plans/ui-redesign-{1-foundations,2-kit,3-shell,4-staff,5-lead,6-business}.md`.
 - Initial JS is at 250.8 of 260 KB on 19 Nov (from 260.1: the select, the tab strip, the order
   mapping and the security helpers left the first load). CSS was 47 B under 40 KB after redesign step 3 (39.7 KB after
   step 2, 32.2 after step 1, 28.4 before it). The CSS cap was raised from 40 to 48 KB on 19 Nov
@@ -33,6 +35,35 @@ is live.
   first lever if it must shrink is `classic.css`, the report's frozen copy of the kit (about 7 KB).
 
 ## Recent work (local commits, not pushed)
+
+- 19 Nov (ui-redesign): redesign step 4, the staff and QC screens (plan
+  `plans/ui-redesign-4-staff.md`, commits from aaa5ace on). Built on both data paths unless noted: the shared next-step reader (Task 1);
+  My work with its card, "For you" and a one-line punch (2), and How I'm doing as a tab inside it
+  (3); Orders with 54 px rows and one fact per cell (4); the order inbox as a view of Orders (5);
+  the order page on `ActivityFeed` and `Composer` (6); New order in three sections (7); Counties
+  as one page with the link check in its head (8); My time with one Ask for… and one list of
+  requests (9, 10 for the server); My pay from payslips, claims and loans (11). Presses are held
+  off what a closed dialog or peek uncovered (400 ms, `pressHold.ts`) and off a card's second
+  press (700 ms); `web/CLAUDE.md` has the rules (Gates, "One fact per cell", the kit's Press
+  holds, "Addresses and the menu", section 7). Rulings made along the way are in
+  `.superpowers/sdd/ui-redesign-4-staff/progress.md`. Not run, by the owner's rule (18 Nov): the
+  scripts and every server path of these screens (My work, My time, My pay, the inbox, New order);
+  the carries for the final test phase are in the same file.
+  Open points the owner should see (the plan's Ledger has all of them):
+  - Ledger 3: My work has no full punch clock, only a one-line punch after the card; the clock's
+    home is My time. One more tap at the start of a shift for one home of the punch.
+  - Ledger 7: Ask for… reuses today's forms. The mockup's richer fields (an advance over 1 to 3
+    payslips, claim kind and paid-on, overtime per shift) would be new rules and are left out.
+  - Ledger 8: a server staff account can no longer read the Leave policy; balances and the apply
+    form's preview carry the rules that touch the person, and the policy is in Settings › Time
+    and leave.
+  - Ledger 9: staff "I found the right link" is not built, because no write exists for it.
+  - A "nice to have" link type still counts as missing on Counties, as before; say if it should
+    not (this inflates the missing counts).
+  - The seed has no overtime month cap. This and the link-type question above are not yet in
+    `docs/open-decisions.md`.
+  Placeholders left: the "Team leave", "Leave calendar" and "All loans" parts stay for deciders
+  until step 5 rebuilds Approvals; `/clients` and `/payroll` stay hosts until step 6.
 
 - 19 Nov (ui-redesign): redesign step 3, the shell and navigation (plan
   `plans/ui-redesign-3-shell.md`, commits 27b4bbb..05d8c80 plus this record). One rule,
