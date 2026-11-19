@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { ASSIGN_STAGES } from '@/data/org'
 import { useStageName } from '@/domain/company/naming'
 import { targetState } from '@/domain/orders/dayLoad'
@@ -11,7 +12,10 @@ import { Btn } from '@/shared/ui/Button'
 import { Chip } from '@/shared/ui/Chip'
 import { DataTable } from '@/shared/ui/DataTable'
 import { Glyph } from '@/shared/ui/IntentIcon'
-import { Timeline } from '@/shared/ui/DetailList'
+import { KeyValues, Timeline } from '@/shared/ui/DetailList'
+import { Paper, PaperHead } from '@/shared/ui/Paper'
+import { SettingsLayout, SettingsSection, type SettingsGroup } from '@/shared/ui/SettingsLayout'
+import { Steps, type Step, type StepState } from '@/shared/ui/Steps'
 import { Track, type TrackState } from '@/shared/ui/Track'
 import { Col, Row, Section } from './Frame'
 
@@ -126,6 +130,44 @@ export function Progress() {
           ]}
         />
       ) : null}
+    </Section>
+  )
+}
+
+const STEPS = [
+  { id: 'count', title: 'Count the work', text: 'Every order delivered in October is counted.', act: 'Count' },
+  { id: 'review', title: 'Review the drafts', text: 'Each client has one draft. Open one to see every line before it is issued.', act: 'Mark reviewed', keep: true, body: <Btn size="sm" variant="outline">Open a draft</Btn> },
+  { id: 'issue', title: 'Issue the invoices', tag: '3 to do', text: 'An invoice gets its number when it is issued. After that a change is a credit note.', act: 'Issue all 3', body: <Chip kind="r">Meridian Lending has no billing address</Chip> },
+  { id: 'send', title: 'Send to the clients', text: 'Nothing to send until an invoice is issued.', act: 'Send', body: 'Shown only while this step is now.' },
+]
+
+const stepState = (i: number, at: number): StepState => (i < at ? 'done' : i === at ? 'now' : 'todo')
+
+const SETTINGS: readonly SettingsGroup[] = [
+  { label: 'Company', items: [{ id: 'profile', label: 'Company profile' }, { id: 'hours', label: 'Working hours and holidays' }] },
+  { label: 'People', items: [{ id: 'roles', label: 'Roles and what each may do' }, { id: 'leave', label: 'Leave policy and kinds' }] },
+]
+
+export function Pages() {
+  const [current, setCurrent] = useState('leave')
+  const [at, setAt] = useState(2)
+  const steps: Step[] = STEPS.map(({ act, ...s }, i) => ({ ...s, state: stepState(i, at), action: <Btn size="sm" onClick={() => setAt(i + 1)}>{act}</Btn>, undo: <Btn size="sm" variant="ghost" onClick={() => setAt(i)}>Undo</Btn> }))
+  const label = SETTINGS.flatMap((g) => g.items).find((it) => it.id === current)?.label ?? ''
+  return (
+    <Section id="pages" n="16" title="Checklist, settings and paper" intro="The monthly checklist, the one Settings page and the printed document.">
+      <Steps label="Billing for October" steps={steps} />
+      <SettingsLayout groups={SETTINGS} current={current} onPick={setCurrent}>
+        <SettingsSection title={label} sub="The limits a request is checked against." actions={<Btn size="sm" variant="outline">Add a kind</Btn>}>
+          <KeyValues rows={[['Notice normally expected', '3 days'], ['Longest single request', '10 days']]} />
+        </SettingsSection>
+      </SettingsLayout>
+      <Paper mark="DRAFT">
+        <PaperHead aside={<b className="text-page">₹21,552</b>}>
+          <b>Keystone Abstract</b>
+          <p>Payslip for October 2026 · not approved yet</p>
+        </PaperHead>
+        <KeyValues rows={[['Name', 'Sathya Moorthy'], ['Department', 'Search'], ['Working days', '22']]} />
+      </Paper>
     </Section>
   )
 }

@@ -8,7 +8,7 @@ import { Buttons, Colour, Shape, TypeScale } from './sheet/Foundations'
 import { Dropdowns, Filters, Lists, Tables } from './sheet/Lists'
 import { OrderLists } from './sheet/OrderLists'
 import { OrderParts } from './sheet/OrderParts'
-import { People, Progress, States } from './sheet/Showcase'
+import { Pages, People, Progress, States } from './sheet/Showcase'
 import { Bands, Kpis7, Messages, StatusTime } from './sheet/Status'
 
 const TOC = [
@@ -29,6 +29,7 @@ const TOC = [
   ['toasts', 'Toasts'],
   ['people', 'People'],
   ['progress', 'Progress'],
+  ['pages', 'Checklist & paper'],
   ['states', 'Empty & loading'],
   ['order', 'Order page'],
   ['orderlists', 'Orders list'],
@@ -84,6 +85,7 @@ export default function Gallery() {
       <ToastsSection />
       <People />
       <Progress />
+      <Pages />
       <States />
       <OrderParts />
       <OrderLists />
