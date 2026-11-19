@@ -125,7 +125,7 @@ const routeTree = rootRoute.addChildren([
   }),
   host('/payroll', 'part', 'tab', 'm', 'p'),
   host('/me/time', 'part', 'tab', 'pill', 'apply', 'd'),
-  host('/me/pay', 'part', 'pill'),
+  host('/me/pay', 'part', 'pill', 'ask'),
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/payslips/$personId',
@@ -140,7 +140,6 @@ const routeTree = rootRoute.addChildren([
     component: page(() => import('@/features/hrms/recruitment/RecruitmentPage')),
   }),
   screen('/petty', () => import('@/features/hrms/petty-cash/PettyCashPage')),
-  screen('/loans/new', () => import('@/features/hrms/loans/NewLoanPage')),
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/me/pay/loans/$loanId',

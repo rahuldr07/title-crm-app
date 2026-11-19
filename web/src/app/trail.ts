@@ -27,7 +27,6 @@ const FIXED: Record<string, Crumb[]> = {
   '/orders/new': [up('/orders'), { label: 'New order' }],
   '/orders/inbox': [up('/orders'), { label: 'Inbox' }],
   '/leads/new': [up('/clients', 'prospects'), { label: 'New lead' }],
-  '/loans/new': [up('/me/pay', 'loans'), { label: 'New request' }],
 }
 
 const GATES: Record<string, string> = { '/orders/inbox': 'intake', roles: 'company' }

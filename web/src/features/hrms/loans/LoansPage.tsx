@@ -122,7 +122,7 @@ function Loans() {
                 ↓ Export CSV
               </Btn>
             ) : null}
-            <Btn onClick={() => go({ to: '/loans/new' })}>+ New request</Btn>
+            <Btn onClick={() => go({ to: '/me/pay', search: { ask: 'loan' } })}>+ New request</Btn>
           </>
         }
         figures={

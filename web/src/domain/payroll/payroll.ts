@@ -20,7 +20,7 @@ const monthOf = (mmddyyyy: string) => {
   return monthLabel(new Date(y, m - 1, 1))
 }
 
-const otMinsFor = (id: string, mn: string, list: Overtime[] = currentOvertime()) =>
+export const otMinsFor = (id: string, mn: string, list: Overtime[] = currentOvertime()) =>
   list.filter((o) => o.who === id && o.st === 'approved' && monthOf(o.d) === mn).reduce((a, o) => a + o.mins, 0)
 
 function otPay(p: Person, mn: string, cfg: PayConfig, list: Overtime[], working: number): number {

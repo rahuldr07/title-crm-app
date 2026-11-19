@@ -15,7 +15,7 @@ import { words } from '@/domain/payroll/amountInWords'
 import { fyOfPayMonth } from '@/domain/payroll/fiscalYear'
 import { inr, inr2 } from '@/domain/company/money'
 import { roleName } from '@/domain/auth/permissions'
-import { usePayslipDownloads } from '@/features/hrms/payslips/usePayslipDownloads'
+import { usePayslipDownloads } from '@/shared/hooks/usePayslipDownloads'
 import { fmtUsDate, ordinal } from '@/shared/lib/format'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { DraftMark, Money, NetPay, Reasons, SPLIT, Total } from './PayslipParts'
@@ -53,7 +53,7 @@ function SeedPayslipDetail() {
           parent={
             can('pricing')
               ? { to: '/payroll', search: { part: 'payslips' }, label: 'Payslips' }
-              : { to: '/me/pay', label: 'My payslips' }
+              : { to: '/me/pay', label: 'My pay' }
           }
           title="No such person"
         />
@@ -98,7 +98,7 @@ function SeedPayslipDetail() {
   if (mine && !run.published) {
     return (
       <>
-        <PageHead parent={{ to: '/me/pay', label: 'My payslips' }} title={`${month} is not out yet`} />
+        <PageHead parent={{ to: '/me/pay', label: 'My pay' }} title={`${month} is not out yet`} />
         <Card padded className="max-w-140">
           <Note size="body" margin={0}>
             {month} payroll is <b>{runStateOf(run.state)[0].toLowerCase()}</b>. Its payslip appears here once payroll is approved and published.
@@ -155,7 +155,7 @@ function SeedPayslipDetail() {
   return (
     <>
       <PageHead
-        parent={mine ? { to: '/me/pay', label: 'My payslips' } : { to: '/payroll', search: { part: 'payslips' }, label: 'Payslips' }}
+        parent={mine ? { to: '/me/pay', label: 'My pay' } : { to: '/payroll', search: { part: 'payslips' }, label: 'Payslips' }}
         title={run.published ? 'Payslip' : 'Payslip (draft)'}
         sub={`${person.n} · ${month}`}
         actions={

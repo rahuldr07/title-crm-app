@@ -23,7 +23,7 @@ import { loadPayslip, useRunDetails } from '@/domain/payroll/usePayrollServer'
 import type { WireRun, WireSlipSummary } from '@/domain/payroll/payroll.api'
 import { fmtDate } from '@/shared/lib/format'
 import { dayDate, istDay } from '@/shared/lib/ist'
-import { savePayslip } from './downloads'
+import { savePayslip } from '@/shared/hooks/payslipFile'
 import { FilterBar } from '@/shared/ui/FilterBar'
 
 const TABS = ['This month', 'One person'] as const

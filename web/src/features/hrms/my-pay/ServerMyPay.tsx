@@ -1,0 +1,156 @@
+import { useSession } from '@/domain/auth/SessionProvider'
+import { inr2 } from '@/domain/company/money'
+import type { WireLoan } from '@/domain/loans/loans.api'
+import { money } from '@/domain/loans/loans.map'
+import { loanRefusal, useLoansBook } from '@/domain/loans/loansBook'
+import { useLoanDetail } from '@/domain/loans/useLoansServer'
+import { monthName, num, rupees } from '@/domain/payroll/payroll.map'
+import { usePayrollBook } from '@/domain/payroll/payrollBook'
+import { loadMyPayslip, useMyPayslip } from '@/domain/payroll/usePayrollServer'
+import { useGo } from '@/shared/hooks/useGo'
+import { savePayslip } from '@/shared/hooks/payslipFile'
+import { useRefusal } from '@/shared/hooks/useRefusal'
+import { Banner } from '@/shared/ui/Banner'
+import { Btn } from '@/shared/ui/Button'
+import { Card } from '@/shared/ui/Card'
+import { DataTable } from '@/shared/ui/DataTable'
+import { Fault } from '@/shared/ui/Fault'
+import { Note } from '@/shared/ui/Layout'
+import { PageHead, SectionHead } from '@/shared/ui/PageHead'
+import { useUi } from '@/shared/ui/UiProvider'
+import { ComingNext } from './ComingNext'
+import { LatestPay } from './LatestPay'
+import { LoanPanel, MyLoans, useAskLoan } from './MyLoans'
+import { comingNext, loanKind, nextMonthKey, wireLoanView } from './myPay'
+
+function ServerLoan({ loan }: { loan: WireLoan }) {
+  const detail = useLoanDetail(loan.id, true)
+  return <LoanPanel loan={wireLoanView(loan, detail.data?.schedule ?? [])} />
+}
+
+export function ServerMyPay() {
+  const go = useGo()
+  const book = usePayrollBook()
+  const loansBook = useLoansBook()
+  const { tenant } = useSession()
+  const { toast } = useUi()
+  const [fault, refuse] = useRefusal()
+  const ask = useAskLoan(true)
+  const list = book.mine
+  const newest = list[0]
+  const latest = useMyPayslip(newest?.payslip_id)
+  const open = (month: string) => go({ to: '/payslips/$personId', params: { personId: 'me' }, search: { m: month } })
+
+  const unread = book.unread.includes('mine')
+  const mineId = latest.data?.staff_member_id
+  const known = !loansBook.caps.view || mineId !== undefined
+  const mine = loansBook.caps.view ? loansBook.loans.filter((l) => l.staff_member_id === mineId) : loansBook.loans
+  const live = mine.filter((l) => l.status === 'requested' || l.status === 'active' || l.status === 'paused')
+  const refused = loanRefusal(loansBook, 'Asking for a loan', 'request', 'loans')
+  const ytd = latest.data?.year_to_date
+  const coming = comingNext({
+    month: '',
+    overtimeMins: 0,
+    claims: [],
+    instalments: mine.filter((l) => l.status === 'active').map((l) => ({ label: `${loanKind(l.kind)} instalment`, amount: Math.min(money(l.emi), money(l.outstanding)) })),
+    unpaidDays: 0,
+  })
+
+  return (
+    <>
+      <PageHead title="My pay" sub="Only you, Payroll and the admin see this page." more={[{ label: 'Ask for a loan', refused, onSelect: () => ask('loan') }]} />
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 min-[1080px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6">
+          {unread ? (
+            <Banner tone="danger" title="Your payslips could not be read from the server">
+              Reload to try again.
+            </Banner>
+          ) : !newest ? (
+            <Card padded>
+              <Note size="body" margin={0}>
+                Nothing is published yet. A payslip appears here once payroll for its month is approved and released, so you are not missing anything.
+              </Note>
+            </Card>
+          ) : (
+            <>
+              <LatestPay month={monthName(newest.month)} net={rupees(newest.net)} gross={rupees(newest.gross)} deductions={rupees(newest.deductions)} onOpen={() => open(newest.month)} />
+              <ComingNext month={monthName(nextMonthKey(newest.month))} rows={coming} show={inr2} />
+              <section aria-labelledby="my-payslips">
+                <SectionHead id="my-payslips">Payslips</SectionHead>
+                <Fault text={fault} />
+                <DataTable
+                  noun="payslips"
+                  min={560}
+                  mobile="cards"
+                  cols={[
+                    { l: 'Month', w: 150, f: 0, card: 'primary' },
+                    { l: 'Earned', w: 120, f: 0, num: true, card: 'hide' },
+                    { l: 'Taken off', w: 120, f: 0, num: true, card: 'secondary' },
+                    { l: 'Net pay', w: 120, f: 0, num: true, card: 'secondary' },
+                    { l: '', sort: false, pin: 'end' },
+                  ]}
+                  rows={list.map((s) => ({
+                    id: s.payslip_id,
+                    onClick: () => open(s.month),
+                    label: `Open the ${monthName(s.month)} payslip`,
+                    c: [
+                      { v: monthName(s.month), sort: s.month },
+                      { v: rupees(s.gross), mono: true, sort: num(s.gross) },
+                      { v: rupees(s.deductions), mono: true, sort: num(s.deductions) },
+                      { v: rupees(s.net), mono: true, sort: num(s.net) },
+                      {
+                        raw: (
+                          <Btn
+                            variant="outline"
+                            size="sm"
+                            aria-label={`Download the ${monthName(s.month)} payslip`}
+                            onClick={() => void savePayslip(toast, refuse, () => loadMyPayslip(s.payslip_id), tenant.name, monthName(s.month))}
+                          >
+                            Download
+                          </Btn>
+                        ),
+                      },
+                    ],
+                  }))}
+                  emptyText="Nothing published yet. A payslip appears here once payroll for its month is approved and released."
+                />
+                {ytd ? (
+                  <Note top={10}>
+                    This year: {rupees(ytd.net)} received, {rupees(ytd.deductions)} deducted, of which {rupees(ytd.tds)} tax.
+                  </Note>
+                ) : null}
+              </section>
+            </>
+          )}
+        </div>
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6">
+          {loansBook.noRecord ? (
+            <Banner tone="warning" title="Your account has no staff record">
+              Loans belong to a staff record. A company admin can link one under Company, Staff.
+            </Banner>
+          ) : null}
+          {loansBook.unread.includes('loans') ? (
+            <Banner tone="danger" title="Your loans could not be read from the server">
+              Reload to try again.
+            </Banner>
+          ) : (
+            <MyLoans
+              waiting={mine.filter((l) => l.status === 'requested').map((l) => ({ id: l.id, kind: loanKind(l.kind), fact: `${inr2(money(l.amount))} · ${inr2(money(l.emi))} a month` }))}
+              advance={
+                live.some((l) => l.kind === 'advance')
+                  ? null
+                  : { text: known ? 'You have no advance open. The form shows the most you can ask for.' : 'The form shows the most you can ask for.', refused: loanRefusal(loansBook, 'Asking for an advance', 'request', 'loans'), ask: () => ask('advance') }
+              }
+            >
+              {mine
+                .filter((l) => l.status === 'active' || l.status === 'paused')
+                .map((l) => (
+                  <ServerLoan key={l.id} loan={l} />
+                ))}
+            </MyLoans>
+          )}
+        </div>
+      </div>
+    </>
+  )
+}

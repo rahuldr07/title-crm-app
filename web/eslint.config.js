@@ -13,7 +13,7 @@ const FEATURES = [
   'production/dashboard', 'production/orders', 'production/assignment',
   'production/commitment', 'production/my-work',
   'business/leads', 'business/invoicing', 'business/clients',
-  'hrms/attendance', 'hrms/leave', 'hrms/payroll', 'hrms/payslips', 'hrms/recruitment', 'hrms/petty-cash', 'hrms/loans', 'hrms/approvals', 'hrms/my-time',
+  'hrms/attendance', 'hrms/leave', 'hrms/payroll', 'hrms/payslips', 'hrms/recruitment', 'hrms/petty-cash', 'hrms/loans', 'hrms/approvals', 'hrms/my-time', 'hrms/my-pay',
   'reference/counties',
   'insight/reports',
   'configure/company', 'configure/integrations', 'configure/onboarding',

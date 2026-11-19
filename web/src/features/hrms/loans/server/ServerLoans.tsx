@@ -127,7 +127,7 @@ export function ServerLoans() {
         title="Loans & advances"
         sub={`${waiting.length} waiting · ${inr2(openAmount)} outstanding`}
         actions={
-          <Btn onClick={() => go({ to: '/loans/new' })} {...blockedBy(refusal)}>
+          <Btn onClick={() => go({ to: '/me/pay', search: { ask: 'loan' } })} {...blockedBy(refusal)}>
             New request
           </Btn>
         }

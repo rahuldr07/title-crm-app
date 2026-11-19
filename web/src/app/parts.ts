@@ -43,8 +43,8 @@ export const HOSTS: Readonly<Record<HostPath, { label: string; parts: readonly P
   '/me/pay': {
     label: 'My pay',
     parts: [
-      part('payslips', 'Payslips', () => import('@/features/hrms/payslips/MyPayslipsPage'), (w) => !w.server || w.has('payslips.own')),
-      part('loans', 'Loans and advances', () => import('@/features/hrms/loans/LoansPage'), (w) => !w.server || w.has('loans.request')),
+      part('mine', 'My pay', () => import('@/features/hrms/my-pay/MyPayPage')),
+      part('loans', 'All loans', () => import('@/features/hrms/loans/LoansPage'), (w) => (w.server ? w.has('loans.view') || w.has('loans.approve') : w.has('pricing'))),
     ],
   },
 }

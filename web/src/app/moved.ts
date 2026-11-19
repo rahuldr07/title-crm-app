@@ -29,6 +29,7 @@ const RULES = {
   '/mypay': (): Target => ({ to: '/me/pay' }),
   '/myperf': (): Target => ({ to: '/mywork', search: { part: 'doing' } }),
   '/loans': into('/me/pay', 'loans'),
+  '/loans/new': (): Target => ({ to: '/me/pay', search: { ask: 'loan' } }),
   '/loans/$loanId': ({ search, params }: At): Target => ({ to: '/me/pay/loans/$loanId', params, search }),
   '/payslips': into('/payroll', 'payslips'),
   '/intake': (): Target => ({ to: '/orders/inbox' }),

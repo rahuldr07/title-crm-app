@@ -12,7 +12,7 @@ import { usePayrollBook } from '@/domain/payroll/payrollBook'
 import { dayFacts, monthName, rupees, warningsText, whyFigures } from '@/domain/payroll/payroll.map'
 import { useMyPayslip, useRunPayslip } from '@/domain/payroll/usePayrollServer'
 import type { WireLine } from '@/domain/payroll/payroll.api'
-import { downloadPayslip } from './downloads'
+import { downloadPayslip } from '@/shared/hooks/payslipFile'
 import { DraftMark, Money, NetPay, Reasons, SPLIT, Total } from '@/features/hrms/payslips/detail/PayslipParts'
 
 const Pay = ({ label, value, tone }: { label: string; value: string; tone?: 'warn' | 'ok' }) => <Money label={label} value={rupees(value)} tone={tone} />
@@ -41,7 +41,7 @@ export function ServerPayslipDetail() {
   const team = useRunPayslip(own ? undefined : run?.id, own ? undefined : personId)
   const self = useMyPayslip(own ? mine?.payslip_id : undefined)
   const q = own ? self : team
-  const parent = own ? { to: '/me/pay', label: 'My payslips' } : { to: '/payroll', label: 'Payroll' }
+  const parent = own ? { to: '/me/pay', label: 'My pay' } : { to: '/payroll', label: 'Payroll' }
 
   if (q.isError) {
     return (
