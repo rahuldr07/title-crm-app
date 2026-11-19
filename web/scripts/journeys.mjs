@@ -128,6 +128,10 @@ const staff = async () => {
     (await says(page, /my requests[^]*your month/)()) && (await page.getByRole('main').getByRole('radiogroup', { name: 'Section' }).count()) === 0,
   )
 
+  await open(page, '/me/time?part=stats')
+  await expect('Stats shows their own month: tiles, hours, every day so far and work output', says(page, /days present[^]*days at home[^]*hours[^]*day by day[^]*work output/))
+  await expect('and no refusal', async () => !(await says(page, /you cannot read this month/)()))
+
   await page.getByRole('button', { name: /^Account menu for/ }).click()
   await page.getByRole('menuitem', { name: 'My profile' }).click()
   await expect('the account menu opens My profile', async () => new URL(page.url()).pathname === '/me/profile')
@@ -209,6 +213,8 @@ const lead = async () => {
   await page.getByRole('main').getByRole('link').filter({ hasText: /\w/ }).and(page.locator('[href^="/people/"]')).first().click()
   await expect('lands on the Work tab', async () => (await page.getByRole('main').getByRole('tab', { name: 'Work', exact: true }).getAttribute('aria-selected')) === 'true')
   await expect('with Work, Quality and Time only', async () => (await page.getByRole('main').getByRole('tab').allInnerTexts()).map((t) => t.trim()).join() === 'Work,Quality,Time')
+  await page.getByRole('main').getByRole('tab', { name: 'Time', exact: true }).click()
+  await expect('the lead sees that team member’s stats on the Time tab', says(page, /days present[^]*day by day[^]*work output/))
   await page.context().close()
 }
 

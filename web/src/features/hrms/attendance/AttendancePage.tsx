@@ -53,6 +53,7 @@ function Attendance() {
   const { lateGraceMins } = useTimeRules()
 
   const openPerson = (id: string) => navigate({ to: '/people/$personId', params: { personId: id } })
+  const openStats = (id: string) => navigate({ to: '/people/$personId', params: { personId: id }, search: { tab: 'Time' } })
 
   const openLate = clock.late.filter((x) => !x.waived)
   const { can } = useSession()
@@ -145,7 +146,7 @@ function Attendance() {
         {tab === 'Roster' ? <RosterTab list={list} today={today} /> : null}
 
         {tab === 'Month' ? (
-          <MonthTab list={list} month={month} onMonth={setMonth} openPerson={openPerson} />
+          <MonthTab list={list} month={month} onMonth={setMonth} openPerson={openStats} />
         ) : null}
 
         {tab === 'Late marks' ? (

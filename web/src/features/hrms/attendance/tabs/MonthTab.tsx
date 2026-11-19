@@ -15,7 +15,7 @@ import { fmtUsDate } from '@/shared/lib/format'
 import { Zone } from '@/shared/ui/Zone'
 import { Meter } from '@/shared/ui/Bar'
 import { Inline, Note } from '@/shared/ui/Layout'
-import { Pill } from '@/shared/ui/Button'
+import { LinkButton, Pill } from '@/shared/ui/Button'
 import { FilterBar } from '@/shared/ui/FilterBar'
 import { Conversations } from './Conversations'
 
@@ -93,7 +93,9 @@ export function MonthTab({
               raw: (
                 <Inline gap={8}>
                   <Avatar name={p.n} />
-                  <span className="font-semibold">{p.n}</span>
+                  <LinkButton label={`${p.n}’s stats`} onClick={() => openPerson(p.id)}>
+                    {p.n}
+                  </LinkButton>
                 </Inline>
               ),
               sort: p.n,
