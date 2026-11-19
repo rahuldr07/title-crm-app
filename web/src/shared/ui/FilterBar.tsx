@@ -289,7 +289,7 @@ export function FilterBar({
       ) : null}
       {summary || onClear || tags?.length || (view && !bar) ? (
         <div ref={tagRow} className="tf-filterbar__summary" aria-live="polite">
-          <span>{summary}</span>
+          {summary ? <span>{summary}</span> : null}
           {tags?.map((t, i) => (
             <span key={t.key} className="tf-chip tf-chip--set">
               {t.label}

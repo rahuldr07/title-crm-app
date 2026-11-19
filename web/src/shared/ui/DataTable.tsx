@@ -2,7 +2,6 @@ import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 
 import { useTable, type SortingState } from '@tanstack/react-table'
 import { cn } from '@/shared/lib/cn'
 import { bySortValue, sortValue } from '@/shared/lib/tableSort'
-import { cellChips } from './Chip'
 import { Pager } from './Pager'
 import { QuickViews } from './QuickViews'
 import { pressable } from './pressable'
@@ -274,7 +273,7 @@ export function DataTable({
                   >
                     {on.select ? <TickRow label={`Select ${r.label ?? r.id}`} on={live.has(r.id)} onTick={(range) => tick(r.id, range)} /> : null}
                     {shownCols.map(({ c, i }) => (
-                      <td className={cn(cellChips, colClass(i))} key={c.id}>
+                      <td className={colClass(i)} key={c.id}>
                         {cellBody(r.c[i] ?? {})}
                       </td>
                     ))}
@@ -309,7 +308,7 @@ export function DataTable({
         ) : null}
       </table>
     </div>
-    {moreRight ? <MoreRight box={box} /> : null}
+    {moreRight ? <MoreRight /> : null}
     </div>
   )
 

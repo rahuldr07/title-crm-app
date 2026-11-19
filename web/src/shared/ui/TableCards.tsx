@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode, type RefObject } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { cardLayout, cellText, type CardRole } from '@/shared/lib/tableGrid'
 import { cellBody, type Cell } from './TableCells'
@@ -58,12 +58,13 @@ export function TableCards({ cols, rows, noun, emptyText, empty }: { cols: (Card
   )
 }
 
-export function MoreRight({ box }: { box: RefObject<HTMLElement | null> }) {
+export function MoreRight() {
   return (
-    <span className="tf-edge" aria-hidden="true">
-      <button type="button" tabIndex={-1} className="tf-edge__more" onClick={() => box.current?.scrollBy({ left: box.current.clientWidth * 0.8, behavior: 'smooth' })}>
-        More columns →
-      </button>
+    <span className="tf-edge">
+      <span className="tf-edge__more" aria-hidden="true">
+        →
+      </span>
+      <span className="tf-sr-only">More columns, scroll sideways</span>
     </span>
   )
 }

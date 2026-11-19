@@ -11,8 +11,6 @@ import { Zone } from './Zone'
 import { Glyph, PauseMark } from './IntentIcon'
 import { Tip } from './Tip'
 
-export const cellChips = '[&_.tf-badge]:max-w-full [&_.tf-badge]:whitespace-normal [&_.tf-badge]:wrap-anywhere'
-
 const TONE: Record<ChipKind, string> = { n: 'secondary', b: 'info', v: 'success', r: 'warning', d: 'danger' }
 
 export function Chip({ children, kind = 'n', plain }: { children: ReactNode; kind?: ChipKind; plain?: boolean }) {
