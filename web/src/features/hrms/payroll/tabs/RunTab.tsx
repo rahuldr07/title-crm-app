@@ -1,246 +1,48 @@
-import { useState } from 'react'
-import { Btn } from '@/shared/ui/Button'
-import { Card } from '@/shared/ui/Card'
-import { List, ListItem } from '@/shared/ui/List'
-import { Kpi, Kpis } from '@/shared/ui/Kpi'
-import { SectionHead } from '@/shared/ui/PageHead'
-import { deductionParts, nextRunAction, type PayTotals } from '@/domain/payroll/payroll'
+import { deductionParts, type PayTotals } from '@/domain/payroll/payroll'
 import { inr } from '@/domain/company/money'
-import type { RunRecord } from '@/domain/payroll/payruns'
-import { runSteps } from '@/features/hrms/payroll/runSteps'
-import type { PayrollTab } from '@/features/hrms/payroll/payrollView'
-import { bankProblem } from '@/shared/lib/forms'
-import type { Person } from '@/data/types'
-import { Note } from '@/shared/ui/Layout'
-import { Banner } from '@/shared/ui/Banner'
-import { ClaimsQueue } from '@/features/hrms/payroll/ClaimsQueue'
+import { CheckList, PayFigures, PayrollSteps, PublishBody, RulesLine, type CheckRow } from '@/features/hrms/payroll/PayrollSteps'
+import type { CopyFacts, PayStage } from '@/features/hrms/payroll/payrollSteps'
+import { SeedFiles } from './CostTab'
 
 export function RunTab({
-  month,
-  run,
-  stateNote,
-  action,
-  advance,
-  step,
+  facts,
+  stage,
+  reviewed,
   totals,
-  blockers,
   checks,
   noBank,
-  noDoj,
-  noCtc,
-  setTab,
-  fix,
-  openPayslip,
+  register,
 }: {
-  month: string
-  run: RunRecord
-  stateNote: string
-  action: ReturnType<typeof nextRunAction>
-  advance: () => void
-  step: number
+  facts: CopyFacts
+  stage: PayStage
+  reviewed: boolean
   totals: PayTotals
-  blockers: number
-  checks: number
-  noBank: Person[]
-  noDoj: Person[]
-  noCtc: Person[]
-  setTab: (tab: PayrollTab) => void
-  fix: (id: string, field: string) => void
-  openPayslip: (id: string) => void
+  checks: CheckRow[]
+  noBank: number
+  register: () => void
 }) {
-  const steps = runSteps(step)
-  const now = steps[step]
+  const unpaid = totals.lop.reduce((a, x) => a + x.unpaid, 0)
   return (
     <>
-      <Banner
-        tone={run.state === 'paid' ? 'success' : run.state === 'approved' ? 'info' : 'warning'}
-        action={action ? <Btn onClick={advance}>{action[0]}</Btn> : undefined}
-      >
-        {stateNote}
-        {run.by && (run.state === 'approved' || run.state === 'paid') ? ` Approved by ${run.by}.` : ''}
-        {now ? ` Step ${step + 1} of ${steps.length}: ${now.label}.` : ` All ${steps.length} steps done.`}
-      </Banner>
-
-      <Kpis style={{ marginTop: 16 }}>
-        <Kpi
-          title="On the payroll"
-          value={totals.list.length}
-          detail={blockers ? `${blockers} to fix before paying, listed below` : 'all payable'}
-          onClick={() => setTab('Register')}
-        />
-        <Kpi
-          title="Gross earnings"
-          value={inr(totals.gross)}
-          valueSize="var(--text-page)"
-          detail="before deductions"
-          onClick={() => setTab('Register')}
-        />
-        <Kpi
-          title="Deductions"
-          value={inr(totals.ded)}
-          valueSize="var(--text-page)"
-          detail={deductionParts(totals)
-            .map(([k, v]) => `${k} ${inr(v)}`)
-            .join(' · ')}
-          onClick={() => setTab('Cost and statutory')}
-        />
-        <Kpi
-          title="Net payable"
-          value={inr(totals.net)}
-          valueSize="var(--text-page)"
-          valueTone={run.state === 'paid' ? 'ok' : undefined}
-          detail={noBank.length ? `to ${totals.list.length - noBank.length} of ${totals.list.length} accounts · ${noBank.length} need bank details` : `to ${totals.list.length} bank accounts`}
-          onClick={() => setTab('Register')}
-        />
-      </Kpis>
-
-      <ClaimsQueue month={month} />
-
-      {checks ? (
-        <>
-          <SectionHead>Check these before approving · {checks}</SectionHead>
-          <Card>
-            <List bare>
-              {bankGroups(noBank).map(([problem, people]) => (
-                <Group
-                  key={`bank-${problem}`}
-                  bad
-                  people={people}
-                  one={(p) => `${p.n} · ${problem.toLowerCase()}`}
-                  many={(n) => `${n} people · ${problem.toLowerCase()}`}
-                  detail="Pay would bounce: left out of the bank file."
-                  action="Add account"
-                  onAction={(id) => fix(id, 'Bank account')}
-                />
-              ))}
-              <Group
-                people={noDoj}
-                one={(p) => `${p.n} has no joining date`}
-                many={(n) => `${n} people have no joining date`}
-                detail="Paid a full month, and gratuity cannot be worked out."
-                action="Set date"
-                onAction={(id) => fix(id, 'Date of joining')}
-              />
-              <Group
-                bad
-                people={noCtc}
-                one={(p) => `${p.n} has no salary on record`}
-                many={(n) => `${n} people have no salary on record`}
-                detail="Nothing to pay, so left out of the run."
-                action="Set salary"
-                onAction={(id) => fix(id, 'Cost to company')}
-              />
-              {totals.lop.map((x) => (
-                <Check
-                  key={`lop-${x.p.id}`}
-                  title={`${x.p.n} · ${x.unpaid} unpaid day${x.unpaid === 1 ? '' : 's'}`}
-                  detail={`${inr(x.lopAmt)} less than the monthly salary of ${inr(x.st.gross)}.`}
-                  action="Payslip"
-                  onAction={() => openPayslip(x.p.id)}
-                />
-              ))}
-            </List>
-          </Card>
-        </>
-      ) : (
-        <Card padded top={16}>
-          <Note margin={0}>
-            Nothing to check.
-          </Note>
-        </Card>
-      )}
-    </>
-  )
-}
-
-function Check({
-  bad,
-  title,
-  detail,
-  action,
-  onAction,
-}: {
-  bad?: boolean
-  title: string
-  detail: string
-  action: string
-  onAction: () => void
-}) {
-  return (
-    <ListItem
-      icon={<span className={`${bad ? 'text-danger-text' : 'text-warning-text'} text-base`}>{bad ? '⚑' : '◷'}</span>}
-      title={title}
-      detail={detail}
-      right={
-        <Btn variant="outline" size="sm" onClick={onAction}>
-          {action}
-        </Btn>
-      }
-    />
-  )
-}
-
-function bankGroups(people: Person[]): [string, Person[]][] {
-  const by = new Map<string, Person[]>()
-  people.forEach((p) => {
-    const k = bankProblem(p.bank) ?? 'Bank details'
-    by.set(k, [...(by.get(k) ?? []), p])
-  })
-  return [...by]
-}
-
-function Group({
-  bad,
-  people,
-  one,
-  many,
-  detail,
-  action,
-  onAction,
-}: {
-  bad?: boolean
-  people: Person[]
-  one: (p: Person) => string
-  many: (n: number) => string
-  detail: string
-  action: string
-  onAction: (id: string) => void
-}) {
-  const [open, setOpen] = useState(false)
-  const [first] = people
-  if (!first) return null
-  if (people.length === 1) return <Check bad={!!bad} title={one(first)} detail={detail} action={action} onAction={() => onAction(first.id)} />
-  return (
-    <>
-      <ListItem
-        wrap
-        icon={<span className={`${bad ? 'text-danger-text' : 'text-warning-text'} text-base`}>{bad ? '⚑' : '◷'}</span>}
-        title={many(people.length)}
-        detail={detail}
-        right={
-          <span className="flex flex-wrap gap-1.5">
-            <Btn variant="outline" size="sm" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-              {open ? 'Hide the list' : 'Review the list'}
-            </Btn>
-            <Btn variant="outline" size="sm" onClick={() => onAction(first.id)}>
-              {action} for {first.n.split(' ')[0]}
-            </Btn>
-          </span>
-        }
+      <PayFigures
+        items={[
+          ['On the payroll', totals.list.length, noBank ? `${noBank} without a bank account` : 'all payable'],
+          ['Gross earnings', inr(totals.gross), unpaid ? `${unpaid} unpaid day${unpaid === 1 ? '' : 's'} taken off` : 'before deductions'],
+          ['Deductions', inr(totals.ded), deductionParts(totals).map(([k]) => k).join(' · ') || 'none this month'],
+          ['Net to pay', inr(totals.net), totals.claims ? `plus ${inr(totals.claims)} in claims` : `to ${totals.list.length - noBank} bank accounts`],
+        ]}
       />
-      {open
-        ? people.map((p) => (
-            <ListItem
-              key={p.id}
-              title={<span className="font-normal">{one(p)}</span>}
-              right={
-                <Btn variant="outline" size="sm" onClick={() => onAction(p.id)}>
-                  {action}
-                </Btn>
-              }
-            />
-          ))
-        : null}
+      <RulesLine />
+      <PayrollSteps
+        facts={facts}
+        stage={stage}
+        reviewed={reviewed}
+        bodies={{
+          review: <CheckList rows={checks} empty="Everyone has a salary, a bank account and a joining date, and nobody has unpaid days." />,
+          publish: <PublishBody register={register} />,
+          bank: <SeedFiles month={facts.month} totals={totals} bank />,
+        }}
+      />
     </>
   )
 }

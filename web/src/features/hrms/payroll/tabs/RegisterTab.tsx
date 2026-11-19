@@ -1,6 +1,5 @@
 import { useStageName } from '@/domain/company/naming'
 import { Avatar } from '@/shared/ui/Avatar'
-import { SectionHead } from '@/shared/ui/PageHead'
 import type { PayTotals } from '@/domain/payroll/payroll'
 import { inr } from '@/domain/company/money'
 import { DataTable } from '@/shared/ui/DataTable'
@@ -24,11 +23,11 @@ const dash = (n: number, text: string) => num(n, n ? text : '—')
 
 const foot = (text: string, tone?: string) => <div className={`${R} ${tone ?? ''}`}>{text}</div>
 
-export function RegisterTab({ totals, openPayslip }: { totals: PayTotals; openPayslip: (id: string) => void }) {
+export function RegisterTab({ month, totals, openPayslip }: { month: string; totals: PayTotals; openPayslip: (id: string) => void }) {
   const stageName = useStageName()
   return (
     <>
-      <SectionHead>The register · {totals.list.length} people</SectionHead>
+      <Note bottom={12}>Every person’s figures for {month}, in ₹. Open a row for the payslip.</Note>
       <DataTable
         mobile="cards"
         noun="people"
@@ -83,9 +82,6 @@ export function RegisterTab({ totals, openPayslip }: { totals: PayTotals; openPa
         ]}
         emptyText="Nobody has a salary on record, so there is no one to pay this month. Set a CTC on someone’s staff record and they appear in the register from the next run."
       />
-      <Note top={10}>
-        Figures follow each person’s CTC and this month’s attendance.
-      </Note>
     </>
   )
 }

@@ -176,11 +176,16 @@ const payroll = async () => {
   await form.getByRole('button', { name: 'Send for approval' }).click()
   await expect('the claim is waiting', says(page, /Courier to client[^]*?Waiting[^]*?₹420 · Jul 2026 payslip/))
   await switchTo(page, 'hari@gmail.com')
+  await go(page, '/approvals?kind=claim')
+  await near(page, /Devendra N/, 'Approve').click()
+  const reason = page.getByRole('dialog')
+  if (await reason.count()) await reason.getByRole('button', { name: /^Approve/ }).click()
   await go(page, '/payroll')
-  await near(page, /Devendra N · ₹420/, 'Approve').click()
-  await expect('the approved claim leaves the queue', async () => !(await says(page, /Devendra N · ₹420/)()))
-  for (const step of ['Lock attendance', 'Approve payroll', 'Publish payslips']) {
+  await expect('the approved claim is in the review', says(page, /Claims approved in Jul 2026[^]*?Devendra N ₹420/))
+  for (const step of ['Lock attendance', 'Finish the review', 'Approve payroll', 'Publish payslips']) {
+    await page.waitForTimeout(800)
     await m.getByRole('button', { name: step }).first().click()
+    if (step === 'Finish the review') continue
     const dialog = page.getByRole('dialog')
     const name = dialog.getByRole('textbox')
     if (await name.count()) await name.first().fill('Harry Whitfield')

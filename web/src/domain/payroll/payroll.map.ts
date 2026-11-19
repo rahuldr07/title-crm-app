@@ -55,8 +55,6 @@ const RUN_STATUS: Record<string, [label: string, kind: ChipKind, note: string]> 
 
 export const runStatus = (status: string): [string, ChipKind, string] => RUN_STATUS[status] ?? [status, 'n', '']
 
-export const stepOf = (status: string): number => (status === 'published' ? 5 : status === 'approved' ? 3 : 1)
-
 export const newestFirst = (runs: readonly WireRun[]): WireRun[] => [...runs].sort((a, b) => b.month.localeCompare(a.month))
 
 export const runFor = (runs: readonly WireRun[], month: string): WireRun | undefined => runs.find((r) => r.month === month)

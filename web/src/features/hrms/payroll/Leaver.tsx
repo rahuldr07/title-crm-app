@@ -20,7 +20,7 @@ export function Leaver({ p, onOpen }: { p: Person; onOpen: () => void }) {
           <Avatar name={p.n} title={`Open ${p.n}`} onClick={onOpen} />
           <div>
             <b className="text-base">{p.n}</b>
-            <div className="tf-muted text-13">
+            <div className="text-13 text-ink2">
               {p.dep.map(stageName).join(', ')} · joined {p.doj ? fmtUsDate(p.doj) : '—'} · last day{' '}
               {p.leaving ? fmtDate(p.leaving) : '—'}
             </div>

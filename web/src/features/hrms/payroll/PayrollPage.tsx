@@ -1,107 +1,96 @@
-import { Fault } from '@/shared/ui/Fault'
 import { Refusal } from '@/shared/lib/refusal'
 import { useState } from 'react'
 import { useSearch } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
 import { Btn } from '@/shared/ui/Button'
-import { Card } from '@/shared/ui/Card'
+import { Empty, Refusal as RefusalPanel } from '@/shared/ui/Banner'
+import { Select } from '@/shared/ui/Controls'
 import { PageHead } from '@/shared/ui/PageHead'
 import { TabPanel, Tabs } from '@/shared/ui/Tabs'
-import { RequireCap } from '@/shared/ui/RequireCap'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useConfirm } from '@/shared/ui/Confirm'
+import type { RowAction } from '@/shared/ui/RowActions'
 import { PAYMONTHS } from '@/data/hrms'
-import { nextRunAction, paidStaff, payTotals, stepIndex } from '@/domain/payroll/payroll'
+import { payTotals } from '@/domain/payroll/payroll'
 import { inr } from '@/domain/company/money'
-import { csvName, downloadCSV, type CsvRow } from '@/shared/lib/csv'
 import { registerRows } from '@/domain/payroll/payrollCsv'
 import { bankProblem } from '@/shared/lib/forms'
-import { recoverForRun } from '@/domain/loans/loanStore'
-import { LATEST_PAY_MONTH, payCfgOf, runIn, runStateOf, setRunState, useRuns } from '@/domain/payroll/payruns'
+import { recoverForRun, useLoans } from '@/domain/loans/loanStore'
+import { useClaims } from '@/domain/payroll/claims'
+import { LATEST_PAY_MONTH, payCfgOf, runClosed, runIn, runStateOf, setRunState, useRuns } from '@/domain/payroll/payruns'
 import { useStaff } from '@/domain/people/roster'
 import type { RunState } from '@/data/types'
 import { Leaver } from './Leaver'
-import { CostTab } from '@/features/hrms/payroll/tabs/CostTab'
+import { CostTab, useSaveCsv } from '@/features/hrms/payroll/tabs/CostTab'
 import { RegisterTab } from '@/features/hrms/payroll/tabs/RegisterTab'
 import { RunTab } from '@/features/hrms/payroll/tabs/RunTab'
 import { PAYROLL_TABS, payrollSearch, payrollTab, type PayrollTab as Tab } from './payrollView'
-import { bankFile } from './payrollFiles'
-import { Note } from '@/shared/ui/Layout'
+import { CLOSED_TO_EDITS, nowStep, payDayOf, primaryLabel, seedChecks, stageOfSeed, type Check, type FixKind } from './payrollSteps'
+import { StepPrimary, type CheckRow } from './PayrollSteps'
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { usePayrollBook } from '@/domain/payroll/payrollBook'
 import { ServerPayroll } from './server/ServerPayroll'
 import { useStaffEditor } from '@/shared/editors/useStaffEditor'
 import { focusField } from './fixField'
-import { PayMonthStrip } from '@/shared/editors/PayMonthStrip'
+
+const FIELD: Partial<Record<FixKind, string>> = { bank: 'Bank account', doj: 'Date of joining', ctc: 'Cost to company' }
 
 function Payroll() {
-  const navigate = useGo()
+  const go = useGo()
   const { me } = useSession()
   const { toast } = useUi()
   const ask = useConfirm()
-
   const runs = useRuns()
   const staff = useStaff()
+  const { loans } = useLoans()
+  const claims = useClaims()
+  const { editStaff } = useStaffEditor()
   const search = useSearch({ from: '/payroll' })
+  const [reviewedIn, setReviewedIn] = useState<string | null>(null)
+
   const month = search.m && PAYMONTHS.includes(search.m) ? search.m : LATEST_PAY_MONTH
   const tab = payrollTab(search.tab)
-  const view = (next: Tab, m: string) =>
-    navigate({ to: '/payroll', search: payrollSearch(next, m === LATEST_PAY_MONTH ? undefined : m), replace: true })
+  const view = (next: Tab, m: string) => go({ to: '/payroll', search: payrollSearch(next, m === LATEST_PAY_MONTH ? undefined : m), replace: true })
   const setTab = (next: Tab) => view(next, month)
-  const setMonth = (m: string) => view(tab, m)
 
   const run = runIn(runs, month)
-  const [stateLabel, , stateNote] = runStateOf(run.state)
+  const stage = stageOfSeed(run.state)
+  const reviewed = reviewedIn === month
+  const step = nowStep(stage, reviewed)
   const totals = payTotals(month)
-
-  const onPayroll = paidStaff(month)
+  const cfg = payCfgOf(month)
   const noCtc = (run.kept?.staff ?? staff).filter((x) => x.active !== false && !x.ctc)
-  const noBank = onPayroll.filter((x) => bankProblem(x.bank) !== null)
-  const noDoj = onPayroll.filter((x) => !x.doj)
-  const leavers = onPayroll.filter((p) => p.leaving)
+  const noBank = totals.list.filter((x) => bankProblem(x.p.bank) !== null).length
+  const leavers = totals.list.map((x) => x.p).filter((p) => p.leaving)
+  const save = useSaveCsv(month)
 
-  const checks = noCtc.length + noBank.length + noDoj.length + totals.lop.length
-  const blockers = noCtc.length + noBank.length
-  const step = stepIndex(run.state)
-  const action = nextRunAction(run.state)
-
-  const TABS = PAYROLL_TABS.map((t): [Tab, number | null] => [t, t === 'The run' ? checks || null : t === 'Leavers' ? leavers.length || null : null])
-
-  const sub =
-    tab === 'The run'
-      ? `${month} · ${stateLabel} · ${onPayroll.length} people on the payroll`
-      : tab === 'Register'
-        ? `${month} · every figure built from CTC and this month's attendance`
-        : tab === 'Cost and statutory'
-          ? `${month} · what the month costs, and what has to be remitted`
-          : `Full and final settlement for anyone whose last day falls in ${month}`
-
-  const openPerson = (id: string) => navigate({ to: '/people/$personId', params: { personId: id } })
-  const { editStaff } = useStaffEditor()
-  const fix = (id: string, field: string) => {
-    editStaff(id)
-    focusField(field)
+  const openPayslip = (id: string) => go({ to: '/payslips/$personId', params: { personId: id }, search: { m: month } })
+  const fixOf = (kind: FixKind, id?: string): (() => void) => {
+    const field = FIELD[kind]
+    if (field && id) return () => {
+      editStaff(id)
+      focusField(field)
+    }
+    if (kind === 'payslip' && id) return () => openPayslip(id)
+    if (kind === 'leaving') return () => setTab('People leaving')
+    if (kind === 'register') return () => setTab('Register')
+    return () => go({ to: '/approvals', search: { kind: 'claim' } })
   }
+  const rowOf = (c: Check): CheckRow => ({ key: c.key, title: c.title, detail: c.detail, bad: c.bad, fix: c.fix && { label: c.fix.label, onPress: fixOf(c.fix.kind, c.fix.id) }, list: c.list?.map(rowOf) })
+  const checks = seedChecks({ month, list: totals.list, noCtc, loans, claims }).map(rowOf)
 
-  const openPayslip = (id: string) =>
-    navigate({ to: '/payslips/$personId', params: { personId: id }, search: { m: month } })
-
-  const setState = (to: RunState) => {
+  const setState = (to: RunState, title: string) => {
     const refused = setRunState(me, month, to)
     if (refused) throw new Refusal(refused)
-    toast({ title: `Payroll ${runStateOf(to)[0].toLowerCase()}`, rec: month })
+    toast({ title, rec: month })
   }
 
   const lockRun = () =>
     ask({
       intent: 'check',
       title: `Lock attendance for ${month}?`,
-      body: `Attendance is frozen at today’s figures. Payroll is then computed against a fixed set of numbers rather than a moving one.${
-        noCtc.length
-          ? ` ${noCtc.length} active ${noCtc.length === 1 ? 'person has' : 'people have'} no salary set and will not be paid at all this month. Locking does not stop you fixing that, but it is easier to fix now.`
-          : ''
-      }`,
+      body: `Attendance is frozen at today’s figures, so the payroll is worked out on numbers that stop moving.${noCtc.length ? ` ${noCtc.length} active ${noCtc.length === 1 ? 'person has' : 'people have'} no salary set and will not be paid this month.` : ''}`,
       facts: [
         ['People', String(totals.list.length)],
         ['Gross', inr(totals.gross)],
@@ -109,16 +98,19 @@ function Payroll() {
       ],
       confirm: 'Lock attendance',
       cancel: 'Not yet',
-      onConfirm: () => setState('locked'),
+      onConfirm: () => setState('locked', 'Attendance locked'),
     })
+
+  const finishReview = () => {
+    setReviewedIn(month)
+    toast({ title: 'Review finished', rec: month, text: 'Next: approve.' })
+  }
 
   const approveRun = () =>
     ask({
       intent: 'check',
       title: `Approve ${month} payroll?`,
-      body: `After this the month is closed to edits. Reopening an approved month should need a reason and leave a trace.${
-        totals.lop.length ? ` ${totals.lop.length} ${totals.lop.length === 1 ? 'person has' : 'people have'} unpaid days: confirm those are right, this is the last easy moment.` : ''
-      }`,
+      body: `${inr(totals.net)} to ${totals.list.length} people${totals.claims ? `, plus ${inr(totals.claims)} in claims` : ''}. After this the month is closed to edits.`,
       facts: [
         ['People', String(totals.list.length)],
         ['Net', inr(totals.net)],
@@ -127,13 +119,9 @@ function Payroll() {
       cancel: 'Not yet',
       typeToConfirm: me.n,
       onConfirm: () => {
-        const refused = recoverForRun(
-          me,
-          month,
-          totals.list.map((x) => x.p.id),
-        )
+        const refused = recoverForRun(me, month, totals.list.map((x) => x.p.id))
         if (refused) throw new Refusal(refused)
-        setState('approved')
+        setState('approved', 'Payroll approved')
       },
     })
 
@@ -141,124 +129,105 @@ function Payroll() {
     ask({
       intent: 'check',
       title: `Publish ${totals.list.length} payslips?`,
-      body: `Every person on the run can see their ${month} payslip from their own account, immediately. The bank file becomes available at the same time, drawn on ${payCfgOf(month).bankName}.`,
+      body: `Everyone on the run sees their ${month} payslip in My pay straight away. The bank file for ${cfg.bankName} is ready at the same time.`,
       facts: [
         ['Accounts', String(totals.list.length)],
         ['Net', inr(totals.net)],
       ],
       confirm: `Publish ${month} payslips`,
       cancel: 'Cancel',
-      onConfirm: () => setState('paid'),
+      onConfirm: () => setState('paid', 'Payslips published'),
     })
 
-  const advance = () => {
-    if (run.state === 'draft') return lockRun()
-    if (run.state === 'locked') return approveRun()
-    if (run.state === 'approved') return publishRun()
-  }
-
-  const exportCsv = (name: string, rows: CsvRow[], noun: string) => {
-    const out = downloadCSV(csvName(`${name}-${month.replace(' ', '-')}`), rows)
-    toast({ title: 'File saved', rec: out.name, text: `${out.rows.length - 1} ${noun}` })
-  }
-
-  const exportRegister = () => exportCsv('payroll-register', registerRows(totals.list), 'people')
-
-  const [fault, setFault] = useState<string | null>(null)
-
-  const exportBankFile = () => {
-    const file = bankFile(me, totals.list, month)
-    if (!file.rows) return setFault(file.refused)
-    setFault(null)
-    const out = downloadCSV(csvName(`bank-file-${month.replace(' ', '-')}`), file.rows)
-    toast({
-      title: 'Bank file saved',
-      rec: out.name,
-      text: `${file.payable} credit${file.payable === 1 ? '' : 's'}${file.left ? `; ${file.left} left out for bank details that would bounce` : ''}`,
+  const startOver = () =>
+    ask({
+      intent: 'loss',
+      title: `Start ${month} over?`,
+      body: 'Attendance opens again and the figures follow leave and corrections until it is locked again.',
+      confirm: 'Start over',
+      cancel: 'Keep it',
+      onConfirm: () => {
+        setReviewedIn(null)
+        setState('draft', `${month} is open again`)
+      },
     })
-  }
+
+  const press = () => (step === 'attendance' ? lockRun() : step === 'review' ? finishReview() : step === 'approve' ? approveRun() : step === 'publish' ? publishRun() : undefined)
+
+  const more: RowAction[] = [
+    { label: 'Export the register as CSV', onSelect: () => save('payroll-register', registerRows(totals.list), 'people') },
+    { label: 'Pay settings', onSelect: () => go({ to: '/settings/$section', params: { section: 'pay' } }) },
+    { label: 'Start over', danger: true, refused: runClosed(run.state) ? CLOSED_TO_EDITS : stage === 'open' ? `Attendance for ${month} is not locked yet, so there is nothing to start over.` : null, onSelect: startOver },
+  ]
+
+  const tabs = PAYROLL_TABS.map((t): [Tab, number | null] => [t, t === 'People leaving' ? leavers.length || null : null])
 
   return (
     <>
       <PageHead
         band
         title="Payroll"
-        sub={sub}
+        sub={`${month} · ${runStateOf(run.state)[0]} · ${totals.list.length} people · pay day ${payDayOf(month, cfg.payDay)}`}
         actions={
           <>
-            <Btn variant="outline" onClick={() => navigate({ to: '/settings/$section', params: { section: 'pay' } })}>
-              Settings
-            </Btn>
-            {tab === 'Register' ? (
-              <Btn variant="outline" onClick={exportRegister}>
-                Export register
-              </Btn>
-            ) : null}
-            {tab === 'The run' && run.state === 'paid' ? (
-              <Btn onClick={exportBankFile}>Bank file</Btn>
-            ) : null}
+            <Select label="Payroll month" className="w-44" value={month} onChange={(m) => view(tab, m)} options={PAYMONTHS.map((m) => [m, m] as const)} />
+            <StepPrimary step={step} label={primaryLabel(step, false)} onPress={press} />
           </>
         }
-        tabs={<Tabs id="payroll" tabs={TABS} value={tab} onChange={setTab} />}
+        more={more}
+        tabs={<Tabs id="payroll" tabs={tabs} value={tab} onChange={setTab} />}
       />
 
-      <PayMonthStrip month={month} onChange={setMonth} />
-
-      <Fault text={fault} />
       <TabPanel id="payroll" index={PAYROLL_TABS.indexOf(tab)}>
-        {tab === 'The run' ? (
+        {tab === 'This month' ? (
           <RunTab
-            month={month}
-            run={run}
-            stateNote={stateNote}
-            action={action}
-            advance={advance}
-            step={step}
+            facts={{ month, people: totals.list.length, server: false, unpaid: totals.lop.reduce((a, x) => a + x.unpaid, 0), by: run.by, bank: cfg.bankName }}
+            stage={stage}
+            reviewed={reviewed}
             totals={totals}
-            blockers={blockers}
             checks={checks}
             noBank={noBank}
-            noDoj={noDoj}
-            noCtc={noCtc}
-            setTab={setTab}
-            fix={fix}
-            openPayslip={openPayslip}
+            register={() => setTab('Register')}
           />
         ) : null}
-
-        {tab === 'Register' ? <RegisterTab totals={totals} openPayslip={openPayslip} /> : null}
-
-        {tab === 'Cost and statutory' ? <CostTab month={month} totals={totals} exportCsv={exportCsv} /> : null}
-
-        {tab === 'Leavers' ? (
-          leavers.length ? (
-            leavers.map((p) => <Leaver key={p.id} p={p} onOpen={() => openPerson(p.id)} />)
-          ) : (
-            <Card padded>
-              <Note size="body" margin={0}>
-                Nobody is leaving this month.
-              </Note>
-            </Card>
-          )
-        ) : null}
+        {tab === 'Register' ? <RegisterTab month={month} totals={totals} openPayslip={openPayslip} /> : null}
+        {tab === 'Cost and filings' ? <CostTab month={month} totals={totals} /> : null}
+        {tab === 'People leaving'
+          ? leavers.length
+            ? leavers.map((p) => <Leaver key={p.id} p={p} onOpen={() => go({ to: '/people/$personId', params: { personId: p.id } })} />)
+            : <Empty good title="Nobody is leaving">When someone’s leaving is recorded on their page, their final settlement shows here until it is paid.</Empty>
+          : null}
       </TabPanel>
     </>
   )
 }
 
+function NotPayroll() {
+  const go = useGo()
+  return (
+    <>
+      <PageHead title="Payroll" />
+      <RefusalPanel
+        cap="pricing"
+        words="see pay and payroll"
+        what="open this screen"
+        who="Your own payslips, claims and advances are in My pay."
+        back={
+          <Btn size="sm" variant="outline" onClick={() => go({ to: '/me/pay' })}>
+            Open My pay
+          </Btn>
+        }
+      />
+    </>
+  )
+}
+
+function SeedPayroll() {
+  const { can } = useSession()
+  return can('pricing') ? <Payroll /> : <NotPayroll />
+}
+
 export default function PayrollRoute() {
   const book = usePayrollBook()
-  return (
-    <ServerScreen
-      title="Payroll"
-      needs={['payroll.view']}
-      connected={book.server}
-      server={<ServerPayroll />}
-      seed={
-        <RequireCap cap="pricing" words="see pay and payroll">
-          <Payroll />
-        </RequireCap>
-      }
-    />
-  )
+  return <ServerScreen title="Payroll" needs={['payroll.view']} connected={book.server} server={<ServerPayroll />} seed={<SeedPayroll />} />
 }

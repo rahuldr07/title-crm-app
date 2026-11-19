@@ -98,11 +98,13 @@ export const runStateOf = (state: RunState): [label: string, kind: ChipKind, not
 export function setRunState(actor: Pick<Person, 'id' | 'r' | 'n'>, mn: string, to: RunState): string | null {
   const refused = refusal(actor, PAYROLL_RUNNER, 'Moving a pay run on')
   if (refused) return refused
+  if (to === 'draft' && runClosed(runOf(mn)?.state)) return `${mn} is approved. An approved month cannot be reopened. Correct it with an adjustment next month.`
   const by = actor.n
   store.update((prev) => {
     const run = prev[mn]
     if (!run) return prev
     const next: RunRecord = { ...run, state: to, published: run.published || to === 'paid' }
+    if (to === 'draft') delete next.att
     if (to === 'approved') {
       next.by = by
       next.at = usDate(now())

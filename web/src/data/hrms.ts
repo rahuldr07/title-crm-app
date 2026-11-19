@@ -1038,14 +1038,6 @@ export const PAYRUNS: Record<string, PayRun> = {
   "Jul 2026": { m: "Jul 2026", state: "draft", published: false, by: null, at: null },
 }
 
-export const RUNSTEPS: [string, string][] = [
-  ["Attendance", "Days present, paid leave and unpaid days for the month"],
-  ["Compute", "Structure × attendance, plus every statutory deduction"],
-  ["Review", "Check the exceptions before anyone is paid"],
-  ["Approve", "Sign off. After this the month is closed to edits"],
-  ["Publish", "Payslips released to staff, bank file drawn"],
-]
-
 export const STDDED: number = 75000
 
 export const OLDSTD: number = 50000

@@ -1,0 +1,136 @@
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Btn, LinkButton } from '@/shared/ui/Button'
+import { Kpi, Kpis } from '@/shared/ui/Kpi'
+import { List, ListItem } from '@/shared/ui/List'
+import { Note } from '@/shared/ui/Layout'
+import { Steps, type Step } from '@/shared/ui/Steps'
+import { useGo } from '@/shared/hooks/useGo'
+import { Empty } from '@/shared/ui/Banner'
+import { payrollSteps, stepCopy, type CopyFacts, type PayStage, type PayStep } from './payrollSteps'
+
+export function PayrollSteps({ facts, stage, reviewed, bodies }: { facts: CopyFacts; stage: PayStage; reviewed: boolean; bodies: Partial<Record<PayStep, ReactNode>> }) {
+  const copy = stepCopy(facts)
+  const steps = payrollSteps(stage, reviewed).map((s): Step => {
+    const body = bodies[s.id]
+    return { ...s, title: copy[s.id].title, text: s.state === 'done' ? copy[s.id].done : copy[s.id].text, ...(body ? { body } : {}) }
+  })
+  return (
+    <div className="mt-6">
+      <Steps label={`Payroll for ${facts.month}`} steps={steps} />
+    </div>
+  )
+}
+
+function Held({ children }: { children: ReactNode }) {
+  const born = useRef(Infinity)
+  useEffect(() => {
+    born.current = performance.now()
+  }, [])
+  return (
+    <span
+      className="contents"
+      onClickCapture={(e) => {
+        if (e.timeStamp - born.current < 700) {
+          e.preventDefault()
+          e.stopPropagation()
+        }
+      }}
+    >
+      {children}
+    </span>
+  )
+}
+
+export function StepPrimary({ step, label, busy, onPress }: { step: PayStep | null; label: string | null; busy?: boolean; onPress: () => void }) {
+  if (!step || !label) return null
+  return (
+    <Held key={step}>
+      <Btn busy={!!busy} onClick={onPress}>
+        {label}
+      </Btn>
+    </Held>
+  )
+}
+
+export function PayFigures({ items }: { items: [title: string, value: ReactNode, detail: string][] }) {
+  return (
+    <Kpis label="This month’s figures">
+      {items.map(([title, value, detail]) => (
+        <Kpi key={title} title={title} value={value} detail={detail} />
+      ))}
+    </Kpis>
+  )
+}
+
+export function RulesLine() {
+  const go = useGo()
+  return (
+    <Note top={12}>
+      The rules behind these figures are in{' '}
+      <LinkButton onClick={() => go({ to: '/settings/$section', params: { section: 'pay' } })}>Settings › Pay settings</LinkButton>.
+    </Note>
+  )
+}
+
+export interface CheckRow {
+  key: string
+  title: string
+  detail: string
+  bad: boolean
+  fix?: { label: string; onPress: () => void } | undefined
+  list?: CheckRow[] | undefined
+}
+
+const mark = (bad: boolean) => <span className={`${bad ? 'text-danger-text' : 'text-warning-text'} text-base`} aria-hidden="true">{bad ? '⚑' : '◷'}</span>
+
+const fixOf = (r: CheckRow) =>
+  r.fix ? (
+    <Btn variant="outline" size="sm" onClick={r.fix.onPress}>
+      {r.fix.label}
+    </Btn>
+  ) : undefined
+
+export function CheckList({ rows, empty }: { rows: CheckRow[]; empty: string }) {
+  const [open, setOpen] = useState<string | null>(null)
+  if (!rows.length) return <Empty good title="Nothing unusual this month">{empty}</Empty>
+  return (
+    <List>
+      {rows.map((r) => (
+        <Fragment key={r.key}>
+          <ListItem
+            wrap
+            icon={mark(r.bad)}
+            title={r.title}
+            detail={r.detail}
+            right={
+              r.list ? (
+                <Held key={String(open === r.key)}>
+                  <Btn variant="outline" size="sm" aria-expanded={open === r.key} onClick={() => setOpen(open === r.key ? null : r.key)}>
+                    {open === r.key ? 'Hide who' : 'Show who'}
+                  </Btn>
+                </Held>
+              ) : (
+                fixOf(r)
+              )
+            }
+          />
+          {open === r.key ? r.list?.map((x) => <ListItem wrap key={x.key} icon={mark(x.bad)} title={x.title} right={fixOf(x)} />) : null}
+        </Fragment>
+      ))}
+    </List>
+  )
+}
+
+export function PublishBody({ register }: { register: () => void }) {
+  const go = useGo()
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Btn variant="outline" size="sm" onClick={() => go({ to: '/payroll', search: { part: 'payslips' } })}>
+        See the payslips
+      </Btn>
+      <Btn variant="ghost" size="sm" onClick={register}>
+        All of them in the register
+      </Btn>
+    </div>
+  )
+}

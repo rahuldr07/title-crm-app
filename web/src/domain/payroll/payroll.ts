@@ -10,7 +10,7 @@ import { structureOf, taxUnder, type Structure } from './structure'
 import { fyOfMonth } from './fiscalYear'
 import { MONTHS, monthLabel, pad } from '@/shared/lib/format'
 import { currentTimeRules } from '@/domain/attendance/timeRules'
-import type { PayConfig, Person, RunState } from '@/data/types'
+import type { PayConfig, Person } from '@/data/types'
 
 const ESI_EMPLOYER_PCT = 3.25
 
@@ -242,15 +242,3 @@ export function deductionParts(t: PayTotals): [string, number][] {
 }
 
 export const companyCost = (t: PayTotals): number => t.gross + t.erpf + t.esiEr + t.grat
-
-export const stepIndex = (state: string): number =>
-  ({ draft: 0, locked: 2, approved: 4, paid: 5 })[state] ?? 0
-
-export const nextRunAction = (state: string): [label: string, to: RunState] | null =>
-  state === 'draft'
-    ? ['Lock attendance', 'locked']
-    : state === 'locked'
-      ? ['Approve payroll', 'approved']
-      : state === 'approved'
-        ? ['Publish payslips', 'paid']
-        : null
