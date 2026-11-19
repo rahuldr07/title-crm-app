@@ -8,6 +8,7 @@ export interface ServerInputs {
   leave: readonly WireLeaveDay[]
   shifts: readonly WireShift[]
   today: string
+  holidays: Readonly<Record<string, string>>
 }
 
 const clockMins = (t: string): number => {
@@ -46,14 +47,15 @@ export function serverDayFacts(i: ServerInputs): DayFact[] {
     return {
       day: d.work_on,
       kind,
-      holiday: d.holiday ? 'Holiday' : null,
+      holiday: d.holiday ? (i.holidays[d.work_on] ?? 'Holiday') : null,
       firstIn,
       lastOut,
       workedMins: d.worked_minutes,
       breakMins: Math.max(0, span - d.worked_minutes),
       place: d.location,
       lateMins: d.late_minutes,
-      shiftEnd: shift && !shift.crosses_midnight ? clockMins(shift.ends_at) : null,
+      shiftStart: shift ? clockMins(shift.starts_at) : null,
+      shiftSpan: shift ? (clockMins(shift.ends_at) - clockMins(shift.starts_at) + 1440) % 1440 || 1440 : 0,
       expectedMins: shift?.duration_minutes ?? 0,
       leave: kind === 'rest' || kind === 'holiday' ? null : leave,
     }

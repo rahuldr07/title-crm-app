@@ -24,8 +24,8 @@ export function SeedStats({ person, month }: { person: Person; month: string }) 
   const clock = useTimeclock()
   const leave = useLeave()
   const types = useLeaveTypes()
-  const { lateGraceMins } = useTimeRules()
-  const today = midnight(toIst(now()))
+  const { lateGraceMins, restMins } = useTimeRules()
+  const todayKey = iso(midnight(toIst(now())))
   const mark = clock.markOf(person.id)
   const stats = useMemo(() => {
     const facts = seedDayFacts({
@@ -33,7 +33,7 @@ export function SeedStats({ person, month }: { person: Person; month: string }) 
       joined: person.doj,
       shift: shiftOf(person),
       month,
-      today,
+      today: dayDate(todayKey),
       nowMins: mins(clockNow()),
       holidays: HOLIDAYS,
       leave,
@@ -44,10 +44,11 @@ export function SeedStats({ person, month }: { person: Person; month: string }) 
       corrected: new Set(clock.corrections.filter((c) => c.who === person.id && c.st === 'approved').map((c) => iso(c.d))),
       todayMark: mark,
       grace: lateGraceMins,
+      restMins,
     })
     const mine = clock.overtime.filter((o) => o.who === person.id && iso(parseUsDate(o.d)).startsWith(month))
     const sum = (st: string) => mine.filter((o) => o.st === st).reduce((a, o) => a + o.mins, 0)
-    return monthStats(facts, iso(today), { approved: sum('approved'), pending: sum('pending') }, lateGraceMins)
-  }, [person, month, today, clock.late, clock.places, clock.corrections, clock.overtime, leave, types, mark, lateGraceMins])
+    return monthStats(facts, todayKey, { approved: sum('approved'), pending: sum('pending') }, lateGraceMins)
+  }, [person, month, todayKey, clock.late, clock.places, clock.corrections, clock.overtime, leave, types, mark, lateGraceMins, restMins])
   return <StatsView stats={stats} zone="IST" label={monthLabel(month)} output={<SeedOutput person={person} month={month} />} />
 }

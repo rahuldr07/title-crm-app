@@ -83,7 +83,9 @@ export function StatsView({ stats, zone, output, label }: { stats: MonthStats; z
             { v: r.breakText, mono: true },
             { v: r.hours, mono: true, sort: r.workedMins },
             { v: r.place ? placeName(r.place) : '—', tone: r.place ? undefined : 'gr' },
-            {
+            r.marks.length === 0
+              ? { v: '—', tone: 'gr' }
+              : {
               raw: (
                 <span className="inline-flex flex-wrap items-center gap-1.5">
                   {r.marks.map((m) => (
@@ -115,15 +117,18 @@ export function OutputCard({ output, pending, failed }: { output: Output | null;
         ) : output ? (
           <>
             <Kpis label="Work output">
-              <Kpi title="Orders worked" value={output.orders} detail="with time recorded this month" />
+              <Kpi title="Orders worked" value={output.orders} detail={output.timeMins === null ? 'with a stage finished this month' : 'with time recorded this month'} />
               {output.stages !== null ? <Kpi title="Stages finished" value={output.stages} detail="counted as on How I’m doing" /> : null}
-              <Kpi title="Time on orders" value={hoursText(output.totalMins)} detail="from Start to Pause or Finish" />
-              <Kpi title="Average per order" value={output.averageMins === null ? '—' : hoursText(output.averageMins)} detail="time on one order" />
+              {output.onBudget !== null ? <Kpi title="On time" value={`${output.onBudget}%`} detail="of stages inside the time allowed, as on How I’m doing" /> : null}
+              {output.timeMins !== null ? <Kpi title="Time on orders" value={hoursText(output.timeMins)} detail="from Start to Pause or Finish" /> : null}
+              {output.averageMins !== null ? <Kpi title="Average per order" value={hoursText(output.averageMins)} detail="time on one order" /> : null}
             </Kpis>
-            <KeyValues rows={output.byStage.map(([stage, mins]) => [stageLabel(stage), <b className="font-mono tabular-nums">{hoursText(mins)}</b>])} />
+            <KeyValues
+              rows={output.byStage.map((x) => [stageLabel(x.stage), <b className="font-mono tabular-nums">{x.unit === 'mins' ? hoursText(x.value) : `${x.value} finished`}</b>])}
+            />
           </>
         ) : (
-          <Note margin={0}>No finished work in this month. Orders and stages show here once there is timed work.</Note>
+          <Note margin={0}>No finished work in this month. Orders and stages show here once there is work.</Note>
         )}
       </CardBody>
     </Card>

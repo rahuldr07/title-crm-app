@@ -36,6 +36,10 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 19 Nov (ui-redesign): personal stats. My time has a Stats part, and People › person › Time is the same page for the
+  chosen month (tiles with Home days, hours against the schedule, weekly bars, a day-by-day table, work output).
+  Leads see their departments, admins everyone; Team time's Month names link to it. Both data paths. Seed in and
+  out times for past days are derived, not recorded. Open: the server holiday names depend on the SLA holidays read.
 - 19 Nov (ui-redesign): redesign step 7, the final phase.
   - `knip` is clean (f4ad69b).
   - The tests were rewritten to what the product needs: 177 files and 1,365 tests (75 failing) became

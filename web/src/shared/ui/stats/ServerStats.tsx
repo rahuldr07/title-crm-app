@@ -6,6 +6,9 @@ import { timeSummary } from '@/domain/orders/desk'
 import { useTimeWorked } from '@/domain/orders/useDesk'
 import { monthLabel, monthStats, outputFromTime } from '@/domain/stats/personStats'
 import { serverDayFacts } from '@/domain/stats/statsServer'
+import { denied } from '@/domain/auth/capWords'
+import { useSlaBook } from '@/domain/sla/slaBook'
+import { refusalOf } from '@/shared/lib/errors'
 import { zoneLabel } from '@/shared/lib/ist'
 import { Banner } from '@/shared/ui/Banner'
 import { Note } from '@/shared/ui/Layout'
@@ -20,19 +23,26 @@ function ServerOutput({ accountId, first, last }: { accountId: string | null; fi
 
 export function ServerStats({ personId, accountId, month }: { personId: string; accountId: string | null; month: string }) {
   const book = useAttendanceBook()
+  const sla = useSlaBook()
   const today = istToday()
   const { first, last } = monthRange(`${month}-01`)
   const days = useDays(first, last, true, personId)
   const leave = useLeaveDays(first, last, true, personId)
   if (days.isPending || leave.isPending) return <StatsSkeleton />
-  if (days.isError || !days.data)
-    return (
-      <Banner tone="danger" title="This month could not be read from the server">
-        The server decides who can read a month: the person, the lead of their department, or an account with “attendance.view”. Reload to try again.
+  if (days.isError || !days.data) {
+    const refused = refusalOf(days.error)
+    return refused ? (
+      <Banner tone="warning" title="You cannot read this month" top={16}>
+        {denied('Reading another person’s month', 'attendance.view', 'the server has not given it to your account')}
+      </Banner>
+    ) : (
+      <Banner tone="danger" title="This month could not be read from the server" top={16}>
+        Reload to try again.
       </Banner>
     )
-  const shifts = book.shifts
-  const facts = serverDayFacts({ days: days.data, leave: leave.data ?? [], shifts, today })
+  }
+  const holidays = Object.fromEntries(sla.holidays.filter((h) => h.calendar === 'staff').map((h) => [h.day, h.name]))
+  const facts = serverDayFacts({ days: days.data, leave: leave.data ?? [], shifts: book.shifts, today, holidays })
   const mine = book.overtime.filter((o) => o.staff_member_id === personId && o.work_on.startsWith(month))
   const sum = (decision: 'approved' | null) => mine.filter((o) => o.decision === decision).reduce((a, o) => a + o.minutes, 0)
   const grace = book.settings?.late_grace_minutes ?? 0

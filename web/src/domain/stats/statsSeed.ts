@@ -22,6 +22,7 @@ export interface SeedInputs {
   corrected: ReadonlySet<string>
   todayMark: DayMark | null
   grace: number
+  restMins: number
 }
 
 const spread = (key: string, range: number): number => {
@@ -35,8 +36,8 @@ export function seedDayFacts(i: SeedInputs): DayFact[] {
   const joined = i.joined ? parseUsDate(i.joined) : null
   const start = mins(i.shift.from)
   const end = mins(i.shift.to)
-  const crosses = end <= start
-  const span = crosses ? end + 1440 - start : end - start
+  const span = (end - start + 1440) % 1440 || 1440
+  const expected = Math.max(0, span - i.restMins)
   const away = new Map<string, { name: string; weight: number }>()
   for (const l of i.leave) {
     if (l.who !== i.who || l.st !== 'approved') continue
@@ -48,7 +49,7 @@ export function seedDayFacts(i: SeedInputs): DayFact[] {
       const date = dayDate(day)
       const holiday = i.holidays.find((h) => !h.opt && h.d === usDate(date))?.n ?? null
       const leave = away.get(day) ?? null
-      const base: DayFact = { day, kind: 'ahead', holiday, firstIn: null, lastOut: null, workedMins: 0, breakMins: 0, place: null, lateMins: 0, shiftEnd: crosses ? null : end, expectedMins: span, leave }
+      const base: DayFact = { day, kind: 'ahead', holiday, firstIn: null, lastOut: null, workedMins: 0, breakMins: 0, place: null, lateMins: 0, shiftStart: start, shiftSpan: span, expectedMins: expected, leave }
       if (restDay(date)) return { ...base, kind: 'rest', leave: null }
       if (holiday) return { ...base, kind: 'holiday', leave: null }
       if (day > todayKey) return base
@@ -58,13 +59,16 @@ export function seedDayFacts(i: SeedInputs): DayFact[] {
       if (mark) {
         const out = mark.out ? mins(mark.out) : null
         const breakMins = mark.breakMins ?? 0
+        const inAt = mins(mark.in)
+        const until = out ?? i.nowMins
+        const elapsed = (until - inAt + 1440) % 1440
         return {
           ...base,
           kind: out === null ? 'in' : 'worked',
-          firstIn: mins(mark.in),
+          firstIn: inAt,
           lastOut: out,
           breakMins,
-          workedMins: Math.max(0, (out ?? i.nowMins) - mins(mark.in) - breakMins),
+          workedMins: Math.max(0, elapsed - breakMins),
           place: i.places[day] ?? 'office',
           lateMins: mark.late,
         }
@@ -74,9 +78,9 @@ export function seedDayFacts(i: SeedInputs): DayFact[] {
       const mark2 = i.late.find((x) => x.who === i.who && iso(x.d) === day)
       const key = `${i.who}${day}`
       const firstIn = mark2 ? mins(mark2.at) : start + spread(`${key}in`, i.grace + 1)
-      const leaves = start + span - 14 + spread(`${key}out`, 60)
-      const lastOut = leaves % 1440
       const breakMins = 30 + spread(`${key}break`, 16)
+      const leaves = firstIn + expected + breakMins + spread(`${key}out`, 21)
+      const lastOut = leaves % 1440
       return {
         ...base,
         kind: 'worked',

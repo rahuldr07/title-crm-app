@@ -2,10 +2,12 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { useAttendanceBook } from '@/domain/attendance/attendanceBook'
 import { Banner } from '@/shared/ui/Banner'
 import { StatsPanel } from '@/shared/ui/stats/PersonStats'
+import { StatsSkeleton } from '@/shared/ui/stats/StatsSkeleton'
 
 export default function MyStatsPage() {
-  const { me } = useSession()
+  const { me, account } = useSession()
   const book = useAttendanceBook()
+  if (account && !book.server) return <StatsSkeleton />
   const mineId = book.server ? book.today?.day.staff_member_id : me.id
   return mineId ? (
     <StatsPanel personId={mineId} />

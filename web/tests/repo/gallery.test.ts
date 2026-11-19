@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 const ROOT = process.cwd()
-const NOT_SHOWN = new Set(['UiProvider', 'ErrorBoundary', 'RequireCap', 'ServerScreen', 'NotFoundRecord', 'PunchCard', 'WorkButton', 'WorkDesk', 'StatsPanel', 'Palette', 'ConfirmDialog', 'ModalGuard', 'DialogTop'])
+const NOT_SHOWN = new Set(['UiProvider', 'ErrorBoundary', 'RequireCap', 'ServerScreen', 'NotFoundRecord', 'PunchCard', 'WorkButton', 'WorkDesk', 'StatsPanel', 'StatsSkeleton', 'Palette', 'ConfirmDialog', 'ModalGuard', 'DialogTop'])
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {

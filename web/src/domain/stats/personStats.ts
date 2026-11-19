@@ -17,7 +17,8 @@ export interface DayFact {
   breakMins: number
   place: Place | null
   lateMins: number
-  shiftEnd: number | null
+  shiftStart: number | null
+  shiftSpan: number
   expectedMins: number
   leave: { name: string; weight: number } | null
 }
@@ -74,9 +75,10 @@ export interface Overtime {
 export interface Output {
   orders: number
   stages: number | null
-  totalMins: number
+  onBudget: number | null
+  timeMins: number | null
   averageMins: number | null
-  byStage: [string, number][]
+  byStage: { stage: string; value: number; unit: 'mins' | 'count' }[]
 }
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -127,10 +129,14 @@ function marksOf(f: DayFact, grace: number): Mark[] {
     if (f.kind === 'in') marks.push({ label: 'Still in', kind: 'v' })
     if (f.kind === 'missing') marks.push({ label: 'Missing punch', kind: 'r' })
     if (f.lateMins > 0) marks.push({ label: `Late ${f.lateMins} min`, kind: 'r' })
-    if (f.kind === 'worked' && f.lastOut !== null && f.shiftEnd !== null && f.lastOut < f.shiftEnd - grace) marks.push({ label: 'Left early', kind: 'r' })
-    if (f.leave) marks.push({ label: `Leave, half · ${f.leave.name}`, kind: 'b' })
+    if (f.kind === 'worked' && f.lastOut !== null && f.shiftStart !== null && f.shiftSpan > 0 && (f.lastOut - f.shiftStart + 1440) % 1440 < f.shiftSpan - grace)
+      marks.push({ label: 'Left early', kind: 'r' })
+    if (f.leave) marks.push({ label: `${f.leave.weight < 1 ? 'Leave, half' : 'Leave'} · ${f.leave.name}`, kind: 'b' })
   } else if (f.kind === 'leave') marks.push({ label: `Leave · ${f.leave?.name ?? 'Leave'}`, kind: 'b' })
-  else if (f.kind === 'absent') marks.push({ label: 'Absent', kind: 'd' })
+  else if (f.kind === 'absent') {
+    marks.push({ label: 'Absent', kind: 'd' })
+    if (f.leave) marks.push({ label: `Leave, half · ${f.leave.name}`, kind: 'b' })
+  }
   else if (f.kind === 'holiday') marks.push({ label: f.holiday ?? 'Holiday', kind: 'n' })
   else if (f.kind === 'rest') marks.push({ label: 'Weekly off', kind: 'n' })
   else marks.push({ label: 'Not in yet', kind: 'n' })
@@ -189,19 +195,33 @@ export function monthStats(facts: readonly DayFact[], today: string, overtime: O
 
 export function outputFromStageWork(t: StageWork | null): Output | null {
   if (!t || !t.items.length) return null
-  const orders = new Set(t.items.map((x) => x.d.id)).size
-  const totalMins = t.items.reduce((a, x) => a + x.h * 60, 0)
   return {
-    orders,
+    orders: new Set(t.items.map((x) => x.d.id)).size,
     stages: t.items.length,
-    totalMins,
-    averageMins: orders ? totalMins / orders : null,
-    byStage: Object.entries(t.stages).map(([stage, items]): [string, number] => [stage, items.reduce((a, x) => a + x.h * 60, 0)]),
+    onBudget: t.onBudget,
+    timeMins: null,
+    averageMins: null,
+    byStage: Object.entries(t.stages).map(([stage, items]) => ({ stage, value: items.length, unit: 'count' as const })),
   }
 }
 
 export function outputFromTime(t: TimeSummary): Output | null {
   if (!t.orders) return null
-  const totalMins = t.seconds / 60
-  return { orders: t.orders, stages: null, totalMins, averageMins: totalMins / t.orders, byStage: t.stages.map(([stage, sec]): [string, number] => [stage, sec / 60]) }
+  const timeMins = t.seconds / 60
+  return {
+    orders: t.orders,
+    stages: null,
+    onBudget: null,
+    timeMins,
+    averageMins: timeMins / t.orders,
+    byStage: t.stages.map(([stage, sec]) => ({ stage, value: sec / 60, unit: 'mins' as const })),
+  }
+}
+
+const monthIndex = (m: string): number => Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7)) - 1
+
+export function monthsFor(today: string, joined: string | null, most: number): string[] {
+  const all = recentMonths(today, most)
+  const from = joined && monthOf(joined) > (all[0] ?? '') ? monthOf(joined) : (all[0] ?? '')
+  return all.filter((m) => monthIndex(m) >= monthIndex(from))
 }

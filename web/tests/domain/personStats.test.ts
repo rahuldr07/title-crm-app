@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Leave } from '@/data/types'
 import type { WireDay, WireShift } from '@/domain/attendance/attendance.api'
-import { monthDays, monthStats, outputFromStageWork, outputFromTime, recentMonths, type DayFact } from '@/domain/stats/personStats'
+import { monthDays, monthsFor, monthStats, outputFromStageWork, outputFromTime, recentMonths, type DayFact } from '@/domain/stats/personStats'
 import { seedDayFacts } from '@/domain/stats/statsSeed'
 import { serverDayFacts } from '@/domain/stats/statsServer'
 import { statsRefusal } from '@/domain/stats/statsAccess'
@@ -16,7 +16,8 @@ const fact = (day: string, over: Partial<DayFact> = {}): DayFact => ({
   breakMins: 45,
   place: 'office',
   lateMins: 0,
-  shiftEnd: 1080,
+  shiftStart: 540,
+  shiftSpan: 540,
   expectedMins: 540,
   leave: null,
   ...over,
@@ -83,10 +84,11 @@ describe('monthStats', () => {
 })
 
 describe('work output', () => {
-  it('reads How I’m doing’s stage work for the seed', () => {
+  it('reads How I’m doing’s stage work for the seed, without claiming timed work', () => {
     const d1 = { id: 'a' }
     const d2 = { id: 'b' }
     const out = outputFromStageWork({
+      onBudget: 80,
       items: [
         { d: d1, st: 'search', h: 2 },
         { d: d1, st: 'typing', h: 1 },
@@ -94,13 +96,70 @@ describe('work output', () => {
       ],
       stages: { search: [{ h: 2 }, { h: 3 }], typing: [{ h: 1 }] },
     } as never)
-    expect(out).toMatchObject({ orders: 2, stages: 3, totalMins: 360, averageMins: 180 })
+    expect(out).toMatchObject({ orders: 2, stages: 3, onBudget: 80, timeMins: null, averageMins: null })
+    expect(out?.byStage).toEqual([
+      { stage: 'search', value: 2, unit: 'count' },
+      { stage: 'typing', value: 1, unit: 'count' },
+    ])
     expect(outputFromStageWork(null)).toBeNull()
   })
 
   it('reads the server’s time worked summary', () => {
-    expect(outputFromTime({ seconds: 7200, orders: 4, stages: [['Search', 7200]] })).toMatchObject({ orders: 4, stages: null, totalMins: 120, averageMins: 30 })
+    expect(outputFromTime({ seconds: 7200, orders: 4, stages: [['Search', 7200]] })).toMatchObject({ orders: 4, stages: null, onBudget: null, timeMins: 120, averageMins: 30 })
     expect(outputFromTime({ seconds: 0, orders: 0, stages: [] })).toBeNull()
+  })
+})
+
+describe('months offered', () => {
+  it('start at the joining month and never go back more than a year', () => {
+    expect(monthsFor('2026-08-10', '2026-06-20', 12)).toEqual(['2026-06', '2026-07', '2026-08'])
+    expect(monthsFor('2026-08-10', '2020-01-01', 12)).toHaveLength(12)
+    expect(monthsFor('2026-08-10', null, 3)).toEqual(['2026-06', '2026-07', '2026-08'])
+  })
+})
+
+describe('night shifts', () => {
+  const night = { from: '15:30', to: '00:30' }
+  const base = {
+    who: 'sr',
+    joined: '',
+    shift: night,
+    month: '2026-07',
+    today: new Date(2026, 6, 10),
+    nowMins: 60,
+    holidays: [],
+    leave: [],
+    leaveName: () => 'x',
+    absences: [],
+    late: [],
+    places: {},
+    corrected: new Set<string>(),
+    todayMark: null,
+    grace: 10,
+    restMins: 30,
+  }
+  const facts = (over: object) => seedDayFacts({ ...base, ...over })
+  const mark = { in: '15:40', out: null, late: 0, shift: 'us', where: '', inside: true, acc: null, breakMins: 30 }
+
+  it('counts the hours of a shift that crosses midnight, still in or checked out', () => {
+    const still = facts({ todayMark: mark }).find((f) => f.day === '2026-07-10')
+    expect(still).toMatchObject({ kind: 'in', workedMins: 530 })
+    const done = facts({ todayMark: { ...mark, out: '00:40' } }).find((f) => f.day === '2026-07-10')
+    expect(done?.workedMins).toBe(510)
+  })
+
+  it('marks Left early on the real day and not past the shift end', () => {
+    const early = facts({ todayMark: { ...mark, out: '22:00' } }).find((f) => f.day === '2026-07-10')
+    const full = facts({ todayMark: { ...mark, out: '00:40' } }).find((f) => f.day === '2026-07-10')
+    const labels = (f: DayFact | undefined) => (f ? monthStats([f], f.day, { approved: 0, pending: 0 }, 10).rows[0]?.marks.map((m) => m.label) ?? [] : [])
+    expect(labels(early)).toContain('Left early')
+    expect(labels(full)).not.toContain('Left early')
+  })
+
+  it('expects the schedule net of the rest break, so a normal past day reads 100% or more', () => {
+    const day = facts({}).find((f) => f.day === '2026-07-02')
+    expect(day?.expectedMins).toBe(510)
+    expect(day?.workedMins ?? 0).toBeGreaterThanOrEqual(510)
   })
 })
 
@@ -121,6 +180,7 @@ describe('seed day facts', () => {
     corrected: new Set<string>(),
     todayMark: null,
     grace: 10,
+    restMins: 30,
   }
   const facts = seedDayFacts(base)
   const on = (day: string) => facts.find((f) => f.day === day)
@@ -151,7 +211,7 @@ describe('seed day facts', () => {
 })
 
 describe('server day facts', () => {
-  const shift = { id: 's1', duration_minutes: 540, ends_at: '18:00', crosses_midnight: false } as WireShift
+  const shift = { id: 's1', duration_minutes: 510, starts_at: '09:00', ends_at: '18:00', crosses_midnight: false } as WireShift
   const day = (work_on: string, over: Partial<WireDay>): WireDay => ({
     staff_member_id: 'p',
     work_on,
@@ -171,6 +231,7 @@ describe('server day facts', () => {
   })
   const facts = serverDayFacts({
     today: '2026-07-10',
+    holidays: { '2026-07-08': 'Founders day' },
     shifts: [shift],
     leave: [{ staff_member_id: 'p', day: '2026-07-06', leave_type_id: 'l', type_name: 'Paid leave', weight: '1.0', unpaid: 0 }],
     days: [
@@ -183,10 +244,10 @@ describe('server day facts', () => {
   })
 
   it('maps punches, location, break, leave and holidays', () => {
-    expect(facts[0]).toMatchObject({ kind: 'worked', place: 'home', workedMins: 495, breakMins: 45, expectedMins: 540, shiftEnd: 1080 })
+    expect(facts[0]).toMatchObject({ kind: 'worked', place: 'home', workedMins: 495, breakMins: 45, expectedMins: 510, shiftStart: 540, shiftSpan: 540 })
     expect(facts[1]?.kind).toBe('rest')
     expect(facts[2]).toMatchObject({ kind: 'leave', leave: { name: 'Paid leave', weight: 1 } })
-    expect(facts[3]).toMatchObject({ kind: 'holiday', leave: null })
+    expect(facts[3]).toMatchObject({ kind: 'holiday', holiday: 'Founders day', leave: null })
     expect(facts[4]?.kind).toBe('ahead')
   })
 })
@@ -204,7 +265,11 @@ describe('who may read a month', () => {
 
   it('refuses everyone else, naming the permission', () => {
     expect(statsRefusal({ ...v, can: held() })).toMatch(/see attendance/)
-    expect(statsRefusal({ ...v, can: held('all'), sameDepartment: false })).toMatch(/not in a department you work in/)
-    expect(statsRefusal({ ...v, server: false, can: held() })).toMatch(/manage staff, roles and departments/)
+    expect(statsRefusal({ ...v, server: false, can: held('all'), sameDepartment: false })).toMatch(/not in a department you work in/)
+    expect(statsRefusal({ ...v, server: false, can: held() })).toMatch(/see attendance/)
+  })
+
+  it('leaves a server lead’s departments to the server', () => {
+    expect(statsRefusal({ ...v, can: held('all'), sameDepartment: false })).toBeNull()
   })
 })
