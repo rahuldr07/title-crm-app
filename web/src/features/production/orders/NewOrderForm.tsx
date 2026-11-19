@@ -77,9 +77,11 @@ export function NewOrderForm({ clients, pricing, server }: Props) {
             <Field label="State" name="st">
               <Select field id="n-st" options={[['', 'Set by the county'], ...STATES.map((s) => [s, s] as const)]} />
             </Field>
-            <Field label="Parcel ID" optional name="parcel" hint={server ? 'The server does not keep a parcel ID yet.' : undefined}>
-              <Input field mono id="n-pi" disabled={server} />
-            </Field>
+            {server ? null : (
+              <Field label="Parcel ID" optional name="parcel">
+                <Input field mono id="n-pi" />
+              </Field>
+            )}
           </Fields>
         </CardBody>
       </Card>
@@ -101,9 +103,11 @@ export function NewOrderForm({ clients, pricing, server }: Props) {
             <Field label="Product" name="product">
               <Select field id="n-pr" options={products.map((p) => [p.id, `${p.id} — ${p.n}`] as const)} />
             </Field>
-            <Field label="Effective date" optional name="eff" hint="Leave empty to search through today.">
-              <DatePicker field id="n-ef" zone={TZ} />
-            </Field>
+            {server ? null : (
+              <Field label="Effective date" optional name="eff" hint="Leave empty to search through today.">
+                <DatePicker field id="n-ef" zone={TZ} />
+              </Field>
+            )}
             <Field label="Turnaround" as="group" id="n-ti" wide>
               <div className="tf-choices" role="radiogroup" aria-labelledby="n-ti">
                 {TIERS.map((x) => (
@@ -125,22 +129,24 @@ export function NewOrderForm({ clients, pricing, server }: Props) {
         </CardBody>
       </Card>
 
-      <Card top={16}>
-        <CardHead title="Parties and instructions" />
-        <CardBody>
-          <Fields>
-            <Field label="Buyer or borrower" name="buyer">
-              <Input field id="n-bu" />
-            </Field>
-            <Field label="Seller" optional name="seller">
-              <Input field id="n-se" />
-            </Field>
-            <Field label="Instructions to the searcher" optional wide name="instr">
-              <Textarea field id="n-in" placeholder="Carried through word for word" />
-            </Field>
-          </Fields>
-        </CardBody>
-      </Card>
+      {server ? null : (
+        <Card top={16}>
+          <CardHead title="Parties and instructions" />
+          <CardBody>
+            <Fields>
+              <Field label="Buyer or borrower" name="buyer">
+                <Input field id="n-bu" />
+              </Field>
+              <Field label="Seller" optional name="seller">
+                <Input field id="n-se" />
+              </Field>
+              <Field label="Instructions to the searcher" optional wide name="instr">
+                <Textarea field id="n-in" placeholder="Carried through word for word" />
+              </Field>
+            </Fields>
+          </CardBody>
+        </Card>
+      )}
     </div>
   )
 }

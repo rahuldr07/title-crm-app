@@ -67,6 +67,11 @@ function NewOrder() {
   useEffect(() => {
     if (server && firstClient && !clients.some((c) => c.n === form.getValues('client'))) form.setValue('client', firstClient)
   }, [server, clients, firstClient, form])
+  useEffect(() => {
+    if (!server || !linked) return
+    form.reset(startingDraft(undefined, firstProduct))
+    navigate({ to: '/orders/new', search: {}, replace: true, ignoreBlocker: true })
+  }, [server, linked, firstProduct, form, navigate])
   const alert = useFormAlert()
 
   const product = server ? undefined : (PRODUCTS.find((p) => p.id === f.product) ?? PRODUCTS[0])
@@ -119,7 +124,7 @@ function NewOrder() {
       <PageHead
         parent={{ to: '/orders', label: 'Orders', search: lastOrdersView() }}
         title="New order"
-        sub="Fill what the client sent. The due time and who gets it are worked out as you type."
+        sub={<span className="max-[639px]:hidden">Fill what the client sent. The due time and who gets it are worked out as you type.</span>}
         actions={
           <Btn variant="outline" onClick={() => navigate({ to: '/orders', search: lastOrdersView() })}>
             Cancel
@@ -162,9 +167,14 @@ function NewOrder() {
                   setSending(false)
                   return alert.fail(out.failure.message)
                 }
-                const number = out.number ?? ''
-                toast({ title: 'Order taken', ...(number ? { rec: number } : {}), text: `The server set the due date to ${out.due ? fmtDT(etWall(out.due)) : ''} ${TZ}.` })
-                if (number) await waitForOrder(number)
+                const number = out.number
+                if (!number) {
+                  held.current = false
+                  setSending(false)
+                  return alert.fail('The server took the order but did not say its number. Look for it in Orders before you create it again.')
+                }
+                toast({ title: 'Order taken', rec: number, text: `The server set the due date to ${out.due ? fmtDT(etWall(out.due)) : ''} ${TZ}.` })
+                await waitForOrder(number)
                 navigate({ to: '/orders/$orderId', params: { orderId: number } })
               })
             return

@@ -20,6 +20,8 @@ import type { Draft } from './fromMail'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { cx } from '@/shared/ui/style'
 
+const TIGHT = { paddingBottom: 0 }
+
 const NO_LINK: CountyLink = { u: '', s: 'none' }
 
 const toneOf = (state: string): string => (state === 'none' || state === 'unchecked' ? 'text-warning-text' : 'text-danger-text')
@@ -71,7 +73,7 @@ export function NewOrderAside({
     <aside className="sticky top-19">
       <Card>
         <CardHead title="Due" />
-        <CardBody>
+        <CardBody style={TIGHT}>
           <div className="tabular-nums text-lg font-semibold">
             {fmtDT(shownDue)} <Zone z="ET" />
           </div>
@@ -106,7 +108,7 @@ export function NewOrderAside({
         </CardBody>
 
         <CardHead title="Coverage" />
-        <CardBody>
+        <CardBody style={f.county || pricing ? TIGHT : {}}>
           {server && live?.county ? (
             <>
               <Inline gap={8}>
@@ -192,7 +194,7 @@ export function NewOrderAside({
         {f.county ? (
           <>
             <CardHead title="Who would pick it up" />
-            <CardBody>
+            <CardBody style={pricing ? TIGHT : {}}>
               {server ? (
                 live ? (
                   <>

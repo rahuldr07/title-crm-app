@@ -2,7 +2,6 @@ import { STAGES } from '@/data/org'
 import type { MailItem, Order } from '@/data/types'
 import { currentClients } from '@/domain/company/clients'
 import { now } from '@/shared/lib/clock'
-import { fmtDate } from '@/shared/lib/format'
 import { MAILBOX } from '@/data/intake'
 import { draftFromMail, type Draft } from './fromMail'
 
@@ -14,7 +13,7 @@ const blankOrder = (): Draft => ({
   client: currentClients().filter((c) => c.active !== false)[0]?.n ?? '',
   product: 'PRLP',
   ref: '',
-  eff: fmtDate(now()),
+  eff: '',
   buyer: '',
   seller: '',
   instr: '',

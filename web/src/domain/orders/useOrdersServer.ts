@@ -220,7 +220,7 @@ export function useOrderWrites() {
             unsure.delete(key)
             return { number: landed.number, due: landed.due_at }
           }
-          throw new AppError(e.kind, 'The server did not confirm the order. Nothing is lost: pressing Take in again first looks for it, so it is not placed twice.', e.status, { ...(e.code ? { code: e.code } : {}) })
+          throw new AppError(e.kind, 'The server did not confirm the order. Nothing is lost: pressing Create order again first looks for it, so it is not placed twice.', e.status, { ...(e.code ? { code: e.code } : {}) })
         }
       }),
     move: (o: Order, to: string, reason: string, note: string, delivery = '', waitingOn?: WaitingOn, rating?: MoveRating) =>
