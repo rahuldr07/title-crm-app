@@ -112,7 +112,7 @@ export function TopBar({
           </Press>
         }
         actions={[
-          { label: 'My profile', onSelect: () => navigate({ to: '/people/$personId', params: { personId: me.id } }) },
+          { label: 'My profile', onSelect: () => navigate({ to: '/me/profile' }) },
           ...(account ? [{ label: 'Security', onSelect: () => navigate({ to: '/security' }) }] : []),
           { label: 'Notifications', onSelect: () => onNotices(true) },
           { label: 'Appearance', onSelect: () => navigate({ to: '/settings/appearance' }) },

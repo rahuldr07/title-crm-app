@@ -23,6 +23,7 @@ const up = (to: string, part?: string): Crumb => ({ label: labelOf(to), to, ...(
 
 const FIXED: Record<string, Crumb[]> = {
   '/security': [{ label: 'Sign-in & security' }],
+  '/me/profile': [{ label: 'Account' }, { label: 'My profile' }],
   '/commitment': [{ label: 'Commitment report' }],
   '/orders/new': [up('/orders'), { label: 'New order' }],
   '/orders/inbox': [up('/orders'), { label: 'Inbox' }],

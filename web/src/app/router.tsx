@@ -126,6 +126,7 @@ const routeTree = rootRoute.addChildren([
   host('/payroll', 'part', 'tab', 'm', 'p'),
   host('/me/time', 'part', 'tab', 'pill', 'apply', 'd'),
   host('/me/pay', 'part', 'pill', 'ask'),
+  screen('/me/profile', () => import('@/features/configure/people/MyProfilePage')),
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/payslips/$personId',

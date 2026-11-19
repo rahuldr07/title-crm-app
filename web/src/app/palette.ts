@@ -85,6 +85,7 @@ const actionsFor = (who: MenuWho): PaletteItem[] => [
   ...(who.has('pricing') ? [{ key: 'act:lead', label: 'Add lead', hint: 'Clients' }] : []),
   ...(who.has('people') ? [{ key: 'act:staff', label: 'Add staff', hint: 'People' }] : []),
   ...(partsFor('/me/time', who).length ? [{ key: 'act:leave', label: 'Apply for leave', hint: 'Leave' }] : []),
+  { key: '/me/profile', label: 'My profile', hint: 'Account' },
   { key: '/settings/appearance', label: 'Appearance', hint: 'Theme, text size and density' },
   { key: SHORTCUT_HELP, label: 'Keyboard shortcuts', hint: 'Help' },
 ]

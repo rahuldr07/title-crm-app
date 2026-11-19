@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Title CRM · My profile</title>
+<link rel="stylesheet" href="../base/tokens.css">
+<link rel="stylesheet" href="../base/components.css">
+<style>
+body{background:var(--bg);color:var(--ink);font-family:var(--font);margin:0;padding:var(--s-6)}
+.boards{display:flex;gap:var(--s-8);align-items:flex-start;flex-wrap:wrap}
+.board{background:var(--sheet);border-radius:var(--r-sheet);padding:var(--s-8);box-sizing:border-box}
+.w1440{width:1100px}.w390{width:390px;padding:var(--s-4)}
+.cap{font-size:var(--t-meta);color:var(--ink2);margin:0 0 var(--s-3)}
+.me{display:flex;gap:var(--s-4);align-items:center}
+.me .avatar{width:64px;height:64px;font-size:var(--t-20)}
+.two-up{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s-5)}
+.w390 .two-up,.w390 .facts{grid-template-columns:1fr}
+</style>
+</head>
+<body>
+<p class="cap">My profile, read-only (ruling 12). Account menu › My profile opens <code>/me/profile</code> for everyone; an admin still reaches their own record through People. Nothing here is an input: no pay, bank or statutory number. Elsewhere lists only the pages the person may open.</p>
+<div class="boards">
+ <div>
+  <p class="cap">Staff · 1440</p>
+  <div class="board w1440"><div class="content stack">
+   <p class="crumbs"><span>Account</span><i>›</i><span>My profile</span></p>
+   <div class="pagehead"><div class="me"><span class="avatar big">SM</span><div><h1 class="title">Sathya Moorthy</h1><p class="sub">To change a detail, ask Priya N.</p></div></div></div>
+   <div class="two-up">
+    <section class="card"><div class="card-head"><h2 class="h3">About me</h2></div>
+     <dl class="facts"><div><dt>Department</dt><dd>Search · Typing</dd></div><div><dt>Role</dt><dd>Staff</dd></div><div><dt>Shift</dt><dd>India day · 09:30–18:30 IST</dd></div><div><dt>Joined</dt><dd>12 Nov 2024</dd></div><div><dt>Work email</dt><dd>sathya@keystone.example</dd></div></dl></section>
+    <section class="card"><div class="card-head"><h2 class="h3">Contact</h2></div>
+     <dl class="facts"><div><dt>Mobile</dt><dd class="mono">+91 98400 11223</dd></div><div><dt>Address</dt><dd>14 Gandhi Rd, Chennai 600017</dd></div><div><dt>Emergency contact</dt><dd>R. Moorthy, father · <span class="mono">+91 98400 44556</span></dd></div></dl></section>
+   </div>
+   <section class="card"><div class="card-head"><h2 class="h3">Elsewhere</h2></div>
+    <div class="lines"><p><a href="#">My time</a><span class="meta">Punches, leave and your week</span></p><p><a href="#">My pay</a><span class="meta">Payslips, claims and loans</span></p><p><a href="#">Security</a><span class="meta">Where you are signed in</span></p><p><a href="#">Appearance</a><span class="meta">Theme, text size and density</span></p></div></section>
+  </div></div>
+ </div>
+ <div>
+  <p class="cap">Staff · 390</p>
+  <div class="board w390"><div class="content stack">
+   <div class="me"><span class="avatar big">SM</span><div><h1 class="title">Sathya Moorthy</h1><p class="sub">To change a detail, ask Priya N.</p></div></div>
+   <section class="card"><h2 class="h3">About me</h2><dl class="facts"><div><dt>Department</dt><dd>Search · Typing</dd></div><div><dt>Role</dt><dd>Staff</dd></div><div><dt>Shift</dt><dd>India day · 09:30–18:30 IST</dd></div><div><dt>Joined</dt><dd>12 Nov 2024</dd></div><div><dt>Work email</dt><dd>sathya@keystone.example</dd></div></dl></section>
+   <section class="card"><h2 class="h3">Contact</h2><dl class="facts"><div><dt>Mobile</dt><dd class="mono">+91 98400 11223</dd></div><div><dt>Address</dt><dd>14 Gandhi Rd, Chennai 600017</dd></div><div><dt>Emergency contact</dt><dd>R. Moorthy, father</dd></div></dl></section>
+   <section class="card"><h2 class="h3">Elsewhere</h2><div class="lines"><p><a href="#">My time</a></p><p><a href="#">My pay</a></p><p><a href="#">Security</a></p><p><a href="#">Appearance</a></p></div></section>
+  </div></div>
+ </div>
+ <div>
+  <p class="cap">Server account with no staff record · 390</p>
+  <div class="board w390"><div class="content stack">
+   <div class="me"><span class="avatar big">RK</span><div><h1 class="title">Ravi K</h1><p class="sub">ravi@keystone.example</p></div></div>
+   <div class="banner b-info"><div><b>Your account is not linked to a staff record yet.</b><p>To change a detail, ask a company admin.</p></div></div>
+   <section class="card"><h2 class="h3">Elsewhere</h2><div class="lines"><p><a href="#">Security</a></p><p><a href="#">Appearance</a></p></div></section>
+  </div></div>
+ </div>
+</div>
+<p class="cap">Documents is left out: no record holds documents today. Lead and admin see the same page about themselves.</p>
+</body>
+</html>

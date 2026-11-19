@@ -123,6 +123,13 @@ const staff = async () => {
   await expect('and shows their own time on one page with no switch', async () =>
     (await says(page, /my requests[^]*your month/)()) && (await page.getByRole('main').getByRole('radiogroup', { name: 'Section' }).count()) === 0,
   )
+
+  await page.getByRole('button', { name: /^Account menu for/ }).click()
+  await page.getByRole('menuitem', { name: 'My profile' }).click()
+  await expect('the account menu opens My profile', async () => new URL(page.url()).pathname === '/me/profile')
+  await expect('My profile is read-only and shows no pay', async () =>
+    (await says(page, /about me[^]*elsewhere/)()) && (await page.getByRole('main').getByRole('textbox').count()) === 0 && !/₹/.test(await text(page)),
+  )
   await page.context().close()
 }
 
