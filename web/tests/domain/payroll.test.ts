@@ -154,9 +154,9 @@ describe('a full and final settlement', () => {
     const kavitha = staff.find((p) => p.id === 'kv')!
     const s = settlement(kavitha, new Date(2026, 6, 15))
 
-    expect(s.lines.map(([, amount]) => amount)).toEqual([12_547, 3_556, 0])
-    expect(s.total).toBe(16_103)
-    expect(s.bal.pl?.left).toBe(7)
+    expect(s.lines.map(([, amount]) => amount)).toEqual([12_547, 5_588, 0])
+    expect(s.total).toBe(18_135)
+    expect(s.bal.pl?.left).toBe(11)
   })
 
   it('withholds gratuity under five years, and says why on the line itself', () => {

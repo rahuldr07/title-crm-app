@@ -32,7 +32,7 @@ export function leaveBalance(
     const taken = days(t.k, 'approved')
     const pending = days(t.k, 'pending')
     const annual = t.k === PAID ? rate * 12 : t.annual
-    const earned = t.k === 'co' ? compOffEarned(pid) : t.k === PAID ? rate * (now().getMonth() + 1) : Math.round((annual * (now().getMonth() + 1)) / 12)
+    const earned = t.k === 'co' ? compOffEarned(pid) : Math.round((annual * (now().getMonth() + 1)) / 12)
     out[t.k] = { earned, taken, pending, left: Math.max(0, earned - taken - pending), annual }
   })
   return out

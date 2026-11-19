@@ -16,14 +16,14 @@ const month = now().getMonth() + 1
 
 describe('seed leave accrual', () => {
   it('earns Paid leave at the company figure each month', () => {
-    expect(leaveBalance('us').pl?.earned).toBe(currentLeavePolicy().daysPerMonth * month)
+    expect(leaveBalance('us').pl?.earned).toBe(Math.round(currentLeavePolicy().daysPerMonth * month))
     expect(leaveBalance('us').pl?.annual).toBe(currentLeavePolicy().daysPerMonth * 12)
   })
 
   it('follows a person’s own figure and goes back to the default when it is cleared', () => {
     expect(setLeaveRate(ADMIN, 'us', 2.5)).toBeNull()
     expect(daysPerMonthOf('us')).toBe(2.5)
-    expect(leaveBalance('us').pl?.earned).toBe(2.5 * month)
+    expect(leaveBalance('us').pl?.earned).toBe(Math.round(2.5 * month))
     expect(daysPerMonthOf('sm')).toBe(currentLeavePolicy().daysPerMonth)
     expect(setLeaveRate(ADMIN, 'us', null)).toBeNull()
     expect(currentLeaveRates().us).toBeUndefined()
@@ -31,11 +31,11 @@ describe('seed leave accrual', () => {
   })
 
   it('moves everyone on the default and refuses what is not in steps of 0.5', () => {
-    expect(setLeavePolicy(ADMIN, 'daysPerMonth', 1.5)).toBeNull()
-    expect(leaveBalance('us').pl?.earned).toBe(1.5 * month)
+    expect(setLeavePolicy(ADMIN, 'daysPerMonth', 2)).toBeNull()
+    expect(leaveBalance('us').pl?.earned).toBe(Math.round(2 * month))
     expect(setLeavePolicy(ADMIN, 'daysPerMonth', 1.25)).toMatch(/steps of 0.5/)
     expect(setLeaveRate(ADMIN, 'us', 31)).toMatch(/steps of 0.5/)
-    expect(setLeavePolicy(ADMIN, 'daysPerMonth', 1)).toBeNull()
+    expect(setLeavePolicy(ADMIN, 'daysPerMonth', 1.5)).toBeNull()
   })
 
   it('refuses anyone who cannot change the policy and names the permission', () => {
