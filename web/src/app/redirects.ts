@@ -47,7 +47,7 @@ const RULES = {
   '/loans': into('/me/pay', 'loans'),
   '/loans/new': (): Target => ({ to: '/me/pay', search: { ask: 'loan' } }),
   '/loans/$loanId': ({ search, params }: At): Target => ({ to: '/me/pay/loans/$loanId', params, search }),
-  '/payslips': into('/payroll', 'payslips'),
+  '/payslips': (at: At, who: MenuWho): Target => (partsFor('/payroll', who).length ? into('/payroll', 'payslips')(at, who) : { to: '/me/pay' }),
   '/intake': (): Target => ({ to: '/orders/inbox' }),
   '/leads': ({ search }: At): Target => ({ to: '/clients', search: { ...search, view: search.view === 'board' ? 'board' : 'prospects' } }),
   '/leads/new': (): Target => ({ to: '/clients', search: { add: 'prospect' } }),

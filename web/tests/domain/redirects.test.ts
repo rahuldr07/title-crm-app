@@ -29,7 +29,7 @@ describe('an old address', () => {
     expect(movedTo('/leave', at({ q: 'x' }), STAFF)).toEqual({ to: '/me/time', search: { q: 'x' } })
     expect(movedTo('/leave/calendar', at(), STAFF)).toEqual({ to: '/me/time', search: {} })
     expect(movedTo('/loans', at(), STAFF)).toEqual({ to: '/me/pay', search: {} })
-    expect(movedTo('/payslips', at(), STAFF)).toEqual({ to: '/payroll', search: { part: 'payslips' } })
+    expect(movedTo('/payslips', at(), STAFF)).toEqual({ to: '/me/pay' })
   })
 
   it('sends attendance to Team time for someone who reads it, to My time for everyone else, and its rules to Settings', () => {
