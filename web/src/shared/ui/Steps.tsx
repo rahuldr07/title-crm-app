@@ -7,7 +7,7 @@ export interface Step { id: string; title: string; tag?: string; text: ReactNode
 
 const SAID: Record<StepState, string> = { done: 'Done', now: 'Now', todo: 'Not yet' }
 
-function Fresh({ children, undo }: { children: ReactNode; undo?: boolean }) {
+function Fresh({ children, undo, onPress }: { children: ReactNode; undo?: boolean; onPress: () => void }) {
   const born = useRef(Infinity)
   useEffect(() => {
     born.current = performance.now()
@@ -19,7 +19,7 @@ function Fresh({ children, undo }: { children: ReactNode; undo?: boolean }) {
         if (e.timeStamp - born.current < 700) {
           e.preventDefault()
           e.stopPropagation()
-        }
+        } else onPress()
       }}
     >
       {children}
@@ -30,10 +30,15 @@ function Fresh({ children, undo }: { children: ReactNode; undo?: boolean }) {
 function Item({ s, n }: { s: Step; n: number }) {
   const li = useRef<HTMLLIElement>(null)
   const was = useRef(s.state)
+  const pressed = useRef(false)
+  const press = () => {
+    pressed.current = true
+  }
   useEffect(() => {
     if (was.current === s.state) return
     was.current = s.state
-    if (document.activeElement === document.body) li.current?.focus()
+    if (pressed.current && document.activeElement === document.body) li.current?.focus({ preventScroll: true })
+    pressed.current = false
   }, [s.state])
   return (
     <li ref={li} tabIndex={-1} data-state={s.state} aria-current={s.state === 'now' ? 'step' : undefined}>
@@ -56,8 +61,8 @@ function Item({ s, n }: { s: Step; n: number }) {
             </h2>
             <p>{s.text}</p>
           </div>
-          {s.state === 'now' && s.action ? <Fresh>{s.action}</Fresh> : null}
-          {s.state === 'done' && s.undo ? <Fresh undo>{s.undo}</Fresh> : null}
+          {s.state === 'now' && s.action ? <Fresh onPress={press}>{s.action}</Fresh> : null}
+          {s.state === 'done' && s.undo ? <Fresh undo onPress={press}>{s.undo}</Fresh> : null}
         </div>
         {s.body && (s.state === 'now' || (s.state === 'done' && s.keep)) ? <div className="tf-steps__body">{s.body}</div> : null}
       </div>
