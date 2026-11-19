@@ -11,6 +11,7 @@ import { ArrowIcon, BackIcon, EyeIcon, LockIcon, MailIcon } from './SignInArt'
 import { CodeBoxes } from './CodeBoxes'
 import { signInSchema } from './signInSchema'
 import {
+  CODE_MISSED,
   RESEND_SECONDS,
   companiesIn,
   companyLabel,
@@ -123,7 +124,7 @@ export function PasswordStep({
           </div>
         </Field>
         <div className="si-row">
-          <Field layout="wrap" className="si-check" label="Keep me signed in on this device" name="remember">
+          <Field layout="wrap" className="si-check pointer-coarse:min-h-11 max-sm:min-h-11" label="Keep me signed in on this device" name="remember">
             <Checkbox field className="data-[state=checked]:bg-primary" />
           </Field>
           <Press className="tf-btn tf-btn--link min-h-6 text-13 font-semibold text-primary" onMouseDown={(event) => event.preventDefault()} onClick={() => go({ to: '/forgot-password' })}>
@@ -240,7 +241,7 @@ export function CodeStep({
       alert.fail(
         accepted
           ? sentence(error, 'You are signed in, but your account could not be read. Try again in a moment.')
-          : sentence(error, 'That code did not match. Try again.'),
+          : sentence(error, CODE_MISSED),
       )
     } finally {
       working.current = false

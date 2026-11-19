@@ -193,7 +193,7 @@ export function RoleGrid({ g, onChange, locked }: { g: Grants; onChange: (g: Gra
           scopeSeg(r, seePerms(r).length && actPerms(r).length ? 'both' : seePerms(r).length ? 'see' : 'act')
         )}
         {r.more.length ? (
-          <LinkButton aria-expanded={shown} onClick={() => setMore((o) => (shown ? o.filter((x) => x !== r.area) : [...o, r.area]))}>
+          <LinkButton className="pointer-coarse:min-h-11 max-sm:min-h-11" aria-expanded={shown} onClick={() => setMore((o) => (shown ? o.filter((x) => x !== r.area) : [...o, r.area]))}>
             {shown ? 'Fewer actions' : `${r.more.length} more actions`}
             {countHeld(g, r.more) ? ` · ${countHeld(g, r.more)} on` : ''}
           </LinkButton>
@@ -255,7 +255,7 @@ export function RoleGrid({ g, onChange, locked }: { g: Grants; onChange: (g: Gra
               <Tick label={`All of ${m.label}`} state={cellState(g, ks)} disabled={locked} onChange={(on) => tickModule(m, on)} />
               <Press
                 label={`${m.label}, ${held} of ${all} given`}
-                className="flex flex-1 items-center gap-3 text-left"
+                className="flex flex-1 items-center gap-3 text-left pointer-coarse:min-h-11 max-sm:min-h-11"
                 aria-expanded={isOpen}
                 onClick={() => setOpen((o) => (isOpen ? o.filter((x) => x !== m.key) : [...o, m.key]))}
               >

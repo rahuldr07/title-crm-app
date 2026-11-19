@@ -3,11 +3,10 @@ import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useGo } from '@/shared/hooks/useGo'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { PageHead } from '@/shared/ui/PageHead'
+import { PageHead, SectionHead } from '@/shared/ui/PageHead'
 import { Card, CardHead } from '@/shared/ui/Card'
 import { Btn } from '@/shared/ui/Button'
 import { Chip } from '@/shared/ui/Chip'
-import { TabPanel, Tabs } from '@/shared/ui/Tabs'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
 import { Banner, Empty } from '@/shared/ui/Banner'
 import { Note } from '@/shared/ui/Layout'
@@ -17,6 +16,7 @@ import {
   cursorOf,
   fetchHistory,
   fetchSessions,
+  requestPasswordReset,
   revokeSession,
   signOutEverywhere,
   signOutOthers,
@@ -27,17 +27,12 @@ import { eventName, eventTone, istInstant, methodName, sessionState } from '@/do
 import { AppError } from '@/shared/lib/errors'
 import { blockedBy } from '@/shared/lib/buttonProps'
 
-const TABS = ['Devices', 'Sign-in history'] as const
-type Tab = (typeof TABS)[number]
-
 const ended = (error: unknown) => (error instanceof AppError ? error.message : 'That did not work. Try again.')
 
 function Devices() {
   const queryClient = useQueryClient()
-  const navigate = useGo()
-  const { signOut, account } = useSession()
+  const { account } = useSession()
   const { toast } = useUi()
-  const ask = useConfirm()
   const sessions = useQuery({ queryKey: ['auth', 'sessions', account?.account_id, account?.tenant_id], queryFn: fetchSessions })
   const [busy, setBusy] = useState<string | null>(null)
 
@@ -53,22 +48,6 @@ function Devices() {
       setBusy(null)
     }
   }
-
-  const everywhere = () =>
-    ask({
-      intent: 'loss',
-      title: 'Sign out everywhere?',
-      body: 'Every session ends, this one included, and other browsers are forgotten so they must verify again. Use this if you think someone else has your password.',
-      confirm: 'Sign out everywhere',
-      cancel: 'Cancel',
-      onConfirm: () =>
-        signOutEverywhere()
-          .then(() => signOut())
-          .then(() => navigate({ to: '/signin', replace: true }))
-          .catch((error: unknown) => {
-            throw new Refusal(ended(error))
-          }),
-    })
 
   const rows: DataRow[] = (sessions.data ?? []).map((s: Session) => {
     const state = sessionState(s)
@@ -98,18 +77,13 @@ function Devices() {
   const others = (sessions.data ?? []).filter((s) => !s.current).length
 
   return (
-    <Card top={16}>
+    <Card>
       <CardHead
         title={`Where you’re signed in${sessions.data ? ` · ${sessions.data.length}` : ''}`}
         actions={
-          <>
-            <Btn size="sm" variant="outline" busy={busy === 'others'} {...blockedBy(!others && 'No other device is signed in.', busy !== null && busy !== 'others' && 'Another action is running.')} onClick={() => void run('others', signOutOthers, `Signed out ${others} other device${others === 1 ? '' : 's'}.`)}>
-              Sign out other devices
-            </Btn>
-            <Btn size="sm" variant="destructive" onClick={everywhere}>
-              Sign out everywhere
-            </Btn>
-          </>
+          <Btn size="sm" variant="outline" busy={busy === 'others'} {...blockedBy(!others && 'No other device is signed in.', busy !== null && busy !== 'others' && 'Another action is running.')} onClick={() => void run('others', signOutOthers, `Signed out ${others} other device${others === 1 ? '' : 's'}.`)}>
+            Sign out other devices
+          </Btn>
         }
       />
       <DataTable
@@ -152,9 +126,9 @@ function History() {
   }))
 
   return (
-    <Card top={16}>
+    <Card>
       <CardHead
-        title="Your sign-in history · last 90 days"
+        title="Last 90 days"
         actions={
           <>
             <Btn size="sm" variant="outline" disabled={pages.length < 2} why="You are on the first page." onClick={() => setPages((p) => p.slice(0, -1))}>
@@ -173,22 +147,24 @@ function History() {
         rows={rows}
         emptyText={history.isError ? ended(history.error) : 'Nothing in the last 90 days.'}
       />
-      <Note className="px-5 pb-4" top={12}>Don’t recognise a sign-in? Change your password, then sign out everywhere.</Note>
+      <Note className="px-5 pb-4" top={12}>Something here you do not recognise? Press “Sign out everywhere”, then change your password.</Note>
     </Card>
   )
 }
 
 export default function SecurityPage() {
-  const { account, can } = useSession()
+  const { account, can, signOut } = useSession()
   const navigate = useGo()
-  const [tab, setTab] = useState<Tab>('Devices')
+  const { toast } = useUi()
+  const ask = useConfirm()
+  const [sending, setSending] = useState(false)
   const held = account?.capabilities ?? []
   const company = can('people') || ['audit.view', 'privacy.request', 'privacy.requests.manage', 'auth.support_access.manage'].some((k) => held.includes(k))
 
   if (!account) {
     return (
       <>
-        <PageHead band title="Sign-in & security" />
+        <PageHead title="Security" />
         <Card>
           <Empty
             icon={
@@ -210,13 +186,49 @@ export default function SecurityPage() {
     )
   }
 
+  const reset = async () => {
+    setSending(true)
+    try {
+      await requestPasswordReset(account.email)
+      toast({ title: 'Password link sent', text: `A link to set a new password went to ${account.email}.` })
+    } catch (error) {
+      toast({ tone: 'err', title: 'The link was not sent', text: ended(error) })
+    } finally {
+      setSending(false)
+    }
+  }
+
+  const everywhere = () =>
+    ask({
+      intent: 'loss',
+      title: 'Sign out everywhere?',
+      body: 'Every session ends, this one included, and other browsers are forgotten so they must verify again. Use this if you think someone else has your password.',
+      confirm: 'Sign out everywhere',
+      cancel: 'Cancel',
+      onConfirm: () =>
+        signOutEverywhere()
+          .then(() => signOut())
+          .then(() => navigate({ to: '/signin', replace: true }))
+          .catch((error: unknown) => {
+            throw new Refusal(ended(error))
+          }),
+    })
+
   return (
     <>
       <PageHead
-        band
-        title="Sign-in & security"
-        sub={`${account.name} · ${account.email} · ${account.company_name}`}
-        tabs={<Tabs id="security" tabs={[...TABS]} value={tab} onChange={setTab} />}
+        title="Security"
+        sub={`Where ${account.name} is signed in, and every sign-in for the last 90 days. Only you see this page.`}
+        actions={
+          <>
+            <Btn variant="outline" busy={sending} onClick={() => void reset()}>
+              Change password
+            </Btn>
+            <Btn variant="destructive" onClick={everywhere}>
+              Sign out everywhere
+            </Btn>
+          </>
+        }
       />
       {company ? (
         <Banner
@@ -231,10 +243,14 @@ export default function SecurityPage() {
           The company log, privacy and support access are in Settings › Security and company log.
         </Banner>
       ) : null}
-      <TabPanel id="security" index={TABS.indexOf(tab)}>
-        {tab === 'Devices' ? <Devices /> : null}
-        {tab === 'Sign-in history' ? <History /> : null}
-      </TabPanel>
+      <section aria-labelledby="sec-devices">
+        <SectionHead id="sec-devices">My devices</SectionHead>
+        <Devices />
+      </section>
+      <section aria-labelledby="sec-history">
+        <SectionHead id="sec-history">My sign-in history</SectionHead>
+        <History />
+      </section>
     </>
   )
 }

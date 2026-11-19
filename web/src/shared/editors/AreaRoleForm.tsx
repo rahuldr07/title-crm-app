@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { useBlocker } from '@tanstack/react-router'
 import { Tabs } from '@/shared/ui/Tabs'
 import { Refusal } from '@/shared/lib/refusal'
 import { Banner } from '@/shared/ui/Banner'
@@ -7,6 +8,10 @@ import { Card } from '@/shared/ui/Card'
 import { Input, Select } from '@/shared/ui/Controls'
 import { Field, Fields, Form, FormActions, FormAlert } from '@/shared/ui/Form'
 import { Note } from '@/shared/ui/Layout'
+import { Avatar } from '@/shared/ui/Avatar'
+import { List, ListItem } from '@/shared/ui/List'
+import { useUi } from '@/shared/ui/UiProvider'
+import { useGo } from '@/shared/hooks/useGo'
 import { useConfirm } from '@/shared/ui/Confirm'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
@@ -53,6 +58,9 @@ export function AreaRoleForm({
   const { me } = useSession()
   const ask = useConfirm()
   const alert = useFormAlert()
+  const go = useGo()
+  const { confirmLeave } = useUi()
+  const done = useRef(false)
   const r = roles.find((x) => x.id === id)
   const owner = id === OWNER_ROLE
   const [g, setG] = useState<Grants>(r ? roleGrants(r) : {})
@@ -72,6 +80,12 @@ export function AreaRoleForm({
   const held = MODULES.reduce((n, m) => n + moduleCount(g, m)[0], 0)
   const all = MODULES.reduce((n, m) => n + moduleCount(g, m)[1], 0)
   const holders = id ? staff.filter((s) => s.active !== false && (s.r === id || second[s.id]?.r === id)) : []
+  const changed = JSON.stringify(g) !== JSON.stringify(r ? roleGrants(r) : {})
+  useBlocker({
+    shouldBlockFn: () => (changed && !done.current ? confirmLeave().then((leave) => !leave) : false),
+    enableBeforeUnload: () => changed && !done.current,
+    disabled: !changed,
+  })
   const words = seedCaps(g).map((k) => perms.find((p) => p.k === k)?.n ?? k)
   const startFrom = (v: string) => {
     setStart(v)
@@ -105,6 +119,7 @@ export function AreaRoleForm({
           onConfirm: (reason) => {
             const saved = saveRole(me, { n, desc, p: r?.p ?? [], g, lock: r?.lock }, id, reason ?? '')
             if (saved.id === null) throw new Refusal(saved.refused)
+            done.current = true
             onDone({ title: id ? 'Role saved' : 'Role created', rec: n }, saved.id)
           },
         })
@@ -241,18 +256,29 @@ export function AreaRoleForm({
           )}
 
           <div className="mt-4">
-            <Side>Who has it</Side>
+            <Side>Who holds it</Side>
           </div>
-          <Note top={0} size="small">
-            {holders.length
-              ? holders
-                  .map((s) => {
-                    const extra = second[s.id]
-                    return extra?.r === id ? `${s.n} (second role${extra?.until ? `, until ${fmtDate(parseIso(extra.until))}` : ''})` : s.n
-                  })
-                  .join(', ')
-              : 'Nobody yet. Give it to someone from Roles once it is saved.'}
-          </Note>
+          {holders.length ? (
+            <List bare>
+              {holders.map((s) => {
+                const extra = second[s.id]
+                const note = extra?.r === id ? `Second role${extra?.until ? `, until ${fmtDate(parseIso(extra.until))}` : ''}` : s.dep.join(' · ')
+                return (
+                  <ListItem
+                    key={s.id}
+                    icon={<Avatar name={s.n} small />}
+                    title={s.n}
+                    detail={note || undefined}
+                    onClick={() => go({ to: '/people/$personId', params: { personId: s.id }, search: { tab: 'Access' } })}
+                  />
+                )
+              })}
+            </List>
+          ) : (
+            <Note top={0} size="small">
+              Nobody yet. Give it to someone from their record in People once it is saved.
+            </Note>
+          )}
 
           <Note top={12} size="small">
             {FLOORS}
@@ -260,6 +286,11 @@ export function AreaRoleForm({
             screens check {words.length ? words.map((w) => w.toLowerCase()).join(', ') : 'nothing beyond self-service'}.
           </Note>
 
+          {changed && id ? (
+            <Note top={12} size="small">
+              You have unsaved changes on the {r?.n} role.
+            </Note>
+          ) : null}
           <FormActions>
             <Btn variant="outline" onClick={onCancel}>
               Cancel

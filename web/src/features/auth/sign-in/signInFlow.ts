@@ -33,6 +33,8 @@ export const tooManyCodes = (error: unknown): boolean =>
 export const noService = (error: unknown, serverAnswered: boolean, demo = DEMO_IDENTITY): boolean =>
   !serverAnswered && serviceDown(error, demo)
 
+export const CODE_MISSED = 'That code did not match, or it has expired. Check the newest email, or send a new code.'
+
 export function sentence(error: unknown, fallback: string): string {
   if (!(error instanceof AppError)) return fallback
   if (error.code === 'auth.too_many_attempts' || error.code === 'auth.sent_recently' || error.code === TOO_MANY_CODES) {
@@ -40,7 +42,7 @@ export function sentence(error: unknown, fallback: string): string {
     return wait ? `${error.message} Try again in ${waitText(wait)}.` : error.message
   }
   if (error.code === 'auth.challenge_expired') return 'That sign-in timed out. Enter your password again.'
-  if (error.code === 'auth.second_factor_failed') return 'That code did not match, or it has expired. Check the latest email and try again.'
+  if (error.code === 'auth.second_factor_failed') return CODE_MISSED
   return error.message || fallback
 }
 

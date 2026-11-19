@@ -23,7 +23,7 @@ const labelOf = (to: string) => MENU.flatMap((g) => g.t).find((t) => t.to === to
 const up = (to: string, part?: string): Crumb => ({ label: labelOf(to), to, ...(part ? { search: { part } } : {}) })
 
 const FIXED: Record<string, Crumb[]> = {
-  '/security': [{ label: 'Sign-in & security' }],
+  '/security': [{ label: 'Account' }, { label: 'Security' }],
   '/me/profile': [{ label: 'Account' }, { label: 'My profile' }],
   '/commitment': [{ label: 'Commitment report' }],
   '/orders/new': [up('/orders'), { label: 'New order' }],
@@ -45,7 +45,7 @@ function detail(parts: string[], ctx: TrailContext): Crumb[] {
   }
   if (under === 'people') return [...(ctx.staffParent ? [up('/people')] : ctx.teamParent ? [up('/team')] : []), { label: person }]
   if (under === 'payslips') return [ctx.mine(id) ? up('/me/pay') : up('/payroll', 'payslips'), { label: person }]
-  if (under === 'roles') return [{ label: 'Roles and access', to: '/settings/roles' }, { label: id === 'new' ? 'New role' : (ctx.role?.(id) ?? id) }]
+  if (under === 'roles') return [{ label: labelOf('/settings') }, { label: 'Roles and access', to: '/settings/roles' }, { label: id === 'new' ? 'New role' : (ctx.role?.(id) ?? id) }]
   if (under === 'settings') {
     const label = ctx.section?.(id)
     return label ? [{ label: labelOf('/settings') }, { label }] : []
