@@ -6,20 +6,23 @@ interface Opener {
   el: HTMLElement | null
   label: string | null
   row: string | null
+  near: string | null
 }
 
 const remember = (): Opener => {
   const el = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null
-  return { el, label: el?.getAttribute('aria-label') ?? el?.textContent?.trim() ?? null, row: el?.closest<HTMLElement>('[data-row-id]')?.dataset.rowId ?? null }
+  const row = el?.closest<HTMLElement>('[data-row-id]')
+  const near = (row?.nextElementSibling ?? row?.previousElementSibling) as HTMLElement | null | undefined
+  return { el, label: el?.getAttribute('aria-label') ?? el?.textContent?.trim() ?? null, row: row?.dataset.rowId ?? null, near: near?.dataset.rowId ?? null }
 }
 
-const find = ({ el, label, row }: Opener): HTMLElement | null => {
+const find = ({ el, label, row, near }: Opener): HTMLElement | null => {
   if (el?.isConnected) return el
   const same = [...document.querySelectorAll<HTMLElement>('main button, main a, main [tabindex], header button')].find(
     (x) => label && (x.getAttribute('aria-label') ?? x.textContent?.trim()) === label,
   )
-  const inRow = row ? document.querySelector<HTMLElement>(`[data-row-id="${CSS.escape(row)}"]`) : null
-  return same ?? inRow ?? document.querySelector<HTMLElement>('main')
+  const [inRow, beside] = [row, near].map((id) => (id ? document.querySelector<HTMLElement>(`[data-row-id="${CSS.escape(id)}"]`) : null))
+  return same ?? inRow ?? beside ?? document.querySelector<HTMLElement>('main')
 }
 
 export function Peek({
@@ -39,7 +42,7 @@ export function Peek({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
-  const opener = useRef<Opener>({ el: null, label: null, row: null })
+  const opener = useRef<Opener>({ el: null, label: null, row: null, near: null })
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent

@@ -39,7 +39,7 @@ const isOpen = (d: WireDraft) => d.status === 'ready' || d.status === 'needs_rev
 
 const placeOf = (d: WireDraft) => [d.property_street, d.property_city, [d.property_state, d.property_zip].filter(Boolean).join(' ')].filter(Boolean).join(', ')
 
-function DraftPeek({ d, fault, refuse, onClose }: { d: WireDraft; fault: string | null; refuse: (refused: string | null) => boolean; onClose: () => void }) {
+function DraftPeek({ d, shown, fault, refuse, onClose }: { d: WireDraft; shown: boolean; fault: string | null; refuse: (refused: string | null) => boolean; onClose: () => void }) {
   const navigate = useGo()
   const caps = useIntakeCaps()
   const writes = useIntakeWrites()
@@ -85,6 +85,7 @@ function DraftPeek({ d, fault, refuse, onClose }: { d: WireDraft; fault: string 
       return
     }
     refuse(null)
+    onClose()
     const made = out.number ?? ''
     const openIt = () => navigate({ to: '/orders/$orderId', params: { orderId: made } })
     toast({ title: 'Order created', rec: made, ...(made ? { link: { label: 'Open order', on: openIt } } : {}) })
@@ -119,13 +120,14 @@ function DraftPeek({ d, fault, refuse, onClose }: { d: WireDraft; fault: string 
       onConfirm: async (why) => {
         const out = await writes.dismiss(d.id, why ?? '')
         if (out.error) throw new Refusal(out.error)
+        onClose()
         toast({ title: 'Email dismissed' })
       },
     })
 
   return (
     <Peek
-      open
+      open={shown}
       onOpenChange={(to) => !to && onClose()}
       eyebrow={<Chip kind={kind}>{label}</Chip>}
       title={d.message.subject ?? 'No subject'}
@@ -151,7 +153,7 @@ function DraftPeek({ d, fault, refuse, onClose }: { d: WireDraft; fault: string 
             </Btn>
           ) : null}
           {d.status === 'dismissed' ? (
-            <Btn variant="outline" {...blockedBy(!caps.manage && 'Bringing it back needs permission to manage order intake.')} onClick={() => void writes.reopen(d.id).then((o) => refuse(o.error))}>
+            <Btn variant="outline" {...blockedBy(!caps.manage && 'Bringing it back needs permission to manage order intake.')} onClick={() => void writes.reopen(d.id).then((o) => refuse(o.error) && onClose())}>
               Bring back
             </Btn>
           ) : null}
@@ -194,7 +196,8 @@ function DraftPeek({ d, fault, refuse, onClose }: { d: WireDraft; fault: string 
 export function ServerInbox() {
   const address = useIntakeAddress()
   const [view, setView] = useState<View>('waiting')
-  const [peek, setPeek] = useState<string | null>(null)
+  const [peek, setPeek] = useState<{ id: string; open: boolean } | null>(null)
+  const [kept, setKept] = useState<WireDraft | null>(null)
   const ready = useDrafts('ready')
   const review = useDrafts('needs_review')
   const created = useDrafts('created')
@@ -211,19 +214,21 @@ export function ServerInbox() {
   const capped = lists.some((q) => (q.data?.length ?? 0) >= 200)
   const waiting = waitingCount.data?.count ?? (review.data?.length ?? 0) + (ready.data?.length ?? 0)
   const mailbox = address.data?.address ?? null
-  const peeked = shown.find((d) => d.id === peek)
+  const found = shown.find((d) => d.id === peek?.id)
+  if (found && found !== kept) setKept(found)
+  const peeking = !!peek?.open && !!found
 
   const rows: DataRow[] = shown.map((d) => {
     const client = clients.find((c) => c.id === d.client_id)
     const county = counties.find((c) => c.id === d.county_id)
     const like = isOpen(d) ? d.duplicate_of_order_number : null
-    const [label, kind] = like ? ([`Looks like ${like}`, 'd'] as const) : isOpen(d) ? (['To take in', 'b'] as const) : STATE[d.status]
+    const [label, kind] = like ? ([`Looks like ${like}`, 'r'] as const) : isOpen(d) ? (['To take in', 'b'] as const) : STATE[d.status]
     return {
       id: d.id,
       k: view,
       onClick: () => {
         refuse(null)
-        setPeek(d.id)
+        setPeek({ id: d.id, open: true })
       },
       label: `email ${d.message.subject ?? d.message.from_address}`,
       search: `${d.message.subject ?? ''} ${d.message.from_address} ${d.client_file_number ?? ''}`,
@@ -253,7 +258,7 @@ export function ServerInbox() {
           )
         }
       />
-      <Fault text={failed ? 'The drafts could not be read from the server. Reload to try again.' : peeked ? null : fault} />
+      <Fault text={failed ? 'The drafts could not be read from the server. Reload to try again.' : peeking ? null : fault} />
       {capped ? <Note bottom={12}>Showing the newest 200 of each kind.</Note> : null}
       <DataTable
         fill
@@ -278,7 +283,7 @@ export function ServerInbox() {
         rows={rows}
         emptyText={view === 'waiting' ? 'No emails waiting. Each email forwarded to the address above becomes a draft here, and nothing becomes an order until a person presses Create order.' : 'Nothing here.'}
       />
-      {peeked ? <DraftPeek d={peeked} fault={fault} refuse={refuse} onClose={() => setPeek(null)} /> : null}
+      {kept ? <DraftPeek d={kept} shown={peeking} fault={fault} refuse={refuse} onClose={() => setPeek((p) => p && { ...p, open: false })} /> : null}
     </>
   )
 }

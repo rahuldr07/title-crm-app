@@ -33,13 +33,13 @@ const looksLike = (m: MailItem): string | null => m.match ?? (m.st === 'dupe' ? 
 
 const KINDS: readonly MailItem['st'][] = ['ready', 'dupe', 'attach']
 
-function MailPeek({ m, onClose, onHandle }: { m: MailItem; onClose: () => void; onHandle: (how: 'kept' | 'dismissed') => void }) {
+function MailPeek({ m, open, onClose, onHandle }: { m: MailItem; open: boolean; onClose: () => void; onHandle: (how: 'kept' | 'dismissed') => void }) {
   const navigate = useGo()
   const match = m.match
   return (
     <Peek
-      open
-      onOpenChange={(open) => !open && onClose()}
+      open={open}
+      onOpenChange={(to) => !to && onClose()}
       eyebrow={`Email · ${MAIL_STATE[m.st][0]}`}
       title={m.s}
       sub={`${m.f} · ${fmtDT(m.t)} ${TZ}`}
@@ -87,11 +87,12 @@ function Inbox() {
   const { toast } = useUi()
   const handled = useMailHandled()
   const [fault, refuse] = useRefusal()
-  const [open, setOpen] = useState<string | null>(null)
+  const [peek, setPeek] = useState<{ m: MailItem; open: boolean } | null>(null)
+  const close = () => setPeek((p) => p && { ...p, open: false })
   const mails = useMemo(() => waitingMail(handled), [handled])
-  const peeked = mails.find((m) => mailKey(m) === open)
 
   const handle = (m: MailItem, how: 'kept' | 'dismissed') => {
+    close()
     if (!refuse(handleMail(me, mailKey(m), how))) return
     toast({
       title: how === 'kept' ? 'Marked as a duplicate' : 'Dismissed',
@@ -110,13 +111,13 @@ function Inbox() {
     return {
       id: mailKey(m),
       k: m.st,
-      onClick: () => setOpen(mailKey(m)),
+      onClick: () => setPeek({ m, open: true }),
       label: `email ${m.s}`,
       search: `${m.s} ${m.f}`,
       c: [
         { v: field(m, 'Property') ?? 'No address in the email', s: [`Email from ${clientOf(m)}`, field(m, 'County')].filter(Boolean).join(' · ') },
         { v: clientOf(m) },
-        { raw: <Chip kind={like ? 'd' : 'b'}>{like ? `Looks like ${like}` : 'To take in'}</Chip>, sort: like ?? '' },
+        { raw: <Chip kind={like ? 'r' : 'b'}>{like ? `Looks like ${like}` : 'To take in'}</Chip>, sort: like ?? '' },
         { v: fmtDT(m.t), sort: +m.t },
         { v: field(m, 'Product') ?? null },
       ],
@@ -152,7 +153,7 @@ function Inbox() {
         rows={rows}
         emptyText={mails.length ? 'Nothing of this kind.' : 'Nothing waiting. An order email shows up here on its own.'}
       />
-      {peeked ? <MailPeek m={peeked} onClose={() => setOpen(null)} onHandle={(how) => handle(peeked, how)} /> : null}
+      {peek ? <MailPeek m={peek.m} open={peek.open} onClose={close} onHandle={(how) => handle(peek.m, how)} /> : null}
     </>
   )
 }
