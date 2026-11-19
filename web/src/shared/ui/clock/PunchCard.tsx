@@ -10,7 +10,9 @@ import { DAY_STATUS, dayLine, flagText, minutesText, nextPunch, punchAt } from '
 import { dayLabel, zoneLabel } from '@/shared/lib/ist'
 import { blockedBy } from '@/shared/lib/buttonProps'
 import { useRefusal } from '@/shared/hooks/useRefusal'
+import { placeName, type Place } from '@/domain/attendance/place'
 import { PunchClock, PunchLine } from './PunchClock'
+import { PlacePick, PlaceSwitch } from './PlacePick'
 
 export function PunchCard({ extra, quiet }: { extra?: ReactNode; quiet?: boolean }) {
   const book = useAttendanceBook()
@@ -19,9 +21,12 @@ export function PunchCard({ extra, quiet }: { extra?: ReactNode; quiet?: boolean
   const { toast } = useUi()
   const [waiting, setWaiting] = useState(false)
   const [fault, refuse] = useRefusal()
+  const [pick, setPick] = useState<Place | null>(null)
   const refused = attendanceRefusal(book, 'The time clock', 'punch', 'today')
   const t = book.today
   const next = nextPunch(t?.on_the_clock ?? false)
+  const placed = t?.day.location ?? null
+  const chosen = pick ?? t?.last_location ?? 'office'
 
   const go = () => {
     setWaiting(true)
@@ -29,6 +34,7 @@ export function PunchCard({ extra, quiet }: { extra?: ReactNode; quiet?: boolean
       void writes
         .punch({
           direction: next,
+          location: placed ?? chosen,
           location_consent: fix !== null,
           ...(fix ? { latitude: fix.lat, longitude: fix.lng, accuracy_metres: fix.acc } : {}),
         })
@@ -37,7 +43,7 @@ export function PunchCard({ extra, quiet }: { extra?: ReactNode; quiet?: boolean
           if (!refuse(out.refused ?? null)) return
           if (out.error) return toast({ tone: 'err', title: out.error })
           const when = out.value ? punchAt(out.value) : ''
-          toast(`${next === 'in' ? 'Checked in' : 'Checked out'} at ${when} ${zoneLabel()}${fix ? '' : ` · ${error ?? 'no location'}`}`)
+          toast(`${next === 'in' ? 'Checked in' : 'Checked out'} at ${when} ${zoneLabel()}${next === 'in' && !placed ? ` · ${placeName(chosen)}` : ''}${fix ? '' : ` · ${error ?? 'no location'}`}`)
         })
     })
   }
@@ -50,9 +56,30 @@ export function PunchCard({ extra, quiet }: { extra?: ReactNode; quiet?: boolean
       {next === 'in' ? 'Check in' : 'Check out'}
     </Btn>
   )
+  const switchTo = (to: Place) =>
+    void writes.place(t?.day.work_on ?? '', to).then((out) => {
+      if (!refuse(out.refused ?? null)) return
+      if (out.error) return toast({ tone: 'err', title: out.error })
+      toast(`Marked as working from ${placeName(to).toLowerCase()}`)
+    })
+  const where =
+    t && placed ? (
+      <PlaceSwitch place={placed} busy={busy} onSwitch={switchTo} />
+    ) : t && next === 'in' ? (
+      <PlacePick value={chosen} onChange={setPick} />
+    ) : null
   if (quiet)
     return (
-      <PunchLine status={status} figure={t ? `${minutesText(t.day.worked_minutes)} worked today` : ''} action={punch}>
+      <PunchLine
+        status={status}
+        figure={t ? `${minutesText(t.day.worked_minutes)} worked today${placed ? ` · ${placeName(placed)}` : ''}` : ''}
+        action={
+          <>
+            {where}
+            {punch}
+          </>
+        }
+      >
         {fault ? <Fault text={fault} /> : null}
         {said ? <p className="m-0 mt-3 text-13">{said}</p> : null}
       </PunchLine>
@@ -71,10 +98,12 @@ export function PunchCard({ extra, quiet }: { extra?: ReactNode; quiet?: boolean
             const flag = flagText(p) ?? (p.located ? null : 'No location')
             return [p.direction === 'in' ? 'In' : 'Out', `${punchAt(p)}${flag ? ` · ${flag.charAt(0).toLowerCase()}${flag.slice(1)}` : ''}`] as const
           }),
+          ...(placed ? [['Working from', placeName(placed)] as const] : []),
           ...(t?.day.late_minutes ? [['Late', `${t.day.late_minutes} min`] as const] : []),
         ]}
         actions={
           <>
+            {where}
             {punch}
             {extra}
           </>

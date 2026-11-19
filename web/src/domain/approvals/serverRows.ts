@@ -1,3 +1,4 @@
+import { placeName } from '@/domain/attendance/place'
 import { CORRECTION_KIND, minutesText } from '@/domain/attendance/attendance.map'
 import type { AttendanceBook } from '@/domain/attendance/attendanceBook'
 import { istToday, type useAttendanceWrites } from '@/domain/attendance/useAttendanceServer'
@@ -59,7 +60,7 @@ export function serverRows({ leave, attendance, loans }: Books, writes: Writes, 
     ...attendance.corrections
       .filter((r) => r.decision === null)
       .map((r) => {
-        const asks = [r.claimed_in_at && `in ${istClock(r.claimed_in_at)} ${zoneLabel()}`, r.claimed_out_at && `out ${istClock(r.claimed_out_at)} ${zoneLabel()}`].filter(Boolean).join(' · ')
+        const asks = [r.claimed_in_at && `in ${istClock(r.claimed_in_at)} ${zoneLabel()}`, r.claimed_out_at && `out ${istClock(r.claimed_out_at)} ${zoneLabel()}`, r.location && `worked from ${placeName(r.location).toLowerCase()}`].filter(Boolean).join(' · ')
         const row: Found = {
           id: `correction:${r.id}`,
           kind: 'correction',

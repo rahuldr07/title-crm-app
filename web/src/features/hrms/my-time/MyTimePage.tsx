@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useSearch } from '@tanstack/react-router'
 import type { Leave } from '@/data/types'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -18,6 +19,8 @@ import { useConfirm } from '@/shared/ui/Confirm'
 import { PageHead } from '@/shared/ui/PageHead'
 import { useUi } from '@/shared/ui/UiProvider'
 import { PunchClock } from '@/shared/ui/clock/PunchClock'
+import { PlacePick, PlaceSwitch } from '@/shared/ui/clock/PlacePick'
+import { placeName, type Place } from '@/domain/attendance/place'
 import { useAskFor } from './AskFor'
 import { MonthCard } from './MonthCard'
 import { MyRequests } from './MyRequests'
@@ -45,8 +48,16 @@ function SeedMyTime() {
   const manager = managerOf(me)
   const mark = clock.markOf(me.id)
   const away = leaveToday(leave, types, me.id, now())
-  const punch = punchView(mark, !!away, clockNow())
+  const placed = clock.placeToday(me.id)
+  const [pick, setPick] = useState<Place | null>(null)
+  const chosen = pick ?? clock.lastPlace[me.id] ?? 'office'
+  const punch = punchView(mark, !!away, clockNow(), placed)
   const rest = restCheck(mark, clockNow())
+
+  const switchTo = (to: Place) => {
+    const blocked = clock.setPlace(me.id, to)
+    toast(blocked ? { title: blocked } : { title: `Working from ${placeName(to).toLowerCase()}`, text: 'Marked for today.' })
+  }
 
   useOpenFromSearch(askKind(apply), apply, ask, () => go({ to: '/me/time', search: {}, replace: true }))
 
@@ -89,15 +100,21 @@ function SeedMyTime() {
             facts={punch.facts}
             actions={
               !mark ? (
-                <Btn variant="secondary" {...blockedBy(away && 'You are on approved leave today, so there is nothing to check in to.')} onClick={() => clock.checkIn(me.id, (text) => toast({ title: 'Checked in', text }))}>
-                  Check in
-                </Btn>
-              ) : mark.out ? null : punch.onBreak ? (
+                <>
+                  <PlacePick value={chosen} onChange={setPick} />
+                  <Btn variant="secondary" {...blockedBy(away && 'You are on approved leave today, so there is nothing to check in to.')} onClick={() => clock.checkIn(me.id, chosen, (text) => toast({ title: 'Checked in', text }))}>
+                    Check in
+                  </Btn>
+                </>
+              ) : mark.out ? (
+                <PlaceSwitch place={placed ?? 'office'} onSwitch={switchTo} />
+              ) : punch.onBreak ? (
                 <Btn variant="secondary" onClick={() => toast({ title: 'Break ended', text: clock.breakEnd(me.id) })}>
                   End break
                 </Btn>
               ) : (
                 <>
+                  <PlaceSwitch place={placed ?? 'office'} onSwitch={switchTo} />
                   <Btn variant="outline" onClick={() => toast({ title: 'Break started', text: clock.breakStart(me.id) })}>
                     Start break
                   </Btn>

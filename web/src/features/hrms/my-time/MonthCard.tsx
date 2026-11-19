@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { PAYMONTHS } from '@/data/hrms'
 import type { Person } from '@/data/types'
 import { useTimeclock } from '@/domain/attendance/TimeclockProvider'
+import { homeInMonth } from '@/domain/attendance/place'
+import { monthPrefix } from '@/domain/attendance/month'
 import { useLeave } from '@/domain/leave/leaveStore'
 import { LATEST_PAY_MONTH, attendanceOf, monthNote, runIn, useRuns } from '@/domain/payroll/payruns'
 import { useSelectedInView } from '@/shared/hooks/useSelectedInView'
@@ -44,6 +46,7 @@ export function MonthCard({ me, onCorrect }: { me: Person; onCorrect: (day: Date
       </div>
       <Kpis>
         <Kpi title="Days worked" value={day?.present ?? 0} detail={`of ${day?.working ?? 0} working days`} />
+        <Kpi title="Days at home" value={homeInMonth(clock.places[me.id], monthPrefix(month))} detail="worked from home" />
         <Kpi title="Paid leave" value={day?.paidLeave ?? 0} detail="taken from your balance" />
         <Kpi title="Unpaid days" value={day?.lop ?? 0} valueTone={day?.lop ? 'warn' : undefined} detail={day?.lop ? 'deducted on the payslip' : 'none this month'} />
         <Kpi title="Late marks" value={late.filter((x) => !x.waived).length} detail="last 30 days" />

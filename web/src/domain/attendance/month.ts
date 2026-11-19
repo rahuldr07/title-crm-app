@@ -2,6 +2,7 @@ import { HOLIDAYS } from '@/data/people'
 import { ABSENCES } from '@/data/absences'
 import { currentLeave } from '@/domain/leave/leaveStore'
 import { currentLedger } from './timeclock'
+import { homeInMonth } from './place'
 import { MONTHS, iso, midnight, parseUsDate, usDate } from '@/shared/lib/format'
 import type { Attendance, Leave, Person, Regularisation } from '@/data/types'
 
@@ -28,6 +29,13 @@ const monthStart = (mn: string): Date | null => {
   const y = Number(yr)
   return m < 0 || !Number.isInteger(y) || y < 1 ? null : new Date(y, m, 1)
 }
+
+export const monthPrefix = (mn: string): string => {
+  const start = monthStart(mn)
+  return start ? iso(start).slice(0, 7) : ''
+}
+
+export const homeDaysIn = (who: string, mn: string): number => homeInMonth(currentLedger().places[who], monthPrefix(mn))
 
 export function payableDays(p: Pick<Person, 'doj'>, mn: string, working: number): number {
   const start = monthStart(mn)

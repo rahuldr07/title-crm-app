@@ -32,10 +32,12 @@ import {
   respondSwap,
   retireShift,
   sendPunch,
+  setLocation,
   setEntry,
   setPattern,
   waiveLate,
   type CorrectionBody,
+  type LocationCode,
   type PunchBody,
   type ShiftBody,
   type SiteBody,
@@ -165,6 +167,7 @@ export function useAttendanceWrites() {
     })
   return {
     punch: (body: PunchBody) => attempt(() => sendPunch(body)),
+    place: (day: string, location: LocationCode) => attempt(() => setLocation(day, location)),
     correct: (body: CorrectionBody) => attempt(() => addCorrection(body)),
     decideCorrection: (id: string, decision: 'approved' | 'refused', note?: string) => attempt(() => decideCorrection(id, decision, note)),
     claimOvertime: (body: { work_on: string; minutes: number; reason: string }) => attempt(() => addOvertime(body)),

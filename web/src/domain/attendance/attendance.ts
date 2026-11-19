@@ -2,7 +2,8 @@ import { HOLIDAYS } from '@/data/people'
 import { currentStaff } from '@/domain/people/roster'
 import { currentTimeRules } from './timeRules'
 import { now } from '@/shared/lib/clock'
-import { pad, usDate } from '@/shared/lib/format'
+import { iso, pad, usDate } from '@/shared/lib/format'
+import type { Place } from './place'
 import { mins, shiftByKey } from './workingDay'
 import type { LateMark, Regularisation } from '@/data/types'
 
@@ -98,4 +99,19 @@ export function makeLateLog(): LateMark[] {
     })
   }
   return out.sort((a, b) => b.d.getTime() - a.d.getTime())
+}
+
+export function makePlaces(): Record<string, Record<string, Place>> {
+  const r = seeded(20260319)
+  const out: Record<string, Record<string, Place>> = {}
+  const list = rostered()
+  list.forEach((p, i) => {
+    if (i % 3 !== 0) return
+    for (let back = 45; back >= 1; back--) {
+      const d = dAgo(back)
+      if (d.getDay() === 0 || HOLIDAYS.some((h) => h.d === usDate(d) && !h.opt)) continue
+      if (r() < 0.25) out[p.id] = { ...out[p.id], [iso(d)]: 'home' }
+    }
+  })
+  return out
 }

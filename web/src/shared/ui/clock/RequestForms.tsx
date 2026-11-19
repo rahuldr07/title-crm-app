@@ -10,6 +10,7 @@ import { Note } from '@/shared/ui/Layout'
 import { iso, parseIso, TZ2 } from '@/shared/lib/format'
 import { zoneLabel } from '@/shared/lib/ist'
 import type { CorrectionKindCode } from '@/domain/attendance/attendance.api'
+import { PLACES, type Place } from '@/domain/attendance/place'
 import { CORRECTION_KIND, correctionBody, correctionProblem, overtimeProblem, swapProblem } from '@/domain/attendance/attendance.map'
 import { useAttendanceWrites, useAttendanceWritesPending, istToday } from '@/domain/attendance/useAttendanceServer'
 
@@ -47,7 +48,7 @@ function Shell({ fault, children, cancelLabel = 'Cancel', onCancel, onSend, send
 
 export function CorrectionForm({ cancelLabel, onDone, onCancel }: { cancelLabel?: string; onDone: (m: string) => void; onCancel: () => void }) {
   const writes = useAttendanceWrites()
-  const [v, setV] = useState({ day: '', kind: 'missed_out' as CorrectionKindCode, inAt: '09:30', outAt: '18:30', outNextDay: false, reason: '' })
+  const [v, setV] = useState({ day: '', kind: 'missed_out' as CorrectionKindCode, inAt: '', outAt: '', outNextDay: false, place: '' as Place | '', reason: '' })
   const [fault, setFault] = useState<string | null>(null)
   const set = <K extends keyof typeof v>(k: K, x: (typeof v)[K]) => setV((p) => ({ ...p, [k]: x }))
   const send = async () => {
@@ -77,11 +78,14 @@ export function CorrectionForm({ cancelLabel, onDone, onCancel }: { cancelLabel?
             <Checkbox label="Left the next day" checked={v.outNextDay} onChange={(e) => set('outNextDay', e.target.checked)} />
           </Field>
         ) : null}
+        <Field label="Where you worked">
+          <Select label="Where you worked" value={v.place} onChange={(p) => set('place', p)} options={[['', 'As recorded'] as const, ...PLACES]} />
+        </Field>
         <Field label="What happened" wide>
           <Textarea label="What happened" value={v.reason} onChange={(e) => set('reason', e.target.value)} />
         </Field>
       </Fields>
-      <Note top={8}>Within the last 14 days. Approving it records your account of the day beside the punches.</Note>
+      <Note top={8}>Within the last 14 days. Choose Office or Home and leave the times empty to change only where you worked. Approving it records your account of the day beside the punches.</Note>
     </Shell>
   )
 }

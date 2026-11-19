@@ -34,6 +34,7 @@ const day = (over: Partial<WireDay> = {}): WireDay => ({
   missing: null,
   flagged: false,
   holiday: false,
+  location: null,
   ...over,
 })
 
@@ -147,7 +148,7 @@ describe('months and weeks', () => {
 
   it('totals days per person', () => {
     const t = monthTotals([day(), day({ work_on: '2026-10-13', late_minutes: 20, overtime_minutes: 30 }), day({ status: 'absent', worked_minutes: 0 }), day({ staff_member_id: 'b', status: 'missing_punch', worked_minutes: 0 })])
-    expect(t.get('a')).toEqual({ present: 2, late: 1, absent: 1, missing: 0, worked: 1010, overtime: 30 })
+    expect(t.get('a')).toEqual({ present: 2, home: 0, late: 1, absent: 1, missing: 0, worked: 1010, overtime: 30 })
     expect(t.get('b')?.missing).toBe(1)
   })
 })

@@ -23,6 +23,7 @@ export function ServerMyMonth() {
         (
           [
             ['Days present', t?.present ?? 0],
+            ['Days at home', t?.home ?? 0],
             ['Days late', t?.late ?? 0],
             ['Days absent', t?.absent ?? 0],
             ['Missing punches', t?.missing ?? 0],

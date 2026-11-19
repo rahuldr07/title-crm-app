@@ -71,6 +71,9 @@ const staff = async () => {
   await noDollar(page, 'my work')
 
   await open(page, '/me/time')
+  await page.getByRole('main').getByRole('radio', { name: 'Home' }).click()
+  await page.getByRole('main').getByRole('button', { name: 'Check in' }).click()
+  await expect('checking in as Home marks the day Home', says(page, /working from\s*home/))
   await page.getByRole('main').getByRole('button', { name: 'Ask for…' }).click()
   await page.getByRole('dialog').getByRole('button', { name: /^Shift swap/ }).click()
   const swap = page.getByRole('dialog')

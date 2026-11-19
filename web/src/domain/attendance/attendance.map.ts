@@ -1,5 +1,6 @@
 import { addDays, dayDate, istClock, staffZoneName, zoneLabel, zoneOffset } from '@/shared/lib/ist'
 import type { ChipKind } from '@/data/types'
+import type { Place } from './place'
 import type { CorrectionKindCode, DayStatusCode, WireCorrection, WireDay, WireOvertime, WirePunch, WireSwap } from './attendance.api'
 
 export const minutesText = (m: number): string => {
@@ -33,6 +34,7 @@ export interface CorrectionInput {
   inAt: string
   outAt: string
   outNextDay?: boolean
+  place?: Place | ''
   reason: string
 }
 
@@ -47,21 +49,24 @@ export function correctionProblem(v: CorrectionInput, today: string): string | n
   if (v.day >= today) return 'A correction is for a day that has already passed.'
   const needsIn = v.kind !== 'missed_out'
   const needsOut = v.kind !== 'missed_in'
-  if (needsIn && !clockOk(v.inAt)) return 'Write the time you arrived as hours and minutes, like 09:30.'
-  if (needsOut && !clockOk(v.outAt)) return 'Write the time you left as hours and minutes, like 18:30.'
-  if (needsIn && needsOut && v.outAt.trim() === v.inAt.trim() && !v.outNextDay) return 'The time you left has to come after the time you arrived.'
+  const timed = !v.place || !!v.inAt.trim() || !!v.outAt.trim()
+  if (timed && needsIn && !clockOk(v.inAt)) return 'Write the time you arrived as hours and minutes, like 09:30.'
+  if (timed && needsOut && !clockOk(v.outAt)) return 'Write the time you left as hours and minutes, like 18:30.'
+  if (timed && needsIn && needsOut && v.outAt.trim() === v.inAt.trim() && !v.outNextDay) return 'The time you left has to come after the time you arrived.'
   if (!v.reason.trim()) return 'Say what happened, so whoever approves it can decide.'
   return null
 }
 
 export function correctionBody(v: CorrectionInput) {
-  const needsIn = v.kind !== 'missed_out'
-  const needsOut = v.kind !== 'missed_in'
+  const timed = !v.place || !!v.inAt.trim() || !!v.outAt.trim()
+  const needsIn = timed && v.kind !== 'missed_out'
+  const needsOut = timed && v.kind !== 'missed_in'
   return {
     work_on: v.day,
     kind: v.kind,
     ...(needsIn ? { claimed_in_at: zonedInstant(v.day, v.inAt.trim()) } : {}),
     ...(needsOut ? { claimed_out_at: zonedInstant(leavesNextDay(v) ? addDays(v.day, 1) : v.day, v.outAt.trim()) } : {}),
+    ...(v.place ? { location: v.place } : {}),
     reason: v.reason.trim(),
   }
 }
@@ -134,10 +139,13 @@ export function monthRange(day: string): { first: string; last: string; label: s
 }
 
 export function monthTotals(days: readonly WireDay[]) {
-  const by = new Map<string, { present: number; late: number; absent: number; missing: number; worked: number; overtime: number }>()
+  const by = new Map<string, { present: number; home: number; late: number; absent: number; missing: number; worked: number; overtime: number }>()
   for (const d of days) {
-    const x = by.get(d.staff_member_id) ?? { present: 0, late: 0, absent: 0, missing: 0, worked: 0, overtime: 0 }
-    if (d.status === 'present' || d.status === 'in_progress') x.present += 1
+    const x = by.get(d.staff_member_id) ?? { present: 0, home: 0, late: 0, absent: 0, missing: 0, worked: 0, overtime: 0 }
+    if (d.status === 'present' || d.status === 'in_progress') {
+      x.present += 1
+      if (d.location === 'home') x.home += 1
+    }
     if (d.status === 'absent') x.absent += 1
     if (d.status === 'missing_punch') x.missing += 1
     if (d.late_minutes) x.late += 1

@@ -6,6 +6,7 @@ import { Banner } from '@/shared/ui/Banner'
 import { Btn, Press } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
+import { Chip } from '@/shared/ui/Chip'
 import { Avatar } from '@/shared/ui/Avatar'
 import { SectionHead } from '@/shared/ui/PageHead'
 import { shiftHours, shiftOf } from '@/domain/attendance/workingDay'
@@ -19,6 +20,7 @@ export function TodayTab({
   flagged,
   waiting,
   stateOf,
+  atHome,
   openPerson,
 }: {
   list: Person[]
@@ -27,6 +29,7 @@ export function TodayTab({
   flagged: number
   waiting: number
   stateOf: (p: Person) => [string, 'v' | 'b' | 'r' | 'n']
+  atHome: (p: Person) => boolean
   openPerson: (id: string) => void
 }) {
   const stageName = useStageName()
@@ -58,6 +61,7 @@ export function TodayTab({
       ) : null}
       <Kpis>
         <Kpi title="Working now" value={inNow} valueTone={inNow ? 'ok' : undefined} detail={`of ${list.length} on the team`} />
+        <Kpi title="Working from home" value={list.filter(atHome).length} detail={`of ${list.length} on the team`} />
         <Kpi title="Away today" value={onLeave + flagged} detail={`${onLeave} leave${flagged ? ` · ${flagged} off` : ''}`} />
       </Kpis>
 
@@ -110,7 +114,15 @@ export function TodayTab({
                         >
                           <Avatar name={p.n} small state={tone === 'v' ? 'in' : tone === 'r' ? 'off' : undefined} />
                           <span className="flex-1 min-w-0">
-                            <span className="text-13 font-semibold block whitespace-nowrap overflow-hidden text-ellipsis">{p.n}</span>
+                            <span className="text-13 font-semibold block whitespace-nowrap overflow-hidden text-ellipsis">
+                              {p.n}
+                              {atHome(p) ? (
+                                <>
+                                  {' '}
+                                  <Chip kind="b">Home</Chip>
+                                </>
+                              ) : null}
+                            </span>
                             {label === common ? null : <span className="text-13">{label}</span>}
                           </span>
                         </Press>

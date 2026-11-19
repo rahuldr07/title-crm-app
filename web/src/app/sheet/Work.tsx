@@ -4,6 +4,7 @@ import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Chip, Status } from '@/shared/ui/Chip'
 import { PunchClock, PunchLine } from '@/shared/ui/clock/PunchClock'
+import { PlacePick, PlaceSwitch } from '@/shared/ui/clock/PlacePick'
 import { CorrectionForm, OvertimeClaimForm, SwapAskForm } from '@/shared/ui/clock/RequestForms'
 import { DecideButtons, whyNot } from '@/shared/ui/DecideButtons'
 import { Held } from '@/shared/ui/Held'
@@ -52,9 +53,11 @@ function Clocks() {
           facts={k === 'out' ? [] : [['In', '8:04 PM'], ['Breaks', '0:22 of 0:30'], ['Out', PUNCH[k].out]]}
           actions={
             <>
+              {k === 'out' ? <PlacePick value="office" onChange={() => undefined} /> : null}
               <Btn size="lg">{PUNCH[k].act}</Btn>
               {k === 'in' ? (
                 <>
+                  <PlaceSwitch place="office" onSwitch={() => undefined} />
                   <Btn variant="outline">Start a break</Btn>
                   <Btn variant="outline" onClick={ask}>
                     Correct a day

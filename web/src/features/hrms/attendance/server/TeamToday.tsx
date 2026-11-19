@@ -31,6 +31,7 @@ export function TeamToday() {
   }
   const inNow = days.data.filter((d) => d.status === 'in_progress').length
   const flagged = days.data.filter((d) => d.flagged).length
+  const home = days.data.filter((d) => d.location === 'home' && (d.status === 'in_progress' || d.status === 'present')).length
   return (
     <>
       {waiting ? (
@@ -49,6 +50,7 @@ export function TeamToday() {
       ) : null}
       <Kpis>
         <Kpi title="Working now" value={inNow} valueTone="ok" detail={`of ${days.data.length} on the team`} />
+        <Kpi title="Working from home" value={home} detail={`of ${days.data.length} on the team`} />
         <Kpi title="Flagged punches" value={flagged} detail="outside a site or no location" />
       </Kpis>
       <SectionHead>Who is in today</SectionHead>
@@ -60,7 +62,12 @@ export function TeamToday() {
               key={d.staff_member_id}
               title={names.get(d.staff_member_id) ?? 'A teammate'}
               detail={`${d.shift_name ?? 'No shift today'} · ${dayLine(d)}${d.holiday ? ' · holiday' : ''}`}
-              right={<Chip kind={kind}>{label}</Chip>}
+              right={
+                <span className="inline-flex flex-wrap items-center justify-end gap-2">
+                  {d.location === 'home' && (d.status === 'in_progress' || d.status === 'present') ? <Chip kind="b">Home</Chip> : null}
+                  <Chip kind={kind}>{label}</Chip>
+                </span>
+              }
             />
           )
         })}

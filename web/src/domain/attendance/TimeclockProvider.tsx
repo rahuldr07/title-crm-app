@@ -11,9 +11,14 @@ import {
   decideCorrection as decideCorrectionIn,
   decideSwap as decideSwapIn,
   requestSwap as requestSwapIn,
+  placeOnDay,
+  setPlace as setPlaceIn,
   setWaived as setWaivedIn,
   useLedger,
 } from './timeclock'
+import { iso, toIst } from '@/shared/lib/format'
+import { now } from '@/shared/lib/clock'
+import type { Place } from './place'
 import type { DayMark, LateMark, Punch, Regularisation, Swap } from '@/data/types'
 
 interface TimeclockValue {
@@ -27,7 +32,11 @@ interface TimeclockValue {
   markOf: (id: string) => DayMark | null
   waiting: number
 
-  checkIn: (personId: string, done?: (msg: string) => void) => void
+  places: Record<string, Record<string, Place>>
+  lastPlace: Record<string, Place>
+  placeToday: (id: string) => Place | null
+  setPlace: (personId: string, place: Place) => string | null
+  checkIn: (personId: string, place: Place, done?: (msg: string) => void) => void
   checkOut: (personId: string, done?: (msg: string) => void) => void
   breakStart: (personId: string) => string
   breakEnd: (personId: string) => string
@@ -50,8 +59,8 @@ export function TimeclockProvider({ children }: { children: ReactNode }) {
   const markOf = useCallback((id: string) => ledger.marks[id] ?? null, [ledger])
 
   const checkIn = useCallback(
-    (personId: string, done?: (msg: string) => void) =>
-      withLocation((fix, err) => done?.(checkInIn(me, personId, fix, err))),
+    (personId: string, place: Place, done?: (msg: string) => void) =>
+      withLocation((fix, err) => done?.(checkInIn(me, personId, fix, err, place))),
     [me],
   )
   const checkOut = useCallback(
@@ -59,6 +68,8 @@ export function TimeclockProvider({ children }: { children: ReactNode }) {
       withLocation((fix, err) => done?.(checkOutIn(me, personId, fix, err))),
     [me],
   )
+  const placeToday = useCallback((id: string) => placeOnDay(ledger, id, iso(toIst(now()))), [ledger])
+  const setPlace = useCallback((personId: string, place: Place) => setPlaceIn(me, personId, place), [me])
   const breakStart = useCallback((personId: string) => breakStartIn(me, personId), [me])
   const breakEnd = useCallback((personId: string) => breakEndIn(me, personId), [me])
   const decideCorrection = useCallback(
@@ -85,6 +96,8 @@ export function TimeclockProvider({ children }: { children: ReactNode }) {
       ...ledger,
       overtime,
       markOf,
+      placeToday,
+      setPlace,
       waiting: pendingCorrections + pendingOt + pendingSwaps,
       checkIn,
       checkOut,
@@ -101,6 +114,8 @@ export function TimeclockProvider({ children }: { children: ReactNode }) {
     ledger,
     overtime,
     markOf,
+    placeToday,
+    setPlace,
     checkIn,
     checkOut,
     breakStart,

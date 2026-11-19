@@ -5,6 +5,7 @@ const Direction = z.enum(['in', 'out'])
 const DayStatus = z.enum(['rest', 'upcoming', 'in_progress', 'present', 'absent', 'missing_punch'])
 const Decision = z.enum(['approved', 'refused'])
 const CorrectionKind = z.enum(['missed_in', 'missed_out', 'no_punch'])
+const Location = z.enum(['office', 'home'])
 
 const Site = z.object({ id: z.string(), name: z.string(), latitude: z.number(), longitude: z.number(), radius_metres: z.number() })
 
@@ -53,9 +54,10 @@ const Day = z.object({
   missing: z.nullable(Direction),
   flagged: z.boolean(),
   holiday: z.boolean(),
+  location: z.nullable(Location),
 })
 
-const Today = z.object({ day: Day, punches: z.array(Punch), on_the_clock: z.boolean(), staff_tz: z.string() })
+const Today = z.object({ day: Day, punches: z.array(Punch), on_the_clock: z.boolean(), staff_tz: z.string(), last_location: z.nullable(Location) })
 
 const RosterRow = z.object({
   staff_member_id: z.string(),
@@ -81,6 +83,7 @@ const Correction = z.object({
   kind: CorrectionKind,
   claimed_in_at: z.nullable(z.string()),
   claimed_out_at: z.nullable(z.string()),
+  location: z.nullable(Location),
   reason: z.string(),
   can_decide: z.boolean(),
   ...Decided,
@@ -133,6 +136,7 @@ export type WireToday = z.infer<typeof Today>
 export type WireCorrection = z.infer<typeof Correction>
 export type WireOvertime = z.infer<typeof Overtime>
 export type WireSwap = z.infer<typeof Swap>
+export type LocationCode = z.infer<typeof Location>
 export type DayStatusCode = z.infer<typeof DayStatus>
 export type CorrectionKindCode = z.infer<typeof CorrectionKind>
 
@@ -153,6 +157,7 @@ export const fetchSwaps = () => http.get('/attendance/swaps', { schema: z.array(
 
 export interface PunchBody {
   direction: 'in' | 'out'
+  location?: LocationCode
   location_consent: boolean
   latitude?: number
   longitude?: number
@@ -161,11 +166,14 @@ export interface PunchBody {
 
 export const sendPunch = (body: PunchBody) => http.post('/attendance/punch', body, { schema: Punch })
 
+export const setLocation = (work_on: string, location: LocationCode) => http.post('/attendance/location', { work_on, location })
+
 export interface CorrectionBody {
   work_on: string
   kind: CorrectionKindCode
   claimed_in_at?: string
   claimed_out_at?: string
+  location?: LocationCode
   reason: string
 }
 

@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ReactNode } from 'react'
+import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { useSearch } from '@tanstack/react-router'
 import { useStageName } from '@/domain/company/naming'
 import { whoOf } from '@/domain/auth/menu'
@@ -12,6 +12,8 @@ import { TabPanel, Tabs } from '@/shared/ui/Tabs'
 import { Loading, SkeletonLines } from '@/shared/ui/Skeleton'
 import { YourWish } from '@/shared/ui/Wishes'
 import { PunchLine } from '@/shared/ui/clock/PunchClock'
+import { PlacePick } from '@/shared/ui/clock/PlacePick'
+import { placeName, type Place } from '@/domain/attendance/place'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useTimeclock } from '@/domain/attendance/TimeclockProvider'
@@ -84,6 +86,8 @@ function Punch({ away }: { away: string | null }) {
   const { toast } = useUi()
   const clock = useTimeclock()
   const mark = clock.markOf(me.id)
+  const [pick, setPick] = useState<Place | null>(null)
+  const chosen = pick ?? clock.lastPlace[me.id] ?? 'office'
   const onBreak = !!mark?.breakIn && !mark.breakOut
   const worked = mark ? Math.max(0, mins(mark.out ?? clockNow()) - mins(mark.in) - (mark.breakMins ?? 0)) : 0
   const rest = restCheck(mark, clockNow())
@@ -97,12 +101,15 @@ function Punch({ away }: { away: string | null }) {
   return (
     <PunchLine
       status={status}
-      figure={`${hm(worked)} worked today`}
+      figure={`${hm(worked)} worked today${mark && clock.placeToday(me.id) ? ` · ${placeName(clock.placeToday(me.id) ?? 'office')}` : ''}`}
       action={
         !mark ? (
-          <Btn variant="secondary" {...blockedBy(away && 'You are on approved leave today, so there is nothing to check in to.')} onClick={() => clock.checkIn(me.id, (text) => toast({ title: 'Checked in', text }))}>
-            Check in
-          </Btn>
+          <>
+            <PlacePick value={chosen} onChange={setPick} />
+            <Btn variant="secondary" {...blockedBy(away && 'You are on approved leave today, so there is nothing to check in to.')} onClick={() => clock.checkIn(me.id, chosen, (text) => toast({ title: 'Checked in', text }))}>
+              Check in
+            </Btn>
+          </>
         ) : mark.out ? undefined : onBreak ? (
           <Btn variant="secondary" onClick={() => toast({ title: 'Break ended', text: clock.breakEnd(me.id) })}>
             End break

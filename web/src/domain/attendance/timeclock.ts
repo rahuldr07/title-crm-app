@@ -6,7 +6,8 @@ import { currentDateFormat, fmtDate, iso, parseDate, toIst, usDate } from '@/sha
 import { nextId } from '@/shared/lib/ids'
 import { OWN_REQUEST, decidesOwn, refusal, type Actor } from '@/domain/auth/permissions'
 import { personById } from '@/domain/people/roster'
-import { makeLateLog, makeRegularisations } from './attendance'
+import { makeLateLog, makePlaces, makeRegularisations } from './attendance'
+import { placeName, type Place } from './place'
 import { clockNow, ist, lateBy, mins, placeOf, shiftOf, worked, type Fix } from './workingDay'
 import type { DayMark, LateMark, Person, Punch, Regularisation, Swap } from '@/data/types'
 
@@ -16,6 +17,8 @@ interface Ledger {
   corrections: Regularisation[]
   swaps: Swap[]
   late: LateMark[]
+  places: Record<string, Record<string, Place>>
+  lastPlace: Record<string, Place>
 }
 
 const store = persistedStore<Ledger>('timeclock', {
@@ -24,7 +27,9 @@ const store = persistedStore<Ledger>('timeclock', {
   corrections: makeRegularisations(),
   swaps: SWAPS,
   late: makeLateLog(),
-}, { from: SWAPS })
+  places: makePlaces(),
+  lastPlace: {},
+}, { from: [SWAPS, 'places'] })
 
 export const useLedger = (): Ledger => useStore(store)
 export const currentLedger = (): Ledger => store.get()
@@ -39,7 +44,24 @@ const punch = (p: Punch) => (l: Ledger): Ledger => ({ ...l, punches: [p, ...l.pu
 
 const setMark = (personId: string, m: DayMark) => (l: Ledger): Ledger => ({ ...l, marks: { ...l.marks, [personId]: m } })
 
-export function checkIn(actor: Actor, personId: string, fix: Fix | null, err: string | null): string {
+const dayKey = (): string => iso(toIst(now()))
+
+export const placeOnDay = (l: Ledger, who: string, day: string): Place | null => l.places[who]?.[day] ?? null
+
+const withPlace = (who: string, day: string, place: Place, last: boolean) => (l: Ledger): Ledger => ({
+  ...l,
+  places: { ...l.places, [who]: { ...l.places[who], [day]: place } },
+  lastPlace: last ? { ...l.lastPlace, [who]: place } : l.lastPlace,
+})
+
+export function setPlace(actor: Actor, personId: string, place: Place): string | null {
+  if (actor.id !== personId) return OWN_ONLY
+  if (!store.get().marks[personId]?.in) return 'Check in first'
+  store.update(withPlace(personId, dayKey(), place, true))
+  return null
+}
+
+export function checkIn(actor: Actor, personId: string, fix: Fix | null, err: string | null, place: Place = 'office'): string {
   if (actor.id !== personId) return OWN_ONLY
   const person = personById(personId)
   if (!person) return 'That person is not on the roster.'
@@ -48,10 +70,12 @@ export function checkIn(actor: Actor, personId: string, fix: Fix | null, err: st
   const { where, inside } = placeOf(fix, err)
   const behind = lateBy(at, sh)
   const mark: DayMark = { in: at, out: null, late: behind, shift: sh.k, where, inside, acc: fix?.acc ?? null }
-  store.update((l) =>
-    punch({ who: personId, d: usDate(now()), t: at, kind: 'in', where, inside, acc: fix?.acc ?? null })(setMark(personId, mark)(l)),
-  )
-  return behind ? `Checked in ${behind} minutes after ${ist(sh.from)}` : 'Checked in'
+  store.update((l) => {
+    const next = punch({ who: personId, d: usDate(now()), t: at, kind: 'in', where, inside, acc: fix?.acc ?? null })(setMark(personId, mark)(l))
+    return placeOnDay(l, personId, dayKey()) ? next : withPlace(personId, dayKey(), place, true)(next)
+  })
+  const from = place === 'home' ? ` · ${placeName(place)}` : ''
+  return behind ? `Checked in ${behind} minutes after ${ist(sh.from)}${from}` : `Checked in${from}`
 }
 
 export function checkOut(actor: Actor, personId: string, fix: Fix | null, err: string | null): string {
@@ -106,7 +130,7 @@ export function decideCorrection(decider: Decider, id: string, st: 'approved' | 
   if (r.st !== 'pending') return 'That correction has already been decided.'
   const sameDay = (x: LateMark) => st === 'approved' && x.who === r.who && iso(x.d) === iso(r.d)
   store.update((l) => ({
-    ...l,
+    ...(st === 'approved' && r.place ? withPlace(r.who, iso(r.d), r.place, false)(l) : l),
     corrections: l.corrections.map((x) => (x.id === id ? { ...x, st } : x)),
     late: l.late.map((x) => (sameDay(x) ? { ...x, waived: true, why: `Corrected: ${r.ask}` } : x)),
   }))
@@ -149,7 +173,7 @@ const recorded = (l: Ledger, who: string, day: Date): string => {
   return p ? `Checked in at ${ist(p.t)}` : 'No check-in recorded'
 }
 
-export function requestCorrection(actor: Actor, personId: string, date: string, ask: string): string | null {
+export function requestCorrection(actor: Actor, personId: string, date: string, ask: string, place: Place | null = null): string | null {
   if (actor.id !== personId) return 'A correction is asked for by the person whose day it is.'
   const day = parseDate(date)
   if (Number.isNaN(day.getTime())) return `Write the day as ${currentDateFormat()}.`
@@ -158,7 +182,7 @@ export function requestCorrection(actor: Actor, personId: string, date: string, 
   const l = store.get()
   if (l.corrections.some((c) => c.who === personId && c.st === 'pending' && iso(c.d) === iso(day)))
     return `You already asked to correct ${fmtDate(day)}. Wait for that decision.`
-  const c: Regularisation = { id: nextId('R', l.corrections.map((x) => x.id)), who: personId, d: day, was: recorded(l, personId, day), ask: ask.trim(), st: 'pending' }
+  const c: Regularisation = { id: nextId('R', l.corrections.map((x) => x.id)), who: personId, d: day, was: recorded(l, personId, day), ask: ask.trim(), ...(place ? { place } : {}), st: 'pending' }
   store.update((x) => ({ ...x, corrections: [c, ...x.corrections] }))
   return null
 }

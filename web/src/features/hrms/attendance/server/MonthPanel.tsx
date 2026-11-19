@@ -34,6 +34,7 @@ export function MonthPanel() {
     c: [
       { v: names.get(id) ?? 'A teammate' },
       { v: x.present, mono: true },
+      { v: x.home || '—', mono: true, sort: x.home },
       { v: x.late, mono: true, tone: x.late ? 'warn' : undefined },
       { v: x.absent, mono: true, tone: x.absent ? 'bad' : undefined },
       { v: x.missing, mono: true, tone: x.missing ? 'warn' : undefined },
@@ -44,8 +45,8 @@ export function MonthPanel() {
 
   const exportMonth = () => {
     const out = downloadCSV(csvName(`attendance-${first.slice(0, 7)}`), [
-      ['Employee', 'Days present', 'Days late', 'Days absent', 'Missing punches', 'Worked', 'Overtime'],
-      ...[...totals].map(([id, x]) => [names.get(id) ?? '', x.present, x.late, x.absent, x.missing, minutesText(x.worked), minutesText(x.overtime)]),
+      ['Employee', 'Days present', 'Days at home', 'Days late', 'Days absent', 'Missing punches', 'Worked', 'Overtime'],
+      ...[...totals].map(([id, x]) => [names.get(id) ?? '', x.present, x.home, x.late, x.absent, x.missing, minutesText(x.worked), minutesText(x.overtime)]),
     ])
     toast({ title: 'Export ready', rec: out.name, text: `${out.rows.length - 1} people` })
   }
@@ -67,8 +68,8 @@ export function MonthPanel() {
       <DataTable
         mobile="cards"
         noun="people"
-        min={780}
-        cols={[{ l: 'Who' }, { l: 'Present', w: 90, f: 0 }, { l: 'Late', w: 80, f: 0 }, { l: 'Absent', w: 90, f: 0 }, { l: 'Missing', w: 90, f: 0 }, { l: 'Worked', w: 110, f: 0 }, { l: 'Overtime', w: 110, f: 0 }]}
+        min={870}
+        cols={[{ l: 'Who' }, { l: 'Present', w: 90, f: 0 }, { l: 'At home', w: 90, f: 0 }, { l: 'Late', w: 80, f: 0 }, { l: 'Absent', w: 90, f: 0 }, { l: 'Missing', w: 90, f: 0 }, { l: 'Worked', w: 110, f: 0 }, { l: 'Overtime', w: 110, f: 0 }]}
         rows={rows}
         emptyText="Nobody has a rostered day in this month yet."
       />

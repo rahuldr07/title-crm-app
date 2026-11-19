@@ -78,7 +78,7 @@ function AskStep({ kind, day, onBack }: { kind: AskKind; day: Date | undefined; 
       {kind === 'leave' ? (
         <LeaveForm personId={me.id} startOn={day ? iso(day) : undefined} cancelLabel="Back" sendLabel={decider ? `Send to ${decider}` : 'Send'} onSent={done} onCancel={onBack} />
       ) : kind === 'fix' ? (
-        <CorrectionForm day={day ?? toIst(now())} decider={decider} cancelLabel="Back" onCancel={onBack} onSubmit={(d, ask) => sent(requestCorrection(me, me.id, d, ask))} />
+        <CorrectionForm day={day ?? toIst(now())} decider={decider} cancelLabel="Back" onCancel={onBack} onSubmit={(d, ask, place) => sent(requestCorrection(me, me.id, d, ask, place))} />
       ) : kind === 'ot' ? (
         <OvertimeForm
           workedMins={mark?.out ? worked(mark) - (mark.breakMins ?? 0) : 0}

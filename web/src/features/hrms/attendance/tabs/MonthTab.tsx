@@ -2,6 +2,8 @@ import { useStageName } from '@/domain/company/naming'
 import { Avatar } from '@/shared/ui/Avatar'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { SectionHead } from '@/shared/ui/PageHead'
+import { homeInMonth } from '@/domain/attendance/place'
+import { monthPrefix } from '@/domain/attendance/month'
 import { useTimeclock } from '@/domain/attendance/TimeclockProvider'
 import { useLeave } from '@/domain/leave/leaveStore'
 import { monthNote, runIn, useRuns } from '@/domain/payroll/payruns'
@@ -35,6 +37,7 @@ export function MonthTab({
   const stageName = useStageName()
 
   const rows = monthRows(list, month)
+  const home = (id: string) => homeInMonth(clock.places[id], monthPrefix(month))
   const tot = rows.reduce(
     (a, { x }) => ({
       present: a.present + x.present,
@@ -57,6 +60,7 @@ export function MonthTab({
 
       <Kpis>
         <Kpi title="Days worked" value={tot.present} detail={`of ${tot.working} possible`} />
+        <Kpi title="Days at home" value={rows.reduce((a, { p }) => a + home(p.id), 0)} detail="worked from home" />
         <Kpi title="On leave" value={tot.leave} detail="paid, against balance" />
         <Kpi
           title="Unpaid days"
@@ -71,12 +75,13 @@ export function MonthTab({
       <SectionHead>Person by person</SectionHead>
       <DataTable
         noun="people"
-        min={920}
+        min={1020}
         mobile="cards"
         cols={[
           { l: 'Name', w: 190, f: 0 },
           { l: 'Department', w: 130, f: 0 },
           { l: 'Present', w: 100, f: 0 },
+          { l: 'At home', w: 100, f: 0 },
           { l: 'Leave', w: 100, f: 0 },
           { l: 'Unpaid', w: 100, f: 0 },
           { l: 'Of the working days' },
@@ -96,6 +101,7 @@ export function MonthTab({
             },
             { v: stageName(p.dep[0] ?? '—'), tone: 'gr', small: true },
             { v: x.present, mono: true },
+            { v: home(p.id) || '—', mono: true, sort: home(p.id) },
             { v: x.paidLeave || '—', mono: true, tone: x.paidLeave ? undefined : 'gr', sort: x.paidLeave },
             { v: x.lop || '—', mono: true, tone: x.lop ? 'warn' : 'gr', sort: x.lop },
             {

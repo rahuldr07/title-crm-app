@@ -26,6 +26,8 @@ import { RosterTab } from './tabs/RosterTab'
 import { MonthTab } from './tabs/MonthTab'
 import { LateTab } from './tabs/LateTab'
 import { SETUP_TABS, attendanceTab, TEAM_TABS, type AttendanceTab as Tab } from './attendanceTabs'
+import { homeInMonth } from '@/domain/attendance/place'
+import { monthPrefix } from '@/domain/attendance/month'
 import { UNAVAILABLE } from '@/domain/attendance/roster'
 import { monthRows } from './attendance'
 import { useRulesLink } from '@/shared/hooks/useRulesLink'
@@ -77,8 +79,8 @@ function Attendance() {
 
   const exportMonth = () => {
     const out = downloadCSV(csvName(`attendance-${month.replace(' ', '-')}`), [
-      ['Employee', 'Department', 'Days in month', 'Working days', 'Present', 'Paid leave', 'Unpaid'],
-      ...monthRows(list, month).map(({ p, x }) => [p.n, stageName(p.dep[0] ?? ''), x.days, x.working, x.present, x.paidLeave, x.lop]),
+      ['Employee', 'Department', 'Days in month', 'Working days', 'Present', 'Days at home', 'Paid leave', 'Unpaid'],
+      ...monthRows(list, month).map(({ p, x }) => [p.n, stageName(p.dep[0] ?? ''), x.days, x.working, x.present, homeInMonth(clock.places[p.id], monthPrefix(month)), x.paidLeave, x.lop]),
     ])
     toast({ title: 'Export ready', rec: out.name, text: `${out.rows.length - 1} people` })
   }
@@ -136,6 +138,7 @@ function Attendance() {
             flagged={flagged}
             waiting={clock.waiting}
             stateOf={stateOf}
+            atHome={(p) => clock.placeToday(p.id) === 'home' && !!clock.markOf(p.id)?.in}
             openPerson={openPerson}
           />
         ) : null}

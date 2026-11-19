@@ -1,5 +1,6 @@
 import type { Overtime } from '@/data/hrms'
 import type { Leave, LeaveType, LoanRecord, Person, Regularisation, Swap } from '@/data/types'
+import { placeName } from '@/domain/attendance/place'
 import { hm } from '@/domain/attendance/workingDay'
 import { inr } from '@/domain/company/money'
 import { leaveSpan } from '@/domain/leave/leave'
@@ -59,7 +60,7 @@ export function seedRequests({
       })),
     ...corrections
       .filter((r) => r.who === me.id)
-      .map((r) => ({ id: `fix:${r.id}`, kind: 'Punch correction', fact: `${fmtDate(r.d)} · ${r.was} → ${r.ask}`, status: decided(r.st), at: +r.d })),
+      .map((r) => ({ id: `fix:${r.id}`, kind: 'Punch correction', fact: `${fmtDate(r.d)} · ${r.was} → ${r.ask}${r.place ? ` · ${placeName(r.place)}` : ''}`, status: decided(r.st), at: +r.d })),
     ...swaps
       .filter((x) => x.from === me.id)
       .map((x) => ({ id: `swap:${x.id}`, kind: 'Shift swap', fact: `${fmtUsDate(x.d)} · ${whoName(x.to)} takes your shift`, status: decided(x.st), at: +parseUsDate(x.d) || 0 })),

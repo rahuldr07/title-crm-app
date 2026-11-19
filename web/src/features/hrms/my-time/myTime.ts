@@ -1,5 +1,6 @@
 import { HOLIDAYS } from '@/data/people'
 import type { ChipKind, DayMark, Leave, LeaveType, Person } from '@/data/types'
+import { placeName, type Place } from '@/domain/attendance/place'
 import { restDay } from '@/domain/attendance/month'
 import { mins } from '@/domain/attendance/workingDay'
 import { whoName } from '@/domain/people/roster'
@@ -18,7 +19,7 @@ export interface PunchView {
   facts: [string, string][]
 }
 
-export function punchView(mark: DayMark | null, away: boolean, nowTime: string): PunchView {
+export function punchView(mark: DayMark | null, away: boolean, nowTime: string, place: Place | null = null): PunchView {
   const onBreak = !!mark?.breakIn && !mark.breakOut
   const status = !mark
     ? ({ kind: 'n', label: away ? 'On leave today' : 'Not checked in' } as const)
@@ -35,6 +36,7 @@ export function punchView(mark: DayMark | null, away: boolean, nowTime: string):
       ['In', mark?.in ?? '—'],
       ['Breaks', mark ? `${mark.breakMins ?? 0} min` : '—'],
       ['Out', mark?.out ?? '—'],
+      ...(mark && place ? [['Working from', placeName(place)] as [string, string]] : []),
       ...(mark?.late ? [['Late', `${mark.late} min`] as [string, string]] : []),
     ],
   }
