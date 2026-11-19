@@ -1,7 +1,7 @@
 import type { QcEntry } from '@/data/quality'
 import type { Person } from '@/data/types'
-import { fmtDate } from '@/shared/lib/format'
-import { addDays, dayDate, istDay } from '@/shared/lib/ist'
+import { fmtDate, iso } from '@/shared/lib/format'
+import { addDays, dayDate } from '@/shared/lib/ist'
 import { heldStages } from '@/domain/orders/dayLoad'
 import type { EditedOrder } from '@/domain/orders/orders'
 import { qcAverage } from '@/domain/quality/quality'
@@ -54,7 +54,7 @@ export const lostPoints = (weeks: WeekPoint[]): ChartPoint[] =>
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
 export function finishedThisWeek(person: Pick<Person, 'id'>, orders: readonly EditedOrder[], at: Date): { x: string; values: number[] }[] {
-  const today = istDay(at)
+  const today = iso(at)
   const back = (dayDate(today).getDay() + 6) % 7
   return Array.from({ length: back + 1 }, (_, i) => {
     const day = addDays(today, i - back)
