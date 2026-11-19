@@ -947,7 +947,9 @@ i[data-tone="rest"]:not([data-look="classic"], [data-look="classic"] *) { --bt: 
 .tf-stackbar li:not([data-look="classic"], [data-look="classic"] *) { display: grid; grid-template-columns: 0.75rem minmax(0, 1fr); align-items: center; gap: 2px var(--space-2); }
 .tf-stackbar li > span:not([data-look="classic"], [data-look="classic"] *) { grid-column: 2; }
 :is(.tf-punch, .tf-nowcard):not([data-look="classic"], [data-look="classic"] *) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-5); overflow-wrap: anywhere; }
-.tf-punch:not([data-look="classic"], [data-look="classic"] *) { container-type: inline-size; }
+.tf-punch:not([data-look="classic"], [data-look="classic"] *) { container-type: inline-size; grid-template-columns: minmax(min(18rem, 50%), 1fr) minmax(0, auto); }
+.tf-punch__acts > .tf-why:not([data-look="classic"], [data-look="classic"] *) { order: 1; flex-basis: 100%; max-width: none; margin: 0; }
+.tf-punch__acts > .tf-why ~ .tf-why:not([data-look="classic"], [data-look="classic"] *) { display: none; }
 .tf-nowcard:not([data-look="classic"], [data-look="classic"] *) { align-items: start; column-gap: var(--space-8); }
 :is(.tf-punch, .tf-nowcard) > *:not([data-look="classic"], [data-look="classic"] *) { min-width: 0; }
 :is(.tf-punch__top, .tf-nowcard__top, .tf-punch__acts, .tf-punch__facts, .tf-nowcard__acts):not([data-look="classic"], [data-look="classic"] *) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
@@ -959,7 +961,6 @@ i[data-tone="rest"]:not([data-look="classic"], [data-look="classic"] *) { --bt: 
 .tf-punch__fig > small:not([data-look="classic"], [data-look="classic"] *) { margin-left: var(--space-1-5); color: var(--ink2); font: var(--weight-semibold) var(--text-13)/1 var(--font-sans); letter-spacing: 0; }
 .tf-punch > *:not([data-look="classic"], [data-look="classic"] *), .tf-nowcard__acts:not([data-look="classic"], [data-look="classic"] *) { grid-column: 1 / -1; }
 .tf-punch__acts:not([data-look="classic"], [data-look="classic"] *) { order: 1; }
-.tf-punch__more:not([data-look="classic"], [data-look="classic"] *) { order: 2; }
 :is(.tf-punch__facts, .tf-nowcard__acts):not([data-look="classic"], [data-look="classic"] *) { padding-top: var(--space-4); border-top: 1px solid var(--border); }
 .tf-punch__facts b:not([data-look="classic"], [data-look="classic"] *) { color: var(--foreground); }
 .tf-nowcard__due:not([data-look="classic"], [data-look="classic"] *) { display: flex; flex-direction: column; gap: var(--space-1); text-align: right; }

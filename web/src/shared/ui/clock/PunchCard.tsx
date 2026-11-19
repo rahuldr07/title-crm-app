@@ -42,7 +42,7 @@ export function PunchCard({ extra }: { extra?: ReactNode }) {
     })
   }
 
-  const said = !t ? (book.noRecord ? 'Your account has no staff record, so there is no time clock for it.' : 'Today could not be read.') : t.day.status === 'missing_punch' ? dayLine(t.day) : null
+  const said = !t ? (!book.noRecord ? 'Today could not be read.' : refused ? null : 'Your account has no staff record, so there is no time clock for it.') : t.day.status === 'missing_punch' ? dayLine(t.day) : null
 
   return (
     <div className="mb-4">
@@ -50,7 +50,7 @@ export function PunchCard({ extra }: { extra?: ReactNode }) {
         status={t ? { kind: DAY_STATUS[t.day.status][1], label: DAY_STATUS[t.day.status][0] } : { kind: 'n', label: book.noRecord ? 'No time clock' : 'Not read' }}
         shift={t ? `${t.day.shift_name ?? 'No shift on your roster today'} · ${dayLabel(t.day.work_on)}` : 'Today'}
         figure={t ? minutesText(t.day.worked_minutes) : '—'}
-        unit="worked"
+        {...(t ? { unit: 'worked' } : {})}
         zone={zoneLabel()}
         facts={[
           ...(t?.punches ?? []).map((p) => {

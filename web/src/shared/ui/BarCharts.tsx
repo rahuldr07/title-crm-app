@@ -37,9 +37,7 @@ export function BarList({ label, rows, max }: { label: string; rows: BarListRow[
           </span>
           <span className="tf-hbars__track">
             <span>
-              {r.segs.map((s, i) => (
-                <Bar key={i} tone={s.tone} style={{ width: `${share(s.value, max)}%` }} />
-              ))}
+              {r.segs.map((s, i) => (share(s.value, max) ? <Bar key={i} tone={s.tone} style={{ width: `${share(s.value, max)}%` }} /> : null))}
             </span>
             {r.mark === undefined ? null : (
               <u style={{ left: `${share(r.mark, max)}%` }}>
@@ -98,9 +96,7 @@ export function StackBar({ label, parts }: { label: string; parts: readonly { na
   return (
     <div className="tf-stackbar" role="img" aria-label={`${label}: ${parts.map((p) => `${p.name} ${p.text}`).join(', ')}`}>
       <div>
-        {parts.map((p) => (
-          <Bar key={p.name} tone={p.tone} style={{ flex: `${Math.max(0, real(p.value))} 0 0` }} />
-        ))}
+        {parts.map((p) => (real(p.value) > 0 ? <Bar key={p.name} tone={p.tone} style={{ flex: `${real(p.value)} 0 0` }} /> : null))}
       </div>
       <ul>
         {parts.map((p) => (
