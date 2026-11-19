@@ -51,7 +51,7 @@ function useRefusals(): Record<AskKind, string | null> {
     fix: null,
     ot: clock.markOf(me.id)?.out ? null : 'Claim overtime after you check out.',
     swap: peersOf(staff, me).length ? null : 'Nobody else is in your department.',
-    adv: advance.ok ? null : 'You already have a salary advance open — one at a time.',
+    adv: advance.ok ? null : 'You already have a salary advance open. One at a time.',
   }
 }
 

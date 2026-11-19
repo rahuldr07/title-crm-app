@@ -44,14 +44,26 @@ const UiContext = createContext<UiValue | null>(null)
 
 let nextAsk = 0
 
-function swallowRepeatClick(): void {
-  const stop = (e: MouseEvent) => {
-    if (e.detail < 2) return
+const inDialog = (t: EventTarget | null): boolean => t instanceof Element && t.closest('[role="dialog"], [role="alertdialog"]') !== null
+
+let pressedInDialog = -Infinity
+
+function notePress(e: PointerEvent): void {
+  if (inDialog(e.target)) pressedInDialog = e.timeStamp
+}
+
+function holdPageBeneath(): void {
+  if (performance.now() - pressedInDialog > 1000) return
+  const stop = (e: Event) => {
+    if (inDialog(e.target)) return
     e.preventDefault()
     e.stopPropagation()
   }
-  window.addEventListener('click', stop, true)
-  window.setTimeout(() => window.removeEventListener('click', stop, true), 400)
+  const kinds = ['click', 'pointerdown', 'pointerup'] as const
+  for (const k of kinds) window.addEventListener(k, stop, true)
+  window.setTimeout(() => {
+    for (const k of kinds) window.removeEventListener(k, stop, true)
+  }, 400)
 }
 
 export const ModalGuard = createContext<Guard | null>(null)
@@ -72,6 +84,11 @@ export function UiProvider({ children }: { children: ReactNode }) {
     setSeen(who)
     setAsks([])
   }
+
+  useEffect(() => {
+    window.addEventListener('pointerdown', notePress, true)
+    return () => window.removeEventListener('pointerdown', notePress, true)
+  }, [])
 
   useEffect(() => {
     toast.clear()
@@ -113,7 +130,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
 
   const closeModal = useCallback(() => {
     if (!guard.current?.()) {
-      swallowRepeatClick()
+      holdPageBeneath()
       return slot.close()
     }
     void confirmLeave().then((leave) => {
