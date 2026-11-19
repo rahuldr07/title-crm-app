@@ -1270,3 +1270,24 @@ async def test_the_monthly_days_come_in_half_steps_and_only_admins_set_them(
         assert "leave.manage" in refused.value.detail
     async with transaction(company_engine, at(tenant, who(world, "admin")), read_only=True) as ctx:
         assert (await queries.policy(ctx)).days_per_month == D(1)
+
+
+async def test_a_stale_policy_save_is_refused_and_a_type_made_monthly_follows_the_figure(
+    company_engine: AsyncEngine, tenant: UUID, world: World
+) -> None:
+    admin = who(world, "admin")
+    kinds = await type_ids(company_engine, tenant, admin)
+    first = await set_policy(company_engine, tenant, admin, days_per_month="2")
+    async with transaction(company_engine, at(tenant, admin)) as ctx:
+        with pytest.raises(Conflict) as stale:
+            await service.change_policy(ctx, policy_body(first, version=0, days_per_month="3"))
+    assert stale.value.code == "leave.policy_stale"
+    async with transaction(company_engine, at(tenant, admin), read_only=True) as ctx:
+        assert (await queries.policy(ctx)).days_per_month == D(2)
+    async with transaction(company_engine, at(tenant, admin)) as ctx:
+        await service.change_type(ctx, kinds["paid"].id, TypeUpdate(accrual="annual"))
+    async with transaction(company_engine, at(tenant, admin)) as ctx:
+        await service.change_type(ctx, kinds["paid"].id, TypeUpdate(days_per_year=D(40)))
+    async with transaction(company_engine, at(tenant, admin)) as ctx:
+        again = await service.change_type(ctx, kinds["paid"].id, TypeUpdate(accrual="monthly"))
+    assert again.days_per_year == D(24)

@@ -125,7 +125,7 @@ class RosterFilter(BaseModel):
 
 class PunchCreate(BaseModel):
     direction: Direction
-    location: WorkLocation = WorkLocation.OFFICE
+    location: WorkLocation | None = None
     location_consent: StrictBool = False
     latitude: Latitude | None = None
     longitude: Longitude | None = None

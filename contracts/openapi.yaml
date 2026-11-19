@@ -46431,8 +46431,9 @@ components:
         direction:
           $ref: '#/components/schemas/Direction'
         location:
-          $ref: '#/components/schemas/WorkLocation'
-          default: office
+          anyOf:
+          - $ref: '#/components/schemas/WorkLocation'
+          - type: 'null'
         location_consent:
           type: boolean
           title: Location Consent

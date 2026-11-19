@@ -564,7 +564,8 @@ leave balance, "at risk", "delivered 3h late", every percentage and total on a r
   figure of each month; its `days_per_year` is kept at the company figure times 12 whenever the
   policy changes and cannot be edited directly. A tenant whose monthly Paid type has another code is
   not covered; key it on a flag if that is ever needed. Migration 0073 sets each existing company's
-  figure from its Paid type, so no one's accrual changed.
+  figure from its Paid type, rounded to the nearest half day a month (18 a year is exactly 1.5;
+  a quota that is not a multiple of 6 moves to the nearest half step).
 
 ### Frozen records
 

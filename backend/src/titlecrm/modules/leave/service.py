@@ -183,6 +183,8 @@ async def change_type(ctx: RequestContext, type_id: UUID, body: TypeUpdate) -> T
         raise Invalid(
             "leave.type_quota", "A yearly quota and an accrual go together: set both or neither."
         )
+    if spec_of(found).follows_monthly_days:
+        found.days_per_year = (await policy_spec(ctx)).days_per_month * 12
     await ctx.db.flush()
     return type_out(found, found.id in await used_types(ctx))
 
@@ -200,23 +202,23 @@ async def change_policy(ctx: RequestContext, body: PolicyUpdate) -> PolicyOut:
     values = body.model_dump(exclude={"version"}, exclude_none=True)
     before = (await policy_spec(ctx)).days_per_month
     wanted = body.days_per_month
-    if wanted is not None and wanted != before:
-        await record_company_rate(ctx, before, wanted)
-    if wanted is not None:
-        await follow_monthly_days(ctx, wanted)
     if body.version == 0:
         made = Policy(tenant_id=ctx.tenant_id, version=1, **values)
         ctx.db.add(made)
         await _flush(ctx, "leave.policy_stale", STALE)
-        return policy_out(made)
-    result = await ctx.db.execute(
-        update(Policy)
-        .where(Policy.version == body.version)
-        .values(version=body.version + 1, **values)
-    )
-    if getattr(result, "rowcount", 0) != 1:
-        raise Conflict("leave.policy_stale", STALE)
-    ctx.db.expire_all()
+    else:
+        result = await ctx.db.execute(
+            update(Policy)
+            .where(Policy.version == body.version)
+            .values(version=body.version + 1, **values)
+        )
+        if getattr(result, "rowcount", 0) != 1:
+            raise Conflict("leave.policy_stale", STALE)
+        ctx.db.expire_all()
+    if wanted is not None and wanted != before:
+        await record_company_rate(ctx, before, wanted)
+    if wanted is not None:
+        await follow_monthly_days(ctx, wanted)
     return policy_out(await policy_row(ctx))
 
 

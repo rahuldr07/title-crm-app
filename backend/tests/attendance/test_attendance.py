@@ -1022,3 +1022,18 @@ async def test_the_home_choice_reaches_only_those_who_may_see_the_day(
             ctx, DayFilter(first=MONDAY, last=MONDAY, staff_member_id=asha.member)
         )
     assert seen[0].location == "home"
+
+
+async def test_choosing_office_at_check_in_overrides_a_home_picked_earlier(
+    company_engine: AsyncEngine, tenant: UUID, world: dict[str, Someone]
+) -> None:
+    asha, ben = world["asha"], world["ben"]
+    cases: list[tuple[Someone, dict[str, Any], str]] = [
+        (asha, {"location": "office"}, "office"),
+        (ben, {}, "home"),
+    ]
+    for who, punch_kwargs, expected in cases:
+        async with transaction(company_engine, acting(tenant, who, moment(MONDAY, 8))) as ctx:
+            await service.set_location(ctx, LocationSet(work_on=MONDAY, location="home"))
+        await punch_at(company_engine, tenant, who, moment(MONDAY, 9), "in", **punch_kwargs)
+        assert await where_on(company_engine, tenant, who, who, MONDAY) == expected

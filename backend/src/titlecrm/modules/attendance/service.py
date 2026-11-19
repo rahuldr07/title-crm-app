@@ -308,7 +308,13 @@ async def punch(ctx: RequestContext, body: PunchCreate) -> PunchOut:
     )
     ctx.db.add(made)
     if first_of_day:
-        await set_place(ctx, member, work_on, body.location, keep=True)
+        await set_place(
+            ctx,
+            member,
+            work_on,
+            body.location or rules.WorkLocation.OFFICE,
+            keep=body.location is None,
+        )
     await ctx.db.flush()
     if ctx.user_id is not None and body.direction is rules.Direction.OUT:
         await defer(

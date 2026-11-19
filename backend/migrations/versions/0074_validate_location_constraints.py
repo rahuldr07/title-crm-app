@@ -6,10 +6,7 @@ branch_labels = None
 depends_on = None
 
 CONSTRAINTS = {
-    "attendance_corrections": (
-        "ck_attendance_corrections_kind",
-        "ck_attendance_corrections_location",
-    ),
+    "attendance_corrections": ("ck_attendance_corrections_location",),
     "leave_policy": ("ck_leave_policy_days_per_month",),
 }
 
