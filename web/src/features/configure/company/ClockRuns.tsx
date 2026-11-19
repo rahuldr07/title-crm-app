@@ -1,106 +1,73 @@
-import { Field } from "@/shared/ui/Form";
-import { Checkbox, Switch } from "@/shared/ui/Controls";
-import { Input } from "@/shared/ui/Input";
-import { List, ListItem } from "@/shared/ui/List";
-import { useNaming } from "@/domain/company/naming";
-import { useStatuses } from "@/domain/company/statuses";
-import { useDepartments } from "@/domain/company/departments";
-import { clockedStatuses, workflowLine } from "@/domain/company/workflowLine";
-import { Card, CardBody, Label } from "@/shared/ui/Card";
-import { Seg } from "@/shared/ui/Seg";
-import {
-  setSlaClock,
-  setPause,
-  useClock,
-} from "@/domain/assignment/turnaround";
-import { useSession } from "@/domain/auth/SessionProvider";
-import { useRefusal } from "@/shared/hooks/useRefusal";
-import { Fault } from "@/shared/ui/Fault";
-import { Inline, Note } from "@/shared/ui/Layout";
-import { slaRefusal, useSlaBook } from "@/domain/sla/slaBook";
-import { useSlaWrites, useSlaWritesPending } from "@/domain/sla/useSlaServer";
-import { modeFrom, runFrom, toBps, WEEKDAYS } from "@/domain/sla/sla.map";
-import { bookRefusal, useBook } from "@/domain/clients/clientBook";
-import { useBookWrites, useBookWritesPending } from "@/domain/clients/useBookServer";
+import { Field } from '@/shared/ui/Form'
+import { Checkbox, Switch } from '@/shared/ui/Controls'
+import { Input } from '@/shared/ui/Input'
+import { List, ListItem } from '@/shared/ui/List'
+import { useNaming } from '@/domain/company/naming'
+import { useStatuses } from '@/domain/company/statuses'
+import { useDepartments } from '@/domain/company/departments'
+import { clockedStatuses, workflowLine } from '@/domain/company/workflowLine'
+import { Card, CardBody, Label } from '@/shared/ui/Card'
+import { Seg } from '@/shared/ui/Seg'
+import { setSlaClock, setPause, useClock } from '@/domain/assignment/turnaround'
+import { useSession } from '@/domain/auth/SessionProvider'
+import { useRefusal } from '@/shared/hooks/useRefusal'
+import { Fault } from '@/shared/ui/Fault'
+import { Inline, Note } from '@/shared/ui/Layout'
+import { slaRefusal, useSlaBook } from '@/domain/sla/slaBook'
+import { useSlaWrites, useSlaWritesPending } from '@/domain/sla/useSlaServer'
+import { modeFrom, runFrom, toBps, WEEKDAYS } from '@/domain/sla/sla.map'
+import { bookRefusal, useBook } from '@/domain/clients/clientBook'
+import { useBookWrites, useBookWritesPending } from '@/domain/clients/useBookServer'
 
 export function ClockRuns() {
-  const { me } = useSession();
-  const [fault, refuse] = useRefusal();
-  const clock = useClock();
-  const statuses = useStatuses();
-  const seedPause = clockedStatuses(statuses, workflowLine(statuses, useDepartments(), useNaming(), clock));
-  const sla = useSlaBook();
-  const writes = useSlaWrites();
-  const settings = sla.server ? sla.settings : null;
-  const book = useBook();
-  const bookWrites = useBookWrites();
-  const slaPending = useSlaWritesPending();
-  const bookPending = useBookWritesPending();
+  const { me } = useSession()
+  const [fault, refuse] = useRefusal()
+  const clock = useClock()
+  const statuses = useStatuses()
+  const seedPause = clockedStatuses(statuses, workflowLine(statuses, useDepartments(), useNaming(), clock))
+  const sla = useSlaBook()
+  const writes = useSlaWrites()
+  const settings = sla.server ? sla.settings : null
+  const book = useBook()
+  const bookWrites = useBookWrites()
+  const slaPending = useSlaWritesPending()
+  const bookPending = useBookWritesPending()
   const serverPause = book.server
     ? Object.values(book.statusDetail)
-        .filter((s) => s.kind !== "terminal")
+        .filter((s) => s.kind !== 'terminal')
         .map((s) => ({ id: s.id, name: s.name, on: s.pauses_clock }))
-    : null;
-  const pauseUnreadable = (book.server || settings !== null) && !(serverPause && serverPause.length > 0);
+    : null
+  const pauseUnreadable = (book.server || settings !== null) && !(serverPause && serverPause.length > 0)
   const pauseRows: { key: string; name: string; on: boolean }[] = serverPause
     ? serverPause.map((s) => ({ key: s.id, name: s.name, on: s.on }))
     : settings
       ? []
-      : seedPause.map((k) => ({ key: k, name: k, on: clock.pause[k] ?? false }));
+      : seedPause.map((k) => ({ key: k, name: k, on: clock.pause[k] ?? false }))
   const togglePause = async (key: string, on: boolean) => {
-    const row = serverPause?.find((s) => s.id === key);
-    if (!row) return refuse(setPause(me, key, on));
+    const row = serverPause?.find((s) => s.id === key)
+    if (!row) return refuse(setPause(me, key, on))
     refuse(
-      bookRefusal("manageWorkflow", "settings.workflow.manage", "Changing which statuses pause the clock") ??
+      bookRefusal('manageWorkflow', 'settings.workflow.manage', 'Changing which statuses pause the clock') ??
         (await bookWrites.saveStatus(row.id, { pauses_clock: on })),
-    );
-  };
-  const mayManage = () =>
-    slaRefusal(
-      "manage",
-      "settings.workflow.manage",
-      "Changing how the clock runs",
-    );
-  const save = async (body: Parameters<typeof writes.change>[0]) =>
-    refuse(mayManage() ?? (await writes.change(body)));
-  const saveDay = async (day: number, on: boolean) =>
-    refuse(mayManage() ?? (await writes.setWeekday(day, on)));
-  const paused = pauseRows.filter((r) => r.on).length;
+    )
+  }
+  const mayManage = () => slaRefusal('manage', 'settings.workflow.manage', 'Changing how the clock runs')
+  const save = async (body: Parameters<typeof writes.change>[0]) => refuse(mayManage() ?? (await writes.change(body)))
+  const saveDay = async (day: number, on: boolean) => refuse(mayManage() ?? (await writes.setWeekday(day, on)))
+  const paused = pauseRows.filter((r) => r.on).length
 
-  const field = (
-    key: "start" | "run" | "tz",
-    label: string,
-    opts: [string, string][],
-    hint: string,
-  ) => (
-    <Field
-      label={label}
-      as="group"
-      hint={
-        settings && key !== "run"
-          ? `${hint} Not on the server yet.`
-          : hint
-      }
-    >
-      <fieldset
-        disabled={settings !== null && key !== "run"}
-        className="m-0 min-w-0 border-0 p-0"
-      >
+  const field = (key: 'start' | 'run' | 'tz', label: string, opts: [string, string][], hint: string) => (
+    <Field label={label} as="group" hint={settings && key !== 'run' ? `${hint} Not on the server yet.` : hint}>
+      <fieldset disabled={settings !== null && key !== 'run'} className="m-0 min-w-0 border-0 p-0">
         <Seg
           field
           options={opts}
-          value={settings && key === "run" ? runFrom(settings.clock_mode) : clock[key]}
-          onChange={(v) =>
-            settings
-              ? key === "run"
-                ? void save({ clock_mode: modeFrom(v) })
-                : undefined
-              : refuse(setSlaClock(me, key, v))
-          }
+          value={settings && key === 'run' ? runFrom(settings.clock_mode) : clock[key]}
+          onChange={(v) => (settings ? (key === 'run' ? void save({ clock_mode: modeFrom(v) }) : undefined) : refuse(setSlaClock(me, key, v)))}
         />
       </fieldset>
     </Field>
-  );
+  )
 
   return (
     <>
@@ -111,48 +78,40 @@ export function ClockRuns() {
           <CardBody>
             <div className="grid gap-3.5">
               {field(
-                "start",
-                "Clock starts",
+                'start',
+                'Clock starts',
                 [
-                  ["email", "When the email arrives"],
-                  ["created", "When the order is created"],
+                  ['email', 'When the email arrives'],
+                  ['created', 'When the order is created'],
                 ],
-                clock.start === "email"
-                  ? "Stricter; matches what the client sees."
-                  : "Hides the gap before someone opens the email.",
+                clock.start === 'email' ? 'Stricter; matches what the client sees.' : 'Hides the gap before someone opens the email.',
               )}
               {field(
-                "run",
-                "Runs",
+                'run',
+                'Runs',
                 [
-                  ["247", "24/7 including weekends"],
-                  ["biz", "Business hours only"],
+                  ['247', '24/7 including weekends'],
+                  ['biz', 'Business hours only'],
                 ],
-                (settings ? runFrom(settings.clock_mode) : clock.run) === "247"
-                  ? "Never stops, weekends included."
-                  : "Skips nights, weekends and US client holidays; India staff holidays never move a deadline.",
+                (settings ? runFrom(settings.clock_mode) : clock.run) === '247'
+                  ? 'Never stops, weekends included.'
+                  : 'Skips nights, weekends and US client holidays; India staff holidays never move a deadline.',
               )}
               {field(
-                "tz",
-                "Deadline stated in",
+                'tz',
+                'Deadline stated in',
                 [
-                  ["ET", "Eastern (client)"],
-                  ["IST", "IST (team)"],
+                  ['ET', 'Eastern (client)'],
+                  ['IST', 'IST (team)'],
                 ],
-                clock.tz === "ET"
-                  ? "Which zone the promise is judged in."
-                  : "Clients judge a breach in their own zone, not IST.",
+                clock.tz === 'ET' ? 'Which zone the promise is judged in.' : 'Clients judge a breach in their own zone, not IST.',
               )}
             </div>
             {settings ? (
               <fieldset disabled={slaPending} className="m-0 mt-4 grid min-w-0 gap-3.5 border-0 p-0">
-                {settings.clock_mode === "business_hours" ? (
+                {settings.clock_mode === 'business_hours' ? (
                   <>
-                    <Field
-                      label="Business day"
-                      as="group"
-                      hint={`Times are in ${settings.zone}.`}
-                    >
+                    <Field label="Business day" as="group" hint={`Times are in ${settings.zone}.`}>
                       <Inline gap={8}>
                         <Input
                           field
@@ -160,11 +119,7 @@ export function ClockRuns() {
                           label="Business day starts"
                           defaultValue={settings.business_start}
                           key={`s-${settings.business_start}`}
-                          onBlur={(e) =>
-                            e.target.value &&
-                            e.target.value !== settings.business_start &&
-                            void save({ business_start: e.target.value })
-                          }
+                          onBlur={(e) => e.target.value && e.target.value !== settings.business_start && void save({ business_start: e.target.value })}
                         />
                         <span className="text-13">to</span>
                         <Input
@@ -173,19 +128,11 @@ export function ClockRuns() {
                           label="Business day ends"
                           defaultValue={settings.business_end}
                           key={`e-${settings.business_end}`}
-                          onBlur={(e) =>
-                            e.target.value &&
-                            e.target.value !== settings.business_end &&
-                            void save({ business_end: e.target.value })
-                          }
+                          onBlur={(e) => e.target.value && e.target.value !== settings.business_end && void save({ business_end: e.target.value })}
                         />
                       </Inline>
                     </Field>
-                    <Field
-                      label="Working days"
-                      as="group"
-                      hint="The clock stops outside these days."
-                    >
+                    <Field label="Working days" as="group" hint="The clock stops outside these days.">
                       <Inline gap={10} wrap>
                         {WEEKDAYS.map(([d, text]) => (
                           <Field
@@ -193,28 +140,19 @@ export function ClockRuns() {
                             layout="wrap"
                             label={text}
                             style={{
-                              display: "flex",
-                              alignItems: "center",
+                              display: 'flex',
+                              alignItems: 'center',
                               gap: 6,
                             }}
                           >
-                            <Checkbox
-                              field
-                              checked={settings.business_weekdays.includes(d)}
-                              onChange={(e) =>
-                                void saveDay(d, e.target.checked)
-                              }
-                            />
+                            <Checkbox field checked={settings.business_weekdays.includes(d)} onChange={(e) => void saveDay(d, e.target.checked)} />
                           </Field>
                         ))}
                       </Inline>
                     </Field>
                   </>
                 ) : null}
-                <Field
-                  label="Buffer held back at the end"
-                  hint="A share of every promise kept in reserve before the client deadline."
-                >
+                <Field label="Buffer held back at the end" hint="A share of every promise kept in reserve before the client deadline.">
                   <Inline gap={9}>
                     <Input
                       field
@@ -227,19 +165,14 @@ export function ClockRuns() {
                       defaultValue={settings.buffer_bps / 100}
                       key={`b-${settings.buffer_bps}`}
                       onBlur={(e) => {
-                        const n = parseFloat(e.target.value);
-                        if (!Number.isFinite(n) || n < 0 || n > 50)
-                          return refuse("The buffer is a number from 0 to 50.");
-                        if (toBps(n) !== settings.buffer_bps)
-                          void save({ buffer_bps: toBps(n) });
+                        const n = parseFloat(e.target.value)
+                        if (!Number.isFinite(n) || n < 0 || n > 50) return refuse('The buffer is a number from 0 to 50.')
+                        if (toBps(n) !== settings.buffer_bps) void save({ buffer_bps: toBps(n) })
                       }}
                     />
                   </Inline>
                 </Field>
-                <Field
-                  label="At-risk threshold"
-                  hint="An order is flagged at risk once this share of its time has gone."
-                >
+                <Field label="At-risk threshold" hint="An order is flagged at risk once this share of its time has gone.">
                   <Inline gap={9}>
                     <Input
                       field
@@ -252,13 +185,9 @@ export function ClockRuns() {
                       defaultValue={settings.at_risk_bps / 100}
                       key={`a-${settings.at_risk_bps}`}
                       onBlur={(e) => {
-                        const n = parseFloat(e.target.value);
-                        if (!Number.isFinite(n) || n < 1 || n > 100)
-                          return refuse(
-                            "The at-risk threshold is a number from 1 to 100.",
-                          );
-                        if (toBps(n) !== settings.at_risk_bps)
-                          void save({ at_risk_bps: toBps(n) });
+                        const n = parseFloat(e.target.value)
+                        if (!Number.isFinite(n) || n < 1 || n > 100) return refuse('The at-risk threshold is a number from 1 to 100.')
+                        if (toBps(n) !== settings.at_risk_bps) void save({ at_risk_bps: toBps(n) })
                       }}
                     />
                   </Inline>
@@ -271,20 +200,15 @@ export function ClockRuns() {
         <Card>
           <CardBody>
             <Label as="h4">Pause the clock while waiting on the client</Label>
-            {settings && !pauseUnreadable ? (
-              <Note margin="0 0 10px">Applies from the next move into or out of a status.</Note>
-            ) : null}
+            {settings && !pauseUnreadable ? <Note margin="0 0 10px">Applies from the next move into or out of a status.</Note> : null}
             {pauseUnreadable ? (
               <Note margin="0 0 10px">
                 {book.caps.viewWorkflow
-                  ? "The statuses could not be read from the server, so which of them pause the clock is not shown and cannot be changed. Reload to try again."
-                  : "Your account cannot view workflow settings on the server, so which statuses pause the clock is not shown."}
+                  ? 'The statuses could not be read from the server, so which of them pause the clock is not shown and cannot be changed. Reload to try again.'
+                  : 'Your account cannot view workflow settings on the server, so which statuses pause the clock is not shown.'}
               </Note>
             ) : null}
-            <fieldset
-              disabled={bookPending || (serverPause !== null && !book.caps.manageWorkflow) || pauseUnreadable}
-              className="m-0 min-w-0 border-0 p-0"
-            >
+            <fieldset disabled={bookPending || (serverPause !== null && !book.caps.manageWorkflow) || pauseUnreadable} className="m-0 min-w-0 border-0 p-0">
               <List>
                 {pauseRows.map(({ key: k, name, on: v }) => (
                   <ListItem
@@ -304,5 +228,5 @@ export function ClockRuns() {
         </Card>
       </div>
     </>
-  );
+  )
 }
