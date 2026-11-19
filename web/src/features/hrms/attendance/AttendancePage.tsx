@@ -2,7 +2,6 @@ import { useStageName } from '@/domain/company/naming'
 import { useSearch } from '@tanstack/react-router'
 import { monthParam } from '@/shared/lib/searchParams'
 import { useGo } from '@/shared/hooks/useGo'
-import { Btn } from '@/shared/ui/Button'
 import { PageHead } from '@/shared/ui/PageHead'
 import { TabPanel, Tabs } from '@/shared/ui/Tabs'
 import { RequireCap } from '@/shared/ui/RequireCap'
@@ -26,7 +25,7 @@ import { TodayTab } from './tabs/TodayTab'
 import { RosterTab } from './tabs/RosterTab'
 import { MonthTab } from './tabs/MonthTab'
 import { LateTab } from './tabs/LateTab'
-import { attendanceTab, type AttendanceTab as Tab } from './attendanceTabs'
+import { attendanceTab, TEAM_TABS, type AttendanceTab as Tab } from './attendanceTabs'
 import { UNAVAILABLE } from '@/domain/attendance/roster'
 import { monthRows } from './attendance'
 import { useRulesLink } from '@/shared/hooks/useRulesLink'
@@ -65,21 +64,16 @@ function Attendance() {
   const onLeave = list.filter((p) => onLeaveOn(p.id, today)).length
   const flagged = list.filter((p) => !onLeaveOn(p.id, today) && p.avail !== 'ok').length
 
-  const tabs: [Tab, number | null][] = [
-    ['Today', clock.waiting || null],
-    ['Roster', null],
-    ['By month', null],
-    ['Late logins', openLate.length || null],
-  ]
+  const tabs: [Tab, number | null][] = TEAM_TABS.map((t) => [t, t === 'Late marks' ? openLate.length || null : null])
 
   const sub =
-    tab === 'Today'
-      ? `${fmtDate(today)} IST · ${inNow} of ${list.length} working right now`
-      : tab === 'By month'
-        ? `${month} · ${list.length} people`
-        : tab === 'Roster'
-          ? 'Four weeks ahead, with holidays, leave and swaps'
-          : `Last 30 days · ${lateGraceMins} minutes of grace before a punch counts as late`
+    tab === 'Month'
+      ? `${month} · ${list.length} people · All times IST`
+      : tab === 'Roster'
+        ? 'Four weeks ahead, with holidays, leave and swaps · All times IST'
+        : tab === 'Late marks'
+          ? `Last 30 days · ${lateGraceMins} minutes of grace before a punch counts as late · All times IST`
+          : `${fmtDate(today)} · All times IST`
 
   const exportMonth = () => {
     const out = downloadCSV(csvName(`attendance-${month.replace(' ', '-')}`), [
@@ -122,20 +116,14 @@ function Attendance() {
     <>
       <PageHead
         band
-        title="Attendance and time"
+        title="Team time"
         sub={sub}
-        more={rulesLink}
-        actions={
-          tab === 'By month' ? (
-            <Btn variant="outline" onClick={exportMonth}>
-              Export
-            </Btn>
-          ) : tab === 'Late logins' ? (
-            <Btn variant="outline" onClick={exportLate}>
-              Export
-            </Btn>
-          ) : undefined
-        }
+        more={[
+          { label: 'Export the month', onSelect: exportMonth },
+          { label: 'Export late marks', onSelect: exportLate },
+          { label: 'Who is off', onSelect: () => navigate({ to: '/me/time', search: { part: 'calendar' } }) },
+          ...rulesLink,
+        ]}
         tabs={<Tabs id="attend" tabs={tabs} value={tab} onChange={setTab} />}
       />
 
@@ -146,6 +134,7 @@ function Attendance() {
             inNow={inNow}
             onLeave={onLeave}
             flagged={flagged}
+            waiting={clock.waiting}
             stateOf={stateOf}
             openPerson={openPerson}
           />
@@ -153,11 +142,11 @@ function Attendance() {
 
         {tab === 'Roster' ? <RosterTab list={list} today={today} /> : null}
 
-        {tab === 'By month' ? (
+        {tab === 'Month' ? (
           <MonthTab list={list} month={month} onMonth={setMonth} openPerson={openPerson} />
         ) : null}
 
-        {tab === 'Late logins' ? (
+        {tab === 'Late marks' ? (
           <LateTab
             list={list}
             today={today}
@@ -176,7 +165,7 @@ export default function AttendanceRoute() {
   const book = useAttendanceBook()
   return (
     <RequireCap cap="all">
-      <ServerScreen title="Attendance and time" needs={['attendance.punch']} connected={book.server} server={<ServerAttendance />} seed={<Attendance />} />
+      <ServerScreen title="Team time" needs={['attendance.punch']} connected={book.server} server={<ServerAttendance />} seed={<Attendance />} />
     </RequireCap>
   )
 }

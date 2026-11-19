@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Title CRM · Team time</title>
+<link rel="stylesheet" href="../base/tokens.css">
+<link rel="stylesheet" href="../base/components.css">
+<style>
+body{background:var(--bg);color:var(--ink);font-family:var(--font);margin:0;padding:var(--s-6)}
+.boards{display:flex;gap:var(--s-8);align-items:flex-start;flex-wrap:wrap}
+.board{background:var(--sheet);border-radius:var(--r-sheet);padding:var(--s-8);box-sizing:border-box}
+.w1440{width:1100px}.w390{width:390px;padding:var(--s-4)}
+.cap{font-size:var(--t-meta);color:var(--ink2);margin:0 0 var(--s-3)}
+.depts{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:var(--s-4)}
+.who{display:flex;gap:var(--s-2);align-items:center;padding:8px;border-radius:var(--r-ctl);background:var(--surface)}
+.who span{display:grid}
+.grid7{display:grid;grid-template-columns:160px repeat(7,1fr);gap:1px;font-size:var(--t-meta)}
+.grid7>*{padding:8px;background:var(--card)}
+</style>
+</head>
+<body>
+<p class="cap">Team time (ruling 13): one page with Today, Roster, Month and Late marks. Nothing here approves or declines: a waiting correction, overtime or swap is a count that opens Approvals. Every time is IST; no ₹ on the page. ⋯ holds Export the month, Who is off (the leave calendar) and Rules (for whoever is shown the Attendance section). Old tab names (By month, This month, Patterns, Late logins, Approvals) land on their new tab.</p>
+<div class="boards">
+ <div>
+  <p class="cap">Lead or admin · Today · 1440</p>
+  <div class="board w1440"><div class="content stack">
+   <div class="pagehead"><div><h1 class="title">Team time</h1><p class="sub">08/03/2026 · All times IST</p></div><div class="headact"><button class="iconbtn outlined" aria-label="More actions">⋯</button></div></div>
+   <div class="tabs" role="tablist"><button role="tab" aria-selected="true">Today</button><button role="tab">Roster</button><button role="tab">Month</button><button role="tab">Late marks <span class="count">3</span></button></div>
+   <div class="banner b-info"><div><b>4 waiting in Approvals</b><p>2 corrections · 1 overtime · 1 swap. They are decided there.</p><div class="row"><button class="btn small">Open Approvals</button></div></div></div>
+   <div class="figs"><div class="figitem"><span class="label">Working now</span><span class="fig">9</span><span class="meta">of 12 on the team</span></div><div class="figitem"><span class="label">Away today</span><span class="fig">2</span><span class="meta">1 leave · 1 off</span></div><div class="figitem"><span class="label">Not in yet</span><span class="fig">1</span><span class="meta">past their shift start</span></div></div>
+   <h2 class="h2">Who is in today</h2>
+   <div class="card depts">
+    <div class="stack"><b>Search</b><span class="meta">3/4 in</span><div class="who"><span class="avatar small" data-state="in">SM</span><span><b>Sathya Moorthy</b><small class="meta">In — since 09:28 IST</small></span></div><div class="who"><span class="avatar small" data-state="off">KV</span><span><b>Kavitha V</b><small class="meta">On leave</small></span></div></div>
+    <div class="stack"><b>Typing</b><span class="meta">2/3 in</span><div class="who"><span class="avatar small" data-state="in">US</span><span><b>Uma Sankar</b><small class="meta">In — since 15:31 IST</small></span></div><div class="who"><span class="avatar small">DN</span><span><b>Devendra N</b><small class="meta">Not marked</small></span></div></div>
+   </div>
+  </div></div>
+ </div>
+ <div>
+  <p class="cap">Roster · 1440 (the week by person, shifts in IST)</p>
+  <div class="board w1440"><div class="content stack">
+   <div class="grid7"><b>Person</b><b>Mon</b><b>Tue</b><b>Wed</b><b>Thu</b><b>Fri</b><b>Sat</b><b>Sun</b>
+    <span>Sathya Moorthy</span><span>Day 09:30–18:30 IST</span><span>Day</span><span>Day</span><span>Leave</span><span>Day</span><span>Off</span><span>Off</span>
+    <span>Uma Sankar</span><span>US 15:30–00:30 IST</span><span>US</span><span>US</span><span>US</span><span>US</span><span>Off</span><span>Off</span></div>
+   <p class="cap">Month: days worked, paid leave, unpaid per person, absence patterns below; Export the month is in ⋯.</p>
+  </div></div>
+ </div>
+ <div>
+  <p class="cap">Today · 390</p>
+  <div class="board w390"><div class="content stack">
+   <div class="pagehead"><div><h1 class="title">Team time</h1><p class="sub">08/03/2026 · All times IST</p></div><button class="iconbtn outlined" aria-label="More actions">⋯</button></div>
+   <div class="tabs" role="tablist"><button role="tab" aria-selected="true">Today</button><button role="tab">Roster</button><button role="tab">Month</button><button role="tab">Late marks</button></div>
+   <div class="banner b-info"><div><b>4 waiting in Approvals</b><div class="row"><button class="btn small">Open Approvals</button></div></div></div>
+   <div class="card stack"><b>Search · 3/4 in ▾</b><b>Typing · 2/3 in ▾</b></div>
+  </div></div>
+ </div>
+</div>
+</body>
+</html>

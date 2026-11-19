@@ -1,4 +1,6 @@
 import { Banner } from '@/shared/ui/Banner'
+import { Btn } from '@/shared/ui/Button'
+import { useGo } from '@/shared/hooks/useGo'
 import { Chip } from '@/shared/ui/Chip'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { List, ListItem } from '@/shared/ui/List'
@@ -16,8 +18,9 @@ export function TeamToday() {
   const days = useDays(day, day, book.caps.view)
   const names = new Map(staff.map((p) => [p.id, p.n]))
   const waiting = toDecide(book.corrections, book.overtime, book.swaps)
+  const go = useGo()
 
-  if (!book.caps.view) return <Note>The team view is for people who can see attendance. Your own day is above.</Note>
+  if (!book.caps.view) return <Note>The team view is for people who can see attendance. Your own day is on My time.</Note>
   if (days.isPending) return <Note>Loading the team.</Note>
   if (days.isError) {
     return (
@@ -30,12 +33,25 @@ export function TeamToday() {
   const flagged = days.data.filter((d) => d.flagged).length
   return (
     <>
+      {waiting ? (
+        <Banner
+          tone="info"
+          title={`${waiting} waiting in Approvals`}
+          action={
+            <Btn variant="outline" size="sm" onClick={() => go({ to: '/approvals' })}>
+              Open Approvals
+            </Btn>
+          }
+          bottom={16}
+        >
+          Corrections, overtime and swaps are decided there.
+        </Banner>
+      ) : null}
       <Kpis>
         <Kpi title="Working now" value={inNow} valueTone="ok" detail={`of ${days.data.length} on the team`} />
-        <Kpi title="Waiting on you" value={waiting} valueTone={waiting ? 'bad' : 'ok'} tone={waiting ? 'bad' : undefined} detail="corrections, overtime and swaps you can decide" />
         <Kpi title="Flagged punches" value={flagged} detail="outside a site or no location" />
       </Kpis>
-      <SectionHead>Today — who is in</SectionHead>
+      <SectionHead>Who is in today</SectionHead>
       <List>
         {days.data.map((d) => {
           const [label, kind] = DAY_STATUS[d.status]

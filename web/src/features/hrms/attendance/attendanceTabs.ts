@@ -1,5 +1,14 @@
-export type AttendanceTab = 'Today' | 'Roster' | 'By month' | 'Late logins'
+export const TEAM_TABS = ['Today', 'Roster', 'Month', 'Late marks'] as const
 
-const TABS: readonly string[] = ['Today', 'Roster', 'By month', 'Late logins']
+export type AttendanceTab = (typeof TEAM_TABS)[number]
 
-export const attendanceTab = (t?: string): AttendanceTab => (t && TABS.includes(t) ? (t as AttendanceTab) : t === 'Patterns' ? 'By month' : 'Today')
+const OLD: Record<string, AttendanceTab> = {
+  'By month': 'Month',
+  'This month': 'Month',
+  Patterns: 'Month',
+  'Late logins': 'Late marks',
+  Approvals: 'Today',
+}
+
+export const attendanceTab = (t?: string): AttendanceTab =>
+  t && (TEAM_TABS as readonly string[]).includes(t) ? (t as AttendanceTab) : ((t ? OLD[t] : undefined) ?? 'Today')
