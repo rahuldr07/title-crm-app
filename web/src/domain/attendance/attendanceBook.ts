@@ -75,7 +75,7 @@ export function attendanceRefusal(
     swaps: 'attendance.approve_swaps',
   }
   if (!book.caps[needs]) return DENIED(doing, key[needs])
-  if (needs === 'punch' && book.noRecord) return `${doing} is off. Your account has no staff record yet, so there is no time clock for it. A company admin can link one under Company, Staff.`
+  if (needs === 'punch' && book.noRecord) return `${doing} is off. Your account has no staff record yet, so there is no time clock for it. A company admin can link one under People, on the person’s page.`
   if (slice && book.unread.includes(slice)) return `${doing} is off. That part of attendance could not be read from the server, so changes to it are off. Reload to try again.`
   return null
 }

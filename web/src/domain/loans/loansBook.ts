@@ -40,7 +40,7 @@ export function loanRefusal(book: Pick<LoansBook, 'caps' | 'unread' | 'noRecord'
   if (!book.caps[needs]) {
     return deniedByServer(doing, KEY[needs])
   }
-  if (needs === 'request' && book.noRecord) return `${doing} is off. Your account has no staff record yet, so it has no loans. A company admin can link one under Company, Staff.`
+  if (needs === 'request' && book.noRecord) return `${doing} is off. Your account has no staff record yet, so it has no loans. A company admin can link one under People, on the person’s page.`
   if (slice && book.unread.includes(slice)) return `${doing} is off. That part of loans could not be read from the server. Reload to try again.`
   return null
 }

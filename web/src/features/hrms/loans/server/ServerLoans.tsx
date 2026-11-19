@@ -148,7 +148,7 @@ export function ServerLoans() {
       />
       {book.noRecord ? (
         <Banner tone="warning" title="Your account has no staff record">
-          Loans belong to a staff record. A company admin can link one under Company, Staff.
+          Loans belong to a staff record. A company admin can link one under People, on the person’s page.
         </Banner>
       ) : null}
       {book.unread.length ? (

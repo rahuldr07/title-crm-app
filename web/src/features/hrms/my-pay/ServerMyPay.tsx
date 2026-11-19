@@ -140,7 +140,7 @@ export function ServerMyPay() {
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6">
           {loansBook.noRecord ? (
             <Banner tone="warning" title="Your account has no staff record">
-              Loans belong to a staff record. A company admin can link one under Company, Staff.
+              Loans belong to a staff record. A company admin can link one under People, on the person’s page.
             </Banner>
           ) : null}
           {loansBook.unread.includes('loans') ? (

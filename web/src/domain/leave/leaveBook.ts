@@ -59,7 +59,7 @@ export function leaveRefusal(book: Pick<LeaveBook, 'caps' | 'unread' | 'noRecord
   if (!book.caps[needs]) {
     return deniedByServer(doing, KEY[needs])
   }
-  if (needs === 'request' && book.noRecord) return `${doing} is off. Your account has no staff record yet, so there is no leave book for it. A company admin can link one under Company, Staff.`
+  if (needs === 'request' && book.noRecord) return `${doing} is off. Your account has no staff record yet, so there is no leave book for it. A company admin can link one under People, on the person’s page.`
   if (slice && book.unread.includes(slice)) return `${doing} is off. That part of leave could not be read from the server, so changes to it are off. Reload to try again.`
   return null
 }
