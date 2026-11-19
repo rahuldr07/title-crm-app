@@ -1,5 +1,7 @@
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
+import { Card, CardBody, CardHead } from '@/shared/ui/Card'
+import { ColumnChart } from '@/shared/ui/BarCharts'
 import { SectionHead } from '@/shared/ui/PageHead'
 import { invoicesNow } from '@/domain/invoices/invoices'
 import { fmtDate, money } from '@/shared/lib/format'
@@ -67,6 +69,23 @@ export function MoneyTab() {
           detail={`${glance.unbilled.toLocaleString()} delivered orders · ${glance.clientsToBill} client${glance.clientsToBill === 1 ? '' : 's'}`}
         />
       </Kpis>
+
+      {months.length ? (
+        <Card top={18}>
+          <CardHead title="Billed and paid" />
+          <CardBody>
+            <ColumnChart
+              label="Billed and paid against it, by month"
+              series={[
+                { name: 'Billed', tone: 'accent' },
+                { name: 'Paid', tone: 'green' },
+              ]}
+              groups={months.map((x) => ({ x: x.m, values: [x.billed, x.paid] }))}
+              format={(n) => (Math.abs(n) < 1000 ? money(Math.round(n)).replace('.00', '') : `${money(Math.round(n / 1000)).replace('.00', '')}k`)}
+            />
+          </CardBody>
+        </Card>
+      ) : null}
 
       <SectionHead>By month</SectionHead>
       <DataTable

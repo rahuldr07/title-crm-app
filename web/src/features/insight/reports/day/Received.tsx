@@ -2,7 +2,9 @@ import { useStageName } from '@/domain/company/naming'
 import { useState } from 'react'
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
 import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
-import { Card } from '@/shared/ui/Card'
+import { Card, CardBody, CardHead } from '@/shared/ui/Card'
+import { ColumnChart } from '@/shared/ui/BarCharts'
+import { hourGroups } from './intake'
 import { SectionHead } from '@/shared/ui/PageHead'
 import { FocusHead, FocusKpis } from '@/features/insight/reports/FocusKpis'
 import { PhoneCards } from '@/features/insight/reports/PhoneCards'
@@ -13,7 +15,7 @@ import { useOrders, type EditedOrder } from '@/domain/orders/orders'
 import { receivedDays, receivedOn } from '@/domain/orders/received'
 import { ASSIGN_STAGES, STAGES } from '@/data/org'
 import { PRODUCTS } from '@/data/catalog'
-import { fmtDate, parseIso } from '@/shared/lib/format'
+import { TZ, fmtDate, parseIso } from '@/shared/lib/format'
 import { receivedCsv } from '@/features/insight/reports/reportCsv'
 import { useReportExport } from '@/features/insight/reports/reportExport'
 import { useClients } from '@/domain/company/clients'
@@ -126,6 +128,21 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
 
       {focus === 'all' ? (
         <>
+          {os.length ? (
+            <Card top={18}>
+              <CardHead title={`Orders in and out, by hour (${TZ})`} />
+              <CardBody>
+                <ColumnChart
+                  label={`Orders received ${on} and the ones sent to the client, by hour of the day, ${TZ}`}
+                  series={[
+                    { name: 'Received', tone: 'accent' },
+                    { name: 'Sent to the client', tone: 'green' },
+                  ]}
+                  groups={hourGroups(os)}
+                />
+              </CardBody>
+            </Card>
+          ) : null}
           <SectionHead>By client and stage</SectionHead>
           {phone && clients.length ? (
             <PhoneCards

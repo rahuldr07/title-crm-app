@@ -33,7 +33,7 @@ export function ServerReport({ kind, title, window }: { kind: ReportKind; title:
       <Banner tone="info" margin={12}>
         {windowed(kind)
           ? `${from} to ${to}, by ${groupText(r.group)}.`
-          : `Orders open now, by ${groupText(r.group)}. The date range does not apply.`}
+          : `Orders open now, by ${groupText(r.group)}.`}
       </Banner>
       {kind === 'received_delivered' ? (
         <div className="mb-4">

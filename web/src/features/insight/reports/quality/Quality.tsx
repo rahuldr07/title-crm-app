@@ -3,7 +3,8 @@ import { useMemo, useState } from 'react'
 import { useGo, useMayOpen } from '@/shared/hooks/useGo'
 import { Banner, Empty } from '@/shared/ui/Banner'
 import { Btn, LinkButton } from '@/shared/ui/Button'
-import { Card } from '@/shared/ui/Card'
+import { Card, CardBody, CardHead } from '@/shared/ui/Card'
+import { BarList, Legend } from '@/shared/ui/BarCharts'
 import { Chip } from '@/shared/ui/Chip'
 import { DataTable } from '@/shared/ui/DataTable'
 import { SectionHead } from '@/shared/ui/PageHead'
@@ -24,7 +25,7 @@ import type { Delivery } from '@/data/deliveries'
 import type { QcEntry } from '@/data/quality'
 import { useStaff } from '@/domain/people/roster'
 import { ReportLoading } from '@/features/insight/reports/ReportLoading'
-import { outlierNote, teamSummary, weakDepartments } from './qcStats'
+import { checkAverages, outlierNote, teamSummary, weakDepartments } from './qcStats'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { ratioText } from '@/shared/lib/format'
 
@@ -226,6 +227,18 @@ function Scores({
 
       {focus === 'all' ? (
         <>
+          {rows.length ? (
+            <Card top={18}>
+              <CardHead title="Average rating by what QC checks" actions={<Legend items={[{ name: 'Average, out of 5', tone: 'accent' }]} />} />
+              <CardBody>
+                <BarList
+                  label={`Average rating by what QC checks, ${r.label}`}
+                  max={5}
+                  rows={checkAverages(rows).map((x) => ({ id: x.key, label: x.name, segs: [{ tone: 'accent', value: x.avg }], value: x.avg.toFixed(1), valueSub: 'of 5' }))}
+                />
+              </CardBody>
+            </Card>
+          ) : null}
           <SectionHead>By person</SectionHead>
           <DataTable
             noun="people"

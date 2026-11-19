@@ -2,7 +2,7 @@ import { useGo } from '@/shared/hooks/useGo'
 import { useSearch } from '@tanstack/react-router'
 import { Btn } from '@/shared/ui/Button'
 import { PageHead } from '@/shared/ui/PageHead'
-import { TabPanel, Tabs } from '@/shared/ui/Tabs'
+import { Seg, TabPanel, Tabs } from '@/shared/ui/Tabs'
 import { RequireCap } from '@/shared/ui/RequireCap'
 import { LoadFailed } from '@/shared/ui/ErrorBoundary'
 import { useUi } from '@/shared/ui/UiProvider'
@@ -20,20 +20,22 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { useReportExporter } from './reportExport'
 import { useOrderBook } from '@/domain/orders/orderBook'
 import { ServerReports } from './server/ServerReports'
-import { SEED_TABS, dayOf, rangeOf, rangeParam, reportSearch, seedTab, type SeedTab } from './reportView'
+import { DAY_VIEWS, REPORT_TABS, WORK_VIEWS, chosenTab, dayOf, periodText, rangeOf, rangeParam, reportSearch, tabOf, type ReportTab } from './reportView'
 import { blockedBy } from '@/shared/lib/buttonProps'
 import type { RangeState } from '@/shared/lib/range'
-import { iso } from '@/shared/lib/format'
+import { TZ, iso } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { ReportPeriod } from './ReportPeriod'
 
 function Reports() {
   const search = useSearch({ from: '/reports' })
-  const { tab: tabParam, sw, dw, focus } = search
+  const { sw, dw, focus } = search
   const navigate = useGo()
   const { can } = useSession()
-  const tabs = SEED_TABS.filter((t) => t !== 'Money' || can('pricing'))
-  const tab = seedTab(tabParam, can('pricing'))
+  const tabs = REPORT_TABS.filter((t) => t !== 'Money' || can('pricing'))
+  const { tab, sub } = tabOf(search.tab, search.sub, can('pricing'))
+  const views = tab === 'Day' ? DAY_VIEWS : tab === 'Work' ? WORK_VIEWS : null
+  const view = views ? chosenTab(sub, views) : undefined
   const dept = dw === 'all' ? undefined : dw
   const person = sw === 'all' ? undefined : sw
   const { toast } = useUi()
@@ -46,9 +48,9 @@ function Reports() {
   const setDay = (d: string) => navigate({ to: '/reports', search: { ...search, day: d === today ? undefined : d }, replace: true })
   const setRange = (r: RangeState) => navigate({ to: '/reports', search: { ...search, range: rangeParam(r) }, replace: true })
 
-  const go = (next: SeedTab, pick: { sw?: string; dw?: string } = {}) =>
-    navigate({ to: '/reports', search: { ...reportSearch(next, 'Received', pick), ...period } })
-  const openStaff = (id: string) => go('By staff', { sw: id })
+  const go = (next: ReportTab, pick: { sub?: string | undefined; sw?: string; dw?: string } = {}) =>
+    navigate({ to: '/reports', search: { ...reportSearch(next, 'Day', pick), ...period } })
+  const openStaff = (id?: string) => go('Work', id ? { sw: id } : {})
 
   const needsHistory = tab === 'Turnaround' || tab === 'Quality'
   const history = useDeliveries()
@@ -65,7 +67,7 @@ function Reports() {
   if (needsHistory && (history.isError || qc.isError)) {
     return (
       <>
-        <PageHead band title="Reports" />
+        <PageHead title="Reports" />
         <LoadFailed
           what={history.isError ? 'The delivery history' : 'The QC log'}
           error={history.error ?? qc.error}
@@ -83,8 +85,8 @@ function Reports() {
   return (
     <>
       <PageHead
-        band
         title="Reports"
+        sub={`${periodText(tab, day, range)} · order times in ${TZ}`}
         actions={
           <Btn variant="outline" onClick={exportTab} {...blockedBy(!can('reports.export') && 'Downloading reports needs permission to download reports, and your role does not have it. Ask a company admin for access.', loading && 'The report is still loading.', !exporter && 'This report has nothing to export.')}>
             Export
@@ -95,19 +97,15 @@ function Reports() {
 
       <TabPanel id="reports" index={tabs.indexOf(tab)}>
         <ReportPeriod tab={tab} day={day} onDay={setDay} range={range} onRange={setRange} />
-        {tab === 'Received' ? <Received day={day} initialFocus={tabParam === 'Received' ? focus : undefined} /> : null}
-        {tab === 'Assigned' ? <Assigned day={day} onOpenStaff={() => go('By staff')} /> : null}
-        {tab === 'By staff' ? (
-          <ByStaff key={person ?? 'all'} initial={person} />
+        {views && view ? (
+          <div className="mb-3">
+            <Seg label="View" options={views.map((v) => [v, v] as const)} value={view} onChange={(v) => go(tab, { sub: v === views[0] ? undefined : v })} />
+          </div>
         ) : null}
-        {tab === 'By department' ? (
-          <ByDepartment
-            key={dept ?? 'all'}
-            initial={dept}
-            initialFocus={tabParam === 'By department' ? focus : undefined}
-            onOpenStaff={openStaff}
-          />
-        ) : null}
+        {view === 'Received' ? <Received day={day} initialFocus={focus} /> : null}
+        {view === 'Given out' ? <Assigned day={day} onOpenStaff={() => openStaff()} /> : null}
+        {view === 'By person' ? <ByStaff key={person ?? 'all'} initial={person} /> : null}
+        {view === 'By department' ? <ByDepartment key={dept ?? 'all'} initial={dept} initialFocus={focus} onOpenStaff={openStaff} /> : null}
 
         {tab === 'Turnaround' ? <Turnaround deliveries={history.data ?? []} loading={loading} range={range} onRange={setRange} /> : null}
 

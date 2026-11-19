@@ -139,7 +139,6 @@ export function Turnaround({
           late={late}
           stages={stages}
           worst={worst}
-          totMed={totMed}
           pct={pct}
           med={med}
           mayOpenCompany={mayOpenCompany}

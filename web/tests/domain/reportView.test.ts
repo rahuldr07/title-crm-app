@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { chosenTab, dayOf, rangeOf, rangeParam, reportSearch, seedTab } from '@/features/insight/reports/reportView'
+import { chosenTab, dayOf, rangeOf, rangeParam, reportSearch, tabOf } from '@/features/insight/reports/reportView'
 
 describe('the report tab in the address', () => {
   it('opens the tab named in the address', () => {
-    expect(seedTab('Turnaround', false)).toBe('Turnaround')
-    expect(seedTab('By staff', false)).toBe('By staff')
+    expect(tabOf('Turnaround', undefined, false).tab).toBe('Turnaround')
+    expect(tabOf('By staff', undefined, false)).toEqual({ tab: 'Work', sub: 'By person' })
   })
 
-  it('falls back to Received for an unknown tab, and for Money without pricing', () => {
-    expect(seedTab('Nonsense', true)).toBe('Received')
-    expect(seedTab('Money', false)).toBe('Received')
-    expect(seedTab('Money', true)).toBe('Money')
+  it('falls back to Day for an unknown tab, and for Money without pricing', () => {
+    expect(tabOf('Nonsense', undefined, true).tab).toBe('Day')
+    expect(tabOf('Money', undefined, false).tab).toBe('Day')
+    expect(tabOf('Money', undefined, true).tab).toBe('Money')
   })
 
   it('writes the first tab as no parameter, and keeps a chosen person or department', () => {

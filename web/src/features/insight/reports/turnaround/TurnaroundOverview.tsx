@@ -3,8 +3,9 @@ import { useStageName } from '@/domain/company/naming'
 import { DeliveryColumns } from '@/shared/ui/DeliveryColumns'
 import type { Range } from '@/shared/lib/range'
 import { windowColumns } from '@/features/insight/reports/reportSeries'
-import { BarRow } from '@/shared/ui/Bar'
-import { Card, CardHead, Label } from '@/shared/ui/Card'
+import { StackBar } from '@/shared/ui/BarCharts'
+import { HUES } from '@/shared/lib/hue'
+import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Press } from '@/shared/ui/Button'
 import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
 import { SectionHead } from '@/shared/ui/PageHead'
@@ -76,7 +77,6 @@ export function TurnaroundOverview({
   late,
   stages,
   worst,
-  totMed,
   pct,
   med,
   mayOpenCompany,
@@ -87,7 +87,6 @@ export function TurnaroundOverview({
   late: Delivery[]
   stages: StageRow[]
   worst: StageRow | undefined
-  totMed: number
   pct: number
   med: number
   mayOpenCompany: boolean
@@ -98,49 +97,35 @@ export function TurnaroundOverview({
   const days = useMemo(() => windowColumns(d, window), [d, window])
   return (
     <>
+      <Card top={18}>
+        <CardHead title="Where the time went, on an average order" />
+        <CardBody>
+          <StackBar
+            label="Median hours in each stage"
+            parts={stages.map((x, i) => ({ name: `${stageName(x.st)} · ${hh(x.budget)} budget`, tone: HUES[i % HUES.length] ?? 'accent', value: x.med, text: hh(x.med) }))}
+          />
+          <Note top={16}>
+            Median hours in each stage, beside its budget from{' '}
+            {mayOpenCompany ? (
+              <Press className="text-primary font-semibold" onClick={onBudgets}>
+                Company → Stage budgets
+              </Press>
+            ) : (
+              'Company → Stage budgets'
+            )}
+            .
+            {worst ? (
+              <>
+                {' '}
+                <b>{stageName(worst.st)}</b> misses its checkpoint on {worst.overPct}% of orders: {worst.overPct > 25 ? 'check its budget or its staffing.' : 'within tolerance.'}
+              </>
+            ) : null}
+          </Note>
+        </CardBody>
+      </Card>
       <div className="mt-4.5">
         <DeliveryColumns title={`Delivered by day, ${window.label}`} days={days} />
       </div>
-      <Card padded top={18}>
-        <Label>Where the time goes</Label>
-        <Note margin="6px 0 14px">
-          Median hours against the pale bar, the budget from{' '}
-          {mayOpenCompany ? (
-            <Press className="text-primary font-semibold" onClick={onBudgets}>
-              Company → Stage budgets
-            </Press>
-          ) : (
-            'Company → Stage budgets'
-          )}
-          .
-        </Note>
-        {stages.map((x) => (
-          <BarRow
-            key={x.st}
-            cols="118px 1fr 160px"
-            padding="7px 0"
-            label={stageName(x.st)}
-            value={x.med}
-            max={Math.max(totMed, 1)}
-            budget={{ value: x.budget, max: Math.max(totMed, 1) }}
-            tone={x.med > x.budget ? 'warn' : undefined}
-            right={
-              <>
-                <span className="block">{hh(x.med)} / {hh(x.budget)} budget</span>
-                <span className={`block text-xs ${x.overPct > 25 ? 'text-warning-text' : 'text-foreground'}`}>{x.overPct}% of orders over</span>
-              </>
-            }
-          />
-        ))}
-        {worst ? (
-          <Note top={12}>
-            <b>{stageName(worst.st)}</b> misses its checkpoint on {worst.overPct}% of orders —{' '}
-            {worst.overPct > 25
-              ? 'check its budget or its staffing.'
-              : 'within tolerance.'}
-          </Note>
-        ) : null}
-      </Card>
 
       <div className="mt-4.5 grid grid-cols-1 gap-4.5">
         <TurnaroundGroup d={d} by="cl" label="client" pct={pct} late={late.length} med={med} />

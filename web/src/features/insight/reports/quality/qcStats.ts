@@ -38,3 +38,12 @@ export function outlierNote(people: readonly Pick<RatedPerson, 'n' | 'tw'>[]): s
   const head = over.length ? `${listOf(over)} sit${over.length === 1 ? 's' : ''} meaningfully below and over budget` : 'nobody sits meaningfully below and over budget'
   return `${head}${within.length ? `; ${listOf(within)} ${within.length === 1 ? 'is' : 'are'} below on hit rate but within budget` : ''}.`
 }
+
+const CHECKS = [
+  ['acc', 'Accuracy'],
+  ['comp', 'Completeness'],
+  ['fmt', 'Format'],
+] as const
+
+export const checkAverages = (rows: readonly QcEntry[]) =>
+  rows.length ? CHECKS.map(([key, name]) => ({ key, name, avg: rows.reduce((a, x) => a + x[key], 0) / rows.length })) : []

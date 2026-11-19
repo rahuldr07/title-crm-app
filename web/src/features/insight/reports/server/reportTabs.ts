@@ -1,21 +1,24 @@
 import { fmtDate, parseIso } from '@/shared/lib/format'
 import type { ReportKind, WireReport } from '@/domain/reports/reports.api'
+import { REPORT_DAYS, type ReportDays } from '@/domain/reports/reportWindow'
+import type { ReportTab } from '@/features/insight/reports/reportView'
 
 type Column = WireReport['columns'][number]
 type Cell = string | number | null
 
-
-const SERVER_TABS: { kind: ReportKind; title: string; cap?: string }[] = [
-  { kind: 'received_delivered', title: 'Received' },
-  { kind: 'turnaround', title: 'Turnaround' },
-  { kind: 'productivity', title: 'By staff' },
-  { kind: 'aging', title: 'Aging' },
-  { kind: 'sla_breaches', title: 'SLA breaches' },
-  { kind: 'quality', title: 'Quality', cap: 'quality.view' },
-  { kind: 'revenue', title: 'Money', cap: 'pricing' },
+const SERVER_KINDS: { kind: ReportKind; tab: ReportTab; sub?: string; cap?: string }[] = [
+  { kind: 'received_delivered', tab: 'Day' },
+  { kind: 'productivity', tab: 'Work' },
+  { kind: 'quality', tab: 'Quality', cap: 'quality.view' },
+  { kind: 'turnaround', tab: 'Turnaround', sub: 'Turnaround' },
+  { kind: 'aging', tab: 'Turnaround', sub: 'Open by age' },
+  { kind: 'sla_breaches', tab: 'Turnaround', sub: 'Past the promise' },
+  { kind: 'revenue', tab: 'Money', cap: 'pricing' },
 ]
 
-export const tabsFor = (can: (cap: string) => boolean) => SERVER_TABS.filter((t) => !t.cap || can(t.cap))
+export const tabsFor = (can: (cap: string) => boolean) => SERVER_KINDS.filter((t) => !t.cap || can(t.cap))
+
+export const daysOf = (raw: unknown): ReportDays => REPORT_DAYS.find(([k]) => k === String(raw))?.[0] ?? '90'
 
 const BUCKETS: Record<string, string> = {
   under_1_day: 'Under 1 day',

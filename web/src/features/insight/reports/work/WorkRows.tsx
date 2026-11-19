@@ -10,6 +10,9 @@ import { fmtHour } from '@/shared/lib/format'
 import { Inline } from '@/shared/ui/Layout'
 import { filterSummary } from '@/shared/lib/filterSummary'
 import { FilterBar } from '@/shared/ui/FilterBar'
+import { BarList, Legend } from '@/shared/ui/BarCharts'
+import { Card, CardBody, CardHead } from '@/shared/ui/Card'
+import { useLiveWork } from '@/domain/orders/liveWork'
 
 export interface WorkItem {
   o: Arrival
@@ -144,4 +147,42 @@ export function useWorkFilter() {
       ? `${base} Pick All or clear the search to see every stage task.`
       : `${base} Stage tasks appear here as soon as the engine assigns them.`
   return { filter, setFilter, query, setQuery, match, empty }
+}
+
+export function DeptChart() {
+  const stageName = useStageName()
+  const rows = useLiveWork().depts.filter((x) => x.tot)
+  if (!rows.length) return null
+  return (
+    <Card top={18}>
+      <CardHead
+        title="Stage tasks finished, by department"
+        actions={
+          <Legend
+            items={[
+              { name: 'Finished', tone: 'accent' },
+              { name: 'Still in hand', tone: 'rest' },
+            ]}
+          />
+        }
+      />
+      <CardBody>
+        <BarList
+          label="Stage tasks finished and still in hand today, by department"
+          max={Math.max(...rows.map((x) => x.tot))}
+          rows={rows.map((x) => ({
+            id: x.d,
+            label: stageName(x.d),
+            sub: `${x.avail} of ${x.staff.length} available`,
+            segs: [
+              { tone: 'accent', value: x.done },
+              { tone: 'rest', value: x.pend },
+            ],
+            value: x.done,
+            valueSub: `${x.pend} in hand`,
+          }))}
+        />
+      </CardBody>
+    </Card>
+  )
 }

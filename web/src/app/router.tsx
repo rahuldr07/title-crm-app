@@ -162,6 +162,7 @@ const routeTree = rootRoute.addChildren([
       s: Record<string, unknown>,
     ): {
       tab?: string | undefined
+      sub?: string | undefined
       sw?: string | undefined
       dw?: string | undefined
       focus?: string | undefined
@@ -170,7 +171,7 @@ const routeTree = rootRoute.addChildren([
     } => {
       const text = (v: unknown) => (typeof v === 'string' ? v : undefined)
       const range = typeof s.range === 'number' ? s.range : text(s.range)
-      return { tab: text(s.tab), range, day: text(s.day), sw: text(s.sw), dw: text(s.dw), focus: text(s.focus) }
+      return { tab: text(s.tab), sub: text(s.sub), range, day: text(s.day), sw: text(s.sw), dw: text(s.dw), focus: text(s.focus) }
     },
     component: page(() => import('@/features/insight/reports/ReportsPage')),
   }),

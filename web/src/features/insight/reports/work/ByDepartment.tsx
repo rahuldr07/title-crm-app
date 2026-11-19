@@ -9,7 +9,7 @@ import { Btn } from '@/shared/ui/Button'
 import { Select } from '@/shared/ui/Controls'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { EmbedHead, SectionHead } from '@/shared/ui/PageHead'
-import { WorkFilter, WorkTable, useWorkFilter } from './WorkRows'
+import { DeptChart, WorkFilter, WorkTable, useWorkFilter } from './WorkRows'
 import { workloadCsv } from '@/features/insight/reports/reportCsv'
 import { useReportExport } from '@/features/insight/reports/reportExport'
 import { DataTable } from '@/shared/ui/DataTable'
@@ -130,6 +130,7 @@ export function ByDepartment({
           <WorkFocus focus={focus} mode="dept" onBack={() => setFocus('all')} />
         ) : (
           <>
+        <DeptChart />
         <SectionHead>Every department, completed against pending</SectionHead>
         <DataTable
           noun="departments"

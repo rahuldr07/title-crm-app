@@ -7,7 +7,7 @@ import { Select } from '@/shared/ui/Controls'
 import { Card } from '@/shared/ui/Card'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { EmbedHead, SectionHead } from '@/shared/ui/PageHead'
-import { WorkFilter, WorkTable, useWorkFilter } from './WorkRows'
+import { DeptChart, WorkFilter, WorkTable, useWorkFilter } from './WorkRows'
 import { workloadCsv } from '@/features/insight/reports/reportCsv'
 import { useReportExport } from '@/features/insight/reports/reportExport'
 import { DataTable } from '@/shared/ui/DataTable'
@@ -96,6 +96,7 @@ export function ByStaff({ initial }: { initial?: string | undefined }) {
           <WorkFocus focus={focus} mode="staff" onBack={() => setFocus('all')} />
         ) : (
           <>
+        <DeptChart />
         <SectionHead>Everyone, completed against pending</SectionHead>
         <DataTable
           noun="people"
