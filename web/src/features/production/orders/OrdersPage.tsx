@@ -117,13 +117,13 @@ export default function Orders() {
 
   const rows: DataRow[] = useMemo(() => shown.map((o) => {
     const w = withOf(o, at, nameOf)
-    const part = lead ? null : yourPart(o, me.id, nameOf, stageName)
+    const part = lead ? null : yourPart(o, me, w, stageName)
     const signs = signalText(o)
     return {
       id: o.id,
       onClick: () => (touch ? peek : open)(o.id),
       tone: toneOf(o, at),
-      label: `${touch ? 'Quick look at' : 'Open'} order ${o.id}`,
+      label: touch ? `order ${o.id}` : `Open order ${o.id}`,
       search: searchText(o),
       c: [
         {
@@ -149,14 +149,14 @@ export default function Orders() {
             </>
           ),
         },
-        { v: <span className="block truncate">{o.prop || 'No address on file'}</span>, s: [o.co, o.st].filter(Boolean).join(', '), sort: o.prop },
+        { v: o.prop, raw: <span className="block max-w-[32ch] truncate" title={o.prop || undefined}>{o.prop || 'No address on file'}</span>, s: [o.co, o.st].filter(Boolean).join(', ') },
         { raw: <Status code={o.stt} />, sort: statusName(o.stt, statuses) },
         part ? { v: part.mine ? 'At my stage' : 'View only', s: part.line || null, sort: part.mine ? 0 : 1 } : { v: w.who || null, s: w.state || null, sort: w.who },
-        { raw: <Due bare at={o.due} sent={deliveryOf(o)} standing={standingOf(o)} zone={TZ} />, sort: +o.due },
+        { v: fmtDT(o.due), raw: <Due bare at={o.due} sent={deliveryOf(o)} standing={standingOf(o)} zone={TZ} />, sort: +o.due },
         { v: signs || null, small: true, sort: signs },
       ],
     }
-  }), [shown, at, nameOf, stageName, statuses, open, peek, lead, me.id, touch])
+  }), [shown, at, nameOf, stageName, statuses, open, peek, lead, me, touch])
 
   const clearFilters = () => {
     setQuery('')
@@ -243,7 +243,7 @@ export default function Orders() {
               {pills.find((p) => p.key === pill)?.label ?? 'This view'} holds orders that are no longer moving, so they are on the list, not the board.
             </Banner>
           ) : (
-            <OrdersBoard orders={shown} onOpen={open} nameOf={nameOf} />
+            <OrdersBoard orders={shown} onOpen={open} nameOf={nameOf} at={at} />
           )}
         </div>
       ) : (
@@ -257,7 +257,7 @@ export default function Orders() {
           cols={[
             { l: 'Order', w: 150, card: 'primary' },
             { l: 'Property', w: 160, f: 1.4, card: 'secondary' },
-            { l: 'Stage', w: 200, card: 'secondary' },
+            { l: 'Stage', w: 140, card: 'secondary' },
             { l: lead ? 'With' : 'Your part', w: 170, card: lead ? 'hide' : 'secondary' },
             { l: `Due (${TZ})`, w: 150, card: 'secondary' },
             { l: 'Signals', w: 120, hideBelow: 'lg' },
@@ -269,7 +269,7 @@ export default function Orders() {
         />
       )}
 
-      <OrderPeek part={peeked && !lead ? yourPart(peeked, me.id, nameOf, stageName) : undefined} order={peeked} onClose={() => setView({ peek: '' })} onOpen={open} onAssign={can('assign') ? (id) => navigate({ to: '/orders/$orderId', params: { orderId: id }, search: { tab: 'Assignment' } }) : undefined} />
+      <OrderPeek part={peeked && !lead ? yourPart(peeked, me, withOf(peeked, at, nameOf), stageName) : undefined} order={peeked} onClose={() => setView({ peek: '' })} onOpen={open} onAssign={can('assign') ? (id) => navigate({ to: '/orders/$orderId', params: { orderId: id }, search: { tab: 'Assignment' } }) : undefined} />
     </>
   )
 }

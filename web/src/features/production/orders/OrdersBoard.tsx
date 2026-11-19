@@ -56,7 +56,7 @@ function WaitAsk({ me, o, to, name, close }: { me: OrderActor; o: Order; to: str
   )
 }
 
-export function OrdersBoard({ orders, onOpen, nameOf }: { orders: readonly Order[]; onOpen: (id: string) => void; nameOf: (id: string) => string }) {
+export function OrdersBoard({ orders, onOpen, nameOf, at }: { orders: readonly Order[]; onOpen: (id: string) => void; nameOf: (id: string) => string; at: Date }) {
   const { me, can } = useSession()
   const lead = can('all')
   const statuses = useStatuses()
@@ -83,7 +83,8 @@ export function OrdersBoard({ orders, onOpen, nameOf }: { orders: readonly Order
       moved={(o, to) => ({ title: `Moved to ${statusName(to, statuses)}`, rec: o.id })}
       renderCard={(o) => {
         const from = stageKind(o.stt) === 'waiting' ? curStageOf(o) : null
-        const mine = lead ? null : yourPart(o, me.id, nameOf, stageName).mine
+        const w = withOf(o, at, nameOf)
+        const mine = lead ? null : yourPart(o, me, w, stageName).mine
         return (
           <>
             <LinkButton className="justify-start font-semibold tabular-nums" label={`Open order ${o.id}`} onClick={() => onOpen(o.id)}>
@@ -100,9 +101,9 @@ export function OrdersBoard({ orders, onOpen, nameOf }: { orders: readonly Order
                 </Chip>
               </span>
             )}
-            <span className="flex flex-wrap items-end justify-between gap-x-2 gap-y-1">
+            <span className="flex items-end justify-between gap-2">
               {from ? <span className="text-13">From {stageName(from)}</span> : <CardDue o={o} />}
-              <span className="text-13 text-ink2">{withOf(o, now(), nameOf).who}</span>
+              <span className="min-w-0 truncate text-13 text-ink2">{w.who}</span>
             </span>
           </>
         )

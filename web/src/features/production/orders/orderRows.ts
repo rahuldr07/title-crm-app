@@ -5,7 +5,6 @@ import { deskWords } from '@/domain/orders/desk'
 import { workingOn } from '@/domain/orders/orders'
 import { isOpen, orderState } from '@/domain/orders/orderState'
 import { ownerOf } from '@/domain/orders/ordersFilter'
-import { now } from '@/shared/lib/clock'
 import { spanText } from '@/shared/lib/format'
 
 export const SIGNALS = [
@@ -65,10 +64,9 @@ export function withOf(o: Order, at: Date, name: (id: string) => string): { who:
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
-export function yourPart(o: Order, viewerId: string, name: (id: string) => string, stageName: (k: string) => string): { mine: boolean; line: string } {
+export function yourPart(o: Order, viewer: { id: string; n: string }, w: { who: string; state: string }, stageName: (k: string) => string): { mine: boolean; line: string } {
   if (!isOpen(o)) return { mine: false, line: o.done ? 'Sent to the client' : '' }
-  const w = withOf(o, now(), name)
-  if (ownerOf(o) === viewerId) return { mine: true, line: isHeld(o.stt) ? 'Stopped by you' : cap(w.state) }
+  if (ownerOf(o) === viewer.id) return { mine: true, line: isHeld(o.stt) && o.srv?.waiting?.by === viewer.n ? 'Stopped by you' : cap(w.state) }
   const stage = curStageOf(o)
   const at = stage ? ` at ${stageName(stage)}` : ''
   return { mine: false, line: w.who === NOBODY ? `${NOBODY}${at}` : `With ${w.who}${at}` }
