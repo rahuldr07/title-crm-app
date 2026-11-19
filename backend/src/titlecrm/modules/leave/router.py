@@ -9,6 +9,7 @@ from titlecrm.modules.leave import queries, service
 from titlecrm.modules.leave.schemas import (
     AdjustmentCreate,
     AdjustmentOut,
+    AllowanceSet,
     BalancesOut,
     CalendarOut,
     CompClaim,
@@ -88,6 +89,11 @@ async def get_balances(
     ctx: Query, staff_member_id: UUID | None = None, on: IsoDay | None = None
 ) -> BalancesOut:
     return await queries.balances(ctx, staff_member_id, on)
+
+
+@router.post("/allowance/set", status_code=204)
+async def set_allowance(body: AllowanceSet, ctx: Command) -> None:
+    await service.set_allowance(ctx, body)
 
 
 @router.post("/adjustments/add", status_code=201)

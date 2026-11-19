@@ -16,6 +16,7 @@ ZERO = Decimal(0)
 MOST_SPAN_DAYS = 366
 MOST_BACK_DAYS = 62
 FRIDAY = 4
+PAID = "paid"
 
 
 class Accrual(StrEnum):
@@ -79,6 +80,11 @@ class TypeSpec:
     is_comp_off: bool
     expires_after_days: int | None
 
+    def earning(self, per_month: Decimal) -> TypeSpec:
+        if self.code != PAID or self.accrual is not Accrual.MONTHLY:
+            return self
+        return replace(self, days_per_year=per_month * 12)
+
     @property
     def tracked(self) -> bool:
         return self.is_comp_off or self.accrual is not Accrual.NONE
@@ -101,6 +107,7 @@ class PolicySpec:
     pattern_max_days: int = 2
     comp_half_minutes: int = 240
     comp_full_minutes: int = 480
+    days_per_month: Decimal = Decimal(1)
 
 
 @dataclass(frozen=True, slots=True)

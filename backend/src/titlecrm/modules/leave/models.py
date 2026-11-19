@@ -16,6 +16,8 @@ from titlecrm.core.orm import Choice, CompanyRecord, company_table_args, one_of
 from titlecrm.modules.leave.rules import Accrual, CoverMode, ExtraKind, HalfDay, Status
 
 DAYS = Numeric(5, 2)
+PER_MONTH = Numeric(4, 1)
+HALF_STEPS = "days_per_month BETWEEN 0 AND 30 AND days_per_month * 2 = floor(days_per_month * 2)"
 
 
 def to_member(local: str = "staff_member_id") -> ForeignKeyConstraint:
@@ -82,6 +84,7 @@ class Policy(CompanyRecord):
         one_of("cover_mode", CoverMode),
         CheckConstraint("weekly_off_mask BETWEEN 0 AND 127", name="weekly_off"),
         CheckConstraint("backdate_days BETWEEN 0 AND 366", name="backdate"),
+        CheckConstraint(HALF_STEPS, name="days_per_month"),
         CheckConstraint("pattern_threshold >= 1", name="pattern_threshold"),
         CheckConstraint("pattern_window_days BETWEEN 7 AND 732", name="pattern_window"),
         CheckConstraint("pattern_max_days BETWEEN 1 AND 10", name="pattern_max"),
@@ -110,6 +113,7 @@ class Policy(CompanyRecord):
     pattern_max_days: Mapped[int] = mapped_column(server_default=text("2"))
     comp_half_minutes: Mapped[int] = mapped_column(server_default=text("240"))
     comp_full_minutes: Mapped[int] = mapped_column(server_default=text("480"))
+    days_per_month: Mapped[Decimal] = mapped_column(PER_MONTH, server_default=text("1"))
 
 
 class CoverRule(CompanyRecord):
@@ -236,3 +240,15 @@ class Adjustment(CompanyRecord):
     days: Mapped[Decimal] = mapped_column(DAYS)
     reason: Mapped[str]
     created_by_id: Mapped[UUID | None]
+
+
+class Allowance(CompanyRecord):
+    __tablename__ = "leave_allowances"
+    __table_args__ = company_table_args(
+        to_member(),
+        UniqueConstraint("tenant_id", "staff_member_id"),
+        CheckConstraint(HALF_STEPS, name="days_per_month"),
+    )
+
+    staff_member_id: Mapped[UUID]
+    days_per_month: Mapped[Decimal] = mapped_column(PER_MONTH)

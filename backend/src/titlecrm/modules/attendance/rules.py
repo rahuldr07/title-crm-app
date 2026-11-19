@@ -21,6 +21,11 @@ class Direction(StrEnum):
     OUT = "out"
 
 
+class WorkLocation(StrEnum):
+    OFFICE = "office"
+    HOME = "home"
+
+
 class Flag(StrEnum):
     OUTSIDE_SITE = "outside_site"
     NO_LOCATION = "no_location"

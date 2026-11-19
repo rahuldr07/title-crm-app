@@ -14,6 +14,7 @@ from titlecrm.modules.attendance.loading import (
     correction_out,
     day_out,
     decider_of,
+    last_place,
     late_reviews,
     live_sites,
     my_member,
@@ -102,6 +103,7 @@ async def today(ctx: RequestContext) -> TodayOut:
         punches=[punch_out(p) for p in rows],
         on_the_clock=pick.record.status is rules.DayStatus.IN_PROGRESS,
         staff_tz=tz.key,
+        last_location=await last_place(ctx, member),
     )
 
 

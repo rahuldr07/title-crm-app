@@ -41,6 +41,7 @@ from titlecrm.modules.leave.jobs import CANCEL_AFTER_LEAVING, cancel_after_leavi
 from titlecrm.modules.leave.models import LeaveRequest
 from titlecrm.modules.leave.schemas import (
     AdjustmentCreate,
+    AllowanceSet,
     BalanceOut,
     CompClaim,
     CompOffFilter,
@@ -126,9 +127,8 @@ async def test_the_balance_follows_the_quota_and_the_year_start_setting(
     company_engine: AsyncEngine, tenant: UUID, world: World
 ) -> None:
     admin, asha = who(world, "admin"), who(world, "asha")
-    kinds = await type_ids(company_engine, tenant, admin)
-    async with transaction(company_engine, at(tenant, admin)) as ctx:
-        await service.change_type(ctx, kinds["paid"].id, TypeUpdate(days_per_year=D(24)))
+    await type_ids(company_engine, tenant, admin)
+    await set_policy(company_engine, tenant, admin, days_per_month="2")
     higher = await balance(company_engine, tenant, asha, asha, "paid")
     assert higher.earned == D(14)
     await set_policy(company_engine, tenant, admin, year_start_month=1)
@@ -1175,3 +1175,52 @@ async def test_leaving_cancels_leave_after_the_last_day_and_running_twice_change
     async with transaction(company_engine, at(tenant, admin), read_only=True) as ctx:
         assert await on_leave(ctx, [asha.member], NEXT_MONDAY) == {}
         assert await on_leave(ctx, [asha.member], MONDAY) == {asha.member: D(1)}
+
+
+async def test_the_monthly_days_set_the_paid_quota_and_a_person_can_override_them(
+    company_engine: AsyncEngine, tenant: UUID, world: World
+) -> None:
+    admin, asha, ben = who(world, "admin"), who(world, "asha"), who(world, "ben")
+    await type_ids(company_engine, tenant, admin)
+    await set_policy(company_engine, tenant, admin, days_per_month="1")
+    async with transaction(company_engine, at(tenant, admin), read_only=True) as ctx:
+        assert (await queries.policy(ctx)).days_per_month == D(1)
+    default = await balance(company_engine, tenant, asha, asha, "paid")
+    assert default.earned == D(7)
+    async with transaction(company_engine, at(tenant, admin)) as ctx:
+        await service.set_allowance(
+            ctx, AllowanceSet(staff_member_id=asha.member, days_per_month=D("2.5"))
+        )
+    higher = await balance(company_engine, tenant, asha, asha, "paid")
+    assert higher.earned == D("17.5")
+    assert (await balance(company_engine, tenant, ben, ben, "paid")).earned == D(7)
+    async with transaction(company_engine, at(tenant, asha), read_only=True) as ctx:
+        shown = await queries.balances(ctx)
+    assert (shown.days_per_month, shown.days_per_month_override) == (D("2.5"), D("2.5"))
+    async with transaction(company_engine, at(tenant, ben), read_only=True) as ctx:
+        shown = await queries.balances(ctx)
+    assert (shown.days_per_month, shown.days_per_month_override) == (D(1), None)
+    async with transaction(company_engine, at(tenant, admin)) as ctx:
+        await service.set_allowance(
+            ctx, AllowanceSet(staff_member_id=asha.member, days_per_month=None)
+        )
+    assert (await balance(company_engine, tenant, asha, asha, "paid")).earned == D(7)
+
+
+async def test_the_monthly_days_come_in_half_steps_and_only_admins_set_them(
+    company_engine: AsyncEngine, tenant: UUID, world: World
+) -> None:
+    asha, lead = who(world, "asha"), who(world, "lead")
+    with pytest.raises(ValidationError):
+        AllowanceSet(staff_member_id=asha.member, days_per_month=D("1.3"))
+    with pytest.raises(ValidationError):
+        AllowanceSet(staff_member_id=asha.member, days_per_month=D(31))
+    for viewer in (asha, lead):
+        async with transaction(company_engine, at(tenant, viewer)) as ctx:
+            with pytest.raises(Forbidden) as refused:
+                await service.set_allowance(
+                    ctx, AllowanceSet(staff_member_id=asha.member, days_per_month=D(2))
+                )
+        assert "leave.manage" in refused.value.detail
+    async with transaction(company_engine, at(tenant, who(world, "admin")), read_only=True) as ctx:
+        assert (await queries.policy(ctx)).days_per_month == D(1)

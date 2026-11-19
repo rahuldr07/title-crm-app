@@ -2,10 +2,11 @@ from collections import defaultdict
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
-from uuid import UUID
+from uuid import UUID, uuid7
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import select, text
+from sqlalchemy.dialects.postgresql import insert
 
 from titlecrm.core.catalogue import PermissionScope
 from titlecrm.core.context import RequestContext
@@ -23,6 +24,7 @@ from titlecrm.modules.attendance.models import (
     Shift,
     ShiftSwap,
     Site,
+    WorkPlace,
 )
 from titlecrm.modules.attendance.schemas import (
     CorrectionOut,
@@ -64,6 +66,7 @@ class Computed:
     slot: Slot | None
     flagged: bool
     holiday: bool
+    location: rules.WorkLocation | None = None
 
 
 async def config(ctx: RequestContext) -> Config:
@@ -215,6 +218,16 @@ async def compute_days(
         marks[key].append(rules.Mark(punch.direction, punch.punched_at))
         if punch.flag_reason is not None:
             flagged.add(key)
+    places = {
+        (row.staff_member_id, row.work_on): row.location
+        for row in await ctx.db.scalars(
+            select(WorkPlace).where(
+                WorkPlace.staff_member_id.in_(members),
+                WorkPlace.work_on >= first,
+                WorkPlace.work_on <= last,
+            )
+        )
+    }
     out: list[Computed] = []
     for member in members:
         day = first
@@ -226,7 +239,12 @@ async def compute_days(
                 marks.get((member, day), []),
                 rules.Clock(settings.late_grace_minutes, ctx.now, tz),
             )
-            out.append(Computed(member, record, slot, (member, day) in flagged, day in holidays))
+            place = places.get((member, day)) or (
+                rules.WorkLocation.OFFICE if record.first_in else None
+            )
+            out.append(
+                Computed(member, record, slot, (member, day) in flagged, day in holidays, place)
+            )
             day += timedelta(days=1)
     return out
 
@@ -247,6 +265,7 @@ def day_out(item: Computed) -> DayOut:
         missing=record.missing,
         flagged=item.flagged,
         holiday=item.holiday,
+        location=item.location,
     )
 
 
@@ -337,6 +356,7 @@ def correction_out(row: Correction, who: Colleague, decider: rules.Decider | Non
         kind=row.kind,
         claimed_in_at=row.claimed_in_at,
         claimed_out_at=row.claimed_out_at,
+        location=row.location,
         reason=row.reason,
         decision=row.decision,
         decided_at=row.decided_at,
@@ -385,4 +405,31 @@ def swap_out(
         decision_note=row.decision_note,
         created_at=row.created_at,
         can_decide=row.decision is None and agreed and _allowed(decider, who, cover),
+    )
+
+
+async def set_place(
+    ctx: RequestContext, member: UUID, on: date, location: rules.WorkLocation
+) -> None:
+    await ctx.db.execute(
+        insert(WorkPlace)
+        .values(
+            id=uuid7(),
+            tenant_id=ctx.tenant_id,
+            staff_member_id=member,
+            work_on=on,
+            location=location,
+        )
+        .on_conflict_do_update(
+            index_elements=["tenant_id", "staff_member_id", "work_on"], set_={"location": location}
+        )
+    )
+
+
+async def last_place(ctx: RequestContext, member: UUID) -> rules.WorkLocation | None:
+    return await ctx.db.scalar(
+        select(WorkPlace.location)
+        .where(WorkPlace.staff_member_id == member)
+        .order_by(WorkPlace.work_on.desc())
+        .limit(1)
     )

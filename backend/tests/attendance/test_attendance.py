@@ -39,6 +39,7 @@ from titlecrm.modules.attendance.schemas import (
     EntrySet,
     LateReasonCreate,
     LateWaive,
+    LocationSet,
     OvertimeCreate,
     PendingFilter,
     PunchCreate,
@@ -891,3 +892,96 @@ async def test_corrections_and_swaps_page_newest_first_behind_a_whole_cursor(
     assert [newest.id, *(r.id for r in older)] == [m.id for m in swaps[::-1]]
     with pytest.raises(ValidationError):
         PendingFilter(before_id=newest.id)
+
+
+async def where_on(
+    engine: AsyncEngine, tenant: UUID, who: Someone, viewer: Someone, day: date
+) -> str | None:
+    found = await day_of(engine, tenant, who, viewer, day)
+    return found.location.value if found.location else None
+
+
+async def test_the_first_punch_of_the_day_sets_the_location_and_it_defaults_to_the_office(
+    company_engine: AsyncEngine, tenant: UUID, world: dict[str, Someone]
+) -> None:
+    asha, ben, lead = world["asha"], world["ben"], world["lead"]
+    assert await where_on(company_engine, tenant, asha, asha, MONDAY) is None
+    await punch_at(company_engine, tenant, asha, moment(MONDAY, 9), "in", location="home")
+    await punch_at(company_engine, tenant, asha, moment(MONDAY, 13), "out", location="office")
+    await punch_at(company_engine, tenant, asha, moment(MONDAY, 14), "in", location="office")
+    await punch_at(company_engine, tenant, ben, moment(MONDAY, 9), "in")
+    assert await where_on(company_engine, tenant, asha, lead, MONDAY) == "home"
+    assert await where_on(company_engine, tenant, ben, lead, MONDAY) == "office"
+    async with transaction(
+        company_engine, acting(tenant, asha, moment(MONDAY, 15)), read_only=True
+    ) as ctx:
+        today = await queries.today(ctx)
+    assert (today.day.location, today.last_location) == ("home", "home")
+
+
+async def test_the_person_can_switch_the_location_the_same_day_but_not_after(
+    company_engine: AsyncEngine, tenant: UUID, world: dict[str, Someone]
+) -> None:
+    asha = world["asha"]
+    await punch_at(company_engine, tenant, asha, moment(MONDAY, 9), "in")
+    async with transaction(company_engine, acting(tenant, asha, moment(MONDAY, 11))) as ctx:
+        await service.set_location(ctx, LocationSet(work_on=MONDAY, location="home"))
+    assert await where_on(company_engine, tenant, asha, asha, MONDAY) == "home"
+    await punch_at(company_engine, tenant, asha, moment(MONDAY, 18), "out")
+    async with transaction(company_engine, acting(tenant, asha, moment(TUESDAY, 9))) as ctx:
+        with pytest.raises(Conflict) as late:
+            await service.set_location(ctx, LocationSet(work_on=MONDAY, location="office"))
+    assert late.value.code == "attendance.location_past_day"
+    assert await where_on(company_engine, tenant, asha, asha, MONDAY) == "home"
+
+
+async def test_a_correction_carries_the_location_and_the_lead_applies_it(
+    company_engine: AsyncEngine, tenant: UUID, world: dict[str, Someone]
+) -> None:
+    asha, lead = world["asha"], world["lead"]
+    await worked_day(company_engine, tenant, asha, MONDAY, ((9, 0), (17, 0), False))
+    now = moment(date(2026, 10, 7), 10)
+    with pytest.raises(ValidationError):
+        CorrectionCreate(work_on=MONDAY, kind="location", reason="Worked from home")
+    async with transaction(company_engine, acting(tenant, asha, now)) as ctx:
+        asked = await service.request_correction(
+            ctx,
+            CorrectionCreate(
+                work_on=MONDAY, kind="location", location="home", reason="Worked from home"
+            ),
+        )
+    assert (asked.kind, asked.location) == ("location", "home")
+    assert await where_on(company_engine, tenant, asha, asha, MONDAY) == "office"
+    async with transaction(company_engine, acting(tenant, lead, now)) as ctx:
+        await service.decide_correction(ctx, asked.id, DecisionCreate(decision="approved"))
+    assert await where_on(company_engine, tenant, asha, asha, MONDAY) == "home"
+    found = await day_of(company_engine, tenant, asha, asha, MONDAY)
+    assert found.worked_minutes == 480
+
+
+async def test_the_home_choice_reaches_only_those_who_may_see_the_day(
+    company_engine: AsyncEngine, tenant: UUID, world: dict[str, Someone]
+) -> None:
+    asha, ben = world["asha"], world["ben"]
+    await punch_at(company_engine, tenant, asha, moment(MONDAY, 9), "in", location="home")
+    async with transaction(
+        company_engine, acting(tenant, ben, moment(MONDAY, 12)), read_only=True
+    ) as ctx:
+        with pytest.raises(Forbidden):
+            await queries.days(
+                ctx, DayFilter(first=MONDAY, last=MONDAY, staff_member_id=asha.member)
+            )
+    async with transaction(
+        company_engine, acting(tenant, world["other_lead"], moment(MONDAY, 12)), read_only=True
+    ) as ctx:
+        with pytest.raises(Forbidden):
+            await queries.days(
+                ctx, DayFilter(first=MONDAY, last=MONDAY, staff_member_id=asha.member)
+            )
+    async with transaction(
+        company_engine, acting(tenant, world["lead"], moment(MONDAY, 12)), read_only=True
+    ) as ctx:
+        seen = await queries.days(
+            ctx, DayFilter(first=MONDAY, last=MONDAY, staff_member_id=asha.member)
+        )
+    assert seen[0].location == "home"

@@ -18,6 +18,7 @@ from titlecrm.modules.company import staff_holidays
 from titlecrm.modules.leave import rules
 from titlecrm.modules.leave.models import (
     Adjustment,
+    Allowance,
     CompOff,
     CoverRule,
     LeaveRequest,
@@ -147,6 +148,7 @@ def policy_spec_of(row: Policy | None) -> rules.PolicySpec:
         pattern_max_days=row.pattern_max_days,
         comp_half_minutes=row.comp_half_minutes,
         comp_full_minutes=row.comp_full_minutes,
+        days_per_month=row.days_per_month,
     )
 
 
@@ -268,6 +270,19 @@ def balance_from(
     )
 
 
+async def override_of(ctx: RequestContext, member: UUID) -> Decimal | None:
+    return await ctx.db.scalar(
+        select(Allowance.days_per_month).where(Allowance.staff_member_id == member)
+    )
+
+
+async def earning_kind(
+    ctx: RequestContext, member: UUID, kind: rules.TypeSpec, policy: rules.PolicySpec
+) -> rules.TypeSpec:
+    override = await override_of(ctx, member)
+    return kind.earning(policy.days_per_month if override is None else override)
+
+
 async def balance_of(
     ctx: RequestContext,
     who: Colleague,
@@ -275,8 +290,9 @@ async def balance_of(
     day: tuple[date, date],
     look: Look | None = None,
 ) -> rules.Balance:
-    uses = await uses_of(ctx, who.id, spec[0].id, look or Look())
-    return balance_from(who, spec, day, uses, await credits_of(ctx, who.id, spec[0]))
+    kind = await earning_kind(ctx, who.id, *spec)
+    uses = await uses_of(ctx, who.id, kind.id, look or Look())
+    return balance_from(who, (kind, spec[1]), day, uses, await credits_of(ctx, who.id, kind))
 
 
 def balance_out(row: LeaveType, found: rules.Balance) -> BalanceOut:
@@ -543,7 +559,8 @@ async def booked_for(
 
 
 async def resequence_unpaid(ctx: RequestContext, who: Colleague, kind_row: LeaveType) -> None:
-    kind = spec_of(kind_row)
+    policy = await policy_spec(ctx)
+    kind = await earning_kind(ctx, who.id, spec_of(kind_row), policy)
     if not kind.tracked:
         return
     rows = list(
@@ -559,7 +576,6 @@ async def resequence_unpaid(ctx: RequestContext, who: Colleague, kind_row: Leave
     )
     if not rows:
         return
-    policy = await policy_spec(ctx)
     holidays = await staff_holidays(ctx, rows[0].starts_on, max(row.ends_on for row in rows))
     credits = await credits_of(ctx, who.id, kind)
     taken: list[rules.Taken] = []

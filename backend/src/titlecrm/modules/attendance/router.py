@@ -16,6 +16,7 @@ from titlecrm.modules.attendance.schemas import (
     LateOut,
     LateReasonCreate,
     LateWaive,
+    LocationSet,
     OvertimeCreate,
     OvertimeOut,
     PatternSet,
@@ -116,6 +117,11 @@ async def get_today(ctx: Query) -> TodayOut:
 @router.post("/punch", status_code=201)
 async def punch(body: PunchCreate, ctx: Command) -> PunchOut:
     return await service.punch(ctx, body)
+
+
+@router.post("/location", status_code=204)
+async def set_location(body: LocationSet, ctx: Command) -> None:
+    await service.set_location(ctx, body)
 
 
 @router.get("/days")

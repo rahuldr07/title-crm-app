@@ -14,7 +14,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from titlecrm.core.orm import Choice, CompanyRecord, company_table_args, one_of
-from titlecrm.modules.attendance.rules import Direction, Flag
+from titlecrm.modules.attendance.rules import Direction, Flag, WorkLocation
 
 
 class Decision(StrEnum):
@@ -26,6 +26,7 @@ class CorrectionKind(StrEnum):
     MISSED_IN = "missed_in"
     MISSED_OUT = "missed_out"
     NO_PUNCH = "no_punch"
+    LOCATION = "location"
 
 
 class RosterSource(StrEnum):
@@ -176,6 +177,7 @@ class Correction(CompanyRecord):
         to_account("decided_by_id"),
         *decided(),
         one_of("kind", CorrectionKind),
+        one_of("location", WorkLocation),
         Index(
             "uq_attendance_corrections_open",
             "tenant_id",
@@ -191,6 +193,7 @@ class Correction(CompanyRecord):
     kind: Mapped[CorrectionKind] = mapped_column(Choice(CorrectionKind))
     claimed_in_at: Mapped[datetime | None]
     claimed_out_at: Mapped[datetime | None]
+    location: Mapped[WorkLocation | None] = mapped_column(Choice(WorkLocation))
     reason: Mapped[str]
     decision: Mapped[Decision | None] = mapped_column(Choice(Decision))
     decided_at: Mapped[datetime | None]
@@ -295,3 +298,16 @@ class LateReview(CompanyRecord):
     reason: Mapped[str | None]
     waived: Mapped[bool] = mapped_column(server_default=text("false"))
     waived_by_id: Mapped[UUID | None]
+
+
+class WorkPlace(CompanyRecord):
+    __tablename__ = "attendance_work_places"
+    __table_args__ = company_table_args(
+        to_member(),
+        UniqueConstraint("tenant_id", "staff_member_id", "work_on"),
+        one_of("location", WorkLocation),
+    )
+
+    staff_member_id: Mapped[UUID]
+    work_on: Mapped[date]
+    location: Mapped[WorkLocation] = mapped_column(Choice(WorkLocation))

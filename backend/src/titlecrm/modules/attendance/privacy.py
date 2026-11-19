@@ -11,6 +11,7 @@ from titlecrm.modules.attendance.models import (
     OvertimeClaim,
     Punch,
     ShiftSwap,
+    WorkPlace,
 )
 
 LIMIT = 2000
@@ -52,6 +53,12 @@ async def export_person(ctx: RequestContext, member: UUID) -> dict[str, Any]:
         .order_by(LateReview.work_on.desc())
         .limit(LIMIT + 1)
     )
+    places = await ctx.db.scalars(
+        select(WorkPlace)
+        .where(WorkPlace.staff_member_id == member)
+        .order_by(WorkPlace.work_on.desc())
+        .limit(LIMIT + 1)
+    )
     kept = {
         name: trim(rows, LIMIT)
         for name, rows in (
@@ -60,11 +67,19 @@ async def export_person(ctx: RequestContext, member: UUID) -> dict[str, Any]:
             ("overtime_claims", overtime),
             ("shift_swaps", swaps),
             ("late_reviews", late),
+            ("work_places", places),
         )
     }
-    punches, corrections, overtime, swaps, late = (
+    punches, corrections, overtime, swaps, late, places = (
         kept[name][0]
-        for name in ("punches", "corrections", "overtime_claims", "shift_swaps", "late_reviews")
+        for name in (
+            "punches",
+            "corrections",
+            "overtime_claims",
+            "shift_swaps",
+            "late_reviews",
+            "work_places",
+        )
     )
     return {
         "truncated": [name for name, (_, cut) in kept.items() if cut],
@@ -88,6 +103,7 @@ async def export_person(ctx: RequestContext, member: UUID) -> dict[str, Any]:
                 "kind",
                 "claimed_in_at",
                 "claimed_out_at",
+                "location",
                 "reason",
                 "decision",
                 "decided_at",
@@ -118,4 +134,5 @@ async def export_person(ctx: RequestContext, member: UUID) -> dict[str, Any]:
             ),
         ),
         "late_reviews": plain_all(late, ("work_on", "reason", "waived")),
+        "work_places": plain_all(places, ("work_on", "location")),
     }

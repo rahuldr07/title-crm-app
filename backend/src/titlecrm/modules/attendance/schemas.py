@@ -17,7 +17,7 @@ from pydantic import (
 from titlecrm.core.schemas import IsoDay as _IsoDay
 from titlecrm.core.schemas import Page, Text
 from titlecrm.modules.attendance.models import CorrectionKind, Decision, RosterSource
-from titlecrm.modules.attendance.rules import DayStatus, Direction, Flag
+from titlecrm.modules.attendance.rules import DayStatus, Direction, Flag, WorkLocation
 
 MOST_DAYS = 62
 
@@ -125,6 +125,7 @@ class RosterFilter(BaseModel):
 
 class PunchCreate(BaseModel):
     direction: Direction
+    location: WorkLocation = WorkLocation.OFFICE
     location_consent: StrictBool = False
     latitude: Latitude | None = None
     longitude: Longitude | None = None
@@ -163,6 +164,7 @@ class DayOut(BaseModel):
     missing: Direction | None
     flagged: bool
     holiday: bool
+    location: WorkLocation | None
 
 
 class TodayOut(BaseModel):
@@ -170,6 +172,12 @@ class TodayOut(BaseModel):
     punches: list[PunchOut]
     on_the_clock: bool
     staff_tz: str
+    last_location: WorkLocation | None
+
+
+class LocationSet(BaseModel):
+    work_on: IsoDay
+    location: WorkLocation
 
 
 class DayFilter(BaseModel):
@@ -193,7 +201,14 @@ class CorrectionCreate(BaseModel):
     kind: CorrectionKind
     claimed_in_at: AwareDatetime | None = None
     claimed_out_at: AwareDatetime | None = None
+    location: WorkLocation | None = None
     reason: Reason
+
+    @model_validator(mode="after")
+    def located(self) -> CorrectionCreate:
+        if self.kind is CorrectionKind.LOCATION and self.location is None:
+            raise ValueError("a location correction needs the location")
+        return self
 
 
 class DecisionCreate(BaseModel):
@@ -219,6 +234,7 @@ class CorrectionOut(DecidedOut):
     kind: CorrectionKind
     claimed_in_at: AwareDatetime | None
     claimed_out_at: AwareDatetime | None
+    location: WorkLocation | None
     reason: str
     can_decide: bool
 

@@ -33,6 +33,12 @@ Name = Annotated[Text, Field(min_length=1, max_length=80)]
 Reason = Annotated[Text, Field(min_length=1, max_length=500)]
 Code = Annotated[Text, Field(pattern=r"^[a-z][a-z0-9_]{1,39}$")]
 Days = Annotated[Decimal, Field(ge=Decimal(0), le=Decimal(366), max_digits=5, decimal_places=2)]
+PerMonth = Annotated[
+    Decimal,
+    Field(
+        ge=Decimal(0), le=Decimal(30), max_digits=4, decimal_places=1, multiple_of=Decimal("0.5")
+    ),
+]
 SmallInt = Annotated[int, Strict(), Field(ge=0, le=1000)]
 
 
@@ -111,6 +117,7 @@ class PolicyOut(BaseModel):
     pattern_max_days: int
     comp_half_minutes: int
     comp_full_minutes: int
+    days_per_month: Decimal
 
 
 class PolicyUpdate(BaseModel):
@@ -130,6 +137,7 @@ class PolicyUpdate(BaseModel):
     pattern_max_days: Annotated[int, Strict(), Field(ge=1, le=10)]
     comp_half_minutes: Annotated[int, Strict(), Field(ge=30, le=960)]
     comp_full_minutes: Annotated[int, Strict(), Field(ge=30, le=1440)]
+    days_per_month: PerMonth | None = None
 
     @model_validator(mode="after")
     def ordered(self) -> PolicyUpdate:
@@ -171,7 +179,14 @@ class BalanceOut(BaseModel):
 class BalancesOut(BaseModel):
     staff_member_id: UUID
     full_name: str
+    days_per_month: Decimal
+    days_per_month_override: Decimal | None
     balances: list[BalanceOut]
+
+
+class AllowanceSet(BaseModel):
+    staff_member_id: UUID
+    days_per_month: PerMonth | None
 
 
 class RequestCreate(BaseModel):

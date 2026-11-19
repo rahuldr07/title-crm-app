@@ -25,6 +25,7 @@ from titlecrm.modules.leave.loading import (
     decider_of,
     live_type,
     my_member,
+    override_of,
     person,
     policy_out,
     policy_row,
@@ -129,7 +130,14 @@ async def balances(
         for row in rows
         if row.accrual is not rules.Accrual.NONE or row.is_comp_off
     ]
-    return BalancesOut(staff_member_id=who.id, full_name=who.full_name, balances=found)
+    override = await override_of(ctx, who.id)
+    return BalancesOut(
+        staff_member_id=who.id,
+        full_name=who.full_name,
+        days_per_month=spec.days_per_month if override is None else override,
+        days_per_month_override=override,
+        balances=found,
+    )
 
 
 async def preview(ctx: RequestContext, body: PreviewCreate) -> PreviewOut:

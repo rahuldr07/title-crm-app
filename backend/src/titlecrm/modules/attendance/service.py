@@ -23,6 +23,7 @@ from titlecrm.modules.attendance.loading import (
     parties,
     person,
     punch_out,
+    set_place,
     shift_out,
     site_out,
     slots_for,
@@ -53,6 +54,7 @@ from titlecrm.modules.attendance.schemas import (
     EntrySet,
     LateReasonCreate,
     LateWaive,
+    LocationSet,
     OvertimeCreate,
     OvertimeOut,
     PatternSet,
@@ -276,14 +278,25 @@ async def punch(ctx: RequestContext, body: PunchCreate) -> PunchOut:
             for s in sites
         ],
     )
+    work_on = (
+        latest.work_on
+        if latest and body.direction is rules.Direction.OUT
+        else await work_day_for(ctx, member, ctx.now)
+    )
+    first_of_day = (
+        await ctx.db.scalar(
+            select(Punch.id)
+            .where(Punch.staff_member_id == member, Punch.work_on == work_on)
+            .limit(1)
+        )
+        is None
+    )
     made = Punch(
         tenant_id=ctx.tenant_id,
         staff_member_id=member,
         direction=body.direction,
         punched_at=ctx.now,
-        work_on=latest.work_on
-        if latest and body.direction is rules.Direction.OUT
-        else await work_day_for(ctx, member, ctx.now),
+        work_on=work_on,
         source=PunchSource.APP,
         location_consent=body.location_consent,
         latitude=Decimal(str(body.latitude)) if located and body.latitude is not None else None,
@@ -294,6 +307,8 @@ async def punch(ctx: RequestContext, body: PunchCreate) -> PunchOut:
         created_by_id=ctx.user_id,
     )
     ctx.db.add(made)
+    if first_of_day:
+        await set_place(ctx, member, work_on, body.location)
     await ctx.db.flush()
     if ctx.user_id is not None and body.direction is rules.Direction.OUT:
         await defer(
@@ -309,6 +324,30 @@ async def punch(ctx: RequestContext, body: PunchCreate) -> PunchOut:
             ctx, STOP_WORK, account_id=ctx.user_id, reason=WorkStop.SHIFT_ENDED, before=ctx.now
         )
     return punch_out(made)
+
+
+async def set_location(ctx: RequestContext, body: LocationSet) -> None:
+    ctx.require("attendance.punch")
+    await ctx.set_command("attendance.set_location")
+    member = await my_member(ctx)
+    await lock_person(ctx, member)
+    current = {await work_day_for(ctx, member, ctx.now)}
+    latest = await ctx.db.scalar(
+        select(Punch)
+        .where(Punch.staff_member_id == member)
+        .order_by(Punch.punched_at.desc())
+        .limit(1)
+    )
+    if latest is not None and rules.is_open(
+        rules.Mark(latest.direction, latest.punched_at), ctx.now
+    ):
+        current.add(latest.work_on)
+    if body.work_on not in current:
+        raise Conflict(
+            "attendance.location_past_day",
+            "That day is over. Ask for a correction to change where you worked.",
+        )
+    await set_place(ctx, member, body.work_on, body.location)
 
 
 async def _past_day(ctx: RequestContext, on: date) -> None:
@@ -397,6 +436,7 @@ async def request_correction(ctx: RequestContext, body: CorrectionCreate) -> Cor
         kind=body.kind,
         claimed_in_at=body.claimed_in_at,
         claimed_out_at=body.claimed_out_at,
+        location=body.location,
         reason=body.reason,
     )
     ctx.db.add(made)
@@ -466,6 +506,8 @@ async def decide_correction(ctx: RequestContext, correction_id: UUID, body: Deci
                         created_by_id=ctx.user_id,
                     )
                 )
+        if found.location is not None:
+            await set_place(ctx, found.staff_member_id, found.work_on, found.location)
     await ctx.db.flush()
 
 

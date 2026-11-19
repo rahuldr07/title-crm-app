@@ -22368,6 +22368,81 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemOut'
+  /api/attendance/location:
+    post:
+      tags:
+      - attendance
+      summary: Set Location
+      operationId: attendance_set_location
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LocationSet'
+        required: true
+      responses:
+        '204':
+          description: Successful Response
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
   /api/attendance/days:
     get:
       tags:
@@ -24943,6 +25018,81 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BalancesOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/leave/allowance/set:
+    post:
+      tags:
+      - leave
+      summary: Set Allowance
+      operationId: leave_set_allowance
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AllowanceSet'
+        required: true
+      responses:
+        '204':
+          description: Successful Response
         '400':
           description: Bad Request
           content:
@@ -36703,6 +36853,27 @@ components:
       - names
       - target
       title: AlertOut
+    AllowanceSet:
+      properties:
+        staff_member_id:
+          type: string
+          format: uuid
+          title: Staff Member Id
+        days_per_month:
+          anyOf:
+          - type: number
+            multipleOf: 0.5
+            maximum: 30.0
+            minimum: 0.0
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*(?:\d{0,3}|(?=[\d.]{1,5}0*$)\d{0,3}\.\d{0,1}0*$)
+          - type: 'null'
+          title: Days Per Month
+      type: object
+      required:
+      - staff_member_id
+      - days_per_month
+      title: AllowanceSet
     AreaOut:
       properties:
         key:
@@ -37143,6 +37314,19 @@ components:
         full_name:
           type: string
           title: Full Name
+        days_per_month:
+          anyOf:
+          - type: number
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          title: Days Per Month
+        days_per_month_override:
+          anyOf:
+          - type: number
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: 'null'
+          title: Days Per Month Override
         balances:
           items:
             $ref: '#/components/schemas/BalanceOut'
@@ -37152,6 +37336,8 @@ components:
       required:
       - staff_member_id
       - full_name
+      - days_per_month
+      - days_per_month_override
       - balances
       title: BalancesOut
     BoxCreate:
@@ -38528,6 +38714,10 @@ components:
             format: date-time
           - type: 'null'
           title: Claimed Out At
+        location:
+          anyOf:
+          - $ref: '#/components/schemas/WorkLocation'
+          - type: 'null'
         reason:
           type: string
           maxLength: 500
@@ -38558,6 +38748,7 @@ components:
       - missed_in
       - missed_out
       - no_punch
+      - location
       title: CorrectionKind
     CorrectionOut:
       properties:
@@ -38615,6 +38806,10 @@ components:
             format: date-time
           - type: 'null'
           title: Claimed Out At
+        location:
+          anyOf:
+          - $ref: '#/components/schemas/WorkLocation'
+          - type: 'null'
         reason:
           type: string
           title: Reason
@@ -38635,6 +38830,7 @@ components:
       - kind
       - claimed_in_at
       - claimed_out_at
+      - location
       - reason
       - can_decide
       title: CorrectionOut
@@ -39335,6 +39531,10 @@ components:
         holiday:
           type: boolean
           title: Holiday
+        location:
+          anyOf:
+          - $ref: '#/components/schemas/WorkLocation'
+          - type: 'null'
       type: object
       required:
       - staff_member_id
@@ -39350,6 +39550,7 @@ components:
       - missing
       - flagged
       - holiday
+      - location
       title: DayOut
     DayStatus:
       type: string
@@ -42820,6 +43021,19 @@ components:
       - next_period
       - can_decide
       title: LoanOut
+    LocationSet:
+      properties:
+        work_on:
+          type: string
+          format: date
+          title: Work On
+        location:
+          $ref: '#/components/schemas/WorkLocation'
+      type: object
+      required:
+      - work_on
+      - location
+      title: LocationSet
     MarkedRead:
       properties:
         updated:
@@ -45633,6 +45847,12 @@ components:
         comp_full_minutes:
           type: integer
           title: Comp Full Minutes
+        days_per_month:
+          anyOf:
+          - type: number
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          title: Days Per Month
       type: object
       required:
       - version
@@ -45651,6 +45871,7 @@ components:
       - pattern_max_days
       - comp_half_minutes
       - comp_full_minutes
+      - days_per_month
       title: PolicyOut
     PolicyUpdate:
       properties:
@@ -45724,6 +45945,16 @@ components:
           maximum: 1440.0
           minimum: 30.0
           title: Comp Full Minutes
+        days_per_month:
+          anyOf:
+          - type: number
+            multipleOf: 0.5
+            maximum: 30.0
+            minimum: 0.0
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*(?:\d{0,3}|(?=[\d.]{1,5}0*$)\d{0,3}\.\d{0,1}0*$)
+          - type: 'null'
+          title: Days Per Month
       type: object
       required:
       - version
@@ -46200,6 +46431,9 @@ components:
       properties:
         direction:
           $ref: '#/components/schemas/Direction'
+        location:
+          $ref: '#/components/schemas/WorkLocation'
+          default: office
         location_consent:
           type: boolean
           title: Location Consent
@@ -50393,12 +50627,17 @@ components:
         staff_tz:
           type: string
           title: Staff Tz
+        last_location:
+          anyOf:
+          - $ref: '#/components/schemas/WorkLocation'
+          - type: 'null'
       type: object
       required:
       - day
       - punches
       - on_the_clock
       - staff_tz
+      - last_location
       title: TodayOut
     TotalsOut:
       properties:
@@ -51106,6 +51345,12 @@ components:
       - order_status
       - placement_source
       title: WorkItem
+    WorkLocation:
+      type: string
+      enum:
+      - office
+      - home
+      title: WorkLocation
     WorkflowChange:
       properties:
         expected_version:

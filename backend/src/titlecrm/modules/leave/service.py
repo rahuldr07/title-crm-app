@@ -4,7 +4,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID, uuid7
 
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 
@@ -40,6 +40,7 @@ from titlecrm.modules.leave.loading import (
 )
 from titlecrm.modules.leave.models import (
     Adjustment,
+    Allowance,
     CompOff,
     CoverRule,
     LeaveRequest,
@@ -49,6 +50,7 @@ from titlecrm.modules.leave.models import (
 from titlecrm.modules.leave.schemas import (
     AdjustmentCreate,
     AdjustmentOut,
+    AllowanceSet,
     CompClaim,
     CompOffOut,
     CoverRuleSet,
@@ -72,7 +74,7 @@ DEFAULT_TYPES: tuple[dict[str, Any], ...] = (
         "code": "paid",
         "name": "Paid leave",
         "description": "Earned monthly. Up to 9 days carry into next year; the rest lapses.",
-        "days_per_year": Decimal(18),
+        "days_per_year": Decimal(12),
         "accrual": rules.Accrual.MONTHLY,
         "carry_forward_cap": Decimal(9),
         "encashable": True,
@@ -182,7 +184,7 @@ async def retire_type(ctx: RequestContext, type_id: UUID) -> None:
 async def change_policy(ctx: RequestContext, body: PolicyUpdate) -> PolicyOut:
     ctx.require("leave.manage")
     await ctx.set_command("leave.change_policy")
-    values = body.model_dump(exclude={"version"})
+    values = body.model_dump(exclude={"version"}, exclude_none=True)
     if body.version == 0:
         made = Policy(tenant_id=ctx.tenant_id, version=1, **values)
         ctx.db.add(made)
@@ -216,6 +218,28 @@ async def set_cover_rule(ctx: RequestContext, body: CoverRuleSet) -> None:
         insert(CoverRule)
         .values(id=uuid7(), tenant_id=ctx.tenant_id, department_id=body.department_id, **values)
         .on_conflict_do_update(index_elements=["tenant_id", "department_id"], set_=values)
+    )
+
+
+async def set_allowance(ctx: RequestContext, body: AllowanceSet) -> None:
+    ctx.require("leave.manage")
+    await ctx.set_command("leave.set_allowance")
+    who = await person(ctx, body.staff_member_id)
+    if body.days_per_month is None:
+        await ctx.db.execute(delete(Allowance).where(Allowance.staff_member_id == who.id))
+        return
+    await ctx.db.execute(
+        insert(Allowance)
+        .values(
+            id=uuid7(),
+            tenant_id=ctx.tenant_id,
+            staff_member_id=who.id,
+            days_per_month=body.days_per_month,
+        )
+        .on_conflict_do_update(
+            index_elements=["tenant_id", "staff_member_id"],
+            set_={"days_per_month": body.days_per_month},
+        )
     )
 
 
