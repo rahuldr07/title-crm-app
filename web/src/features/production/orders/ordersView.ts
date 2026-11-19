@@ -8,7 +8,7 @@ export const FACET_KEY: Record<Facet, Key> = { stage: 'stage', due: 'dw', with: 
 
 const SAVED_KEYS: readonly Key[] = ['pill', 'stage', 'dw', 'w', 'cl', 'pr', 'tier', 'co', 'us', 'sig', 'q', 'sort']
 
-export const listOf = (s: string | undefined): string[] => (s ? s.split(SEP) : [])
+const listOf = (s: string | undefined): string[] => (s ? s.split(SEP) : [])
 
 export const joinList = (xs: readonly string[]): string => xs.join(SEP)
 

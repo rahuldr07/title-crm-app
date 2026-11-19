@@ -1,20 +1,23 @@
 import type { ReactNode } from 'react'
 import { PageHead } from '@/shared/ui/PageHead'
-import { QuickViews } from '@/shared/ui/QuickViews'
 import type { RowAction } from '@/shared/ui/RowActions'
+import { Tabs } from '@/shared/ui/Tabs'
 
 export const SAVED = 'saved:'
 
+export const NEEDS: readonly string[] = ['late', 'nobody', 'due-soon', 'waiting']
+
 export function OrdersHead({ views, active, onPick, sub, inbox, actions, more }: {
-  views: readonly { key: string; label: string; count?: number; urgent?: true; tone?: 'waiting' }[]
+  views: readonly { key: string; label: string; count?: number }[]
   active: string
   onPick: (key: string) => void
-  sub: ReactNode
+  sub?: ReactNode
   inbox: number | null
   actions?: ReactNode
   more?: RowAction[]
 }) {
-  const shown = inbox === null ? [...views] : [...views.slice(0, 1), { key: 'inbox', label: 'Inbox', count: inbox }, ...views.slice(1)]
+  const where = views.filter((v) => !NEEDS.includes(v.key))
+  const shown = inbox === null ? where : [...where.slice(0, 1), { key: 'inbox', label: 'Inbox', count: inbox }, ...where.slice(1)]
   return (
     <PageHead
       band
@@ -22,7 +25,13 @@ export function OrdersHead({ views, active, onPick, sub, inbox, actions, more }:
       sub={sub}
       actions={actions}
       more={more}
-      tabs={<QuickViews views={shown} out={shown.filter((v) => !v.key.startsWith(SAVED)).length} moreLabel="Saved views" active={active} onPick={onPick} />}
+      tabs={
+        <Tabs
+          tabs={shown.map((v) => [v.label, v.count ?? null])}
+          value={shown.find((v) => v.key === active)?.label ?? ''}
+          onChange={(label) => onPick(shown.find((v) => v.label === label)?.key ?? active)}
+        />
+      }
     />
   )
 }

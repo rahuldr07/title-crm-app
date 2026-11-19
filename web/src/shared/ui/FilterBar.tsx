@@ -195,6 +195,8 @@ export function FilterBar({
   mode = 'tucked',
   tags,
   sort,
+  panel,
+  panelSet = 0,
 }: {
   label?: string
   className?: string
@@ -211,6 +213,8 @@ export function FilterBar({
   mode?: 'tucked' | 'chips'
   tags?: FilterTag[] | undefined
   sort?: ReactNode
+  panel?: ReactNode
+  panelSet?: number
 }) {
   const box = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
@@ -242,9 +246,9 @@ export function FilterBar({
   return (
     <div className={cn('mb-3 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3', className)}>
       {bar ? (
-      <div ref={box} className="tf-filterbar" data-compact={compact ? '' : undefined} data-shown={shown ? '' : undefined} {...(label ? { role: 'group', 'aria-label': label } : {})}>
+      <div ref={box} className="tf-filterbar" data-compact={compact ? '' : undefined} data-panel={panel ? '' : undefined} data-shown={shown ? '' : undefined} {...(label ? { role: 'group', 'aria-label': label } : {})}>
         {views ? <div className="tf-filterbar__views">{views}</div> : null}
-        {search || filters || tucked || sort || view || more ? (
+        {search || filters || tucked || sort || view || more || panel ? (
         <div className="tf-filterbar__find">
           {search ? (
             <Input
@@ -261,6 +265,16 @@ export function FilterBar({
               ref={searchBox}
               onChange={(e) => search.onChange(e.target.value)}
             />
+          ) : null}
+          {panel ? (
+            <Popover>
+              <PopoverTrigger asChild>
+                <Btn variant="outline">{`Filters${panelSet ? ` · ${panelSet}` : ''}`}</Btn>
+              </PopoverTrigger>
+              <PopoverPanel aria-label="Filters" className="flex max-w-[min(32rem,calc(100vw-2rem))] flex-wrap gap-2">
+                {panel}
+              </PopoverPanel>
+            </Popover>
           ) : null}
           {filters ? (
             <Btn variant="outline" className="min-[640px]:hidden" aria-expanded={shown} onClick={() => setShown(!shown)}>

@@ -44,7 +44,7 @@ export function Tabs<T extends string>({
         {tabs.map((t, i) => {
           const [name, badge] = Array.isArray(t) ? t : [t, null]
           return (
-            <TabsTrigger key={name} value={String(i)} {...(id ? { id: `${id}-tab-${i}`, 'aria-controls': `${id}-panel` } : {})}>
+            <TabsTrigger key={name} value={String(i)} {...(id ? { id: `${id}-tab-${i}`, 'aria-controls': `${id}-panel` } : children === undefined ? { 'aria-controls': undefined } : {})}>
               {name}
               {badge ? <span className="tf-badge tf-badge--secondary">{badge}</span> : null}
             </TabsTrigger>

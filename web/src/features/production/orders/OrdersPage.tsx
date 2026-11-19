@@ -8,8 +8,7 @@ import { useOrderBook } from '@/domain/orders/orderBook'
 import { feeCell } from '@/domain/orders/orderFee'
 import { ordersFor, useOrders } from '@/domain/orders/orders'
 import { matchesFilters, matchesPill, orderViewer, pillsFor, searchText } from '@/domain/orders/ordersFilter'
-import { deliveryOf, isOpen, standingOf } from '@/domain/orders/orderState'
-import { stageCounts } from '@/domain/orders/stageCounts'
+import { deliveryOf, standingOf } from '@/domain/orders/orderState'
 import { whoName } from '@/domain/people/roster'
 import { useGo } from '@/shared/hooks/useGo'
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
@@ -21,7 +20,6 @@ import { Btn, IconButton } from '@/shared/ui/Button'
 import { Due, Status } from '@/shared/ui/Chip'
 import { CopyButton } from '@/shared/ui/CopyButton'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
-import { StagePipeline } from '@/shared/ui/FilterBar'
 import { Glyph } from '@/shared/ui/IntentIcon'
 import { Note } from '@/shared/ui/Layout'
 import { Seg } from '@/shared/ui/Seg'
@@ -31,10 +29,11 @@ import { useInboxCount } from './inbox/inboxCount'
 import { OrderPeek } from './OrderPeek'
 import { OrdersBoard } from './OrdersBoard'
 import { OrdersFilterBar } from './OrdersFilterBar'
-import { OrdersHead, SAVED } from './OrdersHead'
+import { NEEDS, OrdersHead, SAVED } from './OrdersHead'
+import { NeedsYou } from './NeedsYou'
 import { ProductCode } from './ProductCode'
 import { orderSignals, signalText, toneOf, withOf, yourPart } from './orderRows'
-import { FACET_KEY, filtersOf, joinList, listOf, rememberOrdersView, sameSearch, savedSearch, sortOrders } from './ordersView'
+import { FACET_KEY, filtersOf, rememberOrdersView, sameSearch, savedSearch, sortOrders } from './ordersView'
 import type { OrdersView } from './ordersSearch'
 
 const BOARDLESS: readonly string[] = ['delivered', 'finished']
@@ -95,7 +94,7 @@ export default function Orders() {
   const inPill = useMemo(() => scope.filter((o) => matchesPill(o, pill, viewer, at)), [scope, pill, viewer, at])
   const sort = view.sort
   const shown = useMemo(() => sortOrders(matched.filter((o) => matchesPill(o, pill, viewer, at)), sort), [matched, pill, viewer, at, sort])
-  const pillCounts = useMemo(() => new Map(pills.map((p) => [p.key, matched.filter((o) => matchesPill(o, p.key, viewer, at)).length])), [pills, matched, viewer, at])
+  const pillCounts = useMemo(() => new Map<string, number>(pills.map((p) => [p.key, matched.filter((o) => matchesPill(o, p.key, viewer, at)).length])), [pills, matched, viewer, at])
   const board = view.view === 'board'
 
   const saved = savedViews(me.id)
@@ -173,15 +172,6 @@ export default function Orders() {
     toast({ title: 'Orders exported', rec: out.name, text: `${out.rows.length - 1} rows.` })
   }
 
-  const stages = listOf(view.stage)
-  const pipeline = (
-    <StagePipeline
-      counts={stageCounts(inPill, (o) => matchesFilters(o, filters, viewer, at, orderSignals, 'stage'))}
-      chosen={stages}
-      onToggle={(c) => setView({ stage: joinList(stages.includes(c) ? stages.filter((x) => x !== c) : [...stages, c]) })}
-      onClear={() => setView({ stage: '' })}
-    />
-  )
   const filterBar = (menu?: ReactNode) => (
     <OrdersFilterBar
       orders={inPill}
@@ -191,7 +181,6 @@ export default function Orders() {
       at={at}
       signals={orderSignals}
       nameOf={nameOf}
-      pipeline={pipeline}
       shown={shown.length}
       total={inPill.length}
       truncated={book.server && book.truncated}
@@ -204,8 +193,6 @@ export default function Orders() {
       active={activeSaved?.name}
     />
   )
-  const openCount = scope.filter(isOpen).length
-  const lateCount = lead ? scope.filter((o) => matchesPill(o, 'late', viewer, at)).length : 0
 
   return (
     <>
@@ -214,7 +201,7 @@ export default function Orders() {
         active={activeSaved ? `${SAVED}${activeSaved.name}` : pill}
         onPick={pick}
         inbox={inbox}
-        sub={lead ? `${openCount} open${lateCount ? ` · ${lateCount} late` : ''} · times in ${TZ}` : viewer.qc ? 'Orders you check, and the ones on their way to you.' : 'The orders you are on. You can work the ones at your stage and read the rest.'}
+        sub={lead ? undefined : viewer.qc ? 'Orders you check, and the ones on their way to you.' : 'The orders you are on. You can work the ones at your stage and read the rest.'}
         actions={
           <>
             <Seg label="View" value={board ? 'board' : 'list'} onChange={(v) => setView({ view: v === 'board' ? 'board' : '' })} options={[['list', 'List'], ['board', 'Board']]} />
@@ -223,6 +210,8 @@ export default function Orders() {
         }
         more={[{ label: 'Export', onSelect: exportOrders }]}
       />
+
+      <NeedsYou items={NEEDS.map((key) => ({ key, count: pillCounts.get(key) ?? 0 }))} active={pill} onPick={(key) => pick(key ?? pills[0]!.key)} />
 
       {book.server && book.unread ? (
         <Banner tone="warning" title="The orders could not be read from the server" margin="0 0 12px">

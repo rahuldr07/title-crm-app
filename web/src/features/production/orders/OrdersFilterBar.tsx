@@ -13,7 +13,7 @@ import { SIGNALS } from './orderRows'
 import { FACET_KEY, SORTS, joinList, savedSearch } from './ordersView'
 import type { OrdersView } from './ordersSearch'
 
-const OUT: readonly Facet[] = ['due', 'with', 'client']
+const OUT: readonly Facet[] = ['stage', 'due', 'with', 'client']
 const MORE: readonly Facet[] = ['signal', 'product', 'tier', 'county', 'state']
 const TITLE: Record<Facet, string> = { stage: 'Stage', due: 'Due', with: 'With', client: 'Client', product: 'Product', tier: 'Tier', county: 'County', state: 'State', signal: 'Signals' }
 const TIERS: Record<string, string> = { standard: 'Standard', priority: 'Priority', rush: 'Rush' }
@@ -51,7 +51,6 @@ export function OrdersFilterBar({
   at,
   signals,
   nameOf,
-  pipeline,
   shown,
   total,
   truncated,
@@ -70,7 +69,6 @@ export function OrdersFilterBar({
   at: Date
   signals: Signals
   nameOf: (id: string) => string
-  pipeline: ReactNode
   shown: number
   total: number
   truncated: boolean
@@ -108,6 +106,7 @@ export function OrdersFilterBar({
       return ['me', 'nobody', ...people.sort((a, b) => nameOf(a).localeCompare(nameOf(b)))]
     }
     if (f === 'signal') return SIGNALS.map(([k]) => k)
+    if (f === 'stage') return statuses.map(([k]) => k).filter((k) => k in counts.stage || chosen(f).includes(k))
     return [...new Set([...have, ...chosen(f)])].sort((a, b) => label(f, a).localeCompare(label(f, b)))
   }
   const options = (f: Facet) => keysOf(f).map((v) => ({ v, label: label(f, v), meta: String(counts[f][v] ?? 0) }))
@@ -140,10 +139,9 @@ export function OrdersFilterBar({
     <FilterBar
       mode="chips"
       label="Filter the orders"
-      compact
       search={{ label: 'Search order #, property, client or file #', value: query, onChange: onQuery, ref: searchRef }}
-      pipeline={pipeline}
-      facets={
+      panelSet={filtersSet(filters)}
+      panel={
         <>
           {OUT.map((f) => (
             <Combobox key={f} facet multi search={f !== 'due'} label={TITLE[f]} done={done} options={options(f)} value={chosen(f)} onChange={(v) => set(f, v)} />
@@ -154,10 +152,12 @@ export function OrdersFilterBar({
       sort={<Combobox label="Sort" options={SORTS} value={view.sort ?? 'due'} onChange={(v) => setView({ sort: v === 'due' ? '' : v })} />}
       tags={tags}
       summary={
+        any ? (
         <>
-          Showing <span className="font-semibold tabular-nums">{shown}</span> of <span className="font-semibold tabular-nums">{total}</span>
+          <span className="font-semibold tabular-nums">{shown}</span> of <span className="font-semibold tabular-nums">{total}</span> orders
           {truncated ? ' · counted on the newest orders loaded' : ''}
         </>
+        ) : undefined
       }
       onClear={any ? onClear : undefined}
       {...(any && !active ? { onSave: askName } : {})}
