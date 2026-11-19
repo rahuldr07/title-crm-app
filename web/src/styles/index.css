@@ -404,8 +404,8 @@ button {
   text-align: left;
 }
 :focus-visible {
-  outline: var(--focus-outline);
-  outline-offset: var(--focus-offset);
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
 }
 main:has([data-look='classic']) {
   background: var(--background);
@@ -436,8 +436,8 @@ main[tabindex='-1']:focus-visible {
   place-items: center;
   width: 46px;
   height: 46px;
-  border-radius: var(--radius-md);
-  background: var(--tone-brand-fill);
+  border-radius: var(--radius-ctl);
+  background: var(--accent-soft);
   color: var(--primary);
 }
 
@@ -448,9 +448,7 @@ main[tabindex='-1']:focus-visible {
   align-items: center;
   justify-content: center;
   padding: 40px 24px;
-  background:
-    radial-gradient(90% 60% at 100% 0%, color-mix(in srgb, var(--tone-brand-fill) 70%, transparent), transparent 70%),
-    var(--background);
+  background: var(--background);
 }
 .si-card {
   position: relative;
@@ -459,8 +457,7 @@ main[tabindex='-1']:focus-visible {
   padding: 40px clamp(22px, 5vw, 44px) 28px;
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg);
+  border-radius: var(--radius-dialog);
   animation: si-rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 .si-card-mark {
@@ -531,7 +528,7 @@ main[tabindex='-1']:focus-visible {
   color: var(--primary);
 }
 .si-inp input {
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-ctl);
 }
 
 .si-row {
@@ -568,7 +565,7 @@ main[tabindex='-1']:focus-visible {
 }
 .si-foot svg {
   flex: none;
-  color: var(--success-strong);
+  color: var(--success-text);
 }
 .si-demo {
   max-width: 480px;
@@ -633,9 +630,9 @@ main[tabindex='-1']:focus-visible {
   height: 60px;
   margin: 18px auto 0;
   border-radius: var(--radius-full);
-  background: var(--tone-brand-fill);
+  background: var(--accent-soft);
   color: var(--primary);
-  box-shadow: 0 0 0 8px color-mix(in srgb, var(--tone-brand-fill) 45%, transparent);
+  box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent-soft) 45%, transparent);
 }
 .si-code {
   display: grid;
@@ -647,7 +644,7 @@ main[tabindex='-1']:focus-visible {
   height: 60px;
   padding: 0;
   border: 1.5px solid var(--border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-ctl);
   background: var(--card);
   color: var(--foreground);
   font-family: var(--font-mono, ui-monospace, monospace);
@@ -669,10 +666,10 @@ main[tabindex='-1']:focus-visible {
 }
 .si-code-box[data-filled] {
   border-color: color-mix(in srgb, var(--primary) 55%, var(--border));
-  background: color-mix(in srgb, var(--tone-brand-fill) 45%, var(--card));
+  background: color-mix(in srgb, var(--accent-soft) 45%, var(--card));
 }
 .si-code-box[aria-invalid] {
-  border-color: var(--destructive-strong);
+  border-color: var(--danger-text);
   animation: si-shake 0.32s ease;
 }
 .si-resend,
@@ -700,7 +697,7 @@ main[tabindex='-1']:focus-visible {
   width: 100%;
   padding: 12px 14px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-ctl);
   background: var(--card);
   color: var(--foreground);
   text-align: left;
@@ -712,7 +709,6 @@ main[tabindex='-1']:focus-visible {
 }
 .si-pick-row:hover:not(:disabled) {
   border-color: var(--primary);
-  box-shadow: var(--shadow-sm);
   transform: translateY(-1px);
 }
 .si-pick-row > svg {
@@ -763,8 +759,7 @@ main[tabindex='-1']:focus-visible {
   overflow: hidden;
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg);
+  border-radius: var(--radius-dialog);
 }
 .so-body {
   padding: 24px clamp(20px, 5vw, 36px) 28px;
@@ -955,7 +950,7 @@ body {
     --shadow-xl: none;
     background: #fff;
   }
-  .tf-app {
+  .tf-app:not([data-look='classic'], [data-look='classic'] *) {
     display: block;
   }
   .tf-sidebar,
@@ -1006,13 +1001,13 @@ body {
   background: var(--border);
 }
 .si-meter[data-level='1'] .si-meter-bars span:nth-child(-n + 1) {
-  background: var(--destructive-strong);
+  background: var(--danger-text);
 }
 .si-meter[data-level='2'] .si-meter-bars span:nth-child(-n + 2) {
-  background: var(--warning-strong);
+  background: var(--warning-text);
 }
 .si-meter[data-level='3'] .si-meter-bars span {
-  background: var(--success-strong);
+  background: var(--success-text);
 }
 .si-meter .si-hint {
   margin: 8px 0 0;
