@@ -6,7 +6,7 @@ import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { CopyButton } from '@/shared/ui/CopyButton'
 import { KeyValues } from '@/shared/ui/DetailList'
 import { LinkPill } from '@/shared/ui/LinkPill'
-import { OpenLink } from '@/shared/ui/WebLink'
+import { WebLink } from '@/shared/ui/WebLink'
 
 export type Rows = [ReactNode, ReactNode][]
 
@@ -39,7 +39,7 @@ export function CountyLinks({ county, place }: { county: County | undefined; pla
                   <LinkPill status={status} />
                   {l?.u ? (
                     <>
-                      <OpenLink address={l.u} label={`Open ${t.n} for ${county.n}: ${l.u}`} />
+                      <WebLink address={l.u} icon={`Open ${t.n} for ${county.n}: ${l.u}`} />
                       <CopyButton value={l.u} what={`${t.n} link`} />
                     </>
                   ) : null}

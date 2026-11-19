@@ -214,7 +214,7 @@ in: `classic.css`, read last, defines `tf-spin`, `tf-pop-in`, `tf-modal-in` and
 names are frozen and new kit motion takes a new name (`tf-sheet-in`,
 `tf-drawer-in`, `tf-sheen`, `tf-rise-in`, `tf-ring`). And `.tf-content`, `.tf-main`
 and `.tf-column` are ancestors of the report, which `C` cannot reach: a rule that
-restyles them adds a `:has([data-look="classic"])` hold or keeps the report's
+restyles them adds a `:has([data-look="classic"])` hold (the page frame's padding reads `--frame-top`, `--frame-bottom` and `--frame-bottom-narrow`, which the classic block pins to the old values) or keeps the report's
 frame geometry.
 
 `npm run look:guard` (`scripts/look-guard.mjs`, against `PREVIEW_URL`) screenshots
@@ -283,7 +283,7 @@ style, a radius or shadow is a `var()` of its token.
 
 **Density** is the person's, never the screen's: `:root[data-density="compact"]`
 changes `--ctl-h` (a field, 48 px, 44 compact), `--cell-py` (a table cell's padding,
-8 px, 6 compact), `--card-pad` (24 px, 16 compact) and `--stack` (32 px, 24); `--row-h`
+8 px, 6 compact), `--card-pad` (16 px, 12 compact) and `--stack` (32 px, 24); `--row-h`
 is 44 px in both. `--gap` and `--nav-h` are on the scale with no reader yet.
 
 **The inverse surface.** The toaster, the bulk bar, the draft bar and the tooltip
@@ -437,8 +437,8 @@ pill as `Status`: a toned chip takes its state's trio, a plain one a `--control`
 a component that already existed, and its default leaves every other caller as it was; `/gallery`
 shows each one. `Track` is the stage rail: a step takes `who`,
 one `meta` line, `onPick` (the holder becomes a button; the caller opens the `PersonPicker`) and
-`tone: 'waiting'` on a `blocked` step (the pause mark), `end` adds the last stop ("Sent"), and below
-640 px it stands as a column. `WorkButton` takes `size`, `display="timer"` (the minutes large, with
+`by` (the stage deadline, printed "By …"), `tone: 'waiting'` on a `blocked` step (the pause mark), `end` adds the last stop ("Sent"), and below
+640 px it is one row per stage on a subgrid (name, holder, deadline, with the `meta` line under the name). `WorkButton` takes `size`, `display="timer"` (the minutes large, with
 "Working since … IST", "Paused" or "Not started") and a render prop that receives its `WorkState`,
 so Finish sits beside Pause; `WorkControl` is the same thing without the session and the writes.
 `Seg` is the score input: an option's tone with no count colours the chosen option, `caption` prints

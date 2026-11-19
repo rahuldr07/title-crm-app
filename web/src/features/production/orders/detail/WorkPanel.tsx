@@ -148,7 +148,7 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
 
   if (inline)
     return (
-      <div id="work" role="group" aria-label="Where it is" className="grid gap-2">
+      <div id="work" role="group" aria-label={EYEBROW[step.kind] ?? 'Where it is'} className="grid gap-2">
         <p className="m-0 text-sm">
           <b>{heading}</b>
           {step.line ? ` · ${step.line.replace(/^View only\. /, '')}` : ''}

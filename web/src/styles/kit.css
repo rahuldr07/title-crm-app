@@ -575,14 +575,14 @@ button.tf-avatar:not([data-look="classic"], [data-look="classic"] *) { padding: 
 .tf-track__pick:hover:not([data-look="classic"], [data-look="classic"] *) { background: var(--state); }
 @media (pointer: coarse), (max-width: 639.98px) { .tf-track__pick:not([data-look="classic"], [data-look="classic"] *) { min-height: var(--touch-target); } }
 @media (max-width: 639.98px) {
-  .tf-track:not([data-look="classic"], [data-look="classic"] *) { grid-template-columns: 6px auto minmax(0, 1fr) auto auto; gap: 0 var(--space-2); overflow: visible; }
+  .tf-track:not([data-look="classic"], [data-look="classic"] *) { grid-template-columns: 6px auto minmax(0, 1fr) auto; gap: 0 var(--space-2); overflow: visible; }
   .tf-track__step:not([data-look="classic"], [data-look="classic"] *) { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; column-gap: var(--space-2); min-height: var(--touch-target); padding: 0; }
   .tf-track__step > *:not([data-look="classic"], [data-look="classic"] *) { grid-row: 1; }
-  .tf-track__step > .tf-track__dot:not([data-look="classic"], [data-look="classic"] *) { grid-column: 1; align-self: stretch; width: 6px; height: auto; margin: 0; }
+  .tf-track__step > .tf-track__dot:not([data-look="classic"], [data-look="classic"] *) { grid-column: 1; grid-row: 1 / span 2; align-self: stretch; width: 6px; height: auto; margin: 0; }
   .tf-track__step > b:not([data-look="classic"], [data-look="classic"] *) { grid-column: 2; }
-  .tf-track__meta:not([data-look="classic"], [data-look="classic"] *) { grid-column: 3; white-space: nowrap; }
-  .tf-track__step > :is(.tf-track__pick, .tf-track__who):not([data-look="classic"], [data-look="classic"] *) { grid-column: 4; }
-  .tf-track__by:not([data-look="classic"], [data-look="classic"] *) { grid-column: 5; white-space: nowrap; }
+  .tf-track__step > :is(.tf-track__pick, .tf-track__who):not([data-look="classic"], [data-look="classic"] *) { grid-column: 3; }
+  .tf-track__by:not([data-look="classic"], [data-look="classic"] *) { grid-column: 4; white-space: nowrap; }
+  .tf-track__meta:not([data-look="classic"], [data-look="classic"] *) { grid-column: 2 / -1; grid-row: 2; min-width: 0; padding-bottom: var(--space-1); overflow-wrap: anywhere; }
 }
 .tf-work:not([data-look="classic"], [data-look="classic"] *) { display: grid; gap: var(--space-3); }
 .tf-work__timer:not([data-look="classic"], [data-look="classic"] *) { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); }

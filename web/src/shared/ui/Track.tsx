@@ -45,8 +45,8 @@ export function Track({ steps, label, end }: { steps: TrackStep[]; label: string
             ) : s.who ? (
               <span className="tf-track__who">{s.who}</span>
             ) : null}
-            {s.meta ? <span className="tf-track__meta">{s.meta}</span> : null}
             {s.by ? <span className="tf-track__by">By {s.by}</span> : null}
+            {s.meta ? <span className="tf-track__meta">{s.meta}</span> : null}
           </li>
         )
       })}

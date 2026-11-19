@@ -98,7 +98,7 @@ function OrderView({ base }: { base: Order }) {
     })
   const rail = v.rail.map((s, i) => {
     const row = srv.stages[i]
-    return mayAssign && row && row.status !== 'finished' ? { ...s, onPick: () => pickStage(row.stage) } : s
+    return mayAssign && row && row.status !== 'finished' ? { ...s, ...(s.who || s.meta !== 'Nobody yet' ? {} : { meta: undefined }), onPick: () => pickStage(row.stage) } : s
   })
   const open = srv.stages.some((s) => s.status !== 'finished' && !s.assignee)
   const assignAll = () => (real ? void assigner.assignAll().then(refuse) : flows.assignAll())
