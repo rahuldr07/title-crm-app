@@ -32,7 +32,7 @@ export function Peek({
   onOpenChange,
 }: {
   title: string
-  eyebrow?: string
+  eyebrow?: ReactNode
   sub?: string
   children: ReactNode
   actions?: ReactNode

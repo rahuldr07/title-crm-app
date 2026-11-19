@@ -12,20 +12,23 @@ import { deliveryOf, dueMeta, isOpen, standingOf } from '@/domain/orders/orderSt
 import { stageKind } from '@/domain/orders/statusGlyph'
 import { now } from '@/shared/lib/clock'
 import { TZ, fmtTime } from '@/shared/lib/format'
+import { Chip, LateChip } from '@/shared/ui/Chip'
 import { Fault } from '@/shared/ui/Fault'
 import { Kanban } from '@/shared/ui/Kanban'
 import { LinkButton } from '@/shared/ui/Button'
 import { useUi } from '@/shared/ui/UiProvider'
 import { ProductCode } from './ProductCode'
 import { ReasonForm } from './detail/StepForms'
+import { withOf, yourPart } from './orderRows'
 import { asksReason, boardColumnOf, boardColumns, boardLanes, boardMove, boardRefusal, cardDay, retiredRefusal } from './orderBoard'
 
 function CardDue({ o }: { o: Order }) {
-  const { tone, rel } = dueMeta(o.due, deliveryOf(o), standingOf(o))
+  const { tone, rel, late } = dueMeta(o.due, deliveryOf(o), standingOf(o))
+  const when = `${cardDay(o.due, now())} ${fmtTime(o.due)} ${TZ}`
   return (
     <span className={`tf-due tf-due--${tone}`}>
-      <span className="tf-due__rel">{rel || `${cardDay(o.due, now())} ${fmtTime(o.due)} ${TZ}`}</span>
-      {rel ? <span className="tf-due__when">{cardDay(o.due, now())} {fmtTime(o.due)} {TZ}</span> : null}
+      {late && tone === 'late' ? <LateChip for={late} /> : <span className="tf-due__rel">{rel || when}</span>}
+      {rel ? <span className="tf-due__when">{when}</span> : null}
     </span>
   )
 }
@@ -53,8 +56,9 @@ function WaitAsk({ me, o, to, name, close }: { me: OrderActor; o: Order; to: str
   )
 }
 
-export function OrdersBoard({ orders, onOpen }: { orders: readonly Order[]; onOpen: (id: string) => void }) {
-  const { me } = useSession()
+export function OrdersBoard({ orders, onOpen, nameOf }: { orders: readonly Order[]; onOpen: (id: string) => void; nameOf: (id: string) => string }) {
+  const { me, can } = useSession()
+  const lead = can('all')
   const statuses = useStatuses()
   const stageName = useStageName()
   const open = orders.filter(isOpen)
@@ -79,6 +83,7 @@ export function OrdersBoard({ orders, onOpen }: { orders: readonly Order[]; onOp
       moved={(o, to) => ({ title: `Moved to ${statusName(to, statuses)}`, rec: o.id })}
       renderCard={(o) => {
         const from = stageKind(o.stt) === 'waiting' ? curStageOf(o) : null
+        const mine = lead ? null : yourPart(o, me.id, nameOf, stageName).mine
         return (
           <>
             <LinkButton className="justify-start font-semibold tabular-nums" label={`Open order ${o.id}`} onClick={() => onOpen(o.id)}>
@@ -88,7 +93,17 @@ export function OrdersBoard({ orders, onOpen }: { orders: readonly Order[]; onOp
             <span className="text-13">
               {o.cl} · <ProductCode code={o.pr} />
             </span>
-            {from ? <span className="text-13">From {stageName(from)}</span> : <CardDue o={o} />}
+            {mine === null ? null : (
+              <span>
+                <Chip kind={mine ? 'b' : 'n'} plain>
+                  {mine ? 'At my stage' : 'View only'}
+                </Chip>
+              </span>
+            )}
+            <span className="flex flex-wrap items-end justify-between gap-x-2 gap-y-1">
+              {from ? <span className="text-13">From {stageName(from)}</span> : <CardDue o={o} />}
+              <span className="text-13 text-ink2">{withOf(o, now(), nameOf).who}</span>
+            </span>
           </>
         )
       }}

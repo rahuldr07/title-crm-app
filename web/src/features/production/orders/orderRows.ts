@@ -5,6 +5,7 @@ import { deskWords } from '@/domain/orders/desk'
 import { workingOn } from '@/domain/orders/orders'
 import { isOpen, orderState } from '@/domain/orders/orderState'
 import { ownerOf } from '@/domain/orders/ordersFilter'
+import { now } from '@/shared/lib/clock'
 import { spanText } from '@/shared/lib/format'
 
 export const SIGNALS = [
@@ -45,19 +46,32 @@ export function stageLine(o: Order, at: Date, stageName: (k: string) => string):
   return cur ? `by ${checkpointClock(cur.at)} · ${cur.behind ? 'behind its checkpoint' : 'on track'}` : ''
 }
 
+const NOBODY = 'Nobody yet'
+
 export function withOf(o: Order, at: Date, name: (id: string) => string): { who: string; state: string } {
   if (!isOpen(o)) return { who: '', state: '' }
   if (o.srv) {
     const row = currentRow(o)
     const holder = o.srv.holder
     const id = holder?.id ?? row?.assignee
-    if (!id) return { who: 'Nobody yet', state: '' }
+    if (!id) return { who: NOBODY, state: '' }
     const desk = holder?.state && holder.state !== 'working' ? deskWords(holder.state).toLowerCase() : 'not started'
     const state = isHeld(o.stt) ? 'waiting' : row?.workingSince ? `working ${spanText(at.getTime() - row.workingSince.getTime())}` : desk
     return { who: holder?.name ?? row?.assigneeName ?? name(id), state }
   }
   const holder = ownerOf(o)
-  return holder ? { who: name(holder), state: isHeld(o.stt) ? 'waiting' : '' } : { who: 'Nobody yet', state: '' }
+  return holder ? { who: name(holder), state: isHeld(o.stt) ? 'waiting' : '' } : { who: NOBODY, state: '' }
+}
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+
+export function yourPart(o: Order, viewerId: string, name: (id: string) => string, stageName: (k: string) => string): { mine: boolean; line: string } {
+  if (!isOpen(o)) return { mine: false, line: o.done ? 'Sent to the client' : '' }
+  const w = withOf(o, now(), name)
+  if (ownerOf(o) === viewerId) return { mine: true, line: isHeld(o.stt) ? 'Stopped by you' : cap(w.state) }
+  const stage = curStageOf(o)
+  const at = stage ? ` at ${stageName(stage)}` : ''
+  return { mine: false, line: w.who === NOBODY ? `${NOBODY}${at}` : `With ${w.who}${at}` }
 }
 
 export const toneOf = (o: Order, at: Date): 'late' | 'waiting' | undefined =>

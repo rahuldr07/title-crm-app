@@ -465,7 +465,7 @@ button.tf-avatar:not([data-look="classic"], [data-look="classic"] *) { padding: 
   :is(.tf-btn--icon, button.tf-avatar):not([data-look="classic"], [data-look="classic"] *) { min-width: var(--touch-target); min-height: var(--touch-target); }
   .tf-btn--sm:not([data-look="classic"], [data-look="classic"] *) { min-height: var(--touch-target); }
   .tf-btn--sm:not([data-look="classic"], [data-look="classic"] *)::after { content: none; }
-  :is(.tf-table td, .tf-cards__item) :is(a:not(.tf-btn), .tf-btn--link):not([data-look="classic"], [data-look="classic"] *) { display: inline-flex; align-items: center; min-height: var(--touch-target); padding-block: 0.8125rem; }
+  :is(.tf-table td, .tf-cards__item, .tf-board__card) :is(a:not(.tf-btn), .tf-btn--link):not([data-look="classic"], [data-look="classic"] *) { display: inline-flex; align-items: center; min-height: var(--touch-target); padding-block: 0.8125rem; }
 }
 .tf-why:not([data-look="classic"], [data-look="classic"] *) { display: flex; align-items: flex-start; gap: var(--space-1-5); max-width: 46ch; margin-top: var(--space-1-5); font-size: var(--text-sm); line-height: 1.4; color: var(--ink2); }
 .tf-why svg:not([data-look="classic"], [data-look="classic"] *) { flex: none; width: var(--icon-lg); height: var(--icon-lg); }
@@ -715,6 +715,8 @@ button.tf-avatar:not([data-look="classic"], [data-look="classic"] *) { padding: 
 .tf-table tbody tr.is-focus > td:first-child:not([data-look="classic"], [data-look="classic"] *) { box-shadow: inset 3px 0 0 var(--ring); }
 :is(.tf-table, .tf-cards) .tf-cell-sub:not([data-look="classic"], [data-look="classic"] *) { display: block; font-size: var(--text-13); color: var(--ink2); }
 .tf-table .tf-cell-sub:not([data-look="classic"], [data-look="classic"] *), .tf-table .tf-badge:not([data-look="classic"], [data-look="classic"] *) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tf-table .tf-due > *:not([data-look="classic"], [data-look="classic"] *) { line-height: 1.35; }
+.tf-table .tf-badge.tf-due__late:not([data-look="classic"], [data-look="classic"] *) { min-height: 1.25rem; padding-block: 0; }
 .tf-table :is(.tf-num, .tf-cell-num):not([data-look="classic"], [data-look="classic"] *) { text-align: right; font-variant-numeric: tabular-nums lining-nums; }
 .tf-table .tf-table__tick:not([data-look="classic"], [data-look="classic"] *) { width: 2.75rem; min-width: 2.75rem; padding: 0; line-height: 0; text-align: center; }
 .tf-table tbody th:not([data-look="classic"], [data-look="classic"] *) { color: var(--foreground); font-size: var(--text-15); }

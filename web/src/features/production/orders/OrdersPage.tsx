@@ -12,6 +12,7 @@ import { deliveryOf, isOpen, standingOf } from '@/domain/orders/orderState'
 import { stageCounts } from '@/domain/orders/stageCounts'
 import { whoName } from '@/domain/people/roster'
 import { useGo } from '@/shared/hooks/useGo'
+import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
 import { now, wallNow } from '@/shared/lib/clock'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
 import { TZ, fmtDT } from '@/shared/lib/format'
@@ -32,7 +33,7 @@ import { OrderPeek } from './OrderPeek'
 import { OrdersBoard } from './OrdersBoard'
 import { OrdersFilterBar } from './OrdersFilterBar'
 import { ProductCode } from './ProductCode'
-import { orderSignals, signalText, stageLine, toneOf, withOf } from './orderRows'
+import { orderSignals, signalText, toneOf, withOf, yourPart } from './orderRows'
 import { FACET_KEY, filtersOf, joinList, listOf, rememberOrdersView, sameSearch, savedSearch, sortOrders } from './ordersView'
 import type { OrdersView } from './ordersSearch'
 
@@ -47,6 +48,7 @@ export default function Orders() {
   const navigate = useGo()
   useTablePrefs()
   const lead = can('all')
+  const touch = useMediaQuery('(pointer: coarse), (max-width: 639px)')
   const viewer = useMemo(() => orderViewer(me, lead), [me, lead])
   const pills = useMemo(() => pillsFor(viewer), [viewer])
 
@@ -115,16 +117,17 @@ export default function Orders() {
 
   const rows: DataRow[] = useMemo(() => shown.map((o) => {
     const w = withOf(o, at, nameOf)
+    const part = lead ? null : yourPart(o, me.id, nameOf, stageName)
     const signs = signalText(o)
     return {
       id: o.id,
-      onClick: () => open(o.id),
+      onClick: () => (touch ? peek : open)(o.id),
       tone: toneOf(o, at),
-      label: `Open order ${o.id}`,
+      label: `${touch ? 'Quick look at' : 'Open'} order ${o.id}`,
       search: searchText(o),
       c: [
         {
-          v: (
+          v: touch ? o.id : (
             <span className="inline-flex items-center gap-1">
               {o.id}
               <span className="tf-reveal">
@@ -146,14 +149,14 @@ export default function Orders() {
             </>
           ),
         },
-        { v: o.prop || 'No address on file', s: [o.co, o.st].filter(Boolean).join(', ') },
-        { raw: <Status code={o.stt} />, s: stageLine(o, at, stageName) || null, sort: statusName(o.stt, statuses) },
-        { v: w.who || null, s: w.state || null, sort: w.who },
+        { v: <span className="block truncate">{o.prop || 'No address on file'}</span>, s: [o.co, o.st].filter(Boolean).join(', '), sort: o.prop },
+        { raw: <Status code={o.stt} />, sort: statusName(o.stt, statuses) },
+        part ? { v: part.mine ? 'At my stage' : 'View only', s: part.line || null, sort: part.mine ? 0 : 1 } : { v: w.who || null, s: w.state || null, sort: w.who },
         { raw: <Due bare at={o.due} sent={deliveryOf(o)} standing={standingOf(o)} zone={TZ} />, sort: +o.due },
         { v: signs || null, small: true, sort: signs },
       ],
     }
-  }), [shown, at, nameOf, stageName, statuses, open, peek])
+  }), [shown, at, nameOf, stageName, statuses, open, peek, lead, me.id, touch])
 
   const clearFilters = () => {
     setQuery('')
@@ -208,7 +211,7 @@ export default function Orders() {
       <PageHead
         band
         title="Orders"
-        sub={lead ? `${openCount} open${lateCount ? ` · ${lateCount} late` : ''} · times in ${TZ}` : `The orders you are on · times in ${TZ}`}
+        sub={lead ? `${openCount} open${lateCount ? ` · ${lateCount} late` : ''} · times in ${TZ}` : viewer.qc ? 'Orders you check, and the ones on their way to you.' : 'The orders you are on. You can work the ones at your stage and read the rest.'}
         actions={
           <>
             <Seg label="View" value={board ? 'board' : 'list'} onChange={(v) => setView({ view: v === 'board' ? 'board' : '' })} options={[['list', 'List'], ['board', 'Board']]} />
@@ -240,7 +243,7 @@ export default function Orders() {
               {pills.find((p) => p.key === pill)?.label ?? 'This view'} holds orders that are no longer moving, so they are on the list, not the board.
             </Banner>
           ) : (
-            <OrdersBoard orders={shown} onOpen={open} />
+            <OrdersBoard orders={shown} onOpen={open} nameOf={nameOf} />
           )}
         </div>
       ) : (
@@ -255,18 +258,18 @@ export default function Orders() {
             { l: 'Order', w: 150, card: 'primary' },
             { l: 'Property', w: 160, f: 1.4, card: 'secondary' },
             { l: 'Stage', w: 200, card: 'secondary' },
-            { l: 'With', w: 150, card: 'hide' },
+            { l: lead ? 'With' : 'Your part', w: 170, card: lead ? 'hide' : 'secondary' },
             { l: `Due (${TZ})`, w: 150, card: 'secondary' },
             { l: 'Signals', w: 120, hideBelow: 'lg' },
           ]}
           rows={rows}
           page={(Number(view.p) || 1) - 1}
           onPage={(i) => navigate({ to: '/orders', search: { ...view, p: i ? String(i + 1) : undefined }, replace: true })}
-          emptyText={inPill.length ? 'No orders in this view match these filters. Remove a filter above, or clear them all.' : 'No orders are in this view.'}
+          emptyText={inPill.length ? 'No orders in this view match these filters. Remove a filter above, or clear them all.' : lead ? 'No orders are in this view.' : 'Nothing here right now. Orders show up here on their own when they reach you.'}
         />
       )}
 
-      <OrderPeek order={peeked} onClose={() => setView({ peek: '' })} onOpen={open} onAssign={can('assign') ? (id) => navigate({ to: '/orders/$orderId', params: { orderId: id }, search: { tab: 'Assignment' } }) : undefined} />
+      <OrderPeek part={peeked && !lead ? yourPart(peeked, me.id, nameOf, stageName) : undefined} order={peeked} onClose={() => setView({ peek: '' })} onOpen={open} onAssign={can('assign') ? (id) => navigate({ to: '/orders/$orderId', params: { orderId: id }, search: { tab: 'Assignment' } }) : undefined} />
     </>
   )
 }
