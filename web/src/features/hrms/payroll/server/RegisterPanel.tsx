@@ -68,7 +68,7 @@ export function RegisterPanel({ run }: { run: WireRun }) {
           rupees(t.esi_employee),
           rupees(t.tds),
           rupees(t.other_deductions),
-          <span className="text-success-strong">{rupees(t.net)}</span>,
+          <span className="text-success-text">{rupees(t.net)}</span>,
         ]}
         emptyText="Nobody has a salary on record, so there is no one to pay this month. Set a CTC on someone’s staff record and they appear in the register from the next run."
       />

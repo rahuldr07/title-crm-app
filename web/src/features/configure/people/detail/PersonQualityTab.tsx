@@ -60,7 +60,7 @@ export function PersonQualityTab({
           title="Defects"
           value={
             busyValue ?? (
-              <span className={!rated.length ? '' : defects.length ? 'text-destructive-strong' : 'text-success-strong'}>
+              <span className={!rated.length ? '' : defects.length ? 'text-danger-text' : 'text-success-text'}>
                 {rated.length ? defects.length : '—'}
               </span>
             )
@@ -74,7 +74,7 @@ export function PersonQualityTab({
           title="Clean"
           value={
             busyValue ?? (
-              <span className={rated.length ? 'text-success-strong' : ''}>{rated.length ? clean.length : '—'}</span>
+              <span className={rated.length ? 'text-success-text' : ''}>{rated.length ? clean.length : '—'}</span>
             )
           }
           detail={
@@ -116,9 +116,9 @@ export function PersonQualityTab({
                   {reasons.map(([why, n]) => (
                     <ListItem
                       key={why}
-                      icon={<span className={cx(n > 1 ? 'text-warning-strong' : '', 'text-base')}>{n > 1 ? '⚑' : '·'}</span>}
+                      icon={<span className={cx(n > 1 ? 'text-warning-text' : '', 'text-base')}>{n > 1 ? '⚑' : '·'}</span>}
                       title={why}
-                      detail={n > 1 ? <span className="text-warning-strong">{n} times — a habit, not a slip</span> : undefined}
+                      detail={n > 1 ? <span className="text-warning-text">{n} times — a habit, not a slip</span> : undefined}
                       right={<span className="font-mono tabular-nums">{n}</span>}
                     />
                   ))}

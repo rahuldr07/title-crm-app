@@ -45,7 +45,7 @@ export function LeadContacts({
               />
             </span>
           </Inline>
-          <div className="text-13 text-muted-foreground mt-1">
+          <div className="text-13 text-foreground mt-1">
             {c.role}
           </div>
           <div className="mt-1 grid justify-items-start">

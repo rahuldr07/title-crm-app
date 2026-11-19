@@ -91,7 +91,7 @@ export function Turnaround({
           {
             key: 'ontime',
             title: 'On time',
-            value: <span className={pct >= ONTIMETARGET ? 'text-success-strong' : 'text-warning-strong'}>{pct}%</span>,
+            value: <span className={pct >= ONTIMETARGET ? 'text-success-text' : 'text-warning-text'}>{pct}%</span>,
             tone: pct < ONTIMETARGET ? 'warn' : undefined,
             detail: `target ${ONTIMETARGET}%`,
             count: onTime,
@@ -99,7 +99,7 @@ export function Turnaround({
           {
             key: 'late',
             title: 'Late',
-            value: <span className={late.length ? 'text-destructive-strong' : 'text-success-strong'}>{late.length}</span>,
+            value: <span className={late.length ? 'text-danger-text' : 'text-success-text'}>{late.length}</span>,
             tone: late.length ? 'bad' : undefined,
             detail: `of ${d.length} delivered`,
             count: late.length,
@@ -117,7 +117,7 @@ export function Turnaround({
                   key: 'worst',
                   title: 'Worst stage',
                   value: <span className="text-xl">{stageName(worst.st)}</span>,
-                  detail: <span className="text-warning-strong">over budget on {worst.overPct}%</span>,
+                  detail: <span className="text-warning-text">over budget on {worst.overPct}%</span>,
                   count: worst.over,
                 },
               ]

@@ -24,7 +24,7 @@ export function InvoiceDetailModal({ id, onClose, onPay, onCredit, onIssue, onVo
   const record = invoiceRefusal(book, 'record', 'Recording a payment')
   if (q.isError) return <Banner tone="danger">The invoice could not be read from the server.</Banner>
   const i = q.data
-  if (!i) return <p className="text-muted-foreground">Loading the invoice.</p>
+  if (!i) return <p className="text-foreground">Loading the invoice.</p>
   const a = actionsFor(i)
   const [label, kind] = STATUS_LABEL[i.status]
   return (

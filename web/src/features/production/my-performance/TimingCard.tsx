@@ -14,7 +14,7 @@ export function TimingCard({ t }: { t: StageWork | null }) {
             <b className="font-mono tabular-nums text-title">
               {ratioText(t.ratio)}
             </b>
-            <span className="text-muted-foreground">of the time allowed for your stage, typically</span>
+            <span className="text-foreground">of the time allowed for your stage, typically</span>
           </Inline>
           <div className="relative">
             <Meter value={Math.round(t.ratio * 70)} max={100} tone={t.ratio > 1 ? 'warn' : 'ok'} />

@@ -38,10 +38,10 @@ export function DeliveryRows({ lines, emptyText }: { lines: DeliveryLine[]; empt
               raw: top ? (
                 <div className="text-13">
                   <b>{stageName(top.st)}</b> {hh(top.h)} against {hh(top.c)}
-                  {over.length > 1 ? <span className="text-muted-foreground"> +{over.length - 1} more over</span> : null}
+                  {over.length > 1 ? <span className="text-foreground"> +{over.length - 1} more over</span> : null}
                 </div>
               ) : (
-                <div className="text-muted-foreground text-13">every department inside its budget</div>
+                <div className="text-foreground text-13">every department inside its budget</div>
               ),
               sort: top ? top.h - top.c : 0,
             },

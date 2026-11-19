@@ -73,11 +73,11 @@ function ThisMonth({ published, month, setMonth }: { published: WireRun[]; month
           </Inline>
           <Inline align={false} justify="space-between" className="py-2 px-0.5">
             <span>Less deductions</span>
-            <span className="font-mono tabular-nums text-destructive-strong">−{rupees(d.totals.deductions)}</span>
+            <span className="font-mono tabular-nums text-danger-text">−{rupees(d.totals.deductions)}</span>
           </Inline>
           <Inline align={false} justify="space-between" className="pt-3 pb-0 px-0.5 text-base border-t border-t-border mt-2.5">
             <b>Credited to {d.totals.people} accounts</b>
-            <b className="font-mono tabular-nums text-success-strong">{rupees(d.totals.net)}</b>
+            <b className="font-mono tabular-nums text-success-text">{rupees(d.totals.net)}</b>
           </Inline>
           <Note margin="14px 0 0">The figures the run was approved on. A payslip is not recomputed when it is opened.</Note>
         </>
@@ -202,7 +202,7 @@ function OnePerson({ published, people, who, onPick }: { published: WireRun[]; p
                 { raw: <Download run={r.run} who={r.slip} name={monthName(r.run.month)} refuse={refuse} /> },
               ],
             }))}
-            footer={['Total of these months', rupees(String(sum.gross)), rupees(String(sum.ded)), <span className="text-success-strong">{rupees(String(sum.net))}</span>]}
+            footer={['Total of these months', rupees(String(sum.gross)), rupees(String(sum.ded)), <span className="text-success-text">{rupees(String(sum.net))}</span>]}
             emptyText="No month has been published yet, so there is nothing to send."
           />
         </>

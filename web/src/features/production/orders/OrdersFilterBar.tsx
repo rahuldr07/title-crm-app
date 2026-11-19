@@ -30,7 +30,7 @@ function SaveViewForm({ taken, onSave, onCancel }: { taken: readonly string[]; o
       }}
     >
       <Input label="Name of the view" placeholder="Late for MGR" value={name} autoFocus onChange={(e) => setName(e.target.value)} />
-      {clash ? <p className="m-0 text-13 text-warning-strong">You have a view named “{name.trim()}”; saving replaces it.</p> : null}
+      {clash ? <p className="m-0 text-13 text-warning-text">You have a view named “{name.trim()}”; saving replaces it.</p> : null}
       <div className="flex justify-end gap-2">
         <Btn variant="ghost" onClick={onCancel}>
           Not now

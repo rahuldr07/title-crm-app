@@ -23,7 +23,7 @@ export function MyWeek({ me, today }: { me: Person; today: Date }) {
           const swap = day.swap
           const detail = swap ? (swap.from === me.id ? `${whoName(swap.to)} works it` : `Covering ${whoName(swap.from)}`) : null
           return (
-            <li key={iso(d)} className="grid content-start gap-1 rounded-md border border-border bg-muted p-2">
+            <li key={iso(d)} className="grid content-start gap-1 rounded-ctl border border-border bg-surface2 p-2">
               <b className="text-13">
                 {DAY_NAMES[d.getDay()]} {fmtDate(d)}
               </b>

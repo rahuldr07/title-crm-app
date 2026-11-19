@@ -19,10 +19,10 @@ export function AssignAllPreview({ orderId, plan, over }: { orderId: string; pla
           <ListItem
             key={stage}
             title={stageName(stage)}
-            detail={person ? person.n : <span className="text-destructive-strong">Nobody eligible</span>}
+            detail={person ? person.n : <span className="text-danger-text">Nobody eligible</span>}
             right={
               person ? (
-                <span className={past.has(stage) ? 'text-warning-strong' : undefined}>
+                <span className={past.has(stage) ? 'text-warning-text' : undefined}>
                   <span className="font-mono tabular-nums">
                     {load[person.id] ?? 0}/{person.cap}
                   </span>

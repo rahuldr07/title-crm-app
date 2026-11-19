@@ -22,7 +22,7 @@ import { cx } from '@/shared/ui/style'
 
 const NO_LINK: CountyLink = { u: '', s: 'none' }
 
-const toneOf = (state: string): string => (state === 'none' || state === 'unchecked' ? 'text-warning-strong' : 'text-destructive-strong')
+const toneOf = (state: string): string => (state === 'none' || state === 'unchecked' ? 'text-warning-text' : 'text-danger-text')
 
 function AsideLabel({ children }: { children: string }) {
   return (
@@ -104,7 +104,7 @@ export function NewOrderAside({
           </Note>
         ) : null}
         {server && liveState === 'failed' ? (
-          <p className="text-destructive-strong text-13 mt-1.5" role="status">
+          <p className="text-danger-text text-13 mt-1.5" role="status">
             {liveError ?? 'The server could not preview this order.'}
           </p>
         ) : null}
@@ -118,7 +118,7 @@ export function NewOrderAside({
               </Chip>
             </Inline>
             {live.county.links.length === 0 ? (
-              <p className="text-warning-strong text-13 mt-1.5">No links on file for this county.</p>
+              <p className="text-warning-text text-13 mt-1.5">No links on file for this county.</p>
             ) : null}
             {live.county.links.map((l) =>
               l.status === 'ok' ? null : (
@@ -128,7 +128,7 @@ export function NewOrderAside({
               ),
             )}
             {live.county.healthy ? (
-              <p className="text-success-strong text-13 mt-1.5">All {live.county.links.length} links working.</p>
+              <p className="text-success-text text-13 mt-1.5">All {live.county.links.length} links working.</p>
             ) : (
               <Btn variant="outline" size="sm" className="mt-2" onClick={() => navigate({ to: '/linkcheck' })}>
                 Link monitor
@@ -158,7 +158,7 @@ export function NewOrderAside({
               )
             })}
             {linkTypes.every((t) => (county.links[t.k] ?? NO_LINK).s === 'ok') ? (
-              <p className="text-success-strong text-13 mt-1.5">
+              <p className="text-success-text text-13 mt-1.5">
                 All four links working.
               </p>
             ) : (
@@ -300,7 +300,7 @@ function Waiting({ rows, onCapacity, note }: { rows: [string, string][]; onCapac
           Nobody free in {stages.join(', ')}: {reason === 'everyone at their target' ? 'everyone is at their daily target' : reason}.
         </p>
       ))}
-      <p className="m-0 mt-2 text-13 text-warning-strong">
+      <p className="m-0 mt-2 text-13 text-warning-text">
         {rows.length} stage{rows.length === 1 ? '' : 's'} would wait in Exceptions.{' '}
         <LinkButton onClick={onCapacity}>Capacity →</LinkButton>
       </p>

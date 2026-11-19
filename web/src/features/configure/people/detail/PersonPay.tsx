@@ -71,7 +71,7 @@ export function PersonPay({ personId, maySeePersonal }: { personId: string; mayS
                 label={label}
                 value={
                   <span className="flex items-center gap-2">
-                    <b className="font-mono tabular-nums">{!has ? <span className="text-destructive-strong">not on record</span> : value ?? maskFor(field)}</b>
+                    <b className="font-mono tabular-nums">{!has ? <span className="text-danger-text">not on record</span> : value ?? maskFor(field)}</b>
                     {has && value === undefined ? (
                       <Btn variant="outline" size="sm" busy={busy === field} onClick={() => void reveal(field)} aria-label={`Show ${label}`}>
                         Show

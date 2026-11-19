@@ -218,7 +218,7 @@ function LeadDetail() {
             <CardHead
               title="Notes"
               actions={
-                <span className="text-13 text-muted-foreground">
+                <span className="text-13 text-foreground">
                   {lead.notes.length} · last {agoText(age)}
                 </span>
               }
@@ -243,7 +243,7 @@ function LeadDetail() {
                   <Btn size="sm" submit disabled={!draft.trim()} why="Write a note first.">
                     Add note
                   </Btn>
-                  <span className="text-13 text-muted-foreground ml-auto">
+                  <span className="text-13 text-foreground ml-auto">
                     Restarts the {STALE_WARN}-day clock
                   </span>
                 </Inline>

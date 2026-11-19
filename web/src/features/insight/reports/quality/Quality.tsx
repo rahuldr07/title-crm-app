@@ -204,7 +204,7 @@ function Scores({
           {
             key: 'unrated',
             title: 'Rated',
-            value: <span className={cover < 90 ? 'text-warning-strong' : 'text-success-strong'}>{cover}%</span>,
+            value: <span className={cover < 90 ? 'text-warning-text' : 'text-success-text'}>{cover}%</span>,
             tone: cover < 90 ? 'warn' : undefined,
             detail: `${rows.length.toLocaleString()} of ${opportunities.toLocaleString()} checks`,
             count: rows.length,
@@ -212,7 +212,7 @@ function Scores({
           {
             key: 'spread',
             title: 'Average score',
-            value: <span className={evenScores ? 'text-warning-strong' : ''}>{scoreText(overall, scale)}</span>,
+            value: <span className={evenScores ? 'text-warning-text' : ''}>{scoreText(overall, scale)}</span>,
             detail: evenScores ? 'no spread' : `${spread} distinct levels`,
             count: rows.length,
           },

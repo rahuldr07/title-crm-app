@@ -31,29 +31,29 @@ export function HabitCards({
         return (
           <Card padded key={reason} bottom="var(--space-3)">
             <Inline gap={12} align="flex-start">
-              <span className="text-warning-strong text-lg leading-[1.2]">
+              <span className="text-warning-text text-lg leading-[1.2]">
                 ⚑
               </span>
               <div className="flex-1 min-w-0">
                 <div className="text-base font-[650]">{reason}</div>
-                <div className="text-muted-foreground text-13 mt-0.5">
+                <div className="text-foreground text-13 mt-0.5">
                   {n} times in {rangeLabel}
                   {stillHappening === 0 ? (
                     <>
                       {' — '}
-                      <b className="text-success-strong">none in the more recent half</b>
+                      <b className="text-success-text">none in the more recent half</b>
                     </>
                   ) : usedTo === 0 ? (
                     <>
                       {' — '}
-                      <b className="text-warning-strong">all of them recently</b>
+                      <b className="text-warning-text">all of them recently</b>
                     </>
                   ) : null}
                 </div>
                 <Banner tone="info" title="What to do next" margin="12px 0 0">
                   {QC_FIX[reason] ?? 'No practice recorded for this one yet.'}
                 </Banner>
-                <div className="text-muted-foreground text-13 mt-2">
+                <div className="text-foreground text-13 mt-2">
                   On {below.filter((x) => x.note === reason).map((x) => x.order).join(', ')}
                 </div>
               </div>

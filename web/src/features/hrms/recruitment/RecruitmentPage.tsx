@@ -155,14 +155,14 @@ function Recruitment() {
                   const times = timesOf(c)
                   return (
                     <>
-                      <LinkButton className="justify-start text-left font-bold" label={`Open ${c.n}, ${c.exp} yr${c.exp === 1 ? '' : 's'} · ${c.src}`} onClick={() => openCandidate(c)}>
+                      <LinkButton className="justify-start text-left font-semibold" label={`Open ${c.n}, ${c.exp} yr${c.exp === 1 ? '' : 's'} · ${c.src}`} onClick={() => openCandidate(c)}>
                         {c.n}
                       </LinkButton>
                       <span className="text-13">
                         {c.exp} yr{c.exp === 1 ? '' : 's'} · {c.src}
                       </span>
                       <span className="text-13">{inStage(c, moved)}</span>
-                      {times > 1 ? <span className="text-13 text-warning-strong">Possible duplicate ({times})</span> : c.note ? <span className="text-13">{c.note}</span> : null}
+                      {times > 1 ? <span className="text-13 text-warning-text">Possible duplicate ({times})</span> : c.note ? <span className="text-13">{c.note}</span> : null}
                     </>
                   )
                 }}
@@ -208,7 +208,7 @@ function Recruitment() {
                   setJob(o.id)
                   setTabView('Pipeline')
                 }}
-                icon={<span className="font-bold text-primary text-13 whitespace-nowrap">{o.n - freeSeats(o, candidates)} of {o.n} filled</span>}
+                icon={<span className="font-semibold text-primary text-13 whitespace-nowrap">{o.n - freeSeats(o, candidates)} of {o.n} filled</span>}
                 title={o.title}
                 detail={
                   <>

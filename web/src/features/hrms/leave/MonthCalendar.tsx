@@ -44,7 +44,7 @@ export function MonthCalendar({ cells, onPick }: { cells: CalCell[]; onPick: (ke
           ) : null}
           {c.dots.length || c.holiday ? (
             <span className="tf-cal__dots" aria-hidden="true">
-              {c.holiday ? <i className="rounded-xs bg-warning-strong" /> : null}
+              {c.holiday ? <i className="rounded-xs bg-warning-text" /> : null}
               {c.dots.map((d) => (
                 <i key={d.key} style={{ background: d.colour }} />
               ))}

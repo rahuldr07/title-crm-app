@@ -22,7 +22,7 @@ import { cn } from '@/shared/lib/cn'
 
 function UnreadDot({ n }: { n: number }) {
   return n ? (
-    <span className="inline-grid h-5 min-w-5 place-items-center rounded-full bg-destructive px-1.5 text-xs font-bold text-destructive-foreground" aria-label={`${n} unread`}>
+    <span className="inline-grid h-5 min-w-5 place-items-center rounded-full bg-danger-text px-1.5 text-xs font-semibold text-card" aria-label={`${n} unread`}>
       {n}
     </span>
   ) : null
@@ -157,14 +157,14 @@ function Chat({
 
       <div ref={log} className="flex max-h-[min(46vh,380px)] min-h-40 flex-col gap-2 overflow-y-auto p-0.5 pb-2" role="log" aria-live="polite" aria-label={`Chat with ${first}`}>
         {context.map((u) => (
-          <div key={u.id} className="mb-1 flex items-start gap-2 rounded-md border border-dashed border-border bg-muted px-3 py-2.5 text-13">
+          <div key={u.id} className="mb-1 flex items-start gap-2 rounded-ctl border border-dashed border-border bg-surface2 px-3 py-2.5 text-13">
             <Chip kind={UPDKIND[u.kind] ?? 'n'}>{u.kind}</Chip>
             <span>{u.b}</span>
           </div>
         ))}
         {thread.length ? (
           thread.map((m) => (
-            <div key={m.seq} className={cn('max-w-[80%] rounded-lg px-3 py-2 text-sm leading-[1.45] whitespace-pre-wrap wrap-anywhere', m.from === me.id ? 'self-end rounded-br-sm bg-tone-brand-soft' : 'self-start rounded-bl-sm border border-border bg-muted')}>
+            <div key={m.seq} className={cn('max-w-[80%] rounded-ctl px-3 py-2 text-sm leading-[1.45] whitespace-pre-wrap wrap-anywhere', m.from === me.id ? 'self-end rounded-br-xs bg-accent-soft' : 'self-start rounded-bl-xs border border-border bg-surface2')}>
               {m.b}
             </div>
           ))

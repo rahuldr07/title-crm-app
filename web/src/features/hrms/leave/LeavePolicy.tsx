@@ -36,7 +36,7 @@ const OPTION: CSSProperties = {
   fontSize: 'var(--text-sm)',
   padding: '11px 13px',
   border: '1px solid var(--border)',
-  borderRadius: 'var(--radius-md)',
+  borderRadius: 'var(--radius-ctl)',
   marginTop: 12,
 }
 
@@ -208,8 +208,8 @@ export function LeavePolicy() {
                     fontSize: 'var(--text-sm)',
                     padding: '11px 13px',
                     border: `1px solid ${on ? 'var(--primary)' : 'var(--border)'}`,
-                    borderRadius: 'var(--radius-md)',
-                    background: on ? 'var(--tone-brand-soft)' : 'var(--card)',
+                    borderRadius: 'var(--radius-ctl)',
+                    background: on ? 'var(--accent-soft)' : 'var(--card)',
                   }}
                 >
                   <Radio

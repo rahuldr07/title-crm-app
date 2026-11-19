@@ -287,7 +287,7 @@ export function StageBudgets() {
                 <tr>
                   <td>Buffer</td>
                   <td className="text-right font-mono tabular-nums">{hh((24 * budget.buffer) / 100)}</td>
-                  <td className="bg-tone-brand-soft text-right font-semibold text-primary">24h</td>
+                  <td className="bg-accent-soft text-right font-semibold text-primary">24h</td>
                 </tr>
               </tbody>
             </MatrixTable>
@@ -354,7 +354,7 @@ export function StageBudgets() {
             { v: stageName(stage ?? '—') },
             {
               raw: (
-                <div className={`${p.doomed ? 'text-destructive-strong' : 'text-warning-strong'} text-13`}>
+                <div className={`${p.doomed ? 'text-danger-text' : 'text-warning-text'} text-13`}>
                   {p.doomed
                     ? p.remaining > 0
                       ? `The stages still to run need ${hh(p.needs)} and only ${hh(p.remaining)} remains, so it is short by ${hh(p.short)}`

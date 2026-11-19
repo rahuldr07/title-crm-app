@@ -66,7 +66,7 @@ function HolidayList({ calendar, title, note, label }: (typeof LISTS)[number]) {
       {rows.length ? (
         <ul className="m-0 mb-3 grid list-none gap-1.5 p-0">
           {rows.map((h) => (
-            <li key={h.id} className="flex items-center gap-2.5 rounded-md border border-border px-3 py-2 text-sm">
+            <li key={h.id} className="flex items-center gap-2.5 rounded-ctl border border-border px-3 py-2 text-sm">
               <span className="font-mono tabular-nums">{dayLabel(h.day)}</span>
               <b>{h.name}</b>
               <Btn variant="outline" size="sm" className="ml-auto" onClick={() => void remove(h.id, h.name)}>

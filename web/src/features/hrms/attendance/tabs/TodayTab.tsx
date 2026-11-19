@@ -70,7 +70,7 @@ function Queue({
   return (
     <>
       <Inline justify="space-between" wrap className="mt-6 mb-3">
-        <h2 className="flex items-center gap-2 text-base font-bold">
+        <h2 className="flex items-center gap-2 text-base font-semibold">
           {title} <Chip kind="n" plain>{asks.length}</Chip>
         </h2>
         {mayDecide.length > 1 ? (
@@ -198,7 +198,7 @@ export function TodayTab({
             <ListItem
               wrap
               key={r.id}
-              icon={<span className="text-warning-strong text-base">◷</span>}
+              icon={<span className="text-warning-text text-base">◷</span>}
               title={`${whoName(r.who)} · ${fmtDate(r.d)}`}
               detail={
                 <>
@@ -221,7 +221,7 @@ export function TodayTab({
             <ListItem
               wrap
               key={o.id}
-              icon={<span className="text-warning-strong text-base">◷</span>}
+              icon={<span className="text-warning-text text-base">◷</span>}
               title={`${whoName(o.who)} · ${Math.floor(o.mins / 60)}h ${pad(o.mins % 60)}m on ${fmtUsDate(o.d)}`}
               detail={o.why}
               right={<Decide parties={[o.who]} onDecide={(st) => void overtime(otAsks[i] as Ask, st)} />}
@@ -240,12 +240,12 @@ export function TodayTab({
             <ListItem
               wrap
               key={x.id}
-              icon={<span className="text-warning-strong text-base">⇄</span>}
+              icon={<span className="text-warning-text text-base">⇄</span>}
               title={`${whoName(x.from)} wants ${whoName(x.to)} to take ${fmtUsDate(x.d)}`}
               detail={
                 <>
                   {x.why}
-                  {clashes[i] ? <span className="block text-warning-strong">⚑ {clashes[i]}</span> : null}
+                  {clashes[i] ? <span className="block text-warning-text">⚑ {clashes[i]}</span> : null}
                 </>
               }
               right={<Decide parties={[x.from, x.to]} clash={clashes[i] ?? null} onDecide={(st) => swap(swapAsks[i] as Ask, st)} />}
@@ -269,7 +269,7 @@ export function TodayTab({
             const head = (
               <span className="mb-2 grid w-full min-w-0 gap-0.5">
                 <b className="text-sm">{stageName(dept)}</b>
-                <span className={`font-mono tabular-nums ${din === 0 && unmarked ? 'text-destructive-strong' : ''} text-13`}>
+                <span className={`font-mono tabular-nums ${din === 0 && unmarked ? 'text-danger-text' : ''} text-13`}>
                   {din}/{people.length} in{off ? ` · ${off} on leave` : ''}
                   {phone ? (shown ? ' ▴' : ' ▾') : ''}
                 </span>
@@ -301,7 +301,7 @@ export function TodayTab({
                           onClick={() => openPerson(p.id)}
                           label={`${p.n}, ${label}`}
                           title={`${sh.n} · ${shiftHours(sh)}`}
-                          className="flex items-center gap-2 text-left rounded-md p-2 w-full bg-muted border border-border"
+                          className="flex items-center gap-2 text-left rounded-ctl p-2 w-full bg-surface2 border border-border"
                         >
                           <Avatar name={p.n} small />
                           <span className="flex-1 min-w-0">
@@ -313,7 +313,7 @@ export function TodayTab({
                     })}
                   </Inline>
                 ) : null}
-                {shown && din === 0 && unmarked ? <div className="text-destructive-strong text-13 mt-2">Nobody in yet</div> : null}
+                {shown && din === 0 && unmarked ? <div className="text-danger-text text-13 mt-2">Nobody in yet</div> : null}
               </div>
             )
           })}

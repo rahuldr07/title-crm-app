@@ -168,7 +168,7 @@ function Check({
 }) {
   return (
     <ListItem
-      icon={<span className={`${bad ? 'text-destructive-strong' : 'text-warning-strong'} text-base`}>{bad ? '⚑' : '◷'}</span>}
+      icon={<span className={`${bad ? 'text-danger-text' : 'text-warning-text'} text-base`}>{bad ? '⚑' : '◷'}</span>}
       title={title}
       detail={detail}
       right={
@@ -214,7 +214,7 @@ function Group({
     <>
       <ListItem
         wrap
-        icon={<span className={`${bad ? 'text-destructive-strong' : 'text-warning-strong'} text-base`}>{bad ? '⚑' : '◷'}</span>}
+        icon={<span className={`${bad ? 'text-danger-text' : 'text-warning-text'} text-base`}>{bad ? '⚑' : '◷'}</span>}
         title={many(people.length)}
         detail={detail}
         right={

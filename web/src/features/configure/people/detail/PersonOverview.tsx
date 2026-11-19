@@ -84,14 +84,14 @@ export function PersonOverview({
         />
         <Kpi
           title="Completed"
-          value={<span className={work.done ? 'text-success-strong' : undefined}>{work.done}</span>}
+          value={<span className={work.done ? 'text-success-text' : undefined}>{work.done}</span>}
           detail={`${work.pct}% of ${isMe ? 'your' : 'their'} day`}
           hint={`${their} day, stage by stage`}
           onClick={() => onTab('Work')}
         />
         <Kpi
           title={isMe ? 'On your desk' : 'On their desk'}
-          value={<span className={work.onDesk ? 'text-warning-strong' : undefined}>{work.onDesk}</span>}
+          value={<span className={work.onDesk ? 'text-warning-text' : undefined}>{work.onDesk}</span>}
           tone={work.onDesk ? 'warn' : undefined}
           detail={deskNote(work)}
           hint="What is still open"
@@ -119,7 +119,7 @@ export function PersonOverview({
       {loading && !withheld && person.dep.length ? (
         <Card padded top={16}>
           <Loading>
-            <Skeleton className="h-[69px] rounded-md" />
+            <Skeleton className="h-[69px] rounded-ctl" />
           </Loading>
         </Card>
       ) : shownSd && qavg !== null && t ? (

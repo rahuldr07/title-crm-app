@@ -191,7 +191,7 @@ export function ServerInvoicing() {
                       { v: day(i.issued_on) },
                       { v: day(i.due_on) },
                       { v: usd(i.total), mono: true, sort: Number(i.total) },
-                      { v: <span className={a.pay ? 'text-warning-strong' : ''}>{a.pay ? usd(i.outstanding) : '—'}</span>, mono: true, sort: Number(i.outstanding) },
+                      { v: <span className={a.pay ? 'text-warning-text' : ''}>{a.pay ? usd(i.outstanding) : '—'}</span>, mono: true, sort: Number(i.outstanding) },
                       { v: label, chip: kind },
                       {
                         raw: (
@@ -305,7 +305,7 @@ export function ServerInvoicing() {
                           </td>
                         )
                       })}
-                      <td className="text-right font-mono font-bold tabular-nums bg-muted">{usd(c.total)}</td>
+                      <td className="text-right font-mono font-semibold tabular-nums bg-surface2">{usd(c.total)}</td>
                     </tr>
                   ))}
                 </tbody>

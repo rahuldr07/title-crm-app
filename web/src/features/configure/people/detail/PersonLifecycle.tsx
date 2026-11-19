@@ -98,7 +98,7 @@ export function PersonLifecycle({ person }: { person: Person }) {
       <Fault text={fault} />
       <List>
         <ListItem
-          icon={<span className={status === 'active' ? 'text-success-strong' : status === 'on_notice' ? 'text-warning-strong' : 'text-destructive-strong'}>{status === 'active' ? '✓' : '⚑'}</span>}
+          icon={<span className={status === 'active' ? 'text-success-text' : status === 'on_notice' ? 'text-warning-text' : 'text-danger-text'}>{status === 'active' ? '✓' : '⚑'}</span>}
           title={statusText(person)}
           detail={
             status === 'left'
@@ -122,7 +122,7 @@ export function PersonLifecycle({ person }: { person: Person }) {
           }
         />
         {person.srv?.accountId ? (
-          <ListItem icon={<span className="text-success-strong">✓</span>} title="Can sign in" detail={`Account ${person.srv.accountStatus ?? 'active'}.`} right={undefined} />
+          <ListItem icon={<span className="text-success-text">✓</span>} title="Can sign in" detail={`Account ${person.srv.accountStatus ?? 'active'}.`} right={undefined} />
         ) : (
           <ListItem
             icon={<span>·</span>}

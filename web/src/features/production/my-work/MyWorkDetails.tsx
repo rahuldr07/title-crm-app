@@ -18,10 +18,10 @@ export function FinishedTodayDetail({ finished, pct }: { finished: WorkItem[]; p
           {finished.map((x, i) => (
             <ListItem
               key={`${x.o.id}-${x.stage}-${i}`}
-              icon={<span className="text-success-strong">✓</span>}
+              icon={<span className="text-success-text">✓</span>}
               title={`${x.o.id} · ${stageName(x.stage)}`}
               detail={`${x.o.cl} · ${x.o.pr}`}
-              right={<span className="tabular-nums text-muted-foreground">from {fmtHour12(x.hr)} <Zone z="ET" /></span>}
+              right={<span className="tabular-nums text-foreground">from {fmtHour12(x.hr)} <Zone z="ET" /></span>}
             />
           ))}
         </List>
@@ -46,13 +46,13 @@ export function PastCheckpointDetail({ risky }: { risky: { i: WorkItem; p: Order
           {risky.map((x, i) => (
             <ListItem
               key={`${x.i.o.id}-${x.i.stage}-${i}`}
-              icon={<span className={x.p.doomed ? 'text-destructive-strong' : 'text-muted-foreground'}>{x.p.doomed ? '⚑' : '◷'}</span>}
+              icon={<span className={x.p.doomed ? 'text-danger-text' : 'text-foreground'}>{x.p.doomed ? '⚑' : '◷'}</span>}
               title={x.i.o.id}
               detail={`${x.i.o.cl} · ${x.i.o.pr} · ${stageName(x.i.stage)}${
                 x.p.short > 0 ? ` · short ${x.p.short}h` : ''
               }`}
               right={
-                <span className={x.p.doomed ? 'text-destructive-strong' : 'text-muted-foreground'}>
+                <span className={x.p.doomed ? 'text-danger-text' : 'text-foreground'}>
                   {x.p.doomed ? 'cannot land' : 'still recoverable'}
                 </span>
               }
@@ -95,7 +95,7 @@ export function DaySizingDetail({ me, day }: { me: Person; day: DayLoad }) {
         <ListItem
           title="Room left"
           detail="what the run will still place with you"
-          right={<span className={`font-mono tabular-nums ${day.room ? 'text-success-strong' : 'text-destructive-strong'}`}>{day.room}</span>}
+          right={<span className={`font-mono tabular-nums ${day.room ? 'text-success-text' : 'text-danger-text'}`}>{day.room}</span>}
         />
       </List>
       <Note top={12}>

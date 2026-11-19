@@ -199,7 +199,7 @@ export function LiveTab({
             const on = hour === h.hr
             return (
               <Press
-                className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1 rounded-md border-0 bg-transparent p-0 cursor-pointer"
+                className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1 rounded-ctl border-0 bg-transparent p-0 cursor-pointer"
                 key={h.hr}
                 aria-pressed={on}
                 label={`${h.n} orders at ${hour12(h.hr)}`}
@@ -209,7 +209,7 @@ export function LiveTab({
                 <span className="font-mono tabular-nums text-xs">{h.n}</span>
                 <span className="flex w-full flex-1 items-end">
                   <span
-                    className={`w-full rounded-t-sm ${on ? 'bg-primary-active' : 'bg-primary'} ${hour !== null && !on ? 'opacity-35' : ''}`}
+                    className={`w-full rounded-t-xs ${on ? 'bg-[color-mix(in_oklab,var(--primary),var(--foreground)_20%)]' : 'bg-primary'} ${hour !== null && !on ? 'opacity-35' : ''}`}
                     style={{ height: `${(h.n / peak) * 100}%` }}
                   />
                 </span>

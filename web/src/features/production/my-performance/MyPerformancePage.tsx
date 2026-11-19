@@ -152,7 +152,7 @@ function MyPerformance() {
               title="Today"
               icon="check"
               value={
-                <span className={me.cap && today.done >= me.cap ? 'text-success-strong' : undefined}>
+                <span className={me.cap && today.done >= me.cap ? 'text-success-text' : undefined}>
                   {today.done} of {me.cap}
                 </span>
               }
@@ -167,7 +167,7 @@ function MyPerformance() {
                 qcLog.isPending ? (
                   <SkeletonValue />
                 ) : mineAvg !== null ? (
-                  <span className="text-success-strong">{scoreText(mineAvg, scale)}</span>
+                  <span className="text-success-text">{scoreText(mineAvg, scale)}</span>
                 ) : (
                   '—'
                 )
@@ -203,7 +203,7 @@ function MyPerformance() {
             <Kpi
               title="No issues"
               icon="shield"
-              value={qcLog.isPending ? <SkeletonValue /> : <span className={clean ? 'text-success-strong' : undefined}>{clean}</span>}
+              value={qcLog.isPending ? <SkeletonValue /> : <span className={clean ? 'text-success-text' : undefined}>{clean}</span>}
               detail={
                 qcLog.isPending ? (
                   <SkeletonText className="w-4/5" />
@@ -221,7 +221,7 @@ function MyPerformance() {
                 qcLog.isPending ? (
                   <SkeletonValue />
                 ) : (
-                  <span className={habits.length ? 'text-warning-strong' : undefined}>{habits.length}</span>
+                  <span className={habits.length ? 'text-warning-text' : undefined}>{habits.length}</span>
                 )
               }
               tone={habits.length ? 'warn' : undefined}
@@ -283,7 +283,7 @@ function MyPerformance() {
         <Label>Marks lost, week by week</Label>
         {qcLog.isPending ? (
           <Loading>
-            <Skeleton className="h-[178px] rounded-sm" />
+            <Skeleton className="h-[178px] rounded-xs" />
             <Note top={6}>
               <SkeletonText className="w-3/5" />
             </Note>

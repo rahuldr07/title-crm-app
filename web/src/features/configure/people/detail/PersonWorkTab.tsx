@@ -74,7 +74,7 @@ export function PersonWorkTab({
             loading ? (
               <SkeletonValue className="w-12" />
             ) : (
-              <span className={t?.causedLate ? 'text-destructive-strong' : 'text-success-strong'}>{t ? t.causedLate : '—'}</span>
+              <span className={t?.causedLate ? 'text-danger-text' : 'text-success-text'}>{t ? t.causedLate : '—'}</span>
             )
           }
           tone={t?.causedLate ? 'bad' : undefined}
@@ -119,7 +119,7 @@ export function PersonWorkTab({
                   right={
                     <>
                       {ratioText(md)}{' '}
-                      <span className={ov / l.length > 0.3 ? 'text-warning-strong' : ''}>
+                      <span className={ov / l.length > 0.3 ? 'text-warning-text' : ''}>
                         · over on {ov} of {l.length}
                       </span>
                     </>

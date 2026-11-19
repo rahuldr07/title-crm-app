@@ -163,7 +163,7 @@ export function CountyForm({
                 style={{
                   fontSize: 'var(--text-13)',
                   ...(flagged
-                    ? { borderColor: 'var(--alert-surface-border)', background: 'var(--alert-surface)' }
+                    ? { borderColor: 'var(--warning-solid)', background: 'var(--warning-soft)' }
                     : {}),
                 }}
               />

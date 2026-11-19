@@ -28,9 +28,9 @@ export function Total({ label, value, tone }: { label: string; value: string; to
 
 export function NetPay({ title, words, paid }: { title: string; words: ReactNode; paid: boolean }) {
   return (
-    <div className={`mt-4.5 rounded-md px-4 py-3.5 ${paid ? 'bg-tone-success-soft' : 'bg-surface3'}`}>
+    <div className={`mt-4.5 rounded-ctl px-4 py-3.5 ${paid ? 'bg-success-soft' : 'bg-surface3'}`}>
       <Inline gap={12} align="flex-start">
-        <span className={`text-base ${paid ? 'text-success-strong' : ''}`} aria-hidden="true">{paid ? '✓' : '○'}</span>
+        <span className={`text-base ${paid ? 'text-success-text' : ''}`} aria-hidden="true">{paid ? '✓' : '○'}</span>
         <div>
           <b className="text-base">{title}</b>
           <div className="text-13">{words}</div>
@@ -57,7 +57,7 @@ export function DraftMark({ state }: { state: string }) {
   return (
     <>
       <svg aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 h-full w-full" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid meet">
-        <text x="200" y="170" textAnchor="middle" transform="rotate(-28 200 150)" fill="var(--warning-strong)" fillOpacity="0.12" fontSize="110" fontWeight="800">
+        <text x="200" y="170" textAnchor="middle" transform="rotate(-28 200 150)" fill="var(--warning-text)" fillOpacity="0.12" fontSize="110" fontWeight="800">
           DRAFT
         </text>
       </svg>

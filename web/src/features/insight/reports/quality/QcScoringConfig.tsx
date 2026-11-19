@@ -34,11 +34,11 @@ export function QcScoringConfig({ coverage }: { coverage?: { cover: number; even
         </Note>
         <div className="grid gap-2">
           {QC_SCALE.map(([score, , kind]) => (
-            <Inline key={score} gap={12} className="py-2.5 px-3 border border-border rounded-md bg-muted">
+            <Inline key={score} gap={12} className="py-2.5 px-3 border border-border rounded-ctl bg-surface2">
               <Chip kind={kind}>
                 {score} · {scoreWord(score, scale)}
               </Chip>
-              <span className="text-muted-foreground text-13 ml-auto">
+              <span className="text-foreground text-13 ml-auto">
                 {score === 1 ? 'blocks delivery until resolved' : score <= 3 ? 'logged as a defect' : 'passes'}
               </span>
             </Inline>
@@ -68,8 +68,8 @@ export function QcScoringConfig({ coverage }: { coverage?: { cover: number; even
                 fontSize: 'var(--text-sm)',
                 padding: '12px 14px',
                 border: '1px solid var(--border)',
-                borderRadius: 'var(--radius-md)',
-                background: r.on ? 'var(--muted)' : 'var(--card)',
+                borderRadius: 'var(--radius-ctl)',
+                background: r.on ? 'var(--surface2)' : 'var(--card)',
               }}
               label={
                 <span>

@@ -65,10 +65,10 @@ export function LineChart({
         <Line
           dataKey="value"
           name={yLabel}
-          stroke="var(--primary-hover)"
+          stroke="color-mix(in srgb, var(--primary) 88%, var(--foreground))"
           strokeWidth={2}
-          dot={{ r: 4, fill: 'var(--primary-hover)', strokeWidth: 0 }}
-          activeDot={{ r: 5, fill: 'var(--primary-hover)', strokeWidth: 0 }}
+          dot={{ r: 4, fill: 'color-mix(in srgb, var(--primary) 88%, var(--foreground))', strokeWidth: 0 }}
+          activeDot={{ r: 5, fill: 'color-mix(in srgb, var(--primary) 88%, var(--foreground))', strokeWidth: 0 }}
         />
       </Lines>
     </ChartContainer>

@@ -29,7 +29,7 @@ function RetentionRow({ row, busy, onSave }: { row: WireRetention; busy: boolean
         <>
           Default {row.default_days} days, at least {row.minimum_days}. {row.enforced ? 'Cleared automatically.' : 'Not cleared automatically yet.'}
           {fault ? (
-            <span className="block text-destructive-strong" role="alert">
+            <span className="block text-danger-text" role="alert">
               {fault}
             </span>
           ) : null}

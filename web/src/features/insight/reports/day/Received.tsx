@@ -19,7 +19,7 @@ import { useReportExport } from '@/features/insight/reports/reportExport'
 import { useClients } from '@/domain/company/clients'
 import { Note } from '@/shared/ui/Layout'
 
-const val = (n: number) => (n ? <b className="font-mono tabular-nums">{n}</b> : <span className="text-muted-foreground">—</span>)
+const val = (n: number) => (n ? <b className="font-mono tabular-nums">{n}</b> : <span className="text-foreground">—</span>)
 
 const FOCI = ['all', 'done', 'wip', 'clients']
 
@@ -53,14 +53,14 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
           {
             key: 'done',
             title: 'Completed',
-            value: <span className="text-success-strong">{done}</span>,
+            value: <span className="text-success-text">{done}</span>,
             detail: `${os.length ? Math.round((done / os.length) * 100) : 0}% of intake`,
             count: done,
           },
           {
             key: 'wip',
             title: 'Work in progress',
-            value: <span className={wip ? 'text-warning-strong' : ''}>{wip}</span>,
+            value: <span className={wip ? 'text-warning-text' : ''}>{wip}</span>,
             tone: wip ? 'warn' : undefined,
             detail: 'still moving through the stages',
             count: wip,
@@ -179,7 +179,7 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
                         </td>
                         <td className="tf-cell-num">{val(mine.length)}</td>
                         <td className="tf-cell-num">{val(cd)}</td>
-                        <td className="tf-cell-num font-bold bg-muted">{mine.length - cd || '—'}</td>
+                        <td className="tf-cell-num font-semibold bg-surface2">{mine.length - cd || '—'}</td>
                         {STAGES.map((st) => (
                           <td className="tf-cell-num" key={st} title={`${c}: ${cell(c, st)} in ${stageName(st)}`}>
                             {val(cell(c, st))}
@@ -192,7 +192,7 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
                   <tr>
                     <td
                       colSpan={STAGES.length + 4}
-                      className="text-muted-foreground p-5.5 text-center"
+                      className="text-foreground p-5.5 text-center"
                     >
                       No orders received on {scope}.
                     </td>
@@ -200,12 +200,12 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
                 )}
                 {clients.length ? (
                   <tr>
-                    <td className="font-bold">All clients</td>
-                    <td className="tf-cell-num font-bold bg-muted">{os.length}</td>
-                    <td className="tf-cell-num font-bold bg-muted">{done || '—'}</td>
-                    <td className="tf-cell-num font-bold bg-muted">{wip || '—'}</td>
+                    <td className="font-semibold">All clients</td>
+                    <td className="tf-cell-num font-semibold bg-surface2">{os.length}</td>
+                    <td className="tf-cell-num font-semibold bg-surface2">{done || '—'}</td>
+                    <td className="tf-cell-num font-semibold bg-surface2">{wip || '—'}</td>
                     {STAGES.map((st) => (
-                      <td className="tf-cell-num font-bold bg-muted" key={st}>
+                      <td className="tf-cell-num font-semibold bg-surface2" key={st}>
                         {os.filter((o) => stageOf(o) === st).length || '—'}
                       </td>
                     ))}
@@ -269,19 +269,19 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
                           {val(mine.filter((o) => o.pr === p).length)}
                         </td>
                       ))}
-                      <td className="tf-cell-num font-bold bg-muted">{mine.length}</td>
+                      <td className="tf-cell-num font-semibold bg-surface2">{mine.length}</td>
                     </tr>
                   )
                 })}
                 {clients.length ? (
                   <tr>
-                    <td className="font-bold">All clients</td>
+                    <td className="font-semibold">All clients</td>
                     {products.map((p) => (
-                      <td className="tf-cell-num font-bold bg-muted" key={p}>
+                      <td className="tf-cell-num font-semibold bg-surface2" key={p}>
                         {os.filter((o) => o.pr === p).length || '—'}
                       </td>
                     ))}
-                    <td className="tf-cell-num font-bold bg-muted">{os.length}</td>
+                    <td className="tf-cell-num font-semibold bg-surface2">{os.length}</td>
                   </tr>
                 ) : null}
               </tbody>

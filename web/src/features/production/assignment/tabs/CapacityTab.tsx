@@ -66,7 +66,7 @@ export function CapacityTab({ board }: { board: AssignmentBoard }) {
                 <span
                   style={{
                     background: capacityTone(pct).fill,
-                    borderRadius: 'var(--radius-sm) var(--radius-sm) 0 0',
+                    borderRadius: 'var(--radius-xs) var(--radius-xs) 0 0',
                     height: `${Math.min(100, pct)}%`,
                   }}
                 />
@@ -121,7 +121,7 @@ export function CapacityTab({ board }: { board: AssignmentBoard }) {
                   tone={tone}
                   split={{ carried: before, added }}
                   title={`${before} already open, ${added} added, target ${s.cap}`}
-                  rightClass={`font-mono tabular-nums text-13 ${tone === 'bad' ? 'text-destructive-strong' : tone === 'warn' ? 'text-warning-strong' : ''}`}
+                  rightClass={`font-mono tabular-nums text-13 ${tone === 'bad' ? 'text-danger-text' : tone === 'warn' ? 'text-warning-text' : ''}`}
                   right={
                     <>
                       {total} / {s.cap}

@@ -38,7 +38,7 @@ function Table({ label, first, rows, name, scale }: { label: string; first: stri
               <b>{name(r.id)}</b>
             </td>
             <td className="tf-cell-num">{r.count}</td>
-            <td className={`tf-cell-num ${r.defects ? 'text-warning-strong' : 'text-muted-foreground'}`}>{r.defects || '—'}</td>
+            <td className={`tf-cell-num ${r.defects ? 'text-warning-text' : 'text-foreground'}`}>{r.defects || '—'}</td>
             <td className="tf-cell-num">{rateText(r.defectRate)}</td>
             <td className="tf-cell-num">{scoreText(r.score, scale)}</td>
           </tr>

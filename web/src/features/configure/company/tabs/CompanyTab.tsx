@@ -186,7 +186,7 @@ export function CompanyTab({ plan }: { plan: string }) {
               }
             />
             <ListItem
-              icon={<span className="text-destructive-strong">⚠</span>}
+              icon={<span className="text-danger-text">⚠</span>}
               title="Close this workspace"
               detail="This removes access for everyone. Export first."
               right={

@@ -32,10 +32,10 @@ const DOTS_SHOWN = 5
 const UPCOMING_SHOWN = 6
 
 const TINT: Record<ChipKind, string> = {
-  v: 'var(--success-strong)',
+  v: 'var(--success-text)',
   b: 'var(--primary)',
-  r: 'var(--warning-strong)',
-  d: 'var(--destructive-strong)',
+  r: 'var(--warning-text)',
+  d: 'var(--danger-text)',
   n: 'var(--foreground)',
 }
 
@@ -203,7 +203,7 @@ function SeedCalendar() {
                 </span>
               ))}
               <span className="inline-flex items-center gap-1.5">
-                <i className="size-2 rounded-xs bg-warning-strong" />
+                <i className="size-2 rounded-xs bg-warning-text" />
                 Holiday
               </span>
             </div>

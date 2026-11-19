@@ -44,7 +44,7 @@ export function PersonStatutory({ person, maySeePersonal }: { person: Person; ma
                       </Btn>
                     </span>
                   ) : (
-                    <span className="text-destructive-strong">not on record</span>
+                    <span className="text-danger-text">not on record</span>
                   )
                 }
               />

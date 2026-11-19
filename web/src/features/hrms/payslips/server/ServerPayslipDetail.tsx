@@ -93,12 +93,12 @@ export function ServerPayslipDetail() {
         {p.live ? <DraftMark state="not approved yet" /> : null}
         <Inline align="flex-start" justify="space-between" gap={20} wrap className="pb-4" style={{ borderBottom: '2px solid var(--foreground)' }}>
           <div>
-            <div className="text-lg font-bold">{tenant.name}</div>
+            <div className="text-lg font-semibold">{tenant.name}</div>
             <div className="tf-muted text-13">{p.live ? 'DRAFT · ' : ''}Payslip for {monthName(p.month)}</div>
           </div>
           <div className="text-right">
             <div className="tf-muted text-13">Net pay</div>
-            <div className="font-mono tabular-nums whitespace-nowrap text-title font-bold">{rupees(p.net)}</div>
+            <div className="font-mono tabular-nums whitespace-nowrap text-title font-semibold">{rupees(p.net)}</div>
           </div>
         </Inline>
 

@@ -52,7 +52,7 @@ export function QcDefects({ defects }: { defects: QcEntry[] }) {
               <div key={`${x.order}-${x.stage}-${i}`} className="grid grid-cols-[1fr] items-center gap-3 border-t border-border p-4">
                 <div className="block min-w-0">
                   <Inline align="flex-start" gap={12} wrap>
-                    <span className={cx(severe ? 'text-destructive-strong' : 'text-warning-strong', 'text-lg leading-[1.2]')}>
+                    <span className={cx(severe ? 'text-danger-text' : 'text-warning-text', 'text-lg leading-[1.2]')}>
                       ⚑
                     </span>
                     <div className="flex-1 min-w-65">
@@ -60,7 +60,7 @@ export function QcDefects({ defects }: { defects: QcEntry[] }) {
                         {x.note || 'No reason was recorded'}
                       </div>
                       <div className="text-13">
-                        <b className={severe ? 'text-destructive-strong' : 'text-warning-strong'}>
+                        <b className={severe ? 'text-danger-text' : 'text-warning-text'}>
                           Scored {x.score} — {scoreWord(x.score, scale)}
                         </b>
                       </div>
@@ -69,10 +69,10 @@ export function QcDefects({ defects }: { defects: QcEntry[] }) {
                       <div className="font-mono tabular-nums text-13">
                         {x.order}
                       </div>
-                      <div className="text-muted-foreground text-13">
+                      <div className="text-foreground text-13">
                         {x.cl} · {x.pr} · {stageName(x.stage)}
                       </div>
-                      <div className="text-muted-foreground text-13">
+                      <div className="text-foreground text-13">
                         {fmtDate(x.d)} · rated by {x.byName}
                       </div>
                     </div>
@@ -130,7 +130,7 @@ export function QcOverBudget({ work, lateOnly }: { work: StageWork; lateOnly: bo
                   <div className="tf-cell-sub">
                     {x.d.cl} · {x.d.pr} · {x.d.slaH}h promise
                   </div>
-                  {x.d.late ? <div className="tf-cell-sub text-destructive-strong">delivered late</div> : <div className="tf-cell-sub text-success-strong">still delivered on time</div>}
+                  {x.d.late ? <div className="tf-cell-sub text-danger-text">delivered late</div> : <div className="tf-cell-sub text-success-text">still delivered on time</div>}
                 </>
               ),
               sort: x.d.id,

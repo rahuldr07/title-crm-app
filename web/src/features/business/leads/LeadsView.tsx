@@ -46,7 +46,7 @@ export interface LeadPill {
   urgent?: boolean
 }
 
-const TONE = { warn: 'text-warning-strong', bad: 'text-destructive-strong' } as const
+const TONE = { warn: 'text-warning-text', bad: 'text-danger-text' } as const
 
 export interface LeadMoves {
   onMove: (r: LeadRow, to: string) => MoveResult | Promise<MoveResult>
@@ -77,7 +77,7 @@ function Board({ rows, stages, priced, moves }: { rows: LeadRow[]; stages: reado
       moved={(r, to) => ({ title: `${r.company} moved to ${label(to)}`, rec: r.company, ...(to === 'won' ? { text: 'Open the lead to create the client.', link: { label: 'Open lead', on: r.onOpen } } : {}) })}
       renderCard={(r) => (
         <>
-          <LinkButton className="justify-start text-left font-bold" label={`Open the ${r.company} lead`} onClick={r.onOpen}>
+          <LinkButton className="justify-start text-left font-semibold" label={`Open the ${r.company} lead`} onClick={r.onOpen}>
             {r.company}
           </LinkButton>
           <span>{r.contact === '—' ? r.owner : `${r.contact} · ${r.owner}`}</span>

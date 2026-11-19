@@ -27,7 +27,7 @@ export function Conversations({
           <ListItem
             key={p.id}
             wrap
-            icon={<span className="text-warning-strong text-base">◷</span>}
+            icon={<span className="text-warning-text text-base">◷</span>}
             title={
               <>
                 {p.n} <span className="font-normal">· {a.total} days of leave taken</span>

@@ -54,8 +54,8 @@ export interface CapacityTone {
 }
 
 export function capacityTone(pct: number): CapacityTone {
-  if (pct > CAPACITY_RED) return { fill: 'var(--destructive-strong)', text: 'bad', meter: 'bad' }
-  if (pct >= CAPACITY_AMBER) return { fill: 'var(--warning-strong)', text: 'warn', meter: 'warn' }
+  if (pct > CAPACITY_RED) return { fill: 'var(--danger-text)', text: 'bad', meter: 'bad' }
+  if (pct >= CAPACITY_AMBER) return { fill: 'var(--warning-text)', text: 'warn', meter: 'warn' }
   return { fill: 'var(--primary)', text: 'gr', meter: 'ok' }
 }
 

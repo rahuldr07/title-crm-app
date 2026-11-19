@@ -23,7 +23,7 @@ export interface Cell {
 export const cellBody = (x: Cell) => (
   <>
     {x.raw ? x.raw : x.chip ? <Chip kind={x.chip}>{x.v}</Chip> : <div className={cn(x.mono && 'font-mono tabular-nums', x.id && 'font-semibold whitespace-nowrap tabular-nums', x.small && 'text-13', x.tone && toneText[x.tone]) || undefined}>{x.v}</div>}
-    {x.s ? <div className={cn('tf-cell-sub', x.bad && 'text-destructive-strong')}>{x.s}</div> : null}
+    {x.s ? <div className={cn('tf-cell-sub', x.bad && 'text-danger-text')}>{x.s}</div> : null}
   </>
 )
 

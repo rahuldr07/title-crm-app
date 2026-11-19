@@ -101,7 +101,7 @@ export function ByDepartment({
             {
               key: 'done',
               title: 'Completed',
-              value: <span className="text-success-strong">{td}</span>,
+              value: <span className="text-success-text">{td}</span>,
               detail: `${td + tp ? Math.round((td / (td + tp)) * 100) : 0}% of the day`,
               count: td,
             },
@@ -110,7 +110,7 @@ export function ByDepartment({
               title: 'Still pending',
               value: tp,
               tone: 'warn',
-              detail: <span className="text-warning-strong">in a queue right now</span>,
+              detail: <span className="text-warning-text">in a queue right now</span>,
               count: tp,
             },
             {
@@ -119,7 +119,7 @@ export function ByDepartment({
               value: tu,
               tone: tu ? 'bad' : undefined,
               detail: (
-                <span className={tu ? 'text-destructive-strong' : 'text-success-strong'}>{tu ? 'no one could take them' : 'none'}</span>
+                <span className={tu ? 'text-danger-text' : 'text-success-text'}>{tu ? 'no one could take them' : 'none'}</span>
               ),
               count: tu,
             },
@@ -152,7 +152,7 @@ export function ByDepartment({
                 v: (
                   <>
                     {x.avail}
-                    <span className="text-muted-foreground"> / {x.staff.length}</span>
+                    <span className="text-foreground"> / {x.staff.length}</span>
                   </>
                 ),
                 s: 'available',
@@ -166,7 +166,7 @@ export function ByDepartment({
                     <div className="tf-cell-sub">{x.pct}% complete</div>
                   </>
                 ) : (
-                  <span className="text-muted-foreground text-13">not auto-assigned</span>
+                  <span className="text-foreground text-13">not auto-assigned</span>
                 ),
                 sort: x.tot ? x.pct : undefined,
               },
@@ -235,7 +235,7 @@ export function ByDepartment({
           value={openIn(r.d)}
           tone={openIn(r.d) ? 'bad' : undefined}
           detail={
-            <span className={openIn(r.d) ? 'text-destructive-strong' : 'text-success-strong'}>
+            <span className={openIn(r.d) ? 'text-danger-text' : 'text-success-text'}>
               {openIn(r.d) ? 'became exceptions' : 'none'}
             </span>
           }
@@ -281,7 +281,7 @@ export function ByDepartment({
                       />
                       <div>{s.n}</div>
                     </Inline>
-                    {s.avail !== 'ok' ? <div className="tf-cell-sub text-destructive-strong">{labelOf(AVAIL, s.avail)[0]}</div> : null}
+                    {s.avail !== 'ok' ? <div className="tf-cell-sub text-danger-text">{labelOf(AVAIL, s.avail)[0]}</div> : null}
                   </>
                 ),
                 sort: s.n,
@@ -290,7 +290,7 @@ export function ByDepartment({
                 raw: tt ? (
                   <Split pct={pct} />
                 ) : (
-                  <span className="text-muted-foreground text-13">{s.avail === 'ok' ? 'nothing assigned today' : 'unavailable'}</span>
+                  <span className="text-foreground text-13">{s.avail === 'ok' ? 'nothing assigned today' : 'unavailable'}</span>
                 ),
                 sort: tt ? pct : undefined,
               },
@@ -300,7 +300,7 @@ export function ByDepartment({
                 v: (
                   <>
                     {loadOf(loads, s.id)}
-                    <span className="text-muted-foreground"> / {s.cap}</span>
+                    <span className="text-foreground"> / {s.cap}</span>
                   </>
                 ),
                 mono: true,

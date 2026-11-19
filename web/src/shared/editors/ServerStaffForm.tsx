@@ -96,7 +96,7 @@ export function ServerStaffForm({ id, onCancel, onDone }: { id?: string | undefi
           <Field
             key={d.id}
             layout="wrap"
-            style={{ display: 'flex', alignItems: 'center', gap: 9, fontSize: 'var(--text-sm)', padding: '8px 11px', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', background: 'var(--muted)' }}
+            style={{ display: 'flex', alignItems: 'center', gap: 9, fontSize: 'var(--text-sm)', padding: '8px 11px', border: '1px solid var(--border)', borderRadius: 'var(--radius-ctl)', background: 'var(--surface2)' }}
             label={<> {stageName(d.name)}</>}
           >
             <Checkbox

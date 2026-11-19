@@ -43,7 +43,7 @@ export function ReasonForm({
   const [on, setOn] = useState<WaitingOn | ''>(ask.waitingOn ?? '')
   const shown = ask.optional ? `${label}, optional` : label
   return (
-    <div className="grid gap-3 rounded-lg border border-border p-4">
+    <div className="grid gap-3 rounded-ctl border border-border p-4">
       <Textarea label={shown} rows={2} autoFocus placeholder={shown} value={reason} onChange={(e) => setReason(e.target.value)} />
       {ask.waitingOn !== undefined ? (
         <div className="grid gap-1.5">

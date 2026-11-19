@@ -70,7 +70,7 @@ export function LevelPeople({
             held.map((x) => (
               <span
                 key={x.id}
-                className="inline-flex items-center gap-2 border border-border rounded-full py-1 pl-1 pr-1.5 bg-muted"
+                className="inline-flex items-center gap-2 border border-border rounded-full py-1 pl-1 pr-1.5 bg-surface2"
               >
                 <Avatar
                   small

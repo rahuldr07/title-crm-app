@@ -18,7 +18,7 @@ import { useStaffBook } from '@/domain/people/staffBook'
 
 function Mark({ on, yes, no }: { on?: boolean; yes?: string; no?: string }) {
   return (
-    <span className={`inline-block w-4 text-center ${on ? 'text-success-strong' : ''}`}>
+    <span className={`inline-block w-4 text-center ${on ? 'text-success-text' : ''}`}>
       <span aria-hidden="true">{on ? '✓' : '·'}</span>
       {yes && no ? <span className="sr-only">{on ? yes : no}</span> : null}
     </span>
@@ -173,7 +173,7 @@ export function PersonAccessTab({
             right={change('Change')}
           />
           <ListItem
-            icon={<span className={dis ? 'text-destructive-strong' : 'text-success-strong'}>{dis ? '⚑' : '✓'}</span>}
+            icon={<span className={dis ? 'text-danger-text' : 'text-success-text'}>{dis ? '⚑' : '✓'}</span>}
             title={dis ? 'Disabled' : 'Active'}
             detail={
               dis

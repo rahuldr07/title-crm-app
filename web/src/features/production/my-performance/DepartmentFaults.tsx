@@ -17,7 +17,7 @@ export function DepartmentFaults({ dept, top }: { dept: string; top: [reason: st
           top.map(([reason, n]) => (
             <ListItem
               key={reason}
-              icon={<span className={cx(n > 2 ? 'text-warning-strong' : '', 'text-base')}>{n > 2 ? '⚑' : '○'}</span>}
+              icon={<span className={cx(n > 2 ? 'text-warning-text' : '', 'text-base')}>{n > 2 ? '⚑' : '○'}</span>}
               title={<span className="text-sm">{reason}</span>}
               detail={`${n} across the department${QC_FIX[reason] ? ` — ${QC_FIX[reason]}` : ''}`}
               right={<span className="font-mono tabular-nums">{n}</span>}

@@ -51,19 +51,19 @@ function TurnaroundGroup({
                 <b>{g.k}</b>
               </td>
               <td className="tf-cell-num">{g.delivered}</td>
-              <td className={`tf-cell-num ${g.pct >= 95 ? 'text-success-strong' : g.pct >= 85 ? 'text-warning-strong' : 'text-destructive-strong'}`}>{g.pct}%</td>
-              <td className={`tf-cell-num ${g.late ? 'text-warning-strong' : 'text-muted-foreground'}`}>{g.late || '—'}</td>
+              <td className={`tf-cell-num ${g.pct >= 95 ? 'text-success-text' : g.pct >= 85 ? 'text-warning-text' : 'text-danger-text'}`}>{g.pct}%</td>
+              <td className={`tf-cell-num ${g.late ? 'text-warning-text' : 'text-foreground'}`}>{g.late || '—'}</td>
               <td className="tf-cell-num">{hh(g.med)}</td>
-              <td className="tf-cell-num text-muted-foreground">{g.promise}h</td>
+              <td className="tf-cell-num text-foreground">{g.promise}h</td>
             </tr>
           ))}
           <tr>
-            <td className="font-bold">All</td>
-            <td className="tf-cell-num font-bold bg-muted">{d.length}</td>
-            <td className="tf-cell-num font-bold bg-muted">{pct}%</td>
-            <td className="tf-cell-num font-bold bg-muted">{late}</td>
-            <td className="tf-cell-num font-bold bg-muted">{hh(med)}</td>
-            <td className="tf-cell-num font-bold bg-muted">—</td>
+            <td className="font-semibold">All</td>
+            <td className="tf-cell-num font-semibold bg-surface2">{d.length}</td>
+            <td className="tf-cell-num font-semibold bg-surface2">{pct}%</td>
+            <td className="tf-cell-num font-semibold bg-surface2">{late}</td>
+            <td className="tf-cell-num font-semibold bg-surface2">{hh(med)}</td>
+            <td className="tf-cell-num font-semibold bg-surface2">—</td>
           </tr>
         </tbody>
       </MatrixTable>
@@ -127,7 +127,7 @@ export function TurnaroundOverview({
             right={
               <>
                 <span className="block">{hh(x.med)} / {hh(x.budget)} budget</span>
-                <span className={`block text-xs ${x.overPct > 25 ? 'text-warning-strong' : 'text-muted-foreground'}`}>{x.overPct}% of orders over</span>
+                <span className={`block text-xs ${x.overPct > 25 ? 'text-warning-text' : 'text-foreground'}`}>{x.overPct}% of orders over</span>
               </>
             }
           />
@@ -177,10 +177,10 @@ export function TurnaroundOverview({
                     {top ? (
                       <>
                         <b>{stageName(top.st)}</b> took {hh(top.h)} against {hh(top.c)}
-                        {bad.length > 1 ? <span className="text-muted-foreground"> +{bad.length - 1} more over</span> : null}
+                        {bad.length > 1 ? <span className="text-foreground"> +{bad.length - 1} more over</span> : null}
                       </>
                     ) : (
-                      <span className="text-muted-foreground">no single stage — a doc request held it</span>
+                      <span className="text-foreground">no single stage — a doc request held it</span>
                     )}
                   </div>
                 ),

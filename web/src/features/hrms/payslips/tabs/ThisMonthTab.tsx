@@ -58,12 +58,12 @@ export function ThisMonthTab({
             <ListItem
               title="Less deductions"
               detail="PF, PT, ESI and tax"
-              right={<span className="font-mono tabular-nums text-destructive-strong">−{inr(totals.ded)}</span>}
+              right={<span className="font-mono tabular-nums text-danger-text">−{inr(totals.ded)}</span>}
             />
           </List>
           <Inline align={false} justify="space-between" className="pt-3 pb-0 px-0.5 text-base border-t border-t-border mt-2.5">
             <b>Credited to {totals.list.length} accounts</b>
-            <b className="font-mono tabular-nums text-success-strong">{inr(totals.net)}</b>
+            <b className="font-mono tabular-nums text-success-text">{inr(totals.net)}</b>
           </Inline>
           <Note margin="14px 0 0">
             Figures the register was approved on; not recomputed on opening.

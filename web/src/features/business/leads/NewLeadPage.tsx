@@ -45,7 +45,7 @@ const Side = ({ children }: { children: string }) => <h2 className="mb-2 text-sm
 function Check({ ok, warn, children }: { ok: boolean; warn?: boolean; children: string }) {
   return (
     <Inline align={false} gap={8}>
-      <span className={warn ? 'text-warning-strong' : ok ? 'text-success-strong' : 'text-muted-foreground'}>{warn ? '!' : ok ? '✓' : '○'}</span>
+      <span className={warn ? 'text-warning-text' : ok ? 'text-success-text' : 'text-foreground'}>{warn ? '!' : ok ? '✓' : '○'}</span>
       <span>{children}</span>
     </Inline>
   )
@@ -78,7 +78,7 @@ function FirstNote() {
         {...register('note')}
       />
       {noteError ? (
-        <div id="nl-note-error" className="mt-1 text-13 text-destructive-strong">
+        <div id="nl-note-error" className="mt-1 text-13 text-danger-text">
           {noteError}
         </div>
       ) : null}
@@ -244,13 +244,13 @@ function NewLead() {
                 fontSize: 'var(--text-13)',
                 padding: '10px 12px',
                 border: '1px solid var(--border)',
-                borderRadius: 'var(--radius-md)',
-                background: f.flag ? 'var(--alert-surface)' : 'var(--muted)',
+                borderRadius: 'var(--radius-ctl)',
+                background: f.flag ? 'var(--warning-soft)' : 'var(--surface2)',
               }}
               label={
                 <span>
                   <b>Flag it now</b>
-                  <div className="text-13 text-muted-foreground">
+                  <div className="text-13 text-foreground">
                     Otherwise amber after {STALE_WARN} days with no note, red after {STALE_BAD}.
                   </div>
                 </span>

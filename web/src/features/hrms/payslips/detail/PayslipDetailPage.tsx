@@ -172,7 +172,7 @@ function SeedPayslipDetail() {
         {run.published ? null : <DraftMark state={runStateOf(run.state)[0].toLowerCase()} />}
         <Inline align="flex-start" justify="space-between" gap={20} wrap className="pb-4" style={{ borderBottom: '2px solid var(--foreground)' }}>
           <div>
-            <div className="text-lg font-bold">{tenant.name}</div>
+            <div className="text-lg font-semibold">{tenant.name}</div>
             <div className="tf-muted text-13">
               {run.published ? '' : 'DRAFT · '}Payslip for {month}
               {run.at ? ` · approved ${fmtUsDate(run.at)}` : ''}
@@ -180,7 +180,7 @@ function SeedPayslipDetail() {
           </div>
           <div className="text-right">
             <div className="tf-muted text-13">Net pay</div>
-            <div className="font-mono tabular-nums whitespace-nowrap text-title font-bold">{inr2(s.net)}</div>
+            <div className="font-mono tabular-nums whitespace-nowrap text-title font-semibold">{inr2(s.net)}</div>
           </div>
         </Inline>
 
@@ -197,7 +197,7 @@ function SeedPayslipDetail() {
               <Row key={label} label={label} value={v} />
             ))}
             {s.unpaid ? (
-              <p className="py-2 text-13 text-warning-strong">
+              <p className="py-2 text-13 text-warning-text">
                 Basic and both allowances are paid for {s.a.working - s.unpaid} of {s.a.working} working days. {s.unpaid} unpaid day
                 {s.unpaid === 1 ? '' : 's'} at {inr(s.perDay)} a day comes to {inr2(s.lopAmt)} less than the full month of {inr2(s.st.gross)}.
               </p>

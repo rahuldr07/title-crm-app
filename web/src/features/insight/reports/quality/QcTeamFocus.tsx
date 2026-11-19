@@ -100,11 +100,11 @@ export function QcTeamFocus({
                     raw: (
                       <div className="text-13">
                         {rated.length === 2 ? (
-                          <span className="text-success-strong">both checks rated</span>
+                          <span className="text-success-text">both checks rated</span>
                         ) : rated.length === 1 && rated[0] ? (
-                          <span className="text-warning-strong">1 of 2 — {stageName(rated[0].stage)} only</span>
+                          <span className="text-warning-text">1 of 2 — {stageName(rated[0].stage)} only</span>
                         ) : (
-                          <span className="text-destructive-strong">neither check rated</span>
+                          <span className="text-danger-text">neither check rated</span>
                         )}
                       </div>
                     ),
@@ -231,7 +231,7 @@ export function QcTeamFocus({
               <BarGrid key={p.n} cols="170px 1fr 70px" gap={12} padding="5px 0">
                 <span>{p.n}</span>
                 <span
-                  className="relative h-3.5 rounded-sm"
+                  className="relative h-3.5 rounded-xs"
                   style={{ background: 'var(--border)' }}
                 >
                   <span
@@ -271,11 +271,11 @@ export function QcTeamFocus({
             {reasons.map(([why, n]) => (
               <ListItem
                 key={why}
-                icon={<span className={cx(n > 1 ? 'text-warning-strong' : 'text-muted-foreground', 'text-base')}>{n > 1 ? '⚑' : '·'}</span>}
+                icon={<span className={cx(n > 1 ? 'text-warning-text' : 'text-foreground', 'text-base')}>{n > 1 ? '⚑' : '·'}</span>}
                 title={why}
                 detail={
                   n > 1 ? (
-                    <span className="text-warning-strong">
+                    <span className="text-warning-text">
                       seen {n} times across the team — worth fixing in the process, not with one person
                     </span>
                   ) : undefined

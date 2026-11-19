@@ -61,7 +61,7 @@ function Plot({ days, summary }: { days: LateDay[]; summary: string }) {
                 aria-label={dayTip(d)}
                 tabIndex={i === active ? 0 : -1}
                 onFocus={() => setActive(i)}
-                className="flex h-full flex-col justify-end rounded-xs outline-none hover:bg-muted focus-visible:bg-muted focus-visible:outline-2 focus-visible:outline-primary"
+                className="flex h-full flex-col justify-end rounded-xs outline-none hover:bg-surface2 focus-visible:bg-surface2 focus-visible:outline-2 focus-visible:outline-primary"
               >
                 {counts && d.late ? (
                   <span className="mb-0.5 text-center font-mono text-xs tabular-nums max-sm:hidden" aria-hidden="true">

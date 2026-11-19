@@ -212,7 +212,7 @@ function LinkMonitor() {
                   },
                   {
                     v: (
-                      <span className={days !== null && days > 7 ? 'text-destructive-strong' : 'text-warning-strong'}>
+                      <span className={days !== null && days > 7 ? 'text-danger-text' : 'text-warning-text'}>
                         {days !== null ? `${days} days` : '—'}
                       </span>
                     ),

@@ -58,14 +58,14 @@ export function DashboardBoard({
       },
       ownerOf(o)
         ? { v: whoName(ownerOf(o)), sort: whoName(ownerOf(o)) }
-        : { raw: <span className="text-muted-foreground">Nobody yet</span>, sort: '~' },
+        : { raw: <span className="text-foreground">Nobody yet</span>, sort: '~' },
       { raw: <Status code={o.stt} />, sort: st(o.stt) },
       { raw: <Due bare at={o.due} sent={sent} standing={standingOf(o)} zone="ET" />, sort: +o.due },
       {
         raw: (
           <>
             <div className="text-13">{age}</div>
-            {o.flag ? <div className="text-13 text-destructive-strong">{o.flag}</div> : null}
+            {o.flag ? <div className="text-13 text-danger-text">{o.flag}</div> : null}
           </>
         ),
         sort: age,

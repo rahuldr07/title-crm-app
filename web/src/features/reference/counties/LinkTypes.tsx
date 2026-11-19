@@ -65,7 +65,7 @@ export function LinkTypes({
                   {t.note}
                   <br />
                   {u.held} of {counties.length} counties have one
-                  {u.bad ? <> · <span className="text-destructive-strong">{u.bad} not working</span></> : null}
+                  {u.bad ? <> · <span className="text-danger-text">{u.bad} not working</span></> : null}
                   {u.missing ? ` · ${u.missing} missing` : ''}
                 </>
               }

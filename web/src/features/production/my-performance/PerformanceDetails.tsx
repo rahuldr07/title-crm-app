@@ -13,7 +13,7 @@ export function HabitsDetail({ habits }: { habits: [reason: string, count: numbe
           {habits.map(([reason, n]) => (
             <ListItem
               key={reason}
-              icon={<span className="text-destructive-strong">⚑</span>}
+              icon={<span className="text-danger-text">⚑</span>}
               title={reason}
               detail="the same thing raised on separate pieces of work"
               right={<span className="font-mono tabular-nums">{n} times</span>}
@@ -43,7 +43,7 @@ export function ChecksDetail({ list }: { list: QcEntry[] }) {
           {list.map((x, i) => (
             <ListItem
               key={`${x.order}-${i}`}
-              icon={<span className={x.score < 5 ? 'text-destructive-strong' : 'text-success-strong'}>{x.score < 5 ? '⚑' : '✓'}</span>}
+              icon={<span className={x.score < 5 ? 'text-danger-text' : 'text-success-text'}>{x.score < 5 ? '⚑' : '✓'}</span>}
               title={x.order}
               detail={`${fmtDate(x.d)} · checked by ${x.byName}${x.note ? ` — ${x.note}` : ''}`}
               right={<span className="font-mono tabular-nums">{x.score} {scoreWord(x.score, scale)}</span>}

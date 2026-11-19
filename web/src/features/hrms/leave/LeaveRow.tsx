@@ -30,7 +30,7 @@ function Notes({ l, stageName }: { l: Leave; stageName: (k: string) => string })
     <>
       {l.clash ? (
         <>
-          <div className="tf-cell-sub text-destructive-strong">
+          <div className="tf-cell-sub text-danger-text">
             {stageName(l.clash.dep)} down to {l.clash.left} of {l.clash.team}
             {l.clash.who.length ? ` · with ${l.clash.who.join(', ')}` : ''}
           </div>
@@ -38,11 +38,11 @@ function Notes({ l, stageName }: { l: Leave; stageName: (k: string) => string })
         </>
       ) : null}
       {l.shortNotice !== null && l.shortNotice !== undefined ? (
-        <div className="tf-cell-sub text-warning-strong">
+        <div className="tf-cell-sub text-warning-text">
           {noticeText(l.shortNotice)}
         </div>
       ) : null}
-      {l.overBalance ? <div className="tf-cell-sub text-warning-strong">{r2(l.overBalance)} beyond balance, unpaid</div> : null}
+      {l.overBalance ? <div className="tf-cell-sub text-warning-text">{r2(l.overBalance)} beyond balance, unpaid</div> : null}
       {reach ? <div className="tf-cell-sub">{reach}.</div> : null}
     </>
   )

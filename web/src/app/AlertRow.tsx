@@ -7,7 +7,7 @@ export function AlertRow({ a, open, when }: { a: InboxItem; open: () => void; wh
   return (
     <ListItem
       icon={
-        <span className={cx(a.sev === 'bad' ? 'text-destructive-strong' : 'text-warning-strong', 'flex [&>svg]:size-4.5')}>
+        <span className={cx(a.sev === 'bad' ? 'text-danger-text' : 'text-warning-text', 'flex [&>svg]:size-4.5')}>
           <Icon name={a.sev === 'bad' ? 'flag' : 'clock'} />
         </span>
       }

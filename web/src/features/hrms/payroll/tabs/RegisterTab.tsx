@@ -56,7 +56,7 @@ export function RegisterTab({ totals, openPayslip }: { totals: PayTotals; openPa
                 sort: x.p.n,
               },
               { v: stageName(x.p.dep[0] ?? '—'), tone: 'gr', small: true },
-              num(x.lopDays, x.lopDays ? String(x.lopDays) : '—', null, x.lopDays ? 'text-warning-strong' : undefined),
+              num(x.lopDays, x.lopDays ? String(x.lopDays) : '—', null, x.lopDays ? 'text-warning-text' : undefined),
               num(x.gross, inr(x.gross), x.lopAmt ? `−${inr(x.lopAmt)}` : null),
               num(x.epf, inr(x.epf)),
               num(x.pt, inr(x.pt)),

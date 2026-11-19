@@ -51,7 +51,7 @@ function DraftCard({ d, refuse }: { d: WireDraft; refuse: (refused: string | nul
   const product = products.find((p) => p.id === d.product_id)
   const county = counties.find((c) => c.id === d.county_id)
   const open = d.status === 'ready' || d.status === 'needs_review'
-  const blank = <span className="text-warning-strong">Not found in the email</span>
+  const blank = <span className="text-warning-text">Not found in the email</span>
   const read = (key: string, value: string | null | undefined) =>
     value ? (
       <span>

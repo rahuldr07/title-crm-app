@@ -48,7 +48,7 @@ function DurationField({ id, label, value, suffix, hint, onChange }: { id: strin
   }
   const bad = parseDuration(text) === null
   return (
-    <Field label={label} id={id} hint={bad ? <span className="text-warning-strong">Type hours and minutes, like 9:00, or hours, like 7.5.</span> : hint}>
+    <Field label={label} id={id} hint={bad ? <span className="text-warning-text">Type hours and minutes, like 9:00, or hours, like 7.5.</span> : hint}>
       <Inline gap={8}>
         <Input
           field
@@ -81,14 +81,14 @@ function Group({ title, aside, children }: { title: string; aside: ReactNode; ch
           <Label>{title}</Label>
           {children}
         </div>
-        <aside className="grid gap-1 rounded-lg bg-muted p-4">{aside}</aside>
+        <aside className="grid gap-1 rounded-ctl bg-surface2 p-4">{aside}</aside>
       </div>
     </Card>
   )
 }
 
 const Outcome = ({ label, value, warn }: { label: string; value: number; warn?: boolean }) => (
-  <DetailRow label={label} value={<b className={`font-mono tabular-nums ${warn ? 'text-warning-strong' : ''}`}>{value}</b>} />
+  <DetailRow label={label} value={<b className={`font-mono tabular-nums ${warn ? 'text-warning-text' : ''}`}>{value}</b>} />
 )
 
 export function RulesTab() {
@@ -194,7 +194,7 @@ function RuleEditor() {
         />
         <Field
           layout="wrap"
-          className="flex items-start gap-2.5 rounded-md border border-border p-3"
+          className="flex items-start gap-2.5 rounded-ctl border border-border p-3"
           label={
             <span>
               <b>Overtime must be approved before it is paid</b>
@@ -202,7 +202,7 @@ function RuleEditor() {
                 {time.otNeedsApproval ? (
                   'Paid only once approved.'
                 ) : (
-                  <span className="text-warning-strong">Off: every claim is paid as submitted.</span>
+                  <span className="text-warning-text">Off: every claim is paid as submitted.</span>
                 )}
               </span>
             </span>

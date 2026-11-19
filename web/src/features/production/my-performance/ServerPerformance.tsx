@@ -44,11 +44,11 @@ export function ServerPerformance() {
         figures={
           ready ? (
             <Kpis strip>
-              <Kpi title="Your score" value={mine.isPending ? '…' : <span className="text-success-strong">{scoreText(figures?.score ?? null, scale)}</span>} detail="out of 5, the average of every rating in range" />
+              <Kpi title="Your score" value={mine.isPending ? '…' : <span className="text-success-text">{scoreText(figures?.score ?? null, scale)}</span>} detail="out of 5, the average of every rating in range" />
               <Kpi title="Work checked" value={mine.isPending ? '…' : (figures?.count ?? 0)} detail="pieces of your work a colleague reviewed" />
               <Kpi
                 title="Defects"
-                value={mine.isPending ? '…' : <span className={figures?.defects ? 'text-warning-strong' : 'text-success-strong'}>{figures?.defects ?? 0}</span>}
+                value={mine.isPending ? '…' : <span className={figures?.defects ? 'text-warning-text' : 'text-success-text'}>{figures?.defects ?? 0}</span>}
                 tone={figures?.defects ? 'warn' : undefined}
                 detail={figures?.count ? `${rateText(figures.defectRate)} of the checks` : 'nothing checked yet'}
               />
@@ -75,9 +75,9 @@ export function ServerPerformance() {
       ) : (
         <>
           <Card top={16}>
-            <CardHead title="Your latest checks" actions={<span className="text-muted-foreground text-13">{entries.length} shown</span>} />
+            <CardHead title="Your latest checks" actions={<span className="text-foreground text-13">{entries.length} shown</span>} />
             {mine.isPending ? (
-              <div className="p-4 text-muted-foreground">Loading the ratings.</div>
+              <div className="p-4 text-foreground">Loading the ratings.</div>
             ) : mine.data?.unread.includes('entries') ? (
               <Banner tone="danger" margin="12px">
                 The list of checks could not be read from the server.

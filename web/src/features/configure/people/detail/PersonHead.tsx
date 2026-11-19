@@ -51,7 +51,7 @@ export function PersonHead({
               ) : offFloor(person) ? (
                 'Not on the production floor'
               ) : (
-                <span className="text-warning-strong">in no department, so nothing can be assigned to {isMe ? 'you' : 'them'}</span>
+                <span className="text-warning-text">in no department, so nothing can be assigned to {isMe ? 'you' : 'them'}</span>
               )}
             </div>
           </div>

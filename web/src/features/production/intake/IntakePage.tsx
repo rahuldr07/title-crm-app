@@ -49,8 +49,8 @@ function MailCard({ m, kept, made, onHandle }: { m: MailItem; kept: boolean; mad
 
       {m.dupe ? (
         <div
-          className="py-3 px-5 bg-tone-danger-soft text-13 text-destructive-strong font-medium"
-          style={{ borderBottom: '1px solid color-mix(in srgb, var(--destructive-strong) 22%, transparent)' }}
+          className="py-3 px-5 bg-danger-soft text-13 text-danger-text font-medium"
+          style={{ borderBottom: '1px solid color-mix(in srgb, var(--danger-text) 22%, transparent)' }}
         >
           ⚠ {m.dupe}
         </div>

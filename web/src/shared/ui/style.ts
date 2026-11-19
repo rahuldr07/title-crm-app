@@ -36,4 +36,4 @@ export const textStyle = (size: TextSize, s: Space = {}): CSSProperties => ({ fo
 
 export type Tone = 'ok' | 'warn' | 'bad' | 'gr'
 
-export const toneText: Record<Tone, string | undefined> = { ok: 'text-success-strong', warn: 'text-warning-strong', bad: 'text-destructive-strong', gr: undefined }
+export const toneText: Record<Tone, string | undefined> = { ok: 'text-success-text', warn: 'text-warning-text', bad: 'text-danger-text', gr: undefined }

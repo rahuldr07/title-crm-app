@@ -298,7 +298,7 @@ export function ClockRuns() {
             </fieldset>
             {paused === 0 && !pauseUnreadable ? (
               <Note top={12}>
-                <b className="text-warning-strong">Nothing is paused, so waiting on the client counts against you.</b>
+                <b className="text-warning-text">Nothing is paused, so waiting on the client counts against you.</b>
               </Note>
             ) : null}
           </CardBody>

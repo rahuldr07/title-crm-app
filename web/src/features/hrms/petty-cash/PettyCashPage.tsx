@@ -103,21 +103,21 @@ function PettyCash() {
         <>
           <List>
             <ListItem
-              icon={<span className="text-success-strong text-base">✓</span>}
+              icon={<span className="text-success-text text-base">✓</span>}
               title="Put in"
               detail={`${entries.filter((e) => e.kind === 'credit').length} top-ups including the opening float`}
               right={
-                <span className="font-mono tabular-nums text-success-strong">
+                <span className="font-mono tabular-nums text-success-text">
                   {inr(total(entries.filter((e) => e.kind === 'credit')))}
                 </span>
               }
             />
             <ListItem
-              icon={<span className="text-destructive-strong text-base">⚑</span>}
+              icon={<span className="text-danger-text text-base">⚑</span>}
               title="Paid out"
               detail={`${entries.filter((e) => e.kind === 'debit').length} payments`}
               right={
-                <span className="font-mono tabular-nums text-destructive-strong">
+                <span className="font-mono tabular-nums text-danger-text">
                   −{inr(total(entries.filter((e) => e.kind === 'debit')))}
                 </span>
               }
@@ -168,7 +168,7 @@ function PettyCash() {
                   return (
                     <ListItem
                       key={e.id}
-                      icon={<span className={`${bad ? 'text-destructive-strong' : 'text-success-strong'} text-base`}>{bad ? '⚑' : '✓'}</span>}
+                      icon={<span className={`${bad ? 'text-danger-text' : 'text-success-text'} text-base`}>{bad ? '⚑' : '✓'}</span>}
                       title={e.what}
                       detail={`${fmtDate(e.d)} · ${e.by}${
                         e.receipt ? ` · voucher ${e.ref}` : ' · no voucher'
@@ -201,10 +201,10 @@ function PettyCash() {
               {noReceipt.map((e) => (
                 <ListItem
                   key={e.id}
-                  icon={<span className="text-destructive-strong text-base">⚑</span>}
+                  icon={<span className="text-danger-text text-base">⚑</span>}
                   title={e.what}
                   detail={`${fmtDate(e.d)} · ${e.by}`}
-                  right={<span className="font-mono tabular-nums text-destructive-strong">{inr(e.amt)}</span>}
+                  right={<span className="font-mono tabular-nums text-danger-text">{inr(e.amt)}</span>}
                 />
               ))}
             </List>

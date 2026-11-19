@@ -199,7 +199,7 @@ export function ServerLeadDetail() {
 
   if (q.error instanceof AppError && q.error.status === 404) return <NotFoundRecord what="lead" backTo="/leads" backLabel="Leads" />
   if (q.isError) return <Banner tone="danger" title="The lead could not be read from the server">Reload to try again.</Banner>
-  if (!lead) return <p className="text-muted-foreground">Loading the lead.</p>
+  if (!lead) return <p className="text-foreground">Loading the lead.</p>
 
   const [label, tone] = STATUS_LABEL[lead.status]
   const closed = isClosed(lead.status)
@@ -279,7 +279,7 @@ export function ServerLeadDetail() {
             <CardHead
               title="Activity"
               actions={
-                <span className="text-13 text-muted-foreground">
+                <span className="text-13 text-foreground">
                   {lead.activities.length} · last {idleText(lead.days_idle)}
                 </span>
               }
@@ -293,7 +293,7 @@ export function ServerLeadDetail() {
                 <Btn size="sm" {...blockedBy(refused, !text.trim() && 'Write a note first.')} busy={busy} onClick={() => void addNote()}>
                   Add
                 </Btn>
-                <span className="text-13 text-muted-foreground ml-auto">Adding resets the quiet clock</span>
+                <span className="text-13 text-foreground ml-auto">Adding resets the quiet clock</span>
               </Inline>
             </CardBody>
             <CardBody>
@@ -325,7 +325,7 @@ export function ServerLeadDetail() {
                     Edit
                   </Btn>
                 </Inline>
-                {c.role ? <div className="text-13 text-muted-foreground mt-1">{c.role}</div> : null}
+                {c.role ? <div className="text-13 text-foreground mt-1">{c.role}</div> : null}
                 <div className="mt-1 grid justify-items-start">
                   {c.email ? <ReachLink href={`mailto:${c.email}`} icon="mail">{c.email}</ReachLink> : null}
                   {c.phone ? <ReachLink href={telOf(c.phone)} icon="phone" mono>{c.phone}</ReachLink> : null}

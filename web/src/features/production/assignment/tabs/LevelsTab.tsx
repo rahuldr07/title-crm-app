@@ -92,7 +92,7 @@ export function LevelsTab() {
             {gaps.map((g, i) => (
               <ListItem
                 key={i}
-                icon={<span className="text-destructive-strong">⚑</span>}
+                icon={<span className="text-danger-text">⚑</span>}
                 title={`${stageName(g.stage)} · ${gapWhere(g)}`}
                 detail="nobody in this stage has it on their list"
                 right={<Chip kind="d">gap</Chip>}

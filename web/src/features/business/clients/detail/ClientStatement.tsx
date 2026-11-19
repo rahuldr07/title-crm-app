@@ -26,7 +26,7 @@ export function ClientStatement({ client: c }: { client: Client }) {
       <Inline gap={8} wrap className="mb-2.5 items-baseline justify-between">
         <Note size="body" margin={0}>
           As of {fmtDate(today)} ET · <b className="font-mono tabular-nums">{money(s.owed)}</b> owed
-          {s.overdue ? <>, <b className="font-mono tabular-nums text-destructive-strong">{money(s.overdue)}</b> past due</> : null}.
+          {s.overdue ? <>, <b className="font-mono tabular-nums text-danger-text">{money(s.overdue)}</b> past due</> : null}.
         </Note>
         {c.e.trim() ? (
           <MailButton href={mail} onClick={() => toast({ title: 'Statement opened in your mail app', rec: c.n })}>

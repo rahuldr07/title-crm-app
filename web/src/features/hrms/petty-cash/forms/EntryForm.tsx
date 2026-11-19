@@ -77,7 +77,7 @@ export function EntryForm({
         </Field>
       </Fields>
 
-      <div className="mt-1.5 rounded-md bg-muted px-3.5 py-3">
+      <div className="mt-1.5 rounded-ctl bg-surface2 px-3.5 py-3">
         <b className="font-mono tabular-nums">
           {inr(balance)} {kind === 'credit' ? '+' : '−'} {inr(amt)} = {inr(after)}
         </b>

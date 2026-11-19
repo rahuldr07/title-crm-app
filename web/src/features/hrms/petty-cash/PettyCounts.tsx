@@ -30,13 +30,13 @@ export function PettyCounts({
                 return (
                   <ListItem
                     key={x.id}
-                    icon={<span className={`${drift === 0 ? 'text-success-strong' : 'text-destructive-strong'} text-base`}>{drift === 0 ? '✓' : '⚑'}</span>}
+                    icon={<span className={`${drift === 0 ? 'text-success-text' : 'text-danger-text'} text-base`}>{drift === 0 ? '✓' : '⚑'}</span>}
                     title={`${fmtDate(x.d)} — counted ${inr(x.counted)}`}
                     detail={
                       <>
                         Ledger {inr(should)} · {x.by}
                         {drift === 0 ? (x.note && x.note !== 'Matched.' ? ` · ${x.note}` : '') : (
-                          <span className="block text-destructive-strong">
+                          <span className="block text-danger-text">
                             {drift > 0 ? 'Over' : 'Short'} by {inr(Math.abs(drift))} — {x.note}
                           </span>
                         )}

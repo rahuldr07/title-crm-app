@@ -127,12 +127,12 @@ export function DepartmentsTab({ onOpenStaff }: { onOpenStaff: () => void }) {
                 { raw: <div className="text-13">{d.desc || '—'}</div> },
                 d.auto ? { v: `Step ${auto.indexOf(d) + 1}`, chip: 'b' as const } : { v: 'On demand', chip: 'n' as const },
                 {
-                  v: <span className={h.n === 0 ? 'text-destructive-strong' : h.n === 1 ? 'text-warning-strong' : undefined}>{h.n}</span>,
+                  v: <span className={h.n === 0 ? 'text-danger-text' : h.n === 1 ? 'text-warning-text' : undefined}>{h.n}</span>,
                   mono: true,
                   s: h.n <= 1 ? (h.n ? 'single point' : 'nobody') : undefined,
                   bad: !h.n,
                 },
-                { v: <span className={h.avail === 0 ? 'text-destructive-strong' : undefined}>{h.avail}</span>, mono: true },
+                { v: <span className={h.avail === 0 ? 'text-danger-text' : undefined}>{h.avail}</span>, mono: true },
                 { v: h.load || '—', mono: true },
                 {
                   raw: (

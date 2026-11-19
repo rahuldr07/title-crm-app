@@ -70,7 +70,7 @@ export function YourQualityCard({
                 .map((x, i) => (
                   <ListItem
                     key={`${x.order}-${i}`}
-                    icon={<span className="text-warning-strong text-base">⚑</span>}
+                    icon={<span className="text-warning-text text-base">⚑</span>}
                     title={<span className="text-13">{x.note}</span>}
                     detail={`${`${x.score} ${scoreWord(x.score, scale)}`.trim()} · ${x.order} · ${fmtDate(x.d)}`}
                   />

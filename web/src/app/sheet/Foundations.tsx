@@ -5,39 +5,33 @@ import { Col, Row, Section } from './Frame'
 
 const BRAND = [
   ['Primary', '--primary'],
-  ['Secondary', '--secondary'],
-  ['Brand fill', '--tone-brand-fill'],
-  ['Sidebar', '--sidebar'],
-  ['Hero', '--hero'],
+  ['Accent', '--accent-soft'],
   ['Page', '--background'],
   ['Card', '--card'],
-  ['Muted', '--muted'],
-  ['Field edge', '--input'],
+  ['Surface', '--surface2'],
+  ['Field edge', '--control'],
   ['Focus', '--ring'],
 ] as const
 
 const MEANING = [
-  ['Success', '--success'],
-  ['Warning', '--warning'],
-  ['Danger', '--destructive'],
-  ['Info', '--info'],
+  ['Success', '--success-text'],
+  ['Warning', '--warning-text'],
+  ['Danger', '--danger-text'],
+  ['Info', '--info-text'],
 ] as const
 
 const SHAPES = [
-  ['--radius-xs', '4 check'],
-  ['--radius-md', '9.6 tab'],
-  ['--radius-lg', '12 control'],
-  ['--radius-xl', '16.8 card'],
-  ['--radius-2xl', '21.6 dialog'],
+  ['--radius-xs', '6 check'],
+  ['--radius-ctl', '12 control'],
+  ['--radius-card', '18 card'],
+  ['--radius-sheet', '24 sheet'],
+  ['--radius-dialog', '28 dialog'],
   ['--radius-full', 'full chip'],
 ] as const
 
 const DEPTH = [
-  ['--hairline', 'Hairline', 'Cards at rest'],
-  ['--shadow-xs', 'xs', 'Controls, tables'],
-  ['--shadow-md', 'md', 'Hovered tile'],
-  ['--shadow-lg', 'lg', 'Menu, popover'],
-  ['--shadow-xl', 'xl', 'Dialog, toast'],
+  ['--shadow-float', 'Float', 'Menu, popover'],
+  ['--shadow-modal', 'Modal', 'Dialog, toast'],
 ] as const
 
 const Swatches = ({ items }: { items: readonly (readonly [string, string])[] }) => (
@@ -75,11 +69,11 @@ export function TypeScale() {
   return (
     <Section id="type" n="02" title="Type" intro="Manrope for everything you read, IBM Plex Mono for anything you compare: money, counts, order numbers, dates and times.">
       <div>
-        {row('32 · display', <span style={{ font: 'var(--weight-extrabold) var(--text-title)/1.1 var(--font-heading)', letterSpacing: 'var(--tracking-display)' }}>Sign-in headline</span>)}
-        {row('32 · metric', <span className="gal-mono" style={{ font: 'var(--weight-extrabold) var(--text-title)/1.1 var(--font-heading)' }}>90.1%</span>)}
-        {row('24 · page title', <span style={{ font: 'var(--weight-extrabold) var(--text-page)/1.2 var(--font-heading)' }}>Orders</span>)}
-        {row('18 · section', <span style={{ font: 'var(--weight-bold) var(--text-lg)/1.3 var(--font-heading)' }}>Past due, needs attention first</span>)}
-        {row('16 · card title', <span style={{ font: 'var(--weight-semibold) var(--text-base)/1.3 var(--font-heading)' }}>Stage checkpoints</span>)}
+        {row('32 · display', <span style={{ font: 'var(--weight-semibold) var(--text-title)/1.1 var(--font-sans)', letterSpacing: 'var(--tracking-display)' }}>Sign-in headline</span>)}
+        {row('32 · metric', <span className="gal-mono" style={{ font: 'var(--weight-semibold) var(--text-title)/1.1 var(--font-sans)' }}>90.1%</span>)}
+        {row('24 · page title', <span style={{ font: 'var(--weight-semibold) var(--text-page)/1.2 var(--font-sans)' }}>Orders</span>)}
+        {row('18 · section', <span style={{ font: 'var(--weight-semibold) var(--text-lg)/1.3 var(--font-sans)' }}>Past due, needs attention first</span>)}
+        {row('16 · card title', <span style={{ font: 'var(--weight-semibold) var(--text-base)/1.3 var(--font-sans)' }}>Stage checkpoints</span>)}
         {row('14 · body', <span>The stages still to run need 10.8h of work and the deadline passed 6h ago.</span>)}
         {row('13 · secondary', <span className="gal-small">Received {order ? fmtDT(order.recv) : ''} {TZ} · {order?.cl} × {order?.pr}</span>)}
         {row('12 · label, chip', <span className="gal-label">Due (ET)</span>)}

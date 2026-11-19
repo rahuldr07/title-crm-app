@@ -41,7 +41,7 @@ export function FocusKpis({
                 {live ? (
                   <>
                     {' '}
-                    <span className={cx(on ? 'text-primary' : 'text-muted-foreground', 'text-xs whitespace-nowrap')}>
+                    <span className={cx(on ? 'text-primary' : 'text-foreground', 'text-xs whitespace-nowrap')}>
                       · {on ? 'showing these' : 'show these'}
                     </span>
                   </>

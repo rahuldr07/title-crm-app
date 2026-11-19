@@ -73,7 +73,7 @@ export function CandidatePanel({ id, times }: { id: string; times: number }) {
           ['Source', c.src],
           ['Applied', fmtDate(c.at)],
           c.note ? ['Note', c.note] : null,
-          times > 1 ? ['Check', <span key="d" className="text-warning-strong">{times} candidates under this name. Check it is not the same person twice.</span>] : null,
+          times > 1 ? ['Check', <span key="d" className="text-warning-text">{times} candidates under this name. Check it is not the same person twice.</span>] : null,
           c.out ? [c.out.k === 'rejected' ? 'Rejected' : 'Withdrew', `${c.out.why} · ${c.out.by}, ${fmtDate(c.out.at)} · left at ${c.stage}`] : null,
         ] satisfies ([ReactNode, ReactNode] | null)[]).filter((r) => r !== null)}
       />

@@ -157,7 +157,7 @@ export function ServerDashboard() {
                   key={x.department_id}
                   title={stageName(x.code)}
                   detail={loadText(x.open_orders, x.people)}
-                  right={<span className={`font-mono tabular-nums ${x.people === 0 && x.open_orders > 0 ? 'text-destructive-strong' : ''}`}>{x.open_orders}</span>}
+                  right={<span className={`font-mono tabular-nums ${x.people === 0 && x.open_orders > 0 ? 'text-danger-text' : ''}`}>{x.open_orders}</span>}
                 />
               ))}
             </List>

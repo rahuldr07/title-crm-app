@@ -18,7 +18,7 @@ export function FinishedToday({ finished, done }: { finished: DayLoad['items']; 
           {list.shown.map((i, idx) => (
             <ListItem
               key={`${i.o.id}-${i.stage}-${idx}`}
-              icon={<span className="text-success-strong">✓</span>}
+              icon={<span className="text-success-text">✓</span>}
               title={
                 <span className="text-13 font-normal">
                   <span className="font-semibold tabular-nums">{i.o.id}</span> · {stageName(i.stage)} · {i.o.cl} · {i.o.pr}

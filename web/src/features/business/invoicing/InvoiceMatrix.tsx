@@ -5,7 +5,7 @@ import { monthInRange, type DateRange } from '@/domain/invoices/invoices'
 import type { Client, Invoice } from '@/data/types'
 import { cellFor, figure, grandTotal, MEASURES, monthTotal, type Measure } from './invoiceView'
 
-const OWED = { amt: undefined, out: 'text-warning-strong', overdue: 'text-destructive-strong' } as const
+const OWED = { amt: undefined, out: 'text-warning-text', overdue: 'text-danger-text' } as const
 
 export function InvoiceMatrix({
   all,
@@ -50,7 +50,7 @@ export function InvoiceMatrix({
             <tr>
               <Th>Client · USD</Th>
               {months.map((m) => (
-                <Th key={m} num style={month === m ? { background: 'var(--tone-brand-soft)', color: 'var(--primary)' } : undefined}>
+                <Th key={m} num style={month === m ? { background: 'var(--accent-soft)', color: 'var(--primary)' } : undefined}>
                   <CellButton className="min-h-6" title={month === m ? `Show every month` : `Filter to ${m}`} onClick={() => setMonth(month === m ? 'all' : m)}>
                     {m} ▾
                   </CellButton>
@@ -63,7 +63,7 @@ export function InvoiceMatrix({
             {billed.map((c) => {
               const total = months.reduce((a, m) => a + cellFor(all, c.n, m, range, measure).amt, 0)
               return (
-                <tr key={c.n} style={client === c.n ? { background: 'var(--tone-brand-soft)' } : undefined}>
+                <tr key={c.n} style={client === c.n ? { background: 'var(--accent-soft)' } : undefined}>
                   <td className="align-baseline">
                     <CellButton className="min-h-6 font-semibold" onClick={() => setClient(client === c.n ? 'all' : c.n)}>
                       {c.n}
@@ -87,7 +87,7 @@ export function InvoiceMatrix({
                       </td>
                     )
                   })}
-                  <td className="text-right align-baseline font-mono font-bold tabular-nums">{figure(total)}</td>
+                  <td className="text-right align-baseline font-mono font-semibold tabular-nums">{figure(total)}</td>
                 </tr>
               )
             })}

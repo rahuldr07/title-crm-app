@@ -117,7 +117,7 @@ function Messages({ go }: { go: (route: string) => void }) {
             {items.map((n) => (
               <ListItem
                 key={n.id}
-                icon={kindIcon(n.kind, n.unread ? 'text-destructive-strong' : undefined)}
+                icon={kindIcon(n.kind, n.unread ? 'text-danger-text' : undefined)}
                 title={n.title}
                 detail={`${n.body.split('\n')[0] ?? ''} · ${n.when}${n.unread ? ' · unread' : ''}`}
                 right={n.go ? <span className="flex [&>svg]:size-4"><Icon name="right" /></span> : null}

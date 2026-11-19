@@ -51,17 +51,17 @@ function onTimeBody(ot: OnTime, stageName: (k: string) => string) {
         <ListItem
           title="Delivered inside the promise"
           detail="over the last thirty days"
-          right={<span className="font-mono tabular-nums text-success-strong">{ot.total - ot.late}</span>}
+          right={<span className="font-mono tabular-nums text-success-text">{ot.total - ot.late}</span>}
         />
         <ListItem
           title="Delivered late"
           detail="the client was owed an explanation for each"
-          right={<span className={`font-mono tabular-nums ${ot.late ? 'text-destructive-strong' : 'text-success-strong'}`}>{ot.late}</span>}
+          right={<span className={`font-mono tabular-nums ${ot.late ? 'text-danger-text' : 'text-success-text'}`}>{ot.late}</span>}
         />
         <ListItem
           title="Against a target of"
           detail={`${ONTIMETARGET}%`}
-          right={<span className={`font-mono tabular-nums ${gap < 0 ? 'text-destructive-strong' : 'text-success-strong'}`}>{gap.toFixed(1)} pts</span>}
+          right={<span className={`font-mono tabular-nums ${gap < 0 ? 'text-danger-text' : 'text-success-text'}`}>{gap.toFixed(1)} pts</span>}
         />
       </List>
       {ranked.length ? (
@@ -74,7 +74,7 @@ function onTimeBody(ot: OnTime, stageName: (k: string) => string) {
                 title={stageName(stage)}
                 detail="the stage that took longest on a late order"
                 right={
-                  <span className={`font-mono tabular-nums ${n > ot.late / 3 ? 'text-destructive-strong' : ''}`}>
+                  <span className={`font-mono tabular-nums ${n > ot.late / 3 ? 'text-danger-text' : ''}`}>
                     {n} order{n === 1 ? '' : 's'}
                   </span>
                 }

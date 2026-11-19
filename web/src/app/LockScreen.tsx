@@ -66,7 +66,7 @@ export function LockScreen() {
           {...(fault ? { 'aria-invalid': true } : {})}
         />
         {fault ? (
-          <p className="text-destructive-strong" role="alert">
+          <p className="text-danger-text" role="alert">
             {fault}
           </p>
         ) : null}

@@ -39,9 +39,9 @@ export function SignOutCard() {
         <div className="si-card-mark">
           <Mark />
         </div>
-        <h2 className="mt-3.5 mb-4.5 text-center text-page font-bold tracking-tight">Ready to sign out?</h2>
-        <div className="flex items-center gap-4 rounded-md border border-border bg-muted p-3.5">
-          <span className="si-tile text-base font-bold" aria-hidden="true">
+        <h2 className="mt-3.5 mb-4.5 text-center text-page font-semibold tracking-tight">Ready to sign out?</h2>
+        <div className="flex items-center gap-4 rounded-ctl border border-border bg-surface2 p-3.5">
+          <span className="si-tile text-base font-semibold" aria-hidden="true">
             {initials(account?.name ?? me.n)}
           </span>
           <span className="min-w-0">
@@ -57,7 +57,7 @@ export function SignOutCard() {
         </p>
         <FormAlert alert={alert} title="Could not sign you out" margin={0} />
         <Press
-          className="tf-btn tf-btn--primary tf-btn--lg mt-1 h-13 w-full text-base font-bold"
+          className="tf-btn tf-btn--primary tf-btn--lg mt-1 h-13 w-full text-base font-semibold"
           label={leaving ? 'Signing out…' : 'Sign out'}
           busy={leaving}
           onClick={() => {

@@ -98,7 +98,7 @@ export function QcStaffDetail({
             />
             <div>
               <h2 className="m-0 text-lg">{name}</h2>
-              <div className="text-muted-foreground text-13">
+              <div className="text-foreground text-13">
                 {staff ? staff.dep.map(stageName).join(', ') : 'no longer on staff'} · {mine.length} ratings · {range.label}
               </div>
             </div>
@@ -164,7 +164,7 @@ export function QcStaffDetail({
           {
             key: 'defects',
             title: 'Defects',
-            value: <span className={defects.length ? 'text-destructive-strong' : 'text-success-strong'}>{defects.length}</span>,
+            value: <span className={defects.length ? 'text-danger-text' : 'text-success-text'}>{defects.length}</span>,
             tone: defects.length ? 'bad' : undefined,
             detail: 'a 3 or below',
             count: defects.length,
@@ -172,7 +172,7 @@ export function QcStaffDetail({
           {
             key: 'over',
             title: 'Inside budget',
-            value: t ? <span className={t.onBudget >= 70 ? 'text-success-strong' : 'text-warning-strong'}>{t.onBudget}%</span> : '—',
+            value: t ? <span className={t.onBudget >= 70 ? 'text-success-text' : 'text-warning-text'}>{t.onBudget}%</span> : '—',
             tone: t && t.onBudget < 70 ? 'warn' : undefined,
             detail: t ? `${t.c - t.over} of ${t.c} stages` : 'no stage work in range',
             count: t ? t.over : 0,
@@ -180,7 +180,7 @@ export function QcStaffDetail({
           {
             key: 'late',
             title: 'Late deliveries they overran on',
-            value: t ? <span className={t.causedLate ? 'text-destructive-strong' : 'text-success-strong'}>{t.causedLate}</span> : '—',
+            value: t ? <span className={t.causedLate ? 'text-danger-text' : 'text-success-text'}>{t.causedLate}</span> : '—',
             tone: t && t.causedLate ? 'bad' : undefined,
             detail: t ? 'their stage went over on a late order' : '',
             count: t ? t.causedLate : 0,
@@ -246,9 +246,9 @@ export function QcStaffDetail({
               {topReasons.map(([why, n]) => (
                 <ListItem
                   key={why}
-                  icon={<span className={cx(n > 1 ? 'text-warning-strong' : 'text-muted-foreground', 'text-base')}>{n > 1 ? '⚑' : '·'}</span>}
+                  icon={<span className={cx(n > 1 ? 'text-warning-text' : 'text-foreground', 'text-base')}>{n > 1 ? '⚑' : '·'}</span>}
                   title={why}
-                  detail={n > 1 ? <span className="text-warning-strong">happened {n} times in this range — a habit, not a slip</span> : 'once'}
+                  detail={n > 1 ? <span className="text-warning-text">happened {n} times in this range — a habit, not a slip</span> : 'once'}
                   right={<span className="font-mono tabular-nums">{n}</span>}
                 />
               ))}

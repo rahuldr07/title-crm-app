@@ -65,7 +65,7 @@ export function TeamWishes({
               icon={<Avatar name={c.person.n} />}
               title={aboutOther(c)}
               detail={`${c.person.dep.map(stageName).join(', ') || 'No department'} · ${fmtDate(c.at)}`}
-              right={<span className={cn('text-13', c.inDays === 0 && 'text-success-strong')}>{whenWord(c.inDays)}</span>}
+              right={<span className={cn('text-13', c.inDays === 0 && 'text-success-text')}>{whenWord(c.inDays)}</span>}
               onClick={() => navigate({ to: '/staff/$personId', params: { personId: c.person.id } })}
             />
           ))}

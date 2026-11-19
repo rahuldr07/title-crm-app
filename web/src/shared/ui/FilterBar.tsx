@@ -126,7 +126,7 @@ export function StagePipeline({
             ) : (
               <>
                 Stage · {flow.reduce((sum, c) => sum + c.n, 0)} in production
-                {late ? <span className="font-semibold text-destructive-strong"> · {late} late</span> : null}
+                {late ? <span className="font-semibold text-danger-text"> · {late} late</span> : null}
               </>
             )}
           </span>

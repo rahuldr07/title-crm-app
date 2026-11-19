@@ -33,7 +33,7 @@ export function Leaver({ p, onOpen }: { p: Person; onOpen: () => void }) {
           key={label}
           label={label}
           value={
-            <b className={`font-mono tabular-nums ${v < 0 ? 'text-warning-strong' : ''}`}>
+            <b className={`font-mono tabular-nums ${v < 0 ? 'text-warning-text' : ''}`}>
               {v < 0 ? '−' : ''}
               {inr(Math.abs(v))}
             </b>
@@ -42,7 +42,7 @@ export function Leaver({ p, onOpen }: { p: Person; onOpen: () => void }) {
       ))}
       <Inline align={false} justify="space-between" className="pt-3 pb-0 px-0 text-base">
         <b>Payable</b>
-        <b className="font-mono tabular-nums text-success-strong">{inr(f.total)}</b>
+        <b className="font-mono tabular-nums text-success-text">{inr(f.total)}</b>
       </Inline>
       {f.yrs === null ? (
         <Banner tone="danger" className="mt-3"><b>No joining date, so gratuity cannot be worked out.</b> It is not zero — it is unknown,

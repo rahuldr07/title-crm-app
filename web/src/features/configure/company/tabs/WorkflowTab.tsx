@@ -145,7 +145,7 @@ export function WorkflowTab() {
                 if (!rows.length) return null
                 return (
                   <section key={g} aria-label={heading}>
-                    <h3 className="border-t border-border bg-muted px-4 py-2 text-13 font-semibold">{heading}</h3>
+                    <h3 className="border-t border-border bg-surface2 px-4 py-2 text-13 font-semibold">{heading}</h3>
                     <List bare>
                       {rows.map(({ row: [k, v], i }) => {
                         const used = orders.filter((o) => o.stt === k).length
@@ -155,7 +155,7 @@ export function WorkflowTab() {
                         return (
                           <ListItem
                             key={k}
-                            icon={<span className="block h-3 w-3 rounded-sm" style={{ background: v[1] }} aria-hidden="true" />}
+                            icon={<span className="block h-3 w-3 rounded-xs" style={{ background: v[1] }} aria-hidden="true" />}
                             title={v[0]}
                             detail={detail || undefined}
                             right={

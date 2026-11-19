@@ -70,7 +70,7 @@ export function ByStaff({ initial }: { initial?: string | undefined }) {
             {
               key: 'done',
               title: 'Completed',
-              value: <span className="text-success-strong">{totDone}</span>,
+              value: <span className="text-success-text">{totDone}</span>,
               detail: `${totDone + totPend ? Math.round((totDone / (totDone + totPend)) * 100) : 0}% of the day`,
               count: totDone,
             },
@@ -79,7 +79,7 @@ export function ByStaff({ initial }: { initial?: string | undefined }) {
               title: 'Still pending',
               value: totPend,
               tone: 'warn',
-              detail: <span className="text-warning-strong">on someone's desk now</span>,
+              detail: <span className="text-warning-text">on someone's desk now</span>,
               count: totPend,
             },
             {
@@ -192,7 +192,7 @@ export function ByStaff({ initial }: { initial?: string | undefined }) {
           value={Math.max(0, r.s.cap - loadOf(loads, r.s.id))}
           detail={
             loadOf(loads, r.s.id) >= r.s.cap ? (
-              <span className="text-warning-strong">at target</span>
+              <span className="text-warning-text">at target</span>
             ) : (
               'before the target'
             )
@@ -208,8 +208,8 @@ export function ByStaff({ initial }: { initial?: string | undefined }) {
             <BarGrid key={stage} cols="130px 1fr 130px" gap={12} padding="7px 0">
               <span>{stageName(stage)}</span>
               <Split pct={pct} />
-              <span className="font-mono tabular-nums text-muted-foreground text-right text-13">
-                <span className="text-success-strong">{v.done}</span> / <span className="text-warning-strong">{v.pend}</span>
+              <span className="font-mono tabular-nums text-foreground text-right text-13">
+                <span className="text-success-text">{v.done}</span> / <span className="text-warning-text">{v.pend}</span>
               </span>
             </BarGrid>
           )

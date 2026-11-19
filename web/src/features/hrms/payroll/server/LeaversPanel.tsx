@@ -46,11 +46,11 @@ function Lines({ s }: { s: WireSettlement }) {
   return (
     <>
       {s.lines.map((l, i) => (
-        <DetailRow key={`${l.code}-${i}`} label={l.label} value={<b className={`font-mono tabular-nums ${num(l.amount) < 0 ? 'text-warning-strong' : ''}`}>{signedRupees(l.amount)}</b>} />
+        <DetailRow key={`${l.code}-${i}`} label={l.label} value={<b className={`font-mono tabular-nums ${num(l.amount) < 0 ? 'text-warning-text' : ''}`}>{signedRupees(l.amount)}</b>} />
       ))}
       <Inline align={false} justify="space-between" className="pt-3 pb-0 px-0 text-base">
         <b>Payable</b>
-        <b className="font-mono tabular-nums text-success-strong">{signedRupees(s.net)}</b>
+        <b className="font-mono tabular-nums text-success-text">{signedRupees(s.net)}</b>
       </Inline>
       <Note top={10}>{gratuityNote(s.gratuity)}</Note>
       {s.salary_in_run ? <Note top={6}>This month’s salary is already in a pay run, so it is not counted again here.</Note> : null}

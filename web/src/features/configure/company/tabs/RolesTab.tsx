@@ -250,7 +250,7 @@ export function RolesTab() {
                 {ROLELIST.map((r) => (
                   <td
                     key={r.id}
-                    className={cx(r.p.includes(p.k) ? 'text-success-strong' : '', 'text-center')}
+                    className={cx(r.p.includes(p.k) ? 'text-success-text' : '', 'text-center')}
                   >
                     <span aria-hidden="true">{r.p.includes(p.k) ? '✓' : '—'}</span>
                     <span className="sr-only">{r.p.includes(p.k) ? 'holds it' : 'does not hold it'}</span>

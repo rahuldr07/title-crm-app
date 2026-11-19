@@ -21,7 +21,7 @@ import { fmtDate, labelOf, parseIso } from '@/shared/lib/format'
 import { useStaff } from '@/domain/people/roster'
 import { Note } from '@/shared/ui/Layout'
 
-const val = (n: number) => (n ? <b className="font-mono tabular-nums">{n}</b> : <span className="text-muted-foreground">—</span>)
+const val = (n: number) => (n ? <b className="font-mono tabular-nums">{n}</b> : <span className="text-foreground">—</span>)
 
 export function Assigned({ day, onOpenStaff }: { day: string; onOpenStaff: () => void }) {
   const everyone = useStaff()
@@ -113,7 +113,7 @@ export function Assigned({ day, onOpenStaff }: { day: string; onOpenStaff: () =>
                             </>
                           ) : null}
                         </td>
-                        <td className="tf-cell-num font-bold bg-muted">{his.length || '—'}</td>
+                        <td className="tf-cell-num font-semibold bg-surface2">{his.length || '—'}</td>
                         {products.map((p) => (
                           <td className="tf-cell-num" key={p} title={`${s.n} · ${p}`}>
                             {val(his.filter((a) => a.o.pr === p).length)}
@@ -123,10 +123,10 @@ export function Assigned({ day, onOpenStaff }: { day: string; onOpenStaff: () =>
                     )
                   })}
                   <tr>
-                    <td className="font-bold">All of {stageName(d)}</td>
-                    <td className="tf-cell-num font-bold bg-muted">{mine.length}</td>
+                    <td className="font-semibold">All of {stageName(d)}</td>
+                    <td className="tf-cell-num font-semibold bg-surface2">{mine.length}</td>
                     {products.map((p) => (
-                      <td className="tf-cell-num font-bold bg-muted" key={p}>
+                      <td className="tf-cell-num font-semibold bg-surface2" key={p}>
                         {mine.filter((a) => a.o.pr === p).length || '—'}
                       </td>
                     ))}

@@ -201,7 +201,7 @@ function Counties() {
           id: `${c.st}-${c.n}`,
           c: [
             { v: <b>{c.n}</b>, s: c.st, sort: c.n },
-            { v: c.idx ?? <span className="text-warning-strong">manual</span>, mono: true, sort: c.idx ?? 'manual' },
+            { v: c.idx ?? <span className="text-warning-text">manual</span>, mono: true, sort: c.idx ?? 'manual' },
             ...linkTypes.map((t) => {
               const l = linkOf(c, t.k)
               const href = webHref(l.u)
@@ -230,7 +230,7 @@ function Counties() {
                         ) : null}
                       </span>
                     )}
-                    {cause ? <div className="tf-cell-sub text-destructive-strong wrap-anywhere">{cause}</div> : null}
+                    {cause ? <div className="tf-cell-sub text-danger-text wrap-anywhere">{cause}</div> : null}
                   </>
                 ),
               }
