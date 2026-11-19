@@ -18,7 +18,7 @@ export const LSTATE: Record<LinkStatus, [string, ChipKind]> = {
   unchecked: ['Never checked', 'n'],
 }
 
-export interface FlatLink {
+interface FlatLink {
   c: County
   k: string
   lbl: string
@@ -72,21 +72,6 @@ export const lastCheckAge = (): string | null => {
 export const nextLinkCheck = () => {
   const c = CHECK_OF()
   return c.last ? new Date(c.last.getTime() + c.every * 86400000) : now()
-}
-
-export function linkStats() {
-  const a = allLinks()
-  const by = {} as Record<LinkStatus, number>
-  ;(Object.keys(LSTATE) as LinkStatus[]).forEach((k) => {
-    by[k] = a.filter((x) => x.l.s === k).length
-  })
-  return {
-    total: a.length,
-    by,
-    bad: brokenLinks().length,
-    types: LINKTYPES_OF().length,
-    covered: a.filter((x) => !isMissingLink(x.l)).length,
-  }
 }
 
 export const findCounty = (n: string, st?: string) =>

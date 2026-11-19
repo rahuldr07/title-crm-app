@@ -5,10 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createStore } from '@/shared/lib/store'
 import { Btn } from '@/shared/ui/Button'
 import { RowActions } from '@/shared/ui/RowActions'
-import { Card } from '@/shared/ui/Card'
-import { SettingsSection } from '@/shared/ui/SettingsLayout'
-import { DraftBar } from '@/shared/ui/DraftBar'
-import { useDraft } from '@/shared/hooks/useDraft'
+import { Card, CardBody, CardHead, Label } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { List, ListItem } from '@/shared/ui/List'
 import { useUi } from '@/shared/ui/UiProvider'
@@ -19,12 +16,14 @@ import type { AssignmentBoard } from '@/domain/assignment/engine'
 import { Switch } from '@/shared/ui/Controls'
 import { RULE_KIND, heldOnly, removeProblem, ruleEffectParts, ruleProblem, ruleThen, ruleWhen, toggleProblem, type RuleDraft } from '@/domain/assignment/ruleText'
 import type { Rule } from '@/data/types'
+import { ENGINEOPTS } from '@/data/org'
 import { useStaff } from '@/domain/people/roster'
 import { DryRunResult } from '@/features/production/assignment/DryRunResult'
 import { EngineSettings } from '@/features/production/assignment/EngineSettings'
 import { RuleEditor } from '@/features/production/assignment/RuleEditor'
 import { RuleHistory } from '@/features/production/assignment/RuleHistory'
 import { blankRule, draftOf } from '@/features/production/assignment/ruleDraft'
+import { Note } from '@/shared/ui/Layout'
 import { Banner } from '@/shared/ui/Banner'
 
 export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 'Levels') => void }) {
@@ -41,7 +40,6 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
   const [reshow, setReshow] = useState(0)
 
   const on = rules.filter((r) => r.on).length
-  const engineDraft = useDraft(engine, setEngine)
 
   const showDryRun = useCallback(
     (d?: RuleDraft) => {
@@ -151,106 +149,119 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
         ))}
       </Banner>
 
-      <SettingsSection
-        title="Rules"
-        sub={`${on} of ${rules.length} on. Locked: the department and own-work rules guard against wrong work; Most room goes first picks between the people left.`}
-        actions={
-          <Btn size="sm" variant="outline" onClick={() => startEdit()}>
-            ＋ Add rule
-          </Btn>
-        }
-      >
-        <Card>
-          <List bare>
-            {rules.map((r, i) => {
-              const kind = RULE_KIND[r.k] ?? RULE_KIND.prefer
-              const [before, em, after] = ruleEffectParts(r, run.fired[r.id] ?? 0, run.narrowed[r.id])
-              return (
-                <ListItem
-                  key={r.id}
-                  icon={<span className="font-mono tabular-nums">{i + 1}</span>}
-                  title={
-                    <>
-                      {r.n} <Chip kind={kind[1]}>{kind[0]}</Chip>
-                      {r.lock ? (
-                        <>
-                          {' '}
-                          <Chip>Locked</Chip>
-                        </>
-                      ) : null}
-                      {heldOnly(r) ? (
-                        <>
-                          {' '}
-                          <Chip kind="r">Saved, not applied yet</Chip>
-                        </>
-                      ) : null}
-                    </>
-                  }
-                  detail={
-                    <>
-                      <span className="block">
-                        When <span className="font-semibold">{ruleWhen(r)}</span> → {ruleThen(r)}
-                      </span>
-                      <span className="block">
-                        {before}
-                        {em ? <span className="font-semibold">{em}</span> : null}
-                        {after}
-                      </span>
-                    </>
-                  }
-                  right={
-                    <span className="inline-flex items-center gap-3">
-                    {toggleProblem(r) ? null : (
-                      <Switch label={`${r.n} ${r.on ? 'on' : 'off'}`} checked={r.on} onChange={() => refuse(toggle(r.id))} />
-                    )}
-                    <RowActions
-                      name={r.n}
-                      actions={[
-                        r.k === 'cover'
-                          ? { label: 'Edit product lists', onSelect: () => onTab('Levels') }
-                          : { label: 'Edit', onSelect: () => startEdit(r) },
-                        {
-                          label: 'Remove',
-                          danger: true,
-                          refused: removeProblem(r),
-                          onSelect: () =>
-                            ask({
-                              intent: 'loss',
-                              title: `Remove ${r.n}?`,
-                              body: 'New orders stop being placed by this rule. Stages already placed stay where they are.',
-                              confirm: 'Remove the rule',
-                              cancel: 'Keep the rule',
-                              onConfirm: () => {
-                                const refused = remove(r.id)
-                                if (refused) throw new Refusal(refused)
-                                toast({ title: 'Rule removed', rec: r.n })
-                              },
-                            }),
-                        },
-                      ]}
-                    />
+      <Card top={16}>
+        <CardHead
+          title="Rules"
+          actions={
+            <>
+              <span className="tf-muted text-13">
+                {on} of {rules.length} on
+              </span>
+              <Btn size="sm" variant="outline" onClick={() => startEdit()}>
+                ＋ Add rule
+              </Btn>
+            </>
+          }
+        />
+        <List bare>
+          {rules.map((r, i) => {
+            const kind = RULE_KIND[r.k] ?? RULE_KIND.prefer
+            const [before, em, after] = ruleEffectParts(r, run.fired[r.id] ?? 0, run.narrowed[r.id])
+            return (
+              <ListItem
+                key={r.id}
+                icon={<span className="font-mono tabular-nums">{i + 1}</span>}
+                title={
+                  <>
+                    {r.n} <Chip kind={kind[1]}>{kind[0]}</Chip>
+                    {r.lock ? (
+                      <>
+                        {' '}
+                        <Chip>Locked</Chip>
+                      </>
+                    ) : null}
+                    {heldOnly(r) ? (
+                      <>
+                        {' '}
+                        <Chip kind="r">Saved, not applied yet</Chip>
+                      </>
+                    ) : null}
+                  </>
+                }
+                detail={
+                  <>
+                    <span className="block">
+                      When <span className="font-semibold">{ruleWhen(r)}</span> → {ruleThen(r)}
                     </span>
-                  }
-                />
-              )
-            })}
-          </List>
-        </Card>
-      </SettingsSection>
+                    <span className="block">
+                      {before}
+                      {em ? <span className="font-semibold">{em}</span> : null}
+                      {after}
+                    </span>
+                  </>
+                }
+                right={
+                  <span className="inline-flex items-center gap-3">
+                  {toggleProblem(r) ? null : (
+                    <Switch label={`${r.n} ${r.on ? 'on' : 'off'}`} checked={r.on} onChange={() => refuse(toggle(r.id))} />
+                  )}
+                  <RowActions
+                    name={r.n}
+                    actions={[
+                      r.k === 'cover'
+                        ? { label: 'Edit product lists', onSelect: () => onTab('Levels') }
+                        : { label: 'Edit', onSelect: () => startEdit(r) },
+                      {
+                        label: 'Remove',
+                        danger: true,
+                        refused: removeProblem(r),
+                        onSelect: () =>
+                          ask({
+                            intent: 'loss',
+                            title: `Remove ${r.n}?`,
+                            body: 'New orders stop being placed by this rule. Stages already placed stay where they are.',
+                            confirm: 'Remove the rule',
+                            cancel: 'Keep the rule',
+                            onConfirm: () => {
+                              const refused = remove(r.id)
+                              if (refused) throw new Refusal(refused)
+                              toast({ title: 'Rule removed', rec: r.n })
+                            },
+                          }),
+                      },
+                    ]}
+                  />
+                  </span>
+                }
+              />
+            )
+          })}
+        </List>
+        <CardBody>
+          <Note margin={0}>
+            Locked: the department and own-work rules guard against wrong work; <b>Most room goes first</b> picks between the people left.
+          </Note>
+        </CardBody>
+      </Card>
 
-      <EngineSettings engine={engineDraft.value} onPick={engineDraft.set} />
+      <div className="mt-4 grid items-start gap-4 min-[900px]:grid-cols-2">
+        <EngineSettings engine={engine} onPick={(k, v) => {
+            if (refuse(setEngine(k, v))) toast({ title: 'Engine setting saved', rec: 'Engine', text: ENGINEOPTS[k].find((o) => o[0] === v)?.[1] ?? String(v) })
+          }} />
 
-      <SettingsSection title="Test a change before it goes live" sub={`Run today’s ${run.today.length} orders through the current rules. Nobody’s queue changes.`}>
-        <span className="flex flex-wrap gap-2">
-          <Btn variant="outline" onClick={() => showDryRun()}>
+        <Card padded>
+          <Label>Test a change before it goes live</Label>
+          <Note>
+            Run today’s {run.today.length} orders through the current rules. Nobody’s queue changes.
+          </Note>
+          <Btn className="w-full mt-3" onClick={() => showDryRun()}>
             Dry run against today
           </Btn>
-          <Btn variant="outline" onClick={ruleHistory}>
+          <Btn variant="outline" className="w-full mt-2" onClick={ruleHistory}>
             Rule change history
           </Btn>
-        </span>
-      </SettingsSection>
-      <DraftBar drafts={[engineDraft]} onSaved={() => toast({ title: 'Engine settings saved', rec: 'Engine' })} />
+        </Card>
+      </div>
     </>
   )
 }

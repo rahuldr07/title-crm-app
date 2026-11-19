@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { seedRules } from '@/domain/company/workflowBook'
 import { currentWorkflow } from '@/domain/company/workflow'
 import { draftRefusal, saveWorkflow } from '@/domain/company/workflowSave'
-import { changes, draftOf, setAccess, setStatus, setWait, setWord } from '@/domain/company/workflowDraft'
+import { changes, draftOf, setAccess, setStatus, setWait, setWord } from '@/features/configure/company/tabs/workflowDraft'
 
 const ADMIN = { id: 'hw', r: 'admin' }
 

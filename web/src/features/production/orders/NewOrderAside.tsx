@@ -130,8 +130,8 @@ export function NewOrderAside({
             {live.county.healthy ? (
               <p className="text-success-text text-13 mt-1.5">All {live.county.links.length} links working.</p>
             ) : (
-              <Btn variant="outline" size="sm" className="mt-2" onClick={() => navigate({ to: '/counties', search: { part: 'links' } })}>
-                Link monitor
+              <Btn variant="outline" size="sm" className="mt-2" onClick={() => navigate({ to: '/counties', search: { f: 'bad' } })}>
+                Broken links
               </Btn>
             )}
           </>
@@ -166,9 +166,9 @@ export function NewOrderAside({
                 variant="outline"
                 size="sm"
                 className="mt-2"
-                onClick={() => navigate({ to: '/counties', search: { part: 'links' } })}
+                onClick={() => navigate({ to: '/counties', search: { c: `${county.st}-${county.n}` } })}
               >
-                Link monitor
+                County links
               </Btn>
             )}
           </>

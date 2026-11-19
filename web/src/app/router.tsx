@@ -149,7 +149,12 @@ const routeTree = rootRoute.addChildren([
     component: page(() => import('@/features/hrms/loans/detail/LoanDetailPage')),
   }),
 
-  host('/counties', 'part', 'f'),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/counties',
+    validateSearch: texts('f', 'c'),
+    component: page(() => import('@/features/reference/counties/CountiesPage')),
+  }),
 
   createRoute({
     getParentRoute: () => rootRoute,

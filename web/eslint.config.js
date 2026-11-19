@@ -14,7 +14,7 @@ const FEATURES = [
   'production/commitment', 'production/my-work',
   'business/leads', 'business/invoicing', 'business/clients',
   'hrms/attendance', 'hrms/leave', 'hrms/payroll', 'hrms/payslips', 'hrms/recruitment', 'hrms/petty-cash', 'hrms/loans', 'hrms/approvals', 'hrms/my-time',
-  'reference/counties', 'reference/link-monitor',
+  'reference/counties',
   'insight/reports',
   'configure/company', 'configure/integrations', 'configure/onboarding',
   'auth/sign-in', 'auth/security',

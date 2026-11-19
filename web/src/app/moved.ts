@@ -34,7 +34,7 @@ const RULES = {
   '/intake': (): Target => ({ to: '/orders/inbox' }),
   '/leads': into('/clients', 'prospects'),
   '/leads/$leadId': ({ params }: At): Target => ({ to: '/clients/prospects/$leadId', params }),
-  '/linkcheck': (): Target => ({ to: '/counties', search: { part: 'links' } }),
+  '/linkcheck': (): Target => ({ to: '/counties', search: { f: 'bad' } }),
   '/company': ({ search }: At): Target => {
     const { tab, ...rest } = search
     return tab === 'Staff' || search.add === 'staff'

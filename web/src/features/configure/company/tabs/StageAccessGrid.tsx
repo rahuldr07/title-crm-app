@@ -3,13 +3,11 @@ import type { Workflow } from '@/domain/company/workflow'
 import { useDepartments } from '@/domain/company/departments'
 import { useStageName } from '@/domain/company/naming'
 import { stageLabel } from '@/domain/orders/orders.map'
-import type { ReactNode } from 'react'
-import { Card } from '@/shared/ui/Card'
-import { SettingsSection } from '@/shared/ui/SettingsLayout'
+import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
 import { Note } from '@/shared/ui/Layout'
 import { Seg } from '@/shared/ui/Tabs'
-import { setAccess, type Access, type Draft } from '@/domain/company/workflowDraft'
+import { setAccess, type Access, type Draft } from './workflowDraft'
 
 const ACCESS: readonly (readonly [Access | 'none', string])[] = [
   ['works', 'Works'],
@@ -17,13 +15,14 @@ const ACCESS: readonly (readonly [Access | 'none', string])[] = [
   ['none', 'None'],
 ]
 
-export function StageAccessGrid({ wf, draft, onChange, actions }: { wf: Workflow; draft: Draft | null; onChange: (d: Draft) => void; actions: ReactNode }) {
+export function StageAccessGrid({ wf, draft, onChange }: { wf: Workflow; draft: Draft | null; onChange: (d: Draft) => void }) {
   const stageName = useStageName()
   const depts = useDepartments()
   const shown = draft ?? wf
   return (
-    <SettingsSection title="Departments" sub="Which department works or sees each stage." actions={actions}>
-      <Card padded>
+    <Card top={24}>
+      <CardHead title="Departments" />
+      <CardBody>
         <Note bottom={12}>
           Works: its people can be given the stage. Sees: its people see orders on the stage and follow its workers on Team. Each stage needs a department that works it.
         </Note>
@@ -61,7 +60,7 @@ export function StageAccessGrid({ wf, draft, onChange, actions }: { wf: Workflow
             ))}
           </tbody>
         </MatrixTable>
-      </Card>
-    </SettingsSection>
+      </CardBody>
+    </Card>
   )
 }

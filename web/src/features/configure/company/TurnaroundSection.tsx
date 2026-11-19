@@ -1,65 +1,14 @@
-import { useEffect } from 'react'
 import { useSearch } from '@tanstack/react-router'
-import { useSlaBook } from '@/domain/sla/slaBook'
-import { Note } from '@/shared/ui/Layout'
+import { useGo } from '@/shared/hooks/useGo'
 import { RequireCap } from '@/shared/ui/RequireCap'
-import { SettingsSection } from '@/shared/ui/SettingsLayout'
-import { focusElement } from '@/shared/ui/focus'
-import { ClientPromise } from './ClientPromise'
-import { ClockRuns } from './ClockRuns'
-import { StageBudgets } from './StageBudgets'
-
-const IDS: Record<string, string> = { 'Client promise': 'set-promise', 'Stage budgets': 'set-budgets', 'How the clock runs': 'set-clock' }
-
-function Turnaround() {
-  const { sub } = useSearch({ strict: false })
-  const sla = useSlaBook()
-  const locked = sla.server && !sla.settings
-  const unread = locked ? (
-    <Note margin={0}>
-      {sla.caps.view
-        ? 'These settings could not be read from the server, so they are seed values and locked. Reload to try again.'
-        : 'Your account cannot view workflow settings on the server, so these are seed values and locked.'}
-    </Note>
-  ) : null
-
-  useEffect(() => {
-    const el = sub ? document.getElementById(IDS[sub] ?? '') : null
-    el?.focus({ preventScroll: true })
-    focusElement(el)
-  }, [sub])
-
-  return (
-    <>
-      <ClientPromise id="set-promise" />
-      <SettingsSection id="set-budgets" title="Stage budgets" sub="The share of the promise each stage may use. An order that goes over its share is flagged for the lead.">
-        {unread}
-        {sla.server && sla.settings && sla.unread.includes('holidays') ? (
-          <Note margin={0}>The holidays could not be read from the server, so they are not shown. Reload to try again.</Note>
-        ) : null}
-        {sla.server && sla.settings && sla.tierSplits ? (
-          <Note margin={0}>
-            {sla.tierSplits} split{sla.tierSplits === 1 ? '' : 's'} by tier (priority or rush) exist on the server. They are applied to orders but not editable here yet.
-          </Note>
-        ) : null}
-        <fieldset disabled={locked} className="m-0 min-w-0 border-0 p-0">
-          <StageBudgets />
-        </fieldset>
-      </SettingsSection>
-      <SettingsSection id="set-clock" title="How the clock runs" sub="When the clock starts, when it runs and when it pauses.">
-        {unread}
-        <fieldset disabled={locked} className="m-0 min-w-0 border-0 p-0">
-          <ClockRuns />
-        </fieldset>
-      </SettingsSection>
-    </>
-  )
-}
+import { SlaTab } from './tabs/SlaTab'
 
 export default function TurnaroundSection() {
+  const { sub } = useSearch({ strict: false })
+  const go = useGo()
   return (
     <RequireCap cap="people">
-      <Turnaround />
+      <SlaTab sub={sub} onSub={(s) => go({ to: '/settings/$section', params: { section: 'turnaround' }, search: { sub: s } })} />
     </RequireCap>
   )
 }

@@ -2,11 +2,12 @@ import { useStageName } from '@/domain/company/naming'
 import { useMemo, useState } from 'react'
 import { useGo, useMayOpen } from '@/shared/hooks/useGo'
 import { Banner, Empty } from '@/shared/ui/Banner'
-import { Btn, LinkButton } from '@/shared/ui/Button'
+import { Btn } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { DataTable } from '@/shared/ui/DataTable'
 import { SectionHead } from '@/shared/ui/PageHead'
+import { Seg } from '@/shared/ui/Tabs'
 import { qualityCsv } from '@/features/insight/reports/reportCsv'
 import { useReportExport } from '@/features/insight/reports/reportExport'
 import { FocusKpis } from '@/features/insight/reports/FocusKpis'
@@ -23,9 +24,10 @@ import { QcStaffDetail } from './QcStaffDetail'
 import type { Delivery } from '@/data/deliveries'
 import type { QcEntry } from '@/data/quality'
 import { useStaff } from '@/domain/people/roster'
+import { QcScoringConfig } from './QcScoringConfig'
 import { ReportLoading } from '@/features/insight/reports/ReportLoading'
-import { outlierNote, teamSummary, weakDepartments } from './qcStats'
-import { Inline, Note } from '@/shared/ui/Layout'
+import { outlierNote, rangeCoverage, teamSummary, weakDepartments } from './qcStats'
+import { Note } from '@/shared/ui/Layout'
 import { ratioText } from '@/shared/lib/format'
 
 export function Quality({
@@ -41,16 +43,32 @@ export function Quality({
   range: RangeState
   onRange: (next: RangeState) => void
 }) {
+  const [sub, setSub] = useState<'The scores' | 'How scoring works'>('The scores')
   const server = useOrderBook().server
-  const navigate = useGo()
-  const toRules = () => navigate({ to: '/settings/$section', params: { section: 'qc' } })
 
   return (
     <>
-      <Inline className="mb-3 justify-end">
-        <LinkButton onClick={toRules}>Scoring rules</LinkButton>
-      </Inline>
-      {server ? <ServerQuality /> : <Scores deliveries={deliveries} log={log} loading={loading} range={range} onRange={onRange} onOpenRules={toRules} />}
+      <Seg
+        label="Quality view"
+        style={{ marginBottom: 18 }}
+        value={sub}
+        onChange={setSub}
+        options={(['The scores', 'How scoring works'] as const).map((x) => [x, x] as const)}
+      />
+      {sub === 'How scoring works' ? (
+        <QcScoringConfig coverage={server || loading ? undefined : rangeCoverage(deliveries, log, range)} />
+      ) : server ? (
+        <ServerQuality />
+      ) : (
+        <Scores
+          deliveries={deliveries}
+          log={log}
+          loading={loading}
+          range={range}
+          onRange={onRange}
+          onOpenRules={() => setSub('How scoring works')}
+        />
+      )}
     </>
   )
 }

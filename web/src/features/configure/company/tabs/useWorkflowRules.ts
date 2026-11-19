@@ -8,7 +8,7 @@ import { useWorkflowBook } from '@/domain/company/workflowBook'
 import { draftRefusal, saveWorkflow, useWorkflowWrites } from '@/domain/company/workflowSave'
 import type { DraftHandle } from '@/shared/hooks/useDraft'
 import { useUi } from '@/shared/ui/UiProvider'
-import { changes, draftOf, type Draft } from '@/domain/company/workflowDraft'
+import { changes, draftOf, type Draft } from './workflowDraft'
 
 const DOING = 'Changing the workflow'
 

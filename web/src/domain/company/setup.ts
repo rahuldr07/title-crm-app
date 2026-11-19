@@ -72,6 +72,6 @@ export function setupSteps(products: readonly Product[]): SetupStep[] {
     { key: 'leave', title: 'Leave policy', detail: `${plural(currentLeaveTypes().length, 'kind')} of leave`, done: currentLeaveTypes().length > 0, route: 'me/time', search: { part: 'leave', tab: 'Policy' } },
     { key: 'attendance', title: 'Shifts and attendance rules', detail: offShift.length ? `${listed(offShift.map((x) => x.n))} ${offShift.length === 1 ? 'is' : 'are'} on a shift that no longer exists` : `${plural(SHIFTS.length, 'shift')}, everyone on one; ${rules.lateGraceMins} minutes' grace before a late mark`, done: !offShift.length, route: 'time', search: { tab: 'Rules and sites' } },
     { key: 'counties', title: 'Counties and their links', detail: broken ? `${plural(broken, 'link')} not working` : `${plural(counties.length, 'county', 'counties')} covered`, done: counties.length > 0 && !broken, route: 'counties' },
-    { key: 'linkcheck', title: 'Link check', detail: now() >= nextLinkCheck() ? 'The check is due: run it' : 'Runs on schedule', done: now() < nextLinkCheck(), route: 'counties', search: { part: 'links' } },
+    { key: 'linkcheck', title: 'Link check', detail: now() >= nextLinkCheck() ? 'The check is due: run it' : 'Runs on schedule', done: now() < nextLinkCheck(), route: 'counties' },
   ]
 }

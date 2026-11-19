@@ -3,14 +3,12 @@ import type { Workflow } from '@/domain/company/workflow'
 import { useStageName } from '@/domain/company/naming'
 import { stageLabel } from '@/domain/orders/orders.map'
 import { Btn } from '@/shared/ui/Button'
-import type { ReactNode } from 'react'
-import { Card } from '@/shared/ui/Card'
-import { SettingsSection } from '@/shared/ui/SettingsLayout'
+import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Checkbox, Select } from '@/shared/ui/Controls'
 import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
 import { Note } from '@/shared/ui/Layout'
 import { Seg } from '@/shared/ui/Tabs'
-import { setStatus, setWait, type Draft } from '@/domain/company/workflowDraft'
+import { setStatus, setWait, type Draft } from './workflowDraft'
 
 const WAITS_ON: readonly (readonly [WaitingOn | 'none', string])[] = [
   ['client', 'Client'],
@@ -27,12 +25,13 @@ const WHO: readonly (readonly [WaitWho | 'leads', string])[] = [
 
 const whoText = (who: WaitWho | undefined) => WHO.find(([k]) => k === (who ?? 'leads'))?.[1]
 
-export function WaitingRules({ wf, draft, onChange, open, actions }: { wf: Workflow; draft: Draft | null; onChange: (d: Draft) => void; open: (code: string) => number; actions: ReactNode }) {
+export function WaitingRules({ wf, draft, onChange, open }: { wf: Workflow; draft: Draft | null; onChange: (d: Draft) => void; open: (code: string) => number }) {
   const stageName = useStageName()
   const shown = draft ?? wf
   return (
-    <SettingsSection title="Waiting statuses" sub="Whether each wait asks for a reason, who it waits on, and who may set and lift it at each stage." actions={actions}>
-      <Card padded>
+    <Card top={24}>
+      <CardHead title="Waiting statuses" />
+      <CardBody>
         <MatrixTable label="Waiting statuses">
           <thead>
             <tr>
@@ -126,7 +125,7 @@ export function WaitingRules({ wf, draft, onChange, open, actions }: { wf: Workf
             ))}
           </tbody>
         </MatrixTable>
-      </Card>
-    </SettingsSection>
+      </CardBody>
+    </Card>
   )
 }

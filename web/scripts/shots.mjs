@@ -62,20 +62,23 @@ const acts = {
     await page.getByRole('radio', { name: 'Last 7 days' }).or(page.getByRole('button', { name: 'Last 7 days' })).first().click()
   },
   countyAdd: async (page) => {
-    await page.getByRole('button', { name: /Add county/ }).first().click()
+    await page.getByRole('button', { name: 'Actions for Counties' }).click()
+    await page.getByRole('menuitem', { name: 'Add county' }).click()
     await page.getByRole('dialog').waitFor()
   },
   countyEdit: async (page) => {
-    await page.getByRole('button', { name: /^Edit / }).first().click()
-    await page.getByRole('dialog').waitFor()
+    await page.locator('[data-row-id]').first().click()
+    await page.getByRole('button', { name: 'Edit county' }).click()
+    await page.getByRole('dialog', { name: /County,/ }).last().waitFor()
   },
   countyFacet: async (page) => {
-    await page.getByRole('combobox', { name: 'County' }).click()
+    await page.getByRole('combobox', { name: 'State' }).click()
     await page.getByRole('listbox').waitFor()
   },
   fixLink: async (page) => {
-    await page.getByRole('button', { name: /^Not working — / }).first().click()
-    await page.getByRole('dialog').waitFor()
+    await page.locator('[data-row-id]').first().click()
+    await page.getByRole('button', { name: /^Replace the link/ }).first().click()
+    await page.getByRole('dialog', { name: / link — / }).waitFor()
   },
   addStaff: async (page) => {
     await page.getByRole('button', { name: /Add staff/ }).first().click()

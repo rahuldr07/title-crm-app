@@ -105,8 +105,9 @@ export function ClockRuns() {
     <>
       <Fault text={fault} />
 
-      <div className="grid items-start gap-5">
+      <div className="grid items-start gap-5 min-[1081px]:grid-cols-2">
         <Card>
+          <CardHead title="How the clock runs" />
           <CardBody>
             <div className="grid gap-3.5">
               {field(

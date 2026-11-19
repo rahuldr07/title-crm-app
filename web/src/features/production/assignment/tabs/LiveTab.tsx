@@ -6,7 +6,7 @@ import { Btn, Press } from '@/shared/ui/Button'
 import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
-import { SettingsSection } from '@/shared/ui/SettingsLayout'
+import { SectionHead } from '@/shared/ui/PageHead'
 import { focusSection } from '@/shared/ui/focus'
 import { useUi } from '@/shared/ui/UiProvider'
 import { ASSIGN_STAGES } from '@/data/org'
@@ -192,7 +192,7 @@ export function LiveTab({
         />
       </Kpis>
 
-      <SettingsSection id={ARRIVALS} title={`Arrivals by hour, ${TZ}`} sub="Choose an hour to filter the orders below.">
+      <SectionHead id={ARRIVALS}>Arrivals by hour, {TZ}: choose an hour to filter</SectionHead>
       <Card padded>
         <div className="flex h-30 items-stretch gap-1.5 overflow-x-auto">
           {run.hourly.map((h) => {
@@ -219,9 +219,10 @@ export function LiveTab({
           })}
         </div>
       </Card>
-      </SettingsSection>
 
-      <SettingsSection title={hour ? `Arrived at ${hour12(hour)}` : 'Most recent orders'}>
+      <SectionHead>
+        {hour ? `Arrived at ${hour12(hour)}` : 'Most recent orders'}
+      </SectionHead>
       <DataTable
         min={980}
         mobile="cards"
@@ -239,7 +240,6 @@ export function LiveTab({
             : 'No orders have arrived today yet.'
         }
       />
-      </SettingsSection>
     </>
   )
 }

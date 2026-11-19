@@ -5,23 +5,62 @@ import { fmtTime } from '@/shared/lib/format'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Card, CardHead } from '@/shared/ui/Card'
-import { SettingsSection } from '@/shared/ui/SettingsLayout'
+import { SecHead } from '@/shared/ui/PageHead'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useConfirm } from '@/shared/ui/Confirm'
 import { defaultRule, isDefaultRule } from '@/domain/assignment/sla'
 import { removeSla, setSlaHours, useSla } from '@/domain/assignment/turnaround'
 import { AddSlaForm } from '@/features/configure/company/forms/AddSlaForm'
+import { ClockRuns } from '@/features/configure/company/ClockRuns'
+import { StageBudgets } from '@/features/configure/company/StageBudgets'
 import { underPromised } from '@/domain/company/setup'
 import { DataTable } from '@/shared/ui/DataTable'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Fault } from '@/shared/ui/Fault'
 import { Note } from '@/shared/ui/Layout'
+import { Seg } from '@/shared/ui/Tabs'
 import { Input } from '@/shared/ui/Controls'
 import { bookRefusal, useBook, useProducts } from '@/domain/clients/clientBook'
+import { useSlaBook } from '@/domain/sla/slaBook'
 import { useBookWrites } from '@/domain/clients/useBookServer'
 
-export function ClientPromise({ id }: { id: string }) {
+const SUBS = ['Client promise', 'Stage budgets', 'How the clock runs'] as const
+
+export function SlaTab({ sub: given, onSub }: { sub?: string | undefined; onSub: (s: string) => void }) {
+  const sub = SUBS.find((x) => x === given) ?? SUBS[0]
+  const setSub = onSub
+  const sla = useSlaBook()
+
+  return (
+    <>
+      <Seg label="SLA settings" style={{ marginBottom: 18 }} options={SUBS.map((x) => [x, x] as const)} value={sub} onChange={setSub} />
+      {sub === 'Client promise' ? <ClientPromise /> : null}
+      {sla.server && sub !== 'Client promise' && !sla.settings ? (
+        <Note bottom={14}>
+          {sla.caps.view
+            ? 'These settings could not be read from the server, so they are seed values and locked. Reload to try again.'
+            : 'Your account cannot view workflow settings on the server, so these are seed values and locked.'}
+        </Note>
+      ) : null}
+      {sla.server && sub === 'Stage budgets' && sla.settings && sla.unread.includes('holidays') ? (
+        <Note bottom={14}>The holidays could not be read from the server, so they are not shown. Reload to try again.</Note>
+      ) : null}
+      {sla.server && sub === 'Stage budgets' && sla.settings && sla.tierSplits ? (
+        <Note bottom={14}>
+          {sla.tierSplits} split{sla.tierSplits === 1 ? '' : 's'} by tier (priority or rush) exist on the server. They are
+          applied to orders but not editable here yet.
+        </Note>
+      ) : null}
+      <fieldset disabled={sla.server && sub !== 'Client promise' && !sla.settings} className="m-0 min-w-0 border-0 p-0">
+        {sub === 'Stage budgets' ? <StageBudgets /> : null}
+        {sub === 'How the clock runs' ? <ClockRuns /> : null}
+      </fieldset>
+    </>
+  )
+}
+
+function ClientPromise() {
   const { me } = useSession()
   const [fault, refuse] = useRefusal()
   const sla = useSla()
@@ -76,20 +115,15 @@ export function ClientPromise({ id }: { id: string }) {
   }
 
   return (
-    <SettingsSection
-      id={id}
-      title="Client promise"
-      sub={`What each client is promised for each product. Every other order gets the ${fb.h}h fallback.`}
-      actions={
-        <Btn size="sm" variant="outline" onClick={addRule}>
-          ＋ Add rule
-        </Btn>
-      }
-    >
+    <>
       <Fault text={fault} />
+      <SecHead
+        sub={null}
+        actions={<Btn onClick={addRule}>＋ Add rule</Btn>}
+      />
 
       {server ? (
-        <Note margin={0}>
+        <Note bottom={14}>
           The under-promise check is off: the server does not hold how long each product takes.
         </Note>
       ) : null}
@@ -104,6 +138,7 @@ export function ClientPromise({ id }: { id: string }) {
           {under.map((p) => `${p.id} needs ${p.h}h`).join(', ')}, but the {fb.h}h fallback applies. Add a rule.
         </Banner>
       ) : null}
+
 
       <Card>
         <CardHead
@@ -162,6 +197,7 @@ export function ClientPromise({ id }: { id: string }) {
           emptyText="No turnaround rules, so no order can be given a due date. Add a rule with ＋ Add rule."
         />
       </Card>
-    </SettingsSection>
+
+    </>
   )
 }

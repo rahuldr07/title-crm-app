@@ -62,7 +62,7 @@ const menuPages = (who: MenuWho): PaletteItem[] => menuFor(who).flatMap((g) => g
 
 const hostPages = (who: MenuWho, shown: readonly PaletteItem[]): PaletteItem[] =>
   (Object.keys(HOSTS) as HostPath[])
-    .filter((host) => host === '/counties' || shown.some((p) => p.key === host))
+    .filter((host) => shown.some((p) => p.key === host))
     .flatMap((host) =>
       partsFor(host, who)
         .filter((p) => p.label !== HOSTS[host].label)
