@@ -40,8 +40,10 @@ export function ServerMyPay() {
   const openPayslip = (month: string) => go({ to: '/payslips/$personId', params: { personId: 'me' }, search: { m: month } })
 
   const unread = book.unread.includes('mine')
-  const today = useAttendanceBook().today
-  const balances = useLeaveBook().balances
+  const attendance = useAttendanceBook()
+  const leave = useLeaveBook()
+  const today = attendance.today
+  const balances = leave.balances
   const mineId = today?.day.staff_member_id ?? balances?.staff_member_id ?? latest.data?.staff_member_id
   const known = !loansBook.caps.view || mineId !== undefined
   const mine = loansBook.caps.view ? loansBook.loans.filter((l) => l.staff_member_id === mineId) : loansBook.loans
@@ -55,13 +57,17 @@ export function ServerMyPay() {
   const ytd = latest.data?.year_to_date
   const coming = comingNext({
     month: '',
-    overtimeMins: 0,
+    overtimeMins: attendance.overtime
+      .filter((o) => o.staff_member_id === mineId && o.decision === 'approved' && monthKeyOf(o.work_on) === month)
+      .reduce((a, o) => a + o.minutes, 0),
     claims: [],
     instalments: open.flatMap((l, i) => {
       const schedule = details[i]?.data?.schedule
       return (schedule && wireInstalment(l, schedule, month)) || []
     }),
-    unpaidDays: 0,
+    unpaidDays: leave.requests
+      .filter((r) => r.staff_member_id === mineId && r.status === 'approved' && monthKeyOf(r.ends_on) === month)
+      .reduce((a, r) => a + (Number(r.unpaid_days) || 0), 0),
   })
 
   return (
@@ -80,56 +86,56 @@ export function ServerMyPay() {
               </Note>
             </Card>
           ) : (
-            <>
-              <LatestPay month={monthName(newest.month)} net={rupees(newest.net)} gross={rupees(newest.gross)} deductions={rupees(newest.deductions)} onOpen={() => openPayslip(newest.month)} />
-              <ComingNext month={monthName(month)} rows={coming} show={inr2} />
-              <section aria-labelledby="my-payslips">
-                <SectionHead id="my-payslips">Payslips</SectionHead>
-                <Fault text={fault} />
-                <DataTable
-                  noun="payslips"
-                  min={560}
-                  mobile="cards"
-                  cols={[
-                    { l: 'Month', w: 150, f: 0, card: 'primary' },
-                    { l: 'Earned', w: 120, f: 0, num: true, card: 'hide' },
-                    { l: 'Taken off', w: 120, f: 0, num: true, card: 'secondary' },
-                    { l: 'Net pay', w: 120, f: 0, num: true, card: 'secondary' },
-                    { l: '', sort: false, pin: 'end' },
-                  ]}
-                  rows={list.map((s) => ({
-                    id: s.payslip_id,
-                    onClick: () => openPayslip(s.month),
-                    label: `Open the ${monthName(s.month)} payslip`,
-                    c: [
-                      { v: monthName(s.month), sort: s.month },
-                      { v: rupees(s.gross), mono: true, sort: num(s.gross) },
-                      { v: rupees(s.deductions), mono: true, sort: num(s.deductions) },
-                      { v: rupees(s.net), mono: true, sort: num(s.net) },
-                      {
-                        raw: (
-                          <Btn
-                            variant="outline"
-                            size="sm"
-                            aria-label={`Download the ${monthName(s.month)} payslip`}
-                            onClick={() => void savePayslip(toast, refuse, () => loadMyPayslip(s.payslip_id), tenant.name, monthName(s.month))}
-                          >
-                            Download
-                          </Btn>
-                        ),
-                      },
-                    ],
-                  }))}
-                  emptyText="Nothing published yet. A payslip appears here once payroll for its month is approved and released."
-                />
-                {ytd ? (
-                  <Note top={10}>
-                    This year: {rupees(ytd.net)} received, {rupees(ytd.deductions)} deducted, of which {rupees(ytd.tds)} tax.
-                  </Note>
-                ) : null}
-              </section>
-            </>
+            <LatestPay month={monthName(newest.month)} net={rupees(newest.net)} gross={rupees(newest.gross)} deductions={rupees(newest.deductions)} onOpen={() => openPayslip(newest.month)} />
           )}
+          <ComingNext month={monthName(month)} rows={coming} show={inr2} />
+          {newest && !unread ? (
+            <section aria-labelledby="my-payslips">
+              <SectionHead id="my-payslips">Payslips</SectionHead>
+              <Fault text={fault} />
+              <DataTable
+                noun="payslips"
+                min={560}
+                mobile="cards"
+                cols={[
+                  { l: 'Month', w: 150, f: 0, card: 'primary' },
+                  { l: 'Earned', w: 120, f: 0, num: true, card: 'hide' },
+                  { l: 'Taken off', w: 120, f: 0, num: true, card: 'secondary' },
+                  { l: 'Net pay', w: 120, f: 0, num: true, card: 'secondary' },
+                  { l: '', sort: false, pin: 'end' },
+                ]}
+                rows={list.map((s) => ({
+                  id: s.payslip_id,
+                  onClick: () => openPayslip(s.month),
+                  label: `Open the ${monthName(s.month)} payslip`,
+                  c: [
+                    { v: monthName(s.month), sort: s.month },
+                    { v: rupees(s.gross), mono: true, sort: num(s.gross) },
+                    { v: rupees(s.deductions), mono: true, sort: num(s.deductions) },
+                    { v: rupees(s.net), mono: true, sort: num(s.net) },
+                    {
+                      raw: (
+                        <Btn
+                          variant="outline"
+                          size="sm"
+                          aria-label={`Download the ${monthName(s.month)} payslip`}
+                          onClick={() => void savePayslip(toast, refuse, () => loadMyPayslip(s.payslip_id), tenant.name, monthName(s.month))}
+                        >
+                          Download
+                        </Btn>
+                      ),
+                    },
+                  ],
+                }))}
+                emptyText="Nothing published yet. A payslip appears here once payroll for its month is approved and released."
+              />
+              {ytd ? (
+                <Note top={10}>
+                  This year: {rupees(ytd.net)} received, {rupees(ytd.deductions)} deducted, of which {rupees(ytd.tds)} tax.
+                </Note>
+              ) : null}
+            </section>
+          ) : null}
         </div>
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6">
           {loansBook.noRecord ? (
