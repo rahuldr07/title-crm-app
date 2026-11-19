@@ -306,7 +306,7 @@ button.tf-avatar:not([data-look="classic"], [data-look="classic"] *) { padding: 
 @keyframes tf-skel-show { from { visibility: hidden; } to { visibility: visible; } }
 @keyframes tf-pulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .tf-skeleton:not([data-look="classic"], [data-look="classic"] *) { animation: tf-skel-show 0s linear 250ms both; } }
-.tf-empty:not([data-look="classic"], [data-look="classic"] *) { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2-5); padding: var(--space-8) var(--space-6); text-align: center; text-wrap: balance; }
+.tf-empty:not([data-look="classic"], [data-look="classic"] *) { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2-5); padding: var(--space-5) var(--space-5); text-align: center; text-wrap: balance; }
 .tf-empty__icon:not([data-look="classic"], [data-look="classic"] *) { display: grid; place-items: center; width: 4rem; height: 4rem; border-radius: var(--radius-full); background: var(--surface2); color: var(--ink2); }
 .tf-panel .tf-empty__icon:not([data-look="classic"], [data-look="classic"] *) { background: var(--surface3); }
 .tf-empty--good .tf-empty__icon:not([data-look="classic"], [data-look="classic"] *) { background: var(--success-soft); color: var(--success-text); }
@@ -760,15 +760,18 @@ th:is([aria-sort="ascending"], [aria-sort="descending"]) .tf-sort svg:not([data-
 .tf-edge:not([data-look="classic"], [data-look="classic"] *) { position: absolute; top: 0; right: 0; z-index: 4; display: grid; place-items: center; height: var(--row-h); margin-right: var(--pin-w); padding-inline: var(--space-1); pointer-events: none; }
 .tf-edge__more:not([data-look="classic"], [data-look="classic"] *) { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: var(--radius-full); background: var(--foreground); color: var(--card); font: var(--weight-semibold) var(--text-13)/1 var(--font-sans); }
 .tf-cards:not([data-look="classic"], [data-look="classic"] *) { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-.tf-cards__item:not([data-look="classic"], [data-look="classic"] *) { --sf: var(--surface2); position: relative; display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-2) var(--space-3); padding: var(--space-3-5) var(--space-4); border: var(--bw) solid var(--edge); border-radius: var(--radius-card); background: var(--sf); }
+.tf-cards__item:not([data-look="classic"], [data-look="classic"] *) { --sf: var(--surface2); position: relative; display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-2) var(--space-3); padding: var(--space-2-5) var(--space-4); border: var(--bw) solid var(--edge); border-radius: var(--radius-card); background: var(--sf); }
 .tf-panel .tf-cards__item:not([data-look="classic"], [data-look="classic"] *) { --sf: var(--card); }
 .tf-cards__item.is-flagged:not([data-look="classic"], [data-look="classic"] *) { --sf: var(--warning-soft); }
-.tf-cards__main:not([data-look="classic"], [data-look="classic"] *) { flex: 1 1 14rem; min-width: 0; display: grid; gap: var(--space-1-5); }
+.tf-cards__main:not([data-look="classic"], [data-look="classic"] *) { flex: 1 1 14rem; min-width: 0; display: grid; gap: var(--space-1); }
+.tf-cards__facts dd:not([data-look="classic"], [data-look="classic"] *) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-1-5); }
+.tf-cards .tf-due:not([data-look="classic"], [data-look="classic"] *) { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-1-5); }
 .tf-cards__open:not([data-look="classic"], [data-look="classic"] *) { position: absolute; inset: 0; border: 0; border-radius: inherit; background: none; cursor: pointer; }
 .tf-cards__open:hover:not([data-look="classic"], [data-look="classic"] *) { background: var(--state); }
 .tf-cards__item :is(a, button, input, [tabindex]):not(.tf-cards__open):not([data-look="classic"], [data-look="classic"] *) { position: relative; z-index: 1; }
-.tf-cards__title:not([data-look="classic"], [data-look="classic"] *) { font-weight: var(--weight-semibold); }
-.tf-cards__facts:not([data-look="classic"], [data-look="classic"] *) { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-1) var(--space-3); margin: 0; font-size: var(--text-sm); }
+.tf-cards__title:not([data-look="classic"], [data-look="classic"] *) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); font-weight: var(--weight-semibold); }
+.tf-cards__facts:not([data-look="classic"], [data-look="classic"] *) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-3); margin: 0; font-size: var(--text-sm); }
+.tf-cards__facts > div:not([data-look="classic"], [data-look="classic"] *) { display: flex; align-items: baseline; gap: var(--space-1-5); min-width: 0; }
 .tf-cards__facts dt:not([data-look="classic"], [data-look="classic"] *) { font-weight: var(--weight-medium); color: var(--ink2); }
 .tf-cards__facts dd:not([data-look="classic"], [data-look="classic"] *) { margin: 0; min-width: 0; }
 .tf-cards__actions:not([data-look="classic"], [data-look="classic"] *) { flex: none; }
@@ -906,7 +909,7 @@ th:is([aria-sort="ascending"], [aria-sort="descending"]) .tf-sort svg:not([data-
 .tf-req__facts > div:not([data-look="classic"], [data-look="classic"] *) { display: flex; gap: var(--space-1); }
 .tf-req__facts > div:not(:last-child):not([data-look="classic"], [data-look="classic"] *)::after { content: "\00b7"; margin-left: var(--space-1); }
 .tf-req__facts dt:not([data-look="classic"], [data-look="classic"] *) { flex: none; font-weight: var(--weight-semibold); }
-.tf-req__facts dd:not([data-look="classic"], [data-look="classic"] *) { min-width: 0; color: var(--ink); }
+.tf-req__facts dd:not([data-look="classic"], [data-look="classic"] *) { min-width: 0; color: var(--foreground); }
 :is(.tf-feed__quote):not([data-look="classic"], [data-look="classic"] *) { margin-top: var(--space-2); padding: var(--space-2-5) var(--space-3-5); border: var(--bw) solid var(--edge); border-radius: var(--radius-ctl); background: var(--sf2, var(--surface2)); }
 .tf-req__note:not([data-look="classic"], [data-look="classic"] *) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: var(--space-1); color: var(--ink2); font-size: var(--text-13); cursor: pointer; }
 .tf-req__note:is(:focus, :focus-within):not([data-look="classic"], [data-look="classic"] *) { display: block; }

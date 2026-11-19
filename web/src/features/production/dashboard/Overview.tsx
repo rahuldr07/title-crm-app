@@ -24,7 +24,6 @@ export function Needs({ needs }: { needs: readonly Need[] }) {
           {needs.map((r) => (
             <ListItem
               key={r.key}
-              wrap
               icon={<span className="block min-w-9 text-center text-page font-medium tabular-nums">{r.n}</span>}
               title={r.title}
               detail={r.detail}
