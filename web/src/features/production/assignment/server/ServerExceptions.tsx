@@ -106,16 +106,16 @@ export function ServerExceptions({ data, people }: { data: WireExceptions; peopl
       <Fault text={fault} />
       {data.groups.length ? (
         <>
-          <Note bottom={13}>
-            {data.total} stage{data.total === 1 ? '' : 's'} could not be placed for {data.day}; {data.ready} can go out now. Grouped by why, so fixing the cause clears the group.
-          </Note>
+          <Note bottom={13}>These stages found nobody inside the rules. Each group says why and what fixes it. Earliest due first.</Note>
           {data.groups.map((g) => (
             <Group key={g.cause} group={g} people={people} refuse={refuse} />
           ))}
         </>
       ) : (
         <Card>
-          <Empty icon="✓">No exceptions. Every stage found an owner inside the rules.</Empty>
+          <Empty good title="Every stage has a person">
+            New orders are given out as they arrive. Anything the rules cannot place shows up here.
+          </Empty>
         </Card>
       )}
     </>

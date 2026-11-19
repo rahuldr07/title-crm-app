@@ -81,9 +81,9 @@ const kpi = async (page, title) => {
   return m ? Number(m[1].replace(/,/g, '')) : NaN
 }
 const exceptions = async (page) => {
-  await go(page, '/team?part=assign&tab=Exceptions')
-  const m = (await text(page)).match(/(\d+) need a person/)
-  return m ? Number(m[1]) : 0
+  await go(page, '/team?tab=place')
+  const m = (await main(page).getByRole('tab', { name: /^Nobody on it/ }).innerText()).match(/\d+/)
+  return m ? Number(m[0]) : 0
 }
 const newOrder = async (page, { county, address, client }) => {
   await go(page, '/orders/new')

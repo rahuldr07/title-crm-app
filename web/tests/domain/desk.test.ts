@@ -116,7 +116,7 @@ describe('the team a QC checks', () => {
   it('puts the ones needing a look first in every view', () => {
     expect(teamView(team, 'all', NOW).map((p) => p.name)).toEqual(['Lokesh R', 'Sathya Moorthy', 'Karthik V', 'Uma Sankar', 'Mala R'])
     expect(teamView(team, 'working', NOW).map((p) => p.name)).toEqual(['Sathya Moorthy', 'Karthik V', 'Uma Sankar'])
-    expect(teamView(team, 'idle', NOW).map((p) => p.name)).toEqual(['Lokesh R'])
+    expect(teamView(team, 'away', NOW).map((p) => p.name)).toEqual(['Lokesh R'])
   })
 
   it('counts nothing on an empty team', () => expect(teamCounts([], NOW)).toEqual({ working: 0, look: 0, idle: 0, doneToday: 0 }))

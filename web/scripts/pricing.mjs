@@ -11,7 +11,7 @@ const routes = [
   '/leave', '/loans', '/counties', '/linkcheck', '/mywork', '/myperf', '/mypay', '/team',
   '/company', '/staff/us', '/staff/hw',
   '/me/time', '/me/pay', '/me/pay?part=loans', '/approvals', '/time', '/people', '/people/us', '/people/hw',
-  '/orders/inbox', '/team?part=assign',
+  '/orders/inbox', '/team?tab=load', '/team?tab=place',
 ]
 
 const DOLLARS = /\$\s?\d/

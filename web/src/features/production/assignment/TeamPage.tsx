@@ -1,143 +1,153 @@
+import { useEffect } from 'react'
 import { useSearch } from '@tanstack/react-router'
+import { useRules } from '@/domain/assignment/RulesProvider'
+import { useAssignmentWrites, useAssignmentWritesPending, useServerExceptions } from '@/domain/assignment/useAssignmentServer'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { mayVisit } from '@/domain/auth/permissions'
-import { needsALook, overCheckpoint, teamCounts, teamView, timeSummary } from '@/domain/orders/desk'
-import type { DeskPerson } from '@/domain/orders/desk.api'
-import { stageLabel } from '@/domain/orders/orders.map'
-import { useDesk, useTimeWorked } from '@/domain/orders/useDesk'
+import { useDepartments } from '@/domain/company/departments'
+import { useExceptionCount } from '@/domain/orders/orderCounts'
+import { openExceptions } from '@/domain/orders/orders'
+import { useDesk } from '@/domain/orders/useDesk'
 import { useGo } from '@/shared/hooks/useGo'
-import { wallNow } from '@/shared/lib/clock'
-import { spanText } from '@/shared/lib/format'
-import { istClock, istDay, zoneLabel } from '@/shared/lib/ist'
-import { Empty } from '@/shared/ui/Banner'
-import { Card } from '@/shared/ui/Card'
-import { Chip } from '@/shared/ui/Chip'
-import { DataTable } from '@/shared/ui/DataTable'
-import { Kpi, Kpis } from '@/shared/ui/Kpi'
+import { useRefusal } from '@/shared/hooks/useRefusal'
+import { useConfirm } from '@/shared/ui/Confirm'
+import { Fault } from '@/shared/ui/Fault'
 import { PageHead } from '@/shared/ui/PageHead'
 import { RequireCap } from '@/shared/ui/RequireCap'
+import type { RowAction } from '@/shared/ui/RowActions'
 import { TabPanel, Tabs } from '@/shared/ui/Tabs'
-import { personCell } from '@/shared/ui/WorkDesk'
-import { labelOf, TEAM_VIEWS, teamState, teamTitle, viewOf } from './team'
+import { useUi } from '@/shared/ui/UiProvider'
+import { checkedDepts, oldTeam, tabOf, TEAM_TABS, type TeamTab } from './team'
+import { TeamLoad } from './TeamLoad'
+import { TeamNow } from './TeamNow'
+import { TeamPlace } from './TeamPlace'
 
-const ago = (at: string, now: Date) => spanText(Math.abs(now.getTime() - new Date(at).getTime()))
+const PLACE = TEAM_TABS[2]?.[1] ?? ''
 
-function TeamPage() {
-  const { account, authState } = useSession()
-  const desk = useDesk()
-  const time = useTimeWorked({ since: istDay(wallNow()) })
-  const { view: param } = useSearch({ from: '/team' })
+function Team({ server, waiting, desks, first, fault }: { server: boolean; waiting: number; desks: readonly string[]; first: RowAction[]; fault: string | null }) {
+  const { me, can } = useSession()
+  const { tab: asked } = useSearch({ from: '/team' })
   const navigate = useGo()
-  const now = wallNow()
-  const view = viewOf(param)
-  const zone = zoneLabel()
-  const ready = desk.isSuccess
-  const everyone = desk.data?.people ?? []
-  const people = everyone.filter((p) => p.account_id !== account?.account_id)
-  const me = everyone.find((p) => p.account_id === account?.account_id)
-  const names = new Map((desk.data?.departments ?? []).map((d) => [d.id, d.name]))
-  const counts = teamCounts(people, now)
-  const open = (number: string) => navigate({ to: '/orders/$orderId', params: { orderId: number } })
-  const setView = (label: string) => {
-    const next = viewOf(label)
-    navigate({ to: '/team', search: next === 'look' ? {} : { view: next }, replace: true })
+  const lead = can('assign')
+  const tab: TeamTab = lead ? tabOf(asked) : 'now'
+  const setTab = (label: string) => {
+    const next = tabOf(label)
+    navigate({ to: '/team', search: next === 'now' ? {} : { tab: next }, replace: true })
   }
-
-  if (authState !== 'authenticated' || (desk.isSuccess && people.length === 0)) {
-    return (
-      <>
-        <PageHead band title="Team" />
-        <Card>
-          <Empty icon="◎">
-            {me
-              ? `Team lists the people whose work you check, and you check nobody’s. You are ${teamState(me, now)[0].toLowerCase()}${me.working ? ` on ${me.working.number}` : ''}.`
-              : 'Team lists the people whose work you check. It reads from the server, and there is nobody to follow here.'}
-          </Empty>
-        </Card>
-      </>
-    )
-  }
-
-  const row = (p: DeskPerson) => {
-    const w = p.working
-    const [state, kind] = teamState(p, now)
-    const late = overCheckpoint(p, now)
-    const spent = timeSummary(time.data ?? [], p.account_id).seconds
-    const planned = p.finished_today + p.to_do
-    return {
-      id: p.account_id,
-      ...(needsALook(p, now) ? { tone: 'late' as const } : {}),
-      search: [p.name, w?.number ?? '', w?.address ?? ''].join(' '),
-      ...(w ? { onClick: () => open(w.number), label: `Open order ${w.number}, ${p.name}` } : {}),
-      c: [
-        personCell(p, names),
-        w
-          ? { v: `${w.number} · ${stageLabel(w.stage)}`, s: w.address, sort: w.number }
-          : p.last_action
-            ? { v: `Last: ${p.last_action}`, s: p.last_action_at ? `at ${istClock(p.last_action_at)} ${zone}` : undefined, small: true, sort: p.last_action }
-            : { v: 'Nothing yet today', small: true },
-        { raw: <Chip kind={kind}>{state}</Chip>, sort: state },
-        w?.checkpoint_at
-          ? { v: istClock(w.checkpoint_at), s: late ? `${ago(w.checkpoint_at, now)} past` : `in ${ago(w.checkpoint_at, now)}`, tone: late ? ('bad' as const) : undefined, sort: w.checkpoint_at }
-          : { v: '—' },
-        { v: `${p.finished_today} of ${planned} stages`, s: spent ? `${spanText(spent * 1000)} on orders` : undefined, sort: p.finished_today },
-      ],
-    }
-  }
+  const more: RowAction[] = [
+    ...first,
+    ...(mayVisit(me, 'hiring') ? [{ label: 'Hiring', onSelect: () => navigate({ to: '/hiring' }) }] : []),
+    ...(can('all') ? [{ label: 'Team time', onSelect: () => navigate({ to: '/time' }) }] : []),
+  ]
 
   return (
     <>
       <PageHead
-        band
-        title={teamTitle(desk.data?.departments ?? [])}
-        sub={ready ? `${people.length} people · refreshes every minute · times in ${zone}` : desk.isError ? 'The team could not be read from the server.' : 'Loading the team from the server.'}
-        figures={
-          ready ? (
-          <Kpis strip label="Team today">
-            <Kpi title="Working" value={counts.working} />
-            <Kpi title="Needs a look" value={counts.look} valueTone={counts.look ? 'warn' : undefined} />
-            <Kpi title="Idle" value={counts.idle} />
-            <Kpi title="Done today" value={counts.doneToday} detail="stages finished" />
-          </Kpis>
+        title={!lead && desks.length === 1 ? `${desks[0] ?? ''} desk` : 'Team'}
+        sub={server ? 'Who is working on what right now. It refreshes every minute.' : 'Who has what today, from the orders as they stand.'}
+        more={lead ? more : undefined}
+        tabs={
+          lead ? (
+            <Tabs
+              id="team"
+              tabs={TEAM_TABS.map(([k, l]): string | [string, number | null] => (k === 'place' ? [l, waiting || null] : l))}
+              value={TEAM_TABS.find(([k]) => k === tab)?.[1] ?? PLACE}
+              onChange={setTab}
+            />
           ) : undefined
         }
-        tabs={
-          <Tabs
-            id="team"
-            tabs={TEAM_VIEWS.map(([k, l]): [string, number | null] => [l, !ready || k === 'all' ? null : counts[k] || null])}
-            value={labelOf(view)}
-            onChange={setView}
-          />
-        }
       />
-      <TabPanel id="team" index={TEAM_VIEWS.findIndex(([k]) => k === view)}>
-      <Card>
-        <DataTable
-          frame={false}
-          noun="people"
-          mobile="cards"
-          min={900}
-          loading={desk.isPending}
-          cols={[
-            { l: 'Person', w: 190, f: 0, card: 'primary' },
-            { l: 'Now', card: 'secondary' },
-            { l: 'State', w: 170, f: 0, card: 'secondary' },
-            { l: `Checkpoint (${zone})`, w: 150, f: 0, card: 'secondary' },
-            { l: 'Today', w: 160, f: 0, card: 'hide' },
-          ]}
-          rows={teamView(people, view, now).map(row)}
-          emptyText={
-            desk.isError
-              ? 'The team could not be read from the server. Reload to try again.'
-              : view === 'look'
-                ? 'Nobody needs a look: everyone is working inside their checkpoint or away.'
-                : 'Nobody in this view right now.'
-          }
-        />
-      </Card>
-      </TabPanel>
+      <Fault text={fault} />
+      {lead ? (
+        <TabPanel id="team" index={TEAM_TABS.findIndex(([k]) => k === tab)}>
+          {tab === 'now' ? <TeamNow /> : tab === 'load' ? <TeamLoad /> : <TeamPlace />}
+        </TabPanel>
+      ) : (
+        <TeamNow />
+      )}
     </>
   )
+}
+
+const AGAIN = 'Give out today’s work again'
+
+function ServerTeam() {
+  const { toast } = useUi()
+  const desk = useDesk()
+  const exceptions = useServerExceptions()
+  const writes = useAssignmentWrites()
+  const busy = useAssignmentWritesPending()
+  const [fault, refuse] = useRefusal()
+  const again = async () => {
+    const out = await writes.replace()
+    if (out.error) {
+      refuse(out.error)
+      return
+    }
+    refuse(null)
+    const r = out.value
+    toast({ tone: 'info', title: 'Today’s work given out again', rec: 'Re-run', ...(r ? { text: `${r.placed} placed, ${r.replaced} moved, ${r.kept} kept.` } : {}) })
+  }
+  return (
+    <Team
+      server
+      waiting={exceptions.data?.total ?? 0}
+      desks={(desk.data?.departments ?? []).map((d) => d.name)}
+      first={[{ label: AGAIN, refused: busy ? 'A change to who has what is still being saved. Try again in a moment.' : null, onSelect: () => void again() }]}
+      fault={fault}
+    />
+  )
+}
+
+function SeedTeam() {
+  const { me } = useSession()
+  const { toast } = useUi()
+  const navigate = useGo()
+  const ask = useConfirm()
+  const book = useRules()
+  const depts = useDepartments()
+  const again = () =>
+    ask({
+      intent: 'check',
+      title: 'Give out today’s work again?',
+      body: 'Today’s arrivals are placed again from the start, with the rules as they stand now. The counts on every tab follow the new result.',
+      confirm: AGAIN,
+      cancel: 'Not now',
+      onConfirm: () => {
+        book.rerun()
+        toast({
+          tone: 'info',
+          title: 'Today’s work given out again',
+          rec: 'Re-run',
+          text: `${book.board.run.assigns.filter((a) => a.today).length} placed, ${openExceptions().length} need a person.`,
+        })
+      },
+    })
+  return (
+    <Team
+      server={false}
+      waiting={useExceptionCount()}
+      desks={checkedDepts(me, depts).map((d) => d.n)}
+      first={[
+        { label: 'How work is given out', onSelect: () => navigate({ to: '/settings/$section', params: { section: 'assignment' }, search: { tab: 'Rules' } }) },
+        { label: AGAIN, onSelect: again },
+      ]}
+      fault={null}
+    />
+  )
+}
+
+function TeamPage() {
+  const { part, tab } = useSearch({ from: '/team' })
+  const navigate = useGo()
+  const server = useSession().authority === 'server'
+  const old = !!oldTeam(part, tab)
+  useEffect(() => {
+    const to = oldTeam(part, tab)
+    if (to) navigate({ ...to, replace: true })
+  }, [part, tab, navigate])
+  if (old) return null
+  return server ? <ServerTeam /> : <SeedTeam />
 }
 
 export default function TeamRoute() {

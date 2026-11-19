@@ -15,6 +15,13 @@ interface At {
 const into = (to: string, part: string) => ({ search }: At): Target => ({ to, search: { part, ...search } })
 const section = (name: string): Target => ({ to: '/settings/$section', params: { section: name } })
 
+const ASSIGN: Record<string, Target> = {
+  Exceptions: { to: '/team', search: { tab: 'place' } },
+  Capacity: { to: '/team', search: { tab: 'load' } },
+  Rules: { ...section('assignment'), search: { tab: 'Rules' } },
+  Levels: { ...section('assignment'), search: { tab: 'Levels' } },
+}
+
 const RULES = {
   '/attend': ({ search }: At, who: MenuWho): Target => (who.has('attendance.view') ? { to: '/time', search } : { to: '/me/time', search: { part: 'time' } }),
   '/leave': into('/me/time', 'leave'),
@@ -36,7 +43,7 @@ const RULES = {
   },
   '/integ': () => section('integrations'),
   '/onboard': () => section('setup'),
-  '/assign': ({ search }: At): Target => (search.tab === 'Desk' ? { to: '/team' } : { to: '/team', search: { part: 'assign', ...search } }),
+  '/assign': ({ search }: At): Target => ASSIGN[String(search.tab)] ?? { to: '/team' },
   '/staff/$personId': ({ search, params }: At): Target => ({ to: '/people/$personId', params, search }),
   '/settings': (_: At, who: MenuWho): Target => section(sectionsFor(who)[0]?.id ?? 'appearance'),
 } as const satisfies Record<string, (at: At, who: MenuWho) => Target>

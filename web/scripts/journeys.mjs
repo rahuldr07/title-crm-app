@@ -130,20 +130,11 @@ const staff = async () => {
 
 const lead = async () => {
   const page = await signIn(LEAD)
-  await open(page, '/assign')
-  const exceptions = page.getByRole('main').getByRole('tab', { name: /^Exceptions \d+$/ })
-  const count = async () => Number((await exceptions.innerText()).match(/\d+/)?.[0])
-  await exceptions.click()
+  await open(page, '/team?tab=place')
+  const exceptions = page.getByRole('main').getByRole('tab', { name: /^Nobody on it( \d+)?$/ })
+  const count = async () => Number((await exceptions.innerText()).match(/\d+/)?.[0] ?? 0)
   const before = await count()
-  report(before > 0, `there are exceptions to place (${before})`)
-
-  const live = async () => {
-    await page.getByRole('main').getByRole('tab', { name: 'Live' }).click()
-    return Number((await page.getByRole('main').getByRole('button', { name: /^Exceptions \d+/ }).innerText()).match(/\d+/)?.[0])
-  }
-  const liveBefore = await live()
-  report(liveBefore === before, `the Live tile agrees (${liveBefore})`)
-  await exceptions.click()
+  report(before > 0, `there are stages to place (${before})`)
 
   const stage = page.getByRole('combobox', { name: /^Assign .+ manually$/ }).first()
   const name = await stage.getAttribute('aria-label')
@@ -161,8 +152,6 @@ const lead = async () => {
     'and that stage leaves the queue',
     async () => (await page.getByRole('combobox', { name, exact: true }).count()) === 0,
   )
-  report((await live()) === before - 1, 'and the Live tile falls with it')
-  await exceptions.click()
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect('undo puts the stage back', async () => (await count()) === before)
   await page.context().close()

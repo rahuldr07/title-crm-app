@@ -23,7 +23,7 @@ const CHIP: Record<'ok' | 'warn' | 'bad', ChipKind> = { ok: 'v', warn: 'r', bad:
 
 const few = (names: string[]) => (names.length > 2 ? `${names.slice(0, 2).join(', ')} +${names.length - 2}` : names.join(', '))
 
-export const personCell = (p: DeskPerson, names: ReadonlyMap<string, string>): Cell => ({
+const personCell = (p: DeskPerson, names: ReadonlyMap<string, string>): Cell => ({
   v: <b>{p.name}</b>,
   s: p.department_ids.map((d) => names.get(d)).filter(Boolean).join(', ') || undefined,
   sort: p.name,

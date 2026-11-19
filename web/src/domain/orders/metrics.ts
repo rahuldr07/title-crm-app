@@ -44,8 +44,8 @@ export function whereTheTimeWent(late: Delivery[]): [stage: string, count: numbe
   return Object.entries(by).sort((a, b) => b[1] - a[1])
 }
 
-export const CAPACITY_AMBER = 90
-export const CAPACITY_RED = 100
+const CAPACITY_AMBER = 90
+const CAPACITY_RED = 100
 
 export interface CapacityTone {
   fill: string

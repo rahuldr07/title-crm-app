@@ -1,18 +1,58 @@
-import type { ChipKind } from '@/data/types'
-import { deskWords, overCheckpoint, type TeamViewKey } from '@/domain/orders/desk'
+import { AVAIL } from '@/data/people'
+import type { ChipKind, Dept, Person } from '@/data/types'
+import { can } from '@/domain/auth/permissions'
+import { stageName } from '@/domain/company/naming'
+import { availOn } from '@/domain/leave/leave'
+import type { DayLoad } from '@/domain/orders/dayLoad'
+import { deskPlan, deskWords, needsALook, overCheckpoint, seedLook, type TeamViewKey } from '@/domain/orders/desk'
 import type { DeskPerson } from '@/domain/orders/desk.api'
-import { spanText } from '@/shared/lib/format'
+import { addressOf } from '@/domain/orders/orders'
+import { stageLabel } from '@/domain/orders/orders.map'
+import { fmtTime, labelOf, spanText } from '@/shared/lib/format'
+import { istClock, zoneLabel } from '@/shared/lib/ist'
 
-export const TEAM_VIEWS: [TeamViewKey, string][] = [
-  ['look', 'Needs a look'],
-  ['all', 'Everyone'],
-  ['working', 'Working'],
-  ['idle', 'Idle'],
+export type TeamTab = 'now' | 'load' | 'place'
+
+export const TEAM_TABS: [TeamTab, string][] = [
+  ['now', 'Now'],
+  ['load', 'Today’s load'],
+  ['place', 'Nobody on it'],
 ]
 
-export const viewOf = (keyOrLabel: string | undefined): TeamViewKey => TEAM_VIEWS.find(([k, l]) => k === keyOrLabel || l === keyOrLabel)?.[0] ?? 'look'
+export const tabOf = (keyOrLabel: string | undefined): TeamTab => TEAM_TABS.find(([k, l]) => k === keyOrLabel || l === keyOrLabel)?.[0] ?? 'now'
 
-export const labelOf = (view: TeamViewKey): string => TEAM_VIEWS.find(([k]) => k === view)?.[1] ?? ''
+const OLD_TABS: Record<string, TeamTab | 'Rules' | 'Levels'> = { Exceptions: 'place', Capacity: 'load', Rules: 'Rules', Levels: 'Levels' }
+
+export function oldTeam(part: string | undefined, tab: string | undefined): { to: string; params?: Record<string, string>; search: Record<string, string> } | null {
+  const next = tab ? OLD_TABS[tab] : undefined
+  if (part === undefined && !next) return null
+  if (next === 'Rules' || next === 'Levels') return { to: '/settings/$section', params: { section: 'assignment' }, search: { tab: next } }
+  return { to: '/team', search: next ? { tab: next } : {} }
+}
+
+export const TEAM_VIEWS: [TeamViewKey, string][] = [
+  ['all', 'Everyone'],
+  ['look', 'Needs a look'],
+  ['working', 'Working'],
+  ['away', 'Not in'],
+]
+
+export const viewOf = (key: string | undefined): TeamViewKey => TEAM_VIEWS.find(([k]) => k === key)?.[0] ?? 'all'
+
+export interface DeskRow {
+  id: string
+  personId?: string
+  name: string
+  dept: string
+  state: [label: string, kind: ChipKind]
+  look: boolean
+  working: boolean
+  away: boolean
+  on?: { number: string; line: string; sub: string }
+  idle?: string
+  checkpoint?: { at: string; rel: string; late: boolean }
+  today?: { todo: number; done: number; behind: number }
+}
 
 const since = (at: string | null | undefined, now: Date): string => (at ? ` ${spanText(now.getTime() - new Date(at).getTime())}` : '')
 
@@ -24,5 +64,89 @@ export function teamState(p: DeskPerson, now: Date): [string, ChipKind] {
   return [deskWords(p.state), 'n']
 }
 
-export const teamTitle = (departments: readonly { name: string }[]): string =>
-  departments.length === 1 && departments[0] ? `Team · ${departments[0].name}` : 'Team'
+const gap = (at: Date, now: Date, late: boolean): string => {
+  const span = spanText(Math.abs(now.getTime() - at.getTime()))
+  return late ? `${span} past` : `in ${span}`
+}
+
+const rank = (r: DeskRow): number => (r.look ? 0 : r.working ? 1 : r.away ? 3 : 2)
+
+const inDeskOrder = (rows: DeskRow[]): DeskRow[] => rows.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name))
+
+export function serverDesk(people: readonly DeskPerson[], names: ReadonlyMap<string, string>, now: Date): DeskRow[] {
+  return inDeskOrder(
+    people.map((p) => {
+      const w = p.working
+      const late = overCheckpoint(p, now)
+      return {
+        id: p.account_id,
+        name: p.name,
+        dept: p.department_ids.flatMap((d) => names.get(d) ?? []).join(', '),
+        state: teamState(p, now),
+        look: needsALook(p, now),
+        working: p.state === 'working',
+        away: p.state === 'off' || p.state === 'leave',
+        ...(w
+          ? { on: { number: w.number, line: `${w.number} · ${stageLabel(w.stage)}`, sub: w.address } }
+          : { idle: p.last_action ? `Last: ${p.last_action}${p.last_action_at ? `, at ${istClock(p.last_action_at)} ${zoneLabel()}` : ''}` : 'Nothing yet today' }),
+        ...(w?.checkpoint_at ? { checkpoint: { at: istClock(w.checkpoint_at), rel: gap(new Date(w.checkpoint_at), now, late), late } } : {}),
+        today: { todo: p.to_do, done: p.finished_today, behind: p.behind },
+      }
+    }),
+  )
+}
+
+export function seedDesk(people: readonly Person[], loads: Readonly<Record<string, DayLoad>>, now: Date): DeskRow[] {
+  const look = seedLook(people, loads, now)
+  return inDeskOrder(
+    people.map((p) => {
+      const load = loads[p.id]
+      const avail = availOn(p, now)
+      const inn = avail === 'ok'
+      const plan = deskPlan(load)
+      const next = plan.head
+      const todo = load?.onDesk ?? 0
+      const state: [string, ChipKind] = !inn
+        ? labelOf(AVAIL, avail)
+        : look.has(p.id)
+          ? plan.late
+            ? ['Past checkpoint', 'd']
+            : ['Nothing on the desk', 'r']
+          : todo
+            ? ['Working', 'v']
+            : [deskWords('done'), 'n']
+      return {
+        id: p.id,
+        personId: p.id,
+        name: p.n,
+        dept: p.dep.map((d) => stageName(d)).join(', '),
+        state,
+        look: look.has(p.id),
+        working: inn && todo > 0,
+        away: !inn,
+        ...(next
+          ? { on: { number: next.o.id, line: `Next: ${next.o.id}`, sub: `${stageName(next.stage)} · ${addressOf(next.o)}` } }
+          : {}),
+        ...(plan.at ? { checkpoint: { at: fmtTime(plan.at), rel: gap(plan.at, now, plan.late), late: plan.late } } : {}),
+        today: { todo, done: load?.done ?? 0, behind: plan.behind },
+      }
+    }),
+  )
+}
+
+export const checkedDepts = (me: Person, depts: readonly Dept[]): Dept[] =>
+  depts.filter((d) => depts.some((q) => q.qc && q.pair === d.n && me.dep.includes(q.n)))
+
+export function deskFor(me: Person, staff: readonly Person[], depts: readonly Dept[]): Person[] {
+  const active = staff.filter((p) => p.active !== false && p.dep.length > 0 && p.id !== me.id)
+  if (can(me, 'assign') || can(me, 'all')) return active
+  const checked = checkedDepts(me, depts).map((d) => d.n)
+  return active.filter((p) => p.dep.some((d) => checked.includes(d)))
+}
+
+export const deskCounts = (rows: readonly DeskRow[]) => ({
+  all: rows.length,
+  look: rows.filter((r) => r.look).length,
+  working: rows.filter((r) => r.working).length,
+  away: rows.filter((r) => r.away).length,
+})

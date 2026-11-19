@@ -1,0 +1,114 @@
+import { useMemo } from 'react'
+import { useServerCapacity } from '@/domain/assignment/useAssignmentServer'
+import { useSession } from '@/domain/auth/SessionProvider'
+import { STAFF_CAPABILITY } from '@/domain/auth/permissions'
+import { useDayLoads } from '@/domain/orders/dayLoad'
+import { useStaff } from '@/domain/people/roster'
+import { useGo } from '@/shared/hooks/useGo'
+import { now } from '@/shared/lib/clock'
+import { Anchor } from '@/shared/ui/Anchor'
+import { Empty } from '@/shared/ui/Banner'
+import { BarList, Legend } from '@/shared/ui/BarCharts'
+import { Card } from '@/shared/ui/Card'
+import { Kpi, Kpis } from '@/shared/ui/Kpi'
+import { Note } from '@/shared/ui/Layout'
+import { SectionHead } from '@/shared/ui/PageHead'
+import { deptLoad, deptRoom, loadSegs, loadText, personRoom, seedLoad, serverLoad, type LoadRow } from './teamLoad'
+
+function Load({ rows }: { rows: readonly LoadRow[] }) {
+  const { can } = useSession()
+  const navigate = useGo()
+  const opens = can(STAFF_CAPABILITY) || can('assign')
+  const depts = deptLoad(rows)
+  if (!rows.length) {
+    return (
+      <Card>
+        <Empty>Nobody is on the assignment roster yet.</Empty>
+      </Card>
+    )
+  }
+  return (
+    <>
+      <Kpis label="Department load">
+        {depts.map((d) => (
+          <Kpi
+            key={d.dept}
+            title={d.dept}
+            value={loadText(d.load, d.target)}
+            detail={`${deptRoom(d)} · ${d.inn} of ${d.all} in`}
+          />
+        ))}
+      </Kpis>
+      <div className="mt-6">
+        <Legend
+          items={[
+            ...(rows.some((r) => r.carried) ? [{ name: 'Carried in from yesterday', tone: 'carry' as const }] : []),
+            { name: 'Given out today', tone: 'accent' },
+          ]}
+        />
+        <Note top={4}>The full bar is the person’s daily target.</Note>
+      </div>
+      {depts.map((d) => {
+        const mine = rows.filter((r) => r.dept === d.dept)
+        const away = mine.filter((r) => r.away)
+        return (
+          <section key={d.dept}>
+            <SectionHead>{d.dept}</SectionHead>
+            <BarList
+              label={`${d.dept}, load against target`}
+              max={100}
+              rows={mine
+                .filter((r) => !r.away)
+                .map((r) => ({
+                  id: r.id,
+                  label: opens ? (
+                    <Anchor
+                      href={`/people/${r.id}`}
+                      className="text-primary underline"
+                      onClick={(e) => {
+                        if (e.metaKey || e.ctrlKey || e.shiftKey) return
+                        e.preventDefault()
+                        navigate({ to: '/people/$personId', params: { personId: r.id } })
+                      }}
+                    >
+                      {r.name}
+                    </Anchor>
+                  ) : (
+                    r.name
+                  ),
+                  segs: loadSegs(r),
+                  value: loadText(r.load, r.target),
+                  valueSub: personRoom(r),
+                }))}
+            />
+            {away.length ? <Note top={12}>Not in: {away.map((r) => `${r.name} (${(r.away ?? '').toLowerCase()})`).join(', ')}</Note> : null}
+          </section>
+        )
+      })}
+    </>
+  )
+}
+
+function SeedLoad() {
+  const staff = useStaff()
+  const loads = useDayLoads(staff)
+  const rows = useMemo(() => seedLoad(staff.filter((p) => p.dep.length > 0 && p.active !== false), loads, now()), [staff, loads])
+  return <Load rows={rows} />
+}
+
+function ServerLoad() {
+  const capacity = useServerCapacity()
+  if (capacity.isPending) return <Note>Loading workloads.</Note>
+  if (capacity.isError || !capacity.data) {
+    return (
+      <Card>
+        <Empty icon="⚑">The workloads could not be read. Reload to try again.</Empty>
+      </Card>
+    )
+  }
+  return <Load rows={serverLoad(capacity.data)} />
+}
+
+export function TeamLoad() {
+  return useSession().authority === 'server' ? <ServerLoad /> : <SeedLoad />
+}

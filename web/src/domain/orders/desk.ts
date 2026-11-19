@@ -1,3 +1,7 @@
+import type { Person } from '@/data/types'
+import { orderPlan } from '@/domain/assignment/sla'
+import { availOn } from '@/domain/leave/leave'
+import { inArrivalOrder, type DayLoad } from './dayLoad'
 import type { DeskPerson, DeskState, TimeWorked } from './desk.api'
 import { stageLabel } from './orders.map'
 
@@ -28,13 +32,13 @@ const rank = (p: DeskPerson, now: Date): number => (needsALook(p, now) ? 0 : p.s
 export const deskSort = (people: readonly DeskPerson[], now: Date): DeskPerson[] =>
   [...people].sort((a, b) => rank(a, now) - rank(b, now) || a.name.localeCompare(b.name))
 
-export type TeamViewKey = 'look' | 'all' | 'working' | 'idle'
+export type TeamViewKey = 'look' | 'all' | 'working' | 'away'
 
 const IN_VIEW: Record<TeamViewKey, (p: DeskPerson, now: Date) => boolean> = {
   look: needsALook,
   all: () => true,
   working: (p) => p.state === 'working',
-  idle: (p) => p.state === 'idle',
+  away: (p) => p.state === 'off' || p.state === 'leave',
 }
 
 export const teamView = (rows: readonly DeskPerson[], view: TeamViewKey, now: Date): DeskPerson[] => deskSort(rows.filter((p) => IN_VIEW[view](p, now)), now)
@@ -42,9 +46,27 @@ export const teamView = (rows: readonly DeskPerson[], view: TeamViewKey, now: Da
 export const teamCounts = (rows: readonly DeskPerson[], now: Date) => ({
   working: rows.filter((p) => IN_VIEW.working(p, now)).length,
   look: rows.filter((p) => needsALook(p, now)).length,
-  idle: rows.filter((p) => IN_VIEW.idle(p, now)).length,
+  away: rows.filter((p) => IN_VIEW.away(p, now)).length,
   doneToday: rows.reduce((n, p) => n + p.finished_today, 0),
 })
+
+export function deskPlan(load: DayLoad | undefined) {
+  const open = load
+    ? inArrivalOrder(load.items)
+        .filter((i) => !i.fin)
+        .map((item) => ({ item, cp: orderPlan(item.o).rows.find((r) => r.stage === item.stage) }))
+    : []
+  const head = open[0]
+  return { head: head?.item, at: head?.cp?.at, late: !!head?.cp?.behind, behind: open.filter((x) => x.cp?.behind).length }
+}
+
+export function seedLook(people: readonly Person[], loads: Readonly<Record<string, DayLoad>>, at: Date): Set<string> {
+  const look = (p: Person): boolean => {
+    const load = loads[p.id]
+    return availOn(p, at) === 'ok' && !!load && (deskPlan(load).late || (load.onDesk === 0 && load.room > 0))
+  }
+  return new Set(people.filter(look).map((p) => p.id))
+}
 
 export interface TimeSummary {
   seconds: number

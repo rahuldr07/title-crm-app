@@ -16,7 +16,7 @@ import { STAGES } from '@/data/org'
 import { routeNeeds } from '@/domain/auth/permissions'
 import type { AssignmentBoard, Exception } from '@/domain/assignment/engine'
 import { wouldSelfReview } from '@/domain/assignment/narrow'
-import { openExceptions, orderAsEdited, orderById, pipelineToday, useOrderState } from '@/domain/orders/orders'
+import { openExceptions, orderAsEdited, orderById, useOrderState } from '@/domain/orders/orders'
 import { deliveryOf, standingOf } from '@/domain/orders/orderState'
 import { setAssignee, targetBreach, undoAssignment } from '@/domain/orders/orderWrites'
 import { assignedToast } from '@/domain/orders/assignToast'
@@ -33,7 +33,7 @@ function stagesIn(list: readonly ExceptionRow[], name: (k: string) => string): s
     .join(', ')
 }
 
-export function ExceptionsTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 'Rules') => void }) {
+export function ExceptionsTab({ board }: { board: AssignmentBoard }) {
   const navigate = useGo()
   const { can, me } = useSession()
   const everyone = useStaff()
@@ -47,9 +47,6 @@ export function ExceptionsTab({ board, onTab }: { board: AssignmentBoard; onTab:
 
   const { run } = board
   const exc = openExceptions()
-  const { orders } = pipelineToday()
-  const ids = new Set(orders.map((o) => o.id))
-  const onToday = exc.filter((e) => ids.has(e.o.id)).length
   const groups = byCause(exceptionRows(exc, everyone))
 
   const deptOut = run.deptOut
@@ -112,9 +109,9 @@ export function ExceptionsTab({ board, onTab }: { board: AssignmentBoard; onTab:
     <>
       <Fault text={fault} />
       <SecHead
-        sub={exc.length ? `${onToday} from today, ${exc.length - onToday} from earlier days · earliest due first` : null}
+        sub={exc.length ? 'These stages found nobody inside the rules. Each group says why and what fixes it. Earliest due first.' : null}
         actions={
-          <Btn variant="outline" size="sm" onClick={() => onTab('Rules')}>
+          <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/settings/$section', params: { section: 'assignment' }, search: { tab: 'Rules' } })}>
             Change the rules
           </Btn>
         }
@@ -229,7 +226,9 @@ export function ExceptionsTab({ board, onTab }: { board: AssignmentBoard; onTab:
 
       {exc.length ? null : (
         <Card>
-          <Empty icon="✓">No exceptions. Every stage found an owner inside the rules.</Empty>
+          <Empty good title="Every stage has a person">
+            New orders are given out as they arrive. Anything the rules cannot place shows up here.
+          </Empty>
         </Card>
       )}
     </>

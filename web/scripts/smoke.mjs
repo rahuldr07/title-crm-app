@@ -28,6 +28,7 @@ const routes = ONLY ? ONLY.split(',') : [
   '/settings/assignment', '/settings/pay', '/settings/products', '/settings/nope',
   '/clients?part=prospects', '/clients/prospects/l1', '/clients/prospects/nope',
   '/payroll?part=payslips', '/counties?part=links', '/team?part=assign', '/mywork?part=doing',
+  '/team?tab=load', '/team?tab=place',
 ]
 
 const launchOptions = {
