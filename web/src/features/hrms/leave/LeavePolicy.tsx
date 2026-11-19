@@ -19,6 +19,7 @@ import {
   useLeaveTypes,
 } from '@/domain/leave/leaveStore'
 import { useSession } from '@/domain/auth/SessionProvider'
+import { annualOf } from '@/domain/leave/balance'
 import { CLASHRULES } from '@/domain/leave/leave'
 import type { LeavePolicy as Policy, LeaveType } from '@/data/types'
 import { r2 } from '@/shared/lib/format'
@@ -39,7 +40,7 @@ export function LeavePolicy() {
   const types = useLeaveTypes()
   const requests = useLeave()
   const setPolicy = policyDraft.set
-  const annualOf = (t: LeaveType) => (t.k === 'pl' ? saved.daysPerMonth * 12 : t.annual)
+  const yearly = (t: LeaveType) => annualOf(t, saved.daysPerMonth)
 
   const editType = (existing?: LeaveType) =>
     openModal({
@@ -47,7 +48,7 @@ export function LeavePolicy() {
       body: (
         <TypeForm
           id="lt-form"
-          initial={existing ?? { k: '', n: '', annual: 0, carry: 0, enc: false, c: 'n', d: '' }}
+          initial={existing ? { ...existing, annual: yearly(existing) } : { k: '', n: '', annual: 0, carry: 0, enc: false, c: 'n', d: '' }}
           onSubmit={(held) => {
             const refused = saveLeaveType(me, held, existing?.k)
             if (refused) return refused
@@ -109,7 +110,7 @@ export function LeavePolicy() {
             id: t.k,
             c: [
               { v: t.n, chip: t.c },
-              { v: annualOf(t) || (t.k === 'co' ? 'Earned' : 'No limit'), mono: !!annualOf(t), s: annualOf(t) ? (t.k === 'pl' ? 'Set by Leave days per month' : `${r2(annualOf(t) / 12)} a month`) : undefined, sort: annualOf(t) },
+              { v: yearly(t) || (t.k === 'co' ? 'Earned' : 'No limit'), mono: !!yearly(t), s: yearly(t) ? (t.k === 'pl' ? 'Set by Leave days per month' : `${r2(yearly(t) / 12)} a month`) : undefined, sort: yearly(t) },
               { v: t.carry || 'None', mono: !!t.carry, s: t.enc ? 'Unused days paid out' : undefined, sort: t.carry },
               { v: t.d, small: true },
               {

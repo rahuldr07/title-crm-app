@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { checkIn, currentLedger, decideCorrection, requestCorrection, setPlace } from '@/domain/attendance/timeclock'
-import { homeDaysIn, monthPrefix } from '@/domain/attendance/month'
+import { homeWorked, monthPrefix } from '@/domain/attendance/month'
 import { homeInMonth } from '@/domain/attendance/place'
 import { monthTotals } from '@/domain/attendance/attendance.map'
 import { daysPerMonthOf, leaveBalance } from '@/domain/leave/balance'
 import { currentLeaveRates, currentLeavePolicy, setLeavePolicy, setLeaveRate } from '@/domain/leave/leaveStore'
 import { now } from '@/shared/lib/clock'
 import { iso, toIst } from '@/shared/lib/format'
+import type { Leave } from '@/data/types'
 import type { WireDay } from '@/domain/attendance/attendance.api'
 
 const STAFF = { id: 'us', r: 'staff' }
@@ -62,15 +63,31 @@ describe('working from home', () => {
   })
 
   it('applies the place of an approved correction to that day', () => {
-    expect(requestCorrection(STAFF, 'us', '07/30/2026', 'Worked from home', 'home')).toBeNull()
+    expect(requestCorrection(STAFF, 'us', '07/31/2026', 'Worked from home', 'home')).toBeNull()
     const c = currentLedger().corrections.find((x) => x.who === 'us' && x.place === 'home')
     expect(decideCorrection({ id: 'sk', n: 'Ashok S', r: 'lead' }, c?.id ?? '', 'approved')).toBeNull()
-    expect(currentLedger().places.us?.['2026-07-30']).toBe('home')
+    expect(currentLedger().places.us?.['2026-07-31']).toBe('home')
   })
 
   it('counts home days in a month', () => {
     expect(homeInMonth({ '2026-07-03': 'home', '2026-07-09': 'office', '2026-08-01': 'home' }, '2026-07')).toBe(1)
-    expect(homeDaysIn('us', 'Jul 2026')).toBe(homeInMonth(currentLedger().places.us, monthPrefix('Jul 2026')))
+    expect(homeWorked({ id: 'us', doj: '' }, 'Jul 2026')).toBeLessThanOrEqual(homeInMonth(currentLedger().places.us, monthPrefix('Jul 2026')))
+  })
+
+  it('counts only days that were worked', () => {
+    const us = { id: 'us', doj: '' }
+    expect(requestCorrection(STAFF, 'us', '07/31/2026', 'Worked from home', 'home')).toBeNull()
+    const c = currentLedger().corrections.find((x) => x.who === 'us' && x.place === 'home')
+    expect(decideCorrection({ id: 'sk', n: 'Ashok S', r: 'lead' }, c?.id ?? '', 'approved')).toBeNull()
+    const base = homeWorked(us, 'Jul 2026')
+    const leave = [{ id: 'L1', who: 'us', st: 'approved', type: 'pl', from: new Date(2026, 6, 31), to: new Date(2026, 6, 31), days: 1 }] as Leave[]
+    expect(homeWorked(us, 'Jul 2026', leave)).toBe(base - 1)
+    expect(homeWorked({ id: 'us', doj: '08/01/2026' }, 'Jul 2026')).toBe(0)
+  })
+
+  it('refuses a place for a day with no check-in', () => {
+    expect(requestCorrection(STAFF, 'us', '07/29/2026', 'Worked from home', 'home')).toMatch(/no check-in on/)
+    expect(requestCorrection(STAFF, 'us', '07/29/2026', 'Worked from home')).toBeNull()
   })
 
   it('counts a server home day only when it has punches', () => {

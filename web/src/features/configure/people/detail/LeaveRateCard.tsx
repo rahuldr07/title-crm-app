@@ -18,13 +18,13 @@ export function LeaveRateCard({
   save,
 }: {
   name: string
-  fallback: number
+  fallback: number | null
   override: number | null
   refused: string | null
   save: (days: number | null) => Promise<string | null>
 }) {
   const [mode, setMode] = useState<'default' | 'own'>(override === null ? 'default' : 'own')
-  const [typed, setTyped] = useState(String(override ?? fallback))
+  const [typed, setTyped] = useState(String(override ?? fallback ?? 1))
   const [fault, setFault] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
   const send = async () => {
@@ -37,6 +37,7 @@ export function LeaveRateCard({
     <Card>
       <CardHead title="Leave days per month" />
       <CardBody>
+        <fieldset disabled={!!refused} className="m-0 min-w-0 border-0 p-0">
         <Field label={`How many days ${name} earns each month`}>
           <Seg
             label="Leave days per month"
@@ -46,7 +47,7 @@ export function LeaveRateCard({
               setSaved(false)
             }}
             options={[
-              ['default', `Company default (${r2(fallback)})`],
+              ['default', fallback === null ? 'Company default' : `Company default (${r2(fallback)})`],
               ['own', 'A number'],
             ]}
           />
@@ -66,6 +67,7 @@ export function LeaveRateCard({
             />
           </Field>
         ) : null}
+        </fieldset>
         <Fault text={fault} />
         {refused ? <Note top={8}>{refused}</Note> : null}
         <div className="mt-3">

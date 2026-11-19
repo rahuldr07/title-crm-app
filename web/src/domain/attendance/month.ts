@@ -35,7 +35,25 @@ export const monthPrefix = (mn: string): string => {
   return start ? iso(start).slice(0, 7) : ''
 }
 
-export const homeDaysIn = (who: string, mn: string): number => homeInMonth(currentLedger().places[who], monthPrefix(mn))
+export function homeWorked(
+  p: Pick<Person, 'id' | 'doj'>,
+  mn: string,
+  leave: readonly Leave[] = currentLeave(),
+  corrections: readonly Regularisation[] = currentLedger().corrections,
+): number {
+  const prefix = monthPrefix(mn)
+  const joined = p.doj ? parseUsDate(p.doj) : null
+  const away = new Set(leave.filter((l) => l.who === p.id && l.st === 'approved').flatMap((l) => daysFrom(l.from, l.to).map(iso)))
+  const fixed = new Set(corrections.filter((c) => c.who === p.id && c.st === 'approved').map((c) => iso(c.d)))
+  const absent = new Set(ABSENCES.filter((a) => a.who === p.id && !fixed.has(iso(a.d))).map((a) => iso(a.d)))
+  const worked = Object.fromEntries(
+    Object.entries(currentLedger().places[p.id] ?? {}).filter(([day]) => {
+      const d = midnight(new Date(`${day}T00:00:00`))
+      return workDay(d) && !away.has(day) && !absent.has(day) && (!joined || Number.isNaN(joined.getTime()) || d >= joined)
+    }),
+  )
+  return homeInMonth(worked, prefix)
+}
 
 export function payableDays(p: Pick<Person, 'doj'>, mn: string, working: number): number {
   const start = monthStart(mn)

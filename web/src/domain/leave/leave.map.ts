@@ -249,7 +249,7 @@ export const policyBody = (v: PolicyInput, version: number): WireLeavePolicy => 
   pattern_max_days: Number(v.maxDays),
   comp_half_minutes: Number(v.compHalf),
   comp_full_minutes: Number(v.compFull),
-  days_per_month: v.daysPerMonth,
+  days_per_month: v.daysPerMonth.trim(),
 })
 
 export interface TypeInput {

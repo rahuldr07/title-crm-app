@@ -166,11 +166,13 @@ export function setWaived(actor: Actor, id: string, waived: boolean): string | n
   return null
 }
 
+const NO_CHECK_IN = 'No check-in recorded'
+
 const recorded = (l: Ledger, who: string, day: Date): string => {
   const late = l.late.find((x) => x.who === who && iso(x.d) === iso(day))
   if (late) return `Checked in at ${ist(late.at)}`
   const p = l.punches.find((x) => x.who === who && x.kind === 'in' && x.d === usDate(day))
-  return p ? `Checked in at ${ist(p.t)}` : 'No check-in recorded'
+  return p ? `Checked in at ${ist(p.t)}` : NO_CHECK_IN
 }
 
 export function requestCorrection(actor: Actor, personId: string, date: string, ask: string, place: Place | null = null): string | null {
@@ -182,7 +184,9 @@ export function requestCorrection(actor: Actor, personId: string, date: string, 
   const l = store.get()
   if (l.corrections.some((c) => c.who === personId && c.st === 'pending' && iso(c.d) === iso(day)))
     return `You already asked to correct ${fmtDate(day)}. Wait for that decision.`
-  const c: Regularisation = { id: nextId('R', l.corrections.map((x) => x.id)), who: personId, d: day, was: recorded(l, personId, day), ask: ask.trim(), ...(place ? { place } : {}), st: 'pending' }
+  const was = recorded(l, personId, day)
+  if (place && was === NO_CHECK_IN) return `There is no check-in on ${fmtDate(day)} to put a place on. Ask for the missing check-in instead.`
+  const c: Regularisation = { id: nextId('R', l.corrections.map((x) => x.id)), who: personId, d: day, was, ask: ask.trim(), ...(place ? { place } : {}), st: 'pending' }
   store.update((x) => ({ ...x, corrections: [c, ...x.corrections] }))
   return null
 }

@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { Banner } from '@/shared/ui/Banner'
-import { Btn } from '@/shared/ui/Button'
+import { Btn, LinkButton } from '@/shared/ui/Button'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
+import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { Note } from '@/shared/ui/Layout'
 import { useStaff } from '@/domain/people/roster'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
+import { useGo } from '@/shared/hooks/useGo'
 import { useUi } from '@/shared/ui/UiProvider'
 import { addDays } from '@/shared/lib/ist'
 import { istToday, useDays } from '@/domain/attendance/useAttendanceServer'
@@ -13,6 +15,7 @@ import { FilterBar } from '@/shared/ui/FilterBar'
 
 export function MonthPanel() {
   const { toast } = useUi()
+  const go = useGo()
   const staff = useStaff()
   const [anchor, setAnchor] = useState(istToday)
   const { first, last, label } = monthRange(anchor)
@@ -32,7 +35,14 @@ export function MonthPanel() {
   const rows: DataRow[] = [...totals].map(([id, x]) => ({
     id,
     c: [
-      { v: names.get(id) ?? 'A teammate' },
+      {
+        raw: (
+          <LinkButton label={`${names.get(id) ?? 'A teammate'}’s stats`} onClick={() => go({ to: '/people/$personId', params: { personId: id }, search: { tab: 'Time' } })}>
+            {names.get(id) ?? 'A teammate'}
+          </LinkButton>
+        ),
+        sort: names.get(id) ?? 'A teammate',
+      },
       { v: x.present, mono: true },
       { v: x.home || '—', mono: true, sort: x.home },
       { v: x.late, mono: true, tone: x.late ? 'warn' : undefined },
@@ -65,6 +75,9 @@ export function MonthPanel() {
           Export
         </Btn>
       </>} />
+      <Kpis>
+        <Kpi title="Days at home" value={[...totals.values()].reduce((a, x) => a + x.home, 0)} detail="worked from home" />
+      </Kpis>
       <DataTable
         mobile="cards"
         noun="people"

@@ -2,10 +2,12 @@ import { HOLIDAYS } from '@/data/people'
 import { currentStaff } from '@/domain/people/roster'
 import { currentTimeRules } from './timeRules'
 import { now } from '@/shared/lib/clock'
-import { iso, pad, usDate } from '@/shared/lib/format'
+import { iso, midnight, pad, parseUsDate, usDate } from '@/shared/lib/format'
+import { currentLeave } from '@/domain/leave/leaveStore'
+import { ABSENCES } from '@/data/absences'
 import type { Place } from './place'
 import { mins, shiftByKey } from './workingDay'
-import type { LateMark, Regularisation } from '@/data/types'
+import type { LateMark, Person, Regularisation } from '@/data/types'
 
 const seeded = (seed: number) => {
   let s = seed
@@ -101,6 +103,16 @@ export function makeLateLog(): LateMark[] {
   return out.sort((a, b) => b.d.getTime() - a.d.getTime())
 }
 
+const workedOn = (p: Pick<Person, 'id' | 'doj'>, d: Date): boolean => {
+  const joined = p.doj ? parseUsDate(p.doj) : null
+  const day = midnight(d).getTime()
+  return (
+    (!joined || Number.isNaN(joined.getTime()) || day >= joined.getTime()) &&
+    !currentLeave().some((l) => l.who === p.id && l.st === 'approved' && midnight(l.from).getTime() <= day && midnight(l.to).getTime() >= day) &&
+    !ABSENCES.some((a) => a.who === p.id && iso(a.d) === iso(d))
+  )
+}
+
 export function makePlaces(): Record<string, Record<string, Place>> {
   const r = seeded(20260319)
   const out: Record<string, Record<string, Place>> = {}
@@ -110,7 +122,7 @@ export function makePlaces(): Record<string, Record<string, Place>> {
     for (let back = 45; back >= 1; back--) {
       const d = dAgo(back)
       if (d.getDay() === 0 || HOLIDAYS.some((h) => h.d === usDate(d) && !h.opt)) continue
-      if (r() < 0.25) out[p.id] = { ...out[p.id], [iso(d)]: 'home' }
+      if (r() < 0.25 && workedOn(p, d)) out[p.id] = { ...out[p.id], [iso(d)]: 'home' }
     }
   })
   return out

@@ -13,6 +13,8 @@ export interface Balance {
 
 const PAID = 'pl'
 
+export const annualOf = (t: Pick<LeaveType, 'k' | 'annual'>, rate: number): number => (t.k === PAID ? rate * 12 : t.annual)
+
 export const daysPerMonthOf = (
   pid: string,
   policy: Pick<LeavePolicy, 'daysPerMonth'> = currentLeavePolicy(),
@@ -31,7 +33,7 @@ export function leaveBalance(
   types.forEach((t) => {
     const taken = days(t.k, 'approved')
     const pending = days(t.k, 'pending')
-    const annual = t.k === PAID ? rate * 12 : t.annual
+    const annual = annualOf(t, rate)
     const earned = t.k === 'co' ? compOffEarned(pid) : Math.round((annual * (now().getMonth() + 1)) / 12)
     out[t.k] = { earned, taken, pending, left: Math.max(0, earned - taken - pending), annual }
   })
