@@ -5,8 +5,11 @@ import { whoOf } from '@/domain/auth/menu'
 import { useGo } from '@/shared/hooks/useGo'
 import { useDateFormat } from '@/shared/hooks/useDateFormat'
 import { Seg } from '@/shared/ui/Seg'
+import { Refusal } from '@/shared/ui/Banner'
+import { PageHead } from '@/shared/ui/PageHead'
+import { roleName } from '@/domain/auth/permissions'
 import { NotFound } from './NotFound'
-import { partOf, partsFor, refusedPart, type HostPath, type Part } from './parts'
+import { HOSTS, partOf, partsFor, refusedPart, type HostPath, type Part } from './parts'
 
 const screens = new Map<Part, ReturnType<typeof lazyRouteComponent>>()
 
@@ -28,6 +31,14 @@ export function hosted(host: HostPath): () => ReactNode {
     const shown = partsFor(host, who)
     const part = partOf(host, who, asked)
     const open = part ?? refusedPart(host, asked)
+    const closed = part && part.key !== asked ? HOSTS[host].parts.find((p) => p.key === asked) : undefined
+    if (closed)
+      return (
+        <>
+          <PageHead title={HOSTS[host].label} />
+          <Refusal cap={closed.cap(who)} what={`open ${closed.label}`} who={`The ${roleName(me.r)} role does not include it. Ask a company admin for access if you need it.`} />
+        </>
+      )
     if (!open) return <NotFound />
     const pick = (next: string) => go({ to: host, search: { part: next }, replace: true })
     const Screen = screenOf(open)

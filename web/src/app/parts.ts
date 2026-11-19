@@ -8,14 +8,18 @@ export interface Part {
   label: string
   load: Load
   show: (who: MenuWho) => boolean
+  cap: (who: MenuWho) => string
 }
 
 export type HostPath = '/payroll' | '/me/time' | '/me/pay'
 
-const always = () => true
-const part = (key: string, label: string, load: Load, show: Part['show'] = always): Part => ({ key, label, load, show })
-const teamLeave = (w: MenuWho) => (w.server ? w.has('leave.request') : w.has('leave.view') || w.has('leave.approve'))
-const payroll = (w: MenuWho) => (w.server ? w.has('payroll.view') : w.has('pricing'))
+type Gate = Pick<Part, 'show' | 'cap'>
+
+const always: Gate = { show: () => true, cap: () => '' }
+const part = (key: string, label: string, load: Load, gate: Gate = always): Part => ({ key, label, load, ...gate })
+const teamLeave: Gate = { show: (w) => (w.server ? w.has('leave.request') : w.has('leave.view') || w.has('leave.approve')), cap: (w) => (w.server ? 'leave.request' : 'leave.view') }
+const payroll: Gate = { show: (w) => w.has(w.server ? 'payroll.view' : 'pricing'), cap: (w) => (w.server ? 'payroll.view' : 'pricing') }
+const allLoans: Gate = { show: (w) => (w.server ? w.has('loans.view') || w.has('loans.approve') : w.has('pricing')), cap: (w) => (w.server ? 'loans.view' : 'pricing') }
 
 export const HOSTS: Readonly<Record<HostPath, { label: string; parts: readonly Part[] }>> = {
   '/payroll': {
@@ -37,7 +41,7 @@ export const HOSTS: Readonly<Record<HostPath, { label: string; parts: readonly P
     label: 'My pay',
     parts: [
       part('mine', 'My pay', () => import('@/features/hrms/my-pay/MyPayPage')),
-      part('loans', 'All loans', () => import('@/features/hrms/loans/LoansPage'), (w) => (w.server ? w.has('loans.view') || w.has('loans.approve') : w.has('pricing'))),
+      part('loans', 'All loans', () => import('@/features/hrms/loans/LoansPage'), allLoans),
     ],
   },
 }
