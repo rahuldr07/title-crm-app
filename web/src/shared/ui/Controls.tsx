@@ -149,8 +149,9 @@ export function Switch({
       role="switch"
       className="tf-switch"
       checked={checked}
-      disabled={disabled}
-      onChange={(e) => onChange(e.target.checked)}
+      disabled={disabled && !describedBy}
+      aria-disabled={(disabled && !!describedBy) || undefined}
+      onChange={(e) => disabled || onChange(e.target.checked)}
       {...useName({ label, field }, undefined, describedBy)}
     />
   )
