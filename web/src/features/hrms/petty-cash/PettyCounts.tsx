@@ -1,11 +1,10 @@
 import type { RefObject } from 'react'
-import { Card, Label } from '@/shared/ui/Card'
 import { fmtDate } from '@/shared/lib/format'
 import { inr } from '@/domain/company/money'
 import type { PettyCount, PettyEntry } from '@/data/types'
-import { countDrift, expectedAt } from './petty'
-import { Note } from '@/shared/ui/Layout'
-import { List, ListItem } from '@/shared/ui/List'
+import { DataTable } from '@/shared/ui/DataTable'
+import { SectionHead } from '@/shared/ui/PageHead'
+import { countDrift, expectedAt, shortWords } from './petty'
 
 export function PettyCounts({
   counts,
@@ -17,41 +16,38 @@ export function PettyCounts({
   panelRef: RefObject<HTMLDivElement | null>
 }) {
   return (
-    <Card padded>
-      <div ref={panelRef}>
-        <Label>Counts of the box</Label>
-        {counts.length ? (
-          <List>
-            {[...counts]
-              .sort((a, b) => b.d.getTime() - a.d.getTime())
-              .map((x) => {
-                const should = expectedAt(entries, x.d)
-                const drift = countDrift(x, entries)
-                return (
-                  <ListItem
-                    key={x.id}
-                    icon={<span className={`${drift === 0 ? 'text-success-text' : 'text-danger-text'} text-base`}>{drift === 0 ? '✓' : '⚑'}</span>}
-                    title={`${fmtDate(x.d)} — counted ${inr(x.counted)}`}
-                    detail={
-                      <>
-                        Ledger {inr(should)} · {x.by}
-                        {drift === 0 ? (x.note && x.note !== 'Matched.' ? ` · ${x.note}` : '') : (
-                          <span className="block text-danger-text">
-                            {drift > 0 ? 'Over' : 'Short'} by {inr(Math.abs(drift))} — {x.note}
-                          </span>
-                        )}
-                      </>
-                    }
-                  />
-                )
-              })}
-          </List>
-        ) : (
-          <Note size="body" margin="10px 0 0">
-            Nobody has counted the box yet.
-          </Note>
-        )}
-      </div>
-    </Card>
+    <div ref={panelRef} tabIndex={-1}>
+      <SectionHead>Counts of the box</SectionHead>
+      <DataTable
+        noun="counts"
+        min={720}
+        mobile="cards"
+        cols={[
+          { l: 'Date (IST)', w: 120, f: 0, card: 'secondary' },
+          { l: 'Counted', w: 120, f: 0, num: true },
+          { l: 'Ledger', w: 120, f: 0, num: true },
+          { l: 'Short or over', w: 150, f: 0, card: 'primary' },
+          { l: 'By', w: 150, f: 0 },
+          { l: 'Note' },
+        ]}
+        rows={[...counts]
+          .sort((a, b) => b.d.getTime() - a.d.getTime())
+          .map((x) => {
+            const short = -countDrift(x, entries)
+            return {
+              id: x.id,
+              c: [
+                { v: fmtDate(x.d), small: true, sort: +x.d },
+                { v: inr(x.counted), mono: true, sort: x.counted },
+                { v: inr(expectedAt(entries, x.d)), mono: true },
+                { v: short ? `${shortWords(short)} ${inr(Math.abs(short))}` : 'Matched', bad: short !== 0, sort: short },
+                { v: x.by, small: true },
+                { v: x.note && x.note !== 'Matched.' ? x.note : '—', small: true },
+              ],
+            }
+          })}
+        emptyText="Nobody has counted the box yet. Count the box to check the ledger against the cash."
+      />
+    </div>
   )
 }

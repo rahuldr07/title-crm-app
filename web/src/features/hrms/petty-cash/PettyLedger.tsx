@@ -3,7 +3,7 @@ import { SectionHead } from '@/shared/ui/PageHead'
 import { fmtDate } from '@/shared/lib/format'
 import { inr } from '@/domain/company/money'
 import type { PettyConfig } from '@/data/types'
-import type { LedgerRow } from './petty'
+import { total, type LedgerRow } from './petty'
 import { DataTable } from '@/shared/ui/DataTable'
 
 export function PettyLedger({ rows, cfg, onAdd }: { rows: LedgerRow[]; cfg: PettyConfig; onAdd: () => void }) {
@@ -15,11 +15,11 @@ export function PettyLedger({ rows, cfg, onAdd }: { rows: LedgerRow[]; cfg: Pett
         min={1020}
         mobile="cards"
         cols={[
-          { l: 'Date', w: 105, f: 0, card: 'secondary' },
+          { l: 'Date (IST)', w: 120, f: 0, card: 'secondary' },
           { l: 'What for', card: 'primary' },
           { l: 'Who', w: 150, f: 0 },
-          { l: 'Credit', w: 120, f: 0, num: true },
-          { l: 'Debit', w: 120, f: 0, num: true },
+          { l: 'In', w: 120, f: 0, num: true },
+          { l: 'Out', w: 120, f: 0, num: true },
           { l: 'Balance', w: 120, f: 0, num: true, card: 'secondary' },
           { l: 'Voucher', w: 130, f: 0 },
         ]}
@@ -49,6 +49,15 @@ export function PettyLedger({ rows, cfg, onAdd }: { rows: LedgerRow[]; cfg: Pett
             ],
           }
         })}
+        footer={[
+          'Total',
+          null,
+          null,
+          inr(total(rows.filter((e) => e.kind === 'credit'))),
+          inr(total(rows.filter((e) => e.kind === 'debit'))),
+          inr(rows[0]?.after ?? 0),
+          null,
+        ]}
         emptyText="No entries yet. Start with the opening float."
         emptyAction={
           <Btn size="sm" onClick={onAdd}>

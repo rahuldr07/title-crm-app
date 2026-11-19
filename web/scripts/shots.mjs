@@ -54,7 +54,7 @@ const acts = {
     await page.getByRole('dialog').waitFor()
   },
   entry: async (page) => {
-    await page.getByRole('button', { name: /Entry/ }).click()
+    await page.getByRole('button', { name: 'Add an entry' }).click()
     await page.getByRole('dialog').waitFor()
   },
   range90: async (page) => {

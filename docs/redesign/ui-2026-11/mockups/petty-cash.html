@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Title CRM · Petty cash</title>
+<link rel="stylesheet" href="../base/tokens.css">
+<link rel="stylesheet" href="../base/components.css">
+<style>
+body{background:var(--bg);color:var(--ink);font-family:var(--font);margin:0;padding:var(--s-6)}
+.boards{display:flex;gap:var(--s-8);align-items:flex-start;flex-wrap:wrap}
+.board{background:var(--sheet);border-radius:var(--r-sheet);padding:var(--s-8);box-sizing:border-box}
+.w1440{width:1100px}.w390{width:390px;padding:var(--s-4)}
+.cap{font-size:var(--t-meta);color:var(--ink2);margin:0 0 var(--s-3)}
+.t{width:100%;border-collapse:collapse;font-size:var(--t-14)}
+.t th{text-align:left;font-size:var(--t-small);color:var(--ink2);padding:10px 8px;border-bottom:1px solid var(--line)}
+.t td{padding:10px 8px;border-bottom:1px solid var(--line)}
+.t .n{text-align:right;font-variant-numeric:tabular-nums}
+.t tfoot td{font-weight:var(--w-bold)}
+</style>
+</head>
+<body>
+<p class="cap">Petty cash (ruling 13), for whoever holds pricing and petty cash (admin, Accounts). Money is ₹. Primary Add an entry; Count the box beside it; ⋯ holds Export the ledger and Rules (Settings › Pay › Petty cash). The settings card is gone from this page. Entry and count keep today's dialogs; a refusal (an entry that would take the box below zero) shows inside the dialog. A short or over count is a word and a figure, never colour alone.</p>
+<div class="boards">
+ <div>
+  <p class="cap">Admin · 1440</p>
+  <div class="board w1440"><div class="content stack">
+   <div class="pagehead"><div><h1 class="title">Petty cash</h1><p class="sub">Gowthami K holds the box · counted every week · All times IST</p></div><div class="headact"><button class="btn">Count the box</button><button class="btn primary">Add an entry</button><button class="iconbtn outlined" aria-label="More actions">⋯</button></div></div>
+   <div class="figs"><div class="figitem"><span class="label">In the box now</span><span class="fig">₹18,450</span><span class="meta">float ₹25,000</span></div><div class="figitem"><span class="label">Spent this month</span><span class="fig">₹6,550</span><span class="meta">paid out of the box</span></div><div class="figitem"><span class="label">Last counted</span><span class="fig">07/31/2026 IST</span><span class="meta">by Harry Whitfield</span></div><div class="figitem"><span class="label">At the last count</span><span class="fig">Short ₹350</span><span class="meta">against the ledger</span></div></div>
+   <div class="banner b-warning"><div><b>2 payments with no receipt, ₹1,200 in all.</b></div></div>
+   <h2 class="h2">The ledger</h2>
+   <table class="t"><thead><tr><th>Date (IST)</th><th>What for</th><th>Who</th><th class="n">In</th><th class="n">Out</th><th class="n">Balance</th><th>Voucher</th></tr></thead>
+    <tbody><tr><td>08/03/2026</td><td>Courier to client</td><td>Devendra N</td><td class="n">—</td><td class="n">₹420</td><td class="n">₹18,450</td><td>V-118</td></tr>
+    <tr><td>08/01/2026</td><td>Top-up</td><td>Harry Whitfield</td><td class="n">₹10,000</td><td class="n">—</td><td class="n">₹18,870</td><td>—</td></tr></tbody>
+    <tfoot><tr><td>Total</td><td></td><td></td><td class="n">₹35,000</td><td class="n">₹16,550</td><td class="n">₹18,450</td><td></td></tr></tfoot></table>
+   <h2 class="h2">Counts of the box</h2>
+   <table class="t"><thead><tr><th>Date (IST)</th><th class="n">Counted</th><th class="n">Ledger</th><th>Short or over</th><th>By</th><th>Note</th></tr></thead>
+    <tbody><tr><td>07/31/2026</td><td class="n">₹14,170</td><td class="n">₹14,520</td><td>Short ₹350</td><td>Harry Whitfield</td><td>Auto fare not written down</td></tr></tbody></table>
+  </div></div>
+ </div>
+ <div>
+  <p class="cap">Admin · 390 (tables become cards)</p>
+  <div class="board w390"><div class="content stack">
+   <div class="pagehead"><div><h1 class="title">Petty cash</h1><p class="sub">Gowthami K holds the box · All times IST</p></div></div>
+   <div class="row"><button class="btn primary wide">Add an entry</button></div>
+   <div class="figs"><div class="figitem"><span class="label">In the box now</span><span class="fig">₹18,450</span></div><div class="figitem"><span class="label">At the last count</span><span class="fig">Short ₹350</span></div></div>
+   <div class="card"><b>Courier to client</b><p class="meta">08/03/2026 · Out ₹420 · Balance ₹18,450</p></div>
+  </div></div>
+ </div>
+</div>
+</body>
+</html>

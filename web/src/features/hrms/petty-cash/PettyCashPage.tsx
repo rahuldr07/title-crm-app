@@ -10,18 +10,10 @@ import { RequireCap } from '@/shared/ui/RequireCap'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
 import { daysSince, fmtDate } from '@/shared/lib/format'
+import { now } from '@/shared/lib/clock'
 import { inr } from '@/domain/company/money'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
-import {
-  countDue,
-  lastCount,
-  ledgerCsvRows,
-  overCeiling,
-  pettyLedger,
-  spentWithin,
-  total,
-  unvouched,
-} from './petty'
+import { countDue, lastCount, ledgerCsvRows, overCeiling, pettyGlance, pettyLedger, shortWords, total, unvouched } from './petty'
 import { countRefusal, recordCount, recordEntry, useBox } from './pettyStore'
 import { EntryForm } from '@/features/hrms/petty-cash/forms/EntryForm'
 import { CountForm } from '@/features/hrms/petty-cash/forms/CountForm'
@@ -46,7 +38,7 @@ function PettyCash() {
   const balance = ledger.at(-1)?.after ?? 0
   const noReceipt = useMemo(() => unvouched(entries), [entries])
   const overLimit = useMemo(() => overCeiling(entries, cfg), [entries, cfg])
-  const recent = useMemo(() => spentWithin(entries), [entries])
+  const glance = pettyGlance(entries, counts, now())
   const last = lastCount(counts)
   const due = countDue(counts, cfg)
 
@@ -155,73 +147,6 @@ function PettyCash() {
       ),
     })
 
-  const showSpent = () =>
-    openModal({
-      title: `Paid out in the last 30 days — ${inr(total(recent))}`,
-      body: (
-        <>
-          {recent.length ? (
-            <List>
-              {[...recent]
-                .sort((a, b) => b.d.getTime() - a.d.getTime())
-                .map((e) => {
-                  const bad = !e.receipt || e.amt > cfg.limit
-                  return (
-                    <ListItem
-                      key={e.id}
-                      icon={<span className={`${bad ? 'text-danger-text' : 'text-success-text'} text-base`}>{bad ? '⚑' : '✓'}</span>}
-                      title={e.what}
-                      detail={`${fmtDate(e.d)} · ${e.by}${
-                        e.receipt ? ` · voucher ${e.ref}` : ' · no voucher'
-                      }`}
-                      right={<span className="font-mono tabular-nums">{inr(e.amt)}</span>}
-                    />
-                  )
-                })}
-            </List>
-          ) : (
-            <Note size="body" margin={0}>
-              Nothing has been paid out of the box in the last 30 days.
-            </Note>
-          )}
-          <Note margin="14px 0 0">
-            Anything above the {inr(cfg.limit)} ceiling should have gone by bank transfer against an
-            invoice, so there is a second record of it.
-          </Note>
-        </>
-      ),
-    })
-
-  const showUnvouched = () =>
-    openModal({
-      title: `Paid out with no receipt — ${noReceipt.length}`,
-      body: (
-        <>
-          {noReceipt.length ? (
-            <List>
-              {noReceipt.map((e) => (
-                <ListItem
-                  key={e.id}
-                  icon={<span className="text-danger-text text-base">⚑</span>}
-                  title={e.what}
-                  detail={`${fmtDate(e.d)} · ${e.by}`}
-                  right={<span className="font-mono tabular-nums text-danger-text">{inr(e.amt)}</span>}
-                />
-              ))}
-            </List>
-          ) : (
-            <Note size="body" margin={0}>
-              Every payment has a voucher against it.
-            </Note>
-          )}
-          <Note margin="14px 0 0">
-            Cash paid out without a voucher is the entry an auditor asks about first, and the one
-            nobody remembers.
-          </Note>
-        </>
-      ),
-    })
-
   const exportLedger = () => {
     const out = downloadCSV(csvName('petty-cash'), ledgerCsvRows(ledger))
     toast({ title: 'File saved', rec: out.name, text: `${out.rows.length - 1} rows` })
@@ -234,24 +159,21 @@ function PettyCash() {
       <PageHead
         band
         title="Petty cash"
-        sub={`${cfg.custodian} holds the box · counted every ${cfg.countEvery}`}
-        more={rules}
+        sub={`${cfg.custodian} holds the box · counted every ${cfg.countEvery} · All times IST`}
+        more={[{ label: 'Export the ledger', onSelect: exportLedger }, ...rules]}
         actions={
           <>
-            <Btn variant="outline" onClick={exportLedger}>
-              Export
-            </Btn>
-            <Btn variant={due ? 'primary' : 'outline'} onClick={openCount} disabled={!!countRefusal(me)} why={countRefusal(me) ?? ''}>
+            <Btn variant="outline" onClick={openCount} disabled={!!countRefusal(me)} why={countRefusal(me) ?? ''}>
               Count the box
             </Btn>
-            <Btn onClick={addEntry}>＋ Entry</Btn>
+            <Btn onClick={addEntry}>Add an entry</Btn>
           </>
         }
         figures={
           <Kpis strip>
             <Kpi
-              title="In the box, on paper"
-              value={inr(balance)}
+              title="In the box now"
+              value={inr(glance.inBox)}
               valueTone={balance < cfg.float * LOW ? 'warn' : undefined}
               tone={balance < cfg.float * LOW ? 'warn' : undefined}
               detail={`float ${inr(cfg.float)}`}
@@ -259,37 +181,32 @@ function PettyCash() {
               hint="How this balance is arrived at"
               onClick={showBalance}
             />
-            <Kpi
-              title="Spent in 30 days"
-              value={inr(total(recent))}
-              detail={`${recent.length} payment${recent.length === 1 ? '' : 's'}`}
-              icon="›"
-              hint="Every payment in the window"
-              onClick={showSpent}
-            />
-            <Kpi
-              title="Without a receipt"
-              value={noReceipt.length}
-              valueTone={noReceipt.length ? 'bad' : 'ok'}
-              tone={noReceipt.length ? 'bad' : undefined}
-              detail={`${inr(total(noReceipt))} unvouched`}
-              icon="›"
-              hint="The unvouched payments"
-              onClick={showUnvouched}
-            />
+            <Kpi title="Spent this month" value={inr(glance.spentThisMonth)} detail="paid out of the box" />
             <Kpi
               title="Last counted"
-              value={last ? fmtDate(last.d) : 'never'}
+              value={glance.lastCount ? fmtDate(glance.lastCount) : 'never'}
               tone={due ? 'warn' : undefined}
-              detail={due ? `${last ? `${daysSince(last.d)} days ago · ` : ''}a count is due` : last ? `by ${last.by}` : undefined}
+              detail={`IST · ${due ? `${last ? `${daysSince(last.d)} days ago · ` : ''}a count is due` : last ? `by ${last.by}` : 'never counted'}`}
               detailTone={due ? 'warn' : undefined}
               icon="›"
               hint="Every count of the box"
               onClick={focusCounts}
             />
+            <Kpi
+              title="At the last count"
+              value={glance.short === null ? '—' : glance.short ? `${shortWords(glance.short)} ${inr(Math.abs(glance.short))}` : 'Matched'}
+              tone={glance.short ? 'bad' : undefined}
+              detail={glance.short === null ? 'not counted yet' : 'against the ledger'}
+            />
           </Kpis>
         }
       />
+
+      {noReceipt.length ? (
+        <Banner tone="warning" top={16}>
+          {noReceipt.length} payment{noReceipt.length === 1 ? '' : 's'} with no receipt, {inr(total(noReceipt))} in all. The ledger marks each one.
+        </Banner>
+      ) : null}
 
       {overLimit.length ? (
         <Banner tone="warning" top={16}>

@@ -20,6 +20,8 @@ import { blockedBy } from '@/shared/lib/buttonProps'
 import { useRulesLink } from '@/shared/hooks/useRulesLink'
 import { fmtDate } from '@/shared/lib/format'
 import { dayDate, istStamp } from '@/shared/lib/ist'
+import { istToday } from '@/domain/attendance/useAttendanceServer'
+import { shortWords } from '@/features/hrms/petty-cash/petty'
 
 function EntryModal({ boxId, onDone }: { boxId: string; onDone: (spec: ToastSpec) => void }) {
   const writes = usePettyWrites()
@@ -128,13 +130,18 @@ export function ServerPetty() {
 
   const noReceipt = unvouched(book.ledger)
   const over = overCeiling(book.ledger, box)
+  const month = istToday().slice(0, 7)
+  const spent = book.ledger.filter((e) => e.kind === 'debit' && e.occurred_on.startsWith(month)).reduce((a, e) => a + num(e.amount), 0)
+  const lastCount = [...book.counts].sort((a, b) => b.counted_at.localeCompare(a.counted_at))[0]
+  const short = lastCount?.variance ? -num(lastCount.variance) : null
+  const sumOf = (kind: 'credit' | 'debit') => book.ledger.filter((e) => e.kind === kind).reduce((a, e) => a + num(e.amount), 0)
 
   return (
     <>
       <PageHead
         band
         title="Petty cash"
-        sub={`${box.name} · kept by ${box.custodian_name}`}
+        sub={`${box.name} · kept by ${box.custodian_name} · All times IST`}
         more={rules}
         actions={
           <>
@@ -142,15 +149,21 @@ export function ServerPetty() {
               Count the box
             </Btn>
             <Btn {...blockedBy(recordRefusal)} onClick={() => openModal({ title: 'Petty cash entry', body: <EntryModal boxId={box.id} onDone={done} /> })}>
-              New entry
+              Add an entry
             </Btn>
           </>
         }
         figures={
           <Kpis strip>
-            <Kpi title="Balance" value={inr2(num(box.balance))} detail={`float ${inr2(num(box.float_amount))}`} />
-            <Kpi title="Last counted" value={box.last_counted_on ? fmtDate(dayDate(box.last_counted_on)) : 'Never'} detail={box.count_due ? 'a count is due' : `every ${box.count_every_days} days`} />
-            <Kpi title="No receipt" value={box.unvouched} detail="payments without a voucher" />
+            <Kpi title="In the box now" value={inr2(num(box.balance))} detail={`float ${inr2(num(box.float_amount))}`} />
+            <Kpi title="Spent this month" value={inr2(spent)} detail="paid out of the box" />
+            <Kpi title="Last counted" value={box.last_counted_on ? `${fmtDate(dayDate(box.last_counted_on))} IST` : 'Never'} detail={box.count_due ? 'a count is due' : `every ${box.count_every_days} days`} />
+            <Kpi
+              title="At the last count"
+              value={short === null ? '—' : short ? `${shortWords(short)} ${inr2(Math.abs(short))}` : 'Matched'}
+              tone={short ? 'bad' : undefined}
+              detail={short === null ? 'not counted yet' : 'against the ledger'}
+            />
           </Kpis>
         }
       />
@@ -180,19 +193,20 @@ export function ServerPetty() {
           noun="entries"
           min={760}
           mobile="cards"
-          cols={[{ l: 'Voucher', w: 90, f: 0, card: 'primary' }, { l: 'Date', w: 110, f: 0 }, { l: 'What' }, { l: 'Party', w: 150, f: 0 }, { l: 'Amount', w: 120, f: 0, num: true }, { l: 'Balance', w: 120, f: 0, num: true }, { l: 'Receipt', w: 90, f: 0 }]}
+          cols={[{ l: 'Date (IST)', w: 120, f: 0 }, { l: 'What for', card: 'primary' }, { l: 'Who', w: 150, f: 0 }, { l: 'In', w: 120, f: 0, num: true }, { l: 'Out', w: 120, f: 0, num: true }, { l: 'Balance', w: 120, f: 0, num: true }, { l: 'Voucher', w: 110, f: 0 }]}
           rows={book.ledger.map((r) => ({
             id: r.id,
             c: [
-              { v: r.voucher, mono: true },
-              { v: fmtDate(dayDate(r.occurred_on)) },
+              { v: fmtDate(dayDate(r.occurred_on)), sort: r.occurred_on },
               { v: r.what },
               { v: r.party ?? '—' },
-              { v: `${r.kind === 'credit' ? '+' : '−'}${inr2(num(r.amount))}`, mono: true },
+              { v: r.kind === 'credit' ? inr2(num(r.amount)) : '—', mono: true },
+              { v: r.kind === 'debit' ? inr2(num(r.amount)) : '—', mono: true },
               { v: inr2(num(r.balance_after)), mono: true },
-              { v: r.kind === 'debit' ? (r.receipt ? 'Yes' : 'No') : '—' },
+              { v: r.kind === 'debit' && !r.receipt ? `${r.voucher} · no receipt` : r.voucher, bad: r.kind === 'debit' && !r.receipt },
             ],
           }))}
+          footer={['Total', null, null, inr2(sumOf('credit')), inr2(sumOf('debit')), inr2(num(box.balance)), null]}
           emptyText="Nothing has been recorded yet."
         />
       </Card>
@@ -202,14 +216,14 @@ export function ServerPetty() {
           noun="counts"
           min={560}
           mobile="cards"
-          cols={[{ l: 'When', w: 200, f: 0 }, { l: 'Counted', w: 120, f: 0, num: true }, { l: 'Expected', w: 120, f: 0, num: true }, { l: 'Difference', w: 120, f: 0, num: true }, { l: 'Note' }]}
+          cols={[{ l: 'When (IST)', w: 200, f: 0 }, { l: 'Counted', w: 120, f: 0, num: true }, { l: 'Ledger', w: 120, f: 0, num: true }, { l: 'Short or over', w: 160, f: 0 }, { l: 'Note' }]}
           rows={book.counts.map((c) => ({
             id: c.id,
             c: [
               { v: istStamp(c.counted_at) },
               { v: inr2(num(c.counted)), mono: true },
               { v: c.expected ? inr2(num(c.expected)) : '—', mono: true },
-              { v: c.variance ? inr2(num(c.variance)) : '—', mono: true, bad: num(c.variance ?? '0') !== 0 },
+              { v: c.variance === null ? '—' : num(c.variance) ? `${shortWords(-num(c.variance))} ${inr2(Math.abs(num(c.variance)))}` : 'Matched', bad: num(c.variance ?? '0') !== 0 },
               { v: c.note ?? '—' },
             ],
           }))}

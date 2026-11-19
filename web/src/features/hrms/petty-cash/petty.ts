@@ -38,9 +38,6 @@ export const unvouched = (entries: PettyEntry[]): PettyEntry[] =>
 export const overCeiling = (entries: PettyEntry[], cfg: PettyConfig): PettyEntry[] =>
   entries.filter((e) => e.kind === 'debit' && e.amt > cfg.limit)
 
-export const spentWithin = (entries: PettyEntry[], days = 30): PettyEntry[] =>
-  entries.filter((e) => e.kind === 'debit' && daysSince(e.d) <= days)
-
 export const total = (entries: PettyEntry[]): number => entries.reduce((a, e) => a + e.amt, 0)
 
 export const countDrift = (count: PettyCount, entries: PettyEntry[]): number =>
@@ -60,3 +57,23 @@ export const ledgerCsvRows = (ledger: LedgerRow[]): CsvRow[] => [
     e.receipt ? 'yes' : 'no',
   ]),
 ]
+
+export interface PettyGlance {
+  inBox: number
+  spentThisMonth: number
+  lastCount: Date | null
+  short: number | null
+}
+
+export function pettyGlance(entries: PettyEntry[], counts: PettyCount[], at: Date): PettyGlance {
+  const last = lastCount(counts)
+  const month = (d: Date) => d.getFullYear() * 12 + d.getMonth()
+  return {
+    inBox: pettyLedger(entries).at(-1)?.after ?? 0,
+    spentThisMonth: total(entries.filter((e) => e.kind === 'debit' && month(e.d) === month(at))),
+    lastCount: last?.d ?? null,
+    short: last ? -countDrift(last, entries) : null,
+  }
+}
+
+export const shortWords = (short: number): string => (short > 0 ? 'Short' : short < 0 ? 'Over' : 'Matched')
