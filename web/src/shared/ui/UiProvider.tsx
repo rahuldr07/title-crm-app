@@ -51,6 +51,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
   const [modal, setModal] = useState<ModalSpec | null>(null)
   const [asks, setAsks] = useState<Ask[]>([])
   const guard = useRef<(() => boolean) | null>(null)
+  const asked = useRef(new Set<string>())
   const [busy, setBusy] = useState(false)
   const holds = useMemo(() => createHolds(setBusy), [])
   const hold = holds.hold
@@ -72,21 +73,25 @@ export function UiProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     toast.clear()
     guard.current = null
+    asked.current.clear()
     holds.reset()
     slot.close()
   }, [who, holds, slot])
 
   const ask = useCallback((spec: ConfirmSpec, onDismiss?: () => void) => {
+    if (asked.current.has(spec.title)) return onDismiss?.()
+    asked.current.add(spec.title)
     const item: Ask = {
       id: (nextAsk += 1),
       spec,
       opener: document.activeElement instanceof HTMLElement ? document.activeElement : null,
       close: () => {
+        asked.current.delete(spec.title)
         setAsks((all) => all.filter((x) => x !== item))
         onDismiss?.()
       },
     }
-    setAsks((all) => (all.some((x) => x.spec.title === spec.title) ? all : [...all, item]))
+    setAsks((all) => [...all, item])
   }, [])
 
   const confirmLeave = useCallback(
