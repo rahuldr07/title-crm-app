@@ -6,7 +6,7 @@ import { useUi } from '@/shared/ui/UiProvider'
 import { withLocation } from '@/domain/attendance/workingDay'
 import { attendanceRefusal, useAttendanceBook } from '@/domain/attendance/attendanceBook'
 import { useAttendanceWrites, useAttendanceWritesPending } from '@/domain/attendance/useAttendanceServer'
-import { DAY_STATUS, flagText, minutesText, nextPunch, punchAt } from '@/domain/attendance/attendance.map'
+import { DAY_STATUS, dayLine, flagText, minutesText, nextPunch, punchAt } from '@/domain/attendance/attendance.map'
 import { dayLabel, zoneLabel } from '@/shared/lib/ist'
 import { blockedBy } from '@/shared/lib/buttonProps'
 import { useRefusal } from '@/shared/hooks/useRefusal'
@@ -42,6 +42,8 @@ export function PunchCard({ extra }: { extra?: ReactNode }) {
     })
   }
 
+  const said = !t ? (book.noRecord ? 'Your account has no staff record, so there is no time clock for it.' : 'Today could not be read.') : t.day.status === 'missing_punch' ? dayLine(t.day) : null
+
   return (
     <div className="mb-4">
       <PunchClock
@@ -51,9 +53,9 @@ export function PunchCard({ extra }: { extra?: ReactNode }) {
         unit="worked"
         zone={zoneLabel()}
         facts={[
-          ...(t?.punches ?? []).flatMap((p) => {
+          ...(t?.punches ?? []).map((p) => {
             const flag = flagText(p) ?? (p.located ? null : 'No location')
-            return [[p.direction === 'in' ? 'In' : 'Out', punchAt(p)] as const, ...(flag ? [['Flag', flag] as const] : [])]
+            return [p.direction === 'in' ? 'In' : 'Out', `${punchAt(p)}${flag ? ` · ${flag.charAt(0).toLowerCase()}${flag.slice(1)}` : ''}`] as const
           }),
           ...(t?.day.late_minutes ? [['Late', `${t.day.late_minutes} min`] as const] : []),
         ]}
@@ -66,9 +68,13 @@ export function PunchCard({ extra }: { extra?: ReactNode }) {
           </>
         }
       >
-        <Fault text={fault} />
-        {t ? null : <p>{book.noRecord ? 'Your account has no staff record, so there is no time clock for it.' : 'Today could not be read.'}</p>}
-        {refused && book.noRecord ? <Banner tone="warning">{refused}</Banner> : null}
+        {fault || said || (refused && book.noRecord) ? (
+          <>
+            <Fault text={fault} />
+            {said ? <p>{said}</p> : null}
+            {refused && book.noRecord ? <Banner tone="warning">{refused}</Banner> : null}
+          </>
+        ) : null}
       </PunchClock>
     </div>
   )

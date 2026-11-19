@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react'
-import type { HueName } from '@/shared/lib/hue'
+import type { CSSProperties, ReactNode } from 'react'
+import { HUES, type HueName } from '@/shared/lib/hue'
 import { share } from '@/shared/lib/share'
 
 export type BarTone = 'accent' | 'carry' | 'rest' | HueName
@@ -8,12 +8,17 @@ export interface BarListRow { id: string; label: ReactNode; sub?: ReactNode; seg
 
 const real = (v: number | undefined) => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
 
+function Bar({ tone, style }: { tone: BarTone | 'mark'; style?: CSSProperties }) {
+  const hue = (HUES as readonly string[]).includes(tone) ? { '--bt': `var(--hue-${tone}-solid)` } : null
+  return <i data-tone={tone} style={{ ...hue, ...style }} />
+}
+
 export function Legend({ items }: { items: readonly { name: string; tone: BarTone | 'mark' }[] }) {
   return (
     <div className="tf-legend">
       {items.map((x) => (
         <span key={x.name}>
-          <i data-tone={x.tone} />
+          <Bar tone={x.tone} />
           {x.name}
         </span>
       ))}
@@ -33,10 +38,14 @@ export function BarList({ label, rows, max }: { label: string; rows: BarListRow[
           <span className="tf-hbars__track">
             <span>
               {r.segs.map((s, i) => (
-                <i key={i} data-tone={s.tone} style={{ width: `${share(s.value, max)}%` }} />
+                <Bar key={i} tone={s.tone} style={{ width: `${share(s.value, max)}%` }} />
               ))}
             </span>
-            {r.mark === undefined ? null : <u style={{ left: `${share(r.mark, max)}%` }} />}
+            {r.mark === undefined ? null : (
+              <u style={{ left: `${share(r.mark, max)}%` }}>
+                <span className="tf-sr-only">Marked at {real(r.mark)}</span>
+              </u>
+            )}
           </span>
           <span className="tf-hbars__value">
             {r.value}
@@ -64,16 +73,16 @@ export function ColumnChart({
   const max = Math.max(0, ...groups.flatMap((g) => g.values.map(real)))
   const said = groups.map((g) => `${g.x} ${series.map((s, i) => `${s.name} ${format(real(g.values[i]))}`).join(', ')}`).join('; ')
   return (
-    <div className="tf-vbars" role="img" aria-label={`${label}: ${said}`} data-short={short ? '' : undefined} data-many={groups.length > 6 ? '' : undefined}>
+    <div className="tf-vbars" role="img" aria-label={`${label}: ${said}`} data-short={short ? '' : undefined}>
       {series.length > 1 ? <Legend items={series} /> : null}
       <div>
-        {groups.map((g) => (
+        {groups.map((g, at) => (
           <div key={g.x}>
             <div>
               {series.map((s, i) => (
                 <span key={s.name}>
-                  <b>{format(real(g.values[i]))}</b>
-                  <i data-tone={s.tone} style={{ height: `${share(real(g.values[i]), max) * 0.82}%` }} />
+                  <b data-keep={at === groups.length - 1 || (max > 0 && real(g.values[i]) === max) ? '' : undefined}>{format(real(g.values[i]))}</b>
+                  <Bar tone={s.tone} style={{ height: `${share(real(g.values[i]), max) * 0.82}%` }} />
                 </span>
               ))}
             </div>
@@ -86,18 +95,17 @@ export function ColumnChart({
 }
 
 export function StackBar({ label, parts }: { label: string; parts: readonly { name: string; tone: BarTone; value: number; text: string }[] }) {
-  const total = parts.reduce((sum, p) => sum + Math.max(0, real(p.value)), 0)
   return (
     <div className="tf-stackbar" role="img" aria-label={`${label}: ${parts.map((p) => `${p.name} ${p.text}`).join(', ')}`}>
       <div>
         {parts.map((p) => (
-          <i key={p.name} data-tone={p.tone} style={{ width: `${share(p.value, total)}%` }} />
+          <Bar key={p.name} tone={p.tone} style={{ flex: `${Math.max(0, real(p.value))} 0 0` }} />
         ))}
       </div>
       <ul>
         {parts.map((p) => (
           <li key={p.name}>
-            <i data-tone={p.tone} />
+            <Bar tone={p.tone} />
             <b>{p.text}</b>
             <span>{p.name}</span>
           </li>
