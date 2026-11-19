@@ -18,7 +18,7 @@ import { CountyForm } from './forms/CountyForm'
 import { countyKey } from './countyFacet'
 
 const SHOWN = 4
-const TARGET = 'pointer-coarse:[&_a]:py-3 max-[639px]:[&_a]:py-3'
+const TARGET = 'pointer-coarse:[&_a]:-my-3 pointer-coarse:[&_a]:py-3 max-[639px]:[&_a]:-my-3 max-[639px]:[&_a]:py-3'
 
 const sinceText = (since: Date): string => {
   const days = daysSince(since)

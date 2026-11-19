@@ -32,7 +32,7 @@ import { countyKey } from './countyFacet'
 import { CountyForm } from './forms/CountyForm'
 
 const DEMO_CHECK = 'The demo cannot reach county sites. Open a link to check it yourself.'
-const TARGET = 'pointer-coarse:[&_a]:py-3 max-[639px]:[&_a]:py-3'
+const TARGET = 'pointer-coarse:[&_a]:-my-3 pointer-coarse:[&_a]:py-3 max-[639px]:[&_a]:-my-3 max-[639px]:[&_a]:py-3'
 const NONE: Record<CountyView, string> = {
   all: 'No county matches. Clear the search or the filters to see every county.',
   mine: 'None of your open orders is in a county on file.',
