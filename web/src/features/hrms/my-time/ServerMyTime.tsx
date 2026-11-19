@@ -1,4 +1,3 @@
-import { useEffect, useRef } from 'react'
 import { useSearch } from '@tanstack/react-router'
 import { useAttendanceBook } from '@/domain/attendance/attendanceBook'
 import { swapsToAnswer, unreadNames as attendanceUnread } from '@/domain/attendance/attendance.map'
@@ -9,6 +8,7 @@ import { useLeaveBook } from '@/domain/leave/leaveBook'
 import { useLeaveWrites } from '@/domain/leave/useLeaveServer'
 import { useLoansBook } from '@/domain/loans/loansBook'
 import { useGo } from '@/shared/hooks/useGo'
+import { useOpenFromSearch } from '@/shared/hooks/useOpenFromSearch'
 import { useRefusal } from '@/shared/hooks/useRefusal'
 import { wallNow } from '@/shared/lib/clock'
 import { dayLabel, istDay, zoneLabel } from '@/shared/lib/ist'
@@ -46,18 +46,7 @@ export function ServerMyTime() {
   const unread = [attendanceUnread(attendance.unread), leaveUnread(leave.unread)].filter(Boolean).join(', ')
   const noRecord = attendance.noRecord || leave.noRecord
 
-  const asked = askKind(apply)
-  const opened = useRef<string | null>(null)
-  useEffect(() => {
-    if (!asked) {
-      opened.current = null
-      return
-    }
-    if (opened.current === asked) return
-    opened.current = asked
-    ask(asked)
-    go({ to: '/me/time', search: {}, replace: true })
-  })
+  useOpenFromSearch(askKind(apply), apply, ask, () => go({ to: '/me/time', search: {}, replace: true }))
 
   const answer = (id: string, agree: boolean, rec: string) =>
     void writes.answerSwap(id, agree).then((o) => {

@@ -1,4 +1,3 @@
-import { useEffect, useRef } from 'react'
 import { useSearch } from '@tanstack/react-router'
 import type { Leave } from '@/data/types'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -9,6 +8,7 @@ import { managerOf } from '@/domain/leave/leave'
 import { cancelLeave, useLeave, useLeaveTypes } from '@/domain/leave/leaveStore'
 import { useLoans } from '@/domain/loans/loanStore'
 import { useGo } from '@/shared/hooks/useGo'
+import { useOpenFromSearch } from '@/shared/hooks/useOpenFromSearch'
 import { blockedBy } from '@/shared/lib/buttonProps'
 import { now } from '@/shared/lib/clock'
 import { fmtDate, toIst } from '@/shared/lib/format'
@@ -48,18 +48,7 @@ function SeedMyTime() {
   const punch = punchView(mark, !!away, clockNow())
   const rest = restCheck(mark, clockNow())
 
-  const asked = askKind(apply)
-  const opened = useRef<string | null>(null)
-  useEffect(() => {
-    if (!asked) {
-      opened.current = null
-      return
-    }
-    if (opened.current === asked) return
-    opened.current = asked
-    ask(asked)
-    go({ to: '/me/time', search: {}, replace: true })
-  })
+  useOpenFromSearch(askKind(apply), apply, ask, () => go({ to: '/me/time', search: {}, replace: true }))
 
   const withdraw = (l: Leave) => {
     const type = types.find((t) => t.k === l.type)?.n ?? l.type

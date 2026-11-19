@@ -1,7 +1,8 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { useSearch } from '@tanstack/react-router'
 import { LoanAskForm } from '@/shared/editors/requests/LoanAskForm'
 import { useGo } from '@/shared/hooks/useGo'
+import { useOpenFromSearch } from '@/shared/hooks/useOpenFromSearch'
 import { blockedBy } from '@/shared/lib/buttonProps'
 import { Meter } from '@/shared/ui/Bar'
 import { Btn } from '@/shared/ui/Button'
@@ -33,18 +34,7 @@ export function useAskLoan(on: boolean): (kind: Ask) => void {
         />
       ),
     })
-  const opened = useRef<Ask | null>(null)
-  useEffect(() => {
-    if (!asked) {
-      opened.current = null
-      if (raw !== undefined) go({ to: '/me/pay', search: {}, replace: true })
-      return
-    }
-    if (opened.current === asked) return
-    opened.current = asked
-    open(asked)
-    go({ to: '/me/pay', search: {}, replace: true })
-  })
+  useOpenFromSearch(asked, raw, open, () => go({ to: '/me/pay', search: {}, replace: true }))
   return open
 }
 
