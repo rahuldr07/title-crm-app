@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { NextStep } from '@/domain/orders/nextStep'
 import type { EditedOrder } from '@/domain/orders/orders'
@@ -6,6 +6,7 @@ import { Btn } from '@/shared/ui/Button'
 import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Input } from '@/shared/ui/Input'
 import { Fault } from '@/shared/ui/Fault'
+import { Held } from '@/shared/ui/Held'
 import { ActionBar } from '@/shared/ui/Form'
 import { RowActions, type RowAction } from '@/shared/ui/RowActions'
 import { WorkButton } from '@/shared/ui/WorkButton'
@@ -190,21 +191,18 @@ function Dock({ children }: { children: ReactNode }) {
 }
 
 export function PassedPanel({ line, next, onNext, onBack }: { line: string; next: string | null; onNext: () => void; onBack: () => void }) {
-  const shown = useRef(Infinity)
-  useEffect(() => {
-    shown.current = performance.now()
-  }, [])
-  const settled = (run: () => void) => () => {
-    if (performance.now() - shown.current >= 700) run()
-  }
-  const lead = next ? (
-    <Btn size="lg" data-primary="" onClick={settled(onNext)}>
-      Open next: {next}
-    </Btn>
-  ) : (
-    <Btn size="lg" data-primary="" onClick={settled(onBack)}>
-      Back to my work
-    </Btn>
+  const lead = (
+    <Held fresh>
+      {next ? (
+        <Btn size="lg" data-primary="" onClick={onNext}>
+          Open next: {next}
+        </Btn>
+      ) : (
+        <Btn size="lg" data-primary="" onClick={onBack}>
+          Back to my work
+        </Btn>
+      )}
+    </Held>
   )
   return (
     <Card id="work">
