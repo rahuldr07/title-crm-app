@@ -853,7 +853,7 @@ th:is([aria-sort="ascending"], [aria-sort="descending"]) .tf-sort svg:not([data-
 [data-state="now"] > .tf-steps__mark:not([data-look="classic"], [data-look="classic"] *) { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground); }
 :is(.tf-steps__main, .tf-steps__body):not([data-look="classic"], [data-look="classic"] *) { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .tf-steps__head:not([data-look="classic"], [data-look="classic"] *) { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--space-3) var(--space-4); min-height: 2.25rem; }
-.tf-steps__head > div:not([data-look="classic"], [data-look="classic"] *) { flex: 1 1 20rem; min-width: 0; }
+.tf-steps__head > :first-child:not([data-look="classic"], [data-look="classic"] *) { flex: 1 1 20rem; min-width: 0; }
 .tf-steps__head .tf-heading:not([data-look="classic"], [data-look="classic"] *) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2-5); }
 [data-state="todo"] > * > .tf-steps__head .tf-heading:not([data-look="classic"], [data-look="classic"] *) { color: var(--ink2); }
 :is(.tf-steps__head, .tf-set__head) p:not([data-look="classic"], [data-look="classic"] *) { margin: 0; max-width: 68ch; color: var(--ink2); }

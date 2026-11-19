@@ -7,14 +7,14 @@ export interface Step { id: string; title: string; tag?: string; text: ReactNode
 
 const SAID: Record<StepState, string> = { done: 'Done', now: 'Now', todo: 'Not yet' }
 
-function Undo({ children }: { children: ReactNode }) {
+function Fresh({ children, undo }: { children: ReactNode; undo?: boolean }) {
   const born = useRef(Infinity)
   useEffect(() => {
     born.current = performance.now()
   }, [])
   return (
     <div
-      className="tf-steps__undo"
+      className={undo ? 'tf-steps__undo' : 'tf-steps__act'}
       onClickCapture={(e) => {
         if (e.timeStamp - born.current < 700) {
           e.preventDefault()
@@ -27,36 +27,49 @@ function Undo({ children }: { children: ReactNode }) {
   )
 }
 
+function Item({ s, n }: { s: Step; n: number }) {
+  const li = useRef<HTMLLIElement>(null)
+  const was = useRef(s.state)
+  useEffect(() => {
+    if (was.current === s.state) return
+    was.current = s.state
+    if (document.activeElement === document.body) li.current?.focus()
+  }, [s.state])
+  return (
+    <li ref={li} tabIndex={-1} data-state={s.state} aria-current={s.state === 'now' ? 'step' : undefined}>
+      <span className="tf-steps__mark">
+        {s.state === 'done' ? (
+          <Glyph>
+            <path d="m3.5 8.5 3 3 6-7" />
+          </Glyph>
+        ) : (
+          <span aria-hidden="true">{n}</span>
+        )}
+        <span className="tf-sr-only">{SAID[s.state]}</span>
+      </span>
+      <div className="tf-steps__main">
+        <div className="tf-steps__head">
+          <div>
+            <h2 className="tf-heading">
+              {s.title}
+              {s.tag ? <Chip plain>{s.tag}</Chip> : null}
+            </h2>
+            <p>{s.text}</p>
+          </div>
+          {s.state === 'now' && s.action ? <Fresh>{s.action}</Fresh> : null}
+          {s.state === 'done' && s.undo ? <Fresh undo>{s.undo}</Fresh> : null}
+        </div>
+        {s.body && (s.state === 'now' || (s.state === 'done' && s.keep)) ? <div className="tf-steps__body">{s.body}</div> : null}
+      </div>
+    </li>
+  )
+}
+
 export function Steps({ label, steps }: { label: string; steps: Step[] }) {
   return (
     <ol className="tf-steps" aria-label={label}>
       {steps.map((s, i) => (
-        <li key={s.id} data-state={s.state} aria-current={s.state === 'now' ? 'step' : undefined}>
-          <span className="tf-steps__mark">
-            {s.state === 'done' ? (
-              <Glyph>
-                <path d="m3.5 8.5 3 3 6-7" />
-              </Glyph>
-            ) : (
-              <span aria-hidden="true">{i + 1}</span>
-            )}
-            <span className="tf-sr-only">{SAID[s.state]}</span>
-          </span>
-          <div className="tf-steps__main">
-            <div className="tf-steps__head">
-              <div>
-                <h2 className="tf-heading">
-                  {s.title}
-                  {s.tag ? <Chip plain>{s.tag}</Chip> : null}
-                </h2>
-                <p>{s.text}</p>
-              </div>
-              {s.state === 'now' ? s.action : null}
-              {s.state === 'done' && s.undo ? <Undo>{s.undo}</Undo> : null}
-            </div>
-            {s.body && (s.state === 'now' || (s.state === 'done' && s.keep)) ? <div className="tf-steps__body">{s.body}</div> : null}
-          </div>
-        </li>
+        <Item key={s.id} s={s} n={i + 1} />
       ))}
     </ol>
   )

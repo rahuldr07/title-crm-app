@@ -7,8 +7,16 @@ export function SettingsLayout({ groups, current, onPick, children }: { groups: 
   const uid = useId()
   const strip = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
-    const pill = strip.current?.querySelector<HTMLElement>('[aria-pressed="true"]')
-    if (strip.current && pill) strip.current.scrollLeft = pill.offsetLeft - 16
+    const el = strip.current
+    if (!el) return
+    const show = () => {
+      const pill = el.querySelector<HTMLElement>('[aria-pressed="true"]')
+      if (pill) el.scrollLeft = pill.offsetLeft - parseFloat(getComputedStyle(el).paddingLeft)
+    }
+    show()
+    const seen = new ResizeObserver(show)
+    seen.observe(el)
+    return () => seen.disconnect()
   }, [current])
   return (
     <div className="tf-set">
