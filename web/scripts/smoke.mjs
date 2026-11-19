@@ -158,18 +158,18 @@ for (const route of routes) {
     })
     if (large > 0) problems.push(`${route} 420px scrolls sideways by ${large}px with Large text and Compact density`)
     if (route === '/orders') {
-      const stage = page.getByRole('main').getByRole('button', { name: /^Stage( ·|:)/ })
-      if (!(await stage.count())) problems.push(`${route} 420px has no Stage button`)
+      const filters = page.getByRole('main').getByRole('button', { name: /^Filters( ·|$)/ })
+      if (!(await filters.count())) problems.push(`${route} 420px has no Filters button`)
       else {
-        await stage.click()
-        const list = page.getByRole('dialog', { name: 'Stages' })
+        await filters.click()
+        const list = page.getByRole('dialog', { name: 'Filters' })
         await list.waitFor({ timeout: 5_000 })
-        const rows = await list.locator('button[aria-pressed]').count()
-        if (rows < 7) problems.push(`${route} 420px Stage list shows ${rows} stages`)
+        const facets = await list.getByRole('combobox').count()
+        if (facets < 5) problems.push(`${route} 420px Filters panel shows ${facets} filters`)
         const fits = await list.evaluate((el) => { const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth })
-        if (!fits) problems.push(`${route} 420px Stage list does not fit the screen`)
+        if (!fits) problems.push(`${route} 420px Filters panel does not fit the screen`)
         const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
-        if (wide > 0) problems.push(`${route} 420px scrolls sideways by ${wide}px with the Stage list open`)
+        if (wide > 0) problems.push(`${route} 420px scrolls sideways by ${wide}px with the Filters panel open`)
         await page.keyboard.press('Escape')
       }
     }

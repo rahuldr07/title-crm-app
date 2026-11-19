@@ -249,48 +249,53 @@ const admin = async () => {
   await page.keyboard.press('Escape')
   await expect('Esc clears the selection', async () => (await picked.count()) === 0)
 
-  console.log('\nthe orders filters stay out as chips, with counts and tags')
+  console.log('\nthe orders filters sit in one panel, with counts and tags')
   const main = page.getByRole('main')
-  const client = main.getByRole('combobox', { name: 'Client', exact: true })
-  const due = main.getByRole('combobox', { name: 'Due', exact: true })
-  await expect('Due, With, Client and More filters are always out', async () =>
-    (await due.isVisible()) && (await client.isVisible()) && (await main.getByRole('combobox', { name: 'With', exact: true }).isVisible()) && (await main.getByRole('combobox', { name: 'More filters', exact: true }).isVisible()),
+  const panel = page.getByRole('dialog', { name: 'Filters' })
+  const filters = main.getByRole('button', { name: /^Filters( ·|$)/ })
+  const facet = (name) => panel.getByRole('combobox', { name, exact: true })
+  await expect('the tabs name where, and the Needs you line names what is waiting', async () =>
+    (await main.getByRole('tab', { name: /^Open/ }).isVisible()) && (await main.getByRole('tab', { name: /^Delivered/ }).isVisible()) && /needs you:/.test(await text(page)),
   )
-  await due.click()
+  await filters.click()
+  await expect('Stage, Due, With, Client and More filters are in the panel', async () => {
+    for (const name of ['Stage', 'Due', 'With', 'Client', 'More filters']) if (!(await facet(name).isVisible())) return false
+    return true
+  })
+  await facet('Due').click()
   await page.getByRole('option', { name: /^Late\b/ }).click()
   await page.getByRole('button', { name: /^Show \d+ orders?$/ }).click()
+  await page.keyboard.press('Escape')
   const lateTag = main.getByRole('button', { name: 'Remove Due: Late' })
   await expect('a chosen option shows as a removable tag', async () => await lateTag.isVisible())
-  await expect('the bar says how many it shows', says(page, /showing \d+ of \d+/))
+  await expect('the button counts the filters on', async () => /^Filters · 1$/.test((await filters.innerText()).trim()))
+  await expect('the bar says how many it shows', says(page, /\d+ of \d+ orders/))
   await lateTag.click()
   await expect('removing the tag drops the filter', async () => (await lateTag.count()) === 0)
-  await client.click()
+  await expect('and the count line goes with it', async () => !/\d+ of \d+ orders/.test(await text(page)))
+  await filters.click()
+  await facet('Client').click()
   await page.getByRole('option').first().click()
+  await page.keyboard.press('Escape')
   await page.keyboard.press('Escape')
   await main.getByRole('button', { name: 'Clear all' }).click()
   await expect('Clear all drops every tag', async () => (await main.getByRole('button', { name: /^Remove Client:/ }).count()) === 0)
 
-  console.log('\nthe Stage button picks stages from a list')
-  const stage = main.getByRole('button', { name: /^Stage( ·|:)/ })
-  const stages = page.getByRole('dialog', { name: 'Stages' })
-  await stage.click()
-  await stages.locator('button[aria-pressed]:not([aria-disabled])').first().click()
-  await expect('ticking a stage names it on the button', async () => /^Stage:/.test((await stage.innerText()).trim()))
+  console.log('\nthe Needs you line applies a view and clears it')
+  const late = main.getByRole('button', { name: /^\d+ late$/ })
+  await late.click()
+  await expect('a part shows pressed once applied', async () => (await late.getAttribute('aria-pressed')) === 'true')
+  await late.click()
+  await expect('and pressing it again clears the view', async () => (await late.getAttribute('aria-pressed')) === 'false')
+
+  console.log('\nthe Stage filter picks stages from a list')
+  await filters.click()
+  await facet('Stage').click()
+  await page.getByRole('option').first().click()
   await page.keyboard.press('Escape')
-  await expect('Esc closes the list and returns to the button', async () =>
-    (await stages.count()) === 0 && /^Stage/.test((await page.evaluate(() => document.activeElement?.textContent ?? '')).trim()),
-  )
-  await stage.click()
-  await stages.locator('button[aria-pressed="true"]').first().waitFor()
-  await stages.locator('button[aria-pressed]:not([aria-disabled])').nth(1).click()
-  await expect('two ticked stages are both named', async () => (await stages.locator('button[aria-pressed="true"]').count()) === 2)
-  await stages.getByRole('button', { name: 'Clear', exact: true }).click()
-  await expect('Clear unticks every stage', async () => /^Stage ·/.test((await stage.innerText()).trim()))
-  await expect('Clear keeps focus inside the open list', async () =>
-    (await stages.count()) === 1 && (await page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]'))),
-  )
-  await stages.getByRole('button', { name: 'Done', exact: true }).click()
-  await expect('Done closes the list', async () => (await stages.count()) === 0)
+  await expect('ticking a stage names it as a tag', async () => (await main.getByRole('button', { name: /^Remove Stage:/ }).count()) === 1)
+  await page.keyboard.press('Escape')
+  await main.getByRole('button', { name: 'Clear all' }).click()
 
   console.log('\nregister rows reach their detail screen')
   await open(page, '/people')
