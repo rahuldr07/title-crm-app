@@ -535,6 +535,24 @@ const menu = async () => {
   }
 }
 
+const firstVisit = async () => {
+  const context = await browser.newContext()
+  await context.route('**/api/**', (route) =>
+    route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ error: { code: 'unauthenticated', message: 'Sign in' } }) }),
+  )
+  const page = await context.newPage()
+  const errors = []
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.goto(BASE + '/', { waitUntil: 'domcontentloaded', timeout: 15_000 })
+  await expect('a signed-out first visit settles on the sign-in page', async () => new URL(page.url()).pathname === '/signin', 10_000)
+  await expect('the sign-in form shows', async () => (await page.getByRole('main').getByRole('textbox', { name: 'Work Email' }).count()) > 0)
+  await sleep(2_000)
+  await expect('it stays on the sign-in page', async () => new URL(page.url()).pathname === '/signin', 0)
+  await expect('it throws no update-depth error', async () => !errors.some((e) => e.includes('Maximum update depth') || e.includes('#185')), 0)
+  await context.close()
+}
+
 try {
   for (const [role, journey] of [
     ['staff', staff],
@@ -542,6 +560,7 @@ try {
     ['lead', lead],
     ['admin', admin],
     ['menu', menu],
+    ['first visit', firstVisit],
   ]) {
     console.log(`\n${role} journey`)
     await journey().catch((e) => report(false, `the ${role} journey stopped: ${e.message.split('\n')[0]}`))
