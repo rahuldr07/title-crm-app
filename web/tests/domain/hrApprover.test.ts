@@ -44,3 +44,15 @@ describe('an HR approver role with leave and attendance but no orders', () => {
     }
   })
 })
+
+describe('claiming overtime', () => {
+  it('refuses a day that has not been worked yet', () => {
+    const ahead = new Date(now().getTime() + 3 * 86_400_000)
+    const d = `${String(ahead.getMonth() + 1).padStart(2, '0')}/${String(ahead.getDate()).padStart(2, '0')}/${ahead.getFullYear()}`
+    expect(claimOvertime(UMA, 'us', d, 60, 'Ahead')).toBe('Overtime is claimed for a day already worked, not one ahead.')
+  })
+
+  it('refuses more than eight hours in one claim', () => {
+    expect(claimOvertime(UMA, 'us', '07/31/2026', 481, 'Long day')).toBe('At most eight hours in one claim.')
+  })
+})

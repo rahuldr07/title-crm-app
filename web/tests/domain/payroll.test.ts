@@ -191,7 +191,7 @@ describe('the month a dated record belongs to', () => {
     for (const [d, mn] of [
       ['07/15/2026', 'Jul 2026'],
       ['01/01/2026', 'Jan 2026'],
-      ['12/31/2026', 'Dec 2026'],
+      ['12/31/2025', 'Dec 2025'],
     ] as const) {
       expect(overtimeOn(kavitha, mn), mn).toBe(0)
       expect(claim(d)).toBeNull()

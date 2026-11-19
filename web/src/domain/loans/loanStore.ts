@@ -3,7 +3,10 @@ import { LOANEVENTS, LOANPAYMENTS, LOANS } from '@/data/loans'
 import { useStore } from '@/shared/lib/store'
 import { loanOwners } from './loanOwners'
 import { persistedStore } from '@/shared/lib/persisted'
-import { MANUAL, isRepaid, loanDeductionsFor, statusAfter, type LoanAction, type Decision } from './loans'
+import { MANUAL, isRepaid, loanDeductionsFor, policyCheck, statusAfter, type LoanAction, type Decision } from './loans'
+import { personById } from '@/domain/people/roster'
+import { monthlyNetOf } from '@/domain/payroll/payroll'
+import { structureOf } from '@/domain/payroll/structure'
 import { now } from '@/shared/lib/clock'
 import type { LoanEvent, LoanKind, LoanPayment, LoanRecord } from '@/data/types'
 import { refusal, type Actor } from '@/domain/auth/permissions'
@@ -42,6 +45,9 @@ export type Requested = { ok: true; loan: LoanRecord } | { ok: false; why: strin
 export function requestLoan(actor: Actor, input: RequestInput): Requested {
   if (input.who !== actor.id) return { ok: false, why: 'A loan or advance is asked for by the person who will repay it.' }
   const { loans, events } = store.get()
+  const person = personById(input.who)
+  const policy = person ? policyCheck(input.kind, input.amt, structureOf(person).gross, monthlyNetOf(person), loans.filter((l) => l.who === input.who)) : { ok: false as const, reason: 'There is no staff record to check this request against.' }
+  if (!policy.ok) return { ok: false, why: policy.reason }
   const loan: LoanRecord = {
     id: nextId('L', loans.map((l) => l.id)),
     who: input.who,

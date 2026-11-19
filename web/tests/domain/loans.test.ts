@@ -153,3 +153,15 @@ describe('approving at once', () => {
     })
   })
 })
+
+describe('asking for money', () => {
+  it('checks the policy where the request is written', () => {
+    const HW = { id: 'hw', r: 'admin' }
+    const big = requestLoan(HW, { who: 'hw', kind: 'advance', amt: 10_000_000, emi: 1000, note: 'Test' })
+    expect(big).toEqual({ ok: false, why: 'Advances are capped at 50% of monthly net pay' })
+    const first = requestLoan(HW, { who: 'hw', kind: 'advance', amt: 1000, emi: 1000, note: 'Test' })
+    expect(first.ok).toBe(true)
+    const second = requestLoan(HW, { who: 'hw', kind: 'advance', amt: 1000, emi: 1000, note: 'Test' })
+    expect(second.ok).toBe(false)
+  })
+})

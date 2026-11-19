@@ -3,7 +3,8 @@ import { useStore } from '@/shared/lib/store'
 import { persistedStore } from '@/shared/lib/persisted'
 import { OWN_REQUEST, decidesOwn, refusal, type Actor } from '@/domain/auth/permissions'
 import type { Person } from '@/data/types'
-import { currentDateFormat, parseDate, usDate } from '@/shared/lib/format'
+import { currentDateFormat, iso, parseDate, toIst, usDate } from '@/shared/lib/format'
+import { now } from '@/shared/lib/clock'
 
 const store = persistedStore<Overtime[]>('overtime', OT.map((o) => ({ ...o })))
 
@@ -13,10 +14,14 @@ export const currentOvertime = (): Overtime[] => store.get()
 
 const OVERTIME_DECIDER = 'attendance.approve'
 
+export const MAX_OVERTIME_MINUTES = 480
+
 export function claimOvertime(actor: Actor, personId: string, d: string, minutes: number, why: string): string | null {
   if (actor.id !== personId) return 'Overtime is claimed by the person who worked it.'
   const day = parseDate(d)
   if (Number.isNaN(day.getTime())) return `Write the day as ${currentDateFormat()}.`
+  if (iso(day) > iso(toIst(now()))) return 'Overtime is claimed for a day already worked, not one ahead.'
+  if (minutes > MAX_OVERTIME_MINUTES) return 'At most eight hours in one claim.'
   store.update((list) => [
     { id: `O${9000 + list.length}`, who: personId, d: usDate(day), mins: minutes, why, st: 'pending', by: null },
     ...list,
