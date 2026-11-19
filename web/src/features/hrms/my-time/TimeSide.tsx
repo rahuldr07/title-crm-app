@@ -26,6 +26,7 @@ export function TimeSide({ me }: { me: Person }) {
   const [picked, setPicked] = useState(iso(today))
   const month = new Date(today.getFullYear(), today.getMonth(), 1)
   const cells = monthCells({ month, today, picked, me, staff, leave, types, names: can('leave.view') })
+  const holidays = cells.filter((c) => c.holiday && !c.out)
   const mine = leave.filter((l) => l.who === me.id)
   const kinds = types.filter(hasQuota)
   return (
@@ -54,6 +55,7 @@ export function TimeSide({ me }: { me: Person }) {
           <Note top={12}>
             {cells.find((c) => c.key === picked)?.label ?? 'Pick a day to see who is off'}. A dot is approved leave and a square a holiday, India dates <Zone z="IST" />.
           </Note>
+          {holidays.length ? <Note top={8}>Holidays: {holidays.map((c) => `${c.n} ${c.holiday}`).join(', ')}.</Note> : null}
         </CardBody>
       </Card>
     </>

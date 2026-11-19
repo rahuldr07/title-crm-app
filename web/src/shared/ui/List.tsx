@@ -16,6 +16,7 @@ export function ListItem({
   below,
   onClick,
   wrap,
+  disabled,
 }: {
   icon?: ReactNode
   title: ReactNode
@@ -24,6 +25,7 @@ export function ListItem({
   below?: ReactNode
   onClick?: () => void
   wrap?: boolean
+  disabled?: boolean
 }) {
   const inner = (
     <>
@@ -41,6 +43,8 @@ export function ListItem({
       {inner}
     </button>
   ) : (
-    <div data-wrap={wrap || undefined}>{inner}</div>
+    <div data-wrap={wrap || undefined} aria-disabled={disabled || undefined} className={disabled ? 'text-ink2 [&_b]:font-normal' : undefined}>
+      {inner}
+    </div>
   )
 }

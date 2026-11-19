@@ -2,7 +2,7 @@ import { SWAPS } from '@/data/attendance'
 import { useStore } from '@/shared/lib/store'
 import { persistedStore } from '@/shared/lib/persisted'
 import { now } from '@/shared/lib/clock'
-import { currentDateFormat, fmtDate, iso, parseDate, usDate } from '@/shared/lib/format'
+import { currentDateFormat, fmtDate, iso, parseDate, toIst, usDate } from '@/shared/lib/format'
 import { nextId } from '@/shared/lib/ids'
 import { OWN_REQUEST, decidesOwn, refusal, type Actor } from '@/domain/auth/permissions'
 import { personById } from '@/domain/people/roster'
@@ -153,7 +153,7 @@ export function requestCorrection(actor: Actor, personId: string, date: string, 
   if (actor.id !== personId) return 'A correction is asked for by the person whose day it is.'
   const day = parseDate(date)
   if (Number.isNaN(day.getTime())) return `Write the day as ${currentDateFormat()}.`
-  if (iso(day) > iso(now())) return 'That day has not happened yet.'
+  if (iso(day) > iso(toIst(now()))) return 'That day has not happened yet.'
   if (!ask.trim()) return 'Say what really happened that day.'
   const l = store.get()
   if (l.corrections.some((c) => c.who === personId && c.st === 'pending' && iso(c.d) === iso(day)))

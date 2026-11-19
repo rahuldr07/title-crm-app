@@ -16,7 +16,7 @@ import { LeaveForm } from '@/shared/editors/requests/LeaveForm'
 import { hasQuota } from '@/shared/editors/requests/leaveText'
 import { LoanAskForm } from '@/shared/editors/requests/LoanAskForm'
 import { now } from '@/shared/lib/clock'
-import { iso } from '@/shared/lib/format'
+import { iso, toIst } from '@/shared/lib/format'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { FormActions } from '@/shared/ui/Form'
@@ -25,6 +25,7 @@ import { useUi } from '@/shared/ui/UiProvider'
 import { CorrectionForm } from './forms/CorrectionForm'
 import { OvertimeForm } from './forms/OvertimeForm'
 import { SwapForm } from './forms/SwapForm'
+import { loanDecider } from './myRequests'
 import type { AskKind } from './myTime'
 
 const STEP: Record<AskKind, { name: string; title: string }> = {
@@ -51,7 +52,7 @@ function useRefusals(): Record<AskKind, string | null> {
     fix: null,
     ot: clock.markOf(me.id)?.out ? null : 'Claim overtime after you check out.',
     swap: peersOf(staff, me).length ? null : 'Nobody else is in your department.',
-    adv: advance.ok ? null : `${advance.reason}.`,
+    adv: advance.ok ? null : 'You already have a salary advance open — one at a time.',
   }
 }
 
@@ -76,7 +77,7 @@ function AskMenu({ onPick }: { onPick: (kind: AskKind) => void }) {
   return (
     <List>
       {KINDS.map((k) => (
-        <ListItem key={k} wrap title={STEP[k].name} detail={refusals[k] ?? says[k]} {...(refusals[k] ? {} : { onClick: () => onPick(k) })} />
+        <ListItem key={k} wrap title={STEP[k].name} detail={refusals[k] ?? says[k]} {...(refusals[k] ? { disabled: true } : { onClick: () => onPick(k), right: <span aria-hidden>›</span> })} />
       ))}
     </List>
   )
@@ -112,7 +113,7 @@ function AskStep({ kind, day, onBack }: { kind: AskKind; day: Date | undefined; 
   if (kind === 'leave')
     return <LeaveForm personId={me.id} startOn={day ? iso(day) : undefined} cancelLabel="Back" sendLabel={decider ? `Send to ${decider}` : 'Send'} onSent={done} onCancel={onBack} />
   if (kind === 'fix')
-    return <CorrectionForm day={day ?? now()} decider={decider} cancelLabel="Back" onCancel={onBack} onSubmit={(d, ask) => sent(requestCorrection(me, me.id, d, ask))} />
+    return <CorrectionForm day={day ?? toIst(now())} decider={decider} cancelLabel="Back" onCancel={onBack} onSubmit={(d, ask) => sent(requestCorrection(me, me.id, d, ask))} />
   if (kind === 'ot') {
     const mark = clock.markOf(me.id)
     return (
@@ -126,8 +127,9 @@ function AskStep({ kind, day, onBack }: { kind: AskKind; day: Date | undefined; 
     )
   }
   if (kind === 'swap')
-    return <SwapForm peers={peersOf(staff, me)} decider={decider} cancelLabel="Back" onCancel={onBack} onSubmit={(to, date, why) => sent(clock.requestSwap(me.id, to, date, why))} />
-  return <LoanAskForm kind="advance" cancelLabel="Back" onDone={done} onCancel={onBack} />
+    return <SwapForm from={me.id} peers={peersOf(staff, me)} decider={decider} cancelLabel="Back" onCancel={onBack} onSubmit={(to, date, why) => sent(clock.requestSwap(me.id, to, date, why))} />
+  const pays = loanDecider(staff, me)
+  return <LoanAskForm kind="advance" cancelLabel="Back" {...(pays ? { sendLabel: `Send to ${pays}` } : {})} onDone={done} onCancel={onBack} />
 }
 
 export function useAskFor(): (kind?: AskKind, day?: Date) => void {

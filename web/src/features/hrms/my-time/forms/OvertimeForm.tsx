@@ -7,7 +7,7 @@ import { DatePicker } from '@/shared/ui/DatePicker'
 import { Input, Textarea } from '@/shared/ui/Controls'
 import { useTimeRules } from '@/domain/attendance/timeRules'
 import { hm } from '@/domain/attendance/workingDay'
-import { fmtDate, TZ2 } from '@/shared/lib/format'
+import { fmtDate, toIst, TZ2 } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { useWatch } from 'react-hook-form'
 import { AskResult } from '@/shared/editors/requests/LeaveSummary'
@@ -29,7 +29,7 @@ export function OvertimeForm({
 }) {
   const { otAfterMins } = useTimeRules()
   const over = Math.max(0, workedMins - otAfterMins)
-  const form = useZodForm(overtimeSchema, { date: fmtDate(now()), minutes: String(over || 60), why: '' })
+  const form = useZodForm(overtimeSchema, { date: fmtDate(toIst(now())), minutes: String(over || 60), why: '' })
   const alert = useFormAlert()
   const [date, minutes] = useWatch({ control: form.control, name: ['date', 'minutes'] })
 

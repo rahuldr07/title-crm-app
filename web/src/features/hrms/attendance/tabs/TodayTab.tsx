@@ -21,7 +21,7 @@ import { decidesOwn } from '@/domain/auth/permissions'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { fmtDate, fmtUsDate, pad } from '@/shared/lib/format'
 import type { Person } from '@/data/types'
-import { swapClash } from '@/features/hrms/attendance/swapClash'
+import { swapClash } from '@/domain/attendance/swapClash'
 import { Inline, Note } from '@/shared/ui/Layout'
 
 type Verdict = 'approved' | 'rejected'

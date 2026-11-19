@@ -7,7 +7,8 @@ import { DatePicker } from '@/shared/ui/DatePicker'
 import { Combobox } from '@/shared/ui/Combobox'
 import { Input } from '@/shared/ui/Controls'
 import { shiftOf } from '@/domain/attendance/workingDay'
-import { fmtDate, TZ2 } from '@/shared/lib/format'
+import { fmtDate, isDate, parseDate, toIst, TZ2, usDate } from '@/shared/lib/format'
+import { swapClash } from '@/domain/attendance/swapClash'
 import { now } from '@/shared/lib/clock'
 import type { Person } from '@/data/types'
 import { useWatch } from 'react-hook-form'
@@ -16,22 +17,27 @@ import { swapText } from '@/features/hrms/my-time/askText'
 import { swapSchema } from './swapSchema'
 
 export function SwapForm({
+  from,
   peers,
   decider,
   cancelLabel = 'Cancel',
   onCancel,
   onSubmit,
 }: {
+  from: string
   peers: Person[]
   decider: string | null
   cancelLabel?: string
   onCancel: () => void
   onSubmit: (to: string, date: string, why: string) => string | null
 }) {
-  const soon = new Date(now().getFullYear(), now().getMonth(), now().getDate() + 4)
+  const today = toIst(now())
+  const soon = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 4)
   const form = useZodForm(swapSchema, { date: fmtDate(soon), to: peers[0]?.id ?? '', why: '' })
   const alert = useFormAlert()
   const [to, date] = useWatch({ control: form.control, name: ['to', 'date'] })
+  const day = parseDate(date)
+  const clash = isDate(day) ? swapClash({ from, to, d: usDate(day) }) : null
 
   return (
     <Form
@@ -58,6 +64,12 @@ export function SwapForm({
         Agree it with them first. This sends it to {decider ?? 'your manager'} for approval, because it changes who
         is covering that day — not because anyone doubts you.
       </Banner>
+
+      {clash ? (
+        <Banner tone="warning" top={10}>
+          {clash} You can still send it, and your approver sees the same.
+        </Banner>
+      ) : null}
 
       <FormAlert alert={alert} margin="10px 0 0" />
 

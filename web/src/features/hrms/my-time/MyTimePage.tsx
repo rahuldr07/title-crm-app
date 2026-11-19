@@ -8,6 +8,7 @@ import { leaveToday } from '@/domain/attendance/roster'
 import { managerOf } from '@/domain/leave/leave'
 import { cancelLeave, useLeave, useLeaveTypes } from '@/domain/leave/leaveStore'
 import { useLoans } from '@/domain/loans/loanStore'
+import { useStaff } from '@/domain/people/roster'
 import { useGo } from '@/shared/hooks/useGo'
 import { blockedBy } from '@/shared/lib/buttonProps'
 import { now } from '@/shared/lib/clock'
@@ -22,7 +23,7 @@ import { useAskFor } from './AskFor'
 import { MonthCard } from './MonthCard'
 import { MyRequests } from './MyRequests'
 import { TimeSide } from './TimeSide'
-import { leaveRequestId, seedRequests, type MyRequest } from './myRequests'
+import { leaveRequestId, loanDecider, seedRequests, type MyRequest } from './myRequests'
 import { askKind, punchView } from './myTime'
 
 export default function MyTimePage() {
@@ -35,6 +36,7 @@ export default function MyTimePage() {
   const leave = useLeave()
   const types = useLeaveTypes()
   const { loans } = useLoans()
+  const staff = useStaff()
   const { apply } = useSearch({ from: '/me/time' })
   const shift = shiftOf(me)
   const manager = managerOf(me)
@@ -44,10 +46,14 @@ export default function MyTimePage() {
   const rest = restCheck(mark, clockNow())
 
   const asked = askKind(apply)
-  const opened = useRef(false)
+  const opened = useRef<string | null>(null)
   useEffect(() => {
-    if (!asked || opened.current) return
-    opened.current = true
+    if (!asked) {
+      opened.current = null
+      return
+    }
+    if (opened.current === asked) return
+    opened.current = asked
     ask(asked)
     go({ to: '/me/time', search: {}, replace: true })
   })
@@ -56,19 +62,19 @@ export default function MyTimePage() {
     const type = types.find((t) => t.k === l.type)?.n ?? l.type
     confirm({
       intent: 'loss',
-      title: 'Cancel this leave?',
+      title: 'Withdraw this leave?',
       body: `${l.days} day${l.days === 1 ? '' : 's'} of ${type} from ${fmtDate(l.from)}. The balance goes straight back. Whoever approved it is not told automatically, so it is worth a word if it was hard to arrange cover.`,
-      confirm: 'Cancel the leave',
+      confirm: 'Withdraw the leave',
       cancel: 'Keep it',
       onConfirm: () => {
         const refused = cancelLeave(me, l.id)
         if (refused) throw new Refusal(refused)
-        toast({ title: 'Leave canceled', rec: `${type}, ${fmtDate(l.from)}`, text: 'The balance is back.' })
+        toast({ title: 'Leave withdrawn', rec: `${type}, ${fmtDate(l.from)}`, text: 'The balance is back.' })
       },
     })
   }
   const open = new Map(leave.filter((l) => l.who === me.id && (l.st === 'pending' || l.st === 'approved') && l.from >= now()).map((l) => [leaveRequestId(l.id), l]))
-  const rows: MyRequest[] = seedRequests({ me, leave, types, corrections: clock.corrections, swaps: clock.swaps, overtime: clock.overtime, loans, decider: manager?.n ?? null }).map((r) => {
+  const rows: MyRequest[] = seedRequests({ me, leave, types, corrections: clock.corrections, swaps: clock.swaps, overtime: clock.overtime, loans, decider: manager?.n ?? null, loanDecider: loanDecider(staff, me) }).map((r) => {
     const l = open.get(r.id)
     return l ? { ...r, withdraw: () => withdraw(l) } : r
   })

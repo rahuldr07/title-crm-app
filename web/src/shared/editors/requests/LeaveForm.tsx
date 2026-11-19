@@ -12,7 +12,8 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { leaveCheck, type Note } from '@/domain/leave/leave'
 import { whoName } from '@/domain/people/roster'
 import { now } from '@/shared/lib/clock'
-import { fmtDate, midnight, parseIso, r2, toIst, TZ2 } from '@/shared/lib/format'
+import { fmtDate, midnight, monthLabel, parseIso, r2, toIst, TZ2 } from '@/shared/lib/format'
+import { payMonthNote } from '@/domain/payroll/payruns'
 import { leaveSchema, leaveSpan } from './leaveSchema'
 import { NOTE_TONE } from './noteTone'
 import { hasQuota, noticeText } from './leaveText'
@@ -152,6 +153,10 @@ export function LeaveForm({
         <NoteBanner
           note={{ kind: 'r', title: `${noticeText(check.notice)}.`, body: 'Allowed for a day already missed. Once approved it counts in that month’s attendance and payslip, unless payroll has already locked or approved that month.' }}
         />
+      ) : null}
+
+      {check.overBalance > 0 ? (
+        <NoteBanner note={{ kind: 'plain', body: `${payMonthNote(end) ?? `The unpaid days come off the ${monthLabel(end)} payslip`}.` }} />
       ) : null}
 
       {check.needReason ? (

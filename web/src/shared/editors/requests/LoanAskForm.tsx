@@ -25,6 +25,7 @@ import { loanSchema } from './loanSchema'
 interface Props {
   kind?: LoanKind
   cancelLabel?: string
+  sendLabel?: string
   onDone: (loanId: string) => void
   onCancel: () => void
 }
@@ -51,7 +52,7 @@ function Buttons({ cancelLabel = 'Cancel', onCancel, send }: { cancelLabel: stri
   )
 }
 
-function SeedAsk({ kind: fixed, cancelLabel, onDone, onCancel }: Props) {
+function SeedAsk({ kind: fixed, cancelLabel, sendLabel = 'Send request', onDone, onCancel }: Props) {
   const { me } = useSession()
   const { loans } = useLoans()
   const latestMonth = PAYMONTHS[PAYMONTHS.length - 1]
@@ -103,12 +104,12 @@ function SeedAsk({ kind: fixed, cancelLabel, onDone, onCancel }: Props) {
       ) : null}
       <FormAlert alert={alert} top={12} />
       <AskResult>{resultText(amount, Number(emi), inr)}</AskResult>
-      <Buttons cancelLabel={cancelLabel} onCancel={onCancel} send={<Btn submit>Send request</Btn>} />
+      <Buttons cancelLabel={cancelLabel} onCancel={onCancel} send={<Btn submit>{sendLabel}</Btn>} />
     </Form>
   )
 }
 
-function ServerAsk({ kind: fixed, cancelLabel, onDone, onCancel }: Props) {
+function ServerAsk({ kind: fixed, cancelLabel, sendLabel = 'Send request', onDone, onCancel }: Props) {
   const book = useLoansBook()
   const writes = useLoanWrites()
   const busy = useLoanWritesPending()
@@ -180,7 +181,7 @@ function ServerAsk({ kind: fixed, cancelLabel, onDone, onCancel }: Props) {
         onCancel={onCancel}
         send={
           <Btn submit busy={busy} {...blockedBy(notAllowed)}>
-            Send request
+            {sendLabel}
           </Btn>
         }
       />

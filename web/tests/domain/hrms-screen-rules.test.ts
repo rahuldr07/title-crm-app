@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { attendanceTab } from '@/features/hrms/attendance/attendanceTabs'
 import { rosterDay, weekFrom } from '@/domain/attendance/roster'
-import { swapClash } from '@/features/hrms/attendance/swapClash'
+import { swapClash } from '@/domain/attendance/swapClash'
 import { worthAConversation } from '@/features/hrms/attendance/patterns'
 import { balanceLine, noticeText } from '@/shared/editors/requests/leaveText'
 import { instalmentStatus } from '@/features/hrms/loans/detail/instalment'
