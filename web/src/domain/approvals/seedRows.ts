@@ -15,7 +15,8 @@ import { decideClaim } from '@/domain/payroll/claims'
 import { decideOvertime } from '@/domain/payroll/overtime'
 import { personById, whoName } from '@/domain/people/roster'
 import { fmtDate, fmtUsDate, labelOf, monthLabel, parseUsDate, r2 } from '@/shared/lib/format'
-import { fact, sorted, type Approvals, type Found } from './approvals'
+import { now } from '@/shared/lib/clock'
+import { fact, firstPayslip, sorted, type Approvals, type Found } from './approvals'
 
 const days = (n: number) => `${r2(n)} day${n === 1 ? '' : 's'}`
 
@@ -115,7 +116,7 @@ function loanRow(l: LoanRecord, me: Person): Found {
     who: whoName(l.who),
     label: labelOf(LNKIND, l.kind)[0],
     fact: `${inr(l.amt)} · ${count} instalment${count === 1 ? '' : 's'}`,
-    facts: [['Recovery', `${inr(l.emi)} a month, from the payslip after approval`]],
+    facts: [['Recovery', `${inr(l.emi)} a month, from the ${firstPayslip(now())} payslip`]],
     ...said(l.note),
     flags: [],
     clean: false,

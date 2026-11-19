@@ -1,3 +1,5 @@
+import { monthLabel } from '@/shared/lib/format'
+
 export type ApprovalKind = 'leave' | 'correction' | 'overtime' | 'swap' | 'compoff' | 'loan' | 'claim'
 
 export const KIND_LABEL: Record<ApprovalKind, string> = {
@@ -45,3 +47,5 @@ export function sorted(found: readonly (readonly [row: Found, place: 'waiting' |
 }
 
 export const fact = (label: string, text: string | null | undefined | false): [string, string][] => (text ? [[label, text]] : [])
+
+export const firstPayslip = (today: Date): string => monthLabel(new Date(today.getFullYear(), today.getMonth() + 1, 1))

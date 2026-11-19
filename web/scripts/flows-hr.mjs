@@ -227,6 +227,7 @@ const loans = async () => {
   await expect('the loan is requested', says(page, /Staff loan\s*Waiting for a decision/))
   await switchTo(page, 'hari@gmail.com')
   await go(page, '/approvals')
+  await expect('the loan card names the first payslip it comes off', says(page, /Kavitha V[^]*?Staff loan[^]*?from the Sep 2026 payslip/))
   await approve(page, /^Kavitha V, Staff loan/)
   await go(page, '/loans')
   await expect('the next instalment is September', says(page, /Kavitha V[^]*?Staff loan[^]*?₹30,000[^]*?Sep 2026/))

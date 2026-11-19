@@ -1,6 +1,6 @@
 import { CORRECTION_KIND, minutesText } from '@/domain/attendance/attendance.map'
 import type { AttendanceBook } from '@/domain/attendance/attendanceBook'
-import type { useAttendanceWrites } from '@/domain/attendance/useAttendanceServer'
+import { istToday, type useAttendanceWrites } from '@/domain/attendance/useAttendanceServer'
 import { inr2 } from '@/domain/company/money'
 import { compKindText, plural, spanText } from '@/domain/leave/leave.map'
 import type { LeaveBook } from '@/domain/leave/leaveBook'
@@ -10,7 +10,7 @@ import type { LoansBook } from '@/domain/loans/loansBook'
 import type { useLoanWrites } from '@/domain/loans/useLoansServer'
 import { monthLabel } from '@/shared/lib/format'
 import { dayDate, dayLabel, istClock, zoneLabel } from '@/shared/lib/ist'
-import { fact, sorted, type Approvals, type Found } from './approvals'
+import { fact, firstPayslip, sorted, type Approvals, type Found } from './approvals'
 
 export interface Books {
   leave: LeaveBook
@@ -140,7 +140,7 @@ export function serverRows({ leave, attendance, loans }: Books, writes: Writes, 
           who: l.staff_name,
           label: LOAN_KIND[l.kind],
           fact: pricing ? `${inr2(money(l.amount))} · ${terms}` : `${LOAN_KIND[l.kind]} · ${terms}`,
-          facts: pricing ? [['Recovery', `${inr2(money(l.emi))} a month`]] : [],
+          facts: [['Recovery', `${pricing ? `${inr2(money(l.emi))} a month, from` : 'From'} the ${firstPayslip(dayDate(istToday()))} payslip`]],
           ...said(l.note),
           flags: [],
           clean: false,

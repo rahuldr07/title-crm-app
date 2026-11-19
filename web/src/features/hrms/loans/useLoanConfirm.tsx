@@ -11,9 +11,8 @@ import { now } from '@/shared/lib/clock'
 import { whoName } from '@/domain/people/roster'
 import { decideLoan } from '@/domain/loans/loanStore'
 import type { LoanRecord } from '@/data/types'
-import { labelOf, monthLabel } from '@/shared/lib/format'
-
-const firstMonth = (): string => monthLabel(new Date(now().getFullYear(), now().getMonth() + 1, 1))
+import { labelOf } from '@/shared/lib/format'
+import { firstPayslip } from '@/domain/approvals/approvals'
 
 const VERB: Record<LoanAction, string> = {
   approve: 'Approve',
@@ -35,7 +34,7 @@ export function useLoanConfirm() {
     ask({
       intent: action === 'reject' ? 'loss' : 'check',
       title: `${VERB[action]} ${who}’s ${labelOf(LNKIND, loan.kind)[0].toLowerCase()}?`,
-      body: `${action === 'approve' ? `Becomes active today. The first instalment comes off the ${firstMonth()} payslip.` : ''}${action === 'reject' ? 'The request is closed with no amount paid out.' : ''}${action === 'pause' ? 'Stops recovering until resumed. The balance owed does not change.' : ''}${action === 'resume' ? 'Recovery starts again from the next payroll run.' : ''}`,
+      body: `${action === 'approve' ? `Becomes active today. The first instalment comes off the ${firstPayslip(now())} payslip.` : ''}${action === 'reject' ? 'The request is closed with no amount paid out.' : ''}${action === 'pause' ? 'Stops recovering until resumed. The balance owed does not change.' : ''}${action === 'resume' ? 'Recovery starts again from the next payroll run.' : ''}`,
       facts: [
         ['Principal', inr(loan.amt)],
         ['EMI', inr(loan.emi)],

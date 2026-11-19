@@ -44,6 +44,11 @@ describe('the Approvals inbox', () => {
     expect(row.clean).toBe(false)
   })
 
+  it('names the payslip a loan’s first instalment comes off', () => {
+    const row = must(rowsFor('hw').waiting.find((r) => r.kind === 'loan'), 'a requested loan')
+    expect(row.facts).toContainEqual(['Recovery', expect.stringMatching(/ a month, from the Sep 2026 payslip$/)])
+  })
+
   it('decides through the request’s own write, and the row leaves the inbox', async () => {
     const row = must(rowsFor('sk').waiting.find((r) => r.who === 'Pavan Kumar' && r.kind === 'leave'), 'Pavan’s leave')
     expect(await row.decide('approved')).toBeNull()
