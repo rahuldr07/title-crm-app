@@ -11,8 +11,6 @@ type PillKey = 'mine-now' | 'to-check' | 'waiting' | 'coming' | 'finished' | 'op
 interface OrderPill {
   key: PillKey
   label: string
-  urgent?: true
-  tone?: 'waiting'
 }
 
 export type Facet = 'stage' | 'due' | 'with' | 'client' | 'product' | 'tier' | 'county' | 'state' | 'signal'
@@ -51,7 +49,7 @@ export const orderViewer = (p: { id: string; dep?: readonly string[] }, lead: bo
 
 export function pillsFor(v: OrderViewer): OrderPill[] {
   const keys: PillKey[] = v.lead ? ['open', 'late', 'due-soon', 'waiting', 'nobody', 'delivered'] : [v.qc ? 'to-check' : 'mine-now', 'waiting', 'coming', 'finished']
-  return keys.map((key) => ({ key, label: LABEL[key], ...(key === 'late' ? { urgent: true as const } : {}), ...(key === 'waiting' ? { tone: 'waiting' as const } : {}) }))
+  return keys.map((key) => ({ key, label: LABEL[key] }))
 }
 
 export const countyKey = (o: Pick<Order, 'co' | 'st'>): string => (o.co ? `${o.co}, ${o.st}` : '')

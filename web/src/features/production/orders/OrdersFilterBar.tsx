@@ -153,10 +153,12 @@ export function OrdersFilterBar({
       tags={tags}
       summary={
         any ? (
-        <>
-          <span className="font-semibold tabular-nums">{shown}</span> of <span className="font-semibold tabular-nums">{total}</span> orders
-          {truncated ? ' · counted on the newest orders loaded' : ''}
-        </>
+          <>
+            <span className="font-semibold tabular-nums">{shown}</span> of <span className="font-semibold tabular-nums">{total}</span> orders
+            {truncated ? ' · counted on the newest orders loaded' : ''}
+          </>
+        ) : truncated ? (
+          'Counted on the newest orders loaded'
         ) : undefined
       }
       onClear={any ? onClear : undefined}

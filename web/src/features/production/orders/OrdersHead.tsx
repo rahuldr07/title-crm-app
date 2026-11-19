@@ -27,9 +27,9 @@ export function OrdersHead({ views, active, onPick, sub, inbox, actions, more }:
       more={more}
       tabs={
         <Tabs
-          tabs={shown.map((v) => [v.label, v.count ?? null])}
-          value={shown.find((v) => v.key === active)?.label ?? ''}
-          onChange={(label) => onPick(shown.find((v) => v.label === label)?.key ?? active)}
+          tabs={shown.map((v): [string, number | null, string] => [v.key, v.count ?? null, v.label])}
+          value={NEEDS.includes(active) ? (where[0]?.key ?? active) : active}
+          onChange={onPick}
         />
       }
     />

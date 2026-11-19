@@ -241,7 +241,7 @@ export function FilterBar({
     const left = [...(tagRow.current?.querySelectorAll<HTMLElement>('[data-tag]') ?? [])]
     ;(left[Math.min(at, left.length - 1)] ?? searchBox.current)?.focus()
   }, [tagKeys, searchBox])
-  const bar = !!(search || facets || pipeline || views)
+  const bar = !!(search || facets || pipeline || views || panel)
   const filters = !!(compact && (pipeline || facets))
   return (
     <div className={cn('mb-3 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3', className)}>

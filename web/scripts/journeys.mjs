@@ -266,6 +266,9 @@ const admin = async () => {
   await page.getByRole('option', { name: /^Late\b/ }).click()
   await page.getByRole('button', { name: /^Show \d+ orders?$/ }).click()
   await page.keyboard.press('Escape')
+  await expect('Esc closes the panel and returns focus to the Filters button', async () =>
+    (await panel.count()) === 0 && /^Filters/.test((await page.evaluate(() => document.activeElement?.textContent ?? '')).trim()),
+  )
   const lateTag = main.getByRole('button', { name: 'Remove Due: Late' })
   await expect('a chosen option shows as a removable tag', async () => await lateTag.isVisible())
   await expect('the button counts the filters on', async () => /^Filters · 1$/.test((await filters.innerText()).trim()))

@@ -13,14 +13,15 @@ export function Tabs<T extends string>({
   id,
 }: {
   id?: string
-  tabs: (T | [T, number | null])[]
+  tabs: (T | [T, number | null, string?])[]
   value: T
   onChange: (v: T) => void
   children?: ReactNode
 }) {
   const nested = use(InsideTabs)
-  useTitlePart('tab', value, !nested)
   const names = tabs.map((t) => (Array.isArray(t) ? t[0] : t))
+  const shownAs = (name: T) => tabs.map((t) => (Array.isArray(t) && t[0] === name ? t[2] : undefined)).find(Boolean) ?? name
+  useTitlePart('tab', shownAs(value), !nested)
   const current = String(names.indexOf(value))
   const strip = useRef<HTMLDivElement>(null)
   const more = useMoreRight(strip, names.length)
@@ -42,10 +43,10 @@ export function Tabs<T extends string>({
     >
       <TabsList ref={strip} data-edge={more ? '' : undefined}>
         {tabs.map((t, i) => {
-          const [name, badge] = Array.isArray(t) ? t : [t, null]
+          const [name, badge, label] = Array.isArray(t) ? t : [t, null]
           return (
             <TabsTrigger key={name} value={String(i)} {...(id ? { id: `${id}-tab-${i}`, 'aria-controls': `${id}-panel` } : children === undefined ? { 'aria-controls': undefined } : {})}>
-              {name}
+              {label ?? name}
               {badge ? <span className="tf-badge tf-badge--secondary">{badge}</span> : null}
             </TabsTrigger>
           )
