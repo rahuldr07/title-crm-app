@@ -124,8 +124,8 @@ const staff = async () => {
 
   await open(page, '/attend')
   await expect('/attend lands a person on My time', async () => new URL(page.url()).pathname === '/me/time')
-  await expect('and shows their own time on one page with no switch', async () =>
-    (await says(page, /my requests[^]*your month/)()) && (await page.getByRole('main').getByRole('radiogroup', { name: 'Section' }).count()) === 0,
+  await expect('and shows their own time, with a Stats part beside it', async () =>
+    (await says(page, /my requests[^]*your month/)()) && (await page.getByRole('main').getByRole('tab', { name: 'Stats' }).count()) + (await page.getByRole('main').getByRole('radio', { name: 'Stats' }).count()) > 0,
   )
 
   await open(page, '/me/time?part=stats')
