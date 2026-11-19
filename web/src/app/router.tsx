@@ -136,7 +136,7 @@ const routeTree = rootRoute.addChildren([
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/hiring',
-    validateSearch: (s: Record<string, unknown>): { job?: string } => (typeof s.job === 'string' ? { job: s.job } : {}),
+    validateSearch: texts('job', 'tab'),
     component: page(() => import('@/features/hrms/recruitment/RecruitmentPage')),
   }),
   screen('/petty', () => import('@/features/hrms/petty-cash/PettyCashPage')),

@@ -11,10 +11,12 @@ import { Btn } from '@/shared/ui/Button'
 import { Chip } from '@/shared/ui/Chip'
 import { Fault } from '@/shared/ui/Fault'
 import { KeyValues } from '@/shared/ui/DetailList'
-import { Note } from '@/shared/ui/Layout'
+import { Peek } from '@/shared/ui/Peek'
+import { RowActions, type RowAction } from '@/shared/ui/RowActions'
 import { fmtDate } from '@/shared/lib/format'
+import { blockedBy } from '@/shared/lib/buttonProps'
 import type { Candidate, CandidateOut } from '@/data/types'
-import { closeCandidate, joinCandidate, joinDraft, joinRefusal, moveBack, moveCandidate, nextStage, prevStage, reopenCandidate, useBoard } from './hiring'
+import { closeCandidate, inStage, joinCandidate, joinDraft, joinRefusal, moveBack, moveCandidate, nextStage, prevStage, reopenCandidate, useBoard } from './hiring'
 
 const OUT_WORDS: Record<CandidateOut['k'], { verb: string; title: string; label: string; example: string; toast: string }> = {
   rejected: { verb: 'Reject', title: 'Reject', label: 'Why they are rejected', example: 'For example: no right to work', toast: 'Candidate rejected' },
@@ -24,26 +26,30 @@ const OUT_WORDS: Record<CandidateOut['k'], { verb: string; title: string; label:
 export const outcomeOf = (c: Candidate): string =>
   c.staff ? 'Joined' : c.out?.k === 'rejected' ? 'Rejected' : c.out ? 'Withdrew' : c.stage
 
-export function CandidatePanel({ id, times }: { id: string; times: number }) {
+export function CandidatePanel({ c, times, onClose }: { c: Candidate; times: number; onClose: () => void }) {
   const { me } = useSession()
   const stageName = useStageName()
-  const { closeModal, toast } = useUi()
+  const { toast } = useUi()
   const ask = useConfirm()
   const navigate = useGo()
   const { editStaff } = useStaffEditor()
-  const { candidates, openings } = useBoard()
+  const { openings, moved } = useBoard()
   const [fault, refuse] = useRefusal()
-  const c = candidates.find((x) => x.id === id)
-  if (!c) return <Note size="body" margin={0}>That candidate is no longer on the board.</Note>
   const job = openings.find((o) => o.id === c.job)
   const next = nextStage(c.stage)
   const prev = prevStage(c.stage)
   const live = !c.staff && !c.out
+  const joinWhy = joinRefusal(c.id)
 
   const step = (write: () => string | null, text: string) => {
     if (refuse(write())) toast({ title: 'Moved', rec: c.n, text })
   }
-  const join = () => editStaff(undefined, joinDraft(c, openings), (person) => joinCandidate(me, c.id, person))
+  const join = () =>
+    editStaff(undefined, joinDraft(c, openings), (person) => {
+      const saved = joinCandidate(me, c.id, person)
+      if (saved.id !== null) navigate({ to: '/people/$personId', params: { personId: saved.id } })
+      return saved
+    })
   const takeOff = (k: CandidateOut['k']) => {
     const w = OUT_WORDS[k]
     ask({
@@ -62,12 +68,40 @@ export function CandidatePanel({ id, times }: { id: string; times: number }) {
     })
   }
 
+  const primary = c.staff ? (
+    <Btn onClick={() => navigate({ to: '/people/$personId', params: { personId: c.staff ?? '' } })}>Open staff record</Btn>
+  ) : c.out ? (
+    <Btn onClick={() => { if (refuse(reopenCandidate(me, c.id))) toast({ title: 'Reopened', rec: c.n, text: `Back at ${c.stage}.` }) }}>Reopen at {c.stage}</Btn>
+  ) : next === 'Joined' ? (
+    <Btn onClick={join} {...blockedBy(joinWhy)}>Mark joined</Btn>
+  ) : next ? (
+    <Btn onClick={() => step(() => moveCandidate(me, c.id), `To ${next}.`)}>Move to {next}</Btn>
+  ) : null
+  const more: RowAction[] = live
+    ? [
+        { label: prev ? `Back to ${prev}` : 'Move back', refused: prev ? null : `${c.n} is at ${c.stage}, the first stage.`, onSelect: () => step(() => moveBack(me, c.id), `Back to ${prev ?? c.stage}.`) },
+        { label: 'Mark withdrawn', onSelect: () => takeOff('withdrew') },
+        { label: 'Reject', danger: true, onSelect: () => takeOff('rejected') },
+      ]
+    : []
+
   return (
-    <div className="grid gap-4">
+    <Peek
+      open
+      onOpenChange={(open) => !open && onClose()}
+      title={c.n}
+      eyebrow={job ? `${job.title} · ${stageName(job.dep)}` : 'Opening closed'}
+      sub={live ? inStage(c, moved) : outcomeOf(c)}
+      actions={
+        <>
+          {more.length ? <RowActions name={c.n} actions={more} /> : null}
+          {primary}
+        </>
+      }
+    >
       <Fault text={fault} />
       <KeyValues
         rows={([
-          ['Role', job ? `${job.title} · ${stageName(job.dep)}` : 'Opening closed'],
           ['Stage', <Chip key="s" kind={c.staff ? 'v' : c.out ? 'd' : 'b'}>{outcomeOf(c)}</Chip>],
           ['Experience', `${c.exp} year${c.exp === 1 ? '' : 's'}`],
           ['Source', c.src],
@@ -77,28 +111,6 @@ export function CandidatePanel({ id, times }: { id: string; times: number }) {
           c.out ? [c.out.k === 'rejected' ? 'Rejected' : 'Withdrew', `${c.out.why} · ${c.out.by}, ${fmtDate(c.out.at)} · left at ${c.stage}`] : null,
         ] satisfies ([ReactNode, ReactNode] | null)[]).filter((r) => r !== null)}
       />
-      <div className="flex flex-wrap gap-2">
-        {c.staff ? (
-          <Btn onClick={() => { closeModal(); navigate({ to: '/people/$personId', params: { personId: c.staff ?? '' } }) }}>Open staff record</Btn>
-        ) : c.out ? (
-          <Btn onClick={() => { if (refuse(reopenCandidate(me, c.id))) toast({ title: 'Reopened', rec: c.n, text: `Back at ${c.stage}.` }) }}>Reopen at {c.stage}</Btn>
-        ) : next === 'Joined' ? (
-          <Btn onClick={join} disabled={!!joinRefusal(c.id)} why={joinRefusal(c.id) ?? ''}>Mark joined</Btn>
-        ) : next ? (
-          <Btn onClick={() => step(() => moveCandidate(me, c.id), `To ${next}.`)}>Move to {next}</Btn>
-        ) : null}
-        {live && prev ? (
-          <Btn variant="outline" onClick={() => step(() => moveBack(me, c.id), `Back to ${prev}.`)}>
-            Back to {prev}
-          </Btn>
-        ) : null}
-        {live ? (
-          <>
-            <Btn variant="outline" onClick={() => takeOff('withdrew')}>Withdrew</Btn>
-            <Btn variant="destructive" onClick={() => takeOff('rejected')}>Reject</Btn>
-          </>
-        ) : null}
-      </div>
-    </div>
+    </Peek>
   )
 }

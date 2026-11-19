@@ -41,7 +41,8 @@ const acts = {
     await page.getByRole('dialog').waitFor()
   },
   opening: async (page) => {
-    await page.getByRole('button', { name: /New opening/ }).click()
+    await page.getByRole('button', { name: 'Actions for Hiring' }).click()
+    await page.getByRole('menuitem', { name: 'New opening' }).click()
     await page.getByRole('dialog').waitFor()
   },
   approve: async (page) => {
