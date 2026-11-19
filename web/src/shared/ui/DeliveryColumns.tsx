@@ -69,9 +69,9 @@ function Plot({ days, summary }: { days: LateDay[]; summary: string }) {
                   </span>
                 ) : null}
                 <span className="flex flex-col justify-end gap-0.5" style={{ height: pct(d.total) }}>
-                  {d.late ? <i className="block w-full rounded-t-xs bg-chart-5" style={{ flex: d.late }} /> : null}
+                  {d.late ? <i className="block w-full rounded-t-xs bg-hue-pink-solid" style={{ flex: d.late }} /> : null}
                   {d.total - d.late ? (
-                    <i className={`block w-full bg-chart-1 ${d.late ? '' : 'rounded-t-xs'}`} style={{ flex: d.total - d.late }} />
+                    <i className={`block w-full bg-hue-blue-solid ${d.late ? '' : 'rounded-t-xs'}`} style={{ flex: d.total - d.late }} />
                   ) : null}
                 </span>
               </span>
@@ -108,7 +108,7 @@ function Rows({ days, title }: { days: LateDay[]; title: string }) {
   const total = days.reduce((n, d) => n + d.total, 0)
   return (
     <div className="mt-3">
-      <MatrixTable label={title} density="compact" footer={['Total', total, total - late, late]}>
+      <MatrixTable label={title} footer={['Total', total, total - late, late]}>
         <thead>
           <tr>
             <Th>Day</Th>
@@ -158,10 +158,10 @@ export function DeliveryColumns({ title, days }: { title: string; days: LateDay[
           <Plot days={days} summary={summary} />
           <div className="mt-3 flex flex-wrap items-center gap-4 text-13">
             <span className="inline-flex items-center gap-1.5">
-              <i className="size-3 rounded-xs bg-chart-1" aria-hidden="true" /> On time
+              <i className="size-3 rounded-xs bg-hue-blue-solid" aria-hidden="true" /> On time
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <i className="size-3 rounded-xs bg-chart-5" aria-hidden="true" /> Late
+              <i className="size-3 rounded-xs bg-hue-pink-solid" aria-hidden="true" /> Late
             </span>
             <span className="font-mono tabular-nums">
               {total} delivered · {late} late

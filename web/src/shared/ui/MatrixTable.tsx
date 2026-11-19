@@ -1,6 +1,5 @@
 import type { ComponentProps, CSSProperties, ReactNode } from 'react'
 import { cx } from './style'
-import type { Density } from './tablePrefs'
 import { spoken, type ButtonBase, type Spoken } from './Button'
 
 export function MatrixTable({
@@ -8,7 +7,6 @@ export function MatrixTable({
   min,
   style,
   className,
-  density = 'comfortable',
   footer,
   children,
 }: {
@@ -16,14 +14,13 @@ export function MatrixTable({
   min?: number
   style?: CSSProperties
   className?: string
-  density?: Density
   footer?: ReactNode[]
   children: ReactNode
 }) {
   return (
     <div className="tf-table-wrap overflow-auto" role="region" aria-label={`${label}, scrolls sideways`} tabIndex={0}>
       <table
-        className={cx('tf-table tf-table--matrix tf-table--sticky tf-table--pin', density === 'compact' && 'tf-table--compact', className)}
+        className={cx('tf-table tf-table--matrix tf-table--sticky tf-table--pin', className)}
         aria-label={label}
         style={min === undefined ? style : { minWidth: min, ...style }}
       >

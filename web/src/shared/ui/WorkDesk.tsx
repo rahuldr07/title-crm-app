@@ -124,10 +124,10 @@ export function WorkDesk() {
                 ? {
                     raw: (
                       <span className={`tf-due tf-due--${due.tone}`}>
+                        <span className="tf-due__rel">{due.rel}</span>
                         <span className="tf-due__when">
                           {fmtDT(etWall(w.checkpoint_at))} <Zone z="ET" />
                         </span>
-                        <span className="tf-due__rel">{due.rel}</span>
                       </span>
                     ),
                     sort: w.checkpoint_at,

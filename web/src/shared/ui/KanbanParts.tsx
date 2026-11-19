@@ -100,9 +100,9 @@ export function Lane({
   return (
     <section ref={setNodeRef} className="tf-board__col" data-over={isOver ? '' : undefined} data-refused={refused ? '' : undefined} aria-label={`${column.label}, ${ids.length}`}>
       <Head className="tf-board__head text-13">
-        <span className="truncate">{column.label}</span>
-        <span className="flex items-baseline gap-2 font-mono tabular-nums">
-          {column.total !== undefined ? <span className="text-xs font-medium">{column.total}</span> : null}
+        <span className="tf-board__name truncate">{column.label}</span>
+        <span className="flex items-baseline gap-2 tabular-nums">
+          {column.total !== undefined ? <span className="font-medium text-ink2">{column.total}</span> : null}
           <span>{ids.length}</span>
         </span>
       </Head>
