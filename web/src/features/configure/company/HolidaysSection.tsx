@@ -70,7 +70,7 @@ function HolidayList({ calendar, title, note, label }: (typeof LISTS)[number]) {
               <li key={h.id} className="flex items-center gap-2.5 rounded-ctl border border-border px-3 py-2 text-sm">
                 <span className="font-mono tabular-nums">{dayLabel(h.day)}</span>
                 <b>{h.name}</b>
-                <Btn variant="outline" size="sm" className="ml-auto" onClick={() => void remove(h.id, h.name)}>
+                <Btn variant="outline" size="sm" className="ml-auto" aria-label={`Remove ${h.name}, ${dayLabel(h.day)}`} onClick={() => void remove(h.id, h.name)}>
                   Remove
                 </Btn>
               </li>
@@ -86,7 +86,7 @@ function HolidayList({ calendar, title, note, label }: (typeof LISTS)[number]) {
           <Field layout="bare" label={`${label} name`}>
             <Input field value={name} placeholder="Name" onChange={(e) => setName(e.target.value)} />
           </Field>
-          <Btn size="sm" onClick={() => void add()}>
+          <Btn size="sm" aria-label={`Add a ${label}`} onClick={() => void add()}>
             ＋ Add
           </Btn>
         </Inline>
