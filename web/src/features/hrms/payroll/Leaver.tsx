@@ -21,8 +21,8 @@ export function Leaver({ p, onOpen }: { p: Person; onOpen: () => void }) {
           <div>
             <b className="text-base">{p.n}</b>
             <div className="text-13 text-ink2">
-              {p.dep.map(stageName).join(', ')} · joined {p.doj ? fmtUsDate(p.doj) : '—'} · last day{' '}
-              {p.leaving ? fmtDate(p.leaving) : '—'}
+              {p.dep.map(stageName).join(', ')} · joined {p.doj ? `${fmtUsDate(p.doj)} IST` : '—'} · last day{' '}
+              {p.leaving ? `${fmtDate(p.leaving)} IST` : '—'}
             </div>
           </div>
         </Inline>

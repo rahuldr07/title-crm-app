@@ -25,7 +25,7 @@ import { LeaversPanel } from './LeaversPanel'
 import { RegisterPanel } from './RegisterPanel'
 import { RunPanel } from './RunPanel'
 import { PAYROLL_TABS, payrollSearch, payrollTab, type PayrollTab as Tab } from '@/features/hrms/payroll/payrollView'
-import { CLOSED_TO_EDITS, nowStep, primaryLabel, stageOfServer } from '@/features/hrms/payroll/payrollSteps'
+import { CLOSED_TO_EDITS, nowStep, primaryLabel, stageOfServer } from '@/features/hrms/payroll/runChecklist'
 import { StepPrimary } from '@/features/hrms/payroll/PayrollSteps'
 
 export function ServerPayroll() {

@@ -237,7 +237,7 @@ export function LeaversPanel() {
               <Inline align={false} justify="space-between" className="pb-3">
                 <div>
                   <b className="text-base">{s.name}</b>
-                  <div className="text-13 text-ink2">Last day {fmtDate(dayDate(s.last_working_on))}{s.paid_on ? ` · paid ${fmtDate(dayDate(s.paid_on))}` : ''}</div>
+                  <div className="text-13 text-ink2">Last day {fmtDate(dayDate(s.last_working_on))} IST{s.paid_on ? ` · paid ${fmtDate(dayDate(s.paid_on))} IST` : ''}</div>
                 </div>
                 <Chip kind={kind}>{label}</Chip>
               </Inline>

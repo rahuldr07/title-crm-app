@@ -1,7 +1,7 @@
 import { deductionParts, type PayTotals } from '@/domain/payroll/payroll'
 import { inr } from '@/domain/company/money'
 import { CheckList, PayFigures, PayrollSteps, PublishBody, RulesLine, type CheckRow } from '@/features/hrms/payroll/PayrollSteps'
-import type { CopyFacts, PayStage } from '@/features/hrms/payroll/payrollSteps'
+import type { CopyFacts, PayStage } from '@/features/hrms/payroll/runChecklist'
 import { SeedFiles } from './CostTab'
 
 export function RunTab({

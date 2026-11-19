@@ -6,7 +6,7 @@ import { Note } from '@/shared/ui/Layout'
 import { Steps, type Step } from '@/shared/ui/Steps'
 import { useGo } from '@/shared/hooks/useGo'
 import { Empty } from '@/shared/ui/Banner'
-import { payrollSteps, stepCopy, type CopyFacts, type PayStage, type PayStep } from './payrollSteps'
+import { payrollSteps, stepCopy, type CopyFacts, type PayStage, type PayStep } from './runChecklist'
 
 export function PayrollSteps({ facts, stage, reviewed, bodies }: { facts: CopyFacts; stage: PayStage; reviewed: boolean; bodies: Partial<Record<PayStep, ReactNode>> }) {
   const copy = stepCopy(facts)

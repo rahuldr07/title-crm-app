@@ -14,7 +14,7 @@ import { usePayrollRun, usePayrollWritesPending } from '@/domain/payroll/usePayr
 import { usePayrollWrites } from '@/shared/editors/usePayrollWrites'
 import type { WireRun } from '@/domain/payroll/payroll.api'
 import { CheckList, PayFigures, PayrollSteps, PublishBody, RulesLine, type CheckRow } from '@/features/hrms/payroll/PayrollSteps'
-import type { PayStage } from '@/features/hrms/payroll/payrollSteps'
+import type { PayStage } from '@/features/hrms/payroll/runChecklist'
 import { FileButtons } from './CostPanel'
 
 export type RunDetail = NonNullable<ReturnType<typeof usePayrollRun>['data']>
