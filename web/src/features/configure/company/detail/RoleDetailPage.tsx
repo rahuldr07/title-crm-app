@@ -8,7 +8,7 @@ import { AreaRoleForm } from '@/shared/editors/AreaRoleForm'
 import { useRoleRemoval } from '@/shared/editors/useRoleRemoval'
 import { useRoles } from '@/domain/auth/roles'
 
-const BACK = { to: '/company', label: 'Roles', search: { tab: 'Roles' } }
+const BACK = { to: '/settings/company', label: 'Roles', search: { tab: 'Roles' } }
 
 export default function RoleDetailRoute() {
   const { roleId } = useParams({ from: '/roles/$roleId' })
@@ -26,7 +26,7 @@ function RoleDetail({ roleId }: { roleId: string }) {
   const remove = useRoleRemoval()
   const fresh = roleId === 'new'
   const r = roles.find((x) => x.id === roleId)
-  const back = () => navigate({ to: '/company', search: { tab: 'Roles' } })
+  const back = () => navigate({ to: '/settings/$section', params: { section: 'company' }, search: { tab: 'Roles' } })
   if (!fresh && !r) return <NotFoundRecord what="role" backTo="/company" backLabel="Roles" search={{ tab: 'Roles' }} />
   return (
     <>

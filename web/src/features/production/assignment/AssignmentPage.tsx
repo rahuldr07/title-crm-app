@@ -29,7 +29,7 @@ function Assignment() {
   const navigate = useGo()
   const tab: AssignTab = isTab(tabParam) ? tabParam : 'Live'
   const setTab = (t: AssignTab) =>
-    navigate({ to: '/assign', search: t === 'Live' ? {} : { tab: t }, replace: true })
+    navigate({ to: '/team', search: t === 'Live' ? { part: 'assign' } : { part: 'assign', tab: t }, replace: true })
   const { toast } = useUi()
   const ask = useConfirm()
   const { me } = useSession()

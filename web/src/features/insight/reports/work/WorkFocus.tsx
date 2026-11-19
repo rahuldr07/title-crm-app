@@ -139,7 +139,7 @@ export function WorkFocus({
                       <Avatar
                         name={x.n}
                         title={`Open ${x.n}`}
-                        onClick={() => navigate({ to: '/staff/$personId', params: { personId: x.id } })}
+                        onClick={() => navigate({ to: '/people/$personId', params: { personId: x.id } })}
                       />
                       <div>{x.n}</div>
                     </Inline>

@@ -129,7 +129,7 @@ export function ExceptionsTab({ board, onTab }: { board: AssignmentBoard; onTab:
               <Btn
                 variant="outline"
                 size="sm"
-                onClick={() => navigate({ to: '/company', search: { tab: 'Departments' } })}
+                onClick={() => navigate({ to: '/settings/$section', params: { section: 'company' }, search: { tab: 'Departments' } })}
               >
                 See departments
               </Btn>

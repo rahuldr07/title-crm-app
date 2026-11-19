@@ -147,7 +147,7 @@ function LoanDetail() {
   return (
     <>
       <PageHead
-        parent={{ to: '/loans', label: 'Loans & advances' }}
+        parent={{ to: '/me/pay', search: { part: 'loans' }, label: 'Loans & advances' }}
         title={`${person?.n ?? whoName(loan.who)} · ${labelOf(LNKIND, loan.kind)[0]}`}
         sub={<Chip kind={labelOf(LNSTATUS, loan.st)[1]}>{labelOf(LNSTATUS, loan.st)[0]}</Chip>}
         actions={actions}
@@ -159,7 +159,7 @@ function LoanDetail() {
         value={tab}
         onChange={(t) => {
           setTab(t)
-          go({ to: '/loans/$loanId', params: { loanId: loan.id }, search: { tab: t }, replace: true })
+          go({ to: '/me/pay/loans/$loanId', params: { loanId: loan.id }, search: { tab: t }, replace: true })
         }}
       >
         {tab === 'Overview' ? (
@@ -184,7 +184,7 @@ function LoanDetail() {
                 [
                   'Person',
                   person ? (
-                    <LinkButton label={`Open ${person.n}`} onClick={() => go({ to: '/staff/$personId', params: { personId: person.id } })}>
+                    <LinkButton label={`Open ${person.n}`} onClick={() => go({ to: '/people/$personId', params: { personId: person.id } })}>
                       {person.n}
                     </LinkButton>
                   ) : (

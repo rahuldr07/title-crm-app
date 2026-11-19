@@ -82,7 +82,7 @@ export function CompanyTab({ plan }: { plan: string }) {
     <>
     {left ? (
       <Banner tone="info" margin="0 0 16px" title={`${left} setup step${left === 1 ? '' : 's'} need${left === 1 ? 's' : ''} a look`} action={
-        <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/onboard' })}>
+        <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/settings/$section', params: { section: 'setup' } })}>
           Open the setup checklist
         </Btn>
       } />
@@ -151,7 +151,7 @@ export function CompanyTab({ plan }: { plan: string }) {
                   <div className="tf-error">
                     {active} active people on a {seats}-seat plan, {over} over.
                   </div>
-                  <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/company', search: { tab: 'Staff' } })}>
+                  <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/people' })}>
                     Review active staff
                   </Btn>
                 </div>

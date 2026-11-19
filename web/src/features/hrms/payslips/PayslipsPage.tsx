@@ -37,7 +37,7 @@ function Payslips() {
 
   const setView = (next: { tab?: Tab; m?: string; p?: string }) =>
     navigate({
-      to: '/payslips',
+      to: '/payroll',
       search: (prev: Record<string, unknown>) => ({ ...prev, ...next }),
       replace: true,
     })
@@ -59,7 +59,7 @@ function Payslips() {
             produce. Set a CTC on someone’s record and they appear here from the next run.
           </Note>
           <div className="mt-3.5">
-            <Btn onClick={() => navigate({ to: '/company' })}>Open the roster</Btn>
+            <Btn onClick={() => navigate({ to: '/people' })}>Open the roster</Btn>
           </div>
         </Card>
       </>

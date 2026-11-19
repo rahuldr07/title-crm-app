@@ -117,7 +117,7 @@ export function ByStaff({ initial }: { initial?: string | undefined }) {
                       <Avatar
                         name={x.s.n}
                         title={`Open ${x.s.n}`}
-                        onClick={() => navigate({ to: '/staff/$personId', params: { personId: x.s.id } })}
+                        onClick={() => navigate({ to: '/people/$personId', params: { personId: x.s.id } })}
                       />
                       <div>{x.s.n}</div>
                     </Inline>
@@ -169,7 +169,7 @@ export function ByStaff({ initial }: { initial?: string | undefined }) {
             <Btn
               variant="outline"
               size="sm"
-              onClick={() => navigate({ to: '/staff/$personId', params: { personId: r.s.id } })}
+              onClick={() => navigate({ to: '/people/$personId', params: { personId: r.s.id } })}
             >
               Full profile
             </Btn>

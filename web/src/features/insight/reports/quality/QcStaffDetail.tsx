@@ -93,7 +93,7 @@ export function QcStaffDetail({
               style={{ width: 38, height: 38, fontSize: 'var(--text-sm)' }}
               title={staff ? 'Full profile' : undefined}
               onClick={
-                staff ? () => navigate({ to: '/staff/$personId', params: { personId: staff.id } }) : undefined
+                staff ? () => navigate({ to: '/people/$personId', params: { personId: staff.id } }) : undefined
               }
             />
             <div>
@@ -105,7 +105,7 @@ export function QcStaffDetail({
           </Inline>
           {staff ? (
             <div className="ml-auto">
-              <Btn size="sm" onClick={() => navigate({ to: '/staff/$personId', params: { personId: staff.id } })}>
+              <Btn size="sm" onClick={() => navigate({ to: '/people/$personId', params: { personId: staff.id } })}>
                 Full profile
               </Btn>
             </div>

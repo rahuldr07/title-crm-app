@@ -158,7 +158,7 @@ export function TopBar({
           </Press>
         }
         actions={[
-          { label: 'My profile', onSelect: () => navigate({ to: '/staff/$personId', params: { personId: me.id } }) },
+          { label: 'My profile', onSelect: () => navigate({ to: '/people/$personId', params: { personId: me.id } }) },
           ...(account ? [{ label: 'Security and devices', onSelect: () => navigate({ to: '/security' }) }] : []),
           { label: 'Appearance', onSelect: () => navigate({ to: '/settings/appearance' }) },
           { label: 'Keyboard shortcuts', onSelect: onHelp },

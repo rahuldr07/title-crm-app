@@ -116,7 +116,7 @@ function NewLead() {
     <>
       <PageHead
         band
-        parent={{ to: '/leads', label: 'Leads' }}
+        parent={{ to: '/clients', search: { part: 'prospects' }, label: 'Leads' }}
         title="Add a lead"
       />
 
@@ -137,7 +137,7 @@ function NewLead() {
         <Banner tone="warning" title={<>{dupeLead.co} is already on the leads list</>} action={<><Btn
               variant="outline"
               size="sm"
-              onClick={() => navigate({ to: '/leads/$leadId', params: { leadId: dupeLead.id } })}
+              onClick={() => navigate({ to: '/clients/prospects/$leadId', params: { leadId: dupeLead.id } })}
             >
               Open it
             </Btn></>}><Chip kind={labelOf(LSTATUS, dupeLead.st)[1]}>{labelOf(LSTATUS, dupeLead.st)[0]}</Chip> · owned by{' '}
@@ -148,7 +148,7 @@ function NewLead() {
         <Banner tone="warning" title={<>That email is already on {dupeMail.co}</>} action={<><Btn
               variant="outline"
               size="sm"
-              onClick={() => navigate({ to: '/leads/$leadId', params: { leadId: dupeMail.id } })}
+              onClick={() => navigate({ to: '/clients/prospects/$leadId', params: { leadId: dupeMail.id } })}
             >
               Open it
             </Btn></>}>The same person may work at both, or this is a duplicate.</Banner>
@@ -170,7 +170,7 @@ function NewLead() {
           })
           if (saved.id === null) return alert.fail(saved.refused)
           toast({ title: `${d.co} added`, rec: d.co })
-          navigate({ to: '/leads/$leadId', params: { leadId: saved.id } })
+          navigate({ to: '/clients/prospects/$leadId', params: { leadId: saved.id } })
         }}
       >
         <div>
@@ -282,7 +282,7 @@ function NewLead() {
             <Btn
               variant="outline"
               className="w-full mt-2"
-              onClick={() => navigate({ to: '/leads' })}
+              onClick={() => navigate({ to: '/clients', search: { part: 'prospects' } })}
             >
               Cancel
             </Btn>

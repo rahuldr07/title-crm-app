@@ -27,7 +27,7 @@ export function ServerLeaveLeft() {
         </BarGrid>
       ))}
       <div className="mt-3">
-        <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/leave' })}>
+        <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/me/time', search: { part: 'leave' } })}>
           Apply for leave
         </Btn>
       </div>

@@ -46,7 +46,7 @@ export function LoanCard({ personId }: { personId: string }) {
                   variant="outline"
                   size="sm"
                   onClick={() =>
-                    go({ to: '/loans/$loanId', params: { loanId: loan.id }, search: { tab: 'Schedule' } })
+                    go({ to: '/me/pay/loans/$loanId', params: { loanId: loan.id }, search: { tab: 'Schedule' } })
                   }
                 >
                   View schedule

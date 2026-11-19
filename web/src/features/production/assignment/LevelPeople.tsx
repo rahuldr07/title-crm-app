@@ -76,7 +76,7 @@ export function LevelPeople({
                   small
                   name={x.n}
                   title={`Open ${x.n}`}
-                  onClick={() => navigate({ to: '/staff/$personId', params: { personId: x.id } })}
+                  onClick={() => navigate({ to: '/people/$personId', params: { personId: x.id } })}
                 />
                 <b className="text-13">{x.n}</b>
                 <Btn

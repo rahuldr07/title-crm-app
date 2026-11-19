@@ -49,7 +49,7 @@ function PersonDetail({ personId }: { personId: string }) {
   const levelsApi = useLevels(me)
   const { tab: asked } = useSearch({ from: '/people/$personId' })
   const tab = TABS.find((x) => x === asked) ?? TABS[0]
-  const setTab = (next: Tab) => navigate({ to: '/staff/$personId', params: { personId }, search: { tab: next } })
+  const setTab = (next: Tab) => navigate({ to: '/people/$personId', params: { personId }, search: { tab: next } })
 
   const person = findPerson(staff, personId)
 
@@ -85,7 +85,7 @@ function PersonDetail({ personId }: { personId: string }) {
   const maySeePersonal = access.personal
 
   const edit = access.edit ? () => editStaff(person.id) : undefined
-  const toRoles = () => navigate({ to: '/company', search: { tab: 'Roles' } })
+  const toRoles = () => navigate({ to: '/settings/$section', params: { section: 'company' }, search: { tab: 'Roles' } })
 
   const openStages = () =>
     openModal({
@@ -112,7 +112,7 @@ function PersonDetail({ personId }: { personId: string }) {
   const rosterNeeds = routeNeeds('company')
   const parent =
     !rosterNeeds || can(rosterNeeds)
-      ? { to: '/company', search: { tab: 'Staff' }, label: 'Staff' }
+      ? { to: '/people', label: 'Staff' }
       : can('all')
         ? { to: '/dash', label: 'Dashboard' }
         : { to: '/mywork', label: 'My work' }
@@ -176,7 +176,7 @@ function PersonDetail({ personId }: { personId: string }) {
                 mayVisit(me, 'assign')
                   ? (levelId) => {
                       levelsApi.select(levelId)
-                      navigate({ to: '/assign' })
+                      navigate({ to: '/team', search: { part: 'assign' } })
                     }
                   : undefined
               }

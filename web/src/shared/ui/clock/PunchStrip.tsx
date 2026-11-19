@@ -46,7 +46,7 @@ export function PunchStrip() {
           >
             Swap a shift
           </Btn>
-          <Btn variant="outline" onClick={() => navigate({ to: '/leave' })}>
+          <Btn variant="outline" onClick={() => navigate({ to: '/me/time', search: { part: 'leave' } })}>
             Leave
           </Btn>
         </>

@@ -102,7 +102,7 @@ export function Assigned({ day, onOpenStaff }: { day: string; onOpenStaff: () =>
                           <Press
                             className="font-[650]"
                             style={{ color: 'var(--primary)' }}
-                            onClick={() => navigate({ to: '/staff/$personId', params: { personId: s.id } })}
+                            onClick={() => navigate({ to: '/people/$personId', params: { personId: s.id } })}
                           >
                             {s.n}
                           </Press>

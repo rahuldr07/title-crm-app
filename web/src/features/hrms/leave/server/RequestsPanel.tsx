@@ -34,7 +34,7 @@ export function RequestsPanel({ mineId }: { mineId: string | undefined }) {
   const navigate = useGo()
   const { pill, tab } = useSearch({ from: '/me/time' })
   const filter: RequestFilterKey = FILTERS.some(([k]) => k === pill) ? (pill as RequestFilterKey) : 'waiting'
-  const setFilter = (k: RequestFilterKey) => navigate({ to: '/leave', search: { ...(tab ? { tab } : {}), ...(k === 'waiting' ? {} : { pill: k }) }, replace: true })
+  const setFilter = (k: RequestFilterKey) => navigate({ to: '/me/time', search: { part: 'leave', ...(tab ? { tab } : {}), ...(k === 'waiting' ? {} : { pill: k }) }, replace: true })
   const [fault, refuse] = useRefusal()
   const list = book.requests
   const shown = list.filter((r) => matches(filter, r))

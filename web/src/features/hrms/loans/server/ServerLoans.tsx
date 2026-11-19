@@ -93,7 +93,7 @@ export function ServerLoans() {
     const moves = movesFor(l, book.caps.manage, !book.caps.view)
     return {
       id: l.id,
-      onClick: () => go({ to: '/loans/$loanId', params: { loanId: l.id } }),
+      onClick: () => go({ to: '/me/pay/loans/$loanId', params: { loanId: l.id } }),
       c: [
         { v: l.staff_name },
         { v: KIND_LABEL[l.kind] },

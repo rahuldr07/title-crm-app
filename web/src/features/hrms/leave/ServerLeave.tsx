@@ -78,7 +78,7 @@ export function ServerLeave() {
 
   const views: View[] = ['Requests', 'Comp-offs', ...(showTeam ? (['Patterns'] as View[]) : []), 'Policy']
   const view: View = views.find((v) => v === tabParam) ?? 'Requests'
-  const setView = (v: View) => navigate({ to: '/leave', search: v === 'Requests' ? (pill ? { pill } : {}) : { tab: v }, replace: true })
+  const setView = (v: View) => navigate({ to: '/me/time', search: v === 'Requests' ? { part: 'leave', ...(pill ? { pill } : {}) } : { part: 'leave', tab: v }, replace: true })
 
   return (
     <>
@@ -88,7 +88,7 @@ export function ServerLeave() {
         sub={showTeam ? `${onMe.length} waiting on you · ${waiting.length} across the company` : 'Your requests and balances'}
         actions={
           <>
-            <Btn variant="outline" onClick={() => navigate({ to: '/leave/calendar' })}>
+            <Btn variant="outline" onClick={() => navigate({ to: '/me/time', search: { part: 'calendar' } })}>
               Leave calendar
             </Btn>
             <Btn onClick={apply} {...blockedBy(book.noRecord && 'Your account has no staff record, so there is no leave book for it.', !book.types.length && 'No kind of leave is set up yet.')}>

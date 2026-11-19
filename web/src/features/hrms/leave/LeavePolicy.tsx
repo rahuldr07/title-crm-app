@@ -229,7 +229,7 @@ export function LeavePolicy() {
 
       <Note top={16}>
         Late logins and overtime rules are under{' '}
-        <LinkButton onClick={() => go({ to: '/attend', search: { tab: 'Rules' } })}>Attendance › Rules</LinkButton>.
+        <LinkButton onClick={() => go({ to: '/time', search: { tab: 'Rules' } })}>Attendance › Rules</LinkButton>.
       </Note>
       <DraftBar drafts={[policyDraft]} onSaved={() => toast({ title: 'Leave policy saved' })} />
     </>

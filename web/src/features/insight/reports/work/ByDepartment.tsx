@@ -277,7 +277,7 @@ export function ByDepartment({
                       <Avatar
                         name={s.n}
                         title={`Open ${s.n}`}
-                        onClick={() => navigate({ to: '/staff/$personId', params: { personId: s.id } })}
+                        onClick={() => navigate({ to: '/people/$personId', params: { personId: s.id } })}
                       />
                       <div>{s.n}</div>
                     </Inline>

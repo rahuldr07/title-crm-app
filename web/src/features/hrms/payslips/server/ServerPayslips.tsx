@@ -223,7 +223,7 @@ export function ServerPayslips() {
   const people = (first?.data?.people ?? []).map((p) => ({ id: p.staff_member_id, name: p.name }))
   const who = search.p && people.some((p) => p.id === search.p) ? search.p : (people[0]?.id ?? '')
 
-  const setView = (next: { tab?: Tab; m?: string; p?: string }) => go({ to: '/payslips', search: (prev: Record<string, unknown>) => ({ ...prev, ...next }), replace: true })
+  const setView = (next: { tab?: Tab; m?: string; p?: string }) => go({ to: '/payroll', search: (prev: Record<string, unknown>) => ({ ...prev, ...next }), replace: true })
 
   if (book.unread.includes('runs')) {
     return (

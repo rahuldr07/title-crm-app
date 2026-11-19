@@ -51,7 +51,7 @@ function Loans() {
 
   const { pill } = useSearch({ from: '/me/pay' })
   const tab: LoanStatus | 'all' = TABS.find(([key]) => key === pill)?.[0] ?? 'all'
-  const setTab = (key: LoanStatus | 'all') => go({ to: '/loans', search: key === 'all' ? {} : { pill: key }, replace: true })
+  const setTab = (key: LoanStatus | 'all') => go({ to: '/me/pay', search: key === 'all' ? { part: 'loans' } : { part: 'loans', pill: key }, replace: true })
   const [q, setQ] = useState('')
 
   const canAll = can('pricing')
@@ -209,7 +209,7 @@ function Loans() {
               ]}
               rows={loanRows(sorted, staff, payments).map(({ l, person, balance, next, month }) => ({
                 id: l.id,
-                onClick: () => go({ to: '/loans/$loanId', params: { loanId: l.id } }),
+                onClick: () => go({ to: '/me/pay/loans/$loanId', params: { loanId: l.id } }),
                 label: `Open ${person?.n ?? whoName(l.who)}’s ${labelOf(LNKIND, l.kind)[0].toLowerCase()}`,
                 c: [
                   {

@@ -64,7 +64,7 @@ export function ServerLeads() {
       value: l.expected_value ?? null,
       keys: [l.status, ...(l.needs_follow_up ? ['follow'] : []), ...(isClosed(l.status) ? [] : ['open'])],
       search: `${l.company_name} ${l.location_note ?? ''} ${main ? `${contactName(main)} ${main.email ?? ''}` : ''}`,
-      onOpen: () => navigate({ to: '/leads/$leadId', params: { leadId: l.id } }),
+      onOpen: () => navigate({ to: '/clients/prospects/$leadId', params: { leadId: l.id } }),
     }
   })
   const writes = useLeadWrites()
@@ -108,7 +108,7 @@ export function ServerLeads() {
             <Seg
               label="View"
               value={view}
-              onChange={(v) => navigate({ to: '/leads', search: v === 'board' ? { view: 'board' } : {}, replace: true })}
+              onChange={(v) => navigate({ to: '/clients', search: v === 'board' ? { part: 'prospects', view: 'board' } : { part: 'prospects' }, replace: true })}
               options={[['list', 'List'], ['board', 'Board']]}
             />
             <Btn

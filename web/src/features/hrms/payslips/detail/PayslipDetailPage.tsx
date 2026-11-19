@@ -52,8 +52,8 @@ function SeedPayslipDetail() {
         <PageHead
           parent={
             can('pricing')
-              ? { to: '/payslips', label: 'Payslips' }
-              : { to: '/mypay', label: 'My payslips' }
+              ? { to: '/payroll', search: { part: 'payslips' }, label: 'Payslips' }
+              : { to: '/me/pay', label: 'My payslips' }
           }
           title="No such person"
         />
@@ -98,7 +98,7 @@ function SeedPayslipDetail() {
   if (mine && !run.published) {
     return (
       <>
-        <PageHead parent={{ to: '/mypay', label: 'My payslips' }} title={`${month} is not out yet`} />
+        <PageHead parent={{ to: '/me/pay', label: 'My payslips' }} title={`${month} is not out yet`} />
         <Card padded className="max-w-140">
           <Note size="body" margin={0}>
             {month} payroll is <b>{runStateOf(run.state)[0].toLowerCase()}</b>. Its payslip appears here once payroll is approved and published.
@@ -155,7 +155,7 @@ function SeedPayslipDetail() {
   return (
     <>
       <PageHead
-        parent={mine ? { to: '/mypay', label: 'My payslips' } : { to: '/payslips', label: 'Payslips' }}
+        parent={mine ? { to: '/me/pay', label: 'My payslips' } : { to: '/payroll', search: { part: 'payslips' }, label: 'Payslips' }}
         title={run.published ? 'Payslip' : 'Payslip (draft)'}
         sub={`${person.n} · ${month}`}
         actions={

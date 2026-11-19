@@ -146,7 +146,7 @@ function Intake() {
             <Btn
               variant="outline"
               {...blockedBy(!can('config') && 'Mailbox settings are for people who can change company settings. Ask a company admin for access.')}
-              onClick={() => navigate({ to: '/integ' })}
+              onClick={() => navigate({ to: '/settings/$section', params: { section: 'integrations' } })}
             >
               Mailbox settings
             </Btn>

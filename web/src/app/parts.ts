@@ -15,8 +15,9 @@ export type HostPath = '/mywork' | '/team' | '/counties' | '/clients' | '/payrol
 const always = () => true
 const part = (key: string, label: string, load: Load, show: Part['show'] = always): Part => ({ key, label, load, show })
 const ownLeave = (w: MenuWho) => !w.server || w.has('leave.request')
+const payroll = (w: MenuWho) => (w.server ? w.has('payroll.view') : w.has('pricing'))
 
-export const HOSTS: Readonly<Record<HostPath, { label: string; parts: readonly Part[] }>> = {
+const HOSTS: Readonly<Record<HostPath, { label: string; parts: readonly Part[] }>> = {
   '/mywork': {
     label: 'My work',
     parts: [
@@ -41,15 +42,15 @@ export const HOSTS: Readonly<Record<HostPath, { label: string; parts: readonly P
   '/clients': {
     label: 'Clients',
     parts: [
-      part('list', 'Clients', () => import('@/features/business/clients/ClientsPage')),
-      part('prospects', 'Prospects', () => import('@/features/business/leads/LeadsPage'), (w) => w.has('leads.view')),
+      part('list', 'Clients', () => import('@/features/business/clients/ClientsPage'), (w) => w.has('pricing')),
+      part('prospects', 'Prospects', () => import('@/features/business/leads/LeadsPage'), (w) => w.has('pricing') && (!w.server || w.has('leads.view'))),
     ],
   },
   '/payroll': {
     label: 'Payroll',
     parts: [
-      part('run', 'Payroll', () => import('@/features/hrms/payroll/PayrollPage')),
-      part('payslips', 'Payslips', () => import('@/features/hrms/payslips/PayslipsPage')),
+      part('run', 'Payroll', () => import('@/features/hrms/payroll/PayrollPage'), payroll),
+      part('payslips', 'Payslips', () => import('@/features/hrms/payslips/PayslipsPage'), payroll),
     ],
   },
   '/me/time': {
@@ -82,4 +83,9 @@ export const partsFor = (host: HostPath, who: MenuWho): Part[] => HOSTS[host].pa
 export function partOf(host: HostPath, who: MenuWho, asked: string | undefined): Part | undefined {
   const shown = partsFor(host, who)
   return shown.find((p) => p.key === asked) ?? shown[0]
+}
+
+export function refusedPart(host: HostPath, asked: string | undefined): Part | undefined {
+  const all = HOSTS[host].parts
+  return all.find((p) => p.key === asked) ?? all[0]
 }

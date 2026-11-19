@@ -20,7 +20,7 @@ export function ServerAssignment() {
   const { tab: tabParam } = useSearch({ from: '/team' })
   const navigate = useGo()
   const tab: Tab = tabParam === 'Capacity' ? tabParam : 'Exceptions'
-  const setTab = (t: Tab) => navigate({ to: '/assign', search: t === 'Exceptions' ? {} : { tab: t }, replace: true })
+  const setTab = (t: Tab) => navigate({ to: '/team', search: t === 'Exceptions' ? { part: 'assign' } : { part: 'assign', tab: t }, replace: true })
   const { toast } = useUi()
   const exceptions = useServerExceptions()
   const capacity = useServerCapacity()

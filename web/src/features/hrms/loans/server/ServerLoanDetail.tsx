@@ -26,7 +26,7 @@ export function ServerLoanDetail() {
   if (q.isError) {
     return (
       <>
-        <PageHead parent={{ to: '/loans', label: 'Loans & advances' }} title="Loan" />
+        <PageHead parent={{ to: '/me/pay', search: { part: 'loans' }, label: 'Loans & advances' }} title="Loan" />
         <Banner tone="danger" title="This loan could not be read">
           It may not exist, or it is not yours to see. Go back to the list.
         </Banner>
@@ -36,7 +36,7 @@ export function ServerLoanDetail() {
   if (!d) {
     return (
       <>
-        <PageHead parent={{ to: '/loans', label: 'Loans & advances' }} title="Loan" />
+        <PageHead parent={{ to: '/me/pay', search: { part: 'loans' }, label: 'Loans & advances' }} title="Loan" />
         <Note top={12}>Loading the loan from the server.</Note>
       </>
     )
@@ -48,7 +48,7 @@ export function ServerLoanDetail() {
   return (
     <>
       <PageHead
-        parent={{ to: '/loans', label: 'Loans & advances' }}
+        parent={{ to: '/me/pay', search: { part: 'loans' }, label: 'Loans & advances' }}
         title={`${KIND_LABEL[l.kind]} for ${l.staff_name}`}
         sub={<Chip kind={kind}>{label}</Chip>}
         actions={

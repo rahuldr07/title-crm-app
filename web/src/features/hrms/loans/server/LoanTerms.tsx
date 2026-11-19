@@ -38,12 +38,12 @@ export function ServerNewLoan() {
     const out = await writes.request({ ...termsBody(kind, amount, emi), note: note.trim() })
     if (out.error || !out.value) return setFault(out.error ?? 'The server did not confirm the request.')
     toast({ title: 'Request sent', rec: KIND_LABEL[kind], text: 'It goes to whoever decides it.' })
-    go({ to: '/loans/$loanId', params: { loanId: out.value.id } })
+    go({ to: '/me/pay/loans/$loanId', params: { loanId: out.value.id } })
   }
 
   return (
     <>
-      <PageHead band parent={{ to: '/loans', label: 'Loans & advances' }} title="New request" />
+      <PageHead band parent={{ to: '/me/pay', search: { part: 'loans' }, label: 'Loans & advances' }} title="New request" />
       {fault ? (
         <div role="alert">
           <Banner tone="danger" margin="0 0 12px">
@@ -100,7 +100,7 @@ export function ServerNewLoan() {
               <Btn submit className="w-full mt-4" busy={busy} {...blockedBy(p && !p.allowed && (p.problems[0]?.detail || 'The server will not take this request as it stands.'))}>
                 Send request
               </Btn>
-              <Btn variant="outline" className="w-full mt-2" onClick={() => go({ to: '/loans' })}>
+              <Btn variant="outline" className="w-full mt-2" onClick={() => go({ to: '/me/pay', search: { part: 'loans' } })}>
                 Cancel
               </Btn>
             </Card>

@@ -182,7 +182,7 @@ function LeadDetail() {
   return (
     <>
       <PageHead
-        parent={{ to: '/leads', label: 'Leads' }}
+        parent={{ to: '/clients', search: { part: 'prospects' }, label: 'Leads' }}
         title={lead.co}
         sub={`${lead.loc} · ${lead.contacts.length} contact${lead.contacts.length === 1 ? '' : 's'} · owned by ${whoName(lead.own)}`}
         actions={

@@ -72,7 +72,7 @@ export function StaffTab() {
 
   const rows: DataRow[] = list.map((s) => ({
     id: s.id,
-    onClick: () => navigate({ to: '/staff/$personId', params: { personId: s.id } }),
+    onClick: () => navigate({ to: '/people/$personId', params: { personId: s.id } }),
     label: `Open ${s.n}’s record`,
     search: `${s.n} ${s.e ?? ''} ${s.dep.map(stageName).join(' ')}`,
     c: [
@@ -137,7 +137,7 @@ export function StaffTab() {
           } in both Typing and ${stageName('Typing QC')}`}
           action={
             mayVisit(me, 'assign') ? (
-              <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/assign', search: { tab: 'Rules' } })}>
+              <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/team', search: { part: 'assign', tab: 'Rules' } })}>
                 Review rule
               </Btn>
             ) : undefined

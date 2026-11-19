@@ -79,7 +79,7 @@ export function CandidatePanel({ id, times }: { id: string; times: number }) {
       />
       <div className="flex flex-wrap gap-2">
         {c.staff ? (
-          <Btn onClick={() => { closeModal(); navigate({ to: '/staff/$personId', params: { personId: c.staff ?? '' } }) }}>Open staff record</Btn>
+          <Btn onClick={() => { closeModal(); navigate({ to: '/people/$personId', params: { personId: c.staff ?? '' } }) }}>Open staff record</Btn>
         ) : c.out ? (
           <Btn onClick={() => { if (refuse(reopenCandidate(me, c.id))) toast({ title: 'Reopened', rec: c.n, text: `Back at ${c.stage}.` }) }}>Reopen at {c.stage}</Btn>
         ) : next === 'Joined' ? (

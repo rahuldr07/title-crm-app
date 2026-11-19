@@ -73,7 +73,7 @@ export function ServerMyWork() {
             <Btn variant="outline" onClick={() => navigate({ to: '/orders' })}>
               All orders
             </Btn>
-            <Btn variant="ghost" onClick={() => navigate({ to: '/myperf' })}>
+            <Btn variant="ghost" onClick={() => navigate({ to: '/mywork', search: { part: 'doing' } })}>
               How I’m doing
             </Btn>
           </>

@@ -39,7 +39,7 @@ export function ServerCalendar() {
   const from = grid[0] ?? first
   const to = grid[grid.length - 1] ?? first
   const cal = useLeaveCalendar(from, to, book.caps.request)
-  const select = (day: string) => navigate({ to: '/leave/calendar', search: { d: day }, replace: true })
+  const select = (day: string) => navigate({ to: '/me/time', search: { part: 'calendar', d: day }, replace: true })
   const mine = book.balances?.staff_member_id
 
   const apply = (start?: string) =>
@@ -60,7 +60,7 @@ export function ServerCalendar() {
   if (cal.isPending) {
     return (
       <>
-        <PageHead band parent={{ to: '/leave', label: 'Leave' }} title="Leave calendar" />
+        <PageHead band parent={{ to: '/me/time', search: { part: 'leave' }, label: 'Leave' }} title="Leave calendar" />
         <Note>Loading the calendar.</Note>
       </>
     )
@@ -68,7 +68,7 @@ export function ServerCalendar() {
   if (cal.isError || !cal.data) {
     return (
       <>
-        <PageHead band parent={{ to: '/leave', label: 'Leave' }} title="Leave calendar" />
+        <PageHead band parent={{ to: '/me/time', search: { part: 'leave' }, label: 'Leave' }} title="Leave calendar" />
         <Banner tone="danger" title="The calendar could not be read from the server">
           Reload to try again.
         </Banner>
@@ -106,7 +106,7 @@ export function ServerCalendar() {
     <>
       <PageHead
         band
-        parent={{ to: '/leave', label: 'Leave' }}
+        parent={{ to: '/me/time', search: { part: 'leave' }, label: 'Leave' }}
         title="Leave calendar"
         sub={book.caps.view ? `Who is off, across the company · ${approved.length} approved this view` : `Your approved leave · ${approved.length}`}
         actions={<Btn onClick={() => apply()}>Apply for leave</Btn>}
@@ -164,7 +164,7 @@ export function ServerCalendar() {
             <CardHead
               title="Upcoming leave"
               actions={
-                <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/leave' })}>
+                <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/me/time', search: { part: 'leave' } })}>
                   All requests →
                 </Btn>
               }

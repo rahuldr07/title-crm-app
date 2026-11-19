@@ -72,7 +72,7 @@ export function NewOrderAside({
   const { linkTypes } = useCoverage()
   const stageName = useStageName()
   const shownDue = live ? live.dueEt : due.at
-  const openPerson = (id: string) => navigate({ to: '/staff/$personId', params: { personId: id } })
+  const openPerson = (id: string) => navigate({ to: '/people/$personId', params: { personId: id } })
   return (
     <aside>
       <Card padded className="sticky top-19">
@@ -130,7 +130,7 @@ export function NewOrderAside({
             {live.county.healthy ? (
               <p className="text-success-text text-13 mt-1.5">All {live.county.links.length} links working.</p>
             ) : (
-              <Btn variant="outline" size="sm" className="mt-2" onClick={() => navigate({ to: '/linkcheck' })}>
+              <Btn variant="outline" size="sm" className="mt-2" onClick={() => navigate({ to: '/counties', search: { part: 'links' } })}>
                 Link monitor
               </Btn>
             )}
@@ -166,7 +166,7 @@ export function NewOrderAside({
                 variant="outline"
                 size="sm"
                 className="mt-2"
-                onClick={() => navigate({ to: '/linkcheck' })}
+                onClick={() => navigate({ to: '/counties', search: { part: 'links' } })}
               >
                 Link monitor
               </Btn>
@@ -205,7 +205,7 @@ export function NewOrderAside({
               )}
               <Waiting
                 rows={live.who.filter((w) => !w.name).map((w) => [w.stage, w.why ?? 'nobody can take it'])}
-                onCapacity={() => navigate({ to: '/assign', search: { tab: 'Capacity' } })}
+                onCapacity={() => navigate({ to: '/team', search: { part: 'assign', tab: 'Capacity' } })}
                 note="Applying today’s rules and current load. The server places them when you create the order."
               />
             </>
@@ -228,7 +228,7 @@ export function NewOrderAside({
             })}
             <Waiting
               rows={ASSIGN_STAGES.filter((s) => !preview[s]?.who).map((s) => [stageName(s), preview[s]?.err ?? 'nobody can take it'])}
-              onCapacity={() => navigate({ to: '/assign', search: { tab: 'Capacity' } })}
+              onCapacity={() => navigate({ to: '/team', search: { part: 'assign', tab: 'Capacity' } })}
               note="Applying today’s rules and current load. It commits when you create the order."
             />
           </>

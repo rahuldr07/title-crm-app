@@ -228,7 +228,7 @@ export function ServerLeadDetail() {
   return (
     <>
       <PageHead
-        parent={{ to: '/leads', label: 'Leads' }}
+        parent={{ to: '/clients', search: { part: 'prospects' }, label: 'Leads' }}
         title={lead.company_name}
         sub={`${lead.location_note ?? 'no location'} · ${lead.contacts.length} contact${lead.contacts.length === 1 ? '' : 's'} · owned by ${ownerName(lead.owner_id, staff, me)}`}
         actions={

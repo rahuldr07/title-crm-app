@@ -36,12 +36,12 @@ export function ServerNewLead() {
     const out = await writes.create(newLeadBody(v))
     if (out.error || !out.value) return setFault(out.error ?? 'The lead could not be added.')
     toast({ title: `${out.value.company_name} added`, rec: out.value.company_name })
-    navigate({ to: '/leads/$leadId', params: { leadId: out.value.id } })
+    navigate({ to: '/clients/prospects/$leadId', params: { leadId: out.value.id } })
   }
 
   return (
     <>
-      <PageHead band parent={{ to: '/leads', label: 'Leads' }} title="Add a lead" />
+      <PageHead band parent={{ to: '/clients', search: { part: 'prospects' }, label: 'Leads' }} title="Add a lead" />
       <form noValidate onSubmit={(e) => { e.preventDefault(); void submit() }}>
         {fault ? (
           <div role="alert">
@@ -104,7 +104,7 @@ export function ServerNewLead() {
           <Btn submit {...blockedBy(refused)} busy={busy}>
             Add lead
           </Btn>
-          <Btn variant="outline" onClick={() => navigate({ to: '/leads' })}>
+          <Btn variant="outline" onClick={() => navigate({ to: '/clients', search: { part: 'prospects' } })}>
             Cancel
           </Btn>
         </div>

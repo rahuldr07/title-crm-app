@@ -84,7 +84,7 @@ export function CapacityTab({ board }: { board: AssignmentBoard }) {
         <div className="flex items-start justify-between gap-3">
           <Label>Per person: load against target</Label>
           {mayEditStaff ? (
-            <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/company', search: { tab: 'Staff' } })}>
+            <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/people' })}>
               Edit staff
             </Btn>
           ) : null}

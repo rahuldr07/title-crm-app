@@ -100,7 +100,7 @@ function SeedCalendar() {
   const holidayOn = (date: Date) => HOLIDAYS.find((h) => h.d === usDate(date))
 
   const select = (date: Date) =>
-    navigate({ to: '/leave/calendar', search: { d: iso(date) }, replace: true })
+    navigate({ to: '/me/time', search: { part: 'calendar', d: iso(date) }, replace: true })
 
   const selectedLeave = onDay(selected)
   const mineThatDay = selectedLeave.some((l) => l.who === me.id)
@@ -168,7 +168,7 @@ function SeedCalendar() {
     <>
       <PageHead
         band
-        parent={{ to: '/leave', label: 'Leave' }}
+        parent={{ to: '/me/time', search: { part: 'leave' }, label: 'Leave' }}
         title="Leave calendar"
         sub={
           can('leave.view')
@@ -264,7 +264,7 @@ function SeedCalendar() {
             <CardHead
               title="Upcoming leave"
               actions={
-                <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/leave' })}>
+                <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/me/time', search: { part: 'leave' } })}>
                   All requests →
                 </Btn>
               }

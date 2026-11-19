@@ -32,7 +32,7 @@ export function Turnaround({
   const stageName = useStageName()
   const [focus, setFocus] = useState('all')
 
-  const toBudgets = () => navigate({ to: '/company', search: { tab: 'Turnaround & SLA' } })
+  const toBudgets = () => navigate({ to: '/settings/$section', params: { section: 'company' }, search: { tab: 'Turnaround & SLA' } })
   const mayOpenCompany = useMayOpen('company')
 
   const r = useMemo(() => resolveRange(range), [range])

@@ -84,7 +84,7 @@ function Counties() {
   const hidePhone = 'max-[639px]:hidden'
   const more = [
     ...(editsTypes ? [{ label: 'Link types', onSelect: () => manageTypes() }] : []),
-    { label: 'Link monitor', onSelect: () => navigate({ to: '/linkcheck' }) },
+    { label: 'Link monitor', onSelect: () => navigate({ to: '/counties', search: { part: 'links' } }) },
     ...(isAdmin ? [{ label: 'Import CSV', onSelect: () => notBuilt('Importing a CSV', 'a file picker and a column mapper', exportCounties) }] : []),
   ]
   const headMore = more.filter((a) => a.label !== 'Link monitor')
@@ -159,7 +159,7 @@ function Counties() {
         more={headMore}
         actions={
           <>
-            <Btn variant="outline" className={hidePhone} onClick={() => navigate({ to: '/linkcheck' })}>
+            <Btn variant="outline" className={hidePhone} onClick={() => navigate({ to: '/counties', search: { part: 'links' } })}>
               Link monitor
             </Btn>
             {isAdmin ? <Btn onClick={() => editCounty(null)}>＋ Add county</Btn> : null}

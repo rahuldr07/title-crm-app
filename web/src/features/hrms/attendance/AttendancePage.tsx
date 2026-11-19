@@ -51,7 +51,7 @@ function Attendance() {
   const today = midnight(toIst(now()))
   const { lateGraceMins } = useTimeRules()
 
-  const openPerson = (id: string) => navigate({ to: '/staff/$personId', params: { personId: id } })
+  const openPerson = (id: string) => navigate({ to: '/people/$personId', params: { personId: id } })
 
   const openLate = clock.late.filter((x) => !x.waived)
 

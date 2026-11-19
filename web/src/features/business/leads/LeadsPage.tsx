@@ -95,7 +95,7 @@ function Leads() {
       value: l.deal ? l.deal.toFixed(2) : null,
       keys: [l.st, ...(needsFollowUp(l) ? ['follow'] : []), ...(['won', 'lost'].includes(l.st) ? [] : ['open'])],
       search: `${l.co} ${l.loc} ${l.contacts.map((c) => `${c.n} ${c.e}`).join(' ')}`,
-      onOpen: () => navigate({ to: '/leads/$leadId', params: { leadId: l.id } }),
+      onOpen: () => navigate({ to: '/clients/prospects/$leadId', params: { leadId: l.id } }),
     }
   })
 
@@ -110,7 +110,7 @@ function Leads() {
             <Seg
               label="View"
               value={view}
-              onChange={(v) => navigate({ to: '/leads', search: v === 'board' ? { view: 'board' } : {}, replace: true })}
+              onChange={(v) => navigate({ to: '/clients', search: v === 'board' ? { part: 'prospects', view: 'board' } : { part: 'prospects' }, replace: true })}
               options={[['list', 'List'], ['board', 'Board']]}
             />
             <Btn variant="outline" onClick={exportLeads}>

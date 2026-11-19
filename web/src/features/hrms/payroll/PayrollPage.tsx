@@ -77,7 +77,7 @@ function Payroll() {
           ? `${month} · what the month costs, and what has to be remitted`
           : `Full and final settlement for anyone whose last day falls in ${month}`
 
-  const openPerson = (id: string) => navigate({ to: '/staff/$personId', params: { personId: id } })
+  const openPerson = (id: string) => navigate({ to: '/people/$personId', params: { personId: id } })
   const { editStaff } = useStaffEditor()
   const fix = (id: string, field: string) => {
     editStaff(id)
@@ -186,7 +186,7 @@ function Payroll() {
         sub={sub}
         actions={
           <>
-            <Btn variant="outline" onClick={() => navigate({ to: '/company', search: { tab: 'Payroll' } })}>
+            <Btn variant="outline" onClick={() => navigate({ to: '/settings/$section', params: { section: 'company' }, search: { tab: 'Payroll' } })}>
               Settings
             </Btn>
             {tab === 'Register' ? (

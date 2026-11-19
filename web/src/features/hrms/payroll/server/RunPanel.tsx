@@ -150,7 +150,7 @@ export function RunPanel({ month, run, setTab }: { month: string; run: WireRun; 
                   title={c.name}
                   detail={c.detail}
                   right={
-                    <Btn variant="outline" size="sm" aria-label={`Open ${c.name}`} onClick={() => go({ to: '/staff/$personId', params: { personId: c.staff_member_id } })}>
+                    <Btn variant="outline" size="sm" aria-label={`Open ${c.name}`} onClick={() => go({ to: '/people/$personId', params: { personId: c.staff_member_id } })}>
                       Open
                     </Btn>
                   }

@@ -139,7 +139,7 @@ function RuleEditor() {
             <Outcome label="Waived" value={late.waived} />
             <Note top={8}>
               A wider grace changes only future records. The log is under{' '}
-              <LinkButton onClick={() => go({ to: '/attend', search: { tab: 'Late logins' } })}>Late logins</LinkButton>.
+              <LinkButton onClick={() => go({ to: '/time', search: { tab: 'Late logins' } })}>Late logins</LinkButton>.
             </Note>
           </>
         }

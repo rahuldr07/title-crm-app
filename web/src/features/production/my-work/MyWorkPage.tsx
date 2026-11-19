@@ -230,7 +230,7 @@ function MyWork() {
     return (
       <>
         <PageHead band title={`Good ${greeting(now().getHours())}, ${me.n.split(' ')[0]}`} sub="No department" />
-        <Banner tone="info" title="You are not in a department, so no stages come to you" action={can('people') ? <Btn onClick={() => navigate({ to: '/company', search: { tab: 'Staff' } })}>Open Staff</Btn> : undefined}>
+        <Banner tone="info" title="You are not in a department, so no stages come to you" action={can('people') ? <Btn onClick={() => navigate({ to: '/people' })}>Open Staff</Btn> : undefined}>
           The engine gives work only to people in a department. Add yourself to one under Company › Staff to get a queue and a daily target here.
         </Banner>
       </>
@@ -252,7 +252,7 @@ function MyWork() {
               variant="ghost"
               onClick={() =>
                 navigate({
-                  to: '/staff/$personId',
+                  to: '/people/$personId',
                   params: { personId: me.id },
                 })
               }
@@ -336,7 +336,7 @@ function MyWork() {
               band={band}
               onAll={() =>
                 navigate({
-                  to: '/staff/$personId',
+                  to: '/people/$personId',
                   params: { personId: me.id },
                 })
               }

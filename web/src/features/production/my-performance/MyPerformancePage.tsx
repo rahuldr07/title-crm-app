@@ -142,7 +142,7 @@ function MyPerformance() {
         title="How I’m doing"
         sub={`${me.dep.map(stageName).join(' · ') || 'no department'} · ${range.label}`}
         actions={
-          <Btn variant="ghost" onClick={() => navigate({ to: '/staff/$personId', params: { personId: me.id } })}>
+          <Btn variant="ghost" onClick={() => navigate({ to: '/people/$personId', params: { personId: me.id } })}>
             My profile
           </Btn>
         }

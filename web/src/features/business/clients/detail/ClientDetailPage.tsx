@@ -83,7 +83,7 @@ function ClientDetail() {
   const theirSla = sla.filter((s) => s.cl === c.n)
   const prefixes = prefixMap[c.n] ?? []
 
-  const openSla = () => navigate({ to: '/company', search: { tab: 'Turnaround & SLA', sub: 'Client promise' } })
+  const openSla = () => navigate({ to: '/settings/$section', params: { section: 'company' }, search: { tab: 'Turnaround & SLA', sub: 'Client promise' } })
 
   const overview = (
     <>

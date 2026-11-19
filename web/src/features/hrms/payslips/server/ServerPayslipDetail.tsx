@@ -41,7 +41,7 @@ export function ServerPayslipDetail() {
   const team = useRunPayslip(own ? undefined : run?.id, own ? undefined : personId)
   const self = useMyPayslip(own ? mine?.payslip_id : undefined)
   const q = own ? self : team
-  const parent = own ? { to: '/mypay', label: 'My payslips' } : { to: '/payroll', label: 'Payroll' }
+  const parent = own ? { to: '/me/pay', label: 'My payslips' } : { to: '/payroll', label: 'Payroll' }
 
   if (q.isError) {
     return (
@@ -157,7 +157,7 @@ export function ServerPayslipDetail() {
         <Note size="label" top={14}>Computer-generated. No signature is required.</Note>
       </Card>
       {own ? null : (
-        <Btn variant="outline" onClick={() => go({ to: '/payslips' })}>
+        <Btn variant="outline" onClick={() => go({ to: '/payroll', search: { part: 'payslips' } })}>
           Back to payslips
         </Btn>
       )}

@@ -48,7 +48,7 @@ function NewLoan() {
     const asked = requestLoan(me, { who: me.id, kind, amt, emi, note })
     if (!asked.ok) return alert.fail(asked.why)
     toast({ title: 'Request sent', rec: kind === 'loan' ? 'Staff loan' : 'Salary advance', text: 'It goes to whoever decides it.' })
-    go({ to: '/loans/$loanId', params: { loanId: asked.loan.id } })
+    go({ to: '/me/pay/loans/$loanId', params: { loanId: asked.loan.id } })
   }
 
   const instalments = amount > 0 && instalment > 0 ? Math.ceil(amount / instalment) : null
@@ -57,7 +57,7 @@ function NewLoan() {
     <>
       <PageHead
         band
-        parent={{ to: '/loans', label: 'Loans & advances' }}
+        parent={{ to: '/me/pay', search: { part: 'loans' }, label: 'Loans & advances' }}
         title="New request"
       />
 
@@ -136,7 +136,7 @@ function NewLoan() {
               <Btn submit className="w-full mt-4.5" onMouseDown={(e) => e.preventDefault()}>
                 Send request
               </Btn>
-              <Btn variant="outline" className="w-full mt-2" onClick={() => go({ to: '/loans' })}>
+              <Btn variant="outline" className="w-full mt-2" onClick={() => go({ to: '/me/pay', search: { part: 'loans' } })}>
                 Cancel
               </Btn>
             </Card>

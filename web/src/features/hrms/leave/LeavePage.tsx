@@ -64,7 +64,7 @@ function LeaveScreen() {
   const fallback = mine ? 'all' : 'pending'
   const filter = FILTERS.some(([k]) => k === pill) ? (pill ?? fallback) : fallback
   const go = (view: View, f: string) =>
-    navigate({ to: '/leave', search: { ...(view === 'Requests' ? {} : { tab: view }), ...(f === fallback ? {} : { pill: f }) }, replace: true })
+    navigate({ to: '/me/time', search: { part: 'leave', ...(view === 'Requests' ? {} : { tab: view }), ...(f === fallback ? {} : { pill: f }) }, replace: true })
   const setSub = (v: View) => go(v, filter)
   const setFilter = (f: string) => go(sub, f)
 
@@ -145,7 +145,7 @@ function LeaveScreen() {
             <Btn
               onClick={() => {
                 closeModal()
-                navigate({ to: '/attend' })
+                navigate({ to: '/time' })
               }}
             >
               Open Attendance
@@ -195,7 +195,7 @@ function LeaveScreen() {
     if (applyParam !== 'leave' || opened.current) return
     opened.current = true
     apply()
-    navigate({ to: '/leave', search: { ...(tabParam ? { tab: tabParam } : {}), ...(pill ? { pill } : {}) }, replace: true })
+    navigate({ to: '/me/time', search: { part: 'leave', ...(tabParam ? { tab: tabParam } : {}), ...(pill ? { pill } : {}) }, replace: true })
   })
 
   const risky = requests.filter((l) => l.st === 'pending' && l.clash)
@@ -309,7 +309,7 @@ function LeaveScreen() {
                 Approve {mayApprove.length} without a cover clash
               </Btn>
             ) : null}
-            <Btn variant="outline" onClick={() => navigate({ to: '/leave/calendar' })}>
+            <Btn variant="outline" onClick={() => navigate({ to: '/me/time', search: { part: 'calendar' } })}>
               Leave calendar
             </Btn>
             <Btn onClick={apply}>Apply for leave</Btn>

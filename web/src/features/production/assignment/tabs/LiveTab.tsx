@@ -62,7 +62,7 @@ export function LiveTab({
               small
               name={whoName(who)}
               title={`Open ${whoName(who)}`}
-              onClick={() => navigate({ to: '/staff/$personId', params: { personId: who } })}
+              onClick={() => navigate({ to: '/people/$personId', params: { personId: who } })}
             />
             <span className="text-13">{whoName(who).split(' ')[0]}</span>
           </Inline>

@@ -7,7 +7,6 @@ import { ErrorBoundary } from '@/shared/ui/ErrorBoundary'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { COTABS } from '@/data/org'
 import { CompanyTab } from '@/features/configure/company/tabs/CompanyTab'
-import { StaffTab } from '@/features/configure/company/tabs/StaffTab'
 import { ClientsTab } from '@/features/configure/company/tabs/ClientsTab'
 import { DepartmentsTab } from '@/features/configure/company/tabs/DepartmentsTab'
 import { RolesTab } from '@/features/configure/company/tabs/RolesTab'
@@ -15,33 +14,33 @@ import { WorkflowTab } from '@/features/configure/company/tabs/WorkflowTab'
 import { SlaTab } from '@/features/configure/company/tabs/SlaTab'
 import { PayrollTab } from '@/features/configure/company/tabs/PayrollTab'
 
+const TABS = COTABS.filter((t) => t !== 'Staff')
+
 function Company() {
   const { tenant } = useSession()
 
   const search = useSearch({ from: '/settings/$section' })
 
   const go = useGo()
-  const tab = search.tab && COTABS.includes(search.tab) ? search.tab : COTABS[0]
-  const setTab = (next: string) => go({ to: '/company', search: { tab: next } })
+  const tab = search.tab && TABS.includes(search.tab) ? search.tab : TABS[0]
+  const setTab = (next: string) => go({ to: '/settings/$section', params: { section: 'company' }, search: { tab: next } })
 
   return (
     <>
-      <PageHead band title="Company" tabs={<Tabs id="company" tabs={COTABS} value={tab} onChange={setTab} />} />
+      <PageHead band title="Company" tabs={<Tabs id="company" tabs={TABS} value={tab} onChange={setTab} />} />
 
-      <TabPanel id="company" index={COTABS.indexOf(tab)}>
+      <TabPanel id="company" index={TABS.indexOf(tab)}>
         {tab === 'Company' ? <CompanyTab plan={tenant.plan} /> : null}
-
-        {tab === 'Staff' ? <StaffTab /> : null}
 
         {tab === 'Clients' ? <ClientsTab /> : null}
 
-        {tab === 'Departments' ? <DepartmentsTab onOpenStaff={() => setTab('Staff')} /> : null}
+        {tab === 'Departments' ? <DepartmentsTab onOpenStaff={() => go({ to: '/people' })} /> : null}
 
         {tab === 'Roles' ? <RolesTab /> : null}
 
         {tab === 'Workflow' ? <WorkflowTab /> : null}
 
-        {tab === 'Turnaround & SLA' ? <SlaTab sub={search.sub} onSub={(s) => go({ to: '/company', search: { tab, sub: s } })} /> : null}
+        {tab === 'Turnaround & SLA' ? <SlaTab sub={search.sub} onSub={(s) => go({ to: '/settings/$section', params: { section: 'company' }, search: { tab, sub: s } })} /> : null}
 
         {tab === 'Payroll' ? <PayrollTab /> : null}
       </TabPanel>
