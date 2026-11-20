@@ -2,7 +2,7 @@ import { LNKIND } from '@/data/loans'
 import type { Claim, Leave, LoanRecord, Person, Regularisation, Swap } from '@/data/types'
 import type { Overtime } from '@/data/hrms'
 import { minutesText } from '@/domain/attendance/attendance.map'
-import { leaveDays } from '@/domain/attendance/month'
+import { leaveDays, leaveUseText } from '@/domain/attendance/month'
 import { decideCorrection, decideSwap } from '@/domain/attendance/timeclock'
 import { decidesOwn } from '@/domain/auth/permissions'
 import { inr } from '@/domain/company/money'
@@ -47,7 +47,7 @@ function leaveRow(l: Leave, me: Person): Found {
     whoId: l.who,
     who: whoName(l.who),
     label: type?.n ?? 'Leave',
-    fact: `${leaveSpan(l)} · ${days(l.days)}`,
+    fact: `${leaveSpan(l)} · ${leaveUseText(l.from, l.to, l.days, 'their')}`,
     facts: [
       ...fact('Cover', cover && `${stageName(cover.dep)} would be at ${cover.left} of ${cover.team}${also ? ` · with ${also} also off` : ''}.${check.short > 0 ? ` The minimum is ${policy.minCover}.` : ''}`),
       ...fact('Balance', counted && type && `${r2(had)} ${type.n.toLowerCase()} day${had === 1 ? '' : 's'} now · ${r2(Math.max(0, had - (l.days - unpaid)))} left after`),

@@ -25,12 +25,10 @@ import { AdjustForm, CoverRuleForm, MONTHS, TypeForm } from './PolicyForms'
 const mono = (v: React.ReactNode) => <span className="font-mono tabular-nums">{v}</span>
 
 type Typed = 'daysPerMonth' | 'notice' | 'longest' | 'backdate' | 'cover' | 'threshold' | 'window' | 'maxDays' | 'compHalf' | 'compFull'
-type Toggle = 'half' | 'excludeOffs' | 'excludeHolidays'
+type Toggle = 'half'
 
 const TOGGLES: [Toggle, string][] = [
   ['half', 'Allow half days'],
-  ['excludeOffs', 'Weekly offs do not count against leave'],
-  ['excludeHolidays', 'Holidays do not count against leave'],
 ]
 
 function PolicyRead({ p }: { p: WireLeavePolicy }) {
@@ -44,7 +42,7 @@ function PolicyRead({ p }: { p: WireLeavePolicy }) {
           ['Longest request', `${p.longest_request_days} days`],
           ['Filing after the fact', `${p.backdate_days} days`],
           ['Minimum working', `${p.minimum_cover} per department · ${COVER_MODE[p.cover_mode][0]}`],
-          ['Weekly offs', offDays(p.weekly_off_mask).join(', ') || 'None'],
+          ['Weekly offs without a roster', offDays(p.weekly_off_mask).join(', ') || 'None'],
           ['Half days', p.allows_half_days ? 'Allowed' : 'Not allowed'],
           ['Absence pattern flag', `${p.pattern_threshold} absences of up to ${p.pattern_max_days} days in ${p.pattern_window_days} days`],
           ['Compensatory day needs', `${p.comp_half_minutes} minutes for a half · ${p.comp_full_minutes} for a full day`],
@@ -87,7 +85,7 @@ function PolicyEdit({ p }: { p: WireLeavePolicy }) {
             <Field label="The leave year starts in">
               <Select field value={v.yearStart} onChange={(x) => draft.set('yearStart', x)} options={MONTHS.map((m, i) => [String(i + 1), m] as const)} />
             </Field>
-            {num('daysPerMonth', 'Leave days per month', 'days a month', 'Each person earns this many Paid leave days a month, in steps of 0.5. A person can have their own figure on their page.')}
+            {num('daysPerMonth', 'Leave days per month', 'days a month', 'Each person earns this many days a month of the kind of leave earned monthly (Casual leave to start), in steps of 0.5. A person can have their own figure on their page.')}
             {num('notice', 'Notice normally expected', 'days', 'Shorter is allowed and shown as short notice.')}
             {num('longest', 'Longest single request', 'days')}
             {num('backdate', 'Filed after the fact, at most', 'days')}
@@ -95,7 +93,7 @@ function PolicyEdit({ p }: { p: WireLeavePolicy }) {
         </Card>
         <Fault text={fault} />
         {TOGGLES.map(([k, label]) => switchRow(label, saved[k], (on) => now({ ...saved, [k]: on }, `${label}: ${on ? 'on' : 'off'}`)))}
-        <Field label="Weekly offs" as="group">
+        <Field label="Weekly offs without a roster" hint="Leave counts working days only: a rostered person's own days off and the holidays are never taken." as="group">
           <span className="flex flex-wrap gap-4">
             {WEEKDAY_BITS.map((d, i) => (
               <Checkbox key={d} label={d} checked={saved.offs[i] ?? false} onChange={(e) => now({ ...saved, offs: saved.offs.map((x, j) => (j === i ? e.target.checked : x)) }, `${d} ${e.target.checked ? 'is now' : 'is no longer'} a weekly off`)} />

@@ -23,6 +23,22 @@ const daysFrom = (from: Date, to: Date): Date[] => {
   return out
 }
 
+export const leaveUse = (from: Date, to: Date, half: boolean): number => {
+  const n = daysFrom(from, to).filter(workDay).length
+  return half ? Math.min(n, 0.5) : n
+}
+
+const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+
+const plural = (n: number) => `${n} day${n === 1 ? '' : 's'}`
+
+export function leaveUseText(from: Date, to: Date, used: number, whose = 'your'): string {
+  const all = daysFrom(from, to)
+  const off = all.filter((d) => !workDay(d)).map((d) => `${DAY_NAMES[d.getDay()]} ${d.getDate()} is ${holidayOn(d)?.n ?? `${whose} day off`}`)
+  if (!off.length) return plural(used)
+  return `${plural(all.length)} · ${used} working day${used === 1 ? '' : 's'}, ${off.join(', ')}`
+}
+
 const monthStart = (mn: string): Date | null => {
   const [mon, yr] = mn.split(' ')
   const m = MONTHS.indexOf(mon ?? '')

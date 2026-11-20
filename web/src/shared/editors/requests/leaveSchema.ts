@@ -1,5 +1,6 @@
 import { z } from 'zod/mini'
 import { leaveCheck } from '@/domain/leave/leave'
+import { leaveUse } from '@/domain/attendance/month'
 import { now } from '@/shared/lib/clock'
 import { filled, numberFrom } from '@/shared/lib/forms'
 import { currentDateFormat, isDate, parseDate } from '@/shared/lib/format'
@@ -24,7 +25,9 @@ export const leaveSchema = (personId: string, stageName: (key: string) => string
     .check(
       z.superRefine(({ type, days, from, cover }, ctx) => {
         const { start, end } = leaveSpan(from, days)
-        const check = leaveCheck(personId, type, days, start, end)
+        const used = leaveUse(start, end, days === 0.5)
+        if (!used) ctx.issues.push({ code: 'custom', path: ['from'], input: from, message: 'There are no working days in these dates. Pick days you work.' })
+        const check = leaveCheck(personId, type, used, start, end)
         if (check.blocked)
           ctx.issues.push({
             code: 'custom',

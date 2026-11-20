@@ -9,7 +9,7 @@ import { Input } from '@/shared/ui/Input'
 import { DatePicker } from '@/shared/ui/DatePicker'
 import { fileLeave, useLeave, useLeavePolicy, useLeaveTypes } from '@/domain/leave/leaveStore'
 import { useTimeclock } from '@/domain/attendance/TimeclockProvider'
-import { holidayOn, restDay } from '@/domain/attendance/month'
+import { holidayOn, leaveUse, leaveUseText, restDay } from '@/domain/attendance/month'
 import type { Leave, Swap } from '@/data/types'
 import { useLeaveBalance } from '@/domain/leave/balance'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -82,7 +82,7 @@ export function LeaveForm({
 
   const first = startOn ? parseIso(startOn) : freeDay(personId, new Date(today.getFullYear(), today.getMonth(), today.getDate() + policy.noticeDays), leave, swaps)
   const form = useZodForm(leaveSchema(personId, stageName), {
-    type: types[0]?.k ?? 'pl',
+    type: types[0]?.k ?? 'cl',
     days: '1',
     from: fmtDate(first),
     reason: '',
@@ -92,7 +92,8 @@ export function LeaveForm({
   const [type, length, from] = useWatch({ control: form.control, name: ['type', 'days', 'from'] })
   const days = parseFloat(length)
   const { start, end } = leaveSpan(from, days)
-  const check = leaveCheck(personId, type, days, start, end)
+  const used = Number.isFinite(days) ? leaveUse(start, end, days === 0.5) : 0
+  const check = leaveCheck(personId, type, used, start, end)
   const quotaType = types.some((t) => t.k === type && hasQuota(t))
   const swapDays = swaps.filter((x) => x.from === personId && x.st === 'pending' && within(parseUsDate(x.d), start, end)).map((x) => fmtUsDate(x.d))
 
@@ -102,7 +103,7 @@ export function LeaveForm({
       type,
       from: start,
       to: end,
-      days,
+      days: used,
       half: days === 0.5,
       reason,
       clash:
@@ -197,8 +198,8 @@ export function LeaveForm({
 
       <FormActions>
         <LeaveSummary
-          days={Number.isFinite(days) ? dayCount(days) : 'Pick how long'}
-          left={quotaType && Number.isFinite(days) ? `${r2(Math.max(0, (balance[type]?.left ?? 0) - days))} ${types.find((t) => t.k === type)?.n.toLowerCase() ?? 'days'}` : null}
+          days={Number.isFinite(days) ? leaveUseText(start, end, used) : 'Pick how long'}
+          left={quotaType && Number.isFinite(days) ? `${r2(Math.max(0, (balance[type]?.left ?? 0) - used))} ${types.find((t) => t.k === type)?.n.toLowerCase() ?? 'days'}` : null}
           unpaid={dayCount(r2(check.overBalance))}
           bad={check.overBalance > 0}
         />

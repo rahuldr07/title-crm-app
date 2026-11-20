@@ -1,6 +1,6 @@
 import type { Overtime } from '@/data/hrms'
 import type { Leave, LeaveType, LoanRecord, Person, Regularisation, Swap } from '@/data/types'
-import { holidayOn, restDay } from '@/domain/attendance/month'
+import { leaveUseText } from '@/domain/attendance/month'
 import { placeName } from '@/domain/attendance/place'
 import { hm } from '@/domain/attendance/workingDay'
 import { inr } from '@/domain/company/money'
@@ -26,17 +26,6 @@ const WITHDRAWN: RequestStatus = { kind: 'n', label: 'Withdrawn' }
 const waiting = (decider: string | null): RequestStatus => ({ kind: 'r', label: decider ? `Waiting for ${decider}` : 'Waiting' })
 
 const days = (n: number) => `${r2(n)} day${n === 1 ? '' : 's'}`
-
-const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-
-function offDays(from: Date, to: Date): string {
-  const off: string[] = []
-  for (let d = new Date(from); d <= to; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
-    const h = holidayOn(d)
-    if (h || restDay(d)) off.push(`${DAY_NAMES[d.getDay()]} ${d.getDate()} is ${h ? `${h.n}, a holiday` : 'your day off'}`)
-  }
-  return off.length ? ` (${off.join('; ')})` : ''
-}
 
 export const leaveRequestId = (id: string): string => `leave:${id}`
 
@@ -66,7 +55,7 @@ export function seedRequests({
       .map((l) => ({
         id: leaveRequestId(l.id),
         kind: types.find((t) => t.k === l.type)?.n ?? l.type,
-        fact: `${leaveSpan(l)} · ${days(l.days)}${l.overBalance ? ` · ${days(l.overBalance)} unpaid` : ''}${l.st === 'rejected' ? '' : offDays(l.from, l.to)}`,
+        fact: `${leaveSpan(l)} · ${leaveUseText(l.from, l.to, l.days)}${l.overBalance ? ` · ${days(l.overBalance)} unpaid` : ''}`,
         status: decided(l.st),
         at: +l.from,
       })),

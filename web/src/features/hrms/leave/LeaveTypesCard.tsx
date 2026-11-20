@@ -19,7 +19,7 @@ export function LeaveTypesCard() {
             title={
               <span className="flex flex-wrap items-center justify-between gap-2">
                 <Chip kind={t.c}>{t.n}</Chip>
-                <span className="tabular-nums font-semibold text-13">{annualOf(t, rate) ? `${annualOf(t, rate)} a year` : t.k === 'co' ? 'as earned' : 'no limit'}</span>
+                <span className="tabular-nums font-semibold text-13">{annualOf(t, rate + 1) !== annualOf(t, rate) ? `${rate} day${rate === 1 ? '' : 's'} a month` : annualOf(t, rate) ? `${annualOf(t, rate)} a year` : t.k === 'co' ? 'as earned' : 'no limit'}</span>
               </span>
             }
             detail={t.d}
