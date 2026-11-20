@@ -11,7 +11,7 @@ export const costTotalOf = (costs: readonly { amt: number }[]): number =>
 export function historyRows(received: Pick<Order, 'recv' | 'due' | 'cl' | 'pr'>, events: readonly OrderEvent[]): HistoryRow[] {
   return [
     [received.recv, 'Order received', 'system', `${received.cl} · ${received.pr}`],
-    [received.recv, 'Due date set', 'system', slaText(slaRuleFor(received.cl, received.pr), received.due)],
+    [received.recv, 'Due date set', 'system', slaText(slaRuleFor(received.cl, received.pr), received.due, 'Due ')],
     ...events.map((e): HistoryRow => [e.at, e.what, e.by || '—', e.detail]),
   ]
 }

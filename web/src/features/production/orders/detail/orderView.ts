@@ -1,5 +1,5 @@
 import type { ServerOrder } from '@/data/types'
-import { checkpointClock, type StepContext } from '@/domain/orders/nextStep'
+import { checkpointInstant, checkpointWhen, type StepContext } from '@/domain/orders/nextStep'
 import { hereOf, WAIT_CODES } from '@/domain/orders/stepView'
 import { spanText } from '@/shared/lib/format'
 import type { TrackStep } from '@/shared/ui/Track'
@@ -11,37 +11,38 @@ export interface RailInput {
   srv: ServerOrder
   me: string | null
   title: (key: string) => string
-  waitName: (code: string) => string
   rated: Rated | undefined
   now: Date
+  seed?: boolean
   waits?: readonly string[]
 }
 
-export function railSteps({ srv, me, title, waitName, rated, now, waits = WAIT_CODES }: RailInput): TrackStep[] {
+export function railSteps({ srv, me, title, rated, now, seed = false, waits = WAIT_CODES }: RailInput): TrackStep[] {
+  const ref = seed ? checkpointInstant(now) : now
   const code = srv.code
   const closed = code === 'sent' || code === 'canceled'
   const here = hereOf(srv, waits)
   const waiting = waits.includes(code)
   return srv.stages.map((s): TrackStep => {
     const who = s.assignee ? (s.assignee === me ? 'You' : (s.assigneeName ?? undefined)) : undefined
-    const by = s.checkpoint ? checkpointClock(s.checkpoint) : ''
+    const when = s.checkpoint ? checkpointWhen(s.checkpoint, ref) : null
     const base = { label: title(s.stage), who }
     if (code === 'sent' || (s.status === 'finished' && s.stage !== here)) {
       const r = rated?.[s.stage as 'search' | 'typing']
       return { ...base, state: 'done', meta: r ? `Rated ${r.score}` : 'Done' }
     }
-    const open = { ...base, ...(by ? { by } : {}) }
+    const open = { ...base, ...(when ? { by: `${when.text} · ${when.late ? when.left.replace(' ago', ' late') : when.left}`, late: when.late && !waiting } : {}) }
     if (s.stage === here && !closed) {
-      if (waiting) return { ...open, state: 'blocked', tone: 'waiting', meta: `Waiting · ${waitName(code)}` }
+      if (waiting) return { ...open, state: 'blocked', tone: 'waiting', meta: 'Waiting' }
       if (s.workingSince) return { ...open, state: 'now', meta: `Working · ${spanText(now.getTime() - s.workingSince.getTime())}` }
-      return { ...open, state: 'now', meta: who ? 'Not started' : 'Nobody yet' }
+      return { ...open, state: 'now', meta: who ? (seed ? 'In progress' : 'Not started') : 'Nobody yet' }
     }
     return { ...open, state: 'todo', meta: who ? undefined : 'Nobody yet' }
   })
 }
 
 export interface MoveChoice {
-  group: 'Back' | 'Waiting' | 'Close it'
+  group: 'Skip' | 'Back' | 'Waiting' | 'Close it'
   code: string
 }
 
@@ -49,9 +50,12 @@ export function moveChoices(srv: Pick<ServerOrder, 'code' | 'resume' | 'stages'>
   const here = hereOf(srv, waitCodes)
   const at = srv.stages.findIndex((s) => s.stage === here)
   const back = srv.stages.slice(0, at).reverse().map((s): MoveChoice => ({ group: 'Back', code: s.stage }))
-  const resume = waitCodes.includes(srv.code) && at >= 0 ? [{ group: 'Back' as const, code: here }] : []
+  const waiting = waitCodes.includes(srv.code)
+  const ahead = waiting || at < 0 ? undefined : srv.stages[at + 1]?.stage
+  const skip = ahead ? [{ group: 'Skip' as const, code: ahead }] : []
+  const resume = waiting && at >= 0 ? [{ group: 'Back' as const, code: here }] : []
   const waits = waitCodes.filter((c) => c !== srv.code).map((c): MoveChoice => ({ group: 'Waiting', code: c }))
-  const all: MoveChoice[] = [...resume, ...back, ...waits, { group: 'Close it', code: 'canceled' }]
+  const all: MoveChoice[] = [...skip, ...resume, ...back, ...waits, { group: 'Close it', code: 'canceled' }]
   return all.filter((c) => allowed.includes(c.code))
 }
 

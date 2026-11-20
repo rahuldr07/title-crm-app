@@ -11,6 +11,7 @@ export interface TrackStep {
   who?: string | undefined
   onPick?: (() => void) | undefined
   tone?: 'waiting' | undefined
+  late?: boolean | undefined
 }
 
 const SAID: Record<TrackState, string> = { done: ', done', now: ', in progress', blocked: ', blocked', todo: ', not started' }
@@ -45,7 +46,7 @@ export function Track({ steps, label, end }: { steps: TrackStep[]; label: string
             ) : s.who ? (
               <span className="tf-track__who">{s.who}</span>
             ) : null}
-            {s.by ? <span className="tf-track__by">By {s.by}</span> : null}
+            {s.by ? <span className={`tf-track__by${s.late ? ' font-semibold text-danger-text' : ''}`}>{s.late ? 'Was due' : 'By'} {s.by}</span> : null}
             {s.meta ? <span className="tf-track__meta">{s.meta}</span> : null}
           </li>
         )

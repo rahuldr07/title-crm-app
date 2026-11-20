@@ -11,8 +11,7 @@ describe('nextStep for a lead when a rating holds Move on', () => {
     const s = nextStep(o, viewer(LEAD, ['orders.move', 'quality.rate']), NOW, rated)
     expect(s.kind).toBe('lead')
     expect(s.actions.find((a) => a.key === 'rate-pass')).toMatchObject({ label: 'Rate & pass to Typing', why: null, primary: true })
-    expect(s.actions.find((a) => a.key === 'move-on')?.why).toMatch(/Search has no rating yet/)
-    expect(keys(s)).toEqual(['rate-pass', 'move-on', 'move-to'])
+    expect(keys(s)).toEqual(['rate-pass', 'move-to'])
   })
 
   it('on the server, offers it only once the QC stage is open, never what the server refuses', () => {

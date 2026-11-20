@@ -1,6 +1,6 @@
 import type { Order, ServerStage, ServerViewer } from '@/data/types'
 import { TZ, fmtDT, iso, pad, spanText } from '@/shared/lib/format'
-import { istClock, zoneLabel, zoneOffset } from '@/shared/lib/ist'
+import { istClock, istDay, zoneLabel, zoneOffset } from '@/shared/lib/ist'
 import { rateChance } from '@/domain/quality/quality.map'
 import { SCALE, type StageCode as Stage, type WaitGrid } from '@/data/workflow'
 import { currentWorkflow, waitsAt, type WaitingStatus } from '@/domain/company/workflow'
@@ -27,6 +27,9 @@ export type StepContext = {
   deliveredBy?: string
   cancelledBy?: string
   rateOpensQc?: boolean
+  docReqBy?: string | null
+  seed?: boolean
+  ref?: Date
 }
 
 const STAGES: readonly Stage[] = ['search', 'search_qc', 'typing', 'typing_qc', 'rts']
@@ -104,14 +107,32 @@ function unratedWhy(o: Order, ctx: StepContext, only?: readonly ('search' | 'typ
   return `${left.map((s) => TITLE[s]).join(' and ')} ${left.length === 1 ? 'has' : 'have'} no rating yet, and ratings are required before an order is sent.`
 }
 
-export function checkpointClock(wall: Date | null | undefined): string {
-  if (!wall) return ''
+export function checkpointInstant(wall: Date): Date {
   const day = iso(wall)
   const hhmm = `${pad(wall.getHours())}:${pad(wall.getMinutes())}`
-  return `${istClock(new Date(`${day}T${hhmm}:00${zoneOffset(day, hhmm, NEW_YORK)}`))} ${zoneLabel()}`
+  return new Date(`${day}T${hhmm}:00${zoneOffset(day, hhmm, NEW_YORK)}`)
 }
 
-const checkpointLine = (row: ServerStage | undefined): string => (row?.checkpoint ? `Checkpoint ${checkpointClock(row.checkpoint)}` : '')
+export function checkpointClock(wall: Date | null | undefined): string {
+  return wall ? `${istClock(checkpointInstant(wall))} ${zoneLabel()}` : ''
+}
+
+const DAY_MS = 86400000
+
+export function checkpointWhen(wall: Date, ref: Date): { text: string; late: boolean; left: string } {
+  const at = checkpointInstant(wall)
+  const days = Math.round((Date.parse(istDay(at)) - Date.parse(istDay(ref))) / DAY_MS)
+  const day = days === 0 ? '' : days === -1 ? ' yesterday' : days === 1 ? ' tomorrow' : ` ${istDay(at).slice(5).replace('-', '/')}`
+  const gap = at.getTime() - ref.getTime()
+  const late = gap < 0
+  return { text: `${checkpointClock(wall)}${day}`, late, left: late ? `${spanText(-gap)} ago` : `in ${spanText(gap)}` }
+}
+
+const checkpointLine = (row: ServerStage | undefined, ctx: StepContext, who: string): string => {
+  if (!row?.checkpoint || !ctx.ref) return row?.checkpoint ? `${who} is due ${checkpointClock(row.checkpoint)}` : ''
+  const w = checkpointWhen(row.checkpoint, ctx.ref)
+  return `${who} ${w.late ? 'was' : 'is'} due ${w.left} (${w.text})`
+}
 
 const workingLine = (since: Date): string => `Working since ${istClock(since)} ${zoneLabel()}`
 
@@ -132,7 +153,7 @@ function holderStep(o: Order, stage: Stage, v: Viewer, ctx: StepContext): NextSt
   const code = o.srv?.code ?? ''
   const since = workChoice(o, stage, v.id).since
   const checked = CHECKS[stage]
-  const line = since ? workingLine(since) : checkpointLine(row)
+  const line = since ? workingLine(since) : checkpointLine(row, ctx, 'Your part')
   if (checked) return rateStep(o, stage, checked, v, ctx, line)
   if (stage === 'rts') {
     const sendWhy = unratedWhy(o, ctx) ?? moveWhy(o, 'sent')
@@ -204,11 +225,22 @@ function waitingStep(o: Order, v: Viewer, ctx: StepContext): NextStep {
           ? [act('resume', 'Take off waiting', null, true), ...switchTo]
           : []
   const who = nameOf(ctx, row?.assignee, row)
+  const status = statusesOf(ctx).find((s) => s.code === code)?.name ?? code
+  const goesBack = `goes back to ${back}${who ? `, ${who}` : ''}`
+  if (code === 'doc_req' && ctx.docReqBy && ctx.docReqBy === v.id)
+    return {
+      kind: 'waiting',
+      stage: from,
+      title: `Your stage · ${status}: get the documents for ${back}`,
+      line: `The clock is paused. When the documents are in, it ${goesBack}.`,
+      actions: [act('resume', `Documents in: send back to ${back}`, null, true)],
+    }
+  const getter = code === 'doc_req' && ctx.docReqBy ? nameOf(ctx, ctx.docReqBy) : null
   return {
     kind: 'waiting',
     stage: from,
-    title: `Waiting · ${statusesOf(ctx).find((s) => s.code === code)?.name ?? code}`,
-    line: joinLine(`The clock is paused. It comes back to ${back}${who ? `, held by ${who}` : ''}.`, lead ? checkpointLine(row) : ''),
+    title: `Waiting · ${status}`,
+    line: joinLine(`Clock paused · ${goesBack}`, getter ? `${getter} is getting the documents` : '', lead ? checkpointLine(row, ctx, back) : ''),
     actions,
   }
 }
@@ -221,7 +253,7 @@ function leadStep(o: Order, stage: Stage, v: Viewer, ctx: StepContext): NextStep
   const canAssign = v.caps.has('assign.manage')
   const canMove = v.caps.has('orders.move')
   const actions: StepAction[] = []
-  if (!row?.assignee && canAssign) actions.push(act('assign', 'Assign', null, true))
+  if (!row?.assignee && canAssign) actions.push(act('assign', `Assign ${TITLE[stage]}`, null, true))
   if (canMove) {
     const code = o.srv?.code ?? ''
     const checked = CHECKS[stage]
@@ -232,12 +264,12 @@ function leadStep(o: Order, stage: Stage, v: Viewer, ctx: StepContext): NextStep
     const rates = sv ? sv.mayRate : ctx.rateOpensQc ? rateWhy(o, stage, checked ?? 'search', v) === null : !!o.srv && !!checked && rateChance(o.srv, checked, v.id, true).ok
     if (checked && (unrated || why === UNRATED) && !row?.assignee && v.caps.has('quality.rate') && rates)
       actions.push(act('rate-pass', `Rate & pass to ${next ? TITLE[next] : 'the next stage'}`, null, !actions.length))
-    actions.push(act('move-on', label, why, !actions.length), act('move-to', 'Move to…'))
+    if (row?.status === 'finished' || code === 'upload') actions.push(act('move-on', label, why, !actions.length))
+    actions.push(act('move-to', 'Move to…'))
   }
-  if (row?.assignee && canAssign) actions.push(act('assign', 'Reassign', null, !actions.length))
   if (!canMove) actions.push(...waitOffer(o, stage, v, ctx, false))
   const title = who ? `${TITLE[stage]} · ${who} is ${since ? 'working on it' : 'on it'}` : `${TITLE[stage]} · Nobody has it yet`
-  const line = joinLine(since ? workingLine(since) : '', checkpointLine(row))
+  const line = joinLine(since ? workingLine(since) : '', checkpointLine(row, ctx, TITLE[stage]))
   return { kind: 'lead', stage, title, line, actions }
 }
 
@@ -255,7 +287,8 @@ function viewStep(o: Order, stage: Stage | null, v: Viewer, now: Date, ctx: Step
   return { kind: 'view', stage, title: '', line, actions }
 }
 
-export function nextStep(order: Order, viewer: Viewer, now: Date, ctx: StepContext = {}): NextStep {
+export function nextStep(order: Order, viewer: Viewer, now: Date, given: StepContext = {}): NextStep {
+  const ctx = { ...given, ref: given.seed ? checkpointInstant(now) : now }
   const srv = order.srv
   const code = srv?.code ?? ''
   const reopen = viewer.caps.has('orders.reopen') ? [act('reopen', 'Reopen')] : []

@@ -49,7 +49,7 @@ describe('seedStep', () => {
 
 describe('railSteps', () => {
   it('shows the holder, done stages, the current one and who comes next with their checkpoint', () => {
-    const steps = railSteps({ srv: seed('sq', 1), me: 'jp', title, waitName: (c) => c, rated: { search: { score: 4, by: 'JP Ramesh' } }, now: new Date(2026, 7, 3, 12) })
+    const steps = railSteps({ srv: seed('sq', 1), me: 'jp', title, rated: { search: { score: 4, by: 'JP Ramesh' } }, now: new Date(2026, 7, 3, 12) })
     expect(steps.map((s) => [s.label, s.state, s.who, s.meta])).toEqual([
       ['Search', 'done', 'Uma Sankar', 'Rated 4'],
       ['Search QC', 'now', 'You', 'Not started'],
@@ -59,13 +59,13 @@ describe('railSteps', () => {
     ])
   })
 
-  it('marks the stage a waiting order left with the pause and the status', () => {
-    const steps = railSteps({ srv: seed('hold', 0, { was: 'search' }), me: null, title, waitName: () => 'Hold', rated: undefined, now: new Date(2026, 7, 3, 12) })
-    expect(steps[0]).toMatchObject({ state: 'blocked', tone: 'waiting', meta: 'Waiting · Hold' })
+  it('marks the stage a waiting order left with the pause', () => {
+    const steps = railSteps({ srv: seed('hold', 0, { was: 'search' }), me: null, title, rated: undefined, now: new Date(2026, 7, 3, 12) })
+    expect(steps[0]).toMatchObject({ state: 'blocked', tone: 'waiting', meta: 'Waiting' })
   })
 
   it('a sent order is done throughout', () => {
-    const steps = railSteps({ srv: seed('sent', 5), me: null, title, waitName: (c) => c, rated: undefined, now: new Date(2026, 7, 3, 12) })
+    const steps = railSteps({ srv: seed('sent', 5), me: null, title, rated: undefined, now: new Date(2026, 7, 3, 12) })
     expect(steps.every((s) => s.state === 'done')).toBe(true)
   })
 })

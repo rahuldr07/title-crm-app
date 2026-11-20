@@ -1,6 +1,6 @@
 import type { Order, ServerOrder } from '@/data/types'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { curIdx, orderPlan } from '@/domain/assignment/sla'
+import { DOC_REQ, curIdx, orderPlan } from '@/domain/assignment/sla'
 import { statusKey } from '@/domain/clients/clients.map'
 import { useStageName } from '@/domain/company/naming'
 import { statusName, useStatuses } from '@/domain/company/statuses'
@@ -30,6 +30,7 @@ export interface OrderStep {
   names: Map<string, string>
   caps: Set<string>
   act: boolean
+  reading: boolean
 }
 
 export function useOrderStep(base: Order): OrderStep {
@@ -52,11 +53,12 @@ export function useOrderStep(base: Order): OrderStep {
   const waitCodes = wf.statuses.map((s) => s.code)
   const sv = page.detail?.viewer ? viewerFrom(page.detail.viewer) : null
   const srv = real ? { ...real, viewer: sv } : seedServer({ stt: o.stt, a: o.a, was: o.was, at: curIdx(o), checkpoints: Object.fromEntries((plan?.rows ?? []).map((r) => [r.stage, r.at])), name, waits: waitCodes })
-  const act = canAct(real ? { ...o, srv } : o, me)
+  const reading = !!real && !page.detail && !page.failed
+  const act = !reading && canAct(real ? { ...o, srv } : o, me)
   const rated = real ? serverRated(ratings.data ?? [], name) : seedRated(ratingsOf(o.id), name)
   const title = (key: string) => stageName(stageNameOf(key))
   const waitName = (code: string) => statusName(statusKey(code), statuses)
-  const names = new Map(srv.stages.flatMap((s) => [s.assignee, s.finishedBy]).filter((id): id is string => !!id).map((id) => [id, id === myId && real ? (account?.name ?? name(id)) : name(id)]))
+  const names = new Map([...srv.stages.flatMap((s) => [s.assignee, s.finishedBy]), real ? null : o.a[DOC_REQ]].filter((id): id is string => !!id).map((id) => [id, id === myId && real ? (account?.name ?? name(id)) : name(id)]))
   const person = real ? undefined : staff.find((p) => p.id === myId)
   const departments = depts.filter((d) => person?.dep.includes(d.n)).map((d) => d.id)
   const ctx: StepContext = {
@@ -68,6 +70,8 @@ export function useOrderStep(base: Order): OrderStep {
     scale: wf.scale,
     ratingRequired: real ? !!quality.required : (qcRules.find((r) => r.k === 'mand')?.on ?? false),
     rateOpensQc: !real,
+    docReqBy: real ? null : (o.a[DOC_REQ] ?? null),
+    seed: !real,
   }
   const caps = real ? new Set(account?.capabilities ?? []) : seedCaps(can)
   const raw = nextStep({ ...o, srv }, { id: myId ?? '', caps }, real ? wallNow() : now(), ctx)
@@ -75,5 +79,5 @@ export function useOrderStep(base: Order): OrderStep {
   const at = step.stage ? srv.stages.findIndex((s) => s.stage === step.stage) : -1
   const after = at >= 0 ? srv.stages[at + 1] : undefined
   const next = after ? { title: title(after.stage), who: after.assignee ? (names.get(after.assignee) ?? name(after.assignee)) : null } : null
-  return { o, srv, step, next, myId, name, title, waitName, rated, names, caps, act }
+  return { o, srv, step, next, myId, name, title, waitName, rated, names, caps, act, reading }
 }

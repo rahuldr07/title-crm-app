@@ -11,7 +11,7 @@ describe('nextStep for the holder of a working stage', () => {
     expect(primary(s)?.key).toBe('start')
     expect(primary(s)?.label).toBe('Start work')
     expect(keys(s)).toEqual(['start', 'finish'])
-    expect(s.line).toBe('Checkpoint 4:30 AM IST')
+    expect(s.line).toBe('Your part is due in 13h 30m (4:30 AM IST tomorrow)')
   })
 
   it('without the grid, Move to waiting needs orders.move', () => {
@@ -181,32 +181,30 @@ describe('nextStep for an order that waits', () => {
 })
 
 describe('nextStep for a lead', () => {
-  it('moves on is primary when someone holds the stage', () => {
+  it('never moves a stage on while its holder works it, and leaves reassigning to the stages', () => {
     const o = orderAt('search', { holder: SATHYA, working: true })
     const s = nextStep(o, viewer(LEAD, ['orders.move', 'assign.manage']), NOW, { names: NAMES })
     expect(s).toMatchObject({ kind: 'lead', title: 'Search · Sathya Moorthy is working on it' })
-    expect(primary(s)).toMatchObject({ key: 'move-on', label: 'Move on to Search QC' })
-    expect(keys(s)).toEqual(['move-on', 'move-to', 'assign'])
+    expect(primary(s)).toBeUndefined()
+    expect(keys(s)).toEqual(['move-to'])
   })
 
   it('nobody holds the stage: Assign is primary', () => {
     const s = nextStep(orderAt('typing', { holder: null }), viewer(LEAD, ['orders.move', 'assign.manage']), NOW)
     expect(s.kind).toBe('lead')
-    expect(primary(s)?.key).toBe('assign')
+    expect(primary(s)).toMatchObject({ key: 'assign', label: 'Assign Typing' })
+    expect(keys(s)).not.toContain('move-on')
   })
 
-  it('with assign.manage alone, only Assign is offered', () => {
+  it('with assign.manage alone, only Assign is offered, and only while nobody holds the stage', () => {
     const s = nextStep(orderAt('typing', { holder: PAVAN }), viewer(LEAD, ['assign.manage']), NOW, { names: NAMES })
-    expect(keys(s)).toEqual(['assign'])
+    expect(keys(s)).toEqual([])
     expect(nextStep(orderAt('typing', { holder: null }), viewer(LEAD, ['assign.manage']), NOW).actions.map((a) => a.key)).toEqual(['assign'])
   })
 
-  it('moving on from a QC stage names the missing rating', () => {
+  it('leaves a QC stage someone holds to them', () => {
     const o = orderAt('sq', { holder: JP, worked: { search: SATHYA } })
-    const lead = viewer(LEAD, ['orders.move'])
-    expect(primary(nextStep(o, lead, NOW, { ratingRequired: true }))?.why).toMatch(/Search has no rating yet/)
-    expect(primary(nextStep(o, lead, NOW, { ratingRequired: true, rated: { search: { score: 4, by: 'JP Ramesh' } } }))?.why).toBeNull()
-    expect(primary(nextStep(o, lead, NOW))?.why).toBeNull()
+    expect(keys(nextStep(o, viewer(LEAD, ['orders.move']), NOW, { ratingRequired: true }))).toEqual(['move-to'])
   })
 
   it('marking an order sent names every unrated stage; moving to Upload is not held back', () => {
@@ -215,7 +213,7 @@ describe('nextStep for a lead', () => {
     const ctx = { ratingRequired: true }
     expect(primary(nextStep(orderAt('upload', { holder: GOWTHAMI, worked }), lead, NOW, ctx))).toMatchObject({ label: 'Mark sent' })
     expect(primary(nextStep(orderAt('upload', { holder: GOWTHAMI, worked }), lead, NOW, ctx))?.why).toMatch(/Search and Typing have no rating yet/)
-    expect(primary(nextStep(orderAt('rts', { holder: GOWTHAMI, worked }), lead, NOW, ctx))).toMatchObject({ label: 'Move on to Upload', why: null })
+    expect(keys(nextStep(orderAt('rts', { holder: GOWTHAMI, worked }), lead, NOW, ctx))).not.toContain('move-on')
   })
 
   it('without assign.manage there is no Assign', () => {
@@ -269,8 +267,7 @@ describe('nextStep prefers the server viewer block', () => {
   it('never offers a lead rate and pass the server would refuse', () => {
     const o = orderAt('sq', { holder: null, worked: { search: SATHYA }, viewer: block({ targets: [main('typing')], refusals: { rate: 'Nobody can rate this order now.' } }) })
     const s = nextStep(o, viewer(LEAD, ['orders.move', 'quality.rate']), NOW, { ratingRequired: true })
-    expect(keys(s)).not.toContain('rate-pass')
-    expect(primary(s)?.key).toBe('move-on')
+    expect(keys(s)).toEqual(['move-to'])
   })
 
   it('lets the holder take a wait off when the server offers the way back', () => {
@@ -280,8 +277,8 @@ describe('nextStep prefers the server viewer block', () => {
     expect(keys(nextStep(orderAt('docreq', { holder: SATHYA, resume: 'search', viewer: block() }), viewer(SATHYA), NOW, { waits: WAITS }))).toEqual([])
   })
 
-  it('holds a lead move on back with the rating reason when the server says the move needs one', () => {
-    const o = orderAt('sq', { holder: JP, worked: { search: SATHYA }, viewer: block({ mayRate: true, targets: [main('typing', true)] }) })
+  it('holds a lead’s Mark sent back with the rating reason when the server says the move needs one', () => {
+    const o = orderAt('upload', { holder: GOWTHAMI, worked: { search: SATHYA, typing: PAVAN }, viewer: block({ targets: [main('sent', true)] }) })
     expect(primary(nextStep(o, viewer(LEAD, ['orders.move']), NOW))).toMatchObject({ key: 'move-on', why: 'This stage needs its rating before the order moves on, so rate it first.' })
   })
 

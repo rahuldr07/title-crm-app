@@ -10,6 +10,7 @@ import { Due, Status } from '@/shared/ui/Chip'
 import { CopyButton } from '@/shared/ui/CopyButton'
 import { Fault } from '@/shared/ui/Fault'
 import { Note } from '@/shared/ui/Layout'
+import { Loading, SkeletonLines } from '@/shared/ui/Skeleton'
 import { NotFoundRecord } from '@/shared/ui/NotFoundRecord'
 import { Track } from '@/shared/ui/Track'
 import { useUi } from '@/shared/ui/UiProvider'
@@ -84,7 +85,7 @@ function OrderView({ base }: { base: Order }) {
     if (id) focusPart(id, true)
   }, [tab])
 
-  const folded = isWhereItIs(v.step.kind) && passed?.order !== o.id
+  const folded = !v.reading && isWhereItIs(v.step.kind) && passed?.order !== o.id
   const closed = !!o.done || o.stt === 'canc' || srv.code === 'canceled'
   const mayAssign = (real ? !assigner.locked : can('assign')) && !closed
   const pickStage = (key: string) =>
@@ -103,11 +104,13 @@ function OrderView({ base }: { base: Order }) {
         }} />
       ),
     })
+  const panelAssigns = v.step.actions.some((a) => a.key === 'assign')
   const rail = v.rail.map((s, i) => {
     const row = srv.stages[i]
-    return mayAssign && row && row.status !== 'finished' ? { ...s, ...(s.who || s.meta !== 'Nobody yet' ? {} : { meta: undefined }), onPick: () => pickStage(row.stage) } : s
+    const inPanel = panelAssigns && row?.stage === v.step.stage
+    return mayAssign && row && row.status !== 'finished' && !inPanel ? { ...s, ...(s.who || s.meta !== 'Nobody yet' ? {} : { meta: undefined }), onPick: () => pickStage(row.stage) } : s
   })
-  const open = srv.stages.some((s) => s.status !== 'finished' && !s.assignee)
+  const open = srv.stages.filter((s) => s.status !== 'finished' && !s.assignee).length > 1
   const assignAll = () => (real ? void assigner.assignAll().then(refuse) : flows.assignAll())
 
   const openNext = () => {
@@ -146,7 +149,7 @@ function OrderView({ base }: { base: Order }) {
 
   const meta = (
     <>
-      <Status code={o.stt} />
+      {folded ? <Status code={o.stt} /> : null}
       {o.prop ? (
         <span className="inline-flex items-center gap-1 font-mono">
           {o.id}
@@ -157,7 +160,13 @@ function OrderView({ base }: { base: Order }) {
     </>
   )
 
-  const work = (
+  const work = v.reading ? (
+    <Card id="work" padded>
+      <Loading>
+        <SkeletonLines lines={2} />
+      </Loading>
+    </Card>
+  ) : (
     <WorkPanel
       inline={folded}
       lead={meta}
@@ -190,7 +199,7 @@ function OrderView({ base }: { base: Order }) {
         report={
           act ? (
             <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/commitment', search: { order: o.id } })}>
-              Report
+              Commitment report
             </Btn>
           ) : null
         }
@@ -208,7 +217,7 @@ function OrderView({ base }: { base: Order }) {
         ]}
       />
       <Fault text={fault} />
-      {act ? null : <Banner tone="info" margin="0 0 12px" title="You can view this order. Only the people on it can change it." />}
+      {act || v.reading ? null : <Banner tone="info" margin="0 0 12px" title="You can view this order. Only the people on it can change it." />}
       <div className="grid gap-3">
         {passed?.order === o.id ? (
           <PassedPanel
@@ -256,7 +265,7 @@ function OrderView({ base }: { base: Order }) {
               onAdd={addCharge}
             />
             {real ? <ServerOrderEdit srv={real} order={o.id} /> : null}
-            <FactCard id="order" title="Details" rows={[...v.facts.order, ['Received', when(o.recv)], ...v.facts.parties]} />
+            <FactCard id="order" title="Details" rows={[...v.facts.order, ['Received', when(o.recv)], ...v.facts.parties.filter(([k]) => k !== 'County' && !(k === 'Address' && o.prop))]} />
             <CountyLinks county={v.county} place={v.place} />
           </div>
         </div>

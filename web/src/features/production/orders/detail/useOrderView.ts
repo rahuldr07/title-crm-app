@@ -35,7 +35,7 @@ function waitFactsOf(events: readonly FeedEvent[], waiting: readonly string[]) {
 }
 
 export function useOrderView(base: Order) {
-  const { o, srv, step, next, myId, name, title, waitName, rated, names, caps, act } = useOrderStep(base)
+  const { o, srv, step, next, myId, name, title, waitName, rated, names, caps, act, reading } = useOrderStep(base)
   const { me, can } = useSession()
   const { counties } = useCoverage()
   const products = useProducts()
@@ -121,12 +121,13 @@ export function useOrderView(base: Order) {
     o,
     srv,
     act,
+    reading,
     step,
     rated,
     me: myId,
     title,
     waitName,
-    rail: railSteps({ srv, me: myId, title, waitName, rated, now: real ? wallNow() : now(), waits: waitCodes }),
+    rail: railSteps({ srv, me: myId, title, rated, now: real ? wallNow() : now(), seed: !real, waits: waitCodes }),
     choices: moveChoices(srv, allowed.filter((c) => !wf.statuses.some((s) => s.retired && s.code === c)), waitCodes),
     waits: wf.statuses,
     worker: workerId ? (names.get(workerId) ?? name(workerId)) : null,

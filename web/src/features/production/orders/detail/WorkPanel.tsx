@@ -114,6 +114,7 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
     a.key === 'wait'
       ? (a.codes ?? []).map((c) => ({ label: waitName(c), ...(WAIT_HINT[c] ? { hint: WAIT_HINT[c] } : {}), onSelect: () => ask({ key: 'wait', code: c, label: `Why it goes to ${waitName(c)}`, verb: `Move to ${waitName(c)}`, ask: asksOf(c) }) }))
       : choices.map((c) => {
+          if (c.group === 'Skip') return { group: c.group, label: `Skip to ${title(c.code)}…`, onSelect: () => ask({ key: 'move-on', label: `Why it skips ${step.stage ? title(step.stage) : 'this stage'}`, verb: `Skip to ${title(c.code)}`, ask: { optional: true } }) }
           const name = c.group === 'Back' ? title(c.code) : c.code === 'canceled' ? 'Cancel the order' : waitName(c.code)
           return c.group === 'Back'
             ? { group: c.group, label: name, onSelect: () => void go('move-to', { code: c.code }) }

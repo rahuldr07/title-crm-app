@@ -62,7 +62,7 @@ export function useStepRun(o: EditedOrder, stage: string | null) {
   const seedRun = (key: StepKey, i: StepInput, tell: (spec: ToastSpec) => void): string | null => {
     const stt = (code: string) => setOrderField(me, o.id, 'stt', statusKey(code) as OrderStatus, i.reason)
     const finish = (): string | null => {
-      const r = finishStage(me, o.id, i.note ?? '')
+      const r = finishStage(me, o.id, i.reason || i.note || '')
       if (!r.done) return r.why
       tell({ title: `${stageName(r.from)} finished`, rec: o.id, text: r.to === 'Sent' ? 'Sent to the client.' : `Handed to ${stageName(r.to)}.` })
       return null
@@ -84,6 +84,7 @@ export function useStepRun(o: EditedOrder, stage: string | null) {
       return rated.ok ? null : rated.why
     }
     if ((key === 'wait' || key === 'move-to') && i.code) return stt(i.code)
+    if (key === 'resume' && o.stt === 'docreq') return finish()
     if (key === 'resume') return setOrderField(me, o.id, 'stt', (o.was ?? STAGE_STATUS[stageNameOf(stage ?? '')] ?? o.stt))
     return NOT_HERE
   }
@@ -97,7 +98,7 @@ export function useStepRun(o: EditedOrder, stage: string | null) {
     if (key === 'start') return (await writes.start(o, at)).failure?.message ?? null
     if (key === 'pause') return (await writes.pause(o, at)).failure?.message ?? null
     const nowhere = 'This order has nowhere to move on to from here, or the statuses could not be read. Reload to try again.'
-    if (key === 'finish' || key === 'move-on' || key === 'upload') return forward ? go(forward, '', i.note ?? '') : nowhere
+    if (key === 'finish' || key === 'move-on' || key === 'upload') return forward ? go(forward, i.reason ?? '', i.note ?? '') : nowhere
     if (key === 'mark-sent') return go('sent', '', i.note ?? '', i.delivery ?? 'email')
     const checked = checkedBy(stage)
     if (key === 'rate-pass' && checked) {

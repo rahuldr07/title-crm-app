@@ -25,8 +25,7 @@ export function slaRuleFor(client: string, product: string, SLA: readonly SlaRul
   )
 }
 
-export const slaText = (r: SlaRule, due: Date, lead = ''): string =>
-  `SLA ${r.cl} × ${r.pr} = ${r.h}h → ${lead}${fmtDT(due)} ${TZ}`
+export const slaText = (r: SlaRule, due: Date, lead = 'due '): string => `${lead}${fmtDT(due)} ${TZ} (${r.h}h turnaround)`
 
 export const slaHours = (o: Pick<Order, 'cl' | 'pr'>): number => slaRuleFor(o.cl, o.pr).h
 

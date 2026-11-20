@@ -34,7 +34,7 @@ describe('nextStep for a viewer who does not hold the stage', () => {
 
   it('an assign.manage viewer gets the Department-cell wait like a plain worker', () => {
     const s = nextStep(orderAt('typing', { holder: PAVAN }), viewer(LEAD, ['assign.manage']), NOW, { waits: { typing: { hold: 'department' } }, works: new Set(['typing']) })
-    expect(keys(s)).toEqual(['assign', 'wait'])
+    expect(keys(s)).toEqual(['wait'])
     expect(s.actions.find((a) => a.key === 'wait')?.codes).toEqual(['hold'])
   })
 
@@ -86,6 +86,6 @@ describe('nextStep minors carried from the first review', () => {
 
   it('the lead line carries the timer and the checkpoint, both in IST', () => {
     const s = nextStep(orderAt('search', { holder: SATHYA, working: true }), viewer(LEAD, ['orders.move']), NOW, { names: NAMES })
-    expect(s.line).toBe('Working since 1:52 PM IST · Checkpoint 4:30 AM IST')
+    expect(s.line).toBe('Working since 1:52 PM IST · Search is due in 13h 30m (4:30 AM IST tomorrow)')
   })
 })
