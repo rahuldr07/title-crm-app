@@ -93,7 +93,7 @@ WRONG_ANSWER = SchemathesisConfig.from_dict(
             },
             {
                 "include-path-regex": (
-                    "^/api/(orders/list$|orders/[^/]+/neighbours$|invoices/list$)"
+                    "^/api/(orders/list$|orders/budget-risks$|orders/[^/]+/neighbours$|invoices/list$)"
                 ),
                 "checks": {
                     "negative_data_rejection": {

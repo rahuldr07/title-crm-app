@@ -310,3 +310,50 @@ def test_due_today_splits_at_the_end_of_the_staff_day(
     assert made["later"]["id"] not in today
     assert made["later"]["id"] in later
     assert made["soon"]["id"] not in later
+
+
+RISKS = f"{ORDERS}/budget-risks"
+
+
+def test_budget_risks_flag_open_orders_behind_a_stage_checkpoint_or_short_of_time(
+    served: tuple[FastAPI, TestClient], tenant: UUID, owner: Engine
+) -> None:
+    http = admin(served, tenant)
+    ids = seed(http)
+    fresh = create(http, ids, received_at=(NOW - timedelta(hours=5)).isoformat())
+    stale = create(http, ids, received_at=(NOW - timedelta(hours=20)).isoformat())
+    gone = create(http, ids, received_at=(NOW - timedelta(hours=30)).isoformat())
+    state(owner, gone, status_code="sent", delivered_at=NOW)
+    found = http.get(RISKS).json()
+    assert found["total"] == 1
+    [row] = found["rows"]
+    assert row["order_id"] == stale["id"]
+    assert (row["stage"], row["behind"], row["doomed"]) == ("search", True, True)
+    assert row["budget_hours"] == 10.8
+    assert row["checkpoint_hours"] == 10.8
+    assert row["turnaround_hours"] == 24
+    assert row["needs_hours"] == 10.8
+    assert row["remaining_hours"] == 4.0
+    assert row["short_hours"] == 6.8
+    assert row["in_stage_hours"] == 20.0
+    assert row["client_code"] == "MGR"
+    shares = {
+        "search_bps": 0,
+        "search_qc_bps": 0,
+        "typing_bps": 0,
+        "typing_qc_bps": 0,
+        "rts_bps": 10000,
+    }
+    proposed = http.get(RISKS, params=shares).json()
+    assert {r["order_id"] for r in proposed["rows"]} == {fresh["id"], stale["id"]}
+    other = http.get(RISKS, params={**shares, "product_id": str(UUID(int=7))}).json()
+    assert [r["order_id"] for r in other["rows"]] == [stale["id"]]
+    own = http.get(RISKS, params={**shares, "product_id": ids["product_id"]}).json()
+    assert own["total"] == 2
+    wide = http.get(RISKS, params={"buffer_bps": 5000}).json()
+    assert wide["total"] == 1
+    assert http.get(RISKS, params={"limit": 1}).json()["total"] == 1
+    assert http.get(RISKS, params={"search_bps": 5000}).status_code == 422
+    assert http.get(RISKS, params={"product_id": ids["product_id"]}).status_code == 422
+    admin(served, tenant, "orders.view", "orders.view.all")
+    assert http.get(RISKS).status_code == 403

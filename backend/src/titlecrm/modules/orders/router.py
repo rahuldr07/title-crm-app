@@ -6,13 +6,15 @@ from fastapi import APIRouter
 
 from titlecrm.core.dependencies import Command, Query
 from titlecrm.modules.assignment import RuleDraft, assignment_settings_router
-from titlecrm.modules.orders import charges, desk, listing, queries, service, work
+from titlecrm.modules.orders import budget, charges, desk, listing, queries, service, work
 from titlecrm.modules.orders.planning import preview_assign_all, preview_order
 from titlecrm.modules.orders.rules import Stage
 from titlecrm.modules.orders.schemas import (
     AssignAll,
     AssignAllOut,
     AssignAllPreview,
+    BudgetRiskQuery,
+    BudgetRisks,
     CapacityOut,
     ClientQuality,
     CostCreate,
@@ -69,6 +71,13 @@ async def list_orders(
 @router.get("/list")
 async def order_list(wanted: Annotated[OrderListQuery, fastapi.Query()], ctx: Query) -> OrderList:
     return await listing.list_orders(ctx, wanted)
+
+
+@router.get("/budget-risks")
+async def budget_risks(
+    wanted: Annotated[BudgetRiskQuery, fastapi.Query()], ctx: Query
+) -> BudgetRisks:
+    return await budget.budget_risks(ctx, wanted)
 
 
 @router.get("/desk")

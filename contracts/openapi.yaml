@@ -11966,6 +11966,158 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemOut'
+  /api/orders/budget-risks:
+    get:
+      tags:
+      - orders
+      summary: Budget Risks
+      operationId: orders_budget_risks
+      parameters:
+      - name: product_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Product Id
+      - name: buffer_bps
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            maximum: 5000
+            minimum: 0
+          - type: 'null'
+          title: Buffer Bps
+      - name: search_bps
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            maximum: 10000
+            minimum: 0
+          - type: 'null'
+          title: Search Bps
+      - name: search_qc_bps
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            maximum: 10000
+            minimum: 0
+          - type: 'null'
+          title: Search Qc Bps
+      - name: typing_bps
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            maximum: 10000
+            minimum: 0
+          - type: 'null'
+          title: Typing Bps
+      - name: typing_qc_bps
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            maximum: 10000
+            minimum: 0
+          - type: 'null'
+          title: Typing Qc Bps
+      - name: rts_bps
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            maximum: 10000
+            minimum: 0
+          - type: 'null'
+          title: Rts Bps
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 100
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BudgetRisks'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
   /api/orders/desk:
     get:
       tags:
@@ -38128,6 +38280,104 @@ components:
           title: Count Every Days
       type: object
       title: BoxUpdate
+    BudgetRisk:
+      properties:
+        order_id:
+          type: string
+          format: uuid
+          title: Order Id
+        number:
+          type: string
+          title: Number
+        client_id:
+          type: string
+          format: uuid
+          title: Client Id
+        client_code:
+          type: string
+          title: Client Code
+        client_name:
+          type: string
+          title: Client Name
+        product_code:
+          type: string
+          title: Product Code
+        stage:
+          $ref: '#/components/schemas/titlecrm__modules__orders__rules__Stage'
+        status:
+          type: string
+          title: Status
+        due_at:
+          type: string
+          format: date-time
+          title: Due At
+        in_stage_hours:
+          type: number
+          title: In Stage Hours
+        budget_hours:
+          type: number
+          title: Budget Hours
+        checkpoint_hours:
+          type: number
+          title: Checkpoint Hours
+        elapsed_hours:
+          type: number
+          title: Elapsed Hours
+        turnaround_hours:
+          type: integer
+          title: Turnaround Hours
+        behind:
+          type: boolean
+          title: Behind
+        doomed:
+          type: boolean
+          title: Doomed
+        needs_hours:
+          type: number
+          title: Needs Hours
+        remaining_hours:
+          type: number
+          title: Remaining Hours
+        short_hours:
+          type: number
+          title: Short Hours
+      type: object
+      required:
+      - order_id
+      - number
+      - client_id
+      - client_code
+      - client_name
+      - product_code
+      - stage
+      - status
+      - due_at
+      - in_stage_hours
+      - budget_hours
+      - checkpoint_hours
+      - elapsed_hours
+      - turnaround_hours
+      - behind
+      - doomed
+      - needs_hours
+      - remaining_hours
+      - short_hours
+      title: BudgetRisk
+    BudgetRisks:
+      properties:
+        rows:
+          items:
+            $ref: '#/components/schemas/BudgetRisk'
+          type: array
+          title: Rows
+        total:
+          type: integer
+          title: Total
+      type: object
+      required:
+      - rows
+      - total
+      title: BudgetRisks
     BuiltinRuleOut:
       properties:
         key:

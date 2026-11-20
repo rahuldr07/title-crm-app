@@ -408,6 +408,63 @@ class OrderNeighbours(BaseModel):
     total: int
 
 
+class BudgetRiskQuery(BaseModel):
+    product_id: UUID | None = None
+    buffer_bps: Annotated[int, Field(ge=0, le=5000)] | None = None
+    search_bps: Annotated[int, Field(ge=0, le=10000)] | None = None
+    search_qc_bps: Annotated[int, Field(ge=0, le=10000)] | None = None
+    typing_bps: Annotated[int, Field(ge=0, le=10000)] | None = None
+    typing_qc_bps: Annotated[int, Field(ge=0, le=10000)] | None = None
+    rts_bps: Annotated[int, Field(ge=0, le=10000)] | None = None
+    limit: Annotated[int, Field(ge=1, le=200)] = 100
+
+    @model_validator(mode="after")
+    def whole_split(self) -> Self:
+        given = [
+            v
+            for v in (
+                self.search_bps,
+                self.search_qc_bps,
+                self.typing_bps,
+                self.typing_qc_bps,
+                self.rts_bps,
+            )
+            if v is not None
+        ]
+        if given and len(given) != len(Stage):
+            raise ValueError("send all five shares, or none")
+        if self.product_id is not None and not given:
+            raise ValueError("product_id names the product the proposed shares are for")
+        return self
+
+
+class BudgetRisk(BaseModel):
+    order_id: UUID
+    number: str
+    client_id: UUID
+    client_code: str
+    client_name: str
+    product_code: str
+    stage: Stage
+    status: str
+    due_at: Instant
+    in_stage_hours: float
+    budget_hours: float
+    checkpoint_hours: float
+    elapsed_hours: float
+    turnaround_hours: int
+    behind: bool
+    doomed: bool
+    needs_hours: float
+    remaining_hours: float
+    short_hours: float
+
+
+class BudgetRisks(BaseModel):
+    rows: list[BudgetRisk]
+    total: int
+
+
 class OrderDetail(OrderOut):
     events: list[EventOut]
     buyers: list[str]

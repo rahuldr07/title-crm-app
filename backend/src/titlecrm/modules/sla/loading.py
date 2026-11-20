@@ -151,6 +151,29 @@ class SlaCalendar:
         windows = rules.stage_windows(turnaround_hours, self.buffer_bps, shares)
         return rules.stage_checkpoints(received, windows, self.clock, self.holidays, self.zone)
 
+    def windows(
+        self,
+        turnaround_hours: int,
+        product_id: UUID,
+        tier: str,
+        *,
+        proposal: tuple[UUID | None, rules.Shares] | None = None,
+        buffer_bps: int | None = None,
+    ) -> tuple[rules.StageWindow, ...]:
+        held = rules.shares_for(list(self.splits), product_id, tier, self.shares)
+        if proposal is not None:
+            product, shares = proposal
+            own = any(
+                (split.product_id, split.tier)
+                in ((product_id, tier), (product_id, None), (None, tier))
+                for split in self.splits
+            )
+            if product == product_id or (product is None and not own):
+                held = shares
+        return rules.stage_windows(
+            turnaround_hours, self.buffer_bps if buffer_bps is None else buffer_bps, held
+        )
+
     def standing(self, moments: rules.Moments, delivered_at: datetime | None) -> rules.SlaStanding:
         if delivered_at is not None:
             return rules.settled(delivered_at, moments.due)
