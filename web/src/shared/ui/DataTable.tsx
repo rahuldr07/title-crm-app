@@ -194,7 +194,7 @@ export function DataTable({
   const matched = table.getFilteredRowModel().rows.length
   const queueMore = kind === 'queue' && matched > pageRows.length
   const { live, all, at, tick, setPicked, copy, keys, inOrder } = useRowPick({
-    say,
+    say: (text) => say(text, 'row'),
     more: queueMore ? bump : undefined,
     on,
     inOrder: table.getPrePaginatedRowModel().rows.map((r) => r.original),

@@ -5,7 +5,7 @@ const MARK = String.fromCharCode(0x200b)
 
 export function useSayQueue() {
   const [said, setSaid] = useState('')
-  const queue = useRef<string[]>([])
+  const queue = useRef<{ text: string; key: string | undefined }[]>([])
   const busy = useRef(false)
   const turn = useRef(0)
   const quiet = useRef(false)
@@ -13,17 +13,18 @@ export function useSayQueue() {
   const pump = useRef<() => void>(() => undefined)
   useEffect(() => {
     pump.current = () => {
-      const head = queue.current.shift()
-      busy.current = head !== undefined
-      if (head === undefined) return
+      const next = queue.current.shift()
+      busy.current = next !== undefined
+      if (next === undefined) return
+      const head = next.text
       turn.current += 1
       setSaid(turn.current % 2 ? head : `${head}${MARK}`)
       timer.current = setTimeout(() => pump.current(), HOLD_MS)
     }
     return () => clearTimeout(timer.current)
   }, [])
-  const say = useCallback((text: string) => {
-    queue.current.push(text)
+  const say = useCallback((text: string, key?: string) => {
+    queue.current = [...queue.current.filter((q) => key === undefined || q.key !== key), { text, key }]
     if (!busy.current) pump.current()
   }, [])
   const hush = useCallback(() => {
