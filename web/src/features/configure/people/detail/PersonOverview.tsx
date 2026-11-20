@@ -11,7 +11,6 @@ import { COVSTAGES } from '@/data/org'
 import type { useLevels } from '@/domain/assignment/levels'
 import { shiftHours, shiftOf } from '@/domain/attendance/workingDay'
 import { roleName } from '@/domain/auth/permissions'
-import { heldRoles } from '@/domain/auth/areaAccess'
 import { managerOf } from '@/domain/leave/leave'
 import { useStaffBook } from '@/domain/people/staffBook'
 import { statusText } from '@/domain/people/staff.map'
@@ -55,7 +54,6 @@ export function PersonOverview({
   const stageName = useStageName()
   const server = useStaffBook().server
   const emergency = emergencyView(person, personal)
-  const second = server ? null : heldRoles(person).second
   const lead = server ? null : managerOf(person)
   const sh = shiftOf(person)
 
@@ -119,9 +117,6 @@ export function PersonOverview({
       </div>
       <div className="grid gap-(--stack)">
         <PersonRecord person={person} />
-        <Box title="Access">
-          <KeyValues rows={filled([['Role', roleName(person.r)], ['Second role', server ? '' : second ? second.n : 'None']])} />
-        </Box>
         {links.length ? (
           <Box title="Elsewhere">
             <ul className="grid gap-1">

@@ -159,13 +159,11 @@ export function PersonAccessTab({
         <Label>Account</Label>
         <List>
           <ListItem
-            icon={<Mark />}
-            title="Daily target"
-            detail={`${person.cap} stages a day`}
+            title="Tasks a day"
+            detail={`${person.cap} stage tasks at most`}
             right={change('Change')}
           />
           <ListItem
-            icon={<Mark />}
             title="Availability"
             detail={`${labelOf(AVAIL, person.avail)[0]}${
               person.avail !== 'ok' ? ', so the engine skips them entirely' : ''
