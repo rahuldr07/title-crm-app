@@ -11,7 +11,8 @@ import { Fault } from '@/shared/ui/Fault'
 import { WorkButton } from '@/shared/ui/WorkButton'
 import { WorkingCard } from '@/shared/ui/WorkingCard'
 import { Zone } from '@/shared/ui/Zone'
-import { addressOf, dueWords, metaOf, passFocus, takeFocus } from './myWork'
+import { addressOf, dueWords, isReturned, metaOf, passFocus, takeFocus } from './myWork'
+import { ReturnedNote } from './ReturnedNote'
 
 const RUNS: ReadonlySet<string> = new Set(['start', 'finish', 'mark-sent'])
 const HOLDS: ReadonlySet<string> = new Set(['work', 'rate', 'deliver'])
@@ -98,6 +99,11 @@ export function NowCard({ order, started }: { order: Order; started: boolean }) 
       </h2>
       <p className="m-0 mt-1 text-13 text-ink2">{metaOf(o, true)}</p>
       {where ? <p className="m-0 mt-3 text-sm">{where}</p> : null}
+      {isReturned(o) ? (
+        <div className="mt-3">
+          <ReturnedNote order={o} />
+        </div>
+      ) : null}
     </WorkingCard>
   )
 }

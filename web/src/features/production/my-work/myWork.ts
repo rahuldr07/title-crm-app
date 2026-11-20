@@ -1,5 +1,7 @@
 import type { Order } from '@/data/types'
 import { dueMeta } from '@/domain/orders/orderState'
+import { orderAsEdited } from '@/domain/orders/orders'
+import { seedReturned } from '@/domain/orders/returned'
 import { etWall, istText } from '@/domain/orders/orders.map'
 import { now, wallNow } from '@/shared/lib/clock'
 import { SOON_HOURS } from '@/shared/lib/due'
@@ -11,7 +13,7 @@ export interface NextRow {
   meta: string
   due: Date
   left: string
-  sentBack?: string
+  order: Order
 }
 
 export interface ForYouRow {
@@ -57,13 +59,15 @@ export const addressOf = (o: Order): string => o.prop || o.id
 
 export const metaOf = (o: Order, product = false): string => [o.prop ? o.id : 'No address on file', place(o), o.cl, product ? o.pr : ''].filter(Boolean).join(' · ')
 
+export const isReturned = (o: Order): boolean => (o.srv ? o.srv.sentBack : !!seedReturned(orderAsEdited(o)))
+
 export const nextRow = (o: Order): NextRow => ({
   id: o.id,
   address: addressOf(o),
   meta: metaOf(o),
   due: dueWords(o).wall,
   left: dueWords(o).left,
-  ...(o.srv?.sentBack ? { sentBack: 'Sent back by QC' } : {}),
+  order: o,
 })
 
 export function nowAndNext<T>(queue: readonly T[], working: (x: T) => boolean): { now: T | undefined; started: boolean; rest: T[] } {

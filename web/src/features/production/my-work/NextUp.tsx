@@ -4,11 +4,11 @@ import { useShortcuts } from '@/shared/hooks/useShortcuts'
 import { fmtDT } from '@/shared/lib/format'
 import { Btn } from '@/shared/ui/Button'
 import { Card, CardBody, CardHead } from '@/shared/ui/Card'
-import { Chip } from '@/shared/ui/Chip'
 import { stepFocus } from '@/shared/ui/focus'
 import { List, ListItem } from '@/shared/ui/List'
 import { Zone } from '@/shared/ui/Zone'
-import type { NextRow } from './myWork'
+import { isReturned, type NextRow } from './myWork'
+import { ReturnedNote } from './ReturnedNote'
 
 export function NextUp({ rows, more, checking }: { rows: readonly NextRow[]; more: number; checking: boolean }) {
   const navigate = useGo()
@@ -45,7 +45,7 @@ export function NextUp({ rows, more, checking }: { rows: readonly NextRow[]; mor
                   </small>
                 </span>
               }
-              below={r.sentBack ? <Chip kind="r">{r.sentBack}</Chip> : undefined}
+              below={isReturned(r.order) ? <ReturnedNote order={r.order} /> : undefined}
             />
           ))}
         </List>

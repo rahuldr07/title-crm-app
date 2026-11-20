@@ -12,12 +12,14 @@ export function Seg<T extends string>({
   field,
   style,
   caption,
+  fit,
 }: Named & {
   options: readonly (readonly [T, ReactNode, ReactNode?, ('warning' | 'danger' | undefined)?])[]
   value: T | ''
   onChange: (v: T) => void
   style?: CSSProperties
   caption?: ReactNode
+  fit?: boolean
 }) {
   const group = (
     <RadioGroup
@@ -32,6 +34,7 @@ export function Seg<T extends string>({
       }}
       {...nameOf({ label, field }, use(FieldContext))}
       style={style}
+      {...(fit ? { className: 'tf-segmented--fit' } : {})}
     >
       {options.map(([v, text, count, tone]) => (
         <RadioGroupItem key={v} value={v} data-tone={count == null ? tone : undefined}>

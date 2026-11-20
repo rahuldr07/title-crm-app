@@ -13,6 +13,7 @@ import { MonthCalendar, type CalCell } from '@/shared/ui/MonthCalendar'
 import { fmtDate } from '@/shared/lib/format'
 import { Paper, PaperHead } from '@/shared/ui/Paper'
 import { ApprovalCard, DecidedRow, RequestCard, type RequestStatus } from '@/shared/ui/RequestCard'
+import { ReturnedLine } from '@/shared/ui/ReturnedLine'
 import { Steps, type Step, type StepState } from '@/shared/ui/Steps'
 import { useUi } from '@/shared/ui/UiProvider'
 import { WorkingCard } from '@/shared/ui/WorkingCard'
@@ -300,6 +301,9 @@ export function WorkPieces() {
     <Section id="desk" n="15" title="Work: the desk, the clock, checklists and requests" intro="The card for the order being worked, the punch clock with one big button that says the next thing to do, the monthly checklist, what I asked for and what I decide, the activity feed and the printed page.">
       <span className="gal-label">Working card: working, and with the clock stopped</span>
       <Working />
+      <span className="gal-label">Returned line: work QC sent back, with who and the note, and while the note loads</span>
+      <ReturnedLine by="Jaya R" text="Parcel number is wrong, page 2" />
+      <ReturnedLine by="QC" text="" />
       <span className="gal-label">Punch clock: out, in, on a break, and refused</span>
       <Clocks />
       <span className="gal-label">Punch line: the clock as one line, with the asks it opens</span>

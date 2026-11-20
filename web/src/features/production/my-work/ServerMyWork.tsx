@@ -12,7 +12,7 @@ import { findServerOrder, useOrderBook } from '@/domain/orders/orderBook'
 import { viewQuery } from '@/domain/orders/ordersQuery'
 import { useOrdersByNumber } from '@/domain/orders/useOrdersServer'
 import { useOrdersList } from '@/domain/orders/useOrdersList'
-import { checkedBy } from '@/domain/orders/stepView'
+import { checkedBy, hereOf } from '@/domain/orders/stepView'
 import { useAttendanceBook } from '@/domain/attendance/attendanceBook'
 import { summarise } from '@/domain/assignment/serverQueue'
 import { MyWaiting } from './MyWaiting'
@@ -33,15 +33,16 @@ export function ServerMyWork({ tabs }: { tabs: ReactNode }) {
   const fetched = useOrdersByNumber(feed.loading ? [] : missing)
   const mine = q.open.flatMap((i) => {
     const o = findServerOrder(book, i.number)
-    return o ? [{ i, o, done: o.srv?.stages.find((s) => s.stage === i.stage)?.status === 'finished' }] : []
+    return o ? [{ stage: i.stage, due: i.due_at, o, done: o.srv?.stages.find((s) => s.stage === i.stage)?.status === 'finished' }] : []
   })
-  const held = mine
+  const back = feed.rows.flatMap((o) => (o.srv?.sentBack && !mine.some((x) => x.o.id === o.id) ? [{ stage: hereOf(o.srv), due: o.srv.dueIso, o, done: false }] : []))
+  const held = [...mine, ...back]
     .filter((x) => !x.done)
     .filter((x, n, all) => all.findIndex((y) => y.o.id === x.o.id) === n)
-    .sort((a, b) => a.i.due_at.localeCompare(b.i.due_at))
-  const { now: cur, started, rest } = nowAndNext(held, (x) => !!x.o.srv?.stages.some((s) => s.stage === x.i.stage && s.workingSince))
+    .sort((a, b) => a.due.localeCompare(b.due))
+  const { now: cur, started, rest } = nowAndNext(held, (x) => !!x.o.srv?.stages.some((s) => s.stage === x.stage && s.workingSince))
   const next = started ? rest[0] : cur
-  const checking = !!checkedBy((cur ?? next)?.i.stage ?? null)
+  const checking = !!checkedBy((cur ?? next)?.stage ?? null)
   const reading = work.isLoading || feed.loading || fetched.loading
   const soon = dueSoonRows(next?.o)
 
@@ -58,7 +59,7 @@ export function ServerMyWork({ tabs }: { tabs: ReactNode }) {
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-(--stack) min-[1080px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
           <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--stack) max-[1079px]:contents">
             {cur ? (
-              <NowCard key={`${cur.o.id}-${cur.i.stage}`} order={cur.o} started={started} />
+              <NowCard key={`${cur.o.id}-${cur.stage}`} order={cur.o} started={started} />
             ) : reading ? (
               <Card padded>
                 <SkeletonLines lines={3} />

@@ -1041,3 +1041,7 @@ i[data-tone="rest"]:not([data-look="classic"], [data-look="classic"] *) { --bt: 
 @media (max-width: 639.98px) {
   .tf-punch__acts .tf-btn:not([data-look="classic"], [data-look="classic"] *) { flex: 1 1 auto; }
 }
+@media (min-width: 640px) {
+  .tf-segmented--fit:not([data-look="classic"], [data-look="classic"] *) { height: var(--ctl-h); }
+  .tf-segmented--fit .tf-tab:not([data-look="classic"], [data-look="classic"] *) { min-height: 0; padding: 0 var(--space-3); }
+}

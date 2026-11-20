@@ -36,6 +36,17 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 20 Nov (ui-redesign, QC stage card and returned work): the QC card's "Rate & pass" stays a solid
+  primary and checks on press ("Choose a score from 1 to 5 first" under the row, focus to the score;
+  a defect focuses its field). Score (a compact 1–5 at the control height) leads the row, then the
+  note and the actions; when they do not fit (1280 and 1440) the note and actions share the second
+  row, as on the Search card; a phone stacks them at 44 px. Work QC sends back is in its holder's
+  My work on both paths whatever day it was planned, with "Returned by <checker>: <note>" on the
+  Now card and in Next up (seed: `domain/orders/returned.ts` over the order's log; server: the
+  `mine_now` rows marked `sent_back`, the note read from the order's history). Backend gap: the list
+  and `/my-work` rows carry no note, so each returned order costs one detail read; and `/my-work`
+  lists a reopened stage only when its `planned_on` is today. Shots `.superpowers/sdd/stage-card/`.
+
 - 20 Nov (ui-redesign, My profile): `/me/profile` is a personal hub (owner-approved mock): a hero
   (role and department, shift, tenure, who they report to, today's check-in, orders in progress),
   "How you're doing" for this week, this month or the last six months (stages finished against the

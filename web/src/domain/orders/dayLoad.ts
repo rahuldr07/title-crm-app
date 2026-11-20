@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { ASSIGN_STAGES } from '@/data/org'
 import type { Person } from '@/data/types'
-import { DOC_REQ, curIdx } from '@/domain/assignment/sla'
+import { DOC_REQ, curIdx, curStageOf } from '@/domain/assignment/sla'
 import { iso } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { targetRuleOn } from '@/domain/assignment/rules'
@@ -10,6 +10,7 @@ import { useOrderBook } from './orderBook'
 import { useServerCapacity } from '@/domain/assignment/useAssignmentServer'
 import type { WireCapacityRow } from '@/domain/assignment/assignment.api'
 import { receivedOn } from './received'
+import { seedReturned } from './returned'
 
 export interface DayItem {
   o: EditedOrder
@@ -110,10 +111,16 @@ export function useDayLoad(person: Loaded | undefined): DayLoad {
   return server ? loadFromServer(row, person?.cap ?? 0) : dayLoadOf(person ?? { id: '', cap: 0, open: 0 }, orders)
 }
 
-export const useQueue = (person: Pick<Person, 'id'>): DayItem[] => {
-  const orders = useOrders()
-  return heldStages(person, orders, false, iso(now()))
+function queueOf(person: Pick<Person, 'id'>, orders: readonly EditedOrder[], today: string): DayItem[] {
+  const day = heldStages(person, orders, false, today)
+  const returned = orders.flatMap((o) => {
+    const stage = curStageOf(o)
+    return stage && o.a[stage] === person.id && !day.some((i) => i.o.id === o.id && i.stage === stage) && seedReturned(o) ? [{ o, stage, fin: false, hr: o.recv.getHours() }] : []
+  })
+  return [...day, ...returned]
 }
+
+export const useQueue = (person: Pick<Person, 'id'>): DayItem[] => queueOf(person, useOrders(), iso(now()))
 
 export const inArrivalOrder = (items: readonly DayItem[]): DayItem[] =>
   [...items].sort((a, b) => iso(a.o.recv).localeCompare(iso(b.o.recv)) || a.hr - b.hr)

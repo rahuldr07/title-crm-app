@@ -15,10 +15,11 @@ import { focusPart, focusSoon } from './focusPart'
 import type { MoveChoice } from './orderView'
 import type { WaitingStatus } from '@/domain/company/workflow'
 import type { WaitingOn } from '@/data/workflow'
-import { DeliveryInput, ReasonForm, ScoreInput, WAIT_HINT, type Delivery, type ReasonAsk, type Score } from './StepForms'
+import { DefectInput, DeliveryInput, ReasonForm, ScoreInput, WAIT_HINT, type Delivery, type ReasonAsk, type Score } from './StepForms'
 import { useStepRun, type StepKey } from '@/shared/hooks/useStepRun'
 import { META, ROW2 } from './OrderHead'
-import type { Returned } from './returnedNote'
+import type { Returned } from '@/domain/orders/returned'
+import { ReturnedLine } from '@/shared/ui/ReturnedLine'
 import { WaitingBand, type WaitFacts } from './WaitingBand'
 
 type Action = NextStep['actions'][number]
@@ -57,6 +58,7 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
   const [delivery, setDelivery] = useState<Delivery>('email')
   const [asking, setAsking] = useState<Asking | null>(null)
   const [fault, setFault] = useState<string | null>(null)
+  const [hint, setHint] = useState<string | null>(null)
   const server = !!o.srv
   const timer = server && !!step.stage && HOLDS.has(step.kind)
   const stageRow = o.srv?.stages.find((s) => s.stage === step.stage)
@@ -69,6 +71,7 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
     if (key === 'assign') return onAssign()
     if (key === 'reopen') return onReopen()
     if (busy) return
+    setHint(null)
     const defective = !!score && Number(score) <= defectAt
     const refused = await run(key, { note, delivery, ...(score ? { score: Number(score) } : {}), defect: defective ? defect : '', ...extra })
     setFault(refused)
@@ -80,6 +83,7 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
 
   const pick = async (s: Score) => {
     setScore(s)
+    setHint(null)
     if (timer && !score && stageRow?.status === 'assigned' && !stageRow.workingSince) setFault(await run('start'))
   }
 
@@ -88,6 +92,11 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
     if (a.key !== 'rate-pass') return null
     if (!score) return 'Choose a score from 1 to 5 first.'
     return Number(score) <= defectAt && !defect.trim() ? 'A score this low is a defect: say what was wrong, the field and the page.' : null
+  }
+
+  const warn = (a: Action, why: string) => {
+    setHint(why)
+    if (a.key === 'rate-pass') requestAnimationFrame(() => document.querySelector<HTMLElement>(score ? '#work-defect' : '#work [role="radio"]')?.focus())
   }
 
   const ask = (a: Asking) => {
@@ -114,9 +123,10 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
     if (a.key === 'wait' || a.key === 'move-to')
       return <RowActions key={a.key + a.label} name={o.id} trigger={<Btn variant="outline" size={size}>{a.label}</Btn>} actions={menu(a)} />
     const why = whyOf(a)
-    const onClick = () => (a.key === 'send-back' ? ask({ key: 'send-back', label: 'What needs fixing?', verb: a.label }) : void go(a.key))
+    const onClick = () => (lead && why ? warn(a, why) : a.key === 'send-back' ? ask({ key: 'send-back', label: 'What needs fixing?', verb: a.label }) : void go(a.key))
+    const gate = lead ? (hint ? { 'aria-describedby': 'work-hint' } : {}) : blockedBy(why)
     return (
-      <Btn key={a.key + a.label} size={size} variant={lead ? 'primary' : 'outline'} busy={busy} data-primary={lead ? '' : undefined} {...blockedBy(why)} onClick={onClick}>
+      <Btn key={a.key + a.label} size={size} variant={lead ? 'primary' : 'outline'} busy={busy} data-primary={lead ? '' : undefined} {...gate} onClick={onClick}>
         {a.label}
       </Btn>
     )
@@ -124,8 +134,8 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
 
   const scoring = step.actions.some((a) => a.key === 'rate-pass' && !a.why)
   const actions = (
-    <div className="flex flex-wrap items-start gap-2">
-      {primary ? <span className="inline-flex max-w-sm flex-col items-start gap-1 max-[639px]:hidden">{button(primary, true)}</span> : null}
+    <div className="flex flex-wrap items-center gap-2">
+      {primary ? <span className="contents max-[639px]:hidden">{button(primary, true)}</span> : null}
       {rest.map((a) => button(a, false))}
     </div>
   )
@@ -134,6 +144,11 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
   const holder = step.kind === 'lead' ? step.title.replace(/^.*? · /, '') : step.kind === 'view' ? heading : ''
   const eyebrow = step.kind === 'rate' && step.stage ? `Your stage · ${title(step.stage)}` : HOLDS.has(step.kind) ? 'Your stage' : EYEBROW[step.kind]
 
+  const told = hint ? (
+    <p id="work-hint" className="tf-error m-0" role="alert">
+      {hint}
+    </p>
+  ) : null
   const asked = asking ? <ReasonForm key={asking.verb} label={asking.label} verb={asking.verb} busy={busy} {...(asking.ask ? { ask: asking.ask } : {})} onCancel={() => {
     setAsking(null)
     focusSoon('work')
@@ -165,6 +180,7 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
           </p>
           {shown.length ? actions : null}
         </div>
+        {told}
         {asked}
         <Fault text={fault} />
         {dock}
@@ -177,6 +193,7 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
         <WaitingBand title={step.title} line={step.line} facts={wait}>
           {shown.length ? actions : null}
         </WaitingBand>
+        {told}
         {asked}
         <Fault text={fault} />
         {dock}
@@ -189,27 +206,35 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
       <CardBody>
         <div className="grid gap-3">
           {timer && step.stage ? <WorkButton order={o} stage={step.stage} size="lg" display="timer" /> : null}
-          {returned ? (
-            <p className="m-0 rounded-ctl bg-warning-soft p-3 text-sm" role="status">
-              <b className="font-semibold">Returned by {returned.by}:</b> {returned.text}
-            </p>
-          ) : null}
+          {returned ? <ReturnedLine {...returned} /> : null}
           {step.line ? <p className="m-0 text-sm">{step.line.replace(/^View only\. /, '')}</p> : null}
-          {scoring ? <ScoreInput scale={scale} defectAt={defectAt} score={score} defect={defect} worker={worker ?? 'the stage'} onScore={(s) => void pick(s)} onDefect={setDefect} /> : null}
           {step.actions.some((a) => a.key === 'mark-sent' && a.primary) ? <DeliveryInput value={delivery} onChange={setDelivery} /> : null}
-          <div className="flex flex-wrap items-end gap-2 max-[639px]:[&_button]:min-h-11">
-            {passes && next ? (
-              <div className="min-w-56 flex-1 max-[639px]:basis-full">
-                <Input
-                  label={`Note for ${next.who ? `${next.who} at ` : ''}${next.title}, optional`}
-                  placeholder={`Note for ${next.who ? `${next.who} at ` : ''}${next.title} (optional)`}
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                />
-              </div>
-            ) : null}
-            {shown.length ? actions : null}
+          <div className="flex flex-wrap items-center gap-3 max-[639px]:[&_button]:min-h-11">
+            {scoring ? <ScoreInput scale={scale} defectAt={defectAt} score={score} worker={worker ?? 'the stage'} onScore={(s) => void pick(s)} /> : null}
+            <div className="flex min-w-0 flex-auto flex-wrap items-center gap-2">
+              {passes && next ? (
+                <div className="min-w-56 flex-1 max-[639px]:basis-full">
+                  <Input
+                    label={`Note for ${next.who ? `${next.who} at ` : ''}${next.title}, optional`}
+                    placeholder={`Note for ${next.who ? `${next.who} at ` : ''}${next.title} (optional)`}
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                  />
+                </div>
+              ) : null}
+              {shown.length ? actions : null}
+            </div>
           </div>
+          {scoring && score && Number(score) <= defectAt ? (
+            <DefectInput
+              value={defect}
+              onChange={(t) => {
+                setDefect(t)
+                setHint(null)
+              }}
+            />
+          ) : null}
+          {told}
           {asked}
           <Fault text={fault} />
         </div>

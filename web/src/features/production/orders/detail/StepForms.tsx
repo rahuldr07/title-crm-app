@@ -69,37 +69,21 @@ export type Score = '1' | '2' | '3' | '4' | '5'
 
 const SCORES: readonly Score[] = ['1', '2', '3', '4', '5']
 
-export function ScoreInput({
-  scale,
-  defectAt,
-  score,
-  defect,
-  worker,
-  onScore,
-  onDefect,
-}: {
-  scale: readonly string[]
-  defectAt: number
-  score: Score | ''
-  defect: string
-  worker: string
-  onScore: (s: Score) => void
-  onDefect: (text: string) => void
-}) {
+export function ScoreInput({ scale, defectAt, score, worker, onScore }: { scale: readonly string[]; defectAt: number; score: Score | ''; worker: string; onScore: (s: Score) => void }) {
   const options = SCORES.map((v) => [v, v, undefined, Number(v) <= defectAt ? ('danger' as const) : undefined] as const)
+  const ends = `1 ${scale[0] ?? ''} to 5 ${scale[4] ?? ''}`.replace(/ +/g, ' ').trim()
   return (
-    <div className="grid gap-3">
-      <div className="grid gap-1.5 pointer-coarse:[&_[role=radio]]:min-w-11 max-[639px]:[&_[role=radio]]:min-w-11">
-        <span className="text-13 font-semibold">
-          Score for {worker}, {`1 ${scale[0] ?? ''}`.trim()} to {`5 ${scale[4] ?? ''}`.trim()}
-        </span>
-        <Seg label={`Score for ${worker}`} options={options} value={score} onChange={onScore} caption={score ? scale[Number(score) - 1] : 'Not scored'} />
-      </div>
-      {score && Number(score) <= defectAt ? (
-        <Input label="What was wrong: field and page" placeholder="What was wrong: field and page" value={defect} onChange={(e) => onDefect(e.target.value)} />
-      ) : null}
+    <div className="flex shrink-0 items-center gap-3 pointer-coarse:[&_[role=radio]]:min-w-11 max-[639px]:basis-full max-[639px]:flex-wrap max-[639px]:[&_[role=radio]]:min-w-11">
+      <span className="text-13 font-semibold" aria-hidden>
+        Score
+      </span>
+      <Seg fit label={`Score for ${worker}, ${ends}`} options={options} value={score} onChange={onScore} caption={score ? scale[Number(score) - 1] : ends} />
     </div>
   )
+}
+
+export function DefectInput({ value, onChange }: { value: string; onChange: (text: string) => void }) {
+  return <Input id="work-defect" label="What was wrong: field and page" placeholder="What was wrong: field and page" value={value} onChange={(e) => onChange(e.target.value)} />
 }
 
 export type Delivery = 'email' | 'qualia' | 'titleflow'

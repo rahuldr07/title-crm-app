@@ -219,6 +219,11 @@ const sendBack = async () => {
   await open(staff, '/orders/4192033-2')
   await expect('the searcher sees the note on her stage card', async () => /Returned by .*Parcel number is wrong, page 2/.test(await staff.locator('#work').innerText()))
   await expect('and it is hers to finish again, back to the same checker', async () => (await staff.locator('#work').innerText()).includes('Finish & pass on to Search QC'))
+  await open(staff, '/mywork')
+  await expect('and My work lists it as returned, with the checker and the note', async () => {
+    const shown = await staff.getByRole('main').innerText()
+    return shown.includes('42 Ridge Rd, Wilkes-Barre') && /Returned by .*: Parcel number is wrong, page 2/.test(shown)
+  }, 10_000)
   await staff.context().close()
 }
 
