@@ -8,6 +8,7 @@ import { useOrders } from '@/domain/orders/orders'
 import { monthsBetween, periodWindow, within, type Period } from '@/domain/stats/profile'
 import { fmtDate, iso } from '@/shared/lib/format'
 import { dayDate } from '@/shared/lib/ist'
+import { now as clockNow } from '@/shared/lib/clock'
 import { seedToday, useSeedDayFacts } from '@/shared/hooks/useDayFacts'
 import { useDeliveries } from '@/shared/hooks/useDeliveries'
 import { useQcLog } from '@/shared/hooks/useQcLog'
@@ -36,11 +37,12 @@ export function SeedInsights({ person, title, self, work, time, side, aside }: {
   const inWindow = log.filter((x) => within(iso(x.d), w))
   const mine = inWindow.filter((x) => x.onName === person.n)
   const orders = useOrders()
-  const todayDone = heldStages(person, orders, false, today)
+  const runDay = iso(clockNow())
+  const todayDone = heldStages(person, orders, false, runDay)
     .filter((h) => h.fin)
-    .map((h) => ({ order: h.o.id, stage: h.stage, at: dayDate(today) }))
-  const earlier = (list: readonly Done[]) => list.filter((x) => iso(x.at) < today)
-  const done = [...earlier(doneFrom(now?.items ?? [])), ...(within(today, w) ? todayDone : [])]
+    .map((h) => ({ order: h.o.id, stage: h.stage, at: dayDate(runDay) }))
+  const earlier = (list: readonly Done[]) => list.filter((x) => iso(x.at) < runDay)
+  const done = [...earlier(doneFrom(now?.items ?? [])), ...(within(runDay, w) ? todayDone : [])]
   const finished = done.map((x) => iso(x.at))
 
   const tiles: Tile[] = [
@@ -63,7 +65,7 @@ export function SeedInsights({ person, title, self, work, time, side, aside }: {
         output: work && time ? outputGroups(w, finished, facts, today, person.cap, grace) : null,
         quality: scores ? qualityGroups(ownRows, monthsBetween(half.first, half.last)) : null,
         recent: work
-          ? seedRecent([...earlier(doneFrom(recentWork?.items ?? [])), ...todayDone], scores ? log : [], person.n, stageName, (d) => (iso(d) === today ? 'Today' : fmtDate(d)), RECENT)
+          ? seedRecent([...earlier(doneFrom(recentWork?.items ?? [])), ...todayDone], scores ? log : [], person.n, stageName, (d) => (iso(d) === runDay ? 'Today' : fmtDate(d)), RECENT)
           : null,
         pending: qcLog.isPending || history.isPending,
         failed: null,
