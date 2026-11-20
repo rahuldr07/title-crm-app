@@ -12,7 +12,6 @@ import { useOrdersList } from '@/domain/orders/useOrdersList'
 import { useGo } from '@/shared/hooks/useGo'
 import { useRulesLink } from '@/shared/hooks/useRulesLink'
 import { useRefusal } from '@/shared/hooks/useRefusal'
-import { blockedBy } from '@/shared/lib/buttonProps'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
 import { Btn } from '@/shared/ui/Button'
 import { Combobox } from '@/shared/ui/Combobox'
@@ -60,8 +59,8 @@ function Counties() {
   const setView = (f: string) => go({ to: '/counties', search: f === 'all' ? {} : { f }, replace: true })
   const peek = (c: string | undefined) => go({ to: '/counties', search: (prev: { f?: string }) => ({ ...(prev.f ? { f: prev.f } : {}), ...(c ? { c } : {}) }), replace: true })
 
-  const shown = state ? counties.filter((c) => c.st === state) : counties
-  const countOf = (k: CountyView) => views.find((v) => v.key === k)?.count ?? 0
+  const trouble = (c: County) => Number(Object.values(c.links).some((l) => l.s !== 'ok')) + Number(linkTypes.some((t) => !c.links[t.k]?.u))
+  const shown = (state ? counties.filter((c) => c.st === state) : counties).slice().sort((a, b) => trouble(b) - trouble(a))
   const peeked = search.c ? counties.find((c) => countyId(c) === search.c) : undefined
   const unknown = !!search.c && !peeked
   useEffect(() => {
@@ -91,9 +90,9 @@ function Counties() {
     })
 
   const checkNow = () =>
-    void writes.runCheck().then((failed) => {
+    server ? void writes.runCheck().then((failed) => {
       if (refuse(failed)) toast({ tone: 'info', title: 'Check started', rec: 'Counties', text: 'Results appear here in a few seconds.' })
-    })
+    }) : toast({ tone: 'info', title: 'Links not checked', rec: 'Counties', text: DEMO_CHECK })
 
   const more = [
     ...(mayEdit ? [{ label: 'Add county', onSelect: addCounty }] : []),
@@ -118,11 +117,11 @@ function Counties() {
       <PageHead
         band
         title="Counties"
-        sub={checkLine(server ? 'night' : everyText(check.every), lastCheckAge() ?? '', countOf('bad'), countOf('gap'))}
+        sub={checkLine(server ? 'night' : everyText(check.every), lastCheckAge() ?? '')}
         more={more}
         actions={
           mayCheck ? (
-            <Btn onClick={checkNow} {...blockedBy(!server && DEMO_CHECK)}>
+            <Btn onClick={checkNow}>
               Check links now
             </Btn>
           ) : undefined
@@ -166,15 +165,15 @@ function Counties() {
                 sort: LSTATE[l.s][0],
                 raw:
                   l.s === 'ok' ? (
-                    <WebLink row address={l.u} about={`${t.n} for ${c.n}`}>
-                      Working
+                    <WebLink row address={l.u} about={`${t.n} for ${c.n}, working`}>
+                      Open
                     </WebLink>
                   ) : (
                     <LinkPill status={l.s} />
                   ),
               }
             }),
-            { v: c.idx ?? 'By hand', mono: !!c.idx, sort: c.idx ?? 0 },
+            { v: c.idx ? String(c.idx) : 'By hand', sort: c.idx ?? 0 },
             ...(ordersUnread ? [] : [{ v: open.get(countyKey(c)) ?? 0, sort: open.get(countyKey(c)) ?? 0 }]),
           ],
         }))}

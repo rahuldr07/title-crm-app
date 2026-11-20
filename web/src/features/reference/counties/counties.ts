@@ -31,7 +31,5 @@ export function viewsOf(counties: readonly County[], open: ReadonlyMap<string, n
   ]
 }
 
-const counted = (n: number): string => `${n} ${n === 1 ? 'county' : 'counties'}`
 
-export const checkLine = (every: string, last: string, broken: number, missing: number): string =>
-  `Every link is checked every ${every}. ${last ? `Last check ${last}` : 'No check has run yet'}: ${counted(broken)} with a broken link, ${counted(missing)} with a missing link.`
+export const checkLine = (every: string, last: string): string => `Checked every ${every} · ${last ? `last ${last}` : 'no check has run yet'}`
