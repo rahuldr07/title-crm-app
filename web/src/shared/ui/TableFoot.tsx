@@ -32,7 +32,7 @@ interface Foot {
 export function QueueEnd({ next, total, noun, ref }: { next: number; total: number; noun: string; ref: Ref<HTMLDivElement> }) {
   return (
     <div ref={ref} className="tf-more" {...(next ? { 'aria-hidden': true } : {})}>
-      {next ? `Loading the next ${next}…` : `That's all ${total} ${noun}.`}
+      {next ? null : `That's all ${total} ${noun}.`}
     </div>
   )
 }
@@ -106,6 +106,10 @@ export function TableFoot(p: Foot) {
       <>
         <b>{p.matched}</b> of {p.den} {p.noun}
       </>
+    ) : p.queue && p.shown < p.matched ? (
+      <>
+        Showing {p.shown} of <b>{p.matched}</b> {p.noun}
+      </>
     ) : paged ? (
       <>
         {at(p.index)} of <b>{p.matched}</b> {p.noun}
@@ -155,8 +159,7 @@ export function TableFoot(p: Foot) {
         </div>
       ) : null}
       {p.came ? <span className="tf-foot__loaded">You came back from {p.came}</span> : null}
-      {p.queue && !p.cards ? <span className="tf-foot__loaded">{p.shown} loaded</span> : null}
-      {p.cards && left > 0 ? (
+      {p.cards && !p.queue && left > 0 ? (
         <Btn variant="outline" onClick={p.onMore}>
           Show {left} more · {p.shown} of {p.matched}
         </Btn>
