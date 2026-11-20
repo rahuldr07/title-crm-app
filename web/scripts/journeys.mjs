@@ -103,6 +103,8 @@ const staff = async () => {
   await cost.getByRole('spinbutton', { name: 'Amount' }).fill('12.50')
   await cost.getByRole('button', { name: 'Add', exact: true }).click()
   await expect('the searcher adds a county fee charge to her own order', async () => (await charges.innerText()).includes('County fee') && (await page.getByRole('dialog').count()) === 0)
+  await page.evaluate(() => (document.activeElement instanceof HTMLElement ? document.activeElement.blur() : null))
+  await sleep(600)
   await page.keyboard.press('f')
   await expect(
     'f runs the next step: the stage is passed on, or the panel says why not',
@@ -194,11 +196,12 @@ const sendBack = async () => {
   await qc.locator('#work').waitFor({ timeout: 10_000 })
   await qc.locator('#work').getByRole('button', { name: /^Send back to / }).click()
   const form = qc.locator('#work')
-  await form.getByRole('textbox', { name: 'What needs fixing?' }).fill('Parcel number is wrong, page 2')
+  await form.locator('textarea').fill('Parcel number is wrong, page 2')
   await form.getByRole('button', { name: /^Send back to / }).last().click()
   await expect('the checker sends the search back with a note', async () => (await text(qc)).includes('search'))
   await qc.getByRole('button', { name: /^Account menu for/ }).click()
   await qc.getByRole('menuitem', { name: 'Sign out' }).click()
+  await qc.getByRole('button', { name: 'Sign out', exact: true }).click()
   await qc.waitForURL((u) => u.pathname.startsWith('/signin'), { timeout: 15_000 })
   await qc.getByRole('textbox', { name: 'Work Email' }).fill(STAFF)
   await qc.getByRole('textbox', { name: 'Password' }).fill(PASSWORD)
@@ -207,8 +210,7 @@ const sendBack = async () => {
   const staff = qc
   await open(staff, '/orders/4192033-2')
   await expect('the searcher sees the note on her stage card', async () => /Returned by .*Parcel number is wrong, page 2/.test(await staff.locator('#work').innerText()))
-  await open(staff, '/mywork')
-  await expect('and the order is back in her queue', async () => (await text(staff)).includes('4192033-2'))
+  await expect('and it is hers to finish again, back to the same checker', async () => (await staff.locator('#work').innerText()).includes('Finish & pass on to Search QC'))
   await staff.context().close()
 }
 
