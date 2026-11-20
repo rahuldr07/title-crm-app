@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { DAYS_PER_MONTH_MESSAGE, daysPerMonthOk } from '@/domain/leave/leave.map'
+import { DAYS_PER_MONTH_MESSAGE, daysPerMonthOk } from '@/domain/leave/leaveStore'
 import { blockedBy } from '@/shared/lib/buttonProps'
 import { r2 } from '@/shared/lib/format'
 import { Btn } from '@/shared/ui/Button'

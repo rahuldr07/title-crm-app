@@ -3,7 +3,6 @@ import { useStoreSlice } from '@/shared/lib/store'
 import { persistedStore } from '@/shared/lib/persisted'
 import { now } from '@/shared/lib/clock'
 import { OWN_REQUEST, decidesOwn, refusal, type Actor } from '@/domain/auth/permissions'
-import { DAYS_PER_MONTH_MESSAGE, daysPerMonthOk } from './leave.map'
 import type { Leave, LeavePolicy, LeaveType, Person } from '@/data/types'
 
 interface LeaveBook {
@@ -124,3 +123,7 @@ export function removeLeaveType(actor: Actor, k: string): string | null {
   store.update((s) => ({ ...s, types: s.types.filter((t) => t.k !== k) }))
   return null
 }
+
+export const DAYS_PER_MONTH_MESSAGE = 'Leave days per month is a number from 0 to 30 in steps of 0.5, like 1 or 1.5.'
+
+export const daysPerMonthOk = (n: number): boolean => Number.isFinite(n) && n >= 0 && n <= 30 && Number.isInteger(n * 2)

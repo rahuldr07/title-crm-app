@@ -1,3 +1,4 @@
+import { DAYS_PER_MONTH_MESSAGE, daysPerMonthOk } from './leaveStore'
 import { addDays, dayDate, dayLabel } from '@/shared/lib/ist'
 import type { ChipKind } from '@/data/types'
 import type { AccrualCode, CoverModeCode, HalfDayCode, RequestBody, RequestStatus, TypeBody, WireBalance, WireCalendar, WireLeavePolicy, WirePreview, WireRequest } from './leave.api'
@@ -211,10 +212,6 @@ export const policyInput = (p: WireLeavePolicy): PolicyInput => ({
 })
 
 const whole = (v: string, lo: number, hi: number): boolean => /^\d+$/.test(v.trim()) && Number(v) >= lo && Number(v) <= hi
-
-export const DAYS_PER_MONTH_MESSAGE = 'Leave days per month is a number from 0 to 30 in steps of 0.5, like 1 or 1.5.'
-
-export const daysPerMonthOk = (n: number): boolean => Number.isFinite(n) && n >= 0 && n <= 30 && Number.isInteger(n * 2)
 
 export function policyProblem(v: PolicyInput): string | null {
   if (!/^\d{1,2}(\.\d+)?$/.test(v.daysPerMonth.trim()) || !daysPerMonthOk(Number(v.daysPerMonth))) return DAYS_PER_MONTH_MESSAGE
