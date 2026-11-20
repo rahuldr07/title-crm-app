@@ -17,7 +17,7 @@ import { Fragment } from 'react'
 import { AREA_KEYS } from '@/domain/auth/grants'
 import { MODULES, POWERS, SENSITIVE, countHeld } from '@/domain/auth/modules'
 import { roleGrants } from '@/domain/auth/permissions'
-import { COMPANY_TODAY, areaCell, cellText } from '@/domain/auth/areaAccess'
+import { areaCell, cellText } from '@/domain/auth/areaAccess'
 import { companyStore } from '@/domain/company/companyStore'
 import { useStoreSlice } from '@/shared/lib/store'
 import { fmtDate, iso, parseIso } from '@/shared/lib/format'
@@ -29,7 +29,12 @@ import { CellButton, MatrixTable, Th } from '@/shared/ui/MatrixTable'
 import { cx } from '@/shared/ui/style'
 import { useCappedList } from '@/shared/hooks/useCappedList'
 import { ShowAll } from '@/shared/ui/ShowAll'
-import type { Person } from '@/data/types'
+import type { ChipKind, Person } from '@/data/types'
+import { Tip } from '@/shared/ui/Tip'
+
+type Level = 'View' | 'Work' | 'Approve' | 'Full'
+const LEVEL_CHIP: Record<Level, ChipKind> = { View: 'n', Work: 'b', Approve: 'v', Full: 'r' }
+const levelOf = (words: string): Level => (/Configure|admin power/.test(words) ? 'Full' : /Approve/.test(words) ? 'Approve' : /Edit|Create/.test(words) ? 'Work' : 'View')
 
 const HOLDER_CAP = 6
 
@@ -138,7 +143,7 @@ function Roles() {
 
       {!server && anyWide ? (
         <Banner tone="info" title="Department scope works company-wide for now">
-          Cells marked “{COMPANY_TODAY}” reach every department until it is enforced.
+          A cell set to “Their department” reaches every department until it is enforced. Each cell shows the most a role may do; point at it for the full list.
         </Banner>
       ) : null}
 
@@ -176,12 +181,15 @@ function Roles() {
                         return (
                           <td key={r.id} className="text-center text-13">
                             {c ? (
-                              <>
-                                {c.words}
-                                {c.scope ? <span className="block text-xs">{c.scope}{c.wide ? ` (${COMPANY_TODAY})` : ''}</span> : null}
-                              </>
+                              <Tip text={c.scope ? `${c.words} · ${c.scope.toLowerCase()}` : c.words}>
+                                <span className="inline-flex flex-col items-center gap-0.5">
+                                  <Chip kind={LEVEL_CHIP[levelOf(c.words)]}>{levelOf(c.words)}</Chip>
+                                  {c.scope ? <span className="text-xs">{c.scope}</span> : null}
+                                  <span className="tf-sr-only">: {c.words}</span>
+                                </span>
+                              </Tip>
                             ) : (
-                              '—'
+                              <span aria-label="None">—</span>
                             )}
                           </td>
                         )
