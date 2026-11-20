@@ -2,7 +2,7 @@ import { ASSIGN_STAGES } from '@/data/org'
 import type { Person } from '@/data/types'
 import { curIdx } from '@/domain/assignment/sla'
 import type { EditedOrder } from '@/domain/orders/orders'
-import { ownerOf } from '@/domain/orders/ordersFilter'
+import { isMineNow } from '@/domain/orders/mine'
 
 const PACKAGE: [string, string | null][] = [
   ['Search package', 'Search'],
@@ -33,4 +33,4 @@ export function packageDocs(o: EditedOrder): PackageDoc[] {
 }
 
 export const reportOrder = <T extends EditedOrder>(orders: readonly T[], me: Pick<Person, 'id'>, asked: string | undefined): T | undefined =>
-  orders.find((x) => x.id === asked) ?? orders.find((x) => ownerOf(x) === me.id) ?? orders[0]
+  orders.find((x) => x.id === asked) ?? orders.find((x) => isMineNow(x, me.id)) ?? orders[0]

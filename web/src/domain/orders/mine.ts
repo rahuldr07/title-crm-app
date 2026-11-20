@@ -14,3 +14,5 @@ export const held = (o: Order): boolean => isOpen(o) && isHeld(o.stt)
 export const waitHolderOf = (o: Pick<Order, 'stt' | 'a'>): string | undefined => (o.stt === 'docreq' ? (o.a[DOC_REQ] ?? undefined) : undefined)
 
 export const isMineNow = (o: Order, id: string): boolean => isOpen(o) && (held(o) ? waitHolderOf(o) === id : ownerOf(o) === id)
+
+export const holdsOrWaitsOn = (o: Order, id: string): boolean => isMineNow(o, id) || ownerOf(o) === id

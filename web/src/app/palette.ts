@@ -2,7 +2,7 @@ import type { Order, Person } from '@/data/types'
 import { curStageOf } from '@/domain/assignment/sla'
 import { stageName } from '@/domain/company/naming'
 import { statusName } from '@/domain/company/statuses'
-import { ownerOf } from '@/domain/orders/ordersFilter'
+import { isMineNow } from '@/domain/orders/mine'
 import { dueMeta } from '@/domain/orders/orderState'
 import { menuFor, whoOf, type MenuWho } from '@/domain/auth/menu'
 import { can, roleName } from '@/domain/auth/permissions'
@@ -165,9 +165,9 @@ export function paletteGroups(person: Person | undefined, query: string, account
     withAll(
       found(
         'Orders',
-        account.server ? [] : ordersSeenBy(person, allOrders()).sort((a, b) => Number(ownerOf(b) === person.id) - Number(ownerOf(a) === person.id) || +a.due - +b.due),
+        account.server ? [] : ordersSeenBy(person, allOrders()).sort((a, b) => Number(isMineNow(b, person.id)) - Number(isMineNow(a, person.id)) || +a.due - +b.due),
         (o) => [o.id, o.cl, o.pr, o.prop, o.co].join(' '),
-        (o) => ({ key: `/orders/${o.id}`, label: orderHit(o), hint: ownerOf(o) === person.id ? 'Mine' : o.cl }),
+        (o) => ({ key: `/orders/${o.id}`, label: orderHit(o), hint: isMineNow(o, person.id) ? 'Mine' : o.cl }),
         hit,
       ),
       query,
