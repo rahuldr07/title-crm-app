@@ -47,7 +47,11 @@ function fromOld(s: Record<string, unknown>): Record<string, unknown> {
   }
 }
 
-export const ordersSearch = (raw: Record<string, unknown>): OrdersView => {
+const texted = (raw: Record<string, unknown>): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, typeof v === 'number' ? String(v) : v]))
+
+export const ordersSearch = (input: Record<string, unknown>): OrdersView => {
+  const raw = texted(input)
   const p = pageOf(raw.p)
   const given = fromOld(raw)
   return { ...Object.fromEntries(KEYS.filter((k) => typeof given[k] === 'string' && (given[k] !== 'all' || k === 'pill')).map((k) => [k, given[k]])), ...(p ? { p } : {}) }

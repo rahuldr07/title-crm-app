@@ -111,6 +111,11 @@ describe('the orders register', () => {
     expect(ordersSearch({ pill: 'all', dept: 'all' })).toEqual({ pill: 'all' })
   })
 
+  it('reads an all-digit search as text, because the router parses 41 as a number and merges it over what is validated', () => {
+    expect(ordersSearch({ q: 41 })).toEqual({ q: '41' })
+    expect(ordersSearch({ q: 41, cl: 7 })).toEqual({ q: '41', cl: '7' })
+  })
+
   it('takes the page only as a positive whole number', () => {
     expect(ordersSearch({ p: 3 })).toEqual({ p: '3' })
     for (const p of ['-2', '0', 'abc', '2.5', '', -2, 1.5]) expect(ordersSearch({ p })).toEqual({})
