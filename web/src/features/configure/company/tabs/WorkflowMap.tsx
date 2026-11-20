@@ -209,7 +209,7 @@ function StageEditor({
   const head = useRef<HTMLElement>(null)
   useEffect(() => {
     const id = requestAnimationFrame(() => {
-      if (!sheet) head.current?.scrollIntoView({ block: 'nearest' })
+      if (!sheet) head.current?.scrollIntoView({ block: 'start' })
       box.current?.querySelector<HTMLElement>('input:not([disabled]), [role="radio"][aria-checked="true"], button:not([disabled])')?.focus({ preventScroll: !sheet })
     })
     return () => cancelAnimationFrame(id)
@@ -301,6 +301,7 @@ function StageEditor({
       ref={head}
       aria-label={`${title} stage`}
       className="mt-4"
+      style={{ scrollMarginTop: 'calc(var(--topbar-height) + var(--space-4))' }}
       onKeyDown={(e) => {
         if (e.key !== 'Escape') return
         e.stopPropagation()
