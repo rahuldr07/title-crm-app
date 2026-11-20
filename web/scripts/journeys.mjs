@@ -230,9 +230,9 @@ const lead = async () => {
   const exceptions = page.getByRole('main').getByRole('tab', { name: /^Nobody on it( \d+)?$/ })
   const count = async () => Number((await exceptions.innerText()).match(/\d+/)?.[0] ?? 0)
   const before = await count()
-  report(before > 0, `there are stages to place (${before})`)
+  report(before > 0, `there are orders to place now (${before})`)
 
-  const stage = page.getByRole('combobox', { name: /^Assign .+ manually$/ }).first()
+  const stage = page.getByRole('combobox', { name: /^Give .+ to$/ }).first()
   const name = await stage.getAttribute('aria-label')
   await stage.click()
   await page.getByRole('option').and(page.locator(':not([aria-disabled="true"])')).first().click()
@@ -243,7 +243,7 @@ const lead = async () => {
     await dialog.getByRole('textbox').fill('Only they have worked this county this week')
     await give.click()
   }
-  await expect('reassigning one stage takes one off the exception count', async () => (await count()) === before - 1)
+  await expect('placing the stage that can start takes one off the count', async () => (await count()) === before - 1)
   await expect(
     'and that stage leaves the queue',
     async () => (await page.getByRole('combobox', { name, exact: true }).count()) === 0,
