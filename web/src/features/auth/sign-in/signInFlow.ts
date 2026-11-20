@@ -49,6 +49,7 @@ export function sentence(error: unknown, fallback: string): string {
     const wait = error.retryAfter
     return wait ? `${error.message} Try again in ${waitText(wait)}.` : error.message
   }
+  if (error.code === 'auth.proof_required') return 'This browser could not be checked. Reload the page and try again.'
   if (error.code === 'auth.challenge_expired') return 'That sign-in timed out. Enter your password again.'
   if (error.code === 'auth.second_factor_failed') return CODE_MISSED
   return error.message || fallback

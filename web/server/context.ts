@@ -4,6 +4,8 @@ import { auth } from './auth.js'
 import { withTenant } from './db/client.js'
 import { people, rolePermissions, roles } from './db/schema.js'
 
+const MAX_SESSION_MS = 24 * 60 * 60 * 1000
+
 export type SessionCtx = {
   Variables: {
     userId: string
@@ -21,7 +23,9 @@ export type Ctx = {
 
 export const requireSession = createMiddleware<SessionCtx>(async (c, next) => {
   const session = await auth.api.getSession({ headers: c.req.raw.headers })
-  if (!session) return c.json({ error: 'Not signed in' }, 401)
+  if (!session || Date.now() - new Date(session.session.createdAt).getTime() > MAX_SESSION_MS) {
+    return c.json({ error: 'Not signed in' }, 401)
+  }
 
   c.set('userId', session.user.id)
   c.set('activeTenantId', session.session.activeTenantId ?? null)

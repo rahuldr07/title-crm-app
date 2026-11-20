@@ -10,7 +10,7 @@ import { initials } from '@/shared/lib/format'
 import { useRouterState } from '@tanstack/react-router'
 import { itemAt } from '@/shared/lib/navMenu'
 import { useUi } from '@/shared/ui/UiProvider'
-import { maskEmail, sentence } from '@/features/auth/sign-in/signInFlow'
+import { maskEmail, sentence, signInRefusal } from '@/features/auth/sign-in/signInFlow'
 import { Icon } from './navIcons'
 import { AppError } from '@/shared/lib/errors'
 import { wallNow } from '@/shared/lib/clock'
@@ -76,13 +76,20 @@ export default function LockScreen() {
       setPassword('')
       await queryClient.invalidateQueries()
     } catch (error) {
+      if (error instanceof AppError && error.code === 'auth.password_disabled') {
+        setFault('Your password was switched off after too many wrong tries. Choose Forgot password to set a new one.')
+        return
+      }
       const ended = error instanceof AppError && error.status === 401
       if (ended) {
         await signOut().catch(() => null)
         navigate({ to: '/signin', replace: true })
         return
       }
-      setFault(error instanceof AppError && error.status === 422 ? "That password didn't match. Five wrong tries sign you out." : 'Could not unlock. Try again.')
+      setFault(
+        signInRefusal(error) ??
+          (error instanceof AppError && error.status === 422 ? "That password didn't match. Five wrong tries sign you out." : 'Could not unlock. Try again.'),
+      )
     } finally {
       setBusy(false)
     }

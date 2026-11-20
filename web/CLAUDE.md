@@ -87,7 +87,8 @@ tested. All
 of them block `/api/*` (smoke through `SMOKE_DEMO=true`), so they sign in through
 the demo identity on seed data (`VITE_DEMO_IDENTITY`, set in `.env.production`)
 whether a server is up or not: the sign-in form speaks the FastAPI contract, and
-`web/server` has no `/api/auth/*`, so it answers 404 and the form never falls back.
+`web/server` serves no sign-in: `/api/auth/*` answers 503 on purpose, so a demo build falls back to the
+seed identity (open decision 89 closes that before real records).
 They find everything by role and name, so a change that renames a control or
 reshapes a step they walk updates `journeys.mjs` in the same commit.
 

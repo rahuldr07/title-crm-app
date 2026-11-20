@@ -219,10 +219,12 @@ export function CompanyStep({
 export function CodeStep({
   email,
   onBack,
+  onStage,
   onSignedIn,
 }: {
   email: string
   onBack: (notice?: string) => void
+  onStage: (stage: Stage) => void
   onSignedIn: () => Promise<void>
 }) {
   const alert = useFormAlert()
@@ -245,8 +247,9 @@ export function CodeStep({
     setBusy(true)
     let accepted = false
     try {
-      await confirmEmailCode(value)
+      const step = await confirmEmailCode(value)
       accepted = true
+      if (step !== 'signed_in') return onStage(nextStage(step, email))
       await onSignedIn()
     } catch (error) {
       const stale = accepted ? null : wrongStep(error)

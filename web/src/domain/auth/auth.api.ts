@@ -5,6 +5,11 @@ import { AppError } from '@/shared/lib/errors'
 
 const Step = z.object({ next: z.string(), methods: z.optional(z.array(z.string())) })
 
+const Proof = z.object({
+  required: z.boolean(),
+  challenge: z.nullable(z.object({ parameters: z.record(z.string(), z.unknown()), signature: z.string() })),
+})
+
 const LinkInfo = z.object({
   purpose: z.string(),
   renewable: z.optional(z.boolean()),
@@ -101,16 +106,38 @@ const query = (values: Record<string, string | number | undefined>) => {
 
 const anonymous = { probe: true, csrf: false } as const
 
+type ProofPurpose = 'sign_in' | 'reset' | 'recovery'
+
+async function proofFor(purpose: ProofPurpose): Promise<string | undefined> {
+  try {
+    const found = await http.get(`/auth/proof-challenge${query({ purpose })}`, { ...anonymous, schema: Proof })
+    if (!found.required || !found.challenge) return undefined
+    const { solveProof } = await import('./proof')
+    return await solveProof(found.challenge)
+  } catch {
+    return undefined
+  }
+}
+
+const proofNeeded = (error: unknown): boolean => error instanceof AppError && error.code === 'auth.proof_required'
+
 export async function signIn(email: string, password: string, remember: boolean, company?: string): Promise<SignInStep> {
   clearCsrf()
   const body = { email, password, remember, ...(company ? { company } : {}) }
-  const step = await http.post('/auth/sign-in/password', body, { ...anonymous, schema: Step })
-  return stepOf(step.next)
+  const post = (proof?: string) =>
+    http.post('/auth/sign-in/password', proof ? { ...body, proof } : body, { ...anonymous, schema: Step })
+  try {
+    return stepOf((await post()).next)
+  } catch (error) {
+    if (!proofNeeded(error)) throw error
+  }
+  return stepOf((await post(await proofFor('sign_in'))).next)
 }
 
-export async function confirmEmailCode(code: string): Promise<void> {
-  await http.post('/auth/sign-in/email-code', { code }, anonymous)
+export async function confirmEmailCode(code: string): Promise<SignInStep> {
+  const step = await http.post('/auth/sign-in/email-code', { code }, { ...anonymous, schema: z.object({ next: z.optional(z.string()) }) })
   clearCsrf()
+  return stepOf(step.next ?? 'signed_in')
 }
 
 export const resendEmailCode = () => http.post('/auth/sign-in/email-code/resend', undefined, anonymous)
@@ -160,8 +187,8 @@ export const acceptInvite = (token: string, password: string) =>
 
 export const renewInvite = (token: string) => http.post('/auth/invite/renew', { token }, { ...anonymous, schema: Step })
 
-export const requestPasswordReset = (email: string) =>
-  http.post('/auth/password-reset', { email }, { ...anonymous, schema: Step })
+export const requestPasswordReset = async (email: string) =>
+  http.post('/auth/password-reset', { email, proof: await proofFor('reset') }, { ...anonymous, schema: Step })
 
 export const completePasswordReset = (token: string, password: string) =>
   http.post('/auth/password-reset/complete', { token, password }, { ...anonymous, schema: Step })
