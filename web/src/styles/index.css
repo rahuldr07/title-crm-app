@@ -492,14 +492,6 @@ main[tabindex='-1']:focus-visible {
   text-align: center;
 }
 
-.si-logo {
-  display: inline-block;
-  width: auto;
-  max-width: 100%;
-  vertical-align: top;
-  filter: var(--logo-filter);
-}
-
 .si-wordmark {
   font-size: var(--text-page);
   font-weight: var(--weight-semibold);
