@@ -455,6 +455,7 @@ const admin = async () => {
   await editing.getByRole('textbox', { name: 'Email' }).fill('billing@ntc.example')
   await editing.getByRole('button', { name: 'Save changes' }).click()
   await expect('the billing email saves', async () => (await editing.count()) === 0)
+  await sleep(500)
   await page.goBack()
   await page.getByRole('tab', { name: 'All invoices' }).click()
   await issued.getByRole('button', { name: 'Send', exact: true }).click()
