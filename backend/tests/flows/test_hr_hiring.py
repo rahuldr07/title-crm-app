@@ -1,3 +1,4 @@
+import re
 from collections.abc import Iterator
 from datetime import datetime
 from typing import Any
@@ -19,6 +20,7 @@ from tests.auth.conftest import (
     account,
     attempt,
     csrf,
+    deliver,
     link_token,
     master_keyset,
     require_second_factor,
@@ -211,7 +213,11 @@ async def test_a_candidate_is_hired_joins_is_invited_and_signs_in_to_their_own_r
     accepted = browser.post("/api/auth/invite/accept", json={"token": token, "password": CHOSEN})
     assert (accepted.status_code, accepted.json()) == (200, {"next": "sign_in"})
     assert problem(attempt(browser, staff["work_email"], PASSWORD)) == (401, "auth.sign_in_failed")
-    signing = attempt(browser, staff["work_email"], CHOSEN)
-    assert signing.json() == {"next": "enrol_second_factor", "methods": []}
+    assert attempt(browser, staff["work_email"], CHOSEN).json()["next"] == "email_code"
+    texts = await deliver(company_engine, owner, UUID(staff["account_id"]))
+    code = re.search(r"sign-in code is (\d{6})", texts[-1])
+    assert code is not None
+    signing = browser.post("/api/auth/sign-in/email-code", json={"code": code[1]})
+    assert signing.json()["next"] == "enrol_second_factor"
     enrol_authenticator(browser)
     first_day(browser, staff)
