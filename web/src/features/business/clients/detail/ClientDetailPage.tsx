@@ -13,7 +13,6 @@ import { RequireCap } from '@/shared/ui/RequireCap'
 import { Note } from '@/shared/ui/Layout'
 import { Fault } from '@/shared/ui/Fault'
 import { useUi } from '@/shared/ui/UiProvider'
-import { ClientForm } from '@/shared/editors/ClientForm'
 import { useClientEditor } from '@/shared/editors/useClientEditor'
 import { owedFirst } from '@/shared/editors/invoices/owedFirst'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
@@ -35,6 +34,9 @@ import { bookRefusal, useBook } from '@/domain/clients/clientBook'
 import { useBookWrites } from '@/domain/clients/useBookServer'
 import { PER_ORDER } from '@/domain/clients/clients.map'
 import { ClientInvoices } from './ClientInvoices'
+import { Banner } from '@/shared/ui/Banner'
+import { daysPastDue } from '@/domain/invoices/aging'
+import { useInvoiceActions } from '@/shared/editors/invoices/useInvoiceActions'
 import { ClientStatement } from './ClientStatement'
 import { ClientOrders } from './ClientOrders'
 import { ClientContacts } from './ClientContacts'
@@ -49,13 +51,14 @@ function ClientDetail() {
   const { clientCode } = useParams({ from: '/clients/$clientCode' })
   const { tab: asked } = useSearch({ from: '/clients/$clientCode' })
   const go = useGo()
-  const { confirmRemove } = useClientEditor()
+  const { confirmRemove, editClient } = useClientEditor()
   const { toast } = useUi()
   const clients = useClients()
   const { payments } = useInvoiceStore()
   const { server, caps } = useBook()
   const orderBook = useOrderBook()
   const writes = useBookWrites()
+  const invoiceActions = useInvoiceActions(() => undefined)
   const prefixes = usePrefixes()
   const only = useMemo(() => ({ client: [clientCode] }), [clientCode])
   const recent = useOrdersList(useMemo(() => viewQuery('all', { filters: only, sort: 'received', dir: 'desc', limit: orderBook.server ? 100 : 5000, counts: true }), [only, orderBook.server]), { queue: false, grows: false, filtered: false })
@@ -64,7 +67,6 @@ function ClientDetail() {
   const exact = useClientMonth(orderBook.server ? clients.find((x) => x.n === clientCode)?.id : undefined, iso(new Date(clock.getFullYear(), clock.getMonth(), 1)), iso(clock))
   const orders = recent.rows
   const ordersAll = recent.counts?.view.all ?? recent.total
-  const [editing, setEditing] = useState(false)
   const [fault, setFault] = useState<string | null>(null)
   const pricing = can('pricing')
 
@@ -97,53 +99,42 @@ function ClientDetail() {
 
   const statement = !server && pricing && c.e.trim() ? statementMail(c, statementOf(c, seed, payments, today), today) : null
 
-  const about: [ReactNode, ReactNode][] = [
-    ['Name', c.n],
-    ['Client code', <span className="font-mono">{c.dn}</span>],
-    ['Payment terms', c.terms || 'Net 30'],
-    ...(pricing && c.deal ? ([['Deal value', <span className="font-mono tabular-nums">{money(c.deal)} a year, agreed when won</span>]] as [ReactNode, ReactNode][]) : []),
-    ['Status', active ? 'Active' : 'Inactive, no new orders'],
-  ]
+
+  const lateOnes = mine.filter((x) => x.st === 'overdue' && x.amt > x.paid)
+  const oldest = lateOnes.reduce<(typeof lateOnes)[number] | null>((a, x) => (!a || daysPastDue(x, c.terms) > daysPastDue(a, c.terms) ? x : a), null)
+  const lateCard =
+    pricing && fig?.overdue && oldest ? (
+      <Banner
+        tone="danger"
+        title={`${money(fig.overdue)} is late${lateOnes.length > 1 ? ` across ${lateOnes.length} invoices` : ''}; ${oldest.id} is ${daysPastDue(oldest, c.terms)} days late`}
+        action={
+          <span className="flex flex-wrap gap-2">
+            <Btn size="sm" variant="outline" onClick={() => invoiceActions.send(oldest)}>
+              Send again
+            </Btn>
+            <Btn size="sm" variant="outline" onClick={() => invoiceActions.takePayment(oldest)}>
+              Record payment
+            </Btn>
+          </span>
+        }
+      />
+    ) : null
 
   const overview = (
     <>
+      {lateCard}
       <section aria-labelledby="cl-month">
         <SectionHead id="cl-month">
           This month <span className="text-13 font-normal text-ink2">{month.span} ET</span>
         </SectionHead>
         <Kpis label={`${c.n} this month`}>
-          <Kpi title="Orders received" value={month.received.toLocaleString()} detail={`in ${month.name}`} onClick={() => setTab('Orders')} hint="This client’s orders" />
-          <Kpi title="Sent" value={month.sent.toLocaleString()} detail={`${month.open.toLocaleString()} still being worked`} />
-          {fig && pricing ? <Kpi title="Not yet invoiced" value={money(fig.unbilledAmt)} tone={fig.unbilled ? 'warn' : undefined} detail={`${fig.unbilled.toLocaleString()} delivered order${fig.unbilled === 1 ? '' : 's'}`} /> : null}
+          <Kpi title="New orders" value={month.received.toLocaleString()} detail={`in ${month.name}`} onClick={() => setTab('Orders')} hint="This client’s orders" />
+          <Kpi title="Delivered" value={month.sent.toLocaleString()} detail={`in ${month.name}`} />
+          <Kpi title="Still in progress" value={month.open.toLocaleString()} detail="open now" />
+          {fig && pricing ? <Kpi title="Not yet invoiced" value={money(fig.unbilledAmt)} tone={fig.unbilled ? 'warn' : undefined} detail={draft?.why ?? `${fig.unbilled.toLocaleString()} delivered order${fig.unbilled === 1 ? '' : 's'}`} /> : null}
         </Kpis>
       </section>
       <div className="mt-(--stack) grid items-start gap-(--stack) min-[1081px]:grid-cols-[minmax(0,1fr)_340px]">
-        <Card>
-          <CardHead
-            title="About this client"
-            actions={
-              editing ? null : (
-                <Btn size="sm" variant="outline" onClick={() => setEditing(true)}>
-                  Edit
-                </Btn>
-              )
-            }
-          />
-          <CardBody>
-          {editing ? (
-            <ClientForm
-              name={c.n}
-              onCancel={() => setEditing(false)}
-              onDone={(spec) => {
-                setEditing(false)
-                toast(spec)
-              }}
-            />
-          ) : (
-            <KeyValues rows={about} />
-          )}
-          </CardBody>
-        </Card>
         <aside className="grid gap-4">
           <Card>
             <CardHead
@@ -193,15 +184,14 @@ function ClientDetail() {
     <>
       <PageHead
         title={c.n}
-        sub={[`Code ${c.dn}`, fig ? `${fig.orders.toLocaleString()} orders all time` : `${ordersAll.toLocaleString()} orders you can open`, `pays ${c.terms || 'Net 30'}`, ...(active ? [] : ['inactive'])].join(' · ')}
+        sub={[`Code ${c.dn}`, fig ? `${fig.orders.toLocaleString()} orders all time` : `${ordersAll.toLocaleString()} orders you can open`, `pays ${c.terms || 'Net 30'}`, ...(pricing && c.deal ? [`deal value ${money(c.deal)} a year`] : []), ...(active ? [] : ['inactive'])].join(' · ')}
         actions={
           draftMonth ? (
             <Btn onClick={() => go({ to: '/billing/$invoiceId', params: { invoiceId: 'draft' }, search: { client: c.n, m: draftMonth } })}>Draft {draftMonth} invoice</Btn>
-          ) : draft?.why ? (
-            <p className="tf-muted m-0 max-w-xs text-sm">{draft.why}</p>
           ) : undefined
         }
         more={[
+          { label: 'Edit details', onSelect: () => editClient(c.n) },
           ...(statement ? [{ label: 'Email the statement', onSelect: () => window.location.assign(statement) }] : []),
           ...(can('all') && (!orderBook.server || orderBook.caps.create) ? [{ label: 'New order', onSelect: () => go({ to: '/orders/new' }) }] : []),
           {
