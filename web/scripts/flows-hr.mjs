@@ -98,7 +98,7 @@ const hiring = async () => {
   await staff.getByRole('button', { name: 'Next: pay and papers' }).click()
   await staff.getByRole('button', { name: 'Add a person' }).click()
   await expect('joining opens the new person', async () => /^\/people\/[^/]+$/.test(new URL(page.url()).pathname))
-  await expect('the new person’s page is drawn', says(page, /Meena Rao/))
+  await expect('the new person’s page is drawn', async () => (await page.getByRole('main').getByRole('heading', { level: 1, name: /Meena Rao/ }).count()) === 1 && (await page.getByRole('dialog').count()) === 0)
   await go(page, '/hiring')
   await expect('joining takes a seat off the opening', async () => (await seats()) === before - 1)
   await sleep(400)

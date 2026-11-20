@@ -433,7 +433,7 @@ const admin = async () => {
   await draft.getByRole('button', { name: 'Cancel' }).click()
   await page.getByRole('dialog', { name: 'Leave without saving?' }).getByRole('button', { name: 'Leave without saving' }).click()
   await page.getByRole('tab', { name: 'Unbilled orders' }).click()
-  await expect('MGR waits for September, and says so', says(page, /MGR[^]*?Bills on 1 Sep/))
+  await expect('MGR waits for September, and says so', says(page, /mgr[^]*?bills on 1 sep/i))
   await page.getByRole('button', { name: 'Draft NTC' }).click()
   await expect('the draft opens as its own page', says(page, /draft invoice for ntc[^]*this is a draft/))
   await page.getByRole('main').getByRole('button', { name: 'Issue invoice' }).click()
@@ -603,7 +603,7 @@ const admin = async () => {
   await open(page, '/company?tab=Roles')
   await expect('/company?tab=Roles opens Settings › Roles and access', async () => {
     const u = new URL(page.url())
-    return u.pathname === '/settings/roles' && !u.searchParams.has('tab') && (await page.getByRole('main').getByRole('heading', { name: 'Roles and access', level: 2 }).count()) === 1
+    return u.pathname === '/settings/roles' && !u.searchParams.has('tab') && (await page.getByRole('main').getByRole('heading', { name: 'Roles and access', level: 1 }).count()) === 1
   })
   await open(page, '/leave?apply=leave')
   await expect('/leave?apply=leave opens My time with the leave form', async () =>

@@ -128,7 +128,7 @@ try {
   for (let i = 0; i < n; i++) {
     const label = (await sections.nth(i).innerText()).trim()
     await sections.nth(i).click()
-    await admin.getByRole('main').getByRole('heading', { name: label, level: 2 }).waitFor({ timeout: 5_000 })
+    await admin.getByRole('main').getByRole('heading', { name: label, level: 1 }).waitFor({ timeout: 5_000 })
     await admin.waitForTimeout(300)
     await adminLook(`${route} › ${label}`)
     await walkTabs(admin, `${route} › ${label}`, adminLook)
