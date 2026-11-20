@@ -2010,6 +2010,21 @@ product rule "explain, don't hide" requires.
 FastAPI's default 422 handler echoes the submitted input, which would put passwords and PAN numbers
 in responses and logs; it is replaced.
 
+### Lists the screens page through
+
+`GET /api/orders/list` and `GET /api/invoices/list` answer one page with everything the screen shows:
+the rows, the matched `total`, the facet `counts` and, for invoices, the money `totals`. Search,
+every filter and the sort run in the database; the old keyset routes stay for callers that page
+through the whole book. An order list's `view` and facets port `web/src/domain/orders/ordersFilter.ts`:
+open is any status but `sent` and `canceled`; late, due soon and paused are `rules.standing`
+(`SOON_HOURS`, the clock pause); the due windows split the open, unpaused orders at the end of the
+staff zone's day; waiting is an exception status; the holder is the assignee of the stage that owns
+the order's status (its resume status while it waits), found with one outer join on
+`order_stages`. Counts for a facet leave that facet's own filter out and keep the view; the view
+counts keep every facet and leave the view out. A keyset cursor is opaque and valid only for the
+query that made it; `offset` pages the records. The sort keys are never null (a null holder or
+delivery time sorts by a stand-in) so a cursor compares plainly, and `id` closes every sort.
+
 ### The contract
 
 FastAPI generates OpenAPI 3.1. Operation ids are `<tag>_<function>` (`orders_finish_stage`), so

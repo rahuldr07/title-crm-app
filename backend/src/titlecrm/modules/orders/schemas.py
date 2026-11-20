@@ -6,6 +6,7 @@ from uuid import UUID
 from pydantic import (
     AwareDatetime,
     BaseModel,
+    ConfigDict,
     Field,
     PlainSerializer,
     StrictBool,
@@ -294,6 +295,117 @@ class ViewerOut(BaseModel):
     may_rate: bool
     may_add_charge: bool
     refusals: dict[str, str]
+
+
+class OrderView(StrEnum):
+    OPEN = "open"
+    LATE = "late"
+    DUE_SOON = "due_soon"
+    WAITING = "waiting"
+    NOBODY = "nobody"
+    DELIVERED = "delivered"
+    ALL = "all"
+    MINE_NOW = "mine_now"
+    TO_CHECK = "to_check"
+    COMING = "coming"
+    FINISHED = "finished"
+
+
+class OrderSort(StrEnum):
+    DUE = "due"
+    RECEIVED = "received"
+    PROPERTY = "property"
+    CLIENT = "client"
+    STAGE = "stage"
+    HOLDER = "holder"
+    DELIVERED_AT = "delivered_at"
+
+
+class SortDir(StrEnum):
+    ASC = "asc"
+    DESC = "desc"
+
+
+class DueWindow(StrEnum):
+    LATE = "late"
+    TODAY = "today"
+    LATER = "later"
+    PAUSED = "paused"
+
+
+class OrderSignal(StrEnum):
+    NOTE = "note"
+    CHARGE = "charge"
+
+
+HOLDER_PATTERN = r"^(me|nobody|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$"
+
+
+class OrderQuery(BaseModel):
+    view: OrderView = OrderView.ALL
+    q: Annotated[Text, Field(min_length=2, max_length=100)] | None = None
+    stage: Annotated[list[Code], Field(max_length=40)] = []
+    due: Annotated[list[DueWindow], Field(max_length=4)] = []
+    with_: Annotated[
+        list[Annotated[str, Field(pattern=HOLDER_PATTERN)]], Field(alias="with", max_length=100)
+    ] = []
+    client: Annotated[list[UUID], Field(max_length=100)] = []
+    product: Annotated[list[UUID], Field(max_length=100)] = []
+    tier: Annotated[list[Tier], Field(max_length=3)] = []
+    county: Annotated[list[UUID], Field(max_length=100)] = []
+    state: Annotated[list[Annotated[Text, Field(pattern=r"^[A-Z]{2}$")]], Field(max_length=60)] = []
+    signal: Annotated[list[OrderSignal], Field(max_length=2)] = []
+    sort: OrderSort = OrderSort.DUE
+    dir: SortDir = SortDir.ASC
+
+    model_config = ConfigDict(populate_by_name=True)
+
+
+class OrderListQuery(OrderQuery):
+    limit: Annotated[int, Field(ge=1, le=100)] = 25
+    offset: Annotated[int, Field(ge=0, le=1_000_000)] | None = None
+    after: Annotated[Text, Field(min_length=1, max_length=500)] | None = None
+    counts: bool = True
+
+    @model_validator(mode="after")
+    def one_way_to_page(self) -> Self:
+        if self.offset is not None and self.after is not None:
+            raise ValueError("send offset or after, not both")
+        return self
+
+
+class OrderCounts(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    view: dict[str, int]
+    stage: dict[str, int]
+    due: dict[str, int]
+    with_: dict[str, int] = Field(serialization_alias="with")
+    client: dict[str, int]
+    product: dict[str, int]
+    tier: dict[str, int]
+    county: dict[str, int]
+    state: dict[str, int]
+    signal: dict[str, int]
+
+
+class OrderList(BaseModel):
+    rows: list[OrderOut]
+    total: int
+    counts: OrderCounts | None
+    next: str | None
+
+
+class OrderRef(BaseModel):
+    id: UUID
+    number: str
+
+
+class OrderNeighbours(BaseModel):
+    prev: OrderRef | None
+    next: OrderRef | None
+    position: int | None
+    total: int
 
 
 class OrderDetail(OrderOut):

@@ -40,11 +40,10 @@ from titlecrm.modules.company import staff_zone
 from titlecrm.modules.orders import rules
 from titlecrm.modules.orders.loading import (
     followed_orders,
-    labels_for,
     load_statuses,
     person_scope,
     present_detail,
-    shape,
+    present_many,
     visible_orders,
 )
 from titlecrm.modules.orders.models import (
@@ -103,7 +102,6 @@ from titlecrm.modules.orders.schemas import (
     WorkItem,
 )
 from titlecrm.modules.orders.viewer import viewer_of
-from titlecrm.modules.sla import load_calendar
 from titlecrm.modules.staff import account_of_member, member_of_account, placement_roster
 
 
@@ -137,14 +135,7 @@ async def orders(ctx: RequestContext, wanted: OrderFilter) -> list[OrderOut]:
             query.order_by(Order.received_at.desc(), Order.id.desc()).limit(wanted.limit)
         )
     )
-    held: dict[UUID, list[OrderStage]] = defaultdict(list)
-    for stage in await ctx.db.scalars(
-        select(OrderStage).where(OrderStage.order_id.in_([row.id for row in rows]))
-    ):
-        held[stage.order_id].append(stage)
-    calendar = await load_calendar(ctx)
-    labels = await labels_for(ctx, rows, [s for found in held.values() for s in found], states=True)
-    return [shape(ctx, row, held[row.id], calendar, labels) for row in rows]
+    return await present_many(ctx, rows)
 
 
 def _narrowed(

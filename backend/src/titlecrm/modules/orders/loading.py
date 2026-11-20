@@ -1,3 +1,4 @@
+from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -75,8 +76,12 @@ async def _seen_statuses(ctx: RequestContext) -> list[str]:
     return [code for code, stage in rules.STAGE_OF_STATUS.items() if stage in seen]
 
 
+def sees_every_order(ctx: RequestContext) -> bool:
+    return "orders.view.all" in ctx.capabilities
+
+
 async def visible_orders(ctx: RequestContext) -> Select[tuple[Order]]:
-    if "orders.view.all" in ctx.capabilities:
+    if sees_every_order(ctx):
         return select(Order)
     codes = await _seen_statuses(ctx)
     return select(Order).where(
@@ -321,6 +326,19 @@ async def present(
         calendar or await load_calendar(ctx),
         await labels_for(ctx, [order], stages, states=states),
     )
+
+
+async def present_many(ctx: RequestContext, rows: Sequence[Order]) -> list[OrderOut]:
+    held: dict[UUID, list[OrderStage]] = defaultdict(list)
+    for stage in await ctx.db.scalars(
+        select(OrderStage).where(OrderStage.order_id.in_([row.id for row in rows]))
+    ):
+        held[stage.order_id].append(stage)
+    calendar = await load_calendar(ctx)
+    labels = await labels_for(
+        ctx, list(rows), [s for found in held.values() for s in found], states=True
+    )
+    return [shape(ctx, row, held[row.id], calendar, labels) for row in rows]
 
 
 async def labels_for(

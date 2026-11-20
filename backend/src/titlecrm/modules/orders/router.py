@@ -6,7 +6,7 @@ from fastapi import APIRouter
 
 from titlecrm.core.dependencies import Command, Query
 from titlecrm.modules.assignment import RuleDraft, assignment_settings_router
-from titlecrm.modules.orders import charges, desk, queries, service, work
+from titlecrm.modules.orders import charges, desk, listing, queries, service, work
 from titlecrm.modules.orders.planning import preview_assign_all, preview_order
 from titlecrm.modules.orders.rules import Stage
 from titlecrm.modules.orders.schemas import (
@@ -31,9 +31,13 @@ from titlecrm.modules.orders.schemas import (
     OrderCreate,
     OrderDetail,
     OrderFilter,
+    OrderList,
+    OrderListQuery,
     OrderMove,
+    OrderNeighbours,
     OrderOut,
     OrderPreview,
+    OrderQuery,
     OrderReopen,
     PersonQuality,
     PersonRange,
@@ -62,6 +66,11 @@ async def list_orders(
     return await queries.orders(ctx, wanted)
 
 
+@router.get("/list")
+async def order_list(wanted: Annotated[OrderListQuery, fastapi.Query()], ctx: Query) -> OrderList:
+    return await listing.list_orders(ctx, wanted)
+
+
 @router.get("/desk")
 async def work_desk(wanted: Annotated[DeskFilter, fastapi.Query()], ctx: Query) -> DeskOut:
     return await desk.work_desk(ctx, wanted)
@@ -87,6 +96,13 @@ async def preview(body: OrderCreate, ctx: Query) -> OrderPreview:
 @router.get("/{order_id:uuid}")
 async def get_order(order_id: UUID, ctx: Query) -> OrderDetail:
     return await queries.order(ctx, order_id)
+
+
+@router.get("/{order_id:uuid}/neighbours")
+async def order_neighbours(
+    order_id: UUID, wanted: Annotated[OrderQuery, fastapi.Query()], ctx: Query
+) -> OrderNeighbours:
+    return await listing.neighbours(ctx, order_id, wanted)
 
 
 @router.post("/{order_id:uuid}/change")
