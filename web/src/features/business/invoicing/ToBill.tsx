@@ -1,13 +1,24 @@
 import { Btn } from '@/shared/ui/Button'
 import { DataTable } from '@/shared/ui/DataTable'
 import { Note } from '@/shared/ui/Layout'
-import { fmtDate, money } from '@/shared/lib/format'
+import { fmtDate, money, MONTHS } from '@/shared/lib/format'
+import { now } from '@/shared/lib/clock'
+import { Chip } from '@/shared/ui/Chip'
 import type { Client, Invoice } from '@/data/types'
 import { toBillRows } from './invoiceView'
 
 export function ToBill({ all, clients, onInvoice, onClient }: { all: Invoice[]; clients: Client[]; onInvoice: (cl: string) => void; onClient: (cl: string) => void }) {
   const rows = toBillRows(clients, all)
-  const total = rows.reduce((a, r) => a + r.f.unbilledAmt, 0)
+  const ready = rows.filter((r) => !r.why)
+  const later = rows.filter((r) => r.why)
+  const sum = (list: typeof rows, k: 'unbilled' | 'unbilledAmt') => list.reduce((a, r) => a + r.f[k], 0)
+  const next = `1 ${MONTHS[(now().getMonth() + 1) % 12] ?? ''}`
+  const two = (a: string, b: string | null) => (
+    <span className="grid">
+      <span>{a}</span>
+      {b === null ? null : <span>{b}</span>}
+    </span>
+  )
   return (
     <>
       <DataTable
@@ -30,11 +41,13 @@ export function ToBill({ all, clients, onInvoice, onClient }: { all: Invoice[]; 
             { v: <span className="font-semibold text-primary">{c.n}</span>, sort: c.n },
             { v: f.unbilled.toLocaleString(), mono: true, sort: f.unbilled },
             { v: money(f.unbilledAmt), mono: true, sort: f.unbilledAmt, s: <span className="hidden [.tf-cards_&]:block">{f.unbilled.toLocaleString()} delivered, not invoiced</span> },
-            { v: oldest ? fmtDate(oldest) : '—', sort: oldest ? +oldest : 0 },
+            { v: oldest ? fmtDate(oldest) : '', sort: oldest ? +oldest : 0 },
             {
               v: why ?? '',
               raw: why ? (
-                <span className="text-13">{why}</span>
+                <span title={why}>
+                  <Chip kind="n">Bills on {next}</Chip>
+                </span>
               ) : (
                 <Btn size="sm" variant="outline" aria-label={`Draft ${c.n}`} onClick={() => onInvoice(c.n)}>
                   Draft
@@ -43,7 +56,13 @@ export function ToBill({ all, clients, onInvoice, onClient }: { all: Invoice[]; 
             },
           ],
         }))}
-        footer={['All clients', String(rows.reduce((a, r) => a + r.f.unbilled, 0)), money(total), '', '']}
+        footer={[
+          two('Ready to bill now', later.length ? `Waiting for ${next}` : null),
+          two(sum(ready, 'unbilled').toLocaleString(), later.length ? sum(later, 'unbilled').toLocaleString() : null),
+          two(money(sum(ready, 'unbilledAmt')), later.length ? money(sum(later, 'unbilledAmt')) : null),
+          '',
+          '',
+        ]}
         emptyText="Every delivered order is on an invoice. Orders appear here once they are sent to the client."
       />
       <Note top={10}>
