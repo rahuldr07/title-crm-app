@@ -14,6 +14,8 @@ import { monthlyNetOf, otMinsFor, payslipOf, ytd } from '@/domain/payroll/payrol
 import { usePayrollBook } from '@/domain/payroll/payrollBook'
 import { attendanceOf, useRuns } from '@/domain/payroll/payruns'
 import { useGo } from '@/shared/hooks/useGo'
+import { useOpenFromSearch } from '@/shared/hooks/useOpenFromSearch'
+import { useSearch } from '@tanstack/react-router'
 import { usePayslipDownloads } from '@/shared/hooks/usePayslipDownloads'
 import { Empty } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
@@ -30,6 +32,13 @@ import { AdvanceRow, LoanPanel, MyLoans, useAskLoan } from './MyLoans'
 import { ServerMyPay } from './ServerMyPay'
 import { ClaimForm } from './forms/ClaimForm'
 import { CLAIM_STATUS, comingNext, loanKind, seedLoanView } from './myPay'
+
+function ClaimFromSearch({ open }: { open: () => void }) {
+  const go = useGo()
+  const raw = useSearch({ from: '/me/pay' }).ask
+  useOpenFromSearch(raw === 'claim' ? true : undefined, raw, open, () => go({ to: '/me/pay', search: {}, replace: true }))
+  return null
+}
 
 const mono = (text: string) => <span className="font-mono tabular-nums">{text}</span>
 
@@ -85,7 +94,7 @@ function SeedMyPay() {
 
   const waitingLoans = mine.filter((l) => l.st === 'requested').map((l) => ({ id: l.id, kind: loanKind(l.kind), fact: `${inr(l.amt)} · ${inr(l.emi)} a month` }))
   const loanCards = mine.filter((l) => l.st === 'active' || l.st === 'paused').map((l) => <LoanPanel key={l.id} loan={seedLoanView(l, payments)} />)
-  const claim = () =>
+  const claim = (): void =>
     openModal({
       title: 'File a claim',
       body: (
@@ -106,6 +115,7 @@ function SeedMyPay() {
 
   return (
     <>
+      <ClaimFromSearch open={claim} />
       <PageHead
         title="My pay"
         sub="Only you, Payroll and the admin see this page."

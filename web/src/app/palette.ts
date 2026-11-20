@@ -1,8 +1,13 @@
-import type { Person } from '@/data/types'
+import type { Order, Person } from '@/data/types'
+import { curStageOf } from '@/domain/assignment/sla'
+import { stageName } from '@/domain/company/naming'
+import { statusName } from '@/domain/company/statuses'
+import { ownerOf } from '@/domain/orders/ordersFilter'
+import { dueMeta } from '@/domain/orders/orderState'
 import { menuFor, whoOf, type MenuWho } from '@/domain/auth/menu'
 import { can, roleName } from '@/domain/auth/permissions'
 import { CLIENT_CAPABILITY, currentClients } from '@/domain/company/clients'
-import { allOrders, orderLabel, ordersSeenBy } from '@/domain/orders/orders'
+import { allOrders, ordersSeenBy } from '@/domain/orders/orders'
 import { currentStaff } from '@/domain/people/roster'
 import { personAccess } from '@/features/configure/people/detail/personDetail'
 import type { PaletteGroup, PaletteItem } from '@/shared/ui/Palette'
@@ -34,13 +39,18 @@ const GOES: Record<string, Go> = {
   'act:lead': { to: '/clients', search: { add: 'prospect' } },
   'act:staff': { to: '/people', search: { add: 'staff' } },
   'act:leave': { to: '/me/time', search: { apply: 'leave' } },
+  'act:fix': { to: '/me/time', search: { apply: 'fix' } },
+  'act:adv': { to: '/me/time', search: { apply: 'adv' } },
+  'act:claim': { to: '/me/pay', search: { ask: 'claim' } },
   'act:signout': { to: '/signin' },
 }
 
 const SECTION = 'set:'
 const PART = 'part:'
+const ORDERS_Q = 'orders-q:'
 
 export function actionOf(key: string): Go | undefined {
+  if (key.startsWith(ORDERS_Q)) return { to: '/orders', search: { q: key.slice(ORDERS_Q.length) } }
   if (key.startsWith(SECTION)) return { to: '/settings/$section', params: { section: key.slice(SECTION.length) } }
   if (!key.startsWith(PART)) return GOES[key]
   const [host = '', part = ''] = key.slice(PART.length).split(':')
@@ -84,7 +94,20 @@ const actionsFor = (who: MenuWho): PaletteItem[] => [
   ...(who.has('all') ? [{ key: 'act:order', label: 'New order', hint: 'Orders' }] : []),
   ...(who.has('pricing') ? [{ key: 'act:lead', label: 'Add prospect', hint: 'Clients' }] : []),
   ...(who.has('people') ? [{ key: 'act:staff', label: 'Add staff', hint: 'People' }] : []),
-  ...(partsFor('/me/time', who).length ? [{ key: 'act:leave', label: 'Apply for leave', hint: 'Leave' }] : []),
+  ...(partsFor('/me/time', who).length
+    ? [
+        { key: 'act:leave', label: 'Apply for leave', hint: 'Leave' },
+        { key: '/me/time', label: 'Check in or out', hint: 'My time' },
+        { key: 'act:fix', label: 'Ask for a punch correction', hint: 'My time' },
+        { key: 'act:adv', label: 'Ask for an advance', hint: 'My pay' },
+      ]
+    : []),
+  ...(partsFor('/me/pay', who).length
+    ? [
+        { key: 'act:claim', label: 'File a claim', hint: 'My pay' },
+        { key: '/me/pay', label: 'Open my payslips', hint: 'My pay' },
+      ]
+    : []),
   { key: '/me/profile', label: 'My profile', hint: 'Account' },
   { key: '/settings/appearance', label: 'Appearance', hint: 'Theme, text size and density' },
   { key: SHORTCUT_HELP, label: 'Keyboard shortcuts', hint: 'Help' },
@@ -103,6 +126,17 @@ const found = <T>(
   return { heading, total: all.length, items: all.slice(0, CAP).map(item) }
 }
 
+const orderHit = (o: Order): string => {
+  const stage = o.stt === 'upload' ? 'RTS' : curStageOf(o)
+  const due = dueMeta(o.due, o.sentAt, o.srv?.standing)
+  return [o.id, [o.co, o.st].filter(Boolean).join(', '), stage ? stageName(stage) : statusName(o.stt), due.tone === 'done' ? due.rel : due.late ? `${due.late} late` : `due ${due.rel}`].filter(Boolean).join(' · ')
+}
+
+export const withAll = (g: PaletteGroup, query: string): PaletteGroup =>
+  g.total > g.items.length
+    ? { heading: `${g.heading} · ${g.items.length} of ${g.total}`, total: g.items.length + 1, items: [...g.items, { key: `${ORDERS_Q}${query.trim()}`, label: `See all ${g.total} in Orders`, hint: 'Orders' }] }
+    : g
+
 let recent: PaletteItem[] = []
 
 export const rememberPick = (item: PaletteItem | undefined) => {
@@ -113,7 +147,7 @@ export const rememberPick = (item: PaletteItem | undefined) => {
 export function paletteGroups(person: Person | undefined, query: string, account: PaletteAccount = NO_ACCOUNT): PaletteGroup[] {
   const who = whoOf(person)
   const pages = menuPages(who)
-  const actions = person ? actionsFor(who) : []
+  const actions = person ? actionsFor(who).filter((a) => !(account.server && a.key === 'act:claim')) : []
   const terms = words(query).split(' ').filter(Boolean)
   if (!person || !terms.length) {
     const seen = recent.filter((r) => !pages.some((p) => p.key === r.key))
@@ -128,12 +162,15 @@ export function paletteGroups(person: Person | undefined, query: string, account
   return [
     found('Actions', [...actions, ...accountActions(account)], (a) => `${a.label} ${a.hint}`, (a) => a, hit),
     found('Pages', once([...pages, ...hostPages(who, pages), ...otherPages(who), ...sectionPages(who)]), (p) => `${p.label} ${p.hint}`, (p) => p, hit),
-    found(
-      'Orders',
-      account.server ? [] : ordersSeenBy(person, allOrders()),
-      (o) => [o.id, o.cl, o.pr, o.prop, o.co].join(' '),
-      (o) => ({ key: `/orders/${o.id}`, label: orderLabel(o), hint: o.cl }),
-      hit,
+    withAll(
+      found(
+        'Orders',
+        account.server ? [] : ordersSeenBy(person, allOrders()).sort((a, b) => Number(ownerOf(b) === person.id) - Number(ownerOf(a) === person.id) || +a.due - +b.due),
+        (o) => [o.id, o.cl, o.pr, o.prop, o.co].join(' '),
+        (o) => ({ key: `/orders/${o.id}`, label: orderHit(o), hint: ownerOf(o) === person.id ? 'Mine' : o.cl }),
+        hit,
+      ),
+      query,
     ),
     found(
       'People',

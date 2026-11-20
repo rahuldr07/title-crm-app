@@ -4,6 +4,9 @@ import { fetchList } from '@/domain/orders/ordersList.api'
 import { MIN_SEARCH } from '@/domain/orders/ordersQuery'
 import { useDebounced } from '@/shared/hooks/useDebounced'
 import type { PaletteGroup } from '@/shared/ui/Palette'
+import { dueMeta } from '@/domain/orders/orderState'
+import { wallNow } from '@/shared/lib/clock'
+import { withAll } from './palette'
 
 const HITS = 8
 
@@ -22,10 +25,20 @@ export function useOrderHits(search: string): PaletteGroup[] {
   const total = on ? (read.data?.total ?? 0) : 0
   if (!rows.length) return []
   return [
-    {
-      heading: 'Orders',
-      total,
-      items: rows.map((w) => ({ key: `/orders/${w.number}`, label: [w.number, w.product_code, `${w.property_street}, ${w.property_city}`].join(' — '), hint: w.client_name })),
-    },
+    withAll(
+      {
+        heading: 'Orders',
+        total,
+        items: rows.map((w) => {
+          const due = dueMeta(new Date(w.due_at), undefined, undefined, wallNow())
+          return {
+            key: `/orders/${w.number}`,
+            label: [w.number, `${w.property_city}, ${w.property_state}`, w.delivered_at ? 'Delivered' : due.late ? `${due.late} late` : `due ${due.rel}`].join(' · '),
+            hint: w.client_name,
+          }
+        }),
+      },
+      text,
+    ),
   ]
 }
