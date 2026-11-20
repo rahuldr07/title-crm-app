@@ -36,6 +36,16 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 20 Nov (ui-redesign, lead audit `.superpowers/sdd/audit/lead.md`, outside the order page): one
+  presence rule (`web/src/domain/attendance/presence.ts`: Available, Checked in now, On leave, Off
+  shift) drives Overview, Team, Team time and People; Overview's stage bars use the board's columns
+  (`boardCounts`); "nobody on it" counts orders, and the ones that can start now
+  (`web/src/domain/orders/unplaced.ts`) lead Team's Nobody on it with one picker and Assign all per
+  order; the Team badge counts only people needing a look and orders whose checkpoint is past or
+  within 4 hours; `tests/domain/oneCount.test.ts` holds the seed figures equal across them. Leads
+  have Team time and Counties in the menu. Person page, Reports, Counties, Team time tabs, Approvals,
+  the Orders board and Needs you chips trimmed. Initial JS 259.9 of 260 KB. Deferred: the order-page
+  findings (7, 8, 9, 15, the Report button of 4) and New order (25).
 - 20 Nov (ui-redesign, staff audit fixes outside the order page, My work and Orders): the bell tells
   staff only of late orders at their own stage, by number, linking to it. My profile is the person
   (role, shift, tenure, manager, About me without placeholder values) with links to How I'm doing,
