@@ -68,7 +68,7 @@ export function RegisterTab({ month, totals, openPayslip }: { month: string; tot
           }
         })}
         footer={[
-          totals.list.length > 25 ? `Total, all ${totals.list.length}` : 'Total',
+          'Total',
           null,
           foot(String(totals.list.reduce((a, x) => a + x.lopDays, 0))),
           foot(inr(totals.gross)),

@@ -107,6 +107,11 @@ export function InvoiceTable({
         { l: 'Actions', w: 140, f: 0, pin: 'end', sort: false },
       ]}
       rows={data}
+      footer={(ids) => {
+        const chosen = new Set(ids)
+        const sel = rows.filter((i) => chosen.has(i.id))
+        return ['Total', ...(oneClient ? [] : [null]), money(sel.reduce((a, i) => a + i.amt, 0)), money(sel.reduce((a, i) => a + balance(i), 0)), null, null]
+      }}
       {...table}
     />
   )
