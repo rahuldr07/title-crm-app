@@ -116,7 +116,7 @@ export function WorkFilter({
       <FilterBar
         label="Filter tasks"
         search={{ label: 'Search order number', value: query, onChange: onQuery }}
-        summary={filterSummary(shown, total, 'stage tasks', [
+        summary={filter === 'all' && !query.trim() ? undefined : filterSummary(shown, total, 'stage tasks', [
           ...(filter === 'all' ? [] : [pills.find(([k]) => k === filter)?.[1].toLowerCase() ?? filter]),
           ...(query.trim() ? [`matching “${query.trim()}”`] : []),
         ])}

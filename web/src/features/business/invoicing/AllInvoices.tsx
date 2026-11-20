@@ -133,7 +133,7 @@ export function AllInvoices({ grid, setGrid, onClient }: { grid: boolean; setGri
           ) : <Seg label="Show" value={measure} onChange={setMeasure} options={MEASURES} />}
         </>
       }
-      summary={filterSummary(rows.length, all.length, 'invoices', filtered ? [scope] : [])}
+      summary={filtered ? filterSummary(rows.length, all.length, 'invoices', [scope]) : undefined}
       onClear={filtered ? clear : undefined}
     />
 

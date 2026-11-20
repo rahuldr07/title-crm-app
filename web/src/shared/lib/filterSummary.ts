@@ -40,3 +40,5 @@ export function filterSummary(shown: number, total: number, noun: string, parts:
   if (shown === 0) return `No ${noun}${tail}.${parts.length ? ` ${onlySearch ? 'Clear the search' : 'Take a filter off'} to see more.` : ''}`
   return `Showing ${shown} of ${total} ${total === 1 ? (SINGULAR[noun] ?? noun) : noun}${tail}.`
 }
+
+export const counted = (n: number, noun: string): string => `${n} ${n === 1 ? (SINGULAR[noun] ?? noun) : noun}`

@@ -23,8 +23,8 @@ export default function ShortcutHelp() {
       </Field>
       <Note top={6}>
         {on
-          ? 'j, k, n, f, r and ? act only while you are not typing in a field. Turn them off if they get in the way of a screen reader or speech input.'
-          : 'Off for you on this browser: j, k, n, f, r and ? do nothing. Enter and Ctrl K still work, and this list stays in Search and in your account menu.'}
+          ? 'j, k, n, f, r, x, [, ] and ? act only while you are not typing in a field. Turn them off if they get in the way of a screen reader or speech input.'
+          : 'Off for you on this browser: j, k, n, f, r, x, [, ] and ? do nothing. Enter and Ctrl K still work, and this list stays in Search and in your account menu.'}
       </Note>
       <MatrixTable label="Keyboard shortcuts">
         <thead>

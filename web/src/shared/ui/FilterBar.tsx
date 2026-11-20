@@ -30,11 +30,11 @@ interface ColumnChoice {
   toggle: (shown: boolean) => void
 }
 
-export function ViewMenu({ columns }: { columns: ColumnChoice[] }) {
+export function ViewMenu({ columns, size, onSize }: { columns: ColumnChoice[]; size?: number; onSize?: (n: 25 | 50 | 100) => void }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <IconButton size="icon" label="View: columns">
+        <IconButton size="icon" label="View options">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
             <rect x="2" y="3" width="12" height="10" rx="1.5" />
             <path d="M6 3v10M10 3v10" />
@@ -42,7 +42,17 @@ export function ViewMenu({ columns }: { columns: ColumnChoice[] }) {
         </IconButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent>
-        <DropdownMenuLabel>Columns</DropdownMenuLabel>
+        {size && onSize ? (
+          <>
+            <DropdownMenuLabel>Rows per page</DropdownMenuLabel>
+            {([25, 50, 100] as const).map((n) => (
+              <DropdownMenuCheckboxItem key={n} checked={size === n} onCheckedChange={() => onSize(n)}>
+                {n}
+              </DropdownMenuCheckboxItem>
+            ))}
+          </>
+        ) : null}
+        {columns.length ? <DropdownMenuLabel>Columns</DropdownMenuLabel> : null}
         {columns.map((c) => (
           <DropdownMenuCheckboxItem
             key={c.id}

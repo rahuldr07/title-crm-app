@@ -11,17 +11,20 @@ export const featuresOf = (given: Partial<TableFeatures> | undefined, paged: boo
   return { ...on, sizes: paged && on.sizes }
 }
 
-const run = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i)
+export type FootMode = 'loading' | 'selected' | 'filtered' | 'count' | 'none'
 
-export const pageList = (index: number, count: number, slots = 7): (number | 'gap')[] => {
-  const last = count - 1
-  const side = slots - 2
-  const near = (slots - 5) / 2
-  if (count <= slots) return run(0, last)
-  if (index < side - 1) return [...run(0, side - 1), 'gap', last]
-  if (index > last - side + 1) return [0, 'gap', ...run(last - side + 1, last)]
-  return [0, 'gap', ...run(index - near, index + near), 'gap', last]
+export const SHORT_LIST = 25
+
+export const footMode = (x: { loading: boolean; selected: number; matched: number; base: number; filtered: boolean }): FootMode =>
+  x.selected > 0 ? 'selected' : x.loading ? 'loading' : x.matched === 0 ? 'none' : x.filtered ? 'filtered' : x.base > SHORT_LIST ? 'count' : 'none'
+
+export const typedPage = (text: string, count: number): number | undefined => {
+  const n = Number.parseInt(text, 10)
+  return Number.isFinite(n) ? Math.max(0, Math.min(count - 1, n - 1)) : undefined
 }
+
+export const tableKey = (e: { key: string; ctrlKey: boolean; metaKey: boolean; altKey: boolean }): 'prev' | 'next' | 'toggle' | undefined =>
+  e.ctrlKey || e.metaKey || e.altKey ? undefined : e.key === '[' ? 'prev' : e.key === ']' ? 'next' : e.key === 'x' ? 'toggle' : undefined
 
 export const clampPage = (index: number, count: number, size: number): number =>
   Math.max(0, Math.min(index, Math.ceil(count / size) - 1))

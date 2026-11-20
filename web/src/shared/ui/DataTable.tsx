@@ -1,18 +1,19 @@
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useTable, type SortingState } from '@tanstack/react-table'
 import { cn } from '@/shared/lib/cn'
 import { bySortValue, sortValue } from '@/shared/lib/tableSort'
-import { Pager } from './Pager'
 import { QuickViews } from './QuickViews'
 import { pressable } from './pressable'
 import { EmptyRow, SkeletonRows, cellBody, type Cell } from './TableCells'
 import { FilterBar, ViewMenu } from './FilterBar'
-import { filterSummary } from '@/shared/lib/filterSummary'
 import { groupsOf } from '@/shared/lib/groups'
-import { resetWidths, setShown, useTablePrefs } from './tablePrefs'
-import { cellText, clampPage, contentAfter, featuresOf, leadClass } from '@/shared/lib/tableGrid'
+import { resetWidths, setShown, setSize, useTablePrefs, type PageSize } from './tablePrefs'
+import { cellText, clampPage, contentAfter, featuresOf, footMode, leadClass, SHORT_LIST, tableKey } from '@/shared/lib/tableGrid'
 import { useRowPick } from './useRowPick'
-import { BulkBar, TickAll, TickRow } from './BulkBar'
+import { TickAll, TickRow } from './BulkBar'
+import { TableFoot } from './TableFoot'
+import { useSession } from '@/domain/auth/SessionProvider'
+import { singleKeysOn } from '@/shared/lib/shortcuts'
 import { HeadCell, useColumnWidths } from './TableHead'
 import { HIDE_BELOW, MoreRight, TableCards } from './TableCards'
 import { useMoreRight } from '@/shared/hooks/useMoreRight'
@@ -138,7 +139,9 @@ export function DataTable({
   useEffect(() => {
     if (count && !loading && givenPage !== undefined && givenPage !== pageIndex && keyed.current === pageKey) onPage?.(pageIndex)
   }, [count, loading, givenPage, pageIndex, pageKey, onPage])
-  const pagination = { pageIndex, pageSize: size }
+  const [stack, setStack] = useState({ key: pageKey, n: 1 })
+  const chunks = stack.key === pageKey ? stack.n : 1
+  const pagination = cards ? { pageIndex: 0, pageSize: size * chunks } : { pageIndex, pageSize: size }
 
   const table = useTable({
     features: stock,
@@ -189,6 +192,21 @@ export function DataTable({
     pickCells: (r) => shownCols.map(({ i }) => cellText(r.c[i])),
   })
 
+  const { me } = useSession()
+  const turn = (e: KeyboardEvent<HTMLDivElement>) => {
+    const typing = (e.target as Element).closest('input:not([type=checkbox]), textarea, select, [contenteditable]')
+    const way = typing || e.repeat || !singleKeysOn(me.id) ? undefined : tableKey(e)
+    if (!on.keys || typing) return keys(e)
+    if (e.key === 'Escape' && live.size) setPicked(new Set())
+    else if (way === 'toggle' && on.select) {
+      const id = (e.target as Element).closest('[data-row-id]')?.getAttribute('data-row-id') ?? (at === undefined ? undefined : pageRows[at]?.original.id)
+      if (!id) return
+      tick(id, false)
+    } else if (way === 'prev' || way === 'next') table.setPageIndex(clampPage(pageIndex + (way === 'next' ? 1 : -1), matched, size))
+    else return keys(e)
+    e.preventDefault()
+  }
+
   const den =
     active === 'all' ? (total ?? rows.length) : (pills?.find((p) => p.key === active)?.count ?? byPill.length)
 
@@ -202,8 +220,8 @@ export function DataTable({
   const pill = pills?.find((p) => p.key === active)
   const onlySearch = !!query.trim() && active === homePill && !onClear
   const saidAbove = !bar && hasBar && filtered && matched === 0 && rows.length > 0
-  const noneText = saidAbove ? '' : emptyText
   const said = [...(pill && active !== 'all' ? [pill.said ?? pill.label.toLowerCase()] : []), ...parts, ...(query.trim() ? [`matching “${query.trim()}”`] : [])]
+  const noneText = saidAbove ? `No ${noun}${said.length ? ` ${said.join(', ')}` : ''}.` : emptyText
 
   const span = shownCols.length + lead
   const colClass = (i: number) => cn(cols[i]?.hideBelow && HIDE_BELOW[cols[i].hideBelow], cols[i]?.pin && 'tf-cell-pin', cols[i]?.num && 'tf-num') || undefined
@@ -214,7 +232,7 @@ export function DataTable({
     <TableCards cols={shownCols.map(({ i }) => cols[i] ?? { l: '' })} rows={pageRows.map((r) => ({ ...r.original, className: cn(r.original.className, r.original.tone && TONE[r.original.tone]), c: shownCols.map(({ i }) => r.original.c[i] ?? {}), ...(heads.has(r.id) ? { head: heads.get(r.id), count: sizes.get(heads.get(r.id) ?? '') } : {}) }))} noun={noun} emptyText={noneText} empty={emptyAction} />
   ) : (
     <div className="tf-table-box" data-edge={moreRight ? '' : undefined}>
-    <div ref={box} role="region" aria-label={on.keys ? `${noun}. Arrow keys move${on.select ? ', Space selects' : ''}, Enter opens.` : `${noun}, scrolls sideways`} tabIndex={0} onKeyDown={keys} className={cn('tf-table-wrap', filling ? 'overflow-auto' : pageSticky && 'tf-table-wrap--page', !frame && 'tf-table-wrap--bare')}>
+    <div ref={box} role="region" aria-label={on.keys ? `${noun}. Arrow keys move${on.select ? ', Space selects' : ''}, Enter opens.` : `${noun}, scrolls sideways`} tabIndex={0} onKeyDown={turn} className={cn('tf-table-wrap', filling ? 'overflow-auto' : pageSticky && 'tf-table-wrap--page', !frame && 'tf-table-wrap--bare')}>
       <table
         className={cn('tf-table tf-table--sticky tf-table--pin', leadClass(on.select), fixed && 'tf-table--fixed')}
         aria-label={noun}
@@ -315,10 +333,17 @@ export function DataTable({
     </div>
   )
 
+  const base = total ?? rows.length
   const hideable = table.getAllLeafColumns().filter((c) => c.getCanHide())
-  const viewMenu = hideable.length ? (
-    <ViewMenu columns={hideable.map((c) => ({ id: c.id, label: c.id, shown: c.getIsVisible(), toggle: (on) => c.toggleVisibility(on) }))} />
-  ) : null
+  const sizing = on.sizes && base > SHORT_LIST
+  const viewMenu =
+    hideable.length || sizing ? (
+      <ViewMenu
+        columns={hideable.map((c) => ({ id: c.id, label: c.id, shown: c.getIsVisible(), toggle: (on) => c.toggleVisibility(on) }))}
+        {...(sizing ? { size, onSize: (n: PageSize) => setSize(n) } : {})}
+      />
+    ) : null
+  const mode = footMode({ loading: !!loading && on.sizes, selected: live.size, matched, base, filtered })
   const body = (
     <>
       {bar ? bar(viewMenu) : hasBar ? (
@@ -329,16 +354,31 @@ export function DataTable({
           facets={facets}
           compact={fill || phone}
           more={more?.length ? <RowActions name={noun} actions={more} /> : null}
-          summary={filterSummary(matched, den, noun, said, onlySearch)}
-          onClear={filtered ? clear : undefined}
           view={viewMenu}
         />
       ) : null}
 
       {grid}
 
-      <Pager index={pageIndex} size={size} count={table.getPageCount()} total={matched} noun={noun} selected={live.size} sizes={on.sizes} spoken={spoken} onPage={(i) => table.setPageIndex(i)} />
-      {live.size > 0 ? <BulkBar count={live.size} noun={noun} onCopy={copy} onClear={() => setPicked(new Set())} /> : null}
+      <TableFoot
+        mode={mode}
+        noun={noun}
+        matched={matched}
+        den={den}
+        index={pageIndex}
+        size={size}
+        count={table.getPageCount()}
+        shown={pageRows.length}
+        cards={cards}
+        selected={live.size}
+        spoken={spoken}
+        clearLabel={onlySearch ? 'Clear the search' : 'Clear filters'}
+        onPage={(i) => table.setPageIndex(i)}
+        onMore={() => setStack({ key: pageKey, n: chunks + 1 })}
+        onClear={clear}
+        onCopy={copy}
+        onDrop={() => setPicked(new Set())}
+      />
     </>
   )
   return fill ? (

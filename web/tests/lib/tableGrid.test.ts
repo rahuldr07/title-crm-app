@@ -1,19 +1,35 @@
 import { describe, expect, it } from 'vitest'
-import { cellText, clampPage, clampWidth, featuresOf, fitWidth, frozenWidths, leadClass, isGridKey, keepSelected, pageList, rangeIds, toTsv, cardLayout } from '@/shared/lib/tableGrid'
+import { cellText, footMode, tableKey, typedPage, clampPage, clampWidth, featuresOf, fitWidth, frozenWidths, leadClass, isGridKey, keepSelected, rangeIds, toTsv, cardLayout } from '@/shared/lib/tableGrid'
 import { dropView, readPrefs, savedViews, saveView } from '@/shared/ui/tablePrefs'
 
-describe('pageList', () => {
-  it('lists every page when there are few', () => expect(pageList(0, 5)).toEqual([0, 1, 2, 3, 4]))
-  it('gaps both sides in the middle', () => expect(pageList(9, 20)).toEqual([0, 'gap', 8, 9, 10, 'gap', 19]))
-  it('gaps one side near the start', () => expect(pageList(1, 20)).toEqual([0, 1, 2, 3, 4, 'gap', 19]))
-  it('gaps one side near the end', () => expect(pageList(18, 20)).toEqual([0, 'gap', 15, 16, 17, 18, 19]))
-  it('is one page for a single page', () => expect(pageList(0, 1)).toEqual([0]))
-  it('keeps five cells on a phone', () => {
-    expect(pageList(0, 18, 5)).toEqual([0, 1, 2, 'gap', 17])
-    expect(pageList(8, 18, 5)).toEqual([0, 'gap', 8, 'gap', 17])
-    expect(pageList(17, 18, 5)).toEqual([0, 'gap', 15, 16, 17])
-    expect(pageList(2, 5, 5)).toEqual([0, 1, 2, 3, 4])
+describe('footer mode', () => {
+  const base = { loading: false, selected: 0, matched: 76, base: 76, filtered: false }
+  it('counts a long list', () => expect(footMode(base)).toBe('count'))
+  it('shows the filtered count while narrowed', () => expect(footMode({ ...base, matched: 12, filtered: true })).toBe('filtered'))
+  it('lets a selection take over', () => expect(footMode({ ...base, selected: 2, filtered: true })).toBe('selected'))
+  it('has none for a short list', () => expect(footMode({ ...base, matched: 8, base: 8 })).toBe('none'))
+  it('still counts a short list that is filtered', () => expect(footMode({ ...base, matched: 3, base: 8, filtered: true })).toBe('filtered'))
+  it('has none with no results', () => expect(footMode({ ...base, matched: 0, filtered: true })).toBe('none'))
+  it('is a skeleton while loading', () => expect(footMode({ ...base, loading: true })).toBe('loading'))
+})
+
+describe('typed page', () => {
+  it('goes to the page typed, counting from one', () => expect(typedPage('7', 15)).toBe(6))
+  it('holds to the first and last page', () => {
+    expect(typedPage('0', 15)).toBe(0)
+    expect(typedPage('99', 15)).toBe(14)
   })
+  it('ignores what is not a number', () => expect(typedPage('abc', 15)).toBeUndefined())
+})
+
+describe('table keys', () => {
+  const press = (key: string, mod = {}) => tableKey({ key, ctrlKey: false, metaKey: false, altKey: false, ...mod })
+  it('turns pages with [ and ]', () => {
+    expect(press('[')).toBe('prev')
+    expect(press(']')).toBe('next')
+  })
+  it('toggles the focused row with x', () => expect(press('x')).toBe('toggle'))
+  it('leaves modified keys alone', () => expect(press(']', { ctrlKey: true })).toBeUndefined())
 })
 
 describe('widths', () => {
