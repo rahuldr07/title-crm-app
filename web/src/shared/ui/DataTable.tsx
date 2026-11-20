@@ -11,11 +11,11 @@ import { resetWidths, setShown, setSize, useTablePrefs, type PageSize } from './
 import { cellText, clampPage, contentAfter, featuresOf, footMode, leadClass, SHORT_LIST } from '@/shared/lib/tableGrid'
 import { useRowPick } from './useRowPick'
 import { TickAll, TickRow } from './BulkBar'
-import { TableFoot, TotalsLine } from './TableFoot'
-import { useTableSay } from './useTableSay'
+import { QueueEnd, TableFoot, TotalsLine } from './TableFoot'
+import { useSayQueue, useTableSay } from './useTableSay'
 import { useTableKeys } from './useTableKeys'
-import { shows, useSentinel } from './tableDom'
-import { useNoteOnOpen, useRestoreOnReturn, type Where } from './tableReturn'
+import { shows, useGrow, useSentinel } from './tableDom'
+import { useFlash, useNoteOnOpen, useRestoreOnReturn } from './tableReturn'
 import { HeadCell, useColumnWidths } from './TableHead'
 import { HIDE_BELOW, MoreRight, TableCards } from './TableCards'
 import { useMoreRight } from '@/shared/hooks/useMoreRight'
@@ -71,12 +71,12 @@ export function DataTable({
   groupBy,
   bar,
   kind,
+  onOrder,
 }: DataTableProps) {
   const phone = useMediaQuery('(max-width: 639px)')
   const cards = mobile === 'cards' && phone
   const box = useRef<HTMLDivElement>(null)
-  const where = useRef<Where>({ page: 0, chunks: 1 })
-  const rows = useNoteOnOpen(rowsIn, noun, box, where)
+  const { rows, track } = useNoteOnOpen(rowsIn, noun, box)
   const holder = useRef<HTMLDivElement>(null)
   const [followed, setFollowed] = useState(false)
   useLayoutEffect(() => {
@@ -146,14 +146,12 @@ export function DataTable({
     if (count && !loading && givenPage !== undefined && givenPage !== pageIndex && keyed.current === pageKey) onPage?.(pageIndex)
   }, [count, loading, givenPage, pageIndex, pageKey, onPage])
   const grow = cards || kind === 'queue'
-  const growKey = `${size}\n${query}\n${JSON.stringify(sorting)}\n${active}`
-  const [stack, setStack] = useState({ key: growKey, n: 1 })
-  const chunks = stack.key === growKey ? stack.n : 1
+  const { chunks, bump, setChunks } = useGrow(pageKey)
   const pagination = grow ? { pageIndex: 0, pageSize: size * chunks } : { pageIndex, pageSize: size }
-  useEffect(() => {
-    where.current = { page: pageIndex, chunks }
-  })
-  useRestoreOnReturn({ noun, ready: !loading && rows.length > 0, box, controlled: givenPage !== undefined, setPage: (i) => setPage({ key: pageKey, index: i }), setChunks: (n) => setStack({ key: growKey, n }) })
+  const [flash, setFlash] = useFlash()
+  const { said, say, hush, hushed } = useSayQueue()
+  const ordered = () => onOrder?.(table.getPrePaginatedRowModel().rows.map((r) => r.original.id))
+  useRestoreOnReturn({ noun, ready: !loading && rows.length > 0, box, track, now: { page: pageIndex, chunks, report: ordered }, controlled: givenPage !== undefined, setPage: (i) => setPage({ key: pageKey, index: i }), setChunks, hush, flash: setFlash })
 
   const table = useTable({
     features: stock,
@@ -194,9 +192,10 @@ export function DataTable({
   const heads = new Map(groups?.map((g) => [g.items[0]?.id, g.key]))
   const sizes = new Map(groupBy ? groupsOf(table.getPrePaginatedRowModel().rows, (r) => groupBy(r.original)).map((g) => [g.key, g.items.length]) : [])
   const matched = table.getFilteredRowModel().rows.length
-  const [said, say] = useState('')
+  const queueMore = kind === 'queue' && matched > pageRows.length
   const { live, all, at, tick, setPicked, copy, keys, inOrder } = useRowPick({
     say,
+    more: queueMore ? bump : undefined,
     on,
     inOrder: table.getPrePaginatedRowModel().rows.map((r) => r.original),
     pageRows: pageRows.map((r) => r.original),
@@ -214,7 +213,9 @@ export function DataTable({
     keys,
     tick,
     focused: () => (at === undefined ? undefined : pageRows[at]?.original.id),
-    turn: (way) => table.setPageIndex(clampPage(pageIndex + way, matched, size)),
+    turn: grow ? undefined : (way) => table.setPageIndex(clampPage(pageIndex + way, matched, size)),
+    more: queueMore ? bump : undefined,
+    shown: pageRows.length,
     clear: () => setPicked(new Set()),
   })
 
@@ -240,10 +241,10 @@ export function DataTable({
   const moreRight = useMoreRight(box, `${cards}${span}${pageRows.length}`)
   const pageSticky = useStickToPage(box, filling, `${cards}${span}${pageRows.length}`)
   const foots = typeof footer === 'function' ? footer(table.getFilteredRowModel().rows.map((r) => r.original.id)) : footer
-  const queueMore = kind === 'queue' && matched > pageRows.length
-  const sentinel = useSentinel(queueMore, () => setStack({ key: growKey, n: chunks + 1 }), chunks)
+  const sentinel = useSentinel(queueMore, bump, chunks, filling ? box : null)
+  const end = kind === 'queue' && matched > size ? <QueueEnd ref={sentinel} next={queueMore ? Math.min(size, matched - pageRows.length) : 0} total={matched} noun={countNoun ?? noun} /> : null
   const grid = cards ? (
-    <TableCards cols={shownCols.map(({ i }) => cols[i] ?? { l: '' })} rows={pageRows.map((r) => ({ ...r.original, className: cn(r.original.className, r.original.tone && TONE[r.original.tone]), c: shownCols.map(({ i }) => r.original.c[i] ?? {}), ...(heads.has(r.id) ? { head: heads.get(r.id), count: sizes.get(heads.get(r.id) ?? '') } : {}) }))} noun={noun} emptyText={noneText} empty={emptyAction} />
+    <TableCards cols={shownCols.map(({ i }) => cols[i] ?? { l: '' })} rows={pageRows.map((r) => ({ ...r.original, className: cn(r.original.className, r.original.tone && TONE[r.original.tone], flash === r.id && 'is-back'), c: shownCols.map(({ i }) => r.original.c[i] ?? {}), ...(heads.has(r.id) ? { head: heads.get(r.id), count: sizes.get(heads.get(r.id) ?? '') } : {}) }))} noun={noun} emptyText={noneText} empty={emptyAction} />
   ) : (
     <div className="tf-table-box" data-edge={moreRight ? '' : undefined}>
     <div ref={box} role="region" aria-label={on.keys ? `${noun}. Arrow keys move${on.select ? ', Space selects' : ''}, Enter opens.` : `${noun}, scrolls sideways`} tabIndex={0} onKeyDown={turn} className={cn('tf-table-wrap', filling ? 'overflow-auto' : pageSticky && 'tf-table-wrap--page', !frame && 'tf-table-wrap--bare')}>
@@ -301,7 +302,7 @@ export function DataTable({
                   )}
                   <tr
                     data-row-id={r.id}
-                    className={cn(r.onClick && 'is-click', ri === at && 'is-focus', r.className, r.tone && TONE[r.tone])}
+                    className={cn(r.onClick && 'is-click', ri === at && 'is-focus', r.className, r.tone && TONE[r.tone], flash === r.id && 'is-back')}
                     {...(r.onClick ? { ...pressable(r.onClick), 'aria-label': r.label } : {})}
                     role="row"
                     aria-selected={on.select ? live.has(r.id) : undefined}
@@ -343,7 +344,7 @@ export function DataTable({
           </tbody>
         ) : null}
       </table>
-      {queueMore ? <div ref={sentinel} className="tf-sentinel" aria-hidden="true" /> : null}
+      {cards ? null : end}
     </div>
     {moreRight ? <MoreRight /> : null}
     </div>
@@ -360,7 +361,7 @@ export function DataTable({
       />
     ) : null
   const mode = footMode({ loading: !!loading && (base > SHORT_LIST || filtered), selected: live.size, matched, base, filtered })
-  useTableSay({ say, page: pageIndex, pages: table.getPageCount(), size, matched, shown: pageRows.length, picked: live.size, cards, noun: countNoun ?? noun })
+  useTableSay({ say, page: pageIndex, pages: table.getPageCount(), size, matched, shown: pageRows.length, picked: live.size, grow, noun: countNoun ?? noun, hushed })
   const body = (
     <>
       {bar ? bar(viewMenu) : hasBar ? (
@@ -376,9 +377,9 @@ export function DataTable({
       ) : null}
 
       <div ref={stackBox} className="tf-table-stack" data-foot={mode !== 'none' ? '' : undefined} onKeyDown={clearOnEsc}>
-      {foots && cards && matched > 0 ? <TotalsLine items={shownCols.flatMap(({ i }, n) => (n > 0 && foots[i] ? [{ label: cols[i]?.l ?? '', value: foots[i] }] : []))} /> : null}
+      {foots && cards && matched > 0 ? <TotalsLine scope={count > size} items={shownCols.flatMap(({ i }, n) => (n > 0 && foots[i] ? [{ label: cols[i]?.l ?? '', value: foots[i] }] : []))} /> : null}
       {grid}
-      {queueMore && cards ? <div ref={sentinel} className="tf-sentinel" aria-hidden="true" /> : null}
+      {cards ? end : null}
       <TableFoot
         queue={kind === 'queue'}
         mode={mode}
@@ -395,7 +396,8 @@ export function DataTable({
         spoken={said}
         clearLabel={onlySearch ? 'Clear the search' : 'Clear filters'}
         onPage={(i) => table.setPageIndex(i)}
-        onMore={() => setStack({ key: pageKey, n: chunks + 1 })}
+        onMore={bump}
+        came={flash}
         onClear={clear}
         onCopy={copy}
         onDrop={() => setPicked(new Set())}

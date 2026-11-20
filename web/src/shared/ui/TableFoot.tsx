@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useState, type ReactNode, type Ref } from 'react'
 import { counted } from '@/shared/lib/filterSummary'
 import { typedPage, type FootMode } from '@/shared/lib/tableGrid'
 import { Btn, LinkButton } from './Button'
@@ -8,6 +8,7 @@ import { SkeletonText } from './Skeleton'
 interface Foot {
   mode: FootMode
   queue: boolean
+  came: string | undefined
   noun: string
   label: string
   matched: number
@@ -27,7 +28,15 @@ interface Foot {
   onDrop: () => void
 }
 
-export function TotalsLine({ items }: { items: { label: string; value: ReactNode }[] }) {
+export function QueueEnd({ next, total, noun, ref }: { next: number; total: number; noun: string; ref: Ref<HTMLDivElement> }) {
+  return (
+    <div ref={ref} className="tf-more" {...(next ? { 'aria-hidden': true } : {})}>
+      {next ? `Loading the next ${next}…` : `That's all ${total} ${noun}.`}
+    </div>
+  )
+}
+
+export function TotalsLine({ items, scope }: { items: { label: string; value: ReactNode }[]; scope: boolean }) {
   return (
     <p className="tf-totals">
       {items.map((x) => (
@@ -35,7 +44,7 @@ export function TotalsLine({ items }: { items: { label: string; value: ReactNode
           {x.label} <b>{x.value}</b>
         </span>
       ))}
-      <span className="tf-foot__scope">all pages</span>
+      {scope ? <span className="tf-foot__scope">all pages</span> : null}
     </p>
   )
 }
@@ -136,6 +145,7 @@ export function TableFoot(p: Foot) {
           {step(p.index + 1, 'Next page', 'next')}
         </div>
       ) : null}
+      {p.came ? <span className="tf-foot__loaded">You came back from {p.came}</span> : null}
       {p.queue && !p.cards ? <span className="tf-foot__loaded">{p.shown} loaded</span> : null}
       {p.cards && left > 0 ? (
         <Btn variant="outline" onClick={p.onMore}>

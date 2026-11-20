@@ -45,7 +45,7 @@ const BOARDLESS: readonly string[] = ['delivered', 'finished']
 export default function Orders() {
   const statuses = useStatuses()
   const stageName = useStageName()
-  const { me, can } = useSession()
+  const { me, tenant, can } = useSession()
   const { toast } = useUi()
   const navigate = useGo()
   useTablePrefs()
@@ -100,7 +100,6 @@ export default function Orders() {
   const shown = useMemo(() => sortOrders(matched.filter((o) => matchesPill(o, pill, viewer, at)), sort), [matched, pill, viewer, at, sort])
   const pillCounts = useMemo(() => new Map<string, number>(pills.map((p) => [p.key, matched.filter((o) => matchesPill(o, p.key, viewer, at)).length])), [pills, matched, viewer, at])
   const board = view.view === 'board'
-  useEffect(() => rememberOrderList(shown.map((o) => o.id)), [shown])
 
   const saved = savedViews(me.id)
   const here = savedSearch(view)
@@ -251,6 +250,7 @@ export default function Orders() {
           mobile="cards"
           noun="orders"
           countNoun={COUNT_NOUN[pill] ?? 'orders'}
+          onOrder={(ids) => rememberOrderList(ids, `${me.id}|${tenant.id}`)}
           total={inPill.length}
           onClear={filtersSet(filters) > 0 || query.trim() ? clearFilters : undefined}
           features={{ select: true }}

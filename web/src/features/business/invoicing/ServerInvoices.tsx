@@ -123,8 +123,8 @@ export function ServerInvoiceList({ invoices, loading, matrix, grid, setGrid, on
           ]}
           footer={(ids) => {
             const chosen = new Set(ids)
-            const sel = rows.filter((r) => chosen.has(r.id))
-            return ['Total', null, null, null, null, usd(sumMoney(sel.map((r) => r.total))), usd(sumMoney(sel.map((r) => r.outstanding))), null, null]
+            const sel = rows.filter((r) => chosen.has(r.id) && r.status !== 'draft' && r.status !== 'void')
+            return ['Total issued', null, null, null, null, usd(sumMoney(sel.map((r) => r.total))), usd(sumMoney(sel.map((r) => r.outstanding))), null, null]
           }}
           rows={rows.map((i) => {
             const [label, kind] = STATUS_LABEL[i.status]

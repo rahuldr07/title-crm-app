@@ -18,6 +18,15 @@ export const SHORT_LIST = 25
 export const footMode = (x: { loading: boolean; selected: number; matched: number; base: number; filtered: boolean }): FootMode =>
   x.selected > 0 ? 'selected' : x.loading ? 'loading' : x.matched === 0 ? 'none' : x.filtered ? 'filtered' : x.base > SHORT_LIST ? 'count' : 'none'
 
+export interface Grown {
+  key: string
+  n: number
+}
+
+export const chunksOf = (s: Grown, key: string): number => (s.key === key ? s.n : 1)
+
+export const grownBy = (key: string, chunks: number): Grown => ({ key, n: chunks + 1 })
+
 export const typedPage = (text: string, count: number): number | undefined => {
   const n = Number.parseInt(text, 10)
   return Number.isFinite(n) ? Math.max(0, Math.min(count - 1, n - 1)) : undefined

@@ -71,6 +71,7 @@ export interface DataTableProps {
   groupBy?: (row: DataRow) => string
   bar?: (view: ReactNode) => ReactNode
   kind?: 'queue'
+  onOrder?: (ids: string[]) => void
 }
 
 export const stock = tableFeatures({

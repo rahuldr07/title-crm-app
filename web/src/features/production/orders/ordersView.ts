@@ -48,13 +48,15 @@ export const rememberOrdersView = ({ peek: _open, ...view }: OrdersView): void =
 
 export const lastOrdersView = (): OrdersView => last
 
-let listed: readonly string[] = []
+const LIST_KEEP_MS = 600_000
+let listed: { ids: readonly string[]; owner: string; at: number } | undefined
 
-export const rememberOrderList = (ids: readonly string[]): void => {
-  listed = ids
+export const rememberOrderList = (ids: readonly string[], owner: string): void => {
+  listed = { ids, owner, at: performance.now() }
 }
 
-export const orderNeighbours = (id: string): { prev: string | undefined; next: string | undefined; at: number; of: number } => {
-  const at = listed.indexOf(id)
-  return at < 0 ? { prev: undefined, next: undefined, at: -1, of: 0 } : { prev: listed[at - 1], next: listed[at + 1], at, of: listed.length }
+export const orderNeighbours = (id: string, owner: string): { prev: string | undefined; next: string | undefined; at: number; of: number } => {
+  const from = listed && listed.owner === owner && performance.now() - listed.at <= LIST_KEEP_MS ? listed.ids : []
+  const at = from.indexOf(id)
+  return at < 0 ? { prev: undefined, next: undefined, at: -1, of: 0 } : { prev: from[at - 1], next: from[at + 1], at, of: from.length }
 }

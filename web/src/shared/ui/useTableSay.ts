@@ -1,16 +1,55 @@
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
-export function useTableSay(x: { say: (text: string) => void; page: number; pages: number; size: number; matched: number; shown: number; picked: number; cards: boolean; noun: string }) {
-  const { say, page, pages, size, matched, shown, picked, cards, noun } = x
+const HOLD_MS = 1200
+const MARK = String.fromCharCode(0x200b)
+
+export function useSayQueue() {
+  const [said, setSaid] = useState('')
+  const queue = useRef<string[]>([])
+  const busy = useRef(false)
+  const turn = useRef(0)
+  const quiet = useRef(false)
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const pump = useRef<() => void>(() => undefined)
+  useEffect(() => {
+    pump.current = () => {
+      const head = queue.current.shift()
+      busy.current = head !== undefined
+      if (head === undefined) return
+      turn.current += 1
+      setSaid(turn.current % 2 ? head : `${head}${MARK}`)
+      timer.current = setTimeout(() => pump.current(), HOLD_MS)
+    }
+    return () => clearTimeout(timer.current)
+  }, [])
+  const say = useCallback((text: string) => {
+    queue.current.push(text)
+    if (!busy.current) pump.current()
+  }, [])
+  const hush = useCallback(() => {
+    quiet.current = true
+  }, [])
+  const hushed = useCallback(() => {
+    const was = quiet.current
+    quiet.current = false
+    return was
+  }, [])
+  return { said, say, hush, hushed }
+}
+
+export function useTableSay(x: { say: (text: string) => void; hushed: () => boolean; page: number; pages: number; size: number; matched: number; shown: number; picked: number; grow: boolean; noun: string }) {
+  const { say, hushed, page, pages, size, matched, shown, picked, grow, noun } = x
   const prev = useRef({ page, shown, picked })
   useEffect(() => {
     const was = prev.current
     prev.current = { page, shown, picked }
-    if (was.page !== page && !cards) {
+    if (hushed()) return
+    if (!grow && was.page !== page) {
       const a = page * size + 1
       const z = Math.min(matched, (page + 1) * size)
       say(`Page ${page + 1} of ${pages}, ${a === z ? `row ${a}` : `rows ${a} to ${z}`}`)
-    } else if (cards && was.shown < shown) say(`Showing ${shown} of ${matched} ${noun}`)
-    else if (was.picked !== picked) say(picked ? `${picked} selected` : 'Selection cleared')
-  }, [say, page, pages, size, matched, shown, picked, cards, noun])
+    }
+    if (grow && shown > was.shown) say(`Loaded ${shown - was.shown} more · ${shown} of ${matched} ${noun}`)
+    if (was.picked !== picked) say(picked ? `${picked} selected` : 'Selection cleared')
+  }, [say, hushed, page, pages, size, matched, shown, picked, grow, noun])
 }

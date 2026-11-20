@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cellText, footMode, tableKey, typedPage, clampPage, clampWidth, featuresOf, fitWidth, frozenWidths, leadClass, isGridKey, keepSelected, rangeIds, toTsv, cardLayout } from '@/shared/lib/tableGrid'
+import { cellText, chunksOf, footMode, grownBy, tableKey, typedPage, clampPage, clampWidth, featuresOf, fitWidth, frozenWidths, leadClass, isGridKey, keepSelected, rangeIds, toTsv, cardLayout } from '@/shared/lib/tableGrid'
 import { dropView, readPrefs, savedViews, saveView } from '@/shared/ui/tablePrefs'
 
 describe('footer mode', () => {
@@ -11,6 +11,14 @@ describe('footer mode', () => {
   it('still counts a short list that is filtered', () => expect(footMode({ ...base, matched: 3, base: 8, filtered: true })).toBe('filtered'))
   it('has none with no results', () => expect(footMode({ ...base, matched: 0, filtered: true })).toBe('none'))
   it('is a skeleton while loading', () => expect(footMode({ ...base, loading: true })).toBe('loading'))
+})
+
+describe('show more', () => {
+  it('adds a chunk under the key the table reads', () => {
+    expect(chunksOf(grownBy('a', 1), 'a')).toBe(2)
+    expect(chunksOf(grownBy('a', 2), 'a')).toBe(3)
+  })
+  it('starts again at one chunk when the key changes', () => expect(chunksOf(grownBy('a', 3), 'b')).toBe(1))
 })
 
 describe('typed page', () => {

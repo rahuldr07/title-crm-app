@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent, type RefObject } from 'react'
+import { useEffect, useRef, type KeyboardEvent, type RefObject } from 'react'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { singleKeysOn } from '@/shared/lib/shortcuts'
 import { tableKey } from '@/shared/lib/tableGrid'
@@ -13,11 +13,20 @@ export function useTableKeys(x: {
   keys: (e: KeyboardEvent<HTMLDivElement>) => void
   tick: (id: string, range: boolean) => void
   focused: () => string | undefined
-  turn: (way: 1 | -1) => void
+  turn: ((way: 1 | -1) => void) | undefined
+  more: (() => void) | undefined
+  shown: number
   clear: () => void
 }) {
   const { me } = useSession()
   const stack = useRef<HTMLDivElement>(null)
+  const pending = useRef<string | null>(null)
+  useEffect(() => {
+    const id = pending.current
+    pending.current = null
+    const row = id ? x.box.current?.querySelector(`tr[data-row-id="${CSS.escape(id)}"]`) : null
+    ;(row?.nextElementSibling as HTMLElement | null)?.focus()
+  }, [x.shown, x.box])
   const onBox = (e: KeyboardEvent<HTMLDivElement>) => {
     if (!x.box.current?.contains(e.target as Node)) return
     const typing = (e.target as Element).closest(TYPING)
@@ -28,6 +37,10 @@ export function useTableKeys(x: {
       const down = e.key === 'ArrowDown'
       let next = down ? row.nextElementSibling : row.previousElementSibling
       while (next && !next.matches('tr[data-row-id]')) next = down ? next.nextElementSibling : next.previousElementSibling
+      if (!next && down && x.more) {
+        pending.current = row.getAttribute('data-row-id')
+        x.more()
+      }
       ;(next as HTMLElement | null)?.focus()
       e.preventDefault()
       return
@@ -36,7 +49,7 @@ export function useTableKeys(x: {
       const id = (e.target as Element).closest('[data-row-id]')?.getAttribute('data-row-id') ?? x.focused()
       if (!id) return
       x.tick(id, false)
-    } else if (way === 'prev' || way === 'next') x.turn(way === 'next' ? 1 : -1)
+    } else if ((way === 'prev' || way === 'next') && x.turn) x.turn(way === 'next' ? 1 : -1)
     else return x.keys(e)
     e.preventDefault()
   }

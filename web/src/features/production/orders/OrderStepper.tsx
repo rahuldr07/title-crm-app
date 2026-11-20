@@ -1,27 +1,30 @@
 import { useGo } from '@/shared/hooks/useGo'
+import { useSession } from '@/domain/auth/SessionProvider'
 import { IconButton } from '@/shared/ui/Button'
 import { orderNeighbours } from './ordersView'
 
-const FIRST = 'This is the first order in the list.'
-const LAST = 'This is the last order in the list.'
-
 export function OrderStepper({ orderId }: { orderId: string }) {
   const go = useGo()
-  const { prev, next, at, of } = orderNeighbours(orderId)
+  const { me, tenant } = useSession()
+  const { prev, next, at, of } = orderNeighbours(orderId, `${me.id}|${tenant.id}`)
   if (at < 0 || of < 2) return null
-  const open = (id: string | undefined) => id && go({ to: '/orders/$orderId', params: { orderId: id } })
+  const step = (id: string | undefined, label: string, glyph: string, end: string) => (
+    <IconButton
+      variant="ghost"
+      label={id ? label : `${label}. ${end}`}
+      aria-disabled={id ? undefined : true}
+      onClick={() => id && go({ to: '/orders/$orderId', params: { orderId: id }, replace: true })}
+    >
+      {glyph}
+    </IconButton>
+  )
   return (
-    <span className="inline-flex items-center gap-1 max-[639px]:[&_.tf-btn]:min-w-11 [&_.tf-why]:sr-only" role="group" aria-label={`Order ${at + 1} of ${of} in your list`}>
-      <span title={prev ? undefined : FIRST}>
-        <IconButton variant="ghost" label="Previous order in this list" disabled={!prev} why={FIRST} onClick={() => open(prev)}>
-          ‹
-        </IconButton>
+    <span className="inline-flex items-center gap-1 max-[639px]:[&_.tf-btn]:min-w-11" role="group" aria-label="Orders in your list">
+      {step(prev, 'Previous order in this list', '‹', 'This is the first order in the list.')}
+      <span className="text-13 tabular-nums text-foreground">
+        {at + 1} of {of}
       </span>
-      <span title={next ? undefined : LAST}>
-        <IconButton variant="ghost" label="Next order in this list" disabled={!next} why={LAST} onClick={() => open(next)}>
-          ›
-        </IconButton>
-      </span>
+      {step(next, 'Next order in this list', '›', 'This is the last order in the list.')}
     </span>
   )
 }

@@ -117,11 +117,12 @@ describe('the orders register', () => {
   })
 
   it('steps to the next and previous order in the list that was open', () => {
-    rememberOrderList(['a', 'b', 'c'])
-    expect(orderNeighbours('b')).toEqual({ prev: 'a', next: 'c', at: 1, of: 3 })
-    expect(orderNeighbours('a').prev).toBeUndefined()
-    expect(orderNeighbours('c').next).toBeUndefined()
-    expect(orderNeighbours('z').at).toBe(-1)
+    rememberOrderList(['a', 'b', 'c'], 'me|co')
+    expect(orderNeighbours('b', 'me|co')).toEqual({ prev: 'a', next: 'c', at: 1, of: 3 })
+    expect(orderNeighbours('a', 'me|co').prev).toBeUndefined()
+    expect(orderNeighbours('c', 'me|co').next).toBeUndefined()
+    expect(orderNeighbours('z', 'me|co').at).toBe(-1)
+    expect(orderNeighbours('b', 'someone|co').at).toBe(-1)
   })
 
   it('takes the page only as a positive whole number', () => {
