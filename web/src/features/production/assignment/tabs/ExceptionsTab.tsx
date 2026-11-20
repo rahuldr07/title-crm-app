@@ -214,12 +214,12 @@ export function ExceptionsTab({ board }: { board: AssignmentBoard }) {
                     : { v: 'None' },
                   {
                     raw: (
-                      <div className="grid min-w-64 max-w-104 gap-2">
+                      <div className="grid min-w-0 max-w-104 gap-2">
                         <div className="text-13">
                           <b className="font-semibold">{stageName(e.stage)}</b> · {why}
                         </div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <div className="w-72 max-w-full">
+                        <div className="flex min-w-0 flex-wrap items-center gap-2">
+                          <div className="w-72 min-w-0 max-w-full">
                             <PersonPicker
                               label={`Give ${u.id} ${stageName(e.stage)} to`}
                               stage={e.stage}
