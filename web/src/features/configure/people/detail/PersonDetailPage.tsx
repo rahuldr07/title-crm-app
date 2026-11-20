@@ -42,7 +42,7 @@ export default function PersonDetailRoute() {
 
 function PersonDetail({ personId }: { personId: string }) {
   const navigate = useGo()
-  const { me, can } = useSession()
+  const { me, can, account } = useSession()
   const { openModal } = useUi()
   const budgetHelp = useBudgetHelp()
   const { editStaff } = useStaffEditor()
@@ -168,6 +168,7 @@ function PersonDetail({ personId }: { personId: string }) {
               withheld={withheld}
               loading={loading}
               rangeLabel={range.label}
+              covered={!account}
               onStages={openStages}
               onBudgetHelp={budgetHelp}
               onOpenOrder={(orderId) => navigate({ to: '/orders/$orderId', params: { orderId } })}

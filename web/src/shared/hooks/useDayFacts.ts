@@ -10,6 +10,7 @@ import { clockNow, mins, shiftOf } from '@/domain/attendance/workingDay'
 import { useLeave, useLeaveTypes } from '@/domain/leave/leaveStore'
 import { useLeaveDays } from '@/domain/leave/useLeaveServer'
 import { useSlaBook } from '@/domain/sla/slaBook'
+import { refusalOf } from '@/shared/lib/errors'
 import type { DayFact } from '@/domain/stats/personStats'
 import { chunks, within } from '@/domain/stats/profile'
 import { seedDayFacts } from '@/domain/stats/statsSeed'
@@ -76,7 +77,8 @@ export function useServerDayFacts(staffId: string | null, first: string, last: s
   return {
     facts,
     pending: on && (days.isPending || leave.isPending),
-    failed: days.isError,
+    failed: days.isError && !refusalOf(days.error),
+    refused: refusalOf(days.error),
     grace: book.settings?.late_grace_minutes ?? 0,
   }
 }

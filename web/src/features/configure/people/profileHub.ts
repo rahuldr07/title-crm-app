@@ -26,20 +26,21 @@ export interface Insights {
   recent: RecentRow[] | null
   pending: boolean
   failed: string | null
+  refused?: string | null
 }
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
-export const finishedTile = (now: number, before: number, label: string): Tile => ({
+export const finishedTile = (now: number, before: number, label: string, today = 0): Tile => ({
   title: 'Stages finished',
   value: String(now),
-  detail: versus(now, before, label),
+  detail: today ? `${versus(now - today, before, label)}, not counting today’s ${today}` : versus(now, before, label),
 })
 
 export const qualityTile = (avg: number | null, n: number, team: number | null): Tile => ({
   title: 'Quality score',
   value: avg === null ? '—' : `${averageText(avg)} / 5`,
-  detail: team === null ? (n ? `from ${plural(n, 'check')}` : 'nothing checked yet') : `Team average ${averageText(team)}`,
+  detail: !n ? `Nothing checked yet${team === null ? '' : ` · team ${averageText(team)}`}` : team === null ? `from ${plural(n, 'check')}` : `Team average ${averageText(team)}`,
 })
 
 export const onTimeTile = (pct: number, team: number): Tile => ({

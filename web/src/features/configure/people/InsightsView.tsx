@@ -70,6 +70,7 @@ export function InsightsView({ title, period, onPeriod, data, side, aside }: { t
           Reload to try again.
         </Banner>
       ) : null}
+      {data.refused ? <Note margin={0}>{data.refused}</Note> : null}
       {tiles.length ? (
         <Kpis label={title}>
           {tiles.map((t) => (

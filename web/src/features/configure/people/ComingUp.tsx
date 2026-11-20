@@ -68,7 +68,8 @@ function ServerComingUp() {
   const waiting =
     leave.requests.filter((r) => r.staff_member_id === me && r.status === 'waiting').length +
     attendance.corrections.filter((c) => c.staff_member_id === me && c.decision === null).length +
-    attendance.overtime.filter((o) => o.staff_member_id === me && o.decision === null).length
+    attendance.overtime.filter((o) => o.staff_member_id === me && o.decision === null).length +
+    attendance.swaps.filter((w) => w.requester_staff_member_id === me && w.decision === null).length
   const slip = pay.mine[0]
   if (!leave.server && !pay.server) return null
   return (

@@ -49,7 +49,7 @@ export function ServerInsights({
   const people = stats.data?.people ?? []
   const figure = combine(people.filter((p) => p.id === accountId))
   const entries = (trend.data?.entries ?? []).filter((e) => e.ratedId === accountId).sort((a, b) => +b.at - +a.at)
-  const showTime = time && !!staffId && !days.failed
+  const showTime = time && !!staffId && !days.failed && !days.refused
 
   const tiles: Tile[] = [
     ...(scores ? [qualityTile(figure.score, figure.count, scope === 'team' && people.length ? combine(people).score : null)] : []),
@@ -82,6 +82,7 @@ export function ServerInsights({
               defect: e.defect,
             }))
           : null,
+        refused: time && staffId ? days.refused : null,
         pending: days.pending || (scores && (stats.isPending || trend.isPending)),
         failed: time && staffId && days.failed ? 'Attendance could not be read from the server' : scores && (stats.isError || trend.isError) ? 'The ratings could not be read from the server' : null,
       }}

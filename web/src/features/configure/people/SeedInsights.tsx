@@ -46,7 +46,7 @@ export function SeedInsights({ person, title, self, work, time, side, aside }: {
   const finished = done.map((x) => iso(x.at))
 
   const tiles: Tile[] = [
-    ...(work ? [finishedTile(finished.length, earlier(doneFrom(before?.items ?? [])).length, w.beforeLabel)] : []),
+    ...(work ? [finishedTile(finished.length, earlier(doneFrom(before?.items ?? [])).length, w.beforeLabel, within(runDay, w) ? todayDone.length : 0)] : []),
     ...(scores ? [qualityTile(qcAverage(mine), mine.length, qcAverage(inWindow))] : []),
     ...(work && now ? [onTimeTile(now.onBudget, now.expected)] : []),
     ...(time ? timeTiles(facts, today, grace) : []),

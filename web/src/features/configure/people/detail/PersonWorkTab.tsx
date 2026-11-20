@@ -21,6 +21,7 @@ export function PersonWorkTab({
   withheld,
   loading,
   rangeLabel,
+  covered,
   onStages,
   onBudgetHelp,
   onOpenOrder,
@@ -31,6 +32,7 @@ export function PersonWorkTab({
   withheld: string | null
   loading: boolean
   rangeLabel: string
+  covered: boolean
   onStages: () => void
   onBudgetHelp: () => void
   onOpenOrder: (orderId: string) => void
@@ -75,15 +77,19 @@ export function PersonWorkTab({
       <Kpis style={{ marginTop: 16 }}>
         <Kpi title="Finished today" value={`${work.done} of ${work.cap}`} detail={`${work.given} given today`} hint="Their day, stage by stage" onClick={onStages} />
         <Kpi title="Still to do" value={work.onDesk + work.carried} detail={work.carried ? `${work.carried} carried in from earlier days` : 'nothing carried in'} />
-        <Kpi title="Finished in the period" value={value(t ? t.c : '—')} detail={rangeLabel} />
-        <Kpi
-          title="Inside the stage time"
-          value={value(t ? `${t.onBudget}%` : '—')}
-          tone={t && t.vsPeers < -5 ? 'warn' : undefined}
-          detail={t ? `${t.over} of ${t.c} ran over · peers ${t.expected}%` : 'no history in range'}
-          hint="What this is measured against"
-          onClick={onBudgetHelp}
-        />
+        {covered ? null : (
+          <>
+            <Kpi title="Finished in the period" value={value(t ? t.c : '—')} detail={rangeLabel} />
+            <Kpi
+              title="Inside the stage time"
+              value={value(t ? `${t.onBudget}%` : '—')}
+              tone={t && t.vsPeers < -5 ? 'warn' : undefined}
+              detail={t ? `${t.over} of ${t.c} ran over · peers ${t.expected}%` : 'no history in range'}
+              hint="What this is measured against"
+              onClick={onBudgetHelp}
+            />
+          </>
+        )}
       </Kpis>
 
       <SectionHead action={<span className="text-13">Due times in ET</span>}>In the queue</SectionHead>
