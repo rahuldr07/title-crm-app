@@ -133,7 +133,8 @@
 .tf-fields:not([data-look="classic"], [data-look="classic"] *) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14.5rem), 1fr)); gap: var(--gap) var(--space-4); }
 :is(.tf-field, .tf-fields) + :is(.tf-field, .tf-fields):not([data-look="classic"], [data-look="classic"] *) { margin-top: var(--space-5); }
 :is(.tf-fields, .tf-dialog__body, .tf-lock__card) > :is(.tf-field, .tf-fields):not([data-look="classic"], [data-look="classic"] *) { margin-top: 0; }
-.tf-ro:not([data-look="classic"], [data-look="classic"] *) { display: flex; align-items: center; min-height: var(--ctl-h); padding: var(--space-2) var(--space-3-5); border: var(--bw) dashed var(--control); border-radius: var(--radius-ctl); background: var(--surface2); overflow-wrap: anywhere; }
+.tf-ro:not([data-look="classic"], [data-look="classic"] *) { display: flex; align-items: center; gap: var(--space-2); min-height: var(--ctl-h); overflow-wrap: anywhere; }
+.tf-ro > svg:not([data-look="classic"], [data-look="classic"] *) { flex: none; width: var(--icon-sm); height: var(--icon-sm); color: var(--ink2); }
 .tf-form-actions:not([data-look="classic"], [data-look="classic"] *) { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-3); margin-top: var(--space-5); }
 .tf-dialog .tf-form-actions:not([data-look="classic"], [data-look="classic"] *) { position: sticky; bottom: 0; z-index: 1; margin: var(--space-2) calc(var(--space-6) * -1) 0; padding: var(--space-4) var(--space-6); border-top: 1px solid var(--border); background: var(--card); }
 .tf-savebar:not([data-look="classic"], [data-look="classic"] *) { position: sticky; bottom: 0; z-index: var(--z-sticky); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-5); padding: var(--space-3) var(--space-4); border-top: 1px solid var(--border); background: var(--card); }
@@ -479,7 +480,7 @@ button.tf-avatar:not([data-look="classic"], [data-look="classic"] *) { padding: 
 .tf-refusal > svg:not([data-look="classic"], [data-look="classic"] *) { grid-row: span 3; width: 1.25rem; height: 1.25rem; color: var(--danger-text); }
 .tf-refusal__title:not([data-look="classic"], [data-look="classic"] *) { font-weight: var(--weight-semibold); }
 .tf-refusal__actions:not([data-look="classic"], [data-look="classic"] *) { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-1-5); }
-.tf-assume:not([data-look="classic"], [data-look="classic"] *) { padding: var(--space-4); border: 1px dashed var(--control); border-radius: var(--radius-ctl); background: var(--surface2); font-size: var(--text-sm); }
+.tf-assume:not([data-look="classic"], [data-look="classic"] *) { padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-ctl); background: var(--surface2); font-size: var(--text-sm); }
 .tf-assume > b:first-child:not([data-look="classic"], [data-look="classic"] *) { display: block; margin-bottom: var(--space-1); }
 .tf-status:not([data-look="classic"], [data-look="classic"] *) { display: inline-flex; align-items: center; vertical-align: middle; gap: var(--space-1-5); min-height: 1.625rem; padding: var(--space-0-5) var(--space-2-5); border: 1px solid transparent; border-radius: var(--radius-full); background: var(--ps, transparent); color: var(--pt, var(--foreground)); font: var(--weight-semibold) var(--text-13)/1.3 var(--font-sans); white-space: nowrap; }
 .tf-status:not([data-hue]):not([data-look="classic"], [data-look="classic"] *) { border-color: var(--control); }

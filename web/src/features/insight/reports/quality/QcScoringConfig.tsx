@@ -50,9 +50,6 @@ export function QcScoringConfig({ rules, onRule }: { rules: QcRule[]; onRule: (r
             Somebody who has left still appears against the work they did, since the name is kept on the rating.
           </Note>
         </Card>
-        <Banner tone="warning" title="Worth deciding what a rating is for" margin={0}>
-          Coaching, pay, or a filing requirement — the answer changes whether the person rated should see it, and whether raters will ever give a 3.
-        </Banner>
       </SettingsSection>
     </>
   )

@@ -294,3 +294,7 @@ required per status in Company › Workflow, clock pause in Company › SLA).
     of the staff zone's day (IST), the same day for everyone on staff. Due dates are US (ET)
     deadlines, and the night shift crosses IST midnight, so Due today rolls over before the shift
     ends. Should "today" follow the IST day, or the client's ET day? Today: the IST day.
+90. **What a QC rating is for.** Coaching, pay, or a filing requirement: the answer changes whether
+    the person rated should see it, and whether raters will ever give a 3. Settings › QC scoring
+    showed this as a warning to every admin; it lives here now. Today: unanswered, and no
+    screen depends on the answer.
