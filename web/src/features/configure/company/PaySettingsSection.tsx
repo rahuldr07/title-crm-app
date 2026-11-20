@@ -2,7 +2,7 @@ import { Assumption, Banner } from '@/shared/ui/Banner'
 import { Card } from '@/shared/ui/Card'
 import { DetailRow } from '@/shared/ui/DetailList'
 import { LATEST_PAY_MONTH } from '@/domain/payroll/payruns'
-import { payTotals } from '@/domain/payroll/payroll'
+import { PAY_WORDS, payParts, payTotals } from '@/domain/payroll/payroll'
 import { fyOf } from '@/domain/payroll/fiscalYear'
 import { inr } from '@/domain/company/money'
 import { now } from '@/shared/lib/clock'
@@ -65,7 +65,7 @@ function PaySettings() {
   const produced: [string, number][] = [
     ['Gross this month', t.gross],
     ['Taken off people’s pay', t.ded],
-    ['Net payable', t.net],
+    [PAY_WORDS.paid, payParts(t).paid],
     ['Company’s PF', t.erpf],
     ['Company’s ESI', t.esiEr],
     ['Gratuity set aside', gratuity],

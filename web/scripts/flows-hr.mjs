@@ -206,7 +206,7 @@ const payroll = async () => {
   await expect('July is published', says(page, /Jul 2026 · Published/))
   await switchTo(page, 'devendra.n@keystoneabstract.com')
   await go(page, '/payslips/dn?m=Jul 2026')
-  await expect('his July payslip pays the claim back', says(page, /Courier to client\s*₹420/))
+  await expect('his July payslip pays the claim back', says(page, /Courier to client\s*\+?₹420/))
   await go(page, '/payslips/us?m=Jul 2026')
   await expect('a colleague’s payslip stays closed to him', says(page, /Not yours to open/))
   await page.context().close()

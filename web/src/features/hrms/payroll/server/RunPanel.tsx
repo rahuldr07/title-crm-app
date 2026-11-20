@@ -1,3 +1,4 @@
+import { PAY_WORDS } from '@/domain/payroll/payroll'
 import { Fault } from '@/shared/ui/Fault'
 import { useRefusal } from '@/shared/hooks/useRefusal'
 import { useGo } from '@/shared/hooks/useGo'
@@ -89,7 +90,7 @@ export function RunPanel({ month, run, d, failed, stage, reviewed, register }: {
               ['On the payroll', t.people, d.checks.some((c) => c.blocks_bank_file) ? `${d.checks.filter((c) => c.blocks_bank_file).length} would bounce at the bank` : 'all payable'],
               ['Gross earnings', rupees(t.gross), 'before deductions'],
               ['Deductions', rupees(t.deductions), `PF ${rupees(t.pf_employee)} · TDS ${rupees(t.tds)}`],
-              ['Net to pay', rupees(t.net), Number(t.reimbursed) ? `plus ${rupees(t.reimbursed)} reimbursed` : `to ${t.people} bank accounts`],
+              [PAY_WORDS.paid, rupees(t.net), Number(t.reimbursed) ? `incl. ${rupees(t.reimbursed)} claims` : `to ${t.people} bank accounts`],
             ]}
           />
           <RulesLine />

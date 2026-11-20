@@ -1,3 +1,4 @@
+import { PAY_WORDS } from '@/domain/payroll/payroll'
 import type { ToastInput } from '@/shared/ui/toasts'
 import { Fault } from '@/shared/ui/Fault'
 import { useRefusal } from '@/shared/hooks/useRefusal'
@@ -81,7 +82,7 @@ export function ServerPayroll() {
       } The server refuses your approval if you have arrears or a reimbursement on this run; someone else has to approve it.`,
       facts: [
         ['People', String(d.totals.people)],
-        ['Net', rupees(d.totals.net)],
+        [PAY_WORDS.paid, rupees(d.totals.net)],
       ],
       confirm: `Approve ${name} payroll`,
       cancel: 'Not yet',

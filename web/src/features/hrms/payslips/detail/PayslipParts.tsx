@@ -8,13 +8,14 @@ import { Note } from '@/shared/ui/Layout'
 import { List, ListItem } from '@/shared/ui/List'
 import { PageHead } from '@/shared/ui/PageHead'
 import { Paper, PaperHead } from '@/shared/ui/Paper'
+import { PAY_WORDS } from '@/domain/payroll/payroll'
 
 type Line = [label: string, amount: string]
 
 export interface SlipView {
   company: string
   state: string
-  net: string
+  afterDed: string
   netWords: string
   facts: [string, string][]
   earnings: Line[]
@@ -23,7 +24,7 @@ export interface SlipView {
   deductions: Line[]
   totalDed: string
   reimbursed: Line[]
-  paidTo: string
+  paidTo: string | null
   paidTotal: string
   employer: Line[]
   ytdLabel: string
@@ -63,8 +64,8 @@ export function PayslipSheet({ v, mark }: { v: SlipView; mark: 'DRAFT' | undefin
         <PaperHead
           aside={
             <>
-              <span className="text-13">Net pay</span>
-              <p className="font-mono text-title tabular-nums">{v.net}</p>
+              <span className="text-13">{PAY_WORDS.paid}</span>
+              <p className="font-mono text-title tabular-nums">{v.paidTotal}</p>
             </>
           }
         >
@@ -89,12 +90,15 @@ export function PayslipSheet({ v, mark }: { v: SlipView; mark: 'DRAFT' | undefin
           {v.lopNote ? <Note top={8}>{v.lopNote}</Note> : null}
         </div>
         <Card outline padded>
-          <DetailRow label={<b>Net pay</b>} value={<Amount strong>{v.net}</Amount>} />
+          <DetailRow label={PAY_WORDS.afterDed} value={<Amount>{v.afterDed}</Amount>} />
           {v.reimbursed.map(([label, amt], i) => (
-            <DetailRow key={`${label}-${i}`} label={`Reimbursed on top of salary: ${label}`} value={<Amount>{amt}</Amount>} />
+            <DetailRow key={`${label}-${i}`} label={`${PAY_WORDS.claims}: ${label}`} value={<Amount>{`+${amt}`}</Amount>} />
           ))}
-          <DetailRow label={<b>{v.paidTo}</b>} value={<Amount strong>{v.paidTotal}</Amount>} last />
-          <Note margin={0}>{v.netWords}</Note>
+          <DetailRow label={<b>{PAY_WORDS.paid}</b>} value={<Amount strong>{v.paidTotal}</Amount>} last />
+          <Note margin={0}>
+            {v.netWords}
+            {v.paidTo ? ` · ${v.paidTo}` : ''}
+          </Note>
         </Card>
         <div className="@container">
           <div className="grid gap-(--stack) @xl:grid-cols-2">
@@ -121,14 +125,14 @@ export function PayslipSheet({ v, mark }: { v: SlipView; mark: 'DRAFT' | undefin
   )
 }
 
-export function PayslipHead({ own, name, month, run, draft, onCsv, children }: { own: boolean; name: string; month: string; run: string; draft: boolean; onCsv: () => void; children?: ReactNode }) {
+export function PayslipHead({ own, name, month, run, note, bank, onCsv }: { own: boolean; name: string; month: string; run: string; note: string | null; bank?: { problem: string; fix?: (() => void) | undefined } | undefined; onCsv: () => void }) {
   const go = useGo()
   return (
     <>
       <PageHead
         parent={own ? { to: '/me/pay', label: 'My pay' } : { to: '/payroll', search: { m: run }, label: 'Payroll' }}
-        title={draft ? 'Payslip (draft)' : 'Payslip'}
-        sub={`${name} · ${month}`}
+        title={`${name} · ${month}`}
+        sub="Payslip"
         actions={
           <>
             <Btn variant="outline" onClick={onCsv}>
@@ -138,19 +142,33 @@ export function PayslipHead({ own, name, month, run, draft, onCsv, children }: {
           </>
         }
       />
-      {children ? (
+      {note ? (
         <Banner
           className="print:hidden"
           tone="warning"
-          title="Draft, not final"
+          title={note}
           action={
-            <Btn size="sm" variant="outline" onClick={() => go({ to: '/payroll', search: { m: run } })}>
-              Back to the run
-            </Btn>
+            own ? undefined : (
+              <Btn size="sm" variant="outline" onClick={() => go({ to: '/payroll', search: { m: run } })}>
+                Back to the run
+              </Btn>
+            )
           }
-        >
-          {children}
-        </Banner>
+        />
+      ) : null}
+      {bank ? (
+        <Banner
+          className="print:hidden"
+          tone="danger"
+          title={`Not in the bank file: ${bank.problem.toLowerCase()}`}
+          action={
+            bank.fix ? (
+              <Btn size="sm" variant="outline" onClick={bank.fix}>
+                Fix on {name.split(' ')[0]}’s page
+              </Btn>
+            ) : undefined
+          }
+        />
       ) : null}
     </>
   )

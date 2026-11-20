@@ -18,7 +18,7 @@ export function ThisMonthTab({ month, totals }: { month: string; totals: PayTota
   const runs = useRuns()
   const [only, setOnly] = useState<'all' | 'lop'>('all')
   const [query, setQuery] = useState('')
-  const note = payslipNote(seedSlipRun(runIn(runs, month).state), 'the people on it')
+  const note = payslipNote(seedSlipRun(runIn(runs, month).state), 'nobody on the run', month)
 
   const openPayslip = (personId: string) =>
     navigate({ to: '/payslips/$personId', params: { personId }, search: { m: month } })

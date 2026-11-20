@@ -116,9 +116,9 @@ function PayForm({ settings, base }: { settings: WireSettings; base: WireStructu
               <Note margin={0}>The server could not work the preview out. {preview.error instanceof Error ? preview.error.message : ''}</Note>
             ) : p ? (
               <>
-                <DetailRow label="Net payable now" value={<b className="font-mono tabular-nums">{rupees(p.before.net)}</b>} />
-                <DetailRow label="Net payable with these settings" value={<b className="font-mono tabular-nums">{rupees(p.after.net)}</b>} />
-                <DetailRow label="Change in net pay" value={<b className="font-mono tabular-nums">{changeText(p.net_change)}</b>} />
+                <DetailRow label="Paid to account now" value={<b className="font-mono tabular-nums">{rupees(p.before.net)}</b>} />
+                <DetailRow label="Paid to account with these settings" value={<b className="font-mono tabular-nums">{rupees(p.after.net)}</b>} />
+                <DetailRow label="Change in what is paid" value={<b className="font-mono tabular-nums">{changeText(p.net_change)}</b>} />
                 <DetailRow label="Change in cost to the company" value={<b className="font-mono tabular-nums">{changeText(p.cost_change)}</b>} />
                 <Note top={12}>Across {p.people.length} {p.people.length === 1 ? 'person' : 'people'}.</Note>
               </>

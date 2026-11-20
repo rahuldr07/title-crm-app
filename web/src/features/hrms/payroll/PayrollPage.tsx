@@ -12,7 +12,7 @@ import { useUi } from '@/shared/ui/UiProvider'
 import { useConfirm } from '@/shared/ui/Confirm'
 import type { RowAction } from '@/shared/ui/RowActions'
 import { PAYMONTHS } from '@/data/hrms'
-import { payTotals } from '@/domain/payroll/payroll'
+import { PAY_WORDS, payParts, payTotals } from '@/domain/payroll/payroll'
 import { inr } from '@/domain/company/money'
 import { registerRows } from '@/domain/payroll/payrollCsv'
 import { bankProblem } from '@/shared/lib/forms'
@@ -88,7 +88,8 @@ function Payroll() {
     toast({ title, rec: month, ...(undo ? { action: { label: 'Undo', on: undo, undo: true } } : {}) })
   }
 
-  const net: [string, string][] = [['Net to pay', inr(totals.net - totals.claims)], ...(totals.claims ? [['Claims', inr(totals.claims)] as [string, string]] : [])]
+  const parts = payParts(totals)
+  const net: [string, string][] = [[PAY_WORDS.paid, inr(parts.paid)], ...(parts.claims ? [[PAY_WORDS.claims, inr(parts.claims)] as [string, string]] : [])]
 
   const lockRun = () =>
     ask({
@@ -118,7 +119,7 @@ function Payroll() {
     ask({
       intent: 'check',
       title: `Approve ${month} payroll?`,
-      body: `${inr(totals.net - totals.claims)} to ${totals.list.length} people${totals.claims ? `, plus ${inr(totals.claims)} in claims` : ''}. After this the month is closed to edits.`,
+      body: `${inr(parts.paid)} to ${totals.list.length} people${parts.claims ? `, including ${inr(parts.claims)} in claims` : ''}. After this the month is closed to edits.`,
       facts: [
         ['People', String(totals.list.length)],
         ...net,

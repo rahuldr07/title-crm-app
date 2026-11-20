@@ -8,7 +8,7 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { PAYMONTHS } from '@/data/hrms'
 import { LATEST_PAY_MONTH, payCfgOf, runIn, runStateOf, useRuns } from '@/domain/payroll/payruns'
 import { useStaff, findPerson } from '@/domain/people/roster'
-import { payslipOf, ytd } from '@/domain/payroll/payroll'
+import { payParts, payslipOf, ytd } from '@/domain/payroll/payroll'
 import { words } from '@/domain/payroll/amountInWords'
 import { fyOfPayMonth } from '@/domain/payroll/fiscalYear'
 import { inr, inr2 } from '@/domain/company/money'
@@ -18,7 +18,7 @@ import { ordinal } from '@/shared/lib/format'
 import { bankProblem } from '@/shared/lib/forms'
 import { Note } from '@/shared/ui/Layout'
 import { PayslipHead, PayslipSheet, type SlipView } from './PayslipParts'
-import { payslipMark, payslipNote, seedSlipRun, slipState } from '@/features/hrms/payslips/payslips'
+import { payslipMark, payslipNote, seedSlipRun } from '@/features/hrms/payslips/payslips'
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { usePayrollBook } from '@/domain/payroll/payrollBook'
 import { ServerPayslipDetail } from '@/features/hrms/payslips/server/ServerPayslipDetail'
@@ -135,28 +135,31 @@ function SeedPayslipDetail() {
   ]
 
   const slip = seedSlipRun(run.state)
-  const note = payslipNote(slip, person.n.split(' ')[0])
+  const note = payslipNote(slip, person.n.split(' ')[0] ?? person.n, month)
+  const parts = payParts(s)
+  const problem = bankProblem(person.bank)
+  const leave = s.a.paidLeave || s.a.lop ? [s.a.paidLeave ? `${s.a.paidLeave} paid` : '', s.a.lop ? `${s.a.lop} unpaid` : ''].filter(Boolean).join(' · ') : 'No leave this month'
   const view: SlipView = {
     company: tenant.name,
-    state: `Payslip for ${month} · ${slipState(slip)}${run.by && slip !== 'draft' ? `, approved by ${run.by}` : ''}`,
-    net: inr2(s.net - s.claims),
-    netWords: `Rupees ${words(s.net)}`,
+    state: `Payslip for ${month}${run.by && slip !== 'draft' ? ` · approved by ${run.by}` : ''}`,
+    afterDed: inr2(parts.afterDed),
+    netWords: `Rupees ${words(parts.paid)}`,
     facts: [
       ['Name', person.n],
       ['Department', person.dep.map(stageName).join(', ') || '—'],
       ['Role', roleName(person.r)],
       ['Days in the month', String(s.a.days)],
       ['Working days', String(s.a.working)],
-      ['Paid leave · unpaid days', `${s.a.paidLeave} · ${s.a.lop}`],
+      ['Leave', leave],
     ],
     earnings: s.earn.map(([l, v]) => [l, inr2(v)]),
     gross: inr2(s.gross),
     lopNote: s.unpaid ? `Basic and both allowances are paid for ${s.a.working - s.unpaid} of ${s.a.working} working days. ${s.unpaid} unpaid day${s.unpaid === 1 ? '' : 's'} at ${inr(s.perDay)} a day comes to ${inr2(s.lopAmt)} less than the full month of ${inr2(s.st.gross)}.` : undefined,
-    deductions: s.ded.map(([l, v]) => [l, inr2(v)]),
+    deductions: s.ded.filter(([, v]) => v).map(([l, v]) => [l, inr2(v)]),
     totalDed: inr2(s.totalDed),
     reimbursed: s.reimb.map(([l, v]) => [l, inr2(v)]),
-    paidTo: bankProblem(person.bank) ? 'No usable bank account on record, so this is not in the bank file' : `Paid to the bank account ending ${person.bank.acct.trim().slice(-4)}${slip === 'published' ? ` on the ${ordinal(cfg.payDay)}` : ''}`,
-    paidTotal: inr2(s.net),
+    paidTo: problem ? null : `to the account ending ${person.bank.acct.trim().slice(-4)}${slip === 'published' ? ` on the ${ordinal(cfg.payDay)}` : ''}`,
+    paidTotal: inr2(parts.paid),
     employer: s.employer.map(([l, v]) => [l, inr2(v)]),
     ytdLabel: `Year to date · ${fyOfPayMonth(month)}`,
     ytd: [
@@ -176,9 +179,15 @@ function SeedPayslipDetail() {
 
   return (
     <>
-      <PayslipHead own={mine} name={person.n} month={month} run={month} draft={slip !== 'published'} onCsv={() => download.payslip(person, month)}>
-        {note}
-      </PayslipHead>
+      <PayslipHead
+        own={mine}
+        name={person.n}
+        month={month}
+        run={month}
+        note={note}
+        bank={problem ? { problem, fix: mine ? undefined : () => navigate({ to: '/people/$personId', params: { personId: person.id } }) } : undefined}
+        onCsv={() => download.payslip(person, month)}
+      />
       <PayslipSheet v={view} mark={payslipMark(slip, mine)} />
     </>
   )

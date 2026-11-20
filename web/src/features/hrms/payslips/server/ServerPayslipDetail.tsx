@@ -8,9 +8,10 @@ import { usePayrollBook } from '@/domain/payroll/payrollBook'
 import { dayFacts, monthName, rupees, warningsText, whyFigures } from '@/domain/payroll/payroll.map'
 import { useMyPayslip, useRunPayslip } from '@/domain/payroll/usePayrollServer'
 import type { WireLine } from '@/domain/payroll/payroll.api'
+import { payParts } from '@/domain/payroll/payroll'
 import { downloadPayslip } from '@/shared/hooks/payslipFile'
 import { PayslipHead, PayslipSheet, type SlipView } from '@/features/hrms/payslips/detail/PayslipParts'
-import { payslipMark, payslipNote, serverSlipRun, slipState } from '@/features/hrms/payslips/payslips'
+import { payslipMark, payslipNote, serverSlipRun } from '@/features/hrms/payslips/payslips'
 
 export function ServerPayslipDetail() {
   const { personId } = useParams({ from: '/payslips/$personId' })
@@ -49,23 +50,24 @@ export function ServerPayslipDetail() {
   }
 
   const slip = own ? 'published' : serverSlipRun(run?.status)
-  const note = payslipNote(slip, p.name.split(' ')[0])
+  const note = payslipNote(slip, p.name.split(' ')[0] ?? p.name, monthName(p.month))
   const lop = Number(p.days['lop'] ?? 0)
-  const lines = (list: readonly WireLine[]): [string, string][] => list.map((l) => [l.label, rupees(l.amount)])
+  const lines = (list: readonly WireLine[]): [string, string][] => list.filter((l) => Number(l.amount) !== 0).map((l) => [l.label, rupees(l.amount)])
+  const parts = payParts({ net: Number(p.net), claims: Number(p.reimbursed) })
   const view: SlipView = {
     company: tenant.name,
-    state: `Payslip for ${monthName(p.month)} · ${slipState(slip)}`,
-    net: rupees((Number(p.net) - Number(p.reimbursed)).toFixed(2)),
+    state: `Payslip for ${monthName(p.month)}`,
+    afterDed: rupees(parts.afterDed.toFixed(2)),
     netWords: p.net_in_words,
-    facts: [['Name', p.name], ['Employee ID', p.employee_code ?? '—'], ['Department', p.departments.join(', ') || '—'], ...dayFacts(p)],
+    facts: [['Name', p.name], ['Employee ID', p.employee_code ?? '—'], ['Department', p.departments.join(', ') || '—'], ...dayFacts(p).filter(([, v]) => Number.parseFloat(v) !== 0)],
     earnings: lines(p.earnings),
     gross: rupees(p.gross),
     lopNote: lop > 0 ? `Reduced for ${lop} unpaid day${lop === 1 ? '' : 's'}.` : undefined,
     deductions: lines(p.deductions),
     totalDed: rupees(p.total_deductions),
     reimbursed: lines(p.reimbursements),
-    paidTo: 'Paid to the bank account on file',
-    paidTotal: rupees(p.net),
+    paidTo: 'to the bank account on file',
+    paidTotal: rupees(parts.paid.toFixed(2)),
     employer: lines(p.employer),
     ytdLabel: `Year to date · ${p.year_to_date.months} month${p.year_to_date.months === 1 ? '' : 's'}`,
     ytd: [
@@ -85,9 +87,7 @@ export function ServerPayslipDetail() {
 
   return (
     <>
-      <PayslipHead own={own} name={p.name} month={monthName(p.month)} run={p.month} draft={slip !== 'published'} onCsv={() => toast({ title: 'Payslip saved', rec: `${p.name}, ${monthName(p.month)}`, text: downloadPayslip(p, tenant.name) })}>
-        {note}
-      </PayslipHead>
+      <PayslipHead own={own} name={p.name} month={monthName(p.month)} run={p.month} note={note} onCsv={() => toast({ title: 'Payslip saved', rec: `${p.name}, ${monthName(p.month)}`, text: downloadPayslip(p, tenant.name) })} />
       {p.warnings.length ? (
         <Banner tone="danger" title="Worth a look">
           {warningsText(p.warnings)}

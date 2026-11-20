@@ -1,3 +1,4 @@
+import { PAY_WORDS } from '@/domain/payroll/payroll'
 import { useGo } from '@/shared/hooks/useGo'
 import { Banner } from '@/shared/ui/Banner'
 import { Avatar } from '@/shared/ui/Avatar'
@@ -8,7 +9,7 @@ import { monthName, num, rupees } from '@/domain/payroll/payroll.map'
 import { usePayrollRegister } from '@/domain/payroll/usePayrollServer'
 import type { WireRun } from '@/domain/payroll/payroll.api'
 
-const AMOUNTS = ['Gross', 'PF', 'PT', 'ESI', 'TDS', 'Other', 'Net pay']
+const AMOUNTS = ['Gross', 'PF', 'PT', 'ESI', 'TDS', 'Other', PAY_WORDS.paid]
 
 const dash = (v: string) => ({ v: num(v) ? rupees(v) : '—', mono: true, tone: num(v) ? undefined : ('gr' as const), sort: num(v) })
 

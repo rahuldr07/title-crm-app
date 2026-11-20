@@ -46,12 +46,7 @@ export function payslipMark(run: SlipRun, own: boolean): 'DRAFT' | undefined {
   return run === 'published' || own ? undefined : 'DRAFT'
 }
 
-export function payslipNote(run: SlipRun, name = 'this person'): string | null {
+export function payslipNote(run: SlipRun, name: string, month: string): string | null {
   if (run === 'published') return null
-  return run === 'approved'
-    ? `The run is approved but not published: nothing is paid, and ${name} cannot see this yet.`
-    : `The run is still being reviewed: figures can change, nothing is paid, and ${name} cannot see this yet.`
+  return run === 'approved' ? `Approved, not published: ${name} can’t see this until the payslips are published` : `Draft: ${name} can’t see this until ${month} is approved`
 }
-
-export const slipState = (run: SlipRun): string =>
-  run === 'published' ? 'approved and published' : run === 'approved' ? 'approved, not published yet' : 'not approved yet'
