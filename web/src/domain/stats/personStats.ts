@@ -3,7 +3,7 @@ import type { Place } from '@/domain/attendance/place'
 import type { StageWork } from '@/domain/quality/quality'
 import type { TimeSummary } from '@/domain/orders/desk'
 import { addDays, dayDate } from '@/shared/lib/ist'
-import { fmtDate, r2 } from '@/shared/lib/format'
+import { fmtDate, iso, r2 } from '@/shared/lib/format'
 
 export type DayKind = 'worked' | 'in' | 'missing' | 'leave' | 'absent' | 'holiday' | 'rest' | 'ahead'
 
@@ -60,8 +60,18 @@ interface Hours {
   overtimePending: number
 }
 
+export interface MonthCounts {
+  present: number
+  working: number
+  home: number
+  leave: number
+  absent: number
+  late: number
+}
+
 export interface MonthStats {
   tiles: Tile[]
+  counts: MonthCounts
   hours: Hours
   weeks: WeekBar[]
   rows: DayRow[]
@@ -174,6 +184,7 @@ export function monthStats(facts: readonly DayFact[], today: string, overtime: O
   }
   return {
     tiles,
+    counts: { present: here, working: days.length, home, leave, absent, late },
     hours: {
       workedMins: gone.reduce((a, f) => a + f.workedMins, 0),
       expectedToDate: gone.filter((f) => f.kind !== 'ahead').reduce((a, f) => a + expectedOf(f), 0),
@@ -198,15 +209,31 @@ export function monthStats(facts: readonly DayFact[], today: string, overtime: O
   }
 }
 
-export function outputFromStageWork(t: StageWork | null): Output | null {
-  if (!t || !t.items.length) return null
+const many = (n: number, one: string, more = `${one}s`) => `${n} ${n === 1 ? one : more}`
+
+export function monthLine(c: MonthCounts): string {
+  return [
+    `${c.present} of ${many(c.working, 'working day')} worked`,
+    ...(c.home ? [`${c.home} from home`] : []),
+    ...(c.leave ? [`${c.leave} on leave`] : []),
+    ...(c.absent ? [`${c.absent} absent`] : []),
+    ...(c.late ? [many(c.late, 'late mark')] : []),
+  ].join(' · ')
+}
+
+export function outputFromStageWork(t: StageWork | null, today: readonly { order: string; stage: string; day: string }[] = []): Output | null {
+  const day = today[0]?.day
+  const items = [...(t?.items ?? []).filter((x) => !day || iso(x.d.d) < day).map((x) => ({ order: x.d.id, stage: x.st })), ...today]
+  if (!items.length) return null
+  const byStage = new Map<string, number>()
+  items.forEach((x) => byStage.set(x.stage, (byStage.get(x.stage) ?? 0) + 1))
   return {
-    orders: new Set(t.items.map((x) => x.d.id)).size,
-    stages: t.items.length,
-    onBudget: t.onBudget,
+    orders: new Set(items.map((x) => x.order)).size,
+    stages: items.length,
+    onBudget: t?.items.length ? t.onBudget : null,
     timeMins: null,
     averageMins: null,
-    byStage: Object.entries(t.stages).map(([stage, items]) => ({ stage, value: items.length, unit: 'count' as const })),
+    byStage: [...byStage].map(([stage, value]) => ({ stage, value, unit: 'count' as const })),
   }
 }
 

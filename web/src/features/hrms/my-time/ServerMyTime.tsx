@@ -22,7 +22,7 @@ import { useUi } from '@/shared/ui/UiProvider'
 import { Checkin } from '@/shared/ui/clock/Checkin'
 import { MyRequests } from './MyRequests'
 import { ServerLeaveLeft } from './ServerLeaveLeft'
-import { ServerMyMonth } from './ServerMyMonth'
+import { ServerMonthLine } from './MonthLine'
 import { useServerAskFor } from './ServerAskFor'
 import type { MyRequest } from './requestRows'
 import { askKind } from './myTime'
@@ -119,7 +119,7 @@ export function ServerMyTime() {
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-(--stack) min-[1080px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
         <div className="min-w-0">
           <MyRequests rows={rows} />
-          <ServerMyMonth />
+          <ServerMonthLine />
         </div>
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--stack)">
           <ServerLeaveLeft />

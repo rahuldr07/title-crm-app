@@ -139,11 +139,11 @@ const staff = async () => {
   await open(page, '/attend')
   await expect('/attend lands a person on My time', async () => new URL(page.url()).pathname === '/me/time')
   await expect('and shows their own time, with a Stats part beside it', async () =>
-    (await says(page, /my requests[^]*your month/)()) && (await page.getByRole('main').getByRole('tab', { name: 'Stats' }).count()) + (await page.getByRole('main').getByRole('radio', { name: 'Stats' }).count()) > 0,
+    (await says(page, /my requests[^]*so far[^]*see stats[^]*your next 7 days/)()) && (await page.getByRole('main').getByRole('tab', { name: 'Stats' }).count()) + (await page.getByRole('main').getByRole('radio', { name: 'Stats' }).count()) > 0,
   )
 
   await open(page, '/me/time?part=stats')
-  await expect('Stats shows their own month: tiles, hours, every day so far and work output', says(page, /days present[^]*days at home[^]*hours[^]*day by day[^]*work output/))
+  await expect('Stats shows their own month: tiles, hours, every day so far and work output', says(page, /days present[^]*days at home[^]*hours[^]*day by day[^]*work output[^]*late marks, last 30 days/))
   await expect('and no refusal', async () => !(await says(page, /you cannot read this month/)()))
 
   await page.getByRole('button', { name: /^Account menu for/ }).click()

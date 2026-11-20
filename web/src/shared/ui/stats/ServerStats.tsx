@@ -21,15 +21,26 @@ function ServerOutput({ accountId, first, last }: { accountId: string | null; fi
   return <OutputCard pending={time.isPending} failed={time.isError} output={time.data ? outputFromTime(timeSummary(time.data, accountId)) : null} />
 }
 
-export function ServerStats({ personId, accountId, month }: { personId: string; accountId: string | null; month: string }) {
+export function useServerMonth(personId: string | undefined, month: string) {
   const book = useAttendanceBook()
   const sla = useSlaBook()
   const today = istToday()
   const { first, last } = monthRange(`${month}-01`)
-  const days = useDays(first, last, true, personId)
-  const leave = useLeaveDays(first, last, true, personId)
+  const days = useDays(first, last, !!personId, personId)
+  const leave = useLeaveDays(first, last, !!personId, personId ?? '')
+  if (!personId || days.isPending || leave.isPending || days.isError || !days.data) return { days, leave, first, last, today, stats: null }
+  const holidays = Object.fromEntries(sla.holidays.filter((h) => h.calendar === 'staff').map((h) => [h.day, h.name]))
+  const facts = serverDayFacts({ days: days.data, leave: leave.data ?? [], shifts: book.shifts, today, holidays })
+  const mine = book.overtime.filter((o) => o.staff_member_id === personId && o.work_on.startsWith(month))
+  const sum = (decision: 'approved' | null) => mine.filter((o) => o.decision === decision).reduce((a, o) => a + o.minutes, 0)
+  const grace = book.settings?.late_grace_minutes ?? 0
+  return { days, leave, first, last, today, stats: monthStats(facts, today, { approved: sum('approved'), pending: sum(null) }, grace) }
+}
+
+export function ServerStats({ personId, accountId, month }: { personId: string; accountId: string | null; month: string }) {
+  const { days, leave, first, last, today, stats } = useServerMonth(personId, month)
   if (days.isPending || leave.isPending) return <StatsSkeleton />
-  if (days.isError || !days.data) {
+  if (days.isError || !stats) {
     const refused = refusalOf(days.error)
     return refused ? (
       <Banner tone="warning" title="You cannot read this month" top={16}>
@@ -41,12 +52,6 @@ export function ServerStats({ personId, accountId, month }: { personId: string; 
       </Banner>
     )
   }
-  const holidays = Object.fromEntries(sla.holidays.filter((h) => h.calendar === 'staff').map((h) => [h.day, h.name]))
-  const facts = serverDayFacts({ days: days.data, leave: leave.data ?? [], shifts: book.shifts, today, holidays })
-  const mine = book.overtime.filter((o) => o.staff_member_id === personId && o.work_on.startsWith(month))
-  const sum = (decision: 'approved' | null) => mine.filter((o) => o.decision === decision).reduce((a, o) => a + o.minutes, 0)
-  const grace = book.settings?.late_grace_minutes ?? 0
-  const stats = monthStats(facts, today, { approved: sum('approved'), pending: sum(null) }, grace)
   return (
     <>
       {leave.isError ? (

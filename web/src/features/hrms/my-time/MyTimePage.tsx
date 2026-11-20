@@ -9,7 +9,7 @@ import { useLoans } from '@/domain/loans/loanStore'
 import { useGo } from '@/shared/hooks/useGo'
 import { useOpenFromSearch } from '@/shared/hooks/useOpenFromSearch'
 import { now } from '@/shared/lib/clock'
-import { fmtDate } from '@/shared/lib/format'
+import { fmtDate, midnight, toIst } from '@/shared/lib/format'
 import { Refusal } from '@/shared/lib/refusal'
 import { Btn } from '@/shared/ui/Button'
 import { useConfirm } from '@/shared/ui/Confirm'
@@ -17,7 +17,8 @@ import { PageHead } from '@/shared/ui/PageHead'
 import { useUi } from '@/shared/ui/UiProvider'
 import { Checkin } from '@/shared/ui/clock/Checkin'
 import { useAskFor } from './AskFor'
-import { MonthCard } from './MonthCard'
+import { SeedMonthLine } from './MonthLine'
+import { MyWeek } from './MyWeek'
 import { MyRequests } from './MyRequests'
 import { ServerMyTime } from './ServerMyTime'
 import { TimeSide } from './TimeSide'
@@ -76,7 +77,8 @@ function SeedMyTime() {
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-(--stack) min-[1080px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
         <div className="min-w-0">
           <MyRequests rows={rows} />
-          <MonthCard me={me} onCorrect={(day) => ask('fix', day)} />
+          <SeedMonthLine me={me} />
+          <MyWeek me={me} today={midnight(toIst(now()))} />
         </div>
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--stack)">
           <TimeSide me={me} />
