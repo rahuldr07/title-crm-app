@@ -36,6 +36,19 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 20 Nov (ui-redesign, web review fixes `.superpowers/sdd/final-batch/web-review.md`): "Nobody on it"
+  is one count on both paths, an open order whose current stage has nobody and can start now: Overview,
+  Team's tab and badge and Orders' chip agree (`tests/domain/oneCount.test.ts`); orders with only later
+  stages unplaced sit under Later on Team. On the server it is `view=nobody` (the first 100 decide which
+  exception stages are current and which cannot wait; past 100 the rest show under Later). Rate & pass
+  keeps one rule (above). The leave kind form locks the yearly days of the kind flagged to earn the
+  monthly figure (`monthly` on the seed, `earns_monthly_days` on the server), not of `pl`. Every pay
+  screen says Paid to account, and My pay adds Claims repaid so its figures add up. Settings sections
+  are `h2` under the page `h1`; Overview counts the team with you, Team's "Everyone else" without;
+  Departments' Available uses the same rule; one shift-window helper; the order page's checkpoint
+  reads hours and minutes; the palette and the report read `isMineNow`. Server gap: `/payroll/mine`
+  rows carry no `reimbursed`, so My pay's server table shows Paid to account without a claims column.
+
 - 20 Nov (leave, owner decisions 93 and 94 in `backend/decisions/decisions-2026-11-20.md`): leave
   counts working days only, the person's rostered days less staff holidays, on the backend
   (`attendance.working_days`; preview, filing, approval, balance and payroll's unpaid days) and on
