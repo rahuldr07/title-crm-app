@@ -13,7 +13,7 @@ export const auth = betterAuth({
     requireEmailVerification: false,
   },
   session: {
-    expiresIn: 60 * 60 * 24 * 7,
+    expiresIn: 60 * 60 * 24,
     updateAge: 60 * 60 * 24,
     additionalFields: {
       activeTenantId: { type: 'string', required: false, input: false },

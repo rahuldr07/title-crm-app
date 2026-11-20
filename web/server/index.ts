@@ -1,7 +1,7 @@
 import { serve } from '@hono/node-server'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
-import { assertAuthSecretIsSet, auth } from './auth.js'
+import { assertAuthSecretIsSet } from './auth.js'
 import { assertServerRoleIsSafe } from './db/client.js'
 import { requireSession, requireWorkspace, type Ctx } from './context.js'
 import { preflightRoutes, sessionRoutes } from './routes/session.js'
@@ -21,7 +21,7 @@ app.use(
   }),
 )
 
-app.on(['GET', 'POST'], '/api/auth/*', (c) => auth.handler(c.req.raw))
+app.all('/api/auth/*', (c) => c.notFound())
 
 app.get('/api/health', (c) => c.json({ ok: true }))
 
