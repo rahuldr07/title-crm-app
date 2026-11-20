@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { alerts } from '@/domain/alerts/alerts'
 import { pastDue } from '@/domain/orders/orderCounts'
-import { ordersFor } from '@/domain/orders/orders'
+import { ownerOf } from '@/domain/orders/ordersFilter'
 import { saveRole, setSecondRole } from '@/domain/auth/roles'
 import { setCheckNotify } from '@/domain/counties/counties'
 import { expandRow } from '@/domain/auth/grants'
@@ -25,10 +25,11 @@ describe('the bell speaks to the person reading it', () => {
     expect(kinds(UMA)).toContain('broken-links')
   })
 
-  it('counts past-due orders the person can open, as the Orders screen does', () => {
-    const mine = ordersFor(UMA, pastDue()).length
+  it('tells staff only of the late orders at their own stage, by number, and a lead of every one', () => {
+    const mine = pastDue().filter((o) => ownerOf(o) === UMA.id)
     const said = alerts(UMA).find((a) => a.k === 'past-due')
-    if (mine) expect(said?.t).toMatch(new RegExp(`^${mine} order`))
+    if (mine.length === 1) expect(said).toMatchObject({ t: expect.stringMatching(new RegExp(`^${mine[0]?.id} is .+ late$`)), go: `orders/${mine[0]?.id}` })
+    else if (mine.length) expect(said?.t).toBe(`${mine.length} of your orders are past due`)
     else expect(said).toBeUndefined()
     expect(alerts(OWNER).find((a) => a.k === 'past-due')?.t).toMatch(new RegExp(`^${pastDue().length} order`))
   })

@@ -5,6 +5,8 @@ import { currentCheck as CHECK_OF } from '@/domain/counties/counties'
 import { brokenLinks, lastCheckAge, nextLinkCheck } from '@/domain/counties/links'
 import { pastDue } from '@/domain/orders/orderCounts'
 import { ordersFor } from '@/domain/orders/orders'
+import { ownerOf } from '@/domain/orders/ordersFilter'
+import { dueMeta } from '@/domain/orders/orderState'
 import { can, mayVisit, roleOf } from '@/domain/auth/permissions'
 import { companyStore } from '@/domain/company/companyStore'
 import type { Person } from '@/data/types'
@@ -85,13 +87,17 @@ function companyAlerts(reader?: Reader): Alert[] {
       at: nextLinkCheck(),
     })
   }
-  const overdue = reader ? ordersFor(reader, pastDue()).length : pastDue().length
-  if (overdue) {
+  const lead = !reader || can(reader, 'all')
+  const late = !reader ? pastDue() : lead ? ordersFor(reader, pastDue()) : pastDue().filter((o) => ownerOf(o) === reader.id)
+  const one = !lead && late.length === 1 ? late[0] : undefined
+  if (one) {
+    out.push({ k: 'past-due', sev: 'bad', t: `${one.id} is ${dueMeta(one.due).late ?? ''} late`, d: 'It is at your stage. Finish it or tell your lead what is holding it.', go: `orders/${one.id}` })
+  } else if (late.length) {
     out.push({
       k: 'past-due',
       sev: 'bad',
-      t: `${overdue} order${overdue === 1 ? '' : 's'} past due`,
-      d: 'The client is already owed an explanation',
+      t: lead ? `${late.length} order${late.length === 1 ? '' : 's'} past due` : `${late.length} of your orders are past due`,
+      d: lead ? 'The client is already owed an explanation' : late.map((o) => o.id).slice(0, 3).join(', '),
       go: 'orders',
     })
   }
