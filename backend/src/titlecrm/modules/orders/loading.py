@@ -451,7 +451,6 @@ async def present_detail(
     notes = await live(ctx, OrderNote, order)
     costs = await live(ctx, OrderCost, order)
     kept = {str(c.id) for c in costs}
-    money = await may_charge(ctx, order)
     people = await names_of_accounts(
         ctx, {e.actor_id for e in happened if e.actor_id} | {n.author_id for n in notes}
     )
@@ -473,7 +472,7 @@ async def present_detail(
             )
             for n in notes
         ],
-        costs=await shown(ctx, costs) if money else [],
+        costs=await shown(ctx, costs),
         activity=[
             ActivityOut(
                 id=e.id,
@@ -482,7 +481,7 @@ async def present_detail(
                 to_status_code=e.to_status_code,
                 reason=e.reason,
                 note=e.note,
-                data=_dropped(e, kept, money),
+                data=_dropped(e, kept),
                 actor_id=e.actor_id,
                 actor_name=_name(people, e.actor_id),
                 occurred_at=e.occurred_at,
@@ -493,11 +492,10 @@ async def present_detail(
     )
 
 
-def _dropped(event: OrderEvent, kept: set[str], money: bool) -> dict[str, Any]:
-    data = event.data if money else {k: v for k, v in event.data.items() if k != "amount"}
+def _dropped(event: OrderEvent, kept: set[str]) -> dict[str, Any]:
     if event.kind is not rules.Logged.CHARGE_RECORDED:
-        return data
-    return {**data, "removed": event.data.get("cost_id") not in kept}
+        return event.data
+    return {**event.data, "removed": event.data.get("cost_id") not in kept}
 
 
 async def shown(ctx: RequestContext, rows: Sequence[OrderCost]) -> list[CostOut]:

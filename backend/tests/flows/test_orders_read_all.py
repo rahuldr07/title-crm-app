@@ -273,7 +273,7 @@ def test_staff_hold_no_write_beyond_their_stages_and_no_intake() -> None:
         assert "intake.manage" not in grants
 
 
-def test_money_stays_out_of_read_all_responses_until_pricing_or_the_stage_is_yours(
+def test_read_all_sees_charges_but_no_fee_rate_or_price_until_pricing(
     desk: Desk,
 ) -> None:
     order = fresh(desk)
@@ -281,24 +281,16 @@ def test_money_stays_out_of_read_all_responses_until_pricing_or_the_stage_is_you
     made = ok(charge(holder, order, COPY), 201)
     outsider = outsider_of(desk, order)
     shown = fetch(outsider, order)
-    assert (shown["fee"], shown["fee_breakdown"], shown["rate_card_id"], shown["costs"]) == (
-        None,
-        None,
-        None,
-        [],
-    )
+    assert (shown["fee"], shown["fee_breakdown"], shown["rate_card_id"]) == (None, None, None)
+    assert [(c["id"], c["description"], c["amount"]) for c in shown["costs"]] == [
+        (made["id"], made["description"], "4.50")
+    ]
     charged = [a for a in shown["activity"] if a["kind"] == "charge_recorded"]
-    assert [(a["data"]["cost_id"], "amount" in a["data"]) for a in charged] == [(made["id"], False)]
+    assert [(a["data"]["cost_id"], a["data"]["amount"]) for a in charged] == [(made["id"], "4.50")]
     assert all(o["fee"] is None for o in ok(outsider.get(ORDERS)))
-    mine = fetch(holder, order)
-    assert [c["amount"] for c in mine["costs"]] == ["4.50"]
-    assert mine["fee"] is None
+    assert fetch(holder, order)["fee"] is None
     priced = ok(billing(desk.served, desk.tenant).get(f"{ORDERS}/{order['id']}"))
     assert priced["fee"] is not None
-    assert [c["amount"] for c in priced["costs"]] == ["4.50"]
-    assert [a["data"]["amount"] for a in priced["activity"] if a["kind"] == "charge_recorded"] == [
-        "4.50"
-    ]
 
 
 def test_read_all_widens_seeing_only_and_removing_it_narrows_staff_to_their_own(

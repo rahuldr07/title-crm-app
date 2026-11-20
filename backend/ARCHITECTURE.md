@@ -2115,12 +2115,10 @@ version check as a move, and refuses Sent and Canceled; client, product, tier, c
 received time stay fixed because price, due date and placement are worked out from them. Each edit
 adds a `changed` event naming the fields. A note (`order_notes`) needs `orders.work` reaching the
 order: at own scope only on an order where the person holds or finished a stage, wider on any order
-they see (403 `orders.not_your_order` otherwise); only the author removes one. Charges (`order_costs`, `orders/charges.py`, migration 0066) are money:
-the order detail lists them, with the `amount` of its `charge_recorded` and `charge_removed`
-activity entries, only to someone who may record one on that order (`may_charge`: `orders.fees`, or
-`orders.charges` reaching the stage) and are empty and amount-free for a read-only viewer
-(owner, 20 Nov 2026; on 18 Nov they showed to everyone who reached the order); a yes/no billed flag
-and `charge_count` are not money and stay. The fee and totals stay behind `orders.fees` as before. A charge is recorded by someone with
+they see (403 `orders.not_your_order` otherwise); only the author removes one. Charges (`order_costs`, `orders/charges.py`, migration 0066) show to
+everyone who reaches the order, read-only viewers included, description, amount and `billable`
+included, as does the `amount` of their activity entries (owner, 18 Nov 2026, confirmed 20 Nov);
+the fee, rates, price and invoices stay behind `orders.fees` as before. A charge is recorded by someone with
 `orders.charges` reaching the order (at own scope: holding the current stage, 403
 `orders.not_your_stage` otherwise) or with `orders.fees`; it has no limit, status or approval and
 never moves the order. Only `orders.fees` records one as not billable. The recorder holding the stage, or a fees holder,

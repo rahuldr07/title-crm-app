@@ -85,8 +85,8 @@ is live.
 
 - 20 Nov (backend, staff see every order read-only): owner decision 92. New switch `orders.read_all`
   (migration 0078) on the Staff and QC templates in place of `orders.view` at company scope; staff keep
-  every write on their own stages only, charge amounts show only to someone who may record one on the
-  order, and `/orders/list` counts the lead views plus the personal feeds for them. One refusal test per
+  every write on their own stages only, see an order's charges with their amounts (owner, 20 Nov) but
+  never its fee, rates, price or invoices, and `/orders/list` counts the lead views plus the personal feeds for them. One refusal test per
   order write route and an architecture rule enforce it
   (`.superpowers/sdd/staff-orders/task-1-report.md`). Web task 2 (Mine / All orders tabs, view-only
   banner) is next.

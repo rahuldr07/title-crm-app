@@ -22,7 +22,7 @@ def charge(http: Any, order: dict[str, Any], body: dict[str, Any]) -> Any:
     return http.post(f"{ORDERS}/{order['id']}/costs/add", json=body)
 
 
-def test_staff_record_charges_only_the_stage_holder_and_fees_holders_see(desk: Desk) -> None:
+def test_staff_record_charges_everyone_on_the_order_sees(desk: Desk) -> None:
     admin = desk.as_(desk.admin)
     order = add(admin, desk.ids)
     holder = desk.holder(order, "search")
@@ -43,10 +43,12 @@ def test_staff_record_charges_only_the_stage_holder_and_fees_holders_see(desk: D
 
     colleague = staff(desk, stranger(desk, order, "search"))
     shown = fetch(colleague, order)
-    assert shown["costs"] == []
+    assert [(c["id"], c["amount"], c["billable"]) for c in shown["costs"]] == [
+        (made["id"], "4.50", True)
+    ]
     assert [
         a["data"].get("amount") for a in shown["activity"] if a["kind"] == "charge_recorded"
-    ] == [None]
+    ] == ["4.50"]
     assert (shown["fee"], shown["fee_breakdown"]) == (None, None)
     assert fetch(mine, order)["fee"] is None
 
