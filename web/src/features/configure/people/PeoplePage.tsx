@@ -174,6 +174,7 @@ function People() {
       ) : null}
       <DataTable
         fill
+        paged={false}
         mobile="cards"
         noun="people"
         min={900}
@@ -196,6 +197,11 @@ function People() {
           { l: '', w: 64, f: 0, sort: false, pin: 'end' },
         ]}
         rows={table}
+        footer={(ids) => {
+          const seen = new Set(ids)
+          const shown = rows.filter((r) => seen.has(r.id))
+          return [`${shown.length} ${shown.length === 1 ? 'person' : 'people'}`, '', '', '', `${shown.filter((r) => inPeopleView(r, 'in')).length} checked in · ${shown.filter((r) => inPeopleView(r, 'away')).length} away`, '']
+        }}
         emptyText={EMPTY}
       />
     </>

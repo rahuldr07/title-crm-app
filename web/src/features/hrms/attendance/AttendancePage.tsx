@@ -10,13 +10,15 @@ import { useTimeclock } from '@/domain/attendance/TimeclockProvider'
 import { PAYMONTHS } from '@/data/hrms'
 import { useTimeRules } from '@/domain/attendance/timeRules'
 import { LATEST_PAY_MONTH } from '@/domain/payroll/payruns'
-import { clockNow, hm, ist, mins, shiftOf, worked } from '@/domain/attendance/workingDay'
+import { hm, ist, worked } from '@/domain/attendance/workingDay'
+import { dayStarts, headcount, presenceOf, PRESENCE, startsAt } from '@/domain/attendance/presence'
+import { useApprovals } from '@/domain/approvals/useApprovals'
+import type { ApprovalKind } from '@/domain/approvals/approvals'
 import { whoName, useStaff } from '@/domain/people/roster'
 import { fmtDate, midnight, toIst } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
 import type { Person } from '@/data/types'
-import { availOn, onLeaveOn } from '@/domain/leave/leave'
 import { useLeave } from '@/domain/leave/leaveStore'
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { useAttendanceBook } from '@/domain/attendance/attendanceBook'
@@ -27,10 +29,11 @@ import { MonthTab } from './tabs/MonthTab'
 import { LateTab } from './tabs/LateTab'
 import { SETUP_TABS, attendanceTab, TEAM_TABS, type AttendanceTab as Tab } from './attendanceTabs'
 import { homeWorked } from '@/domain/attendance/month'
-import { UNAVAILABLE } from '@/domain/attendance/roster'
 import { monthRows } from './attendance'
 import { useRulesLink } from '@/shared/hooks/useRulesLink'
 import { useSession } from '@/domain/auth/SessionProvider'
+
+const TIME_KINDS: readonly ApprovalKind[] = ['correction', 'overtime', 'swap']
 
 function Attendance() {
   const everyone = useStaff()
@@ -59,12 +62,8 @@ function Attendance() {
   const { can } = useSession()
   const rulesLink = useRulesLink('attendance', can('all') && can('people'))
 
-  const inNow = list.filter((p) => {
-    const m = clock.markOf(p.id)
-    return m && m.in && !m.out
-  }).length
-  const onLeave = list.filter((p) => onLeaveOn(p.id, today)).length
-  const flagged = list.filter((p) => !onLeaveOn(p.id, today) && p.avail !== 'ok').length
+  const heads = headcount(list, now(), clock.markOf)
+  const waiting = useApprovals().waiting.filter((r) => TIME_KINDS.includes(r.kind)).length
 
   const tabs: [Tab, number | null][] = TEAM_TABS.map((t) => [t, t === 'Late marks' ? openLate.length || null : null])
 
@@ -104,14 +103,12 @@ function Attendance() {
 
   const stateOf = (p: Person): [string, 'v' | 'b' | 'r' | 'n'] => {
     const m = clock.markOf(p.id)
-    if (onLeaveOn(p.id, today)) return ['On leave', 'r']
-    if (m && m.in && !m.out) return [`In — since ${ist(m.in)}`, 'v']
-    if (m && m.out) return [`Done — ${hm(worked(m))}`, 'b']
-    const flag = availOn(p, today)
-    if (flag !== 'ok') return [UNAVAILABLE[flag], 'n']
-    const from = shiftOf(p).from
-    if (mins(clockNow()) < mins(from) + lateGraceMins) return [`Shift starts ${ist(from)}`, 'n']
-    return ['Not marked', 'n']
+    const s = presenceOf(p, now(), m)
+    if (s === 'leave') return [PRESENCE.leave, 'r']
+    if ((s === 'in' || s === 'break') && m) return [`${PRESENCE[s]} · since ${ist(m.in)}`, 'v']
+    if (s === 'done') return [`${PRESENCE.done} · ${hm(worked(m))}`, 'b']
+    if (s === 'due') return [startsAt(p), 'n']
+    return [PRESENCE[s], 'n']
   }
 
   return (
@@ -133,10 +130,9 @@ function Attendance() {
         {tab === 'Today' ? (
           <TodayTab
             list={list}
-            inNow={inNow}
-            onLeave={onLeave}
-            flagged={flagged}
-            waiting={clock.waiting}
+            heads={heads}
+            starts={dayStarts(list, now())}
+            waiting={waiting}
             stateOf={stateOf}
             atHome={(p) => clock.placeToday(p.id) === 'home' && !!clock.markOf(p.id)?.in}
             openPerson={openPerson}

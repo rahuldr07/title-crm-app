@@ -11,22 +11,21 @@ import { Avatar } from '@/shared/ui/Avatar'
 import { SectionHead } from '@/shared/ui/PageHead'
 import { shiftHours, shiftOf } from '@/domain/attendance/workingDay'
 import type { Person } from '@/data/types'
-import { Inline } from '@/shared/ui/Layout'
+import { Inline, Note } from '@/shared/ui/Layout'
+import { PRESENCE, PRESENCE_TERMS, type Headcount } from '@/domain/attendance/presence'
 
 export function TodayTab({
   list,
-  inNow,
-  onLeave,
-  flagged,
+  heads,
+  starts,
   waiting,
   stateOf,
   atHome,
   openPerson,
 }: {
   list: Person[]
-  inNow: number
-  onLeave: number
-  flagged: number
+  heads: Headcount
+  starts: string | null
   waiting: number
   stateOf: (p: Person) => [string, 'v' | 'b' | 'r' | 'n']
   atHome: (p: Person) => boolean
@@ -56,30 +55,31 @@ export function TodayTab({
           }
           bottom={16}
         >
-          Corrections, overtime and swaps are decided there.
+          Punch corrections, overtime and shift swaps are decided there.
         </Banner>
       ) : null}
       <Kpis>
-        <Kpi title="Working now" value={inNow} valueTone={inNow ? 'ok' : undefined} detail={`of ${list.length} on the team`} />
-        <Kpi title="Working from home" value={list.filter(atHome).length} detail={`of ${list.length} on the team`} />
-        <Kpi title="Away today" value={onLeave + flagged} detail={`${onLeave} leave${flagged ? ` · ${flagged} off` : ''}`} />
+        <Kpi title="Checked in now" value={heads.checkedIn} valueTone={heads.checkedIn ? 'ok' : undefined} detail={starts ?? `of ${heads.available} available${list.some(atHome) ? ` · ${list.filter(atHome).length} at home` : ''}`} />
+        <Kpi title="Available today" value={heads.available} detail={`of ${heads.team} with a shift`} />
+        <Kpi title="Away today" value={heads.leave + heads.off} detail={`${heads.leave} on leave${heads.off ? ` · ${heads.off} off shift` : ''}`} />
       </Kpis>
+      <Note top={8}>{PRESENCE_TERMS}</Note>
 
       <SectionHead>Who is in today</SectionHead>
       <Card padded>
         <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">
           {[...groups].map(([dept, people]) => {
             const din = people.filter((p) => stateOf(p)[1] === 'v').length
-            const off = people.filter((p) => stateOf(p)[0] === 'On leave').length
-            const unmarked = people.some((p) => stateOf(p)[0] === 'Not marked')
+            const off = people.filter((p) => stateOf(p)[0] === PRESENCE.leave).length
+            const unmarked = people.some((p) => stateOf(p)[0] === PRESENCE.missing)
             const shown = !phone || open.includes(dept)
-            const starts = [...new Set(people.map((p) => stateOf(p)[0]).filter((l) => l.startsWith('Shift starts')))]
-            const common = starts.length === 1 ? starts[0] : null
+            const begins = [...new Set(people.map((p) => stateOf(p)[0]).filter((l) => l.startsWith('Starts ')))]
+            const common = begins.length === 1 ? begins[0] : null
             const head = (
               <span className="mb-2 grid w-full min-w-0 gap-0.5">
                 <b className="text-sm">{stageName(dept)}</b>
-                <span className={`font-mono tabular-nums ${din === 0 && unmarked ? 'text-danger-text' : ''} text-13`}>
-                  {din}/{people.length} in{off ? ` · ${off} on leave` : ''}
+                <span className={`tabular-nums ${din === 0 && unmarked ? 'text-danger-text' : ''} text-13`}>
+                  {din} of {people.length} checked in{off ? ` · ${off} on leave` : ''}
                   {phone ? (shown ? ' ▴' : ' ▾') : ''}
                 </span>
                 {common ? <span className="text-13">{common}</span> : null}
@@ -89,7 +89,7 @@ export function TodayTab({
               <div key={dept} className="min-w-0">
                 {phone ? (
                   <Press
-                    label={`${stageName(dept)}, ${din} of ${people.length} in`}
+                    label={`${stageName(dept)}, ${din} of ${people.length} checked in`}
                     aria-expanded={shown}
                     onClick={() => setOpen((o) => (o.includes(dept) ? o.filter((x) => x !== dept) : [...o, dept]))}
                     className="w-full min-h-11 text-left"
@@ -130,7 +130,7 @@ export function TodayTab({
                     })}
                   </Inline>
                 ) : null}
-                {shown && din === 0 && unmarked ? <div className="text-danger-text text-13 mt-2">Nobody in yet</div> : null}
+                {shown && din === 0 && unmarked ? <div className="text-danger-text text-13 mt-2">Nobody checked in yet</div> : null}
               </div>
             )
           })}

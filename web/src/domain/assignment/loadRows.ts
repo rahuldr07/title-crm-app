@@ -3,6 +3,7 @@ import type { Person } from '@/data/types'
 import { STAGE_LABEL, type WireCapacity, type WireStageCode } from '@/domain/assignment/assignment.api'
 import { stageName } from '@/domain/company/naming'
 import { availOn } from '@/domain/leave/leave'
+import { staffDay } from '@/domain/attendance/presence'
 import type { DayLoad } from '@/domain/orders/dayLoad'
 import { labelOf } from '@/shared/lib/format'
 
@@ -21,7 +22,7 @@ export interface LoadRow {
 export function seedLoad(people: readonly Person[], loads: Readonly<Record<string, DayLoad>>, now: Date): LoadRow[] {
   return people.map((p) => {
     const l = loads[p.id]
-    const avail = availOn(p, now)
+    const avail = availOn(p, staffDay(now))
     return {
       id: p.id,
       name: p.n,
@@ -46,7 +47,7 @@ export const serverLoad = (data: WireCapacity): LoadRow[] =>
     done: 0,
     load: p.load,
     target: p.target,
-    ...(p.available ? {} : { away: 'Unavailable' }),
+    ...(p.available ? {} : { away: 'Away today' }),
   }))
 
 const sum = (rows: readonly LoadRow[], of: (r: LoadRow) => number): number => rows.reduce((n, r) => n + of(r), 0)
@@ -62,6 +63,6 @@ export function deptLoad(rows: readonly LoadRow[]): { dept: string; load: number
 export const loadText = (load: number, target: number): string => (target > 0 ? `${load} of ${target}` : String(load))
 
 export const deptRoom = (d: { load: number; target: number; inn: number }): string =>
-  !d.inn ? 'Nobody in' : d.target <= 0 ? 'No target set' : d.target > d.load ? `Room for ${d.target - d.load}` : 'Full'
+  !d.inn ? 'Nobody available' : d.target <= 0 ? 'No target set' : d.target > d.load ? `Room for ${d.target - d.load}` : 'Full'
 
 export const personRoom = (r: LoadRow): string => (r.target <= 0 ? 'no target set' : r.target > r.load ? `room for ${r.target - r.load}` : 'At target')

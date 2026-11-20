@@ -1,6 +1,7 @@
 import type { Person } from '@/data/types'
 import { orderPlan } from '@/domain/assignment/sla'
 import { availOn } from '@/domain/leave/leave'
+import { staffDay } from '@/domain/attendance/presence'
 import { inArrivalOrder, type DayLoad } from './dayLoad'
 import type { DeskPerson, DeskState, TimeWorked } from './desk.api'
 import { stageLabel } from './stageLabel'
@@ -63,7 +64,7 @@ export function deskPlan(load: DayLoad | undefined) {
 export function seedLook(people: readonly Person[], loads: Readonly<Record<string, DayLoad>>, at: Date): Set<string> {
   const look = (p: Person): boolean => {
     const load = loads[p.id]
-    return availOn(p, at) === 'ok' && !!load && (deskPlan(load).late || (load.onDesk === 0 && load.room > 0))
+    return availOn(p, staffDay(at)) === 'ok' && !!load && (deskPlan(load).late || (load.onDesk === 0 && load.room > 0))
   }
   return new Set(people.filter(look).map((p) => p.id))
 }

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useSearch } from '@tanstack/react-router'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { STAFF_CAPABILITY } from '@/domain/auth/permissions'
+import { useTimeclock } from '@/domain/attendance/TimeclockProvider'
 import { useDepartments } from '@/domain/company/departments'
 import { useDayLoads } from '@/domain/orders/dayLoad'
 import { mayOpenOrder, orderAsEdited, orderById } from '@/domain/orders/orders'
@@ -16,7 +17,6 @@ import { Card } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { Combobox } from '@/shared/ui/Combobox'
 import { DataTable } from '@/shared/ui/DataTable'
-import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { deskCounts, deskFor, seedDesk, serverDesk, TEAM_VIEWS, teamState, viewOf, type DeskRow } from './team'
 
 function Desk({ rows, zone, mayOpen, between, loading, failed }: { rows: readonly DeskRow[]; zone: string; mayOpen: (number: string) => boolean; between?: number; loading?: boolean; failed?: boolean }) {
@@ -27,30 +27,23 @@ function Desk({ rows, zone, mayOpen, between, loading, failed }: { rows: readonl
   const view = viewOf(param)
   const lead = can('assign')
   const opens = can(STAFF_CAPABILITY) || lead
-  const all = deskCounts(rows)
   const shown = dept ? rows.filter((r) => r.dept.split(', ').includes(dept)) : rows
   const counts = deskCounts(shown)
   const depts = [...new Set(rows.flatMap((r) => (r.dept ? r.dept.split(', ') : [])))]
 
   return (
     <>
-      <Kpis label="Team now">
-        <Kpi title="Working" value={all.working} />
-        {between === undefined ? null : <Kpi title="Between orders" value={between} />}
-        <Kpi title="Need a look" value={all.look} valueTone={all.look ? 'warn' : undefined} />
-        <Kpi title="Not in today" value={all.away} />
-      </Kpis>
-      <div className="mt-(--stack)">
+      <div>
         <DataTable
           noun="people"
-          kind="queue"
+          paged={false}
           mobile="cards"
           min={880}
           loading={!!loading}
           pills={TEAM_VIEWS.map(([key, label]) => ({ key, label, count: counts[key] }))}
           activePill={view}
           onPill={(next) => navigate({ to: '/team', search: next === 'all' ? {} : { view: next }, replace: true })}
-          search="Search people or orders"
+          search="Search people"
           facets={lead && depts.length > 1 ? <Combobox facet label="Department" options={depts.map((d) => ({ v: d, label: d }))} value={dept} onChange={setDept} /> : undefined}
           parts={dept ? [`in ${dept}`] : []}
           onClear={dept ? () => setDept('') : undefined}
@@ -77,14 +70,19 @@ function Desk({ rows, zone, mayOpen, between, loading, failed }: { rows: readonl
               c: [
                 { v: r.name, s: r.dept },
                 { raw: <Chip kind={r.state[1]}>{r.state[0]}</Chip>, sort: r.state[0] },
-                r.on ? { v: r.on.line, s: r.on.sub, sort: r.on.number } : { v: r.idle ?? '—' },
-                r.checkpoint ? { v: r.checkpoint.at, s: r.checkpoint.rel, tone: r.checkpoint.late ? ('bad' as const) : undefined } : { v: '—' },
+                r.on ? { v: r.on.line, s: r.on.sub, sort: r.on.number } : { v: r.away ? '' : (r.idle ?? '—') },
+                r.checkpoint ? { v: r.checkpoint.at, s: r.checkpoint.rel, tone: r.checkpoint.late ? ('bad' as const) : undefined } : { v: r.away ? '' : '—' },
                 r.today
                   ? { v: `${r.today.todo} to do`, s: `${r.today.done} done${r.today.behind ? ` · ${r.today.behind} behind` : ''}`, sort: r.today.todo }
-                  : { v: '—' },
+                  : { v: '' },
               ],
             }
           })}
+          footer={(ids) => {
+            const seen = new Set(ids)
+            const n = deskCounts(shown.filter((r) => seen.has(r.id)))
+            return [`${n.all} ${n.all === 1 ? 'person' : 'people'}`, `${n.working} checked in · ${n.look} ${n.look === 1 ? 'needs' : 'need'} a look · ${n.away} away${between ? ` · ${between} between orders` : ''}`]
+          }}
           emptyText={failed ? 'The team could not be read from the server. Reload to try again.' : 'Nobody matches this view right now.'}
         />
       </div>
@@ -135,7 +133,8 @@ function SeedNow() {
   const depts = useDepartments()
   const people = useMemo(() => deskFor(me, staff, depts), [me, staff, depts])
   const loads = useDayLoads(people)
-  const rows = useMemo(() => seedDesk(people, loads, now()), [people, loads])
+  const { markOf } = useTimeclock()
+  const rows = useMemo(() => seedDesk(people, loads, now(), markOf), [people, loads, markOf])
   if (!people.length) return <Nobody>Team lists the people whose work you check, and you check nobody’s.</Nobody>
   const mayOpen = (number: string) => {
     const order = orderById(number)

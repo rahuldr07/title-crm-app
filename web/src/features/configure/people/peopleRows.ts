@@ -1,14 +1,12 @@
 import type { ChipKind, Person } from '@/data/types'
-import { AVAIL } from '@/data/people'
 import { roleName } from '@/domain/auth/permissions'
 import { stageName } from '@/domain/company/naming'
-import { availOn } from '@/domain/leave/leave'
+import { presenceOf, PRESENCE, type Presence } from '@/domain/attendance/presence'
 import { currentLedger } from '@/domain/attendance/timeclock'
 import { shiftOf } from '@/domain/attendance/workingDay'
 import { lifecycleOf } from '@/domain/people/lifecycle'
 import { statusText } from '@/domain/people/staff.map'
 import { loadOf, type DayLoad } from '@/domain/orders/dayLoad'
-import { labelOf } from '@/shared/lib/format'
 
 export type PeopleView = 'active' | 'in' | 'away' | 'disabled' | 'all'
 
@@ -31,7 +29,7 @@ export interface PeopleRow {
 
 export const PEOPLE_VIEWS: readonly (readonly [PeopleView, string])[] = [
   ['active', 'Active'],
-  ['in', 'In now'],
+  ['in', 'Checked in now'],
   ['away', 'Away today'],
   ['disabled', 'Disabled'],
   ['all', 'All'],
@@ -41,22 +39,16 @@ export const SERVER_VIEWS: readonly PeopleView[] = ['active', 'disabled', 'all']
 
 export const viewOf = (asked: string | undefined): PeopleView => PEOPLE_VIEWS.find(([k]) => k === asked)?.[0] ?? 'active'
 
-const STATE_WORD: Record<'in' | 'break' | 'off', string> = { in: 'Checked in', break: 'On a break', off: 'Checked out' }
-
-const stateOf = (p: Person, ledger: ReturnType<typeof currentLedger>): State => {
-  const m = ledger.marks[p.id]
-  if (!m?.in) return undefined
-  if (m.out) return 'off'
-  return m.breakIn && !m.breakOut ? 'break' : 'in'
-}
+const STATE: Partial<Record<Presence, State>> = { in: 'in', break: 'break', done: 'off' }
 
 function seedRow(p: Person, at: Date, ledger: ReturnType<typeof currentLedger>): Pick<PeopleRow, 'state' | 'stateWord' | 'disabled'> {
   if (p.active === false) return { state: undefined, stateWord: 'Disabled', disabled: true }
-  const state = stateOf(p, ledger)
-  return { state, stateWord: state ? STATE_WORD[state] : labelOf(AVAIL, availOn(p, at))[0], disabled: false }
+  if (!p.dep.length) return { state: undefined, stateWord: 'No shift', disabled: false }
+  const presence = presenceOf(p, at, ledger.marks[p.id])
+  return { state: STATE[presence], stateWord: PRESENCE[presence], disabled: false }
 }
 
-const AWAY = new Set(['leave', 'shift'].map((k) => labelOf(AVAIL, k)[0]))
+const AWAY = new Set([PRESENCE.leave, PRESENCE.off])
 
 export function peopleRows(staff: readonly Person[], at: Date, loads: DayLoads, ledger: ReturnType<typeof currentLedger> = currentLedger()): PeopleRow[] {
   return staff.map((p) => {
@@ -84,7 +76,7 @@ export function inPeopleView(row: PeopleRow, view: PeopleView): boolean {
 }
 
 export const stateChip = (row: PeopleRow): ChipKind =>
-  row.disabled ? 'n' : row.state === 'in' ? 'v' : row.state === 'break' ? 'r' : row.stateWord === 'On notice' ? 'r' : row.stateWord === 'Available' || row.stateWord === 'Active' ? 'v' : 'n'
+  row.disabled ? 'n' : row.state === 'in' ? 'v' : row.state === 'break' ? 'r' : row.stateWord === 'On notice' ? 'r' : row.stateWord === PRESENCE.due || row.stateWord === 'Active' ? 'v' : 'n'
 
 export const peopleCsv = (rows: readonly PeopleRow[]): (string | number)[][] => [
   ['Name', 'Email or code', 'Department', 'Role', 'Shift (IST)', 'Today', 'Load'],

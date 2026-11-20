@@ -34,6 +34,6 @@ describe('the day counts on Overview, My work and People', () => {
     const ledger = { ...currentLedger(), marks: { [me.id]: { ...MARK, breakIn: '13:00', breakOut: null } } }
     expect(peopleRows([me], now(), {}, ledger)[0]?.stateWord).toBe('On a break')
     const back = { ...currentLedger(), marks: { [me.id]: { ...MARK, breakIn: '13:00', breakOut: '13:30' } } }
-    expect(peopleRows([me], now(), {}, back)[0]?.stateWord).toBe('Checked in')
+    expect(peopleRows([me], now(), {}, back)[0]?.stateWord).toBe('Checked in now')
   })
 })

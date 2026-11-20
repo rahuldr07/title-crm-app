@@ -1,14 +1,13 @@
-import { AVAIL } from '@/data/people'
-import type { ChipKind, Dept, Person } from '@/data/types'
+import type { ChipKind, DayMark, Dept, Person } from '@/data/types'
 import { can } from '@/domain/auth/permissions'
 import { stageName } from '@/domain/company/naming'
-import { availOn } from '@/domain/leave/leave'
+import { isAvailable, isCheckedIn, presenceOf, PRESENCE, startsAt } from '@/domain/attendance/presence'
 import type { DayLoad } from '@/domain/orders/dayLoad'
 import { deskPlan, deskWords, needsALook, overCheckpoint, seedLook, type TeamViewKey } from '@/domain/orders/desk'
 import type { DeskPerson } from '@/domain/orders/desk.api'
 import { addressOf } from '@/domain/orders/orders'
 import { stageLabel } from '@/domain/orders/stageLabel'
-import { fmtDate, fmtTime, iso, labelOf, spanText } from '@/shared/lib/format'
+import { fmtDate, fmtTime, iso, spanText } from '@/shared/lib/format'
 import { dayLabel, istClock, istDay, zoneLabel } from '@/shared/lib/ist'
 
 export type TeamTab = 'now' | 'load' | 'place'
@@ -33,8 +32,8 @@ export function oldTeam(part: string | undefined, tab: string | undefined): { to
 export const TEAM_VIEWS: [TeamViewKey, string][] = [
   ['all', 'Everyone'],
   ['look', 'Needs a look'],
-  ['working', 'Working'],
-  ['away', 'Not in'],
+  ['working', 'Checked in now'],
+  ['away', 'Away today'],
 ]
 
 export const viewOf = (key: string | undefined): TeamViewKey => TEAM_VIEWS.find(([k]) => k === key)?.[0] ?? 'all'
@@ -89,7 +88,7 @@ export function serverDesk(people: readonly DeskPerson[], names: ReadonlyMap<str
         dept: p.department_ids.flatMap((d) => names.get(d) ?? []).join(', '),
         state: teamState(p, now),
         look: needsALook(p, now),
-        working: p.state === 'working',
+        working: p.state === 'working' || p.state === 'idle' || p.state === 'waiting',
         away: p.state === 'off' || p.state === 'leave',
         ...(w
           ? { on: { number: w.number, line: `${w.number} · ${stageLabel(w.stage)}`, sub: w.address } }
@@ -101,25 +100,30 @@ export function serverDesk(people: readonly DeskPerson[], names: ReadonlyMap<str
   )
 }
 
-export function seedDesk(people: readonly Person[], loads: Readonly<Record<string, DayLoad>>, now: Date): DeskRow[] {
+export function seedDesk(people: readonly Person[], loads: Readonly<Record<string, DayLoad>>, now: Date, markOf: (id: string) => DayMark | null = () => null): DeskRow[] {
   const look = seedLook(people, loads, now)
   return inDeskOrder(
     people.map((p) => {
       const load = loads[p.id]
-      const avail = availOn(p, now)
-      const inn = avail === 'ok'
+      const presence = presenceOf(p, now, markOf(p.id))
+      const inn = isAvailable(presence)
+      const here = isCheckedIn(presence)
       const plan = deskPlan(load)
       const next = plan.head
       const todo = load?.onDesk ?? 0
       const state: [string, ChipKind] = !inn
-        ? labelOf(AVAIL, avail)
+        ? [PRESENCE[presence], 'n']
         : look.has(p.id)
           ? plan.late
             ? ['Past checkpoint', 'd']
             : ['Nothing on the desk', 'r']
-          : todo
-            ? ['Working', 'v']
-            : [deskWords('done'), 'n']
+          : here
+            ? todo
+              ? ['Working', 'v']
+              : [deskWords('done'), 'n']
+            : presence === 'due'
+              ? [startsAt(p), 'n']
+              : [PRESENCE[presence], 'n']
       return {
         id: p.id,
         personId: p.id,
@@ -127,13 +131,13 @@ export function seedDesk(people: readonly Person[], loads: Readonly<Record<strin
         dept: p.dep.map((d) => stageName(d)).join(', '),
         state,
         look: look.has(p.id),
-        working: inn && todo > 0,
+        working: here,
         away: !inn,
-        ...(next
+        ...(next && inn
           ? { on: { number: next.o.id, line: `Next: ${next.o.id}`, sub: `${stageName(next.stage)} · ${addressOf(next.o)}` } }
           : {}),
-        ...(plan.at ? { checkpoint: { at: iso(plan.at) === iso(now) ? fmtTime(plan.at) : `${fmtDate(plan.at)} ${fmtTime(plan.at)}`, rel: gap(plan.at, now, plan.late), late: plan.late } } : {}),
-        today: { todo, done: load?.done ?? 0, behind: plan.behind },
+        ...(plan.at && inn ? { checkpoint: { at: iso(plan.at) === iso(now) ? fmtTime(plan.at) : `${fmtDate(plan.at)} ${fmtTime(plan.at)}`, rel: gap(plan.at, now, plan.late), late: plan.late } } : {}),
+        ...(inn ? { today: { todo, done: load?.done ?? 0, behind: plan.behind } } : {}),
       }
     }),
   )
