@@ -1,6 +1,7 @@
+import { useEffect, useId } from 'react'
 import { useBlocker } from '@tanstack/react-router'
 import type { DraftHandle } from '@/shared/hooks/useDraft'
-import { unsavedLabel } from '@/shared/lib/draft'
+import { holdUnsaved, releaseUnsaved, unsavedLabel } from '@/shared/lib/draft'
 import { Btn } from './Button'
 import { blockedBy } from '@/shared/lib/buttonProps'
 import { useUi } from './UiProvider'
@@ -9,6 +10,11 @@ export function DraftBar({ drafts, onSaved, busy = false }: { drafts: DraftHandl
   const { confirmLeave, toast } = useUi()
   const count = drafts.reduce((n, d) => n + d.count, 0)
   const fault = drafts.find((d) => d.fault)?.fault ?? null
+  const held = useId()
+  useEffect(() => {
+    holdUnsaved(held, count)
+    return () => releaseUnsaved(held)
+  }, [held, count])
   useBlocker({
     shouldBlockFn: () => (count > 0 ? confirmLeave().then((leave) => !leave) : false),
     enableBeforeUnload: () => count > 0,

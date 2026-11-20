@@ -142,7 +142,7 @@ from 3 Aug 2026, which would hide every rating after the pinned day — My perfo
 read it), the Reports server tabs' date window (`reportWindow(days, istToday())` in
 `src/features/insight/reports/server/ServerReports.tsx`), the India-date windows of Attendance, Leave,
 Payroll and Recruitment on the server (`istToday()` in `src/domain/attendance/useAttendanceServer.ts`,
-invariant 3), the new order's due preview, and the names of exported files. Everything the seed draws stays on `now()`, because the design's figures are
+invariant 3), the new order's due preview, the lock screen's clock and the names of exported files. Everything the seed draws stays on `now()`, because the design's figures are
 pinned to it. Reaching for `wallNow()` anywhere else breaks the reproducible numbers, so a new use needs the
 same reason: the figure is computed by the server, not the seed.
 

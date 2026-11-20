@@ -17,3 +17,5 @@ export function setTitlePart(key: keyof TitleParts, value: string | undefined): 
   if (typeof document !== 'undefined') document.title = title
   return title
 }
+
+export const titleOf = (key: keyof TitleParts): string | undefined => parts[key]

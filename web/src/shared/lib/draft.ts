@@ -1,3 +1,5 @@
+import { createStore, useStoreSlice } from './store'
+
 export type Draft<T> = Partial<T>
 
 export const draftChanges = <T extends object>(saved: T, draft: Draft<T>): (keyof T)[] =>
@@ -22,3 +24,12 @@ export function commitDraft<T extends object>(
 }
 
 export const unsavedLabel = (n: number): string => (n === 1 ? '1 unsaved change' : `${n} unsaved changes`)
+
+const held = createStore<Record<string, number>>({})
+
+export const holdUnsaved = (id: string, count: number): void => held.update((prev) => ({ ...prev, [id]: count }))
+
+export const releaseUnsaved = (id: string): void =>
+  held.update((prev) => Object.fromEntries(Object.entries(prev).filter(([key]) => key !== id)))
+
+export const useUnsavedTotal = (): number => useStoreSlice(held, (all) => Object.values(all).reduce((n, c) => n + c, 0))
