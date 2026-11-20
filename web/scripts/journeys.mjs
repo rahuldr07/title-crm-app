@@ -270,6 +270,7 @@ const admin = async () => {
   await open(page, '/orders')
   const sortBy = page.getByRole('columnheader', { name: /Property/ })
   await sortBy.getByRole('button').first().click()
+  await expect('the column sorts through the address', async () => (await sortBy.getAttribute('aria-sort')) === 'ascending')
   const rowsOf = () => page.locator('tbody tr[data-row-id]')
   const cameBack = (id) => async () => page.evaluate((want) => document.activeElement?.getAttribute('data-row-id') === want && document.activeElement.classList.contains('is-back'), id)
   const third = rowsOf().nth(2)

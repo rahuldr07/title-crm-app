@@ -97,7 +97,7 @@ await context.route(
       seen.push({ view: p.get('view'), limit: Number(p.get('limit')), offset: Number(p.get('offset') ?? 0), q: p.get('q') })
       const delivered = p.get('view') === 'delivered'
       const total = delivered ? DELIVERED : OPEN
-      const from = Number(p.get('offset') ?? 0)
+      const from = Number(p.get('after') ?? p.get('offset') ?? 0)
       const rows = Array.from({ length: Math.max(0, Math.min(Number(p.get('limit') ?? 25), total - from)) }, (_, n) => wire(from + n + 1, delivered))
       const counts = p.get('counts') === 'false' ? null : { view: { all: DELIVERED + OPEN, open: OPEN, late: 0, due_soon: 0, waiting: 0, nobody: 0, delivered: DELIVERED }, stage: {}, due: {}, with: {}, client: {}, product: {}, tier: {}, county: {}, state: {}, signal: {} }
       return route.fulfill({ json: { rows, total, counts, next: from + rows.length < total ? String(from + rows.length) : null } })
@@ -120,8 +120,11 @@ await expect('the open orders show', async () => (await page.getByRole('main').i
 await sleep(500)
 const first = seen.filter((r) => !r.legacy)
 report(first.length > 0 && first.every((r) => r.limit <= 100), `every list request on /orders asks for at most 100 rows (${first.map((r) => `${r.view}:${r.limit}`).join(', ')})`)
-report(first.filter((r) => r.limit > 1).length === 1, 'opening /orders loads one page of rows')
+report(first.filter((r) => r.limit > 1 && r.offset === 0).length === 1, 'opening /orders loads one page of rows')
 report(!seen.some((r) => r.legacy), 'nothing reads the whole book from GET /api/orders')
+await page.getByRole('main').evaluate((el) => el.querySelector('.tf-table-wrap')?.scrollTo(0, 1e6))
+await page.evaluate(() => window.scrollTo(0, 1e6))
+await expect('the rest of the open queue loads as the end scrolls into view', async () => (await page.getByRole('main').innerText()).includes(number(OPEN)))
 
 seen.length = 0
 await page.goto(`${BASE}/orders?pill=delivered&p=41`, { waitUntil: 'domcontentloaded', timeout: 15_000 })
