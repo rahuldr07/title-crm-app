@@ -86,6 +86,6 @@ describe('nextStep minors carried from the first review', () => {
 
   it('the lead line carries the timer and the checkpoint, both in IST', () => {
     const s = nextStep(orderAt('search', { holder: SATHYA, working: true }), viewer(LEAD, ['orders.move']), NOW, { names: NAMES })
-    expect(s.line).toBe('Working since 1:52 PM IST · Search is due in 13h 30m (4:30 AM IST tomorrow)')
+    expect(s.line).toBe('Working since 1:52 PM IST · Search is due in 13h (4:30 AM IST tomorrow)')
   })
 })

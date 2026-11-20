@@ -125,7 +125,9 @@ export function checkpointWhen(wall: Date, ref: Date): { text: string; late: boo
   const day = days === 0 ? '' : days === -1 ? ' yesterday' : days === 1 ? ' tomorrow' : ` ${istDay(at).slice(5).replace('-', '/')}`
   const gap = at.getTime() - ref.getTime()
   const late = gap < 0
-  return { text: `${checkpointClock(wall)}${day}`, late, left: late ? `${spanText(-gap)} ago` : `in ${spanText(gap)}` }
+  const m = Math.floor(Math.abs(gap) / 60000)
+  const span = m < 60 ? `${m}m` : `${Math.floor(m / 60)}h`
+  return { text: `${checkpointClock(wall)}${day}`, late, left: late ? `${span} ago` : `in ${span}` }
 }
 
 const checkpointLine = (row: ServerStage | undefined, ctx: StepContext, who: string): string => {

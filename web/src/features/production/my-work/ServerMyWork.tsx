@@ -41,10 +41,9 @@ export function ServerMyWork({ tabs }: { tabs: ReactNode }) {
     .filter((x, n, all) => all.findIndex((y) => y.o.id === x.o.id) === n)
     .sort((a, b) => a.due.localeCompare(b.due))
   const { now: cur, started, rest } = nowAndNext(held, (x) => !!x.o.srv?.stages.some((s) => s.stage === x.stage && s.workingSince))
-  const next = started ? rest[0] : cur
-  const checking = !!checkedBy((cur ?? next)?.stage ?? null)
+  const checking = !!checkedBy(cur?.stage ?? null)
   const reading = work.isLoading || feed.loading || fetched.loading
-  const soon = dueSoonRows(next?.o)
+  const soon = dueSoonRows(rest[0]?.o)
 
   return (
     <>

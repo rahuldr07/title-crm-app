@@ -67,7 +67,7 @@ export function NowCard({ order, started, waits = false }: { order: Order; start
       stage={<Status code={o.stt} />}
       due={{
         label: 'Due to the client',
-        value: due.left,
+        value: due.late ? <span className="text-danger-text">{due.left}</span> : due.left,
         lines: [
           <>
             {due.et} <Zone z="ET" />

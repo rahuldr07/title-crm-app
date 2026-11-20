@@ -1,5 +1,6 @@
 import type { Order } from '@/data/types'
 import { dueMeta } from '@/domain/orders/orderState'
+import { pausesClock } from '@/domain/assignment/sla'
 import { orderAsEdited } from '@/domain/orders/orders'
 import { seedReturned } from '@/domain/orders/returned'
 import { etWall, istText } from '@/domain/orders/orders.map'
@@ -41,7 +42,7 @@ export function dueWords(o: Order): DueWords {
   const ref = iso ? wallNow() : now()
   const wall = iso ? etWall(iso) : o.due
   const { rel, late } = dueMeta(instant, undefined, undefined, ref)
-  const paused = !!o.srv?.pausedIso
+  const paused = o.srv ? !!o.srv.pausedIso : pausesClock(o.stt)
   return {
     wall,
     left: paused ? 'clock stopped' : rel,

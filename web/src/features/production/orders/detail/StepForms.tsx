@@ -102,14 +102,25 @@ export type Score = '1' | '2' | '3' | '4' | '5'
 const SCORES: readonly Score[] = ['1', '2', '3', '4', '5']
 
 export function ScoreInput({ scale, defectAt, score, worker, onScore }: { scale: readonly string[]; defectAt: number; score: Score | ''; worker: string; onScore: (s: Score) => void }) {
-  const options = SCORES.map((v) => [v, v, undefined, Number(v) <= defectAt ? ('danger' as const) : undefined] as const)
+  const options = SCORES.map(
+    (v) =>
+      [
+        v,
+        <>
+          {v}
+          <span className="max-[639px]:sr-only"> {scale[Number(v) - 1]}</span>
+        </>,
+        undefined,
+        Number(v) <= defectAt ? ('danger' as const) : undefined,
+      ] as const,
+  )
   const ends = `1 ${scale[0] ?? ''} to 5 ${scale[4] ?? ''}`.replace(/ +/g, ' ').trim()
   return (
     <div className="flex shrink-0 items-center gap-3 pointer-coarse:[&_[role=radio]]:min-w-11 max-[639px]:basis-full max-[639px]:flex-wrap max-[639px]:[&_[role=radio]]:min-w-11">
       <span className="text-13 font-semibold" aria-hidden>
         Score
       </span>
-      <Seg fit label={`Score for ${worker}, ${ends}`} options={options} value={score} onChange={onScore} caption={score ? scale[Number(score) - 1] : ends} />
+      <Seg fit label={`Score for ${worker}, ${ends}`} options={options} value={score} onChange={onScore} caption={<span className="min-[640px]:hidden">{score ? scale[Number(score) - 1] : ends}</span>} />
     </div>
   )
 }

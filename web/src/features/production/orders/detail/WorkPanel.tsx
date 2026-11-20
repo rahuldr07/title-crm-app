@@ -126,7 +126,7 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
       return <RowActions key={a.key + a.label} name={o.id} trigger={<Btn variant="outline" size={size}>{a.label}</Btn>} actions={menu(a)} />
     const gap = gapOf(a)
     const onClick = () => (gap ? warn(a, gap) : a.key === 'send-back' ? ask({ key: 'send-back', label: 'What needs fixing?', verb: a.label }) : void go(a.key))
-    const gate = a.why ? blockedBy(a.why) : gap && hint ? { 'aria-describedby': 'work-hint' } : {}
+    const gate = blockedBy(a.why, a.key === 'rate-pass' && gap)
     return (
       <Btn key={a.key + a.label} size={size} variant={lead ? 'primary' : 'outline'} busy={busy} data-primary={lead ? '' : undefined} {...gate} onClick={onClick}>
         {a.label}
@@ -225,7 +225,7 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
                   />
                 </div>
               ) : null}
-              {shown.length ? actions : null}
+              {shown.length && !asking ? actions : null}
             </div>
           </div>
           {scoring && score && Number(score) <= defectAt ? (

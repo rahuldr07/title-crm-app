@@ -13,7 +13,7 @@ import { statusKey } from '@/domain/clients/clients.map'
 import { useBook } from '@/domain/clients/clientBook'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { statusName, useStatuses } from '@/domain/company/statuses'
-import { STAGE_STATUS } from '@/domain/assignment/sla'
+import { DOC_REQ, STAGE_STATUS } from '@/domain/assignment/sla'
 import type { OrderStatus } from '@/data/types'
 import type { WaitingOn } from '@/data/workflow'
 import { useUi } from '@/shared/ui/UiProvider'
@@ -84,7 +84,7 @@ export function useStepRun(o: EditedOrder, stage: string | null) {
       return rated.ok ? null : rated.why
     }
     if ((key === 'wait' || key === 'move-to') && i.code) return stt(i.code)
-    if (key === 'resume' && o.stt === 'docreq') return finish()
+    if (key === 'resume' && o.stt === 'docreq' && o.a[DOC_REQ] === me.id) return finish()
     if (key === 'resume') return setOrderField(me, o.id, 'stt', (o.was ?? STAGE_STATUS[stageNameOf(stage ?? '')] ?? o.stt))
     return NOT_HERE
   }

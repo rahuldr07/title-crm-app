@@ -119,6 +119,11 @@ export default function Orders() {
   const peek = useCallback((id: string) => navigate({ to: '/orders', search: (prev: OrdersView) => ({ ...prev, peek: id }), replace: true }), [navigate])
   const peeked = view.peek ? orderById(view.peek) : undefined
 
+  const signed = shown.some((o) => !!signalText(o))
+  const parted = wide || shown.some((o) => {
+    const part = yourPart(o, me, withOf(o, at, nameOf), stageName)
+    return !part.mine || !!part.line
+  })
   const rows: DataRow[] = useMemo(() => shown.map((o) => {
     const w = withOf(o, at, nameOf)
     const part = wide ? null : yourPart(o, me, w, stageName)
@@ -155,12 +160,12 @@ export default function Orders() {
         },
         { v: o.prop, raw: <span className="block max-w-[32ch] truncate" title={o.prop || undefined}>{o.prop || 'No address on file'}</span>, s: [o.co, o.st].filter(Boolean).join(', ') },
         { raw: <Status code={o.stt} />, sort: statusName(o.stt, statuses) },
-        part ? { v: part.mine ? 'At my stage' : 'View only', s: part.line || null, sort: part.mine ? 0 : 1 } : { v: w.who || null, s: w.state || null, sort: w.who },
+        ...(parted ? [part ? { v: part.mine ? part.line || 'At my stage' : 'View only', s: part.mine ? null : part.line || null, sort: part.mine ? 0 : 1 } : { v: w.who || null, s: w.state || null, sort: w.who }] : []),
         { v: fmtDT(o.due), raw: <Due bare at={o.due} sent={deliveryOf(o)} standing={standingOf(o)} zone={TZ} />, sort: +o.due },
-        { v: signs || null, small: true, sort: signs },
+        ...(signed ? [{ v: signs || null, small: true, sort: signs }] : []),
       ],
     }
-  }), [shown, at, nameOf, stageName, statuses, open, peek, wide, me, touch])
+  }), [shown, at, nameOf, stageName, statuses, open, peek, wide, me, touch, parted, signed])
 
 
   const clearFilters = () => {
@@ -240,7 +245,7 @@ export default function Orders() {
         </div>
       ) : (
         <DataTable
-          fill
+          fill={lead || shown.length > 10}
           bar={filterBar}
           mobile="cards"
           noun="orders"
@@ -257,15 +262,15 @@ export default function Orders() {
             failed: list.failed,
             onRetry: list.retry,
           }}
-          features={{ select: true }}
+          features={{ select: lead }}
           min={980}
           cols={[
             { l: 'Order', w: 150, card: 'primary' },
             { l: 'Property', w: 160, f: 1.4, card: 'secondary', skey: 'property' },
             { l: 'Stage', w: 140, card: 'secondary', skey: 'stage' },
-            { l: wide ? 'With' : 'Your part', w: 170, card: wide ? 'hide' : 'secondary', ...(wide ? { skey: 'holder' } : {}) },
+            ...(parted ? [{ l: wide ? 'With' : 'Your part', w: 170, card: wide ? ('hide' as const) : ('secondary' as const), ...(wide ? { skey: 'holder' } : {}) }] : []),
             { l: `Due (${TZ})`, w: 150, card: 'secondary', skey: 'due' },
-            { l: 'Signals', w: 120, hideBelow: 'lg' },
+            ...(signed ? [{ l: 'Signals', w: 120, hideBelow: 'lg' as const }] : []),
           ]}
           rows={rows}
           {...(RECORDS.includes(pill) ? { page: (Number(view.p) || 1) - 1, onPage: (i: number) => navigate({ to: '/orders', search: { ...view, p: i ? String(i + 1) : undefined }, replace: true }) } : { kind: 'queue' as const })}

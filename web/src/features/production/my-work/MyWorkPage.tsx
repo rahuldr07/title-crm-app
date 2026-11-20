@@ -92,8 +92,7 @@ function MyWork({ tabs }: { tabs: ReactNode }) {
   const mark = useTimeclock().markOf(me.id)
   const open = myQueue(useOrdersList(useMemo(() => viewQuery('mine-now', { limit: 100 }), []), { queue: false, grows: false, filtered: false }).rows, me.id)
   const { now: cur, started, rest } = nowAndNext(open, (i) => i === open[0] && !i.waits && !!mark && !mark.out)
-  const next = started ? rest[0] : cur
-  const checking = !!checkedBy(stageKeyOf((cur ?? next)?.stage ?? me.dep[0] ?? ''))
+  const checking = !!checkedBy(stageKeyOf(cur?.stage ?? me.dep[0] ?? ''))
   const away = leaveToday(requests, kinds, me.id, now())
   const yours = celebrationsWithin(staff, now(), 7).filter((c) => c.person.id === me.id && c.inDays === 0)
 
@@ -129,7 +128,7 @@ function MyWork({ tabs }: { tabs: ReactNode }) {
     )
 
   const forYou: ForYouRow[] = [
-    ...dueSoonRows(next?.o),
+    ...dueSoonRows(rest[0]?.o),
     ...[...fromYourDepartment(updates, me)]
       .sort((a, b) => b.d.getTime() - a.d.getTime())
       .filter((u, n, all) => all.findIndex((x) => x.b === u.b) === n)
