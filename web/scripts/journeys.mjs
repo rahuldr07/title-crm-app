@@ -71,8 +71,12 @@ const staff = async () => {
   await noDollar(page, 'my work')
 
   await open(page, '/me/profile')
-  await page.getByRole('heading', { name: 'About me' }).waitFor({ timeout: 10_000 })
-  await expect('My profile is about the person and links to their pages', says(page, /about me[\s\S]*your pages[\s\S]*how i’m doing[\s\S]*my time[\s\S]*my pay/))
+  await page.getByRole('heading', { name: 'How you’re doing' }).waitFor({ timeout: 10_000 })
+  await expect('staff see their stages, quality and days on My profile', says(page, /stages finished[\s\S]*quality score[\s\S]*days present/))
+  await page.getByRole('main').getByRole('radio', { name: 'Last 6 months' }).click()
+  await expect('My profile reads the last six months by month', says(page, /output by month/))
+  await expect('My profile lists what is coming up', says(page, /coming up[\s\S]*leave left[\s\S]*latest payslip/))
+  await expect('My profile links to their pages', says(page, /about me[\s\S]*your pages[\s\S]*how i’m doing[\s\S]*my time[\s\S]*my pay/))
   await noDollar(page, 'my profile')
 
   await open(page, '/me/time')
@@ -152,7 +156,7 @@ const staff = async () => {
   await page.getByRole('menuitem', { name: 'My profile' }).click()
   await expect('the account menu opens My profile', async () => new URL(page.url()).pathname === '/me/profile')
   await expect('My profile is read-only and shows no pay', async () =>
-    (await says(page, /about me[^]*your pages/)()) && (await page.getByRole('main').getByRole('textbox').count()) === 0 && !/₹/.test(await text(page)),
+    (await says(page, /how you’re doing[^]*coming up[^]*about me[^]*your pages/)()) && (await page.getByRole('main').getByRole('textbox').count()) === 0 && !/₹/.test(await text(page)),
   )
   await page.getByRole('button', { name: /^Account menu for/ }).click()
   await expect('the account menu leaves out Notifications while the demo has no choices to make', async () => (await page.getByRole('menuitem', { name: 'My profile' }).count()) === 1 && (await page.getByRole('menuitem', { name: 'Notifications' }).count()) === 0)

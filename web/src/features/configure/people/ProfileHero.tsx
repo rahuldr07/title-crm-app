@@ -2,7 +2,7 @@ import { Avatar } from '@/shared/ui/Avatar'
 import { Card } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 
-export function ProfileHero({ name, chips }: { name: string; chips: readonly string[] }) {
+export function ProfileHero({ name, chips, status }: { name: string; chips: readonly string[]; status?: string | null }) {
   return (
     <Card padded>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
@@ -19,6 +19,7 @@ export function ProfileHero({ name, chips }: { name: string; chips: readonly str
             </div>
           ) : null}
         </div>
+        {status ? <span className="text-sm text-ink2">{status}</span> : null}
       </div>
     </Card>
   )

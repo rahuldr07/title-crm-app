@@ -134,3 +134,18 @@ export function heroChips({
 }): string[] {
   return [departments ? `${role} · ${departments}` : role, ...(shift ? [shift] : []), ...(joined && since ? [`${joined} · since ${since}`] : []), ...(manager ? [`Reports to ${manager}`] : [])]
 }
+
+export interface ComingRow {
+  label: string
+  value: string
+  to: string
+}
+
+export function comingRows({ left, holiday, waiting, payslip }: { left: readonly [string, string][] | null; holiday: string | null; waiting: number | null; payslip: string | null | undefined }): ComingRow[] {
+  return [
+    ...(left ? [{ label: 'Leave left', value: left.length ? left.slice(0, 2).map(([t, l]) => `${l} ${t.toLowerCase()}`).join(' · ') : 'No yearly quota', to: '/me/time' }] : []),
+    { label: 'Next holiday', value: holiday ?? 'None on the calendar', to: '/me/time' },
+    ...(waiting === null ? [] : [{ label: 'Requests', value: waiting ? `${plural(waiting, 'request')} waiting` : 'Nothing waiting', to: '/me/time' }]),
+    ...(payslip === undefined ? [] : [{ label: 'Latest payslip', value: payslip ? `${payslip} · ready` : 'None published yet', to: '/me/pay' }]),
+  ]
+}
