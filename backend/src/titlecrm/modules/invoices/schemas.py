@@ -335,3 +335,42 @@ class StatementOut(BaseModel):
     open: list[OpenItemOut]
     owed: Money
     overdue: Money
+
+
+class InvoiceSort(StrEnum):
+    OWED = "owed"
+    NUMBER = "number"
+    CLIENT = "client"
+    MONTH = "month"
+    ISSUED = "issued"
+    DUE = "due"
+    TOTAL = "total"
+    OUTSTANDING = "outstanding"
+
+
+class InvoiceDir(StrEnum):
+    ASC = "asc"
+    DESC = "desc"
+
+
+class InvoiceListQuery(InvoiceFilter):
+    q: Annotated[Text, Field(min_length=1, max_length=100)] | None = None
+    month_from: MonthKey | None = None
+    month_to: MonthKey | None = None
+    sort: InvoiceSort = InvoiceSort.OWED
+    dir: InvoiceDir = InvoiceDir.ASC
+    offset: Annotated[int, Field(ge=0, le=1_000_000)] = 0
+    limit: Annotated[int, Field(ge=1, le=100)] = 25
+
+
+class InvoiceTotals(BaseModel):
+    billed: Money
+    paid: Money
+    due: Money
+
+
+class InvoiceList(BaseModel):
+    rows: list[InvoiceOut]
+    total: int
+    totals: InvoiceTotals
+    counts: dict[str, int]

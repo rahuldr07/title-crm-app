@@ -8,14 +8,26 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, Date, Select, and_, case, func, literal, select
+from sqlalchemy import (
+    ColumnElement,
+    Date,
+    Select,
+    SQLColumnExpression,
+    and_,
+    case,
+    cast,
+    func,
+    literal,
+    or_,
+    select,
+)
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import local_date, zone
 from titlecrm.core.errors import Invalid, NotFound
 from titlecrm.core.export import defuse
-from titlecrm.core.orm import paged
-from titlecrm.modules.clients import BillingClient, billing_clients
+from titlecrm.core.orm import contains, paged
+from titlecrm.modules.clients import BillingClient, billing_clients, clients_named
 from titlecrm.modules.invoices import rules
 from titlecrm.modules.invoices.loading import find, present, summaries
 from titlecrm.modules.invoices.models import CreditNote, Invoice, InvoiceLine, Payment
@@ -27,9 +39,14 @@ from titlecrm.modules.invoices.schemas import (
     GlanceFilter,
     GlanceOut,
     InvoiceDetail,
+    InvoiceDir,
     InvoiceFilter,
+    InvoiceList,
+    InvoiceListQuery,
     InvoiceOut,
     InvoicePage,
+    InvoiceSort,
+    InvoiceTotals,
     MatrixCell,
     MatrixClient,
     MatrixFilter,
@@ -178,6 +195,110 @@ async def invoices(ctx: RequestContext, wanted: InvoicePage) -> list[InvoiceOut]
     found = paged(query, Invoice.created_at, Invoice.id, wanted.cursor, wanted.limit)
     rows = await ctx.db.scalars(found)
     return await summaries(ctx, list(rows))
+
+
+def _month_of() -> ColumnElement[str]:
+    return func.coalesce(Invoice.period_month, func.to_char(Invoice.issued_on, "YYYY-MM"))
+
+
+async def _listed(
+    ctx: RequestContext, wanted: InvoiceListQuery, *, with_status: bool
+) -> Select[tuple[Invoice]]:
+    query = await _where(ctx, select(Invoice), wanted.model_copy(update={"status": None}))
+    if wanted.month_from is not None:
+        query = query.where(_month_of() >= wanted.month_from)
+    if wanted.month_to is not None:
+        query = query.where(_month_of() <= wanted.month_to)
+    if wanted.q is not None:
+        found = [row.id for row in await clients_named(ctx, wanted.q)]
+        query = query.where(
+            or_(Invoice.number.ilike(contains(wanted.q), escape="\\"), Invoice.client_id.in_(found))
+        )
+    if with_status and wanted.status is not None:
+        query = query.where(_status_clause(wanted.status, await _today_by_client(ctx)))
+    return query
+
+
+async def _client_rank(ctx: RequestContext) -> ColumnElement[int]:
+    ids = set(await ctx.db.scalars(select(Invoice.client_id).distinct()))
+    named = await billing_clients(ctx, ids) if ids else dict[UUID, BillingClient]()
+    if not named:
+        return literal(0)
+    order = sorted(named, key=lambda i: (named[i].name.lower(), str(i)))
+    return case(*[(Invoice.client_id == i, n) for n, i in enumerate(order)], else_=len(order))
+
+
+async def _ordering(
+    ctx: RequestContext, wanted: InvoiceListQuery
+) -> list[SQLColumnExpression[Any]]:
+    paid, credited = _settlement()
+    epoch = literal(date(1970, 1, 1), type_=Date())
+    expressions: dict[InvoiceSort, SQLColumnExpression[Any]] = {
+        InvoiceSort.NUMBER: func.coalesce(Invoice.number, ""),
+        InvoiceSort.MONTH: func.coalesce(_month_of(), ""),
+        InvoiceSort.ISSUED: func.coalesce(Invoice.issued_on, epoch),
+        InvoiceSort.DUE: func.coalesce(Invoice.due_on, epoch),
+        InvoiceSort.TOTAL: Invoice.total,
+        InvoiceSort.OUTSTANDING: Invoice.total - paid - credited,
+    }
+    if wanted.sort is InvoiceSort.CLIENT:
+        expressions[InvoiceSort.CLIENT] = await _client_rank(ctx)
+    flip = wanted.dir is InvoiceDir.DESC
+    if wanted.sort is InvoiceSort.OWED:
+        owing = _owing()
+        spread = case(
+            (owing, Invoice.due_on - epoch),
+            else_=epoch - func.coalesce(Invoice.issued_on, cast(Invoice.created_at, Date)),
+        )
+        keys = [case((owing, 0), else_=1), spread]
+    else:
+        keys = [expressions[wanted.sort], func.coalesce(Invoice.issued_on, epoch)]
+    return [
+        *[k.desc() if flip else k.asc() for k in keys],
+        Invoice.id.desc() if flip else Invoice.id,
+    ]
+
+
+async def invoice_list(ctx: RequestContext, wanted: InvoiceListQuery) -> InvoiceList:
+    ctx.require("invoices.view")
+    ctx.require("pricing")
+    scoped = await _listed(ctx, wanted, with_status=False)
+    shown = await _listed(ctx, wanted, with_status=True)
+    rows = await ctx.db.scalars(
+        shown.order_by(*await _ordering(ctx, wanted)).offset(wanted.offset).limit(wanted.limit)
+    )
+    paid, credited = _settlement()
+    issued = and_(Invoice.issued_on.is_not(None), Invoice.voided_at.is_(None))
+    figures = (
+        await ctx.db.execute(
+            shown.with_only_columns(
+                func.count(),
+                func.coalesce(func.sum(Invoice.total).filter(issued), 0),
+                func.coalesce(func.sum(paid).filter(issued), 0),
+                func.coalesce(
+                    func.sum(func.greatest(Invoice.total - paid - credited, 0)).filter(issued), 0
+                ),
+            )
+        )
+    ).one()
+    today = await _today_by_client(ctx)
+    tally = (
+        await ctx.db.execute(
+            scoped.with_only_columns(
+                func.count(),
+                *[func.count().filter(_status_clause(s, today)) for s in rules.InvoiceStatus],
+            )
+        )
+    ).one()
+    return InvoiceList(
+        rows=await summaries(ctx, list(rows)),
+        total=figures[0],
+        totals=InvoiceTotals(billed=figures[1], paid=figures[2], due=figures[3]),
+        counts={
+            "all": tally[0],
+            **{s.value: n for s, n in zip(rules.InvoiceStatus, tally[1:], strict=True)},
+        },
+    )
 
 
 async def invoice(ctx: RequestContext, invoice_id: UUID) -> InvoiceDetail:

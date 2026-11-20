@@ -380,7 +380,7 @@ class OrderCounts(BaseModel):
     view: dict[str, int]
     stage: dict[str, int]
     due: dict[str, int]
-    with_: dict[str, int] = Field(serialization_alias="with")
+    with_: dict[str, int] = Field(alias="with")
     client: dict[str, int]
     product: dict[str, int]
     tier: dict[str, int]

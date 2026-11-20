@@ -11728,6 +11728,244 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemOut'
+  /api/orders/list:
+    get:
+      tags:
+      - orders
+      summary: Order List
+      operationId: orders_order_list
+      parameters:
+      - name: view
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/OrderView'
+          default: all
+      - name: q
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            minLength: 2
+            maxLength: 100
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Q
+      - name: stage
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 40
+            pattern: ^[^\x00]*$
+          maxItems: 40
+          default: []
+          title: Stage
+      - name: due
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            $ref: '#/components/schemas/DueWindow'
+          maxItems: 4
+          default: []
+          title: Due
+      - name: with
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+            pattern: ^(me|nobody|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$
+          maxItems: 100
+          default: []
+          title: With
+      - name: client
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 100
+          default: []
+          title: Client
+      - name: product
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 100
+          default: []
+          title: Product
+      - name: tier
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            $ref: '#/components/schemas/Tier'
+          maxItems: 3
+          default: []
+          title: Tier
+      - name: county
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 100
+          default: []
+          title: County
+      - name: state
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+            pattern: ^[A-Z]{2}$
+          maxItems: 60
+          default: []
+          title: State
+      - name: signal
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderSignal'
+          maxItems: 2
+          default: []
+          title: Signal
+      - name: sort
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/OrderSort'
+          default: due
+      - name: dir
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/SortDir'
+          default: asc
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 25
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: integer
+            maximum: 1000000
+            minimum: 0
+          - type: 'null'
+          title: Offset
+      - name: after
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 500
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: After
+      - name: counts
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: true
+          title: Counts
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderList'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
   /api/orders/desk:
     get:
       tags:
@@ -12100,6 +12338,214 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/OrderDetail'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/orders/{order_id}/neighbours:
+    get:
+      tags:
+      - orders
+      summary: Order Neighbours
+      operationId: orders_order_neighbours
+      parameters:
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Order Id
+      - name: view
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/OrderView'
+          default: all
+      - name: q
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            minLength: 2
+            maxLength: 100
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Q
+      - name: stage
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 40
+            pattern: ^[^\x00]*$
+          maxItems: 40
+          default: []
+          title: Stage
+      - name: due
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            $ref: '#/components/schemas/DueWindow'
+          maxItems: 4
+          default: []
+          title: Due
+      - name: with
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+            pattern: ^(me|nobody|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$
+          maxItems: 100
+          default: []
+          title: With
+      - name: client
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 100
+          default: []
+          title: Client
+      - name: product
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 100
+          default: []
+          title: Product
+      - name: tier
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            $ref: '#/components/schemas/Tier'
+          maxItems: 3
+          default: []
+          title: Tier
+      - name: county
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 100
+          default: []
+          title: County
+      - name: state
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+            pattern: ^[A-Z]{2}$
+          maxItems: 60
+          default: []
+          title: State
+      - name: signal
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderSignal'
+          maxItems: 2
+          default: []
+          title: Signal
+      - name: sort
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/OrderSort'
+          default: due
+      - name: dir
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/SortDir'
+          default: asc
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderNeighbours'
         '400':
           description: Bad Request
           content:
@@ -17489,6 +17935,197 @@ paths:
                 items:
                   $ref: '#/components/schemas/InvoiceOut'
                 title: Response Invoices List Invoices
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/invoices/list:
+    get:
+      tags:
+      - invoices
+      summary: Invoice List
+      operationId: invoices_invoice_list
+      parameters:
+      - name: client_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Client Id
+      - name: status
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/InvoiceStatus'
+          - type: 'null'
+          title: Status
+      - name: month
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^(19[0-9]{2}|2[01][0-9]{2}|2200)-(0[1-9]|1[0-2])$
+          - type: 'null'
+          title: Month
+      - name: issued_from
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+            pattern: ^(19[0-9]{2}|2[01][0-9]{2}|2200)-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$
+            examples:
+            - '2026-10-02'
+          - type: 'null'
+          title: Issued From
+      - name: issued_to
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            format: date
+            pattern: ^(19[0-9]{2}|2[01][0-9]{2}|2200)-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$
+            examples:
+            - '2026-10-02'
+          - type: 'null'
+          title: Issued To
+      - name: sent
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Sent
+      - name: q
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 100
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Q
+      - name: month_from
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^(19[0-9]{2}|2[01][0-9]{2}|2200)-(0[1-9]|1[0-2])$
+          - type: 'null'
+          title: Month From
+      - name: month_to
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            pattern: ^(19[0-9]{2}|2[01][0-9]{2}|2200)-(0[1-9]|1[0-2])$
+          - type: 'null'
+          title: Month To
+      - name: sort
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/InvoiceSort'
+          default: owed
+      - name: dir
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/InvoiceDir'
+          default: asc
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 1000000
+          minimum: 0
+          default: 0
+          title: Offset
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 25
+          title: Limit
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoiceList'
         '400':
           description: Bad Request
           content:
@@ -40452,6 +41089,14 @@ components:
       - created
       - dismissed
       title: DraftStatus
+    DueWindow:
+      type: string
+      enum:
+      - late
+      - today
+      - later
+      - paused
+      title: DueWindow
     DuplicateClientOut:
       properties:
         id:
@@ -41673,6 +42318,12 @@ components:
       - payments
       - credit_notes
       title: InvoiceDetail
+    InvoiceDir:
+      type: string
+      enum:
+      - asc
+      - desc
+      title: InvoiceDir
     InvoiceIssue:
       properties:
         issued_on:
@@ -41686,6 +42337,30 @@ components:
           title: Issued On
       type: object
       title: InvoiceIssue
+    InvoiceList:
+      properties:
+        rows:
+          items:
+            $ref: '#/components/schemas/InvoiceOut'
+          type: array
+          title: Rows
+        total:
+          type: integer
+          title: Total
+        totals:
+          $ref: '#/components/schemas/InvoiceTotals'
+        counts:
+          additionalProperties:
+            type: integer
+          type: object
+          title: Counts
+      type: object
+      required:
+      - rows
+      - total
+      - totals
+      - counts
+      title: InvoiceList
     InvoiceOut:
       properties:
         id:
@@ -41812,6 +42487,18 @@ components:
       - sent_to
       - created_at
       title: InvoiceOut
+    InvoiceSort:
+      type: string
+      enum:
+      - owed
+      - number
+      - client
+      - month
+      - issued
+      - due
+      - total
+      - outstanding
+      title: InvoiceSort
     InvoiceStatus:
       type: string
       enum:
@@ -41823,6 +42510,32 @@ components:
       - overdue
       - void
       title: InvoiceStatus
+    InvoiceTotals:
+      properties:
+        billed:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Billed
+          examples:
+          - '13945.90'
+        paid:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Paid
+          examples:
+          - '13945.90'
+        due:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Due
+          examples:
+          - '13945.90'
+      type: object
+      required:
+      - billed
+      - paid
+      - due
+      title: InvoiceTotals
     InvoiceVoid:
       properties:
         note:
@@ -43963,6 +44676,71 @@ components:
       - expected_status
       - lock_version
       title: OrderChange
+    OrderCounts:
+      properties:
+        view:
+          additionalProperties:
+            type: integer
+          type: object
+          title: View
+        stage:
+          additionalProperties:
+            type: integer
+          type: object
+          title: Stage
+        due:
+          additionalProperties:
+            type: integer
+          type: object
+          title: Due
+        with:
+          additionalProperties:
+            type: integer
+          type: object
+          title: With
+        client:
+          additionalProperties:
+            type: integer
+          type: object
+          title: Client
+        product:
+          additionalProperties:
+            type: integer
+          type: object
+          title: Product
+        tier:
+          additionalProperties:
+            type: integer
+          type: object
+          title: Tier
+        county:
+          additionalProperties:
+            type: integer
+          type: object
+          title: County
+        state:
+          additionalProperties:
+            type: integer
+          type: object
+          title: State
+        signal:
+          additionalProperties:
+            type: integer
+          type: object
+          title: Signal
+      type: object
+      required:
+      - view
+      - stage
+      - due
+      - with
+      - client
+      - product
+      - tier
+      - county
+      - state
+      - signal
+      title: OrderCounts
     OrderCreate:
       properties:
         client_id:
@@ -44371,6 +45149,32 @@ components:
       - notes
       - costs
       title: OrderDetail
+    OrderList:
+      properties:
+        rows:
+          items:
+            $ref: '#/components/schemas/OrderOut'
+          type: array
+          title: Rows
+        total:
+          type: integer
+          title: Total
+        counts:
+          anyOf:
+          - $ref: '#/components/schemas/OrderCounts'
+          - type: 'null'
+        next:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Next
+      type: object
+      required:
+      - rows
+      - total
+      - counts
+      - next
+      title: OrderList
     OrderMove:
       properties:
         expected_status:
@@ -44426,6 +45230,31 @@ components:
       - lock_version
       - to
       title: OrderMove
+    OrderNeighbours:
+      properties:
+        prev:
+          anyOf:
+          - $ref: '#/components/schemas/OrderRef'
+          - type: 'null'
+        next:
+          anyOf:
+          - $ref: '#/components/schemas/OrderRef'
+          - type: 'null'
+        position:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Position
+        total:
+          type: integer
+          title: Total
+      type: object
+      required:
+      - prev
+      - next
+      - position
+      - total
+      title: OrderNeighbours
     OrderOut:
       properties:
         id:
@@ -44759,6 +45588,20 @@ components:
       - first_assignee
       - county
       title: OrderPreview
+    OrderRef:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        number:
+          type: string
+          title: Number
+      type: object
+      required:
+      - id
+      - number
+      title: OrderRef
     OrderReopen:
       properties:
         expected_status:
@@ -44797,6 +45640,38 @@ components:
       - lock_version
       - reason
       title: OrderReopen
+    OrderSignal:
+      type: string
+      enum:
+      - note
+      - charge
+      title: OrderSignal
+    OrderSort:
+      type: string
+      enum:
+      - due
+      - received
+      - property
+      - client
+      - stage
+      - holder
+      - delivered_at
+      title: OrderSort
+    OrderView:
+      type: string
+      enum:
+      - open
+      - late
+      - due_soon
+      - waiting
+      - nobody
+      - delivered
+      - all
+      - mine_now
+      - to_check
+      - coming
+      - finished
+      title: OrderView
     Origin:
       type: string
       enum:
@@ -49087,6 +49962,12 @@ components:
       - tds
       - warnings
       title: SlipSummaryOut
+    SortDir:
+      type: string
+      enum:
+      - asc
+      - desc
+      title: SortDir
     SplitOut:
       properties:
         id:

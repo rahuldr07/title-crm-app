@@ -15,6 +15,8 @@ from titlecrm.modules.invoices.schemas import (
     InvoiceDetail,
     InvoiceFilter,
     InvoiceIssue,
+    InvoiceList,
+    InvoiceListQuery,
     InvoiceOut,
     InvoicePage,
     InvoiceVoid,
@@ -38,6 +40,13 @@ async def list_invoices(
     wanted: Annotated[InvoicePage, fastapi.Query()], ctx: Query
 ) -> list[InvoiceOut]:
     return await queries.invoices(ctx, wanted)
+
+
+@router.get("/list")
+async def invoice_list(
+    wanted: Annotated[InvoiceListQuery, fastapi.Query()], ctx: Query
+) -> InvoiceList:
+    return await queries.invoice_list(ctx, wanted)
 
 
 @router.get("/unbilled")
