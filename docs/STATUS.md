@@ -70,7 +70,9 @@ is live.
   its own page and the payslip prints on paper, marked DRAFT or VOID. Clients and prospects
   are one list with a prospects board, and the client and prospect pages are rebuilt. People has
   its own page and the person page is rebuilt for admins; Team time, Petty cash, My profile,
-  Notifications, the role page, sign-in and Security are on the new kit. Leave, comp-off, Loans
+  Notifications, the role page, Security, and the split sign-in and lock screens (owner-approved
+  mock v3; the lock lists the open screen and unsaved changes, and knows no lock time but the one the
+  tab saw) are on the new kit. Leave, comp-off, Loans
   and Team time no longer decide anything: they say "N to decide in Approvals". Two bugs the
   reviews found are fixed for good: a payslip counted claims twice (Net pay is now net less
   claims, paid is net), and a double press opened two confirms (`UiProvider.ask` ignores a title

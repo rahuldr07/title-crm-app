@@ -621,10 +621,19 @@ main[tabindex='-1']:focus-visible {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
   gap: 10px;
 }
+.si-row > .tf-btn {
+  flex: none;
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .si-row {
+    flex-wrap: wrap;
+  }
+}
 .si-check {
+  min-width: 0;
   display: inline-flex;
   align-items: center;
   gap: 10px;

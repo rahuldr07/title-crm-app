@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { COMPANY_NAME, LOGO_URL } from '@/data/brand'
+import { ASSIGN_STAGES } from '@/data/org'
 import { useNaming } from '@/domain/company/naming'
 
 function ParcelMap() {
@@ -14,7 +15,7 @@ function ParcelMap() {
 }
 
 function Facts() {
-  const stages = useNaming().filter((row) => row.stage !== null)
+  const stages = useNaming().filter((row) => (row.stage !== null && ASSIGN_STAGES.includes(row.stage)) || row.status === 'sent')
   return (
     <ul className="si-facts">
       <li>
