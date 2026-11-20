@@ -11,7 +11,7 @@ describe('nextStep for the holder of a working stage', () => {
     expect(primary(s)?.key).toBe('start')
     expect(primary(s)?.label).toBe('Start work')
     expect(keys(s)).toEqual(['start', 'finish'])
-    expect(s.line).toBe('Your part is due in 13h (4:30 AM IST tomorrow)')
+    expect(s.line).toBe('Your part is due in 13h 30m (4:30 AM IST tomorrow)')
   })
 
   it('without the grid, Move to waiting needs orders.move', () => {
