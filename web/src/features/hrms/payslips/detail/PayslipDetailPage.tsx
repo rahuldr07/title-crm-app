@@ -8,7 +8,7 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { PAYMONTHS } from '@/data/hrms'
 import { LATEST_PAY_MONTH, payCfgOf, runIn, runStateOf, useRuns } from '@/domain/payroll/payruns'
 import { useStaff, findPerson } from '@/domain/people/roster'
-import { payParts, payslipOf, ytd } from '@/domain/payroll/payroll'
+import { PAY_WORDS, payParts, payslipOf, ytd } from '@/domain/payroll/payroll'
 import { words } from '@/domain/payroll/amountInWords'
 import { fyOfPayMonth } from '@/domain/payroll/fiscalYear'
 import { inr, inr2 } from '@/domain/company/money'
@@ -166,7 +166,7 @@ function SeedPayslipDetail() {
       ['Gross earnings', inr2(y.gross)],
       ['Deductions', inr2(y.ded)],
       ['Tax deducted', inr2(y.tds)],
-      ['Net received', inr2(y.net)],
+      [PAY_WORDS.paid, inr2(y.net)],
     ],
     reasons,
     assumption: [

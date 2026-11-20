@@ -8,7 +8,7 @@ import { usePayrollBook } from '@/domain/payroll/payrollBook'
 import { dayFacts, monthName, rupees, warningsText, whyFigures } from '@/domain/payroll/payroll.map'
 import { useMyPayslip, useRunPayslip } from '@/domain/payroll/usePayrollServer'
 import type { WireLine } from '@/domain/payroll/payroll.api'
-import { payParts } from '@/domain/payroll/payroll'
+import { PAY_WORDS, payParts } from '@/domain/payroll/payroll'
 import { downloadPayslip } from '@/shared/hooks/payslipFile'
 import { PayslipHead, PayslipSheet, type SlipView } from '@/features/hrms/payslips/detail/PayslipParts'
 import { payslipMark, payslipNote, serverSlipRun } from '@/features/hrms/payslips/payslips'
@@ -74,7 +74,7 @@ export function ServerPayslipDetail() {
       ['Gross earnings', rupees(p.year_to_date.gross)],
       ['Deductions', rupees(p.year_to_date.deductions)],
       ['Tax deducted', rupees(p.year_to_date.tds)],
-      ['Net received', rupees(p.year_to_date.net)],
+      [PAY_WORDS.paid, rupees(p.year_to_date.net)],
     ],
     reasons: whyFigures(p),
     assumption: [
