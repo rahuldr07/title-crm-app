@@ -20,13 +20,13 @@ describe('the command palette offers actions', () => {
   it('opens on the actions an admin may take, before the pages', () => {
     const groups = paletteGroups(ADMIN, '')
     expect(groups.map((g) => g.heading).slice(0, 2)).toEqual(['Actions', 'Pages'])
-    expect(labels(ADMIN, '', 'Actions')).toEqual(expect.arrayContaining(['New order', 'Add prospect', 'Add staff']))
+    expect(labels(ADMIN, '', 'Actions')).toEqual(expect.arrayContaining(['New order', 'Add prospect', 'Add a person']))
   })
 
   it('offers each action only behind the permission its screen checks', () => {
     expect(labels(LEAD, '', 'Actions')).toContain('New order')
     expect(labels(LEAD, '', 'Actions')).not.toContain('Add prospect')
-    expect(labels(LEAD, '', 'Actions')).not.toContain('Add staff')
+    expect(labels(LEAD, '', 'Actions')).not.toContain('Add a person')
     expect(labels(STAFF_SEARCH, '', 'Actions')).not.toContain('New order')
     expect(labels(STAFF_SEARCH, '', 'Actions')).toContain('Apply for leave')
   })
