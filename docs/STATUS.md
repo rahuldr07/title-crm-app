@@ -36,6 +36,25 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 20 Nov (ui-redesign, staff audit fixes outside the order page, My work and Orders): the bell tells
+  staff only of late orders at their own stage, by number, linking to it. My profile is the person
+  (role, shift, tenure, manager, About me without placeholder values) with links to How I'm doing,
+  My time and My pay. My time's month is one line that agrees with Stats ("August 2026 so far …
+  See Stats"); late marks and their Correct buttons moved to Stats, whose Work output counts today's
+  finished stages; Next 7 days is one row of seven cells. A waiting correction, swap or overtime
+  claim can be cancelled; a leave span names the days off inside it. Ask for… starts from the last
+  day worked (with its recorded in and out, and Correct in and out fields), the next free working day
+  for leave (warning of a waiting swap), and no default person for a swap; the leave summary is one
+  line in the footer. My pay totals the payslips in a table footer and names the financial year,
+  lists claims once, and asks for an advance in one row; a claim takes a date, an order number and a
+  receipt number; every money field is the same input and every form names its approver. The palette
+  shows an order as number · place · stage · due, mine first, ends with "See all N in Orders", and
+  offers check in, correction, claim, advance and payslips. Sign-out is a small confirm naming the
+  company; the sign-out card shows the company's name, not the vendor's. On the demo, Notifications
+  leaves the account menu and Settings, and Security shows its sections with a one-line demo note.
+  Open for the owner: a leave's days count calendar days on the balance but working days in
+  attendance (Sun 23 inside 21–23 Aug); the span now says so, the rule is unchanged.
+
 - 20 Nov (ui-redesign, check-in card): one `CheckinCard` (`web/src/shared/ui/clock/`) is the first
   thing on My work and My time, replacing My time's big punch card and My work's lower line: before
   the shift (greeting, "starts in", "late after" from the grace rule), late (warned only when it will
