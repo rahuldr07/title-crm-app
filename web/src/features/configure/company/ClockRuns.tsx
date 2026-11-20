@@ -1,7 +1,6 @@
 import { Field } from '@/shared/ui/Form'
-import { Checkbox, Switch } from '@/shared/ui/Controls'
+import { Checkbox } from '@/shared/ui/Controls'
 import { Input } from '@/shared/ui/Input'
-import { List, ListItem } from '@/shared/ui/List'
 import { useNaming } from '@/domain/company/naming'
 import { useStatuses } from '@/domain/company/statuses'
 import { useDepartments } from '@/domain/company/departments'
@@ -209,15 +208,13 @@ export function ClockRuns() {
               </Note>
             ) : null}
             <fieldset disabled={bookPending || (serverPause !== null && !book.caps.manageWorkflow) || pauseUnreadable} className="m-0 min-w-0 border-0 p-0">
-              <List>
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {pauseRows.map(({ key: k, name, on: v }) => (
-                  <ListItem
-                    key={k}
-                    title={name}
-                    right={<Switch label={`Pause the clock in ${name}`} checked={v} onChange={(on) => void togglePause(k, on)} />}
-                  />
+                  <Field key={k} layout="wrap" label={name} className="flex items-center gap-2.5 rounded-ctl border border-border px-3 py-2 text-sm">
+                    <Checkbox field checked={v} onChange={(e) => void togglePause(k, e.target.checked)} />
+                  </Field>
                 ))}
-              </List>
+              </div>
             </fieldset>
             {paused === 0 && !pauseUnreadable ? (
               <Note top={12}>
