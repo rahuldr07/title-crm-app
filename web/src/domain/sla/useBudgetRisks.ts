@@ -19,7 +19,6 @@ const Risk = z.object({
 
 const Risks = z.object({ rows: z.array(Risk), total: z.number() })
 
-type BudgetRisk = z.infer<typeof Risk>
 
 export function useBudgetRisks(on: boolean) {
   const { account, authState } = useSession()
