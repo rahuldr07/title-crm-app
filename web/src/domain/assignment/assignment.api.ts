@@ -69,8 +69,8 @@ const WorkItem = z.object({
 
 export type WireWorkItem = z.infer<typeof WorkItem>
 
-export const fetchMyWork = () =>
-  http.get('/assignment/my-work', { schema: z.object({ target: z.nullable(z.number()), load: z.number(), items: z.array(WorkItem) }) })
+export const fetchMyWork = (staffMemberId?: string) =>
+  http.get(`/assignment/my-work${staffMemberId ? `?staff_member_id=${encodeURIComponent(staffMemberId)}` : ''}`, { schema: z.object({ target: z.nullable(z.number()), load: z.number(), items: z.array(WorkItem) }) })
 export const replaceNow = () => http.post('/assignment/replace', undefined, { schema: Replace })
 
 const stagePath = (orderId: string, stage: WireStageCode, verb: 'assign' | 'reassign' | 'unassign') =>

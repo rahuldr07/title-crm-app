@@ -326,16 +326,17 @@ export function CodeStep({
   )
 }
 
-export function FactorStep({ onBack }: { onBack: (notice?: string) => void }) {
+export function FactorStep({ enrol, onBack }: { enrol: boolean; onBack: (notice?: string) => void }) {
   return (
     <>
       <div className="si-badge" aria-hidden="true">
         <LockIcon />
       </div>
-      <h1 className="si-welcome" tabIndex={-1}>One more step</h1>
+      <h1 className="si-welcome" tabIndex={-1}>{enrol ? 'Set up your second sign-in step' : 'One more step'}</h1>
       <p className="si-sub">
-        Your account uses an authenticator app or a passkey. Signing in with those comes to this screen
-        soon; until then, ask your administrator to reset your second factors.
+        {enrol
+          ? 'Your company asks for an authenticator app or a passkey, and this screen cannot set one up yet. Your email code is accepted, but you cannot finish signing in here until a company admin gives you a way in. Ask them for help, or sign in on a browser where you already have a second step.'
+          : 'Your account uses an authenticator app or a passkey. Signing in with those comes to this screen soon; until then, ask your administrator to reset your second factors.'}
       </p>
       <Press className="tf-btn tf-btn--primary mt-1 h-12 w-full" onClick={() => onBack()}>
         Back to sign in

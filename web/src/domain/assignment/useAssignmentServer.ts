@@ -35,10 +35,22 @@ export function useServerMyWork() {
   const { account, authState } = useSession()
   return useQuery({
     queryKey: [...KEY, 'my-work', account?.account_id, account?.tenant_id],
-    queryFn: fetchMyWork,
+    queryFn: () => fetchMyWork(),
     enabled: account !== null && authState === 'authenticated' && account.capabilities.includes('assign.own'),
     retry: false,
     staleTime: 30_000,
+  })
+}
+
+export function useStaffWork(staffMemberId: string | undefined) {
+  const { account } = useSession()
+  const on = useAssignmentOnServer()
+  return useQuery({
+    queryKey: [...KEY, 'work-of', account?.account_id, account?.tenant_id, staffMemberId],
+    queryFn: () => fetchMyWork(staffMemberId),
+    enabled: on && !!staffMemberId,
+    retry: false,
+    staleTime: 10_000,
   })
 }
 

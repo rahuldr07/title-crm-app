@@ -108,7 +108,7 @@ export default function SignIn() {
           <CompanyStep companies={stage.companies} values={values} onBack={back} onStage={setStage} onSignedIn={signedIn} />
         ) : null}
         {stage.kind === 'code' ? <CodeStep email={stage.email} onBack={back} onStage={setStage} onSignedIn={signedIn} /> : null}
-        {stage.kind === 'factor' ? <FactorStep onBack={back} /> : null}
+        {stage.kind === 'factor' ? <FactorStep enrol={!!stage.enrol} onBack={back} /> : null}
       </div>
       {DEMO_IDENTITY && !serverAnswered ? <p className="si-demo">Demo build: any password works, and any staff email signs in as that person.</p> : null}
     </AuthFrame>

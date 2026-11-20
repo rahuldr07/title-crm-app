@@ -13,6 +13,8 @@ import { useStaffBook } from '@/domain/people/staffBook'
 import { useStaff } from '@/domain/people/roster'
 import { moveDept, useDepartments } from '@/domain/company/departments'
 import { useLiveWork } from '@/domain/orders/liveWork'
+import { useServerCapacity } from '@/domain/assignment/useAssignmentServer'
+import { stageLabel } from '@/domain/orders/stageLabel'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
 import { DataTable } from '@/shared/ui/DataTable'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -31,6 +33,7 @@ function Departments() {
   const stageName = useStageName()
   const STAFF = useStaff()
   const { dwork } = useLiveWork()
+  const capacity = useServerCapacity().data
 
   const DeptFormFor = server ? ServerDeptForm : DeptForm
 
@@ -62,7 +65,7 @@ function Departments() {
     return {
       n: people.length,
       avail: people.filter((s) => availOn(s, now()) === 'ok').length,
-      load: dwork[name]?.tot ?? 0,
+      load: server ? (capacity?.people ?? []).filter((r) => r.departments.some((c) => stageLabel(c) === name)).reduce((n, r) => n + r.load, 0) : (dwork[name]?.tot ?? 0),
     }
   }
 

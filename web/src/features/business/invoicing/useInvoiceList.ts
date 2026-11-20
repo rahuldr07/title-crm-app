@@ -56,6 +56,10 @@ export interface BillingMonthRows {
   overdue: WireInvoice[]
   billed: string
   paid: string
+  live: number
+  payCount: number
+  overdueCount: number
+  overdueDue: string
   loading: boolean
   failed: boolean
 }
@@ -75,12 +79,17 @@ export function useBillingMonth(month: string): BillingMonthRows {
   const drafts = useQuery(read('drafts', { ...WHOLE, status: 'draft' }))
   const inMonth = useQuery(read('month', { ...WHOLE, month }))
   const overdue = useQuery(read('overdue', { ...WHOLE, status: 'overdue', monthTo: before(month) }))
+  const c = inMonth.data?.counts
   return {
     drafts: (drafts.data?.rows ?? []).filter((i) => i.month === month || i.month === null),
     month: inMonth.data?.rows ?? [],
     overdue: overdue.data?.rows ?? [],
     billed: inMonth.data?.totals.billed ?? '0.00',
     paid: inMonth.data?.totals.paid ?? '0.00',
+    live: (c?.all ?? 0) - (c?.draft ?? 0) - (c?.void ?? 0),
+    payCount: (c?.issued ?? 0) + (c?.partly_paid ?? 0) + (c?.overdue ?? 0),
+    overdueCount: overdue.data?.total ?? 0,
+    overdueDue: overdue.data?.totals.due ?? '0.00',
     loading: drafts.isPending || inMonth.isPending || overdue.isPending,
     failed: drafts.isError || inMonth.isError || overdue.isError,
   }

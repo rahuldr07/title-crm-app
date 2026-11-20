@@ -115,6 +115,10 @@ export interface MonthRows {
   overdue: readonly WireInvoice[]
   billed: string
   paid: string
+  live: number
+  payCount: number
+  overdueCount: number
+  overdueDue: string
 }
 
 export function serverMonth(rows: MonthRows, unbilled: readonly WireUnbilled[], month: string) {
@@ -127,20 +131,19 @@ export function serverMonth(rows: MonthRows, unbilled: readonly WireUnbilled[], 
   const issue = rows.drafts
   const pay = rows.month.filter(owes)
   const overdue = rows.overdue
-  const live = rows.month.filter((i) => i.status !== 'draft' && i.status !== 'void')
   return {
     ready,
     issue,
     pay,
     overdue,
-    facts: { bill: ready.length, issue: issue.length, send: null, pay: pay.length, overdue: overdue.length } satisfies BillingFacts,
+    facts: { bill: ready.length, issue: issue.length, send: null, pay: rows.payCount, overdue: rows.overdueCount } satisfies BillingFacts,
     figures: {
       toBill: sumMoney(ready.map((r) => r.total)),
       toBillOrders: ready.reduce((a, r) => a + r.orders.length, 0),
       invoiced: rows.billed,
-      invoices: live.length,
+      invoices: rows.live,
       paid: rows.paid,
-      late: sumMoney(overdue.map((i) => i.outstanding)),
+      late: rows.overdueDue,
     },
   }
 }

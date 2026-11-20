@@ -56,6 +56,9 @@ Copied from `Title-CRM-Frontend-Tasks.xlsx` (Tasks sheet) on 25 Sep 2026. The sp
   Remove @vitest/coverage-v8; resolve local web/package-lock.json changes; set Vercel Root Directory to web.
   Notes: the Vercel Root Directory was set to `web` on 25 Sep 2026 (projects `titlecrm` and `title-crm-app`); the other two parts remain.
 
+- **A11 · Web second-factor and enrol screens** · Quality, performance & security · High priority · depends on BE-08 · **Not started**
+  The sign-in page has no second-factor or enrol screen: after the emailed code a person who must enrol (`enrol_second_factor`) or enter an authenticator or passkey code (`second_factor`) lands on `FactorStep`, which says so and sends them back. Build both: enrol an authenticator app (QR and code, confirm with a first code) or a passkey, show the recovery codes once, and the second-factor code step with recovery-code fallback. `/security` lists devices and history only; enrolling there while signed in is part of this task.
+
 ## Phase 2 · First visible pass
 
 - **B1 · shadcn setup & theme tokens** · Component rewrite (shadcn) · High priority · depends on — · **Done**

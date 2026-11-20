@@ -29,7 +29,7 @@ export function ServerMyWork({ tabs }: { tabs: ReactNode }) {
   const attendance = useAttendanceBook()
   const q = summarise(work.data?.items ?? [], wallNow())
   const feed = useOrdersList(useMemo(() => viewQuery('mine_now', { limit: 100 }), []), { queue: false, grows: false, filtered: false })
-  const missing = q.open.filter((i) => !findServerOrder(book, i.number)).map((i) => i.number)
+  const missing = q.open.filter((i) => !findServerOrder(book, i.number) && !feed.rows.some((o) => o.id === i.number)).map((i) => i.number)
   const fetched = useOrdersByNumber(feed.loading ? [] : missing)
   const mine = q.open.flatMap((i) => {
     const o = findServerOrder(book, i.number)

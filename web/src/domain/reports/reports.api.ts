@@ -89,6 +89,7 @@ export type ExportFormat = 'csv' | 'xlsx'
 export interface ReportWindow {
   since?: string
   until?: string
+  client_id?: string
 }
 
 const query = (w: ReportWindow): string => {

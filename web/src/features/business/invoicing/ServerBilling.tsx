@@ -229,7 +229,7 @@ export function ServerBilling() {
               { title: 'To bill', value: usd(d.figures.toBill), detail: `${plural(d.figures.toBillOrders, 'order')} not on an invoice` },
               { title: `Invoiced in ${label}`, value: usd(d.figures.invoiced), detail: plural(d.figures.invoices, 'invoice') },
               { title: 'Paid', value: usd(d.figures.paid), detail: 'payments recorded on these invoices' },
-              { title: 'Past due from earlier', value: usd(d.figures.late), detail: plural(d.overdue.length, 'invoice'), bad: toCents(d.figures.late) > 0n },
+              { title: 'Past due from earlier', value: usd(d.figures.late), detail: plural(d.facts.overdue, 'invoice'), bad: toCents(d.figures.late) > 0n },
             ]}
           />
         )}

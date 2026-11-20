@@ -102,6 +102,7 @@ await context.route(
         return route.fulfill({ status: 422, json: { title: why } })
       }
       if (p.has('after') && p.has('offset')) return refuse('after with offset')
+      if (p.getAll('client').some((c) => !/^[0-9a-f-]{36}$/.test(c))) return refuse('client is not an id')
       if (p.has('q') && p.get('q').length < 2) return refuse('short search')
       if (Number(p.get('limit') ?? 25) > 100) return refuse('limit over 100')
       let start = Number(p.get('offset') ?? 0)
@@ -164,10 +165,13 @@ await expect('the stepper places the order in the whole list, not the page', asy
 await page.getByRole('button', { name: /Next order in this list/ }).click()
 await expect('and steps to the next order', async () => page.url().includes(number(8)))
 
-seen.length = 0
+rejected.length = 0
 await page.goto(`${BASE}/orders?cl=Meridian%20Title`, { waitUntil: 'domcontentloaded', timeout: 15_000 })
-await expect('a client filter the stores cannot name is still sent, not dropped', async () => seen.some((r) => r.client.includes('Meridian Title')))
-report(rejected.length === 0, `the server refused nothing (${rejected.join(', ') || 'no refusals'})`)
+await expect('a client filter the stores cannot name is sent as given, and the refusal shows the retry line', async () => rejected.includes('client is not an id') && /Could not refresh this list/.test(await page.getByRole('main').innerText()))
+rejected.length = 0
+await page.goto(`${BASE}/orders?pill=delivered`, { waitUntil: 'domcontentloaded', timeout: 15_000 })
+await sleep(500)
+report(rejected.length === 0, `the server refused nothing on a plain visit (${rejected.join(', ') || 'no refusals'})`)
 
 await browser.close()
 if (failures.length) {

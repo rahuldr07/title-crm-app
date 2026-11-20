@@ -4,19 +4,15 @@ import type { CsvRow } from '@/shared/lib/csv'
 
 const inMonth = (d: Date | null | undefined, today: Date) => !!d && d.getFullYear() === today.getFullYear() && d.getMonth() === today.getMonth()
 
-export const MONTH_ROWS = 100
-
-export function monthOf(received: readonly Order[], sent: readonly Order[], open: number, today: Date) {
+export function monthOf(received: readonly Order[], sent: readonly Order[], open: number, today: Date, exact?: { received: number; sent: number }) {
   const start = new Date(today.getFullYear(), today.getMonth(), 1)
   const recv = received.filter((o) => inMonth(o.recv, today))
   const done = sent.filter((o) => inMonth(o.sentAt ?? o.due, today))
   return {
     span: `${fmtDate(start)} – ${fmtDate(today)}`,
     name: MONTHS[today.getMonth()] ?? '',
-    received: recv.length,
-    receivedMore: recv.length >= MONTH_ROWS,
-    sent: done.length,
-    sentMore: done.length >= MONTH_ROWS,
+    received: exact?.received ?? recv.length,
+    sent: exact?.sent ?? done.length,
     open,
   }
 }

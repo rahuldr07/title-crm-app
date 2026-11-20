@@ -7,7 +7,9 @@ import { now } from '@/shared/lib/clock'
 import { targetRuleOn } from '@/domain/assignment/rules'
 import { allOrders, useOrders, type EditedOrder } from './orders'
 import { useOrderBook } from './orderBook'
-import { useServerCapacity } from '@/domain/assignment/useAssignmentServer'
+import { useServerCapacity, useStaffWork } from '@/domain/assignment/useAssignmentServer'
+import { useOrdersByNumber } from './useOrdersServer'
+import { stageLabel } from './stageLabel'
 import type { WireCapacityRow } from '@/domain/assignment/assignment.api'
 import { receivedOn } from './received'
 
@@ -87,25 +89,34 @@ export function targetState(person: Loaded, orders: readonly EditedOrder[] = all
   return { done: load, target: cap, atTarget: targetRuleOn() && load >= cap }
 }
 
-const loadFromServer = (row: WireCapacityRow | undefined, cap: number): DayLoad => ({
-  cap: row?.target ?? cap,
-  carried: 0,
-  given: row?.load ?? 0,
-  done: 0,
-  onDesk: row?.load ?? 0,
-  pct: 0,
-  load: row?.load ?? 0,
-  room: row?.room ?? 0,
-  items: [],
-  stages: {},
-})
+const loadFromServer = (row: WireCapacityRow | undefined, cap: number, items: DayItem[] = []): DayLoad => {
+  const done = items.filter((i) => i.fin).length
+  return {
+    cap: row?.target ?? cap,
+    carried: 0,
+    given: items.length || (row?.load ?? 0),
+    done,
+    onDesk: items.length ? items.length - done : (row?.load ?? 0),
+    pct: items.length ? Math.round((done / items.length) * 100) : 0,
+    load: row?.load ?? 0,
+    room: row?.room ?? 0,
+    items,
+    stages: {},
+  }
+}
 
 export function useDayLoad(person: Loaded | undefined): DayLoad {
   const orders = useOrders()
   const server = useOrderBook().server
   const capacity = useServerCapacity().data
   const row = capacity?.people.find((r) => r.staff_member_id === person?.id)
-  return server ? loadFromServer(row, person?.cap ?? 0) : dayLoadOf(person ?? { id: '', cap: 0, open: 0 }, orders)
+  const work = useStaffWork(server ? person?.id : undefined).data
+  useOrdersByNumber(work?.items.map((i) => i.number) ?? [])
+  const items = (work?.items ?? []).flatMap((i): DayItem[] => {
+    const o = orders.find((x) => x.id === i.number)
+    return o ? [{ o, stage: stageLabel(i.stage), fin: i.status === 'finished', hr: o.recv.getHours() }] : []
+  })
+  return server ? loadFromServer(row, person?.cap ?? 0, items) : dayLoadOf(person ?? { id: '', cap: 0, open: 0 }, orders)
 }
 
 export const useQueue = (person: Pick<Person, 'id'>): DayItem[] => {

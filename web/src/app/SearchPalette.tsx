@@ -39,7 +39,7 @@ export default function SearchPalette({
       useExtra={useOrderHits}
       groups={(search) => (shown.current = paletteGroups(me, search, who))}
       onPick={(key) => {
-        rememberPick(shown.current.flatMap((g) => g.items).find((i) => i.key === key))
+        rememberPick(shown.current.flatMap((g) => g.items).find((i) => i.key === key) ?? (key.startsWith('/orders/') ? { key, label: key.slice('/orders/'.length), hint: 'Order' } : undefined))
         const action = actionOf(key)
         if (key === SHORTCUT_HELP) helpNext.current = true
         else if (key === RESET_DEMO) resetNext.current = true

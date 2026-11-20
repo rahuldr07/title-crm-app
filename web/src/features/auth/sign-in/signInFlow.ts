@@ -6,7 +6,7 @@ export type Stage =
   | { kind: 'password'; notice?: string }
   | { kind: 'company'; companies: string[] }
   | { kind: 'code'; email: string }
-  | { kind: 'factor' }
+  | { kind: 'factor'; enrol?: boolean }
 
 export const CODE_LENGTH = 6
 export const RESEND_SECONDS = 60
@@ -64,7 +64,7 @@ function waitText(seconds: number): string {
 export const nextStage = (step: SignInStep, email: string): Stage => {
   if (step === 'email_code') return { kind: 'code', email }
   if (step === 'signed_in') return { kind: 'password' }
-  return { kind: 'factor' }
+  return step === 'enrol_second_factor' ? { kind: 'factor', enrol: true } : { kind: 'factor' }
 }
 
 const digitsOnly = (raw: string): string => raw.normalize('NFKC').replace(/\D/g, '').slice(0, CODE_LENGTH)

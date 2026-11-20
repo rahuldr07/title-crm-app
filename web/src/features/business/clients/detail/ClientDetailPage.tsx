@@ -17,14 +17,15 @@ import { ClientForm } from '@/shared/editors/ClientForm'
 import { useClientEditor } from '@/shared/editors/useClientEditor'
 import { owedFirst } from '@/shared/editors/invoices/owedFirst'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
-import { money, monthLabel } from '@/shared/lib/format'
-import { now } from '@/shared/lib/clock'
+import { iso, money, monthLabel } from '@/shared/lib/format'
+import { now, wallNow } from '@/shared/lib/clock'
 import { PRODUCTS } from '@/data/catalog'
 import { CLIENT_CAPABILITY, saveClient, useClients } from '@/domain/company/clients'
 import { useInvoiceStore } from '@/domain/invoices/invoiceStore'
 import { draftFor, invoicesNow } from '@/domain/invoices/invoices'
 import { statementOf } from '@/domain/invoices/statement'
 import { clientFigures } from '@/domain/invoices/billing'
+import { useClientMonth } from '@/domain/reports/useClientMonth'
 import { viewQuery } from '@/domain/orders/ordersQuery'
 import { useOrdersList } from '@/domain/orders/useOrdersList'
 import { statusName } from '@/domain/company/statuses'
@@ -41,7 +42,7 @@ import { ClientTerms } from './ClientTerms'
 import { usePrefixes } from './prefixes'
 import { statementMail } from './statementMail'
 import { CLIENT_TABS, clientTab, type ClientTab } from './clientTabs'
-import { MONTH_ROWS, monthOf, ordersCsv } from './clientMonth'
+import { monthOf, ordersCsv } from './clientMonth'
 
 function ClientDetail() {
   const { can, me } = useSession()
@@ -57,8 +58,10 @@ function ClientDetail() {
   const writes = useBookWrites()
   const prefixes = usePrefixes()
   const only = useMemo(() => ({ client: [clientCode] }), [clientCode])
-  const recent = useOrdersList(useMemo(() => viewQuery('all', { filters: only, sort: 'received', dir: 'desc', limit: MONTH_ROWS, counts: true }), [only]), { queue: false, grows: false, filtered: false })
-  const sentRecent = useOrdersList(useMemo(() => viewQuery('delivered', { filters: only, sort: 'delivered_at', dir: 'desc', limit: MONTH_ROWS }), [only]), { queue: false, grows: false, filtered: false })
+  const recent = useOrdersList(useMemo(() => viewQuery('all', { filters: only, sort: 'received', dir: 'desc', limit: orderBook.server ? 100 : 5000, counts: true }), [only, orderBook.server]), { queue: false, grows: false, filtered: false })
+  const sentRecent = useOrdersList(useMemo(() => viewQuery('delivered', { filters: only, sort: 'delivered_at', dir: 'desc', limit: 5000 }), [only]), { queue: false, grows: false, filtered: false, skip: orderBook.server })
+  const clock = orderBook.server ? wallNow() : now()
+  const exact = useClientMonth(orderBook.server ? clients.find((x) => x.n === clientCode)?.id : undefined, iso(new Date(clock.getFullYear(), clock.getMonth(), 1)), iso(clock))
   const orders = recent.rows
   const ordersAll = recent.counts?.view.all ?? recent.total
   const [editing, setEditing] = useState(false)
@@ -76,7 +79,7 @@ function ClientDetail() {
   const seed = server ? [] : invoicesNow(clients)
   const fig = server ? null : clientFigures(c, seed)
   const mine = owedFirst(seed.filter((x) => x.cl === c.n), [c])
-  const month = monthOf(orders, sentRecent.rows, recent.counts?.view.open ?? 0, today)
+  const month = monthOf(orders, sentRecent.rows, recent.counts?.view.open ?? 0, today, exact)
   const draft = pricing && fig?.unbilled ? draftFor(c, seed) : null
   const issued = draft?.issued ?? null
   const draftMonth = issued ? monthLabel(issued) : null
@@ -109,8 +112,8 @@ function ClientDetail() {
           This month <span className="text-13 font-normal text-ink2">{month.span} ET</span>
         </SectionHead>
         <Kpis label={`${c.n} this month`}>
-          <Kpi title="Orders received" value={`${month.received.toLocaleString()}${month.receivedMore ? '+' : ''}`} detail={`in ${month.name}`} onClick={() => setTab('Orders')} hint="This client’s orders" />
-          <Kpi title="Sent" value={`${month.sent.toLocaleString()}${month.sentMore ? '+' : ''}`} detail={`${month.open.toLocaleString()} still being worked`} />
+          <Kpi title="Orders received" value={month.received.toLocaleString()} detail={`in ${month.name}`} onClick={() => setTab('Orders')} hint="This client’s orders" />
+          <Kpi title="Sent" value={month.sent.toLocaleString()} detail={`${month.open.toLocaleString()} still being worked`} />
           {fig && pricing ? <Kpi title="Not yet invoiced" value={money(fig.unbilledAmt)} tone={fig.unbilled ? 'warn' : undefined} detail={`${fig.unbilled.toLocaleString()} delivered order${fig.unbilled === 1 ? '' : 's'}`} /> : null}
         </Kpis>
       </section>
