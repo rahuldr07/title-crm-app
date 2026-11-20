@@ -80,8 +80,8 @@ is live.
   offers check in, correction, claim, advance and payslips. Sign-out is a small confirm naming the
   company; the sign-out card shows the company's name, not the vendor's. On the demo, Notifications
   leaves the account menu and Settings, and Security shows its sections with a one-line demo note.
-  Open for the owner: a leave's days count calendar days on the balance but working days in
-  attendance (Sun 23 inside 21–23 Aug); the span now says so, the rule is unchanged.
+  A leave's days count working days on the balance and in attendance alike (answered, see the
+  leave entry above).
 
 - 20 Nov (ui-redesign, check-in card): one `CheckinCard` (`web/src/shared/ui/clock/`) is the first
   thing on My work and My time, replacing My time's big punch card and My work's lower line: before
@@ -91,9 +91,10 @@ is live.
   midnight on the seed (`elapsed()`; the 15:30–00:30 shift is tested). The server path has no break
   state: a break there is an out and an in, so it offers "Check in again" after an out.
 
-- 20 Nov (ui-redesign, QC stage card and returned work): the QC card's "Rate & pass" stays a solid
-  primary and checks on press ("Choose a score from 1 to 5 first" under the row, focus to the score;
-  a defect focuses its field). Score (a compact 1–5 at the control height) leads the row, then the
+- 20 Nov (ui-redesign, QC stage card and returned work): the QC card's "Rate & pass" is disabled
+  until a score is picked, and while a defect score has no note, with the reason beside it ("Choose a
+  score from 1 to 5 first.") in the solid muted disabled style; Send back's reason form still checks
+  its reason on submit. Score (a compact 1–5 at the control height) leads the row, then the
   note and the actions; when they do not fit (1280 and 1440) the note and actions share the second
   row, as on the Search card; a phone stacks them at 44 px. Work QC sends back is in its holder's
   My work on both paths whatever day it was planned, with "Returned by <checker>: <note>" on the

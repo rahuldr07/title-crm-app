@@ -58,7 +58,6 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
   const [delivery, setDelivery] = useState<Delivery>('email')
   const [asking, setAsking] = useState<Asking | null>(null)
   const [fault, setFault] = useState<string | null>(null)
-  const [hint, setHint] = useState<string | null>(null)
   const server = !!o.srv
   const timer = server && !!step.stage && HOLDS.has(step.kind)
   const stageRow = o.srv?.stages.find((s) => s.stage === step.stage)
@@ -72,7 +71,6 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
     if (key === 'assign') return onAssign()
     if (key === 'reopen') return onReopen()
     if (busy) return
-    setHint(null)
     const said = key === 'send-back' ? (extra.reason ?? '') : note
     const refused = await run(key, { note, delivery, ...(score ? { score: Number(score) } : {}), defect: defective ? defect.trim() || said.trim() : '', ...extra })
     setFault(refused)
@@ -84,7 +82,6 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
 
   const pick = async (s: Score) => {
     setScore(s)
-    setHint(null)
     if (timer && !score && stageRow?.status === 'assigned' && !stageRow.workingSince) setFault(await run('start'))
   }
 
@@ -94,11 +91,6 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
     return defective && !defect.trim() && !note.trim() ? 'A score this low is a defect: say what was wrong, the field and the page.' : null
   }
   const whyOf = (a: Action): string | null => a.why ?? gapOf(a)
-
-  const warn = (a: Action, why: string) => {
-    setHint(why)
-    if (a.key === 'rate-pass') requestAnimationFrame(() => document.querySelector<HTMLElement>(score ? '#work-defect' : '#work [role="radio"]')?.focus())
-  }
 
   const ask = (a: Asking) => {
     setFault(null)
@@ -124,9 +116,8 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
   const button = (a: Action, lead: boolean, size: 'sm' | 'md' | 'lg' = 'md') => {
     if (a.key === 'wait' || a.key === 'move-to')
       return <RowActions key={a.key + a.label} name={o.id} trigger={<Btn variant="outline" size={size}>{a.label}</Btn>} actions={menu(a)} />
-    const gap = gapOf(a)
-    const onClick = () => (gap ? warn(a, gap) : a.key === 'send-back' ? ask({ key: 'send-back', label: 'What needs fixing?', verb: a.label }) : void go(a.key))
-    const gate = blockedBy(a.why, a.key === 'rate-pass' && gap)
+    const onClick = () => (a.key === 'send-back' ? ask({ key: 'send-back', label: 'What needs fixing?', verb: a.label }) : void go(a.key))
+    const gate = blockedBy(whyOf(a))
     return (
       <Btn key={a.key + a.label} size={size} variant={lead ? 'primary' : 'outline'} busy={busy} data-primary={lead ? '' : undefined} {...gate} onClick={onClick}>
         {a.label}
@@ -146,11 +137,6 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
   const holder = step.kind === 'lead' ? step.title.replace(/^.*? · /, '') : step.kind === 'view' ? heading : ''
   const eyebrow = step.kind === 'rate' && step.stage ? `Your stage · ${title(step.stage)}` : HOLDS.has(step.kind) ? 'Your stage' : EYEBROW[step.kind]
 
-  const told = hint ? (
-    <p id="work-hint" className="tf-error m-0" role="alert">
-      {hint}
-    </p>
-  ) : null
   const fills = asking?.key === 'send-back' && defective && !defect.trim() ? `This reason is also kept as what was wrong for the score of ${score}.` : null
   const asked = asking ? <ReasonForm key={asking.verb} label={asking.label} verb={asking.verb} busy={busy} also={fills} {...(asking.ask ? { ask: asking.ask } : {})} onCancel={() => {
     setAsking(null)
@@ -183,7 +169,6 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
           </p>
           {shown.length ? actions : null}
         </div>
-        {told}
         {asked}
         <Fault text={fault} />
         {dock}
@@ -196,7 +181,6 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
         <WaitingBand title={step.title} line={step.line} facts={wait}>
           {shown.length ? actions : null}
         </WaitingBand>
-        {told}
         {asked}
         <Fault text={fault} />
         {dock}
@@ -232,13 +216,9 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
             <DefectInput
               value={defect}
               fill={defect.trim() ? null : note.trim() || null}
-              onChange={(t) => {
-                setDefect(t)
-                setHint(null)
-              }}
+              onChange={setDefect}
             />
           ) : null}
-          {told}
           {asked}
           <Fault text={fault} />
         </div>
