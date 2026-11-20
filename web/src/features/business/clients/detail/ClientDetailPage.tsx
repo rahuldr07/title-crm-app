@@ -184,7 +184,7 @@ function ClientDetail() {
     <>
       <PageHead
         title={c.n}
-        sub={[`Code ${c.dn}`, fig ? `${fig.orders.toLocaleString()} orders all time` : `${ordersAll.toLocaleString()} orders you can open`, `pays ${c.terms || 'Net 30'}`, ...(pricing && c.deal ? [`deal value ${money(c.deal)} a year`] : []), ...(active ? [] : ['inactive'])].join(' · ')}
+        sub={[`Code ${c.dn}`, fig ? `${fig.orders.toLocaleString()} orders all time` : `${ordersAll.toLocaleString()} orders you can open`, `payment terms ${c.terms || 'Net 30'}`, ...(pricing && c.deal ? [`deal value ${money(c.deal)} a year`] : []), ...(active ? [] : ['inactive'])].join(' · ')}
         actions={
           draftMonth ? (
             <Btn onClick={() => go({ to: '/billing/$invoiceId', params: { invoiceId: 'draft' }, search: { client: c.n, m: draftMonth } })}>Draft {draftMonth} invoice</Btn>

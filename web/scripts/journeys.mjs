@@ -433,7 +433,7 @@ const admin = async () => {
   await draft.getByRole('button', { name: 'Cancel' }).click()
   await page.getByRole('dialog', { name: 'Leave without saving?' }).getByRole('button', { name: 'Leave without saving' }).click()
   await page.getByRole('tab', { name: 'Unbilled orders' }).click()
-  await expect('MGR waits for September, and says so', says(page, /mgr has an invoice for every month/))
+  await expect('MGR waits for September, and says so', says(page, /MGR[^]*?Bills on 1 Sep/))
   await page.getByRole('button', { name: 'Draft NTC' }).click()
   await expect('the draft opens as its own page', says(page, /draft invoice for ntc[^]*this is a draft/))
   await page.getByRole('main').getByRole('button', { name: 'Issue invoice' }).click()
