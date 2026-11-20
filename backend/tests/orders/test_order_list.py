@@ -320,10 +320,11 @@ def test_budget_risks_flag_open_orders_behind_a_stage_checkpoint_or_short_of_tim
 ) -> None:
     http = admin(served, tenant)
     ids = seed(http)
-    fresh = create(http, ids, received_at=(NOW - timedelta(hours=5)).isoformat())
-    stale = create(http, ids, received_at=(NOW - timedelta(hours=20)).isoformat())
-    gone = create(http, ids, received_at=(NOW - timedelta(hours=30)).isoformat())
-    state(owner, gone, status_code="sent", delivered_at=NOW)
+    now = datetime.now(UTC)
+    fresh = create(http, ids, received_at=(now - timedelta(hours=5)).isoformat())
+    stale = create(http, ids, received_at=(now - timedelta(hours=20)).isoformat())
+    gone = create(http, ids, received_at=(now - timedelta(hours=30)).isoformat())
+    state(owner, gone, status_code="sent", delivered_at=now)
     found = http.get(RISKS).json()
     assert found["total"] == 1
     [row] = found["rows"]
@@ -353,7 +354,13 @@ def test_budget_risks_flag_open_orders_behind_a_stage_checkpoint_or_short_of_tim
     wide = http.get(RISKS, params={"buffer_bps": 5000}).json()
     assert wide["total"] == 1
     assert http.get(RISKS, params={"limit": 1}).json()["total"] == 1
+    first = http.get(RISKS, params={**shares, "limit": 1}).json()
+    assert (first["total"], [r["order_id"] for r in first["rows"]]) == (2, [stale["id"]])
+    assert first["rows"][0]["in_stage_hours"] == 20.0
     assert http.get(RISKS, params={"search_bps": 5000}).status_code == 422
+    whole = dict.fromkeys(shares, 10000)
+    assert http.get(RISKS, params=whole).status_code == 422
+    assert http.get(RISKS, params={**shares, "rts_bps": 9999}).status_code == 422
     assert http.get(RISKS, params={"product_id": ids["product_id"]}).status_code == 422
     admin(served, tenant, "orders.view", "orders.view.all")
     assert http.get(RISKS).status_code == 403

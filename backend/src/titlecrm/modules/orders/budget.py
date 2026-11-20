@@ -13,10 +13,16 @@ from titlecrm.modules.orders.schemas import BudgetRisk, BudgetRiskQuery, BudgetR
 from titlecrm.modules.sla import Shares, load_calendar
 
 SECONDS_PER_HOUR = 3600
+CHUNK = 500
 
 
 def _hours(seconds: float) -> float:
     return round(seconds / SECONDS_PER_HOUR, 2)
+
+
+def _entered(order: Order, at: int, finished: dict[rules.Stage, datetime]) -> datetime:
+    earlier = [m for held, m in finished.items() if rules.STAGE_ORDER.index(held) < at]
+    return max(earlier, default=order.received_at)
 
 
 async def budget_risks(ctx: RequestContext, wanted: BudgetRiskQuery) -> BudgetRisks:
@@ -37,23 +43,15 @@ async def budget_risks(ctx: RequestContext, wanted: BudgetRiskQuery) -> BudgetRi
         if wanted.search_bps is not None
         else None
     )
-    open_orders = list(
-        await ctx.db.scalars(
-            (await visible_orders(ctx)).where(
-                Order.status_code.not_in([rules.SENT, rules.CANCELED])
-            )
-        )
+    open_orders = await ctx.db.stream_scalars(
+        (await visible_orders(ctx))
+        .where(Order.status_code.not_in([rules.SENT, rules.CANCELED]))
+        .order_by(Order.due_at, Order.id)
+        .execution_options(yield_per=CHUNK)
     )
-    finished: dict[UUID, dict[rules.Stage, datetime]] = defaultdict(dict)
-    for order_id, stage, at in await ctx.db.execute(
-        select(OrderStage.order_id, OrderStage.stage, OrderStage.finished_at).where(
-            OrderStage.order_id.in_([o.id for o in open_orders]),
-            OrderStage.finished_at.is_not(None),
-        )
-    ):
-        finished[order_id][stage] = at
-    found: list[tuple[Order, rules.Stage, BudgetRisk | None]] = []
-    for order in open_orders:
+    shown: list[tuple[Order, int, BudgetRisk]] = []
+    total = 0
+    async for order in open_orders:
         stage = rules.stage_owning(statuses, order.resume_status_code or order.status_code)
         at = rules.STAGE_ORDER.index(stage) if stage is not None else 0
         windows = calendar.windows(
@@ -71,16 +69,13 @@ async def budget_risks(ctx: RequestContext, wanted: BudgetRiskQuery) -> BudgetRi
         behind, doomed = elapsed > checkpoint, needs > remaining
         if not (behind or doomed):
             continue
-        earlier = [
-            moment
-            for held, moment in finished[order.id].items()
-            if rules.STAGE_ORDER.index(held) < at
-        ]
-        entered = max(earlier, default=order.received_at)
-        found.append(
+        total += 1
+        if len(shown) == wanted.limit:
+            continue
+        shown.append(
             (
                 order,
-                rules.STAGE_ORDER[at],
+                at,
                 BudgetRisk(
                     order_id=order.id,
                     number=order.number,
@@ -91,7 +86,7 @@ async def budget_risks(ctx: RequestContext, wanted: BudgetRiskQuery) -> BudgetRi
                     stage=rules.STAGE_ORDER[at],
                     status=order.status_code,
                     due_at=order.due_at,
-                    in_stage_hours=_hours(max(0.0, (ctx.now - entered).total_seconds())),
+                    in_stage_hours=0.0,
                     budget_hours=_hours(windows[at].span.total_seconds()),
                     checkpoint_hours=_hours(checkpoint),
                     elapsed_hours=_hours(elapsed),
@@ -104,8 +99,14 @@ async def budget_risks(ctx: RequestContext, wanted: BudgetRiskQuery) -> BudgetRi
                 ),
             )
         )
-    found.sort(key=lambda item: (item[0].due_at, item[0].id))
-    shown = found[: wanted.limit]
+    finished: dict[UUID, dict[rules.Stage, datetime]] = defaultdict(dict)
+    for order_id, held, moment in await ctx.db.execute(
+        select(OrderStage.order_id, OrderStage.stage, OrderStage.finished_at).where(
+            OrderStage.order_id.in_([o.id for o, _, _ in shown]),
+            OrderStage.finished_at.is_not(None),
+        )
+    ):
+        finished[order_id][held] = moment
     clients = await client_labels(ctx, {o.client_id for o, _, _ in shown})
     products = await product_labels(ctx, {o.product_id for o, _, _ in shown})
     return BudgetRisks(
@@ -115,10 +116,14 @@ async def budget_risks(ctx: RequestContext, wanted: BudgetRiskQuery) -> BudgetRi
                     "client_code": clients[order.client_id].code,
                     "client_name": clients[order.client_id].name,
                     "product_code": products[order.product_id].code,
+                    "in_stage_hours": _hours(
+                        max(
+                            0.0, (ctx.now - _entered(order, at, finished[order.id])).total_seconds()
+                        )
+                    ),
                 }
             )
-            for order, _, risk in shown
-            if risk is not None
+            for order, at, risk in shown
         ],
-        total=len(found),
+        total=total,
     )

@@ -408,6 +408,9 @@ class OrderNeighbours(BaseModel):
     total: int
 
 
+FULL_BPS = 10000
+
+
 class BudgetRiskQuery(BaseModel):
     product_id: UUID | None = None
     buffer_bps: Annotated[int, Field(ge=0, le=5000)] | None = None
@@ -433,6 +436,8 @@ class BudgetRiskQuery(BaseModel):
         ]
         if given and len(given) != len(Stage):
             raise ValueError("send all five shares, or none")
+        if given and sum(given) != FULL_BPS:
+            raise ValueError("the five shares add up to 10000")
         if self.product_id is not None and not given:
             raise ValueError("product_id names the product the proposed shares are for")
         return self
