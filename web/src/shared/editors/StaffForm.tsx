@@ -1,5 +1,6 @@
 import { useStageName } from '@/domain/company/naming'
 import { usePayCfg } from '@/domain/company/company'
+import { useState } from 'react'
 import { useController, useWatch } from 'react-hook-form'
 import { Btn } from '@/shared/ui/Button'
 import { Field, Fields, Form, FormActions, FormAlert } from '@/shared/ui/Form'
@@ -78,6 +79,12 @@ export function StaffForm({
   const { field: dep } = useController({ control: form.control, name: 'dep' })
   const role = useWatch({ control: form.control, name: 'r' })
   const alert = useFormAlert()
+  const [step, setStep] = useState<1 | 2>(1)
+  const first = !id && step === 1
+  const second = !!id || step === 2
+  const next = async () => {
+    if (await form.trigger(['name', 'mail', 'r', 'cap', 'doj', 'dep'])) setStep(2)
+  }
 
   const typed = (): Partial<Person> => {
     const v = form.getValues()
@@ -97,7 +104,7 @@ export function StaffForm({
     }
     const saved = save ? save(next) : saveStaff(me, next, id)
     if (saved.id === null) return alert.fail(saved.refused)
-    onDone({ title: id ? 'Staff saved' : 'Staff added', rec: name })
+    onDone({ title: id ? 'Staff saved' : 'Person added', rec: name })
   }
 
   const roleDesc = roles.find((r) => r.id === role)?.desc ?? ''
@@ -105,44 +112,53 @@ export function StaffForm({
   return (
     <Form form={form} onSubmit={submit}>
       <FormAlert alert={alert} bottom={14} />
-
-      <Fields>
-        <Field label="Full name" name="name">
-          <Input field id="s-n" placeholder="e.g. Meera Nair" autoComplete="off" />
-        </Field>
-        <Field label="Email" name="mail">
-          <Input field id="s-e" type="email" placeholder="name@company.com" autoComplete="off" />
-        </Field>
-        <Field label="Role" id="s-r" name="r" hint={roleDesc}>
-          <Inline align={false} gap={7}>
-            <Select field style={{ flex: 1 }} options={roles.map((r) => [r.id, r.n] as const)} />
-            <Btn
-              variant="outline"
-              size="sm"
-              className="flex-none"
-              title="Create a role without leaving this form"
-              onClick={() => onNewRole(typed())}
-            >
-              ＋ New
-            </Btn>
-          </Inline>
-        </Field>
-        <Field label="Daily target" name="cap" hint="How many stage tasks they can hold. Assignment never fills anyone past this.">
-          <Input field mono id="s-c" type="number" min={0} max={99} />
-        </Field>
-        <Field label="Today" name="avail">
-          <Select field id="s-av" options={Object.entries(AVAIL).map(([k, v]) => [k as Person['avail'], v[0]] as const)} />
-        </Field>
-        <Field label="Employment" name="active">
-          <Select
-            field
-            id="s-ac"
-            options={[
-              ['1', 'Active'],
-              ['0', 'Disabled'],
-            ]}
-          />
-        </Field>
+      {id ? null : <Note margin="0 0 12px">{step === 1 ? 'Step 1 of 2 · Who they are' : 'Step 2 of 2 · Pay and papers. You can add these later from their page.'}</Note>}
+      {id || step === 1 ? (
+        <>
+          <Fields>
+            <Field label="Full name" name="name">
+              <Input field id="s-n" placeholder="e.g. Meera Nair" autoComplete="off" />
+            </Field>
+            <Field label="Email" name="mail">
+              <Input field id="s-e" type="email" placeholder="name@company.com" autoComplete="off" />
+            </Field>
+            <Field label="Role" id="s-r" name="r" hint={roleDesc}>
+              <Inline align={false} gap={7}>
+                <Select field style={{ flex: 1 }} options={roles.map((r) => [r.id, r.n] as const)} />
+                <Btn
+                  variant="outline"
+                  size="sm"
+                  className="flex-none"
+                  title="Create a role without leaving this form"
+                  onClick={() => onNewRole(typed())}
+                >
+                  ＋ New
+                </Btn>
+              </Inline>
+            </Field>
+            <Field label="Tasks a day" name="cap" hint="Assignment never gives them more than this.">
+              <Input field mono id="s-c" type="number" min={0} max={99} />
+            </Field>
+            <Field label={id ? 'Date of joining' : 'Start date'} name="doj" hint="Drives the first month’s pro-rata, leave accrual and gratuity.">
+              <DatePicker field id="s-doj" zone={TZ2} placeholder={fmtDate(now())} />
+            </Field>
+            {id ? (
+              <>
+                <Field label="Today" name="avail">
+                  <Select field id="s-av" options={Object.entries(AVAIL).map(([k, v]) => [k as Person['avail'], v[0]] as const)} />
+                </Field>
+                <Field label="Employment" name="active">
+                  <Select
+                    field
+                    id="s-ac"
+                    options={[
+                      ['1', 'Active'],
+                      ['0', 'Disabled'],
+                    ]}
+                  />
+                </Field>
+        </>
+      ) : null}
       </Fields>
 
       <div className="mt-4.5">
@@ -166,78 +182,81 @@ export function StaffForm({
       </List>
 
       <Note top={12}>One department per person. To move someone, tick their new department.</Note>
+        </>
+      ) : null}
+      {second ? (
+        <>
 
-      <div className="mt-4.5">
-        <Label>Contact</Label>
-      </div>
-      <Fields>
-        <Field label="Mobile" name="mob">
-          <Input field mono id="s-mob" placeholder="+91 98765 43210" autoComplete="off" />
-        </Field>
-        <Field label="Address" wide name="addr">
-          <Input field id="s-addr" placeholder="Street, area, city, PIN" autoComplete="off" />
-        </Field>
-      </Fields>
+          <div className="mt-4.5">
+            <Label>Contact</Label>
+          </div>
+          <Fields>
+            <Field label="Mobile" name="mob">
+              <Input field mono id="s-mob" placeholder="+91 98765 43210" autoComplete="off" />
+            </Field>
+            <Field label="Address" wide name="addr">
+              <Input field id="s-addr" placeholder="Street, area, city, PIN" autoComplete="off" />
+            </Field>
+          </Fields>
 
-      <div className="mt-4.5">
-        <Label>In an emergency</Label>
-      </div>
-      <Note margin="-4px 0 10px">
-        The one part of a personnel record read in a hurry, by someone who has never opened it
-        before.
-      </Note>
-      <Fields>
-        <Field label="Who to call" name="emgN">
-          <Input field id="s-en" placeholder="Full name" autoComplete="off" />
-        </Field>
-        <Field label="Relationship" name="emgRel">
-          <Input field id="s-er" placeholder="Spouse" autoComplete="off" />
-        </Field>
-        <Field label="Their number" name="emgMob">
-          <Input field mono id="s-em" placeholder="+91 98765 43210" autoComplete="off" />
-        </Field>
-      </Fields>
+          <div className="mt-4.5">
+            <Label>In an emergency</Label>
+          </div>
+          <Note margin="-4px 0 10px">
+            The one part of a personnel record read in a hurry, by someone who has never opened it
+            before.
+          </Note>
+          <Fields>
+            <Field label="Who to call" name="emgN">
+              <Input field id="s-en" placeholder="Full name" autoComplete="off" />
+            </Field>
+            <Field label="Relationship" name="emgRel">
+              <Input field id="s-er" placeholder="Spouse" autoComplete="off" />
+            </Field>
+            <Field label="Their number" name="emgMob">
+              <Input field mono id="s-em" placeholder="+91 98765 43210" autoComplete="off" />
+            </Field>
+          </Fields>
 
-      <div className="mt-4.5">
-        <Label>Pay and statutory</Label>
-      </div>
-      <Note margin="-4px 0 10px">
-        Payroll cannot run without these. No joining date makes the first month and gratuity wrong;
-        no account number means the bank file has nowhere to send the money.
-      </Note>
-      <Fields>
-        <Field label="Cost to company" id="s-ctc" name="ctc" hint="A year. Basic, HRA, PF and gratuity are all derived from it.">
-          <Inline gap={8}>
-            <span>{pay.sym}</span>
-            <Input field mono type="number" min={0} step={1000} placeholder="360000" />
-          </Inline>
-        </Field>
-        <Field label="Date of joining" name="doj" hint="Drives the first month’s pro-rata, leave accrual and gratuity.">
-          <DatePicker field id="s-doj" zone={TZ2} placeholder={fmtDate(now())} />
-        </Field>
-        <Field label="Bank account" name="acct" deps={['ifsc']}>
-          <Input field mono id="s-acct" placeholder="50100012345678" autoComplete="off" />
-        </Field>
-        <Field label="IFSC" name="ifsc" deps={['acct']}>
-          <Input field mono id="s-ifsc" placeholder="HDFC0000123" autoComplete="off" />
-        </Field>
-        <Field label="PAN" name="pan" hint="Without it TDS comes off at the higher rate and Form 16 cannot be issued.">
-          <Input field mono id="s-pan" placeholder="ABCPS1234D" autoComplete="off" />
-        </Field>
-        <Field label="UAN" name="uan" hint="Their provident fund number, which follows them between employers.">
-          <Input field mono id="s-uan" placeholder="100123456789" autoComplete="off" />
-        </Field>
-        <Field
-          label="ESIC number"
-          name="esicNo"
-          hint={`Only applies below the ${inr(pay.esiGrossLimit)} gross limit, but keep it on file either way.`}
-        >
-          <Input field mono id="s-esic" placeholder="3100123456789" autoComplete="off" />
-        </Field>
-        <Field label="Aadhaar" name="aadhaar" hint="Held because PF and ESIC filings ask for it. Shown masked everywhere else.">
-          <Input field mono id="s-aad" placeholder="1234 5678 9012" autoComplete="off" />
-        </Field>
-      </Fields>
+          <div className="mt-4.5">
+            <Label>Pay and statutory</Label>
+          </div>
+          <Note margin="-4px 0 10px">
+            Payroll cannot run without these. No joining date makes the first month and gratuity wrong;
+            no account number means the bank file has nowhere to send the money.
+          </Note>
+          <Fields>
+            <Field label="Cost to company" id="s-ctc" name="ctc" hint="A year. Basic, HRA, PF and gratuity are all derived from it.">
+              <Inline gap={8}>
+                <span>{pay.sym}</span>
+                <Input field mono type="number" min={0} step={1000} placeholder="360000" />
+              </Inline>
+            </Field>
+            <Field label="Bank account" name="acct" deps={['ifsc']}>
+              <Input field mono id="s-acct" placeholder="50100012345678" autoComplete="off" />
+            </Field>
+            <Field label="IFSC" name="ifsc" deps={['acct']}>
+              <Input field mono id="s-ifsc" placeholder="HDFC0000123" autoComplete="off" />
+            </Field>
+            <Field label="PAN" name="pan" hint="Without it TDS comes off at the higher rate and Form 16 cannot be issued.">
+              <Input field mono id="s-pan" placeholder="ABCPS1234D" autoComplete="off" />
+            </Field>
+            <Field label="UAN" name="uan" hint="Their provident fund number, which follows them between employers.">
+              <Input field mono id="s-uan" placeholder="100123456789" autoComplete="off" />
+            </Field>
+            <Field
+              label="ESIC number"
+              name="esicNo"
+              hint={`Only applies below the ${inr(pay.esiGrossLimit)} gross limit, but keep it on file either way.`}
+            >
+              <Input field mono id="s-esic" placeholder="3100123456789" autoComplete="off" />
+            </Field>
+            <Field label="Aadhaar" name="aadhaar" hint="Held because PF and ESIC filings ask for it. Shown masked everywhere else.">
+              <Input field mono id="s-aad" placeholder="1234 5678 9012" autoComplete="off" />
+            </Field>
+          </Fields>
+        </>
+      ) : null}
 
       <FormActions>
         {id ? (
@@ -245,10 +264,27 @@ export function StaffForm({
             Remove
           </Btn>
         ) : null}
-        <Btn variant="outline" onClick={onCancel}>
-          Cancel
-        </Btn>
-        <Btn submit>{id ? 'Save changes' : 'Add staff'}</Btn>
+        {first ? (
+          <>
+            <Btn variant="outline" onClick={onCancel}>
+              Cancel
+            </Btn>
+            <Btn onClick={() => void next()}>Next: pay and papers</Btn>
+          </>
+        ) : (
+          <>
+            {id ? (
+              <Btn variant="outline" onClick={onCancel}>
+                Cancel
+              </Btn>
+            ) : (
+              <Btn variant="outline" onClick={() => setStep(1)}>
+                Back
+              </Btn>
+            )}
+            <Btn submit>{id ? 'Save changes' : 'Add a person'}</Btn>
+          </>
+        )}
       </FormActions>
     </Form>
   )

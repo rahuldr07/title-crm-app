@@ -503,13 +503,14 @@ const admin = async () => {
   await open(page, '/hiring')
   await page.getByRole('button', { name: /^Open Anitha Shetty, / }).click()
   await page.getByRole('dialog', { name: 'Anitha Shetty' }).getByRole('button', { name: 'Mark joined' }).click()
-  const join = page.getByRole('dialog', { name: 'Add staff' })
+  const join = page.getByRole('dialog', { name: 'Add a person' })
   await expect('the staff form starts from the candidate, the opening and today', async () =>
     (await join.getByRole('textbox', { name: 'Full name' }).inputValue()) === 'Anitha Shetty' &&
     (await join.getByRole('checkbox', { name: 'Typing', exact: true }).isChecked()) &&
     (await join.getByRole('textbox', { name: 'Date of joining' }).inputValue()) === '08/04/2026',
   )
-  await join.getByRole('button', { name: 'Add staff' }).click()
+  await join.getByRole('button', { name: 'Next: pay and papers' }).click()
+  await join.getByRole('button', { name: 'Add a person' }).click()
   await expect('the recruit joins and the dialog closes', async () => (await join.count()) === 0)
   await expect('joining opens the new person', async () => /^\/people\/[^/]+$/.test(new URL(page.url()).pathname))
   await open(page, '/hiring?tab=Joined%20and%20out')

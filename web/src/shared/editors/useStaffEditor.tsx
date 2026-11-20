@@ -16,7 +16,7 @@ export function useStaffEditor() {
   const editStaff = (id?: string, draft?: Partial<Person> | null, save?: StaffSave) =>
     currentStaffBook().server
       ? openModal({
-          title: id ? `Edit ${nameOf(id)}` : 'Add staff',
+          title: id ? `Edit ${nameOf(id)}` : 'Add a person',
           body: (
             <ServerStaffForm
               id={id}
@@ -29,7 +29,7 @@ export function useStaffEditor() {
           ),
         })
       : openModal({
-      title: id ? `Edit ${nameOf(id)}` : 'Add staff',
+      title: id ? `Edit ${nameOf(id)}` : 'Add a person',
       body: (
         <StaffForm
           id={id}

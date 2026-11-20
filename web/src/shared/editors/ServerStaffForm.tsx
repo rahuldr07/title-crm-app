@@ -55,7 +55,7 @@ export function ServerStaffForm({ id, onCancel, onDone }: { id?: string | undefi
         const body = staffBodyFrom(v, departmentsToSend(readable, rec?.dep ?? [], v.dep, departmentIds))
         void (id ? writes.change(id, body) : writes.add(body)).then(({ error }) => {
           if (error) return alert.fail(error)
-          onDone({ title: id ? 'Staff saved' : 'Staff added', rec: v.name })
+          onDone({ title: id ? 'Staff saved' : 'Person added', rec: v.name })
         })
       }}
     >
@@ -76,7 +76,7 @@ export function ServerStaffForm({ id, onCancel, onDone }: { id?: string | undefi
         <Field label="Employee code" name="code">
           <Input field mono id="s-code" autoComplete="off" />
         </Field>
-        <Field label="Daily target" name="cap" hint="How many stage tasks they can hold. Assignment never fills anyone past this.">
+        <Field label="Tasks a day" name="cap" hint="Assignment never gives them more than this.">
           <Input field mono id="s-c" type="number" min={0} max={200} />
         </Field>
         <Field label="Date of joining" name="doj" hint="Drives the first month’s pro-rata, leave accrual and gratuity.">
@@ -150,7 +150,7 @@ export function ServerStaffForm({ id, onCancel, onDone }: { id?: string | undefi
           Cancel
         </Btn>
         <Btn submit {...blockedBy(refused)} busy={pending}>
-          {id ? 'Save changes' : 'Add staff'}
+          {id ? 'Save changes' : 'Add a person'}
         </Btn>
       </FormActions>
     </Form>
