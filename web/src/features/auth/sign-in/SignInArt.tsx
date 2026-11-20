@@ -33,14 +33,6 @@ export const LockIcon = ({ size = 22 }: { size?: number }) => (
   </Icon>
 )
 
-export const EyeIcon = ({ off }: { off: boolean }) => (
-  <Icon>
-    <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
-    <circle cx="12" cy="12" r="3" />
-    {off ? <path d="m4 4 16 16" /> : null}
-  </Icon>
-)
-
 export const ArrowIcon = () => (
   <Icon size={20}>
     <path d="M5 12h14M13 6l6 6-6 6" />

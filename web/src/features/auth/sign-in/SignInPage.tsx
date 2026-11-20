@@ -4,20 +4,19 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useGo } from '@/shared/hooks/useGo'
 import { useTitlePart } from '@/shared/hooks/useTitlePart'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { COMPANY_NAME } from '@/data/brand'
 import { mayVisit } from '@/domain/auth/permissions'
 import { homeOf, whoOf } from '@/domain/auth/menu'
 import { fetchAccount } from '@/domain/auth/auth.api'
 import { capabilitiesFor, landingFor } from '@/domain/auth/serverCaps'
 import { DEMO_IDENTITY } from '@/shared/lib/demo'
-import { ADMIN_EMAIL } from '@/domain/auth/credentials'
 import { signInOnSeed } from '@/domain/auth/seedSession'
 import { personById } from '@/domain/people/roster'
-import { LockIcon } from './SignInArt'
 import { CodeStep, CompanyStep, FactorStep, PasswordStep, type Values } from './SignInSteps'
 import { SignOutCard } from './SignOutCard'
-import { Mark } from './Mark'
+import { AuthFrame } from './AuthFrame'
 import type { Stage } from './signInFlow'
+
+const SESSION_LINE = 'Encrypted connection · your session ends after 30 minutes away'
 
 const STEP_OF: Record<Stage['kind'], number> = { password: 1, company: 1, code: 2, factor: 2 }
 
@@ -45,7 +44,7 @@ function Steps({ stage }: { stage: Stage }) {
 }
 
 export default function SignIn() {
-  const { authState, serverAnswered, signInAs } = useSession()
+  const { authState, serverAnswered, signInAs, returning, notYou } = useSession()
   useTitlePart('page', authState === 'anonymous' || authState === 'locked' ? 'Sign in' : 'Sign out')
   const navigate = useGo()
   const queryClient = useQueryClient()
@@ -88,44 +87,30 @@ export default function SignIn() {
   const back = (notice?: string) => setStage(notice ? { kind: 'password', notice } : { kind: 'password' })
 
   return (
-    <div className="si">
-      <section className="si-side">
-        <div className="si-card">
-          <div className="si-card-mark">
-            <Mark />
-          </div>
-          <Steps stage={stage} />
-          <div className="si-stage" key={stage.kind} ref={heading}>
-            {stage.kind === 'password' ? (
-              <PasswordStep
-                company={COMPANY_NAME}
-                notice={stage.notice}
-                onNoService={onSeed}
-                serverAnswered={serverAnswered}
-                onSignedIn={signedIn}
-                onStage={(to, typed) => {
-                  setValues(typed)
-                  setStage(to)
-                }}
-              />
-            ) : null}
-            {stage.kind === 'company' && values ? (
-              <CompanyStep companies={stage.companies} values={values} onBack={back} onStage={setStage} onSignedIn={signedIn} />
-            ) : null}
-            {stage.kind === 'code' ? <CodeStep email={stage.email} onBack={back} onSignedIn={signedIn} /> : null}
-            {stage.kind === 'factor' ? <FactorStep onBack={back} /> : null}
-          </div>
-          <p className="si-foot">
-            <LockIcon size={16} />
-            {DEMO_IDENTITY && !serverAnswered ? 'Encrypted connection' : 'Encrypted connection · your session ends after 30 minutes away'}
-          </p>
-        </div>
-        {DEMO_IDENTITY && !serverAnswered ? (
-          <p className="si-demo">
-            Demo: any password. Admin is <b className="font-mono">{ADMIN_EMAIL}</b>; any staff email signs in as them.
-          </p>
+    <AuthFrame foot={stage.kind === 'password' && !returning ? "First day? Your admin's invite email has your link." : SESSION_LINE}>
+      <Steps stage={stage} />
+      <div className="si-stage" key={stage.kind} ref={heading}>
+        {stage.kind === 'password' ? (
+          <PasswordStep
+            notice={stage.notice}
+            returning={returning}
+            onNotYou={notYou}
+            onNoService={onSeed}
+            serverAnswered={serverAnswered}
+            onSignedIn={signedIn}
+            onStage={(to, typed) => {
+              setValues(typed)
+              setStage(to)
+            }}
+          />
         ) : null}
-      </section>
-    </div>
+        {stage.kind === 'company' && values ? (
+          <CompanyStep companies={stage.companies} values={values} onBack={back} onStage={setStage} onSignedIn={signedIn} />
+        ) : null}
+        {stage.kind === 'code' ? <CodeStep email={stage.email} onBack={back} onSignedIn={signedIn} /> : null}
+        {stage.kind === 'factor' ? <FactorStep onBack={back} /> : null}
+      </div>
+      {DEMO_IDENTITY && !serverAnswered ? <p className="si-demo">Demo build: any password works, and any staff email signs in as that person.</p> : null}
+    </AuthFrame>
   )
 }

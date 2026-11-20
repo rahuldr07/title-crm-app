@@ -4,7 +4,7 @@ import type { Person } from '@/data/types'
 
 export type CredentialCheck = { ok: true; person: Person } | { ok: false; error: string }
 
-export const ADMIN_EMAIL = 'hari@gmail.com'
+const ADMIN_EMAIL = 'hari@gmail.com'
 
 const normalise = (email: string) => email.trim().toLowerCase()
 
@@ -49,5 +49,5 @@ export function checkCredentials(
     return { ok: true, person: known }
   }
 
-  return { ok: false, error: `That address is not on the roster. Check it, or sign in as ${ADMIN_EMAIL}.` }
+  return { ok: false, error: 'That address is not on the roster. Check it, or ask your admin to add you.' }
 }

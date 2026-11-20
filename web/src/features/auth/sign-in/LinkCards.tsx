@@ -1,16 +1,16 @@
-import { useState, type ReactNode } from 'react'
-import { IconButton, Press } from '@/shared/ui/Button'
+import type { ReactNode } from 'react'
+import { Press } from '@/shared/ui/Button'
 import { Input } from '@/shared/ui/Input'
+import { PasswordInput } from '@/shared/ui/PasswordInput'
 import { Field, Form, FormAlert } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
 import { useGo } from '@/shared/hooks/useGo'
 import { log } from '@/shared/lib/log'
-import { ArrowIcon, BackIcon, EyeIcon, LockIcon, MailIcon } from './SignInArt'
+import { ArrowIcon, BackIcon, LockIcon, MailIcon } from './SignInArt'
 import { sentence } from './signInFlow'
 import { PASSWORD_MIN, newPasswordSchema, recoverySchema, strengthOf, type LinkState } from './linkFlow'
 
-const box = 'h-12.5 border-control bg-card px-12 py-0 focus:border-primary focus:bg-card'
 
 export function Badge({ children }: { children: ReactNode }) {
   return (
@@ -50,7 +50,7 @@ export function Finished({ title, children }: { title: string; children: ReactNo
       </Badge>
       <h1 className="si-welcome">{title}</h1>
       <p className="si-sub">{children}</p>
-      <Press className="tf-btn tf-btn--primary tf-btn--lg mt-1 h-13 w-full text-base font-semibold" label="Go to sign in" onClick={() => go({ to: '/signin' })}>
+      <Press className="tf-btn tf-btn--primary mt-1 h-12 w-full" label="Go to sign in" onClick={() => go({ to: '/signin' })}>
         Go to sign in
         <ArrowIcon />
       </Press>
@@ -81,11 +81,11 @@ export function ExpiredCard({
       <p className="si-sub">It was already used, or its time ran out. Links work once.</p>
       <FormAlert alert={alert} title="Could not send a new link" margin={0} />
       {state.renewable && renew ? (
-        <Press className="tf-btn tf-btn--primary tf-btn--lg mt-1 h-13 w-full text-base font-semibold" label="Email me a new invitation" busy={busy} onClick={renew}>
+        <Press className="tf-btn tf-btn--primary mt-1 h-12 w-full" label="Email me a new invitation" busy={busy} onClick={renew}>
           {busy ? 'Sending…' : 'Email me a new invitation'}
         </Press>
       ) : (
-        <Press className="tf-btn tf-btn--primary tf-btn--lg mt-1 h-13 w-full text-base font-semibold" label={again === '/forgot-password' ? 'Ask for a new reset link' : 'Back to sign in'} onClick={() => go({ to: again })}>
+        <Press className="tf-btn tf-btn--primary mt-1 h-12 w-full" label={again === '/forgot-password' ? 'Ask for a new reset link' : 'Back to sign in'} onClick={() => go({ to: again })}>
           {again === '/forgot-password' ? 'Ask for a new reset link' : 'Back to sign in'}
           <ArrowIcon />
         </Press>
@@ -131,16 +131,9 @@ function Username() {
 }
 
 function Secret({ id, name, label, auto, placeholder, focus }: { id: string; name: string; label: string; auto: string; placeholder: string; focus?: boolean }) {
-  const [shown, setShown] = useState(false)
   return (
     <Field label={label} id={id} name={name}>
-      <div className="si-inp">
-        <LockIcon />
-        <Input field className={box} type={shown ? 'text' : 'password'} autoComplete={auto} required autoFocus={focus} placeholder={placeholder} />
-        <IconButton size="icon" className="absolute right-1.5" label={shown ? 'Hide password' : 'Show password'} aria-pressed={shown} onClick={() => setShown((v) => !v)}>
-          <EyeIcon off={shown} />
-        </IconButton>
-      </div>
+      <PasswordInput field autoComplete={auto} required autoFocus={focus} placeholder={placeholder} />
     </Field>
   )
 }
@@ -180,7 +173,7 @@ export function NewPasswordForm({
         <Meter password={typed} />
         <Secret id="si-confirm" name="confirm" label="Confirm password" auto="new-password" placeholder="Type it again" />
         <FormAlert alert={alert} title="Could not save your password" margin={0} />
-        <Press submit className="tf-btn tf-btn--primary tf-btn--lg mt-1 h-13 w-full text-base font-semibold" label={busy ? 'Saving…' : action} busy={busy}>
+        <Press submit className="tf-btn tf-btn--primary mt-1 h-12 w-full" label={busy ? 'Saving…' : action} busy={busy}>
           {busy ? 'Saving…' : action}
           {busy ? null : <ArrowIcon />}
         </Press>
@@ -215,7 +208,7 @@ export function RecoveryForm({ submit }: { submit: (current: string, password: s
         <Meter password={typed} />
         <Secret id="si-confirm" name="confirm" label="Confirm password" auto="new-password" placeholder="Type it again" />
         <FormAlert alert={alert} title="Could not recover your account" margin={0} />
-        <Press submit className="tf-btn tf-btn--primary tf-btn--lg mt-1 h-13 w-full text-base font-semibold" label={busy ? 'Saving…' : 'Recover account'} busy={busy}>
+        <Press submit className="tf-btn tf-btn--primary mt-1 h-12 w-full" label={busy ? 'Saving…' : 'Recover account'} busy={busy}>
           {busy ? 'Saving…' : 'Recover account'}
           {busy ? null : <ArrowIcon />}
         </Press>

@@ -408,6 +408,7 @@
   --focus-ring-input: 0 0 0 3px var(--ring);
   --scrollbar-thumb: color-mix(in srgb, var(--foreground) 18%, var(--background));
   --selection: var(--accent-soft);
+  --logo-tile: #FFFFFF;
 
   --font-sans: "Google Sans Flex", "Google Sans Flex Fallback", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Roboto Mono", "Roboto Mono Fallback", ui-monospace, monospace;

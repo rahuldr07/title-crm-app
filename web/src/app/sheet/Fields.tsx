@@ -9,6 +9,7 @@ import { Btn } from '@/shared/ui/Button'
 import { Combobox } from '@/shared/ui/Combobox'
 import { Checkbox, Radio, Select, Switch, Textarea } from '@/shared/ui/Controls'
 import { Input } from '@/shared/ui/Input'
+import { PasswordInput } from '@/shared/ui/PasswordInput'
 import { DatePicker } from '@/shared/ui/DatePicker'
 import { DraftBar } from '@/shared/ui/DraftBar'
 import { ActionBar, Field, Fields, Form, FormActions, FormAlert, ReadOnly, SaveState } from '@/shared/ui/Form'
@@ -174,6 +175,9 @@ export function FieldsSection() {
         <Field label="Closing balance">
           <Input field mono suffix="USD" defaultValue="4,310.00" disabled aria-describedby="gal-why-balance" />
           <Why id="gal-why-balance">Locked until the month is closed.</Why>
+        </Field>
+        <Field label="Password">
+          <PasswordInput field placeholder="Show or hide it; Caps Lock is flagged" />
         </Field>
         <Field label="Parcel">
           <ReadOnly>58-014-212</ReadOnly>

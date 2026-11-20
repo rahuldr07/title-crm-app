@@ -34,6 +34,8 @@ interface SessionValue {
   memberships: Membership[]
   account: Account | null
   identity: LastSeen | null
+  returning: LastSeen | null
+  notYou: () => void
   signInAs: (id: string) => void
   signOut: () => Promise<void>
   switchTenant: (id: string) => void
@@ -171,6 +173,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [person, roles, held],
   )
 
+  const notYou = useCallback(() => {
+    clearLastSeen()
+    setSeen(null)
+  }, [])
+
   const signInAs = useCallback((id: string) => {
     if (!DEMO_IDENTITY) return
     startSeedSession(id)
@@ -242,6 +249,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       memberships: memberships.data ?? [],
       account: known,
       identity,
+      returning: authState === 'anonymous' ? seen : null,
+      notYou,
       signInAs,
       signOut,
       switchTenant: setTenantId,
@@ -249,7 +258,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       can,
       roleLabel: accountCaps ? roleLabelFor(accountCaps) : roleName(person.r),
     }),
-    [person, tenant, navOpen, authority, authState, answered, locked, memberships.data, known, identity, accountCaps, signInAs, signOut, can],
+    [person, tenant, navOpen, authority, authState, answered, locked, memberships.data, known, identity, seen, accountCaps, notYou, signInAs, signOut, can],
   )
 
   return <SessionContext value={value}>{children}</SessionContext>

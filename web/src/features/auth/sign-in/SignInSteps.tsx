@@ -1,14 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
-import { IconButton, Press } from '@/shared/ui/Button'
+import { Press } from '@/shared/ui/Button'
 import { Checkbox } from '@/shared/ui/Controls'
 import { Input } from '@/shared/ui/Input'
+import { PasswordInput } from '@/shared/ui/PasswordInput'
 import { Field, Form, FormAlert } from '@/shared/ui/Form'
 import { useGo } from '@/shared/hooks/useGo'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
 import { confirmEmailCode, resendEmailCode, signIn } from '@/domain/auth/auth.api'
 import { log } from '@/shared/lib/log'
-import { ArrowIcon, BackIcon, EyeIcon, LockIcon, MailIcon } from './SignInArt'
+import { AppError } from '@/shared/lib/errors'
+import { initials } from '@/shared/lib/format'
+import type { LastSeen } from '@/domain/auth/lastSeen'
+import { ArrowIcon, BackIcon, LockIcon, MailIcon } from './SignInArt'
 import { CodeBoxes } from './CodeBoxes'
 import { signInSchema } from './signInSchema'
 import {
@@ -31,6 +35,8 @@ export type Values = { email: string; password: string; remember: boolean }
 
 const box = 'h-12.5 border-control bg-card px-12 py-0 focus:border-primary focus:bg-card'
 
+const WRONG_PASSWORD = "That password didn't match. Try again, or reset it."
+
 const handled =
   <A extends unknown[]>(fn: (...args: A) => Promise<void>) =>
   (...args: A): void => {
@@ -38,25 +44,26 @@ const handled =
   }
 
 export function PasswordStep({
-  company,
   onStage,
   onNoService,
   onSignedIn,
   serverAnswered,
   notice,
+  returning,
+  onNotYou,
 }: {
-  company: string
   notice?: string | undefined
+  returning: LastSeen | null
+  onNotYou: () => void
   onStage: (stage: Stage, values: Values) => void
   onNoService: (values: Values) => Promise<string | null>
   onSignedIn: () => Promise<void>
   serverAnswered: boolean
 }) {
-  const form = useZodForm(signInSchema, { email: '', password: '', remember: false })
+  const form = useZodForm(signInSchema, { email: returning?.email ?? '', password: '', remember: false })
   const busy = form.formState.isSubmitting
   const go = useGo()
   const alert = useFormAlert()
-  const [showPassword, setShowPassword] = useState(false)
   const failAlert = alert.fail
 
   useEffect(() => {
@@ -76,6 +83,11 @@ export function PasswordStep({
         if (refused) alert.fail(refused)
         return
       }
+      if (error instanceof AppError && error.status === 401 && !error.idle) {
+        form.setError('password', { type: 'server', message: WRONG_PASSWORD })
+        form.setFocus('password')
+        return
+      }
       alert.fail(sentence(error, 'That email and password did not match.'))
       return
     }
@@ -91,51 +103,49 @@ export function PasswordStep({
     }
   }
 
+  const notYou = () => {
+    form.setValue('email', '')
+    onNotYou()
+  }
+
   return (
     <>
-      <h2 className="si-welcome" tabIndex={-1}>Welcome back</h2>
-      <p className="si-sub">Sign in to your {company} workspace</p>
+      <h2 className="si-welcome" tabIndex={-1}>{returning ? 'Welcome back' : 'Sign in'}</h2>
+      {returning ? null : <p className="si-sub">Use the work email your admin invited.</p>}
       <Form form={form} onSubmit={handled(submit)} className="si-form" guard={false}>
-        <Field label="Work email" id="si-email" name="email">
-          <div className="si-inp">
-            <MailIcon />
-            <Input field className={box} type="email" autoComplete="username" required autoFocus placeholder="name@company.com" />
+        {returning ? (
+          <div className="si-who">
+            <span className="si-who-av" aria-hidden="true">{initials(returning.name)}</span>
+            <span className="si-who-text">
+              <b>{returning.name}</b>
+              <span>{returning.email}</span>
+            </span>
+            <Press className="tf-btn tf-btn--link text-13" onClick={notYou}>
+              Not you?
+            </Press>
           </div>
-        </Field>
+        ) : (
+          <Field label="Work email" id="si-email" name="email">
+            <div className="si-inp">
+              <MailIcon />
+              <Input field className={box} type="email" autoComplete="username" required autoFocus placeholder="name@company.com" />
+            </div>
+          </Field>
+        )}
         <Field label="Password" id="si-password" name="password">
-          <div className="si-inp">
-            <LockIcon />
-            <Input
-              field
-              className={box}
-              type={showPassword ? 'text' : 'password'}
-              autoComplete="current-password"
-              required
-              placeholder="Enter your password"
-            />
-            <IconButton
-              size="icon"
-              className="absolute right-1.5"
-              label={showPassword ? 'Hide password' : 'Show password'}
-              aria-pressed={showPassword}
-              onClick={() => setShowPassword((v) => !v)}
-            >
-              <EyeIcon off={showPassword} />
-            </IconButton>
-          </div>
+          <PasswordInput field required autoFocus={!!returning} placeholder="Enter your password" />
         </Field>
         <div className="si-row">
-          <Field layout="wrap" className="si-check pointer-coarse:min-h-11 max-sm:min-h-11" label="Keep me signed in on this device" name="remember">
+          <Field layout="wrap" className="si-check pointer-coarse:min-h-11 max-sm:min-h-11" label="Stay signed in on this computer (up to 24 hours)" name="remember">
             <Checkbox field className="data-[state=checked]:bg-primary" />
           </Field>
-          <Press className="tf-btn tf-btn--link min-h-6 text-13 font-semibold text-primary" onMouseDown={(event) => event.preventDefault()} onClick={() => go({ to: '/forgot-password' })}>
+          <Press className="tf-btn tf-btn--link min-h-6 text-13 font-semibold" onMouseDown={(event) => event.preventDefault()} onClick={() => go({ to: '/forgot-password' })}>
             Forgot password?
           </Press>
         </div>
         <FormAlert alert={alert} title="Could not sign you in" margin={0} />
-        <Press submit className="tf-btn tf-btn--primary tf-btn--lg mt-1 h-13 w-full text-base font-semibold" label={busy ? 'Signing in…' : 'Sign in'} busy={busy}>
+        <Press submit className="tf-btn tf-btn--primary mt-1 h-12 w-full" label={busy ? 'Signing in…' : 'Sign in'} busy={busy}>
           {busy ? 'Signing in…' : 'Sign in'}
-          {busy ? null : <ArrowIcon />}
         </Press>
       </Form>
     </>
@@ -284,7 +294,7 @@ export function CodeStep({
       >
         <CodeBoxes value={code} onChange={setCode} onComplete={(value) => void confirm(value)} disabled={busy} invalid={!!alert.fault} />
         <FormAlert alert={alert} title="Could not sign you in" margin={0} />
-        <Press submit className="tf-btn tf-btn--primary tf-btn--lg mt-1 h-13 w-full text-base font-semibold" label={busy ? 'Checking…' : 'Verify and sign in'} busy={busy} disabled={!isComplete(code)} why="Enter all six digits of the code.">
+        <Press submit className="tf-btn tf-btn--primary mt-1 h-12 w-full" label={busy ? 'Checking…' : 'Verify and sign in'} busy={busy} disabled={!isComplete(code)} why="Enter all six digits of the code.">
           {busy ? 'Checking…' : 'Verify and sign in'}
         </Press>
       </form>
@@ -321,7 +331,7 @@ export function FactorStep({ onBack }: { onBack: (notice?: string) => void }) {
         Your account uses an authenticator app or a passkey. Signing in with those comes to this screen
         soon; until then, ask your administrator to reset your second factors.
       </p>
-      <Press className="tf-btn tf-btn--primary tf-btn--lg mt-1 h-13 w-full text-base font-semibold" onClick={() => onBack()}>
+      <Press className="tf-btn tf-btn--primary mt-1 h-12 w-full" onClick={() => onBack()}>
         Back to sign in
       </Press>
     </>

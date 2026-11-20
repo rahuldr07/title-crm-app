@@ -57,7 +57,7 @@ export function SignOutCard() {
         </p>
         <FormAlert alert={alert} title="Could not sign you out" margin={0} />
         <Press
-          className="tf-btn tf-btn--primary tf-btn--lg mt-1 h-13 w-full text-base font-semibold"
+          className="tf-btn tf-btn--primary mt-1 h-12 w-full"
           label={leaving ? 'Signing out…' : 'Sign out'}
           busy={leaving}
           onClick={() => {
