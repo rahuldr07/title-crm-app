@@ -19,11 +19,16 @@ export interface ShiftRule {
 
 export const shiftRule = (from: string, to: string, grace: number): ShiftRule => ({ start: mins(from), length: since(mins(from), mins(to)) || DAY, grace })
 
+export const inShift = (shift: ShiftRule, clock: number): boolean => {
+  const d = since(shift.start, clock)
+  return d > 0 && d < shift.length
+}
+
 export type NotIn = { kind: 'before'; startsIn: number } | { kind: 'late'; late: number; marked: boolean }
 
 export function notIn(shift: ShiftRule, clock: number): NotIn {
   const d = since(shift.start, clock)
-  return d > 0 && d < shift.length ? { kind: 'late', late: d, marked: d > shift.grace } : { kind: 'before', startsIn: since(clock, shift.start) }
+  return inShift(shift, clock) ? { kind: 'late', late: d, marked: d > shift.grace } : { kind: 'before', startsIn: since(clock, shift.start) }
 }
 
 export function shiftDone(shift: ShiftRule, clock: number): number {
