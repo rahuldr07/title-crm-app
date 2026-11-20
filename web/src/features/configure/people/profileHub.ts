@@ -36,7 +36,7 @@ const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 export const finishedTile = (now: number, before: number, label: string, today = 0): Tile => ({
   title: 'Stages finished',
   value: String(now),
-  detail: `${today ? `${today} of them today · ` : ''}${upper(label)} had ${before}`,
+  detail: `${today ? `${today} of them today · ` : ''}${upper(label)}: ${before}`,
 })
 
 export const qualityTile = (avg: number | null, n: number, team: number | null, earlier?: { avg: number | null; label: string }): Tile => ({

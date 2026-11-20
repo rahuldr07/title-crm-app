@@ -46,8 +46,8 @@ export function SeedInsights({ person, title, self, work, time, side, aside }: {
   const finished = done.map((x) => iso(x.at))
 
   const tiles: Tile[] = [
-    ...(work ? [finishedTile(finished.length, earlier(doneFrom(before?.items ?? [])).length, w.beforeLabel, within(runDay, w) ? todayDone.length : 0)] : []),
-    ...(scores ? [qualityTile(qcAverage(mine), mine.length, qcAverage(inWindow), { avg: qcAverage(log.filter((x) => x.onName === person.n && within(iso(x.d), w.before))), label: w.beforeLabel })] : []),
+    ...(work ? [finishedTile(finished.length, earlier(doneFrom(before?.items ?? [])).length, period === 'half' ? w.beforeLabel : `${w.beforeLabel} by the same day`, within(runDay, w) ? todayDone.length : 0)] : []),
+    ...(scores ? [qualityTile(qcAverage(mine), mine.length, qcAverage(inWindow), { avg: qcAverage(log.filter((x) => x.onName === person.n && (period === 'month' ? iso(x.d).startsWith(w.before.first.slice(0, 7)) : within(iso(x.d), w.before)))), label: w.beforeLabel })] : []),
     ...(work && now ? [onTimeTile(now.onBudget, now.expected)] : []),
     ...(time ? timeTiles(facts, today, grace) : []),
   ]
