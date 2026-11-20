@@ -82,9 +82,6 @@ export function StaffForm({
   const [step, setStep] = useState<1 | 2>(1)
   const first = !id && step === 1
   const second = !!id || step === 2
-  const next = async () => {
-    if (await form.trigger(['name', 'mail', 'r', 'cap', 'doj', 'dep'])) setStep(2)
-  }
 
   const typed = (): Partial<Person> => {
     const v = form.getValues()
@@ -92,6 +89,7 @@ export function StaffForm({
   }
 
   const submit = ({ name, mail, emgN, emgRel, emgMob, ctc, acct, ifsc, ...v }: StaffValues) => {
+    if (first) return setStep(2)
     const next: Person = {
       ...(rec ?? newPerson()),
       ...v,
@@ -139,7 +137,7 @@ export function StaffForm({
             <Field label="Tasks a day" name="cap" hint="Assignment never gives them more than this.">
               <Input field mono id="s-c" type="number" min={0} max={99} />
             </Field>
-            <Field label={id ? 'Date of joining' : 'Start date'} name="doj" hint="Drives the first month’s pro-rata, leave accrual and gratuity.">
+            <Field label="Date of joining" name="doj" hint="Drives the first month’s pro-rata, leave accrual and gratuity.">
               <DatePicker field id="s-doj" zone={TZ2} placeholder={fmtDate(now())} />
             </Field>
             {id ? (
@@ -269,7 +267,9 @@ export function StaffForm({
             <Btn variant="outline" onClick={onCancel}>
               Cancel
             </Btn>
-            <Btn onClick={() => void next()}>Next: pay and papers</Btn>
+            <Btn key="next" submit>
+              Next: pay and papers
+            </Btn>
           </>
         ) : (
           <>
@@ -282,7 +282,9 @@ export function StaffForm({
                 Back
               </Btn>
             )}
-            <Btn submit>{id ? 'Save changes' : 'Add a person'}</Btn>
+            <Btn key="save" submit>
+              {id ? 'Save changes' : 'Add a person'}
+            </Btn>
           </>
         )}
       </FormActions>
