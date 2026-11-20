@@ -307,6 +307,7 @@ button.tf-avatar:not([data-look="classic"], [data-look="classic"] *) { padding: 
 @keyframes tf-pulse { 0%, 100% { opacity: 0.7; } 50% { opacity: 1; } }
 .tf-skel-hold:not([data-look="classic"], [data-look="classic"] *) { animation: tf-skel-show 0s linear 250ms both; }
 @media (prefers-reduced-motion: reduce) { .tf-skeleton:not([data-look="classic"], [data-look="classic"] *) { animation: tf-skel-show 0s linear 250ms both; } }
+.tf-table[aria-busy="true"] tbody:not([data-look="classic"], [data-look="classic"] *) { opacity: 0.6; transition: opacity 120ms; }
 .tf-empty:not([data-look="classic"], [data-look="classic"] *) { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2-5); padding: var(--space-5) var(--space-5); text-align: center; text-wrap: balance; }
 .tf-empty__icon:not([data-look="classic"], [data-look="classic"] *) { display: grid; place-items: center; width: 4rem; height: 4rem; border-radius: var(--radius-full); background: var(--surface2); color: var(--ink2); }
 .tf-panel .tf-empty__icon:not([data-look="classic"], [data-look="classic"] *) { background: var(--surface3); }

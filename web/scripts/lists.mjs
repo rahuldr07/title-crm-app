@@ -85,6 +85,8 @@ const account = {
 }
 
 const seen = []
+const rejected = []
+const fingerprint = (p) => [p.get('view'), p.get('sort'), p.get('dir'), p.getAll('client').join(',')].join('|')
 const browser = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'], ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) })
 const context = await browser.newContext()
 await context.route(
@@ -94,13 +96,26 @@ await context.route(
     if (url.pathname === '/api/auth/me') return route.fulfill({ json: account })
     if (url.pathname === '/api/orders/list') {
       const p = url.searchParams
-      seen.push({ view: p.get('view'), limit: Number(p.get('limit')), offset: Number(p.get('offset') ?? 0), q: p.get('q') })
+      seen.push({ view: p.get('view'), limit: Number(p.get('limit')), offset: Number(p.get('offset') ?? 0), q: p.get('q'), client: p.getAll('client') })
+      const refuse = (why) => {
+        rejected.push(why)
+        return route.fulfill({ status: 422, json: { title: why } })
+      }
+      if (p.has('after') && p.has('offset')) return refuse('after with offset')
+      if (p.has('q') && p.get('q').length < 2) return refuse('short search')
+      if (Number(p.get('limit') ?? 25) > 100) return refuse('limit over 100')
+      let start = Number(p.get('offset') ?? 0)
+      if (p.has('after')) {
+        const cursor = JSON.parse(Buffer.from(p.get('after'), 'base64url').toString())
+        if (cursor.f !== fingerprint(p)) return refuse('cursor from another query')
+        start = cursor.v
+      }
       const delivered = p.get('view') === 'delivered'
       const total = delivered ? DELIVERED : OPEN
-      const from = Number(p.get('after') ?? p.get('offset') ?? 0)
+      const from = start
       const rows = Array.from({ length: Math.max(0, Math.min(Number(p.get('limit') ?? 25), total - from)) }, (_, n) => wire(from + n + 1, delivered))
       const counts = p.get('counts') === 'false' ? null : { view: { all: DELIVERED + OPEN, open: OPEN, late: 0, due_soon: 0, waiting: 0, nobody: 0, delivered: DELIVERED }, stage: {}, due: {}, with: {}, client: {}, product: {}, tier: {}, county: {}, state: {}, signal: {} }
-      return route.fulfill({ json: { rows, total, counts, next: from + rows.length < total ? String(from + rows.length) : null } })
+      return route.fulfill({ json: { rows, total, counts, next: from + rows.length < total ? Buffer.from(JSON.stringify({ f: fingerprint(p), v: from + rows.length })).toString('base64url') : null } })
     }
     const near = /^\/api\/orders\/([^/]+)\/neighbours$/.exec(url.pathname)
     if (near) {
@@ -148,6 +163,11 @@ await page.getByRole('row', { name: `Open order ${number(7)}` }).click()
 await expect('the stepper places the order in the whole list, not the page', async () => (await page.getByRole('main').innerText()).includes('7 of 1500'))
 await page.getByRole('button', { name: /Next order in this list/ }).click()
 await expect('and steps to the next order', async () => page.url().includes(number(8)))
+
+seen.length = 0
+await page.goto(`${BASE}/orders?cl=Meridian%20Title`, { waitUntil: 'domcontentloaded', timeout: 15_000 })
+await expect('a client filter the stores cannot name is still sent, not dropped', async () => seen.some((r) => r.client.includes('Meridian Title')))
+report(rejected.length === 0, `the server refused nothing (${rejected.join(', ') || 'no refusals'})`)
 
 await browser.close()
 if (failures.length) {

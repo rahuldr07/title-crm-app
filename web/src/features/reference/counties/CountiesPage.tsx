@@ -7,8 +7,8 @@ import { COUNTY_EDITOR, LINK_TYPE_EDITOR, countyName, linkCheckRefusal, useCover
 import { everyText } from '@/domain/counties/linkCheckText'
 import { LSTATE, lastCheckAge } from '@/domain/counties/links'
 import { useCoverageWrites } from '@/domain/counties/useCoverageServer'
-import { useOrderBook } from '@/domain/orders/orderBook'
-import { ordersFor, useOrders } from '@/domain/orders/orders'
+import { viewQuery } from '@/domain/orders/ordersQuery'
+import { useOrdersList } from '@/domain/orders/useOrdersList'
 import { useGo } from '@/shared/hooks/useGo'
 import { useRulesLink } from '@/shared/hooks/useRulesLink'
 import { useRefusal } from '@/shared/hooks/useRefusal'
@@ -43,8 +43,6 @@ function Counties() {
   const { can, me } = useSession()
   const { counties, linkTypes, check, server, manage } = useCoverage()
   const writes = useCoverageWrites()
-  const book = useOrderBook()
-  const orders = useOrders()
   const search = useSearch({ from: '/counties' })
   const [query, setQuery] = useState('')
   const [state, setState] = useState('')
@@ -54,10 +52,9 @@ function Counties() {
   const mayEdit = server ? manage : can(COUNTY_EDITOR)
   const rules = useRulesLink('counties', server ? manage : can(COUNTY_EDITOR) || can(LINK_TYPE_EDITOR))
   const mayCheck = !linkCheckRefusal(me)
-  const ordersUnread = book.server && book.unread
-
-  const mine = useMemo(() => ordersFor(me, orders), [me, orders])
-  const open = useMemo(() => openByCounty(mine), [mine])
+  const feed = useOrdersList(useMemo(() => viewQuery('open', { limit: 1, counts: true }), []), { queue: false, grows: false, filtered: false })
+  const ordersUnread = feed.failed && !feed.counts
+  const open = useMemo(() => openByCounty(feed.counts?.county ?? {}), [feed.counts])
   const views = viewsOf(counties, open, lead)
   const view: CountyView = views.find((v) => v.key === search.f)?.key ?? 'all'
   const setView = (f: string) => go({ to: '/counties', search: f === 'all' ? {} : { f }, replace: true })
@@ -197,7 +194,7 @@ function Counties() {
         }
       />
 
-      <CountyPeek county={peeked} orders={ordersUnread ? [] : mine} onClose={() => peek(undefined)} />
+      <CountyPeek county={peeked} onClose={() => peek(undefined)} />
     </>
   )
 }

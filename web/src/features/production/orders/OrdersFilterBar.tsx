@@ -49,6 +49,7 @@ export function OrdersFilterBar({
   counts: given,
   filters,
   view,
+  home,
   viewerId,
   nameOf,
   shown,
@@ -66,6 +67,7 @@ export function OrdersFilterBar({
   counts: OrderCounts | null
   filters: Filters
   view: OrdersView
+  home: string
   viewerId: string
   nameOf: (id: string) => string
   shown: number
@@ -146,7 +148,7 @@ export function OrdersFilterBar({
           <Combobox facet multi search label="More filters" done={done} options={more} value={moreChosen} onChange={pickMore} />
         </>
       }
-      sort={<Combobox label="Sort" options={SORTS} value={view.sort ?? 'due'} onChange={(v) => setView({ sort: v === 'due' ? '' : v })} />}
+      sort={<Combobox label="Sort" options={SORTS} value={view.sort ?? home} onChange={(v) => setView({ sort: v === home ? '' : v, dir: '' })} />}
       tags={tags}
       summary={
         any && counted ? (

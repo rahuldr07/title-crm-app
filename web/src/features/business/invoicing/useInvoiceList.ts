@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
-import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { fetchInvoiceList, type WireInvoice } from '@/domain/invoices/invoices.api'
+import { fetchAgeing, fetchInvoiceList, type WireAgeRow, type WireInvoice } from '@/domain/invoices/invoices.api'
 import { invoiceParams, type InvoicesQuery } from '@/domain/invoices/invoicesQuery'
 
 export interface InvoiceList {
@@ -21,7 +21,7 @@ const STALE_MS = 15_000
 export function useInvoiceList(query: InvoicesQuery, grows: boolean): InvoiceList {
   const { account } = useSession()
   const who = [account?.account_id, account?.tenant_id]
-  const key = JSON.stringify({ ...query, offset: grows ? 0 : query.offset })
+  const key = JSON.stringify(query)
   const read = useInfiniteQuery({
     queryKey: ['invoices', 'list', ...who, key, grows],
     queryFn: ({ pageParam }) => fetchInvoiceList(invoiceParams({ ...query, offset: pageParam })),
@@ -48,4 +48,46 @@ export function useInvoiceList(query: InvoicesQuery, grows: boolean): InvoiceLis
     retry: () => void read.refetch(),
     more: read.hasNextPage ? () => { if (!read.isFetchingNextPage) void read.fetchNextPage() } : undefined,
   }
+}
+
+export interface BillingMonthRows {
+  drafts: WireInvoice[]
+  month: WireInvoice[]
+  overdue: WireInvoice[]
+  billed: string
+  paid: string
+  loading: boolean
+  failed: boolean
+}
+
+const WHOLE = { status: 'all', client: '', month: '', q: '', sort: 'owed', dir: 'asc', offset: 0, limit: 100 } as const
+
+const before = (month: string): string => {
+  const [y, m] = month.split('-').map(Number)
+  const at = new Date(Date.UTC(y ?? 1970, (m ?? 1) - 2, 1))
+  return `${at.getUTCFullYear()}-${String(at.getUTCMonth() + 1).padStart(2, '0')}`
+}
+
+export function useBillingMonth(month: string): BillingMonthRows {
+  const { account } = useSession()
+  const who = ['invoices', 'month', account?.account_id, account?.tenant_id, month]
+  const read = (name: string, q: InvoicesQuery) => ({ queryKey: [...who, name], queryFn: () => fetchInvoiceList(invoiceParams(q)), retry: false, staleTime: STALE_MS })
+  const drafts = useQuery(read('drafts', { ...WHOLE, status: 'draft' }))
+  const inMonth = useQuery(read('month', { ...WHOLE, month }))
+  const overdue = useQuery(read('overdue', { ...WHOLE, status: 'overdue', monthTo: before(month) }))
+  return {
+    drafts: (drafts.data?.rows ?? []).filter((i) => i.month === month || i.month === null),
+    month: inMonth.data?.rows ?? [],
+    overdue: overdue.data?.rows ?? [],
+    billed: inMonth.data?.totals.billed ?? '0.00',
+    paid: inMonth.data?.totals.paid ?? '0.00',
+    loading: drafts.isPending || inMonth.isPending || overdue.isPending,
+    failed: drafts.isError || inMonth.isError || overdue.isError,
+  }
+}
+
+export function useAgeing(): { rows: WireAgeRow[] | undefined; failed: boolean } {
+  const { account } = useSession()
+  const read = useQuery({ queryKey: ['invoices', 'ageing', account?.account_id, account?.tenant_id], queryFn: fetchAgeing, retry: false, staleTime: STALE_MS })
+  return { rows: read.data?.rows, failed: read.isError }
 }

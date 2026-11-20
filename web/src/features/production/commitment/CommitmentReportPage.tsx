@@ -18,6 +18,8 @@ import { FINDINGS_WORK, setOrderField, stageWorkRefusal } from '@/domain/orders/
 import { useProducts } from '@/domain/clients/clientBook'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useStageName } from '@/domain/company/naming'
+import { useOrderBook } from '@/domain/orders/orderBook'
+import { useOrderByNumber } from '@/domain/orders/useOrdersServer'
 import { packageDocs, reportOrder } from './commitment'
 
 const NOT_ON_SERVER = 'Vesting and the legal description are not on the server yet.'
@@ -38,6 +40,11 @@ export default function CommitmentReport() {
   const setView = (next: { order?: string; tab?: Tab }) =>
     navigate({ to: '/commitment', search: (prev: Record<string, unknown>) => ({ ...prev, ...next }), replace: true })
 
+  const server = useOrderBook().server
+  const held = !asked || orders.some((x) => x.id === asked)
+  const lookup = useOrderByNumber(asked ?? '', server && !held)
+  if (server && !held)
+    return <PageHead title="Commitment report" sub={lookup.loading ? 'Loading the order from the server.' : `${asked} is not an order you can open.`} />
   const o = reportOrder(orders, me, asked)
   if (!o)
     return (

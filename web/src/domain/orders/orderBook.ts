@@ -16,14 +16,12 @@ const NO_ORDER_CAPS: OrderCaps = { view: false, create: false, move: false, move
 interface Book {
   server: boolean
   held: Order[]
-  unread: boolean
-  loading: boolean
   caps: OrderCaps
 }
 
-const EMPTY: Book = { server: false, held: [], unread: false, loading: false, caps: NO_ORDER_CAPS }
+const EMPTY: Book = { server: false, held: [], caps: NO_ORDER_CAPS }
 
-const HELD_MOST = 1000
+const HELD_MOST = 300
 
 const store = createStore<Book>(EMPTY)
 
@@ -31,8 +29,8 @@ export const useOrderBook = (): Book => useStore(store)
 
 export const currentOrderBook = (): Book => store.get()
 
-export function setServerOrders(book: Omit<Book, 'server' | 'held'>): void {
-  store.set({ server: true, held: store.get().held, ...book })
+export function setServerOrders(caps: OrderCaps): void {
+  store.set({ server: true, held: store.get().held, caps })
 }
 
 export function holdServerOrders(orders: readonly Order[]): void {
@@ -74,8 +72,6 @@ const KEYS: Record<keyof OrderCaps, string> = {
 }
 
 export function orderRefusal(capability: keyof OrderCaps, doing: string): string | null {
-  const { caps, unread, server } = store.get()
-  if (!caps[capability]) return DENIED(doing, KEYS[capability])
-  if (server && unread) return `${doing} is off. The orders could not be read from the server, so changes here are off. Reload to try again.`
-  return null
+  const { caps } = store.get()
+  return caps[capability] ? null : DENIED(doing, KEYS[capability])
 }

@@ -1,18 +1,19 @@
 import { useEffect, useMemo, useState } from 'react'
-import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useQueries, useQuery } from '@tanstack/react-query'
 import type { Order } from '@/data/types'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useCoverage } from '@/domain/counties/counties'
 import { holdServerOrders, useOrderBook } from '@/domain/orders/orderBook'
+import { fetchOrder } from '@/domain/orders/orders.api'
 import { orderFrom } from '@/domain/orders/orders.map'
 import { ordersFor, orderById, useOrders } from '@/domain/orders/orders'
 import { orderViewer } from '@/domain/orders/ordersFilter'
 import { countsFrom, fetchList, fetchNeighbours, listParams, type FacetNames } from '@/domain/orders/ordersList.api'
-import { seedList, seedNeighbours, type OrderCounts, type OrderNeighbours, type OrdersQuery, type SeedContext } from '@/domain/orders/ordersQuery'
+import { searchOf, seedList, seedNeighbours, type OrderCounts, type OrderNeighbours, type OrdersQuery, type SeedContext } from '@/domain/orders/ordersQuery'
 import { useOrderLookups } from '@/domain/orders/useOrdersServer'
 import { whoName } from '@/domain/people/roster'
 import { now } from '@/shared/lib/clock'
-import { orderSignals } from './orderRows'
+import { orderSignals } from './orderSignals'
 
 export interface OrdersList {
   rows: Order[]
@@ -34,11 +35,13 @@ interface Start {
 
 const START = (offset: number): Start => ({ after: null, offset, first: true })
 
-const keyOf = (q: OrdersQuery): string => JSON.stringify([q.view, q.filters, q.sort, q.dir, q.limit])
+const keyOf = (q: OrdersQuery): string => JSON.stringify([q.view, { ...q.filters, query: searchOf(q.filters) ?? '' }, q.sort, q.dir, q.limit])
 
 const STALE_MS = 15_000
 
 const KEEP_MS = 600_000
+
+const POLL_MS = 60_000
 
 function useNames(): FacetNames {
   const look = useOrderLookups()
@@ -59,18 +62,19 @@ function useSeedContext(): { scope: Order[]; ctx: SeedContext } {
   return { scope, ctx }
 }
 
-export function useOrdersList(query: OrdersQuery, x: { queue: boolean; grows: boolean; filtered: boolean }): OrdersList {
+export function useOrdersList(query: OrdersQuery, x: { queue: boolean; grows: boolean; filtered: boolean; skip?: boolean }): OrdersList {
   const { account } = useSession()
   const book = useOrderBook()
   const look = useOrderLookups()
   const names = useNames()
   const server = useOnServer()
-  const on = server && !!account?.capabilities.includes('orders.view')
+  const on = server && !x.skip && !!account?.capabilities.includes('orders.view')
   const who = [account?.account_id, account?.tenant_id]
   const key = keyOf(query)
+  const wire0 = listParams({ ...query, after: null, counts: query.counts }, names).toString()
 
   const read = useInfiniteQuery({
-    queryKey: ['orders', 'list', ...who, key, x.queue ? 'queue' : query.offset, x.grows],
+    queryKey: ['orders', 'list', ...who, wire0, x.queue, x.grows],
     queryFn: ({ pageParam }) => fetchList(listParams({ ...query, after: pageParam.after, offset: pageParam.offset, counts: pageParam.first && query.counts }, names)),
     initialPageParam: START(query.offset),
     getNextPageParam: (last, all): Start | undefined => {
@@ -84,6 +88,7 @@ export function useOrdersList(query: OrdersQuery, x: { queue: boolean; grows: bo
     retry: false,
     staleTime: STALE_MS,
     gcTime: KEEP_MS,
+    refetchInterval: POLL_MS,
   })
 
   const base = useQuery({
@@ -107,11 +112,11 @@ export function useOrdersList(query: OrdersQuery, x: { queue: boolean; grows: bo
   const { scope, ctx } = useSeedContext()
   const [grown, setGrown] = useState({ key, n: 1 })
   const windows = grown.key === key ? grown.n : 1
-  const seeded = useMemo(() => (on ? null : seedList(scope, { ...query, limit: query.limit * (x.grows ? windows : 1) }, ctx)), [on, scope, query, ctx, x.grows, windows])
+  const seeded = useMemo(() => (on || x.skip ? null : seedList(scope, { ...query, limit: query.limit * (x.grows ? windows : 1) }, ctx)), [on, scope, query, ctx, x.grows, x.skip, windows])
   const seedBase = useMemo(() => (on || !x.filtered ? null : seedList(scope, { ...query, filters: {}, offset: 0, limit: 1, counts: false }, ctx).total), [on, scope, query, ctx, x.filtered])
 
   if (!on) {
-    const result = seeded!
+    const result = seeded ?? { rows: [], total: 0, counts: null, next: null }
     return {
       rows: result.rows,
       total: result.total,
@@ -139,24 +144,44 @@ export function useOrdersList(query: OrdersQuery, x: { queue: boolean; grows: bo
   }
 }
 
+interface Near extends OrderNeighbours {
+  ids: string[]
+}
+
 export function useNeighbours(query: OrdersQuery | undefined, number: string): OrderNeighbours | undefined {
   const { account } = useSession()
   const server = useOnServer()
+  const look = useOrderLookups()
   const names = useNames()
   const { scope, ctx } = useSeedContext()
   const uuid = orderById(number)?.srv?.uuid
   const on = server && !!query && !!uuid
+  const params = query ? listParams(query, names, false).toString() : ''
   const read = useQuery({
-    queryKey: ['orders', 'neighbours', account?.account_id, account?.tenant_id, uuid, query ? keyOf(query) : ''],
-    queryFn: async (): Promise<OrderNeighbours> => {
-      const w = await fetchNeighbours(uuid ?? '', listParams(query!, names, false))
-      return { prev: w.prev?.number, next: w.next?.number, at: w.position === null ? -1 : w.position - 1, of: w.total }
+    queryKey: ['orders', 'neighbours', account?.account_id, account?.tenant_id, uuid, params],
+    queryFn: async (): Promise<Near> => {
+      const w = await fetchNeighbours(uuid ?? '', new URLSearchParams(params))
+      return { prev: w.prev?.number, next: w.next?.number, at: w.position === null ? -1 : w.position - 1, of: w.total, ids: [w.prev?.id, w.next?.id].flatMap((id) => id ?? []) }
     },
     enabled: on,
     placeholderData: keepPreviousData,
     retry: false,
     staleTime: STALE_MS,
   })
+  const near = useQueries({
+    queries: (read.data?.ids ?? []).map((id) => ({
+      queryKey: ['order', account?.account_id, account?.tenant_id, id],
+      queryFn: () => fetchOrder(id),
+      retry: false,
+      staleTime: 30_000,
+    })),
+  })
+  const got = near.map((r) => r.data?.number ?? '').join('|')
+  useEffect(() => {
+    const found = near.flatMap((r) => (r.data ? [orderFrom(r.data, look)] : []))
+    if (found.length) holdServerOrders(found)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `near` is rebuilt each render; `got` names what arrived
+  }, [got, look])
   const seeded = useMemo(() => (!server && query ? seedNeighbours(scope, query, number, ctx) : undefined), [server, query, scope, number, ctx])
   return server ? read.data : seeded
 }

@@ -150,6 +150,10 @@ jobs:
         shell: bash
         run: JOURNEYS_URL=http://localhost:4173 npm run journeys
 
+      - name: Orders pages from the server, not the whole book
+        shell: bash
+        run: LISTS_URL=http://localhost:4173 npm run lists
+
       - name: Every process flow end to end
         shell: bash
         run: |

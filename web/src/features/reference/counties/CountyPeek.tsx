@@ -1,8 +1,11 @@
-import type { County, Order } from '@/data/types'
+import { useMemo } from 'react'
+import type { County } from '@/data/types'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { COUNTY_EDITOR, countyName, useCoverage } from '@/domain/counties/counties'
 import { lastCheckAge } from '@/domain/counties/links'
-import { deliveryOf, isOpen, standingOf } from '@/domain/orders/orderState'
+import { viewQuery } from '@/domain/orders/ordersQuery'
+import { deliveryOf, standingOf } from '@/domain/orders/orderState'
+import { useOrdersList } from '@/domain/orders/useOrdersList'
 import { useGo } from '@/shared/hooks/useGo'
 import { TZ, daysSince } from '@/shared/lib/format'
 import { Btn } from '@/shared/ui/Button'
@@ -15,7 +18,6 @@ import { Peek } from '@/shared/ui/Peek'
 import { useUi } from '@/shared/ui/UiProvider'
 import { WebLink } from '@/shared/ui/WebLink'
 import { CountyForm } from './forms/CountyForm'
-import { countyKey } from './countyFacet'
 
 const SHOWN = 4
 
@@ -24,15 +26,16 @@ const sinceText = (since: Date): string => {
   return days ? `for ${days} day${days === 1 ? '' : 's'}` : 'since today'
 }
 
-export function CountyPeek({ county, orders, onClose }: { county: County | undefined; orders: readonly Order[]; onClose: () => void }) {
+export function CountyPeek({ county, onClose }: { county: County | undefined; onClose: () => void }) {
   const go = useGo()
   const { can } = useSession()
   const { linkTypes, server, manage } = useCoverage()
   const { openModal, closeModal, toast } = useUi()
+  const place0 = county ? `${county.n}, ${county.st}` : ''
+  const here = useOrdersList(useMemo(() => viewQuery('open', { filters: { county: [place0] }, limit: 100 }), [place0]), { queue: false, grows: false, filtered: false, skip: !county }).rows
   if (!county) return null
   const mayEdit = server ? manage : can(COUNTY_EDITOR)
   const place = `${countyName(county.n, county.st)}, ${county.st}`
-  const here = orders.filter((o) => isOpen(o) && countyKey({ n: o.co.trim(), st: o.st }) === countyKey(county))
   const checked = lastCheckAge()
 
   const fixLink = (k: string) => {

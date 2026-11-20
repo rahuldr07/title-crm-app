@@ -23,12 +23,14 @@ import { invoiceName, toCents } from '@/domain/invoices/invoices.map'
 import type { WireInvoice } from '@/domain/invoices/invoices.api'
 import { BillingMonth, type BillRow } from './BillingSteps'
 import { Held } from '@/shared/ui/Held'
-import { billingSteps, billingView, plural, serverAgeing, serverMonth, serverMonthLabel, serverMonths, VIEWS, type BillingView, type ServerReady } from './billingMonth'
+import { billingSteps, billingView, plural, ageRows, serverMonth, serverMonthLabel, serverMonths, VIEWS, type BillingView, type ServerReady } from './billingMonth'
 import type { BillingSearch } from './billingSearch'
+import { useAgeing, useBillingMonth } from './useInvoiceList'
+import { useClients } from '@/domain/company/clients'
 import { DraftForm, PayForm } from './ServerInvoiceForms'
 import { day, ServerInvoiceList, ServerOwed, ServerUnbilled } from './ServerInvoices'
 
-const READS = { invoices: 'The invoices', unbilled: 'The unbilled orders', matrix: 'The client by month grid' } as const
+const READS = { unbilled: 'The unbilled orders', matrix: 'The client by month grid' } as const
 
 export function ServerBilling() {
   const { data } = useInvoiceData()
@@ -41,9 +43,8 @@ export function ServerBilling() {
   const [fault, refuse] = useRefusal()
   const grid = search.by === 'month' || search.tab === 'Client × month'
   const today = iso(etWall(wallNow().toISOString()))
-  const invoices = useMemo(() => data?.invoices ?? [], [data])
   const unbilled = useMemo(() => data?.unbilled ?? [], [data])
-  const months = serverMonths(invoices, unbilled, today.slice(0, 7))
+  const months = serverMonths(data?.matrix?.months ?? [], unbilled, today.slice(0, 7))
   const month = months.find((m) => m === search.m) ?? months[0] ?? today.slice(0, 7)
   const label = serverMonthLabel(month)
   const view = billingView(search.view ?? search.tab)
@@ -53,7 +54,9 @@ export function ServerBilling() {
   const setSearch = (patch: BillingSearch) => navigate({ to: '/billing', search: Object.fromEntries(Object.entries({ ...search, p: '', ...patch }).filter(([, v]) => v)), replace: true })
   const manage = invoiceRefusal(book, 'manage', 'Invoicing')
   const record = invoiceRefusal(book, 'record', 'Recording a payment')
-  const d = serverMonth(invoices, unbilled, month)
+  const rowsOfMonth = useBillingMonth(month)
+  const ageing = useAgeing()
+  const d = serverMonth(rowsOfMonth, unbilled, month)
   const now = billingSteps(d.facts).find((s) => s.state === 'now')?.id
 
   const done = (spec: ToastSpec) => {
@@ -62,7 +65,8 @@ export function ServerBilling() {
   }
   const open = (i: WireInvoice) => navigate({ to: '/billing/$invoiceId', params: { invoiceId: i.id }, search: { m: i.month ?? month } })
   const pay = (i: WireInvoice) => openModal({ title: `Record a payment on ${invoiceName(i)}`, body: <PayForm invoice={i} onCancel={closeModal} onDone={done} /> })
-  const clients = useMemo(() => [...new Map([...invoices, ...unbilled].map((i) => [i.client_id, i.client_name])).entries()], [invoices, unbilled])
+  const book2 = useClients()
+  const clients = useMemo(() => [...new Map([...book2.flatMap((c) => (c.id ? [[c.id, c.n] as const] : [])), ...unbilled.map((i) => [i.client_id, i.client_name] as const)]).entries()], [book2, unbilled])
   const newDraft = () => openModal({ title: 'New invoice for one client', body: <DraftForm clients={clients} clientId={undefined} month={month} orderId={undefined} onCancel={closeModal} onDone={done} /> })
 
   const draftsOf = (r: ServerReady): { client_id: string; month?: string; order_id?: string }[] => (r.everyOrder ? r.orders.map((o) => ({ client_id: r.clientId, order_id: o.order_id })) : [{ client_id: r.clientId, month }])
@@ -165,7 +169,7 @@ export function ServerBilling() {
   }
 
   const unread = book.unread
-  const views = VIEWS.filter(([v]) => v !== 'owed' || !unread.includes('invoices'))
+  const views = VIEWS
   const labels = views.map(([, l]) => l)
   const tab = views.find(([v]) => v === view)?.[1] ?? 'This month'
 
@@ -187,7 +191,7 @@ export function ServerBilling() {
           </>
         }
         more={[
-          { label: 'Export invoices as CSV', onSelect: () => void exportCsv(), refused: unread.includes('invoices') ? 'The invoice list did not load. Reload to try again.' : null },
+          { label: 'Export invoices as CSV', onSelect: () => void exportCsv() },
           { label: 'New invoice for one client', onSelect: newDraft, refused: manage },
           {
             label: 'Client by month',
@@ -202,13 +206,18 @@ export function ServerBilling() {
           {unread.map((s) => READS[s]).join(', ')} did not load, so that part is left out and changes are off where they depend on it. Reload to try again.
         </Banner>
       ) : null}
+      {rowsOfMonth.failed && view === 'month' ? (
+        <Banner tone="warning" title="This month’s invoices could not be read">
+          The figures below are left out of date until they load. Reload to try again.
+        </Banner>
+      ) : null}
       <TabPanel id="billing" index={labels.indexOf(tab)}>
         {view === 'invoices' ? (
           <ServerInvoiceList matrix={unread.includes('matrix') ? null : (data?.matrix ?? null)} grid={grid} setGrid={setGrid} onOpen={open} search={search} setSearch={setSearch} />
         ) : view === 'unbilled' ? (
           <ServerUnbilled unbilled={unread.includes('unbilled') ? null : unbilled} manage={manage} busy={pending} onDraft={draftOne} />
         ) : view === 'owed' && tab === 'Who owes what' ? (
-          <ServerOwed rows={serverAgeing(invoices, today)} today={today} />
+          ageing.failed ? <Banner tone="danger">Who owes what could not be read from the server.</Banner> : <ServerOwed rows={ageRows(ageing.rows ?? [])} today={today} />
         ) : (
           <BillingMonth
             onAll={() => go('invoices')}

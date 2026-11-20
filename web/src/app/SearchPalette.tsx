@@ -8,6 +8,7 @@ import { DEMO_IDENTITY } from '@/shared/lib/demo'
 import { actionOf, paletteGroups, rememberPick, RESET_DEMO, SHORTCUT_HELP } from './palette'
 import { searchScope } from './paletteKey'
 import { RESET_DEMO_CONFIRM } from './resetDemo'
+import { useOrderHits } from './useOrderHits'
 
 export default function SearchPalette({
   open,
@@ -35,6 +36,7 @@ export default function SearchPalette({
       title="Search"
       label={`Search ${searchScope(me)}`}
       placeholder={`Search ${searchScope(me)}, or pick an action`}
+      useExtra={useOrderHits}
       groups={(search) => (shown.current = paletteGroups(me, search, who))}
       onPick={(key) => {
         rememberPick(shown.current.flatMap((g) => g.items).find((i) => i.key === key))

@@ -18,6 +18,7 @@ interface Choices {
   label: string
   placeholder: string
   groups: (search: string) => PaletteGroup[]
+  useExtra?: (search: string) => PaletteGroup[]
   onPick: (key: string) => void
 }
 
@@ -29,8 +30,13 @@ const pointAtSelected = (box: HTMLElement) => {
   else input.removeAttribute('aria-activedescendant')
 }
 
-function Choose({ label, placeholder, groups, onPick }: Choices) {
+const noExtra = (): PaletteGroup[] => []
+
+function Choose({ label, placeholder, groups, useExtra = noExtra, onPick }: Choices) {
   const [search, setSearch] = useState('')
+  const extra = useExtra(search)
+  const shown = groups(search)
+  const merged = extra.length ? [...shown.slice(0, shown.findIndex((g) => g.heading === 'Pages') + 1 || shown.length), ...extra, ...shown.slice(shown.findIndex((g) => g.heading === 'Pages') + 1 || shown.length)] : shown
   const root = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -52,7 +58,7 @@ function Choose({ label, placeholder, groups, onPick }: Choices) {
       </div>
       <CommandList>
         <CommandEmpty>Nothing matches “{search}”.</CommandEmpty>
-        {groups(search).map((g) => (
+        {merged.map((g) => (
           <CommandGroup
             key={g.heading}
             heading={g.total > g.items.length ? `${g.heading} · ${g.items.length} of ${g.total}` : g.heading}

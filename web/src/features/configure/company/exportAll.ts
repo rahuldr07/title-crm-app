@@ -18,7 +18,7 @@ export function exportEverything(pricing: boolean): CsvResult[] {
   const priced = <T>(cells: T[]): T[] => (pricing ? cells : [])
   const at = currentOrderBook().server ? wallNow() : undefined
 
-  const orders = downloadCSV(csvName('orders', at), [
+  const orders = currentOrderBook().server ? null : downloadCSV(csvName('orders', at), [
     ['Order', 'Client', 'Product', 'State', 'County', 'Status', `Received (${TZ})`, `Due (${TZ})`, ...priced(['Fee'])],
     ...allOrders().map((o) => [o.id, o.cl, o.pr, o.st, o.co, o.stt, fmtDT(o.recv), fmtDT(o.due), ...priced([feeCell(o)])]),
   ])
@@ -67,5 +67,5 @@ export function exportEverything(pricing: boolean): CsvResult[] {
     ]),
   ])
 
-  return [orders, clients, staff, ...invoices, counties]
+  return [...(orders ? [orders] : []), clients, staff, ...invoices, counties]
 }

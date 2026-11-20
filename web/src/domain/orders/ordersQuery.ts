@@ -32,9 +32,11 @@ export interface OrderNeighbours {
   of: number
 }
 
-const MIN_SEARCH = 2
+export const MIN_SEARCH = 2
 
 export const MAX_LIMIT = 100
+
+export const viewQuery = (view: string, over: Partial<OrdersQuery> = {}): OrdersQuery => ({ view, filters: {}, sort: 'due', dir: 'asc', offset: 0, after: null, limit: 25, counts: false, ...over })
 
 export const searchOf = (f: Filters): string | undefined => {
   const q = f.query?.trim()

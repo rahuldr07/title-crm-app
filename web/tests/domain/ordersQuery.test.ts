@@ -27,16 +27,16 @@ const order = (id: string, stt: OrderStatus, due: number, a: Record<string, stri
 })
 
 const ORDERS: EditedOrder[] = [
-  order('A', 'typing', -3, { Search: 'kb', Typing: 'us' }),
-  order('B', 'search', -5, { Search: 'pk' }, { cl: 'NTC' }),
-  order('C', 'typing', 48, { Search: 'kb', 'Typing QC': 'us' }),
+  order('A', 'typing', -3, { Search: 'kb', Typing: 'us' }, { prop: '9 Oak, Erie', co: 'Erie', st: 'PA' }),
+  order('B', 'search', -5, { Search: 'pk' }, { cl: 'NTC', prop: '3 Elm, Erie', co: 'Erie', st: 'PA' }),
+  order('C', 'typing', 48, { Search: 'kb', 'Typing QC': 'us' }, { prop: '7 Ash, Butler', co: 'Butler', st: 'PA' }),
   order('D', 'hold', 30, { Search: 'us', Typing: 'zz' }, { was: 'search' }),
   order('E', 'sent', -40, { Search: 'us', 'Search QC': 'kb' }, { done: true, sentAt: hours(-41) }),
   order('F', 'upload', 10, { Search: 'us', RTS: 'gk' }),
   order('G', 'canc', 12, { Search: 'us' }),
-  order('H', 'rts', 2, { RTS: 'us' }),
+  order('H', 'rts', 2, { RTS: 'us' }, { prop: '1 Fir, Butler', co: 'Butler', st: 'PA' }),
   order('I', 'sent', -90, { Search: 'pk' }, { done: true, sentAt: hours(-80), cl: 'NTC' }),
-  order('J', 'sq', 5, { Search: 'us', 'Search QC': 'kb' }),
+  order('J', 'sq', 5, { Search: 'us', 'Search QC': 'kb' }, { prop: '5 Pine, Butler', co: 'Butler', st: 'OH' }),
 ]
 
 const STAFF: OrderViewer = orderViewer({ id: 'us', dep: ['Search'] }, false)
@@ -52,7 +52,7 @@ const ids = (viewer: OrderViewer, q: OrdersQuery): string[] => seedList(ORDERS, 
 const names: FacetNames = {
   client: new Map([['c-mgr', 'MGR'], ['c-ntc', 'NTC']]),
   product: new Map(),
-  county: new Map(),
+  county: new Map([['Erie, PA', 'Erie, PA'], ['Butler, PA', 'Butler, PA'], ['Butler, OH', 'Butler, OH']]),
 }
 
 const DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' })
@@ -95,6 +95,7 @@ function reference(p: URLSearchParams, viewer: OrderViewer): { ids: string[]; to
     due: (r) => [window(r) ?? ''],
     with: (r) => (r.open && !r.held && r.stage && !holder(r) ? ['nobody'] : r.open && holder(r) ? [holder(r)!, ...(holder(r) === viewer.id ? ['me'] : [])] : []),
     client: (r) => [clientId(r.o.cl)],
+    county: (r) => (r.o.co ? [`${r.o.co}, ${r.o.st}`] : []),
   }
   const q = p.get('q')?.toLowerCase()
   const matched = rows.filter(
@@ -106,10 +107,10 @@ function reference(p: URLSearchParams, viewer: OrderViewer): { ids: string[]; to
   const sort = p.get('sort') ?? 'due'
   const sign = p.get('dir') === 'desc' ? -1 : 1
   const key = (r: (typeof rows)[number]): number | string =>
-    sort === 'received' ? +r.o.recv : sort === 'client' ? r.o.cl : sort === 'stage' ? at(r) : view === 'all' && !r.open && r.o.stt === 'sent' ? 1e15 - +r.o.due : +r.o.due
+    sort === 'received' ? +r.o.recv : sort === 'client' ? r.o.cl : sort === 'stage' ? at(r) : sort === 'property' ? r.o.prop : sort === 'holder' ? (holder(r) ?? '') : sort === 'delivered_at' ? +(r.o.sentAt ?? r.o.recv) : view === 'all' && !r.open && r.o.stt === 'sent' ? 1e15 - +r.o.due : +r.o.due
   const listed = matched
     .filter(views[view]!)
-    .sort((a, b) => sign * (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0) || +a.o.due - +b.o.due || (a.o.id < b.o.id ? -1 : 1))
+    .sort((a, b) => sign * (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0) || (['property', 'received', 'delivered_at'].includes(sort) ? 0 : +a.o.due - +b.o.due) || (a.o.id < b.o.id ? -1 : 1))
   const from = Number(p.get('offset') ?? 0)
   return {
     ids: listed.slice(from, from + Number(p.get('limit') ?? 25)).map((r) => r.o.id),
@@ -141,6 +142,14 @@ const CASES: [string, OrderViewer, Partial<OrdersQuery>][] = [
   ['lead search by file number', LEAD, { view: 'all', filters: { query: 'ref-c' } }],
   ['lead search under two characters is ignored', LEAD, { view: 'all', filters: { query: 'c' } }],
   ['lead second page', LEAD, { view: 'all', limit: 3, offset: 3 }],
+  ['lead by property', LEAD, { view: 'all', sort: 'property' }],
+  ['lead by property, flipped', LEAD, { view: 'all', sort: 'property', dir: 'desc' }],
+  ['lead by holder', LEAD, { view: 'open', sort: 'holder' }],
+  ['lead recently delivered', LEAD, { view: 'delivered', sort: 'delivered_at', dir: 'desc' }],
+  ['lead finished orders by delivery', LEAD, { view: 'all', sort: 'delivered_at', dir: 'desc' }],
+  ['lead one county', LEAD, { view: 'open', filters: { county: ['Butler, PA'] } }],
+  ['lead waiting with me', LEAD, { view: 'waiting', filters: { with: ['me'] } }],
+  ['lead the oldest late order', LEAD, { view: 'late', limit: 1 }],
   ['staff mine now', STAFF, { view: 'mine-now' }],
   ['staff coming to me', STAFF, { view: 'coming' }],
   ['staff finished', STAFF, { view: 'finished' }],
@@ -205,6 +214,24 @@ describe('the seed rules the server settled', () => {
   })
 })
 
+describe('what the screens read from the counts', () => {
+  it('counts open orders by county and orders by status, for the counties page and the workflow tab', () => {
+    const open = seedList(ORDERS, query({ view: 'open', limit: 1, counts: true }), ctx(LEAD)).counts!
+    expect(open.county).toEqual({ 'Erie, PA': 2, 'Butler, PA': 2, 'Butler, OH': 1, 'Cambria, PA': 2 })
+    expect(open.stage.typing).toBe(2)
+    const all = seedList(ORDERS, query({ view: 'all', limit: 1, counts: true }), ctx(LEAD)).counts!
+    expect(all.stage.sent).toBe(2)
+    expect(all.view).toMatchObject({ all: 10, open: 7, delivered: 2 })
+  })
+
+  it('opens Delivered on the most recently delivered order', () => {
+    expect(queryOf({}, 'delivered', 25, 0)).toMatchObject({ sort: 'delivered_at', dir: 'desc' })
+    expect(queryOf({ sort: 'due' }, 'delivered', 25, 0)).toMatchObject({ sort: 'due', dir: 'asc' })
+    expect(ids(LEAD, queryOf({}, 'delivered', 25, 0))).toEqual(['E', 'I'])
+    expect(viewOf(queryOf({}, 'delivered', 25, 0), 'open', 25)).toEqual({ pill: 'delivered' } as never)
+  })
+})
+
 describe('neighbours', () => {
   const q = query({ view: 'all' })
   const list = ids(LEAD, q)
@@ -226,7 +253,7 @@ describe('neighbours', () => {
 describe('what goes to the server', () => {
   it('words the view, status codes, ids and paging the way the contract does', () => {
     const q = query({ view: 'due-soon', filters: { stage: ['sq', 'tqc'], client: ['MGR', 'Unknown'], with: ['me'], query: 'abc' }, sort: 'received', dir: 'desc', offset: 50, limit: 25 })
-    expect(listParams(q, names).toString()).toBe('view=due_soon&sort=received&dir=desc&q=abc&stage=search_qc&stage=typing_qc&with=me&client=c-mgr&limit=25&offset=50')
+    expect(listParams(q, names).toString()).toBe('view=due_soon&sort=received&dir=desc&q=abc&stage=search_qc&stage=typing_qc&with=me&client=c-mgr&client=Unknown&limit=25&offset=50')
   })
 
   it('sends a cursor instead of an offset, and asks for no counts on later pages, never more than 100 rows', () => {

@@ -130,7 +130,7 @@ export function paletteGroups(person: Person | undefined, query: string, account
     found('Pages', once([...pages, ...hostPages(who, pages), ...otherPages(who), ...sectionPages(who)]), (p) => `${p.label} ${p.hint}`, (p) => p, hit),
     found(
       'Orders',
-      ordersFor(person, allOrders()),
+      account.server ? [] : ordersFor(person, allOrders()),
       (o) => [o.id, o.cl, o.pr, o.prop, o.co].join(' '),
       (o) => ({ key: `/orders/${o.id}`, label: orderLabel(o), hint: o.cl }),
       hit,

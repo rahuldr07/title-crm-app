@@ -12,12 +12,6 @@ export const SIGNALS = [
   ['charge', 'Charge recorded'],
 ] as const
 
-export function orderSignals(o: Order): string[] {
-  if (o.srv) return o.srv.charges ? ['charge'] : []
-  const w = workingOn(o.id)
-  return [...(w.notes.length ? ['note'] : []), ...(w.costs.length ? ['charge'] : [])]
-}
-
 const part = (n: number, one: string) => (n ? `${n} ${one}${n === 1 ? '' : 's'}` : '')
 
 export function signalText(o: Order): string {

@@ -10,7 +10,8 @@ import { useDraft } from '@/shared/hooks/useDraft'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useConfirm } from '@/shared/ui/Confirm'
 import { StatusForm } from '@/features/configure/company/forms/StatusForm'
-import { useOrders } from '@/domain/orders/orders'
+import { viewQuery } from '@/domain/orders/ordersQuery'
+import { useOrdersList } from '@/domain/orders/useOrdersList'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
 import { setNaming, useNaming } from '@/domain/company/naming'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -25,7 +26,6 @@ import { useClock } from '@/domain/assignment/turnaround'
 import { whereText, workflowLine } from '@/domain/company/workflowLine'
 import { LINE_GROUPS, lineDetail, lineGroup, type LineGroup } from '@/features/configure/company/workflowGroups'
 import { statusKey } from '@/domain/clients/clients.map'
-import { isOpen } from '@/domain/orders/orderState'
 import { useWorkflow } from '@/domain/company/workflow'
 import { useWorkflowRules } from '@/shared/hooks/useWorkflowRules'
 import { useWorkflowBook } from '@/domain/company/workflowBook'
@@ -41,13 +41,18 @@ const GROUP_SUBS: Record<LineGroup, string> = {
   off: 'Statuses no step of the line uses.',
 }
 
+const OPEN_COUNTS = viewQuery('open', { limit: 1, counts: true })
+
+const ALL_COUNTS = viewQuery('all', { limit: 1, counts: true })
+
 export function WorkflowTab() {
   const { me } = useSession()
   const [fault, refuse] = useRefusal()
   const { openModal, closeModal, closeAll, toast } = useUi()
   const ask = useConfirm()
   const statuses = useStatuses()
-  const orders = useOrders()
+  const openCounts = useOrdersList(OPEN_COUNTS, { queue: false, grows: false, filtered: false }).counts?.stage
+  const allCounts = useOrdersList(ALL_COUNTS, { queue: false, grows: false, filtered: false }).counts?.stage
   const naming = useNaming()
   const { server } = useBook()
   const depts = useDepartments()
@@ -68,7 +73,7 @@ export function WorkflowTab() {
       Edit rules
     </Btn>
   )
-  const openOn = (k: string) => orders.filter((o) => o.stt === k && isOpen(o)).length
+  const openOn = (k: string) => openCounts?.[k] ?? 0
 
   const editStatus = (k?: string) =>
     openModal({
@@ -106,7 +111,7 @@ export function WorkflowTab() {
         v[0],
         k,
         whereText(where[k]),
-        orders.filter((o) => o.stt === k).length,
+        allCounts?.[k] ?? 0,
       ]),
     ])
 
@@ -144,7 +149,7 @@ export function WorkflowTab() {
             <Card>
               <List bare>
                 {rows.map(({ row: [k, v], i }) => {
-                  const used = orders.filter((o) => o.stt === k).length
+                  const used = allCounts?.[k] ?? 0
                   const detail = [waitingOf(k)?.retired ? 'Retired' : '', lineDetail(where[k]), used ? (k === 'sent' ? `${used} delivered` : `${used} order${used === 1 ? '' : 's'} here now`) : '']
                     .filter(Boolean)
                     .join(' · ')

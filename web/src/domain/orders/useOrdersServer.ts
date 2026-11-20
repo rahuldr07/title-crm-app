@@ -1,6 +1,5 @@
 import { useEffect, useMemo } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useRouterState } from '@tanstack/react-router'
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { AppError } from '@/shared/lib/errors'
 import { createWriteQueue } from '@/shared/lib/writeQueue'
@@ -25,7 +24,6 @@ import {
   type WireOrder,
 } from './orders.api'
 import { failureOf, type Failure } from './orderMoves'
-import { fetchList } from './ordersList.api'
 import { historyFrom, orderFrom, type HistoryLine, type Lookups } from './orders.map'
 import { holdServerOrders, leaveServerOrders, setServerOrders, whenOrderHeld, type OrderCaps } from './orderBook'
 import { ambiguousFailure, attemptKey, madeByAttempt, searchTermFor } from './createLookup'
@@ -95,35 +93,38 @@ export function useOrderByNumber(number: string, missing: boolean): { loading: b
   return { loading: on && q.isPending }
 }
 
-const WORKING_SET = 100
+export function useOrdersByNumber(numbers: readonly string[]): { loading: boolean } {
+  const { account, authState } = useSession()
+  const look = useOrderLookups()
+  const on = account !== null && authState === 'authenticated'
+  const reads = useQueries({
+    queries: numbers.map((number) => ({
+      queryKey: ['order-by-number', account?.account_id, account?.tenant_id, number],
+      queryFn: async () => (await fetchOrdersMatching(number)).find((w) => w.number === number) ?? null,
+      enabled: on,
+      retry: false,
+      staleTime: 30_000,
+    })),
+  })
+  const got = reads.map((r) => r.data?.number ?? '').join('|')
+  useEffect(() => {
+    const found = reads.flatMap((r) => (r.data ? [orderFrom(r.data, look)] : []))
+    if (found.length) holdServerOrders(found)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `reads` is rebuilt each render; `got` names what arrived
+  }, [got, look])
+  return { loading: reads.some((r) => r.isPending && r.fetchStatus !== 'idle') }
+}
 
 export function useOrdersServer(): void {
   const { account, authState } = useSession()
-  const onOrders = useRouterState({ select: (s) => s.location.pathname.startsWith('/orders') })
   const on = account !== null && authState === 'authenticated'
   const caps = capsOf(account?.capabilities ?? [])
 
-  const read = useQuery({
-    queryKey: [...KEY, 'working', account?.account_id, account?.tenant_id, caps.view],
-    queryFn: () => fetchList(new URLSearchParams({ view: 'open', sort: 'due', limit: String(WORKING_SET), counts: 'false' })),
-    enabled: on && caps.view && !onOrders,
-    retry: false,
-    staleTime: 30_000,
-  })
-
-  const look = useOrderLookups()
-
-  const { data, error } = read
   useEffect(() => {
-    if (!on) leaveServerOrders()
-    else if (!caps.view) setServerOrders({ unread: false, loading: false, caps })
-    else if (data) {
-      setServerOrders({ unread: false, loading: false, caps })
-      holdServerOrders(data.rows.map((w) => orderFrom(w, look)))
-    } else if (error) setServerOrders({ unread: false, loading: false, caps })
-    else setServerOrders({ unread: false, loading: !onOrders, caps })
+    if (on) setServerOrders(caps)
+    else leaveServerOrders()
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `caps` is rebuilt from the account each render
-  }, [on, data, error, look, onOrders, caps.view, caps.create, caps.move, caps.moveOwn, caps.cancel, caps.reopen])
+  }, [on, caps.view, caps.create, caps.move, caps.moveOwn, caps.cancel, caps.reopen])
 }
 
 export function useOrderDetail(uuid: string | undefined): { history: HistoryLine[] | null; failed: boolean } {
@@ -137,7 +138,13 @@ export function useOrderDetail(uuid: string | undefined): { history: HistoryLine
     enabled: on,
     retry: false,
     staleTime: 30_000,
+    refetchInterval: 60_000,
   })
+  const look = useOrderLookups()
+  const fresh = detail.data
+  useEffect(() => {
+    if (fresh) holdServerOrders([orderFrom(fresh, look)])
+  }, [fresh, look])
   const history = useMemo(
     () =>
       detail.data
@@ -156,6 +163,11 @@ export interface Outcome {
 
 export function useOrderWrites() {
   const queryClient = useQueryClient()
+  const look = useOrderLookups()
+  const keep = <T extends WireOrder>(w: T): T => {
+    if (Array.isArray(w.stages)) holdServerOrders([orderFrom(w, look)])
+    return w
+  }
   const refetch = async () => {
     await queryClient.invalidateQueries({ queryKey: KEY })
     await queryClient.invalidateQueries({ queryKey: ['order'] })
@@ -186,12 +198,13 @@ export function useOrderWrites() {
           const already = await findMade(body, earlier)
           if (already) {
             unsure.delete(key)
+            keep(already)
             return { number: already.number, due: already.due_at }
           }
         }
         const startedAt = wallNow().getTime()
         try {
-          const made = await createOrder(body)
+          const made = keep(await createOrder(body))
           unsure.delete(key)
           return { number: made.number, due: made.due_at }
         } catch (e) {
@@ -202,6 +215,7 @@ export function useOrderWrites() {
           unsure.set(key, earlier ?? startedAt)
           const landed = await findMade(body, earlier ?? startedAt).catch(() => null)
           if (landed) {
+            keep(landed)
             unsure.delete(key)
             return { number: landed.number, due: landed.due_at }
           }

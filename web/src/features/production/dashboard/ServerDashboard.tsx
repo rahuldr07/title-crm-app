@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
 import { wallNow } from '@/shared/lib/clock'
 import { Banner } from '@/shared/ui/Banner'
@@ -12,17 +13,17 @@ import { weekdayShort } from '@/domain/attendance/attendance.map'
 import { menuFor, whoOf } from '@/domain/auth/menu'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useStageName } from '@/domain/company/naming'
-import { statusName, useStatuses } from '@/domain/company/statuses'
 import { usd } from '@/domain/clients/clients.map'
 import { teamCounts } from '@/domain/orders/desk'
 import { useOrderBook } from '@/domain/orders/orderBook'
-import { useOrders } from '@/domain/orders/orders'
+import { viewQuery } from '@/domain/orders/ordersQuery'
+import { useOrdersList } from '@/domain/orders/useOrdersList'
 import { etWall } from '@/domain/orders/orders.map'
 import { useTeamOthers } from '@/domain/orders/useDesk'
 import { onTimeView, pctText, loadText } from '@/domain/reports/reports.map'
 import { useReportsBook } from '@/domain/reports/reportsBook'
 import { dayLabel, istDay } from '@/shared/lib/ist'
-import { checkpointText, deptBars, needsOf, oldestLate, waitingCount, waitingNote } from './dashboard'
+import { checkpointText, deptBars, needsOf, oldestLate, waitingNote } from './dashboard'
 import { Money } from './MoneyGlance'
 import { Needs, OverviewHead, WorkCards } from './Overview'
 
@@ -31,9 +32,8 @@ export function ServerDashboard() {
   const { me, can } = useSession()
   const book = useReportsBook()
   const orderBook = useOrderBook()
-  const orders = useOrders()
+  const late = useOrdersList(useMemo(() => viewQuery('late', { limit: 1 }), []), { queue: false, grows: false, filtered: false })
   const stageName = useStageName()
-  const statuses = useStatuses()
   const others = useTeamOthers()
   const approvals = useApprovalCount()
   const exceptions = useServerExceptions()
@@ -59,7 +59,7 @@ export function ServerDashboard() {
   const first = (exceptions.data?.groups ?? []).flatMap((g) => g.stages.flatMap((s) => s.checkpoint_at ?? [])).sort()[0]
   const needs = needsOf({
     late: d.past_due,
-    oldestLate: oldestLate(orders, stageName),
+    oldestLate: oldestLate(late.rows, stageName),
     nobody: exceptions.data?.total ?? 0,
     firstCheckpoint: checkpointText(first ? etWall(first) : undefined, etWall(at.toISOString())),
     approvals,
@@ -111,7 +111,7 @@ export function ServerDashboard() {
           />
         </Kpis>
       </div>
-      <WorkCards stages={stages} waiting={d.waiting ? waitingNote(d.waiting.count, [], String) : waitingNote(waitingCount(orders), orders, (c) => statusName(c, statuses))} load={load} />
+      <WorkCards stages={stages} waiting={waitingNote(d.waiting?.count ?? 0, [], String)} load={load} />
       {priced && (d.money || d.top_clients.length) ? (
         <Money>
           {d.money ? (

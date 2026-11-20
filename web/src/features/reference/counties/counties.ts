@@ -1,18 +1,16 @@
 import { linkGaps } from '@/domain/counties/links'
-import { isOpen } from '@/domain/orders/orderState'
-import type { County, Order } from '@/data/types'
+import type { County } from '@/data/types'
 import { countyKey } from './countyFacet'
 
 export type CountyView = 'all' | 'mine' | 'bad' | 'gap'
 
 export const countyId = (c: Pick<County, 'n' | 'st'>): string => `${c.st}-${c.n}`
 
-export function openByCounty(orders: readonly Order[]): Map<string, number> {
+export function openByCounty(counts: Readonly<Record<string, number>>): Map<string, number> {
   const open = new Map<string, number>()
-  for (const o of orders) {
-    if (!isOpen(o)) continue
-    const key = countyKey({ n: o.co.trim(), st: o.st })
-    open.set(key, (open.get(key) ?? 0) + 1)
+  for (const [place, n] of Object.entries(counts)) {
+    const at = place.lastIndexOf(', ')
+    open.set(countyKey({ n: place.slice(0, at), st: place.slice(at + 2) }), n)
   }
   return open
 }

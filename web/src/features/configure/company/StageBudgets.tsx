@@ -53,7 +53,7 @@ export function StageBudgets({ draft }: { draft: TurnaroundDraft }) {
 
   const spare = products.map((p) => p.id).filter((id) => !budget.over.some((o) => o.pr === id))
 
-  const risky = riskyOrders()
+  const risky = sla.server ? [] : riskyOrders()
 
   const giveOwn = async (next: string) => {
     const productId = book.products.find((p) => p.code === next)?.id
@@ -292,6 +292,8 @@ export function StageBudgets({ draft }: { draft: TurnaroundDraft }) {
         </Card>
       </div>
 
+      {sla.server ? null : (
+        <>
       <div className="mt-(--stack)">
         <Label as="h4">What this catches right now</Label>
       </div>
@@ -328,6 +330,8 @@ export function StageBudgets({ draft }: { draft: TurnaroundDraft }) {
         }))}
         emptyText="No open order has missed a department checkpoint."
       />
+        </>
+      )}
     </>
   )
 }

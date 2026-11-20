@@ -30,6 +30,7 @@ export const SORTS = [
   ['client', 'Client'],
   ['property', 'Property'],
   ['holder', 'With'],
+  ['delivered', 'Recently delivered'],
 ] as const
 
 const SORT_OF: Readonly<Record<string, readonly [OrderSort, OrderDir]>> = {
@@ -39,12 +40,17 @@ const SORT_OF: Readonly<Record<string, readonly [OrderSort, OrderDir]>> = {
   client: ['client', 'asc'],
   property: ['property', 'asc'],
   holder: ['holder', 'asc'],
+  delivered: ['delivered_at', 'desc'],
 }
+
+const RECORD_SORTED: readonly string[] = ['delivered', 'finished']
 
 const SORT_URL = Object.fromEntries(Object.entries(SORT_OF).map(([key, [sort]]) => [sort, key]))
 
+export const homeSort = (pill: string): string => (RECORD_SORTED.includes(pill) ? 'delivered' : 'due')
+
 export function queryOf(v: OrdersView, pill: string, limit: number, offset: number, query = v.q ?? ''): OrdersQuery {
-  const [sort, home] = SORT_OF[v.sort ?? 'due'] ?? SORT_OF.due!
+  const [sort, home] = SORT_OF[v.sort ?? homeSort(pill)] ?? SORT_OF.due!
   return { view: pill, filters: filtersOf(v, query), sort, dir: v.dir === 'asc' || v.dir === 'desc' ? v.dir : home, offset, after: null, limit, counts: true }
 }
 
@@ -55,7 +61,7 @@ export function viewOf(q: OrdersQuery, home: string, size: number): OrdersView {
     ['pill', q.view === home ? undefined : q.view],
     ...FACETS.map((f): [string, string | undefined] => [FACET_KEY[f], q.filters[f]?.length ? joinList(q.filters[f]) : undefined]),
     ['q', q.filters.query?.trim() || undefined],
-    ['sort', key === 'due' ? undefined : key],
+    ['sort', key === homeSort(q.view) ? undefined : key],
     ['dir', q.dir === SORT_OF[key]?.[1] ? undefined : q.dir],
     ['p', page > 1 ? String(page) : undefined],
   ]

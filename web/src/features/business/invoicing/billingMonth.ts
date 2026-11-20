@@ -1,10 +1,10 @@
 import type { StepState } from '@/shared/ui/Steps'
-import { dayGap, MONTHS, monthLabel, parseIso, r2 } from '@/shared/lib/format'
+import { MONTHS, monthLabel, r2 } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { balance, draftOn, invoiceMonths, monthIndex } from '@/domain/invoices/invoices'
-import { AGE_BUCKETS, bucketOf, daysPastDue, type AgeBucket } from '@/domain/invoices/aging'
+import { daysPastDue, type AgeBucket } from '@/domain/invoices/aging'
 import { owes, sumMoney, toCents } from '@/domain/invoices/invoices.map'
-import type { WireInvoice, WireUnbilled } from '@/domain/invoices/invoices.api'
+import type { WireAgeRow, WireInvoice, WireUnbilled } from '@/domain/invoices/invoices.api'
 import type { Client, Invoice } from '@/data/types'
 
 export type BillStep = 'bill' | 'issue' | 'send' | 'pay' | 'overdue'
@@ -109,18 +109,25 @@ export function seedMonth(clients: readonly Client[], all: Invoice[], label: str
 
 export interface ServerReady { clientId: string; name: string; code: string; everyOrder: boolean; orders: WireUnbilled[]; total: string; unpriced: number }
 
-export function serverMonth(invoices: readonly WireInvoice[], unbilled: readonly WireUnbilled[], month: string) {
+export interface MonthRows {
+  drafts: readonly WireInvoice[]
+  month: readonly WireInvoice[]
+  overdue: readonly WireInvoice[]
+  billed: string
+  paid: string
+}
+
+export function serverMonth(rows: MonthRows, unbilled: readonly WireUnbilled[], month: string) {
   const by = new Map<string, ServerReady>()
   for (const o of unbilled.filter((u) => u.month === month)) {
     const r = by.get(o.client_id) ?? { clientId: o.client_id, name: o.client_name, code: o.client_code, everyOrder: o.invoices_every_order, orders: [], total: '0.00', unpriced: 0 }
     by.set(o.client_id, { ...r, orders: [...r.orders, o], total: sumMoney([r.total, o.fee]), unpriced: r.unpriced + (toCents(o.fee) > 0n ? 0 : 1) })
   }
   const ready = [...by.values()].sort((a, b) => a.name.localeCompare(b.name))
-  const mine = invoices.filter((i) => i.month === month)
-  const issue = invoices.filter((i) => i.status === 'draft' && (i.month === month || i.month === null))
-  const pay = mine.filter(owes)
-  const overdue = invoices.filter((i) => i.status === 'overdue' && (i.month ?? '') < month)
-  const live = mine.filter((i) => i.status !== 'draft' && i.status !== 'void')
+  const issue = rows.drafts
+  const pay = rows.month.filter(owes)
+  const overdue = rows.overdue
+  const live = rows.month.filter((i) => i.status !== 'draft' && i.status !== 'void')
   return {
     ready,
     issue,
@@ -130,28 +137,18 @@ export function serverMonth(invoices: readonly WireInvoice[], unbilled: readonly
     figures: {
       toBill: sumMoney(ready.map((r) => r.total)),
       toBillOrders: ready.reduce((a, r) => a + r.orders.length, 0),
-      invoiced: sumMoney(live.map((i) => i.total)),
+      invoiced: rows.billed,
       invoices: live.length,
-      paid: sumMoney(live.map((i) => i.paid)),
+      paid: rows.paid,
       late: sumMoney(overdue.map((i) => i.outstanding)),
     },
   }
 }
 
-export const serverMonths = (invoices: readonly WireInvoice[], unbilled: readonly WireUnbilled[], today: string): string[] =>
-  [...new Set([today, ...invoices.flatMap((i) => (i.month ? [i.month] : [])), ...unbilled.map((u) => u.month)])].sort().reverse()
+export const serverMonths = (months: readonly string[], unbilled: readonly WireUnbilled[], today: string): string[] =>
+  [...new Set([today, ...months, ...unbilled.map((u) => u.month)])].sort().reverse()
 
 export interface ServerAgeRow { name: string; owed: Record<AgeBucket, string>; total: string }
 
-export function serverAgeing(invoices: readonly WireInvoice[], today: string): ServerAgeRow[] {
-  const by = new Map<string, WireInvoice[]>()
-  for (const i of invoices.filter(owes)) by.set(i.client_name, [...(by.get(i.client_name) ?? []), i])
-  const late = (i: WireInvoice) => (i.due_on ? dayGap(parseIso(i.due_on), parseIso(today)) : 0)
-  return [...by.entries()]
-    .map(([name, list]) => ({
-      name,
-      owed: Object.fromEntries(AGE_BUCKETS.map((b) => [b, sumMoney(list.filter((i) => bucketOf(late(i)) === b).map((i) => i.outstanding))])) as Record<AgeBucket, string>,
-      total: sumMoney(list.map((i) => i.outstanding)),
-    }))
-    .sort((a, b) => Number(toCents(b.total) - toCents(a.total)))
-}
+export const ageRows = (rows: readonly WireAgeRow[]): ServerAgeRow[] =>
+  rows.map((r) => ({ name: r.client_name, owed: { 'Not yet due': r.not_yet_due, '1–30 days': r.days_1_30, '31–60 days': r.days_31_60, '61–90 days': r.days_61_90, 'Over 90 days': r.over_90 }, total: r.total }))

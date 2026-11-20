@@ -57,8 +57,8 @@ function Company() {
       title: 'Files saved',
       rec: `${files.length} files`,
       text: pricing
-        ? `Orders and clients with their fees, staff, ${files.some((f) => f.name.startsWith('invoices-')) ? 'invoices ' : ''}and county coverage, one CSV each.`
-        : 'Orders, clients, staff and county coverage, one CSV each, without fees: those need permission to see pricing.',
+        ? `${files.some((f) => f.name.startsWith('orders-')) ? 'Orders and clients' : 'Clients'} with their fees, staff, ${files.some((f) => f.name.startsWith('invoices-')) ? 'invoices ' : ''}and county coverage, one CSV each.`
+        : `${files.some((f) => f.name.startsWith('orders-')) ? 'Orders, clients' : 'Clients'}, staff and county coverage, one CSV each, without fees: those need permission to see pricing.`,
     })
     return files
   }

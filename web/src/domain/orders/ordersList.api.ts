@@ -33,7 +33,7 @@ function wireValues(facet: Facet, values: readonly string[], names: FacetNames):
   if (facet === 'stage') return values.map(statusCode)
   if (facet === 'client' || facet === 'product' || facet === 'county') {
     const ids = invert(names[facet])
-    return values.flatMap((v) => ids.get(v) ?? [])
+    return values.map((v) => ids.get(v) ?? v)
   }
   return [...values]
 }

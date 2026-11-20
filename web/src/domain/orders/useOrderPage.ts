@@ -39,7 +39,7 @@ export function useOrderPageWrites(uuid: string) {
         return sentence(e)
       } finally {
         void queryClient.invalidateQueries({ queryKey: detailKey })
-        if (listToo) void queryClient.invalidateQueries({ queryKey: ['orders', account?.account_id] })
+        if (listToo) void queryClient.invalidateQueries({ queryKey: ['orders'] })
       }
     })
   return {

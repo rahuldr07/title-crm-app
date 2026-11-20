@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { Banner, Empty } from '@/shared/ui/Banner'
 import { Card } from '@/shared/ui/Card'
 import { Fault } from '@/shared/ui/Fault'
@@ -9,9 +9,12 @@ import { PunchCard } from '@/shared/ui/clock/PunchCard'
 import { wallNow } from '@/shared/lib/clock'
 import { useServerMyWork } from '@/domain/assignment/useAssignmentServer'
 import { findServerOrder, useOrderBook } from '@/domain/orders/orderBook'
+import { viewQuery } from '@/domain/orders/ordersQuery'
+import { useOrdersByNumber } from '@/domain/orders/useOrdersServer'
+import { useOrdersList } from '@/domain/orders/useOrdersList'
 import { checkedBy } from '@/domain/orders/stepView'
 import { useAttendanceBook } from '@/domain/attendance/attendanceBook'
-import { summarise } from './serverQueue'
+import { summarise } from '@/domain/assignment/serverQueue'
 import { MyWaiting } from './MyWaiting'
 import { TodayPanel } from './TodayPanel'
 import { NowCard } from './NowCard'
@@ -25,6 +28,9 @@ export function ServerMyWork({ tabs }: { tabs: ReactNode }) {
   const book = useOrderBook()
   const attendance = useAttendanceBook()
   const q = summarise(work.data?.items ?? [], wallNow())
+  const feed = useOrdersList(useMemo(() => viewQuery('mine_now', { limit: 100 }), []), { queue: false, grows: false, filtered: false })
+  const missing = q.open.filter((i) => !findServerOrder(book, i.number)).map((i) => i.number)
+  const fetched = useOrdersByNumber(feed.loading ? [] : missing)
   const mine = q.open.flatMap((i) => {
     const o = findServerOrder(book, i.number)
     return o ? [{ i, o, done: o.srv?.stages.find((s) => s.stage === i.stage)?.status === 'finished' }] : []
@@ -36,7 +42,7 @@ export function ServerMyWork({ tabs }: { tabs: ReactNode }) {
   const { now: cur, started, rest } = nowAndNext(held, (x) => !!x.o.srv?.stages.some((s) => s.stage === x.i.stage && s.workingSince))
   const next = started ? rest[0] : cur
   const checking = !!checkedBy((cur ?? next)?.i.stage ?? null)
-  const reading = work.isLoading || (q.open.length > 0 && !mine.length && book.loading)
+  const reading = work.isLoading || feed.loading || fetched.loading
   const soon = dueSoonRows(next?.o)
 
   return (

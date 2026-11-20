@@ -35,8 +35,8 @@ import { NEEDS, OrdersHead, SAVED } from './OrdersHead'
 import { NeedsYou } from './NeedsYou'
 import { ProductCode } from './ProductCode'
 import { signalText, toneOf, withOf, yourPart } from './orderRows'
-import { FACET_KEY, queryOf, rememberOrderList, rememberOrdersView, sameSearch, savedSearch } from './ordersView'
-import { useOrdersList } from './useOrdersList'
+import { FACET_KEY, homeSort, queryOf, rememberOrderList, rememberOrdersView, sameSearch, savedSearch } from './ordersView'
+import { useOrdersList } from '@/domain/orders/useOrdersList'
 import type { OrdersView } from './ordersSearch'
 
 const COUNT_NOUN: Readonly<Record<string, string>> = { open: 'open orders', delivered: 'delivered orders', finished: 'finished orders', late: 'late orders' }
@@ -75,9 +75,10 @@ export default function Orders() {
   const mayCreate = can('all') && (!book.server || book.caps.create)
   const board = view.view === 'board'
   const record = RECORDS.includes(pill)
+  const home = homeSort(pill)
   const size = prefs.size ?? 25
   const page = Math.max(0, (Number(view.p) || 1) - 1)
-  const filterKey = JSON.stringify(savedSearch(view))
+  const filterKey = JSON.stringify(savedSearch({ ...view, q: searchOf({ query: view.q }) ?? '' }))
   const orderQuery = useMemo(() => queryOf(JSON.parse(filterKey) as OrdersView, pill, board ? BOARD_ROWS : size, record && !board ? page * size : 0), [filterKey, pill, board, size, record, page])
   const filters = orderQuery.filters
   const filtered = filtersSet(filters) > 0 || !!searchOf(filters)
@@ -175,6 +176,7 @@ export default function Orders() {
       counts={tally}
       filters={filters}
       view={view}
+      home={home}
       viewerId={viewer.id}
       nameOf={nameOf}
       shown={list.total}
@@ -240,8 +242,8 @@ export default function Orders() {
           onClear={filtered || query.trim() ? clearFilters : undefined}
           server={{
             matched: list.total,
-            sort: { key: view.sort ?? 'due', desc: orderQuery.dir === 'desc' },
-            onSort: (key, desc) => setView({ sort: !key || key === 'due' ? '' : key, dir: desc ? 'desc' : '' }),
+            sort: { key: view.sort ?? home, desc: orderQuery.dir === 'desc' },
+            onSort: (key, desc) => setView({ sort: !key || key === home ? '' : key, dir: desc ? 'desc' : '' }),
             more: list.more,
             fetching: list.fetching,
             failed: list.failed,
@@ -253,7 +255,7 @@ export default function Orders() {
             { l: 'Order', w: 150, card: 'primary' },
             { l: 'Property', w: 160, f: 1.4, card: 'secondary', skey: 'property' },
             { l: 'Stage', w: 140, card: 'secondary', skey: 'stage' },
-            { l: lead ? 'With' : 'Your part', w: 170, card: lead ? 'hide' : 'secondary', skey: 'holder' },
+            { l: lead ? 'With' : 'Your part', w: 170, card: lead ? 'hide' : 'secondary', ...(lead ? { skey: 'holder' } : {}) },
             { l: `Due (${TZ})`, w: 150, card: 'secondary', skey: 'due' },
             { l: 'Signals', w: 120, hideBelow: 'lg' },
           ]}

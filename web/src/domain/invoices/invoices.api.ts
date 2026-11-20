@@ -89,6 +89,18 @@ const InvoiceList = z.object({
   counts: z.record(z.string(), z.number()),
 })
 
+const AgeRow = z.object({
+  not_yet_due: z.string(),
+  days_1_30: z.string(),
+  days_31_60: z.string(),
+  days_61_90: z.string(),
+  over_90: z.string(),
+  total: z.string(),
+  client_name: z.string(),
+})
+
+export type WireAgeRow = z.infer<typeof AgeRow>
+
 export type WireInvoice = z.infer<typeof Invoice>
 export type WireUnbilled = z.infer<typeof Unbilled>
 export type WireMatrix = z.infer<typeof Matrix>
@@ -112,6 +124,7 @@ const queryOf = (q: object): string => {
 
 export const fetchInvoices = (q: InvoiceQuery = {}) => http.get(`/invoices${queryOf(q)}`, { schema: z.array(Invoice) })
 export const fetchInvoiceList = (p: URLSearchParams) => http.get(`/invoices/list?${p.toString()}`, { schema: InvoiceList })
+export const fetchAgeing = () => http.get('/invoices/ageing', { schema: z.object({ rows: z.array(AgeRow) }) })
 export const fetchUnbilled = () => http.get('/invoices/unbilled', { schema: z.array(Unbilled) })
 export const fetchMatrix = () => http.get('/invoices/matrix', { schema: Matrix })
 export const fetchInvoice = (id: string) => http.get(`/invoices/${id}`, { schema: Detail })

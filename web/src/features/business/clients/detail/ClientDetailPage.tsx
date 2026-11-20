@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { useParams, useSearch } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
 import { Btn } from '@/shared/ui/Button'
@@ -25,7 +25,8 @@ import { useInvoiceStore } from '@/domain/invoices/invoiceStore'
 import { draftFor, invoicesNow } from '@/domain/invoices/invoices'
 import { statementOf } from '@/domain/invoices/statement'
 import { clientFigures } from '@/domain/invoices/billing'
-import { ordersFor, useOrders } from '@/domain/orders/orders'
+import { viewQuery } from '@/domain/orders/ordersQuery'
+import { useOrdersList } from '@/domain/orders/useOrdersList'
 import { statusName } from '@/domain/company/statuses'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useOrderBook } from '@/domain/orders/orderBook'
@@ -40,7 +41,7 @@ import { ClientTerms } from './ClientTerms'
 import { usePrefixes } from './prefixes'
 import { statementMail } from './statementMail'
 import { CLIENT_TABS, clientTab, type ClientTab } from './clientTabs'
-import { monthOf, ordersCsv } from './clientMonth'
+import { MONTH_ROWS, monthOf, ordersCsv } from './clientMonth'
 
 function ClientDetail() {
   const { can, me } = useSession()
@@ -55,7 +56,11 @@ function ClientDetail() {
   const orderBook = useOrderBook()
   const writes = useBookWrites()
   const prefixes = usePrefixes()
-  const orders = ordersFor(me, useOrders()).filter((o) => o.cl === clientCode)
+  const only = useMemo(() => ({ client: [clientCode] }), [clientCode])
+  const recent = useOrdersList(useMemo(() => viewQuery('all', { filters: only, sort: 'received', dir: 'desc', limit: MONTH_ROWS, counts: true }), [only]), { queue: false, grows: false, filtered: false })
+  const sentRecent = useOrdersList(useMemo(() => viewQuery('delivered', { filters: only, sort: 'delivered_at', dir: 'desc', limit: MONTH_ROWS }), [only]), { queue: false, grows: false, filtered: false })
+  const orders = recent.rows
+  const ordersAll = recent.counts?.view.all ?? recent.total
   const [editing, setEditing] = useState(false)
   const [fault, setFault] = useState<string | null>(null)
   const pricing = can('pricing')
@@ -71,7 +76,7 @@ function ClientDetail() {
   const seed = server ? [] : invoicesNow(clients)
   const fig = server ? null : clientFigures(c, seed)
   const mine = owedFirst(seed.filter((x) => x.cl === c.n), [c])
-  const month = monthOf(orders, today)
+  const month = monthOf(orders, sentRecent.rows, recent.counts?.view.open ?? 0, today)
   const draft = pricing && fig?.unbilled ? draftFor(c, seed) : null
   const issued = draft?.issued ?? null
   const draftMonth = issued ? monthLabel(issued) : null
@@ -104,8 +109,8 @@ function ClientDetail() {
           This month <span className="text-13 font-normal text-ink2">{month.span} ET</span>
         </SectionHead>
         <Kpis label={`${c.n} this month`}>
-          <Kpi title="Orders received" value={month.received.toLocaleString()} detail={`in ${month.name}`} onClick={() => setTab('Orders')} hint="This client’s orders" />
-          <Kpi title="Sent" value={month.sent.toLocaleString()} detail={`${month.open.toLocaleString()} still being worked`} />
+          <Kpi title="Orders received" value={`${month.received.toLocaleString()}${month.receivedMore ? '+' : ''}`} detail={`in ${month.name}`} onClick={() => setTab('Orders')} hint="This client’s orders" />
+          <Kpi title="Sent" value={`${month.sent.toLocaleString()}${month.sentMore ? '+' : ''}`} detail={`${month.open.toLocaleString()} still being worked`} />
           {fig && pricing ? <Kpi title="Not yet invoiced" value={money(fig.unbilledAmt)} tone={fig.unbilled ? 'warn' : undefined} detail={`${fig.unbilled.toLocaleString()} delivered order${fig.unbilled === 1 ? '' : 's'}`} /> : null}
         </Kpis>
       </section>
@@ -185,7 +190,7 @@ function ClientDetail() {
     <>
       <PageHead
         title={c.n}
-        sub={[`Code ${c.dn}`, fig ? `${fig.orders.toLocaleString()} orders all time` : `${orders.length.toLocaleString()} orders you can open`, `pays ${c.terms || 'Net 30'}`, ...(active ? [] : ['inactive'])].join(' · ')}
+        sub={[`Code ${c.dn}`, fig ? `${fig.orders.toLocaleString()} orders all time` : `${ordersAll.toLocaleString()} orders you can open`, `pays ${c.terms || 'Net 30'}`, ...(active ? [] : ['inactive'])].join(' · ')}
         actions={
           draftMonth ? (
             <Btn onClick={() => go({ to: '/billing/$invoiceId', params: { invoiceId: 'draft' }, search: { client: c.n, m: draftMonth } })}>Draft {draftMonth} invoice</Btn>
@@ -200,7 +205,7 @@ function ClientDetail() {
             label: 'Export orders as CSV',
             onSelect: () => {
               const out = downloadCSV(csvName(c.n), ordersCsv(orders, productOf, (k) => statusName(k)))
-              toast({ title: 'File saved', rec: out.name, text: `${out.rows.length - 1} orders` })
+              toast({ title: 'File saved', rec: out.name, text: `${out.rows.length - 1} orders${orders.length < ordersAll ? `, the newest ${orders.length} of ${ordersAll}` : ''}` })
             },
           },
           { label: active ? 'Mark inactive, no new orders' : 'Mark active', onSelect: () => void setActive(!active) },
@@ -208,7 +213,7 @@ function ClientDetail() {
         ]}
       />
       <Fault text={fault} />
-      <Tabs tabs={shown.map((t): ClientTab | [ClientTab, number | null] => (t === 'Invoices' ? [t, mine.length] : t === 'Orders' ? [t, orders.length] : t))} value={tab} onChange={setTab}>
+      <Tabs tabs={shown.map((t): ClientTab | [ClientTab, number | null] => (t === 'Invoices' ? [t, mine.length] : t === 'Orders' ? [t, ordersAll] : t))} value={tab} onChange={setTab}>
         {tab === 'Overview' ? overview : null}
         {tab === 'Orders' ? <ClientOrders client={c.n} /> : null}
         {tab === 'Invoices' ? <ClientInvoices client={c} invoices={mine} /> : null}

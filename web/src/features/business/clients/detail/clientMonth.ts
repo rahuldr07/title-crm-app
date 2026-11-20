@@ -1,18 +1,23 @@
 import type { Order } from '@/data/types'
 import { fmtDate, fmtDT, MONTHS } from '@/shared/lib/format'
-import { isOpen } from '@/domain/orders/orderState'
 import type { CsvRow } from '@/shared/lib/csv'
 
 const inMonth = (d: Date | null | undefined, today: Date) => !!d && d.getFullYear() === today.getFullYear() && d.getMonth() === today.getMonth()
 
-export function monthOf(orders: readonly Order[], today: Date) {
+export const MONTH_ROWS = 100
+
+export function monthOf(received: readonly Order[], sent: readonly Order[], open: number, today: Date) {
   const start = new Date(today.getFullYear(), today.getMonth(), 1)
+  const recv = received.filter((o) => inMonth(o.recv, today))
+  const done = sent.filter((o) => inMonth(o.sentAt ?? o.due, today))
   return {
     span: `${fmtDate(start)} – ${fmtDate(today)}`,
     name: MONTHS[today.getMonth()] ?? '',
-    received: orders.filter((o) => inMonth(o.recv, today)).length,
-    sent: orders.filter((o) => o.done && inMonth(o.sentAt ?? o.due, today)).length,
-    open: orders.filter(isOpen).length,
+    received: recv.length,
+    receivedMore: recv.length >= MONTH_ROWS,
+    sent: done.length,
+    sentMore: done.length >= MONTH_ROWS,
+    open,
   }
 }
 

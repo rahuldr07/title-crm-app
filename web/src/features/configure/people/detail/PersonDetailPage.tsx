@@ -12,8 +12,7 @@ import { useUi } from '@/shared/ui/UiProvider'
 import { useStaff, findPerson } from '@/domain/people/roster'
 import { usePerms, useRoles } from '@/domain/auth/roles'
 import { useLevels } from '@/domain/assignment/levels'
-import { useOrders } from '@/domain/orders/orders'
-import { dayLoadOf } from '@/domain/orders/dayLoad'
+import { useDayLoad } from '@/domain/orders/dayLoad'
 import { qcAverage, type StageWork } from '@/domain/quality/quality'
 import { standing } from '@/domain/quality/standing'
 import { DEFAULT_RANGE, inRange, resolveRange } from '@/shared/lib/range'
@@ -54,12 +53,12 @@ function PersonDetail({ personId }: { personId: string }) {
   const setTab = (next: PersonTab) => navigate({ to: '/people/$personId', params: { personId }, search: { tab: next } })
 
   const person = findPerson(staff, personId)
+  const work = useDayLoad(person)
   const [fault, refuse] = useRefusal()
   const moves = usePersonMoves(person, refuse)
 
   const history = useDeliveries()
   const qcLog = useQcLog()
-  const orders = useOrders()
   const range = resolveRange(DEFAULT_RANGE)
   const stageWork = useStageWork(range)
 
@@ -80,7 +79,6 @@ function PersonDetail({ personId }: { personId: string }) {
   const rated = withheld ? [] : log.filter((x) => x.onName === person.n && inRange(x.d, range))
   const teamRows = log.filter((x) => inRange(x.d, range))
 
-  const work = dayLoadOf(person, orders)
   const t: StageWork | null = withheld ? null : (stageWork.people[person.n] ?? null)
   const qavg = qcAverage(rated)
   const teamAvg = qcAverage(teamRows)

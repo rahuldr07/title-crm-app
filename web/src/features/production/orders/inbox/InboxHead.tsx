@@ -8,7 +8,7 @@ import type { RowAction } from '@/shared/ui/RowActions'
 import { savedViews, useTablePrefs } from '@/shared/ui/tablePrefs'
 import { OrdersHead, SAVED } from '@/features/production/orders/OrdersHead'
 import { lastOrdersView, queryOf } from '@/features/production/orders/ordersView'
-import { useOrdersList } from '@/features/production/orders/useOrdersList'
+import { useOrdersList } from '@/domain/orders/useOrdersList'
 
 export function InboxHead({ count, sub, more }: { count: number; sub: ReactNode; more?: RowAction[] }) {
   const { me, can } = useSession()

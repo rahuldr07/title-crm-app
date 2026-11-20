@@ -1,11 +1,10 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { OrderStatus } from '@/data/types'
-import { STAGE_STATUS, curStageOf, isHeld } from '@/domain/assignment/sla'
+import { STAGE_STATUS, curStageOf } from '@/domain/assignment/sla'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useStageName } from '@/domain/company/naming'
-import { useOrders, type EditedOrder } from '@/domain/orders/orders'
-import { ownerOf } from '@/domain/orders/ordersFilter'
-import { isOpen } from '@/domain/orders/orderState'
+import type { EditedOrder } from '@/domain/orders/orders'
+import { viewQuery } from '@/domain/orders/ordersQuery'
 import { setOrderField } from '@/domain/orders/orderWrites'
 import { statusRefusal } from '@/domain/orders/statusMoves'
 import { useGo } from '@/shared/hooks/useGo'
@@ -15,6 +14,7 @@ import { Status } from '@/shared/ui/Chip'
 import { Fault } from '@/shared/ui/Fault'
 import { List, ListItem } from '@/shared/ui/List'
 import { useUi } from '@/shared/ui/UiProvider'
+import { useOrdersList } from '@/domain/orders/useOrdersList'
 
 const backTo = (o: EditedOrder): OrderStatus | undefined => o.was ?? STAGE_STATUS[curStageOf(o) ?? '']
 
@@ -24,7 +24,7 @@ export function MyWaiting() {
   const navigate = useGo()
   const stageName = useStageName()
   const [fault, setFault] = useState<string | null>(null)
-  const mine = useOrders().filter((o) => isOpen(o) && isHeld(o.stt) && ownerOf(o) === me.id)
+  const mine = useOrdersList(useMemo(() => viewQuery('waiting', { filters: { with: ['me'] }, limit: 100 }), []), { queue: false, grows: false, filtered: false }).rows
   if (!mine.length) return null
   const resume = (o: EditedOrder, to: OrderStatus, from: string) => {
     const refused = setOrderField(me, o.id, 'stt', to, 'It is in')

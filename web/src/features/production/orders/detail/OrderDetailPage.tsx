@@ -17,6 +17,9 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { curStageOf } from '@/domain/assignment/sla'
 import { useStageName } from '@/domain/company/naming'
 import { countyName } from '@/domain/counties/counties'
+import { wallNow } from '@/shared/lib/clock'
+import { useServerMyWork } from '@/domain/assignment/useAssignmentServer'
+import { nextNumber, summarise } from '@/domain/assignment/serverQueue'
 import { nextInQueue, useQueue } from '@/domain/orders/dayLoad'
 import { mayCancel, mayReopen } from '@/domain/orders/orderMoves'
 import { useOrderBook } from '@/domain/orders/orderBook'
@@ -69,6 +72,7 @@ function OrderView({ base }: { base: Order }) {
   const pageWrites = useOrderPageWrites(real?.uuid ?? '')
   const pending = useOrderWritesPending()
   const queue = useQueue(me)
+  const myWork = useServerMyWork()
   const [passed, setPassed] = useState<{ order: string; line: string } | null>(null)
   const tab = useSearch({ from: '/orders/$orderId' }).tab
 
@@ -132,7 +136,8 @@ function OrderView({ base }: { base: Order }) {
 
   const when = (at: Date) => `${fmtDT(at)} ${TZ}`
   const whenIst = (at: Date) => `${fmtDT(toIst(at))} ${TZ2}`
-  const next = nextInQueue(queue, o.id)
+  const nextId = real ? nextNumber(summarise(myWork.data?.items ?? [], wallNow()).open, o.id) : (nextInQueue(queue, o.id)?.id ?? null)
+  const next = nextId ? { id: nextId } : null
   const passedLine = (key: string) =>
     key === 'mark-sent' ? 'Marked sent to the client.' : v.next ? `Passed on to ${v.next.title}. ${v.next.who ? `${v.next.who} has it now.` : 'Nobody holds it yet, so a lead assigns it.'}` : 'Passed on.'
 
@@ -261,9 +266,9 @@ export default function OrderDetail() {
   useOrderState()
   const book = useOrderBook()
   const base = orderById(orderId)
-  const lookup = useOrderByNumber(orderId, book.server && !base && !book.loading)
+  const lookup = useOrderByNumber(orderId, book.server && !base)
 
-  if (!base && book.server && (book.loading || lookup.loading)) {
+  if (!base && book.server && lookup.loading) {
     return <Note top={12}>Loading the order from the server.</Note>
   }
   if (!base) return <NotFoundRecord what="order" backTo="/orders" backLabel="Orders" search={lastOrdersView()} />

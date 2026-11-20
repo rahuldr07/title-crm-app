@@ -3,7 +3,7 @@ import { useGo } from '@/shared/hooks/useGo'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { IconButton } from '@/shared/ui/Button'
 import { rememberedList } from './ordersView'
-import { useNeighbours } from './useOrdersList'
+import { useNeighbours } from '@/domain/orders/useOrdersList'
 
 export function OrderStepper({ orderId }: { orderId: string }) {
   const go = useGo()

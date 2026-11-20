@@ -7,7 +7,6 @@ import {
   addCreditNote,
   createDraft,
   fetchInvoice,
-  fetchInvoices,
   fetchInvoicesCsv,
   fetchMatrix,
   fetchUnbilled,
@@ -16,7 +15,6 @@ import {
   voidDraft,
   type InvoiceQuery,
   type PaymentMethod,
-  type WireInvoice,
   type WireMatrix,
   type WireUnbilled,
 } from './invoices.api'
@@ -36,7 +34,6 @@ const capsOf = (held: readonly string[]): InvoiceCaps => ({
 })
 
 interface Loaded {
-  invoices: WireInvoice[] | null
   unbilled: WireUnbilled[] | null
   matrix: WireMatrix | null
   unread: InvoiceSlice[]
@@ -51,12 +48,11 @@ const read = <T,>(work: Promise<T>): Promise<Read<T>> =>
   )
 
 const load = async (): Promise<Loaded> => {
-  const [invoices, unbilled, matrix] = await Promise.all([read(fetchInvoices()), read(fetchUnbilled()), read(fetchMatrix())])
+  const [unbilled, matrix] = await Promise.all([read(fetchUnbilled()), read(fetchMatrix())])
   const unread: InvoiceSlice[] = []
-  if (!invoices.ok) unread.push('invoices')
   if (!unbilled.ok) unread.push('unbilled')
   if (!matrix.ok) unread.push('matrix')
-  return { invoices: invoices.ok ? invoices.value : null, unbilled: unbilled.ok ? unbilled.value : null, matrix: matrix.ok ? matrix.value : null, unread }
+  return { unbilled: unbilled.ok ? unbilled.value : null, matrix: matrix.ok ? matrix.value : null, unread }
 }
 
 export function useInvoicesServer(): void {
@@ -75,7 +71,7 @@ export function useInvoicesServer(): void {
   const { data, error, isPending } = q
   useEffect(() => {
     if (on && data) setServerInvoices({ caps, unread: data.unread })
-    else if (on && error) setServerInvoices({ caps, unread: ['invoices', 'unbilled', 'matrix'] })
+    else if (on && error) setServerInvoices({ caps, unread: ['unbilled', 'matrix'] })
     else if (!on || isPending) leaveServerInvoices()
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `caps` is rebuilt from the account each render
   }, [on, data, error, isPending, caps.view, caps.manage, caps.record, caps.priced])

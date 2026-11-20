@@ -7,6 +7,8 @@ import { now } from '@/shared/lib/clock'
 import { targetRuleOn } from '@/domain/assignment/rules'
 import { allOrders, useOrders, type EditedOrder } from './orders'
 import { useOrderBook } from './orderBook'
+import { useServerCapacity } from '@/domain/assignment/useAssignmentServer'
+import type { WireCapacityRow } from '@/domain/assignment/assignment.api'
 import { receivedOn } from './received'
 
 interface DayItem {
@@ -85,11 +87,30 @@ export function targetState(person: Loaded, orders: readonly EditedOrder[] = all
   return { done: load, target: cap, atTarget: targetRuleOn() && load >= cap }
 }
 
-export const useDayLoad = (person: Loaded): DayLoad => dayLoadOf(person, useOrders())
+const loadFromServer = (row: WireCapacityRow | undefined, cap: number): DayLoad => ({
+  cap: row?.target ?? cap,
+  carried: 0,
+  given: row?.load ?? 0,
+  done: 0,
+  onDesk: row?.load ?? 0,
+  pct: 0,
+  load: row?.load ?? 0,
+  room: row?.room ?? 0,
+  items: [],
+  stages: {},
+})
+
+export function useDayLoad(person: Loaded | undefined): DayLoad {
+  const orders = useOrders()
+  const server = useOrderBook().server
+  const capacity = useServerCapacity().data
+  const row = capacity?.people.find((r) => r.staff_member_id === person?.id)
+  return server ? loadFromServer(row, person?.cap ?? 0) : dayLoadOf(person ?? { id: '', cap: 0, open: 0 }, orders)
+}
 
 export const useQueue = (person: Pick<Person, 'id'>): DayItem[] => {
   const orders = useOrders()
-  return heldStages(person, orders, useOrderBook().server, iso(now()))
+  return heldStages(person, orders, false, iso(now()))
 }
 
 export const inArrivalOrder = (items: readonly DayItem[]): DayItem[] =>
@@ -107,7 +128,12 @@ const dayLoadsOf = (people: readonly Loaded[], orders: readonly EditedOrder[] = 
 
 export function useDayLoads(people: readonly Loaded[]): Record<string, DayLoad> {
   const orders = useOrders()
-  return useMemo(() => dayLoadsOf(people, orders), [people, orders])
+  const server = useOrderBook().server
+  const capacity = useServerCapacity().data
+  return useMemo(
+    () => (server ? Object.fromEntries(people.map((p) => [p.id, loadFromServer(capacity?.people.find((r) => r.staff_member_id === p.id), p.cap)])) : dayLoadsOf(people, orders)),
+    [people, orders, server, capacity],
+  )
 }
 
 export const loadOf = (loads: Readonly<Record<string, DayLoad>>, id: string): number => loads[id]?.load ?? 0

@@ -63,7 +63,7 @@ const ADMIN = { id: 'acc-admin', r: 'admin', n: 'Owner' }
 
 const connect = (orders: WireOrder[]) => {
   setServerAuthority('acc-admin', ['own', 'all', 'assign', 'pricing', 'orders.view', 'orders.move'])
-  setServerOrders({ unread: false, loading: false, caps })
+  setServerOrders(caps)
   holdServerOrders(orders.map((w) => orderFrom(w, look)))
 }
 

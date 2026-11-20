@@ -255,7 +255,7 @@ export function DataTable({
       <table
         className={cn('tf-table tf-table--sticky tf-table--pin', leadClass(on.select), fixed && 'tf-table--fixed')}
         aria-label={noun}
-        aria-busy={loading || undefined}
+        aria-busy={loading || server?.fetching || undefined}
         style={fixed ? { tableLayout: 'fixed', width: tableWidth, minWidth: '100%' } : { minWidth: squeeze ? '100%' : min }}
       >
         <thead>

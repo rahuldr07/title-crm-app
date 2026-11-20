@@ -8,7 +8,7 @@ export interface InvoiceCaps {
   priced: boolean
 }
 
-export type InvoiceSlice = 'invoices' | 'unbilled' | 'matrix'
+export type InvoiceSlice = 'unbilled' | 'matrix'
 
 interface Book {
   server: boolean
@@ -36,6 +36,6 @@ const KEYS: Record<'manage' | 'record', string> = { manage: 'invoices.manage', r
 export function invoiceRefusal(book: Pick<Book, 'server' | 'caps' | 'unread'>, capability: 'manage' | 'record', doing: string): string | null {
   if (!book.caps.priced) return DENIED(doing, 'pricing')
   if (!book.caps[capability]) return DENIED(doing, KEYS[capability])
-  if (book.server && book.unread.includes('invoices')) return `${doing} is off. The invoices could not be read from the server, so changes here are off. Reload to try again.`
+  if (book.server && book.unread.length) return `${doing} is off. Part of billing could not be read from the server, so changes here are off. Reload to try again.`
   return null
 }

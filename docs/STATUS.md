@@ -41,10 +41,13 @@ is live.
   sort and page in the address, and the tabs, Needs-you line, option counts and invoice totals come from
   the response. The seed path runs the same query over the seed (`domain/orders/ordersQuery.ts`) with the
   server's rules for due windows (the staff-zone day) and Upload (belongs to RTS). `DataTable` has a server
-  mode. The 1,000-order read-all and its "truncated" note are gone, so a screen that totals orders in the
-  browser (dashboard pipeline, My work, day load, counties, reports) now sees a 100-order working set of
-  open orders plus whatever was opened; the exact numbers come from the server. The seed All invoices
-  screen is unchanged (small seed set). Initial JS 255.9 of 260 KB. `web/scripts/lists.mjs` proves, with a
+  mode. The 1,000-order read-all and its "truncated" note are gone, and so is the working set that replaced
+  it: every screen that totals orders (counties, workflow tab, dashboard, My work, client page, palette,
+  commitment report, people load) now asks the server, and the seed runs the same query. Delivered opens on
+  the most recently delivered order. Billing's month view and Who owes what use `/invoices/list` and
+  `/invoices/ageing`. Open: Stage budgets' "What this catches right now" is hidden on the server until a
+  backend endpoint lists orders behind their stage budget; company export leaves orders out on the server.
+  The seed All invoices screen is unchanged (small seed set). Initial JS is within 260 KB. `web/scripts/lists.mjs` proves, with a
   mocked API, that `/orders` asks for one page and that Delivered reaches an order past the first 1,000.
 
 - 20 Nov (backend sign-in): sessions last up to 24 hours (owner, 20 Nov; idle lock stays 30 minutes). The
