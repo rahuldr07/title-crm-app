@@ -88,7 +88,7 @@ await page.getByRole('tab', { name: /^Statement/ }).click(); await sleep(400); a
 const st = await main()
 check('statement shows payment with reference', /Payment on INV-2026-0801 · ACH 1188/.test(st))
 await page.getByRole('tab', { name: /^Rates and turnaround/ }).click(); await sleep(400)
-await page.getByRole('row', { name: /Current Owner Search/ }).getByRole('button', { name: 'Change' }).click()
+await page.getByRole('row', { name: /Current Owner Search/ }).click()
 const pf = page.getByRole('dialog')
 await pf.getByRole('textbox').fill('19.50'); await pf.getByRole('button', { name: 'Save price' }).click(); await sleep(400)
 check('price saved', /\$19\.50/.test(await main())); await shot('prices')

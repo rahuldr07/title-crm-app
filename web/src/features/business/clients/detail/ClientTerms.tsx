@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
 import { Btn } from '@/shared/ui/Button'
 import { Card, CardBody, CardHead } from '@/shared/ui/Card'
@@ -32,7 +33,12 @@ export function ClientTerms({ client: c, prefixes, rates }: { client: Client; pr
           />
           <CardBody>
           {theirs.length ? (
-            <KeyValues rows={theirs.map((s) => [PRODUCTS.find((p) => p.id === s.pr)?.n ?? s.pr, <span className="font-mono tabular-nums">{s.h} h</span>])} />
+            <KeyValues
+              rows={[
+                ...theirs.map((s) => [PRODUCTS.find((p) => p.id === s.pr)?.n ?? s.pr, <span className="tabular-nums">{s.h} h</span>] as [ReactNode, ReactNode]),
+                ...(theirs.length < PRODUCTS.length ? [['All other products', <span className="tabular-nums">24 h, the company promise</span>] as [ReactNode, ReactNode]] : []),
+              ]}
+            />
           ) : (
             <p className="tf-muted">No turnaround of its own. Orders for {c.n} take the 24 h company promise.</p>
           )}

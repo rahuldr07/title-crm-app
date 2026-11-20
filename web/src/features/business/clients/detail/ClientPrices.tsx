@@ -1,5 +1,5 @@
 import { PRODUCTS } from '@/data/catalog'
-import { Btn } from '@/shared/ui/Button'
+import { Chip } from '@/shared/ui/Chip'
 import { Card } from '@/shared/ui/Card'
 import { SectionHead } from '@/shared/ui/PageHead'
 import { DataTable } from '@/shared/ui/DataTable'
@@ -36,7 +36,7 @@ export function ClientPrices({ client: c }: { client: Client }) {
     <section aria-labelledby="cl-prices" className="min-w-0">
       <SectionHead id="cl-prices">What {c.n} pays per order</SectionHead>
       <Note margin="0 0 12px">
-        {own ? `${own} at an agreed price. ` : ''}New orders take a new price; orders already in keep theirs. Rush and priority add their surcharge on top.
+        {own ? `${own} at an agreed price. ` : ''}Open a product to set an agreed price. New orders take a new price; orders already in keep theirs. Rush and priority add their surcharge on top.
       </Note>
       <Card>
       <DataTable
@@ -47,25 +47,26 @@ export function ClientPrices({ client: c }: { client: Client }) {
         cols={[
           { l: 'Product', f: 1.6 },
           { l: 'Standard', w: 100, f: 0, num: true },
-          { l: `${c.n} pays`, w: 110, f: 0, num: true },
-          { l: '', w: 90, f: 0, pin: 'end', sort: false },
+          { l: `${c.n} pays`, w: 170, f: 0, num: true },
         ]}
         rows={PRODUCTS.map((p) => {
           const theirs = priceFor(c.n, p.id, prices)
           const std = standardPrice(p.id)
           return {
             id: p.id,
+            onClick: () => edit(p.id),
+            label: `Set ${c.n}’s price for ${p.n}`,
             c: [
               { v: `${p.n} (${p.id})`, sort: p.n },
               { v: money(std), mono: true, sort: std },
-              { v: theirs === std ? 'standard' : money(theirs), mono: true, tone: theirs === std ? undefined : 'ok', sort: theirs },
               {
-                v: '',
                 raw: (
-                  <Btn size="sm" variant="outline" onClick={() => edit(p.id)}>
-                    Change
-                  </Btn>
+                  <span className="inline-flex items-center justify-end gap-2">
+                    <span className="font-mono tabular-nums">{money(theirs)}</span>
+                    <Chip kind={theirs === std ? 'n' : 'b'}>{theirs === std ? 'Standard' : 'Agreed'}</Chip>
+                  </span>
                 ),
+                sort: theirs,
               },
             ],
           }
