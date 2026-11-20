@@ -90,7 +90,7 @@ export function OrdersBoard({ orders, onOpen, nameOf, at }: { orders: readonly O
             <LinkButton className="justify-start font-semibold tabular-nums" label={`Open order ${o.id}`} onClick={() => onOpen(o.id)}>
               {o.id}
             </LinkButton>
-            <span className="text-13">{o.prop || 'No address on file'}</span>
+            <span className="text-13">{o.prop || [o.co, o.st].filter(Boolean).join(', ')}</span>
             <span className="text-13">
               {o.cl} · <ProductCode code={o.pr} />
             </span>
