@@ -30,7 +30,7 @@ export function oldTeam(part: string | undefined, tab: string | undefined): { to
 }
 
 export const TEAM_VIEWS: [TeamViewKey, string][] = [
-  ['all', 'Everyone'],
+  ['all', 'Everyone else'],
   ['look', 'Needs a look'],
   ['working', 'Checked in now'],
   ['away', 'Away today'],

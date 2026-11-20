@@ -18,7 +18,7 @@ import { teamCounts } from '@/domain/orders/desk'
 import { useOrderBook } from '@/domain/orders/orderBook'
 import { viewQuery } from '@/domain/orders/ordersQuery'
 import { useOrdersList } from '@/domain/orders/useOrdersList'
-import { useTeamOthers } from '@/domain/orders/useDesk'
+import { useDesk, useFollowsOthers, useTeamOthers } from '@/domain/orders/useDesk'
 import { onTimeView, pctText, loadText } from '@/domain/reports/reports.map'
 import { useReportsBook } from '@/domain/reports/reportsBook'
 import { dayLabel, istDay } from '@/shared/lib/ist'
@@ -40,9 +40,10 @@ export function ServerDashboard() {
   const d = book.dashboard
   const at = wallNow()
   const today = istDay(at)
-  const away = others.filter((p) => p.state === 'leave').length
-  const inn = others.filter((p) => p.state === 'working' || p.state === 'idle' || p.state === 'waiting').length
-  const sub = `${weekdayShort(today)} ${dayLabel(today)}${others.length ? ` · ${others.length - away} of ${others.length} available today · ${inn ? `${inn} checked in now` : 'nobody checked in yet'}` : ''}`
+  const team = useDesk(undefined, useFollowsOthers()).data?.people ?? []
+  const available = team.filter((p) => p.state !== 'leave' && p.state !== 'off').length
+  const inn = team.filter((p) => p.state === 'working' || p.state === 'idle' || p.state === 'waiting').length
+  const sub = `${weekdayShort(today)} ${dayLabel(today)}${team.length ? ` · ${available} of ${team.length} available today · ${inn ? `${inn} checked in now` : 'nobody checked in yet'}` : ''}`
   const head = <OverviewHead sub={sub} mayCreate={orderBook.caps.create} />
 
   if (!d || book.unread.includes('dashboard')) {
