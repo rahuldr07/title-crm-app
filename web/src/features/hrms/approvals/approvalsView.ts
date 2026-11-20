@@ -25,3 +25,9 @@ export const waitingText = (n: number): string =>
 
 export const decidedText = (row: Pick<ApprovalRow, 'who' | 'label' | 'fact'>, note?: string): string =>
   `${row.who} · ${row.label} · ${row.fact}${note ? ` · “${note}”` : ''}`
+
+export function cleanLabel(rows: readonly ApprovalRow[]): string {
+  const kinds = kindsIn(rows)
+  const [only] = kinds
+  return kinds.length === 1 && only ? `Approve ${rows.length} ${KIND_LABEL[only[0]].toLowerCase()}` : `Approve ${rows.length}: ${kinds.map(([k, n]) => `${n} ${KIND_NOUN[k]}`).join(', ')}`
+}

@@ -18,7 +18,7 @@ import { Loading, SkeletonLines } from '@/shared/ui/Skeleton'
 import { Seg } from '@/shared/ui/Seg'
 import { useUi } from '@/shared/ui/UiProvider'
 import { ApprovalList, type Outcome } from './ApprovalList'
-import { cleanOf, decidedText, kindsIn, waitingText } from './approvalsView'
+import { cleanLabel, cleanOf, decidedText, kindsIn, waitingText } from './approvalsView'
 
 interface Decided {
   id: string
@@ -75,8 +75,8 @@ export default function ApprovalsPage() {
     ask(
       {
         intent: 'check',
-        title: `Approve ${clean.length} requests?`,
-        body: `${clean.map((r) => `${r.who} (${r.label})`).join(', ')}. None of these can be undone here.`,
+        title: `${cleanLabel(clean)}?`,
+        body: `${clean.map((r) => `${r.who} (${r.label})`).join(', ')}. Each one is routine, with nothing that needs a look. None of these can be undone here.`,
         confirm: `Approve ${clean.length}`,
         cancel: 'Cancel',
         onConfirm,
@@ -95,7 +95,7 @@ export default function ApprovalsPage() {
         actions={
           clean.length >= 2 ? (
             <Btn variant="outline" busy={pending} onClick={approveClean}>
-              Approve the {clean.length} with nothing to check
+              {cleanLabel(clean)}
             </Btn>
           ) : undefined
         }
@@ -148,7 +148,7 @@ export default function ApprovalsPage() {
                 kind={row.label}
                 fact={row.fact}
                 facts={row.facts}
-                own={`You cannot decide your own request. ${row.decider ? `It is with ${row.decider}.` : 'Someone else decides it.'}`}
+                own={row.decider ? `With ${row.decider}` : 'With someone else to decide'}
               />
             ))}
           </div>
