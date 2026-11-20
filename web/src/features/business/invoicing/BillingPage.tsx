@@ -62,7 +62,7 @@ function Billing() {
     detail: (
       <>
         {ref(i)} · {i.paid ? `${money(i.paid)} paid so far` : `sent, due ${fmtDate(dueOn(i, terms(i)))} ${TZ}`}
-        {i.st === 'overdue' ? <> · <Chip kind="d">Past due</Chip></> : null}
+        {i.st === 'overdue' ? <> · <Chip kind="d">Late</Chip></> : null}
       </>
     ),
     amount: money(balance(i)),
@@ -109,14 +109,19 @@ function Billing() {
       title: i.cl,
       detail: (
         <>
-          {ref(i)} · <Chip kind="d">{plural(late, 'day')} past due</Chip>
+          {ref(i)} · <Chip kind="d">{plural(late, 'day')} late</Chip>
         </>
       ),
       amount: money(balance(i)),
       action: (
-        <Btn size="sm" variant="outline" aria-label={`Open the statement for ${i.cl}`} onClick={() => openClient(i.cl, 'Statement')}>
-          Open the statement
-        </Btn>
+        <>
+          <Btn size="sm" variant="ghost" aria-label={`Send ${i.id} again`} onClick={() => actions.send(i)}>
+            Send again
+          </Btn>
+          <Btn size="sm" variant="outline" aria-label={`Record payment on ${i.id}`} onClick={() => actions.takePayment(i)}>
+            Record payment
+          </Btn>
+        </>
       ),
     })),
   }
@@ -161,6 +166,8 @@ function Billing() {
         {view === 'month' ? (
           <BillingMonth
             onAll={() => go('invoices')}
+            onOwed={() => go('owed')}
+            late={d.figures.late > 0 ? `${money(d.figures.late)} late across ${plural(d.overdue.length, 'invoice')}` : null}
             month={month}
             facts={d.facts}
             rows={rows}
@@ -169,7 +176,7 @@ function Billing() {
               { title: 'To bill', value: money(d.figures.toBill), detail: `${plural(d.figures.toBillOrders, 'order')} not on an invoice` },
               { title: `Invoiced in ${month}`, value: money(d.figures.invoiced), detail: plural(d.figures.invoices, 'invoice') },
               { title: 'Paid', value: money(d.figures.paid), detail: d.figures.invoiced ? `${Math.round((d.figures.paid / d.figures.invoiced) * 100)}% collected` : 'nothing invoiced yet' },
-              { title: 'Past due from earlier', value: money(d.figures.late), detail: plural(d.overdue.length, 'invoice'), bad: d.figures.late > 0 },
+              { title: 'Late from earlier', value: money(d.figures.late), detail: plural(d.overdue.length, 'invoice'), bad: d.figures.late > 0 },
             ]}
           />
         ) : view === 'invoices' ? (

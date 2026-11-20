@@ -96,7 +96,7 @@ export function ServerBilling() {
     detail: (
       <>
         <LinkButton className="pointer-coarse:min-h-11 max-sm:min-h-11" onClick={() => open(i)}>{invoiceName(i)}</LinkButton> · {toCents(i.paid) > 0n ? `${usd(i.paid)} paid so far` : `due ${day(i.due_on)} ET`}
-        {i.status === 'overdue' ? <> · <Chip kind="d">Past due</Chip></> : null}
+        {i.status === 'overdue' ? <> · <Chip kind="d">Late</Chip></> : null}
       </>
     ),
     amount: usd(i.outstanding),
@@ -221,6 +221,8 @@ export function ServerBilling() {
         ) : (
           <BillingMonth
             onAll={() => go('invoices')}
+            onOwed={() => go('owed')}
+            late={toCents(d.figures.late) > 0n ? `${usd(d.figures.late)} late across ${plural(d.facts.overdue, 'invoice')}` : null}
             month={label}
             facts={d.facts}
             rows={rows}
@@ -229,7 +231,7 @@ export function ServerBilling() {
               { title: 'To bill', value: usd(d.figures.toBill), detail: `${plural(d.figures.toBillOrders, 'order')} not on an invoice` },
               { title: `Invoiced in ${label}`, value: usd(d.figures.invoiced), detail: plural(d.figures.invoices, 'invoice') },
               { title: 'Paid', value: usd(d.figures.paid), detail: 'payments recorded on these invoices' },
-              { title: 'Past due from earlier', value: usd(d.figures.late), detail: plural(d.facts.overdue, 'invoice'), bad: toCents(d.figures.late) > 0n },
+              { title: 'Late from earlier', value: usd(d.figures.late), detail: plural(d.facts.overdue, 'invoice'), bad: toCents(d.figures.late) > 0n },
             ]}
           />
         )}

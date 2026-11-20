@@ -1,10 +1,10 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import { Empty } from '@/shared/ui/Banner'
+import { Banner, Empty } from '@/shared/ui/Banner'
 import { Card } from '@/shared/ui/Card'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { List, ListItem } from '@/shared/ui/List'
 import { Held } from '@/shared/ui/Held'
-import { LinkButton } from '@/shared/ui/Button'
+import { Btn, LinkButton } from '@/shared/ui/Button'
 import { Steps } from '@/shared/ui/Steps'
 import { billingSteps, monthAfter, STEP_COPY, stepText, type BillingFacts, type BillStep } from './billingMonth'
 
@@ -12,9 +12,11 @@ export interface BillRow { key: string; title: ReactNode; detail: ReactNode; amo
 
 export interface Figure { title: string; value: string; detail: string; bad?: boolean }
 
+const SHOWN = 5
+
 const Rows = ({ rows }: { rows: BillRow[] }) => (
   <List>
-    {rows.map((r) => (
+    {rows.slice(0, SHOWN).map((r) => (
       <ListItem
         key={r.key}
         wrap
@@ -31,7 +33,7 @@ const Rows = ({ rows }: { rows: BillRow[] }) => (
   </List>
 )
 
-export function BillingMonth({ month, facts, rows, blocked, figures, onAll }: { month: string; onAll: () => void; facts: BillingFacts; rows: Record<BillStep, BillRow[]>; blocked: BillRow[]; figures: Figure[] }) {
+export function BillingMonth({ month, facts, rows, blocked, figures, late, onAll, onOwed }: { month: string; onAll: () => void; onOwed: () => void; facts: BillingFacts; rows: Record<BillStep, BillRow[]>; blocked: BillRow[]; figures: Figure[]; late: string | null }) {
   const steps = billingSteps(facts)
   const next = monthAfter(month)
   const last = useRef<HTMLElement | null>(null)
@@ -51,6 +53,18 @@ export function BillingMonth({ month, facts, rows, blocked, figures, onAll }: { 
   }
   return (
     <div className="flex flex-col gap-(--stack)">
+      {late ? (
+        <Banner
+          tone="danger"
+          margin={0}
+          title={late}
+          action={
+            <Btn size="sm" variant="outline" onClick={onOwed}>
+              See who owes what
+            </Btn>
+          }
+        />
+      ) : null}
       <Kpis label={`${month} in figures`}>
         {figures.map((f) => (
           <Kpi key={f.title} title={f.title} value={f.value} detail={f.detail} {...(f.bad ? { valueTone: 'bad' as const } : {})} />
@@ -67,7 +81,7 @@ export function BillingMonth({ month, facts, rows, blocked, figures, onAll }: { 
             text:
               s.state === 'todo' && s.count ? (
                 <>
-                  Comes after the step above. To work these now, open{' '}
+                  Opens when the step above is done. To work these now, open{' '}
                   <LinkButton className="pointer-coarse:min-h-11 max-sm:min-h-11" onClick={onAll}>
                     All invoices
                   </LinkButton>
@@ -79,6 +93,11 @@ export function BillingMonth({ month, facts, rows, blocked, figures, onAll }: { 
             body: (
               <Held onPress={press}>
                 {rows[s.id].length ? <Rows rows={rows[s.id]} /> : null}
+                {s.count > SHOWN && s.id !== 'bill' ? (
+                  <LinkButton className="self-start pointer-coarse:min-h-11 max-sm:min-h-11" onClick={onAll}>
+                    See all {s.count} in All invoices
+                  </LinkButton>
+                ) : null}
                 {s.id === 'bill' && blocked.length ? (
                   <>
                     <h3 className="m-0 text-sm font-semibold">Cannot be billed yet</h3>

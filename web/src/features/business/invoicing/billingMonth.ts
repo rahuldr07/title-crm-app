@@ -18,8 +18,7 @@ export function billingSteps(f: BillingFacts): { id: BillStep; state: StepState;
     const count = f[id]
     return count === null ? [] : [{ id, count }]
   })
-  const first = shown.findIndex((s) => s.count > 0)
-  return shown.map((s, i) => ({ ...s, state: i === first ? 'now' : s.count > 0 || (first >= 0 && i > first) ? 'todo' : 'done' }))
+  return shown.map((s, i) => ({ ...s, state: !s.count ? 'done' : s.id !== 'overdue' && (shown[i - 1]?.count ?? 0) > 0 ? 'todo' : 'now' }))
 }
 
 export type BillingView = 'month' | 'invoices' | 'unbilled' | 'owed'
@@ -43,7 +42,7 @@ export const STEP_COPY: Record<BillStep, { title: string; now: string; none: str
   issue: { title: 'Check the drafts and issue them', now: 'A draft can still change. Issuing gives it a number and a due date and closes it to edits.', none: 'No drafts are waiting.', tag: 'to do' },
   send: { title: 'Send to the client', now: 'The invoice goes by email to the client’s billing contact.', none: 'Nothing is waiting to be sent.', tag: 'to do' },
   pay: { title: 'Payments in', now: 'Record each payment when it reaches the bank. A part payment keeps the invoice open.', none: 'Nothing is out for payment yet.', tag: 'to do' },
-  overdue: { title: 'Past due from earlier months', now: 'These are past their due date. Chase the client, and record the payment when it reaches the bank.', none: 'Nothing from earlier months is past due.', tag: 'to chase' },
+  overdue: { title: 'Late from earlier months', now: 'These are past their due date. Chase the client, and record the payment when it reaches the bank.', none: 'Nothing from earlier months is late.', tag: 'to chase' },
 }
 
 export const stepText = (id: BillStep, state: StepState, month: string): string => (state === 'now' ? STEP_COPY[id].now.replace('{m}', month) : STEP_COPY[id].none)
