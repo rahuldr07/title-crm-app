@@ -1,22 +1,18 @@
-import { lazy, Suspense, useState, type ReactNode } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 import { useSearch } from '@tanstack/react-router'
 import { useStageName } from '@/domain/company/naming'
 import { whoOf } from '@/domain/auth/menu'
 import { useGo } from '@/shared/hooks/useGo'
 import { Banner, Empty } from '@/shared/ui/Banner'
-import { Btn, LinkButton } from '@/shared/ui/Button'
+import { Btn } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
-import { blockedBy } from '@/shared/lib/buttonProps'
 import { PageHead } from '@/shared/ui/PageHead'
 import { TabPanel, Tabs } from '@/shared/ui/Tabs'
 import { Loading, SkeletonLines } from '@/shared/ui/Skeleton'
 import { YourWish } from '@/shared/ui/Wishes'
-import { PunchLine } from '@/shared/ui/clock/PunchClock'
-import { PlacePick } from '@/shared/ui/clock/PlacePick'
-import { placeName, type Place } from '@/domain/attendance/place'
+import { Checkin } from '@/shared/ui/clock/Checkin'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
-import { useTimeclock } from '@/domain/attendance/TimeclockProvider'
 import { UpdateForm } from '@/features/production/my-work/forms/UpdateForm'
 import { NeedsYou } from './NeedsYou'
 import { MyWaiting } from './MyWaiting'
@@ -32,7 +28,6 @@ import { unreadTotal, useChats } from './chats'
 import { inArrivalOrder, useDayLoad, useQueue } from '@/domain/orders/dayLoad'
 import { curStageOf, isHeld } from '@/domain/assignment/sla'
 import { checkedBy, stageKeyOf } from '@/domain/orders/stepView'
-import { clockNow, hm, mins, restCheck } from '@/domain/attendance/workingDay'
 import { celebrationsWithin } from '@/domain/people/celebrations'
 import { now } from '@/shared/lib/clock'
 import { useStaff, whoName } from '@/domain/people/roster'
@@ -77,56 +72,6 @@ export default function MyWorkRoute() {
         </Suspense>
       </TabPanel>
     </>
-  )
-}
-
-function Punch({ away }: { away: string | null }) {
-  const { me } = useSession()
-  const go = useGo()
-  const { toast } = useUi()
-  const clock = useTimeclock()
-  const mark = clock.markOf(me.id)
-  const [pick, setPick] = useState<Place | null>(null)
-  const chosen = pick ?? clock.lastPlace[me.id] ?? 'office'
-  const onBreak = !!mark?.breakIn && !mark.breakOut
-  const worked = mark ? Math.max(0, mins(mark.out ?? clockNow()) - mins(mark.in) - (mark.breakMins ?? 0)) : 0
-  const rest = restCheck(mark, clockNow())
-  const status = !mark
-    ? ({ kind: 'n', label: away ? 'On leave today' : 'Not checked in' } as const)
-    : mark.out
-      ? ({ kind: 'n', label: 'Checked out' } as const)
-      : onBreak
-        ? ({ kind: 'r', label: 'On a break' } as const)
-        : ({ kind: 'v', label: 'Checked in' } as const)
-  return (
-    <PunchLine
-      status={status}
-      figure={`${hm(worked)} worked today${mark && clock.placeToday(me.id) ? ` · ${placeName(clock.placeToday(me.id) ?? 'office')}` : ''}`}
-      action={
-        !mark ? (
-          <>
-            <PlacePick value={chosen} onChange={setPick} />
-            <Btn variant="secondary" {...blockedBy(away && 'You are on approved leave today, so there is nothing to check in to.')} onClick={() => clock.checkIn(me.id, chosen, (text) => toast({ title: 'Checked in', text }))}>
-              Check in
-            </Btn>
-          </>
-        ) : mark.out ? undefined : onBreak ? (
-          <Btn variant="secondary" onClick={() => toast({ title: 'Break ended', text: clock.breakEnd(me.id) })}>
-            End break
-          </Btn>
-        ) : (
-          <Btn variant="secondary" onClick={() => clock.checkOut(me.id, (text) => toast({ title: 'Checked out', text }))}>
-            Check out
-          </Btn>
-        )
-      }
-    >
-      {rest && !rest.ok ? (
-        <p className="m-0 mt-3 text-13">
-          {rest.msg} {mark?.out || onBreak ? null : <LinkButton onClick={() => go({ to: '/me/time' })}>Start a break on My time</LinkButton>}
-        </p>
-      ) : null}
-    </PunchLine>
   )
 }
 
@@ -198,6 +143,7 @@ function MyWork({ tabs }: { tabs: ReactNode }) {
     <>
       <PageHead title="My work" sub={nextLine(next?.o)} tabs={tabs} />
       <TodayPanel tabs={tabs}>
+        <Checkin />
         <YourWish celebrations={yours} firstName={me.n.split(' ')[0] ?? me.n} />
         {away ? <Banner tone="info" title={away} /> : null}
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-(--stack) min-[1080px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
@@ -211,7 +157,6 @@ function MyWork({ tabs }: { tabs: ReactNode }) {
                 </Empty>
               </Card>
             )}
-            <Punch away={away} />
             {cur ? <NextUp rows={rest.slice(0, 4).map((i) => nextRow(i.o))} more={rest.length - 4} checking={checking} /> : null}
             <MyWaiting />
           </div>

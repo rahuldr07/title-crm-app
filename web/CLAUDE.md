@@ -375,7 +375,7 @@ and the kit turns it into three carriers: `--ps` the soft fill, `--pt` the text 
 row (`.tf-srow`) reads `--pd`.
 
 **Containers.** `.tf-column` (the main column) is an inline-size container, and so
-are `.tf-set` (named `tf-set`), `.tf-punch`, `.tf-hbars`, each `ColumnChart` group,
+are `.tf-set` (named `tf-set`), `.tf-checkin`, `.tf-hbars`, each `ColumnChart` group,
 `.tf-req`, `.tf-nowcard` and a `fill` table's scroll box, which lay themselves out
 by their own width with `@container` rules. Containment makes each the containing
 block for anything fixed inside it, so a fixed element there must render through a
@@ -511,9 +511,14 @@ bar that sticks to the bottom, a `--card` band over a hairline, above `BottomNav
   every second label hide, the largest and the last never; `peaks` prints only each group's tallest value), one stacked bar with its key, and a
   legend. Every length goes through `share()` (`src/shared/lib/share.ts`), which clamps to 0–100 and
   turns `NaN` or a max of 0 into 0, so nothing prints `NaN`.
-- `PunchClock` (`clock/PunchClock.tsx`): the punch card's look (status, shift, the worked figure,
-  actions, facts and "All times …"), laid out by its own width; `PunchCard` renders through it with
-  its old props. A disabled action's reason is drawn once, on its own line under the buttons.
+- `CheckinCard` (`clock/CheckinCard.tsx`): the one check-in card, first on My work and My time, one
+  row of ring, text and actions (actions below, full width, under 40 rem of its own width) in five
+  states from `src/domain/attendance/checkin.ts`: before the shift (greeting, "starts in", "late after"
+  from the grace rule), late (warned only when the rules mark it), working (worked, breaks, the shift
+  bar, the same-day place switch), on a break and done (the correction link opens My time's Ask for
+  with `apply=fix`). `Checkin` (`clock/Checkin.tsx`) feeds it from the seed time clock or the server's
+  punches; the server records breaks only as an out and an in, so it has no break state and offers
+  "Check in again" once out.
 - `WorkingCard` (`WorkingCard.tsx`): what a person is working on now, the due block at the side and
   an actions row that swallows clicks for 700 ms after the card mounts or after the last press. My
   work's `NowCard` is the caller and keys it by order id, so the next order mounts a fresh card, and
@@ -552,7 +557,6 @@ The wrappers that changed in step 2 (everything else kept its props):
 | `Kpis`, `Kpi` | always the figure strip (hairlines, no boxes); `tone` colours the value |
 | `Status` | draws the nearest palette hue (`hueOf`), neutral when there is none |
 | `Pill` | the kit's `tf-chip` instead of utilities |
-| `PunchCard` | renders through `PunchClock` |
 | `ToastSpec` | `action.quiet` is gone |
 
 ## 3. Two data paths, and the screens are on the seed one
@@ -1674,7 +1678,7 @@ gallery audit is `npm run dev` (on a free port) and then
 which must report no problems. `tests/repo/gallery.test.ts` fails when a PascalCase export of `src/shared/ui` that a screen composes is
 not on the gallery; `NOT_SHOWN` lists only what cannot render without a session, a
 server book or the app shell and has a shown presentational twin (`UiProvider`,
-`ErrorBoundary`, `RequireCap`, `ServerScreen`, `NotFoundRecord`, `PunchCard`,
+`ErrorBoundary`, `RequireCap`, `ServerScreen`, `NotFoundRecord`, `Checkin`,
 `WorkButton`, `WorkDesk`, `Palette`, and the shell's `ConfirmDialog`,
 `ModalGuard` and `DialogTop`).
 

@@ -25,10 +25,12 @@ export const mins = (t: string) => {
   return part(h) * 60 + part(m)
 }
 
+export const elapsed = (from: string, to: string) => (mins(to) - mins(from) + 1440) % 1440
+
 export const hm = (v: number) => `${Math.floor(v / 60)}h ${pad(v % 60)}m`
 
 export const worked = (m: DayMark | null | undefined) =>
-  m && m.in && m.out ? Math.max(0, mins(m.out) - mins(m.in)) : 0
+  m && m.in && m.out ? elapsed(m.in, m.out) : 0
 
 const metres = (aLat: number, aLng: number, bLat: number, bLng: number) => {
   const R = 6371000
@@ -97,8 +99,7 @@ export interface RestState {
 
 export function restCheck(m: DayMark | null | undefined, nowTime: string): RestState | null {
   if (!m || !m.in) return null
-  const end = m.out ? mins(m.out) : mins(nowTime)
-  const done = Math.max(0, end - mins(m.in) - (m.breakMins ?? 0))
+  const done = Math.max(0, elapsed(m.in, m.out ?? nowTime) - (m.breakMins ?? 0))
   if (done < currentTimeRules().restAfterMins) return null
   const took = m.breakMins ?? 0
   return took >= currentTimeRules().restMins
@@ -110,6 +111,6 @@ export function restCheck(m: DayMark | null | undefined, nowTime: string): RestS
 }
 
 export const lateBy = (inAt: string, shift: Shift) => {
-  const late = mins(inAt) - mins(shift.from)
-  return late > currentTimeRules().lateGraceMins ? late : 0
+  const late = elapsed(shift.from, inAt)
+  return late < (elapsed(shift.from, shift.to) || 1440) && late > currentTimeRules().lateGraceMins ? late : 0
 }

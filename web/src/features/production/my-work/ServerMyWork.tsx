@@ -5,7 +5,7 @@ import { Fault } from '@/shared/ui/Fault'
 import { PageHead } from '@/shared/ui/PageHead'
 import { SkeletonLines } from '@/shared/ui/Skeleton'
 import { WorkDesk } from '@/shared/ui/WorkDesk'
-import { PunchCard } from '@/shared/ui/clock/PunchCard'
+import { Checkin } from '@/shared/ui/clock/Checkin'
 import { wallNow } from '@/shared/lib/clock'
 import { useServerMyWork } from '@/domain/assignment/useAssignmentServer'
 import { findServerOrder, useOrderBook } from '@/domain/orders/orderBook'
@@ -50,6 +50,7 @@ export function ServerMyWork({ tabs }: { tabs: ReactNode }) {
     <>
       <PageHead title="My work" sub={work.isError ? 'Your queue is not available.' : reading ? 'Reading your queue.' : nextLine(next?.o)} tabs={tabs} />
       <TodayPanel tabs={tabs}>
+        <Checkin />
         {attendance.server && attendance.noRecord ? (
           <Banner tone="warning" title="Your account has no staff record">
             There is no time clock for it and no month to count. A company admin can link one under People, on the person’s page.
@@ -71,7 +72,6 @@ export function ServerMyWork({ tabs }: { tabs: ReactNode }) {
                 </Empty>
               </Card>
             )}
-            {attendance.server && !attendance.noRecord ? <PunchCard quiet /> : null}
             {cur ? <NextUp rows={rest.slice(0, 4).map((x) => nextRow(x.o))} more={rest.length - 4} checking={checking} /> : null}
             <MyWaiting />
           </div>

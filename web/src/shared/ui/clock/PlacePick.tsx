@@ -1,5 +1,4 @@
-import { PLACES, otherPlace, placeName, type Place } from '@/domain/attendance/place'
-import { Btn } from '@/shared/ui/Button'
+import { PLACES, type Place } from '@/domain/attendance/place'
 import { Seg } from '@/shared/ui/Seg'
 
 export function PlacePick({ value, onChange }: { value: Place; onChange: (p: Place) => void }) {
@@ -8,14 +7,5 @@ export function PlacePick({ value, onChange }: { value: Place; onChange: (p: Pla
       <span aria-hidden>Working from</span>
       <Seg label="Working from" value={value} onChange={onChange} options={PLACES} />
     </span>
-  )
-}
-
-export function PlaceSwitch({ place, busy, onSwitch }: { place: Place; busy?: boolean; onSwitch: (to: Place) => void }) {
-  const to = otherPlace(place)
-  return (
-    <Btn variant="outline" busy={busy ?? false} onClick={() => onSwitch(to)}>
-      {`Switch to ${placeName(to)}`}
-    </Btn>
   )
 }

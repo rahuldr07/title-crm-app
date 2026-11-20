@@ -88,8 +88,6 @@ export function swapProblem(v: { cover: string; day: string; reason: string }, t
   return null
 }
 
-export const punchAt = (p: Pick<WirePunch, 'punched_at'>): string => istClock(p.punched_at)
-
 export function flagText(p: Pick<WirePunch, 'flag_reason'>): string | null {
   if (p.flag_reason === 'outside_site') return 'Outside every office site'
   if (p.flag_reason === 'no_location') return 'No location shared'

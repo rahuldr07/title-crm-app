@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from 'react'
 import { ActivityFeed, Composer, type FeedEntry } from '@/shared/ui/ActivityFeed'
-import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Chip, Status } from '@/shared/ui/Chip'
-import { PunchClock, PunchLine } from '@/shared/ui/clock/PunchClock'
-import { PlacePick, PlaceSwitch } from '@/shared/ui/clock/PlacePick'
+import { Card } from '@/shared/ui/Card'
+import { CheckinCard } from '@/shared/ui/clock/CheckinCard'
+import { clockedState, notIn, shiftRule } from '@/domain/attendance/checkin'
 import { CorrectionForm, OvertimeClaimForm, SwapAskForm } from '@/shared/ui/clock/RequestForms'
 import { DecideButtons, whyNot } from '@/shared/ui/DecideButtons'
 import { Held } from '@/shared/ui/Held'
@@ -20,11 +20,16 @@ import { WorkingCard } from '@/shared/ui/WorkingCard'
 import { Col, Narrow, Row, Section } from './Frame'
 import { LONG } from './seed'
 
-const PUNCH = {
-  out: { status: { kind: 'n', label: 'Checked out' }, figure: '0:00', out: '—', act: 'Check in' },
-  in: { status: { kind: 'v', label: 'Checked in' }, figure: '6:10', out: '—', act: 'Check out' },
-  break: { status: { kind: 'r', label: 'On a break' }, figure: '6:10', out: '—', act: 'End the break' },
-} as const
+const RULE = shiftRule('15:30', '00:30', 10)
+const SHIFT = { name: 'US shift', from: '15:30', to: '00:30', rule: RULE }
+const CARD = { first: 'Uma', zone: 'IST', shift: SHIFT, place: 'office', chosen: 'office', onChoose: () => undefined, onIn: () => undefined, onOut: () => undefined, onBreak: () => undefined, onEndBreak: () => undefined, onSwitch: () => undefined } as const
+const DAYS = [
+  { clock: 918, state: notIn(RULE, 918), place: null },
+  { clock: 948, state: notIn(RULE, 948), place: null },
+  { clock: 1065, state: clockedState({ in: 931, out: null, breakFrom: null, breaks: 12, now: 1065 }), inAt: '15:31' },
+  { clock: 1086, state: clockedState({ in: 931, out: null, breakFrom: 1077, breaks: 12, now: 1086 }), inAt: '15:31' },
+  { clock: 60, state: clockedState({ in: 931, out: 1469, breakFrom: null, breaks: 38, now: 1500 }), inAt: '15:31', outAt: '00:29' },
+] as const
 
 function Clocks() {
   const { openModal, closeModal, toast } = useUi()
@@ -43,46 +48,11 @@ function Clocks() {
     })
   return (
     <>
-      {(Object.keys(PUNCH) as (keyof typeof PUNCH)[]).map((k) => (
-        <PunchClock
-          key={k}
-          status={PUNCH[k].status}
-          shift="Night shift · Wed 18 Nov"
-          figure={PUNCH[k].figure}
-          unit="worked tonight"
-          zone="IST"
-          facts={k === 'out' ? [] : [['In', '8:04 PM'], ['Breaks', '0:22 of 0:30'], ['Out', PUNCH[k].out]]}
-          actions={
-            <>
-              {k === 'out' ? <PlacePick value="office" onChange={() => undefined} /> : null}
-              <Btn size="lg">{PUNCH[k].act}</Btn>
-              {k === 'in' ? (
-                <>
-                  <PlaceSwitch place="office" onSwitch={() => undefined} />
-                  <Btn variant="outline">Start a break</Btn>
-                  <Btn variant="outline" onClick={ask}>
-                    Correct a day
-                  </Btn>
-                </>
-              ) : null}
-            </>
-          }
-        />
+      {DAYS.map((d) => (
+        <CheckinCard key={d.clock} {...CARD} {...d} onFix={ask} />
       ))}
-      <PunchClock
-        status={{ kind: 'n', label: 'No time clock' }}
-        shift="Today"
-        figure="—"
-        zone="IST"
-        facts={[]}
-        actions={
-          <Btn size="lg" disabled why="This account has no staff record, so it has no time clock.">
-            Check in
-          </Btn>
-        }
-      >
-        <Banner tone="warning">This account has no staff record, so it has no time clock. Ask a company admin to add you to the roster.</Banner>
-      </PunchClock>
+      <CheckinCard {...CARD} clock={918} state={notIn(RULE, 918)} place={null} gate={{ disabled: true, why: 'This account has no staff record, so it has no time clock.' }} onBreak={undefined} onFix={ask} />
+      <CheckinCard {...CARD} shift={null} clock={540} state={null} place={null} onFix={ask} />
     </>
   )
 }
@@ -94,20 +64,16 @@ function Asks() {
     toast(m)
   }
   return (
-    <PunchLine
-      status={PUNCH.in.status}
-      figure="6:10 worked today"
-      action={
-        <>
-          <Btn variant="outline" onClick={() => openModal({ title: 'Claim overtime', body: <OvertimeClaimForm onCancel={closeModal} onDone={done} /> })}>
-            Claim overtime
-          </Btn>
-          <Btn variant="outline" onClick={() => openModal({ title: 'Swap a shift', body: <SwapAskForm peers={[{ id: 'pk', name: 'Pavan Kumar' }]} onCancel={closeModal} onDone={done} /> })}>
-            Swap a shift
-          </Btn>
-        </>
-      }
-    />
+    <Card padded>
+      <span className="flex flex-wrap gap-2">
+        <Btn variant="outline" onClick={() => openModal({ title: 'Claim overtime', body: <OvertimeClaimForm onCancel={closeModal} onDone={done} /> })}>
+          Claim overtime
+        </Btn>
+        <Btn variant="outline" onClick={() => openModal({ title: 'Swap a shift', body: <SwapAskForm peers={[{ id: 'pk', name: 'Pavan Kumar' }]} onCancel={closeModal} onDone={done} /> })}>
+          Swap a shift
+        </Btn>
+      </span>
+    </Card>
   )
 }
 
@@ -262,7 +228,7 @@ function LongText() {
           </WorkingCard>
         </Narrow>
         <Narrow>
-          <PunchClock status={{ kind: 'v', label: 'Checked in' }} shift={LONG.name} figure="6:10" unit="worked tonight" zone="IST" facts={[['In', LONG.fact]]} actions={<Btn size="lg">{LONG.act}</Btn>} />
+          <CheckinCard {...CARD} first={LONG.name} shift={{ ...SHIFT, name: LONG.name }} clock={918} state={notIn(RULE, 918)} place={null} onFix={() => undefined} />
         </Narrow>
         <Narrow>
           <Steps label="Long steps" steps={[{ id: 'a', title: LONG.name, tag: '3 to do', text: LONG.fact, state: 'now', action: act }]} />
@@ -298,15 +264,15 @@ export function WorkPieces() {
   const [at, setAt] = useState(1)
   const steps: Step[] = STEPS.map(({ act, ...s }, i) => ({ ...s, state: stepState(i, at), action: <Btn size="sm" onClick={() => setAt(i + 1)}>{act}</Btn>, undo: <Btn size="sm" variant="ghost" onClick={() => setAt(i)}>Undo</Btn> }))
   return (
-    <Section id="desk" n="15" title="Work: the desk, the clock, checklists and requests" intro="The card for the order being worked, the punch clock with one big button that says the next thing to do, the monthly checklist, what I asked for and what I decide, the activity feed and the printed page.">
+    <Section id="desk" n="15" title="Work: the desk, the clock, checklists and requests" intro="The card for the order being worked, the check-in card that says where the day stands and the next thing to do, the monthly checklist, what I asked for and what I decide, the activity feed and the printed page.">
       <span className="gal-label">Working card: working, and with the clock stopped</span>
       <Working />
       <span className="gal-label">Returned line: work QC sent back, with who and the note, and while the note loads</span>
       <ReturnedLine by="Jaya R" text="Parcel number is wrong, page 2" />
       <ReturnedLine by="QC" text="" />
-      <span className="gal-label">Punch clock: out, in, on a break, and refused</span>
+      <span className="gal-label">Check-in card: before the shift, late, working, on a break, done, refused, and with no shift</span>
       <Clocks />
-      <span className="gal-label">Punch line: the clock as one line, with the asks it opens</span>
+      <span className="gal-label">Asks: the requests a person opens beside the clock</span>
       <Asks />
       <span className="gal-label">Month calendar: rest days, today, the picked day, a holiday and a person off</span>
       <MonthCalendar cells={CELLS} onPick={() => undefined} />

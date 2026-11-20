@@ -1,8 +1,6 @@
 import { HOLIDAYS } from '@/data/people'
-import type { ChipKind, DayMark, Leave, LeaveType, Person } from '@/data/types'
-import { placeName, type Place } from '@/domain/attendance/place'
+import type { Leave, LeaveType, Person } from '@/data/types'
 import { restDay } from '@/domain/attendance/month'
-import { mins } from '@/domain/attendance/workingDay'
 import { whoName } from '@/domain/people/roster'
 import { fmtDate, iso, midnight, usDate } from '@/shared/lib/format'
 import { TINT, type CalCell } from '@/shared/ui/MonthCalendar'
@@ -11,36 +9,6 @@ export type AskKind = 'leave' | 'fix' | 'ot' | 'swap' | 'adv'
 
 export const askKind = (v: string | undefined): AskKind | undefined =>
   v === 'leave' || v === 'fix' || v === 'ot' || v === 'swap' || v === 'adv' ? v : undefined
-
-export interface PunchView {
-  status: { kind: ChipKind; label: string }
-  onBreak: boolean
-  worked: number
-  facts: [string, string][]
-}
-
-export function punchView(mark: DayMark | null, away: boolean, nowTime: string, place: Place | null = null): PunchView {
-  const onBreak = !!mark?.breakIn && !mark.breakOut
-  const status = !mark
-    ? ({ kind: 'n', label: away ? 'On leave today' : 'Not checked in' } as const)
-    : mark.out
-      ? ({ kind: 'n', label: 'Checked out' } as const)
-      : onBreak
-        ? ({ kind: 'r', label: 'On a break' } as const)
-        : ({ kind: 'v', label: 'Checked in' } as const)
-  return {
-    status,
-    onBreak,
-    worked: mark ? Math.max(0, mins(mark.out ?? nowTime) - mins(mark.in) - (mark.breakMins ?? 0)) : 0,
-    facts: [
-      ['In', mark?.in ?? '—'],
-      ['Breaks', mark ? `${mark.breakMins ?? 0} min` : '—'],
-      ['Out', mark?.out ?? '—'],
-      ...(mark && place ? [['Working from', placeName(place)] as [string, string]] : []),
-      ...(mark?.late ? [['Late', `${mark.late} min`] as [string, string]] : []),
-    ],
-  }
-}
 
 const DOTS_SHOWN = 5
 

@@ -8,7 +8,7 @@ import { OWN_REQUEST, decidesOwn, refusal, type Actor } from '@/domain/auth/perm
 import { personById } from '@/domain/people/roster'
 import { makeLateLog, makePlaces, makeRegularisations } from './attendance'
 import { placeName, type Place } from './place'
-import { clockNow, ist, lateBy, mins, placeOf, shiftOf, worked, type Fix } from './workingDay'
+import { clockNow, elapsed, ist, lateBy, placeOf, shiftOf, worked, type Fix } from './workingDay'
 import type { DayMark, LateMark, Person, Punch, Regularisation, Swap } from '@/data/types'
 
 interface Ledger {
@@ -112,7 +112,7 @@ export function breakEnd(actor: Actor, personId: string): string {
   const m = store.get().marks[personId]
   if (!m || !m.breakIn || m.breakOut) return 'Not on a break'
   const out = clockNow()
-  const next: DayMark = { ...m, breakOut: out, breakMins: (m.breakMins ?? 0) + Math.max(0, mins(out) - mins(m.breakIn)) }
+  const next: DayMark = { ...m, breakOut: out, breakMins: (m.breakMins ?? 0) + elapsed(m.breakIn, out) }
   store.update((l) =>
     punch({ who: personId, d: usDate(now()), t: out, kind: 'break in', where: m.where, inside: m.inside })(setMark(personId, next)(l)),
   )

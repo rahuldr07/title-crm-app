@@ -36,6 +36,14 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 20 Nov (ui-redesign, check-in card): one `CheckinCard` (`web/src/shared/ui/clock/`) is the first
+  thing on My work and My time, replacing My time's big punch card and My work's lower line: before
+  the shift (greeting, "starts in", "late after" from the grace rule), late (warned only when it will
+  be a late mark), working (live worked time, breaks, the shift bar, the same-day Office/Home switch),
+  on a break, and done (with "Ask for a correction"). Worked, break and late minutes now hold across
+  midnight on the seed (`elapsed()`; the 15:30–00:30 shift is tested). The server path has no break
+  state: a break there is an out and an in, so it offers "Check in again" after an out.
+
 - 20 Nov (ui-redesign, QC stage card and returned work): the QC card's "Rate & pass" stays a solid
   primary and checks on press ("Choose a score from 1 to 5 first" under the row, focus to the score;
   a defect focuses its field). Score (a compact 1–5 at the control height) leads the row, then the
