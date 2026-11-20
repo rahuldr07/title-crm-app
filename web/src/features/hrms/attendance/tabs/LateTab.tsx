@@ -69,38 +69,15 @@ export function LateTab({
   return (
     <>
       <Kpis>
-        <Kpi
-          title="Late, last 30 days"
-          value={open.length}
-          valueTone={open.length ? 'warn' : 'ok'}
-          tone={open.length ? 'warn' : undefined}
-          detail={`${thisMonth.length} of them this month`}
-          onClick={() => pickFilter('all')}
-        />
-        <Kpi title="People affected" value={byPerson.length} detail={`of ${list.length} on the team`} />
-        <Kpi
-          title="Repeatedly late"
-          value={repeat.length}
-          valueTone={repeat.length ? 'bad' : 'ok'}
-          tone={repeat.length ? 'bad' : undefined}
-          detail={`${REPEAT_AT} or more times in the range`}
-          onClick={() => {
-              setPart('punches')
-              pickFilter('repeat')
-            }}
-        />
-        <Kpi
-          title="Time lost"
-          value={hm(minsLost)}
-          detail="against shift starts"
-        />
+        <Kpi title="People affected" value={byPerson.length} detail={`of ${list.length} on the team · ${thisMonth.length} late this month`} />
+        <Kpi title="Time lost" value={hm(minsLost)} detail="against shift starts" />
       </Kpis>
 
       {repeat.length ? (
         <Banner
           top={16}
           tone="warning"
-          title={`${repeat.length} ${repeat.length === 1 ? 'person is' : 'people are'} late often enough to be a pattern`}
+          title={`${repeat.length} ${repeat.length === 1 ? 'person is' : 'people are'} late ${REPEAT_AT} or more times, often enough to be a pattern`}
           action={
             <Btn variant="outline" size="sm" onClick={() => {
               setPart('punches')
@@ -126,6 +103,7 @@ export function LateTab({
       <>
       <DataTable
         noun="people"
+        paged={false}
         min={880}
         mobile="cards"
         cols={[
@@ -152,9 +130,9 @@ export function LateTab({
                 sort: x.p.n,
               },
               { v: `${sh.n} ${sh.from}`, tone: 'gr', small: true, sort: sh.from },
-              { v: x.n, mono: true, tone: x.n >= REPEAT_AT ? 'bad' : undefined },
-              { v: hm(x.mins), mono: true, sort: x.mins },
-              { v: `${x.worst}m`, mono: true, tone: x.worst >= 45 ? 'warn' : undefined, sort: x.worst },
+              { v: x.n, tone: x.n >= REPEAT_AT ? 'bad' : undefined },
+              { v: hm(x.mins), sort: x.mins },
+              { v: `${x.worst}m`, tone: x.worst >= 45 ? 'warn' : undefined, sort: x.worst },
               {
                 v: (
                   <>
@@ -191,12 +169,14 @@ export function LateTab({
       <Held>
       <DataTable
         mobile="cards"
+        paged={false}
         noun="late punches"
         min={900}
         cols={[
           { l: 'Date', w: 110, f: 0 },
           { l: 'Who', w: 180, f: 0 },
-          { l: 'Due in (IST)', w: 120, f: 0 },
+          { l: 'Shift', w: 120, f: 0 },
+          { l: 'Due in (IST)', w: 110, f: 0 },
           { l: 'Punched (IST)', w: 110, f: 0 },
           { l: 'Late by', w: 90, f: 0 },
           { l: 'Reason given' },
@@ -215,23 +195,10 @@ export function LateTab({
               ),
               sort: whoName(x.who),
             },
-            {
-              v: (
-                <>
-                  {x.due}
-                  <span className="text-13"> · {x.shift}</span>
-                </>
-              ),
-              mono: true,
-              tone: 'gr',
-              sort: x.due,
-            },
-            {
-              v: x.at,
-              mono: true,
-              sort: x.at,
-            },
-            { v: `${x.mins}m`, mono: true, tone: x.mins >= 45 ? 'warn' : undefined, sort: x.mins },
+            { v: x.shift, tone: 'gr', small: true },
+            { v: x.due, sort: x.due },
+            { v: x.at, sort: x.at },
+            { v: `${x.mins}m`, tone: x.mins >= 45 ? 'warn' : undefined, sort: x.mins },
             {
               raw: (
                 <span className="text-13">
@@ -242,9 +209,11 @@ export function LateTab({
             },
             {
               raw: (
+                <span className="tf-reveal">
                 <Btn
-                  variant="outline"
+                  variant="ghost"
                   size="sm"
+                  aria-label={`${x.waived ? 'Undo the waiver for' : 'Waive'} ${whoName(x.who)}, ${fmtDate(x.d)}`}
                   onClick={() => {
                     const next = !x.waived
                     setTouched((t) => [...t, x.id])
@@ -259,6 +228,7 @@ export function LateTab({
                 >
                   {x.waived ? 'Undo' : 'Waive'}
                 </Btn>
+                </span>
               ),
             },
           ],

@@ -95,17 +95,8 @@ export function RosterTab({ list, today }: { list: Person[]; today: Date }) {
                   {days.map((d) => {
                     const day = rosterDay(p, d, clock.swaps)
                     return (
-                      <td key={iso(d)} className="text-center">
-                        {day.chip ? (
-                          <Chip kind={day.chip}>{day.label}</Chip>
-                        ) : day.label === 'Rest' ? (
-                          <span className="text-13">Rest</span>
-                        ) : (
-                          <span className="text-13">
-                            <span aria-hidden="true">·</span>
-                            <span className="sr-only">Working</span>
-                          </span>
-                        )}
+                      <td key={iso(d)} className={day.label === 'Rest' ? 'text-center bg-surface2' : 'text-center'}>
+                        {day.chip ? <Chip kind={day.chip}>{day.label}</Chip> : <span className="sr-only">{day.label === 'Rest' ? 'Rest day' : 'Working'}</span>}
                       </td>
                     )
                   })}
@@ -116,7 +107,7 @@ export function RosterTab({ list, today }: { list: Person[]; today: Date }) {
         </MatrixTable>
       </Card>
       <Note top={10}>
-        A dot is an ordinary working day on the person’s own shift. Only what differs is named. A rest day stays a rest day inside a leave request. Unavailable and Off shift are set on the person’s staff record, with no leave request behind them, and the assignment engine skips them until the record is cleared.
+        Blank is an ordinary day on the person’s own shift and shaded is their weekly rest day; only what differs is named.
       </Note>
     </>
   )
