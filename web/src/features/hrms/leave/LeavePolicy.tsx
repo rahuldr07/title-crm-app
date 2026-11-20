@@ -101,17 +101,17 @@ export function LeavePolicy() {
           min={680}
           cols={[
             { l: 'Kind', w: 160, f: 0, card: 'primary' },
-            { l: 'Days a year', w: 100, f: 0, num: true },
-            { l: 'Carried over', w: 140, f: 0, num: true, sort: false },
-            { l: 'Rule', w: 220 },
+            { l: 'Days a year', w: 96, f: 0, num: true },
+            { l: 'Carried over', w: 116, f: 0, num: true, sort: false },
+            { l: 'Rule', w: 240, f: 1 },
             { l: '', w: 64, f: 0, sort: false, pin: 'end' },
           ]}
           rows={types.map((t) => ({
             id: t.k,
             c: [
               { v: t.n, chip: t.c },
-              { v: yearly(t) || (t.k === 'co' ? 'Earned' : 'No limit'), mono: !!yearly(t), s: yearly(t) ? (t.k === 'pl' ? 'Set by Leave days per month' : `${r2(yearly(t) / 12)} a month`) : undefined, sort: yearly(t) },
-              { v: t.carry || 'None', mono: !!t.carry, s: t.enc ? 'Unused days paid out' : undefined, sort: t.carry },
+              { v: yearly(t) || (t.k === 'co' ? 'Earned' : 'No limit'), mono: !!yearly(t), s: yearly(t) ? (t.k === 'pl' ? 'from the policy' : `${r2(yearly(t) / 12)} a month`) : undefined, sort: yearly(t) },
+              { v: t.carry || 'None', mono: !!t.carry, s: t.enc ? 'rest paid out' : undefined, sort: t.carry },
               { v: t.d, small: true },
               {
                 raw: (
