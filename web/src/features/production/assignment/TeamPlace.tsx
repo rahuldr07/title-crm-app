@@ -1,5 +1,6 @@
 import { useRules } from '@/domain/assignment/RulesProvider'
-import { useServerCapacity, useServerExceptions, useServerNobody } from '@/domain/assignment/useAssignmentServer'
+import { useServerCapacity, useServerExceptions } from '@/domain/assignment/useAssignmentServer'
+import { useServerNobody } from '@/domain/assignment/useServerNobody'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { Empty } from '@/shared/ui/Banner'
 import { Card } from '@/shared/ui/Card'

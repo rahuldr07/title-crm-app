@@ -3,7 +3,7 @@ import type { Exception } from '@/domain/assignment/engine'
 import { orderPlan } from '@/domain/assignment/sla'
 import { openExceptions, orderAsEdited, orderById, type EditedOrder } from './orders'
 import { matchesPill, stageAt } from './ordersFilter'
-import { cannotWait } from './serverNobody'
+import { cannotWait } from './nobody.api'
 
 export interface Unplaced {
   id: string

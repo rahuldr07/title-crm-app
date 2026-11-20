@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useApprovalCount } from '@/domain/approvals/approvalCount'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { usePastDueCount } from '@/domain/orders/orderCounts'
@@ -9,31 +10,32 @@ import { useReportsBook } from '@/domain/reports/reportsBook'
 import { navCountsFrom } from '@/domain/reports/reports.map'
 import { useTeamOthers } from '@/domain/orders/useDesk'
 import { teamCounts } from '@/domain/orders/desk'
-import { useServerNobody } from '@/domain/assignment/useAssignmentServer'
+import { useServerExceptions } from '@/domain/assignment/useAssignmentServer'
 import { useOrders } from '@/domain/orders/orders'
 import { now, wallNow } from '@/shared/lib/clock'
 import type { NavCounts } from './badges'
 
 function useTeamBadge(): number {
-  const { me, can, authority } = useSession()
+  const { me, can, authority, account } = useSession()
   const server = authority === 'server'
   const on = can('assign')
   const orders = useOrders()
   const others = useTeamOthers()
-  const nobody = useServerNobody().data
+  const client = useQueryClient()
+  const tick = useServerExceptions().dataUpdatedAt
   const [n, setN] = useState(0)
   useEffect(() => {
-    if (!on || server) return
+    if (!on) return
     let live = true
-    void import('@/domain/orders/teamBadge').then((m) => {
-      if (live) setN(m.seedTeamBadge(me.id, now()))
+    void import('@/domain/orders/teamBadge').then(async (m) => {
+      const urgent = server ? await m.serverTeamUrgent(client, account).catch(() => 0) : m.seedTeamBadge(me.id, now())
+      if (live) setN(urgent)
     })
     return () => {
       live = false
     }
-  }, [on, server, orders, me.id])
-  if (!on) return 0
-  return server ? teamCounts(others, wallNow()).look + (nobody?.urgent ?? 0) : n
+  }, [on, server, orders, tick, client, account, me.id])
+  return on ? n + (server ? teamCounts(others, wallNow()).look : 0) : 0
 }
 
 export function useNavCounts(): NavCounts {

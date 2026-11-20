@@ -27,6 +27,11 @@ export const mins = (t: string) => {
 
 export const elapsed = (from: string, to: string) => (mins(to) - mins(from) + 1440) % 1440
 
+export const inWindow = (start: number, length: number, clock: number): boolean => {
+  const d = (((clock - start) % 1440) + 1440) % 1440
+  return d > 0 && d < length
+}
+
 export const hm = (v: number) => `${Math.floor(v / 60)}h ${pad(v % 60)}m`
 
 export const worked = (m: DayMark | null | undefined) =>

@@ -1,8 +1,7 @@
 import type { DayMark, Person } from '@/data/types'
 import { availOn, staffDay } from '@/domain/leave/leave'
 import { pad, toIst } from '@/shared/lib/format'
-import { ist, mins, shiftOf } from './workingDay'
-import { inShift, shiftRule } from './checkin'
+import { elapsed, inWindow, ist, mins, shiftOf } from './workingDay'
 
 export type Presence = 'in' | 'break' | 'done' | 'due' | 'missing' | 'leave' | 'off'
 
@@ -30,7 +29,7 @@ const clockOf = (at: Date): number => {
 
 const onShift = (p: Pick<Person, 'shift'>, at: Date): boolean => {
   const sh = shiftOf(p)
-  return inShift(shiftRule(sh.from, sh.to, 0), clockOf(at))
+  return inWindow(mins(sh.from), elapsed(sh.from, sh.to) || 1440, clockOf(at))
 }
 
 export function presenceOf(p: Member, at: Date, mark: DayMark | null | undefined): Presence {
