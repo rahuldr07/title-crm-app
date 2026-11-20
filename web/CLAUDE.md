@@ -1549,7 +1549,7 @@ the code.”), not a restatement of the label.
 
 **Shortcuts** are one table, `SHORTCUTS` in `src/shared/lib/shortcuts.ts`: on the
 production seat `j`/`k`/Enter move through the queue, `n` opens the next order
-in it (`nextInQueue()` in `src/domain/orders`, the same order My work lists),
+in it (`myQueue()` in `src/domain/orders/ordersFilter.ts` over the Mine now view, the same order My work lists),
 `f` finishes the stage the Finish button would and `r` goes to its rating; `?`
 lists them (`ShortcutHelp`) and Ctrl K or ⌘K searches. Single keys are a
 per-person setting, off in the help dialog's switch

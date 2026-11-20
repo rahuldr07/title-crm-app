@@ -36,6 +36,16 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 20 Nov (ui-redesign, staff and lead audits, order page, My work and Orders): "my orders" is one
+  rule, `isMineNow()` in `web/src/domain/orders/mine.ts` (the stage I hold now, or a Doc Req wait I
+  hold), behind Orders › Mine now, My work's queue (both paths; late first), the order page's next
+  order and the Counties column and peek; `tests/domain/myOrders.test.ts` holds them to one count on
+  the seed. The Doc Req holder gets a work card ("Documents in: send back to …") and may add notes.
+  The order page offers Move on only once a stage's work is done (Skip to … sits under Move to with a
+  confirm), assigns each stage from one place, dates the rail's stage times and marks passed ones
+  late, shows no actions while the server viewer block loads, names QC scores and holds Rate & pass
+  until one is picked. The backend's `mine_now` view has no Doc Req holder yet (it has no Doc Req
+  stage), so on the server the wait stays with the stage it came from.
 - 20 Nov (ui-redesign, lead audit `.superpowers/sdd/audit/lead.md`, outside the order page): one
   presence rule (`web/src/domain/attendance/presence.ts`: Available, Checked in now, On leave, Off
   shift) drives Overview, Team, Team time and People; Overview's stage bars use the board's columns
