@@ -58,7 +58,7 @@ export function TypeForm({ type, onDone, onCancel }: { type: WireLeaveType | nul
   const [v, setV] = useState<TypeInput>(type ? typeInput(type) : blankType())
   const [fault, setFault] = useState<string | null>(null)
   const set = <K extends keyof TypeInput>(k: K, x: TypeInput[K]) => setV((p) => ({ ...p, [k]: x }))
-  const driven = type?.code === 'paid' && type.accrual === 'monthly'
+  const driven = !!type?.earns_monthly_days
   const send = async () => {
     const problem = typeProblem(v, type !== null)
     if (problem) return setFault(problem)

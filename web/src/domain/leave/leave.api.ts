@@ -22,6 +22,7 @@ const Type = z.object({
   is_comp_off: z.boolean(),
   expires_after_days: z.nullable(z.number()),
   encashable: z.boolean(),
+  earns_monthly_days: z.boolean(),
   in_use: z.boolean(),
 })
 

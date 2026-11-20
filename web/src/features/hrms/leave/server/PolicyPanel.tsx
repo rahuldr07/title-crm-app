@@ -196,7 +196,7 @@ export function PolicyPanel() {
               <ListItem
                 key={t.id}
                 title={t.name}
-                detail={`${t.is_comp_off ? 'Earned by working a rest day' : `${daysText(t.days_per_year)} days a year, ${ACCRUAL[t.accrual].toLowerCase()}`}${t.code === 'paid' && t.accrual === 'monthly' ? ' (set by Leave days per month)' : ''} · ${t.paid ? 'paid' : 'unpaid'}${t.in_use ? ' · in use' : ''}`}
+                detail={`${t.is_comp_off ? 'Earned by working a rest day' : `${daysText(t.days_per_year)} days a year, ${ACCRUAL[t.accrual].toLowerCase()}`}${t.earns_monthly_days ? ' (set by Leave days per month)' : ''} · ${t.paid ? 'paid' : 'unpaid'}${t.in_use ? ' · in use' : ''}`}
                 right={
                   <span className="flex gap-2">
                     <Btn size="sm" variant="outline" {...blockedBy(refused)} onClick={() => open('Edit kind of leave', <TypeForm type={t} onDone={done} onCancel={closeModal} />)}>

@@ -4,6 +4,7 @@ import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
 import { Checkbox } from '@/shared/ui/Controls'
 import { Input } from '@/shared/ui/Input'
+import { earnsMonthly } from '@/domain/leave/balance'
 import { typeSchema } from './typeSchema'
 
 export function TypeForm({
@@ -36,8 +37,8 @@ export function TypeForm({
         <Field label="Name" wide name="n">
           <Input field id="lt-n" />
         </Field>
-        <Field label="Days a year" hint={initial.k === 'pl' ? 'Set by Leave days per month in the policy.' : 'Zero means it is earned rather than granted, like comp-off.'} name="annual">
-          <Input field mono id="lt-a" type="number" min={0} readOnly={initial.k === 'pl'} />
+        <Field label="Days a year" hint={earnsMonthly(initial) ? 'Set by Leave days per month in the policy.' : 'Zero means it is earned rather than granted, like comp-off.'} name="annual">
+          <Input field mono id="lt-a" type="number" min={0} readOnly={earnsMonthly(initial)} />
         </Field>
         <Field label="Carries over" name="carry">
           <Input field mono id="lt-c" type="number" min={0} />

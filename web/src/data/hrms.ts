@@ -746,6 +746,7 @@ export const LEAVETYPES: LeaveType[] = [
     k: "cl",
     n: "Casual leave",
     annual: 12,
+    monthly: true,
     carry: 0,
     enc: true,
     c: "b",

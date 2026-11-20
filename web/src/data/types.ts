@@ -428,6 +428,7 @@ export interface LeaveType {
   k: string
   n: string
   annual: number
+  monthly?: boolean
   carry: number
   enc: boolean
   c: ChipKind

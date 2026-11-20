@@ -19,7 +19,7 @@ import {
   useLeaveTypes,
 } from '@/domain/leave/leaveStore'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { annualOf } from '@/domain/leave/balance'
+import { annualOf, earnsMonthly } from '@/domain/leave/balance'
 import { CLASHRULES } from '@/domain/leave/leave'
 import type { LeavePolicy as Policy, LeaveType } from '@/data/types'
 import { r2 } from '@/shared/lib/format'
@@ -41,7 +41,7 @@ export function LeavePolicy() {
   const requests = useLeave()
   const setPolicy = policyDraft.set
   const yearly = (t: LeaveType) => annualOf(t, saved.daysPerMonth)
-  const follows = (t: LeaveType) => annualOf(t, saved.daysPerMonth + 1) !== yearly(t)
+  const follows = earnsMonthly
   const monthly = types.find(follows)?.n ?? 'leave'
 
   const editType = (existing?: LeaveType) =>

@@ -11,9 +11,9 @@ export interface Balance {
   annual: number
 }
 
-const MONTHLY = 'cl'
+export const earnsMonthly = (t: Pick<LeaveType, 'monthly'>): boolean => !!t.monthly
 
-export const annualOf = (t: Pick<LeaveType, 'k' | 'annual'>, rate: number): number => (t.k === MONTHLY ? rate * 12 : t.annual)
+export const annualOf = (t: Pick<LeaveType, 'monthly' | 'annual'>, rate: number): number => (earnsMonthly(t) ? rate * 12 : t.annual)
 
 export const daysPerMonthOf = (
   pid: string,
