@@ -20,7 +20,7 @@ from tests.auth.conftest import (
     guard,
     set_guard,
 )
-from tests.conftest import provision
+from tests.conftest import clear_limits, provision
 from titlecrm.core.context import RequestContext, Scope, UserActor
 from titlecrm.core.database import transaction
 from titlecrm.modules.auth import guards
@@ -341,7 +341,7 @@ async def test_choosing_a_company_gives_back_every_matched_attempt(
 
 
 async def test_a_client_over_its_failure_limit_gets_429_with_retry_after(
-    client: TestClient, company_engine: AsyncEngine, tenant: UUID
+    client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
     app = cast(FastAPI, client.app)
     email = f"flood-{tenant.hex}@acme.example"
@@ -352,7 +352,7 @@ async def test_a_client_over_its_failure_limit_gets_429_with_retry_after(
     refused = attempt(client, email)
     assert (refused.status_code, refused.json()["code"]) == (429, "auth.too_many_attempts")
     assert 0 < int(refused.headers["retry-after"]) <= 3600
-    app.state.client_failures = ClientFailures("3/hour")
+    clear_limits(owner)
     assert attempt(client, email, PASSWORD).status_code == 200
     secret = client.post("/api/auth/enrol/totp").json()["secret"]
     wrong = str((int(pyotp.TOTP(secret).now()) + 1) % 10**6).zfill(6)

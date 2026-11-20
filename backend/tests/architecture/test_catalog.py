@@ -17,6 +17,7 @@ PLATFORM = {
     "platform_events",
     "job_failures",
 }
+ANONYMOUS = {"rate_hits", "spent_proofs"}
 VIEWS = {
     "capability_sources": "read",
     "effective_capabilities": "read",
@@ -80,7 +81,7 @@ def test_every_table_is_scoped_to_a_company_or_declared_global() -> None:
     assert [
         name
         for name, table in TABLES.items()
-        if not tenant_column(table) and name not in GLOBAL | PLATFORM
+        if not tenant_column(table) and name not in GLOBAL | PLATFORM | ANONYMOUS
     ] == []
 
 

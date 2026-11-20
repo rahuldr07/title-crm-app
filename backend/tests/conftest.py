@@ -88,6 +88,12 @@ def owner(cluster: Cluster) -> Iterator[Engine]:
     migrated.dispose()
 
 
+def clear_limits(owner: Engine) -> None:
+    with owner.begin() as db:
+        db.execute(text("DELETE FROM rate_hits"))
+        db.execute(text("DELETE FROM spent_proofs"))
+
+
 @pytest.fixture(scope="session")
 def owner_url(cluster: Cluster, owner: Engine) -> str:
     return cluster.url(OWNER, "titlecrm")

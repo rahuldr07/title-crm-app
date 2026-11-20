@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from tink import aead, secret_key_access
 from tink import json_proto_keyset_format as keysets
 
-from tests.conftest import provision
+from tests.conftest import clear_limits, provision
 from titlecrm.core import crypto
 from titlecrm.core.config import settings
 from titlecrm.core.context import RequestContext, Resolved, Scope, SystemActor, UserActor
@@ -25,7 +25,7 @@ from titlecrm.core.database import transaction
 from titlecrm.core.jobs import Work
 from titlecrm.infrastructure import email, pwned
 from titlecrm.main import create_app
-from titlecrm.modules.auth import jobs, links
+from titlecrm.modules.auth import jobs
 from titlecrm.modules.auth.dependencies import COOKIE
 from titlecrm.modules.auth.flows import Browser, digest, issue_session
 from titlecrm.modules.auth.models import (
@@ -215,9 +215,9 @@ def breached(password: str) -> str:
 
 
 @pytest.fixture(autouse=True)
-def offline(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+def offline(monkeypatch: pytest.MonkeyPatch, owner: Engine) -> list[str]:
     email.OUTBOX.clear()
-    links.limiter.storage.reset()
+    clear_limits(owner)
     monkeypatch.setattr(
         email, "TRANSPORT", httpx2.MockTransport(lambda request: httpx2.Response(503))
     )

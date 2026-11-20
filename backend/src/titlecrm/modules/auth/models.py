@@ -15,7 +15,14 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import INET
 from sqlalchemy.orm import Mapped, mapped_column
 
-from titlecrm.core.orm import Choice, CompanyRecord, Record, company_table_args, one_of
+from titlecrm.core.orm import (
+    Choice,
+    CompanyRecord,
+    Record,
+    company_table_args,
+    one_of,
+    table_args,
+)
 from titlecrm.modules.auth.rules import ChallengeKind, LinkPurpose, RevokedBecause
 
 
@@ -248,6 +255,8 @@ class EmailKind(StrEnum):
     RECOVERY_REFUSED = "recovery_refused"
     SIGN_IN_CODE = "sign_in_code"
     NEW_DEVICE = "new_device"
+    BREACHED = "password_breached"
+    LOCKED_OUT = "password_disabled"
 
 
 class AuthEmail(CompanyRecord):
@@ -314,3 +323,22 @@ class SupportAccessGrant(CompanyRecord):
     expires_at: Mapped[datetime]
     revoked_at: Mapped[datetime | None]
     revoked_by: Mapped[UUID | None]
+
+
+class RateHit(Record):
+    __tablename__ = "rate_hits"
+    __table_args__ = table_args(
+        Index("ix_rate_hits_key_created_at", "key", "created_at"),
+        Index("ix_rate_hits_created_at", "created_at"),
+        audited=False,
+    )
+
+    key: Mapped[str]
+
+
+class SpentProof(Record):
+    __tablename__ = "spent_proofs"
+    __table_args__ = table_args(Index("ix_spent_proofs_expires_at", "expires_at"), audited=False)
+
+    nonce: Mapped[str] = mapped_column(unique=True)
+    expires_at: Mapped[datetime]

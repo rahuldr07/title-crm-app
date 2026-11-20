@@ -21,6 +21,7 @@ from titlecrm.modules.auth.sign_in import Caller
 COOKIE = "__Host-Http-tcrm_sid"
 CHALLENGE_COOKIE = "__Host-Http-tcrm_login"
 DEVICE_COOKIE = "__Host-Http-tcrm_device"
+CSRF_LABEL = b"titlecrm.csrf"
 SAFE = {"GET", "HEAD", "OPTIONS"}
 TOUCH = text("SELECT touch_session(:id)")
 Who = Annotated[Identity, Depends(identity)]
@@ -30,7 +31,8 @@ def csrf_token(session: UUID) -> str:
     secret = settings().session_secret
     if secret is None:
         raise RuntimeError("TITLECRM_SESSION_SECRET is not set")
-    return hmac.new(secret.get_secret_value().encode(), session.bytes, hashlib.sha256).hexdigest()
+    key = hmac.new(secret.get_secret_value().encode(), CSRF_LABEL, hashlib.sha256).digest()
+    return hmac.new(key, session.bytes, hashlib.sha256).hexdigest()
 
 
 def client_failures(request: Request) -> ClientFailures:

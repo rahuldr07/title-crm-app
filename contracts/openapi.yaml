@@ -48799,6 +48799,13 @@ components:
             type: string
           type: array
           title: Recovery Codes
+        next:
+          type: string
+          enum:
+          - signed_in
+          - enrol_second_factor
+          title: Next
+          default: signed_in
       type: object
       required:
       - recovery_codes

@@ -7,17 +7,15 @@ import secrets
 import struct
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from enum import StrEnum
 from typing import Any
 
-from limits import parse
-from limits.limits import RateLimitItem
-from limits.storage import MemoryStorage
-from limits.strategies import MovingWindowRateLimiter
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from titlecrm.core.config import settings
 from titlecrm.core.errors import Invalid
+from titlecrm.modules.auth.hits import count_hits, record_hits, spend_proof
 
 ALGORITHM = "PBKDF2/SHA-256"
 KEY_LENGTH = 32
@@ -26,7 +24,7 @@ LABEL = b"titlecrm.altcha.challenge"
 MOST_COUNTER = 0xFFFFFFFF
 MOST_PAYLOAD = 8192
 MOST_COST = 1_000_000
-MOST_REMEMBERED = 100_000
+HOUR = timedelta(hours=1)
 KNOWN = {"algorithm", "cost", "data", "expiresAt", "keyLength", "keyPrefix", "nonce", "salt"}
 REQUIRED = "Solve the proof-of-work check and send its answer, then try again."
 type Parameters = dict[str, Any]
@@ -36,6 +34,9 @@ class Purpose(StrEnum):
     SIGN_IN = "sign_in"
     RESET = "reset"
     RECOVERY = "recovery"
+
+
+ALWAYS = frozenset({Purpose.RESET, Purpose.RECOVERY})
 
 
 class Verdict(StrEnum):
@@ -211,54 +212,55 @@ def verify(
 
 
 class Gate:
-    def __init__(self) -> None:
-        self.window = MovingWindowRateLimiter(MemoryStorage())
-        self.spent: dict[str, int] = {}
-
     def enabled(self) -> bool:
         return settings().altcha_enabled
 
-    def _rate(self) -> RateLimitItem:
-        return parse(f"{max(settings().altcha_after_failures, 1)}/hour")
+    def _after(self) -> int:
+        return max(settings().altcha_after_failures, 1)
 
-    def required(self, purpose: Purpose, client: str) -> bool:
+    async def required(self, engine: AsyncEngine, purpose: Purpose, client: str) -> bool:
         if not self.enabled():
             return False
-        if settings().altcha_after_failures == 0:
+        if purpose in ALWAYS or settings().altcha_after_failures == 0:
             return True
-        return not self.window.test(self._rate(), f"{purpose.value}:{client}")
+        return await count_hits(engine, f"proof:{purpose.value}:{client}", HOUR) >= self._after()
 
-    def failed(self, purpose: Purpose, client: str) -> None:
+    async def failed(self, engine: AsyncEngine, purpose: Purpose, client: str) -> None:
         if self.enabled():
-            self.window.hit(self._rate(), f"{purpose.value}:{client}")
-
-    def _spend(self, nonce: str, expires_at: int, now: datetime) -> bool:
-        if len(self.spent) >= MOST_REMEMBERED:
-            moment = int(now.timestamp())
-            self.spent = {seen: until for seen, until in self.spent.items() if until > moment}
-        if nonce in self.spent:
-            return False
-        self.spent[nonce] = expires_at
-        return True
+            await record_hits(engine, f"proof:{purpose.value}:{client}")
 
     def issue(self, purpose: Purpose, client: str, now: datetime) -> Challenge:
         found = settings()
         tuning = Tuning(secret_key(), found.altcha_cost, found.altcha_ttl_seconds)
         return issue(purpose, client, now, tuning)
 
-    def check(self, purpose: Purpose, client: str, proof: str | None, now: datetime) -> Verdict:
-        if not self.required(purpose, client):
+    async def check(
+        self,
+        engine: AsyncEngine,
+        purpose: Purpose,
+        client: str,
+        proof: str | None,
+        now: datetime,
+    ) -> Verdict:
+        if not await self.required(engine, purpose, client):
             return Verdict.OK
         if proof is None:
             return Verdict.MISSING
         verdict, nonce = verify(proof, bound(purpose, client), now, secret_key())
         if verdict is not Verdict.OK or nonce is None:
             return verdict
-        until = int(now.timestamp()) + settings().altcha_ttl_seconds
-        return Verdict.OK if self._spend(nonce, until, now) else Verdict.REPLAYED
+        until = now + timedelta(seconds=settings().altcha_ttl_seconds)
+        return Verdict.OK if await spend_proof(engine, nonce, until) else Verdict.REPLAYED
 
-    def demand(self, purpose: Purpose, client: str, proof: str | None, now: datetime) -> None:
-        if self.check(purpose, client, proof, now) is not Verdict.OK:
+    async def demand(
+        self,
+        engine: AsyncEngine,
+        purpose: Purpose,
+        client: str,
+        proof: str | None,
+        now: datetime,
+    ) -> None:
+        if await self.check(engine, purpose, client, proof, now) is not Verdict.OK:
             raise Invalid(
                 "auth.proof_required", REQUIRED, fields={"proof": "A valid proof-of-work answer."}
             )

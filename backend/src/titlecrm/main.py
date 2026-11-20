@@ -10,7 +10,7 @@ from opentelemetry.instrumentation.sqlalchemy import SQLAlchemyInstrumentor
 from sqlalchemy.exc import SQLAlchemyError
 
 from titlecrm.core import crypto
-from titlecrm.core.config import settings, unsendable, unstorable
+from titlecrm.core.config import settings, unguarded, unsendable, unstorable
 from titlecrm.core.database import (
     SCHEMA_REVISION,
     create_engine,
@@ -90,11 +90,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             missing.append("TITLECRM_APP_BASE_URL")
         missing += unsendable(configured)
         missing += unstorable(configured)
+        missing += unguarded(configured)
         if missing:
             detail = (
                 "must be set outside development, secrets at least 32 characters long,"
                 " FORWARDED_ALLOW_IPS without * and TITLECRM_APP_BASE_URL on https:// without"
-                " a trailing /"
+                " a trailing /, and TITLECRM_ALTCHA_ENABLED true"
             )
             raise RuntimeError(f"{', '.join(missing)} {detail}")
     configure_logging(json=configured.deployed)

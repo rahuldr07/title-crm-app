@@ -1,10 +1,14 @@
 from uuid import UUID, uuid7
 
+from sqlalchemy import select
+
 from titlecrm.core.config import settings
 from titlecrm.core.context import RequestContext
 from titlecrm.core.crypto import seal
 from titlecrm.core.jobs import defer
-from titlecrm.modules.auth.models import AuthEmail, EmailKind
+from titlecrm.modules.auth.flows import recent
+from titlecrm.modules.auth.models import Account, AuthEmail, EmailKind
+from titlecrm.modules.auth.rules import may_send
 
 MARKER = "[[token]]"
 UNLESS_YOU = "If you did not ask for this, ignore this email.\n"
@@ -90,6 +94,23 @@ TEMPLATES: dict[EmailKind, tuple[str, str, str | None]] = {
         " {at}." + NOT_YOU,
         None,
     ),
+    EmailKind.BREACHED: (
+        "Change your Title CRM password",
+        "Hello {name},\n\nSomeone just tried to sign in to your Title CRM account with your"
+        " password, and that password appears in a public data breach. They were not let in."
+        " Choose a new password here, and do not reuse it anywhere else:\n{address}"
+        "/forgot-password\n\nIf this was you, you still need a new password: this one is no"
+        " longer safe.\n",
+        None,
+    ),
+    EmailKind.LOCKED_OUT: (
+        "Your Title CRM password was switched off",
+        "Hello {name},\n\nToo many wrong passwords were tried on your Title CRM account, so the"
+        " password was switched off to protect it. Choose a new password to sign in again, which"
+        " also clears the waiting time:\n{address}/forgot-password\n\nIf you were not trying to"
+        " sign in, tell your administrator.\n",
+        None,
+    ),
 }
 
 
@@ -103,7 +124,8 @@ async def queue(
 ) -> None:
     subject, body, path = TEMPLATES[kind]
     row = uuid7()
-    link = f"{settings().app_base_url}{path}#{MARKER}" if path else ""
+    address = settings().app_base_url
+    link = f"{address}{path}#{MARKER}" if path else ""
     sealed = None if token is None else await seal(ctx, token, "auth_emails", "sealed_token", row)
     ctx.db.add(
         AuthEmail(
@@ -113,12 +135,25 @@ async def queue(
             kind=kind,
             to_address=to,
             subject=subject,
-            body=body.format(link=link, **fill),
+            body=body.format(link=link, address=address, **fill),
             sealed_token=sealed,
         )
     )
     await ctx.db.flush()
     await defer(ctx, "auth.send_email", email_id=row)
+
+
+async def warn(ctx: RequestContext, account: UUID, kind: EmailKind) -> bool:
+    sent = await recent(
+        ctx, AuthEmail.created_at, AuthEmail.account_id == account, AuthEmail.kind == kind
+    )
+    if not may_send(sent, ctx.now):
+        return False
+    who = (
+        await ctx.db.execute(select(Account.email, Account.name).where(Account.id == account))
+    ).one()
+    await queue(ctx, account, kind, who.email, name=who.name)
+    return True
 
 
 def filled(body: str, token: str | None) -> str:

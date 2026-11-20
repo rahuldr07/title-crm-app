@@ -23,6 +23,7 @@ WATCHED = frozenset(
         "sessions.revoked_others",
         "sessions.revoked_by_admin",
         "impersonation.started",
+        "password.disabled",
     }
 )
 WATCH_JOB = "notifications.watch_security"

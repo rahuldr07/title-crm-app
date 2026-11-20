@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from tests.auth.authenticator import Authenticator
 from tests.auth.conftest import ORIGIN, RP_ID, master_keyset
+from tests.conftest import clear_limits
 from tests.core.test_dependencies import serve
 from titlecrm.core import crypto
 from titlecrm.core.config import settings
@@ -22,7 +23,8 @@ OWNER_EMAIL = "owner@platform.example"
 
 
 @pytest.fixture
-def console(app_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
+def console(app_url: str, owner: Engine, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
+    clear_limits(owner)
     monkeypatch.setenv("TITLECRM_ENVIRONMENT", "test")
     monkeypatch.setenv("TITLECRM_DATABASE_URL", app_url)
     monkeypatch.setenv("TITLECRM_PASSWORD_PEPPER", "test pepper")

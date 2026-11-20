@@ -1,6 +1,6 @@
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncEngine
@@ -45,6 +45,7 @@ class Rotated:
     until: datetime
     token: str
     remember: bool
+    life: timedelta
 
 
 async def target_of(engine: AsyncEngine, raw: str | None, who: Identity | None) -> Reauth:
@@ -70,9 +71,18 @@ async def refuse_password(engine: AsyncEngine, raw: str | None, who: Identity) -
 async def reauthenticate(
     engine: AsyncEngine, caller: Caller, raw: str | None, who: Identity | None, given: Given
 ) -> Rotated:
+    async with caller.limiter.attempt(engine, caller.client):
+        return await answered(engine, caller, raw, who, given)
+
+
+async def answered(
+    engine: AsyncEngine, caller: Caller, raw: str | None, who: Identity | None, given: Given
+) -> Rotated:
     client, method, answer = caller.client, given.method, given.answer
     target, step_up = await target_of(engine, raw, who), who is not None
     async with transaction(engine, company_of(target.tenant_id, target.account_id)) as ctx:
+        if isinstance(answer, str):
+            await guards.refuse_standing(ctx, target.account_id)
         tries = await claim_reauth(ctx, target)
         stored = await stored_password(ctx, target.account_id) if isinstance(answer, str) else None
     if tries is None:
@@ -98,7 +108,7 @@ async def reauthenticate(
             await record(ctx, missed, target.account_id, {"method": method, "client": client})
         until = ctx.now + STEP_UP
     if not matched:
-        caller.limiter.failed(client)
+        await caller.limiter.failed(engine, client)
         if tries >= FACTOR_FAILURES:
             raise Unauthorized("auth.signed_out", "Too many wrong answers; sign in again.")
         raise Invalid(
@@ -108,8 +118,7 @@ async def reauthenticate(
         )
     if rotated is None:
         raise Unauthorized("auth.signed_out", SIGNED_OUT)
-    token, remember = rotated
-    return Rotated(until, token, remember)
+    return Rotated(until, rotated.token, rotated.remember, rotated.life)
 
 
 async def session_options(

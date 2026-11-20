@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from titlecrm.core.config import Settings, unstorable
+from titlecrm.core.config import Settings, unguarded, unstorable
 
 URL = "postgresql://app:pw-secret@localhost:5432/titlecrm"
 
@@ -69,3 +69,8 @@ def test_a_malformed_intake_domain_stops_startup(
     monkeypatch.setenv("TITLECRM_INTAKE_DOMAIN", domain)
     with pytest.raises(ValidationError):
         Settings()
+
+
+def test_a_deployed_api_needs_altcha() -> None:
+    assert unguarded(Settings.model_construct(altcha_enabled=False)) == ["TITLECRM_ALTCHA_ENABLED"]
+    assert unguarded(Settings.model_construct(altcha_enabled=True)) == []

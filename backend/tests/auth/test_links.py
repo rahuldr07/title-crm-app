@@ -936,12 +936,12 @@ async def test_an_admins_recovery_request_sends_a_notice_not_a_link(
     before = events(owner, "recovery.refused")
     assert forgot(client, email, "/api/auth/recovery").json() == {"next": "check_email"}
     assert links_of(owner, who) == []
-    [notice] = mails(owner, who)
-    assert (notice.kind, notice.sealed_token) == (EmailKind.RECOVERY_REFUSED, None)
+    [notice] = mails(owner, who, EmailKind.RECOVERY_REFUSED)
+    assert notice.sealed_token is None
     assert "another administrator" in notice.body
     assert events(owner, "recovery.refused") == before + 1
     assert problem(forgot(client, email, "/api/auth/recovery")) == (202, "")
-    assert len(mails(owner, who)) == 1
+    assert len(mails(owner, who, EmailKind.RECOVERY_REFUSED)) == 1
 
 
 async def test_a_recovery_link_issued_before_promotion_is_refused_at_completion(

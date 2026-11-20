@@ -26,13 +26,13 @@ from tests.auth.conftest import (
     use,
 )
 from tests.auth.test_second_factor import enrol_authenticator
+from tests.conftest import clear_limits
 from tests.flows.hr import ok, problem
 from tests.permissions.conftest import join_role
 from titlecrm.core import crypto
 from titlecrm.core.config import settings
 from titlecrm.infrastructure import email, pwned
 from titlecrm.main import create_app
-from titlecrm.modules.auth import links
 from titlecrm.modules.auth.rules import PASSKEY_METHOD
 from titlecrm.modules.permissions.models import BuiltinRole
 
@@ -43,7 +43,9 @@ IST = ZoneInfo("Asia/Kolkata")
 
 
 @pytest.fixture(name="browser")
-def browser_fixture(app_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
+def browser_fixture(
+    app_url: str, owner: Engine, monkeypatch: pytest.MonkeyPatch
+) -> Iterator[TestClient]:
     for key, value in {
         "TITLECRM_ENVIRONMENT": "test",
         "TITLECRM_DATABASE_URL": app_url,
@@ -58,7 +60,7 @@ def browser_fixture(app_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[T
     settings.cache_clear()
     crypto.master.cache_clear()
     email.OUTBOX.clear()
-    links.limiter.storage.reset()
+    clear_limits(owner)
     monkeypatch.setattr(email, "TRANSPORT", httpx2.MockTransport(lambda _: httpx2.Response(503)))
     monkeypatch.setattr(
         pwned, "TRANSPORT", httpx2.MockTransport(lambda _: httpx2.Response(200, text=PADDING))

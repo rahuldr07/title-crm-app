@@ -1311,7 +1311,10 @@ section is the specification; this file adds only where it sits:
   a miss counts like any second-factor miss (5 end the challenge, and each also adds one to the
   account's `sign_in_guards` count, so the account wait applies across challenges). An account
   opens at most 10 email-code challenges an hour (429 `auth.too_many_codes` with `Retry-After`,
-  checked after the password matched). **Challenge kind:** every `login_challenges` row carries
+  checked after the password matched). **Strict policy:** an unknown browser on an account with no factor gets the email code first;
+  answering it turns the same challenge into `enrol` (`next: enrol_second_factor` in the
+  `SignedInOut` answer), so `/enrol/*` answers 409 `auth.wrong_step` until the code is used.
+  **Challenge kind:** every `login_challenges` row carries
   the stage it was opened for, `email_code` (a new browser, only the email code finishes it),
   `second_factor` (the account has a factor or the policy requires one: authenticator, passkey or
   recovery code) or `enrol` (no factor yet: `/enrol/*`). Each challenge endpoint and `finish()`
@@ -1321,8 +1324,9 @@ section is the specification; this file adds only where it sits:
   by `finish()`, once the code or factor is proven. Success issues a `password`
   session, remembers the browser and mails a `new_device` notice. It is not a second factor for
   passkey-only capabilities. **Remember me:** the sign-in body's `remember` is kept on the
-  challenge and the session; a remembered session cookie gets `Max-Age` of the 12-hour limit (and
-  keeps it when step-up or unlock rotates the token), otherwise it ends with the browser. **Logs:**
+  challenge and the session; a remembered session cookie gets a `Max-Age` of the session's remaining life, 24 hours at
+  sign-in (and recomputed from `expires_at` when step-up, unlock or a password change rotates the
+  token, so the cookie never outlives the row), otherwise it ends with the browser. **Logs:**
   every security event carries the client address, a device label from the user agent
   (`core/devices.py`), the session and the request id, read from the request through
   `core.middleware.ORIGIN`; sessions store the same address, device and remember flag, and a
@@ -1362,7 +1366,7 @@ section is the specification; this file adds only where it sits:
   sessions needs no capability);
 - `auth.dependencies.identify` is what `core.dependencies.identity` calls (through
   `app.state.identify`): it reads `__Host-Http-tcrm_sid`, looks the token's SHA-256 up in its own
-  short anonymous transaction, answers 401 `auth.session_expired` for a session older than 12
+  short anonymous transaction, answers 401 `auth.session_expired` for a session older than 24
   hours and `auth.session_idle` for one idle for 30 minutes (the front end offers unlock for that
   one), passes the session's `step_up_at` on to the context, and whether it signed in with a
   passkey (`session_by_token()` returns the session's `method`, which only `issue_session()`
@@ -1376,7 +1380,7 @@ section is the specification; this file adds only where it sits:
   that lost that race to a rehash, a reset or a change answers 401 and is not counted), and every
   sign-in costs three hashes whether
   the email matches none, one or several accounts (at most three companies are tried), so timing
-  reveals nothing. `weakness()` refuses fewer than 15 or more
+  reveals nothing. `weakness()` refuses fewer than 12 or more
   than 128 characters, the company's, the person's or the product's name, and a zxcvbn score below
   3 (scored on the first 72 characters, under a lock), and `passwords.screened()` then asks Have
   I Been Pwned (below);
@@ -1517,8 +1521,8 @@ section is the specification; this file adds only where it sits:
   password, makes the account `active` and does not sign in;
 - forgot-password (`POST /api/auth/password-reset`) and recovery (`POST /api/auth/recovery`)
   answer 202 before any lookup and do the work in `BackgroundTasks`, so status, body and time are
-  the same for every email; there each client may ask 10 times an hour (`links.limiter`, in memory
-  per process, and ALTCHA below), and each company the email belongs to gets its own
+  the same for every email; there each client may ask 10 times an hour (`rate_hits` in PostgreSQL, and
+  ALTCHA below), and each company the email belongs to gets its own
   link. A reset link lasts 30 minutes and needs an authenticator code, a passkey (its challenge
   kept on the link, never in a login challenge) or a recovery code, except for an account that has
   never enrolled a factor and never held a session, which the link alone may reset. The reset
@@ -1561,7 +1565,9 @@ section is the specification; this file adds only where it sits:
   makes, from `auth.passwords` only, with no transaction open and a 3-second timeout). A breached
   password is refused (422 `auth.breached_password`); if the service fails, the password is
   accepted and `accounts.password_checked_at` stays NULL. Password sign-in re-checks such a password only after
-  it matched, and refuses a breached one (403 `auth.password_breached`) until a reset. It then
+  it matched, (every 90 days, `BREACH_RECHECK`) and answers a breached one exactly as a wrong password (401
+  `auth.sign_in_failed`, counted as a failure), records `sign_in.password_breached` and emails the
+  account to change it (`password_breached`, limited by `may_send`), until a reset. It then
   re-reads the account `FOR UPDATE` with the hash it verified: if a reset or change won the race,
   the answer is 401 and the attempt is given back;
 - the lock rule: the account row lock comes first. Every transaction that writes or row-locks more
@@ -1664,17 +1670,23 @@ section is the specification; this file adds only where it sits:
   keyed from `TITLECRM_SESSION_SECRET`), a solution of `counter` and `derivedKey`, the payload as
   base64 JSON, and the server re-derives the key once to verify. Beyond the library, a challenge is
   bound to a purpose (`sign_in`, `reset`, `recovery`) and the client address in its signed `data`,
-  expires after `TITLECRM_ALTCHA_TTL_SECONDS` (300), and each nonce is accepted once per process.
+  expires after `TITLECRM_ALTCHA_TTL_SECONDS` (300), and each nonce is accepted once, across every instance (`spent_proofs`).
   Unknown parameters, a different algorithm or a cost above 1,000,000 are refused before any
-  hashing. Off by default (`TITLECRM_ALTCHA_ENABLED`); when on, `GET /api/auth/proof-challenge`
+  hashing. Off by default in development and test, and required to start in staging and production
+  (`TITLECRM_ALTCHA_ENABLED`); when on, `GET /api/auth/proof-challenge`
   answers `{required, challenge}` and sign-in, forgot password and recovery take an optional
-  `proof` and answer 422 `auth.proof_required` when the client has used up
-  `TITLECRM_ALTCHA_AFTER_FAILURES` (3, per hour; 0 means always) failed sign-ins or reset requests
-  without one. The cost is `TITLECRM_ALTCHA_COST` (5000 iterations, a counter chosen between cost
-  and twice the cost). The failure windows and spent nonces live in memory per process, like the
-  other client limits, so the API must run as a single worker process (one uvicorn worker, one
-  replica) for a proof to be spent once and the threshold to mean what it says; scaling out first
-  needs a shared nonce table;
+  `proof` and answer 422 `auth.proof_required` for sign-in when the client has used up
+  `TITLECRM_ALTCHA_AFTER_FAILURES` (3, per hour; 0 means always) failed sign-ins without one, and
+  for forgot password and recovery on every request. The cost is `TITLECRM_ALTCHA_COST` (5000 iterations, a counter chosen between cost
+  and twice the cost). The failure windows and spent nonces live in two anonymous-scope tables, `rate_hits(key,
+  created_at)` and `spent_proofs(nonce, expires_at)` (migration 0075, policy `anonymous_only`, no
+  tenant), shared by every instance and purged every ten minutes by `auth.purge_limits`. The
+  per-client sign-in failure limit (100 an hour, with in-flight attempts reserved so a burst cannot
+  slip past it), the per-client-per-account limit (10 an hour, past which the attempt is answered
+  as throttled and adds nothing to the account's own counter, so one network cannot drive a person's
+  password to the 50-failure disable), the 10 an hour link requests and the proof-of-work failure
+  window all count there. `FloodLimitMiddleware` (600 requests a minute a client) stays in memory
+  per process, as a coarse guard behind the load balancer's own rate limit;
 - **Anomaly alerts.** `auth/anomalies.py` runs bounded queries over `security_events` (the
   `(tenant_id, created_at)` and `(tenant_id, account_id, created_at)` indexes) and `auth/rules.py`
   decides: five failed sign-ins for one person from three networks in an hour, ten refused actions

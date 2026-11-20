@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid7
 
-from sqlalchemy import ColumnElement, Row, delete, func, select, text, update
+from sqlalchemy import ColumnElement, Row, delete, select, text, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 from sqlalchemy.orm import InstrumentedAttribute
 
@@ -407,30 +407,51 @@ async def stored_password(ctx: RequestContext, account: UUID) -> str | None:
     return await ctx.db.scalar(select(Account.password_hash).where(Account.id == account))
 
 
-async def rotate_session(
-    ctx: RequestContext, target: Reauth, *, step_up: bool
-) -> tuple[str, bool] | None:
+@dataclass(frozen=True, slots=True)
+class Rotation:
+    token: str
+    remember: bool
+    life: timedelta
+
+
+async def rotate_session(ctx: RequestContext, target: Reauth, *, step_up: bool) -> Rotation | None:
     raw, hashed = new_token()
     values: dict[str, Any] = {
         "token_hash": hashed,
         "last_seen_at": ctx.now,
         "passkey_challenge": None,
-        "reauth_failures": (0 if step_up else func.greatest(AccountSession.reauth_failures - 1, 0)),
+        "reauth_failures": 0,
     }
     if step_up:
         values["step_up_at"] = ctx.now
-    done = await ctx.db.scalar(
-        update(AccountSession)
-        .where(
-            AccountSession.id == target.session_id,
-            AccountSession.token_hash == target.token_hash,
-            AccountSession.revoked_at.is_(None),
-            AccountSession.expires_at > ctx.now,
+    done = (
+        await ctx.db.execute(
+            update(AccountSession)
+            .where(
+                AccountSession.id == target.session_id,
+                AccountSession.token_hash == target.token_hash,
+                AccountSession.revoked_at.is_(None),
+                AccountSession.expires_at > ctx.now,
+            )
+            .values(**values)
+            .returning(AccountSession.remember, AccountSession.expires_at)
         )
-        .values(**values)
-        .returning(AccountSession.remember)
-    )
-    return None if done is None else (raw, bool(done))
+    ).one_or_none()
+    if done is None:
+        return None
+    return Rotation(raw, bool(done.remember), done.expires_at - ctx.now)
+
+
+async def revoke_replaced(engine: AsyncEngine, raw: str | None, new: str | None) -> None:
+    if not raw or raw == new:
+        return
+    anonymous = RequestContext(scope=Scope.ANONYMOUS, actor=SystemActor("auth.replace"))
+    async with transaction(engine, anonymous) as ctx:
+        found = (await ctx.db.execute(LOOKUP, {"hash": digest(raw)})).one_or_none()
+    if found is None or found.impersonation is not None:
+        return
+    async with transaction(engine, company_of(found.tenant_id, found.account_id)) as ctx:
+        await revoke_session(ctx, found.session_id, found.account_id, RevokedBecause.REPLACED)
 
 
 async def sign_out_session(engine: AsyncEngine, raw: str | None) -> None:

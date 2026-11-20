@@ -122,6 +122,7 @@ async def test_a_second_factor_sign_in_cannot_be_downgraded_to_an_email_code(
 ) -> None:
     email, who, *_ = await enrolled(client, company_engine, tenant, "downgrade")
     await require_second_factor(company_engine, tenant, required=True, email_codes=True)
+    await deliver(company_engine, owner, who)
     client.cookies.clear()
     assert sign_in(client, email)["next"] == "second_factor"
     assert problem(client.post("/api/auth/sign-in/email-code/resend")) == WRONG_STEP

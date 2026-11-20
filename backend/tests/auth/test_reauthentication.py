@@ -30,7 +30,7 @@ from titlecrm.core.dependencies import Command
 from titlecrm.modules.auth import challenges
 from titlecrm.modules.auth import reauth as sign_in_router
 from titlecrm.modules.auth.dependencies import COOKIE
-from titlecrm.modules.auth.flows import Reauth, company_of, digest, rotate_session
+from titlecrm.modules.auth.flows import Reauth, Rotation, company_of, digest, rotate_session
 from titlecrm.modules.auth.guards import ClientFailures
 from titlecrm.modules.auth.models import Account, AccountSession, SignInGuard
 
@@ -195,7 +195,7 @@ async def test_the_fifth_wrong_step_up_answer_revokes_the_session(
     assert client.get("/api/auth/me").json()["code"] == "auth.signed_out"
 
 
-async def test_a_password_unlock_does_not_give_back_wrong_step_up_answers(
+async def test_a_password_unlock_clears_the_wrong_step_up_answers_of_that_session(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
     _, _, totp, _ = await enrolled(client, company_engine, tenant, "giveback")
@@ -204,8 +204,7 @@ async def test_a_password_unlock_does_not_give_back_wrong_step_up_answers(
         assert step_up(client, wrong).status_code == 422
     away(owner, client)
     assert unlock(client).status_code == 200
-    last = step_up(client, wrong)
-    assert (last.status_code, last.json()["code"]) == (401, "auth.signed_out")
+    assert step_up(client, wrong).status_code == 422
 
 
 @pytest.mark.concurrency
@@ -319,7 +318,7 @@ async def test_two_step_ups_at_once_leave_exactly_one_live_token(
     raw = await signed_in(company_engine, tenant, who)
     target = Reauth(session_of(owner, raw), tenant, who, digest(raw))
 
-    async def rotate() -> tuple[str, bool] | None:
+    async def rotate() -> Rotation | None:
         async with transaction(company_engine, company_of(tenant, who)) as other:
             return await rotate_session(other, target, step_up=True)
 
@@ -330,7 +329,7 @@ async def test_two_step_ups_at_once_leave_exactly_one_live_token(
         assert not racing.done()
     assert await racing is None
     assert first is not None
-    use(client, first[0])
+    use(client, first.token)
     assert client.get("/api/auth/me").status_code == 200
     use(client, raw)
     assert client.get("/api/auth/me").json()["code"] == "auth.signed_out"
@@ -431,17 +430,15 @@ async def test_unlock_is_refused_cross_site(
     assert (response.status_code, response.json()["code"]) == (403, "auth.cross_site")
 
 
-async def test_step_up_and_unlock_count_toward_the_client_limit_but_are_not_refused_by_it(
+async def test_step_up_and_unlock_count_toward_the_client_limit_and_are_refused_by_it(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID
 ) -> None:
     email, _, totp, at = await enrolled(client, company_engine, tenant, "limit")
     cast(FastAPI, client.app).state.client_failures = ClientFailures("2/hour")
     assert step_up(client, not_the_code(totp)).status_code == 422
     assert unlock(client, WRONG).status_code == 422
-    assert step_up(client, totp.at(at + LATER)).status_code == 200
-    assert unlock(client).status_code == 200
-    refused = attempt(client, email, PASSWORD)
-    assert (refused.status_code, refused.json()["code"]) == (429, "auth.too_many_attempts")
+    for refused in (step_up(client, totp.at(at + LATER)), unlock(client), attempt(client, email)):
+        assert (refused.status_code, refused.json()["code"]) == (429, "auth.too_many_attempts")
 
 
 async def test_argon2_runs_with_no_transaction_open_during_unlock(

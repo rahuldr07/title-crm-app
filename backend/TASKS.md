@@ -171,9 +171,9 @@ numbers. Every rule maps to GLBA (16 CFR 314.4), SOC 2 CC6/CC7, India's DPDP Rul
   - Admin reset of someone's 2FA: identity check, an emailed link plus a code the admin reads out, plus
     the user's password. Resetting another admin's 2FA needs a second admin to approve.
 - **Sessions:** server-side in PostgreSQL. A random 256-bit token; only its SHA-256 hash is stored.
-  Cookie `__Host-Http-tcrm_sid`: Secure, HttpOnly, `SameSite=Strict`, non-persistent. A session is issued
+  Cookie `__Host-Http-tcrm_sid`: Secure, HttpOnly, `SameSite=Strict`, non-persistent (it ends with the browser) unless "Stay signed in on this computer (up to 24 hours)" is on, when its `Max-Age` is the session's remaining life. A session is issued
   only after 2FA succeeds; a short-lived hashed login-challenge cookie holds the in-between state.
-  Timeouts: 30 minutes idle (owner, 7 Oct 2026; a tenant may set 15 to 60), 12 hours absolute; unlock after idle with the
+  Timeouts: 30 minutes idle (owner, 7 Oct 2026; a tenant may set 15 to 60), 24 hours absolute (owner, 20 Nov 2026); unlock after idle with the
   password or a passkey. Step-up re-authentication, valid 5 minutes, for approving payroll, revealing PAN,
   Aadhaar or bank details, and changing permissions. At most 5 concurrent sessions per user; background
   polling does not extend the idle timer; rotate the token at sign-in and on privilege change;
@@ -200,7 +200,8 @@ numbers. Every rule maps to GLBA (16 CFR 314.4), SOC 2 CC6/CC7, India's DPDP Rul
   failures. Device cookies keep a user's known browsers working during an attack on their account.
   Per-IP rules count failures, group IPv6 by /64, and stay generous because an office or a mobile carrier
   can share one IP. ALTCHA (widget 3.2.3, Python library 2.1.0, self-hosted, MIT): always on for forgot
-  password, risk-based on login; runner-up Cloudflare Turnstile. Set Uvicorn's `forwarded_allow_ips` to
+  password and recovery, risk-based on login, and the API refuses to start in staging or production
+  without it; the per-IP counters and spent proofs are shared in PostgreSQL; runner-up Cloudflare Turnstile. Set Uvicorn's `forwarded_allow_ips` to
   the load balancer's range.
 - **Security log:** an append-only PostgreSQL table (the app role may INSERT and SELECT, never UPDATE or DELETE), kept 13 months, with a
   daily export to write-once storage at the host; a Procrastinate job checks for anomalies every minute
@@ -885,7 +886,7 @@ with the frontend owner:
 
 Done (migration 0041): impersonated requests always log and ignore `x-poll`, the action row shares the command transaction; `privacy.requests.manage` and `reports.export` are blocked in support sessions, as are leaving, notice and reactivation; subject account and staff member must match; `impersonation.started` is watched and queues the tenant check; `session_by_token` needs a live grant and `start_impersonation` locks the grants; platform sign-in has decoy credentials, rate limits and `platform.sign_in_failed` events; sealed values withheld in support sessions; month keys bounded to 1900 to 2200; job errors keep the exception type only; partial unique index for open data requests mapped to `privacy.already_open`; export sections report `truncated`; the platform company cannot be suspended; export downloads log `reports.downloaded`.
 
-Deferred: DB-backed ALTCHA nonce table (single worker requirement documented in ARCHITECTURE.md); the migration file and revision order note; web copy for the support-access expiry.
+Deferred: the migration file and revision order note; web copy for the support-access expiry.
 
 ## Review fixes · HR, notifications, dashboard and seed · **In review**
 

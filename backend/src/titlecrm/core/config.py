@@ -71,6 +71,10 @@ def unsendable(found: Settings) -> list[str]:
     ]
 
 
+def unguarded(found: Settings) -> list[str]:
+    return [] if found.altcha_enabled else ["TITLECRM_ALTCHA_ENABLED"]
+
+
 def unstorable(found: Settings) -> list[str]:
     local = found.storage_driver == "local" and not found.storage_allow_local
     return ["TITLECRM_STORAGE_ALLOW_LOCAL"] if local else []

@@ -183,6 +183,14 @@ def account_table(
 CURRENT_SCOPE = "(SELECT current_setting('app.scope', true))"
 
 
+def enable_anonymous_rls(table: str) -> None:
+    op.execute(f"ALTER TABLE {table} ENABLE ROW LEVEL SECURITY")
+    op.execute(
+        f"CREATE POLICY anonymous_only ON {table}"
+        f" USING ({CURRENT_SCOPE} = 'anonymous') WITH CHECK ({CURRENT_SCOPE} = 'anonymous')"
+    )
+
+
 def enable_platform_rls(table: str) -> None:
     op.execute(f"ALTER TABLE {table} ENABLE ROW LEVEL SECURITY")
     op.execute(

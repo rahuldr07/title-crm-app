@@ -1,4 +1,4 @@
-from typing import Annotated, Any, Self
+from typing import Annotated, Any, Literal, Self
 from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, Field, StrictBool, model_validator
@@ -91,6 +91,7 @@ class PasskeyOptionsOut(BaseModel):
 
 class SignedInOut(BaseModel):
     recovery_codes: list[str]
+    next: Literal["signed_in", "enrol_second_factor"] = "signed_in"
 
 
 class SessionOut(BaseModel):

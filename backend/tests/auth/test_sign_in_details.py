@@ -164,7 +164,7 @@ async def test_a_code_is_resent_at_most_once_a_minute(
     assert client.post("/api/auth/sign-in/email-code", json={"code": second}).status_code == 200
 
 
-async def test_remember_me_keeps_the_cookie_across_browser_restarts_for_twelve_hours(
+async def test_remember_me_keeps_the_cookie_across_browser_restarts_for_twenty_four_hours(
     client: TestClient, company_engine: AsyncEngine, relaxed: UUID
 ) -> None:
     email = email_in(relaxed, "keep")
@@ -176,7 +176,7 @@ async def test_remember_me_keeps_the_cookie_across_browser_restarts_for_twelve_h
     session = next(
         value for name, value in response.headers.multi_items() if value.startswith(COOKIE)
     )
-    assert "Max-Age=43200" in session
+    assert "Max-Age=86400" in session
     assert client.get("/api/auth/me").json()["remember"] is True
 
 

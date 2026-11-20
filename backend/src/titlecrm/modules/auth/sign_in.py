@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from titlecrm.core.context import RequestContext, Scope, SystemActor
 from titlecrm.core.database import transaction
 from titlecrm.core.devices import device_label
-from titlecrm.core.errors import Conflict, Forbidden, TooMany, Unauthorized
+from titlecrm.core.errors import Conflict, TooMany, Unauthorized
 from titlecrm.core.security import record
 from titlecrm.modules.auth import challenges, emails, guards, passwords
 from titlecrm.modules.auth.challenges import EXPIRED, Check, Pending, methods_of
@@ -32,14 +32,17 @@ from titlecrm.modules.auth.models import Account, EmailKind, LoginChallenge
 from titlecrm.modules.auth.passwords import verify_password
 from titlecrm.modules.auth.proofs import Gate, Purpose
 from titlecrm.modules.auth.rules import (
+    CHALLENGE_LIFETIME,
     EMAIL_CODE_METHOD,
     ONE_FACTOR_METHOD,
     RESEND_GAP,
     ChallengeKind,
     ChallengeState,
+    breach_check_due,
     challenge_kind,
     email_code_needed,
     email_code_retry,
+    enrolment_follows_code,
     normal_email,
     usable,
 )
@@ -54,7 +57,6 @@ FAILED = (
     " check them, wait a minute, or reset your password."
 )
 MISSED = "That did not match; try again, or use another method."
-BREACHED = "This password appeared in a data breach; reset it to sign in."
 
 
 @dataclass(frozen=True, slots=True)
@@ -103,17 +105,12 @@ async def refuse_code_flood(ctx: RequestContext, account: UUID) -> None:
 async def after_password(
     engine: AsyncEngine,
     matched: tuple[Row[Any], str | None],
-    password: str,
+    clean: bool,
     browser: Browser,
     claim: guards.Claim,
 ) -> Opened:
     account, fresh = matched
     company = company_of(account.tenant_id, account.account_id)
-    found = None if account.password_checked else await passwords.breached(password)
-    if found:
-        async with transaction(engine, company) as ctx:
-            await record(ctx, "sign_in.password_breached", account.account_id)
-        raise Forbidden("auth.password_breached", BREACHED)
     async with transaction(engine, company) as ctx:
         current = await ctx.db.scalar(
             select(Account.id)
@@ -122,7 +119,7 @@ async def after_password(
         )
         if current is not None:
             changes: dict[str, Any] = {} if fresh is None else {"password_hash": fresh}
-            if found is False:
+            if clean:
                 changes["password_checked_at"] = ctx.now
             if changes:
                 await ctx.db.execute(
@@ -132,7 +129,7 @@ async def after_password(
             methods = await methods_of(ctx, account.account_id)
             required, codes_on = await sign_in_policy(ctx)
             known = await guards.is_known_device(ctx, account.account_id, browser.known)
-            needs_code = email_code_needed(known, bool(methods), required, codes_on)
+            needs_code = email_code_needed(known, bool(methods), codes_on)
             if not methods and not required and not needs_code:
                 device_digest = digest(browser.raw_device)
                 await guards.clear(ctx, account.account_id, device_digest)
@@ -155,6 +152,12 @@ async def after_password(
     raise Unauthorized("auth.sign_in_failed", FAILED)
 
 
+async def breach_notice(engine: AsyncEngine, row: Row[Any]) -> None:
+    async with transaction(engine, company_of(row.tenant_id, row.account_id)) as ctx:
+        await record(ctx, "sign_in.password_breached", row.account_id)
+        await emails.warn(ctx, row.account_id, EmailKind.BREACHED)
+
+
 async def with_password(
     engine: AsyncEngine,
     body: PasswordSignInCreate,
@@ -162,8 +165,8 @@ async def with_password(
     browser: Browser,
 ) -> Opened:
     client, limiter, gate = caller.client, caller.limiter, caller.gate
-    with limiter.attempt(client):
-        gate.demand(Purpose.SIGN_IN, client, body.proof, datetime.now(UTC))
+    async with limiter.attempt(engine, client):
+        await gate.demand(engine, Purpose.SIGN_IN, client, body.proof, datetime.now(UTC))
         email = normal_email(body.email)
         anonymous = RequestContext(scope=Scope.ANONYMOUS, actor=SystemActor("auth.sign_in"))
         async with transaction(engine, anonymous) as ctx:
@@ -172,7 +175,8 @@ async def with_password(
             candidates = [row for row in candidates if row.company == body.company]
         checked = candidates[:VERIFIES]
         device = browser.known
-        claims = await guards.claim_each(engine, checked, device)
+        crowded = await limiter.crowded(engine, client, [row.account_id for row in checked])
+        claims = await guards.claim_each(engine, checked, device, crowded)
         if not checked:
             async with transaction(engine, anonymous) as ctx:
                 await ctx.db.execute(PARITY)
@@ -184,8 +188,8 @@ async def with_password(
             if ok and row is not None:
                 matched.append((row, fresh))
         if not matched:
-            limiter.failed(client)
-            gate.failed(Purpose.SIGN_IN, client)
+            await limiter.failed(engine, client, [row.account_id for row in checked])
+            await gate.failed(engine, Purpose.SIGN_IN, client)
             where = {"client": client}
             for row in checked:
                 claim = claims[row.account_id]
@@ -205,8 +209,17 @@ async def with_password(
                 "This email signs in to more than one company; choose one.",
                 fields={"company": ", ".join(row.company for row, _ in matched)},
             )
-        claim = claims[matched[0][0].account_id]
-        return await after_password(engine, matched[0], body.password, browser, claim)
+        row = matched[0][0]
+        due = breach_check_due(row.password_checked_at, datetime.now(UTC))
+        listed = await passwords.breached(body.password) if due else None
+        if listed:
+            await breach_notice(engine, row)
+            await limiter.failed(engine, client, [row.account_id])
+            await gate.failed(engine, Purpose.SIGN_IN, client)
+            raise Unauthorized("auth.sign_in_failed", FAILED)
+        return await after_password(
+            engine, matched[0], listed is False, browser, claims[row.account_id]
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -218,9 +231,10 @@ class Answer:
 
 @dataclass(frozen=True, slots=True)
 class Finished:
-    token: str
+    token: str | None
     remember: bool
     codes: list[str]
+    enrol: bool = False
 
 
 @asynccontextmanager
@@ -263,29 +277,49 @@ async def resend_code(engine: AsyncEngine, raw: str | None) -> None:
         )
 
 
+async def enrol_after_code(ctx: RequestContext, pending: Pending) -> bool:
+    required, _ = await sign_in_policy(ctx)
+    if not enrolment_follows_code(bool(await methods_of(ctx, pending.account_id)), required):
+        return False
+    await ctx.db.execute(
+        update(LoginChallenge)
+        .where(LoginChallenge.id == pending.challenge_id)
+        .values(
+            kind=ChallengeKind.ENROL, email_code_hash=None, expires_at=ctx.now + CHALLENGE_LIFETIME
+        )
+    )
+    await record(ctx, "sign_in.email_code_ok", pending.account_id)
+    return True
+
+
 async def complete(
     engine: AsyncEngine, caller: Caller, raw: str | None, browser: Browser, answer: Answer
 ) -> Finished:
     client, limiter, method = caller.client, caller.limiter, answer.method
     seen = browser.seen()
     remember = False
-    with limiter.attempt(client):
+    enrol = False
+    token = None
+    codes = None
+    async with limiter.attempt(engine, client):
         async with challenged(engine, raw, *answer.kinds) as (ctx, pending):
             codes = await answer.check(ctx, pending)
-            token = None
             if codes is None:
                 await challenges.fail(ctx, pending, method, client)
+            elif method == EMAIL_CODE_METHOD and await enrol_after_code(ctx, pending):
+                enrol = True
             else:
+                known = await guards.is_known_device(ctx, pending.account_id, browser.known)
                 token, remember = await challenges.finish(
                     ctx, pending, method, seen, digest(browser.raw_device)
                 )
-                if method == EMAIL_CODE_METHOD:
+                if not known:
                     await new_device_notice(ctx, pending.account_id, seen)
         if codes is None:
-            limiter.failed(client)
-    if codes is None or token is None:
+            await limiter.failed(engine, client)
+    if codes is None or (token is None and not enrol):
         raise Unauthorized("auth.second_factor_failed", MISSED)
-    return Finished(token, remember, codes)
+    return Finished(token, remember, codes, enrol)
 
 
 async def new_device_notice(ctx: RequestContext, account: UUID, seen: SessionBrowser) -> None:

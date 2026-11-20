@@ -158,7 +158,7 @@ async def test_a_recovery_code_signs_in_once_in_any_case_and_spacing(
     typed = codes[3].replace("-", " ").lower()
     password(client, email)
     used = client.post("/api/auth/sign-in/recovery-code", json={"code": typed})
-    assert used.json() == {"recovery_codes": []}
+    assert used.json() == {"recovery_codes": [], "next": "signed_in"}
     assert client.get("/api/auth/me").status_code == 200
     password(client, email)
     again = client.post("/api/auth/sign-in/recovery-code", json={"code": codes[3]})

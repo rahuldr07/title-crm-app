@@ -224,9 +224,7 @@ async def test_a_proof_for_another_purpose_does_not_open_sign_in(
     assert (refused.status_code, refused.json()["code"]) == (422, "auth.proof_required")
 
 
-def test_a_password_reset_request_asks_for_a_proof_after_the_allowance(on: TestClient) -> None:
-    for _ in range(2):
-        assert forgot(on, "anyone@acme.example").status_code == 202
+def test_a_password_reset_request_always_asks_for_a_proof(on: TestClient) -> None:
     refused = forgot(on, "anyone@acme.example")
     assert (refused.status_code, refused.json()["code"]) == (422, "auth.proof_required")
     proof = answer(challenge_for(on, "reset"))
@@ -237,8 +235,6 @@ def test_a_password_reset_request_asks_for_a_proof_after_the_allowance(on: TestC
 
 
 def test_a_recovery_request_asks_for_its_own_proof(on: TestClient) -> None:
-    for _ in range(2):
-        assert on.post("/api/auth/recovery", json={"email": "x@acme.example"}).status_code == 202
     refused = on.post("/api/auth/recovery", json={"email": "x@acme.example"})
     assert refused.json()["code"] == "auth.proof_required"
     proof = answer(challenge_for(on, "recovery"))

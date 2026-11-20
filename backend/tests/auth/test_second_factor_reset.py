@@ -167,7 +167,7 @@ async def test_an_admin_resets_a_staff_members_factors_end_to_end(
         str(admin),
         CHECKED,
     )
-    [sent] = await deliver(company_engine, owner, target)
+    *_, sent = await deliver(company_engine, owner, target)
     assert code not in sent
     assert code.replace("-", "") not in sent
     found = re.search(r"/reset-second-factors#(\S+)", sent)

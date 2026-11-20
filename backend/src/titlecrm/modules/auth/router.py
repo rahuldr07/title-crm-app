@@ -1,4 +1,6 @@
-from datetime import UTC, datetime
+from contextlib import suppress
+from datetime import UTC, datetime, timedelta
+from math import ceil
 from typing import Annotated
 from uuid import UUID
 
@@ -38,6 +40,7 @@ from titlecrm.modules.auth.flows import (
     revoke_all_sessions,
     revoke_other_sessions,
     revoke_own_session,
+    revoke_replaced,
     sign_out_session,
     signed_in_account,
 )
@@ -108,8 +111,10 @@ def cookie(response: Response, name: str, value: str, max_age: int | None = None
     )
 
 
-def session_cookie(response: Response, token: str, remember: bool) -> None:
-    cookie(response, COOKIE, token, int(ABSOLUTE.total_seconds()) if remember else None)
+def session_cookie(
+    response: Response, token: str, remember: bool, life: timedelta = ABSOLUTE
+) -> None:
+    cookie(response, COOKIE, token, max(1, ceil(life.total_seconds())) if remember else None)
 
 
 def forget(response: Response, name: str) -> None:
@@ -138,6 +143,7 @@ async def sign_in_with_password(
         browser,
     )
     if opened.session is not None:
+        await revoke_replaced(request.app.state.engine, request.cookies.get(COOKIE), opened.session)
         session_cookie(response, opened.session, body.remember)
         cookie(response, DEVICE_COOKIE, browser.raw_device, int(DEVICE_LIFETIME.total_seconds()))
         forget(response, CHALLENGE_COOKIE)
@@ -166,6 +172,9 @@ async def complete(
         browser,
         sign_in.Answer(method, check, kinds),
     )
+    if done.token is None:
+        return SignedInOut(recovery_codes=[], next="enrol_second_factor")
+    await revoke_replaced(request.app.state.engine, request.cookies.get(COOKIE), done.token)
     session_cookie(response, done.token, done.remember)
     cookie(response, DEVICE_COOKIE, browser.raw_device, int(DEVICE_LIFETIME.total_seconds()))
     forget(response, CHALLENGE_COOKIE)
@@ -289,7 +298,8 @@ async def sign_in_with_recovery_code(
 
 @router.post("/sign-out")
 async def sign_out(request: Request, response: Response) -> NextStepOut:
-    await sign_out_session(request.app.state.engine, request.cookies.get(COOKIE))
+    with suppress(Unauthorized):
+        await sign_out_session(request.app.state.engine, request.cookies.get(COOKIE))
     forget(response, COOKIE)
     return NextStepOut(next="signed_out")
 
@@ -302,7 +312,7 @@ async def me(ctx: Query) -> MeOut:
 @router.get("/proof-challenge")
 async def proof_challenge(purpose: Purpose, request: Request) -> ProofChallengeOut:
     client, gate = client_key(request.scope), proof_gate(request)
-    if not gate.required(purpose, client):
+    if not await gate.required(request.app.state.engine, purpose, client):
         return ProofChallengeOut(required=False, challenge=None)
     found = gate.issue(purpose, client, datetime.now(UTC))
     return ProofChallengeOut(
@@ -385,7 +395,7 @@ async def reauthenticate(
         who,
         reauth.Given(method, answer),
     )
-    session_cookie(response, done.token, done.remember)
+    session_cookie(response, done.token, done.remember, done.life)
     return done.until
 
 
@@ -590,7 +600,7 @@ async def renew_invite(body: LinkCreate, request: Request) -> NextStepOut:
     return NextStepOut(next="check_email")
 
 
-def request_link(
+async def request_link(
     purpose: LinkPurpose,
     body: LinkRequestCreate,
     request: Request,
@@ -599,8 +609,8 @@ def request_link(
 ) -> NextStepOut:
     engine, client = request.app.state.engine, client_key(request.scope)
     asked, gate = PROOF_PURPOSE[purpose], proof_gate(request)
-    gate.demand(asked, client, body.proof, datetime.now(UTC))
-    gate.failed(asked, client)
+    await gate.demand(engine, asked, client, body.proof, datetime.now(UTC))
+    await gate.failed(engine, asked, client)
     tasks.add_task(links.request_link, engine, purpose, body, client, resolve)
     return NextStepOut(next="check_email")
 
@@ -609,7 +619,7 @@ def request_link(
 async def forgot_password(
     body: LinkRequestCreate, request: Request, tasks: BackgroundTasks, resolve: Resolver
 ) -> NextStepOut:
-    return request_link(LinkPurpose.RESET, body, request, tasks, resolve)
+    return await request_link(LinkPurpose.RESET, body, request, tasks, resolve)
 
 
 @router.post("/password-reset/passkey-options")
@@ -650,7 +660,7 @@ async def complete_reset(
 async def request_recovery(
     body: LinkRequestCreate, request: Request, tasks: BackgroundTasks, resolve: Resolver
 ) -> NextStepOut:
-    return request_link(LinkPurpose.RECOVERY, body, request, tasks, resolve)
+    return await request_link(LinkPurpose.RECOVERY, body, request, tasks, resolve)
 
 
 @router.post("/recovery/complete")
@@ -665,12 +675,21 @@ async def complete_recovery(
 
 
 @router.post("/password")
-async def change_password(body: PasswordChangeCreate, request: Request, who: Who) -> NextStepOut:
+async def change_password(
+    body: PasswordChangeCreate, request: Request, response: Response, who: Who
+) -> NextStepOut:
     if who.impersonation is not None:
         raise blocked()
-    await links.change_password(
-        request.app.state.engine, who, body, client_key(request.scope), device_hash(request)
+    rotated = await links.change_password(
+        request.app.state.engine,
+        who,
+        body,
+        links.Presented(
+            client_key(request.scope), device_hash(request), request.cookies.get(COOKIE)
+        ),
     )
+    if rotated is not None:
+        session_cookie(response, rotated.token, rotated.remember, rotated.life)
     return NextStepOut(next="done")
 
 

@@ -56,6 +56,17 @@ SELECT e.id, e.detail, a.name
 )
 
 
+DISABLED = text(
+    """
+SELECT e.id, e.account_id, e.created_at, a.name
+  FROM security_events e
+  LEFT JOIN accounts a ON a.tenant_id = e.tenant_id AND a.id = e.account_id
+ WHERE e.kind = 'password.disabled' AND e.created_at >= :since
+ ORDER BY e.created_at
+"""
+)
+
+
 async def marks_by_account(
     ctx: RequestContext, kind: str, since: datetime, most: int
 ) -> dict[UUID, tuple[str, list[Mark]]]:
@@ -127,6 +138,14 @@ async def support_sessions(ctx: RequestContext, since: datetime) -> list[Finding
     ]
 
 
+async def disabled_passwords(ctx: RequestContext, since: datetime) -> list[Finding]:
+    rows = await ctx.db.execute(DISABLED, {"since": since})
+    return [
+        rules.password_disabled_alert(row.name or "an account", str(row.id), row.created_at)
+        for row in rows
+    ]
+
+
 async def security_findings(ctx: RequestContext, since: datetime) -> list[Finding]:
     day = ctx.now.date().isoformat()
     return [
@@ -135,4 +154,5 @@ async def security_findings(ctx: RequestContext, since: datetime) -> list[Findin
         *await revocations(ctx, since, day),
         *await new_networks(ctx, since),
         *await support_sessions(ctx, since),
+        *await disabled_passwords(ctx, since),
     ]

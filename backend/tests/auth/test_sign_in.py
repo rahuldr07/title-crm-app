@@ -384,7 +384,7 @@ def test_production_needs_long_secrets_origins_and_a_passkey_domain(
     crypto.master.cache_clear()
 
 
-async def test_a_sign_in_rechecks_an_unchecked_password_and_refuses_a_breached_one(
+async def test_a_sign_in_rechecks_an_unchecked_password_and_answers_a_breached_one_as_wrong(
     client: TestClient,
     company_engine: AsyncEngine,
     tenant: UUID,
@@ -398,7 +398,7 @@ async def test_a_sign_in_rechecks_an_unchecked_password_and_refuses_a_breached_o
     response = client.post(
         "/api/auth/sign-in/password", json={"email": email, "password": PASSWORD}
     )
-    assert (response.status_code, response.json()["code"]) == (403, "auth.password_breached")
+    assert (response.status_code, response.json()["code"]) == (401, "auth.sign_in_failed")
     assert CHALLENGE_COOKIE not in response.cookies
     assert events(owner, "sign_in.password_breached") == before + 1
 

@@ -1,10 +1,8 @@
-from datetime import datetime
+from dataclasses import dataclass
+from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
 
-from limits import parse
-from limits.storage import MemoryStorage
-from limits.strategies import MovingWindowRateLimiter
 from sqlalchemy import Row, delete, exists, select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncEngine
@@ -19,6 +17,8 @@ from titlecrm.modules.auth.challenges import Check, Pending, methods_of
 from titlecrm.modules.auth.factors import normal_reset_code
 from titlecrm.modules.auth.flows import (
     FIND,
+    Reauth,
+    Rotation,
     company_of,
     digest,
     lock_account,
@@ -28,11 +28,13 @@ from titlecrm.modules.auth.flows import (
     privileged,
     recent,
     revoke_links,
+    rotate_session,
     second_factor_required,
     set_password,
     signed_in_account,
     stored_password,
 )
+from titlecrm.modules.auth.hits import allow_hit
 from titlecrm.modules.auth.models import (
     Account,
     AccountLink,
@@ -91,8 +93,7 @@ EMAIL_FOR = {
     LinkPurpose.RECOVERY: EmailKind.RECOVERY,
     LinkPurpose.SECOND_FACTOR_RESET: EmailKind.SECOND_FACTOR_RESET,
 }
-LINK_REQUESTS = parse("10/hour")
-limiter = MovingWindowRateLimiter(MemoryStorage())
+LINK_REQUESTS = 10
 
 
 def expired() -> Gone:
@@ -213,7 +214,7 @@ async def request_link(
 ) -> None:
     anonymous = RequestContext(scope=Scope.ANONYMOUS, actor=SystemActor("auth.request_link"))
     detail = {"purpose": purpose.value, "client": client}
-    if not limiter.hit(LINK_REQUESTS, client):
+    if not await allow_hit(engine, f"link:{client}", LINK_REQUESTS, timedelta(hours=1)):
         async with transaction(engine, anonymous) as ctx:
             await record(ctx, "link.client_limited", None, detail)
         return
@@ -505,13 +506,20 @@ async def complete_second_factor_reset(
         raise Invalid("auth.reset_failed", RESET_MISSED, fields={"reset_code": RESET_MISSED})
 
 
+@dataclass(frozen=True, slots=True)
+class Presented:
+    client: str
+    device: bytes | None
+    session: str | None
+
+
 async def change_password(
     engine: AsyncEngine,
     who: Identity,
     body: PasswordChangeCreate,
-    client: str,
-    device: bytes | None,
-) -> None:
+    cookies: Presented,
+) -> Rotation | None:
+    client, device, raw = cookies.client, cookies.device, cookies.session
     tenant, account = who.tenant_id, who.actor.user_id
     fresh, checked = await _new_password(engine, tenant, account, body.password)
     async with transaction(engine, company_of(tenant, account)) as ctx:
@@ -535,6 +543,11 @@ async def change_password(
         await guards.give_back(ctx, account, device, claimed)
         await record(ctx, "password.changed", account)
         await emails.queue(ctx, account, EmailKind.CHANGED, me.email, name=me.name)
+        if who.session_id is None:
+            return None
+        return await rotate_session(
+            ctx, Reauth(who.session_id, tenant, account, digest(raw or "")), step_up=False
+        )
 
 
 async def request_email_change(ctx: RequestContext, new_email: str) -> None:

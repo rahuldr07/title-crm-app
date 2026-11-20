@@ -1,34 +1,48 @@
-import time
-from collections.abc import Iterator, Sequence
-from contextlib import contextmanager
+from collections.abc import AsyncIterator, Sequence
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
+from datetime import timedelta
 from math import ceil
 from typing import Any, Literal
 from uuid import UUID, uuid7
 
 from limits import parse
-from limits.storage import MemoryStorage
-from limits.strategies import MovingWindowRateLimiter
 from sqlalchemy import ColumnElement, Row, case, delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.database import transaction
-from titlecrm.core.errors import TooMany
+from titlecrm.core.errors import TooMany, Unauthorized
 from titlecrm.core.security import record
+from titlecrm.modules.auth.emails import warn
 from titlecrm.modules.auth.flows import company_of
-from titlecrm.modules.auth.models import KnownDevice, SignInGuard
+from titlecrm.modules.auth.hits import (
+    RESERVATION_LIFETIME,
+    add,
+    count_hits,
+    counted,
+    record_hits,
+    shared,
+)
+from titlecrm.modules.auth.models import EmailKind, KnownDevice, RateHit, SignInGuard
 from titlecrm.modules.auth.rules import (
     DEVICE_FAILURES,
     DEVICE_LIFETIME,
     DISABLE_AT,
     FREE_FAILURES,
     MOST_DEVICES,
+    password_disabled,
     wait_for,
 )
 
 CLIENT_FAILURES = "100/hour"
+PAIR_FAILURES = 10
+FAILED_KEY = "failed:"
+RUNNING_KEY = "running:"
+PAIR_KEY = "pair:"
+DISABLED = "Your password was switched off after too many wrong tries; reset it to sign in."
+WAIT = "Too many wrong tries on this account; wait a little, then try again."
 type Counter = Literal["device", "account"]
 
 
@@ -92,9 +106,30 @@ async def _bump(
     )
 
 
+async def refuse_standing(ctx: RequestContext, account: UUID) -> None:
+    row = (
+        await ctx.db.execute(
+            select(SignInGuard.failures, SignInGuard.wait_until).where(
+                SignInGuard.account_id == account
+            )
+        )
+    ).one_or_none()
+    if row is None:
+        return
+    if password_disabled(row.failures):
+        raise Unauthorized("auth.password_disabled", DISABLED)
+    if row.wait_until is not None and row.wait_until > ctx.now:
+        raise TooMany(
+            "auth.wait",
+            WAIT,
+            headers={"retry-after": str(max(1, ceil((row.wait_until - ctx.now).total_seconds())))},
+        )
+
+
 async def note_disable(ctx: RequestContext, account: UUID, claimed: Claim) -> None:
     if claimed.counter == "account" and claimed.failures == DISABLE_AT:
         await record(ctx, "password.disabled", account)
+        await warn(ctx, account, EmailKind.LOCKED_OUT)
 
 
 async def count_failure(ctx: RequestContext, account: UUID) -> None:
@@ -179,10 +214,16 @@ async def is_known_device(ctx: RequestContext, account: UUID, device: bytes | No
 
 
 async def claim_each(
-    engine: AsyncEngine, found: Sequence[Row[Any]], device: bytes | None
+    engine: AsyncEngine,
+    found: Sequence[Row[Any]],
+    device: bytes | None,
+    crowded: frozenset[UUID] = frozenset(),
 ) -> dict[UUID, Claim]:
     claims = {}
     for row in found:
+        if row.account_id in crowded:
+            claims[row.account_id] = Claim(None, 0)
+            continue
         async with transaction(engine, company_of(row.tenant_id, row.account_id)) as ctx:
             claims[row.account_id] = await claim(ctx, row.account_id, device)
     return claims
@@ -202,28 +243,47 @@ async def give_back_except(
 
 
 class ClientFailures:
-    def __init__(self, limit: str = CLIENT_FAILURES) -> None:
+    def __init__(self, limit: str = CLIENT_FAILURES, pair_limit: int = PAIR_FAILURES) -> None:
         self.rate = parse(limit)
-        self.window = MovingWindowRateLimiter(MemoryStorage())
-        self.running: dict[str, int] = {}
+        self.window = timedelta(seconds=self.rate.get_expiry())
+        self.pair_limit = pair_limit
 
-    @contextmanager
-    def attempt(self, client: str) -> Iterator[None]:
-        running = self.running.get(client, 0)
-        if not self.window.test(self.rate, client, cost=running + 1):
-            reset = self.window.get_window_stats(self.rate, client).reset_time
-            raise TooMany(
-                "auth.too_many_attempts",
-                "Too many failed attempts from your network; try again later.",
-                headers={"retry-after": str(max(1, ceil(reset - time.time())))},
+    @asynccontextmanager
+    async def attempt(self, engine: AsyncEngine, client: str) -> AsyncIterator[None]:
+        failures, running = f"{FAILED_KEY}{client}", f"{RUNNING_KEY}{client}"
+        async with transaction(engine, shared()) as ctx:
+            await ctx.db.execute(
+                select(func.pg_advisory_xact_lock(func.hashtextextended(running, 0)))
             )
-        self.running[client] = running + 1
+            (mine,) = await add(ctx, running)
+            failed, oldest = await counted(ctx, failures, self.window)
+            active, _ = await counted(ctx, running, RESERVATION_LIFETIME)
+            if failed + active > self.rate.amount:
+                reset = (oldest or ctx.now) + self.window - ctx.now
+                raise TooMany(
+                    "auth.too_many_attempts",
+                    "Too many failed attempts from your network; try again later.",
+                    headers={"retry-after": str(max(1, ceil(reset.total_seconds())))},
+                )
         try:
             yield
         finally:
-            self.running[client] -= 1
-            if not self.running[client]:
-                del self.running[client]
+            async with transaction(engine, shared()) as ctx:
+                await ctx.db.execute(delete(RateHit).where(RateHit.id == mine.id))
 
-    def failed(self, client: str) -> None:
-        self.window.hit(self.rate, client)
+    async def failed(self, engine: AsyncEngine, client: str, accounts: Sequence[UUID] = ()) -> None:
+        await record_hits(
+            engine,
+            f"{FAILED_KEY}{client}",
+            *(f"{PAIR_KEY}{client}:{account}" for account in accounts),
+        )
+
+    async def crowded(
+        self, engine: AsyncEngine, client: str, accounts: Sequence[UUID]
+    ) -> frozenset[UUID]:
+        found = set[UUID]()
+        for account in accounts:
+            key = f"{PAIR_KEY}{client}:{account}"
+            if await count_hits(engine, key, self.window) >= self.pair_limit:
+                found.add(account)
+        return frozenset(found)
