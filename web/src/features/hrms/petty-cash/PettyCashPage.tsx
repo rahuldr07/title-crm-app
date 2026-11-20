@@ -1,6 +1,7 @@
 import { useMemo, useRef } from 'react'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
+import { Card } from '@/shared/ui/Card'
 import { focusElement } from '@/shared/ui/focus'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { PageHead } from '@/shared/ui/PageHead'
@@ -153,6 +154,22 @@ function PettyCash() {
   }
 
   const rows = [...ledger].reverse()
+  const spentSince = total(entries.filter((e) => e.kind === 'debit' && (!last || e.d > last.d)))
+  const dueCard = due ? (
+    <Card padded className="mt-(--stack)">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0 flex-[1_1_18rem]">
+          <h2 className="tf-heading">A count is due</h2>
+          <p className="mt-1 text-sm text-warning-text">
+            {last ? `Last counted ${fmtDate(last.d)} IST, ${daysSince(last.d)} days ago` : 'Nobody has counted the box yet'} · counted every {cfg.countEvery}
+          </p>
+        </div>
+        <Btn onClick={openCount} disabled={!!countRefusal(me)} why={countRefusal(me) ?? ''}>
+          Count the box
+        </Btn>
+      </div>
+    </Card>
+  ) : null
 
   return (
     <>
@@ -163,10 +180,14 @@ function PettyCash() {
         more={[{ label: 'Export the ledger', onSelect: exportLedger }, ...rules]}
         actions={
           <>
-            <Btn variant="outline" onClick={openCount} disabled={!!countRefusal(me)} why={countRefusal(me) ?? ''}>
-              Count the box
+            {due ? null : (
+              <Btn variant="outline" onClick={openCount} disabled={!!countRefusal(me)} why={countRefusal(me) ?? ''}>
+                Count the box
+              </Btn>
+            )}
+            <Btn variant={due ? 'outline' : 'primary'} onClick={addEntry}>
+              Add an entry
             </Btn>
-            <Btn onClick={addEntry}>Add an entry</Btn>
           </>
         }
         figures={
@@ -181,7 +202,7 @@ function PettyCash() {
               hint="How this balance is arrived at"
               onClick={showBalance}
             />
-            <Kpi title="Spent this month" value={inr(glance.spentThisMonth)} detail="paid out of the box" />
+            <Kpi title="Spent since the last count" value={inr(spentSince)} detail={last ? `since ${fmtDate(last.d)} IST` : 'paid out of the box'} />
             <Kpi
               title="Last counted"
               value={glance.lastCount ? fmtDate(glance.lastCount) : 'never'}
@@ -201,6 +222,8 @@ function PettyCash() {
           </Kpis>
         }
       />
+
+      {dueCard}
 
       {noReceipt.length ? (
         <Banner tone="warning" top={16}>

@@ -12,14 +12,13 @@ export function PettyLedger({ rows, cfg, onAdd }: { rows: LedgerRow[]; cfg: Pett
       <SectionHead>The ledger</SectionHead>
       <DataTable
         noun="entries"
-        min={1020}
+        min={920}
         mobile="cards"
         cols={[
           { l: 'Date (IST)', w: 120, f: 0, card: 'secondary' },
           { l: 'What for', card: 'primary' },
           { l: 'Who', w: 150, f: 0 },
-          { l: 'In', w: 120, f: 0, num: true },
-          { l: 'Out', w: 120, f: 0, num: true },
+          { l: 'Amount', w: 130, f: 0, num: true },
           { l: 'Balance', w: 120, f: 0, num: true, card: 'secondary' },
           { l: 'Voucher', w: 130, f: 0 },
         ]}
@@ -35,8 +34,7 @@ export function PettyLedger({ rows, cfg, onAdd }: { rows: LedgerRow[]; cfg: Pett
                 s: !credit && e.amt > cfg.limit ? `above the ${inr(cfg.limit)} ceiling` : null,
               },
               { v: e.by, small: true },
-              { v: credit ? inr(e.amt) : '—', mono: true, tone: credit ? 'ok' : 'gr', sort: credit ? e.amt : undefined },
-              { v: credit ? '—' : inr(e.amt), mono: true, tone: 'gr', sort: credit ? undefined : e.amt },
+              { v: credit ? `+${inr(e.amt)}` : `−${inr(e.amt)}`, mono: true, tone: credit ? 'ok' : undefined, sort: credit ? e.amt : -e.amt },
               { v: inr(e.after), mono: true, sort: e.after },
               {
                 raw: e.receipt ? (
@@ -53,8 +51,7 @@ export function PettyLedger({ rows, cfg, onAdd }: { rows: LedgerRow[]; cfg: Pett
           'Total',
           null,
           null,
-          inr(total(rows.filter((e) => e.kind === 'credit'))),
-          inr(total(rows.filter((e) => e.kind === 'debit'))),
+          `+${inr(total(rows.filter((e) => e.kind === 'credit')))} −${inr(total(rows.filter((e) => e.kind === 'debit')))}`,
           inr(rows[0]?.after ?? 0),
           null,
         ]}
