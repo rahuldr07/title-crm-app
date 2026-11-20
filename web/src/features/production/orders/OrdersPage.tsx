@@ -1,5 +1,5 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { useSearch } from '@tanstack/react-router'
+import { useRouter, useSearch } from '@tanstack/react-router'
 import { STAGES } from '@/data/org'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useStageName } from '@/domain/company/naming'
@@ -116,6 +116,8 @@ export default function Orders() {
   }
 
   const open = useCallback((id: string) => navigate({ to: '/orders/$orderId', params: { orderId: id }, state: { orderList: true } }), [navigate])
+  const router = useRouter()
+  const openFromPeek = useCallback((id: string) => void router.navigate({ to: '/orders', search: ({ peek: _open, ...rest }: OrdersView) => rest, replace: true }).then(() => open(id)), [router, open])
   const openFromBoard = useCallback((id: string) => navigate({ to: '/orders/$orderId', params: { orderId: id } }), [navigate])
   const peek = useCallback((id: string) => navigate({ to: '/orders', search: (prev: OrdersView) => ({ ...prev, peek: id }), replace: true }), [navigate])
   const peeked = view.peek ? scope.find((o) => o.id === view.peek) : undefined
@@ -270,7 +272,7 @@ export default function Orders() {
         />
       )}
 
-      <OrderPeek part={peeked && !lead ? yourPart(peeked, me, withOf(peeked, at, nameOf), stageName) : undefined} order={peeked} onClose={() => setView({ peek: '' })} onOpen={(id) => { setView({ peek: '' }); open(id) }} onAssign={can('assign') ? (id) => navigate({ to: '/orders/$orderId', params: { orderId: id }, search: { tab: 'Assignment' } }) : undefined} />
+      <OrderPeek part={peeked && !lead ? yourPart(peeked, me, withOf(peeked, at, nameOf), stageName) : undefined} order={peeked} onClose={() => setView({ peek: '' })} onOpen={openFromPeek} onAssign={can('assign') ? (id) => navigate({ to: '/orders/$orderId', params: { orderId: id }, search: { tab: 'Assignment' } }) : undefined} />
     </>
   )
 }
