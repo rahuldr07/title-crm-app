@@ -42,7 +42,11 @@ is live.
   the seed (`leaveUse()`; My time and Approvals say "3 days · 2 working days, Sun 23 is your day
   off"); a span with no working day is refused. New companies start with Casual leave only, earning
   the Leave days per month (the type flagged `earns_monthly_days`, migration 0079); the demo company
-  has Casual leave only at 1 a month, and the seed settlement figures were reworked.
+  has Casual leave only at 1 a month, and the seed settlement figures were reworked. Review fixes:
+  roster or weekly-off fallback is chosen per person, so every range counts a leave alike; Install
+  defaults adds Casual unflagged when another kind already earns the monthly figure; the flagged
+  kind cannot be retired; 0079 sets the flagged kind's yearly quota. Open question 92 asks whether
+  Casual leave stays encashable.
 - 20 Nov (ui-redesign, staff and lead audits, order page, My work and Orders): "my orders" is one
   rule, `isMineNow()` in `web/src/domain/orders/mine.ts` (the stage I hold now, or a Doc Req wait I
   hold), behind Orders › Mine now, My work's queue (both paths; late first), the order page's next

@@ -909,17 +909,29 @@ def test_0079_feeds_the_monthly_figure_to_paid_else_casual(
                 db.execute(
                     text(
                         "INSERT INTO leave_types (id, tenant_id, code, name, days_per_year,"
-                        " accrual) VALUES (:id, :t, :c, :c, 12, 'monthly')"
+                        " accrual) VALUES (:id, :t, :c, :c, 8, 'monthly')"
                     ),
                     {"id": uuid7(), "t": tenant, "c": code},
                 )
+        scoped(db, both)
+        db.execute(
+            text("INSERT INTO leave_policy (id, tenant_id, days_per_month) VALUES (:id, :t, 1.5)"),
+            {"id": uuid7(), "t": both},
+        )
     alembic_runner.migrate_up_to("0079")
     with alembic_engine.begin() as db:
         found = {
-            tenant: db.scalars(
-                text("SELECT code FROM leave_types WHERE tenant_id = :t AND earns_monthly_days"),
+            tenant: db.execute(
+                text(
+                    "SELECT code, earns_monthly_days, days_per_year FROM leave_types"
+                    " WHERE tenant_id = :t ORDER BY code"
+                ),
                 {"t": tenant},
             ).all()
             for tenant in kinds
         }
-    assert found == {both: ["paid"], casual_only: ["casual"], none: []}
+    assert {t: [tuple(r) for r in rows] for t, rows in found.items()} == {
+        both: [("casual", False, 8), ("paid", True, 18)],
+        casual_only: [("casual", True, 12)],
+        none: [],
+    }

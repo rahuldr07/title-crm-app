@@ -65,6 +65,9 @@ it to `backend/decisions/` and delete it here. The code keeps today's behaviour 
 
 26. **Declining leave.** Should Decline ask the approver for a reason, shown to the person? Today
     it does not.
+92. **Is Casual leave encashable?** The one default kind, Casual leave, is installed encashable, so
+    a full and final settlement pays out its unused balance (before, only Paid leave was). Keep it
+    encashable? Today it is.
 
 ## Company
 

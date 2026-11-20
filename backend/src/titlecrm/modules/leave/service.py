@@ -120,12 +120,16 @@ async def install_default_types(ctx: RequestContext) -> list[TypeOut]:
     comp = await ctx.db.scalar(
         select(LeaveType.id).where(LeaveType.is_comp_off, LeaveType.retired_at.is_(None))
     )
+    flagged = await ctx.db.scalar(
+        select(LeaveType.id).where(LeaveType.earns_monthly_days, LeaveType.retired_at.is_(None))
+    )
     added: list[LeaveType] = []
     for spec in DEFAULT_TYPES:
         if spec["code"] in have or (spec.get("is_comp_off") and comp is not None):
             continue
         made = LeaveType(tenant_id=ctx.tenant_id, **spec)
-        if spec_of(made).follows_monthly_days:
+        made.earns_monthly_days = spec.get("earns_monthly_days", False) and flagged is None
+        if made.accrual is rules.Accrual.MONTHLY:
             made.days_per_year = (await policy_spec(ctx)).days_per_month * 12
         ctx.db.add(made)
         added.append(made)
@@ -162,7 +166,13 @@ async def change_type(ctx: RequestContext, type_id: UUID, body: TypeUpdate) -> T
 async def retire_type(ctx: RequestContext, type_id: UUID) -> None:
     ctx.require("leave.manage")
     await ctx.set_command("leave.retire_type")
-    (await live_type(ctx, type_id)).retired_at = ctx.now
+    found = await live_type(ctx, type_id)
+    if found.earns_monthly_days:
+        raise Invalid(
+            "leave.type_earns_monthly_days",
+            "This kind of leave earns Leave days per month, so it cannot be retired.",
+        )
+    found.retired_at = ctx.now
     await ctx.db.flush()
 
 

@@ -24,6 +24,14 @@ def upgrade() -> None:
         )
         """
     )
+    op.execute(
+        """
+        UPDATE leave_types SET days_per_year = 12 * COALESCE(
+            (SELECT days_per_month FROM leave_policy p WHERE p.tenant_id = leave_types.tenant_id), 1
+        )
+        WHERE earns_monthly_days
+        """
+    )
     op.create_index(
         "uq_leave_types_monthly_days",
         "leave_types",

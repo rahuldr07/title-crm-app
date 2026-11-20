@@ -561,25 +561,31 @@ leave balance, "at risk", "delivered 3h late", every percentage and total on a r
   override. Every change is also written to `leave_rate_changes` as a figure that applies from the
   month it was made, so earlier months keep what they earned; the first company change writes the
   old figure as the starting row. The leave type flagged `earns_monthly_days` (a partial unique
-  index allows one live per company) earns the figure of each month while its accrual is
-  `monthly`; its `days_per_year` is kept at the company figure times 12 whenever the policy
-  changes and cannot be edited directly. Installing the defaults adds only Casual leave, flagged;
-  the flag is not set through the API. Migration 0073 sets each existing company's figure from its
-  Paid type, rounded to the nearest half day a month (18 a year is exactly 1.5; a quota that is not
-  a multiple of 6 moves to the nearest half step), and 0079 flags each company's live monthly Paid
-  type, else its monthly Casual one.
+  index allows one live per company) earns the figure of each month while its accrual is `monthly`;
+  its `days_per_year` is kept at the company figure times 12 whenever the policy changes and cannot
+  be edited directly. Installing the defaults adds only Casual leave, flagged only when no other
+  live kind is (otherwise it is a plain monthly kind with the company figure times 12 as its quota);
+  the flag is not set through the API, and the flagged kind cannot be retired. Migration 0073 sets
+  each existing company's figure from its Paid type, rounded to the nearest half day a month (18 a
+  year is exactly 1.5; a quota that is not a multiple of 6 moves to the nearest half step), and 0079
+  flags each company's live monthly Paid type, else its monthly Casual one, and sets its
+  `days_per_year` to the company figure times 12.
 - Leave counts working days only (decision 93 of 20 Nov 2026). A person's days off in a span come
   from `attendance.working_days`, the rule `available_on` uses: a day counts when the roster gives
   the person a shift and it is not a staff holiday. A person with no roster at all (no weekly
-  pattern and no entry in the span) falls back to the policy's `weekly_off_mask` and the staff
-  holidays, so someone not yet rostered can still file. `leave.rules.off_days` turns either into
-  the off set and `counted_days` keeps the rest; filing, the preview, approval (which re-counts and
-  stores the days, so a roster changed since filing is honoured), the balance, `pay_leave` (payroll's
-  unpaid days) and the absence patterns read it. The policy's `exclude_weekly_offs` and
-  `exclude_holidays` stay in the contract so it does not break, always read `true` and are ignored
-  on write; drop them with the next breaking change. Stored `days` of requests approved before the
-  change keep their count; no migration recomputes them, because the default policy already left out
-  Sundays and staff holidays and nothing is deployed.
+  pattern and no roster entry on any date) falls back to the policy's `weekly_off_mask` and the
+  staff holidays, so someone not yet rostered can still file. The choice is made per person, never
+  per span, so every caller counts a request alike whatever range it reads. `leave.rules.off_days`
+  turns either into the off set and `counted_days` keeps the rest; filing, the preview, approval
+  (which re-counts and stores the days, so a roster changed since filing is honoured), the balance,
+  `pay_leave` (payroll's unpaid days) and the absence patterns read it. The policy's
+  `exclude_weekly_offs` and `exclude_holidays` stay in the contract so it does not break, always
+  read `true` and are ignored on write; drop them with the next breaking change. Stored `days` of
+  requests approved before the change keep their count; no migration recomputes them, because the
+  default policy already left out Sundays and staff holidays and nothing is deployed. A known limit:
+  the balance and encashment read the `days` stored at approval, while `pay_leave` and the
+  attendance views re-count against today's roster, so a roster edit or swap after approval makes
+  them differ; nothing re-counts an approved request yet.
 
 ### Frozen records
 

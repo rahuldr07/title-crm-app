@@ -35,6 +35,7 @@ from titlecrm.modules.attendance.models import (
     Decision,
     OvertimeClaim,
     Punch,
+    RosterEntry,
     Shift,
     ShiftSwap,
 )
@@ -301,7 +302,10 @@ async def working_days(
         return {}
     pattern, entries = await roster_of(ctx, ids, first, last)
     holidays = await staff_holidays(ctx, first, last)
-    on_roster = {m for m, _ in pattern} | {m for m, _ in entries}
+    ever = await ctx.db.scalars(
+        select(RosterEntry.staff_member_id).where(RosterEntry.staff_member_id.in_(ids)).distinct()
+    )
+    on_roster = {m for m, _ in pattern} | set(ever)
     found: dict[UUID, frozenset[date] | None] = {}
     for member in ids:
         if member not in on_roster:

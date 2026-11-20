@@ -7,7 +7,7 @@ from uuid import UUID
 
 import pytest
 from pydantic import ValidationError
-from sqlalchemy import Engine, select, text
+from sqlalchemy import Engine, select, text, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from tests.attendance.conftest import Someone, hire, holiday, moment, roster, shift
@@ -34,11 +34,11 @@ from titlecrm.core.errors import Conflict, Forbidden, Invalid, NotFound
 from titlecrm.modules.attendance import available_on
 from titlecrm.modules.attendance import service as attendance
 from titlecrm.modules.attendance.schemas import DecisionCreate as AttendanceDecision
-from titlecrm.modules.attendance.schemas import OvertimeCreate
+from titlecrm.modules.attendance.schemas import EntrySet, OvertimeCreate
 from titlecrm.modules.leave import available_on as leave_available_on
-from titlecrm.modules.leave import on_leave, queries, service
+from titlecrm.modules.leave import on_leave, pay_leave, queries, service
 from titlecrm.modules.leave.jobs import CANCEL_AFTER_LEAVING, cancel_after_leaving
-from titlecrm.modules.leave.models import LeaveRequest
+from titlecrm.modules.leave.models import LeaveRequest, LeaveType
 from titlecrm.modules.leave.schemas import (
     AdjustmentCreate,
     AllowanceSet,
@@ -246,6 +246,51 @@ async def test_a_rostered_person_takes_only_the_days_they_work(
     assert row.days == D(2)
     left = await balance(company_engine, tenant, asha, asha, "paid")
     assert left.taken == D(2)
+
+
+async def test_filing_attendance_and_payroll_count_one_leave_alike_over_any_range(
+    company_engine: AsyncEngine, tenant: UUID, world: World
+) -> None:
+    admin, lead, asha, ben = (who(world, k) for k in ("admin", "lead", "asha", "ben"))
+    kinds = await type_ids(company_engine, tenant, admin)
+    day = await shift(company_engine, tenant, admin, ("india", "09:30", 540))
+    async with transaction(company_engine, at(tenant, admin)) as ctx:
+        for on in (NEXT_MONDAY, NEXT_MONDAY + timedelta(days=1)):
+            await attendance.set_entry(
+                ctx, EntrySet(staff_member_id=ben.member, work_on=on, shift_id=day)
+            )
+    last = NEXT_MONDAY + timedelta(days=1)
+    expected = {
+        asha.member: [FRIDAY, FRIDAY + timedelta(days=1), NEXT_MONDAY, last],
+        ben.member: [NEXT_MONDAY, last],
+    }
+    for person in (asha, ben):
+        filed = await ask(company_engine, tenant, person, kinds["unpaid"], FRIDAY, last=last)
+        await decide(company_engine, tenant, lead, filed)
+    async with transaction(company_engine, at(tenant, admin), read_only=True) as ctx:
+        rows = {r.staff_member_id: r for r in await queries.requests(ctx, RequestFilter())}
+        daily = {
+            m: [d for d in expected[asha.member] + [SUNDAY] if (await on_leave(ctx, [m], d))]
+            for m in expected
+        }
+        month = {
+            m: [
+                item.day
+                for item in await queries.leave_days(
+                    ctx,
+                    DayFilter(first=date(2026, 10, 1), last=date(2026, 10, 31), staff_member_id=m),
+                )
+            ]
+            for m in expected
+        }
+        pay = await pay_leave(ctx, list(expected), date(2026, 10, 10), date(2026, 11, 30))
+    for member, days in expected.items():
+        assert rows[member].days == rows[member].unpaid_days == len(days)
+        assert sorted(daily[member]) == days
+        assert month[member] == days
+        mine = [i for i in pay if i.staff_member_id == member]
+        assert [i.day for i in mine] == [d for d in days if d >= date(2026, 10, 10)]
+        assert all(i.unpaid == 1 for i in mine)
 
 
 async def test_days_beyond_the_balance_are_recorded_as_unpaid_at_approval(
@@ -1263,6 +1308,37 @@ async def test_a_change_applies_from_the_month_it_is_made(
     ) as ctx:
         before = await queries.balances(ctx)
     assert next(b for b in before.balances if b.code == "casual").earned == D(8)
+
+
+async def test_installing_defaults_flags_casual_only_when_no_other_kind_earns_monthly(
+    company_engine: AsyncEngine, tenant: UUID, world: World
+) -> None:
+    admin = who(world, "admin")
+    paid = TypeCreate(code="paid", name="Paid leave", days_per_year=D(18), accrual="monthly")
+    async with transaction(company_engine, at(tenant, admin)) as ctx:
+        made = await service.create_type(ctx, paid)
+        await ctx.db.execute(
+            update(LeaveType).where(LeaveType.id == made.id).values(earns_monthly_days=True)
+        )
+    async with transaction(company_engine, at(tenant, admin)) as ctx:
+        (casual,) = await service.install_default_types(ctx)
+    assert (casual.code, casual.earns_monthly_days, casual.days_per_year) == ("casual", False, 12)
+    other = await provision(company_engine)
+    stranger = await hire(company_engine, other, BuiltinRole.ADMIN)
+    async with transaction(company_engine, at(other, stranger)) as ctx:
+        (fresh,) = await service.install_default_types(ctx)
+    assert (fresh.code, fresh.earns_monthly_days, fresh.days_per_year) == ("casual", True, 12)
+
+
+async def test_the_kind_that_earns_the_monthly_figure_cannot_be_retired(
+    company_engine: AsyncEngine, tenant: UUID, world: World
+) -> None:
+    admin = who(world, "admin")
+    kinds = await type_ids(company_engine, tenant, admin)
+    async with transaction(company_engine, at(tenant, admin)) as ctx:
+        with pytest.raises(Invalid) as refused:
+            await service.retire_type(ctx, kinds["casual"].id)
+    assert refused.value.code == "leave.type_earns_monthly_days"
 
 
 async def test_the_casual_yearly_quota_follows_the_monthly_figure_and_cannot_be_edited(
