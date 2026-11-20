@@ -32,7 +32,8 @@ export function CountyPeek({ county, onClose }: { county: County | undefined; on
   const { linkTypes, server, manage } = useCoverage()
   const { openModal, closeModal, toast } = useUi()
   const place0 = county ? `${county.n}, ${county.st}` : ''
-  const here = useOrdersList(useMemo(() => viewQuery('open', { filters: { county: [place0] }, limit: 100 }), [place0]), { queue: false, grows: false, filtered: false, skip: !county }).rows
+  const every = can('all')
+  const here = useOrdersList(useMemo(() => viewQuery(every ? 'open' : 'mine-now', { filters: { county: [place0] }, limit: 100 }), [place0, every]), { queue: false, grows: false, filtered: false, skip: !county }).rows
   if (!county) return null
   const mayEdit = server ? manage : can(COUNTY_EDITOR)
   const place = `${countyName(county.n, county.st)}, ${county.st}`

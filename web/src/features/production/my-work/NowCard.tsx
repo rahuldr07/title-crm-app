@@ -17,7 +17,7 @@ import { ReturnedNote } from './ReturnedNote'
 const RUNS: ReadonlySet<string> = new Set(['start', 'finish', 'mark-sent'])
 const HOLDS: ReadonlySet<string> = new Set(['work', 'rate', 'deliver'])
 
-export function NowCard({ order, started }: { order: Order; started: boolean }) {
+export function NowCard({ order, started, waits = false }: { order: Order; started: boolean; waits?: boolean }) {
   const navigate = useGo()
   const { o, step } = useOrderStep(order)
   const { run, busy } = useStepRun(o, step.stage)
@@ -63,7 +63,7 @@ export function NowCard({ order, started }: { order: Order; started: boolean }) 
 
   return (
     <WorkingCard
-      label={!started ? 'Up next' : checkedBy(step.stage) ? 'Checking now' : 'Working now'}
+      label={waits ? 'Waiting on you' : !started ? 'Up next' : checkedBy(step.stage) ? 'Checking now' : 'Working now'}
       stage={<Status code={o.stt} />}
       due={{
         label: 'Due to the client',

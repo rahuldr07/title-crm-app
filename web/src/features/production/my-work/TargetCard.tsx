@@ -3,7 +3,15 @@ import { Card } from '@/shared/ui/Card'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { targetLine } from './myWork'
 
-export function TargetCard({ done, target, checking }: { done: number; target: number | null; checking: boolean }) {
+export function TargetCard({ done, target, checking, before = false }: { done: number; target: number | null; checking: boolean; before?: boolean }) {
+  if (before && !done && target)
+    return (
+      <Card padded>
+        <Kpis>
+          <Kpi title="Target today" value={target} detail={checking ? 'to check' : 'to finish'} />
+        </Kpis>
+      </Card>
+    )
   return (
     <Card padded>
       <div className="grid gap-3">

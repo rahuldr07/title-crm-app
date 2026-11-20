@@ -16,7 +16,7 @@ export function summarise(items: readonly WireWorkItem[], at: Date): QueueSummar
   return { open, behind, done: items.length - open.length }
 }
 
-export function nextNumber(open: readonly WireWorkItem[], current: string): string | null {
+export function nextNumber(open: readonly Pick<WireWorkItem, 'number'>[], current: string): string | null {
   const numbers = [...new Set(open.map((i) => i.number))]
   return numbers.slice(numbers.indexOf(current) + 1).find((n) => n !== current) ?? numbers.find((n) => n !== current) ?? null
 }

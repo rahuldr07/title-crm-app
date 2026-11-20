@@ -21,7 +21,7 @@ import { NowCard } from './NowCard'
 import { NextUp } from './NextUp'
 import { TargetCard } from './TargetCard'
 import { ForYou } from './ForYou'
-import { dueSoonRows, nextLine, nextRow, nowAndNext } from './myWork'
+import { dueSoonRows, nextRow, nowAndNext } from './myWork'
 
 export function ServerMyWork({ tabs }: { tabs: ReactNode }) {
   const work = useServerMyWork()
@@ -35,7 +35,7 @@ export function ServerMyWork({ tabs }: { tabs: ReactNode }) {
     const o = findServerOrder(book, i.number)
     return o ? [{ stage: i.stage, due: i.due_at, o, done: o.srv?.stages.find((s) => s.stage === i.stage)?.status === 'finished' }] : []
   })
-  const back = feed.rows.flatMap((o) => (o.srv?.sentBack && !mine.some((x) => x.o.id === o.id) ? [{ stage: hereOf(o.srv), due: o.srv.dueIso, o, done: false }] : []))
+  const back = feed.rows.flatMap((o) => (o.srv && !mine.some((x) => x.o.id === o.id) ? [{ stage: hereOf(o.srv), due: o.srv.dueIso, o, done: false }] : []))
   const held = [...mine, ...back]
     .filter((x) => !x.done)
     .filter((x, n, all) => all.findIndex((y) => y.o.id === x.o.id) === n)
@@ -48,7 +48,7 @@ export function ServerMyWork({ tabs }: { tabs: ReactNode }) {
 
   return (
     <>
-      <PageHead title="My work" sub={work.isError ? 'Your queue is not available.' : reading ? 'Reading your queue.' : nextLine(next?.o)} tabs={tabs} />
+      <PageHead title="My work" sub={work.isError ? 'Your queue is not available.' : reading ? 'Reading your queue.' : undefined} tabs={tabs} />
       <TodayPanel tabs={tabs}>
         <Checkin />
         {attendance.server && attendance.noRecord ? (
@@ -76,7 +76,7 @@ export function ServerMyWork({ tabs }: { tabs: ReactNode }) {
             <MyWaiting />
           </div>
           <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--stack) max-[1079px]:contents">
-            {work.data ? <TargetCard done={q.done + mine.filter((x) => x.done).length} target={work.data.target} checking={checking} /> : null}
+            {work.data ? <TargetCard done={q.done + mine.filter((x) => x.done).length} target={work.data.target} checking={checking} before={!!attendance.today && !attendance.today.punches.length} /> : null}
             {soon.length ? <ForYou rows={soon} /> : null}
           </div>
         </div>

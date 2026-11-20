@@ -84,8 +84,6 @@ const dueLine = (o: Order): string => {
   return d.paused ? `${o.id} has its clock stopped` : d.late ? `${o.id} is ${d.left}` : `${o.id} is due ${d.left}`
 }
 
-export const nextLine = (next: Order | undefined): string => (next ? `Next: ${dueLine(next)}.` : 'Nothing else is waiting for you today.')
-
 export const dueSoonRows = (next: Order | undefined): ForYouRow[] =>
   next && dueWords(next).soon ? [{ id: `due-${next.id}`, title: dueLine(next), detail: 'Take it next to stay on time.' }] : []
 

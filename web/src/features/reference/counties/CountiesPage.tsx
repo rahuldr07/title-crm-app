@@ -51,7 +51,7 @@ function Counties() {
   const mayEdit = server ? manage : can(COUNTY_EDITOR)
   const rules = useRulesLink('counties', server ? manage : can(COUNTY_EDITOR) || can(LINK_TYPE_EDITOR))
   const mayCheck = !linkCheckRefusal(me)
-  const feed = useOrdersList(useMemo(() => viewQuery('open', { limit: 1, counts: true }), []), { queue: false, grows: false, filtered: false })
+  const feed = useOrdersList(useMemo(() => viewQuery(lead ? 'open' : 'mine-now', { limit: 1, counts: true }), [lead]), { queue: false, grows: false, filtered: false })
   const ordersUnread = feed.failed && !feed.counts
   const open = useMemo(() => openByCounty(feed.counts?.county ?? {}), [feed.counts])
   const views = viewsOf(counties, open, lead)

@@ -1,7 +1,7 @@
 import type { Order } from '@/data/types'
 import { ASSIGN_STAGES } from '@/data/org'
 import { istDay } from '@/shared/lib/ist'
-import { curIdx, curStageOf, isHeld } from '@/domain/assignment/sla'
+import { DOC_REQ, curIdx, curStageOf, isHeld } from '@/domain/assignment/sla'
 import { isOpen, orderState } from './orderState'
 
 export type OrderViewer = { id: string; lead: boolean; qc: boolean }
@@ -74,6 +74,21 @@ export const matchesQuery = (o: Order, query: string): boolean => searchText(o).
 
 const held = (o: Order): boolean => isOpen(o) && isHeld(o.stt)
 
+export const waitHolderOf = (o: Pick<Order, 'stt' | 'a'>): string | undefined => (o.stt === 'docreq' ? (o.a[DOC_REQ] ?? undefined) : undefined)
+
+export const isMineNow = (o: Order, id: string): boolean => isOpen(o) && (held(o) ? waitHolderOf(o) === id : ownerOf(o) === id)
+
+export interface QueueItem<T extends Order = Order> {
+  o: T
+  stage: string
+  waits: boolean
+}
+
+export function myQueue<T extends Order>(rows: readonly T[], id: string): QueueItem<T>[] {
+  const items = rows.filter((o) => isMineNow(o, id)).map((o) => ({ o, stage: held(o) ? DOC_REQ : (stageNow(o) ?? ''), waits: held(o) }))
+  return [...items.filter((i) => !i.waits), ...items.filter((i) => i.waits)]
+}
+
 const myStages = (o: Order, id: string): number[] => ASSIGN_STAGES.flatMap((s, i) => (o.a[s] === id ? [i] : []))
 
 const nobodyOn = (o: Order): boolean => isOpen(o) && !held(o) && !!stageNow(o) && !ownerOf(o)
@@ -83,11 +98,11 @@ export function matchesPill(o: Order, pill: string, v: OrderViewer, now: Date): 
   const mine = myStages(o, v.id)
   switch (pill) {
     case 'mine-now':
-      return isOpen(o) && !held(o) && ownerOf(o) === v.id
+      return isMineNow(o, v.id)
     case 'to-check':
-      return isOpen(o) && !held(o) && ownerOf(o) === v.id && !!stageNow(o)?.endsWith('QC')
+      return isMineNow(o, v.id) && (held(o) || !!stageNow(o)?.endsWith('QC'))
     case 'my-waiting':
-      return held(o) && ownerOf(o) === v.id
+      return held(o) && ownerOf(o) === v.id && waitHolderOf(o) !== v.id
     case 'waiting':
       return held(o)
     case 'coming':

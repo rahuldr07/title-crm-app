@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useParams, useSearch } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
 import { useRefusal } from '@/shared/hooks/useRefusal'
@@ -21,7 +21,9 @@ import { countyName } from '@/domain/counties/counties'
 import { wallNow } from '@/shared/lib/clock'
 import { useServerMyWork } from '@/domain/assignment/useAssignmentServer'
 import { nextNumber, summarise } from '@/domain/assignment/serverQueue'
-import { nextInQueue, useQueue } from '@/domain/orders/dayLoad'
+import { myQueue } from '@/domain/orders/ordersFilter'
+import { viewQuery } from '@/domain/orders/ordersQuery'
+import { useOrdersList } from '@/domain/orders/useOrdersList'
 import { mayCancel, mayReopen } from '@/domain/orders/orderMoves'
 import { useOrderBook } from '@/domain/orders/orderBook'
 import { deliveryOf, standingOf } from '@/domain/orders/orderState'
@@ -72,7 +74,7 @@ function OrderView({ base }: { base: Order }) {
   const assigner = useServerAssign(real, o.id)
   const pageWrites = useOrderPageWrites(real?.uuid ?? '')
   const pending = useOrderWritesPending()
-  const queue = useQueue(me)
+  const queue = useOrdersList(useMemo(() => viewQuery('mine-now', { limit: 100 }), []), { queue: false, grows: false, filtered: false, skip: !!real }).rows
   const myWork = useServerMyWork()
   const [passed, setPassed] = useState<{ order: string; line: string } | null>(null)
   const tab = useSearch({ from: '/orders/$orderId' }).tab
@@ -137,7 +139,7 @@ function OrderView({ base }: { base: Order }) {
 
   const when = (at: Date) => `${fmtDT(at)} ${TZ}`
   const whenIst = (at: Date) => `${fmtDT(toIst(at))} ${TZ2}`
-  const nextId = real ? nextNumber(summarise(myWork.data?.items ?? [], wallNow()).open, o.id) : (nextInQueue(queue, o.id)?.id ?? null)
+  const nextId = real ? nextNumber(summarise(myWork.data?.items ?? [], wallNow()).open, o.id) : nextNumber(myQueue(queue, me.id).map((i) => ({ number: i.o.id })), o.id)
   const next = nextId ? { id: nextId } : null
   const passedLine = (key: string) =>
     key === 'mark-sent' ? 'Marked sent to the client.' : v.next ? `Passed on to ${v.next.title}. ${v.next.who ? `${v.next.who} has it now.` : 'Nobody holds it yet, so a lead assigns it.'}` : 'Passed on.'

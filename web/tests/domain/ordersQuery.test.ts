@@ -83,8 +83,8 @@ function reference(p: URLSearchParams, viewer: OrderViewer): { ids: string[]; to
     waiting: (r) => r.open && r.held,
     nobody: (r) => r.open && !r.held && !!r.stage && !holder(r),
     delivered: (r) => r.o.stt === 'sent',
-    mine_now: (r) => r.open && !r.held && holder(r) === viewer.id,
-    to_check: (r) => r.open && !r.held && holder(r) === viewer.id && !!r.stage?.endsWith('QC'),
+    mine_now: (r) => r.open && (r.held ? r.o.stt === 'docreq' && r.o.a['Doc Req'] === viewer.id : holder(r) === viewer.id),
+    to_check: (r) => r.open && (r.held ? r.o.stt === 'docreq' && r.o.a['Doc Req'] === viewer.id : holder(r) === viewer.id && !!r.stage?.endsWith('QC')),
     coming: (r) => r.open && !r.held && holder(r) !== viewer.id && mine(r).some((s) => order.indexOf(s) > at(r)),
     finished: (r) => r.o.stt !== 'canc' && mine(r).length > 0 && mine(r).every((s) => order.indexOf(s) < at(r)),
   }

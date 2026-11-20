@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ReactNode } from 'react'
+import { lazy, Suspense, useMemo, type ReactNode } from 'react'
 import { useSearch } from '@tanstack/react-router'
 import { useStageName } from '@/domain/company/naming'
 import { whoOf } from '@/domain/auth/menu'
@@ -21,12 +21,15 @@ import { NextUp } from './NextUp'
 import { TargetCard } from './TargetCard'
 import { ForYou } from './ForYou'
 import { leaveToday } from '@/domain/attendance/roster'
-import { dueSoonRows, nextLine, nextRow, nowAndNext, type ForYouRow } from './myWork'
+import { dueSoonRows, nextRow, nowAndNext, type ForYouRow } from './myWork'
 import { useLeave, useLeaveTypes } from '@/domain/leave/leaveStore'
 import { fromYourDepartment, postUpdate, useUpdates } from './updates'
 import { unreadTotal, useChats } from './chats'
-import { inArrivalOrder, useDayLoad, useQueue } from '@/domain/orders/dayLoad'
-import { curStageOf, isHeld } from '@/domain/assignment/sla'
+import { useDayLoad } from '@/domain/orders/dayLoad'
+import { myQueue } from '@/domain/orders/ordersFilter'
+import { viewQuery } from '@/domain/orders/ordersQuery'
+import { useOrdersList } from '@/domain/orders/useOrdersList'
+import { useTimeclock } from '@/domain/attendance/TimeclockProvider'
 import { checkedBy, stageKeyOf } from '@/domain/orders/stepView'
 import { celebrationsWithin } from '@/domain/people/celebrations'
 import { now } from '@/shared/lib/clock'
@@ -86,14 +89,9 @@ function MyWork({ tabs }: { tabs: ReactNode }) {
   const updates = useUpdates()
   const wk = useDayLoad(me)
   const unread = unreadTotal(useChats(), me.id)
-  const open = inArrivalOrder(useQueue(me))
-    .filter((i) => !i.fin && !isHeld(i.o.stt))
-    .filter((i, n, all) => all.findIndex((x) => x.o.id === i.o.id) === n)
-  const reached = open.find((i) => curStageOf(i.o) === i.stage)
-  const { now: cur, started, rest } = nowAndNext(
-    [...open].sort((a, b) => a.o.due.getTime() - b.o.due.getTime()),
-    (i) => i === reached,
-  )
+  const mark = useTimeclock().markOf(me.id)
+  const open = myQueue(useOrdersList(useMemo(() => viewQuery('mine-now', { limit: 100 }), []), { queue: false, grows: false, filtered: false }).rows, me.id)
+  const { now: cur, started, rest } = nowAndNext(open, (i) => i === open[0] && !i.waits && !!mark && !mark.out)
   const next = started ? rest[0] : cur
   const checking = !!checkedBy(stageKeyOf((cur ?? next)?.stage ?? me.dep[0] ?? ''))
   const away = leaveToday(requests, kinds, me.id, now())
@@ -134,6 +132,7 @@ function MyWork({ tabs }: { tabs: ReactNode }) {
     ...dueSoonRows(next?.o),
     ...[...fromYourDepartment(updates, me)]
       .sort((a, b) => b.d.getTime() - a.d.getTime())
+      .filter((u, n, all) => all.findIndex((x) => x.b === u.b) === n)
       .slice(0, 2)
       .map((u) => ({ id: u.id, title: `${whoName(u.who)} · ${u.kind}`, detail: u.b, to: { label: 'See', go: openNeedsYou } })),
     ...(unread ? [{ id: 'chats', title: `${unread} unread message${unread === 1 ? '' : 's'}`, detail: 'From people you work with.', to: { label: 'Read', go: openNeedsYou } }] : []),
@@ -141,7 +140,7 @@ function MyWork({ tabs }: { tabs: ReactNode }) {
 
   return (
     <>
-      <PageHead title="My work" sub={nextLine(next?.o)} tabs={tabs} />
+      <PageHead title="My work" tabs={tabs} />
       <TodayPanel tabs={tabs}>
         <Checkin />
         <YourWish celebrations={yours} firstName={me.n.split(' ')[0] ?? me.n} />
@@ -149,7 +148,7 @@ function MyWork({ tabs }: { tabs: ReactNode }) {
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-(--stack) min-[1080px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
           <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--stack) max-[1079px]:contents">
             {cur ? (
-              <NowCard key={`${cur.o.id}-${cur.stage}`} order={cur.o} started={started} />
+              <NowCard key={`${cur.o.id}-${cur.stage}`} order={cur.o} started={started} waits={cur.waits} />
             ) : (
               <Card>
                 <Empty good title="Your queue is clear">
@@ -161,7 +160,7 @@ function MyWork({ tabs }: { tabs: ReactNode }) {
             <MyWaiting />
           </div>
           <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--stack) max-[1079px]:contents">
-            <TargetCard done={wk.done} target={me.cap} checking={checking} />
+            <TargetCard done={wk.done} target={me.cap} checking={checking} before={!mark} />
             <ForYou rows={forYou} onPost={addUpdate} dept={stageName(me.dep[0] ?? '') || 'your team'} />
           </div>
         </div>
