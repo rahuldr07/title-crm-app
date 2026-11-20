@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { alerts } from '@/domain/alerts/alerts'
 import { pastDue } from '@/domain/orders/orderCounts'
-import { ownerOf } from '@/domain/orders/ordersFilter'
+import { isMineNow } from '@/domain/orders/mine'
 import { saveRole, setSecondRole } from '@/domain/auth/roles'
 import { setCheckNotify } from '@/domain/counties/counties'
 import { expandRow } from '@/domain/auth/grants'
@@ -25,8 +25,8 @@ describe('the bell speaks to the person reading it', () => {
     expect(kinds(UMA)).toContain('broken-links')
   })
 
-  it('tells staff only of the late orders at their own stage, by number, and a lead of every one', () => {
-    const mine = pastDue().filter((o) => ownerOf(o) === UMA.id)
+  it('tells staff only of the late orders that are theirs now, by number, and a lead of every one', () => {
+    const mine = pastDue().filter((o) => isMineNow(o, UMA.id))
     const said = alerts(UMA).find((a) => a.k === 'past-due')
     if (mine.length === 1) expect(said).toMatchObject({ t: expect.stringMatching(new RegExp(`^${mine[0]?.id} is .+ late$`)), go: `orders/${mine[0]?.id}` })
     else if (mine.length) expect(said?.t).toBe(`${mine.length} of your orders are past due`)

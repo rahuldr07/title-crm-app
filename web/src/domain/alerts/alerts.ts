@@ -5,7 +5,7 @@ import { currentCheck as CHECK_OF } from '@/domain/counties/counties'
 import { brokenLinks, lastCheckAge, nextLinkCheck } from '@/domain/counties/links'
 import { pastDue } from '@/domain/orders/orderCounts'
 import { ordersFor } from '@/domain/orders/orders'
-import { ownerOf } from '@/domain/orders/ordersFilter'
+import { isMineNow } from '@/domain/orders/mine'
 import { dueMeta } from '@/domain/orders/orderState'
 import { can, mayVisit, roleOf } from '@/domain/auth/permissions'
 import { companyStore } from '@/domain/company/companyStore'
@@ -88,10 +88,10 @@ function companyAlerts(reader?: Reader): Alert[] {
     })
   }
   const lead = !reader || can(reader, 'all')
-  const late = !reader ? pastDue() : lead ? ordersFor(reader, pastDue()) : pastDue().filter((o) => ownerOf(o) === reader.id)
+  const late = !reader ? pastDue() : lead ? ordersFor(reader, pastDue()) : pastDue().filter((o) => isMineNow(o, reader.id))
   const one = !lead && late.length === 1 ? late[0] : undefined
   if (one) {
-    out.push({ k: 'past-due', sev: 'bad', t: `${one.id} is ${dueMeta(one.due).late ?? ''} late`, d: 'It is at your stage. Finish it or tell your lead what is holding it.', go: `orders/${one.id}` })
+    out.push({ k: 'past-due', sev: 'bad', t: `${one.id} is ${dueMeta(one.due).late ?? ''} late`, d: 'It is yours now. Finish it or tell your lead what is holding it.', go: `orders/${one.id}` })
   } else if (late.length) {
     out.push({
       k: 'past-due',

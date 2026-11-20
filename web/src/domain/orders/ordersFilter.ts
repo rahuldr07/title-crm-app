@@ -1,8 +1,11 @@
 import type { Order } from '@/data/types'
 import { ASSIGN_STAGES } from '@/data/org'
 import { istDay } from '@/shared/lib/ist'
-import { DOC_REQ, curIdx, curStageOf, isHeld } from '@/domain/assignment/sla'
+import { DOC_REQ, curIdx } from '@/domain/assignment/sla'
 import { isOpen, orderState } from './orderState'
+import { held, isMineNow, ownerOf, stageNow, waitHolderOf } from './mine'
+
+export { ownerOf }
 
 export type OrderViewer = { id: string; lead: boolean; qc: boolean }
 
@@ -61,22 +64,9 @@ const RTS = ASSIGN_STAGES.indexOf('RTS')
 
 export const stageAt = (o: Order): number => (o.stt === 'upload' ? RTS : curIdx(o))
 
-const stageNow = (o: Order): string | null => (o.stt === 'upload' ? 'RTS' : curStageOf(o))
-
-export const ownerOf = (o: Order): string | undefined => {
-  const stage = stageNow(o)
-  return stage ? (o.a[stage] ?? undefined) : undefined
-}
-
 export const searchText = (o: Order): string => `${o.id} ${o.prop} ${o.cl} ${o.ref ?? ''}`
 
 export const matchesQuery = (o: Order, query: string): boolean => searchText(o).toLowerCase().includes(query.trim().toLowerCase())
-
-const held = (o: Order): boolean => isOpen(o) && isHeld(o.stt)
-
-export const waitHolderOf = (o: Pick<Order, 'stt' | 'a'>): string | undefined => (o.stt === 'docreq' ? (o.a[DOC_REQ] ?? undefined) : undefined)
-
-export const isMineNow = (o: Order, id: string): boolean => isOpen(o) && (held(o) ? waitHolderOf(o) === id : ownerOf(o) === id)
 
 export interface QueueItem<T extends Order = Order> {
   o: T
