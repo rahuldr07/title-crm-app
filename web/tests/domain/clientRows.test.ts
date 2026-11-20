@@ -55,8 +55,9 @@ describe('the Clients views', () => {
     expect(names('clients')).toEqual(['ACME'])
   })
 
-  it('keep a lost prospect to Prospects, and an inactive client to Inactive', () => {
-    expect(names('prospects')).toEqual(['Prospect cold', 'Prospect quiet', 'Prospect flagged', 'Prospect lost', 'Prospect fresh'])
+  it('keep a lost prospect to Lost alone, and an inactive client to Inactive', () => {
+    expect(names('prospects')).toEqual(['Prospect cold', 'Prospect quiet', 'Prospect flagged', 'Prospect fresh'])
+    expect(names('lost')).toEqual(['Prospect lost'])
     expect(names('inactive')).toEqual(['OLD'])
     expect(names('follow')).toEqual(['Prospect cold', 'Prospect quiet', 'Prospect flagged'])
   })
