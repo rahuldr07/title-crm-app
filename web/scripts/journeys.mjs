@@ -343,7 +343,7 @@ const admin = async () => {
   const filters = main.getByRole('button', { name: /^Filters( ·|$)/ })
   const facet = (name) => panel.getByRole('combobox', { name, exact: true })
   await expect('the tabs name where, and the Needs you line names what is waiting', async () =>
-    (await main.getByRole('tab', { name: /^Open/ }).isVisible()) && (await main.getByRole('tab', { name: /^Delivered/ }).isVisible()) && /needs you:/.test(await text(page)),
+    (await main.getByRole('tab', { name: /^Open/ }).isVisible()) && (await main.getByRole('tab', { name: /^Delivered/ }).isVisible()) && (await main.getByRole('group', { name: 'Needs you' }).isVisible()),
   )
   await filters.click()
   await expect('Stage, Due, With, Client and More filters are in the panel', async () => {
@@ -373,7 +373,7 @@ const admin = async () => {
   await expect('Clear filters drops every tag', async () => (await main.getByRole('button', { name: /^Remove Client:/ }).count()) === 0)
 
   console.log('\nthe Needs you line applies a view and clears it')
-  const late = main.getByRole('button', { name: /^\d+ late$/ })
+  const late = main.getByRole('group', { name: 'Needs you' }).getByRole('button', { name: /^Late\s*\d+$/ })
   await late.click()
   await expect('a part shows pressed once applied', async () => (await late.getAttribute('aria-pressed')) === 'true')
   await late.click()
