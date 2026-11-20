@@ -88,7 +88,7 @@ export const stepNumber = (step: PayStep): number => ORDER.indexOf(step) + 1
 
 export const STEP_COUNT = ORDER.length
 
-export function payDayDate(month: string, day: number): Date | null {
+function payDayDate(month: string, day: number): Date | null {
   const [m, y] = month.split(' ')
   const i = MONTHS.indexOf(m ?? '')
   if (i < 0 || !Number(y)) return null
@@ -116,7 +116,7 @@ export function payDayLine(month: string, day: number, today: Date): { text: str
   return { text: `Pay day is ${when}, in ${plural(days, 'day')}`, tone: days <= 3 ? 'warn' : null }
 }
 
-export function payDayOf(month: string, day: number): string {
+function payDayOf(month: string, day: number): string {
   const [m, y] = month.split(' ')
   const i = MONTHS.indexOf(m ?? '')
   if (i < 0) return `${day}`
