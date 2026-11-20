@@ -40,7 +40,7 @@ function Item({ s, n }: { s: Step; n: number }) {
               {s.title}
               {s.tag ? <Chip plain>{s.tag}</Chip> : null}
             </h2>
-            <p>{s.text}</p>
+            {s.text ? <p>{s.text}</p> : null}
           </div>
           {s.state === 'now' && s.action ? (
             <Held fresh className="" onPress={press}>

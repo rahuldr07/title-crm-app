@@ -1,7 +1,8 @@
 import { deductionParts, PAY_WORDS, payParts, type PayTotals } from '@/domain/payroll/payroll'
 import { inr } from '@/domain/company/money'
-import { CheckList, PayFigures, PayrollSteps, PublishBody, RulesLine, type CheckRow } from '@/features/hrms/payroll/PayrollSteps'
-import type { CopyFacts, PayStage } from '@/features/hrms/payroll/runChecklist'
+import type { ReactNode } from 'react'
+import { CheckList, PayFigures, PayrollSteps, PublishBody, RulesLine, RunStatus, type CheckRow } from '@/features/hrms/payroll/PayrollSteps'
+import { nowStep, type CopyFacts, type PayStage } from '@/features/hrms/payroll/runChecklist'
 import { SeedFiles } from './CostTab'
 
 export function RunTab({
@@ -13,6 +14,8 @@ export function RunTab({
   noBank,
   bankNote,
   register,
+  line,
+  action,
 }: {
   facts: CopyFacts
   stage: PayStage
@@ -22,10 +25,13 @@ export function RunTab({
   noBank: number
   bankNote: string | null
   register: () => void
+  line: { text: string; tone: 'bad' | 'warn' | null } | null
+  action: ReactNode
 }) {
   const unpaid = totals.lop.reduce((a, x) => a + x.unpaid, 0)
   return (
     <>
+      <RunStatus facts={facts} step={nowStep(stage, reviewed)} line={line} action={action} />
       <PayFigures
         items={[
           ['On the payroll', totals.list.length, bankNote ?? 'all payable'],

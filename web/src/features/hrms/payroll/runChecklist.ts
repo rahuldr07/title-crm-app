@@ -43,6 +43,7 @@ export interface CopyFacts {
 
 export interface StepCopy {
   title: string
+  doneTitle: string
   text: string
   done: string
 }
@@ -53,22 +54,25 @@ export function stepCopy(f: CopyFacts): Record<PayStep, StepCopy> {
   const people = plural(f.people, 'person', 'people')
   return {
     attendance: f.server
-      ? { title: 'Run started', text: `${f.month} has no pay run yet. Starting one works out every figure from salaries, attendance and leave.`, done: 'Started. The figures follow attendance and leave until the run is approved.' }
-      : { title: 'Attendance locked', text: `Days present, paid leave and unpaid days for ${f.month} are frozen, so the figures stop moving.`, done: `Locked. ${plural(f.unpaid ?? 0, 'unpaid day')} in all.` },
+      ? { title: 'Start the run', doneTitle: 'Run started', text: `${f.month} has no pay run yet. Starting one works out every figure from salaries, attendance and leave.`, done: 'Started. The figures follow attendance and leave until the run is approved.' }
+      : { title: 'Lock attendance', doneTitle: 'Attendance locked', text: `Days present, paid leave and unpaid days for ${f.month} are frozen, so the figures stop moving.`, done: `Locked. ${plural(f.unpaid ?? 0, 'unpaid day')} in all.` },
     figures: {
-      title: 'Run figured',
+      title: 'Work out pay',
+      doneTitle: 'Pay worked out',
       text: 'Salary × attendance, with provident fund, ESI, professional tax and income tax taken off.',
       done: `Figured for ${people}${f.figuredOn ? ` on ${f.figuredOn}` : ''}.`,
     },
-    review: { title: 'Review', text: 'Check these before anyone is paid. Each line says what is unusual this month.', done: 'Reviewed.' },
-    approve: { title: 'Approve', text: 'Your sign-off. After this the month is closed to edits and nobody’s figure can change.', done: f.by ? `Approved by ${f.by}.` : 'Approved.' },
+    review: { title: 'Review the run', doneTitle: 'Reviewed', text: 'Check these before anyone is paid. Each line says what is unusual this month.', done: 'Reviewed.' },
+    approve: { title: 'Approve payroll', doneTitle: 'Approved', text: 'Your sign-off. After this the month is closed to edits and nobody’s figure can change.', done: f.by ? `Approved by ${f.by}.` : 'Approved.' },
     publish: {
-      title: 'Payslips published',
+      title: 'Publish payslips',
+      doneTitle: 'Payslips published',
       text: `All ${people} see their ${f.month} payslip in My pay. Until now they see nothing: a draft is never shown to staff.`,
       done: `Published. ${people} can open their payslip.`,
     },
     bank: {
-      title: 'Bank file',
+      title: 'Download the bank file',
+      doneTitle: 'Bank file ready',
       text: `One file${f.bank ? ` for ${f.bank}` : ''} with name, account, IFSC and amount for everyone with a bank account on record.`,
       done: `Get the file and upload it to ${f.bank ? `${f.bank} net banking` : 'your bank'}. The statutory files are beside it.`,
     },
@@ -79,6 +83,28 @@ export const primaryLabel = (step: PayStep | null, server: boolean): string | nu
   step === 'attendance' ? (server ? 'Start the run' : 'Lock attendance') : step === 'review' ? 'Finish the review' : step === 'approve' ? 'Approve payroll' : step === 'publish' ? 'Publish payslips' : null
 
 export const CLOSED_TO_EDITS = 'An approved month cannot be reopened. Correct it with an adjustment next month.'
+
+export const stepNumber = (step: PayStep): number => ORDER.indexOf(step) + 1
+
+export const STEP_COUNT = ORDER.length
+
+export function payDayDate(month: string, day: number): Date | null {
+  const [m, y] = month.split(' ')
+  const i = MONTHS.indexOf(m ?? '')
+  if (i < 0 || !Number(y)) return null
+  return new Date(Number(y) + (i === 11 ? 1 : 0), (i + 1) % 12, day)
+}
+
+export function payDayLine(month: string, day: number, today: Date): { text: string; tone: 'bad' | 'warn' | null } | null {
+  const due = payDayDate(month, day)
+  if (!due) return null
+  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate())
+  const days = Math.round((due.getTime() - start.getTime()) / 86400000)
+  const when = payDayOf(month, day)
+  if (days < 0) return { text: `Pay day was ${when}, ${plural(-days, 'day')} ago`, tone: 'bad' }
+  if (days === 0) return { text: `Pay day is today, ${when}`, tone: 'warn' }
+  return { text: `Pay day is ${when}, in ${plural(days, 'day')}`, tone: days <= 3 ? 'warn' : null }
+}
 
 export function payDayOf(month: string, day: number): string {
   const [m, y] = month.split(' ')

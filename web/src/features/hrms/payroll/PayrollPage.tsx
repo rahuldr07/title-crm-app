@@ -26,7 +26,8 @@ import { CostTab, useSaveCsv } from '@/features/hrms/payroll/tabs/CostTab'
 import { RegisterTab } from '@/features/hrms/payroll/tabs/RegisterTab'
 import { RunTab } from '@/features/hrms/payroll/tabs/RunTab'
 import { PAYROLL_TABS, payrollSearch, payrollTab, type PayrollTab as Tab } from './payrollView'
-import { CLOSED_TO_EDITS, nowStep, payDayOf, primaryLabel, seedChecks, stageOfSeed, type Check, type FixKind } from './runChecklist'
+import { CLOSED_TO_EDITS, nowStep, payDayLine, primaryLabel, seedChecks, stageOfSeed, type Check, type FixKind } from './runChecklist'
+import { now } from '@/shared/lib/clock'
 import { StepPrimary, type CheckRow } from './PayrollSteps'
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { usePayrollBook } from '@/domain/payroll/payrollBook'
@@ -176,13 +177,8 @@ function Payroll() {
       <PageHead
         band
         title="Payroll"
-        sub={`${month} · ${runStateOf(run.state)[0]} · ${totals.list.length} people · pay day ${payDayOf(month, cfg.payDay)}`}
-        actions={
-          <>
-            <Select label="Payroll month" className="w-44" value={month} onChange={(m) => view(tab, m)} options={PAYMONTHS.map((m) => [m, m] as const)} />
-            <StepPrimary step={step} label={primaryLabel(step, false)} onPress={press} />
-          </>
-        }
+        sub={`${month} · ${runStateOf(run.state)[0]} · ${totals.list.length} people`}
+        actions={<Select label="Payroll month" className="w-44" value={month} onChange={(m) => view(tab, m)} options={PAYMONTHS.map((m) => [m, m] as const)} />}
         more={more}
         tabs={<Tabs id="payroll" tabs={tabs} value={tab} onChange={setTab} />}
       />
@@ -198,6 +194,8 @@ function Payroll() {
             noBank={noBank}
             bankNote={bankNote}
             register={() => setTab('Register')}
+            line={step ? payDayLine(month, cfg.payDay, now()) : null}
+            action={<StepPrimary step={step} label={primaryLabel(step, false)} onPress={press} />}
           />
         ) : null}
         {tab === 'Register' ? <RegisterTab month={month} totals={totals} openPayslip={openPayslip} /> : null}

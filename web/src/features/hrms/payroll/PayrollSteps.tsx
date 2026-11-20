@@ -7,18 +7,37 @@ import { Note } from '@/shared/ui/Layout'
 import { Steps, type Step } from '@/shared/ui/Steps'
 import { useGo } from '@/shared/hooks/useGo'
 import { Empty } from '@/shared/ui/Banner'
-import { payrollSteps, stepCopy, type CopyFacts, type PayStage, type PayStep } from './runChecklist'
+import { Card } from '@/shared/ui/Card'
+import { payrollSteps, STEP_COUNT, stepCopy, stepNumber, type CopyFacts, type PayStage, type PayStep } from './runChecklist'
 
 export function PayrollSteps({ facts, stage, reviewed, bodies }: { facts: CopyFacts; stage: PayStage; reviewed: boolean; bodies: Partial<Record<PayStep, ReactNode>> }) {
   const copy = stepCopy(facts)
   const steps = payrollSteps(stage, reviewed).map((s): Step => {
     const body = bodies[s.id]
-    return { ...s, title: copy[s.id].title, text: s.state === 'done' ? copy[s.id].done : copy[s.id].text, ...(body ? { body } : {}) }
+    const c = copy[s.id]
+    return { ...s, title: s.state === 'done' ? c.doneTitle : c.title, text: s.state === 'done' ? c.done : s.state === 'now' ? c.text : '', ...(body ? { body } : {}) }
   })
   return (
     <div className="mt-(--stack)">
       <Steps label={`Payroll for ${facts.month}`} steps={steps} />
     </div>
+  )
+}
+
+const LINE_TONE = { bad: 'text-danger-text', warn: 'text-warning-text' } as const
+
+export function RunStatus({ facts, step, line, action }: { facts: CopyFacts; step: PayStep | null; line: { text: string; tone: 'bad' | 'warn' | null } | null; action?: ReactNode }) {
+  const title = step ? `Step ${stepNumber(step)} of ${STEP_COUNT} · ${stepCopy(facts)[step].title}` : `All ${STEP_COUNT} steps done · ${facts.month} is paid`
+  return (
+    <Card padded className="mb-(--stack)">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0 flex-[1_1_18rem]">
+          <h2 className="tf-heading">{title}</h2>
+          {line ? <p className={`mt-1 text-sm ${line.tone ? LINE_TONE[line.tone] : 'text-ink2'}`}>{line.text}</p> : null}
+        </div>
+        {action}
+      </div>
+    </Card>
   )
 }
 

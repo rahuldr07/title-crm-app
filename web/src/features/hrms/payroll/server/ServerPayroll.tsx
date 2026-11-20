@@ -169,12 +169,7 @@ export function ServerPayroll() {
         band
         title="Payroll"
         sub={`${name} · ${label}${d ? ` · ${d.totals.people} people` : ''}`}
-        actions={
-          <>
-            <Select label="Payroll month" className="w-44" value={month} onChange={(m) => view(tab, m)} options={months.map((m) => [m, monthName(m)] as const)} />
-            <StepPrimary step={step} label={primaryLabel(step, true)} busy={busy || (!!run && !d)} onPress={press} />
-          </>
-        }
+        actions={<Select label="Payroll month" className="w-44" value={month} onChange={(m) => view(tab, m)} options={months.map((m) => [m, monthName(m)] as const)} />}
         more={more}
         tabs={<Tabs id="payroll" tabs={[...PAYROLL_TABS]} value={tab} onChange={setTab} />}
       />
@@ -190,7 +185,7 @@ export function ServerPayroll() {
         {tab === 'People leaving' ? (
           <LeaversPanel />
         ) : tab === 'This month' ? (
-          <RunPanel month={month} run={run} d={d} failed={detail.isError} stage={stage} reviewed={reviewed} register={() => setTab('Register')} />
+          <RunPanel month={month} run={run} d={d} failed={detail.isError} stage={stage} reviewed={reviewed} register={() => setTab('Register')} action={<StepPrimary step={step} label={primaryLabel(step, true)} busy={busy || (!!run && !d)} onPress={press} />} />
         ) : !run ? (
           <Banner tone="info" title={`${name} has no pay run yet`}>
             Start the run on This month and its {tab === 'Register' ? 'register' : 'cost and filings'} show here.

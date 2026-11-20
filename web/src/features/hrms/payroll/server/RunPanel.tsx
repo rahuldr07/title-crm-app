@@ -14,8 +14,9 @@ import { monthName, rupees, warningsText } from '@/domain/payroll/payroll.map'
 import { usePayrollRun, usePayrollWritesPending } from '@/domain/payroll/usePayrollServer'
 import { usePayrollWrites } from '@/shared/editors/usePayrollWrites'
 import type { WireRun } from '@/domain/payroll/payroll.api'
-import { CheckList, PayFigures, PayrollSteps, PublishBody, RulesLine, type CheckRow } from '@/features/hrms/payroll/PayrollSteps'
-import type { PayStage } from '@/features/hrms/payroll/runChecklist'
+import type { ReactNode } from 'react'
+import { CheckList, PayFigures, PayrollSteps, PublishBody, RulesLine, RunStatus, type CheckRow } from '@/features/hrms/payroll/PayrollSteps'
+import { nowStep, type PayStage } from '@/features/hrms/payroll/runChecklist'
 import { FileButtons } from './CostPanel'
 
 export type RunDetail = NonNullable<ReturnType<typeof usePayrollRun>['data']>
@@ -71,7 +72,7 @@ function Review({ month, run, d }: { month: string; run: WireRun; d: RunDetail }
   )
 }
 
-export function RunPanel({ month, run, d, failed, stage, reviewed, register }: { month: string; run: WireRun | undefined; d: RunDetail | undefined; failed: boolean; stage: PayStage; reviewed: boolean; register: () => void }) {
+export function RunPanel({ month, run, d, failed, stage, reviewed, register, action }: { month: string; run: WireRun | undefined; d: RunDetail | undefined; failed: boolean; stage: PayStage; reviewed: boolean; register: () => void; action: ReactNode }) {
   if (failed) {
     return (
       <Banner tone="danger" title="This run could not be read from the server">
@@ -81,8 +82,10 @@ export function RunPanel({ month, run, d, failed, stage, reviewed, register }: {
   }
   if (run && !d) return <Note top={12}>Loading {monthName(month)} from the server.</Note>
   const t = d?.totals
+  const facts = { month: monthName(month), people: t?.people ?? 0, server: true, ...(run ? { figuredOn: `${fmtDate(dayDate(istDay(new Date(run.created_at))))} IST` } : {}) }
   return (
     <>
+      <RunStatus facts={facts} step={nowStep(stage, reviewed)} line={t ? { text: `${t.people} people on the run`, tone: null } : null} action={action} />
       {d && t ? (
         <>
           <PayFigures
@@ -97,7 +100,7 @@ export function RunPanel({ month, run, d, failed, stage, reviewed, register }: {
         </>
       ) : null}
       <PayrollSteps
-        facts={{ month: monthName(month), people: t?.people ?? 0, server: true, ...(run ? { figuredOn: `${fmtDate(dayDate(istDay(new Date(run.created_at))))} IST` } : {}) }}
+        facts={facts}
         stage={stage}
         reviewed={reviewed}
         bodies={
