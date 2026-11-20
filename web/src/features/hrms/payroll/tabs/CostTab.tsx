@@ -1,4 +1,6 @@
-import { Assumption } from '@/shared/ui/Banner'
+import { Btn } from '@/shared/ui/Button'
+import { now } from '@/shared/lib/clock'
+import { dueLine } from '@/features/hrms/payroll/runChecklist'
 import { Card, Label } from '@/shared/ui/Card'
 import { List, ListItem } from '@/shared/ui/List'
 import { DetailRow } from '@/shared/ui/DetailList'
@@ -54,7 +56,11 @@ export function SeedFiles({ month, totals, bank }: { month: string; totals: PayT
   )
 }
 
+const LINE_TONE = { bad: 'text-danger-text', warn: 'text-warning-text' } as const
+
 export function CostTab({ month, totals }: { month: string; totals: PayTotals }) {
+  const { me } = useSession()
+  const save = useSaveCsv(month)
   return (
     <div className="grid items-start gap-(--stack) min-[1081px]:grid-cols-[minmax(0,1fr)_320px]">
       <Card padded>
@@ -81,24 +87,54 @@ export function CostTab({ month, totals }: { month: string; totals: PayTotals })
         <List>
           {(
             [
-              ['Provident fund, employee and employer', totals.pf + totals.erpf, 'EPFO, by the 15th'],
-              ['ESI, employee and employer', totals.esi + totals.esiEr, 'ESIC, by the 15th'],
-              ['Professional tax', totals.pt, `${payCfgOf(month).ptState}, monthly`],
-              ['Income tax (TDS)', totals.tds, 'by the 7th of next month'],
-            ] as [string, number, string][]
-          ).map(([label, v, when]) => (
-            <ListItem key={label} title={label} detail={when} right={<span className="font-mono tabular-nums">{inr(v)}</span>} />
-          ))}
+              ['PF', totals.pf + totals.erpf, 'EPFO', 15, 'PF ECR'],
+              ['ESI', totals.esi + totals.esiEr, 'ESIC', 15, 'ESI return'],
+              ['Professional tax', totals.pt, payCfgOf(month).ptState, null, 'PT challan'],
+              ['Income tax (TDS)', totals.tds, 'Income tax', 7, 'Form 24Q'],
+            ] as [string, number, string, number | null, string][]
+          )
+            .filter(([, v]) => v)
+            .map(([label, v, to, day, fileName]) => {
+              const line = day ? dueLine(month, day, now()) : null
+              const file = STATUTORY_FILES.find((f) => f[0] === fileName)
+              const why = file ? exportRefusal(me, file[2]) : 'No file for this one.'
+              return (
+                <ListItem
+                  key={label}
+                  wrap
+                  title={
+                    <>
+                      {label} <span className="font-mono tabular-nums">{inr(v)}</span>
+                    </>
+                  }
+                  detail={<span className={line?.tone ? LINE_TONE[line.tone] : undefined}>{line ? `${to} · ${line.text}` : `${to} · monthly`}</span>}
+                  right={
+                    file ? (
+                      <Btn
+                        variant="outline"
+                        size="sm"
+                        {...(why ? { 'aria-disabled': true, title: why } : {})}
+                        onClick={
+                          why
+                            ? undefined
+                            : () => {
+                                const out = statutoryFile(me, file, totals.list)
+                                if (out.rows) save(file[1], out.rows, 'people')
+                              }
+                        }
+                      >
+                        Download {fileName}
+                      </Btn>
+                    ) : undefined
+                  }
+                />
+              )
+            })}
         </List>
-        <div className="mt-3.5">
-          <SeedFiles month={month} totals={totals} />
-        </div>
-        <Assumption title="These are the right figures in the right shape, not portal-ready files">
-          Each downloads with the columns the corresponding portal asks for, from the same run the
-          register came from. <b>The exact file layouts change, and each portal has its own
-          validator</b> — have whoever files your returns run one through before you rely on it.
-        </Assumption>
       </Card>
+      <Note margin={0} className="min-[1081px]:col-start-2">
+        Each file has the columns its portal asks for, from the same run as the register. Portals change their layouts, so have whoever files your returns check one first.
+      </Note>
     </div>
   )
 }

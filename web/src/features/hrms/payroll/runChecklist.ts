@@ -95,11 +95,21 @@ export function payDayDate(month: string, day: number): Date | null {
   return new Date(Number(y) + (i === 11 ? 1 : 0), (i + 1) % 12, day)
 }
 
+const daysTo = (due: Date, today: Date): number => Math.round((due.getTime() - new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime()) / 86400000)
+
+export function dueLine(month: string, day: number, today: Date): { text: string; tone: 'bad' | 'warn' | null } | null {
+  const due = payDayDate(month, day)
+  if (!due) return null
+  const days = daysTo(due, today)
+  const when = payDayOf(month, day)
+  if (days < 0) return { text: `was due ${when} · ${plural(-days, 'day')} late`, tone: 'bad' }
+  return { text: `by ${when} · ${days === 0 ? 'today' : `in ${plural(days, 'day')}`}`, tone: days <= 3 ? 'warn' : null }
+}
+
 export function payDayLine(month: string, day: number, today: Date): { text: string; tone: 'bad' | 'warn' | null } | null {
   const due = payDayDate(month, day)
   if (!due) return null
-  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate())
-  const days = Math.round((due.getTime() - start.getTime()) / 86400000)
+  const days = daysTo(due, today)
   const when = payDayOf(month, day)
   if (days < 0) return { text: `Pay day was ${when}, ${plural(-days, 'day')} ago`, tone: 'bad' }
   if (days === 0) return { text: `Pay day is today, ${when}`, tone: 'warn' }
