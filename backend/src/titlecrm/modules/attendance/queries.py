@@ -25,7 +25,6 @@ from titlecrm.modules.attendance.loading import (
     rostered,
     shift_out,
     site_out,
-    slots_for,
     swap_out,
     visible_people,
     zone_and_today,
@@ -289,18 +288,33 @@ async def available_on(
     ids = list(members)
     if not ids:
         return {}
-    slots = await slots_for(ctx, ids, on, on)
-    holiday = bool(await staff_holidays(ctx, on, on))
+    working = await working_days(ctx, ids, on, on)
     people = {p.id: p for p in await colleagues(ctx, set(ids))}
-    return {
-        i: (
-            i in people
-            and people[i].status != "left"
-            and not holiday
-            and slots.get((i, on)) is not None
-        )
-        for i in ids
-    }
+    return {i: i in people and people[i].status != "left" and on in (working[i] or ()) for i in ids}
+
+
+async def working_days(
+    ctx: RequestContext, members: Collection[UUID], first: date, last: date
+) -> dict[UUID, frozenset[date] | None]:
+    ids = list(members)
+    if not ids:
+        return {}
+    pattern, entries = await roster_of(ctx, ids, first, last)
+    holidays = await staff_holidays(ctx, first, last)
+    on_roster = {m for m, _ in pattern} | {m for m, _ in entries}
+    found: dict[UUID, frozenset[date] | None] = {}
+    for member in ids:
+        if member not in on_roster:
+            found[member] = None
+            continue
+        days: set[date] = set()
+        day = first
+        while day <= last:
+            if day not in holidays and rostered(pattern, entries, member, day) is not None:
+                days.add(day)
+            day += timedelta(days=1)
+        found[member] = frozenset(days)
+    return found
 
 
 @dataclass(frozen=True, slots=True)

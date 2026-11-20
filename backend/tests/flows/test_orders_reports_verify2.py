@@ -310,7 +310,7 @@ async def test_approved_leave_today_counts_toward_the_nobody_available_alert(des
     assert "thin_departments" not in {a["kind"] for a in ok(lead.get("/api/alerts"))}
     boss = desk.as_(desk.admin)
     kinds = ok(boss.post("/api/leave/types/install-defaults"), 201)
-    paid = next(t["id"] for t in kinds if t["code"] == "paid")
+    paid = next(t["id"] for t in kinds if t["code"] == "casual")
     today = staff_today().isoformat()
     asked = ok(
         desk.as_("rita").post(

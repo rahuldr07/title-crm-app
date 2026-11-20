@@ -13,7 +13,7 @@ from titlecrm.core.errors import Invalid, NotFound
 from titlecrm.core.money import ZERO
 from titlecrm.core.orm import paged
 from titlecrm.core.refusal import Refusal
-from titlecrm.modules.attendance import parties, zone_and_today
+from titlecrm.modules.attendance import parties, working_days, zone_and_today
 from titlecrm.modules.company import staff_holidays
 from titlecrm.modules.leave import rules
 from titlecrm.modules.leave.models import (
@@ -140,8 +140,6 @@ def policy_spec_of(row: Policy | None) -> rules.PolicySpec:
         minimum_cover=row.minimum_cover,
         cover_mode=row.cover_mode,
         weekly_off_mask=row.weekly_off_mask,
-        exclude_weekly_offs=row.exclude_weekly_offs,
-        exclude_holidays=row.exclude_holidays,
         backdate_days=row.backdate_days,
         pattern_threshold=row.pattern_threshold,
         pattern_window_days=row.pattern_window_days,
@@ -157,7 +155,12 @@ async def policy_spec(ctx: RequestContext) -> rules.PolicySpec:
 
 
 def policy_out(row: Policy | None) -> PolicyOut:
-    return PolicyOut(version=row.version if row else 0, **asdict(policy_spec_of(row)))
+    return PolicyOut(
+        version=row.version if row else 0,
+        exclude_weekly_offs=True,
+        exclude_holidays=True,
+        **asdict(policy_spec_of(row)),
+    )
 
 
 def spec_of(row: LeaveType) -> rules.TypeSpec:
@@ -174,6 +177,7 @@ def spec_of(row: LeaveType) -> rules.TypeSpec:
         carry_forward_cap=row.carry_forward_cap,
         is_comp_off=row.is_comp_off,
         expires_after_days=row.expires_after_days,
+        earns_monthly_days=row.earns_monthly_days,
     )
 
 
@@ -209,6 +213,7 @@ def type_out(row: LeaveType, in_use: bool) -> TypeOut:
         is_comp_off=row.is_comp_off,
         expires_after_days=row.expires_after_days,
         encashable=row.encashable,
+        earns_monthly_days=row.earns_monthly_days,
         in_use=in_use,
     )
 
@@ -326,7 +331,7 @@ async def follow_monthly_days(ctx: RequestContext, per_month: Decimal) -> None:
     await ctx.db.execute(
         update(LeaveType)
         .where(
-            LeaveType.code == rules.PAID,
+            LeaveType.earns_monthly_days,
             LeaveType.accrual == rules.Accrual.MONTHLY,
             LeaveType.retired_at.is_(None),
         )
@@ -427,8 +432,8 @@ async def scene(
     kind = spec_of(kind_row)
     first, last = ask.starts_on, ask.ends_on
     ordered = first <= last and (last - first).days < rules.MOST_SPAN_DAYS
-    holidays = await staff_holidays(ctx, first, last) if ordered else frozenset()
-    counted = rules.counted_days(first, last, holidays, policy) if ordered else ()
+    off = (await off_for(ctx, [who.id], (first, last), policy))[who.id] if ordered else frozenset()
+    counted = rules.counted_days(first, last, off) if ordered else ()
     available: Decimal | None = None
     if kind.tracked and counted and look.balance:
         found = await balance_of(
@@ -444,7 +449,7 @@ async def scene(
         last=last,
         half=ask.half,
         today=today,
-        holidays=holidays,
+        off=off,
         available=available,
         cover=cover,
         has_document=ask.has_document,
@@ -566,6 +571,18 @@ def request_out(row: LeaveRequest, who: Colleague, type_name: str, viewer: Viewe
     )
 
 
+async def off_for(
+    ctx: RequestContext,
+    members: Collection[UUID],
+    window: tuple[date, date],
+    policy: rules.PolicySpec,
+) -> dict[UUID, frozenset[date]]:
+    first, last = window
+    working = await working_days(ctx, members, first, last)
+    holidays = await staff_holidays(ctx, first, last)
+    return {m: rules.off_days(first, last, working.get(m), holidays, policy) for m in members}
+
+
 async def approved_by_day(
     ctx: RequestContext, members: Collection[UUID], first: date, last: date
 ) -> dict[tuple[UUID, date], Decimal]:
@@ -580,12 +597,11 @@ async def approved_by_day(
             LeaveRequest.ends_on >= first,
         )
     )
-    holidays = await staff_holidays(ctx, first, last)
-    policy = await policy_spec(ctx)
+    off = await off_for(ctx, members, (first, last), await policy_spec(ctx))
     for row in rows:
         weight = rules.HALF if row.half_day else rules.ONE
         for day in rules.counted_days(
-            max(row.starts_on, first), min(row.ends_on, last), holidays, policy
+            max(row.starts_on, first), min(row.ends_on, last), off[row.staff_member_id]
         ):
             key = (row.staff_member_id, day)
             found[key] = min(rules.ONE, found[key] + weight)
@@ -627,11 +643,12 @@ async def resequence_unpaid(ctx: RequestContext, who: Colleague, kind_row: Leave
     )
     if not rows:
         return
-    holidays = await staff_holidays(ctx, rows[0].starts_on, max(row.ends_on for row in rows))
+    window = (rows[0].starts_on, max(row.ends_on for row in rows))
+    off = (await off_for(ctx, [who.id], window, policy))[who.id]
     credits = await credits_of(ctx, who.id, kind)
     taken: list[rules.Taken] = []
     for row in rows:
-        counted = rules.counted_days(row.starts_on, row.ends_on, holidays, policy)
+        counted = rules.counted_days(row.starts_on, row.ends_on, off)
         if counted:
             day = (counted[0], counted[0])
             found = balance_from(who, (kind, policy), day, taken, credits)

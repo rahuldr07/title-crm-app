@@ -74,42 +74,12 @@ ALREADY = "That request has already been decided."
 STALE = "Someone else changed the policy. Reload it and try again."
 DEFAULT_TYPES: tuple[dict[str, Any], ...] = (
     {
-        "code": "paid",
-        "name": "Paid leave",
-        "description": "Earned monthly. Up to 9 days carry into next year; the rest lapses.",
-        "days_per_year": Decimal(12),
-        "accrual": rules.Accrual.MONTHLY,
-        "carry_forward_cap": Decimal(9),
-        "encashable": True,
-    },
-    {
         "code": "casual",
         "name": "Casual leave",
-        "description": "For the short unplanned things. Does not carry forward.",
-        "days_per_year": Decimal(8),
+        "description": "Earned each month at the company's leave days per month.",
         "accrual": rules.Accrual.MONTHLY,
-    },
-    {
-        "code": "sick",
-        "name": "Sick leave",
-        "description": "A medical note is asked for beyond two consecutive days.",
-        "days_per_year": Decimal(8),
-        "accrual": rules.Accrual.MONTHLY,
-        "requires_document": True,
-        "document_after_days": 2,
-    },
-    {
-        "code": "comp_off",
-        "name": "Compensatory off",
-        "description": "Earned by working a rest day. Expires 60 days after it is earned.",
-        "is_comp_off": True,
-        "expires_after_days": 60,
-    },
-    {
-        "code": "unpaid",
-        "name": "Unpaid leave",
-        "description": "Shows on the payslip as a deduction.",
-        "paid": False,
+        "encashable": True,
+        "earns_monthly_days": True,
     },
 )
 
@@ -155,7 +125,7 @@ async def install_default_types(ctx: RequestContext) -> list[TypeOut]:
         if spec["code"] in have or (spec.get("is_comp_off") and comp is not None):
             continue
         made = LeaveType(tenant_id=ctx.tenant_id, **spec)
-        if spec["code"] == rules.PAID:
+        if spec_of(made).follows_monthly_days:
             made.days_per_year = (await policy_spec(ctx)).days_per_month * 12
         ctx.db.add(made)
         added.append(made)
@@ -366,6 +336,10 @@ async def decide_request(ctx: RequestContext, request_id: UUID, body: DecisionCr
     cover = rules.check_approval_cover(seen.inputs.cover)
     if cover is not None:
         raise refused(cover)
+    counted = rules.counted_days(found.starts_on, found.ends_on, seen.inputs.off)
+    if not counted:
+        raise refused(rules.NO_WORKING_DAYS)
+    found.days = rules.days_taken(counted, found.half_day is not None)
     found.unpaid_days = rules.decision_unpaid(seen.kind, found.days, None)
     found.status = rules.Status.APPROVED
     found.decided_at = ctx.now

@@ -80,8 +80,8 @@ async def test_department_approvers_decide_their_departments_and_company_scope_d
         pattern = {"staff_member_id": str(company.members[who]), "days": week}
         ok(company.post("owner", f"{ATTEND}/roster/pattern", pattern), 204)
 
-    asha = file(company, "asha", kinds["paid"], weekday(21))
-    cara = file(company, "cara", kinds["paid"], weekday(22))
+    asha = file(company, "asha", kinds["casual"], weekday(21))
+    cara = file(company, "cara", kinds["casual"], weekday(22))
     listed = {r["id"]: r for r in ok(company.get("lata", f"{LEAVE}/requests"))}
     assert (asha["id"] in listed, cara["id"] in listed) == (True, False)
     assert listed[asha["id"]]["can_decide"]
@@ -92,7 +92,7 @@ async def test_department_approvers_decide_their_departments_and_company_scope_d
     everyone = {r["id"] for r in ok(company.get("omar", f"{LEAVE}/requests"))}
     assert {asha["id"], cara["id"]} <= everyone
     ok(decide(company, "omar", cara["id"]), 204)
-    own = file(company, "lata", kinds["paid"], weekday(23))
+    own = file(company, "lata", kinds["casual"], weekday(23))
     assert problem(decide(company, "lata", own["id"])) == (403, "permissions.own_request")
     ok(decide(company, "omar", own["id"]), 204)
 
@@ -103,7 +103,7 @@ async def test_department_approvers_decide_their_departments_and_company_scope_d
             {"department_ids": [typing]},
         )
     )
-    later = file(company, "cara", kinds["paid"], weekday(24))
+    later = file(company, "cara", kinds["casual"], weekday(24))
     ok(decide(company, "lata", later["id"]), 204)
 
     missed = weekday(-3)

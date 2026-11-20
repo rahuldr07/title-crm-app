@@ -16,7 +16,6 @@ ZERO = Decimal(0)
 MOST_SPAN_DAYS = 366
 MOST_BACK_DAYS = 62
 FRIDAY = 4
-PAID = "paid"
 
 
 class Accrual(StrEnum):
@@ -94,10 +93,11 @@ class TypeSpec:
     is_comp_off: bool
     expires_after_days: int | None
     rates: Rates | None = None
+    earns_monthly_days: bool = False
 
     @property
     def follows_monthly_days(self) -> bool:
-        return self.code == PAID and self.accrual is Accrual.MONTHLY
+        return self.earns_monthly_days and self.accrual is Accrual.MONTHLY
 
     def earning(self, rates: Rates) -> TypeSpec:
         return replace(self, rates=rates) if self.follows_monthly_days else self
@@ -116,8 +116,6 @@ class PolicySpec:
     minimum_cover: int = 1
     cover_mode: CoverMode = CoverMode.ASK_REASON
     weekly_off_mask: int = 64
-    exclude_weekly_offs: bool = True
-    exclude_holidays: bool = True
     backdate_days: int = 31
     pattern_threshold: int = 3
     pattern_window_days: int = 180
@@ -200,7 +198,7 @@ class RequestInputs:
     last: date
     half: HalfDay | None
     today: date
-    holidays: frozenset[date]
+    off: frozenset[date]
     available: Decimal | None
     cover: tuple[CoverFinding, ...]
     has_document: bool
@@ -234,6 +232,13 @@ class Pattern:
     dates: tuple[date, ...]
 
 
+NO_WORKING_DAYS = Refusal(
+    RefusalKind.INVALID,
+    "leave.no_working_days",
+    "There are no working days in these dates: each is a day off or a holiday.",
+)
+
+
 def leave_year(on: date, start_month: int) -> tuple[date, date]:
     year = on.year if on.month >= start_month else on.year - 1
     start = date(year, start_month, 1)
@@ -244,18 +249,30 @@ def is_weekly_off(day: date, policy: PolicySpec) -> bool:
     return bool(policy.weekly_off_mask >> day.weekday() & 1)
 
 
-def counted_days(
-    first: date, last: date, holidays: frozenset[date], policy: PolicySpec
-) -> tuple[date, ...]:
-    found: list[date] = []
-    day = first
-    while day <= last:
-        off = policy.exclude_weekly_offs and is_weekly_off(day, policy)
-        holiday = policy.exclude_holidays and day in holidays
-        if not off and not holiday:
-            found.append(day)
-        day += timedelta(days=1)
-    return tuple(found)
+def span(first: date, last: date) -> tuple[date, ...]:
+    return tuple(first + timedelta(days=i) for i in range((last - first).days + 1))
+
+
+def off_days(
+    first: date,
+    last: date,
+    working: frozenset[date] | None,
+    holidays: frozenset[date],
+    policy: PolicySpec,
+) -> frozenset[date]:
+    if working is not None:
+        return frozenset(day for day in span(first, last) if day not in working)
+    return frozenset(
+        day for day in span(first, last) if is_weekly_off(day, policy) or day in holidays
+    )
+
+
+def counted_days(first: date, last: date, off: frozenset[date]) -> tuple[date, ...]:
+    return tuple(day for day in span(first, last) if day not in off)
+
+
+def days_taken(counted: Sequence[date], half: bool) -> Decimal:
+    return HALF if half and counted else Decimal(len(counted))
 
 
 def months_between(first: date, last: date) -> int:
@@ -440,15 +457,9 @@ def plan_request(inputs: RequestInputs) -> Plan:
             )
         )
     else:
-        counted = counted_days(inputs.first, inputs.last, inputs.holidays, policy)
+        counted = counted_days(inputs.first, inputs.last, inputs.off)
         if not counted:
-            problems.append(
-                Refusal(
-                    RefusalKind.INVALID,
-                    "leave.no_working_days",
-                    "Those dates are all weekly offs or holidays, so there is nothing to take.",
-                )
-            )
+            problems.append(NO_WORKING_DAYS)
         elif kind.tracked and not kind.is_comp_off:
             year = leave_year(counted[0], policy.year_start_month)
             if counted[-1] > year[1]:
@@ -484,7 +495,7 @@ def plan_request(inputs: RequestInputs) -> Plan:
                     "Half days are not allowed for this kind of leave.",
                 )
             )
-    days = HALF if inputs.half is not None and counted else Decimal(len(counted))
+    days = days_taken(counted, inputs.half is not None)
     unpaid = decision_unpaid(kind, days, inputs.available)
     remaining = (
         inputs.available - (days - unpaid)
@@ -617,18 +628,18 @@ def check_cancel(
 def absence_pattern(
     spans: Sequence[tuple[date, date]],
     holidays: frozenset[date],
+    off: frozenset[date],
     policy: PolicySpec,
     today: date,
 ) -> Pattern:
     since = today - timedelta(days=policy.pattern_window_days)
-    counting = replace(policy, exclude_weekly_offs=True, exclude_holidays=True)
 
     total = mondays = fridays = bridges = 0
     dates: list[date] = []
     for first, last in sorted(spans):
         if last < since:
             continue
-        worked = counted_days(first, last, holidays, counting)
+        worked = counted_days(first, last, off)
         if not worked or len(worked) > policy.pattern_max_days:
             continue
         head, tail = worked[0], worked[-1]

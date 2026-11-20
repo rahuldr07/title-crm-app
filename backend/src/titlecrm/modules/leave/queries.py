@@ -25,6 +25,7 @@ from titlecrm.modules.leave.loading import (
     decider_of,
     live_type,
     my_member,
+    off_for,
     override_of,
     person,
     policy_out,
@@ -235,13 +236,18 @@ async def patterns(ctx: RequestContext) -> list[PatternOut]:
             )
         )
     )
-    holidays = await staff_holidays(ctx, since - timedelta(days=7), today + timedelta(days=70))
+    window = (
+        min([since - timedelta(days=7), *(r.starts_on for r in rows)]),
+        max([today + timedelta(days=70), *(r.ends_on for r in rows)]),
+    )
+    holidays = await staff_holidays(ctx, *window)
+    off = await off_for(ctx, [p.id for p in people], window, spec)
     spans: dict[UUID, list[tuple[date, date]]] = {}
     for r in rows:
         spans.setdefault(r.staff_member_id, []).append((r.starts_on, r.ends_on))
     out: list[PatternOut] = []
     for p in people:
-        found = rules.absence_pattern(spans.get(p.id, []), holidays, spec, today)
+        found = rules.absence_pattern(spans.get(p.id, []), holidays, off[p.id], spec, today)
         if found.total:
             out.append(
                 PatternOut(
@@ -379,11 +385,11 @@ async def pay_leave(
     )
     if not rows:
         return []
-    holidays = await staff_holidays(ctx, rows[0].starts_on, max(row.ends_on for row in rows))
-    policy = await policy_spec(ctx)
+    window = (rows[0].starts_on, max(row.ends_on for row in rows))
+    off = await off_for(ctx, ids, window, await policy_spec(ctx))
     found: list[LeaveOnDay] = []
     for row in rows:
-        days = rules.counted_days(row.starts_on, row.ends_on, holidays, policy)
+        days = rules.counted_days(row.starts_on, row.ends_on, off[row.staff_member_id])
         weight = rules.HALF if row.half_day else rules.ONE
         shares = rules.allocate_unpaid([weight] * len(days), row.unpaid_days or rules.ZERO)
         found.extend(

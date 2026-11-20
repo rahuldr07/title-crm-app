@@ -39,9 +39,13 @@ pytestmark = pytest.mark.usefixtures("jobs")
 type Step[T] = Callable[[RequestContext], Awaitable[T]]
 
 
+UNPAID = {"code": "unpaid", "name": "Unpaid leave", "paid": False}
+
+
 def kinds(hr: HR) -> dict[str, str]:
     made = ok(hr.act("admin").post(f"{LEAVE}/types/install-defaults"), 201)
-    return {t["code"]: t["id"] for t in made}
+    unpaid = ok(hr.act("admin").post(f"{LEAVE}/types/add", json=UNPAID), 201)
+    return {t["code"]: t["id"] for t in [*made, unpaid]}
 
 
 def approved_leave(hr: HR, who: str, kind: str, days: tuple[str, str], lead: str = "lead") -> str:
@@ -127,7 +131,7 @@ async def attempt[T](hr: HR, ctx: RequestContext, step: Step[T]) -> T | tuple[in
 async def test_someone_brought_back_before_the_clean_up_runs_keeps_their_future_leave(
     hr: HR, owner: Engine
 ) -> None:
-    paid = kinds(hr)["paid"]
+    paid = kinds(hr)["casual"]
     hr.clock.set(date(2026, 10, 5), 10)
     later = approved_leave(hr, "asha", paid, ("2026-10-26", "2026-10-27"))
     hr.clock.set(date(2026, 10, 20), 18)
@@ -141,7 +145,7 @@ async def test_someone_brought_back_before_the_clean_up_runs_keeps_their_future_
 async def test_leaving_again_on_a_later_day_clears_only_the_leave_after_the_new_last_day(
     hr: HR, owner: Engine
 ) -> None:
-    paid = kinds(hr)["paid"]
+    paid = kinds(hr)["casual"]
     hr.clock.set(date(2026, 10, 5), 10)
     kept = approved_leave(hr, "asha", paid, ("2026-10-22", "2026-10-22"))
     dropped = approved_leave(hr, "asha", paid, ("2026-10-27", "2026-10-27"))
@@ -157,7 +161,7 @@ async def test_a_second_company_cannot_see_or_touch_the_first_companys_people_re
     hr: HR,
 ) -> None:
     hr.clock.set(date(2026, 10, 20), 10)
-    paid = kinds(hr)["paid"]
+    paid = kinds(hr)["casual"]
     leave = approved_leave(hr, "asha", paid, ("2026-10-26", "2026-10-26"))
     person = candidate(hr)
     claim = file_claim(hr, "asha", "Taxi to the county office", "640.00")
@@ -219,7 +223,7 @@ async def test_a_second_company_cannot_see_or_touch_the_first_companys_people_re
 
 async def test_the_wrong_role_or_department_is_refused_with_the_right_error(hr: HR) -> None:
     hr.clock.set(date(2026, 10, 20), 10)
-    paid = kinds(hr)["paid"]
+    paid = kinds(hr)["casual"]
     approved_leave(hr, "asha", paid, ("2026-10-26", "2026-10-26"))
     person = candidate(hr)
     claim = file_claim(hr, "asha", "Taxi", "640.00")
@@ -528,7 +532,7 @@ async def test_role_grants_and_legacy_capabilities_see_and_decide_the_same_leave
     hr: HR,
 ) -> None:
     hr.clock.set(date(2026, 10, 5), 10)
-    paid = kinds(hr)["paid"]
+    paid = kinds(hr)["casual"]
     approved_leave(hr, "asha", paid, ("2026-10-12", "2026-10-12"))
     approved_leave(hr, "cara", paid, ("2026-10-13", "2026-10-13"), "other_lead")
     for who in ("lead", "other_lead", "admin"):

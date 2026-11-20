@@ -25,6 +25,7 @@ from titlecrm.core.database import SCHEMA_REVISION
 
 VENDORED = {"0003"}
 EXCLUDED = {
+    "0079": ("require-concurrent-index-creation", "require-concurrent-index-deletion"),
     "0077": ("require-concurrent-index-creation", "require-concurrent-index-deletion"),
     "0068": ("require-concurrent-index-creation",),
     "0064": ("constraint-missing-not-valid",),
@@ -887,3 +888,38 @@ def test_0078_gives_staff_and_qc_read_all_and_leaves_customised_roles_alone(
     )
     assert undone == before
     assert gone == 0
+
+
+def test_0079_feeds_the_monthly_figure_to_paid_else_casual(
+    alembic_runner: MigrationContext, alembic_engine: Engine
+) -> None:
+    alembic_runner.migrate_up_to("0078")
+    both, casual_only, none = (uuid7() for _ in range(3))
+    kinds = {both: ("paid", "casual"), casual_only: ("casual",), none: ()}
+    with alembic_engine.begin() as db:
+        for tenant, codes in kinds.items():
+            scoped(db, tenant)
+            db.execute(
+                text(
+                    "INSERT INTO tenants (id, slug, name, status) VALUES (:t, :t, 'Co', 'active')"
+                ),
+                {"t": tenant},
+            )
+            for code in codes:
+                db.execute(
+                    text(
+                        "INSERT INTO leave_types (id, tenant_id, code, name, days_per_year,"
+                        " accrual) VALUES (:id, :t, :c, :c, 12, 'monthly')"
+                    ),
+                    {"id": uuid7(), "t": tenant, "c": code},
+                )
+    alembic_runner.migrate_up_to("0079")
+    with alembic_engine.begin() as db:
+        found = {
+            tenant: db.scalars(
+                text("SELECT code FROM leave_types WHERE tenant_id = :t AND earns_monthly_days"),
+                {"t": tenant},
+            ).all()
+            for tenant in kinds
+        }
+    assert found == {both: ["paid"], casual_only: ["casual"], none: []}

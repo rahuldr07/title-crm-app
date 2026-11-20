@@ -97,6 +97,7 @@ class TypeOut(BaseModel):
     is_comp_off: bool
     expires_after_days: int | None
     encashable: bool
+    earns_monthly_days: bool
     in_use: bool
 
 

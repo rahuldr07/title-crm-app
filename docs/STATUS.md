@@ -36,6 +36,13 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 20 Nov (leave, owner decisions 93 and 94 in `backend/decisions/decisions-2026-11-20.md`): leave
+  counts working days only, the person's rostered days less staff holidays, on the backend
+  (`attendance.working_days`; preview, filing, approval, balance and payroll's unpaid days) and on
+  the seed (`leaveUse()`; My time and Approvals say "3 days · 2 working days, Sun 23 is your day
+  off"); a span with no working day is refused. New companies start with Casual leave only, earning
+  the Leave days per month (the type flagged `earns_monthly_days`, migration 0079); the demo company
+  has Casual leave only at 1 a month, and the seed settlement figures were reworked.
 - 20 Nov (ui-redesign, staff and lead audits, order page, My work and Orders): "my orders" is one
   rule, `isMineNow()` in `web/src/domain/orders/mine.ts` (the stage I hold now, or a Doc Req wait I
   hold), behind Orders › Mine now, My work's queue (both paths; late first), the order page's next

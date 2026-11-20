@@ -131,14 +131,14 @@ async def test_the_balance_follows_the_quota_and_the_year_start_setting(
     async with transaction(company_engine, at(tenant, admin, moment(date(2021, 1, 1), 10))) as ctx:
         current = await queries.policy(ctx)
         await service.change_policy(ctx, policy_body(current, days_per_month="2"))
-    higher = await balance(company_engine, tenant, asha, asha, "paid")
+    higher = await balance(company_engine, tenant, asha, asha, "casual")
     assert higher.earned == D(14)
     await set_policy(company_engine, tenant, admin, year_start_month=1)
-    calendar = await balance(company_engine, tenant, asha, asha, "paid")
+    calendar = await balance(company_engine, tenant, asha, asha, "casual")
     assert (calendar.year_start, calendar.earned, calendar.opening) == (
         date(2026, 1, 1),
         D(20),
-        D(9),
+        D(0),
     )
 
 
@@ -187,7 +187,7 @@ async def test_half_days_count_half_and_need_the_type_to_allow_them(
     other = await ask(company_engine, tenant, asha, kinds["paid"], MONDAY, half_day="second")
     assert other
     with pytest.raises(Conflict) as refused:
-        await ask(company_engine, tenant, asha, kinds["casual"], MONDAY, half_day="first")
+        await ask(company_engine, tenant, asha, kinds["short"], MONDAY, half_day="first")
     assert refused.value.code == "leave.overlap"
     await set_policy(company_engine, tenant, who(world, "admin"), allows_half_days=False)
     with pytest.raises(Invalid) as no_half:
@@ -217,26 +217,57 @@ async def test_weekly_offs_and_staff_holidays_are_not_counted(
     assert [(r.id, r.days) for r in mine] == [(request, D(3))]
 
 
+async def test_a_rostered_person_takes_only_the_days_they_work(
+    company_engine: AsyncEngine, tenant: UUID, world: World
+) -> None:
+    admin, lead, asha = (who(world, k) for k in ("admin", "lead", "asha"))
+    kinds = await type_ids(company_engine, tenant, admin)
+    filed = await ask(company_engine, tenant, asha, kinds["paid"], FRIDAY, last=NEXT_MONDAY)
+    day = await shift(company_engine, tenant, admin, ("india", "09:30", 540))
+    await roster(company_engine, tenant, admin, asha, day)
+    await holiday(company_engine, tenant, date(2026, 10, 14))
+    weekend = await preview(company_engine, tenant, asha, kinds["paid"], FRIDAY, last=NEXT_MONDAY)
+    assert (weekend.counted_days, weekend.days) == ([FRIDAY, NEXT_MONDAY], D(2))
+    holi = await preview(
+        company_engine, tenant, asha, kinds["paid"], date(2026, 10, 13), last=date(2026, 10, 15)
+    )
+    assert (holi.counted_days, holi.days) == ([date(2026, 10, 13), date(2026, 10, 15)], D(2))
+    half = await preview(company_engine, tenant, asha, kinds["paid"], NEXT_MONDAY, half_day="first")
+    assert half.days == D("0.5")
+    with pytest.raises(Invalid) as refused:
+        await ask(company_engine, tenant, asha, kinds["paid"], date(2026, 10, 10), last=SUNDAY)
+    assert refused.value.code == "leave.no_working_days"
+    with pytest.raises(Invalid) as half_off:
+        await ask(company_engine, tenant, asha, kinds["paid"], SUNDAY, half_day="first")
+    assert half_off.value.code == "leave.no_working_days"
+    await decide(company_engine, tenant, lead, filed)
+    async with transaction(company_engine, at(tenant, asha), read_only=True) as ctx:
+        (row,) = await queries.requests(ctx, RequestFilter())
+    assert row.days == D(2)
+    left = await balance(company_engine, tenant, asha, asha, "paid")
+    assert left.taken == D(2)
+
+
 async def test_days_beyond_the_balance_are_recorded_as_unpaid_at_approval(
     company_engine: AsyncEngine, tenant: UUID, world: World
 ) -> None:
     admin, asha = who(world, "admin"), who(world, "asha")
     kinds = await type_ids(company_engine, tenant, admin)
     async with transaction(company_engine, at(tenant, admin)) as ctx:
-        await service.change_type(ctx, kinds["casual"].id, TypeUpdate(days_per_year=D(2)))
-    found = await preview(company_engine, tenant, asha, kinds["casual"], MONDAY, last=FRIDAY)
+        await service.change_type(ctx, kinds["short"].id, TypeUpdate(days_per_year=D(2)))
+    found = await preview(company_engine, tenant, asha, kinds["short"], MONDAY, last=FRIDAY)
     assert (found.days, found.available, found.unpaid_days, found.remaining) == (
         D(5),
         D(1),
         D(4),
         D(0),
     )
-    request = await ask(company_engine, tenant, asha, kinds["casual"], MONDAY, last=FRIDAY)
+    request = await ask(company_engine, tenant, asha, kinds["short"], MONDAY, last=FRIDAY)
     await decide(company_engine, tenant, who(world, "lead"), request)
     async with transaction(company_engine, at(tenant, asha), read_only=True) as ctx:
         (row,) = await queries.requests(ctx, RequestFilter())
     assert (row.days, row.unpaid_days) == (D(5), D(4))
-    left = await balance(company_engine, tenant, asha, asha, "casual")
+    left = await balance(company_engine, tenant, asha, asha, "short")
     assert (left.taken, left.left) == (D(1), D(0))
 
 
@@ -792,9 +823,7 @@ async def test_unpaid_days_follow_the_leave_dates_not_the_approval_date(
     await set_policy(company_engine, tenant, admin, year_start_month=1)
     kinds = await type_ids(company_engine, tenant, admin)
     december = date(2026, 12, 14)
-    far = await ask(
-        company_engine, tenant, asha, kinds["casual"], december, last=date(2026, 12, 22)
-    )
+    far = await ask(company_engine, tenant, asha, kinds["short"], december, last=date(2026, 12, 22))
     await decide(company_engine, tenant, lead, far)
     async with transaction(company_engine, at(tenant, asha), read_only=True) as ctx:
         (row,) = await queries.requests(ctx, RequestFilter())
@@ -808,10 +837,10 @@ async def test_approving_a_later_request_first_does_not_make_the_earlier_one_unp
     await set_policy(company_engine, tenant, admin, year_start_month=1)
     kinds = await type_ids(company_engine, tenant, admin)
     later = await ask(
-        company_engine, tenant, asha, kinds["casual"], date(2026, 12, 14), last=date(2026, 12, 18)
+        company_engine, tenant, asha, kinds["short"], date(2026, 12, 14), last=date(2026, 12, 18)
     )
     sooner = await ask(
-        company_engine, tenant, asha, kinds["casual"], date(2026, 10, 12), last=date(2026, 10, 16)
+        company_engine, tenant, asha, kinds["short"], date(2026, 10, 12), last=date(2026, 10, 16)
     )
     await decide(company_engine, tenant, lead, later)
     await decide(company_engine, tenant, lead, sooner)
@@ -833,10 +862,10 @@ async def test_cancelling_an_earlier_approval_frees_balance_for_a_later_one(
     await set_policy(company_engine, tenant, admin, year_start_month=1)
     kinds = await type_ids(company_engine, tenant, admin)
     sooner = await ask(
-        company_engine, tenant, asha, kinds["casual"], date(2026, 10, 12), last=date(2026, 10, 16)
+        company_engine, tenant, asha, kinds["short"], date(2026, 10, 12), last=date(2026, 10, 16)
     )
     later = await ask(
-        company_engine, tenant, asha, kinds["casual"], date(2026, 12, 14), last=date(2026, 12, 18)
+        company_engine, tenant, asha, kinds["short"], date(2026, 12, 14), last=date(2026, 12, 18)
     )
     await decide(company_engine, tenant, lead, sooner)
     await decide(company_engine, tenant, lead, later)
@@ -958,7 +987,7 @@ async def test_cancelling_waits_for_the_persons_lock_before_resequencing(
 ) -> None:
     admin, lead, asha = (who(world, k) for k in ("admin", "lead", "asha"))
     kinds = await type_ids(company_engine, tenant, admin)
-    approved = await ask(company_engine, tenant, asha, kinds["casual"], MONDAY)
+    approved = await ask(company_engine, tenant, asha, kinds["short"], MONDAY)
     await decide(company_engine, tenant, lead, approved)
 
     async def cancel() -> None:
@@ -969,7 +998,7 @@ async def test_cancelling_waits_for_the_persons_lock_before_resequencing(
         await service.create_request(
             ctx,
             RequestCreate(
-                leave_type_id=kinds["casual"].id,
+                leave_type_id=kinds["short"].id,
                 starts_on=NEXT_MONDAY,
                 ends_on=NEXT_MONDAY,
                 reason="Trip",
@@ -1073,7 +1102,7 @@ async def test_the_days_read_shows_approved_leave_as_payroll_counts_it(
     await set_policy(company_engine, tenant, admin, year_start_month=1)
     kinds = await type_ids(company_engine, tenant, admin)
     long = await ask(
-        company_engine, tenant, asha, kinds["casual"], date(2026, 10, 12), last=date(2026, 10, 16)
+        company_engine, tenant, asha, kinds["short"], date(2026, 10, 12), last=date(2026, 10, 16)
     )
     half = await ask(company_engine, tenant, asha, kinds["paid"], MONDAY, half_day="first")
     await ask(company_engine, tenant, asha, kinds["paid"], FRIDAY)
@@ -1129,7 +1158,7 @@ async def test_leaving_cancels_leave_after_the_last_day_and_running_twice_change
     await roster(company_engine, tenant, admin, asha, day)
     before = await ask(company_engine, tenant, asha, kinds["paid"], MONDAY)
     after = await ask(company_engine, tenant, asha, kinds["paid"], NEXT_MONDAY)
-    waiting = await ask(company_engine, tenant, asha, kinds["casual"], date(2026, 10, 14))
+    waiting = await ask(company_engine, tenant, asha, kinds["short"], date(2026, 10, 14))
     for request in (before, after):
         await decide(company_engine, tenant, lead, request)
     await punch_at(company_engine, tenant, asha, moment(date(2026, 9, 27), 10), "in")
@@ -1179,7 +1208,7 @@ async def test_leaving_cancels_leave_after_the_last_day_and_running_twice_change
         assert await on_leave(ctx, [asha.member], MONDAY) == {asha.member: D(1)}
 
 
-async def test_the_monthly_days_set_the_paid_quota_and_a_person_can_override_them(
+async def test_the_monthly_days_set_the_casual_quota_and_a_person_can_override_them(
     company_engine: AsyncEngine, tenant: UUID, world: World
 ) -> None:
     admin, asha, ben = who(world, "admin"), who(world, "asha"), who(world, "ben")
@@ -1187,15 +1216,15 @@ async def test_the_monthly_days_set_the_paid_quota_and_a_person_can_override_the
     await set_policy(company_engine, tenant, admin, days_per_month="1")
     async with transaction(company_engine, at(tenant, admin), read_only=True) as ctx:
         assert (await queries.policy(ctx)).days_per_month == D(1)
-        paid = next(t for t in await queries.types(ctx) if t.code == "paid")
+        paid = next(t for t in await queries.types(ctx) if t.code == "casual")
     assert paid.days_per_year == D(12)
-    assert (await balance(company_engine, tenant, asha, asha, "paid")).earned == D(10)
+    assert (await balance(company_engine, tenant, asha, asha, "casual")).earned == D(10)
     async with transaction(company_engine, at(tenant, admin)) as ctx:
         await service.set_allowance(
             ctx, AllowanceSet(staff_member_id=asha.member, days_per_month=D("2.5"))
         )
-    assert (await balance(company_engine, tenant, asha, asha, "paid")).earned == D("11.5")
-    assert (await balance(company_engine, tenant, ben, ben, "paid")).earned == D(10)
+    assert (await balance(company_engine, tenant, asha, asha, "casual")).earned == D("11.5")
+    assert (await balance(company_engine, tenant, ben, ben, "casual")).earned == D(10)
     async with transaction(company_engine, at(tenant, asha), read_only=True) as ctx:
         shown = await queries.balances(ctx)
     assert (shown.days_per_month, shown.days_per_month_override) == (D("2.5"), D("2.5"))
@@ -1206,8 +1235,8 @@ async def test_the_monthly_days_set_the_paid_quota_and_a_person_can_override_the
         await service.set_allowance(
             ctx, AllowanceSet(staff_member_id=asha.member, days_per_month=None)
         )
-    assert (await balance(company_engine, tenant, asha, asha, "paid")).earned == D(10)
-    assert kinds["paid"].id == paid.id
+    assert (await balance(company_engine, tenant, asha, asha, "casual")).earned == D(10)
+    assert kinds["casual"].id == paid.id
 
 
 async def test_a_change_applies_from_the_month_it_is_made(
@@ -1228,29 +1257,29 @@ async def test_a_change_applies_from_the_month_it_is_made(
         )
     async with transaction(company_engine, at(tenant, asha, december), read_only=True) as ctx:
         found = await queries.balances(ctx)
-    assert next(b for b in found.balances if b.code == "paid").earned == D(11)
+    assert next(b for b in found.balances if b.code == "casual").earned == D(11)
     async with transaction(
         company_engine, at(tenant, asha, moment(date(2026, 11, 20), 10)), read_only=True
     ) as ctx:
         before = await queries.balances(ctx)
-    assert next(b for b in before.balances if b.code == "paid").earned == D(8)
+    assert next(b for b in before.balances if b.code == "casual").earned == D(8)
 
 
-async def test_the_paid_yearly_quota_follows_the_monthly_figure_and_cannot_be_edited(
+async def test_the_casual_yearly_quota_follows_the_monthly_figure_and_cannot_be_edited(
     company_engine: AsyncEngine, tenant: UUID, world: World
 ) -> None:
     admin = who(world, "admin")
     kinds = await type_ids(company_engine, tenant, admin)
     async with transaction(company_engine, at(tenant, admin)) as ctx:
         with pytest.raises(Invalid) as refused:
-            await service.change_type(ctx, kinds["paid"].id, TypeUpdate(days_per_year=D(24)))
+            await service.change_type(ctx, kinds["casual"].id, TypeUpdate(days_per_year=D(24)))
     assert refused.value.code == "leave.type_quota_follows_policy"
     assert "Leave days per month" in refused.value.detail
     await set_policy(company_engine, tenant, admin, days_per_month="2")
     async with transaction(company_engine, at(tenant, admin), read_only=True) as ctx:
-        paid = next(t for t in await queries.types(ctx) if t.code == "paid")
         casual = next(t for t in await queries.types(ctx) if t.code == "casual")
-    assert (paid.days_per_year, casual.days_per_year) == (D(24), D(8))
+        paid = next(t for t in await queries.types(ctx) if t.code == "paid")
+    assert (casual.days_per_year, paid.days_per_year) == (D(24), D(18))
 
 
 async def test_the_monthly_days_come_in_half_steps_and_only_admins_set_them(
@@ -1285,9 +1314,9 @@ async def test_a_stale_policy_save_is_refused_and_a_type_made_monthly_follows_th
     async with transaction(company_engine, at(tenant, admin), read_only=True) as ctx:
         assert (await queries.policy(ctx)).days_per_month == D(2)
     async with transaction(company_engine, at(tenant, admin)) as ctx:
-        await service.change_type(ctx, kinds["paid"].id, TypeUpdate(accrual="annual"))
+        await service.change_type(ctx, kinds["casual"].id, TypeUpdate(accrual="annual"))
     async with transaction(company_engine, at(tenant, admin)) as ctx:
-        await service.change_type(ctx, kinds["paid"].id, TypeUpdate(days_per_year=D(40)))
+        await service.change_type(ctx, kinds["casual"].id, TypeUpdate(days_per_year=D(40)))
     async with transaction(company_engine, at(tenant, admin)) as ctx:
-        again = await service.change_type(ctx, kinds["paid"].id, TypeUpdate(accrual="monthly"))
+        again = await service.change_type(ctx, kinds["casual"].id, TypeUpdate(accrual="monthly"))
     assert again.days_per_year == D(24)

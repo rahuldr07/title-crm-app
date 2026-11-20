@@ -16,6 +16,16 @@ D = Decimal
 LEAVE = "/api/leave"
 OCTOBER = {"first": "2026-10-01", "last": "2026-10-31"}
 pytestmark = pytest.mark.usefixtures("jobs")
+ADDED = (
+    {
+        "code": "paid",
+        "name": "Paid leave",
+        "days_per_year": "12",
+        "accrual": "monthly",
+        "carry_forward_cap": "9",
+    },
+    {"code": "comp_off", "name": "Compensatory off", "is_comp_off": True, "expires_after_days": 60},
+)
 
 
 def balance(hr: HR, who: str, code: str) -> dict[str, Any]:
@@ -49,7 +59,9 @@ async def available(hr: HR, who: str, day: date) -> bool:
 
 def set_up(hr: HR) -> dict[str, str]:
     admin = hr.act("admin")
-    kinds = {t["code"]: t["id"] for t in ok(admin.post(f"{LEAVE}/types/install-defaults"), 201)}
+    made = ok(admin.post(f"{LEAVE}/types/install-defaults"), 201)
+    added = [ok(admin.post(f"{LEAVE}/types/add", json=kind), 201) for kind in ADDED]
+    kinds = {t["code"]: t["id"] for t in [*made, *added]}
     policy = ok(admin.get(f"{LEAVE}/policy"))
     stale = admin.post(f"{LEAVE}/policy/change", json={**policy, "version": policy["version"] + 5})
     assert problem(stale) == (409, "leave.policy_stale")
@@ -124,11 +136,11 @@ def earn_and_spend_a_comp_off(hr: HR, kinds: dict[str, str]) -> None:
 
 def go_over_the_balance(hr: HR, kinds: dict[str, str]) -> Decimal:
     left = D(balance(hr, "asha", "casual")["left"])
-    over = preview(hr, "asha", kinds["casual"], "2026-10-19", "2026-10-24")
+    over = preview(hr, "asha", kinds["casual"], "2026-10-19", "2026-10-30")
     unpaid = D(over["unpaid_days"])
-    assert (D(over["days"]), unpaid) == (6, max(D(0), 6 - left))
+    assert (D(over["days"]), unpaid) == (10, max(D(0), 10 - left))
     assert unpaid > 0
-    long = ok(file(hr, "asha", kinds["casual"], "2026-10-19", "2026-10-24"), 201)
+    long = ok(file(hr, "asha", kinds["casual"], "2026-10-19", "2026-10-30"), 201)
     ok(decide(hr, "lead", long["id"]), 204)
     mine = {r["id"]: r for r in ok(hr.act("asha").get(f"{LEAVE}/requests"))}
     assert D(mine[long["id"]]["unpaid_days"]) == unpaid
@@ -182,4 +194,4 @@ async def test_leave_is_filed_decided_by_the_department_lead_and_reaches_availab
     run = ok(hr.act("admin").post("/api/payroll/runs/add", json={"month": "2026-10"}), 201)
     slip = ok(hr.act("admin").get(f"/api/payroll/runs/{run['id']}/payslips/{hr.member('asha')}"))
     assert D(slip["days"]["unpaid_leave"]) == unpaid
-    assert D(slip["days"]["paid_leave"]) == 3 + 6 - unpaid
+    assert D(slip["days"]["paid_leave"]) == 3 + 10 - unpaid

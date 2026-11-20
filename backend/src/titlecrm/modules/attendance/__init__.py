@@ -8,3 +8,4 @@ from titlecrm.modules.attendance.queries import extra_work as extra_work
 from titlecrm.modules.attendance.queries import on_the_clock as on_the_clock
 from titlecrm.modules.attendance.queries import overtime_claimed as overtime_claimed
 from titlecrm.modules.attendance.queries import pay_facts as pay_facts
+from titlecrm.modules.attendance.queries import working_days as working_days

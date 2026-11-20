@@ -52086,6 +52086,9 @@ components:
         encashable:
           type: boolean
           title: Encashable
+        earns_monthly_days:
+          type: boolean
+          title: Earns Monthly Days
         in_use:
           type: boolean
           title: In Use
@@ -52105,6 +52108,7 @@ components:
       - is_comp_off
       - expires_after_days
       - encashable
+      - earns_monthly_days
       - in_use
       title: TypeOut
     TypeUpdate:

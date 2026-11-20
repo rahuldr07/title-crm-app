@@ -38,6 +38,8 @@ def adds_up(found: dict[str, Any]) -> None:
 
 def draft_the_month(hr: HR) -> str:
     ok(hr.act("admin").post("/api/leave/types/install-defaults"), 201)
+    unpaid = {"code": "unpaid", "name": "Unpaid leave", "paid": False}
+    ok(hr.act("admin").post("/api/leave/types/add", json=unpaid), 201)
     hr.clock.set(date(2026, 10, 15), 10)
     unpaid_leave(hr, "ben", "2026-10-19", "2026-10-20")
     hr.clock.set(date(2026, 11, 3), 11)

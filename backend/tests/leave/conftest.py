@@ -1,5 +1,6 @@
 from dataclasses import replace
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
@@ -10,17 +11,40 @@ from tests.attendance.conftest import Someone, acting, department, hire, moment
 from titlecrm.core.context import RequestContext
 from titlecrm.core.database import transaction
 from titlecrm.modules.leave import queries, service
+from titlecrm.modules.leave.rules import Accrual
 from titlecrm.modules.leave.schemas import (
     CoverRuleSet,
     DecisionCreate,
     PolicyOut,
     PolicyUpdate,
     RequestCreate,
+    TypeCreate,
     TypeOut,
 )
 from titlecrm.modules.permissions.models import BuiltinRole
 
 type World = dict[str, Someone | UUID]
+ADDED_TYPES = (
+    TypeCreate(
+        code="paid",
+        name="Paid leave",
+        days_per_year=Decimal(18),
+        accrual=Accrual.MONTHLY,
+        carry_forward_cap=Decimal(9),
+        encashable=True,
+    ),
+    TypeCreate(code="short", name="Short leave", days_per_year=Decimal(8), accrual=Accrual.MONTHLY),
+    TypeCreate(
+        code="sick",
+        name="Sick leave",
+        days_per_year=Decimal(8),
+        accrual=Accrual.MONTHLY,
+        requires_document=True,
+        document_after_days=2,
+    ),
+    TypeCreate(code="comp_off", name="Compensatory off", is_comp_off=True, expires_after_days=60),
+    TypeCreate(code="unpaid", name="Unpaid leave", paid=False),
+)
 TODAY = date(2026, 10, 1)
 NOW = moment(TODAY, 10)
 
@@ -46,6 +70,8 @@ async def set_policy(
 async def type_ids(engine: AsyncEngine, tenant: UUID, admin: Someone) -> dict[str, TypeOut]:
     async with transaction(engine, at(tenant, admin)) as ctx:
         await service.install_default_types(ctx)
+        for kind in ADDED_TYPES:
+            await service.create_type(ctx, kind)
     async with transaction(
         engine, at(tenant, admin, moment(date(2020, 1, 1), 10)), read_only=True
     ) as ctx:

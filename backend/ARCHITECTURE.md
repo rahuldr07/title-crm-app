@@ -560,12 +560,26 @@ leave balance, "at risk", "delivered 3h late", every percentage and total on a r
 - Leave days per month is `leave_policy.days_per_month` (steps of 0.5, default 1) with a per-person
   override. Every change is also written to `leave_rate_changes` as a figure that applies from the
   month it was made, so earlier months keep what they earned; the first company change writes the
-  old figure as the starting row. The leave type with code `paid` and accrual `monthly` earns the
-  figure of each month; its `days_per_year` is kept at the company figure times 12 whenever the
-  policy changes and cannot be edited directly. A tenant whose monthly Paid type has another code is
-  not covered; key it on a flag if that is ever needed. Migration 0073 sets each existing company's
-  figure from its Paid type, rounded to the nearest half day a month (18 a year is exactly 1.5;
-  a quota that is not a multiple of 6 moves to the nearest half step).
+  old figure as the starting row. The leave type flagged `earns_monthly_days` (a partial unique
+  index allows one live per company) earns the figure of each month while its accrual is
+  `monthly`; its `days_per_year` is kept at the company figure times 12 whenever the policy
+  changes and cannot be edited directly. Installing the defaults adds only Casual leave, flagged;
+  the flag is not set through the API. Migration 0073 sets each existing company's figure from its
+  Paid type, rounded to the nearest half day a month (18 a year is exactly 1.5; a quota that is not
+  a multiple of 6 moves to the nearest half step), and 0079 flags each company's live monthly Paid
+  type, else its monthly Casual one.
+- Leave counts working days only (decision 93 of 20 Nov 2026). A person's days off in a span come
+  from `attendance.working_days`, the rule `available_on` uses: a day counts when the roster gives
+  the person a shift and it is not a staff holiday. A person with no roster at all (no weekly
+  pattern and no entry in the span) falls back to the policy's `weekly_off_mask` and the staff
+  holidays, so someone not yet rostered can still file. `leave.rules.off_days` turns either into
+  the off set and `counted_days` keeps the rest; filing, the preview, approval (which re-counts and
+  stores the days, so a roster changed since filing is honoured), the balance, `pay_leave` (payroll's
+  unpaid days) and the absence patterns read it. The policy's `exclude_weekly_offs` and
+  `exclude_holidays` stay in the contract so it does not break, always read `true` and are ignored
+  on write; drop them with the next breaking change. Stored `days` of requests approved before the
+  change keep their count; no migration recomputes them, because the default policy already left out
+  Sundays and staff holidays and nothing is deployed.
 
 ### Frozen records
 

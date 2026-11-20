@@ -23,6 +23,11 @@ from titlecrm.modules.leave.rules import (
 
 POLICY = PolicySpec()
 D = Decimal
+SUNDAYS = frozenset(
+    date.fromordinal(n)
+    for n in range(date(2025, 1, 1).toordinal(), date(2027, 1, 1).toordinal())
+    if date.fromordinal(n).weekday() == 6
+)
 
 
 def kind(**changes: Any) -> TypeSpec:
@@ -51,7 +56,7 @@ def inputs(**changes: Any) -> rules.RequestInputs:
         "last": date(2026, 10, 12),
         "half": None,
         "today": date(2026, 10, 1),
-        "holidays": frozenset(),
+        "off": frozenset(),
         "available": D(5),
         "cover": (),
         "has_document": False,
@@ -66,23 +71,24 @@ def test_the_leave_year_follows_the_start_month() -> None:
     assert rules.leave_year(date(2026, 2, 3), 1) == (date(2026, 1, 1), date(2026, 12, 31))
 
 
-def test_weekly_offs_and_holidays_are_not_counted() -> None:
-    days = rules.counted_days(
-        date(2026, 10, 9), date(2026, 10, 14), frozenset({date(2026, 10, 13)}), POLICY
-    )
+def test_without_a_roster_the_company_weekly_off_and_holidays_are_not_counted() -> None:
+    first, last = date(2026, 10, 9), date(2026, 10, 14)
+    off = rules.off_days(first, last, None, frozenset({date(2026, 10, 13)}), POLICY)
+    days = rules.counted_days(first, last, off)
     assert days == (date(2026, 10, 9), date(2026, 10, 10), date(2026, 10, 12), date(2026, 10, 14))
 
 
-def test_policy_can_count_weekly_offs_and_holidays() -> None:
-    every = PolicySpec(exclude_weekly_offs=False, exclude_holidays=False)
-    assert (
-        len(
-            rules.counted_days(
-                date(2026, 10, 9), date(2026, 10, 14), frozenset({date(2026, 10, 13)}), every
-            )
-        )
-        == 6
-    )
+def test_a_roster_decides_the_working_days() -> None:
+    first, last = date(2026, 8, 21), date(2026, 8, 23)
+    working = frozenset({date(2026, 8, 21), date(2026, 8, 22)})
+    off = rules.off_days(first, last, working, frozenset(), PolicySpec(weekly_off_mask=0))
+    assert rules.counted_days(first, last, off) == (date(2026, 8, 21), date(2026, 8, 22))
+
+
+def test_a_half_day_on_a_working_day_takes_half() -> None:
+    plan = rules.plan_request(inputs(half=HalfDay.FIRST))
+    assert plan.days == D("0.5")
+    assert not plan.problems
 
 
 def test_monthly_accrual_grows_by_month_and_rounds_down_to_half_days() -> None:
@@ -213,7 +219,9 @@ def test_unpaid_leave_is_unpaid_in_full_and_untracked_leave_has_no_balance() -> 
 
 
 def test_a_range_that_is_all_weekly_off_is_refused() -> None:
-    plan = rules.plan_request(inputs(first=date(2026, 10, 11), last=date(2026, 10, 11)))
+    sunday = date(2026, 10, 11)
+    plan = rules.plan_request(inputs(first=sunday, last=sunday, off=frozenset({sunday})))
+    assert plan.days == 0
     assert [p.code for p in plan.problems] == ["leave.no_working_days"]
 
 
@@ -371,14 +379,16 @@ def test_repeated_mondays_fridays_and_holiday_bridges_are_flagged() -> None:
         (date(2026, 9, 14), date(2026, 9, 14)),
         (date(2026, 9, 23), date(2026, 9, 23)),
     ]
-    found = rules.absence_pattern(spans, frozenset({date(2026, 9, 22)}), POLICY, date(2026, 10, 14))
+    found = rules.absence_pattern(
+        spans, frozenset({date(2026, 9, 22)}), SUNDAYS, POLICY, date(2026, 10, 14)
+    )
     assert (found.total, found.mondays, found.fridays, found.holiday_bridges) == (4, 2, 1, 1)
     assert found.flagged
-    few = rules.absence_pattern(spans[:2], frozenset(), POLICY, date(2026, 10, 14))
+    few = rules.absence_pattern(spans[:2], frozenset(), SUNDAYS, POLICY, date(2026, 10, 14))
     assert not few.flagged
 
 
 def test_long_stretches_and_old_leave_are_not_a_pattern() -> None:
     spans = [(date(2026, 10, 5), date(2026, 10, 9)), (date(2025, 1, 6), date(2025, 1, 6))]
-    found = rules.absence_pattern(spans, frozenset(), POLICY, date(2026, 10, 14))
+    found = rules.absence_pattern(spans, frozenset(), SUNDAYS, POLICY, date(2026, 10, 14))
     assert found.total == 0

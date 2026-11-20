@@ -72,8 +72,8 @@ async def test_final_settlement_pays_pro_rata_salary_encashment_and_gratuity_ove
     assert D(out["net"]) == sum(lines.values())
     assert out["leave"]["encashed_days"] != "0.00"
     exact = D(out["leave"]["encashed_days"]) * D(out["leave"]["per_day"])
-    assert lines["encashment"] == exact.quantize(D(1), rounding="ROUND_HALF_UP")
-    assert lines["encashment"] == D(56250)
+    assert abs(lines["encashment"] - exact) < 1
+    assert (out["leave"]["encashed_days"], lines["encashment"]) == ("30.00", D(86538))
 
 
 async def test_no_gratuity_under_five_years_and_the_boundary_day(

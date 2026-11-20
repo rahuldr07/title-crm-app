@@ -17,7 +17,7 @@ pytestmark = pytest.mark.usefixtures("jobs")
 
 
 def leave(hr: HR, kinds: dict[str, str], first: str, last: str) -> str:
-    body = {"leave_type_id": kinds["paid"], "starts_on": first, "ends_on": last, "reason": "Trip"}
+    body = {"leave_type_id": kinds["casual"], "starts_on": first, "ends_on": last, "reason": "Trip"}
     made = ok(hr.act("asha").post("/api/leave/requests/add", json=body), 201)
     decided = {"decision": "approved"}
     ok(hr.act("lead").post(f"/api/leave/requests/{made['id']}/decide", json=decided), 204)

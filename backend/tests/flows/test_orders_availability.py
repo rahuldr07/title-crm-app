@@ -36,7 +36,7 @@ async def test_leave_and_the_roster_decide_who_gets_work(desk: Desk, jobs: None)
 
     admin = desk.as_(desk.admin)
     kinds = ok(admin.post("/api/leave/types/install-defaults"), 201)
-    paid = next(k["id"] for k in kinds if k["code"] == "paid")
+    paid = next(k["id"] for k in kinds if k["code"] == "casual")
     today = staff_today().isoformat()
     asking = desk.as_(sam)
     asked = ok(

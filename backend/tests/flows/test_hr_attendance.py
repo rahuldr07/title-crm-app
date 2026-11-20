@@ -208,7 +208,7 @@ def see_leave_in_the_month(hr: HR) -> None:
     admin = hr.act("admin")
     kinds = {t["code"]: t["id"] for t in ok(admin.post("/api/leave/types/install-defaults"), 201)}
     body = {
-        "leave_type_id": kinds["paid"],
+        "leave_type_id": kinds["casual"],
         "starts_on": "2026-10-14",
         "ends_on": "2026-10-14",
         "reason": "Exam",
@@ -227,7 +227,7 @@ def see_leave_in_the_month(hr: HR) -> None:
     }
     off = ok(hr.act("lead").get("/api/leave/days", params=month))
     assert [(d["day"], d["type_name"], D(d["weight"])) for d in off] == [
-        ("2026-10-14", "Paid leave", 1)
+        ("2026-10-14", "Casual leave", 1)
     ]
     assert days["2026-10-14"] == "absent"
     assert problem(hr.act("cara").get(f"{ATTEND}/days", params=month)) == DENIED

@@ -321,7 +321,7 @@ async def test_a_loan_taken_after_an_approved_month_starts_after_its_own_month(h
 async def test_days_outside_1900_to_2200_are_refused_on_every_leave_attendance_and_hiring_date(
     hr: HR,
 ) -> None:
-    paid = kinds(hr)["paid"]
+    paid = kinds(hr)["casual"]
     admin = hr.act("admin")
     for far in ("0002-01-01", "1899-12-31", "2201-01-01", "9999-12-31"):
         span = {"first": far, "last": far}

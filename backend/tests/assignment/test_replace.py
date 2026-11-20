@@ -287,7 +287,7 @@ async def test_approved_leave_for_today_hands_the_persons_queue_to_others(
     boss = acts(served, tenant, *crew.admin.capabilities, who=crew.admin.account)
     kinds = boss.post("/api/leave/types/install-defaults")
     assert kinds.status_code == 201, kinds.text
-    paid = next(t["id"] for t in kinds.json() if t["code"] == "paid")
+    paid = next(t["id"] for t in kinds.json() if t["code"] == "casual")
     today = staff_today().isoformat()
     asking = acts(served, tenant, *sam.capabilities, who=sam.account)
     asked = asking.post(

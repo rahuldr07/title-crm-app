@@ -50,6 +50,12 @@ class LeaveType(CompanyRecord):
         ),
         CheckConstraint("expires_after_days IS NULL OR expires_after_days > 0", name="expiry"),
         Index(
+            "uq_leave_types_monthly_days",
+            "tenant_id",
+            unique=True,
+            postgresql_where=text("earns_monthly_days AND retired_at IS NULL"),
+        ),
+        Index(
             "uq_leave_types_comp_off",
             "tenant_id",
             unique=True,
@@ -70,6 +76,7 @@ class LeaveType(CompanyRecord):
     is_comp_off: Mapped[bool] = mapped_column(server_default=text("false"))
     expires_after_days: Mapped[int | None]
     encashable: Mapped[bool] = mapped_column(server_default=text("false"))
+    earns_monthly_days: Mapped[bool] = mapped_column(server_default=text("false"))
     retired_at: Mapped[datetime | None]
 
 

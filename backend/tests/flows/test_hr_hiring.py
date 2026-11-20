@@ -187,7 +187,7 @@ def first_day(client: TestClient, staff: dict[str, Any]) -> None:
     assert me["account_id"] == staff["account_id"]
     balances = ok(client.get("/api/leave/balances"))
     assert (balances["staff_member_id"], balances["full_name"]) == (staff["id"], "Ravi Naidu")
-    assert {b["code"] for b in balances["balances"]} >= {"paid", "casual", "sick"}
+    assert {b["code"] for b in balances["balances"]} == {"casual"}
     today = ok(client.get("/api/attendance/today"))
     assert (today["day"]["staff_member_id"], today["on_the_clock"]) == (staff["id"], False)
     punched = ok(post(client, "/api/attendance/punch", {"direction": "in"}), 201)

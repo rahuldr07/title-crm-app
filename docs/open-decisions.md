@@ -298,8 +298,3 @@ required per status in Company › Workflow, clock pause in Company › SLA).
     the person rated should see it, and whether raters will ever give a 3. Settings › QC scoring
     showed this as a warning to every admin; it lives here now. Today: unanswered, and no
     screen depends on the answer.
-91. **Does leave count calendar days or working days?** Asking for leave counts every calendar day
-    in the span, and the balance takes that many, while attendance and payroll count only working
-    days (a 21–23 Aug leave takes 3 days from the balance, though Sun 23 is a day off). My time now
-    names the day off inside the span. Should the balance count working days only? Today: calendar
-    days on the balance.
