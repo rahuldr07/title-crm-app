@@ -38,8 +38,8 @@ describe('a day on the roster', () => {
 
   it('names the flag set on a staff record, every day, as the engine reads it', () => {
     const prasad = must(personById('pd'), 'Prasad')
-    expect(rosterDay(prasad, new Date(2026, 7, 4), []).label).toBe('Unavailable')
-    expect(rosterDay(prasad, new Date(2026, 7, 20), []).label).toBe('Unavailable')
+    expect(rosterDay(prasad, new Date(2026, 7, 4), []).label).toBe('On leave')
+    expect(rosterDay(prasad, new Date(2026, 7, 20), []).label).toBe('On leave')
   })
 
   it('shows an approved swap and leaves a pending one out', () => {

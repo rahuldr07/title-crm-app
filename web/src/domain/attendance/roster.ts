@@ -9,7 +9,7 @@ interface RosterDay {
   swap?: Swap
 }
 
-export const UNAVAILABLE: Record<'leave' | 'shift', string> = { leave: 'Unavailable', shift: 'Off shift' }
+const UNAVAILABLE: Record<'leave' | 'shift', string> = { leave: 'On leave', shift: 'Off shift' }
 
 export function rosterDay(p: Pick<Person, 'id' | 'avail'>, d: Date, swaps: readonly Swap[]): RosterDay {
   if (holidayOn(d)) return { label: 'Holiday', chip: 'n' }

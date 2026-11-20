@@ -6,6 +6,8 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { mayVisit } from '@/domain/auth/permissions'
 import { useDepartments } from '@/domain/company/departments'
 import { useExceptionCount } from '@/domain/orders/orderCounts'
+import { serverUrgent, unplacedCounts, unplacedOrders } from '@/domain/orders/unplaced'
+import { now, wallNow } from '@/shared/lib/clock'
 import { openExceptions } from '@/domain/orders/orders'
 import { useDesk } from '@/domain/orders/useDesk'
 import { useGo } from '@/shared/hooks/useGo'
@@ -37,7 +39,6 @@ function Team({ server, waiting, desks, first, fault }: { server: boolean; waiti
   const more: RowAction[] = [
     ...first,
     ...(mayVisit(me, 'hiring') ? [{ label: 'Hiring', onSelect: () => navigate({ to: '/hiring' }) }] : []),
-    ...(can('all') ? [{ label: 'Team time', onSelect: () => navigate({ to: '/time' }) }] : []),
   ]
 
   return (
@@ -91,7 +92,7 @@ function ServerTeam() {
   return (
     <Team
       server
-      waiting={exceptions.data?.total ?? 0}
+      waiting={serverUrgent(exceptions.data?.groups.flatMap((g) => g.stages) ?? [], wallNow())}
       desks={(desk.data?.departments ?? []).map((d) => d.name)}
       first={[{ label: AGAIN, refused: busy ? 'A change to who has what is still being saved. Try again in a moment.' : null, onSelect: () => void again() }]}
       fault={fault}
@@ -101,6 +102,7 @@ function ServerTeam() {
 
 function SeedTeam() {
   const { me } = useSession()
+  useExceptionCount()
   const { toast } = useUi()
   const navigate = useGo()
   const ask = useConfirm()
@@ -119,14 +121,14 @@ function SeedTeam() {
           tone: 'info',
           title: 'Today’s work given out again',
           rec: 'Re-run',
-          text: `${book.board.run.assigns.filter((a) => a.today).length} placed, ${openExceptions().length} need a person.`,
+          text: `${book.board.run.assigns.filter((a) => a.today).length} placed, ${unplacedCounts(unplacedOrders(openExceptions(), now())).orders} orders still have a stage nobody is on.`,
         })
       },
     })
   return (
     <Team
       server={false}
-      waiting={useExceptionCount()}
+      waiting={unplacedCounts(unplacedOrders(openExceptions(), now())).urgent}
       desks={checkedDepts(me, depts).map((d) => d.n)}
       first={[
         { label: 'How work is given out', onSelect: () => navigate({ to: '/settings/$section', params: { section: 'assignment' }, search: { tab: 'Rules' } }) },

@@ -4,7 +4,7 @@ import { orderPlan } from '@/domain/assignment/sla'
 import { orderAsEdited, orderById, type EditedOrder } from './orders'
 import { matchesPill, stageAt } from './ordersFilter'
 
-export const SOON_MS = 4 * 3600_000
+const SOON_MS = 4 * 3600_000
 
 export interface Unplaced {
   id: string
