@@ -4,7 +4,7 @@ Where Title CRM stands, in one page. Read this first; update it at the end of ev
 The detailed lists are `backend/TASKS.md` and `TASKS.md` (front end); questions for the owner are in
 `docs/open-decisions.md`.
 
-Last updated: 19 Nov 2026.
+Last updated: 20 Nov 2026.
 
 ## In one line
 
@@ -35,6 +35,14 @@ is live.
   first lever if it must shrink is `classic.css`, the report's frozen copy of the kit (about 7 KB).
 
 ## Recent work (local commits, not pushed)
+
+- 20 Nov (backend sign-in): sessions last up to 24 hours (owner, 20 Nov; idle lock stays 30 minutes). The
+  security review's fixes are built (`.superpowers/sdd/auth/security-fix-report.md`): a breached right
+  password answers like a wrong one and mails the person, the per-IP limits, proof-of-work rate and spent
+  proofs are in PostgreSQL (migration 0075) and a deployed API needs ALTCHA, an unknown browser needs the
+  email code before enrolling a second factor, a disabled password alerts and emails, and the low findings.
+  The sign-in and lock screens need the copy listed in that report; the old prototype API no longer serves
+  `/api/auth/*`. Open decisions 89 and 90 are new.
 
 - 19 Nov (ui-redesign): personal stats. My time has a Stats part, and People › person › Time is the same page for the
   chosen month (tiles with Home days, hours against the schedule, weekly bars, a day-by-day table, work output).

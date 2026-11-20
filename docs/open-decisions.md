@@ -75,6 +75,16 @@ it to `backend/decisions/` and delete it here. The code keeps today's behaviour 
 ## Accounts and security
 
 14. **Suspended companies** still get breach and follow-up emails. Stop them?
+89. **Remove the demo identity before real records.** `web/.env.production` sets
+    `VITE_DEMO_IDENTITY=true`, so a production build signs in on seed data with any roster email and
+    any password whenever the API is unreachable. It stays while no real record exists (the browser
+    scripts and the demo preview need it). It must go, and the scripts move to a test-only mode
+    (`vite build --mode e2e`), before the first real company or record is loaded; the build should
+    then fail when the flag is true on a production target. Today: on.
+90. **Remember this browser apart from staying signed in.** The known-browser cookie lasts a year
+    whatever "Stay signed in on this computer" says, so on a shared PC a later holder of the
+    password skips the email code there. Ask for "Trust this browser" separately, or set the cookie
+    only when staying signed in is on? Today: always set.
 
 ## Hosting
 

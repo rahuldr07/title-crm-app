@@ -103,7 +103,7 @@ function Devices() {
         emptyText={sessions.isError ? ended(sessions.error) : 'No sessions are open. Sign in again to see this device here.'}
       />
       <Note className="px-5 pb-4" top={12}>
-        Up to 5 devices; a sixth ends the oldest. Locks after 30 minutes away, ends after 12 hours. Times in IST.
+        Up to 5 devices; a sixth ends the oldest. Locks after 30 minutes away, ends after 24 hours. Times in IST.
       </Note>
     </Card>
   )

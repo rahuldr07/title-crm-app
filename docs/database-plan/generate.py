@@ -104,7 +104,7 @@ T.append(table("identity", "account_sessions", V1, "One signed-in browser, store
      c("user_agent", "text", "nullable"),
      c("ip_address", "inet", "nullable"),
      c("last_seen_at", "timestamptz"),
-     c("expires_at", "timestamptz", meaning="12 hours absolute"),
+     c("expires_at", "timestamptz", meaning="24 hours absolute"),
      c("step_up_at", "timestamptz", "nullable", meaning="Last re-check of identity (valid 5 min)"),
      c("reauth_failure_count", "integer", rule="default 0"),
      c("passkey_challenge", "bytea", "nullable"),

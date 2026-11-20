@@ -139,7 +139,7 @@ One signed-in browser, stored server-side.
 | **user_agent** | `text` | nullable |  |  |
 | **ip_address** | `inet` | nullable |  |  |
 | **last_seen_at** | `timestamptz` | required |  |  |
-| **expires_at** | `timestamptz` | required |  | 12 hours absolute |
+| **expires_at** | `timestamptz` | required |  | 24 hours absolute |
 | **step_up_at** | `timestamptz` | nullable |  | Last re-check of identity (valid 5 min) |
 | **reauth_failure_count** | `integer` | required | default 0 |  |
 | **passkey_challenge** | `bytea` | nullable |  |  |
