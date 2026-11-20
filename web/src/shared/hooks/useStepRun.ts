@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { NextStep } from '@/domain/orders/nextStep'
 import type { EditedOrder } from '@/domain/orders/orders'
 import { finishStage, setOrderField } from '@/domain/orders/orderWrites'
-import { markRated } from '@/domain/orders/ratings'
+import { markRated, rateRefusal } from '@/domain/orders/ratings'
 import { useStageName } from '@/domain/company/naming'
 import type { ToastSpec } from '@/shared/lib/toastSpec'
 import { moveTargets } from '@/domain/orders/orderMoves'
@@ -78,8 +78,10 @@ export function useStepRun(o: EditedOrder, stage: string | null) {
     if (key === 'send-back' && checked) {
       const worked = stageNameOf(checked)
       const s = i.score ?? 0
-      const rated = s ? markRated(me, o.id, { [worked]: { who: o.a[worked] ?? '', scores: { acc: s, comp: s, fmt: s }, comment: i.defect?.trim() ?? '' } }) : null
-      return rated && !rated.ok ? rated.why : stt(checked)
+      const moved = (s ? rateRefusal(me, o, worked) : null) ?? stt(checked)
+      if (moved || !s) return moved
+      const rated = markRated(me, o.id, { [worked]: { who: o.a[worked] ?? '', scores: { acc: s, comp: s, fmt: s }, comment: i.defect?.trim() ?? '' } })
+      return rated.ok ? null : rated.why
     }
     if ((key === 'wait' || key === 'move-to') && i.code) return stt(i.code)
     if (key === 'resume') return setOrderField(me, o.id, 'stt', (o.was ?? STAGE_STATUS[stageNameOf(stage ?? '')] ?? o.stt))

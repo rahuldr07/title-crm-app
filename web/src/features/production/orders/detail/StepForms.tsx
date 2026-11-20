@@ -1,10 +1,9 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Btn } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
 import { Textarea } from '@/shared/ui/Controls'
 import { Input } from '@/shared/ui/Input'
 import { Seg } from '@/shared/ui/Seg'
-import { blockedBy } from '@/shared/lib/buttonProps'
 import type { WaitingOn } from '@/data/workflow'
 
 export const WAIT_HINT: Readonly<Record<string, string>> = {
@@ -31,6 +30,7 @@ export function ReasonForm({
   verb,
   busy,
   ask = {},
+  also,
   onSend,
   onCancel,
 }: {
@@ -38,15 +38,47 @@ export function ReasonForm({
   verb: string
   busy: boolean
   ask?: ReasonAsk
+  also?: string | null
   onSend: (reason: string, on: WaitingOn | null) => void
   onCancel: () => void
 }) {
   const [reason, setReason] = useState('')
   const [on, setOn] = useState<WaitingOn | ''>(ask.waitingOn ?? '')
+  const [missing, setMissing] = useState(false)
+  const box = useRef<HTMLTextAreaElement>(null)
   const shown = ask.optional ? `${label}, optional` : label
+  const send = () => {
+    if (ask.optional || reason.trim()) return onSend(reason.trim(), on || null)
+    setMissing(true)
+    box.current?.focus()
+  }
+  const told = [missing ? 'reason-missing' : '', also ? 'reason-also' : ''].filter(Boolean).join(' ')
   return (
     <Card outline padded className="grid gap-3">
-      <Textarea label={shown} rows={2} autoFocus placeholder={shown} value={reason} onChange={(e) => setReason(e.target.value)} />
+      <Textarea
+        ref={box}
+        label={shown}
+        rows={2}
+        autoFocus
+        placeholder={shown}
+        value={reason}
+        aria-invalid={missing}
+        {...(told ? { 'aria-describedby': told } : {})}
+        onChange={(e) => {
+          setReason(e.target.value)
+          setMissing(false)
+        }}
+      />
+      {also ? (
+        <p id="reason-also" className="m-0 text-13 text-ink2">
+          {also}
+        </p>
+      ) : null}
+      {missing ? (
+        <p id="reason-missing" className="tf-error m-0" role="alert">
+          Write the reason first; it is kept on the order.
+        </p>
+      ) : null}
       {ask.waitingOn !== undefined ? (
         <div className="grid gap-1.5">
           <span className="text-13 font-semibold">Waits on</span>
@@ -54,7 +86,7 @@ export function ReasonForm({
         </div>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        <Btn busy={busy} {...blockedBy(!ask.optional && !reason.trim() && 'Write the reason first; it is kept on the order.')} onClick={() => onSend(reason.trim(), on || null)}>
+        <Btn busy={busy} onClick={send}>
           {verb}
         </Btn>
         <Btn variant="ghost" onClick={onCancel}>
@@ -82,8 +114,24 @@ export function ScoreInput({ scale, defectAt, score, worker, onScore }: { scale:
   )
 }
 
-export function DefectInput({ value, onChange }: { value: string; onChange: (text: string) => void }) {
-  return <Input id="work-defect" label="What was wrong: field and page" placeholder="What was wrong: field and page" value={value} onChange={(e) => onChange(e.target.value)} />
+export function DefectInput({ value, onChange, fill }: { value: string; onChange: (text: string) => void; fill?: string | null }) {
+  return (
+    <div className="grid gap-1">
+      <Input
+        id="work-defect"
+        label="What was wrong: field and page"
+        placeholder={fill || 'What was wrong: field and page'}
+        value={value}
+        {...(fill ? { 'aria-describedby': 'work-defect-fill' } : {})}
+        onChange={(e) => onChange(e.target.value)}
+      />
+      {fill ? (
+        <p id="work-defect-fill" className="m-0 text-13 text-ink2">
+          Left empty, your note is kept as what was wrong.
+        </p>
+      ) : null}
+    </div>
+  )
 }
 
 export type Delivery = 'email' | 'qualia' | 'titleflow'

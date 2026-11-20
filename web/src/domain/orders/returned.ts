@@ -5,19 +5,19 @@ import { workingOn, type EditedOrder, type OrderEvent } from './orders'
 
 type Logged = Pick<OrderEvent, 'by' | 'what' | 'detail'>
 
-const QUIET = / (started|paused)$|^Note added$|^Cost added$/
+const MOVE = /^Moved to |^Stage edited$|^Taken off |^Reopened into | finished$|^Order cancelled$/
 
 export interface Returned {
   by: string
   text: string
 }
 
-const lastSaid = (events: readonly Logged[]): Logged | undefined => [...events].reverse().find((e) => !QUIET.test(e.what))
+const lastMove = (events: readonly Logged[]): Logged | undefined => [...events].reverse().find((e) => MOVE.test(e.what))
 
 const said = (e: Logged): string => e.detail.split(' · ').slice(1).join(' · ')
 
 export function returnedNote(events: readonly Logged[], here: string, checker: string | null): Returned | null {
-  const last = lastSaid(events)
+  const last = lastMove(events)
   if (!last || !checker) return null
   const from = last.detail.split(' · ')[0]
   const moved = last.what === `Moved to ${here}` && from === `from ${checker}`
@@ -26,7 +26,7 @@ export function returnedNote(events: readonly Logged[], here: string, checker: s
 }
 
 export function sentBackNote(events: readonly Logged[]): Returned | null {
-  const last = lastSaid(events)
+  const last = lastMove(events)
   return last?.what.startsWith('Moved to ') && said(last) ? { by: last.by, text: said(last) } : null
 }
 

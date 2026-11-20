@@ -26,7 +26,7 @@
 .tf-btn--ghost.tf-btn--icon:hover:not([data-look="classic"], [data-look="classic"] *) { color: var(--foreground); }
 .tf-btn--link:not([data-look="classic"], [data-look="classic"] *) { min-height: 0; padding: 0; border: 0; border-radius: var(--radius-xs); background: none; color: var(--accent-text); font-weight: var(--weight-medium); text-decoration: var(--link-deco); }
 .tf-btn--link:hover:not([data-look="classic"], [data-look="classic"] *) { background: none; text-decoration: underline; text-underline-offset: 3px; }
-.tf-btn:is(:disabled, [aria-disabled="true"]):not([data-look="classic"], [data-look="classic"] *) { border: var(--bw) dashed var(--control); background: var(--surface3); color: var(--ink2); pointer-events: none; }
+.tf-btn:is(:disabled, [aria-disabled="true"]):not([data-look="classic"], [data-look="classic"] *) { border: var(--bw) solid var(--border); background: var(--surface3); color: var(--ink2); pointer-events: none; }
 .tf-btn--link:is(:disabled, [aria-disabled="true"]):not([data-look="classic"], [data-look="classic"] *) { border: 0; background: none; }
 .tf-btn[aria-busy="true"]:not([data-look="classic"], [data-look="classic"] *) { pointer-events: none; }
 .tf-btn[aria-busy="true"] > svg:not([data-look="classic"], [data-look="classic"] *) { display: none; }

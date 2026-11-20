@@ -127,7 +127,7 @@ export function useOrdersServer(): void {
   }, [on, caps.view, caps.create, caps.move, caps.moveOwn, caps.cancel, caps.reopen])
 }
 
-export function useOrderDetail(uuid: string | undefined): { history: HistoryLine[] | null; failed: boolean } {
+export function useOrderDetail(uuid: string | undefined, poll = true): { history: HistoryLine[] | null; failed: boolean } {
   const { account, authState } = useSession()
   const on = account !== null && authState === 'authenticated' && !!uuid
   const statuses = useStatuses()
@@ -138,7 +138,7 @@ export function useOrderDetail(uuid: string | undefined): { history: HistoryLine
     enabled: on,
     retry: false,
     staleTime: 30_000,
-    refetchInterval: 60_000,
+    refetchInterval: poll ? 60_000 : false,
   })
   const look = useOrderLookups()
   const fresh = detail.data

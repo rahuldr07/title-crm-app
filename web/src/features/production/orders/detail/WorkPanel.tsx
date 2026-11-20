@@ -66,14 +66,15 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
   const primary = shown.find((a) => a.primary)
   const rest = shown.filter((a) => a !== primary)
   const passes = step.actions.some((a) => a.key === 'finish' || a.key === 'rate-pass')
+  const defective = !!score && Number(score) <= defectAt
 
   const go = async (key: StepKey, extra: { code?: string; reason?: string; waitingOn?: WaitingOn | null } = {}) => {
     if (key === 'assign') return onAssign()
     if (key === 'reopen') return onReopen()
     if (busy) return
     setHint(null)
-    const defective = !!score && Number(score) <= defectAt
-    const refused = await run(key, { note, delivery, ...(score ? { score: Number(score) } : {}), defect: defective ? defect : '', ...extra })
+    const said = key === 'send-back' ? (extra.reason ?? '') : note
+    const refused = await run(key, { note, delivery, ...(score ? { score: Number(score) } : {}), defect: defective ? defect.trim() || said.trim() : '', ...extra })
     setFault(refused)
     if (refused) return
     setAsking(null)
@@ -87,12 +88,12 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
     if (timer && !score && stageRow?.status === 'assigned' && !stageRow.workingSince) setFault(await run('start'))
   }
 
-  const whyOf = (a: Action): string | null => {
-    if (a.why) return a.why
-    if (a.key !== 'rate-pass') return null
+  const gapOf = (a: Action): string | null => {
+    if (a.why || a.key !== 'rate-pass') return null
     if (!score) return 'Choose a score from 1 to 5 first.'
-    return Number(score) <= defectAt && !defect.trim() ? 'A score this low is a defect: say what was wrong, the field and the page.' : null
+    return defective && !defect.trim() && !note.trim() ? 'A score this low is a defect: say what was wrong, the field and the page.' : null
   }
+  const whyOf = (a: Action): string | null => a.why ?? gapOf(a)
 
   const warn = (a: Action, why: string) => {
     setHint(why)
@@ -122,9 +123,9 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
   const button = (a: Action, lead: boolean, size: 'sm' | 'md' | 'lg' = 'md') => {
     if (a.key === 'wait' || a.key === 'move-to')
       return <RowActions key={a.key + a.label} name={o.id} trigger={<Btn variant="outline" size={size}>{a.label}</Btn>} actions={menu(a)} />
-    const why = whyOf(a)
-    const onClick = () => (lead && why ? warn(a, why) : a.key === 'send-back' ? ask({ key: 'send-back', label: 'What needs fixing?', verb: a.label }) : void go(a.key))
-    const gate = lead ? (hint ? { 'aria-describedby': 'work-hint' } : {}) : blockedBy(why)
+    const gap = gapOf(a)
+    const onClick = () => (gap ? warn(a, gap) : a.key === 'send-back' ? ask({ key: 'send-back', label: 'What needs fixing?', verb: a.label }) : void go(a.key))
+    const gate = a.why ? blockedBy(a.why) : gap && hint ? { 'aria-describedby': 'work-hint' } : {}
     return (
       <Btn key={a.key + a.label} size={size} variant={lead ? 'primary' : 'outline'} busy={busy} data-primary={lead ? '' : undefined} {...gate} onClick={onClick}>
         {a.label}
@@ -149,7 +150,8 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
       {hint}
     </p>
   ) : null
-  const asked = asking ? <ReasonForm key={asking.verb} label={asking.label} verb={asking.verb} busy={busy} {...(asking.ask ? { ask: asking.ask } : {})} onCancel={() => {
+  const fills = asking?.key === 'send-back' && defective && !defect.trim() ? `This reason is also kept as what was wrong for the score of ${score}.` : null
+  const asked = asking ? <ReasonForm key={asking.verb} label={asking.label} verb={asking.verb} busy={busy} also={fills} {...(asking.ask ? { ask: asking.ask } : {})} onCancel={() => {
     setAsking(null)
     focusSoon('work')
   }} onSend={(reason, waitingOn) => void go(asking.key, { reason, waitingOn, ...(asking.code ? { code: asking.code } : {}) })} /> : null
@@ -228,6 +230,7 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
           {scoring && score && Number(score) <= defectAt ? (
             <DefectInput
               value={defect}
+              fill={defect.trim() ? null : note.trim() || null}
               onChange={(t) => {
                 setDefect(t)
                 setHint(null)

@@ -38,7 +38,7 @@ function movesWhy(actor: OrderActor, o: EditedOrder): string {
   const own = ownMoves(actor, o)
   const onward = own[1]
   if (onward && cur)
-    return `You hold ${stageName(cur)}, so you can move ${o.id} on to ${statusName(onward)} when your part is done${own.length > 2 ? ', or put it on a waiting status' : ''}. Cancelling it or moving it anywhere else is for ${EVERY}.`
+    return `You hold ${stageName(cur)}, so you can move ${o.id} on to ${statusName(onward)} when your part is done${holderWaits(cur).length ? ', or put it on a waiting status' : ''}. Cancelling it or moving it anywhere else is for ${EVERY}.`
   const holder = cur ? o.a[cur] : null
   return `${o.id} is on ${cur ? stageName(cur) : statusName(o.stt)}${holder ? `, which is ${whoName(holder)}’s` : ''}, so its status is not yours to move. You can move an order on from a stage you hold while it is on that stage; anything else is for ${EVERY}.`
 }
