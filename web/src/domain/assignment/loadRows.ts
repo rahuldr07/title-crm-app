@@ -2,7 +2,7 @@ import { AVAIL } from '@/data/people'
 import type { Person } from '@/data/types'
 import { STAGE_LABEL, type WireCapacity, type WireStageCode } from '@/domain/assignment/assignment.api'
 import { stageName } from '@/domain/company/naming'
-import { availOn, staffDay } from '@/domain/leave/leave'
+import { availOn, availableAt, staffDay } from '@/domain/leave/leave'
 import type { DayLoad } from '@/domain/orders/dayLoad'
 import { labelOf } from '@/shared/lib/format'
 
@@ -22,6 +22,7 @@ export function seedLoad(people: readonly Person[], loads: Readonly<Record<strin
   return people.map((p) => {
     const l = loads[p.id]
     const avail = availOn(p, staffDay(now))
+    const free = availableAt(p, now)
     return {
       id: p.id,
       name: p.n,
@@ -31,7 +32,7 @@ export function seedLoad(people: readonly Person[], loads: Readonly<Record<strin
       done: l?.done ?? 0,
       load: l?.load ?? 0,
       target: p.cap,
-      ...(avail === 'ok' ? {} : { away: labelOf(AVAIL, avail)[0] }),
+      ...(free ? {} : { away: labelOf(AVAIL, avail)[0] }),
     }
   })
 }

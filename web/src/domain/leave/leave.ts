@@ -21,6 +21,8 @@ export const staffDay = (at: Date): Date => midnight(toIst(at))
 export const availOn = (p: Pick<Person, 'id' | 'avail'>, d: Date): Person['avail'] =>
   onLeaveOn(p.id, d) ? 'leave' : p.avail
 
+export const availableAt = (p: Pick<Person, 'id' | 'avail'>, at: Date): boolean => availOn(p, staffDay(at)) === 'ok'
+
 export const CLASHRULES: Record<string, [label: string, detail: string]> = {
   warn: ['Warn only', 'Tell them, let them send it anyway. The approver decides.'],
   reason: [

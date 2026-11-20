@@ -20,7 +20,7 @@ import { DataTable } from '@/shared/ui/DataTable'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Fault } from '@/shared/ui/Fault'
-import { isAvailable, presenceOf, teamOf } from '@/domain/attendance/presence'
+import { availableAt } from '@/domain/leave/leave'
 import { now } from '@/shared/lib/clock'
 
 function Departments() {
@@ -61,11 +61,11 @@ function Departments() {
   const auto = depts.filter((d) => d.auto)
 
   const head = (name: string) => {
-    const people = teamOf(STAFF).filter((s) => s.dep.includes(name))
+    const people = STAFF.filter((s) => s.active !== false && s.dep.includes(name))
     const rows = (capacity?.people ?? []).filter((r) => r.departments.some((c) => stageLabel(c) === name))
     return {
       n: people.length,
-      avail: server ? rows.filter((r) => r.available).length : people.filter((s) => isAvailable(presenceOf(s, now(), null))).length,
+      avail: server ? rows.filter((r) => r.available).length : people.filter((s) => availableAt(s, now())).length,
       load: server ? rows.reduce((n, r) => n + r.load, 0) : (dwork[name]?.tot ?? 0),
     }
   }
