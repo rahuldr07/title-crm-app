@@ -7,13 +7,16 @@ import { useZodForm } from '@/shared/hooks/useZodForm'
 import { Radio, Select, Textarea } from '@/shared/ui/Controls'
 import { Input } from '@/shared/ui/Input'
 import { DatePicker } from '@/shared/ui/DatePicker'
-import { fileLeave, useLeavePolicy, useLeaveTypes } from '@/domain/leave/leaveStore'
+import { fileLeave, useLeave, useLeavePolicy, useLeaveTypes } from '@/domain/leave/leaveStore'
+import { useTimeclock } from '@/domain/attendance/TimeclockProvider'
+import { holidayOn, restDay } from '@/domain/attendance/month'
+import type { Leave, Swap } from '@/data/types'
 import { useLeaveBalance } from '@/domain/leave/balance'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { leaveCheck, type Note } from '@/domain/leave/leave'
 import { whoName } from '@/domain/people/roster'
 import { now } from '@/shared/lib/clock'
-import { fmtDate, midnight, monthLabel, parseIso, r2, toIst, TZ2 } from '@/shared/lib/format'
+import { fmtDate, fmtUsDate, iso, midnight, monthLabel, parseIso, parseUsDate, r2, toIst, TZ2, usDate } from '@/shared/lib/format'
 import { payMonthNote } from '@/domain/payroll/payruns'
 import { leaveSchema, leaveSpan } from './leaveSchema'
 import { NOTE_TONE } from './noteTone'
@@ -23,6 +26,20 @@ import { Banner } from '@/shared/ui/Banner'
 import type { ToastSpec } from '@/shared/lib/toastSpec'
 
 const LENGTHS = Array.from({ length: 30 }, (_, i) => i + 1)
+
+const dayCount = (n: number) => `${n} day${n === 1 ? '' : 's'}`
+
+const within = (d: Date, from: Date, to: Date) => iso(d) >= iso(from) && iso(d) <= iso(to)
+
+function freeDay(personId: string, from: Date, leave: readonly Leave[], swaps: readonly Swap[]): Date {
+  for (let i = 0; i < 60; i++) {
+    const d = new Date(from.getFullYear(), from.getMonth(), from.getDate() + i)
+    const taken = leave.some((l) => l.who === personId && (l.st === 'pending' || l.st === 'approved') && within(d, l.from, l.to))
+    const swapped = swaps.some((x) => x.from === personId && x.st === 'pending' && x.d === usDate(d))
+    if (!restDay(d) && !holidayOn(d) && !taken && !swapped) return d
+  }
+  return from
+}
 
 function NoteBanner({ note }: { note: Note }) {
   if (note.kind === 'plain') {
@@ -59,9 +76,11 @@ export function LeaveForm({
   const types = useLeaveTypes()
   const policy = useLeavePolicy()
   const balance = useLeaveBalance(personId)
+  const leave = useLeave()
+  const { swaps } = useTimeclock()
   const today = toIst(now())
 
-  const first = startOn ? parseIso(startOn) : new Date(today.getFullYear(), today.getMonth(), today.getDate() + policy.noticeDays)
+  const first = startOn ? parseIso(startOn) : freeDay(personId, new Date(today.getFullYear(), today.getMonth(), today.getDate() + policy.noticeDays), leave, swaps)
   const form = useZodForm(leaveSchema(personId, stageName), {
     type: types[0]?.k ?? 'pl',
     days: '1',
@@ -75,6 +94,7 @@ export function LeaveForm({
   const { start, end } = leaveSpan(from, days)
   const check = leaveCheck(personId, type, days, start, end)
   const quotaType = types.some((t) => t.k === type && hasQuota(t))
+  const swapDays = swaps.filter((x) => x.from === personId && x.st === 'pending' && within(parseUsDate(x.d), start, end)).map((x) => fmtUsDate(x.d))
 
   const send = ({ reason, cover }: { reason: string; cover: string }) => {
     const refused = fileLeave(me, {
@@ -147,7 +167,10 @@ export function LeaveForm({
         </Field>
       </Fields>
 
-      {check.notes.map((n, i) => (
+      {swapDays.length ? (
+        <NoteBanner note={{ kind: 'r', title: `Your shift swap on ${swapDays.join(', ')} is still waiting.`, body: 'Cancel it on My time if you take leave that day.' }} />
+      ) : null}
+      {check.notes.filter((n) => n.kind !== 'v').map((n, i) => (
         <NoteBanner key={`${n.kind}-${i}`} note={n} />
       ))}
       {check.notice < 0 ? (
@@ -170,16 +193,15 @@ export function LeaveForm({
         </Field>
       ) : null}
 
-      <LeaveSummary
-        days={Number.isFinite(days) ? r2(days) : '—'}
-        left={quotaType && Number.isFinite(days) ? r2(Math.max(0, (balance[type]?.left ?? 0) - days)) : '—'}
-        unpaid={Number.isFinite(days) ? r2(check.overBalance) : '—'}
-        bad={check.overBalance > 0}
-      />
-
       <FormAlert alert={alert} margin="10px 0 0" />
 
       <FormActions>
+        <LeaveSummary
+          days={Number.isFinite(days) ? dayCount(days) : 'Pick how long'}
+          left={quotaType && Number.isFinite(days) ? `${r2(Math.max(0, (balance[type]?.left ?? 0) - days))} ${types.find((t) => t.k === type)?.n.toLowerCase() ?? 'days'}` : null}
+          unpaid={dayCount(r2(check.overBalance))}
+          bad={check.overBalance > 0}
+        />
         <Btn variant="outline" onClick={onCancel}>
           {cancelLabel}
         </Btn>

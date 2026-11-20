@@ -29,8 +29,8 @@ export function MyRequests({ rows }: { rows: readonly MyRequest[] }) {
               fact={r.fact}
               action={
                 r.withdraw ? (
-                  <Btn size="sm" variant="outline" aria-label={`Withdraw ${r.kind}, ${r.fact}`} onClick={r.withdraw}>
-                    Withdraw
+                  <Btn size="sm" variant="outline" aria-label={`${r.status.kind === 'r' ? 'Cancel' : 'Withdraw'} ${r.kind}, ${r.fact}`} onClick={r.withdraw}>
+                    {r.status.kind === 'r' ? 'Cancel request' : 'Withdraw'}
                   </Btn>
                 ) : undefined
               }

@@ -2,17 +2,21 @@ import { useSearch } from '@tanstack/react-router'
 import type { Leave } from '@/data/types'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useTimeclock } from '@/domain/attendance/TimeclockProvider'
+import { cancelRequest } from '@/domain/attendance/timeclock'
+import { cancelOvertime } from '@/domain/payroll/overtime'
 import { shiftHours, shiftOf } from '@/domain/attendance/workingDay'
 import { managerOf } from '@/domain/leave/leave'
 import { cancelLeave, useLeave, useLeaveTypes } from '@/domain/leave/leaveStore'
 import { useLoans } from '@/domain/loans/loanStore'
 import { useGo } from '@/shared/hooks/useGo'
 import { useOpenFromSearch } from '@/shared/hooks/useOpenFromSearch'
+import { useRefusal } from '@/shared/hooks/useRefusal'
 import { now } from '@/shared/lib/clock'
 import { fmtDate, midnight, toIst } from '@/shared/lib/format'
 import { Refusal } from '@/shared/lib/refusal'
 import { Btn } from '@/shared/ui/Button'
 import { useConfirm } from '@/shared/ui/Confirm'
+import { Fault } from '@/shared/ui/Fault'
 import { PageHead } from '@/shared/ui/PageHead'
 import { useUi } from '@/shared/ui/UiProvider'
 import { Checkin } from '@/shared/ui/clock/Checkin'
@@ -35,6 +39,7 @@ function SeedMyTime() {
   const confirm = useConfirm()
   const go = useGo()
   const ask = useAskFor()
+  const [fault, refuse] = useRefusal()
   const clock = useTimeclock()
   const leave = useLeave()
   const types = useLeaveTypes()
@@ -61,9 +66,15 @@ function SeedMyTime() {
     })
   }
   const open = new Map(leave.filter((l) => l.who === me.id && (l.st === 'pending' || l.st === 'approved') && l.from >= now()).map((l) => [leaveRequestId(l.id), l]))
+  const cancel = (r: MyRequest) => {
+    const [kind = '', id = ''] = r.id.split(':')
+    const refused = kind === 'ot' ? cancelOvertime(me, id) : cancelRequest(me, kind === 'fix' ? 'fix' : 'swap', id)
+    if (refuse(refused)) toast({ title: 'Request canceled', rec: `${r.kind}, ${r.fact}` })
+  }
   const rows: MyRequest[] = seedRequests({ me, leave, types, corrections: clock.corrections, swaps: clock.swaps, overtime: clock.overtime, loans, decider: manager?.n ?? null }).map((r) => {
     const l = open.get(r.id)
-    return l ? { ...r, withdraw: () => withdraw(l) } : r
+    if (l) return { ...r, withdraw: () => withdraw(l) }
+    return r.status.kind === 'r' && /^(fix|swap|ot):/.test(r.id) ? { ...r, withdraw: () => cancel(r) } : r
   })
 
   return (
@@ -73,6 +84,7 @@ function SeedMyTime() {
         sub={`${shift.n}, ${shiftHours(shift)}${manager ? ` · ${manager.n} decides your requests` : ''}`}
         actions={<Btn onClick={() => ask()}>Ask for…</Btn>}
       />
+      <Fault text={fault} />
       <Checkin />
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-(--stack) min-[1080px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
         <div className="min-w-0">

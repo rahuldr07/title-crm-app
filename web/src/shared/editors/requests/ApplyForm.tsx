@@ -101,20 +101,20 @@ export function ApplyForm({ start, cancelLabel = 'Cancel', onDone, onCancel }: {
           </Field>
         ) : null}
       </Fields>
-      <LeaveSummary
-        days={p ? daysText(p.days) : '—'}
-        left={p && p.remaining !== null ? daysText(p.remaining) : '—'}
-        unpaid={p ? daysText(p.unpaid_days) : '—'}
-        bad={!!p && Number(p.unpaid_days) > 0}
-      />
       {p ? <Note top={8}>Weekly offs and holidays are not counted.</Note> : null}
       {preview.isError ? <Note top={10}>The server could not check this request yet. You can still send it and it will be checked then.</Note> : null}
-      {notes.map((n, i) => (
+      {notes.filter((n) => n.kind !== 'v').map((n, i) => (
         <Banner key={i} tone={NOTE_TONE[n.kind]} {...(n.title ? { title: n.title } : {})} top={8}>
           {n.body}
         </Banner>
       ))}
       <FormActions>
+        <LeaveSummary
+          days={p ? `${daysText(p.days)} day${Number(p.days) === 1 ? '' : 's'}` : 'Pick the days'}
+          left={p && p.remaining !== null ? `${daysText(p.remaining)} days` : null}
+          unpaid={p ? `${daysText(p.unpaid_days)} days` : ''}
+          bad={!!p && Number(p.unpaid_days) > 0}
+        />
         <Btn variant="outline" onClick={onCancel}>
           {cancelLabel}
         </Btn>

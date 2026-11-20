@@ -159,6 +159,15 @@ export function requestSwap(actor: Actor, from: string, to: string, date: string
   return null
 }
 
+export function cancelRequest(actor: Actor, kind: 'fix' | 'swap', id: string): string | null {
+  const l = store.get()
+  const r = kind === 'fix' ? l.corrections.find((x) => x.id === id) : l.swaps.find((x) => x.id === id)
+  if (!r || r.st !== 'pending') return 'That request has already been decided.'
+  if (('who' in r ? r.who : r.from) !== actor.id) return 'Only the person who asked can cancel a request.'
+  store.update((x) => (kind === 'fix' ? { ...x, corrections: x.corrections.filter((c) => c.id !== id) } : { ...x, swaps: x.swaps.filter((w) => w.id !== id) }))
+  return null
+}
+
 export function setWaived(actor: Actor, id: string, waived: boolean): string | null {
   const refused = refusal(actor, ATTENDANCE_DECIDER, 'Waiving a late mark')
   if (refused) return refused

@@ -16,11 +16,16 @@ import { hasQuota } from '@/shared/editors/requests/leaveText'
 import { LoanAskForm } from '@/shared/editors/requests/LoanAskForm'
 import { now } from '@/shared/lib/clock'
 import { iso, toIst } from '@/shared/lib/format'
+import { addDays, dayDate } from '@/shared/lib/ist'
+import { seedToday, useSeedDayFacts } from '@/shared/hooks/useDayFacts'
+import { punchText } from '@/domain/stats/personStats'
 import { CorrectionForm } from './forms/CorrectionForm'
 import { OvertimeForm } from './forms/OvertimeForm'
 import { SwapForm } from './forms/SwapForm'
 import { AskList, Refusable, useAskModal, useSent, type Refusals } from './AskFlow'
 import type { AskKind } from './myTime'
+
+const monthBefore = (day: string): string => addDays(`${day.slice(0, 7)}-01`, -1).slice(0, 7)
 
 const peersOf = (staff: readonly Person[], me: Person): Person[] =>
   staff.filter((x) => x.id !== me.id && x.active !== false && x.dep.some((d) => me.dep.includes(d)))
@@ -73,12 +78,19 @@ function AskStep({ kind, day, onBack }: { kind: AskKind; day: Date | undefined; 
     return no
   }
   const mark = clock.markOf(me.id)
+  const today = seedToday()
+  const { facts } = useSeedDayFacts(me, [monthBefore(today), today.slice(0, 7)])
+  const lastWorked = facts.filter((f) => f.day < today && f.firstIn !== null).at(-1)?.day
+  const recorded = (d: Date) => {
+    const f = facts.find((x) => x.day === iso(d))
+    return f ? punchText(f) : null
+  }
   return (
     <Refusable refused={refusals[kind]} onBack={onBack}>
       {kind === 'leave' ? (
         <LeaveForm personId={me.id} startOn={day ? iso(day) : undefined} cancelLabel="Back" sendLabel={decider ? `Send to ${decider}` : 'Send'} onSent={done} onCancel={onBack} />
       ) : kind === 'fix' ? (
-        <CorrectionForm day={day ?? toIst(now())} decider={decider} cancelLabel="Back" onCancel={onBack} onSubmit={(d, ask, place) => sent(requestCorrection(me, me.id, d, ask, place))} />
+        <CorrectionForm day={day ?? (lastWorked ? dayDate(lastWorked) : toIst(now()))} decider={decider} recorded={recorded} cancelLabel="Back" onCancel={onBack} onSubmit={(d, ask, place) => sent(requestCorrection(me, me.id, d, ask, place))} />
       ) : kind === 'ot' ? (
         <OvertimeForm
           workedMins={mark?.out ? worked(mark) - (mark.breakMins ?? 0) : 0}

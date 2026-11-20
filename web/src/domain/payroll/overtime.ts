@@ -29,6 +29,14 @@ export function claimOvertime(actor: Actor, personId: string, d: string, minutes
   return null
 }
 
+export function cancelOvertime(actor: Actor, id: string): string | null {
+  const o = store.get().find((x) => x.id === id)
+  if (!o || o.st !== 'pending') return 'That claim has already been decided.'
+  if (o.who !== actor.id) return 'Only the person who claimed it can cancel it.'
+  store.update((list) => list.filter((x) => x.id !== id))
+  return null
+}
+
 export function decideOvertime(
   decider: Pick<Person, 'id' | 'n' | 'r'>,
   id: string,

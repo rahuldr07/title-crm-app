@@ -120,7 +120,7 @@ export function OvertimeClaimForm({ cancelLabel, onDone, onCancel }: { cancelLab
 
 export function SwapAskForm({ peers, cancelLabel, onDone, onCancel }: { peers: { id: string; name: string }[]; cancelLabel?: string; onDone: (m: string) => void; onCancel: () => void }) {
   const writes = useAttendanceWrites()
-  const [v, setV] = useState({ cover: peers[0]?.id ?? '', day: '', reason: '' })
+  const [v, setV] = useState({ cover: '', day: '', reason: '' })
   const [fault, setFault] = useState<string | null>(null)
   const send = async () => {
     const problem = swapProblem(v, istToday())

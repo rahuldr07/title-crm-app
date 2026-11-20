@@ -33,7 +33,7 @@ export function SwapForm({
 }) {
   const today = toIst(now())
   const soon = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 4)
-  const form = useZodForm(swapSchema, { date: fmtDate(soon), to: peers[0]?.id ?? '', why: '' })
+  const form = useZodForm(swapSchema, { date: fmtDate(soon), to: '', why: '' })
   const alert = useFormAlert()
   const [to, date] = useWatch({ control: form.control, name: ['to', 'date'] })
   const day = parseDate(date)

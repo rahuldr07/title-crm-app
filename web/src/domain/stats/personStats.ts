@@ -103,6 +103,9 @@ const pad = (n: number) => String(n).padStart(2, '0')
 
 const clockText = (m: number | null): string => (m === null ? '—' : `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`)
 
+export const punchText = (f: Pick<DayFact, 'firstIn' | 'lastOut'>): string | null =>
+  f.firstIn === null ? null : `in ${clockText(f.firstIn)} · out ${f.lastOut === null ? 'none' : clockText(f.lastOut)} IST`
+
 export const hoursText = (m: number): string => `${Math.floor(m / 60)}h ${pad(Math.round(m % 60))}m`
 
 const monthOf = (day: string): string => day.slice(0, 7)

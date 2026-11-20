@@ -92,6 +92,8 @@ const staff = async () => {
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('Enter')
   await expect('a day picked with the keyboard fills the box', async () => (await day.inputValue()) !== typed && (await page.getByRole('grid').count()) === 0)
+  await swap.getByRole('combobox', { name: 'Who' }).click()
+  await page.getByRole('option').first().click()
   await swap.getByRole('textbox', { name: 'Why' }).fill('Family function')
   await swap.getByRole('button', { name: /^Send/ }).click()
   await expect('the swap is sent', async () => (await page.getByRole('dialog').count()) === 0)
