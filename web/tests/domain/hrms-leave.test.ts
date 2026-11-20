@@ -25,6 +25,6 @@ describe('the kind that earns the leave days per month', () => {
     const [casual] = currentLeaveTypes().filter(earnsMonthly)
     expect(casual?.k).toBe('cl')
     expect(annualOf({ ...casual!, annual: 15 }, 1)).toBe(12)
-    expect(annualOf({ ...casual!, k: 'pl', monthly: false, annual: 15 }, 1)).toBe(15)
+    expect(annualOf({ ...casual!, monthly: false, annual: 15 }, 1)).toBe(15)
   })
 })
