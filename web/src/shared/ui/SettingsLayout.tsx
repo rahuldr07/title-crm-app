@@ -57,11 +57,11 @@ export function SettingsLayout({ groups, current, onPick, children }: { groups: 
 
 export function SettingsHead({ title, sub, ref }: { title: string; sub?: ReactNode; ref?: Ref<HTMLHeadingElement> }) {
   return (
-    <div className="grid gap-1">
-      <h2 ref={ref} tabIndex={-1} className="tf-heading tf-heading--sec">
+    <div className="tf-set__title">
+      <h2 ref={ref} tabIndex={-1}>
         {title}
       </h2>
-      {sub ? <p className="m-0 max-w-[68ch] text-sm text-ink2">{sub}</p> : null}
+      {sub ? <p>{sub}</p> : null}
     </div>
   )
 }

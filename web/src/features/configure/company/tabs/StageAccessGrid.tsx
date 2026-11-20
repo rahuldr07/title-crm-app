@@ -22,7 +22,7 @@ export function StageAccessGrid({ wf, draft, onChange, actions }: { wf: Workflow
   const depts = useDepartments()
   const shown = draft ?? wf
   return (
-    <SettingsSection title="Departments" sub="Which department works or sees each stage." actions={actions}>
+    <SettingsSection title="Departments on each stage" sub="The same choice as in each stage above, for every stage at once." actions={actions}>
       <Card padded>
         <Note bottom={12}>
           Works: its people can be given the stage. Sees: its people see orders on the stage and follow its workers on Team. Each stage needs a department that works it.

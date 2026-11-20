@@ -43,7 +43,7 @@ export default function SettingsPage() {
     return (
       <>
         <PageHead title="Settings" />
-        <div className="grid gap-(--stack)">
+        <div className="tf-set__body">
           <SettingsHead title={closed.label} sub={closed.sub} />
           <Refusal cap={closed.lacks(who) ?? ''} what={`open ${closed.label}`} who={`The ${roleName(me.r)} role does not include it. Ask a company admin for access if you need it.`} />
         </div>
@@ -79,7 +79,7 @@ export default function SettingsPage() {
           {body}
         </SettingsLayout>
       ) : (
-        <div className="grid gap-(--stack)">{body}</div>
+        <div className="tf-set__body">{body}</div>
       )}
     </>
   )

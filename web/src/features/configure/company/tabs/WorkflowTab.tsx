@@ -13,7 +13,7 @@ import { StatusForm } from '@/features/configure/company/forms/StatusForm'
 import { viewQuery } from '@/domain/orders/ordersQuery'
 import { useOrdersList } from '@/domain/orders/useOrdersList'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
-import { setNaming, useNaming } from '@/domain/company/naming'
+import { setNaming, useNaming, useStageName } from '@/domain/company/naming'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useRefusal } from '@/shared/hooks/useRefusal'
 import { Fault } from '@/shared/ui/Fault'
@@ -34,9 +34,12 @@ import { DraftBar } from '@/shared/ui/DraftBar'
 import { blockedBy } from '@/shared/lib/buttonProps'
 import { WaitingRules } from './WaitingRules'
 import { StageAccessGrid } from './StageAccessGrid'
+import { WorkflowMap } from './WorkflowMap'
+import { renames, workflowChanges } from '@/features/configure/company/workflowChanges'
+import { stageLabel } from '@/domain/orders/stageLabel'
 
 const GROUP_SUBS: Record<LineGroup, string> = {
-  main: 'The stages an order moves through, in order.',
+  main: 'Every status an order can show on the line, in order. Add, rename, recolour or retire one here.',
   branch: 'Where an order waits off the main line until someone lifts it.',
   off: 'Statuses no step of the line uses.',
 }
@@ -64,6 +67,9 @@ export function WorkflowTab() {
   const held = rules.draft ? 'Save or discard the rule changes first.' : null
   const waitingOf = (k: string) => wf.statuses.find((s) => statusKey(s.code) === k)
   const names = useDraft<Record<string, string>>(Object.fromEntries(naming.map((r) => [r.concept, r.name])), (concept, name) => setNaming(me, concept, name))
+  const stageName = useStageName()
+  const changed = rules.draft ? workflowChanges(rules.draft, wf, (st) => stageName(stageLabel(st)), (id) => stageName(depts.find((d) => d.id === id)?.n ?? id)) : []
+  const preview = [...changed.map((c) => c.text), ...renames(names.value, naming)]
   const editRules = rules.draft ? (
     <Btn size="sm" variant="outline" onClick={rules.close} {...blockedBy(rules.count > 0 && 'Save or discard the changes first.')}>
       Done
@@ -118,6 +124,17 @@ export function WorkflowTab() {
   return (
     <>
       <Fault text={fault} />
+      <WorkflowMap
+        wf={wf}
+        draft={rules.draft}
+        lock={rules.lock}
+        change={rules.change}
+        changes={changed}
+        naming={naming}
+        names={names}
+        rename={server ? (k) => editStatus(k) : null}
+        sent={statuses.find(([k]) => k === 'sent')?.[1][0] ?? 'Sent'}
+      />
       {LINE_GROUPS.map(([g, heading]) => {
         const rows = statuses.map((row, i) => ({ row, i })).filter(({ row: [k] }) => lineGroup(where[k]) === g)
         if (!rows.length && g !== 'main') return null
@@ -230,6 +247,17 @@ export function WorkflowTab() {
           </MatrixTable>
         </Card>
       </SettingsSection>
+      {preview.length ? (
+        <SettingsSection title="Before you save" sub="What each change will do once saved. Discard leaves everything as it is.">
+          <Card padded>
+            <ul className="tf-flow__changes" aria-live="polite">
+              {preview.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </Card>
+        </SettingsSection>
+      ) : null}
       <DraftBar drafts={[rules.handle, names]} busy={rules.saving} onSaved={() => toast({ title: 'Workflow saved' })} />
     </>
   )

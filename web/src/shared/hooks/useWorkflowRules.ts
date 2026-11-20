@@ -79,5 +79,9 @@ export function useWorkflowRules(wf: Workflow) {
       setHeld({ draft: draftOf(wf), version: wf.version })
     },
     set: (d: Draft) => setHeld((h) => (h ? { ...h, draft: d } : h)),
+    change: (f: (d: Draft) => Draft) => {
+      setFault(null)
+      setHeld((h) => ({ draft: f(h?.draft ?? draftOf(wf)), version: h?.version ?? wf.version }))
+    },
   }
 }

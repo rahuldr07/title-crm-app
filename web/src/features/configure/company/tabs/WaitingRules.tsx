@@ -31,7 +31,7 @@ export function WaitingRules({ wf, draft, onChange, open, actions }: { wf: Workf
   const stageName = useStageName()
   const shown = draft ?? wf
   return (
-    <SettingsSection title="Waiting statuses" sub="Whether each wait asks for a reason, who it waits on, and who may set and lift it at each stage." actions={actions}>
+    <SettingsSection title="Waiting statuses" sub="For each wait: whether it asks for a reason, who it waits on, and who may set and lift it at each stage." actions={actions}>
       <Card padded>
         <MatrixTable label="Waiting statuses">
           <thead>

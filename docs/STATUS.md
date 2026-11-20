@@ -36,6 +36,16 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 20 Nov (ui-redesign, settings): owner feedback that Settings had no difference between heading and
+  text, and that Workflow could not be used without training. Settings now has one type ladder in
+  `kit.css` (`.tf-set__title` 22 px semibold over a rule, card titles 18, card notes 14 in `--ink2`,
+  field labels medium, help 13), so every section gets it. Workflow opens on "How the workflow
+  works": the five stages as a row (department, which stage a QC checks, hours allowed, the waits
+  that return to it), a worked example, a stage editor with plain fields, and an "If you save" /
+  "Before you save" line per change before the draft bar saves it. Still fixed, because the
+  backend has no write for them: which stage checks which, and the stage list itself (phase 5);
+  time allowed stays edited in SLA and turnaround. Shots `.superpowers/sdd/settings/`.
+
 - 20 Nov (ui-redesign, server lists): Orders and All invoices ask the server for one page at a time
   (`GET /api/orders/list`, `/orders/{id}/neighbours`, `/invoices/list`) with the filters, search (250 ms),
   sort and page in the address, and the tabs, Needs-you line, option counts and invoice totals come from
