@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { change, orderAsEdited, orderById, workingOn } from '@/domain/orders/orders'
 import { addCost, addNote, finishStage, setAssignee, setOrderField } from '@/domain/orders/orderWrites'
-import { holdServerOrder, setServerOrders, whenOrderHeld } from '@/domain/orders/orderBook'
+import { holdServerOrders, setServerOrders, whenOrderHeld } from '@/domain/orders/orderBook'
 import { orderFrom, type Lookups } from '@/domain/orders/orders.map'
 import { deliveryOf, orderState } from '@/domain/orders/orderState'
 import { setServerAuthority } from '@/domain/auth/permissions'
@@ -63,7 +63,8 @@ const ADMIN = { id: 'acc-admin', r: 'admin', n: 'Owner' }
 
 const connect = (orders: WireOrder[]) => {
   setServerAuthority('acc-admin', ['own', 'all', 'assign', 'pricing', 'orders.view', 'orders.move'])
-  setServerOrders({ orders: orders.map((w) => orderFrom(w, look)), unread: false, loading: false, truncated: false, caps })
+  setServerOrders({ unread: false, loading: false, caps })
+  holdServerOrders(orders.map((w) => orderFrom(w, look)))
 }
 
 describe('a server order and the seed overlay', () => {
@@ -110,13 +111,13 @@ describe('orders beyond the pages read', () => {
     connect([wire()])
     const old = orderFrom(wire({ id: 'u9', number: 'ORD-00009' }), look)
     expect(orderById('ORD-00009')).toBeUndefined()
-    holdServerOrder(old)
+    holdServerOrders([old])
     expect(orderById('ORD-00009')?.id).toBe('ORD-00009')
   })
 
   it('keeps a held order across a refetch of the book', () => {
     connect([wire()])
-    holdServerOrder(orderFrom(wire({ id: 'u9', number: 'ORD-00009' }), look))
+    holdServerOrders([orderFrom(wire({ id: 'u9', number: 'ORD-00009' }), look)])
     connect([wire(), wire({ id: 'u2', number: 'ORD-00002' })])
     expect(orderById('ORD-00009')).toBeDefined()
   })

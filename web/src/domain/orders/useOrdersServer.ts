@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useRouterState } from '@tanstack/react-router'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { AppError } from '@/shared/lib/errors'
 import { createWriteQueue } from '@/shared/lib/writeQueue'
@@ -11,12 +12,9 @@ import { accountName } from '@/domain/people/accountName'
 import { useStaff } from '@/domain/people/roster'
 import type { Order } from '@/data/types'
 import {
-  MAX_PAGES,
-  PAGE,
   cancelOrder,
   createOrder,
   fetchOrder,
-  fetchOrderPage,
   fetchOrdersMatching,
   moveOrder,
   pauseWork,
@@ -24,12 +22,12 @@ import {
   startWork,
   type MoveRating,
   type NewOrderBody,
-  type OrderCursor,
   type WireOrder,
 } from './orders.api'
 import { failureOf, type Failure } from './orderMoves'
+import { fetchList } from './ordersList.api'
 import { historyFrom, orderFrom, type HistoryLine, type Lookups } from './orders.map'
-import { holdServerOrder, leaveServerOrders, setServerOrders, whenOrderHeld, type OrderCaps } from './orderBook'
+import { holdServerOrders, leaveServerOrders, setServerOrders, whenOrderHeld, type OrderCaps } from './orderBook'
 import { ambiguousFailure, attemptKey, madeByAttempt, searchTermFor } from './createLookup'
 import { wallNow } from '@/shared/lib/clock'
 import { statusCode } from '@/domain/clients/clients.map'
@@ -63,25 +61,7 @@ const capsOf = (held: readonly string[]): OrderCaps => ({
   reopen: held.includes('orders.reopen'),
 })
 
-interface Loaded {
-  orders: WireOrder[]
-  truncated: boolean
-}
-
-async function readAllOrders(): Promise<Loaded> {
-  const orders: WireOrder[] = []
-  let cursor: OrderCursor | undefined
-  for (let page = 0; page < MAX_PAGES; page += 1) {
-    const rows = await fetchOrderPage(cursor)
-    orders.push(...rows)
-    const last = rows[rows.length - 1]
-    if (rows.length < PAGE || !last) return { orders, truncated: false }
-    cursor = { before_received_at: last.received_at, before_id: last.id }
-  }
-  return { orders, truncated: true }
-}
-
-function useOrderLookups(): Lookups {
+export function useOrderLookups(): Lookups {
   const clients = useClients()
   const book = useBook()
   const { counties } = useCoverage()
@@ -110,20 +90,23 @@ export function useOrderByNumber(number: string, missing: boolean): { loading: b
   })
   const found = q.data
   useEffect(() => {
-    if (found) holdServerOrder(orderFrom(found, look))
+    if (found) holdServerOrders([orderFrom(found, look)])
   }, [found, look])
   return { loading: on && q.isPending }
 }
 
+const WORKING_SET = 100
+
 export function useOrdersServer(): void {
   const { account, authState } = useSession()
+  const onOrders = useRouterState({ select: (s) => s.location.pathname.startsWith('/orders') })
   const on = account !== null && authState === 'authenticated'
   const caps = capsOf(account?.capabilities ?? [])
 
   const read = useQuery({
-    queryKey: [...KEY, account?.account_id, account?.tenant_id, caps.view],
-    queryFn: readAllOrders,
-    enabled: on && caps.view,
+    queryKey: [...KEY, 'working', account?.account_id, account?.tenant_id, caps.view],
+    queryFn: () => fetchList(new URLSearchParams({ view: 'open', sort: 'due', limit: String(WORKING_SET), counts: 'false' })),
+    enabled: on && caps.view && !onOrders,
     retry: false,
     staleTime: 30_000,
   })
@@ -133,12 +116,14 @@ export function useOrdersServer(): void {
   const { data, error } = read
   useEffect(() => {
     if (!on) leaveServerOrders()
-    else if (!caps.view) setServerOrders({ orders: null, unread: false, loading: false, truncated: false, caps })
-    else if (data) setServerOrders({ orders: data.orders.map((w) => orderFrom(w, look)), unread: false, loading: false, truncated: data.truncated, caps })
-    else if (error) setServerOrders({ orders: null, unread: true, loading: false, truncated: false, caps })
-    else setServerOrders({ orders: null, unread: false, loading: true, truncated: false, caps })
+    else if (!caps.view) setServerOrders({ unread: false, loading: false, caps })
+    else if (data) {
+      setServerOrders({ unread: false, loading: false, caps })
+      holdServerOrders(data.rows.map((w) => orderFrom(w, look)))
+    } else if (error) setServerOrders({ unread: false, loading: false, caps })
+    else setServerOrders({ unread: false, loading: !onOrders, caps })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `caps` is rebuilt from the account each render
-  }, [on, data, error, look, caps.view, caps.create, caps.move, caps.moveOwn, caps.cancel, caps.reopen])
+  }, [on, data, error, look, onOrders, caps.view, caps.create, caps.move, caps.moveOwn, caps.cancel, caps.reopen])
 }
 
 export function useOrderDetail(uuid: string | undefined): { history: HistoryLine[] | null; failed: boolean } {

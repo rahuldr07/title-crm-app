@@ -36,6 +36,17 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 20 Nov (ui-redesign, server lists): Orders and All invoices ask the server for one page at a time
+  (`GET /api/orders/list`, `/orders/{id}/neighbours`, `/invoices/list`) with the filters, search (250 ms),
+  sort and page in the address, and the tabs, Needs-you line, option counts and invoice totals come from
+  the response. The seed path runs the same query over the seed (`domain/orders/ordersQuery.ts`) with the
+  server's rules for due windows (the staff-zone day) and Upload (belongs to RTS). `DataTable` has a server
+  mode. The 1,000-order read-all and its "truncated" note are gone, so a screen that totals orders in the
+  browser (dashboard pipeline, My work, day load, counties, reports) now sees a 100-order working set of
+  open orders plus whatever was opened; the exact numbers come from the server. The seed All invoices
+  screen is unchanged (small seed set). Initial JS 255.9 of 260 KB. `web/scripts/lists.mjs` proves, with a
+  mocked API, that `/orders` asks for one page and that Delivered reaches an order past the first 1,000.
+
 - 20 Nov (backend sign-in): sessions last up to 24 hours (owner, 20 Nov; idle lock stays 30 minutes). The
   security review's fixes are built (`.superpowers/sdd/auth/security-fix-report.md`): a breached right
   password answers like a wrong one and mails the person, the per-IP limits, proof-of-work rate and spent

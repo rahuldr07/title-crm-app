@@ -15,15 +15,15 @@ const NO_ORDER_CAPS: OrderCaps = { view: false, create: false, move: false, move
 
 interface Book {
   server: boolean
-  orders: Order[] | null
-  extra: Order[]
+  held: Order[]
   unread: boolean
   loading: boolean
-  truncated: boolean
   caps: OrderCaps
 }
 
-const EMPTY: Book = { server: false, orders: null, extra: [], unread: false, loading: false, truncated: false, caps: NO_ORDER_CAPS }
+const EMPTY: Book = { server: false, held: [], unread: false, loading: false, caps: NO_ORDER_CAPS }
+
+const HELD_MOST = 1000
 
 const store = createStore<Book>(EMPTY)
 
@@ -31,16 +31,16 @@ export const useOrderBook = (): Book => useStore(store)
 
 export const currentOrderBook = (): Book => store.get()
 
-export function setServerOrders(book: Omit<Book, 'server' | 'extra'>): void {
-  store.set({ server: true, ...book, extra: store.get().extra })
+export function setServerOrders(book: Omit<Book, 'server' | 'held'>): void {
+  store.set({ server: true, held: store.get().held, ...book })
 }
 
-export function holdServerOrder(order: Order): void {
-  store.update((prev) => (prev.server ? { ...prev, extra: [order, ...prev.extra.filter((o) => o.id !== order.id)] } : prev))
+export function holdServerOrders(orders: readonly Order[]): void {
+  const ids = new Set(orders.map((o) => o.id))
+  store.update((prev) => (prev.server ? { ...prev, held: [...orders, ...prev.held.filter((o) => !ids.has(o.id))].slice(0, HELD_MOST) } : prev))
 }
 
-export const findServerOrder = (book: Pick<Book, 'orders' | 'extra'>, number: string): Order | undefined =>
-  book.orders?.find((o) => o.id === number) ?? book.extra.find((o) => o.id === number)
+export const findServerOrder = (book: Pick<Book, 'held'>, number: string): Order | undefined => book.held.find((o) => o.id === number)
 
 export function whenOrderHeld(number: string, timeoutMs: number): Promise<boolean> {
   if (findServerOrder(store.get(), number)) return Promise.resolve(true)

@@ -2,14 +2,16 @@ import { useRouterState } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { IconButton } from '@/shared/ui/Button'
-import { orderNeighbours } from './ordersView'
+import { rememberedList } from './ordersView'
+import { useNeighbours } from './useOrdersList'
 
 export function OrderStepper({ orderId }: { orderId: string }) {
   const go = useGo()
   const fromList = useRouterState({ select: (s) => (s.location.state as { orderList?: boolean }).orderList === true })
   const { me, tenant } = useSession()
-  const { prev, next, at, of } = orderNeighbours(orderId, `${me.id}|${tenant.id}`)
-  if (!fromList || at < 0 || of < 2) return null
+  const near = useNeighbours(fromList ? rememberedList(`${me.id}|${tenant.id}`) : undefined, orderId)
+  if (!near || near.at < 0 || near.of < 2) return null
+  const { prev, next, at, of } = near
   const step = (id: string | undefined, label: string, glyph: string, end: string) => (
     <IconButton
       variant="ghost"

@@ -19,6 +19,7 @@ interface Foot {
   shown: number
   cards: boolean
   selected: number
+  partial: boolean
   spoken: string
   clearLabel: string
   onPage: (i: number) => void
@@ -33,6 +34,14 @@ export function QueueEnd({ next, total, noun, ref }: { next: number; total: numb
     <div ref={ref} className="tf-more" {...(next ? { 'aria-hidden': true } : {})}>
       {next ? `Loading the next ${next}…` : `That's all ${total} ${noun}.`}
     </div>
+  )
+}
+
+export function RetryLine({ kept, onRetry }: { kept: boolean; onRetry: (() => void) | undefined }) {
+  return (
+    <p role="alert" className="tf-more">
+      Could not refresh this list. {kept ? 'Showing the last rows loaded.' : ''} <LinkButton onClick={onRetry}>Try again</LinkButton>
+    </p>
   )
 }
 
@@ -78,7 +87,7 @@ export function TableFoot(p: Foot) {
       <div className="tf-foot tf-foot--bulk" role="region" aria-label={`Selected ${p.label}`}>
         <span className="tf-foot__count">
           <span>
-            <b>{p.selected}</b> selected
+            <b>{p.selected}</b> selected{p.partial ? ' on this page' : ''}
           </span>
         </span>
         <Btn size="sm" variant="outline" onClick={p.onCopy}>

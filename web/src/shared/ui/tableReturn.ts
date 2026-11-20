@@ -31,7 +31,6 @@ export interface Where {
   page: number
   chunks: number
   sort: SortingState
-  report: () => void
 }
 
 const slot: { back?: Back | undefined } = {}
@@ -48,7 +47,7 @@ export const takeBack = (key: string, at: number): Back | undefined => {
 }
 
 export function useNoteOnOpen(rowsIn: DataRow[], noun: string, box: RefObject<HTMLDivElement | null>) {
-  const where = useRef<Where>({ page: 0, chunks: 1, sort: [], report: () => undefined })
+  const where = useRef<Where>({ page: 0, chunks: 1, sort: [] })
   const track = useCallback((now: Where) => {
     where.current = now
   }, [])
@@ -60,9 +59,8 @@ export function useNoteOnOpen(rowsIn: DataRow[], noun: string, box: RefObject<HT
         return {
           ...r,
           onClick: () => {
-            const { page, chunks, sort, report } = where.current
+            const { page, chunks, sort } = where.current
             noteBack({ key: keyOf(noun), page, chunks, sort, top: box.current?.scrollTop ?? 0, win: window.scrollY, row: r.id, pos: rowEls().findIndex((el) => el.dataset.rowId === r.id), at: performance.now() })
-            report()
             open()
           },
         }

@@ -166,22 +166,7 @@ export type ChargeKind = (typeof CHARGE_KINDS)[number]
 export type PaidHow = (typeof PAID_HOW)[number]
 export type WireOrder = z.infer<typeof Order>
 
-export const PAGE = 200
-export const MAX_PAGES = 5
-
-export interface OrderCursor {
-  before_received_at: string
-  before_id: string
-}
-
-export const fetchOrderPage = (cursor?: OrderCursor) => {
-  const query = new URLSearchParams({ limit: String(PAGE) })
-  if (cursor) {
-    query.set('before_received_at', cursor.before_received_at)
-    query.set('before_id', cursor.before_id)
-  }
-  return http.get(`/orders?${query.toString()}`, { schema: z.array(Order) })
-}
+export const OrderRow = Order
 
 export const fetchOrdersMatching = (q: string, clientId?: string) => {
   const query = new URLSearchParams({ limit: '50', q })

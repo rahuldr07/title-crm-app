@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
-import type { Order } from '@/data/types'
 import { statusName, useStatuses } from '@/domain/company/statuses'
-import { DUE_OPTIONS, FACETS, facetCounts, filtersSet, type Facet, type Filters, type OrderViewer, type Signals } from '@/domain/orders/ordersFilter'
+import { DUE_OPTIONS, FACETS, filtersSet, type Facet, type Filters } from '@/domain/orders/ordersFilter'
+import type { OrderCounts } from '@/domain/orders/ordersQuery'
 import { useShortcuts } from '@/shared/hooks/useShortcuts'
 import { Btn } from '@/shared/ui/Button'
 import { Combobox } from '@/shared/ui/Combobox'
@@ -43,17 +43,16 @@ function SaveViewForm({ taken, onSave, onCancel }: { taken: readonly string[]; o
   )
 }
 
+const NONE: OrderCounts = { view: {}, stage: {}, due: {}, with: {}, client: {}, product: {}, tier: {}, county: {}, state: {}, signal: {} }
+
 export function OrdersFilterBar({
-  orders,
+  counts: given,
   filters,
   view,
-  viewer,
-  at,
-  signals,
+  viewerId,
   nameOf,
   shown,
   total,
-  truncated,
   query,
   onQuery,
   setView,
@@ -64,16 +63,13 @@ export function OrdersFilterBar({
   saved,
   active,
 }: {
-  orders: readonly Order[]
+  counts: OrderCounts | null
   filters: Filters
   view: OrdersView
-  viewer: OrderViewer
-  at: Date
-  signals: Signals
+  viewerId: string
   nameOf: (id: string) => string
   shown: number
   total: number
-  truncated: boolean
   query: string
   onQuery: (q: string) => void
   setView: (patch: OrdersView) => void
@@ -88,10 +84,7 @@ export function OrdersFilterBar({
   const { openModal, closeModal, toast } = useUi()
   const searchRef = useRef<HTMLInputElement | null>(null)
   useShortcuts(useMemo(() => ({ '/': () => searchRef.current?.focus() }), []))
-  const counts = useMemo(
-    () => Object.fromEntries(FACETS.map((f) => [f, facetCounts(orders, filters, f, viewer, at, signals)])) as Record<Facet, Record<string, number>>,
-    [orders, filters, viewer, at, signals],
-  )
+  const counts = given ?? NONE
   const chosen = (f: Facet): string[] => [...(filters[f] ?? [])]
   const set = (f: Facet, values: readonly string[]) => setView({ [FACET_KEY[f]]: joinList(values) })
   const label = (f: Facet, v: string): string => {
@@ -106,7 +99,7 @@ export function OrdersFilterBar({
     const have = Object.keys(counts[f])
     if (f === 'due') return DUE_OPTIONS.map(([k]) => k)
     if (f === 'with') {
-      const people = [...new Set([...have.filter((k) => k !== viewer.id), ...chosen(f)])].filter((k) => k !== 'me' && k !== 'nobody')
+      const people = [...new Set([...have.filter((k) => k !== viewerId), ...chosen(f)])].filter((k) => k !== 'me' && k !== 'nobody')
       return ['me', 'nobody', ...people.sort((a, b) => nameOf(a).localeCompare(nameOf(b)))]
     }
     if (f === 'signal') return SIGNALS.map(([k]) => k)
@@ -132,7 +125,7 @@ export function OrdersFilterBar({
           taken={saved}
           onCancel={closeModal}
           onSave={(name) => {
-            saveView(viewer.id, name, savedSearch(view))
+            saveView(viewerId, name, savedSearch(view))
             closeModal()
             toast({ title: 'View saved', rec: name, text: 'It sits after your views at the top.' })
           }}
@@ -159,10 +152,7 @@ export function OrdersFilterBar({
         any && counted ? (
           <>
             <span className="font-semibold tabular-nums">{shown}</span> of <span className="font-semibold tabular-nums">{total}</span> {noun}
-            {truncated ? ' · counted on the newest orders loaded' : ''}
           </>
-        ) : truncated ? (
-          'Counted on the newest orders loaded'
         ) : undefined
       }
       onClear={any && counted ? onClear : undefined}
@@ -175,7 +165,7 @@ export function OrdersFilterBar({
               variant="ghost"
               size="sm"
               onClick={() => {
-                dropView(viewer.id, active)
+                dropView(viewerId, active)
                 toast({ title: 'View deleted', rec: active })
               }}
             >

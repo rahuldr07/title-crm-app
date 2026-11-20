@@ -1,6 +1,6 @@
 import type { Order } from '@/data/types'
 import { ASSIGN_STAGES } from '@/data/org'
-import { iso } from '@/shared/lib/format'
+import { istDay } from '@/shared/lib/ist'
 import { curIdx, curStageOf, isHeld } from '@/domain/assignment/sla'
 import { isOpen, orderState } from './orderState'
 
@@ -54,12 +54,18 @@ export function pillsFor(v: OrderViewer): OrderPill[] {
 
 export const countyKey = (o: Pick<Order, 'co' | 'st'>): string => (o.co ? `${o.co}, ${o.st}` : '')
 
+const RTS = ASSIGN_STAGES.indexOf('RTS')
+
+export const stageAt = (o: Order): number => (o.stt === 'upload' ? RTS : curIdx(o))
+
+const stageNow = (o: Order): string | null => (o.stt === 'upload' ? 'RTS' : curStageOf(o))
+
 export const ownerOf = (o: Order): string | undefined => {
-  const stage = curStageOf(o)
+  const stage = stageNow(o)
   return stage ? (o.a[stage] ?? undefined) : undefined
 }
 
-export const searchText = (o: Order): string => `${o.id} ${o.prop} ${o.cl} ${o.co} ${o.st} ${o.pr} ${o.ref ?? ''}`
+export const searchText = (o: Order): string => `${o.id} ${o.prop} ${o.cl} ${o.ref ?? ''}`
 
 export const matchesQuery = (o: Order, query: string): boolean => searchText(o).toLowerCase().includes(query.trim().toLowerCase())
 
@@ -67,7 +73,7 @@ const held = (o: Order): boolean => isOpen(o) && isHeld(o.stt)
 
 const myStages = (o: Order, id: string): number[] => ASSIGN_STAGES.flatMap((s, i) => (o.a[s] === id ? [i] : []))
 
-const nobodyOn = (o: Order): boolean => isOpen(o) && !held(o) && !!curStageOf(o) && !ownerOf(o)
+const nobodyOn = (o: Order): boolean => isOpen(o) && !held(o) && !!stageNow(o) && !ownerOf(o)
 
 export function matchesPill(o: Order, pill: string, v: OrderViewer, now: Date): boolean {
   const state = orderState(o, now)
@@ -76,13 +82,13 @@ export function matchesPill(o: Order, pill: string, v: OrderViewer, now: Date): 
     case 'mine-now':
       return isOpen(o) && !held(o) && ownerOf(o) === v.id
     case 'to-check':
-      return isOpen(o) && !held(o) && ownerOf(o) === v.id && !!curStageOf(o)?.endsWith('QC')
+      return isOpen(o) && !held(o) && ownerOf(o) === v.id && !!stageNow(o)?.endsWith('QC')
     case 'waiting':
       return held(o) && (v.lead || ownerOf(o) === v.id)
     case 'coming':
-      return isOpen(o) && !held(o) && ownerOf(o) !== v.id && mine.some((i) => i > curIdx(o))
+      return isOpen(o) && !held(o) && ownerOf(o) !== v.id && mine.some((i) => i > stageAt(o))
     case 'finished':
-      return o.stt !== 'canc' && mine.length > 0 && mine.every((i) => i < curIdx(o))
+      return o.stt !== 'canc' && mine.length > 0 && mine.every((i) => i < stageAt(o))
     case 'open':
       return isOpen(o)
     case 'late':
@@ -104,7 +110,7 @@ function dueOf(o: Order, now: Date): string | null {
   const state = orderState(o, now)
   if (state === 'late' || state === 'paused') return state
   if (state === 'done' || state === 'canceled') return null
-  return iso(o.due) === iso(now) ? 'today' : 'later'
+  return istDay(o.srv ? new Date(o.srv.dueIso) : o.due) <= istDay(now) ? 'today' : 'later'
 }
 
 function withOf(o: Order, v: OrderViewer): string[] {

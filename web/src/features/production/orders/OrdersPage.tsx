@@ -1,4 +1,4 @@
-import { useCallback, useDeferredValue, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, type ReactNode } from 'react'
 import { useRouter, useSearch } from '@tanstack/react-router'
 import { STAGES } from '@/data/org'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -6,22 +6,24 @@ import { useStageName } from '@/domain/company/naming'
 import { statusName, useStatuses } from '@/domain/company/statuses'
 import { useOrderBook } from '@/domain/orders/orderBook'
 import { feeCell } from '@/domain/orders/orderFee'
-import { ordersFor, useOrders } from '@/domain/orders/orders'
-import { filtersSet, matchesFilters, matchesPill, orderViewer, pillsFor, searchText } from '@/domain/orders/ordersFilter'
+import { orderById } from '@/domain/orders/orders'
+import { filtersSet, orderViewer, pillsFor, searchText } from '@/domain/orders/ordersFilter'
+import { searchOf } from '@/domain/orders/ordersQuery'
 import { deliveryOf, standingOf } from '@/domain/orders/orderState'
-import { whoName } from '@/domain/people/roster'
+import { accountName } from '@/domain/people/accountName'
+import { useStaff, whoName } from '@/domain/people/roster'
 import { useGo } from '@/shared/hooks/useGo'
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
+import { useUrlQuery } from '@/shared/hooks/useUrlQuery'
 import { now, wallNow } from '@/shared/lib/clock'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
 import { TZ, fmtDT } from '@/shared/lib/format'
 import { Banner } from '@/shared/ui/Banner'
-import { Btn, IconButton } from '@/shared/ui/Button'
+import { Btn, IconButton, LinkButton } from '@/shared/ui/Button'
 import { Due, Status } from '@/shared/ui/Chip'
 import { CopyButton } from '@/shared/ui/CopyButton'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
 import { Glyph } from '@/shared/ui/IntentIcon'
-import { Note } from '@/shared/ui/Layout'
 import { Seg } from '@/shared/ui/Seg'
 import { savedViews, useTablePrefs } from '@/shared/ui/tablePrefs'
 import { useUi } from '@/shared/ui/UiProvider'
@@ -32,8 +34,9 @@ import { OrdersFilterBar } from './OrdersFilterBar'
 import { NEEDS, OrdersHead, SAVED } from './OrdersHead'
 import { NeedsYou } from './NeedsYou'
 import { ProductCode } from './ProductCode'
-import { orderSignals, signalText, toneOf, withOf, yourPart } from './orderRows'
-import { FACET_KEY, filtersOf, rememberOrderList, rememberOrdersView, sameSearch, savedSearch, sortOrders } from './ordersView'
+import { signalText, toneOf, withOf, yourPart } from './orderRows'
+import { FACET_KEY, queryOf, rememberOrderList, rememberOrdersView, sameSearch, savedSearch } from './ordersView'
+import { useOrdersList } from './useOrdersList'
 import type { OrdersView } from './ordersSearch'
 
 const COUNT_NOUN: Readonly<Record<string, string>> = { open: 'open orders', delivered: 'delivered orders', finished: 'finished orders', late: 'late orders' }
@@ -42,64 +45,51 @@ const RECORDS: readonly string[] = ['delivered', 'finished', 'all']
 
 const BOARDLESS: readonly string[] = ['delivered', 'finished']
 
+const BOARD_ROWS = 100
+
 export default function Orders() {
   const statuses = useStatuses()
   const stageName = useStageName()
-  const { me, tenant, can } = useSession()
+  const { me, tenant, can, account } = useSession()
   const { toast } = useUi()
   const navigate = useGo()
-  useTablePrefs()
+  const prefs = useTablePrefs()
+  const staff = useStaff()
   const lead = can('all')
   const touch = useMediaQuery('(pointer: coarse), (max-width: 639px)')
+  const phone = useMediaQuery('(max-width: 639px)')
   const viewer = useMemo(() => orderViewer(me, lead), [me, lead])
   const pills = useMemo(() => pillsFor(viewer), [viewer])
 
   const view = useSearch({ from: '/orders' })
   const pill = view.pill === 'all' || pills.some((p) => p.key === view.pill) ? (view.pill ?? pills[0]!.key) : pills[0]!.key
-  const urlQuery = view.q ?? ''
-  const [query, setQuery] = useState(urlQuery)
-  const [seenQuery, setSeenQuery] = useState(urlQuery)
-  if (seenQuery !== urlQuery) {
-    setSeenQuery(urlQuery)
-    setQuery(urlQuery)
-  }
   useEffect(() => rememberOrdersView(view), [view])
 
   const setView = (patch: OrdersView) => {
     const next = Object.fromEntries(Object.entries({ ...view, ...('peek' in patch ? {} : { p: '' }), ...patch }).filter(([k, v]) => v && v !== (k === 'pill' ? pills[0]?.key : 'all'))) as OrdersView
     navigate({ to: '/orders', search: next, replace: true })
   }
-  const askFor = (q: string) => {
-    setQuery(q)
-    setView({ q })
-  }
+  const { query, setQuery, clear } = useUrlQuery(view.q ?? '', (q) => setView({ q }))
 
-  const orders = useOrders()
   const book = useOrderBook()
   const mayCreate = can('all') && (!book.server || book.caps.create)
-  const [clock, setClock] = useState(() => now().getTime())
-  const [seenOrders, setSeenOrders] = useState(orders)
-  if (seenOrders !== orders) {
-    setSeenOrders(orders)
-    setClock(now().getTime())
-  }
-  const at = useMemo(() => new Date(clock), [clock])
-  const scope = useMemo(() => ordersFor(me, orders), [me, orders])
-  const searchFor = useDeferredValue(query)
-  const filterKey = JSON.stringify(savedSearch({ ...view, q: searchFor }))
-  const filters = useMemo(() => {
-    const v = JSON.parse(filterKey) as OrdersView
-    return filtersOf(v, v.q ?? '')
-  }, [filterKey])
-  const names = useMemo(() => new Map(scope.flatMap((o) => o.srv?.stages.flatMap((s) => (s.assignee && s.assigneeName ? [[s.assignee, s.assigneeName] as const] : [])) ?? [])), [scope])
-  const nameOf = useCallback((id: string) => names.get(id) ?? whoName(id), [names])
-
-  const matched = useMemo(() => scope.filter((o) => matchesFilters(o, filters, viewer, at, orderSignals)), [scope, filters, viewer, at])
-  const inPill = useMemo(() => scope.filter((o) => matchesPill(o, pill, viewer, at)), [scope, pill, viewer, at])
-  const sort = view.sort
-  const shown = useMemo(() => sortOrders(matched.filter((o) => matchesPill(o, pill, viewer, at)), sort), [matched, pill, viewer, at, sort])
-  const pillCounts = useMemo(() => new Map<string, number>(pills.map((p) => [p.key, matched.filter((o) => matchesPill(o, p.key, viewer, at)).length])), [pills, matched, viewer, at])
   const board = view.view === 'board'
+  const record = RECORDS.includes(pill)
+  const size = prefs.size ?? 25
+  const page = Math.max(0, (Number(view.p) || 1) - 1)
+  const filterKey = JSON.stringify(savedSearch(view))
+  const orderQuery = useMemo(() => queryOf(JSON.parse(filterKey) as OrdersView, pill, board ? BOARD_ROWS : size, record && !board ? page * size : 0), [filterKey, pill, board, size, record, page])
+  const filters = orderQuery.filters
+  const filtered = filtersSet(filters) > 0 || !!searchOf(filters)
+  const list = useOrdersList(orderQuery, { queue: board || !record, grows: board || !record || phone, filtered })
+  const owner = `${me.id}|${tenant.id}`
+  useEffect(() => rememberOrderList(orderQuery, owner), [orderQuery, owner])
+  const shown = list.rows
+  const tally = list.counts
+  const at = useMemo(() => (book.server ? wallNow() : now()), [book.server])
+  const names = useMemo(() => new Map(shown.flatMap((o) => o.srv?.stages.flatMap((s) => (s.assignee && s.assigneeName ? [[s.assignee, s.assigneeName] as const] : [])) ?? [])), [shown])
+  const nameOf = useCallback((id: string) => names.get(id) ?? (book.server ? accountName(id, staff, { accountId: account?.account_id, name: account?.name }) : whoName(id)), [names, book.server, staff, account])
+  const pillCounts = useMemo(() => new Map<string, number>(pills.map((p) => [p.key, tally?.view[p.key] ?? 0])), [pills, tally])
 
   const saved = savedViews(me.id)
   const here = savedSearch(view)
@@ -120,7 +110,7 @@ export default function Orders() {
   const openFromPeek = useCallback((id: string) => void router.navigate({ to: '/orders', search: ({ peek: _open, ...rest }: OrdersView) => rest, replace: true }).then(() => open(id)), [router, open])
   const openFromBoard = useCallback((id: string) => navigate({ to: '/orders/$orderId', params: { orderId: id } }), [navigate])
   const peek = useCallback((id: string) => navigate({ to: '/orders', search: (prev: OrdersView) => ({ ...prev, peek: id }), replace: true }), [navigate])
-  const peeked = view.peek ? scope.find((o) => o.id === view.peek) : undefined
+  const peeked = view.peek ? orderById(view.peek) : undefined
 
   const rows: DataRow[] = useMemo(() => shown.map((o) => {
     const w = withOf(o, at, nameOf)
@@ -165,8 +155,9 @@ export default function Orders() {
     }
   }), [shown, at, nameOf, stageName, statuses, open, peek, lead, me, touch])
 
+
   const clearFilters = () => {
-    setQuery('')
+    clear()
     setView({ q: '', ...Object.fromEntries(Object.values(FACET_KEY).map((k) => [k, ''])) })
   }
 
@@ -176,23 +167,20 @@ export default function Orders() {
       ['Order', 'Client', 'Product', 'Property', 'County', 'State', 'Stage', `Due (${TZ})`, `Received (${TZ})`, ...(withFee ? ['Fee'] : []), ...STAGES.map((s) => stageName(s))],
       ...shown.map((o) => [o.id, o.cl, o.pr, o.prop, o.co, o.st, statusName(o.stt, statuses), fmtDT(o.due), fmtDT(o.recv), ...(withFee ? [feeCell(o)] : []), ...STAGES.map((s) => (o.a[s] ? whoName(o.a[s]) : ''))]),
     ])
-    toast({ title: 'Orders exported', rec: out.name, text: `${out.rows.length - 1} rows.` })
+    toast({ title: 'Orders exported', rec: out.name, text: `${out.rows.length - 1} rows${shown.length < list.total ? ` of ${list.total}. Load more rows to include the rest` : ''}.` })
   }
 
   const filterBar = (menu?: ReactNode) => (
     <OrdersFilterBar
-      orders={inPill}
+      counts={tally}
       filters={filters}
       view={view}
-      viewer={viewer}
-      at={at}
-      signals={orderSignals}
+      viewerId={viewer.id}
       nameOf={nameOf}
-      shown={shown.length}
-      total={inPill.length}
-      truncated={book.server && book.truncated}
+      shown={list.total}
+      total={list.base}
       query={query}
-      onQuery={askFor}
+      onQuery={setQuery}
       setView={setView}
       onClear={clearFilters}
       menu={menu}
@@ -222,19 +210,6 @@ export default function Orders() {
 
       <NeedsYou items={NEEDS.map((key) => ({ key, count: pillCounts.get(key) ?? 0 }))} active={pill} onPick={(key) => pick(key ?? pills[0]!.key)} />
 
-      {book.server && book.unread ? (
-        <Banner tone="warning" title="The orders could not be read from the server" margin="0 0 12px">
-          Nothing is shown here rather than the seed orders, which are not this company’s. Reload to try again.
-        </Banner>
-      ) : null}
-      {book.server && book.loading ? <Note top={8}>Loading the orders from the server.</Note> : null}
-
-      {book.server && book.truncated ? (
-        <Banner tone="info" title="Showing the newest orders only" margin="0 0 12px">
-          The register holds the most recent 1,000 orders; search by order number to reach older ones.
-        </Banner>
-      ) : null}
-
       {board ? (
         <div className="tf-fill">
           {filterBar()}
@@ -243,7 +218,14 @@ export default function Orders() {
               {pills.find((p) => p.key === pill)?.label ?? 'This view'} holds orders that are no longer moving, so they are on the list, not the board.
             </Banner>
           ) : (
-            <OrdersBoard orders={shown} onOpen={openFromBoard} nameOf={nameOf} at={at} />
+            <>
+              <OrdersBoard orders={shown} onOpen={openFromBoard} nameOf={nameOf} at={at} />
+              <p className="m-0 mt-3 flex flex-wrap items-center gap-3 text-13" aria-live="polite">
+                {list.loading ? 'Loading the orders.' : `Showing ${shown.length} of ${list.total} orders.`}
+                {list.more ? <Btn variant="outline" onClick={list.more}>Show more</Btn> : null}
+                {list.failed ? <LinkButton onClick={list.retry}>Could not refresh. Try again</LinkButton> : null}
+              </p>
+            </>
           )}
         </div>
       ) : (
@@ -253,22 +235,31 @@ export default function Orders() {
           mobile="cards"
           noun="orders"
           countNoun={COUNT_NOUN[pill] ?? 'orders'}
-          onOrder={(ids) => rememberOrderList(ids, `${me.id}|${tenant.id}`)}
-          total={inPill.length}
-          onClear={filtersSet(filters) > 0 || query.trim() ? clearFilters : undefined}
+          loading={list.loading}
+          total={list.base}
+          onClear={filtered || query.trim() ? clearFilters : undefined}
+          server={{
+            matched: list.total,
+            sort: { key: view.sort ?? 'due', desc: orderQuery.dir === 'desc' },
+            onSort: (key, desc) => setView({ sort: !key || key === 'due' ? '' : key, dir: desc ? 'desc' : '' }),
+            more: list.more,
+            fetching: list.fetching,
+            failed: list.failed,
+            onRetry: list.retry,
+          }}
           features={{ select: true }}
           min={980}
           cols={[
             { l: 'Order', w: 150, card: 'primary' },
-            { l: 'Property', w: 160, f: 1.4, card: 'secondary' },
-            { l: 'Stage', w: 140, card: 'secondary' },
-            { l: lead ? 'With' : 'Your part', w: 170, card: lead ? 'hide' : 'secondary' },
-            { l: `Due (${TZ})`, w: 150, card: 'secondary' },
+            { l: 'Property', w: 160, f: 1.4, card: 'secondary', skey: 'property' },
+            { l: 'Stage', w: 140, card: 'secondary', skey: 'stage' },
+            { l: lead ? 'With' : 'Your part', w: 170, card: lead ? 'hide' : 'secondary', skey: 'holder' },
+            { l: `Due (${TZ})`, w: 150, card: 'secondary', skey: 'due' },
             { l: 'Signals', w: 120, hideBelow: 'lg' },
           ]}
           rows={rows}
           {...(RECORDS.includes(pill) ? { page: (Number(view.p) || 1) - 1, onPage: (i: number) => navigate({ to: '/orders', search: { ...view, p: i ? String(i + 1) : undefined }, replace: true }) } : { kind: 'queue' as const })}
-          emptyText={inPill.length ? 'No orders in this view match these filters. Remove a filter above, or clear them all.' : lead ? 'No orders are in this view.' : 'Nothing here right now. Orders show up here on their own when they reach you.'}
+          emptyText={list.failed ? 'The orders could not be read from the server.' : list.base ? 'No orders in this view match these filters. Remove a filter above, or clear them all.' : lead ? 'No orders are in this view.' : 'Nothing here right now. Orders show up here on their own when they reach you.'}
         />
       )}
 

@@ -188,7 +188,7 @@ export function allOrders(): EditedOrder[] {
   const held = currentOrderBook()
   const inputs = held.server ? [held] : [held, created.get(), store.get(), board(), companyStore.get(), currentPrices()]
   if (ordersMemo && sameInputs(ordersMemo.inputs, inputs)) return ordersMemo.orders
-  const orders = held.server ? (held.orders ?? []).map((o) => orderAsEdited(o)) : seedOrders()
+  const orders = held.server ? held.held.map((o) => orderAsEdited(o)) : seedOrders()
   ordersMemo = { inputs, orders }
   return orders
 }

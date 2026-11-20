@@ -65,3 +65,19 @@ export function EmptyRow({ span, text, action, onClear, clearLabel }: { span: nu
     </tr>
   )
 }
+
+export function FootRow({ select, scope, cells }: { select: boolean; scope: boolean; cells: { id: string; cls: string | undefined; body: ReactNode }[] }) {
+  return (
+    <tfoot>
+      <tr>
+        {select ? <td /> : null}
+        {cells.map((c, n) => (
+          <td className={cn(n > 0 && 'font-mono', c.cls)} key={c.id}>
+            {c.body}
+            {n === 0 && scope ? <span className="tf-foot__scope"> · all pages</span> : null}
+          </td>
+        ))}
+      </tr>
+    </tfoot>
+  )
+}

@@ -1,12 +1,10 @@
-import type { Order } from '@/data/types'
-import { curIdx } from '@/domain/assignment/sla'
 import { FACETS, type Facet, type Filters } from '@/domain/orders/ordersFilter'
-import { byDue } from './orderBoard'
+import type { OrderDir, OrderSort, OrdersQuery } from '@/domain/orders/ordersQuery'
 import { SEP, type Key, type OrdersView } from './ordersSearch'
 
 export const FACET_KEY: Record<Facet, Key> = { stage: 'stage', due: 'dw', with: 'w', client: 'cl', product: 'pr', tier: 'tier', county: 'co', state: 'us', signal: 'sig' }
 
-const SAVED_KEYS: readonly Key[] = ['pill', 'stage', 'dw', 'w', 'cl', 'pr', 'tier', 'co', 'us', 'sig', 'q', 'sort']
+const SAVED_KEYS: readonly Key[] = ['pill', 'stage', 'dw', 'w', 'cl', 'pr', 'tier', 'co', 'us', 'sig', 'q', 'sort', 'dir']
 
 const listOf = (s: string | undefined): string[] => (s ? s.split(SEP) : [])
 
@@ -30,14 +28,38 @@ export const SORTS = [
   ['newest', 'Newest'],
   ['stage', 'Stage'],
   ['client', 'Client'],
+  ['property', 'Property'],
+  ['holder', 'With'],
 ] as const
 
-export function sortOrders<T extends Order>(orders: readonly T[], sort: string | undefined): T[] {
-  const due = byDue(orders)
-  if (sort === 'newest') return [...orders].sort((a, b) => +b.recv - +a.recv)
-  if (sort === 'stage') return due.sort((a, b) => curIdx(a) - curIdx(b))
-  if (sort === 'client') return due.sort((a, b) => a.cl.localeCompare(b.cl))
-  return due
+const SORT_OF: Readonly<Record<string, readonly [OrderSort, OrderDir]>> = {
+  due: ['due', 'asc'],
+  newest: ['received', 'desc'],
+  stage: ['stage', 'asc'],
+  client: ['client', 'asc'],
+  property: ['property', 'asc'],
+  holder: ['holder', 'asc'],
+}
+
+const SORT_URL = Object.fromEntries(Object.entries(SORT_OF).map(([key, [sort]]) => [sort, key]))
+
+export function queryOf(v: OrdersView, pill: string, limit: number, offset: number, query = v.q ?? ''): OrdersQuery {
+  const [sort, home] = SORT_OF[v.sort ?? 'due'] ?? SORT_OF.due!
+  return { view: pill, filters: filtersOf(v, query), sort, dir: v.dir === 'asc' || v.dir === 'desc' ? v.dir : home, offset, after: null, limit, counts: true }
+}
+
+export function viewOf(q: OrdersQuery, home: string, size: number): OrdersView {
+  const key = SORT_URL[q.sort] ?? 'due'
+  const page = Math.floor(q.offset / size) + 1
+  const entries: [string, string | undefined][] = [
+    ['pill', q.view === home ? undefined : q.view],
+    ...FACETS.map((f): [string, string | undefined] => [FACET_KEY[f], q.filters[f]?.length ? joinList(q.filters[f]) : undefined]),
+    ['q', q.filters.query?.trim() || undefined],
+    ['sort', key === 'due' ? undefined : key],
+    ['dir', q.dir === SORT_OF[key]?.[1] ? undefined : q.dir],
+    ['p', page > 1 ? String(page) : undefined],
+  ]
+  return Object.fromEntries(entries.filter(([, value]) => value))
 }
 
 let last: OrdersView = {}
@@ -49,17 +71,14 @@ export const rememberOrdersView = ({ peek: _open, ...view }: OrdersView): void =
 export const lastOrdersView = (): OrdersView => last
 
 const LIST_KEEP_MS = 600_000
-let listed: { ids: readonly string[]; owner: string; at: number } | undefined
+let listed: { query: OrdersQuery; owner: string; at: number } | undefined
 
-export const rememberOrderList = (ids: readonly string[], owner: string): void => {
-  listed = { ids, owner, at: performance.now() }
+export const rememberOrderList = (query: OrdersQuery, owner: string): void => {
+  listed = { query, owner, at: performance.now() }
 }
 
-export const orderNeighbours = (id: string, owner: string): { prev: string | undefined; next: string | undefined; at: number; of: number } => {
-  const from = listed && listed.owner === owner && performance.now() - listed.at <= LIST_KEEP_MS ? listed.ids : []
-  const at = from.indexOf(id)
-  return at < 0 ? { prev: undefined, next: undefined, at: -1, of: 0 } : { prev: from[at - 1], next: from[at + 1], at, of: from.length }
-}
+export const rememberedList = (owner: string): OrdersQuery | undefined =>
+  listed && listed.owner === owner && performance.now() - listed.at <= LIST_KEEP_MS ? listed.query : undefined
 
 declare module '@tanstack/react-router' {
   interface HistoryState {

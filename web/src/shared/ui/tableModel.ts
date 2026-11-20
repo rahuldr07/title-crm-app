@@ -9,6 +9,7 @@ import {
   rowPaginationFeature,
   rowSortingFeature,
   tableFeatures,
+  type SortingState,
   type Updater,
 } from '@tanstack/react-table'
 import type { DataRow } from './DataTable'
@@ -26,6 +27,17 @@ export interface Col {
   hideBelow?: Breakpoint
   card?: 'primary' | 'secondary' | 'hide'
   num?: boolean
+  skey?: string
+}
+
+interface ServerList {
+  matched: number
+  sort?: { key: string; desc: boolean } | undefined
+  onSort?: (key: string | undefined, desc: boolean) => void
+  more?: (() => void) | undefined
+  fetching?: boolean
+  failed?: boolean
+  onRetry?: () => void
 }
 
 interface TablePill {
@@ -71,7 +83,7 @@ export interface DataTableProps {
   groupBy?: (row: DataRow) => string
   bar?: (view: ReactNode) => ReactNode
   kind?: 'queue'
-  onOrder?: (ids: string[]) => void
+  server?: ServerList
 }
 
 export const stock = tableFeatures({
@@ -103,3 +115,13 @@ export const resolve = <T,>(u: Updater<T>, prev: T): T => (typeof u === 'functio
 
 export const colId = (c: Col, i: number) => c.l || `#${i}`
 
+
+export const serverSorting = (cols: readonly Col[], server: ServerList): SortingState => {
+  const at = server.sort ? cols.findIndex((c) => c.skey === server.sort?.key) : -1
+  return server.sort && at >= 0 ? [{ id: colId(cols[at] ?? { l: '' }, at), desc: server.sort.desc }] : []
+}
+
+export const serverSortOf = (cols: readonly Col[], next: SortingState): [string | undefined, boolean] => {
+  const at = cols.findIndex((c, i) => colId(c, i) === next[0]?.id)
+  return [cols[at]?.skey, !!next[0]?.desc]
+}

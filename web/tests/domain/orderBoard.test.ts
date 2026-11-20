@@ -3,7 +3,7 @@ import { orderAsEdited, orderById } from '@/domain/orders/orders'
 import { setAssignments, setOrderField } from '@/domain/orders/orderWrites'
 import { asksReason, boardColumnOf, boardColumns, boardLanes, boardMove, boardRefusal, byDue, moveOnBoard, nobodyOn, retiredRefusal } from '@/features/production/orders/orderBoard'
 import { trackSteps } from '@/features/production/orders/detail/trackSteps'
-import { filtersOf, orderNeighbours, rememberOrderList, sameSearch, savedSearch, sortOrders } from '@/features/production/orders/ordersView'
+import { filtersOf, queryOf, rememberOrderList, rememberedList, sameSearch, savedSearch } from '@/features/production/orders/ordersView'
 import { ordersSearch } from '@/features/production/orders/ordersSearch'
 import { ORDERS } from '@/data/production'
 import { must } from './must'
@@ -116,13 +116,11 @@ describe('the orders register', () => {
     expect(ordersSearch({ q: 41, cl: 7 })).toEqual({ q: '41', cl: '7' })
   })
 
-  it('steps to the next and previous order in the list that was open', () => {
-    rememberOrderList(['a', 'b', 'c'], 'me|co')
-    expect(orderNeighbours('b', 'me|co')).toEqual({ prev: 'a', next: 'c', at: 1, of: 3 })
-    expect(orderNeighbours('a', 'me|co').prev).toBeUndefined()
-    expect(orderNeighbours('c', 'me|co').next).toBeUndefined()
-    expect(orderNeighbours('z', 'me|co').at).toBe(-1)
-    expect(orderNeighbours('b', 'someone|co').at).toBe(-1)
+  it('remembers the query of the list that was open, for its owner only', () => {
+    const query = queryOf({ pill: 'late', sort: 'newest' }, 'late', 25, 0)
+    rememberOrderList(query, 'me|co')
+    expect(rememberedList('me|co')).toBe(query)
+    expect(rememberedList('someone|co')).toBeUndefined()
   })
 
   it('takes the page only as a positive whole number', () => {
@@ -144,15 +142,6 @@ describe('the orders register', () => {
     expect(saved).toEqual({ cl: 'MGR', dw: 'late' })
     expect(sameSearch(saved, { dw: 'late', cl: 'MGR' })).toBe(true)
     expect(sameSearch(saved, { cl: 'MGR' })).toBe(false)
-  })
-
-  it('sorts due first by default, then newest, stage or client', () => {
-    const at = (id: string, due: number, recv: number, cl: string, stt: string) => ({ ...must(ORDERS[0], 'a seed order'), id, due: new Date(due), recv: new Date(recv), cl, stt, done: false, a: {} }) as never
-    const list = [at('x', 3, 1, 'B', 'typing'), at('y', 1, 3, 'C', 'search'), at('z', 2, 2, 'A', 'sq')]
-    expect(sortOrders(list, undefined).map((o: { id: string }) => o.id)).toEqual(['y', 'z', 'x'])
-    expect(sortOrders(list, 'newest').map((o: { id: string }) => o.id)).toEqual(['y', 'z', 'x'])
-    expect(sortOrders(list, 'client').map((o: { id: string }) => o.id)).toEqual(['z', 'x', 'y'])
-    expect(sortOrders(list, 'stage').map((o: { id: string }) => o.id)).toEqual(['y', 'z', 'x'])
   })
 
   it('reads an old at-my-stage link as With, and the filters from the address', () => {
