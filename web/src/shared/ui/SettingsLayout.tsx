@@ -3,7 +3,7 @@ import { useShortcuts } from '@/shared/hooks/useShortcuts'
 import { CardLevel } from './Card'
 import { Input } from './Input'
 
-export interface SettingsItem { id: string; label: string; icon?: ReactNode; sub?: string }
+interface SettingsItem { id: string; label: string; icon?: ReactNode; sub?: string }
 export interface SettingsGroup { label: string; items: readonly SettingsItem[] }
 
 type Find = (query: string) => readonly string[]
