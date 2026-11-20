@@ -1,13 +1,20 @@
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useAttendanceBook } from '@/domain/attendance/attendanceBook'
+import { denied } from '@/domain/auth/capWords'
 import { Banner } from '@/shared/ui/Banner'
-import { StatsPanel } from '@/shared/ui/stats/PersonStats'
-import { StatsSkeleton } from '@/shared/ui/stats/StatsSkeleton'
+import { StatsPanel, useBookGate } from '@/shared/ui/stats/PersonStats'
 
 export default function MyStatsPage() {
   const { me, account } = useSession()
   const book = useAttendanceBook()
-  if (account && !book.server) return <StatsSkeleton />
+  const gate = useBookGate()
+  if (gate) return gate
+  if (account && !book.server)
+    return (
+      <Banner tone="warning" title="You cannot read your time" top={16}>
+        {denied('Reading your own time', 'attendance.punch', 'the server has not given it to your account')}
+      </Banner>
+    )
   const mineId = book.server ? book.today?.day.staff_member_id : me.id
   return mineId ? (
     <StatsPanel personId={mineId} />

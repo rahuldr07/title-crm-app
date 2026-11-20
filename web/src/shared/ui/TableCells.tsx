@@ -18,6 +18,7 @@ export interface Cell {
   sort?: string | number | undefined
   tone?: 'ok' | 'warn' | 'bad' | 'gr' | undefined
   small?: boolean
+  hidden?: boolean
 }
 
 export const cellBody = (x: Cell) => (

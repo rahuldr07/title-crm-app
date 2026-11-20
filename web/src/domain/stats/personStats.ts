@@ -123,13 +123,18 @@ export function recentMonths(today: string, count: number): string[] {
 
 const dayTitle = (day: string): string => `${DAY_NAMES[dayDate(day).getDay()] ?? ''} ${fmtDate(dayDate(day))}`
 
+const leftEarly = (outAfterStart: number, span: number, grace: number): boolean => {
+  const at = (outAfterStart + 1440) % 1440
+  return at < span - grace || at > span + (1440 - span) / 2
+}
+
 function marksOf(f: DayFact, grace: number): Mark[] {
   const marks: Mark[] = []
   if (worked(f.kind)) {
     if (f.kind === 'in') marks.push({ label: 'Still in', kind: 'v' })
     if (f.kind === 'missing') marks.push({ label: 'Missing punch', kind: 'r' })
     if (f.lateMins > 0) marks.push({ label: `Late ${f.lateMins} min`, kind: 'r' })
-    if (f.kind === 'worked' && f.lastOut !== null && f.shiftStart !== null && f.shiftSpan > 0 && (f.lastOut - f.shiftStart + 1440) % 1440 < f.shiftSpan - grace)
+    if (f.kind === 'worked' && f.lastOut !== null && f.shiftStart !== null && f.shiftSpan > 0 && leftEarly(f.lastOut - f.shiftStart, f.shiftSpan, grace))
       marks.push({ label: 'Left early', kind: 'r' })
     if (f.leave) marks.push({ label: `${f.leave.weight < 1 ? 'Leave, half' : 'Leave'} · ${f.leave.name}`, kind: 'b' })
   } else if (f.kind === 'leave') marks.push({ label: `Leave · ${f.leave?.name ?? 'Leave'}`, kind: 'b' })

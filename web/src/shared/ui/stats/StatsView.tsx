@@ -74,15 +74,17 @@ export function StatsView({ stats, zone, output, label }: { stats: MonthStats; z
           { l: 'Worked from', w: 110, f: 0, card: 'secondary' },
           { l: 'Marks', card: 'secondary' },
         ]}
-        rows={stats.rows.map((r) => ({
+        rows={stats.rows.map((r) => {
+          const hidden = r.firstIn === '—' && r.hours === '—'
+          return {
           id: r.day,
           c: [
             { v: r.title, sort: r.day },
-            { v: r.firstIn, mono: true },
-            { v: r.lastOut, mono: true },
-            { v: r.breakText, mono: true },
-            { v: r.hours, mono: true, sort: r.workedMins },
-            { v: r.place ? placeName(r.place) : '—', tone: r.place ? undefined : 'gr' },
+            { v: r.firstIn, mono: true, hidden },
+            { v: r.lastOut, mono: true, hidden },
+            { v: r.breakText, mono: true, hidden },
+            { v: r.hours, mono: true, sort: r.workedMins, hidden },
+            { v: r.place ? placeName(r.place) : '—', tone: r.place ? undefined : 'gr', hidden: hidden && !r.place },
             r.marks.length === 0
               ? { v: '—', tone: 'gr' }
               : {
@@ -97,7 +99,8 @@ export function StatsView({ stats, zone, output, label }: { stats: MonthStats; z
               ),
             },
           ],
-        }))}
+          }
+        })}
         emptyText="No days to show yet for this month."
       />
       <SectionHead>Work output</SectionHead>

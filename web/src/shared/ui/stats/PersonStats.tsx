@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useAttendanceBook } from '@/domain/attendance/attendanceBook'
 import { istToday } from '@/domain/attendance/useAttendanceServer'
@@ -9,7 +9,6 @@ import { now } from '@/shared/lib/clock'
 import { iso, midnight, parseUsDate, toIst } from '@/shared/lib/format'
 import { Banner } from '@/shared/ui/Banner'
 import { Pill } from '@/shared/ui/Button'
-import { FilterBar } from '@/shared/ui/FilterBar'
 import { useSelectedInView } from '@/shared/hooks/useSelectedInView'
 import { Note } from '@/shared/ui/Layout'
 import { StatsSkeleton } from '@/shared/ui/stats/StatsSkeleton'
@@ -18,13 +17,26 @@ import { ServerStats } from '@/shared/ui/stats/ServerStats'
 
 const MONTHS_SHOWN = 12
 
+export function useBookGate(): ReactNode {
+  const { account } = useSession()
+  const book = useAttendanceBook()
+  if (account && !book.server && account.capabilities.includes('attendance.punch')) return <StatsSkeleton />
+  if (book.server && !book.today && book.unread.includes('today'))
+    return (
+      <Banner tone="danger" title="Couldn’t load your time" top={16}>
+        Reload to try again.
+      </Banner>
+    )
+  return null
+}
+
 function PersonStats({ personId, month }: { personId: string; month: string }) {
   const { me, account, can } = useSession()
   const book = useAttendanceBook()
   const staff = useStaff()
   const person = findPerson(staff, personId)
-  const server = book.server
-  const myId = server ? book.today?.day.staff_member_id : me.id
+  const server = book.server || account !== null
+  const myId = account ? book.today?.day.staff_member_id : me.id
   const refused = statsRefusal({
     viewerId: myId ?? '',
     personId,
@@ -32,7 +44,8 @@ function PersonStats({ personId, month }: { personId: string; month: string }) {
     sameDepartment: person ? person.dep.some((d) => me.dep.includes(d)) : false,
     server,
   })
-  if (account && !book.server) return <StatsSkeleton />
+  const gate = useBookGate()
+  if (gate) return gate
   if (refused)
     return (
       <Banner tone="warning" title="You cannot read this month" top={16}>
@@ -64,20 +77,12 @@ export function StatsPanel({ personId }: { personId: string }) {
   const strip = useSelectedInView<HTMLDivElement>(month)
   return (
     <>
-      <div ref={strip}>
-        <FilterBar
-          label="Month"
-          compact
-          views={
-            <>
-              {months.map((m) => (
-                <Pill key={m} on={month === m} onClick={() => setMonth(m)}>
-                  {monthLabel(m)}
-                </Pill>
-              ))}
-            </>
-          }
-        />
+      <div ref={strip} role="group" aria-label="Month" className="mb-3 flex gap-2 overflow-x-auto [scrollbar-width:none] *:flex-none">
+        {months.map((m) => (
+          <Pill key={m} on={month === m} onClick={() => setMonth(m)}>
+            {monthLabel(m)}
+          </Pill>
+        ))}
       </div>
       <PersonStats personId={personId} month={month} />
     </>

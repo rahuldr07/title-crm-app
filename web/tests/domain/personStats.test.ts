@@ -156,6 +156,16 @@ describe('night shifts', () => {
     expect(labels(full)).not.toContain('Left early')
   })
 
+  it('marks Left early for a check-out before the shift starts, and not for a late stay', () => {
+    const day = { ...base, shift: { from: '09:00', to: '18:00' }, restMins: 0 }
+    const at = (out: string) => seedDayFacts({ ...day, todayMark: { ...mark, in: '07:00', out } }).find((f) => f.day === '2026-07-10')
+    const labels = (f: DayFact | undefined) => (f ? monthStats([f], f.day, { approved: 0, pending: 0 }, 10).rows[0]?.marks.map((m) => m.label) ?? [] : [])
+    expect(labels(at('08:50'))).toContain('Left early')
+    expect(labels(at('13:00'))).toContain('Left early')
+    expect(labels(at('18:05'))).not.toContain('Left early')
+    expect(labels(at('23:00'))).not.toContain('Left early')
+  })
+
   it('expects the schedule net of the rest break, so a normal past day reads 100% or more', () => {
     const day = facts({}).find((f) => f.day === '2026-07-02')
     expect(day?.expectedMins).toBe(510)

@@ -42,7 +42,7 @@ export function TableCards({ cols, rows, noun, emptyText, empty }: { cols: (Card
             <div className="tf-cards__main">
               <div className="tf-cards__title">{cellBody(r.c[primary] ?? {})}</div>
               <dl className="tf-cards__facts">
-                {secondary.map((i) => (
+                {secondary.filter((i) => !r.c[i]?.hidden).map((i) => (
                   <div key={i}>
                     <dt>{cols[i]?.l}</dt>
                     <dd>{cellBody(r.c[i] ?? {})}</dd>
