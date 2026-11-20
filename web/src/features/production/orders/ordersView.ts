@@ -47,3 +47,14 @@ export const rememberOrdersView = ({ peek: _open, ...view }: OrdersView): void =
 }
 
 export const lastOrdersView = (): OrdersView => last
+
+let listed: readonly string[] = []
+
+export const rememberOrderList = (ids: readonly string[]): void => {
+  listed = ids
+}
+
+export const orderNeighbours = (id: string): { prev: string | undefined; next: string | undefined; at: number; of: number } => {
+  const at = listed.indexOf(id)
+  return at < 0 ? { prev: undefined, next: undefined, at: -1, of: 0 } : { prev: listed[at - 1], next: listed[at + 1], at, of: listed.length }
+}

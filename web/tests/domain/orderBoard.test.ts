@@ -3,7 +3,7 @@ import { orderAsEdited, orderById } from '@/domain/orders/orders'
 import { setAssignments, setOrderField } from '@/domain/orders/orderWrites'
 import { asksReason, boardColumnOf, boardColumns, boardLanes, boardMove, boardRefusal, byDue, moveOnBoard, nobodyOn, retiredRefusal } from '@/features/production/orders/orderBoard'
 import { trackSteps } from '@/features/production/orders/detail/trackSteps'
-import { filtersOf, sameSearch, savedSearch, sortOrders } from '@/features/production/orders/ordersView'
+import { filtersOf, orderNeighbours, rememberOrderList, sameSearch, savedSearch, sortOrders } from '@/features/production/orders/ordersView'
 import { ordersSearch } from '@/features/production/orders/ordersSearch'
 import { ORDERS } from '@/data/production'
 import { must } from './must'
@@ -114,6 +114,14 @@ describe('the orders register', () => {
   it('reads an all-digit search as text, because the router parses 41 as a number and merges it over what is validated', () => {
     expect(ordersSearch({ q: 41 })).toEqual({ q: '41' })
     expect(ordersSearch({ q: 41, cl: 7 })).toEqual({ q: '41', cl: '7' })
+  })
+
+  it('steps to the next and previous order in the list that was open', () => {
+    rememberOrderList(['a', 'b', 'c'])
+    expect(orderNeighbours('b')).toEqual({ prev: 'a', next: 'c', at: 1, of: 3 })
+    expect(orderNeighbours('a').prev).toBeUndefined()
+    expect(orderNeighbours('c').next).toBeUndefined()
+    expect(orderNeighbours('z').at).toBe(-1)
   })
 
   it('takes the page only as a positive whole number', () => {
