@@ -33,6 +33,14 @@ export const tooManyCodes = (error: unknown): boolean =>
 export const noService = (error: unknown, serverAnswered: boolean, demo = DEMO_IDENTITY): boolean =>
   !serverAnswered && serviceDown(error, demo)
 
+const NO_MATCH = "That email and password didn't match. Try again, or reset your password."
+
+export function signInRefusal(error: unknown): string | null {
+  if (!(error instanceof AppError)) return null
+  if (error.status === 429) return `Too many tries. Try again in ${waitText(error.retryAfter ?? 60)}.`
+  return error.status === 401 && !error.idle ? NO_MATCH : null
+}
+
 export const CODE_MISSED = 'That code did not match, or it has expired. Check the newest email, or send a new code.'
 
 export function sentence(error: unknown, fallback: string): string {

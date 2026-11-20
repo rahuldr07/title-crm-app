@@ -1,20 +1,12 @@
 import { currentStaff } from '@/domain/people/roster'
-import { can } from './permissions'
 import type { Person } from '@/data/types'
 
 export type CredentialCheck = { ok: true; person: Person } | { ok: false; error: string }
-
-const ADMIN_EMAIL = 'hari@gmail.com'
 
 const normalise = (email: string) => email.trim().toLowerCase()
 
 const personByEmail = (email: string): Person | undefined =>
   currentStaff().find((s) => (s.e ?? '').toLowerCase() === normalise(email))
-
-const active = () => currentStaff().filter((s) => s.active !== false)
-
-const adminAccount = (): Person | undefined =>
-  active().find((s) => can(s, 'all') && can(s, 'people'))
 
 export interface CredentialOptions {
   passwordChecked: boolean
@@ -34,11 +26,6 @@ export function checkCredentials(
   if (!normalise(email)) return { ok: false, error: 'Your email address.' }
   if (!password) {
     return { ok: false, error: 'A password. It is not checked yet, but it is not optional either.' }
-  }
-
-  if (normalise(email) === ADMIN_EMAIL) {
-    const admin = adminAccount()
-    if (admin) return { ok: true, person: admin }
   }
 
   const known = personByEmail(email)

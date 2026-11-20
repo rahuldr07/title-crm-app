@@ -3,7 +3,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 
 const BASE = process.env.PREVIEW_URL ?? 'http://localhost:4173'
 const SHOTS = process.env.FLOW_SHOTS
-const ADMIN = 'hari@gmail.com'
+const ADMIN = 'harry.whitfield@keystoneabstract.com'
 const who = (n) => `${n}@keystoneabstract.com`
 
 const failures = []

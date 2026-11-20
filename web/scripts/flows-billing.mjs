@@ -24,7 +24,7 @@ const signIn = async (email) => {
 }
 const money = (t, label) => { const m = new RegExp(label + '\\s*\\n?\\s*(\\$[\\d,]+\\.\\d\\d)').exec(t); return m?.[1] }
 
-await signIn('hari@gmail.com')
+await signIn('harry.whitfield@keystoneabstract.com')
 await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('titlecrm.demo.')) localStorage.removeItem(k) })
 await page.reload(); await sleep(1000)
 

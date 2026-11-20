@@ -11,7 +11,6 @@ import { ArrowIcon, BackIcon, LockIcon, MailIcon } from './SignInArt'
 import { sentence } from './signInFlow'
 import { PASSWORD_MIN, newPasswordSchema, recoverySchema, strengthOf, type LinkState } from './linkFlow'
 
-
 export function Badge({ children }: { children: ReactNode }) {
   return (
     <div className="si-badge" aria-hidden="true">

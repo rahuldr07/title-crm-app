@@ -1,14 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { unlock } from '@/domain/auth/auth.api'
+import { requestPasswordReset, unlock } from '@/domain/auth/auth.api'
 import { Btn, Press } from '@/shared/ui/Button'
+import { Field } from '@/shared/ui/Form'
+import { Input } from '@/shared/ui/Input'
 import { PasswordInput } from '@/shared/ui/PasswordInput'
 import { initials } from '@/shared/lib/format'
+import { useRouterState } from '@tanstack/react-router'
+import { itemAt } from '@/shared/lib/navMenu'
+import { useUi } from '@/shared/ui/UiProvider'
+import { maskEmail, sentence } from '@/features/auth/sign-in/signInFlow'
 import { Icon } from './navIcons'
 import { AppError } from '@/shared/lib/errors'
 import { wallNow } from '@/shared/lib/clock'
-import { titleOf } from '@/shared/lib/docTitle'
+import { setTitlePart, titleOf } from '@/shared/lib/docTitle'
 import { unsavedLabel, useUnsavedTotal } from '@/shared/lib/draft'
 import { useGo } from '@/shared/hooks/useGo'
 
@@ -17,7 +23,7 @@ const IST = clock('Asia/Kolkata')
 const ET = clock('America/New_York')
 const DAY = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'long' })
 
-export function LockScreen() {
+export default function LockScreen() {
   const { identity, account, roleLabel, signOut } = useSession()
   const queryClient = useQueryClient()
   const navigate = useGo()
@@ -26,16 +32,34 @@ export function LockScreen() {
   const [fault, setFault] = useState<string | null>(null)
   const [lockedAt] = useState(wallNow)
   const [at, setAt] = useState(wallNow)
+  const [view, setView] = useState<'unlock' | 'reset' | 'sent'>('unlock')
+  const [sending, setSending] = useState(false)
   const field = useRef<HTMLDivElement>(null)
+  const { ask } = useUi()
+  const pathname = useRouterState({ select: (state) => state.location.pathname })
+  const section = itemAt(pathname)?.label
   const unsaved = useUnsavedTotal()
   const name = identity?.name ?? ''
   const first = name.split(' ')[0] ?? ''
-  const page = titleOf('page')
-  const kept = [page ? `${page} (open)` : null, unsaved ? unsavedLabel(unsaved) : null].filter((item): item is string => item !== null)
+  const kept = [section ? `${section} (open)` : null, unsaved ? unsavedLabel(unsaved) : null].filter((item): item is string => item !== null)
 
   useEffect(() => {
-    const timer = setInterval(() => setAt(wallNow()), 15_000)
-    return () => clearInterval(timer)
+    const prior = titleOf('page')
+    setTitlePart('page', section)
+    return () => {
+      setTitlePart('page', prior)
+    }
+  }, [section])
+
+  useEffect(() => {
+    let timer = 0
+    const tick = () => {
+      const now = wallNow()
+      setAt(now)
+      timer = window.setTimeout(tick, 60_000 - (now.getTime() % 60_000) + 50)
+    }
+    timer = window.setTimeout(tick, 60_000 - (wallNow().getTime() % 60_000) + 50)
+    return () => window.clearTimeout(timer)
   }, [])
 
   const submit = async () => {
@@ -58,10 +82,44 @@ export function LockScreen() {
         navigate({ to: '/signin', replace: true })
         return
       }
-      setFault(error instanceof AppError && error.status === 422 ? 'That password did not match. Five wrong tries sign you out.' : 'Could not unlock. Try again.')
+      setFault(error instanceof AppError && error.status === 422 ? "That password didn't match. Five wrong tries sign you out." : 'Could not unlock. Try again.')
     } finally {
       setBusy(false)
     }
+  }
+
+  const mask = maskEmail(identity?.email ?? '')
+
+  const sendReset = async () => {
+    if (sending || !identity?.email) return
+    setSending(true)
+    setFault(null)
+    try {
+      await requestPasswordReset(identity.email)
+      setView('sent')
+    } catch (error) {
+      setFault(sentence(error, 'The request could not be sent. Try again in a minute.'))
+    } finally {
+      setSending(false)
+    }
+  }
+
+  const out = () => {
+    signOut()
+      .then(() => navigate({ to: '/signin', replace: true }))
+      .catch(() => setFault('Could not sign out. Check your connection and try again.'))
+  }
+
+  const leave = () => {
+    if (!unsaved) return out()
+    ask({
+      intent: 'loss',
+      title: 'Sign out anyway?',
+      body: `You have ${unsavedLabel(unsaved)}. Sign out anyway?`,
+      confirm: 'Sign out',
+      cancel: 'Stay locked',
+      onConfirm: out,
+    })
   }
 
   return (
@@ -80,7 +138,7 @@ export function LockScreen() {
         noValidate
         onSubmit={(event) => {
           event.preventDefault()
-          void submit()
+          void (view === 'unlock' ? submit() : sendReset())
         }}
       >
         <div className="tf-lock__who">
@@ -92,58 +150,78 @@ export function LockScreen() {
             <span>{['Locked at ' + IST.format(lockedAt) + ' IST', account ? roleLabel : null].filter(Boolean).join(' · ')}</span>
           </div>
         </div>
-        <div className="tf-lock__kept">
-          {kept.length ? (
-            <>
-              <p>Everything you had open is kept:</p>
-              <ul>
-                {kept.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </>
-          ) : (
-            <p>Your work is still open.</p>
-          )}
-        </div>
-        <div ref={field}>
-          <div className="tf-field">
-            <span className="tf-label" aria-hidden="true">
-              Password
-            </span>
-            <PasswordInput
-              label="Password"
-              autoFocus
-              placeholder="Enter your password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              {...(fault ? { 'aria-invalid': true } : {})}
-            />
-          </div>
-        </div>
-        {fault ? (
-          <p className="tf-error" role="alert">
-            {fault}
-          </p>
-        ) : null}
-        <Btn submit busy={busy} className="h-12 w-full">
-          {busy ? 'Unlocking…' : 'Unlock'}
-        </Btn>
-        <div className="tf-lock__links">
-          <Press className="tf-btn tf-btn--link" onClick={() => navigate({ to: '/forgot-password' })}>
-            Forgot password?
-          </Press>
-          <Press
-            className="tf-btn tf-btn--link"
-            onClick={() => {
-              signOut()
-                .then(() => navigate({ to: '/signin', replace: true }))
-                .catch(() => setFault('Could not sign out. Check your connection and try again.'))
-            }}
-          >
-            {first ? `Not ${first}? Sign out` : 'Sign out instead'}
-          </Press>
-        </div>
+        {view === 'unlock' ? (
+          <>
+            <div className="tf-lock__kept">
+              {kept.length ? (
+                <>
+                  <p>Everything you had open is kept:</p>
+                  <ul>
+                    {kept.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                <p>Your work is still open.</p>
+              )}
+            </div>
+            <div ref={field}>
+            <Field label="Password">
+              <Input bare label="Username" className="sr-only" type="email" autoComplete="username" tabIndex={-1} readOnly value={identity?.email ?? ''} onChange={() => undefined} />
+              <PasswordInput
+                field
+                autoFocus
+                placeholder="Enter your password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                {...(fault ? { 'aria-invalid': true, 'aria-describedby': 'lk-fault' } : {})}
+              />
+            </Field>
+            </div>
+            {fault ? (
+              <p className="tf-error" role="alert" id="lk-fault">
+                {fault}
+              </p>
+            ) : null}
+            <Btn submit busy={busy} className="h-12 w-full">
+              {busy ? 'Unlocking…' : 'Unlock'}
+            </Btn>
+            <div className="tf-lock__links">
+              <Press className="tf-btn tf-btn--link" onClick={() => setView('reset')}>
+                Forgot password?
+              </Press>
+              <Press className="tf-btn tf-btn--link" onClick={leave}>
+                {first ? `Not ${first}? Sign out` : 'Sign out instead'}
+              </Press>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="tf-lock__kept">
+              <p role="status">
+                {view === 'sent'
+                  ? `If an account exists for ${mask}, a reset link is on its way. It works once, for 30 minutes. You stay locked until you unlock or sign in again.`
+                  : `Email a reset link to ${mask}`}
+              </p>
+            </div>
+            {fault ? (
+              <p className="tf-error" role="alert">
+                {fault}
+              </p>
+            ) : null}
+            {view === 'reset' ? (
+              <Btn submit busy={sending} className="h-12 w-full">
+                {sending ? 'Sending…' : 'Send'}
+              </Btn>
+            ) : null}
+            <div className="tf-lock__links">
+              <Press className="tf-btn tf-btn--link" onClick={() => { setView('unlock'); setFault(null) }}>
+                Back
+              </Press>
+            </div>
+          </>
+        )}
       </form>
     </div>
   )

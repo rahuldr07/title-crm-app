@@ -10,7 +10,6 @@ import { useShortcuts } from '@/shared/hooks/useShortcuts'
 import { ModalGuard, useUi, type ModalSpec } from '@/shared/ui/UiProvider'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { RequireAuth } from './RequireAuth'
-import { LockScreen } from './LockScreen'
 import { ImpersonationBanner } from './ImpersonationBanner'
 import { TenantScope } from './TenantScope'
 import { focusablesIn } from '@/shared/ui/focusTrap'
@@ -25,6 +24,7 @@ import { DialogTop } from '@/shared/ui/DialogParts'
 import { Sheet, SheetContent } from '@/shared/ui/primitives/sheet'
 import { TooltipProvider } from '@/shared/ui/primitives/tooltip'
 
+const LockScreen = lazy(() => import('./LockScreen'))
 const ServerSync = lazy(() => import('./ServerSync'))
 const ShortcutHelp = lazy(() => import('./ShortcutHelp'))
 const ConfirmDialog = lazy(() => import('@/shared/ui/ConfirmDialog'))

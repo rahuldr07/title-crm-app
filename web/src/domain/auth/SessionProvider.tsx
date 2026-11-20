@@ -157,8 +157,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (known) writeLastSeen({ account_id: known.account_id, tenant_id: known.tenant_id, email: known.email, name: known.name, company_name: known.company_name })
-    else if (authState === 'anonymous') clearLastSeen()
-  }, [known, authState])
+  }, [known])
 
   useEffect(() => {
     setLogContext({ tenant: tenant.id || undefined, role: themeOwner ? person.r : undefined })

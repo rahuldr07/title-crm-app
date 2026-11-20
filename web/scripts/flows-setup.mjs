@@ -1,7 +1,7 @@
 import { chromium } from 'playwright'
 
 const BASE = process.env.PREVIEW_URL ?? 'http://localhost:4173'
-const ADMIN = 'hari@gmail.com'
+const ADMIN = 'harry.whitfield@keystoneabstract.com'
 const LEAD = 'ashok.s@keystoneabstract.com'
 const STAFF = 'uma.sankar@keystoneabstract.com'
 

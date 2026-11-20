@@ -25,6 +25,7 @@ import {
   nextStage,
   noService,
   sentence,
+  signInRefusal,
   tooManyCodes,
   wrongStep,
   type Stage,
@@ -34,8 +35,6 @@ import { blockedBy } from '@/shared/lib/buttonProps'
 export type Values = { email: string; password: string; remember: boolean }
 
 const box = 'h-12.5 border-control bg-card px-12 py-0 focus:border-primary focus:bg-card'
-
-const WRONG_PASSWORD = "That password didn't match. Try again, or reset it."
 
 const handled =
   <A extends unknown[]>(fn: (...args: A) => Promise<void>) =>
@@ -83,9 +82,12 @@ export function PasswordStep({
         if (refused) alert.fail(refused)
         return
       }
-      if (error instanceof AppError && error.status === 401 && !error.idle) {
-        form.setError('password', { type: 'server', message: WRONG_PASSWORD })
-        form.setFocus('password')
+      const refused = signInRefusal(error)
+      if (refused) {
+        if (error instanceof AppError && error.status === 401) {
+          form.setError('password', { type: 'server', message: refused })
+          form.setFocus('password')
+        } else alert.fail(refused)
         return
       }
       alert.fail(sentence(error, 'That email and password did not match.'))
@@ -110,15 +112,16 @@ export function PasswordStep({
 
   return (
     <>
-      <h2 className="si-welcome" tabIndex={-1}>{returning ? 'Welcome back' : 'Sign in'}</h2>
+      <h1 className="si-welcome" tabIndex={-1}>{returning ? 'Welcome back' : 'Sign in'}</h1>
       {returning ? null : <p className="si-sub">Use the work email your admin invited.</p>}
       <Form form={form} onSubmit={handled(submit)} className="si-form" guard={false}>
         {returning ? (
           <div className="si-who">
+            <Input bare label="Username" className="sr-only" type="email" autoComplete="username" tabIndex={-1} readOnly value={returning.email} onChange={() => undefined} />
             <span className="si-who-av" aria-hidden="true">{initials(returning.name)}</span>
             <span className="si-who-text">
               <b>{returning.name}</b>
-              <span>{returning.email}</span>
+              <span>{maskEmail(returning.email)}</span>
             </span>
             <Press className="tf-btn tf-btn--link text-13" onClick={notYou}>
               Not you?
@@ -186,7 +189,7 @@ export function CompanyStep({
 
   return (
     <>
-      <h2 className="si-welcome" tabIndex={-1}>Choose a workspace</h2>
+      <h1 className="si-welcome" tabIndex={-1}>Choose a workspace</h1>
       <p className="si-sub">{values.email} belongs to more than one company.</p>
       <ul className="si-pick">
         {companies.map((company) => (
@@ -280,7 +283,7 @@ export function CodeStep({
       <div className="si-badge" aria-hidden="true">
         <MailIcon />
       </div>
-      <h2 className="si-welcome" tabIndex={-1}>Check your email</h2>
+      <h1 className="si-welcome" tabIndex={-1}>Check your email</h1>
       <p className="si-sub">
         This browser is new to your account, so we sent a 6-digit code to <b className="si-strong">{maskEmail(email)}</b>.
       </p>
@@ -326,7 +329,7 @@ export function FactorStep({ onBack }: { onBack: (notice?: string) => void }) {
       <div className="si-badge" aria-hidden="true">
         <LockIcon />
       </div>
-      <h2 className="si-welcome" tabIndex={-1}>One more step</h2>
+      <h1 className="si-welcome" tabIndex={-1}>One more step</h1>
       <p className="si-sub">
         Your account uses an authenticator app or a passkey. Signing in with those comes to this screen
         soon; until then, ask your administrator to reset your second factors.

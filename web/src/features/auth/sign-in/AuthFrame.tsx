@@ -41,7 +41,7 @@ export function AuthFrame({ children, foot }: { children: ReactNode; foot: strin
           <img src={LOGO_URL} alt={COMPANY_NAME} width={161} height={70} />
         </span>
         <div className="si-pitch">
-          <h1>Every order, from Search to Sent.</h1>
+          <p className="si-headline">Every order, from Search to Sent.</p>
           <p>The {COMPANY_NAME} workspace: orders, people, time and billing in one place.</p>
         </div>
         <Facts />

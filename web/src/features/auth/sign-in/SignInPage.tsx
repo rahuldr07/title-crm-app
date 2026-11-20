@@ -16,7 +16,7 @@ import { SignOutCard } from './SignOutCard'
 import { AuthFrame } from './AuthFrame'
 import type { Stage } from './signInFlow'
 
-const SESSION_LINE = 'Encrypted connection · your session ends after 30 minutes away'
+const SESSION_LINE = 'Encrypted connection · locks after 30 minutes away'
 
 const STEP_OF: Record<Stage['kind'], number> = { password: 1, company: 1, code: 2, factor: 2 }
 
@@ -57,7 +57,7 @@ export default function SignIn() {
   useEffect(() => {
     if (was.current === stage.kind) return
     was.current = stage.kind
-    if (stage.kind !== 'code') heading.current?.querySelector<HTMLElement>('h2')?.focus()
+    if (stage.kind !== 'code') heading.current?.querySelector<HTMLElement>('h1')?.focus()
   }, [stage.kind])
 
   const landing = (personId: string) => {

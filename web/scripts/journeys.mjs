@@ -5,7 +5,7 @@ const BASE = process.env.JOURNEYS_URL ?? 'http://localhost:4173'
 const PASSWORD = 'titlecrm-dev'
 const STAFF = 'uma.sankar@keystoneabstract.com'
 const LEAD = 'ashok.s@keystoneabstract.com'
-const ADMIN = 'hari@gmail.com'
+const ADMIN = 'harry.whitfield@keystoneabstract.com'
 const QC = 'jp.ramesh@keystoneabstract.com'
 
 const launchOptions = {

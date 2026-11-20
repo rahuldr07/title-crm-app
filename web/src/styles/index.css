@@ -416,7 +416,7 @@ main[tabindex='-1']:focus-visible {
   display: grid;
   gap: var(--space-3-5);
 }
-.si-pitch h1 {
+.si-pitch .si-headline {
   max-width: 13ch;
   margin: 0;
   font-size: clamp(2rem, 3.4vw, 2.75rem);
@@ -424,7 +424,7 @@ main[tabindex='-1']:focus-visible {
   line-height: 1.1;
   letter-spacing: -0.02em;
 }
-.si-pitch p {
+.si-pitch p:not(.si-headline) {
   max-width: 40ch;
   margin: 0;
   font-size: var(--text-base);
@@ -549,6 +549,12 @@ main[tabindex='-1']:focus-visible {
 }
 :is(.si-form, .tf-lock__card) .tf-field:focus-within .tf-label {
   color: var(--accent-text);
+}
+.si-inp input[aria-invalid='true']:focus {
+  outline-color: var(--danger-solid);
+}
+html:has(.si) {
+  scrollbar-gutter: auto;
 }
 .si-msg {
   display: flex;
@@ -892,10 +898,10 @@ main[tabindex='-1']:focus-visible {
     width: auto;
     height: 2.5rem;
   }
-  .si-pitch h1 {
+  .si-pitch .si-headline {
     font-size: var(--text-xl);
   }
-  .si-pitch p,
+  .si-pitch p:not(.si-headline),
   .si-facts {
     display: none;
   }

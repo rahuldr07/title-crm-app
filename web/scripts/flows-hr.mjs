@@ -73,7 +73,7 @@ const closed = (page) => async () => (await page.getByRole('dialog').count()) ==
 
 const hiring = async () => {
   console.log('hiring')
-  const page = await start('hari@gmail.com')
+  const page = await start('harry.whitfield@keystoneabstract.com')
   const m = main(page)
   await go(page, '/hiring')
   const seats = async () => Number((await m.innerText()).match(/(\d+) seats? to fill/)?.[1])
@@ -186,7 +186,7 @@ const payroll = async () => {
   await form.getByRole('spinbutton', { name: 'Amount' }).fill('420')
   await form.getByRole('button', { name: 'Send for approval' }).click()
   await expect('the claim is waiting', says(page, /Courier to client[^]*?Waiting[^]*?₹420 · Jul 2026 payslip/))
-  await switchTo(page, 'hari@gmail.com')
+  await switchTo(page, 'harry.whitfield@keystoneabstract.com')
   await go(page, '/approvals?kind=claim')
   await approve(page, /^Devendra N, /)
   const reason = page.getByRole('dialog')
@@ -226,7 +226,7 @@ const loans = async () => {
   await form.getByRole('textbox', { name: /for/ }).fill('Two-wheeler repair')
   await form.getByRole('button', { name: 'Send to the company admins' }).click()
   await expect('the loan is requested', says(page, /Staff loan\s*Waiting for a decision/))
-  await switchTo(page, 'hari@gmail.com')
+  await switchTo(page, 'harry.whitfield@keystoneabstract.com')
   await go(page, '/approvals')
   await expect('the loan card names the first payslip it comes off', says(page, /Kavitha V[^]*?Staff loan[^]*?from the Sep 2026 payslip/))
   await approve(page, /^Kavitha V, Staff loan/)
@@ -237,7 +237,7 @@ const loans = async () => {
 
 const petty = async () => {
   console.log('petty cash')
-  const page = await start('hari@gmail.com')
+  const page = await start('harry.whitfield@keystoneabstract.com')
   await go(page, '/petty')
   await main(page).getByRole('button', { name: 'Count the box' }).first().click()
   await page.getByRole('dialog').getByRole('spinbutton', { name: 'Counted' }).fill('25650')
