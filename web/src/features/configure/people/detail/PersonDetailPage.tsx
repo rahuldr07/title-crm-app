@@ -12,7 +12,7 @@ import { useUi } from '@/shared/ui/UiProvider'
 import { useStaff, findPerson } from '@/domain/people/roster'
 import { usePerms, useRoles } from '@/domain/auth/roles'
 import { useLevels } from '@/domain/assignment/levels'
-import { useDayLoad } from '@/domain/orders/dayLoad'
+import { usePersonDayLoad } from '@/domain/orders/usePersonDayLoad'
 import { qcAverage, type StageWork } from '@/domain/quality/quality'
 import { standing } from '@/domain/quality/standing'
 import { DEFAULT_RANGE, inRange, resolveRange } from '@/shared/lib/range'
@@ -53,7 +53,7 @@ function PersonDetail({ personId }: { personId: string }) {
   const setTab = (next: PersonTab) => navigate({ to: '/people/$personId', params: { personId }, search: { tab: next } })
 
   const person = findPerson(staff, personId)
-  const work = useDayLoad(person)
+  const work = usePersonDayLoad(person)
   const [fault, refuse] = useRefusal()
   const moves = usePersonMoves(person, refuse)
 

@@ -190,15 +190,19 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
           {step.line ? <p className="m-0 text-sm">{step.line.replace(/^View only\. /, '')}</p> : null}
           {scoring ? <ScoreInput scale={scale} defectAt={defectAt} score={score} defect={defect} worker={worker ?? 'the stage'} onScore={(s) => void pick(s)} onDefect={setDefect} /> : null}
           {step.actions.some((a) => a.key === 'mark-sent' && a.primary) ? <DeliveryInput value={delivery} onChange={setDelivery} /> : null}
-          {passes && next ? (
-            <Input
-              label={`Note for ${next.who ? `${next.who} at ` : ''}${next.title}, optional`}
-              placeholder={`Note for ${next.who ? `${next.who} at ` : ''}${next.title} (optional)`}
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-            />
-          ) : null}
-          {shown.length ? actions : null}
+          <div className="flex flex-wrap items-end gap-2 max-[639px]:[&_button]:min-h-11">
+            {passes && next ? (
+              <div className="min-w-56 flex-1 max-[639px]:basis-full">
+                <Input
+                  label={`Note for ${next.who ? `${next.who} at ` : ''}${next.title}, optional`}
+                  placeholder={`Note for ${next.who ? `${next.who} at ` : ''}${next.title} (optional)`}
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                />
+              </div>
+            ) : null}
+            {shown.length ? actions : null}
+          </div>
           {asked}
           <Fault text={fault} />
         </div>

@@ -10,7 +10,7 @@ import { allowedTargets } from '@/domain/orders/orderMoves'
 import { orderRefusal } from '@/domain/orders/orderBook'
 import { statusChoices } from '@/domain/orders/statusMoves'
 import { NOTE_WORK, stageWorkRefusal } from '@/domain/orders/orderWrites'
-import { refusal } from '@/domain/auth/permissions'
+import { chargeRefusal } from '@/domain/orders/chargeRule'
 import { etWall } from '@/domain/orders/orders.map'
 import { partiesOf, workingOn } from '@/domain/orders/orders'
 import { checkedBy, hereOf } from '@/domain/orders/stepView'
@@ -87,7 +87,7 @@ export function useOrderView(base: Order) {
           : 'You are not on this order, so you cannot add notes to it.'
   const chargeNote = real && page.failed ? 'The charges could not be read from the server. Reload to try again.' : null
   const addOff = !real
-    ? refusal(me, 'pricing', 'Adding a charge to an order')
+    ? chargeRefusal({ pricing: can('pricing'), moves: caps.has('orders.move'), holds: !!myId && holder === myId })
     : sv
       ? sv.mayAddCharge
         ? null

@@ -15,6 +15,7 @@ import { billedRefusal } from './billedLock'
 import { dayLoadOf } from './dayLoad'
 import { targetRuleOn } from '@/domain/assignment/rules'
 import { statusRefusal } from './statusMoves'
+import { chargeRefusal } from './chargeRule'
 
 const FIELD: Record<keyof OrderEdits, string> = {
   pr: 'Product',
@@ -253,7 +254,7 @@ export function setAssignments(
 }
 
 export function addCost(actor: OrderActor, id: string, what: string, amt: number): string | null {
-  const refused = refusal(actor, 'pricing', 'Adding a cost to an order') ?? serverRefusal(id, 'costs')
+  const refused = serverRefusal(id, 'costs') ?? chargeRefusal({ pricing: can(actor, 'pricing'), moves: can(actor, 'orders.move'), holds: stageWorkRefusal(actor, id, 'adding a charge') === null })
   if (refused) return refused
   const by = actor.n
   change(id, (w) => ({
