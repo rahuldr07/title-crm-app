@@ -179,10 +179,16 @@ function Company() {
                 </Btn>
               }
             />
+          </List>
+        </Card>
+      </SettingsSection>
+      <SettingsSection title="Close the workspace" sub="Removes access for everyone. Export first.">
+        <Card padded>
+          <List>
             <ListItem
               icon={<span className="text-danger-text">⚠</span>}
               title="Close this workspace"
-              detail="This removes access for everyone. Export first."
+              detail="Every user loses access at once, and there is nothing to come back to."
               right={
                 <Btn variant="destructive" size="sm" onClick={confirmClose}>
                   Close
