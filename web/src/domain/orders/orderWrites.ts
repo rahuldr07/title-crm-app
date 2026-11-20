@@ -1,5 +1,5 @@
 import { stageName } from '@/domain/company/naming'
-import { STAGE_STATUS, curIdx, curStageOf, isHeld, slaRuleFor, slaText } from '@/domain/assignment/sla'
+import { DOC_REQ, STAGE_STATUS, curIdx, curStageOf, isHeld, slaRuleFor, slaText } from '@/domain/assignment/sla'
 import { wouldSelfReview } from '@/domain/assignment/narrow'
 import { now } from '@/shared/lib/clock'
 import { fmtUsDate } from '@/shared/lib/format'
@@ -46,6 +46,7 @@ export function stageWorkRefusal(actor: OrderActor, id: string, doing: string): 
   if (!mayOpenOrder(actor, o)) return `${id} is not assigned to you, so it is not yours to change. Someone who sees every order can.`
   const cur = o.done ? null : curStageOf(o)
   if (cur && o.a[cur] === actor.id) return null
+  if (o.stt === 'docreq' && o.a[DOC_REQ] === actor.id) return null
   if (!cur) return `${id} has been sent, so ${doing} is closed to the people who worked it; ${EVERY} still can.`
   const holder = o.a[cur]
   return `${id} is on ${stageName(cur)}${holder ? `, which is ${whoName(holder)}’s` : ', which nobody holds yet'}, so ${doing} is for whoever holds that stage while the order is there. You can again when it reaches a stage you hold; ${EVERY} can at any time.`
