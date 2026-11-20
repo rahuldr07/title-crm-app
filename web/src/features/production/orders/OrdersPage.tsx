@@ -115,7 +115,8 @@ export default function Orders() {
     navigate({ to: '/orders', search: s ? { ...s.search, ...(board ? { view: 'board' } : {}) } : { ...view, pill: key === pills[0]?.key ? undefined : key, p: undefined }, replace: true })
   }
 
-  const open = useCallback((id: string) => navigate({ to: '/orders/$orderId', params: { orderId: id } }), [navigate])
+  const open = useCallback((id: string) => navigate({ to: '/orders/$orderId', params: { orderId: id }, state: { orderList: true } }), [navigate])
+  const openFromBoard = useCallback((id: string) => navigate({ to: '/orders/$orderId', params: { orderId: id } }), [navigate])
   const peek = useCallback((id: string) => navigate({ to: '/orders', search: (prev: OrdersView) => ({ ...prev, peek: id }), replace: true }), [navigate])
   const peeked = view.peek ? scope.find((o) => o.id === view.peek) : undefined
 
@@ -240,7 +241,7 @@ export default function Orders() {
               {pills.find((p) => p.key === pill)?.label ?? 'This view'} holds orders that are no longer moving, so they are on the list, not the board.
             </Banner>
           ) : (
-            <OrdersBoard orders={shown} onOpen={open} nameOf={nameOf} at={at} />
+            <OrdersBoard orders={shown} onOpen={openFromBoard} nameOf={nameOf} at={at} />
           )}
         </div>
       ) : (
@@ -269,7 +270,7 @@ export default function Orders() {
         />
       )}
 
-      <OrderPeek part={peeked && !lead ? yourPart(peeked, me, withOf(peeked, at, nameOf), stageName) : undefined} order={peeked} onClose={() => setView({ peek: '' })} onOpen={open} onAssign={can('assign') ? (id) => navigate({ to: '/orders/$orderId', params: { orderId: id }, search: { tab: 'Assignment' } }) : undefined} />
+      <OrderPeek part={peeked && !lead ? yourPart(peeked, me, withOf(peeked, at, nameOf), stageName) : undefined} order={peeked} onClose={() => setView({ peek: '' })} onOpen={(id) => { setView({ peek: '' }); open(id) }} onAssign={can('assign') ? (id) => navigate({ to: '/orders/$orderId', params: { orderId: id }, search: { tab: 'Assignment' } }) : undefined} />
     </>
   )
 }

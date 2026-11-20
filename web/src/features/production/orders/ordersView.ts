@@ -60,3 +60,9 @@ export const orderNeighbours = (id: string, owner: string): { prev: string | und
   const at = from.indexOf(id)
   return at < 0 ? { prev: undefined, next: undefined, at: -1, of: 0 } : { prev: from[at - 1], next: from[at + 1], at, of: from.length }
 }
+
+declare module '@tanstack/react-router' {
+  interface HistoryState {
+    orderList?: boolean
+  }
+}

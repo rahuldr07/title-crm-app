@@ -10,7 +10,7 @@ export function shows(n: Element): boolean {
 export function useGrow(key: string) {
   const [state, set] = useState<Grown>({ key, n: 1 })
   const chunks = chunksOf(state, key)
-  return { chunks, bump: () => set(grownBy(key, chunks)), setChunks: (n: number) => set({ key, n }) }
+  return { chunks, bump: () => set(grownBy(key, chunks)), setChunks: (n: number, forKey = key) => set({ key: forKey, n }) }
 }
 
 export function useSentinel(on: boolean, more: () => void, again: number, root: RefObject<Element | null> | null) {

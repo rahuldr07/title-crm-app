@@ -130,7 +130,9 @@ export function DataTable({
     [cols, prefs.columns, prefsKey],
   )
 
-  const pageKey = `${size}\n${query}\n${JSON.stringify(sorting)}\n${byPill.map((r) => r.id).join(' ')}`
+  const idsKey = byPill.map((r) => r.id).join(' ')
+  const keyFor = (sort: SortingState) => `${size}\n${query}\n${JSON.stringify(sort)}\n${idsKey}`
+  const pageKey = keyFor(sorting)
   const [page, setPage] = useState({ key: pageKey, index: 0 })
   if (page.key !== pageKey) setPage({ key: pageKey, index: 0 })
   const q = query.trim().toLowerCase()
@@ -149,9 +151,10 @@ export function DataTable({
   const { chunks, bump, setChunks } = useGrow(pageKey)
   const pagination = grow ? { pageIndex: 0, pageSize: size * chunks } : { pageIndex, pageSize: size }
   const [flash, setFlash] = useFlash()
-  const { said, say, hush, hushed } = useSayQueue()
+  const { said, say, hush, hushed, asking, taken } = useSayQueue()
+  const loadMore = () => (asking(), bump())
   const ordered = () => onOrder?.(table.getPrePaginatedRowModel().rows.map((r) => r.original.id))
-  useRestoreOnReturn({ noun, ready: !loading && rows.length > 0, box, track, now: { page: pageIndex, chunks, report: ordered }, controlled: givenPage !== undefined, setPage: (i) => setPage({ key: pageKey, index: i }), setChunks, hush, flash: setFlash })
+  useRestoreOnReturn({ noun, ready: !loading && rows.length > 0, box, track, now: { page: pageIndex, chunks, sort: sorting, report: ordered }, apply: (b) => { const key = keyFor(b.sort); setSorting(b.sort); if (givenPage === undefined) setPage({ key, index: b.page }); setChunks(b.chunks, key) }, hush, flash: setFlash })
 
   const table = useTable({
     features: stock,
@@ -195,7 +198,7 @@ export function DataTable({
   const queueMore = kind === 'queue' && matched > pageRows.length
   const { live, all, at, tick, setPicked, copy, keys, inOrder } = useRowPick({
     say: (text) => say(text, 'row'),
-    more: queueMore ? bump : undefined,
+    more: queueMore ? loadMore : undefined,
     on,
     inOrder: table.getPrePaginatedRowModel().rows.map((r) => r.original),
     pageRows: pageRows.map((r) => r.original),
@@ -214,7 +217,7 @@ export function DataTable({
     tick,
     focused: () => (at === undefined ? undefined : pageRows[at]?.original.id),
     turn: grow ? undefined : (way) => table.setPageIndex(clampPage(pageIndex + way, matched, size)),
-    more: queueMore ? bump : undefined,
+    more: queueMore ? loadMore : undefined,
     shown: pageRows.length,
     clear: () => setPicked(new Set()),
   })
@@ -241,7 +244,7 @@ export function DataTable({
   const moreRight = useMoreRight(box, `${cards}${span}${pageRows.length}`)
   const pageSticky = useStickToPage(box, filling, `${cards}${span}${pageRows.length}`)
   const foots = typeof footer === 'function' ? footer(table.getFilteredRowModel().rows.map((r) => r.original.id)) : footer
-  const sentinel = useSentinel(queueMore, bump, chunks, filling ? box : null)
+  const sentinel = useSentinel(queueMore, loadMore, chunks, filling ? box : null)
   const end = kind === 'queue' && matched > size ? <QueueEnd ref={sentinel} next={queueMore ? Math.min(size, matched - pageRows.length) : 0} total={matched} noun={countNoun ?? noun} /> : null
   const grid = cards ? (
     <TableCards cols={shownCols.map(({ i }) => cols[i] ?? { l: '' })} rows={pageRows.map((r) => ({ ...r.original, className: cn(r.original.className, r.original.tone && TONE[r.original.tone], flash === r.id && 'is-back'), c: shownCols.map(({ i }) => r.original.c[i] ?? {}), ...(heads.has(r.id) ? { head: heads.get(r.id), count: sizes.get(heads.get(r.id) ?? '') } : {}) }))} noun={noun} emptyText={noneText} empty={emptyAction} />
@@ -361,7 +364,7 @@ export function DataTable({
       />
     ) : null
   const mode = footMode({ loading: !!loading && (base > SHORT_LIST || filtered), selected: live.size, matched, base, filtered })
-  useTableSay({ say, page: pageIndex, pages: table.getPageCount(), size, matched, shown: pageRows.length, picked: live.size, grow, noun: countNoun ?? noun, hushed })
+  useTableSay({ say, page: pageIndex, pages: table.getPageCount(), size, matched, shown: pageRows.length, picked: live.size, grow, noun: countNoun ?? noun, hushed, taken })
   const body = (
     <>
       {bar ? bar(viewMenu) : hasBar ? (
@@ -396,7 +399,7 @@ export function DataTable({
         spoken={said}
         clearLabel={onlySearch ? 'Clear the search' : 'Clear filters'}
         onPage={(i) => table.setPageIndex(i)}
-        onMore={bump}
+        onMore={loadMore}
         came={flash}
         onClear={clear}
         onCopy={copy}

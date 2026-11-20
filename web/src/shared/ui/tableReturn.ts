@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import type { SortingState } from '@tanstack/react-table'
 import type { DataRow } from './DataTable'
 
-interface Back {
+export interface Back {
   key: string
   page: number
   chunks: number
+  sort: SortingState
   top: number
   win: number
   row: string
@@ -15,24 +17,38 @@ interface Back {
 const KEEP_MS = 600_000
 const UI_ONLY = ['peek']
 
-const keyOf = (noun: string) => {
-  const query = new URLSearchParams(window.location.search)
+export const returnKey = (path: string, search: string, noun: string): string => {
+  const query = new URLSearchParams(search)
   UI_ONLY.forEach((k) => query.delete(k))
-  return `${window.location.pathname}?${query.toString()}|${noun}`
+  return `${path}?${query.toString()}|${noun}`
 }
+
+const keyOf = (noun: string) => returnKey(window.location.pathname, window.location.search, noun)
 
 const rowEls = () => [...document.querySelectorAll<HTMLElement>('[data-row-id]')]
 
 export interface Where {
   page: number
   chunks: number
+  sort: SortingState
   report: () => void
 }
 
 const slot: { back?: Back | undefined } = {}
 
+export const noteBack = (b: Back): void => {
+  slot.back = b
+}
+
+export const takeBack = (key: string, at: number): Back | undefined => {
+  const b = slot.back
+  if (!b || b.key !== key || at - b.at > KEEP_MS) return undefined
+  slot.back = undefined
+  return b
+}
+
 export function useNoteOnOpen(rowsIn: DataRow[], noun: string, box: RefObject<HTMLDivElement | null>) {
-  const where = useRef<Where>({ page: 0, chunks: 1, report: () => undefined })
+  const where = useRef<Where>({ page: 0, chunks: 1, sort: [], report: () => undefined })
   const track = useCallback((now: Where) => {
     where.current = now
   }, [])
@@ -44,8 +60,8 @@ export function useNoteOnOpen(rowsIn: DataRow[], noun: string, box: RefObject<HT
         return {
           ...r,
           onClick: () => {
-            const { page, chunks, report } = where.current
-            slot.back = { key: keyOf(noun), page, chunks, top: box.current?.scrollTop ?? 0, win: window.scrollY, row: r.id, pos: rowEls().findIndex((el) => el.dataset.rowId === r.id), at: performance.now() }
+            const { page, chunks, sort, report } = where.current
+            noteBack({ key: keyOf(noun), page, chunks, sort, top: box.current?.scrollTop ?? 0, win: window.scrollY, row: r.id, pos: rowEls().findIndex((el) => el.dataset.rowId === r.id), at: performance.now() })
             report()
             open()
           },
@@ -72,13 +88,11 @@ export function useRestoreOnReturn(x: {
   box: RefObject<HTMLDivElement | null>
   track: (now: Where) => void
   now: Where
-  controlled: boolean
-  setPage: (i: number) => void
-  setChunks: (n: number) => void
+  apply: (b: Back) => void
   hush: () => void
   flash: (id: string) => void
 }) {
-  const { noun, ready, box, track, now, controlled, setPage, setChunks, hush, flash } = x
+  const { noun, ready, box, track, now, apply, hush, flash } = x
   const done = useRef(false)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => {
@@ -88,12 +102,10 @@ export function useRestoreOnReturn(x: {
   useEffect(() => {
     if (!ready || done.current) return
     done.current = true
-    const b = slot.back
-    if (!b || b.key !== keyOf(noun) || performance.now() - b.at > KEEP_MS) return
-    slot.back = undefined
+    const b = takeBack(keyOf(noun), performance.now())
+    if (!b) return
     if (b.page > 0 || b.chunks > 1) hush()
-    if (!controlled) setPage(b.page)
-    setChunks(b.chunks)
+    apply(b)
     timer.current = setTimeout(() => {
       if (box.current) box.current.scrollTop = b.top
       window.scrollTo(0, b.win)
@@ -104,5 +116,5 @@ export function useRestoreOnReturn(x: {
       const target = el.matches('tr') ? el : (el.querySelector<HTMLElement>('.tf-cards__open') ?? el)
       target.focus({ preventScroll: true })
     }, 80)
-  }, [ready, noun, box, controlled, setPage, setChunks, hush, flash])
+  }, [ready, noun, box, apply, hush, flash])
 }
