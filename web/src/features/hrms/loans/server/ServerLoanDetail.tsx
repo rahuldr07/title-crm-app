@@ -22,7 +22,7 @@ export function ServerLoanDetail() {
   const [move, fault] = useLoanMover()
   const q = useLoanDetail(loanId, true)
   const d = q.data
-  const parent = book.caps.view || book.caps.approve ? { to: '/me/pay', search: { part: 'loans' }, label: 'All loans' } : { to: '/me/pay', label: 'My pay' }
+  const parent = book.caps.view || book.caps.approve ? { to: '/payroll', search: { part: 'loans' }, label: 'Loans' } : { to: '/me/pay', label: 'My pay' }
 
   if (q.isError) {
     return (

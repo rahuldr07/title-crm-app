@@ -27,6 +27,7 @@ export const HOSTS: Readonly<Record<HostPath, { label: string; parts: readonly P
     parts: [
       part('run', 'Payroll', () => import('@/features/hrms/payroll/PayrollPage'), payroll),
       part('payslips', 'Payslips', () => import('@/features/hrms/payslips/PayslipsPage'), payroll),
+      part('loans', 'Loans', () => import('@/features/hrms/loans/LoansPage'), allLoans),
     ],
   },
   '/me/time': {
@@ -42,7 +43,6 @@ export const HOSTS: Readonly<Record<HostPath, { label: string; parts: readonly P
     label: 'My pay',
     parts: [
       part('mine', 'My pay', () => import('@/features/hrms/my-pay/MyPayPage')),
-      part('loans', 'All loans', () => import('@/features/hrms/loans/LoansPage'), allLoans),
     ],
   },
 }

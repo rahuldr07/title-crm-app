@@ -44,7 +44,7 @@ const RULES = {
   '/leave/calendar': into('/me/time', 'calendar'),
   '/mypay': (): Target => ({ to: '/me/pay' }),
   '/myperf': (): Target => ({ to: '/mywork', search: { part: 'doing' } }),
-  '/loans': into('/me/pay', 'loans'),
+  '/loans': (at: At, who: MenuWho): Target => (partsFor('/payroll', who).some((p) => p.key === 'loans') ? into('/payroll', 'loans')(at, who) : { to: '/me/pay', search: at.search }),
   '/loans/new': (): Target => ({ to: '/me/pay', search: { ask: 'loan' } }),
   '/loans/$loanId': ({ search, params }: At): Target => ({ to: '/me/pay/loans/$loanId', params, search }),
   '/payslips': (at: At, who: MenuWho): Target => (partsFor('/payroll', who).length ? into('/payroll', 'payslips')(at, who) : { to: '/me/pay' }),

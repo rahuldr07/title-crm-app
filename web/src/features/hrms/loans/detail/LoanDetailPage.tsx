@@ -29,7 +29,11 @@ const at = (d: Date) =>
     </>
   )
 import { useGo } from '@/shared/hooks/useGo'
-import { MANUAL, activityFor, loanProgress, scheduleFor } from '@/domain/loans/loans'
+import { LOAN_POLICY, MANUAL, activityFor, loanProgress, policyCheck, scheduleFor } from '@/domain/loans/loans'
+import { monthlyNetOf } from '@/domain/payroll/payroll'
+import { structureOf } from '@/domain/payroll/structure'
+import { firstPayslip } from '@/domain/approvals/approvals'
+import { now } from '@/shared/lib/clock'
 import { useLoanConfirm } from '@/features/hrms/loans/useLoanConfirm'
 import { recordRepayment, useLoans } from '@/domain/loans/loanStore'
 import { useUi } from '@/shared/ui/UiProvider'
@@ -122,14 +126,35 @@ function LoanDetail() {
     </>
   ) : null
 
+  const deciding = canAll && loan.st === 'requested' && loan.who !== me.id
+  const first = (person?.n ?? whoName(loan.who)).split(' ')[0] ?? ''
+  const net = person ? monthlyNetOf(person) : 0
+  const others = loans.filter((l) => l.who === loan.who && l.id !== loan.id)
+  const policy = person ? policyCheck(loan.kind, loan.amt, structureOf(person).gross, net, others) : null
+  const limit = loan.kind === 'advance' ? `${LOAN_POLICY.advancePctOfNet}% of monthly net` : `${LOAN_POLICY.loanMultipleOfGross}× monthly gross`
+  const share = loan.kind === 'advance' && net ? Math.round((loan.amt / net) * 100) : null
+  const decideCard = deciding ? (
+    <Card padded top={14}>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0 flex-[1_1_18rem]">
+          <h2 className="tf-heading">Against the policy</h2>
+          <p className={`mt-1 text-sm ${policy && !policy.ok ? 'text-danger-text' : ''}`}>
+            {share === null ? `The limit is ${limit}.` : `${inr(loan.amt)} is ${share}% of ${first}’s monthly net. The limit is ${limit}.`}{' '}
+            {policy?.ok ? `Within the limit · no other ${loan.kind === 'loan' ? 'loan' : 'advance'} open.` : (policy?.reason ?? '')}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Btn onClick={() => confirm('approve', loan)}>Approve</Btn>
+          <Btn variant="outline" onClick={() => confirm('reject', loan)}>
+            Decline
+          </Btn>
+        </div>
+      </div>
+    </Card>
+  ) : null
+
   const actions =
-    canAll && loan.st === 'requested' && loan.who !== me.id ? (
-      <>
-        <Btn variant="outline" onClick={() => go({ to: '/approvals', search: { kind: 'loan' } })}>
-          Decide in Approvals
-        </Btn>
-      </>
-    ) : canAll && loan.st === 'active' ? (
+    deciding ? undefined : canAll && loan.st === 'active' ? (
       <>
         {money}
         <Btn variant="outline" onClick={() => confirm('pause', loan)}>
@@ -146,13 +171,14 @@ function LoanDetail() {
   return (
     <>
       <PageHead
-        parent={loan.who === me.id ? { to: '/me/pay', label: 'My pay' } : { to: '/me/pay', search: { part: 'loans' }, label: 'All loans' }}
+        parent={loan.who === me.id ? { to: '/me/pay', label: 'My pay' } : { to: '/payroll', search: { part: 'loans' }, label: 'Loans' }}
         title={`${person?.n ?? whoName(loan.who)} · ${labelOf(LNKIND, loan.kind)[0]}`}
         sub={<Chip kind={labelOf(LNSTATUS, loan.st)[1]}>{labelOf(LNSTATUS, loan.st)[0]}</Chip>}
         actions={actions}
       />
 
       <Fault text={fault} />
+      {decideCard}
       <Tabs
         tabs={[...TABS]}
         value={tab}
@@ -193,7 +219,7 @@ function LoanDetail() {
                 ['Department', person?.dep.map(stageName).join(', ') ?? '—'],
                 ['Type', labelOf(LNKIND, loan.kind)[0]],
                 ['Principal', inr(loan.amt)],
-                ['EMI', inr(loan.emi)],
+                [loan.kind === 'advance' ? `Taken back from ${loan.takenOn ? 'pay' : `${firstPayslip(now())} pay`}` : 'EMI', inr(loan.emi)],
                 ['Purpose', loan.note],
               ]}
             />

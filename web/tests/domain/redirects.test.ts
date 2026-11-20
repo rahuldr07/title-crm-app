@@ -20,7 +20,7 @@ describe('an old address', () => {
     expect(movedTo('/leave/calendar', at(), ADMIN)).toEqual({ to: '/me/time', search: { part: 'calendar' } })
     expect(movedTo('/mypay', at(), STAFF)).toEqual({ to: '/me/pay' })
     expect(movedTo('/myperf', at(), STAFF)).toEqual({ to: '/mywork', search: { part: 'doing' } })
-    expect(movedTo('/loans', at(), ADMIN)).toEqual({ to: '/me/pay', search: { part: 'loans' } })
+    expect(movedTo('/loans', at(), ADMIN)).toEqual({ to: '/payroll', search: { part: 'loans' } })
     expect(movedTo('/loans/new', at(), STAFF)).toEqual({ to: '/me/pay', search: { ask: 'loan' } })
     expect(movedTo('/loans/$loanId', at({}, { loanId: 'L1' }), STAFF)).toEqual({ to: '/me/pay/loans/$loanId', params: { loanId: 'L1' }, search: {} })
   })

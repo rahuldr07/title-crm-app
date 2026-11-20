@@ -134,7 +134,7 @@ const routeTree = rootRoute.addChildren([
     validateSearch: texts('tab', 'm', 'late'),
     component: page(() => import('@/features/hrms/attendance/AttendancePage')),
   }),
-  host('/payroll', 'part', 'tab', 'm', 'p'),
+  host('/payroll', 'part', 'tab', 'm', 'p', 'pill'),
   host('/me/time', 'part', 'tab', 'pill', 'apply', 'd'),
   host('/me/pay', 'part', 'pill', 'ask'),
   screen('/me/profile', () => import('@/features/configure/people/MyProfilePage')),

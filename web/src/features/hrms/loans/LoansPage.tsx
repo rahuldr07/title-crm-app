@@ -49,9 +49,9 @@ function Loans() {
   const { toast } = useUi()
   const { loans, payments } = useLoans()
 
-  const { pill } = useSearch({ from: '/me/pay' })
+  const { pill } = useSearch({ from: '/payroll' })
   const tab: LoanStatus | 'all' = TABS.find(([key]) => key === pill)?.[0] ?? 'all'
-  const setTab = (key: LoanStatus | 'all') => go({ to: '/me/pay', search: key === 'all' ? { part: 'loans' } : { part: 'loans', pill: key }, replace: true })
+  const setTab = (key: LoanStatus | 'all') => go({ to: '/payroll', search: key === 'all' ? { part: 'loans' } : { part: 'loans', pill: key }, replace: true })
   const [q, setQ] = useState('')
 
   const canAll = can('pricing')
@@ -203,12 +203,21 @@ function Loans() {
                   { v: labelOf(LNKIND, l.kind)[0], small: true },
                   { v: inr(l.amt), mono: true, sort: l.amt },
                   { v: inr(l.emi), mono: true, sort: l.emi },
-                  { v: l.st === 'rejected' ? '—' : inr(balance), mono: true, sort: l.st === 'rejected' ? 0 : balance },
+                  l.st === 'requested' ? { v: 'Not lent yet', small: true, sort: 0 } : { v: l.st === 'rejected' ? '' : inr(balance), mono: true, sort: l.st === 'rejected' ? 0 : balance },
                   { v: l.st === 'paused' ? 'Paused' : l.st === 'active' ? (next ?? '—') : '—', small: true, sort: month },
                   { v: labelOf(LNSTATUS, l.st)[0], chip: labelOf(LNSTATUS, l.st)[1] },
                   {
                     raw:
-                      canAll && l.st === 'active' ? (
+                      canAll && l.st === 'requested' && l.who !== me.id ? (
+                        <Inline gap={8}>
+                          <Btn size="sm" onClick={() => confirm('approve', l)}>
+                            Approve
+                          </Btn>
+                          <Btn variant="outline" size="sm" onClick={() => confirm('reject', l)}>
+                            Decline
+                          </Btn>
+                        </Inline>
+                      ) : canAll && l.st === 'active' ? (
                         <Btn variant="outline" size="sm" onClick={() => confirm('pause', l)}>
                           Pause
                         </Btn>
