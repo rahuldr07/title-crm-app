@@ -6357,6 +6357,17 @@ paths:
           passkey: false
           implies: orders.view
           added_in: '2026-11-04'
+        - key: orders.read_all
+          area: orders
+          label: See every order read-only, with no prices
+          scopes:
+          - company
+          level: switch
+          sensitive: true
+          step_up: false
+          passkey: false
+          implies: orders.view
+          added_in: '2026-11-20'
         - key: quality.view
           area: quality
           label: See colleagues' ratings and quality statistics
@@ -7249,6 +7260,10 @@ paths:
           grants:
           - permission: orders.move
             scope: own
+        - key: orders.read_all
+          grants:
+          - permission: orders.read_all
+            scope: company
         - key: orders.reopen
           grants:
           - permission: orders.reopen

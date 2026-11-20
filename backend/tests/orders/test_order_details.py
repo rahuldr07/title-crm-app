@@ -128,7 +128,7 @@ def test_a_note_needs_orders_work_reaching_the_order_and_only_its_author_removes
     app, _ = served
     other = Identity(tenant, UserActor(uuid7()), frozenset(ALL))
     app.dependency_overrides[identity] = lambda: other
-    assert problem(http.post(gone)) == (403, "orders.not_your_note")
+    assert problem(http.post(gone)) == (403, "orders.not_your_order")
     http = working(served, tenant, PermissionScope.COMPANY)
     assert http.post(gone).status_code == 204
     assert http.get(f"{ORDERS}/{made['id']}").json()["notes"] == []
@@ -136,7 +136,7 @@ def test_a_note_needs_orders_work_reaching_the_order_and_only_its_author_removes
     assert note(http, made, "   ").status_code == 422
 
 
-def test_a_pricing_holder_records_costs_others_see_with_billable_but_cannot_add(
+def test_a_pricing_holder_records_costs_others_do_not_see_and_cannot_add(
     served: Served, tenant: UUID
 ) -> None:
     http = admin(served, tenant)
@@ -150,8 +150,7 @@ def test_a_pricing_holder_records_costs_others_see_with_billable_but_cannot_add(
     ]
     assert http.post(f"{costs}/add", json={"description": "x", "amount": "-1"}).status_code == 422
     viewer = admin(served, tenant, "orders.view", "orders.view.all")
-    seen = viewer.get(f"{ORDERS}/{made['id']}").json()["costs"]
-    assert [(c["amount"], c["billable"]) for c in seen] == [("12.50", True)]
+    assert viewer.get(f"{ORDERS}/{made['id']}").json()["costs"] == []
     assert problem(viewer.post(f"{costs}/add", json={"description": "x", "amount": "1"})) == (
         403,
         "orders.not_your_stage",

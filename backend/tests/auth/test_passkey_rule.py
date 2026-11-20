@@ -196,6 +196,7 @@ async def test_a_staff_member_with_a_passkey_can_change_passkeys_from_an_authent
     assert held(owner, who)[1] == 1
 
 
+@pytest.mark.usefixtures("answering")
 async def test_a_passkey_step_up_or_unlock_does_not_make_an_authenticator_session_a_passkey_session(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -286,7 +287,8 @@ async def test_the_session_carries_scoped_grants_beside_the_old_keys(
     assert found["grants"] == {
         "orders.charges": "own",
         "orders.move": "own",
-        "orders.view": "company",
+        "orders.read_all": "company",
+        "orders.view": "own",
         "orders.work": "own",
         "quality.rate": "own",
     }

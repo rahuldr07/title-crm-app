@@ -789,3 +789,101 @@ def test_0073_keeps_each_companys_paid_accrual(
             for tenant in (kept, plain, other)
         }
     assert [float(found[t]) for t in (kept, plain, other)] == [1.5, 1.5, 1.0]
+
+
+def _staff_grants(db: Connection, tenant: UUID) -> dict[str, dict[str, str]]:
+    rows = db.execute(
+        text(
+            "SELECT r.name, g.permission, g.scope, r.template_version FROM roles r"
+            " JOIN role_grants g ON g.role_id = r.id WHERE r.tenant_id = :t"
+            " AND r.name IN ('Staff', 'QC', 'Wider') AND g.permission IN"
+            " ('orders.view', 'orders.read_all')"
+        ),
+        {"t": tenant},
+    )
+    found: dict[str, dict[str, str]] = {}
+    for name, permission, scope, version in rows.tuples():
+        found.setdefault(name, {})[permission] = scope
+        found[name]["version"] = str(version)
+    return found
+
+
+def test_0078_gives_staff_and_qc_read_all_and_leaves_customised_roles_alone(
+    alembic_runner: MigrationContext, alembic_engine: Engine
+) -> None:
+    alembic_runner.migrate_up_to("0077")
+    tenant, wider, quality = uuid7(), uuid7(), uuid7()
+    with alembic_engine.begin() as db:
+        scoped(db, tenant)
+        db.execute(
+            text("INSERT INTO tenants (id, slug, name, status) VALUES (:t, :t, 'Co', 'active')"),
+            {"t": tenant},
+        )
+        db.execute(text("SELECT install_default_roles(:t)"), {"t": tenant})
+        db.execute(
+            text(
+                "INSERT INTO roles (id, tenant_id, name, template_key, template_version)"
+                " SELECT :w, :t, 'Wider', template_key, template_version FROM roles"
+                " WHERE tenant_id = :t AND name = 'Staff'"
+            ),
+            {"w": wider, "t": tenant},
+        )
+        db.execute(
+            text(
+                "INSERT INTO role_grants (id, tenant_id, role_id, permission, scope)"
+                " SELECT gen_random_uuid(), :t, :w, permission, scope FROM role_grants g"
+                " JOIN roles r ON r.id = g.role_id WHERE r.tenant_id = :t AND r.name = 'Staff'"
+            ),
+            {"w": wider, "t": tenant},
+        )
+        db.execute(
+            text(
+                "INSERT INTO role_grants (id, tenant_id, role_id, permission, scope)"
+                " VALUES (gen_random_uuid(), :t, :w, 'clients.view', 'company')"
+            ),
+            {"w": wider, "t": tenant},
+        )
+        db.execute(
+            text(
+                "INSERT INTO roles (id, tenant_id, name, template_key, template_version)"
+                " VALUES (:q, :t, 'QC', 'qc', 2)"
+            ),
+            {"q": quality, "t": tenant},
+        )
+        db.execute(
+            text(
+                "INSERT INTO role_grants (id, tenant_id, role_id, permission, scope)"
+                " SELECT gen_random_uuid(), :t, :q, g.key, g.value FROM role_templates t,"
+                " jsonb_each_text(t.grants) g WHERE t.key = 'qc'"
+            ),
+            {"q": quality, "t": tenant},
+        )
+        before = _staff_grants(db, tenant)
+    alembic_runner.migrate_up_to("0078")
+    with alembic_engine.begin() as db:
+        scoped(db, tenant)
+        after = _staff_grants(db, tenant)
+        template = db.execute(
+            text("SELECT key, version, grants FROM role_templates WHERE key IN ('processor', 'qc')")
+        ).all()
+        keys = db.scalar(text("SELECT count(*) FROM capabilities WHERE key = 'orders.read_all'"))
+    alembic_runner.migrate_down_to("0077")
+    with alembic_engine.begin() as db:
+        scoped(db, tenant)
+        undone = _staff_grants(db, tenant)
+        gone = db.scalar(
+            text("SELECT count(*) FROM permission_catalogue WHERE key = :k"),
+            {"k": "orders.read_all"},
+        )
+    assert before["Staff"] == before["QC"] == {"orders.view": "company", "version": "2"}
+    for name in ("Staff", "QC"):
+        assert after[name] == {"orders.view": "own", "orders.read_all": "company", "version": "3"}
+    assert after["Wider"] == before["Wider"]
+    assert keys == 1
+    assert {(row.key, row.version) for row in template} == {("processor", 3), ("qc", 3)}
+    assert all(
+        row.grants["orders.view"] == "own" and row.grants["orders.read_all"] == "company"
+        for row in template
+    )
+    assert undone == before
+    assert gone == 0

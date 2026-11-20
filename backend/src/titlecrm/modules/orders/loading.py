@@ -77,7 +77,11 @@ async def _seen_statuses(ctx: RequestContext) -> list[str]:
 
 
 def sees_every_order(ctx: RequestContext) -> bool:
-    return "orders.view.all" in ctx.capabilities
+    return "orders.view.all" in ctx.capabilities or "orders.read_all" in ctx.capabilities
+
+
+def reads_beside_leads(ctx: RequestContext) -> bool:
+    return "orders.read_all" in ctx.capabilities and "orders.view.all" not in ctx.capabilities
 
 
 async def visible_orders(ctx: RequestContext) -> Select[tuple[Order]]:
@@ -118,6 +122,17 @@ async def may_work(ctx: RequestContext, order: Order) -> bool:
 async def check_work(ctx: RequestContext, order: Order) -> None:
     if not await may_work(ctx, order):
         raise Forbidden("orders.not_your_order", NOT_YOUR_ORDER)
+
+
+def sees_fees(ctx: RequestContext) -> bool:
+    return ctx.scope_of("orders.fees") is not None
+
+
+async def may_charge(ctx: RequestContext, order: Order) -> bool:
+    if sees_fees(ctx):
+        return True
+    holder = await holder_of(ctx, order, await load_statuses(ctx))
+    return covers(ctx, "orders.charges", own=holder is not None and holder == ctx.user_id)
 
 
 async def holder_of(
@@ -436,6 +451,7 @@ async def present_detail(
     notes = await live(ctx, OrderNote, order)
     costs = await live(ctx, OrderCost, order)
     kept = {str(c.id) for c in costs}
+    money = await may_charge(ctx, order)
     people = await names_of_accounts(
         ctx, {e.actor_id for e in happened if e.actor_id} | {n.author_id for n in notes}
     )
@@ -457,7 +473,7 @@ async def present_detail(
             )
             for n in notes
         ],
-        costs=await shown(ctx, costs),
+        costs=await shown(ctx, costs) if money else [],
         activity=[
             ActivityOut(
                 id=e.id,
@@ -466,7 +482,7 @@ async def present_detail(
                 to_status_code=e.to_status_code,
                 reason=e.reason,
                 note=e.note,
-                data=_dropped(e, kept),
+                data=_dropped(e, kept, money),
                 actor_id=e.actor_id,
                 actor_name=_name(people, e.actor_id),
                 occurred_at=e.occurred_at,
@@ -477,14 +493,11 @@ async def present_detail(
     )
 
 
-def _dropped(event: OrderEvent, kept: set[str]) -> dict[str, Any]:
+def _dropped(event: OrderEvent, kept: set[str], money: bool) -> dict[str, Any]:
+    data = event.data if money else {k: v for k, v in event.data.items() if k != "amount"}
     if event.kind is not rules.Logged.CHARGE_RECORDED:
-        return event.data
-    return {**event.data, "removed": event.data.get("cost_id") not in kept}
-
-
-def sees_fees(ctx: RequestContext) -> bool:
-    return ctx.scope_of("orders.fees") is not None
+        return data
+    return {**data, "removed": event.data.get("cost_id") not in kept}
 
 
 async def shown(ctx: RequestContext, rows: Sequence[OrderCost]) -> list[CostOut]:

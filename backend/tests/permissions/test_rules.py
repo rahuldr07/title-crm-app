@@ -69,3 +69,11 @@ def test_a_second_role_is_never_the_owner_the_job_role_or_already_over() -> None
     assert code(job, None) == "permissions.same_role"
     assert code(cover, NOW) == "permissions.ends_in_past"
     assert code(None, NOW + timedelta(days=1)) == "permissions.end_without_role"
+
+
+def test_seeing_every_order_covers_handing_out_read_only_access_to_every_order() -> None:
+    who = uuid7()
+    give = Change(who, "orders.read_all", None, "company")
+    assert rules.check_reach({"orders.view": "company"}, [give], {}) is None
+    assert rules.check_reach({"orders.view": "department"}, [give], {}) is not None
+    assert rules.check_reach({"orders.view": "own"}, [give], {}) is not None

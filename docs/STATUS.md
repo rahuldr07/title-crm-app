@@ -83,6 +83,14 @@ is live.
   The seed All invoices screen is unchanged (small seed set). Initial JS is within 260 KB. `web/scripts/lists.mjs` proves, with a
   mocked API, that `/orders` asks for one page and that Delivered reaches an order past the first 1,000.
 
+- 20 Nov (backend, staff see every order read-only): owner decision 92. New switch `orders.read_all`
+  (migration 0078) on the Staff and QC templates in place of `orders.view` at company scope; staff keep
+  every write on their own stages only, charge amounts show only to someone who may record one on the
+  order, and `/orders/list` counts the lead views plus the personal feeds for them. One refusal test per
+  order write route and an architecture rule enforce it
+  (`.superpowers/sdd/staff-orders/task-1-report.md`). Web task 2 (Mine / All orders tabs, view-only
+  banner) is next.
+
 - 20 Nov (backend sign-in): sessions last up to 24 hours (owner, 20 Nov; idle lock stays 30 minutes). The
   security review's fixes are built (`.superpowers/sdd/auth/security-fix-report.md`): a breached right
   password answers like a wrong one and mails the person, the per-IP limits, proof-of-work rate and spent

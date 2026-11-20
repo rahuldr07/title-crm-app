@@ -416,3 +416,74 @@ def test_the_scope_read_check_reads_all_three_forms() -> None:
         "e = await builders.scoped(ctx, first, last, wanted)\n"
     )
     assert scoped_names(source) == ["leave.view", "people.personal", "orders.view", None]
+
+
+ORDER_WRITE_FILES = ("service.py", "work.py", "charges.py")
+ACTOR_CHECKS = {
+    "check_work",
+    "may_charge",
+    "own_move",
+    "not_holder",
+    "work_refusal",
+    "_rate",
+    "_place_by_hand",
+}
+LEAD_CAPABILITIES = {
+    "orders.create",
+    "orders.edit",
+    "orders.cancel",
+    "orders.reopen",
+    "assign.manage",
+    "settings.workflow.manage",
+}
+NOT_ORDER_WRITES = {"stop_work_of", "lock_worker", "time_worked", "billable_charges"}
+
+
+def calls_of(node: ast.AST) -> set[str]:
+    return {
+        getattr(call.func, "attr", None) or getattr(call.func, "id", "")
+        for call in ast.walk(node)
+        if isinstance(call, ast.Call)
+    }
+
+
+def required_names(node: ast.AST) -> set[str]:
+    return {
+        call.args[0].value
+        for call in ast.walk(node)
+        if isinstance(call, ast.Call)
+        and getattr(call.func, "attr", None) == "require"
+        and call.args
+        and isinstance(call.args[0], ast.Constant)
+        and isinstance(call.args[0].value, str)
+    }
+
+
+def unchecked_order_writes(source: str) -> list[str]:
+    return [
+        node.name
+        for node in ast.parse(source).body
+        if isinstance(node, ast.AsyncFunctionDef)
+        and not node.name.startswith("_")
+        and node.name not in NOT_ORDER_WRITES
+        and not (calls_of(node) & ACTOR_CHECKS or required_names(node) & LEAD_CAPABILITIES)
+    ]
+
+
+def test_every_order_write_checks_the_actor_not_just_that_the_order_is_visible() -> None:
+    orders = BACKEND / "src/titlecrm/modules/orders"
+    found = {
+        name: unchecked_order_writes((orders / name).read_text()) for name in ORDER_WRITE_FILES
+    }
+    assert found == {name: [] for name in ORDER_WRITE_FILES}
+
+
+def test_the_order_write_check_flags_a_write_that_only_needs_to_see_the_order() -> None:
+    source = (
+        "async def add(ctx, order_id):\n    ctx.require('orders.view')\n"
+        "    await lock_order(ctx, order_id)\n"
+        "async def moved(ctx, order_id):\n    ctx.require('orders.move.own')\n"
+        "    await lock_order(ctx, order_id)\n    own_move()\n"
+        "async def cancel(ctx, order_id):\n    ctx.require('orders.cancel')\n"
+    )
+    assert unchecked_order_writes(source) == ["add"]

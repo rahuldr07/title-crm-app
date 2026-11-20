@@ -39,7 +39,7 @@ def test_activity_holds_notes_and_charges_the_event_list_leaves_out(desk: Desk) 
     holder = desk.holder(order, "search")
     ok(note(staff(desk, holder), order, "Called the county"), 201)
     made = ok(charge(staff(desk, holder), order, COPY), 201)
-    page = fetch(desk.as_(holder), order)
+    page = fetch(staff(desk, holder), order)
     name = by_stage(page)["search"]["assignee_name"]
     kinds = [a["kind"] for a in page["activity"]]
     assert kinds[0] == "created"

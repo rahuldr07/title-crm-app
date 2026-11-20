@@ -9,16 +9,14 @@ from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import Forbidden, Invalid, NotFound
 from titlecrm.modules.orders import rules
 from titlecrm.modules.orders.loading import (
-    holder_of,
-    load_statuses,
     lock_order,
+    may_charge,
     record_event,
     sees_fees,
     shown,
 )
 from titlecrm.modules.orders.models import Order, OrderCost
 from titlecrm.modules.orders.schemas import CostCreate, CostOut
-from titlecrm.modules.permissions import covers
 
 NOT_YOUR_CHARGE_STAGE = "Only the person holding the current stage records a charge."
 
@@ -29,13 +27,6 @@ class BillableCharge:
     order_id: UUID
     description: str
     amount: Decimal
-
-
-async def may_charge(ctx: RequestContext, order: Order) -> bool:
-    if sees_fees(ctx):
-        return True
-    holder = await holder_of(ctx, order, await load_statuses(ctx))
-    return covers(ctx, "orders.charges", own=holder is not None and holder == ctx.user_id)
 
 
 def closed(order: Order) -> str | None:
@@ -90,7 +81,10 @@ async def add_cost(ctx: RequestContext, order_id: UUID, body: CostCreate) -> Cos
 async def remove_cost(ctx: RequestContext, order_id: UUID, cost_id: UUID) -> None:
     ctx.require("orders.view")
     await ctx.set_command("orders.remove_cost")
-    _open(await lock_order(ctx, order_id, whole=True))
+    order = await lock_order(ctx, order_id, whole=True)
+    _open(order)
+    if not await may_charge(ctx, order):
+        raise Forbidden("orders.not_your_stage", NOT_YOUR_CHARGE_STAGE)
     found = await ctx.db.scalar(
         select(OrderCost).where(
             OrderCost.id == cost_id, OrderCost.order_id == order_id, OrderCost.removed_at.is_(None)

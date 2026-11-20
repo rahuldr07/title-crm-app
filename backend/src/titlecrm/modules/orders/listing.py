@@ -39,6 +39,7 @@ from titlecrm.modules.orders import rules
 from titlecrm.modules.orders.loading import (
     load_statuses,
     present_many,
+    reads_beside_leads,
     sees_every_order,
     visible_orders,
 )
@@ -76,6 +77,13 @@ STAFF_VIEWS = (
     OrderView.MINE_NOW,
     OrderView.TO_CHECK,
     OrderView.WAITING,
+    OrderView.COMING,
+    OrderView.FINISHED,
+)
+READ_ALL_VIEWS = (
+    *LEAD_VIEWS,
+    OrderView.MINE_NOW,
+    OrderView.TO_CHECK,
     OrderView.COMING,
     OrderView.FINISHED,
 )
@@ -492,7 +500,9 @@ async def _counts(
     async def facet(name: str, label: SQLColumnExpression[Any]) -> dict[str, int]:
         return await _tally(ctx, sieve, label, seen, [inside, *_skipping(filters, name)])
 
-    shown = LEAD_VIEWS if sieve.lead else STAFF_VIEWS
+    shown = (
+        (READ_ALL_VIEWS if reads_beside_leads(ctx) else LEAD_VIEWS) if sieve.lead else STAFF_VIEWS
+    )
     views = {view: clause for view, clause in sieve.views().items() if view in shown}
     row = (
         await ctx.db.execute(

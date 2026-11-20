@@ -522,7 +522,7 @@ def test_a_role_from_the_new_catalogue_works_through_the_legacy_capabilities(des
     order = add(desk.as_(desk.admin), desk.ids)
     searcher, checker = desk.holder(order, "search"), desk.holder(order, "search_qc")
     processor = capabilities_from(TEMPLATES["processor"].grants)
-    assert {"orders.view", "orders.view.all", "orders.move.own", "quality.rate.own"} <= processor
+    assert {"orders.view", "orders.read_all", "orders.move.own", "quality.rate.own"} <= processor
     assert not {"orders.move", "assign.view", "pricing"} & processor
     worker = Acting(desk.served, desk.tenant, Someone(searcher.account, searcher.member, processor))
     other = add(desk.as_(desk.admin), desk.ids)

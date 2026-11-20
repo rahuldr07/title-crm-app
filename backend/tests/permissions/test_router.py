@@ -137,7 +137,7 @@ async def test_any_member_reads_the_catalogue_the_contract_publishes(
     app, client = served
     act_as(app, tenant)
     found = client.get("/api/permissions/catalogue").json()
-    assert len(found["permissions"]) == 74
+    assert len(found["permissions"]) == 75
     assert found["permissions"][0] == {
         "key": "orders.view",
         "area": "orders",

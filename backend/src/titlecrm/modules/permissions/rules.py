@@ -65,6 +65,15 @@ def impact(before: Mapping[UUID, Access], after: Mapping[UUID, Access]) -> Impac
     return Impact(tuple(gained), tuple(lost), tuple(narrowed))
 
 
+SHOWN_BY = {"orders.read_all": "orders.view"}
+
+
+def reaches(access: Access, permission: str, scope: str) -> bool:
+    return covers(access, permission, scope) or (
+        permission in SHOWN_BY and covers(access, SHOWN_BY[permission], scope)
+    )
+
+
 def check_reach(held: Access | None, changes: Iterable[Change], exempt: Access) -> Refusal | None:
     if held is None:
         return None
@@ -72,8 +81,8 @@ def check_reach(held: Access | None, changes: Iterable[Change], exempt: Access) 
         {
             change.permission
             for change in changes
-            if not covers(held, change.permission, change.needed)
-            and not covers(exempt, change.permission, change.needed)
+            if not reaches(held, change.permission, change.needed)
+            and not reaches(exempt, change.permission, change.needed)
         }
     )
     if not beyond:

@@ -22,7 +22,7 @@ def charge(http: Any, order: dict[str, Any], body: dict[str, Any]) -> Any:
     return http.post(f"{ORDERS}/{order['id']}/costs/add", json=body)
 
 
-def test_staff_record_charges_everyone_on_the_order_sees(desk: Desk) -> None:
+def test_staff_record_charges_only_the_stage_holder_and_fees_holders_see(desk: Desk) -> None:
     admin = desk.as_(desk.admin)
     order = add(admin, desk.ids)
     holder = desk.holder(order, "search")
@@ -43,9 +43,10 @@ def test_staff_record_charges_everyone_on_the_order_sees(desk: Desk) -> None:
 
     colleague = staff(desk, stranger(desk, order, "search"))
     shown = fetch(colleague, order)
-    assert [(c["id"], c["amount"], c["billable"]) for c in shown["costs"]] == [
-        (made["id"], "4.50", True)
-    ]
+    assert shown["costs"] == []
+    assert [
+        a["data"].get("amount") for a in shown["activity"] if a["kind"] == "charge_recorded"
+    ] == [None]
     assert (shown["fee"], shown["fee_breakdown"]) == (None, None)
     assert fetch(mine, order)["fee"] is None
 
@@ -70,7 +71,7 @@ def test_only_the_stage_holder_or_fees_record_and_only_fees_set_billable(desk: D
     refused(charge(mine, order, {**COPY, "billable": False}), 403, "orders.billable_needs_fees")
     made = ok(charge(mine, order, COPY), 201)
     gone = f"{ORDERS}/{order['id']}/costs/{made['id']}/remove"
-    refused(colleague.post(gone), 403, "orders.not_your_charge")
+    refused(colleague.post(gone), 403, "orders.not_your_stage")
     ok(mine.post(gone), 204)
     page = fetch(mine, order)
     assert page["costs"] == []

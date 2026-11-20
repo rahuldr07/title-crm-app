@@ -25,7 +25,7 @@ async def test_the_session_carries_scoped_grants_and_old_keys_and_follows_every_
     assert {"orders.view", "orders.move.own", "attendance.punch", "counties.view"} <= set(
         mine["capabilities"]
     )
-    assert "orders.view.all" in mine["capabilities"]
+    assert "orders.read_all" in mine["capabilities"]
     assert not {"orders.move", "pricing", "dashboard.view"} & set(mine["capabilities"])
     assert first.headers[VERSION] == mine["access_version"]
     assert problem(company.get("asha", CLIENTS)) == MISSING

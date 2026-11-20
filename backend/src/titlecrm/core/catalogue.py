@@ -75,6 +75,7 @@ ROWS: tuple[tuple[str, str, str, tuple[PermissionScope, ...], Level, str], ...] 
     ("orders.fees", "orders", "See order fees and price build-ups, and add costs", DC, SW, "S"),
     ("orders.override", "orders", "Lift a soft block on an order, with a reason", CO, SW, "S!"),
     ("orders.export", "orders", "Download the orders list", ODC, SW, "S"),
+    ("orders.read_all", "orders", "See every order read-only, with no prices", CO, SW, "S"),
     ("quality.view", "quality", "See colleagues' ratings and quality statistics", DC, V, ""),
     ("quality.rate", "quality", "Rate stages", ODC, W, ""),
     ("quality.settings", "quality", "Change how QC is scored", CO, ST, ""),
@@ -157,6 +158,7 @@ ADDED = {
     "intake.view": date(2026, 11, 12),
     "intake.manage": date(2026, 11, 12),
     "orders.charges": date(2026, 11, 18),
+    "orders.read_all": date(2026, 11, 20),
 }
 
 
@@ -187,6 +189,7 @@ SELF: tuple[tuple[str, PermissionScope], ...] = ()
 LEGACY: dict[str, tuple[tuple[str, PermissionScope], ...]] = {
     "orders.view": (("orders.view", OWN),),
     "orders.view.all": (("orders.view", COMP),),
+    "orders.read_all": (("orders.read_all", COMP),),
     "orders.move.own": (("orders.move", OWN),),
     "orders.move": (("orders.move", COMP),),
     "orders.edit": (("orders.edit", COMP),),
@@ -392,14 +395,14 @@ TEMPLATES = {
     "processor": Template(
         "Processor",
         "Works the orders assigned to them",
-        build("orders:W:O quality:W:O", "orders.view:C"),
-        version=2,
+        build("orders:W:O quality:W:O", "orders.read_all"),
+        version=3,
     ),
     "qc": Template(
         "QC",
         "Checks and rates stages",
-        build("orders:W:O quality:W:O", "orders.view:C quality.view:D"),
-        version=2,
+        build("orders:W:O quality:W:O", "orders.read_all quality.view:D"),
+        version=3,
     ),
     "sales": Template(
         "Sales",

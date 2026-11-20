@@ -219,6 +219,7 @@ async def add_note(ctx: RequestContext, order_id: UUID, body: NoteCreate) -> Not
 async def remove_note(ctx: RequestContext, order_id: UUID, note_id: UUID) -> None:
     ctx.require("orders.view")
     await ctx.set_command("orders.remove_note")
+    await check_work(ctx, await lock_order(ctx, order_id))
     found = await _removed(ctx, OrderNote, order_id, note_id, "note")
     if found.author_id != ctx.user_id:
         raise Forbidden("orders.not_your_note", "Only the person who wrote a note can remove it.")
@@ -227,7 +228,6 @@ async def remove_note(ctx: RequestContext, order_id: UUID, note_id: UUID) -> Non
 async def _removed[T: OrderNote](
     ctx: RequestContext, model: type[T], order_id: UUID, row_id: UUID, kind: str
 ) -> T:
-    await lock_order(ctx, order_id)
     found = await ctx.db.scalar(
         select(model).where(
             model.id == row_id, model.order_id == order_id, model.removed_at.is_(None)

@@ -994,15 +994,29 @@ request never waits behind the nightly re-placement for longer than that.
   order (`staff_members.created_at, id`), so it is deterministic. A target of 0 never takes work
   from the engine; when the target filter is off or lifted (a hand placement, Assign all) it ranks
   last.
-- `visible_orders` (async) shows holders of `orders.view.all` every order and everyone else the orders where
-  they hold or finished a stage, plus those whose status or resume status is a main status of a stage
-  their departments see (`stage_access`). Reports (`visible_order_ids`, async) count the same
-  orders the lists show. Since migration 0061 (the owner's decision of 13 Nov 2026) the
-  Processor and QC templates, and so the built-in Staff role, hold `orders.view` at company scope:
-  staff follow every order read-only, with no fee or price build-up, and still move, rate and
-  note only their own stages. Seeing an order therefore grants no write on it: every write checks
-  its own permission and reach. The past-due badge (`orders.past_due_count`) counts, for someone
-  who moves only their own stages (`orders.move` at own scope), only the orders they work.
+- `visible_orders` (async) shows holders of `orders.view.all` or `orders.read_all` every order and everyone
+  else the orders where they hold or finished a stage, plus those whose status or resume status is a
+  main status of a stage their departments see (`stage_access`). Reports (`visible_order_ids`, async)
+  count the same orders the lists show. `orders.read_all` ("See every order read-only", a switch at
+  company scope, migration 0078, owner 20 Nov 2026) is what the Staff and QC templates hold instead of
+  `orders.view` at company scope (migration 0061, 13 Nov, is undone for roles still on the template):
+  `orders.view` is back at own scope, so an admin can take the switch from a role in Settings > Roles
+  and the role falls back to its own orders and its departments' stages. Seeing grants no write.
+  Every write checks the actor, never visibility: the stage's holder (`check_work`, `may_charge`,
+  `own_move`, `not_holder`, `rules.rate`) or a lead capability (`orders.edit`, `orders.cancel`,
+  `orders.reopen`, `orders.create`, `assign.manage`), and `tests/architecture/test_source.py` fails a
+  public function in `orders/service.py`, `work.py` or `charges.py` that calls none of them.
+  `tests/flows/test_orders_read_all.py` holds one case per order write route: a staff identity with
+  only `orders.read_all` is refused (403, not 404), the assignee or a lead is allowed, and a test
+  fails when a new write route has no case. A note or a charge is removed only by someone who still
+  reaches the order the same way as adding one (`check_work`, `may_charge`) and, for staff, wrote
+  it. The past-due badge (`orders.past_due_count`) counts, for someone who moves only their own
+  stages (`orders.move` at own scope), only the orders they work. Views: `GET /orders/list` counts
+  `all, open, late, due_soon, waiting, nobody, delivered` for `orders.view.all`; for `orders.read_all`
+  without `orders.view.all` those plus the personal feeds `mine_now, to_check, coming, finished`;
+  for everyone else the personal set `all, mine_now, to_check, waiting, coming, finished`. `waiting`
+  is company-wide for anyone who sees every order; the personal waiting list is `view=waiting` with
+  `with=me`. Neighbours, detail, ratings and activity follow the same visibility.
 - One "waiting on a person" rule: every unfinished stage with no assignee on an order that is not Sent or
   Canceled is waiting, held orders included. The exceptions list shows each under the engine's cause,
   or under `unplaced` (naming the engine's pick) when someone could take it now, after an unassign, a
@@ -1568,7 +1582,8 @@ section is the specification; this file adds only where it sits:
   display-name and list syntax, so the stored address is exactly where Resend delivers;
 - every password set (accept, reset, recovery, change) is screened by `weakness()` and then by
   Have I Been Pwned's padded range API (`infrastructure/pwned.py`, the one outside call a request
-  makes, from `auth.passwords` only, with no transaction open and a 3-second timeout). A breached
+  makes, from `auth.passwords` only, with no transaction open and a 3-second timeout, through one
+  client per process that the app opens at startup and closes at shutdown). A breached
   password is refused (422 `auth.breached_password`); if the service fails, the password is
   accepted and `accounts.password_checked_at` stays NULL. Every password sign-in attempt starts the same
   lookup, in parallel with the three Argon2 verifications, whether the email exists, the password is right or
@@ -2100,12 +2115,15 @@ version check as a move, and refuses Sent and Canceled; client, product, tier, c
 received time stay fixed because price, due date and placement are worked out from them. Each edit
 adds a `changed` event naming the fields. A note (`order_notes`) needs `orders.work` reaching the
 order: at own scope only on an order where the person holds or finished a stage, wider on any order
-they see (403 `orders.not_your_order` otherwise); only the author removes one. Charges (`order_costs`, `orders/charges.py`, migration 0066) show to
-everyone who reaches the order, amount and `billable` included (owner, 18 Nov 2026: a yes/no billed
-flag is not money); the fee and totals stay behind `orders.fees` as before. A charge is recorded by someone with
+they see (403 `orders.not_your_order` otherwise); only the author removes one. Charges (`order_costs`, `orders/charges.py`, migration 0066) are money:
+the order detail lists them, with the `amount` of its `charge_recorded` and `charge_removed`
+activity entries, only to someone who may record one on that order (`may_charge`: `orders.fees`, or
+`orders.charges` reaching the stage) and are empty and amount-free for a read-only viewer
+(owner, 20 Nov 2026; on 18 Nov they showed to everyone who reached the order); a yes/no billed flag
+and `charge_count` are not money and stay. The fee and totals stay behind `orders.fees` as before. A charge is recorded by someone with
 `orders.charges` reaching the order (at own scope: holding the current stage, 403
 `orders.not_your_stage` otherwise) or with `orders.fees`; it has no limit, status or approval and
-never moves the order. Only `orders.fees` records one as not billable. The recorder or a fees holder
+never moves the order. Only `orders.fees` records one as not billable. The recorder holding the stage, or a fees holder,
 removes one. Nobody adds or removes a charge on a Sent or Canceled order (422
 `orders.charges_closed`): a delivered order is the one invoices draft, and a reopen is refused while
 it is invoiced, so a charge never changes after it is billed. A billable charge becomes its own
@@ -2393,6 +2411,7 @@ A rule that only lives in this file will be broken. Each rule below has a check 
 | Group directions; other modules reached only through `__init__.py` (`reports` may also read `models.py`); `infrastructure` only from `jobs.py` and outbound modules, plus the one synchronous call from `auth.passwords` to `infrastructure.pwned` (a password cannot be queued); business modules import exactly what they declare; no cycles | `tests/architecture/test_modules.py`, reading the import graph with grimp against `dependencies.py` |
 | No clock, random or id generation in rules | ruff banned-API settings scoped to `**/rules.py` and `**/rules/` |
 | Every public service or query function calls `ctx.require()` (or `require_member()` or `require_self()`) first, except those other modules call through `__init__.py`; every `ctx.require()` names a catalog capability as a literal and every `ctx.scope_of()`, `permissions.scoped()` and `permissions.covers()` a catalogue permission; no new `in ctx.capabilities` test outside `permissions` beyond the files allow-listed in `HAND_WRITTEN_SCOPE`; exported functions return no ORM objects; every exported name has an outside caller | `tests/architecture/`, reading the source with `ast` (the capability check also reads `capabilities`) |
+| Every order write checks the actor (assignment to the stage or a lead capability), not only that the order is visible | `tests/architecture/test_source.py` (calls to the actor checks in `orders/service.py`, `work.py`, `charges.py`) and `tests/flows/test_orders_read_all.py` (one refusal case per write route) |
 | Every job name passed to `defer` is registered; job arguments are the allowed types | `tests/architecture/` (from BE-05, which writes `defer`) and a runtime check in `defer` |
 | Row-level security enabled (not forced) on every company table with exactly the tenant policy, `USING` and `WITH CHECK` alike; views run with the caller's rights; every function pins its `search_path` with `pg_temp` last; composite foreign keys; unique keys lead with `tenant_id`; the app role owns nothing and cannot bypass; frozen tables and the two logs take only `INSERT` and `SELECT`; `SECURITY DEFINER` functions match the allowlist; no `timestamp without time zone` | `tests/architecture/test_catalog.py`, reading the models and the PostgreSQL catalog |
 | `reports` never writes | its transactions are read-only; PostgreSQL refuses the write |

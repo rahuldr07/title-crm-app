@@ -29,7 +29,7 @@ LEVELS = {
             "orders.backdate",
             "intake.manage",
         },
-        Level.SWITCH: {"orders.fees", "orders.override", "orders.export"},
+        Level.SWITCH: {"orders.fees", "orders.override", "orders.export", "orders.read_all"},
     },
     "quality": {
         Level.VIEW: {"quality.view"},
@@ -126,11 +126,11 @@ STEP_UP = PASSKEY | {"orders.override", "pay.edit", "people.reveal_ids"}
 COMPANY_ONLY_DEPARTMENT_FREE = {"petty.view", "petty.record"}
 
 
-def test_the_catalogue_holds_the_74_permissions_by_area_and_level() -> None:
+def test_the_catalogue_holds_the_75_permissions_by_area_and_level() -> None:
     found: dict[str, dict[Level, set[str]]] = {}
     for key, permission in PERMISSIONS.items():
         found.setdefault(permission.area, {}).setdefault(permission.level, set()).add(key)
-    assert len(PERMISSIONS) == 74
+    assert len(PERMISSIONS) == 75
     assert found == LEVELS
     assert list(AREAS) == list(LEVELS)
 
@@ -264,7 +264,7 @@ def test_the_built_in_templates_keep_what_lead_and_staff_hold_but_the_approved_s
     }
     staff = capabilities_from(TEMPLATES["processor"].grants)
     assert staff - STAFF == {
-        "orders.view.all",
+        "orders.read_all",
         "company.view",
         "counties.view",
         "departments.view",
@@ -290,7 +290,8 @@ def test_an_area_row_leaves_out_what_its_scope_cannot_offer() -> None:
     assert TEMPLATES["processor"].grants == {
         "orders.charges": OWN,
         "orders.move": OWN,
-        "orders.view": COMPANY,
+        "orders.read_all": COMPANY,
+        "orders.view": OWN,
         "orders.work": OWN,
         "quality.rate": OWN,
     }

@@ -6,12 +6,13 @@ from sqlalchemy import select
 from titlecrm.core.context import RequestContext
 from titlecrm.core.refusal import Refusal, RefusalKind
 from titlecrm.modules.orders import rules
-from titlecrm.modules.orders.charges import NOT_YOUR_CHARGE_STAGE, closed, may_charge
+from titlecrm.modules.orders.charges import NOT_YOUR_CHARGE_STAGE, closed
 from titlecrm.modules.orders.loading import (
     NOT_YOUR_ORDER,
     holder_of,
     load_statuses,
     load_waits,
+    may_charge,
     may_work,
     state_of,
     works_of,
