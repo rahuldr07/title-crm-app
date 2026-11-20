@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Person } from '@/data/types'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { OWNER_ROLE, roleName, STAFF_CAPABILITY } from '@/domain/auth/permissions'
-import { useAttendanceBook } from '@/domain/attendance/attendanceBook'
+import { mayVisit, OWNER_ROLE, roleName, STAFF_CAPABILITY } from '@/domain/auth/permissions'
 import { istToday } from '@/domain/attendance/useAttendanceServer'
 import { shiftHours, shiftOf } from '@/domain/attendance/workingDay'
 import { useStageName } from '@/domain/company/naming'
@@ -18,26 +17,37 @@ import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { KeyValues } from '@/shared/ui/DetailList'
-import { ComingUp } from './ComingUp'
-import { ServerHero, SeedHero } from './ProfileHero'
-import { SeedInsights } from './SeedInsights'
-import { ServerInsights } from './ServerInsights'
+import { List, ListItem } from '@/shared/ui/List'
+import { ProfileHero } from './ProfileHero'
 import { heroChips } from './profileHub'
 import { contactRows } from './detail/personDetail'
 
 type Row = [string, ReactNode]
 
+const placeholder = (v: ReactNode) => typeof v === 'string' && /^\+?\d{0,3}[\s-]*0[\s0-]*$/.test(v)
+
+const mail = (email: string) => {
+  const at = email.indexOf('@')
+  return at < 0 ? email : (
+    <span className="break-normal">
+      {email.slice(0, at)}
+      <wbr />
+      {email.slice(at)}
+    </span>
+  )
+}
+
 function aboutRows(person: Person | undefined, email: string): Row[] {
-  if (!person) return [['Work email', email]]
+  if (!person) return [['Work email', mail(email)]]
   const emg = person.emg?.n ? `${person.emg.n}${person.emg.rel ? ` · ${person.emg.rel}` : ''}` : ''
-  return [['Work email', person.e || email], ...contactRows(person, true).filter(([k]) => k !== 'Email'), ...(emg ? [['Emergency', emg] as Row] : [])]
+  const rows: Row[] = [...contactRows(person, true).filter(([k]) => k !== 'Email'), ...(emg ? [['Emergency', emg] as Row] : [])]
+  return [['Work email', mail(person.e || email)], ...rows.filter(([, v]) => !placeholder(v))]
 }
 
 export default function MyProfilePage() {
   const { me, account, can, roleLabel } = useSession()
   const staff = useStaff()
   const book = useStaffBook()
-  const attendance = useAttendanceBook()
   const stageName = useStageName()
   const go = useGo()
   useTitlePart('page', 'My profile')
@@ -60,6 +70,11 @@ export default function MyProfilePage() {
     manager: manager && manager.id !== person?.id ? manager.n : null,
   })
   const work = !!person?.dep.length || !!account?.capabilities.includes('assign.own')
+  const pages = [
+    ...(work ? [{ title: 'How I’m doing', detail: 'Stages finished, quality and time on orders', to: '/mywork', search: { part: 'doing' } }] : []),
+    { title: 'My time', detail: 'Check-ins, leave, requests and your month', to: '/me/time', search: undefined },
+    ...(mayVisit(person ?? me, 'me/pay') ? [{ title: 'My pay', detail: 'Payslips, claims and advances', to: '/me/pay', search: undefined }] : []),
+  ]
 
   const about = (
     <Card>
@@ -96,28 +111,23 @@ export default function MyProfilePage() {
 
   return (
     <div className="grid gap-(--stack)">
-      {account ? <ServerHero name={name} chips={chips} /> : person ? <SeedHero person={person} chips={chips} /> : null}
+      <ProfileHero name={name} chips={account || person ? chips : []} />
       {unlinked ? (
         <Banner tone="info" title="Your account is not linked to a staff record yet." margin={0}>
           {ask}
         </Banner>
       ) : null}
-      {account ? (
-        <ServerInsights
-          staffId={person?.id ?? attendance.today?.day.staff_member_id ?? null}
-          accountId={account.account_id}
-          title="How you’re doing"
-          self
-          work={work}
-          time={attendance.server && !attendance.noRecord}
-          side={<ComingUp person={person} server />}
-          aside={about}
-        />
-      ) : person ? (
-        <SeedInsights person={person} title="How you’re doing" self work={work} time side={<ComingUp person={person} server={false} />} aside={about} />
-      ) : (
-        about
-      )}
+      <div className="grid items-start gap-(--stack) min-[821px]:grid-cols-2">
+        {about}
+        <Card>
+          <CardHead title="Your pages" />
+          <List bare>
+            {pages.map((p) => (
+              <ListItem key={p.to} title={p.title} detail={p.detail} onClick={() => go({ to: p.to, search: p.search ?? {} })} right={<span aria-hidden="true">›</span>} />
+            ))}
+          </List>
+        </Card>
+      </div>
     </div>
   )
 }
