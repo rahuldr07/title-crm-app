@@ -1,12 +1,14 @@
 import type { ReactNode } from 'react'
 import { CopyButton } from '@/shared/ui/CopyButton'
 import { RowActions, type RowAction } from '@/shared/ui/RowActions'
+import { OrderStepper } from '@/features/production/orders/OrderStepper'
 import { useTitlePart } from '@/shared/hooks/useTitlePart'
 
 export const META = 'flex min-w-0 flex-1 basis-80 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink2'
 export const ROW2 = 'flex flex-wrap items-center justify-between gap-x-4 gap-y-2'
 
 export function OrderHead({
+  id,
   title,
   copy,
   due,
@@ -15,6 +17,7 @@ export function OrderHead({
   meta,
   work,
 }: {
+  id: string
   title: string
   copy: string
   due: ReactNode
@@ -33,6 +36,7 @@ export function OrderHead({
         </div>
         <div className="order-last max-[639px]:basis-full min-[640px]:order-none">{due}</div>
         <div className="flex items-center gap-2">
+          <OrderStepper orderId={id} />
           {report}
           {more.length ? <RowActions name={title} actions={more} /> : null}
         </div>

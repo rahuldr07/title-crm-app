@@ -174,6 +174,7 @@ function OrderView({ base }: { base: Order }) {
     <>
       <OrderKeys {...(o.srv ? { n: openNext } : { n: openNext, f: () => press('#work [data-primary]'), r: () => document.querySelector<HTMLElement>('#work [role="radio"]')?.focus() })} />
       <OrderHead
+        id={o.id}
         title={o.prop || o.id}
         copy={o.prop ? 'address' : 'order number'}
         due={<Due at={o.due} sent={deliveryOf(o)} standing={standingOf(o)} zone="ET" inline pausedAt={real?.pausedIso ? etWall(real.pausedIso) : null} />}

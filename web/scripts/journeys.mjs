@@ -237,6 +237,14 @@ const admin = async () => {
   await page.keyboard.press('Enter')
   await expect('an order number and Enter land on that order', async () => new URL(page.url()).pathname === '/orders/4192254-2')
 
+  console.log('\nthe order stepper walks the list Orders showed')
+  await open(page, '/orders')
+  const second = (await page.getByRole('row').nth(2).getByRole('checkbox').getAttribute('aria-label')).replace(/^Select \w+ order /, '')
+  await page.getByRole('row').nth(1).getByRole('cell').nth(2).click()
+  await page.waitForURL((u) => /^\/orders\/[^/]+$/.test(u.pathname), { timeout: 10_000 })
+  await page.getByRole('button', { name: 'Next order in this list' }).click()
+  await expect('› opens the second order in the list', async () => new URL(page.url()).pathname === `/orders/${second}`)
+
   console.log('\nthe orders table resizes, selects and pages')
   await open(page, '/orders?pill=delivered')
   const grip = page.getByRole('separator', { name: 'Resize Property' })
