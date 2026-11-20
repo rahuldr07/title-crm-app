@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bucketsOf, chunks, joinedDay, monthlyAverages, monthsBetween, periodWindow, shiftMonth, tenureText, versus, within } from '@/domain/stats/profile'
+import { bucketsOf, chunks, joinedDay, monthlyAverages, monthsBetween, periodWindow, shiftMonth, tenureText, within } from '@/domain/stats/profile'
 
 describe('profile periods', () => {
   it('reads this week from Monday and compares it with the same days last week', () => {
@@ -77,11 +77,5 @@ describe('profile figures', () => {
     expect(tenureText('2024-11-12', '2026-08-03')).toBe('With us 1 year')
     expect(tenureText('2026-03-04', '2026-08-03')).toBe('With us 4 months')
     expect(tenureText('2026-07-20', '2026-08-03')).toBe('New this month')
-  })
-
-  it('compares a count with the period before', () => {
-    expect(versus(12, 9, 'July')).toBe('3 more than July')
-    expect(versus(4, 9, 'last week')).toBe('5 fewer than last week')
-    expect(versus(2, 2, 'July')).toBe('Same as July')
   })
 })

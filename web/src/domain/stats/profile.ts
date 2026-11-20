@@ -152,8 +152,3 @@ export function tenureText(joined: string, today: string): string {
   const years = Math.floor(months / 12)
   return years ? `With us ${years} year${years === 1 ? '' : 's'}` : `With us ${months} month${months === 1 ? '' : 's'}`
 }
-
-export function versus(now: number, before: number, label: string): string {
-  const d = now - before
-  return d === 0 ? `Same as ${label}` : `${Math.abs(d)} ${d > 0 ? 'more' : 'fewer'} than ${label}`
-}
