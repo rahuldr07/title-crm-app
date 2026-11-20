@@ -30,6 +30,7 @@ export default function SettingsPage() {
   const heading = useRef<HTMLHeadingElement>(null)
   const picked = useRef(false)
   const at = refused ? undefined : section
+  useTitlePart('page', 'Settings')
   useTitlePart('tab', at?.label)
   useEffect(() => {
     if (!picked.current) return
@@ -56,7 +57,7 @@ export default function SettingsPage() {
   if (!Screen) return <NotFound />
   const body = (
     <>
-      <SettingsHead ref={heading} title={section.label} sub={section.sub} />
+      <SettingsHead page ref={heading} title={section.label} sub={section.sub} />
       <ErrorBoundary key={section.id} what={section.label}>
         <Suspense fallback={pending}>
           <Screen />
@@ -66,7 +67,6 @@ export default function SettingsPage() {
   )
   return (
     <>
-      <PageHead title="Settings" sub={shown.length > 1 ? 'Every rule the company runs on, in one place. Daily screens link here; nothing is set anywhere else.' : undefined} />
       {shown.length > 1 ? (
         <SettingsLayout
           groups={groupsOf(shown)}

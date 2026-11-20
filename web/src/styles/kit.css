@@ -893,7 +893,7 @@ th:is([aria-sort="ascending"], [aria-sort="descending"]) .tf-sort svg:not([data-
 .tf-set__strip:not([data-look="classic"], [data-look="classic"] *) { display: none; }
 .tf-set__body:not([data-look="classic"], [data-look="classic"] *) { display: flex; flex-direction: column; gap: var(--stack); min-width: 0; max-width: 48.75rem; }
 .tf-set__title:not([data-look="classic"], [data-look="classic"] *) { display: grid; gap: var(--space-1); padding-bottom: var(--gap); border-bottom: 1px solid var(--border); }
-.tf-set__title h2:not([data-look="classic"], [data-look="classic"] *) { margin: 0; font: var(--weight-semibold) var(--text-page)/1.25 var(--font-sans); outline-offset: 2px; }
+.tf-set__title :is(h1, h2):not([data-look="classic"], [data-look="classic"] *) { margin: 0; font: var(--weight-semibold) var(--text-page)/1.25 var(--font-sans); outline-offset: 2px; }
 .tf-set__title p:not([data-look="classic"], [data-look="classic"] *) { margin: 0; max-width: 68ch; font-size: var(--text-15); color: var(--ink2); }
 .tf-set__body .tf-label:not([data-look="classic"], [data-look="classic"] *) { font-weight: var(--weight-medium); }
 .tf-set__body .tf-help:not([data-look="classic"], [data-look="classic"] *) { font-size: var(--text-13); }

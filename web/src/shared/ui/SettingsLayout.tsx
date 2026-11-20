@@ -7,6 +7,14 @@ export interface SettingsGroup { label: string; items: readonly { id: string; la
 export function SettingsLayout({ groups, current, onPick, children }: { groups: readonly SettingsGroup[]; current: string; onPick: (id: string) => void; children: ReactNode }) {
   const uid = useId()
   const strip = useRef<HTMLDivElement>(null)
+  const nav = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    const box = nav.current
+    const at = box?.querySelector<HTMLElement>('.tf-set__list [aria-current="true"]')
+    if (!box || !at) return
+    const top = at.offsetTop - box.offsetTop
+    if (top < box.scrollTop || top + at.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTop = top - box.clientHeight / 2
+  }, [current])
   useLayoutEffect(() => {
     const el = strip.current
     if (!el) return
@@ -22,7 +30,7 @@ export function SettingsLayout({ groups, current, onPick, children }: { groups: 
   }, [current])
   return (
     <div className="tf-set">
-      <nav className="tf-set__nav" aria-label="Settings sections">
+      <nav ref={nav} className="tf-set__nav" aria-label="Settings sections">
         <div className="tf-set__list">
           {groups.map((g, i) => (
             <Fragment key={i}>
@@ -56,12 +64,13 @@ export function SettingsLayout({ groups, current, onPick, children }: { groups: 
   )
 }
 
-export function SettingsHead({ title, sub, ref }: { title: string; sub?: ReactNode; ref?: Ref<HTMLHeadingElement> }) {
+export function SettingsHead({ title, sub, ref, page }: { title: string; sub?: ReactNode; ref?: Ref<HTMLHeadingElement>; page?: boolean }) {
+  const H = page ? 'h1' : 'h2'
   return (
     <div className="tf-set__title">
-      <h2 ref={ref} tabIndex={-1}>
+      <H ref={ref} tabIndex={-1}>
         {title}
-      </h2>
+      </H>
       {sub ? <p>{sub}</p> : null}
     </div>
   )
