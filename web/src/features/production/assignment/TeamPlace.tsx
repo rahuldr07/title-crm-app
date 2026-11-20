@@ -1,5 +1,5 @@
 import { useRules } from '@/domain/assignment/RulesProvider'
-import { useServerCapacity, useServerExceptions } from '@/domain/assignment/useAssignmentServer'
+import { useServerCapacity, useServerExceptions, useServerNobody } from '@/domain/assignment/useAssignmentServer'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { Empty } from '@/shared/ui/Banner'
 import { Card } from '@/shared/ui/Card'
@@ -14,6 +14,7 @@ function SeedPlace() {
 function ServerPlace() {
   const exceptions = useServerExceptions()
   const capacity = useServerCapacity()
+  const nobody = useServerNobody()
   if (exceptions.isPending) return <Note>Loading exceptions.</Note>
   if (exceptions.isError || !exceptions.data) {
     return (
@@ -22,7 +23,7 @@ function ServerPlace() {
       </Card>
     )
   }
-  return <ServerExceptions data={exceptions.data} people={capacity.data?.people ?? []} />
+  return <ServerExceptions data={exceptions.data} people={capacity.data?.people ?? []} now={nobody.data?.now} />
 }
 
 export function TeamPlace() {

@@ -8,8 +8,7 @@ import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { SectionHead } from '@/shared/ui/PageHead'
 import { useApprovalCount } from '@/domain/approvals/approvalCount'
 import { serverLoad } from '@/domain/assignment/loadRows'
-import { useServerCapacity, useServerExceptions } from '@/domain/assignment/useAssignmentServer'
-import { serverUrgent } from '@/domain/orders/unplaced'
+import { useServerCapacity, useServerNobody } from '@/domain/assignment/useAssignmentServer'
 import { weekdayShort } from '@/domain/attendance/attendance.map'
 import { menuFor, whoOf } from '@/domain/auth/menu'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -36,7 +35,7 @@ export function ServerDashboard() {
   const stageName = useStageName()
   const others = useTeamOthers()
   const approvals = useApprovalCount()
-  const exceptions = useServerExceptions()
+  const nobody = useServerNobody().data
   const capacity = useServerCapacity()
   const d = book.dashboard
   const at = wallNow()
@@ -57,12 +56,11 @@ export function ServerDashboard() {
     )
   }
 
-  const unplaced = (exceptions.data?.groups ?? []).flatMap((g) => g.stages)
-  const urgent = serverUrgent(unplaced, at)
+  const urgent = nobody?.urgent ?? 0
   const needs = needsOf({
     late: d.past_due,
     oldestLate: oldestLate(late.rows, stageName),
-    nobody: new Set(unplaced.map((s) => s.order_id)).size,
+    nobody: nobody?.orders ?? 0,
     firstCheckpoint: urgent ? `${urgent} cannot wait: a checkpoint is past or within 4 hours.` : undefined,
     approvals,
     look: teamCounts(others, at).look,

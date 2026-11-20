@@ -31,6 +31,8 @@ export const useServerExceptions = () => useScoped('exceptions', fetchExceptions
 
 export const useServerCapacity = () => useScoped('capacity', fetchCapacity)
 
+export const useServerNobody = () => useScoped('nobody', () => import('@/domain/orders/serverNobody').then((m) => m.fetchNobody()))
+
 export function useServerMyWork() {
   const { account, authState } = useSession()
   return useQuery({

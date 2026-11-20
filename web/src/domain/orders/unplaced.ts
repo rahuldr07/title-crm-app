@@ -1,10 +1,9 @@
 import { ASSIGN_STAGES } from '@/data/org'
 import type { Exception } from '@/domain/assignment/engine'
 import { orderPlan } from '@/domain/assignment/sla'
-import { orderAsEdited, orderById, type EditedOrder } from './orders'
+import { openExceptions, orderAsEdited, orderById, type EditedOrder } from './orders'
 import { matchesPill, stageAt } from './ordersFilter'
-
-const SOON_MS = 4 * 3600_000
+import { cannotWait } from './serverNobody'
 
 export interface Unplaced {
   id: string
@@ -31,7 +30,7 @@ export function unplacedOrders(list: readonly Exception[], at: Date): Unplaced[]
     const cp = order ? orderPlan(order).rows.find((r) => r.stage === first.stage) : undefined
     const by = cp?.at ?? null
     const behind = !!cp?.behind
-    return { id, order, stages, first, startNow, by, behind, urgent: startNow && (behind || (!!by && +by - +at <= SOON_MS)) }
+    return { id, order, stages, first, startNow, by, behind, urgent: startNow && (behind || cannotWait(by ? +by : null, at)) }
   })
 }
 
@@ -46,5 +45,4 @@ export const unplacedCounts = (rows: readonly Unplaced[]) => ({
   urgent: rows.filter((r) => r.urgent).length,
 })
 
-export const serverUrgent = (stages: readonly { order_id: string; checkpoint_at: string | null }[], at: Date): number =>
-  new Set(stages.filter((s) => !!s.checkpoint_at && Date.parse(s.checkpoint_at) - +at <= SOON_MS).map((s) => s.order_id)).size
+export const seedNobody = (at: Date) => unplacedCounts(unplacedOrders(openExceptions(), at))

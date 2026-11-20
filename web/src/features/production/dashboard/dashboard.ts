@@ -32,7 +32,7 @@ export function needsOf(input: {
     {
       key: 'nobody',
       n: input.mayPlace ? nobody : 0,
-      title: nobody === 1 ? 'order has a stage nobody is on' : 'orders have a stage nobody is on',
+      title: nobody === 1 ? 'order can start with nobody on it' : 'orders can start with nobody on them',
       detail: input.firstCheckpoint ?? '',
       go: 'Give them out',
       to: { to: '/team', search: { tab: 'place' } },

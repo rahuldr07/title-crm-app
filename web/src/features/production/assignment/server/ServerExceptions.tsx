@@ -14,7 +14,7 @@ import { STAGE_LABEL, type WireCapacityRow, type WireExceptionGroup, type WireEx
 import { useAssignmentWrites } from '@/domain/assignment/useAssignmentServer'
 import { capacityOptions } from '@/shared/ui/personOptions'
 
-function Group({ group, people, refuse }: { group: WireExceptionGroup; people: readonly WireCapacityRow[]; refuse: (refused: string | null) => boolean }) {
+function Group({ group, people, refuse, later = false }: { group: WireExceptionGroup; people: readonly WireCapacityRow[]; refuse: (refused: string | null) => boolean; later?: boolean }) {
   const { toast } = useUi()
   const ask = useConfirm()
   const writes = useAssignmentWrites()
@@ -51,7 +51,7 @@ function Group({ group, people, refuse }: { group: WireExceptionGroup; people: r
   }
 
   return (
-    <Card bottom={13}>
+    <Card bottom={13} {...(later ? { collapsible: true, defaultOpen: false } : {})}>
       <CardHead
         title={group.title}
         actions={
@@ -99,17 +99,33 @@ function Group({ group, people, refuse }: { group: WireExceptionGroup; people: r
   )
 }
 
-export function ServerExceptions({ data, people }: { data: WireExceptions; people: readonly WireCapacityRow[] }) {
+export function ServerExceptions({ data, people, now }: { data: WireExceptions; people: readonly WireCapacityRow[]; now: ReadonlyMap<string, string> | undefined }) {
   const [fault, refuse] = useRefusal()
+  const startsNow = (s: WireExceptionStage) => !now || now.get(s.order_id) === s.stage
+  const groups = data.groups.map((g) => ({ ...g, stages: g.stages.filter(startsNow) })).filter((g) => g.stages.length).map((g) => ({ ...g, count: g.stages.length }))
+  const rest = data.groups.flatMap((g) => g.stages.filter((s) => !startsNow(s)))
+  const orders = new Set(rest.map((s) => s.order_id)).size
+  const ready = now?.size ?? 0
+  const later: WireExceptionGroup = {
+    cause: 'later',
+    title: `Later · ${orders} order${orders === 1 ? '' : 's'}`,
+    advice: 'Someone is still on an earlier stage, so these cannot start yet. Nothing here needs you before then; give them out now only to plan ahead.',
+    count: rest.length,
+    stages: rest,
+  }
   return (
     <>
       <Fault text={fault} />
       {data.groups.length ? (
         <>
-          <Note bottom={13}>These stages found nobody inside the rules. Each group says why and what fixes it. Earliest due first.</Note>
-          {data.groups.map((g) => (
+          <Note bottom={13}>
+            {now ? `${ready} ${ready === 1 ? 'order can' : 'orders can'} start now with nobody on ${ready === 1 ? 'it' : 'them'}. ` : ''}
+            These stages found nobody inside the rules. Each group says why and what fixes it. Earliest due first.
+          </Note>
+          {groups.map((g) => (
             <Group key={g.cause} group={g} people={people} refuse={refuse} />
           ))}
+          {rest.length ? <Group group={later} people={people} refuse={refuse} later /> : null}
         </>
       ) : (
         <Card>

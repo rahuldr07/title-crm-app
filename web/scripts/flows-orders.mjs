@@ -85,8 +85,10 @@ const kpi = async (page, title) => {
 const exceptions = async (page) => {
   await go(page, '/team?tab=place')
   await main(page).getByRole('tab', { name: /^Nobody on it/ }).waitFor()
-  const m = (await text(page)).match(/(\d+) stages? on \d+ orders? have nobody on them/)
-  return m ? Number(m[1]) : 0
+  const t = await text(page)
+  const now = t.match(/(\d+) orders? can start now with nobody on/)
+  const later = t.match(/(\d+) more ha(?:s|ve) a later stage nobody is on/)
+  return (now ? Number(now[1]) : 0) + (later ? Number(later[1]) : 0)
 }
 const newOrder = async (page, { county, address, client }) => {
   await go(page, '/orders/new')

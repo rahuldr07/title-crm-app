@@ -144,7 +144,7 @@ export function ExceptionsTab({ board }: { board: AssignmentBoard }) {
     <>
       <Fault text={fault} />
       <SecHead
-        sub={exc.length ? `${exc.length} ${exc.length === 1 ? 'stage' : 'stages'} on ${rows.length} ${rows.length === 1 ? 'order' : 'orders'} have nobody on them. The ones that can start now come first, the most urgent at the top.` : null}
+        sub={exc.length ? `${ready.length} ${ready.length === 1 ? 'order can' : 'orders can'} start now with nobody on ${ready.length === 1 ? 'it' : 'them'}, the most urgent at the top.${later.length ? ` ${later.length} more ${later.length === 1 ? 'has' : 'have'} a later stage nobody is on, under Later.` : ''}` : null}
         actions={
           <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/settings/$section', params: { section: 'assignment' }, search: { tab: 'Rules' } })}>
             Change the rules
@@ -246,7 +246,7 @@ export function ExceptionsTab({ board }: { board: AssignmentBoard }) {
 
       {later.length ? (
         <Card collapsible defaultOpen={false} bottom="var(--space-3)">
-          <CardHead title={`Waiting on an earlier stage · ${later.length} order${later.length === 1 ? '' : 's'}`} actions={<Chip kind="n">{later.reduce((n, u) => n + u.stages.length, 0)} stages</Chip>} />
+          <CardHead title={`Later · ${later.length} order${later.length === 1 ? '' : 's'}`} actions={<Chip kind="n">{later.reduce((n, u) => n + u.stages.length, 0)} stages</Chip>} />
           <CardBody style={{ paddingBottom: 0 }}>
             <Note bottom={13}>Someone is still on an earlier stage, so these cannot start yet. Nothing here needs you before then; give them out now only to plan ahead.</Note>
           </CardBody>

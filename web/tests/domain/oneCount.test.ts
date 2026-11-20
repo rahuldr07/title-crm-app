@@ -9,7 +9,9 @@ import { allOrders, openExceptions } from '@/domain/orders/orders'
 import { matchesPill } from '@/domain/orders/ordersFilter'
 import { isOpen } from '@/domain/orders/orderState'
 import { boardCounts } from '@/domain/orders/stageCounts'
-import { unplacedCounts, unplacedOrders } from '@/domain/orders/unplaced'
+import { seedNobody, unplacedCounts, unplacedOrders } from '@/domain/orders/unplaced'
+import { seedTeamBadge } from '@/domain/orders/teamBadge'
+import { needsOf } from '@/features/production/dashboard/dashboard'
 import { inPeopleView, peopleRows } from '@/features/configure/people/peopleRows'
 import { deskCounts, seedDesk } from '@/features/production/assignment/team'
 import { boardColumnOf } from '@/features/production/orders/orderBoard'
@@ -61,6 +63,25 @@ describe('one count for work nobody is on', () => {
     expect(counts.stages).toBe(openExceptions().length)
     expect(counts.urgent).toBeLessThanOrEqual(counts.startNow)
     expect(counts.urgent).toBeGreaterThan(0)
+  })
+
+  it('gives Overview, Team’s Nobody on it and Orders’ chip one number, with later stages kept out', () => {
+    const at = now()
+    const orders = allOrders().filter((o) => matchesPill(o, 'nobody', LEAD, at)).length
+    const team = seedNobody(at)
+    const [overview] = needsOf({ late: 0, nobody: unplacedOrders(openExceptions(), at).filter((r) => r.startNow).length, approvals: 0, look: 0, mayPlace: true, mayDecide: false })
+    expect(team.startNow).toBe(orders)
+    expect(overview?.key).toBe('nobody')
+    expect(overview?.n).toBe(orders)
+    expect(team.orders).toBeGreaterThan(team.startNow)
+    const others = team.orders - team.startNow
+    expect(others).toBe(unplacedOrders(openExceptions(), at).filter((r) => !r.startNow).length)
+  })
+
+  it('adds only the urgent orders that can start now to the Team badge', () => {
+    const others = team.filter((p) => p.id !== 'ashok')
+    const look = seedLook(others, Object.fromEntries(others.map((p) => [p.id, dayLoadOf(p)])), now()).size
+    expect(seedTeamBadge('ashok', now())).toBe(look + seedNobody(now()).urgent)
   })
 
   it('counts a person needing a look the same on Overview, Team and the badge', () => {
