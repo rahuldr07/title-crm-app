@@ -19,7 +19,7 @@ import { Combobox } from '@/shared/ui/Combobox'
 import { DataTable } from '@/shared/ui/DataTable'
 import { deskCounts, deskFor, seedDesk, serverDesk, TEAM_VIEWS, teamState, viewOf, type DeskRow } from './team'
 
-function Desk({ rows, zone, mayOpen, between, loading, failed }: { rows: readonly DeskRow[]; zone: string; mayOpen: (number: string) => boolean; between?: number; loading?: boolean; failed?: boolean }) {
+function Desk({ rows, zone, mayOpen, loading, failed }: { rows: readonly DeskRow[]; zone: string; mayOpen: (number: string) => boolean; loading?: boolean; failed?: boolean }) {
   const { can } = useSession()
   const { view: param } = useSearch({ from: '/team' })
   const navigate = useGo()
@@ -78,11 +78,6 @@ function Desk({ rows, zone, mayOpen, between, loading, failed }: { rows: readonl
               ],
             }
           })}
-          footer={(ids) => {
-            const seen = new Set(ids)
-            const n = deskCounts(shown.filter((r) => seen.has(r.id)))
-            return [`${n.all} ${n.all === 1 ? 'person' : 'people'}`, `${n.working} checked in · ${n.look} ${n.look === 1 ? 'needs' : 'need'} a look · ${n.away} away${between ? ` · ${between} between orders` : ''}`]
-          }}
           emptyText={failed ? 'The team could not be read from the server. Reload to try again.' : 'Nobody matches this view right now.'}
         />
       </div>
@@ -120,7 +115,6 @@ function ServerNow() {
       rows={serverDesk(people, names, at)}
       zone={zoneLabel()}
       mayOpen={() => true}
-      between={people.filter((p) => p.state === 'waiting').length}
       loading={desk.isPending}
       failed={desk.isError}
     />
