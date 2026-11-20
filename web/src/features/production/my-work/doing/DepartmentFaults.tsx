@@ -18,7 +18,7 @@ export function DepartmentFaults({ dept, top }: { dept: string; top: [reason: st
               icon={<span className={cx(n > 2 ? 'text-warning-text' : '', 'text-base')}>{n > 2 ? '⚑' : '○'}</span>}
               title={<span className="text-sm">{reason}</span>}
               detail={`${n} across the department${QC_FIX[reason] ? ` — ${QC_FIX[reason]}` : ''}`}
-              right={<span className="font-mono tabular-nums">{n}</span>}
+              right={<span className="tabular-nums">{n}</span>}
             />
           ))}
         </List>

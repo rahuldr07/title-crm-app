@@ -12,7 +12,7 @@ export function TimingCard({ t }: { t: StageWork | null }) {
         {t ? (
           <>
             <Inline gap={9} align="baseline" className="mb-2.5">
-              <b className="font-mono tabular-nums text-title">
+              <b className="tabular-nums text-title">
                 {ratioText(t.ratio)}
               </b>
               <span className="text-foreground">of the time allowed for your stage, typically</span>

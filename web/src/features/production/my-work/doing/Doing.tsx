@@ -1,6 +1,4 @@
 import { useState } from 'react'
-import { useOrders } from '@/domain/orders/orders'
-import { dayLoadOf } from '@/domain/orders/dayLoad'
 import { Banner, Empty } from '@/shared/ui/Banner'
 import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
@@ -25,13 +23,11 @@ import { OneOffs } from './OneOffs'
 import { ScoreCard } from './ScoreCard'
 import { TimingCard } from './TimingCard'
 import { DepartmentFaults } from './DepartmentFaults'
-import { WeekCard } from './WeekCard'
-import { finishedThisWeek, lostPoints, weeklyAverages } from './weekly'
+import { lostPoints, weeklyAverages } from './weekly'
 import { scoreSpread } from './performance'
 import { Note } from '@/shared/ui/Layout'
 import { ColumnChart } from '@/shared/ui/BarCharts'
 import { TZ2 } from '@/shared/lib/format'
-import { now } from '@/shared/lib/clock'
 
 export function Doing() {
   const everyone = useStaff()
@@ -40,7 +36,6 @@ export function Doing() {
   const { openModal } = useUi()
   const budgetHelp = useBudgetHelp()
   const qcLog = useQcLog()
-  const orders = useOrders()
   const history = useDeliveries()
   const [rangeState, setRangeState] = useState<RangeState>(DEFAULT_RANGE)
 
@@ -100,21 +95,23 @@ export function Doing() {
 
   const empty = !loading && !rows.length
 
+  const below0 = mineAvg !== null && !!spread && mineAvg < spread.lo
   return (
     <>
-      <div className="mb-(--stack)">
+      <RangeBar id="mf" value={rangeState} onChange={setRangeState} zone={TZ2} />
+      <div className="my-(--stack)">
         <Kpis>
           <Kpi
             title="Your score"
             icon="star"
-            value={qcLog.isPending ? <SkeletonValue /> : mineAvg !== null ? <span className="text-success-text">{scoreText(mineAvg, scale)}</span> : '—'}
+            value={qcLog.isPending ? <SkeletonValue /> : mineAvg !== null ? <span className={below0 ? 'text-warning-text' : 'text-success-text'}>{scoreText(mineAvg, scale)}</span> : '—'}
             detail={
               qcLog.isPending ? (
                 <SkeletonText className="w-4/5" />
               ) : mineAvg === null || !spread ? (
                 'out of 5'
               ) : mineAvg < spread.lo ? (
-                'out of 5 — just below the usual range here'
+                `out of 5 — ${(spread.lo - mineAvg).toFixed(1)} below the usual ${spread.lo.toFixed(1)} here`
               ) : mineAvg > spread.hi ? (
                 'out of 5 — at the top of the range here'
               ) : (
@@ -161,8 +158,6 @@ export function Doing() {
           />
         </Kpis>
       </div>
-
-      <RangeBar id="mf" value={rangeState} onChange={setRangeState} zone={TZ2} />
 
       {loading ? (
         <Loading>
@@ -211,8 +206,7 @@ export function Doing() {
             </div>
           )}
 
-          <div className="mt-4.5 grid grid-cols-[minmax(0,1fr)] items-start gap-(--stack) min-[821px]:grid-cols-2">
-            <WeekCard today={dayLoadOf(me, orders)} days={finishedThisWeek(me, orders, now())} />
+          <div className="mt-4.5">
             <TimingCard t={t} />
           </div>
 

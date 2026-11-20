@@ -17,7 +17,7 @@ export function ChecksDetail({ list }: { list: QcEntry[] }) {
               icon={<span className={x.score < 5 ? 'text-danger-text' : 'text-success-text'}>{x.score < 5 ? '⚑' : '✓'}</span>}
               title={x.order}
               detail={`${fmtDate(x.d)} · checked by ${x.byName}${x.note ? ` — ${x.note}` : ''}`}
-              right={<span className="font-mono tabular-nums">{x.score} {scoreWord(x.score, scale)}</span>}
+              right={<span className="tabular-nums">{x.score} {scoreWord(x.score, scale)}</span>}
             />
           ))}
         </List>

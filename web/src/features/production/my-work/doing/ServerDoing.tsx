@@ -36,6 +36,7 @@ export function ServerDoing() {
 
   return (
     <>
+      <Seg label="Period" style={{ marginBottom: 14 }} value={span} onChange={setSpan} options={SPANS} />
       {ready ? (
         <div className="mb-(--stack)">
           <Kpis>
@@ -55,7 +56,6 @@ export function ServerDoing() {
           </Kpis>
         </div>
       ) : null}
-      <Seg label="Period" style={{ marginBottom: 14 }} value={span} onChange={setSpan} options={SPANS} />
       {!caps.own ? (
         <Card padded>
           <Refusal cap="quality.own" what="see your ratings" />
