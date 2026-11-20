@@ -6,6 +6,7 @@ export const SHORTCUTS = [
   { key: 'f', action: 'Finish your stage, as the Finish button does', where: 'An order' },
   { key: 'r', action: 'Go to Quality and its first rating', where: 'An order' },
   { key: '/', action: 'Search the orders', where: 'Orders' },
+  { key: '/', action: 'Find a setting', where: 'Settings' },
   { key: '[', action: 'Go to the previous page', where: 'A paged table' },
   { key: ']', action: 'Go to the next page', where: 'A paged table' },
   { key: 'x', action: 'Tick or untick the focused row', where: 'A table' },

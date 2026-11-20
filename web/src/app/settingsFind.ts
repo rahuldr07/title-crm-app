@@ -1,0 +1,56 @@
+import type { IconName } from './navIcons'
+import type { Section } from './settings'
+
+export const SECTION_ICON: Record<string, IconName> = {
+  company: 'home',
+  holidays: 'calendar',
+  setup: 'check',
+  integrations: 'plug',
+  departments: 'users',
+  roles: 'lock',
+  attendance: 'clock',
+  leave: 'sun',
+  workflow: 'list',
+  turnaround: 'flag',
+  assignment: 'shuffle',
+  qc: 'star',
+  products: 'dollar',
+  counties: 'map',
+  pay: 'rupee',
+  loans: 'coins',
+  petty: 'wallet',
+  appearance: 'moon',
+  notifications: 'bell',
+  security: 'file',
+}
+
+const KEYS: Record<string, string> = {
+  company: 'name timezone date format plan seats export workspace',
+  holidays: 'calendar closed office us india',
+  setup: 'onboarding checklist start',
+  integrations: 'connections services email api',
+  departments: 'teams qc',
+  roles: 'permissions access users menu',
+  attendance: 'late shift overtime check-in office site',
+  leave: 'days vacation sick casual annual',
+  workflow: 'stages steps process',
+  turnaround: 'sla due deadline promise clock',
+  assignment: 'assign queue routing levels',
+  qc: 'quality rating score',
+  products: 'prices pricing catalog rates',
+  counties: 'county links register import',
+  pay: 'salary payroll deductions',
+  loans: 'loan advance limits',
+  petty: 'cash box',
+  appearance: 'theme dark text size density',
+  notifications: 'email bell alerts',
+  security: 'audit log privacy support access',
+}
+
+export function findSections(shown: readonly Pick<Section, 'id' | 'label' | 'group'>[], query: string): string[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  const has = (text: string) => words.every((w) => text.includes(w))
+  const named = shown.filter((s) => has(s.label.toLowerCase()))
+  const found = shown.filter((s) => !named.includes(s) && has(`${s.label} ${s.group} ${KEYS[s.id] ?? ''}`.toLowerCase()))
+  return [...named, ...found].map((s) => s.id)
+}

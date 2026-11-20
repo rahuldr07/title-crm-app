@@ -4,7 +4,7 @@ import { KeyValues } from '@/shared/ui/DetailList'
 import { Field } from '@/shared/ui/Form'
 import { HuePicker } from '@/shared/ui/HuePicker'
 import { HUES, HUE_HEX } from '@/shared/lib/hue'
-import { SettingsHead, SettingsLayout, SettingsSection, type SettingsGroup } from '@/shared/ui/SettingsLayout'
+import { SettingsHead, SettingsIndex, SettingsLayout, SettingsSection, type SettingsGroup } from '@/shared/ui/SettingsLayout'
 import { Col, Narrow, Section } from './Frame'
 import { LONG } from './seed'
 
@@ -53,7 +53,7 @@ export function SettingsPieces() {
   const [long, setLong] = useState('a')
   const label = GROUPS.flatMap((g) => g.items).find((it) => it.id === current)?.label ?? ''
   return (
-    <Section id="settings" n="17" title="Settings" intro="The one Settings page: its sections in groups at the side, a strip of pills on a narrow screen, and each section with its own title, line and action. HuePicker is how a status takes one of the six hues.">
+    <Section id="settings" n="17" title="Settings" intro="The one Settings page: its sections in groups at the side with a search above them, a grouped index with a back link on a narrow screen, and each section with its own title, line and action. HuePicker is how a status takes one of the six hues.">
       <SettingsLayout groups={GROUPS} current={current} onPick={setCurrent}>
         <SettingsHead title={label} sub="What the section is for, in one line." />
         <SettingsSection title="Limits" sub="The limits a request is checked against." actions={<Btn size="sm" variant="outline">Add a kind</Btn>}>
@@ -63,6 +63,11 @@ export function SettingsPieces() {
           <KeyValues rows={[['Search', 'at least 5 of 8'], ['Typing', 'at least 6 of 7']]} />
         </SettingsSection>
       </SettingsLayout>
+      <Col label="The grouped index a narrow screen opens on">
+        <Narrow>
+          <SettingsIndex groups={GROUPS} onPick={setCurrent} />
+        </Narrow>
+      </Col>
       <Hues />
       <Col label="Long text in a 20rem box">
         <Narrow>

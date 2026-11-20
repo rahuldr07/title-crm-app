@@ -36,7 +36,7 @@ export default function ShortcutHelp() {
         </thead>
         <tbody>
           {SHORTCUTS.map((s) => (
-            <tr key={s.key}>
+            <tr key={`${s.key} ${s.where}`}>
               <td>
                 <kbd className="tf-kbd whitespace-nowrap">
                   {s.key}

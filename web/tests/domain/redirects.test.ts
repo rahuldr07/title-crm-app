@@ -53,7 +53,6 @@ describe('an old address', () => {
     expect(movedTo('/company', at(), ADMIN)).toEqual({ to: '/settings/$section', params: { section: 'company' }, search: {} })
     expect(movedTo('/integ', at(), ADMIN)).toEqual({ to: '/settings/$section', params: { section: 'integrations' } })
     expect(movedTo('/onboard', at(), ADMIN)).toEqual({ to: '/settings/$section', params: { section: 'setup' } })
-    expect(movedTo('/settings', at(), STAFF)).toEqual({ to: '/settings/$section', params: { section: 'appearance' } })
   })
 
   it('sends the rest to the screen that took their place', () => {

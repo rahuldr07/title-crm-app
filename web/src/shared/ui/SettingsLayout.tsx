@@ -1,66 +1,100 @@
-import { Fragment, useId, useLayoutEffect, useRef, type ReactNode, type Ref } from 'react'
-import { Button } from './primitives/button'
+import { Fragment, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
+import { useShortcuts } from '@/shared/hooks/useShortcuts'
 import { CardLevel } from './Card'
+import { Input } from './Input'
 
-export interface SettingsGroup { label: string; items: readonly { id: string; label: string }[] }
+export interface SettingsItem { id: string; label: string; icon?: ReactNode; sub?: string }
+export interface SettingsGroup { label: string; items: readonly SettingsItem[] }
 
-export function SettingsLayout({ groups, current, onPick, children }: { groups: readonly SettingsGroup[]; current: string; onPick: (id: string) => void; children: ReactNode }) {
+type Find = (query: string) => readonly string[]
+
+function SettingsNav({ groups, current, onPick, find, full }: { groups: readonly SettingsGroup[]; current?: string; onPick: (id: string) => void; find?: Find; full?: boolean }) {
   const uid = useId()
-  const strip = useRef<HTMLDivElement>(null)
+  const box = useRef<HTMLInputElement>(null)
+  const [query, setQuery] = useState('')
+  useShortcuts(useMemo(() => (find ? { '/': () => box.current?.focus() } : {}), [find]))
+  const hits = query.trim() && find ? find(query) : undefined
+  const shown = hits ? groups.map((g) => ({ ...g, items: g.items.filter((it) => hits.includes(it.id)) })).filter((g) => g.items.length) : groups
+  return (
+    <>
+      {find ? (
+        <Input
+          type="search"
+          label="Find a setting"
+          placeholder="Find a setting"
+          value={query}
+          ref={box}
+          prefix={
+            <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+              <circle cx="7" cy="7" r="4.5" />
+              <path d="m10.5 10.5 3 3" />
+            </svg>
+          }
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => {
+            const first = hits?.[0]
+            if (e.key === 'Enter' && first) {
+              e.preventDefault()
+              setQuery('')
+              onPick(first)
+            }
+          }}
+        />
+      ) : null}
+      <div className="tf-set__list" data-full={full ? '' : undefined}>
+        {shown.map((g, i) => (
+          <Fragment key={g.label}>
+            <p className="tf-set__group" id={`${uid}${i}`}>
+              {g.label}
+            </p>
+            <ul aria-labelledby={`${uid}${i}`}>
+              {g.items.map((it) => (
+                <li key={it.id}>
+                  <button type="button" aria-current={it.id === current ? 'true' : undefined} onClick={() => onPick(it.id)}>
+                    {it.icon ? <span className="tf-set__icon">{it.icon}</span> : null}
+                    <span className="tf-set__name">
+                      {it.label}
+                      {full && it.sub ? <small>{it.sub}</small> : null}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </Fragment>
+        ))}
+        {hits && !shown.length ? <p className="tf-set__none" role="status">{`No setting matches “${query.trim()}”.`}</p> : null}
+      </div>
+    </>
+  )
+}
+
+export function SettingsLayout({ groups, current, onPick, find, back, children }: { groups: readonly SettingsGroup[]; current: string; onPick: (id: string) => void; find?: Find; back?: ReactNode; children: ReactNode }) {
   const nav = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
-    const box = nav.current
-    const at = box?.querySelector<HTMLElement>('.tf-set__list [aria-current="true"]')
-    if (!box || !at) return
-    const top = at.offsetTop - box.offsetTop
-    if (top < box.scrollTop || top + at.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTop = top - box.clientHeight / 2
-  }, [current])
-  useLayoutEffect(() => {
-    const el = strip.current
-    if (!el) return
-    const show = () => {
-      const pill = el.querySelector<HTMLElement>('[aria-current="true"]')
-      if (pill) el.scrollLeft = pill.offsetLeft - parseFloat(getComputedStyle(el).paddingLeft)
-    }
-    show()
-    const seen = new ResizeObserver(show)
-    seen.observe(el)
-    for (const pill of el.children) seen.observe(pill)
-    return () => seen.disconnect()
+    const el = nav.current
+    const at = el?.querySelector<HTMLElement>('[aria-current="true"]')
+    if (!el || !at || el.scrollHeight <= el.clientHeight) return
+    const top = at.offsetTop - el.offsetTop
+    if (top < el.scrollTop || top + at.offsetHeight > el.scrollTop + el.clientHeight) el.scrollTop = top - el.clientHeight / 2
   }, [current])
   return (
     <div className="tf-set">
       <nav ref={nav} className="tf-set__nav" aria-label="Settings sections">
-        <div className="tf-set__list">
-          {groups.map((g, i) => (
-            <Fragment key={i}>
-              <p className="tf-menu__label" id={`${uid}${i}`}>
-                {g.label}
-              </p>
-              <ul aria-labelledby={`${uid}${i}`}>
-                {g.items.map((it) => (
-                  <li key={it.id}>
-                    <button type="button" aria-current={it.id === current ? 'true' : undefined} onClick={() => onPick(it.id)}>
-                      {it.label}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </Fragment>
-          ))}
-        </div>
-        <div className="tf-set__strip" ref={strip}>
-          {groups.flatMap((g) =>
-            g.items.map((it) => (
-              <Button key={it.id} variant="pill" aria-current={it.id === current ? 'true' : undefined} onClick={() => onPick(it.id)}>
-                {it.label}
-              </Button>
-            )),
-          )}
-        </div>
+        <SettingsNav groups={groups} current={current} onPick={onPick} {...(find ? { find } : {})} />
       </nav>
-      <div className="tf-set__body">{children}</div>
+      <div className="tf-set__body">
+        {back ? <div className="tf-set__back">{back}</div> : null}
+        {children}
+      </div>
     </div>
+  )
+}
+
+export function SettingsIndex({ groups, onPick, find }: { groups: readonly SettingsGroup[]; onPick: (id: string) => void; find?: Find }) {
+  return (
+    <nav className="tf-set__index" aria-label="Settings sections">
+      <SettingsNav full groups={groups} onPick={onPick} {...(find ? { find } : {})} />
+    </nav>
   )
 }
 
