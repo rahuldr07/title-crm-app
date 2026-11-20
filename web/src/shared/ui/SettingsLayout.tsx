@@ -1,5 +1,6 @@
 import { Fragment, useId, useLayoutEffect, useRef, type ReactNode, type Ref } from 'react'
 import { Button } from './primitives/button'
+import { CardLevel } from './Card'
 
 export interface SettingsGroup { label: string; items: readonly { id: string; label: string }[] }
 
@@ -76,7 +77,7 @@ export function SettingsSection({ title, sub, actions, id, children }: { title: 
         </div>
         {actions ? <span className="flex flex-wrap items-center gap-2">{actions}</span> : null}
       </div>
-      {children}
+      <CardLevel value="h4">{children}</CardLevel>
     </section>
   )
 }

@@ -236,3 +236,10 @@ export function orderPlan(o: Plannable): OrderPlan {
 export const orderAtRisk = (o: Plannable) => !o.done && orderPlan(o).doomed
 
 export const hh = (h: number) => (h >= 1 ? `${Math.round(h * 10) / 10}h` : `${Math.round(h * 60)}m`)
+
+export const timeAllowed = (h: number): string => {
+  const m = Math.round(Math.abs(h) * 60)
+  const whole = Math.floor(m / 60)
+  const left = m % 60
+  return whole && left ? `${whole} h ${left} min` : whole ? `${whole} h` : `${left} min`
+}

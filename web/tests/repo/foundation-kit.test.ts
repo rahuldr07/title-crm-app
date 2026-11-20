@@ -47,7 +47,7 @@ describe('the type scale', () => {
   })
 
   it('heads a section in sentence case, not as an uppercase eyebrow', () => {
-    expect(rule('.tf-panel__head h2')).toContain('var(--text-lg)')
+    expect(rule('.tf-panel__head :is(h2, h4)')).toContain('var(--text-lg)')
     expect(kit).not.toMatch(/text-transform:\s*uppercase/)
     const read = (f: string) => readFileSync(join(process.cwd(), 'src/shared/ui', f), 'utf8')
     expect(read('PageHead.tsx')).not.toMatch(/<h2 className="tf-eyebrow/)

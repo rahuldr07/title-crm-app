@@ -6,7 +6,7 @@ import { Btn } from '@/shared/ui/Button'
 import { Card, Label } from '@/shared/ui/Card'
 import { useUi } from '@/shared/ui/UiProvider'
 import { ASSIGN_STAGES } from '@/data/org'
-import { STAGE_STATUS, budgetOK, hh, shareTotal, stageWindows } from '@/domain/assignment/sla'
+import { STAGE_STATUS, budgetOK, timeAllowed, shareTotal, stageWindows } from '@/domain/assignment/sla'
 import { useStatuses, statusColour } from '@/domain/company/statuses'
 import { Due } from '@/shared/ui/Chip'
 import { fmtDT, r2 } from '@/shared/lib/format'
@@ -140,7 +140,7 @@ export function StageBudgets({ draft }: { draft: TurnaroundDraft }) {
                   />
                   <span className="text-13">%</span>
                 </div>
-                <span className="font-mono tabular-nums sh-h">{hh(sliceOf(st))}</span>
+                <span className="font-mono tabular-nums sh-h">{timeAllowed(sliceOf(st))}</span>
               </div>
             ))}
 
@@ -178,7 +178,7 @@ export function StageBudgets({ draft }: { draft: TurnaroundDraft }) {
                   onChange={(e) => draft.setBuffer(e.target.value)}
                 />
                 <span className="text-13">
-                  % · {hh((24 * budget.buffer) / 100)} of slack on a 24h order
+                  % · {timeAllowed((24 * budget.buffer) / 100)} of slack on a 24-hour order
                 </span>
               </Inline>
             </Field>
@@ -242,14 +242,14 @@ export function StageBudgets({ draft }: { draft: TurnaroundDraft }) {
                     <td>
                       <b>{stageName(c.stage)}</b>
                     </td>
-                    <td className="text-right font-mono tabular-nums">{hh(c.hours)}</td>
-                    <td className="text-right font-semibold">{hh(c.by)}</td>
+                    <td className="text-right font-mono tabular-nums">{timeAllowed(c.hours)}</td>
+                    <td className="text-right font-semibold">{timeAllowed(c.by)}</td>
                   </tr>
                 ))}
                 <tr>
                   <td>Buffer</td>
-                  <td className="text-right font-mono tabular-nums">{hh((24 * budget.buffer) / 100)}</td>
-                  <td className="bg-accent-soft text-right font-semibold text-foreground">24h</td>
+                  <td className="text-right font-mono tabular-nums">{timeAllowed((24 * budget.buffer) / 100)}</td>
+                  <td className="bg-accent-soft text-right font-semibold text-foreground">24 h</td>
                 </tr>
               </tbody>
             </MatrixTable>
@@ -274,7 +274,7 @@ export function StageBudgets({ draft }: { draft: TurnaroundDraft }) {
                   return (
                     <tr key={H}>
                       <td>
-                        <b>{H}h</b>
+                        <b>{H} h</b>
                         {H === 4 ? (
                           <span className="text-xs">
                             {' '}
@@ -284,7 +284,7 @@ export function StageBudgets({ draft }: { draft: TurnaroundDraft }) {
                       </td>
                       {run.map((c) => (
                         <td key={c.stage} className="text-right font-mono tabular-nums">
-                          {hh(c.by)}
+                          {timeAllowed(c.by)}
                         </td>
                       ))}
                     </tr>
@@ -324,8 +324,8 @@ export function StageBudgets({ draft }: { draft: TurnaroundDraft }) {
                     <div className={`${r.doomed ? 'text-danger-text' : 'text-warning-text'} text-13`}>
                       {r.doomed
                         ? r.remaining_hours > 0
-                          ? `The stages still to run need ${hh(r.needs_hours)} and only ${hh(r.remaining_hours)} remains, so it is short by ${hh(r.short_hours)}`
-                          : `${hh(-r.remaining_hours)} past due, and the stages still to run need ${hh(r.needs_hours)}`
+                          ? `The stages still to run need ${timeAllowed(r.needs_hours)} and only ${timeAllowed(r.remaining_hours)} remains, so it is short by ${timeAllowed(r.short_hours)}`
+                          : `${timeAllowed(-r.remaining_hours)} past due, and the stages still to run need ${timeAllowed(r.needs_hours)}`
                         : `Past its ${stageName(stageLabel(r.stage))} checkpoint`}
                     </div>
                   ),
@@ -364,8 +364,8 @@ export function StageBudgets({ draft }: { draft: TurnaroundDraft }) {
                 <div className={`${p.doomed ? 'text-danger-text' : 'text-warning-text'} text-13`}>
                   {p.doomed
                     ? p.remaining > 0
-                      ? `The stages still to run need ${hh(p.needs)} and only ${hh(p.remaining)} remains, so it is short by ${hh(p.short)}`
-                      : `${hh(-p.remaining)} past due, and the stages still to run need ${hh(p.needs)}`
+                      ? `The stages still to run need ${timeAllowed(p.needs)} and only ${timeAllowed(p.remaining)} remains, so it is short by ${timeAllowed(p.short)}`
+                      : `${timeAllowed(-p.remaining)} past due, and the stages still to run need ${timeAllowed(p.needs)}`
                     : `Past its ${stageName(p.rows.find((r) => r.behind)?.stage ?? '')} checkpoint`}
                 </div>
               ),

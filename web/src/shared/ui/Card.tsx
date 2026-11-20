@@ -4,6 +4,8 @@ import { sectionGap, spaced, type Space } from './style'
 
 const Fold = createContext<{ open: boolean; toggle: () => void } | null>(null)
 
+export const CardLevel = createContext<'h2' | 'h4'>('h2')
+
 export function Card({
   children,
   padded,
@@ -34,6 +36,7 @@ export function Card({
 
 export function CardHead({ title, eyebrow, actions }: { title: ReactNode; eyebrow?: ReactNode; actions?: ReactNode }) {
   const fold = use(Fold)
+  const level = use(CardLevel)
   const name = fold ? (
     <button type="button" className="tf-panel__fold" aria-expanded={fold.open} onClick={fold.toggle}>
       {title}
@@ -44,7 +47,7 @@ export function CardHead({ title, eyebrow, actions }: { title: ReactNode; eyebro
   ) : (
     title
   )
-  const heading = fold || typeof title === 'string' ? <h2>{name}</h2> : name
+  const heading = fold || typeof title === 'string' ? (level === 'h4' ? <h4>{name}</h4> : <h2>{name}</h2>) : name
   return (
     <div className="tf-panel__head">
       {eyebrow ? (
