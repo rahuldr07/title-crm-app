@@ -1596,7 +1596,7 @@ burger leads the bar and Search is an icon beside the bell), the IST and ET cloc
 account button, a 40 px avatar (36 compact, 44 on touch) with the name beside it above 1099 px. Its height is one token,
 `--topbar-height` (64 px, 60 px at 820 px and below), which the sticky table heads and section navs
 read. The account menu has six entries: My profile (`/me/profile`, read-only: the person, About me naming who to ask, and links to How I'm doing, My time and My pay; no figures of its own), Security (a server account only),
-Notifications (`/settings/notifications`, which the bell's own panel still sits beside), Appearance, Keyboard shortcuts and Sign out (Sign out or switch person on the demo),
+Notifications (`/settings/notifications`, a server account only, since the demo has no choices to keep; the bell's own panel still sits beside it), Appearance, Keyboard shortcuts and Sign out (Sign out or switch person on the demo), which asks in a small confirm naming the company and signs out from there; `/signin` while signed in still shows the sign-out card, under the company's name,
 plus Reset demo data where the demo keeps its data. The trail (`Trail`, `trailOf()` in
 `src/app/crumbs.ts`: Orders / 4192254-2, the parent a link) is no longer in the bar: it sits at the
 top of the page, inside `<main>`, only on detail and sub-pages, and links a parent only where the

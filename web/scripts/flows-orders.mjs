@@ -45,6 +45,7 @@ const signIn = async (page, email) => {
 const signOut = async (page) => {
   await page.getByRole('button', { name: /^Account menu for/ }).click()
   await page.getByRole('menuitem', { name: /sign out/i }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Sign out', exact: true }).click()
   await page.waitForURL((u) => u.pathname.startsWith('/signin'))
   const confirm = main(page).getByRole('button', { name: 'Sign out' })
   const email = page.getByRole('textbox', { name: 'Work Email' })

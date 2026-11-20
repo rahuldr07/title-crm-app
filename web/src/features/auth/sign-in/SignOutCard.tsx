@@ -4,17 +4,15 @@ import { useGo } from '@/shared/hooks/useGo'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useStageName } from '@/domain/company/naming'
 import { roleName } from '@/domain/auth/permissions'
-import { COMPANY_NAME } from '@/data/brand'
 import { initials } from '@/shared/lib/format'
 import { log } from '@/shared/lib/log'
 import { AppError } from '@/shared/lib/errors'
 import { FormAlert } from '@/shared/ui/Form'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { ArrowIcon, LockIcon } from './SignInArt'
-import { Mark } from './Mark'
 
 export function SignOutCard() {
-  const { me, account, signOut, can } = useSession()
+  const { me, account, signOut, tenant } = useSession()
   const navigate = useGo()
   const stageName = useStageName()
   const [leaving, setLeaving] = useState(false)
@@ -37,7 +35,7 @@ export function SignOutCard() {
     <div className="so">
       <div className="so-body">
         <div className="si-card-mark">
-          <Mark />
+          <div className="si-wordmark">{tenant.name}</div>
         </div>
         <h2 className="mt-3.5 mb-4.5 text-center text-page font-semibold tracking-tight">Ready to sign out?</h2>
         <div className="flex items-center gap-4 rounded-ctl border border-border bg-surface2 p-3.5">
@@ -51,10 +49,7 @@ export function SignOutCard() {
             </span>
           </span>
         </div>
-        <p className="mt-4 mb-5 text-13 leading-[1.55]">
-          You {can('all') ? 'can' : 'cannot'} see every order, and {can('pricing') ? 'can' : 'cannot'} see pricing
-          and invoices. Your role decides which screens exist at all.
-        </p>
+        <p className="mt-4 mb-5 text-13 leading-[1.55]">Anything typed and not saved is lost.</p>
         <FormAlert alert={alert} title="Could not sign you out" margin={0} />
         <Press
           className="tf-btn tf-btn--primary mt-1 h-12 w-full"
@@ -74,7 +69,7 @@ export function SignOutCard() {
         ) : null}
         <p className="si-foot">
           <LockIcon size={16} />
-          Secure access to your {COMPANY_NAME} workspace.
+          Secure access to your {tenant.name} workspace.
         </p>
       </div>
     </div>

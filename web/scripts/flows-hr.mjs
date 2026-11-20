@@ -42,8 +42,8 @@ const switchTo = async (page, email) => {
   await sleep(400)
   await page.getByRole('button', { name: /^Account menu for/ }).click()
   await page.getByRole('menuitem', { name: /Sign out/ }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Sign out', exact: true }).click()
   await page.waitForURL(/signin/)
-  await page.getByRole('button', { name: /^Sign out/ }).last().click()
   await enter(page, email)
 }
 const go = async (page, path) => {

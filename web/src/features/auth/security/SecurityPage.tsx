@@ -165,24 +165,20 @@ export default function SecurityPage() {
   if (!account) {
     return (
       <>
-        <PageHead title="Security" />
-        <Card>
-          <Empty
-            icon={
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-                <rect x="5" y="10.5" width="14" height="10" rx="2" />
-                <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" />
-              </svg>
-            }
-            action={
-              <Btn variant="outline" onClick={() => navigate({ to: '/signin' })}>
-                Sign out and sign in again
-              </Btn>
-            }
-          >
-            This session did not come through the sign-in service, so its devices and history are not available.
-          </Empty>
-        </Card>
+        <PageHead title="Security" sub="Where you are signed in, and every sign-in for the last 90 days. Only you see this page." />
+        <Note margin={0}>This demo session did not come through the sign-in service, so nothing is recorded for it.</Note>
+        <section aria-labelledby="sec-devices">
+          <SectionHead id="sec-devices">My devices</SectionHead>
+          <Card>
+            <Empty>No devices are recorded for a demo session.</Empty>
+          </Card>
+        </section>
+        <section aria-labelledby="sec-history">
+          <SectionHead id="sec-history">My sign-in history</SectionHead>
+          <Card>
+            <Empty>No sign-ins are recorded for a demo session.</Empty>
+          </Card>
+        </section>
       </>
     )
   }

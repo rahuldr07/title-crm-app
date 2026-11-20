@@ -155,10 +155,8 @@ const staff = async () => {
     (await says(page, /about me[^]*your pages/)()) && (await page.getByRole('main').getByRole('textbox').count()) === 0 && !/₹/.test(await text(page)),
   )
   await page.getByRole('button', { name: /^Account menu for/ }).click()
-  await page.getByRole('menuitem', { name: 'Notifications' }).click()
-  await expect('the account menu opens Settings › Notifications, not a dialog', async () =>
-    new URL(page.url()).pathname === '/settings/notifications' && (await page.getByRole('dialog').count()) === 0,
-  )
+  await expect('the account menu leaves out Notifications while the demo has no choices to make', async () => (await page.getByRole('menuitem', { name: 'My profile' }).count()) === 1 && (await page.getByRole('menuitem', { name: 'Notifications' }).count()) === 0)
+  await page.keyboard.press('Escape')
   await page.context().close()
 }
 

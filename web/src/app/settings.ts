@@ -39,7 +39,7 @@ export const SECTIONS: readonly Section[] = [
   { id: 'integrations', group: 'Connections', label: 'Integrations', sub: 'Other services Title CRM talks to. Each one is set up once.', load: () => import('@/features/configure/integrations/IntegrationsSection'), lacks: needs('config') },
   { id: 'security', group: 'Security', label: 'Security and company log', sub: 'Who did what, what the company keeps, and who outside the company may look.', load: () => import('@/features/auth/security/SecuritySection'), lacks: (w) => (['people', 'audit.view', 'privacy.request', 'privacy.requests.manage', 'auth.support_access.manage'].some(w.has) ? undefined : 'audit.view'), server: true },
   { id: 'appearance', group: 'You', label: 'Appearance', sub: 'Theme, text size and density are each person’s own choice, kept on their device.', load: () => import('@/features/configure/settings/AppearanceSection'), lacks: anyone },
-  { id: 'notifications', group: 'You', label: 'Notifications', sub: 'Notices about your work, in the bell and by email.', load: () => import('@/features/configure/settings/NotificationsSection'), lacks: anyone },
+  { id: 'notifications', group: 'You', label: 'Notifications', sub: 'Notices about your work, in the bell and by email.', load: () => import('@/features/configure/settings/NotificationsSection'), lacks: anyone, server: true },
 ]
 
 const COMPANY_TABS: Record<string, string> = {

@@ -6,6 +6,8 @@ import { now } from '@/shared/lib/clock'
 import { DEMO_IDENTITY } from '@/shared/lib/demo'
 import { PERSISTS } from '@/shared/lib/persisted'
 import { RESET_DEMO_CONFIRM } from './resetDemo'
+import { AppError } from '@/shared/lib/errors'
+import { Refusal } from '@/shared/lib/refusal'
 import { useConfirm } from '@/shared/ui/Confirm'
 import { SIDENAV_ID, type Drawer } from './drawer'
 import { Btn, IconButton, Press } from '@/shared/ui/Button'
@@ -36,7 +38,7 @@ export function TopBar({
   notices: boolean
   onNotices: (open: boolean) => void
 }) {
-  const { me, roleLabel, account } = useSession()
+  const { me, roleLabel, account, tenant, signOut } = useSession()
   const navigate = useGo()
   const confirm = useConfirm()
   const bell = useBell()
@@ -114,7 +116,7 @@ export function TopBar({
         actions={[
           { label: 'My profile', onSelect: () => navigate({ to: '/me/profile' }) },
           ...(account ? [{ label: 'Security', onSelect: () => navigate({ to: '/security' }) }] : []),
-          { label: 'Notifications', onSelect: () => navigate({ to: '/settings/notifications' }) },
+          ...(account ? [{ label: 'Notifications', onSelect: () => navigate({ to: '/settings/notifications' }) }] : []),
           { label: 'Appearance', onSelect: () => navigate({ to: '/settings/appearance' }) },
           { label: 'Keyboard shortcuts', onSelect: onHelp },
           ...(PERSISTS
@@ -125,7 +127,26 @@ export function TopBar({
                 },
               ]
             : []),
-          { label: DEMO_IDENTITY ? 'Sign out or switch person…' : 'Sign out…', danger: true, onSelect: () => navigate({ to: '/signin' }) },
+          {
+            label: DEMO_IDENTITY ? 'Sign out or switch person…' : 'Sign out…',
+            danger: true,
+            onSelect: () =>
+              confirm({
+                intent: 'check',
+                title: `Sign out of ${tenant.name}?`,
+                body: DEMO_IDENTITY ? 'Anything typed and not saved is lost. You can then sign in as someone else.' : 'Anything typed and not saved is lost.',
+                confirm: 'Sign out',
+                cancel: 'Stay signed in',
+                onConfirm: async () => {
+                  try {
+                    await signOut()
+                  } catch (error) {
+                    throw new Refusal(`${error instanceof AppError ? error.message : 'Sign-out did not go through.'} You are still signed in.`)
+                  }
+                  navigate({ to: '/signin', replace: true })
+                },
+              }),
+          },
         ]}
       />
 
