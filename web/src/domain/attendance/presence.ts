@@ -1,6 +1,6 @@
 import type { DayMark, Person } from '@/data/types'
-import { availOn } from '@/domain/leave/leave'
-import { midnight, pad, toIst } from '@/shared/lib/format'
+import { availOn, staffDay } from '@/domain/leave/leave'
+import { pad, toIst } from '@/shared/lib/format'
 import { ist, mins, shiftOf } from './workingDay'
 
 export type Presence = 'in' | 'break' | 'done' | 'due' | 'missing' | 'leave' | 'off'
@@ -21,8 +21,6 @@ export const PRESENCE_TERMS =
 type Member = Pick<Person, 'id' | 'avail' | 'shift' | 'dep' | 'active'>
 
 export const teamOf = <T extends Pick<Person, 'dep' | 'active'>>(people: readonly T[]): T[] => people.filter((p) => p.active !== false && p.dep.length > 0)
-
-export const staffDay = (at: Date): Date => midnight(toIst(at))
 
 const clockOf = (at: Date): number => {
   const t = toIst(at)

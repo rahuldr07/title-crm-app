@@ -16,6 +16,8 @@ export function onLeaveOn(id: string, d: Date): boolean {
   )
 }
 
+export const staffDay = (at: Date): Date => midnight(toIst(at))
+
 export const availOn = (p: Pick<Person, 'id' | 'avail'>, d: Date): Person['avail'] =>
   onLeaveOn(p.id, d) ? 'leave' : p.avail
 

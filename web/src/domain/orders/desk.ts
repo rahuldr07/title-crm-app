@@ -1,7 +1,6 @@
 import type { Person } from '@/data/types'
 import { orderPlan } from '@/domain/assignment/sla'
-import { availOn } from '@/domain/leave/leave'
-import { staffDay } from '@/domain/attendance/presence'
+import { availOn, staffDay } from '@/domain/leave/leave'
 import { inArrivalOrder, type DayLoad } from './dayLoad'
 import type { DeskPerson, DeskState, TimeWorked } from './desk.api'
 import { stageLabel } from './stageLabel'

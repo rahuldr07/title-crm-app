@@ -13,7 +13,6 @@ import { useServerExceptions } from '@/domain/assignment/useAssignmentServer'
 import { openExceptions, useOrders } from '@/domain/orders/orders'
 import { serverUrgent, unplacedCounts, unplacedOrders } from '@/domain/orders/unplaced'
 import { useDayLoads } from '@/domain/orders/dayLoad'
-import { teamOf } from '@/domain/attendance/presence'
 import { useStaff } from '@/domain/people/roster'
 import { now, wallNow } from '@/shared/lib/clock'
 import type { NavCounts } from './badges'
@@ -22,7 +21,7 @@ function useSeedTeam(on: boolean): number {
   const { me } = useSession()
   useOrders()
   const staff = useStaff()
-  const others = useMemo(() => (on ? teamOf(staff).filter((p) => p.id !== me.id) : []), [on, staff, me.id])
+  const others = useMemo(() => (on ? staff.filter((p) => p.active !== false && p.dep.length > 0 && p.id !== me.id) : []), [on, staff, me.id])
   const loads = useDayLoads(others)
   return on ? seedLook(others, loads, now()).size + unplacedCounts(unplacedOrders(openExceptions(), now())).urgent : 0
 }
