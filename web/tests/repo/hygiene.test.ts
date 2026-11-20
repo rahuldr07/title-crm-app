@@ -36,6 +36,7 @@ function utilityOf(token: string): string {
 }
 
 function tsComments(src: string, file: string): string[] {
+  if (!/\/[/*]/.test(src) && !(file.endsWith('.tsx') && /\{\s*\}/.test(src))) return []
   const kind = file.endsWith('.tsx')
     ? ts.ScriptKind.TSX
     : file.endsWith('.json')
