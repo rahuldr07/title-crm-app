@@ -142,6 +142,7 @@ function Inbox() {
         fill
         mobile="cards"
         noun="emails"
+        kind="queue"
         pills={[{ key: 'all', label: 'All', count: mails.length }, ...KINDS.map((k) => ({ key: k, label: MAIL_STATE[k][0], count: mails.filter((m) => m.st === k).length }))]}
         cols={[
           { l: 'Order', w: 220, f: 1.4, card: 'primary' },

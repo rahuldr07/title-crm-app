@@ -238,7 +238,7 @@ const admin = async () => {
   await expect('an order number and Enter land on that order', async () => new URL(page.url()).pathname === '/orders/4192254-2')
 
   console.log('\nthe orders table resizes, selects and pages')
-  await open(page, '/orders')
+  await open(page, '/orders?pill=delivered')
   const grip = page.getByRole('separator', { name: 'Resize Property' })
   await grip.focus()
   await page.keyboard.press('ArrowRight')
@@ -259,6 +259,7 @@ const admin = async () => {
   await expect('Esc clears the selection', async () => (await picked.count()) === 0)
 
   console.log('\nthe orders filters sit in one panel, with counts and tags')
+  await open(page, '/orders')
   const main = page.getByRole('main')
   const panel = page.getByRole('dialog', { name: 'Filters' })
   const filters = main.getByRole('button', { name: /^Filters( ·|$)/ })

@@ -43,6 +43,7 @@ function Desk({ rows, zone, mayOpen, between, loading, failed }: { rows: readonl
       <div className="mt-(--stack)">
         <DataTable
           noun="people"
+          kind="queue"
           mobile="cards"
           min={880}
           loading={!!loading}

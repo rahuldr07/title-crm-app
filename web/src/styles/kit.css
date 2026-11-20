@@ -835,6 +835,16 @@ th:is([aria-sort="ascending"], [aria-sort="descending"]) .tf-sort svg:not([data-
 .tf-foot--bulk:not([data-look="classic"], [data-look="classic"] *) { padding-block: var(--space-1); background: var(--accent-soft); color: var(--foreground); }
 .tf-foot--cards:not([data-look="classic"], [data-look="classic"] *) { position: static; flex-direction: column; align-items: stretch; gap: var(--space-2); margin-top: var(--space-2); padding: var(--space-3); border-top-width: 1px; border-radius: var(--radius-card); white-space: normal; }
 .tf-foot--cards .tf-foot__count:not([data-look="classic"], [data-look="classic"] *) { margin: 0; }
+.tf-foot__scope:not([data-look="classic"], [data-look="classic"] *) { font-weight: var(--weight-regular); color: var(--ink2); }
+.tf-foot__loaded:not([data-look="classic"], [data-look="classic"] *) { font-variant-numeric: tabular-nums; }
+.tf-sentinel:not([data-look="classic"], [data-look="classic"] *) { height: 1px; }
+.tf-totals:not([data-look="classic"], [data-look="classic"] *) { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-4); margin: 0 0 var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-ctl); background: var(--surface2); font-size: var(--text-sm); }
+.tf-totals b:not([data-look="classic"], [data-look="classic"] *) { font-weight: var(--weight-semibold); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.tf-table-stack[data-foot] .tf-table-wrap--page tfoot :is(th, td):not([data-look="classic"], [data-look="classic"] *) { bottom: var(--touch-target); }
+.tf-table-wrap--page .tf-table tfoot :is(th, td):not([data-look="classic"], [data-look="classic"] *) { position: sticky; bottom: 0; z-index: 2; }
+:is(.tf-table tr.is-back td, .tf-cards__item.is-back):not([data-look="classic"], [data-look="classic"] *) { animation: tf-back 2.4s var(--ease-out) 1; }
+@keyframes tf-back { 0%, 40% { background: var(--accent-soft); } }
+@media (prefers-reduced-motion: reduce) { :is(.tf-table tr.is-back td, .tf-cards__item.is-back):not([data-look="classic"], [data-look="classic"] *) { animation: none; background: var(--accent-soft); } }
 .tf-table-box:has(+ .tf-foot) .tf-table-wrap:not([data-look="classic"], [data-look="classic"] *) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 :has(.tf-bottomnav) .tf-foot:not(.tf-foot--cards):not([data-look="classic"], [data-look="classic"] *) { bottom: calc(var(--bar-h) + env(safe-area-inset-bottom, 0px)); }
 @media (pointer: coarse), (max-width: 639.98px) {

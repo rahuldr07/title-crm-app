@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTable, type SortingState } from '@tanstack/react-table'
 import { cn } from '@/shared/lib/cn'
 import { bySortValue, sortValue } from '@/shared/lib/tableSort'
@@ -8,13 +8,14 @@ import { EmptyRow, SkeletonRows, cellBody, type Cell } from './TableCells'
 import { FilterBar, ViewMenu } from './FilterBar'
 import { groupsOf } from '@/shared/lib/groups'
 import { resetWidths, setShown, setSize, useTablePrefs, type PageSize } from './tablePrefs'
-import { cellText, clampPage, contentAfter, featuresOf, footMode, leadClass, SHORT_LIST, tableKey } from '@/shared/lib/tableGrid'
+import { cellText, clampPage, contentAfter, featuresOf, footMode, leadClass, SHORT_LIST } from '@/shared/lib/tableGrid'
 import { useRowPick } from './useRowPick'
 import { TickAll, TickRow } from './BulkBar'
-import { TableFoot } from './TableFoot'
+import { TableFoot, TotalsLine } from './TableFoot'
 import { useTableSay } from './useTableSay'
-import { useSession } from '@/domain/auth/SessionProvider'
-import { singleKeysOn } from '@/shared/lib/shortcuts'
+import { useTableKeys } from './useTableKeys'
+import { shows, useSentinel } from './tableDom'
+import { useNoteOnOpen, useRestoreOnReturn, type Where } from './tableReturn'
 import { HeadCell, useColumnWidths } from './TableHead'
 import { HIDE_BELOW, MoreRight, TableCards } from './TableCards'
 import { useMoreRight } from '@/shared/hooks/useMoreRight'
@@ -38,7 +39,7 @@ const TONE: Partial<Record<'waiting' | 'late', string>> = { waiting: 'is-waiting
 
 export function DataTable({
   cols,
-  rows,
+  rows: rowsIn,
   pills,
   activePill,
   homePill = 'all',
@@ -69,9 +70,13 @@ export function DataTable({
   onPage,
   groupBy,
   bar,
+  kind,
 }: DataTableProps) {
   const phone = useMediaQuery('(max-width: 639px)')
   const cards = mobile === 'cards' && phone
+  const box = useRef<HTMLDivElement>(null)
+  const where = useRef<Where>({ page: 0, chunks: 1 })
+  const rows = useNoteOnOpen(rowsIn, noun, box, where)
   const holder = useRef<HTMLDivElement>(null)
   const [followed, setFollowed] = useState(false)
   useLayoutEffect(() => {
@@ -85,7 +90,6 @@ export function DataTable({
   const query = given ?? innerQuery
   const setQuery = onQuery ?? setInnerQuery
   const [sorting, setSorting] = useState<SortingState>([])
-  const box = useRef<HTMLDivElement>(null)
   const prefs = useTablePrefs()
   const on = featuresOf(features, paged)
   const size = paged ? (prefs.size ?? 25) : Math.max(rows.length, 1)
@@ -141,9 +145,15 @@ export function DataTable({
   useEffect(() => {
     if (count && !loading && givenPage !== undefined && givenPage !== pageIndex && keyed.current === pageKey) onPage?.(pageIndex)
   }, [count, loading, givenPage, pageIndex, pageKey, onPage])
-  const [stack, setStack] = useState({ key: pageKey, n: 1 })
-  const chunks = stack.key === pageKey ? stack.n : 1
-  const pagination = cards ? { pageIndex: 0, pageSize: size * chunks } : { pageIndex, pageSize: size }
+  const grow = cards || kind === 'queue'
+  const growKey = `${size}\n${query}\n${JSON.stringify(sorting)}\n${active}`
+  const [stack, setStack] = useState({ key: growKey, n: 1 })
+  const chunks = stack.key === growKey ? stack.n : 1
+  const pagination = grow ? { pageIndex: 0, pageSize: size * chunks } : { pageIndex, pageSize: size }
+  useEffect(() => {
+    where.current = { page: pageIndex, chunks }
+  })
+  useRestoreOnReturn({ noun, ready: !loading && rows.length > 0, box, controlled: givenPage !== undefined, setPage: (i) => setPage({ key: pageKey, index: i }), setChunks: (n) => setStack({ key: growKey, n }) })
 
   const table = useTable({
     features: stock,
@@ -196,28 +206,17 @@ export function DataTable({
     pickCells: (r) => shownCols.map(({ i }) => cellText(r.c[i])),
   })
 
-  const { me } = useSession()
-  const turn = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (!box.current?.contains(e.target as Node)) return
-    const typing = (e.target as Element).closest('input:not([type=checkbox]), textarea, select, [contenteditable]')
-    const way = typing || e.repeat || !singleKeysOn(me.id) ? undefined : tableKey(e)
-    if (!on.keys || typing) return keys(e)
-    if (way === 'toggle' && on.select) {
-      const id = (e.target as Element).closest('[data-row-id]')?.getAttribute('data-row-id') ?? (at === undefined ? undefined : pageRows[at]?.original.id)
-      if (!id) return
-      tick(id, false)
-    } else if (way === 'prev' || way === 'next') table.setPageIndex(clampPage(pageIndex + (way === 'next' ? 1 : -1), matched, size))
-    else return keys(e)
-    e.preventDefault()
-  }
-
-  const stackBox = useRef<HTMLDivElement>(null)
-  const clearOnEsc = (e: KeyboardEvent<HTMLDivElement>) => {
-    const typing = (e.target as Element).closest('input:not([type=checkbox]), textarea, select, [contenteditable]')
-    if (e.key !== 'Escape' || !live.size || typing || !stackBox.current?.contains(e.target as Node)) return
-    setPicked(new Set())
-    e.preventDefault()
-  }
+  const { stack: stackBox, onBox: turn, onStack: clearOnEsc } = useTableKeys({
+    box,
+    keysOn: on.keys,
+    select: on.select,
+    picked: live.size,
+    keys,
+    tick,
+    focused: () => (at === undefined ? undefined : pageRows[at]?.original.id),
+    turn: (way) => table.setPageIndex(clampPage(pageIndex + way, matched, size)),
+    clear: () => setPicked(new Set()),
+  })
 
   const den =
     active === 'all' ? (total ?? rows.length) : (pills?.find((p) => p.key === active)?.count ?? byPill.length)
@@ -240,6 +239,9 @@ export function DataTable({
   const squeeze = phone && cols.some((c) => c.hideBelow)
   const moreRight = useMoreRight(box, `${cards}${span}${pageRows.length}`)
   const pageSticky = useStickToPage(box, filling, `${cards}${span}${pageRows.length}`)
+  const foots = typeof footer === 'function' ? footer(table.getFilteredRowModel().rows.map((r) => r.original.id)) : footer
+  const queueMore = kind === 'queue' && matched > pageRows.length
+  const sentinel = useSentinel(queueMore, () => setStack({ key: growKey, n: chunks + 1 }), chunks)
   const grid = cards ? (
     <TableCards cols={shownCols.map(({ i }) => cols[i] ?? { l: '' })} rows={pageRows.map((r) => ({ ...r.original, className: cn(r.original.className, r.original.tone && TONE[r.original.tone]), c: shownCols.map(({ i }) => r.original.c[i] ?? {}), ...(heads.has(r.id) ? { head: heads.get(r.id), count: sizes.get(heads.get(r.id) ?? '') } : {}) }))} noun={noun} emptyText={noneText} empty={emptyAction} />
   ) : (
@@ -318,13 +320,14 @@ export function DataTable({
             <EmptyRow span={span} text={noneText} action={emptyAction} onClear={filtered ? clear : undefined} clearLabel={onlySearch ? 'Clear the search' : 'Clear filters'} />
           )}
         </tbody>
-        {footer && pageRows.length > 0 && !loading ? (
+        {foots && pageRows.length > 0 && !loading ? (
           <tfoot>
             <tr>
               {on.select ? <td /> : null}
               {shownCols.map(({ c, i }, n) => (
                 <td className={cn(n > 0 && 'font-mono', colClass(i))} key={c.id}>
-                  {footer[i]}
+                  {foots[i]}
+                  {n === 0 && count > size ? <span className="tf-foot__scope"> · all pages</span> : null}
                 </td>
               ))}
             </tr>
@@ -340,6 +343,7 @@ export function DataTable({
           </tbody>
         ) : null}
       </table>
+      {queueMore ? <div ref={sentinel} className="tf-sentinel" aria-hidden="true" /> : null}
     </div>
     {moreRight ? <MoreRight /> : null}
     </div>
@@ -371,9 +375,12 @@ export function DataTable({
         />
       ) : null}
 
-      <div ref={stackBox} className="tf-table-stack" onKeyDown={clearOnEsc}>
+      <div ref={stackBox} className="tf-table-stack" data-foot={mode !== 'none' ? '' : undefined} onKeyDown={clearOnEsc}>
+      {foots && cards && matched > 0 ? <TotalsLine items={shownCols.flatMap(({ i }, n) => (n > 0 && foots[i] ? [{ label: cols[i]?.l ?? '', value: foots[i] }] : []))} /> : null}
       {grid}
+      {queueMore && cards ? <div ref={sentinel} className="tf-sentinel" aria-hidden="true" /> : null}
       <TableFoot
+        queue={kind === 'queue'}
         mode={mode}
         noun={countNoun ?? noun}
         label={noun}
@@ -403,10 +410,4 @@ export function DataTable({
   ) : (
     body
   )
-}
-
-function shows(n: Element): boolean {
-  const style = getComputedStyle(n)
-  if (style.display === 'contents') return [...n.children].some(shows)
-  return style.position !== 'fixed' && style.position !== 'absolute' && n.getBoundingClientRect().height > 1
 }

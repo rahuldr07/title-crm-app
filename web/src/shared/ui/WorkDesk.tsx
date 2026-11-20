@@ -74,6 +74,7 @@ export function WorkDesk({ title }: { title?: string }) {
       <DataTable
         frame={false}
         noun="people"
+        kind="queue"
         mobile="cards"
         min={860}
         loading={desk.isPending}

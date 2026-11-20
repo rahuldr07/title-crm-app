@@ -33,10 +33,12 @@ import { NEEDS, OrdersHead, SAVED } from './OrdersHead'
 import { NeedsYou } from './NeedsYou'
 import { ProductCode } from './ProductCode'
 import { orderSignals, signalText, toneOf, withOf, yourPart } from './orderRows'
-import { FACET_KEY, filtersOf, rememberOrdersView, sameSearch, savedSearch, sortOrders } from './ordersView'
+import { FACET_KEY, filtersOf, rememberOrderList, rememberOrdersView, sameSearch, savedSearch, sortOrders } from './ordersView'
 import type { OrdersView } from './ordersSearch'
 
 const COUNT_NOUN: Readonly<Record<string, string>> = { open: 'open orders', delivered: 'delivered orders', finished: 'finished orders', late: 'late orders' }
+
+const RECORDS: readonly string[] = ['delivered', 'finished', 'all']
 
 const BOARDLESS: readonly string[] = ['delivered', 'finished']
 
@@ -98,6 +100,7 @@ export default function Orders() {
   const shown = useMemo(() => sortOrders(matched.filter((o) => matchesPill(o, pill, viewer, at)), sort), [matched, pill, viewer, at, sort])
   const pillCounts = useMemo(() => new Map<string, number>(pills.map((p) => [p.key, matched.filter((o) => matchesPill(o, p.key, viewer, at)).length])), [pills, matched, viewer, at])
   const board = view.view === 'board'
+  useEffect(() => rememberOrderList(shown.map((o) => o.id)), [shown])
 
   const saved = savedViews(me.id)
   const here = savedSearch(view)
@@ -261,8 +264,7 @@ export default function Orders() {
             { l: 'Signals', w: 120, hideBelow: 'lg' },
           ]}
           rows={rows}
-          page={(Number(view.p) || 1) - 1}
-          onPage={(i) => navigate({ to: '/orders', search: { ...view, p: i ? String(i + 1) : undefined }, replace: true })}
+          {...(RECORDS.includes(pill) ? { page: (Number(view.p) || 1) - 1, onPage: (i: number) => navigate({ to: '/orders', search: { ...view, p: i ? String(i + 1) : undefined }, replace: true }) } : { kind: 'queue' as const })}
           emptyText={inPill.length ? 'No orders in this view match these filters. Remove a filter above, or clear them all.' : lead ? 'No orders are in this view.' : 'Nothing here right now. Orders show up here on their own when they reach you.'}
         />
       )}

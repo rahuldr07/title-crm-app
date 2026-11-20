@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { counted } from '@/shared/lib/filterSummary'
 import { typedPage, type FootMode } from '@/shared/lib/tableGrid'
 import { Btn, LinkButton } from './Button'
@@ -7,6 +7,7 @@ import { SkeletonText } from './Skeleton'
 
 interface Foot {
   mode: FootMode
+  queue: boolean
   noun: string
   label: string
   matched: number
@@ -24,6 +25,19 @@ interface Foot {
   onClear: () => void
   onCopy: () => void
   onDrop: () => void
+}
+
+export function TotalsLine({ items }: { items: { label: string; value: ReactNode }[] }) {
+  return (
+    <p className="tf-totals">
+      {items.map((x) => (
+        <span key={x.label}>
+          {x.label} <b>{x.value}</b>
+        </span>
+      ))}
+      <span className="tf-foot__scope">all pages</span>
+    </p>
+  )
 }
 
 export function TableFoot(p: Foot) {
@@ -68,7 +82,7 @@ export function TableFoot(p: Foot) {
       {live}
       </>
     )
-  const paged = p.count > 1 && !p.cards
+  const paged = p.count > 1 && !p.cards && !p.queue
   const text =
     p.mode === 'filtered' ? (
       <>
@@ -122,6 +136,7 @@ export function TableFoot(p: Foot) {
           {step(p.index + 1, 'Next page', 'next')}
         </div>
       ) : null}
+      {p.queue && !p.cards ? <span className="tf-foot__loaded">{p.shown} loaded</span> : null}
       {p.cards && left > 0 ? (
         <Btn variant="outline" onClick={p.onMore}>
           Show {left} more · {p.shown} of {p.matched}

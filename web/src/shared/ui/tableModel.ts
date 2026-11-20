@@ -60,7 +60,7 @@ export interface DataTableProps {
   loading?: boolean
   frame?: boolean
   below?: ReactNode
-  footer?: ReactNode[]
+  footer?: ReactNode[] | ((ids: string[]) => ReactNode[])
   paged?: boolean
   features?: Partial<TableFeatures>
   fill?: boolean
@@ -70,6 +70,7 @@ export interface DataTableProps {
   onPage?: (index: number) => void
   groupBy?: (row: DataRow) => string
   bar?: (view: ReactNode) => ReactNode
+  kind?: 'queue'
 }
 
 export const stock = tableFeatures({

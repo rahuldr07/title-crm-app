@@ -1187,7 +1187,19 @@ A module imports only from its own layer or the ones below it.
   Reports work) passes `total` (the unfiltered count) and `onClear` (only while a filter is
   on), and prints no count of its own. On a phone's cards the footer is "Show 25 more · n of N".
   One polite live region in the footer announces the page, the selection, Show more and the
-  row the arrow keys moved to. A `fill` table's
+  row the arrow keys moved to.
+  **List kinds.** A work queue passes `kind="queue"` (Orders' open views, the inbox, Team now, the
+  work desk): no pager, the next 25 rows load as the end scrolls into view (`useSentinel()`
+  in `tableDom.ts`) and the footer reads "76 open orders" and "n loaded". A record list (Delivered,
+  invoices, payslips, people, audit) keeps pages. **Totals:** `footer` is one node per column, or a
+  function of the ids of every row that matches the table's own filters, so it totals all pages;
+  it pins above the footer (and in a card list becomes one line above the cards) and the first cell
+  gains "· all pages" once the table has more than one page. **Coming back:** opening a row notes the
+  page, the loaded count, both scroll positions and the row (`tableReturn.ts`, one slot, kept ten minutes);
+  returning to the same address restores them, focuses the row and flashes it (`is-back`, a
+  static fill under reduced motion), and arrow keys then walk rows from it. **Inside an order,** `OrderStepper`
+  (`production/orders/OrderStepper.tsx`) steps ‹ › through the list Orders last showed
+  (`rememberOrderList()` and `orderNeighbours()` in `ordersView.ts`); the order header places it. A `fill` table's
   header is sticky in its own scroll box; any other table takes its natural
   height, so a table with more of the page after it never scrolls inside the page. A column sorts when its cells carry text or a number (`sort: false` on
   the column turns it off; `Cell.sort` gives a date or a rank its value).

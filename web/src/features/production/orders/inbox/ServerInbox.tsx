@@ -264,6 +264,7 @@ export function ServerInbox() {
         fill
         mobile="cards"
         noun="emails"
+        kind="queue"
         pills={[
           { key: 'waiting', label: 'Waiting', count: waiting },
           { key: 'created', label: 'Created' },
