@@ -1,6 +1,7 @@
 import { useStageName } from '@/domain/company/naming'
 import { Avatar } from '@/shared/ui/Avatar'
-import { PAY_WORDS, payParts, type Payslip, type PayTotals } from '@/domain/payroll/payroll'
+import { type Payslip, type PayTotals } from '@/domain/payroll/payroll'
+import { PAY_WORDS, payParts } from '@/domain/payroll/payWords'
 import { inr } from '@/domain/company/money'
 import { DataTable } from '@/shared/ui/DataTable'
 import { Inline, Note } from '@/shared/ui/Layout'

@@ -1,4 +1,5 @@
 import { useStageName } from '@/domain/company/naming'
+import { PAY_WORDS } from '@/domain/payroll/payWords'
 import { useMemo, useState } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
 import { Avatar } from '@/shared/ui/Avatar'
@@ -51,7 +52,7 @@ export function ThisMonthTab({ month, totals }: { month: string; totals: PayTota
                 { l: 'Department', w: 140, f: 0, card: 'secondary' },
                 { l: 'Gross', w: 130, f: 0, num: true, card: 'secondary' },
                 { l: 'Deductions', w: 130, f: 0, num: true },
-                { l: 'Net', w: 130, f: 0, num: true, card: 'secondary' },
+                { l: PAY_WORDS.paid, w: 150, f: 0, num: true, card: 'secondary' },
               ]}
               rows={rows.map((x) => ({
                 id: x.p.id,

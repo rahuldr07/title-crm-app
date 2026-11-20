@@ -1,4 +1,4 @@
-import { PAY_WORDS } from '@/domain/payroll/payroll'
+import { PAY_WORDS } from '@/domain/payroll/payWords'
 import { Fault } from '@/shared/ui/Fault'
 import { useRefusal } from '@/shared/hooks/useRefusal'
 import { useGo } from '@/shared/hooks/useGo'

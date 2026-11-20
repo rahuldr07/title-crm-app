@@ -1,4 +1,5 @@
 import { inr2 } from '@/domain/company/money'
+import { PAY_WORDS } from './payWords'
 import { MONTHS } from '@/shared/lib/format'
 import type { ChipKind } from '@/data/types'
 import type { CsvRow } from '@/shared/lib/csv'
@@ -144,8 +145,8 @@ export function payslipCsv(p: WirePayslip, company: string): CsvRow[] {
     ...linesRows(p.deductions),
     ['Total deductions', p.total_deductions],
     [],
-    ...(p.reimbursements.length ? ([['Reimbursed', 'Amount'], ...linesRows(p.reimbursements), []] as CsvRow[]) : []),
-    ['Net pay', p.net],
+    ...(p.reimbursements.length ? ([[PAY_WORDS.afterDed, String(num(p.net) - num(p.reimbursed))], [PAY_WORDS.claims, 'Amount'], ...linesRows(p.reimbursements)] as CsvRow[]) : []),
+    [PAY_WORDS.paid, p.net],
     ['In words', p.net_in_words],
     [],
     ['Employer contributions', ''],
@@ -153,7 +154,7 @@ export function payslipCsv(p: WirePayslip, company: string): CsvRow[] {
     [],
     ['Year to date gross', p.year_to_date.gross],
     ['Year to date deductions', p.year_to_date.deductions],
-    ['Year to date net', p.year_to_date.net],
+    [`Year to date, ${PAY_WORDS.paid.toLowerCase()}`, p.year_to_date.net],
   ]
 }
 

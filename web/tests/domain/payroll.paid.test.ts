@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { paidStaff, payParts, payslipOf, payTotals } from '@/domain/payroll/payroll'
+import { paidStaff, payslipOf, payTotals } from '@/domain/payroll/payroll'
+import { payParts } from '@/domain/payroll/payWords'
 import { LATEST_PAY_MONTH } from '@/domain/payroll/payruns'
 import { must } from './must'
 

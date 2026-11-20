@@ -1,4 +1,4 @@
-import { PAY_WORDS } from '@/domain/payroll/payroll'
+import { PAY_WORDS } from '@/domain/payroll/payWords'
 import type { ToastInput } from '@/shared/ui/toasts'
 import { Fault } from '@/shared/ui/Fault'
 import { useRefusal } from '@/shared/hooks/useRefusal'

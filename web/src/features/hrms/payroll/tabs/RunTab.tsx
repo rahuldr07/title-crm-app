@@ -1,4 +1,5 @@
-import { deductionParts, PAY_WORDS, payParts, type PayTotals } from '@/domain/payroll/payroll'
+import { deductionParts, type PayTotals } from '@/domain/payroll/payroll'
+import { PAY_WORDS, payParts } from '@/domain/payroll/payWords'
 import { inr } from '@/domain/company/money'
 import type { ReactNode } from 'react'
 import { CheckList, PayFigures, PayrollSteps, PublishBody, RulesLine, RunStatus, type CheckRow } from '@/features/hrms/payroll/PayrollSteps'

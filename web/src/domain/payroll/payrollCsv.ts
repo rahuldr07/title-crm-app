@@ -1,4 +1,5 @@
 import { stageName } from '@/domain/company/naming'
+import { PAY_WORDS, payParts } from './payWords'
 import type { Person } from '@/data/types'
 import type { CsvRow } from '@/shared/lib/csv'
 import { payslipOf, ytd, type Payslip } from './payroll'
@@ -6,7 +7,7 @@ import { words } from './amountInWords'
 
 export function registerRows(list: Payslip[]): CsvRow[] {
   return [
-    ['Name', 'Department', 'Unpaid days', 'Gross', 'PF', 'PT', 'ESI', 'TDS', 'Net pay'],
+    ['Name', 'Department', 'Unpaid days', 'Gross', 'PF', 'PT', 'ESI', 'TDS', PAY_WORDS.claims, PAY_WORDS.paid],
     ...list.map((x) => [
       x.p.n,
       stageName(x.p.dep[0] ?? ''),
@@ -16,6 +17,7 @@ export function registerRows(list: Payslip[]): CsvRow[] {
       x.pt,
       x.esi,
       x.tds,
+      x.claims,
       x.net,
     ]),
   ]
@@ -42,7 +44,9 @@ export function payslipRows(person: Person, month: string, company: string): Csv
     ...s.ded,
     ['Total deductions', s.totalDed],
     [],
-    ['Net pay', s.net],
+    [PAY_WORDS.afterDed, payParts(s).afterDed],
+    ...s.reimb.map(([what, amt]): CsvRow => [`${PAY_WORDS.claims}: ${what}`, amt]),
+    [PAY_WORDS.paid, s.net],
     ['In words', words(s.net)],
     [],
     ['Employer contributions', ''],
@@ -50,7 +54,7 @@ export function payslipRows(person: Person, month: string, company: string): Csv
     [],
     ['Year to date gross', y.gross],
     ['Year to date deductions', y.ded],
-    ['Year to date net', y.net],
+    [`Year to date, ${PAY_WORDS.paid.toLowerCase()}`, y.net],
   ]
 }
 

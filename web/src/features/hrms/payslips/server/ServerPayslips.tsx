@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { PAY_WORDS } from '@/domain/payroll/payWords'
 import { useSearch } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
 import { useRefusal } from '@/shared/hooks/useRefusal'
@@ -84,7 +85,7 @@ function ThisMonth({ published, month }: { published: WireRun[]; month: string }
             mobile="cards"
             noun="payslips"
             min={860}
-            cols={[{ l: 'Name', w: 200, f: 0 }, { l: 'Department', w: 140, f: 0 }, { l: 'Gross', w: 130, f: 0, num: true }, { l: 'Deductions', w: 130, f: 0, num: true }, { l: 'Net', w: 130, f: 0, num: true }, { l: '', sort: false }]}
+            cols={[{ l: 'Name', w: 200, f: 0 }, { l: 'Department', w: 140, f: 0 }, { l: 'Gross', w: 130, f: 0, num: true }, { l: 'Deductions', w: 130, f: 0, num: true }, { l: PAY_WORDS.paid, w: 150, f: 0, num: true }, { l: '', sort: false }]}
             rows={rows.map((x) => ({
               id: x.staff_member_id,
               onClick: () => open(x.staff_member_id),
@@ -140,7 +141,7 @@ function OnePerson({ published, people, who, onPick }: { published: WireRun[]; p
           <Kpis>
             <Kpi title="Gross so far" value={rupees(String(sum.gross))} valueSize="var(--text-page)" detail={`across ${rows.length} months`} icon="›" hint="The latest payslip" onClick={() => open(latest.run.month)} />
             <Kpi title="Deducted" value={rupees(String(sum.ded))} valueTone="warn" valueSize="var(--text-page)" detail={`including ${rupees(String(sum.tds))} tax`} icon="›" hint="The latest payslip" onClick={() => open(latest.run.month)} />
-            <Kpi title="Taken home" value={rupees(String(sum.net))} valueTone="ok" valueSize="var(--text-page)" detail="as credited" icon="›" hint="The latest payslip" onClick={() => open(latest.run.month)} />
+            <Kpi title={PAY_WORDS.paid} value={rupees(String(sum.net))} valueTone="ok" valueSize="var(--text-page)" detail="as credited" icon="›" hint="The latest payslip" onClick={() => open(latest.run.month)} />
             <Kpi title="Unpaid days" value={sum.lop} valueTone={sum.lop ? 'warn' : 'ok'} tone={sum.lop ? 'warn' : undefined} detail="the reason a month looks light" />
           </Kpis>
           <Fault text={fault} />
@@ -148,7 +149,7 @@ function OnePerson({ published, people, who, onPick }: { published: WireRun[]; p
             mobile="cards"
             noun="payslips"
             min={760}
-            cols={[{ l: 'Month', w: 170, f: 0 }, { l: 'Gross', w: 130, f: 0, num: true }, { l: 'Deductions', w: 130, f: 0, num: true }, { l: 'Net', w: 130, f: 0, num: true }, { l: 'Unpaid', w: 110, f: 0, num: true }, { l: '', sort: false }]}
+            cols={[{ l: 'Month', w: 170, f: 0 }, { l: 'Gross', w: 130, f: 0, num: true }, { l: 'Deductions', w: 130, f: 0, num: true }, { l: PAY_WORDS.paid, w: 150, f: 0, num: true }, { l: 'Unpaid', w: 110, f: 0, num: true }, { l: '', sort: false }]}
             rows={rows.map((r) => ({
               id: r.run.month,
               onClick: () => open(r.run.month),

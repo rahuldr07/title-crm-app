@@ -491,8 +491,10 @@ bar that sticks to the bottom, a `--card` band over a hairline, above `BottomNav
   (`InvoiceSheet.tsx`, marked `DRAFT` or `VOID` by `invoiceMark()`) and the payslip
   (`PayslipParts.tsx`, marked `DRAFT` by `payslipMark()` until the run is published, and never on a
   person's own slip). Every pay screen reads one split from `payParts()` with the `PAY_WORDS`
-  labels: Salary after deductions, Claims repaid, Paid to account (the net, which already includes
-  claims); the Payroll card, the register, Pay settings and the slip print the same figures.
+  labels (`domain/payroll/payWords.ts`): Salary after deductions, Claims repaid, Paid to account (the
+  net, which already includes claims); My pay (its latest card adds Claims repaid beside Earned and
+  Taken off, so the three add up to Paid to account), Payslips, the Payroll card, the register and its
+  file, Pay settings and the slip and its file print the same figures under the same words.
 - `RequestCard`, `ApprovalCard`, `DecidedRow` (`RequestCard.tsx`): a person's own request with its
   status and one action; a request to decide (who and kind, the fact large, `facts` as a `<dl>`, the
   person's `note`, the `actions`, or with `own` that sentence and no actions); and the decided line.

@@ -5,6 +5,7 @@ import { scheduleFor } from '@/domain/loans/loans'
 import type { WireLoan } from '@/domain/loans/loans.api'
 import { KIND_LABEL, money } from '@/domain/loans/loans.map'
 import { monthName } from '@/domain/payroll/payroll.map'
+import { PAY_WORDS, payParts } from '@/domain/payroll/payWords'
 import type { RequestStatus } from '@/shared/ui/RequestCard'
 
 export type Ask = 'loan' | 'advance'
@@ -110,3 +111,13 @@ export function wireInstalment(loan: WireLoan, schedule: WireSchedule, month: st
   const row = schedule.find((r) => !r.paid)
   return loan.status === 'active' && row && row.period <= month ? { label: `${loanKind(loan.kind)} instalment ${row.seq} of ${schedule.length}`, amount: money(row.amount) } : null
 }
+
+export function payFigures(x: { gross: number; taken: number; claims: number; net: number }): { paid: number; parts: [string, number][] } {
+  const p = payParts(x)
+  return { paid: p.paid, parts: [['Earned', x.gross], ['Taken off', x.taken], ...(p.claims ? [[PAY_WORDS.claims, p.claims] as [string, number]] : [])] }
+}
+
+export const shownPay = (f: { paid: number; parts: [string, number][] }, fmt: (n: number) => string): { paid: string; parts: [string, string][] } => ({
+  paid: fmt(f.paid),
+  parts: f.parts.map(([l, v]) => [l, fmt(v)]),
+})

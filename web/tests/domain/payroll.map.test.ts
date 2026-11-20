@@ -87,7 +87,7 @@ describe('payroll map', () => {
   it('builds the payslip and return files from the wire figures', () => {
     const rows = payslipCsv(slip, 'Harbor')
     expect(rows[0]).toEqual(['Payslip', 'Harbor', 'Sep 2026'])
-    expect(rows).toContainEqual(['Net pay', '18200.00'])
+    expect(rows).toContainEqual(['Paid to account', '18200.00'])
     const form = form138Csv({ form: 'Form 138', certificate: '', section: '392', quarter: 'Q2', financial_year: 2026, rows: [{ name: 'A', pan: null, months: [], gross: '1.00', tds: '0.00' }], total_gross: '1.00', total_tds: '0.00', missing_pan: ['A'], runs_included: [] })
     expect(form[1]).toEqual(['', 'A', '1.00', '0.00'])
   })

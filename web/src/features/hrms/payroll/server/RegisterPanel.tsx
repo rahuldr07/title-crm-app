@@ -1,4 +1,4 @@
-import { PAY_WORDS } from '@/domain/payroll/payroll'
+import { PAY_WORDS } from '@/domain/payroll/payWords'
 import { useGo } from '@/shared/hooks/useGo'
 import { Banner } from '@/shared/ui/Banner'
 import { Avatar } from '@/shared/ui/Avatar'

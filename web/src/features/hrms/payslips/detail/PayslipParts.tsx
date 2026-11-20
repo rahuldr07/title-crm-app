@@ -8,7 +8,7 @@ import { Note } from '@/shared/ui/Layout'
 import { List, ListItem } from '@/shared/ui/List'
 import { PageHead } from '@/shared/ui/PageHead'
 import { Paper, PaperHead } from '@/shared/ui/Paper'
-import { PAY_WORDS } from '@/domain/payroll/payroll'
+import { PAY_WORDS } from '@/domain/payroll/payWords'
 
 type Line = [label: string, amount: string]
 

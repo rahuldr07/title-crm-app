@@ -11,6 +11,7 @@ import { useLoans } from '@/domain/loans/loanStore'
 import { claimMonth, fileClaim, useClaims } from '@/domain/payroll/claims'
 import { useOvertime } from '@/domain/payroll/overtime'
 import { monthlyNetOf, otMinsFor, payslipOf, ytd } from '@/domain/payroll/payroll'
+import { PAY_WORDS } from '@/domain/payroll/payWords'
 import { usePayrollBook } from '@/domain/payroll/payrollBook'
 import { attendanceOf, useRuns } from '@/domain/payroll/payruns'
 import { useGo } from '@/shared/hooks/useGo'
@@ -31,7 +32,7 @@ import { LatestPay } from './LatestPay'
 import { AdvanceRow, LoanPanel, MyLoans, useAskLoan } from './MyLoans'
 import { ServerMyPay } from './ServerMyPay'
 import { ClaimForm } from './forms/ClaimForm'
-import { CLAIM_STATUS, comingNext, loanKind, seedLoanView } from './myPay'
+import { CLAIM_STATUS, comingNext, loanKind, payFigures, seedLoanView, shownPay } from './myPay'
 
 function ClaimFromSearch({ open }: { open: () => void }) {
   const go = useGo()
@@ -74,7 +75,8 @@ function SeedMyPay() {
   const latest = newest ? payslipOf(me, newest) : null
   const year = newest ? ytd(me, newest, published) : null
   const slips = published.map((m) => payslipOf(me, m))
-  const sum = (k: 'gross' | 'totalDed' | 'net') => inr(slips.reduce((a, s) => a + s[k], 0))
+  const sum = (k: 'gross' | 'totalDed' | 'claims' | 'net') => inr(slips.reduce((a, s) => a + s[k], 0))
+  const claimed = slips.some((s) => s.claims > 0)
   const month = claimMonth()
   const openPayslip = (m: string) => go({ to: '/payslips/$personId', params: { personId: me.id }, search: { m } })
 
@@ -125,7 +127,7 @@ function SeedMyPay() {
       <div className={cn('grid grid-cols-[minmax(0,1fr)] items-start gap-(--stack)', (loanCards.length || waitingLoans.length) && 'min-[1080px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]')}>
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--stack)">
           {latest && newest ? (
-            <LatestPay month={newest} net={inr(latest.net)} gross={inr(latest.gross)} deductions={inr(latest.totalDed)} unpaidDays={latest.a.lop} onOpen={() => openPayslip(newest)} />
+            <LatestPay month={newest} {...shownPay(payFigures({ gross: latest.gross, taken: latest.totalDed, claims: latest.claims, net: latest.net }), inr)} unpaidDays={latest.a.lop} onOpen={() => openPayslip(newest)} />
           ) : null}
           <ComingNext month={month} rows={coming} show={inr} before={pending.filter((m) => m !== month).map((m) => `${m} is still with payroll`).join(' · ') || undefined} />
           <section aria-labelledby="my-payslips">
@@ -138,7 +140,8 @@ function SeedMyPay() {
                 { l: 'Month', w: 150, f: 0, card: 'primary' },
                 { l: 'Earned', w: 120, f: 0, num: true, card: 'hide' },
                 { l: 'Taken off', w: 120, f: 0, num: true, card: 'secondary' },
-                { l: 'Net pay', w: 120, f: 0, num: true, card: 'secondary' },
+                ...(claimed ? [{ l: PAY_WORDS.claims, w: 120, f: 0, num: true, card: 'hide' as const }] : []),
+                { l: PAY_WORDS.paid, w: 140, f: 0, num: true, card: 'secondary' },
                 { l: '', sort: false, pin: 'end' },
               ]}
               rows={published.map((m) => {
@@ -151,6 +154,7 @@ function SeedMyPay() {
                     { v: m, sort: PAYMONTHS.indexOf(m), s: s.a.lop ? `${s.a.lop} unpaid day${s.a.lop === 1 ? '' : 's'}` : null },
                     { v: inr(s.gross), mono: true, sort: s.gross },
                     { v: inr(s.totalDed), mono: true, sort: s.totalDed },
+                    ...(claimed ? [{ v: inr(s.claims), mono: true, sort: s.claims }] : []),
                     { v: inr(s.net), mono: true, sort: s.net },
                     {
                       raw: (
@@ -162,12 +166,12 @@ function SeedMyPay() {
                   ],
                 }
               })}
-              footer={[`Total of ${slips.length === 1 ? 'this month' : `these ${slips.length} months`}`, mono(sum('gross')), mono(sum('totalDed')), mono(sum('net')), '']}
+              footer={[`Total of ${slips.length === 1 ? 'this month' : `these ${slips.length} months`}`, mono(sum('gross')), mono(sum('totalDed')), ...(claimed ? [mono(sum('claims'))] : []), mono(sum('net')), '']}
               emptyText="Nothing published yet. A payslip appears here once payroll for its month is published."
             />
             {year && newest ? (
               <Note top={10}>
-                {fyOfPayMonth(newest)} (April to March) so far: {inr(year.net)} net, of which {inr(year.tds)} tax.
+                {fyOfPayMonth(newest)} (April to March) so far: {inr(year.net)} paid to account, and {inr(year.tds)} tax taken off.
               </Note>
             ) : null}
           </section>

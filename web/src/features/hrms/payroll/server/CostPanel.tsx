@@ -96,7 +96,7 @@ export function CostPanel({ run }: { run: WireRun }) {
           <b>Cost in all</b>
           <b className="font-mono tabular-nums">{rupees(d.total)}</b>
         </Inline>
-        <Note top={12}>Net pay of {rupees(d.net_pay)} is what lands in accounts. The rest is the employer’s own contributions, provisions and reimbursements.</Note>
+        <Note top={12}>Paid to account, {rupees(d.net_pay)}, is what lands in accounts. The rest is the employer’s own contributions, provisions and reimbursements.</Note>
       </Card>
 
       <Card padded>

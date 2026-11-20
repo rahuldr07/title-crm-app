@@ -1,4 +1,5 @@
 import { useStageName } from '@/domain/company/naming'
+import { PAY_WORDS } from '@/domain/payroll/payWords'
 import { useMemo } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
 import { Field } from '@/shared/ui/Form'
@@ -38,7 +39,7 @@ export function OnePersonTab({ who, people, onPick }: { who: Person | undefined;
           <Kpis label="Published payslips so far">
             <Kpi title="Gross so far" value={inr(sum.gross)} detail={`across ${rows.length} month${rows.length === 1 ? '' : 's'}`} />
             <Kpi title="Deducted" value={inr(sum.ded)} detail={`including ${inr(sum.tds)} tax`} />
-            <Kpi title="Taken home" value={inr(sum.net)} detail="as credited" />
+            <Kpi title={PAY_WORDS.paid} value={inr(sum.net)} detail="as credited" />
             <Kpi title="Unpaid days" value={sum.unpaid} detail={sum.unpaid ? 'open a month to see why' : 'every month paid in full'} />
           </Kpis>
 
@@ -50,7 +51,7 @@ export function OnePersonTab({ who, people, onPick }: { who: Person | undefined;
                 { l: 'Month', w: 170, f: 0, card: 'primary' },
                 { l: 'Gross', w: 130, f: 0, num: true },
                 { l: 'Deductions', w: 130, f: 0, num: true },
-                { l: 'Net', w: 130, f: 0, num: true, card: 'secondary' },
+                { l: PAY_WORDS.paid, w: 150, f: 0, num: true, card: 'secondary' },
                 { l: 'Unpaid days', w: 110, f: 0, num: true },
               ]}
               rows={rows.map((r, i) => ({

@@ -79,7 +79,7 @@ export function CostTab({ month, totals }: { month: string; totals: PayTotals })
           <b>Cost in all</b>
           <b className="font-mono tabular-nums">{inr(companyCost(totals))}</b>
         </Inline>
-        <Note top={12}>Net pay lands in accounts; this adds the employer’s contributions.</Note>
+        <Note top={12}>Paid to account is what lands in accounts; this adds the employer’s contributions.</Note>
       </Card>
 
       <Card padded>

@@ -26,7 +26,8 @@ import { useUi } from '@/shared/ui/UiProvider'
 import { ComingNext } from './ComingNext'
 import { LatestPay } from './LatestPay'
 import { AdvanceRow, LoanPanel, MyLoans, useAskLoan } from './MyLoans'
-import { comingNext, loanKind, wireInstalment, wireLoanView } from './myPay'
+import { comingNext, loanKind, payFigures, shownPay, wireInstalment, wireLoanView } from './myPay'
+import { PAY_WORDS } from '@/domain/payroll/payWords'
 
 const mono = (text: string) => <span className="font-mono tabular-nums">{text}</span>
 
@@ -92,7 +93,7 @@ export function ServerMyPay() {
               </Note>
             </Card>
           ) : (
-            <LatestPay month={monthName(newest.month)} net={rupees(newest.net)} gross={rupees(newest.gross)} deductions={rupees(newest.deductions)} onOpen={() => openPayslip(newest.month)} />
+            <LatestPay month={monthName(newest.month)} {...shownPay(payFigures({ gross: num(newest.gross), taken: num(newest.deductions), claims: latest.data?.payslip_id === newest.payslip_id ? num(latest.data.reimbursed) : 0, net: num(newest.net) }), inr2)} onOpen={() => openPayslip(newest.month)} />
           )}
           <ComingNext month={monthName(month)} rows={coming} show={inr2} />
           {newest && !unread ? (
@@ -107,7 +108,7 @@ export function ServerMyPay() {
                   { l: 'Month', w: 150, f: 0, card: 'primary' },
                   { l: 'Earned', w: 120, f: 0, num: true, card: 'hide' },
                   { l: 'Taken off', w: 120, f: 0, num: true, card: 'secondary' },
-                  { l: 'Net pay', w: 120, f: 0, num: true, card: 'secondary' },
+                  { l: PAY_WORDS.paid, w: 140, f: 0, num: true, card: 'secondary' },
                   { l: '', sort: false, pin: 'end' },
                 ]}
                 rows={list.map((s) => ({
@@ -138,7 +139,7 @@ export function ServerMyPay() {
               />
               {ytd ? (
                 <Note top={10}>
-                  {fyOf(new Date(Number(newest.month.slice(0, 4)), Number(newest.month.slice(5, 7)) - 1, 1))} (April to March) so far: {rupees(ytd.net)} net, of which {rupees(ytd.tds)} tax.
+                  {fyOf(new Date(Number(newest.month.slice(0, 4)), Number(newest.month.slice(5, 7)) - 1, 1))} (April to March) so far: {rupees(ytd.net)} paid to account, and {rupees(ytd.tds)} tax taken off.
                 </Note>
               ) : null}
             </section>
