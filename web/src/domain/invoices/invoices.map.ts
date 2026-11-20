@@ -53,11 +53,6 @@ export const actionsFor = (i: Pick<WireInvoice, 'status' | 'outstanding'>): Acti
   credit: owes(i),
 })
 
-export function statusCounts(list: readonly Pick<WireInvoice, 'status'>[]): [InvoiceStatus | 'all', number][] {
-  const keys: InvoiceStatus[] = ['draft', 'issued', 'partly_paid', 'overdue', 'paid', 'credited', 'void']
-  return [['all', list.length], ...keys.map((k) => [k, list.filter((i) => i.status === k)] as const).map(([k, l]) => [k, l.length] as [InvoiceStatus, number])]
-}
-
 export interface Totals {
   invoiced: string
   paid: string
@@ -107,23 +102,6 @@ export function cellOf(matrix: Pick<WireMatrix, 'cells'>, clientId: string, mont
   const c = matrix.cells.find((x) => x.client_id === clientId && x.month === month)
   return c ? { invoices: c.invoices, amount: c.amount } : null
 }
-
-export interface InvoiceFilter {
-  client: string
-  status: InvoiceStatus | 'all'
-  month: string
-}
-
-export const NO_FILTER: InvoiceFilter = { client: 'all', status: 'all', month: 'all' }
-
-export const filterInvoices = (list: readonly WireInvoice[], f: InvoiceFilter): WireInvoice[] =>
-  list.filter((i) => (f.client === 'all' || i.client_id === f.client) && (f.status === 'all' || i.status === f.status) && (f.month === 'all' || i.month === f.month))
-
-export const queryFor = (f: InvoiceFilter) => ({
-  ...(f.client !== 'all' ? { client_id: f.client } : {}),
-  ...(f.status !== 'all' ? { status: f.status } : {}),
-  ...(f.month !== 'all' ? { month: f.month } : {}),
-})
 
 export function paymentProblem(amount: string, owed: string): string | null {
   if (!/^\d+(\.\d{1,2})?$/.test(amount.trim())) return 'Write the amount as dollars and cents, like 250.00.'

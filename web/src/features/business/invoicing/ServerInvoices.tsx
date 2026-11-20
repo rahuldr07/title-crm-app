@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Banner, Empty } from '@/shared/ui/Banner'
 import { Btn, Pill } from '@/shared/ui/Button'
 import { Card, CardHead } from '@/shared/ui/Card'
@@ -13,8 +13,14 @@ import { blockedBy } from '@/shared/lib/buttonProps'
 import { fmtUsDate } from '@/shared/lib/format'
 import { usDay } from '@/domain/people/staff.map'
 import { AGE_BUCKETS, type AgeBucket } from '@/domain/invoices/aging'
-import { NO_FILTER, STATUS_LABEL, actionsFor, cellOf, filterInvoices, groupUnbilled, invoiceName, statusCounts, sumMoney, toCents, type InvoiceFilter } from '@/domain/invoices/invoices.map'
-import type { WireInvoice, WireMatrix, WireUnbilled } from '@/domain/invoices/invoices.api'
+import { STATUS_LABEL, actionsFor, cellOf, groupUnbilled, invoiceName, sumMoney, toCents } from '@/domain/invoices/invoices.map'
+import type { InvoiceStatus, WireInvoice, WireMatrix, WireUnbilled } from '@/domain/invoices/invoices.api'
+import { invoiceQueryOf, STATUSES, type BillingSearch } from './billingSearch'
+import { useInvoiceList } from './useInvoiceList'
+import { useClients } from '@/domain/company/clients'
+import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
+import { useUrlQuery } from '@/shared/hooks/useUrlQuery'
+import { useTablePrefs } from '@/shared/ui/tablePrefs'
 import { Note } from '@/shared/ui/Layout'
 import { plural, serverMonthLabel, type ServerAgeRow } from './billingMonth'
 
@@ -73,25 +79,35 @@ function Grid({ matrix }: { matrix: WireMatrix | null }) {
   )
 }
 
-export function ServerInvoiceList({ invoices, loading, matrix, grid, setGrid, onOpen }: { invoices: WireInvoice[]; loading: boolean; matrix: WireMatrix | null; grid: boolean; setGrid: (on: boolean) => void; onOpen: (i: WireInvoice) => void }) {
-  const [filter, setFilter] = useState<InvoiceFilter>(NO_FILTER)
-  const rows = useMemo(() => filterInvoices(invoices, filter), [invoices, filter])
-  const clients = useMemo(() => [...new Map(invoices.map((i) => [i.client_id, i.client_name])).entries()], [invoices])
-  const months = useMemo(() => [...new Set(invoices.flatMap((i) => (i.month ? [i.month] : [])))].sort().reverse(), [invoices])
-  const filtered = filter.client !== 'all' || filter.month !== 'all' || filter.status !== 'all'
+const COLUMN_PILLS: readonly (InvoiceStatus | 'all')[] = ['all', ...STATUSES]
+
+export function ServerInvoiceList({ matrix, grid, setGrid, onOpen, search, setSearch }: { matrix: WireMatrix | null; grid: boolean; setGrid: (on: boolean) => void; onOpen: (i: WireInvoice) => void; search: BillingSearch; setSearch: (patch: BillingSearch) => void }) {
+  const size = useTablePrefs().size ?? 25
+  const phone = useMediaQuery('(max-width: 639px)')
+  const clients = useClients()
+  const query = useMemo(() => invoiceQueryOf(search, size), [search, size])
+  const list = useInvoiceList(query, phone)
+  const { query: text, setQuery, clear } = useUrlQuery(search.q ?? '', (q) => setSearch({ q }))
+  const filtered = query.status !== 'all' || !!query.client || !!query.month || !!query.q
+  const clearAll = () => {
+    clear()
+    setSearch({ st: '', cl: '', mo: '', q: '' })
+  }
+  const totals = list.totals
   return (
     <>
       <FilterBar
         label="Invoice filters"
+        {...(grid ? {} : { search: { label: 'Search invoice number or client', value: text, onChange: setQuery } })}
         facets={
           <>
             <Seg label="Show invoices as" value={grid ? 'grid' : 'list'} onChange={(v) => setGrid(v === 'grid')} options={SHAPES} />
             {grid ? null : (
               <>
-                <Combobox facet label="Client" value={filter.client === 'all' ? '' : filter.client} onChange={(client) => setFilter((f) => ({ ...f, client: client || 'all' }))} options={clients.map(([id, name]) => [id, name] as const)} />
-                <Combobox facet label="Month" value={filter.month === 'all' ? '' : filter.month} onChange={(month) => setFilter((f) => ({ ...f, month: month || 'all' }))} options={months.map((m) => [m, serverMonthLabel(m)] as const)} />
-                {statusCounts(invoices).map(([key, count]) => (
-                  <Pill key={key} on={filter.status === key} count={count} urgent={key === 'overdue' && count > 0} onClick={() => setFilter((f) => ({ ...f, status: key }))}>
+                <Combobox facet label="Client" value={query.client} onChange={(cl) => setSearch({ cl })} options={clients.flatMap((c) => (c.id ? [[c.id, c.n] as const] : []))} />
+                <Combobox facet label="Month" value={query.month} onChange={(mo) => setSearch({ mo })} options={(matrix?.months ?? []).map((m) => [m, serverMonthLabel(m)] as const)} />
+                {COLUMN_PILLS.map((key) => (
+                  <Pill key={key} on={query.status === key} count={list.counts?.[key] ?? 0} urgent={key === 'overdue' && (list.counts?.[key] ?? 0) > 0} onClick={() => setSearch({ st: key === 'all' ? '' : key })}>
                     {key === 'all' ? 'All' : STATUS_LABEL[key][0]}
                   </Pill>
                 ))}
@@ -99,34 +115,40 @@ export function ServerInvoiceList({ invoices, loading, matrix, grid, setGrid, on
             )}
           </>
         }
-        onClear={filtered && !grid ? () => setFilter(NO_FILTER) : undefined}
+        onClear={filtered && !grid ? clearAll : undefined}
       />
       {grid ? (
         <Grid matrix={matrix} />
-      ) : loading ? (
-        <Card padded>Loading the invoices.</Card>
       ) : (
         <DataTable
           noun="invoices"
           mobile="cards"
           min={1100}
+          loading={list.loading}
+          page={(Number(search.p) || 1) - 1}
+          onPage={(i) => setSearch({ p: i ? String(i + 1) : '' })}
+          server={{
+            matched: list.total,
+            sort: { key: query.sort, desc: query.dir === 'desc' },
+            onSort: (key, desc) => setSearch({ sort: key ?? '', dir: desc ? 'desc' : '' }),
+            more: list.more,
+            fetching: list.fetching,
+            failed: list.failed,
+            onRetry: list.retry,
+          }}
           cols={[
-            { l: 'Invoice', w: 190, f: 0, card: 'primary' },
-            { l: 'Client', w: 160, f: 1, card: 'secondary' },
-            { l: 'Month', w: 100, f: 0 },
-            { l: 'Issued (ET)', w: 110, f: 0 },
-            { l: 'Due (ET)', w: 110, f: 0 },
-            { l: 'Total', w: 120, f: 0, num: true },
-            { l: 'Owed', w: 120, f: 0, num: true, card: 'secondary' },
+            { l: 'Invoice', w: 190, f: 0, card: 'primary', skey: 'number' },
+            { l: 'Client', w: 160, f: 1, card: 'secondary', skey: 'client' },
+            { l: 'Month', w: 100, f: 0, skey: 'month' },
+            { l: 'Issued (ET)', w: 110, f: 0, skey: 'issued' },
+            { l: 'Due (ET)', w: 110, f: 0, skey: 'due' },
+            { l: 'Total', w: 120, f: 0, num: true, skey: 'total' },
+            { l: 'Owed', w: 120, f: 0, num: true, card: 'secondary', skey: 'outstanding' },
             { l: 'Status', w: 110, f: 0, card: 'secondary' },
             { l: '', w: 90, f: 0, pin: 'end' },
           ]}
-          footer={(ids) => {
-            const chosen = new Set(ids)
-            const sel = rows.filter((r) => chosen.has(r.id) && r.status !== 'draft' && r.status !== 'void')
-            return ['Total issued', null, null, null, null, usd(sumMoney(sel.map((r) => r.total))), usd(sumMoney(sel.map((r) => r.outstanding))), null, null]
-          }}
-          rows={rows.map((i) => {
+          {...(totals ? { footer: ['Total issued', null, null, null, null, usd(totals.billed), usd(totals.due), null, null] } : {})}
+          rows={list.rows.map((i) => {
             const [label, kind] = STATUS_LABEL[i.status]
             const a = actionsFor(i)
             return {
@@ -161,7 +183,7 @@ export function ServerInvoiceList({ invoices, loading, matrix, grid, setGrid, on
               ],
             }
           })}
-          emptyText="No invoices match. Clear the filters, or draft one from Unbilled orders."
+          emptyText={list.failed ? 'The invoices could not be read from the server.' : 'No invoices match. Clear the filters, or draft one from Unbilled orders.'}
         />
       )}
     </>

@@ -1,3 +1,4 @@
+import { billingSearch } from '@/features/business/invoicing/billingSearch'
 import { ordersSearch } from '@/features/production/orders/ordersSearch'
 import {
   createRootRoute,
@@ -105,7 +106,7 @@ const routeTree = rootRoute.addChildren([
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/billing',
-    validateSearch: texts('m', 'view', 'tab', 'by'),
+    validateSearch: billingSearch,
     component: page(() => import('@/features/business/invoicing/BillingPage')),
   }),
   createRoute({

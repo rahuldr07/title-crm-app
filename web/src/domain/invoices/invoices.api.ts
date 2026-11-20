@@ -82,6 +82,13 @@ const Matrix = z.object({
   grand_total: z.string(),
 })
 
+const InvoiceList = z.object({
+  rows: z.array(Invoice),
+  total: z.number(),
+  totals: z.object({ billed: z.string(), paid: z.string(), due: z.string() }),
+  counts: z.record(z.string(), z.number()),
+})
+
 export type WireInvoice = z.infer<typeof Invoice>
 export type WireUnbilled = z.infer<typeof Unbilled>
 export type WireMatrix = z.infer<typeof Matrix>
@@ -104,6 +111,7 @@ const queryOf = (q: object): string => {
 }
 
 export const fetchInvoices = (q: InvoiceQuery = {}) => http.get(`/invoices${queryOf(q)}`, { schema: z.array(Invoice) })
+export const fetchInvoiceList = (p: URLSearchParams) => http.get(`/invoices/list?${p.toString()}`, { schema: InvoiceList })
 export const fetchUnbilled = () => http.get('/invoices/unbilled', { schema: z.array(Unbilled) })
 export const fetchMatrix = () => http.get('/invoices/matrix', { schema: Matrix })
 export const fetchInvoice = (id: string) => http.get(`/invoices/${id}`, { schema: Detail })

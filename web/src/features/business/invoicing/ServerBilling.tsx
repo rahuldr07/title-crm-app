@@ -24,13 +24,14 @@ import type { WireInvoice } from '@/domain/invoices/invoices.api'
 import { BillingMonth, type BillRow } from './BillingSteps'
 import { Held } from '@/shared/ui/Held'
 import { billingSteps, billingView, plural, serverAgeing, serverMonth, serverMonthLabel, serverMonths, VIEWS, type BillingView, type ServerReady } from './billingMonth'
+import type { BillingSearch } from './billingSearch'
 import { DraftForm, PayForm } from './ServerInvoiceForms'
 import { day, ServerInvoiceList, ServerOwed, ServerUnbilled } from './ServerInvoices'
 
 const READS = { invoices: 'The invoices', unbilled: 'The unbilled orders', matrix: 'The client by month grid' } as const
 
 export function ServerBilling() {
-  const { data, loading } = useInvoiceData()
+  const { data } = useInvoiceData()
   const book = useInvoiceBook()
   const writes = useInvoiceWrites()
   const pending = useInvoiceWritesPending()
@@ -49,6 +50,7 @@ export function ServerBilling() {
   const go = (v: BillingView, m = month, by = false) =>
     navigate({ to: '/billing', search: { ...(v === 'month' ? {} : { view: v }), ...(m === months[0] ? {} : { m }), ...(by ? { by: 'month' } : {}) }, replace: true })
   const setGrid = (on: boolean) => go('invoices', month, on)
+  const setSearch = (patch: BillingSearch) => navigate({ to: '/billing', search: Object.fromEntries(Object.entries({ ...search, p: '', ...patch }).filter(([, v]) => v)), replace: true })
   const manage = invoiceRefusal(book, 'manage', 'Invoicing')
   const record = invoiceRefusal(book, 'record', 'Recording a payment')
   const d = serverMonth(invoices, unbilled, month)
@@ -202,7 +204,7 @@ export function ServerBilling() {
       ) : null}
       <TabPanel id="billing" index={labels.indexOf(tab)}>
         {view === 'invoices' ? (
-          <ServerInvoiceList invoices={invoices} loading={loading} matrix={unread.includes('matrix') ? null : (data?.matrix ?? null)} grid={grid} setGrid={setGrid} onOpen={open} />
+          <ServerInvoiceList matrix={unread.includes('matrix') ? null : (data?.matrix ?? null)} grid={grid} setGrid={setGrid} onOpen={open} search={search} setSearch={setSearch} />
         ) : view === 'unbilled' ? (
           <ServerUnbilled unbilled={unread.includes('unbilled') ? null : unbilled} manage={manage} busy={pending} onDraft={draftOne} />
         ) : view === 'owed' && tab === 'Who owes what' ? (

@@ -1,11 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
-  NO_FILTER,
   actionsFor,
   cellOf,
   creditProblem,
   exceeds,
-  filterInvoices,
   fromCents,
   groupUnbilled,
   invoiceName,
@@ -13,12 +11,12 @@ import {
   owes,
   paymentProblem,
   STATUS_LABEL,
-  queryFor,
-  statusCounts,
   sumMoney,
   toCents,
   totalsOf,
 } from '@/domain/invoices/invoices.map'
+import { invoiceParams } from '@/domain/invoices/invoicesQuery'
+import { billingSearch, invoiceQueryOf } from '@/features/business/invoicing/billingSearch'
 import { invoiceRefusal } from '@/domain/invoices/invoiceBook'
 import { fetchInvoices, type WireInvoice, type WireUnbilled } from '@/domain/invoices/invoices.api'
 import { json, serve } from '../lib/serve'
@@ -74,21 +72,21 @@ describe('invoice facts', () => {
     const list = [inv(), inv({ id: 'i2', status: 'overdue', total: '100.00', outstanding: '100.00' }), inv({ id: 'i3', status: 'draft', total: '999.00' }), inv({ id: 'i4', status: 'paid', total: '50.00', paid: '50.00', outstanding: '0.00' })]
     expect(totalsOf(list)).toEqual({ invoiced: '450.00', paid: '50.00', outstanding: '400.00', overdue: '100.00' })
   })
-  it('counts and filters by status, client and month', () => {
-    const list = [inv(), inv({ id: 'i2', client_id: 'c2', status: 'paid', month: '2026-06' })]
-    expect(statusCounts(list).find(([k]) => k === 'paid')?.[1]).toBe(1)
-    expect(statusCounts(list)[0]).toEqual(['all', 2])
-    expect(filterInvoices(list, { client: 'c2', status: 'all', month: 'all' }).map((i) => i.id)).toEqual(['i2'])
-    expect(filterInvoices(list, { client: 'all', status: 'issued', month: '2026-07' }).map((i) => i.id)).toEqual(['i1'])
-    expect(filterInvoices(list, NO_FILTER)).toHaveLength(2)
-    expect(queryFor({ client: 'c1', status: 'all', month: '2026-07' })).toEqual({ client_id: 'c1', month: '2026-07' })
+  it('words an invoice query for the server, leaving out what is not set and a search under two characters', () => {
+    const q = { status: 'all', client: 'c1', month: '2026-07', q: ' a ', sort: 'owed', dir: 'asc', offset: 0, limit: 25 } as const
+    expect(invoiceParams(q).toString()).toBe('sort=owed&dir=asc&client_id=c1&month=2026-07&limit=25')
+    expect(invoiceParams({ ...q, status: 'overdue', client: '', month: '', q: 'mer', sort: 'total', dir: 'desc', offset: 50, limit: 400 }).toString()).toBe('sort=total&dir=desc&status=overdue&q=mer&limit=100&offset=50')
+    expect(invoiceParams(q, false).has('limit')).toBe(false)
+  })
+  it('reads the address into an invoice query and reads digits as text', () => {
+    expect(billingSearch({ p: 3, q: 41, st: 'paid', x: 'y' })).toEqual({ p: '3', q: '41', st: 'paid' })
+    expect(invoiceQueryOf({ st: 'bogus', sort: 'bogus', dir: 'desc', p: '3', cl: 'c1' }, 25)).toMatchObject({ status: 'all', sort: 'owed', dir: 'desc', offset: 50, client: 'c1' })
   })
   it('reads a credited invoice, labels and counts it', async () => {
     serve(json([inv({ status: 'credited', credited: '300.00', outstanding: '0.00' })]))
     const list = await fetchInvoices()
     vi.unstubAllGlobals()
     expect(STATUS_LABEL.credited[0]).toBe('Credited')
-    expect(statusCounts(list).find(([k]) => k === 'credited')?.[1]).toBe(1)
     expect(owes(list[0] ?? inv())).toBe(false)
   })
 })
