@@ -70,6 +70,14 @@ const staff = async () => {
   await page.getByRole('heading', { name: 'Next up' }).waitFor({ timeout: 10_000 })
   await noDollar(page, 'my work')
 
+  await open(page, '/me/profile')
+  await page.getByRole('heading', { name: 'How you’re doing' }).waitFor({ timeout: 10_000 })
+  await expect('staff see their stages, quality and days on My profile', says(page, /stages finished[\s\S]*quality score[\s\S]*days present/))
+  await page.getByRole('main').getByRole('radio', { name: 'Last 6 months' }).click()
+  await expect('My profile reads the last six months by month', says(page, /output by month/))
+  await expect('My profile lists what is coming up', says(page, /coming up[\s\S]*leave left[\s\S]*latest payslip/))
+  await noDollar(page, 'my profile')
+
   await open(page, '/me/time')
   await page.getByRole('main').getByRole('radio', { name: 'Home' }).click()
   await page.getByRole('main').getByRole('button', { name: 'Check in' }).click()
@@ -145,7 +153,7 @@ const staff = async () => {
   await page.getByRole('menuitem', { name: 'My profile' }).click()
   await expect('the account menu opens My profile', async () => new URL(page.url()).pathname === '/me/profile')
   await expect('My profile is read-only and shows no pay', async () =>
-    (await says(page, /about me[^]*elsewhere/)()) && (await page.getByRole('main').getByRole('textbox').count()) === 0 && !/₹/.test(await text(page)),
+    (await says(page, /how you’re doing[^]*coming up[^]*about me/)()) && (await page.getByRole('main').getByRole('textbox').count()) === 0 && !/₹/.test(await text(page)),
   )
   await page.getByRole('button', { name: /^Account menu for/ }).click()
   await page.getByRole('menuitem', { name: 'Notifications' }).click()

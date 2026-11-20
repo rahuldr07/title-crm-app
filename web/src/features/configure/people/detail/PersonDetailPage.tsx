@@ -26,6 +26,7 @@ import { CHECK_TITLE, checksOf, ownStanding, PERFORMANCE_WITHHELD, personAccess,
 import { PersonHead } from './PersonHead'
 import { PersonOverview } from './PersonOverview'
 import { PersonWorkTab } from './PersonWorkTab'
+import { ProfileInsights } from '@/features/configure/people/ProfileInsights'
 import { PersonQualityTab } from './PersonQualityTab'
 import { PersonAccessTab } from './PersonAccessTab'
 import { PersonTimeTab } from './PersonTimeTab'
@@ -158,6 +159,7 @@ function PersonDetail({ personId }: { personId: string }) {
               ]}
             />
           ) : null}
+          {tab === 'Work' ? <ProfileInsights person={person} self={isMe} time={access.time} /> : null}
           {tab === 'Work' ? (
             <PersonWorkTab
               person={person}

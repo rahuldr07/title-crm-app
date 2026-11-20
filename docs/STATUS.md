@@ -36,6 +36,19 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 20 Nov (ui-redesign, My profile): `/me/profile` is a personal hub (owner-approved mock): a hero
+  (role and department, shift, tenure, who they report to, today's check-in, orders in progress),
+  "How you're doing" for this week, this month or the last six months (stages finished against the
+  period before, quality score and on time against the team average, hours against expected, days
+  present with home and late), output by day, week or month against the daily target times the days
+  present, quality per month, Coming up (leave left, next holiday, requests waiting, latest payslip,
+  each a link), Recently finished and a read-only About me. The figures come from the Stats functions
+  (`domain/stats`, `monthStats` over the day facts), `stageWorkOf`, `heldStages`, `qcAverage`, the leave
+  balances and the payroll book; the period helpers are `domain/stats/profile.ts`. A person's Work tab
+  shows the same section for whoever may read their performance. On the server stages finished, on
+  time, output and the team quality average (for an account without `quality.view`) have no source
+  and are left out, and Recently finished lists the rated stages. Shots `.superpowers/sdd/profile/`.
+
 - 20 Nov (ui-redesign, settings): owner feedback that Settings had no difference between heading and
   text, and that Workflow could not be used without training. Settings now has one type ladder in
   `kit.css` (`.tf-set__title` 22 px semibold over a rule, card titles 18, card notes 14 in `--ink2`,

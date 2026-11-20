@@ -141,6 +141,17 @@ export function useDays(first: string, last: string, enabled: boolean, who?: str
   return useQuery({ queryKey: [...ATTENDANCE_KEY, 'days', ...scope, first, last, who ?? ''], queryFn: () => fetchDays(first, last, who), enabled: on && enabled, retry: false, staleTime: 15_000 })
 }
 
+export function useDaysIn(spans: readonly (readonly [string, string])[], enabled: boolean, who?: string) {
+  const { on, scope } = useScope()
+  return useQuery({
+    queryKey: [...ATTENDANCE_KEY, 'days-in', ...scope, spans.map((x) => x.join('/')).join(','), who ?? ''],
+    queryFn: async () => (await Promise.all(spans.map(([first, last]) => fetchDays(first, last, who)))).flat(),
+    enabled: on && enabled && spans.length > 0,
+    retry: false,
+    staleTime: 15_000,
+  })
+}
+
 export function useLate(first: string, last: string, enabled: boolean) {
   const { on, scope } = useScope()
   return useQuery({ queryKey: [...ATTENDANCE_KEY, 'late', ...scope, first, last], queryFn: () => fetchLate(first, last), enabled: on && enabled, retry: false, staleTime: 15_000 })

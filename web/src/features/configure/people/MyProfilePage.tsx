@@ -1,116 +1,123 @@
 import type { ReactNode } from 'react'
 import type { Person } from '@/data/types'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { menuFor, whoOf } from '@/domain/auth/menu'
 import { OWNER_ROLE, roleName, STAFF_CAPABILITY } from '@/domain/auth/permissions'
+import { useAttendanceBook } from '@/domain/attendance/attendanceBook'
+import { istToday } from '@/domain/attendance/useAttendanceServer'
 import { shiftHours, shiftOf } from '@/domain/attendance/workingDay'
 import { useStageName } from '@/domain/company/naming'
+import { managerOf } from '@/domain/leave/leave'
 import { useStaff } from '@/domain/people/roster'
 import { useStaffBook } from '@/domain/people/staffBook'
-import { fmtUsDate } from '@/shared/lib/format'
-import { Avatar } from '@/shared/ui/Avatar'
+import { joinedDay, tenureText } from '@/domain/stats/profile'
+import { dayLabel } from '@/shared/lib/ist'
+import { useGo } from '@/shared/hooks/useGo'
+import { seedToday } from '@/shared/hooks/useDayFacts'
+import { useTitlePart } from '@/shared/hooks/useTitlePart'
 import { Banner } from '@/shared/ui/Banner'
+import { Btn } from '@/shared/ui/Button'
 import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { KeyValues } from '@/shared/ui/DetailList'
-import { Inline } from '@/shared/ui/Layout'
-import { List, ListItem } from '@/shared/ui/List'
-import { useTitlePart } from '@/shared/hooks/useTitlePart'
+import { ComingUp } from './ComingUp'
+import { ServerHero, SeedHero } from './ProfileHero'
+import { SeedInsights } from './SeedInsights'
+import { ServerInsights } from './ServerInsights'
+import { heroChips } from './profileHub'
 import { contactRows } from './detail/personDetail'
 
 type Row = [string, ReactNode]
 
-const LINKS: { to: string; label: string; detail: string }[] = [
-  { to: '/me/time', label: 'My time', detail: 'Punches, leave and your week' },
-  { to: '/me/pay', label: 'My pay', detail: 'Payslips, claims and loans' },
-  { to: '/security', label: 'Security', detail: 'Where you are signed in' },
-  { to: '/settings/appearance', label: 'Appearance', detail: 'Theme, text size and density' },
-]
-
-function about(person: Person, stages: string, role: string): Row[] {
-  return [
-    ...(stages ? [['Department', stages] as Row] : []),
-    ['Role', role],
-    ...(person.srv && !person.shift ? [] : [['Shift', `${shiftOf(person).n} · ${shiftHours(shiftOf(person))}`] as Row]),
-    ...(person.doj ? [['Joined', fmtUsDate(person.doj)] as Row] : []),
-    ...(person.e ? [['Work email', person.e] as Row] : []),
-  ]
-}
-
-function contact(person: Person): Row[] {
-  const emg = person.emg?.n ? `${person.emg.n}${person.emg.rel ? `, ${person.emg.rel}` : ''}${person.emg.mob ? ` · ${person.emg.mob}` : ''}` : ''
-  return [...contactRows(person, true).filter(([k]) => k !== 'Email'), ...(emg ? [['Emergency contact', emg] as Row] : [])]
+function aboutRows(person: Person | undefined, email: string): Row[] {
+  if (!person) return [['Work email', email]]
+  const emg = person.emg?.n ? `${person.emg.n}${person.emg.rel ? ` · ${person.emg.rel}` : ''}` : ''
+  return [['Work email', person.e || email], ...contactRows(person, true).filter(([k]) => k !== 'Email'), ...(emg ? [['Emergency', emg] as Row] : [])]
 }
 
 export default function MyProfilePage() {
   const { me, account, can, roleLabel } = useSession()
   const staff = useStaff()
   const book = useStaffBook()
+  const attendance = useAttendanceBook()
   const stageName = useStageName()
+  const go = useGo()
   useTitlePart('page', 'My profile')
 
   const person = account ? staff.find((s) => s.srv?.accountId === account.account_id) : me
   const unlinked = !!account && !person && book.caps.viewStaff && !book.unread.includes('staff')
   const admin = can(STAFF_CAPABILITY)
   const owner = staff.find((s) => s.r === OWNER_ROLE && s.active !== false && s.id !== me.id)
-  const ask = admin ? 'To change a detail, open your record in People.' : `To change a detail, ask ${owner?.n ?? 'a company admin'}.`
-  const shown = new Set(menuFor(whoOf(me)).flatMap((g) => g.t.map((t) => t.to)))
-  const links = LINKS.filter((l) => (l.to === '/security' ? !!account : l.to === '/settings/appearance' || shown.has(l.to)))
+  const ask = admin ? 'Change a detail on your record in People.' : `Ask ${owner?.n ?? 'a company admin'} to change a detail.`
   const name = person?.n ?? account?.name ?? me.n
-  const rows = person ? contact(person) : []
+  const today = account ? istToday() : seedToday()
+  const joined = joinedDay(person?.srv?.joined ?? person?.doj)
+  const manager = person?.dep.length ? managerOf(person) : null
+  const chips = heroChips({
+    role: person ? roleName(person.r) : roleLabel,
+    departments: person ? person.dep.map(stageName).join(', ') : '',
+    shift: person && !(person.srv && !person.shift) ? `${shiftOf(person).n} · ${shiftHours(shiftOf(person))}` : null,
+    joined: joined ? tenureText(joined, today) : null,
+    since: joined ? dayLabel(joined) : null,
+    manager: manager && manager.id !== person?.id ? manager.n : null,
+  })
+  const work = !!person?.dep.length || !!account?.capabilities.includes('assign.own')
+
+  const about = (
+    <Card>
+      <CardHead title="About me" actions={<span className="text-13 text-ink2">{ask}</span>} />
+      <CardBody>
+        <KeyValues rows={aboutRows(person, account?.email ?? me.e)} />
+        <div className="mt-4 flex flex-wrap gap-2">
+          {admin && person ? (
+            <Btn variant="outline" size="sm" onClick={() => go({ to: '/people/$personId', params: { personId: person.id } })}>
+              My record in People
+            </Btn>
+          ) : null}
+          <Btn
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              go({
+                to: '/settings/$section',
+                params: { section: 'appearance' },
+              })
+            }
+          >
+            Appearance
+          </Btn>
+          {account ? (
+            <Btn variant="outline" size="sm" onClick={() => go({ to: '/security' })}>
+              Security
+            </Btn>
+          ) : null}
+        </div>
+      </CardBody>
+    </Card>
+  )
 
   return (
-    <div className="grid gap-4">
-      <Inline gap={16} align="center">
-        <Avatar name={name} big />
-        <div className="min-w-0">
-          <h1 className="tf-page-title">{name}</h1>
-          <p className="tf-pagehead__sub">{person ? ask : (account?.email ?? me.e)}</p>
-        </div>
-      </Inline>
-
+    <div className="grid gap-(--stack)">
+      {account ? <ServerHero name={name} chips={chips} /> : person ? <SeedHero person={person} chips={chips} /> : null}
       {unlinked ? (
-        <Banner tone="info" title="Your account is not linked to a staff record yet.">
+        <Banner tone="info" title="Your account is not linked to a staff record yet." margin={0}>
           {ask}
         </Banner>
       ) : null}
-
-      <div className="grid items-start gap-4 min-[1081px]:grid-cols-2">
-        <Card>
-          <CardHead title="About me" />
-          <CardBody>
-            <KeyValues
-              rows={
-                person
-                  ? about(person, person.dep.map(stageName).join(' · '), roleName(person.r))
-                  : [
-                      ['Role', roleLabel],
-                      ['Work email', account?.email ?? me.e],
-                    ]
-              }
-            />
-          </CardBody>
-        </Card>
-        {rows.length ? (
-          <Card>
-            <CardHead title="Contact" />
-            <CardBody>
-              <KeyValues rows={rows} />
-            </CardBody>
-          </Card>
-        ) : null}
-      </div>
-
-      <Card>
-        <CardHead title="Elsewhere" />
-        <List bare>
-          {admin && person ? (
-            <ListItem title="My record in People" detail="Change your own details" href={`/people/${person.id}`} />
-          ) : null}
-          {links.map((l) => (
-            <ListItem key={l.to} title={l.label} detail={l.detail} href={l.to} />
-          ))}
-        </List>
-      </Card>
+      {account ? (
+        <ServerInsights
+          staffId={person?.id ?? attendance.today?.day.staff_member_id ?? null}
+          accountId={account.account_id}
+          title="How you’re doing"
+          self
+          work={work}
+          time={attendance.server && !attendance.noRecord}
+          side={<ComingUp person={person} server />}
+          aside={about}
+        />
+      ) : person ? (
+        <SeedInsights person={person} title="How you’re doing" self work={work} time side={<ComingUp person={person} server={false} />} aside={about} />
+      ) : (
+        about
+      )}
     </div>
   )
 }
