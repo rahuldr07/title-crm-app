@@ -54,7 +54,8 @@ is live.
   order; the Team badge counts only people needing a look and orders whose checkpoint is past or
   within 4 hours; `tests/domain/oneCount.test.ts` holds the seed figures equal across them. Leads
   have Team time and Counties in the menu. Person page, Reports, Counties, Team time tabs, Approvals,
-  the Orders board and Needs you chips trimmed. Initial JS 259.9 of 260 KB. Deferred: the order-page
+  the Orders board and Needs you chips trimmed. The Team badge is worked out in a chunk loaded after the
+  shell (`web/src/domain/orders/teamBadge.ts`); initial JS 258.5 of 260 KB. Deferred: the order-page
   findings (7, 8, 9, 15, the Report button of 4) and New order (25).
 - 20 Nov (ui-redesign, staff audit fixes outside the order page, My work and Orders): the bell tells
   staff only of late orders at their own stage, by number, linking to it. My profile is the person
