@@ -31,7 +31,7 @@ export function TableFoot(p: Foot) {
   const at = (i: number) => {
     const a = i * p.size + 1
     const z = Math.min(p.matched, (i + 1) * p.size)
-    return a === z ? `${a}` : `${a}–${z}`
+    return a === z ? `Row ${a}` : `${a}–${z}`
   }
   const go = (target: number) => {
     setDraft(undefined)

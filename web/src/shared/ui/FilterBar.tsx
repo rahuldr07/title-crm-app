@@ -197,6 +197,7 @@ export function FilterBar({
   facets,
   summary,
   onClear,
+  clearLabel = 'Clear all',
   onSave,
   view,
   views,
@@ -215,6 +216,7 @@ export function FilterBar({
   facets?: ReactNode
   summary?: ReactNode
   onClear?: (() => void) | undefined
+  clearLabel?: string
   onSave?: () => void
   view?: ReactNode
   views?: ReactNode
@@ -342,7 +344,7 @@ export function FilterBar({
                 onClear()
               }}
             >
-              Clear all
+              {clearLabel}
             </LinkButton>
           ) : null}
           {onSave ? (

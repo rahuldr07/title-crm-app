@@ -12,6 +12,7 @@ import { cellText, clampPage, contentAfter, featuresOf, footMode, leadClass, SHO
 import { useRowPick } from './useRowPick'
 import { TickAll, TickRow } from './BulkBar'
 import { TableFoot } from './TableFoot'
+import { useTableSay } from './useTableSay'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { singleKeysOn } from '@/shared/lib/shortcuts'
 import { HeadCell, useColumnWidths } from './TableHead'
@@ -201,13 +202,20 @@ export function DataTable({
     const typing = (e.target as Element).closest('input:not([type=checkbox]), textarea, select, [contenteditable]')
     const way = typing || e.repeat || !singleKeysOn(me.id) ? undefined : tableKey(e)
     if (!on.keys || typing) return keys(e)
-    if (e.key === 'Escape' && live.size) setPicked(new Set())
-    else if (way === 'toggle' && on.select) {
+    if (way === 'toggle' && on.select) {
       const id = (e.target as Element).closest('[data-row-id]')?.getAttribute('data-row-id') ?? (at === undefined ? undefined : pageRows[at]?.original.id)
       if (!id) return
       tick(id, false)
     } else if (way === 'prev' || way === 'next') table.setPageIndex(clampPage(pageIndex + (way === 'next' ? 1 : -1), matched, size))
     else return keys(e)
+    e.preventDefault()
+  }
+
+  const stackBox = useRef<HTMLDivElement>(null)
+  const clearOnEsc = (e: KeyboardEvent<HTMLDivElement>) => {
+    const typing = (e.target as Element).closest('input:not([type=checkbox]), textarea, select, [contenteditable]')
+    if (e.key !== 'Escape' || !live.size || typing || !stackBox.current?.contains(e.target as Node)) return
+    setPicked(new Set())
     e.preventDefault()
   }
 
@@ -348,21 +356,7 @@ export function DataTable({
       />
     ) : null
   const mode = footMode({ loading: !!loading && (base > SHORT_LIST || filtered), selected: live.size, matched, base, filtered })
-  const prevPage = useRef(pageIndex)
-  const prevShown = useRef(pageRows.length)
-  const prevPicked = useRef(live.size)
-  useEffect(() => {
-    if (prevPage.current !== pageIndex && !cards) say(`Page ${pageIndex + 1} of ${table.getPageCount()}, rows ${pageIndex * size + 1} to ${Math.min(matched, (pageIndex + 1) * size)}`)
-    prevPage.current = pageIndex
-  }, [pageIndex, cards, size, matched, table])
-  useEffect(() => {
-    if (cards && prevShown.current < pageRows.length) say(`Showing ${pageRows.length} of ${matched} ${countNoun ?? noun}`)
-    prevShown.current = pageRows.length
-  }, [cards, pageRows.length, matched, countNoun, noun])
-  useEffect(() => {
-    if (prevPicked.current !== live.size) say(live.size ? `${live.size} selected` : 'Selection cleared')
-    prevPicked.current = live.size
-  }, [live.size])
+  useTableSay({ say, page: pageIndex, pages: table.getPageCount(), size, matched, shown: pageRows.length, picked: live.size, cards, noun: countNoun ?? noun })
   const body = (
     <>
       {bar ? bar(viewMenu) : hasBar ? (
@@ -377,7 +371,7 @@ export function DataTable({
         />
       ) : null}
 
-      <div className="tf-table-stack">
+      <div ref={stackBox} className="tf-table-stack" onKeyDown={clearOnEsc}>
       {grid}
       <TableFoot
         mode={mode}

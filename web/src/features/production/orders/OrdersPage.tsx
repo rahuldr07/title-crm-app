@@ -192,6 +192,7 @@ export default function Orders() {
       onClear={clearFilters}
       menu={menu}
       counted={board}
+      noun={COUNT_NOUN[pill] ?? 'orders'}
       saved={saved.map((v) => v.name)}
       active={activeSaved?.name}
     />

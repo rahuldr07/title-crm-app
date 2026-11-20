@@ -59,6 +59,7 @@ export function OrdersFilterBar({
   setView,
   onClear,
   counted,
+  noun,
   menu,
   saved,
   active,
@@ -78,6 +79,7 @@ export function OrdersFilterBar({
   setView: (patch: OrdersView) => void
   onClear: () => void
   counted: boolean
+  noun: string
   menu?: ReactNode
   saved: readonly string[]
   active: string | undefined
@@ -156,7 +158,7 @@ export function OrdersFilterBar({
       summary={
         any && counted ? (
           <>
-            <span className="font-semibold tabular-nums">{shown}</span> of <span className="font-semibold tabular-nums">{total}</span> orders
+            <span className="font-semibold tabular-nums">{shown}</span> of <span className="font-semibold tabular-nums">{total}</span> {noun}
             {truncated ? ' · counted on the newest orders loaded' : ''}
           </>
         ) : truncated ? (
@@ -164,6 +166,7 @@ export function OrdersFilterBar({
         ) : undefined
       }
       onClear={any && counted ? onClear : undefined}
+      clearLabel="Clear filters"
       {...(any && !active ? { onSave: askName } : {})}
       view={
         <span className="inline-flex items-center gap-3">
