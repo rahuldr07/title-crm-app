@@ -484,8 +484,9 @@ bar that sticks to the bottom, a `--card` band over a hairline, above `BottomNav
   and `bank` stays open with `publish`).
 - `SettingsLayout`, `SettingsSection` (`SettingsLayout.tsx`): the one Settings page. One `nav` holds
   a grouped list beside the body and, under 44 rem of the layout's own width (`@container tf-set`,
-  not the viewport), a strip of pills that starts on the current one. Section titles are `h3`; the
-  page draws the `h2` (`SettingsHead`).
+  not the viewport), a strip of pills that starts on the current one. The page draws its title as
+  the `h1` (`SettingsHead page`) and wraps the section in `SectionLevel` `h2`, so section titles are
+  `h2` and a card inside one `h3`; on the gallery sheet, under an `h2` head, they are `h3` and `h4`.
 - `Paper`, `PaperHead` (`Paper.tsx`): an invoice or payslip sheet, with an optional diagonal `mark`
   drawn under the content and read as "This is a draft." or "This is a void." Its callers are the invoice
   (`InvoiceSheet.tsx`, marked `DRAFT` or `VOID` by `invoiceMark()`) and the payslip

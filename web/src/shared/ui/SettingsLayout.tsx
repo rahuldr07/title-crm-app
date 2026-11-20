@@ -1,6 +1,6 @@
 import { Fragment, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
 import { useShortcuts } from '@/shared/hooks/useShortcuts'
-import { CardLevel } from './Card'
+import { SectionBody, SectionTitle } from './Card'
 import { Input } from './Input'
 
 interface SettingsItem { id: string; label: string; icon?: ReactNode; sub?: string }
@@ -115,12 +115,12 @@ export function SettingsSection({ title, sub, actions, id, children }: { title: 
     <section className="tf-set__section" id={id} tabIndex={id ? -1 : undefined}>
       <div className="tf-set__head">
         <div>
-          <h3 className="tf-heading">{title}</h3>
+          <SectionTitle>{title}</SectionTitle>
           {sub ? <p>{sub}</p> : null}
         </div>
         {actions ? <span className="flex flex-wrap items-center gap-2">{actions}</span> : null}
       </div>
-      <CardLevel value="h4">{children}</CardLevel>
+      <SectionBody>{children}</SectionBody>
     </section>
   )
 }

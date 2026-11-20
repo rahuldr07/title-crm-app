@@ -9,6 +9,7 @@ import { Refusal } from '@/shared/ui/Banner'
 import { roleName } from '@/domain/auth/permissions'
 import { PageHead } from '@/shared/ui/PageHead'
 import { SettingsHead, SettingsIndex, SettingsLayout } from '@/shared/ui/SettingsLayout'
+import { SectionLevel } from '@/shared/ui/Card'
 import { Anchor } from '@/shared/ui/Anchor'
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
 import { SkeletonPage } from '@/shared/ui/Skeleton'
@@ -88,11 +89,13 @@ export default function SettingsPage() {
   const body = (
     <>
       <SettingsHead page ref={heading} title={section.label} sub={section.sub} />
-      <ErrorBoundary key={section.id} what={section.label}>
-        <Suspense fallback={pending}>
-          <Screen />
-        </Suspense>
-      </ErrorBoundary>
+      <SectionLevel value="h2">
+        <ErrorBoundary key={section.id} what={section.label}>
+          <Suspense fallback={pending}>
+            <Screen />
+          </Suspense>
+        </ErrorBoundary>
+      </SectionLevel>
     </>
   )
   return (

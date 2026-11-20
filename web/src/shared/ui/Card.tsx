@@ -4,7 +4,17 @@ import { sectionGap, spaced, type Space } from './style'
 
 const Fold = createContext<{ open: boolean; toggle: () => void } | null>(null)
 
-export const CardLevel = createContext<'h2' | 'h4'>('h2')
+const CardLevel = createContext<'h2' | 'h3' | 'h4'>('h2')
+
+export const SectionLevel = createContext<'h2' | 'h3'>('h3')
+
+export function SectionTitle({ children }: { children: ReactNode }) {
+  return use(SectionLevel) === 'h2' ? <h2 className="tf-heading">{children}</h2> : <h3 className="tf-heading">{children}</h3>
+}
+
+export function SectionBody({ children }: { children: ReactNode }) {
+  return <CardLevel value={use(SectionLevel) === 'h2' ? 'h3' : 'h4'}>{children}</CardLevel>
+}
 
 export function Card({
   children,
@@ -47,7 +57,7 @@ export function CardHead({ title, eyebrow, actions }: { title: ReactNode; eyebro
   ) : (
     title
   )
-  const heading = fold || typeof title === 'string' ? (level === 'h4' ? <h4>{name}</h4> : <h2>{name}</h2>) : name
+  const heading = fold || typeof title === 'string' ? (level === 'h4' ? <h4>{name}</h4> : level === 'h3' ? <h3>{name}</h3> : <h2>{name}</h2>) : name
   return (
     <div className="tf-panel__head">
       {eyebrow ? (
