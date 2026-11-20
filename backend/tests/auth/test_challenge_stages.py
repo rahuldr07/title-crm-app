@@ -114,7 +114,8 @@ async def test_an_enrol_challenge_cannot_use_the_email_code_or_second_factor_pat
         ("/api/auth/sign-in/passkey/options", None),
     ):
         assert problem(client.post(path, json=body)) == WRONG_STEP
-    assert await deliver(company_engine, owner, who) == []
+    sent = await deliver(company_engine, owner, who)
+    assert [text for text in sent if "sign-in code" not in text] == []
 
 
 async def test_a_second_factor_sign_in_cannot_be_downgraded_to_an_email_code(

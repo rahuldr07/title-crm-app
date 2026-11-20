@@ -2,7 +2,7 @@ import hashlib
 import re
 from collections.abc import Iterator
 from datetime import UTC, datetime
-from typing import Any, cast
+from typing import Any, cast, override
 from uuid import UUID, uuid7
 
 import httpx2
@@ -26,7 +26,8 @@ from titlecrm.core.jobs import Work
 from titlecrm.infrastructure import email, pwned
 from titlecrm.main import create_app
 from titlecrm.modules.auth import jobs
-from titlecrm.modules.auth.dependencies import COOKIE
+from titlecrm.modules.auth.challenges import email_code_digest
+from titlecrm.modules.auth.dependencies import CHALLENGE_COOKIE, COOKIE
 from titlecrm.modules.auth.flows import Browser, digest, issue_session
 from titlecrm.modules.auth.models import (
     Account,
@@ -100,7 +101,7 @@ def client(app_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient
     monkeypatch.setenv("TITLECRM_APP_BASE_URL", ORIGIN)
     settings.cache_clear()
     crypto.master.cache_clear()
-    with TestClient(create_app(), base_url="https://testserver") as served:
+    with CodeAnsweringClient(create_app(), base_url="https://testserver") as served:
         yield served
     settings.cache_clear()
     crypto.master.cache_clear()
@@ -137,8 +138,56 @@ def events(owner: Engine, kind: str) -> int:
         ).scalar_one()
 
 
+OWNERS: list[Engine] = []
+FORCED_CODE = "000000"
+
+
+class CodeAnsweringClient(TestClient):
+    @override
+    def request(self, method: str, url: Any, **options: Any) -> Any:
+        response = super().request(method, url, **options)
+        if (
+            str(url) == "/api/auth/sign-in/password"
+            and response.status_code == 200
+            and response.json().get("next") == "email_code"
+            and OWNERS
+            and strict_without_codes(OWNERS[0], self)
+        ):
+            answered = super().request(
+                "POST", "/api/auth/sign-in/email-code", json={"code": FORCED_CODE}
+            )
+            return httpx2.Response(
+                answered.status_code,
+                json={"next": answered.json()["next"], "methods": []},
+                request=answered.request,
+            )
+        return response
+
+
 def attempt(client: TestClient, email: str, secret: str = WRONG) -> Any:
     return client.post("/api/auth/sign-in/password", json={"email": email, "password": secret})
+
+
+def strict_without_codes(owner: Engine, client: TestClient) -> bool:
+    with owner.begin() as db:
+        row = db.execute(
+            text(
+                "SELECT c.id, p.second_factor_required, p.email_code_new_devices"
+                " FROM login_challenges c JOIN sign_in_policies p ON p.tenant_id = c.tenant_id"
+                " WHERE c.token_hash = :hash"
+            ),
+            {"hash": digest(client.cookies[CHALLENGE_COOKIE])},
+        ).one_or_none()
+        if row is None or not row.second_factor_required or row.email_code_new_devices:
+            return False
+        db.execute(
+            text(
+                "UPDATE login_challenges SET email_code_hash = :hash, email_code_sent_at = now()"
+                " WHERE id = :id"
+            ),
+            {"hash": email_code_digest(row.id, FORCED_CODE), "id": row.id},
+        )
+    return True
 
 
 async def enrolled(
@@ -218,6 +267,7 @@ def breached(password: str) -> str:
 def offline(monkeypatch: pytest.MonkeyPatch, owner: Engine) -> list[str]:
     email.OUTBOX.clear()
     clear_limits(owner)
+    OWNERS[:] = [owner]
     monkeypatch.setattr(
         email, "TRANSPORT", httpx2.MockTransport(lambda request: httpx2.Response(503))
     )

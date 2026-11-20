@@ -36,13 +36,12 @@ from titlecrm.modules.auth.rules import (
     wait_for,
 )
 
-CLIENT_FAILURES = "100/hour"
+CLIENT_FAILURES = "300/hour"
 PAIR_FAILURES = 10
 FAILED_KEY = "failed:"
 RUNNING_KEY = "running:"
 PAIR_KEY = "pair:"
 DISABLED = "Your password was switched off after too many wrong tries; reset it to sign in."
-WAIT = "Too many wrong tries on this account; wait a little, then try again."
 type Counter = Literal["device", "account"]
 
 
@@ -106,24 +105,12 @@ async def _bump(
     )
 
 
-async def refuse_standing(ctx: RequestContext, account: UUID) -> None:
-    row = (
-        await ctx.db.execute(
-            select(SignInGuard.failures, SignInGuard.wait_until).where(
-                SignInGuard.account_id == account
-            )
-        )
-    ).one_or_none()
-    if row is None:
-        return
-    if password_disabled(row.failures):
+async def refuse_disabled(ctx: RequestContext, account: UUID) -> None:
+    failures = await ctx.db.scalar(
+        select(SignInGuard.failures).where(SignInGuard.account_id == account)
+    )
+    if password_disabled(failures or 0):
         raise Unauthorized("auth.password_disabled", DISABLED)
-    if row.wait_until is not None and row.wait_until > ctx.now:
-        raise TooMany(
-            "auth.wait",
-            WAIT,
-            headers={"retry-after": str(max(1, ceil((row.wait_until - ctx.now).total_seconds())))},
-        )
 
 
 async def note_disable(ctx: RequestContext, account: UUID, claimed: Claim) -> None:

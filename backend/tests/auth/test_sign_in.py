@@ -40,10 +40,11 @@ async def test_a_right_password_opens_a_second_factor_challenge(
     email = f"asha-{tenant.hex}@acme.example"
     await account(company_engine, tenant, email)
     before = events(owner, "sign_in.password_ok")
-    response = client.post(
+    plain = TestClient(client.app, base_url="https://testserver")
+    response = plain.post(
         "/api/auth/sign-in/password", json={"email": email.upper(), "password": PASSWORD}
     )
-    assert response.json() == {"next": "enrol_second_factor", "methods": []}
+    assert response.json() == {"next": "email_code", "methods": ["email_code"]}
     assert CHALLENGE_COOKIE in response.cookies
     assert COOKIE not in response.cookies
     assert events(owner, "sign_in.password_ok") == before + 1
@@ -410,7 +411,7 @@ def checked_at(owner: Engine, email: str) -> object:
         ).scalar_one()
 
 
-async def test_a_clean_recheck_marks_the_password_checked_and_is_not_repeated(
+async def test_a_clean_check_marks_the_password_checked_and_is_asked_again_every_time(
     client: TestClient,
     company_engine: AsyncEngine,
     tenant: UUID,
@@ -424,19 +425,19 @@ async def test_a_clean_recheck_marks_the_password_checked_and_is_not_repeated(
             "/api/auth/sign-in/password", json={"email": email, "password": PASSWORD}
         )
         assert response.status_code == 200
-    assert len(offline) == 1
+    assert len(offline) == 2
     assert checked_at(owner, email) is not None
 
 
 async def test_a_recheck_with_the_service_down_still_opens_the_challenge(
     client: TestClient,
     company_engine: AsyncEngine,
-    tenant: UUID,
+    coded: UUID,
     owner: Engine,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    email = f"down-{tenant.hex}@acme.example"
-    await account(company_engine, tenant, email)
+    email = f"down-{coded.hex}@acme.example"
+    await account(company_engine, coded, email)
     breach_range(monkeypatch, status=503)
     response = client.post(
         "/api/auth/sign-in/password", json={"email": email, "password": PASSWORD}
@@ -446,14 +447,14 @@ async def test_a_recheck_with_the_service_down_still_opens_the_challenge(
     assert checked_at(owner, email) is None
 
 
-async def test_a_wrong_password_never_triggers_a_breach_request(
+async def test_a_wrong_password_asks_the_breach_service_like_a_right_one(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, offline: list[str]
 ) -> None:
     email = f"quiet-{tenant.hex}@acme.example"
     await account(company_engine, tenant, email)
     response = client.post("/api/auth/sign-in/password", json={"email": email, "password": "no"})
     assert response.status_code == 401
-    assert offline == []
+    assert len(offline) == 1
 
 
 async def test_a_sign_in_that_lost_the_race_to_a_password_change_is_not_counted(

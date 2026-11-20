@@ -793,6 +793,14 @@ of the task can start without it.
   support-access screens, gitleaks, zizmor and syft in CI, and the owner actions (external
   penetration test by a CERT-In empanelled firm, six-monthly scans, counsel's sign-off on the
   notification deadlines, the SOC 2 process controls).
+- **BE-34a · Sign-in review follow-ups** · depends on BE-34 · **In review**
+  Built 20 Nov 2026 (`.superpowers/sdd/auth/security-fix-report.md`, `security-rereview.md`): shared
+  PostgreSQL limits, uniform breach lookup, the web client's proof-of-work solver and enrol step. Left:
+  the load balancer's own rate limit in front of the per-process flood limiter; recovery has no request
+  screen in the web client yet (the solver is ready for it); L8 (unmount the app behind the lock) and the
+  `style-src 'unsafe-inline'` CSP wait for the shell rebuild; decisions 89 (demo identity) and 90 (trust a
+  browser separately) are the owner's.
+
 - **BE-35 · Backups and restore** · depends on BE-11 · **Not started**
   Point-in-time recovery confirmed on the managed database; a restore rehearsed onto a scratch instance
   with the time it took recorded; repeated every quarter.

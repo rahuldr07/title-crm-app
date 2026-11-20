@@ -32,7 +32,7 @@ class Settings(BaseSettings):
     forwarded_allow_ips: str | None = Field(default=None, validation_alias="FORWARDED_ALLOW_IPS")
     altcha_enabled: bool = False
     altcha_after_failures: Annotated[int, Field(ge=0, le=1000)] = 3
-    altcha_cost: Annotated[int, Field(ge=1, le=1_000_000)] = 5000
+    altcha_cost: Annotated[int, Field(ge=1, le=1_000_000)] = 1000
     altcha_ttl_seconds: Annotated[int, Field(ge=10, le=3600)] = 300
     storage_driver: Literal["local"] = "local"
     storage_dir: Path = Path("var/storage")

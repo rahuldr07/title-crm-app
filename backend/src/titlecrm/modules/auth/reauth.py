@@ -82,7 +82,7 @@ async def answered(
     target, step_up = await target_of(engine, raw, who), who is not None
     async with transaction(engine, company_of(target.tenant_id, target.account_id)) as ctx:
         if isinstance(answer, str):
-            await guards.refuse_standing(ctx, target.account_id)
+            await guards.refuse_disabled(ctx, target.account_id)
         tries = await claim_reauth(ctx, target)
         stored = await stored_password(ctx, target.account_id) if isinstance(answer, str) else None
     if tries is None:

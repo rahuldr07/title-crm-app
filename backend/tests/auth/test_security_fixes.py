@@ -1,3 +1,4 @@
+import asyncio
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid7
 
@@ -120,7 +121,7 @@ async def test_a_breached_right_password_looks_exactly_like_a_wrong_one(
     assert COOKIE not in client.cookies
 
 
-async def test_a_password_checked_long_ago_is_checked_again(
+async def test_a_password_checked_before_is_checked_again_at_every_sign_in(
     client: TestClient,
     company_engine: AsyncEngine,
     relaxed: UUID,
@@ -135,10 +136,34 @@ async def test_a_password_checked_long_ago_is_checked_again(
         db.execute(
             update(Account)
             .where(Account.email == email)
-            .values(password_checked_at=datetime.now(UTC) - timedelta(days=91))
+            .values(password_checked_at=datetime.now(UTC) - timedelta(days=1))
         )
     breach_range(monkeypatch, breached(PASSWORD))
     assert attempt(client, email, PASSWORD).status_code == 401
+
+
+async def test_every_attempt_asks_the_breach_service_exactly_once(
+    client: TestClient,
+    company_engine: AsyncEngine,
+    relaxed: UUID,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    email = email_in(relaxed, "uniform")
+    await account(company_engine, relaxed, email)
+    seen = breach_range(monkeypatch)
+    outcomes = []
+    for address, secret in (
+        (email_in(relaxed, "nobody"), PASSWORD),
+        (email, WRONG),
+        (email, PASSWORD),
+    ):
+        client.cookies.clear()
+        before = len(seen)
+        outcomes.append((attempt(client, address, secret).status_code, len(seen) - before))
+    seen = breach_range(monkeypatch, breached(PASSWORD))
+    client.cookies.clear()
+    outcomes.append((attempt(client, email, PASSWORD).status_code, len(seen)))
+    assert outcomes == [(401, 1), (401, 1), (200, 1), (401, 1)]
 
 
 async def test_the_strict_policy_wants_the_email_code_before_enrolment_on_a_new_browser(
@@ -171,14 +196,14 @@ async def test_a_disabled_password_is_logged_emailed_and_alerted(
     assert "Asha Rao" in found.title
 
 
-async def test_unlock_is_refused_for_a_disabled_or_waiting_password(
+async def test_unlock_waits_for_nothing_but_is_refused_for_a_disabled_password(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
     _, who, _, _ = await enrolled(client, company_engine, tenant, "standing")
     away(owner, client)
     set_guard(owner, tenant, who, 6, datetime.now(UTC) + timedelta(minutes=5))
-    waiting = unlock(client)
-    assert (waiting.status_code, waiting.json()["code"]) == (429, "auth.wait")
+    assert unlock(client).status_code == 200
+    away(owner, client)
     set_guard(owner, tenant, who, 50)
     off = unlock(client)
     assert (off.status_code, off.json()["code"]) == (401, "auth.password_disabled")
@@ -251,3 +276,28 @@ async def test_the_purge_removes_old_hits_and_spent_proofs(
         ).scalar_one()
     assert keys == {"purge:new"}
     assert spent == 0
+
+
+async def test_a_breached_failure_that_reaches_fifty_alerts_and_emails(
+    client: TestClient,
+    company_engine: AsyncEngine,
+    relaxed: UUID,
+    owner: Engine,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    email = email_in(relaxed, "stuffed-fifty")
+    who = await account(company_engine, relaxed, email)
+    set_guard(owner, relaxed, who, 49)
+    breach_range(monkeypatch, breached(PASSWORD))
+    assert attempt(client, email, PASSWORD).status_code == 401
+    assert len(mails(owner, who, EmailKind.LOCKED_OUT)) == 1
+
+
+async def test_concurrent_link_requests_cannot_pass_the_hourly_limit(
+    company_engine: AsyncEngine,
+) -> None:
+    key = f"race:{uuid7()}"
+    answers = await asyncio.gather(
+        *(hits.allow_hit(company_engine, key, 3, timedelta(hours=1)) for _ in range(10))
+    )
+    assert sorted(answers) == [False] * 7 + [True] * 3

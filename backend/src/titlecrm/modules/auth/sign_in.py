@@ -1,4 +1,5 @@
-from collections.abc import AsyncIterator, Awaitable, Callable
+import asyncio
+from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -38,7 +39,6 @@ from titlecrm.modules.auth.rules import (
     RESEND_GAP,
     ChallengeKind,
     ChallengeState,
-    breach_check_due,
     challenge_kind,
     email_code_needed,
     email_code_retry,
@@ -129,7 +129,7 @@ async def after_password(
             methods = await methods_of(ctx, account.account_id)
             required, codes_on = await sign_in_policy(ctx)
             known = await guards.is_known_device(ctx, account.account_id, browser.known)
-            needs_code = email_code_needed(known, bool(methods), codes_on)
+            needs_code = email_code_needed(known, bool(methods), required, codes_on)
             if not methods and not required and not needs_code:
                 device_digest = digest(browser.raw_device)
                 await guards.clear(ctx, account.account_id, device_digest)
@@ -150,12 +150,6 @@ async def after_password(
             return Opened(challenge=raw, methods=methods)
         await guards.give_back(ctx, account.account_id, browser.known, claim)
     raise Unauthorized("auth.sign_in_failed", FAILED)
-
-
-async def breach_notice(engine: AsyncEngine, row: Row[Any]) -> None:
-    async with transaction(engine, company_of(row.tenant_id, row.account_id)) as ctx:
-        await record(ctx, "sign_in.password_breached", row.account_id)
-        await emails.warn(ctx, row.account_id, EmailKind.BREACHED)
 
 
 async def with_password(
@@ -180,20 +174,24 @@ async def with_password(
         if not checked:
             async with transaction(engine, anonymous) as ctx:
                 await ctx.db.execute(PARITY)
-        matched = []
-        for row in [*checked, *[None] * (VERIFIES - len(checked))]:
-            claimed = row is not None and claims[row.account_id].counter is not None
-            stored = row.password_hash if row is not None and claimed else None
-            ok, fresh = await verify_password(body.password, stored)
-            if ok and row is not None:
-                matched.append((row, fresh))
-        if not matched:
+        lookup = asyncio.create_task(passwords.breached(body.password))
+        try:
+            matched = await verified(body.password, checked, claims)
+        except BaseException:
+            lookup.cancel()
+            raise
+        listed = await lookup
+        where = {"client": client}
+        if not matched or listed:
             await limiter.failed(engine, client, [row.account_id for row in checked])
             await gate.failed(engine, Purpose.SIGN_IN, client)
-            where = {"client": client}
             for row in checked:
                 claim = claims[row.account_id]
+                found = any(row.account_id == hit.account_id for hit, _ in matched) and listed
                 async with transaction(engine, company_of(row.tenant_id, row.account_id)) as ctx:
+                    if found:
+                        await record(ctx, "sign_in.password_breached", row.account_id)
+                        await emails.warn(ctx, row.account_id, EmailKind.BREACHED)
                     kind = "sign_in.failed" if claim.counter else "sign_in.throttled"
                     await record(ctx, kind, row.account_id, where)
                     await guards.note_disable(ctx, row.account_id, claim)
@@ -210,16 +208,22 @@ async def with_password(
                 fields={"company": ", ".join(row.company for row, _ in matched)},
             )
         row = matched[0][0]
-        due = breach_check_due(row.password_checked_at, datetime.now(UTC))
-        listed = await passwords.breached(body.password) if due else None
-        if listed:
-            await breach_notice(engine, row)
-            await limiter.failed(engine, client, [row.account_id])
-            await gate.failed(engine, Purpose.SIGN_IN, client)
-            raise Unauthorized("auth.sign_in_failed", FAILED)
         return await after_password(
             engine, matched[0], listed is False, browser, claims[row.account_id]
         )
+
+
+async def verified(
+    password: str, checked: Sequence[Row[Any]], claims: dict[UUID, guards.Claim]
+) -> list[tuple[Row[Any], str | None]]:
+    matched = []
+    for row in [*checked, *[None] * (VERIFIES - len(checked))]:
+        claimed = row is not None and claims[row.account_id].counter is not None
+        stored = row.password_hash if row is not None and claimed else None
+        ok, fresh = await verify_password(password, stored)
+        if ok and row is not None:
+            matched.append((row, fresh))
+    return matched
 
 
 @dataclass(frozen=True, slots=True)

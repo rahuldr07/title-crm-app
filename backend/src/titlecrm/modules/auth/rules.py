@@ -36,7 +36,6 @@ EMAIL_CODE_LIFETIME = timedelta(minutes=10)
 HISTORY_DAYS = 90
 MOST_PASSKEYS = 10
 RESET_WINDOW = timedelta(hours=24)
-BREACH_RECHECK = timedelta(days=90)
 
 
 class LinkPurpose(StrEnum):
@@ -116,16 +115,14 @@ class RevokedBecause(StrEnum):
     TOO_MANY_TRIES = "too_many_tries"
 
 
-def email_code_needed(known_device: bool, has_factor: bool, codes_on: bool) -> bool:
-    return codes_on and not known_device and not has_factor
+def email_code_needed(
+    known_device: bool, has_factor: bool, factor_required: bool, codes_on: bool
+) -> bool:
+    return (codes_on or factor_required) and not known_device and not has_factor
 
 
 def enrolment_follows_code(has_factor: bool, factor_required: bool) -> bool:
     return factor_required and not has_factor
-
-
-def breach_check_due(checked_at: datetime | None, now: datetime) -> bool:
-    return checked_at is None or now - checked_at >= BREACH_RECHECK
 
 
 def email_code_valid(sent_at: datetime | None, now: datetime) -> bool:

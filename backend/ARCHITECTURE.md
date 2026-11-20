@@ -1311,10 +1311,14 @@ section is the specification; this file adds only where it sits:
   a miss counts like any second-factor miss (5 end the challenge, and each also adds one to the
   account's `sign_in_guards` count, so the account wait applies across challenges). An account
   opens at most 10 email-code challenges an hour (429 `auth.too_many_codes` with `Retry-After`,
-  checked after the password matched). **Strict policy:** an unknown browser on an account with no factor gets the email code first;
+  checked after the password matched). **Strict policy:** an unknown browser on an account with no factor gets the email code first, whatever
+  the company's `email_code_new_devices` says;
   answering it turns the same challenge into `enrol` (`next: enrol_second_factor` in the
   `SignedInOut` answer), so `/enrol/*` answers 409 `auth.wrong_step` until the code is used.
-  **Challenge kind:** every `login_challenges` row carries
+  **Unlock and step-up** run inside the network limit; a password unlock is refused only when the password is
+  disabled (401 `auth.password_disabled`), never during an account wait, so someone who only knows an email
+  cannot take a person's open session away; the session's own five-wrong-tries revoke and the network limit
+  bound guessing. **Challenge kind:** every `login_challenges` row carries
   the stage it was opened for, `email_code` (a new browser, only the email code finishes it),
   `second_factor` (the account has a factor or the policy requires one: authenticator, passkey or
   recovery code) or `enrol` (no factor yet: `/enrol/*`). Each challenge endpoint and `finish()`
@@ -1564,9 +1568,10 @@ section is the specification; this file adds only where it sits:
   Have I Been Pwned's padded range API (`infrastructure/pwned.py`, the one outside call a request
   makes, from `auth.passwords` only, with no transaction open and a 3-second timeout). A breached
   password is refused (422 `auth.breached_password`); if the service fails, the password is
-  accepted and `accounts.password_checked_at` stays NULL. Password sign-in re-checks such a password only after
-  it matched, (every 90 days, `BREACH_RECHECK`) and answers a breached one exactly as a wrong password (401
-  `auth.sign_in_failed`, counted as a failure), records `sign_in.password_breached` and emails the
+  accepted and `accounts.password_checked_at` stays NULL. Every password sign-in attempt starts the same
+  lookup, in parallel with the three Argon2 verifications, whether the email exists, the password is right or
+  not, and decides only afterwards: a right password that is listed answers exactly as a wrong one (401
+  `auth.sign_in_failed`, counted as a failure and toward the 50 that disable the password), records `sign_in.password_breached` and emails the
   account to change it (`password_breached`, limited by `may_send`), until a reset. It then
   re-reads the account `FOR UPDATE` with the hash it verified: if a reset or change won the race,
   the answer is 401 and the attempt is given back;
@@ -1677,11 +1682,13 @@ section is the specification; this file adds only where it sits:
   answers `{required, challenge}` and sign-in, forgot password and recovery take an optional
   `proof` and answer 422 `auth.proof_required` for sign-in when the client has used up
   `TITLECRM_ALTCHA_AFTER_FAILURES` (3, per hour; 0 means always) failed sign-ins without one, and
-  for forgot password and recovery on every request. The cost is `TITLECRM_ALTCHA_COST` (5000 iterations, a counter chosen between cost
+  for forgot password and recovery on every request. The cost is `TITLECRM_ALTCHA_COST` (1000 iterations, a counter chosen between cost
   and twice the cost). The failure windows and spent nonces live in two anonymous-scope tables, `rate_hits(key,
   created_at)` and `spent_proofs(nonce, expires_at)` (migration 0075, policy `anonymous_only`, no
   tenant), shared by every instance and purged every ten minutes by `auth.purge_limits`. The
-  per-client sign-in failure limit (100 an hour, with in-flight attempts reserved so a burst cannot
+  per-client sign-in failure limit (300 an hour, a hard block that means an attack: an office behind one
+  address meets a proof of work after 3 failures an hour, which the browser solves in under a second, and is
+  never blocked below that; with in-flight attempts reserved so a burst cannot
   slip past it), the per-client-per-account limit (10 an hour, past which the attempt is answered
   as throttled and adds nothing to the account's own counter, so one network cannot drive a person's
   password to the 50-failure disable), the 10 an hour link requests and the proof-of-work failure

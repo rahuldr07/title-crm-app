@@ -47,6 +47,7 @@ async def record_hits(engine: AsyncEngine, *keys: str) -> None:
 
 async def allow_hit(engine: AsyncEngine, key: str, limit: int, window: timedelta) -> bool:
     async with transaction(engine, shared()) as ctx:
+        await ctx.db.execute(select(func.pg_advisory_xact_lock(func.hashtextextended(key, 0))))
         (made,) = await add(ctx, key)
         found, _ = await counted(ctx, key, window)
         if found > limit:
