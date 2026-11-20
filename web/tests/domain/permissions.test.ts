@@ -70,9 +70,9 @@ describe('the menu is shaped by the job', () => {
     expect(menu(STAFF_QC)).toEqual([['', ['My work', 'Orders', 'Team', 'Counties', 'My time', 'My pay']]])
   })
 
-  it('gives a lead who works a stage Overview, Team, Approvals and Reports, with their own time and pay apart', () => {
+  it('gives a lead who works a stage Overview, Team, Approvals, Counties, Team time and Reports, with their own time and pay apart', () => {
     expect(menu(LEAD)).toEqual([
-      ['', ['Overview', 'My work', 'Orders', 'Team', 'Approvals', 'Reports']],
+      ['', ['Overview', 'My work', 'Orders', 'Team', 'Approvals', 'Counties', 'Team time', 'Reports']],
       ['Me', ['My time', 'My pay']],
     ])
   })
