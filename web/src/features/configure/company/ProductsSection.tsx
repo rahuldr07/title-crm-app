@@ -12,6 +12,10 @@ import { useBookWrites } from '@/domain/clients/useBookServer'
 import { ProductForm } from '@/features/configure/company/forms/ProductForm'
 import type { WireProduct } from '@/domain/clients/clients.api'
 import { blockedBy } from '@/shared/lib/buttonProps'
+import { Note } from '@/shared/ui/Layout'
+import { PRODUCTS } from '@/data/catalog'
+import { money } from '@/shared/lib/format'
+import { useSession } from '@/domain/auth/SessionProvider'
 
 function Products() {
   const { products } = useBook()
@@ -90,14 +94,39 @@ function Products() {
   )
 }
 
+function SeedProducts() {
+  const { can } = useSession()
+  const priced = can('pricing')
+  return (
+    <>
+      <Note margin={0}>Fixed on demo data. They can be changed once the company is on the server.</Note>
+      <SettingsSection title={`${PRODUCTS.length} products`}>
+        <Card>
+          <DataTable
+            frame={false}
+            noun="products"
+            min={priced ? 520 : 420}
+            cols={[
+              { l: 'Product' },
+              { l: 'Code', w: 100, f: 0 },
+              ...(priced ? [{ l: 'Standard price', w: 140, f: 0, num: true } as const] : []),
+              { l: 'Turnaround', w: 120, f: 0, num: true },
+            ]}
+            rows={PRODUCTS.map((p) => ({
+              id: p.id,
+              c: [{ v: p.n }, { v: p.id, mono: true }, ...(priced ? [{ v: money(p.fee), mono: true, sort: p.fee }] : []), { v: `${p.h} h`, sort: p.h }],
+            }))}
+            emptyText="No products on the demo data."
+          />
+        </Card>
+      </SettingsSection>
+    </>
+  )
+}
+
 function ProductsGate() {
   const { server, caps } = useBook()
-  if (!server)
-    return (
-      <Banner tone="info" title="Products are fixed on demo data">
-        They can be changed once the company is on the server.
-      </Banner>
-    )
+  if (!server) return <SeedProducts />
   if (!caps.viewClients)
     return (
       <Banner tone="warning" title="The products could not be read from the server">

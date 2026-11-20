@@ -12,6 +12,9 @@ import { Fault } from '@/shared/ui/Fault'
 import { useUi } from '@/shared/ui/UiProvider'
 import { dayLabel, holidayYearRefusal, holidayYears, holidaysFrom } from '@/domain/sla/sla.map'
 import { now } from '@/shared/lib/clock'
+import { dayGap, fmtDate, parseUsDate } from '@/shared/lib/format'
+import { HOLIDAYS } from '@/data/people'
+import { List, ListItem } from '@/shared/ui/List'
 import { slaRefusal, useSlaBook } from '@/domain/sla/slaBook'
 import { useSlaWrites } from '@/domain/sla/useSlaServer'
 
@@ -95,14 +98,43 @@ function HolidayList({ calendar, title, note, label }: (typeof LISTS)[number]) {
   )
 }
 
+const WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const fmtDay = (d: Date): string => `${WEEK[d.getDay()] ?? ''} ${fmtDate(d)}`
+
+function SeedHolidays() {
+  const today = now()
+  const days = HOLIDAYS.map((h) => ({ ...h, on: parseUsDate(h.d) }))
+  const next = days.find((h) => dayGap(today, h.on) >= 0)
+  const away = next ? dayGap(today, next.on) : 0
+  return (
+    <>
+      <Note margin={0}>Fixed on demo data. They can be changed once the company is on the server.</Note>
+      {next ? (
+        <Card padded>
+          <p className="m-0">
+            Next: <b>{next.n}</b>, {fmtDay(next.on)} · {away === 0 ? 'today' : away === 1 ? 'tomorrow' : `in ${away} days`}
+          </p>
+        </Card>
+      ) : null}
+      <SettingsSection title="India staff holidays" sub={LISTS[1]?.note}>
+        <Card>
+          <List bare>
+            {days.map((h) => (
+              <ListItem key={h.d} title={h.n} detail={h.opt ? 'Optional' : undefined} right={<span className="tabular-nums">{fmtDay(h.on)}</span>} />
+            ))}
+          </List>
+        </Card>
+      </SettingsSection>
+      <SettingsSection title="US client holidays" sub={LISTS[0]?.note}>
+        <Note margin={0}>None on the demo data, so deadlines run on every weekday.</Note>
+      </SettingsSection>
+    </>
+  )
+}
+
 function Holidays() {
   const sla = useSlaBook()
-  if (!sla.server)
-    return (
-      <Banner tone="info" title="Holidays are fixed on demo data">
-        They can be changed once the company is on the server.
-      </Banner>
-    )
+  if (!sla.server) return <SeedHolidays />
   if (!sla.caps.viewHolidays || sla.unread.includes('holidays'))
     return (
       <Banner tone="warning" title="The holidays could not be read from the server">
