@@ -9,7 +9,7 @@ import { ASSIGN_STAGES } from '@/data/org'
 import { STAGE_STATUS, budgetOK, hh, shareTotal, stageWindows } from '@/domain/assignment/sla'
 import { useStatuses, statusColour } from '@/domain/company/statuses'
 import { Due } from '@/shared/ui/Chip'
-import { r2 } from '@/shared/lib/format'
+import { fmtDT, r2 } from '@/shared/lib/format'
 import { addOverride, removeOverride, useBudget } from '@/domain/assignment/turnaround'
 import { DataTable } from '@/shared/ui/DataTable'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -26,6 +26,9 @@ import { useSlaWrites } from '@/domain/sla/useSlaServer'
 import { pctToShares } from '@/domain/sla/sla.map'
 import type { TurnaroundDraft } from './useTurnaroundDraft'
 import { riskyOrders } from '@/features/configure/company/slaRules'
+import { useBudgetRisks } from '@/domain/sla/useBudgetRisks'
+import { stageLabel } from '@/domain/orders/stageLabel'
+import { etWall } from '@/domain/orders/orders.map'
 
 export function StageBudgets({ draft }: { draft: TurnaroundDraft }) {
   const { me } = useSession()
@@ -54,6 +57,7 @@ export function StageBudgets({ draft }: { draft: TurnaroundDraft }) {
   const spare = products.map((p) => p.id).filter((id) => !budget.over.some((o) => o.pr === id))
 
   const risky = sla.server ? [] : riskyOrders()
+  const served = useBudgetRisks(sla.server)
 
   const giveOwn = async (next: string) => {
     const productId = book.products.find((p) => p.code === next)?.id
@@ -292,7 +296,48 @@ export function StageBudgets({ draft }: { draft: TurnaroundDraft }) {
         </Card>
       </div>
 
-      {sla.server ? null : (
+      {sla.server ? (
+        <>
+          <div className="mt-(--stack)">
+            <Label as="h4">What this catches right now</Label>
+          </div>
+          <DataTable
+            noun="orders"
+            min={820}
+            loading={served.loading}
+            cols={[
+              { l: 'Order', w: 150, f: 0 },
+              { l: 'Client', w: 130, f: 0 },
+              { l: 'Stage', w: 150, f: 0 },
+              { l: 'Why it is flagged' },
+              { l: 'Client deadline', w: 160, f: 0 },
+            ]}
+            rows={served.rows.map((r) => ({
+              id: r.number,
+              onClick: () => navigate({ to: '/orders/$orderId', params: { orderId: r.number } }),
+              c: [
+                { v: r.number, id: true },
+                { v: r.client_name, s: r.product_code },
+                { v: stageName(stageLabel(r.stage)) },
+                {
+                  raw: (
+                    <div className={`${r.doomed ? 'text-danger-text' : 'text-warning-text'} text-13`}>
+                      {r.doomed
+                        ? r.remaining_hours > 0
+                          ? `The stages still to run need ${hh(r.needs_hours)} and only ${hh(r.remaining_hours)} remains, so it is short by ${hh(r.short_hours)}`
+                          : `${hh(-r.remaining_hours)} past due, and the stages still to run need ${hh(r.needs_hours)}`
+                        : `Past its ${stageName(stageLabel(r.stage))} checkpoint`}
+                    </div>
+                  ),
+                },
+                { v: fmtDT(etWall(r.due_at)), sort: Date.parse(r.due_at) },
+              ],
+            }))}
+            emptyText={served.failed ? 'The list could not be read from the server.' : 'No open order has missed a department checkpoint.'}
+          />
+          {served.total > served.rows.length ? <p className="m-0 mt-2 text-13">Showing the {served.rows.length} due first of {served.total}.</p> : null}
+        </>
+      ) : (
         <>
       <div className="mt-(--stack)">
         <Label as="h4">What this catches right now</Label>

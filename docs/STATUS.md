@@ -45,8 +45,7 @@ is live.
   it: every screen that totals orders (counties, workflow tab, dashboard, My work, client page, palette,
   commitment report, people load) now asks the server, and the seed runs the same query. Delivered opens on
   the most recently delivered order. Billing's month view and Who owes what use `/invoices/list` and
-  `/invoices/ageing`. Open: Stage budgets' "What this catches right now" is hidden on the server until a
-  backend endpoint lists orders behind their stage budget; company export leaves orders out on the server.
+  `/invoices/ageing`. Stage budgets' risk list reads `/orders/budget-risks`; company export leaves orders out on the server.
   The seed All invoices screen is unchanged (small seed set). Initial JS is within 260 KB. `web/scripts/lists.mjs` proves, with a
   mocked API, that `/orders` asks for one page and that Delivered reaches an order past the first 1,000.
 
