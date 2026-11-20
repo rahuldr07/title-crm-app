@@ -121,10 +121,10 @@ export function PersonAccessTab({
           <Note top={12}>
             {onRoles ? (
               <>
-                From the role: change it under <LinkButton className="pointer-coarse:min-h-11 max-sm:min-h-11" onClick={onRoles}>Company → Roles</LinkButton>.
+                From the role: change it under <LinkButton className="pointer-coarse:min-h-11 max-sm:min-h-11" onClick={onRoles}>Settings › Roles and access</LinkButton>.
               </>
             ) : (
-              'From the role: a company admin changes it under Company → Roles.'
+              'From the role: a company admin changes it under Settings › Roles and access.'
             )}
           </Note>
         </Card>

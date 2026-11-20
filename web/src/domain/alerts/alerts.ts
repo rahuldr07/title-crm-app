@@ -50,7 +50,7 @@ function roleNotices(p: Reader): Alert[] {
     if (left >= 0 && left <= 3 && yours)
       return [{ k: 'role-ending', sev: 'warn', t: `Your ${role} role ends on ${on}`, d: 'Ask whoever gave it to you if you still need it.', go: 'mywork' }]
     if (left < 0 && left >= -7)
-      return [{ k: 'role-ended', sev: 'warn', t: `${whose} ${role} role ended on ${on}`, d: yours ? 'What it let you do has stopped.' : 'Give it again from Company › Roles if the cover is still needed.', go: yours ? 'mywork' : 'company', at: parseIso(s.until) }]
+      return [{ k: 'role-ended', sev: 'warn', t: `${whose} ${role} role ended on ${on}`, d: yours ? 'What it let you do has stopped.' : 'Give it again from Settings › Roles and access if the cover is still needed.', go: yours ? 'mywork' : 'company', at: parseIso(s.until) }]
     return []
   })
 }

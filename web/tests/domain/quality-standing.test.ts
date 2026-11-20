@@ -22,9 +22,9 @@ describe('the standing a person is given on Quality and on their profile', () =>
   })
 
   it('needs a gap of a tenth of a point that adds up to a whole point across their ratings', () => {
-    expect(label(4.7, 20, 0, 0.9)).toBe('Quick, but marks come off')
+    expect(label(4.7, 20, 0, 0.9)).toBe('Fast, quality below the team')
     expect(label(4.78, 3, 0, 0.9)).toBe('Fast and clean')
-    expect(label(4.5, 3, 0, 0.9)).toBe('Quick, but marks come off')
+    expect(label(4.5, 3, 0, 0.9)).toBe('Fast, quality below the team')
   })
 
   it('is behind on both only when both hold', () => {
