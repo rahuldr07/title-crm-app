@@ -289,7 +289,7 @@ are 44 px in both densities, and `--touch-target` is `var(--ctl-h)` (resolved on
 on touch and a phone width. The classic block restates the old values (and the old compact ones) so the report
 does not move.
 
-**The inverse surface.** The toaster, the bulk bar, the draft bar and the tooltip
+**The inverse surface.** The toaster, the draft bar and the tooltip
 are the theme turned inside out: a `--foreground` fill with `--card` text, a pair
 that holds AA in every theme, with their focus rings and quiet hovers in `--card`
 (the hover a `color-mix` of `--card` into transparent). There is no fixed dark
@@ -378,7 +378,7 @@ are `.tf-set` (named `tf-set`), `.tf-punch`, `.tf-hbars`, each `ColumnChart` gro
 `.tf-req`, `.tf-nowcard` and a `fill` table's scroll box, which lay themselves out
 by their own width with `@container` rules. Containment makes each the containing
 block for anything fixed inside it, so a fixed element there must render through a
-portal (the popups, the bulk bar and the toaster do), and gives it no width of its
+portal (the popups and the toaster do), and gives it no width of its
 own, so one of them in a shrink-to-fit parent (a flex row without `flex: 1`, an
 `auto` grid track) collapses: put them in a stack or a grid cell.
 
@@ -1174,10 +1174,20 @@ A module imports only from its own layer or the ones below it.
 - A table is a `DataTable` (`src/shared/ui/DataTable.tsx`, on TanStack Table);
   FlexTable is gone, and a hand-made `.trow`/`.cell` is a lint error (two lint
   messages in `eslint.config.js` still name FlexTable: read DataTable). It pages
-  at 25 rows by default, and each person can choose 25, 50 or 100 under the
-  table (`tablePrefs.ts` keeps it); the line under it gives the count, the
-  selection and numbered pages (it is left out when every row fits on a 25-row
-  page), so a table neither caps its rows nor offers "Show all". A `fill` table's
+  at 25 rows by default, and each person can choose 25, 50 or 100 in the View menu
+  (`tablePrefs.ts` keeps it), so a table neither caps its rows nor offers "Show all".
+  **The footer** (`TableFoot`, one slim bar in a `tf-table-stack` with the table, so it sticks
+  only to its own table) has one mode at a time, chosen by `footMode()` in `tableGrid.ts`:
+  selected (the bulk bar, "N selected · Copy · Clear", in its place), loading (a skeleton bar),
+  none (no rows match, or an unfiltered list of 25 rows or fewer), filtered ("12 of 76 open
+  orders · Clear filters", always kept, even for a short list) and count ("1–25 of 364
+  delivered orders" with "‹ Page [n] of N ›", the page box taking a typed number on Enter; on a
+  phone "‹ n / N ›"). `countNoun` words the count ("open orders") while `noun` keeps the
+  accessible names. A screen that filters outside the table (Orders' bar, All invoices,
+  Reports work) passes `total` (the unfiltered count) and `onClear` (only while a filter is
+  on), and prints no count of its own. On a phone's cards the footer is "Show 25 more · n of N".
+  One polite live region in the footer announces the page, the selection, Show more and the
+  row the arrow keys moved to. A `fill` table's
   header is sticky in its own scroll box; any other table takes its natural
   height, so a table with more of the page after it never scrolls inside the page. A column sorts when its cells carry text or a number (`sort: false` on
   the column turns it off; `Cell.sort` gives a date or a rank its value).
@@ -1185,8 +1195,8 @@ A module imports only from its own layer or the ones below it.
   the person's, an appearance setting (`data-density` on `<html>`, under Keyboard,
   theme and phones) that sets the cells' `--cell-py` (invariant 2), so no screen
   picks it and the View menu does not offer it. The View menu (an icon button,
-  "View: columns") offers only column visibility, kept per table in `tablePrefs.ts`
-  (localStorage), and appears only on a table with a column that can hide.
+  "View options") offers Rows per page (over 25 rows) and column visibility, the latter
+  kept per table in `tablePrefs.ts` (localStorage), and appears only on a table with either.
   `emptyText` is required and says why the table is empty and what to do next;
   with a pill or search active, the empty row also offers "Clear filters". A table whose
   default pill is not All passes it as `homePill`, so that pill shows no "Clear all". A pill's
@@ -1203,7 +1213,7 @@ A module imports only from its own layer or the ones below it.
   inside a card that already frames it, `loading` (skeleton rows), and `fill` on a
   screen whose last piece is the table: the page stops scrolling, the rows scroll in a
   box that takes the rest of the viewport (never under `--table-min-height`; below that
-  the page scrolls again), and the footer and the bulk bar stay in view. `DataTable` turns
+  the page scrolls again), and the footer stays in view. `DataTable` turns
   `fill` off by itself below 640 px and whenever anything visible follows the table on the
   page (`contentAfter()` in `tableGrid.ts`), so the page scrolls instead of a box inside it. On a phone a `fill` table's bar is compact:
   search and a **Filters** button on one row, the pills as a sideways chip strip, and `more`
@@ -1225,9 +1235,11 @@ A module imports only from its own layer or the ones below it.
   or ←/→ on a column edge, double-click to fit; widths per person and table in
   `tablePrefs.ts`), `menu` (the header's ⋯: sort, fit, hide, reset widths),
   `keys` (↑/↓, Home/End, Shift to extend, Space to tick, Enter to open, Esc to
-  clear, acting only when the table's scroll box itself has focus) and `sizes`
+  clear, acting only when the table's scroll box itself has focus; `[` and `]` turn the page,
+  `x` ticks the focused row and Esc clears, from anywhere inside the table's own box and
+  never from a menu or dialog opened from it, and all three follow the single-key switch) and `sizes`
   are on by default; `select` (a tick column, Shift-click ranges, a header box
-  that takes every matching row, and the bulk bar) is off unless a screen asks,
+  that takes every matching row, and the footer's bulk bar) is off unless a screen asks,
   as Orders and My work do. The bar's only actions are Copy (the shown columns
   as tab-separated text for Excel) and Clear; per-screen actions wait on the
   owner. The decisions sit in `tableGrid.ts` and are tested there. The
@@ -1573,7 +1585,7 @@ seen, and only alerts whose screen the person may open.
 Orders, Approvals and Team for whoever holds `all`; My work, Orders, My time and My pay for everyone
 else; section 7, "Addresses and the menu") and More, which opens the drawer with only what the bar
 lacks, while the top bar's burger opens it with the whole menu. The bar is `--bar-h` tall plus the
-safe area, and the page, the action and bulk bars and the toasts sit above it. Buttons, fields, triggers, chips, menu items and list
+safe area, and the page, the action bar and the toasts sit above it. Buttons, fields, triggers, chips, menu items and list
 options are 44 px targets everywhere, and on a touch pointer or below 640 px so are
 tabs, a `Seg` option, a small button, an icon button, a link in a table cell or card,
 the back link and the toast's close (invariant 2, "Buttons and targets"); nothing

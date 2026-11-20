@@ -58,6 +58,7 @@ export function OrdersFilterBar({
   onQuery,
   setView,
   onClear,
+  counted,
   menu,
   saved,
   active,
@@ -76,6 +77,7 @@ export function OrdersFilterBar({
   onQuery: (q: string) => void
   setView: (patch: OrdersView) => void
   onClear: () => void
+  counted: boolean
   menu?: ReactNode
   saved: readonly string[]
   active: string | undefined
@@ -152,7 +154,7 @@ export function OrdersFilterBar({
       sort={<Combobox label="Sort" options={SORTS} value={view.sort ?? 'due'} onChange={(v) => setView({ sort: v === 'due' ? '' : v })} />}
       tags={tags}
       summary={
-        any ? (
+        any && counted ? (
           <>
             <span className="font-semibold tabular-nums">{shown}</span> of <span className="font-semibold tabular-nums">{total}</span> orders
             {truncated ? ' · counted on the newest orders loaded' : ''}
@@ -161,7 +163,7 @@ export function OrdersFilterBar({
           'Counted on the newest orders loaded'
         ) : undefined
       }
-      onClear={any ? onClear : undefined}
+      onClear={any && counted ? onClear : undefined}
       {...(any && !active ? { onSave: askName } : {})}
       view={
         <span className="inline-flex items-center gap-3">

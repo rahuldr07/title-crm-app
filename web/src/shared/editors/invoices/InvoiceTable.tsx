@@ -19,7 +19,7 @@ const InvoiceAction = ({ invoice: i, onSend, onPay }: { invoice: Invoice; onSend
     </Btn>
   ) : null
 
-type TableBits = Pick<DataTableProps, 'pills' | 'search' | 'total' | 'emptyText' | 'emptyAction'>
+type TableBits = Pick<DataTableProps, 'pills' | 'search' | 'total' | 'onClear' | 'emptyText' | 'emptyAction'>
 
 export function InvoiceTable({
   rows,

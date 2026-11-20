@@ -8,6 +8,7 @@ import { SkeletonText } from './Skeleton'
 interface Foot {
   mode: FootMode
   noun: string
+  label: string
   matched: number
   den: number
   index: number
@@ -26,22 +27,32 @@ interface Foot {
 }
 
 export function TableFoot(p: Foot) {
-  const [said, setSaid] = useState('')
   const [draft, setDraft] = useState<string>()
-  const Noun = p.noun.charAt(0).toUpperCase() + p.noun.slice(1)
-  const at = (i: number) => `${i * p.size + 1}–${Math.min(p.matched, (i + 1) * p.size)}`
+  const at = (i: number) => {
+    const a = i * p.size + 1
+    const z = Math.min(p.matched, (i + 1) * p.size)
+    return a === z ? `${a}` : `${a}–${z}`
+  }
   const go = (target: number) => {
     setDraft(undefined)
     if (target < 0 || target >= p.count || target === p.index) return
     p.onPage(target)
-    setSaid(`${Noun} ${at(target)} of ${p.matched} · page ${target + 1} of ${p.count}`)
   }
-  const live = <span aria-live="polite" className="sr-only">{p.spoken || said}</span>
+  const live = <span aria-live="polite" className="sr-only">{p.spoken}</span>
   if (p.mode === 'none') return live
-  if (p.mode === 'loading') return <div className="tf-foot" aria-hidden="true"><SkeletonText className="w-28" /></div>
+  if (p.mode === 'loading')
+    return (
+      <>
+        <div className="tf-foot" aria-hidden="true">
+          <SkeletonText className="w-28" />
+        </div>
+        {live}
+      </>
+    )
   if (p.mode === 'selected')
     return (
-      <div className="tf-foot tf-foot--bulk" role="region" aria-label={`Selected ${p.noun}`}>
+      <>
+      <div className="tf-foot tf-foot--bulk" role="region" aria-label={`Selected ${p.label}`}>
         <span className="tf-foot__count">
           <span>
             <b>{p.selected}</b> selected
@@ -54,6 +65,8 @@ export function TableFoot(p: Foot) {
           Clear
         </Btn>
       </div>
+      {live}
+      </>
     )
   const paged = p.count > 1 && !p.cards
   const text =
@@ -74,13 +87,14 @@ export function TableFoot(p: Foot) {
     </button>
   )
   const left = Math.min(p.size, p.matched - p.shown)
+  const Wrap = paged ? 'nav' : 'div'
   return (
-    <nav aria-label={`Pages of ${p.noun}`} className={p.cards ? 'tf-foot tf-foot--cards' : 'tf-foot'}>
+    <>
+    <Wrap {...(paged ? { 'aria-label': `Pages of ${p.label}` } : {})} className={p.cards ? 'tf-foot tf-foot--cards' : 'tf-foot'}>
       <p className="tf-foot__count">
         <span>{text}</span>
         {p.mode === 'filtered' ? <LinkButton onClick={p.onClear}>{p.clearLabel}</LinkButton> : null}
       </p>
-      {live}
       {paged ? (
         <div className="tf-foot__pager">
           {step(p.index - 1, 'Previous page', 'prev')}
@@ -113,6 +127,8 @@ export function TableFoot(p: Foot) {
           Show {left} more · {p.shown} of {p.matched}
         </Btn>
       ) : null}
-    </nav>
+    </Wrap>
+    {live}
+    </>
   )
 }

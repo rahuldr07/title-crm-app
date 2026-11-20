@@ -6,9 +6,9 @@ import { Pill } from '@/shared/ui/Button'
 import { whoName } from '@/domain/people/roster'
 import type { Arrival } from '@/domain/assignment/day'
 import { DataTable } from '@/shared/ui/DataTable'
+import type { DataTableProps } from '@/shared/ui/tableModel'
 import { fmtHour } from '@/shared/lib/format'
 import { Inline } from '@/shared/ui/Layout'
-import { filterSummary } from '@/shared/lib/filterSummary'
 import { FilterBar } from '@/shared/ui/FilterBar'
 import { BarList, Legend } from '@/shared/ui/BarCharts'
 import { Card, CardBody, CardHead } from '@/shared/ui/Card'
@@ -33,18 +33,21 @@ export function WorkTable({
   min,
   emptyText,
   onOpen,
+  narrowed,
 }: {
   items: WorkItem[]
   mode: keyof typeof HEAD
   min: number
   emptyText: string
   onOpen: (orderId: string) => void
+  narrowed: Pick<DataTableProps, 'total' | 'onClear'>
 }) {
   const navigate = useGo()
   const stageName = useStageName()
   return (
     <DataTable
       noun="stage tasks"
+      {...narrowed}
       min={min}
       cols={[
         { l: 'Order', w: 150, f: 0 },
@@ -95,16 +98,12 @@ export function WorkFilter({
   counts,
   query,
   onQuery,
-  shown,
-  total,
 }: {
   filter: string
   onFilter: (f: string) => void
   counts: { all: number; done: number; pend: number }
   query: string
   onQuery: (q: string) => void
-  shown: number
-  total: number
 }) {
   const pills: [string, string, number][] = [
     ['all', 'All', counts.all],
@@ -116,10 +115,6 @@ export function WorkFilter({
       <FilterBar
         label="Filter tasks"
         search={{ label: 'Search order number', value: query, onChange: onQuery }}
-        summary={filter === 'all' && !query.trim() ? undefined : filterSummary(shown, total, 'stage tasks', [
-          ...(filter === 'all' ? [] : [pills.find(([k]) => k === filter)?.[1].toLowerCase() ?? filter]),
-          ...(query.trim() ? [`matching “${query.trim()}”`] : []),
-        ])}
         facets={<>
         {pills.map(([k, label, n]) => (
           <Pill key={k} on={filter === k} urgent={k === 'pend' && !!counts.pend} count={n} onClick={() => onFilter(k)}>
@@ -146,7 +141,17 @@ export function useWorkFilter() {
     filter !== 'all' || query.trim()
       ? `${base} Pick All or clear the search to see every stage task.`
       : `${base} Stage tasks appear here as soon as the engine assigns them.`
-  return { filter, setFilter, query, setQuery, match, empty }
+  const narrowed = (total: number): Pick<DataTableProps, 'total' | 'onClear'> => ({
+    total,
+    onClear:
+      filter !== 'all' || query.trim()
+        ? () => {
+            setFilter('all')
+            setQuery('')
+          }
+        : undefined,
+  })
+  return { filter, setFilter, query, setQuery, match, empty, narrowed }
 }
 
 export function DeptChart() {

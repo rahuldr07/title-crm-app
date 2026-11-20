@@ -281,7 +281,7 @@ const admin = async () => {
   const lateTag = main.getByRole('button', { name: 'Remove Due: Late' })
   await expect('a chosen option shows as a removable tag', async () => await lateTag.isVisible())
   await expect('the button counts the filters on', async () => /^Filters · 1$/.test((await filters.innerText()).trim()))
-  await expect('the bar says how many it shows', says(page, /\d+ of \d+ orders/))
+  await expect('the footer says how many it shows', says(page, /\d+ of \d+ open orders/))
   await lateTag.click()
   await expect('removing the tag drops the filter', async () => (await lateTag.count()) === 0)
   await expect('and the count line goes with it', async () => (await main.getByRole('button', { name: 'Clear filters' }).count()) === 0)
@@ -290,8 +290,8 @@ const admin = async () => {
   await page.getByRole('option').first().click()
   await page.keyboard.press('Escape')
   await page.keyboard.press('Escape')
-  await main.getByRole('button', { name: 'Clear all' }).click()
-  await expect('Clear all drops every tag', async () => (await main.getByRole('button', { name: /^Remove Client:/ }).count()) === 0)
+  await main.getByRole('button', { name: 'Clear filters' }).click()
+  await expect('Clear filters drops every tag', async () => (await main.getByRole('button', { name: /^Remove Client:/ }).count()) === 0)
 
   console.log('\nthe Needs you line applies a view and clears it')
   const late = main.getByRole('button', { name: /^\d+ late$/ })
@@ -307,7 +307,7 @@ const admin = async () => {
   await page.keyboard.press('Escape')
   await expect('ticking a stage names it as a tag', async () => (await main.getByRole('button', { name: /^Remove Stage:/ }).count()) === 1)
   await page.keyboard.press('Escape')
-  await main.getByRole('button', { name: 'Clear all' }).click()
+  await main.getByRole('button', { name: 'Clear filters' }).click()
 
   console.log('\nregister rows reach their detail screen')
   await open(page, '/people')

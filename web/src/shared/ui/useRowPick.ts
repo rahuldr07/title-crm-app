@@ -11,6 +11,7 @@ export function useRowPick({
   noun,
   head,
   pickCells,
+  say,
 }: {
   on: TableFeatures
   inOrder: DataRow[]
@@ -19,11 +20,11 @@ export function useRowPick({
   noun: string
   head: string[]
   pickCells: (r: DataRow) => string[]
+  say: (text: string) => void
 }) {
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set())
   const [anchor, setAnchor] = useState<string>()
   const [cursor, setCursor] = useState<number>()
-  const [spoken, setSpoken] = useState('')
   const live = on.select ? keepSelected(picked, inOrder.map((r) => r.id)) : new Set<string>()
   const pageIds = pageRows.map((r) => r.id)
   const at = cursor === undefined ? undefined : Math.min(cursor, pageRows.length - 1)
@@ -52,7 +53,7 @@ export function useRowPick({
     const r = pageRows[n]
     if (!r) return
     setCursor(n)
-    setSpoken(`Row ${n + 1} of ${pageRows.length}: ${r.label ?? cellText(r.c[0])}`)
+    say(`Row ${n + 1} of ${pageRows.length}: ${r.label ?? cellText(r.c[0])}`)
     if (extend && on.select) {
       pick(rangeIds(pageIds, anchor ?? r.id, r.id), true)
       setAnchor((a) => a ?? r.id)
@@ -72,5 +73,5 @@ export function useRowPick({
     else return
     e.preventDefault()
   }
-  return { live, all, at, tick, setPicked, copy, keys, spoken, inOrder }
+  return { live, all, at, tick, setPicked, copy, keys, inOrder }
 }

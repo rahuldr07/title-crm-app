@@ -30,7 +30,7 @@ export function ByStaff({ initial }: { initial?: string | undefined }) {
   const stageName = useStageName()
   const [sel, setSel] = useState(initial ?? 'all')
   const [focus, setFocus] = useState('all')
-  const { filter, setFilter, query, setQuery, match, empty } = useWorkFilter()
+  const { filter, setFilter, query, setQuery, match, empty, narrowed } = useWorkFilter()
 
   const picker = (
     <Select
@@ -227,8 +227,6 @@ export function ByStaff({ initial }: { initial?: string | undefined }) {
         counts={{ all: r.tot, done: r.done, pend: r.pend }}
         query={query}
         onQuery={setQuery}
-        shown={items.length}
-        total={r.tot}
       />
       <WorkTable
         items={items}
@@ -236,6 +234,7 @@ export function ByStaff({ initial }: { initial?: string | undefined }) {
         min={800}
         emptyText={empty(`Nothing ${filter === 'done' ? 'completed' : filter === 'pend' ? 'pending' : 'assigned'} for ${r.s.n} today.`)}
         onOpen={openOrder}
+        narrowed={narrowed(r.tot)}
       />
     </>
   )

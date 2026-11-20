@@ -45,7 +45,7 @@ export function ByDepartment({
   const stageName = useStageName()
   const [sel, setSel] = useState(initial ?? 'all')
   const [focus, setFocus] = useState(initialFocus && FOCI.includes(initialFocus) ? initialFocus : 'all')
-  const { filter, setFilter, query, setQuery, match, empty } = useWorkFilter()
+  const { filter, setFilter, query, setQuery, match, empty, narrowed } = useWorkFilter()
 
   const picker = (
     <Select
@@ -324,8 +324,6 @@ export function ByDepartment({
         counts={{ all: r.tot, done: r.done, pend: r.pend }}
         query={query}
         onQuery={setQuery}
-        shown={items.length}
-        total={r.tot}
       />
       <WorkTable
         items={items}
@@ -337,6 +335,7 @@ export function ByDepartment({
             : `${stageName(r.d)} is an exception branch — work only arrives when an order needs it. Raise a document request on an order to send it here.`
         }
         onOpen={openOrder}
+        narrowed={narrowed(r.tot)}
       />
     </>
   )

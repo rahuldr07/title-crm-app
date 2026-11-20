@@ -7,7 +7,7 @@ import { statusName, useStatuses } from '@/domain/company/statuses'
 import { useOrderBook } from '@/domain/orders/orderBook'
 import { feeCell } from '@/domain/orders/orderFee'
 import { ordersFor, useOrders } from '@/domain/orders/orders'
-import { matchesFilters, matchesPill, orderViewer, pillsFor, searchText } from '@/domain/orders/ordersFilter'
+import { filtersSet, matchesFilters, matchesPill, orderViewer, pillsFor, searchText } from '@/domain/orders/ordersFilter'
 import { deliveryOf, standingOf } from '@/domain/orders/orderState'
 import { whoName } from '@/domain/people/roster'
 import { useGo } from '@/shared/hooks/useGo'
@@ -35,6 +35,8 @@ import { ProductCode } from './ProductCode'
 import { orderSignals, signalText, toneOf, withOf, yourPart } from './orderRows'
 import { FACET_KEY, filtersOf, rememberOrdersView, sameSearch, savedSearch, sortOrders } from './ordersView'
 import type { OrdersView } from './ordersSearch'
+
+const COUNT_NOUN: Readonly<Record<string, string>> = { open: 'open orders', delivered: 'delivered orders', finished: 'finished orders', late: 'late orders' }
 
 const BOARDLESS: readonly string[] = ['delivered', 'finished']
 
@@ -189,6 +191,7 @@ export default function Orders() {
       setView={setView}
       onClear={clearFilters}
       menu={menu}
+      counted={board}
       saved={saved.map((v) => v.name)}
       active={activeSaved?.name}
     />
@@ -243,6 +246,9 @@ export default function Orders() {
           bar={filterBar}
           mobile="cards"
           noun="orders"
+          countNoun={COUNT_NOUN[pill] ?? 'orders'}
+          total={inPill.length}
+          onClear={filtersSet(filters) > 0 || query.trim() ? clearFilters : undefined}
           features={{ select: true }}
           min={980}
           cols={[

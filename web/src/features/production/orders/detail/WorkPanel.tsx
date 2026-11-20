@@ -17,6 +17,7 @@ import type { WaitingStatus } from '@/domain/company/workflow'
 import type { WaitingOn } from '@/data/workflow'
 import { DeliveryInput, ReasonForm, ScoreInput, WAIT_HINT, type Delivery, type ReasonAsk, type Score } from './StepForms'
 import { useStepRun, type StepKey } from '@/shared/hooks/useStepRun'
+import { META, ROW2 } from './OrderHead'
 import { WaitingBand, type WaitFacts } from './WaitingBand'
 
 type Action = NextStep['actions'][number]
@@ -37,6 +38,7 @@ interface Props {
   onReopen: () => void
   onPassed: (key: StepKey) => void
   inline?: boolean
+  lead?: ReactNode
 }
 
 const HOLDS = new Set(['work', 'rate', 'deliver'])
@@ -45,7 +47,7 @@ const EYEBROW: Partial<Record<NextStep['kind'], string>> = { lead: 'Where it is'
 
 export const isWhereItIs = (kind: NextStep['kind']): boolean => kind in EYEBROW
 
-export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choices, waits, wait, onAssign, onReopen, onPassed, inline }: Props) {
+export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choices, waits, wait, onAssign, onReopen, onPassed, inline, lead }: Props) {
   const { run, busy, waitName } = useStepRun(o, step.stage)
   const [note, setNote] = useState('')
   const [score, setScore] = useState<Score | ''>('')
@@ -106,7 +108,7 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
             : { group: c.group, label: name, danger: c.code === 'canceled', ...(WAIT_HINT[c.code] ? { hint: WAIT_HINT[c.code] } : {}), onSelect: () => ask({ key: 'move-to', code: c.code, label: c.code === 'canceled' ? 'Why it is cancelled' : `Why it goes to ${name}`, verb: c.code === 'canceled' ? 'Cancel the order' : `Move to ${name}`, ...(c.code === 'canceled' ? {} : { ask: asksOf(c.code) }) }) }
         })
 
-  const button = (a: Action, lead: boolean, size: 'sm' | 'md' | 'lg' = inline ? 'sm' : 'md') => {
+  const button = (a: Action, lead: boolean, size: 'sm' | 'md' | 'lg' = 'md') => {
     if (a.key === 'wait' || a.key === 'move-to')
       return <RowActions key={a.key + a.label} name={o.id} trigger={<Btn variant="outline" size={size}>{a.label}</Btn>} actions={menu(a)} />
     const why = whyOf(a)
@@ -127,6 +129,7 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
   )
   const band = step.kind === 'waiting' && wait
   const heading = step.kind === 'view' ? 'View only' : step.kind === 'waiting' ? 'Waiting' : step.title.replace(/^Your stage: /, '')
+  const holder = step.kind === 'lead' ? step.title.replace(/^.*? · /, '') : step.kind === 'view' ? heading : ''
   const eyebrow = step.kind === 'rate' && step.stage ? `Your stage · ${title(step.stage)}` : HOLDS.has(step.kind) ? 'Your stage' : EYEBROW[step.kind]
 
   const asked = asking ? <ReasonForm key={asking.verb} label={asking.label} verb={asking.verb} busy={busy} {...(asking.ask ? { ask: asking.ask } : {})} onCancel={() => {
@@ -149,11 +152,17 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
   if (inline)
     return (
       <div id="work" role="group" aria-label={EYEBROW[step.kind] ?? 'Where it is'} className="grid gap-2">
-        <p className="m-0 text-sm">
-          <b>{heading}</b>
-          {step.line ? ` · ${step.line.replace(/^View only\. /, '')}` : ''}
-        </p>
-        {shown.length ? actions : null}
+        <div className={ROW2}>
+          <p className={`m-0 ${META}`}>
+            {lead}
+            <span>
+              {holder ? <b className="font-semibold text-foreground">{holder}</b> : null}
+              {holder && step.line ? ' · ' : ''}
+              {step.line.replace(/^View only\. /, '')}
+            </span>
+          </p>
+          {shown.length ? actions : null}
+        </div>
         {asked}
         <Fault text={fault} />
         {dock}

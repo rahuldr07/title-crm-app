@@ -133,8 +133,8 @@ export function AllInvoices({ grid, setGrid, onClient }: { grid: boolean; setGri
           ) : <Seg label="Show" value={measure} onChange={setMeasure} options={MEASURES} />}
         </>
       }
-      summary={filtered ? filterSummary(rows.length, all.length, 'invoices', [scope]) : undefined}
-      onClear={filtered ? clear : undefined}
+      summary={grid && filtered ? filterSummary(rows.length, all.length, 'invoices', [scope]) : undefined}
+      onClear={grid && filtered ? clear : undefined}
     />
 
     {!grid ? (
@@ -147,6 +147,8 @@ export function AllInvoices({ grid, setGrid, onClient }: { grid: boolean; setGri
           onOpen={(i) => setOpenId(i.id)}
           onClient={onClient}
           clients={clients}
+          total={all.length}
+          onClear={filtered ? clear : undefined}
           emptyText={`No invoices match ${scope}. Clear the filters, or pick another client or month in the grid.`}
           emptyAction={
             <Btn size="sm" variant="outline" onClick={clear}>

@@ -5,7 +5,7 @@ import { statusColour, statusName, useStatuses } from '@/domain/company/statuses
 import type { ChipKind } from '@/data/types'
 import { now } from '@/shared/lib/clock'
 import { leftWhenStopped } from '@/shared/lib/due'
-import { fmtDate, fmtTime, toIst } from '@/shared/lib/format'
+import { fmtDate, fmtTime, toIst, usDate } from '@/shared/lib/format'
 import { hueOf } from '@/shared/lib/hue'
 import { Zone } from './Zone'
 import { Glyph, PauseMark } from './IntentIcon'
@@ -68,6 +68,7 @@ export function Due({
   bare,
   note,
   both,
+  inline,
   pausedAt,
 }: {
   at: Date
@@ -78,11 +79,32 @@ export function Due({
   bare?: boolean
   note?: string | undefined
   both?: boolean
+  inline?: boolean
   pausedAt?: Date | null | undefined
 }) {
   const { tone, rel, late } = dueMeta(at, sent, standing, now(), days)
   const shown = zone === 'IST' ? toIst(at) : at
   const other = zone === 'IST' ? at : toIst(at)
+  if (inline) {
+    const otherZone = zone === 'IST' ? 'ET' : 'IST'
+    return (
+      <Tip text={note}>
+        <span className={`tf-due tf-due--${tone} flex-row! flex-wrap items-center gap-x-2.5 gap-y-0.5`} tabIndex={note ? 0 : undefined}>
+          {late && tone === 'late' ? <LateChip for={late} /> : <span className="tf-due__rel">{tone === 'paused' && pausedAt ? `Clock paused · ${leftWhenStopped(at, pausedAt)}` : rel}</span>}
+          <span className="tf-due__when font-medium text-foreground">
+            Due {fmtDate(shown)} {fmtTime(shown)}
+            <Zone z={zone} />
+          </span>
+          <span className="tf-due__when">
+            {usDate(other) === usDate(shown) ? '' : `${fmtDate(other)} `}
+            {fmtTime(other)}
+            <Zone z={otherZone} />
+          </span>
+          {note ? <span className="tf-due__note">{note}</span> : null}
+        </span>
+      </Tip>
+    )
+  }
   return (
     <Tip text={note}>
       <span className={`tf-due tf-due--${tone}`} tabIndex={note ? 0 : undefined}>

@@ -52,6 +52,7 @@ export interface DataTableProps {
   query?: string
   onQuery?: (q: string) => void
   noun?: string
+  countNoun?: string
   total?: number
   min?: number
   emptyText: string

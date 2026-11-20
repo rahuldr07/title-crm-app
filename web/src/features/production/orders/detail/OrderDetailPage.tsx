@@ -10,7 +10,6 @@ import { CopyButton } from '@/shared/ui/CopyButton'
 import { Fault } from '@/shared/ui/Fault'
 import { Note } from '@/shared/ui/Layout'
 import { NotFoundRecord } from '@/shared/ui/NotFoundRecord'
-import { PageHead } from '@/shared/ui/PageHead'
 import { Track } from '@/shared/ui/Track'
 import { useUi } from '@/shared/ui/UiProvider'
 import { TZ, TZ2, fmtDT, toIst } from '@/shared/lib/format'
@@ -36,6 +35,7 @@ import { ChargeForm } from './CostForm'
 import { OrderActivity } from './OrderActivity'
 import { OrderCharges } from './OrderCharges'
 import { CountyLinks, FactCard } from './OrderSections'
+import { OrderHead } from './OrderHead'
 import { NotYourOrder } from './OrderUnavailable'
 import { ServerOrderEdit } from './ServerOrderEdit'
 import { SeedStagePick, ServerStagePick } from './StagePick'
@@ -136,9 +136,23 @@ function OrderView({ base }: { base: Order }) {
   const passedLine = (key: string) =>
     key === 'mark-sent' ? 'Marked sent to the client.' : v.next ? `Passed on to ${v.next.title}. ${v.next.who ? `${v.next.who} has it now.` : 'Nobody holds it yet, so a lead assigns it.'}` : 'Passed on.'
 
+  const meta = (
+    <>
+      <Status code={o.stt} />
+      {o.prop ? (
+        <span className="inline-flex items-center gap-1 font-mono">
+          {o.id}
+          <CopyButton value={o.id} what="order number" />
+        </span>
+      ) : null}
+      <span>{[v.place, o.cl, o.pr].filter(Boolean).join(' · ')}</span>
+    </>
+  )
+
   const work = (
     <WorkPanel
       inline={folded}
+      lead={meta}
       key={`${o.id}:${v.step.stage ?? ''}:${v.step.kind}`}
       o={o}
       step={v.step}
@@ -159,30 +173,17 @@ function OrderView({ base }: { base: Order }) {
   return (
     <>
       <OrderKeys {...(o.srv ? { n: openNext } : { n: openNext, f: () => press('#work [data-primary]'), r: () => document.querySelector<HTMLElement>('#work [role="radio"]')?.focus() })} />
-      <PageHead
-        band
-        parent={{ to: '/orders', label: 'Orders', search: lastOrdersView() }}
+      <OrderHead
         title={o.prop || o.id}
         copy={o.prop ? 'address' : 'order number'}
-        sub={
-          <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
-            <Status code={o.stt} />
-            {o.prop ? (
-              <span className="inline-flex items-center gap-1 font-mono">
-                {o.id}
-                <CopyButton value={o.id} what="order number" />
-              </span>
-            ) : null}
-            <span>{[v.place, o.cl, o.pr].filter(Boolean).join(' · ')}</span>
-          </span>
-        }
-        aside={<Due at={o.due} sent={deliveryOf(o)} standing={standingOf(o)} zone="ET" both pausedAt={real?.pausedIso ? etWall(real.pausedIso) : null} />}
-        actions={
+        due={<Due at={o.due} sent={deliveryOf(o)} standing={standingOf(o)} zone="ET" inline pausedAt={real?.pausedIso ? etWall(real.pausedIso) : null} />}
+        report={
           <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/commitment', search: { order: o.id } })}>
             Report
           </Btn>
         }
-        figures={folded ? work : undefined}
+        meta={meta}
+        work={folded ? work : undefined}
         more={[
           { label: 'Add a charge', refused: v.charges.note ?? v.charges.addOff, onSelect: addCharge },
           { label: `Open ${o.co ? countyName(o.co, o.st) : 'county'} links`, onSelect: () => void requestAnimationFrame(() => focusPart('links', true)) },

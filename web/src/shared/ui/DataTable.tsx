@@ -50,6 +50,7 @@ export function DataTable({
   query: given,
   onQuery,
   noun = 'orders',
+  countNoun,
   total,
   min = 860,
   emptyText,
@@ -182,7 +183,9 @@ export function DataTable({
   const heads = new Map(groups?.map((g) => [g.items[0]?.id, g.key]))
   const sizes = new Map(groupBy ? groupsOf(table.getPrePaginatedRowModel().rows, (r) => groupBy(r.original)).map((g) => [g.key, g.items.length]) : [])
   const matched = table.getFilteredRowModel().rows.length
-  const { live, all, at, tick, setPicked, copy, keys, spoken, inOrder } = useRowPick({
+  const [said, say] = useState('')
+  const { live, all, at, tick, setPicked, copy, keys, inOrder } = useRowPick({
+    say,
     on,
     inOrder: table.getPrePaginatedRowModel().rows.map((r) => r.original),
     pageRows: pageRows.map((r) => r.original),
@@ -194,6 +197,7 @@ export function DataTable({
 
   const { me } = useSession()
   const turn = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (!box.current?.contains(e.target as Node)) return
     const typing = (e.target as Element).closest('input:not([type=checkbox]), textarea, select, [contenteditable]')
     const way = typing || e.repeat || !singleKeysOn(me.id) ? undefined : tableKey(e)
     if (!on.keys || typing) return keys(e)
@@ -220,8 +224,8 @@ export function DataTable({
   const pill = pills?.find((p) => p.key === active)
   const onlySearch = !!query.trim() && active === homePill && !onClear
   const saidAbove = !bar && hasBar && filtered && matched === 0 && rows.length > 0
-  const said = [...(pill && active !== 'all' ? [pill.said ?? pill.label.toLowerCase()] : []), ...parts, ...(query.trim() ? [`matching “${query.trim()}”`] : [])]
-  const noneText = saidAbove ? `No ${noun}${said.length ? ` ${said.join(', ')}` : ''}.` : emptyText
+  const wording = [...(pill && active !== 'all' ? [pill.said ?? pill.label.toLowerCase()] : []), ...parts, ...(query.trim() ? [`matching “${query.trim()}”`] : [])]
+  const noneText = saidAbove ? `No ${noun}${wording.length ? ` ${wording.join(', ')}` : ''}.` : emptyText
 
   const span = shownCols.length + lead
   const colClass = (i: number) => cn(cols[i]?.hideBelow && HIDE_BELOW[cols[i].hideBelow], cols[i]?.pin && 'tf-cell-pin', cols[i]?.num && 'tf-num') || undefined
@@ -343,7 +347,22 @@ export function DataTable({
         {...(sizing ? { size, onSize: (n: PageSize) => setSize(n) } : {})}
       />
     ) : null
-  const mode = footMode({ loading: !!loading && on.sizes, selected: live.size, matched, base, filtered })
+  const mode = footMode({ loading: !!loading && (base > SHORT_LIST || filtered), selected: live.size, matched, base, filtered })
+  const prevPage = useRef(pageIndex)
+  const prevShown = useRef(pageRows.length)
+  const prevPicked = useRef(live.size)
+  useEffect(() => {
+    if (prevPage.current !== pageIndex && !cards) say(`Page ${pageIndex + 1} of ${table.getPageCount()}, rows ${pageIndex * size + 1} to ${Math.min(matched, (pageIndex + 1) * size)}`)
+    prevPage.current = pageIndex
+  }, [pageIndex, cards, size, matched, table])
+  useEffect(() => {
+    if (cards && prevShown.current < pageRows.length) say(`Showing ${pageRows.length} of ${matched} ${countNoun ?? noun}`)
+    prevShown.current = pageRows.length
+  }, [cards, pageRows.length, matched, countNoun, noun])
+  useEffect(() => {
+    if (prevPicked.current !== live.size) say(live.size ? `${live.size} selected` : 'Selection cleared')
+    prevPicked.current = live.size
+  }, [live.size])
   const body = (
     <>
       {bar ? bar(viewMenu) : hasBar ? (
@@ -358,11 +377,12 @@ export function DataTable({
         />
       ) : null}
 
+      <div className="tf-table-stack">
       {grid}
-
       <TableFoot
         mode={mode}
-        noun={noun}
+        noun={countNoun ?? noun}
+        label={noun}
         matched={matched}
         den={den}
         index={pageIndex}
@@ -371,7 +391,7 @@ export function DataTable({
         shown={pageRows.length}
         cards={cards}
         selected={live.size}
-        spoken={spoken}
+        spoken={said}
         clearLabel={onlySearch ? 'Clear the search' : 'Clear filters'}
         onPage={(i) => table.setPageIndex(i)}
         onMore={() => setStack({ key: pageKey, n: chunks + 1 })}
@@ -379,6 +399,7 @@ export function DataTable({
         onCopy={copy}
         onDrop={() => setPicked(new Set())}
       />
+      </div>
     </>
   )
   return fill ? (
