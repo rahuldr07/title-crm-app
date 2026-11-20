@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 import { ActivityFeed, type FeedEntry } from '@/shared/ui/ActivityFeed'
 import { Banner } from '@/shared/ui/Banner'
 import { Card, CardBody, CardHead } from '@/shared/ui/Card'
-import { KeyValues } from '@/shared/ui/DetailList'
 import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
 import { Paper, PaperHead } from '@/shared/ui/Paper'
 import { Track, type TrackStep } from '@/shared/ui/Track'
@@ -67,7 +66,7 @@ function InvoiceSheet({ state, sheet: s }: { state: InvoiceState; sheet: Sheet }
               <tr key={l.key}>
                 <td>{l.name}</td>
                 <td className="text-right font-mono tabular-nums">{l.qty.toLocaleString()}</td>
-                <td className="text-right font-mono tabular-nums">{l.unit}</td>
+                <td className="text-right font-mono tabular-nums">{l.unit === '—' ? '' : l.unit}</td>
                 <td className="text-right font-mono tabular-nums">{l.amount}</td>
               </tr>
             ))}
@@ -79,7 +78,7 @@ function InvoiceSheet({ state, sheet: s }: { state: InvoiceState; sheet: Sheet }
   )
 }
 
-export function InvoiceBody({ state, track, note, sheet, money, feed }: { state: InvoiceState; track: TrackStep[]; note: ReturnType<typeof invoiceNote>; sheet: Sheet; money: [string, string][]; feed: FeedEntry[] }) {
+export function InvoiceBody({ state, track, note, sheet, feed, aside }: { state: InvoiceState; track: TrackStep[]; note: ReturnType<typeof invoiceNote>; sheet: Sheet; feed: FeedEntry[]; aside?: ReactNode }) {
   return (
     <div className="flex flex-col gap-(--stack)">
       <div className="contents print:hidden">
@@ -93,18 +92,15 @@ export function InvoiceBody({ state, track, note, sheet, money, feed }: { state:
       <div className="grid items-start gap-(--stack) min-[1080px]:grid-cols-[minmax(0,1fr)_20rem] print:block">
         <InvoiceSheet state={state} sheet={sheet} />
         <div className="flex flex-col gap-(--stack) print:hidden">
-          <Card>
-            <CardHead title="Money on this invoice" />
-            <CardBody>
-              <KeyValues rows={money.map(([k, v], i) => [k, <span className={i === money.length - 1 ? 'font-mono font-semibold tabular-nums' : 'font-mono tabular-nums'}>{v}</span>])} />
-            </CardBody>
-          </Card>
-          <Card>
-            <CardHead title="What happened" />
-            <CardBody>
-              <ActivityFeed label="What happened to this invoice" entries={feed} empty="Nothing has happened to it yet." />
-            </CardBody>
-          </Card>
+          {aside}
+          {feed.length ? (
+            <Card>
+              <CardHead title="What happened" />
+              <CardBody>
+                <ActivityFeed label="What happened to this invoice" entries={feed} empty="Nothing has happened to it yet." />
+              </CardBody>
+            </Card>
+          ) : null}
         </div>
       </div>
     </div>

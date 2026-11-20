@@ -35,7 +35,7 @@ export type Measure = 'amt' | 'out' | 'overdue'
 export const MEASURES: [Measure, string][] = [
   ['amt', 'Invoiced'],
   ['out', 'Outstanding'],
-  ['overdue', 'Overdue'],
+  ['overdue', 'Late'],
 ]
 
 const measured = (list: Invoice[], measure: Measure) =>

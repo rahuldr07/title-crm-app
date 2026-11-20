@@ -29,7 +29,7 @@ export function ClientInvoices({ client, invoices }: { client: Client; invoices:
         pills={[
           { key: 'all', label: 'All', count: invoices.length },
           { key: 'owing', label: 'Outstanding', count: invoices.filter((x) => balance(x) > 0).length, urgent: true },
-          { key: 'overdue', label: 'Overdue', count: invoices.filter((x) => x.st === 'overdue').length, urgent: true },
+          { key: 'overdue', label: 'Late', count: invoices.filter((x) => x.st === 'overdue').length, urgent: true },
           { key: 'paid', label: 'Paid', count: invoices.filter((x) => balance(x) <= 0).length },
         ]}
         emptyText={`Nothing has been invoiced to ${client.n} yet. Raise the first one with New invoice.`}

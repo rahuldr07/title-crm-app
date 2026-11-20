@@ -25,7 +25,7 @@ export const STATUS_LABEL: Record<InvoiceStatus, [string, 'n' | 'b' | 'v' | 'r' 
   partly_paid: ['Part paid', 'r'],
   paid: ['Paid', 'v'],
   credited: ['Credited', 'v'],
-  overdue: ['Overdue', 'd'],
+  overdue: ['Late', 'd'],
   void: ['Void', 'n'],
 }
 

@@ -1,12 +1,12 @@
 import { Btn, LinkButton } from '@/shared/ui/Button'
 import { ISTATUS } from '@/data/business'
-import { labelOf, money } from '@/shared/lib/format'
+import { dayGap, fmtDate, labelOf, money } from '@/shared/lib/format'
+import { now } from '@/shared/lib/clock'
 import { balance, dueOn } from '@/domain/invoices/invoices'
 import type { Client, Invoice } from '@/data/types'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
 import type { DataTableProps } from '@/shared/ui/tableModel'
 import { Chip } from '@/shared/ui/Chip'
-import { InvoiceDue } from './InvoiceDue'
 
 const InvoiceAction = ({ invoice: i, onSend, onPay }: { invoice: Invoice; onSend: (i: Invoice) => void; onPay: (i: Invoice) => void }) =>
   !i.sent ? (
@@ -42,7 +42,8 @@ export function InvoiceTable({
   const data: DataRow[] = rows.map((i) => {
     const bal = balance(i)
     const due = dueOn(i, clients.find((c) => c.n === i.cl)?.terms ?? '')
-    const [label, kind] = labelOf(ISTATUS, i.st)
+    const [, kind] = labelOf(ISTATUS, i.st)
+    const late = dayGap(due, now())
     return {
       id: i.id,
       k: [bal > 0 ? 'owing' : 'paid', ...(i.st === 'overdue' ? ['overdue'] : [])],
@@ -64,27 +65,28 @@ export function InvoiceTable({
           ? []
           : [{ v: onClient ? <LinkButton onClick={() => onClient(i.cl)}>{i.cl}</LinkButton> : i.cl, s: i.code !== i.cl ? i.code : undefined, sort: i.cl }]),
         { v: money(i.amt), mono: true, sort: i.amt, s: `${i.orders.toLocaleString()} order${i.orders === 1 ? '' : 's'}` },
-        {
-          v: bal > 0 ? money(bal) : '—',
-          mono: true,
-          sort: bal,
-          tone: bal > 0 ? 'warn' : undefined,
-          s:
-            bal > 0 ? (
-              <>
-                {i.paid ? `${money(i.paid)} paid` : 'nothing paid yet'}
-                <span className="min-[1280px]:hidden"> of {money(i.amt)}</span>
-              </>
-            ) : (
-              `${money(i.paid)} paid in full`
-            ),
-        },
+        bal > 0
+          ? {
+              v: money(bal),
+              mono: true,
+              sort: bal,
+              tone: 'warn' as const,
+              s: (
+                <>
+                  {i.paid ? `${money(i.paid)} paid` : 'nothing paid yet'}
+                  <span className="min-[1280px]:hidden"> of {money(i.amt)}</span>
+                </>
+              ),
+            }
+          : { raw: <span className="text-13 text-ink2">Paid in full</span>, sort: 0 },
         {
           raw: (
-            <div className="flex flex-wrap items-center gap-1">
-              <Chip kind={kind}>{label}</Chip>
-              {i.sent ? null : <Chip kind="r">Not sent</Chip>}
-              <InvoiceDue due={due} owing={bal > 0} />
+            <div className="grid justify-items-start gap-0.5">
+              <span className="flex flex-wrap items-center gap-1">
+                <Chip kind={bal > 0 ? kind : 'v'}>{bal <= 0 ? 'Paid' : late > 0 ? `${late} day${late === 1 ? '' : 's'} late` : late === 0 ? 'Due today' : `Due in ${-late} day${late === -1 ? '' : 's'}`}</Chip>
+                {i.sent ? null : <Chip kind="r">Not sent</Chip>}
+              </span>
+              <span className="text-13 text-ink2 tabular-nums">{fmtDate(due)}</span>
             </div>
           ),
           sort: +due,
@@ -103,7 +105,7 @@ export function InvoiceTable({
         ...(oneClient ? [] : [{ l: 'Client', w: 110, f: 0, hideBelow: 'xl', card: 'hide' } as const]),
         { l: 'Amount', w: 120, f: 0, hideBelow: 'xl', card: 'secondary', num: true },
         { l: 'Outstanding', w: 150, f: 0, card: 'secondary', num: true },
-        { l: 'Status', w: 160, f: 1, card: 'secondary' },
+        { l: 'Due (ET)', w: 160, f: 1, card: 'secondary' },
         { l: 'Actions', w: 140, f: 0, pin: 'end', sort: false },
       ]}
       rows={data}

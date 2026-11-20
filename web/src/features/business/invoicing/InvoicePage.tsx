@@ -22,7 +22,9 @@ import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { useUi } from '@/shared/ui/UiProvider'
 import type { FeedEntry } from '@/shared/ui/ActivityFeed'
 import { Held } from '@/shared/ui/Held'
-import { billDay, plural } from './billingMonth'
+import { billDay, monthAfter, plural } from './billingMonth'
+import { daysPastDue } from '@/domain/invoices/aging'
+import { Card } from '@/shared/ui/Card'
 import { InvoiceBody, Mono, type SheetLine } from './InvoiceSheet'
 import { invoiceActions, invoiceNote, invoiceTrack, seedState, STATE_LABEL, type InvoiceState, type InvoiceWays } from './invoiceView'
 import { ServerInvoicePage } from './ServerInvoiceDetail'
@@ -58,7 +60,8 @@ function SeedInvoice({ id, client, month }: { id: string; client: Client; month:
   const problem = !i && day ? issueProblem({ cl: client.n, issued: day }, all) : null
   const { primary: next, more } = invoiceActions(state, WAYS)
   const primary = problem ? null : next
-  const [label, kind] = i?.st === 'overdue' ? (['Past due', 'd'] as const) : STATE_LABEL[state]
+  const lateDays = i?.st === 'overdue' ? daysPastDue(i, client.terms) : 0
+  const [label, kind] = i?.st === 'overdue' ? ([`${lateDays} day${lateDays === 1 ? '' : 's'} late`, 'd'] as const) : STATE_LABEL[state]
 
   const issue = () => {
     const saved = issueInvoice(me, { cl: client.n, issued: day ?? new Date(NaN) })
@@ -80,7 +83,7 @@ function SeedInvoice({ id, client, month }: { id: string; client: Client; month:
           .filter((p) => p.inv === i.id)
           .map((p, n) => ({ id: `p${n}`, who: '', text: <>Payment of <Mono>{money(p.amt)}</Mono> recorded{p.ref ? ` · ${p.ref}` : ''}</>, when: `${fmtDate(p.on)} ${TZ}` }))
           .reverse(),
-        ...(paidEarlier > 0 ? [{ id: 'early', who: '', text: <><Mono>{money(paidEarlier)}</Mono> paid before payments were kept one by one</>, when: `by ${fmtDate(i.issued)} ${TZ}` }] : []),
+        ...(paidEarlier > 0 ? [{ id: 'early', who: '', text: <><Mono>{money(paidEarlier)}</Mono> paid (recorded as one total)</>, when: `by ${fmtDate(i.issued)} ${TZ}` }] : []),
         ...(i.sent ? [{ id: 'sent', who: '', text: 'Sent to the client', when: `${fmtDate(i.sent)} ${TZ}` }] : []),
         { id: 'issued', who: '', text: <>Issued for <Mono>{money(i.amt)}</Mono></>, when: `${fmtDate(i.issued)} ${TZ}` },
       ]
@@ -94,7 +97,14 @@ function SeedInvoice({ id, client, month }: { id: string; client: Client; month:
         title={i ? `Invoice ${i.id}` : `Draft invoice for ${client.n}`}
         sub={
           <>
-            <Chip kind={kind}>{label}</Chip> {client.n} · {i?.m ?? month} · {plural(orders, 'order')} · <Mono>{money(amt)}</Mono>
+            <Chip kind={kind}>{label}</Chip> {client.n} · {i?.m ?? month} · {plural(orders, 'order')} ·{' '}
+            {i && owed > 0 && owed < amt ? (
+              <>
+                <Mono>{money(owed)}</Mono> still owed of <Mono>{money(amt)}</Mono>
+              </>
+            ) : (
+              <Mono>{money(amt)}</Mono>
+            )}
           </>
         }
         actions={
@@ -125,12 +135,20 @@ function SeedInvoice({ id, client, month }: { id: string; client: Client; month:
           shown: i && owed > 0 && owed < amt ? ['Still owed', money(owed)] : ['Total', money(amt)],
           terms: `No tax is charged. Payment terms: ${client.terms || 'not set'}.`,
         }}
-        money={[
-          ['Amount', money(amt)],
-          ['Paid', money(i?.paid ?? 0)],
-          ['Still owed', money(owed)],
-        ]}
         feed={feed}
+        aside={
+          i ? null : (
+            <Card padded>
+              <h2 className="tf-heading">Before you issue</h2>
+              <ul className="m-0 mt-2 grid list-none gap-1.5 p-0 text-sm">
+                <li>
+                  {plural(orders, 'order')} · {plural(lines.length, 'product')} · {draft.lines.some((l) => !(l.unit > 0)) ? 'some have no price' : 'all priced'}
+                </li>
+                <li>Orders delivered after {fmtDate(day ?? new Date(NaN))} go on {monthAfter(month)}’s invoice.</li>
+              </ul>
+            </Card>
+          )
+        }
       />
     </div>
   )

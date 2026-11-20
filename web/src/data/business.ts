@@ -319,7 +319,7 @@ export const INVOICES: Invoice[] = [
   },
 ]
 
-export const ISTATUS: LabelMap = { open: ["Open", "b"], part: ["Part paid", "r"], overdue: ["Overdue", "d"], paid: ["Paid", "v"] }
+export const ISTATUS: LabelMap = { open: ["Open", "b"], part: ["Part paid", "r"], overdue: ["Late", "d"], paid: ["Paid", "v"] }
 
 export const LEADS: Lead[] = [
   {

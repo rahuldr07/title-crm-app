@@ -46,8 +46,8 @@ export function InvoicePeek({
       actions={
         i ? (
           <>
-            <Btn variant="outline" onClick={() => navigate({ to: '/billing/$invoiceId', params: { invoiceId: i.id }, search: { m: i.m } })}>
-              Open the invoice
+            <Btn variant="ghost" onClick={() => navigate({ to: '/billing/$invoiceId', params: { invoiceId: i.id }, search: { m: i.m } })}>
+              Open
             </Btn>
             <Btn variant={i.sent ? 'outline' : 'primary'} onClick={() => onSend(i)}>
               {i.sent ? 'Send again' : 'Send'}
@@ -61,7 +61,7 @@ export function InvoicePeek({
         <>
           <KeyValues
             rows={[
-              ['Status', <Chip kind={kind}>{label}</Chip>],
+              ...(bal > 0 ? [] : [['Status', <Chip kind={kind}>{label}</Chip>] satisfies [string, ReactNode]]),
               ['Orders', <span className="font-mono tabular-nums">{i.orders.toLocaleString()}</span>],
               ['Amount', <span className="font-mono tabular-nums">{money(i.amt)}</span>],
               ['Paid', <span className="font-mono tabular-nums">{i.paid ? money(i.paid) : '—'}</span>],
@@ -94,7 +94,7 @@ export function InvoicePeek({
             </List>
           ) : (
             <Note size="body" margin={0}>
-              {i.paid ? `${money(i.paid)} was paid before this register, as a running total.` : 'Nothing has been paid yet.'}
+              {i.paid ? `${money(i.paid)} paid (recorded as one total).` : 'Nothing has been paid yet.'}
             </Note>
           )}
         </>

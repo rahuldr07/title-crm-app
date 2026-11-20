@@ -101,7 +101,15 @@ export function ServerInvoicePage({ id }: { id: string }) {
         title={state === 'draft' ? `Draft invoice for ${i.client_code}` : state === 'void' ? `Void draft for ${i.client_code}` : `Invoice ${i.number ?? ''}`}
         sub={
           <>
-            <Chip kind={kind}>{label}</Chip> {i.client_name} · {month} · {orders} · <Mono>{usd(i.total)}</Mono>
+            <Chip kind={kind}>{label}</Chip> {i.client_name} · {month} · {orders} ·{' '}
+            {owed ? (
+              <>
+                <Mono>{usd(i.outstanding)}</Mono> still owed of <Mono>{usd(i.total)}</Mono>
+              </>
+            ) : (
+              <Mono>{usd(i.total)}</Mono>
+            )}
+            {toCents(i.credited) > 0n ? <> · <Mono>{usd(i.credited)}</Mono> credited</> : null}
           </>
         }
         actions={
@@ -140,12 +148,6 @@ export function ServerInvoicePage({ id }: { id: string }) {
           shown: owed ? ['Still owed', usd(i.outstanding)] : ['Total', usd(i.total)],
           terms: 'Once issued, only payments and credit notes change this invoice.',
         }}
-        money={[
-          ['Amount', usd(i.total)],
-          ['Paid', usd(i.paid)],
-          ['Credited', usd(i.credited)],
-          ['Still owed', usd(state === 'draft' || state === 'void' ? '0.00' : i.outstanding)],
-        ]}
         feed={feed}
       />
     </div>
