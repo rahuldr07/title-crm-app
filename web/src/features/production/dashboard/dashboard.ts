@@ -1,11 +1,9 @@
 import type { Order } from '@/data/types'
-import type { Exception } from '@/domain/assignment/engine'
-import { curStageOf, isHeld, orderPlan } from '@/domain/assignment/sla'
-import { orderAsEdited, orderById } from '@/domain/orders/orders'
+import { inUrgency, type Unplaced } from '@/domain/orders/unplaced'
+import { curStageOf, isHeld } from '@/domain/assignment/sla'
 import { ownerOf } from '@/domain/orders/ordersFilter'
 import { deliveryOf, dueMeta, isOpen, orderState } from '@/domain/orders/orderState'
 import { personById } from '@/domain/people/roster'
-import type { BarListRow } from '@/shared/ui/BarCharts'
 import { deptLoad, deptRoom, loadText, type LoadRow } from '@/domain/assignment/loadRows'
 import { fmtDT, fmtTime, iso, spanText, TZ } from '@/shared/lib/format'
 
@@ -34,7 +32,7 @@ export function needsOf(input: {
     {
       key: 'nobody',
       n: input.mayPlace ? nobody : 0,
-      title: nobody === 1 ? 'stage has nobody on it' : 'stages have nobody on them',
+      title: nobody === 1 ? 'order has a stage nobody is on' : 'orders have a stage nobody is on',
       detail: input.firstCheckpoint ?? '',
       go: 'Give them out',
       to: { to: '/team', search: { tab: 'place' } },
@@ -61,19 +59,15 @@ export function oldestLate(orders: readonly Order[], stageName: (k: string) => s
   return `The oldest is ${o.id}${late ? `, ${late} late` : ''}${stage ? `, in ${stageName(stage)} ${who ? `with ${who}` : 'with nobody on it'}` : ''}.`
 }
 
-export function checkpointText(at: Date | undefined, ref: Date): string | undefined {
-  if (!at) return undefined
-  const gap = spanText(Math.abs(+at - +ref))
-  const when = `${iso(at) === iso(ref) ? fmtTime(at) : fmtDT(at)} ${TZ}`
-  return +at < +ref ? `The first checkpoint was at ${when}, ${gap} ago.` : `The first checkpoint is at ${when}, in ${gap}.`
-}
-
-export function firstCheckpoint(list: readonly Exception[]): Date | undefined {
-  const at = list.flatMap((e) => {
-    const base = orderById(e.o.id)
-    return (base ? orderPlan(orderAsEdited(base)).rows.find((r) => r.stage === e.stage)?.at : undefined) ?? []
-  })
-  return at.sort((a, b) => +a - +b)[0]
+export function worstUnplaced(rows: readonly Unplaced[], ref: Date, stageName: (k: string) => string): string | undefined {
+  const [worst] = inUrgency(rows.filter((r) => r.startNow))
+  if (!worst?.by) return undefined
+  const gap = spanText(Math.abs(+worst.by - +ref))
+  const urgent = rows.filter((r) => r.urgent).length
+  const head = urgent ? `${urgent} cannot wait. ` : ''
+  return worst.behind
+    ? `${head}The worst is ${worst.id}: ${stageName(worst.first.stage)} should have been done ${gap} ago.`
+    : `${head}The first is ${worst.id}: ${stageName(worst.first.stage)} must be done by ${iso(worst.by) === iso(ref) ? fmtTime(worst.by) : fmtDT(worst.by)} ${TZ}, in ${gap}.`
 }
 
 export const sentOn = (orders: readonly Order[], day: string): Order[] =>
@@ -100,12 +94,5 @@ export function waitingNote(n: number, orders: readonly Order[], name: (code: st
 
 export const waitingCount = (orders: readonly Order[]): number => orders.filter(waiting).length
 
-export const deptBars = (rows: readonly LoadRow[]): BarListRow[] =>
-  deptLoad(rows).map((d) => ({
-    id: d.dept,
-    label: d.dept,
-    sub: `${d.inn} of ${d.all} in`,
-    segs: [{ tone: 'accent', value: d.target > 0 ? (d.load / d.target) * 100 : 0 }],
-    value: loadText(d.load, d.target),
-    valueSub: deptRoom(d),
-  }))
+export const deptLines = (rows: readonly LoadRow[]): { dept: string; room: string; sub: string }[] =>
+  deptLoad(rows).map((d) => ({ dept: d.dept, room: deptRoom(d), sub: `${d.inn} of ${d.all} available · ${loadText(d.load, d.target)} stages given out` }))

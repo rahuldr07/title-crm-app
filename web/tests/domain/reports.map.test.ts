@@ -64,8 +64,7 @@ describe('sidebar badges', () => {
 
   it('puts each count on the item that holds its screen', () => {
     const seed = { overdue: 0, followUps: 0, brokenLinks: 5 }
-    expect(navBadge('/team', { ...seed, exceptions: 3 })).toBe(3)
-    expect(navBadge('/team', { ...seed, team: 2, exceptions: 3 })).toBe(2)
+    expect(navBadge('/team', { ...seed, team: 2 })).toBe(2)
     expect(navBadge('/team', seed)).toBe(0)
     expect(navBadge('/dash', { ...seed, overdue: 5 })).toBe(5)
     expect(navBadge('/approvals', { ...seed, approvals: 4 })).toBe(4)

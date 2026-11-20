@@ -9,6 +9,7 @@ import { SectionHead } from '@/shared/ui/PageHead'
 import { useApprovalCount } from '@/domain/approvals/approvalCount'
 import { serverLoad } from '@/domain/assignment/loadRows'
 import { useServerCapacity, useServerExceptions } from '@/domain/assignment/useAssignmentServer'
+import { serverUrgent } from '@/domain/orders/unplaced'
 import { weekdayShort } from '@/domain/attendance/attendance.map'
 import { menuFor, whoOf } from '@/domain/auth/menu'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -18,12 +19,11 @@ import { teamCounts } from '@/domain/orders/desk'
 import { useOrderBook } from '@/domain/orders/orderBook'
 import { viewQuery } from '@/domain/orders/ordersQuery'
 import { useOrdersList } from '@/domain/orders/useOrdersList'
-import { etWall } from '@/domain/orders/orders.map'
 import { useTeamOthers } from '@/domain/orders/useDesk'
 import { onTimeView, pctText, loadText } from '@/domain/reports/reports.map'
 import { useReportsBook } from '@/domain/reports/reportsBook'
 import { dayLabel, istDay } from '@/shared/lib/ist'
-import { checkpointText, deptBars, needsOf, oldestLate, waitingNote } from './dashboard'
+import { deptLines, needsOf, oldestLate, waitingNote } from './dashboard'
 import { Money } from './MoneyGlance'
 import { Needs, OverviewHead, WorkCards } from './Overview'
 
@@ -41,8 +41,9 @@ export function ServerDashboard() {
   const d = book.dashboard
   const at = wallNow()
   const today = istDay(at)
-  const inn = others.filter((p) => p.state !== 'off' && p.state !== 'leave').length
-  const sub = `${weekdayShort(today)} ${dayLabel(today)}${others.length ? ` · ${inn} of ${others.length} people are in` : ''}`
+  const away = others.filter((p) => p.state === 'leave').length
+  const inn = others.filter((p) => p.state === 'working' || p.state === 'idle' || p.state === 'waiting').length
+  const sub = `${weekdayShort(today)} ${dayLabel(today)}${others.length ? ` · ${others.length - away} of ${others.length} available today · ${inn ? `${inn} checked in now` : 'nobody checked in yet'}` : ''}`
   const head = <OverviewHead sub={sub} mayCreate={orderBook.caps.create} />
 
   if (!d || book.unread.includes('dashboard')) {
@@ -56,12 +57,13 @@ export function ServerDashboard() {
     )
   }
 
-  const first = (exceptions.data?.groups ?? []).flatMap((g) => g.stages.flatMap((s) => s.checkpoint_at ?? [])).sort()[0]
+  const unplaced = (exceptions.data?.groups ?? []).flatMap((g) => g.stages)
+  const urgent = serverUrgent(unplaced, at)
   const needs = needsOf({
     late: d.past_due,
     oldestLate: oldestLate(late.rows, stageName),
-    nobody: exceptions.data?.total ?? 0,
-    firstCheckpoint: checkpointText(first ? etWall(first) : undefined, etWall(at.toISOString())),
+    nobody: new Set(unplaced.map((s) => s.order_id)).size,
+    firstCheckpoint: urgent ? `${urgent} cannot wait: a checkpoint is past or within 4 hours.` : undefined,
     approvals,
     look: teamCounts(others, at).look,
     mayPlace: can('assign'),
@@ -78,8 +80,8 @@ export function ServerDashboard() {
   const load = !can('assign')
     ? null
     : capacity.data
-      ? { rows: deptBars(serverLoad(capacity.data)) }
-      : { rows: [], note: capacity.isPending ? 'Loading workloads.' : 'The workloads could not be read. Reload to try again.' }
+      ? { lines: deptLines(serverLoad(capacity.data)) }
+      : { lines: [], note: capacity.isPending ? 'Loading workloads.' : 'The workloads could not be read. Reload to try again.' }
   const priced = book.caps.priced
 
   return (

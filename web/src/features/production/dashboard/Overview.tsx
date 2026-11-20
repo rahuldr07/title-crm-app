@@ -55,29 +55,35 @@ function BarCard({ title, link, onLink, label, rows, max, note }: { title: strin
   )
 }
 
-export function WorkCards({ stages, waiting, load }: { stages: BarListRow[]; waiting: string; load: { rows: BarListRow[]; note?: string } | null }) {
+export function WorkCards({ stages, waiting, load }: { stages: BarListRow[]; waiting: string; load: { lines: readonly { dept: string; room: string; sub: string }[]; note?: string } | null }) {
   const navigate = useGo()
   return (
     <div className="mt-(--stack) grid grid-cols-[minmax(0,1fr)] items-start gap-4 min-[1080px]:grid-cols-2">
       <BarCard
-        title="Where the work is"
+        title="Where the open orders are"
         link="Open the board"
         onLink={() => navigate({ to: '/orders', search: { view: 'board' } })}
-        label="Open orders by stage"
+        label="Open orders by stage, as the board counts them"
         rows={stages}
         max={Math.max(0, ...stages.map((r) => Number(r.value) || 0))}
         note={waiting}
       />
       {load ? (
-        <BarCard
-          title="Department load today"
-          link="See each person"
-          onLink={() => navigate({ to: '/team', search: { tab: 'load' } })}
-          label="Department load against target"
-          rows={load.rows}
-          max={100}
-          note={load.note ?? 'The bar is work given out against what the people who are in can take today.'}
-        />
+        <Card>
+          <CardHead title="Room today" actions={<LinkButton onClick={() => navigate({ to: '/team', search: { tab: 'load' } })}>See each person</LinkButton>} />
+          {load.lines.length ? (
+            <List bare>
+              {load.lines.map((l) => (
+                <ListItem key={l.dept} title={l.dept} detail={l.sub} right={<span className="text-13 font-semibold whitespace-nowrap">{l.room}</span>} />
+              ))}
+            </List>
+          ) : null}
+          {load.note ? (
+            <CardBody>
+              <Note>{load.note}</Note>
+            </CardBody>
+          ) : null}
+        </Card>
       ) : null}
     </div>
   )

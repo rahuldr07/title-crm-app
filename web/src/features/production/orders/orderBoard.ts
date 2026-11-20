@@ -6,6 +6,7 @@ import { currentStatuses, type StatusRow } from '@/domain/company/statuses'
 import { orderAsEdited, orderById, type EditedOrder, type OrderActor } from '@/domain/orders/orders'
 import { finishStage, setOrderField } from '@/domain/orders/orderWrites'
 import { statusRefusal } from '@/domain/orders/statusMoves'
+import { BOARD_FOLD, boardStageOf } from '@/domain/orders/stageCounts'
 import { stageKind } from '@/domain/orders/statusGlyph'
 import type { BoardLane, MoveResult } from '@/shared/lib/kanban'
 import { fmtDate } from '@/shared/lib/format'
@@ -64,12 +65,10 @@ export function boardMove(actor: OrderActor, id: string, to: string): MoveResult
   return { undo: finishing || statusRefusal(actor, id, from) !== null ? null : () => setOrderField(actor, id, 'stt', from) }
 }
 
-const FOLD: Readonly<Record<string, string>> = { wip: 'search', upload: 'rts' }
-
-export const boardColumnOf = (o: Pick<Order, 'stt'>): string => FOLD[o.stt] ?? o.stt
+export const boardColumnOf = boardStageOf
 
 export function boardLanes(columns: readonly StatusRow[]): BoardLane[] {
-  const flow = columns.flatMap(([c]) => (stageKind(c) === 'flow' && !FOLD[c] ? [c] : []))
+  const flow = columns.flatMap(([c]) => (stageKind(c) === 'flow' && !BOARD_FOLD[c] ? [c] : []))
   const waiting = columns.flatMap(([c]) => (stageKind(c) === 'waiting' ? [c] : []))
   return [
     { key: 'work', label: 'In work', columns: flow },

@@ -3,23 +3,25 @@ import { useGo } from '@/shared/hooks/useGo'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { RequireCap } from '@/shared/ui/RequireCap'
 import { Status } from '@/shared/ui/Chip'
-import { openExceptions, useOrders } from '@/domain/orders/orders'
+import { openExceptions, useOrders, type EditedOrder } from '@/domain/orders/orders'
 import { statusColour, statusName, useStatuses } from '@/domain/company/statuses'
 import { useStageName } from '@/domain/company/naming'
 import { fmtDate, iso } from '@/shared/lib/format'
 import { hueOf } from '@/shared/lib/hue'
 import { now } from '@/shared/lib/clock'
 import { atRiskCount, openCount, pastDue, useExceptionCount } from '@/domain/orders/orderCounts'
-import { stageCounts } from '@/domain/orders/stageCounts'
+import { boardCounts } from '@/domain/orders/stageCounts'
 import { receivedOn } from '@/domain/orders/received'
-import { isOpen } from '@/domain/orders/orderState'
+import { dueMeta, isOpen, orderState } from '@/domain/orders/orderState'
 import { useDayLoads } from '@/domain/orders/dayLoad'
 import { seedLook } from '@/domain/orders/desk'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { menuFor, whoOf } from '@/domain/auth/menu'
 import { useApprovalCount } from '@/domain/approvals/approvalCount'
 import { weekdayShort } from '@/domain/attendance/attendance.map'
-import { availOn } from '@/domain/leave/leave'
+import { headcount, teamOf } from '@/domain/attendance/presence'
+import { useTimeclock } from '@/domain/attendance/TimeclockProvider'
+import { unplacedOrders } from '@/domain/orders/unplaced'
 import { ONTIMETARGET, onTime30 } from '@/domain/orders/metrics'
 import { useDeliveries } from '@/shared/hooks/useDeliveries'
 import { celebrationsWithin } from '@/domain/people/celebrations'
@@ -28,11 +30,13 @@ import { TeamWishes } from '@/shared/ui/Wishes'
 import { useStaff } from '@/domain/people/roster'
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { useReportsBook } from '@/domain/reports/reportsBook'
-import { checkpointText, deptBars, firstCheckpoint, insidePromise, needsOf, oldestLate, sentOn, waitingCount, waitingNote } from './dashboard'
+import { deptLines, insidePromise, worstUnplaced, needsOf, oldestLate, sentOn, waitingCount, waitingNote } from './dashboard'
 import { seedLoad } from '@/domain/assignment/loadRows'
 import { MoneyGlance } from './MoneyGlance'
 import { Needs, OverviewHead, WorkCards } from './Overview'
 import { ServerDashboard } from './ServerDashboard'
+
+const soonest = (orders: readonly EditedOrder[]): EditedOrder | undefined => orders.filter((o) => orderState(o) === 'soon').sort((a, b) => +a.due - +b.due)[0]
 
 function Dashboard() {
   const { me, can } = useSession()
@@ -42,22 +46,24 @@ function Dashboard() {
   const statuses = useStatuses()
   const stageName = useStageName()
   const approvals = useApprovalCount()
-  const nobody = useExceptionCount()
+  useExceptionCount()
+  const { markOf } = useTimeclock()
   const history = useDeliveries()
   const ot = useMemo(() => onTime30(history.data ?? []), [history.data])
 
-  const staff = useMemo(() => allStaff.filter((p) => p.active !== false), [allStaff])
-  const desks = useMemo(() => staff.filter((p) => p.dep.length > 0), [staff])
+  const desks = useMemo(() => teamOf(allStaff), [allStaff])
   const loads = useDayLoads(desks)
-  const inn = staff.filter((p) => availOn(p, now()) === 'ok').length
+  const heads = headcount(desks, now(), markOf)
   const look = seedLook(desks.filter((p) => p.id !== me.id), loads, now()).size
+  const unplaced = unplacedOrders(openExceptions(), now())
+  const startNow = unplaced.filter((u) => u.startNow)
 
   const late = pastDue().length
   const needs = needsOf({
     late,
     oldestLate: oldestLate(orders, stageName),
-    nobody,
-    firstCheckpoint: checkpointText(firstCheckpoint(openExceptions()), now()),
+    nobody: startNow.length,
+    firstCheckpoint: worstUnplaced(unplaced, now(), stageName),
     approvals,
     look,
     mayPlace: can('assign'),
@@ -68,7 +74,8 @@ function Dashboard() {
   const sent = sentOn(orders, iso(now()))
   const below = !history.isPending && ot.pct !== null && ot.pct < ONTIMETARGET
 
-  const stages = stageCounts(orders, isOpen, statuses)
+  const soon = soonest(orders)
+  const stages = boardCounts(orders, isOpen, statuses)
     .filter((s) => !s.wait)
     .map((s) => ({
       id: s.code,
@@ -77,17 +84,17 @@ function Dashboard() {
       value: s.n,
       valueSub: s.late ? `${s.late} late` : undefined,
     }))
-  const depts = deptBars(seedLoad(desks, loads, now()))
+  const depts = deptLines(seedLoad(desks, loads, now()))
   const wishes = celebrationsWithin(allStaff, now(), 7)
 
   return (
     <>
-      <OverviewHead sub={`${weekdayShort(iso(now()))} ${fmtDate(now())} · ${inn} of ${staff.length} people are in`} mayCreate />
+      <OverviewHead sub={`${weekdayShort(iso(now()))} ${fmtDate(now())} · ${heads.available} of ${heads.team} available today · ${heads.checkedIn ? `${heads.checkedIn} checked in now` : 'nobody checked in yet'}`} mayCreate />
       <Needs needs={needs} />
       <div className="mt-(--stack)">
         <Kpis label="Today">
           <Kpi title="Open orders" value={openCount()} detail={`${received.length} came in today`} hint="Open Orders" onClick={() => navigate({ to: '/orders' })} />
-          <Kpi title="Due in 4 hours" value={atRiskCount()} hint="Open the orders due soon" onClick={() => navigate({ to: '/orders', search: { pill: 'due-soon' } })} />
+          <Kpi title="Due in 4 hours" value={atRiskCount()} detail={soon ? `${soon.id}, due ${dueMeta(soon.due).rel}` : 'Nothing due that soon'} hint="Open the orders due soon" onClick={() => navigate({ to: '/orders', search: { pill: 'due-soon' } })} />
           <Kpi
             title="Sent today"
             value={sent.length}
@@ -103,7 +110,7 @@ function Dashboard() {
           />
         </Kpis>
       </div>
-      <WorkCards stages={stages} waiting={waitingNote(waitingCount(orders), orders, (c) => statusName(c, statuses))} load={can('assign') ? { rows: depts } : null} />
+      <WorkCards stages={stages} waiting={waitingNote(waitingCount(orders), orders, (c) => statusName(c, statuses))} load={can('assign') ? { lines: depts } : null} />
       {can('pricing') ? <MoneyGlance /> : null}
       {wishes.length ? (
         <div className="mt-(--stack)">
