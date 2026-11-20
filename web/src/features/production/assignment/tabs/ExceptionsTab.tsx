@@ -199,7 +199,7 @@ export function ExceptionsTab({ board }: { board: AssignmentBoard }) {
               { l: 'Order', w: 150, f: 0, card: 'primary' },
               { l: 'Due (ET)', w: 140, f: 0, card: 'secondary' },
               { l: 'Checkpoint (ET)', w: 180, f: 0, card: 'secondary' },
-              { l: 'Give it to', pin: 'end', sort: false },
+              { l: 'Give it to', sort: false, card: 'secondary' },
             ]}
             rows={ready.map((u) => {
               const e = u.first
