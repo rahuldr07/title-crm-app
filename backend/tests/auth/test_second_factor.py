@@ -69,6 +69,7 @@ def not_the_code(totp: pyotp.TOTP) -> str:
     return next(f"{guess:06d}" for guess in range(10**6) if f"{guess:06d}" not in near)
 
 
+@pytest.mark.usefixtures("answering")
 async def test_an_account_without_a_second_factor_enrols_an_authenticator(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -92,6 +93,7 @@ async def test_an_account_without_a_second_factor_enrols_an_authenticator(
     assert events(owner, "totp.enrolled") == before + 1
 
 
+@pytest.mark.usefixtures("answering")
 async def test_the_authenticator_seed_is_stored_sealed(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -104,6 +106,7 @@ async def test_the_authenticator_seed_is_stored_sealed(
     assert secret.encode() not in stored
 
 
+@pytest.mark.usefixtures("answering")
 async def test_an_authenticator_code_signs_in_once(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID
 ) -> None:
@@ -121,6 +124,7 @@ async def test_an_authenticator_code_signs_in_once(
     assert code(client, totp.at(at + timedelta(seconds=30))).status_code == 401
 
 
+@pytest.mark.usefixtures("answering")
 async def test_five_wrong_answers_end_the_challenge(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -136,6 +140,7 @@ async def test_five_wrong_answers_end_the_challenge(
     assert events(owner, "sign_in.second_factor_failed") == before + 5
 
 
+@pytest.mark.usefixtures("answering")
 async def test_a_used_challenge_cannot_open_another_session(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID
 ) -> None:
@@ -150,6 +155,7 @@ async def test_a_used_challenge_cannot_open_another_session(
     assert (again.status_code, again.json()["code"]) == (401, "auth.challenge_expired")
 
 
+@pytest.mark.usefixtures("answering")
 async def test_a_recovery_code_signs_in_once_in_any_case_and_spacing(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID
 ) -> None:
@@ -165,6 +171,7 @@ async def test_a_recovery_code_signs_in_once_in_any_case_and_spacing(
     assert again.status_code == 401
 
 
+@pytest.mark.usefixtures("answering")
 async def test_a_passkey_enrols_and_signs_in(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID
 ) -> None:
@@ -189,6 +196,7 @@ async def test_a_passkey_enrols_and_signs_in(
     assert client.get("/api/auth/me").status_code == 200
 
 
+@pytest.mark.usefixtures("answering")
 async def test_a_cloned_passkey_is_refused(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID
 ) -> None:
@@ -201,6 +209,7 @@ async def test_a_cloned_passkey_is_refused(
     assert passkey_answer(client, key).status_code == 401
 
 
+@pytest.mark.usefixtures("answering")
 async def test_a_passkey_answer_to_an_older_challenge_is_refused(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID
 ) -> None:
@@ -213,6 +222,7 @@ async def test_a_passkey_answer_to_an_older_challenge_is_refused(
     assert (stale.status_code, stale.json()["code"]) == (401, "auth.second_factor_failed")
 
 
+@pytest.mark.usefixtures("answering")
 async def test_another_accounts_passkey_is_refused(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID
 ) -> None:
@@ -224,6 +234,7 @@ async def test_another_accounts_passkey_is_refused(
     assert passkey_answer(client, theirs).status_code == 401
 
 
+@pytest.mark.usefixtures("answering")
 async def test_a_malformed_passkey_answer_is_a_failed_attempt_not_a_crash(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID
 ) -> None:
@@ -242,6 +253,7 @@ async def test_a_malformed_passkey_answer_is_a_failed_attempt_not_a_crash(
         )
 
 
+@pytest.mark.usefixtures("answering")
 async def test_an_enrolled_account_cannot_enrol_again(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID
 ) -> None:
@@ -278,6 +290,7 @@ def pending_of(owner: Engine, raw: str) -> Pending:
 
 
 @pytest.mark.concurrency
+@pytest.mark.usefixtures("answering")
 async def test_two_enrolments_at_once_leave_one_factor(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -302,6 +315,7 @@ async def test_two_enrolments_at_once_leave_one_factor(
         await racing
 
 
+@pytest.mark.usefixtures("answering")
 async def test_a_malformed_user_handle_is_a_failed_attempt_not_a_crash(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID
 ) -> None:
@@ -315,6 +329,7 @@ async def test_a_malformed_user_handle_is_a_failed_attempt_not_a_crash(
     assert (response.status_code, response.json()["code"]) == (401, "auth.second_factor_failed")
 
 
+@pytest.mark.usefixtures("answering")
 async def test_a_passkey_registered_twice_is_a_failed_attempt_not_a_crash(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID
 ) -> None:
@@ -327,6 +342,7 @@ async def test_a_passkey_registered_twice_is_a_failed_attempt_not_a_crash(
 
 
 @pytest.mark.concurrency
+@pytest.mark.usefixtures("answering")
 async def test_two_answers_with_one_count_let_only_one_in(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:

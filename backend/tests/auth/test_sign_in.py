@@ -68,6 +68,7 @@ async def test_a_wrong_password_and_an_unknown_email_look_the_same(
     assert events(owner, "sign_in.failed") == before + 2
 
 
+@pytest.mark.usefixtures("answering")
 async def test_an_email_in_two_companies_asks_which_only_after_the_password(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID
 ) -> None:

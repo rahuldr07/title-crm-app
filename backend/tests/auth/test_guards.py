@@ -340,6 +340,7 @@ async def test_choosing_a_company_gives_back_every_matched_attempt(
     assert guard(owner, first) == guard(owner, second) == (0, None)
 
 
+@pytest.mark.usefixtures("answering")
 async def test_a_client_over_its_failure_limit_gets_429_with_retry_after(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:

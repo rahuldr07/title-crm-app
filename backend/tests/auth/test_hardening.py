@@ -1,6 +1,7 @@
 from datetime import timedelta
 from uuid import UUID, uuid7
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, func, insert, select
 from sqlalchemy.ext.asyncio import AsyncEngine
@@ -54,6 +55,7 @@ def trust(owner: Engine, tenant: UUID, who: UUID, raw: str) -> None:
         )
 
 
+@pytest.mark.usefixtures("answering")
 async def test_a_password_reset_forgets_every_known_device(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -65,6 +67,7 @@ async def test_a_password_reset_forgets_every_known_device(
     assert devices(owner, who) == 0
 
 
+@pytest.mark.usefixtures("answering")
 async def test_recovery_forgets_every_known_device(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:

@@ -228,6 +228,7 @@ async def test_a_wrong_confirmation_code_leaves_the_old_authenticator(
     assert step_up(client, old.at(at + LATER)).status_code == 200
 
 
+@pytest.mark.usefixtures("answering")
 async def test_an_authenticator_can_be_added_to_a_passkey_only_account(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -377,6 +378,7 @@ async def test_removing_a_passkey_keeps_the_rest_and_mails_a_notice(
     assert notice.sealed_token is None
 
 
+@pytest.mark.usefixtures("answering")
 async def test_the_last_passkey_or_authenticator_cannot_be_removed(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -436,6 +438,7 @@ async def test_two_concurrent_removals_leave_a_factor(
     assert sum(held(owner, who)[:2]) == 1
 
 
+@pytest.mark.usefixtures("answering")
 async def test_regenerating_recovery_codes_voids_the_old_ones_and_mails_a_notice(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -496,6 +499,7 @@ async def test_every_factor_change_revokes_open_links_and_cancels_an_open_reset(
     assert await approve_as_admin(company_engine, tenant, reset) == "auth.reset_closed"
 
 
+@pytest.mark.usefixtures("answering")
 async def test_a_recovery_code_steps_up_once(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -522,6 +526,7 @@ async def test_a_recovery_code_steps_up_once(
     assert guard(owner, who)[0] == counted + 5
 
 
+@pytest.mark.usefixtures("answering")
 async def test_after_a_recovery_code_sign_in_a_new_authenticator_can_be_set_up(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -544,6 +549,7 @@ async def test_after_a_recovery_code_sign_in_a_new_authenticator_can_be_set_up(
 
 
 @pytest.mark.concurrency
+@pytest.mark.usefixtures("answering")
 async def test_a_passkey_step_up_racing_a_passkey_removal_never_answers_busy(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:

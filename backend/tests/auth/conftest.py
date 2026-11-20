@@ -1,6 +1,6 @@
 import hashlib
 import re
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from typing import Any, cast, override
 from uuid import UUID, uuid7
@@ -139,18 +139,21 @@ def events(owner: Engine, kind: str) -> int:
 
 
 OWNERS: list[Engine] = []
+ANSWERS: list[Callable[[httpx2.Request], httpx2.Response]] = []
 FORCED_CODE = "000000"
 
 
 class CodeAnsweringClient(TestClient):
+    answering = False
+
     @override
     def request(self, method: str, url: Any, **options: Any) -> Any:
         response = super().request(method, url, **options)
         if (
-            str(url) == "/api/auth/sign-in/password"
+            self.answering
+            and str(url) == "/api/auth/sign-in/password"
             and response.status_code == 200
             and response.json().get("next") == "email_code"
-            and OWNERS
             and strict_without_codes(OWNERS[0], self)
         ):
             answered = super().request(
@@ -162,6 +165,11 @@ class CodeAnsweringClient(TestClient):
                 request=answered.request,
             )
         return response
+
+
+@pytest.fixture
+def answering(client: TestClient) -> None:
+    cast(CodeAnsweringClient, client).answering = True
 
 
 def attempt(client: TestClient, email: str, secret: str = WRONG) -> Any:
@@ -190,12 +198,22 @@ def strict_without_codes(owner: Engine, client: TestClient) -> bool:
     return True
 
 
+async def past_email_code(client: TestClient, engine: AsyncEngine, who: UUID, response: Any) -> Any:
+    if response.status_code != 200 or response.json().get("next") != "email_code":
+        return response
+    texts = await deliver(engine, OWNERS[0], who)
+    found = re.search(r"sign-in code is (\d{6})", texts[-1])
+    assert found is not None
+    return client.post("/api/auth/sign-in/email-code", json={"code": found[1]})
+
+
 async def enrolled(
     client: TestClient, engine: AsyncEngine, tenant: UUID, name: str
 ) -> tuple[str, UUID, pyotp.TOTP, datetime]:
     email = f"{name}-{tenant.hex}@acme.example"
     who = await account(engine, tenant, email)
-    assert attempt(client, email, PASSWORD).status_code == 200
+    passed = await past_email_code(client, engine, who, attempt(client, email, PASSWORD))
+    assert passed.json()["next"] == "enrol_second_factor"
     totp = pyotp.TOTP(client.post("/api/auth/enrol/totp").json()["secret"])
     at = datetime.now(UTC)
     assert (
@@ -245,6 +263,10 @@ def set_guard(
         )
 
 
+def latest_answer(request: httpx2.Request) -> httpx2.Response:
+    return ANSWERS[-1](request)
+
+
 def breach_range(
     monkeypatch: pytest.MonkeyPatch, body: str = PADDING, status: int = 200
 ) -> list[str]:
@@ -254,7 +276,8 @@ def breach_range(
         seen.append(str(request.url))
         return httpx2.Response(status, text=body)
 
-    monkeypatch.setattr(pwned, "TRANSPORT", httpx2.MockTransport(answer))
+    ANSWERS[:] = [answer]
+    monkeypatch.setattr(pwned, "TRANSPORT", httpx2.MockTransport(latest_answer))
     return seen
 
 

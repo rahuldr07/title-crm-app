@@ -285,6 +285,7 @@ async def test_an_invited_account_cannot_sign_in_or_hold_a_session(
     assert problem(client.get("/api/auth/me")) == (401, "auth.signed_out")
 
 
+@pytest.mark.usefixtures("answering")
 async def test_accepting_sets_the_password_activates_and_does_not_sign_in(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -492,6 +493,7 @@ async def test_forgot_password_is_limited_silently_per_client(
     assert events(owner, "link.client_limited") == before + 1
 
 
+@pytest.mark.usefixtures("answering")
 async def test_the_link_check_and_passkey_options_do_not_consume_the_link(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -513,6 +515,7 @@ async def test_the_link_check_and_passkey_options_do_not_consume_the_link(
     assert reset(client, token, credential=answer).status_code == 200
 
 
+@pytest.mark.usefixtures("answering")
 async def test_a_reset_needs_a_second_factor_when_the_account_has_one(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -523,6 +526,7 @@ async def test_a_reset_needs_a_second_factor_when_the_account_has_one(
     assert problem(both) == (422, "invalid")
 
 
+@pytest.mark.usefixtures("answering")
 async def test_a_reset_with_an_authenticator_code_signs_out_everywhere_and_never_signs_in(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -540,6 +544,7 @@ async def test_a_reset_with_an_authenticator_code_signs_out_everywhere_and_never
     assert attempt(client, email, NEW).json()["next"] == "second_factor"
 
 
+@pytest.mark.usefixtures("answering")
 async def test_a_reset_with_a_passkey_uses_the_challenge_stored_on_the_link(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -557,6 +562,7 @@ async def test_a_reset_with_a_passkey_uses_the_challenge_stored_on_the_link(
     assert after == challenges
 
 
+@pytest.mark.usefixtures("answering")
 async def test_a_reset_with_a_recovery_code_uses_it_up(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -586,6 +592,7 @@ async def test_only_a_never_enrolled_never_signed_in_account_resets_with_the_lin
     assert problem(reset(client, again, secret=PASSWORD)) == (403, "auth.second_factor_needed")
 
 
+@pytest.mark.usefixtures("answering")
 async def test_five_wrong_factors_end_the_link_and_the_failures_survive_the_422(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -602,6 +609,7 @@ async def test_five_wrong_factors_end_the_link_and_the_failures_survive_the_422(
 
 
 @pytest.mark.concurrency
+@pytest.mark.usefixtures("answering")
 async def test_parallel_factor_guesses_on_one_link_run_at_most_five_checks(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -626,6 +634,7 @@ async def test_parallel_factor_guesses_on_one_link_run_at_most_five_checks(
     assert problem(answers[-1]) in {(200, ""), (422, "auth.second_factor_failed")}
 
 
+@pytest.mark.usefixtures("answering")
 async def test_a_spent_link_does_not_consume_the_authenticator_step(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -639,6 +648,7 @@ async def test_a_spent_link_does_not_consume_the_authenticator_step(
 
 
 @pytest.mark.concurrency
+@pytest.mark.usefixtures("answering")
 async def test_a_link_spent_while_the_reset_waits_for_the_lock_runs_no_factor_check(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -652,6 +662,7 @@ async def test_a_link_spent_while_the_reset_waits_for_the_lock_runs_no_factor_ch
     assert client.post("/api/auth/sign-in/totp", json={"code": right}).status_code == 200
 
 
+@pytest.mark.usefixtures("answering")
 async def test_a_reset_works_while_password_guessing_keeps_the_account_waiting(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -662,6 +673,7 @@ async def test_a_reset_works_while_password_guessing_keeps_the_account_waiting(
     assert guard(owner, who) == (0, None)
 
 
+@pytest.mark.usefixtures("answering")
 async def test_a_reset_clears_the_wait_and_re_enables_a_disabled_password(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -725,6 +737,7 @@ async def test_a_link_of_one_purpose_cannot_complete_another(
     assert accept(client, invitation).status_code == 200
 
 
+@pytest.mark.usefixtures("answering")
 async def test_a_code_used_for_a_reset_cannot_also_sign_in(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -738,6 +751,7 @@ async def test_a_code_used_for_a_reset_cannot_also_sign_in(
 
 
 @pytest.mark.concurrency
+@pytest.mark.usefixtures("answering")
 async def test_a_sign_in_racing_a_reset_leaves_no_session_on_the_old_password(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -758,6 +772,7 @@ async def test_a_sign_in_racing_a_reset_leaves_no_session_on_the_old_password(
     assert (live_sessions(owner, who), open_challenges(owner, who)) == (0, 0)
 
 
+@pytest.mark.usefixtures("answering")
 async def test_recovery_removes_every_second_factor_and_session_and_never_signs_in(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -799,6 +814,7 @@ def untouched(owner: Engine, who: UUID) -> tuple[int, int, int, list[int]]:
     return methods, live_sessions(owner, who), guard(owner, who)[0], failures
 
 
+@pytest.mark.usefixtures("answering")
 async def test_recovery_needs_a_new_password_that_differs_from_the_current_one(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -813,6 +829,7 @@ async def test_recovery_needs_a_new_password_that_differs_from_the_current_one(
     assert attempt(client, email, PASSWORD).status_code == 200
 
 
+@pytest.mark.usefixtures("answering")
 async def test_a_weak_contextual_or_breached_new_password_is_refused_and_nothing_is_removed(
     client: TestClient,
     company_engine: AsyncEngine,
@@ -834,6 +851,7 @@ async def test_a_weak_contextual_or_breached_new_password_is_refused_and_nothing
     assert recover(client, token).status_code == 200
 
 
+@pytest.mark.usefixtures("answering")
 async def test_recovery_clears_the_sign_in_guard_like_a_reset(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -846,6 +864,7 @@ async def test_recovery_clears_the_sign_in_guard_like_a_reset(
     assert guard(owner, who) == (0, None)
 
 
+@pytest.mark.usefixtures("answering")
 async def test_a_recovery_with_a_wrong_password_is_refused_and_counted(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -865,6 +884,7 @@ async def test_a_recovery_with_a_wrong_password_is_refused_and_counted(
 
 
 @pytest.mark.concurrency
+@pytest.mark.usefixtures("answering")
 async def test_a_link_spent_while_the_recovery_waits_for_the_lock_removes_nothing(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -880,6 +900,7 @@ async def test_a_link_spent_while_the_recovery_waits_for_the_lock_removes_nothin
 
 
 @pytest.mark.parametrize("failures", [20, 50])
+@pytest.mark.usefixtures("answering")
 async def test_recovery_is_refused_while_the_password_waits_or_is_disabled(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine, failures: int
 ) -> None:
@@ -893,6 +914,7 @@ async def test_recovery_is_refused_while_the_password_waits_or_is_disabled(
     assert (methods, live_sessions(owner, who), guard(owner, who)[0]) == (1, 1, failures)
 
 
+@pytest.mark.usefixtures("answering")
 async def test_a_recovery_link_works_once_and_expires(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -928,6 +950,7 @@ async def test_recovery_answers_identically_for_known_and_unknown_emails(
     assert len(mails(owner, who, EmailKind.RECOVERY)) == 1
 
 
+@pytest.mark.usefixtures("answering")
 async def test_an_admins_recovery_request_sends_a_notice_not_a_link(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -944,6 +967,7 @@ async def test_an_admins_recovery_request_sends_a_notice_not_a_link(
     assert len(mails(owner, who, EmailKind.RECOVERY_REFUSED)) == 1
 
 
+@pytest.mark.usefixtures("answering")
 async def test_a_recovery_link_issued_before_promotion_is_refused_at_completion(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -959,6 +983,7 @@ async def test_a_recovery_link_issued_before_promotion_is_refused_at_completion(
     assert check(client, token).status_code == 200
 
 
+@pytest.mark.usefixtures("answering")
 async def test_a_non_admin_recovery_is_unaffected(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -970,6 +995,7 @@ async def test_a_non_admin_recovery_is_unaffected(
     assert mails(owner, who, EmailKind.RECOVERY_REFUSED) == []
 
 
+@pytest.mark.usefixtures("answering")
 async def test_a_password_change_revokes_every_open_link(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -992,6 +1018,7 @@ async def test_a_password_change_revokes_every_open_link(
 
 
 @pytest.mark.parametrize("factor", ["totp", "passkey"])
+@pytest.mark.usefixtures("answering")
 async def test_every_second_factor_change_revokes_every_open_link(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine, factor: str
 ) -> None:

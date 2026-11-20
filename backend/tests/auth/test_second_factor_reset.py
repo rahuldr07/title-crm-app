@@ -145,6 +145,7 @@ async def staff(
     return email, who
 
 
+@pytest.mark.usefixtures("answering")
 async def test_an_admin_resets_a_staff_members_factors_end_to_end(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -197,6 +198,7 @@ async def test_an_admin_resets_a_staff_members_factors_end_to_end(
     assert attempt(client, email, NEW).json() == {"next": "enrol_second_factor", "methods": []}
 
 
+@pytest.mark.usefixtures("answering")
 async def test_requesting_needs_the_capability_a_passkey_session_and_a_step_up(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -213,6 +215,7 @@ async def test_requesting_needs_the_capability_a_passkey_session_and_a_step_up(
     assert resets_of(owner, target) == []
 
 
+@pytest.mark.usefixtures("answering")
 async def test_an_approver_in_an_authenticator_session_is_refused(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -244,6 +247,7 @@ async def test_a_missing_other_company_or_inactive_account_is_refused(
     assert problem(request_reset(client, disabled, headers)) == (409, "auth.not_active")
 
 
+@pytest.mark.usefixtures("answering")
 async def test_resetting_an_admin_sends_no_link_until_a_second_admin_approves(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -269,6 +273,7 @@ async def test_resetting_an_admin_sends_no_link_until_a_second_admin_approves(
     assert held(owner, target) == (0, 0, 0)
 
 
+@pytest.mark.usefixtures("answering")
 async def test_neither_the_requester_nor_the_target_can_approve(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -288,6 +293,7 @@ async def test_neither_the_requester_nor_the_target_can_approve(
     assert resets_of(owner, target)[0].approved_by is None
 
 
+@pytest.mark.usefixtures("answering")
 async def test_approving_twice_or_a_reset_that_needs_no_approval_conflicts(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -304,6 +310,7 @@ async def test_approving_twice_or_a_reset_that_needs_no_approval_conflicts(
 
 
 @pytest.mark.concurrency
+@pytest.mark.usefixtures("answering")
 async def test_two_concurrent_approvals_send_one_link(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -335,6 +342,7 @@ async def test_two_concurrent_approvals_send_one_link(
     assert len(mails(owner, target, EmailKind.SECOND_FACTOR_RESET)) == 1
 
 
+@pytest.mark.usefixtures("answering")
 async def test_an_approval_after_the_window_is_refused(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -347,6 +355,7 @@ async def test_an_approval_after_the_window_is_refused(
     assert links_of(owner, target) == []
 
 
+@pytest.mark.usefixtures("answering")
 async def test_another_admin_cannot_replace_an_open_reset_but_its_requester_can(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -376,6 +385,7 @@ async def test_another_admin_cannot_replace_an_open_reset_but_its_requester_can(
     assert request_reset(client, target, headers).status_code == 201
 
 
+@pytest.mark.usefixtures("answering")
 async def test_requests_are_rate_limited_per_target(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -388,6 +398,7 @@ async def test_requests_are_rate_limited_per_target(
         assert len(resets_of(owner, who)) == 1
 
 
+@pytest.mark.usefixtures("answering")
 async def test_a_wrong_code_answers_like_a_spent_link_and_counts_on_the_link_and_the_account(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -412,6 +423,7 @@ async def test_a_wrong_code_answers_like_a_spent_link_and_counts_on_the_link_and
     assert held(owner, target)[0] == 1
 
 
+@pytest.mark.usefixtures("answering")
 async def test_the_code_is_stored_only_as_an_argon2_hash_and_never_audited_emailed_or_logged(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -442,6 +454,7 @@ async def test_the_code_is_stored_only_as_an_argon2_hash_and_never_audited_email
     assert redacted == ["code_hash"]
 
 
+@pytest.mark.usefixtures("answering")
 async def test_a_reset_link_works_once(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -464,6 +477,7 @@ async def race(owner: Engine, who: UUID, calls: list[Callable[[], Any]]) -> list
 
 
 @pytest.mark.concurrency
+@pytest.mark.usefixtures("answering")
 async def test_two_concurrent_completions_strip_factors_once(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -481,6 +495,7 @@ async def test_two_concurrent_completions_strip_factors_once(
     assert len(mails(owner, target, EmailKind.SECOND_FACTORS_REMOVED)) == 1
 
 
+@pytest.mark.usefixtures("answering")
 async def test_a_target_made_admin_after_the_request_is_approved_and_then_completes(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -506,6 +521,7 @@ async def test_a_target_made_admin_after_the_request_is_approved_and_then_comple
     assert held(owner, target) == (0, 0, 0)
 
 
+@pytest.mark.usefixtures("answering")
 async def test_the_new_password_is_screened_before_anything_is_removed(
     client: TestClient,
     company_engine: AsyncEngine,
@@ -526,6 +542,7 @@ async def test_the_new_password_is_screened_before_anything_is_removed(
     assert complete(client, token, code).status_code == 200
 
 
+@pytest.mark.usefixtures("answering")
 async def test_an_admin_reset_completes_even_when_the_password_is_disabled(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -543,6 +560,7 @@ async def test_an_admin_reset_completes_even_when_the_password_is_disabled(
     assert guard(owner, target) == (0, None)
 
 
+@pytest.mark.usefixtures("answering")
 async def test_the_open_list_shows_pending_requests_without_codes_and_needs_the_capability(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -560,6 +578,7 @@ async def test_the_open_list_shows_pending_requests_without_codes_and_needs_the_
 
 
 @pytest.mark.concurrency
+@pytest.mark.usefixtures("answering")
 async def test_a_sign_in_racing_a_reset_completion_leaves_no_session(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -582,6 +601,7 @@ async def test_a_sign_in_racing_a_reset_completion_leaves_no_session(
 
 
 @pytest.mark.concurrency
+@pytest.mark.usefixtures("answering")
 async def test_a_passkey_step_up_racing_a_reset_completion_never_answers_busy(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -621,6 +641,7 @@ async def queued(owner: Engine, waiters: int) -> None:
         ("/api/auth/email-change", {"email": "elsewhere@acme.example"}),
     ],
 )
+@pytest.mark.usefixtures("answering")
 async def test_a_write_queued_behind_a_reset_completion_finds_its_session_ended(
     client: TestClient,
     company_engine: AsyncEngine,

@@ -26,6 +26,7 @@ from titlecrm.core.middleware import (
 )
 from titlecrm.core.observability import configure_logging, configure_sentry
 from titlecrm.core.schemas import ProblemOut
+from titlecrm.infrastructure import pwned
 from titlecrm.metadata import load
 from titlecrm.modules.attendance.router import router as attendance_router
 from titlecrm.modules.audit.router import router as audit_router
@@ -109,7 +110,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     try:
         await refuse_privileged_role(engine)
         app.state.engine = engine
-        yield
+        async with pwned.shared():
+            yield
     finally:
         await engine.dispose()
 

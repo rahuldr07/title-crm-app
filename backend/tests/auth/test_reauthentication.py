@@ -264,6 +264,7 @@ async def test_step_up_works_while_the_account_is_waiting_or_its_password_disabl
     assert step_up(client, totp.at(at + LATER)).status_code == 200
 
 
+@pytest.mark.usefixtures("answering")
 async def test_a_passkey_steps_up_and_its_challenge_works_once(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID
 ) -> None:
@@ -274,6 +275,7 @@ async def test_a_passkey_steps_up_and_its_challenge_works_once(
     assert (again.status_code, again.json()["code"]) == (422, "auth.step_up_failed")
 
 
+@pytest.mark.usefixtures("answering")
 async def test_a_second_passkey_options_call_replaces_the_first(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID
 ) -> None:
@@ -284,6 +286,7 @@ async def test_a_second_passkey_options_call_replaces_the_first(
 
 
 @pytest.mark.concurrency
+@pytest.mark.usefixtures("answering")
 async def test_twin_passkey_assertions_at_step_up_pass_once(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
@@ -363,6 +366,7 @@ async def test_an_idle_session_unlocks_with_the_password(
     assert client.get("/api/auth/me").json()["code"] == "auth.signed_out"
 
 
+@pytest.mark.usefixtures("answering")
 async def test_an_idle_session_unlocks_with_a_passkey(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:

@@ -3,6 +3,7 @@ from typing import Any
 from uuid import UUID
 
 import pyotp
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, func, select
 from sqlalchemy.ext.asyncio import AsyncEngine
@@ -42,6 +43,7 @@ def kinds_of(owner: Engine, who: UUID) -> list[str]:
         )
 
 
+@pytest.mark.usefixtures("answering")
 async def test_a_challenge_records_the_stage_it_opened_at(
     client: TestClient, company_engine: AsyncEngine, coded: UUID, tenant: UUID, owner: Engine
 ) -> None:
@@ -100,6 +102,7 @@ async def test_the_second_factor_endpoints_are_refused_while_an_email_code_is_pe
     assert client.post("/api/auth/sign-in/email-code", json={"code": code}).status_code == 200
 
 
+@pytest.mark.usefixtures("answering")
 async def test_an_enrol_challenge_cannot_use_the_email_code_or_second_factor_paths(
     client: TestClient, company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:

@@ -2,6 +2,7 @@ from typing import Any
 from uuid import UUID
 
 import pyotp
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, func, select
 from sqlalchemy.ext.asyncio import AsyncEngine
@@ -91,6 +92,7 @@ async def test_someone_who_set_up_a_second_factor_is_still_asked_for_it(
     assert count(owner, TotpCredential, who) == 1
 
 
+@pytest.mark.usefixtures("answering")
 async def test_switching_the_policy_on_makes_everyone_enrol_at_the_next_sign_in(
     client: TestClient, company_engine: AsyncEngine, relaxed: UUID
 ) -> None:

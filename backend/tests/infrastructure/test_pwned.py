@@ -52,3 +52,23 @@ async def test_an_unreachable_or_failing_range_api_answers_unchecked(
     assert await pwned.breached(PASSWORD) is None
     serve(monkeypatch, status=503)
     assert await pwned.breached(PASSWORD) is None
+
+
+async def test_lookups_inside_the_shared_scope_reuse_one_client(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seen = serve(monkeypatch)
+    made: list[httpx2.AsyncClient] = []
+    real = pwned.opened
+
+    def counted() -> httpx2.AsyncClient:
+        made.append(real())
+        return made[-1]
+
+    monkeypatch.setattr(pwned, "opened", counted)
+    async with pwned.shared():
+        assert await pwned.breached(PASSWORD) is False
+        assert await pwned.breached(PASSWORD) is False
+    assert (len(made), len(seen), pwned.SHARED) == (1, 2, [])
+    assert made[0].is_closed
+    assert seen[0].headers["user-agent"] == "titlecrm"

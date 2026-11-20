@@ -2,6 +2,7 @@ import asyncio
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid7
 
+import httpx2
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, func, select, update
@@ -31,6 +32,7 @@ from tests.auth.test_sign_in_details import code_for, email_in, sign_in
 from tests.conftest import provision
 from titlecrm.core.context import RequestContext, Scope, SystemActor
 from titlecrm.core.database import transaction
+from titlecrm.infrastructure import pwned
 from titlecrm.modules.auth import hits
 from titlecrm.modules.auth.dependencies import COOKIE
 from titlecrm.modules.auth.models import (
@@ -142,6 +144,10 @@ async def test_a_password_checked_before_is_checked_again_at_every_sign_in(
     assert attempt(client, email, PASSWORD).status_code == 401
 
 
+def no_fresh_client() -> httpx2.AsyncClient:
+    raise AssertionError("each lookup goes through the app's one breach client")
+
+
 async def test_every_attempt_asks_the_breach_service_exactly_once(
     client: TestClient,
     company_engine: AsyncEngine,
@@ -151,6 +157,8 @@ async def test_every_attempt_asks_the_breach_service_exactly_once(
     email = email_in(relaxed, "uniform")
     await account(company_engine, relaxed, email)
     seen = breach_range(monkeypatch)
+    monkeypatch.setattr(pwned, "opened", no_fresh_client)
+    assert len(pwned.SHARED) == 1
     outcomes = []
     for address, secret in (
         (email_in(relaxed, "nobody"), PASSWORD),
@@ -180,6 +188,14 @@ async def test_the_strict_policy_wants_the_email_code_before_enrolment_on_a_new_
     assert (done.status_code, done.json()["next"]) == (200, "enrol_second_factor")
     assert COOKIE not in client.cookies
     assert client.post("/api/auth/enrol/totp").status_code == 200
+
+
+async def test_the_test_client_shows_the_email_code_step_unless_a_test_opts_out(
+    client: TestClient, company_engine: AsyncEngine, tenant: UUID
+) -> None:
+    email = email_in(tenant, "unanswered")
+    await account(company_engine, tenant, email)
+    assert sign_in(client, email) == {"next": "email_code", "methods": ["email_code"]}
 
 
 async def test_a_disabled_password_is_logged_emailed_and_alerted(
