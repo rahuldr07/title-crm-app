@@ -73,7 +73,7 @@ function Desk({ rows, zone, mayOpen, between, loading, failed }: { rows: readonl
                 r.on ? { v: r.on.line, s: r.on.sub, sort: r.on.number } : { v: r.away ? '' : (r.idle ?? '—') },
                 r.checkpoint ? { v: r.checkpoint.at, s: r.checkpoint.rel, tone: r.checkpoint.late ? ('bad' as const) : undefined } : { v: r.away ? '' : '—' },
                 r.today
-                  ? { v: `${r.today.todo} to do`, s: `${r.today.done} done${r.today.behind ? ` · ${r.today.behind} behind` : ''}`, sort: r.today.todo }
+                  ? { v: `${r.today.todo} to do`, s: `${r.today.done} done${r.today.carried ? ` · ${r.today.carried} carried in` : ''}${r.today.behind ? ` · ${r.today.behind} behind` : ''}`, sort: r.today.todo }
                   : { v: '' },
               ],
             }

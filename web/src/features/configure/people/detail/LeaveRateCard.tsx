@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { DAYS_PER_MONTH_MESSAGE, daysPerMonthOk } from '@/domain/leave/leaveStore'
-import { blockedBy } from '@/shared/lib/buttonProps'
 import { r2 } from '@/shared/lib/format'
 import { Btn } from '@/shared/ui/Button'
 import { Card, CardBody, CardHead } from '@/shared/ui/Card'
@@ -33,11 +32,24 @@ export function LeaveRateCard({
     setFault(await save(mode === 'default' ? null : n))
     setSaved(true)
   }
+  if (refused) {
+    const rate = override ?? fallback
+    return (
+      <Card>
+        <CardHead title="Leave days per month" />
+        <CardBody>
+          <Note margin={0}>
+            {rate === null ? `${name} earns the company default each month.` : `${name} earns ${r2(rate)} ${rate === 1 ? 'day' : 'days'} a month${override === null ? ' (company default)' : ''}.`}
+          </Note>
+        </CardBody>
+      </Card>
+    )
+  }
   return (
     <Card>
       <CardHead title="Leave days per month" />
       <CardBody>
-        <fieldset disabled={!!refused} className="m-0 min-w-0 border-0 p-0">
+        <fieldset className="m-0 min-w-0 border-0 p-0">
         <Field label={`How many days ${name} earns each month`}>
           <Seg
             label="Leave days per month"
@@ -69,9 +81,8 @@ export function LeaveRateCard({
         ) : null}
         </fieldset>
         <Fault text={fault} />
-        {refused ? <Note top={8}>{refused}</Note> : null}
         <div className="mt-3">
-          <Btn {...blockedBy(refused)} onClick={() => void send()}>
+          <Btn onClick={() => void send()}>
             {saved && !fault ? 'Saved' : 'Save'}
           </Btn>
         </div>

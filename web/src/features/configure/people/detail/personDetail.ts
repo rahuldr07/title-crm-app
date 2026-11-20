@@ -22,7 +22,7 @@ export interface PersonAccess {
   edit: boolean
 }
 
-const PERSON_TABS = ['Work', 'Quality', 'Time', 'Overview', 'Access'] as const
+const PERSON_TABS = ['Overview', 'Work', 'Quality', 'Time', 'Access'] as const
 export type PersonTab = (typeof PERSON_TABS)[number]
 
 export const tabsFor = (access: PersonAccess): PersonTab[] =>

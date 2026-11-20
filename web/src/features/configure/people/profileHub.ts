@@ -1,7 +1,7 @@
 import type { Delivery } from '@/data/deliveries'
 import type { QcEntry } from '@/data/quality'
 import { monthStats, type DayFact, type MonthStats } from '@/domain/stats/personStats'
-import { bucketsOf, monthlyAverages, versus, within, type PeriodWindow } from '@/domain/stats/profile'
+import { bucketsOf, monthlyAverages, within, type PeriodWindow } from '@/domain/stats/profile'
 import { averageText } from '@/domain/quality/quality'
 
 export interface Tile {
@@ -31,16 +31,24 @@ export interface Insights {
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
+const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+
 export const finishedTile = (now: number, before: number, label: string, today = 0): Tile => ({
   title: 'Stages finished',
   value: String(now),
-  detail: today ? `${versus(now - today, before, label)}, not counting today’s ${today}` : versus(now, before, label),
+  detail: `${today ? `${today} of them today · ` : ''}${upper(label)} had ${before}`,
 })
 
-export const qualityTile = (avg: number | null, n: number, team: number | null): Tile => ({
+export const qualityTile = (avg: number | null, n: number, team: number | null, earlier?: { avg: number | null; label: string }): Tile => ({
   title: 'Quality score',
   value: avg === null ? '—' : `${averageText(avg)} / 5`,
-  detail: !n ? `Nothing checked yet${team === null ? '' : ` · team ${averageText(team)}`}` : team === null ? `from ${plural(n, 'check')}` : `Team average ${averageText(team)}`,
+  detail: !n
+    ? earlier?.avg != null
+      ? `${averageText(earlier.avg)} in ${earlier.label} · nothing checked since`
+      : `Nothing checked yet${team === null ? '' : ` · team ${averageText(team)}`}`
+    : team === null
+      ? `from ${plural(n, 'check')}`
+      : `Team average ${averageText(team)}`,
 })
 
 export const onTimeTile = (pct: number, team: number): Tile => ({

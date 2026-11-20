@@ -7,7 +7,7 @@ const tabs = (viewer: string, can: (c: string) => boolean) => tabsFor(personAcce
 
 describe('the tabs of a person page', () => {
   it('give the person their own work, quality, time and overview, but not their access', () => {
-    expect(tabs('pd', holding('own'))).toEqual(['Work', 'Quality', 'Time', 'Overview'])
+    expect(tabs('pd', holding('own'))).toEqual(['Overview', 'Work', 'Quality', 'Time'])
   })
 
   it('give a colleague on the same floor nothing of someone else’s record', () => {
@@ -19,7 +19,7 @@ describe('the tabs of a person page', () => {
   })
 
   it('give someone who manages staff every tab', () => {
-    expect(tabs('hw', holding('own', 'all', 'people'))).toEqual(['Work', 'Quality', 'Time', 'Overview', 'Access'])
+    expect(tabs('hw', holding('own', 'all', 'people'))).toEqual(['Overview', 'Work', 'Quality', 'Time', 'Access'])
   })
 })
 

@@ -34,6 +34,8 @@ export interface DayLoad {
 
 type Loaded = Pick<Person, 'id' | 'cap' | 'open'>
 
+export const stillToDo = (l: Pick<DayLoad, 'onDesk' | 'carried'> | undefined): number => (l ? l.onDesk + l.carried : 0)
+
 export const heldStages = (
   person: Pick<Person, 'id'>,
   orders: readonly EditedOrder[],

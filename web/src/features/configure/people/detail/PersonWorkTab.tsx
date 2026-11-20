@@ -8,7 +8,7 @@ import { SectionHead } from '@/shared/ui/PageHead'
 import { SkeletonValue } from '@/shared/ui/Skeleton'
 import { AVAIL } from '@/data/people'
 import type { Person } from '@/data/types'
-import { inArrivalOrder, type DayLoad } from '@/domain/orders/dayLoad'
+import { inArrivalOrder, stillToDo, type DayLoad } from '@/domain/orders/dayLoad'
 import { addressOf } from '@/domain/orders/orders'
 import type { StageWork } from '@/domain/quality/quality'
 import { labelOf } from '@/shared/lib/format'
@@ -44,8 +44,7 @@ export function PersonWorkTab({
         <Note margin={0}>{withheld}</Note>
       </Card>
     )
-  const queue = inArrivalOrder(work.items.filter((i) => !i.fin))
-  const head = queue[0]
+  const [head, ...queue] = inArrivalOrder(work.items.filter((i) => !i.fin))
   const value = (v: string | number) => (loading ? <SkeletonValue className="w-16" /> : v)
 
   return (
@@ -76,7 +75,7 @@ export function PersonWorkTab({
 
       <Kpis style={{ marginTop: 16 }}>
         <Kpi title="Finished today" value={`${work.done} of ${work.cap}`} detail={`${work.given} given today`} hint="Their day, stage by stage" onClick={onStages} />
-        <Kpi title="Still to do" value={work.onDesk + work.carried} detail={work.carried ? `${work.carried} carried in from earlier days` : 'nothing carried in'} />
+        <Kpi title="Still to do" value={stillToDo(work)} detail={work.carried ? `${work.carried} carried in from earlier days` : 'nothing carried in'} />
         {covered ? null : (
           <>
             <Kpi title="Finished in the period" value={value(t ? t.c : '—')} detail={rangeLabel} />
@@ -92,7 +91,7 @@ export function PersonWorkTab({
         )}
       </Kpis>
 
-      <SectionHead action={<span className="text-13">Due times in ET</span>}>In the queue</SectionHead>
+      <SectionHead action={<span className="text-13">Due times in ET</span>}>Next in the queue</SectionHead>
       {queue.length ? (
         <List>
           {queue.map((i, idx) => (
@@ -106,7 +105,7 @@ export function PersonWorkTab({
           ))}
         </List>
       ) : (
-        <Note>Nothing waiting in the queue.</Note>
+        <Note>{head ? 'Nothing waits behind the order on the desk.' : 'Nothing waiting in the queue.'}</Note>
       )}
     </>
   )

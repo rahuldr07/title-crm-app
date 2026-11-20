@@ -2,7 +2,7 @@ import type { ChipKind, DayMark, Dept, Person } from '@/data/types'
 import { can } from '@/domain/auth/permissions'
 import { stageName } from '@/domain/company/naming'
 import { isAvailable, isCheckedIn, presenceOf, PRESENCE, startsAt } from '@/domain/attendance/presence'
-import type { DayLoad } from '@/domain/orders/dayLoad'
+import { stillToDo, type DayLoad } from '@/domain/orders/dayLoad'
 import { deskPlan, deskWords, needsALook, overCheckpoint, seedLook, type TeamViewKey } from '@/domain/orders/desk'
 import type { DeskPerson } from '@/domain/orders/desk.api'
 import { addressOf } from '@/domain/orders/orders'
@@ -50,7 +50,7 @@ export interface DeskRow {
   on?: { number: string; line: string; sub: string }
   idle?: string
   checkpoint?: { at: string; rel: string; late: boolean }
-  today?: { todo: number; done: number; behind: number }
+  today?: { todo: number; done: number; behind: number; carried?: number }
 }
 
 const since = (at: string | null | undefined, now: Date): string => (at ? ` ${spanText(now.getTime() - new Date(at).getTime())}` : '')
@@ -137,7 +137,7 @@ export function seedDesk(people: readonly Person[], loads: Readonly<Record<strin
           ? { on: { number: next.o.id, line: `Next: ${next.o.id}`, sub: `${stageName(next.stage)} · ${addressOf(next.o)}` } }
           : {}),
         ...(plan.at && inn ? { checkpoint: { at: iso(plan.at) === iso(now) ? fmtTime(plan.at) : `${fmtDate(plan.at)} ${fmtTime(plan.at)}`, rel: gap(plan.at, now, plan.late), late: plan.late } } : {}),
-        ...(inn ? { today: { todo, done: load?.done ?? 0, behind: plan.behind } } : {}),
+        ...(inn ? { today: { todo: stillToDo(load), done: load?.done ?? 0, behind: plan.behind, carried: load?.carried ?? 0 } } : {}),
       }
     }),
   )

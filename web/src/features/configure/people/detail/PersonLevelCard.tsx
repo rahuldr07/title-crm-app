@@ -29,7 +29,7 @@ export function PersonLevelCard({
       <div className="mt-2.5">
         <Field
           label="Level"
-          hint={`${COVSTAGES.map(stageName).join(' and ')} only.`}
+          hint={`A level limits what they are given in ${COVSTAGES.map(stageName).join(' and ')}. Every other stage takes any product.`}
         >
           <Select
             field
