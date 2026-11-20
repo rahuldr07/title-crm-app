@@ -89,9 +89,11 @@ function Reports() {
         title="Reports"
         sub={`${periodText(tab, day, range)} · order times in ${TZ}`}
         actions={
-          <Btn variant="outline" onClick={exportTab} {...blockedBy(!can('reports.export') && 'Downloading reports needs permission to download reports, and your role does not have it. Ask a company admin for access.', loading && 'The report is still loading.', !exporter && 'This report has nothing to export.')}>
-            Export
-          </Btn>
+          can('reports.export') ? (
+            <Btn variant="outline" onClick={exportTab} {...blockedBy(loading && 'The report is still loading.', !exporter && 'This report has nothing to export.')}>
+              Export
+            </Btn>
+          ) : undefined
         }
         tabs={<Tabs id="reports" tabs={tabs} value={tab} onChange={(t) => go(t)} />}
       />

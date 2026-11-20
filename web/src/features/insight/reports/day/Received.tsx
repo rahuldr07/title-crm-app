@@ -21,7 +21,7 @@ import { useReportExport } from '@/features/insight/reports/reportExport'
 import { useClients } from '@/domain/company/clients'
 import { Note } from '@/shared/ui/Layout'
 
-const val = (n: number) => (n ? <b className="font-mono tabular-nums">{n}</b> : <span className="text-foreground">—</span>)
+const val = (n: number) => (n ? <b className="tabular-nums">{n}</b> : <span className="text-foreground">—</span>)
 
 const FOCI = ['all', 'done', 'wip', 'clients']
 
@@ -43,6 +43,7 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
   const clients = [...new Set(os.map((o) => o.cl))].sort()
   const products = PRODUCTS.map((p) => p.id).filter((id) => os.some((o) => o.pr === id))
   const cell = (c: string, st: string) => os.filter((o) => o.cl === c && stageOf(o) === st).length
+  const stages = STAGES.filter((st) => os.some((o) => stageOf(o) === st))
   const ofProduct = (list: EditedOrder[], p: string) => list.filter((o) => o.pr === p).length
 
   return (
@@ -54,9 +55,9 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
           { key: 'all', title: 'Orders received', value: os.length, detail: scope, count: os.length },
           {
             key: 'done',
-            title: 'Completed',
+            title: 'Done already',
             value: <span className="text-success-text">{done}</span>,
-            detail: `${os.length ? Math.round((done / os.length) * 100) : 0}% of intake`,
+            detail: `${os.length ? Math.round((done / os.length) * 100) : 0}% of these orders`,
             count: done,
           },
           {
@@ -143,7 +144,7 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
               </CardBody>
             </Card>
           ) : null}
-          <SectionHead>By client and stage</SectionHead>
+          <SectionHead>By client, and the stage each order is in now</SectionHead>
           {phone && clients.length ? (
             <PhoneCards
               label="Orders by client and current stage"
@@ -161,7 +162,7 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
                   ['Received', r.list.length],
                   ['Completed', val(r.done)],
                   ['WIP', val(r.list.length - r.done)],
-                  ...STAGES.flatMap((st): [string, number][] => {
+                  ...stages.flatMap((st): [string, number][] => {
                     const n = r.list.filter((o) => stageOf(o) === st).length
                     return n ? [[stageName(st), n]] : []
                   }),
@@ -177,7 +178,7 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
                   <Th num>Received</Th>
                   <Th num>Completed</Th>
                   <Th num>WIP</Th>
-                  {STAGES.map((c) => (
+                  {stages.map((c) => (
                     <Th key={c} num>
                       {stageName(c)}
                     </Th>
@@ -197,7 +198,7 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
                         <td className="tf-cell-num">{val(mine.length)}</td>
                         <td className="tf-cell-num">{val(cd)}</td>
                         <td className="tf-cell-num font-semibold bg-surface2">{mine.length - cd || '—'}</td>
-                        {STAGES.map((st) => (
+                        {stages.map((st) => (
                           <td className="tf-cell-num" key={st} title={`${c}: ${cell(c, st)} in ${stageName(st)}`}>
                             {val(cell(c, st))}
                           </td>
@@ -208,7 +209,7 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
                 ) : (
                   <tr>
                     <td
-                      colSpan={STAGES.length + 4}
+                      colSpan={stages.length + 4}
                       className="text-foreground p-5.5 text-center"
                     >
                       No orders received on {scope}.
@@ -221,7 +222,7 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
                     <td className="tf-cell-num font-semibold bg-surface2">{os.length}</td>
                     <td className="tf-cell-num font-semibold bg-surface2">{done || '—'}</td>
                     <td className="tf-cell-num font-semibold bg-surface2">{wip || '—'}</td>
-                    {STAGES.map((st) => (
+                    {stages.map((st) => (
                       <td className="tf-cell-num font-semibold bg-surface2" key={st}>
                         {os.filter((o) => stageOf(o) === st).length || '—'}
                       </td>
@@ -233,7 +234,7 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
           </Card>
           )}
           <Note top={10}>
-            Stage columns count orders in that stage now and add up to WIP. {stageName('Doc Req')} is raised by hand, so it is usually empty.
+            Only the orders received {on}. The board and Overview count every open order, so their stage figures are larger.
           </Note>
 
           <SectionHead>By client and product</SectionHead>

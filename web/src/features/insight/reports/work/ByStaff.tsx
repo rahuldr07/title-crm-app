@@ -84,9 +84,9 @@ export function ByStaff({ initial }: { initial?: string | undefined }) {
             },
             {
               key: 'idle',
-              title: 'People with work',
+              title: 'Still holding work',
               value: worked.filter((x) => x.pend > 0).length,
-              detail: `of ${worked.length} have work in hand`,
+              detail: `of the ${worked.length} given work today · live load is on Team`,
               count: everyone.filter((x) => x.dep.length).length,
             },
           ]}

@@ -84,7 +84,7 @@ export function ColumnChart({
             <div>
               {series.map((s, i) => (
                 <span key={s.name}>
-                  <b data-keep={at === groups.length - 1 || (max > 0 && real(g.values[i]) === max) ? '' : undefined}>{peaks && i !== top(g) ? '' : format(real(g.values[i]))}</b>
+                  <b data-keep={at === groups.length - 1 || (max > 0 && real(g.values[i]) === max) ? '' : undefined}>{(peaks && i !== top(g)) || real(g.values[i]) === 0 ? '' : format(real(g.values[i]))}</b>
                   <Bar tone={s.tone} style={{ height: `${share(real(g.values[i]), max) * 0.82}%` }} />
                 </span>
               ))}

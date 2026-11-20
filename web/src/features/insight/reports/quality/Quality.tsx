@@ -3,8 +3,7 @@ import { useMemo, useState } from 'react'
 import { useGo, useMayOpen } from '@/shared/hooks/useGo'
 import { Banner, Empty } from '@/shared/ui/Banner'
 import { Btn, LinkButton } from '@/shared/ui/Button'
-import { Card, CardBody, CardHead } from '@/shared/ui/Card'
-import { BarList, Legend } from '@/shared/ui/BarCharts'
+import { Card } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { DataTable } from '@/shared/ui/DataTable'
 import { SectionHead } from '@/shared/ui/PageHead'
@@ -12,7 +11,6 @@ import { qualityCsv } from '@/features/insight/reports/reportCsv'
 import { useReportExport } from '@/features/insight/reports/reportExport'
 import { FocusKpis } from '@/features/insight/reports/FocusKpis'
 import { inRange, resolveRange, type RangeState } from '@/shared/lib/range'
-import { median } from '@/shared/lib/stats'
 import { ratedPeople, stageWorkOf } from '@/domain/quality/quality'
 import { scoreText } from '@/domain/quality/quality.map'
 import { useWorkflow } from '@/domain/company/workflow'
@@ -27,7 +25,6 @@ import { useStaff } from '@/domain/people/roster'
 import { ReportLoading } from '@/features/insight/reports/ReportLoading'
 import { checkAverages, outlierNote, teamSummary, weakDepartments } from './qcStats'
 import { Inline, Note } from '@/shared/ui/Layout'
-import { ratioText } from '@/shared/lib/format'
 
 export function Quality({
   deliveries,
@@ -148,7 +145,7 @@ function Scores({
   const evenScores = spread <= 2
   return (
     <>
-      <Banner
+      {weakest ? null : <Banner
         tone="warning"
         title={
           weakest
@@ -171,7 +168,7 @@ function Scores({
           </div>
         ) : null}
         {weakest ? null : <div>Requiring a rating before delivery raises coverage.</div>}
-      </Banner>
+      </Banner>}
 
       <FocusKpis
         focus={focus}
@@ -228,16 +225,9 @@ function Scores({
       {focus === 'all' ? (
         <>
           {rows.length ? (
-            <Card top={18}>
-              <CardHead title="Average rating by what QC checks" actions={<Legend items={[{ name: 'Average, out of 5', tone: 'accent' }]} />} />
-              <CardBody>
-                <BarList
-                  label={`Average rating by what QC checks, ${r.label}`}
-                  max={5}
-                  rows={checkAverages(rows).map((x) => ({ id: x.key, label: x.name, segs: [{ tone: 'accent', value: x.avg }], value: (Math.floor(x.avg * 10) / 10).toFixed(1), valueSub: 'of 5' }))}
-                />
-              </CardBody>
-            </Card>
+            <Note top={18}>
+              Average rating out of 5, by what QC checks: <span className="tabular-nums">{checkAverages(rows).map((x) => `${x.name} ${(Math.floor(x.avg * 10) / 10).toFixed(1)}`).join(' · ')}</span>
+            </Note>
           ) : null}
           <SectionHead>By person</SectionHead>
           <DataTable
@@ -251,7 +241,6 @@ function Scores({
               { l: 'Score', w: 130, f: 0, num: true },
               { l: 'Stages', w: 90, f: 0, num: true },
               { l: 'On budget', w: 120, f: 0, num: true },
-              { l: 'vs budget', w: 110, f: 0, num: true },
               { l: 'Standing' },
             ]}
             rows={people.map((p) => {
@@ -276,10 +265,10 @@ function Scores({
                     ),
                     sort: p.n,
                   },
-                  { v: p.c, mono: true },
-                  { v: p.def || '—', mono: true, tone: p.def ? 'warn' : undefined, sort: p.def },
-                  { v: scoreText(p.o, scale), mono: true, sort: p.o },
-                  { v: t ? t.c : '—', mono: true, sort: t?.c },
+                  { v: p.c },
+                  { v: p.def || '—', tone: p.def ? 'warn' : undefined, sort: p.def },
+                  { v: scoreText(p.o, scale), sort: p.o },
+                  { v: t ? t.c : '—', sort: t?.c },
                   {
                     v: t ? `${t.onBudget}%` : '—',
                     s: t ? `peers ${t.expected}%` : undefined,
@@ -287,7 +276,6 @@ function Scores({
                     tone: t ? (t.vsPeers >= -5 ? 'ok' : t.vsPeers >= -15 ? 'warn' : 'bad') : undefined,
                     sort: t?.vsPeers,
                   },
-                  { v: t ? ratioText(t.ratio) : '—', mono: true, tone: t && t.ratio > 1 ? 'warn' : undefined, sort: t?.ratio },
                   sd ? { v: sd[0], chip: sd[1] } : { v: '—' },
                 ],
               }
@@ -299,7 +287,6 @@ function Scores({
               scoreText(overall, scale),
               stageTotal,
               stageTotal ? `${Math.round(((stageTotal - twp.reduce((a, x) => a + x.over, 0)) / stageTotal) * 100)}%` : '—',
-              ratioText(median(twp.map((x) => x.ratio))),
               '',
             ]}
             emptyText="Nobody was rated in this range. Pick a longer range above, or rate stages from an order's QC tab."
