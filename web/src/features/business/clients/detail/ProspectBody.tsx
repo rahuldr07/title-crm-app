@@ -34,6 +34,7 @@ export interface ProspectFacts {
   deal: string | null
   flagged: boolean
   clockDays: number | null
+  quiet: number | null
   kinds: readonly (readonly [string, string])[] | null
   feed: FeedEntry[]
   refused: string | null
@@ -79,6 +80,19 @@ export function ProspectBody({ facts: f, writes }: { facts: ProspectFacts; write
         }
         more={f.more}
       />
+      {open ? (
+        <div className="mb-(--stack) grid gap-2">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <Seg label="Stage" value={f.stages.some(([k]) => k === f.stage) ? f.stage : ''} onChange={(to) => void run(() => writes.stage(to))} options={f.stages} />
+            <span className="text-sm text-ink2">› Make a client or Mark lost</span>
+          </div>
+          {open && f.quiet !== null ? (
+            <p className="m-0 text-sm text-warning-text">
+              Gone quiet: last contact {f.quiet} days ago.{f.clockDays ? ` Add a note to restart the ${f.clockDays}-day clock.` : ''}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
       <Fault text={fault ?? f.fault ?? null} />
       {f.state === 'client' ? (
         <Banner
@@ -134,12 +148,6 @@ export function ProspectBody({ facts: f, writes }: { facts: ProspectFacts; write
         <aside className="grid gap-4 min-[1081px]:mt-16">
           <Card padded>
             <h2 className="tf-heading mb-3">Where it stands</h2>
-            {open ? (
-              <div className="mb-4">
-                <Seg label="Stage" value={f.stages.some(([k]) => k === f.stage) ? f.stage : ''} onChange={(to) => void run(() => writes.stage(to))} options={f.stages} />
-                <Note top={8}>Won and lost are the two buttons at the top.</Note>
-              </div>
-            ) : null}
             <KeyValues rows={[['Last contact', f.last], ...(f.deal ? ([['Deal value', <span className="font-mono tabular-nums">{f.deal}</span>]] as [ReactNode, ReactNode][]) : [])]} />
             {open ? (
               <>

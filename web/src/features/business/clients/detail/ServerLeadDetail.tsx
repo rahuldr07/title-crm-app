@@ -256,6 +256,7 @@ export function ServerLeadDetail() {
         deal: worth,
         flagged: lead.flagged,
         clockDays: warn,
+        quiet: state === 'open' && lead.staleness !== 'ok' ? lead.days_idle : null,
         kinds: KINDS.map((k) => [k, `${k[0]?.toUpperCase()}${k.slice(1)}`] as const),
         feed: serverFeed(lead.activities, (id) => ownerName(id, staff, me)),
         refused,

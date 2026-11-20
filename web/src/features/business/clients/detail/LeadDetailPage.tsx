@@ -172,6 +172,7 @@ function LeadDetail() {
         deal: priced && lead.deal ? money(lead.deal) : null,
         flagged: !!lead.flag,
         clockDays: STALE_WARN,
+        quiet: isStale(lead) ? age : null,
         kinds: null,
         feed: seedFeed(lead.notes),
         refused: null,
