@@ -6,7 +6,7 @@ import { useGo } from '@/shared/hooks/useGo'
 import { Btn } from '@/shared/ui/Button'
 import type { RowAction } from '@/shared/ui/RowActions'
 import { savedViews, useTablePrefs } from '@/shared/ui/tablePrefs'
-import { OrdersHead, SAVED } from '@/features/production/orders/OrdersHead'
+import { NEEDS, OrdersHead, SAVED } from '@/features/production/orders/OrdersHead'
 import { lastOrdersView, queryOf } from '@/features/production/orders/ordersView'
 import { useOrdersList } from '@/domain/orders/useOrdersList'
 
@@ -24,6 +24,7 @@ export function InboxHead({ count, sub, more }: { count: number; sub: ReactNode;
     <OrdersHead
       views={[...tabs, ...saved.map((v) => ({ key: `${SAVED}${v.name}`, label: v.name }))]}
       active="inbox"
+      needs={NEEDS}
       onPick={(key) => {
         const s = saved.find((v) => `${SAVED}${v.name}` === key)
         if (key !== 'inbox') navigate({ to: '/orders', search: s ? s.search : { ...view, pill: key === pills[0]?.key ? undefined : key, p: undefined } })

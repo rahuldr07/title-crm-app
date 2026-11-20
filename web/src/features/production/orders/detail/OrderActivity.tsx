@@ -28,13 +28,14 @@ interface Props {
   waiting: readonly string[]
   when: (at: Date) => ReactNode
   postOff: string | null
+  readOnly?: boolean
   busy: boolean
   onPost: (text: string) => Promise<string | null> | string | null
   removable: (noteId: string) => boolean
   onRemove: (noteId: string) => void
 }
 
-export function OrderActivity({ events, notes, costs, waiting, when, postOff, busy, onPost, removable, onRemove }: Props) {
+export function OrderActivity({ events, notes, costs, waiting, when, postOff, readOnly, busy, onPost, removable, onRemove }: Props) {
   const [filter, setFilter] = useState<FeedFilter>('all')
   const feed = activityFeed(events, notes, costs, filter, waiting)
 
@@ -46,14 +47,14 @@ export function OrderActivity({ events, notes, costs, waiting, when, postOff, bu
           <div className="-mx-1 overflow-x-auto px-1 pb-1 [&>[role=radiogroup]]:flex-nowrap pointer-coarse:[&_[role=radio]]:min-w-11 max-[639px]:[&_[role=radio]]:min-w-11 max-[639px]:[&_[role=radio]]:px-2.5">
             <Seg label="Show" options={FILTERS} value={filter} onChange={setFilter} />
           </div>
-          {postOff ? (
+          {readOnly ? null : postOff ? (
             <p className="m-0 text-13">{postOff}</p>
           ) : (
             <Composer label="Add a note" placeholder="Add a note. Everyone on this order sees it." send="Add note" onSend={async (text) => (busy ? 'Another change is being saved.' : onPost(text))} />
           )}
           <ActivityFeed
             label="Activity on this order"
-            empty={EMPTY[filter]}
+            empty={readOnly && filter === 'notes' ? 'No notes yet.' : EMPTY[filter]}
             entries={feed.map((e) => ({
               id: e.id,
               kind: e.kind,

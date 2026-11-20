@@ -6,7 +6,7 @@ import { isOpen, orderState } from './orderState'
 
 export type OrderViewer = { id: string; lead: boolean; qc: boolean }
 
-type PillKey = 'mine-now' | 'to-check' | 'waiting' | 'coming' | 'finished' | 'open' | 'late' | 'due-soon' | 'nobody' | 'delivered'
+type PillKey = 'mine-now' | 'to-check' | 'my-waiting' | 'waiting' | 'coming' | 'finished' | 'open' | 'late' | 'due-soon' | 'nobody' | 'delivered'
 
 interface OrderPill {
   key: PillKey
@@ -22,6 +22,7 @@ export type Signals = (o: Order) => readonly string[]
 const LABEL: Record<PillKey, string> = {
   'mine-now': 'Mine now',
   'to-check': 'To check',
+  'my-waiting': 'Waiting',
   waiting: 'Waiting',
   coming: 'Coming to me',
   finished: 'Finished',
@@ -47,8 +48,10 @@ export const orderViewer = (p: { id: string; dep?: readonly string[] }, lead: bo
   qc: !lead && !!p.dep?.some((d) => d.endsWith('QC')),
 })
 
-export function pillsFor(v: OrderViewer): OrderPill[] {
-  const keys: PillKey[] = v.lead ? ['open', 'late', 'due-soon', 'waiting', 'nobody', 'delivered'] : [v.qc ? 'to-check' : 'mine-now', 'waiting', 'coming', 'finished']
+export const PILL_KEYS = Object.keys(LABEL) as PillKey[]
+
+export function pillsFor(v: OrderViewer, every = v.lead): OrderPill[] {
+  const keys: PillKey[] = every ? ['open', 'late', 'due-soon', 'waiting', 'nobody', 'delivered'] : [v.qc ? 'to-check' : 'mine-now', 'my-waiting', 'coming', 'finished']
   return keys.map((key) => ({ key, label: LABEL[key] }))
 }
 
@@ -83,8 +86,10 @@ export function matchesPill(o: Order, pill: string, v: OrderViewer, now: Date): 
       return isOpen(o) && !held(o) && ownerOf(o) === v.id
     case 'to-check':
       return isOpen(o) && !held(o) && ownerOf(o) === v.id && !!stageNow(o)?.endsWith('QC')
+    case 'my-waiting':
+      return held(o) && ownerOf(o) === v.id
     case 'waiting':
-      return held(o) && (v.lead || ownerOf(o) === v.id)
+      return held(o)
     case 'coming':
       return isOpen(o) && !held(o) && ownerOf(o) !== v.id && mine.some((i) => i > stageAt(o))
     case 'finished':

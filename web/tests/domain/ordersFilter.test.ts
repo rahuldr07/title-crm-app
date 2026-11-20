@@ -31,8 +31,9 @@ const LEAD: OrderViewer = { id: 'hw', lead: true, qc: false }
 
 describe('the views each role sees', () => {
   it('gives staff, QC and leads their own views, the first being the default', () => {
-    expect(pillsFor(STAFF).map((p) => p.key)).toEqual(['mine-now', 'waiting', 'coming', 'finished'])
-    expect(pillsFor(QC).map((p) => p.key)).toEqual(['to-check', 'waiting', 'coming', 'finished'])
+    expect(pillsFor(STAFF).map((p) => p.key)).toEqual(['mine-now', 'my-waiting', 'coming', 'finished'])
+    expect(pillsFor(QC).map((p) => p.key)).toEqual(['to-check', 'my-waiting', 'coming', 'finished'])
+    expect(pillsFor(STAFF, true).map((p) => p.key)).toEqual(['open', 'late', 'due-soon', 'waiting', 'nobody', 'delivered'])
     expect(pillsFor(LEAD).map((p) => p.key)).toEqual(['open', 'late', 'due-soon', 'waiting', 'nobody', 'delivered'])
     expect(pillsFor(LEAD).some((p) => /charge/i.test(p.label))).toBe(false)
   })
@@ -74,9 +75,10 @@ describe('the views each role sees', () => {
   it('counts every one of the five waiting statuses as waiting, and nothing else', () => {
     for (const stt of ['hold', 'docreq', 'fee', 'eff', 'clar'] as const) expect(matchesPill({ ...D, stt }, 'waiting', LEAD, NOW)).toBe(true)
     expect(matchesPill({ ...D, stt: 'search' }, 'waiting', LEAD, NOW)).toBe(false)
-    expect(matchesPill(D, 'waiting', STAFF, NOW)).toBe(true)
-    expect(matchesPill({ ...D, a: { Search: 'zz', Typing: 'us' } }, 'waiting', STAFF, NOW)).toBe(false)
-    expect(matchesPill(D, 'waiting', { id: 'nobody-here', lead: false, qc: false }, NOW)).toBe(false)
+    expect(matchesPill(D, 'my-waiting', STAFF, NOW)).toBe(true)
+    expect(matchesPill({ ...D, a: { Search: 'zz', Typing: 'us' } }, 'my-waiting', STAFF, NOW)).toBe(false)
+    expect(matchesPill(D, 'my-waiting', { id: 'nobody-here', lead: false, qc: false }, NOW)).toBe(false)
+    expect(matchesPill(D, 'waiting', { id: 'nobody-here', lead: false, qc: false }, NOW)).toBe(true)
   })
 
   it('puts an order on Nobody on it when its current stage has no holder', () => {

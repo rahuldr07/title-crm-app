@@ -8,7 +8,7 @@ import { useDepartments } from '@/domain/company/departments'
 import { useWorkflow, worksOf } from '@/domain/company/workflow'
 import { nextStep, type NextStep, type StepContext } from '@/domain/orders/nextStep'
 import { viewerFrom } from '@/domain/orders/orders.map'
-import { orderAsEdited, ratingsOf, workingOn, type EditedOrder } from '@/domain/orders/orders'
+import { canAct, orderAsEdited, ratingsOf, workingOn, type EditedOrder } from '@/domain/orders/orders'
 import { seedCaps, seedRated, seedServer, seedStep, serverRated, stageNameOf } from '@/domain/orders/stepView'
 import { useOrderPage } from '@/domain/orders/useOrderPage'
 import { accountName } from '@/domain/people/accountName'
@@ -29,6 +29,7 @@ export interface OrderStep {
   rated: NonNullable<StepContext['rated']>
   names: Map<string, string>
   caps: Set<string>
+  act: boolean
 }
 
 export function useOrderStep(base: Order): OrderStep {
@@ -51,6 +52,7 @@ export function useOrderStep(base: Order): OrderStep {
   const waitCodes = wf.statuses.map((s) => s.code)
   const sv = page.detail?.viewer ? viewerFrom(page.detail.viewer) : null
   const srv = real ? { ...real, viewer: sv } : seedServer({ stt: o.stt, a: o.a, was: o.was, at: curIdx(o), checkpoints: Object.fromEntries((plan?.rows ?? []).map((r) => [r.stage, r.at])), name, waits: waitCodes })
+  const act = canAct(real ? { ...o, srv } : o, me)
   const rated = real ? serverRated(ratings.data ?? [], name) : seedRated(ratingsOf(o.id), name)
   const title = (key: string) => stageName(stageNameOf(key))
   const waitName = (code: string) => statusName(statusKey(code), statuses)
@@ -61,7 +63,7 @@ export function useOrderStep(base: Order): OrderStep {
     names,
     waits: wf.waits,
     statuses: wf.statuses,
-    works: worksOf(wf, departments),
+    works: act ? worksOf(wf, departments) : new Set<string>(),
     rated,
     scale: wf.scale,
     ratingRequired: real ? !!quality.required : (qcRules.find((r) => r.k === 'mand')?.on ?? false),
@@ -73,5 +75,5 @@ export function useOrderStep(base: Order): OrderStep {
   const at = step.stage ? srv.stages.findIndex((s) => s.stage === step.stage) : -1
   const after = at >= 0 ? srv.stages[at + 1] : undefined
   const next = after ? { title: title(after.stage), who: after.assignee ? (names.get(after.assignee) ?? name(after.assignee)) : null } : null
-  return { o, srv, step, next, myId, name, title, waitName, rated, names, caps }
+  return { o, srv, step, next, myId, name, title, waitName, rated, names, caps, act }
 }

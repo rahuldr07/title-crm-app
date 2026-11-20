@@ -1,4 +1,5 @@
 export type OrdersView = {
+  scope?: string
   pill?: string
   stage?: string
   dw?: string
@@ -19,7 +20,7 @@ export type OrdersView = {
 
 export type Key = Exclude<keyof OrdersView, 'p'>
 
-const KEYS: readonly Key[] = ['pill', 'stage', 'dw', 'w', 'cl', 'pr', 'tier', 'co', 'us', 'sig', 'q', 'sort', 'dir', 'peek', 'view']
+const KEYS: readonly Key[] = ['scope', 'pill', 'stage', 'dw', 'w', 'cl', 'pr', 'tier', 'co', 'us', 'sig', 'q', 'sort', 'dir', 'peek', 'view']
 
 export const SEP = '|'
 

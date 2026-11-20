@@ -6,6 +6,7 @@ const TEXT: Record<string, (n: number) => string> = {
   nobody: (n) => `${n} with nobody on ${n === 1 ? 'it' : 'them'}`,
   'due-soon': (n) => `${n} due soon`,
   waiting: (n) => `${n} waiting`,
+  'my-waiting': (n) => `${n} waiting`,
 }
 
 export function NeedsYou({ items, active, onPick }: { items: readonly { key: string; count: number }[]; active: string; onPick: (key: string | null) => void }) {

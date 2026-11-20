@@ -52,7 +52,7 @@ export function OrderCharges({ rows, total, fee, addOff, note, onAdd }: Props) {
             ))}
           </ul>
         ) : (
-          <p className="m-0 text-13">No charges yet. County fees and copies go here at cost.</p>
+          <p className="m-0 text-13">{addOff ? 'No charges on this order.' : 'No charges yet. County fees and copies go here at cost.'}</p>
         )}
         {rows.length && !note ? (
           <div data-charge="" className="mt-3 flex items-baseline justify-between gap-3 border-t border-border pt-2 text-13">

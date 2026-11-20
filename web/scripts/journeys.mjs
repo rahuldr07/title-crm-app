@@ -609,6 +609,113 @@ const admin = async () => {
   await page.context().close()
 }
 
+const OTHER = '4192254-2'
+const VIEW_ONLY = 'You can view this order. Only the people on it can change it.'
+const scopeRadio = (page, name) => page.getByRole('main').getByRole('radio', { name })
+
+const readAll = async () => {
+  const page = await signIn(STAFF)
+  await open(page, '/orders')
+  await expect('staff open Orders on Mine', async () => (await scopeRadio(page, 'Mine').getAttribute('aria-checked')) === 'true')
+  await scopeRadio(page, 'All orders').click()
+  await expect('All orders lists every open order', async () => new URL(page.url()).searchParams.get('scope') === 'all' && (await text(page)).includes(OTHER.toLowerCase()))
+  await page.getByRole('row', { name: `Open order ${OTHER}` }).click()
+  await expect('an order opened from All orders steps through the whole list', async () => /1 of \d+/.test(await page.getByRole('group', { name: 'Orders in your list' }).innerText()))
+  await page.getByRole('button', { name: 'Next order in this list' }).click()
+  await expect('and › moves to the next order in it', async () => new URL(page.url()).pathname !== `/orders/${OTHER}` && (await page.getByText(VIEW_ONLY).count()) + (await page.locator('#work').count()) > 0)
+  await page.keyboard.press('Control+k')
+  const palette = page.getByRole('dialog', { name: 'Search' })
+  await palette.waitFor({ timeout: 5_000 })
+  await page.keyboard.type(OTHER)
+  await expect('the palette finds an order that is not theirs', async () => (await palette.getByRole('group', { name: /^Orders/ }).innerText()).includes(OTHER))
+  await page.keyboard.press('Escape')
+  await open(page, `/orders/${OTHER}`)
+  await expect('another person’s order opens with the view-only banner', async () => (await page.getByText(VIEW_ONLY).count()) === 1)
+  await expect('and offers no step, no note box and no added charge', async () =>
+    (await page.locator('#work [data-primary]').count()) === 0 &&
+    (await page.getByRole('main').getByRole('textbox', { name: 'Add a note' }).count()) === 0 &&
+    (await page.locator('#charges').getByRole('button', { name: 'Add a charge' }).count()) === 0,
+  )
+  await expect('its charges, activity and stages still show', async () => (await page.locator('#charges').count()) === 1 && (await page.locator('#activity').innerText()).trim().length > 0 && (await page.locator('#rail').innerText()).trim().length > 0)
+  await page.getByRole('button', { name: /^More actions|^Actions for/ }).first().click()
+  await expect('⋯ offers only what reading needs', async () => {
+    const items = await page.getByRole('menuitem').allInnerTexts()
+    return items.length > 0 && items.every((t) => /links/i.test(t))
+  })
+  await page.keyboard.press('Escape')
+  await page.context().close()
+}
+
+const withoutReadAll = async () => {
+  const page = await signIn(ADMIN)
+  await open(page, '/roles/staff')
+  await page.getByRole('main').getByRole('tab', { name: /^Sensitive data/ }).click()
+  await page.getByRole('main').getByRole('switch', { name: 'See all orders' }).click()
+  await page.getByRole('main').getByRole('button', { name: 'Save role' }).click()
+  const ask = page.getByRole('dialog')
+  await ask.locator('textarea').fill('Staff see their own orders only')
+  await ask.getByRole('button', { name: 'Save role' }).click()
+  await expect('the admin takes See all orders off the Staff role', async () => (await page.getByRole('dialog').count()) === 0 && new URL(page.url()).pathname.startsWith('/settings'))
+  await page.goto(BASE + '/signin', { waitUntil: 'domcontentloaded', timeout: 15_000 })
+  await page.getByRole('main').getByRole('button', { name: 'Sign out' }).click()
+  await page.getByRole('textbox', { name: 'Work Email' }).fill(STAFF)
+  await page.getByRole('textbox', { name: 'Password' }).fill(PASSWORD)
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await page.waitForURL((u) => !u.pathname.startsWith('/signin'), { timeout: 15_000 })
+  await open(page, '/orders')
+  await expect('staff without it get no All orders switch', async () => (await page.getByRole('main').getByRole('heading', { name: 'Orders' }).count()) > 0 && (await scopeRadio(page, 'All orders').count()) === 0)
+  await open(page, `/orders/${OTHER}`)
+  await expect('and another person’s order stays closed to them', async () => (await page.getByRole('main').getByRole('heading', { name: 'Not one of yours' }).count()) === 1)
+  await page.context().close()
+}
+
+const SERVER_ORDER = {
+  id: '00000000-0000-4000-8000-000000000071', number: 'ORD-00071', client_id: 'c1', client_code: 'MGR', client_name: 'Meridian Title', product_id: 'p1', product_code: 'FS', product_name: 'Full search',
+  client_file_number: null, tier: 'standard', status: 'search', resume_status: null, standing: 'open', sla_standing: null, property_street: '71 Main St', property_city: 'Pittsburgh', property_state: 'PA', property_zip: null, county_id: null,
+  received_at: '2026-11-19T10:00:00Z', promise_hours: 48, turnaround_hours: 48, due_at: '2026-11-21T10:00:00Z', paused_at: null, delivered_at: null, delivery_method: null, parcel_number: null, effective_on: null, instructions: null,
+  rate_card_id: null, fee: null, fee_breakdown: null, cancelled_at: null, cancelled_by_id: null, cancel_reason: null, cancel_note: null, reopened_at: null, reopened_by_id: null, reopen_reason: null, reopen_note: null, lock_version: 1,
+  stages: [], sent_back: false, charge_count: 1,
+}
+const NOT_YOURS = 'Only someone working this order can do that.'
+
+const serverReadOnly = async () => {
+  const viewer = { targets: [], may_start: false, may_note: false, may_rate: false, may_add_charge: false, refusals: { note: NOT_YOURS, start: NOT_YOURS, add_charge: 'Only the person on the stage can record a charge.' } }
+  const writes = []
+  const context = await browser.newContext()
+  await context.route((url) => url.pathname.startsWith('/api/'), (route) => {
+    const url = new URL(route.request().url())
+    const me = { account_id: 'acc-staff', tenant_id: '00000000-0000-4000-8000-0000000000aa', email: 'sam@example.test', name: 'Sam Staff', company: 'keystone', company_name: 'Keystone Abstract', session_id: 's1', remember: false, expires_at: new Date(Date.now() + 86_400_000).toISOString(), idle_minutes: 60, capabilities: ['orders.view', 'orders.read_all', 'orders.work', 'orders.move.own', 'orders.charges'], withheld: [] }
+    if (url.pathname === '/api/auth/me') return route.fulfill({ json: me })
+    if (url.pathname === '/api/auth/csrf') return route.fulfill({ json: { token: 't' } })
+    if (url.pathname === '/api/orders') return route.fulfill({ json: [SERVER_ORDER] })
+    if (url.pathname === `/api/orders/${SERVER_ORDER.id}`) {
+      return route.fulfill({ json: { ...SERVER_ORDER, events: [], buyers: [], sellers: [], notes: [], activity: [], viewer, costs: [{ id: 'k1', description: 'County copy', amount: '18.00', billable: true, kind: 'county_copy', payee: 'Allegheny County', paid_how: 'company_card', has_receipt: true, recorded_by_id: 'acc-other', recorded_by_name: 'Pavan Kumar', created_at: '2026-11-19T12:00:00Z' }] } })
+    }
+    if (route.request().method() === 'POST' && url.pathname.startsWith('/api/orders/')) {
+      writes.push(url.pathname)
+      return route.fulfill({ status: 403, contentType: 'application/problem+json', body: JSON.stringify({ type: 'about:blank', title: 'Forbidden', status: 403, code: 'orders.not_your_order', detail: NOT_YOURS }) })
+    }
+    return route.abort()
+  })
+  const page = await context.newPage()
+  page.on('pageerror', (e) => failures.push(`server staff threw: ${e.message}`))
+  await open(page, `/orders/${SERVER_ORDER.number}`)
+  await expect('on the server, another person’s order shows the view-only banner', async () => (await page.getByText(VIEW_ONLY).count()) === 1, 10_000)
+  await expect('with its charges and amounts, and no note box or Add a charge', async () =>
+    (await page.locator('#charges').innerText()).includes('$18.00') &&
+    (await page.getByRole('main').getByRole('textbox', { name: 'Add a note' }).count()) === 0 &&
+    (await page.locator('#charges').getByRole('button', { name: 'Add a charge' }).count()) === 0,
+  )
+  viewer.may_note = true
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  const note = page.getByRole('main').getByRole('textbox', { name: 'Add a note' })
+  await note.waitFor({ timeout: 10_000 })
+  await note.fill('Checked the county copy')
+  await page.getByRole('main').getByRole('button', { name: 'Add note' }).click()
+  await expect('a write the server refuses is refused and its reason shown', async () => writes.some((w) => w.endsWith('/notes/add')) && (await page.getByText(NOT_YOURS).count()) > 0, 10_000)
+  await context.close()
+}
+
 const PERSONAL = ['My work', 'Orders', 'Counties', 'My time', 'My pay']
 const MENUS = [
   ['staff', STAFF, PERSONAL],
@@ -655,6 +762,9 @@ const firstVisit = async () => {
 try {
   for (const [role, journey] of [
     ['staff', staff],
+    ['see all orders', readAll],
+    ['a role without See all orders', withoutReadAll],
+    ['a read-only order on the server', serverReadOnly],
     ['send back', sendBack],
     ['appearance', appearance],
     ['lead', lead],

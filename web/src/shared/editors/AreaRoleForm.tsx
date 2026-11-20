@@ -22,7 +22,7 @@ import { TZ, fmtDate, fmtDT, parseIso } from '@/shared/lib/format'
 import { saveRole, useRoleLog, useRoles, usePerms } from '@/domain/auth/roles'
 import { OWNER_ROLE, grantsOf, roleGrants } from '@/domain/auth/permissions'
 import { TEMPLATES, beyondHeld, seedCaps, type Grants } from '@/domain/auth/grants'
-import { MODULES, POWERS, SENSITIVE, countHeld, moduleCount, summarise } from '@/domain/auth/modules'
+import { MODULES, POWERS, SENSITIVE, countHeld, moduleCount, permLabel, summarise } from '@/domain/auth/modules'
 import { PERMISSIONS } from '@/domain/auth/registry'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useStaff, whoName } from '@/domain/people/roster'
@@ -77,7 +77,7 @@ export function AreaRoleForm({
       return cell ? [[row.label, cell.text] as const] : []
     }),
   )
-  const extras = [...SENSITIVE, ...POWERS].filter((k) => g[k]).map((k) => PERMISSIONS[k].label)
+  const extras = [...SENSITIVE, ...POWERS].filter((k) => g[k]).map(permLabel)
   const held = MODULES.reduce((n, m) => n + moduleCount(g, m)[0], 0)
   const all = MODULES.reduce((n, m) => n + moduleCount(g, m)[1], 0)
   const holders = id ? staff.filter((s) => s.active !== false && (s.r === id || second[s.id]?.r === id)) : []

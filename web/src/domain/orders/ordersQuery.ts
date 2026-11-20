@@ -1,5 +1,5 @@
 import type { Order } from '@/data/types'
-import { FACETS, facetCounts, matchesFilters, matchesPill, ownerOf, pillsFor, stageAt, type Facet, type Filters, type OrderViewer, type Signals } from './ordersFilter'
+import { FACETS, PILL_KEYS, facetCounts, matchesFilters, matchesPill, ownerOf, stageAt, type Facet, type Filters, type OrderViewer, type Signals } from './ordersFilter'
 
 export type OrderSort = 'due' | 'received' | 'property' | 'client' | 'stage' | 'holder' | 'delivered_at'
 
@@ -97,7 +97,7 @@ export function seedList(orders: readonly Order[], q: OrdersQuery, ctx: SeedCont
   const end = start + rows.length
   const counts: OrderCounts | null = q.counts
     ? {
-        view: Object.fromEntries(['all', ...pillsFor(ctx.viewer).map((p) => p.key)].map((k) => [k, matched.filter((o) => matchesPill(o, k, ctx.viewer, ctx.at)).length])),
+        view: Object.fromEntries(['all', ...PILL_KEYS].map((k) => [k, matched.filter((o) => matchesPill(o, k, ctx.viewer, ctx.at)).length])),
         ...(Object.fromEntries(FACETS.map((f) => [f, facetCounts(ofView, filters, f, ctx.viewer, ctx.at, ctx.signals)])) as Record<Facet, Record<string, number>>),
       }
     : null

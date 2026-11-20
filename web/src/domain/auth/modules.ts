@@ -74,7 +74,18 @@ export const MODULES: readonly Module[] = [
   },
 ]
 
-export const SENSITIVE: readonly Permission[] = ['orders.fees', 'leads.value', 'clients.rates', 'clients.rates_edit', 'people.personal', 'people.reveal_ids']
+export const SENSITIVE: readonly Permission[] = ['orders.read_all', 'orders.fees', 'leads.value', 'clients.rates', 'clients.rates_edit', 'people.personal', 'people.reveal_ids']
+
+const PLAIN: Partial<Record<Permission, { label: string; note: string }>> = {
+  'orders.read_all': {
+    label: 'See all orders',
+    note: 'Read every order: its stages and who did them, notes, history, files and charges. Only the people on an order can change it. Fees, rates and invoices stay hidden.',
+  },
+}
+
+export const permLabel = (k: Permission): string => PLAIN[k]?.label ?? PERMISSIONS[k].label
+
+export const permNote = (k: Permission): string | undefined => PLAIN[k]?.note
 
 export const POWERS: readonly Permission[] = [
   'roles.view',

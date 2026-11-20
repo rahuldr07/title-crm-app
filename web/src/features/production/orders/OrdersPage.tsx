@@ -8,7 +8,7 @@ import { useOrderBook } from '@/domain/orders/orderBook'
 import { feeCell } from '@/domain/orders/orderFee'
 import { orderById } from '@/domain/orders/orders'
 import { filtersSet, orderViewer, pillsFor, searchText } from '@/domain/orders/ordersFilter'
-import { searchOf } from '@/domain/orders/ordersQuery'
+import { searchOf, viewQuery } from '@/domain/orders/ordersQuery'
 import { deliveryOf, standingOf } from '@/domain/orders/orderState'
 import { accountName } from '@/domain/people/accountName'
 import { useStaff, whoName } from '@/domain/people/roster'
@@ -31,7 +31,7 @@ import { useInboxCount } from './inbox/inboxCount'
 import { OrderPeek } from './OrderPeek'
 import { OrdersBoard } from './OrdersBoard'
 import { OrdersFilterBar } from './OrdersFilterBar'
-import { NEEDS, OrdersHead, SAVED } from './OrdersHead'
+import { MY_NEEDS, NEEDS, OrdersHead, SAVED } from './OrdersHead'
 import { NeedsYou } from './NeedsYou'
 import { ProductCode } from './ProductCode'
 import { signalText, toneOf, withOf, yourPart } from './orderRows'
@@ -59,9 +59,11 @@ export default function Orders() {
   const touch = useMediaQuery('(pointer: coarse), (max-width: 639px)')
   const phone = useMediaQuery('(max-width: 639px)')
   const viewer = useMemo(() => orderViewer(me, lead), [me, lead])
-  const pills = useMemo(() => pillsFor(viewer), [viewer])
-
   const view = useSearch({ from: '/orders' })
+  const readAll = !lead && can('orders.read_all')
+  const wide = lead || (readAll && view.scope === 'all')
+  const pills = useMemo(() => pillsFor(viewer, wide), [viewer, wide])
+  const needs = lead ? NEEDS : wide ? [] : MY_NEEDS
   const pill = view.pill === 'all' || pills.some((p) => p.key === view.pill) ? (view.pill ?? pills[0]!.key) : pills[0]!.key
   useEffect(() => rememberOrdersView(view), [view])
 
@@ -90,7 +92,11 @@ export default function Orders() {
   const at = useMemo(() => (book.server ? wallNow() : now()), [book.server])
   const names = useMemo(() => new Map(shown.flatMap((o) => o.srv?.stages.flatMap((s) => (s.assignee && s.assigneeName ? [[s.assignee, s.assigneeName] as const] : [])) ?? [])), [shown])
   const nameOf = useCallback((id: string) => names.get(id) ?? (book.server ? accountName(id, staff, { accountId: account?.account_id, name: account?.name }) : whoName(id)), [names, book.server, staff, account])
-  const pillCounts = useMemo(() => new Map<string, number>(pills.map((p) => [p.key, tally?.view[p.key] ?? 0])), [pills, tally])
+  const mineOnServer = !wide && book.server
+  const myWaiting = useOrdersList(useMemo(() => viewQuery('my-waiting', { filters, limit: 1 }), [filters]), { queue: false, grows: false, filtered: false, skip: !mineOnServer }).total
+  const rest = useOrdersList(useMemo(() => viewQuery(pills[0]!.key, { filters, limit: 1, counts: true }), [pills, filters]), { queue: false, grows: false, filtered: false, skip: !mineOnServer || pill !== 'my-waiting' }).counts
+  const views = mineOnServer && pill === 'my-waiting' ? rest?.view : tally?.view
+  const pillCounts = useMemo(() => new Map<string, number>(pills.map((p) => [p.key, mineOnServer && p.key === 'my-waiting' ? myWaiting : (views?.[p.key] ?? 0)])), [pills, views, mineOnServer, myWaiting])
 
   const saved = savedViews(me.id)
   const here = savedSearch(view)
@@ -115,7 +121,7 @@ export default function Orders() {
 
   const rows: DataRow[] = useMemo(() => shown.map((o) => {
     const w = withOf(o, at, nameOf)
-    const part = lead ? null : yourPart(o, me, w, stageName)
+    const part = wide ? null : yourPart(o, me, w, stageName)
     const signs = signalText(o)
     return {
       id: o.id,
@@ -154,7 +160,7 @@ export default function Orders() {
         { v: signs || null, small: true, sort: signs },
       ],
     }
-  }), [shown, at, nameOf, stageName, statuses, open, peek, lead, me, touch])
+  }), [shown, at, nameOf, stageName, statuses, open, peek, wide, me, touch])
 
 
   const clearFilters = () => {
@@ -198,11 +204,13 @@ export default function Orders() {
       <OrdersHead
         views={tabs}
         active={activeSaved ? `${SAVED}${activeSaved.name}` : pill}
+        needs={needs}
         onPick={pick}
         inbox={inbox}
-        sub={lead ? undefined : viewer.qc ? 'Orders you check, and the ones on their way to you.' : 'The orders you are on. You can work the ones at your stage and read the rest.'}
+        sub={lead ? undefined : wide ? 'Every order in the company. Only the people on an order can change it.' : viewer.qc ? 'Orders you check, and the ones on their way to you.' : 'The orders you are on. You can work the ones at your stage and read the rest.'}
         actions={
           <>
+            {readAll ? <Seg label="Whose orders" value={wide ? 'all' : 'mine'} onChange={(v) => navigate({ to: '/orders', search: { ...(v === 'all' ? { scope: 'all' } : {}), ...(board ? { view: 'board' } : {}) }, replace: true })} options={[['mine', 'Mine'], ['all', 'All orders']]} /> : null}
             <Seg label="View" value={board ? 'board' : 'list'} onChange={(v) => setView({ view: v === 'board' ? 'board' : '' })} options={[['list', 'List'], ['board', 'Board']]} />
             {mayCreate ? <Btn onClick={() => navigate({ to: '/orders/new' })}>＋ New order</Btn> : null}
           </>
@@ -210,7 +218,7 @@ export default function Orders() {
         more={[{ label: 'Export', onSelect: exportOrders }]}
       />
 
-      <NeedsYou items={NEEDS.map((key) => ({ key, count: pillCounts.get(key) ?? 0 }))} active={pill} onPick={(key) => pick(key ?? pills[0]!.key)} />
+      <NeedsYou items={needs.map((key) => ({ key, count: pillCounts.get(key) ?? 0 }))} active={pill} onPick={(key) => pick(key ?? pills[0]!.key)} />
 
       {board ? (
         <div className="tf-fill">
@@ -255,17 +263,17 @@ export default function Orders() {
             { l: 'Order', w: 150, card: 'primary' },
             { l: 'Property', w: 160, f: 1.4, card: 'secondary', skey: 'property' },
             { l: 'Stage', w: 140, card: 'secondary', skey: 'stage' },
-            { l: lead ? 'With' : 'Your part', w: 170, card: lead ? 'hide' : 'secondary', ...(lead ? { skey: 'holder' } : {}) },
+            { l: wide ? 'With' : 'Your part', w: 170, card: wide ? 'hide' : 'secondary', ...(wide ? { skey: 'holder' } : {}) },
             { l: `Due (${TZ})`, w: 150, card: 'secondary', skey: 'due' },
             { l: 'Signals', w: 120, hideBelow: 'lg' },
           ]}
           rows={rows}
           {...(RECORDS.includes(pill) ? { page: (Number(view.p) || 1) - 1, onPage: (i: number) => navigate({ to: '/orders', search: { ...view, p: i ? String(i + 1) : undefined }, replace: true }) } : { kind: 'queue' as const })}
-          emptyText={list.failed ? 'The orders could not be read from the server.' : list.base ? 'No orders in this view match these filters. Remove a filter above, or clear them all.' : lead ? 'No orders are in this view.' : 'Nothing here right now. Orders show up here on their own when they reach you.'}
+          emptyText={list.failed ? 'The orders could not be read from the server.' : list.base ? 'No orders in this view match these filters. Remove a filter above, or clear them all.' : wide ? 'No orders are in this view.' : 'Nothing here right now. Orders show up here on their own when they reach you.'}
         />
       )}
 
-      <OrderPeek part={peeked && !lead ? yourPart(peeked, me, withOf(peeked, at, nameOf), stageName) : undefined} order={peeked} onClose={() => setView({ peek: '' })} onOpen={openFromPeek} onAssign={can('assign') ? (id) => navigate({ to: '/orders/$orderId', params: { orderId: id }, search: { tab: 'Assignment' } }) : undefined} />
+      <OrderPeek part={peeked && !wide ? yourPart(peeked, me, withOf(peeked, at, nameOf), stageName) : undefined} order={peeked} onClose={() => setView({ peek: '' })} onOpen={openFromPeek} onAssign={can('assign') ? (id) => navigate({ to: '/orders/$orderId', params: { orderId: id }, search: { tab: 'Assignment' } }) : undefined} />
     </>
   )
 }

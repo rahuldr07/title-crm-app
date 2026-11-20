@@ -25,6 +25,8 @@ export interface FacetNames {
 
 const invert = (m: ReadonlyMap<string, string>): Map<string, string> => new Map([...m].map(([id, name]) => [name, id]))
 
+const MY_WAITING = 'my-waiting'
+
 const wireView = (view: string): string => view.replaceAll('-', '_')
 
 const screenView = (view: string): string => view.replaceAll('_', '-')
@@ -39,10 +41,12 @@ function wireValues(facet: Facet, values: readonly string[], names: FacetNames):
 }
 
 export function listParams(q: OrdersQuery, names: FacetNames, paging = true): URLSearchParams {
-  const p = new URLSearchParams({ view: wireView(q.view), sort: q.sort, dir: q.dir })
+  const mine = q.view === MY_WAITING
+  const p = new URLSearchParams({ view: mine ? 'waiting' : wireView(q.view), sort: q.sort, dir: q.dir })
   const text = searchOf(q.filters)
   if (text) p.set('q', text)
-  for (const facet of FACETS) for (const v of wireValues(facet, q.filters[facet] ?? [], names)) p.append(facet, v)
+  for (const facet of FACETS) for (const v of wireValues(facet, q.filters[facet] ?? [], names)) if (!mine || facet !== 'with') p.append(facet, v)
+  if (mine) p.set('with', 'me')
   if (paging) {
     p.set('limit', String(Math.min(q.limit, MAX_LIMIT)))
     if (q.after !== null) p.set('after', q.after)

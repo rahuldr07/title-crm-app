@@ -88,8 +88,14 @@ is live.
   every write on their own stages only, see an order's charges with their amounts (owner, 20 Nov) but
   never its fee, rates, price or invoices, and `/orders/list` counts the lead views plus the personal feeds for them. One refusal test per
   order write route and an architecture rule enforce it
-  (`.superpowers/sdd/staff-orders/task-1-report.md`). Web task 2 (Mine / All orders tabs, view-only
-  banner) is next.
+  (`.superpowers/sdd/staff-orders/task-1-report.md`).
+
+- 20 Nov (web, staff see every order read-only): Orders has Mine (default) and All orders for anyone
+  holding "See all orders" (Settings › Roles › Sensitive data; on for the seed Staff role). An order the
+  viewer cannot act on (`canAct` in `web/src/domain/orders/orders.ts`: the server's viewer flags, or on the
+  seed a lead or someone on a stage) opens with a view-only banner, no step actions, no note box and a
+  read-only charges list; the palette and ‹ › reach every order. Mine's Waiting is `view=waiting&with=me`.
+  Journeys cover the seed and a mocked server refusal.
 
 - 20 Nov (backend sign-in): sessions last up to 24 hours (owner, 20 Nov; idle lock stays 30 minutes). The
   security review's fixes are built (`.superpowers/sdd/auth/security-fix-report.md`): a breached right

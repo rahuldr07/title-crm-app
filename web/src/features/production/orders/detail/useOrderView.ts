@@ -35,7 +35,7 @@ function waitFactsOf(events: readonly FeedEvent[], waiting: readonly string[]) {
 }
 
 export function useOrderView(base: Order) {
-  const { o, srv, step, next, myId, name, title, waitName, rated, names, caps } = useOrderStep(base)
+  const { o, srv, step, next, myId, name, title, waitName, rated, names, caps, act } = useOrderStep(base)
   const { me, can } = useSession()
   const { counties } = useCoverage()
   const products = useProducts()
@@ -120,6 +120,7 @@ export function useOrderView(base: Order) {
   return {
     o,
     srv,
+    act,
     step,
     rated,
     me: myId,

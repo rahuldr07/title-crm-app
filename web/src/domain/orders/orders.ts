@@ -207,6 +207,17 @@ export const mayOpenOrder = (viewer: Actor, o: Pick<Order, 'a' | 'srv'>): boolea
 export const ordersFor = <T extends Pick<Order, 'a' | 'srv'>>(viewer: Actor, orders: readonly T[]): T[] =>
   orders.filter((o) => mayOpenOrder(viewer, o))
 
+export const maySeeOrder = (viewer: Actor, o: Pick<Order, 'a' | 'srv'>): boolean => mayOpenOrder(viewer, o) || can(viewer, 'orders.read_all')
+
+export const ordersSeenBy = <T extends Pick<Order, 'a' | 'srv'>>(viewer: Actor, orders: readonly T[]): T[] =>
+  orders.filter((o) => maySeeOrder(viewer, o))
+
+export const canAct = (o: Pick<Order, 'a' | 'srv'>, viewer: Actor): boolean => {
+  const sv = o.srv?.viewer
+  if (o.srv) return !sv || sv.mayNote || sv.mayStart || sv.mayAddCharge || sv.targets.length > 0
+  return can(viewer, 'all') || Object.values(o.a).includes(viewer.id)
+}
+
 export const orderLabel = (o: Pick<Order, 'id' | 'pr' | 'prop'>): string => [o.id, o.pr, o.prop].filter(Boolean).join(' — ')
 
 export const assigneeOn = (id: string, stage: string): string | undefined => {

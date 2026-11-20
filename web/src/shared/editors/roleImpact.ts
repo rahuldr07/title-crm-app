@@ -1,10 +1,11 @@
-import { PERMISSIONS, type PermissionScope } from '@/domain/auth/registry'
+import type { PermissionScope } from '@/domain/auth/registry'
 import { scopeWord, type Grants } from '@/domain/auth/grants'
+import { permLabel } from '@/domain/auth/modules'
 import type { Person } from '@/data/types'
 
 type Key = keyof Grants
 
-const said = (k: Key, sc: PermissionScope) => `${PERMISSIONS[k].label.toLowerCase()} (${scopeWord(sc)})`
+const said = (k: Key, sc: PermissionScope) => `${permLabel(k).toLowerCase()} (${scopeWord(sc)})`
 
 export function changesOf(was: Grants, next: Grants): { gains: string[]; loses: string[] } {
   const keys = [...new Set([...Object.keys(was), ...Object.keys(next)])] as Key[]
@@ -16,7 +17,7 @@ export function changesOf(was: Grants, next: Grants): { gains: string[]; loses: 
     if (a === b) continue
     if (!a && b) gains.push(said(k, b))
     else if (a && !b) loses.push(said(k, a))
-    else if (a && b) (b === 'company' || (b === 'department' && a === 'own') ? gains : loses).push(`${PERMISSIONS[k].label.toLowerCase()} (${scopeWord(a)} → ${scopeWord(b)})`)
+    else if (a && b) (b === 'company' || (b === 'department' && a === 'own') ? gains : loses).push(`${permLabel(k).toLowerCase()} (${scopeWord(a)} → ${scopeWord(b)})`)
   }
   return { gains, loses }
 }

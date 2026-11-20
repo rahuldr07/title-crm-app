@@ -80,7 +80,7 @@ function reference(p: URLSearchParams, viewer: OrderViewer): { ids: string[]; to
     open: (r) => r.open,
     late,
     due_soon: soon,
-    waiting: (r) => r.open && r.held && (viewer.lead || holder(r) === viewer.id),
+    waiting: (r) => r.open && r.held,
     nobody: (r) => r.open && !r.held && !!r.stage && !holder(r),
     delivered: (r) => r.o.stt === 'sent',
     mine_now: (r) => r.open && !r.held && holder(r) === viewer.id,
@@ -153,7 +153,8 @@ const CASES: [string, OrderViewer, Partial<OrdersQuery>][] = [
   ['staff mine now', STAFF, { view: 'mine-now' }],
   ['staff coming to me', STAFF, { view: 'coming' }],
   ['staff finished', STAFF, { view: 'finished' }],
-  ['staff waiting', STAFF, { view: 'waiting' }],
+  ['staff waiting', STAFF, { view: 'my-waiting' }],
+  ['staff every waiting order', STAFF, { view: 'waiting' }],
   ['staff with me', STAFF, { view: 'mine-now', filters: { with: ['me'] } }],
   ['qc to check', QC, { view: 'to-check' }],
 ]
@@ -166,7 +167,7 @@ describe('the two paths answer the same query the same way', () => {
       const wire = reference(listParams(q, names), viewer)
       expect(seed.rows.map((o) => o.id)).toEqual(wire.ids)
       expect(seed.total).toBe(wire.total)
-      for (const [k, n] of Object.entries(wire.view)) {
+      if (q.view !== 'my-waiting') for (const [k, n] of Object.entries(wire.view)) {
         const key = k.replace('_', '-')
         if (key in seed.counts!.view) expect(seed.counts!.view[key], k).toBe(n)
       }

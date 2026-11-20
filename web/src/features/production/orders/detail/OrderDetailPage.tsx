@@ -3,6 +3,7 @@ import { useParams, useSearch } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
 import { useRefusal } from '@/shared/hooks/useRefusal'
 import { useShortcuts, type ShortcutKeys } from '@/shared/hooks/useShortcuts'
+import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Due, Status } from '@/shared/ui/Chip'
@@ -26,7 +27,7 @@ import { useOrderBook } from '@/domain/orders/orderBook'
 import { deliveryOf, standingOf } from '@/domain/orders/orderState'
 import { addNote } from '@/domain/orders/orderWrites'
 import { etWall } from '@/domain/orders/orders.map'
-import { mayOpenOrder, orderAsEdited, orderById, useOrderState, workingOn } from '@/domain/orders/orders'
+import { maySeeOrder, orderAsEdited, orderById, useOrderState, workingOn } from '@/domain/orders/orders'
 import { useOrderPageWrites } from '@/domain/orders/useOrderPage'
 import { stageNameOf } from '@/domain/orders/stepView'
 import { useOrderByNumber, useOrderWritesPending } from '@/domain/orders/useOrdersServer'
@@ -59,7 +60,7 @@ const press = (selector: string) => document.querySelector<HTMLElement>(selector
 
 function OrderView({ base }: { base: Order }) {
   const v = useOrderView(base)
-  const { o, srv } = v
+  const { o, srv, act } = v
   const real = o.srv
   const { me, can } = useSession()
   const everyone = useStaff()
@@ -178,23 +179,25 @@ function OrderView({ base }: { base: Order }) {
 
   return (
     <>
-      <OrderKeys {...(o.srv ? { n: openNext } : { n: openNext, f: () => press('#work [data-primary]'), r: () => document.querySelector<HTMLElement>('#work [role="radio"]')?.focus() })} />
+      <OrderKeys {...(!act || o.srv ? { n: openNext } : { n: openNext, f: () => press('#work [data-primary]'), r: () => document.querySelector<HTMLElement>('#work [role="radio"]')?.focus() })} />
       <OrderHead
         id={o.id}
         title={o.prop || o.id}
         copy={o.prop ? 'address' : 'order number'}
         due={<Due at={o.due} sent={deliveryOf(o)} standing={standingOf(o)} zone="ET" inline pausedAt={real?.pausedIso ? etWall(real.pausedIso) : null} />}
         report={
-          <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/commitment', search: { order: o.id } })}>
-            Report
-          </Btn>
+          act ? (
+            <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/commitment', search: { order: o.id } })}>
+              Report
+            </Btn>
+          ) : null
         }
         meta={meta}
         work={folded ? work : undefined}
         more={[
-          { label: 'Add a charge', refused: v.charges.note ?? v.charges.addOff, onSelect: addCharge },
+          ...(act ? [{ label: 'Add a charge', refused: v.charges.note ?? v.charges.addOff, onSelect: addCharge }] : []),
           { label: `Open ${o.co ? countyName(o.co, o.st) : 'county'} links`, onSelect: () => void requestAnimationFrame(() => focusPart('links', true)) },
-          ...(real
+          ...(real && act
             ? [
                 ...(mayReopen(real.code) ? [{ label: 'Reopen', refused: pending ? 'Another change is being saved.' : server.reopenOff, onSelect: server.openReopen }] : []),
                 ...(mayCancel(real.code, server.wireStatuses) ? [{ label: 'Cancel order', danger: true, refused: pending ? 'Another change is being saved.' : server.cancelOff, onSelect: server.openCancel }] : []),
@@ -203,6 +206,7 @@ function OrderView({ base }: { base: Order }) {
         ]}
       />
       <Fault text={fault} />
+      {act ? null : <Banner tone="info" margin="0 0 12px" title="You can view this order. Only the people on it can change it." />}
       <div className="grid gap-3">
         {passed?.order === o.id ? (
           <PassedPanel
@@ -235,8 +239,9 @@ function OrderView({ base }: { base: Order }) {
             when={when}
             busy={pending}
             postOff={v.noteOff}
+            readOnly={!act}
             onPost={postNote}
-            removable={(id) => !!real && v.feed.notes.some((n) => n.id === id && n.mine)}
+            removable={(id) => act && !!real && v.feed.notes.some((n) => n.id === id && n.mine)}
             onRemove={(id) => void pageWrites.removeNote(id).then(refuse)}
           />
           <div className="grid min-w-0 gap-3">
@@ -275,7 +280,7 @@ export default function OrderDetail() {
   if (!base) return <NotFoundRecord what="order" backTo="/orders" backLabel="Orders" search={lastOrdersView()} />
 
   const o = orderAsEdited(base, workingOn(base.id))
-  if (!mayOpenOrder(me, o)) {
+  if (!maySeeOrder(me, o)) {
     const at = o.done ? null : curStageOf(o)
     const holder = at && o.a[at] ? `${whoName(o.a[at])} (${stageName(at)})` : null
     return <NotYourOrder who={me.n} orderId={o.id} holder={holder} stage={at ? stageName(at) : null} onBack={() => navigate({ to: '/mywork' })} />

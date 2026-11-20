@@ -2,7 +2,7 @@ import type { Person } from '@/data/types'
 import { menuFor, whoOf, type MenuWho } from '@/domain/auth/menu'
 import { can, roleName } from '@/domain/auth/permissions'
 import { CLIENT_CAPABILITY, currentClients } from '@/domain/company/clients'
-import { allOrders, orderLabel, ordersFor } from '@/domain/orders/orders'
+import { allOrders, orderLabel, ordersSeenBy } from '@/domain/orders/orders'
 import { currentStaff } from '@/domain/people/roster'
 import { personAccess } from '@/features/configure/people/detail/personDetail'
 import type { PaletteGroup, PaletteItem } from '@/shared/ui/Palette'
@@ -130,7 +130,7 @@ export function paletteGroups(person: Person | undefined, query: string, account
     found('Pages', once([...pages, ...hostPages(who, pages), ...otherPages(who), ...sectionPages(who)]), (p) => `${p.label} ${p.hint}`, (p) => p, hit),
     found(
       'Orders',
-      account.server ? [] : ordersFor(person, allOrders()),
+      account.server ? [] : ordersSeenBy(person, allOrders()),
       (o) => [o.id, o.cl, o.pr, o.prop, o.co].join(' '),
       (o) => ({ key: `/orders/${o.id}`, label: orderLabel(o), hint: o.cl }),
       hit,

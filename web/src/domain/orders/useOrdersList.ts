@@ -6,7 +6,7 @@ import { useCoverage } from '@/domain/counties/counties'
 import { holdServerOrders, useOrderBook } from '@/domain/orders/orderBook'
 import { fetchOrder } from '@/domain/orders/orders.api'
 import { orderFrom } from '@/domain/orders/orders.map'
-import { ordersFor, orderById, useOrders } from '@/domain/orders/orders'
+import { ordersSeenBy, orderById, useOrders } from '@/domain/orders/orders'
 import { orderViewer } from '@/domain/orders/ordersFilter'
 import { countsFrom, fetchList, fetchNeighbours, listParams, type FacetNames } from '@/domain/orders/ordersList.api'
 import { searchOf, seedList, seedNeighbours, type OrderCounts, type OrderNeighbours, type OrdersQuery, type SeedContext } from '@/domain/orders/ordersQuery'
@@ -57,7 +57,7 @@ function useOnServer(): boolean {
 function useSeedContext(): { scope: Order[]; ctx: SeedContext } {
   const { me, can } = useSession()
   const orders = useOrders()
-  const scope = useMemo(() => ordersFor(me, orders), [me, orders])
+  const scope = useMemo(() => ordersSeenBy(me, orders), [me, orders])
   const ctx = useMemo<SeedContext>(() => ({ viewer: orderViewer(me, can('all')), at: now(), signals: orderSignals, nameOf: whoName }), [me, can])
   return { scope, ctx }
 }
