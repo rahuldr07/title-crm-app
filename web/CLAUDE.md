@@ -490,8 +490,9 @@ bar that sticks to the bottom, a `--card` band over a hairline, above `BottomNav
   drawn under the content and read as "This is a draft." or "This is a void." Its callers are the invoice
   (`InvoiceSheet.tsx`, marked `DRAFT` or `VOID` by `invoiceMark()`) and the payslip
   (`PayslipParts.tsx`, marked `DRAFT` by `payslipMark()` until the run is published, and never on a
-  person's own slip). A payslip's Net pay is the net less the claims paid with it, and what is paid
-  is the net; the Payroll register and the slip print the same figures.
+  person's own slip). Every pay screen reads one split from `payParts()` with the `PAY_WORDS`
+  labels: Salary after deductions, Claims repaid, Paid to account (the net, which already includes
+  claims); the Payroll card, the register, Pay settings and the slip print the same figures.
 - `RequestCard`, `ApprovalCard`, `DecidedRow` (`RequestCard.tsx`): a person's own request with its
   status and one action; a request to decide (who and kind, the fact large, `facts` as a `<dl>`, the
   person's `note`, the `actions`, or with `own` that sentence and no actions); and the decided line.
