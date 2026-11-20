@@ -94,11 +94,16 @@ export function useRestoreOnReturn(x: {
 }) {
   const { noun, ready, box, track, now, apply, hush, flash } = x
   const done = useRef(false)
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const alive = useRef(false)
   useEffect(() => {
     track(now)
   })
-  useEffect(() => () => clearTimeout(timer.current), [])
+  useEffect(() => {
+    alive.current = true
+    return () => {
+      alive.current = false
+    }
+  }, [])
   useEffect(() => {
     if (!ready || done.current) return
     done.current = true
@@ -106,7 +111,8 @@ export function useRestoreOnReturn(x: {
     if (!b) return
     if (b.page > 0 || b.chunks > 1) hush()
     apply(b)
-    timer.current = setTimeout(() => {
+    setTimeout(() => {
+      if (!alive.current) return
       if (box.current) box.current.scrollTop = b.top
       window.scrollTo(0, b.win)
       const rows = rowEls()
