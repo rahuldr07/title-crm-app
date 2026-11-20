@@ -216,13 +216,13 @@ async def change_policy(ctx: RequestContext, body: PolicyUpdate) -> PolicyOut:
             raise Conflict("leave.policy_stale", STALE)
         ctx.db.expire_all()
     if wanted is not None and wanted != before:
-        await record_company_rate(ctx, before, wanted)
+        await _record_company_rate(ctx, before, wanted)
     if wanted is not None:
         await follow_monthly_days(ctx, wanted)
     return policy_out(await policy_row(ctx))
 
 
-async def record_company_rate(ctx: RequestContext, before: Decimal, after: Decimal) -> None:
+async def _record_company_rate(ctx: RequestContext, before: Decimal, after: Decimal) -> None:
     started = await ctx.db.scalar(
         select(RateChange.id).where(RateChange.staff_member_id.is_(None)).limit(1)
     )
