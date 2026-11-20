@@ -15,6 +15,7 @@ import { useRules } from '@/domain/assignment/RulesProvider'
 import { placementOf } from '@/domain/orders/orders'
 import type { AssignmentBoard } from '@/domain/assignment/engine'
 import { Switch } from '@/shared/ui/Controls'
+import { Tip } from '@/shared/ui/Tip'
 import { RULE_KIND, heldOnly, removeProblem, ruleEffectParts, ruleProblem, ruleThen, ruleWhen, toggleProblem, type RuleDraft } from '@/domain/assignment/ruleText'
 import type { Rule } from '@/data/types'
 import { ENGINEOPTS } from '@/data/org'
@@ -24,7 +25,7 @@ import { EngineSettings } from '@/features/production/assignment/EngineSettings'
 import { RuleEditor } from '@/features/production/assignment/RuleEditor'
 import { RuleHistory } from '@/features/production/assignment/RuleHistory'
 import { blankRule, draftOf } from '@/features/production/assignment/ruleDraft'
-import { Banner } from '@/shared/ui/Banner'
+import { Note } from '@/shared/ui/Layout'
 
 export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 'Levels') => void }) {
   const everyone = useStaff()
@@ -137,17 +138,7 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
   return (
     <>
       <Fault text={fault} />
-      <Banner
-        tone="info"
-        title="Checked top to bottom, in this order. Each one takes people off the list"
-      >
-        {Object.entries(RULE_KIND).map(([k, v], i) => (
-          <span key={k}>
-            {i ? ' · ' : ''}
-            <Chip kind={v[1]}>{v[0]}</Chip> {v[2]}
-          </span>
-        ))}
-      </Banner>
+      <Note margin={0}>Checked top to bottom, in this order. Each rule takes people off the list; point at a rule’s tag to see what it does.</Note>
 
       <SettingsSection
         title="Rules"
@@ -169,7 +160,12 @@ export function RulesTab({ board, onTab }: { board: AssignmentBoard; onTab: (t: 
                   icon={<span className="font-mono tabular-nums">{i + 1}</span>}
                   title={
                     <>
-                      {r.n} <Chip kind={kind[1]}>{kind[0]}</Chip>
+                      {r.n}{' '}
+                      <Tip text={`${kind[0]}: ${kind[2]}`}>
+                        <span className="inline-flex">
+                          <Chip kind={kind[1]}>{kind[0]}</Chip>
+                        </span>
+                      </Tip>
                       {r.lock ? (
                         <>
                           {' '}

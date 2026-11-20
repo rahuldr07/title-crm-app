@@ -10,8 +10,26 @@ import { RulesTab } from '@/features/production/assignment/tabs/RulesTab'
 import { LevelsTab } from '@/features/production/assignment/tabs/LevelsTab'
 import { openExceptions, useOrderState } from '@/domain/orders/orders'
 import { useSession } from '@/domain/auth/SessionProvider'
+import { LinkButton } from '@/shared/ui/Button'
+import type { Exception } from '@/domain/assignment/engine'
 
 type AssignTab = 'Placed today' | 'Rules' | 'Levels'
+
+const WHY: Record<Exception['why'], string> = {
+  unplaced: 'not run through the rules yet',
+  capacity: 'everyone left is at their daily target',
+  unavailable: 'nobody in the department is in',
+  coverage: 'nobody left covers the county',
+  'no-dept': 'no department does the stage',
+  self: 'only the person who did the paired stage is left',
+}
+
+const mostlyWhy = (exc: readonly Exception[]): string | null => {
+  const by = new Map<Exception['why'], number>()
+  for (const e of exc) by.set(e.why, (by.get(e.why) ?? 0) + 1)
+  const top = [...by].sort((a, b) => b[1] - a[1])[0]
+  return top ? WHY[top[0]] : null
+}
 
 const TABS: AssignTab[] = ['Rules', 'Levels', 'Placed today']
 const isTab = (t?: string): t is AssignTab => !!t && (TABS as string[]).includes(t)
@@ -35,7 +53,16 @@ function Assignment() {
     <>
       <p className="m-0 inline-flex flex-wrap items-center gap-2 text-13">
         <Chip kind="v">Placing as orders arrive</Chip>
-        {`${exc.length} need a person`}
+        {exc.length ? (
+          <>
+            {`${exc.length} waiting for a person${mostlyWhy(exc) ? `, mostly because ${mostlyWhy(exc)}` : ''}.`}
+            <LinkButton className="pointer-coarse:min-h-11 max-sm:min-h-11" onClick={() => navigate({ to: '/team', search: { tab: 'place' } })}>
+              Open Team
+            </LinkButton>
+          </>
+        ) : (
+          'Every stage has a person.'
+        )}
       </p>
       <Tabs id="assign" tabs={['Rules', ['Levels', gaps || null], 'Placed today']} value={tab} onChange={setTab} />
 
