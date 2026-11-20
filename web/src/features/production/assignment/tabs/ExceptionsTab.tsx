@@ -144,7 +144,7 @@ export function ExceptionsTab({ board }: { board: AssignmentBoard }) {
     <>
       <Fault text={fault} />
       <SecHead
-        sub={exc.length ? 'Orders with a stage nobody is on. The ones that can start now come first, the most urgent at the top.' : null}
+        sub={exc.length ? `${exc.length} ${exc.length === 1 ? 'stage' : 'stages'} on ${rows.length} ${rows.length === 1 ? 'order' : 'orders'} have nobody on them. The ones that can start now come first, the most urgent at the top.` : null}
         actions={
           <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/settings/$section', params: { section: 'assignment' }, search: { tab: 'Rules' } })}>
             Change the rules
