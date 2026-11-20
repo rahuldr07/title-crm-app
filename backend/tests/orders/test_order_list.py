@@ -102,6 +102,10 @@ def test_due_windows_and_facet_counts_leave_out_their_own_facet(
 ) -> None:
     http = admin(served, tenant)
     made = book(http, owner)
+    now = datetime.now(UTC)
+    tz = zone("Asia/Kolkata")
+    end = start_of_day(local_date(now, tz) + timedelta(days=1), tz)
+    state(owner, made["soon"], due_at=min(now + timedelta(hours=2), now + (end - now) / 2))
     ours = {made[n]["id"] for n in ("late", "soon", "later", "held", "off")}
     for window, names in {
         "late": {"late"},
