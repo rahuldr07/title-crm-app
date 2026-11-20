@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useState } from 'react'
 import { useApprovalCount } from '@/domain/approvals/approvalCount'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { usePastDueCount } from '@/domain/orders/orderCounts'
@@ -8,35 +8,39 @@ import { useLeadBook } from '@/domain/leads/leadBook'
 import { useReportsBook } from '@/domain/reports/reportsBook'
 import { navCountsFrom } from '@/domain/reports/reports.map'
 import { useTeamOthers } from '@/domain/orders/useDesk'
-import { seedLook, teamCounts } from '@/domain/orders/desk'
+import { teamCounts } from '@/domain/orders/desk'
 import { useServerExceptions } from '@/domain/assignment/useAssignmentServer'
-import { openExceptions, useOrders } from '@/domain/orders/orders'
-import { serverUrgent, unplacedCounts, unplacedOrders } from '@/domain/orders/unplaced'
-import { useDayLoads } from '@/domain/orders/dayLoad'
-import { useStaff } from '@/domain/people/roster'
+import { useOrders } from '@/domain/orders/orders'
 import { now, wallNow } from '@/shared/lib/clock'
 import type { NavCounts } from './badges'
 
-function useSeedTeam(on: boolean): number {
-  const { me } = useSession()
-  useOrders()
-  const staff = useStaff()
-  const others = useMemo(() => (on ? staff.filter((p) => p.active !== false && p.dep.length > 0 && p.id !== me.id) : []), [on, staff, me.id])
-  const loads = useDayLoads(others)
-  return on ? seedLook(others, loads, now()).size + unplacedCounts(unplacedOrders(openExceptions(), now())).urgent : 0
+function useTeamBadge(): number {
+  const { me, can, authority } = useSession()
+  const server = authority === 'server'
+  const on = can('assign')
+  const orders = useOrders()
+  const others = useTeamOthers()
+  const stages = useServerExceptions().data?.groups.flatMap((g) => g.stages)
+  const [n, setN] = useState(0)
+  useEffect(() => {
+    if (!on) return
+    let live = true
+    void import('@/domain/orders/teamBadge').then((m) => {
+      if (live) setN(server ? m.serverUrgent(stages ?? [], wallNow()) : m.seedTeamBadge(me.id, now()))
+    })
+    return () => {
+      live = false
+    }
+  }, [on, server, orders, stages, me.id])
+  return on ? n + (server ? teamCounts(others, wallNow()).look : 0) : 0
 }
 
 export function useNavCounts(): NavCounts {
-  const { can, authority } = useSession()
   const leads = useLeads()
   useLeadBook()
   const reports = useReportsBook()
-  const server = authority === 'server'
   const seed = { overdue: usePastDueCount(), followUps: followUpCount(leads), brokenLinks: useBrokenLinks().length }
-  const others = useTeamOthers()
-  const exceptions = useServerExceptions()
-  const seedTeam = useSeedTeam(!server && can('assign'))
-  const serverTeam = teamCounts(others, wallNow()).look + serverUrgent(exceptions.data?.groups.flatMap((g) => g.stages) ?? [], wallNow())
+  const team = useTeamBadge()
   const approvals = useApprovalCount()
-  return { ...(reports.server ? navCountsFrom(reports.badges) : seed), team: server ? serverTeam : seedTeam, approvals }
+  return { ...(reports.server ? navCountsFrom(reports.badges) : seed), team, approvals }
 }
