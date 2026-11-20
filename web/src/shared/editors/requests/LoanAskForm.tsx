@@ -36,7 +36,6 @@ const KINDS: [LoanKind, string][] = [
 ]
 
 const resultText = (amount: number, instalment: number, show: (n: number) => string): string => {
-  if (!(amount > 0) || !(instalment > 0)) return 'Type the amount and the monthly instalment.'
   const n = Math.ceil(amount / instalment)
   return `${show(amount)} · back in ${n} monthly instalment${n === 1 ? '' : 's'} of ${show(Math.min(amount, instalment))}`
 }
@@ -86,10 +85,10 @@ function SeedAsk({ kind: fixed, cancelLabel, sendLabel = 'Send request', onDone,
           name="amt"
           hint={`Up to ${inr(kind === 'advance' ? advanceLimit(monthlyNet) : monthlyGross * LOAN_POLICY.loanMultipleOfGross)} (${kind === 'advance' ? `${LOAN_POLICY.advancePctOfNet}% of your monthly net` : `${LOAN_POLICY.loanMultipleOfGross}× your monthly gross`})`}
         >
-          <Input field id="ln-amt" type="number" min={0} prefix="₹" />
+          <Input field id="ln-amt" inputMode="decimal" prefix="₹" />
         </Field>
         <Field label="Monthly instalment" name="emi" hint="The last one is adjusted so it never overshoots the balance.">
-          <Input field id="ln-emi" type="number" min={0} prefix="₹" />
+          <Input field id="ln-emi" inputMode="decimal" prefix="₹" />
         </Field>
         <Field label="What it is for" name="note" wide>
           <Textarea field id="ln-note" rows={2} placeholder="For example medical expenses, a family event, home repairs" />
@@ -102,7 +101,7 @@ function SeedAsk({ kind: fixed, cancelLabel, sendLabel = 'Send request', onDone,
         </Banner>
       ) : null}
       <FormAlert alert={alert} top={12} />
-      <AskResult>{resultText(amount, Number(emi), inr)}</AskResult>
+      {amount > 0 && Number(emi) > 0 ? <AskResult>{resultText(amount, Number(emi), inr)}</AskResult> : null}
       <Buttons cancelLabel={cancelLabel} onCancel={onCancel} send={<Btn submit>{sendLabel}</Btn>} />
     </Form>
   )
@@ -147,10 +146,10 @@ function ServerAsk({ kind: fixed, cancelLabel, sendLabel = 'Send request', onDon
           </Field>
         )}
         <Field label="Amount" hint={p ? `The most the server allows is ${inr2(money(p.limit.limit))}, on a monthly pay of ${inr2(money(p.limit.monthly_pay))}.` : 'Enter the amount and the instalment to see the limit.'}>
-          <Input label="Amount" type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} />
+          <Input label="Amount" inputMode="decimal" prefix="₹" value={amount} onChange={(e) => setAmount(e.target.value)} />
         </Field>
         <Field label="Monthly instalment">
-          <Input label="Monthly instalment" type="number" min={0} value={emi} onChange={(e) => setEmi(e.target.value)} />
+          <Input label="Monthly instalment" inputMode="decimal" prefix="₹" value={emi} onChange={(e) => setEmi(e.target.value)} />
         </Field>
         <Field label="What it is for" wide>
           <Textarea label="What it is for" rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
@@ -174,7 +173,7 @@ function ServerAsk({ kind: fixed, cancelLabel, sendLabel = 'Send request', onDon
           </Banner>
         </div>
       ) : null}
-      <AskResult>{resultText(Number(amount), Number(emi), inr2)}</AskResult>
+      {Number(amount) > 0 && Number(emi) > 0 ? <AskResult>{resultText(Number(amount), Number(emi), inr2)}</AskResult> : null}
       <Buttons
         cancelLabel={cancelLabel}
         onCancel={onCancel}

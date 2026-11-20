@@ -22,7 +22,7 @@ export const claimMonth = (): string => PAYMONTHS.find((m) => !closed(m)) ?? mon
 export const paidClaims = (who: string, mn: string): Claim[] =>
   store.get().filter((c) => c.who === who && c.mn === mn && (c.st === 'approved' || c.st === 'paid'))
 
-export function fileClaim(actor: Actor, who: string, d: { what: string; amt: number }): Saved {
+export function fileClaim(actor: Actor, who: string, d: { what: string; amt: number; day?: string; order?: string; receipt?: string }): Saved {
   const refused =
     actor.id !== who
       ? 'A claim is filed by the person who spent the money.'
@@ -33,7 +33,8 @@ export function fileClaim(actor: Actor, who: string, d: { what: string; amt: num
           : null
   if (refused) return { id: null, refused }
   const id = nextId('X', store.get().map((c) => c.id))
-  store.update((list) => [{ id, who, mn: claimMonth(), what: d.what.trim(), amt: Math.round(d.amt), st: 'pending' }, ...list])
+  const extra = { ...(d.day ? { day: d.day } : {}), ...(d.order?.trim() ? { order: d.order.trim() } : {}), ...(d.receipt?.trim() ? { receipt: d.receipt.trim() } : {}) }
+  store.update((list) => [{ id, who, mn: claimMonth(), what: d.what.trim(), amt: Math.round(d.amt), st: 'pending', ...extra }, ...list])
   return { id, refused: null }
 }
 

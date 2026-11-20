@@ -7,6 +7,8 @@ import { loanRefusal, useLoansBook } from '@/domain/loans/loansBook'
 import { useAdvanceLimit, useLoanDetails } from '@/domain/loans/useLoansServer'
 import { monthKeyOf, monthName, num, rupees } from '@/domain/payroll/payroll.map'
 import { usePayrollBook } from '@/domain/payroll/payrollBook'
+import { fyOf } from '@/domain/payroll/fiscalYear'
+import { cn } from '@/shared/lib/cn'
 import { loadMyPayslip, useMyPayslip } from '@/domain/payroll/usePayrollServer'
 import { useGo } from '@/shared/hooks/useGo'
 import { savePayslip } from '@/shared/hooks/payslipFile'
@@ -23,8 +25,10 @@ import { PageHead, SectionHead } from '@/shared/ui/PageHead'
 import { useUi } from '@/shared/ui/UiProvider'
 import { ComingNext } from './ComingNext'
 import { LatestPay } from './LatestPay'
-import { LoanPanel, MyLoans, useAskLoan } from './MyLoans'
+import { AdvanceRow, LoanPanel, MyLoans, useAskLoan } from './MyLoans'
 import { comingNext, loanKind, wireInstalment, wireLoanView } from './myPay'
+
+const mono = (text: string) => <span className="font-mono tabular-nums">{text}</span>
 
 export function ServerMyPay() {
   const go = useGo()
@@ -55,6 +59,8 @@ export function ServerMyPay() {
   const month = monthKeyOf(istDay(wallNow()))
   const refused = loanRefusal(loansBook, 'Asking for a loan', 'request', 'loans')
   const ytd = latest.data?.year_to_date
+  const total = (k: 'gross' | 'deductions' | 'net') => rupees(String(list.reduce((a, x) => a + num(x[k]), 0)))
+  const side = loansBook.noRecord || loansBook.unread.includes('loans') || open.length > 0 || mine.some((l) => l.status === 'requested')
   const coming = comingNext({
     month: '',
     overtimeMins: attendance.overtime
@@ -73,7 +79,7 @@ export function ServerMyPay() {
   return (
     <>
       <PageHead title="My pay" sub="Only you, Payroll and the admin see this page." more={[{ label: 'Ask for a loan', refused, onSelect: () => ask('loan') }]} />
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-(--stack) min-[1080px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
+      <div className={cn('grid grid-cols-[minmax(0,1fr)] items-start gap-(--stack)', side && 'min-[1080px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]')}>
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--stack)">
           {unread ? (
             <Banner tone="danger" title="Your payslips could not be read from the server">
@@ -127,17 +133,19 @@ export function ServerMyPay() {
                     },
                   ],
                 }))}
+                footer={[`Total of ${list.length === 1 ? 'this month' : `these ${list.length} months`}`, mono(total('gross')), mono(total('deductions')), mono(total('net')), '']}
                 emptyText="Nothing published yet. A payslip appears here once payroll for its month is approved and released."
               />
               {ytd ? (
                 <Note top={10}>
-                  This year: {rupees(ytd.net)} received, {rupees(ytd.deductions)} deducted, of which {rupees(ytd.tds)} tax.
+                  {fyOf(new Date(Number(newest.month.slice(0, 4)), Number(newest.month.slice(5, 7)) - 1, 1))} (April to March) so far: {rupees(ytd.net)} net, of which {rupees(ytd.tds)} tax.
                 </Note>
               ) : null}
             </section>
           ) : null}
+          {noAdvance && !loansBook.unread.includes('loans') ? <AdvanceRow limit={limit ? inr2(money(limit.limit)) : null} refused={askAdvance} ask={() => ask('advance')} /> : null}
         </div>
-        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--stack)">
+        <div className={cn('grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--stack)', !side && 'hidden')}>
           {loansBook.noRecord ? (
             <Banner tone="warning" title="Your account has no staff record">
               Loans belong to a staff record. A company admin can link one under People, on the person’s page.
@@ -148,14 +156,7 @@ export function ServerMyPay() {
               Reload to try again.
             </Banner>
           ) : (
-            <MyLoans
-              waiting={mine.filter((l) => l.status === 'requested').map((l) => ({ id: l.id, kind: loanKind(l.kind), fact: `${inr2(money(l.amount))} · ${inr2(money(l.emi))} a month` }))}
-              advance={
-                noAdvance
-                  ? { text: `You have no advance open.${limit ? ` You can ask for up to ${inr2(money(limit.limit))}.` : ''}`, refused: askAdvance, ask: () => ask('advance') }
-                  : null
-              }
-            >
+            <MyLoans waiting={mine.filter((l) => l.status === 'requested').map((l) => ({ id: l.id, kind: loanKind(l.kind), fact: `${inr2(money(l.amount))} · ${inr2(money(l.emi))} a month` }))}>
               {open.map((l, i) => {
                 const d = details[i]
                 const unread = d?.data ? null : d?.isError ? 'The instalments could not be read from the server. Reload to try again.' : 'Reading the instalments from the server.'

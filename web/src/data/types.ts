@@ -520,6 +520,9 @@ export interface Claim {
   what: string
   amt: number
   st: 'pending' | 'approved' | 'paid' | 'rejected'
+  day?: string
+  order?: string
+  receipt?: string
 }
 
 export interface Loan {

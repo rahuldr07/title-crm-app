@@ -1,5 +1,10 @@
 import { PAYMONTHS } from '@/data/hrms'
 import { useSession } from '@/domain/auth/SessionProvider'
+import { OWNER_ROLE } from '@/domain/auth/permissions'
+import { useStaff } from '@/domain/people/roster'
+import { fyOfPayMonth } from '@/domain/payroll/fiscalYear'
+import { cn } from '@/shared/lib/cn'
+import { parseDate, usDate } from '@/shared/lib/format'
 import { inr } from '@/domain/company/money'
 import { advanceLimit, scheduleFor } from '@/domain/loans/loans'
 import { useLoans } from '@/domain/loans/loanStore'
@@ -21,10 +26,12 @@ import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { useUi } from '@/shared/ui/UiProvider'
 import { ComingNext } from './ComingNext'
 import { LatestPay } from './LatestPay'
-import { LoanPanel, MyLoans, useAskLoan } from './MyLoans'
+import { AdvanceRow, LoanPanel, MyLoans, useAskLoan } from './MyLoans'
 import { ServerMyPay } from './ServerMyPay'
 import { ClaimForm } from './forms/ClaimForm'
 import { CLAIM_STATUS, comingNext, loanKind, seedLoanView } from './myPay'
+
+const mono = (text: string) => <span className="font-mono tabular-nums">{text}</span>
 
 function SeedMyPay() {
   const { me } = useSession()
@@ -35,7 +42,9 @@ function SeedMyPay() {
   const overtime = useOvertime()
   const claims = useClaims().filter((c) => c.who === me.id)
   const { loans, payments } = useLoans()
-  const ask = useAskLoan(!!me.ctc)
+  const staff = useStaff()
+  const owner = staff.find((s) => s.r === OWNER_ROLE && s.active !== false && s.id !== me.id)?.n ?? null
+  const ask = useAskLoan(!!me.ctc, owner ? `Send to ${owner}` : 'Send')
 
   if (!me.ctc) {
     return (
@@ -55,6 +64,8 @@ function SeedMyPay() {
   const newest = published[0]
   const latest = newest ? payslipOf(me, newest) : null
   const year = newest ? ytd(me, newest, published) : null
+  const slips = published.map((m) => payslipOf(me, m))
+  const sum = (k: 'gross' | 'totalDed' | 'net') => inr(slips.reduce((a, s) => a + s[k], 0))
   const month = claimMonth()
   const openPayslip = (m: string) => go({ to: '/payslips/$personId', params: { personId: me.id }, search: { m } })
 
@@ -63,7 +74,7 @@ function SeedMyPay() {
   const coming = comingNext({
     month,
     overtimeMins: otMinsFor(me.id, month, overtime),
-    claims,
+    claims: [],
     instalments: payslipOf(me, month).loanDeds.map((d) => {
       const schedule = scheduleFor(d.loan, payments)
       const row = schedule.find((r) => r.mn === month) ?? schedule.find((r) => r.status === 'due')
@@ -72,15 +83,18 @@ function SeedMyPay() {
     unpaidDays: attendanceOf(month, me)?.lop ?? 0,
   })
 
+  const waitingLoans = mine.filter((l) => l.st === 'requested').map((l) => ({ id: l.id, kind: loanKind(l.kind), fact: `${inr(l.amt)} · ${inr(l.emi)} a month` }))
+  const loanCards = mine.filter((l) => l.st === 'active' || l.st === 'paused').map((l) => <LoanPanel key={l.id} loan={seedLoanView(l, payments)} />)
   const claim = () =>
     openModal({
       title: 'File a claim',
       body: (
         <ClaimForm
           month={month}
+          approver={owner}
           onCancel={closeModal}
-          onSubmit={(what, amt) => {
-            const { refused } = fileClaim(me, me.id, { what, amt })
+          onSubmit={({ what, amt, day, order, receipt }) => {
+            const { refused } = fileClaim(me, me.id, { what, amt, day: usDate(parseDate(day)), order, receipt })
             if (refused) return refused
             closeModal()
             toast({ title: 'Claim sent', rec: what, text: `Paid with ${month} once approved.` })
@@ -98,12 +112,12 @@ function SeedMyPay() {
         actions={<Btn onClick={claim}>File a claim</Btn>}
         more={[{ label: 'Ask for a loan', refused: live.some((l) => l.kind === 'loan') ? 'You already have a staff loan open. One at a time.' : null, onSelect: () => ask('loan') }]}
       />
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-(--stack) min-[1080px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
+      <div className={cn('grid grid-cols-[minmax(0,1fr)] items-start gap-(--stack)', (loanCards.length || waitingLoans.length) && 'min-[1080px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]')}>
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--stack)">
           {latest && newest ? (
             <LatestPay month={newest} net={inr(latest.net)} gross={inr(latest.gross)} deductions={inr(latest.totalDed)} unpaidDays={latest.a.lop} onOpen={() => openPayslip(newest)} />
           ) : null}
-          <ComingNext month={month} rows={coming} show={inr} />
+          <ComingNext month={month} rows={coming} show={inr} before={pending.filter((m) => m !== month).map((m) => `${m} is still with payroll`).join(' · ') || undefined} />
           <section aria-labelledby="my-payslips">
             <SectionHead id="my-payslips">Payslips</SectionHead>
             <DataTable
@@ -138,16 +152,12 @@ function SeedMyPay() {
                   ],
                 }
               })}
+              footer={[`Total of ${slips.length === 1 ? 'this month' : `these ${slips.length} months`}`, mono(sum('gross')), mono(sum('totalDed')), mono(sum('net')), '']}
               emptyText="Nothing published yet. A payslip appears here once payroll for its month is published."
             />
-            {year ? (
+            {year && newest ? (
               <Note top={10}>
-                This year: {inr(year.net)} received, {inr(year.ded)} deducted, of which {inr(year.tds)} tax.
-              </Note>
-            ) : null}
-            {pending.length ? (
-              <Note top={year ? 4 : 10}>
-                {pending.join(', ')} {pending.length === 1 ? 'is' : 'are'} not published yet. A payslip appears here once payroll publishes its month.
+                {fyOfPayMonth(newest)} (April to March) so far: {inr(year.net)} net, of which {inr(year.tds)} tax.
               </Note>
             ) : null}
           </section>
@@ -156,7 +166,7 @@ function SeedMyPay() {
             {claims.length ? (
               <div className="grid gap-2">
                 {claims.map((c) => (
-                  <RequestCard key={c.id} kind={c.what} status={CLAIM_STATUS[c.st]} fact={`${inr(c.amt)} · ${c.mn} payslip`} />
+                  <RequestCard key={c.id} kind={c.what} status={CLAIM_STATUS[c.st]} fact={[inr(c.amt), c.st === 'rejected' ? null : `${c.mn} payslip`, c.order ?? null].filter(Boolean).join(' · ')} />
                 ))}
               </div>
             ) : (
@@ -165,19 +175,13 @@ function SeedMyPay() {
               </Card>
             )}
           </section>
+          {live.some((l) => l.kind === 'advance') ? null : <AdvanceRow limit={inr(advanceLimit(monthlyNetOf(me)))} refused={null} ask={() => ask('advance')} />}
         </div>
-        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--stack)">
-          <MyLoans
-            waiting={mine.filter((l) => l.st === 'requested').map((l) => ({ id: l.id, kind: loanKind(l.kind), fact: `${inr(l.amt)} · ${inr(l.emi)} a month` }))}
-            advance={live.some((l) => l.kind === 'advance') ? null : { text: `You have no advance open. You can ask for up to ${inr(advanceLimit(monthlyNetOf(me)))}.`, refused: null, ask: () => ask('advance') }}
-          >
-            {mine
-              .filter((l) => l.st === 'active' || l.st === 'paused')
-              .map((l) => (
-                <LoanPanel key={l.id} loan={seedLoanView(l, payments)} />
-              ))}
-          </MyLoans>
-        </div>
+        {loanCards.length || waitingLoans.length ? (
+          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--stack)">
+            <MyLoans waiting={waitingLoans}>{loanCards}</MyLoans>
+          </div>
+        ) : null}
       </div>
     </>
   )

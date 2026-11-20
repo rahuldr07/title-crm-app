@@ -14,7 +14,7 @@ import { RequestCard } from '@/shared/ui/RequestCard'
 import { useUi } from '@/shared/ui/UiProvider'
 import { askOf, type Ask, type LoanView } from './myPay'
 
-export function useAskLoan(on: boolean): (kind: Ask) => void {
+export function useAskLoan(on: boolean, sendLabel = 'Send'): (kind: Ask) => void {
   const go = useGo()
   const { openModal, closeModal, toast } = useUi()
   const raw = useSearch({ from: '/me/pay' }).ask
@@ -25,7 +25,7 @@ export function useAskLoan(on: boolean): (kind: Ask) => void {
       body: (
         <LoanAskForm
           {...(kind === 'advance' ? { kind } : {})}
-          sendLabel="Send to the company admins"
+          sendLabel={sendLabel}
           onDone={() => {
             closeModal()
             toast({ title: 'Request sent' })
@@ -77,32 +77,27 @@ export function LoanPanel({ loan }: { loan: LoanView }) {
   )
 }
 
-export function MyLoans({
-  children,
-  waiting,
-  advance,
-}: {
-  children?: ReactNode
-  waiting: readonly { id: string; kind: string; fact: string }[]
-  advance: { text: string; refused: string | null; ask: () => void } | null
-}) {
+export function MyLoans({ children, waiting }: { children?: ReactNode; waiting: readonly { id: string; kind: string; fact: string }[] }) {
   return (
     <>
       {children}
       {waiting.map((w) => (
         <RequestCard key={w.id} kind={w.kind} status={{ kind: 'r', label: 'Waiting for a decision' }} fact={w.fact} />
       ))}
-      {advance ? (
-        <Card padded>
-          <Label>Advance</Label>
-          <p className="text-sm">{advance.text}</p>
-          <div className="mt-4">
-            <Btn variant="outline" onClick={advance.ask} {...blockedBy(advance.refused)}>
-              Ask for an advance
-            </Btn>
-          </div>
-        </Card>
-      ) : null}
     </>
+  )
+}
+
+export function AdvanceRow({ limit, refused, ask }: { limit: string | null; refused: string | null; ask: () => void }) {
+  return (
+    <Card padded>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <b className="font-semibold">Advance</b>
+        <span className="min-w-0 flex-1 basis-48">No advance open{limit ? ` · you can ask for up to ${limit}` : ''}</span>
+        <Btn variant="outline" size="sm" onClick={ask} {...blockedBy(refused)}>
+          Ask for an advance
+        </Btn>
+      </div>
+    </Card>
   )
 }

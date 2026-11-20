@@ -2,11 +2,11 @@ import { Card, CardHead } from '@/shared/ui/Card'
 import { List, ListItem } from '@/shared/ui/List'
 import type { ComingRow } from './myPay'
 
-export function ComingNext({ month, rows, show }: { month: string; rows: readonly ComingRow[]; show: (amount: number) => string }) {
+export function ComingNext({ month, rows, show, before }: { month: string; rows: readonly ComingRow[]; show: (amount: number) => string; before?: string | undefined }) {
   if (!rows.length) return null
   return (
     <Card>
-      <CardHead title={`Coming on the ${month} payslip`} />
+      <CardHead title={`Coming on the ${month} payslip`} eyebrow={before} />
       <List bare>
         {rows.map((r) => (
           <ListItem

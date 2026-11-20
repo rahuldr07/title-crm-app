@@ -1,5 +1,6 @@
 import type { Person } from '@/data/types'
 import { useSession } from '@/domain/auth/SessionProvider'
+import { OWNER_ROLE } from '@/domain/auth/permissions'
 import { useTimeclock } from '@/domain/attendance/TimeclockProvider'
 import { requestCorrection } from '@/domain/attendance/timeclock'
 import { useTimeRules } from '@/domain/attendance/timeRules'
@@ -72,6 +73,7 @@ function AskStep({ kind, day, onBack }: { kind: AskKind; day: Date | undefined; 
   const clock = useTimeclock()
   const refusals = useRefusals()
   const decider = managerOf(me)?.n ?? null
+  const owner = staff.find((s) => s.r === OWNER_ROLE && s.active !== false && s.id !== me.id)?.n ?? null
   const done = useSent()
   const sent = (no: string | null) => {
     if (!no) done()
@@ -102,7 +104,7 @@ function AskStep({ kind, day, onBack }: { kind: AskKind; day: Date | undefined; 
       ) : kind === 'swap' ? (
         <SwapForm from={me.id} peers={peersOf(staff, me)} decider={decider} cancelLabel="Back" onCancel={onBack} onSubmit={(to, date, why) => sent(clock.requestSwap(me.id, to, date, why))} />
       ) : (
-        <LoanAskForm kind="advance" cancelLabel="Back" sendLabel="Send to the company admins" onDone={() => done()} onCancel={onBack} />
+        <LoanAskForm kind="advance" cancelLabel="Back" sendLabel={owner ? `Send to ${owner}` : 'Send'} onDone={() => done()} onCancel={onBack} />
       )}
     </Refusable>
   )
