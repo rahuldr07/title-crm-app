@@ -92,10 +92,15 @@ export function CandidatePanel({ c, times, onClose }: { c: Candidate; times: num
       onOpenChange={(open) => !open && onClose()}
       title={c.n}
       eyebrow={job ? `${job.title} · ${stageName(job.dep)}` : 'Opening closed'}
-      {...(live && moved[c.id] ? { sub: inStage(c, moved) } : {})}
+      {...(live ? { sub: inStage(c, moved) } : {})}
       actions={
         <Held>
-          {more.length ? <RowActions name={c.n} actions={more} /> : null}
+          {more.length ? <RowActions name={c.n} actions={more.filter((a) => a.label !== 'Reject')} /> : null}
+          {live ? (
+            <Btn variant="outline" onClick={() => takeOff('rejected')}>
+              Reject
+            </Btn>
+          ) : null}
           {primary}
         </Held>
       }

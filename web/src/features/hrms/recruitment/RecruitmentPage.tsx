@@ -19,6 +19,7 @@ import { OpeningForm } from '@/features/hrms/recruitment/forms/OpeningForm'
 import { CandidateForm } from '@/features/hrms/recruitment/forms/CandidateForm'
 import { addCandidate, addOpening, freeSeats, inStage, moveBack, moveCandidate, oldestFirst, prevStage, stageMoveRefusal, useBoard } from './hiring'
 import { CandidatePanel, outcomeOf } from './CandidatePanel'
+import { Chip } from '@/shared/ui/Chip'
 import type { Candidate, Opening } from '@/data/types'
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { useHiringBook } from '@/domain/recruitment/hiringBook'
@@ -144,6 +145,11 @@ function Recruitment() {
                       {plural(c.exp, 'yr')} · {c.src}
                     </span>
                     <span className="text-13 text-ink2">{inStage(c, moved)}</span>
+                    {live.filter((x) => x.n === c.n).length > 1 ? (
+                      <span>
+                        <Chip kind="r">Possible duplicate</Chip>
+                      </span>
+                    ) : null}
                   </>
                 )}
               />

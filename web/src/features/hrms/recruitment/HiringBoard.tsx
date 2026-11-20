@@ -35,7 +35,7 @@ export function HiringBoard<T>({ label, columns, items, idOf, columnOf, nameOf, 
     board?.scrollTo({ left: to === 'end' ? board.scrollWidth : 0, behavior: 'smooth' })
   }
   return (
-    <div className={fill ? 'tf-fill' : undefined} ref={box}>
+    <div className={fill ? 'tf-fill min-[640px]:[&_.tf-board]:auto-cols-[minmax(10.5rem,1fr)]' : 'min-[640px]:[&_.tf-board]:auto-cols-[minmax(10.5rem,1fr)]'} ref={box}>
       {wide ? (
         <span className="flex justify-end gap-1.5 mb-2 max-[639px]:hidden">
           <Btn variant="outline" size="sm" onClick={() => slide('start')}>
