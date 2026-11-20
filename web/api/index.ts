@@ -27,6 +27,7 @@ const unavailable = (error: string) => Response.json({ error }, { status: 503 })
 
 const serve = async (req: Request): Promise<Response> => {
   const { pathname } = new URL(req.url)
+  if (pathname.startsWith('/api/auth/')) return unavailable('Sign-in is not served by this host.')
   if (pathname !== '/api/health' && !isConfigured()) return unavailable('APP_DATABASE_URL is not set on this deployment.')
   try {
     const { handler, check } = await load()
