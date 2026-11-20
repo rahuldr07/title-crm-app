@@ -21,7 +21,7 @@ app.use(
   }),
 )
 
-app.all('/api/auth/*', (c) => c.notFound())
+app.all('/api/auth/*', (c) => c.json({ error: 'Sign-in is not served by this host.' }, 503))
 
 app.get('/api/health', (c) => c.json({ ok: true }))
 
