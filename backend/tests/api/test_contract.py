@@ -47,11 +47,11 @@ WRONG_ANSWER = SchemathesisConfig.from_dict(
                     "|workflow/change$|attendance/|leave/|payroll/|assignment/|loans/|loans$|petty-cash/|recruitment/"
                     "|payslips/claims/add$"
                     "|orders/[^/]+/stages/[^/]+/(assign|reassign|unassign)$"
-                    "|orders$|orders/(add|preview|list)$|orders/[^/]+/(change|notes/add|costs/add|neighbours)$|staff/(add$|import$|[^/]+/(change|leave|notice|reactivate|invite|role)$)"
+                    "|orders$|orders/(add|preview)$|orders/[^/]+/(change|notes/add|costs/add)$|staff/(add$|import$|[^/]+/(change|leave|notice|reactivate|invite|role)$)"
                     "|reports/|company/exports/|platform/tenants/[^/]+/(retention/change$|deletion/|exports/)|quality/settings/change$|orders/[^/]+/ratings/rate$"
                     "|promise-rules/(add$|[^/]+/change$)"
                     "|privacy/(retention/change$|requests/add$|requests/[^/]+/process$)"
-                    "|leads$|invoices(/unbilled|/matrix|/summary|/list)?$|rate-cards$|quality/entries$|staff$"
+                    "|leads$|invoices(/unbilled|/matrix|/summary)?$|rate-cards$|quality/entries$|staff$"
                     "|staff/[^/]+/history$|privacy/requests$|company/exports$"
                     "|platform/(tenants|events)$"
                     "|intake/drafts$|intake/drafts/[^/]+/(change|dismiss)$"
@@ -90,7 +90,43 @@ WRONG_ANSWER = SchemathesisConfig.from_dict(
                         ]
                     },
                 },
-            }
+            },
+            {
+                "include-path-regex": (
+                    "^/api/(orders/list$|orders/[^/]+/neighbours$|invoices/list$)"
+                ),
+                "checks": {
+                    "negative_data_rejection": {
+                        "expected-statuses": [
+                            "400",
+                            "401",
+                            "403",
+                            "404",
+                            "405",
+                            "406",
+                            "409",
+                            "413",
+                            "415",
+                            "422",
+                            "428",
+                            "429",
+                        ]
+                    },
+                    "positive_data_acceptance": {
+                        "expected-statuses": [
+                            "2xx",
+                            "401",
+                            "403",
+                            "404",
+                            "409",
+                            "410",
+                            "413",
+                            "422",
+                            "429",
+                        ]
+                    },
+                },
+            },
         ]
     }
 )

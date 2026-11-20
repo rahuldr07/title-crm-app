@@ -826,7 +826,9 @@ schema) and Squawk over the offline SQL of every revision. A revision that must 
 rule names the rule against its number in `EXCLUDED` in `tests/migrations/test_migrations.py`,
 never in a comment inside its SQL. A constraint added `NOT VALID` to a table that holds rows is
 validated by the next revision, so a failed validation leaves the version on the revision that
-added it. Each migration sets `lock_timeout` to 5 seconds and
+added it. Once a book holds real rows, an index on a busy table is created with
+`postgresql_concurrently=True` inside `op.get_context().autocommit_block()` (the plain build of
+0060, 0068 and 0077 blocks writes while it runs, which only an empty book allows). Each migration sets `lock_timeout` to 5 seconds and
 `statement_timeout` to 60, so it fails fast rather than queueing the API behind it.
 
 ### Retention and data requests
@@ -2290,6 +2292,15 @@ fixes) beside `output`, so every divergence is written down where it is tested.
   and numbers come from counters.
 - User-defined "block", "prefer" and "cover" assignment rules are stored and never executed;
   BE-17 runs block and cover, and prefer was dropped (section 6, the assignment engine).
+- The web treats the `upload` status as past every stage (`PAST_EVERY_STAGE`), so an uploading
+  order has no current stage there. The workflow gives `upload` to the RTS stage
+  (`STAGE_OF_STATUS`), and the server follows it: the RTS holder sees an `upload` order under
+  `mine_now`, not `finished`; with nobody on RTS it shows under `nobody`. The order list's holder,
+  `nobody`, `with` and staff views use that map, and the web's seed path aligns to it.
+- The web splits the due windows (`today`, `later`) at the browser's day; the server splits them at
+  the end of the staff zone's day (`company_settings.staff_tz`), which is the same day for every
+  staff member today. `docs/open-decisions.md` asks the owner whether the client's day should
+  count instead.
 
 ## 14. Tests
 

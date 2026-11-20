@@ -354,7 +354,7 @@ class InvoiceDir(StrEnum):
 
 
 class InvoiceListQuery(InvoiceFilter):
-    q: Annotated[Text, Field(min_length=1, max_length=100)] | None = None
+    q: Annotated[Text, Field(min_length=2, max_length=100)] | None = None
     month_from: MonthKey | None = None
     month_to: MonthKey | None = None
     sort: InvoiceSort = InvoiceSort.OWED
@@ -369,8 +369,19 @@ class InvoiceTotals(BaseModel):
     due: Money
 
 
+class InvoiceCounts(BaseModel):
+    all: int
+    draft: int
+    issued: int
+    partly_paid: int
+    paid: int
+    credited: int
+    overdue: int
+    void: int
+
+
 class InvoiceList(BaseModel):
     rows: list[InvoiceOut]
     total: int
     totals: InvoiceTotals
-    counts: dict[str, int]
+    counts: InvoiceCounts

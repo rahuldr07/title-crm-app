@@ -289,3 +289,8 @@ required per status in Company › Workflow, clock pause in Company › SLA).
 88. **Mockups drawn without approval.** The implementers drew five screens' mockups themselves, and
     the reviews accepted them: Team time, Petty cash, My profile, Notifications and People
     (`docs/redesign/ui-2026-11/mockups/`). Walk them and say if any should change.
+
+89. **Which day "due today" means.** The Orders list's Due today and Later windows split at the end
+    of the staff zone's day (IST), the same day for everyone on staff. Due dates are US (ET)
+    deadlines, and the night shift crosses IST midnight, so Due today rolls over before the shift
+    ends. Should "today" follow the IST day, or the client's ET day? Today: the IST day.

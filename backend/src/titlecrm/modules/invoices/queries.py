@@ -38,6 +38,7 @@ from titlecrm.modules.invoices.schemas import (
     AgeingRow,
     GlanceFilter,
     GlanceOut,
+    InvoiceCounts,
     InvoiceDetail,
     InvoiceDir,
     InvoiceFilter,
@@ -202,7 +203,7 @@ def _month_of() -> ColumnElement[str]:
 
 
 async def _listed(
-    ctx: RequestContext, wanted: InvoiceListQuery, *, with_status: bool
+    ctx: RequestContext, wanted: InvoiceListQuery, today: ColumnElement[date], *, with_status: bool
 ) -> Select[tuple[Invoice]]:
     query = await _where(ctx, select(Invoice), wanted.model_copy(update={"status": None}))
     if wanted.month_from is not None:
@@ -215,7 +216,7 @@ async def _listed(
             or_(Invoice.number.ilike(contains(wanted.q), escape="\\"), Invoice.client_id.in_(found))
         )
     if with_status and wanted.status is not None:
-        query = query.where(_status_clause(wanted.status, await _today_by_client(ctx)))
+        query = query.where(_status_clause(wanted.status, today))
     return query
 
 
@@ -262,8 +263,9 @@ async def _ordering(
 async def invoice_list(ctx: RequestContext, wanted: InvoiceListQuery) -> InvoiceList:
     ctx.require("invoices.view")
     ctx.require("pricing")
-    scoped = await _listed(ctx, wanted, with_status=False)
-    shown = await _listed(ctx, wanted, with_status=True)
+    today = await _today_by_client(ctx)
+    scoped = await _listed(ctx, wanted, today, with_status=False)
+    shown = await _listed(ctx, wanted, today, with_status=True)
     rows = await ctx.db.scalars(
         shown.order_by(*await _ordering(ctx, wanted)).offset(wanted.offset).limit(wanted.limit)
     )
@@ -281,7 +283,6 @@ async def invoice_list(ctx: RequestContext, wanted: InvoiceListQuery) -> Invoice
             )
         )
     ).one()
-    today = await _today_by_client(ctx)
     tally = (
         await ctx.db.execute(
             scoped.with_only_columns(
@@ -294,10 +295,10 @@ async def invoice_list(ctx: RequestContext, wanted: InvoiceListQuery) -> Invoice
         rows=await summaries(ctx, list(rows)),
         total=figures[0],
         totals=InvoiceTotals(billed=figures[1], paid=figures[2], due=figures[3]),
-        counts={
-            "all": tally[0],
+        counts=InvoiceCounts(
+            all=tally[0],
             **{s.value: n for s, n in zip(rules.InvoiceStatus, tally[1:], strict=True)},
-        },
+        ),
     )
 
 

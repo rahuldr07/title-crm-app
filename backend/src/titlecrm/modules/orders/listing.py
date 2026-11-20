@@ -1,4 +1,5 @@
 import base64
+import hashlib
 import json
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
@@ -60,6 +61,7 @@ from titlecrm.modules.staff import names_of_accounts
 
 Kind = Literal["int", "num", "text", "time", "uuid"]
 NO_RANK = 1_000_000
+MAX_KEY_TEXT = 500
 LEAD_VIEWS = (
     OrderView.ALL,
     OrderView.OPEN,
@@ -360,29 +362,54 @@ def _ordering(keys: Sequence[Key]) -> list[ColumnElement[Any]]:
     return [k.expr.desc() if k.descending else k.expr.asc() for k in keys]
 
 
-def _encode(values: Sequence[Any]) -> str:
+def _fingerprint(wanted: OrderQuery) -> str:
+    plain = wanted.model_dump(
+        mode="json",
+        by_alias=True,
+        include=set(OrderQuery.model_fields),
+    )
+    return hashlib.sha256(json.dumps(plain, sort_keys=True).encode()).hexdigest()[:12]
+
+
+def _encode(wanted: OrderQuery, values: Sequence[Any]) -> str:
     plain = [v.isoformat() if isinstance(v, datetime) else str(v) for v in values]
-    return base64.urlsafe_b64encode(json.dumps(plain).encode()).decode().rstrip("=")
+    body = json.dumps({"f": _fingerprint(wanted), "v": plain}).encode()
+    return base64.urlsafe_b64encode(body).decode().rstrip("=")
 
 
-def _decode(cursor: str, keys: Sequence[Key]) -> list[Any]:
+def _decode(cursor: str, wanted: OrderQuery, keys: Sequence[Key]) -> list[Any]:
+    refusal = Invalid("orders.bad_cursor", "That cursor does not belong to this list.")
     try:
         raw = json.loads(base64.urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4)))
-        if not isinstance(raw, list) or len(raw) != len(keys):
-            raise ValueError
-        return [_value(v, k.kind) for v, k in zip(raw, keys, strict=True)]
-    except ValueError, TypeError:
-        raise Invalid("orders.bad_cursor", "That cursor does not belong to this list.") from None
+        if not isinstance(raw, dict) or raw.get("f") != _fingerprint(wanted):
+            raise refusal
+        values = raw.get("v")
+        if not isinstance(values, list) or len(values) != len(keys):
+            raise refusal
+        return [_value(v, k.kind) for v, k in zip(values, keys, strict=True)]
+    except ValueError, TypeError, AttributeError, ArithmeticError:
+        raise refusal from None
 
 
-def _value(raw: str, kind: Kind) -> Any:
+def _value(raw: object, kind: Kind) -> Any:
+    if not isinstance(raw, str) or len(raw) > MAX_KEY_TEXT:
+        raise ValueError
     match kind:
         case "int":
-            return int(raw)
+            found = int(raw)
+            if not -(2**31) <= found < 2**31:
+                raise ValueError
+            return found
         case "num":
-            return Decimal(raw)
+            number = Decimal(raw)
+            if not number.is_finite() or abs(number) >= Decimal(10) ** 13:
+                raise ValueError
+            return number
         case "time":
-            return datetime.fromisoformat(raw)
+            moment = datetime.fromisoformat(raw)
+            if moment.tzinfo is None:
+                raise ValueError
+            return moment
         case "text":
             return raw
         case "uuid":
@@ -412,7 +439,7 @@ async def list_orders(ctx: RequestContext, wanted: OrderListQuery) -> OrderList:
         seen,
     )
     if wanted.after is not None:
-        where = where.where(_after(keys, _decode(wanted.after, keys)))
+        where = where.where(_after(keys, _decode(wanted.after, wanted, keys)))
     ordered = where.order_by(*_ordering(keys))
     if wanted.offset:
         ordered = ordered.offset(wanted.offset)
@@ -424,7 +451,7 @@ async def list_orders(ctx: RequestContext, wanted: OrderListQuery) -> OrderList:
         rows=await present_many(ctx, [row[0] for row in page]) if page else [],
         total=total,
         counts=await _counts(ctx, sieve, wanted, filters, seen) if wanted.counts else None,
-        next=_encode([*page[-1][1:]]) if more and page else None,
+        next=_encode(wanted, [*page[-1][1:]]) if more and page else None,
     )
 
 

@@ -8,9 +8,7 @@ from uuid import UUID
 from sqlalchemy import (
     ColumnElement,
     Select,
-    String,
     and_,
-    cast,
     exists,
     false,
     func,
@@ -24,7 +22,7 @@ from sqlalchemy import (
 from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import local_date, zone
 from titlecrm.core.errors import NotFound
-from titlecrm.core.orm import contains, paged
+from titlecrm.core.orm import paged
 from titlecrm.modules.assignment import (
     ADVICE,
     Cause,
@@ -38,6 +36,7 @@ from titlecrm.modules.assignment import (
 )
 from titlecrm.modules.company import staff_zone
 from titlecrm.modules.orders import rules
+from titlecrm.modules.orders.listing import search_clause
 from titlecrm.modules.orders.loading import (
     followed_orders,
     load_statuses,
@@ -115,16 +114,7 @@ async def orders(ctx: RequestContext, wanted: OrderFilter) -> list[OrderOut]:
     if wanted.waiting is not None or wanted.mine is not None:
         query = query.where(*_narrowed(ctx, wanted, await load_statuses(ctx)))
     if wanted.q is not None:
-        pattern = contains(wanted.q)
-        query = query.where(
-            or_(
-                Order.number.ilike(pattern, escape="\\"),
-                Order.client_file_number.ilike(pattern, escape="\\"),
-                Order.property_street.ilike(pattern, escape="\\"),
-                Order.property_city.ilike(pattern, escape="\\"),
-                cast(Order.property_zip, String).ilike(pattern, escape="\\"),
-            )
-        )
+        query = query.where(search_clause(wanted.q))
     if wanted.before_received_at is not None and wanted.before_id is not None:
         query = query.where(
             tuple_(Order.received_at, Order.id)

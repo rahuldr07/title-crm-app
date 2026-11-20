@@ -1,3 +1,5 @@
+import base64
+import json
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
@@ -7,6 +9,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, update
 
 from tests.orders.test_orders import ORDERS, admin, create, seed, served, staff
+from titlecrm.core.dates import local_date, start_of_day, zone
 from titlecrm.modules.orders.models import Order
 from titlecrm.modules.orders.schemas import OrderSort
 
@@ -232,3 +235,78 @@ def test_another_company_and_missing_permissions_see_nothing(
     admin(served, tenant, "orders.create")
     assert http.get(LIST).status_code == 403
     assert http.get(f"{ORDERS}/{made['late']['id']}/neighbours").status_code == 403
+
+
+def pack(body: object) -> str:
+    return base64.urlsafe_b64encode(json.dumps(body).encode()).decode().rstrip("=")
+
+
+def test_every_tampered_or_foreign_cursor_is_a_422(
+    served: tuple[FastAPI, TestClient], tenant: UUID, owner: Engine
+) -> None:
+    http = admin(served, tenant)
+    book(http, owner)
+    page = http.get(LIST, params={"limit": 1}).json()
+    real = json.loads(base64.urlsafe_b64decode(page["next"] + "=" * (-len(page["next"]) % 4)))
+    mark, keys = real["f"], real["v"]
+    other = "00000000-0000-0000-0000-000000000000"
+    broken = [
+        "!!",
+        "====",
+        base64.urlsafe_b64encode(b"not json").decode(),
+        base64.urlsafe_b64encode(b"\xff\xfe").decode(),
+        pack([]),
+        pack(5),
+        pack({"f": mark}),
+        pack({"f": "other", "v": keys}),
+        pack({"f": mark, "v": keys[:2]}),
+        pack({"f": mark, "v": "abc"}),
+        pack({"f": mark, "v": [0, keys[1], keys[2]]}),
+        pack({"f": mark, "v": [keys[0], 5, keys[2]]}),
+        pack({"f": mark, "v": [keys[0], keys[1], 5]}),
+        pack({"f": mark, "v": [keys[0], "abc", keys[2]]}),
+        pack({"f": mark, "v": [keys[0], "NaN", keys[2]]}),
+        pack({"f": mark, "v": [keys[0], "Infinity", keys[2]]}),
+        pack({"f": mark, "v": [keys[0], "1e400", keys[2]]}),
+        pack({"f": mark, "v": [keys[0], keys[1], "not-a-uuid"]}),
+        pack({"f": mark, "v": ["abc", keys[1], other]}),
+        pack({"f": mark, "v": ["99999999999", keys[1], other]}),
+        pack({"f": mark, "v": [None, keys[1], other]}),
+        pack({"f": mark, "v": [[], keys[1], other]}),
+    ]
+    for cursor in broken:
+        assert http.get(LIST, params={"after": cursor}).status_code == 422, cursor
+    assert http.get(LIST, params={"after": page["next"]}).status_code == 200
+    for changed in (
+        {"sort": "stage"},
+        {"dir": "desc"},
+        {"view": "open"},
+        {"stage": "search"},
+        {"q": "alder"},
+    ):
+        got = http.get(LIST, params={"after": page["next"], **changed})
+        assert got.status_code == 422, changed
+    text = http.get(LIST, params={"sort": "property", "limit": 1}).json()["next"]
+    raw = json.loads(base64.urlsafe_b64decode(text + "=" * (-len(text) % 4)))
+    raw["v"][0] = 7
+    assert http.get(LIST, params={"sort": "property", "after": pack(raw)}).status_code == 422
+
+
+def test_due_today_splits_at_the_end_of_the_staff_day(
+    served: tuple[FastAPI, TestClient], tenant: UUID, owner: Engine
+) -> None:
+    http = admin(served, tenant)
+    made = book(http, owner)
+    tz = zone("Asia/Kolkata")
+    now = datetime.now(UTC)
+    end = start_of_day(local_date(now, tz) + timedelta(days=1), tz)
+    if not timedelta(minutes=2) < end - now:
+        return
+    state(owner, made["soon"], due_at=end - timedelta(minutes=1))
+    state(owner, made["later"], due_at=end + timedelta(minutes=1))
+    today = set(ids_of(http.get(LIST, params={"view": "open", "due": "today", "limit": 100})))
+    later = set(ids_of(http.get(LIST, params={"view": "open", "due": "later", "limit": 100})))
+    assert made["soon"]["id"] in today
+    assert made["later"]["id"] not in today
+    assert made["later"]["id"] in later
+    assert made["soon"]["id"] not in later

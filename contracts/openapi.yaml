@@ -18066,7 +18066,7 @@ paths:
         schema:
           anyOf:
           - type: string
-            minLength: 1
+            minLength: 2
             maxLength: 100
             pattern: ^[^\x00]*$
           - type: 'null'
@@ -42157,6 +42157,43 @@ components:
       - email
       - expires_at
       title: InvitedOut
+    InvoiceCounts:
+      properties:
+        all:
+          type: integer
+          title: All
+        draft:
+          type: integer
+          title: Draft
+        issued:
+          type: integer
+          title: Issued
+        partly_paid:
+          type: integer
+          title: Partly Paid
+        paid:
+          type: integer
+          title: Paid
+        credited:
+          type: integer
+          title: Credited
+        overdue:
+          type: integer
+          title: Overdue
+        void:
+          type: integer
+          title: Void
+      type: object
+      required:
+      - all
+      - draft
+      - issued
+      - partly_paid
+      - paid
+      - credited
+      - overdue
+      - void
+      title: InvoiceCounts
     InvoiceDetail:
       properties:
         id:
@@ -42350,10 +42387,7 @@ components:
         totals:
           $ref: '#/components/schemas/InvoiceTotals'
         counts:
-          additionalProperties:
-            type: integer
-          type: object
-          title: Counts
+          $ref: '#/components/schemas/InvoiceCounts'
       type: object
       required:
       - rows
