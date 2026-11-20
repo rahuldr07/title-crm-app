@@ -20,6 +20,7 @@ import { useQualitySettings } from '@/domain/quality/useQualityServer'
 import { now, wallNow } from '@/shared/lib/clock'
 import { money, r2 } from '@/shared/lib/format'
 import { useOrderStep } from '@/shared/hooks/useOrderStep'
+import { returnedNote } from './returnedNote'
 import { eventKind, type FeedCost, type FeedEvent, type FeedNote } from './activityFeed'
 import { costTotalOf, historyRows } from './orderDetail'
 import { feedEvents, moveChoices, railSteps, seedCosts, seedNotes } from './orderView'
@@ -130,6 +131,7 @@ export function useOrderView(base: Order) {
     worker: workerId ? (names.get(workerId) ?? name(workerId)) : null,
     next,
     wait: { reason: told.reason, by: told.by, at: told.at, backTo: `${title(here)}${holder ? `, ${names.get(holder) ?? name(holder)}` : ''}` },
+    returned: step.kind === 'work' && step.stage ? returnedNote(events, title(step.stage), step.stage === 'search' || step.stage === 'typing' ? (next?.title ?? null) : null) : null,
     feed: { events, notes, costs, waiting },
     charges: { costs, total, fee, note: chargeNote, addOff },
     noteOff,

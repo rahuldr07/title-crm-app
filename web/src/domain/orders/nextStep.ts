@@ -175,7 +175,7 @@ function rateStep(o: Order, stage: Stage, checked: 'search' | 'typing', v: Viewe
   const next = nextOf(stage)
   const actions = [act('rate-pass', `Rate & pass to ${next ? TITLE[next] : 'the next stage'}`, rateWhy(o, stage, checked, v), true)]
   const sv = seen(o)
-  if (sv ? offered(sv, checked) : v.caps.has('orders.move')) actions.push(act('send-back', `Send back to ${TITLE[checked]}`))
+  if (sv ? offered(sv, checked) : v.caps.has('orders.move') || (!!v.id && rowOf(o, stage)?.assignee === v.id)) actions.push(act('send-back', `Send back to ${TITLE[checked]}`))
   const choice = workChoice(o, stage, v.id)
   actions.push(choice.since ? act('pause', 'Pause') : act('start', 'Start work', startWhy(o, choice.why)))
   actions.push(...waitOffer(o, stage, v, ctx, true))

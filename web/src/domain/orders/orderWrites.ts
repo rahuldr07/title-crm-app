@@ -135,7 +135,7 @@ export function setOrderField<K extends keyof OrderEdits>(
   value: OrderEdits[K],
   reason?: string,
 ): string | null {
-  const refused = key === 'stt' ? (serverRefusal(id, 'stage moves') ?? statusRefusal(actor, id, String(value))) : fieldRefusal(actor, id, key)
+  const refused = key === 'stt' ? (serverRefusal(id, 'stage moves') ?? statusRefusal(actor, id, String(value), reason)) : fieldRefusal(actor, id, key)
   if (refused) return refused
   const detail = [fieldDetail(id, key, value), reason?.trim()].filter(Boolean).join(' · ')
   const was = key === 'stt' ? heldFrom(id, value) : undefined
@@ -254,7 +254,7 @@ export function setAssignments(
 }
 
 export function addCost(actor: OrderActor, id: string, what: string, amt: number): string | null {
-  const refused = serverRefusal(id, 'costs') ?? chargeRefusal({ pricing: can(actor, 'pricing'), moves: can(actor, 'orders.move'), holds: stageWorkRefusal(actor, id, 'adding a charge') === null })
+  const refused = serverRefusal(id, 'costs') ?? chargeRefusal({ pricing: can(actor, 'pricing'), moves: can(actor, 'all'), holds: stageWorkRefusal(actor, id, 'adding a charge') === null })
   if (refused) return refused
   const by = actor.n
   change(id, (w) => ({

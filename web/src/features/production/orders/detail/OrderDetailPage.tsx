@@ -166,6 +166,7 @@ function OrderView({ base }: { base: Order }) {
       defectAt={v.defectAt}
       worker={v.worker}
       next={v.next}
+      returned={v.returned}
       choices={v.choices}
       waits={v.waits}
       wait={{ reason: v.wait.reason, setBy: v.wait.by ? `${v.wait.by}${v.wait.at ? ` · ${whenIst(v.wait.at)}` : ''}` : null, backTo: v.wait.backTo }}

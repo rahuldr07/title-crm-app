@@ -18,6 +18,7 @@ import type { WaitingOn } from '@/data/workflow'
 import { DeliveryInput, ReasonForm, ScoreInput, WAIT_HINT, type Delivery, type ReasonAsk, type Score } from './StepForms'
 import { useStepRun, type StepKey } from '@/shared/hooks/useStepRun'
 import { META, ROW2 } from './OrderHead'
+import type { Returned } from './returnedNote'
 import { WaitingBand, type WaitFacts } from './WaitingBand'
 
 type Action = NextStep['actions'][number]
@@ -39,6 +40,7 @@ interface Props {
   onPassed: (key: StepKey) => void
   inline?: boolean
   lead?: ReactNode
+  returned?: Returned | null
 }
 
 const HOLDS = new Set(['work', 'rate', 'deliver'])
@@ -47,7 +49,7 @@ const EYEBROW: Partial<Record<NextStep['kind'], string>> = { lead: 'Where it is'
 
 export const isWhereItIs = (kind: NextStep['kind']): boolean => kind in EYEBROW
 
-export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choices, waits, wait, onAssign, onReopen, onPassed, inline, lead }: Props) {
+export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choices, waits, wait, onAssign, onReopen, onPassed, inline, lead, returned }: Props) {
   const { run, busy, waitName } = useStepRun(o, step.stage)
   const [note, setNote] = useState('')
   const [score, setScore] = useState<Score | ''>('')
@@ -112,7 +114,7 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
     if (a.key === 'wait' || a.key === 'move-to')
       return <RowActions key={a.key + a.label} name={o.id} trigger={<Btn variant="outline" size={size}>{a.label}</Btn>} actions={menu(a)} />
     const why = whyOf(a)
-    const onClick = () => (a.key === 'send-back' ? ask({ key: 'send-back', label: `What ${worker ?? 'they'} has to fix: field and page`, verb: a.label }) : void go(a.key))
+    const onClick = () => (a.key === 'send-back' ? ask({ key: 'send-back', label: 'What needs fixing?', verb: a.label }) : void go(a.key))
     return (
       <Btn key={a.key + a.label} size={size} variant={lead ? 'primary' : 'outline'} busy={busy} data-primary={lead ? '' : undefined} {...blockedBy(why)} onClick={onClick}>
         {a.label}
@@ -187,6 +189,11 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
       <CardBody>
         <div className="grid gap-3">
           {timer && step.stage ? <WorkButton order={o} stage={step.stage} size="lg" display="timer" /> : null}
+          {returned ? (
+            <p className="m-0 rounded-ctl bg-warning-soft p-3 text-sm" role="status">
+              <b className="font-semibold">Returned by {returned.by}:</b> {returned.text}
+            </p>
+          ) : null}
           {step.line ? <p className="m-0 text-sm">{step.line.replace(/^View only\. /, '')}</p> : null}
           {scoring ? <ScoreInput scale={scale} defectAt={defectAt} score={score} defect={defect} worker={worker ?? 'the stage'} onScore={(s) => void pick(s)} onDefect={setDefect} /> : null}
           {step.actions.some((a) => a.key === 'mark-sent' && a.primary) ? <DeliveryInput value={delivery} onChange={setDelivery} /> : null}

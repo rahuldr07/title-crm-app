@@ -29,7 +29,7 @@ describe('writing to an order', () => {
   it('holds assigning to “assign”, costs to “pricing” and new orders to “all”', () => {
     const worker = person(onIt())
     expect(setAssignee(worker, order.id, 'Typing', 'us')).toMatch(/needs permission to assign work/)
-    expect(addCost(LEAD, order.id, 'Copy fee', 5)).toMatch(/needs permission to see pricing and invoices/)
+    expect(addCost(person(offIt()), order.id, 'Copy fee', 5)).toMatch(/holds the stage the order is on/)
     expect(addOrder(worker, { ...order, id: 'NEW-X' })).toMatch(/needs permission to see every order/)
     expect(addCost(ADMIN, order.id, 'Copy fee', 5)).toBeNull()
   })
@@ -112,5 +112,26 @@ describe('placing an exception by hand', () => {
     expect(undoAssignment(LEAD, held.o.id, held.stage, 'us', null)).toMatch(/Already reassigned to/)
     expect(openExceptions().length).toBe(before - 1)
     expect(setAssignee(LEAD, held.o.id, held.stage, null)).toBeNull()
+  })
+})
+
+describe('a QC holder sending work back', () => {
+  const qc = must(order.a['Search QC'], 'the Search QC holder')
+  const searcher = must(order.a.Search, 'the searcher')
+
+  it('may send Search work back to the searcher with a reason, and not without one', () => {
+    const o = must(ORDERS.find((x) => x.stt === 'sq' && x.a.Search && x.a['Search QC']), 'an order on Search QC')
+    const holder = person(must(o.a['Search QC'], 'the QC'))
+    expect(setOrderField(holder, o.id, 'stt', 'search')).toMatch(/needs a reason/)
+    expect(setOrderField(holder, o.id, 'stt', 'search', 'Parcel number is wrong, page 2')).toBeNull()
+    expect(orderAsEdited(must(orderById(o.id), 'the order')).stt).toBe('search')
+    expect(searcher).toBeTruthy()
+    expect(qc).toBeTruthy()
+  })
+
+  it('may not send it anywhere further back or to someone else’s stage', () => {
+    const o = must(ORDERS.find((x) => x.stt === 'sq' && x.a['Search QC']), 'an order on Search QC')
+    const holder = person(must(o.a['Search QC'], 'the QC'))
+    expect(setOrderField(holder, o.id, 'stt', 'canc', 'no')).toMatch(/needs permission/)
   })
 })

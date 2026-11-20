@@ -67,25 +67,26 @@ describe('nextStep for a QC holder', () => {
 
   it('start or pause sits beside the rating', () => {
     const idle = orderAt('sq', { holder: JP, worked: { search: SATHYA } })
-    expect(keys(nextStep(idle, viewer(JP, ['quality.rate']), NOW))).toEqual(['rate-pass', 'start'])
+    expect(keys(nextStep(idle, viewer(JP, ['quality.rate']), NOW))).toEqual(['rate-pass', 'send-back', 'start'])
     const busy = orderAt('sq', { holder: JP, working: true, worked: { search: SATHYA } })
     expect(keys(nextStep(busy, viewer(JP, ['quality.rate', 'orders.move']), NOW))).toEqual(['rate-pass', 'send-back', 'pause', 'wait'])
   })
 
   it('a Search QC holder is offered waits without orders.move', () => {
     const s = nextStep(orderAt('sq', { holder: JP, worked: { search: SATHYA } }), viewer(JP, ['quality.rate']), NOW, { waits: WAITS })
-    expect(keys(s)).toEqual(['rate-pass', 'start', 'wait'])
+    expect(keys(s)).toEqual(['rate-pass', 'send-back', 'start', 'wait'])
     expect(s.actions.find((a) => a.key === 'wait')?.codes).toEqual(['doc_req', 'hold', 'fee_approval', 'eff_date', 'clarification'])
   })
 
   it('a Typing QC holder is offered no wait', () => {
     const s = nextStep(orderAt('tqc', { holder: DAMODARAN, worked: { typing: PAVAN } }), viewer(DAMODARAN, ['quality.rate']), NOW, { waits: WAITS })
-    expect(keys(s)).toEqual(['rate-pass', 'start'])
+    expect(keys(s)).toEqual(['rate-pass', 'send-back', 'start'])
   })
 
-  it('send back is shown only to orders.move', () => {
+  it('send back is shown to the QC holder and not to someone else', () => {
     const base = orderAt('sq', { holder: JP, worked: { search: SATHYA } })
-    expect(keys(nextStep(base, viewer(JP, ['quality.rate']), NOW))).not.toContain('send-back')
+    expect(keys(nextStep(base, viewer(JP, ['quality.rate']), NOW))).toContain('send-back')
+    expect(keys(nextStep(base, viewer(SATHYA, ['quality.rate']), NOW))).not.toContain('send-back')
     const lead = nextStep(base, viewer(JP, ['quality.rate', 'orders.move']), NOW)
     expect(lead.actions.find((a) => a.key === 'send-back')?.label).toBe('Send back to Search')
   })

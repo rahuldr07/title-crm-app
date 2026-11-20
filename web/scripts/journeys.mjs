@@ -96,6 +96,13 @@ const staff = async () => {
   await page.getByRole('main').getByRole('button', { name: 'Open the order' }).click()
   await expect('the card opens the order being worked', async () => /^\/orders\/[^/]+$/.test(new URL(page.url()).pathname))
   await page.locator('#work').waitFor({ timeout: 10_000 })
+  const charges = page.locator('#charges')
+  await charges.getByRole('button', { name: 'Add a charge' }).click()
+  const cost = page.getByRole('dialog', { name: 'Add a pass-through cost' })
+  await cost.getByRole('textbox', { name: 'What for' }).fill('County fee')
+  await cost.getByRole('spinbutton', { name: 'Amount' }).fill('12.50')
+  await cost.getByRole('button', { name: 'Add', exact: true }).click()
+  await expect('the searcher adds a county fee charge to her own order', async () => (await charges.innerText()).includes('County fee') && (await page.getByRole('dialog').count()) === 0)
   await page.keyboard.press('f')
   await expect(
     'f runs the next step: the stage is passed on, or the panel says why not',
@@ -179,6 +186,30 @@ const appearance = async () => {
   await main.getByRole('radio', { name: /^Comfortable/ }).check()
   await expect('Normal and Comfortable clear both attributes', () => set('day', undefined, undefined))
   await page.context().close()
+}
+
+const sendBack = async () => {
+  const qc = await signIn(QC)
+  await open(qc, '/orders/4192033-2')
+  await qc.locator('#work').waitFor({ timeout: 10_000 })
+  await qc.locator('#work').getByRole('button', { name: /^Send back to / }).click()
+  const form = qc.locator('#work')
+  await form.getByRole('textbox', { name: 'What needs fixing?' }).fill('Parcel number is wrong, page 2')
+  await form.getByRole('button', { name: /^Send back to / }).last().click()
+  await expect('the checker sends the search back with a note', async () => (await text(qc)).includes('search'))
+  await qc.getByRole('button', { name: /^Account menu for/ }).click()
+  await qc.getByRole('menuitem', { name: 'Sign out' }).click()
+  await qc.waitForURL((u) => u.pathname.startsWith('/signin'), { timeout: 15_000 })
+  await qc.getByRole('textbox', { name: 'Work Email' }).fill(STAFF)
+  await qc.getByRole('textbox', { name: 'Password' }).fill(PASSWORD)
+  await qc.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await qc.waitForURL((u) => !u.pathname.startsWith('/signin'), { timeout: 15_000 })
+  const staff = qc
+  await open(staff, '/orders/4192033-2')
+  await expect('the searcher sees the note on her stage card', async () => /Returned by .*Parcel number is wrong, page 2/.test(await staff.locator('#work').innerText()))
+  await open(staff, '/mywork')
+  await expect('and the order is back in her queue', async () => (await text(staff)).includes('4192033-2'))
+  await staff.context().close()
 }
 
 const lead = async () => {
@@ -609,6 +640,7 @@ const firstVisit = async () => {
 try {
   for (const [role, journey] of [
     ['staff', staff],
+    ['send back', sendBack],
     ['appearance', appearance],
     ['lead', lead],
     ['admin', admin],

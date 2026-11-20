@@ -75,7 +75,12 @@ export function useStepRun(o: EditedOrder, stage: string | null) {
       return r.ok ? finish() : r.why
     }
     if (key === 'finish' || key === 'mark-sent' || key === 'move-on') return finish()
-    if (key === 'send-back' && checked) return stt(checked)
+    if (key === 'send-back' && checked) {
+      const worked = stageNameOf(checked)
+      const s = i.score ?? 0
+      const rated = s ? markRated(me, o.id, { [worked]: { who: o.a[worked] ?? '', scores: { acc: s, comp: s, fmt: s }, comment: i.defect?.trim() ?? '' } }) : null
+      return rated && !rated.ok ? rated.why : stt(checked)
+    }
     if ((key === 'wait' || key === 'move-to') && i.code) return stt(i.code)
     if (key === 'resume') return setOrderField(me, o.id, 'stt', (o.was ?? STAGE_STATUS[stageNameOf(stage ?? '')] ?? o.stt))
     return NOT_HERE
@@ -101,7 +106,10 @@ export function useStepRun(o: EditedOrder, stage: string | null) {
       const defect = i.defect?.trim()
       return go(forward, '', i.note ?? '', '', undefined, { score: i.score ?? 0, ...(defect ? { note: defect } : {}) })
     }
-    if (key === 'send-back' && checked) return go(statusKey(checked), i.reason ?? '')
+    if (key === 'send-back' && checked) {
+      const defect = i.defect?.trim()
+      return go(statusKey(checked), i.reason ?? '', '', '', undefined, i.score ? { score: i.score, ...(defect ? { note: defect } : {}) } : undefined)
+    }
     if ((key === 'wait' || key === 'move-to') && i.code === 'canceled') return (await writes.cancel(o, i.reason ?? '', '')).failure?.message ?? null
     if ((key === 'wait' || key === 'move-to') && i.code) return go(statusKey(i.code), i.reason ?? '', '', '', i.waitingOn ?? undefined)
     if (key === 'resume' && srv.resume) return go(statusKey(srv.resume), i.reason ?? '')

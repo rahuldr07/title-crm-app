@@ -1,5 +1,5 @@
 import { stageName } from '@/domain/company/naming'
-import { ASSIGN_STAGES } from '@/data/org'
+import { ASSIGN_STAGES, PAIRS } from '@/data/org'
 import type { OrderStatus } from '@/data/types'
 import { STAGE_STATUS, curIdx, curStageOf, isHeld } from '@/domain/assignment/sla'
 import { can, refusal } from '@/domain/auth/permissions'
@@ -25,7 +25,8 @@ function ownMoves(actor: OrderActor, o: EditedOrder): string[] {
   const waits = holderWaits(cur)
   if (isHeld(o.stt)) return waits.includes(o.stt) ? [STAGE_STATUS[cur] ?? '', ...waits].filter(Boolean) : []
   const next = ASSIGN_STAGES[ASSIGN_STAGES.indexOf(cur) + 1]
-  return [...[STAGE_STATUS[cur], next ? STAGE_STATUS[next] : 'sent'].filter((k): k is OrderStatus => !!k), ...waits]
+  const checked = PAIRS[cur]
+  return [...[STAGE_STATUS[cur], next ? STAGE_STATUS[next] : 'sent', checked ? STAGE_STATUS[checked] : undefined].filter((k): k is OrderStatus => !!k), ...waits]
 }
 
 function movesWhy(actor: OrderActor, o: EditedOrder): string {
@@ -54,7 +55,13 @@ function reopenRefusal(o: EditedOrder, next: string): string | null {
   return `${o.id} was cancelled on ${left}, so it comes back on ${left} or an earlier stage, and finishing that stage moves it on.`
 }
 
-function refusalOn(actor: OrderActor, o: EditedOrder, next: string): string | null {
+function backRefusal(o: EditedOrder, next: string, reason: string | undefined): string | null {
+  const cur = curStageOf(o)
+  const checked = cur ? PAIRS[cur] : undefined
+  return checked && next === STAGE_STATUS[checked] && !isHeld(o.stt) && !reason?.trim() ? `Sending work back to ${stageName(checked)} needs a reason: say what needs fixing.` : null
+}
+
+function refusalOn(actor: OrderActor, o: EditedOrder, next: string, reason?: string): string | null {
   if (next === o.stt) return null
   const reopen = reopenRefusal(o, next)
   if (reopen) return reopen
@@ -68,13 +75,14 @@ function refusalOn(actor: OrderActor, o: EditedOrder, next: string): string | nu
     if (!can(actor, 'all') && !ownMoves(actor, o).includes('sent')) return movesWhy(actor, o)
     return sendingRefusal(o.id)
   }
-  if (can(actor, 'all') || ownMoves(actor, o).includes(next)) return null
+  if (can(actor, 'all')) return null
+  if (ownMoves(actor, o).includes(next)) return backRefusal(o, next, reason)
   return movesWhy(actor, o)
 }
 
-export function statusRefusal(actor: OrderActor, id: string, next: string): string | null {
+export function statusRefusal(actor: OrderActor, id: string, next: string, reason?: string): string | null {
   const base = orderById(id)
-  return base ? refusalOn(actor, orderAsEdited(base), next) : 'That order is not here.'
+  return base ? refusalOn(actor, orderAsEdited(base), next, reason) : 'That order is not here.'
 }
 
 const ONWARD = 'Finishing the stage at the top of the page moves the order on. Here it can go on hold or to an exception, back to an earlier stage, or be cancelled.'
