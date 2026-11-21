@@ -14,7 +14,7 @@ it to `backend/decisions/` and delete it here. The code keeps today's behaviour 
 5. **Reopened orders.** Keep the old due date (rework always shows late), give a new one, or credit
    the time spent in Sent? A canceled order brought back is the same question: today it keeps its
    due date, moved only by a pause it was in when canceled, and the time spent canceled is not
-   credited.
+   credited. Owner: no change for now (21 Nov).
 18. **Orders Export.** Should Orders Export require the `export` capability? Today anyone who
     sees Orders can export; Leads would lose it. Settled 4 Nov 2026 by 32; not yet built.
 27. **Finishing a stage nobody holds.** The order page and the board refuse to finish a stage with
@@ -65,9 +65,6 @@ it to `backend/decisions/` and delete it here. The code keeps today's behaviour 
 
 26. **Declining leave.** Should Decline ask the approver for a reason, shown to the person? Today
     it does not.
-92. **Is Casual leave encashable?** The one default kind, Casual leave, is installed encashable, so
-    a full and final settlement pays out its unused balance (before, only Paid leave was). Keep it
-    encashable? Today it is.
 
 ## Company
 
@@ -296,8 +293,9 @@ required per status in Company › Workflow, clock pause in Company › SLA).
 89. **Which day "due today" means.** The Orders list's Due today and Later windows split at the end
     of the staff zone's day (IST), the same day for everyone on staff. Due dates are US (ET)
     deadlines, and the night shift crosses IST midnight, so Due today rolls over before the shift
-    ends. Should "today" follow the IST day, or the client's ET day? Today: the IST day.
-90. **What a QC rating is for.** Coaching, pay, or a filing requirement: the answer changes whether
+    ends. Should "today" follow the IST day, or the client's ET day? Today: the IST day. Owner
+    unsure (21 Nov); keep IST.
+96. **What a QC rating is for.** Coaching, pay, or a filing requirement: the answer changes whether
     the person rated should see it, and whether raters will ever give a 3. Settings › QC scoring
     showed this as a warning to every admin; it lives here now. Today: unanswered, and no
-    screen depends on the answer.
+    screen depends on the answer. Owner: no change for now (21 Nov).

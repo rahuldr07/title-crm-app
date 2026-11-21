@@ -4,7 +4,7 @@ Where Title CRM stands, in one page. Read this first; update it at the end of ev
 The detailed lists are `backend/TASKS.md` and `TASKS.md` (front end); questions for the owner are in
 `docs/open-decisions.md`.
 
-Last updated: 20 Nov 2026.
+Last updated: 21 Nov 2026.
 
 ## In one line
 
@@ -36,6 +36,12 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 21 Nov (owner answers): casual leave is not encashable (decision 95,
+  `backend/decisions/decisions-2026-11-21.md`): Install defaults adds Casual leave not encashable,
+  migration 0079 turns it off for existing companies, and a settlement pays out no casual days; the
+  web seed's settlement reads "Leave encashment: no kind of leave is paid out". Open decisions 5, 89
+  (due today stays the IST day) and 96 (the QC rating's purpose, renumbered from the second 90) stay
+  open with today's behaviour.
 - 20 Nov (ui-redesign, web review fixes `.superpowers/sdd/final-batch/web-review.md`): "Nobody on it"
   is one count on both paths, an open order whose current stage has nobody and can start now: Overview,
   Team's tab and badge and Orders' chip agree (`tests/domain/oneCount.test.ts`); orders with only later
@@ -58,8 +64,8 @@ is live.
   has Casual leave only at 1 a month, and the seed settlement figures were reworked. Review fixes:
   roster or weekly-off fallback is chosen per person, so every range counts a leave alike; Install
   defaults adds Casual unflagged when another kind already earns the monthly figure; the flagged
-  kind cannot be retired; 0079 sets the flagged kind's yearly quota. Open question 92 asks whether
-  Casual leave stays encashable.
+  kind cannot be retired; 0079 sets the flagged kind's yearly quota. Open question 92 asked whether
+  Casual leave stays encashable (answered 21 Nov: no, decision 95).
 - 20 Nov (ui-redesign, staff and lead audits, order page, My work and Orders): "my orders" is one
   rule, `isMineNow()` in `web/src/domain/orders/mine.ts` (the stage I hold now, or a Doc Req wait I
   hold), behind Orders › Mine now, My work's queue (both paths; late first), the order page's next
