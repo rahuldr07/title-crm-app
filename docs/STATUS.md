@@ -36,6 +36,7 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 21 Nov (phone bottom bar): the hidden screen-reader count on badged tabs took a row in the icon box, so badged tabs clipped their pill and badge and sat their labels higher; the icon rules now match only the icon box (1db6e8d2).
 - 21 Nov (owner answers): casual leave is not encashable (decision 95,
   `backend/decisions/decisions-2026-11-21.md`): Install defaults adds Casual leave not encashable,
   migration 0079 turns it off for existing companies, and a settlement pays out no casual days; the
