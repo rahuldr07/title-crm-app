@@ -1328,6 +1328,7 @@ async def test_installing_defaults_flags_casual_only_when_no_other_kind_earns_mo
     async with transaction(company_engine, at(other, stranger)) as ctx:
         (fresh,) = await service.install_default_types(ctx)
     assert (fresh.code, fresh.earns_monthly_days, fresh.days_per_year) == ("casual", True, 12)
+    assert (casual.encashable, fresh.encashable) == (False, False)
 
 
 async def test_the_kind_that_earns_the_monthly_figure_cannot_be_retired(

@@ -23,7 +23,8 @@ export function settlement(p: Person, lastDay?: Date) {
   const dayOfMonth = lastDay ? lastDay.getDate() : now().getDate()
   const salary = Math.round(perDay * Math.round(((a?.working ?? 26) * dayOfMonth) / 30))
   const bal = leaveBalance(p.id)
-  const plLeft = currentLeaveTypes().filter((t) => t.enc).reduce((a2, t) => a2 + (bal[t.k]?.left ?? 0), 0)
+  const paidOut = currentLeaveTypes().filter((t) => t.enc)
+  const plLeft = paidOut.reduce((a2, t) => a2 + (bal[t.k]?.left ?? 0), 0)
   const encash = Math.round((plLeft * st.basic) / 26)
   const grat = yrs !== null && yrs >= 5 ? Math.round(((st.basic * 15) / 26) * Math.floor(yrs)) : 0
   const open = openLoansFor(p.id, currentLoans())
@@ -33,7 +34,12 @@ export function settlement(p: Person, lastDay?: Date) {
 
   const lines: [string, number][] = [
     ['Salary to the last working day', salary],
-    [`Leave encashment — ${plLeft} day${plLeft === 1 ? '' : 's'} of leave left`, encash],
+    [
+      paidOut.length
+        ? `Leave encashment — ${plLeft} day${plLeft === 1 ? '' : 's'} of leave left`
+        : 'Leave encashment — no kind of leave is paid out',
+      encash,
+    ],
     [
       yrs === null
         ? 'Gratuity — no joining date on record'

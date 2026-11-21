@@ -32,6 +32,7 @@ def upgrade() -> None:
         WHERE earns_monthly_days
         """
     )
+    op.execute("UPDATE leave_types SET encashable = false WHERE code = 'casual'")
     op.create_index(
         "uq_leave_types_monthly_days",
         "leave_types",

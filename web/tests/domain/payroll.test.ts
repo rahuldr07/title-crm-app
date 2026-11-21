@@ -148,14 +148,14 @@ describe('income tax', () => {
 })
 
 describe('a full and final settlement', () => {
-  it('pays salary to the last day and encashes the balance', () => {
+  it('pays salary to the last day and none of the casual leave left', () => {
     setClock(() => new Date(2026, 6, 15))
 
     const kavitha = staff.find((p) => p.id === 'kv')!
     const s = settlement(kavitha, new Date(2026, 6, 15))
 
-    expect(s.lines.map(([, amount]) => amount)).toEqual([12_547, 2_540, 0])
-    expect(s.total).toBe(15_087)
+    expect(s.lines.map(([, amount]) => amount)).toEqual([12_547, 0, 0])
+    expect(s.total).toBe(12_547)
     expect(s.bal.cl?.left).toBe(5)
   })
 

@@ -72,6 +72,7 @@ def settle(hr: HR) -> dict[str, Any]:
     preview = ok(hr.act("admin").post(f"{SETTLE}/preview", json=body))
     lines = {line["label"]: line["amount"] for line in preview["lines"]}
     assert (lines["Laptop charger"], lines["Salary advance recovery"]) == ("-1500.00", "-10000.00")
+    assert (preview["leave"]["encashed_days"], lines["Leave encashment"]) == ("0.00", "0.00")
     assert problem(hr.act("lead").post(f"{SETTLE}/add", json=body)) == DENIED
     made = ok(hr.act("admin").post(f"{SETTLE}/add", json=body), 201)
     assert (made["status"], made["net"]) == ("draft", preview["net"])

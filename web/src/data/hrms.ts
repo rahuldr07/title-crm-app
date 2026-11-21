@@ -748,7 +748,7 @@ export const LEAVETYPES: LeaveType[] = [
     annual: 12,
     monthly: true,
     carry: 0,
-    enc: true,
+    enc: false,
     c: "b",
     d: "Earned each month, at the leave days per month set in the policy. Does not carry forward.",
   },

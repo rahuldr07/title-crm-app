@@ -6,7 +6,7 @@ import { setClock } from './clock'
 import { paidStaff, payTotals, payslipOf } from '@/domain/payroll/payroll'
 import { settlement } from '@/domain/payroll/settlement'
 import { words } from '@/domain/payroll/amountInWords'
-import { currentLeave, decideLeave, fileLeave } from '@/domain/leave/leaveStore'
+import { currentLeave, currentLeaveTypes, decideLeave, fileLeave, saveLeaveType } from '@/domain/leave/leaveStore'
 import type { Person } from '@/data/types'
 
 const person = (id: string): Person => {
@@ -25,6 +25,7 @@ const NEIL = person('nb')
 const BHAVANI = person('bn')
 
 const JUL = 'Jul 2026'
+const HARRY = { id: 'hw', r: 'admin', n: 'Harry Whitfield' }
 
 const UMA_GROSS = 25952
 const NEIL_GROSS = 20914
@@ -93,7 +94,7 @@ describe('gratuity at the five-year threshold', () => {
       'Gratuity — 5.0 years served, under the five-year threshold',
       0,
     ])
-    expect(f.total).toBe(31817)
+    expect(f.total).toBe(26913)
   })
 
   it('pays five years of it on the anniversary itself', () => {
@@ -101,7 +102,7 @@ describe('gratuity at the five-year threshold', () => {
     const f = settlement(UMA, LAST_DAY)
     expect(f.yrs).toBe(5)
     expect(f.lines[2]).toEqual(['Gratuity — 5 completed years at 15 days of basic', FIVE_YEARS_OF_IT])
-    expect(f.total).toBe(72683)
+    expect(f.total).toBe(67779)
   })
 
   it('pays the same five years the day after', () => {
@@ -127,7 +128,7 @@ describe('gratuity at the five-year threshold', () => {
     const f = settlement(undated, LAST_DAY)
     expect(f.yrs).toBeNull()
     expect(f.lines[2]).toEqual(['Gratuity — no joining date on record', 0])
-    expect(f.total).toBe(31817)
+    expect(f.total).toBe(26913)
   })
 
   it('reads a date it cannot parse as no date rather than as NaN years', () => {
@@ -140,15 +141,17 @@ describe('gratuity at the five-year threshold', () => {
 })
 
 describe('the rest of a settlement', () => {
-  it('encashes the casual leave left at the basic day rate', () => {
+  it('pays out none of the casual leave left, because casual leave is not encashable', () => {
     setClock(() => fiveYearsAfter(UMA_JOINED))
     const f = settlement(UMA, LAST_DAY)
     expect(f.bal.cl?.left).toBe(9)
-    expect(f.lines[1]).toEqual(['Leave encashment — 9 days of leave left', 4904])
+    expect(f.lines[1]).toEqual(['Leave encashment — no kind of leave is paid out', 0])
   })
 
-  it('says "day" when only one is left', () => {
+  it('pays out a kind an admin makes encashable at the basic day rate, and says "day" when only one is left', () => {
     setClock(() => new Date(2026, 5, 15))
+    const casual = currentLeaveTypes().find((t) => t.k === 'cl')
+    expect(casual && saveLeaveType(HARRY, { ...casual, enc: true }, 'cl')).toBeNull()
     expect(settlement(BHAVANI, LAST_DAY).lines[1]).toEqual([
       'Leave encashment — 1 day of leave left',
       462,
@@ -160,11 +163,11 @@ describe('the rest of a settlement', () => {
     const f = settlement(NEIL, LAST_DAY)
     expect(f.lines).toEqual([
       ['Salary to the last working day', 21689],
-      ['Leave encashment — 3 days of leave left', 1317],
+      ['Leave encashment — no kind of leave is paid out', 0],
       ['Gratuity — 5 completed years at 15 days of basic', 32934],
       ['Loan outstanding, recovered', -8000],
     ])
-    expect(f.total).toBe(47940)
+    expect(f.total).toBe(46623)
 
     const loan = LOANS.find((l) => l.who === 'nb')
     expect(loan && loan.amt - loan.paid).toBe(8000)
@@ -196,8 +199,8 @@ describe('the rest of a settlement', () => {
     const unrostered: Person = { ...UMA, id: 'zz' }
     const f = settlement(unrostered, LAST_DAY)
     expect(f.lines[0]).toEqual(['Salary to the last working day', 26950])
-    expect(f.lines[1]).toEqual(['Leave encashment — 11 days of leave left', 5994])
-    expect(f.total).toBe(73810)
+    expect(f.lines[1]).toEqual(['Leave encashment — no kind of leave is paid out', 0])
+    expect(f.total).toBe(67816)
   })
 
   it('is the sum of the lines it shows, so nothing is added off the slip', () => {
@@ -302,7 +305,6 @@ describe('the amount in words', () => {
 
 describe('a payslip with no paid days at all', () => {
   const SPARE = 'Feb 2026'
-  const HARRY = { id: 'hw', r: 'admin', n: 'Harry Whitfield' }
   const ASHOK = { id: 'sk', r: 'lead', n: 'Ashok S' }
   const unpaidFrom = (who: string, day: number) => {
     expect(fileLeave(HARRY, { who, type: 'lop', from: new Date(2026, 1, day), to: new Date(2026, 1, 28), days: 29 - day, reason: 'Unpaid' })).toBeNull()

@@ -78,7 +78,6 @@ DEFAULT_TYPES: tuple[dict[str, Any], ...] = (
         "name": "Casual leave",
         "description": "Earned each month at the company's leave days per month.",
         "accrual": rules.Accrual.MONTHLY,
-        "encashable": True,
         "earns_monthly_days": True,
     },
 )

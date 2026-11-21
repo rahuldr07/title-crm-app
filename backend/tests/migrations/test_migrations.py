@@ -890,7 +890,7 @@ def test_0078_gives_staff_and_qc_read_all_and_leaves_customised_roles_alone(
     assert gone == 0
 
 
-def test_0079_feeds_the_monthly_figure_to_paid_else_casual(
+def test_0079_feeds_the_monthly_figure_to_paid_else_casual_and_stops_casual_paying_out(
     alembic_runner: MigrationContext, alembic_engine: Engine
 ) -> None:
     alembic_runner.migrate_up_to("0078")
@@ -909,7 +909,7 @@ def test_0079_feeds_the_monthly_figure_to_paid_else_casual(
                 db.execute(
                     text(
                         "INSERT INTO leave_types (id, tenant_id, code, name, days_per_year,"
-                        " accrual) VALUES (:id, :t, :c, :c, 8, 'monthly')"
+                        " accrual, encashable) VALUES (:id, :t, :c, :c, 8, 'monthly', true)"
                     ),
                     {"id": uuid7(), "t": tenant, "c": code},
                 )
@@ -923,7 +923,7 @@ def test_0079_feeds_the_monthly_figure_to_paid_else_casual(
         found = {
             tenant: db.execute(
                 text(
-                    "SELECT code, earns_monthly_days, days_per_year FROM leave_types"
+                    "SELECT code, earns_monthly_days, days_per_year, encashable FROM leave_types"
                     " WHERE tenant_id = :t ORDER BY code"
                 ),
                 {"t": tenant},
@@ -931,7 +931,7 @@ def test_0079_feeds_the_monthly_figure_to_paid_else_casual(
             for tenant in kinds
         }
     assert {t: [tuple(r) for r in rows] for t, rows in found.items()} == {
-        both: [("casual", False, 8), ("paid", True, 18)],
-        casual_only: [("casual", True, 12)],
+        both: [("casual", False, 8, False), ("paid", True, 18, True)],
+        casual_only: [("casual", True, 12, False)],
         none: [],
     }
