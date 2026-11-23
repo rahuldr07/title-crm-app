@@ -1338,7 +1338,8 @@ because the stable one does not take `inference_geo` yet, and `create` rather th
 line, and only the form and the scanned attachments follow their line: a PDF inline as a base64
 `document` block when all its pages were kept, otherwise its stored page PNGs as `image` blocks.
 Any other file, and any file that would take the request past about 24 MB of base64 or 100 images,
-is `Document N (not included)`. The email's subject and text come last. Nothing else about the
+is `Document N (not included)`; when that is the form itself, Claude is not called and the draft
+just finishes. The email's subject and text come last. Nothing else about the
 company goes out: no ids, no client, product or county lists. A stop, an answer without text or
 any error is logged by its kind only (never the content, the pages or the key) and leaves the
 rules' reading in place; on every outcome the job sets `reading` to `done`, and with a reading it
@@ -1352,8 +1353,10 @@ Claude's answer is never trusted as an id or a place. For each field it gives th
 the document number, the page, the exact quote and `sure`; the client stays the sender's
 (`match_client`), and the product, county and tier go through `find_product`, `find_county` (within
 Claude's state once it passed as a state code) and `find_tier` over Claude's text; the state must
-be a state code and the zip five or nine digits. A quote counts only when it holds the value as
-written (each name for buyers and sellers, the text for an instruction), case and spacing ignored;
+be a state code and the zip five or nine digits. A quote (at most 2,500 characters) counts only
+when it holds the value as written (each name for buyers and sellers, the text for an instruction)
+as whole words, with case ignored and runs of spaces taken as one, so "07-032.20-11" does not
+match "07-032.20-118" nor "John Smith" "John Smithson";
 otherwise it is dropped and the field is `unsure` with a page-level source. `rules.check()` then
 tests the quote: on a page with text, case and spacing ignored, against the page's lines joined in
 order; found, the value takes the box of the line where the quote starts and is sure; not found,

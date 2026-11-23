@@ -194,8 +194,8 @@ async def reread(ctx: RequestContext, message_id: UUID, claude: rules.Read | Non
 type Text = tuple[tuple[str, ...] | None, tuple[rules.Where, ...] | None]
 
 
-def _squeezed(text: str) -> str:
-    return re.sub(r"\s+", "", text).casefold()
+def _spaced(text: str) -> str:
+    return " ".join(text.split()).casefold()
 
 
 def _value(
@@ -242,8 +242,11 @@ async def _claude(
     def locate(
         item: ClaudeField | ClaudeNames | ClaudeInstruction, value: object, texts: tuple[str, ...]
     ) -> rules.Found | None:
-        quote = (item.quote or "")[:500]
-        held = all(_squeezed(text) in _squeezed(quote) for text in texts)
+        quote = (item.quote or "")[:2500]
+        held = all(
+            re.search(rf"(?<![0-9a-z]){re.escape(_spaced(text))}(?![0-9a-z])", _spaced(quote))
+            for text in texts
+        )
         quote = quote if held else ""
         sure = held and (isinstance(item, ClaudeInstruction) or item.sure)
         if item.document == len(documents) + 1:

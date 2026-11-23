@@ -199,7 +199,7 @@ def _block(kind: str, media_type: str, data: bytes) -> dict[str, object]:
 
 async def _content(
     files: Sequence[Row[Any]], images: Sequence[Row[Any]], mail: Row[Any]
-) -> list[dict[str, object]]:
+) -> list[dict[str, object]] | None:
     content: list[dict[str, object]] = []
     size = count = 0
     for number, file in enumerate(files, start=1):
@@ -216,6 +216,8 @@ async def _content(
         added = sum(len(str(block["source"])) for block in blocks)
         pictures = sum(block["type"] == "image" for block in blocks)
         if not blocks or size + added > MAX_BYTES or count + pictures > MAX_IMAGES:
+            if file.form:
+                return None
             content.append({"type": "text", "text": f"Document {number} (not included)"})
             continue
         size, count = size + added, count + pictures
@@ -242,6 +244,7 @@ async def read_with_claude(work: Work, message: UUID) -> None:
                     or_(
                         IntakeAttachment.role == "form", IntakeAttachment.read_state.in_(SCANNED)
                     ).label("wanted"),
+                    (IntakeAttachment.role == "form").label("form"),
                 )
                 .where(
                     IntakeAttachment.message_id == message,
@@ -268,7 +271,8 @@ async def read_with_claude(work: Work, message: UUID) -> None:
     try:
         if status in OPEN:
             content = await _content(files, images, mail)
-            reading = await claude.parse(system=PROMPT, content=content, output=ClaudeReading)
+            if content is not None:
+                reading = await claude.parse(system=PROMPT, content=content, output=ClaudeReading)
     except Exception as error:
         log.warning("claude reading of message %s failed with %s", message, type(error).__name__)
     async with work.write() as ctx:
