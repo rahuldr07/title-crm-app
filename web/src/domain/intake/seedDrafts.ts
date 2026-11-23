@@ -193,6 +193,7 @@ function revision(at: Date): WireDraft {
     property_city: 'Killingworth',
     property_state: 'CT',
     county_id: 'Killingworth, CT',
+    parcel_number: 'KILL-12-0045',
     buyers: ['Anita R. Desai-Kapoor'],
     duplicate_of_order_number: REVISED,
     duplicate_of_order_status: like?.stt ?? null,
@@ -205,7 +206,7 @@ function revision(at: Date): WireDraft {
       tier: read(on(f, 1, 4, 'Turnaround ☐ RUSH ☒ Standard')),
       ...Object.fromEntries(['property_street', 'property_city', 'property_state'].map((k) => [k, read(on(f, 1, 6, 'Address 12 Roast Meat Hill Rd, Killingworth, CT'))])),
       county_id: read(on(f, 1, 7, 'County Killingworth')),
-      parcel_number: read(null, 'rules', 'missing'),
+      parcel_number: read(on(f, 1, 8, 'Parcel / Tax ID KILL-12-0045')),
       buyers: read(on(f, 1, 10, 'Buyer / Borrower Anita R. Desai-Kapoor')),
     },
   })

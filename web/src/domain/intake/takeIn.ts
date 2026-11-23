@@ -109,7 +109,7 @@ const KEYS: readonly FieldKey[] = [...GROUPS.flatMap((g) => g.keys), 'legal']
 
 const hasProblem = (d: WireDraft, key: FieldKey): boolean => readingsOf(d, key).some(([, r]) => isProblem(r.state))
 
-export function rowsOf(d: WireDraft, names: Names, _set: DocSet | null): FieldRow[] {
+export function rowsOf(d: WireDraft, names: Names): FieldRow[] {
   return KEYS.filter((key) => key !== 'legal' || hasProblem(d, key)).map((key) => {
     const read = readingsOf(d, key)
     const worst = worstOf(read)

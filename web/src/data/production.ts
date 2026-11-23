@@ -56,6 +56,7 @@ export const ORDERS: Order[] = [
     recv: new Date(2026, 7, 2, 22, 30),
     fee: 29,
     age: "1h in Typing",
+    parcel: "KILL-12-0045",
   },
   {
     id: "4192361-1",
