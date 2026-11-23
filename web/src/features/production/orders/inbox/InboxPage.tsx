@@ -3,7 +3,7 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { useDraftDocuments } from '@/domain/intake/useDocuments'
 import { useInbox } from '@/domain/intake/useInbox'
 import { useIntakeCaps, useIntakeWritesPending } from '@/domain/intake/useIntakeServer'
-import { LABELS, problemsOf, rowsOf, targetOf } from '@/domain/intake/takeIn'
+import { LABELS, placeOf, problemsOf, rowsOf, targetOf } from '@/domain/intake/takeIn'
 import type { DraftChange, WireDraft } from '@/domain/intake/intake.api'
 import { useGo } from '@/shared/hooks/useGo'
 import { useRefusal } from '@/shared/hooks/useRefusal'
@@ -20,7 +20,7 @@ import { RequireCap } from '@/shared/ui/RequireCap'
 import { Seg } from '@/shared/ui/Seg'
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { useUi } from '@/shared/ui/UiProvider'
-import { canApply } from './draftText'
+import { canApply, statusLine } from './draftText'
 import { DraftSheet } from './DraftSheet'
 import { InboxHead } from './InboxHead'
 import { useInboxCount } from './inboxCount'
@@ -29,10 +29,13 @@ import { InboxQueue } from './InboxQueue'
 type View = 'waiting' | 'created' | 'dismissed'
 
 const Key = ({ k }: { k: string }) => (
-  <kbd aria-hidden="true" className="tf-kbd ml-1">
+  <kbd aria-hidden="true" className="tf-kbd ml-1 border-current text-current opacity-80">
     {k}
   </kbd>
 )
+
+const focusFirst = (box: HTMLElement | null) =>
+  (box?.querySelector<HTMLElement>('[data-fix] :is(input, textarea, button)') ?? box?.querySelector<HTMLElement>('[data-primary]:not([disabled])'))?.focus()
 
 function Inbox() {
   const { me, authState } = useSession()
@@ -42,7 +45,7 @@ function Inbox() {
   const caps = useIntakeCaps()
   const pending = useIntakeWritesPending()
   const [view, setView] = useState<View>('waiting')
-  const { drafts, loading, failed, server, writes, names } = useInbox(view)
+  const { drafts, loading, failed, capped, server, writes, names } = useInbox(view)
   const waiting = useInboxCount() ?? drafts.length
   const [cur, setCur] = useState<string | null>(null)
   const [arrived, setArrived] = useState(0)
@@ -63,6 +66,7 @@ function Inbox() {
   const live = draft?.status === 'ready' || draft?.status === 'needs_review'
   const like = live ? draft.duplicate_of_order_number : null
   const revised = !!like && !!draft?.changes.length
+  const place = `${at + 1} of ${view === 'waiting' ? waiting : drafts.length}`
 
   const go = (id: string | undefined) => {
     if (!id) return
@@ -76,15 +80,24 @@ function Inbox() {
   const onwards = () => drafts[at + 1]?.id ?? drafts[at - 1]?.id
 
   useEffect(() => {
-    if (!arrived) return
-    const box = details.current
-    const first = box?.querySelector<HTMLElement>('[data-fix] :is(input, textarea, button)') ?? box?.querySelector<HTMLElement>('[data-primary]:not([disabled])')
-    first?.focus()
+    if (arrived) focusFirst(details.current)
   }, [arrived])
 
+  const refocus = useRef(false)
+  useEffect(() => {
+    const on = (e: FocusEvent) => {
+      if (!refocus.current || (e.target instanceof Element && e.target.closest('[data-fix], [data-primary]'))) return
+      refocus.current = false
+      focusFirst(details.current)
+    }
+    document.addEventListener('focusin', on)
+    return () => document.removeEventListener('focusin', on)
+  }, [])
+
   const manage = server && !caps.manage && 'Taking in an order needs permission to manage order intake.'
-  const wait = draft?.reading === 'reading' ? 'The form is still being read. Create waits, so the order is not made from the email alone.' : problems.length ? `Still to check: ${problems.map((k) => LABELS[k]).join(', ')}.` : null
+  const wait = draft?.reading === 'reading' ? 'The form is still being read. Create waits, so the order is not made from the email alone.' : problems.length ? `Still to check: ${problems.map((k) => LABELS[k].replace(/\.$/, '')).join(', ')}.` : null
   const gate = blockedBy(manage, server && !caps.create && 'Creating an order needs permission to create orders.', wait)
+  const closed = blockedBy(server && !caps.manage && 'Changing a draft needs permission to manage order intake.')
   const update = blockedBy(manage, !!draft && !canApply(draft) && 'Only the product, speed or county changed. Ask a lead to change it on the order.', wait)
 
   const create = async (confirmDuplicate = false) => {
@@ -114,6 +127,8 @@ function Inbox() {
       const out = await writes.dismiss(draft.id, why)
       if (out.error) throw new Refusal(out.error)
       toast({ title: 'Email dismissed', text: 'It is kept under Dismissed and can be brought back.' })
+      refocus.current = !reason
+      setTimeout(() => (refocus.current = false), 1500)
       go(next)
     }
     if (reason) return void done(reason).catch((e: unknown) => refuse(e instanceof Error ? e.message : null))
@@ -140,7 +155,8 @@ function Inbox() {
     if (!live) return
     if (problems.length) return setArrived((n) => n + 1)
     if (revised) return update.disabled || pending ? undefined : void apply()
-    if (!like && !gate.disabled && !pending) void create()
+    if (like) return closed.disabled || pending ? undefined : dismiss(`Duplicate of order ${like}`)
+    if (!gate.disabled && !pending) void create()
   }
 
   const keys = useRef({ step, enter })
@@ -169,13 +185,13 @@ function Inbox() {
     setTarget(t)
     if (show) setOpen(true)
   }
-  const closed = blockedBy(server && !caps.manage && 'Changing a draft needs permission to manage order intake.')
   const head = view === 'waiting' ? `${waiting} waiting` : `${drafts.length} ${view}`
 
   return (
     <>
       <InboxHead />
-      <Fault text={failed ? 'The drafts could not be read from the server. Reload to try again.' : fault} />
+      <Fault text={failed ? 'The drafts could not be read from the server. Reload to try again.' : null} />
+      {capped ? <Note bottom={12}>Showing the newest 200 of each kind.</Note> : null}
       <div className="mb-3">
         <Seg label="Show" value={view} onChange={(v) => { setView(v); setCur(null) }} options={[['waiting', 'Waiting', waiting], ['created', 'Created'], ['dismissed', 'Dismissed']]} />
       </div>
@@ -185,60 +201,68 @@ function Inbox() {
         ) : !draft ? (
           <Note>{view === 'waiting' ? 'No emails waiting. Each email forwarded to the address above becomes a draft here, and nothing becomes an order until a person presses Create order.' : 'Nothing here.'}</Note>
         ) : (
-          <div className="grid gap-(--stack) min-[1040px]:grid-cols-[15.5rem_minmax(0,1fr)]">
-            <InboxQueue drafts={drafts} current={draft.id} onPick={go} head={head} names={names} server={server} />
-            <div ref={details} className="min-w-0">
-              <DraftSheet key={draft.id} draft={draft} rows={rows} set={set} place={`${at + 1} of ${view === 'waiting' ? waiting : drafts.length}`} names={names} server={server} lit={lit} busy={pending} onPoint={point} onFix={fix} />
-              <div className="flex flex-wrap items-center gap-2 border-t border-border bg-card py-3 min-[821px]:sticky min-[821px]:bottom-0">
-                {live && revised ? (
-                  <>
-                    <Btn data-primary="" aria-keyshortcuts="Enter" busy={pending} {...update} onClick={() => void apply()}>
-                      Update order {like}
-                      <Key k="Enter" />
+          <div className="@container">
+            <div className="grid gap-(--stack) @min-[52rem]:grid-cols-[15.5rem_minmax(0,1fr)]">
+              <InboxQueue drafts={drafts} current={draft.id} onPick={go} head={head} names={names} server={server} />
+              <div ref={details} className="@container min-w-0">
+                <p className="sr-only" aria-live="polite">
+                  {`${place}, ${placeOf(draft) ?? draft.message.subject ?? ''}. ${statusLine(draft, live ? problems.length : 0)}`}
+                </p>
+                <DraftSheet key={draft.id} draft={draft} rows={rows} set={set} place={place} names={names} server={server} lit={lit} busy={pending} onPoint={point} onFix={fix} />
+                <div className="sticky bottom-[calc(var(--bar-h)+env(safe-area-inset-bottom))] border-t border-border bg-card py-3 min-[821px]:bottom-0">
+                  <Fault text={fault} />
+                  <div className="flex flex-wrap items-center gap-2">
+                    {live && revised ? (
+                      <>
+                        <Btn data-primary="" aria-keyshortcuts="Enter" busy={pending} {...update} onClick={() => void apply()}>
+                          Update order {like}
+                          <Key k="Enter" />
+                        </Btn>
+                        <Btn variant="outline" busy={pending} {...gate} onClick={() => void create(true)}>
+                          Create as a new order
+                        </Btn>
+                      </>
+                    ) : live && like ? (
+                      <>
+                        <Btn data-primary="" busy={pending} {...closed} onClick={() => dismiss(`Duplicate of order ${like}`)}>
+                          Dismiss as a duplicate
+                        </Btn>
+                        <Btn variant="outline" busy={pending} {...gate} onClick={() => void create(true)}>
+                          Create as a new order
+                        </Btn>
+                      </>
+                    ) : live ? (
+                      <Btn data-primary="" aria-keyshortcuts="Enter" busy={pending} {...gate} onClick={() => void create()}>
+                        {draft.reading === 'reading' ? 'Still reading the form…' : problems.length ? `${problems.length} to check first` : 'Create order'}
+                        <Key k="Enter" />
+                      </Btn>
+                    ) : draft.status === 'created' && draft.order_number ? (
+                      <Btn data-primary="" onClick={() => navigate({ to: '/orders/$orderId', params: { orderId: draft.order_number ?? '' } })}>
+                        Open order {draft.order_number}
+                      </Btn>
+                    ) : (
+                      <Btn data-primary="" busy={pending} {...closed} onClick={() => void writes.reopen(draft.id).then((o) => refuse(o.error))}>
+                        Bring back
+                      </Btn>
+                    )}
+                    {drafts.length > 1 ? (
+                      <Btn variant="outline" aria-keyshortcuts="ArrowDown" onClick={() => step(1)}>
+                        Skip
+                        <Key k="↓" />
+                      </Btn>
+                    ) : null}
+                    {live && !like ? (
+                      <Btn variant="outline" busy={pending} {...closed} onClick={() => dismiss()}>
+                        Not an order
+                      </Btn>
+                    ) : null}
+                    <span className="flex-1" />
+                    <Btn variant="outline" aria-pressed={open && !!set} aria-keyshortcuts="o" {...blockedBy(!set && 'The client documents are still loading.')} onClick={() => setOpen(!open)}>
+                      Order form
+                      <Key k="O" />
                     </Btn>
-                    <Btn variant="outline" busy={pending} {...gate} onClick={() => void create(true)}>
-                      Create as a new order
-                    </Btn>
-                  </>
-                ) : live && like ? (
-                  <>
-                    <Btn data-primary="" busy={pending} {...closed} onClick={() => dismiss(`Duplicate of order ${like}`)}>
-                      Dismiss as a duplicate
-                    </Btn>
-                    <Btn variant="outline" busy={pending} {...gate} onClick={() => void create(true)}>
-                      Create as a new order
-                    </Btn>
-                  </>
-                ) : live ? (
-                  <Btn data-primary="" aria-keyshortcuts="Enter" busy={pending} {...gate} onClick={() => void create()}>
-                    {draft.reading === 'reading' ? 'Still reading the form…' : problems.length ? `${problems.length} to check first` : 'Create order'}
-                    <Key k="Enter" />
-                  </Btn>
-                ) : draft.status === 'created' && draft.order_number ? (
-                  <Btn data-primary="" onClick={() => navigate({ to: '/orders/$orderId', params: { orderId: draft.order_number ?? '' } })}>
-                    Open order {draft.order_number}
-                  </Btn>
-                ) : (
-                  <Btn data-primary="" busy={pending} {...closed} onClick={() => void writes.reopen(draft.id).then((o) => refuse(o.error))}>
-                    Bring back
-                  </Btn>
-                )}
-                {drafts.length > 1 ? (
-                  <Btn variant="outline" aria-keyshortcuts="ArrowDown" onClick={() => step(1)}>
-                    Skip
-                    <Key k="↓" />
-                  </Btn>
-                ) : null}
-                {live && !like ? (
-                  <Btn variant="outline" busy={pending} {...closed} onClick={() => dismiss()}>
-                    Not an order
-                  </Btn>
-                ) : null}
-                <span className="flex-1" />
-                <Btn variant="outline" aria-pressed={open && !!set} aria-keyshortcuts="o" {...blockedBy(!set && 'The client documents are still loading.')} onClick={() => setOpen(!open)}>
-                  Order form
-                  <Key k="O" />
-                </Btn>
+                  </div>
+                </div>
               </div>
             </div>
           </div>

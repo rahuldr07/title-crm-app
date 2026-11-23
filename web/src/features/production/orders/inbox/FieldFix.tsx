@@ -123,7 +123,11 @@ export function FieldFix({
   return (
     <div data-fix="" className="mt-1" onKeyDown={enter}>
       {onCancel ? null : <p className="mb-2 text-sm">{LEAD[row.state] ?? ''}</p>}
-      {piece ? <Piece page={piece} box={row.state === 'unsure' ? (row.target?.box ?? null) : null} /> : null}
+      {piece ? (
+        <div className="mb-2 max-h-80 overflow-y-auto">
+          <Piece page={piece} box={row.state === 'unsure' ? (row.target?.box ?? null) : null} />
+        </div>
+      ) : null}
       {row.options.map((o) => (
         <Press
           key={o.value}

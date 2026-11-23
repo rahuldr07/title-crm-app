@@ -3,7 +3,7 @@ import type { DraftChange, WireDraft } from '@/domain/intake/intake.api'
 import { GROUPS, isProblem, placeOf, targetOf, type FieldKey, type FieldRow, type Names } from '@/domain/intake/takeIn'
 import { cn } from '@/shared/lib/cn'
 import type { DocSet, Target } from '@/shared/lib/docView'
-import { TZ, fmtDate, fmtTime } from '@/shared/lib/format'
+import { MONTHS, TZ, fmtTime } from '@/shared/lib/format'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn, Press } from '@/shared/ui/Button'
 import { Chip } from '@/shared/ui/Chip'
@@ -11,6 +11,8 @@ import { ACTED, changeText, statusLine, tagOf, whenOf } from './draftText'
 import { FieldFix } from './FieldFix'
 
 const SHOWN: Record<string, string> = { conflict: 'Two different answers', missing: 'Missing', unreadable: 'Could not be read' }
+
+const dayMonth = (d: Date) => `${d.getDate()} ${MONTHS[d.getMonth()] ?? ''}`
 
 type Point = (t: Target | null, show?: boolean) => void
 
@@ -60,7 +62,7 @@ export function DraftSheet({
     return (
       <div
         key={r.key}
-        className={cn('grid gap-x-3 gap-y-1 rounded-ctl px-3 py-2 sm:grid-cols-[9rem_minmax(0,1fr)_auto]', problem && 'bg-warning-soft', lit === r.key && 'ring-2 ring-primary')}
+        className={cn('grid gap-x-3 gap-y-1 rounded-ctl px-3 py-2 @min-[34rem]:grid-cols-[9rem_minmax(0,1fr)_auto]', problem && 'bg-warning-soft', lit === r.key && 'ring-2 ring-primary')}
         onPointerEnter={() => onPoint(r.target)}
         onFocus={() => onPoint(r.target)}
       >
@@ -76,7 +78,7 @@ export function DraftSheet({
           ) : null}
         </span>
         {open && (problem || editing === r.key) ? (
-          <div className="sm:col-span-3">
+          <div className="@min-[34rem]:col-span-3">
             <FieldFix
               row={r}
               draft={draft}
@@ -101,12 +103,17 @@ export function DraftSheet({
       <p className="text-13 break-words text-ink2">
         {place} · from {m.from_address} · {fmtTime(whenOf(m.received_at, server))} {TZ} · {m.attachments.length} attached
       </p>
+      {m.attachments_dropped ? (
+        <p className="text-13 text-ink2">
+          {m.attachments_dropped} attachment{m.attachments_dropped === 1 ? ' was' : 's were'} too large or not allowed, and not kept.
+        </p>
+      ) : null}
       <h2 className="mt-1 text-xl font-semibold break-words">{placeOf(draft) ?? m.subject ?? 'No address read'}</h2>
-      <p className={cn('mt-1 mb-4 text-sm', left || like ? 'text-warning-text' : 'text-success-text')} aria-live="polite">
+      <p className={cn('mt-1 mb-4 text-sm', left || like ? 'text-warning-text' : 'text-success-text')}>
         {statusLine(draft, open ? left : 0)}
       </p>
       {like ? (
-        <Banner tone="warning" title={`Looks like order ${like}${made ? `, created ${fmtDate(whenOf(made, server))}` : ''}.`}>
+        <Banner tone="warning" title={`Looks like order ${like}${made ? `, created ${dayMonth(whenOf(made, server))}` : ''}.`}>
           {changeText(draft, names)}
         </Banner>
       ) : null}

@@ -22,12 +22,12 @@ export function InboxQueue({
   server: boolean
 }) {
   return (
-    <nav aria-label="Emails" className="min-w-0 min-[1040px]:sticky min-[1040px]:top-(--topbar-height) min-[1040px]:max-h-[calc(100dvh-var(--topbar-height))] min-[1040px]:overflow-auto">
+    <nav aria-label="Emails" className="min-w-0 @min-[52rem]:sticky @min-[52rem]:top-(--topbar-height) @min-[52rem]:max-h-[calc(100dvh-var(--topbar-height))] @min-[52rem]:overflow-auto">
       <p className="px-1 pb-2 text-sm font-semibold">
         {head}
         <span className="block text-13 font-normal text-ink2">Rush first, then oldest</span>
       </p>
-      <ul className="flex gap-2 overflow-x-auto pb-2 min-[1040px]:flex-col min-[1040px]:overflow-visible">
+      <ul className="flex gap-2 overflow-x-auto pb-2 @min-[52rem]:flex-col @min-[52rem]:overflow-visible">
         {drafts.map((d) => {
           const chip = chipOf(d)
           const where = placeOf(d) ?? d.message.subject ?? 'No address read'
@@ -35,7 +35,7 @@ export function InboxQueue({
           const time = `${fmtTime(whenOf(d.message.received_at, server))} ${TZ}`
           const rush = d.tier === 'rush'
           return (
-            <li key={d.id} className="w-60 flex-none min-[1040px]:w-auto">
+            <li key={d.id} className="w-60 flex-none @min-[52rem]:w-auto">
               <Press
                 label={[where, client, time, rush ? 'Rush' : null, chip.text].filter(Boolean).join(', ')}
                 aria-current={d.id === current || undefined}
