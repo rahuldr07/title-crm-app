@@ -199,7 +199,7 @@ function revision(at: Date): WireDraft {
     duplicate_of_order_status: like?.stt ?? null,
     duplicate_of_order_version: like ? 0 : null,
     duplicate_of_order_created_at: like?.recv.toISOString() ?? null,
-    changes: [{ field: 'buyers', order: null, draft: 'Anita R. Desai-Kapoor' }],
+    changes: like ? [{ field: 'buyers', order: null, draft: 'Anita R. Desai-Kapoor' }] : [],
     readings: {
       client_id: read(mailLine(null, 'orders@example.com')),
       product_id: read(on(f, 1, 3, 'Search type ☒ Legal & Vesting ☐ Lien Search')),

@@ -72,6 +72,7 @@ export const canApply = (d: WireDraft): boolean => d.changes.some((c) => !LEAD[c
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 export function changeText(d: WireDraft, n: Names): string {
+  if (d.duplicate_of_order_status === null) return 'It may be a revision of an order you can’t see. Ask a lead to compare them.'
   const order = d.duplicate_of_order_number ?? ''
   const word = (field: string, v: string | null) => (v === null ? 'nothing' : field === 'product_id' ? n.product(v) : field === 'county_id' ? n.county(v) : (TIER[v] ?? v))
   const told = d.changes.filter((c) => !LEAD[c.field]).map((c) => {
