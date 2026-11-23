@@ -37,6 +37,11 @@ export default function DocViewer({ set, target, spots, onPoint }: { set: DocSet
     b.scrollTo({ top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   }, [lit, chosen])
 
+  const pick = (id: string) => {
+    setChosen(id)
+    setPage(1)
+    box.current?.scrollTo({ top: 0 })
+  }
   const goTo = (n: number) => {
     setPage(n)
     const b = box.current
@@ -57,7 +62,7 @@ export default function DocViewer({ set, target, spots, onPoint }: { set: DocSet
   return (
     <section aria-label="Client documents" className="flex h-full min-h-0 flex-col bg-surface2">
       <div className="flex flex-wrap items-center gap-2 border-b border-border bg-card px-2.5 py-2">
-        <Seg label="Documents" options={set.docs.map((d) => [d.id, tabOf(d)] as const)} value={doc.id} onChange={setChosen} />
+        <Seg label="Documents" options={set.docs.map((d) => [d.id, tabOf(d)] as const)} value={doc.id} onChange={pick} />
         <span className="flex flex-1 flex-wrap items-center justify-end gap-1">
           <IconButton size="icon" label="Zoom out" disabled={zoom <= 0.7} why="This is as small as the page goes." onClick={() => setZoom(zoomed(zoom, -1))}>
             <Glyph>
@@ -101,7 +106,7 @@ export default function DocViewer({ set, target, spots, onPoint }: { set: DocSet
                 aria-label={`Go to page ${p.number}`}
                 aria-current={page === p.number || undefined}
                 onClick={() => goTo(p.number)}
-                className={cn('relative grid w-10 flex-none place-items-center overflow-hidden rounded-xs border border-border bg-card text-13', page === p.number && 'ring-2 ring-primary')}
+                className={cn('relative grid w-10 flex-none place-items-center overflow-hidden rounded-xs border border-border bg-paper text-13 text-paper-ink', page === p.number && 'ring-2 ring-primary')}
                 style={{ aspectRatio: p.ratio }}
               >
                 {p.thumb ? <img src={p.thumb} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" /> : p.number}
@@ -136,7 +141,7 @@ export default function DocViewer({ set, target, spots, onPoint }: { set: DocSet
                   key={p.id}
                   data-page={p.number}
                   data-lit={here && !lit?.box ? '' : undefined}
-                  className={cn('@container relative mb-3 overflow-hidden border border-border bg-card text-foreground', sharp && p.scanned && 'tf-doc__sharp', here && !lit?.box && 'ring-3 ring-primary')}
+                  className={cn('@container relative mb-3 overflow-hidden border border-border bg-paper text-paper-ink', sharp && p.scanned && 'tf-doc__sharp', here && !lit?.box && 'ring-3 ring-primary')}
                   style={{ aspectRatio: p.ratio, width: `${zoom * 100}%` }}
                 >
                   {p.image ? (

@@ -245,7 +245,7 @@ export function AppShell() {
           </div>
         ) : (
           <div className="tf-bare">
-            <main id="main" ref={main} tabIndex={-1} inert={locked}>
+            <main id="main" ref={main} tabIndex={-1} inert={alone && locked}>
               {alone ? (
                 <TenantScope>
                   <Outlet />

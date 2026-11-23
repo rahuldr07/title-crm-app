@@ -3,7 +3,7 @@ import { useParams, useRouterState } from '@tanstack/react-router'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useDraftDocuments, useOrderDocuments } from '@/domain/intake/useDocuments'
 import { useSeedDrafts } from '@/domain/intake/useInbox'
-import { useDrafts, useIntakeCaps } from '@/domain/intake/useIntakeServer'
+import { useDraft, useIntakeCaps } from '@/domain/intake/useIntakeServer'
 import type { Order } from '@/data/types'
 import { maySeeOrder, orderAsEdited, orderById, useOrderState, workingOn } from '@/domain/orders/orders'
 import { useOrderBook } from '@/domain/orders/orderBook'
@@ -11,6 +11,7 @@ import { useOrderByNumber } from '@/domain/orders/useOrdersServer'
 import { useTitlePart } from '@/shared/hooks/useTitlePart'
 import type { DocSet, Target } from '@/shared/lib/docView'
 import { Note } from '@/shared/ui/Layout'
+import { RequireCap } from '@/shared/ui/RequireCap'
 import { Loading, SkeletonLines } from '@/shared/ui/Skeleton'
 
 const DocViewer = lazy(() => import('@/shared/ui/DocViewer'))
@@ -51,10 +52,13 @@ function OrderDocs({ id, target }: { id: string; target: Target | null }) {
 
 function DraftDocs({ id, target }: { id: string; target: Target | null }) {
   const server = useIntakeCaps().view
-  const held = [useDrafts('ready'), useDrafts('needs_review'), useDrafts('created'), useDrafts('dismissed')]
+  const fetched = useDraft(id)
   const seed = useSeedDrafts()
-  const draft = (server ? held.flatMap((q) => q.data ?? []) : seed).find((d) => d.id === id) ?? null
-  return <Shown set={useDraftDocuments(draft)} target={target} />
+  const draft = (server ? fetched.data : seed.find((d) => d.id === id)) ?? null
+  const set = useDraftDocuments(draft)
+  if (server && fetched.isPending) return <Note className="p-4">Loading the draft from the server.</Note>
+  if (!draft) return <Note className="p-4">This draft could not be found.</Note>
+  return <Shown set={set} target={target} />
 }
 
 export default function FormWindow() {
@@ -73,5 +77,9 @@ export default function FormWindow() {
     return () => channel.close()
   }, [path])
 
-  return draftId ? <DraftDocs id={draftId} target={target} /> : <OrderDocs id={orderId ?? ''} target={target} />
+  return draftId ? (
+    <RequireCap cap="all">
+      <DraftDocs id={draftId} target={target} />
+    </RequireCap>
+  ) : <OrderDocs id={orderId ?? ''} target={target} />
 }

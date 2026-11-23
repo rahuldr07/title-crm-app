@@ -1058,7 +1058,7 @@ i[data-tone="rest"]:not([data-look="classic"], [data-look="classic"] *) { --bt: 
   .tf-segmented--fit .tf-tab:not([data-look="classic"], [data-look="classic"] *) { min-height: 0; padding: 0 var(--space-3); }
 }
 .tf-doc__mark:not([data-look="classic"], [data-look="classic"] *) { position: absolute; border-radius: var(--radius-xs); outline: 2px solid var(--primary); background: color-mix(in srgb, var(--warning-solid) 30%, transparent); pointer-events: none; }
-.tf-doc__spot:not([data-look="classic"], [data-look="classic"] *) { position: absolute; border-radius: var(--radius-xs); cursor: pointer; }
+.tf-doc__spot:not([data-look="classic"], [data-look="classic"] *) { position: absolute; border-radius: var(--radius-xs); }
 .tf-doc__spot:hover:not([data-look="classic"], [data-look="classic"] *) { background: var(--state); }
 .tf-doc__sharp:not([data-look="classic"], [data-look="classic"] *) { filter: grayscale(1) contrast(1.6); }
 .tf-doc__bar:not([data-look="classic"], [data-look="classic"] *) { flex: none; align-self: stretch; display: grid; place-items: center; width: var(--space-6); cursor: col-resize; touch-action: none; background: var(--surface2); }

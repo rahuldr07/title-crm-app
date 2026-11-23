@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
@@ -7,6 +7,7 @@ import { docsKept, keepDocs, type DocSet, type Target } from '@/shared/lib/docVi
 import { Btn, IconButton } from './Button'
 import { Glyph } from './IntentIcon'
 import { Loading, SkeletonLines } from './Skeleton'
+import { useUi } from './UiProvider'
 
 const DocViewer = lazy(() => import('@/shared/ui/DocViewer'))
 
@@ -35,15 +36,28 @@ export function DocDock({
   const phone = useMediaQuery('(max-width: 820px)')
   const row = useRef<HTMLDivElement>(null)
   const sheet = useRef<HTMLDivElement>(null)
+  const { toast } = useUi()
   const [width, setWidth] = useState(() => docsKept(me.id).width)
+  const [rowWidth, setRowWidth] = useState(0)
   const was = useRef(open)
-  useShortcuts(set ? { o: () => onOpen(!open) } : {})
+  const opener = useRef<Element | null>(null)
+  const keys = useMemo(() => (set ? { o: () => onOpen(!open) } : {}), [set, open, onOpen])
+  useShortcuts(keys)
 
   useEffect(() => {
     if (was.current === open) return
     was.current = open
     keepDocs(me.id, { closed: !open })
+    if (open) opener.current = document.activeElement
+    else if (opener.current instanceof HTMLElement && opener.current.isConnected) opener.current.focus()
   }, [open, me.id])
+
+  useEffect(() => {
+    const measure = () => setRowWidth(row.current?.getBoundingClientRect().width ?? 0)
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [])
 
   useEffect(() => {
     if (!popOut || typeof BroadcastChannel === 'undefined') return
@@ -79,7 +93,7 @@ export function DocDock({
     }
     bar.addEventListener('pointermove', move)
     bar.addEventListener(
-      'pointerup',
+      'lostpointercapture',
       () => {
         bar.removeEventListener('pointermove', move)
         keepDocs(me.id, { width: last })
@@ -88,19 +102,25 @@ export function DocDock({
     )
   }
   const step = (e: KeyboardEvent<HTMLDivElement>) => {
-    const by = e.key === 'ArrowLeft' ? 0.05 : e.key === 'ArrowRight' ? -0.05 : 0
-    if (!by) return
+    const to = { ArrowLeft: width + 0.05, ArrowRight: width - 0.05, Home: 0, End: 0.7 }[e.key]
+    if (to === undefined) return
     e.preventDefault()
-    const next = resize(width + by)
+    const next = resize(to)
     if (next !== undefined) keepDocs(me.id, { width: next })
   }
+  const pop = () => {
+    if (popOut && !window.open(popOut, 'titlecrm-form', 'popup,width=900,height=1000'))
+      toast({ title: 'The form did not open in its own window', text: 'Your browser blocked the new window. Allow pop-ups for this site, then press Pop out again.', tone: 'warn' })
+  }
+  const floor = rowWidth ? Math.round((280 / rowWidth) * 100) : 20
+  const now = Math.round(Math.max(width * 100, floor))
 
   const panel = set ? (
     <>
       <div className="flex flex-none items-center gap-2 border-b border-border bg-card px-2.5 py-1.5">
         <span className="flex-1 text-13 font-semibold">Client documents</span>
         {popOut && !phone ? (
-          <Btn size="sm" variant="outline" onClick={() => window.open(popOut, 'titlecrm-form', 'popup,width=900,height=1000')}>
+          <Btn size="sm" variant="outline" onClick={pop}>
             Pop out
           </Btn>
         ) : null}
@@ -134,10 +154,10 @@ export function DocDock({
             tabIndex={0}
             aria-orientation="vertical"
             aria-label="Resize the form panel"
-            aria-valuemin={20}
+            aria-valuemin={floor}
             aria-valuemax={70}
-            aria-valuenow={Math.round(width * 100)}
-            aria-valuetext={`${Math.round(width * 100)}% of the width`}
+            aria-valuenow={now}
+            aria-valuetext={`${now}% of the width`}
             className="tf-doc__bar sticky top-(--topbar-height) h-[calc(100dvh-var(--topbar-height))]"
             onPointerDown={drag}
             onKeyDown={step}

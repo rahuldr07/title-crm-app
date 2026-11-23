@@ -149,6 +149,7 @@ export const dismissDraft = (id: string, reason: string) => http.post(`/intake/d
 export const reopenDraft = (id: string) => http.post(`/intake/drafts/${id}/reopen`, undefined, { schema: DraftDetail })
 
 export const applyToOrder = (id: string, seen: Seen) => http.post(`/intake/drafts/${id}/apply-to-order`, seen, { schema: OrderDetail })
+export const fetchDraft = (id: string) => http.get(`/intake/drafts/${id}`, { schema: DraftDetail })
 export const fetchDraftDocuments = (id: string) => http.get(`/intake/drafts/${id}/documents`, { schema: Documents })
 export const fetchOrderDocuments = (orderUuid: string) => http.get(`/intake/orders/${orderUuid}/documents`, { schema: OrderDocuments })
 

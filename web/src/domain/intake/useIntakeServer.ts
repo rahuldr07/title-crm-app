@@ -3,7 +3,7 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { AppError } from '@/shared/lib/errors'
 import { createWriteQueue } from '@/shared/lib/writeQueue'
 import type { Seen } from '@/domain/orders/orders.api'
-import { applyToOrder, changeDraft, createFromDraft, dismissDraft, fetchDrafts, fetchIntakeAddress, fetchWaitingCount, reopenDraft, rotateIntakeAddress, type DraftChange, type DraftStatus } from './intake.api'
+import { applyToOrder, changeDraft, createFromDraft, dismissDraft, fetchDraft, fetchDrafts, fetchIntakeAddress, fetchWaitingCount, reopenDraft, rotateIntakeAddress, type DraftChange, type DraftStatus } from './intake.api'
 
 const KEY = ['intake']
 
@@ -33,6 +33,7 @@ function useScoped<T>(name: string, load: () => Promise<T>, every?: (held: T | u
 export const useIntakeAddress = () => useScoped('address', fetchIntakeAddress)
 export const useDrafts = (status: DraftStatus) =>
   useScoped(`drafts-${status}`, () => fetchDrafts(status), (held) => (held?.some((d) => d.reading === 'reading') ? 5_000 : false))
+export const useDraft = (id: string) => useScoped(`draft-${id}`, () => fetchDraft(id))
 export const useWaitingCount = () => useScoped('count', fetchWaitingCount)
 
 export interface IntakeOutcome {
