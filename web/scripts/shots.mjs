@@ -138,7 +138,6 @@ const all = process.env.SHOTS_GALLERY ? gallery : [
   ['order-dark', '/orders/4192254-2', 1440, true],
   ['order-phone', '/orders/4192254-2', 420, false],
   ['order-new', '/orders/new', 1440, false],
-  ['order-new-mail', '/orders/new?mail=CSSWV-635007', 1440, false],
   ['order-new-phone', '/orders/new', 420, false],
   ['intake', '/orders/inbox', 1440, false],
   ['intake-phone', '/orders/inbox', 420, false],
