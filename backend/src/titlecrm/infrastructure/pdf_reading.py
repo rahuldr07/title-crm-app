@@ -123,6 +123,8 @@ def collected(folder: Path) -> FileReading:
         )
         for page in found["pages"]
     )
+    if not all(page.width > 0 and page.height > 0 for page in pages):
+        raise ValueError("a page has no size")
     return FileReading(ReadState(found["state"]), int(found["page_count"]), pages)
 
 

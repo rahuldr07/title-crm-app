@@ -1439,7 +1439,7 @@ state and pages (`ratio` is width over height). `GET /api/intake/orders/{id}/doc
 the messages newest first with the newest draft's readings, instructions, legal description,
 lender, former names and `applied_at`, and `messages: []` for an order with no draft. A file
 (`GET /api/intake/attachments/{id}`) or a page image (`GET /api/intake/pages/{id}/image?size=full|thumb`)
-needs `orders.view` and then either `intake.view` at company scope or a draft of its message on an
+needs `intake.view` or `orders.view`, and then either `intake.view` at company scope or a draft of its message on an
 order the caller can see; anything else, another company's file included, answers 404, never the
 file. An attachment is always `Content-Disposition: attachment`, the stored type only when it is
 on a short list (PDF, common images, text, CSV, Office files, zip) and `application/octet-stream`

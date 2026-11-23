@@ -90,7 +90,9 @@ async def _may_open(ctx: RequestContext, message_id: UUID) -> bool:
 
 
 async def attachment(ctx: RequestContext, attachment_id: UUID) -> StoredFile:
-    ctx.require("orders.view")
+    ctx.require_member()
+    if "intake.view" not in ctx.capabilities:
+        ctx.require("orders.view")
     found = await ctx.db.get(IntakeAttachment, attachment_id)
     if found is None or not await _may_open(ctx, found.message_id):
         raise NotFound("intake.attachment_not_found", "There is no such attachment.")
@@ -99,7 +101,9 @@ async def attachment(ctx: RequestContext, attachment_id: UUID) -> StoredFile:
 
 
 async def page_image(ctx: RequestContext, page_id: UUID, size: Literal["full", "thumb"]) -> str:
-    ctx.require("orders.view")
+    ctx.require_member()
+    if "intake.view" not in ctx.capabilities:
+        ctx.require("orders.view")
     found = (
         await ctx.db.execute(
             select(IntakePage.image_key, IntakePage.thumb_key, IntakeAttachment.message_id)
@@ -138,7 +142,12 @@ async def _documents(ctx: RequestContext, ids: list[UUID]) -> list[DocumentsOut]
         .order_by(IntakePage.number)
     ):
         pages[row.attachment_id].append(
-            PageOut(id=row.id, number=row.number, ratio=row.width / row.height, scanned=row.scanned)
+            PageOut(
+                id=row.id,
+                number=row.number,
+                ratio=row.width / row.height if row.height > 0 else 1.0,
+                scanned=row.scanned,
+            )
         )
     held: dict[UUID, list[FileOut]] = defaultdict(list)
     for found in files:
