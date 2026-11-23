@@ -20,6 +20,7 @@ from titlecrm.modules.intake import queries, service
 from titlecrm.modules.intake.jobs import Envelope, file_body, receive_message
 from titlecrm.modules.intake.schemas import (
     AddressOut,
+    DraftApply,
     DraftChange,
     DraftConfirm,
     DraftCount,
@@ -83,6 +84,11 @@ async def change_draft(draft_id: UUID, body: DraftChange, ctx: Command) -> Draft
 @router.post("/drafts/{draft_id:uuid}/create-order", status_code=201)
 async def create_order(draft_id: UUID, body: DraftConfirm, ctx: Command) -> OrderDetail:
     return await service.confirm_draft(ctx, draft_id, body)
+
+
+@router.post("/drafts/{draft_id:uuid}/apply-to-order")
+async def apply_to_order(draft_id: UUID, body: DraftApply, ctx: Command) -> OrderDetail:
+    return await service.apply_to_order(ctx, draft_id, body)
 
 
 @router.post("/drafts/{draft_id:uuid}/dismiss")

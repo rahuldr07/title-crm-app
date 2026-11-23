@@ -301,7 +301,7 @@ above do not already give. Kraken, Polar and PostHog, at far larger scale, do no
 | Leave over balance | `payroll` reads unpaid leave from `leave` when it computes a run; the attendance month reads the same per-day allocation through `GET /api/leave/days`, because `attendance` cannot import `leave` |
 | Reimbursement claim approved | nothing is written to a run: `payroll` reads the month's approved claims as reimbursements when it computes the draft, and approval freezes them with the rest of the payslip; once the claimant's full and final is approved, a claim for its month, or for a later month whose run the person is not in, is refused (409 `payroll.claim_after_settlement`, declining still works), because the frozen settlement pays nothing more; someone brought back (no last day, or a later one) is in the later runs again, so their claims for those months are approved as usual. `ClaimOut.can_approve` says whether approval would pass this check, beside `can_decide` |
 | Pay run approved | `payroll` writes the snapshots, calls `loans.record_recoveries`, and queues one `payroll.render_payslip` per payslip on the `pdf` queue; `record_recoveries` also stamps the month as `last_run_period` on every open loan of the run's people, paused ones included, so a loan's next instalment month and schedule skip a month approved while it was paused (`loans` cannot read `payroll`'s runs) |
-| Draft order confirmed | `intake` calls `orders.create_order` in the same transaction |
+| Draft order confirmed, or draft applied to an order | `intake` calls `orders.create_order`, or `orders.revise_order` for a revision, in the same transaction |
 
 ## 4. A request, start to finish
 
@@ -1388,8 +1388,26 @@ assignment lock, which must be a transaction's first lock, so the draft row is l
 checked again; a second confirmation waits on that lock, finds the draft `created` and rolls back
 its order. The draft keeps `order_id`, and the stored files stay under the message: the documents
 module (BE-19) finds an order's intake files through `intake_drafts.order_id` and
-`intake_attachments.message_id`. `.../dismiss` needs a reason; `.../reopen` returns a dismissed
+`intake_attachments.message_id`. The order gets the draft's parcel and its instructions as
+numbered `1. …` lines (`rules.numbered()`, cut to the order's 2000-character note); drafts keep
+instructions unnumbered. `.../dismiss` needs a reason; `.../reopen` returns a dismissed
 draft to review.
+
+**Revisions.** A draft matching an open order (`duplicate_of_order_id`) also returns that order's
+status, lock version and creation time (one `orders.order_facts()` read for a page of drafts) and
+`changes`: each field of file number, product, tier, address, county, parcel, buyers, sellers and
+instructions (`rules.changes()`) where the draft holds a value that differs from the order's, with
+names equal when their sorted words match and instructions compared numbered. A field the draft
+leaves empty is not a change: a revision that does not mention a detail does not clear it.
+`POST /api/intake/drafts/{id}/apply-to-order` (`intake.manage` and `orders.edit`, the order's
+`expected_status` and `lock_version`) is 409 `intake.nothing_to_apply` for a draft that is not open,
+matches no order or changes nothing, then refuses like `.../create-order` while reading or with
+readings to check. It sends the changed file number, address, parcel, instructions, buyers and
+sellers through `orders.revise_order()`, which is `change_order` recording `from_intake` (the draft
+id) beside the field names in the `changed` event; product, tier and county are listed but not
+applied, since a lead changes those on the order. The draft is then locked again and becomes
+`created` with `order_id` set and `applied` true (no new status, so the contract keeps its enum);
+a stale lock version is the order's usual 409.
 
 **Permissions.** `intake.view` and `intake.manage` (migration 0059) sit in the orders area at
 company scope: the admin and ops templates hold both, sales and accounts hold `intake.view`, and

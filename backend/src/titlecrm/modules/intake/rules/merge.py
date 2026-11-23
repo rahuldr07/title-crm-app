@@ -1,6 +1,6 @@
 import re
 from bisect import bisect_right
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from itertools import accumulate
 from uuid import UUID
@@ -38,6 +38,21 @@ READING_STATES = (
     "left_for_searcher",
 )
 PROBLEMS = frozenset({"conflict", "unsure", "missing", "unreadable"})
+COMPARED = (
+    "client_file_number",
+    "product_id",
+    "tier",
+    "property_street",
+    "property_city",
+    "property_state",
+    "property_zip",
+    "county_id",
+    "parcel_number",
+    "buyers",
+    "sellers",
+    "instructions",
+)
+NOTE = 2000
 NOTHING = Read({}, (), ())
 
 
@@ -238,3 +253,31 @@ def merge(
     return Merged(
         values, readings, _instructions(first, email, claude, form is not None), former, form
     )
+
+
+def numbered(instructions: Sequence[str]) -> str | None:
+    return "\n".join(f"{at}. {text}" for at, text in enumerate(instructions, 1))[:NOTE] or None
+
+
+def _shown(value: object) -> str | None:
+    if isinstance(value, tuple):
+        return "; ".join(map(str, value)) or None
+    return None if value is None else str(value)
+
+
+def changes(
+    draft: Mapping[str, object], order: Mapping[str, object]
+) -> list[tuple[str, str | None, str | None]]:
+    found: list[tuple[str, str | None, str | None]] = []
+    for name in COMPARED:
+        mine, theirs = draft.get(name), order.get(name)
+        if isinstance(mine, list):
+            mine = tuple[object, ...](mine)
+        if isinstance(theirs, list):
+            theirs = tuple[object, ...](theirs)
+        if name == "instructions" and isinstance(mine, tuple):
+            mine = numbered([str(text) for text in mine])
+        if mine in (None, "", ()) or mine == theirs or _same(mine, theirs):
+            continue
+        found.append((name, _shown(theirs), _shown(mine)))
+    return found

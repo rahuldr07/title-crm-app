@@ -172,6 +172,19 @@ REQUIRED = {"property_street", "property_city", "property_state"}
 
 async def change_order(ctx: RequestContext, order_id: UUID, body: OrderChange) -> OrderDetail:
     ctx.require("orders.edit")
+    return await _change(ctx, order_id, body, {})
+
+
+async def revise_order(
+    ctx: RequestContext, order_id: UUID, body: OrderChange, source: dict[str, str]
+) -> OrderDetail:
+    ctx.require("orders.edit")
+    return await _change(ctx, order_id, body, source)
+
+
+async def _change(
+    ctx: RequestContext, order_id: UUID, body: OrderChange, source: dict[str, str]
+) -> OrderDetail:
     await ctx.set_command("orders.change")
     order = await lock_order(ctx, order_id)
     seen = rules.Seen(body.expected_status, body.lock_version, None, None, None)
@@ -186,7 +199,7 @@ async def change_order(ctx: RequestContext, order_id: UUID, body: OrderChange) -
         elif value is not None or name not in REQUIRED:
             setattr(order, name, value)
     order.lock_version += 1
-    await record_event(ctx, order.id, rules.Logged.CHANGED, data={"fields": fields})
+    await record_event(ctx, order.id, rules.Logged.CHANGED, data={"fields": fields, **source})
     return await present_detail(ctx, order)
 
 

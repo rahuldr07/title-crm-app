@@ -94,6 +94,12 @@ class InstructionOut(BaseModel):
     stages: list[str]
 
 
+class ChangeOut(BaseModel):
+    field: str
+    order: str | None
+    draft: str | None
+
+
 class DraftOut(BaseModel):
     id: UUID
     status: DraftStatus
@@ -127,6 +133,11 @@ class DraftOut(BaseModel):
     instructions: list[InstructionOut]
     readings: dict[str, ReadingOut]
     reading: Literal["reading", "done"]
+    changes: list[ChangeOut]
+    applied: bool
+    duplicate_of_order_status: str | None
+    duplicate_of_order_version: int | None
+    duplicate_of_order_created_at: Instant | None
 
 
 class DraftDetail(DraftOut):
@@ -159,6 +170,11 @@ class DraftChange(BaseModel):
 
 class DraftConfirm(BaseModel):
     confirm_duplicate: StrictBool = False
+
+
+class DraftApply(BaseModel):
+    expected_status: Annotated[Text, Field(min_length=1, max_length=40)]
+    lock_version: Annotated[int, Field(ge=0)]
 
 
 class DraftDismiss(BaseModel):

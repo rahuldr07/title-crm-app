@@ -36735,6 +36735,93 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemOut'
+  /api/intake/drafts/{draft_id}/apply-to-order:
+    post:
+      tags:
+      - intake
+      summary: Apply To Order
+      operationId: intake_apply_to_order
+      parameters:
+      - name: draft_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Draft Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DraftApply'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderDetail'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
   /api/intake/drafts/{draft_id}/dismiss:
     post:
       tags:
@@ -38796,6 +38883,27 @@ components:
       - detail
       - at
       title: ChangeEntryOut
+    ChangeOut:
+      properties:
+        field:
+          type: string
+          title: Field
+        order:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Order
+        draft:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Draft
+      type: object
+      required:
+      - field
+      - order
+      - draft
+      title: ChangeOut
     ChargeKind:
       type: string
       enum:
@@ -40905,6 +41013,23 @@ components:
       - in
       - out
       title: Direction
+    DraftApply:
+      properties:
+        expected_status:
+          type: string
+          maxLength: 40
+          minLength: 1
+          pattern: ^[^\x00]*$
+          title: Expected Status
+        lock_version:
+          type: integer
+          minimum: 0.0
+          title: Lock Version
+      type: object
+      required:
+      - expected_status
+      - lock_version
+      title: DraftApply
     DraftChange:
       properties:
         client_id:
@@ -41255,6 +41380,30 @@ components:
           - reading
           - done
           title: Reading
+        changes:
+          items:
+            $ref: '#/components/schemas/ChangeOut'
+          type: array
+          title: Changes
+        applied:
+          type: boolean
+          title: Applied
+        duplicate_of_order_status:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Duplicate Of Order Status
+        duplicate_of_order_version:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Duplicate Of Order Version
+        duplicate_of_order_created_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Duplicate Of Order Created At
         text_body:
           type: string
           title: Text Body
@@ -41292,6 +41441,11 @@ components:
       - instructions
       - readings
       - reading
+      - changes
+      - applied
+      - duplicate_of_order_status
+      - duplicate_of_order_version
+      - duplicate_of_order_created_at
       - text_body
       title: DraftDetail
     DraftDismiss:
@@ -41465,6 +41619,30 @@ components:
           - reading
           - done
           title: Reading
+        changes:
+          items:
+            $ref: '#/components/schemas/ChangeOut'
+          type: array
+          title: Changes
+        applied:
+          type: boolean
+          title: Applied
+        duplicate_of_order_status:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Duplicate Of Order Status
+        duplicate_of_order_version:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Duplicate Of Order Version
+        duplicate_of_order_created_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Duplicate Of Order Created At
       type: object
       required:
       - id
@@ -41499,6 +41677,11 @@ components:
       - instructions
       - readings
       - reading
+      - changes
+      - applied
+      - duplicate_of_order_status
+      - duplicate_of_order_version
+      - duplicate_of_order_created_at
       title: DraftOut
     DraftStatus:
       type: string

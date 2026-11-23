@@ -18,6 +18,7 @@ from sqlalchemy import (
     select,
     tuple_,
 )
+from sqlalchemy.dialects.postgresql import aggregate_order_by
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import local_date, zone
@@ -49,6 +50,7 @@ from titlecrm.modules.orders.models import (
     Order,
     OrderCost,
     OrderEvent,
+    OrderParty,
     OrderRating,
     OrderStage,
     OrderWait,
@@ -315,6 +317,63 @@ async def open_order_like(ctx: RequestContext, wanted: OrderLikeness) -> OrderRe
 async def order_numbers(ctx: RequestContext, ids: Collection[UUID]) -> dict[UUID, str]:
     rows = await ctx.db.execute(select(Order.id, Order.number).where(Order.id.in_(ids)))
     return {row.id: row.number for row in rows}
+
+
+@dataclass(frozen=True, slots=True)
+class OrderFacts:
+    id: UUID
+    number: str
+    status_code: str
+    lock_version: int
+    created_at: datetime
+    client_file_number: str | None
+    product_id: UUID
+    tier: rules.Tier
+    property_street: str
+    property_city: str
+    property_state: str
+    property_zip: str | None
+    county_id: UUID | None
+    parcel_number: str | None
+    instructions: str | None
+    buyers: tuple[str, ...]
+    sellers: tuple[str, ...]
+
+
+def _parties(role: str) -> ColumnElement[list[str] | None]:
+    return (
+        select(func.array_agg(aggregate_order_by(OrderParty.full_name, OrderParty.position)))
+        .where(OrderParty.order_id == Order.id, OrderParty.role == role)
+        .scalar_subquery()
+    )
+
+
+async def order_facts(ctx: RequestContext, order_ids: Collection[UUID]) -> dict[UUID, OrderFacts]:
+    rows = await ctx.db.execute(
+        select(Order, _parties("buyer"), _parties("seller")).where(Order.id.in_(order_ids))
+    )
+    return {
+        order.id: OrderFacts(
+            id=order.id,
+            number=order.number,
+            status_code=order.status_code,
+            lock_version=order.lock_version,
+            created_at=order.created_at,
+            client_file_number=order.client_file_number,
+            product_id=order.product_id,
+            tier=order.tier,
+            property_street=order.property_street,
+            property_city=order.property_city,
+            property_state=order.property_state,
+            property_zip=order.property_zip,
+            county_id=order.county_id,
+            parcel_number=order.parcel_number,
+            instructions=order.instructions,
+            buyers=tuple(buyers or ()),
+            sellers=tuple(sellers or ()),
+        )
+        for order, buyers, sellers in rows.tuples()
+    }
 
 
 async def visible_order_ids(ctx: RequestContext) -> Select[tuple[UUID]]:

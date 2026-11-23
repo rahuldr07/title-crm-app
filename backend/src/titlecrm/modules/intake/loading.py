@@ -1,5 +1,6 @@
 from collections import defaultdict
 from collections.abc import Sequence
+from dataclasses import asdict
 from uuid import UUID
 
 from sqlalchemy import ColumnElement, and_, case, or_, select, type_coerce
@@ -19,13 +20,21 @@ from titlecrm.modules.intake.models import (
 from titlecrm.modules.intake.schemas import (
     AddressOut,
     AttachmentOut,
+    ChangeOut,
     DraftDetail,
     DraftOut,
     InstructionOut,
     MessageOut,
     ReadingOut,
 )
-from titlecrm.modules.orders import OrderCreate, OrderLikeness, open_order_like, order_numbers
+from titlecrm.modules.orders import (
+    OrderCreate,
+    OrderFacts,
+    OrderLikeness,
+    open_order_like,
+    order_facts,
+    order_numbers,
+)
 from titlecrm.modules.permissions import covers
 
 OPEN = (DraftStatus.READY, DraftStatus.NEEDS_REVIEW)
@@ -55,6 +64,17 @@ def likeness(client_id: UUID, found: IntakeDraft | OrderCreate) -> OrderLikeness
         found.property_city,
         found.property_state,
     )
+
+
+def instructions_of(draft: IntakeDraft) -> str | None:
+    return rules.numbered([str(item["text"]) for item in draft.instructions])
+
+
+def revision(draft: IntakeDraft) -> dict[str, object]:
+    return {
+        **{name: getattr(draft, name) for name in rules.COMPARED if name != "instructions"},
+        "instructions": [str(item["text"]) for item in draft.instructions],
+    }
 
 
 async def recheck(ctx: RequestContext, draft: IntakeDraft) -> None:
@@ -120,6 +140,8 @@ async def present(ctx: RequestContext, drafts: Sequence[IntakeDraft]) -> list[Dr
         if found is not None
     }
     numbers = await order_numbers(ctx, orders) if orders else {}
+    duplicates = {draft.duplicate_of_order_id for draft in drafts if draft.duplicate_of_order_id}
+    facts_of = await order_facts(ctx, duplicates) if duplicates else dict[UUID, OrderFacts]()
     statuses = {
         row.id: row
         for row in await ctx.db.execute(
@@ -134,6 +156,7 @@ async def present(ctx: RequestContext, drafts: Sequence[IntakeDraft]) -> list[Dr
     for draft in drafts:
         message = messages[draft.message_id]
         live = statuses.get(draft.id)
+        like = facts_of.get(draft.duplicate_of_order_id) if draft.duplicate_of_order_id else None
         shown.append(
             DraftOut(
                 id=draft.id,
@@ -181,6 +204,16 @@ async def present(ctx: RequestContext, drafts: Sequence[IntakeDraft]) -> list[Dr
                     name: ReadingOut.model_validate(found) for name, found in draft.readings.items()
                 },
                 reading="reading" if live and live.reading else "done",
+                changes=[
+                    ChangeOut(field=name, order=theirs, draft=mine)
+                    for name, theirs, mine in rules.changes(revision(draft), asdict(like))
+                ]
+                if like
+                else [],
+                applied=draft.applied,
+                duplicate_of_order_status=like.status_code if like else None,
+                duplicate_of_order_version=like.lock_version if like else None,
+                duplicate_of_order_created_at=like.created_at if like else None,
             )
         )
     return shown

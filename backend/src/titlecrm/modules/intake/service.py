@@ -1,8 +1,9 @@
 import re
 import secrets
+from dataclasses import asdict
 from uuid import UUID
 
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 from sqlalchemy import func, select
 
 from titlecrm.core.context import RequestContext
@@ -11,12 +12,15 @@ from titlecrm.modules.clients import require_references
 from titlecrm.modules.counties import county_exists
 from titlecrm.modules.intake import rules
 from titlecrm.modules.intake.loading import (
+    OPEN,
     address_out,
     find_draft,
+    instructions_of,
     likeness,
     present_one,
     recheck,
     require_open,
+    revision,
     still_reading,
 )
 from titlecrm.modules.intake.models import (
@@ -28,16 +32,20 @@ from titlecrm.modules.intake.models import (
 )
 from titlecrm.modules.intake.schemas import (
     AddressOut,
+    DraftApply,
     DraftChange,
     DraftConfirm,
     DraftDetail,
     DraftDismiss,
 )
 from titlecrm.modules.orders import (
+    OrderChange,
     OrderCreate,
     OrderDetail,
     create_order,
     open_order_like,
+    order_facts,
+    revise_order,
 )
 from titlecrm.modules.permissions import covers
 from titlecrm.modules.tenants import current_workspace
@@ -51,6 +59,18 @@ TO_CHECK = "Some details still need checking before this becomes an order."
 CANNOT_CONFIRM = "Only a detail that was read can be confirmed; choose or type this one."
 CONFIRMABLE = frozenset({"read", "unsure", "unreadable"})
 STILL_READING = "Still reading the form\u2026"
+NOTHING_TO_APPLY = "Only an open draft that matches an order with something changed can update it."
+REVISABLE = (
+    "client_file_number",
+    "property_street",
+    "property_city",
+    "property_state",
+    "property_zip",
+    "parcel_number",
+    "instructions",
+    "buyers",
+    "sellers",
+)
 DUPLICATE = (
     "Order {number} is open for this client with the same file number or address. Confirm to"
     " create another."
@@ -184,33 +204,37 @@ def _acted(found: dict[str, object] | None, value: object) -> dict[str, object]:
     return {**held, "state": "typed", "source": None}
 
 
-def _order(draft: IntakeDraft, message: IntakeMessage) -> OrderCreate:
+def _valid[T: BaseModel](model: type[T], values: dict[str, object]) -> T:
     try:
-        return OrderCreate.model_validate(
-            {
-                "client_id": draft.client_id,
-                "product_id": draft.product_id,
-                "tier": draft.tier,
-                "county_id": draft.county_id,
-                "client_file_number": draft.client_file_number,
-                "property_street": draft.property_street,
-                "property_city": draft.property_city,
-                "property_state": draft.property_state,
-                "property_zip": draft.property_zip,
-                "received_at": message.received_at,
-                "buyers": list(draft.buyers),
-                "sellers": list(draft.sellers),
-            }
-        )
+        return model.model_validate(values)
     except ValidationError as error:
         fields = {".".join(map(str, e["loc"])): e["msg"] for e in error.errors()}
         raise Invalid("intake.draft_incomplete", INCOMPLETE, fields=fields) from None
 
 
-async def confirm_draft(ctx: RequestContext, draft_id: UUID, body: DraftConfirm) -> OrderDetail:
-    ctx.require("intake.manage")
-    draft = await find_draft(ctx, draft_id)
-    require_open(draft)
+def _order(draft: IntakeDraft, message: IntakeMessage) -> OrderCreate:
+    return _valid(
+        OrderCreate,
+        {
+            "client_id": draft.client_id,
+            "product_id": draft.product_id,
+            "tier": draft.tier,
+            "county_id": draft.county_id,
+            "client_file_number": draft.client_file_number,
+            "property_street": draft.property_street,
+            "property_city": draft.property_city,
+            "property_state": draft.property_state,
+            "property_zip": draft.property_zip,
+            "received_at": message.received_at,
+            "parcel_number": draft.parcel_number,
+            "instructions": instructions_of(draft),
+            "buyers": list(draft.buyers),
+            "sellers": list(draft.sellers),
+        },
+    )
+
+
+async def _require_settled(ctx: RequestContext, draft: IntakeDraft) -> None:
     if await ctx.db.scalar(select(still_reading()).where(IntakeDraft.id == draft.id)):
         raise Conflict("intake.still_reading", STILL_READING)
     checks = rules.to_check(draft.readings)
@@ -218,6 +242,13 @@ async def confirm_draft(ctx: RequestContext, draft_id: UUID, body: DraftConfirm)
         raise Invalid(
             "intake.to_check", TO_CHECK, fields=dict.fromkeys(checks, "Check this first.")
         )
+
+
+async def confirm_draft(ctx: RequestContext, draft_id: UUID, body: DraftConfirm) -> OrderDetail:
+    ctx.require("intake.manage")
+    draft = await find_draft(ctx, draft_id)
+    require_open(draft)
+    await _require_settled(ctx, draft)
     wanted = _order(draft, await _message(ctx, draft))
     like = await open_order_like(ctx, likeness(wanted.client_id, wanted))
     if like is not None and not body.confirm_duplicate:
@@ -233,6 +264,34 @@ async def confirm_draft(ctx: RequestContext, draft_id: UUID, body: DraftConfirm)
     held.status = DraftStatus.CREATED
     held.order_id = made.id
     held.duplicate_of_order_id = like.id if like else None
+    held.decided_by_id = ctx.user_id
+    held.decided_at = ctx.now
+    await ctx.db.flush()
+    return made
+
+
+async def apply_to_order(ctx: RequestContext, draft_id: UUID, body: DraftApply) -> OrderDetail:
+    ctx.require("intake.manage")
+    ctx.require("orders.edit")
+    draft = await find_draft(ctx, draft_id)
+    order_id = draft.duplicate_of_order_id
+    like = (await order_facts(ctx, [order_id])).get(order_id) if order_id else None
+    found = rules.changes(revision(draft), asdict(like)) if like else None
+    if draft.status not in OPEN or order_id is None or not found:
+        raise Conflict("intake.nothing_to_apply", NOTHING_TO_APPLY)
+    await _require_settled(ctx, draft)
+    changed = {name for name, _, _ in found} & set(REVISABLE)
+    values = {name: getattr(draft, name) for name in changed - {"instructions"}}
+    if "instructions" in changed:
+        values["instructions"] = instructions_of(draft)
+    wanted = _valid(OrderChange, {**values, **dict(body)})
+    made = await revise_order(ctx, order_id, wanted, {"from_intake": str(draft.id)})
+    held = await find_draft(ctx, draft_id, lock=True)
+    require_open(held)
+    await ctx.set_command("intake.apply_draft")
+    held.status = DraftStatus.CREATED
+    held.order_id = made.id
+    held.applied = True
     held.decided_by_id = ctx.user_id
     held.decided_at = ctx.now
     await ctx.db.flush()
