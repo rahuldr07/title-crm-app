@@ -299,3 +299,22 @@ required per status in Company › Workflow, clock pause in Company › SLA).
     the person rated should see it, and whether raters will ever give a 3. Settings › QC scoring
     showed this as a warning to every admin; it lives here now. Today: unanswered, and no
     screen depends on the answer. Owner: no change for now (21 Nov).
+
+## Client order forms (23 Nov 2026)
+
+Spec `docs/superpowers/specs/2026-11-23-pdf-orders-and-order-form-design.md`.
+
+98. **QC tick list: required or a helper?** On the order page QC gets a tick list of every detail
+    and client instruction against the form. Should Rate & pass be blocked until every line is
+    ticked? Today (as built): a guide only; it never blocks passing QC.
+99. **A revised order for one already in work.** When the inbox catches a revision of an open
+    order, should it update that order, or always go to a lead? Today (as built): the person taking
+    it in may apply it to the existing order; a person still confirms, and the change is recorded
+    in the order's activity. Product, speed and county changes are listed but left for a lead.
+100. **Name format for searching.** Do your counties want "LAST, FIRST"? If it varies by county, the
+    format could be stored with the county links. Today (as built): every name, the former name
+    included, is offered as `LAST, FIRST M` everywhere; no per-county format is stored.
+101. **Sending client order forms to Claude.** Scanned forms (faxes) can only be read by Claude,
+    which means sending the client's form (names, addresses) to Anthropic, processed in the US.
+    May we, and from which hosting? Today (as built): off until an API key is configured; typed
+    PDFs are still read by rules, and scanned pages are marked "could not be read" for a person.

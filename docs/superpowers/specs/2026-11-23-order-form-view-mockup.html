@@ -1,0 +1,409 @@
+<title>Order Form View</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600&family=Roboto+Mono:wght@400;500&family=Tinos:wght@400;700&family=Special+Elite&family=Caveat:wght@600&display=swap">
+<style>
+:root {
+  --bg: #f3f5f8; --card: #ffffff; --s1: #f6f8fb; --s2: #eef1f6; --ink: #1f1f1f; --ink2: #5b616b; --ink3: #80868f; --line: #dfe3e9;
+  --p: #0b57d0; --ps: #d3e3fd; --onps: #041e49; --hl: #fff2b8; --onhl: #3d2e00;
+  --good: #146c2e; --goods: #d7f0dd; --bad: #b3261e; --bads: #fbe1de; --warn: #8a5300; --warns: #fdefd1;
+  --paper: #ffffff; --paperink: #222; --paperline: #c9ccd1; --viewer: #e3e6eb;
+  --font: "Google Sans", "Inter", system-ui, sans-serif; --mono: "Roboto Mono", ui-monospace, monospace; --serif: "Tinos", "Times New Roman", serif; --type: "Special Elite", "Roboto Mono", monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #131314; --card: #1b1c1e; --s1: #202124; --s2: #28292c; --ink: #e3e3e3; --ink2: #b9bdc4; --ink3: #8e9299; --line: #3a3d42; --p: #a8c7fa; --ps: #2b4a80; --onps: #d3e3fd; --hl: #4a3d0f; --onhl: #ffe8a3; --good: #7fd6a0; --goods: #17301f; --bad: #f2b8b5; --bads: #3c1b19; --warn: #f9c97a; --warns: #3a2c12; --viewer: #0e0f10; color-scheme: dark } }
+:root[data-theme="dark"] { --bg: #131314; --card: #1b1c1e; --s1: #202124; --s2: #28292c; --ink: #e3e3e3; --ink2: #b9bdc4; --ink3: #8e9299; --line: #3a3d42; --p: #a8c7fa; --ps: #2b4a80; --onps: #d3e3fd; --hl: #4a3d0f; --onhl: #ffe8a3; --good: #7fd6a0; --goods: #17301f; --bad: #f2b8b5; --bads: #3c1b19; --warn: #f9c97a; --warns: #3a2c12; --viewer: #0e0f10; color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--ink); font: 14px/1.5 var(--font); margin: 0; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 22px 48px }
+.wrap { max-width: 1360px; margin: 0 auto; display: grid; gap: 14px }
+h1 { font: 500 26px/1.2 var(--font); margin: 0; text-wrap: balance }
+h2 { font: 500 22px/1.25 var(--font); margin: 0; overflow-wrap: anywhere }
+h3 { font: 500 19px/1.3 var(--font); margin: 2px 0; overflow-wrap: anywhere }
+h4 { font: 500 13px/1.3 var(--font); margin: 0; color: var(--ink2); letter-spacing: .02em }
+p { margin: 0 }
+.lede { color: var(--ink2); margin-top: 4px; max-width: 80ch }
+.sub { color: var(--ink2); font-size: 12.5px; font-weight: 400 }
+.grow { flex: 1 1 0; min-width: 0 }
+.row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px }
+.tabs button, .seg button { font: 500 14px var(--font); height: 40px; padding: 0 18px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer }
+.tabs button[aria-selected="true"], .seg button[aria-pressed="true"] { background: var(--ps); color: var(--onps); border-color: transparent }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 4px }
+.seg button { height: 32px; padding: 0 14px; font-size: 13px }
+:focus-visible { outline: 2px solid var(--p); outline-offset: 2px }
+.shot { display: grid; gap: 12px; min-width: 0 }
+.say { border-left: 4px solid var(--p); background: var(--card); border-radius: 4px 14px 14px 4px; padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center }
+.say p { flex: 1 1 300px; max-width: 95ch }
+.screen { container-type: inline-size; background: var(--card); border: 1px solid var(--line); border-radius: 18px; overflow: clip; min-width: 0 }
+.lay { display: flex; height: min(780px, calc(100vh - 24px)); min-height: 540px }
+.app { display: flex; position: relative; flex: 1 1 0; min-width: 0; --fw: 45% }
+.sc { flex: 1 1 0; min-width: 0 }
+.lay .sc { overflow: auto; display: flex; flex-direction: column }
+.pad, .om { padding: 16px 18px; display: grid; gap: 14px; align-content: start }
+.q { flex: 0 0 248px; border-right: 1px solid var(--line); overflow: auto; display: flex; flex-direction: column; background: var(--s1) }
+.qh { padding: 12px 14px 8px; font-weight: 500 }
+.qh .sub { display: block }
+.qi { text-align: left; background: none; border: 0; border-top: 1px solid var(--line); padding: 10px 14px; display: grid; gap: 4px; font: inherit; color: inherit; cursor: pointer }
+.qi b { font-weight: 500; overflow-wrap: anywhere }
+.qi[aria-current="true"] { background: var(--card); box-shadow: inset 4px 0 0 var(--p) }
+.qm { padding: 12px 14px; color: var(--ink3); font-size: 12.5px; border-top: 1px solid var(--line) }
+.pill { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 99px; white-space: nowrap; display: inline-block }
+.pill.ok { background: var(--goods); color: var(--good) } .pill.wa { background: var(--warns); color: var(--warn) } .pill.bd { background: var(--bads); color: var(--bad) }
+.st { font-weight: 500 } .st.ok { color: var(--good) } .st.wa { color: var(--warn) }
+.ban { background: var(--warns); color: var(--warn); border-radius: 14px; padding: 12px 14px }
+.ban b { font-weight: 600 }
+.grp { border: 1px solid var(--line); border-radius: 14px; overflow: hidden }
+.grp h4 { padding: 8px 14px; background: var(--s1) }
+.grp.ins { border-color: var(--warn) } .grp.ins h4 { background: var(--warns); color: var(--warn) }
+.f { display: grid; grid-template-columns: 124px minmax(0, 1fr) auto; gap: 4px 10px; align-items: baseline; padding: 8px 14px; border-top: 1px solid var(--line) }
+.ins .f { grid-template-columns: minmax(0, 1fr) auto }
+.k { color: var(--ink2); font-size: 13px }
+.v { font-weight: 500; font-size: 15.5px; overflow-wrap: anywhere }
+.v.nil { color: var(--ink3); font-weight: 400; font-size: 14px }
+.tl { display: inline-flex; gap: 6px; align-items: center; justify-content: flex-end; flex-wrap: wrap }
+.src { font: 500 11.5px var(--font); color: var(--ink2); background: var(--s2); border: 0; border-radius: 6px; padding: 3px 7px; cursor: pointer; white-space: nowrap }
+.src:hover { background: var(--ps); color: var(--onps) }
+.sc :is(.f, .br, .bi).on { background: var(--s2); box-shadow: inset 4px 0 0 var(--p) }
+.f.att { background: var(--warns) } .f.att.miss { background: var(--bads) }
+.fx { grid-column: 1 / -1; display: grid; gap: 8px; padding: 4px 0 6px }
+.fx p { font-size: 13px }
+.opts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.opt { text-align: left; font: 500 15px var(--font); color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 7px 14px; cursor: pointer; display: grid; overflow-wrap: anywhere }
+.opt small { font-weight: 400; font-size: 12px; color: var(--ink2) }
+.opt:hover, .opt:focus-visible { border-color: var(--p); box-shadow: 0 0 0 1px var(--p) }
+.fx input { flex: 1 1 150px; min-width: 0; height: 36px; border: 1px solid var(--ink3); border-radius: 10px; padding: 0 10px; font: 500 15px var(--font); background: var(--card); color: var(--ink) }
+.acts { position: sticky; bottom: 0; margin-top: auto; background: var(--card); border-top: 1px solid var(--line); padding: 10px 18px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; z-index: 2 }
+.btn { height: 36px; padding: 0 16px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); color: var(--ink); display: inline-flex; align-items: center; gap: 6px; font: 500 13.5px var(--font); cursor: pointer; white-space: nowrap }
+.btn.pr { background: var(--p); color: var(--card); border-color: transparent }
+.btn.sm { height: 30px; padding: 0 12px; font-size: 12.5px }
+.btn:disabled { background: var(--s2); color: var(--ink3); cursor: default }
+.btn[aria-pressed="true"] { background: var(--ps); color: var(--onps); border-color: transparent }
+kbd { font: 500 11px var(--mono); border: 1px solid currentColor; border-radius: 5px; padding: 0 5px; opacity: .75 }
+.keys { padding: 8px 18px; border-top: 1px solid var(--line); color: var(--ink2); font-size: 12.5px; display: flex; flex-wrap: wrap; gap: 6px 16px; background: var(--s1) }
+.hd { flex: 0 0 10px; cursor: col-resize; touch-action: none; background: var(--line); display: grid; place-items: center }
+.hd::after { content: ""; width: 4px; height: 44px; border-radius: 4px; background: var(--ink3) }
+.vw { flex: 0 0 var(--fw); min-width: 0; background: var(--viewer) }
+.vin { position: sticky; top: 0; height: 100%; max-height: 100dvh; display: flex; flex-direction: column }
+.vt { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 10px; background: var(--card); border-bottom: 1px solid var(--line) }
+.vdocs { display: flex; flex-wrap: wrap; gap: 4px }
+.tab { font: 500 12.5px var(--font); height: 30px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer }
+.tab[aria-pressed="true"] { background: var(--ps); color: var(--onps); border-color: transparent }
+.ib { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: 500 16px var(--font); cursor: pointer; display: inline-grid; place-items: center }
+.cls { display: none }
+.vsrc { padding: 6px 12px; font-size: 12.5px; background: var(--hl); color: var(--onhl) }
+.vb { flex: 1; min-height: 0; display: flex }
+.th { flex: 0 0 50px; overflow: auto; padding: 12px 0 12px 10px; display: grid; gap: 8px; align-content: start }
+.tn { width: 34px; height: 44px; background: var(--paper); color: #555; border: 1px solid var(--paperline); border-radius: 3px; font: 500 12px var(--font); cursor: pointer }
+.tn.cur { box-shadow: 0 0 0 2px var(--p); background: #fff2b8 }
+.pgs { flex: 1; min-width: 0; overflow: auto; padding: 12px; --z: 1 }
+.paper { background: var(--paper); color: var(--paperink); font: calc(12.5px * var(--z, 1))/1.45 var(--serif); width: calc(100% * var(--z, 1)); padding: 2em 2.1em; border-radius: 3px; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); margin-bottom: 12px }
+.ph { display: flex; justify-content: space-between; gap: 1em; flex-wrap: wrap; border-bottom: 2px solid #222; padding-bottom: .6em; margin-bottom: .8em }
+.ph b { font-size: 1.3em } .ph small { font-size: .85em; color: #555 }
+.sec { font-weight: 700; font-size: .88em; letter-spacing: .06em; text-transform: uppercase; margin: 1em 0 .3em; color: #333 }
+.r { display: grid; grid-template-columns: min(9.5em, 36%) minmax(0, 1fr); gap: .6em; padding: .25em .4em; border-bottom: 1px dotted var(--paperline) }
+.r > span:first-child { color: #555 } .r > span:last-child { overflow-wrap: anywhere }
+.paper [data-f] { cursor: pointer; border-radius: 3px; transition: background .15s, box-shadow .15s }
+.paper [data-f].on { background: #fff2b8; box-shadow: 0 0 0 2px #0b57d0 }
+.pn { margin-top: 1.4em; font-size: .85em; color: #777; text-align: right }
+.paper.mail { font-family: var(--font) } .mail p { margin: .7em .4em 0; padding: .1em .2em }
+.fax { font-size: .8em; color: #444; margin-bottom: 1em; letter-spacing: .05em }
+.paper.scan { font-family: var(--type); background: #efece4 repeating-linear-gradient(0deg, transparent 0 5px, rgba(0, 0, 0, .04) 5px 6px); color: #2b2b2b; transform: rotate(-.8deg); transform-origin: 50% 0 }
+.scan .r > span, .scan .ph, .scan .fax { filter: blur(.5px) }
+.scan .sm > span:last-child { filter: blur(1.1px) } .scan .sm2 > span:last-child { filter: blur(1.5px) }
+.scan .hand > span:last-child { font: 600 1.6em/1 Caveat, cursive; filter: none; transform: rotate(-2deg) }
+.enh .paper.scan { background: #fff; transform: none }
+.enh .scan .r > span, .enh .scan .ph { filter: none }
+.enh .scan :is(.sm, .sm2) > span:last-child, .snip :is(.sm, .sm2) > span:last-child { filter: blur(.45px) }
+.snip.paper { transform: none; width: auto; margin: 0; padding: 8px 10px; font-size: 17px; background: #fff }
+.snip .r { border: 0; grid-template-columns: auto minmax(0, 1fr); gap: 1.2em }
+.oh > .grow { flex-basis: 300px }
+.oh { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; padding: 16px 18px; border-bottom: 1px solid var(--line) }
+.due { background: var(--bads); color: var(--bad); border-radius: 10px; padding: 6px 12px; font-weight: 600; font-size: 13px }
+.steps { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; font-size: 12.5px }
+.steps span { padding: 3px 10px; border-radius: 99px; background: var(--s2); color: var(--ink2) }
+.steps .done { background: var(--goods); color: var(--good) } .steps .now { background: var(--ps); color: var(--onps); font-weight: 600 }
+.brief { border: 1.5px solid var(--warn); border-radius: 14px; overflow: hidden }
+.brief h4 { padding: 9px 14px; background: var(--warns); color: var(--warn); font-size: 14px }
+.brief h4 .sub { color: inherit }
+.bi { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 9px 14px; border-top: 1px solid var(--line); font-size: 15.5px; font-weight: 500 }
+.brief details, .brief > p { padding: 8px 14px; border-top: 1px solid var(--line) }
+.brief details .bi { padding-inline: 0; font-weight: 400; font-size: 14px; color: var(--ink2) }
+summary { cursor: pointer; color: var(--ink2); font-size: 13px }
+.board { border: 1px solid var(--line); border-radius: 14px; overflow: hidden }
+.bh { padding: 10px 14px; background: var(--s1); display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline }
+.bh b { font-weight: 500; font-size: 15px }
+.br { display: grid; grid-template-columns: 104px minmax(0, 1fr) auto; gap: 6px 10px; align-items: center; padding: 9px 14px; border-top: 1px solid var(--line) }
+.br.ck { grid-template-columns: auto minmax(0, 1fr) auto; cursor: pointer }
+.kv { display: grid } .kv b, .bv b { font-weight: 500; font-size: 15px; overflow-wrap: anywhere }
+input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--p); margin: 0 }
+.bv { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0 }
+.cp { font: 500 14.5px var(--mono); color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; cursor: pointer; display: inline-flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; max-width: 100%; text-align: left; overflow-wrap: anywhere }
+.cp span { min-width: 0 } .cp small { font: 400 11.5px var(--font); color: var(--ink2) }
+.cp::after { content: "Copy"; font: 500 11.5px var(--font); color: var(--p) }
+.cp.used { background: var(--goods); border-color: transparent } .cp.used::after { content: "✓ Used"; color: var(--good) }
+.cp:hover { border-color: var(--p) } .cp.on { box-shadow: 0 0 0 2px var(--p) }
+.lk { font: 500 13px var(--font); color: var(--p); background: none; border: 1px solid var(--line); border-radius: 99px; padding: 4px 12px; cursor: pointer }
+.ghost { border: 1px dashed var(--line); border-radius: 14px; padding: 12px 14px; color: var(--ink2); font-size: 13px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.all > summary { padding: 4px 0 10px; font-size: 14px; font-weight: 500 }
+.all .grp + .grp { margin-top: 10px }
+.fab { display: none; position: sticky; bottom: 0; padding: 10px 16px; background: var(--card); border-top: 1px solid var(--line); justify-content: center; z-index: 2 }
+.phone { width: min(375px, 100%); height: 720px; margin: 0 auto; border: 8px solid var(--ink2); border-radius: 36px; overflow: hidden }
+.phone .screen { height: 100%; border: 0; border-radius: 0 }
+.phone .app { height: 100%; overflow: hidden }
+.phone .sc { height: 100%; overflow: auto }
+#toast { position: fixed; left: 50%; bottom: 20px; translate: -50% 0; background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: 13.5px; opacity: 0; pointer-events: none; transition: opacity .2s; width: max-content; max-width: calc(100vw - 32px); z-index: 50 }
+#toast.show { opacity: 1 }
+[hidden] { display: none !important }
+@container (min-width: 761px) { .noform .vw, .noform .hd { display: none } }
+@container (max-width: 1040px) {
+  .lay { flex-direction: column; height: auto }
+  .lay .app { flex: none; height: min(760px, calc(100vh - 24px)) }
+  .q { flex: none; flex-direction: row; border-right: 0; border-bottom: 1px solid var(--line) }
+  .qh, .qm { display: none }
+  .qi { flex: 0 0 216px; border-top: 0; border-right: 1px solid var(--line); align-content: start }
+  .qi[aria-current="true"] { box-shadow: inset 0 -4px 0 var(--p) }
+}
+@container (max-width: 760px) {
+  .lay .app { height: auto } .lay .sc { overflow: visible }
+  .hd, .pop, kbd, .keys { display: none }
+  .vw { position: absolute; inset: 0; z-index: 5; display: none }
+  .showform .vw { display: block }
+  .cls { display: inline-grid; margin-left: auto } .fab { display: flex }
+  .pad, .om, .oh { padding-inline: 14px }
+  h2 { font-size: 19px } .paper { padding: 1.4em 1.1em }
+  .f, .br { grid-template-columns: minmax(0, 1fr) auto } .f .k, .br > .k { grid-column: 1 / -1 }
+  .br.ck { grid-template-columns: auto minmax(0, 1fr) auto }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Seeing the order clearly, with the client's form beside it</h1>
+    <p class="lede">A second, rethought version. Everything is sample data and nothing is saved. Click through the three screens; each one has a short note saying what to try.</p>
+  </header>
+  <div class="tabs" role="tablist" aria-label="Screen">
+    <button role="tab" aria-selected="true" data-tab="inbox">1 · Order inbox</button>
+    <button role="tab" aria-selected="false" data-tab="order">2 · Order page</button>
+    <button role="tab" aria-selected="false" data-tab="phone">3 · On a phone</button>
+  </div>
+
+  <section class="shot" id="inbox">
+    <div class="say"><p><b>Taking in new orders.</b> Emails wait on the left, rush first. The middle shows what the system read, always in the same order. The client's own form is on the right. Point at any detail and the form lights up where it was read. Try all four: a clean one, one where the form and email disagree, a blurry fax, and a repeat of an old order.</p></div>
+    <div class="screen"><div class="lay"><nav class="q" aria-label="Waiting emails"></nav><div class="app"><div class="sc"><div class="pad"></div><div class="acts"></div></div></div></div>
+      <div class="keys"><span><kbd>↑</kbd> <kbd>↓</kbd> previous / next email</span><span><kbd>Tab</kbd> jump to the next thing to check</span><span><kbd>Enter</kbd> create the order and move on</span><span><kbd>F</kbd> show or hide the form</span><span>Drag the grey bar to make the form wider</span></div></div>
+  </section>
+
+  <section class="shot" id="order" hidden>
+    <div class="say"><p><b>The order page, with the form kept on it.</b> At the top: what is different about this order, so a client instruction is never missed. Under it: the values this person needs for their stage, one click to copy. The form stays on the right for the whole life of the order.</p>
+      <div class="seg" aria-label="See the page as"><button aria-pressed="true" data-role="s">Searcher</button><button aria-pressed="false" data-role="t">Typist</button><button aria-pressed="false" data-role="q">QC checker</button></div></div>
+    <div class="screen"><div class="app"></div></div>
+  </section>
+
+  <section class="shot" id="phone" hidden>
+    <div class="say"><p><b>The same order page on a phone.</b> There is no room for side by side, so the form opens over the page from the button at the bottom. Tapping a small grey tag such as “Form p.1” opens the form at exactly that spot.</p></div>
+    <div class="phone"><div class="screen"><div class="app"></div></div></div>
+  </section>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)]
+const esc = s => String(s).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';')
+const F = [['client', 'Client', 'Order'], ['file', 'Client file no.'], ['product', 'Product'], ['due', 'Speed and due'], ['addr', 'Address', 'Property'], ['county', 'County'], ['parcel', 'Parcel no.'], ['sellers', 'Sellers / owners', 'People'], ['buyers', 'Buyers / borrowers'], ['lender', 'Lender']]
+const NAME = Object.fromEntries(F.map(f => [f[0], f[1]]))
+NAME.legal = 'Legal description'
+const LEGAL = 'Lot 14, Block C, Oakmont Section 2, Plat Book 7, Page 112'
+let D = [
+  { rush: 1, time: '6:12 am', from: 'orders@halewhitlock.example',
+    f: { client: 'Hale & Whitlock LLP', file: 'HW-26-0981', product: 'Full Search · 60 years', due: 'Rush · due today, 6:30 pm IST', addr: '1204 Oak Lane, Wilmington, DE 19803', county: 'New Castle, DE', parcel: '07-032.20-118', sellers: 'Robert T. Hale; Linda M. Hale', buyers: 'Anita Desai', lender: 'First Sample Bank' },
+    ins: [['i1', 'Include judgments and liens against both sellers.'], ['i2', 'Linda M. Hale was formerly Linda M. Brennan. Search both names.'], ['i3', 'Send the report to closing@halewhitlock.example as well.', 'Only in the email']],
+    docs: [{ t: 'Order form', s: 'Form', n: 'Order_HW-26-0981.pdf', h: ['TITLE SEARCH ORDER', 'Hale & Whitlock LLP (sample) · Wilmington, DE'], pages: [
+      ['#Order', ['Our file no.', 'HW-26-0981', 'file'], ['Date ordered', '11/22/2026'], ['Search type', '☒ Full Search (60 yr) &nbsp; ☐ Two Owner &nbsp; ☐ Current Owner', 'product'], ['Turnaround', '☒ RUSH 24 hrs &nbsp; ☐ Standard', 'due'], '#Property', ['Address', '1204 Oak Lane, Wilmington, DE 19803', 'addr'], ['County', 'New Castle', 'county'], ['Parcel / Tax ID', '07-032.20-118', 'parcel'], '#Parties', ['Owner / Seller', 'Robert T. Hale and Linda M. Hale', 'sellers'], ['Buyer / Borrower', 'Anita Desai', 'buyers'], ['Lender', 'First Sample Bank', 'lender'], ['Loan amount', '(left blank)']],
+      ['#Legal description', ['', LEGAL, 'legal'], '#Special instructions', ['1.', 'Include judgments and liens against both sellers.', 'i1'], ['2.', 'Linda M. Hale formerly known as Linda M. Brennan. Search both names.', 'i2'], '#Signature', ['Ordered by', 'J. Sample, Paralegal']]] },
+    { t: 'Email', s: 'Email', mail: ['orders@halewhitlock.example', 'New title order HW-26-0981 (RUSH)', ['Good morning,', 'Please find our order attached. This one is a rush.', ['Kindly copy closing@halewhitlock.example when you send the report.', 'i3'], 'Thank you,', 'J. Sample']] }] },
+  { time: '6:40 am', from: 'desk@bluewatertitle.example',
+    f: { client: 'Bluewater Title Agency', file: 'BW-11852', product: '', due: 'Standard · due Wed 25 Nov', addr: '88 Marsh Creek Road, Dover, DE 19901', county: 'Kent, DE', parcel: '', sellers: 'Estate of Walter P. Nunn', buyers: 'Priya Malhotra; Dev Malhotra', lender: '' },
+    x: { product: { t: 'clash', o: [['The form', 'Current Owner', 0], ['The email', 'Two Owner', 1]] }, parcel: { t: 'miss', sug: ['ED-05-077.00-01-12.00', 2] } },
+    ins: [['i1', 'The owner died in March. Check for an estate or probate filing.', 'Only in the email']],
+    docs: [{ t: 'Order form', s: 'Form', n: 'BW-11852_order.pdf', h: ['ORDER FOR TITLE WORK', 'Bluewater Title Agency (sample) · Dover, DE'], pages: [['#Order', ['File #', 'BW-11852', 'file'], ['Product', '☐ Full Search &nbsp; ☐ Two Owner &nbsp; ☒ Current Owner', 'product'], ['Needed by', 'Wed 11/25/2026', 'due'], '#Property', ['Street', '88 Marsh Creek Road, Dover, DE 19901', 'addr'], ['County', 'Kent', 'county'], ['Tax parcel', '(left blank)'], '#Parties', ['Seller', 'Estate of Walter P. Nunn', 'sellers'], ['Buyer', 'Priya Malhotra and Dev Malhotra', 'buyers'], ['Lender', '(left blank)'], '#Notes', ['', 'See email.']]] },
+    { t: 'Email', s: 'Email', mail: ['desk@bluewatertitle.example', 'Order BW-11852, Marsh Creek Rd', ['Hi team,', ['Please run a Two Owner search on the attached.', 'product'], ['Mr. Nunn passed away in March, so please check for an estate or probate filing.', 'i1'], 'Prior deed attached in case it helps.', 'Thanks,', 'R. Sample']] },
+    { t: 'Prior deed', s: 'Deed', n: 'Prior_deed_1998.pdf', h: ['DEED', 'Recorded 06/04/1998 · Kent County, DE'], pages: [[['', 'THIS DEED, made the 4th day of June 1998, between Harold Finch, party of the first part, and Walter P. Nunn, party of the second part.'], ['Tax Parcel No.', 'ED-05-077.00-01-12.00', 'parcel'], ['Book / Page', 'D-58 / 214']]] }] },
+  { scan: 1, time: '7:05 am', from: 'fax@kesslerabstract.example',
+    f: { client: 'Kessler Abstract Co.', file: 'KS-7714', product: 'Two Owner', due: 'Standard · due Thu 26 Nov', addr: '415 Quarry St, Easton, PA 18042', county: 'Northampton, PA', parcel: '', sellers: "Margaret O'Donnel", buyers: '', lender: '' },
+    x: { file: { t: 'low' }, parcel: { t: 'miss' }, sellers: { t: 'low' } },
+    ins: [['i1', 'Please call if taxes are delinquent.', 'Handwritten on the form']],
+    docs: [{ t: 'Order form', s: 'Form', scan: 1, n: 'fax_0548.pdf', h: ['KESSLER ABSTRACT CO. (SAMPLE)', 'SEARCH REQUEST'], pages: [[['Ref no.', 'KS-7741', 'file', 'sm'], ['Type', 'Two Owner [X] &nbsp; Full [ ]', 'product'], ['Need by', '11/26', 'due'], ['Premises', '415 Quarry St, Easton, PA 18042', 'addr'], ['County', 'Northampton', 'county'], ['Parcel ID', 'L9SE2A-14-07', 'parcel', 'sm2'], ['Owner', "Margaret O'Donnell", 'sellers', 'sm'], ['Buyer', ''], ['', 'Pls call if taxes are delinquent. K.', 'i1', 'hand']]] },
+    { t: 'Email', s: 'Email', mail: ['fax@kesslerabstract.example', 'Fax: search request (1 page)', ['Sent from our fax line. No message.']] }] },
+  { time: '7:31 am', from: 'orders@halewhitlock.example', dup: { no: 'TS-4398', d: '21 Nov', diff: 'One thing changed: the buyer is now “Anita R. Desai-Kapoor”. Order TS-4398 says “Anita Desai”.' },
+    f: { client: 'Hale & Whitlock LLP', file: 'HW-26-0977', product: 'Two Owner', due: 'Standard · due Fri 27 Nov', addr: '27 Birch Court, Newark, DE 19711', county: 'New Castle, DE', parcel: '09-021.10-044', sellers: 'Thomas J. Okafor', buyers: 'Anita R. Desai-Kapoor', lender: 'First Sample Bank' },
+    ins: [],
+    docs: [{ t: 'Order form', s: 'Form', n: 'Order_HW-26-0977_rev.pdf', h: ['TITLE SEARCH ORDER (REVISED)', 'Hale & Whitlock LLP (sample) · Wilmington, DE'], pages: [['#Order', ['Our file no.', 'HW-26-0977', 'file'], ['Search type', '☐ Full Search &nbsp; ☒ Two Owner &nbsp; ☐ Current Owner', 'product'], ['Turnaround', '☐ RUSH &nbsp; ☒ Standard', 'due'], '#Property', ['Address', '27 Birch Court, Newark, DE 19711', 'addr'], ['County', 'New Castle', 'county'], ['Parcel / Tax ID', '09-021.10-044', 'parcel'], '#Parties', ['Owner / Seller', 'Thomas J. Okafor', 'sellers'], ['Buyer / Borrower', 'Anita R. Desai-Kapoor', 'buyers'], ['Lender', 'First Sample Bank', 'lender']]] },
+    { t: 'Email', s: 'Email', mail: ['orders@halewhitlock.example', 'REVISED order HW-26-0977', ['Revised form attached.', "The buyer's name has changed, please update.", 'Thank you,', 'J. Sample']] }] }
+]
+const D0 = JSON.stringify(D)
+const VW = '<div class="hd" title="Drag to resize"></div><aside class="vw" aria-label="Client documents"><div class="vin"><div class="vt"><div class="vdocs"></div><span class="grow"></span><button class="ib" data-z="-1" aria-label="Zoom out">−</button><button class="ib" data-z="1" aria-label="Zoom in">+</button><button class="btn sm enh" data-enh aria-pressed="false">Sharpen</button><button class="btn sm pop" data-t="This opens the form in its own window, for people with a second monitor.">Pop out</button><button class="ib cls" data-x aria-label="Close the form">✕</button></div><div class="vsrc"></div><div class="vb"><div class="th"></div><div class="pgs"></div></div></div></aside>'
+
+function loc(d, k, di) {
+  for (let i = 0; i < d.docs.length; i++) {
+    if (di != null && di != i) continue
+    const x = d.docs[i]
+    if (x.mail) { if (k == 'client' || x.mail[2].some(l => l[1] == k)) return [i, 0, 'the email', 'Email'] }
+    else for (let p = 0; p < x.pages.length; p++) if (x.pages[p].some(r => r[2] == k)) { const m = x.pages.length > 1; return [i, p, 'the ' + x.t.toLowerCase() + (m ? ', page ' + (p + 1) : ''), x.s + (m ? ' p.' + (p + 1) : '')] }
+  }
+}
+const prow = (d, k) => d.docs.flatMap(x => x.pages || []).flat().find(r => r[2] == k)
+const tag = (d, k) => { const l = loc(d, k); return l ? `<button class="src" data-go="${k}" title="Show where this was read">${l[3]}</button>` : '' }
+const row = r => typeof r == 'string' ? `<div class="sec">${r.slice(1)}</div>` : `<div class="r ${r[3] || ''}"${r[2] ? ` data-f="${r[2]}"` : ''}><span>${r[0]}</span><span>${r[1]}</span></div>`
+
+function view(R, d, di) {
+  R._d = d; R._di = di = +di
+  const x = d.docs[di], n = x.pages ? x.pages.length : 1
+  $('.vdocs', R).innerHTML = d.docs.map((o, i) => `<button class="tab" aria-pressed="${i == di}" data-doc="${i}">${o.t}${o.pages && o.pages.length > 1 ? ' · ' + o.pages.length + ' pages' : ''}</button>`).join('')
+  $('.enh', R).hidden = !x.scan
+  $('.th', R).hidden = n < 2
+  $('.th', R).innerHTML = n > 1 ? x.pages.map((p, i) => `<button class="tn" data-pg="${i}" aria-label="Go to page ${i + 1}">${i + 1}</button>`).join('') : ''
+  $('.pgs', R).innerHTML = x.mail
+    ? `<div class="paper mail"><div class="r" data-f="client"><span>From</span><span>${x.mail[0]}</span></div><div class="r"><span>Subject</span><span>${x.mail[1]}</span></div>${x.mail[2].map(l => typeof l == 'string' ? `<p>${l}</p>` : `<p data-f="${l[1]}">${l[0]}</p>`).join('')}</div>`
+    : x.pages.map((p, i) => `<div class="paper${x.scan ? ' scan' : ''}" data-p="${i}">${x.scan ? '<div class="fax">11/23/2026 05:48 &nbsp; FAX 610 555 0117 &nbsp; P.01/01</div>' : ''}${i ? '' : `<div class="ph"><b>${x.h[0]}</b><small>${x.h[1]}</small></div>`}${p.map(row).join('')}<div class="pn">${x.n} · page ${i + 1} of ${n}</div></div>`).join('')
+  $('.vsrc', R).textContent = x.scan ? 'A faxed page. Press “Sharpen” to make it easier to read.' : 'Point at any detail to see where it was read.'
+}
+function reveal(R, el) { const b = $('.pgs', R); b.scrollTo({ top: el.getBoundingClientRect().top - b.getBoundingClientRect().top + b.scrollTop - b.clientHeight / 3, behavior: 'smooth' }) }
+function mark(R, k, di, inPaper) {
+  const d = R._d, l = loc(d, k, di), nm = NAME[k] || 'This instruction'
+  if (l && l[0] != R._di) view(R, d, l[0])
+  $$('.on', R).forEach(e => e.classList.remove('on'))
+  $$(`[data-f="${k}"]`, R).forEach(e => e.classList.add('on'))
+  $('.vsrc', R).innerHTML = l ? `<b>${nm}</b> was read from ${l[2]}.` : `<b>${nm}</b> is not on the form or in the email.`
+  $$('.tn', R).forEach((t, i) => t.classList.toggle('cur', !!l && i == l[1]))
+  const hit = $(`.pgs [data-f="${k}"]`, R)
+  if (hit && !inPaper) reveal(R, hit)
+}
+function toggleForm(R, show) {
+  const narrow = getComputedStyle($('.vw', R)).position == 'absolute'
+  if (narrow) R.classList.toggle('showform', show); else R.classList.toggle('noform', show == null ? undefined : !show)
+}
+let tt
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2600) }
+
+function fix(d, k, x) {
+  const r = prow(d, k), sn = d.scan && r ? `<div class="snip paper scan"><div class="r ${r[3] || ''}"><span>${r[0]}</span><span>${r[1]}</span></div></div>` : ''
+  if (x.t == 'clash') return `<div class="fx"><p>The form and the email say different things. Pick the right one.</p><div class="opts">${x.o.map((o, i) => `<button class="opt" data-pick="${i}" data-f="${k}" data-doc="${o[2]}"><small>${o[0]} says</small>${o[1]}</button>`).join('')}</div></div>`
+  return `<div class="fx"><p>${x.t == 'low' ? 'Hard to read. Compare with this piece of the form, enlarged:' : sn ? 'Could not be read. Type what you see in this piece of the form:' : 'Left blank on the order form.'}</p>${sn}${x.sug ? `<div class="opts"><button class="opt" data-use="${x.sug[0]}" data-f="${k}" data-doc="${x.sug[1]}"><small>Found in the prior deed. Use this?</small>${x.sug[0]}</button></div>` : ''}<div class="opts"><input value="${x.t == 'low' ? esc(d.f[k]) : ''}" placeholder="Type the ${NAME[k].toLowerCase()}" aria-label="${NAME[k]}"><button class="btn pr sm" data-ok>${x.t == 'low' ? 'Confirm' : 'Save'}</button>${x.t == 'miss' ? '<button class="btn sm" data-blank>Leave for the searcher</button>' : ''}</div></div>`
+}
+function sheet(d, ro) {
+  let h = ''
+  F.forEach(([k, lab, g]) => {
+    if (g) h += (h ? '</div>' : '') + `<div class="grp"><h4>${g}</h4>`
+    const x = !ro && d.x && d.x[k], open = x && !x.ok, v = open && x.t == 'low' ? '' : d.f[k]
+    h += `<div class="f${open ? ' att ' + x.t : ''}" data-f="${k}"><span class="k">${lab}</span><span class="v${v ? '' : ' nil'}">${v ? esc(v) : open ? (x.t == 'clash' ? 'Two different answers' : x.t == 'miss' ? 'Missing' : '') : x && x.blank ? 'Left for the searcher to find' : 'Not given'}</span><span class="tl">${x ? `<span class="pill ${open ? (x.t == 'miss' ? 'bd' : 'wa') : 'ok'}">${open ? 'Check' : '✓ Checked'}</span>` : ''}${ro && v ? `<button class="src" data-cp="${esc(v)}">Copy</button>` : ''}${tag(d, k)}</span>${open ? fix(d, k, x) : ''}</div>`
+  })
+  h += '</div>'
+  if (!ro) h += d.ins.length ? `<div class="grp ins"><h4>Client instructions · these stay at the top of the order page</h4>${d.ins.map(i => `<div class="f" data-f="${i[0]}"><span class="v">${i[1]}${i[2] ? ` <span class="pill wa">${i[2]}</span>` : ''}</span><span class="tl">${tag(d, i[0])}</span></div>`).join('')}</div>` : '<div class="grp"><h4>Client instructions</h4><div class="f"><span class="v nil">None on the form or in the email</span></div></div>'
+  return h
+}
+
+let cur = 0
+const IN = $('#inbox .app')
+const left = d => d.x ? Object.values(d.x).filter(x => !x.ok).length : 0
+const chip = d => d.done ? `<span class="pill ok">Done · ${d.done}</span>` : d.dup ? `<span class="pill wa">Looks like ${d.dup.no}</span>` : left(d) ? `<span class="pill wa">${d.scan ? 'Hard to read · ' : ''}${left(d)} to check</span>` : '<span class="pill ok">Ready</span>'
+function draw() {
+  const d = D[cur], n = left(d)
+  $('#inbox .q').innerHTML = '<div class="qh">41 waiting<span class="sub">Rush first, then oldest</span></div>' + D.map((o, i) => `<button class="qi" aria-current="${i == cur}" data-q="${i}"><b>${o.f.addr}</b><span class="sub">${o.f.client} · ${o.time}</span><span class="row">${o.rush ? '<span class="pill bd">Rush</span>' : ''}${chip(o)}</span></button>`).join('') + '<div class="qm">37 more below (not in this sample)</div>'
+  $('.pad', IN).innerHTML = d.done
+    ? `<div><h3>Done · order ${d.done}</h3><p class="sub">The form and the email are now saved on the order, for the searcher, typist and QC.</p></div><div class="row"><button class="btn pr" data-open>Open the order page</button>${D.every(o => o.done) ? '<button class="btn" data-reset>Start the four samples again</button>' : ''}</div>`
+    : `<div><div class="sub">${cur + 1} of 41 · from ${d.from} · ${d.time} · ${d.docs.length - 1} attached</div><h3>${d.f.addr}</h3><p class="st ${n || d.dup ? 'wa' : 'ok'}">${d.dup ? 'This looks like an order you already have.' : n ? (d.scan ? 'A faxed page that is hard to read. ' : '') + n + (n > 1 ? ' things' : ' thing') + ' to check before this becomes an order.' : 'Everything was read clearly. Glance at the form, then press Enter.'}</p></div>${d.dup ? `<div class="ban"><b>Looks like order ${d.dup.no}, created ${d.dup.d}.</b> Same client file no. and same address. ${d.dup.diff}</div>` : ''}${sheet(d)}`
+  $('.acts', IN).innerHTML = d.done ? '' : (d.dup ? `<button class="btn pr" id="create" data-mk="add">Update order ${d.dup.no} <kbd>Enter</kbd></button><button class="btn" data-mk="new">Create as a new order</button>` : `<button class="btn pr" id="create" data-mk="new"${n ? ' disabled' : ''}>${n ? n + ' to check first' : 'Create order'} <kbd>Enter</kbd></button>`) + '<button class="btn" data-skip>Skip <kbd>↓</kbd></button><button class="btn" data-t="Asks for a reason, then moves the email to Dismissed, as today.">Not an order</button><span class="grow"></span><button class="btn" data-form>Order form <kbd>F</kbd></button>'
+}
+function go(i) { cur = (i + D.length) % D.length; draw(); view(IN, D[cur], 0); $('.sc', IN).scrollTop = 0 }
+const nextFix = () => { const n = $('.att input, .att .opt', IN) || $('#create'); n && n.focus() }
+function settle(k, v, blank) { const d = D[cur]; d.f[k] = v; d.x[k].ok = 1; d.x[k].blank = blank; draw(); nextFix() }
+function make(kind) {
+  const d = D[cur]
+  if (d.done) return
+  if (left(d)) return nextFix()
+  d.done = kind == 'add' ? d.dup.no : 'TS-' + (4431 + cur)
+  toast(kind == 'add' ? `Order ${d.done} updated. The revised form is saved on it.` : `Order ${d.done} created. The form and email are saved on it.`)
+  const nx = D.findIndex(o => !o.done)
+  nx < 0 ? draw() : go(nx)
+}
+$('#inbox').addEventListener('click', e => {
+  const t = e.target.closest('button')
+  if (!t) return
+  const s = t.dataset, f = t.closest('.f'), k = f && f.dataset.f
+  if (s.q) go(+s.q)
+  else if (s.pick) settle(k, D[cur].x[k].o[s.pick][1])
+  else if (s.use) settle(k, s.use)
+  else if ('ok' in s) { const i = $('input', f); i.value.trim() ? settle(k, i.value.trim()) : i.focus() }
+  else if ('blank' in s) settle(k, '', 1)
+  else if (s.mk) make(s.mk)
+  else if ('skip' in s) go(cur + 1)
+  else if ('open' in s) show('order')
+  else if ('reset' in s) { D = JSON.parse(D0); go(0) }
+})
+IN.addEventListener('keydown', e => { if (e.key == 'Enter' && e.target.matches('.fx input')) { e.preventDefault(); $('[data-ok]', e.target.closest('.f')).click() } })
+
+const INS = [['i1', 'Include judgments and liens against both sellers.', 'sq'], ['i2', 'Linda M. Hale was formerly Linda M. Brennan. Search both names.', 'stq'], ['i3', 'Send the report to closing@halewhitlock.example as well.', 'tq']]
+const cp = (v, note, k) => `<button class="cp" data-cp="${v}"${k ? ` data-f="${k}"` : ''}><span>${v}</span>${note ? `<small>${note}</small>` : ''}</button>`
+const FULL = '1204 Oak Lane, Wilmington, DE 19803', LINK = 'County links open in a new tab, as they do today.'
+const B = {
+  s: ['Search with', 'Click a value to copy it into the county website. A green tick shows the ones you have already used.', [['Names', 'sellers', cp('HALE, ROBERT T') + cp('HALE, LINDA M') + cp('BRENNAN, LINDA M', 'former name', 'i2')], ['Parcel', 'parcel', cp('07-032.20-118') + cp('0703220118', 'no dashes')], ['Street', 'addr', cp('1204 Oak Lane') + cp(FULL, 'full')], ['County', 'county', `<b>New Castle, DE</b><button class="lk" data-t="${LINK}">Recorder of Deeds ↗</button><button class="lk" data-t="${LINK}">Parcel search ↗</button><button class="lk" data-t="${LINK}">Court judgments ↗</button>`], ['How far back', 'product', '<b>Full Search · 60 years</b><span class="sub">back to 1966</span>']]],
+  t: ['Type from', 'Spelled exactly as the client wrote it. Click a value to copy it into the report.', [['Client file no.', 'file', cp('HW-26-0981')], ['Sellers', 'sellers', cp('Robert T. Hale and Linda M. Hale')], ['Also known as', 'i2', cp('Linda M. Brennan')], ['Buyers', 'buyers', cp('Anita Desai')], ['Lender', 'lender', cp('First Sample Bank')], ['Property', 'addr', cp(FULL)], ['Parcel', 'parcel', cp('07-032.20-118')], ['Legal description', 'legal', cp(LEGAL)]]]
+}
+function order(R, role) {
+  const d = JSON.parse(D0)[0], q = role == 'q', at = ' stq'.indexOf(role), b = B[role]
+  const mine = INS.filter(i => i[2].includes(role)), rest = INS.filter(i => !i[2].includes(role))
+  const bi = (i, tick) => `<label class="bi" data-f="${i[0]}">${tick ? '<input type="checkbox">' : '<span class="pill wa">Client asked</span>'}<span>${i[1]}</span>${tag(d, i[0])}</label>`
+  const rows = [...F.map(f => [f[0], f[1], d.f[f[0]]]), ['legal', 'Legal description', LEGAL]]
+  R.className = 'app'
+  R.innerHTML = `<div class="sc"><div class="oh"><div class="grow"><div class="sub">Order TS-4431 · Hale &amp; Whitlock LLP · their file HW-26-0981</div><h2>${FULL}</h2></div><span class="due">Rush · due today 6:30 pm · 4 h left</span><button class="btn" data-form>Order form <kbd>F</kbd></button><div class="steps">${['Received', 'Search', 'Typing', 'QC', 'Sent'].map((s, i) => `<span class="${i < at ? 'done' : i == at ? 'now' : ''}">${i < at ? '✓ ' : ''}${s}${i == at ? ' · you' : ''}</span>`).join('')}</div></div>
+<div class="om"><section class="brief"><h4>Read this first <span class="sub">· what is different about this order</span></h4><div class="bi"><span class="pill bd">Rush</span><span>24 hours. Due today 6:30 pm IST, which is 8:00 am for the client.</span></div>${mine.map(i => bi(i, q)).join('')}${rest.length ? `<details><summary>${rest.length} more for other stages</summary>${rest.map(i => bi(i)).join('')}</details>` : ''}<p class="sub">Everything else is routine for this client.</p></section>
+<section class="board"><div class="bh"><b>${q ? 'Check against the form' : b[0]}</b><span class="sub">${q ? 'Go down the list. Each line lights up on the form. Tick it when the report matches. <b class="cnt"></b>' : b[1]}</span></div>${q ? rows.map(r => `<label class="br ck" data-f="${r[0]}"><input type="checkbox"><span class="kv"><span class="k">${r[1]}</span><b>${r[2] || 'Not given'}</b></span>${tag(d, r[0])}</label>`).join('') : b[2].map(r => `<div class="br" data-f="${r[1]}"><span class="k">${r[0]}</span><div class="bv">${r[2]}</div><span class="tl">${tag(d, r[1])}</span></div>`).join('')}</section>
+<div class="ghost"><b>${['', 'Search', 'Typing', 'QC'][at]} work</b><span class="grow">Files, notes and the “done” button for this stage stay as they are today, followed by Stages, Activity and Charges.</span></div>
+${q ? '' : `<details class="all" open><summary>All order details</summary>${sheet(d, 1)}</details>`}</div>
+<div class="fab"><button class="btn pr" data-form>Order form</button></div></div>` + VW
+  view(R, d, 0); count(R)
+}
+function count(R) { const c = $('.cnt', R); if (c) c.textContent = $$('input:checked', R).length + ' of ' + $$('input[type=checkbox]', R).length + ' ticked.' }
+function show(id) { $$('.shot').forEach(s => s.hidden = s.id != id); $$('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab == id)) }
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-tab],[data-role],[data-go],[data-cp],[data-form],[data-z],[data-enh],[data-t],[data-pg],[data-x],.vdocs [data-doc]')
+  if (!t) return
+  const s = t.dataset, R = t.closest('.app')
+  if (s.tab) show(s.tab)
+  else if (s.role) { $$('.seg button').forEach(b => b.setAttribute('aria-pressed', b == t)); order($('#order .app'), s.role) }
+  else if (s.go) { e.preventDefault(); toggleForm(R, true); mark(R, s.go) }
+  else if (s.cp) { try { navigator.clipboard.writeText(s.cp).catch(() => {}) } catch (err) {} t.classList.add('used'); toast('Copied: ' + s.cp) }
+  else if ('form' in s) toggleForm(R)
+  else if (s.z) { const p = $('.pgs', R); p._z = Math.min(2, Math.max(.7, (p._z || 1) + .15 * s.z)); p.style.setProperty('--z', p._z) }
+  else if ('enh' in s) t.setAttribute('aria-pressed', $('.pgs', R).classList.toggle('enh'))
+  else if (s.t) toast(s.t)
+  else if (s.pg) reveal(R, $(`[data-p="${s.pg}"]`, R))
+  else if ('x' in s) R.classList.remove('showform')
+  else if (s.doc) view(R, R._d, s.doc)
+})
+document.addEventListener('change', e => { const R = e.target.closest('.app'); R && count(R) })
+document.addEventListener('pointerdown', e => {
+  const h = e.target.closest('.hd')
+  if (!h) return
+  const R = h.closest('.app'), mv = ev => { const r = R.getBoundingClientRect(); R.style.setProperty('--fw', Math.max(280, Math.min(r.width * .7, r.right - ev.clientX)) + 'px') }
+  h.setPointerCapture(e.pointerId); h.addEventListener('pointermove', mv); h.addEventListener('pointerup', () => h.removeEventListener('pointermove', mv), { once: true })
+})
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input, textarea') || e.metaKey || e.ctrlKey || e.altKey) return
+  const k = e.key.toLowerCase(), R = $('.shot:not([hidden]) .app')
+  if (k == 'f') return toggleForm(R)
+  if ($('#inbox').hidden) return
+  if (k == 'arrowdown' || k == 'j') { e.preventDefault(); go(cur + 1) }
+  else if (k == 'arrowup' || k == 'k') { e.preventDefault(); go(cur - 1) }
+  else if (k == 'enter' && !e.target.closest('button')) make(D[cur].dup ? 'add' : 'new')
+})
+$$('.app').forEach(R => {
+  const h = e => { const t = e.target.closest('[data-f]'); if (t && t != R._h) { R._h = t; const p = !!t.closest('.pgs'); mark(R, t.dataset.f, p ? R._di : t.dataset.doc, p) } }
+  R.addEventListener('mouseover', h); R.addEventListener('focusin', h)
+})
+IN.insertAdjacentHTML('beforeend', VW)
+go(0)
+order($('#order .app'), 's')
+order($('#phone .app'), 's')
+</script>
