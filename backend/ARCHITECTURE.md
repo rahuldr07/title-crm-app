@@ -1320,8 +1320,10 @@ same file number or the same street, city and state, and is worked out again aft
 correction. The golden cases are the `.eml` files in `tests/intake/fixtures/` with `expected.json`.
 
 **Deciding.** `POST /api/intake/drafts/{id}/change` corrects fields and records their names in
-`corrected` (the base of the accuracy figures). A changed value's reading becomes `chosen` when it
-equals one of the reading's options and `typed` otherwise; `confirm` marks fields `confirmed` (only a `read`, `unsure` or `unreadable` reading that has a
+`corrected` (the base of the accuracy figures). A changed value's reading, or the reading of a value
+sent unchanged while it is `conflict`, `missing`, `unsure` or `unreadable` (so a tier conflict can be
+settled as `standard`), becomes `chosen` when it equals one of the reading's options and `typed`
+otherwise; `confirm` marks fields `confirmed` (only a `read`, `unsure` or `unreadable` reading that has a
 value; anything else is 422 `intake.cannot_confirm`, since a conflict or a missing field is settled
 only by sending a value; confirming a field sent in the same request, or one already confirmed,
 changes nothing), and

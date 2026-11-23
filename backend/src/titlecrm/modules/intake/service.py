@@ -137,7 +137,8 @@ async def change_draft(ctx: RequestContext, draft_id: UUID, body: DraftChange) -
         stored = value.value if name == "tier" else value
         if name in {"buyers", "sellers"}:
             stored = list(value or [])
-        if getattr(draft, name) != stored:
+        unsettled = readings.get(name, {}).get("state") in rules.PROBLEMS
+        if getattr(draft, name) != stored or unsettled:
             setattr(draft, name, stored)
             changed.add(name)
             readings[name] = _acted(readings.get(name), stored)

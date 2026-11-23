@@ -16,6 +16,7 @@ from titlecrm.modules.intake.rules.finders import match_client as match_client
 from titlecrm.modules.intake.rules.finders import read_source as read_source
 from titlecrm.modules.intake.rules.merge import EXPECTED as EXPECTED
 from titlecrm.modules.intake.rules.merge import FIELDS as FIELDS
+from titlecrm.modules.intake.rules.merge import PROBLEMS as PROBLEMS
 from titlecrm.modules.intake.rules.merge import READING_STATES as READING_STATES
 from titlecrm.modules.intake.rules.merge import REQUIRED as REQUIRED
 from titlecrm.modules.intake.rules.merge import Merged as Merged
