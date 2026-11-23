@@ -47,6 +47,9 @@ SUFFIX_LENGTH = 12
 SLUG_LENGTH = 40
 INCOMPLETE = "The draft is not complete enough to become an order; each field names what it needs."
 CANNOT_LEAVE = "An order cannot be made without this, so it cannot be left for the searcher."
+TO_CHECK = "Some details still need checking before this becomes an order."
+CANNOT_CONFIRM = "Only a detail that was read can be confirmed; choose or type this one."
+CONFIRMABLE = frozenset({"read", "unsure", "unreadable"})
 STILL_READING = "Still reading the form\u2026"
 DUPLICATE = (
     "Order {number} is open for this client with the same file number or address. Confirm to"
@@ -138,6 +141,17 @@ async def change_draft(ctx: RequestContext, draft_id: UUID, body: DraftChange) -
             setattr(draft, name, stored)
             changed.add(name)
             readings[name] = _acted(readings.get(name), stored)
+    unconfirmable = [
+        name
+        for name in body.confirm
+        if readings.get(name, {}).get("state") not in CONFIRMABLE or not getattr(draft, name)
+    ]
+    if unconfirmable:
+        raise Invalid(
+            "intake.cannot_confirm",
+            CANNOT_CONFIRM,
+            fields=dict.fromkeys(unconfirmable, "Choose or type it."),
+        )
     for state, names in (
         ("confirmed", body.confirm),
         ("left_for_searcher", body.leave_for_searcher),
@@ -193,6 +207,11 @@ async def confirm_draft(ctx: RequestContext, draft_id: UUID, body: DraftConfirm)
     require_open(draft)
     if await ctx.db.scalar(select(still_reading()).where(IntakeDraft.id == draft.id)):
         raise Conflict("intake.still_reading", STILL_READING)
+    checks = rules.to_check(draft.readings)
+    if checks:
+        raise Invalid(
+            "intake.to_check", TO_CHECK, fields=dict.fromkeys(checks, "Check this first.")
+        )
     wanted = _order(draft, await _message(ctx, draft))
     like = await open_order_like(ctx, likeness(wanted.client_id, wanted))
     if like is not None and not body.confirm_duplicate:

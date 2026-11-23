@@ -60,8 +60,12 @@ def same_text(left: str | None, right: str | None) -> bool:
     return bool(_flat(left)) and _flat(left) == _flat(right)
 
 
+def to_check(readings: Mapping[str, Mapping[str, object]]) -> list[str]:
+    return [name for name, reading in readings.items() if reading.get("state") in PROBLEMS]
+
+
 def ready(readings: Mapping[str, Mapping[str, object]]) -> bool:
-    return not any(reading.get("state") in PROBLEMS for reading in readings.values())
+    return not to_check(readings)
 
 
 def plain(value: object) -> object:
@@ -72,9 +76,13 @@ def plain(value: object) -> object:
     return value
 
 
+def _names(names: tuple[object, ...]) -> list[str]:
+    return sorted(" ".join(sorted(_flat(str(name)).split())) for name in names)
+
+
 def _same(left: object, right: object) -> bool:
     if isinstance(left, tuple) and isinstance(right, tuple):
-        return sorted(_flat(str(n)) for n in left) == sorted(_flat(str(n)) for n in right)
+        return _names(left) == _names(right)
     if isinstance(left, str) and isinstance(right, str):
         return same_text(left, right)
     return left == right
@@ -130,7 +138,7 @@ def _instructions(
     def shown(item: Instruction, only: bool) -> dict[str, object]:
         return {
             "text": item.text,
-            "source": _source(item.where, item.text) if item.where else None,
+            "source": _source(item.where, item.quote or item.text) if item.where else None,
             "only_in_email": only,
             "stages": list(item.stages),
         }
@@ -176,7 +184,7 @@ def merge(
         if chosen:
             state = "read" if chosen.sure else "unsure"
             return _reading(state, chosen, [], by(chosen, name)), chosen.value
-        if name not in EXPECTED:
+        if name not in (EXPECTED if form else REQUIRED):
             return None, EMPTY.get(name)
         hint = next((read.fields[name] for read in others if name in read.fields), None)
         if hint:

@@ -24,3 +24,4 @@ from titlecrm.modules.intake.rules.merge import missing as missing
 from titlecrm.modules.intake.rules.merge import plain as plain
 from titlecrm.modules.intake.rules.merge import ready as ready
 from titlecrm.modules.intake.rules.merge import same_text as same_text
+from titlecrm.modules.intake.rules.merge import to_check as to_check

@@ -117,7 +117,7 @@ LABELS = {
     "sellers": r"(?:(?:current|record|vested)\s+)?(?:seller|owner)(?:s|\(s\))?(?:\s+names?)?",
     "former": r"also\s+known\s+as|formerly\s+known\s+as|[af]/k/a|aka",
     "lender": r"(?:lender|mortgagee)(?:\s+name)?",
-    "parcel": r"(?:parcel\s*/\s*tax\s+id|tax\s+parcel|parcel|tax\s+id|apn|pin)"
+    "parcel": r"(?:parcel\s*/\s*tax\s+id|tax\s+parcel|parcel|tax\s+id|apn|(?-i:PIN)|pin(?=\s*[:#]))"
     r"(?:\s*(?:no\b\.?|number|id|#))?",
     "legal": r"legal\s+description",
     "city": r"city",
@@ -138,7 +138,8 @@ STRONG = frozenset({"buyers", "sellers", "former", "lender", "parcel", "legal"})
 FORMER = re.compile(
     r"\s*,?\s*\b(?:formerly\s+known\s+as|[af]/k/a|aka|formerly)\b\.?\s*", re.IGNORECASE
 )
-NAME = r"[A-Z][A-Za-z.'-]*(?:\s+[A-Z][A-Za-z.'-]*){0,4}"
+WORD = r"(?:[A-Z]\.|[A-Z][A-Za-z'-]*)"
+NAME = rf"{WORD}(?:\s+{WORD}){{0,4}}"
 ALSO = re.compile(
     rf"({NAME})\s*,?\s+(?i:formerly\s+known\s+as|[af]/k/a|aka|formerly)\.?\s+({NAME})"
 )
@@ -147,6 +148,16 @@ INSTRUCTIONS = re.compile(
 )
 EMAIL_INSTRUCTION = re.compile(r"^(?:special\s+)?instructions\s*:\s*(.+)$", re.IGNORECASE)
 BULLET = re.compile(r"^(?:\(?\d{1,2}[.)]|[-*•·▪◦])\s+(.+)$")
+POINTER = re.compile(
+    r"^(?:please\s+)?(?:see|refer\s+to|per|as\s+per|check)\s+(?:the\s+|our\s+|my\s+)?"
+    r"(?:e-?mail|message)\b",
+    re.IGNORECASE,
+)
+BOX = re.compile(
+    r"\u2612|\u2611|\u2713|\u2714|\[\s*[xX\u2713\u2714]\s*\]|\(\s*[xX]\s*\)"
+    r"|\u2610|\[\s*\]|\(\s*\)|(?<!\S)X(?=\s+\w)"
+)
+EMPTY_BOX = re.compile(r"\u2610|\[\s*\]|\(\s*\)")
 BLANK = frozenset({"", "(left blank)", "left blank", "n/a"})
 SPLIT_NAMES = re.compile(r"\s+and\s+|\s*&\s*|\s*;\s*|\s+/\s+", re.IGNORECASE)
 MAX_NAMES = 6
@@ -245,6 +256,7 @@ class Instruction:
     text: str
     where: Where | None
     stages: tuple[str, ...] = ()
+    quote: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -297,11 +309,14 @@ def _key(match: re.Match[str]) -> str:
 def _bare(match: re.Match[str], line: str, before: str, after: str) -> bool:
     if match.start() == 0:
         return True
-    return (
-        bool(before and after)
-        and line[match.start()].isupper()
-        and not match.group(0).lower().startswith("owner")
-    )
+    if not (before and after and line[match.start()].isupper()):
+        return False
+    key = _key(match)
+    if key == "state":
+        return after[:2] in STATES and not after[2:3].isalnum()
+    if key == "zip":
+        return re.match(r"\d{5}\b", after) is not None
+    return key in STRONG and not match.group(0).lower().startswith("owner")
 
 
 def pairs(lines: list[str], loose: bool) -> list[Pair]:
@@ -480,8 +495,9 @@ def find_value(held: list[Pair], key: str) -> tuple[str, int] | None:
 
 def find_parcel(held: list[Pair]) -> tuple[str, int] | None:
     for pair in held:
-        if pair.key == "parcel" and any(c.isdigit() for c in pair.value):
-            return pair.value[:MAX_PARCEL], pair.index
+        token = pair.value.split()[0].strip(" ,;") if pair.key == "parcel" and pair.value else ""
+        if any(c.isdigit() for c in token):
+            return token[:MAX_PARCEL], pair.index
     return None
 
 
@@ -497,7 +513,7 @@ def find_legal(lines: list[str], held: list[Pair]) -> tuple[str, int] | None:
                 parts.append(line)
         text = " ".join(parts)[:MAX_LEGAL].strip()
         if _given(text):
-            return text, pair.index
+            return text, pair.index if pair.value else pair.index + 1
     return None
 
 
@@ -513,7 +529,11 @@ def find_instructions(lines: list[str], loose: bool) -> list[tuple[str, int]]:
             for index, line in enumerate(lines)
             if (m := EMAIL_INSTRUCTION.match(line))
         ]
-        return [(text[:MAX_ITEM], index) for text, index in found if _given(text)][:MAX_ITEMS]
+        return [
+            (text[:MAX_ITEM], index)
+            for text, index in found
+            if _given(text) and not POINTER.match(text)
+        ][:MAX_ITEMS]
     items: list[tuple[str, int]] = []
     under = False
     for index, line in enumerate(lines):
@@ -532,7 +552,23 @@ def find_instructions(lines: list[str], loose: bool) -> list[tuple[str, int]]:
             items[-1] = (_one_line(f"{items[-1][0]} {line}"), items[-1][1])
         else:
             under = False
-    return [(text[:MAX_ITEM], index) for text, index in items if _given(text)][:MAX_ITEMS]
+    return [
+        (text[:MAX_ITEM], index)
+        for text, index in items
+        if _given(text) and not POINTER.match(text)
+    ][:MAX_ITEMS]
+
+
+def _ticked(line: str) -> str:
+    marks = list(BOX.finditer(line))
+    if not any(m.group(0) != "X" for m in marks):
+        return line
+    chosen = [
+        line[m.end() : marks[at + 1].start() if at + 1 < len(marks) else len(line)]
+        for at, m in enumerate(marks)
+        if not EMPTY_BOX.fullmatch(m.group(0))
+    ]
+    return " ".join(chosen)
 
 
 def find_county(
@@ -591,13 +627,14 @@ def read_source(
     lines = list(source.lines)
     loose = source.kind == "file"
     held = pairs(lines, loose)
+    chosen = [_ticked(line) for line in lines] if loose else lines
     address = find_address(lines)
     place = find_place(lines, address, held)
     state = place["state"][0] if "state" in place else None
     hits: dict[str, tuple[object, int] | None] = {
         "client_file_number": find_file_number(lines),
-        "product_id": find_product(lines, products),
-        "tier": find_tier(lines),
+        "product_id": find_product(chosen, products),
+        "tier": find_tier(chosen),
         **{f"property_{name}": hit for name, hit in place.items()},
         "county_id": find_county(lines, counties, state, held),
         "buyers": find_names(held, "buyers"),
@@ -621,7 +658,7 @@ def read_source(
     return Read(
         fields,
         tuple(
-            Instruction(text, source.wheres[index])
+            Instruction(text, source.wheres[index], quote=lines[index])
             for text, index in find_instructions(lines, loose)
         ),
         find_former(lines, held),

@@ -1263,8 +1263,13 @@ file, the body line's 0-based index for the email), so every value found keeps i
 exact line it was read from. Labels are found anywhere in a line, so a form row that holds two
 pairs ("Borrower Name John Smith Seller Name Mary Jones", as pdfium merges columns on one
 baseline) gives both; a value runs to the next label. In the email a label needs a colon; on a
-form it may stand without one at the start of a line, or mid-line when it starts with a capital
-and has text on both sides (bare "Owner" never does, so "Two Owner Search" stays a product).
+form it may stand without one at the start of a line, or mid-line when it starts with a capital,
+has text on both sides and is a party, lender, parcel or legal-description label (bare "Owner"
+never, so "Two Owner Search" stays a product), or `State` before a state code or `Zip` before five
+digits. City, county, property and address words never split a line mid-way, so "First State
+Bank" and "Carson City Holdings LLC" stay whole. On a form line with tick boxes (☒ ☑ ✓ ✔ `[X]`
+`(X)` against ☐ `[ ]` `( )`, or a bare `X` among them), the tier and the product are read only
+from the text after a ticked box, and from nothing when none is ticked.
 "(left blank)", "left blank", "n/a" and an empty value count as not given.
 
 | Field | Rule |
@@ -1276,23 +1281,24 @@ and has text on both sides (bare "Owner" never does, so "Two Owner Search" stays
 | address | a house number, capitalised words and a street suffix, with `City, ST 12345` on the same or the next line (a "city" that starts with the word City is a label, not a city), or `City`, `State` and `Zip` labels; a labelled property line wins over an earlier address |
 | county | a `County` label's value, then `<Name> County` or `County: <Name>`, matched to the company's counties within the property's state; never guessed when the state is unknown and two states share the name |
 | buyers, sellers | `Borrower`, `Buyer` or `Purchaser`, and `Seller` or `Owner` (with `Current`, `Record`, `Vested`, `Name`, `(s)`) labels, split on `and`, `&`, `;` and ` / `; a former name after a name is cut off |
-| parcel | `Parcel`, `Tax ID`, `Tax parcel`, `APN`, `PIN` or `Parcel / Tax ID` (with `No`, `Number`, `ID` or `#`) followed by a value holding a digit |
+| parcel | `Parcel`, `Tax ID`, `Tax parcel`, `APN`, `PIN` (in capitals, or any case before `:` or `#`) or `Parcel / Tax ID` (with `No`, `Number`, `ID` or `#`) followed by one token holding a digit |
 | lender | a `Lender` or `Mortgagee` label |
-| legal description | the text after a `Legal description` label, and the lines below it when the label ends its line, up to the next label, a heading (a short line in capitals or ending in a colon) or instructions, at most 2,000 characters |
-| instructions | on a form, the numbered or bulleted lines under `Special instructions`, `Instructions` or `Notes` (a plain line starts an item when none is open and continues one when it starts in lower case); in the email, only an `Instructions:` line. The number or bullet is dropped, so `1. …` numbering is added in one place when the list is written to an order |
-| former names | `formerly known as`, `f/k/a`, `a/k/a`, `aka` or `formerly` between two capitalised names, and an `Also known as` label |
+| legal description | the text after a `Legal description` label, and the lines below it when the label ends its line, up to the next label, a heading (a short line in capitals or ending in a colon) or instructions, at most 2,000 characters; its source is the first line of the text |
+| instructions | on a form, the numbered or bulleted lines under `Special instructions`, `Instructions` or `Notes` (a plain line starts an item when none is open and continues one when it starts in lower case); in the email, only an `Instructions:` line. A pointer to the email ("See email.") is not an instruction. The number or bullet is dropped, so `1. …` numbering is added in one place when the list is written to an order |
+| former names | `formerly known as`, `f/k/a`, `a/k/a`, `aka` or `formerly` between two capitalised names (a name ends at a full stop after a word longer than an initial), and an `Also known as` label |
 
 `rules.merge()` then joins the email's reading and the files':
 
 1. The order form is the attachment whose reading has the most fields (a scanned one counts even
    with none); the others are other documents. Its attachment's `role` is `form`, the others
    `other`, and a file that is not a document `file`.
-2. A field found in the form and the email with the same text (`same_text()`, names in any order) is
+2. A field found in the form and the email with the same text (`same_text()`; names in any order,
+   each compared by its sorted words, so "Smith, John" is "John Smith") is
    `read` with the form as its source; different text is a `conflict` holding both as options, and
    the draft's value is left empty (`standard` for the tier) until a person chooses.
 3. A field found in only one of them is `read`.
-4. An expected field (the five required ones and the parcel number) found in neither but in
-   another document is `missing` with that value as a suggestion, never applied by itself.
+4. An expected field (the five required ones, and the parcel number when the order came with a
+   form; an email-only order keeps the five) found in neither but in another document is `missing` with that value as a suggestion, never applied by itself.
 5. An expected field found nowhere is `missing`, or `unreadable` when the form has scanned pages.
 6. An instruction in the email that is not on the form is marked `only_in_email` (only when there
    is a form).
@@ -1305,7 +1311,8 @@ field read, as before). `reread()` does this for an open draft each time somethi
 and never for a created or dismissed one.
 
 A draft is `ready` when it has a client, a product, a street, a city and a state, no reading is
-`conflict`, `unsure`, `missing` or `unreadable` (`rules.ready()`), it matches no open order and it
+`conflict`, `unsure`, `missing` or `unreadable` (`rules.ready()`, the fields from
+`rules.to_check()`), it matches no open order and it
 is not still reading its files, and `needs_review` otherwise, with whatever was found.
 `duplicate_of_order_id` is set when the client has an open order (not sent, not cancelled) with the
 same file number or the same street, city and state, and is worked out again after every
@@ -1313,12 +1320,15 @@ correction. The golden cases are the `.eml` files in `tests/intake/fixtures/` wi
 
 **Deciding.** `POST /api/intake/drafts/{id}/change` corrects fields and records their names in
 `corrected` (the base of the accuracy figures). A changed value's reading becomes `chosen` when it
-equals one of the reading's options and `typed` otherwise; `confirm` marks fields `confirmed`, and
+equals one of the reading's options and `typed` otherwise; `confirm` marks fields `confirmed` (only a `read`, `unsure` or `unreadable` reading that has a
+value; anything else is 422 `intake.cannot_confirm`, since a conflict or a missing field is settled
+only by sending a value), and
 `leave_for_searcher` marks them `left_for_searcher` (422 `intake.cannot_leave` for a required
 field). Former names and instructions stay as read. `.../create-order` builds an `OrderCreate` (received
 at the moment the mail arrived) and calls `orders.create_order` in the same transaction, so it
 needs `orders.create` beside `intake.manage`; a draft still reading its files is 409
-`intake.still_reading` ("Still reading the form…"), an incomplete draft is 422
+`intake.still_reading` ("Still reading the form…"), a draft with readings still to check is 422 `intake.to_check` naming
+them, an incomplete draft is 422
 `intake.draft_incomplete` naming the fields, and a matching open order is 409
 `intake.duplicate_order` until the request sends `confirm_duplicate`. `create_order` takes the
 assignment lock, which must be a transaction's first lock, so the draft row is locked after it and
