@@ -1,7 +1,7 @@
 import type { Box, Doc, DocSet, Target } from '@/shared/lib/docView'
 import { attachmentHref, type DraftChange, type Documents, type pageImageHref, type Reading, type Source, type WireDraft } from './intake.api'
 
-export type FieldKey = 'client' | 'file' | 'product' | 'due' | 'address' | 'county' | 'parcel' | 'sellers' | 'buyers' | 'lender'
+export type FieldKey = 'client' | 'file' | 'product' | 'due' | 'address' | 'county' | 'parcel' | 'sellers' | 'buyers' | 'lender' | 'legal'
 
 export const GROUPS: readonly { title: 'Order' | 'Property' | 'People'; keys: readonly FieldKey[] }[] = [
   { title: 'Order', keys: ['client', 'file', 'product', 'due'] },
@@ -20,6 +20,7 @@ export const LABELS: Record<FieldKey, string> = {
   sellers: 'Sellers / owners',
   buyers: 'Buyers / borrowers',
   lender: 'Lender',
+  legal: 'Legal description',
 }
 
 export const WIRES: Record<FieldKey, readonly string[]> = {
@@ -33,6 +34,7 @@ export const WIRES: Record<FieldKey, readonly string[]> = {
   sellers: ['sellers'],
   buyers: ['buyers'],
   lender: ['lender'],
+  legal: ['legal_description'],
 }
 
 export interface Names {
@@ -53,13 +55,16 @@ export interface FieldRow {
 
 const PROBLEMS = new Set(['conflict', 'unreadable', 'missing', 'unsure'])
 const RANK = ['conflict', 'unreadable', 'missing', 'unsure', 'left_for_searcher', 'typed', 'chosen', 'confirmed', 'read']
+const ACTED = new Set(['typed', 'chosen', 'confirmed', 'left_for_searcher'])
 const MISSING: Reading = { state: 'missing', source: null, options: [], by: 'rules' }
 const TIER: Record<string, string> = { standard: 'Standard', priority: 'Priority', rush: 'Rush' }
 
 export const isProblem = (state: string): boolean => PROBLEMS.has(state)
 
-export const targetOf = (key: string, label: string, s: Source | null): Target | null =>
-  s ? { key, label, document: s.document, page: s.page, box: s.box?.length === 4 ? (s.box as unknown as Box) : null, line: s.line } : null
+export const targetOf = (key: string, label: string, s: Source | null): Target =>
+  s
+    ? { key, label, document: s.document, page: s.page, box: s.box?.length === 4 ? (s.box as unknown as Box) : null, line: s.line }
+    : { key, label, document: '', page: null, box: null, line: null }
 
 export const placeOf = (d: Pick<WireDraft, 'property_street' | 'property_city' | 'property_state' | 'property_zip'>): string | null =>
   [d.property_street, d.property_city, [d.property_state, d.property_zip].filter(Boolean).join(' ')].filter(Boolean).join(', ') || null
@@ -75,6 +80,7 @@ const VALUE: Record<FieldKey, (d: WireDraft, n: Names) => string | null> = {
   sellers: (d) => d.sellers.join('; ') || null,
   buyers: (d) => d.buyers.join('; ') || null,
   lender: (d) => d.lender,
+  legal: (d) => d.legal_description,
 }
 
 const optionText = (wire: string, v: string | string[], n: Names): string =>
@@ -99,26 +105,24 @@ const readingsOf = (d: WireDraft, key: FieldKey): [string, Reading][] =>
 const worstOf = (read: [string, Reading][]): [string, Reading] | undefined =>
   read.reduce<[string, Reading] | undefined>((a, b) => (!a || RANK.indexOf(b[1].state) < RANK.indexOf(a[1].state) ? b : a), undefined)
 
-export function rowsOf(d: WireDraft, names: Names, set: DocSet | null): FieldRow[] {
-  const shown = (t: Target | null): Target | null => (t && set && !set.docs.some((doc) => doc.id === t.document) ? null : t)
-  return GROUPS.flatMap((g) => g.keys).map((key) => {
+const KEYS: readonly FieldKey[] = [...GROUPS.flatMap((g) => g.keys), 'legal']
+
+const hasProblem = (d: WireDraft, key: FieldKey): boolean => readingsOf(d, key).some(([, r]) => isProblem(r.state))
+
+export function rowsOf(d: WireDraft, names: Names, _set: DocSet | null): FieldRow[] {
+  return KEYS.filter((key) => key !== 'legal' || hasProblem(d, key)).map((key) => {
     const read = readingsOf(d, key)
     const worst = worstOf(read)
     const value = VALUE[key](d, names) || null
     const label = LABELS[key]
-    const source = worst?.[1].source ?? read.find(([, r]) => r.source)?.[1].source ?? null
+    const source = worst?.[1].source ?? (worst && ACTED.has(worst[1].state) ? null : (read.find(([, r]) => r.source)?.[1].source ?? null))
     return {
       key,
       label,
       value,
       state: worst?.[1].state ?? (value ? 'read' : 'none'),
-      target: shown(targetOf(key, label, source)),
-      options: worst
-        ? worst[1].options.flatMap((o) => {
-            const target = shown(targetOf(key, label, o.source))
-            return target ? [{ value: optionText(worst[0], o.value, names), from: o.from, target, change: { [worst[0]]: o.value } }] : []
-          })
-        : [],
+      target: targetOf(key, label, source),
+      options: worst ? worst[1].options.map((o) => ({ value: optionText(worst[0], o.value, names), from: o.from, target: targetOf(key, label, o.source), change: { [worst[0]]: o.value } })) : [],
       wire: WIRES[key],
     }
   })
@@ -126,8 +130,7 @@ export function rowsOf(d: WireDraft, names: Names, set: DocSet | null): FieldRow
 
 export const problemsOf = (rows: FieldRow[]): FieldKey[] => rows.filter((r) => isProblem(r.state)).map((r) => r.key)
 
-const problemKeys = (d: WireDraft): FieldKey[] =>
-  GROUPS.flatMap((g) => g.keys).filter((key) => readingsOf(d, key).some(([, r]) => isProblem(r.state)))
+const problemKeys = (d: WireDraft): FieldKey[] => KEYS.filter((key) => hasProblem(d, key))
 
 export function chipOf(d: WireDraft): { text: string; tone: 'v' | 'r' | 'b' | 'n' } {
   if (d.status === 'created') return { text: `Done · ${d.order_number ?? ''}`, tone: 'v' }

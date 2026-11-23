@@ -1,9 +1,8 @@
 import { orderById } from '@/domain/orders/orders'
 import type { Instruction, Reading, Source, WireDraft } from './intake.api'
 
-export const SEED_FORM_ORDER = '4192254-2'
-export const SEED_FORM_DRAFT = 'seed-hw-0981'
 const REVISED = '4192345-1'
+const KEPT = '4192254-2'
 
 const on = (document: string, page: number, line: number, quote: string, exact = true): Source => ({
   document,
@@ -87,7 +86,7 @@ const LEGAL = 'Lot 14, Block C, Oakmont Section 2, Plat Book 7, Page 112'
 
 function clean(at: Date): WireDraft {
   const f = 'seed-hw-0981-form'
-  return draft(at, SEED_FORM_DRAFT, { minutes: 80, from: 'orders@halewhitlock.example', name: 'J. Sample', subject: 'New title order HW-26-0981 (RUSH)', files: [[f, 'Order_HW-26-0981.pdf', 188_416]] }, {
+  return draft(at, 'seed-hw-0981', { minutes: 80, from: 'orders@halewhitlock.example', name: 'J. Sample', subject: 'New title order HW-26-0981 (RUSH)', files: [[f, 'Order_HW-26-0981.pdf', 188_416]] }, {
     status: 'ready',
     client_id: 'Hale & Whitlock LLP',
     client_file_number: 'HW-26-0981',
@@ -185,39 +184,66 @@ function fax(at: Date): WireDraft {
 }
 
 function revision(at: Date): WireDraft {
-  const f = 'seed-hw-0977-form'
+  const f = 'seed-mgr-2345-form'
   const like = orderById(REVISED)
-  return draft(at, 'seed-hw-0977', { minutes: 1, from: 'orders@halewhitlock.example', name: 'J. Sample', subject: 'REVISED order HW-26-0977', files: [[f, 'Order_HW-26-0977_rev.pdf', 176_128]] }, {
-    client_id: 'Hale & Whitlock LLP',
-    client_file_number: 'HW-26-0977',
-    product_id: 'TOS',
-    property_street: '27 Birch Court',
-    property_city: 'Newark',
-    property_state: 'DE',
-    property_zip: '19711',
-    county_id: 'New Castle, DE',
-    parcel_number: '09-021.10-044',
-    sellers: ['Thomas J. Okafor'],
+  return draft(at, 'seed-mgr-2345', { minutes: 1, from: 'orders@example.com', name: 'M. Sample', subject: 'REVISED order, 12 Roast Meat Hill Rd', files: [[f, 'Order_12_Roast_Meat_Hill_rev.pdf', 176_128]] }, {
+    client_id: 'MGR',
+    product_id: 'PRLP',
+    property_street: '12 Roast Meat Hill Rd',
+    property_city: 'Killingworth',
+    property_state: 'CT',
+    county_id: 'Killingworth, CT',
     buyers: ['Anita R. Desai-Kapoor'],
-    lender: 'First Sample Bank',
     duplicate_of_order_number: REVISED,
     duplicate_of_order_status: like?.stt ?? null,
     duplicate_of_order_version: like ? 0 : null,
     duplicate_of_order_created_at: like?.recv.toISOString() ?? null,
-    changes: [{ field: 'buyers', order: 'Anita Desai', draft: 'Anita R. Desai-Kapoor' }],
+    changes: [{ field: 'buyers', order: null, draft: 'Anita R. Desai-Kapoor' }],
     readings: {
-      client_id: read(mailLine(null, 'orders@halewhitlock.example')),
-      client_file_number: read(on(f, 1, 3, 'Our file no. HW-26-0977')),
-      product_id: read(on(f, 1, 4, 'Search type ☐ Full Search ☒ Two Owner ☐ Current Owner')),
-      tier: read(on(f, 1, 5, 'Turnaround ☐ RUSH ☒ Standard')),
-      ...place(on(f, 1, 7, 'Address 27 Birch Court, Newark, DE 19711')),
-      county_id: read(on(f, 1, 8, 'County New Castle')),
-      parcel_number: read(on(f, 1, 9, 'Parcel / Tax ID 09-021.10-044')),
-      sellers: read(on(f, 1, 11, 'Owner / Seller Thomas J. Okafor')),
-      buyers: read(on(f, 1, 12, 'Buyer / Borrower Anita R. Desai-Kapoor')),
-      lender: read(on(f, 1, 13, 'Lender First Sample Bank')),
+      client_id: read(mailLine(null, 'orders@example.com')),
+      product_id: read(on(f, 1, 3, 'Search type ☒ Legal & Vesting ☐ Lien Search')),
+      tier: read(on(f, 1, 4, 'Turnaround ☐ RUSH ☒ Standard')),
+      ...Object.fromEntries(['property_street', 'property_city', 'property_state'].map((k) => [k, read(on(f, 1, 6, 'Address 12 Roast Meat Hill Rd, Killingworth, CT'))])),
+      county_id: read(on(f, 1, 7, 'County Killingworth')),
+      parcel_number: read(null, 'rules', 'missing'),
+      buyers: read(on(f, 1, 10, 'Buyer / Borrower Anita R. Desai-Kapoor')),
     },
   })
 }
 
-export const seedDrafts = (at: Date): WireDraft[] => [clean(at), conflict(at), fax(at), revision(at)]
+function kept(at: Date): WireDraft {
+  const f = 'seed-mgr-2254-form'
+  const legal = 'Lot 7, Sara Lane Plan, Deed Book 1402, Page 88'
+  return draft(at, 'seed-mgr-2254', { minutes: 1800, from: 'orders@example.com', name: 'M. Sample', subject: 'New order, 118 Sara Ln, Johnstown', files: [[f, 'MGR_order_4192254.pdf', 152_576]] }, {
+    status: 'created',
+    order_number: KEPT,
+    client_id: 'MGR',
+    client_file_number: 'MGR-4192254',
+    product_id: 'LIEN',
+    property_street: '118 Sara Ln',
+    property_city: 'Johnstown',
+    property_state: 'PA',
+    county_id: 'Cambria, PA',
+    parcel_number: '23-014-118.000',
+    sellers: ['Dana R. Sample'],
+    buyers: ['Lee Example'],
+    lender: 'First Sample Bank',
+    legal_description: legal,
+    instructions: [told('Search judgments and liens against the owner.', on(f, 2, 3, '1. Search judgments and liens against the owner.'), ['search', 'qc'])],
+    readings: {
+      client_id: read(mailLine(null, 'orders@example.com')),
+      client_file_number: read(on(f, 1, 3, 'Our file no. MGR-4192254')),
+      product_id: read(on(f, 1, 4, 'Search type ☒ Lien Search ☐ Legal & Vesting')),
+      tier: read(on(f, 1, 5, 'Turnaround ☐ RUSH ☒ Standard')),
+      ...Object.fromEntries(['property_street', 'property_city', 'property_state'].map((k) => [k, read(on(f, 1, 7, 'Address 118 Sara Ln, Johnstown, PA'))])),
+      county_id: read(on(f, 1, 8, 'County Cambria')),
+      parcel_number: read(on(f, 1, 9, 'Parcel / Tax ID 23-014-118.000')),
+      sellers: read(on(f, 1, 11, 'Owner / Seller Dana R. Sample')),
+      buyers: read(on(f, 1, 12, 'Buyer / Borrower Lee Example')),
+      lender: read(on(f, 1, 13, 'Lender First Sample Bank')),
+      legal_description: read(on(f, 2, 1, legal)),
+    },
+  })
+}
+
+export const seedDrafts = (at: Date): WireDraft[] => [clean(at), conflict(at), fax(at), revision(at), kept(at)]

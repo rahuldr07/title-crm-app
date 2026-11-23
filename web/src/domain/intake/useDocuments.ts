@@ -10,7 +10,6 @@ import type { DocSet } from '@/shared/lib/docView'
 import { TZ, fmtDT } from '@/shared/lib/format'
 import { fetchDraftDocuments, fetchOrderDocuments, pageImageHref, type WireDraft } from './intake.api'
 import type { OrderForm } from './searchForms'
-import { SEED_FORM_DRAFT, SEED_FORM_ORDER } from './seedDrafts'
 import { docSetOf, joinSets } from './takeIn'
 import { useIntakeCaps } from './useIntakeServer'
 import { useSeedDrafts } from './useInbox'
@@ -37,6 +36,8 @@ export function useDraftDocuments(draft: WireDraft | null): DocSet | null {
 
 const due = (o: Order) => `${o.srv && o.srv.tier !== 'standard' ? `${o.srv.tier === 'rush' ? 'Rush' : 'Priority'} · ` : ''}due ${fmtDT(o.due)} ${TZ}`
 
+const split = (names: string): string[] => names.split(/\s*;\s*/).filter(Boolean)
+
 const county = (o: Order) => (o.co ? `${o.co}, ${o.st}` : null)
 
 export function useOrderDocuments(o: Order): { set: DocSet | null; form: OrderForm | null } {
@@ -51,7 +52,7 @@ export function useOrderDocuments(o: Order): { set: DocSet | null; form: OrderFo
   return useMemo(() => {
     if (o.srv) {
       const held = docs.data
-      if (!held) return { set: null, form: null }
+      if (!held || !detail.data) return { set: null, form: null }
       const set = held.messages.length ? joinSets(held.messages.map((m) => docSetOf(m, pageImageHref))) : null
       const form: OrderForm = {
         client: o.cl,
@@ -60,9 +61,9 @@ export function useOrderDocuments(o: Order): { set: DocSet | null; form: OrderFo
         due: due(o),
         address: `${o.prop}, ${o.st}`,
         county: county(o),
-        parcel: detail.data?.parcel_number ?? null,
-        sellers: detail.data?.sellers ?? [],
-        buyers: detail.data?.buyers ?? [],
+        parcel: detail.data.parcel_number,
+        sellers: detail.data.sellers,
+        buyers: detail.data.buyers,
         readings: held.readings,
         instructions: held.instructions,
         legal_description: held.legal_description,
@@ -72,7 +73,7 @@ export function useOrderDocuments(o: Order): { set: DocSet | null; form: OrderFo
       return { set, form }
     }
     const mine = drafts
-      .filter((d) => d.order_number === o.id || (o.id === SEED_FORM_ORDER && d.id === SEED_FORM_DRAFT))
+      .filter((d) => d.order_number === o.id)
       .sort((a, b) => b.message.received_at.localeCompare(a.message.received_at))
     const latest = mine[0]
     if (!latest) return { set: null, form: null }
@@ -86,8 +87,8 @@ export function useOrderDocuments(o: Order): { set: DocSet | null; form: OrderFo
       address: parties.address || null,
       county: county(o),
       parcel: parties.parcel || latest.parcel_number,
-      sellers: o.seller ? [o.seller] : latest.sellers,
-      buyers: parties.borrower ? [parties.borrower] : latest.buyers,
+      sellers: o.seller ? split(o.seller) : latest.sellers,
+      buyers: parties.borrower ? split(parties.borrower) : latest.buyers,
       readings: latest.readings,
       instructions: latest.instructions,
       legal_description: latest.legal_description,
