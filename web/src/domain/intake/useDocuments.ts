@@ -98,7 +98,7 @@ export function useOrderDocuments(o: Order): { set: DocSet | null; form: OrderFo
       file: o.ref || latest?.client_file_number || null,
       product: PRODUCTS.find((p) => p.id === o.pr)?.n ?? o.pr,
       due: due(o),
-      address: workingOn(o.id).edits.ad ?? place(o.prop, o.st, latest?.property_zip),
+      address: workingOn(o.id).edits.ad ?? place(o.prop.includes(',') || !latest?.property_city ? o.prop : `${o.prop}, ${latest.property_city}`, o.st, latest?.property_zip),
       county: county(o),
       parcel: parties.parcel || latest?.parcel_number || null,
       sellers: o.seller ? split(o.seller) : (latest?.sellers ?? []),

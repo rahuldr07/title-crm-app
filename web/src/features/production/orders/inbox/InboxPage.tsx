@@ -17,6 +17,7 @@ import { DocDock } from '@/shared/ui/DocDock'
 import { Fault } from '@/shared/ui/Fault'
 import { Note } from '@/shared/ui/Layout'
 import { RequireCap } from '@/shared/ui/RequireCap'
+import { RowActions } from '@/shared/ui/RowActions'
 import { Seg } from '@/shared/ui/Seg'
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { useUi } from '@/shared/ui/UiProvider'
@@ -29,7 +30,7 @@ import { InboxQueue } from './InboxQueue'
 type View = 'waiting' | 'created' | 'dismissed'
 
 const Key = ({ k }: { k: string }) => (
-  <kbd aria-hidden="true" className="tf-kbd ml-1 border-current text-current opacity-80">
+  <kbd aria-hidden="true" className="tf-kbd ml-1 border-current text-current opacity-80 pointer-coarse:hidden max-[820px]:hidden">
     {k}
   </kbd>
 )
@@ -80,7 +81,10 @@ function Inbox() {
   const onwards = () => drafts[at + 1]?.id ?? drafts[at - 1]?.id
 
   useEffect(() => {
-    if (arrived) firstOf(details.current)?.focus()
+    if (!arrived) return
+    const el = firstOf(details.current)
+    el?.focus()
+    el?.closest('[data-fix]')?.scrollIntoView({ block: 'nearest' })
   }, [arrived])
 
   const manage = server && !caps.manage && 'Taking in an order needs permission to manage order intake.'
@@ -175,6 +179,7 @@ function Inbox() {
     setTarget(t)
     if (show) setOpen(true)
   }
+  const saving = pending ? 'Another change is being saved.' : null
   const head = view === 'waiting' ? `${waiting} waiting` : `${drafts.length} ${view}`
 
   return (
@@ -185,7 +190,7 @@ function Inbox() {
       <div className="mb-3">
         <Seg label="Show" value={view} onChange={(v) => { setView(v); setCur(null) }} options={[['waiting', 'Waiting', waiting], ['created', 'Created'], ['dismissed', 'Dismissed']]} />
       </div>
-      <DocDock set={set} target={target} spots={spots} onPoint={setLit} open={open} onOpen={setOpen} popOut={draft ? `/orders/inbox/${draft.id}/form` : null}>
+      <DocDock set={set} target={target} spots={spots} onPoint={setLit} open={open} onOpen={setOpen} popOut={draft ? `/orders/inbox/${draft.id}/form` : null} button={false}>
         {loading ? (
           <Note>Loading the drafts from the server.</Note>
         ) : !draft ? (
@@ -208,18 +213,22 @@ function Inbox() {
                           Update order {like}
                           <Key k="Enter" />
                         </Btn>
-                        <Btn variant="outline" busy={pending} {...gate} onClick={() => void create(true)}>
-                          Create as a new order
-                        </Btn>
+                        <span className="contents max-[820px]:hidden">
+                          <Btn variant="outline" busy={pending} {...gate} onClick={() => void create(true)}>
+                            Create as a new order
+                          </Btn>
+                        </span>
                       </>
                     ) : live && like ? (
                       <>
                         <Btn data-primary="" busy={pending} {...closed} onClick={() => dismiss(`Duplicate of order ${like}`)}>
                           Dismiss as a duplicate
                         </Btn>
-                        <Btn variant="outline" busy={pending} {...gate} onClick={() => void create(true)}>
-                          Create as a new order
-                        </Btn>
+                        <span className="contents max-[820px]:hidden">
+                          <Btn variant="outline" busy={pending} {...gate} onClick={() => void create(true)}>
+                            Create as a new order
+                          </Btn>
+                        </span>
                       </>
                     ) : live ? (
                       <Btn data-primary="" aria-keyshortcuts="Enter" busy={pending} {...gate} onClick={() => void create()}>
@@ -235,16 +244,30 @@ function Inbox() {
                         Bring back
                       </Btn>
                     )}
-                    {drafts.length > 1 ? (
-                      <Btn variant="outline" aria-keyshortcuts="ArrowDown" onClick={() => step(1)}>
-                        Skip
-                        <Key k="↓" />
-                      </Btn>
-                    ) : null}
-                    {live && !like ? (
-                      <Btn variant="outline" busy={pending} {...closed} onClick={() => dismiss()}>
-                        Not an order
-                      </Btn>
+                    <span className="contents max-[820px]:hidden">
+                      {drafts.length > 1 ? (
+                        <Btn variant="outline" aria-keyshortcuts="ArrowDown" onClick={() => step(1)}>
+                          Skip
+                          <Key k="↓" />
+                        </Btn>
+                      ) : null}
+                      {live && !like ? (
+                        <Btn variant="outline" busy={pending} {...closed} onClick={() => dismiss()}>
+                          Not an order
+                        </Btn>
+                      ) : null}
+                    </span>
+                    {live || drafts.length > 1 ? (
+                      <span className="min-[821px]:hidden">
+                        <RowActions
+                          name="this email"
+                          actions={[
+                            ...(live && like ? [{ label: 'Create as a new order', refused: saving ?? gate.why ?? null, onSelect: () => void create(true) }] : []),
+                            ...(drafts.length > 1 ? [{ label: 'Skip', onSelect: () => step(1) }] : []),
+                            ...(live && !like ? [{ label: 'Not an order', refused: saving ?? closed.why ?? null, onSelect: () => dismiss() }] : []),
+                          ]}
+                        />
+                      </span>
                     ) : null}
                     <span className="flex-1" />
                     <Btn variant="outline" aria-pressed={open && !!set} aria-keyshortcuts="o" {...blockedBy(!set && 'The client documents are still loading.')} onClick={() => setOpen(!open)}>

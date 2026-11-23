@@ -139,8 +139,8 @@
 .tf-savebar--draft .tf-btn--ghost:hover:not([data-look="classic"], [data-look="classic"] *) { background: color-mix(in srgb, var(--card) 16%, transparent); }
 .tf-savebar--draft .tf-btn--primary:not([aria-disabled="true"]):not([data-look="classic"], [data-look="classic"] *) { background: var(--card); color: var(--foreground); }
 .tf-savebar--draft .tf-btn--primary:not([aria-disabled="true"]):hover:not([data-look="classic"], [data-look="classic"] *) { background: color-mix(in srgb, var(--card) 88%, var(--foreground)); }
-html:has(.tf-savebar):not([data-look="classic"], [data-look="classic"] *) { scroll-padding-bottom: 6rem; }
-html:has(.tf-bottomnav):has(.tf-savebar):not([data-look="classic"], [data-look="classic"] *) { scroll-padding-bottom: calc(var(--bar-h) + 6rem + env(safe-area-inset-bottom, 0px)); }
+html:has(.tf-savebar, [data-actions]):not([data-look="classic"], [data-look="classic"] *) { scroll-padding-bottom: 6rem; }
+html:has(.tf-bottomnav):has(.tf-savebar, [data-actions]):not([data-look="classic"], [data-look="classic"] *) { scroll-padding-bottom: calc(var(--bar-h) + 6rem + env(safe-area-inset-bottom, 0px)); }
 @media (max-width: 639.98px) {
   .tf-segmented:not([data-look="classic"], [data-look="classic"] *) { gap: 2px; }
   .tf-segmented .tf-tab:not([data-look="classic"], [data-look="classic"] *) { padding: 0 var(--space-3); }
@@ -589,7 +589,7 @@ button.tf-avatar:not([data-look="classic"], [data-look="classic"] *) { padding: 
   .tf-track__step:not([data-look="classic"], [data-look="classic"] *) { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; column-gap: var(--space-2); min-height: var(--touch-target); padding: 0; }
   .tf-track__step > *:not([data-look="classic"], [data-look="classic"] *) { grid-row: 1; }
   .tf-track__step > .tf-track__dot:not([data-look="classic"], [data-look="classic"] *) { grid-column: 1; grid-row: 1 / span 2; align-self: stretch; width: 6px; height: auto; margin: 0; }
-  .tf-track__step > b:not([data-look="classic"], [data-look="classic"] *) { grid-column: 2; }
+  .tf-track__step > b:not([data-look="classic"], [data-look="classic"] *) { grid-column: 2; overflow-wrap: normal; }
   .tf-track__step > :is(.tf-track__pick, .tf-track__who):not([data-look="classic"], [data-look="classic"] *) { grid-column: 3; }
   .tf-track__by:not([data-look="classic"], [data-look="classic"] *) { grid-column: 4; white-space: nowrap; }
   .tf-track__meta:not([data-look="classic"], [data-look="classic"] *) { grid-column: 2 / -1; grid-row: 2; min-width: 0; padding-bottom: var(--space-1); overflow-wrap: anywhere; }

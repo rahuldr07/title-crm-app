@@ -5,6 +5,7 @@ import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
 import { useShortcuts } from '@/shared/hooks/useShortcuts'
 import { docsKept, keepDocs, type DocSet, type Target } from '@/shared/lib/docView'
 import { Btn, IconButton } from './Button'
+import { focusablesIn } from './focusTrap'
 import { Glyph } from './IntentIcon'
 import { Loading, SkeletonLines } from './Skeleton'
 import { useUi } from './UiProvider'
@@ -21,6 +22,7 @@ export function DocDock({
   open,
   onOpen,
   popOut,
+  button = true,
   children,
 }: {
   set: DocSet | null
@@ -30,6 +32,7 @@ export function DocDock({
   open: boolean
   onOpen: (open: boolean) => void
   popOut: string | null
+  button?: boolean
   children: ReactNode
 }) {
   const { me } = useSession()
@@ -113,6 +116,15 @@ export function DocDock({
     if (popOut && !window.open(popOut, 'titlecrm-form', 'popup,width=900,height=1000'))
       toast({ title: 'The form did not open in its own window', text: 'Your browser blocked the new window. Allow pop-ups for this site, then press Pop out again.', tone: 'warn' })
   }
+  const trap = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Escape') return onOpen(false)
+    if (e.key !== 'Tab') return
+    const all = focusablesIn(e.currentTarget)
+    const [edge, to] = e.shiftKey ? [all[0], all.at(-1)] : [all.at(-1), all[0]]
+    if (!to || (document.activeElement !== edge && document.activeElement !== e.currentTarget)) return
+    e.preventDefault()
+    to.focus()
+  }
   const floor = Math.min(70, rowWidth ? Math.round((280 / rowWidth) * 100) : 20)
   const now = Math.round(Math.max(width * 100, floor))
 
@@ -172,6 +184,14 @@ export function DocDock({
           </aside>
         </>
       ) : null}
+      {set && phone && button && !open
+        ? createPortal(
+            <Btn className="fixed right-[max(--spacing(4),env(safe-area-inset-right))] bottom-[calc(var(--bar-h)+--spacing(2)+env(safe-area-inset-bottom))] z-(--z-sticky) shadow-float" onClick={() => onOpen(true)}>
+              Order form
+            </Btn>,
+            document.body,
+          )
+        : null}
       {shown && phone
         ? createPortal(
             <div
@@ -180,10 +200,8 @@ export function DocDock({
               aria-modal="true"
               aria-label="The client's order form"
               tabIndex={-1}
-              className="fixed inset-0 z-(--z-overlay) flex flex-col bg-background"
-              onKeyDown={(e) => {
-                if (e.key === 'Escape') onOpen(false)
-              }}
+              className="fixed inset-0 z-(--z-overlay) flex flex-col bg-background pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]"
+              onKeyDown={trap}
             >
               {panel}
             </div>,

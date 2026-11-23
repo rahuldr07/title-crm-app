@@ -219,19 +219,21 @@ function OrderView({ base }: { base: Order }) {
         due={<Due at={o.due} sent={deliveryOf(o)} standing={standingOf(o)} zone="ET" inline pausedAt={real?.pausedIso ? etWall(real.pausedIso) : null} />}
         report={
           <>
-            <Btn
-              variant="outline"
-              size="sm"
-              aria-pressed={docked}
-              aria-keyshortcuts="o"
-              {...blockedBy(!docs.set && (docs.failed ? 'The client documents could not be read from the server. Reload to try again.' : docs.form ? 'This order was typed in by hand, so there is no client form.' : 'The client documents are still loading.'))}
-              onClick={() => setShown(!shown)}
-            >
-              Order form
-              <kbd aria-hidden="true" className="tf-kbd ml-1 border-current text-current opacity-80">
-                O
-              </kbd>
-            </Btn>
+            <span className="contents max-[820px]:hidden">
+              <Btn
+                variant="outline"
+                size="sm"
+                aria-pressed={docked}
+                aria-keyshortcuts="o"
+                {...blockedBy(!docs.set && (docs.failed ? 'The client documents could not be read from the server. Reload to try again.' : docs.form ? 'This order was typed in by hand, so there is no client form.' : 'The client documents are still loading.'))}
+                onClick={() => setShown(!shown)}
+              >
+                Order form
+                <kbd aria-hidden="true" className="tf-kbd ml-1 border-current text-current opacity-80 pointer-coarse:hidden">
+                  O
+                </kbd>
+              </Btn>
+            </span>
             {act ? (
               <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/commitment', search: { order: o.id } })}>
                 Commitment report
