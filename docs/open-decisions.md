@@ -318,3 +318,15 @@ Spec `docs/superpowers/specs/2026-11-23-pdf-orders-and-order-form-design.md`.
     which means sending the client's form (names, addresses) to Anthropic, processed in the US.
     May we, and from which hosting? Today (as built): off until an API key is configured; typed
     PDFs are still read by rules, and scanned pages are marked "could not be read" for a person.
+
+## Search (23 Nov 2026)
+
+Spec `docs/superpowers/specs/2026-11-23-search-everything-design.md`; plan `plans/search-everything.md`.
+
+102. **How far back search looks.** Every order ever, or open orders and the last 12 months with a
+    "search older" button? Everything is simplest to explain; a limit keeps old, similar-looking
+    addresses out of the way. Default (in the plan): every order is searched, and open orders and
+    orders received in the last 12 months rank first.
+103. **Who sees that a colleague is on leave today** (the fact only, never the reason, kind or
+    dates) on a person in search: leads and admins only, or everyone? Default (in the plan): only
+    people who hold `leave.view` or `leave.approve`, the leads and admins.

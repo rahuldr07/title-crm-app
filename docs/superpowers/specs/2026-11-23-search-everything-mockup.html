@@ -1,0 +1,440 @@
+<title>Search Everything</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;600&family=Roboto+Mono:wght@400;500&display=swap">
+<style>
+:root {
+  --bg: #f3f5f8; --card: #ffffff; --s1: #f6f8fb; --s2: #eef1f6; --ink: #1f1f1f; --ink2: #5b616b; --ink3: #80868f; --line: #dfe3e9;
+  --p: #0b57d0; --ps: #d3e3fd; --onps: #041e49; --hl: #fff2b8; --onhl: #3d2e00;
+  --good: #146c2e; --goods: #d7f0dd; --bad: #b3261e; --bads: #fbe1de; --warn: #8a5300; --warns: #fdefd1;
+  --paper: #ffffff; --paperink: #222; --paperline: #c9ccd1; --viewer: #e3e6eb;
+  --font: "Google Sans", "Inter", system-ui, sans-serif; --mono: "Roboto Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #131314; --card: #1b1c1e; --s1: #202124; --s2: #28292c; --ink: #e3e3e3; --ink2: #b9bdc4; --ink3: #8e9299; --line: #3a3d42; --p: #a8c7fa; --ps: #2b4a80; --onps: #d3e3fd; --hl: #4a3d0f; --onhl: #ffe8a3; --good: #7fd6a0; --goods: #17301f; --bad: #f2b8b5; --bads: #3c1b19; --warn: #f9c97a; --warns: #3a2c12; --viewer: #0e0f10; color-scheme: dark } }
+:root[data-theme="dark"] { --bg: #131314; --card: #1b1c1e; --s1: #202124; --s2: #28292c; --ink: #e3e3e3; --ink2: #b9bdc4; --ink3: #8e9299; --line: #3a3d42; --p: #a8c7fa; --ps: #2b4a80; --onps: #d3e3fd; --hl: #4a3d0f; --onhl: #ffe8a3; --good: #7fd6a0; --goods: #17301f; --bad: #f2b8b5; --bads: #3c1b19; --warn: #f9c97a; --warns: #3a2c12; --viewer: #0e0f10; color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--bg); color: var(--ink); font: 14px/1.5 var(--font); margin: 0; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 22px 48px }
+.wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 16px }
+h1 { font: 500 26px/1.2 var(--font); margin: 0 }
+h2 { font: 500 17px/1.3 var(--font); margin: 0 0 6px }
+p { margin: 0 }
+.sub { color: var(--ink2); max-width: 70ch }
+button { font: inherit; color: inherit; cursor: pointer }
+button:focus-visible, input:focus-visible, .row:focus-visible { outline: 2px solid var(--p); outline-offset: 2px }
+.bar { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 99px; overflow: hidden; background: var(--card) }
+.seg button { border: 0; background: none; height: 32px; padding: 0 13px; font-weight: 500; font-size: 13px; color: var(--ink2) }
+.seg button[aria-pressed="true"] { background: var(--ps); color: var(--onps) }
+.lab { font-size: 12px; color: var(--ink2); margin-right: 6px }
+.scn { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px }
+.scn button { text-align: left; border: 1px solid var(--line); background: var(--card); border-radius: 12px; padding: 8px 12px; display: grid; gap: 1px }
+.scn button b { font-weight: 500 }
+.scn button code { font: 12px var(--mono); color: var(--ink2); overflow-wrap: anywhere }
+.scn button[aria-pressed="true"] { border-color: var(--p); background: var(--ps); color: var(--onps) }
+.scn button[aria-pressed="true"] code { color: var(--onps) }
+.why { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--p); border-radius: 12px; padding: 10px 14px; min-height: 44px }
+.stage { background: var(--viewer); border-radius: 20px; padding: 28px 16px; display: grid; justify-items: center }
+.pal { width: min(900px, 100%); background: var(--card); border-radius: 24px; box-shadow: 0 12px 40px rgba(0,0,0,.22); display: grid; grid-template-rows: auto auto 1fr auto; overflow: hidden; position: relative; height: 560px }
+.in { display: flex; align-items: center; gap: 10px; padding: 0 18px; height: 60px; border-bottom: 1px solid var(--line) }
+.in svg { flex: none; color: var(--ink2) }
+.in input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--ink); font: 400 18px var(--font); height: 100% }
+.in input::placeholder { color: var(--ink3) }
+.x { border: 0; background: var(--s2); border-radius: 99px; width: 28px; height: 28px; display: grid; place-items: center; font-size: 15px; line-height: 1 }
+.und { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 18px; border-bottom: 1px solid var(--line); background: var(--s1); font-size: 12.5px; color: var(--ink2) }
+.und:empty { display: none }
+.chip { display: inline-flex; align-items: center; gap: 4px; background: var(--ps); color: var(--onps); border: 0; border-radius: 8px; padding: 3px 8px; font-weight: 500; font-size: 12.5px }
+.chip.q { background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 99px; padding: 5px 12px }
+.body { display: grid; grid-template-columns: minmax(0, 1fr) 340px; min-height: 0 }
+.list { overflow: auto; padding: 6px 8px 10px; min-height: 0 }
+.gh { font-size: 12px; font-weight: 500; color: var(--ink2); padding: 10px 10px 4px; letter-spacing: .02em }
+.row { display: flex; gap: 12px; align-items: flex-start; padding: 8px 10px; border-radius: 12px; cursor: pointer; min-height: 48px }
+.row.on { background: var(--ps); color: var(--onps) }
+.row.on .rs, .row.on .rw { color: var(--onps) }
+.ic { flex: none; width: 32px; height: 32px; border-radius: 99px; background: var(--s2); color: var(--ink2); display: grid; place-items: center; margin-top: 2px }
+.row.on .ic { background: var(--card) }
+.rb { flex: 1; min-width: 0 }
+.rt { font-weight: 500; overflow-wrap: anywhere }
+.rs, .rw { font-size: 12.5px; color: var(--ink2); overflow-wrap: anywhere }
+.rw i { font-style: normal; font-weight: 500 }
+mark { background: var(--hl); color: var(--onhl); border-radius: 3px; padding: 0 1px }
+.pl { flex: none; display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; max-width: 120px; margin-top: 3px }
+.pill { font-size: 11.5px; font-weight: 600; padding: 1px 8px; border-radius: 99px; white-space: nowrap; background: var(--s2); color: var(--ink2) }
+.pill.bad { background: var(--bads); color: var(--bad) } .pill.wa { background: var(--warns); color: var(--warn) } .pill.ok { background: var(--goods); color: var(--good) }
+.kb { display: none; flex: none; border: 0; background: none; width: 36px; height: 36px; border-radius: 99px; font-size: 18px; color: var(--ink2) }
+.note { margin: 6px 4px; padding: 10px 12px; border-radius: 12px; background: var(--warns); color: var(--warn); font-size: 13px; display: flex; gap: 10px }
+.note.info { background: var(--s2); color: var(--ink) }
+.note b { font-weight: 600 }
+.fixl { padding: 8px 10px 0; font-size: 13px; color: var(--ink2) }
+.fixl b { color: var(--ink); font-weight: 500 }
+.empty { padding: 18px 12px; display: grid; gap: 10px }
+.empty h3 { font: 500 16px var(--font); margin: 0 }
+.empty ul { margin: 0; padding-left: 18px; color: var(--ink2); font-size: 13px }
+.sk { height: 44px; margin: 6px 10px; border-radius: 12px; background: var(--s2); animation: pu 1s infinite alternate }
+@keyframes pu { to { opacity: .4 } }
+@media (prefers-reduced-motion: reduce) { .sk { animation: none } }
+.pv { border-left: 1px solid var(--line); background: var(--s1); padding: 16px; overflow: auto; display: grid; gap: 12px; align-content: start; min-height: 0 }
+.pv h3 { font: 500 17px/1.3 var(--font); margin: 0; overflow-wrap: anywhere }
+.kv { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 4px 10px; font-size: 13px }
+.kv dt { color: var(--ink2) } .kv dd { margin: 0; font-weight: 500; overflow-wrap: anywhere }
+.mono { font-family: var(--mono); font-size: 12.5px }
+.trk { display: flex; gap: 4px; font-size: 11px; color: var(--ink3) }
+.trk span { flex: 1; text-align: center; border-top: 3px solid var(--line); padding-top: 3px }
+.trk .dn { border-color: var(--p); color: var(--ink2) } .trk .cu { border-color: var(--p); color: var(--p); font-weight: 600 }
+.quo { font-size: 13px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px }
+.quo small { display: block; color: var(--ink2) }
+.acts { display: flex; flex-wrap: wrap; gap: 6px }
+.btn { height: 34px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); font-weight: 500; font-size: 13px; display: inline-flex; align-items: center; gap: 6px }
+.btn.pri { background: var(--p); color: var(--card); border-color: var(--p) }
+kbd { font: 11px var(--mono); border: 1px solid var(--line); border-radius: 5px; padding: 0 4px; background: var(--card); color: var(--ink2) }
+.btn.pri kbd { background: none; color: inherit; border-color: currentColor; opacity: .8 }
+.ft { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 8px 18px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink2) }
+.sheet { display: none }
+.ph .pal { width: min(375px, 100%); height: 700px; border-radius: 34px; border: 8px solid var(--ink); box-shadow: none }
+.ph .body { grid-template-columns: 1fr } .ph .pv, .ph .ft { display: none }
+.ph .in { height: 56px; padding: 0 14px } .ph .in input { font-size: 16px }
+.ph .row { min-height: 60px; padding: 10px 6px 10px 10px; flex-wrap: wrap; row-gap: 4px } .ph .kb { display: block; order: 2 } .ph .pl { order: 3; flex-basis: 100%; max-width: none; justify-content: flex-start; padding-left: 44px; margin-top: 0 } .ph .pl:empty { display: none }
+.ph .sheet.open { display: grid; position: absolute; inset: 0; background: rgba(0,0,0,.4); align-items: end }
+.ph .sheet > div { background: var(--card); border-radius: 24px 24px 0 0; padding: 16px; max-height: 82%; overflow: auto; display: grid; gap: 12px }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px }
+.cardx { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px }
+.cardx ul { margin: 0; padding-left: 18px; color: var(--ink2) } .cardx li { margin: 3px 0 }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 18px; border-radius: 10px; font-weight: 500; max-width: calc(100vw - 32px); opacity: 0; pointer-events: none; transition: opacity .15s }
+.toast.on { opacity: 1 }
+@media (max-width: 899px) { .vw { display: none } .stage { padding: 16px 0; background: none } }
+</style>
+<div class="wrap">
+  <header>
+    <h1>Search Everything</h1>
+    <p class="sub">A working model of the new Ctrl K box. Type anything into it, or pick a situation below. Every name, order and number here is made up. “Today” is Mon 23 Nov.</p>
+  </header>
+  <div class="bar">
+    <span class="vw"><span class="lab">Show as</span><span class="seg" id="vw"><button data-v="d">Computer</button><button data-v="p">Phone</button></span></span>
+    <span><span class="lab">Signed in as</span><span class="seg" id="rl"><button data-v="lead">Anil, lead</button><button data-v="staff">Priya, searcher</button></span></span>
+    <span><span class="lab">Internet</span><span class="seg" id="nt"><button data-v="fast">Good</button><button data-v="slow">Slow</button><button data-v="off">None</button></span></span>
+    <span><span class="lab">Theme</span><span class="seg" id="th"><button data-v="">Auto</button><button data-v="light">Light</button><button data-v="dark">Dark</button></span></span>
+  </div>
+  <div class="scn" id="scn"></div>
+  <div class="why" id="why" aria-live="polite"></div>
+  <div class="stage" id="stage">
+    <div class="pal" role="dialog" aria-label="Search">
+      <div class="in">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 18a7 7 0 100-14 7 7 0 000 14zM21 21l-5-5"/></svg>
+        <input id="q" autocomplete="off" spellcheck="false" aria-label="Search orders, people, clients, counties and settings" placeholder="Find an order, a person, a setting, or say what you want to do">
+        <button class="x" id="clr" aria-label="Clear" hidden>×</button>
+      </div>
+      <div class="und" id="und"></div>
+      <div class="body">
+        <div class="list" id="list" role="listbox" aria-label="Results"></div>
+        <aside class="pv" id="pv" aria-live="polite"></aside>
+      </div>
+      <div class="ft"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Ctrl</kbd> <kbd>Enter</kbd> second action</span><span><kbd>Esc</kbd> clear</span></div>
+      <div class="sheet" id="sheet"><div id="sheetIn"></div></div>
+    </div>
+  </div>
+  <div class="cards">
+    <div class="cardx"><h2>It never shows</h2><ul><li>Pay, bank account or ID numbers. Not to anyone, admins included. Try <button class="chip q" data-q="uma salary">uma salary</button></li><li>Why somebody is on leave.</li><li>Another company’s orders, people or clients.</li><li>An order you may not open, or any hint that one matched your words.</li></ul></div>
+    <div class="cardx"><h2>It always tells you</h2><ul><li>Why each result is there (“Buyer: Rosa Delgado”).</li><li>How it read your words, as chips you can remove.</li><li>When it corrected your spelling.</li><li>Where it looked when it found nothing, and what to try.</li></ul></div>
+    <div class="cardx"><h2>Things to try yourself</h2><ul><li>An address: <button class="chip q" data-q="juniper">juniper</button> or a lender: <button class="chip q" data-q="bluewater">bluewater</button></li><li>A county: <button class="chip q" data-q="osprey">osprey</button></li><li>Everyday words: <button class="chip q" data-q="dark mode">dark mode</button> <button class="chip q" data-q="day off">day off</button> <button class="chip q" data-q="reimbursement">reimbursement</button></li><li>Switch to Priya and repeat a search: she sees less.</li></ul></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+const T0 = new Date(2026, 10, 23)
+const day = (o) => { const d = new Date(T0); d.setDate(d.getDate() + o); return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) }
+const P = [
+  { id: 'anil', n: 'Anil Kurup', r: 'Lead', st: 'In today' },
+  { id: 'priya', n: 'Priya Nambiar', r: 'Searcher', st: 'In today' },
+  { id: 'uma', n: 'Uma Thekkat', r: 'Typist', st: 'In today' },
+  { id: 'dev', n: 'Dev Sanghvi', r: 'Searcher', st: 'On leave today' },
+  { id: 'meera', n: 'Meera Joshi', r: 'QC', st: 'In today' },
+  { id: 'farid', n: 'Farid Qureshi', r: 'Admin', st: 'In today' },
+]
+const C = [
+  { n: 'Hale & Whitlock LLP', k: 'Law firm', e: 'orders@halewhitlock.example', open: 3 },
+  { n: 'Pinecrest Title Agency', k: 'Title agent', e: 'desk@pinecrest.example', open: 2 },
+  { n: 'Marlowe Abstract Co.', k: 'Title agent', e: 'new@marlowe.example', open: 2 },
+  { n: 'Bexley & Rourke', k: 'Law firm', e: 'title@bexleyrourke.example', open: 1 },
+  { n: 'Quillfeather Settlement', k: 'Title agent', e: 'in@quillfeather.example', open: 1 },
+]
+const K = [
+  { n: 'Larkspur County', st: 'OH', links: ['Recorder', 'Auditor', 'Clerk of courts'], u: 'larkspur-oh.example' },
+  { n: 'Fenwick County', st: 'PA', links: ['Recorder of deeds', 'Tax claim'], u: 'fenwick-pa.example' },
+  { n: 'Calloway Ridge County', st: 'GA', links: ['Superior court clerk', 'Tax commissioner'], u: 'callowayridge-ga.example' },
+  { n: 'Osprey County', st: 'FL', links: ['Official records', 'Property appraiser', 'Tax collector'], u: 'osprey-fl.example' },
+]
+const V = [
+  { n: 'INV-2031', cl: 'Hale & Whitlock LLP', m: 'October', amt: '$4,180', s: 'Sent, not paid' },
+  { n: 'INV-2032', cl: 'Pinecrest Title Agency', m: 'October', amt: '$2,960', s: 'Paid' },
+  { n: 'INV-2033', cl: 'Marlowe Abstract Co.', m: 'October', amt: '$1,740', s: 'Draft' },
+]
+const mk = (n, cl, cf, buy, sel, addr, city, co, parcel, lender, pr, stage, who, due, rush, recv, instr, rec) => ({ n, num: 'ORD-' + n, cl, cf, buy, sel, addr, city, co, parcel, pq: parcel.replace(/\W/g, ''), lender, pr, stage, who, due, rush, recv, instr, rec })
+const O = [
+  mk(4821, 'Hale & Whitlock LLP', 'HW-25-1187', 'Rosa Delgado, Martin Delgado', 'Estate of Harold Finch', '118 Juniper Ct', 'Marrow Creek', 'Larkspur County, OH', '12-034-567-000', 'Bluewater Home Loans', 'Full Search', 'Search', 'priya', 0, 1, -6, 'Rush. Closing is Friday. Check for open mechanics liens.', 1),
+  mk(4822, 'Hale & Whitlock LLP', 'HW-25-1188', 'Tobias Renner', 'Juniper Holdings LLC', '9 Alder Row', 'Stonebridge', 'Fenwick County, PA', '44-18-0092', '', 'Current Owner', 'Typing', 'uma', 1, 0, -6, '', 1),
+  mk(4790, 'Pinecrest Title Agency', 'PT-88410', 'Imani Okafor', 'Dale Pruitt, Ruth Pruitt', '2207 Sable Ridge Rd', 'Port Calder', 'Osprey County, FL', '07-2291-0045-0010', 'Harborline Credit Union', 'Two Owner', 'QC', 'meera', -1, 0, -8, 'Include HOA liens.', 0),
+  mk(4835, 'Marlowe Abstract Co.', 'MA-5521', 'Kenji Watanabe', 'Lorna Vance', '61 Tannery Ln', 'Eastmere', 'Calloway Ridge County, GA', '3301-552-18', 'Northgate Mortgage', 'Two Owner', 'Search', 'priya', 0, 0, -3, '', 1),
+  mk(4840, 'Pinecrest Title Agency', 'PT-88466', 'Delia Marchetti', 'Otto Brandt', '400 Larkfield Ave', 'Marrow Creek', 'Larkspur County, OH', '12-051-203-000', 'Bluewater Home Loans', 'Full Search', 'Received', '', 2, 1, 0, 'Rush requested by phone.', 0),
+  mk(4812, 'Bexley & Rourke', 'BR-0934', 'Samuel Adeyemi', 'Finch Family Trust', '75 Quarry Bend', 'Stonebridge', 'Fenwick County, PA', '44-07-1150', '', 'Full Search', 'Sent', 'uma', -2, 0, -10, '', 0),
+  mk(4838, 'Quillfeather Settlement', 'QS-7702', 'Nora Lindqvist', 'Ray Delgado', '3 Heron Pt', 'Port Calder', 'Osprey County, FL', '07-1180-0003-0200', 'Harborline Credit Union', 'Update', 'Search', 'dev', 0, 1, -1, '', 0),
+  mk(4829, 'Hale & Whitlock LLP', 'HW-25-1179', 'Priscilla Okoye', 'Grant Mabry', '1560 Wren Hollow Dr', 'Eastmere', 'Calloway Ridge County, GA', '3301-118-07', 'Northgate Mortgage', 'Full Search', 'Typing', 'uma', -1, 0, -5, '', 0),
+  mk(4843, 'Marlowe Abstract Co.', 'MA-5530', 'Colette Dumas', 'Whitlock Farms Inc', '28 Mill Race Rd', 'Marrow Creek', 'Larkspur County, OH', '12-060-441-000', '', 'Current Owner', 'Received', '', 3, 0, 0, '', 0),
+  mk(4826, 'Bexley & Rourke', 'BR-0951', 'Hugo Stern', 'Mabel Ortega', '902 Cinder Path', 'Port Calder', 'Osprey County, FL', '07-3312-0090-0000', '', 'Two Owner', 'QC', 'meera', 1, 0, -4, '', 1),
+]
+const OF = [['num', 'Order number'], ['addr', 'Address'], ['city', 'Address'], ['cf', 'Client’s file number'], ['buy', 'Buyer'], ['sel', 'Seller'], ['cl', 'Client'], ['co', 'County'], ['parcel', 'Parcel'], ['lender', 'Lender'], ['pr', 'Product'], ['instr', 'Client’s instructions']]
+const L = [
+  { k: 'd', t: 'Apply for leave', s: 'My time › Leave', kw: 'holiday day off vacation sick absent time casual', how: 'Opens the leave form. Your lead approves it and you hear back in the bell.' },
+  { k: 'd', t: 'Check in or out', s: 'My time', kw: 'attendance punch clock login start', how: 'Marks you in or out for today.' },
+  { k: 'd', t: 'Ask for a punch correction', s: 'My time', kw: 'forgot missed attendance fix wrong', how: 'For a day you forgot to check in or out. Your lead approves it.' },
+  { k: 'd', t: 'Ask for an advance', s: 'My pay', kw: 'loan money salary', how: 'Opens the advance request. The limits are set by the company.' },
+  { k: 'd', t: 'File a claim', s: 'My pay', kw: 'reimbursement expense bill travel', how: 'Attach the bill and send. Accounts pays it with your salary.' },
+  { k: 'd', t: 'Open my payslips', s: 'My pay', kw: 'salary pay slip payslip', how: 'Your own payslips, month by month. Only you see them here.' },
+  { k: 'd', t: 'New order', s: 'Orders', kw: 'create add', lead: 1, how: 'Starts a blank order. Orders from email arrive in the inbox by themselves.' },
+  { k: 'd', t: 'Add a person', s: 'People', kw: 'new employee staff joiner hire', lead: 1, how: 'Starts a new staff record.' },
+  { k: 'd', t: 'Switch to dark theme', s: 'Appearance', kw: 'mode night light', how: 'Changes it now, on this device only.' },
+  { k: 'g', t: 'Orders', s: 'Page', kw: 'list all' },
+  { k: 'g', t: 'My work', s: 'Page', kw: 'queue tasks' },
+  { k: 'g', t: 'Order inbox', s: 'Orders', kw: 'email new mail drafts', lead: 1 },
+  { k: 'g', t: 'Counties', s: 'Reference', kw: 'record website links' },
+  { k: 'g', t: 'Clients', s: 'Page', kw: 'customers law firms', lead: 1 },
+  { k: 'g', t: 'Invoices', s: 'Billing', kw: 'bills billing', lead: 1 },
+  { k: 'g', t: 'People', s: 'Page', kw: 'staff team employees', lead: 1 },
+  { k: 'g', t: 'Team time', s: 'People', kw: 'attendance who is in', lead: 1 },
+  { k: 's', t: 'Attendance rules and sites', s: 'Settings › People', kw: 'late mark shift overtime office location', adm: 1, how: 'Shifts, what counts as late, overtime, and where a check-in counts as in the office.' },
+  { k: 's', t: 'Leave policy and kinds', s: 'Settings › People', kw: 'days allowed casual sick', adm: 1, how: 'The kinds of leave and how many days each person gets.' },
+  { k: 's', t: 'SLA and turnaround', s: 'Settings › Work', kw: 'tat deadline hours promised due time', adm: 1, how: 'What clients are promised and how that time is shared between stages.' },
+  { k: 's', t: 'Roles and access', s: 'Settings › People', kw: 'permission who can see rights', adm: 1, how: 'A role decides what a person sees in the menu and what they may do.' },
+  { k: 's', t: 'Holidays', s: 'Settings › Company', kw: 'calendar closed festival us india', adm: 1, how: 'US holidays (no client order is due) and India holidays (office closed).' },
+  { k: 's', t: 'Workflow', s: 'Settings › Work', kw: 'stages steps', adm: 1, how: 'The steps every order goes through and who works each one.' },
+  { k: 's', t: 'Products and prices', s: 'Settings › Work', kw: 'rates fees', adm: 1, how: 'What you sell and the standard price of each.' },
+  { k: 's', t: 'Appearance', s: 'Settings › You', kw: 'dark mode theme text size font density', how: 'Theme, text size and density, kept on your device.' },
+  { k: 's', t: 'Notifications', s: 'Settings › You', kw: 'bell email alerts', how: 'Which notices reach you in the bell and by email.' },
+]
+const STAGES = ['Received', 'Search', 'Typing', 'QC', 'Sent']
+const STOP = new Set('where do i how to the a an for can is of in on at and with from that this me please find show get'.split(' '))
+const S = { q: '', role: 'lead', net: 'fast', view: 'd', sel: 0, items: [], sc: -1 }
+const ME = () => (S.role === 'lead' ? 'anil' : 'priya')
+const lead = () => S.role === 'lead'
+const first = (id) => (P.find((p) => p.id === id) || { n: 'Unassigned' }).n.split(' ')[0]
+const norm = (x) => ' ' + String(x).toLowerCase().replace(/[^a-z0-9]+/g, ' ')
+const tok = (x) => norm(x).trim().split(' ').filter(Boolean)
+const wp = (text, t) => norm(text).includes(' ' + t)
+const visO = () => O.filter((o) => (lead() || o.who === ME()) && (S.net !== 'off' || o.rec))
+const lev = (a, b) => { const d = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { let p = d[0]; d[0] = i; for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, p + (a[i - 1] !== b[j - 1])); p = t } } return d[b.length] }
+
+function parse(q) {
+  let s = ' ' + q.toLowerCase() + ' '
+  const chips = [], f = {}
+  const take = (re, fn) => { s = s.replace(re, (m, a) => { const c = fn(a); if (!c) return m; c.src = m.trim(); chips.push(c); return ' ' }) }
+  take(/@([a-z]+)/g, (a) => { const p = P.find((p) => p.n.toLowerCase().startsWith(a)); if (p) { f.who = p.id; return { l: 'With ' + first(p.id) } } })
+  take(/\b(rush|urgent)\b/g, () => ((f.rush = 1), { l: 'Rush' }))
+  take(/\b(late|overdue)\b/g, () => ((f.late = 1), { l: 'Late' }))
+  take(/\b(?:due )?(today|tomorrow)\b/g, (a) => ((f.due = a === 'today' ? 0 : 1), { l: 'Due ' + a }))
+  take(/\byesterday\b/g, () => ((f.recv = -1), { l: 'Received ' + day(-1) }))
+  take(/\blast (sun|mon|tue|wed|thu|fri|sat)[a-z]*/g, (a) => { const x = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].indexOf(a); f.recv = -((T0.getDay() - x + 7) % 7 || 7); return { l: 'Received ' + day(f.recv) } })
+  take(/\b(my orders|mine)\b/g, () => ((f.who = ME()), { l: 'Mine' }))
+  take(/\b(unassigned)\b/g, () => ((f.who = ''), { l: 'Unassigned' }))
+  take(/\bin (search|typing|qc)\b/g, (a) => ((f.stage = STAGES.find((x) => x.toLowerCase() === a)), { l: 'In ' + f.stage }))
+  return { chips, f, terms: tok(s).filter((w) => !STOP.has(w) && w !== 'order' && w !== 'orders') }
+}
+const passes = (o, f) => (!f.rush || o.rush) && (!f.late || (o.due < 0 && o.stage !== 'Sent')) && (f.due === undefined || (o.due === f.due && o.stage !== 'Sent')) && (f.recv === undefined || o.recv === f.recv) && (f.who === undefined || o.who === f.who) && (!f.stage || o.stage === f.stage)
+function ordHit(o, terms) {
+  const sq = terms.join(''), why = []
+  let sc = 1
+  if (/\d{5}/.test(sq) && o.pq.toLowerCase().includes(sq)) return { why: [['Parcel', o.parcel, 1]], sc: 4 }
+  for (const t of terms) {
+    if (/^\d{3,}$/.test(t) && String(o.n).includes(t)) { why.push(['Order number', o.num]); sc = String(o.n) === t ? 5 : 4; continue }
+    const hit = OF.find(([k]) => wp(o[k], t))
+    if (!hit) return null
+    if (!why.some((w) => w[0] === hit[1])) why.push([hit[1], o[hit[0]]])
+  }
+  return { why, sc }
+}
+const pills = (o) => [o.rush && o.stage !== 'Sent' ? ['Rush', 'bad'] : 0, o.stage === 'Sent' ? ['Sent ' + day(o.due), 'ok'] : o.due < 0 ? ['Late ' + -o.due + 'd', 'bad'] : o.due === 0 ? ['Due today', 'wa'] : ['Due ' + day(o.due), '']].filter(Boolean)
+const RO = (o, h) => ({ k: 'o', t: o.num + ' · ' + o.addr + ', ' + o.city, s: [o.cl, o.stage, first(o.who)].join(' · '), why: h.why.filter((w) => w[0] !== 'Order number' && w[0] !== 'Address' && w[0] !== 'Client'), pl: pills(o), sc: h.sc + (o.who === ME() ? 0.5 : 0) - o.due / 100, o })
+const may = (x) => (lead() || !x.lead)
+
+function search(q, inner) {
+  const out = { chips: [], fixes: [], notes: [], groups: [], n: 0, terms: [] }
+  const p = parse(q), vis = visO(), me = ME()
+  let raw = tok(q).filter((w) => !STOP.has(w))
+  if (!raw.length) { out.home = 1; return out }
+  const vocab = new Set([...vis.flatMap((o) => OF.flatMap(([k]) => tok(o[k]))), ...P.flatMap((x) => tok(x.n)), ...K.flatMap((x) => tok(x.n)), ...(lead() ? C.flatMap((x) => tok(x.n)) : []), ...L.filter(may).flatMap((x) => tok(x.t + ' ' + x.kw))])
+  const fix = (t, quiet) => {
+    if (/\d/.test(t) || t.length < 4 || [...vocab].some((w) => w.startsWith(t))) return t
+    const best = [...vocab].map((w) => [lev(t, w), w]).sort((a, b) => a[0] - b[0])[0]
+    if (!best || best[0] > (t.length >= 7 ? 2 : 1)) return t
+    if (!quiet && !out.fixes.some((x) => x[0] === t)) out.fixes.push([t, best[1]])
+    return best[1]
+  }
+  p.terms = p.terms.map((t) => fix(t)); raw = raw.map((t) => fix(t, 1))
+  const SENS = ['salary', 'bank', 'aadhaar', 'pan', 'payslip', 'pay'], rawP = raw.filter((t) => !SENS.includes(t)), sens = rawP.length < raw.length
+  let oh = vis.filter((o) => passes(o, p.f)).map((o) => { const h = ordHit(o, p.terms); return h && RO(o, h) }).filter(Boolean)
+  if (!p.terms.length && !p.chips.length) oh = []
+  const all = (text) => raw.every((t) => wp(text, t))
+  const score = (title) => (norm(title).startsWith(' ' + raw[0]) ? 3 : raw.every((t) => wp(title, t)) ? 2 : 1)
+  const off = S.net === 'off'
+  const ppl = off ? [] : P.filter((x) => (sens && rawP.length ? rawP.every((t) => wp(x.n, t)) : all(x.n + ' ' + x.r))).map((x) => ({ k: 'p', t: x.n, s: lead() ? x.r + ' · ' + x.st : x.r, sc: score(x.n), x }))
+  const cls = off || !lead() ? [] : C.filter((x) => all(x.n + ' ' + x.k)).map((x) => ({ k: 'c', t: x.n, s: x.k + ' · ' + x.open + ' open orders', sc: score(x.n), x }))
+  const cos = off ? [] : K.filter((x) => all(x.n + ' ' + x.st)).map((x) => ({ k: 'm', t: x.n + ', ' + x.st, s: x.links.length + ' record websites', sc: score(x.n), x }))
+  const inv = off || !lead() ? [] : V.filter((x) => all(x.n + ' ' + x.cl + ' invoice')).map((x) => ({ k: 'i', t: x.n + ' · ' + x.cl, s: x.m + ' · ' + x.amt + ' · ' + x.s, sc: score(x.n), x }))
+  const loc = L.filter((x) => may(x) && all(x.t + ' ' + x.kw + ' ' + x.s)).map((x) => ({ k: x.k, t: x.t, s: x.s, sc: score(x.t), lock: x.adm && !lead(), x }))
+  const others = [['People', ppl], ['Clients', cls], ['Counties', cos], ['Invoices', inv], ['Things you can do', loc.filter((x) => x.k === 'd')], ['Pages', loc.filter((x) => x.k === 'g')], ['Settings', loc.filter((x) => x.k === 's')]]
+  const onum = others.reduce((n, g) => n + g[1].length, 0)
+  const kept = p.chips.length && !oh.length && onum ? [] : p.chips
+  out.chips = kept
+  out.terms = kept.length ? p.terms : raw
+  if (S.role !== 'lead') {
+    const hid = raw.map((t) => (/^\d{4}$/.test(t) ? O.find((o) => String(o.n) === t && o.who !== me) : 0)).find(Boolean)
+    if (hid && !off) out.notes.push(['lock', '<b>' + hid.num + ' is not in your work</b>, so it can’t be opened from here. Ask your lead, Anil Kurup, to share it or move it to you.'])
+    if (p.f.who !== undefined && p.f.who !== me && p.f.who !== '') out.notes.push(['lock', '<b>You see only your own orders.</b> To know what ' + first(p.f.who) + ' has on hand, ask a lead.'])
+  }
+  if (sens && (ppl.length || raw.some((t) => ['bank', 'aadhaar', 'pan', 'salary'].includes(t)))) out.notes.push(['lock', '<b>Pay, bank and ID details are never in search</b>, for anyone. Your own are under My pay.'])
+  if (off) out.notes.push(['info', '<b>No internet.</b> Showing pages, actions and the orders you opened lately on this device. Other orders appear when you are back online.'])
+  const gs = [['Orders', oh], ...others].filter((g) => g[1].length).map(([h, items], i) => ({ h, items: items.sort((a, b) => b.sc - a.sc), top: Math.max(...items.map((x) => x.sc)), i }))
+  gs.sort((a, b) => Math.floor(b.top) - Math.floor(a.top) || a.i - b.i)
+  out.groups = gs
+  out.n = gs.reduce((n, g) => n + g.items.length, 0)
+  if (!out.n && !inner) out.relax = p.chips.map((c) => { const q2 = q.replace(new RegExp(c.src.replace(/[^a-z0-9 @]/gi, ''), 'i'), ' ').replace(/\s+/g, ' ').trim(); const n = search(q2, 1).n; return n ? { l: 'Without “' + c.l + '”: ' + n + (n > 1 ? ' results' : ' result'), q: q2 } : 0 }).filter(Boolean)
+  return out
+}
+function home() {
+  const vis = visO(), me = ME()
+  const now = vis.filter((o) => o.who === me && o.stage !== 'Sent').map((o) => RO(o, { why: [], sc: 1 }))
+  const rec = vis.filter((o) => o.rec && o.who !== me).slice(0, 3).map((o) => RO(o, { why: [], sc: 1 }))
+  const todo = lead() ? vis.filter((o) => !o.who).map((o) => RO(o, { why: [], sc: 1 })) : []
+  const act = L.filter((x) => x.t === 'Apply for leave' || x.t === 'Check in or out').map((x) => ({ k: 'd', t: x.t, s: x.s, x }))
+  return [['On your desk now', now], ['Waiting to be assigned', todo], ['Opened lately', rec], ['Often used', act]].filter((g) => g[1].length).map(([h, items]) => ({ h, items }))
+}
+
+const IC = { o: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6', p: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6', c: 'M4 21V5h10v16M14 9h6v12M8 9h2M8 13h2M8 17h2', m: 'M12 21s7-6 7-12a7 7 0 10-14 0c0 6 7 12 7 12zM12 11a2 2 0 100-4 2 2 0 000 4z', i: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6', d: 'M13 3L5 14h6l-1 7 8-11h-6z', g: 'M5 12h14M13 6l6 6-6 6', s: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4', lock: 'M7 11V8a5 5 0 0110 0v3M5 11h14v10H5z' }
+const svg = (k) => '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + IC[k] + '"/></svg>'
+const e = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+const hl = (x, ts) => { x = String(x); if (!ts || !ts.length) return e(x); const re = new RegExp('(^|[^a-z0-9])(' + ts.join('|') + ')', 'gi'); let o = '', i = 0, m; while ((m = re.exec(x))) { const st = m.index + m[1].length; o += e(x.slice(i, st)) + '<mark>' + e(m[2]) + '</mark>'; i = st + m[2].length; if (!m[0].length) re.lastIndex++ } return o + e(x.slice(i)) }
+const $ = (id) => document.getElementById(id)
+const pillH = (pl) => (pl || []).map((p) => '<span class="pill ' + p[1] + '">' + e(p[0]) + '</span>').join('')
+
+function acts(r) {
+  if (r.lock) return [['Ask Farid Qureshi', 'Would start a message to your admin']]
+  if (r.k === 'o') { const o = r.o; return [['Open order', 'Would open ' + o.num], ['Client’s form', 'Would open the client’s PDF form for ' + o.num], ['Copy address', 'copy:' + o.addr + ', ' + o.city + ', ' + o.co.split(', ')[1]], ['County websites', 'Would open the record websites for ' + o.co], ...(lead() ? [[o.who ? 'Reassign' : 'Assign', 'Would open the list of people to give ' + o.num + ' to']] : [])] }
+  if (r.k === 'p') return [lead() ? ['Open profile', 'Would open ' + r.t] : ['See in directory', 'Would show ' + r.t + ' in the staff list'], ...(lead() ? [['Their orders', 'Would list the orders with ' + r.t.split(' ')[0]]] : [])]
+  if (r.k === 'c') return [['Open client', 'Would open ' + r.t], ['Their orders', 'Would list orders from ' + r.t], ['New order for them', 'Would start an order for ' + r.t], ['Copy email', 'copy:' + r.x.e]]
+  if (r.k === 'm') return [['Open county', 'Would open ' + r.t], ...r.x.links.slice(0, 2).map((l) => [l + ' site', 'Would open ' + r.x.u + ' in a new tab'])]
+  if (r.k === 'i') return [['Open invoice', 'Would open ' + r.x.n], ['Open client', 'Would open ' + r.x.cl]]
+  if (r.k === 'd') return [[r.t, 'Would do: ' + r.t]]
+  return [['Open', 'Would open ' + r.t]]
+}
+const actH = (r) => '<div class="acts">' + acts(r).map((a, i) => '<button class="btn' + (i ? '' : ' pri') + '" data-a="' + i + '">' + e(a[0]) + (S.view === 'd' && i < 2 ? ' <kbd>' + (i ? 'Ctrl ' : '') + '↵</kbd>' : '') + '</button>').join('') + '</div>'
+const kv = (rows) => '<dl class="kv">' + rows.filter((r) => r[1]).map((r) => '<dt>' + r[0] + '</dt><dd' + (r[2] ? ' class="mono"' : '') + '>' + e(r[1]) + '</dd>').join('') + '</dl>'
+function pv(r) {
+  if (!r) return '<h3>What you can type</h3>' + kv([['A name', 'Buyer, seller, client, lender or a colleague'], ['A number', 'Order number, client’s file number, parcel (dashes or not)'], ['A place', 'Street, city, county'], ['Plain words', 'rush · late · due today · last tuesday · @uma · mine'], ['A wish', '“apply for leave”, “dark mode”, “late mark”']]) + '<p class="rs">Results show only what you are allowed to open.</p>'
+  if (r.lock) return '<h3>' + e(r.t) + '</h3><div class="note" style="margin:0">' + svg('lock') + '<span><b>Only an admin can change this.</b> It still applies to you. ' + e(r.x.how) + '</span></div>' + actH(r)
+  if (r.k === 'o') { const o = r.o, at = STAGES.indexOf(o.stage); return '<div><h3>' + o.num + '</h3><p class="rs">' + e(o.cl) + ' · file ' + e(o.cf) + '</p></div><div class="pl" style="justify-content:flex-start;max-width:none">' + pillH(r.pl) + '</div><div class="trk">' + STAGES.map((s, i) => '<span class="' + (i < at ? 'dn' : i === at ? 'cu' : '') + '">' + s + '</span>').join('') + '</div>' + kv([['Property', o.addr + ', ' + o.city], ['County', o.co], ['Parcel', o.parcel, 1], ['Buyer', o.buy], ['Seller', o.sel], ['Lender', o.lender], ['Product', o.pr], ['With', o.who ? P.find((p) => p.id === o.who).n : 'Nobody yet'], ['Received', day(o.recv)]]) + (o.instr ? '<div class="quo"><small>Client’s instructions</small>' + e(o.instr) + '</div>' : '') + actH(r) }
+  if (r.k === 'p') return '<h3>' + e(r.t) + '</h3>' + kv([['Role', r.x.r], ...(lead() ? [['Today', r.x.st], ['On hand', O.filter((o) => o.who === r.x.id && o.stage !== 'Sent').length + ' orders']] : [])]) + '<p class="rs">' + (lead() ? 'Leave reasons, pay and ID details are not shown here.' : 'You see name and role only.') + '</p>' + actH(r)
+  if (r.k === 'c') return '<h3>' + e(r.t) + '</h3>' + kv([['Kind', r.x.k], ['Orders', r.x.open + ' open'], ['Sends to', r.x.e]]) + actH(r)
+  if (r.k === 'm') return '<h3>' + e(r.t) + '</h3>' + kv(r.x.links.map((l) => [l, r.x.u + '/' + l.toLowerCase().split(' ')[0], 1])) + '<p class="rs">Links are checked every night.</p>' + actH(r)
+  if (r.k === 'i') return '<h3>' + e(r.x.n) + '</h3>' + kv([['Client', r.x.cl], ['Month', r.x.m], ['Amount', r.x.amt], ['Status', r.x.s]]) + actH(r)
+  return '<h3>' + e(r.t) + '</h3><p class="rs">' + e(r.s) + '</p>' + (r.x.how ? '<p>' + e(r.x.how) + '</p>' : '') + actH(r)
+}
+function rowH(r, i, ts) {
+  const why = (r.why || []).slice(0, 2).map((w) => '<div class="rw"><i>' + w[0] + ':</i> ' + (w[2] ? '<mark>' + e(w[1]) + '</mark>' : hl(w[1], ts)) + '</div>').join('')
+  return '<div class="row" role="option" id="r' + i + '" data-i="' + i + '"><span class="ic">' + svg(r.lock ? 'lock' : r.k) + '</span><div class="rb"><div class="rt">' + hl(r.t, ts) + '</div><div class="rs">' + (r.lock ? 'Set by your admin · ' : '') + hl(r.s, ts) + '</div>' + why + '</div><span class="pl">' + pillH(r.pl) + '</span><button class="kb" data-more="' + i + '" aria-label="More about ' + e(r.t) + '">⋮</button></div>'
+}
+let timer
+function render() {
+  clearTimeout(timer)
+  const q = S.q, res = search(q)
+  $('clr').hidden = !q
+  S.items = []
+  let h = ''
+  const put = (gs, ts) => gs.forEach((g) => { h += '<div class="gh">' + g.h + (res.home ? '' : ' · ' + g.items.length) + '</div>'; g.items.slice(0, 5).forEach((r) => { h += rowH(r, S.items.length, ts); S.items.push(r) }); if (g.items.length > 5) h += '<div class="rs" style="padding:4px 54px">and ' + (g.items.length - 5) + ' more in ' + g.h + '</div>' })
+  const notes = res.notes.map((n) => '<div class="note ' + (n[0] === 'info' ? 'info' : '') + '">' + svg(n[0] === 'info' ? 'g' : 'lock') + '<span>' + n[1] + '</span></div>').join('')
+  if (res.home) {
+    $('und').innerHTML = 'Try <button class="chip q" data-q="rush due today">Rush due today</button><button class="chip q" data-q="late">Late</button>' + (lead() ? '<button class="chip q" data-q="unassigned">Unassigned</button>' : '<button class="chip q" data-q="mine">Mine</button>') + '<button class="chip q" data-q="apply for leave">Apply for leave</button>'
+    if (S.net === 'off') h += '<div class="note info">' + svg('g') + '<span><b>No internet.</b> You can still open pages, actions and orders you opened lately.</span></div>'
+    put(home(), [])
+  } else {
+    $('und').innerHTML = res.chips.length ? 'Read as ' + res.chips.map((c) => '<button class="chip" data-rm="' + e(c.src) + '" aria-label="Remove ' + e(c.l) + '">' + e(c.l) + ' ×</button>').join('') + (res.terms.length ? '<span>and the words “' + e(res.terms.join(' ')) + '”</span>' : '') : ''
+    if (res.fixes.length) h += '<div class="fixl">Showing results for <b>' + res.fixes.map((f) => e(f[1])).join(', ') + '</b>. Nothing matches “' + res.fixes.map((f) => e(f[0])).join(', ') + '”.</div>'
+    h += notes
+    const slow = S.net === 'slow' && S.sc !== q
+    if (slow) {
+      put(res.groups.filter((g) => ['Things you can do', 'Pages', 'Settings'].includes(g.h)), res.terms)
+      h += '<div class="gh">Looking in orders, people and clients…</div><div class="sk"></div><div class="sk"></div>'
+      timer = setTimeout(() => { S.sc = q; render() }, 1400)
+    } else if (res.n) put(res.groups, res.terms)
+    else if (!res.notes.some((n) => n[0] === 'lock')) h += '<div class="empty"><h3>Nothing matches “' + e(q) + '” in what you can see</h3>' + (res.relax.length ? '<div class="acts">' + res.relax.map((r) => '<button class="btn pri" data-q="' + e(r.q) + '">' + e(r.l) + '</button>').join('') + '</div>' : '') + '<ul><li><b>Looked in:</b> order numbers, client file numbers, buyers, sellers, addresses, parcels, lenders, counties, client instructions, clients, people, pages and settings.</li><li><b>Did not look in:</b> the text of finished reports, email bodies, or anything you may not open.</li><li>Try one word instead of several, or only the last name.</li><li>Still stuck? ' + (lead() ? 'Open Orders and filter by date.' : 'Ask your lead; the order may be with someone else.') + '</li></ul></div>'
+  }
+  $('list').innerHTML = h
+  S.sel = 0
+  pick(0)
+}
+function pick(i) {
+  if (!S.items.length) { $('pv').innerHTML = pv(); return }
+  S.sel = (i + S.items.length) % S.items.length
+  document.querySelectorAll('.row').forEach((r) => { const on = +r.dataset.i === S.sel; r.classList.toggle('on', on && S.view === 'd'); r.setAttribute('aria-selected', on) })
+  $('q').setAttribute('aria-activedescendant', 'r' + S.sel)
+  $('pv').innerHTML = pv(S.items[S.sel])
+}
+let tt
+function toast(t) { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(tt); tt = setTimeout(() => $('toast').classList.remove('on'), 2400) }
+function run(r, i) {
+  const a = acts(r)[i]
+  if (!a) return
+  if (a[1].startsWith('copy:')) { const t = a[1].slice(5); try { navigator.clipboard.writeText(t).catch(() => {}) } catch (x) { void x } toast('Copied: ' + t) } else toast(a[1] + '  (this is a model, nothing opens)')
+}
+function setQ(q) { S.q = q; S.sc = -1; $('q').value = q; render() }
+const SC = [
+  ['A buyer’s name', 'delgado', 'lead', 'A county clerk is on the phone and you know only the buyer. It finds the order and says why: buyer on one, seller on another.'],
+  ['An order number', '4821', 'lead', 'The digits alone are enough. The exact order comes first; press Enter and you are in it.'],
+  ['A parcel, no dashes', '12034567', 'lead', 'Typed without dashes it still finds 12-034-567-000. Try 12-034 too.'],
+  ['A spelling slip', 'whitlok', 'lead', 'It corrects the spelling and says so, instead of guessing quietly or finding nothing.'],
+  ['Plain words as filters', 'rush due today', 'lead', 'Everyday words become filters. The blue chips show how it read you; tap one to remove it.'],
+  ['A colleague’s load', '@uma late', 'lead', 'What Uma has that is late. A person’s pay and leave reason never appear.'],
+  ['“Where do I…?”', 'where do I apply for leave?', 'staff', 'A new joiner asks in their own words. It offers the action itself and says where it lives.'],
+  ['A setting, by meaning', 'late mark', 'lead', 'Found by what it does, not its menu name. “Late” was not forced into an order filter because no order fitted.'],
+  ['Half remembered', 'that rush order from hale whitlock last tuesday', 'lead', 'A client, a day and “rush” are enough. Filler words are ignored.'],
+  ['Nothing found', 'pruitt rush', 'lead', 'It says where it looked and offers the nearest thing that does exist, one tap away.'],
+  ['Not yours to see', '4790', 'staff', 'Priya types the full number of an order that is with someone else. It says so plainly and shows nothing from it.'],
+]
+function seg(id, key, after) {
+  const box = $(id)
+  const paint = () => box.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === S[key]))
+  box.addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (!b) return; S[key] = b.dataset.v; paint(); after() })
+  paint()
+  return paint
+}
+function init() {
+  S.th = ''
+  if (window.innerWidth < 900) S.view = 'p'
+  const view = () => { $('stage').classList.toggle('ph', S.view === 'p'); $('sheet').classList.remove('open'); S.sc = -1; render() }
+  seg('vw', 'view', view)
+  const pr = seg('rl', 'role', view)
+  seg('nt', 'net', view)
+  seg('th', 'th', () => { if (S.th) document.documentElement.dataset.theme = S.th; else delete document.documentElement.dataset.theme })
+  $('scn').innerHTML = SC.map((s, i) => '<button data-s="' + i + '" aria-pressed="false"><b>' + (i + 1) + '. ' + s[0] + '</b><code>' + e(s[1]) + '</code></button>').join('')
+  $('why').textContent = 'Pick a situation above, or just type in the box.'
+  $('scn').addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (!b) return; const s = SC[b.dataset.s]; S.role = s[2]; pr(); document.querySelectorAll('#scn button').forEach((x) => x.setAttribute('aria-pressed', x === b)); $('why').innerHTML = '<b>' + e(s[0]) + ' (as ' + (s[2] === 'lead' ? 'Anil, a lead' : 'Priya, a searcher') + ').</b> ' + e(s[3]); setQ(s[1]); $('stage').scrollIntoView({ block: 'nearest', behavior: 'smooth' }) })
+  $('q').addEventListener('input', (ev) => { S.q = ev.target.value; S.sc = -1; render() })
+  $('q').addEventListener('keydown', (ev) => {
+    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); pick(S.sel + (ev.key === 'ArrowDown' ? 1 : -1)); const r = $('r' + S.sel); if (r) r.scrollIntoView({ block: 'nearest' }) }
+    else if (ev.key === 'Enter' && S.items.length) run(S.items[S.sel], ev.ctrlKey || ev.metaKey ? 1 : 0)
+    else if (ev.key === 'Escape') setQ('')
+  })
+  $('clr').addEventListener('click', () => { setQ(''); $('q').focus() })
+  document.addEventListener('click', (ev) => {
+    const t = ev.target
+    const qb = t.closest('[data-q]'), rm = t.closest('[data-rm]'), more = t.closest('[data-more]'), a = t.closest('[data-a]'), row = t.closest('.row')
+    if (qb) setQ(qb.dataset.q)
+    else if (rm) setQ(S.q.replace(new RegExp(rm.dataset.rm.replace(/[^a-z0-9 @]/gi, ''), 'i'), ' ').replace(/\s+/g, ' ').trim())
+    else if (more) { pick(+more.dataset.more); $('sheetIn').innerHTML = pv(S.items[S.sel]); $('sheet').classList.add('open') }
+    else if (a) { run(S.items[S.sel], +a.dataset.a); $('sheet').classList.remove('open') }
+    else if (row) { pick(+row.dataset.i); run(S.items[S.sel], 0) }
+    else if (t.id === 'sheet') $('sheet').classList.remove('open')
+  })
+  $('list').addEventListener('mousemove', (ev) => { const row = ev.target.closest('.row'); if (row && +row.dataset.i !== S.sel && S.view === 'd') pick(+row.dataset.i) })
+  document.addEventListener('keydown', (ev) => { if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k') { ev.preventDefault(); $('q').focus(); $('q').select() } })
+  view()
+}
+if (typeof document !== 'undefined') init()
+else module.exports = { search, home, S, SC }
+</script>
