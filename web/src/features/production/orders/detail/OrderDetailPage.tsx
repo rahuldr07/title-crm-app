@@ -14,8 +14,13 @@ import { Loading, SkeletonLines } from '@/shared/ui/Skeleton'
 import { NotFoundRecord } from '@/shared/ui/NotFoundRecord'
 import { Track } from '@/shared/ui/Track'
 import { useUi } from '@/shared/ui/UiProvider'
+import { DocDock } from '@/shared/ui/DocDock'
+import { blockedBy } from '@/shared/lib/buttonProps'
+import { docsKept, type Target } from '@/shared/lib/docView'
+import { cn } from '@/shared/lib/cn'
 import { TZ, TZ2, fmtDT, toIst } from '@/shared/lib/format'
 import { useSession } from '@/domain/auth/SessionProvider'
+import { useOrderDocuments } from '@/domain/intake/useDocuments'
 import { curStageOf } from '@/domain/assignment/sla'
 import { useStageName } from '@/domain/company/naming'
 import { countyName } from '@/domain/counties/counties'
@@ -32,7 +37,7 @@ import { addNote } from '@/domain/orders/orderWrites'
 import { etWall } from '@/domain/orders/orders.map'
 import { maySeeOrder, orderAsEdited, orderById, useOrderState, workingOn } from '@/domain/orders/orders'
 import { useOrderPageWrites } from '@/domain/orders/useOrderPage'
-import { stageNameOf } from '@/domain/orders/stepView'
+import { hereOf, stageNameOf } from '@/domain/orders/stepView'
 import { useOrderByNumber, useOrderWritesPending } from '@/domain/orders/useOrdersServer'
 import { useStaff, whoName } from '@/domain/people/roster'
 import type { Order } from '@/data/types'
@@ -41,7 +46,11 @@ import { lastOrdersView } from '@/features/production/orders/ordersView'
 import { ChargeForm } from './CostForm'
 import { OrderActivity } from './OrderActivity'
 import { OrderCharges } from './OrderCharges'
-import { CountyLinks, FactCard } from './OrderSections'
+import { CountyLinks } from './OrderSections'
+import { OrderDetails } from './OrderDetails'
+import { ReadThisFirst } from './ReadThisFirst'
+import { StageBoard } from './StageBoard'
+import { boardStageOf, spotsOf, type BoardStage } from './orderForm'
 import { OrderHead } from './OrderHead'
 import { NotYourOrder } from './OrderUnavailable'
 import { ServerOrderEdit } from './ServerOrderEdit'
@@ -79,6 +88,18 @@ function OrderView({ base }: { base: Order }) {
   const myWork = useServerMyWork()
   const [passed, setPassed] = useState<{ order: string; line: string } | null>(null)
   const tab = useSearch({ from: '/orders/$orderId' }).tab
+  const docs = useOrderDocuments(o)
+  const spots = useMemo(() => (docs.form ? spotsOf(docs.form) : []), [docs.form])
+  const [target, setTarget] = useState<Target | null>(null)
+  const [lit, setLit] = useState<string | null>(null)
+  const [shown, setShown] = useState(() => !docsKept(me.id).closed && matchMedia('(min-width: 1280px)').matches)
+  const [seeAs, setSeeAs] = useState<{ order: string; stage: BoardStage } | null>(null)
+  const stage = seeAs?.order === o.id ? seeAs.stage : boardStageOf(hereOf(srv, v.waits.map((s) => s.code)))
+  const point = (t: Target | null, show?: boolean) => {
+    setTarget(t)
+    if (show) setShown(true)
+  }
+  const docked = shown && !!docs.set
 
   useEffect(() => {
     const id = sectionOf(tab)
@@ -197,11 +218,26 @@ function OrderView({ base }: { base: Order }) {
         copy={o.prop ? 'address' : 'order number'}
         due={<Due at={o.due} sent={deliveryOf(o)} standing={standingOf(o)} zone="ET" inline pausedAt={real?.pausedIso ? etWall(real.pausedIso) : null} />}
         report={
-          act ? (
-            <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/commitment', search: { order: o.id } })}>
-              Commitment report
+          <>
+            <Btn
+              variant="outline"
+              size="sm"
+              aria-pressed={docked}
+              aria-keyshortcuts="o"
+              {...blockedBy(!docs.set && (docs.form ? 'This order was typed in by hand, so there is no client form.' : 'The client documents are still loading.'))}
+              onClick={() => setShown(!shown)}
+            >
+              Order form
+              <kbd aria-hidden="true" className="tf-kbd ml-1 border-current text-current opacity-80">
+                O
+              </kbd>
             </Btn>
-          ) : null
+            {act ? (
+              <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/commitment', search: { order: o.id } })}>
+                Commitment report
+              </Btn>
+            ) : null}
+          </>
         }
         meta={meta}
         work={folded ? work : undefined}
@@ -218,58 +254,66 @@ function OrderView({ base }: { base: Order }) {
       />
       <Fault text={fault} />
       {act || v.reading ? null : <Banner tone="info" margin="0 0 12px" title="You can view this order. Only the people on it can change it." />}
-      <div className="grid gap-3">
-        {passed?.order === o.id ? (
-          <PassedPanel
-            line={passed.line}
-            next={next?.id ?? null}
-            onNext={openNext}
-            onBack={() => navigate({ to: '/mywork' })}
-          />
-        ) : folded ? null : (
-          work
-        )}
-        <Card id="rail">
-          <CardHead
-            title={`Stages · ${v.facts.promise}`}
-            actions={
-              mayAssign && open ? (
-                <Btn size="sm" variant="outline" onClick={assignAll}>
-                  Assign all
-                </Btn>
-              ) : null
-            }
-          />
-          <CardBody>
-            <Track label="Order progress" end="Sent" steps={rail} />
-          </CardBody>
-        </Card>
-        <div className="grid items-start gap-3 min-[1080px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
-          <OrderActivity
-            {...v.feed}
-            when={when}
-            busy={pending}
-            postOff={v.noteOff}
-            readOnly={!act}
-            onPost={postNote}
-            removable={(id) => act && !!real && v.feed.notes.some((n) => n.id === id && n.mine)}
-            onRemove={(id) => void pageWrites.removeNote(id).then(refuse)}
-          />
-          <div className="grid min-w-0 gap-3">
-            <OrderCharges
-              rows={v.charges.costs.map((c) => ({ ...c, when: when(c.at) }))}
-              total={v.charges.total}
-              fee={v.charges.fee}
-              note={v.charges.note}
-              addOff={v.charges.addOff}
-              onAdd={addCharge}
+      <DocDock set={docs.set} target={target} spots={spots} onPoint={setLit} open={shown} onOpen={setShown} popOut={`/orders/${o.id}/form`}>
+        <div className="@container grid gap-3">
+          {docs.form ? (
+            <>
+              <ReadThisFirst order={o} form={docs.form} set={docs.set} stage={stage} lit={lit} onPoint={point} />
+              <StageBoard orderId={o.id} form={docs.form} set={docs.set} stage={stage} county={v.county} lit={lit} onSee={(to) => setSeeAs({ order: o.id, stage: to })} onPoint={point} />
+            </>
+          ) : null}
+          {passed?.order === o.id ? (
+            <PassedPanel
+              line={passed.line}
+              next={next?.id ?? null}
+              onNext={openNext}
+              onBack={() => navigate({ to: '/mywork' })}
             />
-            {real ? <ServerOrderEdit srv={real} order={o.id} /> : null}
-            <FactCard id="order" title="Details" rows={[...v.facts.order, ['Received', when(o.recv)], ...v.facts.parties.filter(([k]) => k !== 'County' && !(k === 'Address' && o.prop))]} />
-            <CountyLinks county={v.county} place={v.place} />
+          ) : folded ? null : (
+            work
+          )}
+          <Card id="rail">
+            <CardHead
+              title={`Stages · ${v.facts.promise}`}
+              actions={
+                mayAssign && open ? (
+                  <Btn size="sm" variant="outline" onClick={assignAll}>
+                    Assign all
+                  </Btn>
+                ) : null
+              }
+            />
+            <CardBody>
+              <Track label="Order progress" end="Sent" steps={rail} />
+            </CardBody>
+          </Card>
+          <div className={cn('grid items-start gap-3', !docked && '@min-[50rem]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]')}>
+            <OrderActivity
+              {...v.feed}
+              when={when}
+              busy={pending}
+              postOff={v.noteOff}
+              readOnly={!act}
+              onPost={postNote}
+              removable={(id) => act && !!real && v.feed.notes.some((n) => n.id === id && n.mine)}
+              onRemove={(id) => void pageWrites.removeNote(id).then(refuse)}
+            />
+            <div className="grid min-w-0 gap-3">
+              <OrderCharges
+                rows={v.charges.costs.map((c) => ({ ...c, when: when(c.at) }))}
+                total={v.charges.total}
+                fee={v.charges.fee}
+                note={v.charges.note}
+                addOff={v.charges.addOff}
+                onAdd={addCharge}
+              />
+              {real ? <ServerOrderEdit srv={real} order={o.id} /> : null}
+              <CountyLinks county={v.county} place={v.place} />
+            </div>
           </div>
+          {docs.form ? <OrderDetails form={docs.form} set={docs.set} lit={lit} onPoint={point} /> : null}
         </div>
-      </div>
+      </DocDock>
       <div aria-hidden className="h-20 min-[640px]:hidden" />
     </>
   )

@@ -6,9 +6,10 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { useBook } from '@/domain/clients/clientBook'
 import { partiesOf } from '@/domain/orders/orders'
 import { fetchOrder } from '@/domain/orders/orders.api'
+import { etWall, fieldsOf } from '@/domain/orders/orders.map'
 import type { DocSet } from '@/shared/lib/docView'
 import { TZ, fmtDT } from '@/shared/lib/format'
-import { fetchDraftDocuments, fetchOrderDocuments, pageImageHref, type WireDraft } from './intake.api'
+import { fetchDraftDocuments, fetchOrderDocuments, pageImageHref, type Instruction, type OrderDocuments, type WireDraft } from './intake.api'
 import type { OrderForm } from './searchForms'
 import { docSetOf, joinSets } from './takeIn'
 import { useIntakeCaps } from './useIntakeServer'
@@ -40,6 +41,10 @@ const split = (names: string): string[] => names.split(/\s*;\s*/).filter(Boolean
 
 const county = (o: Order) => (o.co ? `${o.co}, ${o.st}` : null)
 
+const typed = (text: string | null | undefined): Instruction[] => (text?.trim() ? [{ text: text.trim(), source: null, only_in_email: false, stages: [] }] : [])
+
+const NONE: OrderDocuments = { messages: [], readings: {}, instructions: [], legal_description: null, lender: null, former_names: [], applied_at: null }
+
 export function useOrderDocuments(o: Order): { set: DocSet | null; form: OrderForm | null } {
   const { account } = useSession()
   const uuid = o.srv?.uuid
@@ -51,8 +56,9 @@ export function useOrderDocuments(o: Order): { set: DocSet | null; form: OrderFo
   const seedDocs = useSeedDocs(!uuid)
   return useMemo(() => {
     if (o.srv) {
-      const held = docs.data
+      const held = docs.data ?? (docs.isError ? NONE : null)
       if (!held || !detail.data) return { set: null, form: null }
+      const change = detail.data.activity.findLast((e) => e.kind === 'changed' && !!e.data.from_intake)
       const set = held.messages.length ? joinSets(held.messages.map((m) => docSetOf(m, pageImageHref))) : null
       const form: OrderForm = {
         client: o.cl,
@@ -65,10 +71,11 @@ export function useOrderDocuments(o: Order): { set: DocSet | null; form: OrderFo
         sellers: detail.data.sellers,
         buyers: detail.data.buyers,
         readings: held.readings,
-        instructions: held.instructions,
+        instructions: held.instructions.length ? held.instructions : typed(detail.data.instructions),
         legal_description: held.legal_description,
         lender: held.lender,
         former_names: held.former_names,
+        revised: change ? { at: etWall(change.occurred_at), fields: fieldsOf(change) } : null,
       }
       return { set, form }
     }
@@ -76,25 +83,27 @@ export function useOrderDocuments(o: Order): { set: DocSet | null; form: OrderFo
       .filter((d) => d.order_number === o.id)
       .sort((a, b) => b.message.received_at.localeCompare(a.message.received_at))
     const latest = mine[0]
-    if (!latest) return { set: null, form: null }
-    const sets = seedDocs ? mine.flatMap((d) => seedDocs[d.id] ?? []) : []
+    if (!seedDocs) return { set: null, form: null }
+    const sets = mine.flatMap((d) => seedDocs[d.id] ?? [])
+    const applied = mine.find((d) => d.applied)
     const parties = partiesOf(o)
     const form: OrderForm = {
       client: o.cl,
-      file: o.ref || latest.client_file_number,
+      file: o.ref || latest?.client_file_number || null,
       product: PRODUCTS.find((p) => p.id === o.pr)?.n ?? o.pr,
       due: due(o),
       address: parties.address || null,
       county: county(o),
-      parcel: parties.parcel || latest.parcel_number,
-      sellers: o.seller ? split(o.seller) : latest.sellers,
-      buyers: parties.borrower ? split(parties.borrower) : latest.buyers,
-      readings: latest.readings,
-      instructions: latest.instructions,
-      legal_description: latest.legal_description,
-      lender: latest.lender,
-      former_names: latest.former_names,
+      parcel: parties.parcel || latest?.parcel_number || null,
+      sellers: o.seller ? split(o.seller) : (latest?.sellers ?? []),
+      buyers: parties.borrower ? split(parties.borrower) : (latest?.buyers ?? []),
+      readings: latest?.readings ?? {},
+      instructions: latest?.instructions.length ? latest.instructions : typed(o.instr),
+      legal_description: latest?.legal_description ?? null,
+      lender: latest?.lender ?? null,
+      former_names: latest?.former_names ?? [],
+      revised: applied ? { at: new Date(applied.message.received_at), fields: applied.changes.map((c) => c.field) } : null,
     }
     return { set: sets.length ? joinSets(sets) : null, form }
-  }, [o, docs.data, detail.data, products, drafts, seedDocs])
+  }, [o, docs.data, docs.isError, detail.data, products, drafts, seedDocs])
 }

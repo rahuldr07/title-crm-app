@@ -2,7 +2,7 @@ import type { Order } from '@/data/types'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { orderPlan } from '@/domain/assignment/sla'
 import { statusCode, usd } from '@/domain/clients/clients.map'
-import { useBook, useProducts } from '@/domain/clients/clientBook'
+import { useBook } from '@/domain/clients/clientBook'
 import { countyName, useCoverage } from '@/domain/counties/counties'
 import { sumMoney } from '@/domain/invoices/invoices.map'
 import { useWorkflow } from '@/domain/company/workflow'
@@ -12,7 +12,7 @@ import { statusChoices } from '@/domain/orders/statusMoves'
 import { NOTE_WORK, stageWorkRefusal } from '@/domain/orders/orderWrites'
 import { chargeRefusal } from '@/domain/orders/chargeRule'
 import { etWall } from '@/domain/orders/orders.map'
-import { partiesOf, workingOn } from '@/domain/orders/orders'
+import { workingOn } from '@/domain/orders/orders'
 import { checkedBy, hereOf } from '@/domain/orders/stepView'
 import { useOrderPage } from '@/domain/orders/useOrderPage'
 import { useOrderDetail } from '@/domain/orders/useOrdersServer'
@@ -38,7 +38,6 @@ export function useOrderView(base: Order) {
   const { o, srv, step, next, myId, name, title, waitName, rated, names, caps, act, reading } = useOrderStep(base)
   const { me, can } = useSession()
   const { counties } = useCoverage()
-  const products = useProducts()
   const quality = useQualitySettings()
   const { statusDetail } = useBook()
   const wf = useWorkflow()
@@ -95,25 +94,8 @@ export function useOrderView(base: Order) {
         : (sv.refusals.add_charge ?? 'You cannot add a charge to this order.')
       : 'Adding a charge waits until the order has loaded.'
 
-  const parties = real ? null : partiesOf(base, w)
-  const product = products.find((p) => p.id === o.pr)
   const county = counties.find((c) => c.n === o.co && c.st === o.st)
-  const info = page.detail
   const facts = {
-    order: [
-      ['Client', [o.cl, o.ref ? `file ${o.ref}` : info?.client_file_number ? `file ${info.client_file_number}` : null].filter(Boolean).join(' · ')],
-      ['Product', product ? `${o.pr} · ${product.n}` : o.pr],
-      ...(real ? [['Turnaround', real.tier === 'standard' ? 'Standard' : `${real.tier[0]?.toUpperCase()}${real.tier.slice(1)}`]] : []),
-      ['Instructions', real ? (info?.instructions ?? '') : (o.instr ?? '')],
-    ].filter(([, v]) => !!v) as [string, string][],
-    parties: [
-      ['Address', w.edits.ad ?? o.prop],
-      ['County', o.co ? `${countyName(o.co, o.st)}, ${o.st}` : o.st],
-      ['Parcel', real ? (info?.parcel_number ?? '') : (parties?.parcel ?? '')],
-      ['Borrower', parties?.borrower ?? ''],
-      ['Seller', real ? '' : (o.seller ?? '')],
-      ['Effective date', real ? (info?.effective_on ?? '') : (parties?.effective ?? '')],
-    ].filter(([, v]) => !!v) as [string, string][],
     promise: real ? `${real.promiseHours}h promise` : `${plan?.slaH ?? 0}h promise`,
   }
 

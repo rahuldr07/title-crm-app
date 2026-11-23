@@ -35,7 +35,7 @@ export function OrderHead({
           <CopyButton value={title} what={copy} />
         </div>
         <div className="order-last max-[639px]:basis-full min-[640px]:order-none">{due}</div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <OrderStepper orderId={id} />
           {report}
           {more.length ? <RowActions name={title} actions={more} /> : null}

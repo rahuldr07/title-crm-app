@@ -7,7 +7,7 @@ const ESTATE = /^estate of\s+/i
 const SUFFIX = /^(jr|sr|ii|iii|iv)$/i
 const PARTICLE = /^(st|van|von|de|del|della|da|di|du|la|le|mc|mac|o')$/i
 
-export function lastFirst(name: string): { text: string; note: 'estate' | null } {
+function lastFirst(name: string): { text: string; note: 'estate' | null } {
   const note = ESTATE.test(name.trim()) ? 'estate' : null
   const plain = name.trim().replace(ESTATE, '')
   if (COMPANY.test(plain)) return { text: plain.toUpperCase(), note }
@@ -24,12 +24,12 @@ export function lastFirst(name: string): { text: string; note: 'estate' | null }
   return { text: `${[last, words.join(' ')].filter(Boolean).join(', ')}${suffix ? ` ${suffix}` : ''}`.toUpperCase(), note }
 }
 
-export const parcelForms = (p: string): string[] => {
+const parcelForms = (p: string): string[] => {
   const bare = p.replace(/[-.\s]/g, '')
   return !p.trim() ? [] : bare !== p ? [p, bare] : [p]
 }
 
-export const streetAlone = (street: string): string => street.split(',')[0]?.trim() ?? street
+const streetAlone = (street: string): string => street.split(',')[0]?.trim() ?? street
 
 export interface BoardRow {
   key: string
@@ -53,6 +53,7 @@ export interface OrderForm {
   legal_description: string | null
   lender: string | null
   former_names: readonly string[]
+  revised: { at: Date; fields: readonly string[] } | null
 }
 
 const v = (text: string, note: string | null = null) => ({ text, note })

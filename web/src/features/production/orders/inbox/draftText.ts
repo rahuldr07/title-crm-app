@@ -1,7 +1,6 @@
 import type { DraftChange, WireDraft } from '@/domain/intake/intake.api'
 import { placeOf, type FieldKey, type FieldRow, type Names } from '@/domain/intake/takeIn'
 import { etWall } from '@/domain/orders/orders.map'
-import type { DocSet, Target } from '@/shared/lib/docView'
 
 export const PICKED = new Set<FieldKey>(['client', 'product', 'county', 'due'])
 
@@ -86,9 +85,3 @@ export function changeText(d: WireDraft, n: Names): string {
 }
 
 export const whenOf = (iso: string, server: boolean): Date => (server ? etWall(iso) : new Date(iso))
-
-export function tagOf(t: Target | null, set: DocSet | null): string | null {
-  const doc = t && set?.docs.find((x) => x.id === t.document)
-  if (!t || !doc) return null
-  return doc.kind === 'email' ? doc.tag : `${doc.tag}${t.page ? ` p.${t.page}` : ''}`
-}

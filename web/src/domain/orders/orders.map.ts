@@ -126,6 +126,10 @@ const text = (v: unknown): string | null => (typeof v === 'string' ? v : null)
 
 const joined = (parts: readonly (string | null)[]): string => parts.filter((p): p is string => !!p).join(' · ')
 
+export const fieldsOf = (e: WireActivity): string[] => (Array.isArray(e.data.fields) ? e.data.fields.filter((f): f is string => typeof f === 'string') : [])
+
+export const fieldWords = (fields: readonly string[]): string => fields.map((f) => f.replaceAll('_', ' ')).join(', ')
+
 const WAITS_ON: Record<string, string> = { client: 'waits on the client', county: 'waits on the county', lead: 'waits on a lead' }
 
 const WAIT_KINDS = new Set(['wait_started', 'wait_ended'])
@@ -156,10 +160,7 @@ export function historyFrom(activity: readonly WireActivity[], look: Pick<Lookup
     if (e.kind === 'placed')
       return [at, e.data.to ? `${stage} placed with ${who(text(e.data.to))}` : `${stage} unassigned`, by, joined([e.reason, e.note])]
     if (e.kind === 'work_started' || e.kind === 'work_stopped') return [at, `${stage} ${e.kind === 'work_started' ? 'started' : 'paused'}`, by, '']
-    if (e.kind === 'changed') {
-      const fields = Array.isArray(e.data.fields) ? e.data.fields.filter((f): f is string => typeof f === 'string') : []
-      return [at, 'Order details changed', by, fields.map((f) => f.replaceAll('_', ' ')).join(', ')]
-    }
+    if (e.kind === 'changed') return e.data.from_intake ? [at, `Updated from the client's revised order: ${fieldWords(fieldsOf(e))}.`, by, ''] : [at, 'Order details changed', by, fieldWords(fieldsOf(e))]
     return [at, 'Order updated', by, joined([e.reason, e.note])]
   })
 }

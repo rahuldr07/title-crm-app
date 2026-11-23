@@ -110,10 +110,8 @@ const OrderDocuments = z.object({
 
 export type WireDraft = z.infer<typeof Draft>
 export type Source = z.infer<typeof Source>
-export type Option = z.infer<typeof Option>
 export type Reading = z.infer<typeof Reading>
 export type Instruction = z.infer<typeof Instruction>
-export type Change = z.infer<typeof Change>
 export type Documents = z.infer<typeof Documents>
 export type OrderDocuments = z.infer<typeof OrderDocuments>
 

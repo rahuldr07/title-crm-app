@@ -47,6 +47,12 @@ export function sayWhere(t: Target | null, set: DocSet): string {
   return `${t.label} was read from the ${doc.tab.toLowerCase()}${t.page ? `, page ${t.page}` : ''}${mark}.`
 }
 
+export function tagOf(t: Target | null, set: DocSet | null): string | null {
+  const doc = t && set?.docs.find((x) => x.id === t.document)
+  if (!t || !doc) return null
+  return doc.kind === 'email' ? doc.tag : `${doc.tag}${t.page ? ` p.${t.page}` : ''}`
+}
+
 interface DocsKept {
   width: number
   closed: boolean
