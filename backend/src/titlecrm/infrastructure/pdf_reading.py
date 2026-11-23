@@ -145,7 +145,9 @@ def lines_of(page: pypdfium2.PdfPage, size: tuple[int, int]) -> tuple[list[list[
         if found:
             a, b = corner(page, size, left, bottom)
             c, d = corner(page, size, right, top)
-            rects.append((min(a, c), min(b, d), max(a, c), max(b, d), found))
+            x0, y0, x1, y1 = min(a, c), min(b, d), max(a, c), max(b, d)
+            if x1 > 0 and y1 > 0 and x0 < 1 and y0 < 1:
+                rects.append((max(x0, 0), max(y0, 0), min(x1, 1), min(y1, 1), found))
     rects.sort(key=lambda rect: rect[1] + rect[3])
     groups: list[list[tuple[float, float, float, float, str]]] = []
     for rect in rects:
