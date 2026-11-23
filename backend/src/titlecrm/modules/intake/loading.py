@@ -57,7 +57,7 @@ async def recheck(ctx: RequestContext, draft: IntakeDraft) -> None:
     if draft.client_id is not None:
         found = await open_order_like(ctx, likeness(draft.client_id, draft))
     draft.duplicate_of_order_id = found.id if found else None
-    whole = not rules.missing(facts(draft)) and found is None
+    whole = not rules.missing(facts(draft)) and found is None and draft.reading != "reading"
     draft.status = DraftStatus.READY if whole else DraftStatus.NEEDS_REVIEW
 
 

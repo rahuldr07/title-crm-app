@@ -3,7 +3,7 @@ from enum import StrEnum
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, ForeignKeyConstraint, Index, UniqueConstraint, text
+from sqlalchemy import REAL, CheckConstraint, ForeignKeyConstraint, Index, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -114,6 +114,12 @@ class IntakeAttachment(CompanyRecord):
         ),
         UniqueConstraint("tenant_id", "message_id", "position"),
         CheckConstraint("size >= 0 AND position >= 0", name="sizes"),
+        CheckConstraint("role IN ('form', 'other', 'file')", name="role"),
+        CheckConstraint(
+            "read_state IN ('read', 'scanned', 'partly_scanned', 'unreadable', 'locked',"
+            " 'not_a_document')",
+            name="read_state",
+        ),
         audited=False,
     )
 
@@ -124,6 +130,34 @@ class IntakeAttachment(CompanyRecord):
     size: Mapped[int]
     storage_key: Mapped[str]
     sha256: Mapped[str]
+    role: Mapped[str | None]
+    read_state: Mapped[str | None]
+    page_count: Mapped[int | None]
+    pages_kept: Mapped[int | None]
+
+
+class IntakePage(CompanyRecord):
+    __tablename__ = "intake_pages"
+    __table_args__ = company_table_args(
+        ForeignKeyConstraint(
+            ["tenant_id", "attachment_id"],
+            ["intake_attachments.tenant_id", "intake_attachments.id"],
+            ondelete="CASCADE",
+        ),
+        UniqueConstraint("tenant_id", "attachment_id", "number"),
+        CheckConstraint("number >= 1", name="number"),
+        access="append",
+        audited=False,
+    )
+
+    attachment_id: Mapped[UUID]
+    number: Mapped[int]
+    width: Mapped[float] = mapped_column(REAL)
+    height: Mapped[float] = mapped_column(REAL)
+    image_key: Mapped[str]
+    thumb_key: Mapped[str]
+    scanned: Mapped[bool]
+    lines: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
 
 
 class IntakeDraft(CompanyRecord):
@@ -152,6 +186,7 @@ class IntakeDraft(CompanyRecord):
         CheckConstraint("tier IN ('standard', 'priority', 'rush')", name="tier"),
         CheckConstraint("status <> 'created' OR decided_at IS NOT NULL", name="created"),
         CheckConstraint("(status = 'dismissed') = (dismiss_reason IS NOT NULL)", name="dismissed"),
+        CheckConstraint("reading IN ('reading', 'done')", name="reading"),
     )
 
     message_id: Mapped[UUID]
@@ -174,3 +209,13 @@ class IntakeDraft(CompanyRecord):
     decided_by_id: Mapped[UUID | None]
     decided_at: Mapped[datetime | None]
     dismiss_reason: Mapped[str | None]
+    parcel_number: Mapped[str | None]
+    legal_description: Mapped[str | None]
+    lender: Mapped[str | None]
+    former_names: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
+    instructions: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB, server_default=text("'[]'::jsonb")
+    )
+    readings: Mapped[dict[str, Any]] = mapped_column(server_default=text("'{}'::jsonb"))
+    reading: Mapped[str] = mapped_column(server_default=text("'done'"))
+    applied: Mapped[bool] = mapped_column(server_default=text("false"))

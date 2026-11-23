@@ -1228,6 +1228,25 @@ is the one way in, whatever delivers the mail:
    an unreferenced file, never a row without one.
 5. `intake.extract(event)` builds the draft and marks the event handled in one transaction. The
    draft is unique per message, and the job does nothing for a message that is no longer `new`.
+   A message with attachments gets `reading = 'reading'` on its draft and queues
+   `intake.read_documents(message)`; one without is `done` at once.
+
+**Reading the files.** `intake.read_documents` runs on the `pdf` queue (3 attempts, one job per
+message through the queueing lock `intake.read:<message id>`). It loads the message's attachments
+not yet read (`read_state IS NULL`), then, with no transaction open, gets each file, reads it with
+`infrastructure/pdf_reading.read_file()` in the limited child process, and stores each kept page as
+`<tenant>/intake/<message id>/pages/<attachment position>-<page n>.png` and `...-<page n>-thumb.png`.
+One transaction (`reading.record_pages()`) then inserts one `intake_pages` row per page (size,
+`scanned`, the image and thumbnail keys, `lines` as `[{"t": text, "b": [x0, y0, x1, y1]}]` in
+fractions of the page with a top-left origin; `ON CONFLICT DO NOTHING` on the attachment and page
+number), sets each attachment's `read_state` (`read`, `scanned`, `partly_scanned`, `unreadable`,
+`locked`, `not_a_document`), `page_count` and `pages_kept`, and sets the draft's `reading` to
+`done`, checking an open draft again. A bad file is a state on its attachment, never a failed job;
+when the job does fail, the images it wrote are deleted, and a retry skips the attachments already
+recorded. `intake_pages` is append-only and not audited (`enable_tenant_rls()` and `grant_app()`);
+its rows go with their attachment. `intake_attachments.role` (`form`, `other`, `file`) and the
+draft's `parcel_number`, `legal_description`, `lender`, `former_names`, `instructions`, `readings`
+and `applied` are added for the reading of the form and are not filled yet.
 
 **Extraction** (`intake/rules.py`) is deterministic in this cut: no model is called. Each rule
 reads the subject and the body up to the first quoted reply, line by line, and every value keeps the
@@ -1243,8 +1262,8 @@ exact line it was read from in `evidence`:
 | county | `<Name> County` or `County: <Name>` matched to the company's counties within the property's state; never guessed when the state is unknown and two states share the name |
 | buyers, sellers | `Borrower`, `Buyer` or `Purchaser`, and `Seller` or `Owner` lines, split on `and`, `&` and `;` |
 
-A draft is `ready` when it has a client, a product, a street, a city and a state and matches no
-open order, and `needs_review` otherwise, with whatever was found. `duplicate_of_order_id` is set
+A draft is `ready` when it has a client, a product, a street, a city and a state, matches no
+open order and is not still reading its files, and `needs_review` otherwise, with whatever was found. `duplicate_of_order_id` is set
 when the client has an open order (not sent, not cancelled) with the same file number or the same
 street, city and state, and is worked out again after every correction. The golden cases are the
 `.eml` files in `tests/intake/fixtures/` with `expected.json`.
@@ -1285,7 +1304,7 @@ images, text, CSV, Office files, zip) and `application/octet-stream` otherwise, 
 The file is read from storage after the request's transaction has closed.
 
 **Not built yet:** extraction by Claude with server-checked evidence quotes (the `evidence` column
-is already its shape); reading attachments with `infrastructure/pdf_reading.py` (the reader is built, no job calls it yet); the Resend
+is already its shape); reading values from the attachments' pages; the Resend
 verifier; mailbox connections; the confirmation mail to the client; the accuracy report over
 `corrected`; retention of inbound mail (`privacy` lists it with `enforced: false`, and its files
 are not yet removed with the rows or at offboarding); message text and files are stored as

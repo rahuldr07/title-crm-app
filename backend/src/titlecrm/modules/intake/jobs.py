@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from uuid import UUID, uuid7
 
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from titlecrm.core import security
@@ -16,7 +16,10 @@ from titlecrm.core.context import RequestContext, Scope, SystemActor
 from titlecrm.core.database import transaction
 from titlecrm.core.jobs import Work, task
 from titlecrm.infrastructure import storage
+from titlecrm.infrastructure.pdf_reading import FileReading, read_file
 from titlecrm.modules.intake import parsing
+from titlecrm.modules.intake.models import IntakeAttachment
+from titlecrm.modules.intake.reading import READ, record_pages
 from titlecrm.modules.intake.receiving import Incoming, Outcome, extract_draft, record
 
 log = logging.getLogger("titlecrm.intake")
@@ -128,3 +131,48 @@ async def file_body(key: str) -> AsyncIterator[bytes]:
 async def extract(work: Work, event: UUID) -> None:
     async with work.write() as ctx:
         await extract_draft(ctx, event)
+
+
+@task(READ, queue="pdf", attempts=3)
+async def read_documents(work: Work, message: UUID) -> None:
+    async with work.read() as ctx:
+        files = (
+            await ctx.db.execute(
+                select(
+                    IntakeAttachment.id,
+                    IntakeAttachment.position,
+                    IntakeAttachment.storage_key,
+                    IntakeAttachment.content_type,
+                    IntakeAttachment.filename,
+                ).where(
+                    IntakeAttachment.message_id == message, IntakeAttachment.read_state.is_(None)
+                )
+            )
+        ).all()
+        tenant_id = ctx.tenant_id
+    if tenant_id is None or not files:
+        return
+    found: dict[UUID, tuple[FileReading, tuple[tuple[str, str], ...]]] = {}
+    written: list[str] = []
+    try:
+        for file in files:
+            reading = await read_file(
+                await storage.get(file.storage_key), file.content_type, file.filename
+            )
+            keys: list[tuple[str, str]] = []
+            for page in reading.pages:
+                name = f"{file.position}-{page.number}"
+                image, thumb = (
+                    storage.key_for(tenant_id, "intake", str(message), "pages", f"{name}{end}.png")
+                    for end in ("", "-thumb")
+                )
+                for key, data in ((image, page.image), (thumb, page.thumb)):
+                    await storage.put(key, data, "image/png")
+                    written.append(key)
+                keys.append((image, thumb))
+            found[file.id] = (reading, tuple(keys))
+        async with work.write() as ctx:
+            await record_pages(ctx, message, found)
+    except Exception:
+        await _discard(None, tuple(written))
+        raise

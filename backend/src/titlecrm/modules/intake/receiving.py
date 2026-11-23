@@ -2,11 +2,12 @@ from dataclasses import dataclass
 from enum import StrEnum
 from uuid import UUID
 
-from sqlalchemy import or_, select, text
+from sqlalchemy import exists, or_, select, text
 from sqlalchemy.dialects.postgresql import insert
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.inbound import handled, receive
+from titlecrm.core.jobs import defer
 from titlecrm.core.models import InboundEvent
 from titlecrm.modules.clients import active_products, client_contacts
 from titlecrm.modules.counties import county_names
@@ -20,6 +21,7 @@ from titlecrm.modules.intake.models import (
     MessageStatus,
 )
 from titlecrm.modules.intake.parsing import MAX_MESSAGE_BYTES, Parsed
+from titlecrm.modules.intake.reading import READ
 
 EXTRACT = "intake.extract"
 TOO_LARGE = f"The message is larger than {MAX_MESSAGE_BYTES >> 20} MB, so it was not kept."
@@ -176,6 +178,9 @@ async def extract_draft(ctx: RequestContext, event: UUID) -> None:
             evidence=dict(found.evidence),
             corrected=[],
         )
+        if await ctx.db.scalar(select(exists().where(IntakeAttachment.message_id == message.id))):
+            draft.reading = "reading"
+            await defer(ctx, READ, queueing_lock=f"intake.read:{message.id}", message=message.id)
         await recheck(ctx, draft)
         ctx.db.add(draft)
         message.status = MessageStatus.DRAFTED
