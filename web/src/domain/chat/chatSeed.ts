@@ -5,6 +5,7 @@ import { useTimeclock } from '@/domain/attendance/TimeclockProvider'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { refusal, type Saved } from '@/domain/auth/permissions'
 import { currentDepts, useDepartments } from '@/domain/company/departments'
+import { managerOf } from '@/domain/leave/leave'
 import { allOrders, mayOpenOrder, ordersFor, useOrders } from '@/domain/orders/orders'
 import { addNote } from '@/domain/orders/orderWrites'
 import { currentStaff, useStaff, whoName } from '@/domain/people/roster'
@@ -12,7 +13,7 @@ import { now } from '@/shared/lib/clock'
 import { nextId } from '@/shared/lib/ids'
 import { persistedStore } from '@/shared/lib/persisted'
 import { useStore } from '@/shared/lib/store'
-import { BODY_MAX, chatRefusal, GROUP_MAX, mayEdit, mayPost, PAGE, parseMentions, parseOrders, REACTIONS, TITLE_MAX, type Conversation, type Message } from './chat'
+import { BODY_MAX, chatRefusal, GROUP_MAX, mayEdit, mayManage, mayPost, PAGE, parseMentions, parseOrders, REACTIONS, TITLE_MAX, type Conversation, type Message } from './chat'
 import { orderFact, presenceFor } from './seedFacts'
 import type { ChatSource } from './source'
 
@@ -37,6 +38,8 @@ const key = (conv: string, who: string): string => `${conv}|${who}`
 const at = (min: number): Date => new Date(now().getTime() + min * 60_000)
 
 const OWNERS_ONLY = 'Only the group’s owners can add or remove people. Ask one of them.'
+
+const NAME_LENGTH = `A group name is 1 to ${TITLE_MAX} characters.`
 
 const GROUPS_ONLY = 'You can leave a group only. Mute or hide this conversation instead.'
 
@@ -101,7 +104,7 @@ const setMine = (s: ChatState, conv: string, who: string, patch: Mine): ChatStat
   mine: { ...s.mine, [key(conv, who)]: { ...s.mine[key(conv, who)], ...patch } },
 })
 
-const leadOf = (me: Person): string | undefined => currentStaff().find((p) => p.r === 'lead' && p.id !== me.id && p.dep.some((d) => me.dep.includes(d)))?.n
+const leadOf = (me: Person): string | undefined => managerOf(me)?.n
 
 interface Snapshot {
   state: ChatState
@@ -144,7 +147,6 @@ function seedChat(me: Person, can: (k: string) => boolean, seen: Snapshot): Chat
       const next = fn(c, v)
       return typeof next === 'string' ? next : { ...s, convs: s.convs.map((x) => (x.id === id ? next : x)) }
     })
-  const manages = (c: ChatSeedConversation) => c.kind === 'group' && (c.whoAdds === 'anyone' || c.owners.includes(me.id))
   const mine = (id: string, patch: Mine) => commit((s) => (view(s, id) ? setMine(s, id, me.id, patch) : chatRefusal('chat.not_member')))
   const created = (fn: (s: ChatState) => { s: ChatState; id: string } | string): Promise<Saved> => {
     const out = fn(store.get())
@@ -160,6 +162,7 @@ function seedChat(me: Person, can: (k: string) => boolean, seen: Snapshot): Chat
     announce,
     groups,
     notes: can('orders.work'),
+    lead: leadOf(me) ?? null,
     conversations: () => seen.state.convs.flatMap((c) => view(seen.state, c.id, seen.staff, seen.depts) ?? []),
     messages: (id, page) => {
       const s = seen.state
@@ -212,7 +215,7 @@ function seedChat(me: Person, can: (k: string) => boolean, seen: Snapshot): Chat
       created((s) => {
         if (!groups) return chatRefusal('chat.no_group_permission', leadOf(me))
         const name = title.trim()
-        if (!name || name.length > TITLE_MAX) return `A group name is 1 to ${TITLE_MAX} characters.`
+        if (!name || name.length > TITLE_MAX) return NAME_LENGTH
         const ids = known([me.id, ...members])
         if (ids.length > GROUP_MAX) return chatRefusal('chat.group_full')
         const id = nextId('c', s.convs.map((c) => c.id))
@@ -220,14 +223,14 @@ function seedChat(me: Person, can: (k: string) => boolean, seen: Snapshot): Chat
         return { s: { ...s, convs: [...s.convs, c] }, id }
       }),
     addMembers: (id, members) =>
-      changeConv(id, (c) => {
-        if (!manages(c)) return OWNERS_ONLY
+      changeConv(id, (c, v) => {
+        if (!mayManage(v, me.id)) return OWNERS_ONLY
         const ids = known([...c.members, ...members])
         return ids.length > GROUP_MAX ? chatRefusal('chat.group_full') : { ...c, members: ids }
       }),
     removeMember: (id, who) =>
-      changeConv(id, (c) => {
-        if (!manages(c) || who === me.id) return OWNERS_ONLY
+      changeConv(id, (c, v) => {
+        if (!mayManage(v, me.id) || who === me.id) return OWNERS_ONLY
         return { ...c, members: c.members.filter((x) => x !== who), owners: c.owners.filter((x) => x !== who) }
       }),
     leave: (id) =>
@@ -236,6 +239,12 @@ function seedChat(me: Person, can: (k: string) => boolean, seen: Snapshot): Chat
         const members = c.members.filter((x) => x !== me.id)
         const owners = c.owners.filter((x) => x !== me.id)
         return { ...c, members, owners: owners.length || !members[0] ? owners : [members[0]] }
+      }),
+    rename: (id, title) =>
+      changeConv(id, (c, v) => {
+        if (!mayManage(v, me.id)) return 'Only the group’s owners can rename it. Ask one of them.'
+        const name = title.trim()
+        return !name || name.length > TITLE_MAX ? NAME_LENGTH : { ...c, title: name }
       }),
     openDirect: (accountId) =>
       created((s) => {
@@ -248,6 +257,7 @@ function seedChat(me: Person, can: (k: string) => boolean, seen: Snapshot): Chat
         return { s: { ...s, convs: [...s.convs, c] }, id }
       }),
     name: whoName,
+    people: () => seen.staff.filter((p) => p.active && p.id !== me.id).map((p) => p.id),
     orders: (q) => {
       const t = q.trim().toLowerCase()
       return ordersFor(me, seen.orders)

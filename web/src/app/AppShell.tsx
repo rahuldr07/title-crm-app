@@ -8,6 +8,7 @@ import { barFor, whoOf } from '@/domain/auth/menu'
 import { CommandPalette } from './CommandPalette'
 import { useShortcuts } from '@/shared/hooks/useShortcuts'
 import { ModalGuard, useUi, type ModalSpec } from '@/shared/ui/UiProvider'
+import type { Toast } from '@/shared/ui/toasts'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { RequireAuth } from './RequireAuth'
 import { ImpersonationBanner } from './ImpersonationBanner'
@@ -30,7 +31,7 @@ import type { ChatPanel as ChatPanelView } from '@/features/chat'
 
 const LockScreen = lazy(() => import('./LockScreen'))
 const ServerSync = lazy(() => import('./ServerSync'))
-const ChatSync = lazy(() =>
+const ChatSync = lazy<ComponentType<{ toast: Toast }>>(() =>
   import('./ChatSync').catch((reason: unknown) => {
     log.error('The chat badge could not load', reason)
     return { default: () => null }
@@ -133,7 +134,7 @@ export function AppShell() {
   const owner = useLoanOwners()[loan ? decodeURIComponent(loan) : '']
   const onChat = CHAT_ROUTE.test(pathname)
   const current = onChat ? '/chat' : owner && owner !== me.id ? '' : (itemAt(pathname)?.to ?? '')
-  const { openModal, closeAll } = useUi()
+  const { openModal, closeAll, toast } = useUi()
   const main = useRef<HTMLElement>(null)
   const { drawer, burger, setOpen } = useDrawer()
   const [palette, setPalette] = useState(false)
@@ -211,7 +212,7 @@ export function AppShell() {
       <ServerSync />
       {signedIn ? (
         <Suspense fallback={null}>
-          <ChatSync />
+          <ChatSync toast={toast} />
         </Suspense>
       ) : null}
       <RequireAuth>

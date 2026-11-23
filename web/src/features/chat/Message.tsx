@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { chatRefusal, clockIn, mayEdit, REACTIONS, type Conversation, type Message as Msg, type Zone } from '@/domain/chat/chat'
+import { chatRefusal, clockIn, firstLine, mayEdit, REACTIONS, type Conversation, type Message as Msg, type Zone } from '@/domain/chat/chat'
 import { useChatSource } from '@/domain/chat/source'
 import { now } from '@/shared/lib/clock'
 import { cn } from '@/shared/lib/cn'
@@ -10,7 +10,7 @@ import { useConfirm } from '@/shared/ui/Confirm'
 import { CopyButton } from '@/shared/ui/CopyButton'
 import { RowActions, type RowAction } from '@/shared/ui/RowActions'
 import { useUi } from '@/shared/ui/UiProvider'
-import { firstLine, linesOf, orderIdOf, type Line } from './chatText'
+import { linesOf, orderIdOf, type Line } from './chatText'
 import { OrderCard, OrderChip } from './OrderCard'
 
 const SAY: Record<string, string> = { '👍': 'thumbs up', '✅': 'done', '👀': 'looking', '🙏': 'thanks' }

@@ -1,13 +1,18 @@
 import { useState } from 'react'
-import { clockIn, type Conversation } from '@/domain/chat/chat'
+import { chatRefusal, clockIn, firstLine, type Conversation } from '@/domain/chat/chat'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useChatSource } from '@/domain/chat/source'
+import { useGo } from '@/shared/hooks/useGo'
 import { now } from '@/shared/lib/clock'
 import { cn } from '@/shared/lib/cn'
 import { initials } from '@/shared/lib/format'
+import { Btn } from '@/shared/ui/Button'
 import { Input } from '@/shared/ui/Input'
 import { List, ListItem } from '@/shared/ui/List'
-import { dayLabel, firstLine, unreadOf, zoneFor } from './chatText'
+import { useUi } from '@/shared/ui/UiProvider'
+import { dayLabel, unreadOf, zoneFor } from './chatText'
+import { NewGroupDialog } from './NewGroupDialog'
+import { NewMessageDialog } from './NewMessageDialog'
 
 const SECTIONS: [string, (c: Conversation) => boolean][] = [
   ['Pinned', (c) => c.pinned],
@@ -43,8 +48,15 @@ export function ConversationList({ active, open, href }: { active?: string | und
   const { me, can } = useSession()
   const zone = zoneFor(can('all'), me.dep.length)
   const [q, setQ] = useState('')
+  const { openModal, closeModal } = useUi()
+  const navigate = useGo()
+  const opened = (id: string) => {
+    closeModal()
+    if (open) open(id)
+    else navigate({ to: '/chat/$id', params: { id } })
+  }
   const needle = q.trim().toLowerCase()
-  const shown = source.conversations().filter((c) => !c.hidden && (!needle || c.title.toLowerCase().includes(needle)))
+  const shown = source.conversations().filter((c) => (needle ? c.title.toLowerCase().includes(needle) : !c.hidden))
   const used = new Set<string>()
   const groups = SECTIONS.map(([name, test]) => {
     const items = shown.filter((c) => !used.has(c.id) && test(c))
@@ -80,6 +92,20 @@ export function ConversationList({ active, open, href }: { active?: string | und
   }
   return (
     <div className="grid gap-3">
+      <div className="flex flex-wrap gap-2">
+        <Btn size="sm" onClick={() => openModal({ title: 'New message', body: <NewMessageDialog onOpen={opened} onCancel={closeModal} /> })}>
+          New message
+        </Btn>
+        <Btn
+          size="sm"
+          variant="outline"
+          disabled={!source.groups}
+          why={chatRefusal('chat.no_group_permission', source.lead ?? undefined)}
+          onClick={() => openModal({ title: 'New group', body: <NewGroupDialog onOpen={opened} onCancel={closeModal} /> })}
+        >
+          New group
+        </Btn>
+      </div>
       <Input type="search" label="Find a conversation" placeholder="Find a person, room or group" value={q} onChange={(e) => setQ(e.target.value)} />
       {groups.length ? (
         groups.map((g) => (

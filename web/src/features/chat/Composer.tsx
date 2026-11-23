@@ -1,11 +1,11 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
-import { BODY_MAX, chatRefusal, mayPost, presenceSentence, type Conversation, type Message, type Zone } from '@/domain/chat/chat'
+import { BODY_MAX, chatRefusal, firstLine, mayPost, presenceSentence, type Conversation, type Message, type Zone } from '@/domain/chat/chat'
 import { useChatSource } from '@/domain/chat/source'
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
 import { Btn, IconButton } from '@/shared/ui/Button'
 import { Glyph } from '@/shared/ui/IntentIcon'
 import { MentionInput } from '@/shared/ui/MentionInput'
-import { firstLine, inserted, suggestions } from './chatText'
+import { inserted, suggestions } from './chatText'
 
 const COUNT_FROM = 3800
 

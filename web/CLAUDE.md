@@ -1646,7 +1646,11 @@ over the page with `--shadow-modal`, no overlay and no focus trap; at 820 px and
 bar's Chat tab go to `/chat`, and `/chat/$id` is one conversation, so Back works. The panel is an
 `aside` named Chat (`ChatPanel`, lazy, with the `/chat` page, in `features/chat`); Esc closes it and
 returns focus to the button, and a navigation started inside it leaves focus there. `ChatSync`
-(lazy, beside `ServerSync`) writes the badge, so the seed conversations stay out of the first load.
+(lazy, beside `ServerSync`) writes the badge, so the seed conversations stay out of the first load,
+and raises the chat toasts: a direct message or a mention, never from a muted conversation, only
+while the panel and `/chat` are not showing and the tab is visible, folded to one toast per 10 s.
+It takes `toast` as a prop from `AppShell`: importing `useUi` or the toaster from the lazy chunk
+splits a shared chunk into the first load.
 Under 360 px the bar leaves Chat out, since six labels do not fit; the top bar's button stays.
 
 **Phones.** At 820 px and below everyone gets `BottomNav`: the bar `barFor()` picks (Overview,

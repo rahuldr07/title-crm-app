@@ -102,7 +102,12 @@ export const parseOrders = (body: string): string[] =>
 
 export const unread = (conv: Pick<Conversation, 'lastSeq'>, member: Pick<Member, 'lastReadSeq'>): number => Math.max(0, conv.lastSeq - member.lastReadSeq)
 
-const muted = (c: Pick<Conversation, 'mutedUntil'>, at: Date): boolean => !!c.mutedUntil && c.mutedUntil.getTime() > at.getTime()
+export const isMuted = (c: Pick<Conversation, 'mutedUntil'>, at: Date): boolean => !!c.mutedUntil && c.mutedUntil.getTime() > at.getTime()
+
+export const firstLine = (body: string): string => (body.split('\n').find((l) => l.trim()) ?? '').replace(/\*\*/g, '').trim()
+
+export const mayManage = (conv: Pick<Conversation, 'kind' | 'whoAdds' | 'members'>, who: string): boolean =>
+  conv.kind === 'group' && (conv.whoAdds === 'anyone' || !!memberOf(conv, who)?.owner)
 
 export function badge(convs: readonly Conversation[], who: string, at: Date): { direct: number; mentions: number } {
   let direct = 0
@@ -110,8 +115,8 @@ export function badge(convs: readonly Conversation[], who: string, at: Date): { 
   for (const c of convs) {
     const me = memberOf(c, who)
     if (!me) continue
-    if (c.kind === 'direct' && !muted(c, at)) direct += unread(c, me)
-    else if (c.kind !== 'direct') mentions += c.mentions
+    if (c.kind === 'direct' && !isMuted(c, at)) direct += unread(c, me)
+    else mentions += c.mentions
   }
   return { direct, mentions }
 }

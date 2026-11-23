@@ -22,6 +22,7 @@ export interface ChatSource {
   announce: boolean
   groups: boolean
   notes: boolean
+  lead: string | null
   conversations(): readonly Conversation[]
   messages(id: string, page: number): MessagePage
   send(id: string, body: string, clientId: string, replyTo?: string): Promise<string | null>
@@ -36,8 +37,10 @@ export interface ChatSource {
   addMembers(id: string, members: readonly string[]): Promise<string | null>
   removeMember(id: string, who: string): Promise<string | null>
   leave(id: string): Promise<string | null>
+  rename(id: string, title: string): Promise<string | null>
   openDirect(accountId: string): Promise<Saved>
   name(id: string): string
+  people(): readonly string[]
   orders(q: string): readonly string[]
   order(id: string): ChatOrder | null
   presence(id: string): Presence | null

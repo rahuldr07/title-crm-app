@@ -1,10 +1,10 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, useTransition } from 'react'
-import { clockIn, memberOf, type Conversation, type Message as Msg } from '@/domain/chat/chat'
+import { clockIn, isMuted, memberOf, type Conversation, type Message as Msg } from '@/domain/chat/chat'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useChatSource } from '@/domain/chat/source'
 import { now } from '@/shared/lib/clock'
 import { Btn } from '@/shared/ui/Button'
-import { announceOf, isMuted, rowsOf, seenLine, zoneFor } from './chatText'
+import { announceOf, rowsOf, seenLine, zoneFor } from './chatText'
 import { Composer } from './Composer'
 import { Message } from './Message'
 

@@ -1,4 +1,4 @@
-import { memberOf, unread, type Conversation, type Message, type Zone } from '@/domain/chat/chat'
+import { firstLine, memberOf, unread, type Conversation, type Message, type Zone } from '@/domain/chat/chat'
 import type { Opt } from '@/shared/lib/listbox'
 import type { Suggestions } from '@/shared/ui/MentionInput'
 import { iso, MONTHS, toIst, TZ, TZ2 } from '@/shared/lib/format'
@@ -72,14 +72,10 @@ export function linesOf(body: string, names: readonly string[]): Line[] {
 
 export const orderIdOf = (token: string): string => token.replace(/^#/, '').toUpperCase()
 
-export const firstLine = (body: string): string => (body.split('\n').find((l) => l.trim()) ?? '').replace(/\*\*/g, '').trim()
-
 export const unreadOf = (c: Conversation, me: string): number => {
   const m = memberOf(c, me)
   return m ? unread(c, m) : 0
 }
-
-export const isMuted = (c: Conversation, at: Date): boolean => !!c.mutedUntil && c.mutedUntil.getTime() > at.getTime()
 
 export function seenLine(c: Conversation, last: Message, me: string, clock: (d: Date) => string): string {
   const others = c.members.filter((m) => m.id !== me)
