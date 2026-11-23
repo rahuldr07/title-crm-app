@@ -119,6 +119,7 @@ One thin client per outside system. Each refuses to run while a database transac
 | `storage.py` | file storage behind one small interface: `put(key, data, content_type)`, `get(key)`, `delete(key)`, with keys from `key_for(tenant_id, *parts)`, so every key starts with its company's id. One driver so far, local disk under `TITLECRM_STORAGE_DIR` (written to a temporary name and renamed; a key is plain segments, never `..`, a leading dot, a backslash or an absolute path, and the resolved path must stay under the root; 25 MiB a file). The owner chooses the provider later: an S3, R2 or GCS driver is another class behind `driver()`, chosen by `TITLECRM_STORAGE_DRIVER`, and no caller changes. Staging and production refuse to start, and to store, on local disk unless `TITLECRM_STORAGE_ALLOW_LOCAL` is set |
 | `ai.py` | Claude through the anthropic SDK: structured outputs, US inference, cached prompt |
 | `pdf.py` | WeasyPrint in a child process with time and memory limits; pikepdf encryption |
+| `pdf_reading.py` | pypdfium2 and Pillow in a child process: `read_file(data, content_type, filename)` turns a PDF (by type or a `.pdf` name, with `%PDF-` in its first 1 KiB) or a PNG, JPEG or TIFF into page images (1600 px and 160 px wide PNGs) and text lines with boxes as fractions of the page (top-left origin); anything else is `not_a_document` without starting a child. The child is `python -I -m titlecrm.infrastructure.pdf_reading`, given the file on stdin and its limits on argv, and sets them itself (`RLIMIT_AS` from `TITLECRM_PDF_READ_MEMORY_MB`, 1024, and `RLIMIT_CPU` from `TITLECRM_PDF_READ_SECONDS`, 60), because `preexec_fn` is unsafe in the worker's threads; the parent kills it after the same seconds of wall clock. A malformed file, a decompression bomb or a renderer crash then costs one child, never the worker: any limit, crash or bad output reads as `unreadable`, and a password as `locked`. Pages past `TITLECRM_PDF_MAX_PAGES` (30) are counted, not rendered. Lines are pdfium's text rectangles joined when their vertical centres are within half a line height, top to bottom then left to right; a page with fewer than 20 non-space characters is scanned, and the file is `read`, `scanned` or `partly_scanned` from its pages |
 
 ### `modules/`
 
@@ -1284,7 +1285,7 @@ images, text, CSV, Office files, zip) and `application/octet-stream` otherwise, 
 The file is read from storage after the request's transaction has closed.
 
 **Not built yet:** extraction by Claude with server-checked evidence quotes (the `evidence` column
-is already its shape); parsing in a child process with time and memory limits; the Resend
+is already its shape); reading attachments with `infrastructure/pdf_reading.py` (the reader is built, no job calls it yet); the Resend
 verifier; mailbox connections; the confirmation mail to the client; the accuracy report over
 `corrected`; retention of inbound mail (`privacy` lists it with `enforced: false`, and its files
 are not yet removed with the rows or at offboarding); message text and files are stored as

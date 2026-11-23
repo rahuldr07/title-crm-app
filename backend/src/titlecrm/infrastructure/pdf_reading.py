@@ -1,0 +1,236 @@
+import asyncio
+import io
+import json
+import resource
+import sys
+import tempfile
+import warnings
+from dataclasses import dataclass
+from enum import StrEnum
+from pathlib import Path
+
+import pypdfium2
+import pypdfium2.raw
+from PIL import Image, ImageSequence
+
+from titlecrm.core.config import settings
+from titlecrm.core.database import outside_transaction
+
+type Box = tuple[float, float, float, float]
+
+IMAGES = {"image/png", "image/jpeg", "image/tiff"}
+WIDTH = 1600
+THUMB = 160
+SCANNED_BELOW = 20
+
+
+@dataclass(frozen=True, slots=True)
+class Line:
+    text: str
+    box: Box
+
+
+@dataclass(frozen=True, slots=True)
+class Page:
+    number: int
+    width: float
+    height: float
+    image: bytes
+    thumb: bytes
+    lines: tuple[Line, ...]
+    scanned: bool
+
+
+class ReadState(StrEnum):
+    READ = "read"
+    SCANNED = "scanned"
+    PARTLY_SCANNED = "partly_scanned"
+    UNREADABLE = "unreadable"
+    LOCKED = "locked"
+    NOT_A_DOCUMENT = "not_a_document"
+
+
+@dataclass(frozen=True, slots=True)
+class FileReading:
+    state: ReadState
+    page_count: int
+    pages: tuple[Page, ...]
+
+
+UNREADABLE = FileReading(ReadState.UNREADABLE, 0, ())
+
+
+def kind_of(data: bytes, content_type: str, filename: str) -> str | None:
+    if content_type == "application/pdf" or filename.lower().endswith(".pdf"):
+        return "pdf" if b"%PDF-" in data[:1024] else None
+    return "image" if content_type in IMAGES else None
+
+
+async def read_file(data: bytes, content_type: str, filename: str) -> FileReading:
+    outside_transaction("pdf")
+    kind = kind_of(data, content_type, filename)
+    if kind is None:
+        return FileReading(ReadState.NOT_A_DOCUMENT, 0, ())
+    found = settings()
+    with tempfile.TemporaryDirectory() as tmp:
+        child = await asyncio.create_subprocess_exec(
+            sys.executable,
+            "-I",
+            "-m",
+            "titlecrm.infrastructure.pdf_reading",
+            kind,
+            tmp,
+            str(found.pdf_max_pages),
+            str(found.pdf_read_memory_mb),
+            str(found.pdf_read_seconds),
+            stdin=asyncio.subprocess.PIPE,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.DEVNULL,
+        )
+        try:
+            out, _ = await asyncio.wait_for(child.communicate(data), found.pdf_read_seconds)
+        except TimeoutError:
+            child.kill()
+            await child.wait()
+            return UNREADABLE
+        if child.returncode != 0:
+            return UNREADABLE
+        if out.strip() == b"locked":
+            return FileReading(ReadState.LOCKED, 0, ())
+        try:
+            return collected(Path(tmp))
+        except OSError, ValueError, KeyError, TypeError:
+            return UNREADABLE
+
+
+def collected(folder: Path) -> FileReading:
+    found = json.loads((folder / "pages.json").read_text())
+    pages = tuple(
+        Page(
+            number=int(page["number"]),
+            width=float(page["width"]),
+            height=float(page["height"]),
+            image=(folder / f"{page['number']}.png").read_bytes(),
+            thumb=(folder / f"{page['number']}-thumb.png").read_bytes(),
+            lines=tuple(
+                Line(str(text), (float(a), float(b), float(c), float(d)))
+                for text, (a, b, c, d) in page["lines"]
+            ),
+            scanned=bool(page["scanned"]),
+        )
+        for page in found["pages"]
+    )
+    return FileReading(ReadState(found["state"]), int(found["page_count"]), pages)
+
+
+def lines_of(page: pypdfium2.PdfPage, width: float, height: float) -> list[list[object]]:
+    text = page.get_textpage()
+    rects: list[tuple[float, float, float, float, str]] = []
+    for index in range(text.count_rects()):
+        left, bottom, right, top = text.get_rect(index)
+        found = text.get_text_bounded(left, bottom, right, top).strip()
+        if found:
+            rects.append((left, bottom, right, top, found))
+    rects.sort(key=lambda rect: -(rect[1] + rect[3]))
+    groups: list[list[tuple[float, float, float, float, str]]] = []
+    for rect in rects:
+        last = groups[-1][-1] if groups else None
+        if last and abs((last[1] + last[3]) - (rect[1] + rect[3])) / 2 <= (last[3] - last[1]) / 2:
+            groups[-1].append(rect)
+        else:
+            groups.append([rect])
+    lines = []
+    for group in groups:
+        group.sort(key=lambda rect: rect[0])
+        box = (
+            min(rect[0] for rect in group) / width,
+            (height - max(rect[3] for rect in group)) / height,
+            max(rect[2] for rect in group) / width,
+            (height - min(rect[1] for rect in group)) / height,
+        )
+        lines.append([" ".join(rect[4] for rect in group), box])
+    lines.sort(key=lambda line: (line[1][1], line[1][0]))
+    return [[text, list(box)] for text, box in lines]
+
+
+def save(image: Image.Image, folder: Path, number: int) -> None:
+    image = image.convert("RGB")
+    image.resize((WIDTH, max(1, round(image.height * WIDTH / image.width)))).save(
+        folder / f"{number}.png"
+    )
+    image.resize((THUMB, max(1, round(image.height * THUMB / image.width)))).save(
+        folder / f"{number}-thumb.png"
+    )
+
+
+def read_pdf(data: bytes, folder: Path, max_pages: int) -> tuple[int, list[dict[str, object]]]:
+    try:
+        document = pypdfium2.PdfDocument(data)
+    except pypdfium2.PdfiumError as error:
+        if error.err_code == pypdfium2.raw.FPDF_ERR_PASSWORD:
+            print("locked")
+            sys.exit(0)
+        raise
+    pages: list[dict[str, object]] = []
+    for index in range(min(len(document), max_pages)):
+        page = document[index]
+        width, height = page.get_size()
+        save(page.render(scale=WIDTH / width).to_pil(), folder, index + 1)
+        characters = sum(not c.isspace() for c in page.get_textpage().get_text_bounded())
+        pages.append(
+            {
+                "number": index + 1,
+                "width": width,
+                "height": height,
+                "lines": lines_of(page, width, height),
+                "scanned": characters < SCANNED_BELOW,
+            }
+        )
+    return len(document), pages
+
+
+def read_image(data: bytes, folder: Path, max_pages: int) -> tuple[int, list[dict[str, object]]]:
+    warnings.simplefilter("error", Image.DecompressionBombWarning)
+    with Image.open(io.BytesIO(data), formats=["PNG", "JPEG", "TIFF"]) as image:
+        pages: list[dict[str, object]] = []
+        for index, frame in enumerate(ImageSequence.Iterator(image)):
+            if index >= max_pages:
+                break
+            save(frame, folder, index + 1)
+            pages.append(
+                {
+                    "number": index + 1,
+                    "width": frame.width,
+                    "height": frame.height,
+                    "lines": [],
+                    "scanned": True,
+                }
+            )
+        return getattr(image, "n_frames", 1), pages
+
+
+def main() -> None:
+    kind, tmp, max_pages, memory_mb, seconds = sys.argv[1:]
+    memory = int(memory_mb) * 1024 * 1024
+    resource.setrlimit(resource.RLIMIT_AS, (memory, memory))
+    resource.setrlimit(resource.RLIMIT_CPU, (int(seconds), int(seconds)))
+    folder = Path(tmp)
+    reader = read_pdf if kind == "pdf" else read_image
+    page_count, pages = reader(sys.stdin.buffer.read(), folder, int(max_pages))
+    scanned = sum(bool(page["scanned"]) for page in pages)
+    state = (
+        ReadState.UNREADABLE
+        if not pages
+        else ReadState.SCANNED
+        if scanned == len(pages)
+        else ReadState.PARTLY_SCANNED
+        if scanned
+        else ReadState.READ
+    )
+    (folder / "pages.json").write_text(
+        json.dumps({"state": state, "page_count": page_count, "pages": pages})
+    )
+
+
+if __name__ == "__main__":
+    main()

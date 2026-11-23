@@ -41,6 +41,9 @@ class Settings(BaseSettings):
     intake_domain: Annotated[str, Field(pattern=r"^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$")] = (
         "intake.titlecrm.localhost"
     )
+    pdf_read_seconds: Annotated[int, Field(gt=0)] = 60
+    pdf_read_memory_mb: Annotated[int, Field(gt=0)] = 1024
+    pdf_max_pages: Annotated[int, Field(gt=0)] = 30
 
     @property
     def deployed(self) -> bool:

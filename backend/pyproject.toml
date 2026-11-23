@@ -27,6 +27,8 @@ dependencies = [
   "httpcore2>=2.13",
   "stamina==26.1.0",
   "openpyxl>=3.1.5",
+  "pypdfium2==5.13.0",
+  "pillow>=13.0.0",
 ]
 
 [dependency-groups]
