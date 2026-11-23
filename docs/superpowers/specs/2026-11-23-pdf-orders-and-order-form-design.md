@@ -56,7 +56,8 @@ field. No PDF library is installed, and the order page cannot show any file.
 ## Constraints
 
 - **Tenant isolation stays in Postgres row-level security.** Every new table is a company table
-  (`company_table()` in `backend/migrations/helpers.py`, `company_table_args()` on the model); page
+  (`company_table()` in `backend/migrations/helpers.py`, `company_table_args()` on the model; the
+  append-only, unaudited `intake_pages` through `enable_tenant_rls()` and `grant_app()`); page
   images live in file storage under the company's id (`infrastructure/storage.py`, `key_for()`).
 - **The contract** is `contracts/openapi.yaml`, written by the backend
   (`uv run python scripts/contract.py`). Every change here is additive, because CI's oasdiff fails a
@@ -208,7 +209,7 @@ A draft is `ready` when no field is `conflict`, `unsure`, `missing` or `unreadab
 
 When `TITLECRM_ANTHROPIC_API_KEY` is set, a second job `intake.read_with_claude` (default queue)
 runs after `read_documents` for any message with a PDF or image form. It sends one request:
-anthropic `>=1.8,<2`, model `claude-sonnet-5` (`TITLECRM_INTAKE_MODEL`), `client.messages.parse(...,
+anthropic `>=1.8,<2`, model `claude-sonnet-5-5` (`TITLECRM_INTAKE_MODEL`), `client.messages.parse(...,
 output_format=ClaudeReading, inference_geo="us")`, the static instructions as a system block with
 `cache_control: {"type": "ephemeral"}`, each PDF inline as a base64 `document` block (images as
 `image` blocks from the stored page PNGs), then the email text. No agent framework, no tools.
@@ -225,7 +226,8 @@ suggested stages. The server checks every quote:
 - On a scanned page there is nothing to check against, so the source is page-level; `sure` gives
   `read`, otherwise `unsure`.
 - Client, product and county are matched to the company's records by the same rules as today
-  (`match_client`, `find_product`, `find_county` over Claude's text), never trusted as ids.
+  (client from the sender through `match_client`; `find_product`, `find_county` over Claude's
+  text), never trusted as ids.
 - Claude's reading is merged over the rules' by the same steps as section 4, and a value where rules
   and Claude agree keeps the rules' box.
 
@@ -373,8 +375,8 @@ queue becomes a horizontal strip above the details below 1040 px, and the form a
 
 | Endpoint | Who | Returns |
 | --- | --- | --- |
-| `GET /api/intake/drafts`, `/drafts/{id}` (changed) | `intake.view` | plus `parcel_number`, `legal_description`, `lender`, `former_names`, `instructions`, `readings`, `reading`, `changes`, `applied`, `duplicate_of_order_status`, `duplicate_of_order_version` |
-| `POST /api/intake/drafts/{id}/change` (changed) | `intake.manage` | accepts the new fields, `confirm: [field]` and `leave_for_searcher: [field]` |
+| `GET /api/intake/drafts`, `/drafts/{id}` (changed) | `intake.view` | plus `parcel_number`, `legal_description`, `lender`, `former_names`, `instructions`, `readings`, `reading`, `changes`, `applied`, `duplicate_of_order_status`, `duplicate_of_order_version`, `duplicate_of_order_created_at` |
+| `POST /api/intake/drafts/{id}/change` (changed) | `intake.manage` | accepts `parcel_number`, `legal_description`, `lender`, `confirm: [field]` and `leave_for_searcher: [field]`; former names and instructions stay as read |
 | `GET /api/intake/drafts/{id}/documents` | `intake.view` | `DocumentsOut`: the email (from, subject, lines) and each attachment (`id`, `filename`, `content_type`, `size`, `role` form/other/file, `read_state`, `page_count`, `pages_kept`, `pages: [{id, number, ratio, scanned}]`) |
 | `GET /api/intake/orders/{order_id}/documents` | `orders.view`, order visible | `OrderDocumentsOut`: one `DocumentsOut` per message, newest first, plus the latest draft's `readings`, `instructions`, `legal_description`, `lender`, `former_names`, `applied_at` |
 | `GET /api/intake/pages/{page_id}/image?size=full\|thumb` | `intake.view`, or the page belongs to a visible order | `image/png`, inline, `nosniff`, `private, max-age=86400, immutable` |
