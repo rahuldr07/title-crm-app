@@ -21,7 +21,7 @@ type View = 'waiting' | 'created' | 'dismissed'
 
 const REQUIRED = ['client_id', 'product_id', 'property_street', 'property_city', 'property_state'] as const
 
-const ok: IntakeOutcome = { error: null, duplicate: false, code: null, fields: [] }
+const ok: IntakeOutcome = { error: null, stale: false, duplicate: false, code: null, fields: [] }
 
 const refused = (error: string, code: string | null = null, fields: string[] = []): IntakeOutcome => ({ ...ok, error, code, fields, duplicate: code === 'intake.duplicate_order' })
 
@@ -139,7 +139,7 @@ function useSeedWrites(drafts: WireDraft[]) {
         const no = addOrder(me, orderFromDraft(draft, { id: number, due: due.at, fee, recv: now() }))
         return no ? Promise.resolve(refused(no)) : save(id, { ...kept(id), order: number }, number)
       },
-      apply: (id: string, _seen: Seen) => {
+      apply: (id: string, _seen: Seen, _order: string) => {
         const d = find(id)
         const order = d?.duplicate_of_order_number
         const nothing = Promise.resolve(refused(NOTHING_TO_APPLY, 'intake.nothing_to_apply'))
@@ -169,24 +169,29 @@ function useSeedWrites(drafts: WireDraft[]) {
   }, [drafts, handled, me])
 }
 
-function useNames(server: boolean): Names {
+export type Choices = Record<'client' | 'product' | 'county' | 'due', readonly (readonly [string, string])[]>
+
+const TIERS = [['standard', 'Standard'], ['priority', 'Priority'], ['rush', 'Rush']] as const
+
+export function useChoices(): Choices {
+  const server = useIntakeCaps().view
   const clients = useClients()
   const products = useBook().products
   const counties = useCoverage().counties
   return useMemo(
     () => ({
-      client: (id) => {
-        const c = clients.find((x) => (server ? x.id : x.n) === id)
-        return c ? c.dn || c.n : id
-      },
-      product: (id) => (server ? products.find((p) => p.id === id)?.name : PRODUCTS.find((p) => p.id === id)?.n) ?? id,
-      county: (id) => {
-        const c = server ? counties.find((x) => x.id === id) : undefined
-        return c ? `${c.n}, ${c.st}` : id
-      },
+      client: clients.filter((c) => !server || c.id).map((c) => [server ? (c.id ?? '') : c.n, c.dn || c.n] as const),
+      product: server ? products.map((p) => [p.id, p.name] as const) : PRODUCTS.map((p) => [p.id, p.n] as const),
+      county: counties.filter((c) => !server || c.id).map((c) => [server ? (c.id ?? '') : `${c.n}, ${c.st}`, `${c.n}, ${c.st}`] as const),
+      due: TIERS,
     }),
     [server, clients, products, counties],
   )
+}
+
+const namesOf = (c: Choices): Names => {
+  const find = (list: Choices['client']) => (id: string) => list.find(([v]) => v === id)?.[1] ?? id
+  return { client: find(c.client), product: find(c.product), county: find(c.county) }
 }
 
 export function useInbox(view: View) {
@@ -198,7 +203,8 @@ export function useInbox(view: View) {
   const live = useIntakeWrites()
   const seed = useSeedDrafts()
   const seedWrites = useSeedWrites(seed)
-  const names = useNames(server)
+  const choices = useChoices()
+  const names = useMemo(() => namesOf(choices), [choices])
   const lists = view === 'waiting' ? [review, ready] : view === 'created' ? [created] : [dismissed]
   const [a, b, c, e] = [review.data, ready.data, created.data, dismissed.data]
   const drafts = useMemo(() => {
@@ -206,5 +212,5 @@ export function useInbox(view: View) {
     return queueOf(server ? fetched : seed.filter((d) => inView(d, view)))
   }, [server, seed, view, a, b, c, e])
   const writes = server ? { change: live.change, create: live.create, apply: live.apply, dismiss: live.dismiss, reopen: live.reopen } : seedWrites
-  return { drafts, loading: server && lists.some((q) => q.isLoading), server, writes, names }
+  return { drafts, loading: server && lists.some((q) => q.isLoading), failed: server && lists.some((q) => q.isError), server, writes, names }
 }

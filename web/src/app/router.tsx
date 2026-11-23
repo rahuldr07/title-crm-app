@@ -67,8 +67,6 @@ const routeTree = rootRoute.addChildren([
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/orders/new',
-    validateSearch: (s: Record<string, unknown>): { mail?: string } =>
-      typeof s.mail === 'string' ? { mail: s.mail } : {},
     component: page(() => import('@/features/production/orders/NewOrderPage')),
   }),
   createRoute({

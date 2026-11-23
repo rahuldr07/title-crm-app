@@ -3,6 +3,7 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { AppError } from '@/shared/lib/errors'
 import { createWriteQueue } from '@/shared/lib/writeQueue'
 import type { Seen } from '@/domain/orders/orders.api'
+import { failureOf } from '@/domain/orders/orderMoves'
 import { applyToOrder, changeDraft, createFromDraft, dismissDraft, fetchDraft, fetchDrafts, fetchIntakeAddress, fetchWaitingCount, reopenDraft, rotateIntakeAddress, type DraftChange, type DraftStatus } from './intake.api'
 
 const KEY = ['intake']
@@ -33,32 +34,37 @@ function useScoped<T>(name: string, load: () => Promise<T>, every?: (held: T | u
 export const useIntakeAddress = () => useScoped('address', fetchIntakeAddress)
 export const useDrafts = (status: DraftStatus) =>
   useScoped(`drafts-${status}`, () => fetchDrafts(status), (held) => (held?.some((d) => d.reading === 'reading') ? 5_000 : false))
-export const useDraft = (id: string) => useScoped(`draft-${id}`, () => fetchDraft(id))
+export const useDraft = (id: string) => useScoped(`draft-${id}`, () => fetchDraft(id), (held) => (held?.reading === 'reading' ? 5_000 : false))
 export const useWaitingCount = () => useScoped('count', fetchWaitingCount)
 
 export interface IntakeOutcome {
   error: string | null
+  stale: boolean
   duplicate: boolean
   code: string | null
   fields: string[]
   number?: string
 }
 
-const failed = (e: unknown): IntakeOutcome => ({
-  error: e instanceof AppError ? e.message : 'The server could not be reached. Try again.',
-  duplicate: e instanceof AppError && e.code === 'intake.duplicate_order',
-  code: e instanceof AppError ? e.code : null,
-  fields: e instanceof AppError ? Object.keys(e.fields) : [],
-})
+const failed = (e: unknown, order: string): IntakeOutcome => {
+  const { stale, message } = failureOf(e, order)
+  return {
+    error: message,
+    stale,
+    duplicate: e instanceof AppError && e.code === 'intake.duplicate_order',
+    code: e instanceof AppError ? e.code : null,
+    fields: e instanceof AppError ? Object.keys(e.fields) : [],
+  }
+}
 
 export function useIntakeWrites() {
   const queryClient = useQueryClient()
-  const attempt = (work: () => Promise<Partial<IntakeOutcome> | void>): Promise<IntakeOutcome> =>
+  const attempt = (work: () => Promise<Partial<IntakeOutcome> | void>, order = 'the order'): Promise<IntakeOutcome> =>
     queue.run(async () => {
       try {
-        return { error: null, duplicate: false, code: null, fields: [], ...((await work()) ?? {}) }
+        return { error: null, stale: false, duplicate: false, code: null, fields: [], ...((await work()) ?? {}) }
       } catch (e) {
-        return failed(e)
+        return failed(e, order)
       } finally {
         await queryClient.invalidateQueries({ queryKey: KEY })
         await queryClient.invalidateQueries({ queryKey: ['orders'] })
@@ -69,7 +75,7 @@ export function useIntakeWrites() {
   return {
     change: (id: string, body: DraftChange) => attempt(async () => void (await changeDraft(id, body))),
     create: (id: string, confirmDuplicate = false) => attempt(async () => ({ number: (await createFromDraft(id, confirmDuplicate)).number })),
-    apply: (id: string, seen: Seen) => attempt(async () => ({ number: (await applyToOrder(id, seen)).number })),
+    apply: (id: string, seen: Seen, order: string) => attempt(async () => ({ number: (await applyToOrder(id, seen)).number }), order),
     dismiss: (id: string, reason: string) => attempt(async () => void (await dismissDraft(id, reason))),
     reopen: (id: string) => attempt(async () => void (await reopenDraft(id))),
     rotate: () => attempt(async () => void (await rotateIntakeAddress())),

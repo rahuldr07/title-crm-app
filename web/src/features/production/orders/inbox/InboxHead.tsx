@@ -1,16 +1,34 @@
-import { useMemo, type ReactNode } from 'react'
+import { useMemo } from 'react'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useOrderBook } from '@/domain/orders/orderBook'
 import { orderViewer, pillsFor } from '@/domain/orders/ordersFilter'
 import { useGo } from '@/shared/hooks/useGo'
 import { Btn } from '@/shared/ui/Button'
-import type { RowAction } from '@/shared/ui/RowActions'
 import { savedViews, useTablePrefs } from '@/shared/ui/tablePrefs'
 import { NEEDS, OrdersHead, SAVED } from '@/features/production/orders/OrdersHead'
 import { lastOrdersView, queryOf } from '@/features/production/orders/ordersView'
 import { useOrdersList } from '@/domain/orders/useOrdersList'
+import { useIntakeAddress, useIntakeCaps } from '@/domain/intake/useIntakeServer'
+import { CopyButton } from '@/shared/ui/CopyButton'
+import { useInboxCount } from './inboxCount'
 
-export function InboxHead({ count, sub, more }: { count: number; sub: ReactNode; more?: RowAction[] }) {
+const mailboxAddress = (tenantName: string) => `orders@${tenantName.toLowerCase().replace(/[^a-z]/g, '')}.titlecrm.com`
+
+function Address() {
+  const { tenant } = useSession()
+  const server = useIntakeCaps().view
+  const address = useIntakeAddress()
+  const mailbox = server ? (address.data?.address ?? null) : mailboxAddress(tenant.name)
+  if (mailbox)
+    return (
+      <>
+        Forward or CC client order emails to <b className="font-mono break-all">{mailbox}</b> <CopyButton value={mailbox} what="intake address" />
+      </>
+    )
+  return address.isLoading ? 'Loading the intake address.' : 'No intake address yet. Someone who manages order intake opens this page to create it.'
+}
+
+export function InboxHead() {
   const { me, can } = useSession()
   const book = useOrderBook()
   const navigate = useGo()
@@ -20,6 +38,7 @@ export function InboxHead({ count, sub, more }: { count: number; sub: ReactNode;
   const counts = useOrdersList(useMemo(() => queryOf(view, pills[0]!.key, 1, 0), [view, pills]), { queue: true, grows: false, filtered: false }).counts
   const tabs = pills.map((p) => ({ ...p, count: counts?.view[p.key] ?? 0 }))
   const saved = savedViews(me.id)
+  const count = useInboxCount()
   return (
     <OrdersHead
       views={[...tabs, ...saved.map((v) => ({ key: `${SAVED}${v.name}`, label: v.name }))]}
@@ -29,10 +48,16 @@ export function InboxHead({ count, sub, more }: { count: number; sub: ReactNode;
         const s = saved.find((v) => `${SAVED}${v.name}` === key)
         if (key !== 'inbox') navigate({ to: '/orders', search: s ? s.search : { ...view, pill: key === pills[0]?.key ? undefined : key, p: undefined } })
       }}
-      sub={sub}
+      sub={<Address />}
       inbox={count}
+      more={[
+        {
+          label: 'Mailbox settings',
+          refused: can('config') ? null : 'Mailbox settings are for people who can change company settings. Ask a company admin for access.',
+          onSelect: () => navigate({ to: '/settings/$section', params: { section: 'integrations' } }),
+        },
+      ]}
       actions={can('all') && (!book.server || book.caps.create) ? <Btn onClick={() => navigate({ to: '/orders/new' })}>＋ New order</Btn> : undefined}
-      {...(more ? { more } : {})}
     />
   )
 }

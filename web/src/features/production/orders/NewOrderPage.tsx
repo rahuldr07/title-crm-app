@@ -6,7 +6,6 @@ import { PageHead } from '@/shared/ui/PageHead'
 import { RequireCap } from '@/shared/ui/RequireCap'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { useSearch } from '@tanstack/react-router'
 import { PRODUCTS } from '@/data/catalog'
 import { currentBook, useProducts } from '@/domain/clients/clientBook'
 import { orderRefusal, useOrderBook } from '@/domain/orders/orderBook'
@@ -26,10 +25,8 @@ import { now, wallNow } from '@/shared/lib/clock'
 import { statusName } from '@/domain/company/statuses'
 import { useClients } from '@/domain/company/clients'
 import { priceFor, useClientPrices } from '@/domain/clients/clientPrices'
-import { handleMail } from '@/domain/orders/intakeMail'
 import { orderFromDraft } from '@/domain/orders/orderFromDraft'
-import { duplicateOf, feeFor, mailRead, splitAddress, startingDraft } from './newOrder'
-import { senderOf } from './fromMail'
+import { duplicateOf, feeFor, splitAddress, startingDraft } from './newOrder'
 import { lastOrdersView } from './ordersView'
 import { newOrderSchema } from './newOrderSchema'
 import { Zone } from '@/shared/ui/Zone'
@@ -52,13 +49,10 @@ function NewOrder() {
   const served = useProducts()
   const { counties } = useCoverage()
   const pricing = can('pricing')
-  const linked = useSearch({ from: '/orders/new' }).mail
-  const mail = server ? undefined : linked
-  const read = useMemo(() => mailRead(mail), [mail])
   const held = useRef(false)
   const [sending, setSending] = useState(false)
   const busy = writing || sending
-  const form = useZodForm(newOrderSchema, useMemo(() => startingDraft(mail, server ? served[0]?.id : undefined), [mail, server, served]))
+  const form = useZodForm(newOrderSchema, useMemo(() => startingDraft(server ? served[0]?.id : undefined), [server, served]))
   const f = useWatch({ control: form.control, compute: (v) => v })
   const firstProduct = served[0]?.id
   useEffect(() => {
@@ -68,11 +62,6 @@ function NewOrder() {
   useEffect(() => {
     if (server && firstClient && !clients.some((c) => c.n === form.getValues('client'))) form.setValue('client', firstClient)
   }, [server, clients, firstClient, form])
-  useEffect(() => {
-    if (!server || !linked) return
-    form.reset(startingDraft(undefined, firstProduct))
-    navigate({ to: '/orders/new', search: {}, replace: true, ignoreBlocker: true })
-  }, [server, linked, firstProduct, form, navigate])
   const alert = useFormAlert()
 
   const product = server ? undefined : (PRODUCTS.find((p) => p.id === f.product) ?? PRODUCTS[0])
@@ -184,34 +173,12 @@ function NewOrder() {
           const refused = addOrder(me, orderFromDraft(d, { id, due: due.at, fee, recv: now() }))
           if (refused) return alert.fail(refused)
           held.current = true
-          if (mail) handleMail(me, mail, { order: id })
           toast({ title: 'Order taken', rec: id, text: `Due ${fmtDT(due.at)} ${TZ}.` })
           navigate({ to: '/orders/$orderId', params: { orderId: id } })
         }}
       >
         <div className="tf-formbody">
           <FormAlert alert={alert} bottom={16} />
-
-          {read ? (
-            <Banner
-              tone="info"
-              title={<>Filled from {senderOf(read)}’s email, received {fmtDT(read.t)} <Zone z="ET" /></>}
-              action={
-                <Btn
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    form.reset(startingDraft(undefined))
-                    navigate({ to: '/orders/new', search: {}, replace: true, ignoreBlocker: true })
-                  }}
-                >
-                  Start empty instead
-                </Btn>
-              }
-            >
-              Check the fields against the email before you create the order.
-            </Banner>
-          ) : null}
 
           {dupe ? (
             <Banner tone="warning" title={<>{f.client} already has an order on this address</>} action={<><Btn

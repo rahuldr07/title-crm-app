@@ -1,44 +1,94 @@
 import type { DraftChange, WireDraft } from '@/domain/intake/intake.api'
-import type { DraftValues } from './draftSchema'
+import { placeOf, type FieldKey, type FieldRow, type Names } from '@/domain/intake/takeIn'
+import { etWall } from '@/domain/orders/orders.map'
+import type { DocSet, Target } from '@/shared/lib/docView'
 
-export const FIELD_NAME: Record<string, string> = {
-  client_id: 'Client',
-  client_file_number: 'File number',
-  product_id: 'Product',
-  tier: 'Turnaround',
-  property_street: 'Street',
-  property_city: 'City',
-  property_state: 'State',
-  property_zip: 'ZIP',
-  county_id: 'County',
-  buyers: 'Buyers',
-  sellers: 'Sellers',
+export const PICKED = new Set<FieldKey>(['client', 'product', 'county', 'due'])
+
+export const NEEDED = new Set<FieldKey>(['client', 'product', 'address'])
+
+export const ACTED = new Set(['typed', 'chosen', 'confirmed', 'left_for_searcher'])
+
+const TIER: Record<string, string> = { standard: 'Standard', priority: 'Priority', rush: 'Rush' }
+
+const ADDRESS = /^\s*(.+?)\s*,\s*(.+?)\s*,\s*([A-Za-z]{2})(?:\s+(\d{5}(?:-\d{4})?))?\s*$/
+
+const names = (text: string): string[] => text.split(';').map((n) => n.trim()).filter(Boolean)
+
+const blank = (text: string): string | null => text.trim() || null
+
+export const startOf = (key: FieldKey, d: WireDraft): string =>
+  ({
+    client: d.client_id ?? '',
+    file: d.client_file_number ?? '',
+    product: d.product_id ?? '',
+    due: d.tier,
+    address: placeOf(d) ?? '',
+    county: d.county_id ?? '',
+    parcel: d.parcel_number ?? '',
+    sellers: d.sellers.join('; '),
+    buyers: d.buyers.join('; '),
+    lender: d.lender ?? '',
+    legal: d.legal_description ?? '',
+  })[key]
+
+export function bodyOf(key: FieldKey, text: string): DraftChange | string {
+  if (key === 'address') {
+    const m = ADDRESS.exec(text)
+    if (!m) return 'Write the address as street, city, state and ZIP, like 1204 Oak Lane, Wilmington, DE 19803.'
+    return { property_street: m[1] ?? null, property_city: m[2] ?? null, property_state: (m[3] ?? '').toUpperCase(), property_zip: m[4] ?? null }
+  }
+  if (key === 'due') return { tier: text === 'rush' || text === 'priority' ? text : 'standard' }
+  if (key === 'sellers' || key === 'buyers') return { [key]: names(text) }
+  const wire = { client: 'client_id', file: 'client_file_number', product: 'product_id', county: 'county_id', parcel: 'parcel_number', lender: 'lender', legal: 'legal_description' }[key]
+  return { [wire]: blank(text) }
 }
 
-export const valuesOf = (d: WireDraft): DraftValues => ({
-  client: d.client_id ?? '',
-  file: d.client_file_number ?? '',
-  product: d.product_id ?? '',
-  tier: d.tier,
-  street: d.property_street ?? '',
-  city: d.property_city ?? '',
-  state: d.property_state ?? '',
-  zip: d.property_zip ?? '',
-  county: d.county_id ?? '',
-})
+export const confirmOf = (row: FieldRow, d: WireDraft): DraftChange => ({ confirm: row.wire.filter((w) => d.readings[w]?.state === 'unsure') })
 
-export const changeOf = (v: DraftValues): DraftChange => ({
-  client_id: v.client || null,
-  client_file_number: v.file.trim() || null,
-  product_id: v.product || null,
-  tier: v.tier,
-  property_street: v.street.trim() || null,
-  property_city: v.city.trim() || null,
-  property_state: v.state.trim() || null,
-  property_zip: v.zip.trim() || null,
-  county_id: v.county || null,
-})
+export function statusLine(d: WireDraft, left: number): string {
+  if (d.status === 'created') return d.applied ? `Order ${d.order_number ?? ''} was updated from this email.` : `Done · order ${d.order_number ?? ''}. The form and the email are saved on it.`
+  if (d.status === 'dismissed') return d.dismiss_reason ? `Dismissed: ${d.dismiss_reason}` : 'Dismissed.'
+  if (d.reading === 'reading') return 'Still reading the form…'
+  if (left) return `${left} ${left === 1 ? 'thing' : 'things'} to check before this becomes an order.`
+  if (d.duplicate_of_order_number) return 'This looks like an order you already have.'
+  return 'Everything was read clearly. Glance at the form, then press Enter.'
+}
 
-export const sizeText = (bytes: number): string => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`)
+const LEAD: Record<string, string> = { product_id: 'Product', tier: 'Speed', county_id: 'County' }
 
-export const missingText = (missing: readonly string[]): string => missing.map((k) => FIELD_NAME[k] ?? k).join(', ')
+const NOUN: Record<string, string> = {
+  client_file_number: 'client file no.',
+  property_street: 'street',
+  property_city: 'city',
+  property_state: 'state',
+  property_zip: 'ZIP',
+  parcel_number: 'parcel no.',
+  buyers: 'buyer',
+  sellers: 'seller',
+}
+
+export const canApply = (d: WireDraft): boolean => d.changes.some((c) => !LEAD[c.field])
+
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+
+export function changeText(d: WireDraft, n: Names): string {
+  const order = d.duplicate_of_order_number ?? ''
+  const word = (field: string, v: string | null) => (v === null ? 'nothing' : field === 'product_id' ? n.product(v) : field === 'county_id' ? n.county(v) : (TIER[v] ?? v))
+  const told = d.changes.filter((c) => !LEAD[c.field]).map((c) => {
+    const many = c.field === 'instructions' || (c.draft ?? '').includes(';')
+    const noun = c.field === 'instructions' ? 'instructions' : `${NOUN[c.field] ?? c.field}${many ? 's' : ''}`
+    return `the ${noun} ${many ? 'are' : 'is'} now “${c.draft ?? ''}”. Order ${order} ${c.order ? `says “${c.order}”` : 'has none'}.`
+  })
+  const asked = d.changes.filter((c) => LEAD[c.field]).map((c) => `${LEAD[c.field] ?? ''} changed from ${word(c.field, c.order)} to ${word(c.field, c.draft)}. Ask a lead to change it on the order.`)
+  const head = told.length === 1 ? `One thing changed: ${told[0] ?? ''}` : told.length ? `${told.length} things changed. ${told.map(capital).join(' ')}` : ''
+  return [head, ...asked].filter(Boolean).join(' ') || 'Nothing changed.'
+}
+
+export const whenOf = (iso: string, server: boolean): Date => (server ? etWall(iso) : new Date(iso))
+
+export function tagOf(t: Target | null, set: DocSet | null): string | null {
+  const doc = t && set?.docs.find((x) => x.id === t.document)
+  if (!t || !doc) return null
+  return doc.kind === 'email' ? doc.tag : `${doc.tag}${t.page ? ` p.${t.page}` : ''}`
+}

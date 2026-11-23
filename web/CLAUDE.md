@@ -775,8 +775,8 @@ rule set skips every `src/data/*.ts` except `types.ts`, because that one is the
 hand-maintained domain model, and only the import-boundary rules (static and
 dynamic) and the clock rule run over the rest (`eslint.config.js`). Seed data is
 the bottom layer and imports nothing but `./types` and its own JSON: a value that
-depends on the clock takes the instant from its caller, as `MAILBOX(now())` in
-`src/data/intake.ts` does.
+depends on the clock takes the instant from its caller, as `seedDrafts(now())` in
+`src/domain/intake/seedDrafts.ts` does.
 
 ## 5. Type sizes come from the scale, and there is no grey text
 
@@ -1089,7 +1089,7 @@ charge entries in its Activity (`data-kind="charge"`), which everyone on the ord
 sees (owner, 17 Nov 2026); the client's fee and the fee + charges total stay checked.
 
 **Logic goes in a `.ts` beside its page** (`src/features/**/*.ts`); a `.tsx`
-only renders. `src/features/production/orders/fromMail.ts` and
+only renders. `src/features/production/orders/inbox/draftText.ts` and
 `src/features/insight/reports/money/money.ts` are the pattern.
 
 Three smaller rules hold across screens: every time on screen carries its zone

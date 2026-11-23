@@ -1,160 +1,249 @@
-import { useMemo, useState } from 'react'
-import { handleMail, useMailHandled } from '@/domain/orders/intakeMail'
-import { useRefusal } from '@/shared/hooks/useRefusal'
-import { Fault } from '@/shared/ui/Fault'
-import { useGo } from '@/shared/hooks/useGo'
-import { Btn } from '@/shared/ui/Button'
-import { Chip } from '@/shared/ui/Chip'
-import { Banner } from '@/shared/ui/Banner'
-import { DataTable, type DataRow } from '@/shared/ui/DataTable'
-import { KeyValues } from '@/shared/ui/DetailList'
-import { Peek } from '@/shared/ui/Peek'
-import { RequireCap } from '@/shared/ui/RequireCap'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { useUi } from '@/shared/ui/UiProvider'
-import { MAIL_STATE } from '@/data/intake'
-import { TZ, fmtDT } from '@/shared/lib/format'
-import type { MailItem } from '@/data/types'
-import { Inline } from '@/shared/ui/Layout'
-import { useIntakeCaps } from '@/domain/intake/useIntakeServer'
-import { InboxHead } from './InboxHead'
-import { mailKey, waitingMail } from './inboxCount'
-import { ServerInbox } from './ServerInbox'
+import { useDraftDocuments } from '@/domain/intake/useDocuments'
+import { useInbox } from '@/domain/intake/useInbox'
+import { useIntakeCaps, useIntakeWritesPending } from '@/domain/intake/useIntakeServer'
+import { LABELS, problemsOf, rowsOf, targetOf } from '@/domain/intake/takeIn'
+import type { DraftChange, WireDraft } from '@/domain/intake/intake.api'
+import { useGo } from '@/shared/hooks/useGo'
+import { useRefusal } from '@/shared/hooks/useRefusal'
+import { blockedBy } from '@/shared/lib/buttonProps'
+import { docsKept, type Target } from '@/shared/lib/docView'
+import { Refusal } from '@/shared/lib/refusal'
+import { otherDialogOpen, shortcutAllowed, singleKeysOn } from '@/shared/lib/shortcuts'
+import { Btn } from '@/shared/ui/Button'
+import { useConfirm } from '@/shared/ui/Confirm'
+import { DocDock } from '@/shared/ui/DocDock'
+import { Fault } from '@/shared/ui/Fault'
+import { Note } from '@/shared/ui/Layout'
+import { RequireCap } from '@/shared/ui/RequireCap'
+import { Seg } from '@/shared/ui/Seg'
 import { ServerScreen } from '@/shared/ui/ServerScreen'
+import { useUi } from '@/shared/ui/UiProvider'
+import { canApply } from './draftText'
+import { DraftSheet } from './DraftSheet'
+import { InboxHead } from './InboxHead'
+import { useInboxCount } from './inboxCount'
+import { InboxQueue } from './InboxQueue'
 
-const mailboxAddress = (tenantName: string) =>
-  `orders@${tenantName.toLowerCase().replace(/[^a-z]/g, '')}.titlecrm.com`
+type View = 'waiting' | 'created' | 'dismissed'
 
-const field = (m: MailItem, key: string) => m.x.find(([k]) => k === key)?.[1]
-
-const clientOf = (m: MailItem): string => m.f.split('·').pop()?.trim() ?? m.f
-
-const looksLike = (m: MailItem): string | null => m.match ?? (m.st === 'dupe' ? mailKey(m) : null)
-
-const KINDS: readonly MailItem['st'][] = ['ready', 'dupe', 'attach']
-
-function MailPeek({ m, open, onClose, onHandle }: { m: MailItem; open: boolean; onClose: () => void; onHandle: (how: 'kept' | 'dismissed') => void }) {
-  const navigate = useGo()
-  const match = m.match
-  return (
-    <Peek
-      open={open}
-      onOpenChange={(to) => !to && onClose()}
-      eyebrow={`Email · ${MAIL_STATE[m.st][0]}`}
-      title={m.s}
-      sub={`${m.f} · ${fmtDT(m.t)} ${TZ}`}
-      actions={
-        <>
-          <Btn variant="outline" onClick={() => onHandle('dismissed')}>
-            Dismiss
-          </Btn>
-          {m.st === 'ready' ? (
-            <Btn onClick={() => navigate({ to: '/orders/new', search: { mail: field(m, 'Order no') } })}>Review &amp; create order</Btn>
-          ) : m.st === 'attach' && match ? (
-            <Btn variant="outline" onClick={() => navigate({ to: '/orders/$orderId', params: { orderId: match } })}>
-              Open {match}
-            </Btn>
-          ) : (
-            <Btn variant="outline" onClick={() => onHandle('kept')}>
-              Mark as duplicate
-            </Btn>
-          )}
-        </>
-      }
-    >
-      {m.dupe ? (
-        <Banner tone="warning" margin="0 0 12px">
-          {m.dupe}
-        </Banner>
-      ) : null}
-      {m.at.length ? (
-        <Inline wrap gap={8} align={false} className="mb-3">
-          {m.at.map((a) => (
-            <Chip key={a} plain>
-              📎 {a}
-            </Chip>
-          ))}
-        </Inline>
-      ) : null}
-      <KeyValues rows={m.x.map(([k, v]) => [k, v])} />
-    </Peek>
-  )
-}
+const Key = ({ k }: { k: string }) => (
+  <kbd aria-hidden="true" className="tf-kbd ml-1">
+    {k}
+  </kbd>
+)
 
 function Inbox() {
-  const { tenant, can, me } = useSession()
+  const { me, authState } = useSession()
   const navigate = useGo()
   const { toast } = useUi()
-  const handled = useMailHandled()
+  const ask = useConfirm()
+  const caps = useIntakeCaps()
+  const pending = useIntakeWritesPending()
+  const [view, setView] = useState<View>('waiting')
+  const { drafts, loading, failed, server, writes, names } = useInbox(view)
+  const waiting = useInboxCount() ?? drafts.length
+  const [cur, setCur] = useState<string | null>(null)
+  const [arrived, setArrived] = useState(0)
+  const [target, setTarget] = useState<Target | null>(null)
+  const [lit, setLit] = useState<string | null>(null)
+  const [open, setOpen] = useState(() => !docsKept(me.id).closed && !matchMedia('(max-width: 820px)').matches)
   const [fault, refuse] = useRefusal()
-  const [peek, setPeek] = useState<{ m: MailItem; open: boolean } | null>(null)
-  const close = () => setPeek((p) => p && { ...p, open: false })
-  const mails = useMemo(() => waitingMail(handled), [handled])
+  const details = useRef<HTMLDivElement>(null)
+  const at = Math.max(0, drafts.findIndex((d) => d.id === cur))
+  const draft: WireDraft | null = drafts[at] ?? null
+  const set = useDraftDocuments(draft)
+  const rows = useMemo(() => (draft ? rowsOf(draft, names) : []), [draft, names])
+  const problems = problemsOf(rows)
+  const spots = useMemo(
+    () => [...rows.flatMap((r) => (r.target ? [r.target] : [])), ...(draft?.instructions ?? []).map((ins, i) => targetOf(`instruction-${i}`, 'This instruction', ins.source))],
+    [rows, draft],
+  )
+  const live = draft?.status === 'ready' || draft?.status === 'needs_review'
+  const like = live ? draft.duplicate_of_order_number : null
+  const revised = !!like && !!draft?.changes.length
 
-  const handle = (m: MailItem, how: 'kept' | 'dismissed') => {
-    close()
-    if (!refuse(handleMail(me, mailKey(m), how))) return
-    toast({
-      title: how === 'kept' ? 'Marked as a duplicate' : 'Dismissed',
-      rec: mailKey(m),
-      text: how === 'kept' ? 'No order was created.' : 'It stays in the mailbox, not in the queue.',
-      action: {
-        label: 'Undo',
-        undo: true,
-        on: () => void refuse(handleMail(me, mailKey(m), null)),
-      },
+  const go = (id: string | undefined) => {
+    if (!id) return
+    refuse(null)
+    setCur(id)
+    setTarget(null)
+    setLit(null)
+    setArrived((n) => n + 1)
+  }
+  const step = (by: number) => go(drafts[(at + by + drafts.length) % Math.max(1, drafts.length)]?.id)
+  const onwards = () => drafts[at + 1]?.id ?? drafts[at - 1]?.id
+
+  useEffect(() => {
+    if (!arrived) return
+    const box = details.current
+    const first = box?.querySelector<HTMLElement>('[data-fix] :is(input, textarea, button)') ?? box?.querySelector<HTMLElement>('[data-primary]:not([disabled])')
+    first?.focus()
+  }, [arrived])
+
+  const manage = server && !caps.manage && 'Taking in an order needs permission to manage order intake.'
+  const wait = draft?.reading === 'reading' ? 'The form is still being read. Create waits, so the order is not made from the email alone.' : problems.length ? `Still to check: ${problems.map((k) => LABELS[k]).join(', ')}.` : null
+  const gate = blockedBy(manage, server && !caps.create && 'Creating an order needs permission to create orders.', wait)
+  const update = blockedBy(manage, !!draft && !canApply(draft) && 'Only the product, speed or county changed. Ask a lead to change it on the order.', wait)
+
+  const create = async (confirmDuplicate = false) => {
+    if (!draft) return
+    const next = onwards()
+    const out = await writes.create(draft.id, confirmDuplicate)
+    if (!refuse(out.error)) return
+    const made = out.number ?? ''
+    toast({ title: `Order ${made} created`, text: 'The form and email are saved on it.', link: { label: 'Open order', on: () => navigate({ to: '/orders/$orderId', params: { orderId: made } }) } })
+    go(next)
+  }
+
+  const apply = async () => {
+    if (!draft || !like) return
+    const next = onwards()
+    const out = await writes.apply(draft.id, { expected_status: draft.duplicate_of_order_status ?? '', lock_version: draft.duplicate_of_order_version ?? 0 }, like)
+    if (out.stale) return toast({ title: 'Someone else changed this order', rec: like, text: out.error ?? '', tone: 'warn' })
+    if (!refuse(out.error)) return
+    toast({ title: `Order ${like} updated`, text: 'The revised form is saved on it.', link: { label: 'Open order', on: () => navigate({ to: '/orders/$orderId', params: { orderId: like } }) } })
+    go(next)
+  }
+
+  const dismiss = (reason?: string) => {
+    if (!draft) return
+    const next = onwards()
+    const done = async (why: string) => {
+      const out = await writes.dismiss(draft.id, why)
+      if (out.error) throw new Refusal(out.error)
+      toast({ title: 'Email dismissed', text: 'It is kept under Dismissed and can be brought back.' })
+      go(next)
+    }
+    if (reason) return void done(reason).catch((e: unknown) => refuse(e instanceof Error ? e.message : null))
+    ask({
+      intent: 'check',
+      title: 'Not an order?',
+      body: 'No order is created. The email stays under Dismissed and can be brought back.',
+      reason: { label: 'Why it is not an order', placeholder: 'For example: a question about an order, or already keyed by hand' },
+      confirm: 'Dismiss',
+      cancel: 'Keep it',
+      onConfirm: (why) => done(why ?? ''),
     })
   }
 
-  const rows: DataRow[] = mails.map((m) => {
-    const like = looksLike(m)
-    return {
-      id: mailKey(m),
-      k: m.st,
-      onClick: () => setPeek({ m, open: true }),
-      label: `email ${m.s}`,
-      search: `${m.s} ${m.f}`,
-      c: [
-        { v: field(m, 'Property') ?? 'No address in the email', s: [`Email from ${clientOf(m)}`, field(m, 'County')].filter(Boolean).join(' · ') },
-        { v: clientOf(m) },
-        { raw: <Chip kind={like ? 'r' : 'b'}>{like ? `Looks like ${like}` : 'To take in'}</Chip>, sort: like ?? '' },
-        { v: fmtDT(m.t), sort: +m.t },
-        { v: field(m, 'Product') ?? null },
-      ],
-    }
+  const fix = async (body: DraftChange): Promise<string | null> => {
+    if (!draft) return null
+    const out = await writes.change(draft.id, body)
+    if (out.error) return out.error
+    setArrived((n) => n + 1)
+    return null
+  }
+
+  const enter = () => {
+    if (!live) return
+    if (problems.length) return setArrived((n) => n + 1)
+    if (revised) return update.disabled || pending ? undefined : void apply()
+    if (!like && !gate.disabled && !pending) void create()
+  }
+
+  const keys = useRef({ step, enter })
+  useEffect(() => {
+    keys.current = { step, enter }
   })
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.defaultPrevented || authState === 'locked' || otherDialogOpen()) return
+      const el = document.activeElement
+      if (!shortcutAllowed(el)) return
+      const by = { ArrowDown: 1, ArrowUp: -1, j: 1, k: -1 }[e.key]
+      if (by && (e.key.startsWith('Arrow') || singleKeysOn(me.id))) {
+        e.preventDefault()
+        keys.current.step(by)
+      } else if (e.key === 'Enter' && !el?.closest('button, a, summary, [role="button"], [role="radio"], [role="tab"], [role="separator"]')) {
+        e.preventDefault()
+        keys.current.enter()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [me.id, authState])
+
+  const point = (t: Target | null, show?: boolean) => {
+    setTarget(t)
+    if (show) setOpen(true)
+  }
+  const closed = blockedBy(server && !caps.manage && 'Changing a draft needs permission to manage order intake.')
+  const head = view === 'waiting' ? `${waiting} waiting` : `${drafts.length} ${view}`
 
   return (
     <>
-      <InboxHead
-        count={mails.length}
-        sub={mailboxAddress(tenant.name)}
-        more={[
-          {
-            label: 'Mailbox settings',
-            refused: can('config') ? null : 'Mailbox settings are for people who can change company settings. Ask a company admin for access.',
-            onSelect: () => navigate({ to: '/settings/$section', params: { section: 'integrations' } }),
-          },
-        ]}
-      />
-      <Fault text={fault} />
-      <DataTable
-        fill
-        mobile="cards"
-        noun="emails"
-        kind="queue"
-        pills={[{ key: 'all', label: 'All', count: mails.length }, ...KINDS.map((k) => ({ key: k, label: MAIL_STATE[k][0], count: mails.filter((m) => m.st === k).length }))]}
-        cols={[
-          { l: 'Order', w: 220, f: 1.4, card: 'primary' },
-          { l: 'Client', w: 110, card: 'secondary' },
-          { l: 'Stage', w: 170, card: 'secondary' },
-          { l: `Received (${TZ})`, w: 150, card: 'secondary' },
-          { l: 'Product', w: 130, card: 'secondary' },
-        ]}
-        rows={rows}
-        emptyText={mails.length ? 'Nothing of this kind.' : 'Nothing waiting. An order email shows up here on its own.'}
-      />
-      {peek ? <MailPeek m={peek.m} open={peek.open} onClose={close} onHandle={(how) => handle(peek.m, how)} /> : null}
+      <InboxHead />
+      <Fault text={failed ? 'The drafts could not be read from the server. Reload to try again.' : fault} />
+      <div className="mb-3">
+        <Seg label="Show" value={view} onChange={(v) => { setView(v); setCur(null) }} options={[['waiting', 'Waiting', waiting], ['created', 'Created'], ['dismissed', 'Dismissed']]} />
+      </div>
+      <DocDock set={set} target={target} spots={spots} onPoint={setLit} open={open} onOpen={setOpen} popOut={draft ? `/orders/inbox/${draft.id}/form` : null}>
+        {loading ? (
+          <Note>Loading the drafts from the server.</Note>
+        ) : !draft ? (
+          <Note>{view === 'waiting' ? 'No emails waiting. Each email forwarded to the address above becomes a draft here, and nothing becomes an order until a person presses Create order.' : 'Nothing here.'}</Note>
+        ) : (
+          <div className="grid gap-(--stack) min-[1040px]:grid-cols-[15.5rem_minmax(0,1fr)]">
+            <InboxQueue drafts={drafts} current={draft.id} onPick={go} head={head} names={names} server={server} />
+            <div ref={details} className="min-w-0">
+              <DraftSheet key={draft.id} draft={draft} rows={rows} set={set} place={`${at + 1} of ${view === 'waiting' ? waiting : drafts.length}`} names={names} server={server} lit={lit} busy={pending} onPoint={point} onFix={fix} />
+              <div className="flex flex-wrap items-center gap-2 border-t border-border bg-card py-3 min-[821px]:sticky min-[821px]:bottom-0">
+                {live && revised ? (
+                  <>
+                    <Btn data-primary="" aria-keyshortcuts="Enter" busy={pending} {...update} onClick={() => void apply()}>
+                      Update order {like}
+                      <Key k="Enter" />
+                    </Btn>
+                    <Btn variant="outline" busy={pending} {...gate} onClick={() => void create(true)}>
+                      Create as a new order
+                    </Btn>
+                  </>
+                ) : live && like ? (
+                  <>
+                    <Btn data-primary="" busy={pending} {...closed} onClick={() => dismiss(`Duplicate of order ${like}`)}>
+                      Dismiss as a duplicate
+                    </Btn>
+                    <Btn variant="outline" busy={pending} {...gate} onClick={() => void create(true)}>
+                      Create as a new order
+                    </Btn>
+                  </>
+                ) : live ? (
+                  <Btn data-primary="" aria-keyshortcuts="Enter" busy={pending} {...gate} onClick={() => void create()}>
+                    {draft.reading === 'reading' ? 'Still reading the form…' : problems.length ? `${problems.length} to check first` : 'Create order'}
+                    <Key k="Enter" />
+                  </Btn>
+                ) : draft.status === 'created' && draft.order_number ? (
+                  <Btn data-primary="" onClick={() => navigate({ to: '/orders/$orderId', params: { orderId: draft.order_number ?? '' } })}>
+                    Open order {draft.order_number}
+                  </Btn>
+                ) : (
+                  <Btn data-primary="" busy={pending} {...closed} onClick={() => void writes.reopen(draft.id).then((o) => refuse(o.error))}>
+                    Bring back
+                  </Btn>
+                )}
+                {drafts.length > 1 ? (
+                  <Btn variant="outline" aria-keyshortcuts="ArrowDown" onClick={() => step(1)}>
+                    Skip
+                    <Key k="↓" />
+                  </Btn>
+                ) : null}
+                {live && !like ? (
+                  <Btn variant="outline" busy={pending} {...closed} onClick={() => dismiss()}>
+                    Not an order
+                  </Btn>
+                ) : null}
+                <span className="flex-1" />
+                <Btn variant="outline" aria-pressed={open && !!set} aria-keyshortcuts="o" {...blockedBy(!set && 'The client documents are still loading.')} onClick={() => setOpen(!open)}>
+                  Order form
+                  <Key k="O" />
+                </Btn>
+              </div>
+            </div>
+          </div>
+        )}
+      </DocDock>
     </>
   )
 }
@@ -163,7 +252,7 @@ export default function InboxRoute() {
   const onServer = useIntakeCaps().view
   return (
     <RequireCap cap="all">
-      <ServerScreen title="Order inbox" needs={['intake.view']} connected={onServer} server={<ServerInbox />} seed={<Inbox />} />
+      <ServerScreen title="Order inbox" needs={['intake.view']} connected={onServer} server={<Inbox />} seed={<Inbox />} />
     </RequireCap>
   )
 }

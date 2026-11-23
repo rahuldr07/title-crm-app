@@ -1,9 +1,6 @@
-import type { MailItem, Order } from '@/data/types'
+import type { Order } from '@/data/types'
 import type { Draft } from '@/domain/orders/orderFromDraft'
 import { currentClients } from '@/domain/company/clients'
-import { now } from '@/shared/lib/clock'
-import { MAILBOX } from '@/data/intake'
-import { draftFromMail } from './fromMail'
 
 const blankOrder = (): Draft => ({
   addr: '',
@@ -20,13 +17,7 @@ const blankOrder = (): Draft => ({
   tier: 'standard',
 })
 
-export const mailRead = (mail: string | undefined): MailItem | undefined =>
-  mail ? MAILBOX(now()).find((m) => m.x.some(([k, v]) => k === 'Order no' && v === mail)) : undefined
-
-export function startingDraft(mail: string | undefined, product?: string): Draft {
-  const read = mailRead(mail)
-  return { ...blankOrder(), ...(product ? { product } : {}), ...(read ? draftFromMail(read) : {}) }
-}
+export const startingDraft = (product?: string): Draft => ({ ...blankOrder(), ...(product ? { product } : {}) })
 
 export function splitAddress(addr: string): { street: string; city: string } | null {
   const at = addr.indexOf(',')

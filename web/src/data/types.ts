@@ -295,17 +295,6 @@ export interface Tier {
   up: number
 }
 
-export interface MailItem {
-  f: string
-  s: string
-  t: Date
-  at: string[]
-  x: [string, string][]
-  st: 'ready' | 'dupe' | 'attach'
-  dupe?: string
-  match?: string
-}
-
 export interface Update {
   id: string
   who: string
