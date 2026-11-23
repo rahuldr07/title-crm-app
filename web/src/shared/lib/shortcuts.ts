@@ -5,6 +5,7 @@ export const SHORTCUTS = [
   { key: 'n', action: 'Open the next order in your queue', where: 'An order' },
   { key: 'f', action: 'Finish your stage, as the Finish button does', where: 'An order' },
   { key: 'r', action: 'Go to Quality and its first rating', where: 'An order' },
+  { key: 'o', action: "Show or hide the client's order form", where: 'An order or the Order inbox' },
   { key: '/', action: 'Search the orders', where: 'Orders' },
   { key: '/', action: 'Find a setting', where: 'Settings' },
   { key: '[', action: 'Go to the previous page', where: 'A paged table' },

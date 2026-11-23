@@ -92,6 +92,8 @@ const routeTree = rootRoute.addChildren([
     component: page(() => import('@/features/production/assignment/TeamPage')),
   }),
   screen('/orders/inbox', () => import('@/features/production/orders/inbox/InboxPage')),
+  screen('/orders/$orderId/form', () => import('@/features/production/orders/FormWindow')),
+  screen('/orders/inbox/$draftId/form', () => import('@/features/production/orders/FormWindow')),
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/commitment',

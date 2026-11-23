@@ -104,6 +104,7 @@ function Modals() {
 }
 
 const LINK_ROUTES = new Set(['/platform', '/invite', '/reset-password', '/recover', '/forgot-password'])
+const ALONE = /^\/orders\/(inbox\/)?[^/]+\/form$/
 
 export function AppShell() {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
@@ -149,6 +150,7 @@ export function AppShell() {
 
   const signedIn = (authState === 'authenticated' || authState === 'demo' || authState === 'locked') && !LINK_ROUTES.has(pathname)
   const locked = authState === 'locked'
+  const alone = signedIn && ALONE.test(pathname)
   const wasLocked = useRef(false)
 
   useEffect(() => {
@@ -172,7 +174,7 @@ export function AppShell() {
       <Suspense fallback={null}>
       <ServerSync />
       <RequireAuth>
-        {signedIn ? (
+        {signedIn && !alone ? (
           <div className="tf-app">
             <div className="contents" inert={locked}>
             <Anchor
@@ -243,9 +245,16 @@ export function AppShell() {
           </div>
         ) : (
           <div className="tf-bare">
-            <main id="main" ref={main} tabIndex={-1}>
-              <Outlet />
+            <main id="main" ref={main} tabIndex={-1} inert={locked}>
+              {alone ? (
+                <TenantScope>
+                  <Outlet />
+                </TenantScope>
+              ) : (
+                <Outlet />
+              )}
             </main>
+            {alone && locked ? <LockScreen /> : null}
           </div>
         )}
         <Modals />

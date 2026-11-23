@@ -1,16 +1,70 @@
-import { useState } from 'react'
+import { Suspense, lazy, useState } from 'react'
 import type { DeskPerson } from '@/domain/orders/desk.api'
 import { stageSummary } from '@/domain/orders/desk'
 import { wallNow } from '@/shared/lib/clock'
 import { Btn, LinkButton } from '@/shared/ui/Button'
 import { Card, CardBody, CardHead } from '@/shared/ui/Card'
+import { DocDock } from '@/shared/ui/DocDock'
 import { Textarea } from '@/shared/ui/Controls'
 import { Timeline } from '@/shared/ui/DetailList'
 import { Kanban } from '@/shared/ui/Kanban'
 import { Track } from '@/shared/ui/Track'
 import { WorkControl, type WorkState } from '@/shared/ui/WorkButton'
 import { StageTiles } from '@/shared/ui/WorkDesk'
+import type { DocSet, Target } from '@/shared/lib/docView'
 import { Col, Section } from './Frame'
+
+const DocViewer = lazy(() => import('@/shared/ui/DocViewer'))
+
+const DOCS: DocSet = {
+  files: [{ href: '#', name: 'cover-letter.docx' }],
+  docs: [
+    {
+      id: 'f',
+      tab: 'Order form',
+      tag: 'Form',
+      kind: 'form',
+      pages: [1, 2].map((n) => ({ id: `p${n}`, number: n, ratio: 0.773, image: null, thumb: null, scanned: n === 2, lines: [{ t: n === 1 ? 'Parcel / Tax ID 07-032.20-118' : 'Seller Harold Finch', b: [0.08, 0.2, 0.92, 0.235] as const }] })),
+      text: [],
+      download: null,
+      note: null,
+    },
+    { id: 'email', tab: 'Email', tag: 'Email', kind: 'email', pages: [], text: ['Good morning,', 'Please run a Two Owner search on the attached.'], download: null, note: null },
+  ],
+}
+
+const SPOTS: Target[] = [
+  { key: 'parcel', label: 'Parcel no.', document: 'f', page: 1, box: [0.08, 0.2, 0.92, 0.235], line: null },
+  { key: 'sellers', label: 'Sellers', document: 'f', page: 2, box: null, line: null },
+  { key: 'product', label: 'Product', document: 'email', page: null, box: null, line: 1 },
+]
+
+function Docs() {
+  const [lit, setLit] = useState<Target | null>(null)
+  const [open, setOpen] = useState(true)
+  const point = (key: string) => setLit(SPOTS.find((s) => s.key === key) ?? null)
+  return (
+    <div className="h-120 overflow-auto">
+      <DocDock set={DOCS} target={lit} spots={SPOTS} onPoint={point} open={open} onOpen={setOpen} popOut={null}>
+        <Col label="Point at a detail: a box on page 1, the whole scanned page 2, a line of the email">
+          {SPOTS.map((s) => (
+            <Btn key={s.key} size="sm" variant="outline" onClick={() => point(s.key)} onFocus={() => point(s.key)}>
+              {s.label}
+            </Btn>
+          ))}
+          <Btn size="sm" variant="ghost" onClick={() => setOpen(!open)}>
+            Order form
+          </Btn>
+        </Col>
+      </DocDock>
+      <Suspense fallback={null}>
+        <div className="h-100">
+          <DocViewer set={DOCS} target={null} spots={[]} onPoint={point} />
+        </div>
+      </Suspense>
+    </div>
+  )
+}
 
 interface Sample {
   id: string
@@ -179,6 +233,9 @@ export function OrderParts() {
         <CardHead title="Where the work is" />
         <StageTiles tiles={stageSummary(DESK, [{ id: 'typing', name: 'Typing' }], wallNow())} />
       </Card>
+
+      <span className="gal-label">The client's documents: tabs, pages, zoom, Sharpen on a scan, the lit line and box, and the drag bar</span>
+      <Docs />
 
       <span className="gal-label">Work control: a timer working and paused, not started, refused, and the small button a queue row uses</span>
       <Work />

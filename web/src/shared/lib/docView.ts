@@ -46,3 +46,33 @@ export function sayWhere(t: Target | null, set: DocSet): string {
   const mark = t.box || !page ? '' : page.scanned ? ' (the exact line cannot be marked on a scanned page)' : ' (the exact line could not be marked)'
   return `${t.label} was read from the ${doc.tab.toLowerCase()}${t.page ? `, page ${t.page}` : ''}${mark}.`
 }
+
+interface DocsKept {
+  width: number
+  closed: boolean
+}
+
+const keptKey = (personId: string) => `titlecrm.docs.${personId}`
+const keptNow = new Map<string, DocsKept>()
+
+export function docsKept(personId: string): DocsKept {
+  const held = keptNow.get(personId)
+  if (held) return held
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(keptKey(personId)) ?? '{}')
+    const { width, closed } = (raw ?? {}) as Partial<DocsKept>
+    return { width: typeof width === 'number' && width > 0 && width <= 0.7 ? width : 0.45, closed: closed === true }
+  } catch {
+    return { width: 0.45, closed: false }
+  }
+}
+
+export function keepDocs(personId: string, change: Partial<DocsKept>) {
+  const next = { ...docsKept(personId), ...change }
+  keptNow.set(personId, next)
+  try {
+    localStorage.setItem(keptKey(personId), JSON.stringify(next))
+  } catch {
+    return
+  }
+}
