@@ -53,7 +53,7 @@ export default function ConfirmDialog({ spec, opener, onClose }: { spec: Confirm
         }}
         onCloseAutoFocus={(e) => {
           e.preventDefault()
-          const back = opener?.isConnected ? opener : document.querySelector<HTMLElement>('main')
+          const back = spec.focusAfter?.() ?? (opener?.isConnected ? opener : document.querySelector<HTMLElement>('main'))
           back?.focus()
         }}
         onEscapeKeyDown={(e) => busy && e.preventDefault()}

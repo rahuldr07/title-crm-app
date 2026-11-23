@@ -13,6 +13,7 @@ export interface ConfirmSpec {
   typeToConfirm?: string
   blocked?: string | undefined
   onConfirm: (reason?: string) => void | Promise<void>
+  focusAfter?: () => HTMLElement | null
 }
 
 export function useConfirm(): (spec: ConfirmSpec) => void {

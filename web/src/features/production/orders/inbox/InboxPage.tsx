@@ -34,8 +34,8 @@ const Key = ({ k }: { k: string }) => (
   </kbd>
 )
 
-const focusFirst = (box: HTMLElement | null) =>
-  (box?.querySelector<HTMLElement>('[data-fix] :is(input, textarea, button)') ?? box?.querySelector<HTMLElement>('[data-primary]:not([disabled])'))?.focus()
+const firstOf = (box: HTMLElement | null): HTMLElement | null =>
+  box?.querySelector<HTMLElement>('[data-fix] :is(input, textarea, button)') ?? box?.querySelector<HTMLElement>('[data-primary]:not([disabled])') ?? box?.querySelector<HTMLElement>('[data-actions] button:not([disabled])') ?? null
 
 function Inbox() {
   const { me, authState } = useSession()
@@ -80,22 +80,11 @@ function Inbox() {
   const onwards = () => drafts[at + 1]?.id ?? drafts[at - 1]?.id
 
   useEffect(() => {
-    if (arrived) focusFirst(details.current)
+    if (arrived) firstOf(details.current)?.focus()
   }, [arrived])
 
-  const refocus = useRef(false)
-  useEffect(() => {
-    const on = (e: FocusEvent) => {
-      if (!refocus.current || (e.target instanceof Element && e.target.closest('[data-fix], [data-primary]'))) return
-      refocus.current = false
-      focusFirst(details.current)
-    }
-    document.addEventListener('focusin', on)
-    return () => document.removeEventListener('focusin', on)
-  }, [])
-
   const manage = server && !caps.manage && 'Taking in an order needs permission to manage order intake.'
-  const wait = draft?.reading === 'reading' ? 'The form is still being read. Create waits, so the order is not made from the email alone.' : problems.length ? `Still to check: ${problems.map((k) => LABELS[k].replace(/\.$/, '')).join(', ')}.` : null
+  const wait = draft?.reading === 'reading' ? 'The form is still being read. Create waits, so the order is not made from the email alone.' : problems.length ? `Still to check: ${problems.map((k) => LABELS[k]).join(', ')}`.replace(/([^.])$/, '$1.') : null
   const gate = blockedBy(manage, server && !caps.create && 'Creating an order needs permission to create orders.', wait)
   const closed = blockedBy(server && !caps.manage && 'Changing a draft needs permission to manage order intake.')
   const update = blockedBy(manage, !!draft && !canApply(draft) && 'Only the product, speed or county changed. Ask a lead to change it on the order.', wait)
@@ -123,12 +112,12 @@ function Inbox() {
   const dismiss = (reason?: string) => {
     if (!draft) return
     const next = onwards()
+    let gone = false
     const done = async (why: string) => {
       const out = await writes.dismiss(draft.id, why)
       if (out.error) throw new Refusal(out.error)
       toast({ title: 'Email dismissed', text: 'It is kept under Dismissed and can be brought back.' })
-      refocus.current = !reason
-      setTimeout(() => (refocus.current = false), 1500)
+      gone = true
       go(next)
     }
     if (reason) return void done(reason).catch((e: unknown) => refuse(e instanceof Error ? e.message : null))
@@ -140,6 +129,7 @@ function Inbox() {
       confirm: 'Dismiss',
       cancel: 'Keep it',
       onConfirm: (why) => done(why ?? ''),
+      focusAfter: () => (gone ? firstOf(details.current) : null),
     })
   }
 
@@ -211,7 +201,7 @@ function Inbox() {
                 <DraftSheet key={draft.id} draft={draft} rows={rows} set={set} place={place} names={names} server={server} lit={lit} busy={pending} onPoint={point} onFix={fix} />
                 <div className="sticky bottom-[calc(var(--bar-h)+env(safe-area-inset-bottom))] border-t border-border bg-card py-3 min-[821px]:bottom-0">
                   <Fault text={fault} />
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div data-actions="" className="flex flex-wrap items-center gap-2">
                     {live && revised ? (
                       <>
                         <Btn data-primary="" aria-keyshortcuts="Enter" busy={pending} {...update} onClick={() => void apply()}>
