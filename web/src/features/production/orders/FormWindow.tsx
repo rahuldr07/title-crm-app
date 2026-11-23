@@ -12,6 +12,7 @@ import { useTitlePart } from '@/shared/hooks/useTitlePart'
 import type { DocSet, Target } from '@/shared/lib/docView'
 import { Note } from '@/shared/ui/Layout'
 import { RequireCap } from '@/shared/ui/RequireCap'
+import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { Loading, SkeletonLines } from '@/shared/ui/Skeleton'
 
 const DocViewer = lazy(() => import('@/shared/ui/DocViewer'))
@@ -65,6 +66,7 @@ export default function FormWindow() {
   const { orderId, draftId } = useParams({ strict: false })
   const path = useRouterState({ select: (s) => s.location.pathname })
   const [target, setTarget] = useState<Target | null>(null)
+  const server = useIntakeCaps().view
   useTitlePart('page', "The client's order form")
 
   useEffect(() => {
@@ -79,7 +81,9 @@ export default function FormWindow() {
 
   return draftId ? (
     <RequireCap cap="all">
-      <DraftDocs id={draftId} target={target} />
+      <ServerScreen title="The client's order form" needs={['intake.view']} connected={server} server={<DraftDocs id={draftId} target={target} />} seed={<DraftDocs id={draftId} target={target} />} />
     </RequireCap>
-  ) : <OrderDocs id={orderId ?? ''} target={target} />
+  ) : (
+    <OrderDocs id={orderId ?? ''} target={target} />
+  )
 }

@@ -53,10 +53,11 @@ export function DocDock({
   }, [open, me.id])
 
   useEffect(() => {
-    const measure = () => setRowWidth(row.current?.getBoundingClientRect().width ?? 0)
-    measure()
-    window.addEventListener('resize', measure)
-    return () => window.removeEventListener('resize', measure)
+    const box = row.current
+    if (!box) return
+    const seen = new ResizeObserver(() => setRowWidth(box.getBoundingClientRect().width))
+    seen.observe(box)
+    return () => seen.disconnect()
   }, [])
 
   useEffect(() => {
@@ -112,7 +113,7 @@ export function DocDock({
     if (popOut && !window.open(popOut, 'titlecrm-form', 'popup,width=900,height=1000'))
       toast({ title: 'The form did not open in its own window', text: 'Your browser blocked the new window. Allow pop-ups for this site, then press Pop out again.', tone: 'warn' })
   }
-  const floor = rowWidth ? Math.round((280 / rowWidth) * 100) : 20
+  const floor = Math.min(70, rowWidth ? Math.round((280 / rowWidth) * 100) : 20)
   const now = Math.round(Math.max(width * 100, floor))
 
   const panel = set ? (
