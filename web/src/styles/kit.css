@@ -593,7 +593,7 @@ button.tf-avatar:not([data-look="classic"], [data-look="classic"] *) { padding: 
   .tf-track__step > .tf-track__dot:not([data-look="classic"], [data-look="classic"] *) { grid-column: 1; grid-row: 1 / span 2; align-self: stretch; width: 6px; height: auto; margin: 0; }
   .tf-track__step > b:not([data-look="classic"], [data-look="classic"] *) { grid-column: 2; overflow-wrap: normal; }
   .tf-track__step > :is(.tf-track__pick, .tf-track__who):not([data-look="classic"], [data-look="classic"] *) { grid-column: 3; }
-  .tf-track__by:not([data-look="classic"], [data-look="classic"] *) { grid-column: 4; white-space: nowrap; }
+  .tf-track__by:not([data-look="classic"], [data-look="classic"] *) { grid-column: 4; }
   .tf-track__meta:not([data-look="classic"], [data-look="classic"] *) { grid-column: 2 / -1; grid-row: 2; min-width: 0; padding-bottom: var(--space-1); overflow-wrap: anywhere; }
 }
 .tf-work:not([data-look="classic"], [data-look="classic"] *) { display: grid; gap: var(--space-3); }

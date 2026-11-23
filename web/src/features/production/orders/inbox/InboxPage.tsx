@@ -102,7 +102,9 @@ function Inbox() {
     measure(bar.current)
     const el = firstOf(details.current)
     el?.focus()
-    el?.closest('[data-fix]')?.scrollIntoView({ block: 'nearest' })
+    const fix = el?.closest('[data-fix]')
+    const room = innerHeight - (bar.current?.offsetHeight ?? 0) - (document.querySelector('.tf-topbar')?.getBoundingClientRect().height ?? 0)
+    fix?.scrollIntoView({ block: fix.getBoundingClientRect().height > room ? 'start' : 'nearest' })
   }, [arrived])
 
   const manage = server && !caps.manage && 'Taking in an order needs permission to manage order intake.'
