@@ -26,7 +26,7 @@ is live.
   `docs/superpowers/specs/2026-11-18-ui-redesign-design.md`; the step plans are in
   `.superpowers/archive/plans/ui-redesign-*.md` and the rulings made along the way in
   `.superpowers/sdd/ui-redesign-{4-staff,5-lead,6-business}/progress.md`.
-- Initial JS is at 258.6 of 260 KB and CSS at 44.0 of 48 KB on 23 Nov, after the client form work
+- Initial JS is at 258.7 of 260 KB and CSS at 44.0 of 48 KB on 23 Nov, after the client form work and its tests
   (250.8 on 19 Nov, from 260.1: the select, the tab strip, the order
   mapping and the security helpers left the first load). CSS was 47 B under 40 KB after redesign step 3 (39.7 KB after
   step 2, 32.2 after step 1, 28.4 before it). The CSS cap was raised from 40 to 48 KB on 19 Nov
@@ -50,9 +50,16 @@ is live.
   that block nothing, decision 98), All order details, and the form panel, which pops out and opens
   over the page on phones (web part: D4 in `TASKS.md`). Off until hosting (BE-11): no real mail
   arrives, so nothing is live; Claude stays off until `TITLECRM_ANTHROPIC_API_KEY` is set (decision
-  101), and scanned pages are left "could not be read" for a person. Not yet tested: no tests were
-  written or run (owner, 20 Nov); the seed screens were looked at in a browser during review, the
-  server path was not. The plan's Task 13 writes the tests and runs every gate.
+  101), and scanned pages are left "could not be read" for a person. Task 13 (6f7d7437, 709b469a)
+  tested it: backend `tests/intake` (reading with built PDFs, bad files, Claude with a fake client,
+  revisions, the documents API's 404s, the rules over the four mockup samples) and web vitest for
+  `takeIn`, `searchForms` and `docView`; report in
+  `.superpowers/sdd/pdf-orders-and-order-form/task-13-report.md`. It fixed a letterhead "CO." being
+  read as the product, the reading job importing an infrastructure type, a hand-written
+  capability check, the form panel's page area not taking focus (axe), and two repo-rule misses.
+  Every web gate and browser check passed on a clean copy of 709b469a (LCP misses only where the
+  base e5739d5c misses the same way); the backend gate passes but for one older provisioning test
+  (admin now holds `orders.read_all`, from 0078) and two teardown warnings, all outside intake.
 - 21 Nov (phone bottom bar): the hidden screen-reader count on badged tabs took a row in the icon box, so badged tabs clipped their pill and badge and sat their labels higher; the icon rules now match only the icon box (1db6e8d2).
 - 21 Nov (owner answers): casual leave is not encashable (decision 95,
   `backend/decisions/decisions-2026-11-21.md`): Install defaults adds Casual leave not encashable,
@@ -984,8 +991,7 @@ is live.
 
 ## Next
 
-0. Client order forms: Task 13 of `plans/pdf-orders-and-order-form.md` writes the tests and runs the
-   full gates, smoke, journeys and `flows:orders`. Then redesign step 7: rewrite the tests to what the product needs (the lists in each plan's "Carry"
+0. Redesign step 7: rewrite the tests to what the product needs (the lists in each plan's "Carry"
    section), run every gate and script once (lint, typecheck, test, build, knip, budget, look:guard,
    smoke, journeys, check:pricing, the four `flows:*`), walk the server path of each rebuilt
    screen, then the whole-branch review. After it, the owner walks the branch.
