@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from uuid import UUID
 
-from sqlalchemy import exists, or_, select, text
+from sqlalchemy import or_, select, text
 from sqlalchemy.dialects.postgresql import insert
 
 from titlecrm.core.context import RequestContext
@@ -12,7 +12,7 @@ from titlecrm.core.models import InboundEvent
 from titlecrm.modules.clients import active_products, client_contacts
 from titlecrm.modules.counties import county_names
 from titlecrm.modules.intake import rules
-from titlecrm.modules.intake.loading import recheck
+from titlecrm.modules.intake.loading import READ, recheck
 from titlecrm.modules.intake.models import (
     DraftStatus,
     IntakeAttachment,
@@ -21,12 +21,13 @@ from titlecrm.modules.intake.models import (
     MessageStatus,
 )
 from titlecrm.modules.intake.parsing import MAX_MESSAGE_BYTES, Parsed
-from titlecrm.modules.intake.reading import READ
 
 EXTRACT = "intake.extract"
 TOO_LARGE = f"The message is larger than {MAX_MESSAGE_BYTES >> 20} MB, so it was not kept."
 UNREADABLE = "The message could not be read as an email, so it was not kept."
 NOT_DUPLICATE = text("status <> 'duplicate'")
+DOCUMENT_TYPES = ("application/pdf", "image/png", "image/jpeg", "image/tiff")
+DOCUMENT_ENDINGS = (".pdf", ".png", ".jpg", ".jpeg", ".tif", ".tiff")
 
 
 class Outcome(StrEnum):
@@ -178,7 +179,15 @@ async def extract_draft(ctx: RequestContext, event: UUID) -> None:
             evidence=dict(found.evidence),
             corrected=[],
         )
-        if await ctx.db.scalar(select(exists().where(IntakeAttachment.message_id == message.id))):
+        files = await ctx.db.execute(
+            select(IntakeAttachment.content_type, IntakeAttachment.filename).where(
+                IntakeAttachment.message_id == message.id
+            )
+        )
+        if any(
+            file.content_type in DOCUMENT_TYPES or file.filename.lower().endswith(DOCUMENT_ENDINGS)
+            for file in files
+        ):
             draft.reading = "reading"
             await defer(ctx, READ, queueing_lock=f"intake.read:{message.id}", message=message.id)
         await recheck(ctx, draft)

@@ -5,10 +5,8 @@ from sqlalchemy.dialects.postgresql import insert
 
 from titlecrm.core.context import RequestContext
 from titlecrm.infrastructure.pdf_reading import FileReading
-from titlecrm.modules.intake.loading import OPEN, recheck
+from titlecrm.modules.intake.loading import OPEN, READ, recheck
 from titlecrm.modules.intake.models import IntakeAttachment, IntakeDraft, IntakePage
-
-READ = "intake.read_documents"
 
 
 async def record_pages(

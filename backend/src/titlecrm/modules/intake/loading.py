@@ -7,6 +7,7 @@ from sqlalchemy import select
 from titlecrm.core.config import settings
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import Conflict, NotFound
+from titlecrm.core.jobs import in_flight
 from titlecrm.modules.intake import rules
 from titlecrm.modules.intake.models import (
     DraftStatus,
@@ -26,6 +27,7 @@ from titlecrm.modules.orders import OrderCreate, OrderLikeness, open_order_like,
 from titlecrm.modules.permissions import covers
 
 OPEN = (DraftStatus.READY, DraftStatus.NEEDS_REVIEW)
+READ = "intake.read_documents"
 CLOSED = "This draft is already decided; reopen it first if it was dismissed."
 MESSAGE = (
     IntakeMessage.id,
@@ -57,6 +59,12 @@ async def recheck(ctx: RequestContext, draft: IntakeDraft) -> None:
     if draft.client_id is not None:
         found = await open_order_like(ctx, likeness(draft.client_id, draft))
     draft.duplicate_of_order_id = found.id if found else None
+    if draft.reading == "reading" and not await ctx.db.scalar(
+        select(in_flight(READ, "message", IntakeMessage.id)).where(
+            IntakeMessage.id == draft.message_id
+        )
+    ):
+        draft.reading = "done"
     whole = not rules.missing(facts(draft)) and found is None and draft.reading != "reading"
     draft.status = DraftStatus.READY if whole else DraftStatus.NEEDS_REVIEW
 

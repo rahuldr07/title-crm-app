@@ -1228,22 +1228,26 @@ is the one way in, whatever delivers the mail:
    an unreferenced file, never a row without one.
 5. `intake.extract(event)` builds the draft and marks the event handled in one transaction. The
    draft is unique per message, and the job does nothing for a message that is no longer `new`.
-   A message with attachments gets `reading = 'reading'` on its draft and queues
+   A message with an attachment that could be a document (a PDF or PNG, JPEG or TIFF image, by
+   type or name) gets `reading = 'reading'` on its draft and queues
    `intake.read_documents(message)`; one without is `done` at once.
 
 **Reading the files.** `intake.read_documents` runs on the `pdf` queue (3 attempts, one job per
 message through the queueing lock `intake.read:<message id>`). It loads the message's attachments
 not yet read (`read_state IS NULL`), then, with no transaction open, gets each file, reads it with
 `infrastructure/pdf_reading.read_file()` in the limited child process, and stores each kept page as
-`<tenant>/intake/<message id>/pages/<attachment position>-<page n>.png` and `...-<page n>-thumb.png`.
-One transaction (`reading.record_pages()`) then inserts one `intake_pages` row per page (size,
-`scanned`, the image and thumbnail keys, `lines` as `[{"t": text, "b": [x0, y0, x1, y1]}]` in
-fractions of the page with a top-left origin; `ON CONFLICT DO NOTHING` on the attachment and page
-number), sets each attachment's `read_state` (`read`, `scanned`, `partly_scanned`, `unreadable`,
-`locked`, `not_a_document`), `page_count` and `pages_kept`, and sets the draft's `reading` to
-`done`, checking an open draft again. A bad file is a state on its attachment, never a failed job;
-when the job does fail, the images it wrote are deleted, and a retry skips the attachments already
-recorded. `intake_pages` is append-only and not audited (`enable_tenant_rls()` and `grant_app()`);
+`<tenant>/intake/<message id>/pages/<attachment position>-<page n>.png` and
+`...-<page n>-thumb.png`. One transaction (`reading.record_pages()`) then inserts one
+`intake_pages` row per page (size, `scanned`, the image and thumbnail keys, `lines` as
+`[{"t": text, "b": [x0, y0, x1, y1]}]` in fractions of the page with a top-left origin;
+`ON CONFLICT DO NOTHING` on the attachment and page number), sets each attachment's `read_state`
+(`read`, `scanned`, `partly_scanned`, `unreadable`, `locked`, `not_a_document`), `page_count` and
+`pages_kept`, and sets the draft's `reading` to `done`, checking an open draft again. A bad file is
+a state on its attachment, never a failed job; when the job does fail, the images it wrote are
+deleted, and a retry skips the attachments already recorded. A job that gave up leaves the files
+unread (`read_state` NULL): `recheck` sees no `todo` or `doing` job for the message
+(`core.jobs.in_flight`) and sets `reading` to `done`, so a draft never waits on a reading that will
+not come. `intake_pages` is append-only and not audited (`enable_tenant_rls()` and `grant_app()`);
 its rows go with their attachment. `intake_attachments.role` (`form`, `other`, `file`) and the
 draft's `parcel_number`, `legal_description`, `lender`, `former_names`, `instructions`, `readings`
 and `applied` are added for the reading of the form and are not filled yet.
@@ -1263,10 +1267,10 @@ exact line it was read from in `evidence`:
 | buyers, sellers | `Borrower`, `Buyer` or `Purchaser`, and `Seller` or `Owner` lines, split on `and`, `&` and `;` |
 
 A draft is `ready` when it has a client, a product, a street, a city and a state, matches no
-open order and is not still reading its files, and `needs_review` otherwise, with whatever was found. `duplicate_of_order_id` is set
-when the client has an open order (not sent, not cancelled) with the same file number or the same
-street, city and state, and is worked out again after every correction. The golden cases are the
-`.eml` files in `tests/intake/fixtures/` with `expected.json`.
+open order and is not still reading its files, and `needs_review` otherwise, with whatever was
+found. `duplicate_of_order_id` is set when the client has an open order (not sent, not cancelled)
+with the same file number or the same street, city and state, and is worked out again after every
+correction. The golden cases are the `.eml` files in `tests/intake/fixtures/` with `expected.json`.
 
 **Deciding.** `POST /api/intake/drafts/{id}/change` corrects fields and records their names in
 `corrected` (the base of the accuracy figures). `.../create-order` builds an `OrderCreate` (received

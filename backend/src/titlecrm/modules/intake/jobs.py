@@ -3,7 +3,7 @@ import hashlib
 import logging
 import re
 from collections.abc import AsyncIterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from uuid import UUID, uuid7
 
@@ -18,8 +18,9 @@ from titlecrm.core.jobs import Work, task
 from titlecrm.infrastructure import storage
 from titlecrm.infrastructure.pdf_reading import FileReading, read_file
 from titlecrm.modules.intake import parsing
+from titlecrm.modules.intake.loading import READ
 from titlecrm.modules.intake.models import IntakeAttachment
-from titlecrm.modules.intake.reading import READ, record_pages
+from titlecrm.modules.intake.reading import record_pages
 from titlecrm.modules.intake.receiving import Incoming, Outcome, extract_draft, record
 
 log = logging.getLogger("titlecrm.intake")
@@ -170,7 +171,8 @@ async def read_documents(work: Work, message: UUID) -> None:
                     await storage.put(key, data, "image/png")
                     written.append(key)
                 keys.append((image, thumb))
-            found[file.id] = (reading, tuple(keys))
+            kept = tuple(replace(page, image=b"", thumb=b"") for page in reading.pages)
+            found[file.id] = (replace(reading, pages=kept), tuple(keys))
         async with work.write() as ctx:
             await record_pages(ctx, message, found)
     except Exception:
