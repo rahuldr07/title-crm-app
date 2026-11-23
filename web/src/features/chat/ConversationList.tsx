@@ -1,0 +1,96 @@
+import { useState } from 'react'
+import { clockIn, type Conversation } from '@/domain/chat/chat'
+import { useSession } from '@/domain/auth/SessionProvider'
+import { useChatSource } from '@/domain/chat/source'
+import { now } from '@/shared/lib/clock'
+import { cn } from '@/shared/lib/cn'
+import { initials } from '@/shared/lib/format'
+import { Input } from '@/shared/ui/Input'
+import { List, ListItem } from '@/shared/ui/List'
+import { dayLabel, firstLine, unreadOf, zoneFor } from './chatText'
+
+const SECTIONS: [string, (c: Conversation) => boolean][] = [
+  ['Pinned', (c) => c.pinned],
+  ['Direct', (c) => c.kind === 'direct'],
+  ['Rooms and groups', (c) => c.kind === 'room' || c.kind === 'group'],
+  ['Announcements', (c) => c.kind === 'announce'],
+]
+
+function Flag({ c, n }: { c: Conversation; n: number }) {
+  if (!n) return null
+  if (c.kind !== 'direct' && c.mentions)
+    return (
+      <span className="grid h-5 min-w-5 place-items-center rounded-full bg-danger-text px-1.5 text-xs font-semibold text-card">
+        @<span className="sr-only">{`, ${c.mentions} ${c.mentions === 1 ? 'mention' : 'mentions'} of you`}</span>
+      </span>
+    )
+  if (c.kind === 'direct')
+    return (
+      <span className="grid h-5 min-w-5 place-items-center rounded-full bg-danger-text px-1.5 text-xs font-semibold text-card">
+        {n}
+        <span className="sr-only"> unread</span>
+      </span>
+    )
+  return (
+    <span className="block h-2.5 w-2.5 rounded-full bg-primary">
+      <span className="sr-only">Unread</span>
+    </span>
+  )
+}
+
+export function ConversationList({ active, open, href }: { active?: string | undefined; open?: (id: string) => void; href?: (id: string) => string }) {
+  const source = useChatSource()
+  const { me, can } = useSession()
+  const zone = zoneFor(can('all'), me.dep.length)
+  const [q, setQ] = useState('')
+  const needle = q.trim().toLowerCase()
+  const shown = source.conversations().filter((c) => !c.hidden && (!needle || c.title.toLowerCase().includes(needle)))
+  const used = new Set<string>()
+  const groups = SECTIONS.map(([name, test]) => {
+    const items = shown.filter((c) => !used.has(c.id) && test(c))
+    for (const c of items) used.add(c.id)
+    return { name, items: items.sort((a, b) => (b.lastAt?.getTime() ?? 0) - (a.lastAt?.getTime() ?? 0)) }
+  }).filter((g) => g.items.length)
+  const row = (c: Conversation) => {
+    const n = unreadOf(c, source.me)
+    const last = source.messages(c.id, 0).messages.at(-1)
+    const who = !last ? '' : last.authorId === source.me ? 'You: ' : c.kind === 'direct' ? '' : `${source.name(last.authorId).split(' ')[0] ?? ''}: `
+    const line = last ? who + (last.removedAt ? 'Message removed' : firstLine(last.body)) : 'No messages yet'
+    const go = href ? { href: href(c.id) } : { onClick: () => open?.(c.id) }
+    return (
+      <ListItem
+        key={c.id}
+        icon={<span aria-hidden className={cn('tf-avatar tf-avatar--brand', c.id === active && 'ring-2 ring-primary')}>{initials(c.title)}</span>}
+        title={
+          <>
+            {c.title}
+            {c.id === active ? <span className="sr-only"> (open)</span> : null}
+          </>
+        }
+        detail={<span className={cn('block truncate', n ? 'font-semibold text-foreground' : undefined)}>{line}</span>}
+        right={
+          <span className="grid justify-items-end gap-1.5 text-13 text-ink2 tabular-nums">
+            {c.lastAt ? (dayLabel(c.lastAt, now(), zone) === 'Today' ? clockIn(c.lastAt, zone) : dayLabel(c.lastAt, now(), zone)) : null}
+            <Flag c={c} n={n} />
+          </span>
+        }
+        {...go}
+      />
+    )
+  }
+  return (
+    <div className="grid gap-3">
+      <Input type="search" label="Find a conversation" placeholder="Find a person, room or group" value={q} onChange={(e) => setQ(e.target.value)} />
+      {groups.length ? (
+        groups.map((g) => (
+          <section key={g.name} aria-label={g.name} className="grid gap-2">
+            <h3 className="px-2 pt-1 text-13 font-semibold text-ink2">{g.name}</h3>
+            <List>{g.items.map(row)}</List>
+          </section>
+        ))
+      ) : (
+        <p className="px-2 py-6 text-center text-sm text-ink2">{needle ? `No conversation matches “${q.trim()}”. Clear the search to see them all.` : 'No conversations yet.'}</p>
+      )}
+    </div>
+  )
+}

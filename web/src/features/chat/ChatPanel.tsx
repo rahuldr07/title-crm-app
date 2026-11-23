@@ -4,7 +4,8 @@ import { useChatSource } from '@/domain/chat/source'
 import { useGo } from '@/shared/hooks/useGo'
 import { IconButton } from '@/shared/ui/Button'
 import { Glyph } from '@/shared/ui/IntentIcon'
-import { ChatList, ChatThread } from './ChatParts'
+import { ConversationList } from './ConversationList'
+import { Thread } from './Thread'
 
 export function ChatPanel({ mode, focus = 0 }: { mode: 'docked' | 'floating'; focus?: number }) {
   const self = useRef<HTMLElement>(null)
@@ -58,7 +59,15 @@ export function ChatPanel({ mode, focus = 0 }: { mode: 'docked' | 'floating'; fo
           </Glyph>
         </IconButton>
       </div>
-      <div className="tf-chat__body">{conv ? <ChatThread conv={conv} /> : <ChatList open={(id) => openChat(id)} />}</div>
+      {conv ? (
+        <div className="tf-chat__body flex flex-col overflow-hidden p-0">
+          <Thread key={conv.id} conv={conv} />
+        </div>
+      ) : (
+        <div className="tf-chat__body">
+          <ConversationList open={(id) => openChat(id)} />
+        </div>
+      )}
     </aside>
   )
 }

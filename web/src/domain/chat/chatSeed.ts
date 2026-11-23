@@ -1,20 +1,24 @@
 import { useMemo } from 'react'
 import { CHAT_CONVERSATIONS, CHAT_MESSAGES } from '@/data/chat'
-import type { ChatSeedConversation, ChatSeedMessage, Dept, Person } from '@/data/types'
+import type { ChatSeedConversation, ChatSeedMessage, DayMark, Dept, Person } from '@/data/types'
+import { useTimeclock } from '@/domain/attendance/TimeclockProvider'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { refusal, type Saved } from '@/domain/auth/permissions'
 import { currentDepts, useDepartments } from '@/domain/company/departments'
 import { allOrders, mayOpenOrder, ordersFor, useOrders } from '@/domain/orders/orders'
+import { addNote } from '@/domain/orders/orderWrites'
 import { currentStaff, useStaff, whoName } from '@/domain/people/roster'
 import { now } from '@/shared/lib/clock'
 import { nextId } from '@/shared/lib/ids'
 import { persistedStore } from '@/shared/lib/persisted'
 import { useStore } from '@/shared/lib/store'
 import { BODY_MAX, chatRefusal, GROUP_MAX, mayEdit, mayPost, PAGE, parseMentions, parseOrders, REACTIONS, TITLE_MAX, type Conversation, type Message } from './chat'
+import { orderFact, presenceFor } from './seedFacts'
 import type { ChatSource } from './source'
 
 interface Mine {
   read?: number
+  readAt?: number
   muted?: number | null
   pinned?: boolean
   hidden?: boolean
@@ -57,7 +61,10 @@ function viewOf(s: ChatState, c: ChatSeedConversation, who: string, staff: reado
     title: other ? whoName(other) : c.title,
     lastSeq: last?.seq ?? 0,
     lastAt: last ? at(last.min) : null,
-    members: ids.map((id) => ({ id, owner: c.owners.includes(id), lastReadSeq: readOf(id) })),
+    members: ids.map((id) => {
+      const readAt = s.mine[key(c.id, id)]?.readAt
+      return { id, owner: c.owners.includes(id), lastReadSeq: readOf(id), readAt: readAt ? new Date(readAt) : null }
+    }),
     whoAdds: c.whoAdds,
     mentions: msgs.filter((m) => m.seq > myRead && m.by !== who && m.removed === null && (m.mentions.includes(who) || m.mentions.includes('here'))).length,
     mutedUntil: mine.muted ? new Date(mine.muted) : null,
@@ -101,6 +108,7 @@ interface Snapshot {
   staff: Person[]
   depts: Dept[]
   orders: ReturnType<typeof allOrders>
+  markOf: (id: string) => DayMark | null
 }
 
 function seedChat(me: Person, can: (k: string) => boolean, seen: Snapshot): ChatSource {
@@ -146,10 +154,12 @@ function seedChat(me: Person, can: (k: string) => boolean, seen: Snapshot): Chat
   }
   const known = (ids: readonly string[]) => [...new Set(ids)].filter((id) => currentStaff().some((p) => p.id === id && p.active))
 
+  const visible = (id: string) => seen.orders.find((o) => o.id.toUpperCase() === id.toUpperCase() && mayOpenOrder(me, o))
   return {
     me: me.id,
     announce,
     groups,
+    notes: can('orders.work'),
     conversations: () => seen.state.convs.flatMap((c) => view(seen.state, c.id, seen.staff, seen.depts) ?? []),
     messages: (id, page) => {
       const s = seen.state
@@ -193,7 +203,7 @@ function seedChat(me: Person, can: (k: string) => boolean, seen: Snapshot): Chat
         const v = view(s, id)
         if (!v) return chatRefusal('chat.not_member')
         const was = v.members.find((m) => m.id === me.id)?.lastReadSeq ?? 0
-        return seq > was ? setMine(s, id, me.id, { read: Math.min(seq, v.lastSeq) }) : s
+        return seq > was ? setMine(s, id, me.id, { read: Math.min(seq, v.lastSeq), readAt: now().getTime() }) : s
       }),
     mute: (id, until) => mine(id, { muted: until ? until.getTime() : null }),
     pin: (id, on) => mine(id, { pinned: on }),
@@ -245,6 +255,21 @@ function seedChat(me: Person, can: (k: string) => boolean, seen: Snapshot): Chat
         .filter((id) => id.toLowerCase().includes(t))
         .slice(0, 8)
     },
+    order: (id) => {
+      const o = visible(id)
+      return o ? orderFact(o) : null
+    },
+    presence: (id) => {
+      const p = seen.staff.find((x) => x.id === id)
+      return p ? presenceFor(p, now(), seen.markOf(id)) : null
+    },
+    saveToNotes: (id, messageId, orderId) => {
+      const s = seen.state
+      const m = view(s, id, seen.staff, seen.depts) && s.messages.find((x) => x.id === messageId && x.conv === id && x.removed === null)
+      if (!m) return Promise.resolve(chatRefusal('chat.not_member'))
+      if (!visible(orderId)) return Promise.resolve(chatRefusal('chat.order_hidden'))
+      return Promise.resolve(addNote(me, orderId, `From chat, ${whoName(m.by)}: ${m.body}`))
+    },
   }
 }
 
@@ -254,5 +279,6 @@ export function useSeedChat(): ChatSource {
   const staff = useStaff()
   const depts = useDepartments()
   const orders = useOrders()
-  return useMemo(() => seedChat(me, can, { state, staff, depts, orders }), [state, staff, depts, orders, me, can])
+  const { markOf } = useTimeclock()
+  return useMemo(() => seedChat(me, can, { state, staff, depts, orders, markOf }), [state, staff, depts, orders, markOf, me, can])
 }

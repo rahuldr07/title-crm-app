@@ -13,6 +13,7 @@ import { PasswordInput } from '@/shared/ui/PasswordInput'
 import { DatePicker } from '@/shared/ui/DatePicker'
 import { DraftBar } from '@/shared/ui/DraftBar'
 import { ActionBar, Field, Fields, Form, FormActions, FormAlert, ReadOnly, SaveState } from '@/shared/ui/Form'
+import { MentionInput } from '@/shared/ui/MentionInput'
 import { PersonPicker } from '@/shared/ui/PersonPicker'
 import { Why } from '@/shared/ui/Why'
 import { Col, Section } from './Frame'
@@ -43,6 +44,7 @@ function Pickers() {
   const [products, setProducts] = useState<string[]>(['COS', 'TOS'])
   const [client, setClient] = useState<string[]>([])
   const [day, setDay] = useState<Date | null>(null)
+  const [message, setMessage] = useState('')
   const form = useZodForm(SHIFT, { shift: '' })
   useEffect(() => {
     void form.trigger()
@@ -60,6 +62,23 @@ function Pickers() {
       </Field>
       <Field label="Joining date" hint="Typed in the company's format or picked; the zone is printed beside it.">
         <DatePicker field zone={TZ} value={day} onChange={setDay} />
+      </Field>
+      <Field label="A message with mentions" as="group" id="gal-mention" hint="Type @ and a name: the list follows the caret, and Enter or Tab picks.">
+        <div className="rounded-ctl border border-control px-3 py-2">
+          <MentionInput
+            label="Message"
+            rows={2}
+            value={message}
+            onChange={setMessage}
+            insert={(o) => `@${o.label} `}
+            suggest={(before) => {
+              const m = /(^|\s)@(\w*)$/.exec(before)
+              const q = (m?.[2] ?? '').toLowerCase()
+              const options = staff.filter((p) => p.n.toLowerCase().startsWith(q)).slice(0, 6).map((p) => ({ v: p.id, label: p.n }))
+              return m && options.length ? { at: m.index + (m[1] ?? '').length, title: 'People', options, person: true } : null
+            }}
+          />
+        </div>
       </Field>
       <Form form={form} onSubmit={noop} guard={false}>
         <Field label="Shift" name="shift">

@@ -1,5 +1,5 @@
 import type { Saved } from '@/domain/auth/permissions'
-import type { Conversation, Message, WhoAdds } from './chat'
+import type { Conversation, Message, Presence, WhoAdds } from './chat'
 import { useSeedChat } from './chatSeed'
 
 interface MessagePage {
@@ -7,10 +7,21 @@ interface MessagePage {
   more: boolean
 }
 
+export interface ChatOrder {
+  id: string
+  client: string
+  address: string
+  status: string
+  holder: string | null
+  due: Date
+  sent: Date | null
+}
+
 export interface ChatSource {
   me: string
   announce: boolean
   groups: boolean
+  notes: boolean
   conversations(): readonly Conversation[]
   messages(id: string, page: number): MessagePage
   send(id: string, body: string, clientId: string, replyTo?: string): Promise<string | null>
@@ -28,6 +39,9 @@ export interface ChatSource {
   openDirect(accountId: string): Promise<Saved>
   name(id: string): string
   orders(q: string): readonly string[]
+  order(id: string): ChatOrder | null
+  presence(id: string): Presence | null
+  saveToNotes(id: string, messageId: string, orderId: string): Promise<string | null>
 }
 
 export const useChatSource = (): ChatSource => useSeedChat()

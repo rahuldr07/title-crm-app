@@ -1,4 +1,7 @@
 import type { ChatKind } from '@/data/types'
+import { fmtTime, MONTHS, toIst, TZ, TZ2 } from '@/shared/lib/format'
+
+export type Zone = typeof TZ | typeof TZ2
 
 export type WhoAdds = 'owners' | 'anyone'
 
@@ -18,6 +21,7 @@ export interface Member {
   id: string
   owner: boolean
   lastReadSeq: number
+  readAt: Date | null
 }
 
 export interface Conversation {
@@ -49,6 +53,13 @@ export interface Message {
   createdAt: Date
   reactions: Readonly<Record<string, readonly string[]>>
 }
+
+export type Presence =
+  | { kind: 'in'; since: Date }
+  | { kind: 'working'; order: string | null; stage: string }
+  | { kind: 'break'; since: Date }
+  | { kind: 'leave'; until: Date }
+  | { kind: 'off'; back: Date | null }
 
 export type ChatCode =
   | 'chat.not_member'
@@ -125,5 +136,26 @@ export function chatRefusal(code: ChatCode, lead?: string): string {
       return 'You are sending messages too fast. Wait a minute, then send again.'
     case 'chat.duplicate_mismatch':
       return 'This message was already sent with different text. Refresh the conversation, then send it again.'
+  }
+}
+
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+
+export const clockIn = (d: Date, zone: Zone): string => `${fmtTime(zone === TZ2 ? toIst(d) : d)} ${zone}`
+
+const day = (d: Date): string => `${DAYS[d.getDay()] ?? ''} ${d.getDate()} ${MONTHS[d.getMonth()] ?? ''}`
+
+export function presenceSentence(p: Presence, zone: Zone): string {
+  switch (p.kind) {
+    case 'in':
+      return `Checked in at ${clockIn(p.since, zone)}`
+    case 'working':
+      return p.order ? `Working on ${p.order} · ${p.stage}` : 'Working on an order'
+    case 'break':
+      return `On break since ${clockIn(p.since, zone)}`
+    case 'leave':
+      return `On leave until ${day(p.until)}`
+    case 'off':
+      return p.back ? `Off shift · back at ${clockIn(p.back, zone)}` : 'Off shift'
   }
 }
