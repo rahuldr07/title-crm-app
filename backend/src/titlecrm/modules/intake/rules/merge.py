@@ -180,15 +180,19 @@ def _instructions(
             "stages": list(item.stages),
         }
 
-    if claude is not None and claude.instructions:
-        return [
-            shown(item, has_form and item.where is not None and item.where.document == "email")
-            for item in claude.instructions
-        ]
-    return [shown(item, False) for item in form.instructions] + [
-        shown(item, has_form)
+    ours = [(item, False) for item in form.instructions] + [
+        (item, has_form)
         for item in email.instructions
         if not any(same_text(item.text, mine.text) for mine in form.instructions)
+    ]
+    theirs = [
+        (item, has_form and item.where is not None and item.where.document == "email")
+        for item in (claude.instructions if claude else ())
+    ]
+    return [shown(item, only) for item, only in theirs] + [
+        shown(item, only)
+        for item, only in ours
+        if not any(same_text(item.text, mine.text) for mine, _ in theirs)
     ]
 
 

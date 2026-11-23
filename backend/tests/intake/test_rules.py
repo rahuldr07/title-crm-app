@@ -408,6 +408,26 @@ def test_a_pointer_to_the_email_is_not_an_instruction() -> None:
     assert [item.text for item in reads.instructions] == ["Pull taxes."]
 
 
+def test_an_instruction_claude_left_out_is_kept() -> None:
+    def said(text: str, line: int) -> rules.Instruction:
+        return rules.Instruction(text, rules.Where("form", 1, None, line), quote=text)
+
+    form = rules.Read({}, (said("Search 60 years", 1), said("Include tax certs", 2)), (), True)
+    claude = rules.Read({}, (said("Search 60 years.", 1),), ())
+    found = rules.merge(rules.Read({}, (), ()), {"form": form}, frozenset(), {}, claude)
+    assert [item["text"] for item in found.instructions] == [
+        "Search 60 years.",
+        "Include tax certs",
+    ]
+    assert found.instructions[1]["source"] == {
+        "document": "form",
+        "page": 1,
+        "box": None,
+        "line": 2,
+        "quote": "Include tax certs",
+    }
+
+
 def test_the_same_names_in_another_order_are_not_a_conflict() -> None:
     found = merged("Seller: John Smith", "a@nowhere.example", {"form": (("Seller Smith, John",),)})
     assert found.readings["sellers"]["state"] == "read"
