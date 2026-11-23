@@ -1,4 +1,5 @@
 import asyncio
+import ctypes
 import io
 import json
 import resource
@@ -11,14 +12,14 @@ from pathlib import Path
 
 import pypdfium2
 import pypdfium2.raw
-from PIL import Image, ImageSequence
+from PIL import Image, ImageOps, ImageSequence
 
 from titlecrm.core.config import settings
 from titlecrm.core.database import outside_transaction
 
 type Box = tuple[float, float, float, float]
 
-IMAGES = {"image/png", "image/jpeg", "image/tiff"}
+IMAGES = (b"\x89PNG", b"\xff\xd8\xff", b"II*\x00", b"MM\x00*")
 WIDTH = 1600
 THUMB = 160
 SCANNED_BELOW = 20
@@ -63,7 +64,7 @@ UNREADABLE = FileReading(ReadState.UNREADABLE, 0, ())
 def kind_of(data: bytes, content_type: str, filename: str) -> str | None:
     if content_type == "application/pdf" or filename.lower().endswith(".pdf"):
         return "pdf" if b"%PDF-" in data[:1024] else None
-    return "image" if content_type in IMAGES else None
+    return "image" if data.startswith(IMAGES) else None
 
 
 async def read_file(data: bytes, content_type: str, filename: str) -> FileReading:
@@ -90,9 +91,11 @@ async def read_file(data: bytes, content_type: str, filename: str) -> FileReadin
         try:
             out, _ = await asyncio.wait_for(child.communicate(data), found.pdf_read_seconds)
         except TimeoutError:
-            child.kill()
-            await child.wait()
             return UNREADABLE
+        finally:
+            if child.returncode is None:
+                child.kill()
+                await child.wait()
         if child.returncode != 0:
             return UNREADABLE
         if out.strip() == b"locked":
@@ -123,15 +126,27 @@ def collected(folder: Path) -> FileReading:
     return FileReading(ReadState(found["state"]), int(found["page_count"]), pages)
 
 
-def lines_of(page: pypdfium2.PdfPage, width: float, height: float) -> list[list[object]]:
+def corner(
+    page: pypdfium2.PdfPage, size: tuple[int, int], x: float, y: float
+) -> tuple[float, float]:
+    across, down = ctypes.c_int(), ctypes.c_int()
+    pypdfium2.raw.FPDF_PageToDevice(
+        page.raw, 0, 0, size[0], size[1], 0, x, y, ctypes.byref(across), ctypes.byref(down)
+    )
+    return across.value / size[0], down.value / size[1]
+
+
+def lines_of(page: pypdfium2.PdfPage, size: tuple[int, int]) -> tuple[list[list[object]], int]:
     text = page.get_textpage()
     rects: list[tuple[float, float, float, float, str]] = []
     for index in range(text.count_rects()):
         left, bottom, right, top = text.get_rect(index)
         found = text.get_text_bounded(left, bottom, right, top).strip()
         if found:
-            rects.append((left, bottom, right, top, found))
-    rects.sort(key=lambda rect: -(rect[1] + rect[3]))
+            a, b = corner(page, size, left, bottom)
+            c, d = corner(page, size, right, top)
+            rects.append((min(a, c), min(b, d), max(a, c), max(b, d), found))
+    rects.sort(key=lambda rect: rect[1] + rect[3])
     groups: list[list[tuple[float, float, float, float, str]]] = []
     for rect in rects:
         last = groups[-1][-1] if groups else None
@@ -139,18 +154,19 @@ def lines_of(page: pypdfium2.PdfPage, width: float, height: float) -> list[list[
             groups[-1].append(rect)
         else:
             groups.append([rect])
-    lines = []
+    lines: list[tuple[str, list[float]]] = []
     for group in groups:
         group.sort(key=lambda rect: rect[0])
-        box = (
-            min(rect[0] for rect in group) / width,
-            (height - max(rect[3] for rect in group)) / height,
-            max(rect[2] for rect in group) / width,
-            (height - min(rect[1] for rect in group)) / height,
-        )
-        lines.append([" ".join(rect[4] for rect in group), box])
+        box = [
+            min(rect[0] for rect in group),
+            min(rect[1] for rect in group),
+            max(rect[2] for rect in group),
+            max(rect[3] for rect in group),
+        ]
+        lines.append((" ".join(rect[4] for rect in group), box))
     lines.sort(key=lambda line: (line[1][1], line[1][0]))
-    return [[text, list(box)] for text, box in lines]
+    characters = sum(not c.isspace() for rect in rects for c in rect[4])
+    return [[text, box] for text, box in lines], characters
 
 
 def save(image: Image.Image, folder: Path, number: int) -> None:
@@ -175,14 +191,15 @@ def read_pdf(data: bytes, folder: Path, max_pages: int) -> tuple[int, list[dict[
     for index in range(min(len(document), max_pages)):
         page = document[index]
         width, height = page.get_size()
-        save(page.render(scale=WIDTH / width).to_pil(), folder, index + 1)
-        characters = sum(not c.isspace() for c in page.get_textpage().get_text_bounded())
+        image = page.render(scale=WIDTH / width).to_pil()
+        save(image, folder, index + 1)
+        lines, characters = lines_of(page, image.size)
         pages.append(
             {
                 "number": index + 1,
                 "width": width,
                 "height": height,
-                "lines": lines_of(page, width, height),
+                "lines": lines,
                 "scanned": characters < SCANNED_BELOW,
             }
         )
@@ -196,12 +213,18 @@ def read_image(data: bytes, folder: Path, max_pages: int) -> tuple[int, list[dic
         for index, frame in enumerate(ImageSequence.Iterator(image)):
             if index >= max_pages:
                 break
-            save(frame, folder, index + 1)
+            shown = ImageOps.exif_transpose(frame)
+            across, down = frame.info.get("dpi", (1, 1))
+            if across != down:
+                shown = shown.resize(
+                    (shown.width, round(shown.height * float(across) / float(down)))
+                )
+            save(shown, folder, index + 1)
             pages.append(
                 {
                     "number": index + 1,
-                    "width": frame.width,
-                    "height": frame.height,
+                    "width": shown.width,
+                    "height": shown.height,
                     "lines": [],
                     "scanned": True,
                 }
@@ -212,6 +235,7 @@ def read_image(data: bytes, folder: Path, max_pages: int) -> tuple[int, list[dic
 def main() -> None:
     kind, tmp, max_pages, memory_mb, seconds = sys.argv[1:]
     memory = int(memory_mb) * 1024 * 1024
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     resource.setrlimit(resource.RLIMIT_AS, (memory, memory))
     resource.setrlimit(resource.RLIMIT_CPU, (int(seconds), int(seconds)))
     folder = Path(tmp)
