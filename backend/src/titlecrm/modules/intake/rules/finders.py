@@ -1,7 +1,8 @@
 import re
-from dataclasses import dataclass, field
+from collections.abc import Sequence
+from dataclasses import dataclass
 from enum import StrEnum
-from typing import Any, Literal
+from typing import Literal
 from uuid import UUID
 
 STATES = frozenset(
@@ -211,22 +212,6 @@ class Mail:
 
 
 @dataclass(frozen=True, slots=True)
-class Extraction:
-    client_id: UUID | None = None
-    client_file_number: str | None = None
-    product_id: UUID | None = None
-    tier: str = "standard"
-    property_street: str | None = None
-    property_city: str | None = None
-    property_state: str | None = None
-    property_zip: str | None = None
-    county_id: UUID | None = None
-    buyers: tuple[str, ...] = ()
-    sellers: tuple[str, ...] = ()
-    evidence: dict[str, str] = field(default_factory=dict)
-
-
-@dataclass(frozen=True, slots=True)
 class Where:
     document: str
     page: int | None
@@ -391,11 +376,13 @@ def _mentions(line: str, product: ProductFact) -> bool:
     return re.search(rf"(?<![\w-]){re.escape(product.code)}(?![\w-])", line) is not None
 
 
-def find_product(lines: list[str], products: list[ProductFact]) -> tuple[UUID, int] | None:
+def find_product(
+    lines: list[str], products: list[ProductFact], ticked: Sequence[int] = ()
+) -> tuple[UUID, int] | None:
     ordered = sorted(products, key=lambda p: (-len(p.name), p.code))
     labelled = [index for index, line in enumerate(lines) if PRODUCT_LABEL.match(line)]
     subject: list[int] = [0] if lines and lines[0].startswith("Subject:") else []
-    for group in (labelled, subject, range(len(lines))):
+    for group in (labelled, ticked, subject, range(len(lines))):
         for index in group:
             scanned = STREET.sub(" ", lines[index])
             scanned = re.sub(r",?\s+[A-Z]{2}\s+\d{5}(?:-\d{4})?\b", " ", scanned)
@@ -640,7 +627,9 @@ def read_source(
     state = place["state"][0] if "state" in place else None
     hits: dict[str, tuple[object, int] | None] = {
         "client_file_number": find_file_number(lines),
-        "product_id": find_product(chosen, products),
+        "product_id": find_product(
+            chosen, products, [at for at, line in enumerate(lines) if chosen[at] != line]
+        ),
         "tier": find_tier(chosen),
         **{f"property_{name}": hit for name, hit in place.items()},
         "county_id": find_county(lines, counties, state, held),
@@ -670,22 +659,4 @@ def read_source(
         ),
         find_former(lines, held),
         source.scanned,
-    )
-
-
-def lines_of(mail: Mail) -> list[str]:
-    return list(email_source(mail).lines)
-
-
-def extract(
-    mail: Mail,
-    clients: list[ClientFact],
-    products: list[ProductFact],
-    counties: list[CountyFact],
-) -> Extraction:
-    read = read_source(email_source(mail), mail, clients, products, counties)
-    held: dict[str, Any] = {name: found.value for name, found in read.fields.items()}
-    return Extraction(
-        **{name: held[name] for name in Extraction.__dataclass_fields__ if name in held},
-        evidence={name: found.quote for name, found in read.fields.items()},
     )

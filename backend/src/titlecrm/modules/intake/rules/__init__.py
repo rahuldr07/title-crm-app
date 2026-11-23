@@ -1,7 +1,6 @@
 from titlecrm.modules.intake.rules.finders import STATES as STATES
 from titlecrm.modules.intake.rules.finders import ClientFact as ClientFact
 from titlecrm.modules.intake.rules.finders import CountyFact as CountyFact
-from titlecrm.modules.intake.rules.finders import Extraction as Extraction
 from titlecrm.modules.intake.rules.finders import Found as Found
 from titlecrm.modules.intake.rules.finders import Instruction as Instruction
 from titlecrm.modules.intake.rules.finders import Mail as Mail
@@ -11,12 +10,9 @@ from titlecrm.modules.intake.rules.finders import Source as Source
 from titlecrm.modules.intake.rules.finders import Tier as Tier
 from titlecrm.modules.intake.rules.finders import Where as Where
 from titlecrm.modules.intake.rules.finders import email_source as email_source
-from titlecrm.modules.intake.rules.finders import extract as extract
 from titlecrm.modules.intake.rules.finders import find_county as find_county
 from titlecrm.modules.intake.rules.finders import find_product as find_product
 from titlecrm.modules.intake.rules.finders import find_tier as find_tier
-from titlecrm.modules.intake.rules.finders import lines_of as lines_of
-from titlecrm.modules.intake.rules.finders import match_client as match_client
 from titlecrm.modules.intake.rules.finders import read_source as read_source
 from titlecrm.modules.intake.rules.merge import COMPARED as COMPARED
 from titlecrm.modules.intake.rules.merge import EXPECTED as EXPECTED

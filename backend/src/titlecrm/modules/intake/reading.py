@@ -1,4 +1,5 @@
 import re
+from dataclasses import dataclass
 from typing import Any
 from uuid import UUID, uuid7
 
@@ -8,7 +9,6 @@ from sqlalchemy.dialects.postgresql import insert
 from titlecrm.core.config import settings
 from titlecrm.core.context import RequestContext
 from titlecrm.core.jobs import defer
-from titlecrm.infrastructure.pdf_reading import FileReading
 from titlecrm.modules.clients import active_products, client_contacts
 from titlecrm.modules.counties import county_names
 from titlecrm.modules.intake import rules
@@ -50,10 +50,26 @@ LIMITS = {
 }
 
 
+@dataclass(frozen=True, slots=True)
+class StoredPage:
+    number: int
+    width: float
+    height: float
+    scanned: bool
+    lines: list[dict[str, object]]
+    image_key: str
+    thumb_key: str
+
+
+@dataclass(frozen=True, slots=True)
+class StoredFile:
+    state: str
+    page_count: int
+    pages: tuple[StoredPage, ...]
+
+
 async def record_pages(
-    ctx: RequestContext,
-    message_id: UUID,
-    found: dict[UUID, tuple[FileReading, tuple[tuple[str, str], ...]]],
+    ctx: RequestContext, message_id: UUID, found: dict[UUID, StoredFile]
 ) -> None:
     await ctx.set_command(READ)
     pages = [
@@ -64,13 +80,13 @@ async def record_pages(
             "number": page.number,
             "width": page.width,
             "height": page.height,
-            "image_key": image_key,
-            "thumb_key": thumb_key,
+            "image_key": page.image_key,
+            "thumb_key": page.thumb_key,
             "scanned": page.scanned,
-            "lines": [{"t": line.text, "b": list(line.box)} for line in page.lines],
+            "lines": page.lines,
         }
-        for attachment_id, (reading, keys) in found.items()
-        for page, (image_key, thumb_key) in zip(reading.pages, keys, strict=True)
+        for attachment_id, stored in found.items()
+        for page in stored.pages
     ]
     if pages:
         await ctx.db.execute(
@@ -78,14 +94,14 @@ async def record_pages(
             .values(pages)
             .on_conflict_do_nothing(index_elements=["tenant_id", "attachment_id", "number"])
         )
-    for attachment_id, (reading, _) in found.items():
+    for attachment_id, stored in found.items():
         await ctx.db.execute(
             update(IntakeAttachment)
             .where(IntakeAttachment.id == attachment_id)
             .values(
-                read_state=reading.state.value,
-                page_count=reading.page_count,
-                pages_kept=len(reading.pages),
+                read_state=stored.state,
+                page_count=stored.page_count,
+                pages_kept=len(stored.pages),
             )
         )
     await reread(ctx, message_id)

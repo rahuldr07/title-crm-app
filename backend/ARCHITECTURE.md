@@ -1280,7 +1280,7 @@ from the text after a ticked box (before it, when the line ends in a box, as in 
 | --- | --- |
 | client | the email's sender only: the address equal to one active client's `billing_email`, or, for a domain that is not a public mail provider, the sender's domain equal to the domain of exactly one client's |
 | file number | a labelled value (`File`, `Order`, `Loan`, `Escrow`, `Ref`, `Case`, with `No`, `Number` or `#`) holding a digit |
-| product | an active product's name anywhere, or its code as an exact upper-case word, never inside the address; a `Product:` or `Search type:` line first, then the subject, then the rest |
+| product | an active product's name anywhere, or its code as an exact upper-case word, never inside the address; a `Product:` or `Search type:` line first, then a line with a ticked box, then the subject, then the rest |
 | tier | `rush` wins over `priority`, `expedite`, `urgent` and `ASAP`; `no rush` is not a rush |
 | address | a house number, capitalised words and a street suffix, with `City, ST 12345` on the same or the next line (a "city" that starts with the word City is a label, not a city), or `City`, `State` and `Zip` labels; a labelled property line wins over an earlier address |
 | county | a `County` label's value, then `<Name> County` or `County: <Name>`, matched to the company's counties within the property's state; never guessed when the state is unknown and two states share the name |

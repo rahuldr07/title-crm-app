@@ -91,7 +91,7 @@ async def _may_open(ctx: RequestContext, message_id: UUID) -> bool:
 
 async def attachment(ctx: RequestContext, attachment_id: UUID) -> StoredFile:
     ctx.require_member()
-    if "intake.view" not in ctx.capabilities:
+    if not covers(ctx, "intake.view", own=False):
         ctx.require("orders.view")
     found = await ctx.db.get(IntakeAttachment, attachment_id)
     if found is None or not await _may_open(ctx, found.message_id):
@@ -102,7 +102,7 @@ async def attachment(ctx: RequestContext, attachment_id: UUID) -> StoredFile:
 
 async def page_image(ctx: RequestContext, page_id: UUID, size: Literal["full", "thumb"]) -> str:
     ctx.require_member()
-    if "intake.view" not in ctx.capabilities:
+    if not covers(ctx, "intake.view", own=False):
         ctx.require("orders.view")
     found = (
         await ctx.db.execute(

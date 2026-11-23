@@ -4,7 +4,7 @@ import hashlib
 import logging
 import re
 from collections.abc import AsyncIterator, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -19,7 +19,7 @@ from titlecrm.core.context import RequestContext, Scope, SystemActor
 from titlecrm.core.database import transaction
 from titlecrm.core.jobs import Work, task
 from titlecrm.infrastructure import claude, storage
-from titlecrm.infrastructure.pdf_reading import FileReading, read_file
+from titlecrm.infrastructure.pdf_reading import read_file
 from titlecrm.modules.intake import parsing
 from titlecrm.modules.intake.loading import CLAUDE, OPEN, READ
 from titlecrm.modules.intake.models import (
@@ -28,7 +28,13 @@ from titlecrm.modules.intake.models import (
     IntakeMessage,
     IntakePage,
 )
-from titlecrm.modules.intake.reading import SCANNED, record_claude, record_pages
+from titlecrm.modules.intake.reading import (
+    SCANNED,
+    StoredFile,
+    StoredPage,
+    record_claude,
+    record_pages,
+)
 from titlecrm.modules.intake.receiving import Incoming, Outcome, extract_draft, record
 from titlecrm.modules.intake.schemas import ClaudeReading
 
@@ -165,14 +171,14 @@ async def read_documents(work: Work, message: UUID) -> None:
         tenant_id = ctx.tenant_id
     if tenant_id is None or not files:
         return
-    found: dict[UUID, tuple[FileReading, tuple[tuple[str, str], ...]]] = {}
+    found: dict[UUID, StoredFile] = {}
     written: list[str] = []
     try:
         for file in files:
             reading = await read_file(
                 await storage.get(file.storage_key), file.content_type, file.filename
             )
-            keys: list[tuple[str, str]] = []
+            pages: list[StoredPage] = []
             for page in reading.pages:
                 name = f"{file.position}-{page.number}"
                 image, thumb = (
@@ -182,9 +188,15 @@ async def read_documents(work: Work, message: UUID) -> None:
                 for key, data in ((image, page.image), (thumb, page.thumb)):
                     await storage.put(key, data, "image/png")
                     written.append(key)
-                keys.append((image, thumb))
-            kept = tuple(replace(page, image=b"", thumb=b"") for page in reading.pages)
-            found[file.id] = (replace(reading, pages=kept), tuple(keys))
+                lines: list[dict[str, object]] = [
+                    {"t": line.text, "b": list(line.box)} for line in page.lines
+                ]
+                pages.append(
+                    StoredPage(
+                        page.number, page.width, page.height, page.scanned, lines, image, thumb
+                    )
+                )
+            found[file.id] = StoredFile(reading.state.value, reading.page_count, tuple(pages))
         async with work.write() as ctx:
             await record_pages(ctx, message, found)
     except Exception:

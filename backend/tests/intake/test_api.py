@@ -20,6 +20,7 @@ from tests.intake.conftest import (
     drafts,
     world,
 )
+from tests.intake.forms import read_all
 from tests.permissions.conftest import person
 from titlecrm.modules.intake import jobs
 from titlecrm.modules.intake.receiving import Outcome
@@ -87,11 +88,16 @@ def test_every_route_needs_its_permission(served: Served, tenant: UUID) -> None:
         ("post", f"{DRAFTS}/{some}/create-order"),
         ("post", f"{DRAFTS}/{some}/dismiss"),
         ("post", f"{DRAFTS}/{some}/reopen"),
-        ("get", f"/api/intake/attachments/{some}"),
+        ("get", f"{DRAFTS}/{some}/documents"),
     ):
         body: dict[str, str] = {"reason": "x"} if path.endswith("dismiss") else {}
         refused = nobody.request(method, path, json=body if method == "post" else None)
         assert problem(refused) == (403, "permissions.missing"), (method, path)
+    assert problem(nobody.get(f"/api/intake/attachments/{some}")) == (
+        404,
+        "intake.attachment_not_found",
+    )
+    assert problem(nobody.get(f"/api/intake/pages/{some}/image")) == (404, "intake.page_not_found")
     viewer = acting(served, tenant, *VIEW)
     for path in ("change", "create-order", "reopen"):
         assert problem(viewer.post(f"{DRAFTS}/{some}/{path}", json={})) == (
@@ -228,6 +234,7 @@ async def test_confirming_a_draft_creates_the_order_once_and_links_it(
     http = acting(served, tenant)
     ids = world(http)
     await deliver(company_engine, tenant, "attachment_pdf")
+    await read_all(company_engine, tenant)
     [draft] = drafts(http)
     path = f"{DRAFTS}/{draft['id']}"
     assert draft["missing"] == []
@@ -296,7 +303,7 @@ async def test_confirming_needs_a_complete_draft_and_the_right_to_create_orders(
     await deliver(company_engine, tenant, "plain_full")
     ready, partial = drafts(http)
     refused = http.post(f"{DRAFTS}/{partial['id']}/create-order", json={})
-    assert problem(refused) == (422, "intake.draft_incomplete")
+    assert problem(refused) == (422, "intake.to_check")
     assert set(refused.json()["fields"]) == {
         "product_id",
         "property_street",
