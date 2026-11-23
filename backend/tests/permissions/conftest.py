@@ -100,6 +100,7 @@ ADMIN = LEAD | {
     "orders.cancel",
     "orders.reopen",
     "orders.backdate",
+    "orders.read_all",
     "pricing",
     "people.view",
     "people.manage",
