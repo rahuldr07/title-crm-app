@@ -93,12 +93,13 @@ export function useOrderDocuments(o: Order): { set: DocSet | null; form: OrderFo
     const sets = mine.flatMap((d) => seedDocs[d.id] ?? [])
     const applied = mine.find((d) => d.applied)
     const parties = partiesOf(o)
+    const city = latest?.property_city ?? drafts.find((d) => d.duplicate_of_order_number === o.id)?.property_city
     const form: OrderForm = {
       client: o.cl,
       file: o.ref || latest?.client_file_number || null,
       product: PRODUCTS.find((p) => p.id === o.pr)?.n ?? o.pr,
       due: due(o),
-      address: workingOn(o.id).edits.ad ?? place(o.prop.includes(',') || !latest?.property_city ? o.prop : `${o.prop}, ${latest.property_city}`, o.st, latest?.property_zip),
+      address: workingOn(o.id).edits.ad ?? place(o.prop.includes(',') || !city ? o.prop : `${o.prop}, ${city}`, o.st, latest?.property_zip),
       county: county(o),
       parcel: parties.parcel || latest?.parcel_number || null,
       sellers: o.seller ? split(o.seller) : (latest?.sellers ?? []),

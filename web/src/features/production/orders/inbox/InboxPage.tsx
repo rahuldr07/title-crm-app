@@ -15,6 +15,7 @@ import { Btn } from '@/shared/ui/Button'
 import { useConfirm } from '@/shared/ui/Confirm'
 import { DocDock } from '@/shared/ui/DocDock'
 import { Fault } from '@/shared/ui/Fault'
+import { Glyph } from '@/shared/ui/IntentIcon'
 import { Note } from '@/shared/ui/Layout'
 import { RequireCap } from '@/shared/ui/RequireCap'
 import { RowActions } from '@/shared/ui/RowActions'
@@ -34,6 +35,10 @@ const Key = ({ k }: { k: string }) => (
     {k}
   </kbd>
 )
+
+const measure = (box: HTMLElement | null) => {
+  if (box) document.documentElement.style.setProperty('--actions-h', `${box.offsetHeight}px`)
+}
 
 const firstOf = (box: HTMLElement | null): HTMLElement | null =>
   box?.querySelector<HTMLElement>('[data-fix] :is(input, textarea, button)') ?? box?.querySelector<HTMLElement>('[data-primary]:not([disabled])') ?? box?.querySelector<HTMLElement>('[data-actions] button:not([disabled])') ?? null
@@ -55,6 +60,7 @@ function Inbox() {
   const [open, setOpen] = useState(() => !docsKept(me.id).closed && !matchMedia('(max-width: 820px)').matches)
   const [fault, refuse] = useRefusal()
   const details = useRef<HTMLDivElement>(null)
+  const bar = useRef<HTMLDivElement>(null)
   const at = Math.max(0, drafts.findIndex((d) => d.id === cur))
   const draft: WireDraft | null = drafts[at] ?? null
   const set = useDraftDocuments(draft)
@@ -81,7 +87,19 @@ function Inbox() {
   const onwards = () => drafts[at + 1]?.id ?? drafts[at - 1]?.id
 
   useEffect(() => {
+    const box = bar.current
+    if (!box) return
+    const seen = new ResizeObserver(() => measure(box))
+    seen.observe(box)
+    return () => {
+      seen.disconnect()
+      document.documentElement.style.removeProperty('--actions-h')
+    }
+  }, [draft?.id])
+
+  useEffect(() => {
     if (!arrived) return
+    measure(bar.current)
     const el = firstOf(details.current)
     el?.focus()
     el?.closest('[data-fix]')?.scrollIntoView({ block: 'nearest' })
@@ -204,13 +222,13 @@ function Inbox() {
                   {`${place}, ${placeOf(draft) ?? draft.message.subject ?? ''}. ${statusLine(draft, live ? problems.length : 0)}`}
                 </p>
                 <DraftSheet key={draft.id} draft={draft} rows={rows} set={set} place={place} names={names} server={server} lit={lit} busy={pending} onPoint={point} onFix={fix} />
-                <div className="sticky bottom-[calc(var(--bar-h)+env(safe-area-inset-bottom))] border-t border-border bg-card py-3 min-[821px]:bottom-0">
+                <div ref={bar} className="sticky bottom-[calc(var(--bar-h)+env(safe-area-inset-bottom))] border-t border-border bg-card py-3 min-[821px]:bottom-0">
                   <Fault text={fault} />
                   <div data-actions="" className="flex flex-wrap items-center gap-2">
                     {live && revised ? (
                       <>
                         <Btn data-primary="" aria-keyshortcuts="Enter" busy={pending} {...update} onClick={() => void apply()}>
-                          Update order {like}
+                          Update<span className="max-[820px]:hidden"> order</span> {like}
                           <Key k="Enter" />
                         </Btn>
                         <span className="contents max-[820px]:hidden">
@@ -271,7 +289,12 @@ function Inbox() {
                     ) : null}
                     <span className="flex-1" />
                     <Btn variant="outline" aria-pressed={open && !!set} aria-keyshortcuts="o" {...blockedBy(!set && 'The client documents are still loading.')} onClick={() => setOpen(!open)}>
-                      Order form
+                      <span className="max-[820px]:sr-only">Order form</span>
+                      <span className="min-[821px]:hidden">
+                        <Glyph>
+                          <path d="M4 1.5h5.5L12 4v10.5H4zM9.5 1.5V4H12M6 7.5h4M6 10h4" />
+                        </Glyph>
+                      </span>
                       <Key k="O" />
                     </Btn>
                   </div>

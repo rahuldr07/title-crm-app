@@ -139,8 +139,10 @@
 .tf-savebar--draft .tf-btn--ghost:hover:not([data-look="classic"], [data-look="classic"] *) { background: color-mix(in srgb, var(--card) 16%, transparent); }
 .tf-savebar--draft .tf-btn--primary:not([aria-disabled="true"]):not([data-look="classic"], [data-look="classic"] *) { background: var(--card); color: var(--foreground); }
 .tf-savebar--draft .tf-btn--primary:not([aria-disabled="true"]):hover:not([data-look="classic"], [data-look="classic"] *) { background: color-mix(in srgb, var(--card) 88%, var(--foreground)); }
-html:has(.tf-savebar, [data-actions]):not([data-look="classic"], [data-look="classic"] *) { scroll-padding-bottom: 6rem; }
-html:has(.tf-bottomnav):has(.tf-savebar, [data-actions]):not([data-look="classic"], [data-look="classic"] *) { scroll-padding-bottom: calc(var(--bar-h) + 6rem + env(safe-area-inset-bottom, 0px)); }
+html:has(.tf-savebar):not([data-look="classic"], [data-look="classic"] *) { scroll-padding-bottom: 6rem; }
+html:has(.tf-bottomnav):has(.tf-savebar):not([data-look="classic"], [data-look="classic"] *) { scroll-padding-bottom: calc(var(--bar-h) + 6rem + env(safe-area-inset-bottom, 0px)); }
+html:has([data-actions]):not([data-look="classic"], [data-look="classic"] *) { scroll-padding-bottom: calc(var(--actions-h, 6rem) + var(--space-4)); }
+html:has(.tf-bottomnav):has([data-actions]):not([data-look="classic"], [data-look="classic"] *) { scroll-padding-bottom: calc(var(--bar-h) + var(--actions-h, 6rem) + var(--space-4) + env(safe-area-inset-bottom, 0px)); }
 @media (max-width: 639.98px) {
   .tf-segmented:not([data-look="classic"], [data-look="classic"] *) { gap: 2px; }
   .tf-segmented .tf-tab:not([data-look="classic"], [data-look="classic"] *) { padding: 0 var(--space-3); }

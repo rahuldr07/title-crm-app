@@ -234,6 +234,7 @@ function OrderView({ base }: { base: Order }) {
                 </kbd>
               </Btn>
             </span>
+            {!docs.set && (docs.failed || docs.form) ? <span className="text-13 text-ink2 min-[821px]:hidden">{docs.failed ? 'The client documents could not be read from the server. Reload to try again.' : 'No client form: typed in by hand.'}</span> : null}
             {act ? (
               <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/commitment', search: { order: o.id } })}>
                 Commitment report

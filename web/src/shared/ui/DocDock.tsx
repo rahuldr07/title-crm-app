@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
 import { useShortcuts } from '@/shared/hooks/useShortcuts'
+import { cn } from '@/shared/lib/cn'
 import { docsKept, keepDocs, type DocSet, type Target } from '@/shared/lib/docView'
 import { Btn, IconButton } from './Button'
 import { focusablesIn } from './focusTrap'
@@ -184,9 +185,9 @@ export function DocDock({
           </aside>
         </>
       ) : null}
-      {set && phone && button && !open
+      {set && phone && button
         ? createPortal(
-            <Btn className="fixed right-[max(--spacing(4),env(safe-area-inset-right))] bottom-[calc(var(--bar-h)+--spacing(2)+env(safe-area-inset-bottom))] z-(--z-sticky) shadow-float" onClick={() => onOpen(true)}>
+            <Btn className={cn('fixed right-[max(--spacing(4),env(safe-area-inset-right))] bottom-[calc(var(--bar-h)+var(--dock-h,0px)+--spacing(2)+env(safe-area-inset-bottom))] z-(--z-sticky) shadow-float', open && 'invisible')} onClick={() => onOpen(true)}>
               Order form
             </Btn>,
             document.body,

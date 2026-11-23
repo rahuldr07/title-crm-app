@@ -15,7 +15,9 @@ export function ReadThisFirst({ order, form, set, stage, lit, onPoint }: { order
         <Chip kind="r">{ins.only_in_email ? 'Only in the email' : 'Client asked'}</Chip>
       </span>
       <span className="min-w-0 break-words">{ins.text}</span>
-      <Tag t={target} set={set} onPoint={onPoint} />
+      <span>
+        <Tag t={target} set={set} onPoint={onPoint} />
+      </span>
     </Row>
   )
   return (
