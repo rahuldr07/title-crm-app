@@ -146,6 +146,7 @@ Copied from `Title-CRM-Frontend-Tasks.xlsx` (Tasks sheet) on 25 Sep 2026. The sp
 - **D4 · Migrate by navigation group** · Backend integration · High priority · depends on D3, A9 · **Not started**
   Production → Business → HRMS → Reference → Configure; delete web/server when done.
   Notes: 18 Nov 2026 the order page, the Orders list and board, Team and Company › Workflow read the backend's viewer block, activity, row fields and `GET /api/workflow` (`docs/STATUS.md`); not yet run through the gates or browser checks.
+  23 Nov 2026 the Order inbox and the order page's client form read `/api/intake` (drafts, apply to order, the documents of a draft or an order and their page images) through `src/domain/intake`, with a seed twin over `seedDrafts(now())` and `seedDocs.json` that answers with the backend's rules and refusals; the form opens in `DocDock` with the lazy `DocViewer`, and pops out at `/orders/$orderId/form` and `/orders/inbox/$draftId/form` (spec `docs/superpowers/specs/2026-11-23-pdf-orders-and-order-form-design.md`, rules in `web/CLAUDE.md`). What is not yet tested: `docs/STATUS.md`, 23 Nov.
 - **D5 · Session hardening** · Backend integration · High priority · depends on A4 · **Not started**
   Silent token refresh, cross-tab sign-out sync, production build fails if demo mode is on.
 - **E4 · Per-tenant branding** · Missing features · Low priority · depends on B1 · **Not started**

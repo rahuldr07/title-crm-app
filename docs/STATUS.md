@@ -4,7 +4,7 @@ Where Title CRM stands, in one page. Read this first; update it at the end of ev
 The detailed lists are `backend/TASKS.md` and `TASKS.md` (front end); questions for the owner are in
 `docs/open-decisions.md`.
 
-Last updated: 21 Nov 2026.
+Last updated: 23 Nov 2026.
 
 ## In one line
 
@@ -26,7 +26,8 @@ is live.
   `docs/superpowers/specs/2026-11-18-ui-redesign-design.md`; the step plans are in
   `.superpowers/archive/plans/ui-redesign-*.md` and the rulings made along the way in
   `.superpowers/sdd/ui-redesign-{4-staff,5-lead,6-business}/progress.md`.
-- Initial JS is at 250.8 of 260 KB on 19 Nov (from 260.1: the select, the tab strip, the order
+- Initial JS is at 258.6 of 260 KB and CSS at 44.0 of 48 KB on 23 Nov, after the client form work
+  (250.8 on 19 Nov, from 260.1: the select, the tab strip, the order
   mapping and the security helpers left the first load). CSS was 47 B under 40 KB after redesign step 3 (39.7 KB after
   step 2, 32.2 after step 1, 28.4 before it). The CSS cap was raised from 40 to 48 KB on 19 Nov
   (`web/scripts/budget.mjs`), because the kit left 47 B spare before the screen steps, for the
@@ -36,6 +37,22 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 23 Nov (client order forms, `plans/pdf-orders-and-order-form.md`, rulings and parked items in
+  `.superpowers/sdd/pdf-orders-and-order-form/progress.md`; 90a31000 to c59fbf2e): an order can now
+  be taken in from the client's PDF or image form. Each attached file is read in a limited child
+  process (locked, unreadable and not-a-document files are marked; at most 30 pages kept), the rules
+  read typed forms and keep the page and box of every value, and Claude reads scanned pages when it
+  is configured (backend part: BE-24 in `backend/TASKS.md`). The Order inbox is rebuilt around the
+  form: rush first then oldest, each detail beside the place it was read, a fix for each conflict,
+  unsure, missing or unreadable detail, and Create waits until each is checked and the reading is
+  done; a revision is applied to the order it revises (decision 99). The order page gains Read this
+  first, the stage's values to search, type or check (names as `LAST, FIRST`, decision 100; QC ticks
+  that block nothing, decision 98), All order details, and the form panel, which pops out and opens
+  over the page on phones (web part: D4 in `TASKS.md`). Off until hosting (BE-11): no real mail
+  arrives, so nothing is live; Claude stays off until `TITLECRM_ANTHROPIC_API_KEY` is set (decision
+  101), and scanned pages are left "could not be read" for a person. Not yet tested: no tests were
+  written or run (owner, 20 Nov); the seed screens were looked at in a browser during review, the
+  server path was not. The plan's Task 13 writes the tests and runs every gate.
 - 21 Nov (phone bottom bar): the hidden screen-reader count on badged tabs took a row in the icon box, so badged tabs clipped their pill and badge and sat their labels higher; the icon rules now match only the icon box (1db6e8d2).
 - 21 Nov (owner answers): casual leave is not encashable (decision 95,
   `backend/decisions/decisions-2026-11-21.md`): Install defaults adds Casual leave not encashable,
@@ -967,7 +984,8 @@ is live.
 
 ## Next
 
-0. Redesign step 7: rewrite the tests to what the product needs (the lists in each plan's "Carry"
+0. Client order forms: Task 13 of `plans/pdf-orders-and-order-form.md` writes the tests and runs the
+   full gates, smoke, journeys and `flows:orders`. Then redesign step 7: rewrite the tests to what the product needs (the lists in each plan's "Carry"
    section), run every gate and script once (lint, typecheck, test, build, knip, budget, look:guard,
    smoke, journeys, check:pricing, the four `flows:*`), walk the server path of each rebuilt
    screen, then the whole-branch review. After it, the owner walks the branch.

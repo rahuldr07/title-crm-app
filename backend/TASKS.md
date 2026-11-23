@@ -95,10 +95,10 @@ invariants are in `web/CLAUDE.md`.
 | API contract → React | FastAPI OpenAPI 3.1 → Hey API `@hey-api/openapi-ts` 0.99.0 (pin exactly; run with TypeScript 6.0.3, it crashes on TypeScript 7) | oasdiff 1.32.1 breaking-change gate (`review: false`), Schemathesis 4.28.0 in-process · runner-up Orval 8.37.0. The frontend list (A1) currently says openapi-typescript: reconcile in BE-04 |
 | Money, time, calendars | stdlib `decimal` + PostgreSQL `numeric(14,2)`; `zoneinfo` + tzdata 2026.4 (pinned); Babel 2.18.0 for en_IN lakh/crore formatting | holidays 0.105 only as seed data for editable holiday tables; SLA calendar and payroll rules in-house; amount-in-words in-house · runner-up whenever 0.10.5 (inside the SLA engine only) |
 | PDFs | WeasyPrint 70.0 + Jinja2 3.1.6 + pikepdf 10.13.0 (payslip encryption and merging) | Own worker process, concurrency 1 or a process pool, never threads; allow-list URL fetcher; no Ghostscript in the image · runner-up Typst |
-| PDF reading | pypdfium2 5.13.0 (text, page images) + pypdf 6.19.0 (split, merge, decrypt) | Run in isolated processes with time and memory limits; Claude reads scanned pages; OCRmyPDF 17.12.1 only if searchable archives are needed · runner-up docling 2.130.0 |
+| PDF reading | pypdfium2 5.13.0 (text, page images) and Pillow (images, built in BE-24); pypdf 6.19.0 (split, merge, decrypt) when needed | Run in isolated processes with time and memory limits; Claude reads scanned pages; OCRmyPDF 17.12.1 only if searchable archives are needed · runner-up docling 2.130.0 |
 | Spreadsheets | XlsxWriter 3.2.9 (write, `strings_to_formulas=False`), python-calamine 0.8.2 (read) | openpyxl 3.1.5 only to fill existing templates; xlwt 1.3.0 only for the ESIC `.xls` file |
 | Email | Resend (Python SDK 2.47.0) for sending and receiving | Templates: MJML via mrml 0.2.4 → Jinja2 → css-inline; parse inbound MIME with the stdlib `email` package, recursing into attached messages · runner-up Postmark |
-| AI extraction | anthropic 1.8.0 (`>=1.8,<2`), model `claude-sonnet-5` | Structured outputs via `messages.parse`, inline PDFs, `inference_geo="us"`, cached static prompt, no agent framework; pydantic-evals 2.50.0 (dev) for accuracy · runner-up PydanticAI |
+| AI extraction | anthropic `>=1.8,<2` (1.17.0 locked), model `claude-sonnet-5-5` | Structured outputs (a JSON schema through the beta `messages.create`, the only one that takes `inference_geo`), inline PDFs, `inference_geo="us"`, cached static prompt, no agent framework; pydantic-evals 2.50.0 (dev) for accuracy · runner-up PydanticAI |
 | HTTP and retries | httpx2 2.13.1 (≥2.12; the anthropic SDK uses it), stamina 26.1.0 (honours `Retry-After`) | Instrument httpx2, not httpx; don't use niquests |
 | Integrations | Slack: slack-bolt 1.30.0 + slack-sdk 3.44.1; QuickBooks Online, Gmail (google-auth 2.58.1) and Microsoft Graph (msal 1.39.0): thin async clients on httpx2 | Zapier: REST-hook endpoints + zapier-platform-cli 19.1.0; outgoing webhooks: standardwebhooks 1.1.0, delivered by Procrastinate · runner-up Svix |
 | Testing | pytest 9.1.1, pytest-asyncio 1.4.0 (one shared loop), testcontainers 4.15.0, polyfactory 3.3.0, hypothesis 6.168.1, schemathesis 4.28.0, inline-snapshot 0.35.4, time-machine 3.5.1 | Playwright and OWASP ZAP for sign-in end-to-end tests |
@@ -656,7 +656,7 @@ of the task can start without it.
   BE-13: moving a linked account into or out of a department that carries grants (change, invite, reactivate) needs `permissions.manage` and a step-up and writes a permission event; `set_pay` needs a step-up for sealed and bank fields, locks the member `FOR NO KEY UPDATE`, maps a number clash by exact constraint name and returns `PayOut` only with `people.pay.view`; leaving or reactivating an account with a non-default role, a granting department or `permissions.manage` needs `permissions.manage` and a step-up, nobody records their own leaving, the last day is bounded to today and joining cannot pass it; CTC history is append-only `staff_ctc_history` (read with `people.pay.view` at `/pay/history`), chosen over un-redacting `annual_ctc` in the audit log because the audit log is read with `audit.view`, which does not imply pay access; the log scrubber hides `uan`, `esic_number`, `bank_ifsc`, `bank_account_name`, `annual_ctc` and `csv`; a QC pairing to a retired department is refused; personal fields (phone, personal email, address, emergency contact, date of birth) are returned only to `people.manage` holders and the person.
   BE-18, BE-22, BE-23: money columns are excluded from the audit log; the invoice-lines trigger also runs on insert and checks the new invoice, and `void_note`, `created_by_id` and `issued_by_id` freeze with the invoice; an order's ratings are limited to the rater and the rated person without `quality.view`; a rating older than the stage's latest finish no longer counts after a redo; an order on an issued invoice cannot be reopened until the invoice is fully credited (a trigger, answered as 409 `orders.invoiced`) and issuing holds the orders `FOR SHARE`; lead CSV import answers 422 on `csv.Error`; invoices gain a `credited` status and a `partly_paid` flag that survives overdue; issue dates may not pass before the start of last month, and payments and credit notes may not pre-date the invoice; the CSV formula guard looks past leading whitespace and control characters; invoice filters run in SQL and the export is capped at 5000 invoices; `lock_lead` uses `FOR NO KEY UPDATE`; a closed lead cannot be re-flagged.
   Deferred: a department code race on concurrent creation, and the web screens for the credited status, CTC history and the `partly_paid` flag.
-- **BE-24 · Email intake** · depends on BE-15, BE-05, BE-11 · **In review (first cut)** (migration 0059)
+- **BE-24 · Email intake** · depends on BE-15, BE-05, BE-11 · **In review (first cut)** (migrations 0059, 0080)
   Decided 12 Nov 2026: a forwarding address per company first, the storage provider chosen later, and
   a person always confirms a draft. Built: `infrastructure/storage.py` (one interface, a local-disk
   driver, keys under the company's id); `intake_addresses`, `intake_messages`, `intake_attachments`
@@ -669,12 +669,32 @@ of the task can start without it.
   dismiss, reopen, attachment download) and `intake` in `/api/badges`; capabilities `intake.view` and
   `intake.manage`, two catalogue permissions in the orders area; `scripts/intake_send.py` for local
   trials. `ARCHITECTURE.md` section 8 has the design.
-  Deferred: Claude extraction with structured outputs and server-checked evidence quotes; parsing in
-  a child process; the Resend (Standard Webhooks) verifier and the provider's inbound route;
-  Gmail and Outlook mailboxes; the confirmation mail to the client; matching a reply to an existing
-  order; accuracy figures from `corrected`; retention of inbound mail and its files (nightly
-  clean-up and offboarding); an object-storage driver; sealing message text and files; the web
-  screen. Tenant onboarding note: Microsoft 365 blocks external auto-forwarding by default.
+  Client order forms (23 Nov 2026, migration 0080; spec
+  `docs/superpowers/specs/2026-11-23-pdf-orders-and-order-form-design.md`, the design in
+  `ARCHITECTURE.md` section 8, web side in `TASKS.md` D4): `intake.read_documents` on the `pdf` queue
+  reads each PDF or image attachment in a child process with time, memory and page limits
+  (`infrastructure/pdf_reading.py`, `TITLECRM_PDF_*` settings) into page images and text lines with
+  boxes in `intake_pages`, marking a file `locked`, `unreadable` or `not_a_document` without failing
+  the message; the rules read the form's lines like the email and a merge keeps a `readings` map per
+  field (source, page, box, quote, state), ticked choices and conflicts with the email included;
+  `intake.read_with_claude` sends the form and scanned files to Claude (`infrastructure/claude.py`,
+  `TITLECRM_INTAKE_MODEL`, default `claude-sonnet-5-5`, `inference_geo="us"`), keeps a value's
+  place only when its quote holds the value and is found on the page, and never overrides a person's
+  correction; Create answers 409 `intake.still_reading` while a reading job runs and 422
+  `intake.to_check` while a field needs a person; `POST /api/intake/drafts/{id}/apply-to-order`
+  applies a revision (`orders.edit`, one `changed` event with `from_intake`; product, speed and
+  county are listed, not applied); the documents of a draft or an order and their page images are
+  served to `intake.view` or to someone who may see the order, 404 otherwise. Claude runs only with
+  `TITLECRM_ANTHROPIC_API_KEY` set (open decision 101); without it scanned pages are left unreadable
+  for a person. What is not yet tested: `docs/STATUS.md`, 23 Nov.
+  Deferred: server-side refusal fallbacks on the Claude call (owner's call); a retry after the
+  record step fails calls Claude again and pays twice; the static prompt is below the smallest
+  cacheable size, so its cache mark saves nothing yet; the Resend (Standard Webhooks) verifier and
+  the provider's inbound route; Gmail and Outlook mailboxes; the confirmation mail to the client;
+  matching a reply to an existing order; accuracy figures from `corrected`; retention of inbound
+  mail, its files and their page images (nightly clean-up and offboarding); an object-storage
+  driver (pages sit on the local-disk driver); sealing message text and files. Tenant onboarding
+  note: Microsoft 365 blocks external auto-forwarding by default.
 
 ### Phase 5 · HRMS
 
