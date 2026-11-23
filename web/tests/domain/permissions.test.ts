@@ -89,10 +89,10 @@ describe('the menu is shaped by the job', () => {
   })
 
   it('puts the personal set on the phone bar for anyone without every order, else the team set', () => {
-    expect(barFor(whoOf(STAFF_SEARCH))).toEqual(['/mywork', '/orders', '/me/time', '/me/pay'])
-    expect(barFor(whoOf(STAFF_QC))).toEqual(['/mywork', '/orders', '/me/time', '/me/pay'])
-    expect(barFor(whoOf(LEAD))).toEqual(['/dash', '/orders', '/approvals', '/team'])
-    expect(barFor(whoOf(ADMIN))).toEqual(['/dash', '/orders', '/approvals', '/team'])
+    expect(barFor(whoOf(STAFF_SEARCH))).toEqual(['/mywork', '/orders', '/chat', '/me/time', '/me/pay'])
+    expect(barFor(whoOf(STAFF_QC))).toEqual(['/mywork', '/orders', '/chat', '/me/time', '/me/pay'])
+    expect(barFor(whoOf(LEAD))).toEqual(['/dash', '/orders', '/chat', '/approvals', '/team'])
+    expect(barFor(whoOf(ADMIN))).toEqual(['/dash', '/orders', '/chat', '/approvals', '/team'])
   })
 
   it('lands each person on the first item of their menu', () => {

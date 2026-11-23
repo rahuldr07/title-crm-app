@@ -14,6 +14,7 @@ export const SHORTCUTS = [
   { key: '[', action: 'Go to the previous page', where: 'A paged table' },
   { key: ']', action: 'Go to the next page', where: 'A paged table' },
   { key: 'x', action: 'Tick or untick the focused row', where: 'A table' },
+  { key: 'c', action: 'Open or close chat', where: 'Anywhere' },
   { key: '?', action: 'List these shortcuts', where: 'Anywhere' },
   { key: 'Ctrl K', action: 'Search', where: 'Anywhere' },
 ] as const
@@ -43,7 +44,7 @@ export function setSingleKeys(personId: string, on: boolean) {
 }
 
 const BLOCKING =
-  'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="combobox"], [role="listbox"], [role="menu"], [role="dialog"], [role="alertdialog"]'
+  'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="combobox"], [role="listbox"], [role="menu"], [role="dialog"], [role="alertdialog"], [data-chat]'
 
 export const shortcutAllowed = (target: EventTarget | null) => !(target as Element | null)?.closest?.(BLOCKING)
 

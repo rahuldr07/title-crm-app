@@ -1,13 +1,8 @@
 import type { ChatKind } from '@/data/types'
-import { fmtTime, MONTHS, toIst, TZ, TZ2 } from '@/shared/lib/format'
 
 export type WhoAdds = 'owners' | 'anyone'
 
-export type Zone = typeof TZ | typeof TZ2
-
 export const REACTIONS = ['👍', '✅', '👀', '🙏'] as const
-
-export type Reaction = (typeof REACTIONS)[number]
 
 export const BODY_MAX = 4000
 
@@ -54,13 +49,6 @@ export interface Message {
   createdAt: Date
   reactions: Readonly<Record<string, readonly string[]>>
 }
-
-export type Presence =
-  | { kind: 'in'; since: Date }
-  | { kind: 'working'; order: string | null; stage: string }
-  | { kind: 'break'; since: Date }
-  | { kind: 'leave'; until: Date }
-  | { kind: 'off'; back: Date | null }
 
 export type ChatCode =
   | 'chat.not_member'
@@ -115,27 +103,6 @@ export function badge(convs: readonly Conversation[], who: string, at: Date): { 
     else if (c.kind !== 'direct') mentions += c.mentions
   }
   return { direct, mentions }
-}
-
-const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-
-const clock = (d: Date, zone: Zone): string => `${fmtTime(zone === TZ2 ? toIst(d) : d)} ${zone}`
-
-const day = (d: Date): string => `${DAYS[d.getDay()] ?? ''} ${d.getDate()} ${MONTHS[d.getMonth()] ?? ''}`
-
-export function presenceSentence(p: Presence, zone: Zone): string {
-  switch (p.kind) {
-    case 'in':
-      return `Checked in at ${clock(p.since, zone)}`
-    case 'working':
-      return p.order ? `Working on ${p.order} · ${p.stage}` : 'Working on an order'
-    case 'break':
-      return `On break since ${clock(p.since, zone)}`
-    case 'leave':
-      return `On leave until ${day(p.until)}`
-    case 'off':
-      return p.back ? `Off shift · back at ${clock(p.back, zone)}` : 'Off shift'
-  }
 }
 
 export function chatRefusal(code: ChatCode, lead?: string): string {

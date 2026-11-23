@@ -15,6 +15,7 @@ const FEATURES = [
   'business/invoicing', 'business/clients',
   'hrms/attendance', 'hrms/leave', 'hrms/payroll', 'hrms/payslips', 'hrms/recruitment', 'hrms/petty-cash', 'hrms/loans', 'hrms/approvals', 'hrms/my-time', 'hrms/my-pay',
   'reference/counties',
+  'chat',
   'insight/reports',
   'configure/company', 'configure/integrations', 'configure/onboarding',
   'auth/sign-in', 'auth/security',

@@ -721,6 +721,37 @@ const serverReadOnly = async () => {
   await context.close()
 }
 
+const chat = async () => {
+  const page = await signIn(STAFF)
+  await page.setViewportSize({ width: 1280, height: 800 })
+  const button = page.getByRole('button', { name: /^Chat, \d+ unread$/ })
+  const panel = page.getByRole('complementary', { name: 'Chat' })
+  await button.click()
+  await expect('the chat button opens the panel over the page and moves focus into it', async () => (await panel.getAttribute('data-mode')) === 'floating' && (await panel.evaluate((el) => el.contains(document.activeElement))))
+  await panel.getByRole('button', { name: /Harry Whitfield/ }).click()
+  await expect('a conversation opens in the panel', async () => (await panel.getByRole('heading', { name: 'Harry Whitfield' }).count()) === 1)
+  await expect('focus stays in the panel when the conversation opens', async () => panel.evaluate((el) => el.contains(document.activeElement)))
+  await page.keyboard.press('f')
+  await expect('f inside the panel finishes nothing and leaves the panel open', async () => (await panel.count()) === 1 && new URL(page.url()).pathname === '/mywork', 0)
+  await page.keyboard.press('Escape')
+  await expect('Esc closes the panel and returns focus to the chat button', async () => (await panel.count()) === 0 && (await button.evaluate((el) => el === document.activeElement)))
+  await page.keyboard.press('c')
+  await expect('c opens chat on the conversation it was on', async () => (await panel.getByRole('heading', { name: 'Harry Whitfield' }).count()) === 1)
+  await open(page, '/orders')
+  await expect('the panel stays open on the next screen', async () => (await panel.count()) === 1)
+  await page.setViewportSize({ width: 1700, height: 900 })
+  await expect('at 1700 px the panel docks beside the page', async () => (await panel.getAttribute('data-mode')) === 'docked')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect('on a phone the panel gives way to the chat page', async () => (await panel.count()) === 0)
+  await page.getByRole('navigation', { name: 'Quick navigation' }).getByRole('link', { name: /^Chat/ }).click()
+  await expect('the bottom bar opens /chat', async () => new URL(page.url()).pathname === '/chat')
+  await page.getByRole('main').getByRole('link', { name: /Harry Whitfield/ }).click()
+  await expect('a conversation opens at its own address', async () => new URL(page.url()).pathname === '/chat/c4')
+  await page.goBack()
+  await expect('Back returns to the list', async () => new URL(page.url()).pathname === '/chat')
+  await page.context().close()
+}
+
 const PERSONAL = ['My work', 'Orders', 'Counties', 'My time', 'My pay']
 const MENUS = [
   ['staff', STAFF, PERSONAL],
@@ -775,6 +806,7 @@ try {
     ['lead', lead],
     ['admin', admin],
     ['menu', menu],
+    ['chat', chat],
     ['first visit', firstVisit],
   ]) {
     console.log(`\n${role} journey`)

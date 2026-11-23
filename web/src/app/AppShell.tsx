@@ -23,9 +23,14 @@ import { Dialog, DialogContent } from '@/shared/ui/primitives/dialog'
 import { DialogTop } from '@/shared/ui/DialogParts'
 import { Sheet, SheetContent } from '@/shared/ui/primitives/sheet'
 import { TooltipProvider } from '@/shared/ui/primitives/tooltip'
+import { CHAT_PANEL_ID, toggleChat, useChatPanel } from '@/domain/chat/chatPanel'
+import { useGo } from '@/shared/hooks/useGo'
+import { useChatMode } from './chatMode'
 
 const LockScreen = lazy(() => import('./LockScreen'))
 const ServerSync = lazy(() => import('./ServerSync'))
+const ChatSync = lazy(() => import('./ChatSync'))
+const ChatPanel = lazy(() => import('@/features/chat').then((m) => ({ default: m.ChatPanel })))
 const ShortcutHelp = lazy(() => import('./ShortcutHelp'))
 const ConfirmDialog = lazy(() => import('@/shared/ui/ConfirmDialog'))
 const Toaster = lazy(() =>
@@ -105,13 +110,15 @@ function Modals() {
 
 const LINK_ROUTES = new Set(['/platform', '/invite', '/reset-password', '/recover', '/forgot-password'])
 const ALONE = /^\/orders\/(inbox\/)?[^/]+\/form$/
+const CHAT_ROUTE = /^\/chat(\/|$)/
 
 export function AppShell() {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const { authState, setNavOpen, tenant, me } = useSession()
   const loan = pathname.match(/^\/me\/pay\/loans\/([^/]+)/)?.[1]
   const owner = useLoanOwners()[loan ? decodeURIComponent(loan) : '']
-  const current = owner && owner !== me.id ? '' : (itemAt(pathname)?.to ?? '')
+  const onChat = CHAT_ROUTE.test(pathname)
+  const current = onChat ? '/chat' : owner && owner !== me.id ? '' : (itemAt(pathname)?.to ?? '')
   const { openModal, closeAll } = useUi()
   const main = useRef<HTMLElement>(null)
   const { drawer, burger, setOpen } = useDrawer()
@@ -119,6 +126,11 @@ export function AppShell() {
   const [notices, setNotices] = useState(false)
   const more = useRef<HTMLButtonElement | null>(null)
   const [rest, setRest] = useState(false)
+  const [frame, setFrame] = useState<HTMLDivElement | null>(null)
+  const mode = useChatMode(frame)
+  const chat = useChatPanel()
+  const [askChat, setAskChat] = useState(0)
+  const navigate = useGo()
 
   const shown = useRef(pathname)
   const arrived = useRef(false)
@@ -145,7 +157,8 @@ export function AppShell() {
     const el = main.current
     if (!arrived.current || drawer.open || !el) return
     arrived.current = false
-    if (!el.contains(document.activeElement)) el.focus({ preventScroll: true })
+    const from = document.activeElement
+    if (!el.contains(from) && !from?.closest(`#${CHAT_PANEL_ID}`)) el.focus({ preventScroll: true })
   }, [pathname, drawer.open])
 
   const signedIn = (authState === 'authenticated' || authState === 'demo' || authState === 'locked') && !LINK_ROUTES.has(pathname)
@@ -164,7 +177,16 @@ export function AppShell() {
   }, [locked, closeAll, setOpen])
 
   const help = useCallback(() => openModal({ title: 'Keyboard shortcuts', body: <Suspense fallback={null}><ShortcutHelp /></Suspense> }), [openModal])
-  useShortcuts(signedIn && !locked ? { '?': help } : {})
+  const onChatButton = useCallback(() => {
+    if (mode === 'page' || onChat) {
+      navigate({ to: '/chat' })
+      return
+    }
+    if (!chat.open) setAskChat((n) => n + 1)
+    toggleChat()
+  }, [mode, onChat, chat.open, navigate])
+  useShortcuts(signedIn && !locked ? { '?': help, c: onChatButton } : {})
+  const chatShown = signedIn && !locked && chat.open && !onChat && mode !== 'page' ? mode : null
   useTitlePart('workspace', signedIn ? tenant.name : undefined)
   const bottomNav = drawer.offCanvas
   const side = <Sidebar current={current} drawer={drawer} onClose={() => setOpen(false)} skip={rest && drawer.offCanvas ? barFor(whoOf(me)) : []} />
@@ -173,6 +195,7 @@ export function AppShell() {
     <TooltipProvider>
       <Suspense fallback={null}>
       <ServerSync />
+      {signedIn ? <ChatSync /> : null}
       <RequireAuth>
         {signedIn && !alone ? (
           <div className="tf-app">
@@ -203,7 +226,7 @@ export function AppShell() {
             ) : (
               side
             )}
-            <div className="tf-main" inert={drawer.open}>
+            <div className="tf-main" ref={setFrame} data-dock={chatShown === 'docked' || undefined} inert={drawer.open}>
               <ImpersonationBanner />
               <TopBar
                 drawer={drawer}
@@ -216,6 +239,8 @@ export function AppShell() {
                 onHelp={help}
                 notices={notices && !locked}
                 onNotices={setNotices}
+                chatOpen={mode === 'page' || onChat ? undefined : !!chatShown}
+                onChat={onChatButton}
               />
               <div className="tf-column">
                 <main
@@ -230,6 +255,11 @@ export function AppShell() {
                   </TenantScope>
                 </main>
               </div>
+              {chatShown ? (
+                <Suspense fallback={null}>
+                  <ChatPanel mode={chatShown} focus={askChat} />
+                </Suspense>
+              ) : null}
               {bottomNav ? <BottomNav
                   current={current}
                   onMore={(el) => {

@@ -48,12 +48,12 @@ export function menuFor(who: MenuWho): NavGroup[] {
   return [{ l: first.l, t: [...first.t, ...rest.filter(joins).flatMap((g) => g.t)] }, ...rest.filter((g) => !joins(g))].filter((g) => g.t.length > 0)
 }
 
-const TEAM_BAR = ['/dash', '/orders', '/approvals', '/team']
-const OWN_BAR = ['/mywork', '/orders', '/me/time', '/me/pay']
+const TEAM_BAR = ['/dash', '/orders', '/chat', '/approvals', '/team']
+const OWN_BAR = ['/mywork', '/orders', '/chat', '/me/time', '/me/pay']
 
 export function barFor(who: MenuWho): string[] {
   const shown = menuFor(who).flatMap((g) => g.t.map((t) => t.to))
-  return (who.has('all') ? TEAM_BAR : OWN_BAR).filter((to) => shown.includes(to))
+  return (who.has('all') ? TEAM_BAR : OWN_BAR).filter((to) => to === '/chat' || shown.includes(to))
 }
 
 export const homeOf = (who: MenuWho): string => menuFor(who)[0]?.t[0]?.to ?? '/orders'

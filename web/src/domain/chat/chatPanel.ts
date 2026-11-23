@@ -9,6 +9,8 @@ interface Panel {
 
 const CLOSED: Panel = { open: false, conversationId: null }
 
+export const CHAT_PANEL_ID = 'chat-panel'
+
 const PREFIX = 'titlecrm.chat.panel.'
 
 const store = createStore<Panel & { who: string | null }>({ ...CLOSED, who: null })
@@ -44,7 +46,7 @@ export function useChatPanel(): Panel {
   return state.who === me.id ? { open: state.open, conversationId: state.conversationId } : CLOSED
 }
 
-export const openChat = (id?: string): void => put({ open: true, conversationId: id ?? store.get().conversationId })
+export const openChat = (id?: string | null): void => put({ open: true, conversationId: id === undefined ? store.get().conversationId : id })
 
 export const closeChat = (): void => put({ open: false, conversationId: store.get().conversationId })
 

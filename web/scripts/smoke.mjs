@@ -32,7 +32,7 @@ const routes = ONLY ? ONLY.split(',') : [
   '/settings/assignment', '/settings/pay', '/settings/products', '/settings/nope',
   '/clients?part=prospects', '/clients?view=prospects', '/clients?view=board', '/clients?add=prospect', '/clients/prospects/l1', '/clients/prospects/nope',
   '/payroll?part=payslips', '/payroll?tab=Leavers', '/counties?f=bad', '/team?part=assign', '/mywork?part=doing',
-  '/team?tab=load', '/team?tab=place',
+  '/team?tab=load', '/team?tab=place', '/chat', '/chat/c1',
 ]
 
 const launchOptions = {

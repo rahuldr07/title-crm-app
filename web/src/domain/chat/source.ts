@@ -2,7 +2,7 @@ import type { Saved } from '@/domain/auth/permissions'
 import type { Conversation, Message, WhoAdds } from './chat'
 import { useSeedChat } from './chatSeed'
 
-export interface MessagePage {
+interface MessagePage {
   messages: readonly Message[]
   more: boolean
 }

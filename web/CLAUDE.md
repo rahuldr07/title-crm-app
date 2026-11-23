@@ -888,7 +888,7 @@ below now has one reader, and a screen that reaches past it is the bug.
 | The reasons behind lost marks | `reasonCounts()` in `src/domain/quality/quality.ts` — a note counts only where a mark was lost | counting every note, which would call a comment on clean work a fault |
 | The pay settings a month is figured with | `payCfgOf(mn)` in `src/domain/payroll/payruns.ts` — what a closed month kept, today's settings for an open one | `PAYCFG`, which the payroll settings form never reaches |
 | Counties, link types and the link-check schedule | `useCoverage()` / `currentCounties()` / `currentLinkTypes()` / `currentCheck()` in `src/domain/counties/counties.ts` | `COUNTIES`, `LINKTYPES`, `LINKCHECK`, which County coverage edits never reach |
-| Chat conversations, messages, unread and read state | `useChatSource()` in `src/domain/chat/source.ts` — one `ChatSource` on both paths: the seed's `useSeedChat()` (`chatSeed.ts`, a `persistedStore` over `src/data/chat.ts`, whose times are minute offsets from `now()` read when shown) now, the server's later; the rules (who may post, the 15-minute edit window, mentions, orders, unread, the badge, presence sentences, refusals) are `src/domain/chat/chat.ts`, the button's count is `useChatBadge()` (`chatBadge.ts`) and the panel's open state `useChatPanel()` / `openChat()` (`chatPanel.ts`) | `CHAT_CONVERSATIONS` / `CHAT_MESSAGES`, which a message sent on screen never reaches, or counting unread messages by hand |
+| Chat conversations, messages, unread and read state | `useChatSource()` in `src/domain/chat/source.ts` — one `ChatSource` on both paths: the seed's `useSeedChat()` (`chatSeed.ts`, a `persistedStore` over `src/data/chat.ts`, whose times are minute offsets from `now()` read when shown) now, the server's later; the rules (who may post, the 15-minute edit window, mentions, orders, unread, the badge, refusals) are `src/domain/chat/chat.ts`, the button's count is `useChatBadge()` (`chatBadge.ts`) and the panel's open state `useChatPanel()` / `openChat()` (`chatPanel.ts`) | `CHAT_CONVERSATIONS` / `CHAT_MESSAGES`, which a message sent on screen never reaches, or counting unread messages by hand |
 | The stage an order is at | `curStageOf()` in `src/domain/assignment/sla.ts`, on the order as edited — `arrivalOrder()` in `src/domain/orders/orders.ts` for an arrival from the run | the engine's simulated clock, which a finished or hand-set stage never moves |
 
 Every seed value that has an edit store is a lint error to import anywhere but
@@ -1427,9 +1427,9 @@ stage (a seed person with a department, an account with `assign.own`); and
 `checks`, the person rates the stage they check (a seed person in a QC
 department, an account with `quality.rate`). A group left with one item folds
 into the first group, and so does Me for anyone without `all`; an empty group
-drops. `barFor(who)` takes the phone bar from that menu (Overview, Orders,
-Approvals and Team with `all`, else My work, Orders, My time and My pay, each
-only if the menu has it) and `homeOf(who)` is its first item, where sign-in and
+drops. `barFor(who)` takes the phone bar from that menu (Overview, Orders, Chat,
+Approvals and Team with `all`, else My work, Orders, Chat, My time and My pay, each
+but Chat only if the menu has it; Chat has no menu item and is always kept) and `homeOf(who)` is its first item, where sign-in and
 `/` land. The sidebar, the phone bar, the drawer, the palette and the landing
 all read it; nothing else decides an item. An address that merges several of
 today's screens is a host: `HOSTS` in `src/app/parts.ts` (`/payroll` with Payroll and Payslips, `/me/time`, `/me/pay`) lists its parts,
@@ -1572,12 +1572,13 @@ in it (`myQueue()` in `src/domain/orders/ordersFilter.ts` over the Mine now view
 `f` finishes the stage the Finish button would and `r` goes to its rating; `o`
 shows or hides the client's order form on an order or the Order inbox (`DocDock`; never `f`,
 which finishes a stage), and the inbox moves with ↑ ↓ (`j` `k` behind the switch) and
-Enter creates or goes to the next fix; `?`
+Enter creates or goes to the next fix; `c` opens or closes chat; `?`
 lists them (`ShortcutHelp`) and Ctrl K or ⌘K searches. Single keys are a
 per-person setting, off in the help dialog's switch
 (`titlecrm.singleKeys.<personId>`), because WCAG 2.1.4 requires a way to turn
 them off. They do nothing while focus is in a field or inside a combobox,
-listbox, menu, sheet or dialog, or while another dialog is open:
+listbox, menu, sheet or dialog, or inside chat (`[data-chat]`, the panel and the `/chat` page, so `f` typed
+there never finishes the stage behind it), or while another dialog is open:
 `useShortcuts` asks `shortcutAllowed(document.activeElement)` and
 `otherDialogOpen()` (`src/shared/lib/shortcuts.ts`) before it runs a single
 key, and `tests/domain/shortcuts.test.ts` holds `shortcutAllowed()` to that
@@ -1623,8 +1624,8 @@ toggles `body.dark`, which no longer themes anything, so it audits Day only. Tex
 dark themes because white on their lighter primary is under 3:1.
 
 **The top bar** (`TopBar`) holds Search (a wide button with its shortcut; at 820 px and below a
-burger leads the bar and Search is an icon beside the bell), the IST and ET clocks ("your time" and "client time" on wide screens), the bell and the
-account button, a 40 px avatar (36 compact, 44 on touch) with the name beside it above 1099 px. Its height is one token,
+burger leads the bar and Search is an icon beside the bell), the IST and ET clocks ("your time" and "client time" on wide screens), the chat button ("Chat, N
+unread", the count from `useChatBadge()`), the bell and the account button, a 40 px avatar (36 compact, 44 on touch) with the name beside it above 1099 px. Its height is one token,
 `--topbar-height` (64 px, 60 px at 820 px and below), which the sticky table heads and section navs
 read. The account menu has six entries: My profile (`/me/profile`, read-only: the person, How you're doing over a week, a month or six months, Coming up, Recently finished, About me naming who to ask, and links to How I'm doing, My time and My pay), Security (a server account only),
 Notifications (`/settings/notifications`, a server account only, since the demo has no choices to keep; the bell's own panel still sits beside it), Appearance, Keyboard shortcuts and Sign out (Sign out or switch person on the demo), which asks in a small confirm naming the company and signs out from there; `/signin` while signed in still shows the sign-out card, under the company's name,
@@ -1638,10 +1639,18 @@ that), inside the sheet's frame, `.tf-column`: a `--card` sheet with a border an
 820 px and below. The bell counts
 what is unread: on seed data the alerts (`src/domain/notifications/seedInbox.ts`, read marks kept for
 the session, an alert raised again when its wording changes), each dated by when it arose or was first
-seen, and only alerts whose screen the person may open.
+seen, and only alerts whose screen the person may open. **Chat** shows by width (`useChatMode()` in
+`src/app/chatMode.ts`): at 1536 px and wider, while `.tf-main` leaves the page at least 880 px beside it,
+the panel docks as a 400 px column (`--chat-w`) 8 px from the page sheet; down to 821 px it floats
+over the page with `--shadow-modal`, no overlay and no focus trap; at 820 px and below the button and the
+bar's Chat tab go to `/chat`, and `/chat/$id` is one conversation, so Back works. The panel is an
+`aside` named Chat (`ChatPanel`, lazy, with the `/chat` page, in `features/chat`); Esc closes it and
+returns focus to the button, and a navigation started inside it leaves focus there. `ChatSync`
+(lazy, beside `ServerSync`) writes the badge, so the seed conversations stay out of the first load.
+Under 360 px the bar leaves Chat out, since six labels do not fit; the top bar's button stays.
 
 **Phones.** At 820 px and below everyone gets `BottomNav`: the bar `barFor()` picks (Overview,
-Orders, Approvals and Team for whoever holds `all`; My work, Orders, My time and My pay for everyone
+Orders, Chat, Approvals and Team for whoever holds `all`; My work, Orders, Chat, My time and My pay for everyone
 else; section 7, "Addresses and the menu") and More, which opens the drawer with only what the bar
 lacks, while the top bar's burger opens it with the whole menu. The bar is `--bar-h` tall plus the
 safe area, and the page, the action bar and the toasts sit above it. Buttons, fields, triggers, chips, menu items and list

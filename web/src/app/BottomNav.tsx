@@ -1,4 +1,5 @@
 import { useSession } from '@/domain/auth/SessionProvider'
+import { useChatBadge } from '@/domain/chat/chatBadge'
 import { barFor, menuFor, whoOf } from '@/domain/auth/menu'
 import { useGo } from '@/shared/hooks/useGo'
 import { Anchor } from '@/shared/ui/Anchor'
@@ -10,15 +11,16 @@ import { useNavCounts } from './useNavCounts'
 export function BottomNav({ current, onMore }: { current: string; onMore: (el: HTMLButtonElement) => void }) {
   const { me } = useSession()
   const counts = useNavCounts()
+  const chat = useChatBadge()
   const navigate = useGo()
   const who = whoOf(me)
   const bar = barFor(who)
   const items = menuFor(who).flatMap((g) => g.t)
-  const shown = bar.flatMap((to) => items.filter((t) => t.to === to))
+  const shown = bar.flatMap((to) => (to === '/chat' ? [{ label: 'Chat', to }] : items.filter((t) => t.to === to)))
   return (
     <nav aria-label="Quick navigation" className="tf-bottomnav">
       {shown.map(({ label, to }) => {
-        const n = navBadge(to, counts)
+        const n = to === '/chat' ? chat.direct + chat.mentions : navBadge(to, counts)
         return (
         <Anchor
           key={to}

@@ -20,6 +20,7 @@ const SAYS: Record<string, (n: number) => string> = {
   '/clients': (n) => `${n} to follow up`,
   '/team': (n) => `${n} ${n === 1 ? 'needs' : 'need'} you now`,
   '/approvals': (n) => `${n} waiting`,
+  '/chat': (n) => `${n} unread`,
   '/counties': (n) => `${n} broken ${n === 1 ? 'link' : 'links'}`,
 }
 

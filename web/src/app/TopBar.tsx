@@ -16,6 +16,8 @@ import { Zone } from '@/shared/ui/Zone'
 import { Icon } from './navIcons'
 import { useBell } from './useBell'
 import { onApple, searchScope } from './paletteKey'
+import { useChatBadge } from '@/domain/chat/chatBadge'
+import { CHAT_PANEL_ID } from '@/domain/chat/chatPanel'
 
 const Notices = lazy(() => import('./Notices'))
 
@@ -29,6 +31,8 @@ export function TopBar({
   onHelp,
   notices,
   onNotices,
+  chatOpen,
+  onChat,
 }: {
   drawer: Drawer
   burger: RefObject<HTMLButtonElement | null>
@@ -37,11 +41,15 @@ export function TopBar({
   onHelp: () => void
   notices: boolean
   onNotices: (open: boolean) => void
+  chatOpen: boolean | undefined
+  onChat: () => void
 }) {
   const { me, roleLabel, account, tenant, signOut } = useSession()
   const navigate = useGo()
   const confirm = useConfirm()
   const bell = useBell()
+  const chat = useChatBadge()
+  const unread = chat.direct + chat.mentions
   const [bellUsed, setBellUsed] = useState(false)
   if (notices && !bellUsed) setBellUsed(true)
 
@@ -86,6 +94,15 @@ export function TopBar({
           <Icon name="search" />
         </IconButton>
       ) : null}
+
+      <IconButton size="icon" label={`Chat, ${unread} unread`} aria-controls={chatOpen === undefined ? undefined : CHAT_PANEL_ID} aria-expanded={chatOpen} aria-keyshortcuts="C" onClick={onChat}>
+        <Icon name="chat" />
+        {unread ? (
+          <span className="tf-dot" aria-hidden>
+            {unread > 9 ? '9+' : unread}
+          </span>
+        ) : null}
+      </IconButton>
 
       <IconButton size="icon" label={bell.label} onClick={() => onNotices(true)}>
         <Icon name="bell" />

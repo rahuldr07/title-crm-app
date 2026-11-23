@@ -54,6 +54,8 @@ const texts =
 const host = <P extends HostPath, K extends string>(path: P, ...keys: K[]) =>
   createRoute({ getParentRoute: () => rootRoute, path, validateSearch: texts(...keys), component: hosted(path) })
 
+const chatPage: Load = () => import('@/features/chat').then((m) => ({ default: m.ChatPage }))
+
 const routeTree = rootRoute.addChildren([
   createRoute({ getParentRoute: () => rootRoute, path: '/', component: moved('/') }),
 
@@ -207,6 +209,8 @@ const routeTree = rootRoute.addChildren([
     validateSearch: texts('kind'),
     component: page(() => import('@/features/hrms/approvals/ApprovalsPage')),
   }),
+  screen('/chat', chatPage),
+  screen('/chat/$id', chatPage),
   screen('/roles/$roleId', () => import('@/features/configure/company/detail/RoleDetailPage')),
   screen('/platform', () => import('@/features/platform/PlatformPage')),
   screen('/security', () => import('@/features/auth/security/SecurityPage')),
