@@ -75,7 +75,7 @@ async def read_with_claude(engine: AsyncEngine, tenant: UUID) -> None:
         await jobs.read_with_claude(Work(company(tenant), engine), message)
 
 
-async def test_claude_quote_not_on_the_page_is_unsure(
+async def test_a_claude_quote_not_on_the_page_keeps_the_rules_reading(
     served: Served,
     tenant: UUID,
     company_engine: AsyncEngine,
@@ -105,15 +105,15 @@ async def test_claude_quote_not_on_the_page_is_unsure(
         if name in {"lender", "parcel_number", "property_street", "client_file_number"}
     }
     assert shown == {
-        "lender": ("unsure", "claude", False),
-        "parcel_number": ("unsure", "claude", False),
-        "property_street": ("unsure", "claude", False),
+        "lender": ("read", "rules", True),
+        "parcel_number": ("read", "rules", True),
+        "property_street": ("read", "rules", True),
         "client_file_number": ("read", "rules", True),
     }
-    assert draft["readings"]["parcel_number"]["source"]["quote"] == ""
-    assert (draft["lender"], draft["status"], draft["reading"]) == (
-        "First State Bank",
-        "needs_review",
+    assert (draft["lender"], draft["parcel_number"], draft["status"], draft["reading"]) == (
+        "First Sample Bank",
+        "07-032.20-118",
+        "ready",
         "done",
     )
 

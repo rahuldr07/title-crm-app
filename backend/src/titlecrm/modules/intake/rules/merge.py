@@ -163,7 +163,7 @@ def _fold(
         document = found.where.document
         held = folded.get(document, NOTHING)
         ours = held.fields.get(name)
-        if ours is None or not _same(ours.value, found.value):
+        if ours is None or (found.sure and not _same(ours.value, found.value)):
             folded[document] = replace(held, fields={**held.fields, name: found})
             claimed.add((document, name))
     return folded, claimed
