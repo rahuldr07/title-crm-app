@@ -72,7 +72,11 @@ def instructions_of(draft: IntakeDraft) -> str | None:
 
 def revision(draft: IntakeDraft) -> dict[str, object]:
     return {
-        **{name: getattr(draft, name) for name in rules.COMPARED if name != "instructions"},
+        **{
+            name: getattr(draft, name)
+            for name in rules.COMPARED
+            if name != "instructions" and (name != "tier" or name in draft.readings)
+        },
         "instructions": [str(item["text"]) for item in draft.instructions],
     }
 

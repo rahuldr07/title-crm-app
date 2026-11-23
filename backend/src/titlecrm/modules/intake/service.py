@@ -59,7 +59,10 @@ TO_CHECK = "Some details still need checking before this becomes an order."
 CANNOT_CONFIRM = "Only a detail that was read can be confirmed; choose or type this one."
 CONFIRMABLE = frozenset({"read", "unsure", "unreadable"})
 STILL_READING = "Still reading the form\u2026"
-NOTHING_TO_APPLY = "Only an open draft that matches an order with something changed can update it."
+NOTHING_TO_APPLY = (
+    "Only an open draft that matches an order, with a detail the order can take, can update it."
+)
+UNFIT = "Some changed details do not fit the order; each field names what to fix."
 REVISABLE = (
     "client_file_number",
     "property_street",
@@ -204,12 +207,12 @@ def _acted(found: dict[str, object] | None, value: object) -> dict[str, object]:
     return {**held, "state": "typed", "source": None}
 
 
-def _valid[T: BaseModel](model: type[T], values: dict[str, object]) -> T:
+def _valid[T: BaseModel](model: type[T], values: dict[str, object], message: str = INCOMPLETE) -> T:
     try:
         return model.model_validate(values)
     except ValidationError as error:
         fields = {".".join(map(str, e["loc"])): e["msg"] for e in error.errors()}
-        raise Invalid("intake.draft_incomplete", INCOMPLETE, fields=fields) from None
+        raise Invalid("intake.draft_incomplete", message, fields=fields) from None
 
 
 def _order(draft: IntakeDraft, message: IntakeMessage) -> OrderCreate:
@@ -273,27 +276,26 @@ async def confirm_draft(ctx: RequestContext, draft_id: UUID, body: DraftConfirm)
 async def apply_to_order(ctx: RequestContext, draft_id: UUID, body: DraftApply) -> OrderDetail:
     ctx.require("intake.manage")
     ctx.require("orders.edit")
-    draft = await find_draft(ctx, draft_id)
+    draft = await find_draft(ctx, draft_id, lock=True)
     order_id = draft.duplicate_of_order_id
     like = (await order_facts(ctx, [order_id])).get(order_id) if order_id else None
-    found = rules.changes(revision(draft), asdict(like)) if like else None
-    if draft.status not in OPEN or order_id is None or not found:
+    if draft.status not in OPEN or order_id is None or like is None:
         raise Conflict("intake.nothing_to_apply", NOTHING_TO_APPLY)
     await _require_settled(ctx, draft)
-    changed = {name for name, _, _ in found} & set(REVISABLE)
+    changed = {name for name, _, _ in rules.changes(revision(draft), asdict(like))} & set(REVISABLE)
+    if not changed:
+        raise Conflict("intake.nothing_to_apply", NOTHING_TO_APPLY)
     values = {name: getattr(draft, name) for name in changed - {"instructions"}}
     if "instructions" in changed:
         values["instructions"] = instructions_of(draft)
-    wanted = _valid(OrderChange, {**values, **dict(body)})
+    wanted = _valid(OrderChange, {**values, **dict(body)}, UNFIT)
     made = await revise_order(ctx, order_id, wanted, {"from_intake": str(draft.id)})
-    held = await find_draft(ctx, draft_id, lock=True)
-    require_open(held)
     await ctx.set_command("intake.apply_draft")
-    held.status = DraftStatus.CREATED
-    held.order_id = made.id
-    held.applied = True
-    held.decided_by_id = ctx.user_id
-    held.decided_at = ctx.now
+    draft.status = DraftStatus.CREATED
+    draft.order_id = made.id
+    draft.applied = True
+    draft.decided_by_id = ctx.user_id
+    draft.decided_at = ctx.now
     await ctx.db.flush()
     return made
 

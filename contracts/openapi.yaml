@@ -41115,7 +41115,7 @@ components:
         parcel_number:
           anyOf:
           - type: string
-            maxLength: 100
+            maxLength: 60
             minLength: 1
             pattern: ^[^\x00]*$
           - type: 'null'

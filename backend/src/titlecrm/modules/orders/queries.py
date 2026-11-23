@@ -350,7 +350,9 @@ def _parties(role: str) -> ColumnElement[list[str] | None]:
 
 async def order_facts(ctx: RequestContext, order_ids: Collection[UUID]) -> dict[UUID, OrderFacts]:
     rows = await ctx.db.execute(
-        select(Order, _parties("buyer"), _parties("seller")).where(Order.id.in_(order_ids))
+        (await visible_orders(ctx))
+        .add_columns(_parties("buyer"), _parties("seller"))
+        .where(Order.id.in_(order_ids))
     )
     return {
         order.id: OrderFacts(

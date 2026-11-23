@@ -161,7 +161,7 @@ class DraftChange(BaseModel):
     county_id: UUID | None = None
     buyers: Names | None = None
     sellers: Names | None = None
-    parcel_number: Annotated[Text, Field(min_length=1, max_length=100)] | None = None
+    parcel_number: Annotated[Text, Field(min_length=1, max_length=60)] | None = None
     legal_description: Annotated[Text, Field(min_length=1, max_length=2000)] | None = None
     lender: Annotated[Text, Field(min_length=1, max_length=200)] | None = None
     confirm: Fields = []

@@ -1398,16 +1398,21 @@ status, lock version and creation time (one `orders.order_facts()` read for a pa
 `changes`: each field of file number, product, tier, address, county, parcel, buyers, sellers and
 instructions (`rules.changes()`) where the draft holds a value that differs from the order's, with
 names equal when their sorted words match and instructions compared numbered. A field the draft
-leaves empty is not a change: a revision that does not mention a detail does not clear it.
+leaves empty is not a change: a revision that does not mention a detail does not clear it; the
+tier counts only when it has a reading, since an unread tier is the `standard` default.
+`order_facts()` reads only orders the person may see, so an order outside `visible_orders()` is no
+match: no changes, and apply answers as for no match rather than 404.
 `POST /api/intake/drafts/{id}/apply-to-order` (`intake.manage` and `orders.edit`, the order's
-`expected_status` and `lock_version`) is 409 `intake.nothing_to_apply` for a draft that is not open,
-matches no order or changes nothing, then refuses like `.../create-order` while reading or with
-readings to check. It sends the changed file number, address, parcel, instructions, buyers and
-sellers through `orders.revise_order()`, which is `change_order` recording `from_intake` (the draft
-id) beside the field names in the `changed` event; product, tier and county are listed but not
-applied, since a lead changes those on the order. The draft is then locked again and becomes
-`created` with `order_id` set and `applied` true (no new status, so the contract keeps its enum);
-a stale lock version is the order's usual 409.
+`expected_status` and `lock_version`) locks the draft first (`change_order` takes no assignment
+lock), is 409 `intake.nothing_to_apply` for a draft that is not open or matches no order, refuses
+like `.../create-order` while reading or with readings to check, and is 409
+`intake.nothing_to_apply` again when no file number, address, parcel, instructions, buyers or
+sellers changed. Those go through `orders.revise_order()`, which is `change_order` recording
+`from_intake` (the draft id) beside the field names in the `changed` event; changed instructions
+replace the order's whole note. Product, tier and county are listed but not applied, since a lead
+changes those on the order. The draft becomes `created` with `order_id` set and `applied` true (no
+new status, so the contract keeps its enum); a stale lock version is the order's usual 409. A
+person types a parcel of at most 60 characters, the order's limit.
 
 **Permissions.** `intake.view` and `intake.manage` (migration 0059) sit in the orders area at
 company scope: the admin and ops templates hold both, sales and accounts hold `intake.view`, and
