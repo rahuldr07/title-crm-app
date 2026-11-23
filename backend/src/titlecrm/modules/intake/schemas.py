@@ -1,7 +1,7 @@
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field, StrictBool, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StringConstraints
 
 from titlecrm.core.schemas import Instant, Page, Text
 from titlecrm.modules.intake.models import DraftStatus
@@ -10,6 +10,23 @@ from titlecrm.modules.intake.rules import Tier
 Line = Annotated[Text, Field(min_length=1, max_length=200)]
 Name = Annotated[Text, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 Names = Annotated[list[Name], Field(max_length=20)]
+FieldName = Literal[
+    "client_id",
+    "client_file_number",
+    "product_id",
+    "tier",
+    "property_street",
+    "property_city",
+    "property_state",
+    "property_zip",
+    "county_id",
+    "buyers",
+    "sellers",
+    "parcel_number",
+    "legal_description",
+    "lender",
+]
+Fields = Annotated[list[FieldName], Field(max_length=14)]
 Reason = Annotated[Text, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
 
 
@@ -35,6 +52,46 @@ class MessageOut(BaseModel):
     subject: str
     attachments: list[AttachmentOut]
     attachments_dropped: int
+
+
+class SourceOut(BaseModel):
+    document: str
+    page: int | None
+    box: list[float] | None
+    line: int | None
+    quote: str
+
+
+class OptionOut(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    value: str | list[str]
+    from_: Literal["form", "email", "other"] = Field(alias="from")
+    source: SourceOut
+
+
+class ReadingOut(BaseModel):
+    state: Literal[
+        "read",
+        "unsure",
+        "conflict",
+        "missing",
+        "unreadable",
+        "confirmed",
+        "chosen",
+        "typed",
+        "left_for_searcher",
+    ]
+    source: SourceOut | None
+    options: list[OptionOut]
+    by: Literal["rules", "claude"]
+
+
+class InstructionOut(BaseModel):
+    text: str
+    source: SourceOut | None
+    only_in_email: bool
+    stages: list[str]
 
 
 class DraftOut(BaseModel):
@@ -63,6 +120,13 @@ class DraftOut(BaseModel):
     decided_at: Instant | None
     dismiss_reason: str | None
     created_at: Instant
+    parcel_number: str | None
+    legal_description: str | None
+    lender: str | None
+    former_names: list[str]
+    instructions: list[InstructionOut]
+    readings: dict[str, ReadingOut]
+    reading: Literal["reading", "done"]
 
 
 class DraftDetail(DraftOut):
@@ -86,6 +150,11 @@ class DraftChange(BaseModel):
     county_id: UUID | None = None
     buyers: Names | None = None
     sellers: Names | None = None
+    parcel_number: Annotated[Text, Field(min_length=1, max_length=100)] | None = None
+    legal_description: Annotated[Text, Field(min_length=1, max_length=2000)] | None = None
+    lender: Annotated[Text, Field(min_length=1, max_length=200)] | None = None
+    confirm: Fields = []
+    leave_for_searcher: Fields = []
 
 
 class DraftConfirm(BaseModel):

@@ -21,7 +21,9 @@ from titlecrm.modules.intake.schemas import (
     AttachmentOut,
     DraftDetail,
     DraftOut,
+    InstructionOut,
     MessageOut,
+    ReadingOut,
 )
 from titlecrm.modules.orders import OrderCreate, OrderLikeness, open_order_like, order_numbers
 from titlecrm.modules.permissions import covers
@@ -59,7 +61,7 @@ async def recheck(ctx: RequestContext, draft: IntakeDraft) -> None:
     if draft.client_id is not None:
         found = await open_order_like(ctx, likeness(draft.client_id, draft))
     draft.duplicate_of_order_id = found.id if found else None
-    whole = not rules.missing(facts(draft)) and found is None
+    whole = not rules.missing(facts(draft)) and rules.ready(draft.readings) and found is None
     draft.status = DraftStatus.READY if whole else DraftStatus.NEEDS_REVIEW
 
 
@@ -116,22 +118,24 @@ async def present(ctx: RequestContext, drafts: Sequence[IntakeDraft]) -> list[Dr
         if found is not None
     }
     numbers = await order_numbers(ctx, orders) if orders else {}
-    statuses = dict(
-        (
-            await ctx.db.execute(
-                select(IntakeDraft.id, shown_status()).where(
-                    IntakeDraft.id.in_([draft.id for draft in drafts])
-                )
-            )
-        ).tuples()
-    )
+    statuses = {
+        row.id: row
+        for row in await ctx.db.execute(
+            select(
+                IntakeDraft.id,
+                shown_status().label("status"),
+                still_reading().label("reading"),
+            ).where(IntakeDraft.id.in_([draft.id for draft in drafts]))
+        )
+    }
     shown: list[DraftOut] = []
     for draft in drafts:
         message = messages[draft.message_id]
+        live = statuses.get(draft.id)
         shown.append(
             DraftOut(
                 id=draft.id,
-                status=statuses.get(draft.id, draft.status),
+                status=live.status if live else draft.status,
                 message=MessageOut(
                     id=message.id,
                     received_at=message.received_at,
@@ -166,6 +170,15 @@ async def present(ctx: RequestContext, drafts: Sequence[IntakeDraft]) -> list[Dr
                 decided_at=draft.decided_at,
                 dismiss_reason=draft.dismiss_reason,
                 created_at=draft.created_at,
+                parcel_number=draft.parcel_number,
+                legal_description=draft.legal_description,
+                lender=draft.lender,
+                former_names=list(draft.former_names),
+                instructions=[InstructionOut.model_validate(i) for i in draft.instructions],
+                readings={
+                    name: ReadingOut.model_validate(found) for name, found in draft.readings.items()
+                },
+                reading="reading" if live and live.reading else "done",
             )
         )
     return shown

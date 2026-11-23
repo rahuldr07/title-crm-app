@@ -9,6 +9,7 @@ from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import Conflict, Invalid, NotFound
 from titlecrm.modules.clients import require_references
 from titlecrm.modules.counties import county_exists
+from titlecrm.modules.intake import rules
 from titlecrm.modules.intake.loading import (
     address_out,
     find_draft,
@@ -16,6 +17,7 @@ from titlecrm.modules.intake.loading import (
     present_one,
     recheck,
     require_open,
+    still_reading,
 )
 from titlecrm.modules.intake.models import (
     DraftStatus,
@@ -44,6 +46,8 @@ ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"
 SUFFIX_LENGTH = 12
 SLUG_LENGTH = 40
 INCOMPLETE = "The draft is not complete enough to become an order; each field names what it needs."
+CANNOT_LEAVE = "An order cannot be made without this, so it cannot be left for the searcher."
+STILL_READING = "Still reading the form\u2026"
 DUPLICATE = (
     "Order {number} is open for this client with the same file number or address. Confirm to"
     " create another."
@@ -105,7 +109,17 @@ async def change_draft(ctx: RequestContext, draft_id: UUID, body: DraftChange) -
     await ctx.set_command("intake.change_draft")
     draft = await find_draft(ctx, draft_id, lock=True)
     require_open(draft)
-    sent = {name: getattr(body, name) for name in body.model_fields_set}
+    sent = {
+        name: getattr(body, name)
+        for name in body.model_fields_set - {"confirm", "leave_for_searcher"}
+    }
+    left = [name for name in body.leave_for_searcher if name in rules.REQUIRED]
+    if left:
+        raise Invalid(
+            "intake.cannot_leave",
+            CANNOT_LEAVE,
+            fields=dict.fromkeys(left, "Needed for an order."),
+        )
     if "tier" in sent and sent["tier"] is None:
         raise Invalid(
             "intake.tier_needed", "A draft always has a tier.", fields={"tier": "Needed."}
@@ -114,6 +128,7 @@ async def change_draft(ctx: RequestContext, draft_id: UUID, body: DraftChange) -
     county = sent.get("county_id")
     if county is not None and not await county_exists(ctx, county):
         raise NotFound("counties.not_found", "There is no such county.")
+    readings = {name: dict(found) for name, found in draft.readings.items()}
     changed: set[str] = set()
     for name, value in sent.items():
         stored = value.value if name == "tier" else value
@@ -122,9 +137,31 @@ async def change_draft(ctx: RequestContext, draft_id: UUID, body: DraftChange) -
         if getattr(draft, name) != stored:
             setattr(draft, name, stored)
             changed.add(name)
+            readings[name] = _acted(readings.get(name), stored)
+    for state, names in (
+        ("confirmed", body.confirm),
+        ("left_for_searcher", body.leave_for_searcher),
+    ):
+        for name in names:
+            readings[name] = {**_reading(readings.get(name)), "state": state}
+            changed.add(name)
+    draft.readings = readings
     draft.corrected = sorted(set(draft.corrected) | changed)
     await recheck(ctx, draft)
     return await present_one(ctx, draft)
+
+
+def _reading(found: dict[str, object] | None) -> dict[str, object]:
+    return found or {"state": "typed", "source": None, "options": [], "by": "rules"}
+
+
+def _acted(found: dict[str, object] | None, value: object) -> dict[str, object]:
+    held = _reading(found)
+    options = held.get("options")
+    for option in options if isinstance(options, list) else []:
+        if isinstance(option, dict) and option.get("value") == rules.plain(value):
+            return {**held, "state": "chosen", "source": option.get("source")}
+    return {**held, "state": "typed", "source": None}
 
 
 def _order(draft: IntakeDraft, message: IntakeMessage) -> OrderCreate:
@@ -154,6 +191,8 @@ async def confirm_draft(ctx: RequestContext, draft_id: UUID, body: DraftConfirm)
     ctx.require("intake.manage")
     draft = await find_draft(ctx, draft_id)
     require_open(draft)
+    if await ctx.db.scalar(select(still_reading()).where(IntakeDraft.id == draft.id)):
+        raise Conflict("intake.still_reading", STILL_READING)
     wanted = _order(draft, await _message(ctx, draft))
     like = await open_order_like(ctx, likeness(wanted.client_id, wanted))
     if like is not None and not body.confirm_duplicate:

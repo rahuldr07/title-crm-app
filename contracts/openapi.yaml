@@ -40987,6 +40987,74 @@ components:
             maxItems: 20
           - type: 'null'
           title: Sellers
+        parcel_number:
+          anyOf:
+          - type: string
+            maxLength: 100
+            minLength: 1
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Parcel Number
+        legal_description:
+          anyOf:
+          - type: string
+            maxLength: 2000
+            minLength: 1
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Legal Description
+        lender:
+          anyOf:
+          - type: string
+            maxLength: 200
+            minLength: 1
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Lender
+        confirm:
+          items:
+            type: string
+            enum:
+            - client_id
+            - client_file_number
+            - product_id
+            - tier
+            - property_street
+            - property_city
+            - property_state
+            - property_zip
+            - county_id
+            - buyers
+            - sellers
+            - parcel_number
+            - legal_description
+            - lender
+          type: array
+          maxItems: 14
+          title: Confirm
+          default: []
+        leave_for_searcher:
+          items:
+            type: string
+            enum:
+            - client_id
+            - client_file_number
+            - product_id
+            - tier
+            - property_street
+            - property_city
+            - property_state
+            - property_zip
+            - county_id
+            - buyers
+            - sellers
+            - parcel_number
+            - legal_description
+            - lender
+          type: array
+          maxItems: 14
+          title: Leave For Searcher
+          default: []
       type: object
       title: DraftChange
     DraftConfirm:
@@ -41151,6 +41219,42 @@ components:
           type: string
           format: date-time
           title: Created At
+        parcel_number:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Parcel Number
+        legal_description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Legal Description
+        lender:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Lender
+        former_names:
+          items:
+            type: string
+          type: array
+          title: Former Names
+        instructions:
+          items:
+            $ref: '#/components/schemas/InstructionOut'
+          type: array
+          title: Instructions
+        readings:
+          additionalProperties:
+            $ref: '#/components/schemas/ReadingOut'
+          type: object
+          title: Readings
+        reading:
+          type: string
+          enum:
+          - reading
+          - done
+          title: Reading
         text_body:
           type: string
           title: Text Body
@@ -41181,6 +41285,13 @@ components:
       - decided_at
       - dismiss_reason
       - created_at
+      - parcel_number
+      - legal_description
+      - lender
+      - former_names
+      - instructions
+      - readings
+      - reading
       - text_body
       title: DraftDetail
     DraftDismiss:
@@ -41318,6 +41429,42 @@ components:
           type: string
           format: date-time
           title: Created At
+        parcel_number:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Parcel Number
+        legal_description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Legal Description
+        lender:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Lender
+        former_names:
+          items:
+            type: string
+          type: array
+          title: Former Names
+        instructions:
+          items:
+            $ref: '#/components/schemas/InstructionOut'
+          type: array
+          title: Instructions
+        readings:
+          additionalProperties:
+            $ref: '#/components/schemas/ReadingOut'
+          type: object
+          title: Readings
+        reading:
+          type: string
+          enum:
+          - reading
+          - done
+          title: Reading
       type: object
       required:
       - id
@@ -41345,6 +41492,13 @@ components:
       - decided_at
       - dismiss_reason
       - created_at
+      - parcel_number
+      - legal_description
+      - lender
+      - former_names
+      - instructions
+      - readings
+      - reading
       title: DraftOut
     DraftStatus:
       type: string
@@ -42375,6 +42529,30 @@ components:
       required:
       - received
       title: InboundReceipt
+    InstructionOut:
+      properties:
+        text:
+          type: string
+          title: Text
+        source:
+          anyOf:
+          - $ref: '#/components/schemas/SourceOut'
+          - type: 'null'
+        only_in_email:
+          type: boolean
+          title: Only In Email
+        stages:
+          items:
+            type: string
+          type: array
+          title: Stages
+      type: object
+      required:
+      - text
+      - source
+      - only_in_email
+      - stages
+      title: InstructionOut
     InviteCreate:
       properties:
         email:
@@ -44846,6 +45024,30 @@ components:
       - open
       - closed
       title: OpeningStatus
+    OptionOut:
+      properties:
+        value:
+          anyOf:
+          - type: string
+          - items:
+              type: string
+            type: array
+          title: Value
+        from:
+          type: string
+          enum:
+          - form
+          - email
+          - other
+          title: From
+        source:
+          $ref: '#/components/schemas/SourceOut'
+      type: object
+      required:
+      - value
+      - from
+      - source
+      title: OptionOut
     OrderCancel:
       properties:
         expected_status:
@@ -48204,6 +48406,43 @@ components:
       - search
       - typing
       title: RatingStage
+    ReadingOut:
+      properties:
+        state:
+          type: string
+          enum:
+          - read
+          - unsure
+          - conflict
+          - missing
+          - unreadable
+          - confirmed
+          - chosen
+          - typed
+          - left_for_searcher
+          title: State
+        source:
+          anyOf:
+          - $ref: '#/components/schemas/SourceOut'
+          - type: 'null'
+        options:
+          items:
+            $ref: '#/components/schemas/OptionOut'
+          type: array
+          title: Options
+        by:
+          type: string
+          enum:
+          - rules
+          - claude
+          title: By
+      type: object
+      required:
+      - state
+      - source
+      - options
+      - by
+      title: ReadingOut
     ReasonCreate:
       properties:
         reason:
@@ -50267,6 +50506,39 @@ components:
       - asc
       - desc
       title: SortDir
+    SourceOut:
+      properties:
+        document:
+          type: string
+          title: Document
+        page:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Page
+        box:
+          anyOf:
+          - items:
+              type: number
+            type: array
+          - type: 'null'
+          title: Box
+        line:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Line
+        quote:
+          type: string
+          title: Quote
+      type: object
+      required:
+      - document
+      - page
+      - box
+      - line
+      - quote
+      title: SourceOut
     SplitOut:
       properties:
         id:

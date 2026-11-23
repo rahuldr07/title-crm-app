@@ -1,0 +1,647 @@
+import re
+from dataclasses import dataclass, field
+from enum import StrEnum
+from typing import Any, Literal
+from uuid import UUID
+
+STATES = frozenset(
+    {
+        "AL",
+        "AK",
+        "AZ",
+        "AR",
+        "CA",
+        "CO",
+        "CT",
+        "DE",
+        "DC",
+        "FL",
+        "GA",
+        "HI",
+        "ID",
+        "IL",
+        "IN",
+        "IA",
+        "KS",
+        "KY",
+        "LA",
+        "ME",
+        "MD",
+        "MA",
+        "MI",
+        "MN",
+        "MS",
+        "MO",
+        "MT",
+        "NE",
+        "NV",
+        "NH",
+        "NJ",
+        "NM",
+        "NY",
+        "NC",
+        "ND",
+        "OH",
+        "OK",
+        "OR",
+        "PA",
+        "RI",
+        "SC",
+        "SD",
+        "TN",
+        "TX",
+        "UT",
+        "VT",
+        "VA",
+        "WA",
+        "WV",
+        "WI",
+        "WY",
+    }
+)
+PUBLIC_DOMAINS = frozenset(
+    {
+        "gmail.com",
+        "googlemail.com",
+        "outlook.com",
+        "hotmail.com",
+        "live.com",
+        "msn.com",
+        "yahoo.com",
+        "aol.com",
+        "icloud.com",
+        "me.com",
+        "proton.me",
+        "protonmail.com",
+        "comcast.net",
+        "verizon.net",
+        "att.net",
+    }
+)
+SUFFIXES = (
+    "Street|St|Avenue|Ave|Road|Rd|Drive|Dr|Lane|Ln|Boulevard|Blvd|Court|Ct|Place|Pl|Way|Terrace"
+    "|Ter|Circle|Cir|Parkway|Pkwy|Highway|Hwy|Trail|Trl|Square|Sq|Pike|Run|Loop|Row|Alley|Crossing"
+)
+STREET = re.compile(
+    r"(?<![\w#-])(\d{1,6}[A-Za-z]?(?:-\d{1,4})?\s+(?:[A-Z0-9][A-Za-z0-9.'-]*\s+){0,5}?"
+    rf"(?i:{SUFFIXES})\b\.?(?:\s+(?:N|S|E|W|NE|NW|SE|SW)\b)?"
+    r"(?:,?\s+(?i:Apt|Apartment|Unit|Suite|Ste|Lot|#)\.?\s*[A-Za-z0-9-]{1,8})?)"
+)
+PLACE = re.compile(
+    r"^[\s,]*([A-Za-z][A-Za-z .'-]{1,58}?),?\s+([A-Z]{2})\b\.?,?(?:\s+(\d{5}(?:-\d{4})?))?(?!\d)"
+)
+ADDRESS_LABEL = re.compile(
+    r"^(?:re|subject property|property address|property|premises|address|location)\s*[:#-]",
+    re.IGNORECASE,
+)
+FILE_NUMBER = re.compile(
+    r"\b(?:client\s+)?(?:file|order|loan|escrow|ref(?:erence)?|case)\s*"
+    r"(?:(?:no|num|number|id)\b\.?\s*[:#-]?|#\s*:?|:)\s*#?\s*"
+    r"([A-Za-z0-9][A-Za-z0-9/_.-]{1,38}[A-Za-z0-9])",
+    re.IGNORECASE,
+)
+RUSH = re.compile(r"(?<!no )(?<!not a )(?<!non-)\brush(?:ed)?\b", re.IGNORECASE)
+PRIORITY = re.compile(
+    r"(?<!no )(?<!not )\b(?:priority|expedited?|urgent|asap)\b(?! mail)", re.IGNORECASE
+)
+PRODUCT_LABEL = re.compile(
+    r"^(?:product|search type|order type|report type|type of search|type|service)\s*[:#-]",
+    re.IGNORECASE,
+)
+COUNTY_BEFORE = re.compile(r"\b([A-Z][A-Za-z.'-]+(?:\s+[A-Z][A-Za-z.'-]+){0,2})\s+County\b")
+COUNTY_AFTER = re.compile(
+    r"\bCounty\s*(?:of\s+|[:#-]\s*)([A-Z][A-Za-z.'-]+(?:\s+[A-Z][A-Za-z.'-]+){0,2})"
+)
+LABELS = {
+    "buyers": r"(?:borrower|buyer|purchaser)(?:s|\(s\))?(?:\s+names?)?",
+    "sellers": r"(?:(?:current|record|vested)\s+)?(?:seller|owner)(?:s|\(s\))?(?:\s+names?)?",
+    "former": r"also\s+known\s+as|formerly\s+known\s+as|[af]/k/a|aka",
+    "lender": r"(?:lender|mortgagee)(?:\s+name)?",
+    "parcel": r"(?:parcel\s*/\s*tax\s+id|tax\s+parcel|parcel|tax\s+id|apn|pin)"
+    r"(?:\s*(?:no\b\.?|number|id|#))?",
+    "legal": r"legal\s+description",
+    "city": r"city",
+    "state": r"state",
+    "zip": r"zip(?:\s*code)?",
+    "county": r"county",
+    "other": r"phone|fax|e-?mail|(?:closing\s+|order\s+)?date|contact|attn|attention"
+    r"|loan\s+amount|(?:sales|purchase)\s+price|property\s+address|address|property"
+    r"|product|search\s+type|order\s+type",
+}
+LABEL = re.compile(
+    r"(?<![\w/])(?:"
+    + "|".join(f"(?P<{key}>{pattern})" for key, pattern in LABELS.items())
+    + r")(?![\w/])(?P<colon>\s*[:#])?",
+    re.IGNORECASE,
+)
+STRONG = frozenset({"buyers", "sellers", "former", "lender", "parcel", "legal"})
+FORMER = re.compile(
+    r"\s*,?\s*\b(?:formerly\s+known\s+as|[af]/k/a|aka|formerly)\b\.?\s*", re.IGNORECASE
+)
+NAME = r"[A-Z][A-Za-z.'-]*(?:\s+[A-Z][A-Za-z.'-]*){0,4}"
+ALSO = re.compile(
+    rf"({NAME})\s*,?\s+(?i:formerly\s+known\s+as|[af]/k/a|aka|formerly)\.?\s+({NAME})"
+)
+INSTRUCTIONS = re.compile(
+    r"^(?:special\s+)?(?:instructions|notes)\s*(?:[:#-]\s*(.*))?$", re.IGNORECASE
+)
+EMAIL_INSTRUCTION = re.compile(r"^(?:special\s+)?instructions\s*:\s*(.+)$", re.IGNORECASE)
+BULLET = re.compile(r"^(?:\(?\d{1,2}[.)]|[-*•·▪◦])\s+(.+)$")
+BLANK = frozenset({"", "(left blank)", "left blank", "n/a"})
+SPLIT_NAMES = re.compile(r"\s+and\s+|\s*&\s*|\s*;\s*|\s+/\s+", re.IGNORECASE)
+MAX_NAMES = 6
+MAX_NAME = 200
+MAX_LINE = 300
+MAX_VALUE = 200
+MAX_PARCEL = 100
+MAX_LEGAL = 2000
+MAX_ITEMS = 20
+MAX_ITEM = 500
+MAX_HEADING = 40
+MAX_CITY = 60
+PLACES = ("city", "state", "zip")
+QUOTED = re.compile(r"^(?:>|On .{0,80} wrote:$|-{2,}\s*Original Message)", re.IGNORECASE)
+
+
+class Tier(StrEnum):
+    STANDARD = "standard"
+    PRIORITY = "priority"
+    RUSH = "rush"
+
+
+@dataclass(frozen=True, slots=True)
+class ClientFact:
+    id: UUID
+    code: str
+    name: str
+    email: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class ProductFact:
+    id: UUID
+    code: str
+    name: str
+
+
+@dataclass(frozen=True, slots=True)
+class CountyFact:
+    id: UUID
+    state: str
+    name: str
+
+
+@dataclass(frozen=True, slots=True)
+class Mail:
+    from_address: str
+    from_name: str | None
+    subject: str
+    text: str
+
+
+@dataclass(frozen=True, slots=True)
+class Extraction:
+    client_id: UUID | None = None
+    client_file_number: str | None = None
+    product_id: UUID | None = None
+    tier: str = "standard"
+    property_street: str | None = None
+    property_city: str | None = None
+    property_state: str | None = None
+    property_zip: str | None = None
+    county_id: UUID | None = None
+    buyers: tuple[str, ...] = ()
+    sellers: tuple[str, ...] = ()
+    evidence: dict[str, str] = field(default_factory=dict)
+
+
+@dataclass(frozen=True, slots=True)
+class Where:
+    document: str
+    page: int | None
+    box: tuple[float, float, float, float] | None
+    line: int | None
+
+
+@dataclass(frozen=True, slots=True)
+class Source:
+    document: str
+    kind: Literal["email", "file"]
+    lines: tuple[str, ...]
+    wheres: tuple[Where, ...]
+    scanned: bool
+
+
+@dataclass(frozen=True, slots=True)
+class Found:
+    value: object
+    where: Where
+    quote: str
+    sure: bool = True
+
+
+@dataclass(frozen=True, slots=True)
+class Instruction:
+    text: str
+    where: Where | None
+    stages: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class Read:
+    fields: dict[str, Found]
+    instructions: tuple[Instruction, ...]
+    former_names: tuple[str, ...]
+    scanned: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class Address:
+    street: str
+    city: str | None
+    state: str | None
+    zip: str | None
+    line: str
+    index: int
+
+
+@dataclass(frozen=True, slots=True)
+class Pair:
+    key: str
+    value: str
+    index: int
+    last: bool
+
+
+def email_source(mail: Mail) -> Source:
+    lines: list[str] = [f"Subject: {mail.subject}"] if mail.subject.strip() else []
+    wheres: list[Where] = [Where("email", None, None, None)] if lines else []
+    for number, raw in enumerate(mail.text.split("\n")):
+        line = raw.strip()
+        if QUOTED.match(line):
+            break
+        if line:
+            lines.append(line[:MAX_LINE])
+            wheres.append(Where("email", None, None, number))
+    return Source("email", "email", tuple(lines), tuple(wheres), scanned=False)
+
+
+def _given(text: str) -> bool:
+    return text.strip(" .:-").lower() not in BLANK
+
+
+def _key(match: re.Match[str]) -> str:
+    return next(key for key in LABELS if match.group(key))
+
+
+def _bare(match: re.Match[str], line: str, before: str, after: str) -> bool:
+    if match.start() == 0:
+        return True
+    return (
+        bool(before and after)
+        and line[match.start()].isupper()
+        and not match.group(0).lower().startswith("owner")
+    )
+
+
+def pairs(lines: list[str], loose: bool) -> list[Pair]:
+    found: list[Pair] = []
+    for index, line in enumerate(lines):
+        kept: list[re.Match[str]] = []
+        for match in LABEL.finditer(line):
+            before = line[kept[-1].end() if kept else 0 : match.start()].strip(" ,;")
+            after = line[match.end() :].strip()
+            if match.group("colon") or (loose and _bare(match, line, before, after)):
+                kept.append(match)
+        for at, match in enumerate(kept):
+            end = kept[at + 1].start() if at + 1 < len(kept) else len(line)
+            value = line[match.end() : end].strip(" ,;")
+            found.append(Pair(_key(match), value, index, end == len(line)))
+    return found
+
+
+def _starts_label(line: str) -> bool:
+    found = LABEL.match(line)
+    return found is not None and (bool(found.group("colon")) or _key(found) in STRONG)
+
+
+def _heading(line: str) -> bool:
+    return (
+        len(line) <= MAX_HEADING
+        and not any(c.isdigit() for c in line)
+        and (line.isupper() or line.endswith(":"))
+    )
+
+
+def _domain(address: str) -> str:
+    return address.rsplit("@", maxsplit=1)[-1].lower() if "@" in address else ""
+
+
+def match_client(mail: Mail, clients: list[ClientFact]) -> tuple[UUID, str] | None:
+    sender = mail.from_address.lower()
+    if not sender:
+        return None
+    shown = f"From: {mail.from_name} <{sender}>" if mail.from_name else f"From: {sender}"
+    exact = [c for c in clients if c.email and c.email.lower() == sender]
+    if len(exact) == 1:
+        return exact[0].id, shown
+    domain = _domain(sender)
+    if not domain or domain in PUBLIC_DOMAINS:
+        return None
+    same = {c.id for c in clients if c.email and _domain(c.email) == domain}
+    return (next(iter(same)), shown) if len(same) == 1 else None
+
+
+def find_file_number(lines: list[str]) -> tuple[str, int] | None:
+    for index, line in enumerate(lines):
+        for found in FILE_NUMBER.finditer(line):
+            value = found.group(1).strip(".-_/")
+            if any(character.isdigit() for character in value):
+                return value[:60], index
+    return None
+
+
+def find_tier(lines: list[str]) -> tuple[str, int] | None:
+    for pattern, tier in ((RUSH, "rush"), (PRIORITY, "priority")):
+        for index, line in enumerate(lines):
+            if pattern.search(line):
+                return tier, index
+    return None
+
+
+def _mentions(line: str, product: ProductFact) -> bool:
+    name = re.escape(product.name.strip())
+    if name and re.search(rf"(?<!\w){name}(?!\w)", line, re.IGNORECASE):
+        return True
+    return re.search(rf"(?<![\w-]){re.escape(product.code)}(?![\w-])", line) is not None
+
+
+def find_product(lines: list[str], products: list[ProductFact]) -> tuple[UUID, int] | None:
+    ordered = sorted(products, key=lambda p: (-len(p.name), p.code))
+    labelled = [index for index, line in enumerate(lines) if PRODUCT_LABEL.match(line)]
+    subject: list[int] = [0] if lines and lines[0].startswith("Subject:") else []
+    for group in (labelled, subject, range(len(lines))):
+        for index in group:
+            scanned = STREET.sub(" ", lines[index])
+            scanned = re.sub(r",?\s+[A-Z]{2}\s+\d{5}(?:-\d{4})?\b", " ", scanned)
+            for product in ordered:
+                if _mentions(scanned, product):
+                    return product.id, index
+    return None
+
+
+def _place(text: str) -> tuple[str, str, str | None] | None:
+    found = PLACE.match(text)
+    if found is None or found.group(2) not in STATES:
+        return None
+    city = found.group(1).strip(" ,.-")
+    if not city or re.match(r"city\b", city, re.IGNORECASE):
+        return None
+    return city, found.group(2), found.group(3)
+
+
+def _tidy(street: str) -> str:
+    return re.sub(r"\s+", " ", street).strip(" ,.")
+
+
+def _address_at(lines: list[str], index: int) -> Address | None:
+    line = lines[index]
+    found = STREET.search(line)
+    if found is None:
+        return None
+    place = _place(line[found.end() :])
+    shown = line
+    if place is None and index + 1 < len(lines):
+        place = _place(lines[index + 1])
+        if place is not None:
+            shown = f"{line} / {lines[index + 1]}"
+    street = _tidy(found.group(1))
+    if place is None:
+        return Address(street, None, None, None, shown, index)
+    return Address(street, place[0], place[1], place[2], shown, index)
+
+
+def find_address(lines: list[str]) -> Address | None:
+    found = [a for i in range(len(lines)) if (a := _address_at(lines, i)) is not None]
+    if not found:
+        return None
+    labelled = [a for a in found if ADDRESS_LABEL.match(a.line) or a.line.startswith("Subject:")]
+    whole = [a for a in labelled if a.state] or [a for a in found if a.state]
+    return (whole or labelled or found)[0]
+
+
+def _one_line(text: str) -> str:
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def _name(text: str) -> str:
+    return _one_line(text).strip(" ,.")[:MAX_NAME]
+
+
+def find_names(held: list[Pair], key: str) -> tuple[tuple[str, ...], int] | None:
+    for pair in held:
+        if pair.key != key:
+            continue
+        names = [_name(FORMER.split(name, maxsplit=1)[0]) for name in SPLIT_NAMES.split(pair.value)]
+        kept = tuple(n for n in names if _given(n) and any(c.isalpha() for c in n))[:MAX_NAMES]
+        if kept:
+            return kept, pair.index
+    return None
+
+
+def _before_label(text: str) -> str:
+    found = LABEL.search(text)
+    return text[: found.start()] if found else text
+
+
+def find_former(lines: list[str], held: list[Pair]) -> tuple[str, ...]:
+    found = [m.group(2) for line in lines for m in ALSO.finditer(line)]
+    found += [
+        name for pair in held if pair.key == "former" for name in SPLIT_NAMES.split(pair.value)
+    ]
+    kept: list[str] = []
+    for raw in found:
+        name = _name(_before_label(raw))
+        if (
+            _given(name)
+            and any(c.isalpha() for c in name)
+            and name.lower() not in map(str.lower, kept)
+        ):
+            kept.append(name)
+    return tuple(kept[:MAX_NAMES])
+
+
+def find_value(held: list[Pair], key: str) -> tuple[str, int] | None:
+    for pair in held:
+        if pair.key == key and _given(pair.value):
+            return pair.value[:MAX_VALUE], pair.index
+    return None
+
+
+def find_parcel(held: list[Pair]) -> tuple[str, int] | None:
+    for pair in held:
+        if pair.key == "parcel" and any(c.isdigit() for c in pair.value):
+            return pair.value[:MAX_PARCEL], pair.index
+    return None
+
+
+def find_legal(lines: list[str], held: list[Pair]) -> tuple[str, int] | None:
+    for pair in held:
+        if pair.key != "legal" or (pair.value and not _given(pair.value)):
+            continue
+        parts = [pair.value] if pair.value else []
+        if pair.last:
+            for line in lines[pair.index + 1 :]:
+                if _heading(line) or _starts_label(line) or INSTRUCTIONS.match(line):
+                    break
+                parts.append(line)
+        text = " ".join(parts)[:MAX_LEGAL].strip()
+        if _given(text):
+            return text, pair.index
+    return None
+
+
+def _item(text: str) -> str:
+    found = BULLET.match(text.strip())
+    return (found.group(1) if found else text).strip()
+
+
+def find_instructions(lines: list[str], loose: bool) -> list[tuple[str, int]]:
+    if not loose:
+        found = [
+            (_item(m.group(1)), index)
+            for index, line in enumerate(lines)
+            if (m := EMAIL_INSTRUCTION.match(line))
+        ]
+        return [(text[:MAX_ITEM], index) for text, index in found if _given(text)][:MAX_ITEMS]
+    items: list[tuple[str, int]] = []
+    under = False
+    for index, line in enumerate(lines):
+        header = INSTRUCTIONS.match(line)
+        if header:
+            under = True
+            if header.group(1) and _given(_item(header.group(1))):
+                items.append((_item(header.group(1)), index))
+            continue
+        bullet = BULLET.match(line)
+        if not under or not _given(line) or _starts_label(line) or (_heading(line) and not bullet):
+            under = False
+        elif bullet or not items:
+            items.append((_one_line(bullet.group(1) if bullet else line), index))
+        elif line.strip()[0].islower():
+            items[-1] = (_one_line(f"{items[-1][0]} {line}"), items[-1][1])
+        else:
+            under = False
+    return [(text[:MAX_ITEM], index) for text, index in items if _given(text)][:MAX_ITEMS]
+
+
+def find_county(
+    lines: list[str], counties: list[CountyFact], state: str | None, held: list[Pair]
+) -> tuple[UUID, int] | None:
+    named = [(pair.value, pair.index) for pair in held if pair.key == "county"]
+    named += [
+        (found.group(1), index)
+        for index, line in enumerate(lines)
+        for pattern in (COUNTY_BEFORE, COUNTY_AFTER)
+        for found in pattern.finditer(line)
+    ]
+    for name, index in named:
+        words = name.lower().split()[:4]
+        for start in range(len(words)):
+            for end in range(len(words), start, -1):
+                wanted = " ".join(words[start:end])
+                matching = [c for c in counties if c.name.lower().removesuffix(" county") == wanted]
+                chosen = [c for c in matching if c.state == state] if state else matching
+                if len(chosen) == 1:
+                    return chosen[0].id, index
+    return None
+
+
+def _stated(name: str, value: str) -> str | None:
+    if name == "state":
+        return value.upper() if value.upper() in STATES else None
+    if name == "zip":
+        return value if re.fullmatch(r"\d{5}(-\d{4})?", value) else None
+    return value if value and len(value) <= MAX_CITY else None
+
+
+def find_place(
+    lines: list[str], address: Address | None, held: list[Pair]
+) -> dict[str, tuple[str, int]]:
+    found: dict[str, tuple[str, int]] = {}
+    if address is not None:
+        found["street"] = (address.street[:200], address.index)
+        for name, value in (("city", address.city), ("state", address.state), ("zip", address.zip)):
+            if value:
+                found[name] = (value, address.index)
+    for pair in held:
+        value = _stated(pair.key, pair.value.strip(" ,.")) if pair.key in PLACES else None
+        if value and pair.key not in found:
+            found[pair.key] = (value, pair.index)
+    return found
+
+
+def read_source(
+    source: Source,
+    mail: Mail,
+    clients: list[ClientFact],
+    products: list[ProductFact],
+    counties: list[CountyFact],
+) -> Read:
+    lines = list(source.lines)
+    loose = source.kind == "file"
+    held = pairs(lines, loose)
+    address = find_address(lines)
+    place = find_place(lines, address, held)
+    state = place["state"][0] if "state" in place else None
+    hits: dict[str, tuple[object, int] | None] = {
+        "client_file_number": find_file_number(lines),
+        "product_id": find_product(lines, products),
+        "tier": find_tier(lines),
+        **{f"property_{name}": hit for name, hit in place.items()},
+        "county_id": find_county(lines, counties, state, held),
+        "buyers": find_names(held, "buyers"),
+        "sellers": find_names(held, "sellers"),
+        "parcel_number": find_parcel(held),
+        "legal_description": find_legal(lines, held),
+        "lender": find_value(held, "lender"),
+    }
+    fields = {
+        name: Found(
+            hit[0],
+            source.wheres[hit[1]],
+            address.line if address and hit[1] == address.index else lines[hit[1]],
+        )
+        for name, hit in hits.items()
+        if hit is not None
+    }
+    client = match_client(mail, clients) if source.kind == "email" else None
+    if client is not None:
+        fields["client_id"] = Found(client[0], Where(source.document, None, None, None), client[1])
+    return Read(
+        fields,
+        tuple(
+            Instruction(text, source.wheres[index])
+            for text, index in find_instructions(lines, loose)
+        ),
+        find_former(lines, held),
+        source.scanned,
+    )
+
+
+def lines_of(mail: Mail) -> list[str]:
+    return list(email_source(mail).lines)
+
+
+def extract(
+    mail: Mail,
+    clients: list[ClientFact],
+    products: list[ProductFact],
+    counties: list[CountyFact],
+) -> Extraction:
+    read = read_source(email_source(mail), mail, clients, products, counties)
+    held: dict[str, Any] = {name: found.value for name, found in read.fields.items()}
+    return Extraction(
+        **{name: held[name] for name in Extraction.__dataclass_fields__ if name in held},
+        evidence={name: found.quote for name, found in read.fields.items()},
+    )

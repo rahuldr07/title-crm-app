@@ -9,10 +9,7 @@ from titlecrm.core.context import RequestContext
 from titlecrm.core.inbound import handled, receive
 from titlecrm.core.jobs import defer
 from titlecrm.core.models import InboundEvent
-from titlecrm.modules.clients import active_products, client_contacts
-from titlecrm.modules.counties import county_names
-from titlecrm.modules.intake import rules
-from titlecrm.modules.intake.loading import READ, recheck
+from titlecrm.modules.intake.loading import READ
 from titlecrm.modules.intake.models import (
     DraftStatus,
     IntakeAttachment,
@@ -21,12 +18,22 @@ from titlecrm.modules.intake.models import (
     MessageStatus,
 )
 from titlecrm.modules.intake.parsing import MAX_MESSAGE_BYTES, Parsed
+from titlecrm.modules.intake.reading import reread
 
 EXTRACT = "intake.extract"
 TOO_LARGE = f"The message is larger than {MAX_MESSAGE_BYTES >> 20} MB, so it was not kept."
 UNREADABLE = "The message could not be read as an email, so it was not kept."
 NOT_DUPLICATE = text("status <> 'duplicate'")
-DOCUMENT_TYPES = ("application/pdf", "image/png", "image/jpeg", "image/tiff")
+DOCUMENT_TYPES = (
+    "application/pdf",
+    "application/octet-stream",
+    "image/png",
+    "image/x-png",
+    "image/jpeg",
+    "image/jpg",
+    "image/pjpeg",
+    "image/tiff",
+)
 DOCUMENT_ENDINGS = (".pdf", ".png", ".jpg", ".jpeg", ".tif", ".tiff")
 
 
@@ -152,45 +159,29 @@ async def extract_draft(ctx: RequestContext, event: UUID) -> None:
         select(IntakeMessage).where(IntakeMessage.inbound_event_id == event).with_for_update()
     )
     if message is not None and message.status is MessageStatus.NEW:
-        found = rules.extract(
-            rules.Mail(message.from_address, message.from_name, message.subject, message.text_body),
-            [
-                rules.ClientFact(c.id, c.code, c.name, c.billing_email)
-                for c in await client_contacts(ctx)
-            ],
-            [rules.ProductFact(p.id, p.code, p.name) for p in await active_products(ctx)],
-            [rules.CountyFact(c.id, c.state, c.name) for c in await county_names(ctx)],
-        )
-        draft = IntakeDraft(
-            tenant_id=ctx.tenant_id,
-            message_id=message.id,
-            status=DraftStatus.NEEDS_REVIEW,
-            client_id=found.client_id,
-            client_file_number=found.client_file_number,
-            product_id=found.product_id,
-            tier=found.tier,
-            property_street=found.property_street,
-            property_city=found.property_city,
-            property_state=found.property_state,
-            property_zip=found.property_zip,
-            county_id=found.county_id,
-            buyers=list(found.buyers),
-            sellers=list(found.sellers),
-            evidence=dict(found.evidence),
-            corrected=[],
-        )
         files = await ctx.db.execute(
             select(IntakeAttachment.content_type, IntakeAttachment.filename).where(
                 IntakeAttachment.message_id == message.id
             )
         )
-        if any(
+        documents = any(
             file.content_type in DOCUMENT_TYPES or file.filename.lower().endswith(DOCUMENT_ENDINGS)
             for file in files
-        ):
-            draft.reading = "reading"
+        )
+        ctx.db.add(
+            IntakeDraft(
+                tenant_id=ctx.tenant_id,
+                message_id=message.id,
+                status=DraftStatus.NEEDS_REVIEW,
+                evidence={},
+                corrected=[],
+                readings={},
+                reading="reading" if documents else "done",
+            )
+        )
+        if documents:
             await defer(ctx, READ, queueing_lock=f"intake.read:{message.id}", message=message.id)
-        await recheck(ctx, draft)
-        ctx.db.add(draft)
+        await ctx.db.flush()
+        await reread(ctx, message.id)
         message.status = MessageStatus.DRAFTED
     await handled(ctx, event)

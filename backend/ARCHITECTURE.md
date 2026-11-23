@@ -1229,8 +1229,10 @@ is the one way in, whatever delivers the mail:
 5. `intake.extract(event)` builds the draft and marks the event handled in one transaction. The
    draft is unique per message, and the job does nothing for a message that is no longer `new`.
    A message with an attachment that could be a document (a PDF or PNG, JPEG or TIFF image, by
-   type or name) gets `reading = 'reading'` on its draft and queues
-   `intake.read_documents(message)`; one without is `done` at once.
+   type or name, or any `application/octet-stream` file, since the reader decides by the file's
+   first bytes) gets `reading = 'reading'` on its draft and queues
+   `intake.read_documents(message)`; one without is `done` at once. The draft's first values are
+   the email's, through `reading.reread()`.
 
 **Reading the files.** `intake.read_documents` runs on the `pdf` queue (3 attempts, one job per
 message through the queueing lock `intake.read:<message id>`). It loads the message's attachments
@@ -1242,43 +1244,81 @@ not yet read (`read_state IS NULL`), then, with no transaction open, gets each f
 `[{"t": text, "b": [x0, y0, x1, y1]}]` in fractions of the page with a top-left origin;
 `ON CONFLICT DO NOTHING` on the attachment and page number), sets each attachment's `read_state`
 (`read`, `scanned`, `partly_scanned`, `unreadable`, `locked`, `not_a_document`), `page_count` and
-`pages_kept`, and sets the draft's `reading` to `done`, checking an open draft again. A bad file is
+`pages_kept`, and sets the draft's `reading` to `done`, then reads an open draft again with `reread()`. A bad file is
 a state on its attachment, never a failed job; when the job does fail, the images it wrote are
 deleted, and a retry skips the attachments already recorded. A job that gave up leaves its files
 unread (`read_state` NULL) and its draft's `reading` column as it was, so "still reading" is worked
 out where it is read: `loading.still_reading()` holds when `reading` is `reading` and a `todo` or
 `doing` job for the message exists (`core.jobs.in_flight`). The stored status leaves reading out,
 and a `ready` draft that is still reading is shown and filtered as `needs_review`
-(`loading.shown_status()`). `intake_pages` is append-only and not audited (`enable_tenant_rls()` and
-`grant_app()`); its rows go with their attachment. `intake_attachments.role` (`form`, `other`,
-`file`) and the draft's `parcel_number`, `legal_description`, `lender`, `former_names`,
-`instructions`, `readings` and `applied` are added for the reading of the form and are not filled
-yet.
+(`loading.shown_status()`), and the draft's `reading` field says `reading` only while
+`still_reading()` holds. `intake_pages` is append-only and not audited (`enable_tenant_rls()` and
+`grant_app()`); its rows go with their attachment. The draft's `applied` is not filled yet.
 
-**Extraction** (`intake/rules.py`) is deterministic in this cut: no model is called. Each rule
-reads the subject and the body up to the first quoted reply, line by line, and every value keeps the
-exact line it was read from in `evidence`:
+**Extraction** (`intake/rules/`) is deterministic in this cut: no model is called.
+`rules.read_source()` reads one source at a time, line by line: the email (the subject and the body
+up to the first quoted reply, blank lines dropped) and each read attachment (every page's lines in
+order). Each line keeps its place (`Where`: the document, the 1-based page and the line's box for a
+file, the body line's 0-based index for the email), so every value found keeps its place and the
+exact line it was read from. Labels are found anywhere in a line, so a form row that holds two
+pairs ("Borrower Name John Smith Seller Name Mary Jones", as pdfium merges columns on one
+baseline) gives both; a value runs to the next label. In the email a label needs a colon; on a
+form it may stand without one at the start of a line, or mid-line when it starts with a capital
+and has text on both sides (bare "Owner" never does, so "Two Owner Search" stays a product).
+"(left blank)", "left blank", "n/a" and an empty value count as not given.
 
 | Field | Rule |
 | --- | --- |
-| client | the sender's address equal to one active client's `billing_email`, or, for a domain that is not a public mail provider, the sender's domain equal to the domain of exactly one client's |
+| client | the email's sender only: the address equal to one active client's `billing_email`, or, for a domain that is not a public mail provider, the sender's domain equal to the domain of exactly one client's |
 | file number | a labelled value (`File`, `Order`, `Loan`, `Escrow`, `Ref`, `Case`, with `No`, `Number` or `#`) holding a digit |
-| product | an active product's name anywhere, or its code as an exact upper-case word, never inside the address; a `Product:` or `Search type:` line first, then the subject, then the body |
+| product | an active product's name anywhere, or its code as an exact upper-case word, never inside the address; a `Product:` or `Search type:` line first, then the subject, then the rest |
 | tier | `rush` wins over `priority`, `expedite`, `urgent` and `ASAP`; `no rush` is not a rush |
-| address | a house number, capitalised words and a street suffix, with `City, ST 12345` on the same or the next line, or `City:`, `State:` and `Zip:` lines; a labelled property line wins over an earlier address |
-| county | `<Name> County` or `County: <Name>` matched to the company's counties within the property's state; never guessed when the state is unknown and two states share the name |
-| buyers, sellers | `Borrower`, `Buyer` or `Purchaser`, and `Seller` or `Owner` lines, split on `and`, `&` and `;` |
+| address | a house number, capitalised words and a street suffix, with `City, ST 12345` on the same or the next line (a "city" that starts with the word City is a label, not a city), or `City`, `State` and `Zip` labels; a labelled property line wins over an earlier address |
+| county | a `County` label's value, then `<Name> County` or `County: <Name>`, matched to the company's counties within the property's state; never guessed when the state is unknown and two states share the name |
+| buyers, sellers | `Borrower`, `Buyer` or `Purchaser`, and `Seller` or `Owner` (with `Current`, `Record`, `Vested`, `Name`, `(s)`) labels, split on `and`, `&`, `;` and ` / `; a former name after a name is cut off |
+| parcel | `Parcel`, `Tax ID`, `Tax parcel`, `APN`, `PIN` or `Parcel / Tax ID` (with `No`, `Number`, `ID` or `#`) followed by a value holding a digit |
+| lender | a `Lender` or `Mortgagee` label |
+| legal description | the text after a `Legal description` label, and the lines below it when the label ends its line, up to the next label, a heading (a short line in capitals or ending in a colon) or instructions, at most 2,000 characters |
+| instructions | on a form, the numbered or bulleted lines under `Special instructions`, `Instructions` or `Notes` (a plain line starts an item when none is open and continues one when it starts in lower case); in the email, only an `Instructions:` line. The number or bullet is dropped, so `1. …` numbering is added in one place when the list is written to an order |
+| former names | `formerly known as`, `f/k/a`, `a/k/a`, `aka` or `formerly` between two capitalised names, and an `Also known as` label |
 
-A draft is `ready` when it has a client, a product, a street, a city and a state, matches no
-open order and is not still reading its files, and `needs_review` otherwise, with whatever was
-found. `duplicate_of_order_id` is set when the client has an open order (not sent, not cancelled)
-with the same file number or the same street, city and state, and is worked out again after every
+`rules.merge()` then joins the email's reading and the files':
+
+1. The order form is the attachment whose reading has the most fields (a scanned one counts even
+   with none); the others are other documents. Its attachment's `role` is `form`, the others
+   `other`, and a file that is not a document `file`.
+2. A field found in the form and the email with the same text (`same_text()`, names in any order) is
+   `read` with the form as its source; different text is a `conflict` holding both as options, and
+   the draft's value is left empty (`standard` for the tier) until a person chooses.
+3. A field found in only one of them is `read`.
+4. An expected field (the five required ones and the parcel number) found in neither but in
+   another document is `missing` with that value as a suggestion, never applied by itself.
+5. An expected field found nowhere is `missing`, or `unreadable` when the form has scanned pages.
+6. An instruction in the email that is not on the form is marked `only_in_email` (only when there
+   is a form).
+7. A field in `corrected` keeps its value and its reading from before; no later reading overwrites
+   either.
+
+The draft stores the values, `readings` (per field: `state`, `source` with the document, page, box,
+line and quote, `options` and `by`), `instructions`, `former_names` and `evidence` (the quote per
+field read, as before). `reread()` does this for an open draft each time something new is read,
+and never for a created or dismissed one.
+
+A draft is `ready` when it has a client, a product, a street, a city and a state, no reading is
+`conflict`, `unsure`, `missing` or `unreadable` (`rules.ready()`), it matches no open order and it
+is not still reading its files, and `needs_review` otherwise, with whatever was found.
+`duplicate_of_order_id` is set when the client has an open order (not sent, not cancelled) with the
+same file number or the same street, city and state, and is worked out again after every
 correction. The golden cases are the `.eml` files in `tests/intake/fixtures/` with `expected.json`.
 
 **Deciding.** `POST /api/intake/drafts/{id}/change` corrects fields and records their names in
-`corrected` (the base of the accuracy figures). `.../create-order` builds an `OrderCreate` (received
+`corrected` (the base of the accuracy figures). A changed value's reading becomes `chosen` when it
+equals one of the reading's options and `typed` otherwise; `confirm` marks fields `confirmed`, and
+`leave_for_searcher` marks them `left_for_searcher` (422 `intake.cannot_leave` for a required
+field). Former names and instructions stay as read. `.../create-order` builds an `OrderCreate` (received
 at the moment the mail arrived) and calls `orders.create_order` in the same transaction, so it
-needs `orders.create` beside `intake.manage`; an incomplete draft is 422
+needs `orders.create` beside `intake.manage`; a draft still reading its files is 409
+`intake.still_reading` ("Still reading the form…"), an incomplete draft is 422
 `intake.draft_incomplete` naming the fields, and a matching open order is 409
 `intake.duplicate_order` until the request sends `confirm_duplicate`. `create_order` takes the
 assignment lock, which must be a transaction's first lock, so the draft row is locked after it and
@@ -1310,8 +1350,8 @@ for Resend) is one more entry beside `generic` with its own verifier.
 images, text, CSV, Office files, zip) and `application/octet-stream` otherwise, with `nosniff`.
 The file is read from storage after the request's transaction has closed.
 
-**Not built yet:** extraction by Claude with server-checked evidence quotes (the `evidence` column
-is already its shape); reading values from the attachments' pages; the Resend
+**Not built yet:** extraction by Claude with server-checked evidence quotes (`reread()` already
+takes a further reading to merge); the Resend
 verifier; mailbox connections; the confirmation mail to the client; the accuracy report over
 `corrected`; retention of inbound mail (`privacy` lists it with `enforced: false`, and its files
 are not yet removed with the rows or at offboarding); message text and files are stored as
