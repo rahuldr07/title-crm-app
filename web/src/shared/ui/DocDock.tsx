@@ -187,7 +187,7 @@ export function DocDock({
       ) : null}
       {set && phone && button
         ? createPortal(
-            <Btn className={cn('fixed right-[max(--spacing(4),env(safe-area-inset-right))] bottom-[calc(var(--bar-h)+var(--dock-h,0px)+--spacing(2)+env(safe-area-inset-bottom))] z-(--z-sticky) shadow-float', open && 'invisible')} onClick={() => onOpen(true)}>
+            <Btn className={cn('fixed right-[max(--spacing(4),env(safe-area-inset-right))] bottom-[calc(var(--bar-h)+var(--dock-h,0rem)+--spacing(2)+env(safe-area-inset-bottom))] z-(--z-sticky) shadow-float', open && 'invisible')} onClick={() => onOpen(true)}>
               Order form
             </Btn>,
             document.body,

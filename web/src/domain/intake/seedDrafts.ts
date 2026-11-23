@@ -146,7 +146,7 @@ function conflict(at: Date): WireDraft {
         { value: 'COS', from: 'form', source: on(f, 1, 4, 'Product ☐ Full Search ☐ Two Owner ☒ Current Owner') },
         { value: 'TOS', from: 'email', source: mailLine(1, 'Please run a Two Owner search on the attached.') },
       ]),
-      tier: read(on(f, 1, 5, 'Needed by Wed 08/05/2026')),
+      tier: read(on(f, 1, 5, 'Needed by Wed 08/05')),
       ...place(on(f, 1, 7, 'Street 88 Marsh Creek Road, Dover, DE 19901')),
       county_id: read(on(f, 1, 8, 'County Kent')),
       parcel_number: read(null, 'rules', 'missing', [{ value: 'ED-05-077.00-01-12.00', from: 'other', source: on(deed, 1, 3, 'Tax Parcel No. ED-05-077.00-01-12.00') }]),
