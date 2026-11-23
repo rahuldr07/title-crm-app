@@ -1,5 +1,4 @@
 import { orderById } from '@/domain/orders/orders'
-import type { DraftDecision } from '@/domain/orders/intakeMail'
 import type { Instruction, Reading, Source, WireDraft } from './intake.api'
 
 const REVISED = '4192345-1'
@@ -249,8 +248,3 @@ function kept(at: Date): WireDraft {
 }
 
 export const seedDrafts = (at: Date): WireDraft[] => [clean(at), conflict(at), fax(at), revision(at), kept(at)]
-
-const closed = (how: DraftDecision | string | undefined): boolean => typeof how === 'object' && (!!how.order || !!how.dismissed)
-
-export const seedWaiting = (at: Date, handled: Readonly<Record<string, DraftDecision | string>>): number =>
-  seedDrafts(at).filter((d) => d.status !== 'created' && d.status !== 'dismissed' && !closed(handled[d.id])).length
