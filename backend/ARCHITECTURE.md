@@ -1244,18 +1244,21 @@ not yet read (`read_state IS NULL`), then, with no transaction open, gets each f
 `[{"t": text, "b": [x0, y0, x1, y1]}]` in fractions of the page with a top-left origin;
 `ON CONFLICT DO NOTHING` on the attachment and page number), sets each attachment's `read_state`
 (`read`, `scanned`, `partly_scanned`, `unreadable`, `locked`, `not_a_document`), `page_count` and
-`pages_kept`, and sets the draft's `reading` to `done`, then reads an open draft again with `reread()`. A bad file is
+`pages_kept`, reads an open draft again with `reread()`, and sets the draft's `reading` to `done`
+unless it queues the Claude reading below. A bad file is
 a state on its attachment, never a failed job; when the job does fail, the images it wrote are
 deleted, and a retry skips the attachments already recorded. A job that gave up leaves its files
 unread (`read_state` NULL) and its draft's `reading` column as it was, so "still reading" is worked
 out where it is read: `loading.still_reading()` holds when `reading` is `reading` and a `todo` or
-`doing` job for the message exists (`core.jobs.in_flight`). The stored status leaves reading out,
+`doing` `intake.read_documents` or `intake.read_with_claude` job for the message exists
+(`core.jobs.in_flight`). The stored status leaves reading out,
 and a `ready` draft that is still reading is shown and filtered as `needs_review`
 (`loading.shown_status()`), and the draft's `reading` field says `reading` only while
 `still_reading()` holds. `intake_pages` is append-only and not audited (`enable_tenant_rls()` and
 `grant_app()`); its rows go with their attachment. The draft's `applied` is not filled yet.
 
-**Extraction** (`intake/rules/`) is deterministic in this cut: no model is called.
+**Extraction** (`intake/rules/`) is deterministic; a Claude reading, when configured, is merged
+over it (below).
 `rules.read_source()` reads one source at a time, line by line: the email (the subject and the body
 up to the first quoted reply, blank lines dropped) and each read attachment (every page's lines in
 order). Each line keeps its place (`Where`: the document, the 1-based page and the line's box for a
@@ -1319,6 +1322,37 @@ is not still reading its files, and `needs_review` otherwise, with whatever was 
 same file number or the same street, city and state, and is worked out again after every
 correction. The golden cases are the `.eml` files in `tests/intake/fixtures/` with `expected.json`.
 
+**Reading with Claude.** Only when `TITLECRM_ANTHROPIC_API_KEY` is set; without it nothing is
+sent anywhere, and the fields of a scanned form stay `unreadable` for a person to type.
+`record_pages()` then queues `intake.read_with_claude(message)` (default queue, 3 attempts, the
+queueing lock `intake.claude:<message id>`) for an open draft whose message has a form or a scanned
+attachment, and leaves `reading` as `reading`. The job, with no transaction open, sends one request
+through `infrastructure/claude.parse()`: `messages.parse` on `TITLECRM_INTAKE_MODEL`
+(`claude-sonnet-5-5`) with the Pydantic `schemas.ClaudeReading` as the structured output,
+`inference_geo="us"`, and the static prompt `intake/templates/claude_reading.txt` as a cached
+system block. The content is every read attachment in order, each after a `Document N` line: a PDF
+inline as a base64 `document` block when all its pages were kept, otherwise its stored page PNGs as
+`image` blocks; then the email's subject and text as the last document. Nothing else about the
+company goes out: no ids, no client, product or county lists. The SDK client is beta only because
+the stable `parse` does not take `inference_geo` yet. A `refusal` or `max_tokens` stop, or any
+error, is logged by its kind only (never the content, the pages or the key) and leaves the rules'
+reading in place; on every outcome the job sets `reading` to `done`, and with a reading it calls
+`reread(..., claude=...)`, which skips a draft that is no longer open.
+
+Claude's answer is never trusted as an id or a place. For each field it gives the value as written,
+the document number, the page, the exact quote and `sure`; the client stays the sender's
+(`match_client`), and the product, county and tier go through `find_product`, `find_county` (within
+Claude's state) and `find_tier` over Claude's text; the state must be a state code and the zip five
+or nine digits. `rules.check()` then tests the quote: on a page with text, case and spacing ignored,
+against the page's lines joined in order; found, the value takes the box of the line where the quote
+starts and is sure; not found, its source is the page alone and it is `unsure`. On a scanned page
+the source is the page and `sure` is Claude's. A quote naming the email is checked against the
+email's lines the same way; a page that was not kept gives a document-level, `unsure` source.
+`merge()` folds Claude's fields over the rules' per document: a value both agree on keeps the rules'
+box, a different one is Claude's (`by: claude`), and an unsure one is `unsure`. Claude's
+instructions, with their suggested stages, replace the rules' when there are any; its former names
+are added to theirs. A person's corrections stay as they are.
+
 **Deciding.** `POST /api/intake/drafts/{id}/change` corrects fields and records their names in
 `corrected` (the base of the accuracy figures). A changed value's reading, or the reading of a value
 sent unchanged while it is `conflict`, `missing`, `unsure` or `unreadable` (so a tier conflict can be
@@ -1364,8 +1398,7 @@ for Resend) is one more entry beside `generic` with its own verifier.
 images, text, CSV, Office files, zip) and `application/octet-stream` otherwise, with `nosniff`.
 The file is read from storage after the request's transaction has closed.
 
-**Not built yet:** extraction by Claude with server-checked evidence quotes (`reread()` already
-takes a further reading to merge); the Resend
+**Not built yet:** the Resend
 verifier; mailbox connections; the confirmation mail to the client; the accuracy report over
 `corrected`; retention of inbound mail (`privacy` lists it with `enforced: false`, and its files
 are not yet removed with the rows or at offboarding); message text and files are stored as

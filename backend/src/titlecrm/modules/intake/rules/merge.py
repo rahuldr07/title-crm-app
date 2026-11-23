@@ -1,6 +1,8 @@
 import re
+from bisect import bisect_right
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
+from itertools import accumulate
 from uuid import UUID
 
 from titlecrm.modules.intake.rules.finders import Found, Instruction, Read, Where
@@ -74,6 +76,26 @@ def plain(value: object) -> object:
     if isinstance(value, tuple):
         return list(value)
     return value
+
+
+def _squeezed(text: str) -> str:
+    return re.sub(r"\s+", "", text).casefold()
+
+
+def check(
+    found: Found, page_lines: tuple[str, ...] | None, page_wheres: tuple[Where, ...] | None
+) -> Found:
+    page = replace(found.where, box=None, line=None)
+    if page_lines is None or page_wheres is None:
+        return replace(found, where=page)
+    flat = [_squeezed(line) for line in page_lines]
+    wanted = _squeezed(found.quote)
+    at = "".join(flat).find(wanted) if wanted else -1
+    if at < 0:
+        return replace(found, where=page, sure=False)
+    return replace(
+        found, where=page_wheres[bisect_right(list(accumulate(map(len, flat))), at)], sure=True
+    )
 
 
 def _names(names: tuple[object, ...]) -> list[str]:

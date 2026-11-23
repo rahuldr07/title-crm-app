@@ -1,10 +1,12 @@
 import asyncio
+import base64
 import hashlib
 import logging
 import re
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
+from pathlib import Path
 from uuid import UUID, uuid7
 
 from sqlalchemy import select, text
@@ -15,18 +17,20 @@ from titlecrm.core.config import settings
 from titlecrm.core.context import RequestContext, Scope, SystemActor
 from titlecrm.core.database import transaction
 from titlecrm.core.jobs import Work, task
-from titlecrm.infrastructure import storage
+from titlecrm.infrastructure import claude, storage
 from titlecrm.infrastructure.pdf_reading import FileReading, read_file
 from titlecrm.modules.intake import parsing
-from titlecrm.modules.intake.loading import READ
-from titlecrm.modules.intake.models import IntakeAttachment
-from titlecrm.modules.intake.reading import record_pages
+from titlecrm.modules.intake.loading import CLAUDE, READ
+from titlecrm.modules.intake.models import IntakeAttachment, IntakeMessage, IntakePage
+from titlecrm.modules.intake.reading import SCANNED, record_claude, record_pages
 from titlecrm.modules.intake.receiving import Incoming, Outcome, extract_draft, record
+from titlecrm.modules.intake.schemas import ClaudeReading
 
 log = logging.getLogger("titlecrm.intake")
 LOOKUP = text("SELECT tenant_id, address_id FROM intake_tenant_by_address(:local)")
 LOCAL = re.compile(r"[a-z0-9][a-z0-9-]{0,62}[a-z0-9]")
 RECEIVER = "intake.receive"
+PROMPT = (Path(__file__).parent / "templates" / "claude_reading.txt").read_text()
 
 
 @dataclass(frozen=True, slots=True)
@@ -178,3 +182,63 @@ async def read_documents(work: Work, message: UUID) -> None:
     except Exception:
         await _discard(None, tuple(written))
         raise
+
+
+def _block(kind: str, media_type: str, data: bytes) -> dict[str, object]:
+    source = {"type": "base64", "media_type": media_type, "data": base64.b64encode(data).decode()}
+    return {"type": kind, "source": source}
+
+
+@task(CLAUDE, attempts=3)
+async def read_with_claude(work: Work, message: UUID) -> None:
+    async with work.read() as ctx:
+        files = (
+            await ctx.db.execute(
+                select(
+                    IntakeAttachment.id,
+                    IntakeAttachment.storage_key,
+                    IntakeAttachment.page_count,
+                    IntakeAttachment.pages_kept,
+                )
+                .where(
+                    IntakeAttachment.message_id == message,
+                    IntakeAttachment.read_state.in_(("read", *SCANNED)),
+                )
+                .order_by(IntakeAttachment.position)
+            )
+        ).all()
+        images = (
+            await ctx.db.execute(
+                select(IntakePage.attachment_id, IntakePage.image_key)
+                .where(IntakePage.attachment_id.in_([file.id for file in files]))
+                .order_by(IntakePage.number)
+            )
+        ).all()
+        mail = (
+            await ctx.db.execute(
+                select(IntakeMessage.subject, IntakeMessage.text_body).where(
+                    IntakeMessage.id == message
+                )
+            )
+        ).one()
+    reading = None
+    try:
+        content: list[dict[str, object]] = []
+        for number, file in enumerate(files, start=1):
+            content.append({"type": "text", "text": f"Document {number}"})
+            data = await storage.get(file.storage_key)
+            if data.startswith(b"%PDF-") and file.page_count == file.pages_kept:
+                content.append(_block("document", "application/pdf", data))
+                continue
+            for page in images:
+                if page.attachment_id == file.id:
+                    content.append(_block("image", "image/png", await storage.get(page.image_key)))
+        email = (
+            f"Document {len(files) + 1} (the email)\nSubject: {mail.subject}\n\n{mail.text_body}"
+        )
+        content.append({"type": "text", "text": email})
+        reading = await claude.parse(system=PROMPT, content=content, output=ClaudeReading)
+    except Exception as error:
+        log.warning("claude reading of message %s failed with %s", message, type(error).__name__)
+    async with work.write() as ctx:
+        await record_claude(ctx, message, reading, [file.id for file in files])

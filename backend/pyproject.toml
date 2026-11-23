@@ -29,6 +29,7 @@ dependencies = [
   "openpyxl>=3.1.5",
   "pypdfium2==5.13.0",
   "pillow>=13.0.0",
+  "anthropic>=1.8,<2",
 ]
 
 [dependency-groups]
@@ -131,6 +132,7 @@ forbidden_modules = [
   "psycopg",
   "procrastinate",
   "httpx2",
+  "anthropic",
 ]
 
 [[tool.importlinter.contracts]]

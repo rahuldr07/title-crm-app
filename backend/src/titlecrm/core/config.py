@@ -44,6 +44,8 @@ class Settings(BaseSettings):
     pdf_read_seconds: Annotated[int, Field(gt=0)] = 60
     pdf_read_memory_mb: Annotated[int, Field(gt=0)] = 1024
     pdf_max_pages: Annotated[int, Field(gt=0)] = 30
+    anthropic_api_key: SecretStr | None = None
+    intake_model: str = "claude-sonnet-5-5"
 
     @property
     def deployed(self) -> bool:

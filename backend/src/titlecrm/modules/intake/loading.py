@@ -2,7 +2,7 @@ from collections import defaultdict
 from collections.abc import Sequence
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, and_, case, select, type_coerce
+from sqlalchemy import ColumnElement, and_, case, or_, select, type_coerce
 
 from titlecrm.core.config import settings
 from titlecrm.core.context import RequestContext
@@ -30,6 +30,7 @@ from titlecrm.modules.permissions import covers
 
 OPEN = (DraftStatus.READY, DraftStatus.NEEDS_REVIEW)
 READ = "intake.read_documents"
+CLAUDE = "intake.read_with_claude"
 CLOSED = "This draft is already decided; reopen it first if it was dismissed."
 MESSAGE = (
     IntakeMessage.id,
@@ -67,7 +68,8 @@ async def recheck(ctx: RequestContext, draft: IntakeDraft) -> None:
 
 def still_reading() -> ColumnElement[bool]:
     return and_(
-        IntakeDraft.reading == "reading", in_flight(READ, "message", IntakeDraft.message_id)
+        IntakeDraft.reading == "reading",
+        or_(*(in_flight(name, "message", IntakeDraft.message_id) for name in (READ, CLAUDE))),
     )
 
 

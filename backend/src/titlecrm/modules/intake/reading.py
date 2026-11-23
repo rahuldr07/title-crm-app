@@ -1,22 +1,53 @@
+import re
+from typing import Any
 from uuid import UUID, uuid7
 
-from sqlalchemy import select, update
+from sqlalchemy import exists, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 
+from titlecrm.core.config import settings
 from titlecrm.core.context import RequestContext
+from titlecrm.core.jobs import defer
 from titlecrm.infrastructure.pdf_reading import FileReading
 from titlecrm.modules.clients import active_products, client_contacts
 from titlecrm.modules.counties import county_names
 from titlecrm.modules.intake import rules
-from titlecrm.modules.intake.loading import OPEN, READ, recheck
+from titlecrm.modules.intake.loading import CLAUDE, OPEN, READ, recheck
 from titlecrm.modules.intake.models import (
     IntakeAttachment,
     IntakeDraft,
     IntakeMessage,
     IntakePage,
 )
+from titlecrm.modules.intake.schemas import (
+    ClaudeField,
+    ClaudeInstruction,
+    ClaudeNames,
+    ClaudeReading,
+)
 
 SCANNED = ("scanned", "partly_scanned")
+FIELDS = {
+    "client_file_number": "client_file_number",
+    "product": "product_id",
+    "tier": "tier",
+    "property_street": "property_street",
+    "property_city": "property_city",
+    "property_state": "property_state",
+    "property_zip": "property_zip",
+    "county": "county_id",
+    "parcel_number": "parcel_number",
+    "legal_description": "legal_description",
+    "lender": "lender",
+}
+LIMITS = {
+    "client_file_number": 60,
+    "property_street": 200,
+    "property_city": 60,
+    "parcel_number": 100,
+    "legal_description": 2000,
+    "lender": 200,
+}
 
 
 async def record_pages(
@@ -57,10 +88,34 @@ async def record_pages(
                 pages_kept=len(reading.pages),
             )
         )
+    await reread(ctx, message_id)
+    wanted = settings().anthropic_api_key is not None and await ctx.db.scalar(
+        select(
+            exists().where(IntakeDraft.message_id == message_id, IntakeDraft.status.in_(OPEN))
+            & exists().where(
+                IntakeAttachment.message_id == message_id,
+                or_(IntakeAttachment.role == "form", IntakeAttachment.read_state.in_(SCANNED)),
+            )
+        )
+    )
+    if wanted:
+        await defer(ctx, CLAUDE, queueing_lock=f"intake.claude:{message_id}", message=message_id)
+        return
     await ctx.db.execute(
         update(IntakeDraft).where(IntakeDraft.message_id == message_id).values(reading="done")
     )
-    await reread(ctx, message_id)
+
+
+def _lines(
+    attachment_id: UUID, number: int, lines: list[dict[str, Any]]
+) -> list[tuple[str, rules.Where]]:
+    found: list[tuple[str, rules.Where]] = []
+    for line in lines:
+        x0, y0, x1, y1 = (float(edge) for edge in line["b"])
+        found.append(
+            (str(line["t"]), rules.Where(str(attachment_id), number, (x0, y0, x1, y1), None))
+        )
+    return found
 
 
 async def _sources(ctx: RequestContext, files: list[IntakeAttachment]) -> list[rules.Source]:
@@ -70,10 +125,7 @@ async def _sources(ctx: RequestContext, files: list[IntakeAttachment]) -> list[r
         .where(IntakePage.attachment_id.in_(list(lines)))
         .order_by(IntakePage.attachment_id, IntakePage.number)
     ):
-        for line in page.lines:
-            x0, y0, x1, y1 = (float(edge) for edge in line["b"])
-            where = rules.Where(str(page.attachment_id), page.number, (x0, y0, x1, y1), None)
-            lines[page.attachment_id].append((str(line["t"]), where))
+        lines[page.attachment_id] += _lines(page.attachment_id, page.number, page.lines)
     return [
         rules.Source(
             str(file.id),
@@ -137,3 +189,100 @@ async def reread(ctx: RequestContext, message_id: UUID, claude: rules.Read | Non
             role = "file" if file.read_state == "not_a_document" else "other"
             file.role = "form" if str(file.id) == merged.form else role
     await recheck(ctx, draft)
+
+
+type Text = tuple[tuple[str, ...] | None, tuple[rules.Where, ...] | None]
+
+
+def _locate(
+    item: ClaudeField | ClaudeNames | ClaudeInstruction,
+    value: object,
+    documents: list[UUID],
+    pages: dict[tuple[str, int | None], Text],
+    email: rules.Source,
+) -> rules.Found | None:
+    quote = (item.quote or "")[:500]
+    sure = isinstance(item, ClaudeInstruction) or item.sure
+    if item.document == len(documents) + 1:
+        where = rules.Where("email", None, None, None)
+        return rules.check(rules.Found(value, where, quote, sure), email.lines, email.wheres)
+    if not 1 <= item.document <= len(documents):
+        return None
+    document = str(documents[item.document - 1])
+    if (document, item.page) not in pages:
+        return rules.Found(value, rules.Where(document, None, None, None), quote, sure=False)
+    where = rules.Where(document, item.page, None, None)
+    return rules.check(rules.Found(value, where, quote, sure), *pages[(document, item.page)])
+
+
+def _value(
+    name: str,
+    text: str,
+    state: str | None,
+    products: list[rules.ProductFact],
+    counties: list[rules.CountyFact],
+) -> object:
+    if name == "product":
+        return (rules.find_product([text], products) or (None,))[0]
+    if name == "county":
+        return (rules.find_county([f"County: {text}"], counties, state, []) or (None,))[0]
+    if name == "tier":
+        return (rules.find_tier([text]) or ("standard",))[0]
+    if name == "property_state":
+        return text.upper() if text.upper() in rules.STATES else None
+    if name == "property_zip":
+        return text if re.fullmatch(r"\d{5}(-\d{4})?", text) else None
+    return text[: LIMITS[name]]
+
+
+async def _claude(
+    ctx: RequestContext, message_id: UUID, reading: ClaudeReading, documents: list[UUID]
+) -> rules.Read:
+    message = await ctx.db.get_one(IntakeMessage, message_id)
+    mail = rules.Mail(message.from_address, message.from_name, message.subject, message.text_body)
+    email = rules.email_source(mail)
+    pages: dict[tuple[str, int | None], Text] = {}
+    for page in await ctx.db.execute(
+        select(
+            IntakePage.attachment_id, IntakePage.number, IntakePage.scanned, IntakePage.lines
+        ).where(IntakePage.attachment_id.in_(documents))
+    ):
+        held = _lines(page.attachment_id, page.number, page.lines)
+        pages[(str(page.attachment_id), page.number)] = (
+            (None, None)
+            if page.scanned
+            else (tuple(text for text, _ in held), tuple(where for _, where in held))
+        )
+    products = [rules.ProductFact(p.id, p.code, p.name) for p in await active_products(ctx)]
+    counties = [rules.CountyFact(c.id, c.state, c.name) for c in await county_names(ctx)]
+    state = (reading.property_state.value or "").strip().upper() or None
+    fields: dict[str, rules.Found] = {}
+    for name, target in FIELDS.items():
+        item: ClaudeField = getattr(reading, name)
+        text = (item.value or "").strip()
+        value = _value(name, text, state, products, counties) if text else None
+        if value is not None and (found := _locate(item, value, documents, pages, email)):
+            fields[target] = found
+    for name in ("buyers", "sellers"):
+        group: ClaudeNames = getattr(reading, name)
+        names = tuple(n.strip()[:200] for n in group.names if n.strip())[:6]
+        if names and (found := _locate(group, names, documents, pages, email)):
+            fields[name] = found
+    instructions = tuple(
+        rules.Instruction(item.text.strip()[:500], found.where, tuple(item.stages), found.quote)
+        for item in reading.instructions[:20]
+        if item.text.strip() and (found := _locate(item, item.text, documents, pages, email))
+    )
+    former = tuple(n.strip()[:200] for n in reading.former_names if n.strip())[:6]
+    return rules.Read(fields, instructions, former)
+
+
+async def record_claude(
+    ctx: RequestContext, message_id: UUID, reading: ClaudeReading | None, documents: list[UUID]
+) -> None:
+    await ctx.set_command(CLAUDE)
+    await ctx.db.execute(
+        update(IntakeDraft).where(IntakeDraft.message_id == message_id).values(reading="done")
+    )
+    if reading is not None:
+        await reread(ctx, message_id, await _claude(ctx, message_id, reading, documents))

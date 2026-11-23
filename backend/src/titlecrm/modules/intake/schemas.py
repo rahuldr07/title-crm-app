@@ -177,3 +177,45 @@ class InboundMail(BaseModel):
 
 class InboundReceipt(BaseModel):
     received: bool
+
+
+class ClaudeField(BaseModel):
+    value: str | None
+    document: int
+    page: int | None
+    quote: str | None
+    sure: bool
+
+
+class ClaudeNames(BaseModel):
+    names: list[str]
+    document: int
+    page: int | None
+    quote: str | None
+    sure: bool
+
+
+class ClaudeInstruction(BaseModel):
+    text: str
+    document: int
+    page: int | None
+    quote: str | None
+    stages: list[Literal["search", "typing", "qc"]]
+
+
+class ClaudeReading(BaseModel):
+    client_file_number: ClaudeField
+    product: ClaudeField
+    tier: ClaudeField
+    property_street: ClaudeField
+    property_city: ClaudeField
+    property_state: ClaudeField
+    property_zip: ClaudeField
+    county: ClaudeField
+    buyers: ClaudeNames
+    sellers: ClaudeNames
+    parcel_number: ClaudeField
+    legal_description: ClaudeField
+    lender: ClaudeField
+    former_names: list[str]
+    instructions: list[ClaudeInstruction]
