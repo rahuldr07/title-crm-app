@@ -194,25 +194,8 @@ async def reread(ctx: RequestContext, message_id: UUID, claude: rules.Read | Non
 type Text = tuple[tuple[str, ...] | None, tuple[rules.Where, ...] | None]
 
 
-def _locate(
-    item: ClaudeField | ClaudeNames | ClaudeInstruction,
-    value: object,
-    documents: list[UUID],
-    pages: dict[tuple[str, int | None], Text],
-    email: rules.Source,
-) -> rules.Found | None:
-    quote = (item.quote or "")[:500]
-    sure = isinstance(item, ClaudeInstruction) or item.sure
-    if item.document == len(documents) + 1:
-        where = rules.Where("email", None, None, None)
-        return rules.check(rules.Found(value, where, quote, sure), email.lines, email.wheres)
-    if not 1 <= item.document <= len(documents):
-        return None
-    document = str(documents[item.document - 1])
-    if (document, item.page) not in pages:
-        return rules.Found(value, rules.Where(document, None, None, None), quote, sure=False)
-    where = rules.Where(document, item.page, None, None)
-    return rules.check(rules.Found(value, where, quote, sure), *pages[(document, item.page)])
+def _squeezed(text: str) -> str:
+    return re.sub(r"\s+", "", text).casefold()
 
 
 def _value(
@@ -255,23 +238,43 @@ async def _claude(
         )
     products = [rules.ProductFact(p.id, p.code, p.name) for p in await active_products(ctx)]
     counties = [rules.CountyFact(c.id, c.state, c.name) for c in await county_names(ctx)]
-    state = (reading.property_state.value or "").strip().upper() or None
+
+    def locate(
+        item: ClaudeField | ClaudeNames | ClaudeInstruction, value: object, texts: tuple[str, ...]
+    ) -> rules.Found | None:
+        quote = (item.quote or "")[:500]
+        held = all(_squeezed(text) in _squeezed(quote) for text in texts)
+        quote = quote if held else ""
+        sure = held and (isinstance(item, ClaudeInstruction) or item.sure)
+        if item.document == len(documents) + 1:
+            where = rules.Where("email", None, None, None)
+            return rules.check(rules.Found(value, where, quote, sure), email.lines, email.wheres)
+        if not 1 <= item.document <= len(documents):
+            return None
+        document = str(documents[item.document - 1])
+        if (document, item.page) not in pages:
+            return rules.Found(value, rules.Where(document, None, None, None), quote, sure=False)
+        where = rules.Where(document, item.page, None, None)
+        return rules.check(rules.Found(value, where, quote, sure), *pages[(document, item.page)])
+
+    state = (reading.property_state.value or "").strip().upper()
+    state = state if state in rules.STATES else None
     fields: dict[str, rules.Found] = {}
     for name, target in FIELDS.items():
         item: ClaudeField = getattr(reading, name)
         text = (item.value or "").strip()
         value = _value(name, text, state, products, counties) if text else None
-        if value is not None and (found := _locate(item, value, documents, pages, email)):
+        if value is not None and (found := locate(item, value, (text,))):
             fields[target] = found
     for name in ("buyers", "sellers"):
         group: ClaudeNames = getattr(reading, name)
         names = tuple(n.strip()[:200] for n in group.names if n.strip())[:6]
-        if names and (found := _locate(group, names, documents, pages, email)):
+        if names and (found := locate(group, names, names)):
             fields[name] = found
     instructions = tuple(
         rules.Instruction(item.text.strip()[:500], found.where, tuple(item.stages), found.quote)
         for item in reading.instructions[:20]
-        if item.text.strip() and (found := _locate(item, item.text, documents, pages, email))
+        if item.text.strip() and (found := locate(item, item.text, (item.text,))) and found.sure
     )
     former = tuple(n.strip()[:200] for n in reading.former_names if n.strip())[:6]
     return rules.Read(fields, instructions, former)

@@ -1326,32 +1326,44 @@ correction. The golden cases are the `.eml` files in `tests/intake/fixtures/` wi
 sent anywhere, and the fields of a scanned form stay `unreadable` for a person to type.
 `record_pages()` then queues `intake.read_with_claude(message)` (default queue, 3 attempts, the
 queueing lock `intake.claude:<message id>`) for an open draft whose message has a form or a scanned
-attachment, and leaves `reading` as `reading`. The job, with no transaction open, sends one request
-through `infrastructure/claude.parse()`: `messages.parse` on `TITLECRM_INTAKE_MODEL`
-(`claude-sonnet-5-5`) with the Pydantic `schemas.ClaudeReading` as the structured output,
-`inference_geo="us"`, and the static prompt `intake/templates/claude_reading.txt` as a cached
-system block. The content is every read attachment in order, each after a `Document N` line: a PDF
-inline as a base64 `document` block when all its pages were kept, otherwise its stored page PNGs as
-`image` blocks; then the email's subject and text as the last document. Nothing else about the
-company goes out: no ids, no client, product or county lists. The SDK client is beta only because
-the stable `parse` does not take `inference_geo` yet. A `refusal` or `max_tokens` stop, or any
-error, is logged by its kind only (never the content, the pages or the key) and leaves the rules'
-reading in place; on every outcome the job sets `reading` to `done`, and with a reading it calls
-`reread(..., claude=...)`, which skips a draft that is no longer open.
+attachment, and leaves `reading` as `reading`. The job does nothing but finish a draft that is no
+longer open. Otherwise, with no transaction open, it sends one request through
+`infrastructure/claude.parse()`: `beta.messages.create` on `TITLECRM_INTAKE_MODEL`
+(`claude-sonnet-5-5`, `max_tokens` 16,000) with `output_config.format` built from the Pydantic
+`schemas.ClaudeReading`, `inference_geo="us"`, and the static prompt
+`intake/templates/claude_reading.txt` as a cached system block. The beta client is used only
+because the stable one does not take `inference_geo` yet, and `create` rather than `parse` so a
+`refusal` or `max_tokens` stop is seen and logged before the answer is validated
+(`model_validate_json`). The content numbers every read attachment in order with a `Document N`
+line, and only the form and the scanned attachments follow their line: a PDF inline as a base64
+`document` block when all its pages were kept, otherwise its stored page PNGs as `image` blocks.
+Any other file, and any file that would take the request past about 24 MB of base64 or 100 images,
+is `Document N (not included)`. The email's subject and text come last. Nothing else about the
+company goes out: no ids, no client, product or county lists. A stop, an answer without text or
+any error is logged by its kind only (never the content, the pages or the key) and leaves the
+rules' reading in place; on every outcome the job sets `reading` to `done`, and with a reading it
+calls `reread(..., claude=...)`, which skips a draft that is no longer open.
+
+Claude's reading is not stored on its own: every call of `reread()` after it must pass it as
+`claude=`, or its values are dropped and the rules' come back. Today only `extract_draft()` (before
+the files are read) and `record_pages()` (which queues Claude after) call `reread()` without it.
 
 Claude's answer is never trusted as an id or a place. For each field it gives the value as written,
 the document number, the page, the exact quote and `sure`; the client stays the sender's
 (`match_client`), and the product, county and tier go through `find_product`, `find_county` (within
-Claude's state) and `find_tier` over Claude's text; the state must be a state code and the zip five
-or nine digits. `rules.check()` then tests the quote: on a page with text, case and spacing ignored,
-against the page's lines joined in order; found, the value takes the box of the line where the quote
-starts and is sure; not found, its source is the page alone and it is `unsure`. On a scanned page
-the source is the page and `sure` is Claude's. A quote naming the email is checked against the
-email's lines the same way; a page that was not kept gives a document-level, `unsure` source.
-`merge()` folds Claude's fields over the rules' per document: a value both agree on keeps the rules'
-box, a different one is Claude's (`by: claude`), and an unsure one is `unsure`. Claude's
-instructions, with their suggested stages, replace the rules' when there are any; its former names
-are added to theirs. A person's corrections stay as they are.
+Claude's state once it passed as a state code) and `find_tier` over Claude's text; the state must
+be a state code and the zip five or nine digits. A quote counts only when it holds the value as
+written (each name for buyers and sellers, the text for an instruction), case and spacing ignored;
+otherwise it is dropped and the field is `unsure` with a page-level source. `rules.check()` then
+tests the quote: on a page with text, case and spacing ignored, against the page's lines joined in
+order; found, the value takes the box of the line where the quote starts and is sure; not found,
+its source is the page alone and it is `unsure`. On a scanned page the source is the page and
+`sure` is Claude's. A quote naming the email is checked against the email's lines the same way; a
+page that was not kept gives a document-level, `unsure` source. `merge()` folds Claude's fields
+over the rules' per document: a value both agree on keeps the rules' box, a different one is
+Claude's (`by: claude`), and an unsure one is `unsure`. Claude's instructions that are sure, with
+their suggested stages, replace the rules' when there are any; its former names are added to
+theirs. A person's corrections stay as they are.
 
 **Deciding.** `POST /api/intake/drafts/{id}/change` corrects fields and records their names in
 `corrected` (the base of the accuracy figures). A changed value's reading, or the reading of a value

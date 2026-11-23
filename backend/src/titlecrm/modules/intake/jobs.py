@@ -3,13 +3,14 @@ import base64
 import hashlib
 import logging
 import re
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 from uuid import UUID, uuid7
 
-from sqlalchemy import select, text
+from sqlalchemy import Row, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from titlecrm.core import security
@@ -20,8 +21,13 @@ from titlecrm.core.jobs import Work, task
 from titlecrm.infrastructure import claude, storage
 from titlecrm.infrastructure.pdf_reading import FileReading, read_file
 from titlecrm.modules.intake import parsing
-from titlecrm.modules.intake.loading import CLAUDE, READ
-from titlecrm.modules.intake.models import IntakeAttachment, IntakeMessage, IntakePage
+from titlecrm.modules.intake.loading import CLAUDE, OPEN, READ
+from titlecrm.modules.intake.models import (
+    IntakeAttachment,
+    IntakeDraft,
+    IntakeMessage,
+    IntakePage,
+)
 from titlecrm.modules.intake.reading import SCANNED, record_claude, record_pages
 from titlecrm.modules.intake.receiving import Incoming, Outcome, extract_draft, record
 from titlecrm.modules.intake.schemas import ClaudeReading
@@ -30,6 +36,8 @@ log = logging.getLogger("titlecrm.intake")
 LOOKUP = text("SELECT tenant_id, address_id FROM intake_tenant_by_address(:local)")
 LOCAL = re.compile(r"[a-z0-9][a-z0-9-]{0,62}[a-z0-9]")
 RECEIVER = "intake.receive"
+MAX_BYTES = 24_000_000
+MAX_IMAGES = 100
 PROMPT = (Path(__file__).parent / "templates" / "claude_reading.txt").read_text()
 
 
@@ -189,9 +197,41 @@ def _block(kind: str, media_type: str, data: bytes) -> dict[str, object]:
     return {"type": kind, "source": source}
 
 
+async def _content(
+    files: Sequence[Row[Any]], images: Sequence[Row[Any]], mail: Row[Any]
+) -> list[dict[str, object]]:
+    content: list[dict[str, object]] = []
+    size = count = 0
+    for number, file in enumerate(files, start=1):
+        blocks: list[dict[str, object]] = []
+        if file.wanted:
+            data = await storage.get(file.storage_key)
+            if data.startswith(b"%PDF-") and file.page_count == file.pages_kept:
+                blocks.append(_block("document", "application/pdf", data))
+            else:
+                for page in images:
+                    if page.attachment_id == file.id:
+                        data = await storage.get(page.image_key)
+                        blocks.append(_block("image", "image/png", data))
+        added = sum(len(str(block["source"])) for block in blocks)
+        pictures = sum(block["type"] == "image" for block in blocks)
+        if not blocks or size + added > MAX_BYTES or count + pictures > MAX_IMAGES:
+            content.append({"type": "text", "text": f"Document {number} (not included)"})
+            continue
+        size, count = size + added, count + pictures
+        content.append({"type": "text", "text": f"Document {number}"})
+        content.extend(blocks)
+    email = f"Document {len(files) + 1} (the email)\nSubject: {mail.subject}\n\n{mail.text_body}"
+    content.append({"type": "text", "text": email})
+    return content
+
+
 @task(CLAUDE, attempts=3)
 async def read_with_claude(work: Work, message: UUID) -> None:
     async with work.read() as ctx:
+        status = await ctx.db.scalar(
+            select(IntakeDraft.status).where(IntakeDraft.message_id == message)
+        )
         files = (
             await ctx.db.execute(
                 select(
@@ -199,6 +239,9 @@ async def read_with_claude(work: Work, message: UUID) -> None:
                     IntakeAttachment.storage_key,
                     IntakeAttachment.page_count,
                     IntakeAttachment.pages_kept,
+                    or_(
+                        IntakeAttachment.role == "form", IntakeAttachment.read_state.in_(SCANNED)
+                    ).label("wanted"),
                 )
                 .where(
                     IntakeAttachment.message_id == message,
@@ -223,21 +266,9 @@ async def read_with_claude(work: Work, message: UUID) -> None:
         ).one()
     reading = None
     try:
-        content: list[dict[str, object]] = []
-        for number, file in enumerate(files, start=1):
-            content.append({"type": "text", "text": f"Document {number}"})
-            data = await storage.get(file.storage_key)
-            if data.startswith(b"%PDF-") and file.page_count == file.pages_kept:
-                content.append(_block("document", "application/pdf", data))
-                continue
-            for page in images:
-                if page.attachment_id == file.id:
-                    content.append(_block("image", "image/png", await storage.get(page.image_key)))
-        email = (
-            f"Document {len(files) + 1} (the email)\nSubject: {mail.subject}\n\n{mail.text_body}"
-        )
-        content.append({"type": "text", "text": email})
-        reading = await claude.parse(system=PROMPT, content=content, output=ClaudeReading)
+        if status in OPEN:
+            content = await _content(files, images, mail)
+            reading = await claude.parse(system=PROMPT, content=content, output=ClaudeReading)
     except Exception as error:
         log.warning("claude reading of message %s failed with %s", message, type(error).__name__)
     async with work.write() as ctx:
