@@ -676,3 +676,32 @@ export interface LinkCheckConfig {
   running: boolean
   notify: string
 }
+
+export type ChatKind = 'direct' | 'room' | 'group' | 'announce' | 'order'
+
+export interface ChatSeedConversation {
+  id: string
+  kind: ChatKind
+  title: string
+  members: string[]
+  owners: string[]
+  whoAdds: 'owners' | 'anyone'
+  dept: string
+  read: number
+}
+
+export interface ChatSeedMessage {
+  id: string
+  seq: number
+  conv: string
+  by: string
+  body: string
+  min: number
+  mentions: string[]
+  orders: string[]
+  replyTo: string
+  clientId: string
+  edited: number | null
+  removed: number | null
+  reactions: Record<string, string[]>
+}

@@ -1,0 +1,33 @@
+import type { Saved } from '@/domain/auth/permissions'
+import type { Conversation, Message, WhoAdds } from './chat'
+import { useSeedChat } from './chatSeed'
+
+export interface MessagePage {
+  messages: readonly Message[]
+  more: boolean
+}
+
+export interface ChatSource {
+  me: string
+  announce: boolean
+  groups: boolean
+  conversations(): readonly Conversation[]
+  messages(id: string, page: number): MessagePage
+  send(id: string, body: string, clientId: string, replyTo?: string): Promise<string | null>
+  edit(id: string, messageId: string, body: string): Promise<string | null>
+  remove(id: string, messageId: string): Promise<string | null>
+  react(id: string, messageId: string, emoji: string): Promise<string | null>
+  markRead(id: string, seq: number): Promise<string | null>
+  mute(id: string, until: Date | null): Promise<string | null>
+  pin(id: string, on: boolean): Promise<string | null>
+  hide(id: string, on: boolean): Promise<string | null>
+  createGroup(title: string, members: readonly string[], whoAdds: WhoAdds): Promise<Saved>
+  addMembers(id: string, members: readonly string[]): Promise<string | null>
+  removeMember(id: string, who: string): Promise<string | null>
+  leave(id: string): Promise<string | null>
+  openDirect(accountId: string): Promise<Saved>
+  name(id: string): string
+  orders(q: string): readonly string[]
+}
+
+export const useChatSource = (): ChatSource => useSeedChat()

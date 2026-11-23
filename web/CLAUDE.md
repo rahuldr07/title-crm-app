@@ -888,6 +888,7 @@ below now has one reader, and a screen that reaches past it is the bug.
 | The reasons behind lost marks | `reasonCounts()` in `src/domain/quality/quality.ts` — a note counts only where a mark was lost | counting every note, which would call a comment on clean work a fault |
 | The pay settings a month is figured with | `payCfgOf(mn)` in `src/domain/payroll/payruns.ts` — what a closed month kept, today's settings for an open one | `PAYCFG`, which the payroll settings form never reaches |
 | Counties, link types and the link-check schedule | `useCoverage()` / `currentCounties()` / `currentLinkTypes()` / `currentCheck()` in `src/domain/counties/counties.ts` | `COUNTIES`, `LINKTYPES`, `LINKCHECK`, which County coverage edits never reach |
+| Chat conversations, messages, unread and read state | `useChatSource()` in `src/domain/chat/source.ts` — one `ChatSource` on both paths: the seed's `useSeedChat()` (`chatSeed.ts`, a `persistedStore` over `src/data/chat.ts`, whose times are minute offsets from `now()` read when shown) now, the server's later; the rules (who may post, the 15-minute edit window, mentions, orders, unread, the badge, presence sentences, refusals) are `src/domain/chat/chat.ts`, the button's count is `useChatBadge()` (`chatBadge.ts`) and the panel's open state `useChatPanel()` / `openChat()` (`chatPanel.ts`) | `CHAT_CONVERSATIONS` / `CHAT_MESSAGES`, which a message sent on screen never reaches, or counting unread messages by hand |
 | The stage an order is at | `curStageOf()` in `src/domain/assignment/sla.ts`, on the order as edited — `arrivalOrder()` in `src/domain/orders/orders.ts` for an arrival from the run | the engine's simulated clock, which a finished or hand-set stage never moves |
 
 Every seed value that has an edit store is a lint error to import anywhere but
@@ -895,7 +896,7 @@ the module that owns it (`SEED_OWNED` in `eslint.config.js`): the company store
 (`src/domain/company/companyStore.ts` — clients, roster, roles, permissions,
 departments, statuses, stage names, the SLA clock, workspaces, pay settings, SLA
 and budgets), counties, orders and their starting documents, invoices, leads, leave, the time rules, the timeclock's swaps, overtime,
-loans, assignment rules, levels, QC rules, petty cash, hiring and updates. Two
+loans, assignment rules, levels, QC rules, petty cash, hiring, updates and chat. Two
 modules keep a seed value on purpose, each with the reason on its
 `eslint-disable`: a run closed in the seed keeps the seed's settings, roster,
 overtime and loans (`src/domain/payroll/payruns.ts`), and the engine's synthetic

@@ -49,6 +49,7 @@ const SEED_OWNED = [
   ['src/domain/quality/qcRules.ts', '@/domain/quality/quality', ['QC_RULES'], 'Read the QC rules through `useQcRules()` / `ruleOn()` in @/domain/quality/qcRules; the defaults never see an edit.'],
   ['src/features/hrms/petty-cash/pettyStore.ts', '@/data/hrms', ['PETTY', 'PETTYCFG', 'COUNTS'], 'Read petty cash through `useBox()` in @/features/hrms/petty-cash/pettyStore; the seed never sees an entry.'],
   ['src/features/hrms/recruitment/hiring.ts', '@/data/hrms', ['CANDIDATES', 'OPENINGS'], 'Read candidates and openings through `useBoard()` in @/features/hrms/recruitment/hiring; the seed never sees a move.'],
+  ['src/domain/chat/chatSeed.ts', '@/data/chat', ['CHAT_CONVERSATIONS', 'CHAT_MESSAGES'], 'Read conversations and messages through `useChatSource()` in @/domain/chat/source; the seed never sees a message sent on screen.'],
   ['src/features/production/my-work/updates.ts', '@/data/production', ['UPDATES'], 'Read updates through `useUpdates()` in @/features/production/my-work/updates; the seed never sees a post.'],
 ]
 const seedPaths = (owner) =>
