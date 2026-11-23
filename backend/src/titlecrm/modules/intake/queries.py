@@ -1,20 +1,31 @@
+from collections import defaultdict
 from dataclasses import dataclass
+from typing import Literal, cast
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, literal, select
 
 from titlecrm.core.context import RequestContext
-from titlecrm.core.database import get_or_404
 from titlecrm.core.errors import NotFound
 from titlecrm.core.orm import paged
 from titlecrm.modules.intake.loading import OPEN, find_draft, present, present_one, shown_status
-from titlecrm.modules.intake.models import IntakeAttachment, IntakeDraft
+from titlecrm.modules.intake.models import IntakeAttachment, IntakeDraft, IntakeMessage, IntakePage
 from titlecrm.modules.intake.schemas import (
+    DocumentsOut,
     DraftCount,
     DraftDetail,
     DraftFilter,
     DraftOut,
+    EmailOut,
+    FileOut,
+    InstructionOut,
+    OrderDocumentsOut,
+    PageOut,
+    ReadingOut,
+    Role,
 )
+from titlecrm.modules.orders import visible_order_ids
+from titlecrm.modules.permissions import covers
 
 INLINE_SAFE = frozenset(
     {
@@ -68,13 +79,135 @@ async def open_draft_count(ctx: RequestContext) -> int:
     return await ctx.db.scalar(counted) or 0
 
 
-async def attachment(ctx: RequestContext, attachment_id: UUID) -> StoredFile:
-    ctx.require("intake.view")
-    found = await get_or_404(
-        ctx,
-        IntakeAttachment,
-        attachment_id,
-        NotFound("intake.attachment_not_found", "There is no such attachment."),
+async def _may_open(ctx: RequestContext, message_id: UUID) -> bool:
+    if covers(ctx, "intake.view", own=False):
+        return True
+    seen = select(IntakeDraft.id).where(
+        IntakeDraft.message_id == message_id,
+        IntakeDraft.order_id.in_(await visible_order_ids(ctx)),
     )
+    return bool(await ctx.db.scalar(select(seen.exists())))
+
+
+async def attachment(ctx: RequestContext, attachment_id: UUID) -> StoredFile:
+    ctx.require("orders.view")
+    found = await ctx.db.get(IntakeAttachment, attachment_id)
+    if found is None or not await _may_open(ctx, found.message_id):
+        raise NotFound("intake.attachment_not_found", "There is no such attachment.")
     kind = found.content_type if found.content_type in INLINE_SAFE else "application/octet-stream"
     return StoredFile(found.storage_key, found.filename, kind, found.size)
+
+
+async def page_image(ctx: RequestContext, page_id: UUID, size: Literal["full", "thumb"]) -> str:
+    ctx.require("orders.view")
+    found = (
+        await ctx.db.execute(
+            select(IntakePage.image_key, IntakePage.thumb_key, IntakeAttachment.message_id)
+            .join(IntakeAttachment, IntakeAttachment.id == IntakePage.attachment_id)
+            .where(IntakePage.id == page_id)
+        )
+    ).one_or_none()
+    if found is None or not await _may_open(ctx, found.message_id):
+        raise NotFound("intake.page_not_found", "There is no such page.")
+    return found.image_key if size == "full" else found.thumb_key
+
+
+async def _documents(ctx: RequestContext, ids: list[UUID]) -> list[DocumentsOut]:
+    messages = {
+        found.id: found
+        for found in await ctx.db.scalars(select(IntakeMessage).where(IntakeMessage.id.in_(ids)))
+    }
+    files = list(
+        await ctx.db.scalars(
+            select(IntakeAttachment)
+            .where(IntakeAttachment.message_id.in_(ids))
+            .order_by(IntakeAttachment.position)
+        )
+    )
+    pages: dict[UUID, list[PageOut]] = defaultdict(list)
+    for row in await ctx.db.execute(
+        select(
+            IntakePage.id,
+            IntakePage.attachment_id,
+            IntakePage.number,
+            IntakePage.width,
+            IntakePage.height,
+            IntakePage.scanned,
+        )
+        .where(IntakePage.attachment_id.in_([found.id for found in files]))
+        .order_by(IntakePage.number)
+    ):
+        pages[row.attachment_id].append(
+            PageOut(id=row.id, number=row.number, ratio=row.width / row.height, scanned=row.scanned)
+        )
+    held: dict[UUID, list[FileOut]] = defaultdict(list)
+    for found in files:
+        held[found.message_id].append(
+            FileOut(
+                id=found.id,
+                filename=found.filename,
+                content_type=found.content_type,
+                size=found.size,
+                role=cast(Role | None, found.role),
+                read_state=found.read_state,
+                page_count=found.page_count,
+                pages_kept=found.pages_kept,
+                pages=pages[found.id],
+            )
+        )
+    return [
+        DocumentsOut(
+            message_id=id,
+            email=EmailOut(
+                from_address=messages[id].from_address,
+                from_name=messages[id].from_name,
+                subject=messages[id].subject,
+                received_at=messages[id].received_at,
+                lines=messages[id].text_body.split("\n"),
+            ),
+            files=held[id],
+        )
+        for id in ids
+    ]
+
+
+async def draft_documents(ctx: RequestContext, draft_id: UUID) -> DocumentsOut:
+    ctx.require("intake.view")
+    (shown,) = await _documents(ctx, [(await find_draft(ctx, draft_id)).message_id])
+    return shown
+
+
+async def order_documents(ctx: RequestContext, order_id: UUID) -> OrderDocumentsOut:
+    ctx.require("orders.view")
+    if not await ctx.db.scalar(select(literal(order_id).in_(await visible_order_ids(ctx)))):
+        raise NotFound("orders.not_found", "There is no such order.")
+    drafts = list(
+        await ctx.db.scalars(
+            select(IntakeDraft)
+            .join(IntakeMessage, IntakeMessage.id == IntakeDraft.message_id)
+            .where(IntakeDraft.order_id == order_id)
+            .order_by(IntakeMessage.received_at.desc(), IntakeMessage.id.desc())
+        )
+    )
+    if not drafts:
+        return OrderDocumentsOut(
+            messages=[],
+            readings={},
+            instructions=[],
+            legal_description=None,
+            lender=None,
+            former_names=[],
+            applied_at=None,
+        )
+    newest = drafts[0]
+    return OrderDocumentsOut(
+        messages=await _documents(ctx, [found.message_id for found in drafts]),
+        readings={
+            name: ReadingOut.model_validate(found) for name, found in newest.readings.items()
+        },
+        instructions=[InstructionOut.model_validate(found) for found in newest.instructions],
+        legal_description=newest.legal_description,
+        lender=newest.lender,
+        former_names=list(newest.former_names),
+        applied_at=newest.decided_at if newest.applied else None,
+    )

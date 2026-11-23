@@ -1431,10 +1431,20 @@ for Resend) is one more entry beside `generic` with its own verifier.
 `uv run python -m scripts.intake_send --company <slug> file.eml` feeds a file through the same
 `receive_message` in development and test only.
 
-**An attachment** is read through `GET /api/intake/attachments/{id}` with `intake.view`: always
-`Content-Disposition: attachment`, the stored type only when it is on a short list (PDF, common
-images, text, CSV, Office files, zip) and `application/octet-stream` otherwise, with `nosniff`.
-The file is read from storage after the request's transaction has closed.
+**Documents** stay owned by `intake`; an order's documents are the messages of every draft whose
+`order_id` points at it. `GET /api/intake/drafts/{id}/documents` (`intake.view`) gives the email
+(its body split on newlines, numbered as a source's `line`) and each file with its role, read
+state and pages (`ratio` is width over height). `GET /api/intake/orders/{id}/documents` needs
+`orders.view` and the order in `orders.visible_order_ids()`, else 404 `orders.not_found`; it lists
+the messages newest first with the newest draft's readings, instructions, legal description,
+lender, former names and `applied_at`, and `messages: []` for an order with no draft. A file
+(`GET /api/intake/attachments/{id}`) or a page image (`GET /api/intake/pages/{id}/image?size=full|thumb`)
+needs `orders.view` and then either `intake.view` at company scope or a draft of its message on an
+order the caller can see; anything else, another company's file included, answers 404, never the
+file. An attachment is always `Content-Disposition: attachment`, the stored type only when it is
+on a short list (PDF, common images, text, CSV, Office files, zip) and `application/octet-stream`
+otherwise; a page image is `image/png`, `inline`, `private, max-age=86400, immutable`; both carry
+`nosniff`. Files are read from storage after the request's transaction has closed.
 
 **Not built yet:** the Resend
 verifier; mailbox connections; the confirmation mail to the client; the accuracy report over

@@ -36561,6 +36561,259 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemOut'
+  /api/intake/drafts/{draft_id}/documents:
+    get:
+      tags:
+      - intake
+      summary: Get Draft Documents
+      operationId: intake_get_draft_documents
+      parameters:
+      - name: draft_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Draft Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentsOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/intake/orders/{order_id}/documents:
+    get:
+      tags:
+      - intake
+      summary: Get Order Documents
+      operationId: intake_get_order_documents
+      parameters:
+      - name: order_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Order Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderDocumentsOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/intake/pages/{page_id}/image:
+    get:
+      tags:
+      - intake
+      summary: Get Page Image
+      operationId: intake_get_page_image
+      parameters:
+      - name: page_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Page Id
+      - name: size
+        in: query
+        required: false
+        schema:
+          enum:
+          - full
+          - thumb
+          type: string
+          default: full
+          title: Size
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            image/png:
+              schema:
+                type: string
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
   /api/intake/drafts/{draft_id}/change:
     post:
       tags:
@@ -41013,6 +41266,25 @@ components:
       - in
       - out
       title: Direction
+    DocumentsOut:
+      properties:
+        message_id:
+          type: string
+          format: uuid
+          title: Message Id
+        email:
+          $ref: '#/components/schemas/EmailOut'
+        files:
+          items:
+            $ref: '#/components/schemas/FileOut'
+          type: array
+          title: Files
+      type: object
+      required:
+      - message_id
+      - email
+      - files
+      title: DocumentsOut
     DraftApply:
       properties:
         expected_status:
@@ -41802,6 +42074,36 @@ components:
       required:
       - code
       title: EmailCodeCreate
+    EmailOut:
+      properties:
+        from_address:
+          type: string
+          title: From Address
+        from_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: From Name
+        subject:
+          type: string
+          title: Subject
+        received_at:
+          type: string
+          format: date-time
+          title: Received At
+        lines:
+          items:
+            type: string
+          type: array
+          title: Lines
+      type: object
+      required:
+      - from_address
+      - from_name
+      - subject
+      - received_at
+      - lines
+      title: EmailOut
     Employment:
       type: string
       enum:
@@ -42160,6 +42462,62 @@ components:
       - last_ms
       - last_error
       title: FailingLink
+    FileOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        filename:
+          type: string
+          title: Filename
+        content_type:
+          type: string
+          title: Content Type
+        size:
+          type: integer
+          title: Size
+        role:
+          anyOf:
+          - type: string
+            enum:
+            - form
+            - other
+            - file
+          - type: 'null'
+          title: Role
+        read_state:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Read State
+        page_count:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Page Count
+        pages_kept:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Pages Kept
+        pages:
+          items:
+            $ref: '#/components/schemas/PageOut'
+          type: array
+          title: Pages
+      type: object
+      required:
+      - id
+      - filename
+      - content_type
+      - size
+      - role
+      - read_state
+      - page_count
+      - pages_kept
+      - pages
+      title: FileOut
     Flag:
       type: string
       enum:
@@ -45833,6 +46191,54 @@ components:
       - notes
       - costs
       title: OrderDetail
+    OrderDocumentsOut:
+      properties:
+        messages:
+          items:
+            $ref: '#/components/schemas/DocumentsOut'
+          type: array
+          title: Messages
+        readings:
+          additionalProperties:
+            $ref: '#/components/schemas/ReadingOut'
+          type: object
+          title: Readings
+        instructions:
+          items:
+            $ref: '#/components/schemas/InstructionOut'
+          type: array
+          title: Instructions
+        legal_description:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Legal Description
+        lender:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Lender
+        former_names:
+          items:
+            type: string
+          type: array
+          title: Former Names
+        applied_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Applied At
+      type: object
+      required:
+      - messages
+      - readings
+      - instructions
+      - legal_description
+      - lender
+      - former_names
+      - applied_at
+      title: OrderDocumentsOut
     OrderList:
       properties:
         rows:
@@ -46456,6 +46862,28 @@ components:
       - reason
       - can_decide
       title: OvertimeOut
+    PageOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        number:
+          type: integer
+          title: Number
+        ratio:
+          type: number
+          title: Ratio
+        scanned:
+          type: boolean
+          title: Scanned
+      type: object
+      required:
+      - id
+      - number
+      - ratio
+      - scanned
+      title: PageOut
     PaidHow:
       type: string
       enum:

@@ -2,7 +2,7 @@ import base64
 import binascii
 from collections.abc import Callable
 from datetime import UTC, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from urllib.parse import quote
 from uuid import UUID
 
@@ -20,6 +20,7 @@ from titlecrm.modules.intake import queries, service
 from titlecrm.modules.intake.jobs import Envelope, file_body, receive_message
 from titlecrm.modules.intake.schemas import (
     AddressOut,
+    DocumentsOut,
     DraftApply,
     DraftChange,
     DraftConfirm,
@@ -30,6 +31,7 @@ from titlecrm.modules.intake.schemas import (
     DraftOut,
     InboundMail,
     InboundReceipt,
+    OrderDocumentsOut,
 )
 from titlecrm.modules.orders import OrderDetail
 
@@ -74,6 +76,36 @@ async def count_drafts(ctx: Query) -> DraftCount:
 @router.get("/drafts/{draft_id:uuid}")
 async def get_draft(draft_id: UUID, ctx: Query) -> DraftDetail:
     return await queries.draft(ctx, draft_id)
+
+
+@router.get("/drafts/{draft_id:uuid}/documents")
+async def get_draft_documents(draft_id: UUID, ctx: Query) -> DocumentsOut:
+    return await queries.draft_documents(ctx, draft_id)
+
+
+@router.get("/orders/{order_id:uuid}/documents")
+async def get_order_documents(order_id: UUID, ctx: Query) -> OrderDocumentsOut:
+    return await queries.order_documents(ctx, order_id)
+
+
+@router.get(
+    "/pages/{page_id:uuid}/image",
+    response_class=StreamingResponse,
+    responses={200: {"content": {"image/png": {"schema": {"type": "string"}}}}},
+)
+async def get_page_image(
+    page_id: UUID, ctx: Query, size: Literal["full", "thumb"] = "full"
+) -> StreamingResponse:
+    key = await queries.page_image(ctx, page_id, size)
+    return StreamingResponse(
+        file_body(key),
+        media_type="image/png",
+        headers={
+            "content-disposition": "inline",
+            "x-content-type-options": "nosniff",
+            "cache-control": "private, max-age=86400, immutable",
+        },
+    )
 
 
 @router.post("/drafts/{draft_id:uuid}/change")

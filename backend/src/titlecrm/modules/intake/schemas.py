@@ -27,6 +27,7 @@ FieldName = Literal[
     "lender",
 ]
 Fields = Annotated[list[FieldName], Field(max_length=14)]
+Role = Literal["form", "other", "file"]
 Reason = Annotated[Text, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
 
 
@@ -142,6 +143,45 @@ class DraftOut(BaseModel):
 
 class DraftDetail(DraftOut):
     text_body: str
+
+
+class PageOut(BaseModel):
+    id: UUID
+    number: int
+    ratio: float
+    scanned: bool
+
+
+class FileOut(AttachmentOut):
+    role: Role | None
+    read_state: str | None
+    page_count: int | None
+    pages_kept: int | None
+    pages: list[PageOut]
+
+
+class EmailOut(BaseModel):
+    from_address: str
+    from_name: str | None
+    subject: str
+    received_at: Instant
+    lines: list[str]
+
+
+class DocumentsOut(BaseModel):
+    message_id: UUID
+    email: EmailOut
+    files: list[FileOut]
+
+
+class OrderDocumentsOut(BaseModel):
+    messages: list[DocumentsOut]
+    readings: dict[str, ReadingOut]
+    instructions: list[InstructionOut]
+    legal_description: str | None
+    lender: str | None
+    former_names: list[str]
+    applied_at: Instant | None
 
 
 class DraftFilter(Page):
