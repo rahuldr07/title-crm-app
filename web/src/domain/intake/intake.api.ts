@@ -1,5 +1,6 @@
 import { z } from 'zod/mini'
 import { http } from '@/shared/lib/http/client'
+import { OrderDetail, type Seen } from '@/domain/orders/orders.api'
 
 const Attachment = z.object({ id: z.string(), filename: z.string(), content_type: z.string(), size: z.number() })
 
@@ -13,6 +14,27 @@ const Message = z.object({
   attachments: z.array(Attachment),
   attachments_dropped: z.number(),
 })
+
+const Source = z.object({
+  document: z.string(),
+  page: z.nullable(z.number()),
+  box: z.nullable(z.array(z.number())),
+  line: z.nullable(z.number()),
+  quote: z.string(),
+})
+
+const Option = z.object({ value: z.union([z.string(), z.array(z.string())]), from: z.enum(['form', 'email', 'other']), source: Source })
+
+const Reading = z.object({
+  state: z.enum(['read', 'unsure', 'conflict', 'missing', 'unreadable', 'confirmed', 'chosen', 'typed', 'left_for_searcher']),
+  source: z.nullable(Source),
+  options: z.array(Option),
+  by: z.enum(['rules', 'claude']),
+})
+
+const Instruction = z.object({ text: z.string(), source: z.nullable(Source), only_in_email: z.boolean(), stages: z.array(z.string()) })
+
+const Change = z.object({ field: z.string(), order: z.nullable(z.string()), draft: z.nullable(z.string()) })
 
 const Draft = z.object({
   id: z.string(),
@@ -35,6 +57,19 @@ const Draft = z.object({
   duplicate_of_order_number: z.nullable(z.string()),
   order_number: z.nullable(z.string()),
   dismiss_reason: z.nullable(z.string()),
+  corrected: z.array(z.string()),
+  parcel_number: z.nullable(z.string()),
+  legal_description: z.nullable(z.string()),
+  lender: z.nullable(z.string()),
+  former_names: z.array(z.string()),
+  instructions: z.array(Instruction),
+  readings: z.record(z.string(), Reading),
+  reading: z.enum(['reading', 'done']),
+  changes: z.array(Change),
+  applied: z.boolean(),
+  duplicate_of_order_status: z.nullable(z.string()),
+  duplicate_of_order_version: z.nullable(z.number()),
+  duplicate_of_order_created_at: z.nullable(z.string()),
 })
 
 const DraftDetail = z.extend(Draft, { text_body: z.nullable(z.string()) })
@@ -43,7 +78,44 @@ const Address = z.object({ address: z.nullable(z.string()), created_at: z.nullab
 
 const Made = z.object({ number: z.string() })
 
+const Page = z.object({ id: z.string(), number: z.number(), ratio: z.number(), scanned: z.boolean() })
+
+const File = z.object({
+  id: z.string(),
+  filename: z.string(),
+  content_type: z.string(),
+  size: z.number(),
+  role: z.nullable(z.enum(['form', 'other', 'file'])),
+  read_state: z.nullable(z.string()),
+  page_count: z.nullable(z.number()),
+  pages_kept: z.nullable(z.number()),
+  pages: z.array(Page),
+})
+
+const Documents = z.object({
+  message_id: z.string(),
+  email: z.object({ from_address: z.string(), from_name: z.nullable(z.string()), subject: z.string(), received_at: z.string(), lines: z.array(z.string()) }),
+  files: z.array(File),
+})
+
+const OrderDocuments = z.object({
+  messages: z.array(Documents),
+  readings: z.record(z.string(), Reading),
+  instructions: z.array(Instruction),
+  legal_description: z.nullable(z.string()),
+  lender: z.nullable(z.string()),
+  former_names: z.array(z.string()),
+  applied_at: z.nullable(z.string()),
+})
+
 export type WireDraft = z.infer<typeof Draft>
+export type Source = z.infer<typeof Source>
+export type Option = z.infer<typeof Option>
+export type Reading = z.infer<typeof Reading>
+export type Instruction = z.infer<typeof Instruction>
+export type Change = z.infer<typeof Change>
+export type Documents = z.infer<typeof Documents>
+export type OrderDocuments = z.infer<typeof OrderDocuments>
 
 export interface DraftChange {
   client_id?: string | null
@@ -55,6 +127,13 @@ export interface DraftChange {
   property_state?: string | null
   property_zip?: string | null
   county_id?: string | null
+  buyers?: string[] | null
+  sellers?: string[] | null
+  parcel_number?: string | null
+  legal_description?: string | null
+  lender?: string | null
+  confirm?: string[]
+  leave_for_searcher?: string[]
 }
 
 export const fetchIntakeAddress = () => http.get('/intake/address', { schema: Address })
@@ -69,4 +148,9 @@ export const createFromDraft = (id: string, confirmDuplicate: boolean) =>
 export const dismissDraft = (id: string, reason: string) => http.post(`/intake/drafts/${id}/dismiss`, { reason }, { schema: DraftDetail })
 export const reopenDraft = (id: string) => http.post(`/intake/drafts/${id}/reopen`, undefined, { schema: DraftDetail })
 
+export const applyToOrder = (id: string, seen: Seen) => http.post(`/intake/drafts/${id}/apply-to-order`, seen, { schema: OrderDetail })
+export const fetchDraftDocuments = (id: string) => http.get(`/intake/drafts/${id}/documents`, { schema: Documents })
+export const fetchOrderDocuments = (orderUuid: string) => http.get(`/intake/orders/${orderUuid}/documents`, { schema: OrderDocuments })
+
+export const pageImageHref = (pageId: string, size: 'full' | 'thumb'): string => `/api/intake/pages/${pageId}/image?size=${size}`
 export const attachmentHref = (id: string): string => `/api/intake/attachments/${id}`

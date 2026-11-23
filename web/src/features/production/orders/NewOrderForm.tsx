@@ -11,7 +11,7 @@ import { useCoverage } from '@/domain/counties/counties'
 import type { Client } from '@/data/types'
 import { divisorFor, minimumFor, slaRuleFor, tierHours, TIERS, type TierTerms } from '@/domain/assignment/sla'
 import { money, TZ } from '@/shared/lib/format'
-import type { Draft } from './fromMail'
+import type { Draft } from '@/domain/orders/orderFromDraft'
 
 const STATES = Object.keys(US_STATES).sort()
 

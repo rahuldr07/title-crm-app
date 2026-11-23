@@ -1,0 +1,48 @@
+export type Box = readonly [number, number, number, number]
+
+export interface DocPage {
+  id: string
+  number: number
+  ratio: number
+  image: string | null
+  thumb: string | null
+  scanned: boolean
+  lines: readonly { t: string; b: Box }[]
+}
+
+export interface Doc {
+  id: string
+  tab: string
+  tag: string
+  kind: 'form' | 'email' | 'other'
+  pages: readonly DocPage[]
+  text: readonly string[]
+  download: { href: string; name: string } | null
+  note: string | null
+}
+
+export interface DocSet {
+  docs: readonly Doc[]
+  files: readonly { href: string; name: string }[]
+}
+
+export interface Target {
+  key: string
+  label: string
+  document: string
+  page: number | null
+  box: Box | null
+  line: number | null
+}
+
+export const zoomed = (z: number, step: -1 | 1): number => Math.min(2, Math.max(0.7, Math.round((z + 0.15 * step) * 100) / 100))
+
+export function sayWhere(t: Target | null, set: DocSet): string {
+  if (!t) return 'Point at any detail to see where it was read.'
+  const doc = set.docs.find((d) => d.id === t.document)
+  if (!doc) return `${t.label} is not on the form or in the email.`
+  if (doc.kind === 'email') return `${t.label} was read from the email.`
+  const page = doc.pages.find((p) => p.number === t.page)
+  const mark = t.box || !page ? '' : page.scanned ? ' (the exact line cannot be marked on a scanned page)' : ' (the exact line could not be marked)'
+  return `${t.label} was read from the ${doc.tab.toLowerCase()}${t.page ? `, page ${t.page}` : ''}${mark}.`
+}

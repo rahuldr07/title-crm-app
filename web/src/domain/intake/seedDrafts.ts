@@ -1,0 +1,223 @@
+import { orderById } from '@/domain/orders/orders'
+import type { Instruction, Reading, Source, WireDraft } from './intake.api'
+
+export const SEED_FORM_ORDER = '4192254-2'
+export const SEED_FORM_DRAFT = 'seed-hw-0981'
+const REVISED = '4192345-1'
+
+const on = (document: string, page: number, line: number, quote: string, exact = true): Source => ({
+  document,
+  page,
+  box: exact ? [0.08, Math.round((0.08 + 0.05 * line) * 1000) / 1000, 0.92, Math.round((0.115 + 0.05 * line) * 1000) / 1000] : null,
+  line: null,
+  quote,
+})
+
+const mailLine = (line: number | null, quote: string): Source => ({ document: 'email', page: null, box: null, line, quote })
+
+const read = (source: Source | null, by: Reading['by'] = 'rules', state: Reading['state'] = 'read', options: Reading['options'] = []): Reading => ({ state, source, options, by })
+
+const place = (source: Source, by: Reading['by'] = 'rules'): Record<string, Reading> =>
+  Object.fromEntries(['property_street', 'property_city', 'property_state', 'property_zip'].map((k) => [k, read(source, by)]))
+
+const told = (text: string, source: Source | null, stages: string[], onlyInEmail = false): Instruction => ({ text, source, only_in_email: onlyInEmail, stages })
+
+interface Mail {
+  minutes: number
+  from: string
+  name: string
+  subject: string
+  files: [string, string, number][]
+}
+
+const BLANK: Omit<WireDraft, 'id' | 'created_at' | 'message'> = {
+  status: 'needs_review',
+  client_id: null,
+  client_file_number: null,
+  product_id: null,
+  tier: 'standard',
+  property_street: null,
+  property_city: null,
+  property_state: null,
+  property_zip: null,
+  county_id: null,
+  buyers: [],
+  sellers: [],
+  evidence: {},
+  missing: [],
+  corrected: [],
+  duplicate_of_order_number: null,
+  order_number: null,
+  dismiss_reason: null,
+  parcel_number: null,
+  legal_description: null,
+  lender: null,
+  former_names: [],
+  instructions: [],
+  readings: {},
+  reading: 'done',
+  changes: [],
+  applied: false,
+  duplicate_of_order_status: null,
+  duplicate_of_order_version: null,
+  duplicate_of_order_created_at: null,
+}
+
+function draft(at: Date, id: string, m: Mail, over: Partial<WireDraft>): WireDraft {
+  const received = new Date(at.getTime() - m.minutes * 60_000).toISOString()
+  return {
+    ...BLANK,
+    id,
+    created_at: received,
+    message: {
+      id: `${id}-mail`,
+      received_at: received,
+      from_address: m.from,
+      from_name: m.name,
+      to_address: 'orders@intake.example',
+      subject: m.subject,
+      attachments: m.files.map(([fid, filename, size]) => ({ id: fid, filename, content_type: 'application/pdf', size })),
+      attachments_dropped: 0,
+    },
+    ...over,
+  }
+}
+
+const LEGAL = 'Lot 14, Block C, Oakmont Section 2, Plat Book 7, Page 112'
+
+function clean(at: Date): WireDraft {
+  const f = 'seed-hw-0981-form'
+  return draft(at, SEED_FORM_DRAFT, { minutes: 80, from: 'orders@halewhitlock.example', name: 'J. Sample', subject: 'New title order HW-26-0981 (RUSH)', files: [[f, 'Order_HW-26-0981.pdf', 188_416]] }, {
+    status: 'ready',
+    client_id: 'Hale & Whitlock LLP',
+    client_file_number: 'HW-26-0981',
+    product_id: 'FS+',
+    tier: 'rush',
+    property_street: '1204 Oak Lane',
+    property_city: 'Wilmington',
+    property_state: 'DE',
+    property_zip: '19803',
+    county_id: 'New Castle, DE',
+    parcel_number: '07-032.20-118',
+    sellers: ['Robert T. Hale', 'Linda M. Hale'],
+    buyers: ['Anita Desai'],
+    lender: 'First Sample Bank',
+    legal_description: LEGAL,
+    former_names: ['Linda M. Brennan'],
+    instructions: [
+      told('Include judgments and liens against both sellers.', on(f, 2, 3, '1. Include judgments and liens against both sellers.'), ['search', 'qc']),
+      told('Linda M. Hale was formerly Linda M. Brennan. Search both names.', on(f, 2, 4, '2. Linda M. Hale formerly known as Linda M. Brennan. Search both names.'), ['search', 'typing', 'qc']),
+      told('Send the report to closing@halewhitlock.example as well.', mailLine(2, 'Kindly copy closing@halewhitlock.example when you send the report.'), ['typing', 'qc'], true),
+    ],
+    readings: {
+      client_id: read(mailLine(null, 'orders@halewhitlock.example')),
+      client_file_number: read(on(f, 1, 3, 'Our file no. HW-26-0981')),
+      product_id: read(on(f, 1, 5, 'Search type ☒ Full Search (60 yr) ☐ Two Owner ☐ Current Owner')),
+      tier: read(on(f, 1, 6, 'Turnaround ☒ RUSH 24 hrs ☐ Standard')),
+      ...place(on(f, 1, 8, 'Address 1204 Oak Lane, Wilmington, DE 19803')),
+      county_id: read(on(f, 1, 9, 'County New Castle')),
+      parcel_number: read(on(f, 1, 10, 'Parcel / Tax ID 07-032.20-118')),
+      sellers: read(on(f, 1, 12, 'Owner / Seller Robert T. Hale and Linda M. Hale')),
+      buyers: read(on(f, 1, 13, 'Buyer / Borrower Anita Desai')),
+      lender: read(on(f, 1, 14, 'Lender First Sample Bank')),
+      legal_description: read(on(f, 2, 1, LEGAL)),
+    },
+  })
+}
+
+function conflict(at: Date): WireDraft {
+  const f = 'seed-bw-11852-form'
+  const deed = 'seed-bw-11852-deed'
+  return draft(at, 'seed-bw-11852', { minutes: 52, from: 'desk@bluewatertitle.example', name: 'R. Sample', subject: 'Order BW-11852, Marsh Creek Rd', files: [[f, 'BW-11852_order.pdf', 141_312], [deed, 'Prior_deed_1998.pdf', 402_653]] }, {
+    client_id: 'Bluewater Title Agency',
+    client_file_number: 'BW-11852',
+    property_street: '88 Marsh Creek Road',
+    property_city: 'Dover',
+    property_state: 'DE',
+    property_zip: '19901',
+    county_id: 'Kent, DE',
+    sellers: ['Estate of Walter P. Nunn'],
+    buyers: ['Priya Malhotra', 'Dev Malhotra'],
+    missing: ['product_id'],
+    instructions: [told('The owner died in March. Check for an estate or probate filing.', mailLine(2, 'Mr. Nunn passed away in March, so please check for an estate or probate filing.'), ['search'], true)],
+    readings: {
+      client_id: read(mailLine(null, 'desk@bluewatertitle.example')),
+      client_file_number: read(on(f, 1, 3, 'File # BW-11852')),
+      product_id: read(on(f, 1, 4, 'Product ☐ Full Search ☐ Two Owner ☒ Current Owner'), 'rules', 'conflict', [
+        { value: 'COS', from: 'form', source: on(f, 1, 4, 'Product ☐ Full Search ☐ Two Owner ☒ Current Owner') },
+        { value: 'TOS', from: 'email', source: mailLine(1, 'Please run a Two Owner search on the attached.') },
+      ]),
+      tier: read(on(f, 1, 5, 'Needed by Wed 08/05/2026')),
+      ...place(on(f, 1, 7, 'Street 88 Marsh Creek Road, Dover, DE 19901')),
+      county_id: read(on(f, 1, 8, 'County Kent')),
+      parcel_number: read(null, 'rules', 'missing', [{ value: 'ED-05-077.00-01-12.00', from: 'other', source: on(deed, 1, 3, 'Tax Parcel No. ED-05-077.00-01-12.00') }]),
+      sellers: read(on(f, 1, 11, 'Seller Estate of Walter P. Nunn')),
+      buyers: read(on(f, 1, 12, 'Buyer Priya Malhotra and Dev Malhotra')),
+    },
+  })
+}
+
+function fax(at: Date): WireDraft {
+  const f = 'seed-ks-7714-form'
+  const page = (quote: string) => on(f, 1, 0, quote, false)
+  return draft(at, 'seed-ks-7714', { minutes: 27, from: 'fax@kesslerabstract.example', name: 'Kessler Abstract Co.', subject: 'Fax: search request (1 page)', files: [[f, 'fax_0548.pdf', 96_256]] }, {
+    client_id: 'Kessler Abstract Co.',
+    client_file_number: 'KS-7714',
+    product_id: 'TOS',
+    property_street: '415 Quarry St',
+    property_city: 'Easton',
+    property_state: 'PA',
+    property_zip: '18042',
+    county_id: 'Northampton, PA',
+    sellers: ["Margaret O'Donnel"],
+    instructions: [told('Please call if taxes are delinquent.', page('Pls call if taxes are delinquent. K.'), ['search'])],
+    readings: {
+      client_id: read(mailLine(null, 'fax@kesslerabstract.example')),
+      client_file_number: read(page('Ref no. KS-7714'), 'claude', 'unsure'),
+      product_id: read(page('Type Two Owner [X] Full [ ]'), 'claude'),
+      tier: read(page('Need by 08/06'), 'claude'),
+      ...place(page('Premises 415 Quarry St, Easton, PA 18042'), 'claude'),
+      county_id: read(page('County Northampton'), 'claude'),
+      parcel_number: read(null, 'rules', 'unreadable'),
+      sellers: read(page("Owner Margaret O'Donnel"), 'claude', 'unsure'),
+    },
+  })
+}
+
+function revision(at: Date): WireDraft {
+  const f = 'seed-hw-0977-form'
+  const like = orderById(REVISED)
+  return draft(at, 'seed-hw-0977', { minutes: 1, from: 'orders@halewhitlock.example', name: 'J. Sample', subject: 'REVISED order HW-26-0977', files: [[f, 'Order_HW-26-0977_rev.pdf', 176_128]] }, {
+    client_id: 'Hale & Whitlock LLP',
+    client_file_number: 'HW-26-0977',
+    product_id: 'TOS',
+    property_street: '27 Birch Court',
+    property_city: 'Newark',
+    property_state: 'DE',
+    property_zip: '19711',
+    county_id: 'New Castle, DE',
+    parcel_number: '09-021.10-044',
+    sellers: ['Thomas J. Okafor'],
+    buyers: ['Anita R. Desai-Kapoor'],
+    lender: 'First Sample Bank',
+    duplicate_of_order_number: REVISED,
+    duplicate_of_order_status: like?.stt ?? null,
+    duplicate_of_order_version: like ? 0 : null,
+    duplicate_of_order_created_at: like?.recv.toISOString() ?? null,
+    changes: [{ field: 'buyers', order: 'Anita Desai', draft: 'Anita R. Desai-Kapoor' }],
+    readings: {
+      client_id: read(mailLine(null, 'orders@halewhitlock.example')),
+      client_file_number: read(on(f, 1, 3, 'Our file no. HW-26-0977')),
+      product_id: read(on(f, 1, 4, 'Search type ☐ Full Search ☒ Two Owner ☐ Current Owner')),
+      tier: read(on(f, 1, 5, 'Turnaround ☐ RUSH ☒ Standard')),
+      ...place(on(f, 1, 7, 'Address 27 Birch Court, Newark, DE 19711')),
+      county_id: read(on(f, 1, 8, 'County New Castle')),
+      parcel_number: read(on(f, 1, 9, 'Parcel / Tax ID 09-021.10-044')),
+      sellers: read(on(f, 1, 11, 'Owner / Seller Thomas J. Okafor')),
+      buyers: read(on(f, 1, 12, 'Buyer / Borrower Anita R. Desai-Kapoor')),
+      lender: read(on(f, 1, 13, 'Lender First Sample Bank')),
+    },
+  })
+}
+
+export const seedDrafts = (at: Date): WireDraft[] => [clean(at), conflict(at), fax(at), revision(at)]

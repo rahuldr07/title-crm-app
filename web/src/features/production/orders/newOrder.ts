@@ -1,9 +1,9 @@
-import { STAGES } from '@/data/org'
 import type { MailItem, Order } from '@/data/types'
+import type { Draft } from '@/domain/orders/orderFromDraft'
 import { currentClients } from '@/domain/company/clients'
 import { now } from '@/shared/lib/clock'
 import { MAILBOX } from '@/data/intake'
-import { draftFromMail, type Draft } from './fromMail'
+import { draftFromMail } from './fromMail'
 
 const blankOrder = (): Draft => ({
   addr: '',
@@ -46,30 +46,4 @@ export function duplicateOf<T extends Pick<Order, 'cl' | 'prop'>>(
   return d.addr.trim()
     ? orders().find((o) => o.cl === d.client && o.prop.toLowerCase().trim() === d.addr.toLowerCase().trim())
     : undefined
-}
-
-export function orderFromDraft(
-  f: Draft,
-  at: { id: string; due: Date; fee: number; recv: Date },
-): Order {
-  return {
-    id: at.id,
-    cl: f.client,
-    pr: f.product,
-    stt: 'search',
-    st: f.st,
-    co: f.county.trim(),
-    prop: f.addr.trim(),
-    a: Object.fromEntries(STAGES.map((s) => [s, null])),
-    due: at.due,
-    recv: at.recv,
-    fee: at.fee,
-    age: 'just arrived',
-    ref: f.ref,
-    buyer: f.buyer,
-    seller: f.seller,
-    instr: f.instr,
-    parcel: f.parcel,
-    eff: f.eff,
-  }
 }

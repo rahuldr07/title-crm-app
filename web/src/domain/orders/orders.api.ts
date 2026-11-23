@@ -146,7 +146,7 @@ const Viewer = z.object({
   refusals: z.record(z.string(), z.string()),
 })
 
-const OrderDetail = z.extend(Order, {
+export const OrderDetail = z.extend(Order, {
   events: z.array(Event),
   buyers: z.array(z.string()),
   sellers: z.array(z.string()),

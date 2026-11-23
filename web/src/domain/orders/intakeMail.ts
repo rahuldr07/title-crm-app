@@ -1,8 +1,16 @@
 import { persistedStore } from '@/shared/lib/persisted'
 import { useStore } from '@/shared/lib/store'
 import { refusal, type Actor } from '@/domain/auth/permissions'
+import type { DraftChange } from '@/domain/intake/intake.api'
 
-type MailHandled = 'kept' | 'dismissed' | { order: string }
+export interface DraftDecision {
+  order?: string
+  applied?: boolean
+  dismissed?: string
+  changes?: DraftChange[]
+}
+
+type MailHandled = 'kept' | 'dismissed' | DraftDecision
 
 const store = persistedStore<Record<string, MailHandled>>('intake.mail', {})
 

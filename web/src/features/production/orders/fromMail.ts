@@ -1,21 +1,7 @@
 import { PRODUCTS, US_STATES } from '@/data/catalog'
 import type { MailItem } from '@/data/types'
 import { currentClients } from '@/domain/company/clients'
-
-export interface Draft {
-  addr: string
-  county: string
-  st: string
-  parcel: string
-  client: string
-  product: string
-  ref: string
-  eff: string
-  buyer: string
-  seller: string
-  instr: string
-  tier: string
-}
+import type { Draft } from '@/domain/orders/orderFromDraft'
 
 const field = (m: MailItem, key: string) => m.x.find(([k]) => k.toLowerCase() === key.toLowerCase())?.[1]?.trim()
 

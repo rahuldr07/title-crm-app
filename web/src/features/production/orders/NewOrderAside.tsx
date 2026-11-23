@@ -16,7 +16,7 @@ import { useCoverage } from '@/domain/counties/counties'
 import { fmtDT, money, toIst } from '@/shared/lib/format'
 import { usd } from '@/domain/clients/clients.map'
 import type { PreviewView } from '@/domain/orders/orderPreview.map'
-import type { Draft } from './fromMail'
+import type { Draft } from '@/domain/orders/orderFromDraft'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { cx } from '@/shared/ui/style'
 
