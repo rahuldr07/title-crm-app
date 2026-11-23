@@ -114,7 +114,7 @@ export default function DocViewer({ set, target, spots, onPoint }: { set: DocSet
             ))}
           </nav>
         ) : null}
-        <div ref={box} onScroll={onScroll} className="relative min-w-0 flex-1 overflow-auto p-3">
+        <div ref={box} onScroll={onScroll} role="region" aria-label={`${doc.tab}, scrolls`} tabIndex={0} className="relative min-w-0 flex-1 overflow-auto p-3">
           {doc.note ? (
             <p className="mb-3 rounded-ctl bg-card p-3 text-sm">
               {doc.note}{' '}
