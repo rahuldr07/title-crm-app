@@ -54,6 +54,8 @@ export interface OrderForm {
   lender: string | null
   former_names: readonly string[]
   revised: { at: Date; fields: readonly string[] } | null
+  received: string
+  effective: string | null
 }
 
 const v = (text: string, note: string | null = null) => ({ text, note })

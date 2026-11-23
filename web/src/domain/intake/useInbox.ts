@@ -7,7 +7,7 @@ import { useCoverage } from '@/domain/counties/counties'
 import { priceFor } from '@/domain/clients/clientPrices'
 import { dueFor, tierOf } from '@/domain/assignment/sla'
 import { addOrder, nextOrderId } from '@/domain/orders/orders'
-import { setOrderField } from '@/domain/orders/orderWrites'
+import { reviseOrder } from '@/domain/orders/reviseOrder'
 import { orderFromDraft } from '@/domain/orders/orderFromDraft'
 import { handleMail, useMailHandled, type DraftDecision } from '@/domain/orders/intakeMail'
 import type { Seen } from '@/domain/orders/orders.api'
@@ -147,13 +147,9 @@ function useSeedWrites(drafts: WireDraft[]) {
         const stop = settled(d)
         if (stop) return Promise.resolve(stop)
         if (!d.changes.some((c) => REVISABLE.has(c.field))) return nothing
-        for (const c of d.changes) {
-          const write = APPLIED[c.field]
-          if (!write) continue
-          const [key, value] = write(d)
-          const no = setOrderField(me, order, key, value)
-          if (no) return Promise.resolve(refused(no))
-        }
+        const applied = d.changes.filter((c) => APPLIED[c.field])
+        const no = applied.length ? reviseOrder(me, order, Object.fromEntries(applied.map((c) => APPLIED[c.field]?.(d) ?? [])), applied.map((c) => c.field)) : null
+        if (no) return Promise.resolve(refused(no))
         return save(id, { ...kept(id), order, applied: true }, order)
       },
       dismiss: (id: string, reason: string) => {

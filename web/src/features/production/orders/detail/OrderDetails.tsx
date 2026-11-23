@@ -61,6 +61,19 @@ export function OrderDetails({ form, set, lit, onPoint }: { form: OrderForm; set
             <section key={g.title} aria-label={g.title}>
               <h3 className="tf-eyebrow mb-1 px-3">{g.title}</h3>
               {(KEYS[g.title] ?? g.keys).map(line)}
+              {g.title === 'Order'
+                ? [
+                    ['Received', form.received],
+                    ['Effective date', form.effective],
+                  ].map(([k, v]) =>
+                    v ? (
+                      <Row key={k} t={null} lit={lit} onPoint={onPoint}>
+                        <span className="text-13 text-ink2">{k}</span>
+                        <span className="min-w-0 text-15 font-medium break-words @min-[34rem]:col-span-2">{v}</span>
+                      </Row>
+                    ) : null,
+                  )
+                : null}
             </section>
           ))}
           <section aria-label="Client instructions">

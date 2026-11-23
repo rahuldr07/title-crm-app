@@ -286,6 +286,7 @@ export interface Order {
   instr?: string
   parcel?: string
   eff?: string
+  tier?: 'standard' | 'priority' | 'rush'
 }
 
 export interface Tier {

@@ -59,7 +59,7 @@ const serverRefusal = (id: string, doing: string): string | null => (orderById(i
 
 export const FINDINGS_WORK = 'editing what the search found'
 
-function fieldRefusal(actor: OrderActor, id: string, key: keyof OrderEdits): string | null {
+export function fieldRefusal(actor: OrderActor, id: string, key: keyof OrderEdits): string | null {
   const onServer = serverRefusal(id, 'these fields')
   if (onServer) return onServer
   if (HEADER.includes(key)) return headerRefusal(actor) ?? (key === 'pr' ? billedRefusal(id) : null)

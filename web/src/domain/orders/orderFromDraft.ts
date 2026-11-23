@@ -39,5 +39,6 @@ export function orderFromDraft(
     instr: f.instr,
     parcel: f.parcel,
     eff: f.eff,
+    ...(f.tier === 'rush' || f.tier === 'priority' ? { tier: f.tier } : {}),
   }
 }

@@ -60,7 +60,14 @@ export function StageBoard({
           <h2>{title}</h2>
           <p className="m-0 text-13 text-ink2">
             {sub}
-            {stage === 'qc' ? <b aria-live="polite" className="font-semibold">{` ${done} of ${rows.length} ticked.`}</b> : null}
+            {stage === 'qc' ? (
+              <>
+                {' '}
+                <b aria-live="polite" className="font-semibold">
+                  {done} of {rows.length} ticked.
+                </b>
+              </>
+            ) : null}
           </p>
         </div>
         <Seg label="See as" value={stage} onChange={onSee} options={BOARD_STAGES} />
@@ -81,22 +88,26 @@ export function StageBoard({
               <Row key={`${r.key}-${r.values[0]?.text ?? ''}`} t={r.target} lit={lit} onPoint={onPoint}>
                 <span className="text-13 text-ink2">{r.label}</span>
                 <span className="flex min-w-0 flex-wrap items-center gap-2">
-                  {r.values.map((v) => {
-                    const key = `${r.key}:${v.text}`
-                    const on = used.has(key)
-                    return (
-                      <Press
-                        key={key}
-                        label={`${on ? 'Used. Copy again' : 'Copy'}: ${v.text}${v.note ? `, ${v.note}` : ''}`}
-                        className={cn('inline-flex min-h-(--touch-target) max-w-full flex-wrap items-center gap-x-2 gap-y-0.5 rounded-ctl border bg-card px-2.5 py-1 text-left hover:border-primary', on ? 'border-success-solid' : 'border-border')}
-                        onClick={() => copy(key, v.text)}
-                      >
-                        <span className="min-w-0 font-mono text-15 wrap-anywhere">{v.text}</span>
-                        {v.note ? <span className="text-13 text-ink2">{v.note}</span> : null}
-                        <span className={cn('text-13 font-medium', on ? 'text-success-text' : 'text-accent-text')}>{on ? '✓ Used' : 'Copy'}</span>
-                      </Press>
-                    )
-                  })}
+                  {r.key === 'product' ? (
+                    <span className="text-15 font-medium">{r.values[0]?.text}</span>
+                  ) : (
+                    r.values.map((v) => {
+                      const key = `${r.key}:${v.text}`
+                      const on = used.has(key)
+                      return (
+                        <Press
+                          key={key}
+                          label={`${on ? 'Used. Copy again' : 'Copy'}: ${v.text}${v.note ? `, ${v.note}` : ''}`}
+                          className={cn('inline-flex min-h-(--touch-target) max-w-full flex-wrap items-center gap-x-2 gap-y-0.5 rounded-ctl border bg-card px-2.5 py-1 text-left hover:border-primary', on ? 'border-success-solid' : 'border-border')}
+                          onClick={() => copy(key, v.text)}
+                        >
+                          <span className="min-w-0 font-mono text-15 wrap-anywhere">{v.text}</span>
+                          {v.note ? <span className="text-13 text-ink2">{v.note}</span> : null}
+                          <span className={cn('text-13 font-medium', on ? 'text-success-text' : 'text-accent-text')}>{on ? '✓ Used' : 'Copy'}</span>
+                        </Press>
+                      )
+                    })
+                  )}
                   {r.key === 'county' && county
                     ? linkTypes.map((t) => {
                         const l = county.links[t.k]

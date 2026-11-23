@@ -224,7 +224,7 @@ function OrderView({ base }: { base: Order }) {
               size="sm"
               aria-pressed={docked}
               aria-keyshortcuts="o"
-              {...blockedBy(!docs.set && (docs.form ? 'This order was typed in by hand, so there is no client form.' : 'The client documents are still loading.'))}
+              {...blockedBy(!docs.set && (docs.failed ? 'The client documents could not be read from the server. Reload to try again.' : docs.form ? 'This order was typed in by hand, so there is no client form.' : 'The client documents are still loading.'))}
               onClick={() => setShown(!shown)}
             >
               Order form

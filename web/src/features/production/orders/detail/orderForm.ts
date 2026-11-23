@@ -4,7 +4,8 @@ import { targetOf } from '@/domain/intake/takeIn'
 import type { Instruction } from '@/domain/intake/intake.api'
 import { fieldWords } from '@/domain/orders/orders.map'
 import type { Target } from '@/shared/lib/docView'
-import { MONTHS, TZ, TZ2, fmtDate, fmtTime, toIst, usDate } from '@/shared/lib/format'
+import { now, wallNow } from '@/shared/lib/clock'
+import { MONTHS, TZ2, fmtDate, fmtTime, midnight, toIst, usDate } from '@/shared/lib/format'
 
 export type BoardStage = 'search' | 'typing' | 'qc'
 
@@ -18,10 +19,19 @@ export const boardStageOf = (here: string): BoardStage => (here === 'search_qc' 
 
 export const boardRows = (form: OrderForm, stage: BoardStage): BoardRow[] => (stage === 'qc' ? checkRows : stage === 'typing' ? typeRows : searchRows)(form)
 
+const clock = (d: Date) => fmtTime(d).toLowerCase()
+
+const dayOf = (d: Date, today: Date) => {
+  const gap = Math.round((midnight(d).getTime() - midnight(today).getTime()) / 864e5)
+  return gap === 0 ? 'today' : gap === 1 ? 'tomorrow' : fmtDate(d)
+}
+
 export function rushLine(o: Order): string | null {
-  if (o.srv?.tier !== 'rush') return null
+  if ((o.srv?.tier ?? o.tier) !== 'rush') return null
   const ist = toIst(o.due)
-  return `${o.srv.promiseHours} hours. Due ${fmtDate(ist)} ${fmtTime(ist)} ${TZ2}, which is ${usDate(ist) === usDate(o.due) ? '' : `${fmtDate(o.due)} `}${fmtTime(o.due)} ${TZ} for the client.`
+  const today = toIst(o.srv ? wallNow() : now())
+  const hours = o.srv?.promiseHours ?? Math.round((o.due.getTime() - o.recv.getTime()) / 36e5)
+  return `${hours} hours. Due ${dayOf(ist, today)} ${clock(ist)} ${TZ2}, which is ${usDate(ist) === usDate(o.due) ? '' : `${fmtDate(o.due)} `}${clock(o.due)} for the client.`
 }
 
 export const revisedLine = (r: NonNullable<OrderForm['revised']>): string =>
