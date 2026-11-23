@@ -7,7 +7,7 @@ from titlecrm.core.context import RequestContext
 from titlecrm.core.database import get_or_404
 from titlecrm.core.errors import NotFound
 from titlecrm.core.orm import paged
-from titlecrm.modules.intake.loading import OPEN, find_draft, present, present_one
+from titlecrm.modules.intake.loading import OPEN, find_draft, present, present_one, shown_status
 from titlecrm.modules.intake.models import IntakeAttachment, IntakeDraft
 from titlecrm.modules.intake.schemas import (
     DraftCount,
@@ -46,7 +46,7 @@ async def drafts(ctx: RequestContext, wanted: DraftFilter) -> list[DraftOut]:
     ctx.require("intake.view")
     query = select(IntakeDraft)
     if wanted.status is not None:
-        query = query.where(IntakeDraft.status == wanted.status)
+        query = query.where(shown_status() == wanted.status)
     rows = await ctx.db.scalars(
         paged(query, IntakeDraft.created_at, IntakeDraft.id, wanted.cursor, wanted.limit)
     )

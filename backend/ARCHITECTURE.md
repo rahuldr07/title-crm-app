@@ -1244,13 +1244,16 @@ not yet read (`read_state IS NULL`), then, with no transaction open, gets each f
 (`read`, `scanned`, `partly_scanned`, `unreadable`, `locked`, `not_a_document`), `page_count` and
 `pages_kept`, and sets the draft's `reading` to `done`, checking an open draft again. A bad file is
 a state on its attachment, never a failed job; when the job does fail, the images it wrote are
-deleted, and a retry skips the attachments already recorded. A job that gave up leaves the files
-unread (`read_state` NULL): `recheck` sees no `todo` or `doing` job for the message
-(`core.jobs.in_flight`) and sets `reading` to `done`, so a draft never waits on a reading that will
-not come. `intake_pages` is append-only and not audited (`enable_tenant_rls()` and `grant_app()`);
-its rows go with their attachment. `intake_attachments.role` (`form`, `other`, `file`) and the
-draft's `parcel_number`, `legal_description`, `lender`, `former_names`, `instructions`, `readings`
-and `applied` are added for the reading of the form and are not filled yet.
+deleted, and a retry skips the attachments already recorded. A job that gave up leaves its files
+unread (`read_state` NULL) and its draft's `reading` column as it was, so "still reading" is worked
+out where it is read: `loading.still_reading()` holds when `reading` is `reading` and a `todo` or
+`doing` job for the message exists (`core.jobs.in_flight`). The stored status leaves reading out,
+and a `ready` draft that is still reading is shown and filtered as `needs_review`
+(`loading.shown_status()`). `intake_pages` is append-only and not audited (`enable_tenant_rls()` and
+`grant_app()`); its rows go with their attachment. `intake_attachments.role` (`form`, `other`,
+`file`) and the draft's `parcel_number`, `legal_description`, `lender`, `former_names`,
+`instructions`, `readings` and `applied` are added for the reading of the form and are not filled
+yet.
 
 **Extraction** (`intake/rules.py`) is deterministic in this cut: no model is called. Each rule
 reads the subject and the body up to the first quoted reply, line by line, and every value keeps the

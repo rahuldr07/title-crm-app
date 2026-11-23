@@ -2,7 +2,7 @@ from collections import defaultdict
 from collections.abc import Sequence
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, and_, case, select, type_coerce
 
 from titlecrm.core.config import settings
 from titlecrm.core.context import RequestContext
@@ -59,14 +59,22 @@ async def recheck(ctx: RequestContext, draft: IntakeDraft) -> None:
     if draft.client_id is not None:
         found = await open_order_like(ctx, likeness(draft.client_id, draft))
     draft.duplicate_of_order_id = found.id if found else None
-    if draft.reading == "reading" and not await ctx.db.scalar(
-        select(in_flight(READ, "message", IntakeMessage.id)).where(
-            IntakeMessage.id == draft.message_id
-        )
-    ):
-        draft.reading = "done"
-    whole = not rules.missing(facts(draft)) and found is None and draft.reading != "reading"
+    whole = not rules.missing(facts(draft)) and found is None
     draft.status = DraftStatus.READY if whole else DraftStatus.NEEDS_REVIEW
+
+
+def still_reading() -> ColumnElement[bool]:
+    return and_(
+        IntakeDraft.reading == "reading", in_flight(READ, "message", IntakeDraft.message_id)
+    )
+
+
+def shown_status() -> ColumnElement[DraftStatus]:
+    waiting = and_(IntakeDraft.status == DraftStatus.READY, still_reading())
+    return type_coerce(
+        case((waiting, DraftStatus.NEEDS_REVIEW.value), else_=IntakeDraft.status),
+        IntakeDraft.status.type,
+    )
 
 
 async def find_draft(ctx: RequestContext, draft_id: UUID, *, lock: bool = False) -> IntakeDraft:
@@ -108,13 +116,22 @@ async def present(ctx: RequestContext, drafts: Sequence[IntakeDraft]) -> list[Dr
         if found is not None
     }
     numbers = await order_numbers(ctx, orders) if orders else {}
+    statuses = dict(
+        (
+            await ctx.db.execute(
+                select(IntakeDraft.id, shown_status()).where(
+                    IntakeDraft.id.in_([draft.id for draft in drafts])
+                )
+            )
+        ).tuples()
+    )
     shown: list[DraftOut] = []
     for draft in drafts:
         message = messages[draft.message_id]
         shown.append(
             DraftOut(
                 id=draft.id,
-                status=draft.status,
+                status=statuses.get(draft.id, draft.status),
                 message=MessageOut(
                     id=message.id,
                     received_at=message.received_at,
