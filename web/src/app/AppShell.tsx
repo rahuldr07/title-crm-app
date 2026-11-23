@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useId, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useId, useRef, useState, type ComponentProps, type ComponentType } from 'react'
 import { Outlet, useRouterState } from '@tanstack/react-router'
 import { Sidebar } from './Sidebar'
 import { TopBar } from './TopBar'
@@ -26,11 +26,25 @@ import { TooltipProvider } from '@/shared/ui/primitives/tooltip'
 import { CHAT_PANEL_ID, toggleChat, useChatPanel } from '@/domain/chat/chatPanel'
 import { useGo } from '@/shared/hooks/useGo'
 import { useChatMode } from './chatMode'
+import type { ChatPanel as ChatPanelView } from '@/features/chat'
 
 const LockScreen = lazy(() => import('./LockScreen'))
 const ServerSync = lazy(() => import('./ServerSync'))
-const ChatSync = lazy(() => import('./ChatSync'))
-const ChatPanel = lazy(() => import('@/features/chat').then((m) => ({ default: m.ChatPanel })))
+const ChatSync = lazy(() =>
+  import('./ChatSync').catch((reason: unknown) => {
+    log.error('The chat badge could not load', reason)
+    return { default: () => null }
+  }),
+)
+const ChatPanel = lazy<ComponentType<ComponentProps<typeof ChatPanelView>>>(() =>
+  import('@/features/chat').then(
+    (m) => ({ default: m.ChatPanel }),
+    (reason: unknown) => {
+      log.error('The chat panel could not load', reason)
+      return { default: () => null }
+    },
+  ),
+)
 const ShortcutHelp = lazy(() => import('./ShortcutHelp'))
 const ConfirmDialog = lazy(() => import('@/shared/ui/ConfirmDialog'))
 const Toaster = lazy(() =>
@@ -195,7 +209,11 @@ export function AppShell() {
     <TooltipProvider>
       <Suspense fallback={null}>
       <ServerSync />
-      {signedIn ? <ChatSync /> : null}
+      {signedIn ? (
+        <Suspense fallback={null}>
+          <ChatSync />
+        </Suspense>
+      ) : null}
       <RequireAuth>
         {signedIn && !alone ? (
           <div className="tf-app">
