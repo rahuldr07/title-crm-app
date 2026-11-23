@@ -138,7 +138,7 @@ STRONG = frozenset({"buyers", "sellers", "former", "lender", "parcel", "legal"})
 FORMER = re.compile(
     r"\s*,?\s*\b(?:formerly\s+known\s+as|[af]/k/a|aka|formerly)\b\.?\s*", re.IGNORECASE
 )
-WORD = r"(?:[A-Z]\.|[A-Z][A-Za-z'-]*)"
+WORD = r"(?:[A-Z]\.|(?:Jr|Sr|St|Ste|Mt|Ft|Dr|Mr|Mrs|Ms|Esq)\.|[A-Z][A-Za-z'-]*)"
 NAME = rf"{WORD}(?:\s+{WORD}){{0,4}}"
 ALSO = re.compile(
     rf"({NAME})\s*,?\s+(?i:formerly\s+known\s+as|[af]/k/a|aka|formerly)\.?\s+({NAME})"
@@ -150,7 +150,7 @@ EMAIL_INSTRUCTION = re.compile(r"^(?:special\s+)?instructions\s*:\s*(.+)$", re.I
 BULLET = re.compile(r"^(?:\(?\d{1,2}[.)]|[-*•·▪◦])\s+(.+)$")
 POINTER = re.compile(
     r"^(?:please\s+)?(?:see|refer\s+to|per|as\s+per|check)\s+(?:the\s+|our\s+|my\s+)?"
-    r"(?:e-?mail|message)\b",
+    r"(?:e-?mail|message)\W*$",
     re.IGNORECASE,
 )
 BOX = re.compile(
@@ -495,9 +495,13 @@ def find_value(held: list[Pair], key: str) -> tuple[str, int] | None:
 
 def find_parcel(held: list[Pair]) -> tuple[str, int] | None:
     for pair in held:
-        token = pair.value.split()[0].strip(" ,;") if pair.key == "parcel" and pair.value else ""
-        if any(c.isdigit() for c in token):
-            return token[:MAX_PARCEL], pair.index
+        value = (
+            re.split(r"[,(]", _before_label(pair.value))[0].strip(" ;")
+            if pair.key == "parcel"
+            else ""
+        )
+        if any(c.isdigit() for c in value):
+            return value[:MAX_PARCEL], pair.index
     return None
 
 
@@ -563,8 +567,11 @@ def _ticked(line: str) -> str:
     marks = list(BOX.finditer(line))
     if not any(m.group(0) != "X" for m in marks):
         return line
+    after = not line[marks[-1].end() :].strip()
     chosen = [
-        line[m.end() : marks[at + 1].start() if at + 1 < len(marks) else len(line)]
+        line[marks[at - 1].end() if at else 0 : m.start()]
+        if after
+        else line[m.end() : marks[at + 1].start() if at + 1 < len(marks) else len(line)]
         for at, m in enumerate(marks)
         if not EMPTY_BOX.fullmatch(m.group(0))
     ]

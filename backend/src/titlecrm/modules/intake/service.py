@@ -141,9 +141,14 @@ async def change_draft(ctx: RequestContext, draft_id: UUID, body: DraftChange) -
             setattr(draft, name, stored)
             changed.add(name)
             readings[name] = _acted(readings.get(name), stored)
-    unconfirmable = [
+    confirm = [
         name
         for name in body.confirm
+        if name not in sent and readings.get(name, {}).get("state") != "confirmed"
+    ]
+    unconfirmable = [
+        name
+        for name in confirm
         if readings.get(name, {}).get("state") not in CONFIRMABLE or not getattr(draft, name)
     ]
     if unconfirmable:
@@ -153,7 +158,7 @@ async def change_draft(ctx: RequestContext, draft_id: UUID, body: DraftChange) -
             fields=dict.fromkeys(unconfirmable, "Choose or type it."),
         )
     for state, names in (
-        ("confirmed", body.confirm),
+        ("confirmed", confirm),
         ("left_for_searcher", body.leave_for_searcher),
     ):
         for name in names:

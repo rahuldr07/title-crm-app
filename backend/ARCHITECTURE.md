@@ -1269,7 +1269,8 @@ never, so "Two Owner Search" stays a product), or `State` before a state code or
 digits. City, county, property and address words never split a line mid-way, so "First State
 Bank" and "Carson City Holdings LLC" stay whole. On a form line with tick boxes (☒ ☑ ✓ ✔ `[X]`
 `(X)` against ☐ `[ ]` `( )`, or a bare `X` among them), the tier and the product are read only
-from the text after a ticked box, and from nothing when none is ticked.
+from the text after a ticked box (before it, when the line ends in a box, as in "Rush [X] Standard
+[ ]"), and from nothing when none is ticked.
 "(left blank)", "left blank", "n/a" and an empty value count as not given.
 
 | Field | Rule |
@@ -1281,11 +1282,11 @@ from the text after a ticked box, and from nothing when none is ticked.
 | address | a house number, capitalised words and a street suffix, with `City, ST 12345` on the same or the next line (a "city" that starts with the word City is a label, not a city), or `City`, `State` and `Zip` labels; a labelled property line wins over an earlier address |
 | county | a `County` label's value, then `<Name> County` or `County: <Name>`, matched to the company's counties within the property's state; never guessed when the state is unknown and two states share the name |
 | buyers, sellers | `Borrower`, `Buyer` or `Purchaser`, and `Seller` or `Owner` (with `Current`, `Record`, `Vested`, `Name`, `(s)`) labels, split on `and`, `&`, `;` and ` / `; a former name after a name is cut off |
-| parcel | `Parcel`, `Tax ID`, `Tax parcel`, `APN`, `PIN` (in capitals, or any case before `:` or `#`) or `Parcel / Tax ID` (with `No`, `Number`, `ID` or `#`) followed by one token holding a digit |
+| parcel | `Parcel`, `Tax ID`, `Tax parcel`, `APN`, `PIN` (in capitals, or any case before `:` or `#`) or `Parcel / Tax ID` (with `No`, `Number`, `ID` or `#`) followed by a value holding a digit, up to the next label, a comma or a bracket (spaces kept: `L9 6 1A 0205`) |
 | lender | a `Lender` or `Mortgagee` label |
 | legal description | the text after a `Legal description` label, and the lines below it when the label ends its line, up to the next label, a heading (a short line in capitals or ending in a colon) or instructions, at most 2,000 characters; its source is the first line of the text |
-| instructions | on a form, the numbered or bulleted lines under `Special instructions`, `Instructions` or `Notes` (a plain line starts an item when none is open and continues one when it starts in lower case); in the email, only an `Instructions:` line. A pointer to the email ("See email.") is not an instruction. The number or bullet is dropped, so `1. …` numbering is added in one place when the list is written to an order |
-| former names | `formerly known as`, `f/k/a`, `a/k/a`, `aka` or `formerly` between two capitalised names (a name ends at a full stop after a word longer than an initial), and an `Also known as` label |
+| instructions | on a form, the numbered or bulleted lines under `Special instructions`, `Instructions` or `Notes` (a plain line starts an item when none is open and continues one when it starts in lower case); in the email, only an `Instructions:` line. A line that is only a pointer to the email ("See email.", "As per email.") is not an instruction. The number or bullet is dropped, so `1. …` numbering is added in one place when the list is written to an order |
+| former names | `formerly known as`, `f/k/a`, `a/k/a`, `aka` or `formerly` between two capitalised names (a name ends at a full stop that ends a sentence, not after an initial or `Jr.`, `Sr.`, `St.`, `Esq.` and the like), and an `Also known as` label |
 
 `rules.merge()` then joins the email's reading and the files':
 
@@ -1322,7 +1323,8 @@ correction. The golden cases are the `.eml` files in `tests/intake/fixtures/` wi
 `corrected` (the base of the accuracy figures). A changed value's reading becomes `chosen` when it
 equals one of the reading's options and `typed` otherwise; `confirm` marks fields `confirmed` (only a `read`, `unsure` or `unreadable` reading that has a
 value; anything else is 422 `intake.cannot_confirm`, since a conflict or a missing field is settled
-only by sending a value), and
+only by sending a value; confirming a field sent in the same request, or one already confirmed,
+changes nothing), and
 `leave_for_searcher` marks them `left_for_searcher` (422 `intake.cannot_leave` for a required
 field). Former names and instructions stay as read. `.../create-order` builds an `OrderCreate` (received
 at the moment the mail arrived) and calls `orders.create_order` in the same transaction, so it
