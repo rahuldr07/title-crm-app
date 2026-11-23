@@ -265,6 +265,7 @@ html:has(.tf-bottomnav):has([data-actions]):not([data-look="classic"], [data-loo
 .tf-chat__head .tf-sheet__title:not([data-look="classic"], [data-look="classic"] *) { flex: 1; min-width: 0; }
 .tf-chat__body:not([data-look="classic"], [data-look="classic"] *) { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--space-4) var(--space-4); }
 .tf-chat-page:not([data-look="classic"], [data-look="classic"] *) { height: max(22rem, calc(100dvh - var(--topbar-height) - 11rem)); }
+@media (max-width: 820px) { html:has(:is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, [contenteditable]):focus) .tf-bottomnav:not([data-look="classic"], [data-look="classic"] *) { display: none; } html:has(:is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, [contenteditable]):focus) .tf-savebar:not([data-look="classic"], [data-look="classic"] *) { bottom: env(safe-area-inset-bottom, 0px); } html:has(:is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, [contenteditable]):focus) .tf-savebar--draft:not([data-look="classic"], [data-look="classic"] *) { bottom: var(--space-3); } }
 @media (max-width: 820px) { .tf-chat-page:not([data-look="classic"], [data-look="classic"] *) { height: max(18rem, calc(100dvh - var(--topbar-height) - var(--bar-h) - 8rem - env(safe-area-inset-bottom, 0px))); } }
 @media (max-width: 639.98px) {
   .tf-scrim:not(.tf-scrim--sheet):not([data-look="classic"], [data-look="classic"] *) { align-items: end; padding: 0; }

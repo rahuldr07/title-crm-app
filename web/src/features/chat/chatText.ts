@@ -49,7 +49,7 @@ export function rowsOf(messages: readonly Message[], at: Date, zone: Zone): Row[
 export function linesOf(body: string, names: readonly string[]): Line[] {
   const people = [...names].sort((a, b) => b.length - a.length).map(escape)
   const mention = people.length ? `@(?:here|${people.join('|')})` : '@here'
-  const re = new RegExp(`(\\*\\*[^*\\n]+\\*\\*)|(https?:\\/\\/[^\\s]+)|(${mention})(?![\\p{L}\\p{N}])|(#[A-Za-z0-9][A-Za-z0-9-]*[A-Za-z0-9]|\\bORD-\\d+)`, 'gu')
+  const re = new RegExp(`(\\*\\*[^*\\n]+\\*\\*)|(https?:\\/\\/[^\\s]+)|(${mention})(?![\\p{L}\\p{N}])|(#[A-Za-z0-9][A-Za-z0-9-]*[A-Za-z0-9]|\\b[Oo][Rr][Dd]-\\d+)`, 'gu')
   return body.split('\n').map((raw) => {
     const bullet = /^\s*[-*•]\s+/.test(raw)
     const line = bullet ? raw.replace(/^\s*[-*•]\s+/, '') : raw
@@ -62,13 +62,15 @@ export function linesOf(body: string, names: readonly string[]): Line[] {
       if (bold) tokens.push({ k: 'bold', t: bold.slice(2, -2) })
       else if (link) tokens.push({ k: 'link', t: link })
       else if (who) tokens.push({ k: 'mention', t: who })
-      else tokens.push({ k: 'order', t: all.replace(/^#/, '') })
+      else tokens.push({ k: 'order', t: all })
       at = i + all.length
     }
     if (at < line.length) tokens.push({ k: 'text', t: line.slice(at) })
     return { bullet, tokens }
   })
 }
+
+export const orderIdOf = (token: string): string => token.replace(/^#/, '').toUpperCase()
 
 export const firstLine = (body: string): string => (body.split('\n').find((l) => l.trim()) ?? '').replace(/\*\*/g, '').trim()
 

@@ -10,17 +10,20 @@ import { useConfirm } from '@/shared/ui/Confirm'
 import { CopyButton } from '@/shared/ui/CopyButton'
 import { RowActions, type RowAction } from '@/shared/ui/RowActions'
 import { useUi } from '@/shared/ui/UiProvider'
-import { firstLine, linesOf, type Line } from './chatText'
-import { OrderCard, OrderLink } from './OrderCard'
+import { firstLine, linesOf, orderIdOf, type Line } from './chatText'
+import { OrderCard, OrderChip } from './OrderCard'
 
 const SAY: Record<string, string> = { '👍': 'thumbs up', '✅': 'done', '👀': 'looking', '🙏': 'thanks' }
 
-function Text({ lines, mine, bubble }: { lines: Line[]; mine: string; bubble: boolean }) {
+function Text({ lines, mine, bubble, chip }: { lines: Line[]; mine: string; bubble: boolean; chip: (token: string) => string | null }) {
   const parts = (l: Line) =>
     l.tokens.map((t, i) => {
       if (t.k === 'bold') return <strong key={i} className="font-semibold">{t.t}</strong>
       if (t.k === 'mention') return <span key={i} className={cn('font-semibold', t.t === mine ? 'text-warning-text' : bubble ? 'text-foreground' : 'text-accent-text')}>{t.t}</span>
-      if (t.k === 'order') return <OrderLink key={i} id={t.t} />
+      if (t.k === 'order') {
+        const id = chip(t.t)
+        return id ? <OrderChip key={i} id={id} /> : t.t
+      }
       if (t.k === 'link')
         return (
           <span key={i} className="break-all">
@@ -55,7 +58,9 @@ export function Message({ m, conv, cont, zone, quoted, onReply, onEdit }: { m: M
   const who = source.name(m.authorId)
   const when = clockIn(m.createdAt, zone)
   const names = conv.members.map((p) => source.name(p.id))
-  const card = m.removedAt ? null : m.orderIds.map((id) => source.order(id)).find((o) => o !== null)
+  const visible = m.removedAt ? [] : m.orderIds.flatMap((id) => source.order(id) ?? [])
+  const card = visible[0]
+  const chip = (token: string) => visible.find((o) => o.id.toUpperCase() === orderIdOf(token))?.id ?? null
   const named = m.mentions.includes(source.me) && !mine
   const run = (write: Promise<string | null>) => void write.then(setSaid)
   const actions: RowAction[] = [
@@ -82,7 +87,7 @@ export function Message({ m, conv, cont, zone, quoted, onReply, onEdit }: { m: M
         ]
       : []),
     ...(source.notes
-      ? m.orderIds.map((o) => ({
+      ? visible.map(({ id: o }) => ({
           label: `Save to ${o} notes`,
           onSelect: () =>
             void source.saveToNotes(conv.id, m.id, o).then((r) => {
@@ -114,7 +119,7 @@ export function Message({ m, conv, cont, zone, quoted, onReply, onEdit }: { m: M
           <p className="text-15 text-ink2">Message removed</p>
         ) : (
           <div className={cn('text-15 [overflow-wrap:anywhere] whitespace-pre-wrap', mine && 'inline-block rounded-ctl bg-accent-soft px-3 py-2')}>
-            <Text lines={linesOf(m.body, names)} mine={`@${source.name(source.me)}`} bubble={mine} />
+            <Text lines={linesOf(m.body, names)} mine={`@${source.name(source.me)}`} bubble={mine} chip={chip} />
             {m.editedAt ? <span className="ml-1.5 text-13 text-ink2">edited</span> : null}
           </div>
         )}
