@@ -1381,7 +1381,7 @@ the entry chunk: the Ctrl K listener and the idle prefetch of `./search/SearchBo
 `app/search` or `domain/search`, so the box stays a lazy chunk (the budget script and
 `ls dist/assets | grep -E '^(cn|style|preload-helper)-'` catch a split). Recents are only a page's key and label
 or an order's number, in `localStorage` under `titlecrm.recent.<personId>` (`domain/search/recents.ts`, at most 20,
-every access in try/catch); `clearRecents()` lives in `domain/auth/lastSeen.ts` beside `clearLastSeen()` because
+every access in try/catch; `rememberedOf()` keeps only pages, settings and order numbers, never an action or a name; an order recent is shown on the seed only while `ordersSeenBy` still holds it, and on the server it can be a number the person once saw, which the order page refuses if they no longer may); `clearRecents()` lives in `domain/auth/lastSeen.ts` beside `clearLastSeen()` because
 `forget()` runs in the entry and must not import the box's code. The box's own styles are the `tf-search` block in
 `kit.css` and nothing in `Palette.tsx` is a Tailwind utility but the input's reset and `sr-only`. Enter opens, Ctrl or ⌘ Enter is
 the second action, Escape clears a non-empty box and closes an empty one.

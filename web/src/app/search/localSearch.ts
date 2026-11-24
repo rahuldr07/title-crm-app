@@ -153,10 +153,10 @@ const pagesOf = (who: MenuWho): PaletteItem[] => {
   return once([...menu, ...hostPages(who, menu), ...otherPages(who)])
 }
 
-export const rememberedOf = (item: PaletteItem): Recent | undefined =>
+export const rememberedOf = (item: PaletteItem & { kind?: LocalItem['kind'] }): Recent | undefined =>
   ORDER_KEY.test(item.key)
     ? { key: item.key, label: item.key.slice('/orders/'.length) }
-    : (item.key.startsWith('/') && item.key !== '/security') || item.key.startsWith(SECTION) || item.key.startsWith(PART)
+    : item.kind === 'page' || item.kind === 'setting'
       ? { key: item.key, label: item.label }
       : undefined
 
@@ -190,7 +190,7 @@ export function homeGroups(person: Person | undefined, recents: readonly Recent[
   return [
     { heading: 'On your desk now', items: desk },
     { heading: 'Waiting to be assigned', items: waiting },
-    { heading: 'Opened lately', items: seen.map((r) => ({ key: r.key, label: r.label, hint: ORDER_KEY.test(r.key) ? 'Order' : r.key.startsWith(SECTION) ? 'Settings' : 'Page' })) },
+    { heading: 'Opened lately', items: seen.map((r) => ({ key: r.key, label: r.label, kind: r.key.startsWith(SECTION) ? ('setting' as const) : ('page' as const), hint: ORDER_KEY.test(r.key) ? 'Order' : r.key.startsWith(SECTION) ? 'Settings' : 'Page' })) },
     { heading: 'Often used', items: often },
   ]
     .filter((g) => g.items.length)
