@@ -18,7 +18,9 @@ PAGE = 50
 CATCH_UP_PAGES = 3
 ANNOUNCE = "announce"
 DIRECT = "direct"
-ORDER = re.compile(r"(?:#|\b(?=ORD-))([A-Z0-9][A-Z0-9-]*[A-Z0-9])", re.IGNORECASE | re.ASCII)
+ORDER_NUMBER = re.compile(r"(?:#|\b(?=ORD-))([A-Z0-9][A-Z0-9-]*[A-Z0-9])", re.IGNORECASE | re.ASCII)
+DAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 HERE = re.compile(r"@here(?![^\W_])")
 
 
@@ -87,8 +89,6 @@ class Post:
     member: bool
     kind: str
     announcer: bool
-    body: str
-    orders_hidden: bool
 
 
 @dataclass(frozen=True, slots=True)
@@ -107,7 +107,7 @@ class Sent:
     body: str
 
 
-def _body(body: str, orders_hidden: bool) -> Refusal | None:
+def body_refusal(body: str, orders_hidden: bool) -> Refusal | None:
     text = body.strip()
     if not text or len(text) > BODY_MAX:
         return refusal(Code.TOO_LONG)
@@ -119,32 +119,24 @@ def may_post(post: Post) -> Refusal | None:
         return refusal(Code.NOT_MEMBER)
     if post.kind == ANNOUNCE and not post.announcer:
         return refusal(Code.READ_ONLY)
-    return _body(post.body, post.orders_hidden)
+    return None
 
 
 def may_edit(edit: Edit, now: datetime) -> Refusal | None:
     if edit.author_id != edit.editor_id or edit.removed or now - edit.created_at > EDIT_WINDOW:
         return refusal(Code.EDIT_WINDOW)
-    return _body(edit.body, edit.orders_hidden)
+    return body_refusal(edit.body, edit.orders_hidden)
 
 
-def may_remove(author_id: UUID, who: UUID, kind: str, moderator: bool) -> Refusal | None:
-    if author_id == who:
-        return None
-    if not moderator:
-        return Refusal(
-            RefusalKind.FORBIDDEN,
-            "permissions.missing",
-            "This needs the chat.moderate permission.",
-        )
-    return refusal(Code.NOT_MEMBER) if kind == DIRECT else None
+def may_remove(author_id: UUID, who: UUID, kind: str) -> Refusal | None:
+    return refusal(Code.NOT_MEMBER) if author_id != who and kind == DIRECT else None
 
 
 def pair(a: UUID, b: UUID) -> tuple[UUID, UUID]:
     return (a, b) if a < b else (b, a)
 
 
-def mentions(body: str, members: Collection[UUID], names: Mapping[UUID, str]) -> tuple[UUID, ...]:
+def mentions(body: str, here: Collection[UUID], names: Mapping[UUID, str]) -> tuple[UUID, ...]:
     found: dict[UUID, None] = {}
     rest = body
     for who, name in sorted(names.items(), key=lambda item: -len(item[1])):
@@ -153,12 +145,12 @@ def mentions(body: str, members: Collection[UUID], names: Mapping[UUID, str]) ->
             found[who] = None
             rest = pattern.sub(" ", rest)
     if HERE.search(rest):
-        found.update(dict.fromkeys(members))
+        found.update(dict.fromkeys(here))
     return tuple(found)
 
 
 def order_numbers(body: str) -> tuple[str, ...]:
-    return tuple(dict.fromkeys(m.upper() for m in ORDER.findall(body)))
+    return tuple(dict.fromkeys(m.upper() for m in ORDER_NUMBER.findall(body)))
 
 
 def too_fast(count_last_minute: int) -> bool:
@@ -209,7 +201,10 @@ def _clock(at: datetime, zone: Zone) -> str:
 def presence(facts: PresenceFacts, zone: Zone) -> PresenceView:
     if facts.leave_until is not None:
         until = facts.leave_until
-        return PresenceView(State.LEAVE, f"On leave until {until:%a} {until.day} {until:%b}")
+        return PresenceView(
+            State.LEAVE,
+            f"On leave until {DAYS[until.weekday()]} {until.day} {MONTHS[until.month - 1]}",
+        )
     if facts.break_since is not None:
         return PresenceView(State.BREAK, f"On break since {_clock(facts.break_since, zone)}")
     if facts.stage is not None:
