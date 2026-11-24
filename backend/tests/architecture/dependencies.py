@@ -41,7 +41,7 @@ USES = {
     "orders": {"sla", "assignment", "attendance", "leave"},
     "intake": {"orders"},
     "invoices": {"orders"},
-    "privacy": {"attendance", "orders"},
+    "privacy": {"attendance", "chat", "orders"},
     "chat": {"attendance", "leave", "orders"},
 }
 

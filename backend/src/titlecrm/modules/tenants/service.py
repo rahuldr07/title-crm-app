@@ -51,6 +51,7 @@ REQUEST_EXPORT = text(
 EXPORT_FILE = text("SELECT * FROM platform_export_file(:tenant, :by, :id)")
 EXPORT_JOB = "tenants.run_export"
 FIRST_INVITE_JOB = "auth.first_invite"
+ROOMS_JOB = "chat.sync_rooms"
 
 
 async def provision_company(ctx: RequestContext, body: TenantCreate) -> UUID:
@@ -74,6 +75,11 @@ async def provision_company(ctx: RequestContext, body: TenantCreate) -> UUID:
     except IntegrityError as error:
         raise Conflict("tenants.slug_taken", "Another company already uses that name.") from error
     await defer(ctx, FIRST_INVITE_JOB, company=tenant)
+    await defer(
+        replace(ctx, scope=Scope.TENANT, tenant_id=tenant),
+        ROOMS_JOB,
+        queueing_lock=f"{ROOMS_JOB}:{tenant}:all",
+    )
     await events.note(
         ctx,
         "tenant.provisioned",

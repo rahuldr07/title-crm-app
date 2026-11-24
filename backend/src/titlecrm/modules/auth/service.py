@@ -20,6 +20,7 @@ from titlecrm.modules.auth.flows import (
     revoke_session,
     sign_in_policy,
     signed_in_account,
+    sync_chat_rooms,
 )
 from titlecrm.modules.auth.links import recent_links, send_link
 from titlecrm.modules.auth.models import (
@@ -110,6 +111,7 @@ async def enable_account(ctx: RequestContext, account: UUID) -> None:
     await ctx.db.flush()
     if found.status == AccountStatus.INVITED:
         await send_link(ctx, account, LinkPurpose.INVITE, found.email, found.name)
+    await sync_chat_rooms(ctx)
     await record(ctx, "account.enabled", account, {"by": str(ctx.user_id)})
 
 

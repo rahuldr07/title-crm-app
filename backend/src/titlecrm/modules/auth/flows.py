@@ -15,6 +15,7 @@ from titlecrm.core.database import transaction
 from titlecrm.core.dependencies import Resolve
 from titlecrm.core.devices import clean_user_agent, device_label
 from titlecrm.core.errors import NotFound, Unauthorized
+from titlecrm.core.jobs import defer
 from titlecrm.core.security import record
 from titlecrm.modules.auth.models import (
     Account,
@@ -45,6 +46,7 @@ FIND = text("SELECT * FROM find_accounts(:email)")
 SIGNED_OUT = "Sign in to continue."
 COMPANY = text("SELECT slug, name FROM tenants WHERE id = :tenant")
 END_SUPPORT = text("SELECT end_impersonation(:session)")
+ROOMS_JOB = "chat.sync_rooms"
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,6 +55,10 @@ class Reauth:
     tenant_id: UUID
     account_id: UUID
     token_hash: bytes
+
+
+async def sync_chat_rooms(ctx: RequestContext) -> None:
+    await defer(ctx, ROOMS_JOB, queueing_lock=f"{ROOMS_JOB}:{ctx.tenant_id}:all")
 
 
 def company_of(tenant: UUID, account: UUID) -> RequestContext:

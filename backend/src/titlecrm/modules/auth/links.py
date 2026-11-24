@@ -33,6 +33,7 @@ from titlecrm.modules.auth.flows import (
     set_password,
     signed_in_account,
     stored_password,
+    sync_chat_rooms,
 )
 from titlecrm.modules.auth.hits import allow_hit
 from titlecrm.modules.auth.models import (
@@ -319,6 +320,7 @@ async def accept_invite(engine: AsyncEngine, raw: str, password: str) -> None:
         if done is None:
             raise expired()
         await revoke_links(ctx, link.account_id)
+        await sync_chat_rooms(ctx)
         await record(ctx, "invite.accepted", link.account_id)
 
 

@@ -1,4 +1,5 @@
 from datetime import date
+from importlib import import_module
 from typing import Any
 
 import sqlalchemy as sa
@@ -169,6 +170,30 @@ INSERT INTO role_grants (id, tenant_id, role_id, permission, scope)
    WHERE NOT r.is_owner AND g.key LIKE 'chat.%'
 ON CONFLICT DO NOTHING
 """
+DEFAULTS_SIGNATURE = "install_chat_defaults(uuid)"
+DEFAULTS = """
+CREATE FUNCTION install_chat_defaults(p_tenant uuid) RETURNS void
+LANGUAGE plpgsql SET search_path = pg_catalog, public, pg_temp
+AS $$
+BEGIN
+  INSERT INTO public.schedules (id, tenant_id, job, local_time, days, time_zone, next_run_at)
+  VALUES (gen_random_uuid(), p_tenant, 'chat.sync_rooms', '01:30', 127,
+    coalesce((SELECT staff_tz FROM public.company_settings WHERE tenant_id = p_tenant),
+             'Asia/Kolkata'), now() + interval '1 day')
+  ON CONFLICT DO NOTHING;
+END
+$$
+"""
+BEFORE = (
+    "  PERFORM public.install_workflow_defaults(p_id);\n"
+    "  PERFORM public.install_sla_defaults(p_id);\n"
+    "  PERFORM public.install_staff_defaults(p_id);\n"
+    "  PERFORM public.install_notification_defaults(p_id);\n"
+    "  PERFORM public.install_privacy_defaults(p_id);\n"
+    "  PERFORM public.install_payroll_defaults(p_id);\n"
+    "  PERFORM public.install_report_defaults(p_id);\n"
+)
+AFTER = BEFORE + "  PERFORM public.install_chat_defaults(p_id);\n"
 CATALOGUE = sa.table(
     "permission_catalogue",
     sa.column("key", sa.Text()),
@@ -185,6 +210,10 @@ TEMPLATE_ROWS = sa.table(
     "role_templates", sa.column("key", sa.Text()), sa.column("grants", postgresql.JSONB())
 )
 ROLE_GRANTS = sa.table("role_grants", sa.column("permission", sa.Text()))
+
+
+def legacy_provision(extra: str) -> str:
+    return import_module("migrations.versions.0016_clients_rates_and_sla").provision(extra)
 
 
 def key(table: str, column: str, target: str) -> sa.Constraint:
@@ -533,9 +562,16 @@ def upgrade() -> None:
     for statement in SEED.split(";"):
         op.execute(statement)
     permissions()
+    op.execute(DEFAULTS)
+    op.execute(f"REVOKE ALL ON FUNCTION {DEFAULTS_SIGNATURE} FROM PUBLIC")
+    op.execute("SELECT install_chat_defaults(t.id) FROM tenants t")
+    op.execute(legacy_provision(AFTER))
 
 
 def downgrade() -> None:
+    op.execute(legacy_provision(BEFORE))
+    op.execute("DELETE FROM schedules WHERE job = 'chat.sync_rooms'")
+    op.execute(f"DROP FUNCTION {DEFAULTS_SIGNATURE}")
     names = list(PERMISSIONS)
     op.execute(sa.delete(ROLE_GRANTS).where(ROLE_GRANTS.c.permission.in_(names)))
     for template in TEMPLATES:

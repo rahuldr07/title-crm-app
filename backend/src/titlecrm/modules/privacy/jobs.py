@@ -1,6 +1,6 @@
 import logging
 from datetime import datetime
-from uuid import uuid7
+from uuid import UUID, uuid7
 
 from sqlalchemy import select
 
@@ -9,11 +9,13 @@ from titlecrm.core.jobs import Work, task
 from titlecrm.core.security import record
 from titlecrm.modules.audit import purge_before
 from titlecrm.modules.auth import purge_expired
+from titlecrm.modules.chat import erase_person, export_person
 from titlecrm.modules.privacy import rules
-from titlecrm.modules.privacy.models import RetentionRun, RetentionSetting
-from titlecrm.modules.privacy.rules import Kind
+from titlecrm.modules.privacy.models import DataRequest, RetentionRun, RetentionSetting
+from titlecrm.modules.privacy.rules import Kind, RequestKind
 
 log = logging.getLogger("titlecrm.privacy")
+CHAT_JOB = "privacy.include_chat"
 
 
 async def sweep(ctx: RequestContext, kind: Kind, before: datetime) -> int:
@@ -60,3 +62,18 @@ async def run_retention(work: Work) -> None:
         )
         await record(ctx, "privacy.retention_run", None, {**counts, "batches": batches})
     log.info("retention removed %s", counts)
+
+
+@task(CHAT_JOB, attempts=3)
+async def include_chat(work: Work, request_id: UUID) -> None:
+    async with work.write() as ctx:
+        found = await ctx.db.get_one(DataRequest, request_id, with_for_update=True)
+        account = found.subject_account_id
+        if account is None:
+            return
+        if found.kind is RequestKind.ACCESS:
+            added = {"chat": await export_person(ctx, account)}
+        else:
+            added = {"chat_removed": await erase_person(ctx, account)}
+        await ctx.set_command(CHAT_JOB)
+        found.result = {**(found.result or {}), **added}

@@ -287,8 +287,8 @@ async def _keep_owner(ctx: RequestContext, conversation_id: UUID, leaving: UUID)
     )
 
 
-async def _leave(ctx: RequestContext, row: Row[Any], account: UUID) -> None:
-    conversation_id = row.Conversation.id
+async def _leave(ctx: RequestContext, conversation: Conversation, account: UUID) -> None:
+    conversation_id = conversation.id
     current = (
         Member.conversation_id == conversation_id,
         Member.account_id == account,
@@ -297,7 +297,7 @@ async def _leave(ctx: RequestContext, row: Row[Any], account: UUID) -> None:
     role = await ctx.db.scalar(select(Member.role).where(*current))
     if role is None:
         return
-    if row.Conversation.kind == Kind.GROUP and role == MemberRole.OWNER:
+    if conversation.kind == Kind.GROUP and role == MemberRole.OWNER:
         await _keep_owner(ctx, conversation_id, account)
     await ctx.db.execute(
         update(MemberState)
@@ -330,7 +330,7 @@ async def remove_member(
     if target == MemberRole.OWNER and row.role != MemberRole.OWNER:
         raise Forbidden("chat.owners_only", OWNERS_ONLY)
     await ctx.set_command("chat.remove_member")
-    await _leave(ctx, row, account_id)
+    await _leave(ctx, row.Conversation, account_id)
     return await queries.conversation(ctx, conversation_id)
 
 
@@ -346,7 +346,7 @@ async def leave(ctx: RequestContext, conversation_id: UUID) -> None:
     if c.kind not in (Kind.GROUP, Kind.ORDER):
         raise Conflict("chat.groups_only", GROUPS_ONLY)
     await ctx.set_command("chat.leave")
-    await _leave(ctx, row, me)
+    await _leave(ctx, c, me)
 
 
 async def mark_read(

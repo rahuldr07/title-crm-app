@@ -40,6 +40,7 @@ from titlecrm.modules.staff import (
 )
 
 RUN_JOB = "privacy.run_retention"
+CHAT_JOB = "privacy.include_chat"
 ALREADY_OPEN = Conflict("privacy.already_open", "There is already an open request of that kind.")
 
 
@@ -183,6 +184,8 @@ async def process_request(ctx: RequestContext, request_id: UUID, body: ProcessCr
             found.subject_account_id,
             {"request": str(found.id), "sealed": reveal},
         )
+        if found.subject_account_id is not None:
+            await defer(ctx, CHAT_JOB, request_id=found.id)
     elif found.kind is RequestKind.CORRECTION:
         await _correct(ctx, found)
     else:
@@ -228,6 +231,7 @@ async def _erase(ctx: RequestContext, found: DataRequest) -> None:
         await erase_employment_record(ctx, member, rules.PAY_RECORDS in plan.anonymise)
     if account is not None and rules.SIGN_IN_ACCOUNT in plan.anonymise:
         await anonymise_account(ctx, account)
+        await defer(ctx, CHAT_JOB, request_id=found.id)
     kept = [
         {
             "part": item.part,

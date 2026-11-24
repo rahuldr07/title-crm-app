@@ -1,0 +1,152 @@
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import TextClause, select, text, update
+
+from titlecrm.core import live
+from titlecrm.core.context import RequestContext
+from titlecrm.core.jobs import Work, task
+from titlecrm.modules.auth import account_statuses
+from titlecrm.modules.chat.models import Conversation, Kind, Member, MemberRole, MemberState
+from titlecrm.modules.chat.service import XID, _bump, _join, _leave, _members_changed
+
+SYNC_ROOMS = "chat.sync_rooms"
+LEAVE_COMPANY = "chat.leave_company"
+SYSTEM = text("SELECT set_config('app.chat_system', 'on', true)")
+MISSING = """
+INSERT INTO chat_conversations (id, tenant_id, kind, title)
+  SELECT gen_random_uuid(), t.id, 'announce', 'Announcements' FROM tenants t
+ON CONFLICT DO NOTHING;
+INSERT INTO chat_conversations (id, tenant_id, kind, title, department_id)
+  SELECT gen_random_uuid(), d.tenant_id, 'room', d.name, d.id
+    FROM departments d WHERE d.retired_at IS NULL
+ON CONFLICT DO NOTHING;
+INSERT INTO chat_counters (id, tenant_id, conversation_id)
+  SELECT gen_random_uuid(), c.tenant_id, c.id FROM chat_conversations c
+   WHERE c.kind IN ('room', 'announce')
+     AND NOT EXISTS (SELECT 1 FROM chat_counters k WHERE k.conversation_id = c.id)
+"""
+RENAME = text("""
+UPDATE chat_conversations c SET title = d.name, retired_at = d.retired_at
+  FROM departments d
+ WHERE d.tenant_id = c.tenant_id AND d.id = c.department_id
+   AND c.kind = 'room' AND (:everything OR c.department_id = ANY(:departments))
+   AND (c.title IS DISTINCT FROM d.name OR c.retired_at IS DISTINCT FROM d.retired_at)
+RETURNING c.id
+""")
+WANTED = text("""
+SELECT c.id, p.account_id
+  FROM chat_conversations c
+  CROSS JOIN LATERAL (
+    SELECT s.account_id
+      FROM staff_departments sd
+      JOIN staff_members s ON s.tenant_id = sd.tenant_id AND s.id = sd.staff_member_id
+      JOIN departments d ON d.tenant_id = sd.tenant_id AND d.id = sd.department_id
+     WHERE sd.tenant_id = c.tenant_id AND d.retired_at IS NULL
+       AND s.account_id IS NOT NULL AND s.employment_status <> 'left'
+       AND (d.id = c.department_id OR d.qc_of_department_id = c.department_id)
+    UNION
+    SELECT dm.account_id
+      FROM department_members dm
+      JOIN role_members rm ON rm.tenant_id = dm.tenant_id AND rm.account_id = dm.account_id
+      JOIN roles r ON r.tenant_id = rm.tenant_id AND r.id = rm.role_id
+     WHERE dm.tenant_id = c.tenant_id AND dm.department_id = c.department_id
+       AND r.key = 'lead' AND (rm.ends_at IS NULL OR rm.ends_at > now())
+  ) p
+  JOIN accounts a ON a.tenant_id = c.tenant_id AND a.id = p.account_id AND a.status = 'active'
+ WHERE c.retired_at IS NULL
+   AND c.kind = 'room' AND (:everything OR c.department_id = ANY(:departments))
+""")
+CURRENT = text("""
+SELECT c.id, m.account_id
+  FROM chat_members m
+  JOIN chat_conversations c ON c.tenant_id = m.tenant_id AND c.id = m.conversation_id
+ WHERE m.left_at IS NULL AND c.retired_at IS NULL
+   AND c.kind = 'room' AND (:everything OR c.department_id = ANY(:departments))
+""")
+PAIRED = text("SELECT qc_of_department_id FROM departments WHERE id = :department")
+EVERYONE = text("""
+INSERT INTO chat_member_state (id, tenant_id, conversation_id, account_id)
+  SELECT gen_random_uuid(), c.tenant_id, c.id, a.id
+    FROM chat_conversations c
+    JOIN accounts a ON a.tenant_id = c.tenant_id AND a.status = 'active'
+   WHERE c.kind = 'announce'
+ON CONFLICT DO NOTHING
+RETURNING conversation_id, account_id
+""")
+
+
+async def system(ctx: RequestContext, command: str) -> None:
+    await ctx.db.execute(SYSTEM)
+    await ctx.set_command(command)
+
+
+async def _scope(ctx: RequestContext, department: UUID | None) -> dict[str, Any]:
+    if department is None:
+        return {"everything": True, "departments": []}
+    paired = await ctx.db.scalar(PAIRED, {"department": department})
+    return {"everything": False, "departments": [department, *([paired] if paired else [])]}
+
+
+async def _pairs(
+    ctx: RequestContext, query: TextClause, scope: dict[str, Any]
+) -> dict[UUID, set[UUID]]:
+    found: dict[UUID, set[UUID]] = {}
+    for conversation, account in await ctx.db.execute(query, scope):
+        found.setdefault(conversation, set()).add(account)
+    return found
+
+
+@task(SYNC_ROOMS, attempts=3)
+async def sync_rooms(work: Work, department_id: UUID | None = None) -> None:
+    async with work.write() as ctx:
+        await system(ctx, SYNC_ROOMS)
+        for statement in MISSING.split(";"):
+            await ctx.db.execute(text(statement))
+        scope = await _scope(ctx, department_id)
+        for room in (await ctx.db.scalars(RENAME, scope)).all():
+            await _bump(ctx, room)
+            await live.publish(ctx, "chat", {"kind": "conversation", "conversation": str(room)})
+        wanted = await _pairs(ctx, WANTED, scope)
+        current = await _pairs(ctx, CURRENT, scope)
+        for room in wanted.keys() | current.keys():
+            joined = sorted(wanted.get(room, set()) - current.get(room, set()), key=str)
+            if joined:
+                await _join(ctx, room, joined, MemberRole.MEMBER)
+                await _bump(ctx, room)
+                await _members_changed(ctx, room, joined)
+            gone = current.get(room, set()) - wanted.get(room, set())
+            if gone:
+                conversation = await ctx.db.get_one(Conversation, room)
+                for account in gone:
+                    await _leave(ctx, conversation, account)
+        for conversation, account in (await ctx.db.execute(EVERYONE)).all():
+            await _members_changed(ctx, conversation, [account])
+
+
+@task(LEAVE_COMPANY, attempts=3)
+async def leave_company(work: Work, account_id: UUID) -> None:
+    async with work.write() as ctx:
+        if (await account_statuses(ctx, [account_id])).get(account_id) != "disabled":
+            return
+        await system(ctx, LEAVE_COMPANY)
+        held = await ctx.db.scalars(
+            select(Conversation)
+            .join(Member, Member.conversation_id == Conversation.id)
+            .where(Member.account_id == account_id, Member.left_at.is_(None))
+        )
+        for conversation in held.all():
+            await _leave(ctx, conversation, account_id)
+        announce = await ctx.db.scalar(
+            select(Conversation.id).where(Conversation.kind == Kind.ANNOUNCE)
+        )
+        if announce is not None:
+            await ctx.db.execute(
+                update(MemberState)
+                .where(
+                    MemberState.conversation_id == announce, MemberState.account_id == account_id
+                )
+                .values(changed_xid=XID)
+            )
+            await _members_changed(ctx, announce, [account_id])
+        await live.publish(ctx, "chat_access", {"account": str(account_id)})

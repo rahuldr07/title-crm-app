@@ -74,6 +74,8 @@ from titlecrm.modules.staff.schemas import (
 
 REPLACE_JOB = "orders.replace_unavailable_staff"
 CANCEL_LEAVE_JOB = "leave.cancel_after_leaving"
+ROOMS_JOB = "chat.sync_rooms"
+LEAVE_CHAT_JOB = "chat.leave_company"
 TAKEN = {
     "uq_staff_members_tenant_id_work_email": (
         "staff.email_taken",
@@ -160,6 +162,12 @@ async def _defer_once(ctx: RequestContext, job: str, staff: UUID) -> None:
     await defer(ctx, job, staff_id=staff, queueing_lock=f"{job}:{ctx.tenant_id}:{staff}")
 
 
+async def _sync_rooms(ctx: RequestContext, department: UUID | None) -> None:
+    facts = {} if department is None else {"department_id": department}
+    key = f"{ROOMS_JOB}:{ctx.tenant_id}:{department or 'all'}"
+    await defer(ctx, ROOMS_JOB, queueing_lock=key, **facts)
+
+
 def _views(rows: Iterable[Row[Any]]) -> list[rules.DepartmentView]:
     return [
         rules.DepartmentView(
@@ -213,6 +221,9 @@ async def _write_departments(ctx: RequestContext, member: StaffMember, wanted: l
             )
     if member.account_id is not None and removed:
         await _defer_once(ctx, REPLACE_JOB, member.id)
+    if linked:
+        for department in added | removed:
+            await _sync_rooms(ctx, department)
 
 
 def _fields(body: StaffCreate | StaffUpdate, *, only_set: bool) -> dict[str, Any]:
@@ -429,6 +440,12 @@ async def record_leaving(ctx: RequestContext, member: UUID, body: LeaveCreate) -
 
         await run_guarded(ctx, disable)
         await set_departments(ctx, account, [])
+        await defer(
+            ctx,
+            LEAVE_CHAT_JOB,
+            account_id=account,
+            queueing_lock=f"{LEAVE_CHAT_JOB}:{ctx.tenant_id}:{account}",
+        )
     found.employment_status = EmploymentStatus.LEFT
     found.left_on = body.left_on
     found.leaving_reason_note = body.reason
@@ -685,6 +702,7 @@ async def create_department(ctx: RequestContext, body: DepartmentCreate) -> Depa
         qc_of_department_id=body.qc_of_department_id,
     )
     await _unique(ctx, lambda: _store(ctx, made))
+    await _sync_rooms(ctx, made.id)
     return (await department_rows(ctx, made.id))[0]
 
 
@@ -730,6 +748,7 @@ async def change_department(
     for name, value in changes.items():
         setattr(found, name, value)
     await _unique(ctx, ctx.db.flush)
+    await _sync_rooms(ctx, None if "qc_of_department_id" in changes else department)
     return (await department_rows(ctx, department))[0]
 
 
@@ -759,3 +778,4 @@ async def remove_department(ctx: RequestContext, department: UUID) -> None:
     found.retired_at = ctx.now
     found.pipeline_position = None
     await ctx.db.flush()
+    await _sync_rooms(ctx, department)
