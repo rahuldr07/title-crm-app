@@ -88,13 +88,14 @@ async def build_export(ctx: RequestContext, row: DataRequest, *, reveal: bool) -
         sections["account"] = await export_account(ctx, row.subject_account_id)
         sections["activity"] = await export_activity(ctx, row.subject_account_id)
         sections["quality"] = await orders_export(ctx, row.subject_account_id)
-        chat = await ctx.db.scalar(
-            select(Attachment.body).where(
-                Attachment.request_id == row.id, Attachment.section == "chat"
+        if row.subject_account_id == row.requested_by_id == ctx.user_id:
+            chat = await ctx.db.scalar(
+                select(Attachment.body).where(
+                    Attachment.request_id == row.id, Attachment.section == "chat"
+                )
             )
-        )
-        if chat is not None:
-            sections["chat"] = chat
+            if chat is not None:
+                sections["chat"] = chat
     if row.subject_staff_member_id is not None:
         sections["staff"] = await staff_export(ctx, row.subject_staff_member_id, reveal)
         sections["attendance"] = await attendance_export(ctx, row.subject_staff_member_id)

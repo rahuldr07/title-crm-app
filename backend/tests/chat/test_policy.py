@@ -28,6 +28,11 @@ from titlecrm.modules.chat.models import (
     Revision,
 )
 from titlecrm.modules.chat.schemas import MessageFilter, MessageUpdate, ReactionUpdate
+from titlecrm.modules.privacy import jobs as privacy_jobs
+from titlecrm.modules.privacy import queries as privacy_queries
+from titlecrm.modules.privacy import service as privacy_service
+from titlecrm.modules.privacy.rules import RequestKind
+from titlecrm.modules.privacy.schemas import ProcessCreate, RequestCreate
 from titlecrm.modules.tenants import archive
 
 __all__ = ["served"]
@@ -162,6 +167,40 @@ async def test_removal_hides_the_whole_history(crew: Crew) -> None:
     await crew.run(crew.asha, service.leave, group)
     assert await visible(crew, crew.asha, group) == OWN_STATE
     assert (await visible(crew, crew.lead, group))["chat_messages"] == 2
+
+
+async def access_export(crew: Crew, filer: Person, subject: Person) -> tuple[UUID, int]:
+    asked = RequestCreate(kind=RequestKind.ACCESS, subject_account_id=subject.account)
+    filed = await crew.run(filer, privacy_service.file_request, asked)
+    await crew.run(crew.admin, privacy_service.process_request, filed.id, ProcessCreate())
+    queued = crew.rows(
+        "SELECT count(*) FROM procrastinate.procrastinate_jobs"
+        " WHERE task_name = 'privacy.include_chat' AND args->>'request_id' = :r",
+        r=str(filed.id),
+    )
+    await crew.job(privacy_jobs.include_chat, request_id=filed.id)
+    return filed.id, queued[0][0]
+
+
+async def test_an_access_request_about_someone_else_exports_no_chat(crew: Crew) -> None:
+    direct = await crew.direct(crew.asha, crew.ravi)
+    await crew.send(crew.asha, direct, "Quokka private note")
+    request, queued = await access_export(crew, crew.admin, crew.asha)
+    assert queued == 0
+    exported = await crew.run(crew.admin, privacy_queries.request_export, request)
+    assert "chat" not in exported.sections
+    assert "Quokka" not in json.dumps(exported.model_dump(mode="json"))
+
+
+async def test_a_self_filed_access_request_exports_the_persons_own_messages(crew: Crew) -> None:
+    direct = await crew.direct(crew.asha, crew.ravi)
+    await crew.send(crew.asha, direct, "Quokka private note")
+    request, queued = await access_export(crew, crew.asha, crew.asha)
+    assert queued == 1
+    exported = await crew.run(crew.asha, privacy_queries.request_export, request)
+    assert [m["body"] for m in exported.sections["chat"]["messages"]] == ["Quokka private note"]
+    by_admin = await crew.run(crew.admin, privacy_queries.request_export, request)
+    assert "chat" not in by_admin.sections
 
 
 def test_only_the_chat_jobs_turn_on_the_chat_system_switch() -> None:

@@ -185,7 +185,7 @@ async def process_request(ctx: RequestContext, request_id: UUID, body: ProcessCr
             found.subject_account_id,
             {"request": str(found.id), "sealed": reveal},
         )
-        if found.subject_account_id is not None:
+        if found.subject_account_id == found.requested_by_id:
             await defer(ctx, CHAT_JOB, request_id=found.id)
     elif found.kind is RequestKind.CORRECTION:
         await _correct(ctx, found)
