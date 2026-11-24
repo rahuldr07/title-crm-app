@@ -4,7 +4,7 @@ Where Title CRM stands, in one page. Read this first; update it at the end of ev
 The detailed lists are `backend/TASKS.md` and `TASKS.md` (front end); questions for the owner are in
 `docs/open-decisions.md`.
 
-Last updated: 18 Nov 2026.
+Last updated: 24 Nov 2026.
 
 ## In one line
 
@@ -15,14 +15,28 @@ is live.
 ## Where things stand
 
 - Backend: most modules built and waiting for owner review; sign-in and orders have small pieces
-  left; hosting (BE-11) is blocked on the owner's choice of provider, and documents, email intake
-  and backups wait on it. Per-task status: `backend/TASKS.md`.
+  left; hosting (BE-11) is blocked on the owner's choice of provider, and backups wait on it.
+  Email intake is in. Document OCR is a separate queue (`documents.scan` on `ocr`): one file is
+  one Qianfan call, and it stays queued while `TITLECRM_QIANFAN_API_KEY` is empty (open decision
+  82). The commitment report (BE-19) is still not started. Per-task status: `backend/TASKS.md`.
 - Front end: the foundations and component rebuild are done; generated API types and the move of
   the remaining screens onto the backend (D1–D5) are not started. Per-task status: `TASKS.md`.
 - Initial JS is at 246.0 of 260 KB and CSS at 26.8 of 40 KB (the owner lifted the CSS cap on 11 Nov).
 
 ## Recent work (local commits, not pushed)
 
+- 24 Nov (not committed): document OCR on the backend only. Migration `0071` adds
+  `document_scans` and `document_scan_pages` (tenant RLS; page text is not audited).
+  `POST /api/document-scans` takes up to 10 PDF, JPEG, PNG or TIFF files (100 MB, 250 pages
+  each) and returns 202. A file whose every page already has a text layer is stored and not
+  sent out. Anything else is queued as `documents.scan` on the `ocr` queue. The API process
+  never calls Baidu. The worker (`procrastinate --queues=ocr`) keeps at most 8 streams in
+  flight and 2 per company, slows down on HTTP 429, and writes each page as the stream
+  arrives. A matching sha256 and model inside the company reuses a finished scan. The daily
+  page budget defaults to 2000. No order fields are written from the text. No front-end
+  screen. Each scan also writes a shareable step log (`GET /api/document-scans/{id}/events`,
+  `?format=text` for a plain file). The log records page number, time and tokens, and never the
+  page text. The Qianfan key stays empty until open decision 82 is accepted.
 - 18 Nov (committed on navy-redesign, not pushed): the orders redesign and the configurable
   workflow, plans `.superpowers/archive/plans/orders-redesign.md` and
   `configurable-workflow.md`; decisions in `backend/decisions/orders-redesign.md` and

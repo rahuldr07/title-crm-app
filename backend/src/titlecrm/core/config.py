@@ -41,6 +41,10 @@ class Settings(BaseSettings):
     intake_domain: Annotated[str, Field(pattern=r"^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$")] = (
         "intake.titlecrm.localhost"
     )
+    qianfan_api_key: SecretStr | None = None
+    qianfan_model: str = "unlimited-ocr-2"
+    qianfan_daily_pages: Annotated[int, Field(ge=0, le=1_000_000)] = 2000
+    qianfan_concurrency: Annotated[int, Field(ge=2, le=16)] = 8
 
     @property
     def deployed(self) -> bool:

@@ -17,6 +17,7 @@ GROUPS = {
     "assignment": "business",
     "orders": "business",
     "intake": "business",
+    "documents": "business",
     "leads": "business",
     "invoices": "business",
     "privacy": "business",

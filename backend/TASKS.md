@@ -565,7 +565,9 @@ of the task can start without it.
   least of their three criteria, which stay as history; figures add the average score.
 - **BE-19 · Documents and commitment report** · depends on BE-15, BE-11 · **Not started** · waits on: client document formats
   Uploads to object storage through pre-signed URLs, the delivery checklist, commitment-report capture
-  and its PDF on the PDF worker.
+  and its PDF on the PDF worker. Separate from that, and not a substitute for it: document OCR
+  (migration `0071`, `POST /api/document-scans`, queue `ocr`) reads a file to page text. It does
+  not fill order fields. It does not call Qianfan while the key is empty (open decision 82).
 - **BE-20 · New-order preview** · depends on BE-16, BE-17 · **In review** (no migration)
   Built: `POST /api/orders/preview` (same body as `/orders/add`, `orders.create`, read-only transaction). `orders/planning.py` holds `plan_order`, which never writes and is the only planner: received check, county, rate quote, promise, tier plan, due time, checkpoints and the assignment `load_world` plus `place_order` over the five stages. `create_order` calls it and then writes the order, the stages and the placements it returned, so preview and create cannot drift. The response gives due time in UTC, the client zone and the staff zone, the fee and its build-up (only with `pricing`, otherwise `null`), checkpoints, the predicted assignee of every stage with its trace (or the cause it stays unplaced), `first_assignee`, and the county (exists, links with health, failing count). `counties` exports `coverage_of` and `FAILING`.
   Tests: parity of due, fee, breakdown, checkpoints and first assignee across all tiers, no write, both zones, fee hidden, capability, county, validation errors identical to create.

@@ -37,6 +37,7 @@ from titlecrm.modules.clients.router import clients_router, products_router, rat
 from titlecrm.modules.company.router import router as company_router
 from titlecrm.modules.company.router import statuses_router, workflow_router
 from titlecrm.modules.counties.router import router as counties_router
+from titlecrm.modules.documents.router import router as documents_router
 from titlecrm.modules.intake.router import hooks_router as intake_hooks_router
 from titlecrm.modules.intake.router import router as intake_router
 from titlecrm.modules.invoices.router import router as invoices_router
@@ -151,6 +152,7 @@ ROUTERS = (
     recruitment_router,
     intake_router,
     intake_hooks_router,
+    documents_router,
 )
 
 

@@ -152,7 +152,12 @@ def _encode(name: str, key: str, value: object) -> str | int:
 
 
 async def defer(
-    ctx: RequestContext, name: str, *, queueing_lock: str | None = None, **facts: Fact
+    ctx: RequestContext,
+    name: str,
+    *,
+    queueing_lock: str | None = None,
+    scheduled_at: datetime | None = None,
+    **facts: Fact,
 ) -> None:
     if ctx.scope is Scope.ANONYMOUS:
         raise PermissionError(f"{name} cannot be queued from the anonymous scope")
@@ -162,6 +167,8 @@ async def defer(
     arguments: dict[str, JSONValue] = {
         key: _encode(name, key, value) for key, value in facts.items()
     }
+    if scheduled_at is not None and scheduled_at.utcoffset() is None:
+        raise TypeError(f"{name}: scheduled_at is a datetime without a time zone")
     arguments["tenant_id"] = str(ctx.tenant_id) if ctx.tenant_id else None
     job = Job(
         queue=registered.queue,
@@ -170,6 +177,7 @@ async def defer(
         queueing_lock=queueing_lock,
         task_name=name,
         task_kwargs=arguments,
+        scheduled_at=scheduled_at,
     )
     raw = (await (await ctx.db.connection()).get_raw_connection()).driver_connection
     if raw is None:

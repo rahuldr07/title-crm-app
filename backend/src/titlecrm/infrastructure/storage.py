@@ -78,10 +78,10 @@ def driver() -> Storage:
     return LocalDisk(found.storage_dir)
 
 
-async def put(key: str, data: bytes, content_type: str) -> None:
+async def put(key: str, data: bytes, content_type: str, *, limit: int = MAX_BYTES) -> None:
     outside_transaction("storage")
-    if len(data) > MAX_BYTES:
-        raise ValueError(f"a stored file may be at most {MAX_BYTES} bytes")
+    if len(data) > limit:
+        raise ValueError(f"a stored file may be at most {limit} bytes")
     await asyncio.to_thread(driver().put, checked(key), data, content_type)
 
 

@@ -80,19 +80,33 @@ def request_id(request: Request) -> str | None:
 
 
 HOOKS = "/hooks/v1/"
+SCANS = "/api/document-scans"
 
 
 class BodyLimitMiddleware:
-    def __init__(self, app: ASGIApp, limit: int = 1 << 20, hooks: int = 14 << 20) -> None:
+    def __init__(
+        self,
+        app: ASGIApp,
+        limit: int = 1 << 20,
+        hooks: int = 14 << 20,
+        scans: int = (100 << 20) * 10 + (1 << 20),
+    ) -> None:
         self.app = app
         self.limit = limit
         self.hooks = hooks
+        self.scans = scans
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
-        limit = self.hooks if scope["path"].startswith(HOOKS) else self.limit
+        path = scope["path"]
+        if path.startswith(HOOKS):
+            limit = self.hooks
+        elif path.startswith(SCANS):
+            limit = self.scans
+        else:
+            limit = self.limit
         declared = Headers(scope=scope).get("content-length")
         if declared is not None and declared.isdigit() and int(declared) > limit:
             refusal = TooLarge("content_too_large", f"A request body may be at most {limit} bytes.")

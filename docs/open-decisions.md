@@ -250,3 +250,12 @@ required per status in Company › Workflow, clock pause in Company › SLA).
     per-stage budgets and the one contract break (stage fields become strings) are designed
     (`docs/superpowers/specs/2026-11-18-configurable-workflow-design.md` section 8). When, and with
     the one release where web and backend move together? Today the five stages are fixed.
+
+## Document OCR (24 Nov 2026)
+
+82. **Sending title documents to Baidu Qianfan.** Scans can hold Social Security numbers and loan
+    numbers. `POST /api/document-scans` stores the file and, for a scan without a full text layer,
+    queues `documents.scan`. The worker calls `https://api.baiduqianfan.ai/v1/chat/completions`
+    (`unlimited-ocr-2`) only when `TITLECRM_QIANFAN_API_KEY` is set. Until this is accepted the key
+    stays empty, those scans stay `queued` with error `ocr_disabled`, and nothing is sent. A file
+    whose every page already has a text layer is read locally and is not sent either way.
