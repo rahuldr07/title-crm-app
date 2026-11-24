@@ -25,7 +25,9 @@ const recent: string[] = []
 const loading = new Map<string, Promise<boolean>>()
 export const broken = new Set<string>()
 const expected = new Map<string, number>()
+export const reading = new Map<string, number>()
 let live: Live | null = null
+let owner = ''
 let syncing: Promise<void> | null = null
 let again = false
 
@@ -55,6 +57,7 @@ function touch(id: string): void {
 export function drop(l: Live, ids: readonly string[]): void {
   const k = K(l.key)
   for (const id of ids) {
+    for (const set of [expected, reading, broken]) set.delete(id)
     for (const key of [k.msgs(id), k.members(id), k.seen(id)]) l.qc.removeQueries({ queryKey: key, exact: true })
     const at = recent.indexOf(id)
     if (at >= 0) recent.splice(at, 1)
@@ -73,6 +76,7 @@ function loadPages(l: Live, id: string, pages: number): Promise<boolean> {
     (page) => {
       if (live !== l) return false
       l.qc.setQueryData<Thread>(key, (cur) => (cur ? { pages: [...cur.pages, page], pageParams: [...cur.pageParams, before ?? null] } : threadOf(page)))
+      if (!t) void sync()
       return true
     },
     () => {
@@ -188,6 +192,8 @@ export function connect(qc: QueryClient, key: Key, me: string): () => void {
   qc.setQueryDefaults(['chat'], { gcTime: Infinity, staleTime: Infinity })
   qc.removeQueries({ predicate: (q) => q.queryKey[0] === 'chat' && (q.queryKey[1] !== key[1] || q.queryKey[2] !== key[2]) })
   const l: Live = { qc, key, me }
+  if (owner !== key.join()) for (const set of [expected, reading, broken]) set.clear()
+  owner = key.join()
   live = l
   let queued = false
   const off = qc.getQueryCache().subscribe((e) => {

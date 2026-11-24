@@ -19,10 +19,6 @@ const SLOW_POLL_MS = 60_000
 const RETRY_MAX_MS = 60_000
 const EVENTS = ['wake', 'resync', 'ping', 'close']
 
-let leading = true
-
-export const leads = (): boolean => leading
-
 const parse = (raw: unknown): Event['data'] => {
   try {
     const d: unknown = JSON.parse(String(raw))
@@ -117,21 +113,16 @@ function run(panelOpen: () => boolean): () => void {
     new Promise<void>((resolve) => {
       if (stopped) return resolve()
       release = resolve
-      leading = true
       open()
     })
   if (typeof navigator.locks === 'undefined') void lead()
-  else {
-    leading = false
-    navigator.locks.request(LOCK, { signal: abort.signal }, lead).catch(() => undefined)
-  }
+  else navigator.locks.request(LOCK, { signal: abort.signal }, lead).catch(() => undefined)
 
   return () => {
     stopped = true
     abort.abort()
     es?.close()
     release?.()
-    leading = true
     channel?.close()
     window.clearInterval(timer)
     window.clearTimeout(fold ?? undefined)

@@ -75,14 +75,14 @@ export const heldSeq = (t: Thread | undefined): number => rowsOf(t).reduce((n, r
 
 const same = (a: Row, b: Row): boolean => a.id === b.id || a.client_id === b.client_id
 
-export function mergeRows(t: Thread, rows: readonly Row[], held: number): Thread {
-  const fresh = rows.filter((r) => r.seq > held)
-  const gap = fresh.length > 0 && Math.min(...fresh.map((r) => r.seq)) > held + 1
+export function mergeRows(t: Thread, rows: readonly Row[], held: number | null): Thread {
+  const fresh = held === null ? [] : rows.filter((r) => r.seq > held)
+  const gap = held !== null && fresh.length > 0 && Math.min(...fresh.map((r) => r.seq)) > held + 1
   if (gap) {
     const latest = rows.slice(-PAGE)
     return threadOf({ messages: latest, more: (latest[0]?.seq ?? 1) > 1 }, rowsOf(t).filter((r) => r.pending && !rows.some((x) => same(x, r))))
   }
-  const extra = rows.filter((r) => !t.pages.some((p) => p.messages.some((x) => same(x, r))))
+  const extra = rows.filter((r) => (held === null || r.seq > held) && !t.pages.some((p) => p.messages.some((x) => same(x, r))))
   const pages = t.pages.map((p, i) => {
     const kept = p.messages.map((x) => rows.find((r) => same(x, r)) ?? x)
     return i === 0 ? { ...p, messages: [...kept, ...extra].sort((a, b) => Number(!!a.pending) - Number(!!b.pending) || a.seq - b.seq) } : { ...p, messages: kept }

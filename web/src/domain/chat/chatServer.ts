@@ -9,13 +9,12 @@ import { useStore } from '@/shared/lib/store'
 import { createWriteQueue } from '@/shared/lib/writeQueue'
 import * as api from './chat.api'
 import { BODY_MAX, chatRefusal, firstLine, FOREVER, type ChatCode, type Conversation } from './chat'
-import { broken, drop, expect, K, loadMembers, loadSeen, setList, tick, watch, type Convs, type Live } from './chatCache'
+import { broken, drop, expect, K, loadMembers, loadSeen, reading, setList, tick, watch, type Convs, type Live } from './chatCache'
 import { convOf, heldSeq, messageOf, mergeRows, orderOf, rowsOf, upsertConvs, type Row, type Seen, type Thread } from './chat.map'
 import type { ChatSource } from './source'
 
 const CODES = new Set(['chat.not_member', 'chat.read_only', 'chat.edit_window', 'chat.too_long', 'chat.group_full', 'chat.order_hidden', 'chat.no_group_permission', 'chat.too_fast', 'chat.duplicate_mismatch'])
 
-const reading = new Map<string, number>()
 const sends = createWriteQueue()
 const writes = createWriteQueue()
 
@@ -43,7 +42,7 @@ function serverChat(l: Live, myName: string, can: (k: string) => boolean): ChatS
     threads.flatMap((q) => rowsOf(q.state.data as Thread | undefined).flatMap((r) => r.orders)).find((o) => o.number.toUpperCase() === id.toUpperCase())
   const thread = (id: string) => l.qc.getQueryData<Thread>(k.msgs(id))
   let convs: Conversation[] | null = null
-  const put = (id: string, rows: readonly Row[]) => l.qc.setQueryData<Thread>(k.msgs(id), (t) => t && mergeRows(t, rows, Infinity))
+  const put = (id: string, rows: readonly Row[]) => l.qc.setQueryData<Thread>(k.msgs(id), (t) => t && mergeRows(t, rows, null))
   const upsert = (w: api.WireConv) => setList(l, (list) => upsertConvs(list, [w]))
   const conv = (work: () => Promise<api.WireConv>, then?: (w: api.WireConv) => void) =>
     writes.run(work).then(
@@ -86,7 +85,7 @@ function serverChat(l: Live, myName: string, can: (k: string) => boolean): ChatS
   }
   return {
     me: l.me,
-    ready: !!data,
+    ready: !!data || !can('chat.use'),
     now: () => etWall(wallNow().toISOString()),
     announce: can('chat.announce'),
     groups: can('chat.groups.create'),
@@ -109,7 +108,8 @@ function serverChat(l: Live, myName: string, can: (k: string) => boolean): ChatS
       const t = text(body)
       if (!t) return Promise.resolve(chatRefusal('chat.too_long'))
       const rows = rowsOf(thread(id))
-      const reply = replyTo ? (rows.find((r) => r.id === replyTo && !r.pending)?.seq ?? null) : null
+      const had = rows.find((r) => r.pending && r.client_id === clientId)
+      const reply = had ? had.reply_to_seq : replyTo ? (rows.find((r) => r.id === replyTo && !r.pending)?.seq ?? null) : null
       const row: Row = {
         id: clientId,
         seq: heldSeq(thread(id)),
