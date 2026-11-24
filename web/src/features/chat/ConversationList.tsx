@@ -1,9 +1,8 @@
 import { useState } from 'react'
-import { chatRefusal, clockIn, firstLine, type Conversation } from '@/domain/chat/chat'
+import { chatRefusal, clockIn, type Conversation } from '@/domain/chat/chat'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useChatSource } from '@/domain/chat/source'
 import { useGo } from '@/shared/hooks/useGo'
-import { now } from '@/shared/lib/clock'
 import { cn } from '@/shared/lib/cn'
 import { initials } from '@/shared/lib/format'
 import { Btn } from '@/shared/ui/Button'
@@ -65,9 +64,9 @@ export function ConversationList({ active, open, href }: { active?: string | und
   }).filter((g) => g.items.length)
   const row = (c: Conversation) => {
     const n = unreadOf(c, source.me)
-    const last = source.messages(c.id, 0).messages.at(-1)
+    const last = c.last
     const who = !last ? '' : last.authorId === source.me ? 'You: ' : c.kind === 'direct' ? '' : `${source.name(last.authorId).split(' ')[0] ?? ''}: `
-    const line = last ? who + (last.removedAt ? 'Message removed' : firstLine(last.body)) : 'No messages yet'
+    const line = last ? who + (last.removed ? 'Message removed' : last.line) : 'No messages yet'
     const go = href ? { href: href(c.id) } : { onClick: () => open?.(c.id) }
     return (
       <ListItem
@@ -82,7 +81,7 @@ export function ConversationList({ active, open, href }: { active?: string | und
         detail={<span className={cn('block truncate', n ? 'font-semibold text-foreground' : undefined)}>{line}</span>}
         right={
           <span className="grid justify-items-end gap-1.5 text-13 text-ink2 tabular-nums">
-            {c.lastAt ? (dayLabel(c.lastAt, now(), zone) === 'Today' ? clockIn(c.lastAt, zone) : dayLabel(c.lastAt, now(), zone)) : null}
+            {c.lastAt ? (dayLabel(c.lastAt, source.now(), zone) === 'Today' ? clockIn(c.lastAt, zone) : dayLabel(c.lastAt, source.now(), zone)) : null}
             <Flag c={c} n={n} />
           </span>
         }

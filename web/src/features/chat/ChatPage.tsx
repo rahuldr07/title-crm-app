@@ -27,7 +27,7 @@ export function ChatPage() {
       Details
     </Btn>
   ) : null
-  const thread = conv ? <Thread key={conv.id} conv={conv} /> : <p>{id ? GONE : 'Choose a conversation.'}</p>
+  const thread = conv ? <Thread key={conv.id} conv={conv} /> : <p>{!id ? 'Choose a conversation.' : source.ready ? GONE : 'Loading the conversation…'}</p>
   const list = <ConversationList active={conv?.id} href={(c) => `/chat/${c}`} />
   if (phone)
     return (

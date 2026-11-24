@@ -17,6 +17,8 @@ export const PAGE = 50
 
 const EDIT_WINDOW_MS = 15 * 60_000
 
+export const FOREVER = new Date(Date.UTC(9999, 11, 31))
+
 export interface Member {
   id: string
   owner: boolean
@@ -36,6 +38,7 @@ export interface Conversation {
   mutedUntil: Date | null
   pinned: boolean
   hidden: boolean
+  last: { authorId: string; line: string; removed: boolean } | null
 }
 
 export interface Message {
@@ -52,6 +55,7 @@ export interface Message {
   removedAt?: Date | undefined
   createdAt: Date
   reactions: Readonly<Record<string, readonly string[]>>
+  pending?: { failed: string | null } | undefined
 }
 
 export type Presence =

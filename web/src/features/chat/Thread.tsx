@@ -2,7 +2,6 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState, useTransition }
 import { clockIn, isMuted, memberOf, type Conversation, type Message as Msg } from '@/domain/chat/chat'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useChatSource } from '@/domain/chat/source'
-import { now } from '@/shared/lib/clock'
 import { Btn } from '@/shared/ui/Button'
 import { announceOf, rowsOf, seenLine, zoneFor } from './chatText'
 import { Composer } from './Composer'
@@ -26,10 +25,12 @@ export function Thread({ conv }: { conv: Conversation }) {
   const height = useRef<number | null>(null)
   const pending = useRef<Msg[]>([])
   const timer = useRef<number | null>(null)
-  const { messages, more } = source.messages(conv.id, page)
+  const { messages, more, state } = source.messages(conv.id, page)
+  const { watch } = source
+  const first = messages[0]?.id
   const last = messages.at(-1)
   const lastSeq = last?.seq ?? 0
-  const muted = isMuted(conv, now())
+  const muted = isMuted(conv, source.now())
   const myRead = memberOf(conv, source.me)?.lastReadSeq ?? 0
 
   useLayoutEffect(() => {
@@ -39,7 +40,9 @@ export function Thread({ conv }: { conv: Conversation }) {
       el.scrollTop += el.scrollHeight - height.current
       height.current = null
     }
-  }, [page])
+  }, [first])
+
+  useEffect(() => watch(conv.id, page + 1), [watch, conv.id, page])
 
   useEffect(() => {
     const el = scroller.current
@@ -73,7 +76,7 @@ export function Thread({ conv }: { conv: Conversation }) {
     setReply(null)
     setEditing(null)
   }
-  const rows = rowsOf(messages, now(), zone)
+  const rows = rowsOf(messages, source.now(), zone)
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pt-2">
@@ -108,9 +111,11 @@ export function Thread({ conv }: { conv: Conversation }) {
             ))}
           </ol>
         ) : (
-          <p className="px-2 py-6 text-center text-sm text-ink2">No messages yet. Say hello.</p>
+          <p className="px-2 py-6 text-center text-sm text-ink2">
+            {state === 'loading' ? 'Loading messages…' : state === 'failed' ? 'The messages could not be loaded. Close the conversation and open it again.' : 'No messages yet. Say hello.'}
+          </p>
         )}
-        {last && last.authorId === source.me && !last.removedAt ? (
+        {last && last.authorId === source.me && !last.removedAt && !last.pending ? (
           <p className="px-2.5 pt-0.5 pb-1.5 text-right text-13 text-ink2">{seenLine(conv, last, source.me, (d) => clockIn(d, zone))}</p>
         ) : null}
       </div>

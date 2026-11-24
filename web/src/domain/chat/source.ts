@@ -1,10 +1,12 @@
 import type { Saved } from '@/domain/auth/permissions'
 import type { Conversation, Message, Presence, WhoAdds } from './chat'
 import { useSeedChat } from './chatSeed'
+import { useServerChat } from './chatServer'
 
 interface MessagePage {
   messages: readonly Message[]
   more: boolean
+  state?: 'loading' | 'failed'
 }
 
 export interface ChatOrder {
@@ -23,6 +25,9 @@ export interface ChatSource {
   groups: boolean
   notes: boolean
   lead: string | null
+  ready: boolean
+  now(): Date
+  watch(id: string, pages: number): () => void
   conversations(): readonly Conversation[]
   messages(id: string, page: number): MessagePage
   send(id: string, body: string, clientId: string, replyTo?: string): Promise<string | null>
@@ -47,4 +52,7 @@ export interface ChatSource {
   saveToNotes(id: string, messageId: string, orderId: string): Promise<string | null>
 }
 
-export const useChatSource = (): ChatSource => useSeedChat()
+export function useChatSource(): ChatSource {
+  const seed = useSeedChat()
+  return useServerChat() ?? seed
+}

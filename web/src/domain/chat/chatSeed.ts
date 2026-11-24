@@ -13,7 +13,7 @@ import { now } from '@/shared/lib/clock'
 import { nextId } from '@/shared/lib/ids'
 import { persistedStore } from '@/shared/lib/persisted'
 import { useStore } from '@/shared/lib/store'
-import { BODY_MAX, chatRefusal, GROUP_MAX, mayEdit, mayManage, mayPost, PAGE, parseMentions, parseOrders, REACTIONS, TITLE_MAX, type Conversation, type Message } from './chat'
+import { BODY_MAX, chatRefusal, firstLine, GROUP_MAX, mayEdit, mayManage, mayPost, PAGE, parseMentions, parseOrders, REACTIONS, TITLE_MAX, type Conversation, type Message } from './chat'
 import { orderFact, presenceFor } from './seedFacts'
 import type { ChatSource } from './source'
 
@@ -73,6 +73,7 @@ function viewOf(s: ChatState, c: ChatSeedConversation, who: string, staff: reado
     mutedUntil: mine.muted ? new Date(mine.muted) : null,
     pinned: !!mine.pinned,
     hidden: !!mine.hidden,
+    last: last ? { authorId: last.by, line: firstLine(last.body), removed: last.removed !== null } : null,
   }
 }
 
@@ -103,6 +104,8 @@ const setMine = (s: ChatState, conv: string, who: string, patch: Mine): ChatStat
   ...s,
   mine: { ...s.mine, [key(conv, who)]: { ...s.mine[key(conv, who)], ...patch } },
 })
+
+const stay = (): (() => void) => () => undefined
 
 const leadOf = (me: Person): string | undefined => managerOf(me)?.n
 
@@ -163,6 +166,9 @@ function seedChat(me: Person, can: (k: string) => boolean, seen: Snapshot): Chat
     groups,
     notes: can('orders.work'),
     lead: leadOf(me) ?? null,
+    ready: true,
+    now,
+    watch: stay,
     conversations: () => seen.state.convs.flatMap((c) => view(seen.state, c.id, seen.staff, seen.depts) ?? []),
     messages: (id, page) => {
       const s = seen.state

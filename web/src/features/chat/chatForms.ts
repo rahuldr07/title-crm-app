@@ -1,5 +1,5 @@
 import { z } from 'zod/mini'
-import { clockIn, GROUP_MAX, isMuted, presenceSentence, TITLE_MAX, type Conversation, type Zone } from '@/domain/chat/chat'
+import { clockIn, FOREVER, GROUP_MAX, isMuted, presenceSentence, TITLE_MAX, type Conversation, type Zone } from '@/domain/chat/chat'
 import type { ChatSource } from '@/domain/chat/source'
 import { toIst, TZ2 } from '@/shared/lib/format'
 import type { ListOpt } from '@/shared/ui/Combobox'
@@ -33,8 +33,6 @@ export function personOpts(source: ChatSource, zone: Zone, skip: readonly string
     })
     .sort((a, b) => a.label.localeCompare(b.label))
 }
-
-export const FOREVER = new Date(Date.UTC(9999, 11, 31))
 
 export function tomorrow(at: Date, zone: Zone): Date {
   const wall = zone === TZ2 ? toIst(at) : at

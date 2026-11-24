@@ -68,6 +68,11 @@ export const MODULES: readonly Module[] = [
     ],
   },
   {
+    key: 'chat',
+    label: 'Chat',
+    rows: [row('chat', 'Chat', { view: ['chat.use'], create: ['chat.groups.create'], edit: ['chat.announce'] }, ['chat.moderate'])],
+  },
+  {
     key: 'admin',
     label: 'Admin',
     rows: [row('company', 'Company settings', { edit: ['counties.manage'], configure: ['settings.edit', 'company.edit'] })],

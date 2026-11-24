@@ -29,7 +29,7 @@ describe('the permission registry', () => {
   })
 
   it('holds the catalogue the backend publishes', () => {
-    expect(Object.keys(PERMISSIONS)).toHaveLength(75)
+    expect(Object.keys(PERMISSIONS)).toHaveLength(79)
     for (const p of Object.values(PERMISSIONS)) expect(Object.keys(AREAS)).toContain(p.area)
     expect(LEGACY['orders.view.all']).toEqual([['orders.view', 'company']])
   })

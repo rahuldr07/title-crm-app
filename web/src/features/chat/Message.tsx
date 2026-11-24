@@ -1,11 +1,10 @@
 import { useState } from 'react'
 import { chatRefusal, clockIn, firstLine, mayEdit, REACTIONS, type Conversation, type Message as Msg, type Zone } from '@/domain/chat/chat'
 import { useChatSource } from '@/domain/chat/source'
-import { now } from '@/shared/lib/clock'
 import { cn } from '@/shared/lib/cn'
 import { initials } from '@/shared/lib/format'
 import { Refusal } from '@/shared/lib/refusal'
-import { Pill } from '@/shared/ui/Button'
+import { Btn, Pill } from '@/shared/ui/Button'
 import { useConfirm } from '@/shared/ui/Confirm'
 import { CopyButton } from '@/shared/ui/CopyButton'
 import { RowActions, type RowAction } from '@/shared/ui/RowActions'
@@ -67,7 +66,7 @@ export function Message({ m, conv, cont, zone, quoted, onReply, onEdit }: { m: M
     { label: 'Reply', onSelect: () => onReply(m) },
     ...(mine
       ? [
-          { label: 'Edit', refused: mayEdit(m, source.me, now()) ? null : chatRefusal('chat.edit_window'), onSelect: () => onEdit(m) },
+          { label: 'Edit', refused: mayEdit(m, source.me, source.now()) ? null : chatRefusal('chat.edit_window'), onSelect: () => onEdit(m) },
           {
             label: 'Remove',
             danger: true,
@@ -147,8 +146,20 @@ export function Message({ m, conv, cont, zone, quoted, onReply, onEdit }: { m: M
             {said}
           </p>
         ) : null}
+        {m.pending?.failed ? (
+          <div className="mt-1.5 flex flex-wrap items-center gap-2">
+            <p role="alert" className="text-13 text-danger-text">
+              {m.pending.failed}
+            </p>
+            <Btn variant="outline" size="sm" onClick={() => run(source.send(conv.id, m.body, m.clientId, m.replyToId))}>
+              Retry
+            </Btn>
+          </div>
+        ) : m.pending ? (
+          <p className="mt-1 text-13 text-ink2">Sending…</p>
+        ) : null}
       </div>
-      <div className="self-start">{m.removedAt ? null : <RowActions name={`message from ${who} at ${when}`} actions={actions} />}</div>
+      <div className="self-start">{m.removedAt || m.pending ? null : <RowActions name={`message from ${who} at ${when}`} actions={actions} />}</div>
     </li>
   )
 }
