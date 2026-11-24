@@ -8,6 +8,7 @@ from sqlalchemy.dialects.postgresql import insert
 from titlecrm.core.context import RequestContext
 from titlecrm.core.dependencies import Resolve
 from titlecrm.core.errors import Conflict, NotFound, TooMany, refused
+from titlecrm.core.jobs import defer
 from titlecrm.core.security import record
 from titlecrm.modules.auth import emails, rules
 from titlecrm.modules.auth.factors import new_reset_code, shown_reset_code
@@ -51,6 +52,7 @@ from titlecrm.modules.auth.schemas import (
 from titlecrm.modules.auth.seats import claim_seat
 
 SENT = "A reset or its link went out moments ago; wait a minute."
+LEAVE_CHAT_JOB = "chat.leave_company"
 
 
 async def create_invited_account(
@@ -97,6 +99,12 @@ async def disable_account(ctx: RequestContext, account: UUID) -> None:
     found.status = AccountStatus.DISABLED
     await ctx.db.flush()
     revoked = await credentials_changed(ctx, account, RevokedBecause.ADMIN_REVOKED)
+    await defer(
+        ctx,
+        LEAVE_CHAT_JOB,
+        account_id=account,
+        queueing_lock=f"{LEAVE_CHAT_JOB}:{ctx.tenant_id}:{account}",
+    )
     await record(ctx, "account.disabled", account, {"by": str(ctx.user_id), "sessions": revoked})
 
 

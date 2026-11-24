@@ -10,7 +10,7 @@ from titlecrm.modules.audit import export_activity
 from titlecrm.modules.auth import export_account
 from titlecrm.modules.orders import export_person as orders_export
 from titlecrm.modules.privacy import rules
-from titlecrm.modules.privacy.models import DataRequest, RetentionSetting
+from titlecrm.modules.privacy.models import Attachment, DataRequest, RetentionSetting
 from titlecrm.modules.privacy.rules import Kind
 from titlecrm.modules.privacy.schemas import ExportOut, RequestOut, RetentionOut
 from titlecrm.modules.staff import colleagues
@@ -66,7 +66,7 @@ async def present(ctx: RequestContext, rows: list[DataRequest]) -> list[RequestO
             decided_by_id=row.decided_by_id,
             decided_at=row.decided_at,
             decision_note=row.decision_note,
-            result={k: v for k, v in row.result.items() if k != "chat"} if row.result else None,
+            result=row.result,
         )
         for row in rows
     ]
@@ -88,8 +88,13 @@ async def build_export(ctx: RequestContext, row: DataRequest, *, reveal: bool) -
         sections["account"] = await export_account(ctx, row.subject_account_id)
         sections["activity"] = await export_activity(ctx, row.subject_account_id)
         sections["quality"] = await orders_export(ctx, row.subject_account_id)
-        if row.result and "chat" in row.result:
-            sections["chat"] = dict(row.result["chat"])
+        chat = await ctx.db.scalar(
+            select(Attachment.body).where(
+                Attachment.request_id == row.id, Attachment.section == "chat"
+            )
+        )
+        if chat is not None:
+            sections["chat"] = chat
     if row.subject_staff_member_id is not None:
         sections["staff"] = await staff_export(ctx, row.subject_staff_member_id, reveal)
         sections["attendance"] = await attendance_export(ctx, row.subject_staff_member_id)

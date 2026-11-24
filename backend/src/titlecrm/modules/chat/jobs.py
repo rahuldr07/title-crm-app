@@ -13,6 +13,7 @@ from titlecrm.modules.chat.service import XID, _bump, _join, _leave, _members_ch
 SYNC_ROOMS = "chat.sync_rooms"
 LEAVE_COMPANY = "chat.leave_company"
 SYSTEM = text("SELECT set_config('app.chat_system', 'on', true)")
+SERIAL = text("SELECT pg_advisory_xact_lock(hashtext('chat.sync_rooms:' || :tenant))")
 MISSING = """
 INSERT INTO chat_conversations (id, tenant_id, kind, title)
   SELECT gen_random_uuid(), t.id, 'announce', 'Announcements' FROM tenants t
@@ -101,6 +102,7 @@ async def _pairs(
 async def sync_rooms(work: Work, department_id: UUID | None = None) -> None:
     async with work.write() as ctx:
         await system(ctx, SYNC_ROOMS)
+        await ctx.db.execute(SERIAL, {"tenant": str(ctx.tenant_id)})
         for statement in MISSING.split(";"):
             await ctx.db.execute(text(statement))
         scope = await _scope(ctx, department_id)

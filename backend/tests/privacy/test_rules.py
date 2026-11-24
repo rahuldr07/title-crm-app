@@ -65,7 +65,7 @@ def test_someone_still_employed_keeps_every_part_and_nothing_is_anonymised() -> 
 
 def test_a_leaver_within_the_duty_loses_contact_details_but_keeps_payroll_records() -> None:
     plan = rules.plan_erasure(facts(), TODAY)
-    assert plan.anonymise == (rules.CONTACT_DETAILS, rules.SIGN_IN_ACCOUNT)
+    assert plan.anonymise == (rules.CONTACT_DETAILS, rules.SIGN_IN_ACCOUNT, rules.CHAT_MESSAGES)
     kept = {item.part: item for item in plan.kept}
     assert kept[rules.PAY_RECORDS].until == date(2033, 1, 31)
     assert "2033-01-31" in kept[rules.EMPLOYMENT_RECORD].reason
@@ -78,6 +78,7 @@ def test_after_the_duty_everything_personal_is_anonymised() -> None:
         rules.EMPLOYMENT_RECORD,
         rules.PAY_RECORDS,
         rules.SIGN_IN_ACCOUNT,
+        rules.CHAT_MESSAGES,
     }
     assert {item.part for item in plan.kept} == {
         rules.WORK_HISTORY,
@@ -87,7 +88,7 @@ def test_after_the_duty_everything_personal_is_anonymised() -> None:
 
 def test_an_account_with_no_staff_record_is_anonymised_once_disabled() -> None:
     gone = rules.plan_erasure(facts(has_staff=False, employment_status=None, has_pay=False), TODAY)
-    assert gone.anonymise == (rules.SIGN_IN_ACCOUNT,)
+    assert gone.anonymise == (rules.SIGN_IN_ACCOUNT, rules.CHAT_MESSAGES)
     live = rules.plan_erasure(
         facts(has_staff=False, employment_status=None, has_pay=False, account_active=True), TODAY
     )

@@ -468,7 +468,7 @@ async def test_erasure_of_a_leaver_inside_the_duty_anonymises_contact_but_keeps_
     assert done.request.status is RequestStatus.COMPLETED
     result = done.request.result
     assert result is not None
-    assert result["anonymised"] == ["contact_details", "sign_in_account"]
+    assert result["anonymised"] == ["contact_details", "sign_in_account", "chat_messages"]
     kept = {item["part"]: item for item in result["kept"]}
     assert kept["pay_records"]["until"] == "2034-06-30"
     assert "2034-06-30" in kept["employment_record"]["reason"]

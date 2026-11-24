@@ -556,8 +556,26 @@ def permissions() -> None:
     op.execute(GRANTED)
 
 
+def attachments() -> None:
+    a = "data_request_attachments"
+    table(
+        a,
+        uuid("request_id"),
+        sa.Column("section", sa.Text(), nullable=False),
+        sa.Column("body", postgresql.JSONB(), nullable=False),
+        sa.ForeignKeyConstraint(
+            ["tenant_id", "request_id"],
+            ["data_requests.tenant_id", "data_requests.id"],
+            name=op.f(f"fk_{a}_tenant_id_request_id_data_requests"),
+            ondelete="CASCADE",
+        ),
+        unique(a, "request_id", "section"),
+    )
+
+
 def upgrade() -> None:
     tables()
+    attachments()
     policies()
     for statement in SEED.split(";"):
         op.execute(statement)
@@ -572,6 +590,7 @@ def downgrade() -> None:
     op.execute(legacy_provision(BEFORE))
     op.execute("DELETE FROM schedules WHERE job = 'chat.sync_rooms'")
     op.execute(f"DROP FUNCTION {DEFAULTS_SIGNATURE}")
+    op.drop_table("data_request_attachments")
     names = list(PERMISSIONS)
     op.execute(sa.delete(ROLE_GRANTS).where(ROLE_GRANTS.c.permission.in_(names)))
     for template in TEMPLATES:

@@ -39,6 +39,7 @@ SKIPPED_TABLES = frozenset(
         "chat_settings",
         "company_exports",
         "company_keysets",
+        "data_request_attachments",
         "known_devices",
         "login_challenges",
         "passkeys",

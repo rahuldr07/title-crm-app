@@ -3,6 +3,7 @@ from datetime import datetime
 from uuid import UUID, uuid7
 
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.jobs import Work, task
@@ -11,7 +12,12 @@ from titlecrm.modules.audit import purge_before
 from titlecrm.modules.auth import purge_expired
 from titlecrm.modules.chat import erase_person, export_person
 from titlecrm.modules.privacy import rules
-from titlecrm.modules.privacy.models import DataRequest, RetentionRun, RetentionSetting
+from titlecrm.modules.privacy.models import (
+    Attachment,
+    DataRequest,
+    RetentionRun,
+    RetentionSetting,
+)
 from titlecrm.modules.privacy.rules import Kind, RequestKind
 
 log = logging.getLogger("titlecrm.privacy")
@@ -72,8 +78,24 @@ async def include_chat(work: Work, request_id: UUID) -> None:
         if account is None:
             return
         if found.kind is RequestKind.ACCESS:
-            added = {"chat": await export_person(ctx, account)}
+            chat = await export_person(ctx, account)
+            await ctx.db.execute(
+                insert(Attachment)
+                .values(
+                    id=uuid7(),
+                    tenant_id=ctx.tenant_id,
+                    request_id=found.id,
+                    section="chat",
+                    body=chat,
+                )
+                .on_conflict_do_update(
+                    index_elements=["tenant_id", "request_id", "section"], set_={"body": chat}
+                )
+            )
+            added = {"chat_messages": len(chat["messages"])}
+        elif found.kind is RequestKind.ERASURE:
+            added = {"chat_messages_removed": await erase_person(ctx, account)}
         else:
-            added = {"chat_removed": await erase_person(ctx, account)}
+            return
         await ctx.set_command(CHAT_JOB)
         found.result = {**(found.result or {}), **added}

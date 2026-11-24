@@ -888,6 +888,8 @@ of the task can start without it.
 - Whether ESIC still requires `.xls`.
 - SQLAlchemy 2.1.0 was released on 24 Sep 2026; keep the 2.0.54 fallback until a 2.1.x patch release
   has been out for a few weeks.
+- Chat rooms: lead changes made in the permissions module (access edits, role changes, an expiring
+  second role) queue no `chat.sync_rooms`; the nightly 01:30 run reconciles them until they do.
 
 ## Frontend plan items that conflict with this design
 

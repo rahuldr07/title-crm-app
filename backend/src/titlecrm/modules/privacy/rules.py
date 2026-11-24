@@ -29,6 +29,7 @@ CONTACT_DETAILS = "contact_details"
 EMPLOYMENT_RECORD = "employment_record"
 PAY_RECORDS = "pay_records"
 SIGN_IN_ACCOUNT = "sign_in_account"
+CHAT_MESSAGES = "chat_messages"
 ATTENDANCE_RECORDS = "attendance_records"
 WORK_HISTORY = "work_history_and_ratings"
 CHANGE_AND_SECURITY_LOGS = "change_and_security_logs"
@@ -166,6 +167,7 @@ def plan_erasure(facts: ErasureFacts, today: date) -> ErasurePlan:
             kept.append(Kept(PAY_RECORDS, statutory_reason(None), None))
         if facts.has_account:
             kept.append(Kept(SIGN_IN_ACCOUNT, STILL_EMPLOYED, None))
+            kept.append(Kept(CHAT_MESSAGES, STILL_EMPLOYED, None))
     else:
         if facts.has_staff:
             anonymise.append(CONTACT_DETAILS)
@@ -182,8 +184,10 @@ def plan_erasure(facts: ErasureFacts, today: date) -> ErasurePlan:
                     anonymise.append(PAY_RECORDS)
         if facts.has_account and facts.account_active:
             kept.append(Kept(SIGN_IN_ACCOUNT, STILL_ACTIVE, None))
+            kept.append(Kept(CHAT_MESSAGES, STILL_ACTIVE, None))
         elif facts.has_account:
             anonymise.append(SIGN_IN_ACCOUNT)
+            anonymise.append(CHAT_MESSAGES)
     kept.append(Kept(WORK_HISTORY, WORK_HISTORY_REASON, None))
     kept.append(Kept(CHANGE_AND_SECURITY_LOGS, LOG_REASON, None))
     return ErasurePlan(tuple(anonymise), tuple(kept))

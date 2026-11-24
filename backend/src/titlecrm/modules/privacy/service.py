@@ -1,5 +1,6 @@
 from uuid import UUID, uuid7
 
+from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 
 from titlecrm.core.context import RequestContext
@@ -19,7 +20,7 @@ from titlecrm.modules.privacy.loading import (
     retention_rows,
     sees_all,
 )
-from titlecrm.modules.privacy.models import DataRequest, RetentionSetting
+from titlecrm.modules.privacy.models import Attachment, DataRequest, RetentionSetting
 from titlecrm.modules.privacy.rules import Decision, RequestKind, RequestStatus
 from titlecrm.modules.privacy.schemas import (
     ExportOut,
@@ -231,7 +232,15 @@ async def _erase(ctx: RequestContext, found: DataRequest) -> None:
         await erase_employment_record(ctx, member, rules.PAY_RECORDS in plan.anonymise)
     if account is not None and rules.SIGN_IN_ACCOUNT in plan.anonymise:
         await anonymise_account(ctx, account)
+    if account is not None and rules.CHAT_MESSAGES in plan.anonymise:
         await defer(ctx, CHAT_JOB, request_id=found.id)
+        await ctx.db.execute(
+            delete(Attachment).where(
+                Attachment.request_id.in_(
+                    select(DataRequest.id).where(DataRequest.subject_account_id == account)
+                )
+            )
+        )
     kept = [
         {
             "part": item.part,

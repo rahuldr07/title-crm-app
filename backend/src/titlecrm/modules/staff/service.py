@@ -75,7 +75,6 @@ from titlecrm.modules.staff.schemas import (
 REPLACE_JOB = "orders.replace_unavailable_staff"
 CANCEL_LEAVE_JOB = "leave.cancel_after_leaving"
 ROOMS_JOB = "chat.sync_rooms"
-LEAVE_CHAT_JOB = "chat.leave_company"
 TAKEN = {
     "uq_staff_members_tenant_id_work_email": (
         "staff.email_taken",
@@ -364,6 +363,7 @@ async def assign_role(ctx: RequestContext, member: UUID, body: RoleAssign) -> St
         if found.account_id == ctx.user_id:
             raise Conflict("staff.own_role", "Ask another admin to change your own role.")
         await set_role(ctx, found.account_id, body.role_id)
+        await _sync_rooms(ctx, None)
         await _event(
             ctx,
             member,
@@ -440,12 +440,6 @@ async def record_leaving(ctx: RequestContext, member: UUID, body: LeaveCreate) -
 
         await run_guarded(ctx, disable)
         await set_departments(ctx, account, [])
-        await defer(
-            ctx,
-            LEAVE_CHAT_JOB,
-            account_id=account,
-            queueing_lock=f"{LEAVE_CHAT_JOB}:{ctx.tenant_id}:{account}",
-        )
     found.employment_status = EmploymentStatus.LEFT
     found.left_on = body.left_on
     found.leaving_reason_note = body.reason

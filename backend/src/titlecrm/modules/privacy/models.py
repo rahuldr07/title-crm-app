@@ -90,3 +90,20 @@ class DataRequest(CompanyRecord):
     decided_at: Mapped[datetime | None]
     decision_note: Mapped[str | None]
     result: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+
+
+class Attachment(CompanyRecord):
+    __tablename__ = "data_request_attachments"
+    __table_args__ = company_table_args(
+        ForeignKeyConstraint(
+            ["tenant_id", "request_id"],
+            ["data_requests.tenant_id", "data_requests.id"],
+            ondelete="CASCADE",
+        ),
+        UniqueConstraint("tenant_id", "request_id", "section"),
+        audited=False,
+    )
+
+    request_id: Mapped[UUID]
+    section: Mapped[str]
+    body: Mapped[dict[str, Any]]
