@@ -1037,7 +1037,9 @@ request never waits behind the nightly re-placement for longer than that.
   company scope, migration 0078, owner 20 Nov 2026) is what the Staff and QC templates hold instead of
   `orders.view` at company scope (migration 0061, 13 Nov, is undone for roles still on the template):
   `orders.view` is back at own scope, so an admin can take the switch from a role in Settings > Roles
-  and the role falls back to its own orders and its departments' stages. Seeing grants no write.
+  and the role falls back to its own orders and its departments' stages. The Team lead template holds
+  it too, beside `orders.view` at department scope (migration 0082, owner 24 Nov 2026), so a lead
+  searches every order whatever its department. Seeing grants no write.
   Every write checks the actor, never visibility: the stage's holder (`check_work`, `may_charge`,
   `own_move`, `not_holder`, `rules.rate`) or a lead capability (`orders.edit`, `orders.cancel`,
   `orders.reopen`, `orders.create`, `assign.manage`), and `tests/architecture/test_source.py` fails a

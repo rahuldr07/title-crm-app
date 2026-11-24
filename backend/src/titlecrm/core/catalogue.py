@@ -389,8 +389,9 @@ TEMPLATES = {
         build(
             "orders:M:D quality:W:D assignment:M:D reports:V:D attendance:M:D leave:W:D"
             " hiring:V:D people:V:D",
-            "orders.export:D",
+            "orders.export:D orders.read_all",
         ),
+        version=2,
     ),
     "processor": Template(
         "Processor",

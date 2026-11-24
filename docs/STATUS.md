@@ -197,6 +197,10 @@ is live.
   order write route and an architecture rule enforce it
   (`.superpowers/sdd/staff-orders/task-1-report.md`).
 
+- 24 Nov (backend, leads see every order read-only): the Team lead template gains `orders.read_all`
+  (template version 2, migration 0082, owner 24 Nov), so anyone can search for any order and one that
+  is not theirs opens view-only.
+
 - 20 Nov (web, staff see every order read-only): Orders has Mine (default) and All orders for anyone
   holding "See all orders" (Settings › Roles › Sensitive data; on for the seed Staff role). An order the
   viewer cannot act on (`canAct` in `web/src/domain/orders/orders.ts`: the server's viewer flags, or on the

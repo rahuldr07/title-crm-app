@@ -254,6 +254,7 @@ def test_the_built_in_templates_keep_what_lead_and_staff_hold_but_the_approved_s
     lead = capabilities_from(TEMPLATES["lead"].grants)
     assert LEAD - lead == {"reports.export"}
     assert lead - LEAD == {
+        "orders.read_all",
         "orders.cancel",
         "orders.reopen",
         "quality.view",
