@@ -100,6 +100,8 @@ class Subscription:
             self._replace(RESYNC)
 
     def close(self, retry: int) -> None:
+        if self._reloading is not None:
+            self._reloading.cancel()
         self._replace(Wake("close", retry=retry))
 
     def reload(self) -> None:
@@ -172,15 +174,23 @@ class Hub:
         failures = 0
         while True:
             try:
-                async with await psycopg.AsyncConnection.connect(dsn, autocommit=True) as db:
+                async with await psycopg.AsyncConnection.connect(
+                    dsn,
+                    autocommit=True,
+                    keepalives=1,
+                    keepalives_idle=30,
+                    keepalives_interval=10,
+                    keepalives_count=3,
+                ) as db:
                     await db.execute("LISTEN chat")
                     await db.execute("LISTEN chat_access")
-                    failures = 0
                     self._broadcast(RESYNC)
                     while True:
                         async for note in db.notifies(timeout=USAGE_EVERY):
                             self._dispatch(note.channel, note.payload)
-                        await self._measure(db)
+                        async with asyncio.timeout(10):
+                            await self._measure(db)
+                        failures = 0
             except Exception as error:
                 delay = BACKOFF[min(failures, len(BACKOFF) - 1)]
                 failures += 1
