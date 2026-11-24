@@ -4,13 +4,14 @@ from datetime import date, datetime
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.database import get_or_404
 from titlecrm.core.dates import local_date, zone
 from titlecrm.core.errors import Conflict, NotFound, refused
-from titlecrm.core.orm import contains, paged
+from titlecrm.core.orm import close_to, contains, paged, word_start
+from titlecrm.core.words import MOST_FOUND, bare
 from titlecrm.modules.clients import rules
 from titlecrm.modules.clients.loading import present
 from titlecrm.modules.clients.models import Client, Product, RateCard
@@ -69,6 +70,31 @@ async def clients_named(ctx: RequestContext, word: str) -> list[NamedClient]:
         .order_by(Client.code, Client.id)
     )
     return [NamedClient(row.id, row.code, row.name, row.active) for row in rows]
+
+
+@dataclass(frozen=True, slots=True)
+class ClientName:
+    name: str
+    code: str
+    active: bool
+
+
+async def clients_starting(
+    ctx: RequestContext, word: str, fuzzy: bool = False
+) -> dict[UUID, ClientName]:
+    match = close_to if fuzzy else word_start
+    rows = await ctx.db.execute(
+        select(Client.id, Client.name, Client.code, Client.active)
+        .where(
+            or_(
+                match(Client.name, word),
+                Client.code.istartswith(bare(word), autoescape=True),
+            )
+        )
+        .order_by(Client.name, Client.id)
+        .limit(MOST_FOUND)
+    )
+    return {row.id: ClientName(row.name, row.code, row.active) for row in rows}
 
 
 @dataclass(frozen=True, slots=True)

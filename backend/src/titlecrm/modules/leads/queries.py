@@ -20,7 +20,8 @@ from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import local_date, zone
 from titlecrm.core.errors import Invalid, NotFound
 from titlecrm.core.export import defuse
-from titlecrm.core.orm import contains, paged
+from titlecrm.core.orm import close_to, contains, paged, word_start
+from titlecrm.core.words import MOST_FOUND
 from titlecrm.modules.auth import active_account_emails
 from titlecrm.modules.clients import clients_named
 from titlecrm.modules.company import staff_zone
@@ -94,6 +95,37 @@ async def _matching(ctx: RequestContext, wanted: LeadExportFilter) -> Select[tup
         due = await _needs_follow_up(ctx)
         query = query.where(due if wanted.needs_follow_up else not_(due))
     return query
+
+
+@dataclass(frozen=True, slots=True)
+class LeadName:
+    company_name: str
+    contact: str | None
+    status: str
+
+
+async def leads_starting(
+    ctx: RequestContext, word: str, fuzzy: bool = False
+) -> dict[UUID, LeadName]:
+    match = close_to if fuzzy else word_start
+    rows = await ctx.db.execute(
+        visible_leads(ctx)
+        .outerjoin(
+            LeadContact,
+            and_(
+                LeadContact.lead_id == Lead.id,
+                LeadContact.removed_at.is_(None),
+                match(LeadContact.full_name, word),
+            ),
+        )
+        .with_only_columns(Lead.id, Lead.company_name, LeadContact.full_name, Lead.status)
+        .where(
+            Lead.status != "won", or_(match(Lead.company_name, word), LeadContact.id.is_not(None))
+        )
+        .order_by(Lead.company_name, Lead.id)
+        .limit(MOST_FOUND)
+    )
+    return {row.id: LeadName(row.company_name, row.full_name, row.status) for row in rows}
 
 
 async def leads(ctx: RequestContext, wanted: LeadFilter) -> list[LeadOut]:
