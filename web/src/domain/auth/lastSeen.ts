@@ -46,3 +46,15 @@ export function clearLastSeen(): void {
     return
   }
 }
+
+export const RECENT_PREFIX = 'titlecrm.recent.'
+
+export function clearRecents(): void {
+  try {
+    Object.keys(localStorage)
+      .filter((key) => key.startsWith(RECENT_PREFIX))
+      .forEach((key) => localStorage.removeItem(key))
+  } catch {
+    return
+  }
+}

@@ -47,7 +47,7 @@ const GOES: Record<string, Go> = {
 
 const SECTION = 'set:'
 const PART = 'part:'
-const ORDERS_Q = 'orders-q:'
+export const ORDERS_Q = 'orders-q:'
 
 export function actionOf(key: string): Go | undefined {
   if (key.startsWith(ORDERS_Q)) return { to: '/orders', search: { q: key.slice(ORDERS_Q.length) } }

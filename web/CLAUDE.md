@@ -1359,7 +1359,8 @@ reset skips `.tf-skeleton` and `.tf-skel-hold` so the 250 ms hold survives it. A
 `dashboard`, `settings`) `shapeAt()` picks by top-level segment in `shared/lib/navMenu.ts`, built from `--row-h`, `--card-pad`
 and `--radius-card` so nothing moves when the page arrives; `RequireAuth` shows `SkeletonShell` (sidebar, top bar, list)
 while the session opens, with "Opening your workspace…" for screen readers only. `Palette`
-(Ctrl+K or ⌘K, or the top bar's Search; lazy-loaded on first open) opens on its actions (New order
+(Ctrl+K or ⌘K, or the top bar's Search; the shell is `shared/ui/Palette.tsx` and draws from `PaletteView`, the
+content is `app/search/SearchBox.tsx`, lazy-loaded on first open and prefetched once when the browser is idle) opens on its actions (New order
 with `all`, Add prospect with `pricing`, Add staff with `people`, Apply for leave where My time's Leave
 part shows, plus Appearance and Keyboard shortcuts) and finds pages — the person's menu, the parts
 of each host they see, the pages a menu leaves out (Team time and Order inbox
@@ -1368,6 +1369,16 @@ with `all`, Counties, the Commitment report) and each Settings section the perso
 that menu offers it), orders, people and clients (`src/app/palette.ts`), each through the check
 its own screen makes — `menuFor()`, `partsFor()`, `ordersFor()`, `personAccess().performance`,
 `CLIENT_CAPABILITY` — and no result line shows money (`check:pricing` searches it as a lead).
+
+**The box keeps the entry small and recents on the device.** `CommandPalette` is the only part of the box in
+the entry chunk: the Ctrl K listener and the idle prefetch of `./search/SearchBox`; nothing else imports
+`app/search` or `domain/search`, so the box stays a lazy chunk (the budget script and
+`ls dist/assets | grep -E '^(cn|style|preload-helper)-'` catch a split). Recents are only a page's key and label
+or an order's number, in `localStorage` under `titlecrm.recent.<personId>` (`domain/search/recents.ts`, at most 20,
+every access in try/catch); `clearRecents()` lives in `domain/auth/lastSeen.ts` beside `clearLastSeen()` because
+`forget()` runs in the entry and must not import the box's code. The box's own styles are the `tf-search` block in
+`kit.css` and nothing in `Palette.tsx` is a Tailwind utility but the input's reset. Enter opens, Ctrl or ⌘ Enter is
+the second action, Escape clears a non-empty box and closes an empty one.
 
 **A form is `Form` over react-hook-form.** `useZodForm(schema, defaults)`
 (`src/shared/hooks/useZodForm.ts`) takes a zod/mini schema kept beside the form
