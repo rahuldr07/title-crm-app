@@ -1,7 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
 from enum import StrEnum
-from typing import Any, ClassVar, Literal, override
+from typing import Any, ClassVar, Literal, cast, override
 from uuid import UUID, uuid7
 
 from sqlalchemy import (
@@ -21,9 +21,11 @@ from sqlalchemy import (
     tuple_,
 )
 from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql.base import ischema_names
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.schema import SchemaItem
 from sqlalchemy.sql.elements import SQLCoreOperations
+from sqlalchemy.types import UserDefinedType
 
 type Access = Literal["crud", "edit", "append", "read"]
 
@@ -36,6 +38,17 @@ NAMING = {
     "fk": "fk_%(table_name)s_%(column_0_N_name)s_%(referred_table_name)s",
     "pk": "pk_%(table_name)s",
 }
+
+
+class Xid8(UserDefinedType[str]):
+    cache_ok = True
+
+    @override
+    def get_col_spec(self, **kw: Any) -> str:
+        return "xid8"
+
+
+cast(dict[str, Any], ischema_names)["xid8"] = Xid8
 
 
 class Choice[E: StrEnum](TypeDecorator[E]):

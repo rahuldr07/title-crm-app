@@ -232,6 +232,7 @@ async def add_note(ctx: RequestContext, order_id: UUID, body: NoteCreate) -> Not
 async def note_from_chat(
     ctx: RequestContext, order_id: UUID, body: str, author_id: UUID, at: datetime
 ) -> None:
+    ctx.require("orders.view")
     order = await lock_order(ctx, order_id)
     await check_work(ctx, order)
     name = (await names_of_accounts(ctx, {author_id})).get(author_id, "someone")

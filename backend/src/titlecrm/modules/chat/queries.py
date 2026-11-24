@@ -1,16 +1,34 @@
 import base64
 from collections import defaultdict
 from collections.abc import Collection, Sequence
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Row, Uuid, and_, any_, case, cast, false, func, or_, select, tuple_
+from sqlalchemy import (
+    BigInteger,
+    Row,
+    Text,
+    Uuid,
+    all_,
+    and_,
+    any_,
+    case,
+    cast,
+    false,
+    func,
+    not_,
+    or_,
+    select,
+    true,
+    tuple_,
+)
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.sql.elements import ColumnElement, literal_column
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import refused
+from titlecrm.core.orm import Xid8
 from titlecrm.modules.attendance import on_the_clock, zone_and_today
 from titlecrm.modules.auth import active_account_ids
 from titlecrm.modules.chat import rules
@@ -51,9 +69,11 @@ from titlecrm.modules.leave import pay_leave
 from titlecrm.modules.orders import order_cards, visible_order_ids, working_now
 from titlecrm.modules.staff import Colleague, colleagues
 
-MINE = any_(cast(select(func.chat_my_conversations()).scalar_subquery(), ARRAY(Uuid())))
+MY_IDS = cast(select(func.chat_my_conversations()).scalar_subquery(), ARRAY(Uuid()))
+MINE = any_(MY_IDS)
 FOREVER = literal_column("'infinity'::timestamptz")
-OVERLAP = timedelta(seconds=10)
+XMIN = cast(cast(func.pg_snapshot_xmin(func.pg_current_snapshot()), Text), BigInteger)
+CATCH_UP = rules.CATCH_UP_PAGES * rules.PAGE
 LEAVE_AHEAD = timedelta(days=31)
 LEAVE_GAP = 4
 STAGES = {
@@ -87,9 +107,7 @@ def _rows_query(ctx: RequestContext) -> Any:
             ).label("muted_until"),
             func.coalesce(MemberState.pinned, false()).label("pinned"),
             func.coalesce(MemberState.hidden, false()).label("hidden"),
-            MemberState.updated_at.label("state_at"),
             Member.role,
-            Member.updated_at.label("member_at"),
         )
         .outerjoin(Counter, Counter.conversation_id == Conversation.id)
         .outerjoin(
@@ -127,19 +145,41 @@ async def _one(ctx: RequestContext, conversation_id: UUID) -> Row[Any]:
     return found
 
 
-async def _counts(
-    ctx: RequestContext, ids: Collection[UUID]
-) -> dict[UUID, tuple[int, datetime | None]]:
+def _since(x: int) -> ColumnElement[Any]:
+    return cast(str(x), Xid8())
+
+
+async def _counts(ctx: RequestContext, ids: Collection[UUID]) -> dict[UUID, int]:
     rows = await ctx.db.execute(
-        select(
-            Member.conversation_id,
-            func.count().filter(Member.left_at.is_(None)),
-            func.max(Member.updated_at),
-        )
-        .where(Member.conversation_id.in_(list(ids)))
+        select(Member.conversation_id, func.count())
+        .where(Member.conversation_id.in_(list(ids)), Member.left_at.is_(None))
         .group_by(Member.conversation_id)
     )
-    return {conversation: (count, at) for conversation, count, at in rows.tuples()}
+    return dict(rows.tuples().all())
+
+
+def _mentioned(ctx: RequestContext) -> Any:
+    return (
+        select(Mention.conversation_id, func.count().label("n"))
+        .join(
+            Message,
+            and_(Message.conversation_id == Mention.conversation_id, Message.seq == Mention.seq),
+        )
+        .outerjoin(
+            MemberState,
+            and_(
+                MemberState.conversation_id == Mention.conversation_id,
+                MemberState.account_id == ctx.user_id,
+            ),
+        )
+        .where(
+            Mention.account_id == ctx.user_id,
+            Mention.conversation_id == MINE,
+            Mention.seq > func.coalesce(MemberState.last_read_seq, 0),
+            Message.removed_at.is_(None),
+        )
+        .group_by(Mention.conversation_id)
+    )
 
 
 async def _audience(ctx: RequestContext, row: Row[Any], people: Collection[UUID]) -> list[UUID]:
@@ -167,41 +207,13 @@ async def _present(
     ctx: RequestContext,
     rows: Sequence[Row[Any]],
     people: dict[UUID, Colleague],
-    counts: dict[UUID, tuple[int, datetime | None]],
+    counts: dict[UUID, int],
 ) -> list[ConversationOut]:
     ids = [row.Conversation.id for row in rows]
     if not ids:
         return []
-    mentions = dict(
-        (
-            await ctx.db.execute(
-                select(Mention.conversation_id, func.count())
-                .join(
-                    Message,
-                    and_(
-                        Message.conversation_id == Mention.conversation_id,
-                        Message.seq == Mention.seq,
-                    ),
-                )
-                .outerjoin(
-                    MemberState,
-                    and_(
-                        MemberState.conversation_id == Mention.conversation_id,
-                        MemberState.account_id == ctx.user_id,
-                    ),
-                )
-                .where(
-                    Mention.account_id == ctx.user_id,
-                    Mention.conversation_id.in_(ids),
-                    Mention.seq > func.coalesce(MemberState.last_read_seq, 0),
-                    Message.removed_at.is_(None),
-                )
-                .group_by(Mention.conversation_id)
-            )
-        )
-        .tuples()
-        .all()
-    )
+    found = await ctx.db.execute(_mentioned(ctx).where(Mention.conversation_id.in_(ids)))
+    mentions: dict[UUID, int] = dict(found.tuples().all())
     last = {
         m.conversation_id: m
         for m in await ctx.db.scalars(
@@ -233,7 +245,7 @@ async def _present(
                 direct_with=other,
                 who_adds=c.who_adds,
                 role=row.role,
-                member_count=len(people) if c.kind == Kind.ANNOUNCE else counts.get(c.id, (0,))[0],
+                member_count=len(people) if c.kind == Kind.ANNOUNCE else counts.get(c.id, 0),
                 last_seq=row.last_seq,
                 last_message_at=row.last_message_at,
                 last_read_seq=row.last_read_seq,
@@ -291,8 +303,10 @@ async def _messages_out(ctx: RequestContext, messages: Sequence[Message]) -> lis
             conversation_id=m.conversation_id,
             author_id=m.author_id,
             body="" if m.removed_at else m.body,
-            mentions=named[m.conversation_id, m.seq],
-            orders=[
+            mentions=[] if m.removed_at else named[m.conversation_id, m.seq],
+            orders=[]
+            if m.removed_at
+            else [
                 OrderCardOut.model_validate(cards[o], from_attributes=True)
                 for o in linked[m.conversation_id, m.seq]
                 if o in cards
@@ -381,15 +395,36 @@ async def seen(ctx: RequestContext, conversation_id: UUID, wanted: SeenFilter) -
 
 async def unread(ctx: RequestContext) -> UnreadOut:
     ctx.require("chat.use")
-    found = await conversations(ctx)
-    breaks = await ctx.db.scalar(select(Settings.mentions_break_mute))
-    direct = mentions = 0
-    for c in found:
-        if c.kind == Kind.DIRECT and not c.muted:
-            direct += c.unread
-        elif not c.muted or breaks is not False:
-            mentions += c.mentions
-    return UnreadOut(direct=direct, mentions=mentions)
+    counted = _mentioned(ctx).subquery()
+    muted = func.coalesce(MemberState.muted_until > func.now(), false())
+    breaks = func.coalesce(select(Settings.mentions_break_mute).scalar_subquery(), true())
+    direct = and_(Conversation.kind == Kind.DIRECT, not_(muted))
+    behind = func.greatest(
+        func.coalesce(Counter.last_seq, 0) - func.coalesce(MemberState.last_read_seq, 0), 0
+    )
+    mentioned = case(
+        (direct, 0), (and_(muted, not_(breaks)), 0), else_=func.coalesce(counted.c.n, 0)
+    )
+    row = (
+        await ctx.db.execute(
+            select(
+                func.coalesce(func.sum(case((direct, behind), else_=0)), 0),
+                func.coalesce(func.sum(mentioned), 0),
+            )
+            .select_from(Conversation)
+            .outerjoin(Counter, Counter.conversation_id == Conversation.id)
+            .outerjoin(
+                MemberState,
+                and_(
+                    MemberState.conversation_id == Conversation.id,
+                    MemberState.account_id == ctx.user_id,
+                ),
+            )
+            .outerjoin(counted, counted.c.conversation_id == Conversation.id)
+            .where(Conversation.id == MINE)
+        )
+    ).one()
+    return UnreadOut(direct=row[0], mentions=row[1])
 
 
 async def _visible(ctx: RequestContext, ids: Collection[UUID]) -> set[UUID]:
@@ -458,51 +493,86 @@ def _cursor(text: str | None) -> SyncCursor | None:
         return None
 
 
-def _changed(row: Row[Any], at: datetime | None, cursor: SyncCursor) -> bool:
-    c = row.Conversation
-    if cursor.c.get(c.id) != row.last_seq:
-        return True
-    stamps = (c.updated_at, row.state_at, row.member_at, at)
-    return any(stamp is not None and stamp > cursor.t for stamp in stamps)
+def _opened(wanted: SyncFilter) -> dict[UUID, int]:
+    found: dict[UUID, int] = {}
+    for item in wanted.open:
+        conversation, seq = item.split(":")
+        found.setdefault(UUID(conversation), int(seq))
+    return found
 
 
 async def sync(ctx: RequestContext, wanted: SyncFilter) -> SyncOut:
     ctx.require("chat.use")
+    x = await ctx.db.scalar(select(XMIN)) or 0
     cursor = _cursor(wanted.since)
-    rows = await _rows(ctx)
-    current = {row.Conversation.id: row for row in rows}
-    counts = await _counts(ctx, current)
-    changed = [
-        row
-        for row in rows
-        if cursor is None or _changed(row, counts.get(row.Conversation.id, (0, None))[1], cursor)
-    ]
+    query = _rows_query(ctx)
+    gone: list[UUID] = []
+    if cursor is not None:
+        since = _since(cursor.x)
+        query = query.where(
+            or_(
+                Counter.changed_xid >= since,
+                MemberState.changed_xid >= since,
+                Member.changed_xid >= since,
+            )
+        )
+        gone = list(
+            await ctx.db.scalars(
+                select(MemberState.conversation_id).where(
+                    MemberState.account_id == ctx.user_id,
+                    MemberState.changed_xid >= since,
+                    MemberState.conversation_id != all_(MY_IDS),
+                )
+            )
+        )
+    changed = list(await ctx.db.execute(query))
+    opened = _opened(wanted)
+    found_rows = {row.Conversation.id: row for row in changed}
+    if opened:
+        found_rows |= {
+            row.Conversation.id: row
+            for row in await ctx.db.execute(
+                _rows_query(ctx).where(Conversation.id.in_(list(opened)))
+            )
+        }
     reset = cursor is None
     wanted_messages: list[ColumnElement[bool]] = []
-    for opened in dict.fromkeys(wanted.open):
-        row = current.get(opened)
+    for conversation, had in opened.items():
+        row = found_rows.get(conversation)
         if row is None:
             continue
-        had = cursor.c.get(opened) if cursor else None
-        if cursor is None or had is None or row.last_seq - had > rules.CATCH_UP_PAGES * rules.PAGE:
-            reset = reset or had is not None
+        if cursor is None or row.last_seq - had > CATCH_UP:
+            reset = True
             newer = Message.seq > row.last_seq - rules.PAGE
         else:
-            newer = or_(Message.seq > had, Message.updated_at > cursor.t)
-        wanted_messages.append(and_(Message.conversation_id == opened, newer))
-    found: dict[UUID, list[ChatMessageOut]] = {}
+            newer = or_(Message.seq > had, Message.changed_xid >= _since(cursor.x))
+        wanted_messages.append(and_(Message.conversation_id == conversation, newer))
+    messages: dict[UUID, list[ChatMessageOut]] = {}
     if wanted_messages:
+        ranked = (
+            select(
+                Message.id,
+                func.row_number()
+                .over(partition_by=Message.conversation_id, order_by=Message.seq.desc())
+                .label("n"),
+            )
+            .where(or_(*wanted_messages))
+            .subquery()
+        )
         listed = await ctx.db.scalars(
-            select(Message).where(or_(*wanted_messages)).order_by(Message.seq)
+            select(Message)
+            .join(ranked, ranked.c.id == Message.id)
+            .where(ranked.c.n <= CATCH_UP)
+            .order_by(Message.conversation_id, Message.seq)
         )
         for message in await _messages_out(ctx, list(listed)):
-            found.setdefault(message.conversation_id, []).append(message)
-    state = SyncCursor(t=ctx.now - OVERLAP, c={c: row.last_seq for c, row in current.items()})
+            messages.setdefault(message.conversation_id, []).append(message)
+    counts = await _counts(ctx, [row.Conversation.id for row in changed])
     return SyncOut(
-        cursor=base64.urlsafe_b64encode(state.model_dump_json().encode()).decode(),
+        cursor=base64.urlsafe_b64encode(SyncCursor(x=x).model_dump_json().encode()).decode(),
         conversations=await _present(ctx, changed, await _people(ctx), counts),
-        gone=[c for c in (cursor.c if cursor else {}) if c not in current],
-        messages=found,
+        gone=gone,
+        messages=messages,
         reset=reset,
     )
 

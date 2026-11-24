@@ -1,7 +1,7 @@
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import AwareDatetime, BaseModel, Field, StrictBool, StringConstraints
+from pydantic import BaseModel, Field, StrictBool, StringConstraints
 
 from titlecrm.core.schemas import Instant, NotBool, Text
 from titlecrm.modules.chat.models import Kind, MemberRole, Reaction, WhoAdds
@@ -127,14 +127,28 @@ class PresenceOut(BaseModel):
     order_id: UUID | None
 
 
+OPEN_PATTERN = (
+    r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}:[0-9]{1,15}$"
+)
+
+
 class SyncFilter(BaseModel):
-    since: Annotated[Text, Field(max_length=65536)] | None = None
-    open: Annotated[list[UUID], Field(max_length=10)] = []
+    since: Annotated[Text, Field(max_length=200)] | None = Field(
+        default=None,
+        description="The cursor from the last sync: a transaction watermark, the same size for"
+        " any number of conversations. Empty for a full list.",
+    )
+    open: Annotated[list[Annotated[str, Field(pattern=OPEN_PATTERN)]], Field(max_length=10)] = (
+        Field(
+            default_factory=list,
+            description="Open conversations as '<conversation id>:<last seq held>'; each gets the"
+            " messages after that seq and the ones changed since the cursor.",
+        )
+    )
 
 
 class SyncCursor(BaseModel):
-    t: AwareDatetime
-    c: dict[UUID, int]
+    x: int
 
 
 class SyncOut(BaseModel):

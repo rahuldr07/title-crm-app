@@ -514,6 +514,17 @@ is in, written in migration 0081:
   a member when the row's check runs), then the creator's member row, then the others, then it is
   read back. `ON CONFLICT DO NOTHING` names no arbiter there, since naming one applies the select
   policy to the new row.
+- Sync is by transaction watermark, not by clock. `chat_counters`, `chat_messages`,
+  `chat_members` and `chat_member_state` carry `changed_xid xid8` (default
+  `pg_current_xact_id()`), set again by every write another tab or person must see: a send, edit,
+  removal or reaction (the message and its counter), a rename or membership change (the counter
+  and the member row), a read, mute, pin or hide (the member's state row). The cursor is
+  `pg_snapshot_xmin(pg_current_snapshot())` taken first in the reading transaction; the next sync
+  returns rows with `changed_xid >= x`. A transaction still open at that moment has an id at or
+  above `x`, so it is picked up later however long it ran, and app and database clocks never meet.
+  The cursor is one number, whatever the number of conversations. A conversation the person has
+  left is no longer visible to them, so leaving also stamps their own state row, which they can
+  still read, and `gone` comes from those rows.
 
 ### Keys
 

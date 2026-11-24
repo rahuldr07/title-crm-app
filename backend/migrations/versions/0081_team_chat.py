@@ -16,7 +16,7 @@ from migrations.helpers import (
     remove_capabilities,
     stamps,
 )
-from titlecrm.core.orm import Access
+from titlecrm.core.orm import Access, Xid8
 
 revision = "0081"
 down_revision = "0080"
@@ -249,6 +249,12 @@ def moment(name: str, nullable: bool = True) -> sa.Column[Any]:
     )
 
 
+def changed() -> sa.Column[Any]:
+    return sa.Column(
+        "changed_xid", Xid8(), server_default=sa.text("pg_current_xact_id()"), nullable=False
+    )
+
+
 def flag(name: str, default: str) -> sa.Column[Any]:
     return sa.Column(name, sa.Boolean(), server_default=sa.text(default), nullable=False)
 
@@ -318,6 +324,7 @@ def tables() -> None:
         uuid("conversation_id"),
         sa.Column("last_seq", sa.BigInteger(), server_default=sa.text("0"), nullable=False),
         moment("last_message_at"),
+        changed(),
         conversation(t),
         unique(t, "conversation_id"),
     )
@@ -329,6 +336,7 @@ def tables() -> None:
         sa.Column("role", sa.Text(), server_default=sa.text("'member'"), nullable=False),
         moment("joined_at", nullable=False),
         moment("left_at"),
+        changed(),
         conversation(t),
         account(t),
         unique(t, "conversation_id", "account_id"),
@@ -351,9 +359,15 @@ def tables() -> None:
         moment("muted_until"),
         flag("pinned", "false"),
         flag("hidden", "false"),
+        changed(),
         conversation(t, "fk_chat_member_state_conversation"),
         account(t),
         unique(t, "conversation_id", "account_id"),
+    )
+    op.create_index(
+        "ix_chat_member_state_tenant_id_account_id_changed_xid",
+        t,
+        ["tenant_id", "account_id", "changed_xid"],
     )
     t = "chat_messages"
     table(
@@ -367,6 +381,7 @@ def tables() -> None:
         moment("edited_at"),
         moment("removed_at"),
         uuid("removed_by", True),
+        changed(),
         conversation(t),
         account(t, "author_id"),
         account(t, "removed_by"),
@@ -379,6 +394,11 @@ def tables() -> None:
         "ix_chat_messages_tenant_id_author_id_created_at",
         t,
         ["tenant_id", "author_id", "created_at"],
+    )
+    op.create_index(
+        "ix_chat_messages_tenant_id_conversation_id_changed_xid",
+        t,
+        ["tenant_id", "conversation_id", "changed_xid"],
     )
     t = "chat_mentions"
     table(

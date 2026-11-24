@@ -5,7 +5,7 @@ from uuid import UUID
 from sqlalchemy import CheckConstraint, ForeignKeyConstraint, Index, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column
 
-from titlecrm.core.orm import Choice, CompanyRecord, company_table_args, one_of
+from titlecrm.core.orm import Choice, CompanyRecord, Xid8, company_table_args, one_of
 
 
 class Kind(StrEnum):
@@ -62,6 +62,10 @@ def to_seq(name: str | None = None) -> ForeignKeyConstraint:
         ondelete="CASCADE",
         name=name,
     )
+
+
+def changed() -> Mapped[str]:
+    return mapped_column(Xid8(), server_default=text("pg_current_xact_id()"))
 
 
 def kind_is(kind: Kind) -> str:
@@ -133,6 +137,7 @@ class Counter(CompanyRecord):
     conversation_id: Mapped[UUID]
     last_seq: Mapped[int] = mapped_column(server_default=text("0"))
     last_message_at: Mapped[datetime | None]
+    changed_xid: Mapped[str] = changed()
 
 
 class Member(CompanyRecord):
@@ -156,6 +161,7 @@ class Member(CompanyRecord):
     role: Mapped[MemberRole] = mapped_column(Choice(MemberRole), server_default=text("'member'"))
     joined_at: Mapped[datetime] = mapped_column(server_default=text("now()"))
     left_at: Mapped[datetime | None]
+    changed_xid: Mapped[str] = changed()
 
 
 class MemberState(CompanyRecord):
@@ -164,6 +170,12 @@ class MemberState(CompanyRecord):
         to_conversation("fk_chat_member_state_conversation"),
         to_account(),
         UniqueConstraint("tenant_id", "conversation_id", "account_id"),
+        Index(
+            "ix_chat_member_state_tenant_id_account_id_changed_xid",
+            "tenant_id",
+            "account_id",
+            "changed_xid",
+        ),
         audited=False,
     )
 
@@ -173,6 +185,7 @@ class MemberState(CompanyRecord):
     muted_until: Mapped[datetime | None]
     pinned: Mapped[bool] = mapped_column(server_default=text("false"))
     hidden: Mapped[bool] = mapped_column(server_default=text("false"))
+    changed_xid: Mapped[str] = changed()
 
 
 class Message(CompanyRecord):
@@ -190,6 +203,12 @@ class Message(CompanyRecord):
             "author_id",
             "created_at",
         ),
+        Index(
+            "ix_chat_messages_tenant_id_conversation_id_changed_xid",
+            "tenant_id",
+            "conversation_id",
+            "changed_xid",
+        ),
         CheckConstraint("char_length(body) BETWEEN 1 AND 4000", name="body"),
         audited=False,
     )
@@ -203,6 +222,7 @@ class Message(CompanyRecord):
     edited_at: Mapped[datetime | None]
     removed_at: Mapped[datetime | None]
     removed_by: Mapped[UUID | None]
+    changed_xid: Mapped[str] = changed()
 
 
 class Mention(CompanyRecord):

@@ -4,10 +4,12 @@ from uuid import UUID, uuid7
 
 from sqlalchemy import ColumnElement, Row, delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import IntegrityError
 
 from titlecrm.core import live
 from titlecrm.core.context import RequestContext
-from titlecrm.core.errors import Conflict, Forbidden, NotFound, Problem, TooMany, refused
+from titlecrm.core.database import constraint_of
+from titlecrm.core.errors import Conflict, Forbidden, Invalid, NotFound, Problem, TooMany, refused
 from titlecrm.core.refusal import Refusal
 from titlecrm.modules.attendance import on_the_clock
 from titlecrm.modules.chat import queries, rules
@@ -41,6 +43,7 @@ from titlecrm.modules.chat.schemas import (
     ReadUpdate,
 )
 from titlecrm.modules.orders import note_from_chat, numbered_orders, order_cards, stage_holders
+from titlecrm.modules.staff import Colleague
 
 PICK_SOMEONE = "Pick someone else on the team to message."
 OWNERS_ONLY = "Only the group's owners can change it or add and remove people. Ask one of them."
@@ -49,6 +52,9 @@ HOLDS_STAGE = "You hold a stage on this order, so you stay in its thread until i
 REMOVED = "This message was removed, so it takes no reactions."
 FLOOD_WINDOW = timedelta(minutes=1)
 STATE_KEY = ["tenant_id", "conversation_id", "account_id"]
+XID = func.pg_current_xact_id()
+CLIENT_KEY = "uq_chat_messages_tenant_id_author_id_client_id"
+REPLY_MISSING = "Reply to a message in this conversation."
 
 
 def _refuse(code: Code) -> Problem:
@@ -83,7 +89,7 @@ async def _state(ctx: RequestContext, conversation: UUID, values: dict[str, Any]
         account_id=ctx.user_id,
         **values,
     )
-    change = {**values, "updated_at": func.now()}
+    change = {**values, "updated_at": func.now(), "changed_xid": XID}
     if "last_read_seq" in values:
         change["last_read_seq"] = func.greatest(
             MemberState.last_read_seq, statement.excluded.last_read_seq
@@ -116,6 +122,7 @@ async def _join(
                 "role": role,
                 "joined_at": func.now(),
                 "updated_at": func.now(),
+                "changed_xid": XID,
             },
         )
     )
@@ -148,6 +155,12 @@ async def _start(
         insert(Counter).values(id=uuid7(), tenant_id=ctx.tenant_id, conversation_id=conversation)
     )
     await _members_changed(ctx, conversation, [me, *others])
+
+
+async def _bump(ctx: RequestContext, conversation: UUID) -> None:
+    await ctx.db.execute(
+        update(Counter).where(Counter.conversation_id == conversation).values(changed_xid=XID)
+    )
 
 
 async def open_direct(ctx: RequestContext, body: DirectOpen) -> ConversationOut:
@@ -222,6 +235,7 @@ async def change_conversation(
         await ctx.db.execute(
             update(Conversation).where(Conversation.id == conversation_id).values(**values)
         )
+        await _bump(ctx, conversation_id)
         await _publish(ctx, "conversation", conversation_id)
     return await queries.conversation(ctx, conversation_id)
 
@@ -249,11 +263,32 @@ async def add_members(
         raise _refuse(Code.GROUP_FULL)
     await ctx.set_command("chat.add_members")
     await _join(ctx, conversation_id, added, MemberRole.MEMBER)
+    await _bump(ctx, conversation_id)
     await _members_changed(ctx, conversation_id, added)
     return await queries.conversation(ctx, conversation_id)
 
 
-async def _leave(ctx: RequestContext, conversation_id: UUID, account: UUID) -> bool:
+async def _keep_owner(ctx: RequestContext, conversation_id: UUID, leaving: UUID) -> None:
+    others = (Member.conversation_id == conversation_id, Member.left_at.is_(None))
+    owners = select(func.count()).where(
+        *others, Member.role == MemberRole.OWNER, Member.account_id != leaving
+    )
+    if await ctx.db.scalar(owners):
+        return
+    heir = (
+        select(Member.id)
+        .where(*others, Member.account_id != leaving)
+        .order_by(Member.joined_at, Member.id)
+        .limit(1)
+        .scalar_subquery()
+    )
+    await ctx.db.execute(
+        update(Member).where(Member.id == heir).values(role=MemberRole.OWNER, changed_xid=XID)
+    )
+
+
+async def _leave(ctx: RequestContext, conversation_id: UUID, account: UUID) -> None:
+    await _keep_owner(ctx, conversation_id, account)
     gone = await ctx.db.execute(
         update(Member)
         .where(
@@ -261,9 +296,17 @@ async def _leave(ctx: RequestContext, conversation_id: UUID, account: UUID) -> b
             Member.account_id == account,
             Member.left_at.is_(None),
         )
-        .values(left_at=ctx.now, role=MemberRole.MEMBER)
+        .values(left_at=ctx.now, role=MemberRole.MEMBER, changed_xid=XID)
     )
-    return bool(getattr(gone, "rowcount", 0))
+    if not getattr(gone, "rowcount", 0):
+        return
+    await ctx.db.execute(
+        update(MemberState)
+        .where(MemberState.conversation_id == conversation_id, MemberState.account_id == account)
+        .values(changed_xid=XID)
+    )
+    await _bump(ctx, conversation_id)
+    await _members_changed(ctx, conversation_id, [account])
 
 
 async def remove_member(
@@ -273,9 +316,17 @@ async def remove_member(
     row = await queries._one(ctx, conversation_id)
     if not queries._manages(row) or account_id == ctx.user_id:
         raise Forbidden("chat.owners_only", OWNERS_ONLY)
+    target = await ctx.db.scalar(
+        select(Member.role).where(
+            Member.conversation_id == conversation_id,
+            Member.account_id == account_id,
+            Member.left_at.is_(None),
+        )
+    )
+    if target == MemberRole.OWNER and row.role != MemberRole.OWNER:
+        raise Forbidden("chat.owners_only", OWNERS_ONLY)
     await ctx.set_command("chat.remove_member")
-    if await _leave(ctx, conversation_id, account_id):
-        await _members_changed(ctx, conversation_id, [account_id])
+    await _leave(ctx, conversation_id, account_id)
     return await queries.conversation(ctx, conversation_id)
 
 
@@ -291,25 +342,7 @@ async def leave(ctx: RequestContext, conversation_id: UUID) -> None:
     if c.kind not in (Kind.GROUP, Kind.ORDER):
         raise Conflict("chat.groups_only", GROUPS_ONLY)
     await ctx.set_command("chat.leave")
-    owners = select(func.count()).where(
-        Member.conversation_id == c.id,
-        Member.left_at.is_(None),
-        Member.role == MemberRole.OWNER,
-        Member.account_id != me,
-    )
-    if row.role == MemberRole.OWNER and not await ctx.db.scalar(owners):
-        heir = (
-            select(Member.id)
-            .where(
-                Member.conversation_id == c.id, Member.left_at.is_(None), Member.account_id != me
-            )
-            .order_by(Member.joined_at, Member.id)
-            .limit(1)
-            .scalar_subquery()
-        )
-        await ctx.db.execute(update(Member).where(Member.id == heir).values(role=MemberRole.OWNER))
-    if await _leave(ctx, c.id, me):
-        await _members_changed(ctx, c.id, [me])
+    await _leave(ctx, c.id, me)
 
 
 async def mark_read(
@@ -357,21 +390,30 @@ async def _orders_in(ctx: RequestContext, text: str) -> tuple[list[UUID], bool]:
     return [order for order, seen in found.items() if seen], not all(found.values())
 
 
-async def _closed(ctx: RequestContext, row: Row[Any]) -> bool:
-    c = row.Conversation
-    if c.retired_at is not None:
-        return True
-    other = queries._other(c, ctx.user_id)
-    return other is not None and other not in await queries._people(ctx)
+async def _writable(ctx: RequestContext, row: Row[Any] | None) -> dict[UUID, Colleague]:
+    announcer = ctx.scope_of("chat.announce") is not None
+    _check(
+        rules.may_post(rules.Post(row is not None, row.Conversation.kind if row else "", announcer))
+    )
+    people = await queries._people(ctx)
+    c = row.Conversation if row else None
+    other = queries._other(c, ctx.user_id) if c else None
+    if c is None or c.retired_at is not None or (other is not None and other not in people):
+        raise _refuse(Code.READ_ONLY)
+    return people
 
 
 async def _mark(
-    ctx: RequestContext, row: Row[Any], seq: int, text: str, orders: list[UUID]
+    ctx: RequestContext,
+    row: Row[Any],
+    people: dict[UUID, Colleague],
+    message: Message,
+    orders: list[UUID],
 ) -> None:
     c = row.Conversation
+    seq, text = message.seq, message.body
     named: tuple[UUID, ...] = ()
     if "@" in text:
-        people = await queries._people(ctx)
         audience = await queries._audience(ctx, row, people)
         here: set[UUID] = set()
         if c.kind != Kind.DIRECT and rules.HERE.search(text):
@@ -413,12 +455,9 @@ async def add_message(
         fast = rules.refusal(Code.TOO_FAST)
         raise TooMany(fast.code, fast.detail)
     row = await queries._find(ctx, conversation_id)
-    announcer = ctx.scope_of("chat.announce") is not None
-    _check(
-        rules.may_post(rules.Post(row is not None, row.Conversation.kind if row else "", announcer))
-    )
-    if row is None or await _closed(ctx, row):
-        raise _refuse(Code.READ_ONLY)
+    people = await _writable(ctx, row)
+    if row is None:
+        raise _refuse(Code.NOT_MEMBER)
     await ctx.db.execute(
         select(Counter.id).where(Counter.conversation_id == conversation_id).with_for_update()
     )
@@ -434,11 +473,13 @@ async def add_message(
     text = body.body.strip()
     orders, hidden = await _orders_in(ctx, text)
     _check(rules.body_refusal(text, hidden))
+    if body.reply_to_seq is not None and body.reply_to_seq > row.last_seq:
+        raise Invalid("chat.reply_missing", REPLY_MISSING)
     seq = (
         await ctx.db.execute(
             update(Counter)
             .where(Counter.conversation_id == conversation_id)
-            .values(last_seq=Counter.last_seq + 1, last_message_at=ctx.now)
+            .values(last_seq=Counter.last_seq + 1, last_message_at=ctx.now, changed_xid=XID)
             .returning(Counter.last_seq)
         )
     ).scalar_one()
@@ -453,8 +494,13 @@ async def add_message(
         created_at=ctx.now,
     )
     ctx.db.add(made)
-    await ctx.db.flush()
-    await _mark(ctx, row, seq, text, orders)
+    try:
+        await ctx.db.flush()
+    except IntegrityError as error:
+        if constraint_of(error) == CLIENT_KEY:
+            raise _refuse(Code.DUPLICATE_MISMATCH) from error
+        raise
+    await _mark(ctx, row, people, made, orders)
     await _state(ctx, conversation_id, {"last_read_seq": seq, "hidden": False})
     await _publish(ctx, "message", conversation_id)
     return (await queries._messages_out(ctx, [made]))[0]
@@ -478,7 +524,10 @@ async def _revise(ctx: RequestContext, message: Message, values: dict[str, Any])
             changed_by=ctx.user_id,
         )
     )
-    await ctx.db.execute(update(Message).where(Message.id == message.id).values(**values))
+    await ctx.db.execute(
+        update(Message).where(Message.id == message.id).values(**values, changed_xid=XID)
+    )
+    await _bump(ctx, message.conversation_id)
     await ctx.db.flush()
     await ctx.db.refresh(message)
 
@@ -488,6 +537,7 @@ async def change_message(
 ) -> ChatMessageOut:
     ctx.require("chat.use")
     message, row = await _message(ctx, message_id)
+    people = await _writable(ctx, row)
     text = body.body.strip()
     orders, hidden = await _orders_in(ctx, text)
     _check(
@@ -510,7 +560,7 @@ async def change_message(
                 model.conversation_id == message.conversation_id, model.seq == message.seq
             )
         )
-    await _mark(ctx, row, message.seq, text, orders)
+    await _mark(ctx, row, people, message, orders)
     await _publish(ctx, "change", message.conversation_id)
     return (await queries._messages_out(ctx, [message]))[0]
 
@@ -533,7 +583,8 @@ async def remove_message(ctx: RequestContext, message_id: UUID) -> ChatMessageOu
 async def _react(
     ctx: RequestContext, message_id: UUID, body: ReactionUpdate, on: bool
 ) -> ChatMessageOut:
-    message, _ = await _message(ctx, message_id)
+    message, row = await _message(ctx, message_id)
+    await _writable(ctx, row)
     if message.removed_at is not None:
         raise Conflict("chat.removed", REMOVED)
     mine = (
@@ -542,7 +593,7 @@ async def _react(
         MessageReaction.emoji == body.emoji,
     )
     if on:
-        await ctx.db.execute(
+        done = await ctx.db.execute(
             insert(MessageReaction)
             .values(
                 id=uuid7(),
@@ -557,11 +608,15 @@ async def _react(
             )
         )
     else:
-        await ctx.db.execute(delete(MessageReaction).where(*mine))
-    await ctx.db.execute(
-        update(Message).where(Message.id == message.id).values({Message.updated_at: func.now()})
-    )
-    await _publish(ctx, "reaction", message.conversation_id)
+        done = await ctx.db.execute(delete(MessageReaction).where(*mine))
+    if getattr(done, "rowcount", 0):
+        await ctx.db.execute(
+            update(Message)
+            .where(Message.id == message.id)
+            .values({Message.updated_at: func.now(), Message.changed_xid: XID})
+        )
+        await _bump(ctx, message.conversation_id)
+        await _publish(ctx, "reaction", message.conversation_id)
     return (await queries._messages_out(ctx, [message]))[0]
 
 
