@@ -230,12 +230,17 @@ def _empty(found: Found) -> bool:
     return all(group is None or group.total == 0 for group in groups)
 
 
-def _first[V](group: Group[V], name: Callable[[V], str]) -> list[tuple[UUID, V]]:
-    return sorted(group.found.items(), key=lambda item: (name(item[1]), item[0]))[:LIMIT]
+def _first[V](group: Group[V], name: Callable[[V], str], word: str) -> list[tuple[UUID, V]]:
+    return sorted(
+        group.found.items(),
+        key=lambda item: (not name(item[1]).lower().startswith(word), name(item[1]), item[0]),
+    )[:LIMIT]
 
 
-async def _people(ctx: RequestContext, group: Group[PersonName], today: date) -> PersonHitsOut:
-    first = _first(group, lambda person: person.full_name)
+async def _people(
+    ctx: RequestContext, group: Group[PersonName], today: date, word: str
+) -> PersonHitsOut:
+    first = _first(group, lambda person: person.full_name, word)
     departments = await department_names(ctx, {d for _, p in first for d in p.department_ids})
     away = (
         await on_leave(ctx, [member for member, _ in first], today)
@@ -269,6 +274,7 @@ async def search(ctx: RequestContext, wanted: SearchFilter) -> SearchOut:
     found = await _find(ctx, wanted, holder, today, fuzzy=False)
     typed = list(dict.fromkeys([*search_words(wanted.q), *search_words(wanted.rest or "")]))
     corrected: list[tuple[str, str]] = []
+    word = next(iter(search_words(wanted.q)), "")
     if _empty(found) and any(len(w) >= FEWEST_LETTERS and w.isalpha() for w in typed):
         loose = await _find(ctx, wanted, holder, today, fuzzy=True)
         reads = {read for _, read in corrections(typed, _texts(loose))}
@@ -284,14 +290,14 @@ async def search(ctx: RequestContext, wanted: SearchFilter) -> SearchOut:
                 for hit in found.orders.found.values()
             ],
         ),
-        people=None if found.people is None else await _people(ctx, found.people, today),
+        people=None if found.people is None else await _people(ctx, found.people, today, word),
         clients=None
         if found.clients is None
         else ClientHitsOut(
             total=found.clients.total,
             hits=[
                 ClientHitOut(id=i, name=c.name, code=c.code, active=c.active)
-                for i, c in _first(found.clients, lambda client: client.name)
+                for i, c in _first(found.clients, lambda client: client.name, word)
             ],
         ),
         prospects=None
@@ -302,7 +308,7 @@ async def search(ctx: RequestContext, wanted: SearchFilter) -> SearchOut:
                 ProspectHitOut(
                     id=i, company_name=lead.company_name, contact=lead.contact, status=lead.status
                 )
-                for i, lead in _first(found.prospects, lambda lead: lead.company_name)
+                for i, lead in _first(found.prospects, lambda lead: lead.company_name, word)
             ],
         ),
         counties=None
@@ -311,7 +317,7 @@ async def search(ctx: RequestContext, wanted: SearchFilter) -> SearchOut:
             total=found.counties.total,
             hits=[
                 CountyHitOut(id=i, name=c.name, state=c.state)
-                for i, c in _first(found.counties, lambda county: county.name)
+                for i, c in _first(found.counties, lambda county: county.name, word)
             ],
         ),
         invoices=None

@@ -185,7 +185,7 @@ leads, staff), and only the read-only group (`reports`, `search`) is allowed to.
 
 ### The groups and who may import whom
 
-The groups describe dependency direction, not folders: all twenty-five packages sit side by side
+The groups describe dependency direction, not folders: all twenty-four packages sit side by side
 under `modules/`.
 
 | From | May import |
@@ -224,7 +224,7 @@ Three placements look arbitrary and are not:
   settings. `orders` passes the current load into the planner, so `assignment` never reads
   `orders` and the pair has no cycle. The TypeScript had exactly this cycle (engine ↔ orders).
 
-Why declared edges and not a numbered order of all packages: an order of twenty-five packages
+Why declared edges and not a numbered order of all packages: an order of twenty-four packages
 makes every new package a question of where to insert it, and moving one changes the validity of
 the others. Why not "any business module may import any other": that is acyclic but lets the
 modules grow into a mesh nobody chose. Declared edges are local, reviewed when they change, and

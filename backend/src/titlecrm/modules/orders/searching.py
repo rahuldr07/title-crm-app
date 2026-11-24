@@ -10,7 +10,7 @@ from sqlalchemy import ColumnElement, and_, case, func, or_, select
 from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import start_of_day, zone
 from titlecrm.core.orm import stripped
-from titlecrm.core.words import bare, starts_word
+from titlecrm.core.words import bare, closest, starts_word
 from titlecrm.modules.clients import ProductLabel, active_products, client_labels
 from titlecrm.modules.company import staff_zone
 from titlecrm.modules.orders.listing import (
@@ -158,7 +158,12 @@ def _why(
             ("instructions", [order.instructions]),
         )
         for field, texts in fields:
-            hits = [t for t in texts if t is not None and starts_word(t, word)]
+            hits = [
+                t
+                for t in texts
+                if t is not None
+                and (starts_word(t, word) or (wanted.fuzzy and closest(word, [t]) is not None))
+            ]
             if hits:
                 if field not in found:
                     found[field] = ", ".join(hits)[:LONGEST_WHY]
