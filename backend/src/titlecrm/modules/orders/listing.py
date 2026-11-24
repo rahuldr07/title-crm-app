@@ -127,7 +127,15 @@ NAMED_NONE = Named({}, {}, {})
 
 
 def _idents(found: str) -> Select[tuple[UUID]]:
+    if not found.strip():
+        return select(Order.id).where(false())
     return select(func.search_order_idents(found, type_=Uuid))
+
+
+def _words(word: str, fuzzy: bool) -> Select[tuple[UUID]]:
+    if not word.strip():
+        return select(Order.id).where(false())
+    return select(func.search_order_ids(word, fuzzy, type_=Uuid))
 
 
 def same_number(text: str) -> ColumnElement[bool] | None:
@@ -151,9 +159,7 @@ def identifier(text: str) -> CompoundSelect[tuple[UUID]] | None:
 def _holds(
     word: str, named: Named, products: Sequence[ProductLabel], fuzzy: bool
 ) -> CompoundSelect[tuple[UUID]]:
-    found: list[Select[tuple[UUID]]] = [
-        select(func.search_order_ids(word, fuzzy, type_=Uuid)),
-    ]
+    found: list[Select[tuple[UUID]]] = [_words(word, fuzzy)]
     picked = [p.id for p in products if starts_word(p.name, word) or starts_word(p.code, word)]
     if picked:
         found.append(select(Order.id).where(Order.product_id.in_(picked)))

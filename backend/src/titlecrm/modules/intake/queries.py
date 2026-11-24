@@ -81,6 +81,8 @@ async def open_draft_count(ctx: RequestContext) -> int:
 
 
 async def lenders_starting(ctx: RequestContext, word: str, fuzzy: bool = False) -> dict[UUID, str]:
+    if not word.strip():
+        return {}
     match = close_to if fuzzy else word_start
     rows = await ctx.db.execute(
         select(IntakeDraft.order_id, IntakeDraft.lender)

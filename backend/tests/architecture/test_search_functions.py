@@ -1,3 +1,4 @@
+import re
 from typing import Any
 from uuid import UUID, uuid7
 
@@ -40,6 +41,7 @@ ARMS = {
     ],
     "search_draft_lender_ids": [(spaced, "d.lender")],
 }
+ARM_COUNTS = {"search_order_ids": 8, "search_order_idents": 3, "search_draft_lender_ids": 2}
 CALLS = (
     ("SELECT search_order_ids(:w, false)", "rosa"),
     ("SELECT search_order_ids(:w, false)", "elm"),
@@ -66,6 +68,13 @@ def test_the_search_functions_match_with_the_expressions_core_orm_builds(owner: 
             assert compiled(form(literal_column(column))) in bodies[name], (name, column)
         assert "NULLIF(current_setting('app.tenant_id', true), '')::uuid" in bodies[name]
     assert "OPERATOR(extensions.<%)" in bodies["search_order_ids"]
+    for name, count in ARM_COUNTS.items():
+        arms = bodies[name].split("\nUNION ")
+        assert len(arms) == count, name
+        for arm in arms:
+            source = re.search(r"\nFROM \w+ (\w+), t, p \n", arm)
+            assert source is not None, (name, arm)
+            assert f"WHERE {source[1]}.tenant_id = t.id AND " in arm, (name, arm)
 
 
 def test_the_word_expression_can_use_its_trigram_index(owner: Engine) -> None:

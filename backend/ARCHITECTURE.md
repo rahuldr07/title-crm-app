@@ -548,7 +548,9 @@ Search narrows candidates in SECURITY DEFINER functions that return only ids, be
 trigram index use (non-leakproof operators); RLS and visible_orders recheck every id. They are
 `search_order_ids()`, `search_order_idents()` and `search_draft_lender_ids()` (migration 0083), each
 filtered on `app.tenant_id` and empty without it, and their bodies repeat the `spaced()` and
-`stripped()` expressions, which `tests/architecture/test_search_functions.py` pins.
+`stripped()` expressions, which `tests/architecture/test_search_functions.py` pins. The trigram indexes are not tenant-prefixed, so a function's run time depends faintly on
+how often a word occurs in other companies' data; this is accepted as a coarse timing signal, and the
+fix if it is ever needed is `(tenant_id, expr)` indexes through `btree_gin`.
 
 ### What is stored and what is computed
 
