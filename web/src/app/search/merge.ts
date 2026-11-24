@@ -30,7 +30,7 @@ export function serverGroups(found: Found, typed: readonly string[], seeAll: { s
       heading: 'Orders',
       total: orders.total,
       items: orders.hits.map((h) => ({ key: h.key, label: h.title, hint: 'Order', sub: h.sub, why: h.why, pills: h.pills })),
-      strength: Math.max(...orders.hits.map((h) => h.strength)),
+      strength: Math.max(1, ...orders.hits.map((h) => h.strength)),
       ...(more ? { more: { key: `/orders?${new URLSearchParams(seeAll.search).toString()}`, label: text, hint: 'Orders' } } : {}),
     },
     ...rest,

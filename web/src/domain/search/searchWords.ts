@@ -1,4 +1,4 @@
-import { SEP } from '@/domain/orders/facetList'
+import { SEP } from '@/domain/orders/facetSep'
 import { FACET_KEY } from '@/domain/orders/ordersQuery'
 import { FILLER, words } from '@/shared/lib/words'
 import { istDay } from '@/shared/lib/ist'

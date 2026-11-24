@@ -110,6 +110,10 @@ function Choose({ label, placeholder, search, onSearch, view, onPick, onMove, on
   const moved = useRef(false)
 
   useEffect(() => {
+    moved.current = false
+  }, [search])
+
+  useEffect(() => {
     const box = root.current
     if (!box) return
     const watch = new MutationObserver(() => pointAtSelected(box))

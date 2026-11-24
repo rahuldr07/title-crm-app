@@ -61,7 +61,7 @@ export const viewOf = (v: BoxView): PaletteView => {
     tries: TRIES(v.lead),
     groups: v.terms.length ? v.groups : v.home,
     pending: v.pending ? 'Looking in orders, people and clients…' : null,
-    empty: v.search.trim() ? emptyOf(v) : null,
+    empty: v.search.trim() && !v.offline ? emptyOf(v) : null,
     marks: v.terms,
     waiting: v.waiting,
   }

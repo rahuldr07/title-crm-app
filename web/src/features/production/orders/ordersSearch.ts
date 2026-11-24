@@ -1,4 +1,4 @@
-import { SEP } from '@/domain/orders/facetList'
+import { SEP } from '@/domain/orders/facetSep'
 
 export type OrdersView = {
   scope?: string

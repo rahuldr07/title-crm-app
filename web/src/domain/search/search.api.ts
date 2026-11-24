@@ -40,7 +40,7 @@ type Wire = z.infer<typeof SearchOut>
 
 export interface Names {
   stage: (code: string) => string
-  today: string
+  pricing: boolean
 }
 
 const IDENTIFIERS = new Set(['number', 'parcel', 'client_file_number'])
@@ -62,13 +62,13 @@ const dayOf = (iso: string): string => {
   return `${d.getDate()} ${MONTHS[d.getMonth()]}`
 }
 
-function pillsOf(h: z.infer<typeof OrderHit>, today: string): OrderFound['pills'] {
-  const due = istDay(new Date(h.due_at))
+function pillsOf(h: z.infer<typeof OrderHit>): OrderFound['pills'] {
   return [
     ...(h.tier === 'rush' ? [{ text: 'Rush', tone: 'bad' as const }] : []),
-    ...(h.standing === 'done' || h.delivered_at ? [{ text: 'Sent', tone: 'ok' as const }] : []),
+    ...(h.delivered_at ? [{ text: 'Sent', tone: 'ok' as const }] : []),
     ...(h.standing === 'late' ? [{ text: 'Late', tone: 'bad' as const }] : []),
-    ...(h.standing === 'done' || h.delivered_at || h.standing === 'canceled' || h.standing === 'late' ? [] : [due === today ? { text: 'Due today', tone: 'warn' as const } : { text: `Due ${dayOf(h.due_at)}` }]),
+    ...(h.standing === 'today' ? [{ text: 'Due today', tone: 'warn' as const }] : []),
+    ...(h.standing === 'later' || h.standing === 'paused' ? [{ text: `Due ${dayOf(h.due_at)}` }] : []),
   ]
 }
 
@@ -81,7 +81,7 @@ function orderOf(h: z.infer<typeof OrderHit>, names: Names): OrderFound {
     title: `${h.number} · ${h.street}, ${h.city}`,
     sub: [h.client_name, names.stage(h.status_code), h.holder_name?.split(' ')[0]].filter(Boolean).join(' · '),
     why: h.why.filter((w) => w.field !== 'number' && w.field !== 'address' && w.field !== 'client').map((w) => ({ label: WHY_LABEL[w.field] ?? w.field, value: w.value, whole: IDENTIFIERS.has(w.field) })),
-    pills: pillsOf(h, names.today),
+    pills: pillsOf(h),
     strength: h.strength,
     ...(h.county_id ? { countyId: h.county_id } : {}),
     address,
@@ -98,7 +98,7 @@ export function foundOf(w: Wire, names: Names): Found {
     people: hits(w.people, (p): FoundItem => ({ key: `/people/${p.id}`, label: p.name, hint: 'Person', sub: [...p.departments, ...(p.on_leave_today ? ['On leave today'] : [])].join(' · ') })),
     clients: clients || prospects ? { total: (clients?.total ?? 0) + (prospects?.total ?? 0), hits: [...(clients?.hits ?? []), ...(prospects?.hits ?? [])] } : null,
     counties: hits(w.counties, (c): FoundItem => ({ key: `/counties?c=${c.id}`, label: c.name, hint: 'County', sub: c.state })),
-    invoices: hits(w.invoices, (i): FoundItem => ({ key: `/billing/${i.id}`, label: i.number ?? 'Draft invoice', hint: 'Invoice', sub: [i.client_name, i.period_month, i.status, usd(i.total)].filter(Boolean).join(' · ') })),
+    invoices: hits(w.invoices, (i): FoundItem => ({ key: `/billing/${i.id}`, label: i.number ?? 'Draft invoice', hint: 'Invoice', sub: [i.client_name, i.period_month, i.status, ...(names.pricing ? [usd(i.total)] : [])].filter(Boolean).join(' · ') })),
     holder: w.holder,
     corrected: w.corrected,
   }

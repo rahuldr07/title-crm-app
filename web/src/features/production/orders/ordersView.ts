@@ -1,5 +1,5 @@
 import { FACETS, type Filters } from '@/domain/orders/ordersFilter'
-import { SEP } from '@/domain/orders/facetList'
+import { SEP } from '@/domain/orders/facetSep'
 import { FACET_KEY, type OrderDir, type OrderSort, type OrdersQuery } from '@/domain/orders/ordersQuery'
 import type { Key, OrdersView } from './ordersSearch'
 

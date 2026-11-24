@@ -50,17 +50,18 @@ export default function SearchBox({ open, onOpenChange, landing, onHelp }: { ope
   const asked = readOf(settled)
   const lookup = useFound(asked)
   const fresh = settled === search
-  const found = fresh ? lookup.found : null
-  const pending = !!account && typed.length > 0 && (!fresh || lookup.pending)
+  const found = lookup.found
+  const settledNow = fresh && !lookup.pending
   const local = localGroups(me, search, who)
   const unused = leftover(typed, found)
   const shown = local.length || !unused.length ? local : localGroups(me, unused.join(' '), who)
   const others = shown.length + (found ? totalOf(found) - (found.orders?.total ?? 0) : 0)
-  const dropped = dropsChips(found, asked.chips.length, others)
+  const dropped = settledNow && dropsChips(found, asked.chips.length, others)
   const whole = { ...asked, rest: asked.q, chips: [], filters: {} }
-  const again = useFound(whole, dropped && fresh)
-  const seen = found && dropped && again.found ? { ...found, orders: again.found.orders } : found
-  const relax = useFoundWithout(variants(settled, asked.chips, readOf), fresh && noneFound(found, shown.length, pending))
+  const again = useFound(whole, dropped)
+  const pending = !!account && typed.length > 0 && (!settledNow || again.pending)
+  const seen = found && dropped && again.found ? { ...found, orders: again.found.orders, corrected: again.found.corrected } : found
+  const relax = useFoundWithout(variants(settled, asked.chips, readOf), settledNow && noneFound(found, shown.length, pending))
   const groups = arrange(shown, seen ? serverGroups(seen, typed, ordersAddress(dropped ? whole : asked, stages, found?.holder?.id)) : [], moved, was)
   const waiting = holdsEnter(read.rest, pending)
 
