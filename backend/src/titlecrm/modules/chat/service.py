@@ -287,25 +287,29 @@ async def _keep_owner(ctx: RequestContext, conversation_id: UUID, leaving: UUID)
     )
 
 
-async def _leave(ctx: RequestContext, conversation_id: UUID, account: UUID) -> None:
-    await _keep_owner(ctx, conversation_id, account)
-    gone = await ctx.db.execute(
-        update(Member)
-        .where(
-            Member.conversation_id == conversation_id,
-            Member.account_id == account,
-            Member.left_at.is_(None),
-        )
-        .values(left_at=ctx.now, role=MemberRole.MEMBER, changed_xid=XID)
+async def _leave(ctx: RequestContext, row: Row[Any], account: UUID) -> None:
+    conversation_id = row.Conversation.id
+    current = (
+        Member.conversation_id == conversation_id,
+        Member.account_id == account,
+        Member.left_at.is_(None),
     )
-    if not getattr(gone, "rowcount", 0):
+    role = await ctx.db.scalar(select(Member.role).where(*current))
+    if role is None:
         return
+    if row.Conversation.kind == Kind.GROUP and role == MemberRole.OWNER:
+        await _keep_owner(ctx, conversation_id, account)
     await ctx.db.execute(
         update(MemberState)
         .where(MemberState.conversation_id == conversation_id, MemberState.account_id == account)
         .values(changed_xid=XID)
     )
     await _bump(ctx, conversation_id)
+    await ctx.db.execute(
+        update(Member)
+        .where(*current)
+        .values(left_at=ctx.now, role=MemberRole.MEMBER, changed_xid=XID)
+    )
     await _members_changed(ctx, conversation_id, [account])
 
 
@@ -326,7 +330,7 @@ async def remove_member(
     if target == MemberRole.OWNER and row.role != MemberRole.OWNER:
         raise Forbidden("chat.owners_only", OWNERS_ONLY)
     await ctx.set_command("chat.remove_member")
-    await _leave(ctx, conversation_id, account_id)
+    await _leave(ctx, row, account_id)
     return await queries.conversation(ctx, conversation_id)
 
 
@@ -342,7 +346,7 @@ async def leave(ctx: RequestContext, conversation_id: UUID) -> None:
     if c.kind not in (Kind.GROUP, Kind.ORDER):
         raise Conflict("chat.groups_only", GROUPS_ONLY)
     await ctx.set_command("chat.leave")
-    await _leave(ctx, c.id, me)
+    await _leave(ctx, row, me)
 
 
 async def mark_read(
@@ -390,11 +394,16 @@ async def _orders_in(ctx: RequestContext, text: str) -> tuple[list[UUID], bool]:
     return [order for order, seen in found.items() if seen], not all(found.values())
 
 
-async def _writable(ctx: RequestContext, row: Row[Any] | None) -> dict[UUID, Colleague]:
+async def _writable(
+    ctx: RequestContext, row: Row[Any] | None, *, post: bool = True
+) -> dict[UUID, Colleague]:
     announcer = ctx.scope_of("chat.announce") is not None
-    _check(
-        rules.may_post(rules.Post(row is not None, row.Conversation.kind if row else "", announcer))
-    )
+    if post:
+        _check(
+            rules.may_post(
+                rules.Post(row is not None, row.Conversation.kind if row else "", announcer)
+            )
+        )
     people = await queries._people(ctx)
     c = row.Conversation if row else None
     other = queries._other(c, ctx.user_id) if c else None
@@ -584,7 +593,7 @@ async def _react(
     ctx: RequestContext, message_id: UUID, body: ReactionUpdate, on: bool
 ) -> ChatMessageOut:
     message, row = await _message(ctx, message_id)
-    await _writable(ctx, row)
+    await _writable(ctx, row, post=False)
     if message.removed_at is not None:
         raise Conflict("chat.removed", REMOVED)
     mine = (

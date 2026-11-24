@@ -555,17 +555,21 @@ async def sync(ctx: RequestContext, wanted: SyncFilter) -> SyncOut:
                 func.row_number()
                 .over(partition_by=Message.conversation_id, order_by=Message.seq.desc())
                 .label("n"),
+                func.count().over(partition_by=Message.conversation_id).label("total"),
             )
             .where(or_(*wanted_messages))
             .subquery()
         )
-        listed = await ctx.db.scalars(
-            select(Message)
-            .join(ranked, ranked.c.id == Message.id)
-            .where(ranked.c.n <= CATCH_UP)
-            .order_by(Message.conversation_id, Message.seq)
-        )
-        for message in await _messages_out(ctx, list(listed)):
+        listed = (
+            await ctx.db.execute(
+                select(Message, ranked.c.total)
+                .join(ranked, ranked.c.id == Message.id)
+                .where(ranked.c.n <= CATCH_UP)
+                .order_by(Message.conversation_id, Message.seq)
+            )
+        ).all()
+        reset = reset or any(total > CATCH_UP for _, total in listed)
+        for message in await _messages_out(ctx, [found for found, _ in listed]):
             messages.setdefault(message.conversation_id, []).append(message)
     counts = await _counts(ctx, [row.Conversation.id for row in changed])
     return SyncOut(

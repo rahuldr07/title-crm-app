@@ -148,7 +148,7 @@ class SyncFilter(BaseModel):
 
 
 class SyncCursor(BaseModel):
-    x: int
+    x: Annotated[int, Field(ge=0, lt=2**63)]
 
 
 class SyncOut(BaseModel):
