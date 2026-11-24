@@ -60,6 +60,12 @@ is live.
   - Every status move of an order wakes that thread's members, to keep its header card in step.
   - The six LCP budget checks fail on this machine, on the base commit too (machine load), and
     initial JS is 259.9 of 260 KB, so the next first-load byte breaks the budget.
+  - Only your own owner flag in a group is known (the members API returns no roles).
+  - When the first send in a new order thread fails, the empty thread stays in its members' lists.
+  - The Browser notifications switch shows a change only on the next render.
+  - Details has no Unhide, and focus is lost after Hide or Leave.
+
+  The list is partial: minor UI gaps are tracked in `backend/TASKS.md` BE-40.
 - 23 Nov (client order forms, `plans/pdf-orders-and-order-form.md`, rulings and parked items in
   `.superpowers/sdd/pdf-orders-and-order-form/progress.md`; 90a31000 to c59fbf2e): an order can now
   be taken in from the client's PDF or image form. Each attached file is read in a limited child

@@ -1,8 +1,8 @@
 # Team chat, decided and built (23 and 24 Nov 2026)
 
-The owner's answers of 23 Nov 2026 to `docs/superpowers/specs/2026-11-23-team-chat-design.md`
-section 14 and to the two questions the plan's review raised (open decisions 76 to 81 in the
-checkout where they were asked), as built on the `team-chat` branch (migration 0081, not merged).
+The owner's answers of 23 Nov 2026 to the questions in section 14 of
+`docs/superpowers/specs/2026-11-23-team-chat-design.md` (C1 to C4) and to the two the plan's review
+raised (C5, C6), as built on the `team-chat` branch (migration 0081, not merged).
 How each is stored is `backend/ARCHITECTURE.md` section 5, "chat_membership".
 
 | # | Decision |

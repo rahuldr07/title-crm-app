@@ -212,11 +212,8 @@ viewer can see that order (`orders.view`); otherwise it says "Working on an orde
 - **Chat's own jobs** are the only code that opts out of the policy (`app.chat_system`, set only in
   `modules/chat/jobs.py`): rooms, order threads, off-boarding and data requests. Every other
   company-wide job runs with an empty user and so reads no chat.
-- No admin reading (the owner's answer, 23 Nov, "for now"). `chat.moderate` removes messages in
-  shared spaces it is a member of, and does not open anything else.
-- **Company export**: chat is left out (`SKIPPED_TABLES`), as the owner decided.
-- **Keeping**: no time limit for now (the owner's answer, 23 Nov); messages stay until deleted. The
-  privacy module's retention run skips chat.
+- Reading others' conversations, the company export and keeping: the owner's answers are
+  `backend/decisions/team-chat.md` (C1, C5, C2). `chat.moderate` opens nothing it is not a member of.
 - **Data requests**: an access request adds the person's own messages only (never anyone
   else's), with the conversation's title, through the job `privacy.include_chat`. The bodies go in
   the unaudited `data_request_attachments` table, so they never reach the audit log or the
@@ -236,7 +233,7 @@ viewer can see that order (`orders.view`); otherwise it says "Working on an orde
 ## 11. Backend
 
 A module `modules/chat` in the existing backend, not a separate service: `router.py`,
-`service.py`, `queries.py`, pure `rules.py` (who may post, the edit window, mention and order
+`service.py`, `queries.py`, `schemas.py`, pure `rules.py` (who may post, the edit window, mention and order
 parsing, presence wording), `models.py`, `stream.py`, `jobs.py` and `privacy.py`. It reads
 attendance, leave and orders only through their `__init__.py`; the edges are declared in
 `ARCHITECTURE.md` section 3. Live publishing sits in `core/live.py`, so attendance and orders
@@ -284,33 +281,19 @@ errors are problem+json with a code; every route needs `chat.use`). The full lis
 Refusal codes: `chat.not_member`, `chat.read_only`, `chat.edit_window`, `chat.too_long`,
 `chat.group_full`, `chat.order_hidden`, `chat.no_group_permission`, `chat.too_fast`,
 `chat.duplicate_mismatch`, and for the edges the plan did not name `chat.pick_someone`,
-`chat.owners_only`, `chat.groups_only`, `chat.holds_stage`, `chat.removed` and
-`chat.reply_missing`.
+`chat.owners_only`, `chat.groups_only`, `chat.holds_stage`, `chat.removed`,
+`chat.reply_missing` and `chat.order_work` (posting in an order thread without working the order).
 
-**Sync.** The cursor is opaque: the oldest transaction still running when the last sync read
-(`pg_snapshot_xmin`). The next sync returns every conversation of mine whose counter, member row
-or my state row changed since, the conversations I left (`gone`), and for each open thread the
-messages above the seq the browser holds or changed since. More than 150 messages behind, or no
-cursor, returns the latest page instead. It is exact and needs no clock. A long transaction
-elsewhere in the database holds the watermark back, which only makes syncs re-send a little more.
-
-**Live updates.** NOTIFY is only a wake-up; sync carries the data:
-
-1. A write commits and `core/live.py` sends `pg_notify('chat', …)` with ids only, never text.
-2. Each API process holds one `LISTEN` connection on its own direct database URL
-   (`TITLECRM_LISTEN_DATABASE_URL`, since `LISTEN` does not survive transaction pooling) and keeps,
-   for every open stream, the conversations and the people that person shares one with.
-3. `GET /api/chat/stream` sends `resync` when it opens, `wake` (`k` kind, `c` conversation, `a`
-   author: message, change, reaction, read, conversation, member, presence), `ping` after 25 s of
-   quiet and `close` with a jittered retry on shutdown.
-4. The browser then calls sync, under RLS. A lost wake costs latency, not a message.
-
-The stream holds no transaction. It checks the session again only at its expiry or idle
-deadline, without touching it, so a stream never keeps a session alive; a revoked session, a
-sign-out or a permission change (`NOTIFY chat_access`) closes it at once. It is left out of
-tracing. Reads in rooms and groups are not broadcast (section 6). Presence wakes go only to people
-who share a conversation other than Announcements with that person. Hosting needs HTTP/2 and a
-proxy idle timeout of 60 s or more. The detail is `ARCHITECTURE.md` section 15.
+**Sync and live updates.** `GET /api/chat/sync` is the one source of truth. Its opaque cursor is a
+transaction watermark (no clock), and a thread more than 150 messages behind gets its latest page
+instead. A committed write sends an ids-only `pg_notify`; each API process holds one `LISTEN`
+connection and wakes the matching streams; `GET /api/chat/stream` carries `resync`, `wake`, `ping`
+and `close`, never content, and the browser then syncs under RLS, so a lost wake costs latency,
+not a message. Reads in rooms and groups are not broadcast (section 6). If the stream fails twice
+the browser polls sync every 15 s while the panel is open and every 60 s while it is closed
+(`web/src/domain/chat/chatStream.ts`). How the watermark, the policy, the hub, the stream's session
+checks and shutdown work, and what hosting needs (HTTP/2, a 60 s or longer proxy idle timeout):
+`backend/ARCHITECTURE.md` sections 5 and 15.
 
 **Jobs** (`chat/jobs.py`, in chat system mode): `chat.sync_rooms` keeps rooms and Announcements in
 step with departments, QC pairings, leads and new accounts (queued by staff, auth and tenants, and
@@ -319,18 +302,8 @@ run nightly at 01:30 per company); `chat.leave_company` on a disabled account;
 
 ## 12. Front end
 
-- `web/src/domain/chat/`: `chat.api.ts` (zod/mini, by hand until the generated client lands),
-  `chat.map.ts`, `chatBook.ts`, `useChatServer.ts`, `useChatStream.ts`, pure `chat.ts` (may post,
-  edit window, presence sentence, mention and order parsing), and `chatPanel.ts`, a small store
-  for open or closed and the current conversation, so the order feature can open the panel without
-  importing the chat feature (invariant 7).
-- `web/src/features/chat/`: `ChatPanel.tsx`, `ConversationList.tsx`, `Thread.tsx`, `Message.tsx`,
-  `Composer.tsx` (mentions and order suggestions on the shared `Combobox` list pattern),
-  `NewGroupDialog.tsx` (shared `Form`, `PersonPicker`), `ChatPage.tsx` for `/chat`. Each file stays
-  under the 400 and 300 line limits.
-- `app/`: a chat button in `TopBar.tsx` beside the bell (`useChatBadge`), a docked column in
-  `AppShell.tsx` at 1280 px and up, the `Sheet` below that, `/chat` in `router.tsx`, and `chat` in
-  `BAR_ROUTES` for `BottomNav`.
+- Where each file sits (`domain/chat`, `features/chat`, `app/ChatSync.tsx`, `app/chatMode.ts`)
+  is the Chat bullet of `web/CLAUDE.md` section 7; the widths are section 3 above.
 - **Bundle**: initial JS was at 245.8 of 260 KB when this was written (where it stands as built: `docs/STATUS.md`). Only the button and badge hook are in the first load.
   The panel, page and stream are one lazy chunk, loaded on first open or on the first event.
 - **Seed path** (invariant 3): `src/data/chat.ts` holds sample conversations and messages for the
@@ -340,8 +313,9 @@ run nightly at 01:30 per company); `chat.leave_company` on a disabled account;
   thread is `aria-live="polite"`, and only new messages from others are announced. Enter sends and
   Shift+Enter adds a line. Every icon button has a name. Targets are 44 px on touch. The two
   presence states that share a hollow dot are told apart by their sentence, never by colour alone.
-- **Phone**: the composer stays above the on-screen keyboard (`dvh` and
-  `env(keyboard-inset-height)`). The thread is full screen, and its back button returns to the list.
+- **Phone**: the composer stays above the on-screen keyboard, which resizes the page
+  (`interactive-widget=resizes-content` in `web/index.html`). The thread is full screen, and its
+  back button returns to the list.
 - `look:guard` and the Commitment report are untouched.
 
 ## 13. Phases
@@ -360,18 +334,10 @@ check) still runs before the backend part is called done.
 
 ## 14. Questions for the owner
 
-These four answers, and the two the review raised (company export, history for new members), are
-recorded as built in `backend/decisions/team-chat.md`.
-
-1. **Reading other people's conversations.** Answered by the owner, 23 Nov: no, for now. Nobody,
-   the owner and admins included, reads a conversation they are not in.
-2. **How long messages are kept.** Answered by the owner, 23 Nov: no time limit for now; messages
-   are kept.
-3. **Who makes groups.** Answered by the owner, 23 Nov: only people whose role has
-   `chat.groups.create`. The defaults above are a starting point the owner changes in the role
-   editor.
-4. **Who staff may message.** Answered by the owner, 23 Nov: anyone may message anyone in the
-   company, the owner included.
+Answered by the owner on 23 Nov 2026 (reading other people's conversations, how long messages are
+kept, who makes groups, who staff may message, and the review's two: the company export and history
+for new group members). The answers, as built: `backend/decisions/team-chat.md`. Questions raised
+while building are open decisions 104 to 106 in `docs/open-decisions.md`.
 
 ## 15. Calls I made (check these while reading)
 
@@ -382,5 +348,5 @@ recorded as built in `backend/decisions/team-chat.md`.
 - Leaving a group removes access to its history.
 - A 15-minute edit window, four reactions, a 4,000-character cap, groups of up to 200.
 - Presence from attendance and the work desk rather than from browser activity.
-- Server-sent events with `LISTEN/NOTIFY` and ids-only payloads, falling back to 15 s polling.
+- Server-sent events with `LISTEN/NOTIFY` and ids-only payloads, falling back to polling (every 15 s while the panel is open, 60 s while it is closed).
 - No sound in v1.

@@ -803,11 +803,18 @@ of the task can start without it.
   `chat.sync_rooms` (queued by staff, auth and tenants, nightly at 01:30), `chat.leave_company` on
   a disabled account and `chat.sync_order_thread`; `privacy.include_chat` with the unaudited
   `data_request_attachments`. Migration 0081 has run only on throwaway databases. Not tested yet
-  (Task 16 of the plan). Deferred: a break punch for presence (open decision 104); presence
-  published on attendance corrections, leave decisions and auto-closed punches; chat for new
-  custom roles (open decision 106); lead changes in the permissions module (Open items);
-  `orders/queries.py` reaching into a private `_holders`, and `working_now` keeping one arbitrary
-  mark when someone works several stages.
+  (Task 16 of the plan). The limits people will see: `docs/STATUS.md`, 24 Nov. Deferred: a break
+  punch for presence (open decision 104); chat for new custom roles (open decision 106); lead
+  changes in the permissions module (Open items); `orders/queries.py` reaching into a private
+  `_holders`, and `working_now` keeping one arbitrary mark when someone works several stages.
+  Deferred UI minors (web): "Seen by N of M" does not open the names; the panel takes focus again
+  when it remounts while saved open; two Details are mounted below 68 rem (duplicate ids); no
+  Unhide in Details, and Add people still shows when a group is full; focus is lost after Hide or
+  Leave on the `/chat` page; Edit or cancel drops a half-typed draft; the first message in an empty
+  conversation is not announced; the reply quote is missing for a message outside the loaded page;
+  each bullet line is its own list; the mention list's avatar is not hidden from screen readers and
+  the composer lacks `aria-multiline`; reaction labels repeat the emoji; the composer flashes for
+  non-workers while an order card loads; held toasts are not re-checked for mute when they fold.
 
 ### Before the first client goes live
 
