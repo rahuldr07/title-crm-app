@@ -790,6 +790,8 @@ of the task can start without it.
 - **BE-33 · Retire web/server** · depends on frontend D4 · **Not started**
   Once every navigation group reads from the backend, delete `web/server`; the backend owns migrations
   and RLS.
+- **BE-39 · Search everything (the Ctrl K box)** · **In progress** (`plans/search-everything.md`)
+  Lender words find orders in the search box but not on the Orders list until orders carry the lender (intake fills it on create).
 
 ### Before the first client goes live
 
