@@ -41,11 +41,8 @@ export default function SearchBox({ open, onOpenChange, landing, onHelp }: { ope
         const group = [...shown, ...extra].find((g) => g.items.some((i) => i.key === key))
         const item = group?.items.find((i) => i.key === key) ?? (key.startsWith('/orders/') ? { key, label: key.slice('/orders/'.length), hint: 'Order' } : undefined)
         rememberPick(item)
-        if (me && item && (key.startsWith('/orders/') || group?.heading === 'Pages'))
-          remember(me.id, {
-            key,
-            label: key.startsWith('/orders/') ? key.slice('/orders/'.length) : item.label,
-          })
+        const isOrder = !!group?.heading.startsWith('Orders')
+        if (me && item && (isOrder || group?.heading === 'Pages')) remember(me.id, { key, label: isOrder ? key.slice('/orders/'.length) : item.label })
         const action = actionOf(key)
         if (key === SHORTCUT_HELP) helpNext.current = true
         else if (key === RESET_DEMO) resetNext.current = true

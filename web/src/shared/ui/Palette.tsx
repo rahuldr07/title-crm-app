@@ -125,6 +125,9 @@ function Choose({ label, placeholder, search, onSearch, view, onPick, onMove }: 
       label={label}
       shouldFilter={false}
       loop
+      onKeyUp={() => {
+        secondRef.current = false
+      }}
       onKeyDown={(e) => {
         secondRef.current = e.key === 'Enter' && (e.ctrlKey || e.metaKey)
         if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !moved.current) {
@@ -158,22 +161,22 @@ function Choose({ label, placeholder, search, onSearch, view, onPick, onMove }: 
           ))}
         </div>
       ) : null}
+      {!search && view.tries.length ? (
+        <div className="tf-search__tries">
+          <span>Try</span>
+          {view.tries.map((t) => (
+            <button key={t.label} type="button" className="tf-search__try" onClick={() => onSearch(t.text)}>
+              {t.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {view.notes.map((n, i) => (
+        <p key={i} className={`tf-search__note tf-search__note--${n.tone}`}>
+          {n.body}
+        </p>
+      ))}
       <CommandList className="tf-search__list">
-        {!search && view.tries.length ? (
-          <div className="tf-search__tries">
-            <span>Try</span>
-            {view.tries.map((t) => (
-              <button key={t.label} type="button" className="tf-search__try" onClick={() => onSearch(t.text)}>
-                {t.label}
-              </button>
-            ))}
-          </div>
-        ) : null}
-        {view.notes.map((n, i) => (
-          <p key={i} className={`tf-search__note tf-search__note--${n.tone}`}>
-            {n.body}
-          </p>
-        ))}
         {view.groups.map((g) => (
           <CommandGroup key={g.heading} heading={`${g.heading} · ${g.total}`}>
             {g.items.map((item) => (
@@ -182,24 +185,24 @@ function Choose({ label, placeholder, search, onSearch, view, onPick, onMove }: 
             {g.more ? <Row item={g.more} marks={[]} secondRef={secondRef} onPick={onPick} /> : null}
           </CommandGroup>
         ))}
-        {view.pending !== null ? (
-          <div className="tf-search__pending">
-            <p role="status">{view.pending}</p>
-            <span className="tf-skeleton tf-search__skel" />
-            <span className="tf-skeleton tf-search__skel" />
-          </div>
-        ) : null}
-        {view.groups.length === 0 && view.pending === null && view.empty ? <p className="tf-search__empty">{view.empty}</p> : null}
       </CommandList>
+      <div className="tf-search__status" role="status">
+        {view.pending !== null ? (
+          <>
+            <p>{view.pending}</p>
+            <span className="tf-skeleton tf-search__skel" />
+            <span className="tf-skeleton tf-search__skel" />
+          </>
+        ) : view.groups.length === 0 && view.empty ? (
+          <p>{view.empty}</p>
+        ) : null}
+      </div>
       <p className="tf-search__keys" aria-hidden>
         <span>
           <kbd className="tf-kbd">↑</kbd> <kbd className="tf-kbd">↓</kbd> move
         </span>
         <span>
           <kbd className="tf-kbd">Enter</kbd> open
-        </span>
-        <span>
-          <kbd className="tf-kbd">Ctrl</kbd> <kbd className="tf-kbd">Enter</kbd> second action
         </span>
         <span>
           <kbd className="tf-kbd">Esc</kbd> clear
