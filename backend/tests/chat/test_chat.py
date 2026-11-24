@@ -241,6 +241,16 @@ async def test_the_twenty_first_message_in_a_minute_is_too_fast(crew: Crew) -> N
     assert other.seq == 21
 
 
+async def test_a_retry_after_twenty_messages_returns_the_stored_one(crew: Crew) -> None:
+    direct = await crew.direct(crew.asha, crew.ravi)
+    clients = [uuid7() for _ in range(20)]
+    for n, client in enumerate(clients):
+        await crew.send(crew.asha, direct, f"line {n}", client)
+    again = await crew.send(crew.asha, direct, "line 19", clients[-1])
+    assert (again.seq, again.body) == (20, "line 19")
+    assert len(messages_in(crew, direct)) == 20
+
+
 async def test_a_message_naming_a_hidden_order_is_refused(crew: Crew) -> None:
     crew.hide_orders()
     crew.order("ORD-00077")

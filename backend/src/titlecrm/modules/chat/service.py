@@ -468,14 +468,6 @@ async def add_message(
     ctx: RequestContext, conversation_id: UUID, body: MessageCreate
 ) -> ChatMessageOut:
     ctx.require("chat.use")
-    recent = await ctx.db.scalar(
-        select(func.count()).where(
-            Message.author_id == ctx.user_id, Message.created_at > ctx.now - FLOOD_WINDOW
-        )
-    )
-    if rules.too_fast(recent or 0):
-        fast = rules.refusal(Code.TOO_FAST)
-        raise TooMany(fast.code, fast.detail)
     row = await queries._find(ctx, conversation_id)
     people = await _writable(ctx, row)
     if row is None:
@@ -492,6 +484,14 @@ async def add_message(
         ):
             raise _refuse(Code.DUPLICATE_MISMATCH)
         return (await queries._messages_out(ctx, [had]))[0]
+    recent = await ctx.db.scalar(
+        select(func.count()).where(
+            Message.author_id == ctx.user_id, Message.created_at > ctx.now - FLOOD_WINDOW
+        )
+    )
+    if rules.too_fast(recent or 0):
+        fast = rules.refusal(Code.TOO_FAST)
+        raise TooMany(fast.code, fast.detail)
     text = body.body.strip()
     orders, hidden = await _orders_in(ctx, text)
     _check(rules.body_refusal(text, hidden))

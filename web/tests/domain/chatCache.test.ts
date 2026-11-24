@@ -1,7 +1,7 @@
 import { QueryClient } from '@tanstack/react-query'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { connect, K, sync, watch, type Key } from '@/domain/chat/chatCache'
-import { rowsOf, type Thread } from '@/domain/chat/chat.map'
+import { rowsOf, threadOf, type Row, type Thread } from '@/domain/chat/chat.map'
 
 const KEY: Key = ['chat', 'me', 'reset-tenant']
 
@@ -36,6 +36,16 @@ const respond = (url: string): Response => {
   return Response.json({})
 }
 
+beforeEach(() => {
+  body = 'first words'
+  reset = false
+  pages.length = 0
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string) => Promise.resolve(respond(url))),
+  )
+})
+
 afterEach(() => {
   for (const stop of stops.splice(0)) stop()
   vi.unstubAllGlobals()
@@ -43,10 +53,6 @@ afterEach(() => {
 
 describe('a sync that resets', () => {
   it('refetches every held thread from its newest page, and an ordinary sync does not', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn((url: string) => Promise.resolve(respond(url))),
-    )
     const qc = new QueryClient()
     stops.push(connect(qc, KEY, 'me'))
     await sync()
@@ -62,5 +68,48 @@ describe('a sync that resets', () => {
     await sync()
     await vi.waitFor(() => expect(shown()).toEqual(['edited long ago']))
     expect(pages).toHaveLength(2)
+  })
+})
+
+const unsent = (client: string, words: string): Row => ({ ...message(0, words), id: `p-${client}`, client_id: client, pending: { failed: null } })
+
+async function held(rows: Row[]): Promise<() => Row[]> {
+  const qc = new QueryClient()
+  stops.push(connect(qc, KEY, 'me'))
+  qc.setQueryData<Thread>(K(KEY).msgs('c9'), threadOf({ messages: [message(1, 'first words')], more: false }, rows))
+  stops.push(watch('c9', 1))
+  return () => rowsOf(qc.getQueryData<Thread>(K(KEY).msgs('c9')))
+}
+
+describe('the first sync', () => {
+  it('reports a reset and refetches nothing', async () => {
+    await held([])
+    reset = true
+    await sync()
+    expect(pages).toHaveLength(0)
+    await sync()
+    expect(pages).toHaveLength(1)
+  })
+})
+
+describe('a refetch after a reset', () => {
+  it('keeps a message that was not sent yet', async () => {
+    const shown = await held([unsent('kx', 'still sending')])
+    await sync()
+    body = 'edited long ago'
+    reset = true
+    await sync()
+    await vi.waitFor(() => expect(shown().map((r) => r.body)).toEqual(['edited long ago', 'still sending']))
+    expect(shown().filter((r) => r.pending)).toHaveLength(1)
+  })
+
+  it('drops an unsent copy of a message the page already holds', async () => {
+    const shown = await held([unsent('k1', 'first words')])
+    await sync()
+    body = 'edited long ago'
+    reset = true
+    await sync()
+    await vi.waitFor(() => expect(shown().map((r) => r.body)).toEqual(['edited long ago']))
+    expect(shown().filter((r) => r.pending)).toHaveLength(0)
   })
 })

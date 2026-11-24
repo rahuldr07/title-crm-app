@@ -2,7 +2,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { createStore } from '@/shared/lib/store'
 import * as api from './chat.api'
 import { setChatBadge } from './chatBadge'
-import { heldSeq, mergeRows, rowsOf, threadOf, upsertConvs, type Seen, type Thread } from './chat.map'
+import { heldSeq, mergeRows, rowsOf, same, threadOf, upsertConvs, type Seen, type Thread } from './chat.map'
 
 export type Key = readonly [string, string, string]
 
@@ -163,7 +163,7 @@ async function refetch(l: Live, id: string): Promise<void> {
   const key = K(l.key).msgs(id)
   if (!l.qc.getQueryData<Thread>(key)) return
   const page = await api.fetchPage(id).catch(() => null)
-  if (page && live === l) l.qc.setQueryData<Thread>(key, (t) => threadOf(page, rowsOf(t).filter((r) => r.pending)))
+  if (page && live === l) l.qc.setQueryData<Thread>(key, (t) => threadOf(page, rowsOf(t).filter((r) => r.pending && !page.messages.some((x) => same(x, r)))))
 }
 
 async function pull(l: Live): Promise<void> {

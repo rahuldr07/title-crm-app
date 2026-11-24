@@ -85,7 +85,7 @@ export const rowsOf = (t: Thread | undefined): Row[] => (t ? t.pages.toReversed(
 
 export const heldSeq = (t: Thread | undefined): number => rowsOf(t).reduce((n, r) => (r.pending ? n : Math.max(n, r.seq)), 0)
 
-const same = (a: Row, b: Row): boolean => a.id === b.id || a.client_id === b.client_id
+export const same = (a: Row, b: Row): boolean => a.id === b.id || a.client_id === b.client_id
 
 export function mergeRows(t: Thread, rows: readonly Row[], held: number | null): Thread {
   const fresh = held === null ? [] : rows.filter((r) => r.seq > held)
