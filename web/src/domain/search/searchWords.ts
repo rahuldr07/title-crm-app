@@ -1,5 +1,6 @@
 import { FILLER, words } from '@/shared/lib/words'
-import { MONTHS } from '@/shared/lib/format'
+import { istDay } from '@/shared/lib/ist'
+import { MONTHS, parseIso } from '@/shared/lib/format'
 
 type ChipKey = 'rush' | 'late' | 'due' | 'received' | 'mine' | 'unassigned' | 'holder' | 'stage'
 
@@ -45,57 +46,61 @@ const kept = (text: string): string => words(text).filter((w) => !FILLER.has(w) 
 
 const dayLabel = (d: Date): string => `${WEEKDAY[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`
 
-const named = (stages: readonly StageWord[], typed: string): StageWord[] => stages.filter((s) => s.name.toLowerCase().startsWith(typed))
+const named = (stages: readonly StageWord[], typed: string): StageWord[] => (typed.length < 2 ? [] : stages.filter((s) => s.name.toLowerCase().startsWith(typed)))
 
 export function readWords(text: string, stages: readonly StageWord[], today: Date): Reading {
   let left = ` ${text.toLowerCase()} `
   const chips: Chip[] = []
   const filters: WordFilters = {}
+  const day = parseIso(istDay(today))
+  const ago = (n: number): Date => new Date(day.getFullYear(), day.getMonth(), day.getDate() - n)
   const take = (re: RegExp, read: (m: RegExpExecArray) => (Omit<Chip, 'source'> & { took?: string }) | null): void => {
-    const m = re.exec(left)
-    const chip = m && read(m)
-    if (!m || !chip) return
-    const took = chip.took ?? m[0]
-    chips.push({ key: chip.key, label: chip.label, source: took.trim() })
-    left = left.replace(took, ' ')
+    for (const m of left.matchAll(re)) {
+      const chip = read(m)
+      if (!chip) continue
+      const took = chip.took ?? m[0]
+      chips.push({ key: chip.key, label: chip.label, source: took.trim() })
+      left = `${left.slice(0, m.index)} ${left.slice(m.index + took.length)}`
+      return
+    }
   }
-  take(/@([a-z]+)/, (m) => {
+  take(/(?:^|\s)@([a-z]+)\b/g, (m) => {
     const name = m[1] ?? ''
     filters.holder = name
     return { key: 'holder', label: `With ${cap(name)}` }
   })
-  take(/\b(?:rush|urgent)\b/, () => {
+  take(/\b(?:rush|urgent)\b/g, () => {
     filters.rush = true
     return { key: 'rush', label: 'Rush' }
   })
-  take(/\b(?:late|overdue)\b/, () => {
+  take(/\b(?:late|overdue)\b/g, () => {
     filters.due = 'late'
     return { key: 'late', label: 'Late' }
   })
-  take(/\b(?:due )?(today|tomorrow)\b/, (m) => {
+  take(/\b(?:due )?(today|tomorrow)\b/g, (m) => {
     if (filters.due) return null
     filters.due = m[1] === 'today' ? 'today' : 'tomorrow'
     return { key: 'due', label: `Due ${m[1]}` }
   })
-  take(/\byesterday\b/, () => {
+  take(/\byesterday\b/g, () => {
     filters.received = 'yesterday'
-    return { key: 'received', label: `Received ${dayLabel(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1))}` }
+    return { key: 'received', label: `Received ${dayLabel(ago(1))}` }
   })
-  take(/\blast (sun|mon|tue|wed|thu|fri|sat)[a-z]*/, (m) => {
+  take(/\blast (sun|mon|tue|wed|thu|fri|sat)(?:day|sday|nesday|rsday|urday)?\b/g, (m) => {
     const word = m[1] as (typeof DAYS)[number]
-    const day = DAYS.indexOf(word)
+    const target = DAYS.indexOf(word)
     filters.received = word
-    return { key: 'received', label: `Received ${dayLabel(new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() - day + 7) % 7 || 7)))}` }
+    return { key: 'received', label: `Received ${dayLabel(ago((day.getDay() - target + 7) % 7 || 7))}` }
   })
-  take(/\b(?:my orders|my work|mine)\b/, () => {
+  take(/\b(?:my orders|my work|mine)\b/g, () => {
     filters.with = 'me'
     return { key: 'mine', label: 'Mine' }
   })
-  take(/\b(?:unassigned|nobody on it)\b/, () => {
+  take(/\b(?:unassigned|nobody on it)\b/g, () => {
     filters.with = 'nobody'
     return { key: 'unassigned', label: 'Unassigned' }
   })
-  take(/\bin ([a-z0-9]+(?: [a-z0-9]+)*)/, (m) => {
+  take(/\bin (?=([a-z0-9]+(?: [a-z0-9]+)*))/g, (m) => {
     const typed = (m[1] ?? '').split(' ')
     for (let n = typed.length; n > 0; n--) {
       const phrase = typed.slice(0, n).join(' ')

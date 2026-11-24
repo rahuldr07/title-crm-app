@@ -21,6 +21,7 @@ export interface PaletteGroup {
 
 export interface PaletteView {
   chips: readonly { label: string; onRemove: () => void }[]
+  words: string
   tries: readonly { label: string; text: string }[]
   notes: readonly { tone: 'info' | 'lock'; body: ReactNode }[]
   groups: readonly PaletteGroup[]
@@ -119,6 +120,11 @@ function Choose({ label, placeholder, search, onSearch, view, onPick, onMove }: 
     return () => watch.disconnect()
   }, [])
 
+  const drop = (remove: () => void): void => {
+    remove()
+    root.current?.querySelector('input')?.focus()
+  }
+
   return (
     <Command
       ref={root}
@@ -154,11 +160,20 @@ function Choose({ label, placeholder, search, onSearch, view, onPick, onMove }: 
         <div className="tf-search__chips">
           <span>Read as</span>
           {view.chips.map((c) => (
-            <button key={c.label} type="button" className="tf-search__chip" aria-label={`Remove ${c.label}`} onClick={c.onRemove}>
+            <button key={c.label} type="button" className="tf-search__chip" aria-label={`Remove ${c.label}`}
+              onClick={() => drop(c.onRemove)}
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter') return
+                e.preventDefault()
+                e.stopPropagation()
+                drop(c.onRemove)
+              }}
+            >
               {c.label}
               <span aria-hidden>×</span>
             </button>
           ))}
+          {view.words ? <span>and the words “{view.words}”</span> : null}
         </div>
       ) : null}
       {!search && view.tries.length ? (
@@ -171,11 +186,13 @@ function Choose({ label, placeholder, search, onSearch, view, onPick, onMove }: 
           ))}
         </div>
       ) : null}
-      {view.notes.map((n, i) => (
-        <p key={i} className={`tf-search__note tf-search__note--${n.tone}`}>
-          {n.body}
-        </p>
-      ))}
+      <div role="status">
+        {view.notes.map((n, i) => (
+          <p key={i} className={`tf-search__note tf-search__note--${n.tone}`}>
+            {n.body}
+          </p>
+        ))}
+      </div>
       <CommandList className="tf-search__list">
         {view.groups.map((g) => (
           <CommandGroup key={g.heading} heading={`${g.heading} · ${g.total}`}>
