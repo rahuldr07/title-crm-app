@@ -1078,11 +1078,11 @@ i[data-tone="rest"]:not([data-look="classic"], [data-look="classic"] *) { --bt: 
 .tf-search__tries:not([data-look="classic"], [data-look="classic"] *) { margin: var(--space-1); border: 0; border-radius: var(--radius-ctl); }
 .tf-search__note:not([data-look="classic"], [data-look="classic"] *) { margin: var(--space-1-5) var(--space-1); padding: var(--space-2-5) var(--space-3); border-radius: var(--radius-ctl); background: var(--surface2); color: var(--ink2); font-size: var(--text-13); }
 .tf-search__note--lock:not([data-look="classic"], [data-look="classic"] *) { background: var(--warning-soft); color: var(--warning-text); }
-.tf-search__row:not([data-look="classic"], [data-look="classic"] *) { display: flex; align-items: flex-start; gap: var(--space-3); min-height: 3rem; }
+.tf-search__row:not([data-look="classic"], [data-look="classic"] *) { display: flex; align-items: flex-start; gap: var(--space-3); min-height: 3rem; white-space: normal; }
 @media (pointer: coarse) {
   .tf-search__row:not([data-look="classic"], [data-look="classic"] *) { min-height: var(--touch-target); }
 }
-.tf-search__body:not([data-look="classic"], [data-look="classic"] *) { display: grid; white-space: normal; flex: 1; min-width: 0; gap: var(--space-0-5); }
+.tf-search__body:not([data-look="classic"], [data-look="classic"] *) { display: grid; flex: 1; min-width: 0; gap: var(--space-0-5); }
 .tf-search__title:not([data-look="classic"], [data-look="classic"] *) { font-weight: var(--weight-medium); overflow-wrap: anywhere; }
 .tf-search__sub:not([data-look="classic"], [data-look="classic"] *), .tf-search__why:not([data-look="classic"], [data-look="classic"] *), .tf-search__hint:not([data-look="classic"], [data-look="classic"] *) { font-size: var(--text-13); color: var(--ink2); overflow-wrap: anywhere; }
 .tf-search__hint:not([data-look="classic"], [data-look="classic"] *) { flex: none; max-width: 40%; text-align: right; }
@@ -1099,4 +1099,4 @@ i[data-tone="rest"]:not([data-look="classic"], [data-look="classic"] *) { --bt: 
 @media (pointer: coarse) {
   .tf-search__keys:not([data-look="classic"], [data-look="classic"] *) { display: none; }
 }
-.tf-search__status:empty:not([data-look="classic"], [data-look="classic"] *) { display: none; }
+.tf-search__status:empty:not([data-look="classic"], [data-look="classic"] *) { padding: 0; }
