@@ -1,5 +1,7 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Dialog, DialogContent, DialogTitle } from './primitives/dialog'
+import { IconButton } from './Button'
+import { CloseX } from './DialogParts'
 import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from './primitives/command'
 
 export interface PaletteItem {
@@ -71,7 +73,19 @@ function Marked({ text, marks, whole }: { text: string; marks: readonly string[]
   return parts.map((part, i) => (i % 2 ? <mark key={i}>{part}</mark> : <Fragment key={i}>{part}</Fragment>))
 }
 
-function Row({ item, marks, secondRef, onPick }: { item: PaletteItem; marks: readonly string[]; secondRef: RefObject<boolean>; onPick: Choices['onPick'] }) {
+function Row({
+  item,
+  marks,
+  secondRef,
+  onPick,
+  onMore,
+}: {
+  item: PaletteItem
+  marks: readonly string[]
+  secondRef: RefObject<boolean>
+  onPick: Choices['onPick']
+  onMore?: ((key: string, button: HTMLElement) => void) | undefined
+}) {
   return (
     <CommandItem
       value={item.key}
@@ -103,16 +117,34 @@ function Row({ item, marks, secondRef, onPick }: { item: PaletteItem; marks: rea
         </span>
       ) : null}
       <span className="tf-search__hint">{item.locked ? `Locked · ${item.hint}` : item.hint}</span>
+      {onMore ? (
+        <IconButton
+          className="tf-search__more"
+          size="icon"
+          label={`More about ${item.label}`}
+          onClick={(e) => {
+            e.stopPropagation()
+            onMore(item.key, e.currentTarget)
+          }}
+          onKeyDown={(e) => e.key === 'Enter' && e.stopPropagation()}
+        >
+          <span aria-hidden>⋮</span>
+        </IconButton>
+      ) : null}
     </CommandItem>
   )
 }
 
-function Choose({ label, placeholder, search, onSearch, view, onPick, onMove, onHold, preview, second, act }: Choices & { act: PaneAct }) {
+function Choose({ label, placeholder, search, onSearch, view, onPick, onMove, onHold, preview, second, act, onClose }: Choices & { act: PaneAct; onClose: () => void }) {
   const root = useRef<HTMLDivElement>(null)
   const [at, setAt] = useState<string | null>(null)
   const shown = view.groups.some((g) => [...g.items, ...(g.more ? [g.more] : [])].some((i) => i.key === at)) ? at : null
   const secondRef = useRef(false)
   const moved = useRef(false)
+  const [sheet, setSheet] = useState<string | null>(null)
+  const opener = useRef<HTMLElement | null>(null)
+  const [left, setLeft] = useState(false)
+  const sheetItem = view.groups.flatMap((g) => g.items).find((i) => i.key === sheet)
 
   useEffect(() => {
     moved.current = false
@@ -134,6 +166,12 @@ function Choose({ label, placeholder, search, onSearch, view, onPick, onMove, on
   const drop = (remove: () => void): void => {
     remove()
     root.current?.querySelector('input')?.focus()
+  }
+
+  const more = (key: string, button: HTMLElement) => {
+    opener.current = button
+    setLeft(false)
+    setSheet(key)
   }
 
   return (
@@ -172,6 +210,7 @@ function Choose({ label, placeholder, search, onSearch, view, onPick, onMove, on
           placeholder={placeholder}
           className="border-0 px-0 py-3.5 text-base"
         />
+        <CloseX className="tf-search__close" onClick={onClose} />
       </div>
       {view.chips.length ? (
         <div className="tf-search__chips">
@@ -215,7 +254,7 @@ function Choose({ label, placeholder, search, onSearch, view, onPick, onMove, on
           {view.groups.map((g) => (
             <CommandGroup key={g.heading} heading={`${g.heading} · ${g.total}`}>
               {g.items.map((item) => (
-                <Row key={item.key} item={item} marks={view.marks} secondRef={secondRef} onPick={onPick} />
+                <Row key={item.key} item={item} marks={view.marks} secondRef={secondRef} onPick={onPick} onMore={preview ? more : undefined} />
               ))}
               {g.more ? <Row item={g.more} marks={[]} secondRef={secondRef} onPick={onPick} /> : null}
             </CommandGroup>
@@ -254,6 +293,26 @@ function Choose({ label, placeholder, search, onSearch, view, onPick, onMove, on
           <kbd className="tf-kbd">Esc</kbd> clear
         </span>
       </p>
+      {preview ? (
+        <Dialog open={!!sheetItem} onOpenChange={(next) => !next && setSheet(null)}>
+          <DialogContent
+            aria-describedby={undefined}
+            onKeyDown={(e) => e.stopPropagation()}
+            onCloseAutoFocus={(e) => {
+              e.preventDefault()
+              if (!left && opener.current?.isConnected) opener.current.focus({ preventScroll: true })
+            }}
+          >
+            <DialogTitle className="sr-only">More about {sheetItem?.label}</DialogTitle>
+            <aside className="tf-search__pane tf-search__pane--sheet" aria-label="Preview">
+              {preview(sheet, (go, leaves) => {
+                setLeft(true)
+                act(go, leaves)
+              })}
+            </aside>
+          </DialogContent>
+        </Dialog>
+      ) : null}
     </Command>
   )
 }
@@ -299,6 +358,7 @@ export function Palette({
         <DialogTitle className="sr-only">{title}</DialogTitle>
         <Choose
           {...choices}
+          onClose={() => onOpenChange(false)}
           act={(go, leaves) => {
             picked.current = leaves
             onOpenChange(false)

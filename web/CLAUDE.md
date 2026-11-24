@@ -1422,6 +1422,13 @@ only with `people`, Their orders for a person only with `all`. The preview shows
 which the server sends only with `pricing`, and a person the viewer cannot open shows only a name. `OrderPreview` waits 150 ms
 on a row before it reads `useOrderDetail(uuid, false)`, then draws `orderById()` (the seed at once).
 
+**The box on a phone is the whole screen, and a row's ⋮ opens the preview as a sheet.** Below 640 px the `tf-search` dialog is
+`100dvh` with a Close button (`CloseX`), rows of 3.75 rem and 44 px chips; while the box is under 900 px of its own width
+(the same `@container` line that hides the aside) each row carries a "⋮" named "More about <label>" that opens a nested
+`Dialog` drawn by the existing `tf-dialog` phone rules (`--radius-dialog`, `tf-sheet-up`, no new animation) holding the
+same `preview(key)` and the same acts. Escape or the scrim closes the sheet and not the box, focus goes back to the row's
+"⋮", and any act closes both, since every act leaves the box.
+
 **A form is `Form` over react-hook-form.** `useZodForm(schema, defaults)`
 (`src/shared/hooks/useZodForm.ts`) takes a zod/mini schema kept beside the form
 (`swapSchema.ts` beside `SwapForm.tsx`, built from the checks in
