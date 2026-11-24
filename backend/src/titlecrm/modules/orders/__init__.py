@@ -1,5 +1,6 @@
 from titlecrm.modules.orders.charges import BillableCharge as BillableCharge
 from titlecrm.modules.orders.charges import billable_charges as billable_charges
+from titlecrm.modules.orders.listing import Named as Named
 from titlecrm.modules.orders.privacy import export_person as export_person
 from titlecrm.modules.orders.queries import DeliveredOrder as DeliveredOrder
 from titlecrm.modules.orders.queries import LateOrder as LateOrder
@@ -26,5 +27,10 @@ from titlecrm.modules.orders.rules import Stage as Stage
 from titlecrm.modules.orders.schemas import OrderChange as OrderChange
 from titlecrm.modules.orders.schemas import OrderCreate as OrderCreate
 from titlecrm.modules.orders.schemas import OrderDetail as OrderDetail
+from titlecrm.modules.orders.searching import OrderHit as OrderHit
+from titlecrm.modules.orders.searching import OrderHits as OrderHits
+from titlecrm.modules.orders.searching import OrderSearch as OrderSearch
+from titlecrm.modules.orders.searching import Why as Why
+from titlecrm.modules.orders.searching import search_orders as search_orders
 from titlecrm.modules.orders.service import create_order as create_order
 from titlecrm.modules.orders.service import revise_order as revise_order

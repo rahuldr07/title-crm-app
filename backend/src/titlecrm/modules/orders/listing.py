@@ -1,7 +1,7 @@
 import base64
 import hashlib
 import json
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
@@ -32,9 +32,16 @@ from sqlalchemy.orm import aliased, join
 from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import local_date, start_of_day, zone
 from titlecrm.core.errors import Invalid, NotFound
-from titlecrm.core.orm import contains
-from titlecrm.modules.clients import client_labels, clients_named
+from titlecrm.core.orm import close_to, contains, holds_bare, word_start
+from titlecrm.core.words import bare, digits, starts_word, words
+from titlecrm.modules.clients import (
+    ProductLabel,
+    active_products,
+    client_labels,
+    clients_starting,
+)
 from titlecrm.modules.company import staff_zone
+from titlecrm.modules.counties import counties_starting
 from titlecrm.modules.orders import rules
 from titlecrm.modules.orders.loading import (
     load_statuses,
@@ -43,7 +50,7 @@ from titlecrm.modules.orders.loading import (
     sees_every_order,
     visible_orders,
 )
-from titlecrm.modules.orders.models import Order, OrderCost, OrderNote, OrderStage
+from titlecrm.modules.orders.models import Order, OrderCost, OrderNote, OrderParty, OrderStage
 from titlecrm.modules.orders.rules import CANCELED, SENT, SOON_HOURS
 from titlecrm.modules.orders.schemas import (
     DueWindow,
@@ -88,6 +95,7 @@ READ_ALL_VIEWS = (
     OrderView.FINISHED,
 )
 QUALITY_STAGES = (rules.Stage.SEARCH_QC.value, rules.Stage.TYPING_QC.value)
+FEWEST_DIGITS = 4
 
 
 def search_clause(q: str, client_ids: Sequence[UUID] = ()) -> ColumnElement[bool]:
@@ -102,6 +110,66 @@ def search_clause(q: str, client_ids: Sequence[UUID] = ()) -> ColumnElement[bool
     if client_ids:
         found.append(Order.client_id.in_(client_ids))
     return or_(*found)
+
+
+@dataclass(frozen=True, slots=True)
+class Named:
+    clients: Mapping[UUID, str]
+    counties: Mapping[UUID, str]
+    lenders: Mapping[UUID, str]
+
+
+NAMED_NONE = Named({}, {}, {})
+
+
+def identifier(text: str) -> ColumnElement[bool] | None:
+    if len(digits(text)) < FEWEST_DIGITS:
+        return None
+    found = bare(text)
+    return or_(
+        holds_bare(Order.number, found),
+        holds_bare(Order.parcel_number, found),
+        holds_bare(Order.client_file_number, found),
+    )
+
+
+def _holds(
+    word: str, named: Named, products: Sequence[ProductLabel], fuzzy: bool
+) -> ColumnElement[bool]:
+    near = close_to if fuzzy else word_start
+    found = [
+        near(Order.property_street, word),
+        near(Order.property_city, word),
+        word_start(Order.property_zip, word),
+        word_start(Order.instructions, word),
+        exists(select(1).where(OrderParty.order_id == Order.id, near(OrderParty.full_name, word))),
+    ]
+    picked = [p.id for p in products if starts_word(p.name, word) or starts_word(p.code, word)]
+    if picked:
+        found.append(Order.product_id.in_(picked))
+    if digits(word) == word and len(word) >= FEWEST_DIGITS:
+        found.append(holds_bare(Order.number, word))
+    if named.clients:
+        found.append(Order.client_id.in_(list(named.clients)))
+    if named.counties:
+        found.append(Order.county_id.in_(list(named.counties)))
+    if named.lenders:
+        found.append(Order.id.in_(list(named.lenders)))
+    return or_(*found)
+
+
+def matching(
+    text: str,
+    said: Sequence[str],
+    named: Mapping[str, Named],
+    products: Sequence[ProductLabel],
+    fuzzy: bool = False,
+) -> ColumnElement[bool]:
+    if not said:
+        return false()
+    every = and_(*[_holds(w, named.get(w, NAMED_NONE), products, fuzzy) for w in said])
+    found = identifier(text)
+    return every if found is None else or_(found, every)
 
 
 @dataclass(frozen=True, slots=True)
@@ -274,10 +342,15 @@ async def sieve_of(ctx: RequestContext) -> Sieve:
     )
 
 
-async def _client_ids(ctx: RequestContext, q: str | None) -> list[UUID]:
-    if q is None:
-        return []
-    return [found.id for found in await clients_named(ctx, q)]
+async def _named(ctx: RequestContext, said: Sequence[str]) -> dict[str, Named]:
+    return {
+        w: Named(
+            {i: c.name for i, c in (await clients_starting(ctx, w)).items()},
+            {i: c.name for i, c in (await counties_starting(ctx, w)).items()},
+            {},
+        )
+        for w in said
+    }
 
 
 async def _filters(
@@ -285,7 +358,8 @@ async def _filters(
 ) -> dict[str, ColumnElement[bool]]:
     found: dict[str, ColumnElement[bool]] = {}
     if wanted.q is not None:
-        found["q"] = search_clause(wanted.q, await _client_ids(ctx, wanted.q))
+        said = words(wanted.q)
+        found["q"] = matching(wanted.q, said, await _named(ctx, said), await active_products(ctx))
     if wanted.stage:
         found["stage"] = Order.status_code.in_(wanted.stage)
     if wanted.due:
