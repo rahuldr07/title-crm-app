@@ -21980,6 +21980,167 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemOut'
+  /api/search:
+    get:
+      tags:
+      - search
+      summary: Search
+      operationId: search_search
+      parameters:
+      - name: q
+        in: query
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+          pattern: ^[^\x00]*$
+          title: Q
+      - name: rest
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 200
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Rest
+      - name: rush
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+          title: Rush
+      - name: due
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - enum:
+            - late
+            - today
+            - tomorrow
+            type: string
+          - type: 'null'
+          title: Due
+      - name: received
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - enum:
+            - yesterday
+            - mon
+            - tue
+            - wed
+            - thu
+            - fri
+            - sat
+            - sun
+            type: string
+          - type: 'null'
+          title: Received
+      - name: with
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - enum:
+            - me
+            - nobody
+            type: string
+          - type: 'null'
+          title: With
+      - name: holder
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 60
+            pattern: ^[^\x00]*$
+          - type: 'null'
+          title: Holder
+      - name: stage
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+            pattern: ^[^\x00]*$
+          maxItems: 10
+          default: []
+          title: Stage
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
   /api/attendance/sites:
     get:
       tags:
@@ -39415,6 +39576,43 @@ components:
       - code
       - name
       title: ClientCreate
+    ClientHitOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        name:
+          type: string
+          title: Name
+        code:
+          type: string
+          title: Code
+        active:
+          type: boolean
+          title: Active
+      type: object
+      required:
+      - id
+      - name
+      - code
+      - active
+      title: ClientHitOut
+    ClientHitsOut:
+      properties:
+        total:
+          type: integer
+          title: Total
+        hits:
+          items:
+            $ref: '#/components/schemas/ClientHitOut'
+          type: array
+          title: Hits
+      type: object
+      required:
+      - total
+      - hits
+      title: ClientHitsOut
     ClientOut:
       properties:
         id:
@@ -40288,6 +40486,39 @@ components:
       - state
       - name
       title: CountyCreate
+    CountyHitOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        name:
+          type: string
+          title: Name
+        state:
+          type: string
+          title: State
+      type: object
+      required:
+      - id
+      - name
+      - state
+      title: CountyHitOut
+    CountyHitsOut:
+      properties:
+        total:
+          type: integer
+          title: Total
+        hits:
+          items:
+            $ref: '#/components/schemas/CountyHitOut'
+          type: array
+          title: Hits
+      type: object
+      required:
+      - total
+      - hits
+      title: CountyHitsOut
     CountyOut:
       properties:
         id:
@@ -43345,6 +43576,58 @@ components:
       - asc
       - desc
       title: InvoiceDir
+    InvoiceHitOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        number:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Number
+        client_name:
+          type: string
+          title: Client Name
+        period_month:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Period Month
+        status:
+          type: string
+          title: Status
+        total:
+          type: string
+          pattern: ^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,2})?$
+          title: Total
+          examples:
+          - '13945.90'
+      type: object
+      required:
+      - id
+      - number
+      - client_name
+      - period_month
+      - status
+      - total
+      title: InvoiceHitOut
+    InvoiceHitsOut:
+      properties:
+        total:
+          type: integer
+          title: Total
+        hits:
+          items:
+            $ref: '#/components/schemas/InvoiceHitOut'
+          type: array
+          title: Hits
+      type: object
+      required:
+      - total
+      - hits
+      title: InvoiceHitsOut
     InvoiceIssue:
       properties:
         issued_on:
@@ -46239,6 +46522,100 @@ components:
       - former_names
       - applied_at
       title: OrderDocumentsOut
+    OrderHitOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        number:
+          type: string
+          title: Number
+        street:
+          type: string
+          title: Street
+        city:
+          type: string
+          title: City
+        state:
+          type: string
+          title: State
+        client_name:
+          type: string
+          title: Client Name
+        status_code:
+          type: string
+          title: Status Code
+        holder_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Holder Name
+        due_at:
+          type: string
+          format: date-time
+          title: Due At
+        delivered_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Delivered At
+        tier:
+          type: string
+          title: Tier
+        standing:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Standing
+        county_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: County Id
+        strength:
+          type: integer
+          title: Strength
+        why:
+          items:
+            $ref: '#/components/schemas/WhyOut'
+          type: array
+          title: Why
+      type: object
+      required:
+      - id
+      - number
+      - street
+      - city
+      - state
+      - client_name
+      - status_code
+      - holder_name
+      - due_at
+      - delivered_at
+      - tier
+      - standing
+      - county_id
+      - strength
+      - why
+      title: OrderHitOut
+    OrderHitsOut:
+      properties:
+        total:
+          type: integer
+          title: Total
+        hits:
+          items:
+            $ref: '#/components/schemas/OrderHitOut'
+          type: array
+          title: Hits
+      type: object
+      required:
+      - total
+      - hits
+      title: OrderHitsOut
     OrderList:
       properties:
         rows:
@@ -47627,6 +48004,47 @@ components:
       - department
       - company
       title: PermissionScope
+    PersonHitOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        name:
+          type: string
+          title: Name
+        departments:
+          items:
+            type: string
+          type: array
+          title: Departments
+        on_leave_today:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: On Leave Today
+      type: object
+      required:
+      - id
+      - name
+      - departments
+      - on_leave_today
+      title: PersonHitOut
+    PersonHitsOut:
+      properties:
+        total:
+          type: integer
+          title: Total
+        hits:
+          items:
+            $ref: '#/components/schemas/PersonHitOut'
+          type: array
+          title: Hits
+      type: object
+      required:
+      - total
+      - hits
+      title: PersonHitsOut
     PersonQuality:
       properties:
         count:
@@ -48413,6 +48831,45 @@ components:
       - required
       - challenge
       title: ProofChallengeOut
+    ProspectHitOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        company_name:
+          type: string
+          title: Company Name
+        contact:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Contact
+        status:
+          type: string
+          title: Status
+      type: object
+      required:
+      - id
+      - company_name
+      - contact
+      - status
+      title: ProspectHitOut
+    ProspectHitsOut:
+      properties:
+        total:
+          type: integer
+          title: Total
+        hits:
+          items:
+            $ref: '#/components/schemas/ProspectHitOut'
+          type: array
+          title: Hits
+      type: object
+      required:
+      - total
+      - hits
+      title: ProspectHitsOut
     PunchCreate:
       properties:
         direction:
@@ -50095,6 +50552,79 @@ components:
       - opening_balance
       - perquisite
       title: ScheduleRowOut
+    SearchCorrectionOut:
+      properties:
+        typed:
+          type: string
+          title: Typed
+        read:
+          type: string
+          title: Read
+      type: object
+      required:
+      - typed
+      - read
+      title: SearchCorrectionOut
+    SearchHolderOut:
+      properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
+        name:
+          type: string
+          title: Name
+      type: object
+      required:
+      - id
+      - name
+      title: SearchHolderOut
+    SearchOut:
+      properties:
+        orders:
+          anyOf:
+          - $ref: '#/components/schemas/OrderHitsOut'
+          - type: 'null'
+        people:
+          anyOf:
+          - $ref: '#/components/schemas/PersonHitsOut'
+          - type: 'null'
+        clients:
+          anyOf:
+          - $ref: '#/components/schemas/ClientHitsOut'
+          - type: 'null'
+        prospects:
+          anyOf:
+          - $ref: '#/components/schemas/ProspectHitsOut'
+          - type: 'null'
+        counties:
+          anyOf:
+          - $ref: '#/components/schemas/CountyHitsOut'
+          - type: 'null'
+        invoices:
+          anyOf:
+          - $ref: '#/components/schemas/InvoiceHitsOut'
+          - type: 'null'
+        holder:
+          anyOf:
+          - $ref: '#/components/schemas/SearchHolderOut'
+          - type: 'null'
+        corrected:
+          items:
+            $ref: '#/components/schemas/SearchCorrectionOut'
+          type: array
+          title: Corrected
+      type: object
+      required:
+      - orders
+      - people
+      - clients
+      - prospects
+      - counties
+      - invoices
+      - holder
+      - corrected
+      title: SearchOut
     SecondFactorResetCompleteCreate:
       properties:
         token:
@@ -53360,6 +53890,19 @@ components:
       - waiting_on
       - retired
       title: WaitingStatusOut
+    WhyOut:
+      properties:
+        field:
+          type: string
+          title: Field
+        value:
+          type: string
+          title: Value
+      type: object
+      required:
+      - field
+      - value
+      title: WhyOut
     WithdrawCreate:
       properties:
         reason:

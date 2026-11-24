@@ -56,6 +56,7 @@ from titlecrm.modules.petty_cash.router import router as petty_cash_router
 from titlecrm.modules.privacy.router import router as privacy_router
 from titlecrm.modules.recruitment.router import router as recruitment_router
 from titlecrm.modules.reports.router import router as reports_router
+from titlecrm.modules.search.router import router as search_router
 from titlecrm.modules.sla.router import router as sla_router
 from titlecrm.modules.sla.router import settings_router as sla_settings_router
 from titlecrm.modules.staff.router import departments_router
@@ -141,6 +142,7 @@ ROUTERS = (
     invoices_router,
     leads_router,
     reports_router,
+    search_router,
     attendance_router,
     notifications_router,
     leave_router,

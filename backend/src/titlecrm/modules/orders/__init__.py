@@ -30,7 +30,6 @@ from titlecrm.modules.orders.schemas import OrderDetail as OrderDetail
 from titlecrm.modules.orders.searching import OrderHit as OrderHit
 from titlecrm.modules.orders.searching import OrderHits as OrderHits
 from titlecrm.modules.orders.searching import OrderSearch as OrderSearch
-from titlecrm.modules.orders.searching import Why as Why
 from titlecrm.modules.orders.searching import search_orders as search_orders
 from titlecrm.modules.orders.service import create_order as create_order
 from titlecrm.modules.orders.service import revise_order as revise_order

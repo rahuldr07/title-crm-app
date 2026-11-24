@@ -336,6 +336,7 @@ HAND_WRITTEN_SCOPE = {
     "reports/builders.py",
     "reports/queries.py",
     "reports/service.py",
+    "search/queries.py",
     "staff/queries.py",
     "staff/service.py",
 }

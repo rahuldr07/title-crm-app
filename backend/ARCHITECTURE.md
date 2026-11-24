@@ -173,6 +173,7 @@ through the owner's `__init__.py`.
 | `notifications` | outbound | in-app notifications, preferences, outgoing email messages (frozen) | BE-31, frontend C10 |
 | `integrations` | outbound | connections (Slack, QuickBooks, Zapier subscriptions, mailboxes), webhook endpoints, webhook deliveries (frozen) | BE-31 |
 | `reports` | read-only | `report_exports` only (finished export files as bytea, kept 7 days, until object storage exists); the dashboard, alerts, badge counts and the report tables are read-only queries | BE-21, BE-30 |
+| `search` | read-only | no table; `GET /api/search` asks each module's own search export and puts the answers together | BE-39 |
 
 `sla` stays a module of its own rather than a file inside `orders`. It has its own tables, its own
 settings screen and the largest calendar logic in the system (business hours, two holiday
@@ -180,11 +181,11 @@ calendars, two time zones, pauses), and `orders` is already the largest module. 
 cheap if that judgement proves wrong.
 
 `reports` owns the dashboard and the alerts because both read across modules (orders, counties,
-leads, staff), and `reports` is the one module allowed to.
+leads, staff), and only the read-only group (`reports`, `search`) is allowed to.
 
 ### The groups and who may import whom
 
-The groups describe dependency direction, not folders: all twenty-three packages sit side by side
+The groups describe dependency direction, not folders: all twenty-five packages sit side by side
 under `modules/`.
 
 | From | May import |
@@ -194,7 +195,7 @@ under `modules/`.
 | master data | foundation, `core` |
 | business | master data, foundation, `core`, and the business modules it declares |
 | outbound | any module's `__init__.py`, `infrastructure`, `core` |
-| `reports` | any module's `models.py` and `__init__.py`, `core` |
+| `reports`, `search` | any module's `models.py` and `__init__.py`, `core` |
 
 Business modules declare their business dependencies in one place,
 `tests/architecture/dependencies.py`, which also assigns every module its group, and a test
@@ -223,7 +224,7 @@ Three placements look arbitrary and are not:
   settings. `orders` passes the current load into the planner, so `assignment` never reads
   `orders` and the pair has no cycle. The TypeScript had exactly this cycle (engine ↔ orders).
 
-Why declared edges and not a numbered order of all packages: an order of twenty-three packages
+Why declared edges and not a numbered order of all packages: an order of twenty-five packages
 makes every new package a question of where to insert it, and moving one changes the validity of
 the others. Why not "any business module may import any other": that is acyclic but lets the
 modules grow into a mesh nobody chose. Declared edges are local, reviewed when they change, and
@@ -241,7 +242,7 @@ A module has only the files it needs. No file is required.
 | `models.py` | SQLAlchemy tables | relationships only to this module's tables, always `lazy="raise"` |
 | `service.py` | commands: permission, load, rules, write, queue | never commits; never calls an outside system |
 | `queries.py` | reads, including the visibility filter (`visible_orders(ctx)`) | returns rows or schemas; writes nothing; a public function starts with `ctx.require()`, as in `service.py` |
-| `rules.py` | pure logic and its frozen input and output dataclasses | standard library, `core.money`, `core.dates`, `core.refusal` and `core.floors` only; becomes a `rules/` folder past about 400 lines |
+| `rules.py` | pure logic and its frozen input and output dataclasses | standard library, `core.money`, `core.dates`, `core.refusal`, `core.floors` and `core.words` only; becomes a `rules/` folder past about 400 lines |
 | `jobs.py` | background jobs | the only file in a business module that may use `infrastructure` |
 | `dependencies.py` | FastAPI dependencies such as `order_or_404` | |
 | `templates/` | Jinja templates for PDFs and email | |
@@ -2248,6 +2249,29 @@ the order's status (its resume status while it waits), found with one outer join
 counts keep every facet and leave the view out. A keyset cursor is opaque and valid only for the
 query that made it; `offset` pages the records. The sort keys are never null (a null holder or
 delivery time sorts by a stand-in) so a cursor compares plainly, and `id` closes every sort.
+
+### Search
+
+`GET /api/search` is the one search endpoint (the Ctrl K box). The `search` module owns no table
+and writes nothing: it splits `q` into words (`core.words.search_words`, words under two
+characters dropped) and asks each module's export for its own answer, under that module's own
+visibility, only for what the caller holds: orders (`orders.view`, `orders.search_orders` with the
+client, county and lender ids the other modules found per word of `rest`), people
+(`people.view`), clients (`clients.view`), prospects (`leads.view`), counties (`counties.view`)
+and invoices (`invoices.view` and `pricing`, matched by number or by every client a word names,
+whether or not the caller holds `clients.view`). A kind the caller may not search is `null`, with
+no count and no hint. Each group is the records every word found, at most five hits, and its total.
+Lender words name orders without a visibility check, so their order ids pass through
+`visible_order_ids` before they reach the orders search. The filters are the browser's reading of
+section 8 of the search spec: `rush`, `due`, `received` (`yesterday` or the latest such weekday
+before today, in the staff zone), `with`, `holder` (the first person by name with an account
+whose name starts with every word; naming nobody answers no orders) and `stage`. When every group
+is empty and a word has four or more letters and no digit, the search runs again with trigram
+matching (`fuzzy`), keeps only hits holding a word within one edit of a typed word (two from seven
+letters, `core.words.closest`) and lists each correction in `corrected`. On leave today shows on a
+person only to holders of `leave.view` or `leave.approve`, and is otherwise `null`. Search never
+selects or matches pay, bank, ID numbers, CTC, contact details or leave reasons, and no hit
+carries money except an invoice's amount.
 
 ### The contract
 

@@ -37,8 +37,8 @@ there in the same change.
   `helpers.add_capabilities()`). A function another module calls through `__init__.py` skips the
   `require`: the caller's command already checked (`ARCHITECTURE.md` section 3).
 - Rules in `rules.py` take frozen dataclasses and `now`, and return a change or a `Refusal`. They
-  import only the standard library, `core.money`, `core.dates`, `core.refusal` and `core.floors`
-  (the three hard floors, which no grant lifts).
+  import only the standard library, `core.money`, `core.dates`, `core.refusal`, `core.words` and
+  `core.floors` (the three hard floors, which no grant lifts).
 - Outside systems are called only from `jobs.py` and the outbound modules, with no transaction
   open.
 - Money is `Decimal` with a named rounding rule; moments are `timestamptz`; dates stay dates; the
