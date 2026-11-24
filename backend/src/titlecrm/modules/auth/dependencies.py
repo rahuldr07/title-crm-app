@@ -79,7 +79,12 @@ async def identify(request: Request, *, touch: bool = True) -> Identity:
             raise Unauthorized("auth.session_expired", "Your session has ended; sign in again.")
         if idle(state, ctx.now):
             raise Unauthorized("auth.session_idle", "You have been away; unlock to continue.")
-        touched = touch and due_for_touch(state, ctx.now) and request.headers.get("x-poll") != "1"
+        touched = (
+            touch
+            and due_for_touch(state, ctx.now)
+            and request.headers.get("x-poll") != "1"
+            and request.headers.get("accept") != "text/event-stream"
+        )
         if touched:
             await ctx.db.execute(TOUCH, {"id": found.session_id})
         seen = ctx.now if touched else found.last_seen_at

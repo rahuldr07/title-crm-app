@@ -50,8 +50,8 @@ async def _events(request: Request, ctx: RequestContext, who: Identity) -> Async
                 async with asyncio.timeout(max(0.0, min(PING, left))):
                     wake = await anext(wakes)
             except TimeoutError:
+                yield _frame(next(numbers), "ping", {})
                 if left > PING:
-                    yield _frame(next(numbers), "ping", {})
                     continue
                 try:
                     ends = (await request.app.state.identify(request, touch=False)).ends_at

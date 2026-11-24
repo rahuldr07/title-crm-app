@@ -32,6 +32,7 @@ from titlecrm.modules.permissions.rules import Access, Change, Impact
 
 ROLES_MANAGE = "roles.manage"
 NOTICE = "notifications.role_expired"
+CHAT = "chat.use"
 LOCKED = "permissions.locked"
 ACCESS_CHANGED = (
     "Your own access changed while this was being saved; reload the page and try again."
@@ -142,7 +143,9 @@ async def guarded(
     if refusal is not None:
         raise refused(refusal)
     if keep:
-        for account in sorted({change.account_id for change in found.changes}):
+        for account in sorted(
+            {change.account_id for change in found.changes if change.permission == CHAT}
+        ):
             await live.publish(ctx, "chat_access", {"account": str(account)})
     return Outcome(found, before, after)
 
@@ -366,7 +369,8 @@ async def expire_due(ctx: RequestContext) -> int:
             {"change": {"role_expired": expired}, "roles": [str(role)], "gained": [], "lost": []},
         )
         await record(ctx, "permissions.role_expired", account, {"event": str(event), **expired})
-        await live.publish(ctx, "chat_access", {"account": str(account)})
+        if CHAT in await role_access(ctx, role):
+            await live.publish(ctx, "chat_access", {"account": str(account)})
         if NOTICE in app.tasks:
             await defer(
                 ctx,

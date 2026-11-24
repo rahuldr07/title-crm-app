@@ -32,6 +32,8 @@ SECRET = {
     "database_url",
 }
 REDACTED = "[redacted]"
+TRACED = 0.1
+UNTRACED = "/api/chat/stream"
 
 
 SECRET_ENDINGS = ("_token", "_secret", "_password", "_key", "-key", "database_url")
@@ -110,6 +112,10 @@ def _before_send(event: Event, hint: Hint) -> Event:
     return event
 
 
+def _sampled(context: dict[str, Any]) -> float:
+    return 0.0 if context.get("asgi_scope", {}).get("path") == UNTRACED else TRACED
+
+
 def configure_sentry(dsn: str | None, environment: str) -> bool:
     if not dsn:
         return False
@@ -119,7 +125,7 @@ def configure_sentry(dsn: str | None, environment: str) -> bool:
         send_default_pii=False,
         include_local_variables=False,
         max_request_body_size="never",
-        traces_sample_rate=0.1,
+        traces_sampler=_sampled,
         before_send=_before_send,
         before_send_transaction=_before_send,
         integrations=[OTLPIntegration()],

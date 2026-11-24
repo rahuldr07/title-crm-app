@@ -55,10 +55,6 @@ class Reauth:
     token_hash: bytes
 
 
-async def _chat_ended(ctx: RequestContext, account: UUID) -> None:
-    await live.publish(ctx, "chat_access", {"account": str(account)})
-
-
 def company_of(tenant: UUID, account: UUID) -> RequestContext:
     return RequestContext(scope=Scope.TENANT, actor=UserActor(account), tenant_id=tenant)
 
@@ -165,7 +161,7 @@ async def issue_session(
             ctx, "session.revoked", account, {"reason": RevokedBecause.REPLACED}, session=old
         )
     if replaced:
-        await _chat_ended(ctx, account)
+        await live.publish(ctx, "chat_access", {"account": str(account)})
     return raw, made
 
 
@@ -187,7 +183,7 @@ async def revoke_session(
     )
     if done is not None:
         await record(ctx, "session.revoked", account, {"reason": reason}, session=session)
-        await _chat_ended(ctx, account)
+        await live.publish(ctx, "chat_access", {"account": str(account)})
     return done is not None
 
 
@@ -235,7 +231,7 @@ async def end_sign_ins(
         )
     ).all()
     if revoked:
-        await _chat_ended(ctx, account)
+        await live.publish(ctx, "chat_access", {"account": str(account)})
     return len(revoked)
 
 
