@@ -1,4 +1,5 @@
 import { useSession } from '@/domain/auth/SessionProvider'
+import { messageCount } from '@/domain/chat/chat'
 import { openChat } from '@/domain/chat/chatPanel'
 import { ORDER_START, useChatSource, type OrderThread } from '@/domain/chat/source'
 import { useGo } from '@/shared/hooks/useGo'
@@ -28,6 +29,6 @@ export function DiscussButton({ orderId }: { orderId: string | undefined }) {
 export function ThreadLine({ orderId }: { orderId: string | undefined }) {
   const { t, open } = useThread(orderId)
   if (!t?.count) return null
-  const words = `${t.count} ${t.count === 1 ? 'message' : 'messages'} in the thread`
+  const words = `${messageCount(t.count)} in the thread`
   return <p className="m-0 text-13">{open ? <LinkButton onClick={open}>{words}</LinkButton> : words}</p>
 }

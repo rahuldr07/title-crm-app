@@ -26,7 +26,8 @@ LEAVE_COMPANY = "chat.leave_company"
 SYNC_ORDER_THREAD = "chat.sync_order_thread"
 OPEN_ORDER_THREAD = "chat.open_order_thread"
 SYSTEM = text("SELECT set_config('app.chat_system', 'on', true)")
-OFF = text("SELECT set_config('app.chat_system', '', true)")
+WAS = text("SELECT coalesce(current_setting('app.chat_system', true), '')")
+RESTORE = text("SELECT set_config('app.chat_system', :was, true)")
 ORDER_LOCK = text(
     "SELECT pg_advisory_xact_lock(hashtext('chat.order_thread:' || :tenant || ':' || :order))"
 )
@@ -119,11 +120,12 @@ async def system(ctx: RequestContext, command: str) -> None:
 @asynccontextmanager
 async def _system_only(ctx: RequestContext) -> AsyncIterator[None]:
     await ctx.db.flush()
+    was = await ctx.db.scalar(WAS)
     async with ctx.db.begin_nested():
         await ctx.db.execute(SYSTEM)
         yield
         await ctx.db.flush()
-        await ctx.db.execute(OFF)
+        await ctx.db.execute(RESTORE, {"was": was})
 
 
 def _order_thread(order_id: UUID) -> Any:
@@ -164,11 +166,19 @@ async def order_thread(
         if title is not None and ctx.user_id is not None:
             wanted.add(ctx.user_id)
         joined = sorted(wanted - await _current(ctx, found), key=str)
-        await _join(ctx, found, joined, MemberRole.MEMBER)
-        await _bump(ctx, found)
-        await _members_changed(ctx, found, joined)
+        if joined:
+            await _join(ctx, found, joined, MemberRole.MEMBER)
+            await _bump(ctx, found)
+            await _members_changed(ctx, found, joined)
         await live.publish(ctx, "chat", {"kind": "conversation", "conversation": str(found)})
     return found
+
+
+async def open_order_thread(ctx: RequestContext, order_id: UUID, title: str) -> UUID:
+    made = await order_thread(ctx, order_id, title)
+    if made is None:
+        raise RuntimeError("an order thread was not made")
+    return made
 
 
 async def order_thread_size(ctx: RequestContext, order_id: UUID) -> tuple[UUID, int] | None:

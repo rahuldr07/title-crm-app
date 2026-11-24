@@ -13,7 +13,7 @@ import { broken, drop, expect, K, loadMembers, loadOrder, loadSeen, reading, set
 import { convOf, heldSeq, messageOf, mergeRows, orderOf, presenceOf, rowsOf, upsertConvs, type Row, type Seen, type Thread } from './chat.map'
 import { ORDER_START, type ChatSource } from './source'
 
-const CODES = new Set(['chat.not_member', 'chat.read_only', 'chat.edit_window', 'chat.too_long', 'chat.group_full', 'chat.order_hidden', 'chat.no_group_permission', 'chat.too_fast', 'chat.duplicate_mismatch'])
+const CODES = new Set(['chat.not_member', 'chat.read_only', 'chat.edit_window', 'chat.too_long', 'chat.group_full', 'chat.order_hidden', 'chat.no_group_permission', 'chat.too_fast', 'chat.duplicate_mismatch', 'chat.order_work'])
 
 const sends = createWriteQueue()
 const writes = createWriteQueue()
@@ -87,17 +87,17 @@ function serverChat(l: Live, myName: string, on: boolean, can: (k: string) => bo
     const t = text(body)
     if (!t) return Promise.resolve(chatRefusal('chat.too_long'))
     if (id.startsWith(ORDER_START))
-      return writes.run(() => api.openOrderThread(id.slice(ORDER_START.length))).then(
-        (w) => {
+      return writes
+        .run(() => api.openOrderThread(id.slice(ORDER_START.length)))
+        .then((w) => {
           upsert(w)
           return sends.run(() => api.sendMessage(w.id, t, clientId, null)).then((r) => {
             sent(w.id, r)
             l.qc.setQueryData<api.WireOrderThread>(k.order(id.slice(ORDER_START.length)), (o) => o && { ...o, conversation_id: w.id })
             return null
           })
-        },
-        (e: unknown) => reason(e),
-      )
+        })
+        .catch((e: unknown) => reason(e))
     const rows = rowsOf(thread(id))
     const had = rows.find((r) => r.pending && r.client_id === clientId)
     const reply = had ? had.reply_to_seq : replyTo ? (rows.find((r) => r.id === replyTo && !r.pending)?.seq ?? null) : null

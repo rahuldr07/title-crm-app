@@ -76,6 +76,7 @@ export type ChatCode =
   | 'chat.no_group_permission'
   | 'chat.too_fast'
   | 'chat.duplicate_mismatch'
+  | 'chat.order_work'
 
 export const memberOf = (conv: Pick<Conversation, 'members'>, who: string): Member | undefined => conv.members.find((m) => m.id === who)
 
@@ -146,8 +147,12 @@ export function chatRefusal(code: ChatCode, lead?: string): string {
       return 'You are sending messages too fast. Wait a minute, then send again.'
     case 'chat.duplicate_mismatch':
       return 'This message was already sent with different text. Refresh the conversation, then send it again.'
+    case 'chat.order_work':
+      return 'Only people who work this order can post in its thread.'
   }
 }
+
+export const messageCount = (n: number): string => `${n} ${n === 1 ? 'message' : 'messages'}`
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 

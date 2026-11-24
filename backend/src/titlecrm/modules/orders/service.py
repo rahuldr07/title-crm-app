@@ -389,6 +389,7 @@ async def _apply(
         data=data,
     )
     await ctx.db.flush()
+    await holders_moved(ctx, [order.id])
     return live
 
 

@@ -31,6 +31,7 @@ class Code(StrEnum):
     TOO_LONG = "chat.too_long"
     GROUP_FULL = "chat.group_full"
     ORDER_HIDDEN = "chat.order_hidden"
+    ORDER_WORK = "chat.order_work"
     NO_GROUP_PERMISSION = "chat.no_group_permission"
     TOO_FAST = "chat.too_fast"
     DUPLICATE_MISMATCH = "chat.duplicate_mismatch"
@@ -62,6 +63,10 @@ WORDS: dict[Code, tuple[RefusalKind, str]] = {
         RefusalKind.FORBIDDEN,
         "This message names an order you cannot see."
         " Take the order number out, or ask its lead to post it.",
+    ),
+    Code.ORDER_WORK: (
+        RefusalKind.FORBIDDEN,
+        "Only people who work this order can post in its thread.",
     ),
     Code.NO_GROUP_PERMISSION: (
         RefusalKind.FORBIDDEN,

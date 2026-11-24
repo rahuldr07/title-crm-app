@@ -7,6 +7,7 @@ from fastapi.responses import StreamingResponse
 
 from titlecrm.core.dependencies import Command, Identity, Query, identity
 from titlecrm.modules.chat import jobs, queries, service
+from titlecrm.modules.chat.rules import Code
 from titlecrm.modules.chat.schemas import (
     ChatMessageOut,
     ChatMessagePage,
@@ -105,7 +106,7 @@ async def presence(
 
 @router.get("/orders/{order_id:uuid}/thread")
 async def get_order_thread(order_id: UUID, ctx: Query) -> OrderThreadOut:
-    card = await service.order_card(ctx, order_id, work=False)
+    card = await service.order_card(ctx, order_id, work=None)
     found = await jobs.order_thread_size(ctx, order_id)
     made, count = found or (None, 0)
     return OrderThreadOut(conversation_id=made, messages=count, card=card)
@@ -113,9 +114,9 @@ async def get_order_thread(order_id: UUID, ctx: Query) -> OrderThreadOut:
 
 @router.post("/orders/{order_id:uuid}/thread/open")
 async def open_order_thread(order_id: UUID, ctx: Command) -> ConversationOut:
-    card = await service.order_card(ctx, order_id, work=True)
-    made = await jobs.order_thread(ctx, order_id, card.number)
-    return await queries.conversation(ctx, made or order_id)
+    card = await service.order_card(ctx, order_id, work=Code.ORDER_HIDDEN)
+    made = await jobs.open_order_thread(ctx, order_id, card.number)
+    return await queries.conversation(ctx, made)
 
 
 @router.post("/directs/open")

@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, useTransition } from 'react'
-import { clockIn, isMuted, memberOf, type Conversation, type Message as Msg } from '@/domain/chat/chat'
+import { chatRefusal, clockIn, isMuted, memberOf, type Conversation, type Message as Msg } from '@/domain/chat/chat'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useChatSource } from '@/domain/chat/source'
 import { Btn } from '@/shared/ui/Button'
@@ -33,6 +33,7 @@ export function Thread({ conv }: { conv: Conversation }) {
   const lastSeq = last?.seq ?? 0
   const muted = isMuted(conv, source.now())
   const myRead = memberOf(conv, source.me)?.lastReadSeq ?? 0
+  const idle = conv.kind === 'order' && conv.orderId ? source.orderThread?.(conv.orderId)?.order.works === false : false
 
   useLayoutEffect(() => {
     const el = scroller.current
@@ -124,7 +125,11 @@ export function Thread({ conv }: { conv: Conversation }) {
       <div role="status" className="sr-only">
         {said}
       </div>
-      <Composer key={editing?.id ?? 'new'} conv={conv} zone={zone} reply={reply} editing={editing} onDone={done} />
+      {idle ? (
+        <p className="m-4 rounded-card bg-surface2 px-3.5 py-3 text-sm text-ink2">{chatRefusal('chat.order_work')}</p>
+      ) : (
+        <Composer key={editing?.id ?? 'new'} conv={conv} zone={zone} reply={reply} editing={editing} onDone={done} />
+      )}
     </div>
   )
 }

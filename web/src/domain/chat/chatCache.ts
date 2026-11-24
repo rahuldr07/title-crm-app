@@ -19,6 +19,7 @@ export interface Convs {
 
 const OPEN_MAX = 10
 const PRESENCE_MAX = 200
+const ORDER_FRESH_MS = 30_000
 
 export const tick = createStore(0)
 const opened = new Map<string, number>()
@@ -100,7 +101,7 @@ function loadPages(l: Live, id: string, pages: number): Promise<boolean> {
 
 export function loadOrder(l: Live, id: string): api.WireOrderThread | undefined {
   const key = K(l.key).order(id)
-  if (!l.qc.getQueryState(key)) void l.qc.fetchQuery({ queryKey: key, queryFn: () => api.fetchOrderThread(id) }).catch(() => undefined)
+  if (l.qc.getQueryState(key)?.status !== 'error') void l.qc.fetchQuery({ queryKey: key, queryFn: () => api.fetchOrderThread(id), staleTime: ORDER_FRESH_MS }).catch(() => undefined)
   return l.qc.getQueryData<api.WireOrderThread>(key)
 }
 
