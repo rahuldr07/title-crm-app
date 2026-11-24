@@ -55,6 +55,19 @@ DEFINERS = {
     "end_impersonation",
     "expired_role_members",
     "intake_tenant_by_address",
+    "chat_my_conversations",
+    "chat_system",
+}
+CHAT_MEMBERSHIP = {
+    "chat_conversations",
+    "chat_counters",
+    "chat_members",
+    "chat_member_state",
+    "chat_messages",
+    "chat_mentions",
+    "chat_message_orders",
+    "chat_message_revisions",
+    "chat_reactions",
 }
 PINNED = "search_path=pg_catalog, public, pg_temp"
 PRIVILEGES = ("SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER")
@@ -186,8 +199,10 @@ def test_every_company_table_has_exactly_the_tenant_policy(db: Connection) -> No
         if (column := tenant_column(table))
         and (
             enabled.get(name) != (True, False)
-            or policies.get(name)
+            or [row for row in policies.get(name, []) if row[0] != "chat_membership"]
             != [("tenant_isolation", "PERMISSIVE", "ALL", policy(column), policy(column))]
+            or [row[:3] for row in policies.get(name, []) if row[0] == "chat_membership"]
+            != ([("chat_membership", "RESTRICTIVE", "ALL")] if name in CHAT_MEMBERSHIP else [])
         )
     }
     assert wrong == {}

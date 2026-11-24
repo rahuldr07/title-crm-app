@@ -57,6 +57,7 @@ AREAS = {
     "hiring": Area("Hiring"),
     "people": Area("People"),
     "company": Area("Company"),
+    "chat": Area("Chat"),
     "access": Area("Access and security"),
 }
 
@@ -135,6 +136,24 @@ ROWS: tuple[tuple[str, str, str, tuple[PermissionScope, ...], Level, str], ...] 
     ("settings.edit", "company", "Change statuses, stage names, SLA and integrations", CO, ST, ""),
     ("company.edit", "company", "Change the company profile and holidays", CO, ST, ""),
     ("company.export", "company", "Export all company data", CO, SW, "S!P"),
+    (
+        "chat.use",
+        "chat",
+        "Read and write in their conversations and start direct messages",
+        (OWN,),
+        W,
+        "",
+    ),
+    ("chat.groups.create", "chat", "Make a group", CO, M, ""),
+    ("chat.announce", "chat", "Post in Announcements", CO, M, ""),
+    (
+        "chat.moderate",
+        "chat",
+        "Remove any message in a room, group or Announcements they are in, and archive a group",
+        CO,
+        M,
+        "",
+    ),
     ("roles.view", "access", "See roles and who holds them", CO, SW, "S"),
     ("roles.manage", "access", "Create and change roles, and give people roles", CO, SW, "S!P"),
     ("audit.view", "access", "Read the audit log and security alerts", CO, SW, "S"),
@@ -159,6 +178,10 @@ ADDED = {
     "intake.manage": date(2026, 11, 12),
     "orders.charges": date(2026, 11, 18),
     "orders.read_all": date(2026, 11, 20),
+    "chat.use": date(2026, 11, 24),
+    "chat.groups.create": date(2026, 11, 24),
+    "chat.announce": date(2026, 11, 24),
+    "chat.moderate": date(2026, 11, 24),
 }
 
 
@@ -268,6 +291,10 @@ LEGACY: dict[str, tuple[tuple[str, PermissionScope], ...]] = {
     "auth.second_factors.reset": (("security.factors", COMP),),
     "auth.sign_in_policy.manage": (("security.sign_in", COMP),),
     "auth.support_access.manage": (("security.support", COMP),),
+    "chat.use": (("chat.use", OWN),),
+    "chat.groups.create": (("chat.groups.create", COMP),),
+    "chat.announce": (("chat.announce", COMP),),
+    "chat.moderate": (("chat.moderate", COMP),),
     "notifications.own": SELF,
     "badges.view": SELF,
     "platform.impersonate": SELF,
@@ -370,7 +397,7 @@ TEMPLATES = {
         "Runs the system, holds no money",
         build(
             "orders:M:C quality:St:C assignment:St:C reports:V:C leads:W:C clients:M:C"
-            " attendance:V:C leave:V:C hiring:V:C people:St:C company:St:C",
+            " attendance:V:C leave:V:C hiring:V:C people:St:C company:St:C chat:M:C",
             f"orders.export:C reports.export:C {ACCESS}",
         ),
     ),
@@ -379,8 +406,8 @@ TEMPLATES = {
         "Runs production across departments",
         build(
             "orders:M:C quality:St:C assignment:St:C reports:V:C clients:V:C attendance:M:C"
-            " leave:W:C people:V:C company:St:C",
-            "orders.export:C reports.export:C",
+            " leave:W:C people:V:C company:St:C chat:W:O",
+            "orders.export:C reports.export:C chat.groups.create chat.announce",
         ),
     ),
     "lead": Template(
@@ -388,32 +415,32 @@ TEMPLATES = {
         "Runs a department and gives the work out",
         build(
             "orders:M:D quality:W:D assignment:M:D reports:V:D attendance:M:D leave:W:D"
-            " hiring:V:D people:V:D",
-            "orders.export:D",
+            " hiring:V:D people:V:D chat:W:O",
+            "orders.export:D chat.groups.create",
         ),
     ),
     "processor": Template(
         "Processor",
         "Works the orders assigned to them",
-        build("orders:W:O quality:W:O", "orders.read_all"),
+        build("orders:W:O quality:W:O chat:W:O", "orders.read_all"),
         version=3,
     ),
     "qc": Template(
         "QC",
         "Checks and rates stages",
-        build("orders:W:O quality:W:O", "orders.read_all quality.view:D"),
+        build("orders:W:O quality:W:O chat:W:O", "orders.read_all quality.view:D"),
         version=3,
     ),
     "sales": Template(
         "Sales",
         "Wins clients and keeps the leads",
-        build("orders:V:C leads:W:O clients:V:C", "leads.value:O clients.rates"),
+        build("orders:V:C leads:W:O clients:V:C chat:W:O", "leads.value:O clients.rates"),
     ),
     "accounts": Template(
         "Accounts",
         "Invoices, payments, rates and petty cash",
         build(
-            "orders:V:C reports:V:C leads:V:C clients:M:C invoices:M:C petty_cash:M:C",
+            "orders:V:C reports:V:C leads:V:C clients:M:C invoices:M:C petty_cash:M:C chat:W:O",
             "orders.fees:C orders.export:C reports.export:C leads.value:C leads.export:C"
             " clients.rates clients.rates_edit invoices.export",
         ),
@@ -422,8 +449,9 @@ TEMPLATES = {
         "HR",
         "People, attendance, leave and payroll",
         build(
-            "attendance:St:C leave:St:C payroll:M:C loans:St:C hiring:M:C people:St:C",
-            "payroll.export people.personal:C people.reveal_ids roles.view privacy.manage",
+            "attendance:St:C leave:St:C payroll:M:C loans:St:C hiring:M:C people:St:C chat:W:O",
+            "payroll.export people.personal:C people.reveal_ids roles.view privacy.manage"
+            " chat.groups.create chat.announce",
         ),
     ),
 }

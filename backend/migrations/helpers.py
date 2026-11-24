@@ -54,6 +54,12 @@ PLATFORM_ONLY = """
   END IF;
 """
 DEFINER = "LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp"
+SQL_DEFINER = "LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, public, pg_temp"
+
+
+def grant_definer(signature: str) -> None:
+    op.execute(f"REVOKE ALL ON FUNCTION {signature} FROM PUBLIC")
+    op.execute(f"GRANT EXECUTE ON FUNCTION {signature} TO {APP_ROLE}")
 
 
 def create_definer(
@@ -65,8 +71,12 @@ def create_definer(
     else:
         guard = ANONYMOUS_ONLY.format(name=name) if anonymous_only else ""
     op.execute(body.replace("{header}", DEFINER).replace("{guard}", guard))
-    op.execute(f"REVOKE ALL ON FUNCTION {signature} FROM PUBLIC")
-    op.execute(f"GRANT EXECUTE ON FUNCTION {signature} TO {APP_ROLE}")
+    grant_definer(signature)
+
+
+def create_sql_definer(signature: str, body: str) -> None:
+    op.execute(body.replace("{header}", SQL_DEFINER))
+    grant_definer(signature)
 
 
 CAPABILITIES = sa.table(

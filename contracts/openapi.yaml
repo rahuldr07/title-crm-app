@@ -6951,6 +6951,46 @@ paths:
           step_up: true
           passkey: true
           added_in: '2026-11-04'
+        - key: chat.use
+          area: chat
+          label: Read and write in their conversations and start direct messages
+          scopes:
+          - own
+          level: work
+          sensitive: false
+          step_up: false
+          passkey: false
+          added_in: '2026-11-24'
+        - key: chat.groups.create
+          area: chat
+          label: Make a group
+          scopes:
+          - company
+          level: manage
+          sensitive: false
+          step_up: false
+          passkey: false
+          added_in: '2026-11-24'
+        - key: chat.announce
+          area: chat
+          label: Post in Announcements
+          scopes:
+          - company
+          level: manage
+          sensitive: false
+          step_up: false
+          passkey: false
+          added_in: '2026-11-24'
+        - key: chat.moderate
+          area: chat
+          label: Remove any message in a room, group or Announcements they are in, and archive a group
+          scopes:
+          - company
+          level: manage
+          sensitive: false
+          step_up: false
+          passkey: false
+          added_in: '2026-11-24'
         - key: roles.view
           area: access
           label: See roles and who holds them
@@ -7078,6 +7118,9 @@ paths:
         - key: company
           label: Company
           sensitive: false
+        - key: chat
+          label: Chat
+          sensitive: false
         - key: access
           label: Access and security
           sensitive: false
@@ -7146,6 +7189,22 @@ paths:
             scope: company
         - key: badges.view
           grants: []
+        - key: chat.announce
+          grants:
+          - permission: chat.announce
+            scope: company
+        - key: chat.groups.create
+          grants:
+          - permission: chat.groups.create
+            scope: company
+        - key: chat.moderate
+          grants:
+          - permission: chat.moderate
+            scope: company
+        - key: chat.use
+          grants:
+          - permission: chat.use
+            scope: own
         - key: clients.manage
           grants:
           - permission: clients.manage

@@ -20,6 +20,7 @@ GROUPS = {
     "leads": "business",
     "invoices": "business",
     "privacy": "business",
+    "chat": "business",
     "notifications": "outbound",
     "integrations": "outbound",
     "reports": "reports",
