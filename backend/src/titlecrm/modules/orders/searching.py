@@ -9,17 +9,17 @@ from sqlalchemy import ColumnElement, and_, case, func, or_, select
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import start_of_day, zone
-from titlecrm.core.orm import constant, stripped
-from titlecrm.core.words import bare, digits, starts_word
+from titlecrm.core.orm import stripped
+from titlecrm.core.words import bare, starts_word
 from titlecrm.modules.clients import ProductLabel, active_products, client_labels
 from titlecrm.modules.company import staff_zone
 from titlecrm.modules.orders.listing import (
-    FEWEST_DIGITS,
     NAMED_NONE,
     Named,
     Sieve,
     identifier,
     matching,
+    same_number,
     sieve_of,
 )
 from titlecrm.modules.orders.loading import visible_orders
@@ -115,11 +115,9 @@ async def _filters(
 
 
 def _exact(text: str) -> ColumnElement[bool]:
-    plain = digits(text).lstrip("0")
-    if len(digits(text)) < FEWEST_DIGITS or not plain:
-        return stripped(Order.number) == bare(text)
-    number = func.regexp_replace(Order.number, constant("[^0-9]+"), constant(""), constant("g"))
-    return or_(stripped(Order.number) == bare(text), func.ltrim(number, constant("0")) == plain)
+    number = same_number(text)
+    whole = stripped(Order.number) == bare(text)
+    return whole if number is None else or_(whole, number)
 
 
 def _first(clause: ColumnElement[bool]) -> ColumnElement[int]:
@@ -179,7 +177,7 @@ async def search_orders(ctx: RequestContext, wanted: OrderSearch) -> OrderHits:
     held = identifier(wanted.text)
     strength = case(
         (_exact(wanted.text), EXACT),
-        *([(held, IDENTIFIER)] if held is not None else []),
+        *([(Order.id.in_(held), IDENTIFIER)] if held is not None else []),
         else_=ELSEWHERE,
     )
     seen = (await visible_orders(ctx)).whereclause

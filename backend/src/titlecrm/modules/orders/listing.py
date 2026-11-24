@@ -10,6 +10,7 @@ from uuid import UUID
 
 from sqlalchemy import (
     ColumnElement,
+    CompoundSelect,
     Numeric,
     Select,
     SQLColumnExpression,
@@ -20,20 +21,22 @@ from sqlalchemy import (
     exists,
     false,
     func,
+    intersect,
     literal,
     literal_column,
     null,
     or_,
     select,
     true,
+    union,
 )
 from sqlalchemy.orm import aliased, join
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import local_date, start_of_day, zone
 from titlecrm.core.errors import Invalid, NotFound
-from titlecrm.core.orm import close_to, contains, holds_bare, word_start
-from titlecrm.core.words import bare, digits, starts_word, words
+from titlecrm.core.orm import close_to, constant, contains, holds_bare, word_start
+from titlecrm.core.words import bare, digits, search_words, starts_word
 from titlecrm.modules.clients import (
     ProductLabel,
     active_products,
@@ -122,40 +125,50 @@ class Named:
 NAMED_NONE = Named({}, {}, {})
 
 
-def identifier(text: str) -> ColumnElement[bool] | None:
+def same_number(text: str) -> ColumnElement[bool] | None:
+    plain = digits(text).lstrip("0")
+    if len(digits(text)) < FEWEST_DIGITS or not plain:
+        return None
+    number = func.regexp_replace(Order.number, constant("[^0-9]+"), constant(""), constant("g"))
+    return and_(holds_bare(Order.number, plain), func.ltrim(number, constant("0")) == plain)
+
+
+def identifier(text: str) -> CompoundSelect[tuple[UUID]] | None:
     if len(digits(text)) < FEWEST_DIGITS:
         return None
     found = bare(text)
-    return or_(
-        holds_bare(Order.number, found),
-        holds_bare(Order.parcel_number, found),
-        holds_bare(Order.client_file_number, found),
+    number = same_number(text)
+    return union(
+        select(Order.id).where(holds_bare(Order.number, found)),
+        select(Order.id).where(holds_bare(Order.parcel_number, found)),
+        select(Order.id).where(holds_bare(Order.client_file_number, found)),
+        *([] if number is None else [select(Order.id).where(number)]),
     )
 
 
 def _holds(
     word: str, named: Named, products: Sequence[ProductLabel], fuzzy: bool
-) -> ColumnElement[bool]:
+) -> CompoundSelect[tuple[UUID]]:
     near = close_to if fuzzy else word_start
-    found = [
-        near(Order.property_street, word),
-        near(Order.property_city, word),
-        word_start(Order.property_zip, word),
-        word_start(Order.instructions, word),
-        exists(select(1).where(OrderParty.order_id == Order.id, near(OrderParty.full_name, word))),
+    found: list[Select[tuple[UUID]]] = [
+        select(Order.id).where(near(Order.property_street, word)),
+        select(Order.id).where(near(Order.property_city, word)),
+        select(Order.id).where(word_start(Order.property_zip, word)),
+        select(Order.id).where(word_start(Order.instructions, word)),
+        select(OrderParty.order_id).where(near(OrderParty.full_name, word)),
     ]
     picked = [p.id for p in products if starts_word(p.name, word) or starts_word(p.code, word)]
     if picked:
-        found.append(Order.product_id.in_(picked))
+        found.append(select(Order.id).where(Order.product_id.in_(picked)))
     if digits(word) == word and len(word) >= FEWEST_DIGITS:
-        found.append(holds_bare(Order.number, word))
+        found.append(select(Order.id).where(holds_bare(Order.number, word)))
     if named.clients:
-        found.append(Order.client_id.in_(list(named.clients)))
+        found.append(select(Order.id).where(Order.client_id.in_(list(named.clients))))
     if named.counties:
-        found.append(Order.county_id.in_(list(named.counties)))
+        found.append(select(Order.id).where(Order.county_id.in_(list(named.counties))))
     if named.lenders:
-        found.append(Order.id.in_(list(named.lenders)))
-    return or_(*found)
+        found.append(select(Order.id).where(Order.id.in_(list(named.lenders))))
+    return union(*found)
 
 
 def matching(
@@ -167,9 +180,10 @@ def matching(
 ) -> ColumnElement[bool]:
     if not said:
         return false()
-    every = and_(*[_holds(w, named.get(w, NAMED_NONE), products, fuzzy) for w in said])
+    each = [_holds(w, named.get(w, NAMED_NONE), products, fuzzy) for w in said]
+    every = intersect(*each) if len(each) > 1 else each[0]
     found = identifier(text)
-    return every if found is None else or_(found, every)
+    return Order.id.in_(every if found is None else union(found, every))
 
 
 @dataclass(frozen=True, slots=True)
@@ -349,7 +363,7 @@ async def _named(ctx: RequestContext, said: Sequence[str]) -> dict[str, Named]:
             {i: c.name for i, c in (await counties_starting(ctx, w)).items()},
             {},
         )
-        for w in said
+        for w in dict.fromkeys(said)
     }
 
 
@@ -358,7 +372,7 @@ async def _filters(
 ) -> dict[str, ColumnElement[bool]]:
     found: dict[str, ColumnElement[bool]] = {}
     if wanted.q is not None:
-        said = words(wanted.q)
+        said = search_words(wanted.q)
         found["q"] = matching(wanted.q, said, await _named(ctx, said), await active_products(ctx))
     if wanted.stage:
         found["stage"] = Order.status_code.in_(wanted.stage)

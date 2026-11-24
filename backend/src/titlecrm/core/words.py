@@ -7,10 +7,15 @@ NOT_DIGITS = re.compile(r"[^0-9]+")
 FEWEST_LETTERS = 4
 TWO_EDITS_FROM = 7
 MOST_FOUND = 200
+SHORTEST_WORD = 2
 
 
 def words(text: str) -> tuple[str, ...]:
     return tuple(word for word in BREAKS.split(QUOTES.sub("", text.lower())) if word)
+
+
+def search_words(text: str) -> tuple[str, ...]:
+    return tuple(word for word in words(text) if len(word) >= SHORTEST_WORD)
 
 
 def bare(text: str) -> str:

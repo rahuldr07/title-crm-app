@@ -41,6 +41,8 @@ class Order(CompanyRecord):
     __table_args__ = company_table_args(
         words_index(__tablename__, "property_street"),
         words_index(__tablename__, "property_city"),
+        words_index(__tablename__, "property_zip"),
+        words_index(__tablename__, "instructions"),
         bare_index(__tablename__, "number"),
         bare_index(__tablename__, "parcel_number"),
         bare_index(__tablename__, "client_file_number"),
