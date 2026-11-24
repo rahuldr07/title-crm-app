@@ -1,5 +1,5 @@
 import type { PaletteGroup, PaletteView } from '@/shared/ui/Palette'
-import { ORDERS_Q } from '@/app/palette'
+import { ORDERS_Q, TRIES } from './localSearch'
 
 const SEE_ALL = /^See all (\d+) in Orders$/
 
@@ -16,18 +16,15 @@ const tidy = (g: PaletteGroup): PaletteGroup => {
     : g
 }
 
-export const viewOf = (shown: readonly PaletteGroup[], extra: readonly PaletteGroup[], search: string): PaletteView => {
+export const viewOf = (home: readonly PaletteGroup[], lead: boolean, shown: readonly PaletteGroup[], extra: readonly PaletteGroup[], terms: readonly string[], search: string): PaletteView => {
   const at = shown.findIndex((g) => g.heading === 'Pages') + 1 || shown.length
   return {
     chips: [],
-    tries: [],
+    tries: TRIES(lead),
     notes: [],
-    groups: [...shown.slice(0, at), ...extra, ...shown.slice(at)].map(tidy),
+    groups: terms.length ? [...shown.slice(0, at), ...extra, ...shown.slice(at)].map(tidy) : [...home],
     pending: null,
     empty: search.trim() ? `Nothing matches “${search}”.` : null,
-    marks: search
-      .toLowerCase()
-      .split(/[^a-z0-9]+/)
-      .filter(Boolean),
+    marks: [...terms],
   }
 }

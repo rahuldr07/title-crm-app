@@ -6,10 +6,11 @@ import { Palette } from '@/shared/ui/Palette'
 import { useConfirm } from '@/shared/ui/Confirm'
 import { PERSISTS } from '@/shared/lib/persisted'
 import { DEMO_IDENTITY } from '@/shared/lib/demo'
-import { actionOf, paletteGroups, rememberPick, RESET_DEMO, SHORTCUT_HELP } from '@/app/palette'
 import { searchScope } from '@/app/paletteKey'
 import { RESET_DEMO_CONFIRM } from '@/app/resetDemo'
 import { useOrderHits } from '@/app/useOrderHits'
+import { actionOf, localGroups, ORDER_KEY, RESET_DEMO, SHORTCUT_HELP, termsOf } from './localSearch'
+import { useHome } from './useHome'
 import { viewOf } from './view'
 
 export default function SearchBox({ open, onOpenChange, landing, onHelp }: { open: boolean; onOpenChange: (open: boolean) => void; landing: RefObject<HTMLElement | null>; onHelp: () => void }) {
@@ -24,8 +25,9 @@ export default function SearchBox({ open, onOpenChange, landing, onHelp }: { ope
     resettable: PERSISTS,
     switchable: DEMO_IDENTITY,
   }
-  const shown = paletteGroups(me, search, who)
+  const shown = localGroups(me, search, who)
   const extra = useOrderHits(search)
+  const home = useHome(open)
 
   return (
     <Palette
@@ -36,13 +38,12 @@ export default function SearchBox({ open, onOpenChange, landing, onHelp }: { ope
       placeholder={`Search ${searchScope(me)}, or pick an action`}
       search={search}
       onSearch={setSearch}
-      view={viewOf(shown, extra, search)}
+      view={viewOf(home.groups, home.lead, shown, extra, termsOf(search), search)}
       onPick={(key) => {
-        const group = [...shown, ...extra].find((g) => g.items.some((i) => i.key === key))
-        const item = group?.items.find((i) => i.key === key) ?? (key.startsWith('/orders/') ? { key, label: key.slice('/orders/'.length), hint: 'Order' } : undefined)
-        rememberPick(item)
-        const isOrder = key.startsWith('/orders/') && (!group || group.heading.startsWith('Orders') || group.heading === 'Recent')
-        if (me && item && (isOrder || group?.heading === 'Pages')) remember(me.id, { key, label: isOrder ? key.slice('/orders/'.length) : item.label })
+        const group = [...shown, ...home.groups, ...extra].find((g) => g.items.some((i) => i.key === key))
+        const item = group?.items.find((i) => i.key === key)
+        const isOrder = ORDER_KEY.test(key)
+        if (me && item && (isOrder || ['Pages', 'Settings', 'Opened lately'].includes(group?.heading ?? ''))) remember(me.id, { key, label: isOrder ? key.slice('/orders/'.length) : item.label })
         const action = actionOf(key)
         if (key === SHORTCUT_HELP) helpNext.current = true
         else if (key === RESET_DEMO) resetNext.current = true

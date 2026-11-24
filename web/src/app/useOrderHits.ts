@@ -6,9 +6,14 @@ import { useDebounced } from '@/shared/hooks/useDebounced'
 import type { PaletteGroup } from '@/shared/ui/Palette'
 import { dueMeta } from '@/domain/orders/orderState'
 import { wallNow } from '@/shared/lib/clock'
-import { withAll } from './palette'
+import { ORDERS_Q } from './search/localSearch'
 
 const HITS = 8
+
+const withAll = (g: PaletteGroup, query: string): PaletteGroup =>
+  g.total > g.items.length
+    ? { heading: `${g.heading} · ${g.items.length} of ${g.total}`, total: g.items.length + 1, items: [...g.items, { key: `${ORDERS_Q}${query.trim()}`, label: `See all ${g.total} in Orders`, hint: 'Orders' }] }
+    : g
 
 export function useOrderHits(search: string): PaletteGroup[] {
   const { account, authState } = useSession()

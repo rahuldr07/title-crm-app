@@ -24,25 +24,25 @@ export const SECTION_ICON: Record<string, IconName> = {
   security: 'file',
 }
 
-const KEYS: Record<string, string> = {
+export const SECTION_WORDS: Record<string, string> = {
   company: 'name timezone date format plan seats export workspace',
-  holidays: 'calendar closed office us india',
+  holidays: 'calendar closed office us india festival',
   setup: 'onboarding checklist start',
   integrations: 'connections services email api',
   departments: 'teams qc',
-  roles: 'permissions access users menu',
-  attendance: 'late shift overtime check-in office site',
-  leave: 'days vacation sick casual annual',
+  roles: 'permissions permission access users menu who can see rights',
+  attendance: 'late mark shift overtime check-in office site location',
+  leave: 'days vacation sick casual annual allowed',
   workflow: 'stages steps process',
-  turnaround: 'sla due deadline promise clock',
+  turnaround: 'sla due deadline promise promised clock tat hours time',
   assignment: 'assign queue routing levels',
   qc: 'quality rating score',
-  products: 'prices pricing catalog rates',
+  products: 'prices pricing catalog rates fees',
   counties: 'county links register import',
   pay: 'salary payroll deductions',
   loans: 'loan advance limits',
   petty: 'cash box',
-  appearance: 'theme dark text size density',
+  appearance: 'theme dark mode text size font density',
   notifications: 'email bell alerts',
   security: 'audit log privacy support access',
 }
@@ -51,6 +51,6 @@ export function findSections(shown: readonly Pick<Section, 'id' | 'label' | 'gro
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
   const has = (text: string) => words.every((w) => text.includes(w))
   const named = shown.filter((s) => has(s.label.toLowerCase()))
-  const found = shown.filter((s) => !named.includes(s) && has(`${s.label} ${s.group} ${KEYS[s.id] ?? ''}`.toLowerCase()))
+  const found = shown.filter((s) => !named.includes(s) && has(`${s.label} ${s.group} ${SECTION_WORDS[s.id] ?? ''}`.toLowerCase()))
   return [...named, ...found].map((s) => s.id)
 }

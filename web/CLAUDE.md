@@ -1360,15 +1360,21 @@ reset skips `.tf-skeleton` and `.tf-skel-hold` so the 250 ms hold survives it. A
 and `--radius-card` so nothing moves when the page arrives; `RequireAuth` shows `SkeletonShell` (sidebar, top bar, list)
 while the session opens, with "Opening your workspace…" for screen readers only. `Palette`
 (Ctrl+K or ⌘K, or the top bar's Search; the shell is `shared/ui/Palette.tsx` and draws from `PaletteView`, the
-content is `app/search/SearchBox.tsx`, lazy-loaded on first open) opens on its actions (New order
-with `all`, Add prospect with `pricing`, Add staff with `people`, Apply for leave where My time's Leave
-part shows, plus Appearance and Keyboard shortcuts) and finds pages — the person's menu, the parts
-of each host they see, the pages a menu leaves out (Team time and Order inbox
-with `all`, Counties, the Commitment report) and each Settings section the person may open
-(`sectionsFor()`, the You group left out) — the account menu's Sign-in and security, Reset demo data and Sign out (each only where
-that menu offers it), orders, people and clients (`src/app/palette.ts`), each through the check
-its own screen makes — `menuFor()`, `partsFor()`, `ordersFor()`, `personAccess().performance`,
-`CLIENT_CAPABILITY` — and no result line shows money (`check:pricing` searches it as a lead).
+content is `app/search/SearchBox.tsx`, lazy-loaded on first open) opens on what the person has: On your desk now (their
+Mine now queue, five), Waiting to be assigned (Nobody on it, five, with `all`), Opened lately (recents) and Often used,
+under "Try" chips (`homeGroups()` and `TRIES()`, `app/search/localSearch.ts`; the rows are read by `useHome`, and only
+while the box is open). Typing finds, instantly and in the browser, Things you can do (New order with `all`, Add prospect with
+`pricing`, Add staff with `people`, Apply for leave where My time's Leave part shows, Appearance, Keyboard shortcuts and the
+account menu's Sign-in and security, Reset demo data and Sign out, each only where that menu offers it), Pages (the person's menu,
+the parts of each host they see, the pages a menu leaves out: Team time and Order inbox with `all`, Counties, the Commitment
+report) and Settings (each section the person may open, `sectionsFor()`, the You group left out; a section that applies to
+everyone but only an admin changes, `APPLIES`, is still found with a lock and "Set by your admin"). A word matches where it
+starts a word of the label, the hint or the item's `also` words (`localSearch.ts` `ALSO`, and `SECTION_WORDS` in
+`settingsFind.ts` for sections), so "day off", "dark mode" and "late mark" find their screen; filler words are dropped
+(`shared/lib/words.ts` `FILLER`, but "order" and "orders" stay for pages) and one `strengthOf()` ranks a result 3, 2 or 1
+(title starts with the first word, every word in the title, anywhere else), best five per group, a group's strength its
+best result's. Every result goes through the check its own screen makes — `menuFor()`, `partsFor()`,
+`sectionsFor()` — and no result line shows money (`check:pricing` searches it as a lead).
 
 **The box keeps the entry small and recents on the device.** `CommandPalette` is the only part of the box in
 the entry chunk: the Ctrl K listener and the idle prefetch of `./search/SearchBox`; nothing else imports
