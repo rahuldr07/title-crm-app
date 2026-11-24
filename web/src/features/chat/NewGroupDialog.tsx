@@ -1,5 +1,4 @@
 import { useWatch } from 'react-hook-form'
-import { useSession } from '@/domain/auth/SessionProvider'
 import { GROUP_MAX, TITLE_MAX, type WhoAdds } from '@/domain/chat/chat'
 import { useChatSource } from '@/domain/chat/source'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
@@ -10,7 +9,6 @@ import { Radio } from '@/shared/ui/Controls'
 import { Field, Fields, Form, FormActions, FormAlert } from '@/shared/ui/Form'
 import { Input } from '@/shared/ui/Input'
 import { groupSchema, personOpts } from './chatForms'
-import { zoneFor } from './chatText'
 
 const WHO_ADDS: [WhoAdds, string, string][] = [
   ['owners', 'Owners only', 'Only owners add and remove people. You are the first owner.'],
@@ -19,7 +17,6 @@ const WHO_ADDS: [WhoAdds, string, string][] = [
 
 export function NewGroupDialog({ onOpen, onCancel }: { onOpen: (id: string) => void; onCancel: () => void }) {
   const source = useChatSource()
-  const { me, can } = useSession()
   const form = useZodForm(groupSchema, { title: '', members: [], whoAdds: 'owners' })
   const alert = useFormAlert()
   const whoAdds = useWatch({ control: form.control, name: 'whoAdds' })
@@ -40,7 +37,7 @@ export function NewGroupDialog({ onOpen, onCancel }: { onOpen: (id: string) => v
             multi
             search
             placeholder="Choose people"
-            options={personOpts(source, zoneFor(can('all'), me.dep.length))}
+            options={personOpts(source)}
             value={members}
             onChange={(v) => form.setValue('members', v, { shouldDirty: true, shouldValidate: true })}
           />

@@ -114,9 +114,11 @@ export async function loadSeen(l: Live, id: string, fresh: boolean): Promise<voi
 
 async function loadPresence(l: Live, ids: readonly string[]): Promise<void> {
   for (let i = 0; i < ids.length; i += PRESENCE_MAX) {
-    const out = await api.fetchPresence(ids.slice(i, i + PRESENCE_MAX)).catch(() => null)
+    const part = ids.slice(i, i + PRESENCE_MAX)
+    const out = await api.fetchPresence(part).catch(() => null)
     if (live !== l) return
-    if (out) l.qc.setQueryData<Record<string, api.WirePresence>>(K(l.key).presence, (cur) => ({ ...cur, ...Object.fromEntries(out.map((p) => [p.account_id, p])) }))
+    if (!out) for (const id of part) asked.delete(id)
+    else l.qc.setQueryData<Record<string, api.WirePresence>>(K(l.key).presence, (cur) => ({ ...cur, ...Object.fromEntries(out.map((p) => [p.account_id, p])) }))
   }
 }
 
@@ -168,6 +170,12 @@ async function pull(l: Live): Promise<void> {
     void loadMembers(l, id, false)
     void loadSeen(l, id, false)
   }
+  freshen()
+}
+
+export function freshen(): void {
+  const l = live
+  if (!l) return
   const fresh = stale ? [...asked] : [...due].filter((id) => asked.has(id))
   stale = false
   due.clear()

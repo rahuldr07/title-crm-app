@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useWatch } from 'react-hook-form'
 import type { ChatKind } from '@/data/types'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { FOREVER, GROUP_MAX, isMuted, mayManage, presenceSentence, type Conversation, type Zone } from '@/domain/chat/chat'
+import { FOREVER, GROUP_MAX, isMuted, mayManage, presenceSentence, type Conversation } from '@/domain/chat/chat'
 import { useChatSource } from '@/domain/chat/source'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
@@ -41,7 +41,7 @@ function Rename({ conv }: { conv: Conversation }) {
   )
 }
 
-function AddPeople({ conv, zone }: { conv: Conversation; zone: Zone }) {
+function AddPeople({ conv }: { conv: Conversation }) {
   const source = useChatSource()
   const { toast } = useUi()
   const form = useZodForm(addSchema(GROUP_MAX - conv.members.length), { members: [] })
@@ -66,7 +66,7 @@ function AddPeople({ conv, zone }: { conv: Conversation; zone: Zone }) {
           multi
           search
           placeholder="Choose people"
-          options={personOpts(source, zone, conv.members.map((m) => m.id))}
+          options={personOpts(source, conv.members.map((m) => m.id))}
           value={members}
           onChange={(v) => form.setValue('members', v, { shouldDirty: true, shouldValidate: true })}
           />
@@ -122,7 +122,7 @@ export function Details({ id, onGone }: { id: string; onGone: () => void }) {
                     {m.id === source.me ? `${name} (you)` : name}
                     {m.owner ? <span className="ml-1.5 text-13 text-ink2">Owner</span> : null}
                   </span>
-                  {p ? <span className="text-13 text-ink2">{presenceSentence(p, zone)}</span> : null}
+                  {p ? <span className="text-13 text-ink2">{presenceSentence(p, zone, at)}</span> : null}
                 </span>
                 {manage && m.id !== source.me ? (
                   <Btn
@@ -151,7 +151,7 @@ export function Details({ id, onGone }: { id: string; onGone: () => void }) {
             )
           })}
         </ul>
-        {manage ? <AddPeople conv={conv} zone={zone} /> : null}
+        {manage ? <AddPeople conv={conv} /> : null}
       </section>
       <section aria-labelledby={`${id}-alerts`} className="grid gap-2">
         <h3 id={`${id}-alerts`} className="text-15 font-semibold">

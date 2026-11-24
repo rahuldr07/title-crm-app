@@ -89,7 +89,7 @@ export function ConversationList({ active, open, href }: { active?: string | und
     const n = unreadOf(c, source.me)
     const other = c.kind === 'direct' ? c.members.find((m) => m.id !== source.me)?.id : undefined
     const p = other ? source.presence(other) : null
-    const said = p ? presenceSentence(p, zone) : undefined
+    const said = p ? presenceSentence(p, zone, source.now()) : undefined
     const last = c.last
     const who = !last ? '' : last.authorId === source.me ? 'You: ' : c.kind === 'direct' ? '' : `${source.name(last.authorId).split(' ')[0] ?? ''}: `
     const line = last ? who + (last.removed ? 'Message removed' : last.line) : 'No messages yet'

@@ -198,7 +198,15 @@ def _clock(at: datetime, zone: Zone) -> str:
     return f"{local:%I:%M %p}".lstrip("0") + f" {zone.name}"
 
 
-def presence(facts: PresenceFacts, zone: Zone) -> PresenceView:
+def _back(at: datetime, zone: Zone, now: datetime) -> str:
+    tz = zone_info(zone.value)
+    day = at.astimezone(tz).date()
+    if day == now.astimezone(tz).date():
+        return f"back at {_clock(at, zone)}"
+    return f"back {DAYS[day.weekday()]} {day.day} {MONTHS[day.month - 1]} at {_clock(at, zone)}"
+
+
+def presence(facts: PresenceFacts, zone: Zone, now: datetime) -> PresenceView:
     if facts.leave_until is not None:
         until = facts.leave_until
         return PresenceView(
@@ -215,5 +223,5 @@ def presence(facts: PresenceFacts, zone: Zone) -> PresenceView:
     if facts.checked_in is not None:
         return PresenceView(State.IN, f"Checked in at {_clock(facts.checked_in, zone)}")
     if facts.back is not None:
-        return PresenceView(State.OFF, f"Off shift · back at {_clock(facts.back, zone)}")
+        return PresenceView(State.OFF, f"Off shift · {_back(facts.back, zone, now)}")
     return PresenceView(State.OFF, "Off shift")

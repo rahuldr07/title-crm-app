@@ -1,4 +1,4 @@
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from uuid import UUID
@@ -285,14 +285,16 @@ async def on_the_clock(ctx: RequestContext, members: Collection[UUID]) -> dict[U
     return found
 
 
-async def next_shift(ctx: RequestContext, members: Collection[UUID]) -> dict[UUID, datetime]:
+async def next_shift(
+    ctx: RequestContext, members: Collection[UUID], away: Mapping[UUID, Collection[date]]
+) -> dict[UUID, datetime]:
     tz, day = await zone_and_today(ctx)
     last = day + NEXT_SHIFT_AHEAD
     holidays = await staff_holidays(ctx, day, last)
     found: dict[UUID, datetime] = {}
     slots = await slots_for(ctx, members, day, last)
     for (member, on), slot in sorted(slots.items(), key=lambda item: item[0][1]):
-        if slot is None or on in holidays or member in found:
+        if slot is None or on in holidays or member in found or on in away.get(member, ()):
             continue
         starts, _ = rules.window(on, slot.spec, tz)
         if starts > ctx.now:

@@ -71,10 +71,8 @@ from titlecrm.modules.staff import Colleague, colleagues
 
 MY_IDS = cast(select(func.chat_my_conversations()).scalar_subquery(), ARRAY(Uuid()))
 MINE = any_(MY_IDS)
-PEERS = (
-    select(Member.account_id)
-    .where(Member.conversation_id == MINE, Member.left_at.is_(None))
-    .distinct()
+PEERS = select(Member.conversation_id, Member.account_id).where(
+    Member.conversation_id == MINE, Member.left_at.is_(None)
 )
 FOREVER = literal_column("'infinity'::timestamptz")
 XMIN = cast(cast(func.pg_snapshot_xmin(func.pg_current_snapshot()), Text), BigInteger)
@@ -456,10 +454,10 @@ async def presence(ctx: RequestContext, wanted: PresenceFilter) -> list[Presence
     staff = [people[who].id for who in accounts]
     _, today = await zone_and_today(ctx)
     clock = await on_the_clock(ctx, staff)
-    back = await next_shift(ctx, staff)
     away: dict[UUID, set[date]] = defaultdict(set)
     for item in await pay_leave(ctx, staff, today, today + LEAVE_AHEAD):
         away[item.staff_member_id].add(item.day)
+    back = await next_shift(ctx, staff, away)
     working = await working_now(ctx, accounts)
     visible = await _visible(ctx, {mark.order_id for mark in working.values()})
     me = people.get(ctx.user_id) if ctx.user_id else None
@@ -477,7 +475,7 @@ async def presence(ctx: RequestContext, wanted: PresenceFilter) -> list[Presence
             leave_until=_until(today, away[member]) if today in away[member] else None,
             back=back.get(member),
         )
-        view = rules.presence(facts, zone)
+        view = rules.presence(facts, zone, ctx.now)
         out.append(
             PresenceOut(
                 account_id=who,
@@ -488,7 +486,7 @@ async def presence(ctx: RequestContext, wanted: PresenceFilter) -> list[Presence
                 until=facts.leave_until,
                 back=facts.back,
                 order=facts.order,
-                stage=facts.stage,
+                stage=facts.stage if shown else None,
             )
         )
     return out

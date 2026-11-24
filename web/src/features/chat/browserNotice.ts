@@ -1,6 +1,8 @@
 const KEY = 'titlecrm.chat.notices'
 
-export const noticesSupported = (): boolean => typeof Notification !== 'undefined'
+let broken = false
+
+export const noticesSupported = (): boolean => !broken && typeof Notification !== 'undefined'
 
 export const noticesBlocked = (): boolean => noticesSupported() && Notification.permission === 'denied'
 
@@ -27,10 +29,14 @@ export async function setNotices(me: string, on: boolean): Promise<boolean> {
 }
 
 export function notify(tag: string, title: string, body: string, open: () => void): void {
-  const n = new Notification(title, { tag, body })
-  n.onclick = () => {
-    window.focus()
-    open()
-    n.close()
+  try {
+    const n = new Notification(title, { tag, body })
+    n.onclick = () => {
+      window.focus()
+      open()
+      n.close()
+    }
+  } catch {
+    broken = true
   }
 }

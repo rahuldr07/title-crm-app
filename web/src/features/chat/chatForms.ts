@@ -1,5 +1,5 @@
 import { z } from 'zod/mini'
-import { clockIn, FOREVER, GROUP_MAX, isMuted, presenceSentence, TITLE_MAX, type Conversation, type Zone } from '@/domain/chat/chat'
+import { clockIn, FOREVER, GROUP_MAX, isMuted, TITLE_MAX, type Conversation, type Zone } from '@/domain/chat/chat'
 import type { ChatSource } from '@/domain/chat/source'
 import { toIst, TZ2 } from '@/shared/lib/format'
 import type { ListOpt } from '@/shared/ui/Combobox'
@@ -22,14 +22,13 @@ export const renameSchema = z.object({ title })
 
 export const addSchema = (room: number) => z.object({ members: people('Choose at least one person to add.', room) })
 
-export function personOpts(source: ChatSource, zone: Zone, skip: readonly string[] = []): ListOpt<string>[] {
+export function personOpts(source: ChatSource, skip: readonly string[] = []): ListOpt<string>[] {
   return source
     .people()
     .filter((id) => !skip.includes(id))
     .map((id) => {
       const name = source.name(id)
-      const p = source.presence(id)
-      return { v: id, label: name, avatar: name, ...(p ? { desc: presenceSentence(p, zone) } : {}) }
+      return { v: id, label: name, avatar: name }
     })
     .sort((a, b) => a.label.localeCompare(b.label))
 }

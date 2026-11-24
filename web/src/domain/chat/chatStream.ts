@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useChatPanel } from './chatPanel'
-import { connect, heard, isOpen, probe, sync, unreadOnce } from './chatCache'
+import { connect, freshen, heard, isOpen, probe, sync, unreadOnce } from './chatCache'
 
 interface Event {
   type: string
@@ -17,12 +17,13 @@ const WATCHDOG_MS = 60_000
 const CHECK_MS = 15_000
 const SLOW_POLL_MS = 60_000
 const RETRY_MAX_MS = 60_000
+const CLAIM_MS = 45_000
 const EVENTS = ['wake', 'resync', 'ping', 'close']
 
 let leading = false
-const focused = new Set<string>()
+const focused = new Map<string, number>()
 
-export const leads = (): boolean => leading && !focused.size
+export const leads = (): boolean => leading && ![...focused.values()].some((at) => performance.now() - at < CLAIM_MS)
 
 const here = (): boolean => document.visibilityState === 'visible' && document.hasFocus()
 
@@ -43,6 +44,7 @@ function run(panelOpen: () => boolean): () => void {
   let polled = -Infinity
   let due = 0
   let fold: number | null = null
+  let seen: number | null = null
   let retry: number | null = null
   let release: (() => void) | null = null
   const abort = new AbortController()
@@ -63,6 +65,17 @@ function run(panelOpen: () => boolean): () => void {
   }
   const handle = (e: Event) => {
     last = performance.now()
+    if (e.type === 'wake' && e.data.k === 'presence') {
+      heard('presence', undefined, e.data.a)
+      seen ??= window.setTimeout(
+        () => {
+          seen = null
+          freshen()
+        },
+        FOLD_MS + Math.random() * JITTER_MS,
+      )
+      return
+    }
     if (e.type === 'resync') {
       heard('presence')
       later(0)
@@ -99,6 +112,7 @@ function run(panelOpen: () => boolean): () => void {
   }
   const stale = () => performance.now() - last > WATCHDOG_MS
   const check = () => {
+    if (here()) claim(true)
     if (release && es?.readyState === EventSource.OPEN && stale()) open()
     const down = release ? fails >= 2 : stale()
     if (down && (panelOpen() || performance.now() - polled >= SLOW_POLL_MS)) {
@@ -121,7 +135,7 @@ function run(panelOpen: () => boolean): () => void {
   if (channel)
     channel.onmessage = ({ data: e }: MessageEvent<Event>) => {
       if (e.type === 'ask') claim()
-      else if (e.type === 'focus' && e.data.a) focused.add(e.data.a)
+      else if (e.type === 'focus' && e.data.a) focused.set(e.data.a, performance.now())
       else if (e.type === 'blur' && e.data.a) focused.delete(e.data.a)
       else handle(e)
     }
@@ -156,6 +170,7 @@ function run(panelOpen: () => boolean): () => void {
     channel?.close()
     window.clearInterval(timer)
     window.clearTimeout(fold ?? undefined)
+    window.clearTimeout(seen ?? undefined)
     window.clearTimeout(retry ?? undefined)
     window.removeEventListener('online', online)
     document.removeEventListener('visibilitychange', wake)

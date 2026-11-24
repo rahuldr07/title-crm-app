@@ -19,7 +19,8 @@ from titlecrm.core.context import RequestContext
 log = logging.getLogger("titlecrm.live")
 
 type Channel = Literal["chat", "chat_access"]
-type Loader = Callable[[], Awaitable[tuple[frozenset[UUID], frozenset[UUID]]]]
+type Members = tuple[frozenset[UUID], frozenset[UUID], frozenset[UUID]]
+type Loader = Callable[[], Awaitable[Members]]
 
 NOTIFY = text("SELECT pg_notify(:channel, :payload)")
 PAYLOAD_LIMIT = 1024
@@ -64,13 +65,15 @@ class Subscription:
         self.account = account
         self.conversations: frozenset[UUID] = frozenset()
         self.peers: frozenset[UUID] = frozenset()
+        self.membered: frozenset[UUID] = frozenset()
         self._loader = loader
         self._queue: asyncio.Queue[Wake] = asyncio.Queue(QUEUE_SIZE)
         self._reloading: asyncio.Task[None] | None = None
+        self._dirty = False
         self._ended = False
 
     async def __aenter__(self) -> Self:
-        self.conversations, self.peers = await self._loader()
+        self.conversations, self.peers, self.membered = await self._loader()
         self.hub._subscriptions.setdefault(self.tenant, set()).add(self)
         return self
 
@@ -109,8 +112,9 @@ class Subscription:
         self._replace(Wake("close", retry=retry))
 
     def reload(self) -> None:
-        if self._reloading is not None:
-            self._reloading.cancel()
+        if self._reloading is not None and not self._reloading.done():
+            self._dirty = True
+            return
         self._reloading = asyncio.create_task(self._reload())
 
     def _replace(self, wake: Wake) -> None:
@@ -119,11 +123,14 @@ class Subscription:
         self._queue.put_nowait(wake)
 
     async def _reload(self) -> None:
-        try:
-            self.conversations, self.peers = await self._loader()
-        except Exception:
-            log.exception("could not reload the conversations of a live subscriber")
-            self.offer(RESYNC)
+        self._dirty = True
+        while self._dirty:
+            self._dirty = False
+            try:
+                self.conversations, self.peers, self.membered = await self._loader()
+            except Exception:
+                log.exception("could not reload the conversations of a live subscriber")
+                self.offer(RESYNC)
 
 
 class Hub:
@@ -188,8 +195,7 @@ class Hub:
                 if account in subscription.peers:
                     subscription.offer(Wake("presence", author_id=account))
             elif kind == "member" and (
-                subscription.account == account
-                or wake.conversation_id in subscription.conversations
+                subscription.account == account or wake.conversation_id in subscription.membered
             ):
                 subscription.reload()
                 subscription.offer(wake)

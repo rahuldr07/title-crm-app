@@ -34,7 +34,7 @@ export function Composer({ conv, zone, reply, editing, onDone }: { conv: Convers
   }
   const other = conv.kind === 'direct' ? conv.members.find((m) => m.id !== source.me) : undefined
   const presence = other ? source.presence(other.id) : null
-  const away = other && presence && AWAY.has(presence.kind) ? `${source.name(other.id).split(' ')[0] ?? ''} is ${lower(presenceSentence(presence, zone))}. They will see this when they are back.` : null
+  const away = other && presence && AWAY.has(presence.kind) ? `${source.name(other.id).split(' ')[0] ?? ''} is ${lower(presenceSentence(presence, zone, source.now()))}. They will see this when they are back.` : null
   const people = conv.members.filter((m) => m.id !== source.me).map((m) => ({ id: m.id, name: source.name(m.id) }))
   const long = text.length > BODY_MAX
   const blank = !text.trim()

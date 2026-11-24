@@ -1,5 +1,5 @@
 import type { ChatKind } from '@/data/types'
-import { fmtTime, MONTHS, toIst, TZ, TZ2 } from '@/shared/lib/format'
+import { fmtTime, iso, MONTHS, toIst, TZ, TZ2 } from '@/shared/lib/format'
 
 export type Zone = typeof TZ | typeof TZ2
 
@@ -154,7 +154,12 @@ export const clockIn = (d: Date, zone: Zone): string => `${fmtTime(zone === TZ2 
 
 const day = (d: Date): string => `${DAYS[d.getDay()] ?? ''} ${d.getDate()} ${MONTHS[d.getMonth()] ?? ''}`
 
-export function presenceSentence(p: Presence, zone: Zone): string {
+const wall = (d: Date, zone: Zone): Date => (zone === TZ2 ? toIst(d) : d)
+
+const backAt = (back: Date, zone: Zone, at: Date): string =>
+  iso(wall(back, zone)) === iso(wall(at, zone)) ? `back at ${clockIn(back, zone)}` : `back ${day(wall(back, zone))} at ${clockIn(back, zone)}`
+
+export function presenceSentence(p: Presence, zone: Zone, at: Date): string {
   switch (p.kind) {
     case 'in':
       return `Checked in at ${clockIn(p.since, zone)}`
@@ -165,6 +170,6 @@ export function presenceSentence(p: Presence, zone: Zone): string {
     case 'leave':
       return `On leave until ${day(p.until)}`
     case 'off':
-      return p.back ? `Off shift · back at ${clockIn(p.back, zone)}` : 'Off shift'
+      return p.back ? `Off shift · ${backAt(p.back, zone, at)}` : 'Off shift'
   }
 }

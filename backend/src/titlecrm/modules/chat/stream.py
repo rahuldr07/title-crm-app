@@ -3,7 +3,6 @@ import json
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 from itertools import count
-from uuid import UUID
 
 from fastapi import Request
 from fastapi.responses import StreamingResponse
@@ -13,7 +12,7 @@ from titlecrm.core.context import RequestContext
 from titlecrm.core.database import transaction
 from titlecrm.core.dependencies import Identity
 from titlecrm.core.errors import Problem
-from titlecrm.core.live import Wake
+from titlecrm.core.live import Members, Wake
 from titlecrm.modules.chat.queries import MY_IDS, PEERS
 
 PING = 25.0
@@ -36,10 +35,11 @@ def _ids(wake: Wake) -> dict[str, str]:
 async def _events(request: Request, ctx: RequestContext, who: Identity) -> AsyncIterator[bytes]:
     engine = request.app.state.engine
 
-    async def load() -> tuple[frozenset[UUID], frozenset[UUID]]:
+    async def load() -> Members:
         async with transaction(engine, ctx, read_only=True) as fresh:
             mine = frozenset(await fresh.db.scalar(select(MY_IDS)) or ())
-            return mine, frozenset(await fresh.db.scalars(PEERS))
+            rows = (await fresh.db.execute(PEERS)).tuples().all()
+            return mine, frozenset(a for _, a in rows), frozenset(c for c, _ in rows)
 
     numbers = count(1)
     ends = who.ends_at
