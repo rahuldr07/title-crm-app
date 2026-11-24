@@ -2,7 +2,7 @@ import logging
 from datetime import datetime
 from uuid import UUID, uuid7
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 
 from titlecrm.core.context import RequestContext
@@ -95,6 +95,13 @@ async def include_chat(work: Work, request_id: UUID) -> None:
             added = {"chat_messages": len(chat["messages"])}
         elif found.kind is RequestKind.ERASURE:
             added = {"chat_messages_removed": await erase_person(ctx, account)}
+            await ctx.db.execute(
+                delete(Attachment).where(
+                    Attachment.request_id.in_(
+                        select(DataRequest.id).where(DataRequest.subject_account_id == account)
+                    )
+                )
+            )
         else:
             return
         await ctx.set_command(CHAT_JOB)
