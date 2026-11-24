@@ -18,7 +18,8 @@ const orderItem = (o: Order): PaletteItem => {
   const due = dueMeta(o.due, o.sentAt, o.srv?.standing)
   return {
     key: `/orders/${o.id}`,
-    label: [o.id, [o.co, o.st].filter(Boolean).join(', '), stage ? stageName(stage) : statusName(o.stt), due.tone === 'done' ? due.rel : due.late ? `${due.late} late` : `due ${due.rel}`].filter(Boolean).join(' · '),
+    label: [o.id, [o.co, o.st].filter(Boolean).join(', ')].filter(Boolean).join(' · '),
+    sub: [stage ? stageName(stage) : statusName(o.stt), due.tone === 'done' ? due.rel : due.late ? `${due.late} late` : `due ${due.rel}`].join(' · '),
     hint: o.cl,
   }
 }

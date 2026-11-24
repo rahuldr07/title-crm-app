@@ -9,7 +9,7 @@ import { DEMO_IDENTITY } from '@/shared/lib/demo'
 import { searchScope } from '@/app/paletteKey'
 import { RESET_DEMO_CONFIRM } from '@/app/resetDemo'
 import { useOrderHits } from '@/app/useOrderHits'
-import { actionOf, localGroups, ORDER_KEY, RESET_DEMO, SHORTCUT_HELP, termsOf } from './localSearch'
+import { actionOf, localGroups, rememberedOf, RESET_DEMO, SHORTCUT_HELP, termsOf } from './localSearch'
 import { useHome } from './useHome'
 import { viewOf } from './view'
 
@@ -42,8 +42,8 @@ export default function SearchBox({ open, onOpenChange, landing, onHelp }: { ope
       onPick={(key) => {
         const group = [...shown, ...home.groups, ...extra].find((g) => g.items.some((i) => i.key === key))
         const item = group?.items.find((i) => i.key === key)
-        const isOrder = ORDER_KEY.test(key)
-        if (me && item && (isOrder || ['Pages', 'Settings', 'Opened lately'].includes(group?.heading ?? ''))) remember(me.id, { key, label: isOrder ? key.slice('/orders/'.length) : item.label })
+        const kept = item && rememberedOf(item)
+        if (me && kept) remember(me.id, kept)
         const action = actionOf(key)
         if (key === SHORTCUT_HELP) helpNext.current = true
         else if (key === RESET_DEMO) resetNext.current = true

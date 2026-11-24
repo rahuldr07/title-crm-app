@@ -1,5 +1,6 @@
 import type { Person } from '@/data/types'
 import { menuFor, whoOf, type MenuWho } from '@/domain/auth/menu'
+import { allOrders, ordersSeenBy } from '@/domain/orders/orders'
 import type { Recent } from '@/domain/search/recents'
 import { FILLER, startsWord, strengthOf, words } from '@/shared/lib/words'
 import type { PaletteGroup, PaletteItem } from '@/shared/ui/Palette'
@@ -49,14 +50,16 @@ const GOES: Record<string, Go> = {
 const ALSO: Record<string, string> = {
   'act:order': 'create add',
   'act:staff': 'new employee staff joiner hire',
-  'act:leave': 'day off holiday vacation sick absent casual',
+  'act:leave': 'holiday day off vacation sick absent time casual',
   '/me/time': 'attendance punch clock login start',
-  'act:fix': 'forgot missed fix wrong',
-  'act:adv': 'loan money',
+  'act:fix': 'forgot missed attendance fix wrong',
+  'act:adv': 'loan money salary',
   'act:claim': 'reimbursement expense bill travel',
   '/me/pay': 'salary pay slip payslip',
-  '/settings/appearance': 'dark mode night light theme',
-  '/orders/inbox': 'email mail drafts',
+  '/settings/appearance': 'settings dark mode night light theme text size font density',
+  '/orders': 'list all',
+  '/mywork': 'queue tasks',
+  '/orders/inbox': 'email new mail drafts',
   '/counties': 'record website links',
   '/clients': 'customers law firms',
   '/billing': 'bills billing',
@@ -68,7 +71,7 @@ const APPLIES = ['attendance', 'leave', 'holidays', 'turnaround', 'loans']
 
 const OFTEN = ['act:leave', '/me/time']
 
-export const ORDER_KEY = /^\/orders\/(?!inbox$|new$)[^/]+$/
+const ORDER_KEY = /^\/orders\/(?!inbox$|new$)[^/]+$/
 
 const SECTION = 'set:'
 const PART = 'part:'
@@ -143,12 +146,19 @@ const actionsFor = (who: MenuWho): PaletteItem[] => [
 
 const tag =
   (kind: LocalItem['kind']) =>
-  (p: PaletteItem): LocalItem => ({ ...p, kind, also: p.key.startsWith(SECTION) ? (SECTION_WORDS[p.key.slice(SECTION.length)] ?? '') : (ALSO[p.key] ?? '') })
+  (p: PaletteItem): LocalItem => ({ ...p, kind, also: p.key.startsWith(SECTION) ? `settings ${SECTION_WORDS[p.key.slice(SECTION.length)] ?? ''}` : (ALSO[p.key] ?? '') })
 
 const pagesOf = (who: MenuWho): PaletteItem[] => {
   const menu = menuPages(who)
   return once([...menu, ...hostPages(who, menu), ...otherPages(who)])
 }
+
+export const rememberedOf = (item: PaletteItem): Recent | undefined =>
+  ORDER_KEY.test(item.key)
+    ? { key: item.key, label: item.key.slice('/orders/'.length) }
+    : (item.key.startsWith('/') && item.key !== '/security') || item.key.startsWith(SECTION) || item.key.startsWith(PART)
+      ? { key: item.key, label: item.label }
+      : undefined
 
 export const termsOf = (text: string): string[] => words(text).filter((w) => !FILLER.has(w) || /^orders?$/.test(w))
 
@@ -173,13 +183,14 @@ export function localGroups(person: Person | undefined, text: string, account: P
 
 export function homeGroups(person: Person | undefined, recents: readonly Recent[], desk: PaletteItem[], waiting: PaletteItem[]): PaletteGroup[] {
   const who = whoOf(person)
-  const known = new Set(person ? pagesOf(who).map((p) => p.key) : [])
-  const seen = recents.filter((r) => ORDER_KEY.test(r.key) || known.has(r.key)).slice(0, CAP)
+  const known = new Set(person ? [...pagesOf(who), ...sectionPages(who).filter((p) => !p.locked)].map((p) => p.key) : [])
+  const orders = who.server || !person ? null : new Set(ordersSeenBy(person, allOrders()).map((o) => `/orders/${o.id}`))
+  const seen = recents.filter((r) => (ORDER_KEY.test(r.key) ? (orders?.has(r.key) ?? true) : known.has(r.key))).slice(0, CAP)
   const often = person ? actionsFor(who).filter((a) => OFTEN.includes(a.key)) : []
   return [
     { heading: 'On your desk now', items: desk },
     { heading: 'Waiting to be assigned', items: waiting },
-    { heading: 'Opened lately', items: seen.map((r) => ({ key: r.key, label: r.label, hint: ORDER_KEY.test(r.key) ? 'Order' : 'Page' })) },
+    { heading: 'Opened lately', items: seen.map((r) => ({ key: r.key, label: r.label, hint: ORDER_KEY.test(r.key) ? 'Order' : r.key.startsWith(SECTION) ? 'Settings' : 'Page' })) },
     { heading: 'Often used', items: often },
   ]
     .filter((g) => g.items.length)
