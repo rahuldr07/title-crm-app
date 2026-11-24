@@ -36,7 +36,7 @@ const parse = (raw: unknown): Event['data'] => {
   }
 }
 
-function run(panelOpen: () => boolean): () => void {
+export function run(panelOpen: () => boolean): () => void {
   let stopped = false
   let es: EventSource | null = null
   let fails = 0

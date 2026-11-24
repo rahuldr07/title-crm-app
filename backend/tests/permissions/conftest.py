@@ -115,6 +115,10 @@ ADMIN = LEAD | {
     "payments.record",
     "leads.view",
     "leads.manage",
+    "chat.use",
+    "chat.groups.create",
+    "chat.announce",
+    "chat.moderate",
 }
 
 
