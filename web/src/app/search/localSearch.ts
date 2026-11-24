@@ -75,10 +75,10 @@ const ORDER_KEY = /^\/orders\/(?!inbox$|new$)[^/]+$/
 
 const SECTION = 'set:'
 const PART = 'part:'
-export const ORDERS_Q = 'orders-q:'
 
 export function actionOf(key: string): Go | undefined {
-  if (key.startsWith(ORDERS_Q)) return { to: '/orders', search: { q: key.slice(ORDERS_Q.length) } }
+  const at = key.indexOf('?')
+  if (at > 0) return { to: key.slice(0, at), search: Object.fromEntries(new URLSearchParams(key.slice(at + 1))) }
   if (key.startsWith(SECTION)) return { to: '/settings/$section', params: { section: key.slice(SECTION.length) } }
   if (!key.startsWith(PART)) return GOES[key]
   const [host = '', part = ''] = key.slice(PART.length).split(':')

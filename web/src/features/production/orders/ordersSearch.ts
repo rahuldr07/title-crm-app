@@ -1,3 +1,5 @@
+import { SEP } from '@/domain/orders/facetList'
+
 export type OrdersView = {
   scope?: string
   pill?: string
@@ -21,8 +23,6 @@ export type OrdersView = {
 export type Key = Exclude<keyof OrdersView, 'p'>
 
 const KEYS: readonly Key[] = ['scope', 'pill', 'stage', 'dw', 'w', 'cl', 'pr', 'tier', 'co', 'us', 'sig', 'q', 'sort', 'dir', 'peek', 'view']
-
-export const SEP = '|'
 
 const pageOf = (p: unknown): string | null => (/^[1-9]\d*$/.test(String(p ?? '')) ? String(p) : null)
 

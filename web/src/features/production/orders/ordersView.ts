@@ -1,6 +1,7 @@
 import { FACETS, type Filters } from '@/domain/orders/ordersFilter'
+import { SEP } from '@/domain/orders/facetList'
 import { FACET_KEY, type OrderDir, type OrderSort, type OrdersQuery } from '@/domain/orders/ordersQuery'
-import { SEP, type Key, type OrdersView } from './ordersSearch'
+import type { Key, OrdersView } from './ordersSearch'
 
 const SAVED_KEYS: readonly Key[] = ['scope', 'pill', 'stage', 'dw', 'w', 'cl', 'pr', 'tier', 'co', 'us', 'sig', 'q', 'sort', 'dir']
 

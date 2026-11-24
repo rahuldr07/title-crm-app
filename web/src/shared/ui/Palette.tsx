@@ -28,6 +28,7 @@ export interface PaletteView {
   pending: string | null
   empty: ReactNode | null
   marks: readonly string[]
+  waiting: boolean
 }
 
 interface Choices {
@@ -38,6 +39,7 @@ interface Choices {
   view: PaletteView
   onPick: (key: string, second: boolean) => void
   onMove?: () => void
+  onHold?: () => Promise<string | null>
   preview?: (key: string | null) => ReactNode
 }
 
@@ -102,7 +104,7 @@ function Row({ item, marks, secondRef, onPick }: { item: PaletteItem; marks: rea
   )
 }
 
-function Choose({ label, placeholder, search, onSearch, view, onPick, onMove }: Choices) {
+function Choose({ label, placeholder, search, onSearch, view, onPick, onMove, onHold }: Choices) {
   const root = useRef<HTMLDivElement>(null)
   const secondRef = useRef(false)
   const moved = useRef(false)
@@ -136,6 +138,10 @@ function Choose({ label, placeholder, search, onSearch, view, onPick, onMove }: 
       }}
       onKeyDown={(e) => {
         secondRef.current = e.key === 'Enter' && (e.ctrlKey || e.metaKey)
+        if (e.key === 'Enter' && view.waiting && onHold) {
+          e.preventDefault()
+          void onHold().then((key) => (key ? onPick(key, false) : root.current?.querySelector<HTMLElement>('[cmdk-item][aria-selected="true"]')?.click()))
+        }
         if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !moved.current) {
           moved.current = true
           onMove?.()
@@ -211,7 +217,7 @@ function Choose({ label, placeholder, search, onSearch, view, onPick, onMove }: 
             <span className="tf-skeleton tf-search__skel" />
           </>
         ) : view.groups.length === 0 && view.empty ? (
-          <p>{view.empty}</p>
+          view.empty
         ) : null}
       </div>
       <p className="tf-search__keys" aria-hidden>

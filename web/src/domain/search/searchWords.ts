@@ -1,3 +1,5 @@
+import { SEP } from '@/domain/orders/facetList'
+import { FACET_KEY } from '@/domain/orders/ordersQuery'
 import { FILLER, words } from '@/shared/lib/words'
 import { istDay } from '@/shared/lib/ist'
 import { MONTHS, parseIso } from '@/shared/lib/format'
@@ -115,3 +117,25 @@ export function readWords(text: string, stages: readonly StageWord[], today: Dat
 }
 
 export const withoutChip = (text: string, chip: Chip): string => text.replace(new RegExp(`(^|\\s)${chip.source.replace(/\s+/g, '\\s+')}(?=\\s|$)`, 'i'), ' ').replace(/\s+/g, ' ').trim()
+
+export function ordersAddress(r: Reading, stages: readonly StageWord[], holder?: string): { search: Record<string, string>; left: Chip[] } {
+  const search: Record<string, string> = {}
+  const left: Chip[] = []
+  const q = r.chips.length ? r.rest : r.q
+  if (q) search.q = q
+  for (const c of r.chips) {
+    const set = (key: keyof typeof FACET_KEY, value: string | undefined): void => {
+      if (value) search[FACET_KEY[key]] = value
+      else left.push(c)
+    }
+    if (c.key === 'rush') set('tier', 'rush')
+    else if (c.key === 'late') set('due', 'late')
+    else if (c.key === 'due') set('due', r.filters.due === 'today' ? 'today' : undefined)
+    else if (c.key === 'mine') set('with', 'me')
+    else if (c.key === 'unassigned') set('with', 'nobody')
+    else if (c.key === 'holder') set('with', holder)
+    else if (c.key === 'stage') set('stage', stages.filter((s) => r.filters.stage?.includes(s.code)).map((s) => s.key).join(SEP))
+    else left.push(c)
+  }
+  return { search, left }
+}
