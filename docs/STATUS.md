@@ -37,7 +37,7 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
-- 23 Nov (client order forms, `plans/pdf-orders-and-order-form.md`, rulings and parked items in
+- 23 Nov (client order forms, `.superpowers/archive/plans/pdf-orders-and-order-form.md`, rulings and parked items in
   `.superpowers/sdd/pdf-orders-and-order-form/progress.md`; 90a31000 to c59fbf2e): an order can now
   be taken in from the client's PDF or image form. Each attached file is read in a limited child
   process (locked, unreadable and not-a-document files are marked; at most 30 pages kept), the rules
@@ -58,8 +58,11 @@ is live.
   read as the product, the reading job importing an infrastructure type, a hand-written
   capability check, the form panel's page area not taking focus (axe), and two repo-rule misses.
   Every web gate and browser check passed on a clean copy of 709b469a (LCP misses only where the
-  base e5739d5c misses the same way); the backend gate passes but for one older provisioning test
-  (admin now holds `orders.read_all`, from 0078) and two teardown warnings, all outside intake.
+  base e5739d5c misses the same way); the backend gate passes but for two teardown warnings
+  outside intake. The final review's fixes (`final-review.md`, `final-fix-report.md` in that
+  folder): an unverified Claude value no longer replaces a different value the rules read, a rules
+  instruction Claude left out is kept, a duplicate of an order the person cannot see says to ask a
+  lead instead of "Nothing changed.", and the test admin holds `orders.read_all`.
 - 21 Nov (phone bottom bar): the hidden screen-reader count on badged tabs took a row in the icon box, so badged tabs clipped their pill and badge and sat their labels higher; the icon rules now match only the icon box (1db6e8d2).
 - 21 Nov (owner answers): casual leave is not encashable (decision 95,
   `backend/decisions/decisions-2026-11-21.md`): Install defaults adds Casual leave not encashable,

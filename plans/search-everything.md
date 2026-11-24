@@ -10,7 +10,7 @@
 
 **Spec:** `docs/superpowers/specs/2026-11-23-search-everything-design.md` (mockup `docs/superpowers/specs/2026-11-23-search-everything-mockup.html`). Read both before any task; section numbers below are the spec's.
 
-Branch `ui-redesign`, worktree `/home/rahul/projects/Title-CRM/.claude/worktrees/ui-redesign`. Run after `plans/pdf-orders-and-order-form.md` is done (it owns migration 0080, the drafts' `lender`, and `/orders/$orderId/form`).
+Branch `ui-redesign`, worktree `/home/rahul/projects/Title-CRM/.claude/worktrees/ui-redesign`. Run after `.superpowers/archive/plans/pdf-orders-and-order-form.md` is done (it owns migration 0080, the drafts' `lender`, and `/orders/$orderId/form`).
 
 ## Global Constraints
 
