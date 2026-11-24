@@ -222,20 +222,30 @@ describe('two tabs', () => {
   })
 
   it('opens one stream, relays it to the other tab and hands over when the leader closes', async () => {
+    const asks = () => bus.log.filter((n) => n.type === 'ask').length
     const first = start()
     await settle()
     start()
     await settle()
     expect(FakeSource.all).toHaveLength(1)
+    expect(asks()).toBe(1)
+    const before = syncs.length
     FakeSource.all[0]?.up()
     FakeSource.all[0]?.emit('wake', { k: 'message', c: 'c9', a: 'ravi' })
     expect(bus.log.filter((n) => n.type === 'wake')).toEqual([{ type: 'wake', data: { k: 'message', c: 'c9', a: 'ravi' } }])
+    await vi.advanceTimersByTimeAsync(500)
+    expect(syncs.length - before).toBe(2)
     first()
     await settle()
+    expect(asks()).toBe(2)
     expect(FakeSource.all).toHaveLength(2)
     expect(FakeSource.all[0]?.readyState).toBe(FakeSource.CLOSED)
-    expect(bus.log.some((n) => n.type === 'ask')).toBe(true)
     expect(leads()).toBe(true)
+    const handed = syncs.length
+    FakeSource.all[1]?.up()
+    FakeSource.all[1]?.emit('wake', { k: 'message', c: 'c9', a: 'ravi' })
+    await vi.advanceTimersByTimeAsync(500)
+    expect(syncs.length - handed).toBe(1)
   })
 
   it('stops leading while another tab holds the focus', async () => {

@@ -1,5 +1,5 @@
 import asyncio
-from collections.abc import Awaitable, Iterator
+from collections.abc import Awaitable, Callable, Iterator
 from typing import Any
 from uuid import UUID, uuid7
 
@@ -18,7 +18,13 @@ from titlecrm.main import create_app
 from titlecrm.modules.auth import service as auth_service
 from titlecrm.modules.chat import jobs, queries, service
 from titlecrm.modules.chat.models import Kind
-from titlecrm.modules.chat.schemas import ChatNoteCreate, MembersCreate, MessageFilter
+from titlecrm.modules.chat.schemas import (
+    ChatNoteCreate,
+    DirectOpen,
+    MembersCreate,
+    MessageCreate,
+    MessageFilter,
+)
 from titlecrm.modules.privacy import jobs as privacy_jobs
 
 THREAD = "/api/chat/orders/{}/thread/open"
@@ -44,6 +50,16 @@ async def refusal(act: Awaitable[Any]) -> Problem:
     with pytest.raises(Problem) as refused:
         await act
     return refused.value
+
+
+def together[T](
+    barrier: asyncio.Barrier, act: Callable[..., Awaitable[T]]
+) -> Callable[..., Awaitable[T]]:
+    async def at_once(ctx: RequestContext, *args: Any) -> T:
+        await barrier.wait()
+        return await act(ctx, *args)
+
+    return at_once
 
 
 def messages_in(crew: Crew, conversation: UUID) -> list[tuple[int, str]]:
@@ -85,9 +101,18 @@ async def test_a_retry_racing_the_first_send_gives_one_message_and_one_wake(
 ) -> None:
     direct = await crew.direct(crew.asha, crew.ravi)
     client = uuid7()
+    barrier = asyncio.Barrier(3)
     async with listening(app_url) as ear:
         sent = await asyncio.gather(
-            *(crew.send(crew.asha, direct, "Payoff letter attached", client) for _ in range(3))
+            *(
+                crew.run(
+                    crew.asha,
+                    together(barrier, service.add_message),
+                    direct,
+                    MessageCreate(body="Payoff letter attached", client_id=client),
+                )
+                for _ in range(3)
+            )
         )
         heard = await ear.heard()
     assert {(m.id, m.seq) for m in sent} == {(sent[0].id, 1)}
@@ -111,12 +136,15 @@ async def test_a_client_id_reused_for_other_text_or_another_conversation_is_refu
 
 @pytest.mark.concurrency
 async def test_concurrent_direct_opens_for_one_pair_make_one_conversation(crew: Crew) -> None:
-    opened = await asyncio.gather(
-        crew.direct(crew.asha, crew.ravi),
-        crew.direct(crew.ravi, crew.asha),
-        crew.direct(crew.asha, crew.ravi),
-        crew.direct(crew.ravi, crew.asha),
+    barrier = asyncio.Barrier(4)
+    pairs = [(crew.asha, crew.ravi), (crew.ravi, crew.asha)] * 2
+    made = await asyncio.gather(
+        *(
+            crew.run(a, together(barrier, service.open_direct), DirectOpen(account_id=b.account))
+            for a, b in pairs
+        )
     )
+    opened = [c.id for c in made]
     assert len(set(opened)) == 1
     rows = crew.rows(
         "SELECT count(*) FROM chat_conversations WHERE tenant_id = :t AND kind = 'direct'",
@@ -134,8 +162,17 @@ async def test_concurrent_direct_opens_for_one_pair_make_one_conversation(crew: 
 async def test_concurrent_sends_get_consecutive_seqs_with_no_gaps(crew: Crew) -> None:
     group = await crew.group(crew.lead, crew.asha, crew.ravi, crew.meena)
     senders = [crew.asha, crew.ravi, crew.meena, crew.lead] * 3
+    barrier = asyncio.Barrier(len(senders))
     sent = await asyncio.gather(
-        *(crew.send(who, group, f"note {n}") for n, who in enumerate(senders))
+        *(
+            crew.run(
+                who,
+                together(barrier, service.add_message),
+                group,
+                MessageCreate(body=f"note {n}", client_id=uuid7()),
+            )
+            for n, who in enumerate(senders)
+        )
     )
     assert sorted(m.seq for m in sent) == list(range(1, len(senders) + 1))
     assert [seq for seq, _ in messages_in(crew, group)] == list(range(1, len(senders) + 1))

@@ -1,6 +1,7 @@
 from collections.abc import Iterator
 from uuid import UUID, uuid7
 
+import httpx2
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -8,13 +9,14 @@ from sqlalchemy import Engine, text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from tests.auth.authenticator import Authenticator
-from tests.auth.conftest import ORIGIN, RP_ID, master_keyset
+from tests.auth.conftest import ORIGIN, PADDING, RP_ID, master_keyset
 from tests.conftest import clear_limits
 from tests.core.test_dependencies import serve
 from titlecrm.core import crypto
 from titlecrm.core.config import settings
 from titlecrm.core.context import RequestContext, Scope, SystemActor
 from titlecrm.core.database import transaction
+from titlecrm.infrastructure import pwned
 from titlecrm.main import create_app
 from titlecrm.modules.tenants.access import create_platform_account
 from titlecrm.modules.tenants.dependencies import COOKIE
@@ -33,6 +35,9 @@ def console(app_url: str, owner: Engine, monkeypatch: pytest.MonkeyPatch) -> Ite
     monkeypatch.setenv("TITLECRM_PASSKEY_RP_ID", RP_ID)
     monkeypatch.setenv("TITLECRM_MASTER_KEYSET", master_keyset())
     monkeypatch.setenv("TITLECRM_APP_BASE_URL", ORIGIN)
+    monkeypatch.setattr(
+        pwned, "TRANSPORT", httpx2.MockTransport(lambda request: httpx2.Response(200, text=PADDING))
+    )
     settings.cache_clear()
     crypto.master.cache_clear()
     with TestClient(create_app(), base_url="https://testserver") as served:
