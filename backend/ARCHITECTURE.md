@@ -520,6 +520,7 @@ function nobody may execute, which gives the new company its admin, lead and sta
 default grants from `capabilities.default_roles`.
 Sign-in adds `find_accounts()`, `session_by_token()`, `touch_session()`, `challenge_by_token()`
 and `link_by_token()` (anonymous scope only) and `record_security_event()` (any scope).
+Search adds `search_order_ids()`, `search_order_idents()` and `search_draft_lender_ids()` (company scope, ids only; Extensions below).
 Support access adds `start_impersonation()` and `end_impersonation()` (company scope, section 10).
 `session_by_token()` returns the session's ids, times and sign-in `method`, nothing about the
 person. `link_by_token()` returns an invite, reset, email-change, recovery or second-factor-reset
@@ -543,6 +544,11 @@ lower-cased letters and digits alone, for order numbers, parcels and file number
 `holds_bare()` and `close_to()` query through them, and the trigram GIN indexes are declared over
 the same expressions (`words_index()`, `bare_index()`), so an index serves the query only while
 both go through these helpers. `core/words.py` splits a text the same way in Python.
+Search narrows candidates in SECURITY DEFINER functions that return only ids, because RLS blocks
+trigram index use (non-leakproof operators); RLS and visible_orders recheck every id. They are
+`search_order_ids()`, `search_order_idents()` and `search_draft_lender_ids()` (migration 0083), each
+filtered on `app.tenant_id` and empty without it, and their bodies repeat the `spaced()` and
+`stripped()` expressions, which `tests/architecture/test_search_functions.py` pins.
 
 ### What is stored and what is computed
 

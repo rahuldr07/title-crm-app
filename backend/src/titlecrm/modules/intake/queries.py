@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from typing import Literal, cast
 from uuid import UUID
 
-from sqlalchemy import func, literal, select
+from sqlalchemy import Uuid, func, literal, select
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import NotFound
@@ -84,7 +84,10 @@ async def lenders_starting(ctx: RequestContext, word: str, fuzzy: bool = False) 
     match = close_to if fuzzy else word_start
     rows = await ctx.db.execute(
         select(IntakeDraft.order_id, IntakeDraft.lender)
-        .where(IntakeDraft.order_id.is_not(None), match(IntakeDraft.lender, word))
+        .where(
+            IntakeDraft.order_id.in_(select(func.search_draft_lender_ids(word, fuzzy, type_=Uuid))),
+            match(IntakeDraft.lender, word),
+        )
         .order_by(IntakeDraft.order_id)
         .limit(MOST_FOUND)
     )

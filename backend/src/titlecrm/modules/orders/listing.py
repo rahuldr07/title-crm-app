@@ -31,11 +31,12 @@ from sqlalchemy import (
     union,
 )
 from sqlalchemy.orm import aliased, join
+from sqlalchemy.types import Uuid
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import local_date, start_of_day, zone
 from titlecrm.core.errors import Invalid, NotFound
-from titlecrm.core.orm import close_to, constant, contains, holds_bare, word_start
+from titlecrm.core.orm import constant, contains, holds_bare
 from titlecrm.core.words import bare, digits, search_words, starts_word
 from titlecrm.modules.clients import (
     ProductLabel,
@@ -53,7 +54,7 @@ from titlecrm.modules.orders.loading import (
     sees_every_order,
     visible_orders,
 )
-from titlecrm.modules.orders.models import Order, OrderCost, OrderNote, OrderParty, OrderStage
+from titlecrm.modules.orders.models import Order, OrderCost, OrderNote, OrderStage
 from titlecrm.modules.orders.rules import CANCELED, SENT, SOON_HOURS
 from titlecrm.modules.orders.schemas import (
     DueWindow,
@@ -125,23 +126,24 @@ class Named:
 NAMED_NONE = Named({}, {}, {})
 
 
+def _idents(found: str) -> Select[tuple[UUID]]:
+    return select(func.search_order_idents(found, type_=Uuid))
+
+
 def same_number(text: str) -> ColumnElement[bool] | None:
     plain = digits(text).lstrip("0")
     if len(digits(text)) < FEWEST_DIGITS or not plain:
         return None
     number = func.regexp_replace(Order.number, constant("[^0-9]+"), constant(""), constant("g"))
-    return and_(holds_bare(Order.number, plain), func.ltrim(number, constant("0")) == plain)
+    return and_(Order.id.in_(_idents(plain)), func.ltrim(number, constant("0")) == plain)
 
 
 def identifier(text: str) -> CompoundSelect[tuple[UUID]] | None:
     if len(digits(text)) < FEWEST_DIGITS:
         return None
-    found = bare(text)
     number = same_number(text)
     return union(
-        select(Order.id).where(holds_bare(Order.number, found)),
-        select(Order.id).where(holds_bare(Order.parcel_number, found)),
-        select(Order.id).where(holds_bare(Order.client_file_number, found)),
+        _idents(bare(text)),
         *([] if number is None else [select(Order.id).where(number)]),
     )
 
@@ -149,19 +151,16 @@ def identifier(text: str) -> CompoundSelect[tuple[UUID]] | None:
 def _holds(
     word: str, named: Named, products: Sequence[ProductLabel], fuzzy: bool
 ) -> CompoundSelect[tuple[UUID]]:
-    near = close_to if fuzzy else word_start
     found: list[Select[tuple[UUID]]] = [
-        select(Order.id).where(near(Order.property_street, word)),
-        select(Order.id).where(near(Order.property_city, word)),
-        select(Order.id).where(word_start(Order.property_zip, word)),
-        select(Order.id).where(word_start(Order.instructions, word)),
-        select(OrderParty.order_id).where(near(OrderParty.full_name, word)),
+        select(func.search_order_ids(word, fuzzy, type_=Uuid)),
     ]
     picked = [p.id for p in products if starts_word(p.name, word) or starts_word(p.code, word)]
     if picked:
         found.append(select(Order.id).where(Order.product_id.in_(picked)))
     if digits(word) == word and len(word) >= FEWEST_DIGITS:
-        found.append(select(Order.id).where(holds_bare(Order.number, word)))
+        found.append(
+            select(Order.id).where(Order.id.in_(_idents(word)), holds_bare(Order.number, word))
+        )
     if named.clients:
         found.append(select(Order.id).where(Order.client_id.in_(list(named.clients))))
     if named.counties:
