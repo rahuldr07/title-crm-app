@@ -1427,7 +1427,9 @@ on a row before it reads `useOrderDetail(uuid, false)`, then draws `orderById()`
 (the same `@container` line that hides the aside) each row carries a "⋮" named "More about <label>" that opens a nested
 `Dialog` drawn by the existing `tf-dialog` phone rules (`--radius-dialog`, `tf-sheet-up`, no new animation) holding the
 same `preview(key)` and the same acts. Escape or the scrim closes the sheet and not the box, focus goes back to the row's
-"⋮", and any act closes both, since every act leaves the box.
+"⋮", and any act closes both, since every act leaves the box. Between 640 and 900 px the sheet is the centred `tf-dialog`, a bottom
+sheet only under 640 px; the "⋮" is a sibling of the `role="option"` row, never inside it, and the box arms `holdPageBeneath()` so a second
+tap after Close or an act does not reach the page.
 
 **A form is `Form` over react-hook-form.** `useZodForm(schema, defaults)`
 (`src/shared/hooks/useZodForm.ts`) takes a zod/mini schema kept beside the form
