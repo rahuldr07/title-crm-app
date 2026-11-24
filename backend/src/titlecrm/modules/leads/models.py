@@ -5,7 +5,7 @@ from uuid import UUID
 from sqlalchemy import CheckConstraint, ForeignKeyConstraint, Index, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column
 
-from titlecrm.core.orm import CompanyRecord, company_table_args
+from titlecrm.core.orm import CompanyRecord, company_table_args, words_index
 
 
 def to_account(local: str) -> ForeignKeyConstraint:
@@ -20,6 +20,7 @@ class Lead(CompanyRecord):
     __tablename__ = "leads"
     __table_args__ = company_table_args(
         Index("ix_leads_tenant_id_created_at_id", "tenant_id", "created_at", "id"),
+        words_index(__tablename__, "company_name"),
         to_account("owner_id"),
         Index("ix_leads_tenant_id_status", "tenant_id", "status"),
         Index("ix_leads_open", "tenant_id", postgresql_where=text("status NOT IN ('won', 'lost')")),
@@ -49,6 +50,7 @@ class LeadContact(CompanyRecord):
     __table_args__ = company_table_args(
         to_lead(),
         Index("ix_lead_contacts_tenant_id_lead_id", "tenant_id", "lead_id"),
+        words_index(__tablename__, "full_name"),
         CheckConstraint("full_name IS NOT NULL OR email IS NOT NULL", name="reachable"),
     )
 

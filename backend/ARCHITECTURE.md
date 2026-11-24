@@ -530,6 +530,20 @@ renewed. The failure counters, known
 devices, step-up and unlock add none: each read or write runs in the company one of these functions
 named, under row-level security.
 
+### Extensions
+
+`pg_trgm` is the one extension, installed by migration 0081 into its own schema, `extensions`, on
+which the app role has `USAGE` only. It stays out of `public` so that `public` keeps only functions
+that pin their `search_path`; it is therefore always named in full, the operator as
+`OPERATOR(extensions.<%)` and the operator class as `extensions.gin_trgm_ops`. Search matches a
+text in one of two forms, built once in `core/orm.py`: `spaced()`, the lower-cased text with
+apostrophes dropped, every other run of characters that are not letters or digits made one space,
+and one space in front (so `LIKE '% word%'` is "a word starts with"); and `stripped()`, the
+lower-cased letters and digits alone, for order numbers, parcels and file numbers. `word_start()`,
+`holds_bare()` and `close_to()` query through them, and the trigram GIN indexes are declared over
+the same expressions (`words_index()`, `bare_index()`), so an index serves the query only while
+both go through these helpers. `core/words.py` splits a text the same way in Python.
+
 ### What is stored and what is computed
 
 Store facts, identifiers from outside systems, decisions, and any value that must not change when a

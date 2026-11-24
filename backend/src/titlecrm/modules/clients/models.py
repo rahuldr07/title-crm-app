@@ -5,7 +5,7 @@ from uuid import UUID
 from sqlalchemy import CheckConstraint, ForeignKeyConstraint, Index, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column
 
-from titlecrm.core.orm import CompanyRecord, company_table_args
+from titlecrm.core.orm import CompanyRecord, company_table_args, words_index
 
 
 class Client(CompanyRecord):
@@ -18,6 +18,7 @@ class Client(CompanyRecord):
         CheckConstraint("rush_minimum_hours >= 1", name="rush_minimum_hours"),
         CheckConstraint("payment_terms_days BETWEEN 0 AND 365", name="payment_terms_days"),
         CheckConstraint("deal_value >= 0", name="deal_value"),
+        words_index(__tablename__, "name"),
     )
 
     code: Mapped[str]
