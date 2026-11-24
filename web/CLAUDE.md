@@ -1376,6 +1376,15 @@ starts a word of the label, the hint or the item's `also` words (`localSearch.ts
 best result's. Every result goes through the check its own screen makes — `menuFor()`, `partsFor()`,
 `sectionsFor()` — and no result line shows money (`check:pricing` searches it as a lead).
 
+**The box reads plain filter words as chips.** `readWords(text, stages, today)` in `domain/search/searchWords.ts` is the one
+reader, never a model: `@name`, rush, late, due today or tomorrow, yesterday, last weekday, mine, unassigned and
+`in <stage>` become removable chips under the input (`withoutChip()` takes the words back out), and `q` (what a search
+sends) and `rest` (what is left after the chips) drop `FILLER` and the pay words (`SENSITIVE`, which also raise the
+"never in search" note). A stage is read from `useStatuses()` with `statusCode()`, never `useWorkflow()` (waiting statuses
+only), and only when a status of that name, or starting with the words, exists. Callers pass the stages and today in so a
+second reading of the same text (the chips dropped) never derives them again. `FACET_KEY` lives in
+`domain/orders/ordersQuery.ts`, the one list of the Orders page's address keys.
+
 **The box keeps the entry small and recents on the device.** `CommandPalette` is the only part of the box in
 the entry chunk: the Ctrl K listener and the idle prefetch of `./search/SearchBox`; nothing else imports
 `app/search` or `domain/search`, so the box stays a lazy chunk (the budget script and

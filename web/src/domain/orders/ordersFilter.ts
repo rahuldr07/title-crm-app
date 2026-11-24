@@ -144,7 +144,7 @@ function valuesOf(o: Order, facet: Facet, v: OrderViewer, now: Date, signals?: S
     case 'product':
       return [o.pr]
     case 'tier':
-      return o.srv ? [o.srv.tier] : []
+      return o.srv ? [o.srv.tier] : o.tier ? [o.tier] : []
     case 'county':
       return o.co ? [countyKey(o)] : []
     case 'state':

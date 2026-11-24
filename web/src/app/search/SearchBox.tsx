@@ -1,6 +1,10 @@
-import { useRef, useState, type RefObject } from 'react'
+import { useMemo, useRef, useState, type RefObject } from 'react'
 import { useSession } from '@/domain/auth/SessionProvider'
+import { useStatuses } from '@/domain/company/statuses'
+import { statusCode } from '@/domain/clients/clients.map'
 import { remember } from '@/domain/search/recents'
+import { readWords, withoutChip } from '@/domain/search/searchWords'
+import { now } from '@/shared/lib/clock'
 import { useGo } from '@/shared/hooks/useGo'
 import { Palette } from '@/shared/ui/Palette'
 import { useConfirm } from '@/shared/ui/Confirm'
@@ -28,6 +32,9 @@ export default function SearchBox({ open, onOpenChange, landing, onHelp }: { ope
   const shown = localGroups(me, search, who)
   const extra = useOrderHits(search)
   const home = useHome(open)
+  const statuses = useStatuses()
+  const stages = useMemo(() => statuses.map(([key, [name]]) => ({ key, code: statusCode(key), name })), [statuses])
+  const read = readWords(search, stages, now())
 
   return (
     <Palette
@@ -38,7 +45,22 @@ export default function SearchBox({ open, onOpenChange, landing, onHelp }: { ope
       placeholder={`Search ${searchScope(me)}, or pick an action`}
       search={search}
       onSearch={setSearch}
-      view={viewOf(home.groups, home.lead, shown, extra, termsOf(search), search)}
+      view={{
+        ...viewOf(home.groups, home.lead, shown, extra, termsOf(search), search),
+        chips: read.chips.map((c) => ({ label: c.label, onRemove: () => setSearch(withoutChip(search, c)) })),
+        notes: read.sensitive
+          ? [
+              {
+                tone: 'lock',
+                body: (
+                  <>
+                    <b>Pay, bank and ID details are never in search</b>, for anyone. Your own are under My pay.
+                  </>
+                ),
+              },
+            ]
+          : [],
+      }}
       onPick={(key) => {
         const group = [...shown, ...home.groups, ...extra].find((g) => g.items.some((i) => i.key === key))
         const item = group?.items.find((i) => i.key === key)

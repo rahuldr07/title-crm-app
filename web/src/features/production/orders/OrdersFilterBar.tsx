@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { statusName, useStatuses } from '@/domain/company/statuses'
 import { DUE_OPTIONS, FACETS, filtersSet, type Facet, type Filters } from '@/domain/orders/ordersFilter'
-import type { OrderCounts } from '@/domain/orders/ordersQuery'
+import { FACET_KEY, type OrderCounts } from '@/domain/orders/ordersQuery'
 import { useShortcuts } from '@/shared/hooks/useShortcuts'
 import { Btn } from '@/shared/ui/Button'
 import { Combobox } from '@/shared/ui/Combobox'
@@ -10,7 +10,7 @@ import { FilterBar, type FilterTag } from '@/shared/ui/FilterBar'
 import { dropView, saveView } from '@/shared/ui/tablePrefs'
 import { useUi } from '@/shared/ui/UiProvider'
 import { SIGNALS } from './orderRows'
-import { FACET_KEY, SORTS, joinList, savedSearch } from './ordersView'
+import { SORTS, joinList, savedSearch } from './ordersView'
 import type { OrdersView } from './ordersSearch'
 
 const OUT: readonly Facet[] = ['stage', 'due', 'with', 'client']

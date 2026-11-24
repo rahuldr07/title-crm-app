@@ -16,12 +16,10 @@ const tidy = (g: PaletteGroup): PaletteGroup => {
     : g
 }
 
-export const viewOf = (home: readonly PaletteGroup[], lead: boolean, shown: readonly PaletteGroup[], extra: readonly PaletteGroup[], terms: readonly string[], search: string): PaletteView => {
+export const viewOf = (home: readonly PaletteGroup[], lead: boolean, shown: readonly PaletteGroup[], extra: readonly PaletteGroup[], terms: readonly string[], search: string): Omit<PaletteView, 'chips' | 'notes'> => {
   const at = shown.findIndex((g) => g.heading === 'Pages') + 1 || shown.length
   return {
-    chips: [],
     tries: TRIES(lead),
-    notes: [],
     groups: terms.length ? [...shown.slice(0, at), ...extra, ...shown.slice(at)].map(tidy) : [...home],
     pending: null,
     empty: search.trim() ? `Nothing matches “${search}”.` : null,

@@ -1,6 +1,8 @@
 import type { Order } from '@/data/types'
 import { FACETS, PILL_KEYS, facetCounts, matchesFilters, matchesPill, ownerOf, stageAt, type Facet, type Filters, type OrderViewer, type Signals } from './ordersFilter'
 
+export const FACET_KEY = { stage: 'stage', due: 'dw', with: 'w', client: 'cl', product: 'pr', tier: 'tier', county: 'co', state: 'us', signal: 'sig' } as const satisfies Record<Facet, string>
+
 export type OrderSort = 'due' | 'received' | 'property' | 'client' | 'stage' | 'holder' | 'delivered_at'
 
 export type OrderDir = 'asc' | 'desc'
