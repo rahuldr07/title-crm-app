@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, type ReactNode, type RefObject } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Dialog, DialogContent, DialogTitle } from './primitives/dialog'
 import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from './primitives/command'
 
@@ -41,6 +41,7 @@ interface Choices {
   onMove?: () => void
   onHold?: () => Promise<string | null>
   preview?: (key: string | null) => ReactNode
+  second?: string
 }
 
 const pointAtSelected = (box: HTMLElement) => {
@@ -104,8 +105,10 @@ function Row({ item, marks, secondRef, onPick }: { item: PaletteItem; marks: rea
   )
 }
 
-function Choose({ label, placeholder, search, onSearch, view, onPick, onMove, onHold }: Choices) {
+function Choose({ label, placeholder, search, onSearch, view, onPick, onMove, onHold, preview, second }: Choices) {
   const root = useRef<HTMLDivElement>(null)
+  const [at, setAt] = useState<string | null>(null)
+  const shown = view.groups.some((g) => [...g.items, ...(g.more ? [g.more] : [])].some((i) => i.key === at)) ? at : null
   const secondRef = useRef(false)
   const moved = useRef(false)
 
@@ -137,6 +140,8 @@ function Choose({ label, placeholder, search, onSearch, view, onPick, onMove, on
       label={label}
       shouldFilter={false}
       loop
+      value={at ?? ''}
+      onValueChange={setAt}
       onKeyUp={() => {
         secondRef.current = false
       }}
@@ -203,16 +208,23 @@ function Choose({ label, placeholder, search, onSearch, view, onPick, onMove, on
           </p>
         ))}
       </div>
-      <CommandList className="tf-search__list">
-        {view.groups.map((g) => (
-          <CommandGroup key={g.heading} heading={`${g.heading} · ${g.total}`}>
-            {g.items.map((item) => (
-              <Row key={item.key} item={item} marks={view.marks} secondRef={secondRef} onPick={onPick} />
-            ))}
-            {g.more ? <Row item={g.more} marks={[]} secondRef={secondRef} onPick={onPick} /> : null}
-          </CommandGroup>
-        ))}
-      </CommandList>
+      <div className="tf-search__main">
+        <CommandList className="tf-search__list">
+          {view.groups.map((g) => (
+            <CommandGroup key={g.heading} heading={`${g.heading} · ${g.total}`}>
+              {g.items.map((item) => (
+                <Row key={item.key} item={item} marks={view.marks} secondRef={secondRef} onPick={onPick} />
+              ))}
+              {g.more ? <Row item={g.more} marks={[]} secondRef={secondRef} onPick={onPick} /> : null}
+            </CommandGroup>
+          ))}
+        </CommandList>
+        {preview ? (
+          <aside className="tf-search__pane" aria-label="Preview" onKeyDown={(e) => e.key === 'Enter' && e.stopPropagation()}>
+            {preview(shown)}
+          </aside>
+        ) : null}
+      </div>
       <div className="tf-search__status" role="status">
         {view.pending !== null ? (
           <>
@@ -231,6 +243,11 @@ function Choose({ label, placeholder, search, onSearch, view, onPick, onMove, on
         <span>
           <kbd className="tf-kbd">Enter</kbd> open
         </span>
+        {second ? (
+          <span>
+            <kbd className="tf-kbd">{second}</kbd> <kbd className="tf-kbd">Enter</kbd> second action
+          </span>
+        ) : null}
         <span>
           <kbd className="tf-kbd">Esc</kbd> clear
         </span>

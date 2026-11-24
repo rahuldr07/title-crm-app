@@ -20,13 +20,13 @@ export interface PaletteAccount {
   switchable: boolean
 }
 
-interface Go {
+export interface Go {
   to: string
   params?: Record<string, string>
   search?: Record<string, string>
 }
 
-interface LocalItem extends PaletteItem {
+export interface LocalItem extends PaletteItem {
   kind: 'do' | 'page' | 'setting'
   also: string
 }

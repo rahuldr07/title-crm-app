@@ -11,17 +11,21 @@ import { useDebounced } from '@/shared/hooks/useDebounced'
 import { useGo } from '@/shared/hooks/useGo'
 import { Palette } from '@/shared/ui/Palette'
 import { useConfirm } from '@/shared/ui/Confirm'
+import { useCopy } from '@/shared/ui/useCopy'
 import { PERSISTS } from '@/shared/lib/persisted'
 import { DEMO_IDENTITY } from '@/shared/lib/demo'
-import { searchScope } from '@/app/paletteKey'
+import { onApple, searchScope } from '@/app/paletteKey'
 import { RESET_DEMO_CONFIRM } from '@/app/resetDemo'
-import { actionOf, localGroups, rememberedOf, RESET_DEMO, SHORTCUT_HELP, termsOf } from './localSearch'
+import { actsOf, whoMay, type Act } from './actions'
+import { localGroups, rememberedOf, RESET_DEMO, SHORTCUT_HELP, termsOf } from './localSearch'
 import { arrange, dropsChips, exactOf, holdsEnter, leftover, noneFound, serverGroups, variants, WAIT_MS } from './merge'
+import { Preview } from './Preview'
 import { useHome } from './useHome'
 import { viewOf } from './view'
 
 export default function SearchBox({ open, onOpenChange, landing, onHelp }: { open: boolean; onOpenChange: (open: boolean) => void; landing: RefObject<HTMLElement | null>; onHelp: () => void }) {
-  const { me, account } = useSession()
+  const { me, account, can } = useSession()
+  const { copy } = useCopy()
   const navigate = useGo()
   const confirm = useConfirm()
   const helpNext = useRef(false)
@@ -64,6 +68,9 @@ export default function SearchBox({ open, onOpenChange, landing, onHelp }: { ope
   const relax = useFoundWithout(variants(settled, asked.chips, readOf), settledNow && noneFound(found, shown.length, pending))
   const groups = arrange(shown, seen ? serverGroups(seen, typed, ordersAddress(dropped ? whole : asked, stages, found?.holder?.id)) : [], moved, was)
   const waiting = holdsEnter(read.rest, pending)
+  const may = whoMay(account, can)
+  const items = [...shown.flatMap((g) => g.items), ...home.groups.flatMap((g) => g.items)]
+  const run = (a: Act) => ('copy' in a ? copy(a.copy, a.label.replace(/^Copy /, '').toLowerCase()) : navigate(a.go))
 
   useEffect(() => {
     if (pending || !waiter.current) return
@@ -110,16 +117,31 @@ export default function SearchBox({ open, onOpenChange, landing, onHelp }: { ope
         waiting,
         onSearch: setSearch,
       })}
-      onPick={(key) => {
+      second={onApple(navigator.platform) ? '⌘' : 'Ctrl'}
+      preview={(key) => (
+        <Preview
+          itemKey={key}
+          found={seen}
+          local={items}
+          acts={key ? actsOf(key, seen, items, may) : []}
+          onAct={(a) => {
+            onOpenChange(false)
+            run(a)
+          }}
+        />
+      )}
+      onPick={(key, second) => {
         const group = [...groups, ...home.groups].find((g) => g.items.some((i) => i.key === key))
         const item = group?.items.find((i) => i.key === key)
         const kept = item && rememberedOf(item)
         if (me && kept) remember(me.id, kept)
-        const action = actionOf(key)
         if (key === SHORTCUT_HELP) helpNext.current = true
         else if (key === RESET_DEMO) resetNext.current = true
-        else if (action) navigate(action)
-        else navigate({ to: key })
+        else {
+          const acts = actsOf(key, seen, items, may)
+          const act = acts[second ? 1 : 0] ?? acts[0]
+          if (act) run(act)
+        }
       }}
       onClosed={() => {
         setSearch('')

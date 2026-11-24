@@ -1412,6 +1412,16 @@ every access in try/catch; `rememberedOf()` keeps only pages, settings and order
 `kit.css` and nothing in `Palette.tsx` is a Tailwind utility but the input's reset and `sr-only`. Enter opens, Ctrl or ⌘ Enter is
 the second action, Escape clears a non-empty box and closes an empty one.
 
+**The box previews the highlighted row.** `Palette` tracks the row cmdk highlights and draws `preview(key)` in an aside
+beside the list; the box is 60rem and an `@container` rule in the `tf-search` block shows the aside from 900 px of its own
+width (below that it is hidden). `actsOf()` in `app/search/actions.ts` is the one list of what a row
+can do: the first act is Enter's, the second Ctrl or ⌘ Enter's (the footer names the modifier with `onApple()`), a locked
+setting has none, Copy address goes through `useCopy()` (`shared/ui/useCopy.ts`, the same copy and toast as `CopyButton`),
+Assign or Reassign only with `assign.view` and `assign.manage` (the seed's `assign`) and never on a closed order, Open profile
+only with `people`, Their orders for a person only with `all`. The preview shows no fee and no money but an invoice's line,
+which the server sends only with `pricing`, and a person the viewer cannot open shows only a name. `OrderPreview` waits 150 ms
+on a row before it reads `useOrderDetail(uuid, false)`, then draws `orderById()` (the seed at once).
+
 **A form is `Form` over react-hook-form.** `useZodForm(schema, defaults)`
 (`src/shared/hooks/useZodForm.ts`) takes a zod/mini schema kept beside the form
 (`swapSchema.ts` beside `SwapForm.tsx`, built from the checks in
