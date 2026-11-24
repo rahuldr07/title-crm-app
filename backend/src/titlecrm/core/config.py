@@ -19,6 +19,7 @@ class Settings(BaseSettings):
 
     environment: Literal["development", "test", "staging", "production"]
     database_url: Annotated[SecretStr, AfterValidator(_postgres)]
+    listen_database_url: Annotated[SecretStr, AfterValidator(_postgres)] | None = None
     sentry_dsn: SecretStr | None = None
     master_keyset: SecretStr | None = None
     session_secret: SecretStr | None = None
@@ -46,6 +47,10 @@ class Settings(BaseSettings):
     pdf_max_pages: Annotated[int, Field(gt=0)] = 30
     anthropic_api_key: SecretStr | None = None
     intake_model: str = "claude-sonnet-5-5"
+
+    @property
+    def listen_url(self) -> str:
+        return (self.listen_database_url or self.database_url).get_secret_value()
 
     @property
     def deployed(self) -> bool:

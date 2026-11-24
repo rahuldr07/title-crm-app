@@ -18,6 +18,7 @@ from titlecrm.core.database import (
     revision,
 )
 from titlecrm.core.errors import PROBLEM_RESPONSES, NotReady, install_problem_handlers
+from titlecrm.core.live import Hub
 from titlecrm.core.middleware import (
     BodyLimitMiddleware,
     CrossSiteMiddleware,
@@ -107,12 +108,16 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         FastAPIInstrumentor.instrument_app(app)
         app.middleware_stack = app.build_middleware_stack()
         SQLAlchemyInstrumentor().instrument(engine=engine.sync_engine)
+    hub = Hub()
     try:
         await refuse_privileged_role(engine)
         app.state.engine = engine
+        app.state.hub = hub
+        hub.start(configured.listen_url)
         async with pwned.shared():
             yield
     finally:
+        await hub.stop()
         await engine.dispose()
 
 
