@@ -7,6 +7,7 @@ from uuid import UUID, uuid7
 from sqlalchemy import delete, func, insert, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
+from titlecrm.core import live
 from titlecrm.core.catalogue import OWNER_GRANTS, TEMPLATES, PermissionScope
 from titlecrm.core.context import RequestContext
 from titlecrm.core.database import advisory_lock, get_or_404
@@ -140,6 +141,9 @@ async def guarded(
     await (nested.commit() if keep and refusal is None else nested.rollback())
     if refusal is not None:
         raise refused(refusal)
+    if keep:
+        for account in sorted({change.account_id for change in found.changes}):
+            await live.publish(ctx, "chat_access", {"account": str(account)})
     return Outcome(found, before, after)
 
 
@@ -362,6 +366,7 @@ async def expire_due(ctx: RequestContext) -> int:
             {"change": {"role_expired": expired}, "roles": [str(role)], "gained": [], "lost": []},
         )
         await record(ctx, "permissions.role_expired", account, {"event": str(event), **expired})
+        await live.publish(ctx, "chat_access", {"account": str(account)})
         if NOTICE in app.tasks:
             await defer(
                 ctx,

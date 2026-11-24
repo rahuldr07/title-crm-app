@@ -106,7 +106,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     traced = configure_sentry(dsn.get_secret_value() if dsn else None, configured.environment)
     engine = create_engine(configured.database_url.get_secret_value())
     if traced:
-        FastAPIInstrumentor.instrument_app(app)
+        FastAPIInstrumentor.instrument_app(app, excluded_urls="/api/chat/stream")
         app.middleware_stack = app.build_middleware_stack()
         SQLAlchemyInstrumentor().instrument(engine=engine.sync_engine)
     hub = Hub()

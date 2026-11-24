@@ -37,6 +37,7 @@ class Identity:
     granted: Mapping[str, PermissionScope] | None = None
     access_version: str | None = None
     roles: tuple[HeldRole, ...] = ()
+    ends_at: datetime | None = None
 
 
 ACCESS_VERSION = "X-Access-Version"

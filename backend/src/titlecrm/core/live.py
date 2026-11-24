@@ -2,10 +2,12 @@ import asyncio
 import json
 import logging
 import secrets
+import signal
+import threading
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
 from dataclasses import dataclass
-from types import TracebackType
+from types import FrameType, TracebackType
 from typing import Literal, Self
 from uuid import UUID
 
@@ -26,6 +28,7 @@ BACKOFF = (1, 2, 5, 10)
 USAGE_EVERY = 60
 USAGE_WARNING = 0.5
 RETRY_MS = (1000, 5000)
+EXIT_SIGNALS = (signal.SIGINT, signal.SIGTERM)
 
 
 @dataclass(frozen=True, slots=True)
@@ -129,16 +132,34 @@ class Hub:
 
     def start(self, dsn: str) -> None:
         self._task = asyncio.create_task(self._listen(dsn))
+        if threading.current_thread() is threading.main_thread():
+            for number in EXIT_SIGNALS:
+                self._close_on(number)
 
-    async def stop(self) -> None:
+    def close(self) -> None:
         for found in list(self._subscriptions.values()):
             for subscription in list(found):
                 subscription.close(RETRY_MS[0] + secrets.randbelow(RETRY_MS[1] - RETRY_MS[0] + 1))
+
+    async def stop(self) -> None:
+        self.close()
         if self._task is not None:
             self._task.cancel()
             with suppress(asyncio.CancelledError):
                 await self._task
             self._task = None
+
+    def _close_on(self, number: int) -> None:
+        previous = signal.getsignal(number)
+        if not callable(previous):
+            return
+        loop = asyncio.get_running_loop()
+
+        def handle(received: int, frame: FrameType | None) -> None:
+            loop.call_soon_threadsafe(self.close)
+            previous(received, frame)
+
+        signal.signal(number, handle)
 
     def subscribe(self, tenant: UUID, account: UUID, loader: Loader) -> Subscription:
         return Subscription(self, tenant, account, loader)

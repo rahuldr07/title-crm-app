@@ -9,6 +9,7 @@ from sqlalchemy import ColumnElement, Row, delete, select, text, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 from sqlalchemy.orm import InstrumentedAttribute
 
+from titlecrm.core import live
 from titlecrm.core.context import RequestContext, Scope, SystemActor, UserActor, blocked
 from titlecrm.core.database import transaction
 from titlecrm.core.dependencies import Resolve
@@ -52,6 +53,10 @@ class Reauth:
     tenant_id: UUID
     account_id: UUID
     token_hash: bytes
+
+
+async def _chat_ended(ctx: RequestContext, account: UUID) -> None:
+    await live.publish(ctx, "chat_access", {"account": str(account)})
 
 
 def company_of(tenant: UUID, account: UUID) -> RequestContext:
@@ -159,6 +164,8 @@ async def issue_session(
         await record(
             ctx, "session.revoked", account, {"reason": RevokedBecause.REPLACED}, session=old
         )
+    if replaced:
+        await _chat_ended(ctx, account)
     return raw, made
 
 
@@ -180,6 +187,7 @@ async def revoke_session(
     )
     if done is not None:
         await record(ctx, "session.revoked", account, {"reason": reason}, session=session)
+        await _chat_ended(ctx, account)
     return done is not None
 
 
@@ -226,6 +234,8 @@ async def end_sign_ins(
             .returning(AccountSession.id)
         )
     ).all()
+    if revoked:
+        await _chat_ended(ctx, account)
     return len(revoked)
 
 

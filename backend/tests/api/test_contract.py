@@ -238,7 +238,7 @@ def test_a_route_without_a_tag_cannot_be_added() -> None:
 
 
 @UNCLOSED
-@schema.parametrize()
+@schema.exclude(path="/api/chat/stream").parametrize()
 @fuzz_settings(suppress_health_check=[HealthCheck.filter_too_much, HealthCheck.too_slow])
 def test_every_operation_honours_its_contract(case: Case[Any], fuzzer: Fuzzer) -> None:
     headers, cookies = fuzzer.fresh()

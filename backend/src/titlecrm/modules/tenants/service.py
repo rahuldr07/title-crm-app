@@ -1,9 +1,11 @@
+from dataclasses import replace
 from uuid import UUID, uuid7
 
 from sqlalchemy import delete, func, select, text
 from sqlalchemy.exc import DBAPIError, IntegrityError
 
-from titlecrm.core.context import RequestContext
+from titlecrm.core import live
+from titlecrm.core.context import RequestContext, Scope
 from titlecrm.core.database import advisory_lock
 from titlecrm.core.errors import Conflict, Gone, NotFound, refused
 from titlecrm.core.jobs import defer
@@ -136,7 +138,9 @@ async def _set_status(
 
 async def suspend_tenant(ctx: RequestContext, tenant: UUID, body: ReasonCreate) -> StatusChangedOut:
     ctx.require_platform()
-    return await _set_status(ctx, tenant, "suspended", body, "tenant.suspended")
+    changed = await _set_status(ctx, tenant, "suspended", body, "tenant.suspended")
+    await live.publish(replace(ctx, scope=Scope.TENANT, tenant_id=tenant), "chat_access", {})
+    return changed
 
 
 async def reactivate_tenant(

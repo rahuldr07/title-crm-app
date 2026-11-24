@@ -2614,7 +2614,7 @@ transactions) are PostgreSQL's behaviour.
   already migrated for the next release keeps the running one ready, so a release never drains the
   fleet. Readiness counts against the flood limit; liveness does not, and neither names the
   revision. `/docs`, `/redoc` and `/openapi.json` are served only in development and test.
-- **Uvicorn.** uvloop, `--timeout-keep-alive 75` (longer than a load balancer's usual 60 s idle
+- **Uvicorn.** uvloop, `--timeout-graceful-shutdown 30`, `--timeout-keep-alive 75` (longer than a load balancer's usual 60 s idle
   timeout), `--proxy-headers`, and `FORWARDED_ALLOW_IPS` set to the load balancer's range so the
   client address the flood limit and the sign-in failure limit count is the real one. Staging and
   production refuse to start with it unset or containing `*`; `127.0.0.1` suits a proxy on the
@@ -2623,7 +2623,18 @@ transactions) are PostgreSQL's behaviour.
   `TITLECRM_LISTEN_DATABASE_URL`, a direct connection, since `LISTEN` does not survive transaction
   pooling. The edge serves HTTP/2, so one stream per browser does not use up the six connections
   HTTP/1.1 allows per origin, and the proxy's idle timeout is 60 s or more (the stream pings every
-  25 s).
+  25 s). `GET /api/chat/stream` sends `wake` (ids only: `k` kind, `c` conversation, `a` author),
+  `resync` (first, on open, and whenever the hub lost track), `ping` and `close`; `id:` counts per
+  stream and `Last-Event-ID` is ignored, because the client resumes from its sync cursor. It holds
+  no transaction: `identity` checks once at open, and `identify(request, touch=False)` again only
+  at the session's end or idle deadline, so a stream never keeps a session alive. A `chat_access`
+  notification (session revoked or signed out, permissions changed, company suspended) ends it at
+  once, and the client's reconnect settles access. It is left out of tracing.
+- **Shutdown.** uvicorn runs the lifespan shutdown only after open connections close, so the hub
+  also wraps uvicorn's SIGTERM and SIGINT handlers: on the signal every stream gets `close` with a
+  `retry:` of 1–5 s, jittered, and ends, and clients reconnect to the next instance. Deploys run
+  uvicorn with `--timeout-graceful-shutdown 30` (the image's command does), which bounds the wait
+  for anything still open.
 - **Uploads.** The API refuses a body over 1 MiB with 413, by its declared length or while it
   streams; the proxy should refuse earlier.
   Files go from the browser to storage through pre-signed URLs; the API records the key.

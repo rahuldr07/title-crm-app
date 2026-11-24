@@ -2,9 +2,10 @@ from typing import Annotated
 from uuid import UUID
 
 import fastapi
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import StreamingResponse
 
-from titlecrm.core.dependencies import Command, Query
+from titlecrm.core.dependencies import Command, Identity, Query, identity
 from titlecrm.modules.chat import queries, service
 from titlecrm.modules.chat.schemas import (
     ChatMessageOut,
@@ -32,6 +33,7 @@ from titlecrm.modules.chat.schemas import (
     SyncOut,
     UnreadOut,
 )
+from titlecrm.modules.chat.stream import open_stream
 
 router = APIRouter(prefix="/api/chat", tags=["chat"])
 
@@ -39,6 +41,17 @@ router = APIRouter(prefix="/api/chat", tags=["chat"])
 @router.get("/sync")
 async def sync(wanted: Annotated[SyncFilter, fastapi.Query()], ctx: Query) -> SyncOut:
     return await queries.sync(ctx, wanted)
+
+
+@router.get(
+    "/stream",
+    response_class=StreamingResponse,
+    responses={200: {"content": {"text/event-stream": {"schema": {"type": "string"}}}}},
+)
+async def stream(
+    request: Request, who: Annotated[Identity, Depends(identity)], ctx: Query
+) -> StreamingResponse:
+    return open_stream(request, ctx, who)
 
 
 @router.get("/conversations")

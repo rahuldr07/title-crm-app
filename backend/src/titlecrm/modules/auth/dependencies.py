@@ -15,7 +15,14 @@ from titlecrm.core.middleware import client_key
 from titlecrm.modules.auth.flows import LOOKUP, SIGNED_OUT, digest
 from titlecrm.modules.auth.guards import ClientFailures
 from titlecrm.modules.auth.proofs import Gate
-from titlecrm.modules.auth.rules import PASSKEY_METHOD, SessionState, due_for_touch, ended, idle
+from titlecrm.modules.auth.rules import (
+    IDLE,
+    PASSKEY_METHOD,
+    SessionState,
+    due_for_touch,
+    ended,
+    idle,
+)
 from titlecrm.modules.auth.sign_in import Caller
 
 COOKIE = "__Host-Http-tcrm_sid"
@@ -58,7 +65,7 @@ def impersonation_of(found: dict[str, str] | None) -> Impersonation | None:
     return Impersonation(UUID(found["by"]), UUID(found["tenant"]), found["name"], found["reason"])
 
 
-async def identify(request: Request) -> Identity:
+async def identify(request: Request, *, touch: bool = True) -> Identity:
     raw = request.cookies.get(COOKIE)
     if not raw:
         raise Unauthorized("auth.signed_out", SIGNED_OUT)
@@ -72,8 +79,10 @@ async def identify(request: Request) -> Identity:
             raise Unauthorized("auth.session_expired", "Your session has ended; sign in again.")
         if idle(state, ctx.now):
             raise Unauthorized("auth.session_idle", "You have been away; unlock to continue.")
-        if due_for_touch(state, ctx.now) and request.headers.get("x-poll") != "1":
+        touched = touch and due_for_touch(state, ctx.now) and request.headers.get("x-poll") != "1"
+        if touched:
             await ctx.db.execute(TOUCH, {"id": found.session_id})
+        seen = ctx.now if touched else found.last_seen_at
     if request.method not in SAFE and not hmac.compare_digest(
         request.headers.get("x-csrf-token", "").encode("latin-1"),
         csrf_token(found.session_id).encode(),
@@ -88,4 +97,5 @@ async def identify(request: Request) -> Identity:
         passkey_session=found.method == PASSKEY_METHOD,
         second_factor_required=found.second_factor_required,
         impersonation=impersonation_of(found.impersonation),
+        ends_at=min(found.expires_at, seen + IDLE),
     )
