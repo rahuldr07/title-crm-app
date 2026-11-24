@@ -750,11 +750,12 @@ negative), so winning any lead the API accepted cannot fail on it.
 
 - One `models.py` per module; `titlecrm/metadata.py` imports every one, so Alembic and the
   catalog tests see the whole metadata.
-- Every table declares its access for the app role (`crud`, `append` or `read`) and whether it is
-  audited, through `table_args()` or `company_table_args()` in `core/orm.py`; a company table
-  also gets its `(tenant_id, id)` key from `company_table_args()`. The migration writes the same
-  thing with the helpers in `migrations/helpers.py`, and the catalog tests fail when the
-  database and the declaration differ.
+- Every table declares its access for the app role (`crud`, `edit` with no delete, `append` or
+  `read`) and whether it is audited, through `table_args()` or `company_table_args()` in
+  `core/orm.py`; a company table also gets its `(tenant_id, id)` key from
+  `company_table_args()`. The migration writes the same thing with the helpers in
+  `migrations/helpers.py`, and the catalog tests fail when the database and the declaration
+  differ.
 - Enumerations are `text` with a `CHECK` (`Choice` and `one_of()`), never a native enum or a
   `varchar(n)`, so adding a value is one expand step.
 - Relationships only between a module's own tables, always `lazy="raise"`; load them with

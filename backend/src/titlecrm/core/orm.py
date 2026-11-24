@@ -25,7 +25,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.schema import SchemaItem
 from sqlalchemy.sql.elements import SQLCoreOperations
 
-type Access = Literal["crud", "append", "read"]
+type Access = Literal["crud", "edit", "append", "read"]
 
 APP_ROLE = "titlecrm_app"
 

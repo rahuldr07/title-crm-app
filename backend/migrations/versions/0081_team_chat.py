@@ -15,6 +15,7 @@ from migrations.helpers import (
     remove_capabilities,
     stamps,
 )
+from titlecrm.core.orm import Access
 
 revision = "0081"
 down_revision = "0080"
@@ -54,27 +55,26 @@ MINE = """
 CREATE FUNCTION chat_my_conversations() RETURNS uuid[]
 {header}
 AS $$
-  SELECT coalesce(array_agg(c.id), '{}')
-    FROM public.chat_conversations c
-   WHERE coalesce(current_setting('app.impersonator', true), '') = ''
-     AND nullif(current_setting('app.user_id', true), '')::uuid IS NOT NULL
-     AND c.tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid
-     AND (
-       c.kind = 'announce'
-       OR EXISTS (
+  SELECT CASE WHEN coalesce(current_setting('app.impersonator', true), '') <> '' THEN '{}'
+  ELSE ARRAY(
+    SELECT m.conversation_id FROM public.chat_members m
+     WHERE m.tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid
+       AND m.account_id = nullif(current_setting('app.user_id', true), '')::uuid
+       AND m.left_at IS NULL
+    UNION
+    SELECT c.id FROM public.chat_conversations c
+     WHERE c.tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid
+       AND c.kind = 'announce'
+       AND nullif(current_setting('app.user_id', true), '')::uuid IS NOT NULL
+    UNION
+    SELECT c.id FROM public.chat_conversations c
+     WHERE c.tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid
+       AND c.created_by = nullif(current_setting('app.user_id', true), '')::uuid
+       AND NOT EXISTS (
          SELECT FROM public.chat_members m
           WHERE m.tenant_id = c.tenant_id AND m.conversation_id = c.id
-            AND m.account_id = nullif(current_setting('app.user_id', true), '')::uuid
-            AND m.left_at IS NULL
        )
-       OR (
-         c.created_by = nullif(current_setting('app.user_id', true), '')::uuid
-         AND NOT EXISTS (
-           SELECT FROM public.chat_members m
-            WHERE m.tenant_id = c.tenant_id AND m.conversation_id = c.id
-         )
-       )
-     )
+  ) END
 $$
 """
 SYSTEM_SIGNATURE = "chat_system()"
@@ -92,8 +92,16 @@ GUARDED = (
     "chat_message_revisions",
     "chat_reactions",
     "chat_counters",
-    "chat_members",
 )
+MINE_ANY = "= ANY ((SELECT chat_my_conversations())::uuid[])"
+SYSTEM_OR = "(SELECT chat_system()) OR "
+DIRECT_PAIR = """
+NOT EXISTS (
+  SELECT FROM public.chat_conversations c
+   WHERE c.tenant_id = chat_members.tenant_id AND c.id = chat_members.conversation_id
+     AND c.kind = 'direct' AND chat_members.account_id NOT IN (c.direct_a, c.direct_b)
+)
+"""
 SEED = """
 INSERT INTO chat_conversations (id, tenant_id, kind, title)
   SELECT gen_random_uuid(), t.id, 'announce', 'Announcements' FROM tenants t;
@@ -176,9 +184,9 @@ def conversation(table: str, name: str | None = None) -> sa.Constraint:
 
 def message(table: str) -> sa.Constraint:
     return sa.ForeignKeyConstraint(
-        ["tenant_id", "message_id"],
-        ["chat_messages.tenant_id", "chat_messages.id"],
-        name=op.f(f"fk_{table}_tenant_id_message_id_chat_messages"),
+        ["tenant_id", "conversation_id", "message_id"],
+        ["chat_messages.tenant_id", "chat_messages.conversation_id", "chat_messages.id"],
+        name=op.f(f"fk_{table}_message"),
         ondelete="CASCADE",
     )
 
@@ -219,7 +227,7 @@ def flag(name: str, default: str) -> sa.Column[Any]:
     return sa.Column(name, sa.Boolean(), server_default=sa.text(default), nullable=False)
 
 
-def table(name: str, *items: Any, audited: bool = False) -> None:
+def table(name: str, *items: Any, audited: bool = False, access: Access = "crud") -> None:
     op.create_table(
         name,
         uuid("id"),
@@ -229,7 +237,7 @@ def table(name: str, *items: Any, audited: bool = False) -> None:
         *company_keys(name, account=False),
     )
     enable_tenant_rls(name)
-    grant_app(name, "crud")
+    grant_app(name, access)
     if audited:
         audit(name)
 
@@ -263,7 +271,9 @@ def tables() -> None:
         ),
         check(c, "group_title", "kind <> 'group' OR char_length(title) BETWEEN 1 AND 60"),
         audited=True,
+        access="edit",
     )
+    op.create_index("ix_chat_conversations_tenant_id_created_by", c, ["tenant_id", "created_by"])
     for kind, columns in (
         ("room", ["tenant_id", "department_id"]),
         ("announce", ["tenant_id"]),
@@ -298,6 +308,7 @@ def tables() -> None:
         unique(t, "conversation_id", "account_id"),
         check(t, "role", "role IN ('owner', 'member')"),
         audited=True,
+        access="edit",
     )
     op.create_index(
         "ix_chat_members_current",
@@ -334,6 +345,7 @@ def tables() -> None:
         account(t, "author_id"),
         account(t, "removed_by"),
         unique(t, "conversation_id", "seq"),
+        unique(t, "conversation_id", "id"),
         unique(t, "author_id", "client_id"),
         check(t, "body", BODY),
     )
@@ -400,25 +412,27 @@ def tables() -> None:
     )
 
 
-def membership(
-    name: str, column: str = "conversation_id", insert: str = "", both: str = ""
-) -> None:
-    passes = (
-        f"(SELECT chat_system()) OR {column} = ANY ((SELECT chat_my_conversations())::uuid[]){both}"
-    )
+def membership(name: str, using: str, check: str | None = None) -> None:
     op.execute(
-        f"CREATE POLICY chat_membership ON {name} AS RESTRICTIVE FOR ALL USING ({passes})"
-        f" WITH CHECK ({passes}{insert})"
+        f"CREATE POLICY chat_membership ON {name} AS RESTRICTIVE FOR ALL USING ({using})"
+        f" WITH CHECK ({check or using})"
     )
 
 
 def policies() -> None:
     create_sql_definer(SYSTEM_SIGNATURE, SYSTEM)
     create_sql_definer(MINE_SIGNATURE, MINE)
+    mine = f"{SYSTEM_OR}conversation_id {MINE_ANY}"
     for name in GUARDED:
-        membership(name)
-    membership("chat_member_state", both=f" OR (account_id = {USER} AND {NO_IMPERSONATOR})")
-    membership("chat_conversations", "id", f" OR (created_by = {USER} AND {NO_IMPERSONATOR})")
+        membership(name, mine)
+    membership("chat_member_state", f"{mine} OR (account_id = {USER} AND {NO_IMPERSONATOR})")
+    membership("chat_members", mine, f"{mine} AND {DIRECT_PAIR}")
+    membership(
+        "chat_conversations",
+        f"{SYSTEM_OR}id {MINE_ANY}",
+        f"{SYSTEM_OR}((id {MINE_ANY} OR (created_by = {USER} AND {NO_IMPERSONATOR}))"
+        f" AND (kind = 'group' OR (kind = 'direct' AND {USER} IN (direct_a, direct_b))))",
+    )
 
 
 def permissions() -> None:
@@ -462,7 +476,6 @@ def permissions() -> None:
 def upgrade() -> None:
     tables()
     policies()
-    op.execute("SELECT set_config('app.chat_system', 'on', true)")
     for statement in SEED.split(";"):
         op.execute(statement)
     permissions()

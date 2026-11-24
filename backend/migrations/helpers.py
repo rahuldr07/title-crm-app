@@ -10,6 +10,7 @@ from titlecrm.core.orm import APP_ROLE, Access
 
 PRIVILEGES: dict[Access, str] = {
     "crud": "SELECT, INSERT, UPDATE, DELETE",
+    "edit": "SELECT, INSERT, UPDATE",
     "append": "SELECT, INSERT",
     "read": "SELECT",
 }

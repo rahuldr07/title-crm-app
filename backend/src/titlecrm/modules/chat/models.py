@@ -46,11 +46,12 @@ def to_conversation(name: str | None = None) -> ForeignKeyConstraint:
     )
 
 
-def to_message() -> ForeignKeyConstraint:
+def to_message(name: str) -> ForeignKeyConstraint:
     return ForeignKeyConstraint(
-        ["tenant_id", "message_id"],
-        ["chat_messages.tenant_id", "chat_messages.id"],
+        ["tenant_id", "conversation_id", "message_id"],
+        ["chat_messages.tenant_id", "chat_messages.conversation_id", "chat_messages.id"],
         ondelete="CASCADE",
+        name=name,
     )
 
 
@@ -108,6 +109,8 @@ class Conversation(CompanyRecord):
         CheckConstraint(
             "kind <> 'group' OR char_length(title) BETWEEN 1 AND 60", name="group_title"
         ),
+        Index("ix_chat_conversations_tenant_id_created_by", "tenant_id", "created_by"),
+        access="edit",
     )
 
     kind: Mapped[Kind] = mapped_column(Choice(Kind))
@@ -145,6 +148,7 @@ class Member(CompanyRecord):
             postgresql_where=text("left_at IS NULL"),
         ),
         one_of("role", MemberRole),
+        access="edit",
     )
 
     conversation_id: Mapped[UUID]
@@ -178,6 +182,7 @@ class Message(CompanyRecord):
         to_account("author_id"),
         to_account("removed_by"),
         UniqueConstraint("tenant_id", "conversation_id", "seq"),
+        UniqueConstraint("tenant_id", "conversation_id", "id"),
         UniqueConstraint("tenant_id", "author_id", "client_id"),
         Index(
             "ix_chat_messages_tenant_id_author_id_created_at",
@@ -236,7 +241,7 @@ class MessageOrder(CompanyRecord):
 class Revision(CompanyRecord):
     __tablename__ = "chat_message_revisions"
     __table_args__ = company_table_args(
-        to_message(),
+        to_message("fk_chat_message_revisions_message"),
         to_account("changed_by"),
         CheckConstraint("char_length(body) BETWEEN 1 AND 4000", name="body"),
         audited=False,
@@ -252,7 +257,7 @@ class Revision(CompanyRecord):
 class MessageReaction(CompanyRecord):
     __tablename__ = "chat_reactions"
     __table_args__ = company_table_args(
-        to_message(),
+        to_message("fk_chat_reactions_message"),
         to_account(),
         UniqueConstraint("tenant_id", "message_id", "account_id", "emoji"),
         one_of("emoji", Reaction),
