@@ -57,6 +57,7 @@ DEFINERS = {
     "intake_tenant_by_address",
     "chat_my_conversations",
     "chat_system",
+    "chat_fixed",
 }
 CHAT_MEMBERSHIP = {
     "chat_conversations",

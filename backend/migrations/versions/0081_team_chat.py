@@ -9,6 +9,7 @@ from migrations.helpers import (
     add_capabilities,
     audit,
     company_keys,
+    create_definer,
     create_sql_definer,
     enable_tenant_rls,
     grant_app,
@@ -92,15 +93,40 @@ GUARDED = (
     "chat_message_revisions",
     "chat_reactions",
     "chat_counters",
+    "chat_members",
 )
 MINE_ANY = "= ANY ((SELECT chat_my_conversations())::uuid[])"
 SYSTEM_OR = "(SELECT chat_system()) OR "
-DIRECT_PAIR = """
-NOT EXISTS (
-  SELECT FROM public.chat_conversations c
-   WHERE c.tenant_id = chat_members.tenant_id AND c.id = chat_members.conversation_id
-     AND c.kind = 'direct' AND chat_members.account_id NOT IN (c.direct_a, c.direct_b)
-)
+FIXED_SIGNATURE = "chat_fixed()"
+FIXED = """
+CREATE FUNCTION chat_fixed() RETURNS trigger
+{header}
+AS $$
+BEGIN
+  IF public.chat_system() THEN
+    RETURN new;
+  END IF;
+  IF tg_table_name = 'chat_conversations' THEN
+    IF (new.kind, new.direct_a, new.direct_b, new.department_id, new.order_id, new.created_by)
+       IS DISTINCT FROM
+       (old.kind, old.direct_a, old.direct_b, old.department_id, old.order_id, old.created_by) THEN
+      RAISE EXCEPTION 'chat.fixed' USING ERRCODE = 'CHT01';
+    END IF;
+  ELSIF tg_op = 'UPDATE' THEN
+    IF (new.conversation_id, new.account_id) IS DISTINCT FROM (old.conversation_id, old.account_id)
+    THEN
+      RAISE EXCEPTION 'chat.fixed' USING ERRCODE = 'CHT01';
+    END IF;
+  ELSIF EXISTS (
+    SELECT FROM public.chat_conversations c
+     WHERE c.tenant_id = new.tenant_id AND c.id = new.conversation_id
+       AND c.kind = 'direct' AND new.account_id NOT IN (c.direct_a, c.direct_b)
+  ) THEN
+    RAISE EXCEPTION 'chat.not_in_pair' USING ERRCODE = 'CHT02';
+  END IF;
+  RETURN new;
+END
+$$
 """
 SEED = """
 INSERT INTO chat_conversations (id, tenant_id, kind, title)
@@ -426,7 +452,15 @@ def policies() -> None:
     for name in GUARDED:
         membership(name, mine)
     membership("chat_member_state", f"{mine} OR (account_id = {USER} AND {NO_IMPERSONATOR})")
-    membership("chat_members", mine, f"{mine} AND {DIRECT_PAIR}")
+    create_definer(FIXED_SIGNATURE, FIXED, anonymous_only=False)
+    for name, events in (
+        ("chat_conversations", "UPDATE"),
+        ("chat_members", "INSERT OR UPDATE"),
+    ):
+        op.execute(
+            f"CREATE TRIGGER chat_fixed BEFORE {events} ON {name}"
+            f" FOR EACH ROW EXECUTE FUNCTION {FIXED_SIGNATURE}"
+        )
     membership(
         "chat_conversations",
         f"{SYSTEM_OR}id {MINE_ANY}",
@@ -510,5 +544,6 @@ def downgrade() -> None:
         "chat_conversations",
     ):
         op.drop_table(name)
+    op.execute(f"DROP FUNCTION {FIXED_SIGNATURE}")
     op.execute(f"DROP FUNCTION {MINE_SIGNATURE}")
     op.execute(f"DROP FUNCTION {SYSTEM_SIGNATURE}")
