@@ -559,7 +559,7 @@ The wrappers that changed in step 2 (everything else kept its props):
 | `Btn`, `Press` | `variant` gains `danger`; `destructive` is the quiet red outline, `secondary` tonal, `inverse` and `hero` draw as `ghost` and `primary`. Sizes `sm` 36, `md` 44, `lg` 56, `icon` a 44 px circle |
 | `Card` | `outline` (a hairline box, no fill); the default is the tonal fill |
 | `Empty` | `good` (the ring in the success pair, for "nothing left to do") |
-| `Avatar` | `state` (`in`, `break`, `off`: the presence dot) and `big` (56 px) |
+| `Avatar` | `state` (`in`, `break`, `off`: the presence dot; chat adds `work`, blue, and `away`, hollow) and `big` (56 px) |
 | `DataTable`, `MatrixTable` | `density` removed; `cellChips` gone (a badge in a table never wraps) |
 | `DataRow.tone` | `late` draws nothing, `waiting` is the `--surface2` fill |
 | `PageHead` | `band` keeps its layout and draws no band |
@@ -1650,7 +1650,7 @@ bar's Chat tab go to `/chat`, and `/chat/$id` is one conversation, so Back works
 returns focus to the button, and a navigation started inside it leaves focus there. `ChatSync`
 (lazy, beside `ServerSync`) writes the badge, so the seed conversations stay out of the first load,
 and raises the chat toasts: a direct message or a mention, never from a muted conversation, only
-while the panel and `/chat` are not showing and the tab is visible and focused, folded to one toast per 10 s. On the server it shows `/api/chat/unread` until the first sync, then the badge from the synced conversations.
+while the panel and `/chat` are not showing and the tab is visible and focused, folded to one toast per 10 s. On the server it shows `/api/chat/unread` until the first sync, then the badge from the synced conversations. While the tab is hidden, the stream's leader (`leads()` in `chatStream.ts`, false while another tab of the browser says over the channel that it is visible and focused) raises a browser notification for each direct message or mention instead (`browserNotice.ts` in `features/chat`, `tag` the message id), only for a person who turned on Browser notifications at the foot of the conversation list (kept per account in this browser; permission is asked only from that switch). Presence comes from `GET /api/chat/presence`, asked for the people a screen names and refetched on a `presence` wake (`want()` in `chatCache.ts`); its five dots are green in, blue working, amber break and a hollow dot for leave and off shift, told apart by the sentence.
 It takes `toast` as a prop from `AppShell`: importing `useUi` or the toaster from the lazy chunk
 splits a shared chunk into the first load.
 Under 360 px the bar leaves Chat out, since six labels do not fit; the top bar's button stays.

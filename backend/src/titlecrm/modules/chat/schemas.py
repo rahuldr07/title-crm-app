@@ -1,3 +1,4 @@
+from datetime import date
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -32,6 +33,7 @@ class PageFilter(BaseModel):
 
 
 class LastMessageOut(BaseModel):
+    id: UUID
     seq: int
     author_id: UUID
     author_name: str | None
@@ -125,6 +127,11 @@ class PresenceOut(BaseModel):
     state: State
     sentence: str
     order_id: UUID | None
+    since: Instant | None
+    until: date | None
+    back: Instant | None
+    order: str | None
+    stage: str | None
 
 
 OPEN_PATTERN = (

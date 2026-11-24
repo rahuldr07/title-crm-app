@@ -1,15 +1,17 @@
-import { useState } from 'react'
-import { chatRefusal, clockIn, type Conversation } from '@/domain/chat/chat'
+import { useId, useState } from 'react'
+import { chatRefusal, clockIn, presenceSentence, type Conversation } from '@/domain/chat/chat'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useChatSource } from '@/domain/chat/source'
 import { useGo } from '@/shared/hooks/useGo'
 import { cn } from '@/shared/lib/cn'
 import { initials } from '@/shared/lib/format'
 import { Btn } from '@/shared/ui/Button'
+import { Switch } from '@/shared/ui/Controls'
 import { Input } from '@/shared/ui/Input'
 import { List, ListItem } from '@/shared/ui/List'
 import { useUi } from '@/shared/ui/UiProvider'
-import { dayLabel, unreadOf, zoneFor } from './chatText'
+import { noticesBlocked, noticesOn, noticesSupported, setNotices } from './browserNotice'
+import { dayLabel, DOT, unreadOf, zoneFor } from './chatText'
 import { NewGroupDialog } from './NewGroupDialog'
 import { NewMessageDialog } from './NewMessageDialog'
 
@@ -42,9 +44,30 @@ function Flag({ c, n }: { c: Conversation; n: number }) {
   )
 }
 
+function Notices({ me }: { me: string }) {
+  const [on, setOn] = useState(() => noticesOn(me))
+  const id = useId()
+  const blocked = noticesBlocked()
+  return (
+    <List>
+      <ListItem
+        title="Browser notifications"
+        detail={
+          <span id={id}>
+            {blocked
+              ? 'This browser blocks notifications from Title CRM. Allow them in the site settings, then turn this on.'
+              : 'Show a direct message or a mention while Title CRM is in the background.'}
+          </span>
+        }
+        right={<Switch label="Browser notifications" describedBy={id} checked={on} disabled={blocked} onChange={(next) => void setNotices(me, next).then(setOn)} />}
+      />
+    </List>
+  )
+}
+
 export function ConversationList({ active, open, href }: { active?: string | undefined; open?: (id: string) => void; href?: (id: string) => string }) {
   const source = useChatSource()
-  const { me, can } = useSession()
+  const { me, can, account } = useSession()
   const zone = zoneFor(can('all'), me.dep.length)
   const [q, setQ] = useState('')
   const { openModal, closeModal } = useUi()
@@ -64,6 +87,9 @@ export function ConversationList({ active, open, href }: { active?: string | und
   }).filter((g) => g.items.length)
   const row = (c: Conversation) => {
     const n = unreadOf(c, source.me)
+    const other = c.kind === 'direct' ? c.members.find((m) => m.id !== source.me)?.id : undefined
+    const p = other ? source.presence(other) : null
+    const said = p ? presenceSentence(p, zone) : undefined
     const last = c.last
     const who = !last ? '' : last.authorId === source.me ? 'You: ' : c.kind === 'direct' ? '' : `${source.name(last.authorId).split(' ')[0] ?? ''}: `
     const line = last ? who + (last.removed ? 'Message removed' : last.line) : 'No messages yet'
@@ -71,10 +97,15 @@ export function ConversationList({ active, open, href }: { active?: string | und
     return (
       <ListItem
         key={c.id}
-        icon={<span aria-hidden className={cn('tf-avatar tf-avatar--brand', c.id === active && 'ring-2 ring-primary')}>{initials(c.title)}</span>}
+        icon={
+          <span aria-hidden title={said} data-state={p ? DOT[p.kind] : undefined} className={cn('tf-avatar tf-avatar--brand', c.id === active && 'ring-2 ring-primary')}>
+            {initials(c.title)}
+          </span>
+        }
         title={
           <>
             {c.title}
+            {said ? <span className="sr-only">{`, ${said}`}</span> : null}
             {c.id === active ? <span className="sr-only"> (open)</span> : null}
           </>
         }
@@ -116,6 +147,7 @@ export function ConversationList({ active, open, href }: { active?: string | und
       ) : (
         <p className="px-2 py-6 text-center text-sm text-ink2">{needle ? `No conversation matches “${q.trim()}”. Clear the search to see them all.` : 'No conversations yet.'}</p>
       )}
+      {account && noticesSupported() ? <Notices me={source.me} /> : null}
     </div>
   )
 }

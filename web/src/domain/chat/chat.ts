@@ -38,7 +38,7 @@ export interface Conversation {
   mutedUntil: Date | null
   pinned: boolean
   hidden: boolean
-  last: { authorId: string; line: string; removed: boolean } | null
+  last: { id: string; authorId: string; line: string; removed: boolean } | null
 }
 
 export interface Message {

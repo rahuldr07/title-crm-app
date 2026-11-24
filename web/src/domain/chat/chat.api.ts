@@ -2,6 +2,7 @@ import { z } from 'zod/mini'
 import { http } from '@/shared/lib/http/client'
 
 const Last = z.object({
+  id: z.string(),
   seq: z.number(),
   author_id: z.string(),
   author_name: z.nullable(z.string()),
@@ -73,11 +74,22 @@ const Sync = z.object({
 
 const Seen = z.object({ seen: z.array(Person), total: z.number() })
 
+const Presence = z.object({
+  account_id: z.string(),
+  state: z.enum(['in', 'working', 'break', 'leave', 'off']),
+  since: z.nullable(z.string()),
+  until: z.nullable(z.string()),
+  back: z.nullable(z.string()),
+  order: z.nullable(z.string()),
+  stage: z.nullable(z.string()),
+})
+
 export type WireConv = z.infer<typeof Conv>
 export type WireMessage = z.infer<typeof Msg>
 export type WireCard = z.infer<typeof Card>
 export type WirePage = z.infer<typeof Page>
 export type WirePerson = z.infer<typeof Person>
+export type WirePresence = z.infer<typeof Presence>
 
 const at = (id: string) => `/chat/conversations/${id}`
 
@@ -91,6 +103,9 @@ export const fetchUnread = () => http.get('/chat/unread', { schema: z.object({ d
 
 export const fetchPage = (id: string, before?: number) =>
   http.get(`${at(id)}/messages?${new URLSearchParams(before ? { before_seq: String(before) } : {}).toString()}`, { schema: Page })
+
+export const fetchPresence = (ids: readonly string[]) =>
+  http.get(`/chat/presence?${new URLSearchParams(ids.map((id) => ['ids', id])).toString()}`, { schema: z.array(Presence), poll: true })
 
 export const fetchSeen = (id: string, seq: number) => http.get(`${at(id)}/seen?seq=${seq}`, { schema: Seen, poll: true })
 

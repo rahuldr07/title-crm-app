@@ -14,7 +14,7 @@ from titlecrm.core.database import transaction
 from titlecrm.core.dependencies import Identity
 from titlecrm.core.errors import Problem
 from titlecrm.core.live import Wake
-from titlecrm.modules.chat.queries import MY_IDS
+from titlecrm.modules.chat.queries import MY_IDS, PEERS
 
 PING = 25.0
 HEADERS = {"cache-control": "no-cache", "x-accel-buffering": "no"}
@@ -36,9 +36,10 @@ def _ids(wake: Wake) -> dict[str, str]:
 async def _events(request: Request, ctx: RequestContext, who: Identity) -> AsyncIterator[bytes]:
     engine = request.app.state.engine
 
-    async def load() -> frozenset[UUID]:
+    async def load() -> tuple[frozenset[UUID], frozenset[UUID]]:
         async with transaction(engine, ctx, read_only=True) as fresh:
-            return frozenset(await fresh.db.scalar(select(MY_IDS)) or ())
+            mine = frozenset(await fresh.db.scalar(select(MY_IDS)) or ())
+            return mine, frozenset(await fresh.db.scalars(PEERS))
 
     numbers = count(1)
     ends = who.ends_at

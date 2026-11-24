@@ -19,6 +19,13 @@ const SLOW_POLL_MS = 60_000
 const RETRY_MAX_MS = 60_000
 const EVENTS = ['wake', 'resync', 'ping', 'close']
 
+let leading = false
+const focused = new Set<string>()
+
+export const leads = (): boolean => leading && !focused.size
+
+const here = (): boolean => document.visibilityState === 'visible' && document.hasFocus()
+
 const parse = (raw: unknown): Event['data'] => {
   try {
     const d: unknown = JSON.parse(String(raw))
@@ -40,6 +47,9 @@ function run(panelOpen: () => boolean): () => void {
   let release: (() => void) | null = null
   const abort = new AbortController()
   const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(CHANNEL)
+  const tab = crypto.randomUUID()
+  const claim = (on = here()) => channel?.postMessage({ type: on ? 'focus' : 'blur', data: { a: tab } })
+  const bye = () => claim(false)
 
   const later = (ms: number) => {
     const at = performance.now() + ms
@@ -53,7 +63,10 @@ function run(panelOpen: () => boolean): () => void {
   }
   const handle = (e: Event) => {
     last = performance.now()
-    if (e.type === 'resync') later(0)
+    if (e.type === 'resync') {
+      heard('presence')
+      later(0)
+    }
     if (e.type !== 'wake' || !heard(e.data.k, e.data.c, e.data.a)) return
     later(!e.data.c || isOpen(e.data.c) ? FOLD_MS : FOLD_MS + Math.random() * JITTER_MS)
   }
@@ -94,6 +107,8 @@ function run(panelOpen: () => boolean): () => void {
     }
   }
   const wake = () => {
+    if (here()) focused.clear()
+    claim()
     if (document.visibilityState !== 'visible') return
     if (release && (stale() || es?.readyState === EventSource.CLOSED)) open()
     check()
@@ -103,16 +118,28 @@ function run(panelOpen: () => boolean): () => void {
     void sync()
   }
 
-  if (channel) channel.onmessage = (m: MessageEvent<Event>) => handle(m.data)
+  if (channel)
+    channel.onmessage = ({ data: e }: MessageEvent<Event>) => {
+      if (e.type === 'ask') claim()
+      else if (e.type === 'focus' && e.data.a) focused.add(e.data.a)
+      else if (e.type === 'blur' && e.data.a) focused.delete(e.data.a)
+      else handle(e)
+    }
   const timer = window.setInterval(check, CHECK_MS)
   window.addEventListener('online', online)
   document.addEventListener('visibilitychange', wake)
+  window.addEventListener('focus', wake)
+  window.addEventListener('blur', bye)
+  window.addEventListener('pagehide', bye)
+  claim()
   void unreadOnce()
   void sync()
   const lead = () =>
     new Promise<void>((resolve) => {
       if (stopped) return resolve()
       release = resolve
+      leading = true
+      channel?.postMessage({ type: 'ask', data: {} })
       open()
     })
   if (typeof navigator.locks === 'undefined') void lead()
@@ -120,6 +147,9 @@ function run(panelOpen: () => boolean): () => void {
 
   return () => {
     stopped = true
+    if (release) leading = false
+    focused.clear()
+    bye()
     abort.abort()
     es?.close()
     release?.()
@@ -129,6 +159,9 @@ function run(panelOpen: () => boolean): () => void {
     window.clearTimeout(retry ?? undefined)
     window.removeEventListener('online', online)
     document.removeEventListener('visibilitychange', wake)
+    window.removeEventListener('focus', wake)
+    window.removeEventListener('blur', bye)
+    window.removeEventListener('pagehide', bye)
   }
 }
 

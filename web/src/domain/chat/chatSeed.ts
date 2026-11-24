@@ -73,7 +73,7 @@ function viewOf(s: ChatState, c: ChatSeedConversation, who: string, staff: reado
     mutedUntil: mine.muted ? new Date(mine.muted) : null,
     pinned: !!mine.pinned,
     hidden: !!mine.hidden,
-    last: last ? { authorId: last.by, line: firstLine(last.body), removed: last.removed !== null } : null,
+    last: last ? { id: last.id, authorId: last.by, line: firstLine(last.body), removed: last.removed !== null } : null,
   }
 }
 

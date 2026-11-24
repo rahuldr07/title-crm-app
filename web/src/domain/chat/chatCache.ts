@@ -18,6 +18,7 @@ export interface Convs {
 }
 
 const OPEN_MAX = 10
+const PRESENCE_MAX = 200
 
 export const tick = createStore(0)
 const opened = new Map<string, number>()
@@ -26,6 +27,10 @@ const loading = new Map<string, Promise<boolean>>()
 export const broken = new Set<string>()
 const expected = new Map<string, number>()
 export const reading = new Map<string, number>()
+const asked = new Set<string>()
+const due = new Set<string>()
+let stale = false
+let batch: string[] | null = null
 let live: Live | null = null
 let owner = ''
 let syncing: Promise<void> | null = null
@@ -37,6 +42,7 @@ export const K = (k: Key) => ({
   msgs: (id: string) => [...k, 'msgs', id],
   members: (id: string) => [...k, 'members', id],
   seen: (id: string) => [...k, 'seen', id],
+  presence: [...k, 'presence'],
 })
 
 const listOf = (l: Live): api.WireConv[] => l.qc.getQueryData<Convs>(K(l.key).convs)?.list ?? []
@@ -106,6 +112,25 @@ export async function loadSeen(l: Live, id: string, fresh: boolean): Promise<voi
   if (out && live === l) l.qc.setQueryData<Seen>(key, { seq: last.seq, ids: out.seen.map((p) => p.account_id) })
 }
 
+async function loadPresence(l: Live, ids: readonly string[]): Promise<void> {
+  for (let i = 0; i < ids.length; i += PRESENCE_MAX) {
+    const out = await api.fetchPresence(ids.slice(i, i + PRESENCE_MAX)).catch(() => null)
+    if (live !== l) return
+    if (out) l.qc.setQueryData<Record<string, api.WirePresence>>(K(l.key).presence, (cur) => ({ ...cur, ...Object.fromEntries(out.map((p) => [p.account_id, p])) }))
+  }
+}
+
+export function want(l: Live, id: string): void {
+  if (asked.has(id)) return
+  asked.add(id)
+  if (batch) return void batch.push(id)
+  const ids = (batch = [id])
+  queueMicrotask(() => {
+    batch = null
+    void loadPresence(l, ids)
+  })
+}
+
 export function watch(id: string, pages: number): () => void {
   const first = !opened.has(id)
   opened.set(id, (opened.get(id) ?? 0) + 1)
@@ -143,6 +168,10 @@ async function pull(l: Live): Promise<void> {
     void loadMembers(l, id, false)
     void loadSeen(l, id, false)
   }
+  const fresh = stale ? [...asked] : [...due].filter((id) => asked.has(id))
+  stale = false
+  due.clear()
+  if (fresh.length) void loadPresence(l, fresh)
 }
 
 export function sync(): Promise<void> {
@@ -166,8 +195,13 @@ export function sync(): Promise<void> {
 
 export const expect = (id: string, by = 1): void => void expected.set(id, Math.max(0, (expected.get(id) ?? 0) + by))
 
-export function heard(kind: string | undefined, id: string | undefined, actor: string | undefined): boolean {
+export function heard(kind?: string, id?: string, actor?: string): boolean {
   const l = live
+  if (kind === 'presence') {
+    if (actor) due.add(actor)
+    else stale = true
+    return true
+  }
   if (!l || !id) return true
   if (kind === 'message' && actor === l.me && (expected.get(id) ?? 0) > 0) {
     expected.set(id, (expected.get(id) ?? 1) - 1)
@@ -192,7 +226,7 @@ export function connect(qc: QueryClient, key: Key, me: string): () => void {
   qc.setQueryDefaults(['chat'], { gcTime: Infinity, staleTime: Infinity })
   qc.removeQueries({ predicate: (q) => q.queryKey[0] === 'chat' && (q.queryKey[1] !== key[1] || q.queryKey[2] !== key[2]) })
   const l: Live = { qc, key, me }
-  if (owner !== key.join()) for (const set of [expected, reading, broken]) set.clear()
+  if (owner !== key.join()) for (const set of [expected, reading, broken, asked, due]) set.clear()
   owner = key.join()
   live = l
   let queued = false

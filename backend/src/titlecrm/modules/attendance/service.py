@@ -6,6 +6,7 @@ from uuid import UUID, uuid7
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 
+from titlecrm.core import live
 from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import start_of_day
 from titlecrm.core.errors import Conflict, Invalid, NotFound, refused
@@ -307,6 +308,8 @@ async def punch(ctx: RequestContext, body: PunchCreate) -> PunchOut:
         created_by_id=ctx.user_id,
     )
     ctx.db.add(made)
+    if ctx.user_id is not None:
+        await live.publish(ctx, "chat", {"kind": "presence", "account": str(ctx.user_id)})
     if first_of_day:
         await set_place(
             ctx,

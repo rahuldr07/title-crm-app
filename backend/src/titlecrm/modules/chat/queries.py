@@ -29,7 +29,7 @@ from sqlalchemy.sql.elements import ColumnElement, literal_column
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import refused
 from titlecrm.core.orm import Xid8
-from titlecrm.modules.attendance import on_the_clock, zone_and_today
+from titlecrm.modules.attendance import next_shift, on_the_clock, zone_and_today
 from titlecrm.modules.auth import active_account_ids
 from titlecrm.modules.chat import rules
 from titlecrm.modules.chat.models import (
@@ -71,6 +71,11 @@ from titlecrm.modules.staff import Colleague, colleagues
 
 MY_IDS = cast(select(func.chat_my_conversations()).scalar_subquery(), ARRAY(Uuid()))
 MINE = any_(MY_IDS)
+PEERS = (
+    select(Member.account_id)
+    .where(Member.conversation_id == MINE, Member.left_at.is_(None))
+    .distinct()
+)
 FOREVER = literal_column("'infinity'::timestamptz")
 XMIN = cast(cast(func.pg_snapshot_xmin(func.pg_current_snapshot()), Text), BigInteger)
 CATCH_UP = rules.CATCH_UP_PAGES * rules.PAGE
@@ -256,6 +261,7 @@ async def _present(
                 pinned=row.pinned,
                 hidden=row.hidden,
                 last_message=LastMessageOut(
+                    id=message.id,
                     seq=message.seq,
                     author_id=message.author_id,
                     author_name=author.full_name if author else None,
@@ -450,6 +456,7 @@ async def presence(ctx: RequestContext, wanted: PresenceFilter) -> list[Presence
     staff = [people[who].id for who in accounts]
     _, today = await zone_and_today(ctx)
     clock = await on_the_clock(ctx, staff)
+    back = await next_shift(ctx, staff)
     away: dict[UUID, set[date]] = defaultdict(set)
     for item in await pay_leave(ctx, staff, today, today + LEAVE_AHEAD):
         away[item.staff_member_id].add(item.day)
@@ -462,23 +469,26 @@ async def presence(ctx: RequestContext, wanted: PresenceFilter) -> list[Presence
         member = people[who].id
         mark = working.get(who)
         shown = mark is not None and mark.order_id in visible
-        view = rules.presence(
-            rules.PresenceFacts(
-                checked_in=clock.get(member),
-                break_since=None,
-                stage=STAGES.get(mark.stage.value, mark.stage.value) if mark else None,
-                order=mark.number if mark and shown else None,
-                leave_until=_until(today, away[member]) if today in away[member] else None,
-                back=None,
-            ),
-            zone,
+        facts = rules.PresenceFacts(
+            checked_in=clock.get(member),
+            break_since=None,
+            stage=STAGES.get(mark.stage.value, mark.stage.value) if mark else None,
+            order=mark.number if mark and shown else None,
+            leave_until=_until(today, away[member]) if today in away[member] else None,
+            back=back.get(member),
         )
+        view = rules.presence(facts, zone)
         out.append(
             PresenceOut(
                 account_id=who,
                 state=view.state,
                 sentence=view.sentence,
                 order_id=mark.order_id if mark and shown else None,
+                since=facts.break_since or facts.checked_in,
+                until=facts.leave_until,
+                back=facts.back,
+                order=facts.order,
+                stage=facts.stage,
             )
         )
     return out

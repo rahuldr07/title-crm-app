@@ -19,7 +19,7 @@ from titlecrm.core.context import RequestContext
 log = logging.getLogger("titlecrm.live")
 
 type Channel = Literal["chat", "chat_access"]
-type Loader = Callable[[], Awaitable[frozenset[UUID]]]
+type Loader = Callable[[], Awaitable[tuple[frozenset[UUID], frozenset[UUID]]]]
 
 NOTIFY = text("SELECT pg_notify(:channel, :payload)")
 PAYLOAD_LIMIT = 1024
@@ -63,13 +63,14 @@ class Subscription:
         self.tenant = tenant
         self.account = account
         self.conversations: frozenset[UUID] = frozenset()
+        self.peers: frozenset[UUID] = frozenset()
         self._loader = loader
         self._queue: asyncio.Queue[Wake] = asyncio.Queue(QUEUE_SIZE)
         self._reloading: asyncio.Task[None] | None = None
         self._ended = False
 
     async def __aenter__(self) -> Self:
-        self.conversations = await self._loader()
+        self.conversations, self.peers = await self._loader()
         self.hub._subscriptions.setdefault(self.tenant, set()).add(self)
         return self
 
@@ -119,7 +120,7 @@ class Subscription:
 
     async def _reload(self) -> None:
         try:
-            self.conversations = await self._loader()
+            self.conversations, self.peers = await self._loader()
         except Exception:
             log.exception("could not reload the conversations of a live subscriber")
             self.offer(RESYNC)
@@ -183,7 +184,13 @@ class Hub:
             if channel == "chat_access":
                 if account is None or subscription.account == account:
                     subscription.offer(ACCESS)
-            elif kind == "member" and subscription.account == account:
+            elif kind == "presence":
+                if account in subscription.peers:
+                    subscription.offer(Wake("presence", author_id=account))
+            elif kind == "member" and (
+                subscription.account == account
+                or wake.conversation_id in subscription.conversations
+            ):
                 subscription.reload()
                 subscription.offer(wake)
             elif kind and (

@@ -15,6 +15,7 @@ from titlecrm.modules.orders.loading import (
     present,
     record_event,
     stop_marks,
+    working_changed,
 )
 from titlecrm.modules.orders.models import OrderEvent, OrderStage
 from titlecrm.modules.orders.placement import stages_of
@@ -76,6 +77,8 @@ async def start_work(ctx: RequestContext, order_id: UUID, stage: rules.Stage) ->
     )
     await stop_marks(ctx, list(others), rules.StopReason.SWITCHED)
     row.working_since = ctx.now
+    if ctx.user_id is not None:
+        await working_changed(ctx, ctx.user_id)
     await record_event(
         ctx,
         order.id,

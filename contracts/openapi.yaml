@@ -46254,6 +46254,10 @@ components:
       title: JoinedOut
     LastMessageOut:
       properties:
+        id:
+          type: string
+          format: uuid
+          title: Id
         seq:
           type: integer
           title: Seq
@@ -46278,6 +46282,7 @@ components:
           title: Created At
       type: object
       required:
+      - id
       - seq
       - author_id
       - author_name
@@ -50754,12 +50759,45 @@ components:
             format: uuid
           - type: 'null'
           title: Order Id
+        since:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Since
+        until:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Until
+        back:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Back
+        order:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Order
+        stage:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Stage
       type: object
       required:
       - account_id
       - state
       - sentence
       - order_id
+      - since
+      - until
+      - back
+      - order
+      - stage
       title: PresenceOut
     PreviewAssignee:
       properties:

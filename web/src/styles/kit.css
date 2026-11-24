@@ -306,6 +306,8 @@ button.tf-avatar:not([data-look="classic"], [data-look="classic"] *) { padding: 
 .tf-avatar[data-state]:not([data-look="classic"], [data-look="classic"] *)::after { content: ""; position: absolute; right: -1px; bottom: -1px; width: 0.75rem; height: 0.75rem; border: 2px solid var(--sf, var(--background)); border-radius: var(--radius-full); background: var(--control); }
 .tf-avatar[data-state="in"]:not([data-look="classic"], [data-look="classic"] *)::after { background: var(--success-solid); }
 .tf-avatar[data-state="break"]:not([data-look="classic"], [data-look="classic"] *)::after { background: var(--warning-solid); }
+.tf-avatar[data-state="work"]:not([data-look="classic"], [data-look="classic"] *)::after { background: var(--info-solid); }
+.tf-avatar[data-state="away"]:not([data-look="classic"], [data-look="classic"] *)::after { background: var(--sf, var(--background)); box-shadow: inset 0 0 0 2px var(--ink2); }
 .tf-owners:not([data-look="classic"], [data-look="classic"] *) { display: inline-flex; align-items: center; gap: var(--space-1); vertical-align: middle; }
 .tf-owners__none:not([data-look="classic"], [data-look="classic"] *) { font-size: var(--text-13); color: var(--ink2); white-space: nowrap; }
 .tf-skeleton:not([data-look="classic"], [data-look="classic"] *) { display: block; border-radius: var(--radius-xs); background: var(--surface3); animation: tf-skel-show 0s linear 250ms both, tf-pulse 1.6s ease-in-out 250ms infinite; }

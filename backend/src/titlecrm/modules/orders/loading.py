@@ -10,6 +10,7 @@ from sqlalchemy import Select, delete, func, or_, select
 from titlecrm.core.catalogue import PermissionScope
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import Forbidden, NotFound
+from titlecrm.core.live import publish
 from titlecrm.modules.clients import ProductLabel, client_labels, product_labels
 from titlecrm.modules.company import (
     WaitingOn,
@@ -540,10 +541,13 @@ async def stop_marks(
     reason: rules.StopReason,
     at: datetime | None = None,
 ) -> None:
+    stopped: set[UUID] = set()
     for row in rows:
         since = row.working_since
         if since is None:
             continue
+        if row.assignee_id is not None:
+            stopped.add(row.assignee_id)
         ended = max(at or ctx.now, since)
         row.working_since = None
         await record_event(
@@ -559,4 +563,10 @@ async def stop_marks(
                 "seconds": max(0, int((ended - since).total_seconds())),
             },
         )
+    for account in stopped:
+        await working_changed(ctx, account)
     await ctx.db.flush()
+
+
+async def working_changed(ctx: RequestContext, account: UUID) -> None:
+    await publish(ctx, "chat", {"kind": "presence", "account": str(account)})

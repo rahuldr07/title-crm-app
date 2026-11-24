@@ -1,7 +1,9 @@
-import { firstLine, memberOf, unread, type Conversation, type Message, type Zone } from '@/domain/chat/chat'
+import { firstLine, memberOf, unread, type Conversation, type Message, type Presence, type Zone } from '@/domain/chat/chat'
 import type { Opt } from '@/shared/lib/listbox'
 import type { Suggestions } from '@/shared/ui/MentionInput'
 import { iso, MONTHS, toIst, TZ, TZ2 } from '@/shared/lib/format'
+
+export const DOT: Record<Presence['kind'], 'in' | 'work' | 'break' | 'away'> = { in: 'in', working: 'work', break: 'break', leave: 'away', off: 'away' }
 
 type Token = { k: 'text' | 'bold' | 'link' | 'mention' | 'order'; t: string }
 

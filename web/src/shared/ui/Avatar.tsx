@@ -15,7 +15,7 @@ export function Avatar({
   conflict?: boolean
   small?: boolean
   big?: boolean
-  state?: 'in' | 'break' | 'off' | undefined
+  state?: 'in' | 'work' | 'break' | 'away' | 'off' | undefined
   title?: string | undefined
   onClick?: ((e: React.MouseEvent) => void) | undefined
   style?: CSSProperties

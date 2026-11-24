@@ -1,7 +1,7 @@
 import type { InfiniteData } from '@tanstack/react-query'
 import { etWall } from '@/domain/orders/orders.map'
-import type { WireCard, WireConv, WireMessage, WirePage } from './chat.api'
-import { FOREVER, PAGE, type Conversation, type Message } from './chat'
+import type { WireCard, WireConv, WireMessage, WirePage, WirePresence } from './chat.api'
+import { FOREVER, PAGE, type Conversation, type Message, type Presence } from './chat'
 import type { ChatOrder } from './source'
 
 export type Row = WireMessage & { pending?: { failed: string | null } | undefined }
@@ -34,7 +34,7 @@ export function convOf(w: WireConv, me: string, people: readonly string[] | unde
     mutedUntil: w.muted ? (when(w.muted_until) ?? FOREVER) : null,
     pinned: w.pinned,
     hidden: w.hidden,
-    last: w.last_message ? { authorId: w.last_message.author_id, line: w.last_message.line, removed: w.last_message.removed } : null,
+    last: w.last_message ? { id: w.last_message.id, authorId: w.last_message.author_id, line: w.last_message.line, removed: w.last_message.removed } : null,
   }
 }
 
@@ -66,6 +66,16 @@ export const orderOf = (c: WireCard): ChatOrder => ({
   due: etWall(c.due_at),
   sent: when(c.delivered_at) ?? null,
 })
+
+export function presenceOf(w: WirePresence): Presence {
+  if (w.state === 'leave' && w.until) {
+    const [y = 0, m = 1, d = 1] = w.until.split('-').map(Number)
+    return { kind: 'leave', until: new Date(y, m - 1, d) }
+  }
+  if ((w.state === 'in' || w.state === 'break') && w.since) return { kind: w.state, since: etWall(w.since) }
+  if (w.state === 'working') return { kind: 'working', order: w.order, stage: w.stage ?? '' }
+  return { kind: 'off', back: when(w.back) ?? null }
+}
 
 export const threadOf = (page: WirePage, pending: readonly Row[] = []): Thread => ({ pages: [{ messages: [...page.messages, ...pending], more: page.more }], pageParams: [null] })
 

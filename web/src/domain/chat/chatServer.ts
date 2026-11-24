@@ -9,8 +9,8 @@ import { useStore } from '@/shared/lib/store'
 import { createWriteQueue } from '@/shared/lib/writeQueue'
 import * as api from './chat.api'
 import { BODY_MAX, chatRefusal, firstLine, FOREVER, type ChatCode, type Conversation } from './chat'
-import { broken, drop, expect, K, loadMembers, loadSeen, reading, setList, tick, watch, type Convs, type Live } from './chatCache'
-import { convOf, heldSeq, messageOf, mergeRows, orderOf, rowsOf, upsertConvs, type Row, type Seen, type Thread } from './chat.map'
+import { broken, drop, expect, K, loadMembers, loadSeen, reading, setList, tick, want, watch, type Convs, type Live } from './chatCache'
+import { convOf, heldSeq, messageOf, mergeRows, orderOf, presenceOf, rowsOf, upsertConvs, type Row, type Seen, type Thread } from './chat.map'
 import type { ChatSource } from './source'
 
 const CODES = new Set(['chat.not_member', 'chat.read_only', 'chat.edit_window', 'chat.too_long', 'chat.group_full', 'chat.order_hidden', 'chat.no_group_permission', 'chat.too_fast', 'chat.duplicate_mismatch'])
@@ -23,7 +23,7 @@ const reason = (e: unknown): string => {
   return e.code && CODES.has(e.code) ? chatRefusal(e.code as ChatCode) : e.message
 }
 
-function serverChat(l: Live, myName: string, can: (k: string) => boolean): ChatSource {
+function serverChat(l: Live, myName: string, on: boolean, can: (k: string) => boolean): ChatSource {
   const k = K(l.key)
   const data = l.qc.getQueryData<Convs>(k.convs)
   const people = l.qc.getQueryData<api.WirePerson[]>(k.people) ?? []
@@ -63,7 +63,7 @@ function serverChat(l: Live, myName: string, can: (k: string) => boolean): ChatS
     )
   const sent = (id: string, r: api.WireMessage) => {
     put(id, [r])
-    const last = { seq: r.seq, author_id: l.me, author_name: myName, line: firstLine(r.body), removed: false, created_at: r.created_at }
+    const last = { id: r.id, seq: r.seq, author_id: l.me, author_name: myName, line: firstLine(r.body), removed: false, created_at: r.created_at }
     setList(l, (list) =>
       list.map((c) =>
         c.id === id && r.seq > c.last_seq ? { ...c, last_seq: r.seq, last_read_seq: r.seq, unread: 0, last_message_at: r.created_at, last_message: last, hidden: false } : c,
@@ -85,7 +85,7 @@ function serverChat(l: Live, myName: string, can: (k: string) => boolean): ChatS
   }
   return {
     me: l.me,
-    ready: !!data || !can('chat.use'),
+    ready: !!data || !on,
     now: () => etWall(wallNow().toISOString()),
     announce: can('chat.announce'),
     groups: can('chat.groups.create'),
@@ -186,7 +186,11 @@ function serverChat(l: Live, myName: string, can: (k: string) => boolean): ChatS
       const c = cardOf(id)
       return c ? orderOf(c) : null
     },
-    presence: () => null,
+    presence: (id) => {
+      const w = l.qc.getQueryData<Record<string, api.WirePresence>>(k.presence)?.[id]
+      if (!w) want(l, id)
+      return w ? presenceOf(w) : null
+    },
     saveToNotes: (_id, messageId, orderId) => {
       const c = cardOf(orderId)
       if (!c) return Promise.resolve(chatRefusal('chat.order_hidden'))
@@ -205,5 +209,6 @@ export function useServerChat(): ChatSource | null {
   const acct = account?.account_id
   const tenant = account?.tenant_id
   const name = account?.name ?? ''
-  return useMemo(() => (acct && tenant && v >= 0 ? serverChat({ qc, key: ['chat', acct, tenant], me: acct }, name, can) : null), [qc, acct, tenant, name, can, v])
+  const on = !!account?.capabilities.includes('chat.use')
+  return useMemo(() => (acct && tenant && v >= 0 ? serverChat({ qc, key: ['chat', acct, tenant], me: acct }, name, on, can) : null), [qc, acct, tenant, name, on, can, v])
 }

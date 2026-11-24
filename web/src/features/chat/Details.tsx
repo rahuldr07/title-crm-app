@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useWatch } from 'react-hook-form'
 import type { ChatKind } from '@/data/types'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { FOREVER, GROUP_MAX, isMuted, mayManage, presenceSentence, type Conversation, type Presence, type Zone } from '@/domain/chat/chat'
+import { FOREVER, GROUP_MAX, isMuted, mayManage, presenceSentence, type Conversation, type Zone } from '@/domain/chat/chat'
 import { useChatSource } from '@/domain/chat/source'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
@@ -17,11 +17,9 @@ import { Input } from '@/shared/ui/Input'
 import { RowActions } from '@/shared/ui/RowActions'
 import { useUi } from '@/shared/ui/UiProvider'
 import { addSchema, muteLine, personOpts, renameSchema, tomorrow } from './chatForms'
-import { zoneFor } from './chatText'
+import { DOT, zoneFor } from './chatText'
 
 const KIND: Record<ChatKind, string> = { direct: 'Direct message', room: 'Department room', group: 'Group', announce: 'Announcements', order: 'Order thread' }
-
-const DOT: Record<Presence['kind'], 'in' | 'break' | 'off'> = { in: 'in', working: 'in', break: 'break', leave: 'off', off: 'off' }
 
 function Rename({ conv }: { conv: Conversation }) {
   const source = useChatSource()

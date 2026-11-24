@@ -25,6 +25,7 @@ from titlecrm.modules.attendance.loading import (
     rostered,
     shift_out,
     site_out,
+    slots_for,
     swap_out,
     visible_people,
     zone_and_today,
@@ -60,6 +61,7 @@ from titlecrm.modules.company import staff_holidays
 from titlecrm.modules.staff import Colleague, colleagues, member_of_account, members_in_departments
 
 OTHERS = "You can see only your own attendance."
+NEXT_SHIFT_AHEAD = timedelta(days=14)
 
 
 async def sites(ctx: RequestContext) -> list[SiteOut]:
@@ -280,6 +282,21 @@ async def on_the_clock(ctx: RequestContext, members: Collection[UUID]) -> dict[U
         record = computed.record
         if record.status is rules.DayStatus.IN_PROGRESS and record.first_in is not None:
             found[computed.staff_member_id] = record.first_in
+    return found
+
+
+async def next_shift(ctx: RequestContext, members: Collection[UUID]) -> dict[UUID, datetime]:
+    tz, day = await zone_and_today(ctx)
+    last = day + NEXT_SHIFT_AHEAD
+    holidays = await staff_holidays(ctx, day, last)
+    found: dict[UUID, datetime] = {}
+    slots = await slots_for(ctx, members, day, last)
+    for (member, on), slot in sorted(slots.items(), key=lambda item: item[0][1]):
+        if slot is None or on in holidays or member in found:
+            continue
+        starts, _ = rules.window(on, slot.spec, tz)
+        if starts > ctx.now:
+            found[member] = starts
     return found
 
 
