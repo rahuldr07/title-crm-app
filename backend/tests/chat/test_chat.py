@@ -392,6 +392,40 @@ async def test_off_boarding_keeps_the_messages_and_ends_every_membership(
     assert [m.author_id for m in page.messages] == [crew.ravi.account]
 
 
+async def test_a_returning_account_gets_its_direct_messages_back(crew: Crew, app_url: str) -> None:
+    direct = await crew.direct(crew.asha, crew.ravi)
+    await crew.send(crew.ravi, direct, "handing over ORD files")
+
+    async def disable(ctx: RequestContext) -> None:
+        await auth_service.disable_account(ctx, crew.ravi.account)
+
+    async def enable(ctx: RequestContext) -> None:
+        await auth_service.enable_account(ctx, crew.ravi.account)
+
+    crew.write("UPDATE accounts SET password_hash = 'set' WHERE id = :a", a=crew.ravi.account)
+    await crew.run(crew.admin, disable)
+    await crew.job(jobs.leave_company, account_id=crew.ravi.account)
+    await crew.run(crew.admin, enable)
+    queued = crew.rows(
+        "SELECT args->>'account_id' FROM procrastinate.procrastinate_jobs"
+        " WHERE task_name = 'chat.rejoin_company' AND args->>'tenant_id' = :t",
+        t=str(crew.tenant),
+    )
+    assert queued == [(str(crew.ravi.account),)]
+    async with listening(app_url) as ear:
+        await crew.job(jobs.rejoin_company, account_id=crew.ravi.account)
+        heard = await ear.heard()
+    assert [n.get("account") for n in heard if n.get("kind") == "member"] == [
+        str(crew.ravi.account)
+    ]
+    opened = await crew.run(
+        crew.ravi, service.open_direct, DirectOpen(account_id=crew.asha.account)
+    )
+    assert opened.id == direct
+    page = await crew.run(crew.ravi, queries.messages, direct, MessageFilter())
+    assert [m.body for m in page.messages] == ["handing over ORD files"]
+
+
 async def test_leaving_the_company_does_nothing_for_an_active_account(crew: Crew) -> None:
     group = await crew.group(crew.lead, crew.ravi)
     await crew.job(jobs.leave_company, account_id=crew.ravi.account)

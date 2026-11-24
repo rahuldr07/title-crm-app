@@ -53,6 +53,7 @@ from titlecrm.modules.auth.seats import claim_seat
 
 SENT = "A reset or its link went out moments ago; wait a minute."
 LEAVE_CHAT_JOB = "chat.leave_company"
+REJOIN_CHAT_JOB = "chat.rejoin_company"
 
 
 async def create_invited_account(
@@ -120,6 +121,12 @@ async def enable_account(ctx: RequestContext, account: UUID) -> None:
     if found.status == AccountStatus.INVITED:
         await send_link(ctx, account, LinkPurpose.INVITE, found.email, found.name)
     await sync_chat_rooms(ctx)
+    await defer(
+        ctx,
+        REJOIN_CHAT_JOB,
+        account_id=account,
+        queueing_lock=f"{REJOIN_CHAT_JOB}:{ctx.tenant_id}:{account}",
+    )
     await record(ctx, "account.enabled", account, {"by": str(ctx.user_id)})
 
 

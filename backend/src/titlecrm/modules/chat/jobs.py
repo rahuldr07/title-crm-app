@@ -23,6 +23,7 @@ from titlecrm.modules.orders import stage_holders
 
 SYNC_ROOMS = "chat.sync_rooms"
 LEAVE_COMPANY = "chat.leave_company"
+REJOIN_COMPANY = "chat.rejoin_company"
 SYNC_ORDER_THREAD = "chat.sync_order_thread"
 OPEN_ORDER_THREAD = "chat.open_order_thread"
 SYSTEM = text("SELECT set_config('app.chat_system', 'on', true)")
@@ -109,6 +110,15 @@ INSERT INTO chat_member_state (id, tenant_id, conversation_id, account_id)
    WHERE c.kind = 'announce'
 ON CONFLICT DO NOTHING
 RETURNING conversation_id, account_id
+""")
+PAIRS = text("""
+SELECT c.id
+  FROM chat_conversations c
+  JOIN chat_members m ON m.tenant_id = c.tenant_id AND m.conversation_id = c.id
+  JOIN accounts a ON a.tenant_id = c.tenant_id AND a.status = 'active'
+   AND a.id = CASE WHEN c.direct_a = :account THEN c.direct_b ELSE c.direct_a END
+ WHERE c.kind = 'direct' AND :account IN (c.direct_a, c.direct_b)
+   AND m.account_id = :account AND m.left_at IS NOT NULL
 """)
 
 
@@ -263,6 +273,18 @@ async def leave_company(work: Work, account_id: UUID) -> None:
             )
             await _members_changed(ctx, announce, [account_id])
         await live.publish(ctx, "chat_access", {"account": str(account_id)})
+
+
+@task(REJOIN_COMPANY, attempts=3)
+async def rejoin_company(work: Work, account_id: UUID) -> None:
+    async with work.write() as ctx:
+        if (await account_statuses(ctx, [account_id])).get(account_id) in (None, "disabled"):
+            return
+        await system(ctx, REJOIN_COMPANY)
+        for conversation in (await ctx.db.scalars(PAIRS, {"account": account_id})).all():
+            await _join(ctx, conversation, [account_id], MemberRole.MEMBER)
+            await _bump(ctx, conversation)
+            await _members_changed(ctx, conversation, [account_id])
 
 
 @task(SYNC_ORDER_THREAD, attempts=3)
