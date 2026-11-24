@@ -17,13 +17,22 @@ export interface ChatOrder {
   holder: string | null
   due: Date
   sent: Date | null
+  works: boolean
 }
+
+export interface OrderThread {
+  id: string | null
+  count: number
+  member: boolean
+  order: ChatOrder
+}
+
+export const ORDER_START = 'order:'
 
 export interface ChatSource {
   me: string
   announce: boolean
   groups: boolean
-  notes: boolean
   lead: string | null
   ready: boolean
   now(): Date
@@ -50,6 +59,7 @@ export interface ChatSource {
   order(id: string): ChatOrder | null
   presence(id: string): Presence | null
   saveToNotes(id: string, messageId: string, orderId: string): Promise<string | null>
+  orderThread?(orderId: string): OrderThread | null
 }
 
 export function useChatSource(): ChatSource {

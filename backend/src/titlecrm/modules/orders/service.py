@@ -53,6 +53,7 @@ from titlecrm.modules.orders.placement import (
     carry,
     clear,
     has_unplaced,
+    holders_moved,
     load_counts,
     own_load,
     rest_of,
@@ -826,6 +827,7 @@ async def _place_by_hand(
             "planned_on": day.isoformat(),
         },
     )
+    await holders_moved(ctx, [order.id])
     return await present(ctx, order)
 
 
@@ -900,6 +902,7 @@ async def assign_all(ctx: RequestContext, order_id: UUID, body: AssignAll) -> As
                 "planned_on": one.placed.day.isoformat(),
             },
         )
+    await holders_moved(ctx, [order.id])
     return AssignAllOut(**dict(rest_out(rest)), order=await present(ctx, order))
 
 
@@ -924,6 +927,7 @@ async def unassign_stage(
         rules.Logged.PLACED,
         data={"stage": stage.value, "from": str(before), "to": None, "source": "manual"},
     )
+    await holders_moved(ctx, [order.id])
     return await present(ctx, order)
 
 

@@ -21,6 +21,7 @@ export function convOf(w: WireConv, me: string, people: readonly string[] | unde
     id: w.id,
     kind: w.kind,
     title: w.title,
+    orderId: w.order_id,
     lastSeq: w.last_seq,
     lastAt: when(w.last_message_at) ?? null,
     members: [...new Set([me, ...ids])].map((id) => ({
@@ -65,6 +66,7 @@ export const orderOf = (c: WireCard): ChatOrder => ({
   holder: c.holder,
   due: etWall(c.due_at),
   sent: when(c.delivered_at) ?? null,
+  works: c.works,
 })
 
 export function presenceOf(w: WirePresence): Presence {

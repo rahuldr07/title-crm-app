@@ -52,6 +52,7 @@ import { ReadThisFirst } from './ReadThisFirst'
 import { StageBoard } from './StageBoard'
 import { boardStageOf, spotsOf, type BoardStage } from './orderForm'
 import { OrderHead } from './OrderHead'
+import { DiscussButton, ThreadLine } from './OrderThread'
 import { NotYourOrder } from './OrderUnavailable'
 import { ServerOrderEdit } from './ServerOrderEdit'
 import { SeedStagePick, ServerStagePick } from './StagePick'
@@ -235,6 +236,7 @@ function OrderView({ base }: { base: Order }) {
               </Btn>
             </span>
             {!docs.set && (docs.failed || docs.form) ? <span className="text-13 text-ink2 min-[821px]:hidden">{docs.failed ? 'The client documents could not be read from the server. Reload to try again.' : 'No client form: typed in by hand.'}</span> : null}
+            <DiscussButton orderId={real?.uuid} />
             {act ? (
               <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/commitment', search: { order: o.id } })}>
                 Commitment report
@@ -300,6 +302,7 @@ function OrderView({ base }: { base: Order }) {
               onPost={postNote}
               removable={(id) => act && !!real && v.feed.notes.some((n) => n.id === id && n.mine)}
               onRemove={(id) => void pageWrites.removeNote(id).then(refuse)}
+              thread={<ThreadLine orderId={real?.uuid} />}
             />
             <div className="grid min-w-0 gap-3">
               <OrderCharges

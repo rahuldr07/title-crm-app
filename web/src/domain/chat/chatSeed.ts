@@ -7,7 +7,7 @@ import { refusal, type Saved } from '@/domain/auth/permissions'
 import { currentDepts, useDepartments } from '@/domain/company/departments'
 import { managerOf } from '@/domain/leave/leave'
 import { allOrders, mayOpenOrder, ordersFor, useOrders } from '@/domain/orders/orders'
-import { addNote } from '@/domain/orders/orderWrites'
+import { addNote, NOTE_WORK, stageWorkRefusal } from '@/domain/orders/orderWrites'
 import { currentStaff, useStaff, whoName } from '@/domain/people/roster'
 import { now } from '@/shared/lib/clock'
 import { nextId } from '@/shared/lib/ids'
@@ -164,7 +164,6 @@ function seedChat(me: Person, can: (k: string) => boolean, seen: Snapshot): Chat
     me: me.id,
     announce,
     groups,
-    notes: can('orders.work'),
     lead: leadOf(me) ?? null,
     ready: true,
     now,
@@ -273,7 +272,7 @@ function seedChat(me: Person, can: (k: string) => boolean, seen: Snapshot): Chat
     },
     order: (id) => {
       const o = visible(id)
-      return o ? orderFact(o) : null
+      return o ? orderFact(o, can('orders.work') && !stageWorkRefusal(me, o.id, NOTE_WORK)) : null
     },
     presence: (id) => {
       const p = seen.staff.find((x) => x.id === id)

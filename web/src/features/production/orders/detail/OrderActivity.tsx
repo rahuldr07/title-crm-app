@@ -33,9 +33,10 @@ interface Props {
   onPost: (text: string) => Promise<string | null> | string | null
   removable: (noteId: string) => boolean
   onRemove: (noteId: string) => void
+  thread?: ReactNode
 }
 
-export function OrderActivity({ events, notes, costs, waiting, when, postOff, readOnly, busy, onPost, removable, onRemove }: Props) {
+export function OrderActivity({ events, notes, costs, waiting, when, postOff, readOnly, busy, onPost, removable, onRemove, thread }: Props) {
   const [filter, setFilter] = useState<FeedFilter>('all')
   const feed = activityFeed(events, notes, costs, filter, waiting)
 
@@ -44,6 +45,7 @@ export function OrderActivity({ events, notes, costs, waiting, when, postOff, re
       <CardHead title="Activity" />
       <CardBody>
         <div className="grid gap-3">
+          {thread}
           <div className="-mx-1 overflow-x-auto px-1 pb-1 [&>[role=radiogroup]]:flex-nowrap pointer-coarse:[&_[role=radio]]:min-w-11 max-[639px]:[&_[role=radio]]:min-w-11 max-[639px]:[&_[role=radio]]:px-2.5">
             <Seg label="Show" options={FILTERS} value={filter} onChange={setFilter} />
           </div>

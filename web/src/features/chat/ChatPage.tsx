@@ -1,5 +1,6 @@
 import { useParams } from '@tanstack/react-router'
-import { useChatSource } from '@/domain/chat/source'
+import { useCallback } from 'react'
+import { ORDER_START, useChatSource } from '@/domain/chat/source'
 import { useGo } from '@/shared/hooks/useGo'
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
 import { Btn } from '@/shared/ui/Button'
@@ -7,6 +8,7 @@ import { PageHead } from '@/shared/ui/PageHead'
 import { useUi } from '@/shared/ui/UiProvider'
 import { ConversationList } from './ConversationList'
 import { Details } from './Details'
+import { OrderStart } from './OrderStart'
 import { Thread } from './Thread'
 
 const GONE = 'This conversation is not one of yours, or it no longer exists.'
@@ -22,17 +24,19 @@ export function ChatPage() {
     closeModal()
     navigate({ to: '/chat' })
   }
+  const reach = useCallback((to: string) => navigate({ to: '/chat/$id', params: { id: to }, replace: true }), [navigate])
+  const start = !conv && id?.startsWith(ORDER_START) ? id.slice(ORDER_START.length) : null
   const details = conv ? (
     <Btn variant="outline" size="sm" className="@min-[68rem]:hidden" onClick={() => openModal({ title: 'Conversation details', body: <Details id={conv.id} onGone={gone} /> })}>
       Details
     </Btn>
   ) : null
-  const thread = conv ? <Thread key={conv.id} conv={conv} /> : <p>{!id ? 'Choose a conversation.' : source.ready ? GONE : 'Loading the conversation…'}</p>
+  const thread = conv ? <Thread key={conv.id} conv={conv} /> : start ? <OrderStart key={start} orderId={start} onOpen={reach} /> : <p>{!id ? 'Choose a conversation.' : source.ready ? GONE : 'Loading the conversation…'}</p>
   const list = <ConversationList active={conv?.id} href={(c) => `/chat/${c}`} />
   if (phone)
     return (
       <div data-chat="">
-        {id ? <PageHead title={conv?.title ?? 'Chat'} parent={{ to: '/chat', label: 'Chat' }} actions={details} /> : <PageHead title="Chat" />}
+        {id ? <PageHead title={conv?.title ?? (start ? 'Order thread' : 'Chat')} parent={{ to: '/chat', label: 'Chat' }} actions={details} /> : <PageHead title="Chat" />}
         {id ? <div className="tf-chat-page flex flex-col">{thread}</div> : list}
       </div>
     )

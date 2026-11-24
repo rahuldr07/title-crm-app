@@ -1,18 +1,52 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid7
 
 from sqlalchemy import TextClause, select, text, update
+from sqlalchemy.dialects.postgresql import insert
 
 from titlecrm.core import live
 from titlecrm.core.context import RequestContext
 from titlecrm.core.jobs import Work, task
 from titlecrm.modules.auth import account_statuses
-from titlecrm.modules.chat.models import Conversation, Kind, Member, MemberRole, MemberState
-from titlecrm.modules.chat.service import XID, _bump, _join, _leave, _members_changed
+from titlecrm.modules.chat.models import (
+    Conversation,
+    Counter,
+    Kind,
+    Member,
+    MemberRole,
+    MemberState,
+)
+from titlecrm.modules.chat.service import XID, _bump, _current, _join, _leave, _members_changed
+from titlecrm.modules.orders import stage_holders
 
 SYNC_ROOMS = "chat.sync_rooms"
 LEAVE_COMPANY = "chat.leave_company"
+SYNC_ORDER_THREAD = "chat.sync_order_thread"
+OPEN_ORDER_THREAD = "chat.open_order_thread"
 SYSTEM = text("SELECT set_config('app.chat_system', 'on', true)")
+OFF = text("SELECT set_config('app.chat_system', '', true)")
+ORDER_LOCK = text(
+    "SELECT pg_advisory_xact_lock(hashtext('chat.order_thread:' || :tenant || ':' || :order))"
+)
+HOLDERS = text("""
+SELECT a.id
+  FROM accounts a
+ WHERE a.status = 'active' AND a.id IN (
+   SELECT unnest(CAST(:holders AS uuid[]))
+   UNION
+   SELECT dm.account_id
+     FROM staff_members s
+     JOIN staff_departments sd ON sd.tenant_id = s.tenant_id AND sd.staff_member_id = s.id
+     JOIN department_members dm
+       ON dm.tenant_id = sd.tenant_id AND dm.department_id = sd.department_id
+     JOIN role_members rm ON rm.tenant_id = dm.tenant_id AND rm.account_id = dm.account_id
+     JOIN roles r ON r.tenant_id = rm.tenant_id AND r.id = rm.role_id
+    WHERE s.account_id = ANY(CAST(:holders AS uuid[]))
+      AND r.key = 'lead' AND (rm.ends_at IS NULL OR rm.ends_at > now())
+ )
+""")
 SERIAL = text("SELECT pg_advisory_xact_lock(hashtext('chat.sync_rooms:' || :tenant))")
 MISSING = """
 INSERT INTO chat_conversations (id, tenant_id, kind, title)
@@ -80,6 +114,73 @@ RETURNING conversation_id, account_id
 async def system(ctx: RequestContext, command: str) -> None:
     await ctx.db.execute(SYSTEM)
     await ctx.set_command(command)
+
+
+@asynccontextmanager
+async def _system_only(ctx: RequestContext) -> AsyncIterator[None]:
+    await ctx.db.flush()
+    async with ctx.db.begin_nested():
+        await ctx.db.execute(SYSTEM)
+        yield
+        await ctx.db.flush()
+        await ctx.db.execute(OFF)
+
+
+def _order_thread(order_id: UUID) -> Any:
+    return select(Conversation.id).where(
+        Conversation.kind == Kind.ORDER, Conversation.order_id == order_id
+    )
+
+
+async def order_thread(
+    ctx: RequestContext, order_id: UUID, title: str | None = None
+) -> UUID | None:
+    async with _system_only(ctx):
+        await ctx.db.execute(ORDER_LOCK, {"tenant": str(ctx.tenant_id), "order": str(order_id)})
+        if title is not None:
+            await ctx.set_command(OPEN_ORDER_THREAD)
+            await ctx.db.execute(
+                insert(Conversation)
+                .values(
+                    id=uuid7(),
+                    tenant_id=ctx.tenant_id,
+                    kind=Kind.ORDER,
+                    order_id=order_id,
+                    title=title,
+                    created_by=ctx.user_id,
+                )
+                .on_conflict_do_nothing()
+            )
+        found = await ctx.db.scalar(_order_thread(order_id))
+        if found is None:
+            return None
+        await ctx.db.execute(
+            insert(Counter)
+            .values(id=uuid7(), tenant_id=ctx.tenant_id, conversation_id=found)
+            .on_conflict_do_nothing()
+        )
+        holders = await stage_holders(ctx, order_id)
+        wanted = set(await ctx.db.scalars(HOLDERS, {"holders": holders}))
+        if title is not None and ctx.user_id is not None:
+            wanted.add(ctx.user_id)
+        joined = sorted(wanted - await _current(ctx, found), key=str)
+        await _join(ctx, found, joined, MemberRole.MEMBER)
+        await _bump(ctx, found)
+        await _members_changed(ctx, found, joined)
+        await live.publish(ctx, "chat", {"kind": "conversation", "conversation": str(found)})
+    return found
+
+
+async def order_thread_size(ctx: RequestContext, order_id: UUID) -> tuple[UUID, int] | None:
+    async with _system_only(ctx):
+        found = (
+            await ctx.db.execute(
+                select(Counter.conversation_id, Counter.last_seq).where(
+                    Counter.conversation_id.in_(_order_thread(order_id))
+                )
+            )
+        ).first()
+    return (found[0], found[1]) if found else None
 
 
 async def _scope(ctx: RequestContext, department: UUID | None) -> dict[str, Any]:
@@ -152,3 +253,10 @@ async def leave_company(work: Work, account_id: UUID) -> None:
             )
             await _members_changed(ctx, announce, [account_id])
         await live.publish(ctx, "chat_access", {"account": str(account_id)})
+
+
+@task(SYNC_ORDER_THREAD, attempts=3)
+async def sync_order_thread(work: Work, order_id: UUID) -> None:
+    async with work.write() as ctx:
+        await ctx.set_command(SYNC_ORDER_THREAD)
+        await order_thread(ctx, order_id)

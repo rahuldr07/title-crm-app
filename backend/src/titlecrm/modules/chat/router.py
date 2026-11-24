@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import StreamingResponse
 
 from titlecrm.core.dependencies import Command, Identity, Query, identity
-from titlecrm.modules.chat import queries, service
+from titlecrm.modules.chat import jobs, queries, service
 from titlecrm.modules.chat.schemas import (
     ChatMessageOut,
     ChatMessagePage,
@@ -21,6 +21,7 @@ from titlecrm.modules.chat.schemas import (
     MessageFilter,
     MessageUpdate,
     MuteUpdate,
+    OrderThreadOut,
     PageFilter,
     PersonPage,
     PresenceFilter,
@@ -100,6 +101,21 @@ async def presence(
     wanted: Annotated[PresenceFilter, fastapi.Query()], ctx: Query
 ) -> list[PresenceOut]:
     return await queries.presence(ctx, wanted)
+
+
+@router.get("/orders/{order_id:uuid}/thread")
+async def get_order_thread(order_id: UUID, ctx: Query) -> OrderThreadOut:
+    card = await service.order_card(ctx, order_id, work=False)
+    found = await jobs.order_thread_size(ctx, order_id)
+    made, count = found or (None, 0)
+    return OrderThreadOut(conversation_id=made, messages=count, card=card)
+
+
+@router.post("/orders/{order_id:uuid}/thread/open")
+async def open_order_thread(order_id: UUID, ctx: Command) -> ConversationOut:
+    card = await service.order_card(ctx, order_id, work=True)
+    made = await jobs.order_thread(ctx, order_id, card.number)
+    return await queries.conversation(ctx, made or order_id)
 
 
 @router.post("/directs/open")

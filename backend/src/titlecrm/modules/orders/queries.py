@@ -41,6 +41,7 @@ from titlecrm.modules.orders import rules
 from titlecrm.modules.orders.listing import search_clause
 from titlecrm.modules.orders.loading import (
     _holders,
+    _worked,
     followed_orders,
     load_statuses,
     person_scope,
@@ -105,6 +106,7 @@ from titlecrm.modules.orders.schemas import (
     WorkItem,
 )
 from titlecrm.modules.orders.viewer import viewer_of
+from titlecrm.modules.permissions import covers
 from titlecrm.modules.staff import (
     account_of_member,
     member_of_account,
@@ -399,6 +401,7 @@ class OrderCard:
     holder: str | None
     due_at: datetime
     delivered_at: datetime | None
+    works: bool
 
 
 async def order_cards(ctx: RequestContext, ids: Collection[UUID]) -> dict[UUID, OrderCard]:
@@ -411,6 +414,9 @@ async def order_cards(ctx: RequestContext, ids: Collection[UUID]) -> dict[UUID, 
     holders = _holders(found, list(stages), await load_statuses(ctx))
     clients = await client_labels(ctx, {o.client_id for o in found})
     names = await names_of_accounts(ctx, set(holders.values()))
+    mine = _worked(ctx).where(OrderStage.order_id.in_([o.id for o in found]))
+    worked = set(await ctx.db.scalars(mine))
+    viewer = "orders.view" in ctx.capabilities
     return {
         o.id: OrderCard(
             o.id,
@@ -421,6 +427,7 @@ async def order_cards(ctx: RequestContext, ids: Collection[UUID]) -> dict[UUID, 
             names.get(holders[o.id]) if o.id in holders else None,
             o.due_at,
             o.delivered_at,
+            viewer and covers(ctx, "orders.work", own=o.id in worked),
         )
         for o in found
     }

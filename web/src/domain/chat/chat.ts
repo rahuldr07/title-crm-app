@@ -30,6 +30,7 @@ export interface Conversation {
   id: string
   kind: ChatKind
   title: string
+  orderId?: string | null
   lastSeq: number
   lastAt: Date | null
   members: readonly Member[]

@@ -33,7 +33,7 @@ export function presenceFor(p: Person, at: Date, mark: DayMark | null): Presence
   return { kind: 'off', back: istClock(at, shiftOf(p).from, true) }
 }
 
-export function orderFact(o: EditedOrder): ChatOrder {
+export function orderFact(o: EditedOrder, works: boolean): ChatOrder {
   const holder = ownerOf(o)
   return {
     id: o.id,
@@ -43,5 +43,6 @@ export function orderFact(o: EditedOrder): ChatOrder {
     holder: holder ? whoName(holder) : null,
     due: o.due,
     sent: o.sentAt ?? null,
+    works,
   }
 }

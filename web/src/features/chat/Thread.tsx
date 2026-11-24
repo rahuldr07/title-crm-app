@@ -6,6 +6,7 @@ import { Btn } from '@/shared/ui/Button'
 import { announceOf, rowsOf, seenLine, zoneFor } from './chatText'
 import { Composer } from './Composer'
 import { Message } from './Message'
+import { OrderHeader } from './OrderStart'
 
 const FOLD_MS = 500
 
@@ -79,6 +80,7 @@ export function Thread({ conv }: { conv: Conversation }) {
   const rows = rowsOf(messages, source.now(), zone)
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      {conv.kind === 'order' ? <OrderHeader orderId={conv.orderId} /> : null}
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pt-2">
         {more ? (
           <div className="grid justify-center pb-2">

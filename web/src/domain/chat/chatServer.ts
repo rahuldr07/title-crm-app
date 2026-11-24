@@ -9,9 +9,9 @@ import { useStore } from '@/shared/lib/store'
 import { createWriteQueue } from '@/shared/lib/writeQueue'
 import * as api from './chat.api'
 import { BODY_MAX, chatRefusal, firstLine, FOREVER, type ChatCode, type Conversation } from './chat'
-import { broken, drop, expect, K, loadMembers, loadSeen, reading, setList, tick, want, watch, type Convs, type Live } from './chatCache'
+import { broken, drop, expect, K, loadMembers, loadOrder, loadSeen, reading, setList, tick, want, watch, type Convs, type Live } from './chatCache'
 import { convOf, heldSeq, messageOf, mergeRows, orderOf, presenceOf, rowsOf, upsertConvs, type Row, type Seen, type Thread } from './chat.map'
-import type { ChatSource } from './source'
+import { ORDER_START, type ChatSource } from './source'
 
 const CODES = new Set(['chat.not_member', 'chat.read_only', 'chat.edit_window', 'chat.too_long', 'chat.group_full', 'chat.order_hidden', 'chat.no_group_permission', 'chat.too_fast', 'chat.duplicate_mismatch'])
 
@@ -83,13 +83,57 @@ function serverChat(l: Live, myName: string, on: boolean, can: (k: string) => bo
     const t = body.trim()
     return !t || t.length > BODY_MAX ? null : t
   }
+  const send: ChatSource['send'] = (id, body, clientId, replyTo) => {
+    const t = text(body)
+    if (!t) return Promise.resolve(chatRefusal('chat.too_long'))
+    if (id.startsWith(ORDER_START))
+      return writes.run(() => api.openOrderThread(id.slice(ORDER_START.length))).then(
+        (w) => {
+          upsert(w)
+          return sends.run(() => api.sendMessage(w.id, t, clientId, null)).then((r) => {
+            sent(w.id, r)
+            l.qc.setQueryData<api.WireOrderThread>(k.order(id.slice(ORDER_START.length)), (o) => o && { ...o, conversation_id: w.id })
+            return null
+          })
+        },
+        (e: unknown) => reason(e),
+      )
+    const rows = rowsOf(thread(id))
+    const had = rows.find((r) => r.pending && r.client_id === clientId)
+    const reply = had ? had.reply_to_seq : replyTo ? (rows.find((r) => r.id === replyTo && !r.pending)?.seq ?? null) : null
+    const row: Row = {
+      id: clientId,
+      seq: heldSeq(thread(id)),
+      conversation_id: id,
+      author_id: l.me,
+      body: t,
+      mentions: [],
+      orders: [],
+      reply_to_seq: reply,
+      client_id: clientId,
+      edited_at: null,
+      removed_at: null,
+      created_at: wallNow().toISOString(),
+      reactions: {},
+      pending: { failed: null },
+    }
+    put(id, [row])
+    expect(id)
+    void sends.run(() => api.sendMessage(id, t, clientId, reply)).then(
+      (r) => sent(id, r),
+      (e: unknown) => {
+        expect(id, -1)
+        put(id, [{ ...row, pending: { failed: reason(e) } }])
+      },
+    )
+    return Promise.resolve(null)
+  }
   return {
     me: l.me,
     ready: !!data || !on,
     now: () => etWall(wallNow().toISOString()),
     announce: can('chat.announce'),
     groups: can('chat.groups.create'),
-    notes: can('orders.work'),
     lead: null,
     watch,
     conversations: () =>
@@ -104,39 +148,7 @@ function serverChat(l: Live, myName: string, on: boolean, can: (k: string) => bo
       const shown = rowsOf({ ...t, pages: t.pages.slice(0, page + 1) })
       return { messages: shown.map((r) => messageOf(r, (s) => ids.get(s))), more: t.pages.length > page + 1 || !!t.pages.at(-1)?.more }
     },
-    send: (id, body, clientId, replyTo) => {
-      const t = text(body)
-      if (!t) return Promise.resolve(chatRefusal('chat.too_long'))
-      const rows = rowsOf(thread(id))
-      const had = rows.find((r) => r.pending && r.client_id === clientId)
-      const reply = had ? had.reply_to_seq : replyTo ? (rows.find((r) => r.id === replyTo && !r.pending)?.seq ?? null) : null
-      const row: Row = {
-        id: clientId,
-        seq: heldSeq(thread(id)),
-        conversation_id: id,
-        author_id: l.me,
-        body: t,
-        mentions: [],
-        orders: [],
-        reply_to_seq: reply,
-        client_id: clientId,
-        edited_at: null,
-        removed_at: null,
-        created_at: wallNow().toISOString(),
-        reactions: {},
-        pending: { failed: null },
-      }
-      put(id, [row])
-      expect(id)
-      void sends.run(() => api.sendMessage(id, t, clientId, reply)).then(
-        (r) => sent(id, r),
-        (e: unknown) => {
-          expect(id, -1)
-          put(id, [{ ...row, pending: { failed: reason(e) } }])
-        },
-      )
-      return Promise.resolve(null)
-    },
+    send,
     edit: (id, messageId, body) => {
       const t = text(body)
       return t ? message(id, () => api.changeMessage(messageId, t)) : Promise.resolve(chatRefusal('chat.too_long'))
@@ -190,6 +202,11 @@ function serverChat(l: Live, myName: string, on: boolean, can: (k: string) => bo
       const w = l.qc.getQueryData<Record<string, api.WirePresence>>(k.presence)?.[id]
       if (!w) want(l, id)
       return w ? presenceOf(w) : null
+    },
+    orderThread: (orderId) => {
+      const w = loadOrder(l, orderId)
+      const c = w && data?.list.find((x) => x.id === w.conversation_id)
+      return w ? { id: w.conversation_id, count: Math.max(w.messages, c?.last_seq ?? 0), member: !!c, order: orderOf(w.card) } : null
     },
     saveToNotes: (_id, messageId, orderId) => {
       const c = cardOf(orderId)

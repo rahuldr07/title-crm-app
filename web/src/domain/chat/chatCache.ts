@@ -43,6 +43,8 @@ export const K = (k: Key) => ({
   members: (id: string) => [...k, 'members', id],
   seen: (id: string) => [...k, 'seen', id],
   presence: [...k, 'presence'],
+  orders: [...k, 'order'],
+  order: (id: string) => [...k, 'order', id],
 })
 
 const listOf = (l: Live): api.WireConv[] => l.qc.getQueryData<Convs>(K(l.key).convs)?.list ?? []
@@ -94,6 +96,12 @@ function loadPages(l: Live, id: string, pages: number): Promise<boolean> {
   loading.set(id, job)
   tick.update((n) => n + 1)
   return job.finally(() => loading.delete(id)).then((ok) => ok && loadPages(l, id, pages))
+}
+
+export function loadOrder(l: Live, id: string): api.WireOrderThread | undefined {
+  const key = K(l.key).order(id)
+  if (!l.qc.getQueryState(key)) void l.qc.fetchQuery({ queryKey: key, queryFn: () => api.fetchOrderThread(id) }).catch(() => undefined)
+  return l.qc.getQueryData<api.WireOrderThread>(key)
 }
 
 export async function loadMembers(l: Live, id: string, fresh: boolean): Promise<void> {
@@ -217,6 +225,7 @@ export function heard(kind?: string, id?: string, actor?: string): boolean {
   }
   const k = K(l.key)
   if (kind === 'member') l.qc.removeQueries({ queryKey: k.members(id), exact: true })
+  void l.qc.refetchQueries({ queryKey: k.orders, predicate: (q) => kind === 'member' || (q.state.data as api.WireOrderThread | undefined)?.conversation_id === id }).catch(() => undefined)
   if (kind === 'read') l.qc.removeQueries({ queryKey: k.seen(id), exact: true })
   return true
 }

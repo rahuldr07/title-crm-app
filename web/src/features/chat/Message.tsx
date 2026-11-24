@@ -85,16 +85,16 @@ export function Message({ m, conv, cont, zone, quoted, onReply, onEdit }: { m: M
           },
         ]
       : []),
-    ...(source.notes
-      ? visible.map(({ id: o }) => ({
-          label: `Save to ${o} notes`,
-          onSelect: () =>
-            void source.saveToNotes(conv.id, m.id, o).then((r) => {
-              setSaid(r)
-              if (!r) toast({ title: 'Saved to the order’s notes', rec: o })
-            }),
-        }))
-      : []),
+    ...visible
+      .filter((o) => o.works)
+      .map(({ id: o }) => ({
+        label: `Save to ${o} notes`,
+        onSelect: () =>
+          void source.saveToNotes(conv.id, m.id, o).then((r) => {
+            setSaid(r)
+            if (!r) toast({ title: 'Saved to the order’s notes', rec: o })
+          }),
+      })),
     ...REACTIONS.map((e) => ({ label: `${e} React with ${SAY[e] ?? e}`, group: 'React', onSelect: () => run(source.react(conv.id, m.id, e)) })),
   ]
   return (

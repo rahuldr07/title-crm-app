@@ -15,6 +15,7 @@ const Conv = z.object({
   id: z.string(),
   kind: z.enum(['direct', 'room', 'group', 'announce', 'order']),
   title: z.string(),
+  order_id: z.nullable(z.string()),
   direct_with: z.nullable(z.string()),
   who_adds: z.enum(['owners', 'anyone']),
   role: z.nullable(z.enum(['owner', 'member'])),
@@ -40,6 +41,7 @@ const Card = z.object({
   holder: z.nullable(z.string()),
   due_at: z.string(),
   delivered_at: z.nullable(z.string()),
+  works: z.boolean(),
 })
 
 const Msg = z.object({
@@ -72,6 +74,8 @@ const Sync = z.object({
   reset: z.boolean(),
 })
 
+const OrderThread = z.object({ conversation_id: z.nullable(z.string()), messages: z.number(), card: Card })
+
 const Seen = z.object({ seen: z.array(Person), total: z.number() })
 
 const Presence = z.object({
@@ -90,6 +94,7 @@ export type WireCard = z.infer<typeof Card>
 export type WirePage = z.infer<typeof Page>
 export type WirePerson = z.infer<typeof Person>
 export type WirePresence = z.infer<typeof Presence>
+export type WireOrderThread = z.infer<typeof OrderThread>
 
 const at = (id: string) => `/chat/conversations/${id}`
 
@@ -133,6 +138,10 @@ export const changeMessage = (id: string, body: string) => http.post(`/chat/mess
 export const removeMessage = (id: string) => http.post(`/chat/messages/${id}/remove`, undefined, { schema: Msg })
 
 export const react = (id: string, emoji: string, on: boolean) => http.post(`/chat/messages/${id}/reactions/${on ? 'add' : 'remove'}`, { emoji }, { schema: Msg })
+
+export const fetchOrderThread = (orderId: string) => http.get(`/chat/orders/${orderId}/thread`, { schema: OrderThread })
+
+export const openOrderThread = (orderId: string) => http.post(`/chat/orders/${orderId}/thread/open`, undefined, { schema: Conv })
 
 export const saveToNote = (id: string, orderId: string) => http.post(`/chat/messages/${id}/save-to-note`, { order_id: orderId })
 

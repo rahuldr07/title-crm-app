@@ -39,6 +39,7 @@ from titlecrm.modules.chat.schemas import (
     MessageCreate,
     MessageUpdate,
     MuteUpdate,
+    OrderCardOut,
     ReactionUpdate,
     ReadUpdate,
 )
@@ -389,6 +390,14 @@ async def hide(ctx: RequestContext, conversation_id: UUID, body: FlagUpdate) -> 
     return await queries.conversation(ctx, conversation_id)
 
 
+async def order_card(ctx: RequestContext, order_id: UUID, *, work: bool) -> OrderCardOut:
+    ctx.require("chat.use")
+    card = (await order_cards(ctx, [order_id])).get(order_id)
+    if card is None or (work and not card.works):
+        raise _refuse(Code.ORDER_HIDDEN)
+    return OrderCardOut.model_validate(card, from_attributes=True)
+
+
 async def _orders_in(ctx: RequestContext, text: str) -> tuple[list[UUID], bool]:
     found = await numbered_orders(ctx, rules.order_numbers(text))
     return [order for order, seen in found.items() if seen], not all(found.values())
@@ -409,6 +418,8 @@ async def _writable(
     other = queries._other(c, ctx.user_id) if c else None
     if c is None or c.retired_at is not None or (other is not None and other not in people):
         raise _refuse(Code.READ_ONLY)
+    if post and c.kind == Kind.ORDER and c.order_id:
+        await order_card(ctx, c.order_id, work=True)
     return people
 
 
@@ -648,7 +659,6 @@ async def save_to_note(ctx: RequestContext, message_id: UUID, body: ChatNoteCrea
     message, _ = await _message(ctx, message_id)
     if message.removed_at is not None:
         raise _refuse(Code.NOT_MEMBER)
-    if not await order_cards(ctx, [body.order_id]):
-        raise _refuse(Code.ORDER_HIDDEN)
+    await order_card(ctx, body.order_id, work=True)
     await ctx.set_command("chat.save_to_note")
     await note_from_chat(ctx, body.order_id, message.body, message.author_id, message.created_at)

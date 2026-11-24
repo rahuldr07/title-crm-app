@@ -76,6 +76,7 @@ class OrderCardOut(BaseModel):
     holder: str | None
     due_at: Instant
     delivered_at: Instant | None
+    works: bool
 
 
 class ChatMessageOut(BaseModel):
@@ -212,6 +213,12 @@ class MessageUpdate(BaseModel):
 
 class ReactionUpdate(BaseModel):
     emoji: Reaction
+
+
+class OrderThreadOut(BaseModel):
+    conversation_id: UUID | None
+    messages: int
+    card: OrderCardOut
 
 
 class ChatNoteCreate(BaseModel):

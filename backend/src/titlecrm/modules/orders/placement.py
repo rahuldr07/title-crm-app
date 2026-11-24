@@ -7,6 +7,7 @@ from uuid import UUID
 from sqlalchemy import func, or_, select
 
 from titlecrm.core.context import RequestContext
+from titlecrm.core.jobs import defer
 from titlecrm.modules.assignment import (
     GONE,
     Builtin,
@@ -37,6 +38,7 @@ from titlecrm.modules.orders.loading import record_event, stop_marks
 from titlecrm.modules.orders.models import Order, OrderStage
 from titlecrm.modules.staff import account_of_member
 
+THREAD_JOB = "chat.sync_order_thread"
 CLOSED = (rules.SENT, rules.CANCELED)
 URGENT = {GONE, Soft.UNAVAILABLE.value, Builtin.DEPARTMENT.value, Builtin.SELF_REVIEW.value}
 
@@ -142,6 +144,12 @@ def clear(row: OrderStage) -> None:
         row.status = rules.StageStatus.UNPLACED
 
 
+async def holders_moved(ctx: RequestContext, orders: Iterable[UUID]) -> None:
+    for order in sorted(set(orders), key=str):
+        key = f"{THREAD_JOB}:{ctx.tenant_id}:{order}"
+        await defer(ctx, THREAD_JOB, order_id=order, queueing_lock=key)
+
+
 async def auto_place(ctx: RequestContext, order: Order, world: World | None = None) -> None:
     held = await stages_of(ctx, order.id)
     facts = facts_of(order, held.values())
@@ -159,6 +167,8 @@ async def auto_place(ctx: RequestContext, order: Order, world: World | None = No
             Placement(one.person.account_id, one.day, "auto", trace_json(one.trace), one.reason),
         )
     await ctx.db.flush()
+    if placed:
+        await holders_moved(ctx, [order.id])
 
 
 CARRIED = "carried"
@@ -343,6 +353,7 @@ async def replace_stale(
             after = step.pick.person.account_id if step.pick is not None else None
             await _announce(ctx, order, step.stage, (step.before, after), list(step.codes))
     await ctx.db.flush()
+    await holders_moved(ctx, [s.order_id for s in steps if s.kind in (REPLACED, CLEARED, PLACED)])
     return Replaced(tally[PLACED], tally[REPLACED], tally[CLEARED], tally[KEPT], tally[CARRIED])
 
 
