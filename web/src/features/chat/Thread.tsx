@@ -67,7 +67,16 @@ export function Thread({ conv }: { conv: Conversation }) {
   useEffect(() => () => window.clearTimeout(timer.current ?? undefined), [])
 
   useEffect(() => {
-    if (lastSeq > myRead) void source.markRead(conv.id, lastSeq)
+    const mark = () => {
+      if (lastSeq > myRead && document.visibilityState === 'visible' && document.hasFocus()) void source.markRead(conv.id, lastSeq)
+    }
+    mark()
+    document.addEventListener('visibilitychange', mark)
+    window.addEventListener('focus', mark)
+    return () => {
+      document.removeEventListener('visibilitychange', mark)
+      window.removeEventListener('focus', mark)
+    }
   }, [conv.id, lastSeq, myRead, source])
 
   const earlier = () => {

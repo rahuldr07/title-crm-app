@@ -78,7 +78,7 @@ export function ConversationList({ active, open, href }: { active?: string | und
     else navigate({ to: '/chat/$id', params: { id } })
   }
   const needle = q.trim().toLowerCase()
-  const shown = source.conversations().filter((c) => (needle ? c.title.toLowerCase().includes(needle) : !c.hidden))
+  const shown = source.conversations().filter((c) => (needle ? c.title.toLowerCase().includes(needle) : !c.hidden || c.mentions > 0 || unreadOf(c, source.me) > 0))
   const used = new Set<string>()
   const groups = SECTIONS.map(([name, test]) => {
     const items = shown.filter((c) => !used.has(c.id) && test(c))
