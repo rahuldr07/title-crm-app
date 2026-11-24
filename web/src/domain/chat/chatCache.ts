@@ -2,7 +2,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { createStore } from '@/shared/lib/store'
 import * as api from './chat.api'
 import { setChatBadge } from './chatBadge'
-import { heldSeq, mergeRows, threadOf, upsertConvs, type Seen, type Thread } from './chat.map'
+import { heldSeq, mergeRows, rowsOf, threadOf, upsertConvs, type Seen, type Thread } from './chat.map'
 
 export type Key = readonly [string, string, string]
 
@@ -159,6 +159,13 @@ export function watch(id: string, pages: number): () => void {
 
 export const isOpen = (id: string): boolean => opened.has(id)
 
+async function refetch(l: Live, id: string): Promise<void> {
+  const key = K(l.key).msgs(id)
+  if (!l.qc.getQueryData<Thread>(key)) return
+  const page = await api.fetchPage(id).catch(() => null)
+  if (page && live === l) l.qc.setQueryData<Thread>(key, (t) => threadOf(page, rowsOf(t).filter((r) => r.pending)))
+}
+
 async function pull(l: Live): Promise<void> {
   const k = K(l.key)
   const cursor = l.qc.getQueryData<Convs>(k.convs)?.cursor ?? null
@@ -170,10 +177,12 @@ async function pull(l: Live): Promise<void> {
   if (live !== l) return
   l.qc.setQueryData<Convs>(k.convs, (c) => ({ cursor: out.cursor, list: cursor ? upsertConvs(c?.list ?? [], out.conversations, out.gone) : out.conversations }))
   drop(l, out.gone)
-  for (const [id, seq] of held) {
-    const rows = out.messages[id]
-    if (rows?.length) l.qc.setQueryData<Thread>(k.msgs(id), (t) => t && mergeRows(t, rows, seq))
-  }
+  if (cursor && out.reset) for (const id of recent) void refetch(l, id)
+  else
+    for (const [id, seq] of held) {
+      const rows = out.messages[id]
+      if (rows?.length) l.qc.setQueryData<Thread>(k.msgs(id), (t) => t && mergeRows(t, rows, seq))
+    }
   for (const id of opened.keys()) {
     if (!listOf(l).some((c) => c.id === id)) continue
     void loadMembers(l, id, false)
