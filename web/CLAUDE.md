@@ -1159,6 +1159,16 @@ A module imports only from its own layer or the ones below it.
   `production/my-work/doing` (How I'm doing, lazy inside My work); and `shared/editors/requests`
   (the leave, comp-off and loan request forms, which My time, My pay and the leave screens all
   open, so they sit below the features).
+- Chat: `domain/chat` holds the rules (`chat.ts`), the `ChatSource` both paths implement
+  (`source.ts`; the seed's `chatSeed.ts` and `seedFacts.ts` over `src/data/chat.ts`, the server's
+  `chatServer.ts` over `chatCache.ts`, `chatStream.ts`, `chat.api.ts` and `chat.map.ts`) and the two
+  stores the shell reads, `chatBadge.ts` and `chatPanel.ts`. `features/chat` is the panel, the
+  `/chat` page and everything drawn inside them (list, thread, message, composer, dialogs, details,
+  the order card and `browserNotice.ts`), one lazy chunk. `app/` holds only what the shell needs:
+  `ChatSync.tsx` (the stream, the badge and the toasts, its own lazy chunk) and `chatMode.ts`
+  (dock, float or page). The order page opens a thread through `openChat()` and reads its count
+  through the source (`production/orders/detail/OrderThread.tsx`), never through `features/chat`.
+  What each does: the chat row of section 6 and "Keyboard, theme and phones".
 - A feature's page files sit at its root. Its sections split into the same
   sub-folders everywhere: `tabs/` for the tabs of a root page (`*Tab.tsx`),
   `forms/` for the forms a root page opens (`*Form.tsx`), and `detail/` for a

@@ -790,6 +790,24 @@ of the task can start without it.
 - **BE-33 · Retire web/server** · depends on frontend D4 · **Not started**
   Once every navigation group reads from the backend, delete `web/server`; the backend owns migrations
   and RLS.
+- **BE-40 · Team chat** · depends on BE-09, BE-36 · **In review (on branch `team-chat`, not merged)** (migration 0081)
+  Direct messages, department rooms, groups, Announcements and order threads (spec
+  `docs/superpowers/specs/2026-11-23-team-chat-design.md` sections 10 and 11, plan
+  `plans/team-chat.md`, owner answers `backend/decisions/team-chat.md`). Built: `modules/chat`
+  (rules, service, queries, router, `stream.py`, `jobs.py`, `privacy.py`); `core/live.py`, the
+  `NOTIFY` publisher and the per-process `LISTEN` hub on `TITLECRM_LISTEN_DATABASE_URL`; ten chat
+  tables with the restrictive `chat_membership` policy and the `chat_fixed()` trigger
+  (`ARCHITECTURE.md` section 5); the four `chat.*` permissions, blocked in support sessions; sync by
+  transaction watermark; `GET /api/chat/stream` (`ARCHITECTURE.md` section 15, with
+  `--timeout-graceful-shutdown 30`); presence published by attendance punches and the work desk;
+  `chat.sync_rooms` (queued by staff, auth and tenants, nightly at 01:30), `chat.leave_company` on
+  a disabled account and `chat.sync_order_thread`; `privacy.include_chat` with the unaudited
+  `data_request_attachments`. Migration 0081 has run only on throwaway databases. Not tested yet
+  (Task 16 of the plan). Deferred: a break punch for presence (open decision 104); presence
+  published on attendance corrections, leave decisions and auto-closed punches; chat for new
+  custom roles (open decision 106); lead changes in the permissions module (Open items);
+  `orders/queries.py` reaching into a private `_holders`, and `working_now` keeping one arbitrary
+  mark when someone works several stages.
 
 ### Before the first client goes live
 

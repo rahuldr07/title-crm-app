@@ -4,7 +4,7 @@ Where Title CRM stands, in one page. Read this first; update it at the end of ev
 The detailed lists are `backend/TASKS.md` and `TASKS.md` (front end); questions for the owner are in
 `docs/open-decisions.md`.
 
-Last updated: 23 Nov 2026.
+Last updated: 24 Nov 2026.
 
 ## In one line
 
@@ -37,6 +37,29 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 24 Nov (team chat, branch `team-chat` from `ui-redesign` 25eab1c8, `plans/team-chat.md`, rulings
+  and parked items in `.superpowers/sdd/team-chat/progress.md`; 71e506b6 to 6a127791): built, not
+  merged and not shipped. Direct messages, department rooms, groups, Announcements and order
+  threads, in a panel beside any screen, a `/chat` page and phone screens, on the seed and on the
+  backend (`modules/chat`, `core/live.py`, one SSE stream per browser waking `GET /api/chat/sync`),
+  with presence from attendance and the work desk, toasts and opt-in browser notifications, and
+  Discuss and Save to notes on the order page. What was built is the spec,
+  `docs/superpowers/specs/2026-11-23-team-chat-design.md`; the owner's answers are
+  `backend/decisions/team-chat.md`; three new questions are open decisions 104 to 106. Migration
+  0081 has run only on throwaway databases, never on a shared one. No tests yet: the full pass is
+  the plan's Task 16, so nothing here is verified beyond each task's gate and review. The branch
+  cannot merge before `ui-redesign` does. Known limits:
+  - Presence dots go stale after an attendance correction, a leave decision or an auto-closed
+    punch until the next resync, since only punches and work start and stop publish presence.
+  - The order thread's message count includes removed messages, and for someone not in the thread
+    it can be up to 30 s stale.
+  - The seed path has no order threads.
+  - Browser notifications come one per message; they are not folded like the toasts.
+  - A message still sending is lost if the page is reloaded.
+  - The first delivery after a page load can take more than 2 s (cause not found).
+  - Every status move of an order wakes that thread's members, to keep its header card in step.
+  - The six LCP budget checks fail on this machine, on the base commit too (machine load), and
+    initial JS is 259.9 of 260 KB, so the next first-load byte breaks the budget.
 - 23 Nov (client order forms, `plans/pdf-orders-and-order-form.md`, rulings and parked items in
   `.superpowers/sdd/pdf-orders-and-order-form/progress.md`; 90a31000 to c59fbf2e): an order can now
   be taken in from the client's PDF or image form. Each attached file is read in a limited child
@@ -1010,6 +1033,8 @@ is live.
 5. Owner picks hosting, which unblocks BE-11, then BE-19, BE-24 and BE-35.
 6. Front end D1–D4: move the remaining screens onto the backend, then BE-33 deletes `web/server`.
 7. Owner reviews the 32 tasks in review.
+8. Team chat: the test pass (Task 16 of `plans/team-chat.md`), then the owner walks the `team-chat`
+   branch and answers 104 to 106; it merges after `ui-redesign`.
 
 ## How work is done here
 

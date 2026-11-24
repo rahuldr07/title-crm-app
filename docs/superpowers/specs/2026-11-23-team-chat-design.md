@@ -1,7 +1,10 @@
 # Team chat: direct messages, groups and rooms inside Title CRM (v1)
 
-Date: 23 Nov 2026. Status: proposal, not built. Nothing in `web/src`, `backend/src`, `tests` or
-`contracts/` was changed for it.
+Date: 23 Nov 2026. Status: built on the `team-chat` branch (24 Nov 2026), not merged, not
+tested (the test pass is Task 16 of `plans/team-chat.md`). Sections 3, 6, 8, 10 and 11 describe
+what was built, which follows the plan where the plan and this proposal differed. What is
+unshipped and the known limits: `docs/STATUS.md`. The owner's answers:
+`backend/decisions/team-chat.md`.
 
 Mockup, drawn on the shell as it renders today on the `ui-redesign` branch (direction A,
 Familiar: light 264 px sidebar with pill items and plain counts, pill search with the IST and ET
@@ -52,16 +55,19 @@ Anti-goals (a failure even if it works):
 
 | Width | How chat shows |
 | --- | --- |
-| 1280 px and up | A chat button in the top bar, left of the bell, opens a **docked panel** on the right, 400 px wide, that pushes the page sheet over. It is non-modal: the page stays usable and keeps focus order. |
-| 820 to 1279 px | The same panel slides over the page (the existing `Sheet`), with an overlay that closes it. |
-| Below 820 px | Chat is a full screen. It gets a **Chat** tab in `BottomNav`; the top-bar button stays for those without the bottom bar. |
+| 1536 px and up, while the page keeps at least 880 px beside the panel | A chat button in the top bar, left of the bell, opens a **docked panel** on the right, 400 px wide, that pushes the page sheet over. It is non-modal: the page stays usable and keeps focus order. |
+| 821 px up to that | The same panel floats over the page without a modal or an overlay; the page stays usable. (Docking at 1280 px left about 590 px for the page, and the screens with 1000 px breakpoints would have scrolled sideways.) |
+| 820 px and below | Chat is a full screen on the routes `/chat` and `/chat/$id`, so Back works. It gets a **Chat** tab in `BottomNav` (left out below 360 px, where six labels do not fit); the top-bar button stays. |
 | Any width | The panel's pop-out button opens **`/chat`**, a full page with three columns: conversations, the open thread, and people with the orders mentioned. A dock button goes back to the panel. |
+
+The exact rule is `useChatMode()` in `web/src/app/chatMode.ts`, described in `web/CLAUDE.md`
+(Keyboard, theme and phones).
 
 The panel speaks the language of the bell's Notifications sheet on `ui-redesign`: a white sheet
 with the 24 px sheet radius, a 22 px title and close button, and each conversation a soft
 `--surface2` row card with the same blue unread dot. Docked, it is a second rounded sheet beside
-the page sheet with an 8 px gap on the page background, no shadow; floating (under 1280 px) it
-takes `--shadow-modal` like Notifications.
+the page sheet with an 8 px gap on the page background, no shadow; floating it takes
+`--shadow-modal` like Notifications.
 
 The panel stays open, on the same conversation, as the person moves between screens. That is the
 reason for a panel over a page: you read the order while you talk about it. Open or closed and the
@@ -136,8 +142,13 @@ it is invited.
 - **Reactions**: four, 👍 ✅ 👀 🙏, one of each per person.
 - **Edit** your own message for 15 minutes; it shows "edited". **Remove** your own message at any
   time; it shows "Message removed". Both keep the earlier text in a revision table.
-- **Read state**: a direct message shows "Sent", then "Seen 9:14 PM IST". A room or group shows
-  "Seen by 4 of 6", and the names open on click. Read state is the last message each member read.
+- **Read state**: each member's read pointer is the `seq` of the last message they read, and it
+  only moves forward. A direct message shows "Sent", then "Seen" (with the time on the seed
+  path; the server's seen answer carries no times). A room or group shows "Seen by 4 of 6" under
+  your last message, asked from the server (`GET /api/chat/conversations/{id}/seen?seq=`) when the
+  thread opens and after you send, never pushed: reads in a room or group are not broadcast, or
+  one message in a 28-person room would cause thousands of requests. Only the two people in a
+  direct message get a `read` wake. Opening the names on click is not built.
 - Times carry their zone like everything else: IST for staff, ET for anyone who reads client time
   today (`can('all')` without a department), through `fmtDT()` with `Zone`.
 
@@ -162,7 +173,11 @@ viewer can see that order (`orders.view`); otherwise it says "Working on an orde
 ## 8. Badge, sounds and notifications
 
 - The chat button's badge counts unread **direct messages and mentions** only. Rooms and groups with
-  something new turn bold in the list and add nothing to the badge.
+  something new turn bold in the list and add nothing to the badge. On the server it comes from
+  `GET /api/chat/unread` (`{direct, mentions}`) until the first sync, then from the synced
+  conversations (unread is `last_seq − last_read_seq`, mentions are counted above the read
+  pointer). It is not folded into `/api/badges`, which needs `badges.view`, a permission staff
+  lack.
 - While the panel is closed, a direct message or a mention raises one `InkToast` with the sender,
   the first line and an Open action. Several within 10 seconds collapse into one toast.
 - The bell is not used for chat. It stays the place for system notices.
@@ -186,85 +201,121 @@ viewer can see that order (`orders.view`); otherwise it says "Working on an orde
 ## 10. Privacy, keeping and audit
 
 - Tenant isolation as everywhere: every chat table is a `company_table()`.
-- **Membership in the database**: `chat_messages`, `chat_reactions` and `chat_members` get a second
-  policy. A row is visible only while `current_setting('app.user_id')` is a current member of its
-  conversation. A bug in a query cannot leak a conversation, the same way a bug cannot cross
-  companies today. `web/server/db/rls.sql` style: USING and WITH CHECK, FORCE on.
+- **Membership in the database**: nine chat tables carry a second, restrictive policy,
+  `chat_membership`. A row is visible only inside a conversation the signed-in person is a
+  current member of (Announcements counts as everyone's). A bug in a query cannot leak a
+  conversation, the same way a bug cannot cross companies today. How it is written (a SQL
+  definer run once per statement, no `FORCE`, the `chat_fixed()` trigger, no DELETE grant on
+  conversations and members): `backend/ARCHITECTURE.md` section 5.
+- **Support sessions** read and write no chat: every chat permission is blocked in a support
+  session, and the policy passes nothing while `app.impersonator` is set.
+- **Chat's own jobs** are the only code that opts out of the policy (`app.chat_system`, set only in
+  `modules/chat/jobs.py`): rooms, order threads, off-boarding and data requests. Every other
+  company-wide job runs with an empty user and so reads no chat.
 - No admin reading (the owner's answer, 23 Nov, "for now"). `chat.moderate` removes messages in
   shared spaces it is a member of, and does not open anything else.
+- **Company export**: chat is left out (`SKIPPED_TABLES`), as the owner decided.
 - **Keeping**: no time limit for now (the owner's answer, 23 Nov); messages stay until deleted. The
-  privacy module's retention run skips chat. A data request (access or erasure) includes
-  chat.
-- **Audit**: conversation and membership changes, removals and moderation go through `audit_row()`.
-  Message inserts do not, because the volume would swamp the audit log; the message table itself
-  and its revisions are the record.
-- The flood limit applies to message writes: 20 a minute per person, and a 4,000 character cap.
+  privacy module's retention run skips chat.
+- **Data requests**: an access request adds the person's own messages only (never anyone
+  else's), with the conversation's title, through the job `privacy.include_chat`. The bodies go in
+  the unaudited `data_request_attachments` table, so they never reach the audit log or the
+  request's `result`, which keeps only a count. An erasure, once the person's account is
+  anonymised, turns each of their messages into "Message removed" (marked removed) and deletes
+  their revisions, mentions, order links and reactions; it also drops the attachments of that
+  person's earlier requests.
+- **Leaving the company**: disabling an account queues `chat.leave_company`, which ends every
+  membership; the messages stay with the name.
+- **Audit**: conversations, membership and the chat settings are audited. Messages, their
+  removals, reactions, revisions, read pointers and the counters are not, because the volume would
+  swamp the audit log; the message table (with `removed_by`) and its revisions are the record.
+- The flood limit applies to message writes: 20 a minute per person (refused as `chat.too_fast`,
+  429, counted in the service, since the existing flood middleware limits by address before
+  sign-in), and a 4,000 character cap.
 
 ## 11. Backend
 
-A new module `modules/chat` with the usual layout: `router.py`, `service.py`, `queries.py`, pure
-`rules.py` (who may post, edit window, mention parsing, presence wording) and `models.py`. It reads
-attendance, leave, the work desk and orders only through their `__init__.py`, and declares those
-edges in `ARCHITECTURE.md` and `tests/architecture/dependencies.py`.
+A module `modules/chat` in the existing backend, not a separate service: `router.py`,
+`service.py`, `queries.py`, pure `rules.py` (who may post, the edit window, mention and order
+parsing, presence wording), `models.py`, `stream.py`, `jobs.py` and `privacy.py`. It reads
+attendance, leave and orders only through their `__init__.py`; the edges are declared in
+`ARCHITECTURE.md` section 3. Live publishing sits in `core/live.py`, so attendance and orders
+publish presence without importing chat.
 
-Migration `0063` (next free number) creates:
+Migration `0081` (`SCHEMA_REVISION` "0081") creates:
 
-| Table | Key columns |
-| --- | --- |
-| `chat_conversations` | `kind` (direct, room, group, announce, order), `title`, `department_id`, `order_id`, `pair_key` (unique for direct), `who_adds` (owners, anyone), `created_by`, `archived_at`, `last_message_at` |
-| `chat_members` | `conversation_id`, `account_id`, `role` (owner, member), `last_read_message_id`, `muted_until`, `pinned`, `hidden`, `joined_at`, `left_at` |
-| `chat_messages` | UUIDv7 `id` (ordered, used as the page cursor), `conversation_id`, `author_id`, `body`, `mentions` (account ids), `order_ids`, `reply_to_id`, `client_id` (idempotency, unique per author), `edited_at`, `removed_at`, `removed_by` |
-| `chat_message_revisions` | `message_id`, `body`, `changed_at`, `changed_by` |
-| `chat_reactions` | `message_id`, `account_id`, `emoji` (one of four), unique on all three |
-| `chat_settings` | per company: `retention_days` (empty means keep forever, the default), `mentions_break_mute` |
+| Table | Key columns | Audited |
+| --- | --- | --- |
+| `chat_conversations` | `kind` (direct, room, group, announce, order), `title`, `department_id`, `order_id`, `direct_a` < `direct_b` (unique per pair), `who_adds` (owners, anyone), `created_by`, `retired_at` | yes |
+| `chat_counters` | `conversation_id`, `last_seq` (the gap-free message number), `last_message_at` | no |
+| `chat_members` | `conversation_id`, `account_id`, `role` (owner, member), `joined_at`, `left_at` | yes |
+| `chat_member_state` | `conversation_id`, `account_id`, `last_read_seq`, `muted_until` (empty means not muted; `infinity` until turned back on), `pinned`, `hidden` | no |
+| `chat_messages` | UUIDv7 `id`, `conversation_id`, `seq` (unique per conversation), `author_id`, `body` (1 to 4,000), `reply_to_seq`, `client_id` (unique per author), `edited_at`, `removed_at`, `removed_by` | no |
+| `chat_mentions`, `chat_message_orders` | `conversation_id`, `seq`, and the account or order | no |
+| `chat_message_revisions` | `message_id`, `body`, `changed_at`, `changed_by` | no |
+| `chat_reactions` | `message_id`, `account_id`, `emoji` (one of four), unique on all three | no |
+| `chat_settings` | per company: `retention_days` (empty means keep forever), `mentions_break_mute` (default on) | yes |
 
-Indexes: `chat_messages (conversation_id, id desc)`, `chat_members (account_id) where left_at is null`,
-`chat_messages using gin (mentions)`.
+The counters and the read pointers live apart from the audited conversation and member rows, so a
+message or a mark-read never writes an audit row. Announcements has no member rows: everyone is
+in it. The migration also makes one Announcements per company and one room per department, adds
+the four permissions to the templates and existing roles (custom roles get `chat.use`), and
+installs the nightly room check. Changed rows carry `changed_xid` (the writing transaction's id),
+which sync reads.
 
-Endpoints, in the contract's style (reads are GET, every write is a POST to a verb path, errors are
-problem+json with a code):
+**Order.** Each send takes the conversation's counter row lock and gets the next `seq`, so
+messages are numbered without gaps in commit order, and unread is `last_seq − last_read_seq`.
 
-- `GET /api/chat/conversations`: what the caller is in, with unread count, mention flag and last
-  message.
-- `GET /api/chat/conversations/{id}` and `GET /api/chat/conversations/{id}/messages?before=&after=&limit=50`.
-- `GET /api/chat/unread`: the badge (also folded into `/api/reports/badges` so sign-in adds no request).
-- `GET /api/chat/presence?ids=`.
-- `POST /api/chat/conversations/add` (a direct message with a person, or a group), `…/{id}/change`,
-  `…/{id}/members/add`, `…/{id}/members/{account_id}/remove`, `…/{id}/leave`, `…/{id}/read`,
-  `…/{id}/mute`, `…/{id}/pin`.
-- `POST /api/chat/conversations/{id}/messages/add` with a `client_id`, so a retry after a timeout
-  never posts twice (orders lack this today, so the web looks before retrying; chat should not need
-  that).
-- `POST /api/chat/messages/{id}/change`, `…/remove`, `…/reactions/add`, `…/reactions/remove`,
-  `…/save-to-note`.
-- `GET /api/chat/stream`: the live event stream (below).
+**Endpoints**, in the contract's style (reads are GET, every write is a POST to a verb path,
+errors are problem+json with a code; every route needs `chat.use`). The full list is
+`contracts/openapi.yaml` under `/api/chat`:
 
-Refusal codes: `chat.not_member`, `chat.read_only` (Announcements without `chat.announce`),
-`chat.edit_window`, `chat.too_long`, `chat.group_full`, `chat.order_hidden`.
+- `GET /api/chat/sync?since=<cursor>&open=<id>:<seq>` (up to 10 open threads), the one source of
+  truth; `GET /api/chat/conversations`, `…/{id}`, `…/{id}/messages?before_seq=&limit=50`,
+  `…/{id}/members`, `…/{id}/seen?seq=`; `GET /api/chat/people`, `/unread`, `/presence?ids=`.
+- Writes: `POST /api/chat/directs/open`, `/groups/add`, and on a conversation `change`,
+  `members/add`, `members/{account_id}/remove`, `leave`, `read`, `mute`, `pin`, `hide` and
+  `messages/add` (with a `client_id`, so a retry never posts twice); on a message `change`,
+  `remove`, `reactions/add`, `reactions/remove` and `save-to-note`.
+- Order threads: `GET /api/chat/orders/{order_id}/thread` (the card and the message count) and
+  `POST …/thread/open` (create or join, needs `orders.work` reaching the order).
+- `GET /api/chat/stream`, the live stream (below).
 
-**Live updates.** The backend has no push channel today; everything polls, and every request opens
-three transactions. Chat would make polling the busiest thing in the app, so it gets one
-server-sent event stream per signed-in tab:
+Refusal codes: `chat.not_member`, `chat.read_only`, `chat.edit_window`, `chat.too_long`,
+`chat.group_full`, `chat.order_hidden`, `chat.no_group_permission`, `chat.too_fast`,
+`chat.duplicate_mismatch`, and for the edges the plan did not name `chat.pick_someone`,
+`chat.owners_only`, `chat.groups_only`, `chat.holds_stage`, `chat.removed` and
+`chat.reply_missing`.
 
-1. A message write commits, then calls `pg_notify('chat', '{tenant, conversation, kind, id}')`.
-   The payload is ids only, never text.
-2. Each API process holds one `LISTEN chat` connection and keeps, for every open stream, the set of
-   conversation ids that person is in (loaded when the stream opens, refreshed on membership events).
-3. The process forwards matching events: `message`, `read`, `reaction`, `member`, `presence`.
-4. The browser then reads the new message through the normal GET, under RLS. The stream itself never
-   carries content, so it cannot leak what the policies would hide.
+**Sync.** The cursor is opaque: the oldest transaction still running when the last sync read
+(`pg_snapshot_xmin`). The next sync returns every conversation of mine whose counter, member row
+or my state row changed since, the conversations I left (`gone`), and for each open thread the
+messages above the seq the browser holds or changed since. More than 150 messages behind, or no
+cursor, returns the latest page instead. It is exact and needs no clock. A long transaction
+elsewhere in the database holds the watermark back, which only makes syncs re-send a little more.
 
-The stream authenticates once when it opens, sends a heartbeat every 25 s, re-checks the session
-every 60 s, and closes on sign-out, expiry or idle lock. It does not count as activity, like
-`x-poll: 1`. It resumes with `Last-Event-ID`. If it cannot connect, or the hosting proxy cuts it, the
-browser polls `GET /api/chat/conversations` every 15 s while the panel is open and every 60 s while
-it is closed. Hosting (BE-11) has to allow long-lived HTTP responses with a 60 s or longer idle
-timeout; that goes on the provider checklist. SSE over WebSockets because the browser only
-receives; writes stay ordinary POSTs with CSRF and `Command`, and SSE passes through most proxies
-unchanged.
+**Live updates.** NOTIFY is only a wake-up; sync carries the data:
 
-**Department rooms** are made by the migration for existing departments and kept in step by a job
-queued when department membership changes, through the `staff` module's events.
+1. A write commits and `core/live.py` sends `pg_notify('chat', …)` with ids only, never text.
+2. Each API process holds one `LISTEN` connection on its own direct database URL
+   (`TITLECRM_LISTEN_DATABASE_URL`, since `LISTEN` does not survive transaction pooling) and keeps,
+   for every open stream, the conversations and the people that person shares one with.
+3. `GET /api/chat/stream` sends `resync` when it opens, `wake` (`k` kind, `c` conversation, `a`
+   author: message, change, reaction, read, conversation, member, presence), `ping` after 25 s of
+   quiet and `close` with a jittered retry on shutdown.
+4. The browser then calls sync, under RLS. A lost wake costs latency, not a message.
+
+The stream holds no transaction. It checks the session again only at its expiry or idle
+deadline, without touching it, so a stream never keeps a session alive; a revoked session, a
+sign-out or a permission change (`NOTIFY chat_access`) closes it at once. It is left out of
+tracing. Reads in rooms and groups are not broadcast (section 6). Presence wakes go only to people
+who share a conversation other than Announcements with that person. Hosting needs HTTP/2 and a
+proxy idle timeout of 60 s or more. The detail is `ARCHITECTURE.md` section 15.
+
+**Jobs** (`chat/jobs.py`, in chat system mode): `chat.sync_rooms` keeps rooms and Announcements in
+step with departments, QC pairings, leads and new accounts (queued by staff, auth and tenants, and
+run nightly at 01:30 per company); `chat.leave_company` on a disabled account;
+`chat.sync_order_thread` when an order's holders or status change.
 
 ## 12. Front end
 
@@ -280,7 +331,7 @@ queued when department membership changes, through the `staff` module's events.
 - `app/`: a chat button in `TopBar.tsx` beside the bell (`useChatBadge`), a docked column in
   `AppShell.tsx` at 1280 px and up, the `Sheet` below that, `/chat` in `router.tsx`, and `chat` in
   `BAR_ROUTES` for `BottomNav`.
-- **Bundle**: initial JS is at 245.8 of 260 KB. Only the button and badge hook are in the first load.
+- **Bundle**: initial JS was at 245.8 of 260 KB when this was written (where it stands as built: `docs/STATUS.md`). Only the button and badge hook are in the first load.
   The panel, page and stream are one lazy chunk, loaded on first open or on the first event.
 - **Seed path** (invariant 3): `src/data/chat.ts` holds sample conversations and messages for the
   seed roster (it imports only `./types`), behind a `persistedStore()`, so the demo, smoke,
@@ -298,7 +349,7 @@ queued when department membership changes, through the `staff` module's events.
 | Phase | What ships | Depends on |
 | --- | --- | --- |
 | C1 | Front end on seed data: panel, `/chat`, phone, direct messages, rooms, groups, Announcements, mentions, order chips and cards, reactions, edit and remove, read state | Nothing |
-| C2 | Backend module, migration `0063`, contract, permissions in the role editor, server hooks with polling | C1 |
+| C2 | Backend module, migration `0081`, contract, permissions in the role editor, server hooks with polling | C1 |
 | C3 | The live stream, presence from attendance and the work desk, toasts and the optional browser notification | C2 |
 | C4 | Order threads, Discuss on the order page, Save to notes, the Activity link | C2 and the orders redesign's order page |
 | Later | Files and screenshots (after storage, BE-11), search (with `pg_trgm`), typing indicator, a daily email of missed mentions | — |
@@ -308,6 +359,9 @@ pass at the end. The backend's own gate (`ruff`, `pyrefly`, `lint-imports`, `pyt
 check) still runs before the backend part is called done.
 
 ## 14. Questions for the owner
+
+These four answers, and the two the review raised (company export, history for new members), are
+recorded as built in `backend/decisions/team-chat.md`.
 
 1. **Reading other people's conversations.** Answered by the owner, 23 Nov: no, for now. Nobody,
    the owner and admins included, reads a conversation they are not in.
