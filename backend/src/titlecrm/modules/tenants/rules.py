@@ -48,6 +48,7 @@ SKIPPED_TABLES = frozenset(
         "totp_credentials",
     }
 )
+CHAT_TABLES = frozenset(name for name in SKIPPED_TABLES if name.startswith("chat_"))
 HIDDEN_TEXT_COLUMNS = frozenset({"password_hash", "code_hash", "email_code_hash"})
 SEALED_SUFFIXES = ("_encrypted", "_lookup")
 

@@ -83,6 +83,8 @@ async def write_table(
         .order_by(*table.primary_key.columns)
         .execution_options(yield_per=CHUNK)
     )
+    if table.name == "audit_log":
+        query = query.where(table.c.table_name.not_in(rules.CHAT_TABLES))
     count = 0
     with archive.open(entry(f"data/{table.name}.json", ctx.now), "w", force_zip64=True) as out:
         out.write(b"[")
