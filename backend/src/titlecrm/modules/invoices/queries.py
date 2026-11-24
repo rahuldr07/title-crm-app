@@ -21,6 +21,7 @@ from sqlalchemy import (
     or_,
     select,
 )
+from sqlalchemy.orm import load_only
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import local_date, zone
@@ -30,7 +31,14 @@ from titlecrm.core.orm import contains, holds_bare, paged
 from titlecrm.core.words import bare
 from titlecrm.modules.clients import BillingClient, billing_clients, clients_named
 from titlecrm.modules.invoices import rules
-from titlecrm.modules.invoices.loading import find, present, summaries, sums
+from titlecrm.modules.invoices.loading import (
+    find,
+    position_of,
+    present,
+    standing_of,
+    summaries,
+    sums,
+)
 from titlecrm.modules.invoices.models import CreditNote, Invoice, InvoiceLine, Payment
 from titlecrm.modules.invoices.rules import ZERO
 from titlecrm.modules.invoices.schemas import (
@@ -246,23 +254,25 @@ async def search_invoices(
     if len(stripped) >= NUMBER_FROM:
         found = or_(found, holds_bare(Invoice.number, stripped))
     total = await ctx.db.scalar(select(func.count()).select_from(Invoice).where(found)) or 0
-    rows = (
-        await ctx.db.execute(
-            select(
-                Invoice.id,
-                Invoice.number,
-                Invoice.client_id,
-                Invoice.period_month,
-                Invoice.issued_on,
-                Invoice.due_on,
-                Invoice.voided_at,
-                Invoice.total,
+    rows = list(
+        await ctx.db.scalars(
+            select(Invoice)
+            .options(
+                load_only(
+                    Invoice.number,
+                    Invoice.client_id,
+                    Invoice.period_month,
+                    Invoice.issued_on,
+                    Invoice.due_on,
+                    Invoice.voided_at,
+                    Invoice.total,
+                )
             )
             .where(found)
             .order_by(Invoice.created_at.desc(), Invoice.id.desc())
             .limit(limit)
         )
-    ).all()
+    )
     paid, credited, _ = await sums(ctx, [row.id for row in rows])
     clients = await billing_clients(ctx, {row.client_id for row in rows})
     return InvoiceHits(
@@ -273,16 +283,10 @@ async def search_invoices(
                 row.number,
                 row.client_id,
                 row.period_month,
-                rules.standing(
-                    rules.Position(
-                        row.issued_on is not None,
-                        row.voided_at is not None,
-                        row.total,
-                        paid.get(row.id, ZERO),
-                        credited.get(row.id, ZERO),
-                        row.due_on,
-                    ),
-                    local_date(ctx.now, zone(clients[row.client_id].timezone)),
+                standing_of(
+                    ctx,
+                    position_of(row, paid.get(row.id, ZERO), credited.get(row.id, ZERO)),
+                    clients[row.client_id].timezone,
                 ).value,
                 row.total,
             )

@@ -9,9 +9,11 @@ from sqlalchemy import (
     ColumnElement,
     Select,
     and_,
+    case,
     func,
     literal_column,
     not_,
+    null,
     or_,
     select,
 )
@@ -108,24 +110,26 @@ async def leads_starting(
     ctx: RequestContext, word: str, fuzzy: bool = False
 ) -> dict[UUID, LeadName]:
     match = close_to if fuzzy else word_start
+    named = match(Lead.company_name, word)
+    contacts = select(LeadContact.lead_id).where(
+        LeadContact.removed_at.is_(None), match(LeadContact.full_name, word)
+    )
+    first = (
+        contacts.with_only_columns(func.min(LeadContact.full_name))
+        .where(LeadContact.lead_id == Lead.id)
+        .correlate(Lead)
+        .scalar_subquery()
+    )
     rows = await ctx.db.execute(
         visible_leads(ctx)
-        .outerjoin(
-            LeadContact,
-            and_(
-                LeadContact.lead_id == Lead.id,
-                LeadContact.removed_at.is_(None),
-                match(LeadContact.full_name, word),
-            ),
+        .with_only_columns(
+            Lead.id, Lead.company_name, case((named, null()), else_=first), Lead.status
         )
-        .with_only_columns(Lead.id, Lead.company_name, LeadContact.full_name, Lead.status)
-        .where(
-            Lead.status != "won", or_(match(Lead.company_name, word), LeadContact.id.is_not(None))
-        )
+        .where(Lead.status != "won", or_(named, Lead.id.in_(contacts)))
         .order_by(Lead.company_name, Lead.id)
         .limit(MOST_FOUND)
     )
-    return {row.id: LeadName(row.company_name, row.full_name, row.status) for row in rows}
+    return {lead: LeadName(name, contact, status) for lead, name, contact, status in rows}
 
 
 async def leads(ctx: RequestContext, wanted: LeadFilter) -> list[LeadOut]:
