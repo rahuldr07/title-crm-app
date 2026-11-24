@@ -10,6 +10,7 @@ import { now, wallNow } from '@/shared/lib/clock'
 import { useDebounced } from '@/shared/hooks/useDebounced'
 import { useGo } from '@/shared/hooks/useGo'
 import { Palette } from '@/shared/ui/Palette'
+import { useOrderBook } from '@/domain/orders/orderBook'
 import { useConfirm } from '@/shared/ui/Confirm'
 import { useCopy } from '@/shared/ui/useCopy'
 import { PERSISTS } from '@/shared/lib/persisted'
@@ -26,6 +27,7 @@ import { viewOf } from './view'
 export default function SearchBox({ open, onOpenChange, landing, onHelp }: { open: boolean; onOpenChange: (open: boolean) => void; landing: RefObject<HTMLElement | null>; onHelp: () => void }) {
   const { me, account, can } = useSession()
   const { copy } = useCopy()
+  useOrderBook()
   const navigate = useGo()
   const confirm = useConfirm()
   const helpNext = useRef(false)
@@ -70,7 +72,12 @@ export default function SearchBox({ open, onOpenChange, landing, onHelp }: { ope
   const waiting = holdsEnter(read.rest, pending)
   const may = whoMay(account, can)
   const items = [...shown.flatMap((g) => g.items), ...home.groups.flatMap((g) => g.items)]
-  const run = (a: Act) => ('copy' in a ? copy(a.copy, a.label.replace(/^Copy /, '').toLowerCase()) : navigate(a.go))
+  const keep = (key: string) => {
+    const item = [...groups, ...home.groups].flatMap((g) => g.items).find((i) => i.key === key)
+    const kept = item && rememberedOf(item)
+    if (me && kept) remember(me.id, kept)
+  }
+  const run = (a: Act) => ('copy' in a ? copy(a.copy, a.what) : navigate(a.go))
 
   useEffect(() => {
     if (pending || !waiter.current) return
@@ -118,23 +125,22 @@ export default function SearchBox({ open, onOpenChange, landing, onHelp }: { ope
         onSearch: setSearch,
       })}
       second={onApple(navigator.platform) ? '⌘' : 'Ctrl'}
-      preview={(key) => (
+      preview={(key, act) => (
         <Preview
           itemKey={key}
           found={seen}
           local={items}
           acts={key ? actsOf(key, seen, items, may) : []}
-          onAct={(a) => {
-            onOpenChange(false)
-            run(a)
-          }}
+          onAct={(a) =>
+            act(() => {
+              if (key && !('copy' in a)) keep(key)
+              run(a)
+            }, !('copy' in a))
+          }
         />
       )}
       onPick={(key, second) => {
-        const group = [...groups, ...home.groups].find((g) => g.items.some((i) => i.key === key))
-        const item = group?.items.find((i) => i.key === key)
-        const kept = item && rememberedOf(item)
-        if (me && kept) remember(me.id, kept)
+        keep(key)
         if (key === SHORTCUT_HELP) helpNext.current = true
         else if (key === RESET_DEMO) resetNext.current = true
         else {

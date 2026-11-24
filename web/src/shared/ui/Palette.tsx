@@ -31,6 +31,8 @@ export interface PaletteView {
   waiting: boolean
 }
 
+type PaneAct = (go: () => void, leaves: boolean) => void
+
 interface Choices {
   label: string
   placeholder: string
@@ -40,7 +42,7 @@ interface Choices {
   onPick: (key: string, second: boolean) => void
   onMove?: () => void
   onHold?: () => Promise<string | null>
-  preview?: (key: string | null) => ReactNode
+  preview?: (key: string | null, act: PaneAct) => ReactNode
   second?: string
 }
 
@@ -105,7 +107,7 @@ function Row({ item, marks, secondRef, onPick }: { item: PaletteItem; marks: rea
   )
 }
 
-function Choose({ label, placeholder, search, onSearch, view, onPick, onMove, onHold, preview, second }: Choices) {
+function Choose({ label, placeholder, search, onSearch, view, onPick, onMove, onHold, preview, second, act }: Choices & { act: PaneAct }) {
   const root = useRef<HTMLDivElement>(null)
   const [at, setAt] = useState<string | null>(null)
   const shown = view.groups.some((g) => [...g.items, ...(g.more ? [g.more] : [])].some((i) => i.key === at)) ? at : null
@@ -221,7 +223,7 @@ function Choose({ label, placeholder, search, onSearch, view, onPick, onMove, on
         </CommandList>
         {preview ? (
           <aside className="tf-search__pane" aria-label="Preview" onKeyDown={(e) => e.key === 'Enter' && e.stopPropagation()}>
-            {preview(shown)}
+            {preview(shown, act)}
           </aside>
         ) : null}
       </div>
@@ -297,6 +299,11 @@ export function Palette({
         <DialogTitle className="sr-only">{title}</DialogTitle>
         <Choose
           {...choices}
+          act={(go, leaves) => {
+            picked.current = leaves
+            onOpenChange(false)
+            go()
+          }}
           onPick={(key, second) => {
             picked.current = true
             onOpenChange(false)

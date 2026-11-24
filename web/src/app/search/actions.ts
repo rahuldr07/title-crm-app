@@ -1,12 +1,14 @@
-import type { County, Order } from '@/data/types'
+import type { County, LinkType, Order } from '@/data/types'
+import { curStageOf } from '@/domain/assignment/sla'
 import { currentCounties } from '@/domain/counties/counties'
 import { orderById } from '@/domain/orders/orders'
+import { whoName } from '@/domain/people/roster'
 import type { Found } from '@/domain/search/search'
 import { countyId } from '@/features/reference/counties/counties'
 import type { PaletteItem } from '@/shared/ui/Palette'
 import { actionOf, type Go } from './localSearch'
 
-export type Act = { label: string; go: Go } | { label: string; copy: string }
+export type Act = { label: string; go: Go } | { label: string; copy: string; what: string }
 
 export interface Who {
   assign: boolean
@@ -34,14 +36,14 @@ function orderActs(number: string, hit: NonNullable<Found['orders']>['hits'][num
   const params = { orderId: number }
   const county = countyOf(currentCounties(), o, hit?.countyId)
   const address = hit ? hit.title.split(' · ').slice(1).join(' · ') : (o?.prop ?? '')
-  const closed = o ? !!o.done || o.stt === 'canc' || o.srv?.code === 'canceled' : !!hit?.pills.some((p) => p.text === 'Sent')
-  const placed = o ? (o.srv ? o.srv.stages.some((s) => s.assignee) : Object.keys(o.a).length > 0) : false
+  const closed = !!o && (!!o.done || o.stt === 'canc' || o.srv?.code === 'canceled')
+  const placed = !!o && (o.srv ? o.srv.stages.some((s) => s.assignee) : Object.keys(o.a).length > 0)
   return [
     { label: 'Open order', go: { to: '/orders/$orderId', params } },
     { label: 'Client’s form', go: { to: '/orders/$orderId/form', params } },
-    ...(address ? [{ label: 'Copy address', copy: address }] : []),
+    ...(address ? [{ label: 'Copy address', copy: address, what: 'address' }] : []),
     ...(county ? [{ label: 'County websites', go: { to: '/counties', search: { c: countyId(county) } } }] : []),
-    ...(who.assign && !closed ? [{ label: placed ? 'Reassign' : 'Assign', go: { to: '/orders/$orderId', params, search: { tab: 'assignment' } } }] : []),
+    ...(o && who.assign && !closed ? [{ label: placed ? 'Reassign' : 'Assign', go: { to: '/orders/$orderId', params, search: { tab: 'assignment' } } }] : []),
   ]
 }
 
@@ -58,3 +60,22 @@ export function actsOf(key: string, found: Found | null, local: readonly Palette
   if (key.startsWith('/billing/')) return [{ label: 'Open invoice', go: open }]
   return [{ label: 'Open', go: open }]
 }
+
+export const sitesOf = (county: County | undefined, linkTypes: readonly LinkType[]): { key: string; name: string; address: string }[] =>
+  linkTypes.flatMap((t) => (county?.links[t.k]?.u ? [{ key: t.k, name: t.n, address: county.links[t.k]?.u ?? '' }] : []))
+
+export const holderOf = (o: Order): string => {
+  const stage = curStageOf(o)
+  return o.srv?.holder?.name ?? (stage && o.a[stage] ? whoName(o.a[stage]) : '')
+}
+
+export const assigneeOf = (o: Order, id: string): string => o.srv?.stages.find((s) => s.assignee === id)?.assigneeName ?? whoName(id)
+
+const COUNTY_KEY = '/counties?c='
+
+export const countyKeyOf = (key: string): string | null => (key.startsWith(COUNTY_KEY) ? key.slice(COUNTY_KEY.length) : null)
+
+export const withheldOf = (key: string, acts: readonly Act[]): boolean => key.startsWith('/people/') && !acts.length
+
+export const itemOf = (key: string, found: Found | null, local: readonly PaletteItem[]): { label: string; hint: string; sub?: string | undefined } | undefined =>
+  [found?.people, found?.clients, found?.counties, found?.invoices].flatMap((g) => g?.hits ?? []).find((h) => h.key === key) ?? local.find((i) => i.key === key)

@@ -3,10 +3,11 @@ import type { Found } from '@/domain/search/search'
 import { countyId } from '@/features/reference/counties/counties'
 import { WebLink } from '@/shared/ui/WebLink'
 import type { PaletteItem } from '@/shared/ui/Palette'
-import { orderNumberOf, type Act } from './actions'
+import { KeyValues } from '@/shared/ui/DetailList'
+import { countyKeyOf, itemOf, orderNumberOf, sitesOf, withheldOf, type Act } from './actions'
 import { Acts, OrderPreview } from './OrderPreview'
 
-const TYPES = [
+const TYPES: [string, string][] = [
   ['A name', 'buyer, seller, client, lender or a colleague'],
   ['A number', 'order number, client’s file number, parcel, dashes or not'],
   ['A place', 'street, city, county'],
@@ -16,27 +17,24 @@ const TYPES = [
 
 function Sites({ id }: { id: string }) {
   const { counties, linkTypes } = useCoverage()
-  const county = counties.find((c) => c.id === id || countyId(c) === id)
-  const sites = linkTypes.flatMap((t) => (county?.links[t.k]?.u ? [<li key={t.k}><WebLink address={county.links[t.k]?.u ?? ''}>{t.n}</WebLink></li>] : []))
-  return sites.length ? <ul className="tf-search__sites">{sites}</ul> : null
+  const sites = sitesOf(counties.find((c) => c.id === id || countyId(c) === id), linkTypes)
+  return sites.length ? (
+    <ul className="tf-search__sites">
+      {sites.map((s) => (
+        <li key={s.key}>
+          <WebLink address={s.address}>{s.name}</WebLink>
+        </li>
+      ))}
+    </ul>
+  ) : null
 }
-
-const itemOf = (key: string, found: Found | null, local: readonly PaletteItem[]): { label: string; hint: string; sub?: string | undefined } | undefined =>
-  [found?.people, found?.clients, found?.counties, found?.invoices].flatMap((g) => g?.hits ?? []).find((h) => h.key === key) ?? local.find((i) => i.key === key)
 
 export function Preview({ itemKey, found, local, acts, onAct }: { itemKey: string | null; found: Found | null; local: readonly PaletteItem[]; acts: Act[]; onAct: (a: Act) => void }) {
   if (!itemKey)
     return (
       <>
         <h3 className="tf-search__pane-title">What you can type</h3>
-        <dl className="tf-kv">
-          {TYPES.map(([k, v]) => (
-            <div key={k} style={{ display: 'contents' }}>
-              <dt>{k}</dt>
-              <dd>{v}</dd>
-            </div>
-          ))}
-        </dl>
+        <KeyValues rows={TYPES} />
         <p className="tf-search__quiet">Results show only what you are allowed to open.</p>
       </>
     )
@@ -47,13 +45,12 @@ export function Preview({ itemKey, found, local, acts, onAct }: { itemKey: strin
   }
   const item = itemOf(itemKey, found, local)
   if (!item) return null
-  const county = itemKey.startsWith('/counties?c=') ? itemKey.slice('/counties?c='.length) : null
-  const personal = itemKey.startsWith('/people/') && !acts.length
+  const county = countyKeyOf(itemKey)
   return (
     <>
       <h3 className="tf-search__pane-title">{item.label}</h3>
       <p className="tf-search__quiet">{item.hint}</p>
-      {item.sub && !personal ? <p>{item.sub}</p> : null}
+      {item.sub && !withheldOf(itemKey, acts) ? <p>{item.sub}</p> : null}
       {county ? <Sites id={county} /> : null}
       <Acts acts={acts} onAct={onAct} />
     </>
