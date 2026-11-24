@@ -42,6 +42,7 @@ USES = {
     "intake": {"orders"},
     "invoices": {"orders"},
     "privacy": {"attendance", "orders"},
+    "chat": {"attendance", "leave", "orders"},
 }
 
 SYNCHRONOUS = {("titlecrm.modules.auth.passwords", "titlecrm.infrastructure.pwned")}

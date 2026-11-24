@@ -35,10 +35,12 @@ from titlecrm.modules.assignment import (
     load_world,
     trace_json,
 )
+from titlecrm.modules.clients import client_labels
 from titlecrm.modules.company import staff_zone
 from titlecrm.modules.orders import rules
 from titlecrm.modules.orders.listing import search_clause
 from titlecrm.modules.orders.loading import (
+    _holders,
     followed_orders,
     load_statuses,
     person_scope,
@@ -103,7 +105,12 @@ from titlecrm.modules.orders.schemas import (
     WorkItem,
 )
 from titlecrm.modules.orders.viewer import viewer_of
-from titlecrm.modules.staff import account_of_member, member_of_account, placement_roster
+from titlecrm.modules.staff import (
+    account_of_member,
+    member_of_account,
+    names_of_accounts,
+    placement_roster,
+)
 
 
 async def orders(ctx: RequestContext, wanted: OrderFilter) -> list[OrderOut]:
@@ -380,6 +387,62 @@ async def order_facts(ctx: RequestContext, order_ids: Collection[UUID]) -> dict[
 
 async def visible_order_ids(ctx: RequestContext) -> Select[tuple[UUID]]:
     return (await visible_orders(ctx)).with_only_columns(Order.id)
+
+
+@dataclass(frozen=True, slots=True)
+class OrderCard:
+    id: UUID
+    number: str
+    client: str
+    address: str
+    status: str
+    holder: str | None
+    due_at: datetime
+    delivered_at: datetime | None
+
+
+async def order_cards(ctx: RequestContext, ids: Collection[UUID]) -> dict[UUID, OrderCard]:
+    if not ids:
+        return {}
+    found = list(await ctx.db.scalars((await visible_orders(ctx)).where(Order.id.in_(list(ids)))))
+    stages = await ctx.db.scalars(
+        select(OrderStage).where(OrderStage.order_id.in_([o.id for o in found]))
+    )
+    holders = _holders(found, list(stages), await load_statuses(ctx))
+    clients = await client_labels(ctx, {o.client_id for o in found})
+    names = await names_of_accounts(ctx, set(holders.values()))
+    return {
+        o.id: OrderCard(
+            o.id,
+            o.number,
+            clients[o.client_id].name,
+            f"{o.property_street}, {o.property_city}",
+            o.status_code,
+            names.get(holders[o.id]) if o.id in holders else None,
+            o.due_at,
+            o.delivered_at,
+        )
+        for o in found
+    }
+
+
+async def numbered_orders(ctx: RequestContext, numbers: Collection[str]) -> dict[UUID, bool]:
+    if not numbers:
+        return {}
+    seen = await visible_order_ids(ctx)
+    rows = await ctx.db.execute(
+        select(Order.id, Order.id.in_(seen)).where(Order.number.in_(list(numbers)))
+    )
+    return dict(rows.tuples().all())
+
+
+async def stage_holders(ctx: RequestContext, order_id: UUID) -> list[UUID]:
+    rows = await ctx.db.scalars(
+        select(OrderStage.assignee_id)
+        .where(OrderStage.order_id == order_id, OrderStage.assignee_id.is_not(None))
+        .distinct()
+    )
+    return [who for who in rows if who is not None]
 
 
 @dataclass(frozen=True, slots=True)

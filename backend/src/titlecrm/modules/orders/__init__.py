@@ -1,5 +1,6 @@
 from titlecrm.modules.orders.charges import BillableCharge as BillableCharge
 from titlecrm.modules.orders.charges import billable_charges as billable_charges
+from titlecrm.modules.orders.desk import working_now as working_now
 from titlecrm.modules.orders.privacy import export_person as export_person
 from titlecrm.modules.orders.queries import DeliveredOrder as DeliveredOrder
 from titlecrm.modules.orders.queries import LateOrder as LateOrder
@@ -10,12 +11,15 @@ from titlecrm.modules.orders.queries import delivered_order_count as delivered_o
 from titlecrm.modules.orders.queries import delivered_orders as delivered_orders
 from titlecrm.modules.orders.queries import hold_delivered as hold_delivered
 from titlecrm.modules.orders.queries import late_orders as late_orders
+from titlecrm.modules.orders.queries import numbered_orders as numbered_orders
 from titlecrm.modules.orders.queries import open_order_like as open_order_like
+from titlecrm.modules.orders.queries import order_cards as order_cards
 from titlecrm.modules.orders.queries import order_count as order_count
 from titlecrm.modules.orders.queries import order_facts as order_facts
 from titlecrm.modules.orders.queries import order_numbers as order_numbers
 from titlecrm.modules.orders.queries import orders_waiting as orders_waiting
 from titlecrm.modules.orders.queries import past_due_count as past_due_count
+from titlecrm.modules.orders.queries import stage_holders as stage_holders
 from titlecrm.modules.orders.queries import visible_order_ids as visible_order_ids
 from titlecrm.modules.orders.queries import waiting_count as waiting_count
 from titlecrm.modules.orders.rules import CANCELED as CANCELED
@@ -27,4 +31,5 @@ from titlecrm.modules.orders.schemas import OrderChange as OrderChange
 from titlecrm.modules.orders.schemas import OrderCreate as OrderCreate
 from titlecrm.modules.orders.schemas import OrderDetail as OrderDetail
 from titlecrm.modules.orders.service import create_order as create_order
+from titlecrm.modules.orders.service import note_from_chat as note_from_chat
 from titlecrm.modules.orders.service import revise_order as revise_order

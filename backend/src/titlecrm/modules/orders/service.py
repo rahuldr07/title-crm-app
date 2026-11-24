@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy import select
@@ -226,6 +226,30 @@ async def add_note(ctx: RequestContext, order_id: UUID, body: NoteCreate) -> Not
     names = await names_of_accounts(ctx, {made.author_id})
     return NoteOut.model_validate(made, from_attributes=True).model_copy(
         update={"author_name": names.get(made.author_id)}
+    )
+
+
+async def note_from_chat(
+    ctx: RequestContext, order_id: UUID, body: str, author_id: UUID, at: datetime
+) -> None:
+    order = await lock_order(ctx, order_id)
+    await check_work(ctx, order)
+    name = (await names_of_accounts(ctx, {author_id})).get(author_id, "someone")
+    made = OrderNote(
+        tenant_id=ctx.tenant_id,
+        order_id=order.id,
+        author_id=ctx.user_id,
+        created_at=ctx.now,
+        body=f"From chat, {name}, {at:%Y-%m-%d %H:%M} UTC: {body}",
+        visibility="internal",
+    )
+    ctx.db.add(made)
+    await ctx.db.flush()
+    await record_event(
+        ctx,
+        order.id,
+        rules.Logged.NOTE_ADDED,
+        data={"note_id": str(made.id), "visibility": made.visibility, "from": "chat"},
     )
 
 

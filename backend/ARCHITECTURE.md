@@ -16,6 +16,8 @@ reopened.
 
 ```
  browser (web/) ──HTTPS──▶  api            FastAPI, Uvicorn
+          ▲                  │
+          └── SSE (chat) ────┤◀── LISTEN chat, chat_access (one direct connection per process)
                              │
  Resend, Zapier ──hooks───▶  │   one PostgreSQL 16+ database, row-level security per company
  QuickBooks                  ▼
@@ -38,6 +40,11 @@ about 100 companies and 28 staff per company. That is roughly 9,000 orders a day
 every 30 seconds, about 93 requests a second), not the business writes. Nothing here needs a
 cache, a message broker, a read replica or a second service. Adding them would buy nothing and
 cost correctness: each one is a place where row-level security does not reach.
+
+Chat lives in the same processes. A message write calls `pg_notify` in its transaction, and each
+API process holds one `LISTEN` connection (`core/live.py`) that wakes the open chat streams whose
+company and conversations match. The wake-up carries ids only; the browser then reads through
+`GET /api/chat/sync` under row-level security.
 
 ## 2. Repository layout
 
@@ -170,6 +177,7 @@ through the owner's `__init__.py`.
 | `intake` | business | forwarding addresses (`intake_addresses`), received messages and their attachments (`intake_messages`, `intake_attachments`; the bytes are in file storage), drafts (`intake_drafts`, with the evidence line of every field and the fields a person corrected) | BE-24 |
 | `leads` | business | leads, contacts, notes | BE-23 |
 | `invoices` | business | issued invoices and their lines (frozen), payments, credit notes | BE-22 |
+| `chat` | business | conversations (direct, department room, group, Announcements, order thread), counters (`last_seq`), membership, each member's read pointer, mute, pin and hide, messages with their mentions, orders, revisions and reactions, the chat settings | team chat |
 | `privacy` | business | retention settings and the nightly clean-up's run records, data requests (access, correction, erasure) | BE-36 |
 | `notifications` | outbound | in-app notifications, preferences, outgoing email messages (frozen) | BE-31, frontend C10 |
 | `integrations` | outbound | connections (Slack, QuickBooks, Zapier subscriptions, mailboxes), webhook endpoints, webhook deliveries (frozen) | BE-31 |
@@ -212,6 +220,7 @@ starting declaration:
 | `orders` | `sla`, `assignment`, `attendance`, `leave` (the work desk reads who is on the clock and on leave) |
 | `intake` | `orders` |
 | `invoices` | `orders` |
+| `chat` | `attendance` (who is checked in, for `@here` and presence), `leave` (who is on leave, for presence), `orders` (work marks, order cards, which orders the viewer sees, a message saved to notes, stage holders) |
 
 Three placements look arbitrary and are not:
 
@@ -302,6 +311,8 @@ above do not already give. Kraken, Polar and PostHog, at far larger scale, do no
 | Leave over balance | `payroll` reads unpaid leave from `leave` when it computes a run; the attendance month reads the same per-day allocation through `GET /api/leave/days`, because `attendance` cannot import `leave` |
 | Reimbursement claim approved | nothing is written to a run: `payroll` reads the month's approved claims as reimbursements when it computes the draft, and approval freezes them with the rest of the payslip; once the claimant's full and final is approved, a claim for its month, or for a later month whose run the person is not in, is refused (409 `payroll.claim_after_settlement`, declining still works), because the frozen settlement pays nothing more; someone brought back (no last day, or a later one) is in the later runs again, so their claims for those months are approved as usual. `ClaimOut.can_approve` says whether approval would pass this check, beside `can_decide` |
 | Pay run approved | `payroll` writes the snapshots, calls `loans.record_recoveries`, and queues one `payroll.render_payslip` per payslip on the `pdf` queue; `record_recoveries` also stamps the month as `last_run_period` on every open loan of the run's people, paused ones included, so a loan's next instalment month and schedule skip a month approved while it was paused (`loans` cannot read `payroll`'s runs) |
+| Chat message saved to an order's notes | `chat` checks the order is visible, then calls `orders.note_from_chat` in the same transaction, which checks that the actor works the order and writes the note and its event |
+| Chat presence and order chips | `chat` reads `attendance.on_the_clock`, `leave.pay_leave` and `orders.working_now`, and shows an order's number or card only for orders in `orders.visible_order_ids` (cards through `orders.order_cards`) |
 | Draft order confirmed, or draft applied to an order | `intake` calls `orders.create_order`, or `orders.revise_order` for a revision, in the same transaction |
 
 ## 4. A request, start to finish
@@ -479,6 +490,30 @@ create policy tenant_isolation on orders
   filters; a failing `WITH CHECK` raises.
 - `migrations/helpers.py` has `enable_tenant_rls(table)`, which writes all of the above. No
   migration writes a policy by hand.
+
+Two named exceptions add to that one policy. The first is the platform tables, whose policy
+admits the platform scope alone. The second is chat: nine chat tables carry a second,
+`RESTRICTIVE` policy, `chat_membership`, so a row is visible only inside a conversation the person
+is in, written in migration 0081:
+
+- The policy reads `conversation_id = ANY ((SELECT chat_my_conversations())::uuid[])`, a SQL
+  `SECURITY DEFINER` function that Postgres runs once per statement. It returns the conversations
+  with a current member row (`left_at IS NULL`), the company's Announcements, and conversations the
+  person made that have no member rows yet, so the creator can add the first one. It returns
+  nothing in a support session (`app.impersonator` set) or with no user, so neither support nor a
+  company job (the export among them) reads a conversation.
+- `app.chat_system = 'on'`, set only by `chat/jobs.py`, admits everything; only it makes rooms,
+  Announcements and order threads, or changes a conversation's kind, pair, department or order
+  (`chat_fixed()`, SQLSTATE `CHT01`; a direct member outside the pair is `CHT02`).
+- `chat_member_state` also admits the person's own rows, so a read pointer left over from a
+  conversation they left can exist. Lists and unread counts therefore start from the
+  conversations (current membership), never from `chat_member_state` alone.
+- It is not `FORCE`d, for the reasons above. `chat_conversations` and `chat_members` grant no
+  DELETE (access `edit`): leaving sets `left_at`.
+- A new conversation is inserted with a client-side id and no `RETURNING` (the creator is not yet
+  a member when the row's check runs), then the creator's member row, then the others, then it is
+  read back. `ON CONFLICT DO NOTHING` names no arbiter there, since naming one applies the select
+  policy to the new row.
 
 ### Keys
 
@@ -2573,6 +2608,11 @@ transactions) are PostgreSQL's behaviour.
   client address the flood limit and the sign-in failure limit count is the real one. Staging and
   production refuse to start with it unset or containing `*`; `127.0.0.1` suits a proxy on the
   same host.
+- **Chat stream.** Each API process holds one `LISTEN` connection on
+  `TITLECRM_LISTEN_DATABASE_URL`, a direct connection, since `LISTEN` does not survive transaction
+  pooling. The edge serves HTTP/2, so one stream per browser does not use up the six connections
+  HTTP/1.1 allows per origin, and the proxy's idle timeout is 60 s or more (the stream pings every
+  25 s).
 - **Uploads.** The API refuses a body over 1 MiB with 413, by its declared length or while it
   streams; the proxy should refuse earlier.
   Files go from the browser to storage through pre-signed URLs; the API records the key.

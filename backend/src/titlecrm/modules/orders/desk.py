@@ -199,6 +199,33 @@ async def _presence(ctx: RequestContext, people: list[Colleague]) -> Seen:
     )
 
 
+@dataclass(frozen=True, slots=True)
+class WorkMark:
+    order_id: UUID
+    number: str
+    stage: rules.Stage
+    since: datetime
+
+
+async def working_now(ctx: RequestContext, accounts: Collection[UUID]) -> dict[UUID, WorkMark]:
+    rows = await ctx.db.execute(
+        select(
+            OrderStage.assignee_id,
+            Order.id,
+            Order.number,
+            OrderStage.stage,
+            OrderStage.working_since,
+        )
+        .join(Order, Order.id == OrderStage.order_id)
+        .where(OrderStage.assignee_id.in_(list(accounts)), OrderStage.working_since.is_not(None))
+    )
+    return {
+        who: WorkMark(order, number, stage, since)
+        for who, order, number, stage, since in rows.tuples()
+        if who is not None and since is not None
+    }
+
+
 async def holder_states(
     ctx: RequestContext, accounts: Collection[UUID]
 ) -> dict[UUID, rules.DeskState]:
