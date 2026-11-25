@@ -39,8 +39,8 @@ describe('the type scale', () => {
     for (const [k, v] of Object.entries(scale).filter(([k]) => /^--text-/.test(k))) expect(v, k).toContain('var(--ts)')
   })
 
-  it('sets the page title at 28 px and at the page step, 22 px, on a phone', () => {
-    expect(scale['--text-title']).toBe('calc(1.75rem * var(--ts))')
+  it('sets the page title at 27 px and at the page step, 22 px, on a phone', () => {
+    expect(scale['--text-title']).toBe('calc(1.6875rem * var(--ts))')
     expect(scale['--text-page']).toBe('calc(1.375rem * var(--ts))')
     expect(rule('.tf-page-title')).toContain('var(--text-title)')
     expect(rule('.tf-page-title', 1)).toContain('var(--text-page)')
@@ -48,7 +48,7 @@ describe('the type scale', () => {
 
   it('heads a section in sentence case, not as an uppercase eyebrow', () => {
     expect(rule('.tf-panel__head :is(h2, h3, h4)')).toContain('var(--text-lg)')
-    expect(kit.split('\n').filter((l) => /text-transform:\s*uppercase/.test(l) && !l.startsWith('.tf-set__group:'))).toEqual([])
+    expect(kit.split('\n').filter((l) => /text-transform:\s*uppercase/.test(l) && !l.startsWith('.tf-set__group:') && !l.startsWith('.tf-sidebar__group:'))).toEqual([])
     const read = (f: string) => readFileSync(join(process.cwd(), 'src/shared/ui', f), 'utf8')
     expect(read('PageHead.tsx')).not.toMatch(/<h2 className="tf-eyebrow/)
     expect(read('Card.tsx')).not.toContain('tf-eyebrow')
@@ -96,13 +96,13 @@ describe('the kit', () => {
 })
 
 describe('corner sizes', () => {
-  it('are six, at 6, 12, 18, 24 and 28 px and full', () => {
+  it('are six, at 6, 8, 12, 16 and 16 px and full', () => {
     expect(Object.fromEntries(Object.entries(scale).filter(([k]) => k.startsWith('--radius')))).toEqual({
       '--radius-xs': '6px',
-      '--radius-ctl': '12px',
-      '--radius-card': '14px',
-      '--radius-sheet': '24px',
-      '--radius-dialog': '28px',
+      '--radius-ctl': '8px',
+      '--radius-card': '12px',
+      '--radius-sheet': '16px',
+      '--radius-dialog': '16px',
       '--radius-full': '9999px',
     })
   })

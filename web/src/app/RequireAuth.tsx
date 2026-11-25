@@ -20,7 +20,7 @@ function SkeletonShell() {
             <Skeleton className="h-4 w-24" />
           </div>
           {Array.from({ length: 8 }, (_, i) => (
-            <Skeleton key={i} className="h-(--nav-h) rounded-full" />
+            <Skeleton key={i} className="h-(--nav-h) rounded-ctl" />
           ))}
         </div>
         <div className="tf-main">

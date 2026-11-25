@@ -103,7 +103,9 @@ export function Sidebar({
           <span className="tf-sidebar__logo" aria-hidden>
             T
           </span>
-          Title CRM
+          <span>
+            Title <b>CRM</b>
+          </span>
         </div>
         {drawer.open ? (
           <IconButton size="icon" label="Close navigation" onClick={onClose}>
