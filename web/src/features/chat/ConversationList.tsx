@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { chatRefusal, clockIn, presenceSentence, type Conversation } from '@/domain/chat/chat'
+import { chatRefusal, clockIn, isMuted, presenceSentence, type Conversation } from '@/domain/chat/chat'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useChatSource } from '@/domain/chat/source'
 import { useGo } from '@/shared/hooks/useGo'
@@ -78,7 +78,7 @@ export function ConversationList({ active, open, href }: { active?: string | und
     else navigate({ to: '/chat/$id', params: { id } })
   }
   const needle = q.trim().toLowerCase()
-  const shown = source.conversations().filter((c) => (needle ? c.title.toLowerCase().includes(needle) : !c.hidden || c.mentions > 0 || unreadOf(c, source.me) > 0))
+  const shown = source.conversations().filter((c) => (needle ? c.title.toLowerCase().includes(needle) : !c.hidden || c.mentions > 0 || (c.kind === 'direct' && !isMuted(c, source.now()) && unreadOf(c, source.me) > 0)))
   const used = new Set<string>()
   const groups = SECTIONS.map(([name, test]) => {
     const items = shown.filter((c) => !used.has(c.id) && test(c))

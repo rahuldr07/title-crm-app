@@ -88,7 +88,10 @@ async def build_export(ctx: RequestContext, row: DataRequest, *, reveal: bool) -
         sections["account"] = await export_account(ctx, row.subject_account_id)
         sections["activity"] = await export_activity(ctx, row.subject_account_id)
         sections["quality"] = await orders_export(ctx, row.subject_account_id)
-        if row.subject_account_id == row.requested_by_id == ctx.user_id:
+        if (
+            row.subject_account_id == row.requested_by_id == ctx.user_id
+            and ctx.impersonation is None
+        ):
             chat = await ctx.db.scalar(
                 select(Attachment.body).where(
                     Attachment.request_id == row.id, Attachment.section == "chat"

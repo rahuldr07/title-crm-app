@@ -201,6 +201,9 @@ async def test_a_self_filed_access_request_exports_the_persons_own_messages(crew
     assert [m["body"] for m in exported.sections["chat"]["messages"]] == ["Quokka private note"]
     by_admin = await crew.run(crew.admin, privacy_queries.request_export, request)
     assert "chat" not in by_admin.sections
+    support = await crew.support(crew.asha)
+    by_support = await crew.run(support, privacy_queries.request_export, request)
+    assert "chat" not in by_support.sections
 
 
 def test_only_the_chat_jobs_turn_on_the_chat_system_switch() -> None:
