@@ -122,7 +122,7 @@ export function readWords(text: string, stages: readonly StageWord[], today: Dat
 export const withoutChip = (text: string, chip: Chip): string => text.replace(new RegExp(`(^|\\s)${chip.source.replace(/\s+/g, '\\s+')}(?=\\s|$)`, 'i'), ' ').replace(/\s+/g, ' ').trim()
 
 export function ordersAddress(r: Reading, stages: readonly StageWord[], holder?: string): { search: Record<string, string>; left: Chip[] } {
-  const search: Record<string, string> = {}
+  const search: Record<string, string> = { pill: 'all', scope: 'all' }
   const left: Chip[] = []
   const q = r.chips.length ? r.rest : r.q
   if (q) search.q = q

@@ -64,11 +64,11 @@ function Marked({ text, marks, whole }: { text: string; marks: readonly string[]
   if (!marks.length) return text
   const parts = text.split(
     new RegExp(
-      `(${[...marks]
+      `(?<!\\p{L})(${[...marks]
         .sort((a, b) => b.length - a.length)
         .map(escaped)
         .join('|')})`,
-      'i',
+      'iu',
     ),
   )
   return parts.map((part, i) => (i % 2 ? <mark key={i}>{part}</mark> : <Fragment key={i}>{part}</Fragment>))

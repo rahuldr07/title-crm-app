@@ -8,6 +8,7 @@ import { bare, canJudge, closest, digits, startsWord, words } from '@/shared/lib
 
 const FEWEST_DIGITS = 4
 const SHORTEST_WORD = 2
+const MOST_WORDS = 8
 const MOST_WHYS = 2
 const LONGEST_WHY = 120
 
@@ -19,7 +20,7 @@ export interface Why {
   value: string
 }
 
-export const searchWords = (text: string): string[] => words(text).filter((w) => w.length >= SHORTEST_WORD)
+export const searchWords = (text: string): string[] => [...new Set(words(text).filter((w) => w.length >= SHORTEST_WORD))].slice(0, MOST_WORDS)
 
 let lenders: Map<string, string> | null = null
 
@@ -67,7 +68,10 @@ const holds = (o: Order, word: string, fuzzy: boolean): boolean => {
 
 export const holdsOrder = (o: Order, ws: readonly string[], text: string, fuzzy = false): boolean => identifies(o, text) || (ws.length > 0 && ws.every((w) => holds(o, w, fuzzy)))
 
-export const matchesQuery = (o: Order, query: string): boolean => holdsOrder(o, searchWords(query), query)
+export const matchesQuery = (o: Order, query: string): boolean => {
+  const ws = searchWords(query)
+  return !ws.length || holdsOrder(o, ws, query)
+}
 
 export const orderStrength = (o: Order, text: string): number => (bare(o.id) === bare(text) || sameNumber(o, text) ? EXACT : identifies(o, text) ? IDENTIFIER : 1)
 

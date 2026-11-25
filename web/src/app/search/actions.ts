@@ -52,7 +52,10 @@ export function actsOf(key: string, found: Found | null, local: readonly Palette
   if (local.find((i) => i.key === key)?.locked) return []
   const open = actionOf(key) ?? { to: key }
   const person = PERSON.exec(key)
-  if (person) return who.people ? [{ label: 'Open profile', go: open }, ...(who.lead ? [{ label: 'Their orders', go: { to: '/orders', search: { w: person[1] ?? '' } } }] : [])] : []
+  if (person) {
+    const account = found?.people?.hits.find((h) => h.key === key)?.account
+    return who.people ? [{ label: 'Open profile', go: open }, ...(who.lead && account ? [{ label: 'Their orders', go: { to: '/orders', search: { w: account } } }] : [])] : []
+  }
   const client = found?.clients?.hits.find((h) => h.key === key)
   if (client) return PROSPECT.test(key) ? [{ label: 'Open prospect', go: open }] : [{ label: 'Open client', go: open }, { label: 'Their orders', go: { to: '/orders', search: { cl: client.label } } }]
   if (key.startsWith('/counties?')) return [{ label: 'Open county', go: open }]

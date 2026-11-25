@@ -3,6 +3,8 @@ import { SEP } from '@/domain/orders/facetSep'
 import { ordersAddress, readWords, withoutChip, type StageWord } from '@/domain/search/searchWords'
 import { setStaffZone } from '@/shared/lib/ist'
 
+const ALL = { pill: 'all', scope: 'all' }
+
 const TODAY = new Date(2026, 10, 23, 12)
 
 const STAGES: StageWord[] = [
@@ -90,25 +92,25 @@ describe('the filter words of the search box', () => {
 describe('the Orders page address of a reading', () => {
   it('carries each filter that the Orders page has, and names the ones it does not', () => {
     const { search, left } = ordersAddress(read('rush due tomorrow mine'), STAGES)
-    expect(search).toEqual({ tier: 'rush', w: 'me' })
+    expect(search).toEqual({ ...ALL, tier: 'rush', w: 'me' })
     expect(left.map((c) => c.label)).toEqual(['Due tomorrow'])
   })
 
   it('carries late, today, unassigned and the words that are left', () => {
-    expect(ordersAddress(read('late hale'), STAGES).search).toEqual({ dw: 'late', q: 'hale' })
-    expect(ordersAddress(read('due today'), STAGES).search).toEqual({ dw: 'today' })
-    expect(ordersAddress(read('unassigned'), STAGES).search).toEqual({ w: 'nobody' })
+    expect(ordersAddress(read('late hale'), STAGES).search).toEqual({ ...ALL, dw: 'late', q: 'hale' })
+    expect(ordersAddress(read('due today'), STAGES).search).toEqual({ ...ALL, dw: 'today' })
+    expect(ordersAddress(read('unassigned'), STAGES).search).toEqual({ ...ALL, w: 'nobody' })
   })
 
   it('carries a person once the server has named them, and a stage by its key', () => {
-    expect(ordersAddress(read('@uma'), STAGES, 'us').search).toEqual({ w: 'us' })
+    expect(ordersAddress(read('@uma'), STAGES, 'us').search).toEqual({ ...ALL, w: 'us' })
     expect(ordersAddress(read('@uma'), STAGES).left.map((c) => c.label)).toEqual(['With Uma'])
-    expect(ordersAddress(read('in typing'), STAGES).search).toEqual({ stage: ['typing', 'typing_qc'].join(SEP) })
+    expect(ordersAddress(read('in typing'), STAGES).search).toEqual({ ...ALL, stage: ['typing', 'typing_qc'].join(SEP) })
   })
 
   it('leaves out a received day', () => {
     const { search, left } = ordersAddress(read('yesterday'), STAGES)
-    expect(search).toEqual({})
+    expect(search).toEqual(ALL)
     expect(left.map((c) => c.label)).toEqual(['Received Sun 22 Nov'])
   })
 })

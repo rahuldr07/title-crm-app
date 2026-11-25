@@ -6,7 +6,7 @@ import { currentStatuses } from '@/domain/company/statuses'
 import { change } from '@/domain/orders/orders'
 import { readWords } from '@/domain/search/searchWords'
 import { seedSearch } from '@/domain/search/seedSearch'
-import { totalOf, type SeedScope } from '@/domain/search/search'
+import { leaveSeen, totalOf, type SeedScope } from '@/domain/search/search'
 import { exactOf } from '@/app/search/merge'
 import { localGroups } from '@/app/search/localSearch'
 import { now } from '@/shared/lib/clock'
@@ -22,7 +22,7 @@ const person = (id: string): Person => must(STAFF.find((s) => s.id === id), `the
 const ADMIN = person('hw')
 const STAFF_MEMBER = person('us')
 
-const EVERYTHING: SeedScope = { person: () => true, clients: true, prospects: true, invoices: true, leaveToday: true }
+const EVERYTHING: SeedScope = { person: () => true, clients: true, prospects: true, invoices: true, leaveToday: () => true }
 const NO_PRICING: SeedScope = { ...EVERYTHING, invoices: false }
 
 const ACCOUNT = { server: false, resettable: false, switchable: false }
@@ -198,6 +198,14 @@ describe('who may see what', () => {
   it('says someone is on leave today only to someone who may know', () => {
     const sub = (scope: SeedScope) => find('satheesh', ADMIN, scope).people?.hits[0]?.sub
     expect(sub(EVERYTHING)).toContain('On leave today')
-    expect(sub({ ...EVERYTHING, leaveToday: false })).not.toContain('On leave today')
+    expect(sub({ ...EVERYTHING, leaveToday: () => false })).not.toContain('On leave today')
+  })
+
+  it('keeps leave to the viewer’s own departments when they may only approve it', () => {
+    const may = leaveSeen(STAFF_MEMBER, (k) => k === 'leave.approve')
+    expect(may(STAFF_MEMBER)).toBe(true)
+    expect(may({ id: 'other', dep: ['nowhere'] })).toBe(false)
+    expect(leaveSeen(STAFF_MEMBER, (k) => k === 'leave.view')({ id: 'other', dep: ['nowhere'] })).toBe(true)
+    expect(find('uma', ADMIN, EVERYTHING).people?.hits.every((h) => h.account === h.key.split('/')[2])).toBe(true)
   })
 })

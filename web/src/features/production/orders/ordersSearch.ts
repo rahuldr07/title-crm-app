@@ -56,5 +56,5 @@ export const ordersSearch = (input: Record<string, unknown>): OrdersView => {
   const raw = texted(input)
   const p = pageOf(raw.p)
   const given = fromOld(raw)
-  return { ...Object.fromEntries(KEYS.filter((k) => typeof given[k] === 'string' && (given[k] !== 'all' || k === 'pill')).map((k) => [k, given[k]])), ...(p ? { p } : {}) }
+  return { ...Object.fromEntries(KEYS.filter((k) => typeof given[k] === 'string' && (given[k] !== 'all' || k === 'pill' || k === 'scope')).map((k) => [k, given[k]])), ...(p ? { p } : {}) }
 }

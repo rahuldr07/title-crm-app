@@ -330,6 +330,14 @@ async def on_leave(ctx: RequestContext, members: Collection[UUID], on: date) -> 
     return {member: weight for (member, _), weight in away.items() if weight > 0}
 
 
+async def on_leave_seen(
+    ctx: RequestContext, members: Collection[UUID], on: date
+) -> dict[UUID, bool]:
+    seen = {p.id for p in await visible_people(ctx)}
+    away = await on_leave(ctx, [m for m in members if m in seen], on)
+    return {m: m in away for m in members if m in seen}
+
+
 async def leave_days(ctx: RequestContext, wanted: DayFilter) -> list[LeaveDayOut]:
     ctx.require("leave.request")
     if wanted.staff_member_id is not None:
