@@ -99,9 +99,10 @@ function reference(p: URLSearchParams, viewer: OrderViewer): { ids: string[]; to
     county: (r) => (r.o.co ? [`${r.o.co}, ${r.o.st}`] : []),
   }
   const q = p.get('q')?.toLowerCase()
+  const wordOf = (o: EditedOrder): string => [o.prop, o.cl, o.co, o.st, o.buyer, o.seller, o.parcel, o.instr].filter(Boolean).join(' ')
   const matched = rows.filter(
     (r) =>
-      (!q || words(q).filter((w) => w.length >= 2).every((w) => startsWord(`${r.o.prop} ${r.o.cl}`, w))) &&
+      (!q || words(q).filter((w) => w.length >= 2).every((w) => startsWord(wordOf(r.o), w))) &&
       Object.entries(facets).every(([f, of]) => !p.getAll(f).length || p.getAll(f).some((v) => of(r).includes(v))),
   )
   const view = p.get('view') ?? 'all'
