@@ -1,14 +1,14 @@
 import type { Client, Lead, Person } from '@/data/types'
 import { usd } from '@/domain/clients/clients.map'
 import { currentClients } from '@/domain/company/clients'
-import { currentCounties } from '@/domain/counties/counties'
+import { countyId, currentCounties } from '@/domain/counties/counties'
 import { invoicesNow } from '@/domain/invoices/invoices'
 import { currentLeads } from '@/domain/leads/leads'
 import { onLeaveOn } from '@/domain/leave/leave'
 import { currentStaff } from '@/domain/people/roster'
 import { bare, closest, startsWord, words } from '@/shared/lib/words'
-import type { Found, FoundItem, SeedScope } from './search'
-import { searchWords } from './seedMatch'
+import { clientsGroup, type Found, type FoundItem, type SeedScope } from './search'
+import { near, searchWords } from './seedMatch'
 import { seedOrders, type OrderRow } from './seedOrders'
 import type { Reading } from './searchWords'
 
@@ -29,8 +29,6 @@ interface Pass {
   invoices: Row[] | null
 }
 
-const near = (text: string | undefined, word: string, fuzzy: boolean): boolean => !!text && (fuzzy ? closest(word, [text]) !== null : startsWord(text, word))
-
 const every = (ws: readonly string[], holds: (word: string) => boolean): boolean => ws.length > 0 && ws.every(holds)
 
 const clientHolds = (c: Client, word: string, fuzzy: boolean): boolean => near(c.n, word, fuzzy) || bare(c.dn).startsWith(bare(word))
@@ -47,8 +45,8 @@ const clientsOf = (ws: readonly string[], fuzzy: boolean): Row[] =>
 
 function prospectOf(l: Lead, ws: readonly string[], fuzzy: boolean): Row | null {
   const named = every(ws, (w) => near(l.co, w, fuzzy))
+  if (l.st === 'won' || !every(ws, (w) => near(l.co, w, fuzzy) || l.contacts.some((c) => near(c.n, w, fuzzy)))) return null
   const contacts = l.contacts.map((c) => c.n).filter((n) => ws.some((w) => near(n, w, fuzzy))).sort()
-  if (l.st === 'won' || !(named || every(ws, (w) => near(l.co, w, fuzzy) || l.contacts.some((c) => near(c.n, w, fuzzy))))) return null
   const [contact] = named ? [] : contacts
   return { item: { key: `/clients/prospects/${l.id}`, label: l.co, hint: 'Prospect', ...(contact ? { sub: contact } : {}) }, texts: [l.co, ...contacts] }
 }
@@ -56,7 +54,7 @@ function prospectOf(l: Lead, ws: readonly string[], fuzzy: boolean): Row | null 
 const countiesOf = (ws: readonly string[], fuzzy: boolean): Row[] =>
   currentCounties()
     .filter((c) => every(ws, (w) => near(c.n, w, fuzzy) || c.st === w.toUpperCase()))
-    .map((c) => ({ item: { key: `/counties?c=${c.id ?? `${c.st}-${c.n}`}`, label: c.n, hint: 'County', sub: c.st }, texts: [c.n] }))
+    .map((c) => ({ item: { key: `/counties?c=${c.id ?? countyId(c)}`, label: c.n, hint: 'County', sub: c.st }, texts: [c.n] }))
 
 function invoicesOf(r: Reading, ws: readonly string[], fuzzy: boolean): Row[] {
   const text = bare(r.q)
@@ -110,7 +108,7 @@ function foundOf(p: Pass, holder: Person | null, corrected: { typed: string; rea
   return {
     orders: { total: p.orders.length, hits: p.orders.slice(0, LIMIT).map((row) => row.item) },
     people: hitsOf(p.people, word),
-    clients: clients || prospects ? { total: (clients?.total ?? 0) + (prospects?.total ?? 0), hits: [...(clients?.hits ?? []), ...(prospects?.hits ?? [])] } : null,
+    clients: clientsGroup(clients, prospects),
     counties: hitsOf(p.counties, word),
     invoices: hitsOf(p.invoices, null),
     holder: holder ? { id: holder.id, name: holder.n } : null,

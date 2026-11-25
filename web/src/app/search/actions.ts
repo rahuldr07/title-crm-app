@@ -1,10 +1,9 @@
 import type { County, LinkType, Order } from '@/data/types'
 import { curStageOf } from '@/domain/assignment/sla'
-import { currentCounties } from '@/domain/counties/counties'
+import { countyId, currentCounties } from '@/domain/counties/counties'
 import { orderById } from '@/domain/orders/orders'
 import { whoName } from '@/domain/people/roster'
 import type { Found } from '@/domain/search/search'
-import { countyId } from '@/features/reference/counties/counties'
 import type { PaletteItem } from '@/shared/ui/Palette'
 import { actionOf, type Go } from './localSearch'
 

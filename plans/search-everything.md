@@ -323,7 +323,7 @@ Task 13 pins each line with a test; the owning task is named.
     | Spec line | Seed text | Expected on the seed (viewer: an admin, at the pinned Mon 3 Aug 2026, IST) |
     | --- | --- | --- |
     | `delgado` | `garza` | 4192033-2 (Buyer: Rosa Garza, Martin Garza) and 4192337-1 (Seller: Ray Garza) |
-    | `4821` | `4192345`, `4192345-1` | 4192345-1 first; Enter opens it |
+    | `4821` | `4192345-1` (exact), `4192345` (identifier) | 4192345-1 first; Enter opens it (only `4192345-1` is the exact case, strength 5) |
     | `12034567`, `12-034` | `23014118`, `23-014` | 4192254-2, why Parcel: 23-014-118.000 |
     | `whitlok` | `vandarbilt` | "Showing results for vanderbilt", the prospect Vanderbilt American Title and the 4192401-1 order (Buyer: Vanderbilt Farms LLC) |
     | `rush due today` | `rush due today` | chips Rush and Due today; 4192337-1 |

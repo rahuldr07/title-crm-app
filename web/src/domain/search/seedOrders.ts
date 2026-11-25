@@ -20,12 +20,12 @@ export interface OrderRow {
   texts: string[]
 }
 
-function facetsOf(r: Reading, holder: string | undefined): Filters {
+function facetsOf(r: Reading): Filters {
   const f = r.filters
   return {
     ...(f.rush ? { tier: ['rush'] } : {}),
     ...(f.due === 'late' || f.due === 'today' ? { due: [f.due] } : {}),
-    ...(f.with ? { with: [f.with] } : holder ? { with: [holder] } : {}),
+    ...(f.with ? { with: [f.with] } : {}),
     ...(f.stage ? { stage: f.stage.map(statusKey) } : {}),
   }
 }
@@ -55,7 +55,7 @@ export function seedOrders(r: Reading, viewer: Person, at: Date, holder: Person 
   const ws = searchWords(r.rest)
   if (f.holder && !holder) return []
   if (!ws.length && !(f.rush || f.due || f.received || f.with || f.holder || f.stage?.length)) return []
-  const facets = facetsOf(r, holder?.id)
+  const facets = facetsOf(r)
   const who = orderViewer(viewer, false)
   const received = f.received ? iso(receivedOn(f.received, at)) : null
   const tomorrow = istDay(new Date(+at + DAY))
@@ -63,6 +63,7 @@ export function seedOrders(r: Reading, viewer: Person, at: Date, holder: Person 
   const recent = (o: Order): number => Number(+o.recv >= +at - YEAR)
   const rows = ordersSeenBy(viewer, allOrders())
     .filter((o) => matchesFilters(o, facets, who, at))
+    .filter((o) => !holder || (isOpen(o) && ownerOf(o) === holder.id))
     .filter((o) => f.due !== 'tomorrow' || (dueOf(o, at) === 'later' && istDay(o.due) === tomorrow))
     .filter((o) => !received || istDay(o.recv) === received)
     .filter((o) => !ws.length || holdsOrder(o, ws, r.rest, fuzzy))

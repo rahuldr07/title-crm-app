@@ -25,8 +25,10 @@ function edits(a: string, b: string): number {
   return row[b.length] ?? 0
 }
 
+export const canJudge = (word: string): boolean => !/[0-9]/.test(word) && word.replace(/[^\p{L}]/gu, '').length >= 4
+
 export function closest(word: string, texts: Iterable<string>): string | null {
-  if (/[0-9]/.test(word) || word.replace(/[^\p{L}]/gu, '').length < 4) return null
+  if (!canJudge(word)) return null
   let best: string | null = null
   let near = word.length >= 7 ? 3 : 2
   for (const text of texts)

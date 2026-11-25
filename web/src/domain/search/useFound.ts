@@ -30,8 +30,9 @@ export function useFound(r: Reading, scope: SeedScope, on = true): { found: Foun
   const enabled = on && ask.server && r.q.length >= MIN_SEARCH
   const read = useQuery({ queryKey: ask.key(r), queryFn: () => fetchSearch(searchParams(r)), select: ask.of, enabled, ...READ })
   const seeded = on && !ask.server && !!me && r.q.length >= MIN_SEARCH
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- `r` is rebuilt each render; its text is what the answer depends on
-  const own = useMemo(() => (seeded && me ? seedSearch(r, me, now(), scope) : null), [seeded, me, r.text, scope])
+  const key = searchParams(r).toString()
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `r` is rebuilt each render; its request is what the answer depends on
+  const own = useMemo(() => (seeded && me ? seedSearch(r, me, now(), scope) : null), [seeded, me, key, scope])
   return { found: enabled ? (read.data ?? null) : own, pending: enabled && read.isFetching, offline: ask.server && r.q.length >= MIN_SEARCH && (navigator.onLine === false || read.isError) }
 }
 
@@ -41,7 +42,7 @@ export function useFoundWithout(variants: readonly { chip: Chip; read: Reading }
   const totals = useQueries({
     queries: variants.map((v) => ({ queryKey: ask.key(v.read), queryFn: () => fetchSearch(searchParams(v.read)), select: (w: Parameters<typeof ask.of>[0]) => totalOf(ask.of(w)), enabled: on && ask.server && v.read.q.length >= MIN_SEARCH, ...READ })),
   })
-  const texts = variants.map((v) => v.read.text).join('\n')
+  const texts = variants.map((v) => searchParams(v.read).toString()).join('\n')
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `variants` is rebuilt each render; their texts are what the totals depend on
   const own = useMemo(() => variants.map((v) => (on && !ask.server && me && v.read.q.length >= MIN_SEARCH ? totalOf(seedSearch(v.read, me, now(), scope)) : 0)), [on, ask.server, me, texts, scope])
   return variants.map((v, i) => ({ chip: v.chip, total: totals[i]?.data ?? own[i] ?? 0 }))

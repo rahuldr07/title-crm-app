@@ -3,7 +3,8 @@ import type { Order } from '@/data/types'
 import { currentClients } from '@/domain/company/clients'
 import { seedDrafts } from '@/domain/intake/seedDrafts'
 import { now } from '@/shared/lib/clock'
-import { bare, closest, digits, startsWord, words } from '@/shared/lib/words'
+import { partiesOf } from '@/domain/orders/orders'
+import { bare, canJudge, closest, digits, startsWord, words } from '@/shared/lib/words'
 
 const FEWEST_DIGITS = 4
 const SHORTEST_WORD = 2
@@ -34,13 +35,18 @@ const productOf = (o: Order): { name: string; code: string } | undefined => {
   return p ? { name: p.n, code: p.id } : undefined
 }
 
-const near = (text: string | undefined, word: string, fuzzy: boolean): boolean => !!text && (fuzzy ? closest(word, [text]) !== null : startsWord(text, word))
+export const near = (text: string | undefined, word: string, fuzzy: boolean): boolean => !!text && (fuzzy && canJudge(word) ? closest(word, [text]) !== null : startsWord(text, word))
+
+const factsOf = (o: Order): { buyer: string; parcel: string } => {
+  const p = partiesOf(o)
+  return { buyer: p.borrower, parcel: p.parcel }
+}
 
 const plain = (n: string): string => n.replace(/^0+/, '')
 
 const sameNumber = (o: Order, text: string): boolean => digits(text).length >= FEWEST_DIGITS && plain(digits(text)) !== '' && plain(digits(o.id)) === plain(digits(text))
 
-const identifies = (o: Order, text: string): boolean => digits(text).length >= FEWEST_DIGITS && ([o.id, o.parcel, o.ref].some((v) => v && bare(v).includes(bare(text))) || sameNumber(o, text))
+const identifies = (o: Order, text: string): boolean => digits(text).length >= FEWEST_DIGITS && ([o.id, factsOf(o).parcel, o.ref].some((v) => v && bare(v).includes(bare(text))) || sameNumber(o, text))
 
 const clientHolds = (o: Order, word: string, fuzzy: boolean): boolean => {
   const c = currentClients().find((x) => x.n === o.cl)
@@ -50,7 +56,7 @@ const clientHolds = (o: Order, word: string, fuzzy: boolean): boolean => {
 const holds = (o: Order, word: string, fuzzy: boolean): boolean => {
   const product = productOf(o)
   return (
-    [o.prop, ...parties(o.buyer), ...parties(o.seller), lenderOf(o.id), o.co].some((t) => near(t, word, fuzzy)) ||
+    [o.prop, ...parties(factsOf(o).buyer), ...parties(o.seller), lenderOf(o.id), o.co].some((t) => near(t, word, fuzzy)) ||
     startsWord(o.instr ?? '', word) ||
     (!!product && (startsWord(product.name, word) || startsWord(product.code, word))) ||
     (/^[0-9]+$/.test(word) && word.length >= FEWEST_DIGITS && bare(o.id).includes(word)) ||
@@ -69,7 +75,7 @@ export function whyOf(o: Order, strength: number, ws: readonly string[], text: s
   const found = new Map<string, string>()
   if (strength === IDENTIFIER) {
     const typed = bare(text)
-    for (const [field, value] of [['number', o.id], ['parcel', o.parcel], ['client_file_number', o.ref]] as const) {
+    for (const [field, value] of [['number', o.id], ['parcel', factsOf(o).parcel], ['client_file_number', o.ref]] as const) {
       if (value && bare(value).includes(typed)) {
         found.set(field, value)
         break
@@ -79,9 +85,9 @@ export function whyOf(o: Order, strength: number, ws: readonly string[], text: s
   const product = productOf(o)
   const fields: [string, (string | undefined)[]][] = [
     ['client_file_number', [o.ref]],
-    ['buyer', parties(o.buyer)],
+    ['buyer', parties(factsOf(o).buyer)],
     ['seller', parties(o.seller)],
-    ['parcel', [o.parcel]],
+    ['parcel', [factsOf(o).parcel]],
     ['lender', [lenderOf(o.id)]],
     ['county', [o.co]],
     ['product', [product?.name]],
@@ -90,7 +96,7 @@ export function whyOf(o: Order, strength: number, ws: readonly string[], text: s
   for (const word of ws) {
     if (found.size >= MOST_WHYS) break
     for (const [field, texts] of fields) {
-      const hits = texts.filter((t): t is string => !!t && (startsWord(t, word) || (fuzzy && closest(word, [t]) !== null)))
+      const hits = texts.filter((t): t is string => !!t && near(t, word, fuzzy))
       if (!hits.length) continue
       if (!found.has(field)) found.set(field, hits.join(', ').slice(0, LONGEST_WHY))
       break

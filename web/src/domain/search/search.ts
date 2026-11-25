@@ -81,3 +81,7 @@ export function pillsOf(rush: boolean, sent: boolean, standing: string | null, d
     ...(standing === 'later' || standing === 'paused' ? [{ text: `Due ${dayText(due)}` }] : []),
   ]
 }
+
+export function clientsGroup(clients: Hits<FoundItem> | null, prospects: Hits<FoundItem> | null): Hits<FoundItem> | null {
+  return clients || prospects ? { total: (clients?.total ?? 0) + (prospects?.total ?? 0), hits: [...(clients?.hits ?? []), ...(prospects?.hits ?? [])] } : null
+}

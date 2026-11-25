@@ -26,6 +26,8 @@ export function leaveServerCoverage(): void {
 
 export const useCoverage = (): Coverage => useStore(store)
 
+export const countyId = (c: Pick<County, 'n' | 'st'>): string => `${c.st}-${c.n}`
+
 export const COUNTY_EDITOR = 'all'
 export const LINK_TYPE_EDITOR = 'config'
 
