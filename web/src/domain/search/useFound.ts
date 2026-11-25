@@ -1,11 +1,13 @@
-import { useCallback } from 'react'
+import { useCallback, useMemo } from 'react'
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { statusKey } from '@/domain/clients/clients.map'
 import { statusName, useStatuses } from '@/domain/company/statuses'
 import { MIN_SEARCH } from '@/domain/orders/ordersQuery'
-import { totalOf, type Found } from './search'
+import { now } from '@/shared/lib/clock'
+import { totalOf, type Found, type SeedScope } from './search'
 import { fetchSearch, foundOf, searchParams } from './search.api'
+import { seedSearch } from './seedSearch'
 import type { Chip, Reading } from './searchWords'
 
 const READ = { retry: false, staleTime: 30_000 }
@@ -22,17 +24,25 @@ function useAsk(): { server: boolean; key: (r: Reading) => unknown[]; of: (wire:
   }
 }
 
-export function useFound(r: Reading, on = true): { found: Found | null; pending: boolean; offline: boolean } {
+export function useFound(r: Reading, scope: SeedScope, on = true): { found: Found | null; pending: boolean; offline: boolean } {
   const ask = useAsk()
+  const { me } = useSession()
   const enabled = on && ask.server && r.q.length >= MIN_SEARCH
   const read = useQuery({ queryKey: ask.key(r), queryFn: () => fetchSearch(searchParams(r)), select: ask.of, enabled, ...READ })
-  return { found: enabled ? (read.data ?? null) : null, pending: enabled && read.isFetching, offline: ask.server && r.q.length >= MIN_SEARCH && (navigator.onLine === false || read.isError) }
+  const seeded = on && !ask.server && !!me && r.q.length >= MIN_SEARCH
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `r` is rebuilt each render; its text is what the answer depends on
+  const own = useMemo(() => (seeded && me ? seedSearch(r, me, now(), scope) : null), [seeded, me, r.text, scope])
+  return { found: enabled ? (read.data ?? null) : own, pending: enabled && read.isFetching, offline: ask.server && r.q.length >= MIN_SEARCH && (navigator.onLine === false || read.isError) }
 }
 
-export function useFoundWithout(variants: readonly { chip: Chip; read: Reading }[], on: boolean): { chip: Chip; total: number }[] {
+export function useFoundWithout(variants: readonly { chip: Chip; read: Reading }[], scope: SeedScope, on: boolean): { chip: Chip; total: number }[] {
   const ask = useAsk()
+  const { me } = useSession()
   const totals = useQueries({
     queries: variants.map((v) => ({ queryKey: ask.key(v.read), queryFn: () => fetchSearch(searchParams(v.read)), select: (w: Parameters<typeof ask.of>[0]) => totalOf(ask.of(w)), enabled: on && ask.server && v.read.q.length >= MIN_SEARCH, ...READ })),
   })
-  return variants.map((v, i) => ({ chip: v.chip, total: totals[i]?.data ?? 0 }))
+  const texts = variants.map((v) => v.read.text).join('\n')
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `variants` is rebuilt each render; their texts are what the totals depend on
+  const own = useMemo(() => variants.map((v) => (on && !ask.server && me && v.read.q.length >= MIN_SEARCH ? totalOf(seedSearch(v.read, me, now(), scope)) : 0)), [on, ask.server, me, texts, scope])
+  return variants.map((v, i) => ({ chip: v.chip, total: totals[i]?.data ?? own[i] ?? 0 }))
 }

@@ -318,7 +318,21 @@ Task 13 pins each line with a test; the owning task is named.
 - [ ] **Step 2: Web tests** (vitest), at least:
   - `words.test.ts`: the same four cases as `test_words`.
   - `searchWords.test.ts`: every row of spec section 8; "late mark" reads Late with `rest` "mark"; "in typing" with no stage named Typing reads no chip; "uma salary" gives `q` "uma" and `sensitive`; `withoutChip("rush due today", rush)` is "due today"; `ordersAddress` of Rush, Due tomorrow and Mine gives `{ tier: 'rush', w: 'me' }` and `left` Due tomorrow.
-  - `seedSearch.test.ts`: the seed names chosen in Task 11 for each spec section 16 line; Review Focus 1, 2 and 5; a staff person finds an order held by someone else; a person without `pricing` gets `invoices: null`; the drop rule for "late mark".
+  - `seedSearch.test.ts`: the seed names chosen in Task 11 for each spec section 16 line (the table below, as constants); Review Focus 1, 2 and 5; a staff person finds an order held by someone else; a person without `pricing` gets `invoices: null`; the drop rule for "late mark".
+
+    | Spec line | Seed text | Expected on the seed (viewer: an admin, at the pinned Mon 3 Aug 2026, IST) |
+    | --- | --- | --- |
+    | `delgado` | `garza` | 4192033-2 (Buyer: Rosa Garza, Martin Garza) and 4192337-1 (Seller: Ray Garza) |
+    | `4821` | `4192345`, `4192345-1` | 4192345-1 first; Enter opens it |
+    | `12034567`, `12-034` | `23014118`, `23-014` | 4192254-2, why Parcel: 23-014-118.000 |
+    | `whitlok` | `vandarbilt` | "Showing results for vanderbilt", the prospect Vanderbilt American Title and the 4192401-1 order (Buyer: Vanderbilt Farms LLC) |
+    | `rush due today` | `rush due today` | chips Rush and Due today; 4192337-1 |
+    | `@uma late` | `@jp late` | chips With Jp and Late; 4192033-2 |
+    | `late mark` | `late mark` | Attendance rules and sites; no chip |
+    | `that rush order from hale whitlock last tuesday` | `that rush order from mgr last saturday` | chips Rush and Received Sat 1 Aug, words "mgr"; 4192410-1 |
+    | `pruitt rush` | `pruitt rush` | no orders; "Without "Rush": 1 result" (4192361-1, Buyer: Dale Pruitt) |
+    | `4790` (staff, `read_all`) | `4192361` (Ashok S) | 4192361-1, held by someone else, like anyone's |
+    | `uma salary` | `uma salary` | Uma Reddy and Uma Sankar under People, the pay note, "Open my payslips" |
 - [ ] **Step 3: Full gates.** Backend from `backend/`: `uv run ruff format --check . && uv run ruff check . && uv run pyrefly check && uv run lint-imports && uv run pytest`. Web from `web/`: `npm run lint && npm run typecheck && npm test && npm run build && npm run knip && npm run budget`, then `npm run preview` and against it `npm run smoke`, `npm run check:pricing`, `npm run journeys`, `npm run flows:orders` (stop the preview after). Expected: every one passes; the budget prints initial JS ≤ 260 KB.
 - [ ] **Step 4: Commit** `Test the search box on both paths`.
 

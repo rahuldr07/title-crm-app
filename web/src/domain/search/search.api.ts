@@ -1,10 +1,8 @@
 import { z } from 'zod/mini'
 import { usd } from '@/domain/clients/clients.map'
 import { http } from '@/shared/lib/http/client'
-import { MONTHS, parseIso } from '@/shared/lib/format'
-import { istDay } from '@/shared/lib/ist'
 import type { Reading } from './searchWords'
-import { WHY_LABEL, type Found, type FoundItem, type OrderFound } from './search'
+import { pillsOf, shownWhy, type Found, type FoundItem, type OrderFound } from './search'
 
 const Hits = <T extends z.ZodMiniType>(hit: T) => z.nullable(z.object({ total: z.number(), hits: z.array(hit) }))
 
@@ -43,8 +41,6 @@ export interface Names {
   pricing: boolean
 }
 
-const IDENTIFIERS = new Set(['number', 'parcel', 'client_file_number'])
-
 export function searchParams(r: Reading): URLSearchParams {
   const p = new URLSearchParams({ q: r.q })
   if (r.rest !== r.q) p.set('rest', r.rest)
@@ -57,21 +53,6 @@ export function searchParams(r: Reading): URLSearchParams {
 
 export const fetchSearch = (p: URLSearchParams) => http.get(`/search?${p.toString()}`, { schema: SearchOut })
 
-const dayOf = (iso: string): string => {
-  const d = parseIso(istDay(new Date(iso)))
-  return `${d.getDate()} ${MONTHS[d.getMonth()]}`
-}
-
-function pillsOf(h: z.infer<typeof OrderHit>): OrderFound['pills'] {
-  return [
-    ...(h.tier === 'rush' ? [{ text: 'Rush', tone: 'bad' as const }] : []),
-    ...(h.delivered_at ? [{ text: 'Sent', tone: 'ok' as const }] : []),
-    ...(h.standing === 'late' ? [{ text: 'Late', tone: 'bad' as const }] : []),
-    ...(h.standing === 'today' ? [{ text: 'Due today', tone: 'warn' as const }] : []),
-    ...(h.standing === 'later' || h.standing === 'paused' ? [{ text: `Due ${dayOf(h.due_at)}` }] : []),
-  ]
-}
-
 function orderOf(h: z.infer<typeof OrderHit>, names: Names): OrderFound {
   const address = `/orders/${h.number}`
   return {
@@ -80,8 +61,8 @@ function orderOf(h: z.infer<typeof OrderHit>, names: Names): OrderFound {
     uuid: h.id,
     title: `${h.number} · ${h.street}, ${h.city}`,
     sub: [h.client_name, names.stage(h.status_code), h.holder_name?.split(' ')[0]].filter(Boolean).join(' · '),
-    why: h.why.filter((w) => w.field !== 'number' && w.field !== 'address' && w.field !== 'client').map((w) => ({ label: WHY_LABEL[w.field] ?? w.field, value: w.value, whole: IDENTIFIERS.has(w.field) })),
-    pills: pillsOf(h),
+    why: shownWhy(h.why),
+    pills: pillsOf(h.tier === 'rush', !!h.delivered_at, h.standing, new Date(h.due_at)),
     strength: h.strength,
     ...(h.county_id ? { countyId: h.county_id } : {}),
     address,

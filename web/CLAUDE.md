@@ -1388,7 +1388,7 @@ second reading of the same text (the chips dropped) never derives them again. `F
 **The box shows the server's answer under the local one.** With a session, `useFound()` (`domain/search/useFound.ts`) asks
 `GET /api/search` (`search.api.ts`: `searchParams()` sends `q`, `rest` and the chips' filters as words, never a browser
 date; `foundOf()` maps the answer to `Found`, a structural type with no `shared/ui` import) for the text `SearchBox`
-has debounced 150 ms; `staleTime` 30 s, no retry, key with account and tenant. With no server it answers nothing. A group
+has debounced 150 ms; `staleTime` 30 s, no retry, key with account and tenant. With no server it answers from `seedSearch()` (`seedSearch.ts`, orders in `seedOrders.ts`) with the server's rules and no wait: the one word matcher in `seedMatch.ts` (`holdsOrder()`, a number's digits with leading zeros dropped, an identifier only from four digits, lender from the seed drafts) decides both the box and the Orders page's `q` (`matchesFilters()` calls `matchesQuery()`), so "See all N in Orders" shows the same N, and the filters go through `matchesFilters()`, so the seed's due windows and holders are the Orders page's. A group
 the person may not search comes back `null` and shows nothing, no count, no hint; money shows only in an invoice's line,
 which the server sends only with `pricing`. Order lines come from the hit: why-lines by `WHY_LABEL` (an identifier marks
 the whole value), pills Rush, Late, Due today or Due date, Sent from the server's `standing` (a paused order is never
@@ -1404,7 +1404,7 @@ only the kept count) has no "See all". Nothing found offers "Without “Rush”:
 
 **The box keeps the entry small and recents on the device.** `CommandPalette` is the only part of the box in
 the entry chunk: the Ctrl K listener and the idle prefetch of `./search/SearchBox`; nothing else imports
-`app/search` or `domain/search`, so the box stays a lazy chunk (the budget script and
+`app/search` or `domain/search` but `ordersFilter.ts` (`seedMatch.ts` only), so the box stays a lazy chunk (the budget script and
 `ls dist/assets | grep -E '^(cn|style|preload-helper)-'` catch a split). Recents are only a page's key and label
 or an order's number, in `localStorage` under `titlecrm.recent.<personId>` (`domain/search/recents.ts`, at most 20,
 every access in try/catch; `rememberedOf()` keeps only pages, settings and order numbers, never an action or a name; an order recent is shown on the seed only while `ordersSeenBy` still holds it, and on the server it can be a number the person once saw, which the order page refuses if they no longer may); `clearRecents()` lives in `domain/auth/lastSeen.ts` beside `clearLastSeen()` because

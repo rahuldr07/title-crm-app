@@ -50,12 +50,16 @@ const dayLabel = (d: Date): string => `${WEEKDAY[d.getDay()]} ${d.getDate()} ${M
 
 const named = (stages: readonly StageWord[], typed: string): StageWord[] => (typed.length < 2 ? [] : stages.filter((s) => s.name.toLowerCase().startsWith(typed)))
 
+export function receivedOn(word: NonNullable<WordFilters['received']>, today: Date): Date {
+  const day = parseIso(istDay(today))
+  const back = word === 'yesterday' ? 1 : (day.getDay() - DAYS.indexOf(word) + 7) % 7 || 7
+  return new Date(day.getFullYear(), day.getMonth(), day.getDate() - back)
+}
+
 export function readWords(text: string, stages: readonly StageWord[], today: Date): Reading {
   let left = ` ${text.toLowerCase()} `
   const chips: Chip[] = []
   const filters: WordFilters = {}
-  const day = parseIso(istDay(today))
-  const ago = (n: number): Date => new Date(day.getFullYear(), day.getMonth(), day.getDate() - n)
   const take = (re: RegExp, read: (m: RegExpExecArray) => (Omit<Chip, 'source'> & { took?: string }) | null): void => {
     for (const m of left.matchAll(re)) {
       const chip = read(m)
@@ -86,13 +90,12 @@ export function readWords(text: string, stages: readonly StageWord[], today: Dat
   })
   take(/\byesterday\b/g, () => {
     filters.received = 'yesterday'
-    return { key: 'received', label: `Received ${dayLabel(ago(1))}` }
+    return { key: 'received', label: `Received ${dayLabel(receivedOn('yesterday', today))}` }
   })
   take(/\blast (sun|mon|tue|wed|thu|fri|sat)(?:day|sday|nesday|rsday|urday)?\b/g, (m) => {
     const word = m[1] as (typeof DAYS)[number]
-    const target = DAYS.indexOf(word)
     filters.received = word
-    return { key: 'received', label: `Received ${dayLabel(ago((day.getDay() - target + 7) % 7 || 7))}` }
+    return { key: 'received', label: `Received ${dayLabel(receivedOn(word, today))}` }
   })
   take(/\b(?:my orders|my work|mine)\b/g, () => {
     filters.with = 'me'

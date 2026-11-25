@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import type { OrderStatus } from '@/data/types'
 import { now } from '@/shared/lib/clock'
 import { setStaffZone } from '@/shared/lib/ist'
+import { startsWord, words } from '@/shared/lib/words'
 import { statusCode } from '@/domain/clients/clients.map'
 import { allOrders, type EditedOrder } from '@/domain/orders/orders'
 import { matchesPill, orderViewer, type OrderViewer } from '@/domain/orders/ordersFilter'
@@ -100,7 +101,7 @@ function reference(p: URLSearchParams, viewer: OrderViewer): { ids: string[]; to
   const q = p.get('q')?.toLowerCase()
   const matched = rows.filter(
     (r) =>
-      (!q || `${r.o.id} ${r.o.ref} ${r.o.prop} ${r.o.cl}`.toLowerCase().includes(q)) &&
+      (!q || words(q).filter((w) => w.length >= 2).every((w) => startsWord(`${r.o.prop} ${r.o.cl}`, w))) &&
       Object.entries(facets).every(([f, of]) => !p.getAll(f).length || p.getAll(f).some((v) => of(r).includes(v))),
   )
   const view = p.get('view') ?? 'all'
@@ -139,7 +140,7 @@ const CASES: [string, OrderViewer, Partial<OrdersQuery>][] = [
   ['lead paused window', LEAD, { view: 'open', filters: { due: ['paused'] } }],
   ['lead one client', LEAD, { view: 'all', filters: { client: ['NTC'] } }],
   ['lead stage upload', LEAD, { view: 'open', filters: { stage: ['upload', 'search'] } }],
-  ['lead search by file number', LEAD, { view: 'all', filters: { query: 'ref-c' } }],
+  ['lead search by a word of the property', LEAD, { view: 'all', filters: { query: 'ash' } }],
   ['lead search under two characters is ignored', LEAD, { view: 'all', filters: { query: 'c' } }],
   ['lead second page', LEAD, { view: 'all', limit: 3, offset: 3 }],
   ['lead by property', LEAD, { view: 'all', sort: 'property' }],

@@ -2,11 +2,13 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useStatuses } from '@/domain/company/statuses'
 import { statusCode } from '@/domain/clients/clients.map'
+import { CLIENT_CAPABILITY } from '@/domain/company/clients'
 import { remember } from '@/domain/search/recents'
-import { totalOf } from '@/domain/search/search'
+import { totalOf, type SeedScope } from '@/domain/search/search'
 import { ordersAddress, readWords } from '@/domain/search/searchWords'
 import { useFound, useFoundWithout } from '@/domain/search/useFound'
 import { now, wallNow } from '@/shared/lib/clock'
+import { personAccess } from '@/features/configure/people/detail/personDetail'
 import { useDebounced } from '@/shared/hooks/useDebounced'
 import { useGo } from '@/shared/hooks/useGo'
 import { Palette } from '@/shared/ui/Palette'
@@ -54,7 +56,17 @@ export default function SearchBox({ open, onOpenChange, landing, onHelp }: { ope
   const settled = useDebounced(search, 150)
   const typed = termsOf(search)
   const asked = readOf(settled)
-  const lookup = useFound(asked)
+  const scope: SeedScope = useMemo(
+    () => ({
+      person: (id) => !!me && personAccess(me.id, id, can).performance,
+      clients: can(CLIENT_CAPABILITY),
+      prospects: can(CLIENT_CAPABILITY),
+      invoices: can('pricing') && can('invoices.view'),
+      leaveToday: can('leave.view') || can('leave.approve'),
+    }),
+    [me, can],
+  )
+  const lookup = useFound(asked, scope)
   const fresh = settled === search
   const found = lookup.found
   const settledNow = fresh && !lookup.pending
@@ -64,10 +76,10 @@ export default function SearchBox({ open, onOpenChange, landing, onHelp }: { ope
   const others = shown.length + (found ? totalOf(found) - (found.orders?.total ?? 0) : 0)
   const dropped = settledNow && dropsChips(found, asked.chips.length, others)
   const whole = { ...asked, rest: asked.q, chips: [], filters: {} }
-  const again = useFound(whole, dropped)
+  const again = useFound(whole, scope, dropped)
   const pending = !!account && typed.length > 0 && (!settledNow || again.pending)
   const seen = found && dropped && again.found ? { ...found, orders: again.found.orders, corrected: again.found.corrected } : found
-  const relax = useFoundWithout(variants(settled, asked.chips, readOf), settledNow && noneFound(found, shown.length, pending))
+  const relax = useFoundWithout(variants(settled, asked.chips, readOf), scope, settledNow && noneFound(found, shown.length, pending))
   const groups = arrange(shown, seen ? serverGroups(seen, typed, ordersAddress(dropped ? whole : asked, stages, found?.holder?.id)) : [], moved, was)
   const waiting = holdsEnter(read.rest, pending)
   const may = whoMay(account, can)

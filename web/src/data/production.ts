@@ -14,6 +14,10 @@ export const ORDERS: Order[] = [
     recv: new Date(2026, 7, 2, 11, 30),
     fee: 23,
     age: "6h in Search",
+    ref: "MGR-4192254",
+    buyer: "Lee Example",
+    seller: "Dana R. Sample",
+    parcel: "23-014-118.000",
   },
   {
     id: "4192033-2",
@@ -28,6 +32,8 @@ export const ORDERS: Order[] = [
     recv: new Date(2026, 7, 2, 15, 30),
     fee: 23,
     age: "3h in Search QC",
+    buyer: "Rosa Garza; Martin Garza",
+    tier: "rush",
   },
   {
     id: "4192337-1",
@@ -42,6 +48,8 @@ export const ORDERS: Order[] = [
     recv: new Date(2026, 7, 2, 19, 30),
     fee: 29,
     age: "2h in Search",
+    seller: "Ray Garza",
+    tier: "rush",
   },
   {
     id: "4192345-1",
@@ -72,6 +80,8 @@ export const ORDERS: Order[] = [
     fee: 29,
     age: "11h in Doc Req",
     flag: "Waiting on client — clock paused",
+    buyer: "Dale Pruitt",
+    instr: "Closing is Friday. Call before sending.",
   },
   {
     id: "4192321-1",
@@ -100,6 +110,7 @@ export const ORDERS: Order[] = [
     recv: new Date(2026, 7, 3, 14, 30),
     fee: 21,
     age: "3h in WIP",
+    buyer: "Vanderbilt Farms LLC",
   },
   {
     id: "4192410-1",
@@ -115,6 +126,7 @@ export const ORDERS: Order[] = [
     fee: 18,
     age: "Delivered",
     done: true,
+    tier: "rush",
   },
 ]
 

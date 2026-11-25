@@ -1,4 +1,7 @@
-export const WHY_LABEL: Record<string, string> = {
+import { MONTHS, parseIso } from '@/shared/lib/format'
+import { istDay } from '@/shared/lib/ist'
+
+const WHY_LABEL: Record<string, string> = {
   buyer: 'Buyer',
   seller: 'Seller',
   parcel: 'Parcel',
@@ -48,3 +51,33 @@ export interface Found {
 }
 
 export const totalOf = (f: Found): number => [f.orders, f.people, f.clients, f.counties, f.invoices].reduce((n, g) => n + (g?.total ?? 0), 0)
+
+export interface SeedScope {
+  person: (id: string) => boolean
+  clients: boolean
+  prospects: boolean
+  invoices: boolean
+  leaveToday: boolean
+}
+
+const IDENTIFIERS = new Set(['number', 'parcel', 'client_file_number'])
+
+const HIDDEN = new Set(['number', 'address', 'client'])
+
+export const shownWhy = (why: readonly { field: string; value: string }[]): OrderFound['why'] =>
+  why.filter((w) => !HIDDEN.has(w.field)).map((w) => ({ label: WHY_LABEL[w.field] ?? w.field, value: w.value, whole: IDENTIFIERS.has(w.field) }))
+
+const dayText = (instant: Date): string => {
+  const d = parseIso(istDay(instant))
+  return `${d.getDate()} ${MONTHS[d.getMonth()]}`
+}
+
+export function pillsOf(rush: boolean, sent: boolean, standing: string | null, due: Date): OrderFound['pills'] {
+  return [
+    ...(rush ? [{ text: 'Rush', tone: 'bad' as const }] : []),
+    ...(sent ? [{ text: 'Sent', tone: 'ok' as const }] : []),
+    ...(standing === 'late' ? [{ text: 'Late', tone: 'bad' as const }] : []),
+    ...(standing === 'today' ? [{ text: 'Due today', tone: 'warn' as const }] : []),
+    ...(standing === 'later' || standing === 'paused' ? [{ text: `Due ${dayText(due)}` }] : []),
+  ]
+}
