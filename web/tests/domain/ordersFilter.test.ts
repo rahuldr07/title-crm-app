@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { OrderStatus } from '@/data/types'
 import { now } from '@/shared/lib/clock'
 import { allOrders, type EditedOrder } from '@/domain/orders/orders'
-import { countyKey, facetCounts, matchesFilters, matchesPill, orderViewer, ownerOf, pillsFor, searchText, matchesQuery, type OrderViewer } from '@/domain/orders/ordersFilter'
+import { countyKey, facetCounts, matchesFilters, matchesPill, orderViewer, ownerOf, pillsFor, searchText, type OrderViewer } from '@/domain/orders/ordersFilter'
+import { matchesQuery } from '@/domain/search/seedMatch'
 
 const NOW = now()
 const hours = (h: number) => new Date(NOW.getTime() + h * 3600_000)
@@ -126,7 +127,7 @@ describe('filter counts', () => {
   })
 
   it('matches the search text ignoring case and padding', () => {
-    expect(matchesQuery(A, `  ${A.id.toLowerCase()} `)).toBe(true)
+    expect(matchesQuery(A, `  ${A.prop.split(' ')[1]!.toUpperCase()} `)).toBe(true)
     expect(matchesQuery(A, 'zzzz-no-such')).toBe(false)
   })
 

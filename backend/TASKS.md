@@ -790,9 +790,11 @@ of the task can start without it.
 - **BE-33 · Retire web/server** · depends on frontend D4 · **Not started**
   Once every navigation group reads from the backend, delete `web/server`; the backend owns migrations
   and RLS.
-- **BE-39 · Search everything (the Ctrl K box)** · **In progress** (`plans/search-everything.md`)
+- **BE-39 · Search** · depends on BE-15, BE-29 · **In review** (`plans/search-everything.md`, spec `docs/superpowers/specs/2026-11-23-search-everything-design.md`)
+  `GET /api/search` answers the Ctrl K box in one call, each module under its own rule and permission, and the Orders list's `q` reads orders the same way. Migrations: 0081 (trigram search indexes), 0082 (Team lead template gains `orders.read_all`) and 0083 (zip and instructions indexes and the SECURITY DEFINER search functions that return order ids only; the outer query keeps RLS and `visible_orders`).
   Lender words find orders in the search box but not on the Orders list until orders carry the lender (intake fills it on create).
-- **BE-40 · Team chat** · depends on BE-09, BE-36 · **In review (on branch `team-chat`, not merged)** (migration 0084)
+  Deferred: the lender column, email bodies and the client's form text, the legal description, text of finished reports, "search older" (open decision 102), locked settings that start a message to an admin, and a private list of searches that found nothing.
+- **BE-40 · Team chat** · depends on BE-09, BE-36 · **In review (merged into `main` locally, not pushed)** (migration 0084)
   Direct messages, department rooms, groups, Announcements and order threads (spec
   `docs/superpowers/specs/2026-11-23-team-chat-design.md` sections 10 and 11, plan
   `plans/team-chat.md`, owner answers `backend/decisions/team-chat.md`). Built: `modules/chat`
@@ -807,7 +809,7 @@ of the task can start without it.
   `privacy.include_chat` with the unaudited `data_request_attachments`. Migration 0084 has run only
   on throwaway databases. Tested (Task 16 of the plan, `tests/chat`); the bugs it and the final
   review found are in `docs/STATUS.md`, 24 Nov, all fixed. The limits people will see: `docs/STATUS.md`, 24 Nov. Deferred: a break
-  punch for presence (open decision 104); chat for new custom roles (open decision 106); chat membership in the audit log (open decision 107); lead
+  punch for presence (open decision 105); chat for new custom roles (open decision 107); chat membership in the audit log (open decision 108); lead
   changes in the permissions module (Open items); `orders/queries.py` reaching into a private
   `_holders`, and `working_now` keeping one arbitrary mark when someone works several stages.
   Deferred UI minors (web): "Seen by N of M" does not open the names; the panel takes focus again

@@ -337,7 +337,7 @@ check) still runs before the backend part is called done.
 Answered by the owner on 23 Nov 2026 (reading other people's conversations, how long messages are
 kept, who makes groups, who staff may message, and the review's two: the company export and history
 for new group members). The answers, as built: `backend/decisions/team-chat.md`. Questions raised
-while building are open decisions 104 to 106 in `docs/open-decisions.md`.
+while building are open decisions 105 to 108 in `docs/open-decisions.md`.
 
 ## 15. Calls I made (check these while reading)
 

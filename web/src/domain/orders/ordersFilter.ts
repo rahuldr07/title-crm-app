@@ -2,6 +2,7 @@ import type { Order } from '@/data/types'
 import { ASSIGN_STAGES } from '@/data/org'
 import { istDay } from '@/shared/lib/ist'
 import { DOC_REQ, curIdx } from '@/domain/assignment/sla'
+import { matchesQuery } from '@/domain/search/seedMatch'
 import { isOpen, orderState } from './orderState'
 import { held, isMineNow, ownerOf, stageNow, waitHolderOf } from './mine'
 
@@ -66,8 +67,6 @@ export const stageAt = (o: Order): number => (o.stt === 'upload' ? RTS : curIdx(
 
 export const searchText = (o: Order): string => `${o.id} ${o.prop} ${o.cl} ${o.ref ?? ''}`
 
-export const matchesQuery = (o: Order, query: string): boolean => searchText(o).toLowerCase().includes(query.trim().toLowerCase())
-
 export interface QueueItem<T extends Order = Order> {
   o: T
   stage: string
@@ -116,7 +115,7 @@ export function matchesPill(o: Order, pill: string, v: OrderViewer, now: Date): 
   }
 }
 
-function dueOf(o: Order, now: Date): string | null {
+export function dueOf(o: Order, now: Date): string | null {
   const state = orderState(o, now)
   if (state === 'late' || state === 'paused') return state
   if (state === 'done' || state === 'canceled') return null

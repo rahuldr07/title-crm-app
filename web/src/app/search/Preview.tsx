@@ -1,6 +1,5 @@
-import { useCoverage } from '@/domain/counties/counties'
+import { countyId, useCoverage } from '@/domain/counties/counties'
 import type { Found } from '@/domain/search/search'
-import { countyId } from '@/features/reference/counties/counties'
 import { WebLink } from '@/shared/ui/WebLink'
 import type { PaletteItem } from '@/shared/ui/Palette'
 import { KeyValues } from '@/shared/ui/DetailList'

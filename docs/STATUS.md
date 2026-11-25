@@ -4,7 +4,7 @@ Where Title CRM stands, in one page. Read this first; update it at the end of ev
 The detailed lists are `backend/TASKS.md` and `TASKS.md` (front end); questions for the owner are in
 `docs/open-decisions.md`.
 
-Last updated: 24 Nov 2026.
+Last updated: 25 Nov 2026.
 
 ## In one line
 
@@ -26,8 +26,8 @@ is live.
   `docs/superpowers/specs/2026-11-18-ui-redesign-design.md`; the step plans are in
   `.superpowers/archive/plans/ui-redesign-*.md` and the rulings made along the way in
   `.superpowers/sdd/ui-redesign-{4-staff,5-lead,6-business}/progress.md`.
-- Initial JS is at 258.7 of 260 KB and CSS at 44.0 of 48 KB on 23 Nov, after the client form work and its tests
-  (250.8 on 19 Nov, from 260.1: the select, the tab strip, the order
+- Initial JS is at 258.3 of 260 KB and CSS at 44.7 of 48 KB on 25 Nov, after the search box (258.7 and 44.0 on 23 Nov, after the client form work and its tests;
+  250.8 on 19 Nov, from 260.1: the select, the tab strip, the order
   mapping and the security helpers left the first load). CSS was 47 B under 40 KB after redesign step 3 (39.7 KB after
   step 2, 32.2 after step 1, 28.4 before it). The CSS cap was raised from 40 to 48 KB on 19 Nov
   (`web/scripts/budget.mjs`), because the kit left 47 B spare before the screen steps, for the
@@ -37,15 +37,26 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 25 Nov (search everything, `plans/search-everything.md`, spec
+  `docs/superpowers/specs/2026-11-23-search-everything-design.md`; 99df10dd to b4096279): Ctrl K opens
+  one search box that finds orders (by number, buyer, seller, address, parcel, county, client,
+  product, instructions), people, clients, prospects, counties, invoices, pages, settings and actions,
+  shows why each result matched, reads plain words such as "rush", "late" or "@name" as removable
+  chips, previews the highlighted row with what to do next, and is a full screen with a bottom sheet
+  on phones. It is a lazy chunk, so the first load stays under its budget. The server answers from
+  `GET /api/search` (BE-39: migrations 0081, 0082 and 0083), each module under its own permissions;
+  with no server the seed answers with the same rules, so the demo behaves alike. Lender words find
+  orders in the box but not on the Orders list until orders carry the lender (`backend/TASKS.md`,
+  BE-39). Open: decisions 102 and 103, and 104 (whether HR finds orders view-only).
 - 24 Nov (team chat, branch `team-chat` from `ui-redesign` 25eab1c8, `plans/team-chat.md`, rulings
   and parked items in `.superpowers/sdd/team-chat/progress.md`; 71e506b6 to 6a127791): built, merged into
-  `ui-redesign`, not shipped. Direct messages, department rooms, groups, Announcements and order
+  `main` locally with `ui-redesign`, not pushed or shipped. Direct messages, department rooms, groups, Announcements and order
   threads, in a panel beside any screen, a `/chat` page and phone screens, on the seed and on the
   backend (`modules/chat`, `core/live.py`, one SSE stream per browser waking `GET /api/chat/sync`),
   with presence from attendance and the work desk, toasts and opt-in browser notifications, and
   Discuss and Save to notes on the order page. What was built is the spec,
   `docs/superpowers/specs/2026-11-23-team-chat-design.md`; the owner's answers are
-  `backend/decisions/team-chat.md`; four new questions are open decisions 104 to 107. Migration
+  `backend/decisions/team-chat.md`; four new questions are open decisions 105 to 108. Migration
   0084 has run only on throwaway databases, never on a shared one. Tested (the plan's Task 16,
   `backend/tests/chat` and `web/tests/domain/chat*`); the tests found the company export leaking
   chat through the audit log and the client ignoring a sync reset, and the final review found an
@@ -234,9 +245,10 @@ is live.
   order write route and an architecture rule enforce it
   (`.superpowers/sdd/staff-orders/task-1-report.md`).
 
-- 24 Nov (backend, leads see every order read-only): the Team lead template gains `orders.read_all`
-  (template version 2, migration 0082, owner 24 Nov), so anyone can search for any order and one that
-  is not theirs opens view-only.
+- 24 Nov (backend, leads see every order read-only): the Team lead template lists `orders.read_all`
+  (template version 2, migration 0082, owner 24 Nov). Leads already saw every order through the
+  company-wide `orders.view.all`; this puts the right on the template itself, so anyone can search for
+  any order and one that is not theirs opens view-only.
 
 - 20 Nov (web, staff see every order read-only): Orders has Mine (default) and All orders for anyone
   holding "See all orders" (Settings › Roles › Sensitive data; on for the seed Staff role). An order the
@@ -1054,8 +1066,8 @@ is live.
 5. Owner picks hosting, which unblocks BE-11, then BE-19, BE-24 and BE-35.
 6. Front end D1–D4: move the remaining screens onto the backend, then BE-33 deletes `web/server`.
 7. Owner reviews the 32 tasks in review.
-8. Team chat: the owner walks the `team-chat` branch and answers 104 to 107; it merges after
-   `ui-redesign`.
+8. Team chat: merged into `main` locally with `ui-redesign`, not pushed; the owner answers open
+   decisions 105 to 108.
 
 ## How work is done here
 

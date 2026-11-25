@@ -330,21 +330,23 @@ Spec `docs/superpowers/specs/2026-11-23-search-everything-design.md`; plan `plan
 103. **Who sees that a colleague is on leave today** (the fact only, never the reason, kind or
     dates) on a person in search: leads and admins only, or everyone? Default (in the plan): only
     people who hold `leave.view` or `leave.approve`, the leads and admins.
+104. **Should HR (people without `orders.view`) find orders in the search box, view-only?** Today
+    (as built): the Orders group is hidden for anyone without `orders.view`.
 
 ## Team chat (24 Nov 2026)
 
 Spec `docs/superpowers/specs/2026-11-23-team-chat-design.md`; answered questions in
 `backend/decisions/team-chat.md`.
 
-104. **The amber "on break" dot.** Attendance has no break punch, so the amber dot only shows on
+105. **The amber "on break" dot.** Attendance has no break punch, so the amber dot only shows on
     seed data; on the server someone on a break shows as checked in. Add a break punch, or drop the
     amber dot? Today (as built): no break state on the server.
-105. **Where the chat permissions sit in the role editor.** `chat.use`, `chat.groups.create`,
+106. **Where the chat permissions sit in the role editor.** `chat.use`, `chat.groups.create`,
     `chat.announce` and `chat.moderate` have their own Chat module. Keep it, or fold them into
     another module? Today (as built): their own Chat module.
-106. **Chat for new custom roles.** Should a custom role made from now on get `chat.use` by
+107. **Chat for new custom roles.** Should a custom role made from now on get `chat.use` by
     default? Roles that existed at migration 0084 got it; a new one does not, so its holders see no
     chat until someone grants it. Today (as built): not by default.
-107. **Chat membership in the audit log.** Audit readers can see who messages whom (direct-message
+108. **Chat membership in the audit log.** Audit readers can see who messages whom (direct-message
     pairs), group titles and membership history in the audit log. Is that acceptable, or should
     chat membership be left out of the audit screen? Today (as built): shown.

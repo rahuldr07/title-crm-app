@@ -4,8 +4,6 @@ import { countyKey } from './countyFacet'
 
 export type CountyView = 'all' | 'mine' | 'bad' | 'gap'
 
-export const countyId = (c: Pick<County, 'n' | 'st'>): string => `${c.st}-${c.n}`
-
 export function openByCounty(counts: Readonly<Record<string, number>>): Map<string, number> {
   const open = new Map<string, number>()
   for (const [place, n] of Object.entries(counts)) {
