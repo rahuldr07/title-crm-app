@@ -94,7 +94,7 @@ export function Colour() {
 
 export function TypeScale() {
   return (
-    <Section id="type" n="02" title="Type" intro="Google Sans Flex for everything you read, Roboto Mono for anything you compare: money, counts, order numbers, dates and times. Ten steps, three weights.">
+    <Section id="type" n="02" title="Type" intro="Inter for everything you read, Roboto Mono for anything you compare: money, counts, order numbers, dates and times. Ten steps, three weights.">
       <div>
         {STEPS.map(([token, spec, text]) => (
           <div className="gal-type" key={token}>

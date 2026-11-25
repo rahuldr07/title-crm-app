@@ -260,14 +260,14 @@ names a custom property that no stylesheet or inline style defines, and when a
 not held to the first: it still reads the `--c` and `--v` the old wrappers set. Tailwind utilities are
 not checked there; a utility on a token is the way to style a one-off.
 
-**Radii are six**, with no other name: `--radius-xs` 6 px, `--radius-ctl` 12,
-`--radius-card` 18, `--radius-sheet` 24, `--radius-dialog` 28 and `--radius-full`
+**Radii are six**, with no other name: `--radius-xs` 6 px, `--radius-ctl` 8,
+`--radius-card` 12, `--radius-sheet` 16, `--radius-dialog` 16 and `--radius-full`
 (`rounded-xs`, `rounded-ctl`, `rounded-card`, `rounded-sheet`, `rounded-dialog`,
-`rounded-full`). `full` is every button, chip, pill, status, segment, avatar and
-switch; `card` every card-like surface (a card, a table's frame, a list item, a
-menu, a popover, a picker, a banner, a request card, the paper); `ctl` a field, a
-tab, a listbox option, a menu item, a toast, a figure and a note or quote box
-inside a card; `xs` the small things inside them (a checkbox, a kbd, the tooltip,
+`rounded-full`), the owner's reference theme of 25 Nov 2026 (`plans/reference-theme.md`).
+`full` is every chip, pill, status, segment, avatar and switch; `card` every card-like
+surface (a card, a figure tile, a table's frame, a list item, a menu, a popover, a picker,
+a banner, a request card, the paper); `ctl` a button, a field, a tab, a sidebar item, a
+listbox option, a menu item, a toast and a note or quote box inside a card; `xs` the small things inside them (a checkbox, a kbd, the tooltip,
 a toast's record chip, the header's sort and ⋯, a chart swatch); `sheet` the peek
 panel and a phone popup; `dialog` the dialog, a phone bottom sheet and the lock
 card. **Shadows are two**, set per theme: `--shadow-float` (what floats over the
@@ -801,8 +801,10 @@ Each is `calc(<rem> * var(--ts))`: `--ts` is 1, and 1.125 under
 together and the browser's own font size still counts.
 
 **No text is under 12 px**, and the page title (`PageHead`, `.tf-page-title`)
-is `--text-title`, 28 px medium (`--text-page`, 22 px, under 640 px). Body copy is
-`--text-base` (16 px, set on `body`), a table cell `--text-15`, and meta lines — `.tf-muted`,
+is `--text-title`, 27 px semibold (`--text-page`, 22 px, under 640 px). Body copy is
+`--text-sm` (14 px, set on `body`), and so are a table cell, a button, a tab and a field
+(typed fields go back to `--text-base` on touch and under 640 px, so a phone does not zoom
+into them), and meta lines — `.tf-muted`,
 a table's sub-line, a hint, a figure's, fact's or column's label — are `text-13` or `text-sm`
 in `--ink2`. A card heading (`Label`, `CardHead`) is `.tf-heading`: sentence case, 18 px,
 semibold; `SectionHead` adds `.tf-heading--sec`, 20 px medium, and takes `action`, a node that sits at the end of the line. An eyebrow is `.tf-eyebrow`
@@ -832,23 +834,21 @@ placeholder's own colour (upright, at least 4.5:1 on `--card`, clearly quieter t
 state (a disabled control at `--disabled-opacity`, a zero-count chip) — that
 is a different signal from a text colour.
 
-The faces are **Google Sans Flex** (variable, 400–700, its optical size fixed
-at 18 in the vendored file) for everything and **Roboto Mono** (variable,
-400–600) only where digits line up in a column of figures: money and counts
-(`Cell.mono`, a `num` column). Dates, times, zones and the clock are Google
-Sans Flex with tabular numerals, and an order number is Google Sans Flex
-semibold (`Cell.id`). Both are vendored under
+The faces are **Inter** (variable, 400–700, the Latin and Latin Extended files of
+`@fontsource-variable/inter` 5.3.0, each declared for its own `unicode-range`) for
+everything and **Roboto Mono** (variable, 400–600) only where digits line up in a column
+of figures: money and counts (`Cell.mono`, a `num` column). Dates, times, zones and the
+clock are Inter with tabular numerals, and an order number is Inter semibold (`Cell.id`). Both are vendored under
 [`src/styles/fonts/`](src/styles/fonts) (OFL, `LICENSE.txt`) rather than
 fetched, so there is no third-party request at first paint and no `<link>` in
 `index.html` to keep in step. Roboto Mono has no rupee sign, so the IBM Plex
 Mono `-Rupee` subsets are declared under the `Roboto Mono` name for `U+20B9`
-only; Google Sans Flex draws its own. ↑ and ↓ are in neither face, and ∕ only in
-Roboto Mono, so they fall back. **Manrope** and **IBM Plex Mono** stay vendored only for the Commitment
+only; Inter draws its own, as well as ↑, ↓ and ∕. **Manrope** and **IBM Plex Mono** stay vendored only for the Commitment
 report, whose classic block sets them as its faces. The fallbacks carry
 `ascent-override`, `descent-override`, `line-gap-override` and `size-adjust`
 measured from the vendored files — that, not a preload, is what stops the
-swap from shifting layout: `Google Sans Flex Fallback` (Arial or Helvetica)
-96.35%, 28.53%, 0%, 100.26%, and `Roboto Mono Fallback` (Courier New or
+swap from shifting layout: `Inter Fallback` (Arial or Helvetica)
+90.44%, 22.52%, 0%, 107.12%, and `Roboto Mono Fallback` (Courier New or
 Courier) 104.79%, 27.1%, 0%, 100%. If the fonts are ever replaced, those
 numbers have to be measured again from the new files.
 

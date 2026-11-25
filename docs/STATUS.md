@@ -37,6 +37,29 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 25 Nov (reference theme, branch `newchanges`, local only, `plans/reference-theme.md`): the owner's
+  reference (`Title_CRM_Reports_Simplified.html`) applied to the whole front end through the
+  tokens, the kit and the shell; no screen, option, route, write or data changed, and nothing in
+  `domain/`, `data/`, `web/server`, `backend/` or `contracts/`. Day takes the reference's colours
+  (shell `#F0F4FA`, white sheet with a hairline, primary `#0861E7`); the other six themes keep their
+  colours and take the shared shapes (every non-contrast theme now draws `--edge` in its own
+  `--border`). Inter replaces Google Sans Flex (vendored, OFL); body, cells, buttons, tabs and fields
+  are 14 px, the page title 27 px semibold; corners 8 (buttons, fields, sidebar items), 12 (cards,
+  tiles, panels), 16 (sheet, dialog), round for chips and tags. Sidebar 222 px with "Title CRM" in
+  blue, the company in a card, uppercase group labels and the current item filled blue; the top
+  bar has a rule under it; figures are bordered white tiles; panels, requests and card items are
+  white cards, nested panels and board lanes stay tinted; segmented switches are chips; table heads
+  are grey. Where the reference falls below AA, the AA value wins: `--ink2` `#55627A` (the
+  reference's `#647187`), field borders `#7A88A0`; headings stay within the three weights; typed
+  fields keep 16 px on phones. The Commitment report is unchanged (`classic.css` and its block
+  untouched; `look:guard` not run here, see below). `foundation-kit.test.ts` holds the new radii and
+  title. Walked at 1440 and 420 px in Day and Night: Overview, Orders, the order page, My work, Team,
+  Approvals, Clients, Billing, People, Payroll, Hiring, Settings › Workflow, My time, New order,
+  Chat, Counties, Reports, the palette, the account menu, a confirm and sign-out. Not run here: the
+  Playwright scripts (smoke, journeys, flows, check:pricing, look:guard and the budget's LCP half),
+  because this machine lacks the Chromium build Playwright 1.65 wants; and the four repo tests
+  `dates`, `gallery`, `hygiene` and `legacyNames` fail on Windows paths on `main` too, with the same
+  offences before and after. The owner chose a local preview; nothing is pushed.
 - 25 Nov (search everything, `plans/search-everything.md`, spec
   `docs/superpowers/specs/2026-11-23-search-everything-design.md`; 99df10dd to b4096279): Ctrl K opens
   one search box that finds orders (by number, buyer, seller, address, parcel, county, client,
