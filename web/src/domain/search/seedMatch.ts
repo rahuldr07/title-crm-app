@@ -96,7 +96,7 @@ export function whyOf(o: Order, strength: number, ws: readonly string[], text: s
   for (const word of ws) {
     if (found.size >= MOST_WHYS) break
     for (const [field, texts] of fields) {
-      const hits = texts.filter((t): t is string => !!t && near(t, word, fuzzy))
+      const hits = texts.filter((t): t is string => !!t && (startsWord(t, word) || near(t, word, fuzzy)))
       if (!hits.length) continue
       if (!found.has(field)) found.set(field, hits.join(', ').slice(0, LONGEST_WHY))
       break
