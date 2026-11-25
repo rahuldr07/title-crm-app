@@ -1,32 +1,15 @@
-import { useEffect, useState } from 'react'
 import { IconButton } from './Button'
-import { useUi } from './UiProvider'
-
-const SHOWN_MS = 1400
+import { useCopy } from './useCopy'
 
 export function CopyButton({ value, what }: { value: string; what: string }) {
-  const { toast } = useUi()
-  const [done, setDone] = useState(false)
-  useEffect(() => {
-    if (!done) return
-    const timer = window.setTimeout(() => setDone(false), SHOWN_MS)
-    return () => window.clearTimeout(timer)
-  }, [done])
-  const copy = () =>
-    void navigator.clipboard.writeText(value).then(
-      () => {
-        setDone(true)
-        toast({ title: `${what[0]?.toUpperCase() ?? ''}${what.slice(1)} copied`, rec: value, tone: 'mini' })
-      },
-      () => toast({ title: 'Could not copy', text: 'Your browser blocked the clipboard. Select the text and copy it by hand.', tone: 'err' }),
-    )
+  const { done, copy } = useCopy()
   return (
     <IconButton
       size="icon"
       label={done ? `Copied ${what}` : `Copy ${what}`}
       data-done={done ? '' : undefined}
       className="tf-copy h-7 w-7 align-middle"
-      onClick={copy}
+      onClick={() => copy(value, what)}
     >
       <svg className="tf-copy__icon tf-copy__base" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         <rect x="5.5" y="5.5" width="8.5" height="8.5" rx="1.75" />

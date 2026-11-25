@@ -2,7 +2,7 @@
 
 Approved by the owner on 23 Nov 2026. Mockup: [`2026-11-23-order-form-view-mockup.html`](2026-11-23-order-form-view-mockup.html)
 (open it in a browser; three screens: Order inbox, Order page as Searcher, Typist and QC, and the
-order page on a phone). Plan: [`plans/pdf-orders-and-order-form.md`](../../../plans/pdf-orders-and-order-form.md).
+order page on a phone). Plan: [`.superpowers/archive/plans/pdf-orders-and-order-form.md`](../../../.superpowers/archive/plans/pdf-orders-and-order-form.md).
 
 ## Why
 

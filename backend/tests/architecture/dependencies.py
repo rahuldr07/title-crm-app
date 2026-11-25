@@ -24,6 +24,7 @@ GROUPS = {
     "notifications": "outbound",
     "integrations": "outbound",
     "reports": "reports",
+    "search": "reports",
 }
 
 MAY_IMPORT = {

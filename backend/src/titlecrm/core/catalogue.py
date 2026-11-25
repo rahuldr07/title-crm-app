@@ -416,8 +416,9 @@ TEMPLATES = {
         build(
             "orders:M:D quality:W:D assignment:M:D reports:V:D attendance:M:D leave:W:D"
             " hiring:V:D people:V:D chat:W:O",
-            "orders.export:D chat.groups.create",
+            "orders.export:D orders.read_all chat.groups.create",
         ),
+        version=2,
     ),
     "processor": Template(
         "Processor",

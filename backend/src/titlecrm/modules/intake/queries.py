@@ -3,11 +3,12 @@ from dataclasses import dataclass
 from typing import Literal, cast
 from uuid import UUID
 
-from sqlalchemy import func, literal, select
+from sqlalchemy import Uuid, func, literal, select
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import NotFound
-from titlecrm.core.orm import paged
+from titlecrm.core.orm import close_to, paged, word_start
+from titlecrm.core.words import MOST_FOUND
 from titlecrm.modules.intake.loading import OPEN, find_draft, present, present_one, shown_status
 from titlecrm.modules.intake.models import IntakeAttachment, IntakeDraft, IntakeMessage, IntakePage
 from titlecrm.modules.intake.schemas import (
@@ -77,6 +78,22 @@ async def draft_count(ctx: RequestContext) -> DraftCount:
 async def open_draft_count(ctx: RequestContext) -> int:
     counted = select(func.count()).select_from(IntakeDraft).where(IntakeDraft.status.in_(OPEN))
     return await ctx.db.scalar(counted) or 0
+
+
+async def lenders_starting(ctx: RequestContext, word: str, fuzzy: bool = False) -> dict[UUID, str]:
+    if not word.strip():
+        return {}
+    match = close_to if fuzzy else word_start
+    rows = await ctx.db.execute(
+        select(IntakeDraft.order_id, IntakeDraft.lender)
+        .where(
+            IntakeDraft.order_id.in_(select(func.search_draft_lender_ids(word, fuzzy, type_=Uuid))),
+            match(IntakeDraft.lender, word),
+        )
+        .order_by(IntakeDraft.order_id)
+        .limit(MOST_FOUND)
+    )
+    return {order: lender for order, lender in rows if order is not None and lender is not None}
 
 
 async def _may_open(ctx: RequestContext, message_id: UUID) -> bool:

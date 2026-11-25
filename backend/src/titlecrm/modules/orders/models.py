@@ -14,7 +14,14 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
-from titlecrm.core.orm import Choice, CompanyRecord, company_table_args, one_of
+from titlecrm.core.orm import (
+    Choice,
+    CompanyRecord,
+    bare_index,
+    company_table_args,
+    one_of,
+    words_index,
+)
 from titlecrm.modules.orders.rules import (
     ChargeKind,
     Logged,
@@ -32,6 +39,13 @@ def to_account(local: str) -> ForeignKeyConstraint:
 class Order(CompanyRecord):
     __tablename__ = "orders"
     __table_args__ = company_table_args(
+        words_index(__tablename__, "property_street"),
+        words_index(__tablename__, "property_city"),
+        words_index(__tablename__, "property_zip"),
+        words_index(__tablename__, "instructions"),
+        bare_index(__tablename__, "number"),
+        bare_index(__tablename__, "parcel_number"),
+        bare_index(__tablename__, "client_file_number"),
         UniqueConstraint("tenant_id", "number"),
         ForeignKeyConstraint(["tenant_id", "client_id"], ["clients.tenant_id", "clients.id"]),
         ForeignKeyConstraint(["tenant_id", "product_id"], ["products.tenant_id", "products.id"]),
@@ -341,7 +355,9 @@ def order_table_args(
 class OrderParty(CompanyRecord):
     __tablename__ = "order_parties"
     __table_args__ = order_table_args(
-        CheckConstraint("role IN ('buyer', 'seller')", name="role"), table=__tablename__
+        CheckConstraint("role IN ('buyer', 'seller')", name="role"),
+        words_index(__tablename__, "full_name"),
+        table=__tablename__,
     )
 
     order_id: Mapped[UUID]

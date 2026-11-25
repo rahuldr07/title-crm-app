@@ -1,4 +1,6 @@
+from titlecrm.modules.counties.queries import CountyName as CountyName
 from titlecrm.modules.counties.queries import Coverage as Coverage
+from titlecrm.modules.counties.queries import counties_starting as counties_starting
 from titlecrm.modules.counties.queries import county_exists as county_exists
 from titlecrm.modules.counties.queries import county_names as county_names
 from titlecrm.modules.counties.queries import coverage_of as coverage_of

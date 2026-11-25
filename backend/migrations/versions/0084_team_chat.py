@@ -19,8 +19,8 @@ from migrations.helpers import (
 )
 from titlecrm.core.orm import Access, Xid8
 
-revision = "0081"
-down_revision = "0080"
+revision = "0084"
+down_revision = "0083"
 branch_labels = None
 depends_on = None
 

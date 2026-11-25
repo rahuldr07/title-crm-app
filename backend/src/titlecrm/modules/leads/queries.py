@@ -9,9 +9,11 @@ from sqlalchemy import (
     ColumnElement,
     Select,
     and_,
+    case,
     func,
     literal_column,
     not_,
+    null,
     or_,
     select,
 )
@@ -20,7 +22,8 @@ from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import local_date, zone
 from titlecrm.core.errors import Invalid, NotFound
 from titlecrm.core.export import defuse
-from titlecrm.core.orm import contains, paged
+from titlecrm.core.orm import close_to, contains, paged, word_start
+from titlecrm.core.words import MOST_FOUND
 from titlecrm.modules.auth import active_account_emails
 from titlecrm.modules.clients import clients_named
 from titlecrm.modules.company import staff_zone
@@ -94,6 +97,39 @@ async def _matching(ctx: RequestContext, wanted: LeadExportFilter) -> Select[tup
         due = await _needs_follow_up(ctx)
         query = query.where(due if wanted.needs_follow_up else not_(due))
     return query
+
+
+@dataclass(frozen=True, slots=True)
+class LeadName:
+    company_name: str
+    contact: str | None
+    status: str
+
+
+async def leads_starting(
+    ctx: RequestContext, word: str, fuzzy: bool = False
+) -> dict[UUID, LeadName]:
+    match = close_to if fuzzy else word_start
+    named = match(Lead.company_name, word)
+    contacts = select(LeadContact.lead_id).where(
+        LeadContact.removed_at.is_(None), match(LeadContact.full_name, word)
+    )
+    first = (
+        contacts.with_only_columns(func.min(LeadContact.full_name))
+        .where(LeadContact.lead_id == Lead.id)
+        .correlate(Lead)
+        .scalar_subquery()
+    )
+    rows = await ctx.db.execute(
+        visible_leads(ctx)
+        .with_only_columns(
+            Lead.id, Lead.company_name, case((named, null()), else_=first), Lead.status
+        )
+        .where(Lead.status != "won", or_(named, Lead.id.in_(contacts)))
+        .order_by(Lead.company_name, Lead.id)
+        .limit(MOST_FOUND)
+    )
+    return {lead: LeadName(name, contact, status) for lead, name, contact, status in rows}
 
 
 async def leads(ctx: RequestContext, wanted: LeadFilter) -> list[LeadOut]:

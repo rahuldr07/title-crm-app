@@ -15,7 +15,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
-from titlecrm.core.orm import Choice, CompanyRecord, company_table_args, one_of
+from titlecrm.core.orm import Choice, CompanyRecord, company_table_args, one_of, words_index
 from titlecrm.modules.staff.rules import EmploymentStatus, Origin
 
 
@@ -94,6 +94,7 @@ class StaffMember(CompanyRecord):
     __tablename__ = "staff_members"
     __table_args__ = company_table_args(
         Index("ix_staff_members_tenant_id_created_at_id", "tenant_id", "created_at", "id"),
+        words_index(__tablename__, "full_name"),
         to_account("account_id"),
         one_of("employment_status", EmploymentStatus),
         one_of("origin", Origin),

@@ -2,7 +2,8 @@ import { lazy, Suspense, useEffect, useState, type RefObject } from 'react'
 import { otherDialogOpen } from '@/shared/lib/shortcuts'
 import { isPaletteKey } from './paletteKey'
 
-const SearchPalette = lazy(() => import('./SearchPalette'))
+const loadBox = () => import('./search/SearchBox')
+const SearchBox = lazy(loadBox)
 
 export function CommandPalette({
   open,
@@ -22,6 +23,17 @@ export function CommandPalette({
 
   useEffect(() => {
     if (!enabled) return
+    const w: Partial<Window> = window
+    if (w.requestIdleCallback && w.cancelIdleCallback) {
+      const idle = w.requestIdleCallback(() => void loadBox())
+      return () => w.cancelIdleCallback?.(idle)
+    }
+    const timer = window.setTimeout(() => void loadBox(), 2000)
+    return () => window.clearTimeout(timer)
+  }, [enabled])
+
+  useEffect(() => {
+    if (!enabled) return
     const onKey = (e: KeyboardEvent) => {
       if (!isPaletteKey(e)) return
       e.preventDefault()
@@ -34,7 +46,7 @@ export function CommandPalette({
 
   return used ? (
     <Suspense fallback={null}>
-      <SearchPalette open={open} onOpenChange={onOpenChange} landing={landing} onHelp={onHelp} />
+      <SearchBox open={open} onOpenChange={onOpenChange} landing={landing} onHelp={onHelp} />
     </Suspense>
   ) : null
 }

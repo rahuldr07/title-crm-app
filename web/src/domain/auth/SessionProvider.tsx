@@ -7,7 +7,7 @@ import { authorityFor, can as canFor, roleName, setServerAuthority, useAuthority
 import { endSession as endApiSession, fetchMe, fetchMemberships, type Membership } from '@/shared/lib/api'
 import { fetchAccount, pollAccount, signOut as endAccountSession, type Account } from './auth.api'
 import { capabilitiesFor, roleKindFor, roleLabelFor } from './serverCaps'
-import { clearLastSeen, readLastSeen, writeLastSeen, type LastSeen } from './lastSeen'
+import { clearLastSeen, clearRecents, readLastSeen, writeLastSeen, type LastSeen } from './lastSeen'
 import { AppError, serviceDown } from '@/shared/lib/errors'
 import { announceSignOut, onSignOutElsewhere } from './crossTab'
 import { onUnauthorized } from '@/shared/lib/http/client'
@@ -186,6 +186,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const forget = useCallback(async () => {
     endSeedSession()
     clearLastSeen()
+    clearRecents()
     setSeen(null)
     setMeId(null)
     await queryClient.resetQueries()

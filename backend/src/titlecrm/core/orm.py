@@ -10,21 +10,24 @@ from sqlalchemy import (
     DateTime,
     Dialect,
     ForeignKey,
+    Index,
     MetaData,
     Numeric,
     Select,
     Text,
     TypeDecorator,
     UniqueConstraint,
+    column,
     func,
     literal,
+    literal_column,
     tuple_,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql.base import ischema_names
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.schema import SchemaItem
-from sqlalchemy.sql.elements import SQLCoreOperations
+from sqlalchemy.sql.elements import ColumnElement, SQLColumnExpression, SQLCoreOperations
 from sqlalchemy.types import UserDefinedType
 
 type Access = Literal["crud", "edit", "append", "read"]
@@ -127,3 +130,53 @@ def paged[T: tuple[Any, ...]](
 def contains(text: str) -> str:
     escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     return f"%{escaped}%"
+
+
+def constant(value: str) -> ColumnElement[str]:
+    return literal_column("'" + value.replace("'", "''") + "'", Text())
+
+
+def spaced(expr: SQLColumnExpression[Any]) -> ColumnElement[str]:
+    unquoted = func.regexp_replace(
+        func.lower(expr), constant("['\u2019]"), constant(""), constant("g")
+    )
+    return constant(" ") + func.regexp_replace(
+        unquoted, constant("[^[:alnum:]]+"), constant(" "), constant("g"), type_=Text()
+    )
+
+
+def stripped(expr: SQLColumnExpression[Any]) -> ColumnElement[str]:
+    return func.regexp_replace(
+        func.lower(expr), constant("[^[:alnum:]]+"), constant(""), constant("g"), type_=Text()
+    )
+
+
+def word_start(expr: SQLColumnExpression[Any], word: str) -> ColumnElement[bool]:
+    return spaced(expr).like("% " + contains(word).removeprefix("%"))
+
+
+def holds_bare(expr: SQLColumnExpression[Any], text: str) -> ColumnElement[bool]:
+    return stripped(expr).like(contains(text))
+
+
+def close_to(expr: SQLColumnExpression[Any], word: str) -> ColumnElement[bool]:
+    return literal(word).op("OPERATOR(extensions.<%)", is_comparison=True)(
+        spaced(expr).self_group()
+    )
+
+
+def trigram(name: str, expr: ColumnElement[str]) -> Index:
+    return Index(
+        name,
+        expr.label(name),
+        postgresql_using="gin",
+        postgresql_ops={name: "extensions.gin_trgm_ops"},
+    )
+
+
+def words_index(table: str, name: str) -> Index:
+    return trigram(f"ix_{table}_{name}_words", spaced(column(name)))
+
+
+def bare_index(table: str, name: str) -> Index:
+    return trigram(f"ix_{table}_{name}_bare", stripped(column(name)))

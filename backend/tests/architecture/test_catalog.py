@@ -58,6 +58,9 @@ DEFINERS = {
     "chat_my_conversations",
     "chat_system",
     "chat_fixed",
+    "search_order_ids",
+    "search_order_idents",
+    "search_draft_lender_ids",
 }
 CHAT_MEMBERSHIP = {
     "chat_conversations",

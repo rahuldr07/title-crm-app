@@ -25,10 +25,6 @@ export function CommandList(props: ComponentProps<typeof CommandPrimitive.List>)
   )
 }
 
-export function CommandEmpty(props: ComponentProps<typeof CommandPrimitive.Empty>) {
-  return <CommandPrimitive.Empty data-slot="command-empty" className="px-3 py-2 text-ink2" {...props} />
-}
-
 export function CommandGroup(props: ComponentProps<typeof CommandPrimitive.Group>) {
   return (
     <CommandPrimitive.Group

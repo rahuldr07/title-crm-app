@@ -5,6 +5,7 @@ from titlecrm.modules.staff.privacy import export_person as export_person
 from titlecrm.modules.staff.privacy import member_facts as member_facts
 from titlecrm.modules.staff.queries import Colleague as Colleague
 from titlecrm.modules.staff.queries import Payee as Payee
+from titlecrm.modules.staff.queries import PersonName as PersonName
 from titlecrm.modules.staff.queries import PlacementRoster as PlacementRoster
 from titlecrm.modules.staff.queries import account_of_member as account_of_member
 from titlecrm.modules.staff.queries import colleagues as colleagues
@@ -18,6 +19,7 @@ from titlecrm.modules.staff.queries import members_in_departments as members_in_
 from titlecrm.modules.staff.queries import names_of_accounts as names_of_accounts
 from titlecrm.modules.staff.queries import pay_identifiers as pay_identifiers
 from titlecrm.modules.staff.queries import payees as payees
+from titlecrm.modules.staff.queries import people_starting as people_starting
 from titlecrm.modules.staff.queries import placement_roster as placement_roster
 from titlecrm.modules.staff.schemas import Code as Code
 from titlecrm.modules.staff.schemas import Email as Email

@@ -239,7 +239,7 @@ attendance, leave and orders only through their `__init__.py`; the edges are dec
 `ARCHITECTURE.md` section 3. Live publishing sits in `core/live.py`, so attendance and orders
 publish presence without importing chat.
 
-Migration `0081` (`SCHEMA_REVISION` "0081") creates:
+Migration `0084` (`SCHEMA_REVISION` "0084") creates:
 
 | Table | Key columns | Audited |
 | --- | --- | --- |
@@ -323,7 +323,7 @@ run nightly at 01:30 per company); `chat.leave_company` on a disabled account;
 | Phase | What ships | Depends on |
 | --- | --- | --- |
 | C1 | Front end on seed data: panel, `/chat`, phone, direct messages, rooms, groups, Announcements, mentions, order chips and cards, reactions, edit and remove, read state | Nothing |
-| C2 | Backend module, migration `0081`, contract, permissions in the role editor, server hooks with polling | C1 |
+| C2 | Backend module, migration `0084`, contract, permissions in the role editor, server hooks with polling | C1 |
 | C3 | The live stream, presence from attendance and the work desk, toasts and the optional browser notification | C2 |
 | C4 | Order threads, Discuss on the order page, Save to notes, the Activity link | C2 and the orders redesign's order page |
 | Later | Files and screenshots (after storage, BE-11), search (with `pg_trgm`), typing indicator, a daily email of missed mentions | — |

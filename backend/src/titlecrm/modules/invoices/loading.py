@@ -50,16 +50,20 @@ class Tally:
     lines: int
 
 
-def shape(ctx: RequestContext, row: Invoice, client: BillingClient, tally: Tally) -> InvoiceOut:
-    today = local_date(ctx.now, zone(client.timezone))
-    position = rules.Position(
-        row.issued_on is not None,
-        row.voided_at is not None,
-        row.total,
-        tally.paid,
-        tally.credited,
-        row.due_on,
+def position_of(row: Invoice, paid: Decimal, credited: Decimal) -> rules.Position:
+    return rules.Position(
+        row.issued_on is not None, row.voided_at is not None, row.total, paid, credited, row.due_on
     )
+
+
+def standing_of(
+    ctx: RequestContext, position: rules.Position, timezone: str
+) -> rules.InvoiceStatus:
+    return rules.standing(position, local_date(ctx.now, zone(timezone)))
+
+
+def shape(ctx: RequestContext, row: Invoice, client: BillingClient, tally: Tally) -> InvoiceOut:
+    position = position_of(row, tally.paid, tally.credited)
     held = row.client_snapshot or {"code": client.code, "name": client.name}
     return InvoiceOut(
         id=row.id,
@@ -71,7 +75,7 @@ def shape(ctx: RequestContext, row: Invoice, client: BillingClient, tally: Tally
         month=rules.invoice_month(row.period_month, row.issued_on),
         issued_on=row.issued_on,
         due_on=row.due_on,
-        status=rules.standing(position, today),
+        status=standing_of(ctx, position, client.timezone),
         partly_paid=rules.is_partly_paid(position),
         line_count=tally.lines,
         subtotal=row.subtotal,

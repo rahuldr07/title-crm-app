@@ -4,7 +4,7 @@ from uuid import UUID
 from sqlalchemy import ForeignKeyConstraint, Index, UniqueConstraint, func, text
 from sqlalchemy.orm import Mapped, mapped_column
 
-from titlecrm.core.orm import Choice, CompanyRecord, company_table_args, one_of
+from titlecrm.core.orm import Choice, CompanyRecord, company_table_args, one_of, words_index
 from titlecrm.modules.counties.rules import LinkHealth
 
 
@@ -17,7 +17,8 @@ class County(CompanyRecord):
             "state",
             func.lower("name"),
             unique=True,
-        )
+        ),
+        words_index(__tablename__, "name"),
     )
 
     state: Mapped[str]

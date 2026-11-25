@@ -1,4 +1,5 @@
 from titlecrm.modules.clients.queries import BillingClient as BillingClient
+from titlecrm.modules.clients.queries import ClientName as ClientName
 from titlecrm.modules.clients.queries import ProductLabel as ProductLabel
 from titlecrm.modules.clients.queries import Quote as Quote
 from titlecrm.modules.clients.queries import active_products as active_products
@@ -6,6 +7,7 @@ from titlecrm.modules.clients.queries import billing_clients as billing_clients
 from titlecrm.modules.clients.queries import client_contacts as client_contacts
 from titlecrm.modules.clients.queries import client_labels as client_labels
 from titlecrm.modules.clients.queries import clients_named as clients_named
+from titlecrm.modules.clients.queries import clients_starting as clients_starting
 from titlecrm.modules.clients.queries import product_labels as product_labels
 from titlecrm.modules.clients.queries import quote as quote
 from titlecrm.modules.clients.queries import require_references as require_references

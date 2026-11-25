@@ -343,7 +343,7 @@ Spec `docs/superpowers/specs/2026-11-23-team-chat-design.md`; answered questions
     `chat.announce` and `chat.moderate` have their own Chat module. Keep it, or fold them into
     another module? Today (as built): their own Chat module.
 106. **Chat for new custom roles.** Should a custom role made from now on get `chat.use` by
-    default? Roles that existed at migration 0081 got it; a new one does not, so its holders see no
+    default? Roles that existed at migration 0084 got it; a new one does not, so its holders see no
     chat until someone grants it. Today (as built): not by default.
 107. **Chat membership in the audit log.** Audit readers can see who messages whom (direct-message
     pairs), group titles and membership history in the audit log. Is that acceptable, or should

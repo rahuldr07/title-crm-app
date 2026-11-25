@@ -1,7 +1,7 @@
 import csv
 import io
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
@@ -21,15 +21,24 @@ from sqlalchemy import (
     or_,
     select,
 )
+from sqlalchemy.orm import load_only
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.dates import local_date, zone
 from titlecrm.core.errors import Invalid, NotFound
 from titlecrm.core.export import defuse
-from titlecrm.core.orm import contains, paged
+from titlecrm.core.orm import contains, holds_bare, paged
+from titlecrm.core.words import bare
 from titlecrm.modules.clients import BillingClient, billing_clients, clients_named
 from titlecrm.modules.invoices import rules
-from titlecrm.modules.invoices.loading import find, present, summaries
+from titlecrm.modules.invoices.loading import (
+    find,
+    position_of,
+    present,
+    standing_of,
+    summaries,
+    sums,
+)
 from titlecrm.modules.invoices.models import CreditNote, Invoice, InvoiceLine, Payment
 from titlecrm.modules.invoices.rules import ZERO
 from titlecrm.modules.invoices.schemas import (
@@ -86,6 +95,7 @@ COLUMNS = (
     "Outstanding",
 )
 EXPORT_LIMIT = 5000
+NUMBER_FROM = 3
 
 
 def _issued_between(
@@ -218,6 +228,71 @@ async def _listed(
     if with_status and wanted.status is not None:
         query = query.where(_status_clause(wanted.status, today))
     return query
+
+
+@dataclass(frozen=True, slots=True)
+class InvoiceHit:
+    id: UUID
+    number: str | None
+    client_id: UUID
+    period_month: str | None
+    status: str
+    total: Decimal
+
+
+@dataclass(frozen=True, slots=True)
+class InvoiceHits:
+    total: int
+    hits: tuple[InvoiceHit, ...]
+
+
+async def search_invoices(
+    ctx: RequestContext, text: str, client_ids: Collection[UUID], limit: int
+) -> InvoiceHits:
+    stripped = bare(text)
+    found = Invoice.client_id.in_(client_ids)
+    if len(stripped) >= NUMBER_FROM:
+        found = or_(found, holds_bare(Invoice.number, stripped))
+    total = await ctx.db.scalar(select(func.count()).select_from(Invoice).where(found)) or 0
+    rows = list(
+        await ctx.db.scalars(
+            select(Invoice)
+            .options(
+                load_only(
+                    Invoice.number,
+                    Invoice.client_id,
+                    Invoice.period_month,
+                    Invoice.issued_on,
+                    Invoice.due_on,
+                    Invoice.voided_at,
+                    Invoice.total,
+                )
+            )
+            .where(found)
+            .order_by(Invoice.created_at.desc(), Invoice.id.desc())
+            .limit(limit)
+        )
+    )
+    paid, credited, _ = await sums(ctx, [row.id for row in rows])
+    clients = await billing_clients(ctx, {row.client_id for row in rows})
+    return InvoiceHits(
+        total,
+        tuple(
+            InvoiceHit(
+                row.id,
+                row.number,
+                row.client_id,
+                row.period_month,
+                standing_of(
+                    ctx,
+                    position_of(row, paid.get(row.id, ZERO), credited.get(row.id, ZERO)),
+                    clients[row.client_id].timezone,
+                ).value,
+                row.total,
+            )
+            for row in rows
+        ),
+    )
 
 
 async def _client_rank(ctx: RequestContext) -> ColumnElement[int]:

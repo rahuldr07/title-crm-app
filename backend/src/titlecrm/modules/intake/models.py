@@ -7,7 +7,7 @@ from sqlalchemy import REAL, CheckConstraint, ForeignKeyConstraint, Index, Uniqu
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
-from titlecrm.core.orm import Choice, CompanyRecord, company_table_args, one_of
+from titlecrm.core.orm import Choice, CompanyRecord, company_table_args, one_of, words_index
 
 
 class MessageStatus(StrEnum):
@@ -178,6 +178,7 @@ class IntakeDraft(CompanyRecord):
         ),
         to_order("duplicate_of_order_id"),
         to_order("order_id"),
+        words_index(__tablename__, "lender"),
         to_account("decided_by_id"),
         Index("ix_intake_drafts_tenant_id_status_created_at", "tenant_id", "status", "created_at"),
         Index("ix_intake_drafts_tenant_id_created_at_id", "tenant_id", "created_at", "id"),

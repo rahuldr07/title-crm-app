@@ -3,11 +3,13 @@ from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import func, literal_column, select
+from sqlalchemy import func, literal_column, or_, select
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.database import get_or_404
 from titlecrm.core.errors import NotFound
+from titlecrm.core.orm import close_to, word_start
+from titlecrm.core.words import MOST_FOUND
 from titlecrm.modules.counties.models import County, CountyLink
 from titlecrm.modules.counties.rules import FAILING, LinkHealth
 from titlecrm.modules.counties.schemas import (
@@ -210,3 +212,16 @@ class CountyName:
 async def county_names(ctx: RequestContext) -> list[CountyName]:
     rows = await ctx.db.scalars(select(County).order_by(County.state, County.name, County.id))
     return [CountyName(row.id, row.state, row.name) for row in rows]
+
+
+async def counties_starting(
+    ctx: RequestContext, word: str, fuzzy: bool = False
+) -> dict[UUID, CountyName]:
+    match = close_to if fuzzy else word_start
+    rows = await ctx.db.execute(
+        select(County.id, County.state, County.name)
+        .where(or_(match(County.name, word), County.state == word.upper()))
+        .order_by(County.name, County.id)
+        .limit(MOST_FOUND)
+    )
+    return {row.id: CountyName(row.id, row.state, row.name) for row in rows}

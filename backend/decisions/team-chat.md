@@ -2,7 +2,7 @@
 
 The owner's answers of 23 Nov 2026 to the questions in section 14 of
 `docs/superpowers/specs/2026-11-23-team-chat-design.md` (C1 to C4) and to the two the plan's review
-raised (C5, C6), as built on the `team-chat` branch (migration 0081, not merged).
+raised (C5, C6), as built on the `team-chat` branch (migration 0084, not merged).
 How each is stored is `backend/ARCHITECTURE.md` section 5, "chat_membership".
 
 | # | Decision |

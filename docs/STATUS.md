@@ -38,22 +38,21 @@ is live.
 ## Recent work (local commits, not pushed)
 
 - 24 Nov (team chat, branch `team-chat` from `ui-redesign` 25eab1c8, `plans/team-chat.md`, rulings
-  and parked items in `.superpowers/sdd/team-chat/progress.md`; 71e506b6 to 6a127791): built, not
-  merged and not shipped. Direct messages, department rooms, groups, Announcements and order
+  and parked items in `.superpowers/sdd/team-chat/progress.md`; 71e506b6 to 6a127791): built, merged into
+  `ui-redesign`, not shipped. Direct messages, department rooms, groups, Announcements and order
   threads, in a panel beside any screen, a `/chat` page and phone screens, on the seed and on the
   backend (`modules/chat`, `core/live.py`, one SSE stream per browser waking `GET /api/chat/sync`),
   with presence from attendance and the work desk, toasts and opt-in browser notifications, and
   Discuss and Save to notes on the order page. What was built is the spec,
   `docs/superpowers/specs/2026-11-23-team-chat-design.md`; the owner's answers are
   `backend/decisions/team-chat.md`; four new questions are open decisions 104 to 107. Migration
-  0081 has run only on throwaway databases, never on a shared one. Tested (the plan's Task 16,
+  0084 has run only on throwaway databases, never on a shared one. Tested (the plan's Task 16,
   `backend/tests/chat` and `web/tests/domain/chat*`); the tests found the company export leaking
   chat through the audit log and the client ignoring a sync reset, and the final review found an
   admin or HR data request about someone else exporting their chat, a re-enabled account locked
   out of its direct messages, an open thread marking messages read while the tab was away, hidden
   conversations with unread messages never coming back, a refetch showing a sent message twice and
-  a retry refused by the send limit; all are fixed. The branch cannot merge before `ui-redesign`
-  does. Known limits:
+  a retry refused by the send limit; all are fixed. Known limits:
   - Presence dots go stale after an attendance correction, a leave decision or an auto-closed
     punch until the next resync, since only punches and work start and stop publish presence.
   - The order thread's message count includes removed messages, and for someone not in the thread
@@ -75,7 +74,7 @@ is live.
   - Save to notes stamps the time in UTC.
 
   The list is partial: minor UI gaps are tracked in `backend/TASKS.md` BE-40.
-- 23 Nov (client order forms, `plans/pdf-orders-and-order-form.md`, rulings and parked items in
+- 23 Nov (client order forms, `.superpowers/archive/plans/pdf-orders-and-order-form.md`, rulings and parked items in
   `.superpowers/sdd/pdf-orders-and-order-form/progress.md`; 90a31000 to c59fbf2e): an order can now
   be taken in from the client's PDF or image form. Each attached file is read in a limited child
   process (locked, unreadable and not-a-document files are marked; at most 30 pages kept), the rules
@@ -96,8 +95,11 @@ is live.
   read as the product, the reading job importing an infrastructure type, a hand-written
   capability check, the form panel's page area not taking focus (axe), and two repo-rule misses.
   Every web gate and browser check passed on a clean copy of 709b469a (LCP misses only where the
-  base e5739d5c misses the same way); the backend gate passes but for one older provisioning test
-  (admin now holds `orders.read_all`, from 0078) and two teardown warnings, all outside intake.
+  base e5739d5c misses the same way); the backend gate passes but for two teardown warnings
+  outside intake. The final review's fixes (`final-review.md`, `final-fix-report.md` in that
+  folder): an unverified Claude value no longer replaces a different value the rules read, a rules
+  instruction Claude left out is kept, a duplicate of an order the person cannot see says to ask a
+  lead instead of "Nothing changed.", and the test admin holds `orders.read_all`.
 - 21 Nov (phone bottom bar): the hidden screen-reader count on badged tabs took a row in the icon box, so badged tabs clipped their pill and badge and sat their labels higher; the icon rules now match only the icon box (1db6e8d2).
 - 21 Nov (owner answers): casual leave is not encashable (decision 95,
   `backend/decisions/decisions-2026-11-21.md`): Install defaults adds Casual leave not encashable,
@@ -231,6 +233,10 @@ is live.
   never its fee, rates, price or invoices, and `/orders/list` counts the lead views plus the personal feeds for them. One refusal test per
   order write route and an architecture rule enforce it
   (`.superpowers/sdd/staff-orders/task-1-report.md`).
+
+- 24 Nov (backend, leads see every order read-only): the Team lead template gains `orders.read_all`
+  (template version 2, migration 0082, owner 24 Nov), so anyone can search for any order and one that
+  is not theirs opens view-only.
 
 - 20 Nov (web, staff see every order read-only): Orders has Mine (default) and All orders for anyone
   holding "See all orders" (Settings › Roles › Sensitive data; on for the seed Staff role). An order the

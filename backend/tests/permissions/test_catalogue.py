@@ -260,6 +260,7 @@ def test_the_built_in_templates_keep_what_lead_and_staff_hold_but_the_approved_s
     assert lead - LEAD == {
         "chat.use",
         "chat.groups.create",
+        "orders.read_all",
         "orders.cancel",
         "orders.reopen",
         "quality.view",

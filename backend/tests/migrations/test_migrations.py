@@ -25,6 +25,8 @@ from titlecrm.core.database import SCHEMA_REVISION
 
 VENDORED = {"0003"}
 EXCLUDED = {
+    "0083": ("require-concurrent-index-creation", "require-concurrent-index-deletion"),
+    "0081": ("require-concurrent-index-creation", "require-concurrent-index-deletion"),
     "0080": ("constraint-missing-not-valid",),
     "0079": ("require-concurrent-index-creation", "require-concurrent-index-deletion"),
     "0077": ("require-concurrent-index-creation", "require-concurrent-index-deletion"),
@@ -936,3 +938,59 @@ def test_0079_feeds_the_monthly_figure_to_paid_else_casual_and_stops_casual_payi
         casual_only: [("casual", True, 12, False)],
         none: [],
     }
+
+
+def test_0082_gives_the_lead_read_all_and_leaves_a_customised_lead_alone(
+    alembic_runner: MigrationContext, alembic_engine: Engine
+) -> None:
+    alembic_runner.migrate_up_to("0081")
+    tenant = uuid7()
+    held = (
+        "SELECT r.name, r.template_version, count(g.id) FILTER"
+        " (WHERE g.permission = 'orders.read_all') FROM roles r"
+        " LEFT JOIN role_grants g ON g.role_id = r.id"
+        " WHERE r.tenant_id = :t AND r.template_key = 'lead' GROUP BY r.name, r.template_version"
+    )
+    with alembic_engine.begin() as db:
+        scoped(db, tenant)
+        db.execute(
+            text("INSERT INTO tenants (id, slug, name, status) VALUES (:t, :t, 'Co', 'active')"),
+            {"t": tenant},
+        )
+        db.execute(
+            text(
+                "UPDATE role_templates SET version = 1, grants = grants - 'orders.read_all'"
+                " WHERE key = 'lead'"
+            )
+        )
+        db.execute(text("SELECT install_default_roles(:t)"), {"t": tenant})
+        db.execute(
+            text(
+                "INSERT INTO roles (id, tenant_id, name, template_key, template_version)"
+                " VALUES (:w, :t, 'Wider lead', 'lead', 1)"
+            ),
+            {"w": uuid7(), "t": tenant},
+        )
+        db.execute(
+            text(
+                "INSERT INTO role_grants (id, tenant_id, role_id, permission, scope)"
+                " SELECT gen_random_uuid(), :t, r.id, g.key, g.value FROM roles r,"
+                ' role_templates t, jsonb_each_text(t.grants || \'{"pay.view": "company"}\') g'
+                " WHERE r.tenant_id = :t AND r.name = 'Wider lead' AND t.key = 'lead'"
+            ),
+            {"t": tenant},
+        )
+        before = set(db.execute(text(held), {"t": tenant}).tuples())
+    alembic_runner.migrate_up_to("0082")
+    with alembic_engine.begin() as db:
+        scoped(db, tenant)
+        after = set(db.execute(text(held), {"t": tenant}).tuples())
+        version = db.scalar(text("SELECT version FROM role_templates WHERE key = 'lead'"))
+    alembic_runner.migrate_down_to("0081")
+    with alembic_engine.begin() as db:
+        scoped(db, tenant)
+        undone = set(db.execute(text(held), {"t": tenant}).tuples())
+    assert before == {("Lead", 1, 0), ("Wider lead", 1, 0)}
+    assert after == {("Lead", 2, 1), ("Wider lead", 1, 0)}
+    assert version == 2
+    assert undone == before

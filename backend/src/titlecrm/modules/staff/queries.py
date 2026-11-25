@@ -1,3 +1,4 @@
+from collections import defaultdict
 from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import date
@@ -9,8 +10,9 @@ from sqlalchemy import or_, select
 from titlecrm.core.context import RequestContext
 from titlecrm.core.crypto import unseal
 from titlecrm.core.errors import NotFound
-from titlecrm.core.orm import contains, paged
+from titlecrm.core.orm import close_to, contains, paged, word_start
 from titlecrm.core.schemas import Page
+from titlecrm.core.words import MOST_FOUND
 from titlecrm.modules.auth import account_statuses
 from titlecrm.modules.staff import rules
 from titlecrm.modules.staff.loading import (
@@ -184,6 +186,39 @@ async def colleagues(ctx: RequestContext, ids: Collection[UUID] | None = None) -
         )
         for m in members
     ]
+
+
+@dataclass(frozen=True, slots=True)
+class PersonName:
+    full_name: str
+    account_id: UUID | None
+    department_ids: frozenset[UUID]
+
+
+async def people_starting(
+    ctx: RequestContext, word: str, fuzzy: bool = False
+) -> dict[UUID, PersonName]:
+    match = close_to if fuzzy else word_start
+    members = (
+        await ctx.db.execute(
+            select(StaffMember.id, StaffMember.full_name, StaffMember.account_id)
+            .where(
+                StaffMember.employment_status != EmploymentStatus.LEFT,
+                match(StaffMember.full_name, word),
+            )
+            .order_by(StaffMember.full_name, StaffMember.id)
+            .limit(MOST_FOUND)
+        )
+    ).all()
+    links: dict[UUID, set[UUID]] = defaultdict(set)
+    rows = await ctx.db.execute(
+        select(StaffDepartment.staff_member_id, StaffDepartment.department_id).where(
+            StaffDepartment.staff_member_id.in_([m.id for m in members])
+        )
+    )
+    for member, department in rows:
+        links[member].add(department)
+    return {m.id: PersonName(m.full_name, m.account_id, frozenset(links[m.id])) for m in members}
 
 
 @dataclass(frozen=True, slots=True)
