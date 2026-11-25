@@ -21,3 +21,6 @@ Rulings made while building (`.superpowers/sdd/team-chat/progress.md`):
 - Removing a group's last owner, or the last owner leaving, promotes an heir, so a group always has an owner.
 - Lead changes made in the permissions module wait for the nightly room check (`backend/TASKS.md`, Open items).
 - Order threads are created only in chat system mode; posting needs `orders.work` reaching the order.
+- A removed member keeps reading their own `chat_member_state` row (read pointer, mute and pin), so sync can report the conversation as gone. The policy also lets them insert stray state rows for it, which `gone` absorbs harmlessly.
+- Chat goes into an access export only when the request is about the person who filed it (`requested_by_id = subject_account_id`), and only when that person downloads it: `privacy.include_chat` is not queued for a request filed about someone else, and the chat section is built only for the subject. An admin or HR request about someone else exports no chat (C1). Erasure is unchanged: it removes the person's messages whoever files it.
+- Re-enabling an account queues `chat.rejoin_company`, which rejoins the person's direct messages in chat system mode for every pair whose other person is active, with the member wakes. Groups are not rejoined; rooms and order threads come back through their own syncs.

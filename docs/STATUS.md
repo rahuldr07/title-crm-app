@@ -45,10 +45,15 @@ is live.
   with presence from attendance and the work desk, toasts and opt-in browser notifications, and
   Discuss and Save to notes on the order page. What was built is the spec,
   `docs/superpowers/specs/2026-11-23-team-chat-design.md`; the owner's answers are
-  `backend/decisions/team-chat.md`; three new questions are open decisions 104 to 106. Migration
-  0081 has run only on throwaway databases, never on a shared one. No tests yet: the full pass is
-  the plan's Task 16, so nothing here is verified beyond each task's gate and review. The branch
-  cannot merge before `ui-redesign` does. Known limits:
+  `backend/decisions/team-chat.md`; four new questions are open decisions 104 to 107. Migration
+  0081 has run only on throwaway databases, never on a shared one. Tested (the plan's Task 16,
+  `backend/tests/chat` and `web/tests/domain/chat*`); the tests found the company export leaking
+  chat through the audit log and the client ignoring a sync reset, and the final review found an
+  admin or HR data request about someone else exporting their chat, a re-enabled account locked
+  out of its direct messages, an open thread marking messages read while the tab was away, hidden
+  conversations with unread messages never coming back, a refetch showing a sent message twice and
+  a retry refused by the send limit; all are fixed. The branch cannot merge before `ui-redesign`
+  does. Known limits:
   - Presence dots go stale after an attendance correction, a leave decision or an auto-closed
     punch until the next resync, since only punches and work start and stop publish presence.
   - The order thread's message count includes removed messages, and for someone not in the thread
@@ -64,6 +69,10 @@ is live.
   - When the first send in a new order thread fails, the empty thread stays in its members' lists.
   - The Browser notifications switch shows a change only on the next render.
   - Details has no Unhide, and focus is lost after Hide or Leave.
+  - `#` order suggestions on `/chat` opened directly can be empty, since only orders already
+    fetched are offered.
+  - A window that is visible but not focused gets neither a toast nor a browser notification.
+  - Save to notes stamps the time in UTC.
 
   The list is partial: minor UI gaps are tracked in `backend/TASKS.md` BE-40.
 - 23 Nov (client order forms, `plans/pdf-orders-and-order-form.md`, rulings and parked items in
@@ -1039,8 +1048,8 @@ is live.
 5. Owner picks hosting, which unblocks BE-11, then BE-19, BE-24 and BE-35.
 6. Front end D1–D4: move the remaining screens onto the backend, then BE-33 deletes `web/server`.
 7. Owner reviews the 32 tasks in review.
-8. Team chat: the test pass (Task 16 of `plans/team-chat.md`), then the owner walks the `team-chat`
-   branch and answers 104 to 106; it merges after `ui-redesign`.
+8. Team chat: the owner walks the `team-chat` branch and answers 104 to 107; it merges after
+   `ui-redesign`.
 
 ## How work is done here
 

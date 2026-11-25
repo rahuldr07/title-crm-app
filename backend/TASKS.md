@@ -801,10 +801,11 @@ of the task can start without it.
   transaction watermark; `GET /api/chat/stream` (`ARCHITECTURE.md` section 15, with
   `--timeout-graceful-shutdown 30`); presence published by attendance punches and the work desk;
   `chat.sync_rooms` (queued by staff, auth and tenants, nightly at 01:30), `chat.leave_company` on
-  a disabled account and `chat.sync_order_thread`; `privacy.include_chat` with the unaudited
-  `data_request_attachments`. Migration 0081 has run only on throwaway databases. Not tested yet
-  (Task 16 of the plan). The limits people will see: `docs/STATUS.md`, 24 Nov. Deferred: a break
-  punch for presence (open decision 104); chat for new custom roles (open decision 106); lead
+  a disabled account, `chat.rejoin_company` on a re-enabled one and `chat.sync_order_thread`;
+  `privacy.include_chat` with the unaudited `data_request_attachments`. Migration 0081 has run only
+  on throwaway databases. Tested (Task 16 of the plan, `tests/chat`); the bugs it and the final
+  review found are in `docs/STATUS.md`, 24 Nov, all fixed. The limits people will see: `docs/STATUS.md`, 24 Nov. Deferred: a break
+  punch for presence (open decision 104); chat for new custom roles (open decision 106); chat membership in the audit log (open decision 107); lead
   changes in the permissions module (Open items); `orders/queries.py` reaching into a private
   `_holders`, and `working_now` keeping one arbitrary mark when someone works several stages.
   Deferred UI minors (web): "Seen by N of M" does not open the names; the panel takes focus again
