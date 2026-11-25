@@ -120,20 +120,20 @@ function Row({
         ) : null}
         <span className="tf-search__hint">{item.locked ? `Locked · ${item.hint}` : item.hint}</span>
       </CommandItem>
-        {onMore ? (
-          <IconButton
-            className="tf-search__more"
-            size="icon"
-            label={`More about ${item.label}`}
-            onClick={(e) => {
-              e.stopPropagation()
-              onMore(item, e.currentTarget)
-            }}
-            onKeyDown={(e) => e.key === 'Enter' && e.stopPropagation()}
-          >
-            <span aria-hidden>⋮</span>
-          </IconButton>
-        ) : null}
+      {onMore ? (
+        <IconButton
+          className="tf-search__more"
+          size="icon"
+          label={`More about ${item.label}`}
+          onClick={(e) => {
+            e.stopPropagation()
+            onMore(item, e.currentTarget)
+          }}
+          onKeyDown={(e) => e.key === 'Enter' && e.stopPropagation()}
+        >
+          <span aria-hidden>⋮</span>
+        </IconButton>
+      ) : null}
     </div>
   )
 }
