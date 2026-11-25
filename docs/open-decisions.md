@@ -330,3 +330,5 @@ Spec `docs/superpowers/specs/2026-11-23-search-everything-design.md`; plan `plan
 103. **Who sees that a colleague is on leave today** (the fact only, never the reason, kind or
     dates) on a person in search: leads and admins only, or everyone? Default (in the plan): only
     people who hold `leave.view` or `leave.approve`, the leads and admins.
+104. **Should HR (people without `orders.view`) find orders in the search box, view-only?** Today
+    (as built): the Orders group is hidden for anyone without `orders.view`.

@@ -790,8 +790,10 @@ of the task can start without it.
 - **BE-33 · Retire web/server** · depends on frontend D4 · **Not started**
   Once every navigation group reads from the backend, delete `web/server`; the backend owns migrations
   and RLS.
-- **BE-39 · Search everything (the Ctrl K box)** · **In progress** (`plans/search-everything.md`)
+- **BE-39 · Search** · depends on BE-15, BE-29 · **In review** (`plans/search-everything.md`, spec `docs/superpowers/specs/2026-11-23-search-everything-design.md`)
+  `GET /api/search` answers the Ctrl K box in one call, each module under its own rule and permission, and the Orders list's `q` reads orders the same way. Migrations: 0081 (trigram search indexes), 0082 (Team lead template gains `orders.read_all`) and 0083 (zip and instructions indexes and the SECURITY DEFINER search functions that return order ids only; the outer query keeps RLS and `visible_orders`).
   Lender words find orders in the search box but not on the Orders list until orders carry the lender (intake fills it on create).
+  Deferred: the lender column, email bodies and the client's form text, the legal description, text of finished reports, "search older" (open decision 102), locked settings that start a message to an admin, and a private list of searches that found nothing.
 
 ### Before the first client goes live
 

@@ -106,6 +106,9 @@ Copied from `Title-CRM-Frontend-Tasks.xlsx` (Tasks sheet) on 25 Sep 2026. The sp
 
 ## Phase 4 · Polish & features
 
+- **E6 · Search everything** · Missing features · Medium priority · depends on BE-39 · **In review**
+  Ctrl K is one lazy search box over orders, people, clients, prospects, counties, invoices, pages, settings and actions, with chips, a preview of the highlighted row, a phone sheet and the same answers on the seed (`plans/search-everything.md`).
+
 - **B9 · Retire old CSS** · Component rewrite (shadcn) · Medium priority · depends on B3, B6, B7 · **Done**
   Delete design.css / index.css rules as nothing uses them; update CLAUDE.md invariant 2 (tokens become the visual contract).
 - **C5 · Keyboard shortcuts** · UI enhancement · Medium priority · depends on B5 · **Done**
