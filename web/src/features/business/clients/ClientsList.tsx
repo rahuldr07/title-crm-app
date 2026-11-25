@@ -5,6 +5,7 @@ import { Btn } from '@/shared/ui/Button'
 import { Empty } from '@/shared/ui/Banner'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
 import { FilterBar } from '@/shared/ui/FilterBar'
+import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { PageHead } from '@/shared/ui/PageHead'
 import { QuickViews } from '@/shared/ui/QuickViews'
 import type { RowAction } from '@/shared/ui/RowActions'
@@ -102,7 +103,7 @@ export function ClientsList({ source }: { source: ClientsSource }) {
   const has = { open: facts.some((f) => f.open !== null), owed: priced && facts.some((f) => f.owed !== null), last: facts.some((f) => f.lastOrder) }
   const when = (d: Date | null, tone?: ClientRow['tone']): Cell =>
     d ? { v: <span className="tabular-nums">{fmtDate(d)}</span>, sort: +d, s: <span className={tone && tone !== 'ok' ? toneText[tone] : undefined}>{lastText(d, today)}</span> } : { v: '' }
-  const name = (r: ClientRow): Cell => ({ v: <b>{r.name}</b>, sort: r.name, s: r.sub })
+  const name = (r: ClientRow): Cell => ({ v: <b>{r.name}</b>, sort: r.name, s: r.sub, who: r.name })
   const stage = (r: ClientRow): Cell => ({ v: r.stage, chip: stageChip(r) })
   const layout: { cols: Col[]; cells: (r: ClientRow) => Cell[] } =
     kind === 'client'
@@ -182,6 +183,11 @@ export function ClientsList({ source }: { source: ClientsSource }) {
         ]}
       />
       {source.above}
+      <Kpis label="Clients at a glance">
+        {views.map((v) => (
+          <Kpi key={v.key} title={v.label} value={v.count} tone={v.key === 'follow' ? 'warn' : v.key === 'lost' ? 'bad' : v.key === 'clients' ? 'ok' : undefined} />
+        ))}
+      </Kpis>
       {board && source.board ? (
         <div className="tf-fill">
           <FilterBar

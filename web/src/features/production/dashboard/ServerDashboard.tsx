@@ -25,7 +25,7 @@ import { useReportsBook } from '@/domain/reports/reportsBook'
 import { dayLabel, istDay } from '@/shared/lib/ist'
 import { deptLines, needsOf, oldestLate, waitingNote } from './dashboard'
 import { Money } from './MoneyGlance'
-import { Needs, OverviewHead, WorkCards } from './Overview'
+import { OverviewHead, WorkCards } from './Overview'
 
 export function ServerDashboard() {
   const navigate = useGo()
@@ -87,8 +87,7 @@ export function ServerDashboard() {
   return (
     <>
       {head}
-      <Needs needs={needs} />
-      <div className="mt-(--stack)">
+      <div>
         <Kpis label="Today">
           <Kpi title="Open orders" value={d.open_orders} detail={`${d.throughput.received_today} came in today`} hint="Open Orders" onClick={() => navigate({ to: '/orders' })} />
           <Kpi
@@ -100,6 +99,7 @@ export function ServerDashboard() {
           />
           <Kpi
             title="Sent today"
+            tone="ok"
             value={d.throughput.delivered_today}
             detail={`${d.throughput.delivered_week} this week`}
           />
@@ -113,7 +113,7 @@ export function ServerDashboard() {
           />
         </Kpis>
       </div>
-      <WorkCards stages={stages} waiting={waitingNote(d.waiting?.count ?? 0, [], String)} load={load} />
+      <WorkCards needs={needs} stages={stages} waiting={waitingNote(d.waiting?.count ?? 0, [], String)} load={load} />
       {priced && (d.money || d.top_clients.length) ? (
         <Money>
           {d.money ? (

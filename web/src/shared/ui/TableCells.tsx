@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import type { ChipKind } from '@/data/types'
 import { cn } from '@/shared/lib/cn'
 import { toneText } from './style'
+import { Avatar } from './Avatar'
 import { Chip } from './Chip'
 import { Empty } from './Banner'
 import { Btn } from './Button'
@@ -19,14 +20,27 @@ export interface Cell {
   tone?: 'ok' | 'warn' | 'bad' | 'gr' | undefined
   small?: boolean
   hidden?: boolean
+  who?: string
 }
 
-export const cellBody = (x: Cell) => (
+const cellText = (x: Cell) => (
   <>
     {x.raw ? x.raw : x.chip ? <Chip kind={x.chip}>{x.v}</Chip> : <div className={cn(x.mono && 'font-mono tabular-nums', x.id && 'font-semibold whitespace-nowrap tabular-nums', x.small && 'text-13', x.tone && toneText[x.tone]) || undefined}>{x.v}</div>}
     {x.s ? <div className={cn('tf-cell-sub', x.bad && 'text-danger-text')}>{x.s}</div> : null}
   </>
 )
+
+export const cellBody = (x: Cell) =>
+  x.who ? (
+    <div className="tf-cell-who">
+      <span aria-hidden="true">
+        <Avatar name={x.who} small />
+      </span>
+      <div>{cellText(x)}</div>
+    </div>
+  ) : (
+    cellText(x)
+  )
 
 const BAR = ['w-3/5', 'w-2/5', 'w-1/2', 'w-1/3']
 

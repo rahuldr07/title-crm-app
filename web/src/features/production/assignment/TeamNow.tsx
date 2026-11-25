@@ -17,6 +17,7 @@ import { Card } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { Combobox } from '@/shared/ui/Combobox'
 import { DataTable } from '@/shared/ui/DataTable'
+import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { deskCounts, deskFor, seedDesk, serverDesk, TEAM_VIEWS, teamState, viewOf, type DeskRow } from './team'
 
 function Desk({ rows, zone, mayOpen, loading, failed }: { rows: readonly DeskRow[]; zone: string; mayOpen: (number: string) => boolean; loading?: boolean; failed?: boolean }) {
@@ -33,6 +34,11 @@ function Desk({ rows, zone, mayOpen, loading, failed }: { rows: readonly DeskRow
 
   return (
     <>
+      <Kpis label="The team at a glance">
+        {TEAM_VIEWS.map(([key, label]) => (
+          <Kpi key={key} title={label} value={counts[key]} tone={key === 'look' && counts[key] ? 'warn' : key === 'working' && counts[key] ? 'ok' : undefined} />
+        ))}
+      </Kpis>
       <div>
         <DataTable
           noun="people"
@@ -68,7 +74,7 @@ function Desk({ rows, zone, mayOpen, loading, failed }: { rows: readonly DeskRow
               search: [r.name, r.on?.number ?? '', r.on?.sub ?? ''].join(' '),
               ...(open ? { onClick: open, label: person ? `Open ${r.name}` : `Open order ${order ?? ''}, ${r.name}` } : {}),
               c: [
-                { v: r.name, s: r.dept },
+                { v: r.name, s: r.dept, who: r.name },
                 { raw: <Chip kind={r.state[1]}>{r.state[0]}</Chip>, sort: r.state[0] },
                 r.on ? { v: r.on.line, s: r.on.sub, sort: r.on.number } : { v: r.away ? '' : (r.idle ?? '—') },
                 r.checkpoint ? { v: r.checkpoint.at, s: r.checkpoint.rel, tone: r.checkpoint.late ? ('bad' as const) : undefined } : { v: r.away ? '' : '—' },

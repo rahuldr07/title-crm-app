@@ -179,7 +179,7 @@ export function ByStaff({ initial }: { initial?: string | undefined }) {
         }
       />
 
-      <Kpis>
+      <Kpis plain>
         <Kpi title="Assigned today" value={r.tot} detail={`of a ${r.s.cap} target`} />
         <Kpi title="Completed" value={r.done} valueTone="ok" detail={`${r.pct}%`} />
         <Kpi

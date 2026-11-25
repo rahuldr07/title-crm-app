@@ -33,7 +33,7 @@ import { useReportsBook } from '@/domain/reports/reportsBook'
 import { deptLines, insidePromise, worstUnplaced, needsOf, oldestLate, sentOn, waitingCount, waitingNote } from './dashboard'
 import { seedLoad } from '@/domain/assignment/loadRows'
 import { MoneyGlance } from './MoneyGlance'
-import { Needs, OverviewHead, WorkCards } from './Overview'
+import { OverviewHead, WorkCards } from './Overview'
 import { ServerDashboard } from './ServerDashboard'
 
 const soonest = (orders: readonly EditedOrder[]): EditedOrder | undefined => orders.filter((o) => orderState(o) === 'soon').sort((a, b) => +a.due - +b.due)[0]
@@ -90,13 +90,13 @@ function Dashboard() {
   return (
     <>
       <OverviewHead sub={`${weekdayShort(iso(now()))} ${fmtDate(now())} · ${heads.available} of ${heads.team} available today · ${heads.checkedIn ? `${heads.checkedIn} checked in now` : 'nobody checked in yet'}`} mayCreate />
-      <Needs needs={needs} />
-      <div className="mt-(--stack)">
+      <div>
         <Kpis label="Today">
           <Kpi title="Open orders" value={openCount()} detail={`${received.length} came in today`} hint="Open Orders" onClick={() => navigate({ to: '/orders' })} />
           <Kpi title="Due in 4 hours" value={atRiskCount()} detail={soon ? `${soon.id}, due ${dueMeta(soon.due).rel}` : 'Nothing due that soon'} hint="Open the orders due soon" onClick={() => navigate({ to: '/orders', search: { pill: 'due-soon' } })} />
           <Kpi
             title="Sent today"
+            tone="ok"
             value={sent.length}
             detail={`${insidePromise(sent)} inside the promise`}
           />
@@ -110,7 +110,7 @@ function Dashboard() {
           />
         </Kpis>
       </div>
-      <WorkCards stages={stages} waiting={waitingNote(waitingCount(orders), orders, (c) => statusName(c, statuses))} load={can('assign') ? { lines: depts } : null} />
+      <WorkCards needs={needs} stages={stages} waiting={waitingNote(waitingCount(orders), orders, (c) => statusName(c, statuses))} load={can('assign') ? { lines: depts } : null} />
       {can('pricing') ? <MoneyGlance /> : null}
       {wishes.length ? (
         <div className="mt-(--stack)">

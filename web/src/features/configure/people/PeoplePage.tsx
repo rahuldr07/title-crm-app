@@ -10,6 +10,7 @@ import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Combobox } from '@/shared/ui/Combobox'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
+import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { Fault } from '@/shared/ui/Fault'
 import { PageHead } from '@/shared/ui/PageHead'
 import { RequireCap } from '@/shared/ui/RequireCap'
@@ -172,6 +173,12 @@ function People() {
           Assignment blocks it per order.
         </Banner>
       ) : null}
+      <Kpis label="People at a glance">
+        {[...shownViews.filter(([k]) => k === 'all'), ...shownViews.filter(([k]) => k !== 'all' && k !== 'in')].map(([key, label]) => {
+          const count = rows.filter((r) => inDept(r) && inPeopleView(r, key)).length
+          return <Kpi key={key} title={key === 'all' ? 'Total people' : label} value={count} tone={key === 'active' ? 'ok' : key === 'away' && count ? 'warn' : undefined} />
+        })}
+      </Kpis>
       <DataTable
         fill
         paged={false}

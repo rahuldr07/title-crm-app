@@ -115,7 +115,6 @@ export function Sidebar({
       </div>
 
       <Press className="tf-sidebar__ws" label={`${tenant.name}, ${tenant.plan}. Switch company`} onClick={openTenantPicker}>
-        <span className="tf-avatar tf-avatar--brand tf-avatar--sm">{initials(tenant.name)}</span>
         <span>
           <b>{tenant.name}</b>
           {tenant.plan}

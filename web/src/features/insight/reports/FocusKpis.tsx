@@ -23,7 +23,7 @@ export function FocusKpis({
   onFocus: (key: string) => void
 }) {
   return (
-    <Kpis>
+    <Kpis plain>
       {cards.map((c) => {
         const on = focus === c.key
         const live = c.count === undefined || c.count > 0

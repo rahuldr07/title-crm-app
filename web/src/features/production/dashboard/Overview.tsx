@@ -6,7 +6,7 @@ import { Btn, LinkButton } from '@/shared/ui/Button'
 import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Note } from '@/shared/ui/Layout'
 import { List, ListItem } from '@/shared/ui/List'
-import { PageHead, SectionHead } from '@/shared/ui/PageHead'
+import { PageHead } from '@/shared/ui/PageHead'
 import type { Need } from './dashboard'
 
 export function OverviewHead({ sub, mayCreate }: { sub: string; mayCreate: boolean }) {
@@ -14,17 +14,17 @@ export function OverviewHead({ sub, mayCreate }: { sub: string; mayCreate: boole
   return <PageHead title="Overview" sub={sub} actions={mayCreate ? <Btn onClick={() => navigate({ to: '/orders/new' })}>New order</Btn> : undefined} />
 }
 
-export function Needs({ needs }: { needs: readonly Need[] }) {
+function Needs({ needs }: { needs: readonly Need[] }) {
   const navigate = useGo()
   return (
-    <section>
-      <SectionHead>Needs you now</SectionHead>
+    <Card>
+      <CardHead title="Needs your attention" />
       {needs.length ? (
-        <List>
+        <List bare>
           {needs.map((r) => (
             <ListItem
               key={r.key}
-              icon={<span className="block min-w-9 text-center text-page font-medium tabular-nums">{r.n}</span>}
+              icon={<span className="grid size-9 place-items-center rounded-ctl bg-accent-soft text-lg font-semibold text-accent-text tabular-nums">{r.n}</span>}
               title={r.title}
               detail={r.detail}
               right={<span className="text-13 font-semibold whitespace-nowrap text-primary">{r.go} ›</span>}
@@ -33,13 +33,11 @@ export function Needs({ needs }: { needs: readonly Need[] }) {
           ))}
         </List>
       ) : (
-        <Card>
-          <Empty good title="Nothing needs you right now">
-            No late orders, every stage has a person, and your inbox is empty.
-          </Empty>
-        </Card>
+        <Empty good title="Nothing needs you right now">
+          No late orders, every stage has a person, and your inbox is empty.
+        </Empty>
       )}
-    </section>
+    </Card>
   )
 }
 
@@ -55,12 +53,13 @@ function BarCard({ title, link, onLink, label, rows, max, note }: { title: strin
   )
 }
 
-export function WorkCards({ stages, waiting, load }: { stages: BarListRow[]; waiting: string; load: { lines: readonly { dept: string; room: string; sub: string }[]; note?: string } | null }) {
+export function WorkCards({ needs, stages, waiting, load }: { needs: readonly Need[]; stages: BarListRow[]; waiting: string; load: { lines: readonly { dept: string; room: string; sub: string }[]; note?: string } | null }) {
   const navigate = useGo()
   return (
     <div className="mt-(--stack) grid grid-cols-[minmax(0,1fr)] items-start gap-4 min-[1080px]:grid-cols-2">
+      <Needs needs={needs} />
       <BarCard
-        title="Where the open orders are"
+        title="Open orders by stage"
         link="Open the board"
         onLink={() => navigate({ to: '/orders', search: { view: 'board' } })}
         label="Open orders by stage, as the board counts them"
@@ -69,7 +68,7 @@ export function WorkCards({ stages, waiting, load }: { stages: BarListRow[]; wai
         note={waiting}
       />
       {load ? (
-        <Card>
+        <Card className="min-[1080px]:col-span-2">
           <CardHead title="Room today" actions={<LinkButton onClick={() => navigate({ to: '/team', search: { tab: 'load' } })}>See each person</LinkButton>} />
           {load.lines.length ? (
             <List bare>
