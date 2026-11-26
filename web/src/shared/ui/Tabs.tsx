@@ -53,7 +53,7 @@ export function Tabs<T extends string>({
         })}
       </TabsList>
       {children === undefined ? null : (
-        <TabsContent key={current} value={current} className="animate-[tf-fade-in_200ms_var(--ease-out)]">
+        <TabsContent key={current} value={current} className="animate-[tf-fade-in_var(--duration-medium)_var(--ease-out)]">
           <InsideTabs value>{children}</InsideTabs>
         </TabsContent>
       )}
@@ -63,7 +63,7 @@ export function Tabs<T extends string>({
 
 export function TabPanel({ id, index, children }: { id: string; index: number; children: ReactNode }) {
   return (
-    <div key={index} id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-tab-${index}`} className="animate-[tf-fade-in_200ms_var(--ease-out)]">
+    <div key={index} id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-tab-${index}`} className="animate-[tf-fade-in_var(--duration-medium)_var(--ease-out)]">
       <InsideTabs value>{children}</InsideTabs>
     </div>
   )

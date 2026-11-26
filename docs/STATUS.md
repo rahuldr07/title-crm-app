@@ -37,6 +37,17 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 26 Nov (second reference, fonts, motion and colours, branch `newchanges`): motion is off as in the
+  reference (duration tokens 0 ms; `--duration-turn` 150 ms for chevrons; sign-in, tabs, drawer and
+  row-flash effects made still; spinners, skeletons, the toast countdown and drag-and-drop keep
+  theirs). Colours: tags as the reference (blue `#E7EEF8`/`#385E8D`, green `#E6F3EB`, red
+  `#FAEAE8`/`#983734`, amber `#F9EFDC`/`#80571E`), tiles a lighter mix of them, untoned tiles
+  alternate blue and grey, table heads `#EEF2F8`-like with darker meta, cells in `--ink2` with the
+  first column in ink, ids in the link blue, blue-tinted avatars, a navy `--inverse` for toasts, the
+  draft bar and tooltips (each other theme keeps its `--foreground`), a softer float shadow. Fonts:
+  sidebar items and buttons at 500/400 as the reference, tags 12 px 500, table 13 px with the first
+  column 14, the title tracked -0.02em. Kept against the reference: field borders at 3:1, group
+  labels at 12 px, two inks (no third heading colour), stage colours from the workflow settings.
 - 26 Nov (second reference, `Title_CRM_Final_Development.html`, branch `newchanges`, local only): the
   calmer Day palette (primary `#2164BD`, ink `#344054`, meta `#5D697B`, page `#F1F4F9`, pastel states and
   hues), cards 10 px and the sheet 12 px, the title 26 px. Figure tiles are pastel with a tinted

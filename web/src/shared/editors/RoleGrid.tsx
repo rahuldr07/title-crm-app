@@ -52,7 +52,7 @@ const Glyph = ({ d, turn }: { d: string; turn?: boolean }) => (
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"
-    style={turn === undefined ? undefined : { transform: turn ? 'rotate(180deg)' : 'none', transition: 'transform var(--duration-base)' }}
+    style={turn === undefined ? undefined : { transform: turn ? 'rotate(180deg)' : 'none', transition: 'transform var(--duration-turn)' }}
   >
     <path d={d} />
   </svg>

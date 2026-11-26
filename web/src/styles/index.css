@@ -476,7 +476,6 @@ main[tabindex='-1']:focus-visible {
   width: 100%;
   max-width: 26rem;
   margin-block: auto;
-  animation: si-rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 .si-side {
   grid-column: 1 / -1;
@@ -509,7 +508,6 @@ main[tabindex='-1']:focus-visible {
   color: var(--primary);
 }
 .si-stage {
-  animation: si-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 .si-welcome {
   margin: 0 0 var(--space-2);
@@ -615,7 +613,6 @@ html:has(.si) {
   left: 15px;
   opacity: 0.6;
   pointer-events: none;
-  transition: opacity 0.15s, color 0.15s;
 }
 .si-inp:focus-within > svg {
   opacity: 1;
@@ -754,10 +751,6 @@ html:has(.si) {
   font-weight: var(--weight-semibold);
   text-align: center;
   caret-color: var(--primary);
-  transition:
-    border-color 0.15s,
-    box-shadow 0.15s,
-    transform 0.15s;
 }
 .si-code-box:focus {
   border-color: var(--primary);
@@ -772,7 +765,6 @@ html:has(.si) {
 }
 .si-code-box[aria-invalid] {
   border-color: var(--danger-text);
-  animation: si-shake 0.32s ease;
 }
 .si-resend,
 .si-hint {
@@ -816,9 +808,6 @@ html:has(.si) {
   color: var(--foreground);
   text-align: left;
   cursor: pointer;
-  transition:
-    border-color 0.15s,
-    transform 0.15s;
 }
 .si-pick-row:hover:not(:disabled) {
   border-color: var(--primary);
@@ -843,27 +832,6 @@ html:has(.si) {
 .si-pick-name span {
   display: block;
   font-size: var(--text-xs);
-}
-
-@keyframes si-rise {
-  from {
-    opacity: 0;
-    transform: translateY(12px) scale(0.99);
-  }
-}
-@keyframes si-in {
-  from {
-    opacity: 0;
-    transform: translateX(10px);
-  }
-}
-@keyframes si-shake {
-  25% {
-    transform: translateX(-4px);
-  }
-  75% {
-    transform: translateX(4px);
-  }
 }
 
 .so {

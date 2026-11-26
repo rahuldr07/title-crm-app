@@ -282,6 +282,14 @@ shadow: it takes a colour token through `ring` / `inset-ring`. Spacing is
 Tailwind's scale in 2 px half-steps, no quarter steps. In CSS, and in an inline
 style, a radius or shadow is a `var()` of its token.
 
+**Motion is off**, as in the owner's theme of 26 Nov: `--duration-fast`, `-base`, `-medium` and
+`-slow` are 0 ms, so hovers, selections, page changes, menus, dialogs, panels and toasts change
+at once, and a new effect takes one of those tokens rather than a literal time. `--duration-turn`
+(150 ms) is the one motion left, a chevron or arrow turning. Spinners, the skeleton pulse, the
+toast's countdown ring and a card following the pointer in drag-and-drop keep their own timing,
+because they show work in progress or follow the hand. `.is-lit` is a still ring for its 1.5 s,
+and a row you return to keeps `--accent-soft` (`is-back`).
+
 **Density** is the person's, never the screen's: `:root[data-density="compact"]`
 changes `--ctl-h`, `--row-h` and `--nav-h` (40 px, 36 compact), `--cell-py` (8 px, 4 compact),
 `--card-pad` (16 px, 12 compact), `--gap` (12 px, 8) and `--stack` (20 px, 16). Under
@@ -291,8 +299,9 @@ on touch and a phone width. The classic block restates the old values (and the o
 does not move.
 
 **The inverse surface.** The toaster, the draft bar and the tooltip
-are the theme turned inside out: a `--foreground` fill with `--card` text, a pair
-that holds AA in every theme, with their focus rings and quiet hovers in `--card`
+are the theme turned inside out: an `--inverse` fill with `--card` text, a pair
+that holds AA in every theme (`--inverse` is navy `#16365F` in Day, after the owner's
+theme of 26 Nov, and each other theme's `--foreground`), with their focus rings and quiet hovers in `--card`
 (the hover a `color-mix` of `--card` into transparent). There is no fixed dark
 family any more: the `--ink-*` tokens are retired. A toast's tone is the shape of
 its icon, drawn in `--card`, not a colour; its record is mono on a faint `--card`

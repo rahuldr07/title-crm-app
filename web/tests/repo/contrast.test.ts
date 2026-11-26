@@ -52,6 +52,7 @@ const PAIRS: readonly (readonly [string, string, number])[] = [
   ['--primary', '--accent-soft', 3],
   ['--card', '--danger-text', 4.5],
   ['--card', '--foreground', 4.5],
+  ['--card', '--inverse', 4.5],
   ['--placeholder', '--card', 4.5],
   ['--ink2', '--warning-soft', 4.5],
   ...STATES.flatMap((k) => [
