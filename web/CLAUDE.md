@@ -261,7 +261,7 @@ not held to the first: it still reads the `--c` and `--v` the old wrappers set. 
 not checked there; a utility on a token is the way to style a one-off.
 
 **Radii are six**, with no other name: `--radius-xs` 6 px, `--radius-ctl` 8,
-`--radius-card` 12, `--radius-sheet` 16, `--radius-dialog` 16 and `--radius-full`
+`--radius-card` 10, `--radius-sheet` 12, `--radius-dialog` 16 and `--radius-full`
 (`rounded-xs`, `rounded-ctl`, `rounded-card`, `rounded-sheet`, `rounded-dialog`,
 `rounded-full`), the owner's reference theme of 25 Nov 2026 (`plans/reference-theme.md`).
 `full` is every chip, pill, status, segment, avatar and switch; `card` every card-like
@@ -801,7 +801,7 @@ Each is `calc(<rem> * var(--ts))`: `--ts` is 1, and 1.125 under
 together and the browser's own font size still counts.
 
 **No text is under 12 px**, and the page title (`PageHead`, `.tf-page-title`)
-is `--text-title`, 27 px semibold (`--text-page`, 22 px, under 640 px). Body copy is
+is `--text-title`, 26 px semibold (`--text-page`, 22 px, under 640 px). Body copy is
 `--text-sm` (14 px, set on `body`), and so are a table cell, a button, a tab and a field
 (typed fields go back to `--text-base` on touch and under 640 px, so a phone does not zoom
 into them), and meta lines — `.tf-muted`,

@@ -2,6 +2,7 @@ import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 
 import { useTable, type SortingState } from '@tanstack/react-table'
 import { cn } from '@/shared/lib/cn'
 import { bySortValue, sortValue } from '@/shared/lib/tableSort'
+import { Kpi, Kpis } from './Kpi'
 import { QuickViews } from './QuickViews'
 import { pressable } from './pressable'
 import { EmptyRow, FootRow, SkeletonRows, cellBody, type Cell } from './TableCells'
@@ -41,6 +42,7 @@ export function DataTable({
   cols,
   rows: rowsIn,
   pills,
+  tiles,
   activePill,
   homePill = 'all',
   onPill,
@@ -356,11 +358,18 @@ export function DataTable({
   useTableSay({ say, page: pageIndex, pages: table.getPageCount(), size, matched, shown: pageRows.length, picked: live.size, grow, noun: countNoun ?? noun, hushed, taken })
   const body = (
     <>
+      {tiles && pills ? (
+        <Kpis label={`Show ${noun}`} style={{ marginBottom: 'var(--gap)' }}>
+          {pills.map((p) => (
+            <Kpi key={p.key} title={p.label} value={p.count ?? 0} tone={p.meaning ?? (p.urgent && p.count ? 'warn' : undefined)} pressed={p.key === active} onClick={() => setActive(p.key)} />
+          ))}
+        </Kpis>
+      ) : null}
       {bar ? bar(viewMenu) : hasBar ? (
         <FilterBar
           pipeline={pipeline}
           search={search ? { label: search, value: query, onChange: setQuery } : undefined}
-          views={pills ? <QuickViews views={pills} active={active} onPick={setActive} /> : null}
+          views={pills && !tiles ? <QuickViews views={pills} active={active} onPick={setActive} /> : null}
           facets={facets}
           compact={fill || phone}
           more={more?.length ? <RowActions name={noun} actions={more} /> : null}

@@ -39,8 +39,8 @@ describe('the type scale', () => {
     for (const [k, v] of Object.entries(scale).filter(([k]) => /^--text-/.test(k))) expect(v, k).toContain('var(--ts)')
   })
 
-  it('sets the page title at 27 px and at the page step, 22 px, on a phone', () => {
-    expect(scale['--text-title']).toBe('calc(1.6875rem * var(--ts))')
+  it('sets the page title at 26 px and at the page step, 22 px, on a phone', () => {
+    expect(scale['--text-title']).toBe('calc(1.625rem * var(--ts))')
     expect(scale['--text-page']).toBe('calc(1.375rem * var(--ts))')
     expect(rule('.tf-page-title')).toContain('var(--text-title)')
     expect(rule('.tf-page-title', 1)).toContain('var(--text-page)')
@@ -96,12 +96,12 @@ describe('the kit', () => {
 })
 
 describe('corner sizes', () => {
-  it('are six, at 6, 8, 12, 16 and 16 px and full', () => {
+  it('are six, at 6, 8, 10, 12 and 16 px and full', () => {
     expect(Object.fromEntries(Object.entries(scale).filter(([k]) => k.startsWith('--radius')))).toEqual({
       '--radius-xs': '6px',
       '--radius-ctl': '8px',
-      '--radius-card': '12px',
-      '--radius-sheet': '16px',
+      '--radius-card': '10px',
+      '--radius-sheet': '12px',
       '--radius-dialog': '16px',
       '--radius-full': '9999px',
     })

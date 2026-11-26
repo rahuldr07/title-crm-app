@@ -37,6 +37,16 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 26 Nov (second reference, `Title_CRM_Final_Development.html`, branch `newchanges`, local only): the
+  calmer Day palette (primary `#2164BD`, ink `#344054`, meta `#5D697B`, page `#F1F4F9`, pastel states and
+  hues), cards 10 px and the sheet 12 px, the title 26 px. Figure tiles are pastel with a tinted
+  edge and a 36 px icon square; the second untoned tile is neutral; a pressed tile is outlined in
+  the primary with a tick; on phones tiles drop the icon. As the reference says, the filters are
+  the tiles: `DataTable` takes `tiles` and draws its pills as tile buttons (Clients, People, Team),
+  and the Orders "Needs you" chips are tiles; the duplicate tile rows of 25 Nov are gone. Reports
+  tiles are tinted without icons. Not built: the reference's S.No. column (it would move the
+  pinned column, group spans, skeletons and footers of every table) and its per-row ⋯ outside
+  People.
 - 25 Nov (reference theme, branch `newchanges`, local only, `plans/reference-theme.md`): the owner's
   reference (`Title_CRM_Reports_Simplified.html`) applied to the whole front end through the
   tokens, the kit and the shell; no screen, option, route, write or data changed, and nothing in

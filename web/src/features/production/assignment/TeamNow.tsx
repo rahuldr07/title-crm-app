@@ -17,7 +17,6 @@ import { Card } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { Combobox } from '@/shared/ui/Combobox'
 import { DataTable } from '@/shared/ui/DataTable'
-import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { deskCounts, deskFor, seedDesk, serverDesk, TEAM_VIEWS, teamState, viewOf, type DeskRow } from './team'
 
 function Desk({ rows, zone, mayOpen, loading, failed }: { rows: readonly DeskRow[]; zone: string; mayOpen: (number: string) => boolean; loading?: boolean; failed?: boolean }) {
@@ -34,11 +33,6 @@ function Desk({ rows, zone, mayOpen, loading, failed }: { rows: readonly DeskRow
 
   return (
     <>
-      <Kpis label="The team at a glance">
-        {TEAM_VIEWS.map(([key, label]) => (
-          <Kpi key={key} title={label} value={counts[key]} tone={key === 'look' && counts[key] ? 'warn' : key === 'working' && counts[key] ? 'ok' : undefined} />
-        ))}
-      </Kpis>
       <div>
         <DataTable
           noun="people"
@@ -46,7 +40,8 @@ function Desk({ rows, zone, mayOpen, loading, failed }: { rows: readonly DeskRow
           mobile="cards"
           min={880}
           loading={!!loading}
-          pills={TEAM_VIEWS.map(([key, label]) => ({ key, label, count: counts[key] }))}
+          pills={TEAM_VIEWS.map(([key, label]) => ({ key, label, count: counts[key], ...(key === 'look' && counts[key] ? { meaning: 'warn' as const } : key === 'working' && counts[key] ? { meaning: 'ok' as const } : {}) }))}
+          tiles
           activePill={view}
           onPill={(next) => navigate({ to: '/team', search: next === 'all' ? {} : { view: next }, replace: true })}
           search="Search people"

@@ -47,12 +47,14 @@ interface TablePill {
   count?: number
   urgent?: boolean
   tone?: 'waiting'
+  meaning?: 'ok' | 'warn' | 'bad'
 }
 
 export interface DataTableProps {
   cols: Col[]
   rows: DataRow[]
   pills?: TablePill[]
+  tiles?: boolean
   activePill?: string
   homePill?: string
   onPill?: (key: string) => void

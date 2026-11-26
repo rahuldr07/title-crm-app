@@ -20,7 +20,6 @@ import { csvName, downloadCSV } from '@/shared/lib/csv'
 import { TZ, fmtDT } from '@/shared/lib/format'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn, IconButton, LinkButton } from '@/shared/ui/Button'
-import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { Due, Status } from '@/shared/ui/Chip'
 import { CopyButton } from '@/shared/ui/CopyButton'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
@@ -223,14 +222,6 @@ export default function Orders() {
         }
         more={[{ label: 'Export', onSelect: exportOrders }]}
       />
-
-      <Kpis label="Orders at a glance">
-        <Kpi title={pills[0]!.label} value={pillCounts.get(pills[0]!.key) ?? 0} />
-        {needs.includes('due-soon') ? <Kpi title="Due soon" value={pillCounts.get('due-soon') ?? 0} tone={pillCounts.get('due-soon') ? 'warn' : undefined} /> : null}
-        {needs.includes('late') ? <Kpi title="Late" value={pillCounts.get('late') ?? 0} tone={pillCounts.get('late') ? 'bad' : 'ok'} /> : null}
-        {pills.slice(1).filter((p) => !needs.includes(p.key) && pillCounts.get(p.key)).map((p) => <Kpi key={p.key} title={p.label} value={pillCounts.get(p.key) ?? 0} />)}
-        {inbox === null ? null : <Kpi title="Inbox" value={inbox} />}
-      </Kpis>
 
       <NeedsYou items={needs.map((key) => ({ key, count: pillCounts.get(key) ?? 0 }))} active={pill} onPick={(key) => pick(key ?? pills[0]!.key)} />
 

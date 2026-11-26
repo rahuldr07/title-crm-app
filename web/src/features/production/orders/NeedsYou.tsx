@@ -1,4 +1,5 @@
-import { LinkButton, Pill } from '@/shared/ui/Button'
+import { LinkButton } from '@/shared/ui/Button'
+import { Kpi, Kpis } from '@/shared/ui/Kpi'
 
 const TEXT: Record<string, string> = {
   late: 'Late',
@@ -8,20 +9,21 @@ const TEXT: Record<string, string> = {
   'my-waiting': 'Waiting',
 }
 
+const MEANING: Record<string, 'bad' | 'warn' | undefined> = { late: 'bad', nobody: 'warn' }
+
 export function NeedsYou({ items, active, onPick }: { items: readonly { key: string; count: number }[]; active: string; onPick: (key: string | null) => void }) {
   const parts = items.filter((i) => TEXT[i.key] && (i.count > 0 || i.key === active))
   if (!parts.length) return null
   const on = parts.some((p) => p.key === active)
   return (
-    <div role="group" aria-label="Needs you" className="m-0 mb-3 flex items-center gap-2 overflow-x-auto pb-1 text-sm">
-      <span className="shrink-0 font-semibold">Needs you</span>
-      {parts.map((p) => (
-        <Pill key={p.key} on={p.key === active} urgent={p.key === 'late' && p.count > 0} count={p.count} className="shrink-0" onClick={() => onPick(p.key === active ? null : p.key)}>
-          {TEXT[p.key]}
-        </Pill>
-      ))}
+    <div className="mb-3 grid gap-2">
+      <Kpis label="Needs you">
+        {parts.map((p) => (
+          <Kpi key={p.key} title={TEXT[p.key] ?? p.key} value={p.count} tone={p.count ? MEANING[p.key] : undefined} pressed={p.key === active} onClick={() => onPick(p.key === active ? null : p.key)} />
+        ))}
+      </Kpis>
       {on ? (
-        <LinkButton className="shrink-0" onClick={() => onPick(null)}>
+        <LinkButton className="justify-self-start" onClick={() => onPick(null)}>
           Clear
         </LinkButton>
       ) : null}

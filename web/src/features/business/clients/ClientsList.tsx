@@ -5,7 +5,6 @@ import { Btn } from '@/shared/ui/Button'
 import { Empty } from '@/shared/ui/Banner'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
 import { FilterBar } from '@/shared/ui/FilterBar'
-import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { PageHead } from '@/shared/ui/PageHead'
 import { QuickViews } from '@/shared/ui/QuickViews'
 import type { RowAction } from '@/shared/ui/RowActions'
@@ -55,7 +54,7 @@ export function ClientsList({ source }: { source: ClientsSource }) {
       label,
       said,
       count: rows.filter((r) => inView(r, key)).length,
-      ...(key === 'follow' ? { urgent: true } : {}),
+      ...(key === 'follow' ? { urgent: true, meaning: 'warn' as const } : key === 'lost' ? { meaning: 'bad' as const } : key === 'clients' ? { meaning: 'ok' as const } : {}),
     }))
     .filter((v) => v.key === 'all' || v.count || v.key === shown)
 
@@ -183,11 +182,6 @@ export function ClientsList({ source }: { source: ClientsSource }) {
         ]}
       />
       {source.above}
-      <Kpis label="Clients at a glance">
-        {views.map((v) => (
-          <Kpi key={v.key} title={v.label} value={v.count} tone={v.key === 'follow' ? 'warn' : v.key === 'lost' ? 'bad' : v.key === 'clients' ? 'ok' : undefined} />
-        ))}
-      </Kpis>
       {board && source.board ? (
         <div className="tf-fill">
           <FilterBar
@@ -213,6 +207,7 @@ export function ClientsList({ source }: { source: ClientsSource }) {
           query={query}
           onQuery={setQuery}
           pills={views}
+          tiles
           activePill={shown}
           onPill={setView}
           facets={seg}
