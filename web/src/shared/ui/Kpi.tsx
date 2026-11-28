@@ -44,9 +44,9 @@ const drawn = (icon: string) => (icon in ICONS ? <Glyph>{ICONS[icon as KpiIcon]}
 
 const TONE_ICON = { bad: 'alert', warn: 'clock', ok: 'check' } as const
 
-export function Kpis({ children, style, label, plain }: { children: ReactNode; style?: CSSProperties; label?: string; plain?: boolean }) {
+export function Kpis({ children, style, label, plain, compact }: { children: ReactNode; style?: CSSProperties; label?: string; plain?: boolean; compact?: boolean }) {
   return (
-    <div className={cx('tf-kpis', plain && 'tf-kpis--plain')} style={style} {...(label ? { role: 'group', 'aria-label': label } : {})}>
+    <div className={cx('tf-kpis', plain && 'tf-kpis--plain', compact && 'tf-kpis--compact')} style={style} {...(label ? { role: 'group', 'aria-label': label } : {})}>
       {children}
     </div>
   )

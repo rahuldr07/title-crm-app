@@ -37,6 +37,11 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 28 Nov (type and Overview, branch `newchanges`, local only): the face is the system font, the reference file's
+  stack (`system-ui`, `-apple-system`, `BlinkMacSystemFont`, `"Segoe UI"`) after the Inter it names but never
+  loads; the two Inter files and their `@font-face` rules are gone. Page titles are 20 px (18 on phones) with a
+  13 px sub-line on every page, and card and section headings 15 px (owner: small, the same everywhere). Overview's
+  tiles are a compact row (`Kpis compact`) ending in a large New order button, which left the page head.
 - 28 Nov (page-by-page pass on the CTA reference, branch `newchanges`, local only): `DataTable` numbers its rows in a
   pinned S.No. lead column (display order, page offset; not on phone cards; `serial={false}` opts out; with a
   tick the name pins third, `tf-table--num3`). `PageHead` shows a page's first unrefused "Export…" menu item as

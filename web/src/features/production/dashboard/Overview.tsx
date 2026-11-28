@@ -10,9 +10,17 @@ import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
 import { PageHead } from '@/shared/ui/PageHead'
 import type { Need } from './dashboard'
 
-export function OverviewHead({ sub, mayCreate }: { sub: string; mayCreate: boolean }) {
+export function OverviewHead({ sub }: { sub: string }) {
+  return <PageHead title="Overview" sub={sub} />
+}
+
+export function NewOrderTile({ show }: { show: boolean }) {
   const navigate = useGo()
-  return <PageHead title="Overview" sub={sub} actions={mayCreate ? <Btn onClick={() => navigate({ to: '/orders/new' })}>New order</Btn> : undefined} />
+  return show ? (
+    <Btn size="lg" className="h-full" onClick={() => navigate({ to: '/orders/new' })}>
+      ＋ New order
+    </Btn>
+  ) : null
 }
 
 function Needs({ needs }: { needs: readonly Need[] }) {

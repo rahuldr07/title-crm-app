@@ -810,13 +810,14 @@ Each is `calc(<rem> * var(--ts))`: `--ts` is 1, and 1.125 under
 together and the browser's own font size still counts.
 
 **No text is under 12 px**, and the page title (`PageHead`, `.tf-page-title`)
-is `--text-title`, 26 px semibold (`--text-page`, 22 px, under 640 px). Body copy is
+is `--text-xl`, 20 px semibold (`--text-lg`, 18 px, under 640 px), and its sub-line 13 px (owner, 28 Nov:
+small and the same on every page). Body copy is
 `--text-sm` (14 px, set on `body`), and so are a table cell, a button, a tab and a field
 (typed fields go back to `--text-base` on touch and under 640 px, so a phone does not zoom
 into them), and meta lines — `.tf-muted`,
 a table's sub-line, a hint, a figure's, fact's or column's label — are `text-13` or `text-sm`
-in `--ink2`. A card heading (`Label`, `CardHead`) is `.tf-heading`: sentence case, 18 px,
-semibold; `SectionHead` adds `.tf-heading--sec`, 20 px medium, and takes `action`, a node that sits at the end of the line. An eyebrow is `.tf-eyebrow`
+in `--ink2`. A card heading (`Label`, `CardHead`) is `.tf-heading`: sentence case, 15 px,
+semibold; `SectionHead` adds `.tf-heading--sec`, also 15 px, and takes `action`, a node that sits at the end of the line. An eyebrow is `.tf-eyebrow`
 (13 px semibold `--ink2`, sentence case) and a view has at most one; only the sidebar's group
 labels are uppercase (`--tracking-eyebrow`). A size is a class —
 `text-13`, `text-lg` — and an inline size is `var(--text-…)`; `Note`'s `size`
@@ -843,21 +844,20 @@ placeholder's own colour (upright, at least 4.5:1 on `--card`, clearly quieter t
 state (a disabled control at `--disabled-opacity`, a zero-count chip) — that
 is a different signal from a text colour.
 
-The faces are **Inter** (variable, 400–700, the Latin and Latin Extended files of
-`@fontsource-variable/inter` 5.3.0, each declared for its own `unicode-range`) for
-everything and **Roboto Mono** (variable, 400–600) only where digits line up in a column
+The face is **the device's own** (`--font-sans`: `system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+sans-serif`, the owner's reference file's stack after the Inter it never loads; owner, 28 Nov: Segoe UI on
+Windows, San Francisco on a Mac, Roboto on Android) for everything, nothing is downloaded for it, and **Roboto Mono** (variable, 400–600) only where digits line up in a column
 of figures: money and counts (`Cell.mono`, a `num` column). Dates, times, zones and the
-clock are Inter with tabular numerals, and an order number is Inter semibold (`Cell.id`). Both are vendored under
+clock are the system face with tabular numerals, and an order number is semibold (`Cell.id`). The mono faces are vendored under
 [`src/styles/fonts/`](src/styles/fonts) (OFL, `LICENSE.txt`) rather than
 fetched, so there is no third-party request at first paint and no `<link>` in
 `index.html` to keep in step. Roboto Mono has no rupee sign, so the IBM Plex
 Mono `-Rupee` subsets are declared under the `Roboto Mono` name for `U+20B9`
-only; Inter draws its own, as well as ↑, ↓ and ∕. **Manrope** and **IBM Plex Mono** stay vendored only for the Commitment
+only; the system faces draw their own, as well as ↑, ↓ and ∕. **Manrope** and **IBM Plex Mono** stay vendored only for the Commitment
 report, whose classic block sets them as its faces. The fallbacks carry
 `ascent-override`, `descent-override`, `line-gap-override` and `size-adjust`
 measured from the vendored files — that, not a preload, is what stops the
-swap from shifting layout: `Inter Fallback` (Arial or Helvetica)
-90.44%, 22.52%, 0%, 107.12%, and `Roboto Mono Fallback` (Courier New or
+swap from shifting layout: `Roboto Mono Fallback` (Courier New or
 Courier) 104.79%, 27.1%, 0%, 100%. If the fonts are ever replaced, those
 numbers have to be measured again from the new files.
 

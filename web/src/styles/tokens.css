@@ -419,7 +419,7 @@
   --selection: var(--accent-soft);
   --logo-tile: #FFFFFF;
 
-  --font-sans: "Inter", "Inter Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "Roboto Mono", "Roboto Mono Fallback", ui-monospace, monospace;
 
   --ts: 1;

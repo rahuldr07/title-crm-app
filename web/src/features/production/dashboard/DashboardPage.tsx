@@ -33,7 +33,7 @@ import { useReportsBook } from '@/domain/reports/reportsBook'
 import { deptLines, insidePromise, worstUnplaced, needsOf, oldestLate, sentOn, waitingCount, waitingNote } from './dashboard'
 import { seedLoad } from '@/domain/assignment/loadRows'
 import { MoneyGlance } from './MoneyGlance'
-import { OverviewHead, WorkCards } from './Overview'
+import { NewOrderTile, OverviewHead, WorkCards } from './Overview'
 import { ServerDashboard } from './ServerDashboard'
 
 const soonest = (orders: readonly EditedOrder[]): EditedOrder | undefined => orders.filter((o) => orderState(o) === 'soon').sort((a, b) => +a.due - +b.due)[0]
@@ -89,9 +89,9 @@ function Dashboard() {
 
   return (
     <>
-      <OverviewHead sub={`${weekdayShort(iso(now()))} ${fmtDate(now())} · ${heads.available} of ${heads.team} available today · ${heads.checkedIn ? `${heads.checkedIn} checked in now` : 'nobody checked in yet'}`} mayCreate />
+      <OverviewHead sub={`${weekdayShort(iso(now()))} ${fmtDate(now())} · ${heads.available} of ${heads.team} available today · ${heads.checkedIn ? `${heads.checkedIn} checked in now` : 'nobody checked in yet'}`} />
       <div>
-        <Kpis label="Today">
+        <Kpis label="Today" compact>
           <Kpi title="Open orders" value={openCount()} detail={`${received.length} came in today`} hint="Open Orders" onClick={() => navigate({ to: '/orders' })} />
           <Kpi title="Due in 4 hours" value={atRiskCount()} detail={soon ? `${soon.id}, due ${dueMeta(soon.due).rel}` : 'Nothing due that soon'} hint="Open the orders due soon" onClick={() => navigate({ to: '/orders', search: { pill: 'due-soon' } })} />
           <Kpi
@@ -108,6 +108,7 @@ function Dashboard() {
             hint="Open Reports › Turnaround"
             onClick={() => navigate({ to: '/reports', search: { tab: 'Turnaround' } })}
           />
+          <NewOrderTile show />
         </Kpis>
       </div>
       <WorkCards needs={needs} stages={stages} waiting={waitingNote(waitingCount(orders), orders, (c) => statusName(c, statuses))} load={can('assign') ? { lines: depts } : null} />
