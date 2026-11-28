@@ -3,6 +3,7 @@ import type { ChipKind } from '@/data/types'
 import { cn } from '@/shared/lib/cn'
 import { toneText } from './style'
 import { Avatar } from './Avatar'
+import { Kpi, Kpis } from './Kpi'
 import { Chip } from './Chip'
 import { Empty } from './Banner'
 import { Btn } from './Button'
@@ -80,11 +81,13 @@ export function EmptyRow({ span, text, action, onClear, clearLabel }: { span: nu
   )
 }
 
-export function FootRow({ select, scope, cells }: { select: boolean; scope: boolean; cells: { id: string; cls: string | undefined; body: ReactNode }[] }) {
+export function FootRow({ lead, scope, cells }: { lead: number; scope: boolean; cells: { id: string; cls: string | undefined; body: ReactNode }[] }) {
   return (
     <tfoot>
       <tr>
-        {select ? <td /> : null}
+        {Array.from({ length: lead }, (_, n) => (
+          <td key={`lead${n}`} />
+        ))}
         {cells.map((c, n) => (
           <td className={cn(n > 0 && 'font-mono', c.cls)} key={c.id}>
             {c.body}
@@ -93,5 +96,21 @@ export function FootRow({ select, scope, cells }: { select: boolean; scope: bool
         ))}
       </tr>
     </tfoot>
+  )
+}
+
+export const NoHead = () => (
+  <th scope="col" className="tf-table__no">
+    S.No.
+  </th>
+)
+
+export function PillTiles({ noun, pills, active, onPick }: { noun: string; pills: readonly { key: string; label: string; count?: number; urgent?: boolean; meaning?: 'ok' | 'warn' | 'bad' }[]; active: string; onPick: (key: string) => void }) {
+  return (
+    <Kpis label={`Show ${noun}`} style={{ marginBottom: 'var(--gap)' }}>
+      {pills.map((p) => (
+        <Kpi key={p.key} title={p.label} value={p.count ?? 0} tone={p.meaning ?? (p.urgent && p.count ? 'warn' : undefined)} pressed={p.key === active} onClick={() => onPick(p.key)} />
+      ))}
+    </Kpis>
   )
 }

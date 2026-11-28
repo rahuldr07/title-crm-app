@@ -118,6 +118,8 @@ describe('saved table choices', () => {
 describe('lead columns', () => {
   it('pins nothing extra on a plain table', () => expect(leadClass(false)).toBeUndefined())
   it('pins past the tick column', () => expect(leadClass(true)).toBe('tf-table--num'))
+  it('pins the name beside the row number', () => expect(leadClass(false, true)).toBe('tf-table--num'))
+  it('pins the name past the tick and the row number', () => expect(leadClass(true, true)).toBe('tf-table--num tf-table--num3'))
 })
 
 describe('freezing widths', () => {

@@ -760,6 +760,8 @@ button.tf-avatar:not([data-look="classic"], [data-look="classic"] *) { padding: 
 .tf-table .tf-badge.tf-due__late:not([data-look="classic"], [data-look="classic"] *) { min-height: 1.25rem; padding-block: 0; }
 .tf-table :is(.tf-num, .tf-cell-num):not([data-look="classic"], [data-look="classic"] *) { text-align: right; font-variant-numeric: tabular-nums lining-nums; }
 .tf-table .tf-table__tick:not([data-look="classic"], [data-look="classic"] *) { width: 2.75rem; min-width: 2.75rem; padding: 0; line-height: 0; text-align: center; }
+.tf-table .tf-table__no:not([data-look="classic"], [data-look="classic"] *) { width: 2.75rem; min-width: 2.75rem; padding: 0 var(--space-1); color: var(--ink2); font-size: var(--text-13); text-align: center; font-variant-numeric: tabular-nums; }
+.tf-table--num3 :is(th, td):nth-child(3):not([data-look="classic"], [data-look="classic"] *) { position: sticky; left: 5.5rem; z-index: 1; background: var(--card); }
 .tf-table tbody th:not([data-look="classic"], [data-look="classic"] *) { color: var(--foreground); font-size: var(--text-sm); }
 .tf-table tbody tr.tf-table__group > th:not([data-look="classic"], [data-look="classic"] *) { position: static; height: 2.5rem; font-size: var(--text-13); }
 .tf-table__group span:not([data-look="classic"], [data-look="classic"] *), .tf-cards__group span:not([data-look="classic"], [data-look="classic"] *) { margin-left: var(--space-1); font-weight: var(--weight-medium); color: var(--ink2); }
@@ -768,8 +770,8 @@ button.tf-avatar:not([data-look="classic"], [data-look="classic"] *) { padding: 
 .tf-table--matrix tfoot td:not([data-look="classic"], [data-look="classic"] *) { text-align: right; }
 .tf-table--matrix tfoot td:first-child:not([data-look="classic"], [data-look="classic"] *) { text-align: left; }
 .tf-table--sticky thead th:not([data-look="classic"], [data-look="classic"] *) { position: sticky; top: 0; z-index: 2; background: var(--thb); }
-.tf-table td:is(:first-child, .tf-table__tick + td):not([data-look="classic"], [data-look="classic"] *) { color: var(--foreground); font-size: var(--text-sm); }
-.tf-table td:is(:first-child, .tf-table__tick + td) b:not([data-look="classic"], [data-look="classic"] *) { font-weight: var(--weight-regular); }
+.tf-table td:is(:first-child, .tf-table__tick + td, .tf-table__no + td):not(.tf-table__tick, .tf-table__no):not([data-look="classic"], [data-look="classic"] *) { color: var(--foreground); font-size: var(--text-sm); }
+.tf-table td:is(:first-child, .tf-table__tick + td, .tf-table__no + td):not(.tf-table__tick, .tf-table__no) b:not([data-look="classic"], [data-look="classic"] *) { font-weight: var(--weight-regular); }
 .tf-table--pin :is(th, td):first-child:not([data-look="classic"], [data-look="classic"] *), .tf-table--num :is(th, td):nth-child(2):not([data-look="classic"], [data-look="classic"] *), .tf-table .tf-cell-pin:not([data-look="classic"], [data-look="classic"] *) { position: sticky; left: 0; z-index: 1; background: var(--card); }
 .tf-table--num :is(th, td):nth-child(2):not([data-look="classic"], [data-look="classic"] *) { left: 2.75rem; }
 .tf-table .tf-cell-pin:not([data-look="classic"], [data-look="classic"] *) { left: auto; right: 0; }

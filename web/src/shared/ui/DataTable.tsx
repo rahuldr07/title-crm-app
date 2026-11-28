@@ -2,10 +2,9 @@ import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 
 import { useTable, type SortingState } from '@tanstack/react-table'
 import { cn } from '@/shared/lib/cn'
 import { bySortValue, sortValue } from '@/shared/lib/tableSort'
-import { Kpi, Kpis } from './Kpi'
 import { QuickViews } from './QuickViews'
 import { pressable } from './pressable'
-import { EmptyRow, FootRow, SkeletonRows, cellBody, type Cell } from './TableCells'
+import { EmptyRow, FootRow, NoHead, PillTiles, SkeletonRows, cellBody, type Cell } from './TableCells'
 import { FilterBar, ViewMenu } from './FilterBar'
 import { groupsOf } from '@/shared/lib/groups'
 import { resetWidths, setShown, setSize, useTablePrefs, type PageSize } from './tablePrefs'
@@ -43,6 +42,7 @@ export function DataTable({
   rows: rowsIn,
   pills,
   tiles,
+  serial = true,
   activePill,
   homePill = 'all',
   onPill,
@@ -184,7 +184,9 @@ export function DataTable({
   }, [pageIndex, size])
 
   const shownCols = table.getVisibleLeafColumns().map((c) => ({ c, i: columns.findIndex((x) => x.id === c.id) }))
-  const lead = on.select ? 1 : 0
+  const numbered = serial && !cards
+  const lead = (on.select ? 1 : 0) + (numbered ? 1 : 0)
+  const firstNo = grow && !server ? 1 : pageIndex * size + 1
   const { widths, widen, fit, fixed, tableWidth } = useColumnWidths({
     box,
     lead,
@@ -255,7 +257,7 @@ export function DataTable({
     <div className="tf-table-box" data-edge={moreRight ? '' : undefined}>
     <div ref={box} role="region" aria-label={on.keys ? `${noun}. Arrow keys move${on.select ? ', Space selects' : ''}, Enter opens.` : `${noun}, scrolls sideways`} tabIndex={0} onKeyDown={turn} className={cn('tf-table-wrap', filling ? 'overflow-auto' : pageSticky && 'tf-table-wrap--page', !frame && 'tf-table-wrap--bare')}>
       <table
-        className={cn('tf-table tf-table--sticky tf-table--pin', leadClass(on.select), fixed && 'tf-table--fixed')}
+        className={cn('tf-table tf-table--sticky tf-table--pin', leadClass(on.select, numbered), fixed && 'tf-table--fixed')}
         aria-label={noun}
         aria-busy={loading || server?.fetching || undefined}
         style={fixed ? { tableLayout: 'fixed', width: tableWidth, minWidth: '100%' } : { minWidth: squeeze ? '100%' : min }}
@@ -265,6 +267,7 @@ export function DataTable({
             {on.select ? (
               <TickAll label={server && inOrder.length < matched ? `Select all ${inOrder.length} loaded ${noun}` : `Select all ${matched} ${noun}`} all={all} some={live.size > 0} onChange={() => setPicked(all ? new Set() : new Set(inOrder.map((r) => r.id)))} />
             ) : null}
+            {numbered ? <NoHead /> : null}
             {shownCols.map(({ c, i }, n) => {
               const label = cols[i]?.l ?? ''
               const dir = c.getIsSorted()
@@ -314,6 +317,7 @@ export function DataTable({
                     aria-selected={on.select ? live.has(r.id) : undefined}
                   >
                     {on.select ? <TickRow label={`Select ${r.label ?? r.id}`} on={live.has(r.id)} onTick={(range) => tick(r.id, range)} /> : null}
+                    {numbered ? <td className="tf-table__no">{firstNo + ri}</td> : null}
                     {shownCols.map(({ c, i }) => (
                       <td className={colClass(i)} key={c.id}>
                         {cellBody(r.c[i] ?? {})}
@@ -327,7 +331,7 @@ export function DataTable({
             <EmptyRow span={span} text={noneText} action={emptyAction} onClear={filtered ? clear : undefined} clearLabel={onlySearch ? 'Clear the search' : 'Clear filters'} />
           )}
         </tbody>
-        {foots && pageRows.length > 0 && !loading ? <FootRow select={on.select} scope={count > size} cells={shownCols.map(({ c, i }) => ({ id: c.id, cls: colClass(i), body: foots[i] }))} /> : null}
+        {foots && pageRows.length > 0 && !loading ? <FootRow lead={lead} scope={count > size} cells={shownCols.map(({ c, i }) => ({ id: c.id, cls: colClass(i), body: foots[i] }))} /> : null}
         {below ? (
           <tbody>
             <tr>
@@ -358,13 +362,7 @@ export function DataTable({
   useTableSay({ say, page: pageIndex, pages: table.getPageCount(), size, matched, shown: pageRows.length, picked: live.size, grow, noun: countNoun ?? noun, hushed, taken })
   const body = (
     <>
-      {tiles && pills ? (
-        <Kpis label={`Show ${noun}`} style={{ marginBottom: 'var(--gap)' }}>
-          {pills.map((p) => (
-            <Kpi key={p.key} title={p.label} value={p.count ?? 0} tone={p.meaning ?? (p.urgent && p.count ? 'warn' : undefined)} pressed={p.key === active} onClick={() => setActive(p.key)} />
-          ))}
-        </Kpis>
-      ) : null}
+      {tiles && pills ? <PillTiles noun={noun} pills={pills} active={active} onPick={setActive} /> : null}
       {bar ? bar(viewMenu) : hasBar ? (
         <FilterBar
           pipeline={pipeline}
