@@ -1,6 +1,5 @@
 import { lazy, Suspense, useMemo, type ReactNode } from 'react'
 import { useSearch } from '@tanstack/react-router'
-import { useStageName } from '@/domain/company/naming'
 import { whoOf } from '@/domain/auth/menu'
 import { useGo } from '@/shared/hooks/useGo'
 import { Banner, Empty } from '@/shared/ui/Banner'
@@ -46,7 +45,6 @@ export default function MyWorkRoute() {
   const { account, me } = useSession()
   const { part } = useSearch({ from: '/mywork' })
   const go = useGo()
-  const stageName = useStageName()
   const queue = whoOf(me).queue
   const doing = queue && part === 'doing'
   const tabs = queue ? (
@@ -55,7 +53,7 @@ export default function MyWorkRoute() {
   if (!doing) return account ? <ServerMyWork tabs={tabs} /> : <MyWork tabs={tabs} />
   return (
     <>
-      <PageHead title="My work" sub={account ? me.n : me.dep.map(stageName).join(' · ')} tabs={tabs} />
+      <PageHead title="My work" sub="See what needs attention and what to work on next." tabs={tabs} />
       <TabPanel id="mywork" index={1}>
         <Suspense
           fallback={
@@ -81,7 +79,6 @@ export default function MyWorkRoute() {
 function MyWork({ tabs }: { tabs: ReactNode }) {
   const staff = useStaff()
   const { me, can } = useSession()
-  const stageName = useStageName()
   const { openModal, closeModal, toast } = useUi()
   const requests = useLeave()
   const kinds = useLeaveTypes()
@@ -133,13 +130,13 @@ function MyWork({ tabs }: { tabs: ReactNode }) {
       .sort((a, b) => b.d.getTime() - a.d.getTime())
       .filter((u, n, all) => all.findIndex((x) => x.b === u.b) === n)
       .slice(0, 2)
-      .map((u) => ({ id: u.id, title: `${whoName(u.who)} · ${u.kind}`, detail: u.b, to: { label: 'See', go: openNeedsYou } })),
+      .map((u) => ({ id: u.id, title: `${whoName(u.who)} · ${u.kind}`, detail: u.b, to: { label: 'Read update', go: openNeedsYou } })),
     ...(unread ? [{ id: 'chats', title: `${unread} unread message${unread === 1 ? '' : 's'}`, detail: 'From people you work with.', to: { label: 'Read', go: openNeedsYou } }] : []),
   ]
 
   return (
     <>
-      <PageHead title="My work" tabs={tabs} />
+      <PageHead title="My work" sub="See what needs attention and what to work on next." tabs={tabs} />
       <TodayPanel tabs={tabs}>
         <Checkin />
         <YourWish celebrations={yours} firstName={me.n.split(' ')[0] ?? me.n} />
@@ -160,7 +157,7 @@ function MyWork({ tabs }: { tabs: ReactNode }) {
             <MyWaiting />
           </div>
           <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--stack) max-[1079px]:contents">
-            <ForYou rows={forYou} onPost={addUpdate} dept={stageName(me.dep[0] ?? '') || 'your team'} />
+            <ForYou rows={forYou} onPost={addUpdate} />
           </div>
         </div>
       </TodayPanel>

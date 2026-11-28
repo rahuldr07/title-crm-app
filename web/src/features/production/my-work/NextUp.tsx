@@ -21,7 +21,6 @@ export function NextUp({ rows, more, checking }: { rows: readonly NextRow[]; mor
         title={checking ? 'To check next' : 'Next up'}
         actions={
           <>
-            <span className="text-13 text-ink2">in due order</span>
             <Btn variant="ghost" size="sm" onClick={() => navigate({ to: '/orders' })}>
               All my orders
             </Btn>

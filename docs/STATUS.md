@@ -37,6 +37,12 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 28 Nov (My work against the CTA reference, `/mywork`, checked as JP Ramesh): sub-line "See what needs attention
+  and what to work on next.", the next order's label Priority order and its due block Client due (ET), the notes
+  Daily QC target and Checks to reach target, To check next without "in due order", and Team updates with Read
+  update and Post update. Kept: sentence-case "My work" (the nav and every other title), the check-in card, the
+  queue as a list (the reference draws it as a table with Quick view), and the header's name line on the server is
+  now the same sub-line.
 - 28 Nov (Petty cash against the CTA reference, `/petty`): "＋ Add an entry", Count cash (button and dialog), tiles
   Cash available, Spent since last count, Last counted ("13 days ago") and Last cash check with the reference's
   notes, the due card "Cash count is due" on an accent fill, the receipts line, Cash transactions with Purpose and

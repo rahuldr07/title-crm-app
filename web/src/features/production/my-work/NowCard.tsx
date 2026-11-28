@@ -63,10 +63,10 @@ export function NowCard({ order, started, waits = false }: { order: Order; start
 
   return (
     <WorkingCard
-      label={waits ? 'Waiting on you' : !started ? 'Up next' : checkedBy(step.stage) ? 'Checking now' : 'Working now'}
+      label={waits ? 'Waiting on you' : !started ? 'Priority order' : checkedBy(step.stage) ? 'Checking now' : 'Working now'}
       stage={<Status code={o.stt} />}
       due={{
-        label: 'Due to the client',
+        label: 'Client due (ET)',
         value: due.late ? <span className="text-danger-text">{due.left}</span> : due.left,
         lines: [
           <>

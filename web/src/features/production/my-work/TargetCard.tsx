@@ -20,8 +20,8 @@ export function TargetCard({ done, target, checking, before = false }: { done: n
   const pct = Math.min(100, Math.round((done / target) * 100))
   return (
     <Kpis label="Today’s target">
-      <Kpi title={title} value={`${done} / ${target}`} detail={checking ? 'Daily check target' : 'Daily target'} />
-      <Kpi title="Remaining" value={left} tone={left ? 'warn' : undefined} detail={left ? `${checking ? 'Checks' : 'Stages'} to reach the target` : 'Nothing left to reach it'} />
+      <Kpi title={title} value={`${done} / ${target}`} detail={checking ? 'Daily QC target' : 'Daily target'} />
+      <Kpi title="Remaining" value={left} tone={left ? 'warn' : undefined} detail={left ? `${checking ? 'Checks' : 'Stages'} to reach target` : 'Nothing left to reach it'} />
       <Kpi
         title="Target reached"
         value={`${pct}%`}
