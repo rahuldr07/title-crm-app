@@ -61,7 +61,7 @@ export function seedRequests({
       })),
     ...corrections
       .filter((r) => r.who === me.id)
-      .map((r) => ({ id: `fix:${r.id}`, kind: 'Punch correction', fact: `${fmtDate(r.d)} · ${r.was} → ${r.ask}${r.place ? ` · ${placeName(r.place)}` : ''}`, status: decided(r.st), at: +r.d })),
+      .map((r) => ({ id: `fix:${r.id}`, kind: 'Attendance correction', fact: `${fmtDate(r.d)} · ${r.was} → ${r.ask}${r.place ? ` · ${placeName(r.place)}` : ''}`, status: decided(r.st), at: +r.d })),
     ...swaps
       .filter((x) => x.from === me.id)
       .map((x) => ({ id: `swap:${x.id}`, kind: 'Shift swap', fact: `${fmtUsDate(x.d)} · ${whoName(x.to)} takes your shift`, status: decided(x.st), at: +parseUsDate(x.d) || 0 })),

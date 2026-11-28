@@ -75,7 +75,7 @@ scripts against it: `npm run smoke` (every route, as an admin; its themes are un
 (`scripts/journeys.mjs`) and the four `npm run flows:*` scripts
 (`scripts/flows-{orders,billing,hr,setup}.mjs`, every business flow end to end as
 its real role-holder at 1440 and 390 px, against `PREVIEW_URL`). The journeys are a journey per role — staff land on My work and find no `$`,
-send a shift swap from My time's Ask for…, open the order their card names and
+send a shift swap from My time's New request, open the order their card names and
 press `f`, a lead reassigns a stage and sees the exception count
 fall, an admin searches the palette and saves a new lead and a new order — plus
 a menu walk (staff, QC, the lead and the admin each see their own `Main
@@ -533,7 +533,7 @@ bar that sticks to the bottom, a `--card` band over a hairline, above `BottomNav
   row of ring, text and actions (actions below, full width, under 40 rem of its own width) in five
   states from `src/domain/attendance/checkin.ts`: before the shift (greeting, "starts in", "late after"
   from the grace rule), late (warned only when the rules mark it), working (worked, breaks, the shift
-  bar, the same-day place switch), on a break and done (the correction link opens My time's Ask for
+  bar, the same-day place switch), on a break and done (the correction link opens My time's New request
   with `apply=fix`). `Checkin` (`clock/Checkin.tsx`) feeds it from the seed time clock or the server's
   punches; the server records breaks only as an out and an in, so it has no break state and offers
   "Check in again" once out.
@@ -1537,7 +1537,7 @@ sections are `SECTIONS` in `src/app/settings.ts`. `/me/time` and `/me/pay` are o
 most people and have a switch only for those who read more there: `/me/time` also lists Team
 leave and Leave calendar (`leave.view` or `leave.approve`; `leave.request` on the server) and
 `/me/pay` All loans; those parts read and open requests and decide none, since a decision is
-made only in Approvals. Ask for…
+made only in Approvals. New request
 opens on arrival from `?apply=` on My time and `?ask=loan|advance` on My pay (`/loans/new`
 redirects to the latter). Every old path stays registered
 (`MOVED_PATHS`) and renders `moved()` (`src/app/Moved.tsx`), which replaces the

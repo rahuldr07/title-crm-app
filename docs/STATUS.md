@@ -37,6 +37,12 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 28 Nov (My time against the CTA reference, checked as Uma Sankar): sub-line "Check in, request leave and track your
+  attendance.", "＋ New request" (was Ask for…), "Request reviewer: …" beside My requests, Attendance this month
+  with "August 2026: …" and See attendance, and Attendance correction in the request flow and list (as Approvals
+  says it). Kept: the shift tiles in the check-in card (the shift left the sub-line), the next 7 days, leave left
+  and the month calendar; the reference's Requests, Attendance and Schedule tabs are demo-only. `journeys.mjs` and
+  `flows-hr.mjs` find the renamed button, lines and request.
 - 28 Nov (My work against the CTA reference, `/mywork`, checked as JP Ramesh): sub-line "See what needs attention
   and what to work on next.", the next order's label Priority order and its due block Client due (ET), the notes
   Daily QC target and Checks to reach target, To check next without "in due order", and Team updates with Read

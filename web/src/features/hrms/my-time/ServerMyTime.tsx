@@ -11,7 +11,7 @@ import { useGo } from '@/shared/hooks/useGo'
 import { useOpenFromSearch } from '@/shared/hooks/useOpenFromSearch'
 import { useRefusal } from '@/shared/hooks/useRefusal'
 import { wallNow } from '@/shared/lib/clock'
-import { dayLabel, istDay, zoneLabel } from '@/shared/lib/ist'
+import { dayLabel, istDay } from '@/shared/lib/ist'
 import { Refusal } from '@/shared/lib/refusal'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
@@ -42,7 +42,6 @@ export function ServerMyTime() {
   const [fault, refuse] = useRefusal()
   const { apply } = useSearch({ from: '/me/time' })
   const mineId = leave.balances?.staff_member_id ?? attendance.today?.day.staff_member_id
-  const shift = attendance.shifts.find((s) => s.id === attendance.today?.day.shift_id)
   const unread = [attendanceUnread(attendance.unread), leaveUnread(leave.unread)].filter(Boolean).join(', ')
   const noRecord = attendance.noRecord || leave.noRecord
 
@@ -83,8 +82,8 @@ export function ServerMyTime() {
     <>
       <PageHead
         title="My time"
-        sub={shift ? `${shift.name}, ${shift.starts_at}–${shift.ends_at} ${zoneLabel()}` : 'No shift on your roster today'}
-        actions={<Btn onClick={() => ask()}>Ask for…</Btn>}
+        sub="Check in, request leave and track your attendance."
+        actions={<Btn onClick={() => ask()}>＋ New request</Btn>}
       />
       {noRecord ? (
         <Banner tone="warning" title="Your account has no staff record">

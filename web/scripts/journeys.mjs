@@ -83,7 +83,7 @@ const staff = async () => {
   await page.getByRole('main').getByRole('radio', { name: 'Home' }).click()
   await page.getByRole('main').getByRole('button', { name: 'Check in' }).click()
   await expect('checking in as Home marks the day Home', says(page, /home · change/))
-  await page.getByRole('main').getByRole('button', { name: 'Ask for…' }).click()
+  await page.getByRole('main').getByRole('button', { name: /New request$/ }).click()
   await page.getByRole('dialog').getByRole('button', { name: /^Shift swap/ }).click()
   const swap = page.getByRole('dialog')
   const day = swap.getByRole('textbox', { name: 'Which day' })
@@ -145,7 +145,7 @@ const staff = async () => {
   await open(page, '/attend')
   await expect('/attend lands a person on My time', async () => new URL(page.url()).pathname === '/me/time')
   await expect('and shows their own time, with a Stats part beside it', async () =>
-    (await says(page, /my requests[^]*so far[^]*see stats[^]*your next 7 days/)()) && (await page.getByRole('main').getByRole('tab', { name: 'Stats' }).count()) + (await page.getByRole('main').getByRole('radio', { name: 'Stats' }).count()) > 0,
+    (await says(page, /my requests[^]*attendance this month[^]*see attendance[^]*your next 7 days/)()) && (await page.getByRole('main').getByRole('tab', { name: 'Stats' }).count()) + (await page.getByRole('main').getByRole('radio', { name: 'Stats' }).count()) > 0,
   )
 
   await open(page, '/me/time?part=stats')

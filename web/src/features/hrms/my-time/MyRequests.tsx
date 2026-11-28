@@ -8,7 +8,7 @@ import { RequestCard } from '@/shared/ui/RequestCard'
 import { ShowAll } from '@/shared/ui/ShowAll'
 import type { MyRequest } from './requestRows'
 
-export function MyRequests({ rows }: { rows: readonly MyRequest[] }) {
+export function MyRequests({ rows, reviewer }: { rows: readonly MyRequest[]; reviewer?: string | undefined }) {
   const [order, setOrder] = useState(() => rows.map((r) => r.id))
   const fresh = rows.filter((r) => !order.includes(r.id)).map((r) => r.id)
   if (fresh.length) setOrder([...fresh, ...order])
@@ -18,7 +18,9 @@ export function MyRequests({ rows }: { rows: readonly MyRequest[] }) {
   )
   return (
     <section aria-labelledby="my-requests">
-      <SectionHead id="my-requests">My requests</SectionHead>
+      <SectionHead id="my-requests" action={reviewer ? <span className="text-13 text-ink2">Request reviewer: {reviewer}</span> : undefined}>
+        My requests
+      </SectionHead>
       {rows.length ? (
         <div className="grid gap-2">
           {list.shown.map((r) => (
