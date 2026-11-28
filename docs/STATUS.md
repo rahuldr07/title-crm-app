@@ -37,6 +37,11 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 28 Nov (Clients against the CTA reference): sub-line "Everyone you work for and everyone you are talking to.",
+  "＋ Add prospect", tiles All records, Clients, Prospects, Needs follow-up and Lost with the reference's notes, Reset
+  filters while a view or search is set, the column Current status, narrower columns so every view fits 1203 px,
+  and the page scrolls (no `fill`). Kept: row click opens the record (the reference's per-row ⋯ "Edit" would be a
+  new action), the ⋯ menu and the prospects board.
 - 28 Nov (Payroll against the CTA reference): tabs Payroll costs and filings and Leaving employees (the old
   addresses still land on them), the tile Employees on payroll, the figures first and the step banner under them on
   an accent fill, the steps in one "Payroll run — Jul 2026" panel with every step's line shown and a status pill

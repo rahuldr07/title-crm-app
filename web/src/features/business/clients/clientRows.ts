@@ -33,13 +33,15 @@ export interface ClientRow {
 }
 
 export const CLIENT_VIEWS: readonly (readonly [ClientView, string, string])[] = [
-  ['all', 'All', ''],
+  ['all', 'All records', ''],
   ['clients', 'Clients', 'that are clients'],
   ['prospects', 'Prospects', 'that are prospects'],
   ['follow', 'Needs follow-up', 'that need following up'],
   ['inactive', 'Inactive', 'that are inactive'],
   ['lost', 'Lost', 'that were lost'],
 ]
+
+export const VIEW_NOTES: Record<ClientView, string> = { all: 'Clients and prospects', clients: 'Existing customers', prospects: 'Potential customers', follow: 'Contact is due', inactive: 'No longer ordering', lost: 'Closed prospects' }
 
 export function viewOf(asked: string | undefined, part: string | undefined): { view: ClientView; board: boolean } {
   if (asked === 'board') return { view: 'prospects', board: true }

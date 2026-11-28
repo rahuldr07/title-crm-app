@@ -18,7 +18,7 @@ import { now } from '@/shared/lib/clock'
 import { log } from '@/shared/lib/log'
 import { toneText } from '@/shared/ui/style'
 import { useSession } from '@/domain/auth/SessionProvider'
-import { CLIENT_VIEWS, clientNow, clientsCsv, inView, lastText, matches, stageChip, viewOf, type ClientRow } from './clientRows'
+import { CLIENT_VIEWS, clientNow, clientsCsv, inView, lastText, matches, stageChip, viewOf, VIEW_NOTES, type ClientRow } from './clientRows'
 import type { Cell } from '@/shared/ui/TableCells'
 import type { Col } from '@/shared/ui/tableModel'
 import { ProspectBoard, type LeadMoves, type LeadRow } from './LeadsView'
@@ -53,6 +53,7 @@ export function ClientsList({ source }: { source: ClientsSource }) {
       key,
       label,
       said,
+      detail: VIEW_NOTES[key],
       count: rows.filter((r) => inView(r, key)).length,
       ...(key === 'follow' ? { urgent: true, meaning: 'warn' as const } : key === 'lost' ? { meaning: 'bad' as const } : key === 'clients' ? { meaning: 'ok' as const } : {}),
     }))
@@ -132,11 +133,11 @@ export function ClientsList({ source }: { source: ClientsSource }) {
       : kind === 'prospect'
         ? {
             cols: [
-              { l: 'Name', w: 260, f: 1.4, card: 'primary' },
+              { l: 'Name', w: 220, f: 1.4, card: 'primary' },
               { l: 'Stage', w: 130, card: 'secondary' },
-              { l: 'Looked after by', w: 170, hideBelow: 'md', card: 'secondary' },
-              ...(priced ? [{ l: 'Worth a year', w: 130, num: true, hideBelow: 'md', card: 'hide' } as const] : []),
-              { l: 'Last contact', w: 160, card: 'secondary' },
+              { l: 'Looked after by', w: 150, hideBelow: 'md', card: 'secondary' },
+              ...(priced ? [{ l: 'Worth a year', w: 120, num: true, hideBelow: 'md', card: 'hide' } as const] : []),
+              { l: 'Last contact', w: 140, card: 'secondary' },
             ],
             cells: (r) => [name(r), stage(r), { v: r.owner ?? '' }, ...(priced ? [{ v: r.value === null ? '' : money(r.value), mono: true, sort: r.value ?? -1 }] : []), when(r.last, r.tone)],
           }
@@ -144,7 +145,7 @@ export function ClientsList({ source }: { source: ClientsSource }) {
             cols: [
               { l: 'Name', w: 260, f: 1.4, card: 'primary' },
               { l: 'Stage', w: 130, card: 'secondary' },
-              { l: 'Now', w: 300, f: 1, card: 'secondary' },
+              { l: 'Current status', w: 300, f: 1, card: 'secondary' },
             ],
             cells: (r) => [
               name(r),
@@ -170,10 +171,10 @@ export function ClientsList({ source }: { source: ClientsSource }) {
     <>
       <PageHead
         title="Clients"
-        sub="Everyone you work for and everyone you are talking to. A prospect becomes a client on the same record when you win it."
+        sub="Everyone you work for and everyone you are talking to."
         actions={
           <Btn {...blockedBy(source.adding.refused)} onClick={addProspect}>
-            Add prospect
+            ＋ Add prospect
           </Btn>
         }
         more={[
@@ -200,15 +201,15 @@ export function ClientsList({ source }: { source: ClientsSource }) {
         </div>
       ) : (
         <DataTable
-          fill
           mobile="cards"
           noun="records"
-          min={kind === 'all' ? 690 : priced ? 900 : 780}
+          min={kind === 'all' ? 690 : 780}
           search="Search clients"
           query={query}
           onQuery={setQuery}
           pills={views}
           tiles
+          reset="Reset filters"
           activePill={shown}
           onPill={setView}
           facets={seg}
