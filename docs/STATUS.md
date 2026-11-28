@@ -37,6 +37,10 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 28 Nov (Team time against the CTA reference): tabs Schedule and Late arrivals (old Roster, Late marks and Late
+  logins addresses still land on them), "N available time requests in Approvals" and "Today's staff attendance".
+  Kept: the editable seven-day roster (the reference's Schedule is a read-only summary), the late-mark list and the
+  presence note (the reference has demo text there). `flows-hr.mjs` finds the new tab and line.
 - 28 Nov (People against the CTA reference, owner approved 1–10): sub-line "Manage everyone in your organization.
   …", "＋ Add person", tiles Active employees, Checked in now, Away today and Disabled with the reference's notes,
   All as a chip in the filter row (`DataTable` pill `chip`; Active stays the default view), an always-shown "All

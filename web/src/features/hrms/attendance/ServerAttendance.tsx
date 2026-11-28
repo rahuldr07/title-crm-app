@@ -40,9 +40,9 @@ export function ServerAttendance() {
       ) : null}
       <TabPanel id="attend" index={TEAM_TABS.indexOf(tab)}>
         {tab === 'Today' ? <TeamToday /> : null}
-        {tab === 'Roster' ? <RosterPanel /> : null}
+        {tab === 'Schedule' ? <RosterPanel /> : null}
         {tab === 'Month' ? <MonthPanel /> : null}
-        {tab === 'Late marks' ? <LatePanel /> : null}
+        {tab === 'Late arrivals' ? <LatePanel /> : null}
       </TabPanel>
     </>
   )

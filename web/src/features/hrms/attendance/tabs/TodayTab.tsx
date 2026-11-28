@@ -47,7 +47,7 @@ export function TodayTab({
       {waiting ? (
         <Banner
           tone="info"
-          title={`${waiting} waiting in Approvals`}
+          title={`${waiting} available time request${waiting === 1 ? '' : 's'} in Approvals`}
           action={
             <Btn variant="outline" size="sm" onClick={() => go({ to: '/approvals' })}>
               Open Approvals
@@ -65,7 +65,7 @@ export function TodayTab({
       </Kpis>
       <Note top={8}>{PRESENCE_TERMS}</Note>
 
-      <SectionHead>Who is in today</SectionHead>
+      <SectionHead>Today’s staff attendance</SectionHead>
       <Card padded>
         <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">
           {[...groups].map(([dept, people]) => {

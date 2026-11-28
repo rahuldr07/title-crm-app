@@ -65,14 +65,14 @@ function Attendance() {
   const heads = headcount(list, now(), clock.markOf)
   const waiting = useApprovals().waiting.filter((r) => TIME_KINDS.includes(r.kind)).length
 
-  const tabs: [Tab, number | null][] = TEAM_TABS.map((t) => [t, t === 'Late marks' ? openLate.length || null : null])
+  const tabs: [Tab, number | null][] = TEAM_TABS.map((t) => [t, t === 'Late arrivals' ? openLate.length || null : null])
 
   const sub =
     tab === 'Month'
       ? `${month} · ${list.length} people · All times IST`
-      : tab === 'Roster'
+      : tab === 'Schedule'
         ? 'A week at a time, up to four weeks ahead, with holidays, leave and swaps · All times IST'
-        : tab === 'Late marks'
+        : tab === 'Late arrivals'
           ? `Last 30 days · ${lateGraceMins} minutes of grace before a punch counts as late · All times IST`
           : `${fmtDate(today)} · All times IST`
 
@@ -139,13 +139,13 @@ function Attendance() {
           />
         ) : null}
 
-        {tab === 'Roster' ? <RosterTab list={list} today={today} /> : null}
+        {tab === 'Schedule' ? <RosterTab list={list} today={today} /> : null}
 
         {tab === 'Month' ? (
           <MonthTab list={list} month={month} onMonth={setMonth} openPerson={openStats} />
         ) : null}
 
-        {tab === 'Late marks' ? (
+        {tab === 'Late arrivals' ? (
           <LateTab
             list={list}
             today={today}
