@@ -43,6 +43,7 @@ export function DataTable({
   pills,
   tiles,
   serial = true,
+  pageSize,
   activePill,
   homePill = 'all',
   onPill,
@@ -94,7 +95,7 @@ export function DataTable({
   const [localSort, setSorting] = useState<SortingState>([])
   const prefs = useTablePrefs()
   const on = featuresOf(features, paged)
-  const size = paged ? (prefs.size ?? 25) : Math.max(rows.length, 1)
+  const size = paged ? (pageSize ?? prefs.size ?? 25) : Math.max(rows.length, 1)
   const sorting = server ? serverSorting(cols, server) : localSort
 
   const active = activePill ?? innerPill
@@ -350,7 +351,7 @@ export function DataTable({
 
   const base = total ?? rows.length
   const hideable = table.getAllLeafColumns().filter((c) => c.getCanHide())
-  const sizing = on.sizes && base > SHORT_LIST
+  const sizing = on.sizes && !pageSize && base > SHORT_LIST
   const viewMenu =
     hideable.length || sizing ? (
       <ViewMenu

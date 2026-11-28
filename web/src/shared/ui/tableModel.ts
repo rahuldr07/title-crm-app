@@ -56,6 +56,7 @@ export interface DataTableProps {
   pills?: TablePill[]
   tiles?: boolean
   serial?: boolean
+  pageSize?: number
   activePill?: string
   homePill?: string
   onPill?: (key: string) => void

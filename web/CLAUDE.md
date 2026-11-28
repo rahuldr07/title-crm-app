@@ -834,7 +834,13 @@ The weights are three: `--weight-regular` 400, `--weight-medium` 500 and
 classic block, and `font-bold` only in the report (invariant 2).
 
 **There is no grey text.** There are two inks, `--foreground` and `--ink2`
-(a meta line: `.tf-muted`, a table's sub-line, a hint, a label), and no third.
+(a meta line: `.tf-muted`, a table's sub-line, a hint, a label), and one heading colour,
+`--heading` (`#253247` in Day, each other theme's `--foreground`; owner, 28 Nov: the reference file's
+colours), on the page title, card, section and dialog headings and nowhere else. A field's edge is
+`--field` (`#D6DFED` in Day, the reference's; each other theme's `--control`), and the sidebar's group
+labels are `--placeholder`. A stage pill and a stage bar draw violet, teal and pink as blue, as the
+reference draws every working stage, so the hue picked in Settings › Workflow shows only as amber, green
+or blue.
 `--muted-foreground` exists only in the classic block; the screens that used
 `text-muted-foreground` now say `text-foreground` and keep full ink until they are
 rebuilt. Do not reintroduce another text

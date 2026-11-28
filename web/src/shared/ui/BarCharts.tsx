@@ -8,8 +8,10 @@ export interface BarListRow { id: string; label: ReactNode; sub?: ReactNode; seg
 
 const real = (v: number | undefined) => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
 
+const ONE_BLUE: readonly string[] = ['violet', 'teal', 'pink']
+
 function Bar({ tone, style }: { tone: BarTone | 'mark'; style?: CSSProperties }) {
-  const hue = (HUES as readonly string[]).includes(tone) ? { '--bt': `var(--hue-${tone}-solid)` } : null
+  const hue = (HUES as readonly string[]).includes(tone) ? { '--bt': `var(--hue-${ONE_BLUE.includes(tone) ? 'blue' : tone}-solid)` } : null
   return <i data-tone={tone} style={{ ...hue, ...style }} />
 }
 

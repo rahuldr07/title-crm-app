@@ -37,6 +37,12 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 28 Nov (reference colours and Orders paging, branch `newchanges`, local only): owner: "all like how it is in
+  the reference file". `--heading` `#253247` on titles and headings, `--field` `#D6DFED` on field edges, group labels
+  in `--placeholder`, and stage pills and bars in one blue (violet, teal and pink map to blue; amber and green stay),
+  which overrides the per-status hue from Settings › Workflow for those three. Field edges are now about 1.3:1 on
+  white, under WCAG 1.4.11's 3:1, by the owner's choice. Orders on a desktop shows 6 orders a page in every view
+  (`DataTable pageSize`, the page in `?p=`); the phone cards still grow.
 - 28 Nov (type and Overview, branch `newchanges`, local only): the face is the system font, the reference file's
   stack (`system-ui`, `-apple-system`, `BlinkMacSystemFont`, `"Segoe UI"`) after the Inter it names but never
   loads; the two Inter files and their `@font-face` rules are gone. Page titles are 20 px (18 on phones) with a
