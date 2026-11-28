@@ -99,17 +99,30 @@ export function FootRow({ lead, scope, cells }: { lead: number; scope: boolean; 
   )
 }
 
+export function ResetAnd({ label, onReset, children }: { label: string | undefined; onReset: (() => void) | undefined; children: ReactNode }) {
+  return (
+    <>
+      {label && onReset ? (
+        <Btn variant="outline" onClick={onReset}>
+          {label}
+        </Btn>
+      ) : null}
+      {children}
+    </>
+  )
+}
+
 export const NoHead = () => (
   <th scope="col" className="tf-table__no">
     S.No.
   </th>
 )
 
-export function PillTiles({ noun, pills, active, onPick }: { noun: string; pills: readonly { key: string; label: string; count?: number; urgent?: boolean; meaning?: 'ok' | 'warn' | 'bad' }[]; active: string; onPick: (key: string) => void }) {
+export function PillTiles({ noun, pills, active, onPick }: { noun: string; pills: readonly { key: string; label: string; detail?: string; count?: number; urgent?: boolean; meaning?: 'ok' | 'warn' | 'bad' }[]; active: string; onPick: (key: string) => void }) {
   return (
     <Kpis label={`Show ${noun}`} style={{ marginBottom: 'var(--gap)' }}>
       {pills.map((p) => (
-        <Kpi key={p.key} title={p.label} value={p.count ?? 0} tone={p.meaning ?? (p.urgent && p.count ? 'warn' : undefined)} pressed={p.key === active} onClick={() => onPick(p.key)} />
+        <Kpi key={p.key} title={p.label} value={p.count ?? 0} detail={p.detail} tone={p.meaning ?? (p.urgent && p.count ? 'warn' : undefined)} pressed={p.key === active} onClick={() => onPick(p.key)} />
       ))}
     </Kpis>
   )

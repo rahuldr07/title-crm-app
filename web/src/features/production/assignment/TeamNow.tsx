@@ -17,7 +17,7 @@ import { Card } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { Combobox } from '@/shared/ui/Combobox'
 import { DataTable } from '@/shared/ui/DataTable'
-import { deskCounts, deskFor, seedDesk, serverDesk, TEAM_VIEWS, teamState, viewOf, type DeskRow } from './team'
+import { deskCounts, deskFor, seedDesk, serverDesk, TEAM_VIEWS, teamState, VIEW_NOTES, viewOf, type DeskRow } from './team'
 
 function Desk({ rows, zone, mayOpen, loading, failed }: { rows: readonly DeskRow[]; zone: string; mayOpen: (number: string) => boolean; loading?: boolean; failed?: boolean }) {
   const { can } = useSession()
@@ -40,8 +40,9 @@ function Desk({ rows, zone, mayOpen, loading, failed }: { rows: readonly DeskRow
           mobile="cards"
           min={880}
           loading={!!loading}
-          pills={TEAM_VIEWS.map(([key, label]) => ({ key, label, count: counts[key], ...(key === 'look' && counts[key] ? { meaning: 'warn' as const } : key === 'working' && counts[key] ? { meaning: 'ok' as const } : {}) }))}
+          pills={TEAM_VIEWS.map(([key, label]) => ({ key, label, detail: VIEW_NOTES[key], count: counts[key], ...(key === 'look' && counts[key] ? { meaning: 'warn' as const } : key === 'working' && counts[key] ? { meaning: 'ok' as const } : {}) }))}
           tiles
+          reset="Reset filters"
           activePill={view}
           onPill={(next) => navigate({ to: '/team', search: next === 'all' ? {} : { view: next }, replace: true })}
           search="Search people"
@@ -50,10 +51,10 @@ function Desk({ rows, zone, mayOpen, loading, failed }: { rows: readonly DeskRow
           onClear={dept ? () => setDept('') : undefined}
           cols={[
             { l: 'Person', w: 200, f: 0, card: 'primary' },
-            { l: 'State', w: 190, f: 0, card: 'secondary' },
-            { l: 'On order', card: 'secondary' },
-            { l: `Checkpoint (${zone})`, w: 190, f: 0, sort: false, card: 'secondary' },
-            { l: 'Today', w: 150, f: 0, card: 'secondary' },
+            { l: 'Work status', w: 190, f: 0, card: 'secondary' },
+            { l: 'Current or next order', card: 'secondary' },
+            { l: `Due (${zone})`, w: 190, f: 0, sort: false, card: 'secondary' },
+            { l: 'Today’s tasks', w: 170, f: 0, card: 'secondary' },
           ]}
           rows={shown.map((r) => {
             const person = opens ? r.personId : undefined
@@ -74,7 +75,7 @@ function Desk({ rows, zone, mayOpen, loading, failed }: { rows: readonly DeskRow
                 r.on ? { v: r.on.line, s: r.on.sub, sort: r.on.number } : { v: r.away ? '' : (r.idle ?? '—') },
                 r.checkpoint ? { v: r.checkpoint.at, s: r.checkpoint.rel, tone: r.checkpoint.late ? ('bad' as const) : undefined } : { v: r.away ? '' : '—' },
                 r.today
-                  ? { v: `${r.today.todo} to do`, s: `${r.today.done} done${r.today.carried ? ` · ${r.today.carried} carried in` : ''}${r.today.behind ? ` · ${r.today.behind} behind` : ''}`, sort: r.today.todo }
+                  ? { v: `${r.today.todo} pending`, s: `${r.today.done} completed${r.today.carried ? ` · ${r.today.carried} from earlier days` : ''}${r.today.behind ? ` · ${r.today.behind} behind` : ''}`, sort: r.today.todo }
                   : { v: '' },
               ],
             }

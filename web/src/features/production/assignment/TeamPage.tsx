@@ -45,7 +45,7 @@ function Team({ server, waiting, desks, first, fault }: { server: boolean; waiti
     <>
       <PageHead
         title={!lead && desks.length === 1 ? `${desks[0] ?? ''} desk` : 'Team'}
-        sub={server ? 'Who is working on what right now. It refreshes every minute.' : 'Who has what today, from the orders as they stand.'}
+        sub={server ? 'See each staff member’s work and availability today. It refreshes every minute.' : 'See each staff member’s work and availability today.'}
         more={lead ? more : undefined}
         tabs={
           lead ? (

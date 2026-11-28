@@ -44,6 +44,7 @@ interface TablePill {
   key: string
   label: string
   said?: string
+  detail?: string
   count?: number
   urgent?: boolean
   tone?: 'waiting'
@@ -55,6 +56,7 @@ export interface DataTableProps {
   rows: DataRow[]
   pills?: TablePill[]
   tiles?: boolean
+  reset?: string
   serial?: boolean
   pageSize?: number
   activePill?: string

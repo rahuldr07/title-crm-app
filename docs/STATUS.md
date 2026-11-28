@@ -37,6 +37,12 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 28 Nov (Team against the CTA reference, owner approved): sub-line "See each staff member's work and availability
+  today.", tabs Today's workload and Unassigned, tiles Team members, Needs attention, Checked in now and Away today
+  with the reference's notes (`DataTable` pill `detail`), columns Work status, Current or next order, Due (ET) and
+  Today's tasks ("N pending / N completed · N from earlier days"), and a Reset filters button while a view, search
+  or department is set (`DataTable reset`). Export CSV is left out: Team has no export. `journeys.mjs` and
+  `flows-orders.mjs` find the Unassigned tab.
 - 28 Nov (Overview against the CTA reference, owner approved): tile notes "received today", "sent on time",
   "Target: 98%"; Sent today opens Orders › Delivered; Needs your attention reads Orders are past due, Orders ready to
   be assigned, Requests awaiting approval and Staff member needs attention, the late line "Oldest: … · 6h late ·

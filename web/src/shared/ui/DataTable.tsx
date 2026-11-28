@@ -4,7 +4,7 @@ import { cn } from '@/shared/lib/cn'
 import { bySortValue, sortValue } from '@/shared/lib/tableSort'
 import { QuickViews } from './QuickViews'
 import { pressable } from './pressable'
-import { EmptyRow, FootRow, NoHead, PillTiles, SkeletonRows, cellBody, type Cell } from './TableCells'
+import { EmptyRow, FootRow, NoHead, PillTiles, ResetAnd, SkeletonRows, cellBody, type Cell } from './TableCells'
 import { FilterBar, ViewMenu } from './FilterBar'
 import { groupsOf } from '@/shared/lib/groups'
 import { resetWidths, setShown, setSize, useTablePrefs, type PageSize } from './tablePrefs'
@@ -42,6 +42,7 @@ export function DataTable({
   rows: rowsIn,
   pills,
   tiles,
+  reset,
   serial = true,
   pageSize,
   activePill,
@@ -372,7 +373,7 @@ export function DataTable({
           facets={facets}
           compact={fill || phone}
           more={more?.length ? <RowActions name={noun} actions={more} /> : null}
-          view={viewMenu}
+          view={<ResetAnd label={reset} onReset={filtered ? clear : undefined}>{viewMenu}</ResetAnd>}
         />
       ) : null}
 

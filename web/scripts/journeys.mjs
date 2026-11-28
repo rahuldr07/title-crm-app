@@ -231,7 +231,7 @@ const sendBack = async () => {
 const lead = async () => {
   const page = await signIn(LEAD)
   await open(page, '/team?tab=place')
-  const exceptions = page.getByRole('main').getByRole('tab', { name: /^Nobody on it( \d+)?$/ })
+  const exceptions = page.getByRole('main').getByRole('tab', { name: /^Unassigned( \d+)?$/ })
   const count = async () => Number((await exceptions.innerText()).match(/\d+/)?.[0] ?? 0)
   const before = await count()
   report(before > 0, `there are orders to place now (${before})`)
