@@ -144,6 +144,7 @@ function MyWork({ tabs }: { tabs: ReactNode }) {
         <Checkin />
         <YourWish celebrations={yours} firstName={me.n.split(' ')[0] ?? me.n} />
         {away ? <Banner tone="info" title={away} /> : null}
+        <TargetCard done={wk.done} target={me.cap} checking={checking} before={!mark} />
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-(--stack) min-[1080px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
           <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--stack) max-[1079px]:contents">
             {cur ? (
@@ -159,7 +160,6 @@ function MyWork({ tabs }: { tabs: ReactNode }) {
             <MyWaiting />
           </div>
           <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--stack) max-[1079px]:contents">
-            <TargetCard done={wk.done} target={me.cap} checking={checking} before={!mark} />
             <ForYou rows={forYou} onPost={addUpdate} dept={stageName(me.dep[0] ?? '') || 'your team'} />
           </div>
         </div>

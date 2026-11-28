@@ -56,6 +56,7 @@ export function ServerMyWork({ tabs }: { tabs: ReactNode }) {
           </Banner>
         ) : null}
         <Fault text={work.isError ? 'Your queue could not be read from the server. Reload to try again.' : null} />
+        {work.data ? <TargetCard done={q.done + mine.filter((x) => x.done).length} target={work.data.target} checking={checking} before={!!attendance.today && !attendance.today.punches.length} /> : null}
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-(--stack) min-[1080px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
           <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--stack) max-[1079px]:contents">
             {cur ? (
@@ -75,7 +76,6 @@ export function ServerMyWork({ tabs }: { tabs: ReactNode }) {
             <MyWaiting />
           </div>
           <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--stack) max-[1079px]:contents">
-            {work.data ? <TargetCard done={q.done + mine.filter((x) => x.done).length} target={work.data.target} checking={checking} before={!!attendance.today && !attendance.today.punches.length} /> : null}
             {soon.length ? <ForYou rows={soon} /> : null}
           </div>
         </div>
