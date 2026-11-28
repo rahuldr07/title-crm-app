@@ -96,13 +96,13 @@ describe('the kit', () => {
 })
 
 describe('corner sizes', () => {
-  it('are six, at 6, 8, 10, 12 and 16 px and full', () => {
+  it('are six, at 6, 8, 10, 12 and 14 px and full', () => {
     expect(Object.fromEntries(Object.entries(scale).filter(([k]) => k.startsWith('--radius')))).toEqual({
       '--radius-xs': '6px',
       '--radius-ctl': '8px',
       '--radius-card': '10px',
       '--radius-sheet': '12px',
-      '--radius-dialog': '16px',
+      '--radius-dialog': '14px',
       '--radius-full': '9999px',
     })
   })

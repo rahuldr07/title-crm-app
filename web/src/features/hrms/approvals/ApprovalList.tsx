@@ -51,8 +51,8 @@ export function ApprovalList({
                 {...(row.note ? { note: { from: row.who.split(' ')[0] ?? row.who, text: row.note } } : {})}
                 actions={
                   <DecideButtons
-                    inline
                     can
+                    about={`${row.who} · ${row.label}`}
                     why=""
                     busy={busy}
                     noun={KIND_NOUN[row.kind]}

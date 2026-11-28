@@ -61,6 +61,7 @@ export function ClientsList({ source }: { source: ClientsSource }) {
   const addProspect = () =>
     openModal({
       title: 'Add a prospect',
+      size: 'lg',
       body: source.adding.form({
         onCancel: closeModal,
         onAdded: (id, name) => {

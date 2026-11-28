@@ -261,7 +261,7 @@ not held to the first: it still reads the `--c` and `--v` the old wrappers set. 
 not checked there; a utility on a token is the way to style a one-off.
 
 **Radii are six**, with no other name: `--radius-xs` 6 px, `--radius-ctl` 8,
-`--radius-card` 10, `--radius-sheet` 12, `--radius-dialog` 16 and `--radius-full`
+`--radius-card` 10, `--radius-sheet` 12, `--radius-dialog` 14 and `--radius-full`
 (`rounded-xs`, `rounded-ctl`, `rounded-card`, `rounded-sheet`, `rounded-dialog`,
 `rounded-full`), the owner's reference theme of 25 Nov 2026 (`plans/reference-theme.md`).
 `full` is every chip, pill, status, segment, avatar and switch; `card` every card-like

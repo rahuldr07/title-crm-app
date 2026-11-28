@@ -51,9 +51,9 @@
   --edge: #DCE3EC;
   --bw: 1px;
   --link-deco: none;
-  --scrim: rgb(21 43 77 / .38);
+  --scrim: rgb(20 35 59 / .4);
   --shadow-float: 0 8px 24px rgb(36 52 75 / .13);
-  --shadow-modal: 0 20px 80px rgb(16 38 76 / .21);
+  --shadow-modal: 0 18px 60px rgb(20 35 59 / .2);
   --logo-filter: none;
 }
 
@@ -466,7 +466,7 @@
   --radius-ctl: 8px;
   --radius-card: 10px;
   --radius-sheet: 12px;
-  --radius-dialog: 16px;
+  --radius-dialog: 14px;
   --radius-full: 9999px;
 
   --ctl-h: 2.5rem;

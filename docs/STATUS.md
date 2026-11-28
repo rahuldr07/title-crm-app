@@ -37,6 +37,13 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 28 Nov (CTA reference, `Title CRM - CTA Updated.html`, branch `newchanges`): the CTA buttons already matched
+  (primary `#2164BD`, 8 px, 14 px at 500); what they open now follows it. Every dialog: a ruled header with
+  a 22 px semibold title and a boxed 36 px close, 18 x 22 px body and footer, help at 12 px, corners 14 px,
+  the reference's shadow and a 40% navy backdrop. Add prospect opens wide (two columns). Approvals' Decline
+  opens "Decline request" (name and kind under the title, the reason in a tinted box, pill Cancel and Send)
+  instead of the inline box. New order stays a page (owner, 28 Nov) with tinted sections. Not done: the
+  reference's Order inbox workspace (owner: its own step).
 - 26 Nov (second reference, fonts, motion and colours, branch `newchanges`): motion is off as in the
   reference (duration tokens 0 ms; `--duration-turn` 150 ms for chevrons; sign-in, tabs, drawer and
   row-flash effects made still; spinners, skeletons, the toast countdown and drag-and-drop keep
