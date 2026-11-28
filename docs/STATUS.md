@@ -37,6 +37,13 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 28 Nov (People against the CTA reference, owner approved 1–10): sub-line "Manage everyone in your organization.
+  …", "＋ Add person", tiles Active employees, Checked in now, Away today and Disabled with the reference's notes,
+  All as a chip in the filter row (`DataTable` pill `chip`; Active stays the default view), an always-shown "All
+  departments" dropdown, Reset filters while a view, search or department is set, columns Person and Actions, the
+  department as a blue tag, and narrower columns with the email cut short, so the table fits 1203 px and the page
+  scrolls (no `fill`). The ⋯ menu (import, export, departments), the 20 px title and the footer count stay.
+  `shots.mjs` finds the renamed Add person button.
 - 28 Nov (Approvals against the CTA reference, owner approved): sub-line "Review and respond to staff requests.",
   the bulk button "Review N eligible requests" (same confirm), the chip and row label Attendance corrections, and
   each request as a line in one bordered panel (`ApprovalCard line`, `.tf-reqs`): name and a blue kind tag, the date

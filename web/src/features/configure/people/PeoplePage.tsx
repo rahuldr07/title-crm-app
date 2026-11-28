@@ -8,7 +8,8 @@ import { StaffImport } from '@/shared/editors/StaffImport'
 import { Avatar } from '@/shared/ui/Avatar'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
-import { Combobox } from '@/shared/ui/Combobox'
+import { Select } from '@/shared/ui/Controls'
+import { inBar } from '@/shared/ui/style'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
 import { Fault } from '@/shared/ui/Fault'
 import { PageHead } from '@/shared/ui/PageHead'
@@ -29,7 +30,7 @@ import { staffRefusal as serverRefusal, useStaffBook } from '@/domain/people/sta
 import { useStaffWrites, useStaffWritesPending } from '@/domain/people/useStaffServer'
 import { lifecycleOf } from '@/domain/people/lifecycle'
 import type { Person } from '@/data/types'
-import { PEOPLE_VIEWS, SERVER_VIEWS, inPeopleView, peopleCsv, peopleRows, stateChip, viewOf, type PeopleRow } from './peopleRows'
+import { PEOPLE_VIEWS, SERVER_VIEWS, VIEW_NOTES, inPeopleView, peopleCsv, peopleRows, stateChip, viewOf, type PeopleRow } from './peopleRows'
 
 const EMPTY = 'Nobody matches. Clear the filters, or add a person.'
 
@@ -126,9 +127,9 @@ function People() {
               </span>
             ),
             sort: r.name,
-            s: r.sub || undefined,
+            s: r.sub ? <span className="block max-w-44 truncate">{r.sub}</span> : undefined,
           },
-          { v: r.dept },
+          { v: r.dept, chip: 'b' as const },
           { v: r.role },
           { v: r.shift, small: true },
           { v: r.stateWord, chip: stateChip(r), s: r.load ? `${r.load} today` : undefined },
@@ -144,10 +145,10 @@ function People() {
     <>
       <PageHead
         title="People"
-        sub="Everyone who signs in. Open a person for their record, pay details and access."
+        sub="Manage everyone in your organization. Open a person for their record, pay details and access."
         actions={
           <Btn {...blockedBy(manage)} onClick={() => editStaff()}>
-            Add a person
+            ＋ Add person
           </Btn>
         }
         more={[
@@ -173,32 +174,32 @@ function People() {
         </Banner>
       ) : null}
       <DataTable
-        fill
         paged={false}
         mobile="cards"
         noun="people"
-        min={900}
+        min={820}
         search="Search name, email or department"
         query={query}
         onQuery={setQuery}
         pills={shownViews.map(([key, label]) => {
           const count = rows.filter((r) => inDept(r) && inPeopleView(r, key)).length
-          return { key, label, count, ...(key === 'active' ? { meaning: 'ok' as const } : key === 'away' && count ? { meaning: 'warn' as const } : {}) }
+          return { key, label, count, ...(key === 'all' ? { chip: true } : { detail: VIEW_NOTES[key] }), ...(key === 'active' ? { meaning: 'ok' as const } : key === 'away' && count ? { meaning: 'warn' as const } : {}) }
         })}
         tiles
+        reset="Reset filters"
         activePill={view}
         homePill="active"
         onPill={setView}
-        facets={depts.length > 1 ? <Combobox facet label="Department" options={depts.map((d) => [d, d] as const)} value={dept} onChange={setDept} /> : undefined}
+        facets={depts.length > 1 ? <Select label="Filter by department" className={inBar} options={[['', 'All departments'] as const, ...depts.map((d) => [d, d] as const)]} value={dept} onChange={setDept} /> : undefined}
         parts={dept ? [`in ${dept}`] : []}
         onClear={dept ? () => setDept('') : undefined}
         cols={[
-          { l: 'Name', w: 260, f: 1.4, card: 'primary' },
-          { l: 'Department', w: 160, card: 'secondary' },
-          { l: 'Role', w: 140, hideBelow: 'md', card: 'hide' },
-          { l: 'Shift (IST)', w: 200, hideBelow: 'lg', card: 'hide' },
-          { l: 'Today', w: 160, card: 'secondary' },
-          { l: '', w: 64, f: 0, sort: false, pin: 'end' },
+          { l: 'Person', w: 190, f: 1.4, card: 'primary' },
+          { l: 'Department', w: 120, card: 'secondary' },
+          { l: 'Role', w: 80, hideBelow: 'md', card: 'hide' },
+          { l: 'Shift (IST)', w: 160, hideBelow: 'lg', card: 'hide' },
+          { l: 'Today', w: 130, card: 'secondary' },
+          { l: 'Actions', w: 72, f: 0, sort: false, pin: 'end' },
         ]}
         rows={table}
         emptyText={EMPTY}

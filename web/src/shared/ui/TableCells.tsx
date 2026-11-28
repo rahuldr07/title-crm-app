@@ -6,7 +6,7 @@ import { Avatar } from './Avatar'
 import { Kpi, Kpis } from './Kpi'
 import { Chip } from './Chip'
 import { Empty } from './Banner'
-import { Btn } from './Button'
+import { Btn, Pill } from './Button'
 import { SkeletonText } from './Skeleton'
 
 export interface Cell {
@@ -99,6 +99,19 @@ export function FootRow({ lead, scope, cells }: { lead: number; scope: boolean; 
   )
 }
 
+export function TileChips({ pills, active, onPick }: { pills: readonly { key: string; label: string; chip?: boolean }[]; active: string; onPick: (key: string) => void }) {
+  const chips = pills.filter((p) => p.chip)
+  return chips.length ? (
+    <>
+      {chips.map((p) => (
+        <Pill key={p.key} on={p.key === active} onClick={() => onPick(p.key)}>
+          {p.label}
+        </Pill>
+      ))}
+    </>
+  ) : null
+}
+
 export function ResetAnd({ label, onReset, children }: { label: string | undefined; onReset: (() => void) | undefined; children: ReactNode }) {
   return (
     <>
@@ -118,10 +131,10 @@ export const NoHead = () => (
   </th>
 )
 
-export function PillTiles({ noun, pills, active, onPick }: { noun: string; pills: readonly { key: string; label: string; detail?: string; count?: number; urgent?: boolean; meaning?: 'ok' | 'warn' | 'bad' }[]; active: string; onPick: (key: string) => void }) {
+export function PillTiles({ noun, pills, active, onPick }: { noun: string; pills: readonly { key: string; label: string; detail?: string; chip?: boolean; count?: number; urgent?: boolean; meaning?: 'ok' | 'warn' | 'bad' }[]; active: string; onPick: (key: string) => void }) {
   return (
     <Kpis label={`Show ${noun}`} style={{ marginBottom: 'var(--gap)' }}>
-      {pills.map((p) => (
+      {pills.filter((p) => !p.chip).map((p) => (
         <Kpi key={p.key} title={p.label} value={p.count ?? 0} detail={p.detail} tone={p.meaning ?? (p.urgent && p.count ? 'warn' : undefined)} pressed={p.key === active} onClick={() => onPick(p.key)} />
       ))}
     </Kpis>

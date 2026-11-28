@@ -45,6 +45,7 @@ interface TablePill {
   label: string
   said?: string
   detail?: string
+  chip?: boolean
   count?: number
   urgent?: boolean
   tone?: 'waiting'

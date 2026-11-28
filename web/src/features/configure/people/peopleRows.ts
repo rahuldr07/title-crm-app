@@ -28,12 +28,14 @@ export interface PeopleRow {
 }
 
 export const PEOPLE_VIEWS: readonly (readonly [PeopleView, string])[] = [
-  ['active', 'Active'],
+  ['active', 'Active employees'],
   ['in', 'Checked in now'],
   ['away', 'Away today'],
   ['disabled', 'Disabled'],
   ['all', 'All'],
 ]
+
+export const VIEW_NOTES: Record<PeopleView, string> = { active: 'Active staff records', in: 'Currently checked in', away: 'On leave or off shift', disabled: 'Access disabled', all: '' }
 
 export const SERVER_VIEWS: readonly PeopleView[] = ['active', 'disabled', 'all']
 

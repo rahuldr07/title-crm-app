@@ -4,7 +4,7 @@ import { cn } from '@/shared/lib/cn'
 import { bySortValue, sortValue } from '@/shared/lib/tableSort'
 import { QuickViews } from './QuickViews'
 import { pressable } from './pressable'
-import { EmptyRow, FootRow, NoHead, PillTiles, ResetAnd, SkeletonRows, cellBody, type Cell } from './TableCells'
+import { EmptyRow, FootRow, NoHead, PillTiles, ResetAnd, SkeletonRows, TileChips, cellBody, type Cell } from './TableCells'
 import { FilterBar, ViewMenu } from './FilterBar'
 import { groupsOf } from '@/shared/lib/groups'
 import { resetWidths, setShown, setSize, useTablePrefs, type PageSize } from './tablePrefs'
@@ -369,7 +369,7 @@ export function DataTable({
         <FilterBar
           pipeline={pipeline}
           search={search ? { label: search, value: query, onChange: setQuery } : undefined}
-          views={pills && !tiles ? <QuickViews views={pills} active={active} onPick={setActive} /> : null}
+          views={pills && !tiles ? <QuickViews views={pills} active={active} onPick={setActive} /> : pills ? <TileChips pills={pills} active={active} onPick={setActive} /> : null}
           facets={facets}
           compact={fill || phone}
           more={more?.length ? <RowActions name={noun} actions={more} /> : null}

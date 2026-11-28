@@ -1273,7 +1273,7 @@ A module imports only from its own layer or the ones below it.
   kept per table in `tablePrefs.ts` (localStorage), and appears only on a table with either.
   `emptyText` is required and says why the table is empty and what to do next;
   with a pill or search active, the empty row also offers "Clear filters". A table whose
-  default pill is not All passes it as `homePill`, so that pill shows no "Clear all". A pill's `detail` is the note under a `tiles` figure, and `reset` names a button in the bar shown only while a pill, search or `onClear` filter is set (Team's Reset filters). A pill's
+  default pill is not All passes it as `homePill`, so that pill shows no "Clear all". A pill's `detail` is the note under a `tiles` figure, a pill with `chip` is drawn as a chip in the bar instead of a tile (People's All), and `reset` names a button in the bar shown only while a pill, search or `onClear` filter is set (Team's Reset filters). A pill's
   `said` is the phrase the count line uses for it ("3 of 90 counties with a broken link"); without it the label,
   lowercased, is used. Orders keeps
   its views in the band's tabs instead: `pillsFor()` in `src/domain/orders/ordersFilter.ts` gives each
