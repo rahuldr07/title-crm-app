@@ -37,6 +37,8 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 28 Nov (Overview): the celebrations card is "Birthdays this week" and lists birthdays only (owner); work
+  anniversaries are no longer shown there. My work's own greeting still counts both.
 - 28 Nov (reference colours and Orders paging, branch `newchanges`, local only): owner: "all like how it is in
   the reference file". `--heading` `#253247` on titles and headings, `--field` `#D6DFED` on field edges, group labels
   in `--placeholder`, and stage pills and bars in one blue (violet, teal and pink map to blue; amber and green stay),

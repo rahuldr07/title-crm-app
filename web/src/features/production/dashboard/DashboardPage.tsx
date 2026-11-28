@@ -85,7 +85,7 @@ function Dashboard() {
       valueSub: s.late ? `${s.late} late` : undefined,
     }))
   const depts = deptLines(seedLoad(desks, loads, now()))
-  const wishes = celebrationsWithin(allStaff, now(), 7)
+  const wishes = celebrationsWithin(allStaff, now(), 7).filter((c) => c.kind === 'birthday')
 
   return (
     <>
@@ -115,7 +115,7 @@ function Dashboard() {
       {can('pricing') ? <MoneyGlance /> : null}
       {wishes.length ? (
         <div className="mt-(--stack)">
-          <TeamWishes celebrations={wishes} title="Birthdays and anniversaries this week" />
+          <TeamWishes celebrations={wishes} title="Birthdays this week" />
         </div>
       ) : null}
     </>
