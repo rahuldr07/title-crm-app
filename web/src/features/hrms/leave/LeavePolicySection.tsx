@@ -11,5 +11,5 @@ export default function LeavePolicySection() {
       <LeavePolicy />
     </RequireCap>
   )
-  return <ServerScreen title="Leave policy and kinds" needs={['leave.request']} connected={book.server} server={<PolicyPanel />} seed={seed} />
+  return <ServerScreen title="Leave rules and types" needs={['leave.request']} connected={book.server} server={<PolicyPanel />} seed={seed} />
 }

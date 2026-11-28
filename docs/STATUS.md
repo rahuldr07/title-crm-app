@@ -37,6 +37,13 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 28 Nov (Settings against the CTA reference, Company profile and the section list): sections Attendance rules and
+  locations, Leave rules and types, Delivery time targets and Quality check scoring (addresses unchanged; "sla",
+  "turnaround", "qc", "policy" and "kinds" still find them), the setup notice "N setup steps need attention ·
+  Review your workspace setup · Open setup checklist", the date format's "Example: …" and Close workspace. Kept:
+  the app's sub-line (the reference's is demo text), saving as each field changes (no Cancel and Save changes
+  pair) and the sections' own content; only Company profile is designed in the reference. `flows-setup.mjs` finds
+  the renamed button.
 - 28 Nov (My pay against the CTA reference, checked as Uma Sankar): sub-line "View salary payments, payslips and
   expense claims.", Latest salary with View payslip, the card's and table's Gross earnings and Deductions (were
   Earned and Taken off), Upcoming payroll ("Expected on the … payslip"), Overtime approved, Payslip history with an

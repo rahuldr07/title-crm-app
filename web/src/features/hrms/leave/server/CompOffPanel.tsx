@@ -23,7 +23,7 @@ export function CompOffPanel() {
     <>
       {hasType ? null : (
         <Banner tone="warning" title="No compensatory leave is set up">
-          Working a rest day or a holiday earns nothing until a company admin adds a compensatory kind of leave in Settings, under Leave policy and kinds.
+          Working a rest day or a holiday earns nothing until a company admin adds a compensatory kind of leave in Settings, under Leave rules and types.
         </Banner>
       )}
       <Card>
