@@ -6,6 +6,7 @@ import { Btn, LinkButton } from '@/shared/ui/Button'
 import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Note } from '@/shared/ui/Layout'
 import { List, ListItem } from '@/shared/ui/List'
+import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
 import { NoHead } from '@/shared/ui/TableCells'
 import { PageHead } from '@/shared/ui/PageHead'
 import type { Need } from './dashboard'
@@ -72,15 +73,14 @@ export function WorkCards({ needs, stages, waiting, load }: { needs: readonly Ne
         <Card className="min-[1080px]:col-span-2">
           <CardHead title="Room today" actions={<LinkButton onClick={() => navigate({ to: '/team', search: { tab: 'load' } })}>See each person</LinkButton>} />
           {load.lines.length ? (
-            <div className="tf-table-wrap tf-table-wrap--bare">
-              <table className="tf-table" aria-label="Room today">
+            <MatrixTable label="Room today" className="tf-table--num">
                 <thead>
                   <tr>
                     <NoHead />
-                    <th scope="col">Department</th>
-                    <th scope="col">Available staff</th>
-                    <th scope="col">Assigned work</th>
-                    <th scope="col">Can take more</th>
+                    <Th>Department</Th>
+                    <Th>Available staff</Th>
+                    <Th>Assigned work</Th>
+                    <Th>Can take more</Th>
                   </tr>
                 </thead>
                 <tbody>
@@ -94,8 +94,7 @@ export function WorkCards({ needs, stages, waiting, load }: { needs: readonly Ne
                     </tr>
                   ))}
                 </tbody>
-              </table>
-            </div>
+            </MatrixTable>
           ) : null}
           {load.note ? (
             <CardBody>

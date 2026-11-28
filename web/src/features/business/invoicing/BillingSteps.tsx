@@ -2,7 +2,8 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { Banner, Empty } from '@/shared/ui/Banner'
 import { Card } from '@/shared/ui/Card'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
-import { List, ListItem } from '@/shared/ui/List'
+import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
+import { NoHead } from '@/shared/ui/TableCells'
 import { Held } from '@/shared/ui/Held'
 import { Btn, LinkButton } from '@/shared/ui/Button'
 import { Steps } from '@/shared/ui/Steps'
@@ -15,22 +16,28 @@ export interface Figure { title: string; value: string; detail: string; bad?: bo
 const SHOWN = 5
 
 const Rows = ({ rows }: { rows: BillRow[] }) => (
-  <List>
-    {rows.slice(0, SHOWN).map((r) => (
-      <ListItem
-        key={r.key}
-        wrap
-        title={r.title}
-        detail={r.detail}
-        right={
-          <span className="flex flex-wrap items-center justify-end gap-3">
-            <span className="font-mono tabular-nums">{r.amount}</span>
-            {r.action}
-          </span>
-        }
-      />
-    ))}
-  </List>
+  <MatrixTable label="Billing step" className="tf-table--num">
+      <thead>
+        <tr>
+          <NoHead />
+          <Th>Client</Th>
+          <Th>Details</Th>
+          <Th num>Amount</Th>
+          <Th>Action</Th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.slice(0, SHOWN).map((r, n) => (
+          <tr key={r.key}>
+            <td className="tf-table__no">{n + 1}</td>
+            <td>{r.title}</td>
+            <td>{r.detail}</td>
+            <td className="text-right font-mono tabular-nums">{r.amount}</td>
+            <td>{r.action}</td>
+          </tr>
+        ))}
+      </tbody>
+  </MatrixTable>
 )
 
 export function BillingMonth({ month, facts, rows, blocked, figures, late, onAll, onOwed }: { month: string; onAll: () => void; onOwed: () => void; facts: BillingFacts; rows: Record<BillStep, BillRow[]>; blocked: BillRow[]; figures: Figure[]; late: string | null }) {
