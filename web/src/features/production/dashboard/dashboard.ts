@@ -4,7 +4,7 @@ import { curStageOf, isHeld } from '@/domain/assignment/sla'
 import { ownerOf } from '@/domain/orders/ordersFilter'
 import { deliveryOf, dueMeta, isOpen, orderState } from '@/domain/orders/orderState'
 import { personById } from '@/domain/people/roster'
-import { deptLoad, deptRoom, loadText, type LoadRow } from '@/domain/assignment/loadRows'
+import { deptLoad, loadText, type LoadRow } from '@/domain/assignment/loadRows'
 import { fmtDT, fmtTime, iso, spanText, TZ } from '@/shared/lib/format'
 
 export interface Need {
@@ -28,24 +28,24 @@ export function needsOf(input: {
 }): Need[] {
   const { late, nobody, approvals, look } = input
   const rows: Need[] = [
-    { key: 'late', n: late, title: `${late === 1 ? 'order is' : 'orders are'} past due`, detail: input.oldestLate ?? '', go: 'See them in Orders', to: { to: '/orders', search: { pill: 'late' } } },
+    { key: 'late', n: late, title: late === 1 ? 'Order is past due' : 'Orders are past due', detail: input.oldestLate ?? '', go: 'View orders', to: { to: '/orders', search: { pill: 'late' } } },
     {
       key: 'nobody',
       n: input.mayPlace ? nobody : 0,
-      title: nobody === 1 ? 'order can start with nobody on it' : 'orders can start with nobody on them',
+      title: nobody === 1 ? 'Order ready to be assigned' : 'Orders ready to be assigned',
       detail: input.firstCheckpoint ?? '',
-      go: 'Give them out',
+      go: 'Assign now',
       to: { to: '/team', search: { tab: 'place' } },
     },
     {
       key: 'waiting',
       n: input.mayDecide ? approvals : 0,
-      title: `${approvals === 1 ? 'request is' : 'requests are'} waiting for your answer`,
+      title: approvals === 1 ? 'Request awaiting approval' : 'Requests awaiting approval',
       detail: '',
-      go: 'Open Approvals',
+      go: 'Open approvals',
       to: { to: '/approvals' },
     },
-    { key: 'look', n: look, title: `${look === 1 ? 'person needs' : 'people need'} a look`, detail: '', go: 'Open Team', to: { to: '/team', search: { view: 'look' } } },
+    { key: 'look', n: look, title: look === 1 ? 'Staff member needs attention' : 'Staff members need attention', detail: '', go: 'Open team', to: { to: '/team', search: { view: 'look' } } },
   ]
   return rows.filter((r) => r.n > 0)
 }
@@ -56,7 +56,7 @@ export function oldestLate(orders: readonly Order[], stageName: (k: string) => s
   const stage = curStageOf(o)
   const who = o.srv?.holder?.name ?? personById(ownerOf(o))?.n
   const late = dueMeta(o.due).late
-  return `The oldest is ${o.id}${late ? `, ${late} late` : ''}${stage ? `, in ${stageName(stage)} ${who ? `with ${who}` : 'with nobody on it'}` : ''}.`
+  return [`Oldest: ${o.id}`, late ? `${late} late` : '', stage ? stageName(stage) : '', stage ? (who ?? 'unassigned') : ''].filter(Boolean).join(' · ')
 }
 
 export function worstUnplaced(rows: readonly Unplaced[], ref: Date, stageName: (k: string) => string): string | undefined {
@@ -94,5 +94,8 @@ export function waitingNote(n: number, orders: readonly Order[], name: (code: st
 
 export const waitingCount = (orders: readonly Order[]): number => orders.filter(waiting).length
 
+const roomText = (d: { load: number; target: number; inn: number }): string =>
+  !d.inn ? 'Nobody available' : d.target <= 0 ? 'No target set' : d.target > d.load ? `${d.target - d.load} more task${d.target - d.load === 1 ? '' : 's'}` : 'Full'
+
 export const deptLines = (rows: readonly LoadRow[]): { dept: string; room: string; sub: string; avail: string; given: string }[] =>
-  deptLoad(rows).map((d) => ({ dept: d.dept, room: deptRoom(d), avail: `${d.inn} of ${d.all}`, given: `${loadText(d.load, d.target)} stages`, sub: `${d.inn} of ${d.all} available · ${loadText(d.load, d.target)} stages given out` }))
+  deptLoad(rows).map((d) => ({ dept: d.dept, room: roomText(d), avail: `${d.inn} of ${d.all}`, given: loadText(d.load, d.target), sub: `${d.inn} of ${d.all} available · ${loadText(d.load, d.target)} stages given out` }))

@@ -36,7 +36,7 @@ function Needs({ needs }: { needs: readonly Need[] }) {
               icon={<span className="grid size-9 place-items-center rounded-ctl bg-accent-soft text-lg font-semibold text-accent-text tabular-nums">{r.n}</span>}
               title={r.title}
               detail={r.detail}
-              right={<span className="text-13 font-semibold whitespace-nowrap text-primary">{r.go} ›</span>}
+              right={<span className="text-13 font-semibold whitespace-nowrap text-primary">{r.go} →</span>}
               onClick={() => navigate(r.to)}
             />
           ))}
@@ -69,7 +69,7 @@ export function WorkCards({ needs, stages, waiting, load }: { needs: readonly Ne
       <Needs needs={needs} />
       <BarCard
         title="Open orders by stage"
-        link="Open the board"
+        link="Open the board →"
         onLink={() => navigate({ to: '/orders', search: { view: 'board' } })}
         label="Open orders by stage, as the board counts them"
         rows={stages}
@@ -78,16 +78,16 @@ export function WorkCards({ needs, stages, waiting, load }: { needs: readonly Ne
       />
       {load ? (
         <Card className="min-[1080px]:col-span-2">
-          <CardHead title="Room today" actions={<LinkButton onClick={() => navigate({ to: '/team', search: { tab: 'load' } })}>See each person</LinkButton>} />
+          <CardHead title="Today’s workload" actions={<LinkButton onClick={() => navigate({ to: '/team', search: { tab: 'load' } })}>See each person →</LinkButton>} />
           {load.lines.length ? (
-            <MatrixTable label="Room today" className="tf-table--num">
+            <MatrixTable label="Today’s workload" className="tf-table--num">
                 <thead>
                   <tr>
                     <Th className="tf-table__no">S.No.</Th>
                     <Th>Department</Th>
-                    <Th>Available staff</Th>
-                    <Th>Assigned work</Th>
-                    <Th>Can take more</Th>
+                    <Th>Available Staff</Th>
+                    <Th>Assigned Work</Th>
+                    <Th>Can Take More</Th>
                   </tr>
                 </thead>
                 <tbody>

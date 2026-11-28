@@ -37,6 +37,12 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 28 Nov (Overview against the CTA reference, owner approved): tile notes "received today", "sent on time",
+  "Target: 98%"; Sent today opens Orders › Delivered; Needs your attention reads Orders are past due, Orders ready to
+  be assigned, Requests awaiting approval and Staff member needs attention, the late line "Oldest: … · 6h late ·
+  Search · unassigned", and the links end in →; Room today is Today's workload ("117 of 122", "5 more tasks");
+  money tiles Outstanding payments and Past the payment due date. New order in the tile row, compact tiles and
+  Birthdays only stay, by the owner's earlier choices.
 - 28 Nov (Orders against the CTA reference, owner approved seven changes): the lead's sub-line "Manage, track and
   update title search orders.", tiles Overdue orders, Unassigned orders, Due in 4 hours, Waiting orders, each with a note,
   an All pill in the filter bar in place of Clear, a Reset all filters button shown while a filter or search is set (a disabled button must say why, so it is not shown greyed), Assigned to

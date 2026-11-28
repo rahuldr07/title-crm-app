@@ -92,19 +92,21 @@ function Dashboard() {
       <OverviewHead sub={`${weekdayShort(iso(now()))} ${fmtDate(now())} · ${heads.available} of ${heads.team} available today · ${heads.checkedIn ? `${heads.checkedIn} checked in now` : 'nobody checked in yet'}`} />
       <div>
         <Kpis label="Today" compact>
-          <Kpi title="Open orders" value={openCount()} detail={`${received.length} came in today`} hint="Open Orders" onClick={() => navigate({ to: '/orders' })} />
+          <Kpi title="Open orders" value={openCount()} detail={`${received.length} received today`} hint="Open Orders" onClick={() => navigate({ to: '/orders' })} />
           <Kpi title="Due in 4 hours" value={atRiskCount()} detail={soon ? `${soon.id}, due ${dueMeta(soon.due).rel}` : 'Nothing due that soon'} hint="Open the orders due soon" onClick={() => navigate({ to: '/orders', search: { pill: 'due-soon' } })} />
           <Kpi
             title="Sent today"
             tone="ok"
             value={sent.length}
-            detail={`${insidePromise(sent)} inside the promise`}
+            detail={`${insidePromise(sent)} sent on time`}
+            hint="Open Orders › Delivered"
+            onClick={() => navigate({ to: '/orders', search: { pill: 'delivered' } })}
           />
           <Kpi
             title="On time, 30 days"
             value={history.isPending ? <SkeletonValue /> : ot.pct === null ? '—' : `${ot.pct.toFixed(1)}%`}
             tone={below ? 'warn' : undefined}
-            detail={`The target is ${ONTIMETARGET}%`}
+            detail={`Target: ${ONTIMETARGET}%`}
             hint="Open Reports › Turnaround"
             onClick={() => navigate({ to: '/reports', search: { tab: 'Turnaround' } })}
           />

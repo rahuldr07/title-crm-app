@@ -16,7 +16,7 @@ export function Money({ children }: { children: ReactNode }) {
   const navigate = useGo()
   return (
     <section>
-      <SectionHead action={<LinkButton onClick={() => navigate({ to: '/billing' })}>Open Billing</LinkButton>}>Money</SectionHead>
+      <SectionHead action={<LinkButton onClick={() => navigate({ to: '/billing' })}>Open billing →</LinkButton>}>Money</SectionHead>
       {children}
     </section>
   )
@@ -35,20 +35,20 @@ export function MoneyGlance() {
           title="Ready to bill"
           value={money(g.unbilledAmt)}
           valueSize={FIT}
-          detail={`${g.unbilled.toLocaleString()} order${g.unbilled === 1 ? '' : 's'} sent and not yet invoiced · ${g.clientsToBill} client${g.clientsToBill === 1 ? '' : 's'}`}
+          detail={`${g.unbilled.toLocaleString()} order${g.unbilled === 1 ? '' : 's'} · ${g.clientsToBill} client${g.clientsToBill === 1 ? '' : 's'}`}
           hint="Open Billing › Unbilled orders"
           onClick={() => navigate({ to: '/billing', search: { view: 'unbilled' } })}
         />
         <Kpi
-          title="Billed, not yet paid"
+          title="Outstanding payments"
           value={money(g.outstanding)}
           valueSize={FIT}
-          detail="across every open invoice"
+          detail="Across all unpaid invoices"
           hint="Open Billing › Who owes what"
           onClick={() => navigate({ to: '/billing', search: { view: 'owed' } })}
         />
         <Kpi
-          title="Past the client’s terms"
+          title="Past the payment due date"
           value={money(g.overdue)}
           valueSize={FIT}
           {...(g.overdue ? { tone: 'warn' as const } : {})}

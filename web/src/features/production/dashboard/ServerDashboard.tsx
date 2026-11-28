@@ -89,7 +89,7 @@ export function ServerDashboard() {
       {head}
       <div>
         <Kpis label="Today" compact>
-          <Kpi title="Open orders" value={d.open_orders} detail={`${d.throughput.received_today} came in today`} hint="Open Orders" onClick={() => navigate({ to: '/orders' })} />
+          <Kpi title="Open orders" value={d.open_orders} detail={`${d.throughput.received_today} received today`} hint="Open Orders" onClick={() => navigate({ to: '/orders' })} />
           <Kpi
             title="Due in 4 hours"
             value={d.due_within_4h}
@@ -102,12 +102,14 @@ export function ServerDashboard() {
             tone="ok"
             value={d.throughput.delivered_today}
             detail={`${d.throughput.delivered_week} this week`}
+            hint="Open Orders › Delivered"
+            onClick={() => navigate({ to: '/orders', search: { pill: 'delivered' } })}
           />
           <Kpi
             title="On time, 30 days"
             value={pctText(ot.pct)}
             tone={ot.meets === false ? 'warn' : undefined}
-            detail={`The target is ${ot.target}%`}
+            detail={`Target: ${ot.target}%`}
             hint="Open Reports › Turnaround"
             onClick={() => navigate({ to: '/reports', search: { tab: 'Turnaround' } })}
           />
