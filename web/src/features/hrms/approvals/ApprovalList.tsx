@@ -36,13 +36,14 @@ export function ApprovalList({
     ;(next === null ? box.current : cards[next])?.focus()
   })
   return (
-    <div ref={box} tabIndex={-1} aria-label="Requests waiting" className="grid gap-3">
+    <div ref={box} tabIndex={-1} aria-label="Requests waiting" className={rows.length ? 'tf-reqs' : 'grid gap-3'}>
       {rows.length
         ? rows.map((row, index) => {
             const sent: { outcome: Outcome; note?: string } = { outcome: 'approved' }
             return (
               <ApprovalCard
                 key={row.id}
+                line
                 who={row.who}
                 kind={row.label}
                 {...(row.flags.length ? { status: { kind: 'r' as const, label: row.flags.join(' · ') } } : {})}

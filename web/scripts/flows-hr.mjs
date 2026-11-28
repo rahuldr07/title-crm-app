@@ -163,7 +163,7 @@ const attendance = async () => {
   await go(page, '/time')
   await expect('Team time decides nothing: the correction is a count that opens Approvals', async () => (await m.getByRole('button', { name: 'Approve' }).count()) === 0 && (await m.getByText(/waiting in Approvals/).count()) > 0)
   await m.getByRole('button', { name: 'Open Approvals' }).click()
-  await approve(page, /^Uma Sankar, Punch correction/)
+  await approve(page, /^Uma Sankar, Attendance correction/)
   await go(page, '/time?tab=Late%20logins')
   await expect('an old Late logins link opens Late marks', async () => (await m.getByRole('tab', { name: /Late marks/, selected: true }).count()) === 1)
   const waived = m.getByRole('button', { name: /^Waived/ }).filter({ visible: true })

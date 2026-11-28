@@ -37,6 +37,11 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 28 Nov (Approvals against the CTA reference, owner approved): sub-line "Review and respond to staff requests.",
+  the bulk button "Review N eligible requests" (same confirm), the chip and row label Attendance corrections, and
+  each request as a line in one bordered panel (`ApprovalCard line`, `.tf-reqs`): name and a blue kind tag, the date
+  line ending with the reason, and one quiet line of facts. Export CSV is left out: Approvals has no export.
+  `flows-hr.mjs` finds the Attendance correction card. My time still words its own request "Punch correction".
 - 28 Nov (Team against the CTA reference, owner approved): sub-line "See each staff member's work and availability
   today.", tabs Today's workload and Unassigned, tiles Team members, Needs attention, Checked in now and Away today
   with the reference's notes (`DataTable` pill `detail`), columns Work status, Current or next order, Due (ET) and

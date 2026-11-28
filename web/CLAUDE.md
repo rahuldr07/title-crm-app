@@ -515,7 +515,7 @@ bar that sticks to the bottom, a `--card` band over a hairline, above `BottomNav
   person's `note`, the `actions`, or with `own` that sentence and no actions); and the decided line.
   Every action slot shares one guard: a click on a button or link within 700 ms of the last one let
   through, or of any slot mounting or unmounting, is swallowed, so a card leaving after a slow server
-  cannot hand the same click to the next one. `ApprovalCard` is an `<article tabIndex={-1}>` named
+  cannot hand the same click to the next one. `ApprovalCard line` draws the request as a row of the Approvals panel (`.tf-reqs`, one bordered box with dividers): the name, the kind as a blue tag, the fact and reason on one line and the facts on a quiet line, as the reference does. `ApprovalCard` is an `<article tabIndex={-1}>` named
   "who, kind", so a screen can move focus to the next card after a decision.
 - `ActivityFeed`, `Composer` (`ActivityFeed.tsx`): one list of who, what, an optional quote and when
   (`who: null` is "Title CRM"), or `empty`'s line; and the note box, which answers a blank note with

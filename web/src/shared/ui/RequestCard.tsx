@@ -40,6 +40,7 @@ export function ApprovalCard({
   note,
   actions,
   own,
+  line,
 }: {
   who: string
   kind: string
@@ -49,7 +50,37 @@ export function ApprovalCard({
   note?: { from: string; text: ReactNode }
   actions?: ReactNode
   own?: string
+  line?: boolean
 }) {
+  if (line) {
+    return (
+      <article className="tf-req tf-req--line" tabIndex={-1} aria-label={`${who}, ${kind}`}>
+        <Avatar name={who} />
+        <div className="tf-req__main">
+          <div className="tf-req__who">
+            <b>{who}</b>
+            <Chip kind="b">{kind}</Chip>
+            {status ? <Chip kind={status.kind}>{status.label}</Chip> : null}
+          </div>
+          <p className="tf-req__line">
+            {fact}
+            {note ? <> · {note.text}</> : null}
+          </p>
+          {facts?.length ? (
+            <dl className="tf-req__facts">
+              {facts.map(([k, v]) => (
+                <div key={k}>
+                  <dt>{k}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : null}
+        </div>
+        {own ? <p className="tf-req__actions tf-req__sub">{own}</p> : actions ? <Actions>{actions}</Actions> : null}
+      </article>
+    )
+  }
   return (
     <article className="tf-req" tabIndex={-1} aria-label={`${who}, ${kind}`}>
       <Avatar name={who} />

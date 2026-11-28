@@ -55,7 +55,7 @@ export function TodayTab({
           }
           bottom={16}
         >
-          Punch corrections, overtime and shift swaps are decided there.
+          Attendance corrections, overtime and shift swaps are decided there.
         </Banner>
       ) : null}
       <Kpis>

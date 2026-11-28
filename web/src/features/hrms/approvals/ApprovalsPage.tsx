@@ -18,7 +18,7 @@ import { Loading, SkeletonLines } from '@/shared/ui/Skeleton'
 import { Seg } from '@/shared/ui/Seg'
 import { useUi } from '@/shared/ui/UiProvider'
 import { ApprovalList, type Outcome } from './ApprovalList'
-import { cleanLabel, cleanOf, decidedText, kindsIn, waitingText } from './approvalsView'
+import { cleanLabel, cleanOf, decidedText, kindsIn } from './approvalsView'
 
 interface Decided {
   id: string
@@ -91,11 +91,11 @@ export default function ApprovalsPage() {
     <>
       <PageHead
         title="Approvals"
-        sub={waitingText(waiting.length)}
+        sub="Review and respond to staff requests."
         actions={
           clean.length >= 2 ? (
             <Btn variant="outline" busy={pending} onClick={approveClean}>
-              {cleanLabel(clean)}
+              Review {clean.length} eligible requests
             </Btn>
           ) : undefined
         }
@@ -140,10 +140,11 @@ export default function ApprovalsPage() {
       {mine.length ? (
         <>
           <SectionHead>Your own requests</SectionHead>
-          <div className="grid gap-3">
+          <div className="tf-reqs">
             {mine.map((row) => (
               <ApprovalCard
                 key={row.id}
+                line
                 who={row.who}
                 kind={row.label}
                 fact={row.fact}

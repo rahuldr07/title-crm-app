@@ -67,7 +67,7 @@ const correctionRow = (r: Regularisation, me: Person): Found => ({
   kind: 'correction',
   whoId: r.who,
   who: whoName(r.who),
-  label: 'Punch correction',
+  label: 'Attendance correction',
   fact: `${fmtDate(r.d)} · ${r.ask}${r.place ? ` · worked from ${r.place}` : ''}`,
   facts: fact('Recorded', r.was),
   flags: [],
