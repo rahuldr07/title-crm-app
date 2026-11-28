@@ -85,20 +85,19 @@ export function RunPanel({ month, run, d, failed, stage, reviewed, register, act
   const facts = { month: monthName(month), people: t?.people ?? 0, server: true, ...(run ? { figuredOn: `${fmtDate(dayDate(istDay(new Date(run.created_at))))} IST` } : {}) }
   return (
     <>
-      <RunStatus facts={facts} step={nowStep(stage, reviewed)} line={t ? { text: `${t.people} people on the run`, tone: null } : null} action={action} />
       {d && t ? (
         <>
           <PayFigures
             items={[
-              ['On the payroll', t.people, d.checks.some((c) => c.blocks_bank_file) ? `${d.checks.filter((c) => c.blocks_bank_file).length} would bounce at the bank` : 'all payable'],
+              ['Employees on payroll', t.people, d.checks.some((c) => c.blocks_bank_file) ? `${d.checks.filter((c) => c.blocks_bank_file).length} would bounce at the bank` : 'all payable'],
               ['Gross earnings', rupees(t.gross), 'before deductions'],
               ['Deductions', rupees(t.deductions), `PF ${rupees(t.pf_employee)} · TDS ${rupees(t.tds)}`],
               [PAY_WORDS.paid, rupees(t.net), Number(t.reimbursed) ? `incl. ${rupees(t.reimbursed)} claims` : `to ${t.people} bank accounts`],
             ]}
           />
-          <RulesLine />
         </>
       ) : null}
+      <RunStatus facts={facts} step={nowStep(stage, reviewed)} line={t ? { text: `${t.people} people on the run`, tone: null } : null} action={action} />
       <PayrollSteps
         facts={facts}
         stage={stage}
@@ -113,6 +112,7 @@ export function RunPanel({ month, run, d, failed, stage, reviewed, register, act
             : {}
         }
       />
+      {d && t ? <RulesLine /> : null}
     </>
   )
 }

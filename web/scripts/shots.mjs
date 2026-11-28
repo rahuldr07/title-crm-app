@@ -288,7 +288,7 @@ const all = process.env.SHOTS_GALLERY ? gallery : [
   ['payroll-approve', '/payroll', 1440, false, EMAIL, 'approve'],
   ['payroll-approve-dark', '/payroll', 1440, true, EMAIL, 'approve'],
   ['payroll-register', '/payroll?tab=Register', 1440, false],
-  ['payroll-cost', '/payroll?tab=Cost+and+statutory', 1440, false],
+  ['payroll-cost', '/payroll?tab=Payroll+costs+and+filings', 1440, false],
   ['payroll-leavers', '/payroll?tab=Leavers', 1440, false],
   ['payroll-june', '/payroll?m=Jun+2026', 1440, false],
   ['payroll-dark', '/payroll', 1440, true],

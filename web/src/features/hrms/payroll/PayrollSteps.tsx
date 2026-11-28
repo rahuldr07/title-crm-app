@@ -15,12 +15,13 @@ export function PayrollSteps({ facts, stage, reviewed, bodies }: { facts: CopyFa
   const steps = payrollSteps(stage, reviewed).map((s): Step => {
     const body = bodies[s.id]
     const c = copy[s.id]
-    return { ...s, title: s.state === 'done' ? c.doneTitle : c.title, text: s.state === 'done' ? c.done : s.state === 'now' ? c.text : '', ...(body ? { body } : {}) }
+    return { ...s, title: s.state === 'done' ? c.doneTitle : c.title, text: s.state === 'done' ? c.done : c.text, ...(body ? { body } : {}) }
   })
   return (
-    <div className="mt-(--stack)">
-      <Steps label={`Payroll for ${facts.month}`} steps={steps} />
-    </div>
+    <Card outline padded className="mt-(--stack)">
+      <h2 className="tf-heading mb-4">Payroll run — {facts.month}</h2>
+      <Steps label={`Payroll for ${facts.month}`} steps={steps} status />
+    </Card>
   )
 }
 
@@ -29,7 +30,7 @@ const LINE_TONE = { bad: 'text-danger-text', warn: 'text-warning-text' } as cons
 export function RunStatus({ facts, step, line, action }: { facts: CopyFacts; step: PayStep | null; line: { text: string; tone: 'bad' | 'warn' | null } | null; action?: ReactNode }) {
   const title = step ? `Step ${stepNumber(step)} of ${STEP_COUNT} · ${stepCopy(facts)[step].title}` : `All ${STEP_COUNT} steps done · ${facts.month} is paid`
   return (
-    <Card padded className="mb-(--stack)">
+    <Card padded className="mt-(--stack) bg-accent-soft">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div className="min-w-0 flex-[1_1_18rem]">
           <h2 className="tf-heading">{title}</h2>

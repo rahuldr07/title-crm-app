@@ -182,7 +182,7 @@ export function ServerPayroll() {
 
       <Fault text={fault} />
       <TabPanel id="payroll" index={PAYROLL_TABS.indexOf(tab)}>
-        {tab === 'People leaving' ? (
+        {tab === 'Leaving employees' ? (
           <LeaversPanel />
         ) : tab === 'This month' ? (
           <RunPanel month={month} run={run} d={d} failed={detail.isError} stage={stage} reviewed={reviewed} register={() => setTab('Register')} action={<StepPrimary step={step} label={primaryLabel(step, true)} busy={busy || (!!run && !d)} onPress={press} />} />

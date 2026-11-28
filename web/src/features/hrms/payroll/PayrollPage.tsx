@@ -77,7 +77,7 @@ function Payroll() {
       focusField(field)
     }
     if (kind === 'payslip' && id) return () => openPayslip(id)
-    if (kind === 'leaving') return () => setTab('People leaving')
+    if (kind === 'leaving') return () => setTab('Leaving employees')
     if (kind === 'register') return () => setTab('Register')
     return () => go({ to: '/approvals', search: { kind: 'claim' } })
   }
@@ -171,7 +171,7 @@ function Payroll() {
     { label: 'Start over', danger: true, refused: runClosed(run.state) ? CLOSED_TO_EDITS : stage === 'open' ? `Attendance for ${month} is not locked yet, so there is nothing to start over.` : null, onSelect: startOver },
   ]
 
-  const tabs = PAYROLL_TABS.map((t): [Tab, number | null] => [t, t === 'People leaving' ? leavers.length || null : null])
+  const tabs = PAYROLL_TABS.map((t): [Tab, number | null] => [t, t === 'Leaving employees' ? leavers.length || null : null])
 
   return (
     <>
@@ -200,8 +200,8 @@ function Payroll() {
           />
         ) : null}
         {tab === 'Register' ? <RegisterTab month={month} totals={totals} openPayslip={openPayslip} /> : null}
-        {tab === 'Cost and filings' ? <CostTab month={month} totals={totals} /> : null}
-        {tab === 'People leaving'
+        {tab === 'Payroll costs and filings' ? <CostTab month={month} totals={totals} /> : null}
+        {tab === 'Leaving employees'
           ? leavers.length
             ? leavers.map((p) => <Leaver key={p.id} p={p} onOpen={() => go({ to: '/people/$personId', params: { personId: p.id } })} />)
             : <Empty good title="Nobody is leaving">When someone’s leaving is recorded on their page, their final settlement shows here until it is paid.</Empty>

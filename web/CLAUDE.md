@@ -487,7 +487,7 @@ bar that sticks to the bottom, a `--card` band over a hairline, above `BottomNav
 
 - `Steps` (`Steps.tsx`): a monthly checklist (Billing, Payroll), an `<ol>` of `done`, `now` and
   `todo` steps; `body` shows while now (or done with `keep`), `action` only while now, `undo` only
-  while done. Each slot is a fresh node that ignores clicks for 700 ms after it mounts, so a double
+  while done. `status` adds a pill to each step (Current step, Pending, Done; Payroll's run). Each slot is a fresh node that ignores clicks for 700 ms after it mounts, so a double
   click does one thing, and after a step's own action or Undo its `<li>` takes focus (no scroll)
   when focus fell to `<body>`; a change from a refetch moves nothing. Its callers are the two
   monthly checklists, Billing (`BillingSteps.tsx` over `billingSteps()` in `billingMonth.ts`:

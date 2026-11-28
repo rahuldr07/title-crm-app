@@ -37,6 +37,13 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 28 Nov (Payroll against the CTA reference): tabs Payroll costs and filings and Leaving employees (the old
+  addresses still land on them), the tile Employees on payroll, the figures first and the step banner under them on
+  an accent fill, the steps in one "Payroll run — Jul 2026" panel with every step's line shown and a status pill
+  (`Steps status`: Current step, Pending, Done; Billing's checklist is unchanged), step names Calculate salaries and
+  Review payroll, and the Pay settings line last. Kept: the Payroll, Payslips, Loans strip above the title (a shared
+  host pattern), the ⋯ menu, the app's pay-day line and step sentences (the reference has demo text there).
+  `shots.mjs` opens the renamed costs tab.
 - 28 Nov (Team time against the CTA reference): tabs Schedule and Late arrivals (old Roster, Late marks and Late
   logins addresses still land on them), "N available time requests in Approvals" and "Today's staff attendance".
   Kept: the editable seven-day roster (the reference's Schedule is a read-only summary), the late-mark list and the
