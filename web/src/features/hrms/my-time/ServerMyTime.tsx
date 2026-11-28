@@ -115,7 +115,7 @@ export function ServerMyTime() {
           {s.reason}
         </Banner>
       ))}
-      <Checkin />
+      <Checkin figures />
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-(--stack) min-[1080px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
         <div className="min-w-0">
           <MyRequests rows={rows} />

@@ -26,11 +26,11 @@ const useFix = () => {
   return () => go({ to: '/me/time', search: { apply: 'fix' } })
 }
 
-export function Checkin() {
-  return useSession().account ? <ServerCheckin /> : <SeedCheckin />
+export function Checkin({ figures }: { figures?: boolean }) {
+  return useSession().account ? <ServerCheckin figures={figures} /> : <SeedCheckin figures={figures} />
 }
 
-function SeedCheckin() {
+function SeedCheckin({ figures }: { figures?: boolean | undefined }) {
   const { me } = useSession()
   const { toast } = useUi()
   const clock = useTimeclock()
@@ -46,6 +46,7 @@ function SeedCheckin() {
   const done = (title: string) => (text: string) => toast({ title, text })
   return (
     <CheckinCard
+      figures={figures}
       first={firstName(me.n)}
       clock={mins(at)}
       zone="IST"
@@ -74,7 +75,7 @@ function SeedCheckin() {
 
 const zoneClock = (d: Date | string) => new Intl.DateTimeFormat('en-GB', { timeZone: staffZoneName(), hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(typeof d === 'string' ? new Date(d) : d)
 
-function ServerCheckin() {
+function ServerCheckin({ figures }: { figures?: boolean | undefined }) {
   const { me } = useSession()
   const book = useAttendanceBook()
   const writes = useAttendanceWrites()
@@ -122,6 +123,7 @@ function ServerCheckin() {
   }
   return (
     <CheckinCard
+      figures={figures}
       first={firstName(me.n)}
       clock={clock}
       zone={zoneLabel()}
