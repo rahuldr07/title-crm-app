@@ -6,7 +6,7 @@ export function ComingNext({ month, rows, show, before }: { month: string; rows:
   if (!rows.length) return null
   return (
     <Card>
-      <CardHead title={`Coming on the ${month} payslip`} eyebrow={before} />
+      <CardHead title="Upcoming payroll" eyebrow={`${before ? `${before} · ` : ''}Expected on the ${month} payslip`} />
       <List bare>
         {rows.map((r) => (
           <ListItem

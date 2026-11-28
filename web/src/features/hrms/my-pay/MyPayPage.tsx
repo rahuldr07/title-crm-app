@@ -120,7 +120,7 @@ function SeedMyPay() {
       <ClaimFromSearch open={claim} />
       <PageHead
         title="My pay"
-        sub="Only you, Payroll and the admin see this page."
+        sub="View salary payments, payslips and expense claims."
         actions={<Btn onClick={claim}>File a claim</Btn>}
         more={[{ label: 'Ask for a loan', refused: live.some((l) => l.kind === 'loan') ? 'You already have a staff loan open. One at a time.' : null, onSelect: () => ask('loan') }]}
       />
@@ -131,18 +131,18 @@ function SeedMyPay() {
           ) : null}
           <ComingNext month={month} rows={coming} show={inr} before={pending.filter((m) => m !== month).map((m) => `${m} is still with payroll`).join(' · ') || undefined} />
           <section aria-labelledby="my-payslips">
-            <SectionHead id="my-payslips">Payslips</SectionHead>
+            <SectionHead id="my-payslips">Payslip history</SectionHead>
             <DataTable
               noun="payslips"
               min={560}
               mobile="cards"
               cols={[
                 { l: 'Month', w: 150, f: 0, card: 'primary' },
-                { l: 'Earned', w: 120, f: 0, num: true, card: 'hide' },
-                { l: 'Taken off', w: 120, f: 0, num: true, card: 'secondary' },
+                { l: 'Gross earnings', w: 120, f: 0, num: true, card: 'hide' },
+                { l: 'Deductions', w: 120, f: 0, num: true, card: 'secondary' },
                 ...(claimed ? [{ l: PAY_WORDS.claims, w: 120, f: 0, num: true, card: 'hide' as const }] : []),
                 { l: PAY_WORDS.paid, w: 140, f: 0, num: true, card: 'secondary' },
-                { l: '', sort: false, pin: 'end' },
+                { l: 'Actions', sort: false, pin: 'end' },
               ]}
               rows={published.map((m) => {
                 const s = payslipOf(me, m)
@@ -166,12 +166,12 @@ function SeedMyPay() {
                   ],
                 }
               })}
-              footer={[`Total of ${slips.length === 1 ? 'this month' : `these ${slips.length} months`}`, mono(sum('gross')), mono(sum('totalDed')), ...(claimed ? [mono(sum('claims'))] : []), mono(sum('net')), '']}
+              footer={[`Total · ${slips.length === 1 ? '1 month' : `${slips.length} months`}`, mono(sum('gross')), mono(sum('totalDed')), ...(claimed ? [mono(sum('claims'))] : []), mono(sum('net')), '']}
               emptyText="Nothing published yet. A payslip appears here once payroll for its month is published."
             />
             {year && newest ? (
               <Note top={10}>
-                {fyOfPayMonth(newest)} (April to March) so far: {inr(year.net)} paid to account, and {inr(year.tds)} tax taken off.
+                {fyOfPayMonth(newest)} (April to March) so far: {inr(year.net)} paid to account · {inr(year.tds)} tax deducted.
               </Note>
             ) : null}
           </section>

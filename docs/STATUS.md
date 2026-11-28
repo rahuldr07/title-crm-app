@@ -37,6 +37,12 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 28 Nov (My pay against the CTA reference, checked as Uma Sankar): sub-line "View salary payments, payslips and
+  expense claims.", Latest salary with View payslip, the card's and table's Gross earnings and Deductions (were
+  Earned and Taken off), Upcoming payroll ("Expected on the … payslip"), Overtime approved, Payslip history with an
+  Actions column, "Total · 3 months" and "… paid to account · ₹0 tax deducted". Kept: "Paid to account" for net
+  pay (the shared pay word, `PAY_WORDS.paid`; the reference says Net pay), Download only per row (no separate
+  View), Claims and Advance below; the reference's Payslips and Claims tabs are demo-only.
 - 28 Nov (My time against the CTA reference, checked as Uma Sankar): sub-line "Check in, request leave and track your
   attendance.", "＋ New request" (was Ask for…), "Request reviewer: …" beside My requests, Attendance this month
   with "August 2026: …" and See attendance, and Attendance correction in the request flow and list (as Approvals

@@ -20,10 +20,10 @@ export function LatestPay({
   return (
     <Card>
       <CardHead
-        title={`Latest payslip · ${month}`}
+        title={`Latest salary · ${month}`}
         actions={
           <Btn variant="outline" onClick={onOpen} aria-label={`Open the ${month} payslip`}>
-            Open the payslip
+            View payslip
           </Btn>
         }
       />

@@ -507,8 +507,8 @@ bar that sticks to the bottom, a `--card` band over a hairline, above `BottomNav
   (`PayslipParts.tsx`, marked `DRAFT` by `payslipMark()` until the run is published, and never on a
   person's own slip). Every pay screen reads one split from `payParts()` with the `PAY_WORDS`
   labels (`domain/payroll/payWords.ts`): Salary after deductions, Claims repaid, Paid to account (the
-  net, which already includes claims); My pay (its latest card adds Claims repaid beside Earned and
-  Taken off, so the three add up to Paid to account), Payslips, the Payroll card, the register and its
+  net, which already includes claims); My pay (its latest card adds Claims repaid beside Gross earnings and
+  Deductions, so the three add up to Paid to account), Payslips, the Payroll card, the register and its
   file, Pay settings and the slip and its file print the same figures under the same words.
 - `RequestCard`, `ApprovalCard`, `DecidedRow` (`RequestCard.tsx`): a person's own request with its
   status and one action; a request to decide (who and kind, the fact large, `facts` as a `<dl>`, the
