@@ -94,5 +94,5 @@ export function waitingNote(n: number, orders: readonly Order[], name: (code: st
 
 export const waitingCount = (orders: readonly Order[]): number => orders.filter(waiting).length
 
-export const deptLines = (rows: readonly LoadRow[]): { dept: string; room: string; sub: string }[] =>
-  deptLoad(rows).map((d) => ({ dept: d.dept, room: deptRoom(d), sub: `${d.inn} of ${d.all} available · ${loadText(d.load, d.target)} stages given out` }))
+export const deptLines = (rows: readonly LoadRow[]): { dept: string; room: string; sub: string; avail: string; given: string }[] =>
+  deptLoad(rows).map((d) => ({ dept: d.dept, room: deptRoom(d), avail: `${d.inn} of ${d.all}`, given: `${loadText(d.load, d.target)} stages`, sub: `${d.inn} of ${d.all} available · ${loadText(d.load, d.target)} stages given out` }))

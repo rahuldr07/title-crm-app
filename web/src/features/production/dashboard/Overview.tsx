@@ -6,6 +6,7 @@ import { Btn, LinkButton } from '@/shared/ui/Button'
 import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Note } from '@/shared/ui/Layout'
 import { List, ListItem } from '@/shared/ui/List'
+import { NoHead } from '@/shared/ui/TableCells'
 import { PageHead } from '@/shared/ui/PageHead'
 import type { Need } from './dashboard'
 
@@ -53,7 +54,7 @@ function BarCard({ title, link, onLink, label, rows, max, note }: { title: strin
   )
 }
 
-export function WorkCards({ needs, stages, waiting, load }: { needs: readonly Need[]; stages: BarListRow[]; waiting: string; load: { lines: readonly { dept: string; room: string; sub: string }[]; note?: string } | null }) {
+export function WorkCards({ needs, stages, waiting, load }: { needs: readonly Need[]; stages: BarListRow[]; waiting: string; load: { lines: readonly { dept: string; room: string; sub: string; avail?: string; given?: string }[]; note?: string } | null }) {
   const navigate = useGo()
   return (
     <div className="mt-(--stack) grid grid-cols-[minmax(0,1fr)] items-start gap-4 min-[1080px]:grid-cols-2">
@@ -71,11 +72,30 @@ export function WorkCards({ needs, stages, waiting, load }: { needs: readonly Ne
         <Card className="min-[1080px]:col-span-2">
           <CardHead title="Room today" actions={<LinkButton onClick={() => navigate({ to: '/team', search: { tab: 'load' } })}>See each person</LinkButton>} />
           {load.lines.length ? (
-            <List bare>
-              {load.lines.map((l) => (
-                <ListItem key={l.dept} title={l.dept} detail={l.sub} right={<span className="text-13 font-semibold whitespace-nowrap">{l.room}</span>} />
-              ))}
-            </List>
+            <div className="tf-table-wrap tf-table-wrap--bare">
+              <table className="tf-table" aria-label="Room today">
+                <thead>
+                  <tr>
+                    <NoHead />
+                    <th scope="col">Department</th>
+                    <th scope="col">Available staff</th>
+                    <th scope="col">Assigned work</th>
+                    <th scope="col">Can take more</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {load.lines.map((l, n) => (
+                    <tr key={l.dept}>
+                      <td className="tf-table__no">{n + 1}</td>
+                      <td>{l.dept}</td>
+                      <td>{l.avail ?? l.sub}</td>
+                      <td>{l.given ?? ''}</td>
+                      <td className="font-semibold whitespace-nowrap">{l.room}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           ) : null}
           {load.note ? (
             <CardBody>
