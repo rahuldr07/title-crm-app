@@ -37,6 +37,11 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 28 Nov (Billing against the CTA reference): the tab Outstanding payments (was Who owes what; `?view=owed`
+  unchanged), the tile Earlier overdue invoices, the steps Payments to record and Overdue invoices from earlier
+  months, and the ageing table fits 1203 px (narrower figures, no header menus). Kept: the late banner with its
+  link, the step checklist and the rows' Details and Amount (the reference's Billed, Paid and Balance columns would
+  need figures the step rows do not carry).
 - 28 Nov (Clients against the CTA reference): sub-line "Everyone you work for and everyone you are talking to.",
   "＋ Add prospect", tiles All records, Clients, Prospects, Needs follow-up and Lost with the reference's notes, Reset
   filters while a view or search is set, the column Current status, narrower columns so every view fits 1203 px,

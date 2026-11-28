@@ -44,7 +44,7 @@ export function MoneyGlance() {
           value={money(g.outstanding)}
           valueSize={FIT}
           detail="Across all unpaid invoices"
-          hint="Open Billing › Who owes what"
+          hint="Open Billing › Outstanding payments"
           onClick={() => navigate({ to: '/billing', search: { view: 'owed' } })}
         />
         <Kpi
@@ -53,7 +53,7 @@ export function MoneyGlance() {
           valueSize={FIT}
           {...(g.overdue ? { tone: 'warn' as const } : {})}
           detail={`${g.overdueInvoices} invoice${g.overdueInvoices === 1 ? '' : 's'}`}
-          hint="Open Billing › Who owes what"
+          hint="Open Billing › Outstanding payments"
           onClick={() => navigate({ to: '/billing', search: { view: 'owed' } })}
         />
       </Kpis>

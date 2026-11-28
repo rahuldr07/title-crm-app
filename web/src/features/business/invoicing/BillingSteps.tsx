@@ -66,7 +66,7 @@ export function BillingMonth({ month, facts, rows, blocked, figures, late, onAll
           title={late}
           action={
             <Btn size="sm" variant="outline" onClick={onOwed}>
-              See who owes what
+              See outstanding payments
             </Btn>
           }
         />

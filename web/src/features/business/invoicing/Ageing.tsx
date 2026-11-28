@@ -15,10 +15,11 @@ export function Ageing({ all, clients, onClient }: { all: Invoice[]; clients: Cl
     <>
       <DataTable
         noun="clients"
-        min={860}
+        min={760}
+        features={{ menu: false }}
         mobile="cards"
         paged={false}
-        cols={[{ l: 'Client', f: 1.2, card: 'primary' }, ...AGE_BUCKETS.map((b) => ({ l: b, num: true as const, card: 'secondary' as const })), { l: 'Still owed', num: true, card: 'secondary' }, { l: '', w: 120, f: 0, sort: false, card: 'hide' }]}
+        cols={[{ l: 'Client', f: 1.2, card: 'primary' }, ...AGE_BUCKETS.map((b) => ({ l: b, w: 96, num: true as const, card: 'secondary' as const })), { l: 'Still owed', w: 96, num: true, card: 'secondary' }, { l: '', w: 100, f: 0, sort: false, card: 'hide' }]}
         rows={rows.map((r) => ({
           id: r.cl,
           onClick: () => onClient(r.cl),
