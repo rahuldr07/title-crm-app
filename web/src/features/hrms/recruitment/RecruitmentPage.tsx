@@ -97,17 +97,17 @@ function Recruitment() {
       ),
     })
 
-  const counts: Record<HiringTab, number> = { Candidates: live.length, Openings: openings.length, 'Joined and out': closed.length }
+  const counts: Record<HiringTab, number> = { Candidates: live.length, Openings: openings.length, 'Joined and exited': closed.length }
   const opened = candidates.find((c) => c.id === peek)
 
   return (
     <>
       <PageHead
         title="Hiring"
-        sub={`${plural(openings.length, 'opening')} · ${plural(seats, 'seat')} to fill · ${plural(live.length, 'candidate')}`}
+        sub={`${plural(seats, 'position')} to fill`}
         actions={
           <Btn onClick={apply} disabled={!openings.length} why="Raise an opening first; a candidate applies to one.">
-            Add a candidate
+            ＋ Add a candidate
           </Btn>
         }
         more={[{ label: 'New opening', onSelect: raise }]}
@@ -117,13 +117,18 @@ function Recruitment() {
       <TabPanel id="hiring" index={HIRING_TABS.indexOf(tab)}>
         {tab === 'Candidates' ? (
           <>
-            <div className="mb-4">
+            <div className="mb-4 flex flex-wrap items-center gap-3">
               <Seg
                 label="Opening"
                 value={active}
                 onChange={(j) => show('Candidates', j)}
                 options={[['all', 'All', live.length] as const, ...openings.map((o) => [o.id, segLabel(o), live.filter((c) => c.job === o.id).length] as const)]}
               />
+              {active !== 'all' ? (
+                <Btn variant="outline" onClick={() => show('Candidates', 'all')}>
+                  Reset filters
+                </Btn>
+              ) : null}
             </div>
             {shown.length ? (
               <HiringBoard
@@ -154,10 +159,10 @@ function Recruitment() {
                 )}
               />
             ) : (
-              <Empty>{candidates.some((c) => active === 'all' || c.job === active) ? 'Nobody left on the board for this opening. See Joined and out.' : 'Nobody has applied yet.'}</Empty>
+              <Empty>{candidates.some((c) => active === 'all' || c.job === active) ? 'Nobody left on the board for this opening. See Joined and exited.' : 'Nobody has applied yet.'}</Empty>
             )}
           </>
-        ) : tab === 'Joined and out' ? (
+        ) : tab === 'Joined and exited' ? (
           <DataTable
             noun="candidates"
             mobile="cards"

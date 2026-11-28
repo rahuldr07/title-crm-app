@@ -37,6 +37,11 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 28 Nov (Hiring against the CTA reference): sub-line "N positions to fill", "＋ Add a candidate", the tab Joined and
+  exited (`?tab=Joined and out` still lands on it), and Reset filters beside the opening picker while one is picked.
+  Kept: the board's drag and move (the reference's "Edit / move" button per card), the stage scroll hints and New
+  opening in ⋯; the reference's Export CSV is left out (Hiring has no export). `flows-hr.mjs` finds the new tab and
+  button.
 - 28 Nov (Reports against the CTA reference): Export CSV, a one-line intro on each tab (`TAB_INTRO`), Day's view
   Assigned (was Given out; `?sub=Given out` still lands on it), the reference's tile names and notes on Day, Work,
   Quality, Turnaround and Money (the tiles still filter, with "Show these" as their tooltip), the sections Orders by
