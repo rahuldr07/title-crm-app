@@ -3,7 +3,6 @@ import { Banner, Empty } from '@/shared/ui/Banner'
 import { Card } from '@/shared/ui/Card'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
-import { NoHead } from '@/shared/ui/TableCells'
 import { Held } from '@/shared/ui/Held'
 import { Btn, LinkButton } from '@/shared/ui/Button'
 import { Steps } from '@/shared/ui/Steps'
@@ -19,7 +18,7 @@ const Rows = ({ rows }: { rows: BillRow[] }) => (
   <MatrixTable label="Billing step" className="tf-table--num">
       <thead>
         <tr>
-          <NoHead />
+          <Th className="tf-table__no">S.No.</Th>
           <Th>Client</Th>
           <Th>Details</Th>
           <Th num>Amount</Th>

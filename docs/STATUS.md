@@ -37,6 +37,16 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 28 Nov (page-by-page pass on the CTA reference, branch `newchanges`, local only): `DataTable` numbers its rows in a
+  pinned S.No. lead column (display order, page offset; not on phone cards; `serial={false}` opts out; with a
+  tick the name pins third, `tf-table--num3`). `PageHead` shows a page's first unrefused "Export…" menu item as
+  an Export CSV button (Orders, Clients, Billing, Payroll, People, Petty cash, Team time; none is added where the
+  app has no export). My time: the check-in card takes `figures` and shows Today's shift, Starts in and Late
+  after as tiles in place of its line. My pay: the latest payslip as Earned, Taken off and Paid to account
+  tiles. My work: the day's target as three tiles above the work. Overview's Room today and every billing
+  step are `MatrixTable`s. The order inbox queue is a wrapping grid of cards. Not done from the reference:
+  its row ⋯ and Export CSV where the app has no such action, its inbox "Show details" toggle (picking a card
+  already opens it), and New order as a dialog (owner: keep the page).
 - 28 Nov (CTA reference, `Title CRM - CTA Updated.html`, branch `newchanges`): the CTA buttons already matched
   (primary `#2164BD`, 8 px, 14 px at 500); what they open now follows it. Every dialog: a ruled header with
   a 22 px semibold title and a boxed 36 px close, 18 x 22 px body and footer, help at 12 px, corners 14 px,

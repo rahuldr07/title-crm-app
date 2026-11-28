@@ -7,7 +7,6 @@ import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Note } from '@/shared/ui/Layout'
 import { List, ListItem } from '@/shared/ui/List'
 import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
-import { NoHead } from '@/shared/ui/TableCells'
 import { PageHead } from '@/shared/ui/PageHead'
 import type { Need } from './dashboard'
 
@@ -76,7 +75,7 @@ export function WorkCards({ needs, stages, waiting, load }: { needs: readonly Ne
             <MatrixTable label="Room today" className="tf-table--num">
                 <thead>
                   <tr>
-                    <NoHead />
+                    <Th className="tf-table__no">S.No.</Th>
                     <Th>Department</Th>
                     <Th>Available staff</Th>
                     <Th>Assigned work</Th>
