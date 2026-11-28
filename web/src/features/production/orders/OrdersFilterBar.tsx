@@ -61,6 +61,7 @@ export function OrdersFilterBar({
   counted,
   noun,
   menu,
+  views,
   saved,
   active,
 }: {
@@ -79,6 +80,7 @@ export function OrdersFilterBar({
   counted: boolean
   noun: string
   menu?: ReactNode
+  views?: ReactNode
   saved: readonly string[]
   active: string | undefined
 }) {
@@ -138,6 +140,7 @@ export function OrdersFilterBar({
     <FilterBar
       mode="chips"
       label="Filter the orders"
+      views={views}
       search={{ label: 'Search order #, property, client or file #', value: query, onChange: onQuery, ref: searchRef }}
       panelSet={filtersSet(filters)}
       panel={
@@ -162,6 +165,11 @@ export function OrdersFilterBar({
       {...(any && !active ? { onSave: askName } : {})}
       view={
         <span className="inline-flex items-center gap-3">
+          {any ? (
+            <Btn variant="outline" onClick={onClear}>
+              Reset all filters
+            </Btn>
+          ) : null}
           {active ? (
             <Btn
               variant="ghost"

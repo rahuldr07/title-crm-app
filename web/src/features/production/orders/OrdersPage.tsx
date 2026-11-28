@@ -19,7 +19,7 @@ import { now, wallNow } from '@/shared/lib/clock'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
 import { TZ, fmtDT } from '@/shared/lib/format'
 import { Banner } from '@/shared/ui/Banner'
-import { Btn, IconButton, LinkButton } from '@/shared/ui/Button'
+import { Btn, IconButton, LinkButton, Pill } from '@/shared/ui/Button'
 import { Due, Status } from '@/shared/ui/Chip'
 import { CopyButton } from '@/shared/ui/CopyButton'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
@@ -140,7 +140,7 @@ export default function Orders() {
           v: touch ? o.id : (
             <span className="inline-flex items-center gap-1">
               {o.id}
-              <span className="tf-reveal">
+              <span className="inline-flex items-center">
                 <CopyButton value={o.id} what="order number" />
                 <IconButton size="icon" className="h-7 w-7" label={`Quick look at order ${o.id}`} onClick={() => peek(o.id)}>
                   <Glyph>
@@ -198,6 +198,7 @@ export default function Orders() {
       setView={setView}
       onClear={clearFilters}
       menu={menu}
+      views={needs.length ? <Pill on={!needs.includes(pill)} onClick={() => pick(pills[0]!.key)}>All</Pill> : undefined}
       counted={board}
       noun={COUNT_NOUN[pill] ?? 'orders'}
       saved={saved.map((v) => v.name)}
@@ -213,7 +214,7 @@ export default function Orders() {
         needs={needs}
         onPick={pick}
         inbox={inbox}
-        sub={lead ? undefined : wide ? 'Every order in the company. Only the people on an order can change it.' : viewer.qc ? 'Orders you check, and the ones on their way to you.' : 'The orders you are on. You can work the ones at your stage and read the rest.'}
+        sub={lead ? 'Manage, track and update title search orders.' : wide ? 'Every order in the company. Only the people on an order can change it.' : viewer.qc ? 'Orders you check, and the ones on their way to you.' : 'The orders you are on. You can work the ones at your stage and read the rest.'}
         actions={
           <>
             {readAll ? <Seg label="Whose orders" value={wide ? 'all' : 'mine'} onChange={(v) => navigate({ to: '/orders', search: { ...(v === 'all' ? { scope: 'all' } : {}), ...(board ? { view: 'board' } : {}) }, replace: true })} options={[['mine', 'Mine'], ['all', 'All orders']]} /> : null}
@@ -269,7 +270,7 @@ export default function Orders() {
             { l: 'Order', w: 150, card: 'primary' },
             { l: 'Property', w: 160, f: 1.4, card: 'secondary', skey: 'property' },
             { l: 'Stage', w: 140, card: 'secondary', skey: 'stage' },
-            ...(parted ? [{ l: wide ? 'With' : 'Your part', w: 170, card: wide ? ('hide' as const) : ('secondary' as const), ...(wide ? { skey: 'holder' } : {}) }] : []),
+            ...(parted ? [{ l: wide ? 'Assigned to' : 'Your part', w: 170, card: wide ? ('hide' as const) : ('secondary' as const), ...(wide ? { skey: 'holder' } : {}) }] : []),
             { l: `Due (${TZ})`, w: 150, card: 'secondary', skey: 'due' },
             ...(signed ? [{ l: 'Signals', w: 120, hideBelow: 'lg' as const }] : []),
           ]}

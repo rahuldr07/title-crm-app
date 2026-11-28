@@ -37,6 +37,11 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 28 Nov (Orders against the CTA reference, owner approved seven changes): the lead's sub-line "Manage, track and
+  update title search orders.", tiles Overdue orders, Unassigned orders, Due in 4 hours, Waiting orders, each with a note,
+  an All pill in the filter bar in place of Clear, a Reset all filters button shown while a filter or search is set (a disabled button must say why, so it is not shown greyed), Assigned to
+  with Unassigned, and the order copy and quick-look icons always shown. Paging stays at 6 (the reference shows its
+  12 samples on one page). `journeys.mjs` finds the Overdue orders tile.
 - 28 Nov (Overview): the celebrations card is "Birthdays this week" and lists birthdays only (owner); work
   anniversaries are no longer shown there. My work's own greeting still counts both.
 - 28 Nov (reference colours and Orders paging, branch `newchanges`, local only): owner: "all like how it is in

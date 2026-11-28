@@ -377,7 +377,7 @@ const admin = async () => {
   await expect('Clear filters drops every tag', async () => (await main.getByRole('button', { name: /^Remove Client:/ }).count()) === 0)
 
   console.log('\nthe Needs you line applies a view and clears it')
-  const late = main.getByRole('group', { name: 'Needs you' }).getByRole('button', { name: /^Late\s*\d+$/ })
+  const late = main.getByRole('group', { name: 'Needs you' }).getByRole('button', { name: /^Overdue orders\s*\d+/ })
   await late.click()
   await expect('a part shows pressed once applied', async () => (await late.getAttribute('aria-pressed')) === 'true')
   await late.click()
