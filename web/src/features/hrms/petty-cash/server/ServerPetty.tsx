@@ -146,24 +146,24 @@ export function ServerPetty() {
         more={rules}
         actions={
           <>
-            <Btn variant="outline" {...blockedBy(countRefusal)} onClick={() => openModal({ title: 'Count the box', body: <CountModal boxId={box.id} onDone={done} /> })}>
-              Count the box
+            <Btn variant="outline" {...blockedBy(countRefusal)} onClick={() => openModal({ title: 'Count cash', body: <CountModal boxId={box.id} onDone={done} /> })}>
+              Count cash
             </Btn>
             <Btn {...blockedBy(recordRefusal)} onClick={() => openModal({ title: 'Petty cash entry', body: <EntryModal boxId={box.id} onDone={done} /> })}>
-              Add an entry
+              ＋ Add an entry
             </Btn>
           </>
         }
         figures={
           <Kpis>
-            <Kpi title="In the box now" value={inr2(num(box.balance))} detail={`float ${inr2(num(box.float_amount))}`} />
+            <Kpi title="Cash available" value={inr2(num(box.balance))} detail={`Cash fund ${inr2(num(box.float_amount))}`} />
             <Kpi title="Spent this month" value={inr2(spent)} detail="paid out of the box" />
             <Kpi title="Last counted" value={box.last_counted_on ? `${fmtDate(dayDate(box.last_counted_on))} IST` : 'Never'} detail={box.count_due ? 'a count is due' : `every ${box.count_every_days} days`} />
             <Kpi
-              title="At the last count"
+              title="Last cash check"
               value={!lastCount ? '—' : short === null ? inr2(num(lastCount.counted)) : short ? `${shortWords(short)} ${inr2(Math.abs(short))}` : 'Matched'}
               tone={short ? 'bad' : undefined}
-              detail={!lastCount ? 'not counted yet' : short === null ? 'counted, no ledger figure to compare' : 'against the ledger'}
+              detail={!lastCount ? 'not counted yet' : short === null ? 'counted, no ledger figure to compare' : 'Compared with cash records'}
             />
           </Kpis>
         }
@@ -174,8 +174,8 @@ export function ServerPetty() {
         </Banner>
       ) : null}
       {box.count_due ? (
-        <Banner tone="warning" title="A count is due" top={14}>
-          Until someone independent has counted the box, the ledger balance is a figure rather than a fact.
+        <Banner tone="warning" title="Cash count is due" top={14}>
+          Count the cash and compare it with the recorded balance.
         </Banner>
       ) : null}
       {noReceipt.length ? (
@@ -189,12 +189,12 @@ export function ServerPetty() {
         </Banner>
       ) : null}
       <Card top={16}>
-        <CardHead title="Ledger" />
+        <CardHead title="Cash transactions" />
         <DataTable
           noun="entries"
           min={760}
           mobile="cards"
-          cols={[{ l: 'Date (IST)', w: 120, f: 0 }, { l: 'What for', card: 'primary' }, { l: 'Who', w: 150, f: 0 }, { l: 'In', w: 120, f: 0, num: true }, { l: 'Out', w: 120, f: 0, num: true }, { l: 'Balance', w: 120, f: 0, num: true }, { l: 'Voucher', w: 110, f: 0 }]}
+          cols={[{ l: 'Date (IST)', w: 120, f: 0 }, { l: 'Purpose', card: 'primary' }, { l: 'Person', w: 140, f: 0 }, { l: 'In', w: 120, f: 0, num: true }, { l: 'Out', w: 120, f: 0, num: true }, { l: 'Balance', w: 120, f: 0, num: true }, { l: 'Voucher', w: 110, f: 0 }]}
           rows={book.ledger.map((r) => ({
             id: r.id,
             c: [
@@ -212,12 +212,12 @@ export function ServerPetty() {
         />
       </Card>
       <Card top={16}>
-        <CardHead title="Counts" />
+        <CardHead title="Cash count history" />
         <DataTable
           noun="counts"
           min={560}
           mobile="cards"
-          cols={[{ l: 'When (IST)', w: 200, f: 0 }, { l: 'Counted', w: 120, f: 0, num: true }, { l: 'Ledger', w: 120, f: 0, num: true }, { l: 'Short or over', w: 160, f: 0 }, { l: 'Note' }]}
+          cols={[{ l: 'When (IST)', w: 200, f: 0 }, { l: 'Counted', w: 120, f: 0, num: true }, { l: 'Ledger', w: 120, f: 0, num: true }, { l: 'Cash difference', w: 160, f: 0 }, { l: 'Note' }]}
           rows={book.counts.map((c) => ({
             id: c.id,
             c: [

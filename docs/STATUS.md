@@ -37,6 +37,12 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 28 Nov (Petty cash against the CTA reference, `/petty`): "＋ Add an entry", Count cash (button and dialog), tiles
+  Cash available, Spent since last count, Last counted ("13 days ago") and Last cash check with the reference's
+  notes, the due card "Cash count is due" on an accent fill, the receipts line, Cash transactions with Purpose and
+  Person and the voucher as a tag (Missing receipt in red), Cash count history with Cash difference, and the ledger
+  fits 1203 px. Kept: the balance and counts tiles still open their detail; the reference's per-row Add voucher is
+  left out (no write attaches a voucher to an entry). `flows-hr.mjs` and `shots.mjs` find the renamed buttons.
 - 28 Nov (Hiring against the CTA reference): sub-line "N positions to fill", "＋ Add a candidate", the tab Joined and
   exited (`?tab=Joined and out` still lands on it), and Reset filters beside the opening picker while one is picked.
   Kept: the board's drag and move (the reference's "Edit / move" button per card), the stage scroll hints and New

@@ -240,7 +240,7 @@ const petty = async () => {
   console.log('petty cash')
   const page = await start('harry.whitfield@keystoneabstract.com')
   await go(page, '/petty')
-  await main(page).getByRole('button', { name: 'Count the box' }).first().click()
+  await main(page).getByRole('button', { name: 'Count cash' }).first().click()
   await page.getByRole('dialog').getByRole('spinbutton', { name: 'Counted' }).fill('25650')
   await page.getByRole('dialog').getByRole('button', { name: 'Record the count' }).click()
   await expect('someone other than the custodian counts the box', says(page, /Last counted[^]*?by Harry Whitfield/))
