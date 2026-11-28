@@ -21,7 +21,7 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { useReportExporter } from './reportExport'
 import { useOrderBook } from '@/domain/orders/orderBook'
 import { ServerReports } from './server/ServerReports'
-import { DAY_VIEWS, REPORT_TABS, WORK_VIEWS, chosenTab, dayOf, periodText, rangeOf, rangeParam, reportSearch, tabOf, type ReportTab } from './reportView'
+import { DAY_VIEWS, REPORT_TABS, TAB_INTRO, WORK_VIEWS, chosenTab, dayOf, periodText, rangeOf, rangeParam, reportSearch, tabOf, type ReportTab } from './reportView'
 import { blockedBy } from '@/shared/lib/buttonProps'
 import type { RangeState } from '@/shared/lib/range'
 import { TZ, iso } from '@/shared/lib/format'
@@ -91,7 +91,7 @@ function Reports() {
         actions={
           can('reports.export') ? (
             <Btn variant="outline" onClick={exportTab} {...blockedBy(loading && 'The report is still loading.', !exporter && 'This report has nothing to export.')}>
-              Export
+              Export CSV
             </Btn>
           ) : undefined
         }
@@ -99,6 +99,7 @@ function Reports() {
       />
 
       <TabPanel id="reports" index={tabs.indexOf(tab)}>
+        <p className="mb-3 text-ink2">{TAB_INTRO[tab]}</p>
         <ReportPeriod tab={tab} day={day} onDay={setDay} range={range} onRange={setRange} />
         {views && view ? (
           <div className="mb-3">
@@ -106,7 +107,7 @@ function Reports() {
           </div>
         ) : null}
         {view === 'Received' ? <Received day={day} initialFocus={focus} /> : null}
-        {view === 'Given out' ? <Assigned day={day} onOpenStaff={() => openStaff()} /> : null}
+        {view === 'Assigned' ? <Assigned day={day} onOpenStaff={() => openStaff()} /> : null}
         {view === 'By person' ? <ByStaff key={person ?? 'all'} initial={person} /> : null}
         {view === 'By department' ? <ByDepartment key={dept ?? 'all'} initial={dept} initialFocus={focus} onOpenStaff={openStaff} /> : null}
 

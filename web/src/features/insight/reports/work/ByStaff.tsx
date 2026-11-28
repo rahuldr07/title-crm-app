@@ -62,31 +62,31 @@ export function ByStaff({ initial }: { initial?: string | undefined }) {
           cards={[
             {
               key: 'all',
-              title: 'Stage tasks today',
+              title: 'Tasks assigned today',
               value: totDone + totPend,
-              detail: `across ${worked.length} people`,
+              detail: `Across ${worked.length} people`,
               count: totDone + totPend,
             },
             {
               key: 'done',
               title: 'Completed',
               value: <span className="text-success-text">{totDone}</span>,
-              detail: `${totDone + totPend ? Math.round((totDone / (totDone + totPend)) * 100) : 0}% of the day`,
+              detail: `${totDone + totPend ? Math.round((totDone / (totDone + totPend)) * 100) : 0}% of tasks completed`,
               count: totDone,
             },
             {
               key: 'pend',
-              title: 'Still pending',
+              title: 'Pending tasks',
               value: totPend,
               tone: 'warn',
-              detail: <span className="text-warning-text">on someone's desk now</span>,
+              detail: <span className="text-warning-text">Awaiting completion</span>,
               count: totPend,
             },
             {
               key: 'idle',
-              title: 'Still holding work',
+              title: 'Staff with pending work',
               value: worked.filter((x) => x.pend > 0).length,
-              detail: `of the ${worked.length} given work today · live load is on Team`,
+              detail: `Of ${worked.length} staff assigned work`,
               count: everyone.filter((x) => x.dep.length).length,
             },
           ]}

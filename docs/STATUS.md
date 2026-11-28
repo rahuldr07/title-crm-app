@@ -37,6 +37,12 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 28 Nov (Reports against the CTA reference): Export CSV, a one-line intro on each tab (`TAB_INTRO`), Day's view
+  Assigned (was Given out; `?sub=Given out` still lands on it), the reference's tile names and notes on Day, Work,
+  Quality, Turnaround and Money (the tiles still filter, with "Show these" as their tooltip), the sections Orders by
+  client and stage and Orders by client and product, and every table fits 1203 px (narrower columns, no header
+  menus on the Quality and Money tables, the month table's Paid). Kept: the day picker in the bar, the tables open
+  (the reference folds them behind View details), and the app's explanatory notes.
 - 28 Nov (Billing against the CTA reference): the tab Outstanding payments (was Who owes what; `?view=owed`
   unchanged), the tile Earlier overdue invoices, the steps Payments to record and Overdue invoices from earlier
   months, and the ageing table fits 1203 px (narrower figures, no header menus). Kept: the late banner with its

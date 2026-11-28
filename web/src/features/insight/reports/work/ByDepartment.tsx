@@ -93,7 +93,7 @@ export function ByDepartment({
           cards={[
             {
               key: 'all',
-              title: 'Stage tasks today',
+              title: 'Tasks assigned today',
               value: td + tp,
               detail: `on ${pipelineToday().orders.length} orders`,
               count: td + tp,
@@ -102,12 +102,12 @@ export function ByDepartment({
               key: 'done',
               title: 'Completed',
               value: <span className="text-success-text">{td}</span>,
-              detail: `${td + tp ? Math.round((td / (td + tp)) * 100) : 0}% of the day`,
+              detail: `${td + tp ? Math.round((td / (td + tp)) * 100) : 0}% of tasks completed`,
               count: td,
             },
             {
               key: 'pend',
-              title: 'Still pending',
+              title: 'Pending tasks',
               value: tp,
               tone: 'warn',
               detail: <span className="text-warning-text">in a queue right now</span>,

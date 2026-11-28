@@ -55,7 +55,7 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
           { key: 'all', title: 'Orders received', value: os.length, detail: scope, count: os.length },
           {
             key: 'done',
-            title: 'Done already',
+            title: 'Completed',
             value: <span className="text-success-text">{done}</span>,
             detail: `${os.length ? Math.round((done / os.length) * 100) : 0}% of these orders`,
             count: done,
@@ -65,14 +65,14 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
             title: 'Work in progress',
             value: <span className={wip ? 'text-warning-text' : ''}>{wip}</span>,
             tone: wip ? 'warn' : undefined,
-            detail: 'still moving through the stages',
+            detail: 'Not yet completed',
             count: wip,
           },
           {
             key: 'clients',
             title: 'Clients ordering',
             value: clients.length,
-            detail: `of ${books.length} on the books`,
+            detail: `of ${books.length} clients`,
             count: clients.length,
           },
         ]}
@@ -144,7 +144,7 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
               </CardBody>
             </Card>
           ) : null}
-          <SectionHead>By client, and the stage each order is in now</SectionHead>
+          <SectionHead>Orders by client and stage</SectionHead>
           {phone && clients.length ? (
             <PhoneCards
               label="Orders by client and current stage"
@@ -237,7 +237,7 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
             Only the orders received {on}. The board and Overview count every open order, so their stage figures are larger.
           </Note>
 
-          <SectionHead>By client and product</SectionHead>
+          <SectionHead>Orders by client and product</SectionHead>
           {phone && clients.length ? (
             <PhoneCards
               label="Orders by client and product"
@@ -258,7 +258,7 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
             />
           ) : (
           <Card>
-            <MatrixTable label="Orders by client and product" min={260 + products.length * 72}>
+            <MatrixTable label="Orders by client and product" min={200 + products.length * 60}>
               <thead>
                 <tr>
                   <Th>Client</Th>

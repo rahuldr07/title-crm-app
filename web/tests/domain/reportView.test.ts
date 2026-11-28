@@ -9,7 +9,8 @@ describe('the report tab in the address', () => {
 
   it('lands each old tab name on the tab and view that took its place', () => {
     expect(tabOf('Received', undefined, false)).toEqual({ tab: 'Day' })
-    expect(tabOf('Assigned', undefined, false)).toEqual({ tab: 'Day', sub: 'Given out' })
+    expect(tabOf('Assigned', undefined, false)).toEqual({ tab: 'Day', sub: 'Assigned' })
+    expect(tabOf('Day', 'Given out', false)).toEqual({ tab: 'Day', sub: 'Assigned' })
     expect(tabOf('By staff', undefined, false)).toEqual({ tab: 'Work', sub: 'By person' })
     expect(tabOf('By department', undefined, false)).toEqual({ tab: 'Work', sub: 'By department' })
     expect(tabOf('Aging', undefined, false)).toEqual({ tab: 'Turnaround', sub: 'Open by age' })
