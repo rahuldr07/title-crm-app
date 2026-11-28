@@ -27,7 +27,7 @@ export function InboxQueue({
         {head}
         <span className="block text-13 font-normal text-ink2">Rush first, then oldest</span>
       </p>
-      <ul className="flex gap-2 overflow-x-auto pb-2 @min-[52rem]:flex-col @min-[52rem]:overflow-visible">
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,12rem),1fr))] gap-2.5 pb-2">
         {drafts.map((d) => {
           const chip = chipOf(d)
           const where = placeOf(d) ?? d.message.subject ?? 'No address read'
@@ -35,14 +35,14 @@ export function InboxQueue({
           const time = `${fmtTime(whenOf(d.message.received_at, server))} ${TZ}`
           const rush = d.tier === 'rush'
           return (
-            <li key={d.id} className="w-60 flex-none @min-[52rem]:w-auto">
+            <li key={d.id} className="min-w-0">
               <Press
                 label={[where, client, time, rush ? 'Rush' : null, chip.text].filter(Boolean).join(', ')}
                 aria-current={d.id === current || undefined}
                 onClick={() => onPick(d.id)}
-                className={cn('flex w-full flex-col items-start gap-1 rounded-card p-3 text-left hover:bg-surface2', d.id === current && 'bg-accent-soft hover:bg-accent-soft')}
+                className={cn('flex h-full min-h-23.5 w-full flex-col items-start gap-1 rounded-card border border-border bg-card p-3 text-left hover:border-primary', d.id === current && 'border-primary bg-accent-soft')}
               >
-                <span className="text-15 font-semibold break-words">{where}</span>
+                <span className="text-sm font-semibold break-words">{where}</span>
                 <span className="text-13 text-ink2">
                   {client} · {time}
                 </span>
