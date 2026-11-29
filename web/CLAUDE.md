@@ -1653,9 +1653,10 @@ the code.”), not a restatement of the label.
 the sidebar shrinks it to an icon rail (`data-nav="mini"` on `<html>`, set by `Sidebar`, kept in
 `localStorage` as `titlecrm.nav`; `--sidebar-width` becomes `--sidebar-mini`). In the rail a link
 keeps its name for a screen reader, shows it as a `title`, and draws its count as a small badge.
-The navigation icons are Material Symbols Rounded at weight 300 (Apache 2.0) in `public/icons.svg`, one
-`<symbol>` per `IconName` and a `-fill` twin for the route icons, which the current link shows
-(`RouteIcon on`). `Icon` (`src/app/navIcons.tsx`) draws `<use href="/icons.svg#name">`, so no path
+The navigation icons are Hugeicons' free stroke set (MIT, the owner's pick on 29 Nov) in
+`public/icons.svg`, one `<symbol>` per `IconName`, drawn at a 1.5 px rounded stroke in
+`currentColor`; the current link is told apart by its fill and weight, not a second icon. `Icon`
+(`src/app/navIcons.tsx`) draws `<use href="/icons.svg#name">`, so no path
 data is in the bundle; a new icon is a new symbol in the sprite and a new name in `IconName`.
 
 **Shortcuts** are one table, `SHORTCUTS` in `src/shared/lib/shortcuts.ts`: on the

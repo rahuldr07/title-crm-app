@@ -168,7 +168,7 @@ export function Sidebar({
                   aria-current={to === current ? 'page' : undefined}
                   go={() => go(to)}
                 >
-                  <RouteIcon to={to} on={to === current} />
+                  <RouteIcon to={to} />
                   <span>{label}</span>
                   {n ? (
                     <>

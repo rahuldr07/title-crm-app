@@ -66,12 +66,12 @@ const OF_ROUTE: Record<string, IconName> = {
 
 const SPRITE = `${import.meta.env.BASE_URL}icons.svg`
 
-export function Icon({ name, on }: { name: IconName; on?: boolean | undefined }) {
+export function Icon({ name }: { name: IconName }) {
   return (
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-      <use href={`${SPRITE}#${name}${on ? '-fill' : ''}`} />
+    <svg viewBox="0 0 24 24" aria-hidden>
+      <use href={`${SPRITE}#${name}`} />
     </svg>
   )
 }
 
-export const RouteIcon = ({ to, on }: { to: string; on?: boolean }) => <Icon name={OF_ROUTE[to] ?? 'file'} on={on} />
+export const RouteIcon = ({ to }: { to: string }) => <Icon name={OF_ROUTE[to] ?? 'file'} />

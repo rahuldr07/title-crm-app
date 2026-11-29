@@ -29,7 +29,7 @@ export function BottomNav({ current, onMore }: { current: string; onMore: (el: H
           go={() => navigate({ to })}
         >
           <span>
-            <RouteIcon to={to} on={to === current} />
+            <RouteIcon to={to} />
             {n ? (
               <span className="tf-dot -top-0.5 right-1" aria-hidden="true">
                 {n > 9 ? '9+' : n}
