@@ -6,6 +6,7 @@ import { useTitlePart } from '@/shared/hooks/useTitlePart'
 
 export function PageHead({
   eyebrow,
+  greet,
   title,
   sub,
   actions,
@@ -18,6 +19,7 @@ export function PageHead({
   tabs,
 }: {
   eyebrow?: string
+  greet?: string
   title: string
   sub?: ReactNode
   actions?: ReactNode
@@ -46,6 +48,7 @@ export function PageHead({
             {parent.label}
           </Parent>
         ) : null}
+        {greet ? <p className="tf-greet">{greet}</p> : null}
         {eyebrow ? <span className="tf-eyebrow">{eyebrow}</span> : null}
         {copy ? (
           <div className="flex items-center gap-1.5">

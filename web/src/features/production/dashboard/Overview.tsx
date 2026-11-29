@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useSession } from '@/domain/auth/SessionProvider'
 import { useGo } from '@/shared/hooks/useGo'
 import { Empty } from '@/shared/ui/Banner'
 import { BarList, type BarListRow } from '@/shared/ui/BarCharts'
@@ -11,7 +12,8 @@ import type { Need } from './dashboard'
 
 export function OverviewHead({ sub, mayCreate }: { sub: string; mayCreate: boolean }) {
   const navigate = useGo()
-  return <PageHead title="Overview" sub={sub} actions={mayCreate ? <Btn onClick={() => navigate({ to: '/orders/new' })}>New order</Btn> : undefined} />
+  const { me } = useSession()
+  return <PageHead greet={`Hello, ${me.n.split(' ')[0]}`} title="Overview" sub={sub} actions={mayCreate ? <Btn onClick={() => navigate({ to: '/orders/new' })}>New order</Btn> : undefined} />
 }
 
 export function Needs({ needs }: { needs: readonly Need[] }) {

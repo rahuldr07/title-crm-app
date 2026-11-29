@@ -2,15 +2,15 @@
 [data-theme="day"] {
   color-scheme: light;
 
-  --background: #F3F6FB;
+  --background: #F0F4F9;
   --card: #FFFFFF;
-  --surface2: #EDF2FA;
-  --surface3: #E1E8F3;
-  --border: #DCE3EC;
-  --control: #6F7682;
-  --foreground: #1B1C1F;
-  --ink2: #454A53;
-  --placeholder: #72757C;
+  --surface2: #F0F4F9;
+  --surface3: #E3E9F2;
+  --border: #E1E3E1;
+  --control: #747775;
+  --foreground: #1F1F1F;
+  --ink2: #444746;
+  --placeholder: #5E6368;
   --primary: #0B57D0;
   --primary-foreground: #FFFFFF;
   --accent-soft: #D3E3FD;
@@ -174,18 +174,18 @@
   color-scheme: dark;
   -webkit-font-smoothing: antialiased;
 
-  --background: #1C1D1F;
-  --card: #26282B;
-  --surface2: #303236;
-  --surface3: #3A3D42;
-  --border: #3E4146;
-  --control: #8D9199;
-  --foreground: #E6E7EA;
-  --ink2: #C1C5CC;
-  --placeholder: #8C9095;
+  --background: #1E1F20;
+  --card: #131314;
+  --surface2: #1E1F20;
+  --surface3: #282A2C;
+  --border: #3C4043;
+  --control: #8E918F;
+  --foreground: #E3E3E3;
+  --ink2: #C4C7C5;
+  --placeholder: #9AA0A6;
   --primary: #A8C7FA;
-  --primary-foreground: #0A2D6B;
-  --accent-soft: #2B4470;
+  --primary-foreground: #062E6F;
+  --accent-soft: #004A77;
   --accent-text: #A8C7FA;
   --ring: #A8C7FA;
   --danger-solid: #FE8B7F;
@@ -489,6 +489,9 @@
   --frame-bottom-narrow: var(--frame-bottom);
   --page-gutter-narrow: 1rem;
 
+  --gemini: linear-gradient(74deg, #4285F4 0%, #9B72CB 45%, #D96570 100%);
+  --on-gemini: #FFFFFF;
+
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   --duration-fast: 100ms;
   --duration-base: 160ms;
@@ -680,6 +683,9 @@ main:has([data-look="classic"]),
   --focus-ring: 0 0 0 3px color-mix(in oklab, var(--ring) 40%, transparent);
   --focus-ring-input: 0 0 0 3px color-mix(in oklab, var(--ring) 35%, transparent);
   --focus-ring-danger: 0 0 0 3px color-mix(in oklab, var(--destructive) 15%, transparent);
+
+  --gemini: linear-gradient(74deg, #4285F4 0%, #9B72CB 45%, #D96570 100%);
+  --on-gemini: #FFFFFF;
 
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   --duration-fast: 100ms;
