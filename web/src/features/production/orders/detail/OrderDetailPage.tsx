@@ -17,7 +17,7 @@ import { useUi } from '@/shared/ui/UiProvider'
 import { DocDock } from '@/shared/ui/DocDock'
 import { blockedBy } from '@/shared/lib/buttonProps'
 import { docsKept, type Target } from '@/shared/lib/docView'
-import { TZ2, fmtDT, toIst } from '@/shared/lib/format'
+import { TZ, TZ2, fmtDT, toIst } from '@/shared/lib/format'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useOrderDocuments } from '@/domain/intake/useDocuments'
 import { curStageOf } from '@/domain/assignment/sla'
@@ -31,6 +31,7 @@ import { useOrdersList } from '@/domain/orders/useOrdersList'
 import { mayCancel, mayReopen } from '@/domain/orders/orderMoves'
 import { useOrderBook } from '@/domain/orders/orderBook'
 import { deliveryOf, standingOf } from '@/domain/orders/orderState'
+import { addNote } from '@/domain/orders/orderWrites'
 import { etWall } from '@/domain/orders/orders.map'
 import { maySeeOrder, orderAsEdited, orderById, useOrderState, workingOn } from '@/domain/orders/orders'
 import { useOrderPageWrites } from '@/domain/orders/useOrderPage'
@@ -41,6 +42,9 @@ import type { Order } from '@/data/types'
 import type { WireStageCode } from '@/domain/assignment/assignment.api'
 import { lastOrdersView } from '@/features/production/orders/ordersView'
 import { ChargeForm } from './CostForm'
+import { OrderActivity } from './OrderActivity'
+import { OrderCharges } from './OrderCharges'
+import { CountyLinks } from './OrderSections'
 import { OrderDetails } from './OrderDetails'
 import { spotsOf } from './orderForm'
 import { OrderHead } from './OrderHead'
@@ -144,6 +148,14 @@ function OrderView({ base }: { base: Order }) {
         })
       : flows.openCost()
 
+  const postNote = async (text: string) => {
+    if (real) return pageWrites.addNote(text)
+    const refused = addNote(me, o.id, text)
+    if (!refused) toast({ title: 'Note added', rec: o.id })
+    return refused
+  }
+
+  const when = (at: Date) => `${fmtDT(at)} ${TZ}`
   const whenIst = (at: Date) => `${fmtDT(toIst(at))} ${TZ2}`
   const nextId = real ? nextNumber(summarise(myWork.data?.items ?? [], wallNow()).open, o.id) : nextNumber(myQueue(queue, me.id).map((i) => ({ number: i.o.id })), o.id)
   const next = nextId ? { id: nextId } : null
@@ -235,7 +247,7 @@ function OrderView({ base }: { base: Order }) {
       <Fault text={fault} />
       {act || v.reading ? null : <Banner tone="info" margin="0 0 12px" title="You can view this order. Only the people on it can change it." />}
       <DocDock set={docs.set} target={target} spots={spots} onPoint={setLit} open={shown} onOpen={setShown} popOut={`/orders/${o.id}/form`}>
-        <div className="grid content-start gap-3">
+        <div className="@container grid content-start gap-3">
           {passed?.order === o.id ? <PassedPanel line={passed.line} next={next?.id ?? null} onNext={openNext} onBack={() => navigate({ to: '/mywork' })} /> : folded ? null : work}
           <Card id="rail" collapsible defaultOpen={false}>
             <CardHead
@@ -254,6 +266,11 @@ function OrderView({ base }: { base: Order }) {
           </Card>
           {real ? <ServerOrderEdit srv={real} order={o.id} /> : null}
           {docs.form ? <OrderDetails form={docs.form} set={docs.set} lit={lit} onPoint={point} /> : docs.failed ? null : <Note margin={0}>This order was typed in by hand, so it has no client form to read fields from.</Note>}
+          <div className="grid items-start gap-3 @min-[62rem]:grid-cols-3">
+            <OrderCharges rows={v.charges.costs.map((c) => ({ ...c, when: when(c.at) }))} total={v.charges.total} fee={v.charges.fee} note={v.charges.note} addOff={v.charges.addOff} onAdd={addCharge} />
+            <OrderActivity {...v.feed} when={when} busy={pending} postOff={v.noteOff} readOnly={!act} onPost={postNote} removable={(id) => act && !!real && v.feed.notes.some((n) => n.id === id && n.mine)} onRemove={(id) => void pageWrites.removeNote(id).then(refuse)} />
+            <CountyLinks county={v.county} place={v.place} />
+          </div>
         </div>
       </DocDock>
       <div aria-hidden className="h-20 min-[640px]:hidden" />

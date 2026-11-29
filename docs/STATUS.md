@@ -37,6 +37,10 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 29 Nov (fields and order page, second round): every field is a pill (inputs, selects, input
+  groups; a textarea keeps the card corner), and the order page has Charges, Notes and activity and
+  County links back as three folded cards under the fields, after the owner asked where they went.
+  The table footer no longer sticks to the window, so it cannot float over rows.
 - 29 Nov (order page, owner's ask): inside an order every role now sees only the action bar (the
   work panel), a folded Stages line, the order's fields in compact columns and the client's form
   docked beside them. Activity and notes, the Charges card, County links, Read this first, the
