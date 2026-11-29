@@ -172,7 +172,7 @@ function People() {
           Assignment blocks it per order.
         </Banner>
       ) : null}
-      <DataTable
+      <DataTable fill
        
         mobile="cards"
         noun="people"

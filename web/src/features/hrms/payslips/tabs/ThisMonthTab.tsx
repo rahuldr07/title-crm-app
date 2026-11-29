@@ -43,7 +43,7 @@ export function ThisMonthTab({ month, totals }: { month: string; totals: PayTota
           </>} />
 
           <div>
-            <DataTable
+            <DataTable fill
               noun="payslips"
               min={730}
               mobile="cards"

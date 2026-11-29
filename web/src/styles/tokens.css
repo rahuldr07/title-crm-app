@@ -67,7 +67,7 @@
   --control: #75695A;
   --foreground: #262019;
   --ink2: #4E4538;
-  --placeholder: #756D60;
+  --placeholder: #665E52;
   --primary: #234E86;
   --primary-foreground: #FBF7EC;
   --accent-soft: #D3DBE4;
@@ -240,7 +240,7 @@
   --control: #9399B2;
   --foreground: #CDD6F4;
   --ink2: #BAC2DE;
-  --placeholder: #82879F;
+  --placeholder: #959BB5;
   --primary: #CBA6F7;
   --primary-foreground: #11111B;
   --accent-soft: #52476A;
@@ -298,7 +298,7 @@
   --control: #978B78;
   --foreground: #E6DCCA;
   --ink2: #C5B9A4;
-  --placeholder: #918878;
+  --placeholder: #A59C8B;
   --primary: #E5C273;
   --primary-foreground: #2A1E05;
   --accent-soft: #4B3C1C;
@@ -489,9 +489,6 @@
   --frame-bottom: var(--space-8);
   --frame-bottom-narrow: var(--frame-bottom);
   --page-gutter-narrow: 1rem;
-
-  --gemini: linear-gradient(74deg, #4285F4 0%, #9B72CB 45%, #D96570 100%);
-  --on-gemini: #FFFFFF;
 
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   --duration-fast: 100ms;
@@ -684,9 +681,6 @@ main:has([data-look="classic"]),
   --focus-ring: 0 0 0 3px color-mix(in oklab, var(--ring) 40%, transparent);
   --focus-ring-input: 0 0 0 3px color-mix(in oklab, var(--ring) 35%, transparent);
   --focus-ring-danger: 0 0 0 3px color-mix(in oklab, var(--destructive) 15%, transparent);
-
-  --gemini: linear-gradient(74deg, #4285F4 0%, #9B72CB 45%, #D96570 100%);
-  --on-gemini: #FFFFFF;
 
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   --duration-fast: 100ms;

@@ -34,7 +34,7 @@ function Desk({ rows, zone, mayOpen, loading, failed }: { rows: readonly DeskRow
   return (
     <>
       <div>
-        <DataTable
+        <DataTable fill
           noun="people"
          
           mobile="cards"

@@ -131,7 +131,7 @@ function Counties() {
       <Fault text={fault} />
       {ordersUnread ? <Note bottom={12}>The orders could not be read from the server, so the open orders of each county are left out.</Note> : null}
 
-      <DataTable
+      <DataTable fill
         noun="counties"
         mobile="cards"
        

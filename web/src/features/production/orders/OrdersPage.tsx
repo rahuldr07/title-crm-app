@@ -243,7 +243,7 @@ export default function Orders() {
           )}
         </div>
       ) : (
-        <DataTable
+        <DataTable fill
           bar={filterBar}
           mobile="cards"
           noun="orders"

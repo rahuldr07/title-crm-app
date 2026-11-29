@@ -198,7 +198,7 @@ export function ClientsList({ source }: { source: ClientsSource }) {
           )}
         </div>
       ) : (
-        <DataTable
+        <DataTable fill
           mobile="cards"
           noun="records"
           min={kind === 'all' ? 690 : priced ? 900 : 780}

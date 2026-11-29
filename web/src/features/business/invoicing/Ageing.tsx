@@ -15,6 +15,7 @@ export function Ageing({ all, clients, onClient }: { all: Invoice[]; clients: Cl
     <>
       <DataTable
         noun="clients"
+        features={{ menu: false }}
         min={860}
         mobile="cards"
        

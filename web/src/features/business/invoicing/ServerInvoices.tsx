@@ -120,7 +120,7 @@ export function ServerInvoiceList({ matrix, grid, setGrid, onOpen, search, setSe
       {grid ? (
         <Grid matrix={matrix} />
       ) : (
-        <DataTable
+        <DataTable fill
           noun="invoices"
           mobile="cards"
           min={1100}

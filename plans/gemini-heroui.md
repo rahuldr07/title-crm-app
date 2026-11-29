@@ -25,9 +25,11 @@ no second component library); the kit (`kit.css`) and the wrappers in `src/share
 - **Orders** pages every list view through the server's `offset` (the record path, `p` in the
   URL); the board keeps loading more.
 - **Gemini tokens**: the shell is `#F0F4F9`-family, the canvas white, the selected nav
-  `#D3E3FD`, the primary `#0B57D0`, the dark themes `#131314` / `#1E1F20`; the Gemini gradient
-  (blue, violet, rose) is one token used on the brand mark and the greeting only. AA holds
-  (`tests/repo/contrast.test.ts`).
+  `#D3E3FD`, the primary `#0B57D0`, the dark themes `#131314` / `#1E1F20`. Colour is solid
+  everywhere: no gradient on any surface, mark or text (owner, 29 Nov, after seeing gradients).
+  AA holds (`tests/repo/contrast.test.ts`).
+- **Figure tiles**: a `Kpis` strip is a row of solid pastel tiles, one palette hue's `-soft`
+  each, cycling blue, violet, teal, amber, pink, green; cards stay the flat `--surface2`.
 - **HeroUI shapes**: fields are the flat variant (a filled `--control-fill`, no border, a darker
   fill on hover, the focus ring on focus, 12 px corner); tables are a card with a tinted, rounded
   header row and no row lines; chips, tabs (a pill cursor in a tinted track), menus, popovers and

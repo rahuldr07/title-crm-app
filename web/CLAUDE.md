@@ -563,7 +563,7 @@ The wrappers that changed in step 2 (everything else kept its props):
 | `DataTable`, `MatrixTable` | `density` removed; `cellChips` gone (a badge in a table never wraps) |
 | `DataRow.tone` | `late` draws nothing, `waiting` is the `--surface2` fill |
 | `PageHead` | `band` keeps its layout and draws no band |
-| `Kpis`, `Kpi` | always the figure strip (hairlines, no boxes); `tone` colours the value |
+| `Kpis`, `Kpi` | a row of solid pastel tiles, one palette hue's `-soft` each in turn (`--kt`), no gradient; `tone` colours the value |
 | `Status` | draws the nearest palette hue (`hueOf`), neutral when there is none |
 | `Pill` | the kit's `tf-chip` instead of utilities |
 | `ToastSpec` | `action.quiet` is gone |
@@ -1248,8 +1248,8 @@ A module imports only from its own layer or the ones below it.
   not the ids (`rememberOrderList()` and `rememberedList()` in `ordersView.ts`), and `useNeighbours()` asks
   `GET /orders/{id}/neighbours` on the server and `seedNeighbours()` on the seed, so it crosses page edges and
   shows the place in the whole list; the order header places it. A `fill` table's
-  header is sticky in its own scroll box; any other table takes its natural
-  height, so a table with more of the page after it never scrolls inside the page. A column sorts when its cells carry text or a number (`sort: false` on
+  header is sticky in its own scroll box; any other table scrolls inside its capped box
+  (`tf-table-wrap--cap`) under the same sticky header. A column sorts when its cells carry text or a number (`sort: false` on
   the column turns it off; `Cell.sort` gives a date or a rank its value).
   There is no `density` prop on `DataTable` or `MatrixTable`: the row height is
   the person's, an appearance setting (`data-density` on `<html>`, under Keyboard,
@@ -1270,8 +1270,10 @@ A module imports only from its own layer or the ones below it.
   (a clickable row's accessible name) and `className`, `footer` (one node per
   column, a totals row on every page), `below` (a last row, such as "Show N
   more"), `frame={false}`
-  inside a card that already frames it, `loading` (skeleton rows), and `fill` (on by default; pass
-  `fill={false}` to opt out) for a screen whose last piece is the table: the page stops scrolling, the rows scroll in a
+  inside a card that already frames it, `loading` (skeleton rows), and `fill` on a
+  screen whose last piece is the table (a table inside a card or a settings section never takes
+  it; without it the rows scroll inside a box capped at the viewport less 15 rem,
+  `tf-table-wrap--cap`): the page stops scrolling, the rows scroll in a
   box that takes the rest of the viewport (never under `--table-min-height`; below that
   the page scrolls again), and the footer stays in view. `DataTable` turns
   `fill` off by itself below 640 px and whenever anything visible follows the table on the

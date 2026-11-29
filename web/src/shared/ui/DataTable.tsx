@@ -19,7 +19,6 @@ import { useFlash, useNoteOnOpen, useRestoreOnReturn } from './tableReturn'
 import { HeadCell, useColumnWidths } from './TableHead'
 import { HIDE_BELOW, MoreRight, TableCards } from './TableCards'
 import { useMoreRight } from '@/shared/hooks/useMoreRight'
-import { useStickToPage } from '@/shared/hooks/useStickToPage'
 import { colId, resolve, serverSortOf, serverSorting, stock, textOf, type DataTableProps } from './tableModel'
 import { RowActions } from './RowActions'
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
@@ -63,7 +62,7 @@ export function DataTable({
   footer,
   paged = true,
   features,
-  fill = true,
+  fill,
   mobile,
   more,
   page: givenPage,
@@ -242,13 +241,12 @@ export function DataTable({
   const colClass = (i: number) => cn(cols[i]?.hideBelow && HIDE_BELOW[cols[i].hideBelow], cols[i]?.pin && 'tf-cell-pin', cols[i]?.num && 'tf-num') || undefined
   const squeeze = phone && cols.some((c) => c.hideBelow)
   const moreRight = useMoreRight(box, `${cards}${span}${pageRows.length}`)
-  const pageSticky = useStickToPage(box, filling, `${cards}${span}${pageRows.length}`)
   const foots = typeof footer === 'function' ? footer(table.getFilteredRowModel().rows.map((r) => r.original.id)) : footer
   const grid = cards ? (
     <TableCards cols={shownCols.map(({ i }) => cols[i] ?? { l: '' })} rows={pageRows.map((r) => ({ ...r.original, className: cn(r.original.className, r.original.tone && TONE[r.original.tone], flash === r.id && 'is-back'), c: shownCols.map(({ i }) => r.original.c[i] ?? {}), ...(heads.has(r.id) ? { head: heads.get(r.id), count: sizes.get(heads.get(r.id) ?? '') } : {}) }))} noun={noun} emptyText={noneText} empty={emptyAction} />
   ) : (
     <div className="tf-table-box" data-edge={moreRight ? '' : undefined}>
-    <div ref={box} role="region" aria-label={on.keys ? `${noun}. Arrow keys move${on.select ? ', Space selects' : ''}, Enter opens.` : `${noun}, scrolls sideways`} tabIndex={0} onKeyDown={turn} className={cn('tf-table-wrap', filling ? 'overflow-auto' : pageSticky && 'tf-table-wrap--page', !frame && 'tf-table-wrap--bare')}>
+    <div ref={box} role="region" aria-label={on.keys ? `${noun}. Arrow keys move${on.select ? ', Space selects' : ''}, Enter opens.` : `${noun}, scrolls sideways`} tabIndex={0} onKeyDown={turn} className={cn('tf-table-wrap', filling ? 'overflow-auto' : 'tf-table-wrap--cap', !frame && 'tf-table-wrap--bare')}>
       <table
         className={cn('tf-table tf-table--sticky tf-table--pin', leadClass(on.select), fixed && 'tf-table--fixed')}
         aria-label={noun}

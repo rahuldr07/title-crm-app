@@ -37,6 +37,7 @@ export function ProspectBoard({ rows, stages, priced, moves }: { rows: LeadRow[]
   const label = (key: string) => stages.find(([k]) => k === key)?.[1] ?? key
   return (
     <Kanban
+      fill={rows.length > 12}
       label="Prospects by stage, scrolls sideways"
       columns={stages.map(([key, name]) => ({
         key,

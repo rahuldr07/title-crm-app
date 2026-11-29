@@ -72,7 +72,7 @@ export function SecurityLog({ onError }: { onError: (error: unknown) => void }) 
           }}
         />
       </>} />
-      <DataTable
+      <DataTable fill
         frame={false}
         loading={log.isPending}
         cols={[{ l: 'When (IST)', f: 1.1 }, { l: 'Person', f: 1.9 }, { l: 'What happened', f: 1.9 }, { l: 'Device', f: 1.2 }, { l: 'Address' }, { l: 'Request', f: 0.8 }]}
