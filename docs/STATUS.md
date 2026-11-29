@@ -43,8 +43,8 @@ is live.
   stage board and Discuss were removed from the page and their files deleted; Add a charge and
   Commitment report moved into the ⋯ menu. Charges are still recorded but no longer listed on the
   page, and a hold's reason shows only in the action bar. `journeys.mjs` and `flows-orders.mjs` walk
-  the new page. Day's background and card surfaces were lightened (`#F8FAFD`, `#F4F7FC`) after the
-  owner found the blue-grey heavy.
+  the new page. Day is the owner's pick of four palettes, clean white: a `#FAFAFA` shell, neutral `#F4F4F5`
+  cards, a `#E4E4E7` hairline and the same blue.
 - 29 Nov (Gemini look, HeroUI components, paged tables, `plans/gemini-heroui.md`, branch
   `rahuldr07/stoic-bardeen-t5drwy` from `main`): every list table pages at 10, 25 or 50 rows with a
   numbered pager under it (`TableFoot`, `pageList()`), and a screen's main table fills the page and

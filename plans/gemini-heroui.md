@@ -24,8 +24,8 @@ no second component library); the kit (`kit.css`) and the wrappers in `src/share
   choice only when there is more than one page at the smallest size.
 - **Orders** pages every list view through the server's `offset` (the record path, `p` in the
   URL); the board keeps loading more.
-- **Gemini tokens**: the shell is `#F0F4F9`-family, the canvas white, the selected nav
-  `#D3E3FD`, the primary `#0B57D0`, the dark themes `#131314` / `#1E1F20`. Colour is solid
+- **Day palette**: clean white, the owner's pick of four on 29 Nov: a `#FAFAFA` shell, a white
+  canvas, neutral `#F4F4F5` cards, the selected nav `#E3EDFD`, the primary `#0B57D0`, the dark themes `#131314` / `#1E1F20`. Colour is solid
   everywhere: no gradient on any surface, mark or text (owner, 29 Nov, after seeing gradients).
   AA holds (`tests/repo/contrast.test.ts`).
 - **Figure tiles**: a `Kpis` strip is a row of solid pastel tiles, one palette hue's `-soft`

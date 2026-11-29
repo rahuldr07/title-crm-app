@@ -2,18 +2,18 @@
 [data-theme="day"] {
   color-scheme: light;
 
-  --background: #F8FAFD;
+  --background: #FAFAFA;
   --card: #FFFFFF;
-  --surface2: #F4F7FC;
-  --surface3: #E8EEF7;
-  --border: #E1E3E1;
+  --surface2: #F4F4F5;
+  --surface3: #E9E9EB;
+  --border: #E4E4E7;
   --control: #747775;
   --foreground: #1F1F1F;
   --ink2: #444746;
   --placeholder: #5E6368;
   --primary: #0B57D0;
   --primary-foreground: #FFFFFF;
-  --accent-soft: #D3E3FD;
+  --accent-soft: #E3EDFD;
   --accent-text: #0B57D0;
   --ring: #0B57D0;
   --danger-solid: #C35047;
