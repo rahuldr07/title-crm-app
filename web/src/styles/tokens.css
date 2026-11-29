@@ -405,6 +405,7 @@
 :root {
   --paper: #FFFFFF;
   --paper-ink: #1F1F1F;
+  --field: color-mix(in srgb, var(--foreground) 5%, transparent);
   --state: color-mix(in srgb, var(--foreground) 8%, transparent);
   --state-strong: color-mix(in srgb, var(--foreground) 14%, transparent);
   --focus-ring-input: 0 0 0 3px var(--ring);
