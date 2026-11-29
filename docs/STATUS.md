@@ -49,8 +49,9 @@ is live.
   pills. The page has no maximum width, paired cards stretch to one height, the person page moves
   Contact beside Record, and the chat panes reach the bottom. Only a screen's main table fills the page (`fill`); every other table scrolls inside a
   capped box (`tf-table-wrap--cap`). Settings pages use the full width, a client's Overview sets
-  its two cards side by side, and Who owes what fits its Statement button. Smoke: 99 of 99 routes
-  render. Not yet done: a pass of every route at 390 px, and MatrixTable (grids such as roles and
+  its two cards side by side, and Who owes what fits its Statement button. The sidebar collapses to an icon rail from a menu button and remembers it,
+  and the navigation icons are Material Symbols Rounded from a sprite (`public/icons.svg`), filled
+  on the current link. Smoke: 99 of 99 routes render. Not yet done: a pass of every route at 390 px, and MatrixTable (grids such as roles and
   month attendance) is not paged.
 - 25 Nov (search everything, `plans/search-everything.md`, spec
   `docs/superpowers/specs/2026-11-23-search-everything-design.md`; 99df10dd to b4096279): Ctrl K opens

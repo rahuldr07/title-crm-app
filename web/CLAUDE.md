@@ -1649,6 +1649,15 @@ the code.”), not a restatement of the label.
 
 ## Keyboard, theme and phones
 
+**The sidebar collapses and the icons are a sprite.** Above 820 px the menu button at the top of
+the sidebar shrinks it to an icon rail (`data-nav="mini"` on `<html>`, set by `Sidebar`, kept in
+`localStorage` as `titlecrm.nav`; `--sidebar-width` becomes `--sidebar-mini`). In the rail a link
+keeps its name for a screen reader, shows it as a `title`, and draws its count as a small badge.
+The navigation icons are Material Symbols Rounded (Apache 2.0) in `public/icons.svg`, one
+`<symbol>` per `IconName` and a `-fill` twin for the route icons, which the current link shows
+(`RouteIcon on`). `Icon` (`src/app/navIcons.tsx`) draws `<use href="/icons.svg#name">`, so no path
+data is in the bundle; a new icon is a new symbol in the sprite and a new name in `IconName`.
+
 **Shortcuts** are one table, `SHORTCUTS` in `src/shared/lib/shortcuts.ts`: on the
 production seat `j`/`k`/Enter move through the queue, `n` opens the next order
 in it (`myQueue()` in `src/domain/orders/ordersFilter.ts` over the Mine now view, the same order My work lists),

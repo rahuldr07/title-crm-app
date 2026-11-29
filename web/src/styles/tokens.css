@@ -480,6 +480,7 @@
   --icon-lg: 1.1875rem;
   --control-w-sm: 10rem;
   --sidebar-width: 16.5rem;
+  --sidebar-mini: 4.5rem;
   --table-min-height: 16rem;
   --topbar-height: 64px;
   --bar-h: 4.5rem;
@@ -770,4 +771,8 @@ main:has([data-look="classic"]),
   --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.45), 0 4px 6px -4px rgb(0 0 0 / 0.35);
   --shadow-xl: 0 20px 40px -12px rgb(0 0 0 / 0.6), 0 6px 14px -6px rgb(0 0 0 / 0.4);
   --hairline: 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent);
+}
+
+:root[data-nav="mini"] {
+  --sidebar-width: var(--sidebar-mini);
 }

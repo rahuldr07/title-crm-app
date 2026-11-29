@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useUi } from '@/shared/ui/UiProvider'
@@ -15,6 +15,16 @@ import { useNavCounts } from './useNavCounts'
 import { shiftOf } from '@/domain/attendance/workingDay'
 import { Note } from '@/shared/ui/Layout'
 import { Icon, RouteIcon } from './navIcons'
+
+const NAV_KEY = 'titlecrm.nav'
+
+const stored = () => {
+  try {
+    return localStorage.getItem(NAV_KEY)
+  } catch {
+    return null
+  }
+}
 
 export function Sidebar({
   current,
@@ -38,6 +48,23 @@ export function Sidebar({
   const groups = rest.length ? rest : menu
   const shift = me.shift ? shiftOf(me) : null
   const nav = useRef<HTMLElement>(null)
+  const [mini, setMini] = useState(() => stored() === 'mini')
+  const small = mini && !drawer.offCanvas
+  useEffect(() => {
+    if (!small) return
+    document.documentElement.dataset.nav = 'mini'
+    return () => {
+      delete document.documentElement.dataset.nav
+    }
+  }, [small])
+  const toggle = () => {
+    setMini(!mini)
+    try {
+      localStorage.setItem(NAV_KEY, mini ? '' : 'mini')
+    } catch {
+      return
+    }
+  }
 
   useEffect(() => {
     nav.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: 'nearest' })
@@ -99,6 +126,11 @@ export function Sidebar({
   return (
     <aside className={`tf-sidebar ${drawer.offCanvas ? 'tf-sidebar--drawer' : 'tf-sidebar--rail'}`} id={SIDENAV_ID}>
       <div className="tf-sidebar__top">
+        {drawer.offCanvas ? null : (
+          <IconButton size="icon" label={small ? 'Expand navigation' : 'Collapse navigation'} aria-expanded={!small} aria-controls={SIDENAV_ID} onClick={toggle}>
+            <Icon name="menu" />
+          </IconButton>
+        )}
         <div className="tf-sidebar__brand">
           <span className="tf-sidebar__logo" aria-hidden>
             T
@@ -132,10 +164,11 @@ export function Sidebar({
                   key={to}
                   href={to}
                   className="tf-nav-item"
+                  title={small ? label : undefined}
                   aria-current={to === current ? 'page' : undefined}
                   go={() => go(to)}
                 >
-                  <RouteIcon to={to} />
+                  <RouteIcon to={to} on={to === current} />
                   <span>{label}</span>
                   {n ? (
                     <>
