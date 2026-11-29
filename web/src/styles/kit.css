@@ -267,7 +267,7 @@ html:has(.tf-bottomnav):has([data-actions]):not([data-look="classic"], [data-loo
 .tf-chat__head:not([data-look="classic"], [data-look="classic"] *) { flex: none; display: flex; align-items: center; gap: var(--space-1); min-height: 4.25rem; padding: 0 var(--space-3) 0 var(--space-6); }
 .tf-chat__head .tf-sheet__title:not([data-look="classic"], [data-look="classic"] *) { flex: 1; min-width: 0; }
 .tf-chat__body:not([data-look="classic"], [data-look="classic"] *) { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--space-4) var(--space-4); }
-.tf-chat-page:not([data-look="classic"], [data-look="classic"] *) { height: max(22rem, calc(100dvh - var(--topbar-height) - 11rem)); }
+.tf-chat-page:not([data-look="classic"], [data-look="classic"] *) { height: max(22rem, calc(100dvh - var(--topbar-height) - 6.75rem)); }
 @media (max-width: 820px) { html:has(:is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, [contenteditable]):focus) .tf-bottomnav:not([data-look="classic"], [data-look="classic"] *) { display: none; } html:has(:is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, [contenteditable]):focus) .tf-savebar:not([data-look="classic"], [data-look="classic"] *) { bottom: env(safe-area-inset-bottom, 0px); } html:has(:is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, [contenteditable]):focus) .tf-savebar--draft:not([data-look="classic"], [data-look="classic"] *) { bottom: var(--space-3); } }
 @media (max-width: 820px) { .tf-chat-page:not([data-look="classic"], [data-look="classic"] *) { height: max(18rem, calc(100dvh - var(--topbar-height) - var(--bar-h) - 8rem - env(safe-area-inset-bottom, 0px))); } }
 @media (max-width: 639.98px) {
@@ -720,12 +720,13 @@ button.tf-avatar:not([data-look="classic"], [data-look="classic"] *) { padding: 
 .tf-copy[data-done] .tf-copy__base:not([data-look="classic"], [data-look="classic"] *) { opacity: 0; transform: scale(0.5); }
 .tf-copy[data-done] .tf-copy__done:not([data-look="classic"], [data-look="classic"] *) { opacity: 1; transform: scale(1) rotate(0deg); }
 .tf-main:has(.tf-fill):not([data-look="classic"], [data-look="classic"] *) { height: 100dvh; }
-.tf-content:has(.tf-fill):not([data-look="classic"], [data-look="classic"] *), .tf-content :has(.tf-fill):not([data-look="classic"], [data-look="classic"] *), .tf-fill:not([data-look="classic"], [data-look="classic"] *) { display: flex; flex-direction: column; flex: 1 1 auto; }
+.tf-column:has(.tf-fill):not([data-look="classic"], [data-look="classic"] *) { min-height: 0; }
+.tf-content:has(.tf-fill):not([data-look="classic"], [data-look="classic"] *), .tf-content :has(.tf-fill):not([data-look="classic"], [data-look="classic"] *), .tf-fill:not([data-look="classic"], [data-look="classic"] *) { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
 .tf-content:has(.tf-fill):not([data-look="classic"], [data-look="classic"] *) { padding-bottom: var(--space-6); }
-.tf-fill > .tf-table-stack:not([data-look="classic"], [data-look="classic"] *) { flex: 1 1 0; min-height: var(--table-min-height); }
+.tf-fill > .tf-table-stack:not([data-look="classic"], [data-look="classic"] *) { flex: 0 1 auto; min-height: 0; }
 .tf-table-stack:not([data-look="classic"], [data-look="classic"] *) { display: flex; flex-direction: column; min-width: 0; }
 .tf-table-stack > :is(.tf-table-box, .tf-cards):not([data-look="classic"], [data-look="classic"] *) { flex: 1 1 auto; min-height: 0; }
-.tf-fill .tf-table-stack > :is(.tf-table-box, .tf-cards):not([data-look="classic"], [data-look="classic"] *) { flex: 1 1 0; }
+.tf-fill .tf-table-stack > :is(.tf-table-box, .tf-cards):not([data-look="classic"], [data-look="classic"] *) { flex: 0 1 auto; }
 .tf-fill .tf-table-stack > .tf-cards:not([data-look="classic"], [data-look="classic"] *) { overflow-y: auto; align-content: start; }
 .tf-fill .tf-table-wrap:not([data-look="classic"], [data-look="classic"] *) { scroll-padding-top: var(--row-h); container-type: inline-size; }
 .tf-fill .tf-table:has(.tf-table__none):not([data-look="classic"], [data-look="classic"] *) { height: 100%; }

@@ -164,7 +164,7 @@ export function Doing() {
           <Card padded top={16}>
             <Skeleton className="h-[178px] rounded-xs" />
           </Card>
-          <div className="mt-4.5 grid grid-cols-[minmax(0,1fr)] items-start gap-(--stack) min-[821px]:grid-cols-2">
+          <div className="mt-4.5 grid grid-cols-[minmax(0,1fr)] items-stretch gap-(--stack) min-[821px]:grid-cols-2">
             <Card padded>
               <SkeletonLines lines={7} className="h-[235px]" />
             </Card>
@@ -183,7 +183,7 @@ export function Doing() {
               </Empty>
             </Card>
           ) : (
-            <div className="mt-4 grid grid-cols-[minmax(0,1fr)] items-start gap-(--stack) min-[821px]:grid-cols-2">
+            <div className="mt-4 grid grid-cols-[minmax(0,1fr)] items-stretch gap-(--stack) min-[821px]:grid-cols-2">
               <Card>
                 <CardHead title="Marks lost, week by week" />
                 <CardBody>

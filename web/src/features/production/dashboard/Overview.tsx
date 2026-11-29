@@ -60,7 +60,7 @@ function BarCard({ title, link, onLink, label, rows, max, note }: { title: strin
 export function WorkCards({ stages, waiting, load }: { stages: BarListRow[]; waiting: string; load: { lines: readonly { dept: string; room: string; sub: string }[]; note?: string } | null }) {
   const navigate = useGo()
   return (
-    <div className="mt-(--stack) grid grid-cols-[minmax(0,1fr)] items-start gap-4 min-[1080px]:grid-cols-2">
+    <div className="mt-(--stack) grid grid-cols-[minmax(0,1fr)] items-stretch gap-4 min-[1080px]:grid-cols-2">
       <BarCard
         title="Where the open orders are"
         link="Open the board"

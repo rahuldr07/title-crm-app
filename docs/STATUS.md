@@ -37,6 +37,19 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 29 Nov (Gemini look, HeroUI components, paged tables, `plans/gemini-heroui.md`, branch
+  `rahuldr07/stoic-bardeen-t5drwy` from `main`): every list table pages at 10, 25 or 50 rows with a
+  numbered pager under it (`TableFoot`, `pageList()`), and a screen's main table fills the page and
+  scrolls inside itself, so the page does not; the "Show more" and load-on-scroll lists are gone,
+  and a server list that loads windows pages over them and fetches the next as a page needs it.
+  Day and Night take Gemini's surfaces, greys and dark colours, the brand mark and Overview's
+  "Hello" line its gradient (`--gemini`). Fields, buttons, chips, segments and the table header are
+  drawn after HeroUI (a tinted `--field` fill, no outline, a bottom line kept for 3:1); buttons stay
+  pills. The page has no maximum width, paired cards stretch to one height, the person page moves
+  Contact beside Record, and the chat panes reach the bottom. A table followed by more content no
+  longer flips back to filling, which looped on pages with two tables. Not yet done: a
+  screen-by-screen pass of every route at 390 px, and MatrixTable (grids such as roles and month
+  attendance) is not paged.
 - 25 Nov (search everything, `plans/search-everything.md`, spec
   `docs/superpowers/specs/2026-11-23-search-everything-design.md`; 99df10dd to b4096279): Ctrl K opens
   one search box that finds orders (by number, buyer, seller, address, parcel, county, client,

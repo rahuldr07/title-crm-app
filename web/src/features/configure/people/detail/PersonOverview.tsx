@@ -100,22 +100,14 @@ export function PersonOverview({
 
   return (
     <div className="mt-4 grid items-start gap-(--stack) min-[1081px]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-      <div className="grid gap-(--stack)">
+      <div className="grid content-start gap-(--stack)">
         <Box title="Work">
           <KeyValues rows={work} />
         </Box>
         {person.dep.some((d) => COVSTAGES.includes(d)) ? <PersonLevelCard person={person} isMe={isMe} levelsApi={levelsApi} onOpenLevel={onOpenLevel} /> : null}
         {server ? <PersonPay personId={person.id} maySeePersonal /> : <PersonStatutory person={person} />}
-        <Box title="Contact">
-          {contact.length ? <KeyValues rows={contact} /> : <Note margin={0}>No phone or address on record.</Note>}
-          {emergency.kind === 'none' ? (
-            <Banner tone="warning" top={12}>
-              <b>No emergency contact on record.</b> {isMe ? 'Ask a company admin to add one, so somebody is called if something happens here.' : 'Add one so somebody is called if something happens.'}
-            </Banner>
-          ) : null}
-        </Box>
       </div>
-      <div className="grid gap-(--stack)">
+      <div className="grid content-start gap-(--stack)">
         <PersonRecord person={person} />
         {links.length ? (
           <Box title="Elsewhere">
@@ -128,6 +120,14 @@ export function PersonOverview({
             </ul>
           </Box>
         ) : null}
+        <Box title="Contact">
+          {contact.length ? <KeyValues rows={contact} /> : <Note margin={0}>No phone or address on record.</Note>}
+          {emergency.kind === 'none' ? (
+            <Banner tone="warning" top={12}>
+              <b>No emergency contact on record.</b> {isMe ? 'Ask a company admin to add one, so somebody is called if something happens here.' : 'Add one so somebody is called if something happens.'}
+            </Banner>
+          ) : null}
+        </Box>
       </div>
     </div>
   )

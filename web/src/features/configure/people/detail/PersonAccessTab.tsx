@@ -88,7 +88,7 @@ export function PersonAccessTab({
 
   return (
     <>
-      <div className="mt-4 grid items-start gap-(--stack) min-[1081px]:grid-cols-2">
+      <div className="mt-4 grid items-stretch gap-(--stack) min-[1081px]:grid-cols-2">
         <Card padded>
           <Label>Role</Label>
           <Inline gap={10} className="mt-2 mb-1 mx-0">

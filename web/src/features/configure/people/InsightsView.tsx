@@ -14,7 +14,7 @@ import type { Insights } from './profileHub'
 
 const GRID = 'grid grid-cols-[minmax(0,1fr)] items-start gap-(--stack) min-[1081px]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]'
 
-const PAIR = 'grid grid-cols-[minmax(0,1fr)] items-start gap-(--stack) min-[1081px]:grid-cols-2'
+const PAIR = 'grid grid-cols-[minmax(0,1fr)] items-stretch gap-(--stack) min-[1081px]:grid-cols-2'
 
 const UNIT: Record<Period, string> = {
   week: 'day',

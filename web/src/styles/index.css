@@ -1100,7 +1100,7 @@ body {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 500px), 1fr));
   gap: 20px;
-  align-items: start;
+  align-items: stretch;
 }
 .pair > * {
   min-width: 0;

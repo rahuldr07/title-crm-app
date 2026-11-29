@@ -80,8 +80,7 @@ export function DataTable({
   const [followed, setFollowed] = useState(false)
   useLayoutEffect(() => {
     const el = holder.current
-    const next = !!el && contentAfter<Element>(el, (n) => n.matches('.tf-content, main'), shows)
-    if (next !== followed) setFollowed(next)
+    if (!followed && el && contentAfter<Element>(el, (n) => n.matches('.tf-content, main'), shows)) setFollowed(true)
   }, [followed, rows, loading, phone])
   const filling = !!fill && !phone && !followed
   const [innerPill, setInnerPill] = useState('all')

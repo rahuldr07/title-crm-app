@@ -22,7 +22,7 @@ export function StatsView({ stats, zone, output, label }: { stats: MonthStats; z
           <Kpi key={t.title} title={t.title} value={t.value} detail={t.detail} valueTone={t.tone} tone={t.tone} />
         ))}
       </Kpis>
-      <div className="mt-4 grid grid-cols-[minmax(0,1fr)] items-start gap-(--stack) min-[1081px]:grid-cols-2">
+      <div className="mt-4 grid grid-cols-[minmax(0,1fr)] items-stretch gap-(--stack) min-[1081px]:grid-cols-2">
         <Card>
           <CardHead title="Hours" />
           <CardBody>

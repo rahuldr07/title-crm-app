@@ -188,7 +188,7 @@ function LoanDetail() {
         }}
       >
         {tab === 'Overview' ? (
-          <div className="mt-3.5 grid items-start gap-4 min-[1081px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div className="mt-3.5 grid items-stretch gap-4 min-[1081px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
           {loan.takenOn ? (
             <Card padded className="min-[1081px]:col-span-2">
               <div className="flex flex-wrap items-baseline justify-between gap-2">

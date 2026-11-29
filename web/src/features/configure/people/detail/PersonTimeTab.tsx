@@ -118,7 +118,7 @@ export function PersonTimeTab({ person }: { person: Person }) {
         />
       ) : null}
       <StatsPanel personId={person.id} />
-      <div className="mt-4 grid items-start gap-(--stack) min-[1081px]:grid-cols-2">
+      <div className="mt-4 grid items-stretch gap-(--stack) min-[1081px]:grid-cols-2">
         <LeaveLeft person={person} server={server} />
         <RateCard person={person} server={server} />
       </div>
