@@ -97,8 +97,9 @@ export function TableFoot(p: Foot) {
         <p className="tf-foot__count">
           <span>
             {p.count > 1 ? `${range} of ` : null}
-            <b>{p.mode === 'filtered' ? p.matched : counted(p.matched, p.noun)}</b>
-            {p.mode === 'filtered' ? ` of ${p.den} ${p.noun}` : null}
+            <b>{p.mode === 'filtered' || p.count > 1 ? p.matched : counted(p.matched, p.noun)}</b>
+            {p.mode === 'filtered' ? ` of ${p.den}` : null}
+            {p.mode === 'filtered' || p.count > 1 ? <span className={p.count > 1 ? 'tf-foot__noun' : undefined}> {p.noun}</span> : null}
           </span>
           {p.mode === 'filtered' ? <LinkButton onClick={p.onClear}>{p.clearLabel}</LinkButton> : null}
         </p>

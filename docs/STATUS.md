@@ -51,7 +51,9 @@ is live.
   capped box (`tf-table-wrap--cap`). Settings pages use the full width, a client's Overview sets
   its two cards side by side, and Who owes what fits its Statement button. The sidebar collapses to an icon rail from a menu button and remembers it,
   and every icon, in the navigation and inside the screens, is Hugeicons (the owner's pick of
-  eleven sets) from a sprite (`public/icons.svg`) through one `Icon`. Smoke: 99 of 99 routes render. Not yet done: a pass of every route at 390 px, and MatrixTable (grids such as roles and
+  eleven sets) from a sprite (`public/icons.svg`) through one `Icon`. Smoke: 99 of 99 routes render. At 390 px 55 routes were walked: none scrolls sideways, the table footer is one line (the noun
+  drops), an odd last figure tile spans the row, a card's labels do not wrap and the chat order card
+  stays inside its bubble. Not yet done: MatrixTable (grids such as roles and
   month attendance) is not paged.
 - 25 Nov (search everything, `plans/search-everything.md`, spec
   `docs/superpowers/specs/2026-11-23-search-everything-design.md`; 99df10dd to b4096279): Ctrl K opens

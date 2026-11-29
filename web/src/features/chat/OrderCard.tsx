@@ -16,7 +16,7 @@ export function OrderChip({ id }: { id: string }) {
 
 export function OrderCard({ order }: { order: ChatOrder }) {
   return (
-    <div className="mt-2 grid max-w-sm gap-2 rounded-card bg-card px-3.5 py-3 text-13 ring-1 ring-border">
+    <div className="mt-2 grid max-w-sm min-w-0 grid-cols-[minmax(0,1fr)] gap-2 overflow-hidden rounded-card bg-card px-3.5 py-3 text-13 ring-1 ring-border">
       <div className="flex items-baseline justify-between gap-2">
         <OrderChip id={order.id} />
         <span className="truncate text-ink2">{order.client}</span>
