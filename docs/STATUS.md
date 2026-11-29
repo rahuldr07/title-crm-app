@@ -37,6 +37,14 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 29 Nov (order page, owner's ask): inside an order every role now sees only the action bar (the
+  work panel), a folded Stages line, the order's fields in compact columns and the client's form
+  docked beside them. Activity and notes, the Charges card, County links, Read this first, the
+  stage board and Discuss were removed from the page and their files deleted; Add a charge and
+  Commitment report moved into the ⋯ menu. Charges are still recorded but no longer listed on the
+  page, and a hold's reason shows only in the action bar. `journeys.mjs` and `flows-orders.mjs` walk
+  the new page. Day's background and card surfaces were lightened (`#F8FAFD`, `#F4F7FC`) after the
+  owner found the blue-grey heavy.
 - 29 Nov (Gemini look, HeroUI components, paged tables, `plans/gemini-heroui.md`, branch
   `rahuldr07/stoic-bardeen-t5drwy` from `main`): every list table pages at 10, 25 or 50 rows with a
   numbered pager under it (`TableFoot`, `pageList()`), and a screen's main table fills the page and

@@ -2,10 +2,10 @@
 [data-theme="day"] {
   color-scheme: light;
 
-  --background: #F0F4F9;
+  --background: #F8FAFD;
   --card: #FFFFFF;
-  --surface2: #F0F4F9;
-  --surface3: #E3E9F2;
+  --surface2: #F4F7FC;
+  --surface3: #E8EEF7;
   --border: #E1E3E1;
   --control: #747775;
   --foreground: #1F1F1F;

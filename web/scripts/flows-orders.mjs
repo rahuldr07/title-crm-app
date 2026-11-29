@@ -103,7 +103,12 @@ const newOrder = async (page, { county, address, client }) => {
   return new URL(page.url()).pathname.split('/').pop()
 }
 const openOrder = (page, id) => go(page, `/orders/${id}`)
+const unfold = async (page) => {
+  const fold = main(page).getByRole('button', { name: /^Stages/ }).first()
+  if ((await fold.count()) && (await fold.getAttribute('aria-expanded')) === 'false') await fold.click()
+}
 const assignRest = async (page, why) => {
+  await unfold(page)
   await main(page).getByRole('button', { name: /(^Assign Search|^Assign Search, nobody yet|, Search\. Choose who does it)$/ }).first().click()
   await pick(page, 'Assign Search', /Uma Sankar/)
   await sleep(300)
@@ -155,11 +160,15 @@ const queueHas = async (page, id) => {
 }
 const holders = async (page, id) => {
   await openOrder(page, id)
+  await unfold(page)
   const items = await page.getByRole('list', { name: 'Order progress' }).getByRole('listitem').allInnerTexts()
   return Object.fromEntries(items.map((t) => t.split('\n').map((x) => x.trim()).filter((x) => x && !x.startsWith(','))).map(([stage, name]) => [stage, name]))
 }
 const mail = (name) => who(name.toLowerCase().replace(/\s+/g, '.'))
-const track = async (page) => (await page.getByRole('list', { name: 'Order progress' }).innerText()).replace(/\s+/g, ' ')
+const track = async (page) => {
+  await unfold(page)
+  return (await page.getByRole('list', { name: 'Order progress' }).innerText()).replace(/\s+/g, ' ')
+}
 
 const desk = await session(1440)
 await signIn(desk, ADMIN)
@@ -262,8 +271,6 @@ await go(desk, '/dash')
 await expect('Overview counts it delivered', async () => (await kpi(desk, 'Sent today')) === delivered + 1)
 await expect('and shows what is ready to bill', async () => (await text(desk)).includes('Ready to bill'))
 await expect('Reports › Turnaround counts the delivery', async () => (await deliveredOf()) === turnaround + 1)
-await go(desk, `/orders/${id}?tab=History`)
-await expect('an old History link lands on Activity, which keeps the hold reason', async () => (await text(desk)).includes('Client asked us to wait'))
 await as(desk, who('uma.sankar'))
 await go(desk, '/mywork?part=doing')
 await expect('Uma sees the comment on How I’m doing', async () => (await text(desk)).includes('Vesting deed page missing'))
