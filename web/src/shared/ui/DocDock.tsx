@@ -1,3 +1,4 @@
+import { Icon } from '@/shared/ui/Icon'
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -7,7 +8,6 @@ import { cn } from '@/shared/lib/cn'
 import { docsKept, keepDocs, type DocSet, type Target } from '@/shared/lib/docView'
 import { Btn, IconButton } from './Button'
 import { focusablesIn } from './focusTrap'
-import { Glyph } from './IntentIcon'
 import { Loading, SkeletonLines } from './Skeleton'
 import { useUi } from './UiProvider'
 
@@ -139,9 +139,7 @@ export function DocDock({
           </Btn>
         ) : null}
         <IconButton size="icon" label="Close the form" onClick={() => onOpen(false)}>
-          <Glyph>
-            <path d="m4 4 8 8M12 4l-8 8" />
-          </Glyph>
+          <Icon name="x" />
         </IconButton>
       </div>
       <div className="flex min-h-0 flex-1 flex-col">

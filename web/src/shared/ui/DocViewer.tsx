@@ -1,9 +1,9 @@
+import { Icon } from '@/shared/ui/Icon'
 import { useEffect, useRef, useState } from 'react'
 import { sayWhere, zoomed, type Box, type Doc, type DocSet, type Target } from '@/shared/lib/docView'
 import { cn } from '@/shared/lib/cn'
 import { Anchor } from './Anchor'
 import { Btn, IconButton } from './Button'
-import { Glyph } from './IntentIcon'
 import { Seg } from './Seg'
 
 const pct = (n: number) => `${Math.round(n * 1000) / 10}%`
@@ -65,17 +65,13 @@ export default function DocViewer({ set, target, spots, onPoint }: { set: DocSet
         <Seg label="Documents" options={set.docs.map((d) => [d.id, tabOf(d)] as const)} value={doc.id} onChange={pick} />
         <span className="flex flex-1 flex-wrap items-center justify-end gap-1">
           <IconButton size="icon" label="Zoom out" disabled={zoom <= 0.7} why="This is as small as the page goes." onClick={() => setZoom(zoomed(zoom, -1))}>
-            <Glyph>
-              <path d="M3 8h10" />
-            </Glyph>
+            <Icon name="minus" />
           </IconButton>
           <span className="w-11 text-center text-13 tabular-nums" aria-live="polite">
             {Math.round(zoom * 100)}%
           </span>
           <IconButton size="icon" label="Zoom in" disabled={zoom >= 2} why="This is as large as the page goes." onClick={() => setZoom(zoomed(zoom, 1))}>
-            <Glyph>
-              <path d="M8 3v10M3 8h10" />
-            </Glyph>
+            <Icon name="plus" />
           </IconButton>
           {scanned ? (
             <Btn size="sm" variant="outline" aria-pressed={sharp} onClick={() => setSharp(!sharp)}>

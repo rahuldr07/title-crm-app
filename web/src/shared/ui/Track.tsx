@@ -1,3 +1,4 @@
+import { Icon } from '@/shared/ui/Icon'
 import type { CSSProperties } from 'react'
 import { Glyph } from './IntentIcon'
 
@@ -39,9 +40,7 @@ export function Track({ steps, label, end }: { steps: TrackStep[]; label: string
             {s.onPick ? (
               <button type="button" className="tf-track__pick" aria-label={s.who ? `${s.who}, ${s.label}. Choose who does it` : `Assign ${s.label}, nobody yet`} onClick={s.onPick}>
                 {s.who ?? 'Assign'}
-                <Glyph>
-                  <path d="m4.5 6.5 3.5 3.5 3.5-3.5" />
-                </Glyph>
+                <Icon name="down" />
               </button>
             ) : s.who ? (
               <span className="tf-track__who">{s.who}</span>

@@ -1,3 +1,4 @@
+import { Icon } from '@/shared/ui/Icon'
 import type { ReactNode } from 'react'
 import { clockAt, greeting, shiftDone, span, type In, type NotIn, type ShiftRule } from '@/domain/attendance/checkin'
 import { hm } from '@/domain/attendance/workingDay'
@@ -11,10 +12,14 @@ import { Glyph } from '@/shared/ui/IntentIcon'
 import { PlacePick } from './PlacePick'
 
 const RING = {
-  idle: <path d="M8 2v5.5M4.6 4.3a5 5 0 1 0 6.8 0" />,
-  on: <circle cx="8" cy="8" r="3.5" fill="currentColor" stroke="none" />,
-  break: <path d="M2.5 6h8.5v3a4 4 0 0 1-4 4h-.5a4 4 0 0 1-4-4ZM11 7h.8a1.8 1.8 0 0 1 0 3.6H11M5.5 2.5v1.5M8 2.5v1.5" />,
-  done: <path d="m3.5 8.5 3 3 6-6.5" />,
+  idle: <Icon name="power" />,
+  on: (
+    <Glyph>
+      <circle cx="8" cy="8" r="3.5" fill="currentColor" stroke="none" />
+    </Glyph>
+  ),
+  break: <Icon name="coffee" />,
+  done: <Icon name="check" />,
 }
 
 interface CheckinShift {
@@ -170,7 +175,7 @@ export function CheckinCard(p: CheckinProps) {
     <Card padded className="tf-checkin">
       <section className="tf-checkin__row" aria-label="Your day">
         <span className="tf-checkin__ring" data-ring={ring}>
-          <Glyph>{RING[ring]}</Glyph>
+          {RING[ring]}
         </span>
         <div className="tf-checkin__text">
           {body}

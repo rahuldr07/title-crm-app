@@ -1,3 +1,4 @@
+import { Icon } from '@/shared/ui/Icon'
 import { createContext, isValidElement, use, useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react'
 import { FormProvider, useController, type ControllerRenderProps, type FieldValues, type UseFormReturn } from 'react-hook-form'
 import { Banner } from './Banner'
@@ -7,7 +8,6 @@ import { useUnsavedGuard } from '@/shared/hooks/useUnsavedGuard'
 import { fmtTime, toIst, TZ2, type TZ } from '@/shared/lib/format'
 import { bindingOf, type FieldRole } from './naming'
 import { cx, type Space } from './style'
-import { Glyph } from './IntentIcon'
 
 const Saved = createContext<{ unsaved: boolean; savedAt: Date | null }>({ unsaved: false, savedAt: null })
 
@@ -199,9 +199,7 @@ function FieldBody({
 export function ReadOnly({ children }: { children: ReactNode }) {
   return (
     <div className="tf-ro">
-      <Glyph>
-        <path d="M5 7V5.2a3 3 0 0 1 6 0V7M4 7h8v6.5H4z" />
-      </Glyph>
+      <Icon name="lock" />
       <span>{children}</span>
       <span className="tf-sr-only">, fixed here</span>
     </div>

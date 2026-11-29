@@ -1,46 +1,13 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { Glyph } from './IntentIcon'
+import { Icon } from './Icon'
 import { Tip } from './Tip'
 import { cx, toneText } from './style'
 
-const ICONS = {
-  alert: <path d="M8 2 14.5 13.5h-13ZM8 6.5v3M8 11.6v.1" />,
-  clock: (
-    <>
-      <circle cx="8" cy="8" r="6.2" />
-      <path d="M8 4.6V8l2.4 1.6" />
-    </>
-  ),
-  list: <path d="M5.5 4h8M5.5 8h8M5.5 12h8M2.5 4v.1M2.5 8v.1M2.5 12v.1" />,
-  swap: <path d="M2.5 5h10l-2.4-2.4M13.5 11h-10l2.4 2.4" />,
-  check: (
-    <>
-      <circle cx="8" cy="8" r="6.2" />
-      <path d="m5.4 8.2 1.8 1.8 3.4-3.6" />
-    </>
-  ),
-  inbox: <path d="M2 9.5 4 3h8l2 6.5V13H2ZM2 9.5h3.5a2.5 2.5 0 0 0 5 0H14" />,
-  target: (
-    <>
-      <circle cx="8" cy="8" r="6.2" />
-      <circle cx="8" cy="8" r="2.6" />
-    </>
-  ),
-  star: <path d="m8 2 1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.8l-3.8 2 .7-4.3-3.1-3 4.3-.6Z" />,
-  eye: (
-    <>
-      <path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8Z" />
-      <circle cx="8" cy="8" r="1.8" />
-    </>
-  ),
-  shield: <path d="M8 1.5 13.5 3.5v4c0 3.2-2.3 5.7-5.5 7-3.2-1.3-5.5-3.8-5.5-7v-4Z" />,
-  repeat: <path d="M13 8a5 5 0 1 1-1.5-3.6M13.5 2.5v3h-3" />,
-  pause: <path d="M5.75 3.5v9M10.25 3.5v9" />,
-}
+const ICONS = { alert: 'alert', clock: 'clock', list: 'list', swap: 'swap', check: 'approve', inbox: 'inbox', target: 'bullseye', star: 'star', eye: 'eye', shield: 'shield', repeat: 'repeat', pause: 'pause' } as const
 
 export type KpiIcon = keyof typeof ICONS
 
-const drawn = (icon: string) => (icon in ICONS ? <Glyph>{ICONS[icon as KpiIcon]}</Glyph> : icon)
+const drawn = (icon: string) => (icon in ICONS ? <Icon name={ICONS[icon as KpiIcon]} /> : icon)
 
 export function Kpis({ children, style, label }: { children: ReactNode; style?: CSSProperties; label?: string }) {
   return (

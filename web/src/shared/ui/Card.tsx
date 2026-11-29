@@ -1,3 +1,4 @@
+import { Icon } from '@/shared/ui/Icon'
 import { createContext, use, useState, type CSSProperties, type ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { sectionGap, spaced, type Space } from './style'
@@ -50,9 +51,7 @@ export function CardHead({ title, eyebrow, actions }: { title: ReactNode; eyebro
   const name = fold ? (
     <button type="button" className="tf-panel__fold" aria-expanded={fold.open} onClick={fold.toggle}>
       {title}
-      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-        <path d="m4 6 4 4 4-4" />
-      </svg>
+      <Icon name="down" />
     </button>
   ) : (
     title

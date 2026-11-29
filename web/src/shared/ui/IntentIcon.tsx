@@ -1,3 +1,4 @@
+import { Icon } from './Icon'
 import type { ReactNode } from 'react'
 
 export const Glyph = ({ children }: { children: ReactNode }) => (
@@ -14,21 +15,13 @@ export const PauseMark = () => (
 
 const ICON = {
   check: (
-    <Glyph>
-      <path d="M8 1.5 13.5 3.5v4c0 3.2-2.3 5.7-5.5 7-3.2-1.3-5.5-3.8-5.5-7v-4Z" />
-      <path d="m5.8 8 1.6 1.6L10.4 6.5" />
-    </Glyph>
+    <Icon name="shield" />
   ),
   override: (
-    <Glyph>
-      <path d="M8 2 14.5 13.5h-13Z" />
-      <path d="M8 6.5v3M8 11.6v.1" />
-    </Glyph>
+    <Icon name="alert" />
   ),
   loss: (
-    <Glyph>
-      <path d="M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.6 8.5h6.8l.6-8.5" />
-    </Glyph>
+    <Icon name="trash" />
   ),
 }
 

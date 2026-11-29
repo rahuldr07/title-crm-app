@@ -1,3 +1,4 @@
+import { Icon } from '@/shared/ui/Icon'
 import { Fragment, useEffect, useId, useRef, useState, type ComponentProps, type KeyboardEvent } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { initials } from '@/shared/lib/format'
@@ -41,9 +42,7 @@ function Mark({ children }: { children: string }) {
 
 function Plus() {
   return (
-    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden>
-      <path d="M8 3v10M3 8h10" />
-    </svg>
+    <Icon name="plus" />
   )
 }
 
@@ -234,10 +233,7 @@ export function Combobox<T extends string>({
         >
           {searchable ? (
             <div className="tf-pop__search">
-              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden>
-                <circle cx="7" cy="7" r="4.5" />
-                <path d="m10.5 10.5 3 3" />
-              </svg>
+              <Icon name="search" />
               <input
                 ref={input}
                 type="text"

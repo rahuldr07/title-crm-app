@@ -1,3 +1,4 @@
+import { Icon } from '@/shared/ui/Icon'
 import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { statusColour, statusName, useStatuses } from '@/domain/company/statuses'
 import type { StageCount } from '@/domain/orders/stageCounts'
@@ -35,10 +36,7 @@ export function ViewMenu({ columns }: { columns: ColumnChoice[] }) {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <IconButton size="icon" label="View options">
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
-            <rect x="2" y="3" width="12" height="10" rx="1.5" />
-            <path d="M6 3v10M10 3v10" />
-          </svg>
+          <Icon name="columns" />
         </IconButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent>
@@ -259,10 +257,7 @@ export function FilterBar({
               placeholder={search.label}
               value={search.value}
               prefix={
-                <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
-                  <circle cx="7" cy="7" r="4.5" />
-                  <path d="m10.5 10.5 3 3" />
-                </svg>
+                <Icon name="search" size={16} />
               }
               ref={searchBox}
               onChange={(e) => search.onChange(e.target.value)}
@@ -319,9 +314,7 @@ export function FilterBar({
                   t.onRemove()
                 }}
               >
-                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
-                  <path d="m4 4 8 8M12 4l-8 8" />
-                </svg>
+                <Icon name="x" />
               </button>
             </span>
           ))}

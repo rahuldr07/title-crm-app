@@ -1,6 +1,6 @@
+import { Icon } from '@/shared/ui/Icon'
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { Btn } from './Button'
-import { Glyph } from './IntentIcon'
 import { Empty } from './Banner'
 import { AppError } from '@/shared/lib/errors'
 import { log } from '@/shared/lib/log'
@@ -18,10 +18,7 @@ export function LoadFailed({
   return (
     <Empty
       icon={
-        <Glyph>
-          <path d="M8 2 14.5 13.5h-13Z" />
-          <path d="M8 6.5v3M8 11.6v.1" />
-        </Glyph>
+        <Icon name="alert" />
       }
       action={
         onRetry ? (

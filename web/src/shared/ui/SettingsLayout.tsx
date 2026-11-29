@@ -1,3 +1,4 @@
+import { Icon } from '@/shared/ui/Icon'
 import { Fragment, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
 import { useShortcuts } from '@/shared/hooks/useShortcuts'
 import { SectionBody, SectionTitle } from './Card'
@@ -25,10 +26,7 @@ function SettingsNav({ groups, current, onPick, find, full }: { groups: readonly
           value={query}
           ref={box}
           prefix={
-            <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
-              <circle cx="7" cy="7" r="4.5" />
-              <path d="m10.5 10.5 3 3" />
-            </svg>
+            <Icon name="search" size={16} />
           }
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {

@@ -1,15 +1,14 @@
+import { Icon } from '@/shared/ui/Icon'
 import type { ReactNode } from 'react'
 import { IconButton } from './Button'
-import { Glyph, IntentIcon } from './IntentIcon'
+import { IntentIcon } from './IntentIcon'
 import { blockedBy } from '@/shared/lib/buttonProps'
 import { DialogTitle } from './primitives/dialog'
 
 export function CloseX({ onClick, busy, className = 'tf-dialog__close' }: { onClick: () => void; busy?: boolean | undefined; className?: string }) {
   return (
     <IconButton className={className} size="icon" label="Close" onClick={onClick} {...blockedBy(busy && 'Wait for this to finish.')}>
-      <Glyph>
-        <path d="m4 4 8 8M12 4l-8 8" />
-      </Glyph>
+      <Icon name="x" />
     </IconButton>
   )
 }

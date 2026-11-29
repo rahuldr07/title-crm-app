@@ -1,3 +1,4 @@
+import { Icon } from '@/shared/ui/Icon'
 import type { ComponentProps } from 'react'
 import { DropdownMenu as Menu } from 'radix-ui'
 import { cn } from '@/shared/lib/cn'
@@ -41,9 +42,7 @@ const item = 'tf-menu__item'
 
 function Tick() {
   return (
-    <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
-      <path d="m2 5 2 2 4-5" />
-    </svg>
+    <Icon name="check" />
   )
 }
 

@@ -1,3 +1,4 @@
+import { Icon } from '@/shared/ui/Icon'
 import { webHref } from '@/shared/lib/format'
 import { Tip } from './Tip'
 
@@ -17,9 +18,7 @@ export function WebLink({ address, children, about, row, icon }: { address: stri
           aria-label={`${icon} (opens in a new tab)`}
           className="tf-btn tf-btn--ghost tf-btn--icon h-7 w-7 align-middle pointer-coarse:h-11 pointer-coarse:w-11 max-[639px]:h-11 max-[639px]:w-11"
         >
-          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-            <path d="M9.5 2.5h4v4M13.5 2.5 7.5 8.5M12 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3" />
-          </svg>
+          <Icon name="external" size={16} />
         </a>
       </Tip>
     )

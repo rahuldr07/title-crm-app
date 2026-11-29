@@ -1,3 +1,4 @@
+import { Icon } from '@/shared/ui/Icon'
 import { useEffect, useState } from 'react'
 import { z } from 'zod/mini'
 import { PRODUCTS } from '@/data/catalog'
@@ -29,10 +30,7 @@ const SHIFTS = [
 ] as const
 
 const SearchIcon = () => (
-  <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
-    <circle cx="7" cy="7" r="4.5" />
-    <path d="m10.5 10.5 3 3" />
-  </svg>
+  <Icon name="search" size={16} />
 )
 
 const noop = () => undefined

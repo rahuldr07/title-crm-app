@@ -1,3 +1,4 @@
+import { Icon } from '@/shared/ui/Icon'
 import { Fragment, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Dialog, DialogContent, DialogTitle } from './primitives/dialog'
 import { IconButton } from './Button'
@@ -200,9 +201,7 @@ function Choose({ label, placeholder, search, onSearch, view, onPick, onMove, on
       }}
     >
       <div className="tf-search__field">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden className="tf-search__icon">
-          <path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.35-4.35" />
-        </svg>
+        <Icon name="search" className="tf-search__icon" />
         <CommandInput
           value={search}
           onValueChange={(text) => {

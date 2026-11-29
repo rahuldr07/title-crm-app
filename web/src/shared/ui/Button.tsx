@@ -1,3 +1,4 @@
+import { Icon } from '@/shared/ui/Icon'
 import { useId, type ComponentProps, type ReactNode } from 'react'
 import { PauseMark } from './IntentIcon'
 import { useGo } from '@/shared/hooks/useGo'
@@ -126,9 +127,7 @@ export function Parent({
   const navigate = useGo()
   return (
     <Button variant="eyebrow" className={className} onClick={() => navigate({ to, search })}>
-      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-        <path d="M10 3 5 8l5 5" />
-      </svg>
+      <Icon name="left" size={16} />
       {children}
     </Button>
   )

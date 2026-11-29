@@ -1,35 +1,18 @@
+import { Icon } from '@/shared/ui/Icon'
 import type { CSSProperties } from 'react'
 import { toast } from 'sonner'
 import { durationOf, normalise, overflow, type ToastSpec } from '@/shared/lib/toastSpec'
-import { Glyph } from './IntentIcon'
 
-const ICON = {
-  ok: <path d="m3.5 8.5 3 3 6-7" />,
-  info: (
-    <>
-      <circle cx="8" cy="8" r="6" />
-      <path d="M8 7.2v4M8 4.8v.1" />
-    </>
-  ),
-  warn: <path d="M8 2 14.5 13.5h-13ZM8 6.5v3M8 11.6v.1" />,
-  err: (
-    <>
-      <circle cx="8" cy="8" r="6" />
-      <path d="M8 5v3.5M8 11v.1" />
-    </>
-  ),
-}
+const ICON = { ok: 'check', info: 'info', warn: 'alert', err: 'error' } as const
 
 export function InkToast({ id, spec }: { id: string | number; spec: ToastSpec }) {
   const { tone, title, rec, text, action, link, progress } = normalise(spec)
   const mini = tone === 'mini'
   const kind = mini ? 'ok' : tone === 'loading' ? 'info' : tone
-  const icon = tone === 'loading' ? <span className="tf-spinner" /> : <Glyph>{ICON[kind]}</Glyph>
+  const icon = tone === 'loading' ? <span className="tf-spinner" /> : <Icon name={ICON[kind]} />
   const close = (
     <button type="button" className="tf-toast__close" aria-label="Dismiss" onClick={() => toast.dismiss(id)}>
-      <Glyph>
-        <path d="m4 4 8 8m0-8-8 8" />
-      </Glyph>
+      <Icon name="x" />
     </button>
   )
   if (mini) {

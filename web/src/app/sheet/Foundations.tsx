@@ -1,8 +1,8 @@
+import { Icon } from '@/shared/ui/Icon'
 import { HUES } from '@/shared/lib/hue'
 import { MailButton } from '@/shared/ui/Anchor'
 import { Btn, IconButton, LinkButton, Press } from '@/shared/ui/Button'
 import { CopyButton } from '@/shared/ui/CopyButton'
-import { Glyph } from '@/shared/ui/IntentIcon'
 import { Col, Row, Section } from './Frame'
 
 const CARRIERS = [
@@ -148,9 +148,7 @@ export function Shape() {
 }
 
 const Plus = () => (
-  <Glyph>
-    <path d="M8 3v10M3 8h10" />
-  </Glyph>
+  <Icon name="plus" />
 )
 
 export function Buttons() {

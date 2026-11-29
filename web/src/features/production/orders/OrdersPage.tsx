@@ -1,3 +1,4 @@
+import { Icon } from '@/shared/ui/Icon'
 import { useCallback, useEffect, useMemo, type ReactNode } from 'react'
 import { useRouter, useSearch } from '@tanstack/react-router'
 import { STAGES } from '@/data/org'
@@ -23,7 +24,6 @@ import { Btn, IconButton, LinkButton } from '@/shared/ui/Button'
 import { Due, Status } from '@/shared/ui/Chip'
 import { CopyButton } from '@/shared/ui/CopyButton'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
-import { Glyph } from '@/shared/ui/IntentIcon'
 import { Seg } from '@/shared/ui/Seg'
 import { savedViews, usePageSize } from '@/shared/ui/tablePrefs'
 import { useUi } from '@/shared/ui/UiProvider'
@@ -141,10 +141,7 @@ export default function Orders() {
               <span className="tf-reveal">
                 <CopyButton value={o.id} what="order number" />
                 <IconButton size="icon" className="h-7 w-7" label={`Quick look at order ${o.id}`} onClick={() => peek(o.id)}>
-                  <Glyph>
-                    <path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8Z" />
-                    <circle cx="8" cy="8" r="2" />
-                  </Glyph>
+                  <Icon name="eye" />
                 </IconButton>
               </span>
             </span>

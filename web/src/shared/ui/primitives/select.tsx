@@ -1,3 +1,4 @@
+import { Icon } from '@/shared/ui/Icon'
 import type { ComponentProps } from 'react'
 import { Select as SelectPrimitive } from 'radix-ui'
 import { cn } from '@/shared/lib/cn'
@@ -7,9 +8,7 @@ export const Select = SelectPrimitive.Root
 
 export function Chevron({ className }: { className?: string }) {
   return (
-    <svg width="10" height="7" viewBox="0 0 10 7" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={className}>
-      <path d="m1 1 4 4 4-4" />
-    </svg>
+    <Icon name="down" size={16} className={className} />
   )
 }
 
@@ -17,9 +16,7 @@ export const itemLook = 'cursor-default rounded-ctl px-3 py-2 whitespace-nowrap 
 
 export function Check() {
   return (
-    <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="m2 5 2 2 4-5" />
-    </svg>
+    <Icon name="check" />
   )
 }
 

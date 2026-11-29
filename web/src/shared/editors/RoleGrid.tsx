@@ -1,3 +1,4 @@
+import { Icon, type IconName } from '@/shared/ui/Icon'
 import { Fragment, useState } from 'react'
 import { LinkButton, Press } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
@@ -33,30 +34,8 @@ type Prefs = Record<string, PermissionScope>
 
 const SHORT: Record<PermissionScope, string> = { own: 'Own', department: 'Dept', company: 'All' }
 
-const ICON: Record<string, string> = {
-  production: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
-  sales: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
-  hr: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
-  money: 'M6 3h12M6 8h12M6 13l8.5 8M6 13h3a5 5 0 0 0 0-10',
-  admin: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 12h3M18 12h3M12 3v3M12 18v3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1',
-}
+const ICON: Record<string, IconName> = { production: 'list', sales: 'target', hr: 'users', money: 'rupee', admin: 'settings' }
 
-const Glyph = ({ d, turn }: { d: string; turn?: boolean }) => (
-  <svg
-    viewBox="0 0 24 24"
-    width="18"
-    height="18"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-    style={turn === undefined ? undefined : { transform: turn ? 'rotate(180deg)' : 'none', transition: 'transform var(--duration-base)' }}
-  >
-    <path d={d} />
-  </svg>
-)
 
 function Tick({ label, state, disabled, onChange }: { label: string; state: 'on' | 'some' | 'off'; disabled: boolean; onChange: (on: boolean) => void }) {
   return (
@@ -260,14 +239,14 @@ export function RoleGrid({ g, onChange, locked }: { g: Grants; onChange: (g: Gra
                 onClick={() => setOpen((o) => (isOpen ? o.filter((x) => x !== m.key) : [...o, m.key]))}
               >
                 <span className="text-primary">
-                  <Glyph d={ICON[m.key] ?? ''} />
+                  <Icon name={ICON[m.key] ?? 'file'} size={18} />
                 </span>
                 <span className="flex-1 font-semibold">{m.label}</span>
                 {m.rows.every(sensitive) ? <Chip kind="r">Sensitive</Chip> : null}
                 <Chip kind={held ? 'b' : 'n'} plain>
                   {held} of {all}
                 </Chip>
-                <Glyph d="m6 9 6 6 6-6" turn={isOpen} />
+                <Icon name="down" size={18} style={{ transform: isOpen ? 'rotate(180deg)' : 'none', transition: 'transform var(--duration-base)' }} />
               </Press>
             </div>
             {isOpen && phone ? (

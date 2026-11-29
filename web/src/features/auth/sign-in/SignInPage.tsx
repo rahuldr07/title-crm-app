@@ -1,3 +1,4 @@
+import { Icon } from '@/shared/ui/Icon'
 import { useEffect, useRef, useState } from 'react'
 import { useRouterState } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
@@ -29,9 +30,7 @@ function Steps({ stage }: { stage: Stage }) {
         <li key={name} className={i + 1 < at ? 'is-done' : i + 1 === at ? 'is-now' : undefined} aria-current={i + 1 === at ? 'step' : undefined}>
           <span className="si-step-dot" aria-hidden="true">
             {i + 1 < at ? (
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M20 6 9 17l-5-5" />
-              </svg>
+              <Icon name="check" size={14} />
             ) : (
               i + 1
             )}

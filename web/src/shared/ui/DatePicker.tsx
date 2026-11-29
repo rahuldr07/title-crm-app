@@ -1,3 +1,4 @@
+import { Icon } from '@/shared/ui/Icon'
 import { use, useId, useState } from 'react'
 import { now } from '@/shared/lib/clock'
 import { cn } from '@/shared/lib/cn'
@@ -31,10 +32,7 @@ const keyOf = (d: Date | null | undefined): string => (!d ? '' : isDate(d) ? iso
 
 function CalendarIcon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
-      <rect x="2" y="3" width="12" height="11" rx="2" />
-      <path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3" />
-    </svg>
+    <Icon name="calendar" size={16} />
   )
 }
 

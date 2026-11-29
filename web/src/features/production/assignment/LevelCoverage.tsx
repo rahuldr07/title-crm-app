@@ -1,4 +1,4 @@
-import { Glyph } from '@/shared/ui/IntentIcon'
+import { Icon } from '@/shared/ui/Icon'
 import { useStageName } from '@/domain/company/naming'
 import { Avatar } from '@/shared/ui/Avatar'
 import { Banner } from '@/shared/ui/Banner'
@@ -105,7 +105,7 @@ export function LevelCoverage({
             const on = level.products === 'all' || level.products.includes(pr.id)
             return (
               <Pill key={pr.id} on={on} title={pr.n} onClick={() => setCov(level.id, 'product', pr.id)}>
-                {on ? <Glyph><path d="m3.5 8.5 3 3 6-7" /></Glyph> : null}
+                {on ? <Icon name="check" /> : null}
                 {pr.id}
               </Pill>
             )

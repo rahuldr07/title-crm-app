@@ -1,3 +1,4 @@
+import { Icon } from '@/shared/ui/Icon'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useDraftDocuments } from '@/domain/intake/useDocuments'
@@ -15,7 +16,6 @@ import { Btn } from '@/shared/ui/Button'
 import { useConfirm } from '@/shared/ui/Confirm'
 import { DocDock } from '@/shared/ui/DocDock'
 import { Fault } from '@/shared/ui/Fault'
-import { Glyph } from '@/shared/ui/IntentIcon'
 import { Note } from '@/shared/ui/Layout'
 import { RequireCap } from '@/shared/ui/RequireCap'
 import { RowActions } from '@/shared/ui/RowActions'
@@ -293,9 +293,7 @@ function Inbox() {
                     <Btn variant="outline" aria-pressed={open && !!set} aria-keyshortcuts="o" {...blockedBy(!set && 'The client documents are still loading.')} onClick={() => setOpen(!open)}>
                       <span className="max-[820px]:sr-only">Order form</span>
                       <span className="min-[821px]:hidden">
-                        <Glyph>
-                          <path d="M4 1.5h5.5L12 4v10.5H4zM9.5 1.5V4H12M6 7.5h4M6 10h4" />
-                        </Glyph>
+                        <Icon name="file" />
                       </span>
                       <Key k="O" />
                     </Btn>

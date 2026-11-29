@@ -1,9 +1,9 @@
+import { Icon } from '@/shared/ui/Icon'
 import { useId, useRef, useState, type ReactNode } from 'react'
 import { Avatar } from './Avatar'
 import { Btn } from './Button'
 import { Input } from './Input'
 import { Fault } from './Fault'
-import { Glyph } from './IntentIcon'
 
 export interface FeedEntry { id: string; who: string | null; text: ReactNode; quote?: ReactNode; when: ReactNode; kind?: 'move' | 'note' | 'charge' | 'waiting' | 'rating'; action?: ReactNode }
 
@@ -17,10 +17,7 @@ export function ActivityFeed({ label, entries, empty }: { label: string; entries
             <Avatar small name={e.who} />
           ) : (
             <span className="tf-avatar tf-avatar--sm" aria-hidden="true">
-              <Glyph>
-                <rect x="2.5" y="2.5" width="11" height="11" rx="2.5" />
-                <path d="M5.5 6.5h5M5.5 9.5h3" />
-              </Glyph>
+              <Icon name="note" />
             </span>
           )}
           <div className="tf-feed__main">

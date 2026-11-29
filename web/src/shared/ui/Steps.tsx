@@ -1,6 +1,6 @@
+import { Icon } from '@/shared/ui/Icon'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Chip } from './Chip'
-import { Glyph } from './IntentIcon'
 import { Held } from './Held'
 
 export type StepState = 'done' | 'now' | 'todo'
@@ -25,9 +25,7 @@ function Item({ s, n }: { s: Step; n: number }) {
     <li ref={li} tabIndex={-1} data-state={s.state} aria-current={s.state === 'now' ? 'step' : undefined}>
       <span className="tf-steps__mark">
         {s.state === 'done' ? (
-          <Glyph>
-            <path d="m3.5 8.5 3 3 6-7" />
-          </Glyph>
+          <Icon name="check" />
         ) : (
           <span aria-hidden="true">{n}</span>
         )}

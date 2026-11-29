@@ -1,3 +1,4 @@
+import { Icon } from '@/shared/ui/Icon'
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useDroppable } from '@dnd-kit/core'
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
@@ -146,14 +147,7 @@ export function Card({ id, name, refused, ask, onAskClose, children }: { id: str
         aria-label={`Move ${name}`}
         aria-describedby={[attributes['aria-describedby'], refused ? why : ''].filter(Boolean).join(' ')}
       >
-        <svg viewBox="0 0 10 16" width="10" height="16" fill="currentColor" aria-hidden="true">
-          <circle cx="2.5" cy="3" r="1.3" />
-          <circle cx="7.5" cy="3" r="1.3" />
-          <circle cx="2.5" cy="8" r="1.3" />
-          <circle cx="7.5" cy="8" r="1.3" />
-          <circle cx="2.5" cy="13" r="1.3" />
-          <circle cx="7.5" cy="13" r="1.3" />
-        </svg>
+        <Icon name="drag" size={16} />
       </button>
       {children}
       {ask ? (

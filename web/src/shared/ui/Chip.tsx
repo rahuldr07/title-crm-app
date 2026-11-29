@@ -1,3 +1,4 @@
+import { Icon } from '@/shared/ui/Icon'
 import type { ReactNode } from 'react'
 import { dueMeta, type Standing } from '@/domain/orders/orderState'
 import { statusGlyph, type StatusGlyph } from '@/domain/orders/statusGlyph'
@@ -8,7 +9,7 @@ import { leftWhenStopped } from '@/shared/lib/due'
 import { fmtDate, fmtTime, toIst, usDate } from '@/shared/lib/format'
 import { hueOf } from '@/shared/lib/hue'
 import { Zone } from './Zone'
-import { Glyph, PauseMark } from './IntentIcon'
+import { PauseMark } from './IntentIcon'
 import { Tip } from './Tip'
 
 const TONE: Record<ChipKind, string> = { n: 'secondary', b: 'info', v: 'success', r: 'warning', d: 'danger' }
@@ -50,10 +51,7 @@ export function Status({ code }: { code: string }) {
 export function LateChip({ for: late }: { for: string }) {
   return (
     <span className="tf-badge tf-badge--danger tf-due__late">
-      <Glyph>
-        <circle cx="8" cy="8" r="6" />
-        <path d="M8 4.5V8l2.2 1.4" />
-      </Glyph>
+      <Icon name="clock" />
       Late · {late}
     </span>
   )

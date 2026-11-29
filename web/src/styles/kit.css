@@ -97,7 +97,7 @@
 .tf-input-group__addon svg:not([data-look="classic"], [data-look="classic"] *) { width: var(--icon-lg); height: var(--icon-lg); }
 .tf-trigger__value:not([data-look="classic"], [data-look="classic"] *) { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-2); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .tf-trigger__value[data-empty]:not([data-look="classic"], [data-look="classic"] *) { color: var(--placeholder); }
-.tf-trigger__chev:not([data-look="classic"], [data-look="classic"] *) { flex: none; width: var(--icon-sm); height: var(--icon-sm); color: var(--ink2); transition: transform var(--duration-medium) var(--ease-out); }
+.tf-trigger__chev:not([data-look="classic"], [data-look="classic"] *) { flex: none; width: var(--icon); height: var(--icon); color: var(--ink2); transition: transform var(--duration-medium) var(--ease-out); }
 [aria-expanded="true"] > .tf-trigger__chev:not([data-look="classic"], [data-look="classic"] *) { transform: rotate(180deg); }
 .tf-check:not([data-look="classic"], [data-look="classic"] *), .tf-radio:not([data-look="classic"], [data-look="classic"] *) { appearance: none; position: relative; flex: none; display: inline-grid; place-items: center; width: 1.375rem; height: 1.375rem; margin: 0; border: 2px solid var(--control); border-radius: var(--radius-xs); background: var(--card); cursor: pointer; }
 .tf-radio:not([data-look="classic"], [data-look="classic"] *) { border-radius: var(--radius-full); }
@@ -863,7 +863,7 @@ th:is([aria-sort="ascending"], [aria-sort="descending"]) .tf-sort svg:not([data-
 .tf-foot__size:not([data-look="classic"], [data-look="classic"] *) { display: inline-flex; align-items: center; gap: var(--space-2); }
 .tf-foot__select:not([data-look="classic"], [data-look="classic"] *) { width: auto; height: var(--btn-h-sm); min-height: 0; }
 .tf-foot__step[aria-disabled="true"]:not([data-look="classic"], [data-look="classic"] *) { background: none; color: var(--ink2); cursor: not-allowed; opacity: 0.55; }
-.tf-foot__chev:not([data-look="classic"], [data-look="classic"] *) { width: 0.75rem; height: auto; }
+.tf-foot__chev:not([data-look="classic"], [data-look="classic"] *) { width: 1.125rem; height: 1.125rem; }
 .tf-foot__chev--prev:not([data-look="classic"], [data-look="classic"] *) { transform: rotate(90deg); }
 .tf-foot__chev--next:not([data-look="classic"], [data-look="classic"] *) { transform: rotate(-90deg); }
 .tf-foot--bulk:not([data-look="classic"], [data-look="classic"] *) { padding-block: var(--space-1); background: var(--accent-soft); color: var(--foreground); }

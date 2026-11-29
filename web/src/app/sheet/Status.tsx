@@ -1,3 +1,4 @@
+import { Icon } from '@/shared/ui/Icon'
 import { useState } from 'react'
 import { useStatuses } from '@/domain/company/statuses'
 import { TZ, hrs } from '@/shared/lib/format'
@@ -7,7 +8,6 @@ import { Chip, Due, LateChip, Status } from '@/shared/ui/Chip'
 import { DataTable } from '@/shared/ui/DataTable'
 import { LoadFailed } from '@/shared/ui/ErrorBoundary'
 import { Fault } from '@/shared/ui/Fault'
-import { Glyph } from '@/shared/ui/IntentIcon'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { KeyValues } from '@/shared/ui/DetailList'
 import { LinkPill } from '@/shared/ui/LinkPill'
@@ -219,7 +219,7 @@ export function Messages() {
       </Col>
       <div className="gal-g3">
         <Empty>Nothing of this kind on the order yet.</Empty>
-        <Empty icon={<Glyph><circle cx="7" cy="7" r="4.5" /><path d="m10.5 10.5 3 3" /></Glyph>} title="No orders match" action={<Btn size="sm" variant="outline">Clear filters</Btn>}>
+        <Empty icon={<Icon name="search" />} title="No orders match" action={<Btn size="sm" variant="outline">Clear filters</Btn>}>
           Nothing is past due for MGR in Search. Clear the filters to see all 24.
         </Empty>
         <Empty good title="Your queue is clear">

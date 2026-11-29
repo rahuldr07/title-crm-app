@@ -1,9 +1,9 @@
+import { Icon } from '@/shared/ui/Icon'
 import { useEffect, useRef } from 'react'
 import { CHAT_PANEL_ID, closeChat, openChat, useChatPanel } from '@/domain/chat/chatPanel'
 import { ORDER_START, useChatSource } from '@/domain/chat/source'
 import { useGo } from '@/shared/hooks/useGo'
 import { IconButton } from '@/shared/ui/Button'
-import { Glyph } from '@/shared/ui/IntentIcon'
 import { useUi } from '@/shared/ui/UiProvider'
 import { ConversationList } from './ConversationList'
 import { Details } from './Details'
@@ -47,9 +47,7 @@ export function ChatPanel({ mode, focus = 0 }: { mode: 'docked' | 'floating'; fo
       <div className="tf-chat__head">
         {conv || start ? (
           <IconButton size="icon" label="Back to conversations" onClick={() => openChat(null)}>
-            <Glyph>
-              <path d="M10 3 5 8l5 5" />
-            </Glyph>
+            <Icon name="left" />
           </IconButton>
         ) : null}
         <h2 className="tf-sheet__title truncate">{conv?.title ?? (start ? 'Order thread' : 'Chat')}</h2>
@@ -72,21 +70,14 @@ export function ChatPanel({ mode, focus = 0 }: { mode: 'docked' | 'floating'; fo
               })
             }
           >
-            <Glyph>
-              <circle cx="8" cy="8" r="6" />
-              <path d="M8 7.5v3.5M8 5h0" />
-            </Glyph>
+            <Icon name="info" />
           </IconButton>
         ) : null}
         <IconButton size="icon" label="Open chat as a page" onClick={() => (conv ? navigate({ to: '/chat/$id', params: { id: conv.id } }) : navigate({ to: '/chat' }))}>
-          <Glyph>
-            <path d="M9 3h4v4M13 3 7 9M11 9v4H3V5h4" />
-          </Glyph>
+          <Icon name="external" />
         </IconButton>
         <IconButton size="icon" label="Close chat" onClick={close}>
-          <Glyph>
-            <path d="m4 4 8 8M12 4l-8 8" />
-          </Glyph>
+          <Icon name="x" />
         </IconButton>
       </div>
       {conv ? (

@@ -1,6 +1,6 @@
+import { Icon } from '@/shared/ui/Icon'
 import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
-import { Glyph } from './IntentIcon'
 import { spaced, type Space } from './style'
 import { Btn } from './Button'
 import { useRouter } from '@tanstack/react-router'
@@ -10,34 +10,21 @@ export type Tone = 'danger' | 'warning' | 'info' | 'success'
 
 const ICON: Record<Tone, ReactNode> = {
   danger: (
-    <Glyph>
-      <path d="M3.5 14V2M3.5 3h8l-1.6 2.7 1.6 2.8h-8" />
-    </Glyph>
+    <Icon name="flag" />
   ),
   warning: (
-    <Glyph>
-      <path d="M8 2 14.5 13.5h-13ZM8 6.5v3M8 11.6v.1" />
-    </Glyph>
+    <Icon name="alert" />
   ),
   info: (
-    <Glyph>
-      <circle cx="8" cy="8" r="6.2" />
-      <path d="M8 7.4v3.6M8 5v.1" />
-    </Glyph>
+    <Icon name="info" />
   ),
   success: (
-    <Glyph>
-      <circle cx="8" cy="8" r="6.2" />
-      <path d="m5.4 8.2 1.8 1.8 3.4-3.6" />
-    </Glyph>
+    <Icon name="approve" />
   ),
 }
 
 export const Lock = () => (
-  <Glyph>
-    <rect x="3" y="7" width="10" height="7" rx="1.5" />
-    <path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2" />
-  </Glyph>
+  <Icon name="lock" />
 )
 
 export function Banner({

@@ -1,3 +1,4 @@
+import { Icon } from '@/shared/ui/Icon'
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { MAX_WIDTH, MIN_WIDTH, clampWidth, fitWidth, frozenWidths } from '@/shared/lib/tableGrid'
@@ -8,7 +9,7 @@ type Sort = false | 'asc' | 'desc' | 'none'
 
 const ARIA_SORT = { asc: 'ascending', desc: 'descending', none: 'none' } as const
 
-const ARROW = { asc: 'M8 13V3M4 7l4-4 4 4', desc: 'M8 3v10M4 9l4 4 4-4', none: 'M5 6l3-3 3 3M5 10l3 3 3-3' } as const
+const ARROW = { asc: 'asc', desc: 'desc', none: 'sort' } as const
 
 export function HeadCell({
   label,
@@ -77,9 +78,7 @@ export function HeadCell({
         {sort ? (
           <button type="button" className="tf-sort group/sort" onClick={() => onSort('toggle')}>
             {label}
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden className={cn(sort === 'none' && 'opacity-0 group-hover/sort:opacity-100 group-focus-visible/sort:opacity-100 pointer-coarse:opacity-100')}>
-              <path d={ARROW[sort]} />
-            </svg>
+            <Icon name={ARROW[sort]} size={16} className={cn(sort === 'none' && 'opacity-0 group-hover/sort:opacity-100 group-focus-visible/sort:opacity-100 pointer-coarse:opacity-100')} />
           </button>
         ) : (
           label
@@ -88,11 +87,7 @@ export function HeadCell({
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button type="button" className="tf-table__hmenu" aria-label={`${name} column menu`}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-                  <circle cx="5" cy="12" r="1.8" />
-                  <circle cx="12" cy="12" r="1.8" />
-                  <circle cx="19" cy="12" r="1.8" />
-                </svg>
+                <Icon name="more" size={16} />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
