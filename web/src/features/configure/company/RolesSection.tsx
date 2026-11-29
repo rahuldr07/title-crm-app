@@ -1,3 +1,4 @@
+import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
 import { Btn } from '@/shared/ui/Button'
 import { Banner } from '@/shared/ui/Banner'
 import { useSession } from '@/domain/auth/SessionProvider'
@@ -58,6 +59,7 @@ function Holders({ people, tag, onOpen }: { people: Person[]; tag: (p: Person) =
 function Roles() {
   const { openModal, closeModal, closeAll, toast } = useUi()
   const { authority } = useSession()
+  const phone = useMediaQuery('(max-width: 639px)')
   const navigate = useGo()
   const ROLELIST = useRoles()
   const PERMS = usePerms()
@@ -149,12 +151,12 @@ function Roles() {
 
       {!server ? (
         <Card>
-          <MatrixTable label="What each role can do, by module" min={200 + ROLELIST.length * 150}>
+          <MatrixTable label="What each role can do, by module" className="tf-table--snug" {...(phone ? {} : { min: 200 + ROLELIST.length * 150 })}>
             <thead>
               <tr>
-                <Th className="min-w-44 max-[560px]:w-[40vw] max-[560px]:min-w-0">Module</Th>
+                <Th className="min-w-44 max-[639px]:w-[26vw] max-[639px]:min-w-0">Module</Th>
                 {ROLELIST.map((r) => (
-                  <Th key={r.id} className="text-center min-w-30">
+                  <Th key={r.id} className="text-center min-w-30 max-[639px]:min-w-0 max-[639px]:whitespace-normal">
                     <CellButton title={`Edit ${r.n}`} onClick={() => editRole(r.id)}>
                       {r.n}
                     </CellButton>
@@ -225,12 +227,12 @@ function Roles() {
 
       {server ? (
       <Card>
-        <MatrixTable label="Which roles hold each permission" min={240 + ROLELIST.length * 110}>
+        <MatrixTable label="Which roles hold each permission" className="tf-table--snug" {...(phone ? {} : { min: 240 + ROLELIST.length * 110 })}>
           <thead>
             <tr>
-              <Th className="min-w-60 max-[560px]:w-[40vw] max-[560px]:min-w-0">Permission</Th>
+              <Th className="min-w-60 max-[639px]:w-[34vw] max-[639px]:min-w-0">Permission</Th>
               {ROLELIST.map((r) => (
-                <Th key={r.id} className="text-center min-w-25">
+                <Th key={r.id} className="text-center min-w-25 max-[639px]:min-w-0 max-[639px]:whitespace-normal">
                   <CellButton title={`Edit ${r.n}`} onClick={() => editRole(r.id)}>
                     {r.n}
                   </CellButton>

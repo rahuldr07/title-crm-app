@@ -22,7 +22,7 @@ function Address() {
   if (mailbox)
     return (
       <>
-        Forward or CC client order emails to <b className="font-mono break-all">{mailbox}</b> <CopyButton value={mailbox} what="intake address" />
+        Forward or CC client order emails to <b className="inline-block max-w-full align-bottom font-mono break-all">{mailbox}</b> <CopyButton value={mailbox} what="intake address" />
       </>
     )
   return address.isLoading ? 'Loading the intake address.' : 'No intake address yet. Someone who manages order intake opens this page to create it.'
