@@ -25,7 +25,7 @@ export function ToBill({ all, clients, onInvoice, onClient }: { all: Invoice[]; 
         noun="clients"
         min={840}
         mobile="cards"
-        paged={false}
+       
         cols={[
           { l: 'Client', f: 1, card: 'primary' },
           { l: 'Delivered, not invoiced', w: 170, f: 0, num: true, card: 'hide' },

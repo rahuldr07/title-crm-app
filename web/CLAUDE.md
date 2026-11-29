@@ -1209,37 +1209,38 @@ A module imports only from its own layer or the ones below it.
   `orderWrites.ts` (every write and the rule it checks).
 - A table is a `DataTable` (`src/shared/ui/DataTable.tsx`, on TanStack Table);
   FlexTable is gone, and a hand-made `.trow`/`.cell` is a lint error (two lint
-  messages in `eslint.config.js` still name FlexTable: read DataTable). It pages
-  at 25 rows by default, and each person can choose 25, 50 or 100 in the View menu
-  (`tablePrefs.ts` keeps it), so a table neither caps its rows nor offers "Show all".
+  messages in `eslint.config.js` still name FlexTable: read DataTable). Every list
+  table pages (owner, 29 Nov 2026, `plans/gemini-heroui.md`): 10 rows by default, and each person
+  can choose 10, 25 or 50 under the table ("Rows per page", `tablePrefs.ts` keeps it, a saved 100
+  reads as 50), so a table neither caps its rows nor offers "Show all" or "Show more".
+  `paged={false}` is only for a document's own lines (invoice lines) and the gallery.
   **The footer** (`TableFoot`, one slim bar in a `tf-table-stack` with the table, so it sticks
   only to its own table) has one mode at a time, chosen by `footMode()` in `tableGrid.ts`:
   selected (the bulk bar, "N selected · Copy · Clear", in its place), loading (a skeleton bar),
-  none (no rows match, or an unfiltered list of 25 rows or fewer), filtered ("12 of 76 open
-  orders · Clear filters", always kept, even for a short list) and count ("1–25 of 364
-  delivered orders" with "‹ Page [n] of N ›", the page box taking a typed number on Enter; on a
-  phone "‹ n / N ›"). `countNoun` words the count ("open orders") while `noun` keeps the
+  none (no rows match, or `paged={false}`), filtered ("12 of 76 open orders · Clear filters")
+  and count ("1–10 of 364 delivered orders", or "8 people" on one page). Beside the count is
+  Rows per page (over 10 rows) and at the right the pager: previous, the numbered pages with gaps
+  (`pageList()` in `tableGrid.ts`: 1 … 4 5 6 … 12), next; the current page is the filled primary
+  button. `countNoun` words the count ("open orders") while `noun` keeps the
   accessible names. A screen that filters outside the table (Orders' bar, All invoices,
   Reports work) passes `total` (the unfiltered count) and `onClear` (only while a filter is
-  on), and prints no count of its own. On a phone's cards the footer is "Show 25 more · n of N".
-  One polite live region in the footer announces the page, the selection, Show more and the
-  row the arrow keys moved to.
-  **List kinds.** A work queue passes `kind="queue"` (Orders' open views, the inbox, Team now, the
-  work desk): no pager, the next 25 rows load as the end scrolls into view (`useSentinel()`
-  in `tableDom.ts`) and the footer reads "76 open orders" and "n loaded". A record list (Delivered,
-  invoices, payslips, people, audit) keeps pages. **Totals:** `footer` is one node per column, or a
+  on), and prints no count of its own. A phone's cards page the same way.
+  One polite live region in the footer announces the page, the selection and the
+  row the arrow keys moved to. **Totals:** `footer` is one node per column, or a
   function of the ids of every row that matches the table's own filters, so it totals all pages;
   it pins above the footer (and in a card list becomes one line above the cards) and the first cell
   gains "· all pages" once the table has more than one page. **Server mode:** a list the server
   answers a page at a time (Orders, All invoices) passes `server` (`ServerList` in `tableModel.ts`): the
   rows it holds, `matched` (the total under the filters), the sort it was asked for, `more` (the next
-  window, while there is one), `fetching`, `failed` and `onRetry`. The table then neither filters, sorts
-  nor slices (TanStack's `manual*` options with `rowCount`), a column sorts only if it names the server's
-  key (`skey`) and a click goes to `onSort`, `page` and `onPage` are the address's, and `loading` is the
+  window, while there is one), `fetching`, `failed` and `onRetry`. The table then neither filters nor
+  sorts (TanStack's `manual*` options with `rowCount`), a column sorts only if it names the server's
+  key (`skey`) and a click goes to `onSort`. With `page` and `onPage` (the address's) the rows are one
+  page asked by offset and are not sliced; without them the table pages over the windows it holds and
+  calls `more` when a page reaches past them, showing skeleton rows until they come. `loading` is the
   skeleton, shown only while there are no rows; a failed read keeps the last rows and adds a retry line.
   Selection spans the loaded rows, and the bulk bar reads "N selected on this page" while not all are
   loaded. Client mode stays for small lists. **Coming back:** opening a row notes the
-  page, the loaded count, both scroll positions and the row (`tableReturn.ts`, one slot, kept ten minutes);
+  page, both scroll positions and the row (`tableReturn.ts`, one slot, kept ten minutes);
   returning to the same address restores them, focuses the row and flashes it (`is-back`, a
   static fill under reduced motion), and arrow keys then walk rows from it; in server mode the page is the
   address's and the loaded window comes back from the query cache (kept ten minutes). **Inside an order,** `OrderStepper`
@@ -1254,8 +1255,8 @@ A module imports only from its own layer or the ones below it.
   the person's, an appearance setting (`data-density` on `<html>`, under Keyboard,
   theme and phones) that sets the cells' `--cell-py` (invariant 2), so no screen
   picks it and the View menu does not offer it. The View menu (an icon button,
-  "View options") offers Rows per page (over 25 rows) and column visibility, the latter
-  kept per table in `tablePrefs.ts` (localStorage), and appears only on a table with either.
+  "View options") offers column visibility, kept per table in `tablePrefs.ts` (localStorage),
+  and appears only on a table with a column to hide.
   `emptyText` is required and says why the table is empty and what to do next;
   with a pill or search active, the empty row also offers "Clear filters". A table whose
   default pill is not All passes it as `homePill`, so that pill shows no "Clear all". A pill's
@@ -1269,8 +1270,8 @@ A module imports only from its own layer or the ones below it.
   (a clickable row's accessible name) and `className`, `footer` (one node per
   column, a totals row on every page), `below` (a last row, such as "Show N
   more"), `frame={false}`
-  inside a card that already frames it, `loading` (skeleton rows), and `fill` on a
-  screen whose last piece is the table: the page stops scrolling, the rows scroll in a
+  inside a card that already frames it, `loading` (skeleton rows), and `fill` (on by default; pass
+  `fill={false}` to opt out) for a screen whose last piece is the table: the page stops scrolling, the rows scroll in a
   box that takes the rest of the viewport (never under `--table-min-height`; below that
   the page scrolls again), and the footer stays in view. `DataTable` turns
   `fill` off by itself below 640 px and whenever anything visible follows the table on the

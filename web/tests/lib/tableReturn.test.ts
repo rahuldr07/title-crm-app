@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { noteBack, returnKey, takeBack, type Back } from '@/shared/ui/tableReturn'
 
-const back = (over: Partial<Back> = {}): Back => ({ key: returnKey('/orders', '?pill=open', 'orders'), page: 0, chunks: 2, sort: [{ id: 'Property', desc: false }], top: 400, win: 0, row: 'a', pos: 30, at: 1000, ...over })
+const back = (over: Partial<Back> = {}): Back => ({ key: returnKey('/orders', '?pill=open', 'orders'), page: 0, sort: [{ id: 'Property', desc: false }], top: 400, win: 0, row: 'a', pos: 30, at: 1000, ...over })
 
 describe('coming back to a table', () => {
   it('keeps the column sort with the place, so the opened row is in the same position', () => {

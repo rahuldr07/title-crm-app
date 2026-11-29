@@ -168,7 +168,6 @@ function Loans() {
           {canAll || scope.length ? (
           <Card top={12}>
             <DataTable
-              fill={!canAll}
               frame={false}
               noun="loans"
               min={990}

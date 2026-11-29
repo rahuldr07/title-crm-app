@@ -1,13 +1,14 @@
-import { useState, type ReactNode, type Ref } from 'react'
+import type { ReactNode } from 'react'
 import { counted } from '@/shared/lib/filterSummary'
-import { typedPage, type FootMode } from '@/shared/lib/tableGrid'
+import { pageList, type FootMode } from '@/shared/lib/tableGrid'
+import { PAGE_SIZES, type PageSize } from './tablePrefs'
 import { Btn, LinkButton } from './Button'
+import { Select } from './Controls'
 import { Chevron } from './primitives/select'
 import { SkeletonText } from './Skeleton'
 
 interface Foot {
   mode: FootMode
-  queue: boolean
   came: string | undefined
   noun: string
   label: string
@@ -16,25 +17,15 @@ interface Foot {
   index: number
   size: number
   count: number
-  shown: number
-  cards: boolean
   selected: number
   partial: boolean
   spoken: string
   clearLabel: string
   onPage: (i: number) => void
-  onMore: () => void
+  onSize: ((n: PageSize) => void) | undefined
   onClear: () => void
   onCopy: () => void
   onDrop: () => void
-}
-
-export function QueueEnd({ next, total, noun, ref }: { next: number; total: number; noun: string; ref: Ref<HTMLDivElement> }) {
-  return (
-    <div ref={ref} className="tf-more" {...(next ? { 'aria-hidden': true } : {})}>
-      {next ? null : `That's all ${total} ${noun}.`}
-    </div>
-  )
 }
 
 export function RetryLine({ kept, onRetry }: { kept: boolean; onRetry: (() => void) | undefined }) {
@@ -59,17 +50,6 @@ export function TotalsLine({ items, scope }: { items: { label: string; value: Re
 }
 
 export function TableFoot(p: Foot) {
-  const [draft, setDraft] = useState<string>()
-  const at = (i: number) => {
-    const a = i * p.size + 1
-    const z = Math.min(p.matched, (i + 1) * p.size)
-    return a === z ? `Row ${a}` : `${a}–${z}`
-  }
-  const go = (target: number) => {
-    setDraft(undefined)
-    if (target < 0 || target >= p.count || target === p.index) return
-    p.onPage(target)
-  }
   const live = <span aria-live="polite" className="sr-only">{p.spoken}</span>
   if (p.mode === 'none') return live
   if (p.mode === 'loading')
@@ -84,88 +64,73 @@ export function TableFoot(p: Foot) {
   if (p.mode === 'selected')
     return (
       <>
-      <div className="tf-foot tf-foot--bulk" role="region" aria-label={`Selected ${p.label}`}>
-        <span className="tf-foot__count">
-          <span>
-            <b>{p.selected}</b> selected{p.partial ? ' on this page' : ''}
+        <div className="tf-foot tf-foot--bulk" role="region" aria-label={`Selected ${p.label}`}>
+          <span className="tf-foot__count">
+            <span>
+              <b>{p.selected}</b> selected{p.partial ? ' on this page' : ''}
+            </span>
           </span>
-        </span>
-        <Btn size="sm" variant="outline" onClick={p.onCopy}>
-          Copy
-        </Btn>
-        <Btn size="sm" variant="outline" onClick={p.onDrop}>
-          Clear
-        </Btn>
-      </div>
-      {live}
+          <Btn size="sm" variant="outline" onClick={p.onCopy}>
+            Copy
+          </Btn>
+          <Btn size="sm" variant="outline" onClick={p.onDrop}>
+            Clear
+          </Btn>
+        </div>
+        {live}
       </>
     )
-  const paged = p.count > 1 && !p.cards && !p.queue
-  const text =
-    p.mode === 'filtered' ? (
-      <>
-        <b>{p.matched}</b> of {p.den} {p.noun}
-      </>
-    ) : p.queue && p.shown < p.matched ? (
-      <>
-        Showing {p.shown} of <b>{p.matched}</b> {p.noun}
-      </>
-    ) : paged ? (
-      <>
-        {at(p.index)} of <b>{p.matched}</b> {p.noun}
-      </>
-    ) : (
-      <b>{counted(p.matched, p.noun)}</b>
-    )
+  const a = p.index * p.size + 1
+  const z = Math.min(p.matched, (p.index + 1) * p.size)
+  const range = a === z ? `${a}` : `${a}–${z}`
+  const go = (target: number) => {
+    if (target >= 0 && target < p.count && target !== p.index) p.onPage(target)
+  }
   const step = (target: number, label: string, way: 'prev' | 'next') => (
     <button type="button" className="tf-foot__step" aria-label={label} aria-disabled={target < 0 || target >= p.count} onClick={() => go(target)}>
       <Chevron className={`tf-foot__chev tf-foot__chev--${way}`} />
     </button>
   )
-  const left = Math.min(p.size, p.matched - p.shown)
-  const Wrap = paged ? 'nav' : 'div'
   return (
     <>
-    <Wrap {...(paged ? { 'aria-label': `Pages of ${p.label}` } : {})} className={p.cards ? 'tf-foot tf-foot--cards' : 'tf-foot'}>
-      <p className="tf-foot__count">
-        <span>{text}</span>
-        {p.mode === 'filtered' ? <LinkButton onClick={p.onClear}>{p.clearLabel}</LinkButton> : null}
-      </p>
-      {paged ? (
-        <div className="tf-foot__pager">
-          {step(p.index - 1, 'Previous page', 'prev')}
-          <label className="tf-foot__page">
-            <span className="tf-foot__long">Page</span>
-            <input
-              className="tf-foot__box"
-              inputMode="numeric"
-              aria-label="Page number"
-              value={draft ?? String(p.index + 1)}
-              onChange={(e) => setDraft(e.target.value)}
-              onBlur={() => setDraft(undefined)}
-              onFocus={(e) => e.target.select()}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') go(typedPage(draft ?? '', p.count) ?? p.index)
-                else if (e.key === 'Escape') setDraft(undefined)
-              }}
-            />
-            <span>
-              <span className="tf-foot__long">of </span>
-              <span className="tf-foot__short">/ </span>
-              {p.count}
+      <div className="tf-foot">
+        <p className="tf-foot__count">
+          <span>
+            {p.count > 1 ? `${range} of ` : null}
+            <b>{p.mode === 'filtered' ? p.matched : counted(p.matched, p.noun)}</b>
+            {p.mode === 'filtered' ? ` of ${p.den} ${p.noun}` : null}
+          </span>
+          {p.mode === 'filtered' ? <LinkButton onClick={p.onClear}>{p.clearLabel}</LinkButton> : null}
+        </p>
+        {p.came ? <span className="tf-foot__loaded">You came back from {p.came}</span> : null}
+        {p.onSize ? (
+          <span className="tf-foot__size">
+            <span aria-hidden="true">Rows per page</span>
+            <Select label="Rows per page" className="tf-foot__select" value={String(p.size)} options={PAGE_SIZES.map((n) => [String(n), String(n)] as const)} onChange={(v) => p.onSize?.(Number(v) as PageSize)} />
+          </span>
+        ) : null}
+        {p.count > 1 ? (
+          <nav className="tf-foot__pager" aria-label={`Pages of ${p.label}`}>
+            {step(p.index - 1, 'Previous page', 'prev')}
+            {pageList(p.index, p.count).map((n, i) =>
+              n === 'gap' ? (
+                <span key={`gap${i}`} className="tf-foot__gap" aria-hidden="true">
+                  …
+                </span>
+              ) : (
+                <button key={n} type="button" className="tf-foot__num" aria-label={`Page ${n + 1}`} aria-current={n === p.index ? 'page' : undefined} onClick={() => go(n)}>
+                  {n + 1}
+                </button>
+              ),
+            )}
+            <span className="tf-foot__of">
+              {p.index + 1} / {p.count}
             </span>
-          </label>
-          {step(p.index + 1, 'Next page', 'next')}
-        </div>
-      ) : null}
-      {p.came ? <span className="tf-foot__loaded">You came back from {p.came}</span> : null}
-      {p.cards && !p.queue && left > 0 ? (
-        <Btn variant="outline" onClick={p.onMore}>
-          Show {left} more · {p.shown} of {p.matched}
-        </Btn>
-      ) : null}
-    </Wrap>
-    {live}
+            {step(p.index + 1, 'Next page', 'next')}
+          </nav>
+        ) : null}
+      </div>
+      {live}
     </>
   )
 }

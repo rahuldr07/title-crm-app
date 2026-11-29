@@ -20,7 +20,7 @@ import { useInvoiceList } from './useInvoiceList'
 import { useClients } from '@/domain/company/clients'
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
 import { useUrlQuery } from '@/shared/hooks/useUrlQuery'
-import { useTablePrefs } from '@/shared/ui/tablePrefs'
+import { usePageSize } from '@/shared/ui/tablePrefs'
 import { Note } from '@/shared/ui/Layout'
 import { plural, serverMonthLabel, type ServerAgeRow } from './billingMonth'
 
@@ -82,7 +82,7 @@ function Grid({ matrix }: { matrix: WireMatrix | null }) {
 const COLUMN_PILLS: readonly (InvoiceStatus | 'all')[] = ['all', ...STATUSES]
 
 export function ServerInvoiceList({ matrix, grid, setGrid, onOpen, search, setSearch }: { matrix: WireMatrix | null; grid: boolean; setGrid: (on: boolean) => void; onOpen: (i: WireInvoice) => void; search: BillingSearch; setSearch: (patch: BillingSearch) => void }) {
-  const size = useTablePrefs().size ?? 25
+  const size = usePageSize()
   const phone = useMediaQuery('(max-width: 639px)')
   const clients = useClients()
   const query = useMemo(() => invoiceQueryOf(search, size), [search, size])
@@ -251,7 +251,7 @@ export function ServerOwed({ rows, today }: { rows: ServerAgeRow[]; today: strin
         noun="clients"
         min={860}
         mobile="cards"
-        paged={false}
+       
         cols={[{ l: 'Client', f: 1.2, card: 'primary' }, ...AGE_BUCKETS.map((b) => ({ l: b, num: true as const, card: 'secondary' as const })), { l: 'Still owed', num: true, card: 'secondary' }]}
         rows={rows.map((r) => ({
           id: r.name,

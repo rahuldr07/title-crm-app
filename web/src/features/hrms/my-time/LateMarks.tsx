@@ -16,7 +16,7 @@ export function LateMarks({ me }: { me: Person }) {
       <DataTable
         noun="late marks"
         mobile="cards"
-        paged={false}
+       
         cols={[
           { l: 'Date', w: 120, f: 0, card: 'primary' },
           { l: 'Due in (IST)', w: 120, f: 0, card: 'secondary' },

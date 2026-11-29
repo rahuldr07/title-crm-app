@@ -13,23 +13,15 @@ export const featuresOf = (given: Partial<TableFeatures> | undefined, paged: boo
 
 export type FootMode = 'loading' | 'selected' | 'filtered' | 'count' | 'none'
 
-export const SHORT_LIST = 25
+export const SHORT_LIST = 10
 
 export const footMode = (x: { loading: boolean; selected: number; matched: number; base: number; filtered: boolean }): FootMode =>
-  x.selected > 0 ? 'selected' : x.loading ? 'loading' : x.matched === 0 ? 'none' : x.filtered ? 'filtered' : x.base > SHORT_LIST ? 'count' : 'none'
+  x.selected > 0 ? 'selected' : x.loading ? 'loading' : x.matched === 0 ? 'none' : x.filtered ? 'filtered' : 'count'
 
-export interface Grown {
-  key: string
-  n: number
-}
-
-export const chunksOf = (s: Grown, key: string): number => (s.key === key ? s.n : 1)
-
-export const grownBy = (key: string, chunks: number): Grown => ({ key, n: chunks + 1 })
-
-export const typedPage = (text: string, count: number): number | undefined => {
-  const n = Number.parseInt(text, 10)
-  return Number.isFinite(n) ? Math.max(0, Math.min(count - 1, n - 1)) : undefined
+export const pageList = (index: number, count: number): (number | 'gap')[] => {
+  const keep = new Set([0, count - 1, index - 1, index, index + 1, ...(index < 3 ? [1, 2, 3] : []), ...(index > count - 4 ? [count - 2, count - 3, count - 4] : [])])
+  const pages = [...keep].filter((n) => n >= 0 && n < count).sort((a, b) => a - b)
+  return pages.flatMap((n, i) => (i > 0 && n - (pages[i - 1] ?? n) === 2 ? [n - 1, n] : i > 0 && n - (pages[i - 1] ?? n) > 2 ? ['gap' as const, n] : [n]))
 }
 
 export const tableKey = (e: { key: string; ctrlKey: boolean; metaKey: boolean; altKey: boolean }): 'prev' | 'next' | 'toggle' | undefined =>

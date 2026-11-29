@@ -94,7 +94,7 @@ export function MoneyTab() {
         noun="months"
         min={900}
         mobile="cards"
-        paged={false}
+       
         footer={['All months', String(all.invoices), all.orders.toLocaleString(), ...totalCells, payrollTotal ? inr(payrollTotal) : '—']}
         cols={[
           { l: 'Month', w: 120, f: 0, card: 'primary' },
@@ -127,7 +127,7 @@ export function MoneyTab() {
         noun="clients"
         min={820}
         mobile="cards"
-        paged={false}
+       
         footer={[ageAll.cl, ...AGE_BUCKETS.map((b) => (ageAll.owed[b] ? money(ageAll.owed[b]) : '—')), money(ageAll.total)]}
         cols={[{ l: 'Client', f: 1.2, card: 'primary' }, ...AGE_BUCKETS.map((b) => ({ l: b, num: true as const, card: 'secondary' as const })), { l: 'Still owed', num: true, card: 'secondary' }]}
         rows={[...ages.map((r) => ({
@@ -147,7 +147,7 @@ export function MoneyTab() {
         noun="clients"
         min={820}
         mobile="cards"
-        paged={false}
+       
         footer={['All clients', String(all.invoices), all.orders.toLocaleString(), ...totalCells]}
         cols={[
           { l: 'Client', f: 1.2, card: 'primary' },

@@ -30,7 +30,7 @@ interface ColumnChoice {
   toggle: (shown: boolean) => void
 }
 
-export function ViewMenu({ columns, size, onSize }: { columns: ColumnChoice[]; size?: number; onSize?: (n: 25 | 50 | 100) => void }) {
+export function ViewMenu({ columns }: { columns: ColumnChoice[] }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -42,16 +42,6 @@ export function ViewMenu({ columns, size, onSize }: { columns: ColumnChoice[]; s
         </IconButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent>
-        {size && onSize ? (
-          <>
-            <DropdownMenuLabel>Rows per page</DropdownMenuLabel>
-            {([25, 50, 100] as const).map((n) => (
-              <DropdownMenuCheckboxItem key={n} checked={size === n} onCheckedChange={() => onSize(n)}>
-                {n}
-              </DropdownMenuCheckboxItem>
-            ))}
-          </>
-        ) : null}
         {columns.length ? <DropdownMenuLabel>Columns</DropdownMenuLabel> : null}
         {columns.map((c) => (
           <DropdownMenuCheckboxItem

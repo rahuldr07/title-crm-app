@@ -43,7 +43,7 @@ export function ClientStatement({ client: c }: { client: Client }) {
         <DataTable
           frame={false}
           noun="invoices"
-          paged={false}
+         
           min={520}
           cols={[
             { l: 'Invoice', f: 1 },

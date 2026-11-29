@@ -7,14 +7,14 @@ import { pressable } from './pressable'
 import { EmptyRow, FootRow, SkeletonRows, cellBody, type Cell } from './TableCells'
 import { FilterBar, ViewMenu } from './FilterBar'
 import { groupsOf } from '@/shared/lib/groups'
-import { resetWidths, setShown, setSize, useTablePrefs, type PageSize } from './tablePrefs'
+import { resetWidths, setShown, setSize, usePageSize, useTablePrefs } from './tablePrefs'
 import { cellText, clampPage, contentAfter, featuresOf, footMode, leadClass, SHORT_LIST } from '@/shared/lib/tableGrid'
 import { useRowPick } from './useRowPick'
 import { TickAll, TickRow } from './BulkBar'
-import { QueueEnd, RetryLine, TableFoot, TotalsLine } from './TableFoot'
+import { RetryLine, TableFoot, TotalsLine } from './TableFoot'
 import { useSayQueue, useTableSay } from './useTableSay'
 import { useTableKeys } from './useTableKeys'
-import { shows, useGrow, useSentinel } from './tableDom'
+import { shows } from './tableDom'
 import { useFlash, useNoteOnOpen, useRestoreOnReturn } from './tableReturn'
 import { HeadCell, useColumnWidths } from './TableHead'
 import { HIDE_BELOW, MoreRight, TableCards } from './TableCards'
@@ -63,14 +63,13 @@ export function DataTable({
   footer,
   paged = true,
   features,
-  fill,
+  fill = true,
   mobile,
   more,
   page: givenPage,
   onPage,
   groupBy,
   bar,
-  kind,
   server,
 }: DataTableProps) {
   const phone = useMediaQuery('(max-width: 639px)')
@@ -91,8 +90,9 @@ export function DataTable({
   const setQuery = onQuery ?? setInnerQuery
   const [localSort, setSorting] = useState<SortingState>([])
   const prefs = useTablePrefs()
+  const chosen = usePageSize()
   const on = featuresOf(features, paged)
-  const size = paged ? (prefs.size ?? 25) : Math.max(rows.length, 1)
+  const size = paged ? chosen : Math.max(rows.length, 1)
   const sorting = server ? serverSorting(cols, server) : localSort
 
   const active = activePill ?? innerPill
@@ -148,20 +148,24 @@ export function DataTable({
   useEffect(() => {
     if (count && !loading && !server?.fetching && givenPage !== undefined && givenPage !== pageIndex && keyed.current === pageKey) onPage?.(pageIndex)
   }, [count, loading, server?.fetching, givenPage, pageIndex, pageKey, onPage])
-  const grow = cards || kind === 'queue'
-  const { chunks, bump, setChunks } = useGrow(pageKey)
-  const pagination = grow && !server ? { pageIndex: 0, pageSize: size * chunks } : { pageIndex, pageSize: size }
+  const manual = !!server && givenPage !== undefined
+  const pagination = { pageIndex, pageSize: size }
+  const short = !!server && !manual && (pageIndex + 1) * size > byPill.length && byPill.length < count
+  const fetchMore = server?.more
+  const fetching = !!server?.fetching
+  useEffect(() => {
+    if (short && fetchMore && !fetching) fetchMore()
+  }, [short, fetchMore, fetching])
   const [flash, setFlash] = useFlash()
-  const { said, say, hush, hushed, asking, taken } = useSayQueue()
-  const loadMore = () => (asking(), server ? server.more?.() : bump())
-  useRestoreOnReturn({ noun, ready: !loading && rows.length > 0, box, track, now: { page: pageIndex, chunks, sort: sorting }, apply: (b) => { const key = keyFor(b.sort); setSorting(b.sort); if (givenPage === undefined) setPage({ key, index: b.page }); setChunks(b.chunks, key) }, hush, flash: setFlash })
+  const { said, say, hush, hushed } = useSayQueue()
+  useRestoreOnReturn({ noun, ready: !loading && rows.length > 0, box, track, now: { page: pageIndex, sort: sorting }, apply: (b) => { const key = keyFor(b.sort); setSorting(b.sort); if (givenPage === undefined) setPage({ key, index: b.page }) }, hush, flash: setFlash })
 
   const table = useTable({
     features: stock,
     columns,
     data: byPill,
     getRowId: (r) => r.id,
-    ...(server ? { manualSorting: true, manualFiltering: true, manualPagination: true, rowCount: server.matched } : {}),
+    ...(server ? { manualSorting: true, manualFiltering: true, manualPagination: manual, rowCount: server.matched } : {}),
     state: { sorting, globalFilter: server ? '' : query, pagination, columnVisibility },
     onSortingChange: (u) => (server ? server.onSort?.(...serverSortOf(cols, resolve(u, sorting))) : setSorting(resolve(u, sorting))),
     onPaginationChange: (u) => (onPage ?? ((index) => setPage({ key: pageKey, index })))(resolve(u, pagination).pageIndex),
@@ -196,10 +200,8 @@ export function DataTable({
   const heads = new Map(groups?.map((g) => [g.items[0]?.id, g.key]))
   const sizes = new Map(groupBy ? groupsOf(table.getPrePaginatedRowModel().rows, (r) => groupBy(r.original)).map((g) => [g.key, g.items.length]) : [])
   const matched = server ? server.matched : table.getFilteredRowModel().rows.length
-  const queueMore = server ? !!server.more : kind === 'queue' && matched > pageRows.length
   const { live, all, at, tick, setPicked, copy, keys, inOrder } = useRowPick({
     say: (text) => say(text, 'row'),
-    more: queueMore ? loadMore : undefined,
     on,
     inOrder: table.getPrePaginatedRowModel().rows.map((r) => r.original),
     pageRows: pageRows.map((r) => r.original),
@@ -217,9 +219,7 @@ export function DataTable({
     keys,
     tick,
     focused: () => (at === undefined ? undefined : pageRows[at]?.original.id),
-    turn: grow ? undefined : (way) => table.setPageIndex(clampPage(pageIndex + way, matched, size)),
-    more: queueMore ? loadMore : undefined,
-    shown: pageRows.length,
+    turn: (way) => table.setPageIndex(clampPage(pageIndex + way, matched, size)),
     clear: () => setPicked(new Set()),
   })
 
@@ -245,8 +245,6 @@ export function DataTable({
   const moreRight = useMoreRight(box, `${cards}${span}${pageRows.length}`)
   const pageSticky = useStickToPage(box, filling, `${cards}${span}${pageRows.length}`)
   const foots = typeof footer === 'function' ? footer(table.getFilteredRowModel().rows.map((r) => r.original.id)) : footer
-  const sentinel = useSentinel(queueMore && !server?.fetching, loadMore, server ? pageRows.length : chunks, filling ? box : null)
-  const end = kind === 'queue' && matched > size ? <QueueEnd ref={sentinel} next={queueMore ? Math.min(size, matched - pageRows.length) : 0} total={matched} noun={countNoun ?? noun} /> : null
   const grid = cards ? (
     <TableCards cols={shownCols.map(({ i }) => cols[i] ?? { l: '' })} rows={pageRows.map((r) => ({ ...r.original, className: cn(r.original.className, r.original.tone && TONE[r.original.tone], flash === r.id && 'is-back'), c: shownCols.map(({ i }) => r.original.c[i] ?? {}), ...(heads.has(r.id) ? { head: heads.get(r.id), count: sizes.get(heads.get(r.id) ?? '') } : {}) }))} noun={noun} emptyText={noneText} empty={emptyAction} />
   ) : (
@@ -289,7 +287,7 @@ export function DataTable({
           </tr>
         </thead>
         <tbody>
-          {loading ? (
+          {loading || (short && !pageRows.length) ? (
             <SkeletonRows lead={lead} ids={shownCols.map(({ c }) => c.id)} />
           ) : pageRows.length ? (
             pageRows.map((row, ri) => {
@@ -336,7 +334,6 @@ export function DataTable({
           </tbody>
         ) : null}
       </table>
-      {cards ? null : end}
     </div>
     {moreRight ? <MoreRight /> : null}
     </div>
@@ -344,16 +341,10 @@ export function DataTable({
 
   const base = total ?? rows.length
   const hideable = table.getAllLeafColumns().filter((c) => c.getCanHide())
-  const sizing = on.sizes && base > SHORT_LIST
-  const viewMenu =
-    hideable.length || sizing ? (
-      <ViewMenu
-        columns={hideable.map((c) => ({ id: c.id, label: c.id, shown: c.getIsVisible(), toggle: (on) => c.toggleVisibility(on) }))}
-        {...(sizing ? { size, onSize: (n: PageSize) => setSize(n) } : {})}
-      />
-    ) : null
-  const mode = footMode({ loading: !!loading && (base > SHORT_LIST || filtered), selected: live.size, matched, base, filtered })
-  useTableSay({ say, page: pageIndex, pages: table.getPageCount(), size, matched, shown: pageRows.length, picked: live.size, grow, noun: countNoun ?? noun, hushed, taken })
+  const sizing = on.sizes && matched > SHORT_LIST
+  const viewMenu = hideable.length ? <ViewMenu columns={hideable.map((c) => ({ id: c.id, label: c.id, shown: c.getIsVisible(), toggle: (on) => c.toggleVisibility(on) }))} /> : null
+  const mode = paged || live.size ? footMode({ loading: !!loading, selected: live.size, matched, base, filtered }) : 'none'
+  useTableSay({ say, page: pageIndex, pages: table.getPageCount(), size, matched, picked: live.size, hushed })
   const body = (
     <>
       {bar ? bar(viewMenu) : hasBar ? (
@@ -371,10 +362,8 @@ export function DataTable({
       <div ref={stackBox} className="tf-table-stack" data-foot={mode !== 'none' ? '' : undefined} onKeyDown={clearOnEsc}>
       {foots && cards && matched > 0 ? <TotalsLine scope={count > size} items={shownCols.flatMap(({ i }, n) => (n > 0 && foots[i] ? [{ label: cols[i]?.l ?? '', value: foots[i] }] : []))} /> : null}
       {grid}
-      {cards ? end : null}
       {server?.failed ? <RetryLine kept={rows.length > 0} onRetry={server.onRetry} /> : null}
       <TableFoot
-        queue={kind === 'queue'}
         mode={mode}
         noun={countNoun ?? noun}
         label={noun}
@@ -382,15 +371,13 @@ export function DataTable({
         den={den}
         index={pageIndex}
         size={size}
-        count={table.getPageCount()}
-        shown={pageRows.length}
-        cards={cards}
+        count={paged ? table.getPageCount() : 1}
         selected={live.size}
         partial={!!server && rows.length < matched}
         spoken={said}
         clearLabel={onlySearch ? 'Clear the search' : 'Clear filters'}
         onPage={(i) => table.setPageIndex(i)}
-        onMore={loadMore}
+        onSize={sizing ? setSize : undefined}
         came={flash}
         onClear={clear}
         onCopy={copy}

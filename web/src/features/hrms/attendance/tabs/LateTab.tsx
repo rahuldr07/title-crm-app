@@ -103,7 +103,7 @@ export function LateTab({
       <>
       <DataTable
         noun="people"
-        paged={false}
+       
         min={880}
         mobile="cards"
         cols={[
@@ -169,7 +169,7 @@ export function LateTab({
       <Held>
       <DataTable
         mobile="cards"
-        paged={false}
+       
         noun="late punches"
         min={900}
         cols={[

@@ -194,7 +194,7 @@ export function ExceptionsTab({ board }: { board: AssignmentBoard }) {
             noun="orders"
             min={900}
             mobile="cards"
-            paged={false}
+           
             cols={[
               { l: 'Order', w: 150, f: 0, card: 'primary' },
               { l: 'Due (ET)', w: 140, f: 0, card: 'secondary' },
@@ -255,7 +255,7 @@ export function ExceptionsTab({ board }: { board: AssignmentBoard }) {
             noun="orders"
             min={760}
             mobile="cards"
-            paged={false}
+           
             cols={[
               { l: 'Order', w: 150, f: 0, card: 'primary' },
               { l: 'Due (ET)', w: 140, f: 0, card: 'secondary' },

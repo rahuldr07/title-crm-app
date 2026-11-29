@@ -233,7 +233,7 @@ function Scores({
           <DataTable
             noun="people"
             min={860}
-            paged={false}
+           
             cols={[
               { l: 'Staff', w: 190, f: 0 },
               { l: 'Rated', w: 80, f: 0, num: true },

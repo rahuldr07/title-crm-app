@@ -3,7 +3,7 @@ import { useGo } from '@/shared/hooks/useGo'
 import { useUrlQuery } from '@/shared/hooks/useUrlQuery'
 import { DataTable } from '@/shared/ui/DataTable'
 import { Due, Status } from '@/shared/ui/Chip'
-import { useTablePrefs } from '@/shared/ui/tablePrefs'
+import { usePageSize } from '@/shared/ui/tablePrefs'
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
 import { TZ, fmtDT } from '@/shared/lib/format'
 import { PRODUCTS } from '@/data/catalog'
@@ -17,7 +17,7 @@ const VIEW: Record<string, string> = { all: 'all', open: 'open', done: 'delivere
 export function ClientOrders({ client }: { client: string }) {
   const go = useGo()
   const statuses = useStatuses()
-  const size = useTablePrefs().size ?? 25
+  const size = usePageSize()
   const phone = useMediaQuery('(max-width: 639px)')
   const [pill, setPill] = useState('all')
   const [page, setPage] = useState(0)

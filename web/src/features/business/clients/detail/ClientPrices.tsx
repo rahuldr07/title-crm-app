@@ -42,7 +42,7 @@ export function ClientPrices({ client: c }: { client: Client }) {
       <DataTable
         frame={false}
         noun="products"
-        paged={false}
+       
         min={520}
         cols={[
           { l: 'Product', f: 1.6 },

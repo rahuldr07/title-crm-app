@@ -5,7 +5,6 @@ import type { DataRow } from './DataTable'
 export interface Back {
   key: string
   page: number
-  chunks: number
   sort: SortingState
   top: number
   win: number
@@ -29,7 +28,6 @@ const rowEls = () => [...document.querySelectorAll<HTMLElement>('[data-row-id]')
 
 export interface Where {
   page: number
-  chunks: number
   sort: SortingState
 }
 
@@ -47,7 +45,7 @@ export const takeBack = (key: string, at: number): Back | undefined => {
 }
 
 export function useNoteOnOpen(rowsIn: DataRow[], noun: string, box: RefObject<HTMLDivElement | null>) {
-  const where = useRef<Where>({ page: 0, chunks: 1, sort: [] })
+  const where = useRef<Where>({ page: 0, sort: [] })
   const track = useCallback((now: Where) => {
     where.current = now
   }, [])
@@ -59,8 +57,8 @@ export function useNoteOnOpen(rowsIn: DataRow[], noun: string, box: RefObject<HT
         return {
           ...r,
           onClick: () => {
-            const { page, chunks, sort } = where.current
-            noteBack({ key: keyOf(noun), page, chunks, sort, top: box.current?.scrollTop ?? 0, win: window.scrollY, row: r.id, pos: rowEls().findIndex((el) => el.dataset.rowId === r.id), at: performance.now() })
+            const { page, sort } = where.current
+            noteBack({ key: keyOf(noun), page, sort, top: box.current?.scrollTop ?? 0, win: window.scrollY, row: r.id, pos: rowEls().findIndex((el) => el.dataset.rowId === r.id), at: performance.now() })
             open()
           },
         }
@@ -107,7 +105,7 @@ export function useRestoreOnReturn(x: {
     done.current = true
     const b = takeBack(keyOf(noun), performance.now())
     if (!b) return
-    if (b.page > 0 || b.chunks > 1) hush()
+    if (b.page > 0) hush()
     apply(b)
     setTimeout(() => {
       if (!alive.current) return

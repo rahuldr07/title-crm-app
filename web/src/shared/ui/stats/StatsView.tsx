@@ -63,7 +63,7 @@ export function StatsView({ stats, zone, output, label }: { stats: MonthStats; z
       <DataTable
         noun="days"
         mobile="cards"
-        paged={false}
+       
         min={900}
         cols={[
           { l: 'Date', w: 130, f: 0, card: 'primary' },

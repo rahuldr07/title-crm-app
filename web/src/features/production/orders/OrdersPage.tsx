@@ -25,7 +25,7 @@ import { CopyButton } from '@/shared/ui/CopyButton'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
 import { Glyph } from '@/shared/ui/IntentIcon'
 import { Seg } from '@/shared/ui/Seg'
-import { savedViews, useTablePrefs } from '@/shared/ui/tablePrefs'
+import { savedViews, usePageSize } from '@/shared/ui/tablePrefs'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useInboxCount } from './inbox/inboxCount'
 import { OrderPeek } from './OrderPeek'
@@ -53,7 +53,6 @@ export default function Orders() {
   const { me, tenant, can, account } = useSession()
   const { toast } = useUi()
   const navigate = useGo()
-  const prefs = useTablePrefs()
   const staff = useStaff()
   const lead = can('all')
   const touch = useMediaQuery('(pointer: coarse), (max-width: 639px)')
@@ -78,7 +77,7 @@ export default function Orders() {
   const board = view.view === 'board'
   const record = RECORDS.includes(pill)
   const home = homeSort(pill)
-  const size = prefs.size ?? 25
+  const size = usePageSize()
   const page = Math.max(0, (Number(view.p) || 1) - 1)
   const filterKey = JSON.stringify(savedSearch({ ...view, q: searchOf({ query: view.q }) ?? '' }))
   const orderQuery = useMemo(() => queryOf(JSON.parse(filterKey) as OrdersView, pill, board ? BOARD_ROWS : size, record && !board ? page * size : 0), [filterKey, pill, board, size, record, page])
@@ -245,7 +244,6 @@ export default function Orders() {
         </div>
       ) : (
         <DataTable
-          fill={lead || shown.length > 10}
           bar={filterBar}
           mobile="cards"
           noun="orders"

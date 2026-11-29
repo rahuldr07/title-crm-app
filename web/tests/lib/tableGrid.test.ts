@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cellText, chunksOf, footMode, grownBy, tableKey, typedPage, clampPage, clampWidth, featuresOf, fitWidth, frozenWidths, leadClass, isGridKey, keepSelected, rangeIds, toTsv, cardLayout } from '@/shared/lib/tableGrid'
+import { cellText, footMode, pageList, tableKey, clampPage, clampWidth, featuresOf, fitWidth, frozenWidths, leadClass, isGridKey, keepSelected, rangeIds, toTsv, cardLayout } from '@/shared/lib/tableGrid'
 import { dropView, readPrefs, savedViews, saveView } from '@/shared/ui/tablePrefs'
 
 describe('footer mode', () => {
@@ -7,27 +7,19 @@ describe('footer mode', () => {
   it('counts a long list', () => expect(footMode(base)).toBe('count'))
   it('shows the filtered count while narrowed', () => expect(footMode({ ...base, matched: 12, filtered: true })).toBe('filtered'))
   it('lets a selection take over', () => expect(footMode({ ...base, selected: 2, filtered: true })).toBe('selected'))
-  it('has none for a short list', () => expect(footMode({ ...base, matched: 8, base: 8 })).toBe('none'))
+  it('counts a short list too', () => expect(footMode({ ...base, matched: 8, base: 8 })).toBe('count'))
   it('still counts a short list that is filtered', () => expect(footMode({ ...base, matched: 3, base: 8, filtered: true })).toBe('filtered'))
   it('has none with no results', () => expect(footMode({ ...base, matched: 0, filtered: true })).toBe('none'))
   it('is a skeleton while loading', () => expect(footMode({ ...base, loading: true })).toBe('loading'))
 })
 
-describe('show more', () => {
-  it('adds a chunk under the key the table reads', () => {
-    expect(chunksOf(grownBy('a', 1), 'a')).toBe(2)
-    expect(chunksOf(grownBy('a', 2), 'a')).toBe(3)
-  })
-  it('starts again at one chunk when the key changes', () => expect(chunksOf(grownBy('a', 3), 'b')).toBe(1))
-})
-
-describe('typed page', () => {
-  it('goes to the page typed, counting from one', () => expect(typedPage('7', 15)).toBe(6))
-  it('holds to the first and last page', () => {
-    expect(typedPage('0', 15)).toBe(0)
-    expect(typedPage('99', 15)).toBe(14)
-  })
-  it('ignores what is not a number', () => expect(typedPage('abc', 15)).toBeUndefined())
+describe('page list', () => {
+  it('lists every page of a short run', () => expect(pageList(0, 5)).toEqual([0, 1, 2, 3, 4]))
+  it('keeps the ends and the pages beside the current one', () => expect(pageList(5, 12)).toEqual([0, 'gap', 4, 5, 6, 'gap', 11]))
+  it('fills a gap of one page with that page', () => expect(pageList(3, 12)).toEqual([0, 1, 2, 3, 4, 'gap', 11]))
+  it('shows the first pages from the start', () => expect(pageList(0, 12)).toEqual([0, 1, 2, 3, 'gap', 11]))
+  it('shows the last pages at the end', () => expect(pageList(11, 12)).toEqual([0, 'gap', 8, 9, 10, 11]))
+  it('is one page for one page', () => expect(pageList(0, 1)).toEqual([0]))
 })
 
 describe('table keys', () => {

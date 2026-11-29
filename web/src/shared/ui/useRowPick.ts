@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import { useState, type KeyboardEvent, type RefObject } from 'react'
 import { cellText, isGridKey, keepSelected, rangeIds, toTsv, type TableFeatures } from '@/shared/lib/tableGrid'
 import type { DataRow } from './DataTable'
 import { toast } from './toasts'
@@ -12,7 +12,6 @@ export function useRowPick({
   head,
   pickCells,
   say,
-  more,
 }: {
   on: TableFeatures
   inOrder: DataRow[]
@@ -22,7 +21,6 @@ export function useRowPick({
   head: string[]
   pickCells: (r: DataRow) => string[]
   say: (text: string) => void
-  more: (() => void) | undefined
 }) {
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set())
   const [anchor, setAnchor] = useState<string>()
@@ -50,13 +48,7 @@ export function useRowPick({
       () => toast({ tone: 'err', title: 'Could not copy', text: 'Your browser blocked the clipboard.' }),
     )
   }
-  const waiting = useRef(false)
   const move = (to: number, extend: boolean) => {
-    if (to > pageRows.length - 1 && more) {
-      waiting.current = true
-      more()
-      return
-    }
     const n = Math.max(0, Math.min(pageRows.length - 1, to))
     const r = pageRows[n]
     if (!r) return
@@ -68,16 +60,6 @@ export function useRowPick({
     }
     box.current?.querySelectorAll('tbody tr[data-row-id]')[n]?.scrollIntoView?.({ block: 'nearest' })
   }
-  const step = useRef(move)
-  useEffect(() => {
-    step.current = move
-  })
-  useEffect(() => {
-    if (waiting.current && cursor !== undefined) {
-      waiting.current = false
-      step.current(cursor + 1, false)
-    }
-  }, [pageRows.length, cursor])
   const keys = (e: KeyboardEvent<HTMLDivElement>) => {
     if (!on.keys || !isGridKey(e)) return
     const r = at === undefined ? undefined : pageRows[at]

@@ -173,8 +173,7 @@ function People() {
         </Banner>
       ) : null}
       <DataTable
-        fill
-        paged={false}
+       
         mobile="cards"
         noun="people"
         min={900}

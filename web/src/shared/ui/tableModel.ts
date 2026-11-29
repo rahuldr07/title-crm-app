@@ -82,7 +82,6 @@ export interface DataTableProps {
   onPage?: (index: number) => void
   groupBy?: (row: DataRow) => string
   bar?: (view: ReactNode) => ReactNode
-  kind?: 'queue'
   server?: ServerList
 }
 

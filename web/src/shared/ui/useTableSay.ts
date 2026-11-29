@@ -47,20 +47,18 @@ export function useSayQueue() {
   return { said, say, hush, hushed, asking, taken }
 }
 
-export function useTableSay(x: { say: (text: string) => void; hushed: () => boolean; taken: () => boolean; page: number; pages: number; size: number; matched: number; shown: number; picked: number; grow: boolean; noun: string }) {
-  const { say, hushed, taken, page, pages, size, matched, shown, picked, grow, noun } = x
-  const prev = useRef({ page, shown, picked })
+export function useTableSay(x: { say: (text: string) => void; hushed: () => boolean; page: number; pages: number; size: number; matched: number; picked: number }) {
+  const { say, hushed, page, pages, size, matched, picked } = x
+  const prev = useRef({ page, picked })
   useEffect(() => {
     const was = prev.current
-    prev.current = { page, shown, picked }
-    const asked = taken()
+    prev.current = { page, picked }
     if (hushed()) return
-    if (!grow && was.page !== page) {
+    if (was.page !== page) {
       const a = page * size + 1
       const z = Math.min(matched, (page + 1) * size)
       say(`Page ${page + 1} of ${pages}, ${a === z ? `row ${a}` : `rows ${a} to ${z}`}`)
     }
-    if (grow && asked && shown > was.shown) say(`Loaded ${shown - was.shown} more · ${shown} of ${matched} ${noun}`)
     if (was.picked !== picked) say(picked ? `${picked} selected` : 'Selection cleared')
-  }, [say, hushed, taken, page, pages, size, matched, shown, picked, grow, noun])
+  }, [say, hushed, page, pages, size, matched, picked])
 }

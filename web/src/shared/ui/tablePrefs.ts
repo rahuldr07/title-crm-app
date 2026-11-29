@@ -1,7 +1,9 @@
 import { createStore, useStore } from '@/shared/lib/store'
 import { MAX_WIDTH, MIN_WIDTH } from '@/shared/lib/tableGrid'
 
-export type PageSize = 25 | 50 | 100
+export type PageSize = 10 | 25 | 50
+
+export const PAGE_SIZES = [10, 25, 50] as const satisfies readonly PageSize[]
 
 type Shown = Record<string, boolean>
 
@@ -45,7 +47,7 @@ export const readPrefs = (raw: unknown): TablePrefs => {
   return {
     columns: isRecord(read.columns) ? (read.columns as Record<string, Shown>) : {},
     widths: readWidths(read.widths),
-    size: read.size === 25 || read.size === 50 || read.size === 100 ? read.size : undefined,
+    size: read.size === 10 || read.size === 25 || read.size === 50 ? read.size : read.size === 100 ? 50 : undefined,
     views: readViews(read.views),
   }
 }
@@ -69,6 +71,8 @@ prefs.subscribe(() => {
 })
 
 export const useTablePrefs = () => useStore(prefs)
+
+export const usePageSize = (): PageSize => useStore(prefs).size ?? 10
 
 export const setShown = (table: string, shown: Shown) =>
   prefs.update((p) => ({ ...p, columns: { ...p.columns, [table]: shown } }))

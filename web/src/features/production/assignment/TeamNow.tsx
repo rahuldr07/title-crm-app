@@ -36,7 +36,7 @@ function Desk({ rows, zone, mayOpen, loading, failed }: { rows: readonly DeskRow
       <div>
         <DataTable
           noun="people"
-          paged={false}
+         
           mobile="cards"
           min={880}
           loading={!!loading}

@@ -132,10 +132,9 @@ function Counties() {
       {ordersUnread ? <Note bottom={12}>The orders could not be read from the server, so the open orders of each county are left out.</Note> : null}
 
       <DataTable
-        fill
         noun="counties"
         mobile="cards"
-        paged={false}
+       
         pills={views}
         activePill={view}
         onPill={setView}
