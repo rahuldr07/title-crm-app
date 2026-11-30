@@ -39,8 +39,8 @@ is live.
 
 - 30 Nov (professional tax by work state; dialogs): each person has a "State they work in", and
   professional tax uses that state's bands, as the main payroll products do by work location. Only
-  Andhra Pradesh has bands (the owner's); a state with none takes no tax and the form says so. There
-  is no screen yet to add another state's bands. Dialogs are wider (48 rem, 32 small, 64 large), so
+  Andhra Pradesh has bands (the owner's); a state with none takes no tax and the form says so. Pay
+  settings has a "Professional tax by state" list where HR adds, edits and removes a state's bands. Dialogs are wider (48 rem, 32 small, 64 large), so
   forms sit in two columns.
 - 30 Nov (payroll from the monthly salary, owner's sample payslip and bands): HR types one figure,
   the monthly salary, and Basic, HRA, VDA, Other allowance, PF (12% of basic and VDA), ESI (0.75% up

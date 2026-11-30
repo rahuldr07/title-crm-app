@@ -1,6 +1,6 @@
 import { OLDSLABS, OLDSTD, STDDED, TAXSLABS } from '@/data/hrms'
 import { currentPayCfg } from '@/domain/company/company'
-import type { PayConfig, Person } from '@/data/types'
+import type { PayConfig, Person, PtBands } from '@/data/types'
 
 export interface Structure {
   ctc: number
@@ -19,8 +19,7 @@ export const pfWageOf = (basic: number, vda: number, cfg: PayConfig): number => 
 
 export const ptStateOf = (p: Pick<Person, 'workState'> | undefined, cfg: PayConfig): string => p?.workState || cfg.ptState
 
-export const ptBandsOf = (state: string, cfg: PayConfig): { slabs: [number, number][]; top: number } | null =>
-  state === cfg.ptState ? { slabs: cfg.ptSlabs, top: cfg.ptAmount } : (cfg.ptStates[state] ?? null)
+export const ptBandsOf = (state: string, cfg: PayConfig): PtBands | null => cfg.ptStates[state] ?? null
 
 export function ptOf(gross: number, cfg: PayConfig, state: string = cfg.ptState): number {
   const bands = ptBandsOf(state, cfg)

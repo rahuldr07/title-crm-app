@@ -477,6 +477,11 @@ interface AttendanceRow {
 
 export type Attendance = Record<string, Record<string, AttendanceRow>>
 
+export interface PtBands {
+  slabs: [number, number][]
+  top: number
+}
+
 export interface PayConfig {
   currency: string
   sym: string
@@ -489,9 +494,7 @@ export interface PayConfig {
   esiPct: number
   esiGrossLimit: number
   ptState: string
-  ptAmount: number
-  ptSlabs: [number, number][]
-  ptStates: Record<string, { slabs: [number, number][]; top: number }>
+  ptStates: Record<string, PtBands>
   gratuityPct: number
   regime: 'new' | 'old'
   payDay: number

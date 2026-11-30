@@ -24,6 +24,7 @@ import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { SettingsSection } from '@/shared/ui/SettingsLayout'
 import { usePayrollBook } from '@/domain/payroll/payrollBook'
 import { stateOptions } from '@/shared/lib/indianStates'
+import { PtBandsCard } from './PtBandsCard'
 import { ServerPayrollSettings } from './tabs/ServerPayrollSettings'
 
 const WAGE_RULE = 50
@@ -39,7 +40,6 @@ const NAMES: Partial<Record<keyof PayConfig, string>> = {
   pfWageCeiling: 'PF wage ceiling',
   esiPct: 'ESI, employee share',
   esiGrossLimit: 'ESI gross limit',
-  ptAmount: 'Professional tax',
   ptState: 'Professional tax state',
   payDay: 'Salary credit day',
 }
@@ -106,8 +106,7 @@ function PaySettings() {
             <Num draft={draft} k="pfWageCeiling" label="PF wage ceiling" money={pay.sym} hint="PF is worked out on basic and VDA up to this." />
             <Num draft={draft} k="esiPct" label="ESI, employee share" unit="%" />
             <Num draft={draft} k="esiGrossLimit" label="ESI applies up to a gross of" money={pay.sym} />
-            <Num draft={draft} k="ptAmount" label="Professional tax" money={pay.sym} unit="a month" hint={`In ${pay.ptState}: ${pay.ptSlabs.map(([below, amount]) => `${inr(amount)} under ${inr(below)}`).join(", ")}, this from there up. Each person pays by the state they work in.`} />
-            <Field label="Professional tax state">
+            <Field label="Company’s own state" hint="A person with no state of their own pays professional tax by this one.">
               <Select field value={String(draft.value.ptState)} onChange={(v) => draft.set('ptState', v)} options={stateOptions(String(draft.value.ptState))} />
             </Field>
           </Fields>
@@ -134,6 +133,8 @@ function PaySettings() {
           />
         </Field>
       </SettingsSection>
+
+      <PtBandsCard />
 
       <SettingsSection title="Paying people">
         <Card padded>

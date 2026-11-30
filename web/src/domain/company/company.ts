@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { SEEDED_TENANT_ID, companyStore, type Profile } from './companyStore'
 import { useStoreSlice } from '@/shared/lib/store'
-import type { PayConfig, Tenant } from '@/data/types'
+import type { PayConfig, PtBands, Tenant } from '@/data/types'
 import { applyDateFormat, type DateFormat } from '@/shared/lib/format'
 import { refusal, type Actor } from '@/domain/auth/permissions'
 
@@ -33,6 +33,25 @@ export function setPayCfg<K extends keyof PayConfig>(actor: Actor, key: K, value
   }
 
   companyStore.update((prev) => ({ ...prev, pay: { ...prev.pay, [key]: next } }))
+  return null
+}
+
+export function setPtBands(actor: Actor, state: string, bands: PtBands): string | null {
+  const refused = refusal(actor, PAY_SETTINGS, 'Changing the pay settings')
+  if (refused) return refused
+  if (!state.trim()) return 'Choose the state these bands are for.'
+  companyStore.update((prev) => ({ ...prev, pay: { ...prev.pay, ptStates: { ...prev.pay.ptStates, [state]: bands } } }))
+  return null
+}
+
+export function removePtBands(actor: Actor, state: string): string | null {
+  const refused = refusal(actor, PAY_SETTINGS, 'Changing the pay settings')
+  if (refused) return refused
+  if (state === currentPayCfg().ptState) return `${state} is the company's own state. Change that first, or edit its bands.`
+  companyStore.update((prev) => {
+    const { [state]: _gone, ...rest } = prev.pay.ptStates
+    return { ...prev, pay: { ...prev.pay, ptStates: rest } }
+  })
   return null
 }
 

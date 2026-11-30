@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { PAYCFG } from '@/data/hrms'
+import { bandLines, readBands } from '@/domain/payroll/ptBands'
 import { esiOf, ptBandsOf, ptOf, ptStateOf, salaryPreview, structureOf } from '@/domain/payroll/structure'
 
 describe('a monthly salary is all payroll needs', () => {
@@ -41,7 +42,7 @@ describe('a monthly salary is all payroll needs', () => {
   })
 
   it('takes professional tax by the state a person works in, and the company state when none is set', () => {
-    const cfg = { ...PAYCFG, ptStates: { Telangana: { slabs: [[15001, 0], [20001, 150]] as [number, number][], top: 200 } } }
+    const cfg = { ...PAYCFG, ptStates: { ...PAYCFG.ptStates, Telangana: { slabs: [[15001, 0], [20001, 150]] as [number, number][], top: 200 } } }
     expect(ptStateOf({ workState: 'Telangana' }, cfg)).toBe('Telangana')
     expect(ptStateOf({}, cfg)).toBe('Andhra Pradesh')
     expect(ptOf(12000, cfg, 'Telangana')).toBe(0)
@@ -52,5 +53,28 @@ describe('a monthly salary is all payroll needs', () => {
   it('takes none in a state with no bands set, and says the state has none', () => {
     expect(ptBandsOf('Kerala', PAYCFG)).toBeNull()
     expect(ptOf(50000, PAYCFG, 'Kerala')).toBe(0)
+  })
+})
+
+describe('a state’s professional tax bands, as typed', () => {
+  it('reads bands from the lowest salary up', () => {
+    expect(readBands([{ below: '15,001', amount: '0' }, { below: '20001', amount: '150' }], '200')).toEqual({ bands: { slabs: [[15001, 0], [20001, 150]], top: 200 } })
+  })
+
+  it('takes a flat amount when there are no bands', () => {
+    expect(readBands([], '200')).toEqual({ bands: { slabs: [], top: 200 } })
+  })
+
+  it('refuses a band that does not stop higher than the one before, a blank and a missing top amount', () => {
+    expect(readBands([{ below: '20000', amount: '0' }, { below: '15000', amount: '150' }], '200')).toEqual({ problem: 'Band 2 must stop at a higher salary than the band before it.' })
+    expect(readBands([{ below: '', amount: '0' }], '200')).toEqual({ problem: 'Band 1 needs the salary it stops under.' })
+    expect(readBands([{ below: '10000', amount: '' }], '200')).toEqual({ problem: 'Band 1 needs an amount. Enter 0 for none.' })
+    expect(readBands([], '')).toEqual({ problem: 'Enter what is taken from the highest salaries. Enter 0 for none.' })
+  })
+
+  it('words the bands one line each', () => {
+    const money = (n: number) => `Rs ${n}`
+    expect(bandLines({ slabs: [[10000, 0], [20000, 150]], top: 200 }, money)).toEqual(['Nothing under Rs 10000', 'Rs 150 under Rs 20000', 'Rs 200 from Rs 20000'])
+    expect(bandLines({ slabs: [], top: 200 }, money)).toEqual(['Rs 200 at every salary'])
   })
 })
