@@ -37,6 +37,11 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 30 Nov (Orders, stage owners, owner): the Orders table has a Stage owners column, one avatar per
+  stage (Search, Search QC, Typing, Typing QC, RTS) and a dashed circle where nobody holds it. Everyone
+  sees it; with `assign` an avatar opens the person picker and the write is `setAssignee()`. A refusal
+  (self-review, over the daily target) is shown and confirmed on the order page. A server order opens
+  its page instead. Order numbers are blue in every table.
 - 30 Nov (Orders bar, owner): the Needs you chips sit on the same line as the search, Filters, sort
   and View; the line wraps only when the window is too narrow for both.
 - 30 Nov (tooltips everywhere, owner): one app-wide tooltip names every icon-only control, shows the

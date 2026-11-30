@@ -414,7 +414,7 @@ left") in its tooltip, which the order peek and the order page repeat in full. `
 pill, the soft fill of its hue with an 8 px dot (a small mark for paused, sent and cancelled), and no
 numbered circle. `Owners` shows the avatars of the stages that are held and the word
 "Unassigned" when nobody holds the stage the order is on (`Owner.now`) or no stage is held; no empty
-circle is drawn. On Orders, `Stage` is the status pill alone: the checkpoint and "on track" lines
+circle is drawn. On Orders, the last column is `Stage owners` (`StageHolders.tsx`): one avatar per stage in `ASSIGN_STAGES`, a dashed circle for a stage nobody holds, seen by everyone; with `assign` on an open order an avatar opens the person picker (`useListAssign.tsx`, which writes through `setAssignee()` and sends a refusal to the order page; a server order opens its page). On Orders, `Stage` is the status pill alone: the checkpoint and "on track" lines
 are gone, lateness is the `Due` pill and "sent back" is in Signals. The column after it is
 `With` for a lead and `Your part` for everyone else. On a coarse pointer or under 640 px a row tap
 opens the peek, so Copy and Quick look need no inline target; on a fine pointer the row opens the

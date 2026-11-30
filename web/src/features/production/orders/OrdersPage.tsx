@@ -34,6 +34,8 @@ import { OrdersFilterBar } from './OrdersFilterBar'
 import { MY_NEEDS, NEEDS, OrdersHead, SAVED } from './OrdersHead'
 import { NeedsYou } from './NeedsYou'
 import { ProductCode } from './ProductCode'
+import { StageHolders } from './StageHolders'
+import { useListAssign } from './useListAssign'
 import { signalText, toneOf, withOf, yourPart } from './orderRows'
 import { homeSort, queryOf, rememberOrderList, rememberOrdersView, sameSearch, savedSearch } from './ordersView'
 import { useOrdersList } from '@/domain/orders/useOrdersList'
@@ -119,6 +121,7 @@ export default function Orders() {
   const peeked = view.peek ? orderById(view.peek) : undefined
 
   const signed = shown.some((o) => !!signalText(o))
+  const assignStage = useListAssign()
   const parted = wide || shown.some((o) => {
     const part = yourPart(o, me, withOf(o, at, nameOf), stageName)
     return !part.mine || !!part.line
@@ -158,10 +161,11 @@ export default function Orders() {
         { raw: <Status code={o.stt} />, sort: statusName(o.stt, statuses) },
         ...(parted ? [part ? { v: part.mine ? part.line || 'At my stage' : 'View only', s: part.mine ? null : part.line || null, sort: part.mine ? 0 : 1 } : { v: w.who || null, s: w.state || null, sort: w.who }] : []),
         { v: fmtDT(o.due), raw: <Due bare at={o.due} sent={deliveryOf(o)} standing={standingOf(o)} zone={TZ} />, sort: +o.due },
+        { raw: <StageHolders order={o} nameOf={nameOf} stageName={stageName} onPick={assignStage(o)} /> },
         ...(signed ? [{ v: signs || null, small: true, sort: signs }] : []),
       ],
     }
-  }), [shown, at, nameOf, stageName, statuses, open, peek, wide, me, touch, parted, signed])
+  }), [shown, at, nameOf, stageName, statuses, open, peek, wide, me, touch, parted, signed, assignStage])
 
 
   const clearFilters = () => {
@@ -264,6 +268,7 @@ export default function Orders() {
             { l: 'Stage', w: 140, card: 'secondary', skey: 'stage' },
             ...(parted ? [{ l: wide ? 'With' : 'Your part', w: 170, card: wide ? ('hide' as const) : ('secondary' as const), ...(wide ? { skey: 'holder' } : {}) }] : []),
             { l: `Due (${TZ})`, w: 150, card: 'secondary', skey: 'due' },
+            { l: 'Stage owners', w: 200, card: 'hide' as const, sort: false },
             ...(signed ? [{ l: 'Signals', w: 120, hideBelow: 'lg' as const }] : []),
           ]}
           rows={rows}
