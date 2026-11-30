@@ -3,13 +3,37 @@ import type { CSSProperties } from 'react'
 import { toast } from 'sonner'
 import { durationOf, normalise, overflow, type ToastSpec } from '@/shared/lib/toastSpec'
 
-const ICON = { ok: 'check', info: 'info', warn: 'alert', err: 'error' } as const
+const MARK = {
+  ok: <path d="m7.5 12.5 3 3 6-6.5" />,
+  info: (
+    <>
+      <path d="M12 11v5.5" />
+      <path d="M12 7.6v.1" />
+    </>
+  ),
+  warn: (
+    <>
+      <path d="M12 8.5v5" />
+      <path d="M12 16.9v.1" />
+    </>
+  ),
+  err: <path d="m8.8 8.8 6.4 6.4m0-6.4-6.4 6.4" />,
+} as const
+
+function ToneIcon({ kind }: { kind: keyof typeof MARK }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      {kind === 'warn' ? <path className="tf-toast__shape" d="M10.1 3.6 1.9 17.8A2.2 2.2 0 0 0 3.8 21h16.4a2.2 2.2 0 0 0 1.9-3.2L13.9 3.6a2.2 2.2 0 0 0-3.8 0Z" /> : <circle className="tf-toast__shape" cx="12" cy="12" r="10.5" />}
+      <g className="tf-toast__mark">{MARK[kind]}</g>
+    </svg>
+  )
+}
 
 export function InkToast({ id, spec }: { id: string | number; spec: ToastSpec }) {
   const { tone, title, rec, text, action, link, progress } = normalise(spec)
   const mini = tone === 'mini'
   const kind = mini ? 'ok' : tone === 'loading' ? 'info' : tone
-  const icon = tone === 'loading' ? <span className="tf-spinner" /> : <Icon name={ICON[kind]} />
+  const icon = tone === 'loading' ? <span className="tf-spinner" /> : <ToneIcon kind={kind} />
   const close = (
     <button type="button" className="tf-toast__close" aria-label="Dismiss" onClick={() => toast.dismiss(id)}>
       <Icon name="x" />
