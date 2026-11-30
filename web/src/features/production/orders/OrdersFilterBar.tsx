@@ -61,6 +61,7 @@ export function OrdersFilterBar({
   counted,
   noun,
   menu,
+  lead,
   saved,
   active,
 }: {
@@ -79,6 +80,7 @@ export function OrdersFilterBar({
   counted: boolean
   noun: string
   menu?: ReactNode
+  lead?: ReactNode
   saved: readonly string[]
   active: string | undefined
 }) {
@@ -136,6 +138,7 @@ export function OrdersFilterBar({
     })
   return (
     <FilterBar
+      views={lead}
       mode="chips"
       label="Filter the orders"
       search={{ label: 'Search order #, property, client or file #', value: query, onChange: onQuery, ref: searchRef }}

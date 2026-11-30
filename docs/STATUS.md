@@ -37,6 +37,8 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 30 Nov (Orders bar, owner): the Needs you chips sit on the same line as the search, Filters, sort
+  and View; the line wraps only when the window is too narrow for both.
 - 30 Nov (tooltips everywhere, owner): one app-wide tooltip names every icon-only control, shows the
   whole of any text cut short by an ellipsis, and names the collapsed sidebar's items beside them;
   hover or keyboard focus, never on touch.

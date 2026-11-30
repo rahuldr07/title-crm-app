@@ -13,7 +13,7 @@ export function NeedsYou({ items, active, onPick }: { items: readonly { key: str
   if (!parts.length) return null
   const on = parts.some((p) => p.key === active)
   return (
-    <div role="group" aria-label="Needs you" className="m-0 mb-3 flex items-center gap-2 overflow-x-auto pb-1 text-sm">
+    <div role="group" aria-label="Needs you" className="m-0 flex min-w-0 items-center gap-2 overflow-x-auto text-sm">
       <span className="shrink-0 font-semibold">Needs you</span>
       {parts.map((p) => (
         <Pill key={p.key} on={p.key === active} urgent={p.key === 'late' && p.count > 0} count={p.count} className="shrink-0" onClick={() => onPick(p.key === active ? null : p.key)}>

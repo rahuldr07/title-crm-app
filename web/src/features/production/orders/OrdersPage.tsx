@@ -193,6 +193,7 @@ export default function Orders() {
       setView={setView}
       onClear={clearFilters}
       menu={menu}
+      lead={needs.some((key) => key === pill || (pillCounts.get(key) ?? 0) > 0) ? <NeedsYou items={needs.map((key) => ({ key, count: pillCounts.get(key) ?? 0 }))} active={pill} onPick={(key) => pick(key ?? pills[0]!.key)} /> : undefined}
       counted={board}
       noun={COUNT_NOUN[pill] ?? 'orders'}
       saved={saved.map((v) => v.name)}
@@ -218,8 +219,6 @@ export default function Orders() {
         }
         more={[{ label: 'Export', onSelect: exportOrders }]}
       />
-
-      <NeedsYou items={needs.map((key) => ({ key, count: pillCounts.get(key) ?? 0 }))} active={pill} onPick={(key) => pick(key ?? pills[0]!.key)} />
 
       {board ? (
         <div className="tf-fill">
