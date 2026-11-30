@@ -30,6 +30,7 @@ export function InkToast({ id, spec }: { id: string | number; spec: ToastSpec })
     <div
       key={tone}
       className="tf-toast"
+      data-tone={kind}
       role={tone === 'err' ? 'alert' : undefined}
       style={action?.undo ? ({ '--dur': `${durationOf(spec)}ms` } as CSSProperties) : undefined}
     >

@@ -290,6 +290,8 @@ are 44 px in both densities, and `--touch-target` is `var(--ctl-h)` (resolved on
 on touch and a phone width. The classic block restates the old values (and the old compact ones) so the report
 does not move.
 
+**Toasts are light cards (owner, 30 Nov 2026).** A toast is `--card` with a `--border` hairline, `--radius-card` and `--shadow-float`; its icon sits in a 2 rem circle in the tone's `-soft` and `-text` pair (`data-tone` on `.tf-toast`: success by default, `info`, `warn`, `err`), the title is semibold, the meta and text are `--ink2`, the record is a `--surface2` chip in the sans face, and Undo, View and Retry are `--primary` text. What the next paragraph says about a toast's colours is the old design; it still holds for the draft bar, the tooltip and the "+N more" pill.
+
 **The inverse surface.** The toaster, the draft bar and the tooltip
 are the theme turned inside out: a `--foreground` fill with `--card` text, a pair
 that holds AA in every theme, with their focus rings and quiet hovers in `--card`

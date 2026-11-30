@@ -37,6 +37,8 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 30 Nov (toasts, owner): a toast is a light card with a coloured icon circle for its tone, a quiet
+  record chip and blue actions, in place of the dark slab.
 - 30 Nov (what staff can ask for, owner): Settings › What staff can ask for has an on/off switch for
   leave, punch correction, overtime, shift swap, salary advance, loan and expense claim. A request
   that is off stays in the Ask-for list with the reason, and its write refuses it. Seed path only; a
