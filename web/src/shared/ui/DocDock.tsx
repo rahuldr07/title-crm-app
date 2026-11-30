@@ -176,7 +176,7 @@ export function DocDock({
           />
           <aside
             aria-label="The client's order form"
-            className="sticky top-(--topbar-height) flex h-[calc(100dvh-var(--topbar-height))] min-w-0 flex-col"
+            className="sticky top-(--topbar-height) flex h-[calc(100dvh-var(--topbar-height)---spacing(4))] min-w-0 flex-col overflow-hidden rounded-card border border-border"
             style={{ flex: `0 0 clamp(280px, ${Math.round(width * 1000) / 10}%, 70%)` }}
           >
             {panel}

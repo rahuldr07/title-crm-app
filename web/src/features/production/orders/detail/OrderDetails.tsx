@@ -23,7 +23,7 @@ function Tag({ t, set, onPoint }: { t: Target | null; set: DocSet | null; onPoin
 function Row({ t, lit, onPoint, className, children }: { t: Target | null; lit: string | null; onPoint: Point; className?: string; children: ReactNode }) {
   return (
     <div
-      className={cn('grid min-h-8 items-center gap-x-2 rounded-xs px-2 text-sm @min-[16rem]:grid-cols-[6.5rem_minmax(0,1fr)_auto]', className, t && lit === t.key && 'ring-2 ring-primary')}
+      className={cn('group flex min-h-8 flex-wrap items-center gap-x-2 rounded-xs px-2 text-sm hover:bg-surface3 [&>:last-child]:ml-auto', className, t && lit === t.key && 'ring-2 ring-primary')}
       onPointerEnter={() => onPoint(t)}
       onFocus={() => onPoint(t)}
     >
@@ -43,8 +43,8 @@ export function OrderDetails({ form, set, lit, onPoint }: { form: OrderForm; set
     const left = !value && WIRES[key].some((w) => form.readings[w]?.state === 'left_for_searcher')
     return (
       <Row key={key} t={r.target} lit={lit} onPoint={onPoint}>
-        <span className="text-13 text-ink2">{r.label}</span>
-        <span className={cn('min-w-0 break-words', value ? 'font-medium' : 'text-ink2')}>{value ?? (left ? 'Left for the searcher to find' : 'Not given')}</span>
+        <span className="w-26 flex-none text-13 text-ink2">{r.label}</span>
+        <span className={cn('min-w-0 flex-1 basis-32 break-words', value ? 'font-medium' : 'text-ink2')}>{value ?? (left ? 'Left for the searcher to find' : 'Not given')}</span>
         <span className="flex items-center gap-1">
           {value ? <CopyButton value={value} what={r.label.toLowerCase()} /> : null}
           <Tag t={r.target} set={set} onPoint={onPoint} />
@@ -71,8 +71,8 @@ export function OrderDetails({ form, set, lit, onPoint }: { form: OrderForm; set
                   ).map(([k, v]) =>
                     v ? (
                       <Row key={k} t={null} lit={lit} onPoint={onPoint}>
-                        <span className="text-13 text-ink2">{k}</span>
-                        <span className="min-w-0 font-medium break-words">{v}</span>
+                        <span className="w-26 flex-none text-13 text-ink2">{k}</span>
+                        <span className="min-w-0 flex-1 basis-32 font-medium break-words">{v}</span>
                         <span className="flex items-center">
                           <CopyButton value={v} what={k.toLowerCase()} />
                         </span>
@@ -89,7 +89,7 @@ export function OrderDetails({ form, set, lit, onPoint }: { form: OrderForm; set
                 const t = targetOf(`instruction-${i}`, 'This instruction', ins.source)
                 return (
                   <Row key={t.key} t={t} lit={lit} onPoint={onPoint}>
-                    <span className="min-w-0 break-words @min-[16rem]:col-span-2">{ins.text}</span>
+                    <span className="min-w-0 flex-1 basis-40 break-words">{ins.text}</span>
                     <span className="flex flex-wrap items-center gap-1.5">
                       {ins.only_in_email ? <Chip kind="r">Only in the email</Chip> : null}
                       <CopyButton value={ins.text} what="instruction" />

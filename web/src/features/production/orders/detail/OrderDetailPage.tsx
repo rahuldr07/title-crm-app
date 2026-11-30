@@ -266,7 +266,7 @@ function OrderView({ base }: { base: Order }) {
           </Card>
           {real ? <ServerOrderEdit srv={real} order={o.id} /> : null}
           {docs.form ? <OrderDetails form={docs.form} set={docs.set} lit={lit} onPoint={point} /> : docs.failed ? null : <Note margin={0}>This order was typed in by hand, so it has no client form to read fields from.</Note>}
-          <div className="grid items-start gap-3 @min-[62rem]:grid-cols-3">
+          <div className="grid grid-flow-row-dense items-start gap-3 @min-[36rem]:grid-cols-3 [&_.tf-heading]:whitespace-nowrap [&>*:has([aria-expanded=true])]:col-span-full">
             <OrderCharges rows={v.charges.costs.map((c) => ({ ...c, when: when(c.at) }))} total={v.charges.total} fee={v.charges.fee} note={v.charges.note} addOff={v.charges.addOff} onAdd={addCharge} />
             <OrderActivity {...v.feed} when={when} busy={pending} postOff={v.noteOff} readOnly={!act} onPost={postNote} removable={(id) => act && !!real && v.feed.notes.some((n) => n.id === id && n.mine)} onRemove={(id) => void pageWrites.removeNote(id).then(refuse)} />
             <CountyLinks county={v.county} place={v.place} />
