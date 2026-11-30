@@ -1,9 +1,13 @@
 import { createStore, useStoreSlice } from '@/shared/lib/store'
 
-export type ThemeId = 'day' | 'paper' | 'contrast' | 'night' | 'mocha' | 'lamplight' | 'contrast-night'
+export type ThemeId = 'day' | 'sky' | 'slate' | 'lavender' | 'mint' | 'paper' | 'contrast' | 'night' | 'mocha' | 'lamplight' | 'contrast-night'
 
 export const THEMES: readonly { id: ThemeId; name: string; mode: 'day' | 'night'; why: string }[] = [
-  { id: 'day', name: 'Day', mode: 'day', why: 'The default' },
+  { id: 'day', name: 'Warm stone', mode: 'day', why: 'The default' },
+  { id: 'sky', name: 'Blue-grey', mode: 'day', why: 'Cool and airy' },
+  { id: 'slate', name: 'Cool grey', mode: 'day', why: 'The page stands out most' },
+  { id: 'lavender', name: 'Lavender', mode: 'day', why: 'A soft violet tint' },
+  { id: 'mint', name: 'Mint', mode: 'day', why: 'A calm green tint' },
   { id: 'paper', name: 'Paper', mode: 'day', why: 'Long reading, low glare' },
   { id: 'contrast', name: 'High contrast', mode: 'day', why: 'Maximum legibility' },
   { id: 'night', name: 'Night', mode: 'night', why: 'For the dark hours' },

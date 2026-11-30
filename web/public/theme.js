@@ -10,7 +10,7 @@
     }
     var dark = read.mode === 'night' || (read.mode !== 'day' && globalThis.matchMedia('(prefers-color-scheme: dark)').matches)
     if (dark) data.theme = ['mocha', 'lamplight', 'contrast-night'].indexOf(read.night) < 0 ? 'night' : read.night
-    else data.theme = ['paper', 'contrast'].indexOf(read.day) < 0 ? 'day' : read.day
+    else data.theme = ['sky', 'slate', 'lavender', 'mint', 'paper', 'contrast'].indexOf(read.day) < 0 ? 'day' : read.day
     if (read.text === 'large') data.text = 'large'
     if (read.density !== 'comfortable') data.density = 'compact'
   } catch {

@@ -1698,7 +1698,7 @@ compact, the default since 30 Nov 2026 (owner), or comfortable; the default text
 `src/features/configure/settings/AppearanceSection.tsx`), which the account menu's
 Appearance item and the palette's Appearance action open. The seven themes are
 `THEMES` in [`src/shared/lib/appearance.ts`](src/shared/lib/appearance.ts):
-Day, Paper and High contrast in the light; Night, Catppuccin Mocha, Lamplight
+Warm stone (the id is still `day`), Blue-grey (`sky`), Cool grey (`slate`), Lavender, Mint, Paper and High contrast in the light; Night, Catppuccin Mocha, Lamplight
 and High contrast night in the dark. On Match system the device's
 `prefers-color-scheme` picks between the day and the night theme, and follows
 it while the app is open. The store in `appearance.ts` sets `data-theme`, and

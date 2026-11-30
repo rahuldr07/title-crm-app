@@ -37,6 +37,9 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 30 Nov (more light themes, owner): the other four backgrounds from the comparison are themes of
+  their own, Blue-grey, Cool grey, Lavender and Mint (`sky`, `slate`, `lavender`, `mint`), beside the
+  default, now named Warm stone (still `day`). Each is the Day block with five surfaces changed.
 - 30 Nov (theme choice, owner): each theme on Settings › Appearance shows a small preview of the app
   in its colours, and the top bar has a light/dark switch (hidden under 640 px), which leaves Match
   system.

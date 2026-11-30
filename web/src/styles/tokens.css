@@ -56,6 +56,234 @@
   --logo-filter: none;
 }
 
+[data-theme="sky"] {
+  color-scheme: light;
+
+  --background: #F0F4F9;
+  --card: #FFFFFF;
+  --surface2: #F0F4F9;
+  --surface3: #E1E8F0;
+  --border: #DCE3EC;
+  --control: #747775;
+  --foreground: #1F1F1F;
+  --ink2: #444746;
+  --placeholder: #5E6368;
+  --primary: #0B57D0;
+  --primary-foreground: #FFFFFF;
+  --accent-soft: #D3E3FD;
+  --accent-text: #0B57D0;
+  --ring: #0B57D0;
+  --danger-solid: #C35047;
+  --danger-soft: #FDE7E4;
+  --danger-text: #852824;
+  --warning-solid: #AA6A05;
+  --warning-soft: #FEE9D3;
+  --warning-text: #6D4201;
+  --success-solid: #0A924B;
+  --success-soft: #D8F6DE;
+  --success-text: #065D2E;
+  --info-solid: #0B83BC;
+  --info-soft: #DCF0FE;
+  --info-text: #045379;
+  --hue-blue-solid: #387BCC;
+  --hue-blue-soft: #E3EEFC;
+  --hue-blue-text: #144C8D;
+  --hue-violet-solid: #8864C1;
+  --hue-violet-soft: #F0E9FF;
+  --hue-violet-text: #583A84;
+  --hue-teal-solid: #038C8C;
+  --hue-teal-soft: #CDF6F6;
+  --hue-teal-text: #085959;
+  --hue-pink-solid: #B65286;
+  --hue-pink-soft: #FEE5F0;
+  --hue-pink-text: #7B2B56;
+  --hue-amber-solid: #9F7106;
+  --hue-amber-soft: #FCEACD;
+  --hue-amber-text: #654704;
+  --hue-green-solid: #2E9046;
+  --hue-green-soft: #DAF5DD;
+  --hue-green-text: #015E22;
+
+  --edge: transparent;
+  --bw: 1px;
+  --link-deco: none;
+  --scrim: rgb(20 28 44 / .42);
+  --shadow-float: 0 1px 2px rgb(20 40 80 / .14), 0 6px 20px rgb(20 40 80 / .14);
+  --shadow-modal: 0 2px 6px rgb(20 40 80 / .14), 0 24px 64px rgb(20 40 80 / .24);
+  --logo-filter: none;
+}
+
+[data-theme="slate"] {
+  color-scheme: light;
+
+  --background: #E9ECF1;
+  --card: #FFFFFF;
+  --surface2: #EFF1F5;
+  --surface3: #DFE3E9;
+  --border: #D5DAE1;
+  --control: #747775;
+  --foreground: #1F1F1F;
+  --ink2: #444746;
+  --placeholder: #5E6368;
+  --primary: #0B57D0;
+  --primary-foreground: #FFFFFF;
+  --accent-soft: #D6E4FB;
+  --accent-text: #0B57D0;
+  --ring: #0B57D0;
+  --danger-solid: #C35047;
+  --danger-soft: #FDE7E4;
+  --danger-text: #852824;
+  --warning-solid: #AA6A05;
+  --warning-soft: #FEE9D3;
+  --warning-text: #6D4201;
+  --success-solid: #0A924B;
+  --success-soft: #D8F6DE;
+  --success-text: #065D2E;
+  --info-solid: #0B83BC;
+  --info-soft: #DCF0FE;
+  --info-text: #045379;
+  --hue-blue-solid: #387BCC;
+  --hue-blue-soft: #E3EEFC;
+  --hue-blue-text: #144C8D;
+  --hue-violet-solid: #8864C1;
+  --hue-violet-soft: #F0E9FF;
+  --hue-violet-text: #583A84;
+  --hue-teal-solid: #038C8C;
+  --hue-teal-soft: #CDF6F6;
+  --hue-teal-text: #085959;
+  --hue-pink-solid: #B65286;
+  --hue-pink-soft: #FEE5F0;
+  --hue-pink-text: #7B2B56;
+  --hue-amber-solid: #9F7106;
+  --hue-amber-soft: #FCEACD;
+  --hue-amber-text: #654704;
+  --hue-green-solid: #2E9046;
+  --hue-green-soft: #DAF5DD;
+  --hue-green-text: #015E22;
+
+  --edge: transparent;
+  --bw: 1px;
+  --link-deco: none;
+  --scrim: rgb(20 28 44 / .42);
+  --shadow-float: 0 1px 2px rgb(20 40 80 / .14), 0 6px 20px rgb(20 40 80 / .14);
+  --shadow-modal: 0 2px 6px rgb(20 40 80 / .14), 0 24px 64px rgb(20 40 80 / .24);
+  --logo-filter: none;
+}
+
+[data-theme="lavender"] {
+  color-scheme: light;
+
+  --background: #F3F2FA;
+  --card: #FFFFFF;
+  --surface2: #F4F3FA;
+  --surface3: #E6E4F2;
+  --border: #DFDDEC;
+  --control: #747775;
+  --foreground: #1F1F1F;
+  --ink2: #444746;
+  --placeholder: #5E6368;
+  --primary: #0B57D0;
+  --primary-foreground: #FFFFFF;
+  --accent-soft: #E0E2FD;
+  --accent-text: #0B57D0;
+  --ring: #0B57D0;
+  --danger-solid: #C35047;
+  --danger-soft: #FDE7E4;
+  --danger-text: #852824;
+  --warning-solid: #AA6A05;
+  --warning-soft: #FEE9D3;
+  --warning-text: #6D4201;
+  --success-solid: #0A924B;
+  --success-soft: #D8F6DE;
+  --success-text: #065D2E;
+  --info-solid: #0B83BC;
+  --info-soft: #DCF0FE;
+  --info-text: #045379;
+  --hue-blue-solid: #387BCC;
+  --hue-blue-soft: #E3EEFC;
+  --hue-blue-text: #144C8D;
+  --hue-violet-solid: #8864C1;
+  --hue-violet-soft: #F0E9FF;
+  --hue-violet-text: #583A84;
+  --hue-teal-solid: #038C8C;
+  --hue-teal-soft: #CDF6F6;
+  --hue-teal-text: #085959;
+  --hue-pink-solid: #B65286;
+  --hue-pink-soft: #FEE5F0;
+  --hue-pink-text: #7B2B56;
+  --hue-amber-solid: #9F7106;
+  --hue-amber-soft: #FCEACD;
+  --hue-amber-text: #654704;
+  --hue-green-solid: #2E9046;
+  --hue-green-soft: #DAF5DD;
+  --hue-green-text: #015E22;
+
+  --edge: transparent;
+  --bw: 1px;
+  --link-deco: none;
+  --scrim: rgb(20 28 44 / .42);
+  --shadow-float: 0 1px 2px rgb(20 40 80 / .14), 0 6px 20px rgb(20 40 80 / .14);
+  --shadow-modal: 0 2px 6px rgb(20 40 80 / .14), 0 24px 64px rgb(20 40 80 / .24);
+  --logo-filter: none;
+}
+
+[data-theme="mint"] {
+  color-scheme: light;
+
+  --background: #EEF4F1;
+  --card: #FFFFFF;
+  --surface2: #F0F5F2;
+  --surface3: #E0E9E4;
+  --border: #D8E2DC;
+  --control: #747775;
+  --foreground: #1F1F1F;
+  --ink2: #444746;
+  --placeholder: #5E6368;
+  --primary: #0B57D0;
+  --primary-foreground: #FFFFFF;
+  --accent-soft: #D5EBE0;
+  --accent-text: #0B57D0;
+  --ring: #0B57D0;
+  --danger-solid: #C35047;
+  --danger-soft: #FDE7E4;
+  --danger-text: #852824;
+  --warning-solid: #AA6A05;
+  --warning-soft: #FEE9D3;
+  --warning-text: #6D4201;
+  --success-solid: #0A924B;
+  --success-soft: #D8F6DE;
+  --success-text: #065D2E;
+  --info-solid: #0B83BC;
+  --info-soft: #DCF0FE;
+  --info-text: #045379;
+  --hue-blue-solid: #387BCC;
+  --hue-blue-soft: #E3EEFC;
+  --hue-blue-text: #144C8D;
+  --hue-violet-solid: #8864C1;
+  --hue-violet-soft: #F0E9FF;
+  --hue-violet-text: #583A84;
+  --hue-teal-solid: #038C8C;
+  --hue-teal-soft: #CDF6F6;
+  --hue-teal-text: #085959;
+  --hue-pink-solid: #B65286;
+  --hue-pink-soft: #FEE5F0;
+  --hue-pink-text: #7B2B56;
+  --hue-amber-solid: #9F7106;
+  --hue-amber-soft: #FCEACD;
+  --hue-amber-text: #654704;
+  --hue-green-solid: #2E9046;
+  --hue-green-soft: #DAF5DD;
+  --hue-green-text: #015E22;
+
+  --edge: transparent;
+  --bw: 1px;
+  --link-deco: none;
+  --scrim: rgb(20 28 44 / .42);
+  --shadow-float: 0 1px 2px rgb(20 40 80 / .14), 0 6px 20px rgb(20 40 80 / .14);
+  --shadow-modal: 0 2px 6px rgb(20 40 80 / .14), 0 24px 64px rgb(20 40 80 / .24);
+  --logo-filter: none;
+}
+
 [data-theme="paper"] {
   color-scheme: light;
 
