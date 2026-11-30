@@ -37,6 +37,8 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 30 Nov (background, owner's pick of five): the Day theme is warm stone, a beige-grey shell and
+  cards around the white page, in place of the near-white grey.
 - 30 Nov (toasts, owner's pick of four styles): a toast is a soft colour fill, tinted green, red,
   amber or blue by its kind, bottom right, in place of the dark slab.
 - 30 Nov (what staff can ask for, owner): Settings › What staff can ask for has an on/off switch for

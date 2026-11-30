@@ -2,11 +2,11 @@
 [data-theme="day"] {
   color-scheme: light;
 
-  --background: #FAFAFA;
+  --background: #F4F2EE;
   --card: #FFFFFF;
-  --surface2: #F4F4F5;
-  --surface3: #E9E9EB;
-  --border: #E4E4E7;
+  --surface2: #F5F3EF;
+  --surface3: #E9E6E0;
+  --border: #E3DFD8;
   --control: #747775;
   --foreground: #1F1F1F;
   --ink2: #444746;
