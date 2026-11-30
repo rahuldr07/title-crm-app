@@ -12,8 +12,9 @@
     if (dark) data.theme = ['mocha', 'lamplight', 'contrast-night'].indexOf(read.night) < 0 ? 'night' : read.night
     else data.theme = ['paper', 'contrast'].indexOf(read.day) < 0 ? 'day' : read.day
     if (read.text === 'large') data.text = 'large'
-    if (read.density === 'compact') data.density = 'compact'
+    if (read.density !== 'comfortable') data.density = 'compact'
   } catch {
     data.theme = 'day'
+    data.density = 'compact'
   }
 })()

@@ -40,7 +40,7 @@ function readAppearance(raw: string | null): Appearance {
     day: themeOf(read.day, 'day'),
     night: themeOf(read.night, 'night'),
     text: read.text === 'large' ? 'large' : 'normal',
-    density: read.density === 'compact' ? 'compact' : 'comfortable',
+    density: read.density === 'comfortable' ? 'comfortable' : 'compact',
   }
 }
 

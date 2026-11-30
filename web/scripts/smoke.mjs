@@ -149,11 +149,12 @@ for (const route of routes) {
     if (sideways > 0) problems.push(`${route} 420px scrolls sideways by ${sideways}px`)
     const large = await page.evaluate(() => {
       const html = document.documentElement
+      const was = html.dataset.density
       html.dataset.text = 'large'
       html.dataset.density = 'compact'
       const over = html.scrollWidth - html.clientWidth
       delete html.dataset.text
-      delete html.dataset.density
+      if (!was) delete html.dataset.density
       return over
     })
     if (large > 0) problems.push(`${route} 420px scrolls sideways by ${large}px with Large text and Compact density`)

@@ -37,6 +37,8 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 30 Nov (appearance default, owner): a person who has not chosen starts on Compact density and
+  Normal text, the smaller size; Comfortable and Large stay on Settings › Appearance.
 - 30 Nov (professional tax by work state; dialogs): each person has a "State they work in", and
   professional tax uses that state's bands, as the main payroll products do by work location. Only
   Andhra Pradesh has bands (the owner's); a state with none takes no tax and the form says so. Pay

@@ -1692,7 +1692,7 @@ none.
 
 **Theme, text size and density** are one `Appearance` (`mode` system, day or
 night; the `day` and `night` theme ids; `text` normal or large; `density`
-comfortable or compact), chosen on Settings › Appearance (`/settings/appearance`,
+compact, the default since 30 Nov 2026 (owner), or comfortable; the default text is Normal, the smaller of the two), chosen on Settings › Appearance (`/settings/appearance`,
 `src/features/configure/settings/AppearanceSection.tsx`), which the account menu's
 Appearance item and the palette's Appearance action open. The seven themes are
 `THEMES` in [`src/shared/lib/appearance.ts`](src/shared/lib/appearance.ts):
@@ -1700,7 +1700,7 @@ Day, Paper and High contrast in the light; Night, Catppuccin Mocha, Lamplight
 and High contrast night in the dark. On Match system the device's
 `prefers-color-scheme` picks between the day and the night theme, and follows
 it while the app is open. The store in `appearance.ts` sets `data-theme`, and
-`data-text="large"` and `data-density="compact"` when chosen, on `<html>`. It
+`data-text="large"` when chosen and `data-density="compact"` unless Comfortable is chosen, on `<html>`. It
 keeps two keys: `titlecrm.theme.<personId>`, each person's own (JSON of
 `Appearance`), written only when they choose, and `titlecrm.theme`, a device
 copy of the last one applied. [`public/theme.js`](public/theme.js) reads the

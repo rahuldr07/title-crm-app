@@ -20,8 +20,8 @@ const TEXT = [
 ] as const
 
 const DENSITY = [
-  ['comfortable', 'Comfortable', 'Taller rows and more air. Easier late in the shift.'],
   ['compact', 'Compact', 'More rows on a screen. Buttons stay just as easy to hit.'],
+  ['comfortable', 'Comfortable', 'Taller rows and more air. Easier late in the shift.'],
 ] as const
 
 function Themes({ appearance }: { appearance: Appearance }) {

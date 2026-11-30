@@ -17,10 +17,10 @@ async function load(device?: string, dark = false) {
 
 afterEach(() => vi.unstubAllGlobals())
 
-const DEFAULT: Appearance = { mode: 'system', day: 'day', night: 'night', text: 'normal', density: 'comfortable' }
+const DEFAULT: Appearance = { mode: 'system', day: 'day', night: 'night', text: 'normal', density: 'compact' }
 
 describe('reading a stored appearance', () => {
-  it('starts on Match system, Day and Night, normal text and comfortable rows', async () => {
+  it('starts on Match system, Day and Night, normal text and compact rows', async () => {
     expect((await load()).currentAppearance()).toEqual(DEFAULT)
   })
 
@@ -30,8 +30,8 @@ describe('reading a stored appearance', () => {
   })
 
   it('falls back field by field, keeping each theme on its own side', async () => {
-    const a = await load(JSON.stringify({ mode: 'night', day: 'mocha', night: 'lamplight', text: 'huge', density: 'compact' }))
-    expect(a.currentAppearance()).toEqual({ mode: 'night', day: 'day', night: 'lamplight', text: 'normal', density: 'compact' })
+    const a = await load(JSON.stringify({ mode: 'night', day: 'mocha', night: 'lamplight', text: 'huge', density: 'comfortable' }))
+    expect(a.currentAppearance()).toEqual({ mode: 'night', day: 'day', night: 'lamplight', text: 'normal', density: 'comfortable' })
     expect((await load('{not json')).currentAppearance()).toEqual(DEFAULT)
   })
 })
