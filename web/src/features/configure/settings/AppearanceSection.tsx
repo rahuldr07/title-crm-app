@@ -12,8 +12,6 @@ const MODES = [
   ['night', 'When the device is in dark mode, use', 'Dark themes'],
 ] as const
 
-const SWATCH = ['bg-background', 'bg-card', 'bg-primary'] as const
-
 const TEXT = [
   ['normal', 'Normal', '16 px. Fits the most on a screen.'],
   ['large', 'Large', '18 px. Everything grows together.'],
@@ -56,10 +54,23 @@ function Themes({ appearance }: { appearance: Appearance }) {
                   detail: (
                     <>
                       {t.why}
-                      <span data-theme={t.id} aria-hidden className="mt-1.5 flex gap-1">
-                        {SWATCH.map((fill) => (
-                          <span key={fill} className={`size-5 rounded-xs border border-control ${fill}`} />
-                        ))}
+                      <span data-theme={t.id} aria-hidden className="mt-2 flex h-22 w-56 max-w-full gap-1.5 overflow-hidden rounded-ctl border border-control bg-background p-1.5">
+                        <span className="flex w-1/5 flex-col gap-1 pt-1">
+                          <span className="h-1.5 rounded-full bg-accent-soft" />
+                          <span className="h-1.5 w-4/5 rounded-full bg-surface3" />
+                          <span className="h-1.5 w-3/5 rounded-full bg-surface3" />
+                        </span>
+                        <span className="flex flex-1 flex-col gap-1.5 rounded-xs bg-card p-2">
+                          <span className="flex items-center gap-1.5">
+                            <span className="h-2 w-2/5 rounded-full bg-foreground" />
+                            <span className="ml-auto h-3 w-8 rounded-full bg-primary" />
+                          </span>
+                          <span className="h-1.5 w-3/5 rounded-full bg-ink2" />
+                          <span className="mt-auto flex gap-1.5">
+                            <span className="h-6 flex-1 rounded-xs bg-surface2" />
+                            <span className="h-6 flex-1 rounded-xs bg-surface2" />
+                          </span>
+                        </span>
                       </span>
                     </>
                   ),

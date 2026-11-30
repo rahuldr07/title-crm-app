@@ -37,6 +37,9 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 30 Nov (theme choice, owner): each theme on Settings › Appearance shows a small preview of the app
+  in its colours, and the top bar has a light/dark switch (hidden under 640 px), which leaves Match
+  system.
 - 30 Nov (background, owner's pick of five): the Day theme is warm stone, a beige-grey shell and
   cards around the white page, in place of the near-white grey.
 - 30 Nov (toasts, owner's pick of four styles): a toast is a soft colour fill, tinted green, red,

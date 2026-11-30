@@ -11,6 +11,7 @@ import { Refusal } from '@/shared/lib/refusal'
 import { useConfirm } from '@/shared/ui/Confirm'
 import { SIDENAV_ID, type Drawer } from './drawer'
 import { Btn, IconButton, Press } from '@/shared/ui/Button'
+import { THEMES, setAppearance, useThemeId } from '@/shared/lib/appearance'
 import { RowActions } from '@/shared/ui/RowActions'
 import { Zone } from '@/shared/ui/Zone'
 import { Icon } from './navIcons'
@@ -48,6 +49,8 @@ export function TopBar({
   const navigate = useGo()
   const confirm = useConfirm()
   const bell = useBell()
+  const themeId = useThemeId()
+  const dark = THEMES.find((t) => t.id === themeId)?.mode === 'night'
   const chat = useChatBadge()
   const unread = chat.direct + chat.mentions
   const [bellUsed, setBellUsed] = useState(false)
@@ -103,6 +106,12 @@ export function TopBar({
           </span>
         ) : null}
       </IconButton>
+
+      <span className="contents max-[640px]:hidden">
+        <IconButton size="icon" label={dark ? 'Switch to the light theme' : 'Switch to the dark theme'} onClick={() => setAppearance({ mode: dark ? 'day' : 'night' })}>
+          <Icon name={dark ? 'sun' : 'moon'} />
+        </IconButton>
+      </span>
 
       <IconButton size="icon" label={bell.label} onClick={() => onNotices(true)}>
         <Icon name="bell" />
