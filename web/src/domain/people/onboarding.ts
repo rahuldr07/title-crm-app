@@ -28,7 +28,7 @@ export function recordSteps(p: Person): OnboardingStep[] {
     { k: 'login', label: 'Work email', why: 'They sign in with it and see their own work, leave and payslips.', done: !!p.e?.trim() },
     { k: 'dep', label: 'Department', why: 'Assignment gives work only to someone in a department.', done: p.dep.length > 0 },
     { k: 'doj', label: 'Date of joining', why: 'The first month’s pay, leave accrual and gratuity count from it.', done: !!p.doj },
-    { k: 'ctc', label: 'Cost to company', why: 'Payroll has nothing to pay without it.', done: (p.ctc ?? 0) > 0 },
+    { k: 'ctc', label: 'Monthly salary', why: 'Payroll has nothing to pay without it.', done: (p.ctc ?? 0) > 0 },
     { k: 'bank', label: 'Bank account and IFSC', why: 'The salary is left out of the bank file until it is real.', done: !!p.bank?.acct && !bankProblem(p.bank) },
     { k: 'pan', label: 'PAN', why: 'Without it TDS comes off at the higher rate.', done: filled('pan', p.pan) },
     { k: 'uan', label: 'UAN', why: 'The provident fund return names them by it.', done: filled('uan', p.uan) },

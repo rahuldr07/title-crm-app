@@ -113,11 +113,11 @@ function SeedPayslipDetail() {
   const left = (loan: (typeof s.loanDeds)[number]['loan']) => Math.max(0, Math.ceil((loan.amt - loan.paid) / loan.emi))
   const reasons = [
     {
-      head: `Basic is ${cfg.basicPct}% of your monthly cost to company`,
+      head: `Basic is ${cfg.basicPct}% of your monthly salary`,
       detail: 'Set by the labour codes, which require basic to be at least half. Everything statutory is calculated from it.',
     },
     {
-      head: `Provident fund is ${cfg.pfPct}% of ${cfg.pfOnFullBasic ? 'basic' : `basic, capped at a ${inr(cfg.pfWageCeiling)} wage`}`,
+      head: `Provident fund is ${cfg.pfPct}% of ${cfg.pfOnFullBasic ? 'basic and VDA' : `basic and VDA, capped at a ${inr(cfg.pfWageCeiling)} wage`}`,
       detail: `Deducted from you, and matched by the company at ${inr(s.st.epfEr)}.`,
     },
     {

@@ -15,6 +15,7 @@ import { List, ListItem } from '@/shared/ui/List'
 import { AVAIL } from '@/data/people'
 import { STAGES } from '@/data/org'
 import { inr } from '@/domain/company/money'
+import { salaryPreview, structureOf } from '@/domain/payroll/structure'
 import { fmtDate, fmtUsDate, TZ2 } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { saveStaff, useStaff, findPerson } from '@/domain/people/roster'
@@ -27,6 +28,20 @@ import { staffSchema, type StaffValues } from './staffSchema'
 import type { ToastSpec } from '@/shared/lib/toastSpec'
 
 export type StaffSave = (next: Person) => Saved
+
+function Lines({ title, rows, total }: { title: string; rows: [string, number][]; total: [string, number] }) {
+  return (
+    <dl className="m-0 grid content-start gap-1 text-sm">
+      <dt className="tf-eyebrow">{title}</dt>
+      {[...rows, total].map(([k, v], i) => (
+        <dd key={k} className={i === rows.length ? 'm-0 flex justify-between gap-3 border-t border-border pt-1 font-semibold' : 'm-0 flex justify-between gap-3'}>
+          <span className="min-w-0">{k}</span>
+          <span className="font-mono tabular-nums whitespace-nowrap">{inr(v)}</span>
+        </dd>
+      ))}
+    </dl>
+  )
+}
 
 export function StaffForm({
   id,
@@ -67,7 +82,7 @@ export function StaffForm({
     emgN: s.emg?.n ?? '',
     emgRel: s.emg?.rel ?? '',
     emgMob: s.emg?.mob ?? '',
-    ctc: s.ctc ? String(s.ctc) : '',
+    ctc: s.salary ? String(s.salary) : s.ctc ? String(structureOf(s).gross) : '',
     doj: s.doj ? fmtUsDate(s.doj) : '',
     acct: s.bank?.acct ?? '',
     ifsc: s.bank?.ifsc ?? '',
@@ -78,6 +93,8 @@ export function StaffForm({
   })
   const { field: dep } = useController({ control: form.control, name: 'dep' })
   const role = useWatch({ control: form.control, name: 'r' })
+  const salary = Number(useWatch({ control: form.control, name: 'ctc' })) || 0
+  const worked = salaryPreview(salary, pay)
   const alert = useFormAlert()
   const [step, setStep] = useState<1 | 2>(1)
   const first = !id && step === 1
@@ -96,7 +113,8 @@ export function StaffForm({
       n: name,
       e: mail,
       emg: { n: emgN, rel: emgRel, mob: emgMob },
-      ctc: ctc ? Number(ctc) : undefined,
+      salary: ctc ? Number(ctc) : undefined,
+      ctc: ctc ? structureOf({ salary: Number(ctc) }).ctc : undefined,
       bank: bankFor(name, acct, ifsc, rec?.bank),
       conflict: false,
     }
@@ -223,11 +241,38 @@ export function StaffForm({
             Payroll cannot run without these. No joining date makes the first month and gratuity wrong;
             no account number means the bank file has nowhere to send the money.
           </Note>
+          {salary > 0 ? (
+            <div className="mb-3 grid gap-x-6 gap-y-3 rounded-card bg-card p-4 min-[560px]:grid-cols-2" aria-live="polite">
+              <Lines
+                title="Earnings"
+                rows={[
+                  ['Basic', worked.st.basic],
+                  ['House rent allowance', worked.st.hra],
+                  ['Variable dearness allowance', worked.st.vda],
+                  ['Other allowance', worked.st.other],
+                ]}
+                total={['Total earnings', worked.st.gross]}
+              />
+              <Lines
+                title="Deductions"
+                rows={[
+                  ['Provident fund', worked.pf],
+                  [worked.esi ? 'ESI' : `ESI, none above ${inr(pay.esiGrossLimit)}`, worked.esi],
+                  [`Professional tax, ${pay.ptState}`, worked.pt],
+                ]}
+                total={['Total deductions', worked.deductions]}
+              />
+              <p className="m-0 flex items-baseline justify-between gap-3 border-t border-border pt-3 text-base font-semibold min-[560px]:col-span-2">
+                <span>Net pay for the month</span>
+                <span className="font-mono tabular-nums whitespace-nowrap">{inr(worked.net)}</span>
+              </p>
+            </div>
+          ) : null}
           <Fields>
-            <Field label="Cost to company" id="s-ctc" name="ctc" hint="A year. Basic, HRA, PF and gratuity are all derived from it.">
+            <Field label="Monthly salary" id="s-ctc" name="ctc" hint="The gross for one month. Everything else on the payslip is worked out from it.">
               <Inline gap={8}>
                 <span>{pay.sym}</span>
-                <Input field mono type="number" min={0} step={1000} placeholder="360000" />
+                <Input field mono type="number" min={0} step={500} placeholder="15282" />
               </Inline>
             </Field>
             <Field label="Bank account" name="acct" deps={['ifsc']}>

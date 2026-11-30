@@ -84,8 +84,8 @@ describe('overtime', () => {
 })
 
 describe('gratuity at the five-year threshold', () => {
-  const FIVE_YEARS_OF_IT = 40866
-  const SIX_YEARS_OF_IT = 49040
+  const FIVE_YEARS_OF_IT = 37431
+  const SIX_YEARS_OF_IT = 44917
 
   it('pays none of it the day before the anniversary', () => {
     setClock(() => new Date(fiveYearsAfter(UMA_JOINED).getTime() - DAY_MS))
@@ -102,7 +102,7 @@ describe('gratuity at the five-year threshold', () => {
     const f = settlement(UMA, LAST_DAY)
     expect(f.yrs).toBe(5)
     expect(f.lines[2]).toEqual(['Gratuity — 5 completed years at 15 days of basic', FIVE_YEARS_OF_IT])
-    expect(f.total).toBe(67779)
+    expect(f.total).toBe(64344)
   })
 
   it('pays the same five years the day after', () => {
@@ -154,7 +154,7 @@ describe('the rest of a settlement', () => {
     expect(casual && saveLeaveType(HARRY, { ...casual, enc: true }, 'cl')).toBeNull()
     expect(settlement(BHAVANI, LAST_DAY).lines[1]).toEqual([
       'Leave encashment — 1 day of leave left',
-      462,
+      423,
     ])
   })
 
@@ -164,10 +164,10 @@ describe('the rest of a settlement', () => {
     expect(f.lines).toEqual([
       ['Salary to the last working day', 21689],
       ['Leave encashment — no kind of leave is paid out', 0],
-      ['Gratuity — 5 completed years at 15 days of basic', 32934],
+      ['Gratuity — 5 completed years at 15 days of basic', 30164],
       ['Loan outstanding, recovered', -8000],
     ])
-    expect(f.total).toBe(46623)
+    expect(f.total).toBe(43853)
 
     const loan = LOANS.find((l) => l.who === 'nb')
     expect(loan && loan.amt - loan.paid).toBe(8000)
@@ -200,7 +200,7 @@ describe('the rest of a settlement', () => {
     const f = settlement(unrostered, LAST_DAY)
     expect(f.lines[0]).toEqual(['Salary to the last working day', 26950])
     expect(f.lines[1]).toEqual(['Leave encashment — no kind of leave is paid out', 0])
-    expect(f.total).toBe(67816)
+    expect(f.total).toBe(64381)
   })
 
   it('is the sum of the lines it shows, so nothing is added off the slip', () => {
@@ -229,14 +229,14 @@ describe('the month as a whole', () => {
     const t = payTotals(JUL)
     expect(t.list).toHaveLength(28)
     expect(t.gross).toBe(874512)
-    expect(t.ded).toBe(77482)
-    expect(t.net).toBe(799270)
-    expect(t.pf).toBe(45094)
-    expect(t.erpf).toBe(45640)
+    expect(t.ded).toBe(82208)
+    expect(t.net).toBe(794544)
+    expect(t.pf).toBe(49820)
+    expect(t.erpf).toBe(49882)
     expect(t.esi).toBe(151)
     expect(t.pt).toBe(5600)
     expect(t.tds).toBe(5637)
-    expect(t.grat).toBe(22801)
+    expect(t.grat).toBe(21159)
     expect(t.loans).toBe(21000)
   })
 
@@ -246,9 +246,9 @@ describe('the month as a whole', () => {
     expect(t.lop).toEqual([])
     expect(t.gross).toBe(879811)
     expect(t.gross).toBeGreaterThan(payTotals(JUL).gross)
-    expect(t.ded).toBe(85034)
-    expect(t.net).toBe(794777)
-    expect(t.pf).toBe(45640)
+    expect(t.ded).toBe(89276)
+    expect(t.net).toBe(790535)
+    expect(t.pf).toBe(49882)
     expect(t.esi).toBe(157)
     expect(t.pt).toBe(5600)
     expect(t.tds).toBe(5637)
@@ -328,11 +328,11 @@ describe('a payslip with no paid days at all', () => {
     unpaidFrom('us', 3)
     const s = payslipOf(UMA, SPARE)
     expect(s.gross).toBe(1081)
-    expect(s.epf).toBe(71)
+    expect(s.epf).toBe(87)
     expect(s.esi).toBe(8)
-    expect(s.pt).toBe(200)
-    expect(s.net).toBe(802)
-    expect(words(s.net)).toBe('Eight Hundred Two Only')
+    expect(s.pt).toBe(0)
+    expect(s.net).toBe(986)
+    expect(words(s.net)).toBe('Nine Hundred Eighty Six Only')
   })
 
   it('still deducts a full month of tax from the people who pay any', () => {

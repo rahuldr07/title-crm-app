@@ -33,6 +33,7 @@ type PayDraft = { [K in keyof PayConfig]: PayConfig[K] | string }
 const NAMES: Partial<Record<keyof PayConfig, string>> = {
   basicPct: 'Basic',
   hraPctOfBasic: 'House rent allowance',
+  vdaPct: 'Variable dearness allowance',
   gratuityPct: 'Gratuity set aside',
   pfPct: 'Provident fund',
   pfWageCeiling: 'PF wage ceiling',
@@ -78,11 +79,12 @@ function PaySettings() {
         <b>Have your provider confirm TDS before anyone is paid on these figures.</b>
       </Assumption>
 
-      <SettingsSection title="Salary structure" sub="How a yearly cost is split into a monthly salary.">
+      <SettingsSection title="Salary structure" sub="How a monthly salary is split. HR enters only the salary; every line below is worked out from it.">
         <Card padded>
           <Fields>
-            <Num draft={draft} k="basicPct" label="Basic, as a share of the yearly cost" unit="%" hint="Labour codes: at least 50%." />
-            <Num draft={draft} k="hraPctOfBasic" label="House rent allowance" unit="% of basic" hint="The rest becomes special allowance." />
+            <Num draft={draft} k="basicPct" label="Basic, as a share of the monthly salary" unit="%" hint="Labour codes: at least 50%." />
+            <Num draft={draft} k="hraPctOfBasic" label="House rent allowance" unit="% of basic" />
+            <Num draft={draft} k="vdaPct" label="Variable dearness allowance" unit="% of salary" hint="The rest becomes other allowance." />
             <Num draft={draft} k="gratuityPct" label="Gratuity set aside" unit="% of basic" hint="Set aside every month." />
           </Fields>
         </Card>
@@ -101,10 +103,10 @@ function PaySettings() {
         <Card padded>
           <Fields>
             <Num draft={draft} k="pfPct" label="Provident fund" unit="% of wage" hint="The company pays the same again." />
-            <Num draft={draft} k="pfWageCeiling" label="PF wage ceiling" money={pay.sym} hint="PF is worked out on basic up to this." />
+            <Num draft={draft} k="pfWageCeiling" label="PF wage ceiling" money={pay.sym} hint="PF is worked out on basic and VDA up to this." />
             <Num draft={draft} k="esiPct" label="ESI, employee share" unit="%" />
             <Num draft={draft} k="esiGrossLimit" label="ESI applies up to a gross of" money={pay.sym} />
-            <Num draft={draft} k="ptAmount" label="Professional tax" money={pay.sym} unit="a month" />
+            <Num draft={draft} k="ptAmount" label="Professional tax" money={pay.sym} unit="a month" hint={`${pay.ptSlabs.map(([below, amount]) => `${inr(amount)} under ${inr(below)}`).join(", ")}, this from there up.`} />
             <Field label="Professional tax state">
               <Select field value={String(draft.value.ptState)} onChange={(v) => draft.set('ptState', v)} options={stateOptions(String(draft.value.ptState))} />
             </Field>
@@ -116,7 +118,7 @@ function PaySettings() {
           className="flex items-center gap-3 rounded-ctl border border-border px-3.5 py-3 text-sm"
           label={
             <span>
-              <b>Pay provident fund on the full basic</b>
+              <b>Pay provident fund on the full basic and VDA</b>
               <span className="block text-13">
                 Off: only up to {inr(pay.pfWageCeiling)}. On, the company’s PF of {inr(t.erpf)} becomes about {inr(pfOnFull)} a month.
               </span>

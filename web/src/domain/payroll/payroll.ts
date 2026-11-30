@@ -6,7 +6,7 @@ import { loanDeductionsFor, type LoanDeduction } from '@/domain/loans/loans'
 import { attendanceOf, payCfgOf, runOf } from './payruns'
 import { payableDays } from '@/domain/attendance/month'
 import { currentOvertime } from './overtime'
-import { structureOf, taxUnder, type Structure } from './structure'
+import { esiOf, pfWageOf, ptOf, structureOf, taxUnder, type Structure } from './structure'
 import { fyOfMonth } from './fiscalYear'
 import { MONTHS, monthLabel, pad } from '@/shared/lib/format'
 import { currentTimeRules } from '@/domain/attendance/timeRules'
@@ -90,15 +90,15 @@ export function payslipOf(person: Person, mn: string): Payslip {
 
   const basic = Math.round(st.basic * f)
   const hra = Math.round(st.hra * f)
-  const special = Math.round(st.special * f)
-  const gross = basic + hra + special
+  const vda = Math.round(st.vda * f)
+  const gross = Math.max(basic + hra + vda, Math.round(st.gross * f))
+  const other = gross - basic - hra - vda
   const lopAmt = st.gross - gross
 
-  const pfWage = cfg.pfOnFullBasic ? basic : Math.min(basic, cfg.pfWageCeiling)
-  const epf = Math.round((pfWage * cfg.pfPct) / 100)
-  const esi = gross <= cfg.esiGrossLimit ? Math.round((gross * cfg.esiPct) / 100) : 0
+  const epf = Math.round((pfWageOf(basic, vda, cfg) * cfg.pfPct) / 100)
+  const esi = esiOf(gross, cfg)
   const esiEr = esi ? Math.round((gross * ESI_EMPLOYER_PCT) / 100) : 0
-  const pt = gross > 0 ? cfg.ptAmount : 0
+  const pt = ptOf(gross, cfg)
   const tds = Math.round(taxUnder(cfg.regime, st.gross * 12) / 12)
 
   const arrRows = arrearsFor(p.id, mn)
@@ -120,7 +120,8 @@ export function payslipOf(person: Person, mn: string): Payslip {
   const earn: [string, number][] = [
     ['Basic', basic],
     ['House rent allowance', hra],
-    ['Special allowance', special],
+    ['Variable dearness allowance', vda],
+    ['Other allowance', other],
   ]
   if (ot) earn.push([`Overtime — ${Math.floor(otm / 60)}h ${pad(otm % 60)}m approved`, ot])
   const firstArr = arrRows[0]

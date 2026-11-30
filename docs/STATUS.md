@@ -37,6 +37,14 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 30 Nov (payroll from the monthly salary, owner's sample payslip and bands): HR types one figure,
+  the monthly salary, and Basic, HRA, VDA, Other allowance, PF (12% of basic and VDA), ESI (0.75% up
+  to a gross of 21,000) and professional tax (0 under 10,000, 150 under 20,000, 200 above, Andhra
+  Pradesh) follow; the staff form shows the worked payslip as the figure is typed. The sample's own
+  total, 1,494, is what these rules give, though its printed PF line (1,600) is not. Seed path only;
+  the backend's payroll is unchanged. Open for the owner: the 20,000 to 22,000 gap in the bands (ESI
+  is kept to the statutory 21,000) and whether PF should ignore the 15,000 wage ceiling. The payslip
+  page's layout is still to be redone to match the sample.
 - 29 Nov (fields and order page, second round): every field is a pill (inputs, selects, input
   groups; a textarea keeps the card corner), and the order page has Charges, Notes and activity and
   County links back as three folded cards under the fields, after the owner asked where they went.

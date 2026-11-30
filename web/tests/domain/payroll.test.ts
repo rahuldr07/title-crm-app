@@ -31,10 +31,8 @@ describe('the structure', () => {
   it('follows the 50% wage rule', () => {
     staff.forEach((p) => {
       const s = structureOf(p)
-      expect(s.basic, `${p.n}: basic is not ${PAYCFG.basicPct}% of monthly`).toBe(
-        Math.round((s.ctc / 12) * (PAYCFG.basicPct / 100)),
-      )
-      expect(s.gross).toBe(s.basic + s.hra + s.special)
+      expect(s.basic, `${p.n}: basic is not ${PAYCFG.basicPct}% of the monthly gross`).toBe(Math.round(s.gross * (PAYCFG.basicPct / 100)))
+      expect(s.gross).toBe(s.basic + s.hra + s.vda + s.other)
     })
   })
 
@@ -176,7 +174,7 @@ describe('a full and final settlement', () => {
     const s = settlement(kavitha, new Date(2031, 6, 15))
 
     expect(s.yrs, 'the counter-example no longer crosses the threshold').toBeGreaterThanOrEqual(5)
-    expect(s.lines[2]?.[1]).toBe(45_720)
+    expect(s.lines[2]?.[1]).toBe(41881)
     expect(s.lines[2]?.[0]).toContain('6 completed years')
   })
 })

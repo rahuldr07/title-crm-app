@@ -87,6 +87,7 @@ export interface Person {
   avail: Availability
   active: boolean
   ctc?: number | undefined
+  salary?: number | undefined
   shift: string
   mob: string
   addr: string
@@ -480,6 +481,7 @@ export interface PayConfig {
   sym: string
   basicPct: number
   hraPctOfBasic: number
+  vdaPct: number
   pfPct: number
   pfWageCeiling: number
   pfOnFullBasic: boolean
@@ -487,6 +489,7 @@ export interface PayConfig {
   esiGrossLimit: number
   ptState: string
   ptAmount: number
+  ptSlabs: [number, number][]
   gratuityPct: number
   regime: 'new' | 'old'
   payDay: number

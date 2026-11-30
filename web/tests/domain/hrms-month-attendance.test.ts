@@ -119,7 +119,7 @@ describe('a payslip with unpaid days', () => {
   it('lists earnings that add up to the gross, with the reduction equal to the full month less what is paid', () => {
     const s = payslipOf(person('kv'), JUL)
     expect(s.unpaid).toBe(1)
-    const salary = s.earn.slice(0, 3).reduce((a, [, v]) => a + v, 0)
+    const salary = s.earn.slice(0, 4).reduce((a, [, v]) => a + v, 0)
     expect(s.st.gross - salary).toBe(s.lopAmt)
     expect(s.earn.reduce((a, [, v]) => a + v, 0)).toBe(s.gross)
   })

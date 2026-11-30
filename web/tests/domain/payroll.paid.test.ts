@@ -32,7 +32,7 @@ describe('what is paid to account', () => {
   })
 
   it('pins the seed run', () => {
-    expect([card.afterDed, card.claims, card.paid]).toEqual([797030, 2240, 799270])
-    expect([payParts(umaRow).afterDed, payParts(umaRow).paid]).toEqual([24242, 25482])
+    expect([card.afterDed, card.claims, card.paid]).toEqual([792304, 2240, 794544])
+    expect([payParts(umaRow).afterDed, payParts(umaRow).paid]).toEqual([24142, 25382])
   })
 })

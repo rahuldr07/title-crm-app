@@ -7,23 +7,55 @@ export interface Structure {
   monthly: number
   basic: number
   hra: number
-  special: number
+  vda: number
+  other: number
   gross: number
   epfEr: number
   grat: number
   pfWage: number
 }
 
-export function structureOf(p: Pick<Person, 'ctc'>, cfg: PayConfig = currentPayCfg()): Structure {
-  const ctc = p.ctc ?? 0
+export const pfWageOf = (basic: number, vda: number, cfg: PayConfig): number => (cfg.pfOnFullBasic ? basic + vda : Math.min(basic + vda, cfg.pfWageCeiling))
+
+export const ptOf = (gross: number, cfg: PayConfig): number => (gross > 0 ? (cfg.ptSlabs.find(([below]) => gross < below)?.[1] ?? cfg.ptAmount) : 0)
+
+export const esiOf = (gross: number, cfg: PayConfig): number => (gross > 0 && gross <= cfg.esiGrossLimit ? Math.round((gross * cfg.esiPct) / 100) : 0)
+
+function grossFromCtc(ctc: number, cfg: PayConfig): number {
   const m = ctc / 12
   const basic = Math.round((m * cfg.basicPct) / 100)
+  const wage = cfg.pfOnFullBasic ? basic : Math.min(basic, cfg.pfWageCeiling)
+  return Math.max(0, Math.round(m - Math.round((wage * cfg.pfPct) / 100) - Math.round((basic * cfg.gratuityPct) / 100)))
+}
+
+export function structureOf(p: Pick<Person, 'ctc' | 'salary'>, cfg: PayConfig = currentPayCfg()): Structure {
+  const gross = Math.max(0, Math.round(p.salary ?? grossFromCtc(p.ctc ?? 0, cfg)))
+  const basic = Math.round((gross * cfg.basicPct) / 100)
   const hra = Math.round((basic * cfg.hraPctOfBasic) / 100)
-  const pfWage = cfg.pfOnFullBasic ? basic : Math.min(basic, cfg.pfWageCeiling)
+  const vda = Math.min(Math.round((gross * cfg.vdaPct) / 100), Math.max(0, gross - basic - hra))
+  const other = Math.max(0, gross - basic - hra - vda)
+  const pfWage = pfWageOf(basic, vda, cfg)
   const epfEr = Math.round((pfWage * cfg.pfPct) / 100)
   const grat = Math.round((basic * cfg.gratuityPct) / 100)
-  const special = Math.max(0, Math.round(m - epfEr - grat - basic - hra))
-  return { ctc, monthly: Math.round(m), basic, hra, special, gross: basic + hra + special, epfEr, grat, pfWage }
+  const monthly = gross + epfEr + grat
+  return { ctc: monthly * 12, monthly, basic, hra, vda, other, gross, epfEr, grat, pfWage }
+}
+
+export interface SalaryPreview {
+  st: Structure
+  pf: number
+  esi: number
+  pt: number
+  deductions: number
+  net: number
+}
+
+export function salaryPreview(salary: number, cfg: PayConfig = currentPayCfg()): SalaryPreview {
+  const st = structureOf({ salary }, cfg)
+  const pf = st.epfEr
+  const esi = esiOf(st.gross, cfg)
+  const pt = ptOf(st.gross, cfg)
+  return { st, pf, esi, pt, deductions: pf + esi + pt, net: st.gross - pf - esi - pt }
 }
 
 function slabTax(ti: number, slabs: [number, number][], rebateUnder: number): number {
