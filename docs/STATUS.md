@@ -37,6 +37,9 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 30 Nov (tooltips everywhere, owner): one app-wide tooltip names every icon-only control, shows the
+  whole of any text cut short by an ellipsis, and names the collapsed sidebar's items beside them;
+  hover or keyboard focus, never on touch.
 - 30 Nov (appearance default, owner): a person who has not chosen starts on Compact density and
   Normal text, the smaller size; Comfortable and Large stay on Settings › Appearance.
 - 30 Nov (professional tax by work state; dialogs): each person has a "State they work in", and

@@ -144,7 +144,7 @@ export function Sidebar({
         ) : null}
       </div>
 
-      <Press className="tf-sidebar__ws" label={`${tenant.name}, ${tenant.plan}. Switch company`} onClick={openTenantPicker}>
+      <Press className="tf-sidebar__ws" label={`${tenant.name}, ${tenant.plan}. Switch company`} data-tip={small ? `${tenant.name}. Switch company` : undefined} data-tip-side="right" onClick={openTenantPicker}>
         <span className="tf-avatar tf-avatar--brand tf-avatar--sm">{initials(tenant.name)}</span>
         <span>
           <b>{tenant.name}</b>
@@ -164,7 +164,8 @@ export function Sidebar({
                   key={to}
                   href={to}
                   className="tf-nav-item"
-                  title={small ? label : undefined}
+                  data-tip={small ? label : undefined}
+                  data-tip-side="right"
                   aria-current={to === current ? 'page' : undefined}
                   go={() => go(to)}
                 >

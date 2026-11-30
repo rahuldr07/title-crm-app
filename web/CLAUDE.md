@@ -1364,9 +1364,8 @@ printed beside it (staff dates `IST`, order and client dates `ET`) and stored as
 before, `usDate()` or `iso()`; `Combobox` for choosing a client, county or
 person, on `Select`'s props; `RowActions` for a row with two or more actions,
 never on a queue, where an action that cannot run stays in the menu, disabled,
-with its refusal; `Tip`, the tooltip on an `IconButton`'s `label`, a clickable
-`Kpi`'s `hint` and a `Bar`'s `title`, which opens on hover and on keyboard
-focus; `LineChart` (`Chart.tsx`, Recharts, kept in its lazy route's chunk); and
+with its refusal; `Tip`, which names the tooltip of what it wraps (`data-tip`, and `aria-description` when the text is not already the accessible name; an `IconButton`'s `label`, a clickable
+`Kpi`'s `hint` and a `Bar`'s `title` go through it), drawn by `AutoTip` (`src/shared/ui/AutoTip.tsx`, mounted once in `AppShell`; the rules are `tipFor()` and `tipPlace()` in `shared/lib/autoTip.ts`), the one tooltip of the whole app (owner, 30 Nov 2026): it shows after 350 ms of hover, and at once on keyboard focus, for anything with `data-tip`, for a control with no drawn text (its accessible name) and for text cut short by an ellipsis (the whole text), so a new icon-only control or truncated cell needs no wiring; it never shows on touch, over an open menu's trigger or on something with a native `title`, and `data-tip-side="right"` puts it beside (the collapsed sidebar's items). Inside the Commitment report `Tip` keeps the old Radix tooltip; `LineChart` (`Chart.tsx`, Recharts, kept in its lazy route's chunk); and
 `Loading` around `Skeleton` pieces the size of what replaces them. `.tf-skeleton` is a `--surface3` fill with a slow
 opacity pulse (`tf-pulse`, 1.6 s), appears only after 250 ms through an `animation-delay` (a fast load shows nothing), and
 holds still under reduced motion. The hold sits on the container (`Loading`, the shell: `.tf-skel-hold`), so the frames wait

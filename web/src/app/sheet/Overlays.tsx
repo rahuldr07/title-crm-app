@@ -51,6 +51,11 @@ export function Overlays() {
             </span>
           </Tip>
         </Col>
+        <Col label="Cut-short text and an icon-only control tip themselves">
+          <span tabIndex={0} className="block w-40 truncate text-sm">
+            1204 Oak Lane, Wilmington, DE 19803, New Castle County
+          </span>
+        </Col>
       </Row>
       <span className="gal-label">Confirm: a check, an override with its reason, a loss typed to confirm, blocked, and stacked over a form</span>
       <Row>
