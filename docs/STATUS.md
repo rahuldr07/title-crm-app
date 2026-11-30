@@ -37,6 +37,10 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 30 Nov (what staff can ask for, owner): Settings › What staff can ask for has an on/off switch for
+  leave, punch correction, overtime, shift swap, salary advance, loan and expense claim. A request
+  that is off stays in the Ask-for list with the reason, and its write refuses it. Seed path only; a
+  server account's requests are not gated yet.
 - 30 Nov (Orders, stage owners, owner): the Orders table has a Stage owners column, one avatar per
   stage (Search, Search QC, Typing, Typing QC, RTS) and a dashed circle where nobody holds it. Everyone
   sees it; with `assign` an avatar opens the person picker and the write is `setAssignee()`. A refusal

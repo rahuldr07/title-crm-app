@@ -1,3 +1,4 @@
+import { askOff } from '@/domain/company/asks'
 import { nextId } from '@/shared/lib/ids'
 import { LOANEVENTS, LOANPAYMENTS, LOANS } from '@/data/loans'
 import { useStore } from '@/shared/lib/store'
@@ -44,6 +45,8 @@ export type Requested = { ok: true; loan: LoanRecord } | { ok: false; why: strin
 
 export function requestLoan(actor: Actor, input: RequestInput): Requested {
   if (input.who !== actor.id) return { ok: false, why: 'A loan or advance is asked for by the person who will repay it.' }
+  const off = askOff(input.kind === 'advance' ? 'adv' : 'loan')
+  if (off) return { ok: false, why: off }
   const { loans, events } = store.get()
   const person = personById(input.who)
   const policy = person ? policyCheck(input.kind, input.amt, structureOf(person).gross, monthlyNetOf(person), loans.filter((l) => l.who === input.who)) : { ok: false as const, reason: 'There is no staff record to check this request against.' }

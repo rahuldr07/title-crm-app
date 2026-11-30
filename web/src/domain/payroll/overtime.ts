@@ -1,3 +1,4 @@
+import { askOff } from '@/domain/company/asks'
 import { OT, type Overtime } from '@/data/hrms'
 import { useStore } from '@/shared/lib/store'
 import { persistedStore } from '@/shared/lib/persisted'
@@ -18,6 +19,8 @@ export const MAX_OVERTIME_MINUTES = 480
 
 export function claimOvertime(actor: Actor, personId: string, d: string, minutes: number, why: string): string | null {
   if (actor.id !== personId) return 'Overtime is claimed by the person who worked it.'
+  const off = askOff('ot')
+  if (off) return off
   const day = parseDate(d)
   if (Number.isNaN(day.getTime())) return `Write the day as ${currentDateFormat()}.`
   if (iso(day) > iso(toIst(now()))) return 'Overtime is claimed for a day already worked, not one ahead.'

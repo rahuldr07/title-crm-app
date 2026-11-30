@@ -1,3 +1,4 @@
+import { askOff } from '@/domain/company/asks'
 import { LEAVE, LEAVEPOLICY, LEAVETYPES } from '@/data/hrms'
 import { useStoreSlice } from '@/shared/lib/store'
 import { persistedStore } from '@/shared/lib/persisted'
@@ -40,6 +41,8 @@ export function fileLeave(actor: Actor, request: LeaveRequest): string | null {
     const refused = refusal(actor, LEAVE_POLICY_EDITOR, 'Asking for leave on someone else’s behalf')
     if (refused) return refused
   }
+  const off = request.who === actor.id ? askOff('leave') : null
+  if (off) return off
   if (!(request.days > 0)) return 'How long?'
   const id = `L${9000 + currentLeave().length}`
   store.update((s) => ({ ...s, requests: [{ ...request, id, st: 'pending', by: null, at: null }, ...s.requests] }))

@@ -35,6 +35,7 @@ export interface CompanyState {
   perms: Perm[]
   tenants: Tenant[]
   workflow?: Workflow
+  asks?: Partial<Record<string, boolean>>
 }
 
 const FIRST = TENANTS[0]

@@ -1,3 +1,4 @@
+import { askOff } from '@/domain/company/asks'
 import { CLAIMS, PAYMONTHS } from '@/data/hrms'
 import { useStore } from '@/shared/lib/store'
 import { persistedStore } from '@/shared/lib/persisted'
@@ -26,6 +27,8 @@ export function fileClaim(actor: Actor, who: string, d: { what: string; amt: num
   const refused =
     actor.id !== who
       ? 'A claim is filed by the person who spent the money.'
+      : askOff('claim')
+        ? askOff('claim')
       : !d.what.trim()
         ? 'Say what the money was spent on.'
         : !(d.amt > 0) || !Number.isFinite(d.amt)

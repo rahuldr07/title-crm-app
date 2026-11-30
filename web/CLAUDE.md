@@ -979,6 +979,7 @@ screen offers:
   its rater is not the stage's current holder; `finishStage()` and marking Sent
   both go through `sendingRefusal()` when the “rating required” QC rule is on.
 - **A loan or advance** is asked for by the person who repays it (`requestLoan()`).
+- **A request the company has turned off** — `askOff()` in `src/domain/company/asks.ts`, called by `fileLeave()` (for one's own leave), `requestCorrection()`, `claimOvertime()`, `requestSwap()`, `requestLoan()` (advance and loan apart) and `fileClaim()`. Settings › What staff can ask for (`RequestsSection.tsx`, `people`) sets each through `setAsk()`; everything is on until switched off, the Ask-for list keeps an off request with its reason, and requests already sent are untouched. Seed path only.
 - **What someone on an order may change** — in `src/domain/orders/orderWrites.ts`:
   the header (product, borrower, property address, loan amount) needs `all`
   (`headerRefusal()`); notes, documents and the search's findings (effective

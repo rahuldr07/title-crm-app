@@ -5,6 +5,7 @@ import { useTimeclock } from '@/domain/attendance/TimeclockProvider'
 import { requestCorrection } from '@/domain/attendance/timeclock'
 import { useTimeRules } from '@/domain/attendance/timeRules'
 import { worked } from '@/domain/attendance/workingDay'
+import { askOff, useAsks } from '@/domain/company/asks'
 import { useStageName } from '@/domain/company/naming'
 import { useLeaveBalance } from '@/domain/leave/balance'
 import { managerOf } from '@/domain/leave/leave'
@@ -37,12 +38,14 @@ function useRefusals(): Refusals {
   const clock = useTimeclock()
   const { loans } = useLoans()
   const advance = policyCheck('advance', 0, 0, 0, loans.filter((l) => l.who === me.id))
+  const asks = useAsks()
+  const off = (kind: AskKind) => (asks[kind] ? null : askOff(kind))
   return {
-    leave: null,
-    fix: null,
-    ot: clock.markOf(me.id)?.out ? null : 'Claim overtime after you check out.',
-    swap: peersOf(staff, me).length ? null : 'Nobody else is in your department.',
-    adv: advance.ok ? null : 'You already have a salary advance open. One at a time.',
+    leave: off('leave'),
+    fix: off('fix'),
+    ot: off('ot') ?? (clock.markOf(me.id)?.out ? null : 'Claim overtime after you check out.'),
+    swap: off('swap') ?? (peersOf(staff, me).length ? null : 'Nobody else is in your department.'),
+    adv: off('adv') ?? (advance.ok ? null : 'You already have a salary advance open. One at a time.'),
   }
 }
 

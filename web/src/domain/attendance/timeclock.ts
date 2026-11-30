@@ -1,3 +1,4 @@
+import { askOff } from '@/domain/company/asks'
 import { SWAPS } from '@/data/attendance'
 import { useStore } from '@/shared/lib/store'
 import { persistedStore } from '@/shared/lib/persisted'
@@ -150,6 +151,8 @@ export function decideSwap(decider: Decider, id: string, st: 'approved' | 'rejec
 
 export function requestSwap(actor: Actor, from: string, to: string, date: string, why: string): string | null {
   if (actor.id !== from) return 'A swap is asked for by the person giving up the shift.'
+  const off = askOff('swap')
+  if (off) return off
   const day = parseDate(date)
   if (Number.isNaN(day.getTime())) return `Write the day as ${currentDateFormat()}.`
   store.update((l) => ({
@@ -186,6 +189,8 @@ const recorded = (l: Ledger, who: string, day: Date): string => {
 
 export function requestCorrection(actor: Actor, personId: string, date: string, ask: string, place: Place | null = null): string | null {
   if (actor.id !== personId) return 'A correction is asked for by the person whose day it is.'
+  const off = askOff('fix')
+  if (off) return off
   const day = parseDate(date)
   if (Number.isNaN(day.getTime())) return `Write the day as ${currentDateFormat()}.`
   if (iso(day) > iso(toIst(now()))) return 'That day has not happened yet.'
