@@ -17,7 +17,16 @@ export interface Structure {
 
 export const pfWageOf = (basic: number, vda: number, cfg: PayConfig): number => (cfg.pfOnFullBasic ? basic + vda : Math.min(basic + vda, cfg.pfWageCeiling))
 
-export const ptOf = (gross: number, cfg: PayConfig): number => (gross > 0 ? (cfg.ptSlabs.find(([below]) => gross < below)?.[1] ?? cfg.ptAmount) : 0)
+export const ptStateOf = (p: Pick<Person, 'workState'> | undefined, cfg: PayConfig): string => p?.workState || cfg.ptState
+
+export const ptBandsOf = (state: string, cfg: PayConfig): { slabs: [number, number][]; top: number } | null =>
+  state === cfg.ptState ? { slabs: cfg.ptSlabs, top: cfg.ptAmount } : (cfg.ptStates[state] ?? null)
+
+export function ptOf(gross: number, cfg: PayConfig, state: string = cfg.ptState): number {
+  const bands = ptBandsOf(state, cfg)
+  if (!bands || gross <= 0) return 0
+  return bands.slabs.find(([below]) => gross < below)?.[1] ?? bands.top
+}
 
 export const esiOf = (gross: number, cfg: PayConfig): number => (gross > 0 && gross <= cfg.esiGrossLimit ? Math.round((gross * cfg.esiPct) / 100) : 0)
 
@@ -50,11 +59,11 @@ export interface SalaryPreview {
   net: number
 }
 
-export function salaryPreview(salary: number, cfg: PayConfig = currentPayCfg()): SalaryPreview {
+export function salaryPreview(salary: number, cfg: PayConfig = currentPayCfg(), state: string = cfg.ptState): SalaryPreview {
   const st = structureOf({ salary }, cfg)
   const pf = st.epfEr
   const esi = esiOf(st.gross, cfg)
-  const pt = ptOf(st.gross, cfg)
+  const pt = ptOf(st.gross, cfg, state)
   return { st, pf, esi, pt, deductions: pf + esi + pt, net: st.gross - pf - esi - pt }
 }
 

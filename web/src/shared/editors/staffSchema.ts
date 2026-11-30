@@ -22,6 +22,7 @@ export const staffSchema = (staff: readonly Person[], id: string | undefined, re
       emgRel: text,
       emgMob: text,
       ctc: z.string(),
+      workState: z.string(),
       doj: z.pipe(
         z.string().check(
           z.refine((v) => !v.trim() || isDate(parseDate(v)), { error: () => `Write the date of joining as ${currentDateFormat()}.` }),

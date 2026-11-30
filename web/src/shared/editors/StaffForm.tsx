@@ -1,5 +1,5 @@
 import { useStageName } from '@/domain/company/naming'
-import { usePayCfg } from '@/domain/company/company'
+import { currentPayCfg, usePayCfg } from '@/domain/company/company'
 import { useState } from 'react'
 import { useController, useWatch } from 'react-hook-form'
 import { Btn } from '@/shared/ui/Button'
@@ -15,7 +15,8 @@ import { List, ListItem } from '@/shared/ui/List'
 import { AVAIL } from '@/data/people'
 import { STAGES } from '@/data/org'
 import { inr } from '@/domain/company/money'
-import { salaryPreview, structureOf } from '@/domain/payroll/structure'
+import { ptBandsOf, salaryPreview, structureOf } from '@/domain/payroll/structure'
+import { stateOptions } from '@/shared/lib/indianStates'
 import { fmtDate, fmtUsDate, TZ2 } from '@/shared/lib/format'
 import { now } from '@/shared/lib/clock'
 import { saveStaff, useStaff, findPerson } from '@/domain/people/roster'
@@ -82,6 +83,7 @@ export function StaffForm({
     emgN: s.emg?.n ?? '',
     emgRel: s.emg?.rel ?? '',
     emgMob: s.emg?.mob ?? '',
+    workState: s.workState ?? currentPayCfg().ptState,
     ctc: s.salary ? String(s.salary) : s.ctc ? String(structureOf(s).gross) : '',
     doj: s.doj ? fmtUsDate(s.doj) : '',
     acct: s.bank?.acct ?? '',
@@ -94,7 +96,9 @@ export function StaffForm({
   const { field: dep } = useController({ control: form.control, name: 'dep' })
   const role = useWatch({ control: form.control, name: 'r' })
   const salary = Number(useWatch({ control: form.control, name: 'ctc' })) || 0
-  const worked = salaryPreview(salary, pay)
+  const workState = useWatch({ control: form.control, name: 'workState' }) || pay.ptState
+  const worked = salaryPreview(salary, pay, workState)
+  const banded = !!ptBandsOf(workState, pay)
   const alert = useFormAlert()
   const [step, setStep] = useState<1 | 2>(1)
   const first = !id && step === 1
@@ -258,7 +262,7 @@ export function StaffForm({
                 rows={[
                   ['Provident fund', worked.pf],
                   [worked.esi ? 'ESI' : `ESI, none above ${inr(pay.esiGrossLimit)}`, worked.esi],
-                  [`Professional tax, ${pay.ptState}`, worked.pt],
+                  [banded ? `Professional tax, ${workState}` : `Professional tax, no bands set for ${workState}`, worked.pt],
                 ]}
                 total={['Total deductions', worked.deductions]}
               />
@@ -274,6 +278,9 @@ export function StaffForm({
                 <span>{pay.sym}</span>
                 <Input field mono type="number" min={0} step={500} placeholder="15282" />
               </Inline>
+            </Field>
+            <Field label="State they work in" name="workState" hint={banded ? 'Professional tax follows this state.' : `No professional tax bands are set for ${workState} yet, so none is taken.`}>
+              <Select field options={stateOptions(workState)} />
             </Field>
             <Field label="Bank account" name="acct" deps={['ifsc']}>
               <Input field mono id="s-acct" placeholder="50100012345678" autoComplete="off" />

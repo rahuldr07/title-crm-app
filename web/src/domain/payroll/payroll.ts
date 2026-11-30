@@ -6,7 +6,7 @@ import { loanDeductionsFor, type LoanDeduction } from '@/domain/loans/loans'
 import { attendanceOf, payCfgOf, runOf } from './payruns'
 import { payableDays } from '@/domain/attendance/month'
 import { currentOvertime } from './overtime'
-import { esiOf, pfWageOf, ptOf, structureOf, taxUnder, type Structure } from './structure'
+import { esiOf, pfWageOf, ptOf, ptStateOf, structureOf, taxUnder, type Structure } from './structure'
 import { fyOfMonth } from './fiscalYear'
 import { MONTHS, monthLabel, pad } from '@/shared/lib/format'
 import { currentTimeRules } from '@/domain/attendance/timeRules'
@@ -98,7 +98,7 @@ export function payslipOf(person: Person, mn: string): Payslip {
   const epf = Math.round((pfWageOf(basic, vda, cfg) * cfg.pfPct) / 100)
   const esi = esiOf(gross, cfg)
   const esiEr = esi ? Math.round((gross * ESI_EMPLOYER_PCT) / 100) : 0
-  const pt = ptOf(gross, cfg)
+  const pt = ptOf(gross, cfg, ptStateOf(p, cfg))
   const tds = Math.round(taxUnder(cfg.regime, st.gross * 12) / 12)
 
   const arrRows = arrearsFor(p.id, mn)
@@ -129,7 +129,7 @@ export function payslipOf(person: Person, mn: string): Payslip {
 
   const dedRows: [string, number][] = [
     ['Provident fund (employee)', epf],
-    [`Professional tax — ${cfg.ptState}`, pt],
+    [`Professional tax — ${ptStateOf(p, cfg)}`, pt],
   ]
   if (esi) dedRows.push(['ESI (employee)', esi])
   dedRows.push(['Income tax (TDS)', tds])

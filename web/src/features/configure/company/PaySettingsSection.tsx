@@ -23,7 +23,7 @@ import { RequireCap } from '@/shared/ui/RequireCap'
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { SettingsSection } from '@/shared/ui/SettingsLayout'
 import { usePayrollBook } from '@/domain/payroll/payrollBook'
-import { stateOptions } from './indianStates'
+import { stateOptions } from '@/shared/lib/indianStates'
 import { ServerPayrollSettings } from './tabs/ServerPayrollSettings'
 
 const WAGE_RULE = 50
@@ -106,7 +106,7 @@ function PaySettings() {
             <Num draft={draft} k="pfWageCeiling" label="PF wage ceiling" money={pay.sym} hint="PF is worked out on basic and VDA up to this." />
             <Num draft={draft} k="esiPct" label="ESI, employee share" unit="%" />
             <Num draft={draft} k="esiGrossLimit" label="ESI applies up to a gross of" money={pay.sym} />
-            <Num draft={draft} k="ptAmount" label="Professional tax" money={pay.sym} unit="a month" hint={`${pay.ptSlabs.map(([below, amount]) => `${inr(amount)} under ${inr(below)}`).join(", ")}, this from there up.`} />
+            <Num draft={draft} k="ptAmount" label="Professional tax" money={pay.sym} unit="a month" hint={`In ${pay.ptState}: ${pay.ptSlabs.map(([below, amount]) => `${inr(amount)} under ${inr(below)}`).join(", ")}, this from there up. Each person pays by the state they work in.`} />
             <Field label="Professional tax state">
               <Select field value={String(draft.value.ptState)} onChange={(v) => draft.set('ptState', v)} options={stateOptions(String(draft.value.ptState))} />
             </Field>

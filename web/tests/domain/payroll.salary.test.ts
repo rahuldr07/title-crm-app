@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { PAYCFG } from '@/data/hrms'
-import { esiOf, ptOf, salaryPreview, structureOf } from '@/domain/payroll/structure'
+import { esiOf, ptBandsOf, ptOf, ptStateOf, salaryPreview, structureOf } from '@/domain/payroll/structure'
 
 describe('a monthly salary is all payroll needs', () => {
   it('splits 15,282 as the April 2026 sample payslip does', () => {
@@ -38,5 +38,19 @@ describe('a monthly salary is all payroll needs', () => {
   it('works the yearly cost out from the salary, the company PF and gratuity', () => {
     const st = structureOf({ salary: 15282 }, PAYCFG)
     expect(st.ctc).toBe((15282 + st.epfEr + st.grat) * 12)
+  })
+
+  it('takes professional tax by the state a person works in, and the company state when none is set', () => {
+    const cfg = { ...PAYCFG, ptStates: { Telangana: { slabs: [[15001, 0], [20001, 150]] as [number, number][], top: 200 } } }
+    expect(ptStateOf({ workState: 'Telangana' }, cfg)).toBe('Telangana')
+    expect(ptStateOf({}, cfg)).toBe('Andhra Pradesh')
+    expect(ptOf(12000, cfg, 'Telangana')).toBe(0)
+    expect(ptOf(12000, cfg)).toBe(150)
+    expect(salaryPreview(18000, cfg, 'Telangana').pt).toBe(150)
+  })
+
+  it('takes none in a state with no bands set, and says the state has none', () => {
+    expect(ptBandsOf('Kerala', PAYCFG)).toBeNull()
+    expect(ptOf(50000, PAYCFG, 'Kerala')).toBe(0)
   })
 })

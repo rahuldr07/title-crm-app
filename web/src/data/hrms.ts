@@ -939,6 +939,7 @@ export const PAYCFG: PayConfig = {
   ptState: "Andhra Pradesh",
   ptAmount: 200,
   ptSlabs: [[10000, 0], [20000, 150]],
+  ptStates: {},
   gratuityPct: 4.81,
   regime: "new",
   payDay: 1,

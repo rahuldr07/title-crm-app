@@ -88,6 +88,7 @@ export interface Person {
   active: boolean
   ctc?: number | undefined
   salary?: number | undefined
+  workState?: string | undefined
   shift: string
   mob: string
   addr: string
@@ -490,6 +491,7 @@ export interface PayConfig {
   ptState: string
   ptAmount: number
   ptSlabs: [number, number][]
+  ptStates: Record<string, { slabs: [number, number][]; top: number }>
   gratuityPct: number
   regime: 'new' | 'old'
   payDay: number
