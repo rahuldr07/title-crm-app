@@ -232,9 +232,9 @@ html:has(.tf-bottomnav):has([data-actions]):not([data-look="classic"], [data-loo
 .tf-alert--info:not([data-look="classic"], [data-look="classic"] *) { --bs: var(--info-soft); --bd: var(--info-text); }
 .tf-scrim:not([data-look="classic"], [data-look="classic"] *) { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: var(--space-4); background: var(--scrim); animation: tf-fade-in var(--duration-medium) var(--ease-out) backwards; }
 .tf-scrim--sheet:not([data-look="classic"], [data-look="classic"] *) { z-index: var(--z-overlay); padding: 0; background: none; }
-.tf-dialog:not([data-look="classic"], [data-look="classic"] *) { position: relative; display: flex; flex-direction: column; width: min(32rem, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); overflow: hidden; border: var(--bw) solid var(--edge); border-radius: var(--radius-dialog); background: var(--card); color: var(--foreground); box-shadow: var(--shadow-modal); animation: tf-modal-in var(--duration-slow) var(--ease-out) backwards; }
-.tf-dialog--sm:not([data-look="classic"], [data-look="classic"] *) { width: min(26rem, calc(100% - 2rem)); }
-.tf-dialog--lg:not([data-look="classic"], [data-look="classic"] *) { width: min(44rem, calc(100% - 2rem)); }
+.tf-dialog:not([data-look="classic"], [data-look="classic"] *) { position: relative; display: flex; flex-direction: column; width: min(48rem, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); overflow: hidden; border: var(--bw) solid var(--edge); border-radius: var(--radius-dialog); background: var(--card); color: var(--foreground); box-shadow: var(--shadow-modal); animation: tf-modal-in var(--duration-slow) var(--ease-out) backwards; }
+.tf-dialog--sm:not([data-look="classic"], [data-look="classic"] *) { width: min(32rem, calc(100% - 2rem)); }
+.tf-dialog--lg:not([data-look="classic"], [data-look="classic"] *) { width: min(64rem, calc(100% - 2rem)); }
 .tf-dialog > *:not([data-look="classic"], [data-look="classic"] *), .tf-dialog__body > *:not([data-look="classic"], [data-look="classic"] *) { min-width: 0; }
 .tf-dialog__title:not([data-look="classic"], [data-look="classic"] *) { margin: 0; font: var(--weight-medium) var(--text-page)/var(--leading-tight) var(--font-sans); text-wrap: balance; }
 .tf-dialog__description:not([data-look="classic"], [data-look="classic"] *) { margin: 0; color: var(--ink2); }
