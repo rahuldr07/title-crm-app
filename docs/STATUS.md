@@ -37,6 +37,19 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 1 Dec (second polish pass against the CTA reference, one commit a page): shared look first (outline buttons and
+  view toggles on `--field` edges with 8 px corners, a blue-edged search that takes the room the view chips leave,
+  table body in full ink with the header tint on pinned cells, filled neutral tags, banner buttons on the right,
+  24 px page top). Overview: New order is the head's button, the two cards share a row height, birthdays and work
+  anniversaries with a Today tag. Orders: an order summary card at the top of the order page, five cards a board
+  column with View all (the list filtered to that stage), the inbox's emails as a row above the details. Team:
+  Export CSV of the Now rows on screen, an All departments select, Orders to assign; the workload graph kept.
+  Billing: This month is one step picker with that step's rows; All invoices gains a search. Team time: Today's
+  department cards, a department summary and shift starts on Schedule. Payroll: the Lock attendance dialog says what
+  is frozen and what is not counted. Hiring: Openings figures and Review candidates. Reports: the day picker in the
+  head, the day tables folded, a searchable staff workload with a department filter. Settings, My time: the
+  reference's tinted panels. Approvals already had no Export CSV; Clients and People took the wider search from the
+  shared change.
 - 28 Nov (Settings against the CTA reference, Company profile and the section list): sections Attendance rules and
   locations, Leave rules and types, Delivery time targets and Quality check scoring (addresses unchanged; "sla",
   "turnaround", "qc", "policy" and "kinds" still find them), the setup notice "N setup steps need attention ·
