@@ -173,7 +173,7 @@ export function CheckinCard(p: CheckinProps) {
       <Kpis label="Today’s shift" style={{ marginTop: 'var(--gap)' }}>
         <Kpi title="Today’s shift" icon="clock" value={`${sh.from}–${sh.to}`} detail={`${p.zone} · ${sh.name}`} />
         <Kpi title="Starts in" icon="target" value={s.kind === 'before' ? (s.startsIn ? span(s.startsIn) : 'Now') : 'Started'} detail={`at ${sh.from} ${p.zone}`} />
-        <Kpi title="Late after" icon="alert" value={lateAfter} tone={s.kind === 'late' ? 'warn' : undefined} detail={p.zone} />
+        <Kpi title="Late after" icon="alert" value={lateAfter} tone="warn" detail={p.zone} />
       </Kpis>
     ) : null
   return (
