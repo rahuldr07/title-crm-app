@@ -143,6 +143,7 @@ function Company() {
               />
             </Field>
             <Field label="Plan" as="text">
+              <div className="grid justify-items-start gap-2 rounded-card border border-border bg-surface2 p-3">
               <ReadOnly>{plan || 'Not on the server yet'}</ReadOnly>
               {over > 0 ? (
                 <div className="grid justify-items-start gap-2">
@@ -154,6 +155,7 @@ function Company() {
                   </Btn>
                 </div>
               ) : null}
+              </div>
             </Field>
           </Fields>
         </Card>
