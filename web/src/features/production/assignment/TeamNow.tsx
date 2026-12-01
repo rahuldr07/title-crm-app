@@ -33,13 +33,16 @@ function Desk({ rows, zone, mayOpen, loading, failed }: { rows: readonly DeskRow
   const shown = dept ? rows.filter((r) => r.dept.split(', ').includes(dept)) : rows
   const counts = deskCounts(shown)
   const depts = [...new Set(rows.flatMap((r) => (r.dept ? r.dept.split(', ') : [])))]
-  const exportRef = useContext(TeamExport)
+  const { run: exportRef, ready } = useContext(TeamExport)
+  const usable = !loading && !failed && shown.length > 0
   useEffect(() => {
     exportRef.current = () => downloadCSV(csvName('team'), teamCsv(shown.filter((r) => inTeamView(r, view)), zone))
+    ready(usable)
     return () => {
       exportRef.current = null
+      ready(false)
     }
-  }, [exportRef, shown, view, zone])
+  }, [exportRef, ready, usable, shown, view, zone])
 
   return (
     <>

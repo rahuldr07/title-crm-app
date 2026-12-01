@@ -89,6 +89,7 @@ function Reports() {
         title="Reports"
         sub={`${periodText(tab, day, range)} · order times in ${TZ}`}
         actions={
+          tab === 'Day' || can('reports.export') ? (
           <>
             {tab === 'Day' ? <ReportPeriod tab={tab} day={day} onDay={setDay} range={range} onRange={setRange} /> : null}
             {can('reports.export') ? (
@@ -97,6 +98,7 @@ function Reports() {
               </Btn>
             ) : null}
           </>
+          ) : undefined
         }
         tabs={<Tabs id="reports" tabs={tabs} value={tab} onChange={(t) => go(t)} />}
       />

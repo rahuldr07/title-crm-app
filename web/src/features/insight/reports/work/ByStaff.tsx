@@ -153,7 +153,7 @@ export function ByStaff({ initial }: { initial?: string | undefined }) {
               },
             ],
           }))}
-          emptyText={dept ? `Nobody in ${stageName(dept)} matches. Clear the filters to see everyone.` : 'Nobody has stage work today. People appear here as soon as the engine assigns them an order.'}
+          emptyText={worked.length ? 'Nobody matches these filters. Reset them to see everyone.' : 'Nobody has stage work today. People appear here as soon as the engine assigns them an order.'}
         />
         </Card>
         <DeptChart />

@@ -3,7 +3,12 @@ import type { CsvRow } from '@/shared/lib/csv'
 import type { TeamViewKey } from '@/domain/orders/desk'
 import type { DeskRow } from './team'
 
-export const TeamExport = createContext<{ current: (() => void) | null }>({ current: null })
+export interface TeamExporter {
+  run: { current: (() => void) | null }
+  ready: (on: boolean) => void
+}
+
+export const TeamExport = createContext<TeamExporter>({ run: { current: null }, ready: () => undefined })
 
 export const inTeamView = (r: DeskRow, view: TeamViewKey): boolean => view === 'all' || r[view]
 

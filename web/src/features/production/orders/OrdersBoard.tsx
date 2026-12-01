@@ -78,7 +78,7 @@ export function OrdersBoard({ orders, onOpen, onAll, nameOf, at }: { orders: rea
         empty: `No open orders are on ${name}.`,
         count: counts.get(key) ?? 0,
         more: (counts.get(key) ?? 0) > CAP ? (
-          <LinkButton className="justify-self-start text-13" label={`View all ${counts.get(key)} orders on ${name}`} onClick={() => onAll([key, ...Object.keys(BOARD_FOLD).filter((k) => BOARD_FOLD[k] === key)].join('|'))}>
+          <LinkButton className="tf-board__more justify-self-start text-13" label={`View all ${counts.get(key)} orders on ${name}`} onClick={() => onAll([key, ...Object.keys(BOARD_FOLD).filter((k) => BOARD_FOLD[k] === key)].join('|'))}>
             View all {counts.get(key)} →
           </LinkButton>
         ) : undefined,

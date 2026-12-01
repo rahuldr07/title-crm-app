@@ -220,6 +220,7 @@ export function ServerBilling() {
           ageing.failed ? <Banner tone="danger">Outstanding payments could not be read from the server.</Banner> : <ServerOwed rows={ageRows(ageing.rows ?? [])} today={today} />
         ) : (
           <BillingMonth
+            key={month}
             onAll={() => go('invoices')}
             onOwed={() => go('owed')}
             late={toCents(d.figures.late) > 0n ? `${usd(d.figures.late)} late across ${plural(d.facts.overdue, 'invoice')}` : null}

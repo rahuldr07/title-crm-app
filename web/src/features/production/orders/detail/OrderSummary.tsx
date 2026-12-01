@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Order } from '@/data/types'
 import { deliveryOf, dueMeta, standingOf } from '@/domain/orders/orderState'
-import { fmtDT } from '@/shared/lib/format'
+import { fmtDT, TZ } from '@/shared/lib/format'
 import { LinkButton } from '@/shared/ui/Button'
 import { Card, CardHead } from '@/shared/ui/Card'
 import { LateChip, Status } from '@/shared/ui/Chip'
@@ -18,7 +18,7 @@ export function OrderSummary({ o, place, who, onEdit }: { o: Order; place: strin
     ['Stage', <Status key="st" code={o.stt} />],
     ['Assigned to', who || '—'],
     ['Due status', due.late && due.tone === 'late' ? <LateChip key="due" for={due.late} /> : due.rel || '—'],
-    ['Due (ET)', fmtDT(o.due)],
+    [`Due (${TZ})`, fmtDT(o.due)],
   ]
   return (
     <Card id="summary">

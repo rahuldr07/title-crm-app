@@ -74,7 +74,7 @@ export function AllInvoices({ grid, setGrid, onClient }: { grid: boolean; setGri
     setRange(rangeForMonth(m))
   }
 
-  const statusPills = pillsOf(inScope, status)
+  const statusPills = pillsOf(needle ? inScope.filter((i) => `${i.id} ${i.cl}`.toLowerCase().includes(needle)) : inScope, status)
   const period = periodOf(range, months, dates)
   const setPeriod = (v: string) => {
     setDates(v === 'custom')

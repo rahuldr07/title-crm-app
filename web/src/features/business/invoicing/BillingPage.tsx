@@ -165,6 +165,7 @@ function Billing() {
       <TabPanel id="billing" index={labels.indexOf(label)}>
         {view === 'month' ? (
           <BillingMonth
+            key={month}
             onAll={() => go('invoices')}
             onOwed={() => go('owed')}
             late={d.figures.late > 0 ? `${money(d.figures.late)} late across ${plural(d.overdue.length, 'invoice')}` : null}
