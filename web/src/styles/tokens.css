@@ -505,7 +505,7 @@
   --bar-h: 4.5rem;
   --content-max-width: 94.375rem;
   --page-gutter: 1.5rem;
-  --frame-top: var(--space-3);
+  --frame-top: var(--space-6);
   --frame-bottom: var(--space-8);
   --frame-bottom-narrow: var(--frame-bottom);
   --page-gutter-narrow: 1rem;

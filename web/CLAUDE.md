@@ -264,9 +264,9 @@ not checked there; a utility on a token is the way to style a one-off.
 `--radius-card` 10, `--radius-sheet` 12, `--radius-dialog` 14 and `--radius-full`
 (`rounded-xs`, `rounded-ctl`, `rounded-card`, `rounded-sheet`, `rounded-dialog`,
 `rounded-full`), the owner's reference theme of 25 Nov 2026 (`plans/reference-theme.md`).
-`full` is every chip, pill, status, segment, avatar and switch; `card` every card-like
+`full` is every chip, pill, status, avatar and switch; `card` every card-like
 surface (a card, a figure tile, a table's frame, a list item, a menu, a popover, a picker,
-a banner, a request card, the paper); `ctl` a button, a field, a tab, a sidebar item, a
+a banner, a request card, the paper); `ctl` a button, a field, a tab, a view toggle (`tf-segmented`, as the reference draws List and Board), a sidebar item, a
 listbox option, a menu item, a toast and a note or quote box inside a card; `xs` the small things inside them (a checkbox, a kbd, the tooltip,
 a toast's record chip, the header's sort and ⋯, a chart swatch); `sheet` the peek
 panel and a phone popup; `dialog` the dialog, a phone bottom sheet and the lock
