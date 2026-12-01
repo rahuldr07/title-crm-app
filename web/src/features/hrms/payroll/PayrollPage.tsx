@@ -97,10 +97,11 @@ function Payroll() {
     ask({
       intent: 'check',
       title: `Lock attendance for ${month}?`,
-      body: `Attendance is frozen at today’s figures, so the payroll is worked out on numbers that stop moving.${noCtc.length ? ` ${noCtc.length} active ${noCtc.length === 1 ? 'person has' : 'people have'} no salary set and will not be paid this month.` : ''}`,
+      body: `Days present, paid leave and unpaid days for ${month} are frozen at today’s figures, so salaries are worked out on numbers that stop moving. Leave or attendance approved after this is not counted in ${month}.${noCtc.length ? ` ${noCtc.length} active ${noCtc.length === 1 ? 'person has' : 'people have'} no salary set and will not be paid this month.` : ''} The message that follows offers Undo.`,
       facts: [
-        ['People', String(totals.list.length)],
-        ['Gross', inr(totals.gross)],
+        ['Employees on payroll', String(totals.list.length)],
+        ['Unpaid days', String(totals.lop.reduce((a, x) => a + x.unpaid, 0))],
+        ['Gross earnings', inr(totals.gross)],
         ...net,
       ],
       confirm: 'Lock attendance',
