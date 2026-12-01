@@ -214,7 +214,7 @@ function PettyCash() {
             <Kpi
               title="Last cash check"
               value={glance.short === null ? '—' : glance.short ? `${shortWords(glance.short)} ${inr(Math.abs(glance.short))}` : 'Matched'}
-              tone={glance.short ? 'bad' : undefined}
+              tone={glance.short ? 'bad' : glance.short === 0 ? 'ok' : undefined}
               detail={glance.short === null ? 'Not counted yet' : 'Compared with cash records'}
             />
           </Kpis>

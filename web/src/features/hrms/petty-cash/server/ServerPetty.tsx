@@ -162,7 +162,7 @@ export function ServerPetty() {
             <Kpi
               title="Last cash check"
               value={!lastCount ? '—' : short === null ? inr2(num(lastCount.counted)) : short ? `${shortWords(short)} ${inr2(Math.abs(short))}` : 'Matched'}
-              tone={short ? 'bad' : undefined}
+              tone={short ? 'bad' : short === 0 && lastCount ? 'ok' : undefined}
               detail={!lastCount ? 'not counted yet' : short === null ? 'counted, no ledger figure to compare' : 'Compared with cash records'}
             />
           </Kpis>
