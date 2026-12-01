@@ -24,13 +24,13 @@ import { Dialog, DialogContent } from '@/shared/ui/primitives/dialog'
 import { DialogTop } from '@/shared/ui/DialogParts'
 import { Sheet, SheetContent } from '@/shared/ui/primitives/sheet'
 import { TooltipProvider } from '@/shared/ui/primitives/tooltip'
-import { AutoTip } from '@/shared/ui/AutoTip'
 import { CHAT_PANEL_ID, toggleChat, useChatPanel } from '@/domain/chat/chatPanel'
 import { useGo } from '@/shared/hooks/useGo'
 import { useChatMode } from './chatMode'
 import type { ChatPanel as ChatPanelView } from '@/features/chat'
 
 const LockScreen = lazy(() => import('./LockScreen'))
+const AutoTip = lazy(() => import('@/shared/ui/AutoTip').then((m) => ({ default: m.AutoTip })))
 const ServerSync = lazy(() => import('./ServerSync'))
 const ChatSync = lazy<ComponentType<{ toast: Toast }>>(() =>
   import('./ChatSync').catch((reason: unknown) => {
@@ -308,7 +308,9 @@ export function AppShell() {
           </div>
         )}
         <Modals />
-        <AutoTip />
+        <Suspense fallback={null}>
+          <AutoTip />
+        </Suspense>
         <Suspense fallback={null}>
           <Toaster lift={bottomNav} />
         </Suspense>
