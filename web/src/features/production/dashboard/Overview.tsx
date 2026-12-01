@@ -10,17 +10,19 @@ import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
 import { PageHead } from '@/shared/ui/PageHead'
 import type { Need } from './dashboard'
 
-export function OverviewHead({ sub }: { sub: string }) {
-  return <PageHead title="Overview" sub={sub} />
-}
-
-export function NewOrderTile({ show }: { show: boolean }) {
+export function OverviewHead({ sub, add }: { sub: string; add?: boolean }) {
   const navigate = useGo()
-  return show ? (
-    <Btn size="lg" className="h-full" onClick={() => navigate({ to: '/orders/new' })}>
-      ＋ New order
-    </Btn>
-  ) : null
+  return (
+    <PageHead
+      title="Overview"
+      sub={sub}
+      actions={add ? (
+        <Btn variant="primary" onClick={() => navigate({ to: '/orders/new' })}>
+          ＋ New order
+        </Btn>
+      ) : undefined}
+    />
+  )
 }
 
 function Needs({ needs }: { needs: readonly Need[] }) {
@@ -65,7 +67,7 @@ function BarCard({ title, link, onLink, label, rows, max, note }: { title: strin
 export function WorkCards({ needs, stages, waiting, load }: { needs: readonly Need[]; stages: BarListRow[]; waiting: string; load: { lines: readonly { dept: string; room: string; sub: string; avail?: string; given?: string }[]; note?: string } | null }) {
   const navigate = useGo()
   return (
-    <div className="mt-(--stack) grid grid-cols-[minmax(0,1fr)] items-start gap-4 min-[1080px]:grid-cols-2">
+    <div className="mt-(--stack) grid grid-cols-[minmax(0,1fr)] items-stretch gap-4 min-[1080px]:grid-cols-2">
       <Needs needs={needs} />
       <BarCard
         title="Open orders by stage"

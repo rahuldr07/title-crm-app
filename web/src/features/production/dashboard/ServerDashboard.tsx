@@ -25,7 +25,7 @@ import { useReportsBook } from '@/domain/reports/reportsBook'
 import { dayLabel, istDay } from '@/shared/lib/ist'
 import { deptLines, needsOf, oldestLate, waitingNote } from './dashboard'
 import { Money } from './MoneyGlance'
-import { NewOrderTile, OverviewHead, WorkCards } from './Overview'
+import { OverviewHead, WorkCards } from './Overview'
 
 export function ServerDashboard() {
   const navigate = useGo()
@@ -45,7 +45,7 @@ export function ServerDashboard() {
   const available = team.filter((p) => p.state !== 'leave' && p.state !== 'off').length
   const inn = team.filter((p) => p.state === 'working' || p.state === 'idle' || p.state === 'waiting').length
   const sub = `${weekdayShort(today)} ${dayLabel(today)}${team.length ? ` · ${available} of ${team.length} available today · ${inn ? `${inn} checked in now` : 'nobody checked in yet'}` : ''}`
-  const head = <OverviewHead sub={sub} />
+  const head = <OverviewHead sub={sub} add={orderBook.caps.create} />
 
   if (!d || book.unread.includes('dashboard')) {
     return (
@@ -88,7 +88,7 @@ export function ServerDashboard() {
     <>
       {head}
       <div>
-        <Kpis label="Today" compact>
+        <Kpis label="Today">
           <Kpi title="Open orders" value={d.open_orders} detail={`${d.throughput.received_today} received today`} hint="Open Orders" onClick={() => navigate({ to: '/orders' })} />
           <Kpi
             title="Due in 4 hours"
@@ -113,7 +113,6 @@ export function ServerDashboard() {
             hint="Open Reports › Turnaround"
             onClick={() => navigate({ to: '/reports', search: { tab: 'Turnaround' } })}
           />
-          <NewOrderTile show={orderBook.caps.create} />
         </Kpis>
       </div>
       <WorkCards needs={needs} stages={stages} waiting={waitingNote(d.waiting?.count ?? 0, [], String)} load={load} />

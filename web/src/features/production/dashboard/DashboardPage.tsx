@@ -33,7 +33,7 @@ import { useReportsBook } from '@/domain/reports/reportsBook'
 import { deptLines, insidePromise, worstUnplaced, needsOf, oldestLate, sentOn, waitingCount, waitingNote } from './dashboard'
 import { seedLoad } from '@/domain/assignment/loadRows'
 import { MoneyGlance } from './MoneyGlance'
-import { NewOrderTile, OverviewHead, WorkCards } from './Overview'
+import { OverviewHead, WorkCards } from './Overview'
 import { ServerDashboard } from './ServerDashboard'
 
 const soonest = (orders: readonly EditedOrder[]): EditedOrder | undefined => orders.filter((o) => orderState(o) === 'soon').sort((a, b) => +a.due - +b.due)[0]
@@ -85,13 +85,13 @@ function Dashboard() {
       valueSub: s.late ? `${s.late} late` : undefined,
     }))
   const depts = deptLines(seedLoad(desks, loads, now()))
-  const wishes = celebrationsWithin(allStaff, now(), 7).filter((c) => c.kind === 'birthday')
+  const wishes = celebrationsWithin(allStaff, now(), 7)
 
   return (
     <>
-      <OverviewHead sub={`${weekdayShort(iso(now()))} ${fmtDate(now())} · ${heads.available} of ${heads.team} available today · ${heads.checkedIn ? `${heads.checkedIn} checked in now` : 'nobody checked in yet'}`} />
+      <OverviewHead sub={`${weekdayShort(iso(now()))} ${fmtDate(now())} · ${heads.available} of ${heads.team} available today · ${heads.checkedIn ? `${heads.checkedIn} checked in now` : 'nobody checked in yet'}`} add />
       <div>
-        <Kpis label="Today" compact>
+        <Kpis label="Today">
           <Kpi title="Open orders" value={openCount()} detail={`${received.length} received today`} hint="Open Orders" onClick={() => navigate({ to: '/orders' })} />
           <Kpi title="Due in 4 hours" value={atRiskCount()} detail={soon ? `${soon.id}, due ${dueMeta(soon.due).rel}` : 'Nothing due that soon'} hint="Open the orders due soon" onClick={() => navigate({ to: '/orders', search: { pill: 'due-soon' } })} />
           <Kpi
@@ -110,14 +110,13 @@ function Dashboard() {
             hint="Open Reports › Turnaround"
             onClick={() => navigate({ to: '/reports', search: { tab: 'Turnaround' } })}
           />
-          <NewOrderTile show />
         </Kpis>
       </div>
       <WorkCards needs={needs} stages={stages} waiting={waitingNote(waitingCount(orders), orders, (c) => statusName(c, statuses))} load={can('assign') ? { lines: depts } : null} />
       {can('pricing') ? <MoneyGlance /> : null}
       {wishes.length ? (
         <div className="mt-(--stack)">
-          <TeamWishes celebrations={wishes} title="Birthdays this week" />
+          <TeamWishes celebrations={wishes} title="Birthdays & work anniversaries this week" />
         </div>
       ) : null}
     </>
