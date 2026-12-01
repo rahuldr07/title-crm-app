@@ -14,6 +14,8 @@ export interface KanbanColumn {
   label: string
   total?: ReactNode
   empty?: string
+  more?: ReactNode
+  count?: number
 }
 
 export function Strip({
@@ -98,12 +100,12 @@ export function Lane({
   const { setNodeRef, isOver } = useDroppable({ id: column.key })
   const Head = under ? 'h3' : 'h2'
   return (
-    <section ref={setNodeRef} className="tf-board__col" data-over={isOver ? '' : undefined} data-refused={refused ? '' : undefined} aria-label={`${column.label}, ${ids.length}`}>
+    <section ref={setNodeRef} className="tf-board__col" data-over={isOver ? '' : undefined} data-refused={refused ? '' : undefined} aria-label={`${column.label}, ${column.count ?? ids.length}`}>
       <Head className="tf-board__head text-13">
         <span className="tf-board__name truncate">{column.label}</span>
         <span className="flex items-baseline gap-2 tabular-nums">
           {column.total !== undefined ? <span className="font-medium text-ink2">{column.total}</span> : null}
-          <span>{ids.length}</span>
+          <span>{column.count ?? ids.length}</span>
         </span>
       </Head>
       {refused ? <Why id={`lane-${column.key}-why`}>{refused}</Why> : null}
@@ -113,6 +115,7 @@ export function Lane({
           {ids.length ? null : <p className="tf-board__empty">{column.empty ?? 'Nothing here. Drag a card in.'}</p>}
         </div>
       </SortableContext>
+      {column.more ?? null}
     </section>
   )
 }

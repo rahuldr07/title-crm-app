@@ -10,24 +10,18 @@ export function InboxQueue({
   drafts,
   current,
   onPick,
-  head,
   names,
   server,
 }: {
   drafts: readonly WireDraft[]
   current: string | null
   onPick: (id: string) => void
-  head: string
   names: Names
   server: boolean
 }) {
   return (
-    <nav aria-label="Emails" className="min-w-0 @min-[52rem]:sticky @min-[52rem]:top-(--topbar-height) @min-[52rem]:max-h-[calc(100dvh-var(--topbar-height))] @min-[52rem]:overflow-auto">
-      <p className="px-1 pb-2 text-sm font-semibold">
-        {head}
-        <span className="block text-13 font-normal text-ink2">Rush first, then oldest</span>
-      </p>
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,12rem),1fr))] gap-2.5 pb-2">
+    <nav aria-label="Emails" className="mb-(--stack) min-w-0">
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-3">
         {drafts.map((d) => {
           const chip = chipOf(d)
           const where = placeOf(d) ?? d.message.subject ?? 'No address read'

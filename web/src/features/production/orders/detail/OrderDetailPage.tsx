@@ -24,7 +24,9 @@ import { useOrderDocuments } from '@/domain/intake/useDocuments'
 import { curStageOf } from '@/domain/assignment/sla'
 import { useStageName } from '@/domain/company/naming'
 import { countyName } from '@/domain/counties/counties'
-import { wallNow } from '@/shared/lib/clock'
+import { OrderSummary } from './OrderSummary'
+import { withOf } from '@/features/production/orders/orderRows'
+import { now, wallNow } from '@/shared/lib/clock'
 import { useServerMyWork } from '@/domain/assignment/useAssignmentServer'
 import { nextNumber, summarise } from '@/domain/assignment/serverQueue'
 import { myQueue } from '@/domain/orders/ordersFilter'
@@ -261,6 +263,7 @@ function OrderView({ base }: { base: Order }) {
       {act || v.reading ? null : <Banner tone="info" margin="0 0 12px" title="You can view this order. Only the people on it can change it." />}
       <DocDock set={docs.set} target={target} spots={spots} onPoint={setLit} open={shown} onOpen={setShown} popOut={`/orders/${o.id}/form`}>
         <div className="@container grid gap-3">
+          <OrderSummary o={o} place={v.place} who={withOf(o, now(), whoName).who} onEdit={act ? () => focusPart('rail', true) : null} />
           {docs.form ? (
             <>
               <ReadThisFirst order={o} form={docs.form} set={docs.set} stage={stage} lit={lit} onPoint={point} />

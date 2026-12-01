@@ -236,7 +236,7 @@ export default function Orders() {
             </Banner>
           ) : (
             <>
-              <OrdersBoard orders={shown} onOpen={openFromBoard} nameOf={nameOf} at={at} />
+              <OrdersBoard orders={shown} onOpen={openFromBoard} onAll={(stage) => navigate({ to: '/orders', search: { stage } })} nameOf={nameOf} at={at} />
               <p className="m-0 mt-3 flex flex-wrap items-center gap-3 text-13" aria-live="polite">
                 {list.loading ? 'Loading the orders.' : `Showing ${shown.length} of ${list.total} orders.`}
                 {list.more ? <Btn variant="outline" onClick={list.more}>Show more</Btn> : null}
@@ -264,13 +264,13 @@ export default function Orders() {
             failed: list.failed,
             onRetry: list.retry,
           }}
-          features={{ select: lead }}
-          min={980}
+          features={{ select: lead, menu: false }}
+          min={820}
           cols={[
-            { l: 'Order', w: 150, card: 'primary' },
+            { l: 'Order', w: 140, card: 'primary' },
             { l: 'Property', w: 160, f: 1.4, card: 'secondary', skey: 'property' },
-            { l: 'Stage', w: 140, card: 'secondary', skey: 'stage' },
-            ...(parted ? [{ l: wide ? 'Assigned to' : 'Your part', w: 170, card: wide ? ('hide' as const) : ('secondary' as const), ...(wide ? { skey: 'holder' } : {}) }] : []),
+            { l: 'Stage', w: 130, card: 'secondary', skey: 'stage' },
+            ...(parted ? [{ l: wide ? 'Assigned to' : 'Your part', w: 150, card: wide ? ('hide' as const) : ('secondary' as const), ...(wide ? { skey: 'holder' } : {}) }] : []),
             { l: `Due (${TZ})`, w: 150, card: 'secondary', skey: 'due' },
             ...(signed ? [{ l: 'Signals', w: 120, hideBelow: 'lg' as const }] : []),
           ]}

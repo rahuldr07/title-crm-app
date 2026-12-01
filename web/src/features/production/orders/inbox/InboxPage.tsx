@@ -207,9 +207,11 @@ function Inbox() {
       <InboxHead />
       <Fault text={failed ? 'The drafts could not be read from the server. Reload to try again.' : null} />
       {capped ? <Note bottom={12}>Showing the newest 200 of each kind.</Note> : null}
-      <div className="mb-3">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <Seg label="Show" value={view} onChange={(v) => { setView(v); setCur(null) }} options={[['waiting', 'Waiting', waiting], ['created', 'Created'], ['dismissed', 'Dismissed']]} />
+        <span className="text-13 text-ink2">{head} · Rush first, then oldest</span>
       </div>
+      {!loading && draft ? <InboxQueue drafts={drafts} current={draft.id} onPick={go} names={names} server={server} /> : null}
       <DocDock set={set} target={target} spots={spots} onPoint={setLit} open={open} onOpen={setOpen} popOut={draft ? `/orders/inbox/${draft.id}/form` : null} button={false}>
         {loading ? (
           <Note>Loading the drafts from the server.</Note>
@@ -217,9 +219,8 @@ function Inbox() {
           <Note>{view === 'waiting' ? 'No emails waiting. Each email forwarded to the address above becomes a draft here, and nothing becomes an order until a person presses Create order.' : 'Nothing here.'}</Note>
         ) : (
           <div className="@container">
-            <div className="grid gap-(--stack) @min-[52rem]:grid-cols-[15.5rem_minmax(0,1fr)]">
-              <InboxQueue drafts={drafts} current={draft.id} onPick={go} head={head} names={names} server={server} />
-              <div ref={details} className="@container min-w-0">
+            <div className="grid gap-(--stack)">
+              <div ref={details} className="@container min-w-0 rounded-card border border-border p-(--card-pad)">
                 <p className="sr-only" aria-live="polite">
                   {`${place}, ${placeOf(draft) ?? draft.message.subject ?? ''}. ${statusLine(draft, live ? problems.length : 0)}`}
                 </p>
