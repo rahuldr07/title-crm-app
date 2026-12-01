@@ -89,23 +89,26 @@ function Reports() {
         title="Reports"
         sub={`${periodText(tab, day, range)} · order times in ${TZ}`}
         actions={
-          can('reports.export') ? (
-            <Btn variant="outline" onClick={exportTab} {...blockedBy(loading && 'The report is still loading.', !exporter && 'This report has nothing to export.')}>
-              Export CSV
-            </Btn>
-          ) : undefined
+          <>
+            {tab === 'Day' ? <ReportPeriod tab={tab} day={day} onDay={setDay} range={range} onRange={setRange} /> : null}
+            {can('reports.export') ? (
+              <Btn variant="outline" onClick={exportTab} {...blockedBy(loading && 'The report is still loading.', !exporter && 'This report has nothing to export.')}>
+                Export CSV
+              </Btn>
+            ) : null}
+          </>
         }
         tabs={<Tabs id="reports" tabs={tabs} value={tab} onChange={(t) => go(t)} />}
       />
 
       <TabPanel id="reports" index={tabs.indexOf(tab)}>
-        <p className="mb-3 text-ink2">{TAB_INTRO[tab]}</p>
-        <ReportPeriod tab={tab} day={day} onDay={setDay} range={range} onRange={setRange} />
         {views && view ? (
           <div className="mb-3">
             <Seg label="View" options={views.map((v) => [v, v] as const)} value={view} onChange={(v) => go(tab, { sub: v === views[0] ? undefined : v })} />
           </div>
         ) : null}
+        <p className="mb-3 text-ink2">{TAB_INTRO[tab]}</p>
+        {tab === 'Day' ? null : <ReportPeriod tab={tab} day={day} onDay={setDay} range={range} onRange={setRange} />}
         {view === 'Received' ? <Received day={day} initialFocus={focus} /> : null}
         {view === 'Assigned' ? <Assigned day={day} onOpenStaff={() => openStaff()} /> : null}
         {view === 'By person' ? <ByStaff key={person ?? 'all'} initial={person} /> : null}

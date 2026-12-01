@@ -57,6 +57,7 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
             key: 'done',
             title: 'Completed',
             value: <span className="text-success-text">{done}</span>,
+            tone: 'ok',
             detail: `${os.length ? Math.round((done / os.length) * 100) : 0}% of these orders`,
             count: done,
           },
@@ -144,7 +145,7 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
               </CardBody>
             </Card>
           ) : null}
-          <SectionHead>Orders by client and stage</SectionHead>
+          {phone && clients.length ? <SectionHead>Orders by client and stage</SectionHead> : null}
           {phone && clients.length ? (
             <PhoneCards
               label="Orders by client and current stage"
@@ -170,7 +171,8 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
               }))}
             />
           ) : (
-          <Card>
+          <Card collapsible defaultOpen={false} top={16}>
+            <CardHead title="Orders by client and stage" />
             <MatrixTable label="Orders by client and current stage" min={880}>
               <thead>
                 <tr>
@@ -237,7 +239,7 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
             Only the orders received {on}. The board and Overview count every open order, so their stage figures are larger.
           </Note>
 
-          <SectionHead>Orders by client and product</SectionHead>
+          {phone && clients.length ? <SectionHead>Orders by client and product</SectionHead> : null}
           {phone && clients.length ? (
             <PhoneCards
               label="Orders by client and product"
@@ -257,7 +259,8 @@ export function Received({ day, initialFocus }: { day: string; initialFocus?: st
               }))}
             />
           ) : (
-          <Card>
+          <Card collapsible defaultOpen={false} top={16}>
+            <CardHead title="Orders by client and product" />
             <MatrixTable label="Orders by client and product" min={200 + products.length * 60}>
               <thead>
                 <tr>

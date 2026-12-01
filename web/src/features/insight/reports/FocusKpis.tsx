@@ -9,7 +9,7 @@ export interface FocusCard {
   value: ReactNode
   detail: ReactNode
   count?: number
-  tone?: 'bad' | 'warn' | undefined
+  tone?: 'ok' | 'bad' | 'warn' | undefined
 }
 
 export function FocusKpis({
