@@ -9,13 +9,14 @@ import { PAYMONTHS } from '@/data/hrms'
 import { LATEST_PAY_MONTH, payCfgOf, runIn, runStateOf, useRuns } from '@/domain/payroll/payruns'
 import { useStaff, findPerson } from '@/domain/people/roster'
 import { payslipOf, ytd } from '@/domain/payroll/payroll'
+import { ptStateOf } from '@/domain/payroll/structure'
 import { PAY_WORDS, payParts } from '@/domain/payroll/payWords'
 import { words } from '@/domain/payroll/amountInWords'
 import { fyOfPayMonth } from '@/domain/payroll/fiscalYear'
 import { inr, inr2 } from '@/domain/company/money'
 import { roleName } from '@/domain/auth/permissions'
 import { usePayslipDownloads } from '@/shared/hooks/usePayslipDownloads'
-import { ordinal } from '@/shared/lib/format'
+import { fmtUsDate, ordinal } from '@/shared/lib/format'
 import { bankProblem } from '@/shared/lib/forms'
 import { Note } from '@/shared/ui/Layout'
 import { PayslipHead, PayslipSheet, type SlipView } from './PayslipParts'
@@ -139,6 +140,8 @@ function SeedPayslipDetail() {
   const note = payslipNote(slip, person.n.split(' ')[0] ?? person.n, month)
   const parts = payParts(s)
   const problem = bankProblem(person.bank)
+  const full = mine || can('people')
+  const shown = (v: string) => (!v?.trim() ? 'Not on file' : full ? v : `•••• ${v.trim().slice(-4)}`)
   const leave = s.a.paidLeave || s.a.lop ? [s.a.paidLeave ? `${s.a.paidLeave} paid` : '', s.a.lop ? `${s.a.lop} unpaid` : ''].filter(Boolean).join(' · ') : 'No leave this month'
   const view: SlipView = {
     company: tenant.name,
@@ -147,10 +150,17 @@ function SeedPayslipDetail() {
     netWords: `Rupees ${words(parts.paid)}`,
     facts: [
       ['Name', person.n],
+      ['Employee ID', person.id.toUpperCase()],
       ['Department', person.dep.map(stageName).join(', ') || '—'],
       ['Role', roleName(person.r)],
+      ['Date of joining', person.doj ? fmtUsDate(person.doj) : '—'],
+      ['Work state', ptStateOf(person, cfg)],
+      ['PAN', shown(person.pan)],
+      ['UAN', shown(person.uan)],
+      ...(person.esicNo ? [['ESIC no.', shown(person.esicNo)] as [string, string]] : []),
+      ['Bank account', problem ? 'Not on file' : `${person.bank.name || 'Account'} ending ${person.bank.acct.trim().slice(-4)}`],
       ['Days in the month', String(s.a.days)],
-      ['Working days', String(s.a.working)],
+      ['Paid days', String(s.a.working - s.unpaid)],
       ['Leave', leave],
     ],
     earnings: s.earn.map(([l, v]) => [l, inr2(v)]),

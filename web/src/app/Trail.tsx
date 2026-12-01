@@ -34,7 +34,7 @@ export function Trail() {
   })
   if (crumbs.length < 2) return null
   return (
-    <nav className="tf-crumb" aria-label="Breadcrumb">
+    <nav className="tf-crumb print:hidden" aria-label="Breadcrumb">
       <ol>
         {crumbs.map((c) => (
           <li key={c.label} aria-current={c.to ? undefined : 'page'}>

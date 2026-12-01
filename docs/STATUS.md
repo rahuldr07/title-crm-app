@@ -37,6 +37,11 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 1 Dec (payslip and its PDF, owner): the payslip is a framed sheet: company and the amount paid, an
+  employee block (ID, department, role, joining date, work state, PAN, UAN, ESIC, bank, days), Earnings
+  beside Deductions in one ruled box, then the paid line with the amount in words. PAN, UAN and ESIC
+  show in full only on one's own slip or with `people`. Download PDF prints one A4 page named
+  "Payslip <name> <month>", without the app's frame.
 - 30 Nov (more light themes, owner): the other four backgrounds from the comparison are themes of
   their own, Blue-grey, Cool grey, Lavender and Mint (`sky`, `slate`, `lavender`, `mint`), beside the
   default, now named Warm stone (still `day`). Each is the Day block with five surfaces changed.
