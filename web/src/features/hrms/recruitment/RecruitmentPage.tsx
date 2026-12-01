@@ -2,6 +2,7 @@ import { useStageName } from '@/domain/company/naming'
 import { useState } from 'react'
 import { useSearch } from '@tanstack/react-router'
 import { Btn, LinkButton } from '@/shared/ui/Button'
+import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { TabPanel, Tabs } from '@/shared/ui/Tabs'
 import { Seg } from '@/shared/ui/Seg'
 import { HiringBoard } from './HiringBoard'
@@ -182,10 +183,23 @@ function Recruitment() {
             }))}
           />
         ) : (
+          <>
+          <Kpis label="Openings in figures">
+            <Kpi title="Openings" value={openings.length} detail="raised and still open" />
+            <Kpi title="Positions to fill" value={seats} detail={`across ${plural(openings.length, 'opening')}`} />
+            <Kpi title="On the board" value={live.length} detail="candidates in progress" />
+            <Kpi title="At offer" tone="ok" value={live.filter((c) => c.stage === 'Offer' || c.stage === 'Verification').length} detail="offer or verification" />
+          </Kpis>
+          <div className="my-3 flex justify-end">
+            <Btn variant="outline" onClick={() => show('Candidates')}>
+              Review candidates
+            </Btn>
+          </div>
           <DataTable
             noun="openings"
             mobile="cards"
-            min={860}
+            min={760}
+            features={{ menu: false }}
             emptyText="No opening is raised yet. Use New opening in the ⋯ menu to start one."
             cols={[{ l: 'Opening', f: 2 }, { l: 'Filled', card: 'secondary' }, { l: 'On the board', num: true }, { l: 'At offer', num: true }, { l: 'Opened', card: 'secondary' }, { l: 'Why', f: 3, card: 'secondary' }]}
             rows={openings.map((o) => {
@@ -206,6 +220,7 @@ function Recruitment() {
               }
             })}
           />
+          </>
         )}
       </TabPanel>
       {opened ? <CandidatePanel c={opened} times={timesOf(opened)} onClose={() => setPeek(null)} /> : null}
