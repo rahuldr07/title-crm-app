@@ -223,6 +223,7 @@ html:has(.tf-bottomnav):has([data-actions]):not([data-look="classic"], [data-loo
 :is(.tf-alert__below, .tf-alert__action):not([data-look="classic"], [data-look="classic"] *) { grid-column: 2; min-width: 0; margin-top: var(--space-2); }
 .tf-alert__action:not([data-look="classic"], [data-look="classic"] *) { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 @media (max-width: 639.98px) { .tf-alert__below:not([data-look="classic"], [data-look="classic"] *) { grid-column: 1 / -1; } }
+@media (min-width: 640px) { .tf-alert:has(> svg ~ .tf-alert__action):not([data-look="classic"], [data-look="classic"] *) { grid-template-columns: auto minmax(0, 1fr) auto; } .tf-alert > svg ~ .tf-alert__action:not([data-look="classic"], [data-look="classic"] *) { grid-column: 3; grid-row: 1 / span 3; align-self: center; margin-top: 0; } }
 .tf-alert--danger:not([data-look="classic"], [data-look="classic"] *) { --bs: var(--danger-soft); --bd: var(--danger-text); }
 .tf-alert--warning:not([data-look="classic"], [data-look="classic"] *) { --bs: var(--warning-soft); --bd: var(--warning-text); }
 .tf-alert--success:not([data-look="classic"], [data-look="classic"] *) { --bs: var(--success-soft); --bd: var(--success-text); }

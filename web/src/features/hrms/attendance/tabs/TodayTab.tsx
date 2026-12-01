@@ -60,14 +60,11 @@ export function TodayTab({
       ) : null}
       <Kpis>
         <Kpi title="Checked in now" value={heads.checkedIn} valueTone={heads.checkedIn ? 'ok' : undefined} detail={starts ?? `of ${heads.available} available${list.some(atHome) ? ` · ${list.filter(atHome).length} at home` : ''}`} />
-        <Kpi title="Available today" value={heads.available} detail={`of ${heads.team} with a shift`} />
-        <Kpi title="Away today" value={heads.leave + heads.off} detail={`${heads.leave} on leave${heads.off ? ` · ${heads.off} off shift` : ''}`} />
+        <Kpi title="Available today" tone="ok" value={heads.available} detail={`of ${heads.team} with a shift`} />
+        <Kpi title="Away today" tone="warn" value={heads.leave + heads.off} detail={`${heads.leave} on leave${heads.off ? ` · ${heads.off} off shift` : ''}`} />
       </Kpis>
-      <Note top={8}>{PRESENCE_TERMS}</Note>
-
       <SectionHead>Today’s staff attendance</SectionHead>
-      <Card padded>
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] items-start gap-4">
           {[...groups].map(([dept, people]) => {
             const din = people.filter((p) => stateOf(p)[1] === 'v').length
             const off = people.filter((p) => stateOf(p)[0] === PRESENCE.leave).length
@@ -76,17 +73,17 @@ export function TodayTab({
             const begins = [...new Set(people.map((p) => stateOf(p)[0]).filter((l) => l.startsWith('Starts ')))]
             const common = begins.length === 1 ? begins[0] : null
             const head = (
-              <span className="mb-2 grid w-full min-w-0 gap-0.5">
-                <b className="text-sm">{stageName(dept)}</b>
-                <span className={`tabular-nums ${din === 0 && unmarked ? 'text-danger-text' : ''} text-13`}>
+              <span className="grid w-full min-w-0 gap-0.5">
+                <b className="-mx-(--card-pad) -mt-(--card-pad) mb-2 rounded-t-card border-b border-border bg-surface3 px-(--card-pad) py-2.5 text-sm font-semibold text-heading">{stageName(dept)}</b>
+                <span className={`tabular-nums ${din === 0 && unmarked ? 'text-danger-text' : 'text-ink2'} text-13`}>
                   {din} of {people.length} checked in{off ? ` · ${off} on leave` : ''}
                   {phone ? (shown ? ' ▴' : ' ▾') : ''}
                 </span>
-                {common ? <span className="text-13">{common}</span> : null}
+                {common ? <span className="text-13 text-ink2">{common}</span> : null}
               </span>
             )
             return (
-              <div key={dept} className="min-w-0">
+              <Card key={dept} padded className="min-w-0">
                 {phone ? (
                   <Press
                     label={`${stageName(dept)}, ${din} of ${people.length} checked in`}
@@ -100,7 +97,7 @@ export function TodayTab({
                   head
                 )}
                 {shown ? (
-                  <Inline align={false} gap={6} className="flex-col">
+                  <Inline align={false} gap={2} className="mt-3 flex-col">
                     {people.map((p) => {
                       const [label, tone] = stateOf(p)
                       const sh = shiftOf(p)
@@ -110,11 +107,11 @@ export function TodayTab({
                           onClick={() => openPerson(p.id)}
                           label={`${p.n}, ${label}`}
                           title={`${sh.n} · ${shiftHours(sh)}`}
-                          className="flex items-center gap-2 text-left rounded-ctl p-2 w-full bg-surface2 border border-border"
+                          className="flex w-full items-center gap-2 rounded-ctl px-1 py-1.5 text-left hover:bg-surface2"
                         >
                           <Avatar name={p.n} small state={tone === 'v' ? 'in' : tone === 'r' ? 'off' : undefined} />
                           <span className="flex-1 min-w-0">
-                            <span className="text-13 font-semibold block whitespace-nowrap overflow-hidden text-ellipsis">
+                            <span className="block overflow-hidden text-13 text-ellipsis whitespace-nowrap">
                               {p.n}
                               {atHome(p) ? (
                                 <>
@@ -123,7 +120,12 @@ export function TodayTab({
                                 </>
                               ) : null}
                             </span>
-                            {label === common ? null : <span className="text-13">{label}</span>}
+                            {label === common ? null : (
+                              <>
+                                {' '}
+                                <Chip kind={tone}>{label}</Chip>
+                              </>
+                            )}
                           </span>
                         </Press>
                       )
@@ -131,11 +133,11 @@ export function TodayTab({
                   </Inline>
                 ) : null}
                 {shown && din === 0 && unmarked ? <div className="text-danger-text text-13 mt-2">Nobody checked in yet</div> : null}
-              </div>
+              </Card>
             )
           })}
-        </div>
-      </Card>
+      </div>
+      <Note top={12}>{PRESENCE_TERMS}</Note>
     </>
   )
 }

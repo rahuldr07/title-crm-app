@@ -104,10 +104,11 @@ export function LateTab({
       <DataTable
         noun="people"
         paged={false}
-        min={880}
+        min={760}
         mobile="cards"
+        features={{ menu: false }}
         cols={[
-          { l: 'Name', w: 200, f: 0, card: 'primary' },
+          { l: 'Name', w: 180, f: 0, card: 'primary' },
           { l: 'Shift (IST)', w: 130, f: 0 },
           { l: 'Times', w: 90, f: 0, card: 'secondary' },
           { l: 'Total late', w: 100, f: 0, card: 'secondary' },
@@ -171,14 +172,15 @@ export function LateTab({
         mobile="cards"
         paged={false}
         noun="late punches"
-        min={900}
+        min={800}
+        features={{ menu: false }}
         cols={[
-          { l: 'Date', w: 110, f: 0 },
-          { l: 'Who', w: 180, f: 0 },
-          { l: 'Shift', w: 120, f: 0 },
-          { l: 'Due in (IST)', w: 110, f: 0 },
-          { l: 'Punched (IST)', w: 110, f: 0 },
-          { l: 'Late by', w: 90, f: 0 },
+          { l: 'Date', w: 100, f: 0 },
+          { l: 'Who', w: 160, f: 0 },
+          { l: 'Shift', w: 100, f: 0, hideBelow: 'xl' },
+          { l: 'Due in (IST)', w: 90, f: 0 },
+          { l: 'Punched (IST)', w: 100, f: 0 },
+          { l: 'Late by', w: 70, f: 0 },
           { l: 'Reason given' },
           { l: '', w: 100, f: 0, sort: false },
         ]}

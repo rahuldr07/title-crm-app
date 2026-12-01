@@ -75,15 +75,16 @@ export function MonthTab({
       <DataTable
         noun="people"
         paged={false}
-        min={1020}
+        min={780}
         mobile="cards"
+        features={{ menu: false }}
         cols={[
-          { l: 'Name', w: 190, f: 0 },
-          { l: 'Department', w: 130, f: 0 },
-          { l: 'Present', w: 100, f: 0 },
-          { l: 'At home', w: 100, f: 0 },
-          { l: 'Leave', w: 100, f: 0 },
-          { l: 'Unpaid', w: 100, f: 0 },
+          { l: 'Name', w: 180, f: 0 },
+          { l: 'Department', w: 110, f: 0 },
+          { l: 'Present', w: 80, f: 0 },
+          { l: 'At home', w: 80, f: 0 },
+          { l: 'Leave', w: 70, f: 0 },
+          { l: 'Unpaid', w: 70, f: 0 },
           { l: 'Of the working days' },
         ]}
         rows={rows.map(({ p, x, pct }) => ({
@@ -127,7 +128,8 @@ export function MonthTab({
           <DataTable
             mobile="cards"
             noun="punches"
-            min={720}
+            min={640}
+            features={{ menu: false }}
             cols={[
               { l: 'Date', w: 110, f: 0 },
               { l: 'Who', w: 180, f: 0 },
