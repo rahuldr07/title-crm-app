@@ -485,17 +485,18 @@ bar that sticks to the bottom, a `--card` band over a hairline, above `BottomNav
 **The pieces steps 3 to 6 compose (redesign step 2).** Presentational, in `src/shared/ui`, each on
 `/gallery` in every state and with long text in a narrow box:
 
-- `Steps` (`Steps.tsx`): a monthly checklist (Billing, Payroll), an `<ol>` of `done`, `now` and
+- `Steps` (`Steps.tsx`): a monthly checklist (Payroll), an `<ol>` of `done`, `now` and
   `todo` steps; `body` shows while now (or done with `keep`), `action` only while now, `undo` only
   while done. `status` adds a pill to each step (Current step, Pending, Done; Payroll's run). Each slot is a fresh node that ignores clicks for 700 ms after it mounts, so a double
   click does one thing, and after a step's own action or Undo its `<li>` takes focus (no scroll)
-  when focus fell to `<body>`; a change from a refetch moves nothing. Its callers are the two
-  monthly checklists, Billing (`BillingSteps.tsx` over `billingSteps()` in `billingMonth.ts`:
-  `bill`, `issue`, `send`, `pay`, `overdue`, the first step with rows is `now`, and a path leaves
-  out the step it has no write for: the seed has no `issue`, the server no `send`) and Payroll
-  (`PayrollSteps.tsx` over `payrollSteps()` in `runChecklist.ts`: `attendance`, `figures`,
+  when focus fell to `<body>`; a change from a refetch moves nothing. Its one caller is Payroll; Billing's
+  This month reads the same `billingSteps()` (`billingMonth.ts`: `bill`, `issue`, `send`, `pay`,
+  `overdue`, the first step with rows is `now`; the seed has no `issue`, the server no `send`) but
+  draws it compactly, as the reference asks: one step picker (`BillingSteps.tsx`, a `Select` with each
+  step's count and a Current step, Pending or Done tag) and the picked step's rows under it. Payroll's
+  checklist is `PayrollSteps.tsx` over `payrollSteps()` in `runChecklist.ts`: `attendance`, `figures`,
   `review`, `approve`, `publish`, `bank`; "Finish the review" is page state and decides nothing,
-  and `bank` stays open with `publish`).
+  and `bank` stays open with `publish`.
 - `SettingsLayout`, `SettingsSection` (`SettingsLayout.tsx`): the one Settings page. One `nav` holds
   a grouped list beside the body and, under 44 rem of the layout's own width (`@container tf-set`,
   not the viewport), a strip of pills that starts on the current one. The page draws its title as

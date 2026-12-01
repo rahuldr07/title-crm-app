@@ -1,11 +1,13 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Banner, Empty } from '@/shared/ui/Banner'
 import { Card } from '@/shared/ui/Card'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
 import { Held } from '@/shared/ui/Held'
 import { Btn, LinkButton } from '@/shared/ui/Button'
-import { Steps } from '@/shared/ui/Steps'
+import { Chip } from '@/shared/ui/Chip'
+import { Select } from '@/shared/ui/Controls'
+import { inBar } from '@/shared/ui/style'
 import { billingSteps, monthAfter, STEP_COPY, stepText, type BillingFacts, type BillStep } from './billingMonth'
 
 export interface BillRow { key: string; title: ReactNode; detail: ReactNode; amount: string; action?: ReactNode }
@@ -13,6 +15,8 @@ export interface BillRow { key: string; title: ReactNode; detail: ReactNode; amo
 export interface Figure { title: string; value: string; detail: string; bad?: boolean }
 
 const SHOWN = 5
+
+const STATE_WORD = { done: ['Done', 'v'], now: ['Current step', 'b'], todo: ['Pending', 'n'] } as const
 
 const Rows = ({ rows }: { rows: BillRow[] }) => (
   <MatrixTable label="Billing step" className="tf-table--num">
@@ -41,6 +45,8 @@ const Rows = ({ rows }: { rows: BillRow[] }) => (
 
 export function BillingMonth({ month, facts, rows, blocked, figures, late, onAll, onOwed }: { month: string; onAll: () => void; onOwed: () => void; facts: BillingFacts; rows: Record<BillStep, BillRow[]>; blocked: BillRow[]; figures: Figure[]; late: string | null }) {
   const steps = billingSteps(facts)
+  const [pick, setPick] = useState<BillStep | null>(null)
+  const sel = steps.find((x) => x.id === pick) ?? steps.find((x) => x.state === 'now' && x.count) ?? steps.find((x) => x.count) ?? steps[0]
   const next = monthAfter(month)
   const last = useRef<HTMLElement | null>(null)
   const shape = steps.map((s) => `${s.id}${s.count}${s.state}`).join()
@@ -55,7 +61,7 @@ export function BillingMonth({ month, facts, rows, blocked, figures, late, onAll
     return () => ts.forEach((t) => window.clearTimeout(t))
   }, [shape])
   const press = (at: Element) => {
-    last.current = at.closest('ol > li')
+    last.current = at.closest('[data-step]')
   }
   return (
     <div className="flex flex-col gap-(--stack)">
@@ -77,43 +83,49 @@ export function BillingMonth({ month, facts, rows, blocked, figures, late, onAll
         ))}
       </Kpis>
       {steps.some((s) => s.count) ? (
-        <Steps
-          label={`Billing for ${month}`}
-          steps={steps.map((s) => ({
-            id: s.id,
-            state: s.state,
-            title: STEP_COPY[s.id].title,
-            ...(s.count ? { tag: `${s.count} ${STEP_COPY[s.id].tag}` } : {}),
-            text:
-              s.state === 'todo' && s.count ? (
-                <>
-                  Opens when the step above is done. To work these now, open{' '}
-                  <LinkButton className="pointer-coarse:min-h-11 max-sm:min-h-11" onClick={onAll}>
-                    All invoices
-                  </LinkButton>
-                  .
-                </>
-              ) : (
-                stepText(s.id, s.state, month)
-              ),
-            body: (
+        <section data-step="" tabIndex={-1} aria-label={`Billing for ${month}`} className="tf-panel grid gap-3 p-(--card-pad)">
+          <div className="flex flex-wrap items-center gap-3">
+            <Select
+              label={`Billing step for ${month}`}
+              className={inBar}
+              options={steps.map((x, i) => [x.id, `${i + 1}. ${STEP_COPY[x.id].title}${x.count ? ` · ${x.count} ${STEP_COPY[x.id].tag}` : ''}`] as const)}
+              value={sel?.id ?? 'bill'}
+              onChange={setPick}
+            />
+            {sel ? <Chip kind={STATE_WORD[sel.state][1]}>{STATE_WORD[sel.state][0]}</Chip> : null}
+          </div>
+          {sel ? (
+            <>
+              <p className="m-0 text-13 text-ink2">
+                {sel.state === 'todo' && sel.count ? (
+                  <>
+                    Opens when the step before it is done. To work these now, open{' '}
+                    <LinkButton className="pointer-coarse:min-h-11 max-sm:min-h-11" onClick={onAll}>
+                      All invoices
+                    </LinkButton>
+                    .
+                  </>
+                ) : (
+                  stepText(sel.id, sel.state === 'now' ? 'now' : 'done', month)
+                )}
+              </p>
               <Held onPress={press}>
-                {rows[s.id].length ? <Rows rows={rows[s.id]} /> : null}
-                {s.count > SHOWN && s.id !== 'bill' ? (
+                {rows[sel.id].length ? <Rows rows={rows[sel.id]} /> : null}
+                {sel.count > SHOWN && sel.id !== 'bill' ? (
                   <LinkButton className="self-start pointer-coarse:min-h-11 max-sm:min-h-11" onClick={onAll}>
-                    See all {s.count} in All invoices
+                    See all {sel.count} in All invoices
                   </LinkButton>
                 ) : null}
-                {s.id === 'bill' && blocked.length ? (
+                {sel.id === 'bill' && blocked.length ? (
                   <>
                     <h3 className="m-0 text-sm font-semibold">Cannot be billed yet</h3>
                     <Rows rows={blocked} />
                   </>
                 ) : null}
               </Held>
-            ),
-          }))}
-        />
+            </>
+          ) : null}
+        </section>
       ) : (
         <Card>
           <Empty good title={`${month} is fully drafted`}>
