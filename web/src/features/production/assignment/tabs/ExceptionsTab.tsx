@@ -183,7 +183,7 @@ export function ExceptionsTab({ board }: { board: AssignmentBoard }) {
       {ready.length ? (
         <Card bottom="var(--space-3)">
           <CardHead
-            title="Can start now"
+            title="Orders to assign"
             actions={<Chip kind={urgent ? 'd' : 'r'}>{urgent ? `${urgent} cannot wait · ${ready.length} in all` : `${ready.length} order${ready.length === 1 ? '' : 's'}`}</Chip>}
           />
           <CardBody style={{ paddingBottom: 0 }}>
@@ -192,14 +192,15 @@ export function ExceptionsTab({ board }: { board: AssignmentBoard }) {
           <DataTable
             frame={false}
             noun="orders"
-            min={900}
+            min={760}
             mobile="cards"
             paged={false}
+            features={{ menu: false }}
             cols={[
-              { l: 'Order', w: 150, f: 0, card: 'primary' },
+              { l: 'Order', w: 140, f: 0, card: 'primary' },
               { l: 'Due (ET)', w: 140, f: 0, card: 'secondary' },
-              { l: 'Checkpoint (ET)', w: 180, f: 0, card: 'secondary' },
-              { l: 'Give it to', sort: false, card: 'secondary' },
+              { l: 'Checkpoint (ET)', w: 160, f: 0, card: 'secondary' },
+              { l: 'Assign to', sort: false, card: 'secondary' },
             ]}
             rows={ready.map((u) => {
               const e = u.first
@@ -219,7 +220,7 @@ export function ExceptionsTab({ board }: { board: AssignmentBoard }) {
                           <b className="font-semibold">{stageName(e.stage)}</b> · {why}
                         </div>
                         <div className="flex min-w-0 flex-wrap items-center gap-2">
-                          <div className="w-72 min-w-0 max-w-full">
+                          <div className="w-60 min-w-0 max-w-full">
                             <PersonPicker
                               label={`Give ${u.id} ${stageName(e.stage)} to`}
                               stage={e.stage}

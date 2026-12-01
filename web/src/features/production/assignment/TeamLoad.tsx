@@ -9,10 +9,9 @@ import { now } from '@/shared/lib/clock'
 import { Anchor } from '@/shared/ui/Anchor'
 import { Empty } from '@/shared/ui/Banner'
 import { BarList, Legend, type BarSeg } from '@/shared/ui/BarCharts'
-import { Card } from '@/shared/ui/Card'
+import { Card, Label } from '@/shared/ui/Card'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { Note } from '@/shared/ui/Layout'
-import { SectionHead } from '@/shared/ui/PageHead'
 import { deptLoad, deptRoom, loadText, personRoom, seedLoad, serverLoad, type LoadRow } from '@/domain/assignment/loadRows'
 
 function loadSegs(r: LoadRow): BarSeg[] {
@@ -38,13 +37,13 @@ function Load({ rows }: { rows: readonly LoadRow[] }) {
   }
   return (
     <>
-      <Kpis label="Department load">
+      <Kpis label="Department load" compact plain style={{ gridTemplateColumns: `repeat(${Math.min(depts.length, 6)}, minmax(0, 1fr))` }}>
         {depts.map((d) => (
           <Kpi
             key={d.dept}
             title={d.dept}
             value={<span className="whitespace-nowrap">{loadText(d.load, d.target)}</span>}
-            valueSize="var(--text-page)"
+            valueSize="var(--text-lg)"
             detail={`${deptRoom(d)} · ${d.inn} of ${d.all} in`}
           />
         ))}
@@ -62,8 +61,8 @@ function Load({ rows }: { rows: readonly LoadRow[] }) {
         const mine = rows.filter((r) => r.dept === d.dept)
         const away = mine.filter((r) => r.away)
         return (
-          <section key={d.dept}>
-            <SectionHead>{d.dept}</SectionHead>
+          <Card key={d.dept} padded top={16}>
+            <Label>{d.dept}</Label>
             {d.inn ? (
             <BarList
               label={`${d.dept}, load against target`}
@@ -94,7 +93,7 @@ function Load({ rows }: { rows: readonly LoadRow[] }) {
             />
             ) : null}
             {away.length ? <Note top={12}>Not in: {away.map((r) => `${r.name} (${(r.away ?? '').toLowerCase()})`).join(', ')}</Note> : null}
-          </section>
+          </Card>
         )
       })}
     </>

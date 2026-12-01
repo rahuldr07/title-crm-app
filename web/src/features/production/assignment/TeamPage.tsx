@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useSearch } from '@tanstack/react-router'
 import { useRules } from '@/domain/assignment/RulesProvider'
 import { useAssignmentWrites, useAssignmentWritesPending } from '@/domain/assignment/useAssignmentServer'
@@ -23,6 +23,8 @@ import { checkedDepts, oldTeam, tabOf, TEAM_TABS, type TeamTab } from './team'
 import { TeamLoad } from './TeamLoad'
 import { TeamNow } from './TeamNow'
 import { TeamPlace } from './TeamPlace'
+import { TeamExport } from './teamExport'
+import { Btn } from '@/shared/ui/Button'
 
 const PLACE = TEAM_TABS[2]?.[1] ?? ''
 
@@ -36,17 +38,19 @@ function Team({ server, waiting, desks, first, fault }: { server: boolean; waiti
     const next = tabOf(label)
     navigate({ to: '/team', search: next === 'now' ? {} : { tab: next }, replace: true })
   }
+  const exporter = useRef<(() => void) | null>(null)
   const more: RowAction[] = [
     ...first,
     ...(mayVisit(me, 'hiring') ? [{ label: 'Hiring', onSelect: () => navigate({ to: '/hiring' }) }] : []),
   ]
 
   return (
-    <>
+    <TeamExport.Provider value={exporter}>
       <PageHead
         title={!lead && desks.length === 1 ? `${desks[0] ?? ''} desk` : 'Team'}
         sub={server ? 'See each staff member’s work and availability today. It refreshes every minute.' : 'See each staff member’s work and availability today.'}
         more={lead ? more : undefined}
+        actions={tab === 'now' ? <Btn variant="outline" onClick={() => exporter.current?.()}>Export CSV</Btn> : undefined}
         tabs={
           lead ? (
             <Tabs
@@ -66,7 +70,7 @@ function Team({ server, waiting, desks, first, fault }: { server: boolean; waiti
       ) : (
         <TeamNow />
       )}
-    </>
+    </TeamExport.Provider>
   )
 }
 
