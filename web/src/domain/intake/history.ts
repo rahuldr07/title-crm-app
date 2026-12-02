@@ -50,13 +50,14 @@ const tooLarge = (bytes: unknown): string => {
 
 const FAILURES: Record<string, string> = {
   unreadable: 'could not be read',
+  not_fetched: 'could not be fetched',
   stopped: 'the reading stopped',
   stalled: 'the reading stopped',
   'no answer': 'Claude gave no answer',
 }
 
 const whyFailed = (d: IntakeEvent['detail']): string => {
-  const code = text(d.error) || text(d.reason)
+  const code = text(d.reason) === 'not_fetched' ? 'not_fetched' : text(d.error) || text(d.reason)
   if (!code) return ''
   return code === 'too_large' ? tooLarge(d.bytes) : (FAILURES[code] ?? 'something went wrong')
 }
@@ -117,6 +118,7 @@ export function stepLine(e: IntakeEvent, from?: string): { text: string; tone: T
 
 export function canRetry(d: Pick<WireDraft, 'status' | 'problem' | 'reading'>, history: readonly IntakeEvent[]): boolean {
   if ((d.status !== 'ready' && d.status !== 'needs_review') || d.reading === 'reading') return false
+  if (d.problem === 'not_fetched') return true
   if (d.problem === 'too_large' || d.problem === 'unreadable') return false
   const last = history.findLast((e) => READS.has(e.step) || e.step === 'retried')
   return last?.result === 'failed'

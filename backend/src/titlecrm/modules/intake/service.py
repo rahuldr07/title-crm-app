@@ -38,6 +38,7 @@ from titlecrm.modules.intake.models import (
     MessageStatus,
 )
 from titlecrm.modules.intake.reading import read_email_note, reread
+from titlecrm.modules.intake.receiving import FETCH
 from titlecrm.modules.intake.schemas import (
     AddressOut,
     DraftApply,
@@ -370,6 +371,18 @@ async def retry_draft(ctx: RequestContext, draft_id: UUID) -> DraftDetail:
     await ctx.set_command("intake.retry_draft")
     draft, message = await _lock_both(ctx, draft_id)
     require_open(draft)
+    if draft.problem == "not_fetched":
+        if message.inbound_event_id is None:
+            raise Conflict("intake.cannot_retry", CANNOT_RETRY)
+        queued = await defer(
+            ctx,
+            FETCH,
+            queueing_lock=f"intake.fetch:{draft.message_id}",
+            event=message.inbound_event_id,
+        )
+        if queued:
+            await note(ctx, draft.message_id, Step.RETRIED, Result.DONE)
+        return await present_one(ctx, draft)
     if draft.problem in UNRETRYABLE:
         raise Conflict("intake.cannot_retry", CANNOT_RETRY)
     unread_files = await ctx.db.scalar(

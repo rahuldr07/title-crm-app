@@ -47,13 +47,16 @@ from titlecrm.modules.intake.reading import (
 )
 from titlecrm.modules.intake.receiving import (
     FETCH,
+    NOT_FETCHED,
     TOO_LARGE,
     Incoming,
     Outcome,
+    Unfetched,
     extract_draft,
     has_documents,
     new_draft,
     record,
+    record_unfetched,
 )
 from titlecrm.modules.intake.schemas import ClaudeReading, ResendMail
 
@@ -154,7 +157,27 @@ async def take_resend(
     return len(companies)
 
 
-@task(FETCH, attempts=5)
+async def fetch_gave_up(work: Work, facts: dict[str, Any], error: str) -> None:
+    event = UUID(str(facts["event"]))
+    async with work.write() as ctx:
+        payload = await ctx.db.scalar(select(InboundEvent.payload).where(InboundEvent.id == event))
+        if payload is None:
+            return
+        await record_unfetched(
+            ctx,
+            Unfetched(
+                UUID(payload["address_id"]),
+                payload["recipient"],
+                payload["email_id"],
+                payload["from"],
+                payload["subject"],
+                error,
+            ),
+        )
+        await handled(ctx, event)
+
+
+@task(FETCH, attempts=5, on_give_up=fetch_gave_up)
 async def fetch_resend(work: Work, event: UUID) -> None:
     async with work.read() as ctx:
         payload = await ctx.db.scalar(select(InboundEvent.payload).where(InboundEvent.id == event))
@@ -427,7 +450,9 @@ async def _recover(ctx: RequestContext, message_id: UUID) -> None:
     failed = message.status is MessageStatus.FAILED
     problem = None
     if failed:
-        problem = "too_large" if message.failure_reason == TOO_LARGE else "unreadable"
+        problem = {TOO_LARGE: "too_large", NOT_FETCHED: "not_fetched"}.get(
+            message.failure_reason or "", "unreadable"
+        )
     documents = not failed and has_documents(files)
     await new_draft(ctx, message, problem=problem, documents=documents)
     if not failed:

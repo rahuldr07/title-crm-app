@@ -1,9 +1,11 @@
+import hashlib
 from collections.abc import Sequence
 from dataclasses import dataclass
+from email.utils import parseaddr
 from enum import StrEnum
-from uuid import UUID
+from uuid import UUID, uuid7
 
-from sqlalchemy import or_, select, text
+from sqlalchemy import exists, or_, select, text
 from sqlalchemy.dialects.postgresql import insert
 
 from titlecrm.core.context import RequestContext
@@ -19,13 +21,14 @@ from titlecrm.modules.intake.models import (
     IntakeMessage,
     MessageStatus,
 )
-from titlecrm.modules.intake.parsing import MAX_MESSAGE_BYTES, Parsed
+from titlecrm.modules.intake.parsing import MAX_MESSAGE_BYTES, Parsed, clean
 from titlecrm.modules.intake.reading import read_email_note, reread
 
 EXTRACT = "intake.extract"
 FETCH = "intake.fetch_resend"
 TOO_LARGE = f"The message is larger than {MAX_MESSAGE_BYTES >> 20} MB, so it was not kept."
 UNREADABLE = "The message could not be read as an email, so it was not kept."
+NOT_FETCHED = "The message could not be fetched from the mail provider."
 NOT_DUPLICATE = text("status <> 'duplicate'")
 DOCUMENT_TYPES = (
     "application/pdf",
@@ -45,6 +48,16 @@ class Outcome(StrEnum):
     DUPLICATE = "duplicate"
     REJECTED = "rejected"
     FAILED = "failed"
+
+
+@dataclass(frozen=True, slots=True)
+class Unfetched:
+    address_id: UUID
+    recipient: str
+    email_id: str
+    sender: str
+    subject: str
+    error: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -132,7 +145,7 @@ async def record(ctx: RequestContext, incoming: Incoming) -> Outcome:
         "sha256": incoming.parsed.content_hash,
     }
     if not await receive(ctx, incoming.provider, incoming.event_id, payload, EXTRACT):
-        return Outcome.DUPLICATE
+        return await _refill(ctx, incoming)
     event = await ctx.db.scalar(
         select(InboundEvent.id).where(
             InboundEvent.provider == incoming.provider, InboundEvent.event_id == incoming.event_id
@@ -210,6 +223,137 @@ async def record(ctx: RequestContext, incoming: Incoming) -> Outcome:
     copy = {**row, "raw_key": None, "status": MessageStatus.DUPLICATE, "duplicate_of_id": earlier}
     ctx.db.add(IntakeMessage(**copy))
     return Outcome.DUPLICATE
+
+
+async def _unfetched(ctx: RequestContext, email_id: str) -> IntakeMessage | None:
+    return await ctx.db.scalar(
+        select(IntakeMessage)
+        .where(
+            IntakeMessage.provider == "resend",
+            IntakeMessage.provider_event_id == email_id,
+            IntakeMessage.status == MessageStatus.FAILED,
+            exists().where(
+                IntakeDraft.message_id == IntakeMessage.id, IntakeDraft.problem == "not_fetched"
+            ),
+        )
+        .with_for_update()
+    )
+
+
+async def record_unfetched(ctx: RequestContext, unfetched: Unfetched) -> None:
+    await ctx.set_command("intake.receive")
+    payload = {
+        "email_id": unfetched.email_id,
+        "recipient": unfetched.recipient,
+        "address_id": str(unfetched.address_id),
+        "from": unfetched.sender,
+        "subject": unfetched.subject,
+    }
+    failed: dict[str, object] = {"reason": "not_fetched", "error": unfetched.error}
+    if not await receive(ctx, "resend", unfetched.email_id, payload, EXTRACT):
+        earlier = await _unfetched(ctx, unfetched.email_id)
+        if earlier is not None:
+            await note(ctx, earlier.id, Step.RECEIVED, Result.FAILED, failed)
+        return
+    event = await ctx.db.scalar(
+        select(InboundEvent.id).where(
+            InboundEvent.provider == "resend", InboundEvent.event_id == unfetched.email_id
+        )
+    )
+    name, address = parseaddr(unfetched.sender)
+    stored = IntakeMessage(
+        id=uuid7(),
+        tenant_id=ctx.tenant_id,
+        address_id=unfetched.address_id,
+        inbound_event_id=event,
+        provider="resend",
+        provider_event_id=unfetched.email_id,
+        received_at=ctx.now,
+        from_address=address.lower()[:320] if "@" in address else "",
+        from_name=clean(name, 200) or None,
+        to_address=unfetched.recipient,
+        subject=unfetched.subject,
+        text_body="",
+        content_hash=hashlib.sha256(unfetched.email_id.encode()).hexdigest(),
+        raw_size=0,
+        status=MessageStatus.FAILED,
+        failure_reason=NOT_FETCHED,
+    )
+    ctx.db.add(stored)
+    await ctx.db.flush()
+    await new_draft(ctx, stored, problem="not_fetched", documents=False)
+    await ctx.db.flush()
+    await note(ctx, stored.id, Step.RECEIVED, Result.FAILED, failed)
+
+
+async def _refill(ctx: RequestContext, incoming: Incoming) -> Outcome:
+    message = await _unfetched(ctx, incoming.event_id)
+    if message is None or message.provider != incoming.provider:
+        return Outcome.DUPLICATE
+    draft = await ctx.db.scalar(
+        select(IntakeDraft).where(IntakeDraft.message_id == message.id).with_for_update()
+    )
+    if draft is None:
+        return Outcome.DUPLICATE
+    parsed = incoming.parsed
+    if parsed.too_large or parsed.unreadable:
+        reason = "too_large" if parsed.too_large else "unreadable"
+        message.failure_reason = TOO_LARGE if parsed.too_large else UNREADABLE
+        draft.problem = reason
+        await note(
+            ctx,
+            message.id,
+            Step.RECEIVED,
+            Result.FAILED,
+            {"reason": reason, "bytes": incoming.size, "dmarc": incoming.dmarc},
+        )
+        return Outcome.FAILED
+    earlier = await _earlier(ctx, parsed)
+    if earlier is not None and earlier != message.id:
+        message.status = MessageStatus.DUPLICATE
+        message.duplicate_of_id = earlier
+        message.failure_reason = None
+        draft.status = DraftStatus.DISMISSED
+        draft.dismiss_reason = "The same mail had already arrived."
+        draft.problem = None
+        draft.decided_at = ctx.now
+        await note(ctx, message.id, Step.RECEIVED, Result.SKIPPED, {"duplicate_of": str(earlier)})
+        return Outcome.DUPLICATE
+    kept = {"id", "inbound_event_id", "received_at"}
+    for key, value in _row(ctx, incoming, message.id).items():
+        if key not in kept:
+            setattr(message, key, value)
+    message.status = MessageStatus.NEW
+    message.failure_reason = None
+    attachments = [
+        IntakeAttachment(
+            tenant_id=ctx.tenant_id,
+            message_id=message.id,
+            position=position,
+            filename=found.filename,
+            content_type=found.content_type,
+            size=len(found.data),
+            storage_key=key,
+            sha256=found.sha256,
+        )
+        for position, (found, key) in enumerate(
+            zip(parsed.attachments, incoming.attachment_keys, strict=True)
+        )
+    ]
+    ctx.db.add_all(attachments)
+    await ctx.db.flush()
+    draft.problem = None
+    draft.reading = "reading" if has_documents(attachments) else "done"
+    await note(
+        ctx,
+        message.id,
+        Step.RECEIVED,
+        Result.DONE,
+        {"attachments": len(attachments), "dropped": parsed.dropped, "dmarc": incoming.dmarc},
+    )
+    if message.inbound_event_id is not None:
+        await defer(ctx, EXTRACT, event=message.inbound_event_id)
+    return Outcome.ACCEPTED
 
 
 async def extract_draft(ctx: RequestContext, event: UUID) -> None:

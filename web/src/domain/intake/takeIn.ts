@@ -62,7 +62,7 @@ const TIER: Record<string, string> = { standard: 'Standard', priority: 'Priority
 const PROBLEMS_OF_MAIL: Record<string, { chip: string; line: string }> = {
   too_large: { chip: 'Couldn’t read: too large', line: 'This mail is too large to read. Ask the client to send it again.' },
   unreadable: { chip: 'Couldn’t read the mail', line: 'This mail could not be read. Ask the client to send it again.' },
-  not_fetched: { chip: 'Not fetched yet', line: 'The mail has not been fetched yet. It will be read once it arrives.' },
+  not_fetched: { chip: 'Couldn’t fetch the mail', line: 'The mail could not be fetched from the mail provider. Try again to fetch it.' },
 }
 
 const UNKNOWN_PROBLEM = { chip: 'Needs a look', line: 'This mail needs a look.' }
