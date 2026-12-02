@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from uuid import UUID
@@ -95,6 +96,13 @@ async def _earlier(ctx: RequestContext, parsed: Parsed) -> UUID | None:
     )
 
 
+def has_documents(files: Sequence[IntakeAttachment]) -> bool:
+    return any(
+        file.content_type in DOCUMENT_TYPES or file.filename.lower().endswith(DOCUMENT_ENDINGS)
+        for file in files
+    )
+
+
 async def new_draft(
     ctx: RequestContext, message: IntakeMessage, *, problem: str | None, documents: bool
 ) -> None:
@@ -178,12 +186,7 @@ async def record(ctx: RequestContext, incoming: Incoming) -> Outcome:
             ]
             ctx.db.add_all(attachments)
             await ctx.db.flush()
-            documents = any(
-                file.content_type in DOCUMENT_TYPES
-                or file.filename.lower().endswith(DOCUMENT_ENDINGS)
-                for file in attachments
-            )
-            await new_draft(ctx, stored, problem=None, documents=documents)
+            await new_draft(ctx, stored, problem=None, documents=has_documents(attachments))
             await ctx.db.flush()
             await note(
                 ctx,

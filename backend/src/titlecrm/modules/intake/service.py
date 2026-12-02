@@ -8,12 +8,15 @@ from sqlalchemy import func, select
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import Conflict, Invalid, NotFound
+from titlecrm.core.jobs import defer
 from titlecrm.modules.clients import require_references
 from titlecrm.modules.counties import county_exists
 from titlecrm.modules.intake import rules
 from titlecrm.modules.intake.history import Result, Step, note
 from titlecrm.modules.intake.loading import (
+    CLAUDE,
     OPEN,
+    READ,
     address_out,
     find_draft,
     instructions_of,
@@ -27,10 +30,12 @@ from titlecrm.modules.intake.loading import (
 from titlecrm.modules.intake.models import (
     DraftStatus,
     IntakeAddress,
+    IntakeAttachment,
     IntakeDraft,
     IntakeMessage,
     MessageStatus,
 )
+from titlecrm.modules.intake.receiving import has_documents
 from titlecrm.modules.intake.schemas import (
     AddressOut,
     DraftApply,
@@ -51,6 +56,8 @@ from titlecrm.modules.orders import (
 from titlecrm.modules.permissions import covers
 from titlecrm.modules.tenants import current_workspace
 
+CANNOT_RETRY = "This mail could not be read; ask the client to send it again."
+UNRETRYABLE = ("too_large", "unreadable")
 ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"
 SUFFIX_LENGTH = 12
 SLUG_LENGTH = 40
@@ -343,4 +350,22 @@ async def reopen_draft(ctx: RequestContext, draft_id: UUID) -> DraftDetail:
     await note(ctx, draft.message_id, Step.REOPENED, Result.DONE)
     await recheck(ctx, draft)
     (await _message(ctx, draft)).status = MessageStatus.DRAFTED
+    return await present_one(ctx, draft)
+
+
+async def retry_draft(ctx: RequestContext, draft_id: UUID) -> DraftDetail:
+    ctx.require("intake.manage")
+    await ctx.set_command("intake.retry_draft")
+    draft = await find_draft(ctx, draft_id, lock=True)
+    require_open(draft)
+    if draft.problem in UNRETRYABLE:
+        raise Conflict("intake.cannot_retry", CANNOT_RETRY)
+    files = await ctx.db.scalars(
+        select(IntakeAttachment).where(IntakeAttachment.message_id == draft.message_id)
+    )
+    documents = has_documents(list(files))
+    draft.reading = "reading"
+    name, lock = (READ, "intake.read") if documents else (CLAUDE, "intake.claude")
+    await defer(ctx, name, queueing_lock=f"{lock}:{draft.message_id}", message=draft.message_id)
+    await note(ctx, draft.message_id, Step.RETRIED, Result.DONE)
     return await present_one(ctx, draft)

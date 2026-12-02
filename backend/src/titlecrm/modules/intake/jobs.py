@@ -5,20 +5,21 @@ import logging
 import re
 from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from functools import partial
 from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid7
 
+from procrastinate import JobContext
 from sqlalchemy import Row, or_, select, text, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from titlecrm.core import security
 from titlecrm.core.config import settings
-from titlecrm.core.context import RequestContext, Scope, SystemActor
+from titlecrm.core.context import RequestContext, Scope, SystemActor, platform_context
 from titlecrm.core.database import transaction
-from titlecrm.core.jobs import Work, task
+from titlecrm.core.jobs import Work, current_engine, defer, in_flight, periodic, task
 from titlecrm.infrastructure import claude, storage
 from titlecrm.infrastructure.pdf_reading import read_file
 from titlecrm.modules.intake import parsing
@@ -29,6 +30,7 @@ from titlecrm.modules.intake.models import (
     IntakeDraft,
     IntakeMessage,
     IntakePage,
+    MessageStatus,
 )
 from titlecrm.modules.intake.reading import (
     SCANNED,
@@ -36,8 +38,17 @@ from titlecrm.modules.intake.reading import (
     StoredPage,
     record_claude,
     record_pages,
+    reread,
 )
-from titlecrm.modules.intake.receiving import Incoming, Outcome, extract_draft, record
+from titlecrm.modules.intake.receiving import (
+    TOO_LARGE,
+    Incoming,
+    Outcome,
+    extract_draft,
+    has_documents,
+    new_draft,
+    record,
+)
 from titlecrm.modules.intake.schemas import ClaudeReading
 
 log = logging.getLogger("titlecrm.intake")
@@ -46,6 +57,9 @@ LOCAL = re.compile(r"[a-z0-9][a-z0-9-]{0,62}[a-z0-9]")
 RECEIVER = "intake.receive"
 MAX_BYTES = 24_000_000
 MAX_IMAGES = 100
+STALE_AFTER = timedelta(minutes=10)
+SWEEP = "intake.sweep"
+STALE = text("SELECT tenant_id, message_id, kind FROM intake_stale_messages(:before)")
 PROMPT = (Path(__file__).parent / "templates" / "claude_reading.txt").read_text()
 
 
@@ -316,3 +330,68 @@ async def read_with_claude(work: Work, message: UUID) -> None:
         log.warning("claude reading of message %s failed with %s", message, type(error).__name__)
     async with work.write() as ctx:
         await record_claude(ctx, message, reading, [file.id for file in files], unread)
+
+
+async def _recover(ctx: RequestContext, message_id: UUID) -> None:
+    message = await ctx.db.get(IntakeMessage, message_id, with_for_update=True)
+    if message is None or message.status not in (MessageStatus.NEW, MessageStatus.FAILED):
+        return
+    held = await ctx.db.scalar(select(IntakeDraft.id).where(IntakeDraft.message_id == message_id))
+    if held is not None:
+        return
+    files = list(
+        await ctx.db.scalars(
+            select(IntakeAttachment).where(IntakeAttachment.message_id == message_id)
+        )
+    )
+    failed = message.status is MessageStatus.FAILED
+    problem = None
+    if failed:
+        problem = "too_large" if message.failure_reason == TOO_LARGE else "unreadable"
+    documents = not failed and has_documents(files)
+    await new_draft(ctx, message, problem=problem, documents=documents)
+    if not failed:
+        await reread(ctx, message_id)
+        message.status = MessageStatus.DRAFTED
+    if documents:
+        await defer(ctx, READ, queueing_lock=f"intake.read:{message_id}", message=message_id)
+    await note(ctx, message_id, Step.RECOVERED, Result.DONE, {"problem": problem})
+
+
+async def _unstick(ctx: RequestContext, message_id: UUID) -> None:
+    stopped = await ctx.db.scalar(
+        update(IntakeDraft)
+        .where(
+            IntakeDraft.message_id == message_id,
+            IntakeDraft.reading == "reading",
+            ~or_(*(in_flight(name, "message", IntakeDraft.message_id) for name in (READ, CLAUDE))),
+        )
+        .values(reading="done")
+        .returning(IntakeDraft.id)
+    )
+    if stopped is not None:
+        await note(ctx, message_id, Step.READ_FILES, Result.FAILED, {"error": "stopped"})
+
+
+async def repair(engine: AsyncEngine, now: datetime) -> int:
+    async with transaction(engine, platform_context(SWEEP, now), read_only=True) as ctx:
+        stale = list(await ctx.db.execute(STALE, {"before": now - STALE_AFTER}))
+    for row in stale:
+        scoped = RequestContext(
+            scope=Scope.TENANT, actor=SystemActor(SWEEP), tenant_id=row.tenant_id, now=now
+        )
+        try:
+            async with transaction(engine, scoped) as ctx:
+                await ctx.set_command(SWEEP)
+                if row.kind == "no_draft":
+                    await _recover(ctx, row.message_id)
+                else:
+                    await _unstick(ctx, row.message_id)
+        except Exception:
+            log.exception("could not repair %s intake message %s", row.kind, row.message_id)
+    return len(stale)
+
+
+@periodic(SWEEP, "*/5 * * * *")
+async def sweep(context: JobContext, timestamp: int) -> None:
+    await repair(current_engine(), datetime.now(UTC))

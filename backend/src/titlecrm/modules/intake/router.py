@@ -128,6 +128,11 @@ async def dismiss_draft(draft_id: UUID, body: DraftDismiss, ctx: Command) -> Dra
     return await service.dismiss_draft(ctx, draft_id, body)
 
 
+@router.post("/drafts/{draft_id:uuid}/retry")
+async def retry_draft(draft_id: UUID, ctx: Command) -> DraftDetail:
+    return await service.retry_draft(ctx, draft_id)
+
+
 @router.post("/drafts/{draft_id:uuid}/reopen")
 async def reopen_draft(draft_id: UUID, ctx: Command) -> DraftDetail:
     return await service.reopen_draft(ctx, draft_id)
