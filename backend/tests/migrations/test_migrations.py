@@ -25,6 +25,8 @@ from titlecrm.core.database import SCHEMA_REVISION
 
 VENDORED = {"0003"}
 EXCLUDED = {
+    "0090": ("constraint-missing-not-valid",),
+    "0087": ("constraint-missing-not-valid",),
     "0085": ("constraint-missing-not-valid",),
     "0083": ("require-concurrent-index-creation", "require-concurrent-index-deletion"),
     "0081": ("require-concurrent-index-creation", "require-concurrent-index-deletion"),

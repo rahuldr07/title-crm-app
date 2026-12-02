@@ -37,6 +37,13 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 2 Dec (intake review fixes, branch `rahudr07/reducto-ocr`, not pushed): a draft records how its
+  client was matched (`client_via`, `forwarded_by_client`, migration 0090; the rule Phase F follows is
+  in `backend/ARCHITECTURE.md` section 8), forward parsing is bounded and Outlook forwards without a
+  marker unwrap, a reply's quote is not a forward, Word files are read with macros and link updates off
+  and a secret-free child environment, and Claude is skipped for an empty mail or a failed DMARC. Egress
+  must be blocked for the `pdf` worker at deploy. Open decision 109 asks about a per-company switch and
+  a daily cap.
 - 2 Dec (forwarded mail and Word forms, branch `rahudr07/reducto-ocr`, not pushed): intake reads the
   innermost body of a forwarded mail and the ordering company from the chain of senders, shows who
   ordered, reads Word order forms through LibreOffice, and reads every mail with Claude when the key

@@ -185,7 +185,7 @@ normalising case and spacing. An admin can see and remove aliases on the client 
 
 - The client is the innermost sender that is a client, else the forwarder; `ordered_by` is always kept.
 - Automatic creation starts in shadow mode and is switched on per client.
-- Word files are read through LibreOffice in the image (about 200 MB more in the image).
+- Word files are read through LibreOffice in the image (about 380 MB more in the image).
 - Mail before Resend is connected keeps arriving by the generic hook.
 
 ## Left to the builder
@@ -195,8 +195,11 @@ above, whether `ordered_by` is two columns or one jsonb, and the LibreOffice pac
 
 ## Risks
 
-- **LibreOffice in the reading child.** It is a large program parsing untrusted files; it runs in the
-  same time- and memory-limited child process, with no network, as the PDF reader does.
+- **LibreOffice in the reading child.** It is a large program parsing untrusted files. It runs in the
+  same time-, memory- and file-size-limited child as the PDF reader, with an environment of
+  `PATH`, `LANG` and `HOME` only, and a profile that turns macros and link updates off. It is
+  contained, not sandboxed: network egress must be blocked, and processes capped (the container's pids limit), at deploy for the `pdf`-queue worker. The
+  image grows by about 380 MB.
 - **Claude's kind and splitting.** A wrong kind or split only ever sends a mail to a person, or
   creates an order the shadow figures said it would get right; the per-client switch and the pause stop
   it at once.

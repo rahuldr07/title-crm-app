@@ -427,6 +427,7 @@ async def read_with_claude(work: Work, message: UUID) -> None:
                     IntakeMessage.from_name,
                     IntakeMessage.subject,
                     IntakeMessage.text_body,
+                    IntakeMessage.dmarc,
                 ).where(IntakeMessage.id == message)
             )
         ).one()
@@ -436,13 +437,16 @@ async def read_with_claude(work: Work, message: UUID) -> None:
             ).lines
         )
     reading = None
+    blank = not files and not email.strip()
     unread: tuple[Result, dict[str, object]] | None = None
     try:
         if settings().anthropic_api_key is None:
             unread = (Result.SKIPPED, {"reason": "no key"})
         elif status not in OPEN:
             unread = (Result.SKIPPED, {"reason": "closed"})
-        elif (content := await _content(files, images, email)) is None:
+        elif mail.dmarc == "fail":
+            unread = (Result.SKIPPED, {"reason": "sender not verified"})
+        elif (content := None if blank else await _content(files, images, email)) is None:
             unread = (Result.SKIPPED, {"reason": "nothing to send"})
         else:
             reading = await claude.parse(system=PROMPT, content=content, output=ClaudeReading)

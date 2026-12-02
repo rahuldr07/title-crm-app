@@ -44803,6 +44803,17 @@ components:
           - type: string
           - type: 'null'
           title: Ordered By Name
+        client_via:
+          anyOf:
+          - type: string
+            enum:
+            - sender
+            - forward
+          - type: 'null'
+          title: Client Via
+        forwarded_by_client:
+          type: boolean
+          title: Forwarded By Client
         text_body:
           type: string
           title: Text Body
@@ -44853,6 +44864,8 @@ components:
       - problem
       - ordered_by_address
       - ordered_by_name
+      - client_via
+      - forwarded_by_client
       - text_body
       - history
       title: DraftDetail
@@ -45066,6 +45079,17 @@ components:
           - type: string
           - type: 'null'
           title: Ordered By Name
+        client_via:
+          anyOf:
+          - type: string
+            enum:
+            - sender
+            - forward
+          - type: 'null'
+          title: Client Via
+        forwarded_by_client:
+          type: boolean
+          title: Forwarded By Client
       type: object
       required:
       - id
@@ -45108,6 +45132,8 @@ components:
       - problem
       - ordered_by_address
       - ordered_by_name
+      - client_via
+      - forwarded_by_client
       title: DraftOut
     DraftStatus:
       type: string

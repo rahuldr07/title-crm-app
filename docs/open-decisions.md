@@ -350,3 +350,10 @@ Spec `docs/superpowers/specs/2026-11-23-team-chat-design.md`; answered questions
 108. **Chat membership in the audit log.** Audit readers can see who messages whom (direct-message
     pairs), group titles and membership history in the audit log. Is that acceptable, or should
     chat membership be left out of the audit screen? Today (as built): shown.
+
+## Intake reading (2 Dec 2026)
+
+109. **Limits on reading mail with Claude.** One global key reads every mail, with no per-company
+    switch and no daily cap. Should each company be able to switch it off, and should there be a daily
+    cap on mails read? Today (as built): one global key, no cap; a mail whose sender failed DMARC or
+    that holds nothing is not sent.

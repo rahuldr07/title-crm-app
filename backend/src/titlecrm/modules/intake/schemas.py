@@ -150,6 +150,8 @@ class DraftOut(BaseModel):
     problem: str | None
     ordered_by_address: str | None
     ordered_by_name: str | None
+    client_via: Literal["sender", "forward"] | None
+    forwarded_by_client: bool
 
 
 class DraftDetail(DraftOut):

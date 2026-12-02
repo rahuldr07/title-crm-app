@@ -13,7 +13,6 @@ from titlecrm.core.context import RequestContext
 from titlecrm.core.inbound import handled, receive
 from titlecrm.core.jobs import defer
 from titlecrm.core.models import InboundEvent
-from titlecrm.infrastructure.pdf_reading import OFFICE_ENDINGS, OFFICE_TYPES
 from titlecrm.modules.intake.history import Result, Step, note
 from titlecrm.modules.intake.loading import READ
 from titlecrm.modules.intake.models import (
@@ -32,6 +31,14 @@ TOO_LARGE = f"The message is larger than {MAX_MESSAGE_BYTES >> 20} MB, so it was
 UNREADABLE = "The message could not be read as an email, so it was not kept."
 NOT_FETCHED = "The message could not be fetched from the mail provider."
 NOT_DUPLICATE = text("status <> 'duplicate'")
+OFFICE_TYPES = (
+    "application/msword",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/rtf",
+    "text/rtf",
+    "application/vnd.oasis.opendocument.text",
+)
+OFFICE_ENDINGS = (".doc", ".docx", ".rtf", ".odt")
 DOCUMENT_TYPES = (
     "application/pdf",
     "application/octet-stream",

@@ -15,7 +15,9 @@ from titlecrm.modules.intake.rules.finders import find_county as find_county
 from titlecrm.modules.intake.rules.finders import find_product as find_product
 from titlecrm.modules.intake.rules.finders import find_tier as find_tier
 from titlecrm.modules.intake.rules.finders import forwards as forwards
+from titlecrm.modules.intake.rules.finders import match_client as match_client
 from titlecrm.modules.intake.rules.finders import read_source as read_source
+from titlecrm.modules.intake.rules.finders import sender_is_client as sender_is_client
 from titlecrm.modules.intake.rules.finders import senders as senders
 from titlecrm.modules.intake.rules.merge import COMPARED as COMPARED
 from titlecrm.modules.intake.rules.merge import EXPECTED as EXPECTED

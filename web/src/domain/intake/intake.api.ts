@@ -83,6 +83,8 @@ const Draft = z.object({
   problem: z.nullable(z.string()),
   ordered_by_address: z.nullish(z.string()),
   ordered_by_name: z.nullish(z.string()),
+  client_via: z.nullish(z.enum(['sender', 'forward'])),
+  forwarded_by_client: z.optional(z.boolean()),
 })
 
 const DraftDetail = z.extend(Draft, { text_body: z.nullable(z.string()), history: z.array(Event) })

@@ -1388,7 +1388,7 @@ the lines are read in). `rules.forwards()` finds the forward blocks: a marker li
 message ---------`, `-----Original Message-----`, a line of ten or more underscores, `Begin forwarded
 message:`) followed by header lines (`From`, `Date` or `Sent`, `Subject`, `To`, `Cc`, a long one
 wrapped onto the next line) with a `From` that holds an address; a marker without such headers is
-prose, not a block. `rules.senders()` gives the sender of each block, innermost first, then the
+prose, not a block. A block's headers must end within 12 lines (`MAX_HEADERS`) and end at the first blank line or the first line that is neither a header nor the fold of one, so reading is linear and a block never swallows the body after it; the chain is computed once per `rules.Mail` and reused. A header run with no marker, after a blank line, that starts with a `From` holding an address and has `Sent` or `Date` and `Subject` within the cap (Outlook plain text, also `*From:*`) is a block too. When the subject starts with `RE:`, `AW:` or `SV:`, only the Gmail `---------- Forwarded message ---------` marker makes a forward; the other markers and an unmarked header run are quotes, cut like `>` and never in the sender chain. `rules.senders()` gives the sender of each block, innermost first, then the
 mail's own sender. Labels are found anywhere in a line, so a form row that holds two
 pairs ("Borrower Name John Smith Seller Name Mary Jones", as pdfium merges columns on one
 baseline) gives both; a value runs to the next label. In the email a label needs a colon; on a
@@ -1404,7 +1404,7 @@ from the text after a ticked box (before it, when the line ends in a box, as in 
 
 | Field | Rule |
 | --- | --- |
-| client | each sender of the chain, innermost forward first, then the mail's own sender: for each in turn, an address equal to one active client's `billing_email`, or, for a domain that is not a public mail provider, a domain equal to the domain of exactly one client's; the first sender that matches decides; the sender it came from is the quote. The draft's `ordered_by_address` and `ordered_by_name` (migration 0088) are the innermost sender, the mail's own sender when nothing is forwarded |
+| client | each sender of the chain, innermost forward first, then the mail's own sender: for each in turn, an address equal to one active client's `billing_email`, or, for a domain that is not a public mail provider, a domain equal to the domain of exactly one client's; the first sender that matches decides; the sender it came from is the quote (`From: ...` for the mail's own sender, `Forwarded from: ...` for one inside a forward block). The draft's `client_via` says how it matched (`sender`: the mail's own sender; `forward`: only a sender inside a forward block; null: none, or a person chose the client), and `forwarded_by_client` is true when the mail's own sender itself matches a client (migration 0090). The draft's `ordered_by_address` and `ordered_by_name` (migration 0088) are the innermost sender, the mail's own sender when nothing is forwarded |
 | file number | a labelled value (`File`, `Order`, `Loan`, `Escrow`, `Ref`, `Case`, with `No`, `Number` or `#`) holding a digit |
 | product | an active product's name anywhere, or its code as an exact upper-case word, never inside the address; a `Product:` or `Search type:` line first, then a line with a ticked box, then the subject, then the rest |
 | tier | `rush` wins over `priority`, `expedite`, `urgent` and `ASAP`; `no rush` is not a rush |
@@ -1451,9 +1451,18 @@ correction. The golden cases are the `.eml` files in `tests/intake/fixtures/` wi
 **Word files.** A `.doc`, `.docx`, `.rtf` or `.odt` file (by type or ending, with the format's first
 bytes) is converted to a PDF by LibreOffice (`soffice --headless --convert-to pdf`) inside the same
 limited child, under the same seconds, memory and page limits, and then read like a PDF. LibreOffice
-runs in the child's own session, which the parent kills as a group, with an environment that holds
-no secrets (`HOME`, `PATH`, `LANG` only); a conversion that fails or times out marks the file
-`unreadable`. The image carries LibreOffice (about 200 MB).
+runs in the child's own session, which the parent kills as a group. The Python child starts with
+`pdf_reading.child_env()`: `PATH`, `LANG` and `HOME` (the run's temporary folder) only, no
+`TITLECRM_*` variable, and sets `RLIMIT_FSIZE` (256 MB), memory, CPU and no core
+files (no `RLIMIT_NPROC`: it counts every process of the user, so a busy host would refuse to start
+LibreOffice; cap processes with the container's pids limit at deploy). Each run's LibreOffice profile gets a `registrymodifications.xcu` (`write_profile()`) with
+macro security at its highest level, macro execution and active content off, untrusted referer links
+blocked, and link updates never. This is containment, not a sandbox: LibreOffice can still open a
+file the document names, so network egress must be blocked at deploy for the `pdf`-queue worker (a
+deploy requirement, not enforced in code). A conversion that fails or times out marks the file
+`unreadable`. The image grows by about 380 MB with LibreOffice.
+
+**Who the client is, and what Phase F may trust.** A forwarded body is written by whoever sent the mail, so a forged inner `From` can name any client. The draft therefore records how the client was matched (`client_via`, `forwarded_by_client`). Phase F (automatic creation) refuses to create an order by itself unless `client_via = sender`, or `client_via = forward` and `forwarded_by_client` is true; any other draft goes to a person.
 
 **Reading with Claude.** Only when `TITLECRM_ANTHROPIC_API_KEY` is set; without it nothing is
 sent anywhere, and the fields of a scanned form stay `unreadable` for a person to type. With the key
@@ -1466,7 +1475,9 @@ rules still go first and Claude's values are checked against the text as before.
 to read) queues `intake.read_with_claude(message)` (default queue, 3 attempts, the queueing lock
 `intake.claude:<message id>`) for an open draft when the key is set, whatever the message holds, and
 without the key only when it has a form or a scanned attachment, and leaves `reading` as `reading`. The job does nothing but finish a draft that is no
-longer open. Otherwise, with no transaction open, it sends one request through
+longer open, and skips the call (`skipped`, with a reason) when the message's `dmarc` is `fail`
+(`sender not verified`; the rules still read it) or when there is no subject, no body and no file
+(`nothing to send`). Otherwise, with no transaction open, it sends one request through
 `infrastructure/claude.parse()`: `beta.messages.create` on `TITLECRM_INTAKE_MODEL`
 (`claude-sonnet-5-5`, `max_tokens` 16,000) with `output_config.format` built from the Pydantic
 `schemas.ClaudeReading`, `inference_geo="us"`, and the static prompt

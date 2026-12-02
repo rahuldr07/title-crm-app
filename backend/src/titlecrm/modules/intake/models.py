@@ -240,6 +240,7 @@ class IntakeDraft(CompanyRecord):
         CheckConstraint("status <> 'created' OR decided_at IS NOT NULL", name="created"),
         CheckConstraint("(status = 'dismissed') = (dismiss_reason IS NOT NULL)", name="dismissed"),
         CheckConstraint("reading IN ('reading', 'done')", name="reading"),
+        CheckConstraint("client_via IN ('sender', 'forward')", name="client_via"),
         CheckConstraint("problem IN ('too_large', 'unreadable', 'not_fetched')", name="problem"),
     )
 
@@ -268,6 +269,8 @@ class IntakeDraft(CompanyRecord):
     lender: Mapped[str | None]
     ordered_by_address: Mapped[str | None]
     ordered_by_name: Mapped[str | None]
+    client_via: Mapped[str | None]
+    forwarded_by_client: Mapped[bool] = mapped_column(server_default=text("false"))
     former_names: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
     instructions: Mapped[list[dict[str, Any]]] = mapped_column(
         JSONB, server_default=text("'[]'::jsonb")

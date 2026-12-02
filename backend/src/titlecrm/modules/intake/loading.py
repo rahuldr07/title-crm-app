@@ -1,6 +1,7 @@
 from collections import defaultdict
 from collections.abc import Sequence
 from dataclasses import asdict
+from typing import Literal, cast
 from uuid import UUID
 
 from sqlalchemy import ColumnElement, and_, case, or_, select, type_coerce
@@ -235,6 +236,8 @@ async def present(ctx: RequestContext, drafts: Sequence[IntakeDraft]) -> list[Dr
                 problem=draft.problem,
                 ordered_by_address=draft.ordered_by_address,
                 ordered_by_name=draft.ordered_by_name,
+                client_via=cast("Literal['sender', 'forward'] | None", draft.client_via),
+                forwarded_by_client=draft.forwarded_by_client,
             )
         )
     return shown

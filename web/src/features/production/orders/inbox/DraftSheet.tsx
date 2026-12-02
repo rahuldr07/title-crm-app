@@ -108,6 +108,7 @@ export function DraftSheet({
         {place} · from {m.from_address}
         {draft.ordered_by_address && draft.ordered_by_address !== m.from_address ? ` · ordered by ${draft.ordered_by_name ?? draft.ordered_by_address}` : ''} · {fmtTime(whenOf(m.received_at, server))} {TZ} · {m.attachments.length} attached
       </p>
+      {draft.client_via === 'forward' ? <p className="text-13 text-ink2">Matched from a forwarded mail</p> : null}
       {m.attachments_dropped ? (
         <p className="text-13 text-ink2">
           {m.attachments_dropped} attachment{m.attachments_dropped === 1 ? ' was' : 's were'} too large or not allowed, and not kept.

@@ -38,6 +38,18 @@ OFFICE_TYPES = (
 WIDTH = 1600
 THUMB = 160
 SCANNED_BELOW = 20
+MAX_FILE_BYTES = 256 << 20
+SCRIPTING = "/org.openoffice.Office.Common/Security/Scripting"
+SETTINGS = (
+    (SCRIPTING, "MacroSecurityLevel", "3"),
+    (SCRIPTING, "DisableMacrosExecution", "true"),
+    (SCRIPTING, "DisableActiveContent", "true"),
+    (SCRIPTING, "BlockUntrustedRefererLinks", "true"),
+    ("/org.openoffice.Office.Writer/Content/Update", "Link", "2"),
+    ("/org.openoffice.Office.Writer/Content/Update", "Field", "false"),
+    ("/org.openoffice.Office.Writer/Content/Update", "Chart", "false"),
+    ("/org.openoffice.Office.Calc/Content/Update", "Link", "2"),
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,6 +102,29 @@ def kind_of(data: bytes, content_type: str, filename: str) -> str | None:
     return "image" if data.startswith(IMAGES) else None
 
 
+def child_env(folder: Path) -> dict[str, str]:
+    return {
+        "PATH": os.environ.get("PATH", "/usr/local/bin:/usr/bin:/bin"),
+        "LANG": "C.UTF-8",
+        "HOME": str(folder),
+    }
+
+
+def write_profile(profile: Path) -> None:
+    items = "".join(
+        f'<item oor:path="{path}"><prop oor:name="{name}" oor:op="fuse">'
+        f"<value>{value}</value></prop></item>"
+        for path, name, value in SETTINGS
+    )
+    user = profile / "user"
+    user.mkdir(parents=True, exist_ok=True)
+    (user / "registrymodifications.xcu").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<oor:items xmlns:oor="http://openoffice.org/2001/registry" '
+        f'xmlns:xs="http://www.w3.org/2001/XMLSchema">{items}</oor:items>'
+    )
+
+
 async def read_file(data: bytes, content_type: str, filename: str) -> FileReading:
     outside_transaction("pdf")
     kind = kind_of(data, content_type, filename)
@@ -111,6 +146,7 @@ async def read_file(data: bytes, content_type: str, filename: str) -> FileReadin
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.DEVNULL,
             start_new_session=True,
+            env=child_env(Path(tmp)),
         )
         try:
             out, _ = await asyncio.wait_for(child.communicate(data), found.pdf_read_seconds)
@@ -268,6 +304,7 @@ def read_office(
         raise FileNotFoundError("soffice")
     source = folder / f"source.{ending}"
     source.write_bytes(data)
+    write_profile(folder / "profile")
     subprocess.run(
         [
             soffice,
@@ -294,6 +331,7 @@ def main() -> None:
     kind, tmp, max_pages, memory_mb, seconds = sys.argv[1:]
     memory = int(memory_mb) * 1024 * 1024
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    resource.setrlimit(resource.RLIMIT_FSIZE, (MAX_FILE_BYTES, MAX_FILE_BYTES))
     resource.setrlimit(resource.RLIMIT_AS, (memory, memory))
     resource.setrlimit(resource.RLIMIT_CPU, (int(seconds), int(seconds)))
     folder = Path(tmp)

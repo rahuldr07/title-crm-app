@@ -23,7 +23,7 @@ DMARC = re.compile(r"\bdmarc\s*=\s*([a-z]+)", re.IGNORECASE)
 SAFE_TYPE = re.compile(r"[a-z0-9][a-z0-9.+-]{0,60}/[a-z0-9][a-z0-9.+-]{0,60}")
 UNSAFE_NAME = re.compile(r"[^A-Za-z0-9 ._()\[\]+,&@-]")
 BLOCKS = frozenset(
-    {"p", "div", "br", "tr", "li", "h1", "h2", "h3", "h4", "h5", "h6", "table", "blockquote"}
+    {"p", "div", "br", "tr", "li", "h1", "h2", "h3", "h4", "h5", "h6", "table", "blockquote", "hr"}
 )
 HIDDEN = frozenset({"script", "style", "head", "title", "template", "noscript"})
 POLICY = policy.default.clone(raise_on_defect=False, max_line_length=None)

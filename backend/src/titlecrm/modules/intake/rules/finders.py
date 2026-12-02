@@ -1,6 +1,6 @@
 import re
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Literal
 from uuid import UUID
@@ -177,7 +177,11 @@ FORWARD = re.compile(
     r"^(?:-{2,}\s*(?:Forwarded message|Original Message)\s*-{2,}|_{10,}|Begin forwarded message:)$",
     re.IGNORECASE,
 )
-HEADER = re.compile(r"^(From|Date|Sent|Subject|To|Cc):\s*(.*)$", re.IGNORECASE)
+GMAIL = re.compile(r"^-{2,}\s*Forwarded message\s*-{2,}$", re.IGNORECASE)
+HEADER = re.compile(r"^\*{0,2}(From|Date|Sent|Subject|To|Cc)\*{0,2}:\*{0,2}\s*(.*)$", re.IGNORECASE)
+LABEL_LIKE = re.compile(r"^[A-Za-z][\w /#.-]{0,30}:\s")
+REPLY = re.compile(r"^\s*(?:re|aw|sv)\s*:", re.IGNORECASE)
+MAX_HEADERS = 12
 SENDER = re.compile(r"[\w.+'-]+@[\w-]+(?:\.[\w-]+)+")
 NAME_TAIL = re.compile(r"(?:\s|<|\[mailto:|[\"'*])+$", re.IGNORECASE)
 MAX_ADDRESS = 320
@@ -217,6 +221,13 @@ class Mail:
     from_name: str | None
     subject: str
     text: str
+    reply: bool = field(init=False)
+    chain: tuple[Forward, ...] = field(init=False)
+
+    def __post_init__(self) -> None:
+        reply = REPLY.match(self.subject) is not None
+        object.__setattr__(self, "reply", reply)
+        object.__setattr__(self, "chain", forwards(self.text.split("\n"), reply=reply))
 
 
 @dataclass(frozen=True, slots=True)
@@ -288,30 +299,41 @@ class Forward:
     date: str
 
 
-def _block(lines: Sequence[str], start: int) -> Forward | None:
+def _folded(lines: Sequence[str], at: int) -> bool:
+    if LABEL_LIKE.match(lines[at].strip()):
+        return False
+    following = lines[at + 1].strip() if at + 1 < len(lines) else ""
+    return not following or HEADER.match(following) is not None
+
+
+def _block(lines: Sequence[str], start: int, first: int, *, unmarked: bool) -> Forward | None:
     fields: dict[str, str] = {}
     last = ""
-    end = start + 1
-    while end < min(start + 3, len(lines)) and not lines[end].strip():
-        end += 1
+    end = first
     while end < len(lines) and lines[end].strip():
+        if end - first >= MAX_HEADERS:
+            return None
         line = lines[end].strip()
         header = HEADER.match(line)
         if header:
             last = header.group(1).lower()
             fields.setdefault(last, header.group(2).strip()[:MAX_LINE])
-        elif last:
+        elif not last:
+            return None
+        elif _folded(lines, end):
             fields[last] = f"{fields[last]} {line}"[:MAX_LINE]
         else:
-            return None
+            break
         end += 1
     found = SENDER.search(fields.get("from", ""))
     if not found:
         return None
+    if unmarked and not ("subject" in fields and ("sent" in fields or "date" in fields)):
+        return None
     name = NAME_TAIL.sub("", fields["from"][: found.start()]).strip(" \"'*")[:MAX_NAME]
     return Forward(
         start,
-        end + 1,
+        end + 1 if end < len(lines) and not lines[end].strip() else end,
         found.group().lower()[:MAX_ADDRESS],
         name or None,
         fields.get("subject", ""),
@@ -319,11 +341,30 @@ def _block(lines: Sequence[str], start: int) -> Forward | None:
     )
 
 
-def forwards(lines: Sequence[str]) -> tuple[Forward, ...]:
+def _marked(lines: Sequence[str], start: int) -> Forward | None:
+    first = start + 1
+    while first < min(start + 3, len(lines)) and not lines[first].strip():
+        first += 1
+    return _block(lines, start, first, unmarked=False)
+
+
+def _unmarked(lines: Sequence[str], at: int) -> Forward | None:
+    header = HEADER.match(lines[at].strip())
+    if not header or header.group(1).lower() != "from" or (at and lines[at - 1].strip()):
+        return None
+    return _block(lines, at, at, unmarked=True)
+
+
+def forwards(lines: Sequence[str], *, reply: bool = False) -> tuple[Forward, ...]:
     found: list[Forward] = []
     index = 0
     while index < len(lines):
-        block = _block(lines, index) if FORWARD.match(lines[index].strip()) else None
+        line = lines[index].strip()
+        block = None
+        if FORWARD.match(line):
+            block = None if reply and not GMAIL.match(line) else _marked(lines, index)
+        elif not reply:
+            block = _unmarked(lines, index)
         if block:
             found.append(block)
         index = block.end if block else index + 1
@@ -331,26 +372,37 @@ def forwards(lines: Sequence[str]) -> tuple[Forward, ...]:
 
 
 def senders(mail: Mail) -> tuple[tuple[str, str | None], ...]:
-    found = [(f.address, f.name) for f in reversed(forwards(mail.text.split("\n")))]
+    found = [(f.address, f.name) for f in reversed(mail.chain)]
     if mail.from_address:
         found.append((mail.from_address, mail.from_name))
     return tuple(found)
+
+
+def _quote(lines: Sequence[str], at: int, reply: bool) -> bool:
+    line = lines[at].strip()
+    if QUOTED.match(line):
+        return True
+    if not reply:
+        return False
+    return (FORWARD.match(line) is not None and not GMAIL.match(line)) or (
+        _unmarked(lines, at) is not None
+    )
 
 
 def email_source(mail: Mail) -> Source:
     lines: list[str] = [f"Subject: {mail.subject}"] if mail.subject.strip() else []
     wheres: list[Where] = [Where("email", None, None, None)] if lines else []
     text = mail.text.split("\n")
-    blocks = forwards(text)
+    blocks = mail.chain
     inside = {n for b in blocks for n in range(b.start, b.end)}
     body = blocks[-1].end if blocks else 0
     for run in (range(body, len(text)), range(body)):
         for number in run:
             if number in inside:
                 continue
-            line = text[number].strip()
-            if QUOTED.match(line):
+            if _quote(text, number, mail.reply):
                 break
+            line = text[number].strip()
             if line:
                 lines.append(line[:MAX_LINE])
                 wheres.append(Where("email", None, None, number))
@@ -411,19 +463,39 @@ def _domain(address: str) -> str:
     return address.rsplit("@", maxsplit=1)[-1].lower() if "@" in address else ""
 
 
-def match_client(mail: Mail, clients: list[ClientFact]) -> tuple[UUID, str] | None:
-    for address, name in senders(mail):
+@dataclass(frozen=True, slots=True)
+class ClientMatch:
+    id: UUID
+    shown: str
+    via: str
+
+
+def _client_of(sender: str, clients: list[ClientFact]) -> UUID | None:
+    exact = [c for c in clients if c.email and c.email.lower() == sender]
+    if len(exact) == 1:
+        return exact[0].id
+    domain = _domain(sender)
+    if not domain or domain in PUBLIC_DOMAINS:
+        return None
+    same = {c.id for c in clients if c.email and _domain(c.email) == domain}
+    return next(iter(same)) if len(same) == 1 else None
+
+
+def sender_is_client(mail: Mail, clients: list[ClientFact]) -> bool:
+    return bool(mail.from_address) and _client_of(mail.from_address.lower(), clients) is not None
+
+
+def match_client(mail: Mail, clients: list[ClientFact]) -> ClientMatch | None:
+    found_senders = senders(mail)
+    for position, (address, name) in enumerate(found_senders):
         sender = address.lower()
-        shown = f"From: {name} <{sender}>" if name else f"From: {sender}"
-        exact = [c for c in clients if c.email and c.email.lower() == sender]
-        if len(exact) == 1:
-            return exact[0].id, shown
-        domain = _domain(sender)
-        if not domain or domain in PUBLIC_DOMAINS:
-            continue
-        same = {c.id for c in clients if c.email and _domain(c.email) == domain}
-        if len(same) == 1:
-            return next(iter(same)), shown
+        outer = bool(mail.from_address) and position == len(found_senders) - 1
+        found = _client_of(sender, clients)
+        if found is not None:
+            who = f"{name} <{sender}>" if name else sender
+            if outer:
+                return ClientMatch(found, f"From: {who}", "sender")
+            return ClientMatch(found, f"Forwarded from: {who}", "forward")
     return None
 
 
@@ -725,7 +797,9 @@ def read_source(
     }
     client = match_client(mail, clients) if source.kind == "email" else None
     if client is not None:
-        fields["client_id"] = Found(client[0], Where(source.document, None, None, None), client[1])
+        fields["client_id"] = Found(
+            client.id, Where(source.document, None, None, None), client.shown
+        )
     return Read(
         fields,
         tuple(

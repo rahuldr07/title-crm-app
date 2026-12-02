@@ -221,6 +221,13 @@ async def reread(
     merged = rules.merge(email, found, corrected, draft.readings, claude)
     for name, value in merged.values.items():
         setattr(draft, name, list(value) if isinstance(value, tuple) else value)
+    matched = rules.match_client(mail, clients)
+    draft.client_via = (
+        matched.via
+        if matched and draft.client_id == matched.id and "client_id" not in corrected
+        else None
+    )
+    draft.forwarded_by_client = rules.sender_is_client(mail, clients)
     draft.readings = merged.readings
     draft.instructions = merged.instructions
     draft.former_names = merged.former_names
