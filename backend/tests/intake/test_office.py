@@ -9,12 +9,15 @@ from uuid import UUID
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from tests.intake.conftest import acting, deliver, drafts, world
+from tests.intake.conftest import acting, company, deliver, drafts, world
 from tests.intake.forms import gmail_forward, mail, read_all, rtf
 from titlecrm.core.config import settings
+from titlecrm.core.database import transaction
 from titlecrm.infrastructure.pdf_reading import ReadState, read_file
+from titlecrm.modules.intake.models import IntakeAttachment
 
 Served = tuple[FastAPI, TestClient]
 KEY_ADDRESS = "orders@keystonesettlement.example"
@@ -73,6 +76,11 @@ async def test_a_word_order_form_is_read_like_a_pdf(
         "12 Elm St",
     )
     assert draft["readings"]["client_file_number"]["source"]["page"] == 1
+    async with transaction(company_engine, company(tenant), read_only=True) as ctx:
+        row = (
+            await ctx.db.execute(select(IntakeAttachment.read_state, IntakeAttachment.role))
+        ).one()
+    assert (row.read_state, row.role) == ("read", "form")
 
 
 async def test_a_word_file_that_fails_or_hangs_is_unreadable(
@@ -90,10 +98,12 @@ async def test_a_word_file_that_fails_or_hangs_is_unreadable(
     monkeypatch.setenv("PATH", f"{tools}:{os.environ['PATH']}")
     monkeypatch.setenv("TITLECRM_PDF_READ_SECONDS", "2")
     settings.cache_clear()
-    started = time.monotonic()
-    found = await read_file(junk, "application/msword", "x.doc")
+    try:
+        started = time.monotonic()
+        found = await read_file(junk, "application/msword", "x.doc")
+    finally:
+        settings.cache_clear()
     assert found.state is ReadState.UNREADABLE
     assert time.monotonic() - started < 5
     with pytest.raises(ProcessLookupError):
         os.kill(int(pid.read_text()), 0)
-    settings.cache_clear()

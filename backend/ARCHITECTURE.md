@@ -1462,9 +1462,10 @@ set every mail is read with Claude, with or without attachments: `receiving.to_r
 `intake.read_documents`, which concludes at once, to `intake.read_with_claude`, whose request then
 holds only `Document 1 (the email)` (the lines `email_source()` gives, as the rules read them). The
 rules still go first and Claude's values are checked against the text as before.
-`record_pages()` then queues `intake.read_with_claude(message)` (default queue, 3 attempts, the
-queueing lock `intake.claude:<message id>`) for an open draft whose message has a form or a scanned
-attachment, and leaves `reading` as `reading`. The job does nothing but finish a draft that is no
+`reading.conclude()` (called by `record_pages()` and by `intake.read_documents` when nothing is left
+to read) queues `intake.read_with_claude(message)` (default queue, 3 attempts, the queueing lock
+`intake.claude:<message id>`) for an open draft when the key is set, whatever the message holds, and
+without the key only when it has a form or a scanned attachment, and leaves `reading` as `reading`. The job does nothing but finish a draft that is no
 longer open. Otherwise, with no transaction open, it sends one request through
 `infrastructure/claude.parse()`: `beta.messages.create` on `TITLECRM_INTAKE_MODEL`
 (`claude-sonnet-5-5`, `max_tokens` 16,000) with `output_config.format` built from the Pydantic

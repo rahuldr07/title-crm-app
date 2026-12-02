@@ -1,4 +1,5 @@
 import io
+from email.message import EmailMessage
 from uuid import UUID
 
 import pytest
@@ -28,11 +29,32 @@ BODY_ONLY = (
     "Product: Two Owner Search"
 )
 
+BODY_UNLABELLED = BODY_ONLY.replace("Borrower name:", "Customer:")
+
 
 def png() -> bytes:
     out = io.BytesIO()
     Image.new("RGB", (40, 40), "white").save(out, format="PNG")
     return out.getvalue()
+
+
+def inline_mail(body: str, form: bytes) -> bytes:
+    made = EmailMessage()
+    made["From"] = "Pat <pat@outer.example>"
+    made["To"] = "orders@intake.example"
+    made["Subject"] = "Order"
+    made.set_content(body)
+    for number, name in enumerate(("one.png", "two.png"), start=1):
+        made.add_related(
+            png(),
+            "image",
+            "png",
+            cid=f"<image{number}@outer.example>",
+            filename=name,
+            disposition="inline",
+        )
+    made.add_attachment(form, maintype="application", subtype="pdf", filename="form.pdf")
+    return made.as_bytes()
 
 
 async def test_a_forward_of_a_forward_reads_the_ordering_company(
@@ -74,15 +96,7 @@ async def test_a_rush_in_the_forwarded_body_counts_and_the_innermost_client_wins
         ["Liberty <desk@libertyabstract.example>", f"Orders <{KEY_ADDRESS}>"],
         "Please prioritize and RUSH this order.",
     )
-    raw = mail(
-        body,
-        sender="Pat <pat@outer.example>",
-        files=[
-            ("one.png", "image/png", png()),
-            ("two.png", "image/png", png()),
-            ("form.pdf", PDF, pdf([FORM])),
-        ],
-    )
+    raw = inline_mail(body, pdf([FORM]))
     await deliver(company_engine, tenant, raw)
     await read_all(company_engine, tenant)
     [draft] = drafts(http)
@@ -155,12 +169,12 @@ async def test_a_body_only_order_is_read_by_claude_when_the_key_is_set(
                 names=["Ann Lee"],
                 document=1,
                 page=None,
-                quote="Borrower name: Ann Lee",
+                quote="Customer: Ann Lee",
                 sure=True,
             )
         ),
     )
-    body = gmail_forward([f"Orders <{KEY_ADDRESS}>"], BODY_ONLY)
+    body = gmail_forward([f"Orders <{KEY_ADDRESS}>"], BODY_UNLABELLED)
     await deliver(
         company_engine, tenant, mail(body, subject="Another", sender="Lee <lee@outer.example>")
     )
@@ -170,6 +184,7 @@ async def test_a_body_only_order_is_read_by_claude_when_the_key_is_set(
     assert block["type"] == "text"
     lines = block["text"].split("\n")
     assert lines[0] == "Document 1 (the email)"
-    assert lines[1:3] == ["Subject: Another", BODY_ONLY.split("\n", maxsplit=1)[0]]
+    assert lines[1:3] == ["Subject: Another", BODY_UNLABELLED.split("\n", maxsplit=1)[0]]
     found = {d["message"]["subject"]: d for d in drafts(http)}["Another"]
     assert (found["buyers"], found["readings"]["buyers"]["state"]) == (["Ann Lee"], "read")
+    assert found["readings"]["buyers"]["by"] == "claude"
