@@ -586,6 +586,9 @@ button.tf-avatar:not([data-look="classic"], [data-look="classic"] *) { padding: 
 .tf-timeline__ev[data-kind="rating"] .tf-timeline__rail:not([data-look="classic"], [data-look="classic"] *)::after { border-radius: 0; transform: rotate(45deg) scale(0.8); }
 .tf-timeline__ev[data-kind="charge"] .tf-timeline__rail:not([data-look="classic"], [data-look="classic"] *)::after { border: 2.5px solid var(--tk); background: none; }
 .tf-timeline__ev[data-kind="waiting"] .tf-timeline__rail:not([data-look="classic"], [data-look="classic"] *)::after { border: solid var(--tk); border-width: 0 3px; border-radius: 0; background: none; }
+.tf-timeline__ev[data-tone="ok"]:not([data-look="classic"], [data-look="classic"] *) { --tk: var(--success-text); }
+.tf-timeline__ev[data-tone="warn"]:not([data-look="classic"], [data-look="classic"] *) { --tk: var(--warning-text); }
+.tf-timeline__ev[data-tone="bad"]:not([data-look="classic"], [data-look="classic"] *) { --tk: var(--danger-text); }
 .tf-timeline__body:not([data-look="classic"], [data-look="classic"] *) { display: flex; align-items: flex-start; gap: var(--space-3); min-width: 0; }
 .tf-timeline__body b:not([data-look="classic"], [data-look="classic"] *) { display: block; font-weight: var(--weight-semibold); }
 .tf-timeline__main:not([data-look="classic"], [data-look="classic"] *) { flex: 1 1 auto; min-width: 0; }

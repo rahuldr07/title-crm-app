@@ -2,8 +2,9 @@ import { Icon } from '@/shared/ui/Icon'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useDraftDocuments } from '@/domain/intake/useDocuments'
-import { useInbox } from '@/domain/intake/useInbox'
+import { useDraftHistory, useInbox } from '@/domain/intake/useInbox'
 import { useIntakeCaps, useIntakeWritesPending } from '@/domain/intake/useIntakeServer'
+import { canRetry } from '@/domain/intake/history'
 import { LABELS, placeOf, problemsOf, rowsOf, targetOf } from '@/domain/intake/takeIn'
 import type { DraftChange, WireDraft } from '@/domain/intake/intake.api'
 import { useGo } from '@/shared/hooks/useGo'
@@ -64,6 +65,7 @@ function Inbox() {
   const at = Math.max(0, drafts.findIndex((d) => d.id === cur))
   const draft: WireDraft | null = drafts[at] ?? null
   const set = useDraftDocuments(draft)
+  const history = useDraftHistory(draft)
   const rows = useMemo(() => (draft ? rowsOf(draft, names) : []), [draft, names])
   const problems = problemsOf(rows)
   const spots = useMemo(
@@ -157,6 +159,10 @@ function Inbox() {
     })
   }
 
+  const again = () => {
+    if (draft) void writes.retry(draft.id).then((o) => refuse(o.error))
+  }
+
   const fix = async (body: DraftChange): Promise<string | null> => {
     if (!draft) return null
     const out = await writes.change(draft.id, body)
@@ -223,7 +229,7 @@ function Inbox() {
                 <p className="sr-only" aria-live="polite">
                   {`${place}, ${placeOf(draft) ?? draft.message.subject ?? ''}. ${statusLine(draft, live ? problems.length : 0)}`}
                 </p>
-                <DraftSheet key={draft.id} draft={draft} rows={rows} set={set} place={place} names={names} server={server} lit={lit} busy={pending} onPoint={point} onFix={fix} />
+                <DraftSheet key={draft.id} draft={draft} history={history} rows={rows} set={set} place={place} names={names} server={server} lit={lit} busy={pending} onPoint={point} onFix={fix} />
                 <div ref={bar} className="sticky bottom-[calc(var(--bar-h)+env(safe-area-inset-bottom))] border-t border-border bg-card py-3 min-[821px]:bottom-0">
                   <Fault text={fault} />
                   <div data-actions="" className="flex flex-wrap items-center gap-2">
@@ -264,6 +270,11 @@ function Inbox() {
                         Bring back
                       </Btn>
                     )}
+                    {live && canRetry(draft, history) ? (
+                      <Btn variant="outline" busy={pending} {...closed} onClick={again}>
+                        Try again
+                      </Btn>
+                    ) : null}
                     <span className="contents max-[820px]:hidden">
                       {drafts.length > 1 ? (
                         <Btn variant="outline" aria-keyshortcuts="ArrowDown" onClick={() => step(1)}>

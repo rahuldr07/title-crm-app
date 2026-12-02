@@ -1,12 +1,13 @@
 import { useState } from 'react'
-import type { DraftChange, WireDraft } from '@/domain/intake/intake.api'
-import { GROUPS, isProblem, placeOf, targetOf, type FieldKey, type FieldRow, type Names } from '@/domain/intake/takeIn'
+import type { DraftChange, IntakeEvent, WireDraft } from '@/domain/intake/intake.api'
+import { GROUPS, PROBLEMS_OF_MAIL, isProblem, placeOf, targetOf, type FieldKey, type FieldRow, type Names } from '@/domain/intake/takeIn'
 import { cn } from '@/shared/lib/cn'
 import { tagOf, type DocSet, type Target } from '@/shared/lib/docView'
 import { MONTHS, TZ, fmtTime } from '@/shared/lib/format'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn, Press } from '@/shared/ui/Button'
 import { Chip } from '@/shared/ui/Chip'
+import { IntakeHistory } from '@/shared/ui/IntakeHistory'
 import { ACTED, changeText, statusLine, whenOf } from './draftText'
 import { FieldFix } from './FieldFix'
 
@@ -28,6 +29,7 @@ function Tag({ t, set, onPoint }: { t: Target | null; set: DocSet | null; onPoin
 
 export function DraftSheet({
   draft,
+  history,
   rows,
   set,
   place,
@@ -39,6 +41,7 @@ export function DraftSheet({
   onFix,
 }: {
   draft: WireDraft
+  history: readonly IntakeEvent[]
   rows: readonly FieldRow[]
   set: DocSet | null
   place: string
@@ -112,6 +115,7 @@ export function DraftSheet({
       <p className={cn('mt-1 mb-4 text-sm', left || like ? 'text-warning-text' : 'text-success-text')}>
         {statusLine(draft, open ? left : 0)}
       </p>
+      {draft.problem ? <Banner tone="warning" title={PROBLEMS_OF_MAIL[draft.problem].line} /> : null}
       {like ? (
         <Banner tone="warning" title={`Looks like order ${like}${made ? `, created ${dayMonth(whenOf(made, server))}` : ''}.`}>
           {changeText(draft, names)}
@@ -141,6 +145,12 @@ export function DraftSheet({
         ) : (
           <p className="px-3 py-2 text-ink2">None on the form or in the email</p>
         )}
+      </section>
+      <section aria-label="History of this mail" className="mb-4">
+        <h3 className="tf-eyebrow mb-1 px-3">History</h3>
+        <div className="px-3">
+          <IntakeHistory events={history} from={m.from_address} />
+        </div>
       </section>
     </div>
   )

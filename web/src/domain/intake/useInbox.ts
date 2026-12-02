@@ -12,10 +12,11 @@ import { orderFromDraft } from '@/domain/orders/orderFromDraft'
 import { handleMail, useMailHandled, type DraftDecision } from '@/domain/orders/intakeMail'
 import type { Seen } from '@/domain/orders/orders.api'
 import { now } from '@/shared/lib/clock'
-import type { DraftChange, Reading, WireDraft } from './intake.api'
+import type { DraftChange, IntakeEvent, Reading, WireDraft } from './intake.api'
 import { isProblem, placeOf, queueOf, type Names } from './takeIn'
 import { seedDrafts } from './seedDrafts'
-import { useDrafts, useIntakeCaps, useIntakeWrites, type IntakeOutcome } from './useIntakeServer'
+import { seedHistory } from './seedHistory'
+import { useDraft, useDrafts, useIntakeCaps, useIntakeWrites, type IntakeOutcome } from './useIntakeServer'
 
 type View = 'waiting' | 'created' | 'dismissed'
 
@@ -62,6 +63,18 @@ export function useSeedDrafts(): WireDraft[] {
   const handled = useMailHandled()
   return useMemo(() => seedDrafts(now()).map((d) => decided(d, handled[d.id])), [handled])
 }
+
+export function useDraftHistory(draft: WireDraft | null): IntakeEvent[] {
+  const server = useIntakeCaps().view
+  const { me } = useSession()
+  const handled = useMailHandled()
+  const served = useDraft(server && draft ? draft.id : null).data?.history
+  const id = draft?.id
+  const seeded = useMemo(() => (!server && id ? seedHistory(id, handled[id], me.n, now()) : []), [server, id, handled, me.n])
+  return server ? (served ?? []) : seeded
+}
+
+const CANNOT_RETRY = 'This mail could not be read; ask the client to send it again.'
 
 const inView = (d: WireDraft, view: View) =>
   view === 'waiting' ? d.status === 'ready' || d.status === 'needs_review' : d.status === (view === 'created' ? 'created' : 'dismissed')
@@ -156,6 +169,12 @@ function useSeedWrites(drafts: WireDraft[]) {
         const d = find(id)
         return d && inView(d, 'waiting') ? save(id, { ...kept(id), dismissed: reason }) : closed
       },
+      retry: (id: string) => {
+        const d = find(id)
+        if (!d || !inView(d, 'waiting')) return closed
+        if (d.problem === 'too_large' || d.problem === 'unreadable') return Promise.resolve(refused(CANNOT_RETRY, 'intake.cannot_retry'))
+        return save(id, { ...kept(id), retried: now().toISOString() })
+      },
       reopen: (id: string) => {
         if (find(id)?.status !== 'dismissed') return Promise.resolve(refused('Only a dismissed draft can be reopened.', 'intake.draft_not_dismissed'))
         const { dismissed: _was, ...rest } = kept(id)
@@ -207,6 +226,6 @@ export function useInbox(view: View) {
     const fetched = view === 'waiting' ? [...(a ?? []), ...(b ?? [])] : (view === 'created' ? c : e) ?? []
     return queueOf(server ? fetched : seed.filter((d) => inView(d, view)))
   }, [server, seed, view, a, b, c, e])
-  const writes = server ? { change: live.change, create: live.create, apply: live.apply, dismiss: live.dismiss, reopen: live.reopen } : seedWrites
+  const writes = server ? { change: live.change, create: live.create, apply: live.apply, dismiss: live.dismiss, reopen: live.reopen, retry: live.retry } : seedWrites
   return { drafts, loading: server && lists.some((q) => q.isLoading), failed: server && lists.some((q) => q.isError), capped: server && lists.some((q) => (q.data?.length ?? 0) >= 200), server, writes, names }
 }

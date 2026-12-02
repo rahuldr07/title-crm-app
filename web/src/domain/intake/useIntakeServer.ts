@@ -4,7 +4,7 @@ import { AppError } from '@/shared/lib/errors'
 import { createWriteQueue } from '@/shared/lib/writeQueue'
 import type { Seen } from '@/domain/orders/orders.api'
 import { failureOf } from '@/domain/orders/orderMoves'
-import { applyToOrder, changeDraft, createFromDraft, dismissDraft, fetchDraft, fetchDrafts, fetchIntakeAddress, fetchWaitingCount, reopenDraft, rotateIntakeAddress, type DraftChange, type DraftStatus } from './intake.api'
+import { applyToOrder, changeDraft, createFromDraft, dismissDraft, fetchDraft, fetchDrafts, fetchIntakeAddress, fetchWaitingCount, reopenDraft, retryDraft, rotateIntakeAddress, type DraftChange, type DraftStatus } from './intake.api'
 
 const KEY = ['intake']
 
@@ -18,13 +18,13 @@ export function useIntakeCaps(): { view: boolean; manage: boolean; create: boole
   return { view: held.includes('intake.view'), manage: held.includes('intake.manage'), create: held.includes('orders.create') }
 }
 
-function useScoped<T>(name: string, load: () => Promise<T>, every?: (held: T | undefined) => number | false) {
+function useScoped<T>(name: string, load: () => Promise<T>, every?: (held: T | undefined) => number | false, on = true) {
   const { account } = useSession()
   const caps = useIntakeCaps()
   return useQuery({
     queryKey: [...KEY, name, account?.account_id, account?.tenant_id],
     queryFn: load,
-    enabled: caps.view,
+    enabled: caps.view && on,
     retry: false,
     staleTime: 15_000,
     refetchInterval: every ? (q) => every(q.state.data) : false,
@@ -34,7 +34,7 @@ function useScoped<T>(name: string, load: () => Promise<T>, every?: (held: T | u
 export const useIntakeAddress = () => useScoped('address', fetchIntakeAddress)
 export const useDrafts = (status: DraftStatus) =>
   useScoped(`drafts-${status}`, () => fetchDrafts(status), (held) => (held?.some((d) => d.reading === 'reading') ? 5_000 : false))
-export const useDraft = (id: string) => useScoped(`draft-${id}`, () => fetchDraft(id), (held) => (held?.reading === 'reading' ? 5_000 : false))
+export const useDraft = (id: string | null) => useScoped(`draft-${id}`, () => fetchDraft(id ?? ''), (held) => (held?.reading === 'reading' ? 5_000 : false), id !== null)
 export const useWaitingCount = () => useScoped('count', fetchWaitingCount)
 
 export interface IntakeOutcome {
@@ -78,6 +78,7 @@ export function useIntakeWrites() {
     apply: (id: string, seen: Seen, order: string) => attempt(async () => ({ number: (await applyToOrder(id, seen)).number }), order),
     dismiss: (id: string, reason: string) => attempt(async () => void (await dismissDraft(id, reason))),
     reopen: (id: string) => attempt(async () => void (await reopenDraft(id))),
+    retry: (id: string) => attempt(async () => void (await retryDraft(id))),
     rotate: () => attempt(async () => void (await rotateIntakeAddress())),
   }
 }

@@ -60,6 +60,7 @@ const BLANK: Omit<WireDraft, 'id' | 'created_at' | 'message'> = {
   duplicate_of_order_status: null,
   duplicate_of_order_version: null,
   duplicate_of_order_created_at: null,
+  problem: null,
 }
 
 function draft(at: Date, id: string, m: Mail, over: Partial<WireDraft>): WireDraft {
@@ -247,4 +248,11 @@ function kept(at: Date): WireDraft {
   })
 }
 
-export const seedDrafts = (at: Date): WireDraft[] => [clean(at), conflict(at), fax(at), revision(at), kept(at)]
+function large(at: Date): WireDraft {
+  return draft(at, 'seed-lg-0033', { minutes: 14, from: 'closings@harborlight.example', name: 'T. Sample', subject: 'Closing package, 9 Pier Rd (scanned set)', files: [] }, {
+    problem: 'too_large',
+    missing: ['product_id', 'property_street', 'property_city', 'property_state'],
+  })
+}
+
+export const seedDrafts = (at: Date): WireDraft[] => [clean(at), conflict(at), fax(at), revision(at), kept(at), large(at)]

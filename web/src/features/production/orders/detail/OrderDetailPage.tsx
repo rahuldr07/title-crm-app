@@ -44,7 +44,7 @@ import { lastOrdersView } from '@/features/production/orders/ordersView'
 import { ChargeForm } from './CostForm'
 import { OrderActivity } from './OrderActivity'
 import { OrderCharges } from './OrderCharges'
-import { CountyLinks } from './OrderSections'
+import { CountyLinks, MailHistory } from './OrderSections'
 import { OrderDetails } from './OrderDetails'
 import { spotsOf } from './orderForm'
 import { OrderHead } from './OrderHead'
@@ -269,6 +269,7 @@ function OrderView({ base }: { base: Order }) {
           <div className="grid grid-flow-row-dense items-start gap-3 @min-[36rem]:grid-cols-3 [&_.tf-heading]:whitespace-nowrap [&>*:has([aria-expanded=true])]:col-span-full">
             <OrderCharges rows={v.charges.costs.map((c) => ({ ...c, when: when(c.at) }))} total={v.charges.total} fee={v.charges.fee} note={v.charges.note} addOff={v.charges.addOff} onAdd={addCharge} />
             <OrderActivity {...v.feed} when={when} busy={pending} postOff={v.noteOff} readOnly={!act} onPost={postNote} removable={(id) => act && !!real && v.feed.notes.some((n) => n.id === id && n.mine)} onRemove={(id) => void pageWrites.removeNote(id).then(refuse)} />
+            {docs.history.length ? <MailHistory events={docs.history} /> : null}
             <CountyLinks county={v.county} place={v.place} />
           </div>
         </div>

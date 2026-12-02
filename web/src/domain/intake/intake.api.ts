@@ -36,6 +36,16 @@ const Instruction = z.object({ text: z.string(), source: z.nullable(Source), onl
 
 const Change = z.object({ field: z.string(), order: z.nullable(z.string()), draft: z.nullable(z.string()) })
 
+const Step = z.enum(['received', 'read_email', 'read_files', 'read_with_claude', 'checked', 'changed', 'order_created', 'retried', 'dismissed', 'reopened', 'recovered'])
+
+const Event = z.object({
+  at: z.string(),
+  step: Step,
+  result: z.enum(['done', 'failed', 'skipped']),
+  detail: z.record(z.string(), z.unknown()),
+  by: z.nullable(z.string()),
+})
+
 const Draft = z.object({
   id: z.string(),
   status: z.enum(['ready', 'needs_review', 'created', 'dismissed']),
@@ -70,9 +80,10 @@ const Draft = z.object({
   duplicate_of_order_status: z.nullable(z.string()),
   duplicate_of_order_version: z.nullable(z.number()),
   duplicate_of_order_created_at: z.nullable(z.string()),
+  problem: z.nullable(z.enum(['too_large', 'unreadable', 'not_fetched'])),
 })
 
-const DraftDetail = z.extend(Draft, { text_body: z.nullable(z.string()) })
+const DraftDetail = z.extend(Draft, { text_body: z.nullable(z.string()), history: z.array(Event) })
 
 const Address = z.object({ address: z.nullable(z.string()), created_at: z.nullable(z.string()), can_rotate: z.boolean() })
 
@@ -106,9 +117,11 @@ const OrderDocuments = z.object({
   lender: z.nullable(z.string()),
   former_names: z.array(z.string()),
   applied_at: z.nullable(z.string()),
+  history: z.array(Event),
 })
 
 export type WireDraft = z.infer<typeof Draft>
+export type IntakeEvent = z.infer<typeof Event>
 export type Source = z.infer<typeof Source>
 export type Reading = z.infer<typeof Reading>
 export type Instruction = z.infer<typeof Instruction>
@@ -144,6 +157,7 @@ export const changeDraft = (id: string, body: DraftChange) => http.post(`/intake
 export const createFromDraft = (id: string, confirmDuplicate: boolean) =>
   http.post(`/intake/drafts/${id}/create-order`, confirmDuplicate ? { confirm_duplicate: true } : {}, { schema: Made })
 export const dismissDraft = (id: string, reason: string) => http.post(`/intake/drafts/${id}/dismiss`, { reason }, { schema: DraftDetail })
+export const retryDraft = (id: string) => http.post(`/intake/drafts/${id}/retry`, undefined, { schema: DraftDetail })
 export const reopenDraft = (id: string) => http.post(`/intake/drafts/${id}/reopen`, undefined, { schema: DraftDetail })
 
 export const applyToOrder = (id: string, seen: Seen) => http.post(`/intake/drafts/${id}/apply-to-order`, seen, { schema: OrderDetail })
