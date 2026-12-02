@@ -4,9 +4,10 @@ from dataclasses import dataclass
 from typing import Any
 from uuid import UUID, uuid7
 
-from sqlalchemy import exists, or_, select, update
+from sqlalchemy import exists, literal, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 
+from titlecrm.core.config import settings
 from titlecrm.core.context import RequestContext
 from titlecrm.core.jobs import defer
 from titlecrm.modules.clients import active_products, client_contacts
@@ -122,9 +123,12 @@ async def conclude(ctx: RequestContext, message_id: UUID) -> None:
     wanted = await ctx.db.scalar(
         select(
             exists().where(IntakeDraft.message_id == message_id, IntakeDraft.status.in_(OPEN))
-            & exists().where(
-                IntakeAttachment.message_id == message_id,
-                or_(IntakeAttachment.role == "form", IntakeAttachment.read_state.in_(SCANNED)),
+            & (
+                literal(settings().anthropic_api_key is not None)
+                | exists().where(
+                    IntakeAttachment.message_id == message_id,
+                    or_(IntakeAttachment.role == "form", IntakeAttachment.read_state.in_(SCANNED)),
+                )
             )
         )
     )

@@ -24,7 +24,7 @@ from titlecrm.core.jobs import Work, current_engine, defer, in_flight, periodic,
 from titlecrm.core.models import InboundEvent
 from titlecrm.infrastructure import claude, email, storage
 from titlecrm.infrastructure.pdf_reading import read_file
-from titlecrm.modules.intake import parsing
+from titlecrm.modules.intake import parsing, rules
 from titlecrm.modules.intake.history import Result, Step, note
 from titlecrm.modules.intake.loading import CLAUDE, OPEN, READ
 from titlecrm.modules.intake.models import (
@@ -53,10 +53,10 @@ from titlecrm.modules.intake.receiving import (
     Outcome,
     Unfetched,
     extract_draft,
-    has_documents,
     new_draft,
     record,
     record_unfetched,
+    to_read,
 )
 from titlecrm.modules.intake.schemas import ClaudeReading, ResendMail
 
@@ -359,7 +359,7 @@ def _block(kind: str, media_type: str, data: bytes) -> dict[str, object]:
 
 
 async def _content(
-    files: Sequence[Row[Any]], images: Sequence[Row[Any]], mail: Row[Any]
+    files: Sequence[Row[Any]], images: Sequence[Row[Any]], email: str
 ) -> list[dict[str, object]] | None:
     content: list[dict[str, object]] = []
     size = count = 0
@@ -384,8 +384,7 @@ async def _content(
         size, count = size + added, count + pictures
         content.append({"type": "text", "text": f"Document {number}"})
         content.extend(blocks)
-    email = f"Document {len(files) + 1} (the email)\nSubject: {mail.subject}\n\n{mail.text_body}"
-    content.append({"type": "text", "text": email})
+    content.append({"type": "text", "text": f"Document {len(files) + 1} (the email)\n{email}"})
     return content
 
 
@@ -423,11 +422,19 @@ async def read_with_claude(work: Work, message: UUID) -> None:
         ).all()
         mail = (
             await ctx.db.execute(
-                select(IntakeMessage.subject, IntakeMessage.text_body).where(
-                    IntakeMessage.id == message
-                )
+                select(
+                    IntakeMessage.from_address,
+                    IntakeMessage.from_name,
+                    IntakeMessage.subject,
+                    IntakeMessage.text_body,
+                ).where(IntakeMessage.id == message)
             )
         ).one()
+        email = "\n".join(
+            rules.email_source(
+                rules.Mail(mail.from_address, mail.from_name, mail.subject, mail.text_body)
+            ).lines
+        )
     reading = None
     unread: tuple[Result, dict[str, object]] | None = None
     try:
@@ -435,7 +442,7 @@ async def read_with_claude(work: Work, message: UUID) -> None:
             unread = (Result.SKIPPED, {"reason": "no key"})
         elif status not in OPEN:
             unread = (Result.SKIPPED, {"reason": "closed"})
-        elif (content := await _content(files, images, mail)) is None:
+        elif (content := await _content(files, images, email)) is None:
             unread = (Result.SKIPPED, {"reason": "nothing to send"})
         else:
             reading = await claude.parse(system=PROMPT, content=content, output=ClaudeReading)
@@ -464,7 +471,7 @@ async def _recover(ctx: RequestContext, message_id: UUID) -> None:
         problem = {TOO_LARGE: "too_large", NOT_FETCHED: "not_fetched"}.get(
             message.failure_reason or "", "unreadable"
         )
-    documents = not failed and has_documents(files)
+    documents = not failed and to_read(files)
     await new_draft(ctx, message, problem=problem, documents=documents)
     if not failed:
         await reread(ctx, message_id, after=read_email_note(ctx, message_id))

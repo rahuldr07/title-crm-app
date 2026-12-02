@@ -8,6 +8,7 @@ from uuid import UUID, uuid7
 from sqlalchemy import exists, or_, select, text
 from sqlalchemy.dialects.postgresql import insert
 
+from titlecrm.core.config import settings
 from titlecrm.core.context import RequestContext
 from titlecrm.core.inbound import handled, receive
 from titlecrm.core.jobs import defer
@@ -160,6 +161,10 @@ def has_documents(files: Sequence[IntakeAttachment]) -> bool:
     )
 
 
+def to_read(files: Sequence[IntakeAttachment]) -> bool:
+    return has_documents(files) or settings().anthropic_api_key is not None
+
+
 async def new_draft(
     ctx: RequestContext, message: IntakeMessage, *, problem: str | None, documents: bool
 ) -> None:
@@ -225,7 +230,7 @@ async def record(ctx: RequestContext, incoming: Incoming) -> Outcome:
         if made is not None:
             stored = await ctx.db.get_one(IntakeMessage, made)
             attachments = await _attachments(ctx, incoming, stored.id)
-            await new_draft(ctx, stored, problem=None, documents=has_documents(attachments))
+            await new_draft(ctx, stored, problem=None, documents=to_read(attachments))
             await ctx.db.flush()
             await note(
                 ctx,
@@ -340,7 +345,7 @@ async def _refill(ctx: RequestContext, incoming: Incoming) -> Outcome:
     message.failure_reason = None
     attachments = await _attachments(ctx, incoming, message.id)
     draft.problem = None
-    draft.reading = "reading" if has_documents(attachments) else "done"
+    draft.reading = "reading" if to_read(attachments) else "done"
     await note(
         ctx,
         message.id,
