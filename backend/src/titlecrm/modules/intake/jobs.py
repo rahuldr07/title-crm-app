@@ -22,9 +22,9 @@ from titlecrm.core.database import transaction
 from titlecrm.core.jobs import Work, current_engine, defer, in_flight, periodic, task
 from titlecrm.infrastructure import claude, storage
 from titlecrm.infrastructure.pdf_reading import read_file
-from titlecrm.modules.intake import parsing
+from titlecrm.modules.intake import parsing, rules
 from titlecrm.modules.intake.history import Result, Step, note
-from titlecrm.modules.intake.loading import CLAUDE, OPEN, READ
+from titlecrm.modules.intake.loading import CLAUDE, OPEN, READ, facts
 from titlecrm.modules.intake.models import (
     IntakeAttachment,
     IntakeDraft,
@@ -351,7 +351,12 @@ async def _recover(ctx: RequestContext, message_id: UUID) -> None:
     documents = not failed and has_documents(files)
     await new_draft(ctx, message, problem=problem, documents=documents)
     if not failed:
-        await reread(ctx, message_id)
+
+        async def read_email(read: IntakeDraft) -> None:
+            filled = len(rules.REQUIRED) - len(rules.missing(facts(read)))
+            await note(ctx, message_id, Step.READ_EMAIL, Result.DONE, {"fields": filled})
+
+        await reread(ctx, message_id, after=read_email)
         message.status = MessageStatus.DRAFTED
     if documents:
         await defer(ctx, READ, queueing_lock=f"intake.read:{message_id}", message=message_id)
@@ -364,6 +369,9 @@ async def _unstick(ctx: RequestContext, message_id: UUID) -> None:
         .where(
             IntakeDraft.message_id == message_id,
             IntakeDraft.reading == "reading",
+            ~select(IntakeMessage.id)
+            .where(IntakeMessage.id == message_id, IntakeMessage.status == MessageStatus.NEW)
+            .exists(),
             ~or_(*(in_flight(name, "message", IntakeDraft.message_id) for name in (READ, CLAUDE))),
         )
         .values(reading="done")

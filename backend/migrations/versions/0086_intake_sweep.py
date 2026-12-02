@@ -25,7 +25,8 @@ BEGIN
     UNION ALL
     SELECT d.tenant_id, d.message_id, 'stuck'::text
       FROM public.intake_drafts d
-     WHERE d.reading = 'reading' AND d.updated_at < p_before
+      JOIN public.intake_messages dm ON dm.tenant_id = d.tenant_id AND dm.id = d.message_id
+     WHERE d.reading = 'reading' AND d.updated_at < p_before AND dm.status <> 'new'
        AND NOT EXISTS (
          SELECT 1 FROM procrastinate.procrastinate_jobs j
           WHERE j.task_name IN ('intake.read_documents', 'intake.read_with_claude')
