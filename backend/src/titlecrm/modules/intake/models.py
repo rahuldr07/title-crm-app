@@ -101,6 +101,7 @@ class IntakeMessage(CompanyRecord):
         one_of("status", MessageStatus),
         CheckConstraint("(status = 'failed') = (failure_reason IS NOT NULL)", name="failure"),
         CheckConstraint("raw_size >= 0 AND attachments_dropped >= 0", name="sizes"),
+        CheckConstraint("dmarc IN ('pass', 'fail', 'unknown')", name="dmarc"),
         audited=False,
     )
 
@@ -116,6 +117,7 @@ class IntakeMessage(CompanyRecord):
     text_body: Mapped[str]
     rfc_message_id: Mapped[str | None]
     content_hash: Mapped[str]
+    dmarc: Mapped[str] = mapped_column(server_default=text("'unknown'"))
     raw_key: Mapped[str | None]
     raw_size: Mapped[int]
     attachments_dropped: Mapped[int] = mapped_column(server_default=text("0"))

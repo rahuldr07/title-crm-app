@@ -73,6 +73,7 @@ class Envelope:
     raw: bytes
     provider: str
     event_id: str
+    dmarc: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -144,6 +145,7 @@ async def receive_message(
         raw_key=raw_key,
         attachment_keys=keys,
         parsed=parsed,
+        dmarc=envelope.dmarc or parsed.dmarc,
     )
     try:
         async with transaction(engine, company) as ctx:

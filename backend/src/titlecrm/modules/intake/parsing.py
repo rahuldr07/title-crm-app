@@ -18,6 +18,7 @@ MAX_FILENAME = 120
 MAX_PARTS = 200
 MAX_EXTENSION = 10
 HEADER_BYTES = 64 << 10
+DMARC = re.compile(r"\bdmarc\s*=\s*([a-z]+)", re.IGNORECASE)
 SAFE_TYPE = re.compile(r"[a-z0-9][a-z0-9.+-]{0,60}/[a-z0-9][a-z0-9.+-]{0,60}")
 UNSAFE_NAME = re.compile(r"[^A-Za-z0-9 ._()\[\]+,&@-]")
 BLOCKS = frozenset(
@@ -48,6 +49,7 @@ class Parsed:
     dropped: int
     too_large: bool
     unreadable: bool = False
+    dmarc: str = "unknown"
 
 
 class _Text(HTMLParser):
@@ -116,6 +118,19 @@ def safe_type(value: str) -> str:
 def _header(message: EmailMessage, name: str) -> str:
     try:
         return clean(str(message.get(name, "")), MAX_HEADER).replace("\n", " ")
+    except MessageError, ValueError, IndexError, UnicodeError:
+        return ""
+
+
+def dmarc_of(results: str) -> str:
+    found = DMARC.search(results)
+    word = found.group(1).lower() if found else ""
+    return word if word in ("pass", "fail") else "unknown"
+
+
+def _authentication(message: EmailMessage) -> str:
+    try:
+        return str(message.get("Authentication-Results", ""))
     except MessageError, ValueError, IndexError, UnicodeError:
         return ""
 
@@ -217,6 +232,7 @@ def _parsed(
         dropped=dropped,
         too_large=too_large,
         unreadable=unreadable,
+        dmarc=dmarc_of(_authentication(message)),
     )
 
 

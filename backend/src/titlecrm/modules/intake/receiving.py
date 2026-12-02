@@ -57,6 +57,7 @@ class Incoming:
     raw_key: str | None
     attachment_keys: tuple[str, ...]
     parsed: Parsed
+    dmarc: str
 
 
 def _row(ctx: RequestContext, incoming: Incoming, event: UUID) -> dict[str, object]:
@@ -76,6 +77,7 @@ def _row(ctx: RequestContext, incoming: Incoming, event: UUID) -> dict[str, obje
         "text_body": parsed.text,
         "rfc_message_id": parsed.rfc_message_id,
         "content_hash": parsed.content_hash,
+        "dmarc": incoming.dmarc,
         "raw_key": incoming.raw_key,
         "raw_size": incoming.size,
         "attachments_dropped": parsed.dropped,
@@ -153,7 +155,11 @@ async def record(ctx: RequestContext, incoming: Incoming) -> Outcome:
         await new_draft(ctx, stored, problem=reason, documents=False)
         await ctx.db.flush()
         await note(
-            ctx, stored.id, Step.RECEIVED, Result.FAILED, {"reason": reason, "bytes": incoming.size}
+            ctx,
+            stored.id,
+            Step.RECEIVED,
+            Result.FAILED,
+            {"reason": reason, "bytes": incoming.size, "dmarc": incoming.dmarc},
         )
         return Outcome.FAILED
     earlier = await _earlier(ctx, incoming.parsed)
@@ -192,7 +198,11 @@ async def record(ctx: RequestContext, incoming: Incoming) -> Outcome:
                 stored.id,
                 Step.RECEIVED,
                 Result.DONE,
-                {"attachments": len(attachments), "dropped": incoming.parsed.dropped},
+                {
+                    "attachments": len(attachments),
+                    "dropped": incoming.parsed.dropped,
+                    "dmarc": incoming.dmarc,
+                },
             )
             return Outcome.ACCEPTED
         earlier = await _earlier(ctx, incoming.parsed)
