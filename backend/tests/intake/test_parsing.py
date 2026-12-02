@@ -163,3 +163,17 @@ def test_a_message_nested_too_deep_to_read_keeps_only_its_headers() -> None:
         (),
     )
     assert found.from_address == "karen@client.example"
+
+
+def test_dmarc_is_read_from_authentication_results() -> None:
+    def read(*results: str) -> str:
+        made = message()
+        for found in results:
+            made["Authentication-Results"] = found
+        return parsing.parse(made.as_bytes()).dmarc
+
+    assert read("mx.example; dmarc=pass header.from=client.example") == "pass"
+    assert read("mx.example; dmarc=FAIL header.from=client.example") == "fail"
+    assert read("mx.example; dmarc=bestguesspass") == "unknown"
+    assert read() == "unknown"
+    assert read("mx.example; dmarc=fail", "mx.other; dmarc=pass") == "fail"

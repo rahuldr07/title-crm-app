@@ -55,6 +55,7 @@ DEFINERS = {
     "end_impersonation",
     "expired_role_members",
     "intake_tenant_by_address",
+    "intake_stale_messages",
     "chat_my_conversations",
     "chat_system",
     "chat_fixed",

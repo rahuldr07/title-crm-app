@@ -39,6 +39,7 @@ describe('a line of a row’s history', () => {
     expect(failed('read_with_claude', { error: 'APITimeoutError' })).toBe('Checking with Claude failed: something went wrong')
     expect(failed('read_email', { error: 'LookupError' })).toBe('Reading the email failed: something went wrong')
     expect(failed('read_email', {})).toBe('Reading the email failed')
+    expect(failed('received', { reason: 'not_fetched', error: '503' })).toBe('Receiving the mail failed: could not be fetched')
   })
 
   it('counts what is left to check', () => {
@@ -62,6 +63,13 @@ describe('trying a row again', () => {
     expect(canRetry({ ...open, status: 'created' }, failed)).toBe(false)
     expect(canRetry({ ...open, problem: 'too_large' }, failed)).toBe(false)
     expect(canRetry({ ...open, problem: 'unreadable' }, failed)).toBe(false)
+  })
+
+  it('is offered for a mail that was not fetched, whatever its history, and not while reading', () => {
+    const unfetched = { ...open, problem: 'not_fetched' }
+    expect(canRetry(unfetched, [])).toBe(true)
+    expect(canRetry(unfetched, [event('received', 'failed', { reason: 'not_fetched' }), event('retried')])).toBe(true)
+    expect(canRetry({ ...unfetched, reading: 'reading' }, [])).toBe(false)
   })
 })
 
@@ -93,6 +101,7 @@ describe('the seed history speaks the server’s codes', () => {
   it('shows no size when the history has none', () => {
     expect(problemLine('too_large', [])).toBe('This mail is too large to read. Ask the client to send it again.')
     expect(problemLine('unreadable', [])).toBe('This mail could not be read. Ask the client to send it again.')
+    expect(problemLine('not_fetched', [])).toBe('The mail could not be fetched from the mail provider. Try again to fetch it.')
   })
 })
 

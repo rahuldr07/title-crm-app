@@ -674,6 +674,8 @@ of the task can start without it.
   `intake_events` row returned as `history`, a job's last failure lands on the row, `intake.sweep`
   repairs a row or a reading that stopped, and `POST /api/intake/drafts/{id}/retry` tries again.
   Design in `ARCHITECTURE.md` section 8.
+  Mail in through Resend (2 Dec 2026, migration 0087): `POST /hooks/v1/inbound/resend` with the Svix
+  verifier, `intake.fetch_resend`, a `not_fetched` row that Try again fills, and `dmarc` on each message.
   Client order forms (23 Nov 2026, migration 0080; spec
   `docs/superpowers/specs/2026-11-23-pdf-orders-and-order-form-design.md`, the design in
   `ARCHITECTURE.md` section 8, web side in `TASKS.md` D4): `intake.read_documents` on the `pdf` queue

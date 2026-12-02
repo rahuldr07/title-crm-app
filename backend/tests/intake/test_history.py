@@ -503,3 +503,30 @@ async def test_reading_the_files_with_nothing_left_still_finishes(
     await jobs.read_documents(work, receipt.message_id)
     assert queued(owner, tenant, "intake.read_with_claude") == 1
     assert drafts(http)[0]["reading"] == "reading"
+
+
+@pytest.mark.usefixtures("jobs")
+async def test_try_again_while_extract_is_pending_reads_the_email(
+    served: Served, tenant: UUID, company_engine: AsyncEngine, owner: Engine
+) -> None:
+    http = acting(served, tenant)
+    world(http)
+    receipt = await deliver(company_engine, tenant, "plain_full", extract=False)
+    assert receipt.message_id is not None
+    assert queued(owner, tenant, "intake.extract") == 1
+    [draft] = drafts(http)
+    assert http.post(f"{DRAFTS}/{draft['id']}/retry").status_code == 200
+    async with transaction(company_engine, company(tenant), read_only=True) as ctx:
+        assert await ctx.db.scalar(select(IntakeMessage.status)) is MessageStatus.DRAFTED
+    assert await handled_events(company_engine, tenant) == [True]
+    kept = await steps(company_engine, tenant, receipt.message_id)
+    assert kept == [
+        ("received", "done"),
+        ("retried", "done"),
+        ("read_email", "done"),
+        ("checked", "done"),
+    ]
+    await run_jobs(company_engine)
+    assert (await steps(company_engine, tenant, receipt.message_id)).count(
+        ("read_email", "done")
+    ) == 1

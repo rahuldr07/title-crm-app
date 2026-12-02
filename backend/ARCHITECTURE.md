@@ -1541,8 +1541,26 @@ so far is `generic`: `X-Titlecrm-Timestamp` (Unix seconds) and `X-Titlecrm-Signa
 refused with 401 when missing, wrong or more than 5 minutes off. Without the secret, or for
 another provider, the route answers 404. It answers `{"received": true}` for a known and an
 unknown recipient alike, logs the provider, the outcome and the message id, never the body, and
-sits behind the flood limit like every route. A provider with its own scheme (Standard Webhooks
-for Resend) is one more entry beside `generic` with its own verifier.
+sits behind the flood limit like every route. A provider with its own scheme is one more entry
+beside `generic` with its own verifier.
+
+**Mail in through Resend.** `POST /hooks/v1/inbound/resend` is its own route, ahead of the
+`{provider}` one. `core.inbound.svix_signed` checks the Standard Webhooks headers `svix-id`,
+`svix-timestamp` and `svix-signature` (any one `v1,` entry may match, 5 minutes of tolerance)
+against `TITLECRM_RESEND_WEBHOOK_SECRET`; without it the route answers 404. The webhook must be
+subscribed to `email.received` only: another type is answered 200 and ignored, but one without
+`data.email_id` is a 422 that Resend retries. `take_resend` makes one `resend.webhook` event per
+company reached (the addresses in `received_for` and `to`, keyed on `svix-id`), and an address
+that belongs to nobody is logged as `intake.rejected` and answered 200 like a known one. The
+`intake.fetch_resend` job (5 attempts) gets the mail with `infrastructure.email.received`: the API
+call carries `TITLECRM_RESEND_API_KEY`, the raw download goes to the `https` link Resend gives
+without the key, and the size is capped at `MAX_MESSAGE_BYTES`. Resend's DMARC verdict is kept in
+`intake_messages.dmarc` (`pass`, `fail` or `unknown`; `unknown` lets the raw mail's own
+`Authentication-Results`, parsed by `parsing.dmarc_of`, decide). A fetch that gives up leaves a
+`not_fetched` row (a failed message and its draft, with the sender and subject from the webhook);
+Try again queues `intake.fetch_resend` again and `_refill` fills that same row from the raw mail
+(a mail that had already arrived through another event becomes a dismissed duplicate), and a repeated
+give-up adds another `received failed` note to the same row.
 `uv run python -m scripts.intake_send --company <slug> file.eml` feeds a file through the same
 `receive_message` in development and test only.
 
@@ -1561,8 +1579,7 @@ on a short list (PDF, common images, text, CSV, Office files, zip) and `applicat
 otherwise; a page image is `image/png`, `inline`, `private, max-age=86400, immutable`; both carry
 `nosniff`. Files are read from storage after the request's transaction has closed.
 
-**Not built yet:** the Resend
-verifier; mailbox connections; the confirmation mail to the client; the accuracy report over
+**Not built yet:** mailbox connections; the confirmation mail to the client; the accuracy report over
 `corrected`; retention of inbound mail (`privacy` lists it with `enforced: false`, and its files
 are not yet removed with the rows or at offboarding); message text and files are stored as
 received, not sealed.
