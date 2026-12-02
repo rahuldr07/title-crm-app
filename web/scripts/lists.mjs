@@ -138,18 +138,17 @@ const first = seen.filter((r) => !r.legacy)
 report(first.length > 0 && first.every((r) => r.limit <= 100), `every list request on /orders asks for at most 100 rows (${first.map((r) => `${r.view}:${r.limit}`).join(', ')})`)
 report(first.filter((r) => r.limit > 1 && r.offset === 0).length === 1, 'opening /orders loads one page of rows')
 report(!seen.some((r) => r.legacy), 'nothing reads the whole book from GET /api/orders')
-await page.getByRole('main').evaluate((el) => el.querySelector('.tf-table-wrap')?.scrollTo(0, 1e6))
-await page.evaluate(() => window.scrollTo(0, 1e6))
-await expect('the rest of the open queue loads as the end scrolls into view', async () => (await page.getByRole('main').innerText()).includes(number(OPEN)))
+for (let turn = 0; turn < 3; turn++) await page.getByRole('button', { name: 'Next page' }).click()
+await expect('the rest of the open queue follows page by page', async () => (await page.getByRole('main').innerText()).includes(number(OPEN)))
 
 seen.length = 0
-await page.goto(`${BASE}/orders?pill=delivered&p=41`, { waitUntil: 'domcontentloaded', timeout: 15_000 })
+await page.goto(`${BASE}/orders?pill=delivered&p=101`, { waitUntil: 'domcontentloaded', timeout: 15_000 })
 await expect('Delivered reaches an order beyond the first 1,000', async () => (await page.getByRole('main').innerText()).includes(number(1001)))
-report(seen.some((r) => r.view === 'delivered' && r.offset === 1000 && r.limit === 25), 'it asked the server for offset 1000, not for the earlier pages')
+report(seen.some((r) => r.view === 'delivered' && r.offset === 1000 && r.limit === 10), 'it asked the server for offset 1000, not for the earlier pages')
 await expect('the footer counts every delivered order', async () => /1,?500/.test(await page.getByRole('main').innerText()))
 
 await page.getByRole('button', { name: 'Next page' }).click()
-await expect('the next page follows', async () => (await page.getByRole('main').innerText()).includes(number(1026)))
+await expect('the next page follows', async () => (await page.getByRole('main').innerText()).includes(number(1011)))
 
 seen.length = 0
 await page.goto(`${BASE}/orders?pill=delivered`, { waitUntil: 'domcontentloaded', timeout: 15_000 })
