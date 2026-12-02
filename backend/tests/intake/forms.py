@@ -14,6 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from tests.intake.conftest import company
+from titlecrm.core.config import settings
 from titlecrm.core.database import transaction
 from titlecrm.core.jobs import Work
 from titlecrm.modules.intake import jobs
@@ -247,4 +248,7 @@ async def reading(engine: AsyncEngine, tenant: UUID) -> list[UUID]:
 
 async def read_all(engine: AsyncEngine, tenant: UUID) -> None:
     for message in await reading(engine, tenant):
-        await jobs.read_documents(Work(company(tenant), engine), message)
+        work = Work(company(tenant), engine)
+        await jobs.read_documents(work, message)
+        if settings().anthropic_api_key is None:
+            await jobs.read_with_claude(work, message)

@@ -37,6 +37,12 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 2 Dec (intake history, branch `rahudr07/reducto-ocr`, not pushed): mail intake no longer loses a
+  mail. Every accepted mail is a row on the inbox at once (a mail too large or unreadable too, with
+  its problem), every step is written to a history shown on the row and the order, a job's last
+  failure lands on the row, a 5-minute sweep repairs a row or a reading that stopped, and a person
+  can Try again. Tested (`backend/tests/intake/test_history.py`, `web/tests/domain/intakeHistory.test.ts`);
+  accuracy of the reading itself is untouched. Design: `backend/ARCHITECTURE.md` section 8.
 - 2 Dec (CI, branch `rahudr07/ci`, not pushed): main's CI had failed on every push since 18 Nov on
   lab vitals alone (a different route just over 2.5 s each run, the header search box being the
   largest paint), which also hid every browser check after it. On the owner's ruling, vitals now

@@ -669,6 +669,11 @@ of the task can start without it.
   dismiss, reopen, attachment download) and `intake` in `/api/badges`; capabilities `intake.view` and
   `intake.manage`, two catalogue permissions in the orders area; `scripts/intake_send.py` for local
   trials. `ARCHITECTURE.md` section 8 has the design.
+  Nothing lost, and a history (2 Dec 2026, migrations 0085, 0086): every accepted mail is a draft at
+  store time (a mail too large or unreadable too, with its `problem`), every step is an
+  `intake_events` row returned as `history`, a job's last failure lands on the row, `intake.sweep`
+  repairs a row or a reading that stopped, and `POST /api/intake/drafts/{id}/retry` tries again.
+  Design in `ARCHITECTURE.md` section 8.
   Client order forms (23 Nov 2026, migration 0080; spec
   `docs/superpowers/specs/2026-11-23-pdf-orders-and-order-form-design.md`, the design in
   `ARCHITECTURE.md` section 8, web side in `TASKS.md` D4): `intake.read_documents` on the `pdf` queue

@@ -27,7 +27,7 @@ FIRST_LOCK = text(
     " (SELECT FROM pg_locks WHERE pid = pg_backend_pid() AND locktype = 'advisory')"
 )
 ADVISORY_LOCK = text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))")
-SCHEMA_REVISION = "0084"
+SCHEMA_REVISION = "0086"
 REVISION = text("SELECT version_num FROM alembic_version")
 PRIVILEGED = text(
     "SELECT r.rolsuper OR r.rolbypassrls"

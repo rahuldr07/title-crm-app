@@ -7,6 +7,7 @@ import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { DocDock } from '@/shared/ui/DocDock'
 import { Textarea } from '@/shared/ui/Controls'
 import { Timeline } from '@/shared/ui/DetailList'
+import { IntakeHistory } from '@/shared/ui/IntakeHistory'
 import { Kanban } from '@/shared/ui/Kanban'
 import { Track } from '@/shared/ui/Track'
 import { WorkControl, type WorkState } from '@/shared/ui/WorkButton'
@@ -248,6 +249,16 @@ export function OrderParts() {
           { id: 'c', kind: 'charge', when: '08/03 9:40 AM IST', who: 'Sathya Moorthy recorded a charge', what: 'County copy fee · company card' },
           { id: 'r', kind: 'rating', when: '08/02 6:05 PM IST', who: 'JP Ramesh rated the search 4.3', what: 'Room to improve', action: <LinkButton>Change</LinkButton> },
           { id: 'm', kind: 'move', when: '08/02 4:29 PM IST', who: 'Order received', what: 'MGR · LIEN · Standard', current: true },
+        ]}
+      />
+
+      <span className="gal-label">Intake history: what happened to a mail, one line per step, a failure in red</span>
+      <IntakeHistory
+        from="Harbor Title"
+        events={[
+          { at: '2026-08-03T04:30:00Z', step: 'received', result: 'done', detail: { attachments: 2, dropped: 0 }, by: null },
+          { at: '2026-08-03T04:30:03Z', step: 'read_files', result: 'failed', detail: { error: 'stopped' }, by: null },
+          { at: '2026-08-03T04:41:00Z', step: 'retried', result: 'done', detail: {}, by: 'Sathya Moorthy' },
         ]}
       />
     </Section>

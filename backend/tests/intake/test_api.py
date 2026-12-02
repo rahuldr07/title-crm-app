@@ -175,7 +175,12 @@ async def test_a_complete_message_is_listed_ready_with_its_evidence(
     assert ready["evidence"]["client_id"] == "From: Karen Doyle <orders@keystonesettlement.example>"
     detail = http.get(f"{DRAFTS}/{ready['id']}").json()
     assert "Closing is scheduled for December 3rd." in detail["text_body"]
-    assert {k: v for k, v in detail.items() if k != "text_body"} == ready
+    assert [(e["step"], e["result"]) for e in detail["history"]] == [
+        ("received", "done"),
+        ("read_email", "done"),
+        ("checked", "done"),
+    ]
+    assert {k: v for k, v in detail.items() if k not in ("text_body", "history")} == ready
     assert listed[0]["missing"] == [
         "client_id",
         "product_id",

@@ -1299,13 +1299,50 @@ is the one way in, whatever delivers the mail:
    the size limit is stored as `failed` with its headers only. Files written for a message that
    was not accepted are deleted after the transaction; a crash between the write and the row leaves
    an unreferenced file, never a row without one.
-5. `intake.extract(event)` builds the draft and marks the event handled in one transaction. The
-   draft is unique per message, and the job does nothing for a message that is no longer `new`.
-   A message with an attachment that could be a document (a PDF or PNG, JPEG or TIFF image, by
-   type or name, or any `application/octet-stream` file, since the reader decides by the file's
-   first bytes) gets `reading = 'reading'` on its draft and queues
-   `intake.read_documents(message)`; one without is `done` at once. The draft's first values are
-   the email's, through `reading.reread()`.
+5. The same transaction makes the row: `receiving.new_draft()` inserts the draft with the message
+   (`ON CONFLICT DO NOTHING` on `(tenant_id, message_id)`), so every accepted mail is on the inbox
+   at once as `needs_review`, `reading = 'reading'` when it has an attachment that could be a
+   document (a PDF or PNG, JPEG or TIFF image, by type or name, or any `application/octet-stream`
+   file, since the reader decides by the file's first bytes) and `done` otherwise. A mail stored as
+   `failed` gets its draft too, with `problem` `too_large` or `unreadable` (a check on the column
+   also allows `not_fetched`, unused yet), `reading = 'done'` and a `received failed` event; a
+   person can still fill it in and create the order by hand, and Try again is refused for it.
+6. `intake.extract(event)` reads the email into that draft and marks the event handled in one
+   transaction; it does nothing for a message that is no longer `new` and creates no draft. A draft
+   still `reading` gets `intake.read_documents(message)` queued; the draft's first values are the
+   email's, through `reading.reread()`, which writes `read_email` before `checked`.
+
+**History.** `intake_events` (migration 0085; append-only, not audited, company row-level security)
+holds one row per step of a message: `step` (`received`, `read_email`, `read_files`,
+`read_with_claude`, `checked`, `changed`, `order_created`, `retried`, `dismissed`, `reopened`,
+`recovered`), `result` (`done`, `failed`, `skipped`), `detail` (JSON: counts, a reason, or
+`{error: <exception class>}`, never a message) and `actor_id` (a person's step; none for a job's).
+`intake.history.note()` writes one inside the transaction that does the work and `history()` reads
+them in order; the draft detail and the order's documents return them as `history`. A Claude
+reading is `skipped` with a reason (`no key`, `closed`, `nothing to send`), `failed` with the error
+class or `no answer`, or `done` with the field count; the job runs without a key and sends
+nothing.
+
+**A job's last failure.** `core.jobs.task(..., on_give_up=)` runs its handler in its own
+transaction after the final attempt is recorded in `job_failures`. The three intake jobs' handler
+(`jobs.gave_up`) sets the draft's `reading` to `done` and writes `<step> failed` with the error
+class, so a person sees the failure and can try again; a handler that raises is logged and never
+changes the job's own failure.
+
+**The sweep.** `intake.sweep` (every 5 minutes, `jobs.repair()`) asks `intake_stale_messages()`
+(migration 0086, platform scope, a definer function) for messages older than 10 minutes that are
+either `new` or `failed` with no draft, or have a draft still `reading` with no
+`intake.read_documents` or `intake.read_with_claude` job `todo` or `doing`. The first get their
+draft through `new_draft()` (so it never doubles a row), the email read, `DRAFTED` and, with
+documents, a queued reading, and a `recovered` event; the second get `reading = 'done'` and
+`read_files failed {error: "stopped"}`. Each row is its own transaction, and one failing is logged
+and skipped.
+
+**Trying again.** `POST /api/intake/drafts/{id}/retry` (`intake.manage`) queues
+`intake.read_documents` for a draft with documents and `intake.read_with_claude` for one without,
+under the queueing locks `intake.read:<message>` and `intake.claude:<message>` (so a second press
+queues nothing), sets `reading = 'reading'` and writes `retried`. A closed draft is 409
+`intake.draft_closed`; a mail with a `problem` is 409 `intake.cannot_retry`.
 
 **Reading the files.** `intake.read_documents` runs on the `pdf` queue (3 attempts, one job per
 message through the queueing lock `intake.read:<message id>`). It loads the message's attachments
@@ -1321,8 +1358,8 @@ not yet read (`read_state IS NULL`), then, with no transaction open, gets each f
 unless it queues the Claude reading below. A bad file is
 a state on its attachment, never a failed job; when the job does fail, the images it wrote are
 deleted, and a retry skips the attachments already recorded. A job that gave up leaves its files
-unread (`read_state` NULL) and its draft's `reading` column as it was, so "still reading" is worked
-out where it is read: `loading.still_reading()` holds when `reading` is `reading` and a `todo` or
+unread (`read_state` NULL) and sets its draft's `reading` to `done` (above); "still reading" is
+still worked out where it is read, since a draft can be `reading` while its job waits or runs: `loading.still_reading()` holds when `reading` is `reading` and a `todo` or
 `doing` `intake.read_documents` or `intake.read_with_claude` job for the message exists
 (`core.jobs.in_flight`). The stored status leaves reading out,
 and a `ready` draft that is still reading is shown and filtered as `needs_review`
