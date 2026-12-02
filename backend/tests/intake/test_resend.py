@@ -216,6 +216,8 @@ async def test_resend_signature_rules(
         ),
         post(http, body, svix_id="msg_5", signing=(SECRET, -360)),
         post(http, body, svix_id="msg_6", **{"svix-id": None}),
+        post(http, body, svix_id="msg_8", **{"svix-signature": None}),
+        post(http, body, svix_id="msg_9", **{"svix-timestamp": None}),
     ):
         assert problem(refused) == (401, "intake.bad_signature")
     sent = json.dumps({"type": "email.sent", "data": {"email_id": "em_sent"}}).encode()
@@ -259,11 +261,12 @@ async def test_a_repeated_webhook_makes_one_row(
     assert len(messages) == len(held) == 1
     assert await webhook_events(company_engine, tenant) == [("msg_1", True), ("msg_2", True)]
     assert len(drafts(acting(served, tenant))) == 1
+    assert len(resend.requests) == 4
 
 
 @pytest.mark.usefixtures("jobs")
 async def test_one_row_per_company_reached(
-    company_engine: AsyncEngine, tenant: UUID, owner: Engine
+    company_engine: AsyncEngine, tenant: UUID, owner: Engine, resend: Resend
 ) -> None:
     other = await provision(company_engine)
     mine, theirs = await address_of(company_engine, tenant), await address_of(company_engine, other)
@@ -280,6 +283,10 @@ async def test_one_row_per_company_reached(
     assert await webhook_events(company_engine, other) == [("msg_two", False)]
     assert rejected(owner) == before
     await run_jobs(company_engine)
+    for company_id in (tenant, other):
+        messages, held = await rows(company_engine, company_id)
+        assert len(messages) == len(held) == 1
+    assert len(resend.requests) == 4
 
 
 @pytest.mark.usefixtures("jobs")
@@ -381,7 +388,7 @@ async def test_the_key_never_goes_to_the_download_url(resend: Resend) -> None:
     assert api.headers["authorization"] == f"Bearer {KEY}"
     assert "authorization" not in download.headers
     resend.download = "http://files.resend.example/raw/{id}"
-    with pytest.raises(RuntimeError):
+    with pytest.raises(RuntimeError, match="https download link"):
         await email.received("em_1", parsing.MAX_MESSAGE_BYTES)
 
 

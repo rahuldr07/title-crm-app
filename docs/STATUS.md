@@ -37,7 +37,7 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
-- 2 Dec (mail in through Resend, branch `rahudr07/reducto-ocr`, not pushed): `POST /hooks/v1/inbound/resend` checks the Svix signature, one `resend.webhook` event per company reached, `intake.fetch_resend` gets the mail from Resend (the key never goes to the download link) and keeps its DMARC verdict; a mail that could not be fetched is a `not_fetched` row that Try again fills. Needs `TITLECRM_RESEND_WEBHOOK_SECRET` and `TITLECRM_RESEND_API_KEY`, and the webhook subscribed to `email.received` only. Tests in `backend/tests/intake/test_resend.py`; never run against Resend.
+- 2 Dec (mail in through Resend, branch `rahudr07/reducto-ocr`, not pushed): `POST /hooks/v1/inbound/resend` fetches each received mail through `intake.fetch_resend`; one that cannot be fetched is a row Try again fills. Design and settings: `backend/ARCHITECTURE.md` section 8. Tests never call Resend.
 - 2 Dec (intake history, branch `rahudr07/reducto-ocr`, not pushed): mail intake no longer loses a
   mail. Every accepted mail is a row on the inbox at once (a mail too large or unreadable too, with
   its problem), every step is written to a history shown on the row and the order, a job's last
