@@ -1,7 +1,7 @@
 import logging
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any, NoReturn
-from uuid import UUID
+from uuid import UUID, uuid7
 
 import pytest
 from fastapi import FastAPI
@@ -21,8 +21,10 @@ from titlecrm.core.database import transaction
 from titlecrm.core.jobs import Work, defer, task
 from titlecrm.modules.intake import jobs, parsing
 from titlecrm.modules.intake.history import Step, history
-from titlecrm.modules.intake.models import DraftStatus, IntakeDraft, MessageStatus
-from titlecrm.modules.intake.receiving import Outcome
+from titlecrm.modules.intake.models import DraftStatus, IntakeDraft, IntakeMessage, MessageStatus
+from titlecrm.modules.intake.receiving import Outcome, new_draft
+from titlecrm.modules.staff.models import StaffMember
+from titlecrm.modules.staff.rules import Origin
 
 Served = tuple[FastAPI, TestClient]
 DRAFTS = "/api/intake/drafts"
@@ -96,15 +98,25 @@ async def test_a_repeated_mail_makes_one_row(company_engine: AsyncEngine, tenant
 async def test_the_sweep_never_doubles_a_row(
     company_engine: AsyncEngine, tenant: UUID, owner: Engine
 ) -> None:
-    await deliver(company_engine, tenant, "plain_full", extract=False)
+    receipt = await deliver(company_engine, tenant, "plain_full", extract=False)
+    assert receipt.message_id is not None
+    async with transaction(company_engine, company(tenant)) as ctx:
+        message = await ctx.db.get_one(IntakeMessage, receipt.message_id)
+        await new_draft(ctx, message, problem=None, documents=False)
+        await new_draft(ctx, message, problem="too_large", documents=True)
     await sweep(company_engine)
+    await extract_all(company_engine, tenant)
     with owner.begin() as db:
         db.execute(text("DELETE FROM intake_drafts"))
     await sweep(company_engine)
+    async with transaction(company_engine, company(tenant)) as ctx:
+        message = await ctx.db.get_one(IntakeMessage, receipt.message_id)
+        await new_draft(ctx, message, problem=None, documents=False)
     await extract_all(company_engine, tenant)
     await sweep(company_engine)
     _, held = await rows(company_engine, tenant)
     assert len(held) == 1
+    assert held[0].problem is None
 
 
 async def test_the_sweep_recovers_a_row_and_a_stuck_reading(
@@ -134,11 +146,11 @@ async def test_the_sweep_recovers_a_row_and_a_stuck_reading(
     assert await sweep(company_engine) == 0
 
 
+@pytest.mark.usefixtures("jobs")
 async def test_a_jobs_last_failure_is_on_the_row(
     company_engine: AsyncEngine,
     tenant: UUID,
     owner: Engine,
-    jobs: None,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     async def broken(*_: object) -> NoReturn:
@@ -161,6 +173,9 @@ async def test_a_jobs_last_failure_is_on_the_row(
     assert (await events(company_engine, tenant, receipt.message_id))["read_files failed"] == {
         "error": "LookupError"
     }
+    assert (await steps(company_engine, tenant, receipt.message_id)).count(
+        ("read_files", "failed")
+    ) == 1
     assert failures(owner, "intake.read_documents", tenant) == [(1, False), (2, False), (3, True)]
 
 
@@ -262,6 +277,17 @@ async def test_people_actions_are_in_the_history(
 ) -> None:
     http = acting(served, tenant)
     ids = world(http)
+    async with transaction(company_engine, company(tenant)) as ctx:
+        ctx.db.add(
+            StaffMember(
+                id=uuid7(),
+                tenant_id=tenant,
+                account_id=PEOPLE[tenant],
+                full_name="Asha Rao",
+                origin=Origin.ADDED,
+                joined_on=date(2024, 1, 1),
+            )
+        )
     await deliver(company_engine, tenant, "plain_full")
     [draft] = drafts(http)
     path = f"{DRAFTS}/{draft['id']}"
@@ -278,6 +304,15 @@ async def test_people_actions_are_in_the_history(
         "dismissed",
         "reopened",
         "order_created",
+    ]
+    assert [(e["step"], e["by"]) for e in shown] == [
+        ("received", None),
+        ("read_email", None),
+        ("checked", None),
+        ("changed", "Asha Rao"),
+        ("dismissed", "Asha Rao"),
+        ("reopened", "Asha Rao"),
+        ("order_created", "Asha Rao"),
     ]
     async with transaction(company_engine, company(tenant), read_only=True) as ctx:
         message = await ctx.db.scalar(select(IntakeDraft.message_id))

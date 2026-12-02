@@ -1330,13 +1330,14 @@ class, so a person sees the failure and can try again; a handler that raises is 
 changes the job's own failure.
 
 **The sweep.** `intake.sweep` (every 5 minutes, `jobs.repair()`) asks `intake_stale_messages()`
-(migration 0086, platform scope, a definer function) for messages older than 10 minutes that are
-either `new` or `failed` with no draft, or have a draft still `reading` with no
-`intake.read_documents` or `intake.read_with_claude` job `todo` or `doing`. The first get their
-draft through `new_draft()` (so it never doubles a row), the email read, `DRAFTED` and, with
-documents, a queued reading, and a `recovered` event; the second get `reading = 'done'` and
-`read_files failed {error: "stopped"}`. Each row is its own transaction, and one failing is logged
-and skipped.
+(migration 0086, platform scope, a definer function) for two kinds of row. A message created more
+than 10 minutes ago that is `new` or `failed` and has no draft gets its draft through `new_draft()`
+(so it never doubles a row), the email read, `DRAFTED` and, with documents, a queued reading, and a
+`recovered` event. A draft whose own `updated_at` is more than 10 minutes old, still `reading`, with
+no `intake.read_documents` or `intake.read_with_claude` job `todo` or `doing`, gets `reading =
+'done'` and `read_files failed {error: "stopped"}`; a draft whose message is still `new` is left
+alone, since `intake.extract` has not run yet. Each row is its own transaction, and one failing is
+logged and skipped.
 
 **Trying again.** `POST /api/intake/drafts/{id}/retry` (`intake.manage`) queues
 `intake.read_documents` for a draft with documents and `intake.read_with_claude` for one without,
@@ -1355,15 +1356,15 @@ not yet read (`read_state IS NULL`), then, with no transaction open, gets each f
 `ON CONFLICT DO NOTHING` on the attachment and page number), sets each attachment's `read_state`
 (`read`, `scanned`, `partly_scanned`, `unreadable`, `locked`, `not_a_document`), `page_count` and
 `pages_kept`, reads an open draft again with `reread()`, and sets the draft's `reading` to `done`
-unless it queues the Claude reading below. A bad file is
-a state on its attachment, never a failed job; when the job does fail, the images it wrote are
-deleted, and a retry skips the attachments already recorded. A job that gave up leaves its files
-unread (`read_state` NULL) and sets its draft's `reading` to `done` (above); "still reading" is
-still worked out where it is read, since a draft can be `reading` while its job waits or runs: `loading.still_reading()` holds when `reading` is `reading` and a `todo` or
-`doing` `intake.read_documents` or `intake.read_with_claude` job for the message exists
-(`core.jobs.in_flight`). The stored status leaves reading out,
-and a `ready` draft that is still reading is shown and filtered as `needs_review`
-(`loading.shown_status()`), and the draft's `reading` field says `reading` only while
+unless it queues the Claude reading below. A bad file is a state on its attachment, never a failed
+job; when the job does fail, the images it wrote are deleted, and a retry skips the attachments
+already recorded. A job that gave up leaves its files unread (`read_state` NULL) and sets its
+draft's `reading` to `done` (above); "still reading" is still worked out where it is read, since a
+draft can be `reading` while its job waits or runs: `loading.still_reading()` holds when `reading`
+is `reading` and a `todo` or `doing` `intake.read_documents` or `intake.read_with_claude` job for
+the message exists (`core.jobs.in_flight`). The stored status leaves reading out, and a `ready`
+draft that is still reading is shown and filtered as `needs_review` (`loading.shown_status()`), and
+the draft's `reading` field says `reading` only while
 `still_reading()` holds. `intake_pages` is append-only and not audited (`enable_tenant_rls()` and
 `grant_app()`); its rows go with their attachment. The draft's `applied` is not filled yet.
 
