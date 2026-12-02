@@ -143,9 +143,9 @@ def post(
 async def webhook_events(engine: AsyncEngine, tenant: UUID) -> list[tuple[str, bool]]:
     async with transaction(engine, company(tenant), read_only=True) as ctx:
         found = await ctx.db.execute(
-            select(InboundEvent.event_id, InboundEvent.handled_at).where(
-                InboundEvent.provider == "resend.webhook"
-            )
+            select(InboundEvent.event_id, InboundEvent.handled_at)
+            .where(InboundEvent.provider == "resend.webhook")
+            .order_by(InboundEvent.id)
         )
         return [(event_id, handled is not None) for event_id, handled in found]
 
