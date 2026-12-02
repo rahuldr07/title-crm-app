@@ -444,19 +444,19 @@ async def test_end_dates_keep_their_instant_across_zones_and_a_repeated_change_i
 ) -> None:
     uma = await company.hire("uma")
     roles = company.roles()
-    month_end = datetime(2026, 11, 30, 23, 59, 59, tzinfo=NEW_YORK)
+    month_end = datetime(2099, 11, 30, 23, 59, 59, tzinfo=NEW_YORK)
     body = {
         "role_id": roles["Staff"]["id"],
         "second_role_id": roles["Lead"]["id"],
         "second_ends_at": month_end.isoformat(),
         "reason": "Covers until the month closes in New York",
     }
-    naive = {**body, "second_ends_at": "2026-11-30T23:59:59"}
+    naive = {**body, "second_ends_at": "2099-11-30T23:59:59"}
     assert problem(company.post("owner", ACCESS.format(uma), naive)) == (422, "invalid")
     first = ok(company.post("owner", ACCESS.format(uma), body))
     ends = datetime.fromisoformat(first["memberships"][1]["ends_at"])
     assert ends == month_end
-    assert ends.astimezone(IST) == datetime(2026, 12, 1, 10, 29, 59, tzinfo=IST)
+    assert ends.astimezone(IST) == datetime(2099, 12, 1, 10, 29, 59, tzinfo=IST)
     again = ok(company.post("owner", ACCESS.format(uma), body))
     assert (again["gains"], again["losses"], again["narrowings"]) == ([], [], [])
     assert held_roles(company, "uma") == [("Staff", True, False), ("Lead", False, True)]
