@@ -69,7 +69,7 @@ Run everything from `backend/` with uv 0.12.18 or newer (`uv self update`).
 | `uv run python -m scripts.seed --company keystone --scale small` | seeds a demo company through the services; `--scale design` for the full figures; never production, passwords only in development and test |
 | `uv run python -m scripts.intake_send --company keystone file.eml` | feeds a raw message through email intake for one company and prints the draft; development and test only |
 
-The gate, which CI (`.github/workflows/backend.yml`) runs on every change under `backend/`, then builds the image:
+The gate, which CI (`.github/workflows/backend.yml`) runs on every change under `backend/`, then builds the image (CI splits `pytest` across four jobs by test file, each with its own database container):
 
     uv run ruff format --check . && uv run ruff check . && uv run pyrefly check && uv run lint-imports && uv run pytest
 

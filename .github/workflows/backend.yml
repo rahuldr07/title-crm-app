@@ -23,7 +23,7 @@ jobs:
   check:
     name: check
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -51,9 +51,6 @@ jobs:
 
       - name: Import contracts
         run: uv run lint-imports
-
-      - name: Test
-        run: uv run pytest
 
       - name: The contract matches the code
         run: |
@@ -83,3 +80,33 @@ jobs:
 
       - name: Build the image
         run: docker build --tag titlecrm-backend .
+
+  test:
+    name: test ${{ matrix.shard }} of 4
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7
+        with:
+          version: 0.12.19
+          working-directory: backend
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - run: uv sync --locked
+
+      - name: Test this shard's files
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          mapfile -t files < <(find tests -name 'test_*.py' | sort | awk -v n=4 -v s="$SHARD" 'NR % n == s')
+          uv run pytest "${files[@]}"
