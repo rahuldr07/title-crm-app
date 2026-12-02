@@ -72,9 +72,10 @@ CI runs lint, typecheck, test and knip as parallel jobs, and builds once in a
 `scripts/budget.mjs` (`npm run budget`); its lab vitals are reported as a warning,
 not a failure, because shared runners vary too much to gate on. The `build` job
 also fails a stale `src` permission registry (`npm run registry -- --check`).
-`browser` serves the build (`npm run preview`, :4173) and runs these scripts
-against it, each one even when an earlier one fails, and uploads the server and
-preview logs on a failure: `npm run smoke` (every route, as an admin; its themes are under Keyboard, theme and phones),
+`smoke` and `browser` serve the build (`npm run preview`, :4173) as parallel jobs
+and run these scripts against it (smoke alone in its job, the rest in `browser`),
+each one even when an earlier one fails, and upload their logs on a failure or a
+timeout: `npm run smoke` (every route, as an admin; its themes are under Keyboard, theme and phones),
 `npm run check:pricing` (invariant 6), `npm run journeys`
 (`scripts/journeys.mjs`) and the four `npm run flows:*` scripts
 (`scripts/flows-{orders,billing,hr,setup}.mjs`, every business flow end to end as
