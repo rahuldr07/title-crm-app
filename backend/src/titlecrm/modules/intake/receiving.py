@@ -9,7 +9,8 @@ from titlecrm.core.context import RequestContext
 from titlecrm.core.inbound import handled, receive
 from titlecrm.core.jobs import defer
 from titlecrm.core.models import InboundEvent
-from titlecrm.modules.intake.loading import READ
+from titlecrm.modules.intake.history import Result, Step, note
+from titlecrm.modules.intake.loading import READ, facts
 from titlecrm.modules.intake.models import (
     DraftStatus,
     IntakeAttachment,
@@ -93,6 +94,25 @@ async def _earlier(ctx: RequestContext, parsed: Parsed) -> UUID | None:
     )
 
 
+async def new_draft(
+    ctx: RequestContext, message: IntakeMessage, *, problem: str | None, documents: bool
+) -> None:
+    await ctx.db.execute(
+        insert(IntakeDraft)
+        .values(
+            tenant_id=ctx.tenant_id,
+            message_id=message.id,
+            status=DraftStatus.NEEDS_REVIEW,
+            evidence={},
+            corrected=[],
+            readings={},
+            reading="reading" if documents else "done",
+            problem=problem,
+        )
+        .on_conflict_do_nothing(index_elements=["tenant_id", "message_id"])
+    )
+
+
 async def record(ctx: RequestContext, incoming: Incoming) -> Outcome:
     await ctx.set_command("intake.receive")
     payload = {
@@ -118,7 +138,15 @@ async def record(ctx: RequestContext, incoming: Incoming) -> Outcome:
             "status": MessageStatus.FAILED,
             "failure_reason": TOO_LARGE if incoming.parsed.too_large else UNREADABLE,
         }
-        ctx.db.add(IntakeMessage(**failed))
+        stored = IntakeMessage(**failed)
+        ctx.db.add(stored)
+        await ctx.db.flush()
+        reason = "too_large" if incoming.parsed.too_large else "unreadable"
+        await new_draft(ctx, stored, problem=reason, documents=False)
+        await ctx.db.flush()
+        await note(
+            ctx, stored.id, Step.RECEIVED, Result.FAILED, {"reason": reason, "bytes": incoming.size}
+        )
         return Outcome.FAILED
     earlier = await _earlier(ctx, incoming.parsed)
     if earlier is None:
@@ -131,7 +159,8 @@ async def record(ctx: RequestContext, incoming: Incoming) -> Outcome:
             .returning(IntakeMessage.id)
         )
         if made is not None:
-            ctx.db.add_all(
+            stored = await ctx.db.get_one(IntakeMessage, made)
+            attachments = [
                 IntakeAttachment(
                     tenant_id=ctx.tenant_id,
                     message_id=incoming.message_id,
@@ -145,6 +174,22 @@ async def record(ctx: RequestContext, incoming: Incoming) -> Outcome:
                 for position, (found, key) in enumerate(
                     zip(incoming.parsed.attachments, incoming.attachment_keys, strict=True)
                 )
+            ]
+            ctx.db.add_all(attachments)
+            await ctx.db.flush()
+            documents = any(
+                file.content_type in DOCUMENT_TYPES
+                or file.filename.lower().endswith(DOCUMENT_ENDINGS)
+                for file in attachments
+            )
+            await new_draft(ctx, stored, problem=None, documents=documents)
+            await ctx.db.flush()
+            await note(
+                ctx,
+                stored.id,
+                Step.RECEIVED,
+                Result.DONE,
+                {"attachments": len(attachments), "dropped": incoming.parsed.dropped},
             )
             return Outcome.ACCEPTED
         earlier = await _earlier(ctx, incoming.parsed)
@@ -159,29 +204,15 @@ async def extract_draft(ctx: RequestContext, event: UUID) -> None:
         select(IntakeMessage).where(IntakeMessage.inbound_event_id == event).with_for_update()
     )
     if message is not None and message.status is MessageStatus.NEW:
-        files = await ctx.db.execute(
-            select(IntakeAttachment.content_type, IntakeAttachment.filename).where(
-                IntakeAttachment.message_id == message.id
-            )
-        )
-        documents = any(
-            file.content_type in DOCUMENT_TYPES or file.filename.lower().endswith(DOCUMENT_ENDINGS)
-            for file in files
-        )
-        ctx.db.add(
-            IntakeDraft(
-                tenant_id=ctx.tenant_id,
-                message_id=message.id,
-                status=DraftStatus.NEEDS_REVIEW,
-                evidence={},
-                corrected=[],
-                readings={},
-                reading="reading" if documents else "done",
-            )
-        )
-        if documents:
-            await defer(ctx, READ, queueing_lock=f"intake.read:{message.id}", message=message.id)
-        await ctx.db.flush()
-        await reread(ctx, message.id)
-        message.status = MessageStatus.DRAFTED
+        draft = await ctx.db.scalar(select(IntakeDraft).where(IntakeDraft.message_id == message.id))
+        if draft is not None:
+            if draft.reading == "reading":
+                await defer(
+                    ctx, READ, queueing_lock=f"intake.read:{message.id}", message=message.id
+                )
+            await reread(ctx, message.id)
+            message.status = MessageStatus.DRAFTED
+            await ctx.db.refresh(draft)
+            filled = sum(1 for value in facts(draft).values() if value not in (None, "", [], {}))
+            await note(ctx, message.id, Step.READ_EMAIL, Result.DONE, {"fields": filled})
     await handled(ctx, event)
