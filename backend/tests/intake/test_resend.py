@@ -3,6 +3,7 @@ import hashlib
 import hmac
 import json
 import time
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
@@ -10,7 +11,7 @@ import httpx2
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from pydantic import SecretStr
+from pydantic import SecretStr, ValidationError
 from sqlalchemy import Engine, select, text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
@@ -27,8 +28,9 @@ from tests.intake.conftest import (
 )
 from tests.intake.test_history import events, handled_events, queued, steps
 from tests.intake.test_receive import mail, rows
-from titlecrm.core.config import settings
+from titlecrm.core.config import Settings, settings
 from titlecrm.core.database import transaction
+from titlecrm.core.inbound import svix_signed
 from titlecrm.core.models import InboundEvent
 from titlecrm.infrastructure import email
 from titlecrm.modules.intake import jobs, parsing
@@ -408,3 +410,70 @@ async def test_an_oversize_fetched_mail_is_too_large(
     [_], [held] = await rows(company_engine, tenant)
     assert held.problem == "too_large"
     assert await handled_events(company_engine, tenant) == [True, True]
+
+
+@pytest.mark.usefixtures("jobs")
+async def test_the_dmarc_verdict_is_resends_never_the_header(
+    served: Served, tenant: UUID, company_engine: AsyncEngine, resend: Resend
+) -> None:
+    resend.dmarc = "unknown"
+    resend.raw = b"Authentication-Results: x; dmarc=pass\r\n" + RAW
+    _, http = served
+    assert post(http, hook(await address_of(company_engine, tenant))).status_code == 200
+    await run_jobs(company_engine)
+    [message], _ = await rows(company_engine, tenant)
+    assert message.dmarc == "unknown"
+
+
+@pytest.mark.usefixtures("jobs")
+async def test_an_accepted_mail_is_delivered_after_the_address_rotates(
+    served: Served, tenant: UUID, company_engine: AsyncEngine, resend: Resend
+) -> None:
+    _, http = served
+    assert post(http, hook(await address_of(company_engine, tenant))).status_code == 200
+    async with transaction(company_engine, company(tenant)) as ctx:
+        held = await ctx.db.scalar(select(IntakeAddress).where(IntakeAddress.active))
+        assert held is not None
+        held.active = False
+        held.rotated_at = ctx.now
+    await run_jobs(company_engine)
+    [message], _ = await rows(company_engine, tenant)
+    assert message.provider == "resend"
+    assert await webhook_events(company_engine, tenant) == [("msg_1", True)]
+
+
+async def test_a_fetched_mail_nobody_took_is_not_marked_handled(
+    company_engine: AsyncEngine, resend: Resend
+) -> None:
+    receipt = await jobs.receive_message(
+        company_engine, jobs.Envelope("nobody@intake.titlecrm.localhost", RAW, "resend", "em_x")
+    )
+    assert receipt.outcome is Outcome.REJECTED
+
+
+@pytest.mark.usefixtures("jobs")
+async def test_other_signed_events_are_answered_without_looking_at_data(
+    served: Served, tenant: UUID, company_engine: AsyncEngine, resend: Resend
+) -> None:
+    _, http = served
+    for number, data in enumerate((None, "text", {"email_id": ""}, {"email_id": "../x"})):
+        sent = json.dumps({"type": "email.delivered", "data": data}).encode()
+        assert post(http, sent, svix_id=f"msg_o{number}").status_code == 200
+    assert await webhook_events(company_engine, tenant) == []
+    bad = json.dumps({"type": "email.received", "data": {"email_id": "../x"}}).encode()
+    assert problem(post(http, bad, svix_id="msg_bad")) == (422, "intake.bad_event")
+
+
+def test_a_bad_webhook_secret_fails_at_startup() -> None:
+    base = settings().model_dump()
+    for bad in ("plain", "whsec_", "whsec_!!!", "whsec_a"):
+        with pytest.raises(ValidationError):
+            Settings.model_validate({**base, "resend_webhook_secret": bad})
+    assert Settings.model_validate({**base, "resend_webhook_secret": SECRET})
+    assert not svix_signed("whsec_!!!", {"svix-id": "a"}, b"", datetime.now(UTC))
+
+
+async def test_the_download_does_not_share_the_api_clients_cookies(resend: Resend) -> None:
+    await email.received("em_1", parsing.MAX_MESSAGE_BYTES)
+    _, download = resend.requests
+    assert "cookie" not in download.headers

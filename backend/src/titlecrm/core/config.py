@@ -1,3 +1,4 @@
+import base64
 from functools import cache
 from pathlib import Path
 from typing import Annotated, Literal
@@ -10,6 +11,17 @@ def _postgres(url: SecretStr) -> SecretStr:
     if not url.get_secret_value().startswith("postgresql://"):
         raise ValueError("must start with postgresql://")
     return url
+
+
+def _webhook_secret(secret: SecretStr) -> SecretStr:
+    prefix, payload = "whsec_", secret.get_secret_value().removeprefix("whsec_")
+    try:
+        decoded = base64.b64decode(payload, validate=True)
+    except ValueError:
+        decoded = b""
+    if not secret.get_secret_value().startswith(prefix) or not decoded:
+        raise ValueError("must be whsec_ followed by a base64 key")
+    return secret
 
 
 class Settings(BaseSettings):
@@ -39,7 +51,7 @@ class Settings(BaseSettings):
     storage_dir: Path = Path("var/storage")
     storage_allow_local: bool = False
     inbound_signing_secret: SecretStr | None = None
-    resend_webhook_secret: SecretStr | None = None
+    resend_webhook_secret: Annotated[SecretStr, AfterValidator(_webhook_secret)] | None = None
     intake_domain: Annotated[str, Field(pattern=r"^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$")] = (
         "intake.titlecrm.localhost"
     )

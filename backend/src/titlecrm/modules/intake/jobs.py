@@ -79,6 +79,7 @@ class Envelope:
     provider: str
     event_id: str
     dmarc: str | None = None
+    delivered: tuple[UUID, UUID] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -184,10 +185,20 @@ async def fetch_resend(work: Work, event: UUID) -> None:
     if payload is None:
         return
     found = await email.received(payload["email_id"], parsing.MAX_MESSAGE_BYTES)
-    dmarc = found.dmarc if found.dmarc != "unknown" else None
-    await receive_message(
-        work.engine, Envelope(payload["recipient"], found.raw, "resend", payload["email_id"], dmarc)
+    tenant_id = work.ctx.tenant_id
+    if tenant_id is None:
+        raise RuntimeError("The fetch job has no company")
+    envelope = Envelope(
+        payload["recipient"],
+        found.raw,
+        "resend",
+        payload["email_id"],
+        found.dmarc,
+        (tenant_id, UUID(payload["address_id"])),
     )
+    receipt = await receive_message(work.engine, envelope)
+    if receipt.outcome is Outcome.REJECTED:
+        raise RuntimeError("The fetched mail was not delivered to its company")
     async with work.write() as ctx:
         await handled(ctx, event)
 
@@ -196,7 +207,7 @@ async def receive_message(
     engine: AsyncEngine, envelope: Envelope, now: datetime | None = None
 ) -> Receipt:
     now = now or datetime.now(UTC)
-    resolved = await _resolve(engine, envelope, now)
+    resolved = envelope.delivered or await _resolve(engine, envelope, now)
     if resolved is None:
         log.warning("intake %s event refused: unknown recipient", envelope.provider)
         return Receipt(Outcome.REJECTED, None)

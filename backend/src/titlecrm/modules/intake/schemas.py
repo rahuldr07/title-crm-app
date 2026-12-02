@@ -245,11 +245,15 @@ class InboundMail(BaseModel):
 class ResendMail(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
-    email_id: Annotated[str, Field(min_length=1, max_length=200)]
+    email_id: Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{1,100}$")]
     to: list[str] = []
     received_for: list[str] = []
     sender: str = Field("", alias="from")
     subject: str = ""
+
+
+class ResendKind(BaseModel):
+    type: str
 
 
 class ResendEvent(BaseModel):

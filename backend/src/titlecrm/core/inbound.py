@@ -1,5 +1,4 @@
 import base64
-import binascii
 import hashlib
 import hmac
 import logging
@@ -56,7 +55,7 @@ def svix_signed(secret: str, headers: Mapping[str, str], body: bytes, now: datet
         return False
     try:
         key = base64.b64decode(secret.removeprefix("whsec_"))
-    except binascii.Error:
+    except ValueError:
         return False
     digest = hmac.new(key, f"{message_id}.{timestamp}.".encode() + body, hashlib.sha256).digest()
     expected = base64.b64encode(digest)

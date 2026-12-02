@@ -33,6 +33,8 @@ from titlecrm.modules.intake.schemas import (
     InboundReceipt,
     OrderDocumentsOut,
     ResendEvent,
+    ResendKind,
+    ResendMail,
 )
 from titlecrm.modules.orders import OrderDetail
 
@@ -180,13 +182,13 @@ async def receive_resend(request: Request) -> InboundReceipt:
     if headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
         raise Invalid("intake.not_json", "Send the event as application/json.")
     try:
+        if ResendKind.model_validate_json(body).type != "email.received":
+            return InboundReceipt(received=True)
         event = ResendEvent.model_validate_json(body)
-        if event.type == "email.received" and event.data is None:
-            raise ValueError
-    except ValidationError, ValueError:
+        mail = ResendMail.model_validate(event.data)
+    except ValidationError:
         raise Invalid("intake.bad_event", "The event needs type and data.email_id.") from None
-    if event.type == "email.received" and event.data is not None:
-        await take_resend(request.app.state.engine, headers["svix-id"], event.data)
+    await take_resend(request.app.state.engine, headers["svix-id"], mail)
     return InboundReceipt(received=True)
 
 

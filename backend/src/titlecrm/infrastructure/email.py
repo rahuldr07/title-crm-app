@@ -103,14 +103,17 @@ async def received(email_id: str, limit: int) -> Received:
         url = (body.get("raw") or {}).get("download_url")
         if not isinstance(url, str) or not url.startswith("https://"):
             raise RuntimeError("Resend gave no https download link for the raw message")
-        raw = bytearray()
-        async with client.stream("GET", url) as download:
-            download.raise_for_status()
-            async for chunk in download.aiter_bytes():
-                raw += chunk
-                if len(raw) > limit:
-                    del raw[limit + 1 :]
-                    break
+    raw = bytearray()
+    async with (
+        httpx2.AsyncClient(transport=TRANSPORT, timeout=TIMEOUT) as downloader,
+        downloader.stream("GET", url) as download,
+    ):
+        download.raise_for_status()
+        async for chunk in download.aiter_bytes():
+            raw += chunk
+            if len(raw) > limit:
+                del raw[limit + 1 :]
+                break
     authentication = body.get("authentication") or {}
     dmarc = authentication.get("dmarc")
     if isinstance(dmarc, dict):
