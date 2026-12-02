@@ -15,10 +15,11 @@ const dist = join(import.meta.dirname, '..', 'dist')
 const gz = (file) => gzipSync(readFileSync(join(dist, file))).length
 const kb = (bytes) => (bytes / KB).toFixed(1) + ' KB'
 const failures = []
-const check = (what, value, limit, show) => {
+const slow = []
+const check = (what, value, limit, show, misses = failures) => {
   const over = value > limit
   console.log(`${over ? '  FAIL  ' : '  ok    '}${what.padEnd(34)}${show(value).padStart(10)}  ≤ ${show(limit)}`)
-  if (over) failures.push(what)
+  if (over) misses.push(what)
 }
 
 const html = readFileSync(join(dist, 'index.html'), 'utf8')
@@ -88,13 +89,18 @@ try {
   for (const route of ROUTES) {
     const runs = []
     for (let i = 0; i < LOADS; i++) runs.push(await measure(route, session))
-    check(`${route} LCP`, median(runs.map((r) => r.lcp)), LIMIT.lcp, (ms) => (ms / 1000).toFixed(2) + ' s')
+    check(`${route} LCP`, median(runs.map((r) => r.lcp)), LIMIT.lcp, (ms) => (ms / 1000).toFixed(2) + ' s', slow)
     if (median(runs.map((r) => r.lcp)) > LIMIT.lcp) runs.forEach((r) => console.log(`        ${(r.lcp / 1000).toFixed(2)} s  ${r.el}`))
-    check(`${route} CLS`, median(runs.map((r) => r.cls)), LIMIT.cls, (v) => v.toFixed(3))
+    check(`${route} CLS`, median(runs.map((r) => r.cls)), LIMIT.cls, (v) => v.toFixed(3), slow)
   }
 } finally {
   await browser.close()
   await server.close()
+}
+
+if (slow.length) {
+  console.log(`\nlab vitals over budget, reported only: ${slow.join(', ')}`)
+  if (process.env.GITHUB_ACTIONS) console.log(`::warning title=Lab vitals over budget::${slow.join(', ')}`)
 }
 
 if (failures.length) {

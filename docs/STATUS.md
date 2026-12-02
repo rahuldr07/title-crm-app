@@ -4,7 +4,7 @@ Where Title CRM stands, in one page. Read this first; update it at the end of ev
 The detailed lists are `backend/TASKS.md` and `TASKS.md` (front end); questions for the owner are in
 `docs/open-decisions.md`.
 
-Last updated: 25 Nov 2026.
+Last updated: 2 Dec 2026.
 
 ## In one line
 
@@ -37,6 +37,16 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 2 Dec (CI, branch `rahudr07/ci`, not pushed): main's CI had failed on every push since 18 Nov on
+  lab vitals alone (a different route just over 2.5 s each run, the header search box being the
+  largest paint), which also hid every browser check after it. On the owner's ruling, vitals now
+  warn and only the bundle budget fails. `ci.yml` runs lint, typecheck, test and knip in parallel,
+  builds once for `budget` and `browser`, checks the permission registry against the contract,
+  runs every browser check even after one fails and uploads the server logs, and pins its actions
+  and the Vercel CLI. The weekly Security scan was red: certifi, mako, pyasn1, werkzeug and the
+  OpenTelemetry family are upgraded in `backend/uv.lock` (sentry-sdk stays on 2.x), drizzle-kit's
+  dev-only esbuild is ignored until 1 Mar 2027 in `backend/osv-scanner.toml`, and dependabot now
+  watches `backend/uv.lock`.
 - 1 Dec (payslip and its PDF, owner): the payslip is a framed sheet: company and the amount paid, an
   employee block (ID, department, role, joining date, work state, PAN, UAN, ESIC, bank, days), Earnings
   beside Deductions in one ruled box, then the paid line with the amount in words. PAN, UAN and ESIC

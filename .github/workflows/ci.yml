@@ -3,9 +3,9 @@ name: CI
 on:
   push:
     branches: [main]
-    paths: ['web/**', '.github/workflows/ci.yml']
+    paths: ['web/**', 'contracts/**', '.github/workflows/ci.yml', '.github/actions/setup-web/**']
   pull_request:
-    paths: ['web/**', '.github/workflows/ci.yml']
+    paths: ['web/**', 'contracts/**', '.github/workflows/ci.yml', '.github/actions/setup-web/**']
   workflow_dispatch:
 
 defaults:
@@ -20,44 +20,80 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  check:
-    name: check
+  gate:
+    name: ${{ matrix.gate }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        gate: [lint, typecheck, test, knip]
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-web
+
+      - run: npm run ${{ matrix.gate }}
+
+  build:
+    name: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
     steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: web/package-lock.json
+          persist-credentials: false
 
-      - run: npm ci
+      - uses: ./.github/actions/setup-web
 
-      - name: Lint
-        run: npm run lint
-
-      - name: Typecheck
-        run: npm run typecheck
-
-      - name: Knip
-        run: npm run knip
-
-      - name: Build
-        run: npm run build
-
-      - name: Test
-        run: npm test
+      - name: The permission registry matches the contract
+        run: npm run registry -- --check
 
       - name: Audit dependencies
         run: npm audit --audit-level=high
 
+      - name: Build
+        run: npm run build
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: dist
+          path: web/dist
+          retention-days: 1
+          if-no-files-found: error
+
+  budget:
+    name: budget
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-web
+        with:
+          chromium: 'true'
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: dist
+          path: web/dist
+
+      - name: Bundle size, and lab vitals reported
+        run: npm run budget
+
   browser:
     name: browser
+    needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
 
     services:
       postgres:
@@ -77,38 +113,21 @@ jobs:
       APP_DATABASE_URL: postgres://app_user:ci-password@localhost:5432/titlecrm
       BETTER_AUTH_SECRET: ci-only-secret-not-used-for-anything-real
       APP_URL: http://localhost:4173
+      PREVIEW_URL: http://localhost:4173
 
     steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: web/package-lock.json
+          persist-credentials: false
 
-      - run: npm ci
-
-      - name: Cache Chromium
-        id: pw-cache
-        uses: actions/cache@v6
+      - uses: ./.github/actions/setup-web
         with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('web/package-lock.json') }}
+          chromium: 'true'
 
-      - name: Install Chromium
-        if: steps.pw-cache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium
-
-      - name: Install Chromium system libraries
-        if: steps.pw-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium
-
-      - name: Build
-        run: npm run build
-
-      - name: Budget
-        run: npm run budget
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: dist
+          path: web/dist
 
       - name: Create schema
         run: npm run db:push -- --force
@@ -120,60 +139,61 @@ jobs:
         run: npm run db:seed
 
       - name: Start the API and the built front end
+        id: up
         run: |
-          npm run server &
-          npm run preview &
-          for i in $(seq 1 60); do
-            curl -sf http://localhost:8787/api/health >/dev/null && break
-            sleep 1
-          done
-          curl -sf http://localhost:8787/api/health >/dev/null || {
-            echo 'the API never answered on 8787'; exit 1;
-          }
-          for i in $(seq 1 60); do
-            curl -sf http://localhost:4173/ >/dev/null && break
-            sleep 1
-          done
-          curl -sf http://localhost:4173/ >/dev/null || {
-            echo 'the preview server never answered on 4173'; exit 1;
-          }
+          npm run server > server.log 2>&1 &
+          npm run preview > preview.log 2>&1 &
+          curl -sf -o /dev/null --retry 60 --retry-delay 1 --retry-all-errors http://localhost:8787/api/health \
+            || { echo '::error::the API never answered on 8787'; cat server.log; exit 1; }
+          curl -sf -o /dev/null --retry 60 --retry-delay 1 --retry-all-errors http://localhost:4173/ \
+            || { echo '::error::the preview server never answered on 4173'; cat preview.log; exit 1; }
 
       - name: Smoke and axe WCAG 2.2 AA on every route
-        shell: bash
-        run: SMOKE_DEMO=true npm run smoke 2>&1 | tee smoke-results.txt
+        if: ${{ !cancelled() && steps.up.outcome == 'success' }}
+        run: set -o pipefail; SMOKE_DEMO=true npm run smoke 2>&1 | tee smoke-results.txt
 
       - name: A lead sees no pricing
-        shell: bash
-        run: PRICING_URL=http://localhost:4173 npm run check:pricing
+        if: ${{ !cancelled() && steps.up.outcome == 'success' }}
+        run: PRICING_URL=$PREVIEW_URL npm run check:pricing
 
       - name: A journey per role
-        shell: bash
-        run: JOURNEYS_URL=http://localhost:4173 npm run journeys
+        if: ${{ !cancelled() && steps.up.outcome == 'success' }}
+        run: JOURNEYS_URL=$PREVIEW_URL npm run journeys
 
       - name: Orders pages from the server, not the whole book
-        shell: bash
-        run: LISTS_URL=http://localhost:4173 npm run lists
+        if: ${{ !cancelled() && steps.up.outcome == 'success' }}
+        run: LISTS_URL=$PREVIEW_URL npm run lists
 
-      - name: Every process flow end to end
-        shell: bash
-        run: |
-          export PREVIEW_URL=http://localhost:4173
-          npm run flows:orders
-          npm run flows:billing
-          npm run flows:hr
-          npm run flows:setup
+      - name: Orders flow end to end
+        if: ${{ !cancelled() && steps.up.outcome == 'success' }}
+        run: npm run flows:orders
 
-      - name: Save the smoke output
+      - name: Billing flow end to end
+        if: ${{ !cancelled() && steps.up.outcome == 'success' }}
+        run: npm run flows:billing
+
+      - name: HR flow end to end
+        if: ${{ !cancelled() && steps.up.outcome == 'success' }}
+        run: npm run flows:hr
+
+      - name: Setup flow end to end
+        if: ${{ !cancelled() && steps.up.outcome == 'success' }}
+        run: npm run flows:setup
+
+      - name: Save the logs
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: smoke-results
-          path: web/smoke-results.txt
-          if-no-files-found: warn
+          name: browser-logs
+          path: |
+            web/smoke-results.txt
+            web/server.log
+            web/preview.log
+          if-no-files-found: ignore
 
   deploy:
     name: deploy
-    needs: [check, browser]
+    needs: [gate, build, budget, browser]
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -192,16 +212,16 @@ jobs:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: web/package-lock.json
 
       - name: Install the Vercel CLI
-        run: npm install --global vercel@latest
+        run: npm install --global vercel@68.2.0
 
       - name: Pull production settings
         run: vercel pull --yes --environment=production --token="$VERCEL_TOKEN"

@@ -1,0 +1,43 @@
+name: Set up web
+description: Node 22 with the npm cache, web dependencies, and optionally Chromium for Playwright
+
+inputs:
+  chromium:
+    description: Install Chromium and its system libraries
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+      with:
+        node-version: 22
+        cache: npm
+        cache-dependency-path: web/package-lock.json
+
+    - shell: bash
+      working-directory: web
+      run: npm ci --no-audit --no-fund
+
+    - id: playwright
+      if: inputs.chromium == 'true'
+      shell: bash
+      working-directory: web
+      run: echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+
+    - id: chromium-cache
+      if: inputs.chromium == 'true'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+    - if: inputs.chromium == 'true' && steps.chromium-cache.outputs.cache-hit != 'true'
+      shell: bash
+      working-directory: web
+      run: npx playwright install --with-deps chromium
+
+    - if: inputs.chromium == 'true' && steps.chromium-cache.outputs.cache-hit == 'true'
+      shell: bash
+      working-directory: web
+      run: npx playwright install-deps chromium

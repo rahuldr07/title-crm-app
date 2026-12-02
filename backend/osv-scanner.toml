@@ -1,0 +1,4 @@
+[[IgnoredVulns]]
+id = "GHSA-67mh-4wv8-2f99"
+ignoreUntil = 2027-03-01T00:00:00Z
+reason = "esbuild 0.18 is pinned by drizzle-kit's @esbuild-kit/core-utils, a dev-only schema tool that never starts esbuild's dev server, which is what the advisory is about"

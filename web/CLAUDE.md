@@ -67,10 +67,14 @@ All five must pass. CI runs the same five scripts rather than the commands
 behind them, so a script and CI cannot drift apart
 ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml), which runs from `web/`).
 
-CI's browser job first holds the build to the bundle and lab-vitals budget in
-`scripts/budget.mjs` (`npm run budget`). It then serves the build
-(`npm run preview`, :4173) and runs these
-scripts against it: `npm run smoke` (every route, as an admin; its themes are under Keyboard, theme and phones),
+CI runs lint, typecheck, test and knip as parallel jobs, and builds once in a
+`build` job whose output the `budget` and `browser` jobs reuse. `budget` holds it to the bundle budget in
+`scripts/budget.mjs` (`npm run budget`); its lab vitals are reported as a warning,
+not a failure, because shared runners vary too much to gate on. The `build` job
+also fails a stale `src` permission registry (`npm run registry -- --check`).
+`browser` serves the build (`npm run preview`, :4173) and runs these scripts
+against it, each one even when an earlier one fails, and uploads the server and
+preview logs on a failure: `npm run smoke` (every route, as an admin; its themes are under Keyboard, theme and phones),
 `npm run check:pricing` (invariant 6), `npm run journeys`
 (`scripts/journeys.mjs`) and the four `npm run flows:*` scripts
 (`scripts/flows-{orders,billing,hr,setup}.mjs`, every business flow end to end as
