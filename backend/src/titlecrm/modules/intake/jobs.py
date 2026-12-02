@@ -391,8 +391,8 @@ async def _content(
 @task(CLAUDE, attempts=3, on_give_up=partial(gave_up, Step.READ_WITH_CLAUDE))
 async def read_with_claude(work: Work, message: UUID) -> None:
     async with work.read() as ctx:
-        status = await ctx.db.scalar(
-            select(IntakeDraft.status).where(IntakeDraft.message_id == message)
+        wanted = await ctx.db.scalar(
+            select(exists().where(IntakeDraft.message_id == message, IntakeDraft.status.in_(OPEN)))
         )
         files = (
             await ctx.db.execute(
@@ -442,7 +442,7 @@ async def read_with_claude(work: Work, message: UUID) -> None:
     try:
         if settings().anthropic_api_key is None:
             unread = (Result.SKIPPED, {"reason": "no key"})
-        elif status not in OPEN:
+        elif not wanted:
             unread = (Result.SKIPPED, {"reason": "closed"})
         elif mail.dmarc == "fail":
             unread = (Result.SKIPPED, {"reason": "sender not verified"})

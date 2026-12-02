@@ -180,6 +180,7 @@ async def new_draft(
         .values(
             tenant_id=ctx.tenant_id,
             message_id=message.id,
+            position=0,
             status=DraftStatus.NEEDS_REVIEW,
             evidence={},
             corrected=[],
@@ -187,7 +188,7 @@ async def new_draft(
             reading="reading" if documents else "done",
             problem=problem,
         )
-        .on_conflict_do_nothing(index_elements=["tenant_id", "message_id"])
+        .on_conflict_do_nothing(index_elements=["tenant_id", "message_id", "position"])
     )
 
 
@@ -323,7 +324,9 @@ async def _refill(ctx: RequestContext, incoming: Incoming) -> Outcome:
     if message is None or message.provider != incoming.provider:
         return Outcome.DUPLICATE
     draft = await ctx.db.scalar(
-        select(IntakeDraft).where(IntakeDraft.message_id == message.id).with_for_update()
+        select(IntakeDraft)
+        .where(IntakeDraft.message_id == message.id, IntakeDraft.position == 0)
+        .with_for_update()
     )
     if draft is None:
         return Outcome.DUPLICATE
@@ -371,7 +374,11 @@ async def extract_draft(ctx: RequestContext, event: UUID) -> None:
         select(IntakeMessage).where(IntakeMessage.inbound_event_id == event).with_for_update()
     )
     if message is not None and message.status is MessageStatus.NEW:
-        draft = await ctx.db.scalar(select(IntakeDraft).where(IntakeDraft.message_id == message.id))
+        draft = await ctx.db.scalar(
+            select(IntakeDraft).where(
+                IntakeDraft.message_id == message.id, IntakeDraft.position == 0
+            )
+        )
         if draft is not None:
             if draft.reading == "reading":
                 await defer(

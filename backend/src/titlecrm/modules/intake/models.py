@@ -25,6 +25,14 @@ class DraftStatus(StrEnum):
     DISMISSED = "dismissed"
 
 
+class DraftKind(StrEnum):
+    NEW_ORDER = "new_order"
+    CHANGE = "change"
+    CANCEL = "cancel"
+    QUESTION = "question"
+    NOT_ORDER = "not_order"
+
+
 class Step(StrEnum):
     RECEIVED = "received"
     READ_EMAIL = "read_email"
@@ -220,7 +228,7 @@ class IntakeDraft(CompanyRecord):
             ["intake_messages.tenant_id", "intake_messages.id"],
             ondelete="CASCADE",
         ),
-        UniqueConstraint("tenant_id", "message_id"),
+        UniqueConstraint("tenant_id", "message_id", "position"),
         ForeignKeyConstraint(["tenant_id", "client_id"], ["clients.tenant_id", "clients.id"]),
         ForeignKeyConstraint(["tenant_id", "product_id"], ["products.tenant_id", "products.id"]),
         ForeignKeyConstraint(
@@ -236,6 +244,8 @@ class IntakeDraft(CompanyRecord):
         Index("ix_intake_drafts_tenant_id_created_at_id", "tenant_id", "created_at", "id"),
         Index("ix_intake_drafts_tenant_id_order_id", "tenant_id", "order_id"),
         one_of("status", DraftStatus),
+        one_of("kind", DraftKind),
+        CheckConstraint("position >= 0", name="position"),
         CheckConstraint("tier IN ('standard', 'priority', 'rush')", name="tier"),
         CheckConstraint("status <> 'created' OR decided_at IS NOT NULL", name="created"),
         CheckConstraint("(status = 'dismissed') = (dismiss_reason IS NOT NULL)", name="dismissed"),
@@ -245,6 +255,8 @@ class IntakeDraft(CompanyRecord):
     )
 
     message_id: Mapped[UUID]
+    position: Mapped[int] = mapped_column(server_default=text("0"))
+    kind: Mapped[DraftKind] = mapped_column(Choice(DraftKind), server_default=text("'new_order'"))
     status: Mapped[DraftStatus] = mapped_column(Choice(DraftStatus))
     client_id: Mapped[UUID | None]
     client_file_number: Mapped[str | None]

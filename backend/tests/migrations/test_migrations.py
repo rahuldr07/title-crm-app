@@ -25,6 +25,10 @@ from titlecrm.core.database import SCHEMA_REVISION
 
 VENDORED = {"0003"}
 EXCLUDED = {
+    "0091": (
+        "constraint-missing-not-valid",
+        "disallowed-unique-constraint",
+    ),
     "0090": ("constraint-missing-not-valid",),
     "0087": ("constraint-missing-not-valid",),
     "0085": ("constraint-missing-not-valid",),

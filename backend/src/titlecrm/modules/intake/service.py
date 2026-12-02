@@ -4,7 +4,7 @@ from dataclasses import asdict
 from uuid import UUID
 
 from pydantic import BaseModel, ValidationError
-from sqlalchemy import exists, func, select
+from sqlalchemy import exists, func, select, update
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import Conflict, Invalid, NotFound
@@ -211,7 +211,9 @@ async def change_draft(ctx: RequestContext, draft_id: UUID, body: DraftChange) -
             changed.add(name)
     draft.readings = readings
     draft.corrected = sorted(set(draft.corrected) | changed)
-    await note(ctx, draft.message_id, Step.CHANGED, Result.DONE, {"fields": sorted(changed)})
+    await note(
+        ctx, draft.message_id, Step.CHANGED, Result.DONE, {"fields": sorted(changed)}, draft.id
+    )
     await recheck(ctx, draft)
     return await present_one(ctx, draft)
 
@@ -297,6 +299,7 @@ async def confirm_draft(ctx: RequestContext, draft_id: UUID, body: DraftConfirm)
         Step.ORDER_CREATED,
         Result.DONE,
         {"order_id": str(made.id), "order_number": made.number},
+        held.id,
     )
     await ctx.db.flush()
     return made
@@ -331,6 +334,7 @@ async def apply_to_order(ctx: RequestContext, draft_id: UUID, body: DraftApply) 
         Step.ORDER_CREATED,
         Result.DONE,
         {"order_id": str(made.id), "order_number": made.number, "applied": True},
+        draft.id,
     )
     await ctx.db.flush()
     return made
@@ -345,8 +349,20 @@ async def dismiss_draft(ctx: RequestContext, draft_id: UUID, body: DraftDismiss)
     draft.dismiss_reason = body.reason
     draft.decided_by_id = ctx.user_id
     draft.decided_at = ctx.now
-    message.status = MessageStatus.DISMISSED
-    await note(ctx, draft.message_id, Step.DISMISSED, Result.DONE, {"reason": body.reason})
+    others = await ctx.db.scalar(
+        select(
+            exists().where(
+                IntakeDraft.message_id == draft.message_id,
+                IntakeDraft.id != draft.id,
+                IntakeDraft.status != DraftStatus.DISMISSED,
+            )
+        )
+    )
+    if not others:
+        message.status = MessageStatus.DISMISSED
+    await note(
+        ctx, draft.message_id, Step.DISMISSED, Result.DONE, {"reason": body.reason}, draft.id
+    )
     return await present_one(ctx, draft)
 
 
@@ -360,7 +376,7 @@ async def reopen_draft(ctx: RequestContext, draft_id: UUID) -> DraftDetail:
     draft.dismiss_reason = None
     draft.decided_by_id = None
     draft.decided_at = None
-    await note(ctx, draft.message_id, Step.REOPENED, Result.DONE)
+    await note(ctx, draft.message_id, Step.REOPENED, Result.DONE, draft_id=draft.id)
     await recheck(ctx, draft)
     message.status = MessageStatus.DRAFTED
     return await present_one(ctx, draft)
@@ -392,6 +408,11 @@ async def retry_draft(ctx: RequestContext, draft_id: UUID) -> DraftDetail:
                 IntakeAttachment.read_state.is_(None),
             )
         )
+    )
+    await ctx.db.execute(
+        update(IntakeDraft)
+        .where(IntakeDraft.message_id == draft.message_id)
+        .values(reading="reading")
     )
     draft.reading = "reading"
     name, lock = (READ, "intake.read") if unread_files else (CLAUDE, "intake.claude")

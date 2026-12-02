@@ -244,5 +244,5 @@ async def order_documents(ctx: RequestContext, order_id: UUID) -> OrderDocuments
         lender=newest.lender,
         former_names=list(newest.former_names),
         applied_at=newest.decided_at if newest.applied else None,
-        history=await events_of(ctx, newest.message_id),
+        history=await events_of(ctx, newest.message_id, newest.id),
     )

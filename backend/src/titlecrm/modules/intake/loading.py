@@ -100,9 +100,13 @@ async def recheck(ctx: RequestContext, draft: IntakeDraft) -> None:
         ),
         "duplicate_of": (await order_numbers(ctx, [found.id]))[found.id] if found else None,
     }
-    last = [event for event in await history(ctx, draft.message_id) if event.step is Step.CHECKED]
+    last = [
+        event
+        for event in await history(ctx, draft.message_id, draft.id)
+        if event.step is Step.CHECKED and event.draft_id == draft.id
+    ]
     if not last or last[-1].detail != detail:
-        await note(ctx, draft.message_id, Step.CHECKED, Result.DONE, detail)
+        await note(ctx, draft.message_id, Step.CHECKED, Result.DONE, detail, draft.id)
 
 
 def still_reading() -> ColumnElement[bool]:
@@ -250,12 +254,14 @@ async def present_one(ctx: RequestContext, draft: IntakeDraft) -> DraftDetail:
     return DraftDetail(
         **dict(shown),
         text_body=(await ctx.db.execute(body)).scalar_one(),
-        history=await events_of(ctx, draft.message_id),
+        history=await events_of(ctx, draft.message_id, draft.id),
     )
 
 
-async def events_of(ctx: RequestContext, message_id: UUID) -> list[EventOut]:
-    events = await history(ctx, message_id)
+async def events_of(
+    ctx: RequestContext, message_id: UUID, draft_id: UUID | None = None
+) -> list[EventOut]:
+    events = await history(ctx, message_id, draft_id)
     actors = {event.actor_id for event in events if event.actor_id is not None}
     names = await names_of_accounts(ctx, actors) if actors else {}
     return [
