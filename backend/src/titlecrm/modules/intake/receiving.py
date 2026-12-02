@@ -111,6 +111,46 @@ async def _earlier(ctx: RequestContext, parsed: Parsed) -> UUID | None:
     )
 
 
+def _unusable(incoming: Incoming) -> tuple[str, str]:
+    if incoming.parsed.too_large:
+        return "too_large", TOO_LARGE
+    return "unreadable", UNREADABLE
+
+
+async def _note_unusable(
+    ctx: RequestContext, incoming: Incoming, message_id: UUID, reason: str
+) -> None:
+    detail: dict[str, object] = {
+        "reason": reason,
+        "bytes": incoming.size,
+        "dmarc": incoming.dmarc,
+    }
+    await note(ctx, message_id, Step.RECEIVED, Result.FAILED, detail)
+
+
+async def _attachments(
+    ctx: RequestContext, incoming: Incoming, message_id: UUID
+) -> list[IntakeAttachment]:
+    attachments = [
+        IntakeAttachment(
+            tenant_id=ctx.tenant_id,
+            message_id=message_id,
+            position=position,
+            filename=found.filename,
+            content_type=found.content_type,
+            size=len(found.data),
+            storage_key=key,
+            sha256=found.sha256,
+        )
+        for position, (found, key) in enumerate(
+            zip(incoming.parsed.attachments, incoming.attachment_keys, strict=True)
+        )
+    ]
+    ctx.db.add_all(attachments)
+    await ctx.db.flush()
+    return attachments
+
+
 def has_documents(files: Sequence[IntakeAttachment]) -> bool:
     return any(
         file.content_type in DOCUMENT_TYPES or file.filename.lower().endswith(DOCUMENT_ENDINGS)
@@ -155,26 +195,20 @@ async def record(ctx: RequestContext, incoming: Incoming) -> Outcome:
         raise RuntimeError("the inbound event was stored but cannot be read back")
     row = _row(ctx, incoming, event)
     if incoming.parsed.too_large or incoming.parsed.unreadable:
+        reason, why = _unusable(incoming)
         failed = {
             **row,
             "rfc_message_id": None,
             "raw_key": None,
             "status": MessageStatus.FAILED,
-            "failure_reason": TOO_LARGE if incoming.parsed.too_large else UNREADABLE,
+            "failure_reason": why,
         }
         stored = IntakeMessage(**failed)
         ctx.db.add(stored)
         await ctx.db.flush()
-        reason = "too_large" if incoming.parsed.too_large else "unreadable"
         await new_draft(ctx, stored, problem=reason, documents=False)
         await ctx.db.flush()
-        await note(
-            ctx,
-            stored.id,
-            Step.RECEIVED,
-            Result.FAILED,
-            {"reason": reason, "bytes": incoming.size, "dmarc": incoming.dmarc},
-        )
+        await _note_unusable(ctx, incoming, stored.id, reason)
         return Outcome.FAILED
     earlier = await _earlier(ctx, incoming.parsed)
     if earlier is None:
@@ -188,23 +222,7 @@ async def record(ctx: RequestContext, incoming: Incoming) -> Outcome:
         )
         if made is not None:
             stored = await ctx.db.get_one(IntakeMessage, made)
-            attachments = [
-                IntakeAttachment(
-                    tenant_id=ctx.tenant_id,
-                    message_id=incoming.message_id,
-                    position=position,
-                    filename=found.filename,
-                    content_type=found.content_type,
-                    size=len(found.data),
-                    storage_key=key,
-                    sha256=found.sha256,
-                )
-                for position, (found, key) in enumerate(
-                    zip(incoming.parsed.attachments, incoming.attachment_keys, strict=True)
-                )
-            ]
-            ctx.db.add_all(attachments)
-            await ctx.db.flush()
+            attachments = await _attachments(ctx, incoming, stored.id)
             await new_draft(ctx, stored, problem=None, documents=has_documents(attachments))
             await ctx.db.flush()
             await note(
@@ -297,16 +315,9 @@ async def _refill(ctx: RequestContext, incoming: Incoming) -> Outcome:
         return Outcome.DUPLICATE
     parsed = incoming.parsed
     if parsed.too_large or parsed.unreadable:
-        reason = "too_large" if parsed.too_large else "unreadable"
-        message.failure_reason = TOO_LARGE if parsed.too_large else UNREADABLE
+        reason, message.failure_reason = _unusable(incoming)
         draft.problem = reason
-        await note(
-            ctx,
-            message.id,
-            Step.RECEIVED,
-            Result.FAILED,
-            {"reason": reason, "bytes": incoming.size, "dmarc": incoming.dmarc},
-        )
+        await _note_unusable(ctx, incoming, message.id, reason)
         return Outcome.FAILED
     earlier = await _earlier(ctx, parsed)
     if earlier is not None and earlier != message.id:
@@ -325,23 +336,7 @@ async def _refill(ctx: RequestContext, incoming: Incoming) -> Outcome:
             setattr(message, key, value)
     message.status = MessageStatus.NEW
     message.failure_reason = None
-    attachments = [
-        IntakeAttachment(
-            tenant_id=ctx.tenant_id,
-            message_id=message.id,
-            position=position,
-            filename=found.filename,
-            content_type=found.content_type,
-            size=len(found.data),
-            storage_key=key,
-            sha256=found.sha256,
-        )
-        for position, (found, key) in enumerate(
-            zip(parsed.attachments, incoming.attachment_keys, strict=True)
-        )
-    ]
-    ctx.db.add_all(attachments)
-    await ctx.db.flush()
+    attachments = await _attachments(ctx, incoming, message.id)
     draft.problem = None
     draft.reading = "reading" if has_documents(attachments) else "done"
     await note(
