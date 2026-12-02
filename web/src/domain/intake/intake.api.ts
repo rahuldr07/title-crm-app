@@ -46,6 +46,8 @@ const Event = z.object({
   by: z.nullable(z.string()),
 })
 
+const DraftKind = z.enum(['new_order', 'change', 'cancel', 'question', 'not_order'])
+
 const Draft = z.object({
   id: z.string(),
   status: z.enum(['ready', 'needs_review', 'created', 'dismissed']),
@@ -85,6 +87,9 @@ const Draft = z.object({
   ordered_by_name: z.nullish(z.string()),
   client_via: z.nullish(z.enum(['sender', 'forward'])),
   forwarded_by_client: z.optional(z.boolean()),
+  kind: z.pipe(z.nullish(DraftKind), z.transform((v) => v ?? 'new_order')),
+  position: z.pipe(z.nullish(z.number()), z.transform((v) => v ?? 0)),
+  orders_in_mail: z.pipe(z.nullish(z.number()), z.transform((v) => v ?? 1)),
 })
 
 const DraftDetail = z.extend(Draft, { text_body: z.nullable(z.string()), history: z.array(Event) })
@@ -125,6 +130,7 @@ const OrderDocuments = z.object({
 })
 
 export type WireDraft = z.infer<typeof Draft>
+export type DraftKind = z.infer<typeof DraftKind>
 export type IntakeEvent = z.infer<typeof Event>
 export type Source = z.infer<typeof Source>
 export type Reading = z.infer<typeof Reading>

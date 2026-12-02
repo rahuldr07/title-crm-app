@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { DraftChange, IntakeEvent, WireDraft } from '@/domain/intake/intake.api'
 import { problemLine } from '@/domain/intake/history'
-import { GROUPS, isProblem, placeOf, targetOf, type FieldKey, type FieldRow, type Names } from '@/domain/intake/takeIn'
+import { GROUPS, batchOf, isProblem, placeOf, targetOf, type FieldKey, type FieldRow, type Names } from '@/domain/intake/takeIn'
 import { cn } from '@/shared/lib/cn'
 import { tagOf, type DocSet, type Target } from '@/shared/lib/docView'
 import { MONTHS, TZ, fmtTime } from '@/shared/lib/format'
@@ -105,7 +105,7 @@ export function DraftSheet({
   return (
     <div className="min-w-0">
       <p className="text-13 break-words text-ink2">
-        {place} · from {m.from_address}
+        {place}{batchOf(draft) ? ` · ${batchOf(draft)}` : ''} · from {m.from_address}
         {draft.ordered_by_address && draft.ordered_by_address !== m.from_address ? ` · ordered by ${draft.ordered_by_name ?? draft.ordered_by_address}` : ''} · {fmtTime(whenOf(m.received_at, server))} {TZ} · {m.attachments.length} attached
       </p>
       {draft.client_via === 'forward' ? <p className="text-13 text-ink2">Matched from a forwarded mail</p> : null}
@@ -115,7 +115,7 @@ export function DraftSheet({
         </p>
       ) : null}
       <h2 className="mt-1 text-xl font-semibold break-words">{placeOf(draft) ?? m.subject ?? 'No address read'}</h2>
-      <p className={cn('mt-1 mb-4 text-sm', left || like ? 'text-warning-text' : 'text-success-text')}>
+      <p className={cn('mt-1 mb-4 text-sm', left || like || (open && draft.kind !== 'new_order') ? 'text-warning-text' : 'text-success-text')}>
         {statusLine(draft, open ? left : 0)}
       </p>
       {draft.problem ? <Banner tone="warning" title={problemLine(draft.problem, history)} /> : null}

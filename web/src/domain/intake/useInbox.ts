@@ -56,7 +56,7 @@ function decided(d: WireDraft, how: DraftDecision | string | undefined): WireDra
   const next = (how.changes ?? []).reduce(changed, d)
   if (how.order) return { ...next, status: 'created', order_number: how.order, applied: !!how.applied }
   if (how.dismissed) return { ...next, status: 'dismissed', dismiss_reason: how.dismissed }
-  return { ...next, status: toCheck(next).length || next.missing.length || next.duplicate_of_order_number ? 'needs_review' : 'ready' }
+  return { ...next, status: toCheck(next).length || next.missing.length || next.duplicate_of_order_number || next.kind !== 'new_order' ? 'needs_review' : 'ready' }
 }
 
 export function useSeedDrafts(): WireDraft[] {

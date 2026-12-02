@@ -14,19 +14,21 @@ const FAILED = 'APITimeoutError'
 
 const checked = (d: WireDraft, when: string): IntakeEvent => {
   const problems = Object.entries(d.readings).filter(([, r]) => isProblem(r.state)).map(([n]) => n)
-  const open = problems.length > 0 || d.missing.length > 0 || !!d.duplicate_of_order_number
-  return event(when, 'checked', 'done', { status: open ? 'needs_review' : 'ready', missing: d.missing, problems, duplicate_of: d.duplicate_of_order_number })
+  const open = problems.length > 0 || d.missing.length > 0 || !!d.duplicate_of_order_number || d.kind !== 'new_order'
+  return event(when, 'checked', 'done', { status: open ? 'needs_review' : 'ready', missing: d.missing, problems, duplicate_of: d.duplicate_of_order_number, ...(d.kind === 'new_order' ? {} : { kind: d.kind }) })
 }
 
 function opening(d: WireDraft): IntakeEvent[] {
   const files = d.message.attachments.length
   const received = event(at(d, 0), 'received', d.problem === 'too_large' ? 'failed' : 'done', d.problem === 'too_large' ? { reason: 'too_large', bytes: 31_457_280 } : { attachments: files, dropped: d.message.attachments_dropped })
   if (d.problem) return [received]
-  const claude = Object.values(d.readings).some((r) => r.by === 'claude')
-    ? event(at(d, 6), 'read_with_claude', 'done', { fields: Object.values(d.readings).filter((r) => r.by === 'claude').length })
-    : d.id === 'seed-bw-11852'
-      ? event(at(d, 6), 'read_with_claude', 'failed', { error: FAILED })
-      : event(at(d, 6), 'read_with_claude', 'skipped', { reason: 'no key' })
+  const claude = d.kind === 'question'
+    ? event(at(d, 6), 'read_with_claude', 'done', { fields: 0, orders: 0, kind: d.kind })
+    : Object.values(d.readings).some((r) => r.by === 'claude')
+      ? event(at(d, 6), 'read_with_claude', 'done', { fields: Object.values(d.readings).filter((r) => r.by === 'claude').length, ...(d.orders_in_mail > 1 ? { orders: d.orders_in_mail } : {}) })
+      : d.id === 'seed-bw-11852'
+        ? event(at(d, 6), 'read_with_claude', 'failed', { error: FAILED })
+        : event(at(d, 6), 'read_with_claude', 'skipped', { reason: 'no key' })
   return [
     received,
     event(at(d, 2), 'read_email', 'done', { fields: ['client_id', 'property_street', 'property_city', 'property_state'].filter((n) => !d.missing.includes(n) && d.readings[n]).length }),

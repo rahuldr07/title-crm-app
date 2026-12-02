@@ -1,5 +1,5 @@
 import type { IntakeEvent, WireDraft } from './intake.api'
-import { LABELS, problemOfMail, WIRES, type FieldKey } from './takeIn'
+import { KINDS, LABELS, problemOfMail, WIRES, type FieldKey } from './takeIn'
 
 export type Tone = 'ok' | 'warn' | 'bad'
 
@@ -30,6 +30,8 @@ const KEY_OF = new Map(Object.entries(WIRES).flatMap(([key, wires]) => wires.map
 const words = (list: unknown): string[] => [
   ...new Set((Array.isArray(list) ? list : []).map((w) => String(w)).map((w) => { const key = KEY_OF.get(w); return key ? LABELS[key].toLowerCase() : w.replace(/_/g, ' ') })),
 ]
+
+const kindWord = (k: unknown): string | null => (typeof k === 'string' && Object.hasOwn(KINDS, k) ? KINDS[k as keyof typeof KINDS].word : null)
 
 const num = (v: unknown): number => (typeof v === 'number' ? v : 0)
 
@@ -92,9 +94,14 @@ export function stepLine(e: IntakeEvent, from?: string): { text: string; tone: T
       return line(`Read the email${typeof d.fields === 'number' ? `: ${count(d.fields, 'detail')}` : ''}`)
     case 'read_files':
       return line(`Read ${count(num(d.files), 'file')}, ${count(num(d.pages), 'page')}`)
-    case 'read_with_claude':
-      return line(`Checked with Claude${typeof d.fields === 'number' ? `: ${count(d.fields, 'detail')}` : ''}`)
+    case 'read_with_claude': {
+      const orders = num(d.orders) > 1 ? ` · ${num(d.orders)} orders` : ''
+      const sorted = kindWord(d.kind)
+      return line(`Checked with Claude${typeof d.fields === 'number' ? `: ${count(d.fields, 'detail')}` : ''}${orders}${sorted ? ` · sorted as ${sorted}` : ''}`)
+    }
     case 'checked': {
+      const waiting = kindWord(d.kind)
+      if (waiting) return line(`Waiting for a person: ${waiting}`, 'warn')
       const left = words(Array.isArray(d.problems) && d.problems.length ? d.problems : d.missing)
       if (left.length) return line(`${left.length} to check: ${left.join(', ')}`, 'warn')
       const like = text(d.duplicate_of)

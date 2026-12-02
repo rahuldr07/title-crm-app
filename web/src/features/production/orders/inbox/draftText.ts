@@ -2,6 +2,12 @@ import type { DraftChange, WireDraft } from '@/domain/intake/intake.api'
 import { placeOf, type FieldKey, type FieldRow, type Names } from '@/domain/intake/takeIn'
 import { etWall } from '@/domain/orders/orders.map'
 
+export const DISMISS_AS: Record<'cancel' | 'question' | 'not_order', string> = {
+  cancel: 'Cancel request, handled on the order',
+  question: 'A question, not an order',
+  not_order: 'Not an order',
+}
+
 export const PICKED = new Set<FieldKey>(['client', 'product', 'county', 'due'])
 
 export const NEEDED = new Set<FieldKey>(['client', 'product', 'address'])
@@ -49,6 +55,11 @@ export function statusLine(d: WireDraft, left: number): string {
   if (d.status === 'created') return d.applied ? `Order ${d.order_number ?? ''} was updated from this email.` : `Done · order ${d.order_number ?? ''}. The form and the email are saved on it.`
   if (d.status === 'dismissed') return d.dismiss_reason ? `Dismissed: ${d.dismiss_reason}` : 'Dismissed.'
   if (d.reading === 'reading') return 'Still reading the form…'
+  const to = d.duplicate_of_order_number
+  if (d.kind === 'change') return to ? `This mail asks to change order ${to}.` : 'This mail asks to change an order, but no open order matches it.'
+  if (d.kind === 'cancel') return to ? `This mail asks to cancel order ${to}. Cancel it on the order, then dismiss this mail.` : 'This mail asks to cancel an order, but no open order matches it.'
+  if (d.kind === 'question') return 'This mail asks a question; it is not an order. Answer it from your mail, then dismiss it.'
+  if (d.kind === 'not_order') return 'This mail does not look like an order. Dismiss it, or fill it in and create the order if it is one.'
   if (left) return `${left} ${left === 1 ? 'thing' : 'things'} to check before this becomes an order.`
   if (d.duplicate_of_order_number) return 'This looks like an order you already have.'
   return 'Everything was read clearly. Glance at the form, then press Enter.'

@@ -23,7 +23,7 @@ import { RowActions } from '@/shared/ui/RowActions'
 import { Seg } from '@/shared/ui/Seg'
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { useUi } from '@/shared/ui/UiProvider'
-import { canApply, statusLine } from './draftText'
+import { DISMISS_AS, canApply, statusLine } from './draftText'
 import { DraftSheet } from './DraftSheet'
 import { InboxHead } from './InboxHead'
 import { useInboxCount } from './inboxCount'
@@ -75,6 +75,9 @@ function Inbox() {
   const live = draft?.status === 'ready' || draft?.status === 'needs_review'
   const like = live ? draft.duplicate_of_order_number : null
   const revised = !!like && !!draft?.changes.length
+  const dismissAs = draft && (draft.kind === 'cancel' || draft.kind === 'question' || draft.kind === 'not_order') ? DISMISS_AS[draft.kind] : null
+  const cancelling = live && draft?.kind === 'cancel' && !!like
+  const quiet = live && !!dismissAs && !cancelling
   const place = `${at + 1} of ${view === 'waiting' ? waiting : drafts.length}`
 
   const go = (id: string | undefined) => {
@@ -173,6 +176,8 @@ function Inbox() {
 
   const enter = () => {
     if (!live) return
+    if (cancelling) return navigate({ to: '/orders/$orderId', params: { orderId: like } })
+    if (quiet) return closed.disabled || pending ? undefined : dismiss(dismissAs)
     if (problems.length) return setArrived((n) => n + 1)
     if (revised) return update.disabled || pending ? undefined : void apply()
     if (like) return closed.disabled || pending ? undefined : dismiss(`Duplicate of order ${like}`)
@@ -233,7 +238,29 @@ function Inbox() {
                 <div ref={bar} className="sticky bottom-[calc(var(--bar-h)+env(safe-area-inset-bottom))] border-t border-border bg-card py-3 min-[821px]:bottom-0">
                   <Fault text={fault} />
                   <div data-actions="" className="flex flex-wrap items-center gap-2">
-                    {live && revised ? (
+                    {cancelling ? (
+                      <>
+                        <Btn data-primary="" aria-keyshortcuts="Enter" onClick={() => navigate({ to: '/orders/$orderId', params: { orderId: like } })}>
+                          Open order {like}
+                          <Key k="Enter" />
+                        </Btn>
+                        <Btn variant="outline" busy={pending} {...closed} onClick={() => dismiss(DISMISS_AS.cancel)}>
+                          Dismiss
+                        </Btn>
+                      </>
+                    ) : quiet ? (
+                      <>
+                        <Btn data-primary="" aria-keyshortcuts="Enter" busy={pending} {...closed} onClick={() => dismiss(dismissAs)}>
+                          Dismiss
+                          <Key k="Enter" />
+                        </Btn>
+                        <span className="contents max-[820px]:hidden">
+                          <Btn variant="outline" busy={pending} {...gate} onClick={() => void create()}>
+                            Create order
+                          </Btn>
+                        </span>
+                      </>
+                    ) : live && revised ? (
                       <>
                         <Btn data-primary="" aria-keyshortcuts="Enter" busy={pending} {...update} onClick={() => void apply()}>
                           Update<span className="max-[820px]:hidden"> order</span> {like}
@@ -282,7 +309,7 @@ function Inbox() {
                           <Key k="↓" />
                         </Btn>
                       ) : null}
-                      {live && !like ? (
+                      {live && !like && !quiet ? (
                         <Btn variant="outline" busy={pending} {...closed} onClick={() => dismiss()}>
                           Not an order
                         </Btn>
@@ -293,9 +320,11 @@ function Inbox() {
                         <RowActions
                           name="this email"
                           actions={[
-                            ...(live && like ? [{ label: 'Create as a new order', refused: saving ?? gate.why ?? null, onSelect: () => void create(true) }] : []),
+                            ...(quiet ? [{ label: 'Create order', refused: saving ?? gate.why ?? null, onSelect: () => void create() }] : []),
+                            ...(cancelling ? [{ label: 'Dismiss', refused: saving ?? closed.why ?? null, onSelect: () => dismiss(DISMISS_AS.cancel) }] : []),
+                            ...(live && like && !cancelling ? [{ label: 'Create as a new order', refused: saving ?? gate.why ?? null, onSelect: () => void create(true) }] : []),
                             ...(drafts.length > 1 ? [{ label: 'Skip', onSelect: () => step(1) }] : []),
-                            ...(live && !like ? [{ label: 'Not an order', refused: saving ?? closed.why ?? null, onSelect: () => dismiss() }] : []),
+                            ...(live && !like && !quiet ? [{ label: 'Not an order', refused: saving ?? closed.why ?? null, onSelect: () => dismiss() }] : []),
                           ]}
                         />
                       </span>
