@@ -1,5 +1,6 @@
 import logging
 from datetime import UTC, date, datetime, timedelta
+from types import SimpleNamespace
 from typing import Any, NoReturn
 from uuid import UUID, uuid7
 
@@ -15,13 +16,14 @@ from tests.company.test_company import problem
 from tests.conftest import run_jobs
 from tests.intake.conftest import PEOPLE, acting, company, deliver, drafts, extract_all, world
 from tests.intake.forms import mail, pdf
-from tests.intake.test_reading import PDF
+from tests.intake.test_reading import PDF, hale, samples
 from tests.intake.test_receive import mail as plain_mail
 from tests.intake.test_receive import rows
 from titlecrm.core.context import RequestContext
 from titlecrm.core.database import transaction
 from titlecrm.core.jobs import ATTEMPTS, Work, app, defer, retry_stalled, task
 from titlecrm.core.models import InboundEvent
+from titlecrm.infrastructure import claude
 from titlecrm.modules.intake import jobs, parsing
 from titlecrm.modules.intake.history import Result, Step, history, note
 from titlecrm.modules.intake.models import DraftStatus, IntakeDraft, IntakeMessage, MessageStatus
@@ -146,6 +148,7 @@ async def test_the_sweep_recovers_a_row_and_a_stuck_reading(
     }
     _, held = await rows(company_engine, tenant)
     assert sorted(d.reading for d in held) == ["done", "done"]
+    assert await handled_events(company_engine, tenant) == [True, True]
     assert await sweep(company_engine) == 0
 
 
@@ -435,3 +438,68 @@ async def test_a_stopped_reading_names_the_job_that_is_missing(
     found = await events(company_engine, tenant, receipt.message_id)
     assert found["read_with_claude failed"] == {"error": "stopped"}
     assert "read_files failed" not in found
+
+
+def claude_on(monkeypatch: pytest.MonkeyPatch, parse: Any) -> None:
+    monkeypatch.setattr(jobs, "settings", lambda: SimpleNamespace(anthropic_api_key="in-process"))
+    monkeypatch.setattr(claude, "parse", parse)
+
+
+@pytest.mark.usefixtures("jobs")
+async def test_try_again_after_claude_failed_queues_claude_not_the_files(
+    served: Served,
+    tenant: UUID,
+    company_engine: AsyncEngine,
+    owner: Engine,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def broken(**_: object) -> NoReturn:
+        raise TimeoutError("private")
+
+    async def silent(**_: object) -> None:
+        return None
+
+    http = acting(served, tenant)
+    samples(http)
+    receipt = await deliver(company_engine, tenant, hale())
+    assert receipt.message_id is not None
+    claude_on(monkeypatch, broken)
+    await run_jobs(company_engine)
+    found = await events(company_engine, tenant, receipt.message_id)
+    assert found["read_with_claude failed"] == {"error": "TimeoutError"}
+    [draft] = drafts(http)
+    assert draft["reading"] == "done"
+    claude_on(monkeypatch, silent)
+    assert http.post(f"{DRAFTS}/{draft['id']}/retry").status_code == 200
+    assert queued(owner, tenant, "intake.read_with_claude") == 1
+    assert queued(owner, tenant, "intake.read_documents") == 0
+    assert drafts(http)[0]["reading"] == "reading"
+    await run_jobs(company_engine)
+    kept = await steps(company_engine, tenant, receipt.message_id)
+    assert kept[kept.index(("retried", "done")) + 1 :][0] == ("read_with_claude", "failed")
+    assert drafts(http)[0]["reading"] == "done"
+    assert await sweep(company_engine) == 0
+
+
+@pytest.mark.usefixtures("jobs")
+async def test_reading_the_files_with_nothing_left_still_finishes(
+    served: Served, tenant: UUID, company_engine: AsyncEngine, owner: Engine
+) -> None:
+    http = acting(served, tenant)
+    samples(http)
+    receipt = await deliver(company_engine, tenant, hale())
+    assert receipt.message_id is not None
+    await run_jobs(company_engine)
+    work = Work(company(tenant), company_engine)
+    with owner.begin() as db:
+        db.execute(text("UPDATE intake_drafts SET reading = 'reading'"))
+        db.execute(text("UPDATE intake_attachments SET role = 'file', read_state = 'read'"))
+    await jobs.read_documents(work, receipt.message_id)
+    assert queued(owner, tenant, "intake.read_with_claude") == 0
+    assert drafts(http)[0]["reading"] == "done"
+    with owner.begin() as db:
+        db.execute(text("UPDATE intake_drafts SET reading = 'reading'"))
+        db.execute(text("UPDATE intake_attachments SET role = 'form'"))
+    await jobs.read_documents(work, receipt.message_id)
+    assert queued(owner, tenant, "intake.read_with_claude") == 1
+    assert drafts(http)[0]["reading"] == "reading"

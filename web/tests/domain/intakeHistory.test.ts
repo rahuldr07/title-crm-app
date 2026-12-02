@@ -1,12 +1,13 @@
-import { describe, expect, it } from 'vitest'
-import type { IntakeEvent, WireDraft } from '@/domain/intake/intake.api'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { fetchDraft, type IntakeEvent, type WireDraft } from '@/domain/intake/intake.api'
 import { canRetry, problemLine, stepLine } from '@/domain/intake/history'
 import { seedDrafts } from '@/domain/intake/seedDrafts'
 import { seedHistory } from '@/domain/intake/seedHistory'
 import { chipOf } from '@/domain/intake/takeIn'
 
-const event = (step: IntakeEvent['step'], result: IntakeEvent['result'] = 'done', detail: Record<string, unknown> = {}, by: string | null = null): IntakeEvent => ({ at: '2026-08-03T12:00:00Z', step, result, detail, by })
+const event = (step: string, result: IntakeEvent['result'] = 'done', detail: Record<string, unknown> = {}, by: string | null = null): IntakeEvent => ({ at: '2026-08-03T12:00:00Z', step, result, detail, by })
 const draft = seedDrafts(new Date('2026-08-03T12:00:00Z'))[0] as WireDraft
+const unread = { ...draft, readings: {}, missing: ['product_id'] }
 
 describe('a line of a row’s history', () => {
   it('says what was received and warns when files were not kept', () => {
@@ -27,7 +28,7 @@ describe('a line of a row’s history', () => {
   })
 
   it('turns a failure code into plain words', () => {
-    const failed = (step: IntakeEvent['step'], detail: Record<string, unknown>) => stepLine(event(step, 'failed', detail)).text
+    const failed = (step: string, detail: Record<string, unknown>) => stepLine(event(step, 'failed', detail)).text
     expect(failed('received', { reason: 'too_large', bytes: 31_457_280 })).toBe('Receiving the mail failed: too large to read (31 MB)')
     expect(failed('received', { reason: 'too_large', bytes: 12_340_000 })).toBe('Receiving the mail failed: too large to read (12 MB)')
     expect(failed('received', { reason: 'too_large', bytes: 2_540_000 })).toBe('Receiving the mail failed: too large to read (2.5 MB)')
@@ -66,8 +67,8 @@ describe('trying a row again', () => {
 
 describe('the chip of a mail that could not be read', () => {
   it('shows the problem before anything else', () => {
-    expect(chipOf({ ...draft, problem: 'too_large', reading: 'reading' })).toEqual({ text: 'Couldn’t read: too large', tone: 'r' })
-    expect(chipOf({ ...draft, problem: 'unreadable' }).text).toBe('Couldn’t read the mail')
+    expect(chipOf({ ...unread, problem: 'too_large', reading: 'reading' })).toEqual({ text: 'Couldn’t read: too large', tone: 'r' })
+    expect(chipOf({ ...unread, problem: 'unreadable' }).text).toBe('Couldn’t read the mail')
   })
 
   it('still shows a closed row as closed', () => {
@@ -92,5 +93,34 @@ describe('the seed history speaks the server’s codes', () => {
   it('shows no size when the history has none', () => {
     expect(problemLine('too_large', [])).toBe('This mail is too large to read. Ask the client to send it again.')
     expect(problemLine('unreadable', [])).toBe('This mail could not be read. Ask the client to send it again.')
+  })
+})
+
+describe('a step or problem the web does not know yet', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('shows a default line for an unknown step', () => {
+    expect(stepLine(event('sent_to_court'))).toEqual({ text: 'Sent to court done', tone: 'ok' })
+    expect(stepLine(event('sent_to_court', 'failed'))).toEqual({ text: 'Sent to court failed', tone: 'bad' })
+    expect(stepLine(event('sent_to_court', 'skipped'))).toEqual({ text: 'Sent to court skipped', tone: 'warn' })
+  })
+
+  it('shows a default chip and line for an unknown problem', () => {
+    expect(chipOf({ ...unread, problem: 'virus_found' })).toEqual({ text: 'Needs a look', tone: 'r' })
+    expect(problemLine('virus_found', [])).toBe('This mail needs a look.')
+  })
+
+  it('shows the normal chip once a person has filled a mail that could not be read', () => {
+    const filled = { ...draft, problem: 'too_large', missing: [], readings: {} }
+    expect(chipOf(filled)).toEqual(chipOf({ ...draft, problem: null, missing: [], readings: {} }))
+    expect(chipOf({ ...filled, ...unread, problem: 'too_large' }).text).toBe('Couldn’t read: too large')
+  })
+
+  it('accepts them in what the server sends', async () => {
+    const body = { ...draft, problem: 'virus_found', text_body: null, history: [event('sent_to_court')] }
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } }))))
+    const got = await fetchDraft(draft.id)
+    expect(got.problem).toBe('virus_found')
+    expect(got.history[0]?.step).toBe('sent_to_court')
   })
 })

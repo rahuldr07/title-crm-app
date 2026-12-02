@@ -1339,11 +1339,15 @@ no `intake.read_documents` or `intake.read_with_claude` job `todo` or `doing`, g
 alone, since `intake.extract` has not run yet. Each row is its own transaction, and one failing is
 logged and skipped.
 
-**Trying again.** `POST /api/intake/drafts/{id}/retry` (`intake.manage`) queues
-`intake.read_documents` for a draft with documents and `intake.read_with_claude` for one without,
-under the queueing locks `intake.read:<message>` and `intake.claude:<message>` (so a second press
-queues nothing), sets `reading = 'reading'` and writes `retried`. A closed draft is 409
-`intake.draft_closed`; a mail with a `problem` is 409 `intake.cannot_retry`.
+**Trying again.** `POST /api/intake/drafts/{id}/retry` (`intake.manage`) queues what is actually
+missing: `intake.read_documents` when some attachment still has `read_state IS NULL`, otherwise
+`intake.read_with_claude`, under the queueing locks `intake.read:<message>` and
+`intake.claude:<message>` (so a second press queues nothing). It also re-reads the email when no
+`read_email` event is done, sets `reading = 'reading'` and writes `retried`. When
+`intake.read_documents` finds nothing left to read it still ends like `record_pages()`: it queues
+Claude when a form or a scanned file is wanted, else sets `reading = 'done'`, so no path leaves
+`reading` stuck. A closed draft is 409 `intake.draft_closed`; a mail with a `problem` is 409
+`intake.cannot_retry`.
 
 **Reading the files.** `intake.read_documents` runs on the `pdf` queue (3 attempts, one job per
 message through the queueing lock `intake.read:<message id>`). It loads the message's attachments

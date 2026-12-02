@@ -115,6 +115,10 @@ async def record_pages(
     }
     await note(ctx, message_id, Step.READ_FILES, Result.DONE, detail)
     await reread(ctx, message_id)
+    await conclude(ctx, message_id)
+
+
+async def conclude(ctx: RequestContext, message_id: UUID) -> None:
     wanted = await ctx.db.scalar(
         select(
             exists().where(IntakeDraft.message_id == message_id, IntakeDraft.status.in_(OPEN))

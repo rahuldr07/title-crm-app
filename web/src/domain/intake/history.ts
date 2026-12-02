@@ -1,11 +1,11 @@
 import type { IntakeEvent, WireDraft } from './intake.api'
-import { LABELS, PROBLEMS_OF_MAIL, WIRES, type FieldKey } from './takeIn'
+import { LABELS, problemOfMail, WIRES, type FieldKey } from './takeIn'
 
 export type Tone = 'ok' | 'warn' | 'bad'
 
-const READS = new Set<IntakeEvent['step']>(['read_email', 'read_files', 'read_with_claude'])
+const READS = new Set<string>(['read_email', 'read_files', 'read_with_claude'])
 
-const GERUND: Record<IntakeEvent['step'], string> = {
+const GERUND: Record<string, string> = {
   received: 'Receiving the mail',
   read_email: 'Reading the email',
   read_files: 'Reading the files',
@@ -61,8 +61,8 @@ const whyFailed = (d: IntakeEvent['detail']): string => {
   return code === 'too_large' ? tooLarge(d.bytes) : (FAILURES[code] ?? 'something went wrong')
 }
 
-export function problemLine(problem: NonNullable<WireDraft['problem']>, history: readonly IntakeEvent[]): string {
-  if (problem !== 'too_large') return PROBLEMS_OF_MAIL[problem].line
+export function problemLine(problem: string, history: readonly IntakeEvent[]): string {
+  if (problem !== 'too_large') return problemOfMail(problem).line
   const size = megabytes(history.find((e) => e.step === 'received')?.detail.bytes)
   return `This mail is too large to read${size ? ` (${size})` : ''}. Ask the client to send it again.`
 }
@@ -71,11 +71,16 @@ export function stepLine(e: IntakeEvent, from?: string): { text: string; tone: T
   const d = e.detail
   const by = e.by ?? 'a person'
   const line = (t: string, tone: Tone = 'ok') => ({ text: t, tone })
+  const gerund = GERUND[e.step]
+  if (!gerund) {
+    const name = e.step.replace(/_/g, ' ')
+    return line(`${name.charAt(0).toUpperCase()}${name.slice(1)} ${e.result}`, e.result === 'done' ? 'ok' : e.result === 'failed' ? 'bad' : 'warn')
+  }
   if (e.result === 'failed') {
     const why = whyFailed(d)
-    return line(`${GERUND[e.step]} failed${why ? `: ${why}` : ''}`, 'bad')
+    return line(`${gerund} failed${why ? `: ${why}` : ''}`, 'bad')
   }
-  if (e.result === 'skipped') return line(e.step === 'read_with_claude' ? (SKIPPED[text(d.reason)] ?? 'Not checked with Claude') : `${GERUND[e.step]} was skipped`, 'warn')
+  if (e.result === 'skipped') return line(e.step === 'read_with_claude' ? (SKIPPED[text(d.reason)] ?? 'Not checked with Claude') : `${gerund} was skipped`, 'warn')
   switch (e.step) {
     case 'received': {
       const kept = num(d.attachments)
@@ -105,7 +110,7 @@ export function stepLine(e: IntakeEvent, from?: string): { text: string; tone: T
       return line(`Dismissed by ${by}${text(d.reason) ? `: ${text(d.reason)}` : ''}`)
     case 'reopened':
       return line(`Brought back by ${by}`)
-    case 'recovered':
+    default:
       return line('Recovered after a stop')
   }
 }

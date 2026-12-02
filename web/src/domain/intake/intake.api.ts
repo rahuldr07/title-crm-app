@@ -36,7 +36,7 @@ const Instruction = z.object({ text: z.string(), source: z.nullable(Source), onl
 
 const Change = z.object({ field: z.string(), order: z.nullable(z.string()), draft: z.nullable(z.string()) })
 
-const Step = z.enum(['received', 'read_email', 'read_files', 'read_with_claude', 'checked', 'changed', 'order_created', 'retried', 'dismissed', 'reopened', 'recovered'])
+const Step = z.string()
 
 const Event = z.object({
   at: z.string(),
@@ -80,7 +80,7 @@ const Draft = z.object({
   duplicate_of_order_status: z.nullable(z.string()),
   duplicate_of_order_version: z.nullable(z.number()),
   duplicate_of_order_created_at: z.nullable(z.string()),
-  problem: z.nullable(z.enum(['too_large', 'unreadable', 'not_fetched'])),
+  problem: z.nullable(z.string()),
 })
 
 const DraftDetail = z.extend(Draft, { text_body: z.nullable(z.string()), history: z.array(Event) })

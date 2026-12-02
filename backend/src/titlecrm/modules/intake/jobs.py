@@ -38,6 +38,7 @@ from titlecrm.modules.intake.reading import (
     SCANNED,
     StoredFile,
     StoredPage,
+    conclude,
     read_email_note,
     record_claude,
     record_pages,
@@ -214,7 +215,12 @@ async def read_documents(work: Work, message: UUID) -> None:
             )
         ).all()
         tenant_id = ctx.tenant_id
-    if tenant_id is None or not files:
+    if tenant_id is None:
+        return
+    if not files:
+        async with work.write() as ctx:
+            await ctx.set_command(READ)
+            await conclude(ctx, message)
         return
     found: dict[UUID, StoredFile] = {}
     written: list[str] = []
@@ -363,6 +369,8 @@ async def _recover(ctx: RequestContext, message_id: UUID) -> None:
     if not failed:
         await reread(ctx, message_id, after=read_email_note(ctx, message_id))
         message.status = MessageStatus.DRAFTED
+        if message.inbound_event_id is not None:
+            await handled(ctx, message.inbound_event_id)
     if documents:
         await defer(ctx, READ, queueing_lock=f"intake.read:{message_id}", message=message_id)
     await note(ctx, message_id, Step.RECOVERED, Result.DONE, {"problem": problem})

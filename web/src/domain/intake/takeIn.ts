@@ -59,11 +59,15 @@ const ACTED = new Set(['typed', 'chosen', 'confirmed', 'left_for_searcher'])
 const MISSING: Reading = { state: 'missing', source: null, options: [], by: 'rules' }
 const TIER: Record<string, string> = { standard: 'Standard', priority: 'Priority', rush: 'Rush' }
 
-export const PROBLEMS_OF_MAIL: Record<NonNullable<WireDraft['problem']>, { chip: string; line: string }> = {
+const PROBLEMS_OF_MAIL: Record<string, { chip: string; line: string }> = {
   too_large: { chip: 'Couldn’t read: too large', line: 'This mail is too large to read. Ask the client to send it again.' },
   unreadable: { chip: 'Couldn’t read the mail', line: 'This mail could not be read. Ask the client to send it again.' },
   not_fetched: { chip: 'Not fetched yet', line: 'The mail has not been fetched yet. It will be read once it arrives.' },
 }
+
+const UNKNOWN_PROBLEM = { chip: 'Needs a look', line: 'This mail needs a look.' }
+
+export const problemOfMail = (problem: string): { chip: string; line: string } => PROBLEMS_OF_MAIL[problem] ?? UNKNOWN_PROBLEM
 
 export const isProblem = (state: string): boolean => PROBLEMS.has(state)
 
@@ -141,10 +145,11 @@ const problemKeys = (d: WireDraft): FieldKey[] => KEYS.filter((key) => hasProble
 export function chipOf(d: WireDraft): { text: string; tone: 'v' | 'r' | 'b' | 'n' } {
   if (d.status === 'created') return { text: `Done · ${d.order_number ?? ''}`, tone: 'v' }
   if (d.status === 'dismissed') return { text: 'Dismissed', tone: 'n' }
-  if (d.problem) return { text: PROBLEMS_OF_MAIL[d.problem].chip, tone: 'r' }
+  const left = problemKeys(d).length
+  const filled = (d.problem === 'too_large' || d.problem === 'unreadable') && !left
+  if (d.problem && !filled) return { text: problemOfMail(d.problem).chip, tone: 'r' }
   if (d.reading === 'reading') return { text: 'Still reading', tone: 'b' }
   if (d.duplicate_of_order_number) return { text: `Looks like ${d.duplicate_of_order_number}`, tone: 'r' }
-  const left = problemKeys(d).length
   if (!left) return { text: 'Ready', tone: 'v' }
   const hard = Object.values(d.readings).some((r) => r.state === 'unsure' || r.state === 'unreadable')
   return { text: `${hard ? 'Hard to read · ' : ''}${left} to check`, tone: 'r' }
