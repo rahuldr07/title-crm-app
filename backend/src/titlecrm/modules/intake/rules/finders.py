@@ -172,7 +172,15 @@ MAX_ITEM = 500
 MAX_HEADING = 40
 MAX_CITY = 60
 PLACES = ("city", "state", "zip")
-QUOTED = re.compile(r"^(?:>|On .{0,80} wrote:$|-{2,}\s*Original Message)", re.IGNORECASE)
+QUOTED = re.compile(r"^(?:>|On .{0,80} wrote:$)", re.IGNORECASE)
+FORWARD = re.compile(
+    r"^(?:-{2,}\s*(?:Forwarded message|Original Message)\s*-{2,}|_{10,}|Begin forwarded message:)$",
+    re.IGNORECASE,
+)
+HEADER = re.compile(r"^(From|Date|Sent|Subject|To|Cc):\s*(.*)$", re.IGNORECASE)
+SENDER = re.compile(r"[\w.+'-]+@[\w-]+(?:\.[\w-]+)+")
+NAME_TAIL = re.compile(r"(?:\s|<|\[mailto:|[\"'*])+$", re.IGNORECASE)
+MAX_ADDRESS = 320
 
 
 class Tier(StrEnum):
@@ -270,16 +278,80 @@ class Pair:
     last: bool
 
 
+@dataclass(frozen=True, slots=True)
+class Forward:
+    start: int
+    end: int
+    address: str
+    name: str | None
+    subject: str
+    date: str
+
+
+def _block(lines: Sequence[str], start: int) -> Forward | None:
+    fields: dict[str, str] = {}
+    last = ""
+    end = start + 1
+    while end < len(lines) and lines[end].strip():
+        line = lines[end].strip()
+        header = HEADER.match(line)
+        if header:
+            last = header.group(1).lower()
+            fields.setdefault(last, header.group(2).strip()[:MAX_LINE])
+        elif last:
+            fields[last] = f"{fields[last]} {line}"[:MAX_LINE]
+        else:
+            return None
+        end += 1
+    found = SENDER.search(fields.get("from", ""))
+    if not found:
+        return None
+    name = NAME_TAIL.sub("", fields["from"][: found.start()]).strip(" \"'*")[:MAX_NAME]
+    return Forward(
+        start,
+        end + 1,
+        found.group().lower()[:MAX_ADDRESS],
+        name or None,
+        fields.get("subject", ""),
+        fields.get("date") or fields.get("sent", ""),
+    )
+
+
+def forwards(lines: Sequence[str]) -> tuple[Forward, ...]:
+    found: list[Forward] = []
+    index = 0
+    while index < len(lines):
+        block = _block(lines, index) if FORWARD.match(lines[index].strip()) else None
+        if block:
+            found.append(block)
+        index = block.end if block else index + 1
+    return tuple(found)
+
+
+def senders(mail: Mail) -> tuple[tuple[str, str | None], ...]:
+    found = [(f.address, f.name) for f in reversed(forwards(mail.text.split("\n")))]
+    if mail.from_address:
+        found.append((mail.from_address, mail.from_name))
+    return tuple(found)
+
+
 def email_source(mail: Mail) -> Source:
     lines: list[str] = [f"Subject: {mail.subject}"] if mail.subject.strip() else []
     wheres: list[Where] = [Where("email", None, None, None)] if lines else []
-    for number, raw in enumerate(mail.text.split("\n")):
-        line = raw.strip()
-        if QUOTED.match(line):
-            break
-        if line:
-            lines.append(line[:MAX_LINE])
-            wheres.append(Where("email", None, None, number))
+    text = mail.text.split("\n")
+    blocks = forwards(text)
+    inside = {n for b in blocks for n in range(b.start, b.end)}
+    body = blocks[-1].end if blocks else 0
+    for run in (range(body, len(text)), range(body)):
+        for number in run:
+            if number in inside:
+                continue
+            line = text[number].strip()
+            if QUOTED.match(line):
+                break
+            if line:
+                lines.append(line[:MAX_LINE])
+                wheres.append(Where("email", None, None, number))
     return Source("email", "email", tuple(lines), tuple(wheres), scanned=False)
 
 
@@ -338,18 +410,19 @@ def _domain(address: str) -> str:
 
 
 def match_client(mail: Mail, clients: list[ClientFact]) -> tuple[UUID, str] | None:
-    sender = mail.from_address.lower()
-    if not sender:
-        return None
-    shown = f"From: {mail.from_name} <{sender}>" if mail.from_name else f"From: {sender}"
-    exact = [c for c in clients if c.email and c.email.lower() == sender]
-    if len(exact) == 1:
-        return exact[0].id, shown
-    domain = _domain(sender)
-    if not domain or domain in PUBLIC_DOMAINS:
-        return None
-    same = {c.id for c in clients if c.email and _domain(c.email) == domain}
-    return (next(iter(same)), shown) if len(same) == 1 else None
+    for address, name in senders(mail):
+        sender = address.lower()
+        shown = f"From: {name} <{sender}>" if name else f"From: {sender}"
+        exact = [c for c in clients if c.email and c.email.lower() == sender]
+        if len(exact) == 1:
+            return exact[0].id, shown
+        domain = _domain(sender)
+        if not domain or domain in PUBLIC_DOMAINS:
+            continue
+        same = {c.id for c in clients if c.email and _domain(c.email) == domain}
+        if len(same) == 1:
+            return next(iter(same)), shown
+    return None
 
 
 def find_file_number(lines: list[str]) -> tuple[str, int] | None:

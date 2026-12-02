@@ -3,7 +3,7 @@ import re
 from dataclasses import dataclass
 from email import message_from_bytes, policy
 from email.errors import MessageError
-from email.message import EmailMessage
+from email.message import EmailMessage, MIMEPart
 from email.parser import BytesHeaderParser
 from email.utils import getaddresses, parseaddr
 from html.parser import HTMLParser
@@ -17,6 +17,7 @@ MAX_HEADER = 500
 MAX_FILENAME = 120
 MAX_PARTS = 200
 MAX_EXTENSION = 10
+FORWARDED = "---------- Forwarded message ---------"
 HEADER_BYTES = 64 << 10
 DMARC = re.compile(r"\bdmarc\s*=\s*([a-z]+)", re.IGNORECASE)
 SAFE_TYPE = re.compile(r"[a-z0-9][a-z0-9.+-]{0,60}/[a-z0-9][a-z0-9.+-]{0,60}")
@@ -135,7 +136,7 @@ def _authentication(message: EmailMessage) -> str:
         return ""
 
 
-def _content(part: EmailMessage) -> str:
+def _content(part: MIMEPart) -> str:
     try:
         found = part.get_content()
     except LookupError, ValueError, MessageError:
@@ -144,22 +145,43 @@ def _content(part: EmailMessage) -> str:
     return found if isinstance(found, str) else ""
 
 
-def _body(message: EmailMessage) -> str:
-    plain: list[str] = []
-    rich: list[str] = []
-    for index, part in enumerate(message.walk()):
-        if index >= MAX_PARTS:
-            break
-        if part.is_multipart() or part.get_content_disposition() == "attachment":
-            continue
-        if part.get_filename():
-            continue
+def _scan(
+    part: MIMEPart,
+    visited: list[int],
+    plain: list[str],
+    rich: list[str],
+    attached: list[EmailMessage],
+) -> None:
+    if visited[0] >= MAX_PARTS:
+        return
+    visited[0] += 1
+    if part.get_content_type() == "message/rfc822":
+        attached.extend(inner for inner in part.iter_parts() if isinstance(inner, EmailMessage))
+    elif part.is_multipart():
+        for child in part.iter_parts():
+            _scan(child, visited, plain, rich, attached)
+    elif part.get_content_disposition() != "attachment" and not part.get_filename():
         kind = part.get_content_type()
         if kind == "text/plain":
             plain.append(_content(part))
         elif kind == "text/html":
             rich.append(html_to_text(_content(part)))
-    return clean("\n\n".join(plain if any(p.strip() for p in plain) else rich), MAX_TEXT)
+
+
+def _text(message: EmailMessage, visited: list[int]) -> str:
+    plain: list[str] = []
+    rich: list[str] = []
+    attached: list[EmailMessage] = []
+    _scan(message, visited, plain, rich, attached)
+    blocks = ["\n\n".join(plain if any(p.strip() for p in plain) else rich)]
+    for inner in attached:
+        heads = (f"{name}: {_header(inner, name)}" for name in ("From", "Date", "Subject", "To"))
+        blocks.append("\n".join([FORWARDED, *heads]) + "\n\n" + _text(inner, visited))
+    return "\n\n".join(blocks)
+
+
+def _body(message: EmailMessage) -> str:
+    return clean(_text(message, [0]), MAX_TEXT)
 
 
 def _attachments(message: EmailMessage) -> tuple[tuple[Attachment, ...], int]:
