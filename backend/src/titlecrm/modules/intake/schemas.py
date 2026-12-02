@@ -242,6 +242,21 @@ class InboundMail(BaseModel):
     raw_mime: Annotated[Text, Field(min_length=1)]
 
 
+class ResendMail(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    email_id: Annotated[str, Field(min_length=1, max_length=200)]
+    to: list[str] = []
+    received_for: list[str] = []
+    sender: str = Field("", alias="from")
+    subject: str = ""
+
+
+class ResendEvent(BaseModel):
+    type: str
+    data: ResendMail | None = None
+
+
 class InboundReceipt(BaseModel):
     received: bool
 

@@ -1,3 +1,5 @@
+import base64
+import binascii
 import hashlib
 import hmac
 import logging
@@ -39,6 +41,33 @@ def signed(
     fresh = abs(now - sent) <= TOLERANCE
     matches = hmac.compare_digest(sign(secret, timestamp, body).encode(), signature.encode())
     return matches and fresh
+
+
+def svix_signed(  # noqa: PLR0913, PLR0917
+    secret: str,
+    message_id: str | None,
+    timestamp: str | None,
+    signatures: str | None,
+    body: bytes,
+    now: datetime,
+) -> bool:
+    if message_id is None or timestamp is None or signatures is None or not timestamp.isascii():
+        return False
+    if not timestamp.isdigit() or len(timestamp) > TIMESTAMP_DIGITS:
+        return False
+    if abs(now - datetime.fromtimestamp(int(timestamp), UTC)) > TOLERANCE:
+        return False
+    try:
+        key = base64.b64decode(secret.removeprefix("whsec_"))
+    except binascii.Error:
+        return False
+    digest = hmac.new(key, f"{message_id}.{timestamp}.".encode() + body, hashlib.sha256).digest()
+    expected = base64.b64encode(digest)
+    return any(
+        hmac.compare_digest(expected, entry[3:].encode())
+        for entry in signatures.split()
+        if entry.startswith("v1,")
+    )
 
 
 async def receive(

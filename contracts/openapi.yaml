@@ -40015,6 +40015,128 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemOut'
+  /hooks/v1/inbound/resend:
+    post:
+      tags:
+      - hooks
+      summary: Receive Resend
+      operationId: hooks_receive_resend
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $defs:
+                ResendMail:
+                  properties:
+                    email_id:
+                      type: string
+                      maxLength: 200
+                      minLength: 1
+                      title: Email Id
+                    to:
+                      items:
+                        type: string
+                      type: array
+                      title: To
+                      default: []
+                    received_for:
+                      items:
+                        type: string
+                      type: array
+                      title: Received For
+                      default: []
+                    from:
+                      type: string
+                      title: From
+                      default: ''
+                    subject:
+                      type: string
+                      title: Subject
+                      default: ''
+                  type: object
+                  required:
+                  - email_id
+                  title: ResendMail
+              properties:
+                type:
+                  type: string
+                  title: Type
+                data:
+                  anyOf:
+                  - $ref: '#/$defs/ResendMail'
+                  - type: 'null'
+              type: object
+              required:
+              - type
+              title: ResendEvent
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InboundReceipt'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
   /hooks/v1/inbound/{provider}:
     post:
       tags:

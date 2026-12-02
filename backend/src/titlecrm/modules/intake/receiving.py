@@ -23,6 +23,7 @@ from titlecrm.modules.intake.parsing import MAX_MESSAGE_BYTES, Parsed
 from titlecrm.modules.intake.reading import read_email_note, reread
 
 EXTRACT = "intake.extract"
+FETCH = "intake.fetch_resend"
 TOO_LARGE = f"The message is larger than {MAX_MESSAGE_BYTES >> 20} MB, so it was not kept."
 UNREADABLE = "The message could not be read as an email, so it was not kept."
 NOT_DUPLICATE = text("status <> 'duplicate'")

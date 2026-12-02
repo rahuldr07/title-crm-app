@@ -15,9 +15,9 @@ from starlette.datastructures import Headers
 from titlecrm.core.config import settings
 from titlecrm.core.dependencies import Command, Query
 from titlecrm.core.errors import Invalid, NotFound, Unauthorized
-from titlecrm.core.inbound import signed
+from titlecrm.core.inbound import signed, svix_signed
 from titlecrm.modules.intake import queries, service
-from titlecrm.modules.intake.jobs import Envelope, file_body, receive_message
+from titlecrm.modules.intake.jobs import Envelope, file_body, receive_message, take_resend
 from titlecrm.modules.intake.schemas import (
     AddressOut,
     DocumentsOut,
@@ -32,6 +32,7 @@ from titlecrm.modules.intake.schemas import (
     InboundMail,
     InboundReceipt,
     OrderDocumentsOut,
+    ResendEvent,
 )
 from titlecrm.modules.orders import OrderDetail
 
@@ -157,6 +158,43 @@ async def download_attachment(attachment_id: UUID, ctx: Query) -> StreamingRespo
             "cache-control": "private, no-store",
         },
     )
+
+
+@hooks_router.post(
+    "/inbound/resend",
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {"application/json": {"schema": ResendEvent.model_json_schema()}},
+        }
+    },
+)
+async def receive_resend(request: Request) -> InboundReceipt:
+    secret = settings().resend_webhook_secret
+    if secret is None:
+        raise NotFound("intake.hook_not_found", NOT_FOUND)
+    body = await request.body()
+    headers = request.headers
+    if not svix_signed(
+        secret.get_secret_value(),
+        headers.get("svix-id"),
+        headers.get("svix-timestamp"),
+        headers.get("svix-signature"),
+        body,
+        datetime.now(UTC),
+    ):
+        raise Unauthorized("intake.bad_signature", "The signature is missing, wrong or too old.")
+    if headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
+        raise Invalid("intake.not_json", "Send the event as application/json.")
+    try:
+        event = ResendEvent.model_validate_json(body)
+        if event.type == "email.received" and event.data is None:
+            raise ValueError
+    except ValidationError, ValueError:
+        raise Invalid("intake.bad_event", "The event needs type and data.email_id.") from None
+    if event.type == "email.received" and event.data is not None:
+        await take_resend(request.app.state.engine, headers["svix-id"], event.data)
+    return InboundReceipt(received=True)
 
 
 @hooks_router.post(

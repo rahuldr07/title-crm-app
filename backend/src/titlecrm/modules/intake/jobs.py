@@ -19,9 +19,10 @@ from titlecrm.core import security
 from titlecrm.core.config import settings
 from titlecrm.core.context import RequestContext, Scope, SystemActor, platform_context
 from titlecrm.core.database import transaction
-from titlecrm.core.inbound import handled
+from titlecrm.core.inbound import handled, receive
 from titlecrm.core.jobs import Work, current_engine, defer, in_flight, periodic, task
-from titlecrm.infrastructure import claude, storage
+from titlecrm.core.models import InboundEvent
+from titlecrm.infrastructure import claude, email, storage
 from titlecrm.infrastructure.pdf_reading import read_file
 from titlecrm.modules.intake import parsing
 from titlecrm.modules.intake.history import Result, Step, note
@@ -45,6 +46,7 @@ from titlecrm.modules.intake.reading import (
     reread,
 )
 from titlecrm.modules.intake.receiving import (
+    FETCH,
     TOO_LARGE,
     Incoming,
     Outcome,
@@ -53,7 +55,7 @@ from titlecrm.modules.intake.receiving import (
     new_draft,
     record,
 )
-from titlecrm.modules.intake.schemas import ClaudeReading
+from titlecrm.modules.intake.schemas import ClaudeReading, ResendMail
 
 log = logging.getLogger("titlecrm.intake")
 LOOKUP = text("SELECT tenant_id, address_id FROM intake_tenant_by_address(:local)")
@@ -82,15 +84,19 @@ class Receipt:
     message_id: UUID | None
 
 
+async def _lookup(ctx: RequestContext, recipient: str) -> Row[Any] | None:
+    local, _, domain = recipient.strip().lower().rpartition("@")
+    if domain == settings().intake_domain and LOCAL.fullmatch(local):
+        return (await ctx.db.execute(LOOKUP, {"local": local})).first()
+    return None
+
+
 async def _resolve(
     engine: AsyncEngine, envelope: Envelope, now: datetime
 ) -> tuple[UUID, UUID] | None:
-    local, _, domain = envelope.recipient.strip().lower().rpartition("@")
     anonymous = RequestContext(scope=Scope.ANONYMOUS, actor=SystemActor(RECEIVER), now=now)
     async with transaction(engine, anonymous) as ctx:
-        found = None
-        if domain == settings().intake_domain and LOCAL.fullmatch(local):
-            found = (await ctx.db.execute(LOOKUP, {"local": local})).first()
+        found = await _lookup(ctx, envelope.recipient)
         if found is None:
             await security.record(
                 ctx,
@@ -105,6 +111,62 @@ async def _resolve(
             )
             return None
     return found.tenant_id, found.address_id
+
+
+async def take_resend(
+    engine: AsyncEngine, svix_id: str, mail: ResendMail, now: datetime | None = None
+) -> int:
+    now = now or datetime.now(UTC)
+    anonymous = RequestContext(scope=Scope.ANONYMOUS, actor=SystemActor(RECEIVER), now=now)
+    companies: dict[UUID, tuple[UUID, str]] = {}
+    async with transaction(engine, anonymous) as ctx:
+        for recipient in (*mail.received_for, *mail.to):
+            found = await _lookup(ctx, recipient)
+            if found is not None and found.tenant_id not in companies:
+                companies[found.tenant_id] = (found.address_id, recipient.strip().lower()[:320])
+        if not companies:
+            await security.record(
+                ctx,
+                "intake.rejected",
+                None,
+                {
+                    "provider": "resend",
+                    "event_id": svix_id[:200],
+                    "recipients": len(mail.received_for) + len(mail.to),
+                    "email_id": mail.email_id[:200],
+                },
+            )
+            return 0
+    for tenant_id, (address_id, recipient) in companies.items():
+        company = RequestContext(
+            scope=Scope.TENANT, actor=SystemActor(RECEIVER), tenant_id=tenant_id, now=now
+        )
+        payload = {
+            "email_id": mail.email_id,
+            "recipient": recipient,
+            "address_id": str(address_id),
+            "from": mail.sender[:320],
+            "subject": mail.subject[:500],
+        }
+        async with transaction(engine, company) as ctx:
+            await ctx.set_command(RECEIVER)
+            await receive(ctx, "resend.webhook", svix_id, payload, FETCH)
+    return len(companies)
+
+
+@task(FETCH, attempts=5)
+async def fetch_resend(work: Work, event: UUID) -> None:
+    async with work.read() as ctx:
+        payload = await ctx.db.scalar(select(InboundEvent.payload).where(InboundEvent.id == event))
+    if payload is None:
+        return
+    found = await email.received(payload["email_id"], parsing.MAX_MESSAGE_BYTES)
+    dmarc = found.dmarc if found.dmarc != "unknown" else None
+    await receive_message(
+        work.engine, Envelope(payload["recipient"], found.raw, "resend", payload["email_id"], dmarc)
+    )
+    async with work.write() as ctx:
+        await handled(ctx, event)
 
 
 async def receive_message(

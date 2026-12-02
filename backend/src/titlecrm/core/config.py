@@ -39,6 +39,7 @@ class Settings(BaseSettings):
     storage_dir: Path = Path("var/storage")
     storage_allow_local: bool = False
     inbound_signing_secret: SecretStr | None = None
+    resend_webhook_secret: SecretStr | None = None
     intake_domain: Annotated[str, Field(pattern=r"^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$")] = (
         "intake.titlecrm.localhost"
     )
