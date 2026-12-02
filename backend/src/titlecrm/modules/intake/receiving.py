@@ -9,6 +9,7 @@ from titlecrm.core.context import RequestContext
 from titlecrm.core.inbound import handled, receive
 from titlecrm.core.jobs import defer
 from titlecrm.core.models import InboundEvent
+from titlecrm.modules.intake import rules
 from titlecrm.modules.intake.history import Result, Step, note
 from titlecrm.modules.intake.loading import READ, facts
 from titlecrm.modules.intake.models import (
@@ -212,7 +213,6 @@ async def extract_draft(ctx: RequestContext, event: UUID) -> None:
                 )
             await reread(ctx, message.id)
             message.status = MessageStatus.DRAFTED
-            await ctx.db.refresh(draft)
-            filled = sum(1 for value in facts(draft).values() if value not in (None, "", [], {}))
+            filled = len(rules.REQUIRED) - len(rules.missing(facts(draft)))
             await note(ctx, message.id, Step.READ_EMAIL, Result.DONE, {"fields": filled})
     await handled(ctx, event)
