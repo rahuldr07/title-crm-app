@@ -25,6 +25,26 @@ class DraftStatus(StrEnum):
     DISMISSED = "dismissed"
 
 
+class Step(StrEnum):
+    RECEIVED = "received"
+    READ_EMAIL = "read_email"
+    READ_FILES = "read_files"
+    READ_WITH_CLAUDE = "read_with_claude"
+    CHECKED = "checked"
+    CHANGED = "changed"
+    ORDER_CREATED = "order_created"
+    RETRIED = "retried"
+    DISMISSED = "dismissed"
+    REOPENED = "reopened"
+    RECOVERED = "recovered"
+
+
+class Result(StrEnum):
+    DONE = "done"
+    FAILED = "failed"
+    SKIPPED = "skipped"
+
+
 def to_account(local: str) -> ForeignKeyConstraint:
     return ForeignKeyConstraint(["tenant_id", local], ["accounts.tenant_id", "accounts.id"])
 
@@ -160,6 +180,36 @@ class IntakePage(CompanyRecord):
     lines: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
 
 
+class IntakeEvent(CompanyRecord):
+    __tablename__ = "intake_events"
+    __table_args__ = company_table_args(
+        ForeignKeyConstraint(
+            ["tenant_id", "message_id"],
+            ["intake_messages.tenant_id", "intake_messages.id"],
+            ondelete="CASCADE",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "draft_id"],
+            ["intake_drafts.tenant_id", "intake_drafts.id"],
+            ondelete="SET NULL (draft_id)",
+        ),
+        to_account("actor_id"),
+        Index("ix_intake_events_tenant_id_message_id_at", "tenant_id", "message_id", "at"),
+        one_of("step", Step),
+        one_of("result", Result),
+        access="append",
+        audited=False,
+    )
+
+    message_id: Mapped[UUID]
+    draft_id: Mapped[UUID | None]
+    at: Mapped[datetime]
+    step: Mapped[Step] = mapped_column(Choice(Step))
+    result: Mapped[Result] = mapped_column(Choice(Result))
+    detail: Mapped[dict[str, Any]] = mapped_column(server_default=text("'{}'::jsonb"))
+    actor_id: Mapped[UUID | None]
+
+
 class IntakeDraft(CompanyRecord):
     __tablename__ = "intake_drafts"
     __table_args__ = company_table_args(
@@ -188,6 +238,7 @@ class IntakeDraft(CompanyRecord):
         CheckConstraint("status <> 'created' OR decided_at IS NOT NULL", name="created"),
         CheckConstraint("(status = 'dismissed') = (dismiss_reason IS NOT NULL)", name="dismissed"),
         CheckConstraint("reading IN ('reading', 'done')", name="reading"),
+        CheckConstraint("problem IN ('too_large', 'unreadable', 'not_fetched')", name="problem"),
     )
 
     message_id: Mapped[UUID]
@@ -220,3 +271,4 @@ class IntakeDraft(CompanyRecord):
     readings: Mapped[dict[str, Any]] = mapped_column(server_default=text("'{}'::jsonb"))
     reading: Mapped[str] = mapped_column(server_default=text("'done'"))
     applied: Mapped[bool] = mapped_column(server_default=text("false"))
+    problem: Mapped[str | None]
