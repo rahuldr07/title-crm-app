@@ -82,13 +82,13 @@ jobs:
         run: docker build --tag titlecrm-backend .
 
   test:
-    name: test ${{ matrix.shard }} of 4
+    name: test ${{ matrix.shard }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3]
+        shard: ['0', '1', '2', '3', contract]
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -108,5 +108,9 @@ jobs:
         env:
           SHARD: ${{ matrix.shard }}
         run: |
-          mapfile -t files < <(find tests -name 'test_*.py' | sort | awk -v n=4 -v s="$SHARD" 'NR % n == s')
+          if [ "$SHARD" = contract ]; then
+            files=(tests/api/test_contract.py)
+          else
+            mapfile -t files < <(find tests -name 'test_*.py' ! -path tests/api/test_contract.py | sort | awk -v n=4 -v s="$SHARD" 'NR % n == s')
+          fi
           uv run pytest "${files[@]}"
