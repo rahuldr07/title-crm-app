@@ -23,13 +23,13 @@ function opening(d: WireDraft): IntakeEvent[] {
   const received = event(at(d, 0), 'received', d.problem === 'too_large' ? 'failed' : 'done', d.problem === 'too_large' ? { reason: 'too large', bytes: 31_457_280 } : { attachments: files, dropped: d.message.attachments_dropped })
   if (d.problem) return [received]
   const claude = Object.values(d.readings).some((r) => r.by === 'claude')
-    ? event(at(d, 6), 'read_with_claude', 'done', { fields: Object.keys(d.readings).filter((n) => d.readings[n]?.by === 'claude') })
+    ? event(at(d, 6), 'read_with_claude', 'done', { fields: Object.values(d.readings).filter((r) => r.by === 'claude').length })
     : d.id === 'seed-bw-11852'
       ? event(at(d, 6), 'read_with_claude', 'failed', { error: FAILED })
       : event(at(d, 6), 'read_with_claude', 'skipped', { reason: 'no key' })
   return [
     received,
-    event(at(d, 2), 'read_email', 'done', { fields: ['client_id'] }),
+    event(at(d, 2), 'read_email', 'done', { fields: ['client_id', 'property_street', 'property_city', 'property_state'].filter((n) => !d.missing.includes(n) && d.readings[n]).length }),
     ...(files ? [event(at(d, 4), 'read_files', 'done', { files, pages: files * 2, states: {} })] : []),
     claude,
     checked(d, at(d, 8)),

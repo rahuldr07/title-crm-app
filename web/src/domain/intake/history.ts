@@ -53,11 +53,11 @@ export function stepLine(e: IntakeEvent, from?: string): { text: string; tone: T
       return line(`Received${from ? ` from ${from}` : ''}${kept ? `, ${count(kept, 'file')} kept` : ''}${dropped ? `, ${dropped} not kept` : ''}`, dropped ? 'warn' : 'ok')
     }
     case 'read_email':
-      return line(`Read the email${Array.isArray(d.fields) ? `: ${count(d.fields.length, 'detail')}` : ''}`)
+      return line(`Read the email${typeof d.fields === 'number' ? `: ${count(d.fields, 'detail')}` : ''}`)
     case 'read_files':
       return line(`Read ${count(num(d.files), 'file')}, ${count(num(d.pages), 'page')}`)
     case 'read_with_claude':
-      return line(`Checked with Claude${Array.isArray(d.fields) ? `: ${count(d.fields.length, 'detail')}` : ''}`)
+      return line(`Checked with Claude${typeof d.fields === 'number' ? `: ${count(d.fields, 'detail')}` : ''}`)
     case 'checked': {
       const left = words(Array.isArray(d.problems) && d.problems.length ? d.problems : d.missing)
       if (left.length) return line(`${left.length} to check: ${left.join(', ')}`, 'warn')
