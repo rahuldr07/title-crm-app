@@ -574,7 +574,10 @@ async def test_results_are_written_in_batches(
     real = core_jobs.transaction
 
     def counting(*args: Any, **kwargs: Any) -> Any:
-        if args[1].actor == SystemActor("counties.check_links"):
+        if (
+            args[1].actor == SystemActor("counties.check_links")
+            and args[1].tenant_id == admin.tenant_id
+        ):
             opened.append(not kwargs.get("read_only", False))
         return real(*args, **kwargs)
 
