@@ -266,6 +266,8 @@ class IntakeDraft(CompanyRecord):
     parcel_number: Mapped[str | None]
     legal_description: Mapped[str | None]
     lender: Mapped[str | None]
+    ordered_by_address: Mapped[str | None]
+    ordered_by_name: Mapped[str | None]
     former_names: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
     instructions: Mapped[list[dict[str, Any]]] = mapped_column(
         JSONB, server_default=text("'[]'::jsonb")

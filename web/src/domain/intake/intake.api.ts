@@ -81,6 +81,8 @@ const Draft = z.object({
   duplicate_of_order_version: z.nullable(z.number()),
   duplicate_of_order_created_at: z.nullable(z.string()),
   problem: z.nullable(z.string()),
+  ordered_by_address: z.nullish(z.string()),
+  ordered_by_name: z.nullish(z.string()),
 })
 
 const DraftDetail = z.extend(Draft, { text_body: z.nullable(z.string()), history: z.array(Event) })

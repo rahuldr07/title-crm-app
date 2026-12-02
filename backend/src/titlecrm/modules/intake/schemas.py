@@ -148,6 +148,8 @@ class DraftOut(BaseModel):
     duplicate_of_order_version: int | None
     duplicate_of_order_created_at: Instant | None
     problem: str | None
+    ordered_by_address: str | None
+    ordered_by_name: str | None
 
 
 class DraftDetail(DraftOut):

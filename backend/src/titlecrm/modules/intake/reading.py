@@ -212,6 +212,7 @@ async def reread(
         source.document: rules.read_source(source, mail, clients, products, counties)
         for source in await _sources(ctx, files)
     }
+    draft.ordered_by_address, draft.ordered_by_name = (*rules.senders(mail), (None, None))[0]
     corrected = frozenset(draft.corrected)
     merged = rules.merge(email, found, corrected, draft.readings, claude)
     for name, value in merged.values.items():

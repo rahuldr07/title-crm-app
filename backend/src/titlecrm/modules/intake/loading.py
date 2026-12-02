@@ -233,6 +233,8 @@ async def present(ctx: RequestContext, drafts: Sequence[IntakeDraft]) -> list[Dr
                 duplicate_of_order_version=like.lock_version if like else None,
                 duplicate_of_order_created_at=like.created_at if like else None,
                 problem=draft.problem,
+                ordered_by_address=draft.ordered_by_address,
+                ordered_by_name=draft.ordered_by_name,
             )
         )
     return shown

@@ -105,7 +105,8 @@ export function DraftSheet({
   return (
     <div className="min-w-0">
       <p className="text-13 break-words text-ink2">
-        {place} · from {m.from_address} · {fmtTime(whenOf(m.received_at, server))} {TZ} · {m.attachments.length} attached
+        {place} · from {m.from_address}
+        {draft.ordered_by_address && draft.ordered_by_address !== m.from_address ? ` · ordered by ${draft.ordered_by_name ?? draft.ordered_by_address}` : ''} · {fmtTime(whenOf(m.received_at, server))} {TZ} · {m.attachments.length} attached
       </p>
       {m.attachments_dropped ? (
         <p className="text-13 text-ink2">

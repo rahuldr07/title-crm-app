@@ -44793,6 +44793,16 @@ components:
           - type: string
           - type: 'null'
           title: Problem
+        ordered_by_address:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Ordered By Address
+        ordered_by_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Ordered By Name
         text_body:
           type: string
           title: Text Body
@@ -44841,6 +44851,8 @@ components:
       - duplicate_of_order_version
       - duplicate_of_order_created_at
       - problem
+      - ordered_by_address
+      - ordered_by_name
       - text_body
       - history
       title: DraftDetail
@@ -45044,6 +45056,16 @@ components:
           - type: string
           - type: 'null'
           title: Problem
+        ordered_by_address:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Ordered By Address
+        ordered_by_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Ordered By Name
       type: object
       required:
       - id
@@ -45084,6 +45106,8 @@ components:
       - duplicate_of_order_version
       - duplicate_of_order_created_at
       - problem
+      - ordered_by_address
+      - ordered_by_name
       title: DraftOut
     DraftStatus:
       type: string
