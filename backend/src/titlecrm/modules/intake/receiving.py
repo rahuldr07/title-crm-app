@@ -211,8 +211,11 @@ async def extract_draft(ctx: RequestContext, event: UUID) -> None:
                 await defer(
                     ctx, READ, queueing_lock=f"intake.read:{message.id}", message=message.id
                 )
-            await reread(ctx, message.id)
+
+            async def read_email(read: IntakeDraft) -> None:
+                filled = len(rules.REQUIRED) - len(rules.missing(facts(read)))
+                await note(ctx, message.id, Step.READ_EMAIL, Result.DONE, {"fields": filled})
+
+            await reread(ctx, message.id, after=read_email)
             message.status = MessageStatus.DRAFTED
-            filled = len(rules.REQUIRED) - len(rules.missing(facts(draft)))
-            await note(ctx, message.id, Step.READ_EMAIL, Result.DONE, {"fields": filled})
     await handled(ctx, event)

@@ -1,4 +1,5 @@
 import re
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Any
 from uuid import UUID, uuid7
@@ -164,7 +165,12 @@ async def _sources(ctx: RequestContext, files: list[IntakeAttachment]) -> list[r
     ]
 
 
-async def reread(ctx: RequestContext, message_id: UUID, claude: rules.Read | None = None) -> None:
+async def reread(
+    ctx: RequestContext,
+    message_id: UUID,
+    claude: rules.Read | None = None,
+    after: Callable[[IntakeDraft], Awaitable[None]] | None = None,
+) -> None:
     draft = await ctx.db.scalar(
         select(IntakeDraft)
         .where(IntakeDraft.message_id == message_id)
@@ -213,6 +219,8 @@ async def reread(ctx: RequestContext, message_id: UUID, claude: rules.Read | Non
         if file.read_state is not None:
             role = "file" if file.read_state == "not_a_document" else "other"
             file.role = "form" if str(file.id) == merged.form else role
+    if after is not None:
+        await after(draft)
     await recheck(ctx, draft)
 
 
@@ -313,16 +321,15 @@ async def record_claude(
     message_id: UUID,
     reading: ClaudeReading | None,
     documents: list[UUID],
-    skipped: bool = False,
+    unread: tuple[Result, dict[str, object]] | None = None,
 ) -> None:
     await ctx.set_command(CLAUDE)
     await ctx.db.execute(
         update(IntakeDraft).where(IntakeDraft.message_id == message_id).values(reading="done")
     )
-    if skipped:
-        await note(ctx, message_id, Step.READ_WITH_CLAUDE, Result.SKIPPED, {"reason": "no key"})
-    elif reading is None:
-        await note(ctx, message_id, Step.READ_WITH_CLAUDE, Result.FAILED, {"error": "no answer"})
+    if reading is None:
+        result, detail = unread or (Result.FAILED, {"error": "no answer"})
+        await note(ctx, message_id, Step.READ_WITH_CLAUDE, result, detail)
     else:
         read = await _claude(ctx, message_id, reading, documents)
         await note(

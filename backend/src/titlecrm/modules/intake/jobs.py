@@ -301,13 +301,18 @@ async def read_with_claude(work: Work, message: UUID) -> None:
             )
         ).one()
     reading = None
-    skipped = settings().anthropic_api_key is None
+    unread: tuple[Result, dict[str, object]] | None = None
     try:
-        if status in OPEN and not skipped:
-            content = await _content(files, images, mail)
-            if content is not None:
-                reading = await claude.parse(system=PROMPT, content=content, output=ClaudeReading)
+        if settings().anthropic_api_key is None:
+            unread = (Result.SKIPPED, {"reason": "no key"})
+        elif status not in OPEN:
+            unread = (Result.SKIPPED, {"reason": "closed"})
+        elif (content := await _content(files, images, mail)) is None:
+            unread = (Result.SKIPPED, {"reason": "nothing to send"})
+        else:
+            reading = await claude.parse(system=PROMPT, content=content, output=ClaudeReading)
     except Exception as error:
+        unread = (Result.FAILED, {"error": type(error).__name__})
         log.warning("claude reading of message %s failed with %s", message, type(error).__name__)
     async with work.write() as ctx:
-        await record_claude(ctx, message, reading, [file.id for file in files], skipped)
+        await record_claude(ctx, message, reading, [file.id for file in files], unread)
