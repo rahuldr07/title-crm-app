@@ -12,6 +12,7 @@ from titlecrm.core.context import RequestContext
 from titlecrm.core.inbound import handled, receive
 from titlecrm.core.jobs import defer
 from titlecrm.core.models import InboundEvent
+from titlecrm.infrastructure.pdf_reading import OFFICE_ENDINGS, OFFICE_TYPES
 from titlecrm.modules.intake.history import Result, Step, note
 from titlecrm.modules.intake.loading import READ
 from titlecrm.modules.intake.models import (
@@ -39,8 +40,9 @@ DOCUMENT_TYPES = (
     "image/jpg",
     "image/pjpeg",
     "image/tiff",
+    *OFFICE_TYPES,
 )
-DOCUMENT_ENDINGS = (".pdf", ".png", ".jpg", ".jpeg", ".tif", ".tiff")
+DOCUMENT_ENDINGS = (".pdf", ".png", ".jpg", ".jpeg", ".tif", ".tiff", *OFFICE_ENDINGS)
 
 
 class Outcome(StrEnum):

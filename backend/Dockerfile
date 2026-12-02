@@ -12,7 +12,7 @@ COPY src ./src
 RUN uv sync --locked --group prod --no-editable
 
 FROM python:3.14-slim@sha256:caaf356f40667c496d405780745b9ac25771c189a51dfcc42430d531ea09f8a2
-RUN apt-get update && apt-get install --yes --no-install-recommends libpq5 \
+RUN apt-get update && apt-get install --yes --no-install-recommends libpq5 libreoffice-writer-nogui fonts-liberation \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --system --uid 10001 --no-create-home app
 WORKDIR /app
