@@ -4,7 +4,7 @@ import smtplib
 from collections import deque
 from dataclasses import dataclass
 from email.message import EmailMessage
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 import httpx2
 
@@ -12,6 +12,7 @@ from titlecrm.core.config import settings
 from titlecrm.core.database import outside_transaction
 
 RESEND = "https://api.resend.com/emails"
+RECEIVING = "https://api.resend.com/emails/receiving/"
 CONSOLE = {"development", "test"}
 TIMEOUT = 10.0
 TRANSPORT: httpx2.AsyncBaseTransport | None = None
@@ -24,6 +25,12 @@ class Message:
     subject: str
     text: str
     key: str
+
+
+@dataclass(frozen=True, slots=True)
+class Received:
+    raw: bytes
+    dmarc: str
 
 
 OUTBOX: deque[Message] = deque(maxlen=100)
@@ -79,3 +86,33 @@ async def send(message: Message) -> str:
         )
         response.raise_for_status()
     return str(response.json()["id"])
+
+
+async def received(email_id: str, limit: int) -> Received:
+    outside_transaction("email")
+    found = settings()
+    if found.resend_api_key is None:
+        raise RuntimeError("TITLECRM_RESEND_API_KEY is not set")
+    async with httpx2.AsyncClient(transport=TRANSPORT, timeout=TIMEOUT) as client:
+        response = await client.get(
+            RECEIVING + quote(email_id, safe=""),
+            headers={"Authorization": f"Bearer {found.resend_api_key.get_secret_value()}"},
+        )
+        response.raise_for_status()
+        body = response.json()
+        url = (body.get("raw") or {}).get("download_url")
+        if not isinstance(url, str) or not url.startswith("https://"):
+            raise RuntimeError("Resend gave no https download link for the raw message")
+        raw = bytearray()
+        async with client.stream("GET", url) as download:
+            download.raise_for_status()
+            async for chunk in download.aiter_bytes():
+                raw += chunk
+                if len(raw) > limit:
+                    del raw[limit + 1 :]
+                    break
+    authentication = body.get("authentication") or {}
+    dmarc = authentication.get("dmarc")
+    if isinstance(dmarc, dict):
+        dmarc = dmarc.get("result")
+    return Received(bytes(raw), dmarc if dmarc in ("pass", "fail") else "unknown")
