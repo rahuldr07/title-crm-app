@@ -3,6 +3,7 @@ import binascii
 import hashlib
 import hmac
 import logging
+from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid7
@@ -43,14 +44,10 @@ def signed(
     return matches and fresh
 
 
-def svix_signed(  # noqa: PLR0913, PLR0917
-    secret: str,
-    message_id: str | None,
-    timestamp: str | None,
-    signatures: str | None,
-    body: bytes,
-    now: datetime,
-) -> bool:
+def svix_signed(secret: str, headers: Mapping[str, str], body: bytes, now: datetime) -> bool:
+    message_id = headers.get("svix-id")
+    timestamp = headers.get("svix-timestamp")
+    signatures = headers.get("svix-signature")
     if message_id is None or timestamp is None or signatures is None or not timestamp.isascii():
         return False
     if not timestamp.isdigit() or len(timestamp) > TIMESTAMP_DIGITS:

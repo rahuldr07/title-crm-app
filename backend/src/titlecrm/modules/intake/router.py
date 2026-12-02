@@ -175,14 +175,7 @@ async def receive_resend(request: Request) -> InboundReceipt:
         raise NotFound("intake.hook_not_found", NOT_FOUND)
     body = await request.body()
     headers = request.headers
-    if not svix_signed(
-        secret.get_secret_value(),
-        headers.get("svix-id"),
-        headers.get("svix-timestamp"),
-        headers.get("svix-signature"),
-        body,
-        datetime.now(UTC),
-    ):
+    if not svix_signed(secret.get_secret_value(), headers, body, datetime.now(UTC)):
         raise Unauthorized("intake.bad_signature", "The signature is missing, wrong or too old.")
     if headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
         raise Invalid("intake.not_json", "Send the event as application/json.")
