@@ -10,9 +10,8 @@ from titlecrm.core.context import RequestContext
 from titlecrm.core.inbound import handled, receive
 from titlecrm.core.jobs import defer
 from titlecrm.core.models import InboundEvent
-from titlecrm.modules.intake import rules
 from titlecrm.modules.intake.history import Result, Step, note
-from titlecrm.modules.intake.loading import READ, facts
+from titlecrm.modules.intake.loading import READ
 from titlecrm.modules.intake.models import (
     DraftStatus,
     IntakeAttachment,
@@ -21,7 +20,7 @@ from titlecrm.modules.intake.models import (
     MessageStatus,
 )
 from titlecrm.modules.intake.parsing import MAX_MESSAGE_BYTES, Parsed
-from titlecrm.modules.intake.reading import reread
+from titlecrm.modules.intake.reading import read_email_note, reread
 
 EXTRACT = "intake.extract"
 TOO_LARGE = f"The message is larger than {MAX_MESSAGE_BYTES >> 20} MB, so it was not kept."
@@ -214,11 +213,6 @@ async def extract_draft(ctx: RequestContext, event: UUID) -> None:
                 await defer(
                     ctx, READ, queueing_lock=f"intake.read:{message.id}", message=message.id
                 )
-
-            async def read_email(read: IntakeDraft) -> None:
-                filled = len(rules.REQUIRED) - len(rules.missing(facts(read)))
-                await note(ctx, message.id, Step.READ_EMAIL, Result.DONE, {"fields": filled})
-
-            await reread(ctx, message.id, after=read_email)
+            await reread(ctx, message.id, after=read_email_note(ctx, message.id))
             message.status = MessageStatus.DRAFTED
     await handled(ctx, event)

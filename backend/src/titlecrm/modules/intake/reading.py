@@ -13,7 +13,7 @@ from titlecrm.modules.clients import active_products, client_contacts
 from titlecrm.modules.counties import county_names
 from titlecrm.modules.intake import rules
 from titlecrm.modules.intake.history import Result, Step, note
-from titlecrm.modules.intake.loading import CLAUDE, OPEN, READ, recheck
+from titlecrm.modules.intake.loading import CLAUDE, OPEN, READ, facts, recheck
 from titlecrm.modules.intake.models import (
     IntakeAttachment,
     IntakeDraft,
@@ -163,6 +163,16 @@ async def _sources(ctx: RequestContext, files: list[IntakeAttachment]) -> list[r
         for file in files
         if lines[file.id] or file.read_state in SCANNED
     ]
+
+
+def read_email_note(
+    ctx: RequestContext, message_id: UUID
+) -> Callable[[IntakeDraft], Awaitable[None]]:
+    async def record(read: IntakeDraft) -> None:
+        filled = len(rules.REQUIRED) - len(rules.missing(facts(read)))
+        await note(ctx, message_id, Step.READ_EMAIL, Result.DONE, {"fields": filled})
+
+    return record
 
 
 async def reread(

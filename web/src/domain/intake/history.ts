@@ -1,5 +1,5 @@
 import type { IntakeEvent, WireDraft } from './intake.api'
-import { LABELS, WIRES, type FieldKey } from './takeIn'
+import { LABELS, PROBLEMS_OF_MAIL, WIRES, type FieldKey } from './takeIn'
 
 export type Tone = 'ok' | 'warn' | 'bad'
 
@@ -37,12 +37,42 @@ const count = (n: number, noun: string): string => `${n} ${noun}${n === 1 ? '' :
 
 const text = (v: unknown): string => (typeof v === 'string' ? v : '')
 
+const megabytes = (bytes: unknown): string => {
+  if (typeof bytes !== 'number' || bytes <= 0) return ''
+  const mb = bytes / 1_000_000
+  return `${mb >= 10 ? Math.round(mb) : Math.round(mb * 10) / 10} MB`
+}
+
+const tooLarge = (bytes: unknown): string => {
+  const size = megabytes(bytes)
+  return size ? `too large to read (${size})` : 'too large to read'
+}
+
+const FAILURES: Record<string, string> = {
+  unreadable: 'could not be read',
+  stopped: 'the reading stopped',
+  stalled: 'the reading stopped',
+  'no answer': 'Claude gave no answer',
+}
+
+const whyFailed = (d: IntakeEvent['detail']): string => {
+  const code = text(d.error) || text(d.reason)
+  if (!code) return ''
+  return code === 'too_large' ? tooLarge(d.bytes) : (FAILURES[code] ?? 'something went wrong')
+}
+
+export function problemLine(problem: NonNullable<WireDraft['problem']>, history: readonly IntakeEvent[]): string {
+  if (problem !== 'too_large') return PROBLEMS_OF_MAIL[problem].line
+  const size = megabytes(history.find((e) => e.step === 'received')?.detail.bytes)
+  return `This mail is too large to read${size ? ` (${size})` : ''}. Ask the client to send it again.`
+}
+
 export function stepLine(e: IntakeEvent, from?: string): { text: string; tone: Tone } {
   const d = e.detail
   const by = e.by ?? 'a person'
   const line = (t: string, tone: Tone = 'ok') => ({ text: t, tone })
   if (e.result === 'failed') {
-    const why = text(d.error) || text(d.reason)
+    const why = whyFailed(d)
     return line(`${GERUND[e.step]} failed${why ? `: ${why}` : ''}`, 'bad')
   }
   if (e.result === 'skipped') return line(e.step === 'read_with_claude' ? (SKIPPED[text(d.reason)] ?? 'Not checked with Claude') : `${GERUND[e.step]} was skipped`, 'warn')

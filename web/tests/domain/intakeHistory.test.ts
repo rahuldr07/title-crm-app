@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { IntakeEvent, WireDraft } from '@/domain/intake/intake.api'
-import { canRetry, stepLine } from '@/domain/intake/history'
+import { canRetry, problemLine, stepLine } from '@/domain/intake/history'
 import { seedDrafts } from '@/domain/intake/seedDrafts'
+import { seedHistory } from '@/domain/intake/seedHistory'
 import { chipOf } from '@/domain/intake/takeIn'
 
 const event = (step: IntakeEvent['step'], result: IntakeEvent['result'] = 'done', detail: Record<string, unknown> = {}, by: string | null = null): IntakeEvent => ({ at: '2026-08-03T12:00:00Z', step, result, detail, by })
@@ -20,9 +21,23 @@ describe('a line of a row’s history', () => {
   })
 
   it('shows a failure as bad and a skipped Claude reading as a warning', () => {
-    expect(stepLine(event('read_files', 'failed', { error: 'stopped' }))).toEqual({ text: 'Reading the files failed: stopped', tone: 'bad' })
+    expect(stepLine(event('read_files', 'failed', { error: 'stopped' }))).toEqual({ text: 'Reading the files failed: the reading stopped', tone: 'bad' })
     expect(stepLine(event('read_with_claude', 'skipped', { reason: 'no key' }))).toEqual({ text: 'Not checked with Claude (not switched on)', tone: 'warn' })
     expect(stepLine(event('read_with_claude', 'skipped', { reason: 'closed' })).tone).toBe('warn')
+  })
+
+  it('turns a failure code into plain words', () => {
+    const failed = (step: IntakeEvent['step'], detail: Record<string, unknown>) => stepLine(event(step, 'failed', detail)).text
+    expect(failed('received', { reason: 'too_large', bytes: 31_457_280 })).toBe('Receiving the mail failed: too large to read (31 MB)')
+    expect(failed('received', { reason: 'too_large', bytes: 12_340_000 })).toBe('Receiving the mail failed: too large to read (12 MB)')
+    expect(failed('received', { reason: 'too_large', bytes: 2_540_000 })).toBe('Receiving the mail failed: too large to read (2.5 MB)')
+    expect(failed('received', { reason: 'too_large' })).toBe('Receiving the mail failed: too large to read')
+    expect(failed('received', { reason: 'unreadable' })).toBe('Receiving the mail failed: could not be read')
+    expect(failed('read_files', { error: 'stalled' })).toBe('Reading the files failed: the reading stopped')
+    expect(failed('read_with_claude', { error: 'no answer' })).toBe('Checking with Claude failed: Claude gave no answer')
+    expect(failed('read_with_claude', { error: 'APITimeoutError' })).toBe('Checking with Claude failed: something went wrong')
+    expect(failed('read_email', { error: 'LookupError' })).toBe('Reading the email failed: something went wrong')
+    expect(failed('read_email', {})).toBe('Reading the email failed')
   })
 
   it('counts what is left to check', () => {
@@ -57,5 +72,25 @@ describe('the chip of a mail that could not be read', () => {
 
   it('still shows a closed row as closed', () => {
     expect(chipOf({ ...draft, problem: 'too_large', status: 'dismissed' }).text).toBe('Dismissed')
+  })
+})
+
+describe('the seed history speaks the server’s codes', () => {
+  const now = new Date('2026-08-03T12:00:00Z')
+  const lines = (id: string) => seedHistory(id, undefined, 'Asha Rao', now).map((e) => stepLine(e).text)
+
+  it('shows the too large mail with its size', () => {
+    const big = seedDrafts(now).find((d) => d.problem === 'too_large') as WireDraft
+    expect(lines(big.id)).toContain('Receiving the mail failed: too large to read (31 MB)')
+    expect(problemLine('too_large', seedHistory(big.id, undefined, 'Asha Rao', now))).toBe('This mail is too large to read (31 MB). Ask the client to send it again.')
+  })
+
+  it('shows a Claude timeout as something that went wrong', () => {
+    expect(lines('seed-bw-11852')).toContain('Checking with Claude failed: something went wrong')
+  })
+
+  it('shows no size when the history has none', () => {
+    expect(problemLine('too_large', [])).toBe('This mail is too large to read. Ask the client to send it again.')
+    expect(problemLine('unreadable', [])).toBe('This mail could not be read. Ask the client to send it again.')
   })
 })

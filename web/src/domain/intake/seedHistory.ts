@@ -10,7 +10,7 @@ const at = (d: WireDraft, seconds: number): string => new Date(Date.parse(d.mess
 
 const event = (when: string, step: Step, result: Result = 'done', detail: Record<string, unknown> = {}, by: string | null = null): IntakeEvent => ({ at: when, step, result, detail, by })
 
-const FAILED = 'Claude did not answer in time'
+const FAILED = 'APITimeoutError'
 
 const checked = (d: WireDraft, when: string): IntakeEvent => {
   const problems = Object.entries(d.readings).filter(([, r]) => isProblem(r.state)).map(([n]) => n)
@@ -20,7 +20,7 @@ const checked = (d: WireDraft, when: string): IntakeEvent => {
 
 function opening(d: WireDraft): IntakeEvent[] {
   const files = d.message.attachments.length
-  const received = event(at(d, 0), 'received', d.problem === 'too_large' ? 'failed' : 'done', d.problem === 'too_large' ? { reason: 'too large', bytes: 31_457_280 } : { attachments: files, dropped: d.message.attachments_dropped })
+  const received = event(at(d, 0), 'received', d.problem === 'too_large' ? 'failed' : 'done', d.problem === 'too_large' ? { reason: 'too_large', bytes: 31_457_280 } : { attachments: files, dropped: d.message.attachments_dropped })
   if (d.problem) return [received]
   const claude = Object.values(d.readings).some((r) => r.by === 'claude')
     ? event(at(d, 6), 'read_with_claude', 'done', { fields: Object.values(d.readings).filter((r) => r.by === 'claude').length })

@@ -4,10 +4,11 @@ from dataclasses import asdict
 from uuid import UUID
 
 from pydantic import BaseModel, ValidationError
-from sqlalchemy import func, select
+from sqlalchemy import exists, func, select
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import Conflict, Invalid, NotFound
+from titlecrm.core.inbound import handled
 from titlecrm.core.jobs import defer
 from titlecrm.modules.clients import require_references
 from titlecrm.modules.counties import county_exists
@@ -32,9 +33,11 @@ from titlecrm.modules.intake.models import (
     IntakeAddress,
     IntakeAttachment,
     IntakeDraft,
+    IntakeEvent,
     IntakeMessage,
     MessageStatus,
 )
+from titlecrm.modules.intake.reading import read_email_note, reread
 from titlecrm.modules.intake.receiving import has_documents
 from titlecrm.modules.intake.schemas import (
     AddressOut,
@@ -136,6 +139,16 @@ async def rotate_address(ctx: RequestContext) -> AddressOut:
 
 async def _message(ctx: RequestContext, draft: IntakeDraft) -> IntakeMessage:
     return await ctx.db.get_one(IntakeMessage, draft.message_id)
+
+
+async def _lock_both(ctx: RequestContext, draft_id: UUID) -> tuple[IntakeDraft, IntakeMessage]:
+    message_id = await ctx.db.scalar(
+        select(IntakeDraft.message_id).where(IntakeDraft.id == draft_id)
+    )
+    if message_id is not None:
+        await ctx.db.get(IntakeMessage, message_id, with_for_update=True)
+    draft = await find_draft(ctx, draft_id, lock=True)
+    return draft, await _message(ctx, draft)
 
 
 async def change_draft(ctx: RequestContext, draft_id: UUID, body: DraftChange) -> DraftDetail:
@@ -326,13 +339,13 @@ async def apply_to_order(ctx: RequestContext, draft_id: UUID, body: DraftApply) 
 async def dismiss_draft(ctx: RequestContext, draft_id: UUID, body: DraftDismiss) -> DraftDetail:
     ctx.require("intake.manage")
     await ctx.set_command("intake.dismiss_draft", body.reason)
-    draft = await find_draft(ctx, draft_id, lock=True)
+    draft, message = await _lock_both(ctx, draft_id)
     require_open(draft)
     draft.status = DraftStatus.DISMISSED
     draft.dismiss_reason = body.reason
     draft.decided_by_id = ctx.user_id
     draft.decided_at = ctx.now
-    (await _message(ctx, draft)).status = MessageStatus.DISMISSED
+    message.status = MessageStatus.DISMISSED
     await note(ctx, draft.message_id, Step.DISMISSED, Result.DONE, {"reason": body.reason})
     return await present_one(ctx, draft)
 
@@ -340,7 +353,7 @@ async def dismiss_draft(ctx: RequestContext, draft_id: UUID, body: DraftDismiss)
 async def reopen_draft(ctx: RequestContext, draft_id: UUID) -> DraftDetail:
     ctx.require("intake.manage")
     await ctx.set_command("intake.reopen_draft")
-    draft = await find_draft(ctx, draft_id, lock=True)
+    draft, message = await _lock_both(ctx, draft_id)
     if draft.status is not DraftStatus.DISMISSED:
         raise Conflict("intake.draft_not_dismissed", "Only a dismissed draft can be reopened.")
     draft.status = DraftStatus.NEEDS_REVIEW
@@ -349,14 +362,14 @@ async def reopen_draft(ctx: RequestContext, draft_id: UUID) -> DraftDetail:
     draft.decided_at = None
     await note(ctx, draft.message_id, Step.REOPENED, Result.DONE)
     await recheck(ctx, draft)
-    (await _message(ctx, draft)).status = MessageStatus.DRAFTED
+    message.status = MessageStatus.DRAFTED
     return await present_one(ctx, draft)
 
 
 async def retry_draft(ctx: RequestContext, draft_id: UUID) -> DraftDetail:
     ctx.require("intake.manage")
     await ctx.set_command("intake.retry_draft")
-    draft = await find_draft(ctx, draft_id, lock=True)
+    draft, message = await _lock_both(ctx, draft_id)
     require_open(draft)
     if draft.problem in UNRETRYABLE:
         raise Conflict("intake.cannot_retry", CANNOT_RETRY)
@@ -366,6 +379,24 @@ async def retry_draft(ctx: RequestContext, draft_id: UUID) -> DraftDetail:
     documents = has_documents(list(files))
     draft.reading = "reading"
     name, lock = (READ, "intake.read") if documents else (CLAUDE, "intake.claude")
-    await defer(ctx, name, queueing_lock=f"{lock}:{draft.message_id}", message=draft.message_id)
-    await note(ctx, draft.message_id, Step.RETRIED, Result.DONE)
+    queued = await defer(
+        ctx, name, queueing_lock=f"{lock}:{draft.message_id}", message=draft.message_id
+    )
+    unread = not await ctx.db.scalar(
+        select(
+            exists().where(
+                IntakeEvent.message_id == draft.message_id,
+                IntakeEvent.step == Step.READ_EMAIL,
+                IntakeEvent.result == Result.DONE,
+            )
+        )
+    )
+    if queued or unread:
+        await note(ctx, draft.message_id, Step.RETRIED, Result.DONE)
+    if unread:
+        await reread(ctx, draft.message_id, after=read_email_note(ctx, draft.message_id))
+        if message.status is MessageStatus.NEW:
+            message.status = MessageStatus.DRAFTED
+            if message.inbound_event_id is not None:
+                await handled(ctx, message.inbound_event_id)
     return await present_one(ctx, draft)

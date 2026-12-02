@@ -6,6 +6,8 @@ from uuid import UUID, uuid7
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from procrastinate import JobContext
+from procrastinate.jobs import Job
 from sqlalchemy import Engine, select, text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
@@ -18,9 +20,10 @@ from tests.intake.test_receive import mail as plain_mail
 from tests.intake.test_receive import rows
 from titlecrm.core.context import RequestContext
 from titlecrm.core.database import transaction
-from titlecrm.core.jobs import Work, defer, task
+from titlecrm.core.jobs import ATTEMPTS, Work, app, defer, retry_stalled, task
+from titlecrm.core.models import InboundEvent
 from titlecrm.modules.intake import jobs, parsing
-from titlecrm.modules.intake.history import Step, history
+from titlecrm.modules.intake.history import Result, Step, history, note
 from titlecrm.modules.intake.models import DraftStatus, IntakeDraft, IntakeMessage, MessageStatus
 from titlecrm.modules.intake.receiving import Outcome, new_draft
 from titlecrm.modules.staff.models import StaffMember
@@ -321,3 +324,114 @@ async def test_people_actions_are_in_the_history(
     people = {s: a for s, a in actors.items() if a is not None}
     assert sorted(people) == [Step.CHANGED, Step.DISMISSED, Step.ORDER_CREATED, Step.REOPENED]
     assert set(people.values()) == {PEOPLE[tenant]}
+
+
+async def handled_events(engine: AsyncEngine, tenant: UUID) -> list[bool]:
+    async with transaction(engine, company(tenant), read_only=True) as ctx:
+        return [
+            found is not None for found in await ctx.db.scalars(select(InboundEvent.handled_at))
+        ]
+
+
+def run_stalled(owner: Engine, tenant: UUID, name: str, attempts: int) -> None:
+    with owner.begin() as db:
+        worker = db.execute(
+            text(
+                "INSERT INTO procrastinate.procrastinate_workers (last_heartbeat)"
+                " VALUES (now() - interval '1 hour') RETURNING id"
+            )
+        ).scalar_one()
+        db.execute(
+            text(
+                "UPDATE procrastinate.procrastinate_jobs SET status = 'doing', worker_id = :worker,"
+                " attempts = :attempts WHERE task_name = :name AND args ->> 'tenant_id' = :tenant"
+            ),
+            {"worker": worker, "attempts": attempts, "name": name, "tenant": str(tenant)},
+        )
+
+
+async def sweep_stalled() -> None:
+    probe = Job(queue="default", lock=None, queueing_lock=None, task_name="jobs.retry_stalled")
+    await retry_stalled(
+        JobContext(app=app, job=probe, start_timestamp=0, abort_reason=lambda: None), 0
+    )
+
+
+async def after_try_again(
+    http: TestClient, engine: AsyncEngine, tenant: UUID, message: UUID
+) -> None:
+    [draft] = drafts(http)
+    assert (await events(engine, tenant, message))["read_email failed"]
+    assert await handled_events(engine, tenant) == [True]
+    assert http.post(f"{DRAFTS}/{draft['id']}/retry").status_code == 200
+    kept = await steps(engine, tenant, message)
+    assert kept[kept.index(("retried", "done")) + 1] == ("read_email", "done")
+    [_, [held]] = await rows(engine, tenant)
+    assert held.property_street
+    assert await handled_events(engine, tenant) == [True]
+    async with transaction(engine, company(tenant), read_only=True) as ctx:
+        assert await ctx.db.scalar(select(IntakeMessage.status)) is MessageStatus.DRAFTED
+
+
+@pytest.mark.usefixtures("jobs")
+async def test_try_again_rereads_the_email_after_extract_gave_up(
+    served: Served,
+    tenant: UUID,
+    company_engine: AsyncEngine,
+    owner: Engine,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def broken(*_: object) -> NoReturn:
+        raise LookupError("private")
+
+    http = acting(served, tenant)
+    world(http)
+    with monkeypatch.context() as patched:
+        patched.setattr("titlecrm.modules.intake.jobs.extract_draft", broken)
+        receipt = await deliver(company_engine, tenant, "plain_full", extract=False)
+        assert receipt.message_id is not None
+        for _ in range(4):
+            await run_jobs(company_engine)
+            with owner.begin() as db:
+                db.execute(
+                    text(
+                        "UPDATE procrastinate.procrastinate_jobs SET scheduled_at = now()"
+                        " WHERE status = 'todo'"
+                    )
+                )
+    await after_try_again(http, company_engine, tenant, receipt.message_id)
+
+
+@pytest.mark.usefixtures("jobs")
+async def test_a_stalled_final_attempt_gives_up_like_a_failed_one(
+    served: Served, tenant: UUID, company_engine: AsyncEngine, owner: Engine
+) -> None:
+    http = acting(served, tenant)
+    world(http)
+    receipt = await deliver(company_engine, tenant, "plain_full", extract=False)
+    assert receipt.message_id is not None
+    run_stalled(owner, tenant, "intake.extract", ATTEMPTS["intake.extract"] - 1)
+    await sweep_stalled()
+    found = await events(company_engine, tenant, receipt.message_id)
+    assert found["read_email failed"] == {"error": "stalled"}
+    [draft] = (await rows(company_engine, tenant))[1]
+    assert draft.reading == "done"
+    await after_try_again(http, company_engine, tenant, receipt.message_id)
+
+
+async def test_a_stopped_reading_names_the_job_that_is_missing(
+    company_engine: AsyncEngine, tenant: UUID, owner: Engine
+) -> None:
+    receipt = await deliver(company_engine, tenant, "rush_two_line")
+    assert receipt.message_id is not None
+    async with transaction(company_engine, company(tenant)) as ctx:
+        await note(ctx, receipt.message_id, Step.READ_FILES, Result.DONE)
+    with owner.begin() as db:
+        db.execute(
+            text("UPDATE intake_drafts SET reading = 'reading' WHERE message_id = :id"),
+            {"id": receipt.message_id},
+        )
+    assert await sweep(company_engine) >= 1
+    found = await events(company_engine, tenant, receipt.message_id)
+    assert found["read_with_claude failed"] == {"error": "stopped"}
+    assert "read_files failed" not in found

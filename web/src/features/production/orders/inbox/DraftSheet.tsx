@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { DraftChange, IntakeEvent, WireDraft } from '@/domain/intake/intake.api'
-import { GROUPS, PROBLEMS_OF_MAIL, isProblem, placeOf, targetOf, type FieldKey, type FieldRow, type Names } from '@/domain/intake/takeIn'
+import { problemLine } from '@/domain/intake/history'
+import { GROUPS, isProblem, placeOf, targetOf, type FieldKey, type FieldRow, type Names } from '@/domain/intake/takeIn'
 import { cn } from '@/shared/lib/cn'
 import { tagOf, type DocSet, type Target } from '@/shared/lib/docView'
 import { MONTHS, TZ, fmtTime } from '@/shared/lib/format'
@@ -115,7 +116,7 @@ export function DraftSheet({
       <p className={cn('mt-1 mb-4 text-sm', left || like ? 'text-warning-text' : 'text-success-text')}>
         {statusLine(draft, open ? left : 0)}
       </p>
-      {draft.problem ? <Banner tone="warning" title={PROBLEMS_OF_MAIL[draft.problem].line} /> : null}
+      {draft.problem ? <Banner tone="warning" title={problemLine(draft.problem, history)} /> : null}
       {like ? (
         <Banner tone="warning" title={`Looks like order ${like}${made ? `, created ${dayMonth(whenOf(made, server))}` : ''}.`}>
           {changeText(draft, names)}

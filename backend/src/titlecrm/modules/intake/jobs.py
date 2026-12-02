@@ -12,22 +12,24 @@ from typing import Any
 from uuid import UUID, uuid7
 
 from procrastinate import JobContext
-from sqlalchemy import Row, or_, select, text, update
+from sqlalchemy import Row, exists, or_, select, text, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from titlecrm.core import security
 from titlecrm.core.config import settings
 from titlecrm.core.context import RequestContext, Scope, SystemActor, platform_context
 from titlecrm.core.database import transaction
+from titlecrm.core.inbound import handled
 from titlecrm.core.jobs import Work, current_engine, defer, in_flight, periodic, task
 from titlecrm.infrastructure import claude, storage
 from titlecrm.infrastructure.pdf_reading import read_file
-from titlecrm.modules.intake import parsing, rules
+from titlecrm.modules.intake import parsing
 from titlecrm.modules.intake.history import Result, Step, note
-from titlecrm.modules.intake.loading import CLAUDE, OPEN, READ, facts
+from titlecrm.modules.intake.loading import CLAUDE, OPEN, READ
 from titlecrm.modules.intake.models import (
     IntakeAttachment,
     IntakeDraft,
+    IntakeEvent,
     IntakeMessage,
     IntakePage,
     MessageStatus,
@@ -36,6 +38,7 @@ from titlecrm.modules.intake.reading import (
     SCANNED,
     StoredFile,
     StoredPage,
+    read_email_note,
     record_claude,
     record_pages,
     reread,
@@ -165,12 +168,15 @@ async def file_body(key: str) -> AsyncIterator[bytes]:
 async def gave_up(step: Step, work: Work, facts: dict[str, Any], error: str) -> None:
     async with work.write() as ctx:
         await ctx.set_command("intake.give_up")
-        if "event" in facts:
-            message = await ctx.db.scalar(
-                select(IntakeMessage.id).where(
-                    IntakeMessage.inbound_event_id == UUID(str(facts["event"]))
-                )
+        event = UUID(str(facts["event"])) if "event" in facts else None
+        held = None
+        if event is not None:
+            held = await ctx.db.scalar(
+                select(IntakeMessage)
+                .where(IntakeMessage.inbound_event_id == event)
+                .with_for_update()
             )
+            message = held.id if held else None
         else:
             message = UUID(str(facts["message"]))
         if message is None:
@@ -179,6 +185,10 @@ async def gave_up(step: Step, work: Work, facts: dict[str, Any], error: str) -> 
             update(IntakeDraft).where(IntakeDraft.message_id == message).values(reading="done")
         )
         await note(ctx, message, step, Result.FAILED, {"error": error})
+        if event is not None and held is not None:
+            if held.status is MessageStatus.NEW:
+                held.status = MessageStatus.DRAFTED
+            await handled(ctx, event)
 
 
 @task("intake.extract", attempts=3, on_give_up=partial(gave_up, Step.READ_EMAIL))
@@ -351,12 +361,7 @@ async def _recover(ctx: RequestContext, message_id: UUID) -> None:
     documents = not failed and has_documents(files)
     await new_draft(ctx, message, problem=problem, documents=documents)
     if not failed:
-
-        async def read_email(read: IntakeDraft) -> None:
-            filled = len(rules.REQUIRED) - len(rules.missing(facts(read)))
-            await note(ctx, message_id, Step.READ_EMAIL, Result.DONE, {"fields": filled})
-
-        await reread(ctx, message_id, after=read_email)
+        await reread(ctx, message_id, after=read_email_note(ctx, message_id))
         message.status = MessageStatus.DRAFTED
     if documents:
         await defer(ctx, READ, queueing_lock=f"intake.read:{message_id}", message=message_id)
@@ -378,7 +383,17 @@ async def _unstick(ctx: RequestContext, message_id: UUID) -> None:
         .returning(IntakeDraft.id)
     )
     if stopped is not None:
-        await note(ctx, message_id, Step.READ_FILES, Result.FAILED, {"error": "stopped"})
+        files_read = await ctx.db.scalar(
+            select(
+                exists().where(
+                    IntakeEvent.message_id == message_id,
+                    IntakeEvent.step == Step.READ_FILES,
+                    IntakeEvent.result == Result.DONE,
+                )
+            )
+        )
+        step = Step.READ_WITH_CLAUDE if files_read else Step.READ_FILES
+        await note(ctx, message_id, step, Result.FAILED, {"error": "stopped"})
 
 
 async def repair(engine: AsyncEngine, now: datetime) -> int:
