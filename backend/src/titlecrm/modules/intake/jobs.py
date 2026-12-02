@@ -6,11 +6,12 @@ import re
 from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid7
 
-from sqlalchemy import Row, or_, select, text
+from sqlalchemy import Row, or_, select, text, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from titlecrm.core import security
@@ -21,6 +22,7 @@ from titlecrm.core.jobs import Work, task
 from titlecrm.infrastructure import claude, storage
 from titlecrm.infrastructure.pdf_reading import read_file
 from titlecrm.modules.intake import parsing
+from titlecrm.modules.intake.history import Result, Step, note
 from titlecrm.modules.intake.loading import CLAUDE, OPEN, READ
 from titlecrm.modules.intake.models import (
     IntakeAttachment,
@@ -146,13 +148,32 @@ async def file_body(key: str) -> AsyncIterator[bytes]:
     yield await storage.get(key)
 
 
-@task("intake.extract", attempts=3)
+async def gave_up(step: Step, work: Work, facts: dict[str, Any], error: str) -> None:
+    async with work.write() as ctx:
+        await ctx.set_command("intake.give_up")
+        if "event" in facts:
+            message = await ctx.db.scalar(
+                select(IntakeMessage.id).where(
+                    IntakeMessage.inbound_event_id == UUID(str(facts["event"]))
+                )
+            )
+        else:
+            message = UUID(str(facts["message"]))
+        if message is None:
+            return
+        await ctx.db.execute(
+            update(IntakeDraft).where(IntakeDraft.message_id == message).values(reading="done")
+        )
+        await note(ctx, message, step, Result.FAILED, {"error": error})
+
+
+@task("intake.extract", attempts=3, on_give_up=partial(gave_up, Step.READ_EMAIL))
 async def extract(work: Work, event: UUID) -> None:
     async with work.write() as ctx:
         await extract_draft(ctx, event)
 
 
-@task(READ, queue="pdf", attempts=3)
+@task(READ, queue="pdf", attempts=3, on_give_up=partial(gave_up, Step.READ_FILES))
 async def read_documents(work: Work, message: UUID) -> None:
     async with work.read() as ctx:
         files = (
@@ -240,7 +261,7 @@ async def _content(
     return content
 
 
-@task(CLAUDE, attempts=3)
+@task(CLAUDE, attempts=3, on_give_up=partial(gave_up, Step.READ_WITH_CLAUDE))
 async def read_with_claude(work: Work, message: UUID) -> None:
     async with work.read() as ctx:
         status = await ctx.db.scalar(
@@ -280,12 +301,13 @@ async def read_with_claude(work: Work, message: UUID) -> None:
             )
         ).one()
     reading = None
+    skipped = settings().anthropic_api_key is None
     try:
-        if status in OPEN:
+        if status in OPEN and not skipped:
             content = await _content(files, images, mail)
             if content is not None:
                 reading = await claude.parse(system=PROMPT, content=content, output=ClaudeReading)
     except Exception as error:
         log.warning("claude reading of message %s failed with %s", message, type(error).__name__)
     async with work.write() as ctx:
-        await record_claude(ctx, message, reading, [file.id for file in files])
+        await record_claude(ctx, message, reading, [file.id for file in files], skipped)

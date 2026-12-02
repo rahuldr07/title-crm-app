@@ -30,6 +30,7 @@ log = logging.getLogger("titlecrm.jobs")
 
 type Fact = UUID | int | date | datetime | StrEnum
 type JobFunction = Callable[..., Awaitable[None]]
+type GiveUp = Callable[["Work", dict[str, Any], str], Awaitable[None]]
 type PeriodicFunction = Callable[[JobContext, int], Awaitable[None]]
 
 ENGINE: ContextVar[AsyncEngine | None] = ContextVar("jobs_engine", default=None)
@@ -78,7 +79,7 @@ def current_engine() -> AsyncEngine:
 
 
 def task(
-    name: str, *, queue: str = "default", attempts: int = 5
+    name: str, *, queue: str = "default", attempts: int = 5, on_give_up: GiveUp | None = None
 ) -> Callable[[JobFunction], JobFunction]:
     def register(function: JobFunction) -> JobFunction:
         checked = validate_call(config=ConfigDict(arbitrary_types_allowed=True))(function)
@@ -93,11 +94,21 @@ def task(
                 tenant_id=UUID(tenant_id) if tenant_id else None,
                 request_id=f"job_{job.id}",
             )
+            work = Work(ctx, current_engine())
             try:
-                await checked(Work(ctx, current_engine()), **facts)
+                await checked(work, **facts)
             except Exception as error:
                 final = job.attempts + 1 >= attempts
                 await note_failure(job, name, final, error)
+                if final and on_give_up is not None:
+                    try:
+                        await on_give_up(work, facts, type(error).__name__)
+                    except Exception as handler_error:
+                        log.error(
+                            "give-up handler of %s failed with %s",
+                            name,
+                            type(handler_error).__name__,
+                        )
                 log.error(
                     "job %s %s failed on attempt %s with %s%s",
                     name,

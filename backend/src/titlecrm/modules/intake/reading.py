@@ -6,12 +6,12 @@ from uuid import UUID, uuid7
 from sqlalchemy import exists, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 
-from titlecrm.core.config import settings
 from titlecrm.core.context import RequestContext
 from titlecrm.core.jobs import defer
 from titlecrm.modules.clients import active_products, client_contacts
 from titlecrm.modules.counties import county_names
 from titlecrm.modules.intake import rules
+from titlecrm.modules.intake.history import Result, Step, note
 from titlecrm.modules.intake.loading import CLAUDE, OPEN, READ, recheck
 from titlecrm.modules.intake.models import (
     IntakeAttachment,
@@ -104,8 +104,17 @@ async def record_pages(
                 pages_kept=len(stored.pages),
             )
         )
+    states: dict[str, int] = {}
+    for stored in found.values():
+        states[stored.state] = states.get(stored.state, 0) + 1
+    detail: dict[str, object] = {
+        "files": len(found),
+        "pages": sum(len(stored.pages) for stored in found.values()),
+        "states": states,
+    }
+    await note(ctx, message_id, Step.READ_FILES, Result.DONE, detail)
     await reread(ctx, message_id)
-    wanted = settings().anthropic_api_key is not None and await ctx.db.scalar(
+    wanted = await ctx.db.scalar(
         select(
             exists().where(IntakeDraft.message_id == message_id, IntakeDraft.status.in_(OPEN))
             & exists().where(
@@ -300,11 +309,23 @@ async def _claude(
 
 
 async def record_claude(
-    ctx: RequestContext, message_id: UUID, reading: ClaudeReading | None, documents: list[UUID]
+    ctx: RequestContext,
+    message_id: UUID,
+    reading: ClaudeReading | None,
+    documents: list[UUID],
+    skipped: bool = False,
 ) -> None:
     await ctx.set_command(CLAUDE)
     await ctx.db.execute(
         update(IntakeDraft).where(IntakeDraft.message_id == message_id).values(reading="done")
     )
-    if reading is not None:
-        await reread(ctx, message_id, await _claude(ctx, message_id, reading, documents))
+    if skipped:
+        await note(ctx, message_id, Step.READ_WITH_CLAUDE, Result.SKIPPED, {"reason": "no key"})
+    elif reading is None:
+        await note(ctx, message_id, Step.READ_WITH_CLAUDE, Result.FAILED, {"error": "no answer"})
+    else:
+        read = await _claude(ctx, message_id, reading, documents)
+        await note(
+            ctx, message_id, Step.READ_WITH_CLAUDE, Result.DONE, {"fields": len(read.fields)}
+        )
+        await reread(ctx, message_id, read)

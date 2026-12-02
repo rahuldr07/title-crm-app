@@ -11,6 +11,7 @@ from titlecrm.core.errors import Conflict, Invalid, NotFound
 from titlecrm.modules.clients import require_references
 from titlecrm.modules.counties import county_exists
 from titlecrm.modules.intake import rules
+from titlecrm.modules.intake.history import Result, Step, note
 from titlecrm.modules.intake.loading import (
     OPEN,
     address_out,
@@ -190,6 +191,7 @@ async def change_draft(ctx: RequestContext, draft_id: UUID, body: DraftChange) -
             changed.add(name)
     draft.readings = readings
     draft.corrected = sorted(set(draft.corrected) | changed)
+    await note(ctx, draft.message_id, Step.CHANGED, Result.DONE, {"fields": sorted(changed)})
     await recheck(ctx, draft)
     return await present_one(ctx, draft)
 
@@ -269,6 +271,13 @@ async def confirm_draft(ctx: RequestContext, draft_id: UUID, body: DraftConfirm)
     held.duplicate_of_order_id = like.id if like else None
     held.decided_by_id = ctx.user_id
     held.decided_at = ctx.now
+    await note(
+        ctx,
+        held.message_id,
+        Step.ORDER_CREATED,
+        Result.DONE,
+        {"order_id": str(made.id), "order_number": made.number},
+    )
     await ctx.db.flush()
     return made
 
@@ -296,6 +305,13 @@ async def apply_to_order(ctx: RequestContext, draft_id: UUID, body: DraftApply) 
     draft.applied = True
     draft.decided_by_id = ctx.user_id
     draft.decided_at = ctx.now
+    await note(
+        ctx,
+        draft.message_id,
+        Step.ORDER_CREATED,
+        Result.DONE,
+        {"order_id": str(made.id), "order_number": made.number, "applied": True},
+    )
     await ctx.db.flush()
     return made
 
@@ -310,6 +326,7 @@ async def dismiss_draft(ctx: RequestContext, draft_id: UUID, body: DraftDismiss)
     draft.decided_by_id = ctx.user_id
     draft.decided_at = ctx.now
     (await _message(ctx, draft)).status = MessageStatus.DISMISSED
+    await note(ctx, draft.message_id, Step.DISMISSED, Result.DONE, {"reason": body.reason})
     return await present_one(ctx, draft)
 
 
@@ -323,6 +340,7 @@ async def reopen_draft(ctx: RequestContext, draft_id: UUID) -> DraftDetail:
     draft.dismiss_reason = None
     draft.decided_by_id = None
     draft.decided_at = None
+    await note(ctx, draft.message_id, Step.REOPENED, Result.DONE)
     await recheck(ctx, draft)
     (await _message(ctx, draft)).status = MessageStatus.DRAFTED
     return await present_one(ctx, draft)

@@ -10,6 +10,7 @@ from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import Conflict, NotFound
 from titlecrm.core.jobs import in_flight
 from titlecrm.modules.intake import rules
+from titlecrm.modules.intake.history import Result, Step, history, note
 from titlecrm.modules.intake.models import (
     DraftStatus,
     IntakeAddress,
@@ -88,6 +89,17 @@ async def recheck(ctx: RequestContext, draft: IntakeDraft) -> None:
     draft.duplicate_of_order_id = found.id if found else None
     whole = not rules.missing(facts(draft)) and rules.ready(draft.readings) and found is None
     draft.status = DraftStatus.READY if whole else DraftStatus.NEEDS_REVIEW
+    detail: dict[str, object] = {
+        "status": draft.status.value,
+        "missing": rules.missing(facts(draft)),
+        "problems": sorted(
+            name for name, held in draft.readings.items() if held["state"] in rules.PROBLEMS
+        ),
+        "duplicate_of": (await order_numbers(ctx, [found.id]))[found.id] if found else None,
+    }
+    last = [event for event in await history(ctx, draft.message_id) if event.step is Step.CHECKED]
+    if not last or last[-1].detail != detail:
+        await note(ctx, draft.message_id, Step.CHECKED, Result.DONE, detail)
 
 
 def still_reading() -> ColumnElement[bool]:
