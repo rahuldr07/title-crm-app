@@ -97,6 +97,7 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "DTZ", "TID", "RUF", "PT"
 "tests/**" = ["S101", "S105", "S106", "S603", "S607", "PLR2004"]
 "src/titlecrm/infrastructure/pdf_reading.py" = ["S603"]
 "src/titlecrm/modules/intake/history.py" = ["PLR0913", "PLR0917"]
+"src/titlecrm/modules/intake/reading.py" = ["PLR0913"]
 
 [tool.importlinter]
 root_package = "titlecrm"

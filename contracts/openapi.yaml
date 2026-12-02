@@ -44814,6 +44814,14 @@ components:
         forwarded_by_client:
           type: boolean
           title: Forwarded By Client
+        kind:
+          $ref: '#/components/schemas/DraftKind'
+        position:
+          type: integer
+          title: Position
+        orders_in_mail:
+          type: integer
+          title: Orders In Mail
         text_body:
           type: string
           title: Text Body
@@ -44866,6 +44874,9 @@ components:
       - ordered_by_name
       - client_via
       - forwarded_by_client
+      - kind
+      - position
+      - orders_in_mail
       - text_body
       - history
       title: DraftDetail
@@ -44881,6 +44892,15 @@ components:
       required:
       - reason
       title: DraftDismiss
+    DraftKind:
+      type: string
+      enum:
+      - new_order
+      - change
+      - cancel
+      - question
+      - not_order
+      title: DraftKind
     DraftOut:
       properties:
         id:
@@ -45090,6 +45110,14 @@ components:
         forwarded_by_client:
           type: boolean
           title: Forwarded By Client
+        kind:
+          $ref: '#/components/schemas/DraftKind'
+        position:
+          type: integer
+          title: Position
+        orders_in_mail:
+          type: integer
+          title: Orders In Mail
       type: object
       required:
       - id
@@ -45134,6 +45162,9 @@ components:
       - ordered_by_name
       - client_via
       - forwarded_by_client
+      - kind
+      - position
+      - orders_in_mail
       title: DraftOut
     DraftStatus:
       type: string

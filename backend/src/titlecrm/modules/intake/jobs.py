@@ -58,7 +58,7 @@ from titlecrm.modules.intake.receiving import (
     record_unfetched,
     to_read,
 )
-from titlecrm.modules.intake.schemas import ClaudeReading, ResendMail
+from titlecrm.modules.intake.schemas import ClaudeMail, ResendMail
 
 log = logging.getLogger("titlecrm.intake")
 LOOKUP = text("SELECT tenant_id, address_id FROM intake_tenant_by_address(:local)")
@@ -449,7 +449,7 @@ async def read_with_claude(work: Work, message: UUID) -> None:
         elif (content := None if blank else await _content(files, images, email)) is None:
             unread = (Result.SKIPPED, {"reason": "nothing to send"})
         else:
-            reading = await claude.parse(system=PROMPT, content=content, output=ClaudeReading)
+            reading = await claude.parse(system=PROMPT, content=content, output=ClaudeMail)
     except Exception as error:
         unread = (Result.FAILED, {"error": type(error).__name__})
         log.warning("claude reading of message %s failed with %s", message, type(error).__name__)

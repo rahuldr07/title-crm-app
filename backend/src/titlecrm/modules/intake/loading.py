@@ -4,7 +4,7 @@ from dataclasses import asdict
 from typing import Literal, cast
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, and_, case, or_, select, type_coerce
+from sqlalchemy import ColumnElement, and_, case, func, or_, select, type_coerce
 
 from titlecrm.core.config import settings
 from titlecrm.core.context import RequestContext
@@ -13,6 +13,7 @@ from titlecrm.core.jobs import in_flight
 from titlecrm.modules.intake import rules
 from titlecrm.modules.intake.history import Result, Step, history, note
 from titlecrm.modules.intake.models import (
+    DraftKind,
     DraftStatus,
     IntakeAddress,
     IntakeAttachment,
@@ -90,7 +91,12 @@ async def recheck(ctx: RequestContext, draft: IntakeDraft) -> None:
     if draft.client_id is not None:
         found = await open_order_like(ctx, likeness(draft.client_id, draft))
     draft.duplicate_of_order_id = found.id if found else None
-    whole = not rules.missing(facts(draft)) and rules.ready(draft.readings) and found is None
+    whole = (
+        draft.kind is DraftKind.NEW_ORDER
+        and not rules.missing(facts(draft))
+        and rules.ready(draft.readings)
+        and found is None
+    )
     draft.status = DraftStatus.READY if whole else DraftStatus.NEEDS_REVIEW
     detail: dict[str, object] = {
         "status": draft.status.value,
@@ -99,6 +105,7 @@ async def recheck(ctx: RequestContext, draft: IntakeDraft) -> None:
             name for name, held in draft.readings.items() if held["state"] in rules.PROBLEMS
         ),
         "duplicate_of": (await order_numbers(ctx, [found.id]))[found.id] if found else None,
+        "kind": draft.kind.value,
     }
     last = [
         event
@@ -175,6 +182,14 @@ async def present(ctx: RequestContext, drafts: Sequence[IntakeDraft]) -> list[Dr
             ).where(IntakeDraft.id.in_([draft.id for draft in drafts]))
         )
     }
+    counts = {
+        row.message_id: row.total
+        for row in await ctx.db.execute(
+            select(IntakeDraft.message_id, func.count().label("total"))
+            .where(IntakeDraft.message_id.in_(ids))
+            .group_by(IntakeDraft.message_id)
+        )
+    }
     shown: list[DraftOut] = []
     for draft in drafts:
         message = messages[draft.message_id]
@@ -242,6 +257,9 @@ async def present(ctx: RequestContext, drafts: Sequence[IntakeDraft]) -> list[Dr
                 ordered_by_name=draft.ordered_by_name,
                 client_via=cast("Literal['sender', 'forward'] | None", draft.client_via),
                 forwarded_by_client=draft.forwarded_by_client,
+                kind=draft.kind,
+                position=draft.position,
+                orders_in_mail=counts.get(draft.message_id, 1),
             )
         )
     return shown

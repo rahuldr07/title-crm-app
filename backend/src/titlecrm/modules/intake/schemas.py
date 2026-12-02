@@ -4,7 +4,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StringConstraints
 
 from titlecrm.core.schemas import Instant, Page, Text
-from titlecrm.modules.intake.models import DraftStatus, Result, Step
+from titlecrm.modules.intake.models import DraftKind, DraftStatus, Result, Step
 from titlecrm.modules.intake.rules import Tier
 
 Line = Annotated[Text, Field(min_length=1, max_length=200)]
@@ -152,6 +152,9 @@ class DraftOut(BaseModel):
     ordered_by_name: str | None
     client_via: Literal["sender", "forward"] | None
     forwarded_by_client: bool
+    kind: DraftKind
+    position: int
+    orders_in_mail: int
 
 
 class DraftDetail(DraftOut):
@@ -309,3 +312,8 @@ class ClaudeReading(BaseModel):
     lender: ClaudeField
     former_names: list[str]
     instructions: list[ClaudeInstruction]
+
+
+class ClaudeMail(BaseModel):
+    kind: DraftKind
+    orders: list[ClaudeReading]

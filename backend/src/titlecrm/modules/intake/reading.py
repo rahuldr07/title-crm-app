@@ -16,6 +16,8 @@ from titlecrm.modules.intake import rules
 from titlecrm.modules.intake.history import Result, Step, note
 from titlecrm.modules.intake.loading import CLAUDE, OPEN, READ, facts, recheck
 from titlecrm.modules.intake.models import (
+    DraftKind,
+    DraftStatus,
     IntakeAttachment,
     IntakeDraft,
     IntakeMessage,
@@ -24,10 +26,13 @@ from titlecrm.modules.intake.models import (
 from titlecrm.modules.intake.schemas import (
     ClaudeField,
     ClaudeInstruction,
+    ClaudeMail,
     ClaudeNames,
     ClaudeReading,
 )
 
+MAX_ORDERS = 20
+FEWER = "A new reading of this mail found fewer orders."
 SCANNED = ("scanned", "partly_scanned")
 FIELDS = {
     "client_file_number": "client_file_number",
@@ -188,10 +193,14 @@ async def reread(
     message_id: UUID,
     claude: rules.Read | None = None,
     after: Callable[[IntakeDraft], Awaitable[None]] | None = None,
+    *,
+    position: int = 0,
+    kind: DraftKind | None = None,
+    several: bool = False,
 ) -> None:
     draft = await ctx.db.scalar(
         select(IntakeDraft)
-        .where(IntakeDraft.message_id == message_id)
+        .where(IntakeDraft.message_id == message_id, IntakeDraft.position == position)
         .with_for_update()
         .execution_options(populate_existing=True)
     )
@@ -216,11 +225,21 @@ async def reread(
         source.document: rules.read_source(source, mail, clients, products, counties)
         for source in await _sources(ctx, files)
     }
+    if several:
+        email = rules.Read({k: v for k, v in email.fields.items() if k == "client_id"}, (), ())
+        found.clear()
     draft.ordered_by_address, draft.ordered_by_name = (*rules.senders(mail), (None, None))[0]
     corrected = frozenset(draft.corrected)
     merged = rules.merge(email, found, corrected, draft.readings, claude)
     for name, value in merged.values.items():
         setattr(draft, name, list(value) if isinstance(value, tuple) else value)
+    draft.kind = (
+        kind
+        if kind is not None
+        else DraftKind.NEW_ORDER
+        if merged.form is not None or draft.property_street
+        else DraftKind.QUESTION
+    )
     matched = rules.match_client(mail, clients)
     draft.client_via = (
         matched.via
@@ -242,9 +261,12 @@ async def reread(
         },
     }
     for file in files:
-        if file.read_state is not None:
-            role = "file" if file.read_state == "not_a_document" else "other"
-            file.role = "form" if str(file.id) == merged.form else role
+        if file.read_state is None:
+            continue
+        if str(file.id) == merged.form:
+            file.role = "form"
+        elif not several:
+            file.role = "file" if file.read_state == "not_a_document" else "other"
     if after is not None:
         await after(draft)
     await recheck(ctx, draft)
@@ -342,10 +364,52 @@ async def _claude(
     return rules.Read(fields, instructions, former)
 
 
+async def _add_drafts(ctx: RequestContext, message_id: UUID, count: int) -> None:
+    if count <= 1:
+        return
+    await ctx.db.execute(
+        insert(IntakeDraft)
+        .values(
+            [
+                {
+                    "tenant_id": ctx.tenant_id,
+                    "message_id": message_id,
+                    "position": position,
+                    "status": DraftStatus.NEEDS_REVIEW,
+                    "evidence": {},
+                    "corrected": [],
+                    "readings": {},
+                    "reading": "done",
+                }
+                for position in range(1, count)
+            ]
+        )
+        .on_conflict_do_nothing(index_elements=["tenant_id", "message_id", "position"])
+    )
+
+
+async def _drop_extra(ctx: RequestContext, message_id: UUID, kept: int) -> None:
+    extra = await ctx.db.scalars(
+        select(IntakeDraft)
+        .where(
+            IntakeDraft.message_id == message_id,
+            IntakeDraft.position >= kept,
+            IntakeDraft.status.in_(OPEN),
+        )
+        .with_for_update()
+    )
+    for draft in extra:
+        draft.status = DraftStatus.DISMISSED
+        draft.dismiss_reason = FEWER
+        draft.decided_at = ctx.now
+        draft.decided_by_id = None
+        await note(ctx, message_id, Step.DISMISSED, Result.DONE, {"reason": FEWER}, draft.id)
+
+
 async def record_claude(
     ctx: RequestContext,
     message_id: UUID,
-    reading: ClaudeReading | None,
+    reading: ClaudeMail | None,
     documents: list[UUID],
     unread: tuple[Result, dict[str, object]] | None = None,
 ) -> None:
@@ -356,9 +420,24 @@ async def record_claude(
     if reading is None:
         result, detail = unread or (Result.FAILED, {"error": "no answer"})
         await note(ctx, message_id, Step.READ_WITH_CLAUDE, result, detail)
-    else:
-        read = await _claude(ctx, message_id, reading, documents)
-        await note(
-            ctx, message_id, Step.READ_WITH_CLAUDE, Result.DONE, {"fields": len(read.fields)}
+        return
+    reads = [
+        await _claude(ctx, message_id, order, documents) for order in reading.orders[:MAX_ORDERS]
+    ]
+    await note(
+        ctx,
+        message_id,
+        Step.READ_WITH_CLAUDE,
+        Result.DONE,
+        {
+            "fields": sum(len(read.fields) for read in reads),
+            "orders": len(reading.orders),
+            "kind": reading.kind.value,
+        },
+    )
+    await _add_drafts(ctx, message_id, len(reads))
+    for position, read in enumerate(reads or [None]):
+        await reread(
+            ctx, message_id, read, position=position, kind=reading.kind, several=len(reads) > 1
         )
-        await reread(ctx, message_id, read)
+    await _drop_extra(ctx, message_id, max(len(reads), 1))
