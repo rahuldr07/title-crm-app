@@ -1456,8 +1456,9 @@ runs in the child's own session, which the parent kills as a group. The Python c
 `TITLECRM_*` variable, and sets `RLIMIT_FSIZE` (256 MB), memory, CPU and no core
 files (no `RLIMIT_NPROC`: it counts every process of the user, so a busy host would refuse to start
 LibreOffice; cap processes with the container's pids limit at deploy). Each run's LibreOffice profile gets a `registrymodifications.xcu` (`write_profile()`) with
-macro security at its highest level, macro execution and active content off, untrusted referer links
-blocked, and link updates never. This is containment, not a sandbox: LibreOffice can still open a
+macro security at its highest level (3), macro execution and active content off, untrusted referer
+links blocked, and link updates never (Writer `Update/Link` 2, Calc `Update/Link` 1: the two schemas number
+"never" differently). This is containment, not a sandbox: LibreOffice can still open a
 file the document names, so network egress must be blocked at deploy for the `pdf`-queue worker (a
 deploy requirement, not enforced in code). A conversion that fails or times out marks the file
 `unreadable`. The image grows by about 380 MB with LibreOffice.

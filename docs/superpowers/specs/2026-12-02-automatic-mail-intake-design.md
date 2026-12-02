@@ -197,7 +197,7 @@ above, whether `ordered_by` is two columns or one jsonb, and the LibreOffice pac
 
 - **LibreOffice in the reading child.** It is a large program parsing untrusted files. It runs in the
   same time-, memory- and file-size-limited child as the PDF reader, with an environment of
-  `PATH`, `LANG` and `HOME` only, and a profile that turns macros and link updates off. It is
+  `PATH`, `LANG` and `HOME` only, and a profile that turns macros and active content off, blocks untrusted referer links and never updates links (Writer 2, Calc 1). It is
   contained, not sandboxed: network egress must be blocked, and processes capped (the container's pids limit), at deploy for the `pdf`-queue worker. The
   image grows by about 380 MB.
 - **Claude's kind and splitting.** A wrong kind or split only ever sends a mail to a person, or

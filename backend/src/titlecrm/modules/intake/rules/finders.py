@@ -299,11 +299,11 @@ class Forward:
     date: str
 
 
-def _folded(lines: Sequence[str], at: int) -> bool:
+def _folded(lines: Sequence[str], at: int, previous: str) -> bool:
     if LABEL_LIKE.match(lines[at].strip()):
         return False
     following = lines[at + 1].strip() if at + 1 < len(lines) else ""
-    return not following or HEADER.match(following) is not None
+    return HEADER.match(following) is not None or previous.rstrip().endswith((",", "<"))
 
 
 def _block(lines: Sequence[str], start: int, first: int, *, unmarked: bool) -> Forward | None:
@@ -320,7 +320,7 @@ def _block(lines: Sequence[str], start: int, first: int, *, unmarked: bool) -> F
             fields.setdefault(last, header.group(2).strip()[:MAX_LINE])
         elif not last:
             return None
-        elif _folded(lines, end):
+        elif _folded(lines, end, fields[last]):
             fields[last] = f"{fields[last]} {line}"[:MAX_LINE]
         else:
             break

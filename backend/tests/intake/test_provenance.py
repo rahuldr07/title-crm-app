@@ -171,13 +171,19 @@ def test_the_reading_child_env_holds_no_secrets(
 def test_the_office_profile_turns_macros_and_links_off(tmp_path: Path) -> None:
     pdf_reading.write_profile(tmp_path / "profile")
     text = (tmp_path / "profile" / "user" / "registrymodifications.xcu").read_text()
-    for name, value in (
-        ("MacroSecurityLevel", "3"),
-        ("DisableMacrosExecution", "true"),
-        ("BlockUntrustedRefererLinks", "true"),
-        ("Link", "2"),
+    for path, name, value in (
+        ("Security/Scripting", "MacroSecurityLevel", "3"),
+        ("Security/Scripting", "DisableMacrosExecution", "true"),
+        ("Security/Scripting", "BlockUntrustedRefererLinks", "true"),
+        ("Writer/Content/Update", "Link", "2"),
+        ("Calc/Content/Update", "Link", "1"),
     ):
-        assert f'oor:name="{name}" oor:op="fuse"><value>{value}</value>' in text
+        assert (
+            f'Office.{path}"><prop oor:name="{name}" oor:op="fuse"><value>{value}</value>' in text
+        ) or (
+            f'Office.Common/{path}"><prop oor:name="{name}" oor:op="fuse"><value>{value}</value>'
+            in text
+        )
 
 
 def raw_mail(body: str, subject: str, sender: str, dmarc: str | None = None) -> bytes:
@@ -259,3 +265,20 @@ async def test_a_mail_that_failed_dmarc_is_not_sent_to_claude(
     assert await skipped(company_engine, tenant) == [("skipped", "sender not verified")]
     [draft] = drafts(http)
     assert draft["client_file_number"] == "KS-26-0412"
+
+
+def test_a_one_line_order_after_forward_headers_is_not_a_subject_fold() -> None:
+    body = (
+        "____________\n"
+        f"From: Orders <{KEY_ADDRESS}>\n"
+        "Subject: Order\n"
+        "Please order a two owner search for 12 Elm St, Dover, DE 19901\n"
+        "\n"
+        "Thanks"
+    )
+    found = made(body)
+    assert [f.subject for f in found.chain] == ["Order"]
+    assert lines_of(found)[1:] == [
+        "Please order a two owner search for 12 Elm St, Dover, DE 19901",
+        "Thanks",
+    ]
