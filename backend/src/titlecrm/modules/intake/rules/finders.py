@@ -292,6 +292,8 @@ def _block(lines: Sequence[str], start: int) -> Forward | None:
     fields: dict[str, str] = {}
     last = ""
     end = start + 1
+    while end < min(start + 3, len(lines)) and not lines[end].strip():
+        end += 1
     while end < len(lines) and lines[end].strip():
         line = lines[end].strip()
         header = HEADER.match(line)
