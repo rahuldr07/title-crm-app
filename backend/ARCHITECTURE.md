@@ -1288,7 +1288,10 @@ is the one way in, whatever delivers the mail:
    policy with defects tolerated (`intake/parsing.py`): at most 10 MiB a message, 200 parts, 20
    attachments of 8 MiB each (the rest are dropped and counted), 200,000 characters of text.
    `text/plain` is preferred; HTML is reduced to text by a tag stripper that drops `script`,
-   `style` and `head` and fetches nothing. An attachment's name loses its path, control characters
+   `style` and `head` and fetches nothing. An attached `message/rfc822` part is written into the
+   text after the body, as a `---------- Forwarded message ---------` block with its `From`, `Date`,
+   `Subject` and `To` lines and then its own text (its files are attachments of the message; the
+   `.eml` part itself is not). An attachment's name loses its path, control characters
    and anything outside a short safe set, and is never part of a storage key.
 3. With no transaction open, the raw message goes to `<tenant>/intake/<message id>/raw.eml` and each
    attachment to `.../attachment-<n>`.
@@ -1374,11 +1377,19 @@ the draft's `reading` field says `reading` only while
 
 **Extraction** (`intake/rules/`) is deterministic; a Claude reading, when configured, is merged
 over it (below).
-`rules.read_source()` reads one source at a time, line by line: the email (the subject and the body
-up to the first quoted reply, blank lines dropped) and each read attachment (every page's lines in
+`rules.read_source()` reads one source at a time, line by line: the email (the subject, then the
+innermost forwarded body, then the notes of those who forwarded it, outermost last, never a
+forward block's own header lines; blank lines dropped; a run ends at its first quoted reply, `>` or
+`On ... wrote:`, but a forward marker never ends it) and each read attachment (every page's lines in
 order). Each line keeps its place (`Where`: the document, the 1-based page and the line's box for a
 file, the body line's 0-based index for the email), so every value found keeps its place and the
-exact line it was read from. Labels are found anywhere in a line, so a form row that holds two
+exact line it was read from (an email line's index is its line in the stored text, whatever order
+the lines are read in). `rules.forwards()` finds the forward blocks: a marker line (`---------- Forwarded
+message ---------`, `-----Original Message-----`, a line of ten or more underscores, `Begin forwarded
+message:`) followed by header lines (`From`, `Date` or `Sent`, `Subject`, `To`, `Cc`, a long one
+wrapped onto the next line) with a `From` that holds an address; a marker without such headers is
+prose, not a block. `rules.senders()` gives the sender of each block, innermost first, then the
+mail's own sender. Labels are found anywhere in a line, so a form row that holds two
 pairs ("Borrower Name John Smith Seller Name Mary Jones", as pdfium merges columns on one
 baseline) gives both; a value runs to the next label. In the email a label needs a colon; on a
 form it may stand without one at the start of a line, or mid-line when it starts with a capital,
@@ -1393,7 +1404,7 @@ from the text after a ticked box (before it, when the line ends in a box, as in 
 
 | Field | Rule |
 | --- | --- |
-| client | the email's sender only: the address equal to one active client's `billing_email`, or, for a domain that is not a public mail provider, the sender's domain equal to the domain of exactly one client's |
+| client | each sender of the chain, innermost forward first, then the mail's own sender: for each in turn, an address equal to one active client's `billing_email`, or, for a domain that is not a public mail provider, a domain equal to the domain of exactly one client's; the first sender that matches decides; the sender it came from is the quote. The draft's `ordered_by_address` and `ordered_by_name` (migration 0088) are the innermost sender, the mail's own sender when nothing is forwarded |
 | file number | a labelled value (`File`, `Order`, `Loan`, `Escrow`, `Ref`, `Case`, with `No`, `Number` or `#`) holding a digit |
 | product | an active product's name anywhere, or its code as an exact upper-case word, never inside the address; a `Product:` or `Search type:` line first, then a line with a ticked box, then the subject, then the rest |
 | tier | `rush` wins over `priority`, `expedite`, `urgent` and `ASAP`; `no rush` is not a rush |
@@ -1437,8 +1448,20 @@ is not still reading its files, and `needs_review` otherwise, with whatever was 
 same file number or the same street, city and state, and is worked out again after every
 correction. The golden cases are the `.eml` files in `tests/intake/fixtures/` with `expected.json`.
 
+**Word files.** A `.doc`, `.docx`, `.rtf` or `.odt` file (by type or ending, with the format's first
+bytes) is converted to a PDF by LibreOffice (`soffice --headless --convert-to pdf`) inside the same
+limited child, under the same seconds, memory and page limits, and then read like a PDF. LibreOffice
+runs in the child's own session, which the parent kills as a group, with an environment that holds
+no secrets (`HOME`, `PATH`, `LANG` only); a conversion that fails or times out marks the file
+`unreadable`. The image carries LibreOffice (about 200 MB).
+
 **Reading with Claude.** Only when `TITLECRM_ANTHROPIC_API_KEY` is set; without it nothing is
-sent anywhere, and the fields of a scanned form stay `unreadable` for a person to type.
+sent anywhere, and the fields of a scanned form stay `unreadable` for a person to type. With the key
+set every mail is read with Claude, with or without attachments: `receiving.to_read()` makes a draft
+`reading` when it has documents or the key is set, and a mail with no document goes through
+`intake.read_documents`, which concludes at once, to `intake.read_with_claude`, whose request then
+holds only `Document 1 (the email)` (the lines `email_source()` gives, as the rules read them). The
+rules still go first and Claude's values are checked against the text as before.
 `record_pages()` then queues `intake.read_with_claude(message)` (default queue, 3 attempts, the
 queueing lock `intake.claude:<message id>`) for an open draft whose message has a form or a scanned
 attachment, and leaves `reading` as `reading`. The job does nothing but finish a draft that is no

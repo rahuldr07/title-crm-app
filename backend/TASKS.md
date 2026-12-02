@@ -674,6 +674,12 @@ of the task can start without it.
   `intake_events` row returned as `history`, a job's last failure lands on the row, `intake.sweep`
   repairs a row or a reading that stopped, and `POST /api/intake/drafts/{id}/retry` tries again.
   Design in `ARCHITECTURE.md` section 8.
+  Forwarded mail and Word forms (2 Dec 2026, migration 0088): the rules read the innermost forwarded
+  body first and take the client from each sender of the chain, innermost first; the draft returns
+  `ordered_by_address` and `ordered_by_name`; an attached forward is written into the text; Word
+  order forms are converted by LibreOffice in the reading child; Claude reads every mail when the
+  key is set. Tested in `tests/intake/test_forwards.py`, `test_office.py` and the rules, parsing and
+  API tests; the Word cases need `soffice` and are skipped without it.
   Mail in through Resend (2 Dec 2026, migration 0087): `POST /hooks/v1/inbound/resend` with the Svix
   verifier, `intake.fetch_resend`, a `not_fetched` row that Try again fills, and `dmarc` on each message.
   Client order forms (23 Nov 2026, migration 0080; spec

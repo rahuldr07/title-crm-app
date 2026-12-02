@@ -37,6 +37,12 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 2 Dec (forwarded mail and Word forms, branch `rahudr07/reducto-ocr`, not pushed): intake reads the
+  innermost body of a forwarded mail and the ordering company from the chain of senders, shows who
+  ordered, reads Word order forms through LibreOffice, and reads every mail with Claude when the key
+  is set. Tested (`backend/tests/intake/test_forwards.py`, `test_office.py`); the four Word cases are
+  skipped where `soffice` is not installed (this machine), so the image check of Task 3 stands as their
+  record. Tests never call Anthropic. Design: `backend/ARCHITECTURE.md` section 8.
 - 2 Dec (mail in through Resend, branch `rahudr07/reducto-ocr`, not pushed): `POST /hooks/v1/inbound/resend` fetches each received mail through `intake.fetch_resend`; one that cannot be fetched is a row Try again fills. Design and settings: `backend/ARCHITECTURE.md` section 8. Tests never call Resend.
 - 2 Dec (intake history, branch `rahudr07/reducto-ocr`, not pushed): mail intake no longer loses a
   mail. Every accepted mail is a row on the inbox at once (a mail too large or unreadable too, with

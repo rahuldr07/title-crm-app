@@ -524,3 +524,20 @@ def test_the_new_permissions_follow_who_sees_every_order_and_who_creates_them(
         "accounts": ["intake.view"],
     }
     assert set(EVERYTHING) >= {"intake.view", "intake.manage"}
+
+
+async def test_a_draft_returns_who_ordered_it(
+    served: Served, tenant: UUID, company_engine: AsyncEngine
+) -> None:
+    http = acting(served, tenant)
+    world(http)
+    await deliver(company_engine, tenant, "forwarded_gmail")
+    await deliver(company_engine, tenant, "plain_full")
+    found = {
+        draft["message"]["from_address"]: (draft["ordered_by_address"], draft["ordered_by_name"])
+        for draft in drafts(http)
+    }
+    assert found == {
+        "pat.morgan.closings@gmail.com": ("desk@northwaylending.example", "Lender Desk"),
+        "orders@keystonesettlement.example": ("orders@keystonesettlement.example", "Karen Doyle"),
+    }

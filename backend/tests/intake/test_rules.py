@@ -5,6 +5,7 @@ from uuid import UUID
 
 import pytest
 
+from tests.intake.forms import gmail_forward
 from titlecrm.modules.intake import parsing, rules
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -568,3 +569,76 @@ def test_same_text_ignores_case_and_punctuation() -> None:
     assert rules.same_text("12 Elm St.", "12 elm st")
     assert not rules.same_text("", "")
     assert not rules.same_text("12 Elm St", "14 Elm St")
+
+
+OUTLOOK = """Please process.
+
+-----Original Message-----
+From: Jo Park [mailto:jo@park.example]
+Sent: Thursday, November 5, 2026 12:15 PM
+To: Desk
+Subject: Re: Order 5
+
+File # AB-1234
+Property: 5 Oak St, Dover, DE 19901
+> quoted line
+File # ZZ-9999
+"""
+
+
+def test_forward_blocks_and_their_senders() -> None:
+    gmail = gmail_forward(
+        ["Old Republic Order Desk OUTGOING ONLY <orders@keystonesettlement.example>"], "Inner"
+    )
+    [block] = rules.forwards(gmail.split("\n"))
+    assert (block.address, block.name, block.subject) == (
+        "orders@keystonesettlement.example",
+        "Old Republic Order Desk OUTGOING ONLY",
+        "Order 26-0412",
+    )
+    [found] = rules.forwards(OUTLOOK.split("\n"))
+    assert (found.address, found.name, found.subject) == (
+        "jo@park.example",
+        "Jo Park",
+        "Re: Order 5",
+    )
+    assert found.date == "Thursday, November 5, 2026 12:15 PM"
+    assert rules.forwards(["________________________", "Just prose", ""]) == ()
+    assert rules.forwards(["____________________", "Sent: today", "To: Desk", "", "Body"]) == ()
+    assert rules.forwards(["---------- Forwarded message ---------", "Hello there", ""]) == ()
+    chain = gmail_forward(
+        ["<helpdesk@forwarder.example>", "Orders <orders@keystonesettlement.example>"], "Inner"
+    )
+    assert rules.senders(mail(chain, sender="pat@outer.example")) == (
+        ("orders@keystonesettlement.example", "Orders"),
+        ("helpdesk@forwarder.example", None),
+        ("pat@outer.example", None),
+    )
+    assert rules.senders(mail("Plain", sender="pat@outer.example")) == (
+        ("pat@outer.example", None),
+    )
+
+
+def test_the_innermost_body_is_read_first_and_a_forward_is_never_cut() -> None:
+    found = mail(OUTLOOK, subject="Order", sender="pat@outer.example")
+    assert read(OUTLOOK)["client_file_number"] == "AB-1234"
+    chain = gmail_forward(
+        ["Helpdesk <helpdesk@forwarder.example>", "Orders <orders@keystonesettlement.example>"],
+        "File # KS-5555\nProduct: Two Owner Search\n> File # ZZ-1\nNot read",
+    )
+    source = rules.email_source(mail(chain, subject="Fwd: Order"))
+    assert source.lines[:3] == (
+        "Subject: Fwd: Order",
+        "File # KS-5555",
+        "Product: Two Owner Search",
+    )
+    assert "File # ZZ-1" not in source.lines
+    assert "Not read" not in source.lines
+    assert not any(line.startswith(("From:", "Date:", "To:")) for line in source.lines)
+    for text in (OUTLOOK, chain):
+        stored = text.split("\n")
+        made = rules.email_source(mail(text, subject="Order"))
+        for line, where in zip(made.lines, made.wheres, strict=True):
+            if where.line is not None:
+                assert stored[where.line].strip() == line
+    assert rules.email_source(found).lines[1] == "File # AB-1234"

@@ -52,12 +52,6 @@ def answer(**given: ClaudeField | ClaudeNames) -> ClaudeReading:
     )
 
 
-@pytest.fixture
-def keyed(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("TITLECRM_ANTHROPIC_API_KEY", "sk-test")
-    settings.cache_clear()
-
-
 def answering(monkeypatch: pytest.MonkeyPatch, found: ClaudeReading | None) -> list[Any]:
     calls: list[Any] = []
 
