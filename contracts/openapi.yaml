@@ -44667,9 +44667,19 @@ components:
             format: date-time
           - type: 'null'
           title: Duplicate Of Order Created At
+        problem:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Problem
         text_body:
           type: string
           title: Text Body
+        history:
+          items:
+            $ref: '#/components/schemas/titlecrm__modules__intake__schemas__EventOut'
+          type: array
+          title: History
       type: object
       required:
       - id
@@ -44709,7 +44719,9 @@ components:
       - duplicate_of_order_status
       - duplicate_of_order_version
       - duplicate_of_order_created_at
+      - problem
       - text_body
+      - history
       title: DraftDetail
     DraftDismiss:
       properties:
@@ -44906,6 +44918,11 @@ components:
             format: date-time
           - type: 'null'
           title: Duplicate Of Order Created At
+        problem:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Problem
       type: object
       required:
       - id
@@ -44945,6 +44962,7 @@ components:
       - duplicate_of_order_status
       - duplicate_of_order_version
       - duplicate_of_order_created_at
+      - problem
       title: DraftOut
     DraftStatus:
       type: string
@@ -49460,6 +49478,11 @@ components:
             format: date-time
           - type: 'null'
           title: Applied At
+        history:
+          items:
+            $ref: '#/components/schemas/titlecrm__modules__intake__schemas__EventOut'
+          type: array
+          title: History
       type: object
       required:
       - messages
@@ -49469,6 +49492,7 @@ components:
       - lender
       - former_names
       - applied_at
+      - history
       title: OrderDocumentsOut
     OrderHitOut:
       properties:
@@ -52927,6 +52951,13 @@ components:
       - refused
       - cancelled
       title: RequestStatus
+    Result:
+      type: string
+      enum:
+      - done
+      - failed
+      - skipped
+      title: Result
     RetentionChange:
       properties:
         days:
@@ -55582,6 +55613,21 @@ components:
           title: Needs Reason
       type: object
       title: StatusUpdate
+    Step:
+      type: string
+      enum:
+      - received
+      - read_email
+      - read_files
+      - read_with_claude
+      - checked
+      - changed
+      - order_created
+      - retried
+      - dismissed
+      - reopened
+      - recovered
+      title: Step
     StepOut:
       properties:
         key:
@@ -57537,6 +57583,33 @@ components:
       - status
       - count
       title: StatusCount
+    titlecrm__modules__intake__schemas__EventOut:
+      properties:
+        at:
+          type: string
+          format: date-time
+          title: At
+        step:
+          $ref: '#/components/schemas/Step'
+        result:
+          $ref: '#/components/schemas/Result'
+        detail:
+          additionalProperties: true
+          type: object
+          title: Detail
+        by:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: By
+      type: object
+      required:
+      - at
+      - step
+      - result
+      - detail
+      - by
+      title: EventOut
     titlecrm__modules__invoices__rules__EntryKind:
       type: string
       enum:

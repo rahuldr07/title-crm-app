@@ -24,6 +24,7 @@ from titlecrm.modules.intake.schemas import (
     ChangeOut,
     DraftDetail,
     DraftOut,
+    EventOut,
     InstructionOut,
     MessageOut,
     ReadingOut,
@@ -37,6 +38,7 @@ from titlecrm.modules.orders import (
     order_numbers,
 )
 from titlecrm.modules.permissions import covers
+from titlecrm.modules.staff import names_of_accounts
 
 OPEN = (DraftStatus.READY, DraftStatus.NEEDS_REVIEW)
 READ = "intake.read_documents"
@@ -230,6 +232,7 @@ async def present(ctx: RequestContext, drafts: Sequence[IntakeDraft]) -> list[Dr
                 duplicate_of_order_status=like.status_code if like else None,
                 duplicate_of_order_version=like.lock_version if like else None,
                 duplicate_of_order_created_at=like.created_at if like else None,
+                problem=draft.problem,
             )
         )
     return shown
@@ -239,7 +242,27 @@ async def present_one(ctx: RequestContext, draft: IntakeDraft) -> DraftDetail:
     await ctx.db.flush()
     (shown,) = await present(ctx, [draft])
     body = select(IntakeMessage.text_body).where(IntakeMessage.id == draft.message_id)
-    return DraftDetail(**dict(shown), text_body=(await ctx.db.execute(body)).scalar_one())
+    return DraftDetail(
+        **dict(shown),
+        text_body=(await ctx.db.execute(body)).scalar_one(),
+        history=await events_of(ctx, draft.message_id),
+    )
+
+
+async def events_of(ctx: RequestContext, message_id: UUID) -> list[EventOut]:
+    events = await history(ctx, message_id)
+    actors = {event.actor_id for event in events if event.actor_id is not None}
+    names = await names_of_accounts(ctx, actors) if actors else {}
+    return [
+        EventOut(
+            at=event.at,
+            step=event.step,
+            result=event.result,
+            detail=event.detail,
+            by=names.get(event.actor_id) if event.actor_id else None,
+        )
+        for event in events
+    ]
 
 
 def address_out(ctx: RequestContext, found: IntakeAddress | None) -> AddressOut:

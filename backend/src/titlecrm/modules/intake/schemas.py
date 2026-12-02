@@ -1,10 +1,10 @@
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StringConstraints
 
 from titlecrm.core.schemas import Instant, Page, Text
-from titlecrm.modules.intake.models import DraftStatus
+from titlecrm.modules.intake.models import DraftStatus, Result, Step
 from titlecrm.modules.intake.rules import Tier
 
 Line = Annotated[Text, Field(min_length=1, max_length=200)]
@@ -101,6 +101,14 @@ class ChangeOut(BaseModel):
     draft: str | None
 
 
+class EventOut(BaseModel):
+    at: Instant
+    step: Step
+    result: Result
+    detail: dict[str, Any]
+    by: str | None
+
+
 class DraftOut(BaseModel):
     id: UUID
     status: DraftStatus
@@ -139,10 +147,12 @@ class DraftOut(BaseModel):
     duplicate_of_order_status: str | None
     duplicate_of_order_version: int | None
     duplicate_of_order_created_at: Instant | None
+    problem: str | None
 
 
 class DraftDetail(DraftOut):
     text_body: str
+    history: list[EventOut]
 
 
 class PageOut(BaseModel):
@@ -182,6 +192,7 @@ class OrderDocumentsOut(BaseModel):
     lender: str | None
     former_names: list[str]
     applied_at: Instant | None
+    history: list[EventOut]
 
 
 class DraftFilter(Page):

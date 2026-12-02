@@ -9,7 +9,14 @@ from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import NotFound
 from titlecrm.core.orm import close_to, paged, word_start
 from titlecrm.core.words import MOST_FOUND
-from titlecrm.modules.intake.loading import OPEN, find_draft, present, present_one, shown_status
+from titlecrm.modules.intake.loading import (
+    OPEN,
+    events_of,
+    find_draft,
+    present,
+    present_one,
+    shown_status,
+)
 from titlecrm.modules.intake.models import IntakeAttachment, IntakeDraft, IntakeMessage, IntakePage
 from titlecrm.modules.intake.schemas import (
     DocumentsOut,
@@ -224,6 +231,7 @@ async def order_documents(ctx: RequestContext, order_id: UUID) -> OrderDocuments
             lender=None,
             former_names=[],
             applied_at=None,
+            history=[],
         )
     newest = drafts[0]
     return OrderDocumentsOut(
@@ -236,4 +244,5 @@ async def order_documents(ctx: RequestContext, order_id: UUID) -> OrderDocuments
         lender=newest.lender,
         former_names=list(newest.former_names),
         applied_at=newest.decided_at if newest.applied else None,
+        history=await events_of(ctx, newest.message_id),
     )
