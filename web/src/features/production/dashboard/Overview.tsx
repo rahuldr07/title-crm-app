@@ -86,7 +86,7 @@ export function WorkCards({ needs, stages, waiting, load }: { needs: readonly Ne
                 <thead>
                   <tr>
                     <Th className="tf-table__no">S.No.</Th>
-                    <Th>Department</Th>
+                    <Th className="pl-6">Department</Th>
                     <Th>Available Staff</Th>
                     <Th>Assigned Work</Th>
                     <Th>Can Take More</Th>
@@ -96,7 +96,7 @@ export function WorkCards({ needs, stages, waiting, load }: { needs: readonly Ne
                   {load.lines.map((l, n) => (
                     <tr key={l.dept}>
                       <td className="tf-table__no">{n + 1}</td>
-                      <td>{l.dept}</td>
+                      <td className="pl-6">{l.dept}</td>
                       <td>{l.avail ?? l.sub}</td>
                       <td>{l.given ?? ''}</td>
                       <td className="font-semibold whitespace-nowrap">{l.room}</td>
