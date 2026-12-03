@@ -7,7 +7,7 @@ const Client = z.object({
   name: z.string(),
   active: z.boolean(),
   invoices_every_order: z.boolean(),
-  intake_automatic: z.optional(z.boolean()),
+  intake_automatic: z.nullish(z.boolean()),
   priority_divisor: z.nullable(z.number()),
   rush_divisor: z.nullable(z.number()),
   rush_minimum_hours: z.nullable(z.number()),

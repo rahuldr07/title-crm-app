@@ -227,7 +227,7 @@ function Inbox() {
         {loading ? (
           <Note>Loading the drafts from the server.</Note>
         ) : !draft ? (
-          <Note>{view === 'waiting' ? 'No emails waiting. Each email forwarded to the address above becomes a draft here, and nothing becomes an order until a person presses Create order.' : 'Nothing here.'}</Note>
+          <Note>{view === 'waiting' ? 'No emails waiting. Each email forwarded to the address above becomes a draft here, and becomes an order when a person creates it, or by itself for clients switched on.' : 'Nothing here.'}</Note>
         ) : (
           <div className="@container">
             <div className="grid gap-(--stack) @min-[52rem]:grid-cols-[15.5rem_minmax(0,1fr)]">
