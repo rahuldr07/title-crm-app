@@ -55,10 +55,11 @@ async def _said(
         return []
     if kind is AliasKind.COUNTY:
         counties = [rules.CountyFact(c.id, c.state, c.name) for c in await county_names(ctx)]
+        states = {c.state for c in counties}
         said = [
             text
             for text in said
-            if rules.county_named(text, counties, draft.property_state) is None
+            if not any(rules.county_named(text, counties, state) for state in states)
         ]
     return said
 

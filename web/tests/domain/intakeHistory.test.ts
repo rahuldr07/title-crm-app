@@ -27,6 +27,7 @@ describe('a line of a row’s history', () => {
 
   it('names who did it and what they changed', () => {
     expect(stepLine(event('changed', 'done', { fields: ['client_id', 'property_street'] }, 'Asha Rao')).text).toContain('Changed by Asha Rao')
+    expect(stepLine(event('changed', 'done', { fields: ['client_id'], forgotten: ['a@b.example'] }, 'Asha Rao')).text).toBe('Changed by Asha Rao: client · address forgotten, it was used for two clients')
     expect(stepLine(event('dismissed', 'done', { reason: 'Spam' }, 'Asha Rao')).text).toBe('Dismissed by Asha Rao: Spam')
     expect(stepLine(event('retried')).text).toBe('Tried again by a person')
   })

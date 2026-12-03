@@ -595,3 +595,30 @@ def test_every_alias_route_needs_its_permission(served: Served, tenant: UUID) ->
     assert problem(viewer.post(f"{ALIASES}/{some}/remove")) == (403, "permissions.missing")
     manager = acting(served, tenant, "clients.manage")
     assert problem(manager.post(f"{ALIASES}/{some}/remove")) == (404, "intake.alias_not_found")
+
+
+async def test_a_county_alias_needs_the_known_state_of_its_county(
+    served: Served, tenant: UUID, company_engine: AsyncEngine, owner: Engine
+) -> None:
+    http = acting(served, tenant)
+    ids = world(http)
+    first = await sent(http, company_engine, tenant, 1, THERE, "County: Buxmont")
+    change(http, first, county_id=ids["PA/Bucks"])
+    assert [r[2] for r in rows(owner, tenant)] == ["buxmont"]
+
+    unknown = await sent(http, company_engine, tenant, 2, "County: Buxmont")
+    assert unknown["county_id"] is None
+    assert matches(http, unknown) == []
+    known = await sent(http, company_engine, tenant, 3, THERE, "County: Buxmont")
+    assert known["county_id"] == ids["PA/Bucks"]
+
+
+async def test_a_county_that_is_real_in_another_state_is_not_learned(
+    served: Served, tenant: UUID, company_engine: AsyncEngine, owner: Engine
+) -> None:
+    http = acting(served, tenant)
+    ids = world(http)
+    other = await sent(http, company_engine, tenant, 1, CAMDEN, "County: Bucks")
+    assert other["county_id"] is None
+    change(http, other, county_id=ids["NJ/Camden"])
+    assert rows(owner, tenant) == []

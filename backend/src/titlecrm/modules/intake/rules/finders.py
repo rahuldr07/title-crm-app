@@ -788,9 +788,7 @@ def find_county(
     named = said_county(lines, held)
     for name, index in named:
         alias = aliases.counties.get(normal(name))
-        if alias and any(
-            c.id == alias.target and (state is None or c.state == state) for c in counties
-        ):
+        if alias and any(c.id == alias.target and c.state == state for c in counties):
             return alias.target, index
     for name, index in named:
         if found := county_named(name, counties, state):

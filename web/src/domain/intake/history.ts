@@ -112,7 +112,7 @@ export function stepLine(e: IntakeEvent, from?: string): { text: string; tone: T
     case 'matched':
       return line(`Matched the ${words([d.field])[0] ?? 'detail'} from a learned name: “${text(d.text)}”`)
     case 'changed':
-      return line(`Changed by ${by}: ${words(d.fields).join(', ') || 'a detail'}${Array.isArray(d.learned) && d.learned.length ? ' · remembered for next time' : ''}`)
+      return line(`Changed by ${by}: ${words(d.fields).join(', ') || 'a detail'}${Array.isArray(d.learned) && d.learned.length ? ' · remembered for next time' : ''}${Array.isArray(d.forgotten) && d.forgotten.length ? ' · address forgotten, it was used for two clients' : ''}`)
     case 'order_created':
       return line(`Order ${text(d.order_number)} ${d.applied ? 'updated' : 'created'} by ${by}`)
     case 'retried':
