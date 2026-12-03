@@ -149,6 +149,7 @@ async def test_a_second_reading_keeps_each_draft_and_closes_the_extra_ones(
     assert mine[1]["property_street"] == "99 Oak St"
     assert mine[0]["status"] == "created"
     assert (second["status"], second["dismiss_reason"]) == ("dismissed", FEWER)
+    assert [e["by"] for e in second["history"] if e["step"] == "dismissed"] == [None]
     assert await row_count(company_engine, tenant) == 3
     answering(monkeypatch, mailed(order(STREETS[0], 1)))
     assert http.post(f"{DRAFTS}/{first[1]['id']}/retry").status_code == 200
@@ -157,6 +158,51 @@ async def test_a_second_reading_keeps_each_draft_and_closes_the_extra_ones(
     assert (mine[1]["status"], mine[1]["dismiss_reason"]) == ("dismissed", FEWER)
     assert mine[0]["status"] == "created"
     assert await row_count(company_engine, tenant) == 3
+
+
+@pytest.mark.usefixtures("keyed")
+async def test_a_created_draft_is_never_closed_by_a_fewer_reading(
+    served: Served,
+    tenant: UUID,
+    company_engine: AsyncEngine,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    http = acting(served, tenant)
+    first = await split(http, company_engine, tenant, monkeypatch)
+    message = first[0]["message"]["id"]
+    assert http.post(f"{DRAFTS}/{first[2]['id']}/create-order", json={}).status_code == 201
+    answering(monkeypatch, mailed(order(STREETS[0], 1)))
+    assert http.post(f"{DRAFTS}/{first[0]['id']}/retry").status_code == 200
+    await reading_again(company_engine, tenant, message)
+    mine = {d["position"]: d for d in await all_drafts(http, first)}
+    assert mine[2]["status"] == "created"
+    assert (mine[1]["status"], mine[1]["dismiss_reason"]) == ("dismissed", FEWER)
+    back = http.post(f"{DRAFTS}/{first[1]['id']}/reopen")
+    assert back.status_code == 200, back.text
+    assert back.json()["status"] != "dismissed"
+
+
+@pytest.mark.usefixtures("keyed")
+@pytest.mark.parametrize("kind", ["new_order", "change", "question"])
+async def test_only_a_new_order_can_be_ready(
+    served: Served,
+    tenant: UUID,
+    company_engine: AsyncEngine,
+    monkeypatch: pytest.MonkeyPatch,
+    kind: str,
+) -> None:
+    http = acting(served, tenant)
+    world(http)
+    answering(monkeypatch, mailed(order(STREETS[0], 1), kind=kind))
+    await deliver(company_engine, tenant, orders_mail(STREETS[:1]))
+    await read_with_claude(company_engine, tenant)
+    [draft] = drafts(http)
+    assert (draft["kind"], draft["status"], draft["missing"]) == (
+        kind,
+        "ready" if kind == "new_order" else "needs_review",
+        [],
+    )
+    assert draft["duplicate_of_order_id"] is None
 
 
 async def all_drafts(http: TestClient, first: list[dict[str, Any]]) -> list[dict[str, Any]]:
