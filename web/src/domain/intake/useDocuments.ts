@@ -74,7 +74,7 @@ export function useOrderDocuments(o: Order): { set: DocSet | null; form: OrderFo
         file: o.ref ?? null,
         product: products.find((p) => p.id === o.srv?.productId)?.name ?? o.pr,
         due: due(o),
-        address: place(`${detail.data.property_street}, ${detail.data.property_city}`, detail.data.property_state, detail.data.property_zip),
+        address: place([detail.data.property_street, detail.data.property_city].filter(Boolean).join(', '), detail.data.property_state, detail.data.property_zip),
         county: county(o),
         parcel: detail.data.parcel_number,
         sellers: detail.data.sellers,
