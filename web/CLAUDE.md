@@ -492,8 +492,8 @@ bar that sticks to the bottom, a `--card` band over a hairline, above `BottomNav
   when focus fell to `<body>`; a change from a refetch moves nothing. Its one caller is Payroll; Billing's
   This month reads the same `billingSteps()` (`billingMonth.ts`: `bill`, `issue`, `send`, `pay`,
   `overdue`, the first step with rows is `now`; the seed has no `issue`, the server no `send`) but
-  draws it compactly, as the reference asks: one step picker (`BillingSteps.tsx`, a `Select` with each
-  step's count and a Current step, Pending or Done tag) and the picked step's rows under it. Payroll's
+  draws each step as a foldable card, the way Reports folds its tables (`BillingSteps.tsx`: the
+  step's count and a Current step, Pending or Done tag in its head, the current step open). Payroll's
   checklist is `PayrollSteps.tsx` over `payrollSteps()` in `runChecklist.ts`: `attendance`, `figures`,
   `review`, `approve`, `publish`, `bank`; "Finish the review" is page state and decides nothing,
   and `bank` stays open with `publish`.
