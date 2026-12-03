@@ -25,7 +25,7 @@ invariants are in `web/CLAUDE.md`.
 - Title CRM is a multi-tenant B2B SaaS for US title-search and abstract companies whose production team
   (about 28 people per company) works from India. Scope document: `Title-CRM-PRD.pdf` (17 Sep 2026),
   written against the prototype.
-- Modules: order intake from email (AI extracts fields, a person confirms); the order pipeline
+- Modules: order intake from email (AI extracts fields; a person confirms, or the order is made by itself for a client an admin switched on); the order pipeline
   (Search → Search QC → Typing → Typing QC → RTS, with exception branches Doc Req, Hold, Fee Approval,
   Eff Date, Clarification, Canceled); a rules-based assignment engine; the SLA clock; invoicing in USD;
   leads; a full India HRMS (attendance, leave, payroll with PF/ESI/PT/TDS, payslips, statutory files,
@@ -656,9 +656,10 @@ of the task can start without it.
   BE-13: moving a linked account into or out of a department that carries grants (change, invite, reactivate) needs `permissions.manage` and a step-up and writes a permission event; `set_pay` needs a step-up for sealed and bank fields, locks the member `FOR NO KEY UPDATE`, maps a number clash by exact constraint name and returns `PayOut` only with `people.pay.view`; leaving or reactivating an account with a non-default role, a granting department or `permissions.manage` needs `permissions.manage` and a step-up, nobody records their own leaving, the last day is bounded to today and joining cannot pass it; CTC history is append-only `staff_ctc_history` (read with `people.pay.view` at `/pay/history`), chosen over un-redacting `annual_ctc` in the audit log because the audit log is read with `audit.view`, which does not imply pay access; the log scrubber hides `uan`, `esic_number`, `bank_ifsc`, `bank_account_name`, `annual_ctc` and `csv`; a QC pairing to a retired department is refused; personal fields (phone, personal email, address, emergency contact, date of birth) are returned only to `people.manage` holders and the person.
   BE-18, BE-22, BE-23: money columns are excluded from the audit log; the invoice-lines trigger also runs on insert and checks the new invoice, and `void_note`, `created_by_id` and `issued_by_id` freeze with the invoice; an order's ratings are limited to the rater and the rated person without `quality.view`; a rating older than the stage's latest finish no longer counts after a redo; an order on an issued invoice cannot be reopened until the invoice is fully credited (a trigger, answered as 409 `orders.invoiced`) and issuing holds the orders `FOR SHARE`; lead CSV import answers 422 on `csv.Error`; invoices gain a `credited` status and a `partly_paid` flag that survives overdue; issue dates may not pass before the start of last month, and payments and credit notes may not pre-date the invoice; the CSV formula guard looks past leading whitespace and control characters; invoice filters run in SQL and the export is capped at 5000 invoices; `lock_lead` uses `FOR NO KEY UPDATE`; a closed lead cannot be re-flagged.
   Deferred: a department code race on concurrent creation, and the web screens for the credited status, CTC history and the `partly_paid` flag.
-- **BE-24 · Email intake** · depends on BE-15, BE-05, BE-11 · **In review (first cut)** (migrations 0059, 0080)
+- **BE-24 · Email intake** · depends on BE-15, BE-05, BE-11 · **In review (first cut)** (migrations 0059, 0080, 0093)
   Decided 12 Nov 2026: a forwarding address per company first, the storage provider chosen later, and
-  a person always confirms a draft. Built: `infrastructure/storage.py` (one interface, a local-disk
+  a person always confirms a draft (replaced for switched-on clients, 2 Dec 2026:
+  `backend/decisions/intake-automatic.md`). Built: `infrastructure/storage.py` (one interface, a local-disk
   driver, keys under the company's id); `intake_addresses`, `intake_messages`, `intake_attachments`
   and `intake_drafts`; `intake.receive_message` (company from the recipient, an unknown one logged
   and answered like any other; dedupe by event id, Message-ID and content hash; size and attachment

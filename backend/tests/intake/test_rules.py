@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 from uuid import UUID
@@ -731,3 +732,60 @@ def test_aliases_drop_inactive_targets_and_overlay_the_clients_own() -> None:
     assert {t: a.target for t, a in unknown.products.items()} == {"two owner": UUID(int=12)}
     chosen = made("nobody@elsewhere.example", lib)
     assert set(chosen.products) == {"two owner", "lib only"}
+
+
+CLEAN = rules.Judged(
+    kind="new_order",
+    values={
+        "client_id": "c",
+        "product_id": "p",
+        "county_id": "k",
+        "property_street": "12 Elm St",
+        "property_city": "Dover",
+        "property_state": "DE",
+    },
+    readings={},
+    alike=False,
+    claude="agreed",
+    trusted=True,
+    touched=False,
+    forwarded=False,
+    alias_unverified=False,
+    not_in_latest_reading=False,
+)
+
+
+def judged(**held: Any) -> rules.Judged:
+    return replace(CLEAN, **held)
+
+
+def test_verdict_lists_its_reasons_in_order() -> None:
+    assert rules.verdict(judged()) == []
+    alone = {
+        "kind": {"kind": "question"},
+        "client": {"values": {**CLEAN.values, "client_id": None}},
+        "product": {"values": {**CLEAN.values, "product_id": None}},
+        "county": {"values": {**CLEAN.values, "county_id": None}},
+        "address": {"values": {**CLEAN.values, "property_city": None}},
+        "to_check": {"readings": {"parcel_number": {"state": "missing"}}},
+        "duplicate": {"alike": True},
+        "claude": dict.fromkeys(("claude",)),
+        "claude_disagreed": {"claude": "disagreed"},
+        "several": {"claude": "several"},
+        "dmarc": {"trusted": False},
+        "forwarded": {"forwarded": True},
+        "alias_unverified": {"alias_unverified": True},
+        "not_in_latest_reading": {"not_in_latest_reading": True},
+        "touched": {"touched": True},
+    }
+    assert list(alone) == list(rules.REASONS)
+    for reason, held in alone.items():
+        assert rules.verdict(judged(**held)) == [reason]
+    everything: dict[str, Any] = {}
+    for held in alone.values():
+        everything.update(held)
+    everything["values"] = dict.fromkeys(CLEAN.values)
+    everything["claude"] = None
+    assert rules.verdict(judged(**everything)) == [
+        name for name in rules.REASONS if name not in ("claude_disagreed", "several")
+    ]

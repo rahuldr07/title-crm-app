@@ -1047,6 +1047,12 @@ request never waits behind the nightly re-placement for longer than that.
   day carries a live overtime claim, and a pay run leaves out overtime on a day already taken as an
   approved comp-off, because `attendance` cannot read `leave`.
 
+- A person and the automatic job confirm one draft. Both go through `confirm_draft`: the assignment
+  lock, then the draft row, which must still be open, so the second to commit rolls back with 409
+  `intake.draft_closed` (or the job skips) and the order made by the first stays alone. The
+  automatic path checks for a like open order again right after the assignment lock, so two jobs
+  for drafts with the same details make one order.
+
 ### The assignment engine
 
 - `order_stages` holds the placement (`assignee_id`, `planned_on`, source, trace, override reason). A
@@ -1268,7 +1274,8 @@ across companies, through `count_unhandled_events()`, and logs an error when the
 Decided on 12 Nov 2026: mail arrives through one forwarding address per company (connecting a Gmail
 or Outlook mailbox comes later), the file storage provider is chosen later (section 2,
 `infrastructure/storage.py`), and a person always confirms: a message becomes a draft, never an
-order by itself.
+order by itself. For a client an admin switches on, a clean draft becomes an order by itself
+(`decisions/intake-automatic.md`, below).
 
 **The address.** `intake_addresses` holds one active row per company (a partial unique index). The
 local part is the company's slug, a hyphen and 12 random characters from a 31-letter alphabet
@@ -1673,6 +1680,19 @@ file. An attachment is always `Content-Disposition: attachment`, the stored type
 on a short list (PDF, common images, text, CSV, Office files, zip) and `application/octet-stream`
 otherwise; a page image is `image/png`, `inline`, `private, max-age=86400, immutable`; both carry
 `nosniff`. Files are read from storage after the request's transaction has closed.
+
+**Automatic orders (2 Dec 2026, migration 0093).** `rules/verdict.py` turns a `Judged` draft into
+the reasons it is not clean, in the order of `REASONS`; `loading.judge` builds it (it needs the
+database, the rules stay standard-library only) and `recheck` writes it into the `checked` event.
+A reading with no person's correction stores the verdict as `reasons` and the values as
+`read_values`; a person's decision sets `agreed` when the confirmed values equal them, and
+`queries.shadow` counts the last 50 decided drafts. `intake.create_automatically` is deferred from
+`reread` when the verdict is empty, the client is switched on and the company is not paused, with
+`intake.auto:<draft>` as its queueing lock. It runs with `intake.manage` and `orders.create`, judges
+again, and either calls `confirm_draft` or writes `order_created` skipped. Trust is Resend's own
+DMARC `pass` only; `forwarded`, `alias_unverified` and `not_in_latest_reading` hold a draft whose
+client came from a forward, an unverified learned address or an order the latest reading dropped.
+`POST /api/intake/automatic` pauses every automatic creation of the company.
 
 **Not built yet:** mailbox connections; the confirmation mail to the client; the accuracy report over
 `corrected`; retention of inbound mail (`privacy` lists it with `enforced: false`, and its files

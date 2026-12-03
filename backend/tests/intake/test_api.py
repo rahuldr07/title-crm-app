@@ -34,7 +34,12 @@ def test_the_address_is_made_on_first_read_by_a_manager_and_rotated(
     served: Served, tenant: UUID, owner: Engine
 ) -> None:
     viewer = acting(served, tenant, *VIEW)
-    assert viewer.get(ADDRESS).json() == {"address": None, "created_at": None, "can_rotate": False}
+    assert viewer.get(ADDRESS).json() == {
+        "address": None,
+        "created_at": None,
+        "can_rotate": False,
+        "automatic_paused": False,
+    }
     assert problem(viewer.post(f"{ADDRESS}/rotate")) == (403, "permissions.missing")
     manager = acting(served, tenant, *MANAGE)
     first = manager.get(ADDRESS).json()

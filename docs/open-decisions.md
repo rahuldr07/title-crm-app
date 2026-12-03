@@ -310,7 +310,8 @@ Spec `docs/superpowers/specs/2026-11-23-pdf-orders-and-order-form-design.md`.
 99. **A revised order for one already in work.** When the inbox catches a revision of an open
     order, should it update that order, or always go to a lead? Today (as built): the person taking
     it in may apply it to the existing order; a person still confirms, and the change is recorded
-    in the order's activity. Product, speed and county changes are listed but left for a lead.
+    in the order's activity. Product, speed and county changes are listed but left for a lead. A
+    revision is never created automatically.
 100. **Name format for searching.** Do your counties want "LAST, FIRST"? If it varies by county, the
     format could be stored with the county links. Today (as built): every name, the former name
     included, is offered as `LAST, FIRST M` everywhere; no per-county format is stored.
@@ -318,6 +319,7 @@ Spec `docs/superpowers/specs/2026-11-23-pdf-orders-and-order-form-design.md`.
     which means sending the client's form (names, addresses) to Anthropic, processed in the US.
     May we, and from which hosting? Today (as built): off until an API key is configured; typed
     PDFs are still read by rules, and scanned pages are marked "could not be read" for a person.
+    Automatic creation needs it.
 
 ## Search (23 Nov 2026)
 
@@ -357,3 +359,13 @@ Spec `docs/superpowers/specs/2026-11-23-team-chat-design.md`; answered questions
     switch and no daily cap. Should each company be able to switch it off, and should there be a daily
     cap on mails read? Today (as built): one global key, no cap; a mail whose sender failed DMARC or
     that holds nothing is not sent.
+
+## Automatic orders from mail (2 Dec 2026)
+
+Decided: `backend/decisions/intake-automatic.md`.
+
+110. **Figures before switching on.** Should a client need a minimum (say 20 decided, 95% right)
+    before an admin may switch it on? Today (as built): none; the admin decides from the figures.
+111. **Mail through the generic hook.** Only Resend's DMARC verdict counts, so mail that still
+    arrives by the generic hook is never created automatically. Keep that? Today (as built):
+    never automatic.

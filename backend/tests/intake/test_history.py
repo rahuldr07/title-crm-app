@@ -307,6 +307,7 @@ async def test_people_actions_are_in_the_history(
         "read_email",
         "checked",
         "changed",
+        "checked",
         "dismissed",
         "reopened",
         "order_created",
@@ -316,6 +317,7 @@ async def test_people_actions_are_in_the_history(
         ("read_email", None),
         ("checked", None),
         ("changed", "Asha Rao"),
+        ("checked", "Asha Rao"),
         ("dismissed", "Asha Rao"),
         ("reopened", "Asha Rao"),
         ("order_created", "Asha Rao"),
@@ -325,7 +327,13 @@ async def test_people_actions_are_in_the_history(
         assert message is not None
         actors = {e.step: e.actor_id for e in await history(ctx, message)}
     people = {s: a for s, a in actors.items() if a is not None}
-    assert sorted(people) == [Step.CHANGED, Step.DISMISSED, Step.ORDER_CREATED, Step.REOPENED]
+    assert sorted(people) == [
+        Step.CHANGED,
+        Step.CHECKED,
+        Step.DISMISSED,
+        Step.ORDER_CREATED,
+        Step.REOPENED,
+    ]
     assert set(people.values()) == {PEOPLE[tenant]}
 
 
