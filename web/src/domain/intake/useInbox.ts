@@ -14,9 +14,10 @@ import type { Seen } from '@/domain/orders/orders.api'
 import { now } from '@/shared/lib/clock'
 import type { DraftChange, IntakeEvent, Reading, WireDraft } from './intake.api'
 import { isProblem, placeOf, queueOf, type Names } from './takeIn'
+import { todayOf } from './today'
 import { seedDrafts } from './seedDrafts'
 import { seedHistory } from './seedHistory'
-import { useDraft, useDrafts, useIntakeCaps, useIntakeWrites, type IntakeOutcome } from './useIntakeServer'
+import { useDraft, useDrafts, useIntakeAddress, useIntakeCaps, useIntakeWrites, type IntakeOutcome } from './useIntakeServer'
 
 type View = 'waiting' | 'created' | 'dismissed'
 
@@ -226,6 +227,11 @@ export function useInbox(view: View) {
     const fetched = view === 'waiting' ? [...(a ?? []), ...(b ?? [])] : (view === 'created' ? c : e) ?? []
     return queueOf(server ? fetched : seed.filter((d) => inView(d, view)))
   }, [server, seed, view, a, b, c, e])
+  const paused = useIntakeAddress().data?.automatic_paused ?? false
+  const today = useMemo(
+    () => (server ? todayOf([...(a ?? []), ...(b ?? [])], c ?? [], true, paused) : todayOf(seed.filter((d) => inView(d, 'waiting')), seed.filter((d) => inView(d, 'created')), false, false)),
+    [server, seed, a, b, c, paused],
+  )
   const writes = server ? { change: live.change, create: live.create, apply: live.apply, dismiss: live.dismiss, reopen: live.reopen, retry: live.retry } : seedWrites
-  return { drafts, loading: server && lists.some((q) => q.isLoading), failed: server && lists.some((q) => q.isError), capped: server && lists.some((q) => (q.data?.length ?? 0) >= 200), server, writes, names }
+  return { drafts, loading: server && lists.some((q) => q.isLoading), failed: server && lists.some((q) => q.isError), capped: server && lists.some((q) => (q.data?.length ?? 0) >= 200), server, writes, names, today, paused }
 }

@@ -46,6 +46,8 @@ const Event = z.object({
   by: z.nullable(z.string()),
 })
 
+const flag = z.pipe(z.nullish(z.boolean()), z.transform((v) => v ?? false))
+
 const DraftKind = z.enum(['new_order', 'change', 'cancel', 'question', 'not_order'])
 
 const Draft = z.object({
@@ -90,11 +92,16 @@ const Draft = z.object({
   kind: z.pipe(z.nullish(DraftKind), z.transform((v) => v ?? 'new_order')),
   position: z.pipe(z.nullish(z.number()), z.transform((v) => v ?? 0)),
   orders_in_mail: z.pipe(z.nullish(z.number()), z.transform((v) => v ?? 1)),
+  automatic: flag,
+  reasons: z.pipe(z.nullish(z.array(z.string())), z.transform((v) => v ?? null)),
+  decided_at: z.pipe(z.nullish(z.string()), z.transform((v) => v ?? null)),
 })
 
 const DraftDetail = z.extend(Draft, { text_body: z.nullable(z.string()), history: z.array(Event) })
 
-const Address = z.object({ address: z.nullable(z.string()), created_at: z.nullable(z.string()), can_rotate: z.boolean() })
+const Address = z.object({ address: z.nullable(z.string()), created_at: z.nullable(z.string()), can_rotate: z.boolean(), automatic_paused: flag })
+
+const Shadow = z.object({ decided: z.number(), would_create: z.number(), right: z.number(), automatic: z.boolean(), paused: z.boolean() })
 
 const Made = z.object({ number: z.string() })
 
@@ -169,6 +176,8 @@ export interface DraftChange {
 
 export const fetchIntakeAddress = () => http.get('/intake/address', { schema: Address })
 export const rotateIntakeAddress = () => http.post('/intake/address/rotate', undefined, { schema: Address })
+export const pauseAutomatic = (paused: boolean) => http.post('/intake/automatic', { paused }, { schema: Address })
+export const fetchShadow = (clientId: string) => http.get(`/intake/clients/${encodeURIComponent(clientId)}/shadow`, { schema: Shadow })
 export type DraftStatus = WireDraft['status']
 
 export const fetchDrafts = (status: DraftStatus) => http.get(`/intake/drafts?status=${status}&limit=200`, { schema: z.array(Draft) })

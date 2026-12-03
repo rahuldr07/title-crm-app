@@ -191,6 +191,7 @@ export interface Client {
   terms: string
   active: boolean
   deal?: number | undefined
+  intakeAutomatic?: boolean | undefined
   priorityDivisor?: number | null | undefined
   rushDivisor?: number | null | undefined
   rushMinimumHours?: number | null | undefined

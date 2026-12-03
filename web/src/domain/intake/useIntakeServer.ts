@@ -5,7 +5,7 @@ import { createWriteQueue } from '@/shared/lib/writeQueue'
 import { useBook } from '@/domain/clients/clientBook'
 import type { Seen } from '@/domain/orders/orders.api'
 import { failureOf } from '@/domain/orders/orderMoves'
-import { applyToOrder, changeDraft, createFromDraft, dismissDraft, fetchDraft, fetchAliases, fetchDrafts, fetchIntakeAddress, fetchWaitingCount, removeAlias, reopenDraft, retryDraft, rotateIntakeAddress, type DraftChange, type DraftStatus } from './intake.api'
+import { applyToOrder, changeDraft, createFromDraft, dismissDraft, fetchDraft, fetchAliases, fetchDrafts, fetchIntakeAddress, fetchShadow, fetchWaitingCount, pauseAutomatic, removeAlias, reopenDraft, retryDraft, rotateIntakeAddress, type DraftChange, type DraftStatus } from './intake.api'
 
 const KEY = ['intake']
 
@@ -80,6 +80,7 @@ export function useIntakeWrites() {
     dismiss: (id: string, reason: string) => attempt(async () => void (await dismissDraft(id, reason))),
     reopen: (id: string) => attempt(async () => void (await reopenDraft(id))),
     retry: (id: string) => attempt(async () => void (await retryDraft(id))),
+    pause: (paused: boolean) => attempt(async () => void (await pauseAutomatic(paused))),
     rotate: () => attempt(async () => void (await rotateIntakeAddress())),
   }
 }
@@ -90,6 +91,18 @@ export function useClientAliases(clientId: string | null) {
   return useQuery({
     queryKey: [...KEY, 'aliases', clientId, account?.account_id, account?.tenant_id],
     queryFn: () => fetchAliases(clientId ?? ''),
+    enabled: clientId !== null && server && caps.viewClients,
+    retry: false,
+    staleTime: 15_000,
+  })
+}
+
+export function useShadow(clientId: string | null) {
+  const { account } = useSession()
+  const { server, caps } = useBook()
+  return useQuery({
+    queryKey: [...KEY, 'shadow', clientId, account?.account_id, account?.tenant_id],
+    queryFn: () => fetchShadow(clientId ?? ''),
     enabled: clientId !== null && server && caps.viewClients,
     retry: false,
     staleTime: 15_000,

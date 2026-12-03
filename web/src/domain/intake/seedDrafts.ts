@@ -65,6 +65,9 @@ const BLANK: Omit<WireDraft, 'id' | 'created_at' | 'message'> = {
   kind: 'new_order',
   position: 0,
   orders_in_mail: 1,
+  automatic: false,
+  reasons: null,
+  decided_at: null,
 }
 
 function draft(at: Date, id: string, m: Mail, over: Partial<WireDraft>): WireDraft {
@@ -167,6 +170,7 @@ function fax(at: Date): WireDraft {
   return draft(at, 'seed-ks-7714', { minutes: 27, from: 'fax@kesslerabstract.example', name: 'Kessler Abstract Co.', subject: 'Fax: search request (1 page)', files: [[f, 'fax_0548.pdf', 96_256]] }, {
     client_id: 'Kessler Abstract Co.',
     client_file_number: 'KS-7714',
+    reasons: ['dmarc'],
     product_id: 'TOS',
     property_street: '415 Quarry St',
     property_city: 'Easton',
@@ -255,6 +259,7 @@ function kept(at: Date): WireDraft {
 function large(at: Date): WireDraft {
   return draft(at, 'seed-lg-0033', { minutes: 14, from: 'closings@harborlight.example', name: 'T. Sample', subject: 'Closing package, 9 Pier Rd (scanned set)', files: [] }, {
     problem: 'too_large',
+    reasons: ['client'],
     missing: ['product_id', 'property_street', 'property_city', 'property_state'],
   })
 }

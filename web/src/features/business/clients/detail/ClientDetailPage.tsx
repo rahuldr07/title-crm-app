@@ -41,6 +41,7 @@ import { ClientStatement } from './ClientStatement'
 import { ClientOrders } from './ClientOrders'
 import { ClientContacts } from './ClientContacts'
 import { ClientAliases } from './ClientAliases'
+import { ClientIntake } from './ClientIntake'
 import { ClientTerms } from './ClientTerms'
 import { usePrefixes } from './prefixes'
 import { statementMail } from './statementMail'
@@ -216,6 +217,7 @@ function ClientDetail() {
         {tab === 'Contacts and notes' ? (
           <>
             <ClientContacts client={c} />
+            {server && c.id ? <ClientIntake clientId={c.id} /> : null}
             {server && c.id ? <ClientAliases clientId={c.id} name={c.n} /> : null}
           </>
         ) : null}

@@ -54,6 +54,7 @@ export function bodyOf(key: FieldKey, text: string): DraftChange | string {
 export const confirmOf = (row: FieldRow, d: WireDraft): DraftChange => ({ confirm: row.wire.filter((w) => d.readings[w]?.state === 'unsure') })
 
 export function statusLine(d: WireDraft, left: number): string {
+  if (d.status === 'created' && d.automatic) return `Created automatically · order ${d.order_number ?? ''}. The form and the email are saved on it.`
   if (d.status === 'created') return d.applied ? `Order ${d.order_number ?? ''} was updated from this email.` : `Done · order ${d.order_number ?? ''}. The form and the email are saved on it.`
   if (d.status === 'dismissed') return d.dismiss_reason ? `Dismissed: ${d.dismiss_reason}` : 'Dismissed.'
   if (d.reading === 'reading') return 'Still reading the form…'

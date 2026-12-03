@@ -1,4 +1,5 @@
 import type { IntakeEvent, WireDraft } from './intake.api'
+import { REASON_WORDS } from './today'
 import { KINDS, LABELS, problemOfMail, WIRES, type FieldKey } from './takeIn'
 
 export type Tone = 'ok' | 'warn' | 'bad'
@@ -51,6 +52,16 @@ const tooLarge = (bytes: unknown): string => {
   return size ? `too large to read (${size})` : 'too large to read'
 }
 
+const notAutomatic = (d: IntakeEvent['detail']): string => {
+  const reason = text(d.reason)
+  if (reason === 'not_ready') {
+    const why = (Array.isArray(d.reasons) ? d.reasons : []).map((r) => REASON_WORDS[String(r)] ?? String(r).replace(/_/g, ' ').toLowerCase())
+    return why.length ? `not ready (${why.join(', ')})` : 'not ready'
+  }
+  if (reason.startsWith('intake.')) return 'it was refused'
+  return REASON_WORDS[reason]?.toLowerCase() ?? (reason.replace(/_/g, ' ') || 'no reason given')
+}
+
 const FAILURES: Record<string, string> = {
   unreadable: 'could not be read',
   not_fetched: 'could not be fetched',
@@ -84,6 +95,7 @@ export function stepLine(e: IntakeEvent, from?: string): { text: string; tone: T
     const why = whyFailed(d)
     return line(`${gerund} failed${why ? `: ${why}` : ''}`, 'bad')
   }
+  if (e.result === 'skipped' && e.step === 'order_created') return line(`Not created automatically: ${notAutomatic(d)}`, 'warn')
   if (e.result === 'skipped') return line(e.step === 'read_with_claude' ? (SKIPPED[text(d.reason)] ?? 'Not checked with Claude') : `${gerund} was skipped`, 'warn')
   switch (e.step) {
     case 'received': {
@@ -103,6 +115,7 @@ export function stepLine(e: IntakeEvent, from?: string): { text: string; tone: T
     case 'checked': {
       const waiting = kindWord(d.kind)
       if (waiting) return line(`Waiting for a person: ${waiting}`, 'warn')
+      if (d.would_create === true) return line('Ready; clean enough to create automatically')
       const left = words(Array.isArray(d.problems) && d.problems.length ? d.problems : d.missing)
       if (left.length) return line(`${left.length} to check: ${left.join(', ')}`, 'warn')
       const like = text(d.duplicate_of)
@@ -114,6 +127,7 @@ export function stepLine(e: IntakeEvent, from?: string): { text: string; tone: T
     case 'changed':
       return line(`Changed by ${by}: ${words(d.fields).join(', ') || 'a detail'}${Array.isArray(d.learned) && d.learned.length ? ' · remembered for next time' : ''}${Array.isArray(d.forgotten) && d.forgotten.length ? ' · address forgotten, it was used for two clients' : ''}`)
     case 'order_created':
+      if (d.automatic) return line(`Order ${text(d.order_number)} created automatically`)
       return line(`Order ${text(d.order_number)} ${d.applied ? 'updated' : 'created'} by ${by}`)
     case 'retried':
       return line(`Tried again by ${by}`)

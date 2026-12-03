@@ -26,6 +26,7 @@ import { useUi } from '@/shared/ui/UiProvider'
 import { DISMISS_AS, canApply, dismissReason, statusLine } from './draftText'
 import { DraftSheet } from './DraftSheet'
 import { InboxHead } from './InboxHead'
+import { InboxToday } from './InboxToday'
 import { useInboxCount } from './inboxCount'
 import { InboxQueue } from './InboxQueue'
 
@@ -52,7 +53,7 @@ function Inbox() {
   const caps = useIntakeCaps()
   const pending = useIntakeWritesPending()
   const [view, setView] = useState<View>('waiting')
-  const { drafts, loading, failed, capped, server, writes, names } = useInbox(view)
+  const { drafts, loading, failed, capped, server, writes, names, today, paused } = useInbox(view)
   const waiting = useInboxCount() ?? drafts.length
   const [cur, setCur] = useState<string | null>(null)
   const [arrived, setArrived] = useState(0)
@@ -218,6 +219,7 @@ function Inbox() {
       <InboxHead />
       <Fault text={failed ? 'The drafts could not be read from the server. Reload to try again.' : null} />
       {capped ? <Note bottom={12}>Showing the newest 200 of each kind.</Note> : null}
+      <InboxToday today={today} paused={paused} onOpen={() => { setView('created'); setCur(null) }} />
       <div className="mb-3">
         <Seg label="Show" value={view} onChange={(v) => { setView(v); setCur(null) }} options={[['waiting', 'Waiting', waiting], ['created', 'Created'], ['dismissed', 'Dismissed']]} />
       </div>

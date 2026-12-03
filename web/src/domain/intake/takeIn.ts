@@ -152,7 +152,7 @@ export const problemsOf = (rows: FieldRow[]): FieldKey[] => rows.filter((r) => i
 const problemKeys = (d: WireDraft): FieldKey[] => KEYS.filter((key) => hasProblem(d, key))
 
 export function chipOf(d: WireDraft): { text: string; tone: 'v' | 'r' | 'b' | 'n' } {
-  if (d.status === 'created') return { text: `Done · ${d.order_number ?? ''}`, tone: 'v' }
+  if (d.status === 'created') return { text: `${d.automatic ? 'Done automatically' : 'Done'} · ${d.order_number ?? ''}`, tone: 'v' }
   if (d.status === 'dismissed') return { text: 'Dismissed', tone: 'n' }
   const left = problemKeys(d).length
   const filled = (d.problem === 'too_large' || d.problem === 'unreadable') && !left
