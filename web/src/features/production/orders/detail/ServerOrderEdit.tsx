@@ -1,21 +1,21 @@
 import { Btn } from '@/shared/ui/Button'
-import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Field, Fields, Form, FormActions, FormAlert } from '@/shared/ui/Form'
 import { Textarea } from '@/shared/ui/Controls'
 import { Input } from '@/shared/ui/Input'
 import { Note } from '@/shared/ui/Layout'
-import { CopyButton } from '@/shared/ui/CopyButton'
 import { useFormAlert } from '@/shared/hooks/useFormAlert'
 import { useZodForm } from '@/shared/hooks/useZodForm'
 import { useUi } from '@/shared/ui/UiProvider'
 import { blockedBy } from '@/shared/lib/buttonProps'
-import { fmtDate } from '@/shared/lib/format'
+import type { DocSet } from '@/shared/lib/docView'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useOrderPage, useOrderPageWrites } from '@/domain/orders/useOrderPage'
 import type { OrderEdit, WireOrderDetail } from '@/domain/orders/orders.api'
+import type { OrderForm } from '@/domain/intake/searchForms'
 import type { ServerOrder } from '@/data/types'
 import { orderEditSchema } from './orderEditSchema'
 import { editOf, valuesOf } from './orderEdit'
+import { OrderDetails, type Point } from './OrderDetails'
 
 function EditForm({ detail, onCancel, onSave }: { detail: WireOrderDetail; onCancel: () => void; onSave: (edit: OrderEdit) => Promise<string | null> }) {
   const before = valuesOf(detail)
@@ -74,13 +74,7 @@ function EditForm({ detail, onCancel, onSave }: { detail: WireOrderDetail; onCan
   )
 }
 
-const dayText = (iso: string | null): string => {
-  if (!iso) return 'Not captured yet'
-  const [y, m, d] = iso.split('-').map(Number)
-  return fmtDate(new Date(y ?? 0, (m ?? 1) - 1, d ?? 1))
-}
-
-export function ServerOrderEdit({ srv, order }: { srv: ServerOrder; order: string }) {
+export function ServerOrderDetails({ srv, order, form, place, set, lit, onPoint }: { srv: ServerOrder; order: string; form: OrderForm | null; place: string; set: DocSet | null; lit: string | null; onPoint: Point }) {
   const { account } = useSession()
   const page = useOrderPage(srv.uuid)
   const writes = useOrderPageWrites(srv.uuid)
@@ -93,7 +87,6 @@ export function ServerOrderEdit({ srv, order }: { srv: ServerOrder; order: strin
       : !d
         ? 'Loading the details.'
         : null
-  const names = (list: readonly string[] | undefined) => (list?.length ? list.join(', ') : 'Not captured yet')
 
   const edit = () => {
     if (!d) return
@@ -115,44 +108,20 @@ export function ServerOrderEdit({ srv, order }: { srv: ServerOrder; order: strin
     })
   }
 
+  if (!d && !form) return <Note margin={0}>{page.failed ? 'The details could not be read from the server. Reload to try again.' : 'Loading the details.'}</Note>
   return (
-    <Card>
-      <CardHead
-        title="Search details"
-        actions={
-          <Btn size="sm" variant="outline" {...blockedBy(locked)} onClick={edit}>
-            Edit details
-          </Btn>
-        }
-      />
-      <CardBody>
-        <Fields>
-          <Field label="Client file number" as="text">
-            <span className="inline-flex items-center gap-1 font-mono">
-              {d?.client_file_number ?? 'Not captured yet'}
-              {d?.client_file_number ? <CopyButton value={d.client_file_number} what="file number" /> : null}
-            </span>
-          </Field>
-          <Field label="Parcel ID" as="text">
-            <span className="inline-flex items-center gap-1 font-mono">
-              {d?.parcel_number ?? 'Not captured yet'}
-              {d?.parcel_number ? <CopyButton value={d.parcel_number} what="parcel ID" /> : null}
-            </span>
-          </Field>
-          <Field label="Effective date" as="text">
-            <span>{dayText(d?.effective_on ?? null)}</span>
-          </Field>
-          <Field label="Buyers" as="text">
-            <span>{names(d?.buyers)}</span>
-          </Field>
-          <Field label="Sellers" as="text">
-            <span>{names(d?.sellers)}</span>
-          </Field>
-          <Field label="Instructions" as="text" wide>
-            <span>{d?.instructions ?? 'None'}</span>
-          </Field>
-        </Fields>
-      </CardBody>
-    </Card>
+    <OrderDetails
+      form={form}
+      detail={d}
+      place={place}
+      set={set}
+      lit={lit}
+      onPoint={onPoint}
+      edit={
+        <Btn size="sm" variant="outline" {...blockedBy(locked)} onClick={edit}>
+          Edit details
+        </Btn>
+      }
+    />
   )
 }

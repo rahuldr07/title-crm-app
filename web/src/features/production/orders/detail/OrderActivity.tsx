@@ -41,7 +41,7 @@ export function OrderActivity({ events, notes, costs, waiting, when, postOff, re
   const feed = activityFeed(events, notes, costs, filter, waiting)
 
   return (
-    <Card id="activity" className="min-w-0" collapsible defaultOpen={false}>
+    <Card id="activity" className="min-w-0" collapsible>
       <CardHead title="Notes and activity" />
       <CardBody>
         <div className="grid gap-3">
