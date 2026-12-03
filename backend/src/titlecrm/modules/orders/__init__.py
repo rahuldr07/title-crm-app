@@ -7,6 +7,7 @@ from titlecrm.modules.orders.queries import DeliveredOrder as DeliveredOrder
 from titlecrm.modules.orders.queries import LateOrder as LateOrder
 from titlecrm.modules.orders.queries import OrderFacts as OrderFacts
 from titlecrm.modules.orders.queries import OrderLikeness as OrderLikeness
+from titlecrm.modules.orders.queries import OrderRef as OrderRef
 from titlecrm.modules.orders.queries import alert_facts as alert_facts
 from titlecrm.modules.orders.queries import delivered_order_count as delivered_order_count
 from titlecrm.modules.orders.queries import delivered_orders as delivered_orders

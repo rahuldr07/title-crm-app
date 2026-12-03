@@ -95,7 +95,7 @@ export function stepLine(e: IntakeEvent, from?: string): { text: string; tone: T
     case 'read_files':
       return line(`Read ${count(num(d.files), 'file')}, ${count(num(d.pages), 'page')}`)
     case 'read_with_claude': {
-      const orders = num(d.orders) > 1 ? ` · ${num(d.orders)} orders` : ''
+      const orders = num(d.kept) && num(d.kept) < num(d.orders) ? ` · first ${num(d.kept)} of ${num(d.orders)} orders read; the rest need a person` : num(d.orders) > 1 ? ` · ${num(d.orders)} orders` : ''
       const sorted = kindWord(d.kind)
       return line(`Checked with Claude${typeof d.fields === 'number' ? `: ${count(d.fields, 'detail')}` : ''}${orders}${sorted ? ` · sorted as ${sorted}` : ''}`)
     }
@@ -117,7 +117,7 @@ export function stepLine(e: IntakeEvent, from?: string): { text: string; tone: T
     case 'dismissed':
       return line(`Dismissed by ${by}${text(d.reason) ? `: ${text(d.reason)}` : ''}`)
     case 'reopened':
-      return line(`Brought back by ${by}`)
+      return line(text(d.reason) ? `Brought back: ${text(d.reason).replace(/\.$/, '').toLowerCase()}` : `Brought back by ${by}`)
     default:
       return line('Recovered after a stop')
   }

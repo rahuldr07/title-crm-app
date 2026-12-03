@@ -23,7 +23,7 @@ import { RowActions } from '@/shared/ui/RowActions'
 import { Seg } from '@/shared/ui/Seg'
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { useUi } from '@/shared/ui/UiProvider'
-import { DISMISS_AS, canApply, statusLine } from './draftText'
+import { DISMISS_AS, canApply, dismissReason, statusLine } from './draftText'
 import { DraftSheet } from './DraftSheet'
 import { InboxHead } from './InboxHead'
 import { useInboxCount } from './inboxCount'
@@ -75,7 +75,7 @@ function Inbox() {
   const live = draft?.status === 'ready' || draft?.status === 'needs_review'
   const like = live ? draft.duplicate_of_order_number : null
   const revised = !!like && !!draft?.changes.length
-  const dismissAs = draft && (draft.kind === 'cancel' || draft.kind === 'question' || draft.kind === 'not_order') ? DISMISS_AS[draft.kind] : null
+  const dismissAs = draft && (draft.kind === 'cancel' || draft.kind === 'question' || draft.kind === 'not_order') ? dismissReason(draft.kind, !!like) : null
   const cancelling = live && draft?.kind === 'cancel' && !!like
   const quiet = live && !!dismissAs && !cancelling
   const place = `${at + 1} of ${view === 'waiting' ? waiting : drafts.length}`
@@ -244,9 +244,11 @@ function Inbox() {
                           Open order {like}
                           <Key k="Enter" />
                         </Btn>
-                        <Btn variant="outline" busy={pending} {...closed} onClick={() => dismiss(DISMISS_AS.cancel)}>
-                          Dismiss
-                        </Btn>
+                        <span className="contents max-[820px]:hidden">
+                          <Btn variant="outline" busy={pending} {...closed} onClick={() => dismiss(DISMISS_AS.cancel)}>
+                            Dismiss
+                          </Btn>
+                        </span>
                       </>
                     ) : quiet ? (
                       <>
@@ -255,8 +257,8 @@ function Inbox() {
                           <Key k="Enter" />
                         </Btn>
                         <span className="contents max-[820px]:hidden">
-                          <Btn variant="outline" busy={pending} {...gate} onClick={() => void create()}>
-                            Create order
+                          <Btn variant="outline" busy={pending} {...gate} onClick={() => void create(!!like)}>
+                            {like ? 'Create as a new order' : 'Create order'}
                           </Btn>
                         </span>
                       </>
@@ -320,7 +322,7 @@ function Inbox() {
                         <RowActions
                           name="this email"
                           actions={[
-                            ...(quiet ? [{ label: 'Create order', refused: saving ?? gate.why ?? null, onSelect: () => void create() }] : []),
+                            ...(quiet && !like ? [{ label: 'Create order', refused: saving ?? gate.why ?? null, onSelect: () => void create() }] : []),
                             ...(cancelling ? [{ label: 'Dismiss', refused: saving ?? closed.why ?? null, onSelect: () => dismiss(DISMISS_AS.cancel) }] : []),
                             ...(live && like && !cancelling ? [{ label: 'Create as a new order', refused: saving ?? gate.why ?? null, onSelect: () => void create(true) }] : []),
                             ...(drafts.length > 1 ? [{ label: 'Skip', onSelect: () => step(1) }] : []),

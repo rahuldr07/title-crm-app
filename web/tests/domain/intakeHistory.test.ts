@@ -4,10 +4,20 @@ import { canRetry, problemLine, stepLine } from '@/domain/intake/history'
 import { seedDrafts } from '@/domain/intake/seedDrafts'
 import { seedHistory } from '@/domain/intake/seedHistory'
 import { chipOf } from '@/domain/intake/takeIn'
+import { dismissReason } from '@/features/production/orders/inbox/draftText'
 
 const event = (step: string, result: IntakeEvent['result'] = 'done', detail: Record<string, unknown> = {}, by: string | null = null): IntakeEvent => ({ at: '2026-08-03T12:00:00Z', step, result, detail, by })
 const draft = seedDrafts(new Date('2026-08-03T12:00:00Z'))[0] as WireDraft
 const unread = { ...draft, readings: {}, missing: ['product_id'] }
+
+describe('the one-press dismiss reason', () => {
+  it('says a cancel with no matching order has none, and keeps the other reasons', () => {
+    expect(dismissReason('cancel', false)).toBe('Cancel request, no matching order')
+    expect(dismissReason('cancel', true)).toBe('Cancel request, handled on the order')
+    expect(dismissReason('question', false)).toBe('A question, not an order')
+    expect(dismissReason('not_order', true)).toBe('Not an order')
+  })
+})
 
 describe('a line of a row’s history', () => {
   it('says what was received and warns when files were not kept', () => {
@@ -19,6 +29,13 @@ describe('a line of a row’s history', () => {
     expect(stepLine(event('changed', 'done', { fields: ['client_id', 'property_street'] }, 'Asha Rao')).text).toContain('Changed by Asha Rao')
     expect(stepLine(event('dismissed', 'done', { reason: 'Spam' }, 'Asha Rao')).text).toBe('Dismissed by Asha Rao: Spam')
     expect(stepLine(event('retried')).text).toBe('Tried again by a person')
+  })
+
+  it('says when only the first orders of a mail were read and when a draft came back', () => {
+    expect(stepLine(event('read_with_claude', 'done', { fields: 40, orders: 21, kept: 20, kind: 'new_order' })).text).toContain('first 20 of 21 orders read; the rest need a person')
+    expect(stepLine(event('read_with_claude', 'done', { fields: 9, orders: 3, kind: 'new_order' })).text).toContain('3 orders')
+    expect(stepLine(event('reopened', 'done', { reason: 'Found again on a new reading of this mail.' })).text).toBe('Brought back: found again on a new reading of this mail')
+    expect(stepLine(event('reopened', 'done', {}, 'Asha Rao')).text).toBe('Brought back by Asha Rao')
   })
 
   it('shows a failure as bad and a skipped Claude reading as a warning', () => {

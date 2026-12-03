@@ -8,6 +8,8 @@ export const DISMISS_AS: Record<'cancel' | 'question' | 'not_order', string> = {
   not_order: 'Not an order',
 }
 
+export const dismissReason = (kind: keyof typeof DISMISS_AS, linked: boolean): string => (kind === 'cancel' && !linked ? 'Cancel request, no matching order' : DISMISS_AS[kind])
+
 export const PICKED = new Set<FieldKey>(['client', 'product', 'county', 'due'])
 
 export const NEEDED = new Set<FieldKey>(['client', 'product', 'address'])

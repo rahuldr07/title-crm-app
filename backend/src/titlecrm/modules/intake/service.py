@@ -19,6 +19,7 @@ from titlecrm.modules.intake.loading import (
     OPEN,
     READ,
     address_out,
+    alike,
     find_draft,
     instructions_of,
     likeness,
@@ -52,7 +53,6 @@ from titlecrm.modules.orders import (
     OrderCreate,
     OrderDetail,
     create_order,
-    open_order_like,
     order_facts,
     revise_order,
 )
@@ -277,7 +277,7 @@ async def confirm_draft(ctx: RequestContext, draft_id: UUID, body: DraftConfirm)
     require_open(draft)
     await _require_settled(ctx, draft)
     wanted = _order(draft, await _message(ctx, draft))
-    like = await open_order_like(ctx, likeness(wanted.client_id, wanted))
+    like = await alike(ctx, draft.message_id, likeness(wanted.client_id, wanted))
     if like is not None and not body.confirm_duplicate:
         raise Conflict(
             "intake.duplicate_order",

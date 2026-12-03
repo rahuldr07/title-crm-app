@@ -26,7 +26,7 @@ from titlecrm.infrastructure import claude, email, storage
 from titlecrm.infrastructure.pdf_reading import read_file
 from titlecrm.modules.intake import parsing, rules
 from titlecrm.modules.intake.history import Result, Step, note
-from titlecrm.modules.intake.loading import CLAUDE, OPEN, READ
+from titlecrm.modules.intake.loading import CLAUDE, OPEN, READ, lock_message
 from titlecrm.modules.intake.models import (
     IntakeAttachment,
     IntakeDraft,
@@ -280,6 +280,7 @@ async def gave_up(step: Step, work: Work, facts: dict[str, Any], error: str) -> 
             message = UUID(str(facts["message"]))
         if message is None:
             return
+        await lock_message(ctx, message)
         await ctx.db.execute(
             update(IntakeDraft).where(IntakeDraft.message_id == message).values(reading="done")
         )
@@ -488,6 +489,7 @@ async def _recover(ctx: RequestContext, message_id: UUID) -> None:
 
 
 async def _unstick(ctx: RequestContext, message_id: UUID) -> None:
+    await lock_message(ctx, message_id)
     stopped = await ctx.db.scalar(
         update(IntakeDraft)
         .where(

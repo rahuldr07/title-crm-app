@@ -1,10 +1,10 @@
 from collections import defaultdict
 from collections.abc import Sequence
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from typing import Literal, cast
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, and_, case, func, or_, select, type_coerce
+from sqlalchemy import ColumnElement, and_, case, exists, func, or_, select, type_coerce
 
 from titlecrm.core.config import settings
 from titlecrm.core.context import RequestContext
@@ -35,6 +35,7 @@ from titlecrm.modules.orders import (
     OrderCreate,
     OrderFacts,
     OrderLikeness,
+    OrderRef,
     open_order_like,
     order_facts,
     order_numbers,
@@ -71,6 +72,25 @@ def likeness(client_id: UUID, found: IntakeDraft | OrderCreate) -> OrderLikeness
     )
 
 
+async def lock_message(ctx: RequestContext, message_id: UUID) -> IntakeMessage:
+    return await ctx.db.get_one(IntakeMessage, message_id, with_for_update=True)
+
+
+async def alike(ctx: RequestContext, message_id: UUID, wanted: OrderLikeness) -> OrderRef | None:
+    found = await open_order_like(ctx, wanted)
+    if found is not None and await ctx.db.scalar(
+        select(
+            exists().where(
+                IntakeDraft.message_id == message_id,
+                IntakeDraft.order_id == found.id,
+                IntakeDraft.applied.is_(False),
+            )
+        )
+    ):
+        return await open_order_like(ctx, replace(wanted, file_number=None))
+    return found
+
+
 def instructions_of(draft: IntakeDraft) -> str | None:
     return rules.numbered([str(item["text"]) for item in draft.instructions])
 
@@ -89,7 +109,7 @@ def revision(draft: IntakeDraft) -> dict[str, object]:
 async def recheck(ctx: RequestContext, draft: IntakeDraft) -> None:
     found = None
     if draft.client_id is not None:
-        found = await open_order_like(ctx, likeness(draft.client_id, draft))
+        found = await alike(ctx, draft.message_id, likeness(draft.client_id, draft))
     draft.duplicate_of_order_id = found.id if found else None
     whole = (
         draft.kind is DraftKind.NEW_ORDER

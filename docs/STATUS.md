@@ -41,7 +41,9 @@ is live.
   by kind (`new_order`, `change`, `cancel`, `question`, `not_order`) and a mail with several orders
   becomes one draft each (`position`, up to 20, migration 0091); a change or cancel is linked to the
   open order and waits for a person; the web inbox shows the kind and "N of M in this mail". Tests in
-  `backend/tests/intake/test_sorting.py`; design in `backend/ARCHITECTURE.md` section 8.
+  `backend/tests/intake/test_sorting.py`; design in `backend/ARCHITECTURE.md` section 8. Review fixes: orders
+  of one mail are not duplicates of each other, a re-reading brings back an order it dismissed and leaves
+  extras open when a lower draft is closed, and a reading locks the mail before its drafts.
 - 2 Dec (intake review fixes, branch `rahudr07/reducto-ocr`, not pushed): a draft records how its
   client was matched (`client_via`, `forwarded_by_client`, migration 0090; the rule Phase F follows is
   in `backend/ARCHITECTURE.md` section 8), forward parsing is bounded and Outlook forwards without a

@@ -1341,7 +1341,16 @@ for the mail are dropped (only the client stays) because they cannot tell the or
 (Try again, files re-read) keeps the draft at each position and a person's corrections; when it
 finds fewer orders, only the extra drafts that are still open are dismissed by the system with
 the reason "A new reading of this mail found fewer orders." (a person can reopen one), and a
-created draft is never touched. What a draft shares with its mail: `reading` (written for every
+created draft is never touched. When a lower position is already closed (created, or dismissed
+by a person), the extras are left open for a person, because the count cannot tell which order
+went. A later reading that finds those orders again brings back the drafts the system dismissed
+(a `reopened` event "Found again on a new reading of this mail."). Drafts of a split mail are
+identified by position, so a re-reading that lists the orders in a different sequence can mix
+corrected fields between drafts; the person checks each draft. Orders of one mail are not
+duplicates of each other: an open order created from another draft of the same message counts as
+alike only when the address matches, not on the file number alone. Locks are taken in one order,
+the message row first and then its drafts, by a person's action and by every job that updates all
+the drafts of a mail. What a draft shares with its mail: `reading` (written for every
 draft of the message), `problem` (only on a failed mail, which is never split) and the mail-level
 events (`received`, `read_email`, `read_files`, `read_with_claude`, `retried`, `recovered`), which
 carry no `draft_id` and show on every draft. What it keeps for itself: `checked` (written for each

@@ -14,7 +14,7 @@ from titlecrm.modules.clients import active_products, client_contacts
 from titlecrm.modules.counties import county_names
 from titlecrm.modules.intake import rules
 from titlecrm.modules.intake.history import Result, Step, note
-from titlecrm.modules.intake.loading import CLAUDE, OPEN, READ, facts, recheck
+from titlecrm.modules.intake.loading import CLAUDE, OPEN, READ, facts, lock_message, recheck
 from titlecrm.modules.intake.models import (
     DraftKind,
     DraftStatus,
@@ -22,6 +22,7 @@ from titlecrm.modules.intake.models import (
     IntakeDraft,
     IntakeMessage,
     IntakePage,
+    MessageStatus,
 )
 from titlecrm.modules.intake.schemas import (
     ClaudeField,
@@ -33,6 +34,7 @@ from titlecrm.modules.intake.schemas import (
 
 MAX_ORDERS = 20
 FEWER = "A new reading of this mail found fewer orders."
+FOUND_AGAIN = "Found again on a new reading of this mail."
 SCANNED = ("scanned", "partly_scanned")
 FIELDS = {
     "client_file_number": "client_file_number",
@@ -79,6 +81,7 @@ async def record_pages(
     ctx: RequestContext, message_id: UUID, found: dict[UUID, StoredFile]
 ) -> None:
     await ctx.set_command(READ)
+    await lock_message(ctx, message_id)
     pages = [
         {
             "id": uuid7(),
@@ -125,6 +128,7 @@ async def record_pages(
 
 
 async def conclude(ctx: RequestContext, message_id: UUID) -> None:
+    await lock_message(ctx, message_id)
     wanted = await ctx.db.scalar(
         select(
             exists().where(IntakeDraft.message_id == message_id, IntakeDraft.status.in_(OPEN))
@@ -389,6 +393,16 @@ async def _add_drafts(ctx: RequestContext, message_id: UUID, count: int) -> None
 
 
 async def _drop_extra(ctx: RequestContext, message_id: UUID, kept: int) -> None:
+    if await ctx.db.scalar(
+        select(
+            exists().where(
+                IntakeDraft.message_id == message_id,
+                IntakeDraft.position < kept,
+                IntakeDraft.status.not_in(OPEN),
+            )
+        )
+    ):
+        return
     extra = await ctx.db.scalars(
         select(IntakeDraft)
         .where(
@@ -406,6 +420,30 @@ async def _drop_extra(ctx: RequestContext, message_id: UUID, kept: int) -> None:
         await note(ctx, message_id, Step.DISMISSED, Result.DONE, {"reason": FEWER}, draft.id)
 
 
+async def _bring_back(ctx: RequestContext, message_id: UUID, kept: int) -> None:
+    back = list(
+        await ctx.db.scalars(
+            select(IntakeDraft)
+            .where(
+                IntakeDraft.message_id == message_id,
+                IntakeDraft.position < kept,
+                IntakeDraft.status == DraftStatus.DISMISSED,
+                IntakeDraft.dismiss_reason == FEWER,
+                IntakeDraft.decided_by_id.is_(None),
+            )
+            .with_for_update()
+        )
+    )
+    for draft in back:
+        draft.status = DraftStatus.NEEDS_REVIEW
+        draft.dismiss_reason = None
+        draft.decided_at = None
+        await note(ctx, message_id, Step.REOPENED, Result.DONE, {"reason": FOUND_AGAIN}, draft.id)
+    if back:
+        message = await ctx.db.get_one(IntakeMessage, message_id)
+        message.status = MessageStatus.DRAFTED
+
+
 async def record_claude(
     ctx: RequestContext,
     message_id: UUID,
@@ -414,6 +452,7 @@ async def record_claude(
     unread: tuple[Result, dict[str, object]] | None = None,
 ) -> None:
     await ctx.set_command(CLAUDE)
+    await lock_message(ctx, message_id)
     await ctx.db.execute(
         update(IntakeDraft).where(IntakeDraft.message_id == message_id).values(reading="done")
     )
@@ -424,18 +463,16 @@ async def record_claude(
     reads = [
         await _claude(ctx, message_id, order, documents) for order in reading.orders[:MAX_ORDERS]
     ]
-    await note(
-        ctx,
-        message_id,
-        Step.READ_WITH_CLAUDE,
-        Result.DONE,
-        {
-            "fields": sum(len(read.fields) for read in reads),
-            "orders": len(reading.orders),
-            "kind": reading.kind.value,
-        },
-    )
+    found: dict[str, object] = {
+        "fields": sum(len(read.fields) for read in reads),
+        "orders": len(reading.orders),
+        "kind": reading.kind.value,
+    }
+    if len(reading.orders) > MAX_ORDERS:
+        found["kept"] = MAX_ORDERS
+    await note(ctx, message_id, Step.READ_WITH_CLAUDE, Result.DONE, found)
     await _add_drafts(ctx, message_id, len(reads))
+    await _bring_back(ctx, message_id, len(reads))
     for position, read in enumerate(reads or [None]):
         await reread(
             ctx, message_id, read, position=position, kind=reading.kind, several=len(reads) > 1

@@ -1,3 +1,4 @@
+import asyncio
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
@@ -8,6 +9,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, func, select, text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from tests.company.test_company import problem
 from tests.intake.conftest import acting, company, deliver, drafts, world
 from tests.intake.forms import gmail_forward, mail, pdf
 from tests.intake.test_claude import answer, answering, read_with_claude, said
@@ -24,6 +26,7 @@ Served = tuple[FastAPI, TestClient]
 DRAFTS = "/api/intake/drafts"
 FEWER = "A new reading of this mail found fewer orders."
 STREETS = ("12 Elm St", "14 Elm St", "16 Elm St")
+FILE = "26-0412"
 
 
 def mailed(*orders: ClaudeReading, kind: str = "new_order") -> ClaudeMail:
@@ -38,9 +41,11 @@ def parcel(street: str) -> str:
     return f"Parcel Number: 07-{street.split(maxsplit=1)[0]}.00"
 
 
-def order(street: str, page: int) -> ClaudeReading:
+def order(street: str, page: int, file: str | None = None) -> ClaudeReading:
     quote = line(street)
+    given = {"client_file_number": said(file, f"File Number: {file}", page)} if file else {}
     return answer(
+        **given,
         product=said("Two Owner Search", "Product: Two Owner Search", page),
         parcel_number=said(parcel(street)[15:], parcel(street), page),
         property_street=said(street, quote, page),
@@ -50,8 +55,11 @@ def order(street: str, page: int) -> ClaudeReading:
     )
 
 
-def orders_mail(streets: tuple[str, ...] = STREETS) -> bytes:
-    pages = [("Product: Two Owner Search", line(street), parcel(street)) for street in streets]
+def orders_mail(streets: tuple[str, ...] = STREETS, file: str | None = None) -> bytes:
+    head = (f"File Number: {file}",) if file else ()
+    pages = [
+        (*head, "Product: Two Owner Search", line(street), parcel(street)) for street in streets
+    ]
     return mail(
         "Please see the attached orders.",
         sender=f"Orders <{KEY_ADDRESS}>",
@@ -119,11 +127,56 @@ async def test_three_orders_in_one_mail_become_three_drafts(
     assert http.get(f"{DRAFTS}/{found[1]['id']}").json()["status"] == "created"
 
 
+async def test_orders_of_one_mail_are_not_duplicates_of_each_other(
+    served: Served,
+    tenant: UUID,
+    company_engine: AsyncEngine,
+    monkeypatch: pytest.MonkeyPatch,
+    keyed: None,
+) -> None:
+    http = acting(served, tenant)
+    world(http)
+    answering(
+        monkeypatch,
+        mailed(*(order(street, page, FILE) for page, street in enumerate(STREETS, 1))),
+    )
+    await deliver(company_engine, tenant, orders_mail(STREETS, FILE))
+    await read_with_claude(company_engine, tenant)
+    found = by_position(http)
+    assert {d["client_file_number"] for d in found} == {FILE}
+    assert [d["status"] for d in found] == ["ready", "ready", "ready"]
+    first = http.post(f"{DRAFTS}/{found[0]['id']}/create-order", json={})
+    assert first.status_code == 201, first.text
+    touched = http.post(f"{DRAFTS}/{found[1]['id']}/change", json={"tier": "rush"})
+    assert touched.status_code == 200, touched.text
+    second = http.get(f"{DRAFTS}/{found[1]['id']}").json()
+    assert second["duplicate_of_order_id"] is None
+    assert second["changes"] == []
+    assert second["status"] == "ready"
+    made = http.post(f"{DRAFTS}/{found[1]['id']}/create-order", json={})
+    assert made.status_code == 201, made.text
+    assert made.json()["id"] != first.json()["id"]
+    assert made.json()["property_street"] == STREETS[1]
+    assert http.get(f"{DRAFTS}/{found[2]['id']}").json()["duplicate_of_order_id"] is None
+    answering(
+        monkeypatch,
+        mailed(
+            *(order(street, page, FILE) for page, street in enumerate(STREETS, 1)),
+            order(STREETS[0], 1, FILE),
+        ),
+    )
+    await reading_again(company_engine, tenant, found[0]["message"]["id"])
+    fourth = by_position(http)[3]
+    assert fourth["duplicate_of_order_id"] == first.json()["id"]
+    assert fourth["status"] == "needs_review"
+    refused = http.post(f"{DRAFTS}/{fourth['id']}/create-order", json={})
+    assert problem(refused) == (409, "intake.duplicate_order")
+
+
 def world_id(http: TestClient, code: str) -> str:
     return next(c["id"] for c in http.get("/api/clients").json() if c["code"] == code)
 
 
-@pytest.mark.usefixtures("jobs")
 async def test_a_second_reading_keeps_each_draft_and_closes_the_extra_ones(
     served: Served,
     tenant: UUID,
@@ -136,28 +189,74 @@ async def test_a_second_reading_keeps_each_draft_and_closes_the_extra_ones(
     message = first[0]["message"]["id"]
     changed = http.post(f"{DRAFTS}/{first[1]['id']}/change", json={"property_street": "99 Oak St"})
     assert changed.status_code == 200, changed.text
-    assert http.post(f"{DRAFTS}/{first[0]['id']}/create-order", json={}).status_code == 201
-    answering(
-        monkeypatch,
-        mailed(order(STREETS[0], 1), order(STREETS[1], 2)),
-    )
-    assert http.post(f"{DRAFTS}/{first[1]['id']}/retry").status_code == 200
+    answering(monkeypatch, mailed(order(STREETS[0], 1), order(STREETS[1], 2)))
     await reading_again(company_engine, tenant, message)
     second = http.get(f"{DRAFTS}/{first[2]['id']}").json()
     mine = {d["position"]: d for d in await all_drafts(http, first)}
     assert [mine[p]["id"] for p in (0, 1, 2)] == [d["id"] for d in first]
     assert mine[1]["property_street"] == "99 Oak St"
-    assert mine[0]["status"] == "created"
     assert (second["status"], second["dismiss_reason"]) == ("dismissed", FEWER)
     assert [e["by"] for e in second["history"] if e["step"] == "dismissed"] == [None]
     assert await row_count(company_engine, tenant) == 3
     answering(monkeypatch, mailed(order(STREETS[0], 1)))
-    assert http.post(f"{DRAFTS}/{first[1]['id']}/retry").status_code == 200
     await reading_again(company_engine, tenant, message)
     mine = {d["position"]: d for d in await all_drafts(http, first)}
     assert (mine[1]["status"], mine[1]["dismiss_reason"]) == ("dismissed", FEWER)
-    assert mine[0]["status"] == "created"
+    assert mine[0]["status"] != "dismissed"
     assert await row_count(company_engine, tenant) == 3
+
+
+@pytest.mark.usefixtures("keyed")
+async def test_a_reading_that_finds_the_orders_again_brings_back_the_dismissed_draft(
+    served: Served,
+    tenant: UUID,
+    company_engine: AsyncEngine,
+    owner: Engine,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    http = acting(served, tenant)
+    first = await split(http, company_engine, tenant, monkeypatch)
+    message = first[0]["message"]["id"]
+    answering(monkeypatch, mailed(order(STREETS[0], 1), order(STREETS[1], 2)))
+    await reading_again(company_engine, tenant, message)
+    assert http.get(f"{DRAFTS}/{first[2]['id']}").json()["status"] == "dismissed"
+    answering(monkeypatch, mailed(*(order(street, page) for page, street in enumerate(STREETS, 1))))
+    await reading_again(company_engine, tenant, message)
+    after = await all_drafts(http, first)
+    assert [d["status"] for d in after] == ["ready", "ready", "ready"]
+    assert [d["dismiss_reason"] for d in after] == [None, None, None]
+    back = [e for e in after[2]["history"] if e["step"] == "reopened"]
+    assert [(e["by"], e["detail"]["reason"]) for e in back] == [
+        (None, "Found again on a new reading of this mail.")
+    ]
+    assert not [e for e in after[1]["history"] if e["step"] == "reopened"]
+    assert message_status(owner, tenant) == "drafted"
+    assert await row_count(company_engine, tenant) == 3
+
+
+@pytest.mark.usefixtures("keyed")
+@pytest.mark.parametrize("closed", ["dismissed", "created"])
+async def test_a_lower_closed_draft_leaves_the_extra_drafts_for_a_person(
+    served: Served,
+    tenant: UUID,
+    company_engine: AsyncEngine,
+    monkeypatch: pytest.MonkeyPatch,
+    closed: str,
+) -> None:
+    http = acting(served, tenant)
+    first = await split(http, company_engine, tenant, monkeypatch)
+    message = first[0]["message"]["id"]
+    if closed == "dismissed":
+        gone = http.post(f"{DRAFTS}/{first[0]['id']}/dismiss", json={"reason": "Not ours"})
+        assert gone.status_code == 200, gone.text
+    else:
+        assert http.post(f"{DRAFTS}/{first[0]['id']}/create-order", json={}).status_code == 201
+    answering(monkeypatch, mailed(order(STREETS[0], 1)))
+    await reading_again(company_engine, tenant, message)
+    mine = await all_drafts(http, first)
+    assert mine[0]["status"] == closed
+    assert [d["status"] for d in mine[1:]] == ["ready", "ready"]
+    assert [d["dismiss_reason"] for d in mine[1:]] == [None, None]
 
 
 @pytest.mark.usefixtures("keyed")
@@ -408,6 +507,7 @@ async def test_more_orders_than_kept_are_noted(
     history = http.get(f"{DRAFTS}/{found[0]['id']}").json()["history"]
     [claude] = [e for e in history if e["step"] == "read_with_claude"]
     assert claude["detail"]["orders"] == 21
+    assert claude["detail"]["kept"] == 20
 
 
 async def test_the_sweep_leaves_a_split_mail_alone(
@@ -426,3 +526,27 @@ async def test_the_sweep_leaves_a_split_mail_alone(
             select(func.count()).select_from(IntakeEvent).where(IntakeEvent.step == Step.RECOVERED)
         )
     assert recovered == 0
+
+
+@pytest.mark.usefixtures("keyed")
+async def test_a_reading_takes_the_message_lock_before_any_draft(
+    served: Served,
+    tenant: UUID,
+    company_engine: AsyncEngine,
+    owner: Engine,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    http = acting(served, tenant)
+    first = await split(http, company_engine, tenant, monkeypatch)
+    message = first[0]["message"]["id"]
+    with owner.begin() as db:
+        db.execute(text("SELECT id FROM intake_messages WHERE id = :m FOR UPDATE"), {"m": message})
+        reading = asyncio.create_task(reading_again(company_engine, tenant, message))
+        await asyncio.sleep(1)
+        assert not reading.done()
+        held = db.execute(
+            text("SELECT id FROM intake_drafts WHERE message_id = :m FOR UPDATE NOWAIT"),
+            {"m": message},
+        ).all()
+        assert len(held) == 3
+    await asyncio.wait_for(reading, 30)
