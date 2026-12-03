@@ -680,6 +680,11 @@ of the task can start without it.
   order forms are converted by LibreOffice in the reading child; Claude reads every mail when the
   key is set. Tested in `tests/intake/test_forwards.py`, `test_office.py` and the rules, parsing and
   API tests; the Word cases need `soffice` and are skipped without it.
+  Sorting and splitting (3 Dec 2026, migration 0091): a draft has a `position` and a `kind`
+  (`new_order`, `change`, `cancel`, `question`, `not_order`); Claude's answer is a `ClaudeMail`, one
+  draft per order (at most 20), a change or cancel is linked to the open order and waits for a
+  person, a second reading keeps each position and closes only the extra open drafts; `DraftOut`
+  gains `kind`, `position` and `orders_in_mail`. Tested in `tests/intake/test_sorting.py`.
   Mail in through Resend (2 Dec 2026, migration 0087): `POST /hooks/v1/inbound/resend` with the Svix
   verifier, `intake.fetch_resend`, a `not_fetched` row that Try again fills, and `dmarc` on each message.
   Client order forms (23 Nov 2026, migration 0080; spec

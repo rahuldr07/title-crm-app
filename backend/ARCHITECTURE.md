@@ -1303,7 +1303,7 @@ is the one way in, whatever delivers the mail:
    was not accepted are deleted after the transaction; a crash between the write and the row leaves
    an unreferenced file, never a row without one.
 5. The same transaction makes the row: `receiving.new_draft()` inserts the draft with the message
-   (`ON CONFLICT DO NOTHING` on `(tenant_id, message_id)`), so every accepted mail is on the inbox
+   (`ON CONFLICT DO NOTHING` on `(tenant_id, message_id, position)`, position 0), so every accepted mail is on the inbox
    at once as `needs_review`, `reading = 'reading'` when it has an attachment that could be a
    document (a PDF or PNG, JPEG or TIFF image, by type or name, or any `application/octet-stream`
    file, since the reader decides by the file's first bytes) and `done` otherwise. A mail stored as
@@ -1325,6 +1325,30 @@ them in order; the draft detail and the order's documents return them as `histor
 reading is `skipped` with a reason (`no key`, `closed`, `nothing to send`), `failed` with the error
 class or `no answer`, or `done` with the field count; the job runs without a key and sends
 nothing.
+
+**Sorting and splitting a mail** (migration 0091). A mail can hold no order, one or several, so a
+draft has a `position` (0 for the draft made with the message; the unique key is `(tenant_id,
+message_id, position)`) and a `kind`: `new_order`, `change`, `cancel`, `question` or `not_order`.
+Claude sets the kind; without its answer the rules' rule applies (`new_order` when the mail has a
+form or a property address, else `question`). Only a `new_order` can be `ready`; any other kind is
+`needs_review`, and a change or a cancel is linked to the client's open order through
+`duplicate_of_order_id` (same client and file number or address), so a person sees the order it
+concerns. With no matched client there is no link. Claude answers a `ClaudeMail` (`kind` and
+`orders`, one `ClaudeReading` each); `reading.record_claude()` keeps the first `MAX_ORDERS` (20)
+and writes the full count on the `read_with_claude` event (`orders`, `kind`), makes positions
+1..n, and rereads each draft from its own order; once a mail is split, the rules' own values
+for the mail are dropped (only the client stays) because they cannot tell the orders apart. A second reading of the same mail
+(Try again, files re-read) keeps the draft at each position and a person's corrections; when it
+finds fewer orders, only the extra drafts that are still open are dismissed by the system with
+the reason "A new reading of this mail found fewer orders." (a person can reopen one), and a
+created draft is never touched. What a draft shares with its mail: `reading` (written for every
+draft of the message), `problem` (only on a failed mail, which is never split) and the mail-level
+events (`received`, `read_email`, `read_files`, `read_with_claude`, `retried`, `recovered`), which
+carry no `draft_id` and show on every draft. What it keeps for itself: `checked` (written for each
+draft, even when two verdicts are equal) and a person's `changed`, `order_created`, `dismissed`
+and `reopened`. The message is `dismissed` only when every one of its drafts is, and any draft
+brought back sets it `drafted`. The sweep still looks for a message with no draft at all
+(`no_draft`); a split mail always has its position 0, so it is left alone.
 
 **A job's last failure.** `core.jobs.task(..., on_give_up=)` runs its handler in its own
 transaction after the final attempt is recorded in `job_failures`. The three intake jobs' handler

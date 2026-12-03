@@ -37,6 +37,11 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 3 Dec (sorting and splitting intake mail, branch `rahudr07/reducto-ocr`, not pushed): a mail is sorted
+  by kind (`new_order`, `change`, `cancel`, `question`, `not_order`) and a mail with several orders
+  becomes one draft each (`position`, up to 20, migration 0091); a change or cancel is linked to the
+  open order and waits for a person; the web inbox shows the kind and "N of M in this mail". Tests in
+  `backend/tests/intake/test_sorting.py`; design in `backend/ARCHITECTURE.md` section 8.
 - 2 Dec (intake review fixes, branch `rahudr07/reducto-ocr`, not pushed): a draft records how its
   client was matched (`client_via`, `forwarded_by_client`, migration 0090; the rule Phase F follows is
   in `backend/ARCHITECTURE.md` section 8), forward parsing is bounded and Outlook forwards without a

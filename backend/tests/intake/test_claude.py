@@ -14,7 +14,8 @@ from titlecrm.core.config import settings
 from titlecrm.core.jobs import Work
 from titlecrm.infrastructure import claude
 from titlecrm.modules.intake import jobs
-from titlecrm.modules.intake.schemas import ClaudeField, ClaudeNames, ClaudeReading
+from titlecrm.modules.intake.models import DraftKind
+from titlecrm.modules.intake.schemas import ClaudeField, ClaudeMail, ClaudeNames, ClaudeReading
 
 Served = tuple[FastAPI, TestClient]
 DRAFTS = "/api/intake/drafts"
@@ -52,12 +53,19 @@ def answer(**given: ClaudeField | ClaudeNames) -> ClaudeReading:
     )
 
 
-def answering(monkeypatch: pytest.MonkeyPatch, found: ClaudeReading | None) -> list[Any]:
+def answering(
+    monkeypatch: pytest.MonkeyPatch, found: ClaudeReading | ClaudeMail | None
+) -> list[Any]:
     calls: list[Any] = []
+    wrapped = (
+        ClaudeMail(kind=DraftKind.NEW_ORDER, orders=[found])
+        if isinstance(found, ClaudeReading)
+        else found
+    )
 
-    async def parse(**sent: Any) -> ClaudeReading | None:
+    async def parse(**sent: Any) -> ClaudeMail | None:
         calls.append(sent)
-        return found
+        return wrapped
 
     monkeypatch.setattr(claude, "parse", parse)
     return calls

@@ -53,7 +53,7 @@ describe('a draft in the Order inbox', () => {
   })
 
   it('counts the seed drafts still waiting without loading them', () => {
-    expect(seedWaiting({})).toBe(4)
-    expect(seedWaiting({ 'seed-hw-0981': { order: '4192401-1' }, 'seed-ks-7714': { dismissed: 'Duplicate' }, 'seed-bw-11852': 'kept' })).toBe(2)
+    expect(seedWaiting({})).toBe(7)
+    expect(seedWaiting({ 'seed-hw-0981': { order: '4192401-1' }, 'seed-ks-7714': { dismissed: 'Duplicate' }, 'seed-bw-11852': 'kept' })).toBe(5)
   })
 })
