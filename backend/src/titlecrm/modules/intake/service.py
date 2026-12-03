@@ -14,6 +14,7 @@ from titlecrm.modules.clients import require_references
 from titlecrm.modules.counties import county_exists
 from titlecrm.modules.intake import rules
 from titlecrm.modules.intake.history import Result, Step, note
+from titlecrm.modules.intake.learning import KINDS, learn
 from titlecrm.modules.intake.loading import (
     CLAUDE,
     OPEN,
@@ -176,6 +177,7 @@ async def change_draft(ctx: RequestContext, draft_id: UUID, body: DraftChange) -
     if county is not None and not await county_exists(ctx, county):
         raise NotFound("counties.not_found", "There is no such county.")
     readings = {name: dict(found) for name, found in draft.readings.items()}
+    before = {name: getattr(draft, name) for name in KINDS}
     changed: set[str] = set()
     for name, value in sent.items():
         stored = value.value if name == "tier" else value
@@ -211,9 +213,22 @@ async def change_draft(ctx: RequestContext, draft_id: UUID, body: DraftChange) -
             changed.add(name)
     draft.readings = readings
     draft.corrected = sorted(set(draft.corrected) | changed)
-    await note(
-        ctx, draft.message_id, Step.CHANGED, Result.DONE, {"fields": sorted(changed)}, draft.id
+    learned = await learn(
+        ctx,
+        draft,
+        [
+            name
+            for name in changed
+            if name in KINDS
+            and getattr(draft, name) is not None
+            and getattr(draft, name) != before[name]
+            and readings[name]["state"] == "typed"
+        ],
     )
+    detail: dict[str, object] = {"fields": sorted(changed)}
+    if learned:
+        detail["learned"] = sorted(learned)
+    await note(ctx, draft.message_id, Step.CHANGED, Result.DONE, detail, draft.id)
     await recheck(ctx, draft)
     return await present_one(ctx, draft)
 

@@ -9,6 +9,8 @@ from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import NotFound
 from titlecrm.core.orm import close_to, paged, word_start
 from titlecrm.core.words import MOST_FOUND
+from titlecrm.modules.clients import active_products
+from titlecrm.modules.counties import county_names
 from titlecrm.modules.intake.loading import (
     OPEN,
     events_of,
@@ -17,8 +19,17 @@ from titlecrm.modules.intake.loading import (
     present_one,
     shown_status,
 )
-from titlecrm.modules.intake.models import IntakeAttachment, IntakeDraft, IntakeMessage, IntakePage
+from titlecrm.modules.intake.models import (
+    AliasKind,
+    IntakeAlias,
+    IntakeAttachment,
+    IntakeDraft,
+    IntakeMessage,
+    IntakePage,
+)
 from titlecrm.modules.intake.schemas import (
+    AliasFilter,
+    AliasOut,
     DocumentsOut,
     DraftCount,
     DraftDetail,
@@ -34,6 +45,7 @@ from titlecrm.modules.intake.schemas import (
 )
 from titlecrm.modules.orders import visible_order_ids
 from titlecrm.modules.permissions import covers
+from titlecrm.modules.staff import names_of_accounts
 
 INLINE_SAFE = frozenset(
     {
@@ -246,3 +258,37 @@ async def order_documents(ctx: RequestContext, order_id: UUID) -> OrderDocuments
         applied_at=newest.decided_at if newest.applied else None,
         history=await events_of(ctx, newest.message_id, newest.id),
     )
+
+
+async def aliases(ctx: RequestContext, wanted: AliasFilter) -> list[AliasOut]:
+    ctx.require("clients.view")
+    rows = list(
+        await ctx.db.scalars(
+            select(IntakeAlias)
+            .where(
+                (IntakeAlias.client_id == wanted.client_id)
+                | (
+                    (IntakeAlias.kind == AliasKind.CLIENT_ADDRESS)
+                    & (IntakeAlias.target_id == wanted.client_id)
+                )
+            )
+            .order_by(IntakeAlias.kind, IntakeAlias.text, IntakeAlias.id)
+        )
+    )
+    products = {p.id: p.name for p in await active_products(ctx)}
+    counties = {c.id: f"{c.name}, {c.state}" for c in await county_names(ctx)}
+    by = {row.by_id for row in rows if row.by_id is not None}
+    people = await names_of_accounts(ctx, by) if by else {}
+    names = {AliasKind.PRODUCT: products, AliasKind.COUNTY: counties}
+    return [
+        AliasOut(
+            id=row.id,
+            kind=row.kind,
+            text=row.text,
+            target_id=row.target_id,
+            target_name=names.get(row.kind, {}).get(row.target_id),
+            learned_at=row.updated_at,
+            by=people.get(row.by_id) if row.by_id else None,
+        )
+        for row in rows
+    ]

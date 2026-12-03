@@ -4,7 +4,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StringConstraints
 
 from titlecrm.core.schemas import Instant, Page, Text
-from titlecrm.modules.intake.models import DraftKind, DraftStatus, Result, Step
+from titlecrm.modules.intake.models import AliasKind, DraftKind, DraftStatus, Result, Step
 from titlecrm.modules.intake.rules import Tier
 
 Line = Annotated[Text, Field(min_length=1, max_length=200)]
@@ -205,6 +205,20 @@ class OrderDocumentsOut(BaseModel):
 class DraftFilter(Page):
     status: DraftStatus | None = None
     limit: Annotated[int, Field(ge=1, le=200)] = 50
+
+
+class AliasFilter(BaseModel):
+    client_id: UUID
+
+
+class AliasOut(BaseModel):
+    id: UUID
+    kind: AliasKind
+    text: str
+    target_id: UUID
+    target_name: str | None
+    learned_at: Instant
+    by: str | None
 
 
 class DraftChange(BaseModel):

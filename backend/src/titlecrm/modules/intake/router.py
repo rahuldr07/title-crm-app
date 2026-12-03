@@ -16,10 +16,12 @@ from titlecrm.core.config import settings
 from titlecrm.core.dependencies import Command, Query
 from titlecrm.core.errors import Invalid, NotFound, Unauthorized
 from titlecrm.core.inbound import signed, svix_signed
-from titlecrm.modules.intake import queries, service
+from titlecrm.modules.intake import learning, queries, service
 from titlecrm.modules.intake.jobs import Envelope, file_body, receive_message, take_resend
 from titlecrm.modules.intake.schemas import (
     AddressOut,
+    AliasFilter,
+    AliasOut,
     DocumentsOut,
     DraftApply,
     DraftChange,
@@ -69,6 +71,18 @@ async def list_drafts(
     wanted: Annotated[DraftFilter, fastapi.Query()], ctx: Query
 ) -> list[DraftOut]:
     return await queries.drafts(ctx, wanted)
+
+
+@router.get("/aliases")
+async def list_aliases(
+    wanted: Annotated[AliasFilter, fastapi.Query()], ctx: Query
+) -> list[AliasOut]:
+    return await queries.aliases(ctx, wanted)
+
+
+@router.post("/aliases/{alias_id:uuid}/remove", status_code=204)
+async def remove_alias(alias_id: UUID, ctx: Command) -> None:
+    await learning.remove_alias(ctx, alias_id)
 
 
 @router.get("/drafts/count")
