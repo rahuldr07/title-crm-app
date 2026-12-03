@@ -68,15 +68,20 @@ export function OrderDetails({
   edit: ReactNode
 }) {
   const rows = form ? checkRows(form) : []
-  const edited = new Set(detail?.activity.filter((e) => e.kind === 'changed' && !e.data.from_intake).flatMap(fieldsOf))
+  const edited = new Set<string>()
+  for (const e of [...(detail?.activity ?? [])].filter((x) => x.kind === 'changed').sort((a, b) => a.occurred_at.localeCompare(b.occurred_at)))
+    for (const w of fieldsOf(e)) {
+      if (e.data.from_intake) edited.delete(w)
+      else edited.add(w)
+    }
   const make = (key: string, label: string, f: string | null, d: string | null | undefined, wires: readonly string[], target: Target | null = null): Line => {
     const changed = wires.some((w) => edited.has(w))
-    return { key, label, value: (changed ? d || f : f || d) || null, target: changed ? null : target, changed, left: false }
+    return { key, label, value: (changed ? d : f || d) || null, target: changed ? null : target, changed, left: false }
   }
   const read = (key: FieldKey, d: string | null | undefined, label = LABELS[key]): Line => {
     const r = rows.find((x) => x.key === key)
     const line = make(key, label, r?.values[0]?.text ?? null, d, WIRES[key], r?.target ?? null)
-    return { ...line, left: !line.value && !!form && WIRES[key].some((w) => form.readings[w]?.state === 'left_for_searcher') }
+    return { ...line, left: !line.value && !line.changed && !!form && WIRES[key].some((w) => form.readings[w]?.state === 'left_for_searcher') }
   }
   const people = (list: readonly string[] | undefined) => list?.join('; ') || null
   const groups: { title: string; lines: Line[] }[] = [
@@ -102,7 +107,7 @@ export function OrderDetails({
     { title: 'People', lines: [read('buyers', people(detail?.buyers), 'Buyers'), read('sellers', people(detail?.sellers), 'Sellers'), read('lender', null)] },
   ]
   const source = common(groups.flatMap((g) => g.lines.flatMap((l) => tagOf(l.target, set) ?? [])))
-  const changedInstructions = edited.has('instructions') && !!detail?.instructions
+  const changedInstructions = edited.has('instructions')
   const instructions =
     form && !changedInstructions
       ? form.instructions.map((ins, i) => ({ ...ins, target: targetOf(`instruction-${i}`, 'This instruction', ins.source), changed: false }))
