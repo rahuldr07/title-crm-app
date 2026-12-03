@@ -1,3 +1,4 @@
+from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
 from uuid import UUID
 
@@ -104,11 +105,16 @@ def _number(value: int) -> str:
 
 
 async def create_order(
-    ctx: RequestContext, body: OrderCreate, source: dict[str, str] | None = None
+    ctx: RequestContext,
+    body: OrderCreate,
+    source: dict[str, str] | None = None,
+    held: Callable[[], Awaitable[None]] | None = None,
 ) -> OrderDetail:
     ctx.require("orders.create")
     await ctx.set_command("orders.create")
     await lock_assignment(ctx)
+    if held is not None:
+        await held()
     await ensure_settings(ctx)
     planned = await plan_order(ctx, body)
     plan = planned.plan

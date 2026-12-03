@@ -308,7 +308,18 @@ async def confirm_draft(ctx: RequestContext, draft_id: UUID, body: DraftConfirm)
             DUPLICATE.format(number=like.number),
             confirm=["confirm_duplicate"],
         )
-    made = await create_order(ctx, wanted, {"from_intake": str(draft_id)})
+
+    async def still_alone() -> None:
+        found = await alike(ctx, draft.message_id, likeness(wanted.client_id, wanted))
+        if found is not None:
+            raise Conflict("intake.duplicate_order", DUPLICATE.format(number=found.number))
+
+    made = await create_order(
+        ctx,
+        wanted,
+        {"from_intake": str(draft_id)},
+        still_alone if ctx.user_id is None else None,
+    )
     held = await find_draft(ctx, draft_id, lock=True)
     require_open(held)
     await ctx.set_command("intake.confirm_draft")
