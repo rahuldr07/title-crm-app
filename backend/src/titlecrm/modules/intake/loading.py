@@ -152,6 +152,7 @@ async def judge(ctx: RequestContext, draft: IntakeDraft, alike: bool) -> list[st
     alias = await ctx.db.get(IntakeAlias, draft.client_alias_id) if draft.client_alias_id else None
     vouched = (
         alias is not None
+        and alias.target_id == draft.client_id
         and alias.learned_via == "sender"
         and alias.learned_dmarc == "pass"
         and passed
