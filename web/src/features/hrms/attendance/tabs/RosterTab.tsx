@@ -5,7 +5,7 @@ import { Select } from '@/shared/ui/Controls'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { useStageName } from '@/domain/company/naming'
 import { Chip } from '@/shared/ui/Chip'
-import { Avatar } from '@/shared/ui/Avatar'
+import { DataTable } from '@/shared/ui/DataTable'
 import { PRESENCE } from '@/domain/attendance/presence'
 import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
 import { useTimeclock } from '@/domain/attendance/TimeclockProvider'
@@ -32,10 +32,11 @@ export function RosterTab({ list, today, stateOf }: { list: Person[]; today: Dat
   const startOf = (p: Person) => shiftHours(shiftOf(p)).split('–')[0] ?? ''
   const summary = deps.map((d) => {
     const people = list.filter((p) => p.dep[0] === d)
-    const starts = [...new Set(people.map(startOf))]
+    const working = people.filter((p) => stateOf(p)[0] !== PRESENCE.leave && stateOf(p)[0] !== PRESENCE.off)
+    const starts = [...new Set(working.map(startOf))]
     const away = people.filter((p) => stateOf(p)[0] === PRESENCE.leave).length
     const inNow = people.filter((p) => stateOf(p)[1] === 'v').length
-    return { d, n: people.length, starts: starts.length === 1 ? (starts[0] ?? '—') : 'Mixed', away, inNow }
+    return { d, n: people.length, starts: !starts.length ? '—' : starts.length === 1 ? (starts[0] ?? '—') : 'Mixed', away, inNow }
   })
 
   return (
@@ -69,38 +70,33 @@ export function RosterTab({ list, today, stateOf }: { list: Person[]; today: Dat
       </Card>
       <Card bottom={16}>
         <CardHead title="Staff schedule" />
-        <MatrixTable label={`Staff schedule, ${fmtDate(today)}`} min={0}>
-          <thead>
-            <tr>
-              <Th className="tf-table__no">S.No.</Th>
-              <Th>Employee</Th>
-              <Th>Department</Th>
-              <Th>Shift starts (IST)</Th>
-              <Th>Status</Th>
-            </tr>
-          </thead>
-          <tbody>
-            {list.map((p, n) => {
-              const [label, tone] = stateOf(p)
-              return (
-                <tr key={p.id}>
-                  <td className="tf-table__no">{n + 1}</td>
-                  <td>
-                    <span className="flex items-center gap-2">
-                      <Avatar name={p.n} small />
-                      {p.n}
-                    </span>
-                  </td>
-                  <td>{p.dep.map(stageName).join(', ')}</td>
-                  <td className="tabular-nums">{startOf(p)}</td>
-                  <td>
-                    <Chip kind={tone}>{label}</Chip>
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </MatrixTable>
+        <DataTable
+          frame={false}
+          noun="people"
+          pageSize={5}
+          min={0}
+          features={{ menu: false }}
+          cols={[
+            { l: 'Employee', w: 220, f: 0 },
+            { l: 'Department', w: 160, f: 0 },
+            { l: 'Shift starts (IST)', w: 160, f: 0 },
+            { l: 'Status' },
+          ]}
+          rows={list.map((p) => {
+            const [label, tone] = stateOf(p)
+            const status = label.startsWith('Starts ') ? PRESENCE.missing : label
+            return {
+              id: p.id,
+              c: [
+                { v: p.n, who: p.n },
+                { v: p.dep.map(stageName).join(', ') },
+                { v: startOf(p), sort: startOf(p) },
+                { raw: <Chip kind={tone}>{status}</Chip>, sort: status },
+              ],
+            }
+          })}
+          emptyText="Nobody is on the roster yet."
+        />
       </Card>
       <h2 className="tf-heading mb-3">Week ahead</h2>
       <Inline wrap gap={8} justify="space-between" className="mb-3">

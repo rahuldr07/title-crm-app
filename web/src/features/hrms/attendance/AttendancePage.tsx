@@ -70,9 +70,7 @@ function Attendance() {
   const sub =
     tab === 'Month'
       ? `${month} · ${list.length} people · All times IST`
-      : tab === 'Schedule'
-        ? 'A week at a time, up to four weeks ahead, with holidays, leave and swaps · All times IST'
-        : tab === 'Late arrivals'
+      : tab === 'Late arrivals'
           ? `Last 30 days · ${lateGraceMins} minutes of grace before a punch counts as late · All times IST`
           : `${fmtDate(today)} · All times IST`
 
