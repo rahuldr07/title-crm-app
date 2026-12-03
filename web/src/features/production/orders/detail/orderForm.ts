@@ -73,6 +73,6 @@ export function detailLines(form: OrderForm | null, detail: WireOrderDetail | nu
       : detail?.instructions
         ? [{ text: detail.instructions, only_in_email: false, target: null, changed: changedInstructions }]
         : []
-  const tagged = groups.flatMap((g) => g.lines.filter((l) => tagOf(l.target, set)))
-  return { groups, instructions, changedInstructions, source, first: tagged[0]?.target ?? null }
+  const first = groups.flatMap((g) => g.lines).find((l) => source && tagOf(l.target, set) === source)
+  return { groups, instructions, changedInstructions, source, first: first?.target ?? null }
 }

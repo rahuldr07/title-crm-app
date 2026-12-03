@@ -37,6 +37,7 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 3 Dec (order page details card, branch `rahudr07/reducto-ocr`, not pushed): the order page shows its facts once, in "Order details", from the order record (the client form only says where each was read); a field edited by hand reads "Changed since the form" and copies the current value; notes open by default and the cards below sit in one fixed column. Spec `docs/superpowers/specs/2026-12-03-order-details-card-design.md`.
 - 3 Dec (automatic orders from mail, branch `rahudr07/reducto-ocr`, not pushed): a clean draft of a client an
   admin switched on becomes an order by itself when Resend vouched for the sender and Claude agreed;
   per-client figures, a company pause and the inbox line "Done automatically today" (migration 0093).
