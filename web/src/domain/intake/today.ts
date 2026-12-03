@@ -28,8 +28,9 @@ export const REASON_WORDS: Record<string, string> = {
 const skippedAs = (code: string): string => (code === 'intake.duplicate_order' ? 'duplicate' : code.includes('.') ? 'refused' : code)
 
 export function todayOf(waiting: readonly WireDraft[], created: readonly WireDraft[], server: boolean, paused: boolean): { automatic: number; reasons: (readonly [string, number])[] } {
-  const day = (iso: string) => (server ? etWall(iso) : new Date(iso)).toDateString()
-  const today = (server ? etWall(wallNow().toISOString()) : now()).toDateString()
+  const key = (d: Date) => d.getFullYear() * 10000 + d.getMonth() * 100 + d.getDate()
+  const day = (iso: string) => key(server ? etWall(iso) : new Date(iso))
+  const today = key(server ? etWall(wallNow().toISOString()) : now())
   const counts = new Map<string, number>()
   for (const d of waiting) {
     if (day(d.message.received_at) !== today) continue
