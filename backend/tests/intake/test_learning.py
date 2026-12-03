@@ -301,16 +301,29 @@ async def test_what_is_not_learned_or_applied(
     assert [r[0] for r in rows(owner, tenant)] == ["county", "product"]
     assert not [r for r in rows(owner, tenant) if r[0] == "client_address"]
 
+
+async def test_a_persons_value_outlives_a_retry_and_an_inactive_target_is_ignored(
+    served: Served, tenant: UUID, company_engine: AsyncEngine, owner: Engine
+) -> None:
+    http = acting(served, tenant)
+    ids = world(http)
     kept = await sent(http, company_engine, tenant, 7, TWO, HERE)
     change(http, kept, product_id=ids["CO"])
+    other = await sent(http, company_engine, tenant, 70, TWO, HERE)
+    assert other["product_id"] == ids["CO"]
+    change(http, other, product_id=ids["FS"])
     [only] = [r for r in rows(owner, tenant) if r[1] == UUID(ids["KEY"]) and r[0] == "product"]
-    assert only[3] == UUID(ids["CO"])
+    assert only[3] == UUID(ids["FS"])
+    before = matches(http, kept)
     retried = http.post(f"{DRAFTS}/{kept['id']}/retry")
     assert retried.status_code == 200, retried.text
-    assert retried.json()["product_id"] == ids["CO"]
-    assert matches(http, kept) == []
+    await read_all(company_engine, tenant)
+    reread = http.get(f"{DRAFTS}/{kept['id']}").json()
+    assert reread["reading"] == "done"
+    assert reread["product_id"] == ids["CO"]
+    assert matches(http, kept) == before
 
-    off = http.post(f"/api/products/{ids['CO']}/deactivate", json={})
+    off = http.post(f"/api/products/{ids['FS']}/deactivate", json={})
     assert off.status_code in {200, 204}, off.text
     after = await sent(http, company_engine, tenant, 8, TWO, HERE)
     assert after["product_id"] == ids["TO"]
