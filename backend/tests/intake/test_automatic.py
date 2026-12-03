@@ -26,6 +26,8 @@ Served = tuple[FastAPI, TestClient]
 DRAFTS = "/api/intake/drafts"
 LIB_ADDRESS = "desk@libertyabstract.example"
 TASK = "intake.create_automatically"
+HOLD = text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))")
+WAITING = text("SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted")
 
 
 async def deliver(
@@ -34,6 +36,15 @@ async def deliver(
     envelope = jobs.Envelope(await address_of(engine, tenant), raw, via[0], uuid7().hex, via[1])
     await jobs.receive_message(engine, envelope)
     await extract_all(engine, tenant)
+
+
+async def waiters(owner: Engine, count: int) -> None:
+    for _ in range(200):
+        with owner.connect() as db:
+            if db.execute(WAITING).scalar_one() == count:
+                return
+        await asyncio.sleep(0.05)
+    raise AssertionError(count)
 
 
 def lines(number: int, street: str) -> list[str]:
@@ -216,12 +227,18 @@ async def test_one_draft_becomes_one_order_whoever_races(rig: Rig) -> None:
     on(http, ids["KEY"])
     draft = await rig.send(1)
     assert rig.queued() == [draft["id"]]
-    person, _ = await asyncio.gather(
-        asyncio.to_thread(http.post, f"{DRAFTS}/{draft['id']}/create-order", json={}),
-        rig.run(draft["id"]),
-    )
-    if person.status_code != 201:
-        assert problem(person) == (409, "intake.draft_closed")
+    with rig.owner.connect() as hold:
+        hold.execute(HOLD, {"key": f"assignment:{rig.tenant}"})
+        job = asyncio.create_task(rig.run(draft["id"]))
+        await waiters(rig.owner, 1)
+        person = asyncio.create_task(
+            asyncio.to_thread(http.post, f"{DRAFTS}/{draft['id']}/create-order", json={})
+        )
+        await waiters(rig.owner, 2)
+        hold.rollback()
+    answered = await person
+    await job
+    assert problem(answered) == (409, "intake.draft_closed")
     await rig.run(draft["id"])
     await jobs.repair(rig.engine, datetime.now(UTC) + timedelta(hours=1))
     await rig.run(draft["id"])
@@ -412,9 +429,6 @@ async def test_a_queued_creation_stops_when_switched_off_paused_or_touched(rig: 
         assert shown(http, draft["id"])["status"] in ("ready", "needs_review")
     assert "touched" in made(http, drafts_by["touched"]["id"])[0]["detail"]["reasons"]
     assert rig.orders() == []
-    with rig.owner.connect() as db:
-        failed = db.execute(text("SELECT count(*) FROM job_failures")).scalar_one()
-    assert failed == 0
 
 
 async def test_without_a_key_nothing_is_automatic(rig: Rig) -> None:

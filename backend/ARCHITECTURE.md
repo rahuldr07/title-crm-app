@@ -1046,10 +1046,9 @@ request never waits behind the nightly re-placement for longer than that.
   `attendance:<company>:<person>` advisory lock; a comp-off is refused (claim or approval) once the
   day carries a live overtime claim, and a pay run leaves out overtime on a day already taken as an
   approved comp-off, because `attendance` cannot read `leave`.
-
 - A person and the automatic job confirm one draft. Both go through `confirm_draft`: the assignment
   lock, then the draft row, which must still be open, so the second to commit rolls back with 409
-  `intake.draft_closed` (or the job skips) and the order made by the first stays alone. The
+  `intake.draft_closed` (a job that loses writes nothing) and the order made by the first stays alone. The
   automatic path checks for a like open order again right after the assignment lock, so two jobs
   for drafts with the same details make one order.
 
