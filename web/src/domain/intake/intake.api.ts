@@ -129,6 +129,16 @@ const OrderDocuments = z.object({
   history: z.array(Event),
 })
 
+const Alias = z.object({
+  id: z.string(),
+  kind: z.enum(['client_address', 'product', 'county']),
+  text: z.string(),
+  target_id: z.string(),
+  target_name: z.nullable(z.string()),
+  learned_at: z.string(),
+  by: z.nullable(z.string()),
+})
+
 export type WireDraft = z.infer<typeof Draft>
 export type DraftKind = z.infer<typeof DraftKind>
 export type IntakeEvent = z.infer<typeof Event>
@@ -177,3 +187,6 @@ export const fetchOrderDocuments = (orderUuid: string) => http.get(`/intake/orde
 
 export const pageImageHref = (pageId: string, size: 'full' | 'thumb'): string => `/api/intake/pages/${pageId}/image?size=${size}`
 export const attachmentHref = (id: string): string => `/api/intake/attachments/${id}`
+
+export const fetchAliases = (clientId: string) => http.get(`/intake/aliases?client_id=${encodeURIComponent(clientId)}`, { schema: z.array(Alias) })
+export const removeAlias = (id: string) => http.post(`/intake/aliases/${id}/remove`, undefined)

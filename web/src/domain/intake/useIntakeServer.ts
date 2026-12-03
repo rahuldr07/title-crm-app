@@ -2,9 +2,10 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { AppError } from '@/shared/lib/errors'
 import { createWriteQueue } from '@/shared/lib/writeQueue'
+import { useBook } from '@/domain/clients/clientBook'
 import type { Seen } from '@/domain/orders/orders.api'
 import { failureOf } from '@/domain/orders/orderMoves'
-import { applyToOrder, changeDraft, createFromDraft, dismissDraft, fetchDraft, fetchDrafts, fetchIntakeAddress, fetchWaitingCount, reopenDraft, retryDraft, rotateIntakeAddress, type DraftChange, type DraftStatus } from './intake.api'
+import { applyToOrder, changeDraft, createFromDraft, dismissDraft, fetchDraft, fetchAliases, fetchDrafts, fetchIntakeAddress, fetchWaitingCount, removeAlias, reopenDraft, retryDraft, rotateIntakeAddress, type DraftChange, type DraftStatus } from './intake.api'
 
 const KEY = ['intake']
 
@@ -80,5 +81,34 @@ export function useIntakeWrites() {
     reopen: (id: string) => attempt(async () => void (await reopenDraft(id))),
     retry: (id: string) => attempt(async () => void (await retryDraft(id))),
     rotate: () => attempt(async () => void (await rotateIntakeAddress())),
+  }
+}
+
+export function useClientAliases(clientId: string | null) {
+  const { account } = useSession()
+  const { server, caps } = useBook()
+  return useQuery({
+    queryKey: [...KEY, 'aliases', clientId, account?.account_id, account?.tenant_id],
+    queryFn: () => fetchAliases(clientId ?? ''),
+    enabled: clientId !== null && server && caps.viewClients,
+    retry: false,
+    staleTime: 15_000,
+  })
+}
+
+export function useAliasWrites() {
+  const queryClient = useQueryClient()
+  return {
+    remove: (id: string): Promise<string | null> =>
+      queue.run(async () => {
+        try {
+          await removeAlias(id)
+          return null
+        } catch (e) {
+          return failureOf(e, 'the name').message
+        } finally {
+          await queryClient.invalidateQueries({ queryKey: KEY })
+        }
+      }),
   }
 }

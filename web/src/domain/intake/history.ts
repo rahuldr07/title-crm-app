@@ -11,6 +11,7 @@ const GERUND: Record<string, string> = {
   read_files: 'Reading the files',
   read_with_claude: 'Checking with Claude',
   checked: 'Checking the details',
+  matched: 'Matching a learned name',
   changed: 'Changing a detail',
   order_created: 'Creating the order',
   retried: 'Trying again',
@@ -108,8 +109,10 @@ export function stepLine(e: IntakeEvent, from?: string): { text: string; tone: T
       if (like) return line(`Looks like order ${like}`, 'warn')
       return d.status === 'ready' ? line('Ready to create') : line('Needs a look', 'warn')
     }
+    case 'matched':
+      return line(`Matched the ${words([d.field])[0] ?? 'detail'} from a learned name: “${text(d.text)}”`)
     case 'changed':
-      return line(`Changed by ${by}: ${words(d.fields).join(', ') || 'a detail'}`)
+      return line(`Changed by ${by}: ${words(d.fields).join(', ') || 'a detail'}${Array.isArray(d.learned) && d.learned.length ? ' · remembered for next time' : ''}`)
     case 'order_created':
       return line(`Order ${text(d.order_number)} ${d.applied ? 'updated' : 'created'} by ${by}`)
     case 'retried':
