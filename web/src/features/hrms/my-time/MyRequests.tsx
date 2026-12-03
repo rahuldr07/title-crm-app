@@ -1,3 +1,4 @@
+import type { AskKind } from './myTime'
 import { useState } from 'react'
 import { useCappedList } from '@/shared/hooks/useCappedList'
 import { Empty } from '@/shared/ui/Banner'
@@ -8,7 +9,9 @@ import { RequestCard } from '@/shared/ui/RequestCard'
 import { ShowAll } from '@/shared/ui/ShowAll'
 import type { MyRequest } from './requestRows'
 
-export function MyRequests({ rows, reviewer }: { rows: readonly MyRequest[]; reviewer?: string | undefined }) {
+const QUICK: [AskKind, string][] = [['leave', 'Casual leave'], ['swap', 'Shift swap'], ['ot', 'Overtime'], ['fix', 'Attendance correction']]
+
+export function MyRequests({ rows, reviewer, onAsk }: { rows: readonly MyRequest[]; reviewer?: string | undefined; onAsk?: (kind: AskKind) => void }) {
   const [order, setOrder] = useState(() => rows.map((r) => r.id))
   const fresh = rows.filter((r) => !order.includes(r.id)).map((r) => r.id)
   if (fresh.length) setOrder([...fresh, ...order])
@@ -21,6 +24,15 @@ export function MyRequests({ rows, reviewer }: { rows: readonly MyRequest[]; rev
       <SectionHead id="my-requests" action={reviewer ? <span className="text-13 text-ink2">Request reviewer: {reviewer}</span> : undefined}>
         My requests
       </SectionHead>
+      {onAsk ? (
+        <div className="mb-3 flex flex-wrap gap-2">
+          {QUICK.map(([k, l]) => (
+            <Btn key={k} size="sm" variant="outline" onClick={() => onAsk(k)}>
+              {l}
+            </Btn>
+          ))}
+        </div>
+      ) : null}
       {rows.length ? (
         <div className="grid gap-2">
           {list.shown.map((r) => (
