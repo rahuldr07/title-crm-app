@@ -24,7 +24,7 @@ import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { useUi } from '@/shared/ui/UiProvider'
 import { canApply, statusLine } from './draftText'
 import { DraftSheet } from './DraftSheet'
-import { InboxHead } from './InboxHead'
+import { Address, InboxHead } from './InboxHead'
 import { useInboxCount } from './inboxCount'
 import { InboxQueue } from './InboxQueue'
 
@@ -210,6 +210,9 @@ function Inbox() {
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <Seg label="Show" value={view} onChange={(v) => { setView(v); setCur(null) }} options={[['waiting', 'Waiting', waiting], ['created', 'Created'], ['dismissed', 'Dismissed']]} />
         <span className="text-13 text-ink2">{head} · Rush first, then oldest</span>
+      </div>
+      <div className="mb-3 text-13 text-ink2">
+        <Address />
       </div>
       {!loading && draft ? <InboxQueue drafts={drafts} current={draft.id} onPick={go} names={names} server={server} /> : null}
       <DocDock set={set} target={target} spots={spots} onPoint={setLit} open={open} onOpen={setOpen} popOut={draft ? `/orders/inbox/${draft.id}/form` : null} button={false}>
