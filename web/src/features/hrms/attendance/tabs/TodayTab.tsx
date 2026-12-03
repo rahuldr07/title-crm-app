@@ -111,7 +111,7 @@ export function TodayTab({
                         >
                           <Avatar name={p.n} small state={tone === 'v' ? 'in' : tone === 'r' ? 'off' : undefined} />
                           <span className="flex-1 min-w-0">
-                            <span className="block overflow-hidden text-13 text-ellipsis whitespace-nowrap">
+                            <span className="block overflow-hidden text-13 text-ellipsis whitespace-nowrap text-ink2">
                               {p.n}
                               {atHome(p) ? (
                                 <>
