@@ -10,8 +10,8 @@ from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import Conflict, Invalid, NotFound
 from titlecrm.core.inbound import handled
 from titlecrm.core.jobs import defer
-from titlecrm.modules.clients import require_references
-from titlecrm.modules.company import intake_paused
+from titlecrm.modules.clients import automatic_clients, require_references
+from titlecrm.modules.company import intake_paused, pause_intake
 from titlecrm.modules.counties import county_exists
 from titlecrm.modules.intake import rules
 from titlecrm.modules.intake.history import Result, Step, note
@@ -24,6 +24,7 @@ from titlecrm.modules.intake.loading import (
     alike,
     find_draft,
     instructions_of,
+    judge,
     likeness,
     present_one,
     recheck,
@@ -45,6 +46,7 @@ from titlecrm.modules.intake.reading import read_email_note, reread
 from titlecrm.modules.intake.receiving import FETCH
 from titlecrm.modules.intake.schemas import (
     AddressOut,
+    AutomaticChange,
     DraftApply,
     DraftChange,
     DraftConfirm,
@@ -62,6 +64,7 @@ from titlecrm.modules.orders import (
 from titlecrm.modules.permissions import covers
 from titlecrm.modules.tenants import current_workspace
 
+AUTOMATIC_CAPABILITIES = frozenset({"intake.manage", "orders.create"})
 CANNOT_RETRY = "This mail could not be read; ask the client to send it again."
 UNRETRYABLE = ("too_large", "unreadable")
 ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"
@@ -305,7 +308,7 @@ async def confirm_draft(ctx: RequestContext, draft_id: UUID, body: DraftConfirm)
             DUPLICATE.format(number=like.number),
             confirm=["confirm_duplicate"],
         )
-    made = await create_order(ctx, wanted)
+    made = await create_order(ctx, wanted, {"from_intake": str(draft_id)})
     held = await find_draft(ctx, draft_id, lock=True)
     require_open(held)
     await ctx.set_command("intake.confirm_draft")
@@ -330,6 +333,51 @@ async def confirm_draft(ctx: RequestContext, draft_id: UUID, body: DraftConfirm)
     )
     await ctx.db.flush()
     return made
+
+
+async def create_automatically(ctx: RequestContext, draft_id: UUID) -> None:
+    ctx.require("intake.manage")
+    draft = await find_draft(ctx, draft_id)
+    if draft.status not in OPEN:
+        return
+    reasons: list[str] = []
+    if await intake_paused(ctx):
+        code = "paused"
+    elif draft.client_id not in await automatic_clients(ctx):
+        code = "off"
+    elif draft.status is not DraftStatus.READY:
+        code = "not_ready"
+    else:
+        wanted = _order(draft, await _message(ctx, draft))
+        like = await alike(ctx, draft.message_id, likeness(wanted.client_id, wanted))
+        reasons = await judge(ctx, draft, like is not None)
+        code = "not_ready" if reasons else ""
+    if code:
+        await ctx.set_command("intake.create_automatically")
+        detail: dict[str, object] = {"reason": code}
+        if reasons:
+            detail["reasons"] = reasons
+        await note(ctx, draft.message_id, Step.ORDER_CREATED, Result.SKIPPED, detail, draft.id)
+        return
+    await confirm_draft(ctx, draft_id, DraftConfirm())
+
+
+async def not_created(ctx: RequestContext, draft_id: UUID, code: str) -> None:
+    ctx.require("intake.manage")
+    draft = await find_draft(ctx, draft_id, lock=True)
+    if draft.status not in OPEN:
+        return
+    await ctx.set_command("intake.create_automatically")
+    await note(
+        ctx, draft.message_id, Step.ORDER_CREATED, Result.SKIPPED, {"reason": code}, draft.id
+    )
+
+
+async def pause_automatic(ctx: RequestContext, body: AutomaticChange) -> AddressOut:
+    ctx.require("clients.manage")
+    await ctx.set_command("intake.pause_automatic" if body.paused else "intake.resume_automatic")
+    await pause_intake(ctx, body.paused)
+    return address_out(ctx, await _active(ctx), body.paused)
 
 
 async def apply_to_order(ctx: RequestContext, draft_id: UUID, body: DraftApply) -> OrderDetail:

@@ -38,6 +38,10 @@ class AddressOut(BaseModel):
     automatic_paused: bool
 
 
+class AutomaticChange(BaseModel):
+    paused: StrictBool
+
+
 class AttachmentOut(BaseModel):
     id: UUID
     filename: str

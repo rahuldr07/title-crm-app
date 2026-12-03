@@ -47,6 +47,7 @@ from titlecrm.modules.permissions import covers
 from titlecrm.modules.staff import names_of_accounts
 
 OPEN = (DraftStatus.READY, DraftStatus.NEEDS_REVIEW)
+AUTOMATIC = "intake.create_automatically"
 READ = "intake.read_documents"
 CLAUDE = "intake.read_with_claude"
 CLOSED = "This draft is already decided; reopen it first if it was dismissed."

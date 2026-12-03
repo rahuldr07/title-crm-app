@@ -22,6 +22,7 @@ from titlecrm.modules.intake.schemas import (
     AddressOut,
     AliasFilter,
     AliasOut,
+    AutomaticChange,
     DocumentsOut,
     DraftApply,
     DraftChange,
@@ -65,6 +66,11 @@ async def get_address(ctx: Command) -> AddressOut:
 @router.post("/address/rotate")
 async def rotate_address(ctx: Command) -> AddressOut:
     return await service.rotate_address(ctx)
+
+
+@router.post("/automatic")
+async def pause_automatic(body: AutomaticChange, ctx: Command) -> AddressOut:
+    return await service.pause_automatic(ctx, body)
 
 
 @router.get("/drafts")

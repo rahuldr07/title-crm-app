@@ -10,12 +10,14 @@ from sqlalchemy.dialects.postgresql import insert
 from titlecrm.core.config import settings
 from titlecrm.core.context import RequestContext
 from titlecrm.core.jobs import defer
-from titlecrm.modules.clients import active_products, client_contacts
+from titlecrm.modules.clients import active_products, automatic_clients, client_contacts
+from titlecrm.modules.company import intake_paused
 from titlecrm.modules.counties import county_names
 from titlecrm.modules.intake import rules
 from titlecrm.modules.intake.history import Result, Step, note
 from titlecrm.modules.intake.learning import known
 from titlecrm.modules.intake.loading import (
+    AUTOMATIC,
     CLAUDE,
     OPEN,
     READ,
@@ -310,6 +312,12 @@ async def reread(
     if not draft.corrected:
         draft.reasons = reasons
         draft.read_values = shadow_values(draft)
+    if (
+        not reasons
+        and draft.client_id in await automatic_clients(ctx)
+        and not await intake_paused(ctx)
+    ):
+        await defer(ctx, AUTOMATIC, queueing_lock=f"intake.auto:{draft.id}", draft=draft.id)
 
 
 def _contradicted(

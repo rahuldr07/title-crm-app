@@ -103,7 +103,9 @@ def _number(value: int) -> str:
     return f"{NUMBER_PREFIX}-{value:0{NUMBER_WIDTH}d}"
 
 
-async def create_order(ctx: RequestContext, body: OrderCreate) -> OrderDetail:
+async def create_order(
+    ctx: RequestContext, body: OrderCreate, source: dict[str, str] | None = None
+) -> OrderDetail:
     ctx.require("orders.create")
     await ctx.set_command("orders.create")
     await lock_assignment(ctx)
@@ -163,7 +165,12 @@ async def create_order(ctx: RequestContext, body: OrderCreate) -> OrderDetail:
         made.id,
         rules.Logged.CREATED,
         to_status_code=plan.status,
-        data={"number": made.number, "due_at": planned.due_at.isoformat(), "tier": body.tier.value},
+        data={
+            "number": made.number,
+            "due_at": planned.due_at.isoformat(),
+            "tier": body.tier.value,
+            **(source or {}),
+        },
     )
     return await present_detail(ctx, made, planned.calendar)
 

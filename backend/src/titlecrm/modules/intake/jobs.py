@@ -4,7 +4,7 @@ import hashlib
 import logging
 import re
 from collections.abc import AsyncIterator, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from functools import partial
 from pathlib import Path
@@ -19,14 +19,15 @@ from titlecrm.core import security
 from titlecrm.core.config import settings
 from titlecrm.core.context import RequestContext, Scope, SystemActor, platform_context
 from titlecrm.core.database import transaction
+from titlecrm.core.errors import Problem
 from titlecrm.core.inbound import handled, receive
 from titlecrm.core.jobs import Work, current_engine, defer, in_flight, periodic, task
 from titlecrm.core.models import InboundEvent
 from titlecrm.infrastructure import claude, email, storage
 from titlecrm.infrastructure.pdf_reading import read_file
-from titlecrm.modules.intake import parsing, rules
+from titlecrm.modules.intake import parsing, rules, service
 from titlecrm.modules.intake.history import Result, Step, note
-from titlecrm.modules.intake.loading import CLAUDE, OPEN, READ, lock_message
+from titlecrm.modules.intake.loading import AUTOMATIC, CLAUDE, OPEN, READ, lock_message
 from titlecrm.modules.intake.models import (
     IntakeAttachment,
     IntakeDraft,
@@ -456,6 +457,34 @@ async def read_with_claude(work: Work, message: UUID) -> None:
         log.warning("claude reading of message %s failed with %s", message, type(error).__name__)
     async with work.write() as ctx:
         await record_claude(ctx, message, reading, [file.id for file in files], unread)
+
+
+async def automatic_gave_up(work: Work, facts: dict[str, Any], error: str) -> None:
+    draft = UUID(str(facts["draft"]))
+    async with work.write() as ctx:
+        await ctx.set_command("intake.give_up")
+        found = await ctx.db.scalar(
+            select(IntakeDraft).where(IntakeDraft.id == draft).with_for_update()
+        )
+        if found is None or found.status not in OPEN:
+            return
+        await note(
+            ctx, found.message_id, Step.ORDER_CREATED, Result.FAILED, {"error": error}, found.id
+        )
+
+
+@task(AUTOMATIC, attempts=3, on_give_up=automatic_gave_up)
+async def create_automatically(work: Work, draft: UUID) -> None:
+    try:
+        async with work.write() as ctx:
+            await service.create_automatically(
+                replace(ctx, capabilities=service.AUTOMATIC_CAPABILITIES), draft
+            )
+    except Problem as error:
+        async with work.write() as ctx:
+            await service.not_created(
+                replace(ctx, capabilities=service.AUTOMATIC_CAPABILITIES), draft, error.code
+            )
 
 
 async def _recover(ctx: RequestContext, message_id: UUID) -> None:
