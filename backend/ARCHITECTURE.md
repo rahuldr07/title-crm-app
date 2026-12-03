@@ -174,7 +174,7 @@ through the owner's `__init__.py`.
 | `sla` | business | SLA rules, client promise rules, stage budgets, clock settings and pause statuses; due dates and checkpoints | BE-14, BE-16 |
 | `assignment` | business | assignment rules, levels, coverage and qualification; the placement engine | BE-17 |
 | `orders` | business | orders, stages (assignee, `planned_on`, `checkpoint_at`), order events, notes, costs, documents, QC ratings and QC rules, commitment reports | BE-15, BE-18, BE-19 |
-| `intake` | business | forwarding addresses (`intake_addresses`), received messages and their attachments (`intake_messages`, `intake_attachments`; the bytes are in file storage), drafts (`intake_drafts`, with the evidence line of every field and the fields a person corrected) | BE-24 |
+| `intake` | business | forwarding addresses (`intake_addresses`), received messages and their attachments (`intake_messages`, `intake_attachments`; the bytes are in file storage), learned names (`intake_aliases`), drafts (`intake_drafts`, with the evidence line of every field and the fields a person corrected) | BE-24 |
 | `leads` | business | leads, contacts, notes | BE-23 |
 | `invoices` | business | issued invoices and their lines (frozen), payments, credit notes | BE-22 |
 | `chat` | business | conversations (direct, department room, group, Announcements, order thread), counters (`last_seq`), membership, each member's read pointer, mute, pin and hide, messages with their mentions, orders, revisions and reactions, the chat settings | team chat |
@@ -1437,7 +1437,7 @@ from the text after a ticked box (before it, when the line ends in a box, as in 
 
 | Field | Rule |
 | --- | --- |
-| client | each sender of the chain, innermost forward first, then the mail's own sender: for each in turn, an address equal to one active client's `billing_email`, or, for a domain that is not a public mail provider, a domain equal to the domain of exactly one client's; the first sender that matches decides; the sender it came from is the quote (`From: ...` for the mail's own sender, `Forwarded from: ...` for one inside a forward block). The draft's `client_via` says how it matched (`sender`: the mail's own sender; `forward`: only a sender inside a forward block; null: none, or a person chose the client), and `forwarded_by_client` is true when the mail's own sender itself matches a client (migration 0090). The draft's `ordered_by_address` and `ordered_by_name` (migration 0088) are the innermost sender, the mail's own sender when nothing is forwarded |
+| client | each sender of the chain, innermost forward first, then the mail's own sender: for each in turn, an address equal to one active client's `billing_email`, or, for a domain that is not a public mail provider, a domain equal to the domain of exactly one client's; the first sender that matches decides; the sender it came from is the quote (`From: ...` for the mail's own sender, `Forwarded from: ...` for one inside a forward block). The draft's `client_via` says how it matched (`sender`: the mail's own sender; `forward`: only a sender inside a forward block; null: none, or a person chose the client), and `forwarded_by_client` is true when the mail's own sender itself matches a client (migration 0090); a learned address (see Learning) stands in for the billing address and keeps the same `client_via` (an alias on the mail's own sender is `sender`, on one inside a forward only is `forward`). The draft's `ordered_by_address` and `ordered_by_name` (migration 0088) are the innermost sender, the mail's own sender when nothing is forwarded |
 | file number | a labelled value (`File`, `Order`, `Loan`, `Escrow`, `Ref`, `Case`, with `No`, `Number` or `#`) holding a digit |
 | product | an active product's name anywhere, or its code as an exact upper-case word, never inside the address; a `Product:` or `Search type:` line first, then a line with a ticked box, then the subject, then the rest |
 | tier | `rush` wins over `priority`, `expedite`, `urgent` and `ASAP`; `no rush` is not a rush |
@@ -1597,6 +1597,25 @@ replace the order's whole note. Product, tier and county are listed but not appl
 changes those on the order. The draft becomes `created` with `order_id` set and `applied` true (no
 new status, so the contract keeps its enum); a stale lock version is the order's usual 409. A
 person types a parcel of at most 60 characters, the order's limit.
+
+**Learning.** `intake_aliases` (migration 0092; company row-level security, `kind` `client_address`,
+`product` or `county`, `client_id` null for everyone's, `text` normalised, `target_id`,
+`learned_from_draft_id`, `by_id`) is unique on company, kind, client and text; the latest correction
+replaces the row. `change_draft` learns, in the same transaction, for a field the person typed (state
+`typed`, not a picked option, a confirmation or a clearing) whose value now differs from before:
+`client_id` learns the draft's `ordered_by_address` as an address of the chosen client, unless it is
+a client's billing address, and only when the person changes the client itself; `product_id` and
+`county_id` learn each text in the draft's `said` (the product and county texts the rules and Claude
+read, at most 3 each, taken from that draft's own reading, so a split draft never learns another
+order's text) for the draft's client, and only when it has one. The `changed` event gains `learned`
+(the field names). Lookup is exact after `rules.normal` (collapsed spaces, case-folded; no
+punctuation folding, no fuzzy step, no domain step): the alias comes before the finder's own rule,
+the client's own row before everyone's, per sender for the client (innermost first), only when the
+target is still active, and a county only inside the property's state. A hit that sets a field the
+person has not corrected writes a `matched` event (`field`, `text`, `learned_from`). `GET
+/api/intake/aliases?client_id=` (`clients.view`) lists a client's learned names and the addresses
+that lead to it, and `POST /api/intake/aliases/{id}/remove` (`clients.manage`) deletes one, 404
+`intake.alias_not_found` for any other company's.
 
 **Permissions.** `intake.view` and `intake.manage` (migration 0059) sit in the orders area at
 company scope: the admin and ops templates hold both, sales and accounts hold `intake.view`, and

@@ -685,6 +685,10 @@ of the task can start without it.
   draft per order (at most 20), a change or cancel is linked to the open order and waits for a
   person, a second reading keeps each position and closes only the extra open drafts; `DraftOut`
   gains `kind`, `position` and `orders_in_mail`. Tested in `tests/intake/test_sorting.py`.
+  Learning (3 Dec 2026, migration 0092): `intake_aliases` keeps the text a person corrected a client,
+  product or county from; `GET /api/intake/aliases` and `POST /api/intake/aliases/{id}/remove`; the
+  rules try learned names first; `matched` and `learned` in the history. Tested in
+  `tests/intake/test_learning.py`; design in `ARCHITECTURE.md` section 8.
   Mail in through Resend (2 Dec 2026, migration 0087): `POST /hooks/v1/inbound/resend` with the Svix
   verifier, `intake.fetch_resend`, a `not_fetched` row that Try again fills, and `dmarc` on each message.
   Client order forms (23 Nov 2026, migration 0080; spec

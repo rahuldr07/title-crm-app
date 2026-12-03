@@ -4,7 +4,7 @@ Where Title CRM stands, in one page. Read this first; update it at the end of ev
 The detailed lists are `backend/TASKS.md` and `TASKS.md` (front end); questions for the owner are in
 `docs/open-decisions.md`.
 
-Last updated: 2 Dec 2026.
+Last updated: 3 Dec 2026.
 
 ## In one line
 
@@ -37,6 +37,10 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 3 Dec (intake learns from corrections, branch `rahudr07/reducto-ocr`, not pushed): when a person changes
+  a draft's client, product or county, the text that was read is kept as a learned name (migration 0092)
+  and tried first on the next mail; an admin sees and removes them on the client page. Tests in
+  `backend/tests/intake/test_learning.py`; design in `backend/ARCHITECTURE.md` section 8.
 - 3 Dec (sorting and splitting intake mail, branch `rahudr07/reducto-ocr`, not pushed): a mail is sorted
   by kind (`new_order`, `change`, `cancel`, `question`, `not_order`) and a mail with several orders
   becomes one draft each (`position`, up to 20, migration 0091); a change or cancel is linked to the

@@ -642,3 +642,90 @@ def test_the_innermost_body_is_read_first_and_a_forward_is_never_cut() -> None:
             if where.line is not None:
                 assert stored[where.line].strip() == line
     assert rules.email_source(found).lines[1] == "File # AB-1234"
+
+
+def test_finders_try_aliases_first() -> None:
+    assert rules.said_product(["File: 1", "Product:  Two Owner. ", "Full Search"], [2]) == [
+        ("Two Owner", 1),
+        ("Full Search", 2),
+    ]
+    assert rules.said_product(["Type: ", "Full Search"], [1]) == [("Full Search", 1)]
+    two_owner, full = UUID(int=12), UUID(int=13)
+    learned = {"two owner": rules.Alias(full, None)}
+    taught = rules.Aliases({}, learned, {})
+    assert rules.find_product(["Product: Two Owner Search"], PRODUCTS, (), taught) == (
+        PRODUCTS[1].id,
+        0,
+    )
+    assert rules.find_product(["Product: Two  OWNER"], ON_FORMS, (), taught) == (full, 0)
+    assert rules.find_product(["Full Search", "Two Owner"], ON_FORMS, [1], taught) == (full, 1)
+    assert rules.find_product(["Product: Two Owner"], ON_FORMS) == (UUID(int=15), 0)
+    assert two_owner == PRODUCTS[1].id
+
+    key, lib = UUID(int=1), UUID(int=2)
+    chain = gmail_forward(
+        ["Desk <desk@libertyabstract.example>", "Orders <orders@oldrep.example>"], "x"
+    )
+    forwarded = mail(chain, sender="pat@outer.example")
+    plain = rules.match_client(forwarded, CLIENTS)
+    assert plain is not None
+    assert (plain.id, plain.via) == (lib, "forward")
+    inner = rules.Aliases({"orders@oldrep.example": rules.Alias(key, None)}, {}, {})
+    found = rules.match_client(forwarded, CLIENTS, inner)
+    assert found is not None
+    assert (found.id, found.via) == (key, "forward")
+    over_billing = rules.Aliases({"desk@libertyabstract.example": rules.Alias(key, None)}, {}, {})
+    found = rules.match_client(
+        mail("x", sender="Desk@LibertyAbstract.example"), CLIENTS, over_billing
+    )
+    assert found is not None
+    assert (found.id, found.via) == (key, "sender")
+    found = rules.match_client(forwarded, CLIENTS, over_billing)
+    assert found is not None
+    assert found.id == key
+    outer = rules.Aliases({"pat@outer.example": rules.Alias(key, None)}, {}, {})
+    found = rules.match_client(forwarded, CLIENTS, outer)
+    assert found is not None
+    assert (found.id, found.via) == (lib, "forward")
+    found = rules.match_client(mail("x", sender="pat@outer.example"), CLIENTS, outer)
+    assert found is not None
+    assert (found.id, found.via) == (key, "sender")
+
+    bucks = rules.Alias(UUID(int=21), None)
+    held = rules.Aliases({}, {}, {"bucks co": bucks})
+    lines = ["County: Bucks Co"]
+    assert rules.find_county(lines, COUNTIES, "PA", [], held) == (UUID(int=21), 0)
+    assert rules.find_county(lines, COUNTIES, None, [], held) == (UUID(int=21), 0)
+    assert rules.find_county(lines, COUNTIES, "NJ", [], held) is None
+    assert rules.find_county(lines, COUNTIES, "NJ", [], rules.NO_ALIASES) is None
+
+
+def test_aliases_drop_inactive_targets_and_overlay_the_clients_own() -> None:
+    key, lib, lost = UUID(int=1), UUID(int=2), UUID(int=99)
+    learned = [
+        rules.Learned("product", None, "two owner", UUID(int=12), None),
+        rules.Learned("product", key, "two owner", UUID(int=13), None),
+        rules.Learned("product", lib, "lib only", UUID(int=14), None),
+        rules.Learned("product", None, "gone", lost, None),
+        rules.Learned("county", None, "bucks co", UUID(int=21), None),
+        rules.Learned("county", None, "nowhere", lost, None),
+        rules.Learned("client_address", None, "a@old.example", key, None),
+        rules.Learned("client_address", None, "b@old.example", lost, None),
+    ]
+
+    def made(sender: str, client: UUID | None = None) -> rules.Aliases:
+        return rules.aliases(learned, mail("x", sender=sender), CLIENTS, PRODUCTS, COUNTIES, client)
+
+    own = made("orders@keystonesettlement.example")
+    assert {t: a.target for t, a in own.products.items()} == {"two owner": UUID(int=13)}
+    assert set(own.counties) == {"bucks co"}
+    assert set(own.addresses) == {"a@old.example"}
+    other = made("desk@libertyabstract.example")
+    assert {t: a.target for t, a in other.products.items()} == {
+        "two owner": UUID(int=12),
+        "lib only": UUID(int=14),
+    }
+    unknown = made("nobody@elsewhere.example")
+    assert {t: a.target for t, a in unknown.products.items()} == {"two owner": UUID(int=12)}
+    chosen = made("nobody@elsewhere.example", lib)
+    assert set(chosen.products) == {"two owner", "lib only"}

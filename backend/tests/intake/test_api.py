@@ -89,6 +89,8 @@ def test_every_route_needs_its_permission(served: Served, tenant: UUID) -> None:
         ("post", f"{DRAFTS}/{some}/dismiss"),
         ("post", f"{DRAFTS}/{some}/reopen"),
         ("get", f"{DRAFTS}/{some}/documents"),
+        ("get", f"/api/intake/aliases?client_id={some}"),
+        ("post", f"/api/intake/aliases/{some}/remove"),
     ):
         body: dict[str, str] = {"reason": "x"} if path.endswith("dismiss") else {}
         refused = nobody.request(method, path, json=body if method == "post" else None)
