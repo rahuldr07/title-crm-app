@@ -11,7 +11,7 @@ import { useGo } from '@/shared/hooks/useGo'
 import { useOpenFromSearch } from '@/shared/hooks/useOpenFromSearch'
 import { useRefusal } from '@/shared/hooks/useRefusal'
 import { now } from '@/shared/lib/clock'
-import { fmtDate, midnight, toIst } from '@/shared/lib/format'
+import { fmtDate } from '@/shared/lib/format'
 import { Refusal } from '@/shared/lib/refusal'
 import { Btn } from '@/shared/ui/Button'
 import { useConfirm } from '@/shared/ui/Confirm'
@@ -21,7 +21,6 @@ import { useUi } from '@/shared/ui/UiProvider'
 import { Checkin } from '@/shared/ui/clock/Checkin'
 import { useAskFor } from './AskFor'
 import { SeedMonthLine } from './MonthLine'
-import { MyWeek } from './MyWeek'
 import { MyRequests } from './MyRequests'
 import { ServerMyTime } from './ServerMyTime'
 import { TimeSide } from './TimeSide'
@@ -88,7 +87,6 @@ function SeedMyTime() {
         <div className="min-w-0">
           <MyRequests rows={rows} reviewer={manager?.n} />
           <SeedMonthLine me={me} />
-          <MyWeek me={me} today={midnight(toIst(now()))} />
         </div>
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--stack)">
           <TimeSide me={me} />
