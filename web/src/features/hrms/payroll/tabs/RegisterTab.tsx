@@ -45,12 +45,13 @@ export function RegisterTab({ month, totals, openPayslip }: { month: string; tot
       <DataTable
         mobile="cards"
         noun="people"
-        min={420 + amounts.length * 92}
+        min={340 + amounts.length * 80}
+        features={{ menu: false }}
         cols={[
-          { l: 'Name', w: 190, f: 0 },
-          { l: 'Department', w: 110, f: 0 },
-          { l: 'LOP', w: 52, f: 0, num: true },
-          ...amounts.map(({ l }) => ({ l, w: l === 'Gross' ? 104 : l === paid ? 132 : 88, f: 0, num: true, ...(l === paid ? { pin: 'end' as const } : {}) })),
+          { l: 'Name', w: 170, f: 0 },
+          { l: 'Department', w: 100, f: 0 },
+          { l: 'LOP', w: 48, f: 0, num: true },
+          ...amounts.map(({ l }) => ({ l, w: l === 'Gross' ? 96 : l === paid ? 120 : 76, f: 0, num: true })),
         ]}
         rows={totals.list.map((x) => ({
           id: x.p.id,
