@@ -178,6 +178,7 @@ async def change_draft(ctx: RequestContext, draft_id: UUID, body: DraftChange) -
         raise NotFound("counties.not_found", "There is no such county.")
     readings = {name: dict(found) for name, found in draft.readings.items()}
     before = {name: getattr(draft, name) for name in KINDS}
+    previous = draft.readings
     changed: set[str] = set()
     for name, value in sent.items():
         stored = value.value if name == "tier" else value
@@ -213,9 +214,10 @@ async def change_draft(ctx: RequestContext, draft_id: UUID, body: DraftChange) -
             changed.add(name)
     draft.readings = readings
     draft.corrected = sorted(set(draft.corrected) | changed)
-    learned = await learn(
+    learned, forgotten = await learn(
         ctx,
         draft,
+        previous,
         [
             name
             for name in changed
@@ -228,6 +230,8 @@ async def change_draft(ctx: RequestContext, draft_id: UUID, body: DraftChange) -
     detail: dict[str, object] = {"fields": sorted(changed)}
     if learned:
         detail["learned"] = sorted(learned)
+    if forgotten:
+        detail["forgotten"] = forgotten
     await note(ctx, draft.message_id, Step.CHANGED, Result.DONE, detail, draft.id)
     await recheck(ctx, draft)
     return await present_one(ctx, draft)

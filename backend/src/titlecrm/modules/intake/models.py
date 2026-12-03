@@ -246,6 +246,7 @@ class IntakeAlias(CompanyRecord):
         one_of("kind", AliasKind),
         CheckConstraint("length(text) BETWEEN 1 AND 320", name="text"),
         CheckConstraint("kind <> 'client_address' OR client_id IS NULL", name="address"),
+        CheckConstraint("learned_via IN ('sender', 'forward')", name="learned_via"),
     )
 
     kind: Mapped[AliasKind] = mapped_column(Choice(AliasKind))
@@ -254,6 +255,8 @@ class IntakeAlias(CompanyRecord):
     target_id: Mapped[UUID]
     learned_from_draft_id: Mapped[UUID | None]
     by_id: Mapped[UUID | None]
+    learned_via: Mapped[str | None]
+    learned_dmarc: Mapped[str | None]
 
 
 class IntakeDraft(CompanyRecord):
@@ -271,6 +274,12 @@ class IntakeDraft(CompanyRecord):
             ["tenant_id", "county_id"],
             ["counties.tenant_id", "counties.id"],
             ondelete="SET NULL (county_id)",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "client_alias_id"],
+            ["intake_aliases.tenant_id", "intake_aliases.id"],
+            ondelete="SET NULL (client_alias_id)",
+            use_alter=True,
         ),
         to_order("duplicate_of_order_id"),
         to_order("order_id"),
@@ -318,6 +327,7 @@ class IntakeDraft(CompanyRecord):
     ordered_by_address: Mapped[str | None]
     ordered_by_name: Mapped[str | None]
     client_via: Mapped[str | None]
+    client_alias_id: Mapped[UUID | None]
     forwarded_by_client: Mapped[bool] = mapped_column(server_default=text("false"))
     said: Mapped[dict[str, Any]] = mapped_column(server_default=text("'{}'::jsonb"))
     former_names: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))

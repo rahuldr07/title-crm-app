@@ -33,3 +33,7 @@ async def active_account_emails(ctx: RequestContext, ids: Iterable[UUID]) -> dic
         )
     )
     return dict(rows.tuples().all())
+
+
+async def company_emails(ctx: RequestContext) -> set[str]:
+    return set(await ctx.db.scalars(select(func.lower(Account.email))))

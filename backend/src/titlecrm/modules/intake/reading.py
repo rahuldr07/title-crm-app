@@ -259,11 +259,13 @@ async def reread(
         else DraftKind.QUESTION
     )
     matched = rules.match_client(mail, clients, aliases)
-    draft.client_via = (
-        matched.via
+    found = (
+        matched
         if matched and draft.client_id == matched.id and "client_id" not in corrected
         else None
     )
+    draft.client_via = found.via if found else None
+    draft.client_alias_id = found.alias if found else None
     draft.forwarded_by_client = rules.sender_is_client(mail, clients)
     draft.readings = merged.readings
     draft.instructions = merged.instructions

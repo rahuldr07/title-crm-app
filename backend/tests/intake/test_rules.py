@@ -651,7 +651,7 @@ def test_finders_try_aliases_first() -> None:
     ]
     assert rules.said_product(["Type: ", "Full Search"], [1]) == [("Full Search", 1)]
     two_owner, full = UUID(int=12), UUID(int=13)
-    learned = {"two owner": rules.Alias(full, None)}
+    learned = {"two owner": rules.Alias(UUID(int=50), full, None)}
     taught = rules.Aliases({}, learned, {})
     assert rules.find_product(["Product: Two Owner Search"], PRODUCTS, (), taught) == (
         PRODUCTS[1].id,
@@ -670,20 +670,22 @@ def test_finders_try_aliases_first() -> None:
     plain = rules.match_client(forwarded, CLIENTS)
     assert plain is not None
     assert (plain.id, plain.via) == (lib, "forward")
-    inner = rules.Aliases({"orders@oldrep.example": rules.Alias(key, None)}, {}, {})
+    inner = rules.Aliases({"orders@oldrep.example": rules.Alias(UUID(int=51), key, None)}, {}, {})
     found = rules.match_client(forwarded, CLIENTS, inner)
     assert found is not None
-    assert (found.id, found.via) == (key, "forward")
-    over_billing = rules.Aliases({"desk@libertyabstract.example": rules.Alias(key, None)}, {}, {})
+    assert (found.id, found.via, found.alias) == (key, "forward", UUID(int=51))
+    over_billing = rules.Aliases(
+        {"desk@libertyabstract.example": rules.Alias(UUID(int=51), key, None)}, {}, {}
+    )
     found = rules.match_client(
         mail("x", sender="Desk@LibertyAbstract.example"), CLIENTS, over_billing
     )
     assert found is not None
-    assert (found.id, found.via) == (key, "sender")
+    assert (found.id, found.via, found.alias) == (lib, "sender", None)
     found = rules.match_client(forwarded, CLIENTS, over_billing)
     assert found is not None
-    assert found.id == key
-    outer = rules.Aliases({"pat@outer.example": rules.Alias(key, None)}, {}, {})
+    assert (found.id, found.alias) == (lib, None)
+    outer = rules.Aliases({"pat@outer.example": rules.Alias(UUID(int=51), key, None)}, {}, {})
     found = rules.match_client(forwarded, CLIENTS, outer)
     assert found is not None
     assert (found.id, found.via) == (lib, "forward")
@@ -691,7 +693,7 @@ def test_finders_try_aliases_first() -> None:
     assert found is not None
     assert (found.id, found.via) == (key, "sender")
 
-    bucks = rules.Alias(UUID(int=21), None)
+    bucks = rules.Alias(UUID(int=52), UUID(int=21), None)
     held = rules.Aliases({}, {}, {"bucks co": bucks})
     lines = ["County: Bucks Co"]
     assert rules.find_county(lines, COUNTIES, "PA", [], held) == (UUID(int=21), 0)
@@ -703,14 +705,14 @@ def test_finders_try_aliases_first() -> None:
 def test_aliases_drop_inactive_targets_and_overlay_the_clients_own() -> None:
     key, lib, lost = UUID(int=1), UUID(int=2), UUID(int=99)
     learned = [
-        rules.Learned("product", None, "two owner", UUID(int=12), None),
-        rules.Learned("product", key, "two owner", UUID(int=13), None),
-        rules.Learned("product", lib, "lib only", UUID(int=14), None),
-        rules.Learned("product", None, "gone", lost, None),
-        rules.Learned("county", None, "bucks co", UUID(int=21), None),
-        rules.Learned("county", None, "nowhere", lost, None),
-        rules.Learned("client_address", None, "a@old.example", key, None),
-        rules.Learned("client_address", None, "b@old.example", lost, None),
+        rules.Learned(UUID(int=61), "product", None, "two owner", UUID(int=12), None),
+        rules.Learned(UUID(int=62), "product", key, "two owner", UUID(int=13), None),
+        rules.Learned(UUID(int=63), "product", lib, "lib only", UUID(int=14), None),
+        rules.Learned(UUID(int=64), "product", None, "gone", lost, None),
+        rules.Learned(UUID(int=65), "county", None, "bucks co", UUID(int=21), None),
+        rules.Learned(UUID(int=66), "county", None, "nowhere", lost, None),
+        rules.Learned(UUID(int=67), "client_address", None, "a@old.example", key, None),
+        rules.Learned(UUID(int=68), "client_address", None, "b@old.example", lost, None),
     ]
 
     def made(sender: str, client: UUID | None = None) -> rules.Aliases:

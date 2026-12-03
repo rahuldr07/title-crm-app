@@ -343,6 +343,165 @@ async def test_a_client_alias_is_learned_only_when_the_client_itself_changes(
     assert rows(owner, tenant) == []
 
 
+def aliased(owner: Engine, tenant: UUID) -> list[tuple[str, str | None, str | None, UUID | None]]:
+    with owner.connect() as db:
+        return [
+            tuple(found)
+            for found in db.execute(
+                text(
+                    "SELECT a.text, a.learned_via, a.learned_dmarc, a.learned_from_draft_id"
+                    " FROM intake_aliases a WHERE a.tenant_id = :t AND a.kind = 'client_address'"
+                    " ORDER BY a.text"
+                ),
+                {"t": tenant},
+            )
+        ]
+
+
+def alias_of(owner: Engine, draft: dict[str, Any]) -> UUID | None:
+    with owner.connect() as db:
+        return db.execute(
+            text("SELECT client_alias_id FROM intake_drafts WHERE id = :id"), {"id": draft["id"]}
+        ).scalar_one()
+
+
+async def test_a_learned_address_remembers_its_origin_and_never_outranks_the_admin(
+    served: Served, tenant: UUID, company_engine: AsyncEngine, owner: Engine
+) -> None:
+    http = acting(served, tenant)
+    ids = world(http)
+    jo = await sent(http, company_engine, tenant, 1, HERE, sender="jo@libertyabstract.example")
+    assert (jo["client_id"], jo["client_via"]) == (ids["LIB"], "sender")
+    change(http, jo, client_id=ids["KEY"])
+    assert rows(owner, tenant) == []
+    again = await sent(http, company_engine, tenant, 2, HERE, sender="jo@libertyabstract.example")
+    assert again["client_id"] == ids["LIB"]
+    assert alias_of(owner, again) is None
+
+    outer = await sent(http, company_engine, tenant, 3, HERE, sender=f"Pat <{OLD}>")
+    assert outer["client_id"] is None
+    change(http, outer, client_id=ids["KEY"])
+    inner = await forwarded(http, company_engine, tenant, 4, ["Orders <fax@oldrep.example>"], HERE)
+    change(http, inner, client_id=ids["KEY"])
+    assert [(a[0], a[1], a[2]) for a in aliased(owner, tenant)] == [
+        ("fax@oldrep.example", "forward", "unknown"),
+        (OLD, "sender", "unknown"),
+    ]
+
+    matched = await sent(http, company_engine, tenant, 5, HERE, sender=OLD)
+    assert (matched["client_id"], matched["client_via"]) == (ids["KEY"], "sender")
+    assert alias_of(owner, matched) is not None
+    set_up = http.post(f"/api/clients/{ids['LIB']}/change", json={"billing_email": OLD})
+    assert set_up.status_code == 200, set_up.text
+    later = await sent(http, company_engine, tenant, 6, HERE, sender=OLD)
+    assert (later["client_id"], later["client_via"]) == (ids["LIB"], "sender")
+    assert alias_of(owner, later) is None
+
+
+async def test_an_address_of_the_company_is_never_learned(
+    served: Served, tenant: UUID, company_engine: AsyncEngine, owner: Engine
+) -> None:
+    http = acting(served, tenant)
+    ids = world(http)
+    staff = f"{PEOPLE[tenant].hex}@acme.example"
+    passed_on = await sent(http, company_engine, tenant, 1, HERE, sender=staff)
+    assert passed_on["client_id"] is None
+    change(http, passed_on, client_id=ids["KEY"])
+    assert rows(owner, tenant) == []
+
+
+async def test_an_address_used_for_two_clients_is_forgotten(
+    served: Served, tenant: UUID, company_engine: AsyncEngine, owner: Engine
+) -> None:
+    http = acting(served, tenant)
+    ids = world(http)
+    first = await sent(http, company_engine, tenant, 1, HERE, sender=OLD)
+    change(http, first, client_id=ids["KEY"])
+    assert [r[2] for r in rows(owner, tenant)] == [OLD]
+    second = await sent(http, company_engine, tenant, 2, HERE, sender=OLD)
+    assert second["client_id"] == ids["KEY"]
+    changed = change(http, second, client_id=ids["LIB"])
+    assert [e["detail"] for e in changed["history"] if e["step"] == "changed"] == [
+        {"fields": ["client_id"], "forgotten": [OLD]}
+    ]
+    assert rows(owner, tenant) == []
+    third = await sent(http, company_engine, tenant, 3, HERE, sender=OLD)
+    assert third["client_id"] is None
+
+
+async def test_a_non_client_forwarder_teaches_no_client_when_another_field_changes(
+    served: Served, tenant: UUID, company_engine: AsyncEngine, owner: Engine
+) -> None:
+    http = acting(served, tenant)
+    ids = world(http)
+    first = await forwarded(http, company_engine, tenant, 1, [f"Orders <{OLD}>"], HERE)
+    change(http, first, client_id=ids["KEY"])
+    before = aliased(owner, tenant)
+    second = await forwarded(http, company_engine, tenant, 2, [f"Orders <{OLD}>"], HERE)
+    assert (second["client_id"], second["client_via"], second["forwarded_by_client"]) == (
+        ids["KEY"],
+        "forward",
+        False,
+    )
+    change(http, second, product_id=ids["TO"])
+    assert aliased(owner, tenant) == before
+
+
+async def test_relearning_an_address_updates_its_row(
+    served: Served, tenant: UUID, company_engine: AsyncEngine, owner: Engine
+) -> None:
+    http = acting(served, tenant)
+    ids = world(http)
+    first = await sent(http, company_engine, tenant, 1, HERE, sender=OLD)
+    second = await sent(http, company_engine, tenant, 2, HERE, sender=OLD)
+    change(http, first, client_id=ids["KEY"])
+    change(http, second, client_id=ids["KEY"])
+    assert [(r[0], r[3]) for r in aliased(owner, tenant)] == [(OLD, UUID(second["id"]))]
+    assert len(rows(owner, tenant)) == 1
+
+
+async def test_a_county_or_product_is_learned_only_from_the_text_that_was_read(
+    served: Served, tenant: UUID, company_engine: AsyncEngine, owner: Engine
+) -> None:
+    http = acting(served, tenant)
+    ids = world(http)
+    county = await sent(
+        http,
+        company_engine,
+        tenant,
+        1,
+        THERE,
+        "Montgomery County",
+        "Bucks County Abstract",
+        "County: Montgomery",
+    )
+    assert county["county_id"] == ids["PA/Montgomery"]
+    change(http, county, county_id=ids["PA/Philadelphia"])
+    assert rows(owner, tenant) == []
+
+    product = await sent(http, company_engine, tenant, 2, TWO, "Product: Full Search", HERE)
+    assert product["product_id"] == ids["TO"]
+    change(http, product, product_id=ids["UPD"])
+    assert [r[2] for r in rows(owner, tenant)] == ["two owner search"]
+
+    unread = await sent(http, company_engine, tenant, 3, "Product: Alpha", "Product: Beta", HERE)
+    assert unread["product_id"] is None
+    change(http, unread, product_id=ids["FS"])
+    assert [r[2] for r in rows(owner, tenant)] == ["two owner search"]
+
+
+async def test_an_alias_to_an_inactive_product_is_listed_as_inactive(
+    served: Served, tenant: UUID, company_engine: AsyncEngine
+) -> None:
+    http = acting(served, tenant)
+    ids = world(http)
+    first = await sent(http, company_engine, tenant, 1, "Product: Ownership Report", HERE)
+    change(http, first, product_id=ids["FS"])
+    off = http.post(f"/api/products/{ids['FS']}/deactivate", json={})
+    assert off.status_code in {200, 204}, off.text
+    assert [a["target_name"] for a in learned(http, ids["KEY"])] == ["Full Search (inactive)"]
+
+
 @pytest.mark.usefixtures("keyed")
 async def test_claude_names_are_learned_and_matched(
     served: Served,

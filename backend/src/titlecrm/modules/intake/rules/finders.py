@@ -217,6 +217,7 @@ class CountyFact:
 
 @dataclass(frozen=True, slots=True)
 class Alias:
+    id: UUID
     target: UUID
     learned_from: UUID | None
 
@@ -233,6 +234,7 @@ NO_ALIASES = Aliases({}, {}, {})
 
 @dataclass(frozen=True, slots=True)
 class Learned:
+    id: UUID
     kind: str
     client_id: UUID | None
     text: str
@@ -494,9 +496,10 @@ class ClientMatch:
     id: UUID
     shown: str
     via: str
+    alias: UUID | None = None
 
 
-def _client_of(sender: str, clients: list[ClientFact]) -> UUID | None:
+def client_of(sender: str, clients: list[ClientFact]) -> UUID | None:
     exact = [c for c in clients if c.email and c.email.lower() == sender]
     if len(exact) == 1:
         return exact[0].id
@@ -508,7 +511,7 @@ def _client_of(sender: str, clients: list[ClientFact]) -> UUID | None:
 
 
 def sender_is_client(mail: Mail, clients: list[ClientFact]) -> bool:
-    return bool(mail.from_address) and _client_of(mail.from_address.lower(), clients) is not None
+    return bool(mail.from_address) and client_of(mail.from_address.lower(), clients) is not None
 
 
 def normal(text: str) -> str:
@@ -522,13 +525,16 @@ def match_client(
     for position, (address, name) in enumerate(found_senders):
         sender = address.lower()
         outer = bool(mail.from_address) and position == len(found_senders) - 1
-        alias = aliases.addresses.get(normal(sender))
-        found = alias.target if alias else _client_of(sender, clients)
+        found = client_of(sender, clients)
+        alias = None if found else aliases.addresses.get(normal(sender))
+        if alias:
+            found = alias.target
         if found is not None:
             who = f"{name} <{sender}>" if name else sender
+            via = alias.id if alias else None
             if outer:
-                return ClientMatch(found, f"From: {who}", "sender")
-            return ClientMatch(found, f"Forwarded from: {who}", "forward")
+                return ClientMatch(found, f"From: {who}", "sender", via)
+            return ClientMatch(found, f"Forwarded from: {who}", "forward", via)
     return None
 
 
@@ -787,14 +793,20 @@ def find_county(
         ):
             return alias.target, index
     for name, index in named:
-        words = name.lower().split()[:4]
-        for start in range(len(words)):
-            for end in range(len(words), start, -1):
-                wanted = " ".join(words[start:end])
-                matching = [c for c in counties if c.name.lower().removesuffix(" county") == wanted]
-                chosen = [c for c in matching if c.state == state] if state else matching
-                if len(chosen) == 1:
-                    return chosen[0].id, index
+        if found := county_named(name, counties, state):
+            return found, index
+    return None
+
+
+def county_named(name: str, counties: list[CountyFact], state: str | None) -> UUID | None:
+    words = name.lower().split()[:4]
+    for start in range(len(words)):
+        for end in range(len(words), start, -1):
+            wanted = " ".join(words[start:end])
+            matching = [c for c in counties if c.name.lower().removesuffix(" county") == wanted]
+            chosen = [c for c in matching if c.state == state] if state else matching
+            if len(chosen) == 1:
+                return chosen[0].id
     return None
 
 
@@ -894,7 +906,7 @@ def aliases(
     }
     kept = [row for row in learned if row.target in targets.get(row.kind, ())]
     addresses = {
-        row.text: Alias(row.target, row.learned_from)
+        row.text: Alias(row.id, row.target, row.learned_from)
         for row in kept
         if row.kind == "client_address"
     }
@@ -905,7 +917,7 @@ def aliases(
     def overlaid(kind: str) -> dict[str, Alias]:
         rows = [row for row in kept if row.kind == kind]
         return {
-            row.text: Alias(row.target, row.learned_from)
+            row.text: Alias(row.id, row.target, row.learned_from)
             for own in (False, True)
             for row in rows
             if (row.client_id is not None) == own and (not own or row.client_id == client)

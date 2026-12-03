@@ -9,7 +9,7 @@ from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import NotFound
 from titlecrm.core.orm import close_to, paged, word_start
 from titlecrm.core.words import MOST_FOUND
-from titlecrm.modules.clients import active_products
+from titlecrm.modules.clients import active_products, product_labels
 from titlecrm.modules.counties import county_names
 from titlecrm.modules.intake.loading import (
     OPEN,
@@ -275,7 +275,15 @@ async def aliases(ctx: RequestContext, wanted: AliasFilter) -> list[AliasOut]:
             .order_by(IntakeAlias.kind, IntakeAlias.text, IntakeAlias.id)
         )
     )
-    products = {p.id: p.name for p in await active_products(ctx)}
+    active = {p.id for p in await active_products(ctx)}
+    products = {
+        i: label.name if i in active else f"{label.name} (inactive)"
+        for i, label in (
+            await product_labels(
+                ctx, {row.target_id for row in rows if row.kind is AliasKind.PRODUCT}
+            )
+        ).items()
+    }
     counties = {c.id: f"{c.name}, {c.state}" for c in await county_names(ctx)}
     by = {row.by_id for row in rows if row.by_id is not None}
     people = await names_of_accounts(ctx, by) if by else {}

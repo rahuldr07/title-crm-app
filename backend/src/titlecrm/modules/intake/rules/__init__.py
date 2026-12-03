@@ -15,6 +15,8 @@ from titlecrm.modules.intake.rules.finders import Source as Source
 from titlecrm.modules.intake.rules.finders import Tier as Tier
 from titlecrm.modules.intake.rules.finders import Where as Where
 from titlecrm.modules.intake.rules.finders import aliases as aliases
+from titlecrm.modules.intake.rules.finders import client_of as client_of
+from titlecrm.modules.intake.rules.finders import county_named as county_named
 from titlecrm.modules.intake.rules.finders import email_source as email_source
 from titlecrm.modules.intake.rules.finders import find_county as find_county
 from titlecrm.modules.intake.rules.finders import find_product as find_product

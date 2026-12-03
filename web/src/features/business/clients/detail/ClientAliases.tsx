@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Btn } from '@/shared/ui/Button'
 import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Inline } from '@/shared/ui/Layout'
@@ -14,8 +15,10 @@ export function ClientAliases({ clientId, name }: { clientId: string; name: stri
   const { toast } = useUi()
   const writes = useAliasWrites()
   const { data, isError } = useClientAliases(clientId)
+  const [removing, setRemoving] = useState<string | null>(null)
   const remove = async (id: string) => {
-    const error = await writes.remove(id)
+    setRemoving(id)
+    const error = await writes.remove(id).finally(() => setRemoving(null))
     toast(error ? { title: 'Not removed', rec: name, text: error } : { title: 'Removed', rec: name, text: 'The next mail is read without it' })
   }
   return (
@@ -35,7 +38,7 @@ export function ClientAliases({ clientId, name }: { clientId: string; name: stri
                     <b>{KIND[a.kind]}</b> “{a.text}”{a.target_name ? ` → ${a.target_name}` : ''}
                   </span>
                   {caps.manageClients ? (
-                    <Btn size="sm" variant="outline" onClick={() => void remove(a.id)}>
+                    <Btn size="sm" variant="outline" disabled={removing === a.id} why="Removing" onClick={() => void remove(a.id)}>
                       Remove
                     </Btn>
                   ) : null}
