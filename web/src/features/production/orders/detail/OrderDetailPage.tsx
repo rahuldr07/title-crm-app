@@ -265,12 +265,10 @@ function OrderView({ base }: { base: Order }) {
             </CardBody>
           </Card>
           {real ? (
-            <ServerOrderDetails srv={real} order={o.id} form={docs.form} place={v.place} set={docs.set} lit={lit} onPoint={point} />
+            <ServerOrderDetails srv={real} order={o.id} form={docs.form} place={v.place} set={docs.set} failed={docs.failed} lit={lit} onPoint={point} />
           ) : docs.form ? (
-            <OrderDetails form={docs.form} detail={null} place={v.place} set={docs.set} lit={lit} onPoint={point} edit={null} />
-          ) : docs.failed ? null : (
-            <Note margin={0}>This order was typed in by hand, so it has no client form to read fields from.</Note>
-          )}
+            <OrderDetails form={docs.form} detail={null} place={v.place} set={docs.set} failed={docs.failed} lit={lit} onPoint={point} edit={null} />
+          ) : null}
           <div className="grid items-start gap-3">
             <OrderActivity {...v.feed} when={when} busy={pending} postOff={v.noteOff} readOnly={!act} onPost={postNote} removable={(id) => act && !!real && v.feed.notes.some((n) => n.id === id && n.mine)} onRemove={(id) => void pageWrites.removeNote(id).then(refuse)} />
             <CountyLinks county={v.county} place={v.place} />

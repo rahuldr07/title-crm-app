@@ -74,7 +74,7 @@ function EditForm({ detail, onCancel, onSave }: { detail: WireOrderDetail; onCan
   )
 }
 
-export function ServerOrderDetails({ srv, order, form, place, set, lit, onPoint }: { srv: ServerOrder; order: string; form: OrderForm | null; place: string; set: DocSet | null; lit: string | null; onPoint: Point }) {
+export function ServerOrderDetails({ srv, order, form, place, set, failed, lit, onPoint }: { srv: ServerOrder; order: string; form: OrderForm | null; place: string; set: DocSet | null; failed: boolean; lit: string | null; onPoint: Point }) {
   const { account } = useSession()
   const page = useOrderPage(srv.uuid)
   const writes = useOrderPageWrites(srv.uuid)
@@ -115,6 +115,7 @@ export function ServerOrderDetails({ srv, order, form, place, set, lit, onPoint 
       detail={d}
       place={place}
       set={set}
+      failed={failed}
       lit={lit}
       onPoint={onPoint}
       edit={
