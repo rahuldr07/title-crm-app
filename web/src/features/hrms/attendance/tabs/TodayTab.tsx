@@ -97,7 +97,7 @@ export function TodayTab({
                   head
                 )}
                 {shown ? (
-                  <Inline align={false} gap={2} className="mt-3 flex-col">
+                  <Inline align={false} gap={0} className="mt-3 flex-col">
                     {people.map((p) => {
                       const [label, tone] = stateOf(p)
                       const sh = shiftOf(p)
@@ -107,7 +107,7 @@ export function TodayTab({
                           onClick={() => openPerson(p.id)}
                           label={`${p.n}, ${label}`}
                           title={`${sh.n} · ${shiftHours(sh)}`}
-                          className="flex w-full items-center gap-2 rounded-ctl px-1 py-1.5 text-left hover:bg-surface2"
+                          className="flex w-full items-center gap-2 border-b border-border/60 px-1 py-2 text-left last:border-b-0 hover:bg-surface2"
                         >
                           <Avatar name={p.n} small state={tone === 'v' ? 'in' : tone === 'r' ? 'off' : undefined} />
                           <span className="flex-1 min-w-0">
