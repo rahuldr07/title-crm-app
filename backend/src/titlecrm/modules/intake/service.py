@@ -318,6 +318,8 @@ async def confirm_draft(ctx: RequestContext, draft_id: UUID, body: DraftConfirm)
             raise Conflict("off", "The client is no longer switched on.")
         if held.corrected:
             raise Conflict("touched", "A person changed this draft.")
+        if held.reading != "done":
+            raise Conflict("not_ready", "The mail is being read again.")
         found = await alike(ctx, draft.message_id, likeness(wanted.client_id, wanted))
         if found is not None:
             raise Conflict("intake.duplicate_order", DUPLICATE.format(number=found.number))

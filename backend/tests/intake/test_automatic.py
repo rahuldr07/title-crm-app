@@ -274,6 +274,24 @@ async def test_a_change_saved_while_the_job_waits_for_its_locks_is_kept(rig: Rig
 
 
 @pytest.mark.usefixtures("keyed")
+async def test_a_try_again_while_the_job_waits_for_its_locks_stops_it(rig: Rig) -> None:
+    http, ids = rig.http, rig.ids
+    on(http, ids["KEY"])
+    draft = await rig.send(1)
+    with rig.owner.connect() as hold:
+        hold.execute(HOLD, {"key": f"assignment:{rig.tenant}"})
+        job = asyncio.create_task(rig.run(draft["id"]))
+        await waiters(rig.owner, 1)
+        retried = await asyncio.to_thread(http.post, f"{DRAFTS}/{draft['id']}/retry")
+        assert retried.status_code == 200, retried.text
+        hold.rollback()
+    await job
+    [event] = made(http, draft["id"])
+    assert (event["result"], event["detail"]["reason"]) == ("skipped", "not_ready")
+    assert rig.orders() == []
+
+
+@pytest.mark.usefixtures("keyed")
 async def test_a_switch_off_or_pause_saved_while_the_job_waits_stops_it(rig: Rig) -> None:
     http, ids = rig.http, rig.ids
     on(http, ids["KEY"])
