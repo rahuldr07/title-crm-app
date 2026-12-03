@@ -503,7 +503,7 @@
   --table-min-height: 16rem;
   --topbar-height: 64px;
   --bar-h: 4.5rem;
-  --content-max-width: 94.375rem;
+  --content-max-width: none;
   --page-gutter: 1.5rem;
   --frame-top: var(--space-6);
   --frame-bottom: var(--space-8);
