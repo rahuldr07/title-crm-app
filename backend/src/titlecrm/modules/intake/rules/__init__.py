@@ -45,3 +45,6 @@ from titlecrm.modules.intake.rules.merge import plain as plain
 from titlecrm.modules.intake.rules.merge import ready as ready
 from titlecrm.modules.intake.rules.merge import same_text as same_text
 from titlecrm.modules.intake.rules.merge import to_check as to_check
+from titlecrm.modules.intake.rules.verdict import REASONS as REASONS
+from titlecrm.modules.intake.rules.verdict import Judged as Judged
+from titlecrm.modules.intake.rules.verdict import verdict as verdict

@@ -10,12 +10,15 @@ from titlecrm.core.config import settings
 from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import Conflict, NotFound
 from titlecrm.core.jobs import in_flight
+from titlecrm.modules.clients import client_contacts
 from titlecrm.modules.intake import rules
 from titlecrm.modules.intake.history import Result, Step, history, note
+from titlecrm.modules.intake.learning import known
 from titlecrm.modules.intake.models import (
     DraftKind,
     DraftStatus,
     IntakeAddress,
+    IntakeAlias,
     IntakeAttachment,
     IntakeDraft,
     IntakeMessage,
@@ -106,7 +109,83 @@ def revision(draft: IntakeDraft) -> dict[str, object]:
     }
 
 
-async def recheck(ctx: RequestContext, draft: IntakeDraft) -> None:
+def shadow_values(draft: IntakeDraft) -> dict[str, object]:
+    return {
+        **{
+            name: rules.plain(getattr(draft, name))
+            for name in ("client_id", *rules.COMPARED)
+            if name != "instructions"
+        },
+        "instructions": [str(item["text"]) for item in draft.instructions],
+    }
+
+
+async def _orders_read(ctx: RequestContext, message_id: UUID) -> int:
+    reads = [
+        event
+        for event in await history(ctx, message_id)
+        if event.step is Step.READ_WITH_CLAUDE and event.result is Result.DONE
+    ]
+    if not reads:
+        return 1
+    detail = reads[-1].detail
+    return max(1, int(detail.get("kept", detail.get("orders", 1))))
+
+
+async def judge(ctx: RequestContext, draft: IntakeDraft, alike: bool) -> list[str]:
+    message = await ctx.db.get_one(IntakeMessage, draft.message_id)
+    mail = rules.Mail(message.from_address, message.from_name, message.subject, message.text_body)
+    clients = [
+        rules.ClientFact(c.id, c.code, c.name, c.billing_email) for c in await client_contacts(ctx)
+    ]
+    passed = message.dmarc == "pass"
+    forwarded = draft.client_via == "forward" and not (
+        draft.forwarded_by_client
+        and rules.client_of(message.from_address.lower(), clients) == draft.client_id
+    )
+    addresses = {row.text for row in await known(ctx) if row.kind == "client_address"}
+    unmatched = any(
+        rules.client_of(link.address.lower(), clients) is None
+        and rules.normal(link.address) not in addresses
+        for link in mail.chain
+    )
+    alias = await ctx.db.get(IntakeAlias, draft.client_alias_id) if draft.client_alias_id else None
+    vouched = (
+        alias is not None
+        and alias.learned_via == "sender"
+        and alias.learned_dmarc == "pass"
+        and passed
+        and not unmatched
+    )
+    plain = rules.match_client(mail, clients)
+    explained = draft.client_alias_id is None and plain is not None and plain.id == draft.client_id
+    return rules.verdict(
+        rules.Judged(
+            kind=draft.kind.value,
+            values={
+                name: getattr(draft, name)
+                for name in (
+                    "client_id",
+                    "product_id",
+                    "county_id",
+                    "property_street",
+                    "property_city",
+                    "property_state",
+                )
+            },
+            readings=draft.readings,
+            alike=alike,
+            claude=draft.claude_check,
+            trusted=message.provider == "resend" and passed,
+            touched=bool(draft.corrected),
+            forwarded=forwarded,
+            alias_unverified=draft.client_id is not None and not vouched and not explained,
+            not_in_latest_reading=draft.position >= await _orders_read(ctx, draft.message_id),
+        )
+    )
+
+
+async def recheck(ctx: RequestContext, draft: IntakeDraft) -> list[str]:
     found = None
     if draft.client_id is not None:
         found = await alike(ctx, draft.message_id, likeness(draft.client_id, draft))
@@ -118,6 +197,7 @@ async def recheck(ctx: RequestContext, draft: IntakeDraft) -> None:
         and found is None
     )
     draft.status = DraftStatus.READY if whole else DraftStatus.NEEDS_REVIEW
+    reasons = await judge(ctx, draft, found is not None)
     detail: dict[str, object] = {
         "status": draft.status.value,
         "missing": rules.missing(facts(draft)),
@@ -126,6 +206,8 @@ async def recheck(ctx: RequestContext, draft: IntakeDraft) -> None:
         ),
         "duplicate_of": (await order_numbers(ctx, [found.id]))[found.id] if found else None,
         "kind": draft.kind.value,
+        "would_create": not reasons,
+        "reasons": reasons,
     }
     last = [
         event
@@ -134,6 +216,7 @@ async def recheck(ctx: RequestContext, draft: IntakeDraft) -> None:
     ]
     if not last or last[-1].detail != detail:
         await note(ctx, draft.message_id, Step.CHECKED, Result.DONE, detail, draft.id)
+    return reasons
 
 
 def still_reading() -> ColumnElement[bool]:
@@ -280,6 +363,10 @@ async def present(ctx: RequestContext, drafts: Sequence[IntakeDraft]) -> list[Dr
                 kind=draft.kind,
                 position=draft.position,
                 orders_in_mail=counts.get(draft.message_id, 1),
+                automatic=draft.status is DraftStatus.CREATED
+                and draft.decided_by_id is None
+                and not draft.applied,
+                reasons=draft.reasons,
             )
         )
     return shown
@@ -314,9 +401,10 @@ async def events_of(
     ]
 
 
-def address_out(ctx: RequestContext, found: IntakeAddress | None) -> AddressOut:
+def address_out(ctx: RequestContext, found: IntakeAddress | None, paused: bool) -> AddressOut:
     return AddressOut(
         address=f"{found.local_part}@{settings().intake_domain}" if found else None,
         created_at=found.created_at if found else None,
         can_rotate=covers(ctx, "intake.manage", own=False),
+        automatic_paused=paused,
     )

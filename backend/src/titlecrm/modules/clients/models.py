@@ -31,6 +31,7 @@ class Client(CompanyRecord):
     rush_minimum_hours: Mapped[int | None]
     timezone: Mapped[str] = mapped_column(server_default=text("'America/New_York'"))
     billing_email: Mapped[str | None]
+    intake_automatic: Mapped[bool] = mapped_column(server_default=text("false"))
     phone: Mapped[str | None]
     deal_value: Mapped[Decimal | None]
 

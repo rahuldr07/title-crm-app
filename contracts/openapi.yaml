@@ -39178,6 +39178,87 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemOut'
+  /api/intake/clients/{client_id}/shadow:
+    get:
+      tags:
+      - intake
+      summary: Get Shadow
+      operationId: intake_get_shadow
+      parameters:
+      - name: client_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          title: Client Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShadowOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
   /api/intake/drafts/count:
     get:
       tags:
@@ -40795,11 +40876,15 @@ components:
         can_rotate:
           type: boolean
           title: Can Rotate
+        automatic_paused:
+          type: boolean
+          title: Automatic Paused
       type: object
       required:
       - address
       - created_at
       - can_rotate
+      - automatic_paused
       title: AddressOut
     AgeingBuckets:
       properties:
@@ -42633,6 +42718,9 @@ components:
             - '13945.90'
           - type: 'null'
           title: Deal Value
+        intake_automatic:
+          type: boolean
+          title: Intake Automatic
       type: object
       required:
       - id
@@ -42648,6 +42736,7 @@ components:
       - billing_email
       - phone
       - deal_value
+      - intake_automatic
       title: ClientOut
     ClientQuality:
       properties:
@@ -42778,6 +42867,9 @@ components:
             - '4800.00'
           - type: 'null'
           title: Deal Value
+        intake_automatic:
+          type: boolean
+          title: Intake Automatic
       type: object
       title: ClientUpdate
     ClientVolume:
@@ -45029,6 +45121,16 @@ components:
         orders_in_mail:
           type: integer
           title: Orders In Mail
+        automatic:
+          type: boolean
+          title: Automatic
+        reasons:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Reasons
         text_body:
           type: string
           title: Text Body
@@ -45084,6 +45186,8 @@ components:
       - kind
       - position
       - orders_in_mail
+      - automatic
+      - reasons
       - text_body
       - history
       title: DraftDetail
@@ -45325,6 +45429,16 @@ components:
         orders_in_mail:
           type: integer
           title: Orders In Mail
+        automatic:
+          type: boolean
+          title: Automatic
+        reasons:
+          anyOf:
+          - items:
+              type: string
+            type: array
+          - type: 'null'
+          title: Reasons
       type: object
       required:
       - id
@@ -45372,6 +45486,8 @@ components:
       - kind
       - position
       - orders_in_mail
+      - automatic
+      - reasons
       title: DraftOut
     DraftStatus:
       type: string
@@ -54650,6 +54766,31 @@ components:
       - bad
       - warn
       title: Severity
+    ShadowOut:
+      properties:
+        decided:
+          type: integer
+          title: Decided
+        would_create:
+          type: integer
+          title: Would Create
+        right:
+          type: integer
+          title: Right
+        automatic:
+          type: boolean
+          title: Automatic
+        paused:
+          type: boolean
+          title: Paused
+      type: object
+      required:
+      - decided
+      - would_create
+      - right
+      - automatic
+      - paused
+      title: ShadowOut
     SharesIn:
       properties:
         search:

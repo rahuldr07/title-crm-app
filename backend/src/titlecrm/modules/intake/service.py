@@ -11,6 +11,7 @@ from titlecrm.core.errors import Conflict, Invalid, NotFound
 from titlecrm.core.inbound import handled
 from titlecrm.core.jobs import defer
 from titlecrm.modules.clients import require_references
+from titlecrm.modules.company import intake_paused
 from titlecrm.modules.counties import county_exists
 from titlecrm.modules.intake import rules
 from titlecrm.modules.intake.history import Result, Step, note
@@ -28,6 +29,7 @@ from titlecrm.modules.intake.loading import (
     recheck,
     require_open,
     revision,
+    shadow_values,
     still_reading,
 )
 from titlecrm.modules.intake.models import (
@@ -123,7 +125,7 @@ async def address(ctx: RequestContext) -> AddressOut:
     if found is None and covers(ctx, "intake.manage", own=False):
         await ctx.set_command("intake.issue_address")
         found = await _ensure_address(ctx)
-    return address_out(ctx, found)
+    return address_out(ctx, found, await intake_paused(ctx))
 
 
 async def rotate_address(ctx: RequestContext) -> AddressOut:
@@ -135,7 +137,7 @@ async def rotate_address(ctx: RequestContext) -> AddressOut:
         held.active = False
         held.rotated_at = ctx.now
         await ctx.db.flush()
-    return address_out(ctx, await _issue(ctx))
+    return address_out(ctx, await _issue(ctx), await intake_paused(ctx))
 
 
 async def _message(ctx: RequestContext, draft: IntakeDraft) -> IntakeMessage:
@@ -312,12 +314,18 @@ async def confirm_draft(ctx: RequestContext, draft_id: UUID, body: DraftConfirm)
     held.duplicate_of_order_id = like.id if like else None
     held.decided_by_id = ctx.user_id
     held.decided_at = ctx.now
+    if ctx.user_id is not None and held.read_values is not None:
+        held.agreed = held.read_values == shadow_values(held)
     await note(
         ctx,
         held.message_id,
         Step.ORDER_CREATED,
         Result.DONE,
-        {"order_id": str(made.id), "order_number": made.number},
+        {
+            "order_id": str(made.id),
+            "order_number": made.number,
+            "automatic": ctx.user_id is None,
+        },
         held.id,
     )
     await ctx.db.flush()

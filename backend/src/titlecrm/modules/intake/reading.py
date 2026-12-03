@@ -15,7 +15,15 @@ from titlecrm.modules.counties import county_names
 from titlecrm.modules.intake import rules
 from titlecrm.modules.intake.history import Result, Step, note
 from titlecrm.modules.intake.learning import known
-from titlecrm.modules.intake.loading import CLAUDE, OPEN, READ, facts, lock_message, recheck
+from titlecrm.modules.intake.loading import (
+    CLAUDE,
+    OPEN,
+    READ,
+    facts,
+    lock_message,
+    recheck,
+    shadow_values,
+)
 from titlecrm.modules.intake.models import (
     DraftKind,
     DraftStatus,
@@ -289,7 +297,40 @@ async def reread(
             file.role = "file" if file.read_state == "not_a_document" else "other"
     if after is not None:
         await after(draft)
-    await recheck(ctx, draft)
+    draft.claude_check = (
+        None
+        if claude is None
+        else "several"
+        if several
+        else "disagreed"
+        if merged.disagreed or _contradicted(claude, merged, said, aliases)
+        else "agreed"
+    )
+    reasons = await recheck(ctx, draft)
+    if not draft.corrected:
+        draft.reasons = reasons
+        draft.read_values = shadow_values(draft)
+
+
+def _contradicted(
+    claude: rules.Read,
+    merged: rules.Merged,
+    said: dict[str, list[str]],
+    aliases: rules.Aliases,
+) -> bool:
+    return any(
+        any(found == kind for found, _ in claude.said)
+        and name not in claude.fields
+        and merged.values.get(name) is not None
+        and any(
+            (alias := table.get(rules.normal(text))) and alias.target == merged.values.get(name)
+            for text in said[kind]
+        )
+        for name, kind, table in (
+            ("product_id", "product", aliases.products),
+            ("county_id", "county", aliases.counties),
+        )
+    )
 
 
 def _said(*reads: rules.Read | None) -> dict[str, list[str]]:

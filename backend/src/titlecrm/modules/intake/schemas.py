@@ -35,6 +35,7 @@ class AddressOut(BaseModel):
     address: str | None
     created_at: Instant | None
     can_rotate: bool
+    automatic_paused: bool
 
 
 class AttachmentOut(BaseModel):
@@ -155,6 +156,16 @@ class DraftOut(BaseModel):
     kind: DraftKind
     position: int
     orders_in_mail: int
+    automatic: bool
+    reasons: list[str] | None
+
+
+class ShadowOut(BaseModel):
+    decided: int
+    would_create: int
+    right: int
+    automatic: bool
+    paused: bool
 
 
 class DraftDetail(DraftOut):

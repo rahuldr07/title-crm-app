@@ -288,6 +288,12 @@ class IntakeDraft(CompanyRecord):
         Index("ix_intake_drafts_tenant_id_status_created_at", "tenant_id", "status", "created_at"),
         Index("ix_intake_drafts_tenant_id_created_at_id", "tenant_id", "created_at", "id"),
         Index("ix_intake_drafts_tenant_id_order_id", "tenant_id", "order_id"),
+        Index(
+            "ix_intake_drafts_tenant_id_read_client",
+            "tenant_id",
+            text("(read_values->>'client_id')"),
+            "created_at",
+        ),
         one_of("status", DraftStatus),
         one_of("kind", DraftKind),
         CheckConstraint("position >= 0", name="position"),
@@ -296,6 +302,7 @@ class IntakeDraft(CompanyRecord):
         CheckConstraint("(status = 'dismissed') = (dismiss_reason IS NOT NULL)", name="dismissed"),
         CheckConstraint("reading IN ('reading', 'done')", name="reading"),
         CheckConstraint("client_via IN ('sender', 'forward')", name="client_via"),
+        CheckConstraint("claude_check IN ('agreed', 'disagreed', 'several')", name="claude_check"),
         CheckConstraint("problem IN ('too_large', 'unreadable', 'not_fetched')", name="problem"),
     )
 
@@ -338,3 +345,7 @@ class IntakeDraft(CompanyRecord):
     reading: Mapped[str] = mapped_column(server_default=text("'done'"))
     applied: Mapped[bool] = mapped_column(server_default=text("false"))
     problem: Mapped[str | None]
+    claude_check: Mapped[str | None]
+    reasons: Mapped[list[str] | None] = mapped_column(JSONB)
+    read_values: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    agreed: Mapped[bool | None]

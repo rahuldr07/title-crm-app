@@ -37,6 +37,7 @@ from titlecrm.modules.intake.schemas import (
     ResendEvent,
     ResendKind,
     ResendMail,
+    ShadowOut,
 )
 from titlecrm.modules.orders import OrderDetail
 
@@ -83,6 +84,11 @@ async def list_aliases(
 @router.post("/aliases/{alias_id:uuid}/remove", status_code=204)
 async def remove_alias(alias_id: UUID, ctx: Command) -> None:
     await learning.remove_alias(ctx, alias_id)
+
+
+@router.get("/clients/{client_id:uuid}/shadow")
+async def get_shadow(client_id: UUID, ctx: Query) -> ShadowOut:
+    return await queries.shadow(ctx, client_id)
 
 
 @router.get("/drafts/count")
