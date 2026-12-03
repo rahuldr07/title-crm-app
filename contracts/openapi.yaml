@@ -45219,6 +45219,11 @@ components:
             type: array
           - type: 'null'
           title: Reasons
+        skipped:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Skipped
         text_body:
           type: string
           title: Text Body
@@ -45276,6 +45281,7 @@ components:
       - orders_in_mail
       - automatic
       - reasons
+      - skipped
       - text_body
       - history
       title: DraftDetail
@@ -45527,6 +45533,11 @@ components:
             type: array
           - type: 'null'
           title: Reasons
+        skipped:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Skipped
       type: object
       required:
       - id
@@ -45576,6 +45587,7 @@ components:
       - orders_in_mail
       - automatic
       - reasons
+      - skipped
       title: DraftOut
     DraftStatus:
       type: string

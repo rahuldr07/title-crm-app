@@ -58,7 +58,8 @@ const notAutomatic = (d: IntakeEvent['detail']): string => {
     const why = (Array.isArray(d.reasons) ? d.reasons : []).map((r) => REASON_WORDS[String(r)] ?? String(r).replace(/_/g, ' ').toLowerCase())
     return why.length ? `not ready (${why.join(', ')})` : 'not ready'
   }
-  if (reason.startsWith('intake.')) return 'it was refused'
+  if (reason === 'intake.duplicate_order') return REASON_WORDS.duplicate?.toLowerCase() ?? 'duplicate'
+  if (reason.includes('.')) return 'it was refused'
   return REASON_WORDS[reason]?.toLowerCase() ?? (reason.replace(/_/g, ' ') || 'no reason given')
 }
 

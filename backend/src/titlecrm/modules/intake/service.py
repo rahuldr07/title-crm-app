@@ -310,6 +310,14 @@ async def confirm_draft(ctx: RequestContext, draft_id: UUID, body: DraftConfirm)
         )
 
     async def still_alone() -> None:
+        held = await find_draft(ctx, draft_id, lock=True)
+        require_open(held)
+        if await intake_paused(ctx):
+            raise Conflict("paused", "Automatic orders were paused.")
+        if held.client_id not in await automatic_clients(ctx):
+            raise Conflict("off", "The client is no longer switched on.")
+        if held.corrected:
+            raise Conflict("touched", "A person changed this draft.")
         found = await alike(ctx, draft.message_id, likeness(wanted.client_id, wanted))
         if found is not None:
             raise Conflict("intake.duplicate_order", DUPLICATE.format(number=found.number))
@@ -379,6 +387,7 @@ async def not_created(ctx: RequestContext, draft_id: UUID, code: str) -> None:
     if draft.status not in OPEN:
         return
     await ctx.set_command("intake.create_automatically")
+    await recheck(ctx, draft)
     await note(
         ctx, draft.message_id, Step.ORDER_CREATED, Result.SKIPPED, {"reason": code}, draft.id
     )
@@ -388,7 +397,8 @@ async def pause_automatic(ctx: RequestContext, body: AutomaticChange) -> Address
     ctx.require("clients.manage")
     await ctx.set_command("intake.pause_automatic" if body.paused else "intake.resume_automatic")
     await pause_intake(ctx, body.paused)
-    return address_out(ctx, await _active(ctx), body.paused)
+    shown = await _active(ctx) if covers(ctx, "intake.view", own=False) else None
+    return address_out(ctx, shown, body.paused)
 
 
 async def apply_to_order(ctx: RequestContext, draft_id: UUID, body: DraftApply) -> OrderDetail:

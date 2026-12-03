@@ -1502,7 +1502,7 @@ file the document names, so network egress must be blocked at deploy for the `pd
 deploy requirement, not enforced in code). A conversion that fails or times out marks the file
 `unreadable`. The image grows by about 380 MB with LibreOffice.
 
-**Who the client is, and what Phase F may trust.** A forwarded body is written by whoever sent the mail, so a forged inner `From` can name any client. The draft therefore records how the client was matched (`client_via`, `forwarded_by_client`). Phase F (automatic creation) refuses to create an order by itself unless `client_via = sender`, or `client_via = forward` and `forwarded_by_client` is true; any other draft goes to a person.
+**Who the client is, and what Phase F may trust.** A forwarded body is written by whoever sent the mail, so a forged inner `From` can name any client. The draft therefore records how the client was matched (`client_via`, `forwarded_by_client`). Phase F (automatic creation) refuses to create an order by itself unless `client_via = sender`, or `client_via = forward`, `forwarded_by_client` is true and the inner client is the outer sender's own client; any other draft goes to a person.
 
 **Reading with Claude.** Only when `TITLECRM_ANTHROPIC_API_KEY` is set; without it nothing is
 sent anywhere, and the fields of a scanned form stay `unreadable` for a person to type. With the key

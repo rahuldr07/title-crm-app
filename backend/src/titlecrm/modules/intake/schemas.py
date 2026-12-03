@@ -162,6 +162,7 @@ class DraftOut(BaseModel):
     orders_in_mail: int
     automatic: bool
     reasons: list[str] | None
+    skipped: str | None
 
 
 class ShadowOut(BaseModel):

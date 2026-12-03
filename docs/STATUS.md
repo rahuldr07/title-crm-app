@@ -41,7 +41,8 @@ is live.
   admin switched on becomes an order by itself when Resend vouched for the sender and Claude agreed;
   per-client figures, a company pause and the inbox line "Done automatically today" (migration 0093).
   Tests in `backend/tests/intake/test_automatic.py`; decision `backend/decisions/intake-automatic.md`;
-  open decisions 110 and 111.
+  open decisions 110 and 111. Review fixes: the job rechecks the draft, the switch and the pause under its locks;
+  only Resend's DMARC counts when learning an address; Claude must read and agree on product, county and street.
 - 3 Dec (intake learns from corrections, branch `rahudr07/reducto-ocr`, not pushed): when a person changes
   a draft's client, product or county, the text that was read is kept as a learned name (migration 0092)
   and tried first on the next mail; an admin sees and removes them on the client page. Tests in

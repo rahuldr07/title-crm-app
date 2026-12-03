@@ -94,6 +94,7 @@ const Draft = z.object({
   orders_in_mail: z.pipe(z.nullish(z.number()), z.transform((v) => v ?? 1)),
   automatic: flag,
   reasons: z.pipe(z.nullish(z.array(z.string())), z.transform((v) => v ?? null)),
+  skipped: z.nullish(z.string()),
   decided_at: z.pipe(z.nullish(z.string()), z.transform((v) => v ?? null)),
 })
 

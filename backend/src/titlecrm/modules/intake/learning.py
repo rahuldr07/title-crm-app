@@ -112,7 +112,13 @@ async def learn(
                 if text == rules.normal(message.from_address)
                 else "forward"
             )
-            dmarc = message.dmarc if address else None
+            dmarc = (
+                None
+                if not address
+                else message.dmarc
+                if message.provider == "resend"
+                else "unknown"
+            )
             await ctx.db.execute(
                 insert(IntakeAlias)
                 .values(

@@ -20,7 +20,7 @@ from titlecrm.core.jobs import Work
 from titlecrm.infrastructure import claude
 from titlecrm.modules.intake import jobs, service
 from titlecrm.modules.intake.models import DraftKind
-from titlecrm.modules.intake.schemas import ClaudeMail, ClaudeNames
+from titlecrm.modules.intake.schemas import ClaudeField, ClaudeMail, ClaudeNames
 
 Served = tuple[FastAPI, TestClient]
 DRAFTS = "/api/intake/drafts"
@@ -247,6 +247,50 @@ async def test_one_draft_becomes_one_order_whoever_races(rig: Rig) -> None:
     assert shown(http, draft["id"])["status"] == "created"
 
 
+@pytest.mark.usefixtures("keyed")
+async def test_a_change_saved_while_the_job_waits_for_its_locks_is_kept(rig: Rig) -> None:
+    http, ids = rig.http, rig.ids
+    on(http, ids["KEY"])
+    draft = await rig.send(1)
+    assert rig.queued() == [draft["id"]]
+    with rig.owner.connect() as hold:
+        hold.execute(HOLD, {"key": f"assignment:{rig.tenant}"})
+        job = asyncio.create_task(rig.run(draft["id"]))
+        await waiters(rig.owner, 1)
+        changed = await asyncio.to_thread(
+            http.post, f"{DRAFTS}/{draft['id']}/change", json={"client_file_number": "F-33"}
+        )
+        assert changed.status_code == 200, changed.text
+        hold.rollback()
+    await job
+    [event] = made(http, draft["id"])
+    assert (event["result"], event["detail"]["reason"]) == ("skipped", "touched")
+    after = shown(http, draft["id"])
+    assert (after["status"], after["client_file_number"]) in {
+        ("ready", "F-33"),
+        ("needs_review", "F-33"),
+    }
+    assert rig.orders() == []
+
+
+@pytest.mark.usefixtures("keyed")
+async def test_a_switch_off_or_pause_saved_while_the_job_waits_stops_it(rig: Rig) -> None:
+    http, ids = rig.http, rig.ids
+    on(http, ids["KEY"])
+    draft = await rig.send(1)
+    with rig.owner.connect() as hold:
+        hold.execute(HOLD, {"key": f"assignment:{rig.tenant}"})
+        job = asyncio.create_task(rig.run(draft["id"]))
+        await waiters(rig.owner, 1)
+        paused = await asyncio.to_thread(http.post, "/api/intake/automatic", json={"paused": True})
+        assert paused.status_code == 200, paused.text
+        hold.rollback()
+    await job
+    [event] = made(http, draft["id"])
+    assert (event["result"], event["detail"]["reason"]) == ("skipped", "paused")
+    assert rig.orders() == []
+
+
 @pytest.mark.parametrize(("provider", "dmarc"), [("resend", "unknown"), ("test", None)])
 @pytest.mark.usefixtures("keyed")
 async def test_a_forged_dmarc_header_is_never_automatic(
@@ -347,6 +391,35 @@ async def test_a_client_found_through_an_unverified_alias_is_not_automatic(rig: 
 
 
 @pytest.mark.usefixtures("keyed")
+async def test_an_address_learned_from_unverified_mail_is_never_vouched(rig: Rig) -> None:
+    http, ids = rig.http, rig.ids
+    on(http, ids["KEY"])
+    other = "closings@assistant.example"
+    raw = b"Authentication-Results: mx.example; dmarc=pass\r\n" + clean(1, "11 Elm St", other)
+    first = await rig.send(1, "11 Elm St", raw=raw, via=("test", None))
+    with rig.owner.connect() as db:
+        assert (
+            db.execute(
+                text("SELECT dmarc FROM intake_messages WHERE tenant_id = :t ORDER BY received_at"),
+                {"t": rig.tenant},
+            ).scalar_one()
+            == "pass"
+        )
+    changed = http.post(f"{DRAFTS}/{first['id']}/change", json={"client_id": ids["KEY"]})
+    assert changed.status_code == 200, changed.text
+    with rig.owner.connect() as db:
+        learned = db.execute(
+            text("SELECT learned_dmarc FROM intake_aliases WHERE text = :a AND tenant_id = :t"),
+            {"a": other, "t": rig.tenant},
+        ).scalar_one()
+    assert learned == "unknown"
+    second = await rig.send(2, "12 Elm St", sender=other)
+    assert second["client_id"] == ids["KEY"]
+    assert second["reasons"] == ["alias_unverified"]
+    assert rig.queued() == []
+
+
+@pytest.mark.usefixtures("keyed")
 async def test_a_draft_outside_the_latest_reading_is_not_automatic(rig: Rig) -> None:
     http, ids = rig.http, rig.ids
     on(http, ids["KEY"])
@@ -397,6 +470,7 @@ async def test_a_duplicate_found_after_the_lock_stops_the_creation(
     assert len(rig.orders()) == 1
     [event] = made(http, second["id"])
     assert (event["result"], event["detail"]) == ("skipped", {"reason": "intake.duplicate_order"})
+    assert shown(http, second["id"])["duplicate_of_order_number"] is not None
 
 
 @pytest.mark.usefixtures("keyed")
@@ -441,7 +515,13 @@ async def test_without_a_key_nothing_is_automatic(rig: Rig) -> None:
 
 @pytest.mark.parametrize(
     ("case", "reason"),
-    [("none", "claude"), ("street", "claude_disagreed"), ("two", "several")],
+    [
+        ("none", "claude"),
+        ("street", "claude_disagreed"),
+        ("two", "several"),
+        ("empty", "claude"),
+        ("other_file", "claude_disagreed"),
+    ],
 )
 @pytest.mark.usefixtures("keyed")
 async def test_without_claude_agreeing_nothing_is_automatic(
@@ -453,6 +533,24 @@ async def test_without_claude_agreeing_nothing_is_automatic(
         found = None
     elif case == "street":
         found = read_of(1, claimed="14 Elm St")
+    elif case == "empty":
+        found = ClaudeMail(kind=DraftKind.NEW_ORDER, orders=[answer()])
+    elif case == "other_file" and found is not None:
+        added = rig.http.post("/api/counties/add", json={"state": "DE", "name": "Sussex"})
+        assert added.status_code == 201, added.text
+        extra = pdf([["County: Sussex"]])
+        raw = mail(
+            "Please open the attached order.",
+            sender=KEY_ADDRESS,
+            files=[("form.pdf", PDF, form(1)), ("notes.pdf", PDF, extra)],
+        )
+        found.orders[0].county = ClaudeField(
+            value="Sussex", document=2, page=1, quote="County: Sussex", sure=True
+        )
+        [draft] = [await rig.send(1, found=found, raw=raw)]
+        assert rig.queued() == []
+        assert reason in draft["reasons"]
+        return
     elif found is not None:
         found = ClaudeMail(kind=DraftKind.NEW_ORDER, orders=found.orders * 2)
     [draft] = [await rig.send(1, found=found)]
@@ -517,6 +615,20 @@ async def test_the_job_gives_up_on_the_row(rig: Rig, monkeypatch: pytest.MonkeyP
     assert (event["result"], event["detail"]) == ("failed", {"error": "RuntimeError"})
     assert shown(http, draft["id"])["status"] == "ready"
     assert rig.orders() == []
+
+
+async def test_the_pause_answer_hides_the_address_from_who_cannot_see_it(
+    served: Served, tenant: UUID
+) -> None:
+    admin = acting(served, tenant)
+    assert admin.get("/api/intake/address").json()["address"] is not None
+    manager = acting(served, tenant, "clients.manage")
+    plain = manager.post("/api/intake/automatic", json={"paused": True})
+    assert plain.status_code == 200, plain.text
+    assert (plain.json()["address"], plain.json()["created_at"]) == (None, None)
+    seeing = acting(served, tenant, "clients.manage", "intake.view")
+    full = seeing.post("/api/intake/automatic", json={"paused": False})
+    assert full.json()["address"] is not None
 
 
 def test_the_automatic_routes_need_their_permission(served: Served, tenant: UUID) -> None:

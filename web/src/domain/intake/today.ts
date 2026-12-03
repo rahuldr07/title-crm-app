@@ -20,8 +20,12 @@ export const REASON_WORDS: Record<string, string> = {
   touched: 'Changed by a person',
   off: 'Client not switched on',
   paused: 'Automatic orders paused',
+  not_ready: 'Held back when the order was due',
+  refused: 'Refused when the order was made',
   problem: 'Mail could not be read',
 }
+
+const skippedAs = (code: string): string => (code === 'intake.duplicate_order' ? 'duplicate' : code.includes('.') ? 'refused' : code)
 
 export function todayOf(waiting: readonly WireDraft[], created: readonly WireDraft[], server: boolean, paused: boolean): { automatic: number; reasons: (readonly [string, number])[] } {
   const day = (iso: string) => (server ? etWall(iso) : new Date(iso)).toDateString()
@@ -29,7 +33,7 @@ export function todayOf(waiting: readonly WireDraft[], created: readonly WireDra
   const counts = new Map<string, number>()
   for (const d of waiting) {
     if (day(d.message.received_at) !== today) continue
-    const held = server && d.problem ? ['problem'] : d.reasons?.length ? d.reasons : server && d.reasons ? [paused ? 'paused' : 'off'] : []
+    const held = server && d.problem ? ['problem'] : d.reasons?.length ? d.reasons : server && d.reasons ? [paused ? 'paused' : skippedAs(d.skipped ?? 'off')] : []
     for (const r of held) counts.set(r, (counts.get(r) ?? 0) + 1)
   }
   const word = (r: string) => REASON_WORDS[r] ?? r

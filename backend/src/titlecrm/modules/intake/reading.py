@@ -61,6 +61,7 @@ FIELDS = {
     "lender": "lender",
 }
 MAX_SAID = 3
+CROSSCHECKED = ("product_id", "county_id", "property_street")
 SAID = 200
 LIMITS = {
     "client_file_number": 60,
@@ -305,8 +306,12 @@ async def reread(
         else "several"
         if several
         else "disagreed"
-        if merged.disagreed or _contradicted(claude, merged, said, aliases)
+        if merged.disagreed
+        or _differs(claude, merged)
+        or _contradicted(claude, merged, said, aliases)
         else "agreed"
+        if any(name in claude.fields for name in CROSSCHECKED)
+        else None
     )
     reasons = await recheck(ctx, draft)
     if not draft.corrected:
@@ -318,6 +323,19 @@ async def reread(
         and not await intake_paused(ctx)
     ):
         await defer(ctx, AUTOMATIC, queueing_lock=f"intake.auto:{draft.id}", draft=draft.id)
+
+
+def _differs(claude: rules.Read, merged: rules.Merged) -> bool:
+    for name in CROSSCHECKED:
+        found, mine = claude.fields.get(name), merged.values.get(name)
+        if found is None or name not in merged.values:
+            continue
+        if isinstance(found.value, str) and isinstance(mine, str):
+            if not rules.same_text(found.value, mine):
+                return True
+        elif found.value != mine:
+            return True
+    return False
 
 
 def _contradicted(

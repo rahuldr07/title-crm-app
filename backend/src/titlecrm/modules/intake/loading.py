@@ -21,6 +21,7 @@ from titlecrm.modules.intake.models import (
     IntakeAlias,
     IntakeAttachment,
     IntakeDraft,
+    IntakeEvent,
     IntakeMessage,
 )
 from titlecrm.modules.intake.schemas import (
@@ -295,6 +296,18 @@ async def present(ctx: RequestContext, drafts: Sequence[IntakeDraft]) -> list[Dr
             .group_by(IntakeDraft.message_id)
         )
     }
+    skipped = {
+        row.draft_id: row.reason
+        for row in await ctx.db.execute(
+            select(IntakeEvent.draft_id, IntakeEvent.detail["reason"].as_string().label("reason"))
+            .where(
+                IntakeEvent.draft_id.in_([draft.id for draft in drafts if not draft.reasons]),
+                IntakeEvent.step == Step.ORDER_CREATED,
+                IntakeEvent.result == Result.SKIPPED,
+            )
+            .order_by(IntakeEvent.at, IntakeEvent.id)
+        )
+    }
     shown: list[DraftOut] = []
     for draft in drafts:
         message = messages[draft.message_id]
@@ -369,6 +382,7 @@ async def present(ctx: RequestContext, drafts: Sequence[IntakeDraft]) -> list[Dr
                 and draft.decided_by_id is None
                 and not draft.applied,
                 reasons=draft.reasons,
+                skipped=skipped.get(draft.id),
             )
         )
     return shown
