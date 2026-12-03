@@ -73,8 +73,9 @@ export function MonthTab({
 
       <SectionHead>Person by person</SectionHead>
       <DataTable
+        key={month}
         noun="people"
-        paged={false}
+        pageSize={5}
         min={780}
         mobile="cards"
         features={{ menu: false }}
