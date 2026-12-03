@@ -5,6 +5,8 @@ import { Select } from '@/shared/ui/Controls'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { useStageName } from '@/domain/company/naming'
 import { Chip } from '@/shared/ui/Chip'
+import { Avatar } from '@/shared/ui/Avatar'
+import { PRESENCE } from '@/domain/attendance/presence'
 import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
 import { useTimeclock } from '@/domain/attendance/TimeclockProvider'
 import { HOLIDAYS } from '@/data/people'
@@ -16,7 +18,7 @@ import { rosterDay, weekFrom } from '@/domain/attendance/roster'
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
-export function RosterTab({ list, today }: { list: Person[]; today: Date }) {
+export function RosterTab({ list, today, stateOf }: { list: Person[]; today: Date; stateOf: (p: Person) => [string, 'v' | 'b' | 'r' | 'n'] }) {
   const clock = useTimeclock()
   const stageName = useStageName()
   const [week, setWeek] = useState(0)
@@ -31,37 +33,76 @@ export function RosterTab({ list, today }: { list: Person[]; today: Date }) {
   const summary = deps.map((d) => {
     const people = list.filter((p) => p.dep[0] === d)
     const starts = [...new Set(people.map(startOf))]
-    const away = people.filter((p) => days.some((day) => rosterDay(p, day, clock.swaps).label === 'Leave')).length
-    return { d, n: people.length, starts: starts.length === 1 ? (starts[0] ?? '—') : 'Mixed', away }
+    const away = people.filter((p) => stateOf(p)[0] === PRESENCE.leave).length
+    const inNow = people.filter((p) => stateOf(p)[1] === 'v').length
+    return { d, n: people.length, starts: starts.length === 1 ? (starts[0] ?? '—') : 'Mixed', away, inNow }
   })
 
   return (
     <>
       <Card bottom={16}>
         <CardHead title="Department schedule" />
-        <MatrixTable label={`Departments, ${fmtDate(days[0] ?? today)} to ${fmtDate(last)}`} min={0}>
+        <MatrixTable label={`Department schedule, ${fmtDate(today)}`} min={0}>
           <thead>
             <tr>
+              <Th className="tf-table__no">S.No.</Th>
               <Th>Department</Th>
-              <Th num>Scheduled</Th>
-              <Th>
-                Shift starts <Zone z="IST" />
-              </Th>
-              <Th num>On leave this week</Th>
+              <Th>Scheduled</Th>
+              <Th>Shift starts (IST)</Th>
+              <Th>On leave</Th>
+              <Th>Checked in</Th>
             </tr>
           </thead>
           <tbody>
-            {summary.map((r) => (
+            {summary.map((r, n) => (
               <tr key={r.d}>
+                <td className="tf-table__no">{n + 1}</td>
                 <td>{stageName(r.d)}</td>
-                <td className="text-right tabular-nums">{r.n}</td>
+                <td className="tabular-nums">{r.n}</td>
                 <td className="tabular-nums">{r.starts}</td>
-                <td className="text-right tabular-nums">{r.away}</td>
+                <td className="tabular-nums">{r.away}</td>
+                <td className="tabular-nums">{r.inNow}</td>
               </tr>
             ))}
           </tbody>
         </MatrixTable>
       </Card>
+      <Card bottom={16}>
+        <CardHead title="Staff schedule" />
+        <MatrixTable label={`Staff schedule, ${fmtDate(today)}`} min={0}>
+          <thead>
+            <tr>
+              <Th className="tf-table__no">S.No.</Th>
+              <Th>Employee</Th>
+              <Th>Department</Th>
+              <Th>Shift starts (IST)</Th>
+              <Th>Status</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {list.map((p, n) => {
+              const [label, tone] = stateOf(p)
+              return (
+                <tr key={p.id}>
+                  <td className="tf-table__no">{n + 1}</td>
+                  <td>
+                    <span className="flex items-center gap-2">
+                      <Avatar name={p.n} small />
+                      {p.n}
+                    </span>
+                  </td>
+                  <td>{p.dep.map(stageName).join(', ')}</td>
+                  <td className="tabular-nums">{startOf(p)}</td>
+                  <td>
+                    <Chip kind={tone}>{label}</Chip>
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </MatrixTable>
+      </Card>
+      <h2 className="tf-heading mb-3">Week ahead</h2>
       <Inline wrap gap={8} justify="space-between" className="mb-3">
         <Inline wrap gap={8}>
           {week > 0 ? (

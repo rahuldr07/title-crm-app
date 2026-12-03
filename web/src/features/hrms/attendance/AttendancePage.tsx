@@ -139,7 +139,7 @@ function Attendance() {
           />
         ) : null}
 
-        {tab === 'Schedule' ? <RosterTab list={list} today={today} /> : null}
+        {tab === 'Schedule' ? <RosterTab list={list} today={today} stateOf={stateOf} /> : null}
 
         {tab === 'Month' ? (
           <MonthTab list={list} month={month} onMonth={setMonth} openPerson={openStats} />
