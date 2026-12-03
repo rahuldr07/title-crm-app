@@ -18,6 +18,9 @@ import { FilterBar } from '@/shared/ui/FilterBar'
 import { Seg } from '@/shared/ui/Seg'
 import { Held } from '@/shared/ui/Held'
 import { useState } from 'react'
+import { Select } from '@/shared/ui/Controls'
+import { inBar } from '@/shared/ui/style'
+import { useStageName } from '@/domain/company/naming'
 
 const REPEAT_AT = 3
 
@@ -38,7 +41,9 @@ export function LateTab({
   const [fault, refuse] = useRefusal()
   const clock = useTimeclock()
   const [part, setPart] = useState<'people' | 'punches'>('punches')
+  const stageName = useStageName()
   const [touched, setTouched] = useState<string[]>([])
+  const [order, setOrder] = useState<'date' | 'name' | 'team'>('date')
   const showPeople = part === 'people'
   const showPunches = part === 'punches'
 
@@ -58,6 +63,11 @@ export function LateTab({
   const pick = (x: (typeof open)[number]) =>
     filter === 'repeat' ? repeat.some((r) => r.p.id === x.who) : filter === 'unexplained' ? !x.why : filter !== 'waived'
   const rows = clock.late.filter((x) => (filter === 'waived' ? x.waived : !x.waived && pick(x)) || keep(x))
+
+  const teamOf = (id: string) => stageName(list.find((p) => p.id === id)?.dep[0] ?? '')
+  const sorted = [...rows].sort((a, b) =>
+    order === 'name' ? whoName(a.who).localeCompare(whoName(b.who)) || +b.d - +a.d : order === 'team' ? teamOf(a.who).localeCompare(teamOf(b.who)) || whoName(a.who).localeCompare(whoName(b.who)) : +b.d - +a.d,
+  )
 
   const filters: [string, string, number][] = [
     ['all', 'All', open.length],
@@ -79,7 +89,7 @@ export function LateTab({
           tone="warning"
           title={`${repeat.length} ${repeat.length === 1 ? 'person is' : 'people are'} late ${REPEAT_AT} or more times, often enough to be a pattern`}
           action={
-            <Btn variant="outline" size="sm" onClick={() => {
+            <Btn variant="primary" size="sm" onClick={() => {
               setPart('punches')
               pickFilter('repeat')
             }}>
@@ -166,6 +176,7 @@ export function LateTab({
             {label}
           </Pill>
         ))}
+        <Select label="Sort by" className={inBar} value={order} onChange={setOrder} options={[['date', 'Sort: date, newest first'], ['name', 'Sort: name'], ['team', 'Sort: team']]} />
       </>} />
       <Held>
       <DataTable
@@ -184,7 +195,7 @@ export function LateTab({
           { l: 'Reason given' },
           { l: '', w: 100, f: 0, sort: false },
         ]}
-        rows={rows.map((x) => ({
+        rows={sorted.map((x) => ({
           id: x.id,
           c: [
             { v: fmtDate(x.d), sort: +x.d },
