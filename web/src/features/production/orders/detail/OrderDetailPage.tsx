@@ -23,7 +23,6 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { useOrderDocuments } from '@/domain/intake/useDocuments'
 import { curStageOf } from '@/domain/assignment/sla'
 import { useStageName } from '@/domain/company/naming'
-import { countyName } from '@/domain/counties/counties'
 import { OrderSummary } from './OrderSummary'
 import { withOf } from '@/features/production/orders/orderRows'
 import { now, wallNow } from '@/shared/lib/clock'
@@ -48,7 +47,6 @@ import { lastOrdersView } from '@/features/production/orders/ordersView'
 import { ChargeForm } from './CostForm'
 import { OrderActivity } from './OrderActivity'
 import { OrderCharges } from './OrderCharges'
-import { CountyLinks } from './OrderSections'
 import { OrderDetails } from './OrderDetails'
 import { ReadThisFirst } from './ReadThisFirst'
 import { StageBoard } from './StageBoard'
@@ -104,10 +102,11 @@ function OrderView({ base }: { base: Order }) {
   }
   const docked = shown && !!docs.set
 
+  const formReady = !!docs.form
   useEffect(() => {
     const id = sectionOf(tab)
     if (id) focusPart(id, true)
-  }, [tab])
+  }, [tab, formReady])
 
   const folded = !v.reading && isWhereItIs(v.step.kind) && passed?.order !== o.id
   const closed = !!o.done || o.stt === 'canc' || srv.code === 'canceled'
@@ -250,7 +249,6 @@ function OrderView({ base }: { base: Order }) {
         work={folded ? work : undefined}
         more={[
           ...(act ? [{ label: 'Add a charge', refused: v.charges.note ?? v.charges.addOff, onSelect: addCharge }] : []),
-          { label: `Open ${o.co ? countyName(o.co, o.st) : 'county'} links`, onSelect: () => void requestAnimationFrame(() => focusPart('links', true)) },
           ...(real && act
             ? [
                 ...(mayReopen(real.code) ? [{ label: 'Reopen', refused: pending ? 'Another change is being saved.' : server.reopenOff, onSelect: server.openReopen }] : []),
@@ -263,7 +261,7 @@ function OrderView({ base }: { base: Order }) {
       {act || v.reading ? null : <Banner tone="info" margin="0 0 12px" title="You can view this order. Only the people on it can change it." />}
       <DocDock set={docs.set} target={target} spots={spots} onPoint={setLit} open={shown} onOpen={setShown} popOut={`/orders/${o.id}/form`}>
         <div className="@container grid gap-3">
-          <OrderSummary o={o} place={v.place} who={withOf(o, now(), whoName).who} onEdit={act ? () => focusPart('rail', true) : null} />
+          <OrderSummary o={o} place={v.place} who={withOf(o, now(), whoName).who} />
           {docs.form ? (
             <>
               <ReadThisFirst order={o} form={docs.form} set={docs.set} stage={stage} lit={lit} onPoint={point} />
@@ -317,7 +315,6 @@ function OrderView({ base }: { base: Order }) {
                 onAdd={addCharge}
               />
               {real ? <ServerOrderEdit srv={real} order={o.id} /> : null}
-              <CountyLinks county={v.county} place={v.place} />
             </div>
           </div>
           {docs.form ? <OrderDetails form={docs.form} set={docs.set} lit={lit} onPoint={point} /> : null}
