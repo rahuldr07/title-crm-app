@@ -3,7 +3,7 @@ import { HUES, type HueName } from '@/shared/lib/hue'
 import { share } from '@/shared/lib/share'
 
 export type BarTone = 'accent' | 'carry' | 'rest' | HueName
-export interface BarSeg { tone: BarTone; value: number }
+interface BarSeg { tone: BarTone; value: number }
 export interface BarListRow { id: string; label: ReactNode; sub?: ReactNode; segs: BarSeg[]; mark?: number; value: ReactNode; valueSub?: ReactNode }
 
 const real = (v: number | undefined) => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
