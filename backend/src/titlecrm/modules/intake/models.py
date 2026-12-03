@@ -45,6 +45,13 @@ class Step(StrEnum):
     DISMISSED = "dismissed"
     REOPENED = "reopened"
     RECOVERED = "recovered"
+    MATCHED = "matched"
+
+
+class AliasKind(StrEnum):
+    CLIENT_ADDRESS = "client_address"
+    PRODUCT = "product"
+    COUNTY = "county"
 
 
 class Result(StrEnum):
@@ -220,6 +227,35 @@ class IntakeEvent(CompanyRecord):
     actor_id: Mapped[UUID | None]
 
 
+class IntakeAlias(CompanyRecord):
+    __tablename__ = "intake_aliases"
+    __table_args__ = company_table_args(
+        UniqueConstraint(
+            "tenant_id", "kind", "client_id", "text", postgresql_nulls_not_distinct=True
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "client_id"], ["clients.tenant_id", "clients.id"], ondelete="CASCADE"
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "learned_from_draft_id"],
+            ["intake_drafts.tenant_id", "intake_drafts.id"],
+            ondelete="SET NULL (learned_from_draft_id)",
+        ),
+        to_account("by_id"),
+        Index("ix_intake_aliases_tenant_id_target_id", "tenant_id", "target_id"),
+        one_of("kind", AliasKind),
+        CheckConstraint("length(text) BETWEEN 1 AND 320", name="text"),
+        CheckConstraint("kind <> 'client_address' OR client_id IS NULL", name="address"),
+    )
+
+    kind: Mapped[AliasKind] = mapped_column(Choice(AliasKind))
+    client_id: Mapped[UUID | None]
+    text: Mapped[str]
+    target_id: Mapped[UUID]
+    learned_from_draft_id: Mapped[UUID | None]
+    by_id: Mapped[UUID | None]
+
+
 class IntakeDraft(CompanyRecord):
     __tablename__ = "intake_drafts"
     __table_args__ = company_table_args(
@@ -283,6 +319,7 @@ class IntakeDraft(CompanyRecord):
     ordered_by_name: Mapped[str | None]
     client_via: Mapped[str | None]
     forwarded_by_client: Mapped[bool] = mapped_column(server_default=text("false"))
+    said: Mapped[dict[str, Any]] = mapped_column(server_default=text("'{}'::jsonb"))
     former_names: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
     instructions: Mapped[list[dict[str, Any]]] = mapped_column(
         JSONB, server_default=text("'[]'::jsonb")

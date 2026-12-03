@@ -14,6 +14,7 @@ from titlecrm.modules.clients import active_products, client_contacts
 from titlecrm.modules.counties import county_names
 from titlecrm.modules.intake import rules
 from titlecrm.modules.intake.history import Result, Step, note
+from titlecrm.modules.intake.learning import known
 from titlecrm.modules.intake.loading import CLAUDE, OPEN, READ, facts, lock_message, recheck
 from titlecrm.modules.intake.models import (
     DraftKind,
@@ -49,6 +50,8 @@ FIELDS = {
     "legal_description": "legal_description",
     "lender": "lender",
 }
+MAX_SAID = 3
+SAID = 200
 LIMITS = {
     "client_file_number": 60,
     "property_street": 200,
@@ -224,9 +227,17 @@ async def reread(
             .order_by(IntakeAttachment.position)
         )
     )
-    email = rules.read_source(rules.email_source(mail), mail, clients, products, counties)
+    aliases = rules.aliases(
+        await known(ctx),
+        mail,
+        clients,
+        products,
+        counties,
+        draft.client_id if "client_id" in draft.corrected else None,
+    )
+    email = rules.read_source(rules.email_source(mail), mail, clients, products, counties, aliases)
     found = {
-        source.document: rules.read_source(source, mail, clients, products, counties)
+        source.document: rules.read_source(source, mail, clients, products, counties, aliases)
         for source in await _sources(ctx, files)
     }
     if several:
@@ -235,6 +246,9 @@ async def reread(
     draft.ordered_by_address, draft.ordered_by_name = (*rules.senders(mail), (None, None))[0]
     corrected = frozenset(draft.corrected)
     merged = rules.merge(email, found, corrected, draft.readings, claude)
+    said = _said(claude, found.get(merged.form or ""), email)
+    draft.said = said
+    await _matched(ctx, draft, merged, mail, aliases)
     for name, value in merged.values.items():
         setattr(draft, name, list(value) if isinstance(value, tuple) else value)
     draft.kind = (
@@ -244,7 +258,7 @@ async def reread(
         if merged.form is not None or draft.property_street
         else DraftKind.QUESTION
     )
-    matched = rules.match_client(mail, clients)
+    matched = rules.match_client(mail, clients, aliases)
     draft.client_via = (
         matched.via
         if matched and draft.client_id == matched.id and "client_id" not in corrected
@@ -276,6 +290,45 @@ async def reread(
     await recheck(ctx, draft)
 
 
+def _said(*reads: rules.Read | None) -> dict[str, list[str]]:
+    said: dict[str, list[str]] = {}
+    for kind in ("product", "county"):
+        texts: dict[str, str] = {}
+        for read in reads:
+            for said_kind, text in read.said if read else ():
+                if said_kind == kind and rules.normal(text):
+                    texts.setdefault(rules.normal(text), text)
+        said[kind] = list(texts.values())[:MAX_SAID]
+    return said
+
+
+async def _matched(
+    ctx: RequestContext,
+    draft: IntakeDraft,
+    merged: rules.Merged,
+    mail: rules.Mail,
+    aliases: rules.Aliases,
+) -> None:
+    for name, texts, table in (
+        ("client_id", [address for address, _ in rules.senders(mail)], aliases.addresses),
+        ("product_id", draft.said["product"], aliases.products),
+        ("county_id", draft.said["county"], aliases.counties),
+    ):
+        value = merged.values.get(name)
+        if name in draft.corrected or value is None or value == getattr(draft, name):
+            continue
+        for text in texts:
+            alias = table.get(rules.normal(text))
+            if alias and alias.target == value:
+                detail: dict[str, object] = {
+                    "field": name,
+                    "text": text,
+                    "learned_from": str(alias.learned_from) if alias.learned_from else None,
+                }
+                await note(ctx, draft.message_id, Step.MATCHED, Result.DONE, detail, draft.id)
+                break
+
+
 type Text = tuple[tuple[str, ...] | None, tuple[rules.Where, ...] | None]
 
 
@@ -289,10 +342,17 @@ def _value(
     state: str | None,
     products: list[rules.ProductFact],
     counties: list[rules.CountyFact],
+    aliases: rules.Aliases,
 ) -> object:
     if name == "product":
-        return (rules.find_product([text], products) or (None,))[0]
+        alias = aliases.products.get(rules.normal(text))
+        return alias.target if alias else (rules.find_product([text], products) or (None,))[0]
     if name == "county":
+        alias = aliases.counties.get(rules.normal(text))
+        if alias and any(
+            c.id == alias.target and (state is None or c.state == state) for c in counties
+        ):
+            return alias.target
         return (rules.find_county([f"County: {text}"], counties, state, []) or (None,))[0]
     if name == "tier":
         return (rules.find_tier([text]) or ("standard",))[0]
@@ -323,6 +383,10 @@ async def _claude(
         )
     products = [rules.ProductFact(p.id, p.code, p.name) for p in await active_products(ctx)]
     counties = [rules.CountyFact(c.id, c.state, c.name) for c in await county_names(ctx)]
+    clients = [
+        rules.ClientFact(c.id, c.code, c.name, c.billing_email) for c in await client_contacts(ctx)
+    ]
+    aliases = rules.aliases(await known(ctx), mail, clients, products, counties)
 
     def locate(
         item: ClaudeField | ClaudeNames | ClaudeInstruction, value: object, texts: tuple[str, ...]
@@ -351,7 +415,7 @@ async def _claude(
     for name, target in FIELDS.items():
         item: ClaudeField = getattr(reading, name)
         text = (item.value or "").strip()
-        value = _value(name, text, state, products, counties) if text else None
+        value = _value(name, text, state, products, counties, aliases) if text else None
         if value is not None and (found := locate(item, value, (text,))):
             fields[target] = found
     for name in ("buyers", "sellers"):
@@ -365,7 +429,12 @@ async def _claude(
         if item.text.strip() and (found := locate(item, item.text, (item.text,))) and found.sure
     )
     former = tuple(n.strip()[:200] for n in reading.former_names if n.strip())[:6]
-    return rules.Read(fields, instructions, former)
+    said = tuple(
+        (kind, text[:SAID])
+        for kind, item in (("product", reading.product), ("county", reading.county))
+        if (text := (item.value or "").strip())
+    )
+    return rules.Read(fields, instructions, former, said=said)
 
 
 async def _add_drafts(ctx: RequestContext, message_id: UUID, count: int) -> None:
