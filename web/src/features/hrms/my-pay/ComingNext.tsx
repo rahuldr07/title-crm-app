@@ -1,23 +1,22 @@
-import { Card, CardHead } from '@/shared/ui/Card'
-import { List, ListItem } from '@/shared/ui/List'
+import { Card, Label } from '@/shared/ui/Card'
 import type { ComingRow } from './myPay'
 
 export function ComingNext({ month, rows, show, before }: { month: string; rows: readonly ComingRow[]; show: (amount: number) => string; before?: string | undefined }) {
   if (!rows.length) return null
   return (
-    <Card>
-      <CardHead title="Upcoming payroll" eyebrow={`${before ? `${before} · ` : ''}Expected on the ${month} payslip`} />
-      <List bare>
-        {rows.map((r) => (
-          <ListItem
-            key={r.id}
-            wrap
-            title={r.title}
-            detail={r.detail}
-            right={r.amount === undefined ? null : <b className="font-mono tabular-nums whitespace-nowrap">{`${r.sign ?? ''} ${show(r.amount)}`.trim()}</b>}
-          />
-        ))}
-      </List>
-    </Card>
+    <div className="grid gap-(--gap) min-[640px]:grid-cols-2">
+      <Card padded>
+        <Label>Upcoming payroll</Label>
+        {before ? <p className="m-0 mt-2 text-sm font-semibold">{before}</p> : null}
+        <p className="m-0 mt-1 text-13 text-ink2">Expected on the {month} payslip.</p>
+      </Card>
+      {rows.map((r) => (
+        <Card key={r.id} padded>
+          <Label>{r.title}</Label>
+          <p className="m-0 mt-2 text-xl font-semibold">{r.amount === undefined ? r.detail : `${r.sign ?? ''} ${show(r.amount)}`.trim()}</p>
+          {r.amount === undefined ? null : <p className="m-0 mt-1 text-13 text-ink2">{r.detail}</p>}
+        </Card>
+      ))}
+    </div>
   )
 }

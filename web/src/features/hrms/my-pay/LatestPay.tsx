@@ -4,6 +4,8 @@ import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { Note } from '@/shared/ui/Layout'
 
+const DETAIL: Record<string, string> = { 'Gross earnings': 'Before deductions', Deductions: 'Amount deducted' }
+
 export function LatestPay({
   month,
   paid,
@@ -30,9 +32,9 @@ export function LatestPay({
       <CardBody>
         <Kpis label={`${month} pay`}>
           {parts.map(([label, value]) => (
-            <Kpi key={label} title={label} value={<span className="font-mono">{value}</span>} />
+            <Kpi key={label} title={label} value={value} detail={DETAIL[label]} />
           ))}
-          <Kpi title={PAY_WORDS.paid} value={<span className="font-mono">{paid}</span>} tone="ok" />
+          <Kpi title={PAY_WORDS.paid} value={paid} tone="ok" detail="Net pay" />
         </Kpis>
         {unpaidDays ? (
           <Note top={12}>
