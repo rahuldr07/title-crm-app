@@ -16,7 +16,7 @@
 - Owner rule: no tests during Tasks 1-5; Task 6 is the one test pass.
 - Smallest correct code: reuse `place_order`, `load_world`, `load_counts`, `write`, `record_event`, `lock_assignment`, `diagnose`/cause advice, `facts_of`, `open_for_placing`.
 - Typed-in orders keep today's behaviour exactly.
-- Give out never goes over a daily target and respects `enforce_*` and the department `is_auto_assigned` switch, but ignores the company `auto_place` switch (`replace(world, auto_place=True)`).
+- Give out never goes over a daily target: it always enforces the target (even when the company setting is off), respects the other `enforce_*` settings and the department `is_auto_assigned` switch, and ignores the company `auto_place` switch.
 - Queue order: tier rush, priority, standard; then `due_at`; then `received_at`; then `id`.
 - At most 200 orders per give-out press. Capability `assign.manage` for give-out and the waiting list; `assign.view` for the Given out list.
 - Contract changes are additive; regenerate with `uv run python scripts/contract.py` in `backend/` and the web client per `web/CLAUDE.md`.
@@ -47,7 +47,7 @@
 - Modify: `backend/src/titlecrm/modules/orders/queries.py` and `listing.py:229` (`_waiting` for exceptions and the `nobody` view exclude waiting orders, so they show only under To give out)
 - Modify: `backend/src/titlecrm/modules/reports/queries.py:151,249` (dashboards gain a `to_give_out` count next to the unassigned count, so a lead's dashboard does not read 0 with mail waiting)
 
-- Modify: `backend/src/titlecrm/modules/orders/service.py` `create_order`: when `wait` and `body.tier is Tier.RUSH`, `notify(ctx, await accounts_reaching_all(ctx, "assign.manage") - {ctx.user_id}, Kind.ORDER_BREACHED, Notice("Rush order {number} is waiting to be given out", <client · product · due>, "/team?tab=give", f"rush-waiting:{order_id}"))`
+- Modify: `backend/src/titlecrm/modules/orders/service.py` `create_order`: when `wait` and `body.tier is Tier.RUSH`, `notify(ctx, await accounts_holding(ctx, "assign.manage") - {ctx.user_id}, Kind.ORDER_BREACHED, Notice("Rush order {number} is waiting to be given out", <client · product · due>, "/team?tab=give", f"rush-waiting:{order_id}"))`
 
 - [ ] Step 1: migration and model; `uv run alembic upgrade head && uv run alembic check` clean.
 - [ ] Step 2: creation path, `_replan`, `auto_place`, `open_work`, `assign_all`, exceptions and nobody exclusions as listed.
