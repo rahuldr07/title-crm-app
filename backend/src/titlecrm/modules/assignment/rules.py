@@ -425,7 +425,8 @@ def choose(situation: Situation, subject: Subject) -> Pick | Stop:
             return Stop(rule.cause, rule.key, _stop_detail(situation, subject, rule), tuple(trace))
     chosen = min(pool, key=_rank(situation))
     load = load_of(situation, chosen.account_id)
-    reason = f"emptiest - {chosen.name} at {load} of {chosen.target}"
+    room = f"{load} of {chosen.target}" if chosen.target > 0 else str(load)
+    reason = f"Most room: {room} before this"
     trace.append(TraceStep(Builtin.EMPTIEST, 1, reason))
     return Pick(chosen, tuple(trace), reason)
 
