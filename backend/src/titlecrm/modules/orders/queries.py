@@ -1,4 +1,4 @@
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import datetime
@@ -32,6 +32,7 @@ from titlecrm.modules.assignment import (
     away_on,
     diagnose,
     draft_world,
+    level_names,
     load_world,
     trace_json,
 )
@@ -64,6 +65,7 @@ from titlecrm.modules.orders.placement import (
     CLOSED,
     KEPT,
     PLACED,
+    TIER_RANK,
     facts_of,
     load_counts,
     open_work,
@@ -91,6 +93,10 @@ from titlecrm.modules.orders.schemas import (
     ExceptionGroup,
     ExceptionsOut,
     ExceptionStage,
+    GivenFilter,
+    GivenOut,
+    GivenPerson,
+    GivenRow,
     MyWorkOut,
     OrderDetail,
     OrderFilter,
@@ -810,6 +816,83 @@ async def capacity(ctx: RequestContext, wanted: DayFilter) -> CapacityOut:
             )
             for p in world.people
         ],
+    )
+
+
+async def given(ctx: RequestContext, wanted: GivenFilter) -> GivenOut:
+    ctx.require("assign.view")
+    day = wanted.day or local_date(ctx.now, zone(await staff_zone(ctx)))
+    found = select(OrderStage, Order).join(Order, Order.id == OrderStage.order_id)
+    if wanted.person is not None:
+        found = found.where(OrderStage.assignee_id == wanted.person)
+    rows = (
+        (
+            await ctx.db.execute(
+                found.where(
+                    OrderStage.assignee_id.is_not(None),
+                    OrderStage.planned_on == day,
+                    OrderStage.status != rules.StageStatus.FINISHED,
+                    Order.status_code.not_in(CLOSED),
+                )
+            )
+        )
+        .tuples()
+        .all()
+    )
+    roster = await placement_roster(ctx)
+    departments = {d.code: d for d in roster.departments}
+    targets = {p.account_id: p.target for p in roster.people}
+    levels = await level_names(ctx)
+    loads = await load_counts(ctx, {day})
+    clients = await client_labels(ctx, {o.client_id for _, o in rows})
+    products = await product_labels(ctx, {o.product_id for _, o in rows})
+    names = await names_of_accounts(
+        ctx, {p for s, _ in rows for p in (s.assignee_id, s.placed_by_id) if p is not None}
+    )
+    given = sorted(
+        (
+            GivenRow(
+                order_id=order.id,
+                number=order.number,
+                client_name=clients[order.client_id].name,
+                product_name=products[order.product_id].name,
+                tier=order.tier,
+                due_at=order.due_at,
+                stage=stage.stage,
+                department_id=departments[stage.stage.value].id,
+                department_name=departments[stage.stage.value].name,
+                department_order=departments[stage.stage.value].position or 0,
+                person_id=person,
+                person_name=names.get(person, ""),
+                level_name=levels.get(person),
+                source=stage.placement_source or "",
+                placed_by_name=names.get(stage.placed_by_id) if stage.placed_by_id else None,
+                placed_at=stage.placed_at or ctx.now,
+                reason=stage.placement_reason,
+            )
+            for stage, order in rows
+            if (person := stage.assignee_id) is not None
+        ),
+        key=lambda r: (r.department_order, r.person_name, TIER_RANK[r.tier], r.due_at, r.number),
+    )
+    counts = Counter(r.person_id for r in given)
+    return GivenOut(
+        day=day,
+        rows=given,
+        people=sorted(
+            (
+                GivenPerson(
+                    person_id=person,
+                    person_name=names.get(person, ""),
+                    level_name=levels.get(person),
+                    count=count,
+                    load=loads.get((person, day), 0),
+                    target=targets.get(person, 0),
+                )
+                for person, count in counts.items()
+            ),
+            key=lambda p: p.person_name,
+        ),
     )
 
 

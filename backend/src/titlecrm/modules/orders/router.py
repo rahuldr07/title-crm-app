@@ -25,6 +25,8 @@ from titlecrm.modules.orders.schemas import (
     DeskOut,
     EntryPage,
     ExceptionsOut,
+    GivenFilter,
+    GivenOut,
     GiveOut,
     GiveOutOut,
     GiveOutPreview,
@@ -237,6 +239,11 @@ async def preview_rule(body: RuleDraft, ctx: Query) -> RulePreview:
 @assignment_router.get("/waiting")
 async def waiting_orders(ctx: Query) -> WaitingOut:
     return await queries.waiting(ctx)
+
+
+@assignment_router.get("/given")
+async def given_out(wanted: Annotated[GivenFilter, fastapi.Query()], ctx: Query) -> GivenOut:
+    return await queries.given(ctx, wanted)
 
 
 @assignment_router.post("/give-out/preview")

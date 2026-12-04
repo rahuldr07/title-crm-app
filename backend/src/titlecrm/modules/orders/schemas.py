@@ -821,6 +821,46 @@ class WaitingOut(BaseModel):
     total: int
 
 
+class GivenFilter(BaseModel):
+    day: IsoDay | None = None
+    person: UUID | None = None
+
+
+class GivenRow(BaseModel):
+    order_id: UUID
+    number: str
+    client_name: str
+    product_name: str
+    tier: Tier
+    due_at: Instant
+    stage: Stage
+    department_id: UUID
+    department_name: str
+    department_order: int
+    person_id: UUID
+    person_name: str
+    level_name: str | None
+    source: str
+    placed_by_name: str | None
+    placed_at: Instant
+    reason: str | None
+
+
+class GivenPerson(BaseModel):
+    person_id: UUID
+    person_name: str
+    level_name: str | None
+    count: int
+    load: int
+    target: int
+
+
+class GivenOut(BaseModel):
+    day: Day
+    rows: list[GivenRow]
+    people: list[GivenPerson]
+
+
 class PreviewAssignee(BaseModel):
     stage: Stage
     placed: bool

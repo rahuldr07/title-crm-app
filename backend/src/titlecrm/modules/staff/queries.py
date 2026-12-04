@@ -299,6 +299,7 @@ class RosterDepartment:
     code: str
     name: str
     auto: bool
+    position: int | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -352,7 +353,8 @@ async def placement_roster(ctx: RequestContext) -> PlacementRoster:
             if m.account_id in live
         ),
         departments=tuple(
-            RosterDepartment(d.id, d.code, d.name, d.is_auto_assigned) for d in departments
+            RosterDepartment(d.id, d.code, d.name, d.is_auto_assigned, d.pipeline_position)
+            for d in departments
         ),
     )
 
