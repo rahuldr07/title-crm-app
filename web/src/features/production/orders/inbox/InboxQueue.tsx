@@ -58,9 +58,13 @@ export function InboxQueue({
               >
                 <span className="truncate text-sm font-semibold">{where}</span>
                 <span className="flex min-w-0 items-center gap-1.5">
-                  <span className="min-w-0 flex-1 truncate text-13 text-ink2">{[client, time, d.orders_in_mail > 1 ? `${d.position + 1}/${d.orders_in_mail}` : null].filter(Boolean).join(' · ')}</span>
+                  <span className={cn('grow text-13 whitespace-nowrap text-ink2', d.client_id ? 'shrink-0' : 'min-w-0 truncate')}>{[client, time, d.orders_in_mail > 1 ? `${d.position + 1}/${d.orders_in_mail}` : null].filter(Boolean).join(' · ')}</span>
                   {rush ? <Chip kind="d">Rush</Chip> : null}
-                  <Chip kind={chip.tone}>{chip.text}</Chip>
+                  <span title={chip.text} className="flex min-w-0 [&>.tf-badge]:min-w-0">
+                    <Chip kind={chip.tone}>
+                      <span className="min-w-0 truncate">{chip.text}</span>
+                    </Chip>
+                  </span>
                 </span>
               </Press>
             </li>

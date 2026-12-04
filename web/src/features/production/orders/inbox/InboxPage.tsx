@@ -59,7 +59,7 @@ function Inbox() {
   const waiting = useInboxCount() ?? drafts.length
   const [cur, setCur] = useState<string | null>(null)
   const [arrived, setArrived] = useState(0)
-  const [fixing, setFixing] = useState(false)
+  const [fixingId, setFixingId] = useState<string | null>(null)
   const fresh = useRef(false)
   const [target, setTarget] = useState<Target | null>(null)
   const [lit, setLit] = useState<string | null>(null)
@@ -92,7 +92,6 @@ function Inbox() {
     setCur(id)
     setTarget(null)
     setLit(null)
-    setFixing(false)
     fresh.current = true
     setArrived((n) => n + 1)
   }
@@ -269,7 +268,7 @@ function Inbox() {
                   busy={pending}
                   onPoint={point}
                   onFix={fix}
-                  calm={quiet && !fixing}
+                  calm={quiet && fixingId !== draft.id}
                   form={
                     <Btn size="sm" variant="outline" aria-pressed={open && !!set} aria-keyshortcuts="o" {...blockedBy(!set && 'The client documents are still loading.')} onClick={() => setOpen(!open)}>
                       <span className="max-[820px]:sr-only">Order form</span>
@@ -308,7 +307,7 @@ function Inbox() {
                             {...start}
                             onClick={() => {
                               if (!problems.length) return void create(!!like)
-                              setFixing(true)
+                              setFixingId(draft.id)
                               setArrived((n) => n + 1)
                             }}
                           >
