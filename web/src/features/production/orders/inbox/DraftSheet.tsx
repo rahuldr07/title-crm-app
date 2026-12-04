@@ -3,7 +3,7 @@ import type { DraftChange, IntakeEvent, WireDraft } from '@/domain/intake/intake
 import { problemLine, stepLine } from '@/domain/intake/history'
 import { GROUPS, batchOf, chipOf, isProblem, placeOf, targetOf, type FieldKey, type FieldRow, type Names } from '@/domain/intake/takeIn'
 import { cn } from '@/shared/lib/cn'
-import { tagOf, type DocSet, type Target } from '@/shared/lib/docView'
+import { tagOf, type DocSet } from '@/shared/lib/docView'
 import { MONTHS, TZ, fmtTime } from '@/shared/lib/format'
 import { dayLabel, istClock, istDay, zoneLabel } from '@/shared/lib/ist'
 import { Banner } from '@/shared/ui/Banner'
@@ -12,20 +12,23 @@ import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { Timeline } from '@/shared/ui/DetailList'
 import { Icon } from '@/shared/ui/Icon'
-import { Row, Tag } from '@/features/production/orders/detail/OrderDetails'
+import { Row, Tag, type Point } from '@/features/production/orders/detail/rows'
 import { common } from '@/features/production/orders/detail/orderForm'
 import { ACTED, changeText, statusLine, whenOf } from './draftText'
 import { FieldFix } from './FieldFix'
 
 const SHOWN: Record<string, string> = { conflict: 'Two different answers', missing: 'Missing', unreadable: 'Could not be read' }
 
-const dayMonth = (d: Date) => `${d.getDate()} ${MONTHS[d.getMonth()] ?? ''}`
+const PERSON = new Set(['changed', 'reopened', 'retried', 'dismissed'])
 
-type Point = (t: Target | null, show?: boolean) => void
+const dayMonth = (d: Date) => `${d.getDate()} ${MONTHS[d.getMonth()] ?? ''}`
 
 function History({ events, from, open }: { events: readonly IntakeEvent[]; from: string; open: boolean }) {
   const steps = events.map((e) => ({ e, ...stepLine(e, from) }))
-  const shown = steps.filter((s, i) => s.e.step !== 'checked' || s.text !== steps.slice(0, i).findLast((p) => p.e.step === 'checked')?.text)
+  const shown = steps.filter((s, i) => {
+    const last = steps.slice(0, i).findLast((p) => p.e.step === 'checked' || PERSON.has(p.e.step))
+    return s.e.step !== 'checked' || last?.e.step !== 'checked' || last.text !== s.text
+  })
   const days = new Map<string, typeof shown>()
   for (const s of shown) {
     const day = istDay(new Date(s.e.at))
@@ -163,7 +166,7 @@ export function DraftSheet({
         <CardHead title="Order details" actions={form} />
         <CardBody>
           {source && first ? (
-            <Press label={`Read from ${source}: show where this was read`} className="mb-2 px-2 text-13 text-ink2 hover:underline" onClick={() => onPoint(first, true)}>
+            <Press label={`Read from ${source}: show where this was read`} className="px-2 text-13 text-ink2 hover:underline" onClick={() => onPoint(first, true)}>
               Read from {source}
             </Press>
           ) : null}

@@ -24,6 +24,7 @@ export function DocDock({
   onOpen,
   popOut,
   button = true,
+  mainMin,
   children,
 }: {
   set: DocSet | null
@@ -34,6 +35,7 @@ export function DocDock({
   onOpen: (open: boolean) => void
   popOut: string | null
   button?: boolean
+  mainMin?: number
   children: ReactNode
 }) {
   const { me } = useSession()
@@ -47,10 +49,26 @@ export function DocDock({
   const opener = useRef<Element | null>(null)
   const keys = useMemo(() => (set ? { o: () => onOpen(!open) } : {}), [set, open, onOpen])
   useShortcuts(keys)
+  const narrow = !phone && !!mainMin && rowWidth > 0 && rowWidth < 280 + mainMin * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16)
+  const overlay = phone || narrow
+  const latest = useRef({ open, onOpen })
+  const quiet = useRef(false)
+  useEffect(() => {
+    latest.current = { open, onOpen }
+  })
+  useEffect(() => {
+    if (!narrow || !latest.current.open) return
+    quiet.current = true
+    latest.current.onOpen(false)
+  }, [narrow])
 
   useEffect(() => {
     if (was.current === open) return
     was.current = open
+    if (quiet.current) {
+      quiet.current = false
+      return
+    }
     keepDocs(me.id, { closed: !open })
     if (open) opener.current = document.activeElement
     else if (opener.current instanceof HTMLElement && opener.current.isConnected) opener.current.focus()
@@ -76,8 +94,8 @@ export function DocDock({
 
   const shown = !!set && open
   useEffect(() => {
-    if (shown && phone) sheet.current?.focus()
-  }, [shown, phone])
+    if (shown && overlay) sheet.current?.focus()
+  }, [shown, overlay])
 
   const resize = (f: number) => {
     const box = row.current
@@ -159,7 +177,7 @@ export function DocDock({
   return (
     <div ref={row} className="flex items-start">
       <div className="min-w-0 flex-1">{children}</div>
-      {shown && !phone ? (
+      {shown && !overlay ? (
         <>
           <div
             role="separator"
@@ -177,7 +195,7 @@ export function DocDock({
           <aside
             aria-label="The client's order form"
             className="sticky top-(--topbar-height) flex h-[calc(100dvh-var(--topbar-height)---spacing(4))] min-w-0 flex-col overflow-hidden rounded-card border border-border"
-            style={{ flex: `0 0 clamp(280px, ${Math.round(width * 1000) / 10}%, 70%)` }}
+            style={{ flex: `0 0 clamp(280px, ${Math.round(width * 1000) / 10}%, ${mainMin ? `min(70%, calc(100% - ${mainMin}rem))` : '70%'})` }}
           >
             {panel}
           </aside>
@@ -191,18 +209,24 @@ export function DocDock({
             document.body,
           )
         : null}
-      {shown && phone
+      {shown && overlay
         ? createPortal(
-            <div
-              ref={sheet}
-              role="dialog"
-              aria-modal="true"
-              aria-label="The client's order form"
-              tabIndex={-1}
-              className="fixed inset-0 z-(--z-overlay) flex flex-col bg-background pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]"
-              onKeyDown={trap}
-            >
-              {panel}
+            <div className={cn(narrow && 'fixed inset-0 z-(--z-overlay) flex justify-end bg-(--scrim)')} onClick={(e) => (e.target === e.currentTarget ? onOpen(false) : undefined)}>
+              <div
+                ref={sheet}
+                role="dialog"
+                aria-modal="true"
+                aria-label="The client's order form"
+                tabIndex={-1}
+                className={
+                  narrow
+                    ? 'flex h-full w-[min(36rem,100%)] flex-col bg-background shadow-modal'
+                    : 'fixed inset-0 z-(--z-overlay) flex flex-col bg-background pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]'
+                }
+                onKeyDown={trap}
+              >
+                {panel}
+              </div>
             </div>,
             document.body,
           )

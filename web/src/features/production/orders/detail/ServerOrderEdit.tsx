@@ -15,7 +15,8 @@ import type { OrderForm } from '@/domain/intake/searchForms'
 import type { ServerOrder } from '@/data/types'
 import { orderEditSchema } from './orderEditSchema'
 import { editOf, valuesOf } from './orderEdit'
-import { OrderDetails, type Point } from './OrderDetails'
+import { OrderDetails } from './OrderDetails'
+import type { Point } from './rows'
 
 function EditForm({ detail, onCancel, onSave }: { detail: WireOrderDetail; onCancel: () => void; onSave: (edit: OrderEdit) => Promise<string | null> }) {
   const before = valuesOf(detail)

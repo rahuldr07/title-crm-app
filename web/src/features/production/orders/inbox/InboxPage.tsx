@@ -10,6 +10,7 @@ import type { DraftChange, WireDraft } from '@/domain/intake/intake.api'
 import { useGo } from '@/shared/hooks/useGo'
 import { useRefusal } from '@/shared/hooks/useRefusal'
 import { blockedBy } from '@/shared/lib/buttonProps'
+import { cn } from '@/shared/lib/cn'
 import { docsKept, type Target } from '@/shared/lib/docView'
 import { Refusal } from '@/shared/lib/refusal'
 import { otherDialogOpen, shortcutAllowed, singleKeysOn } from '@/shared/lib/shortcuts'
@@ -33,7 +34,7 @@ import { InboxQueue } from './InboxQueue'
 type View = 'waiting' | 'created' | 'dismissed'
 
 const Key = ({ k }: { k: string }) => (
-  <kbd aria-hidden="true" className="tf-kbd ml-1 border-current text-current opacity-80 pointer-coarse:hidden max-[820px]:hidden">
+  <kbd aria-hidden="true" className="tf-kbd ml-1 border-current text-current opacity-80 pointer-coarse:hidden max-[820px]:hidden @max-[32rem]:hidden">
     {k}
   </kbd>
 )
@@ -114,8 +115,11 @@ function Inbox() {
   }, [arrived])
 
   const manage = server && !caps.manage && 'Taking in an order needs permission to manage order intake.'
-  const wait = draft?.reading === 'reading' ? 'The form is still being read. Create waits, so the order is not made from the email alone.' : problems.length ? `Still to check: ${problems.map((k) => LABELS[k]).join(', ')}`.replace(/([^.])$/, '$1.') : null
-  const gate = blockedBy(manage, server && !caps.create && 'Creating an order needs permission to create orders.', wait)
+  const reading = draft?.reading === 'reading' && 'The form is still being read. Create waits, so the order is not made from the email alone.'
+  const wait = reading || (problems.length ? `Still to check: ${problems.map((k) => LABELS[k]).join(', ')}`.replace(/([^.])$/, '$1.') : null)
+  const making = server && !caps.create && 'Creating an order needs permission to create orders.'
+  const gate = blockedBy(manage, making, wait)
+  const start = blockedBy(manage, making, reading)
   const closed = blockedBy(server && !caps.manage && 'Changing a draft needs permission to manage order intake.')
   const update = blockedBy(manage, !!draft && !canApply(draft) && 'Only the product, speed or county changed. Ask a lead to change it on the order.', wait)
 
@@ -223,15 +227,15 @@ function Inbox() {
         <Seg label="Show" value={view} onChange={(v) => { setView(v); setCur(null) }} options={[['waiting', 'Waiting', waiting], ['created', 'Created'], ['dismissed', 'Dismissed']]} />
         <InboxToday today={today} paused={paused} />
       </div>
-      <DocDock set={set} target={target} spots={spots} onPoint={setLit} open={open} onOpen={setOpen} popOut={draft ? `/orders/inbox/${draft.id}/form` : null} button={false}>
-        {loading ? (
-          <Note>Loading the drafts from the server.</Note>
-        ) : !draft ? (
-          <Note>{view === 'waiting' ? 'No emails waiting. Each email forwarded to the address above becomes a draft here, and becomes an order when a person creates it, or by itself for clients switched on.' : 'Nothing here.'}</Note>
-        ) : (
-          <div className="@container">
-            <div className="grid gap-(--stack) @min-[52rem]:grid-cols-[18rem_minmax(0,1fr)]">
-              <InboxQueue drafts={drafts} current={draft.id} onPick={go} head={head} names={names} server={server} />
+      <div className="@container">
+        <div className={cn('grid gap-(--stack)', draft && !loading && '@min-[52rem]:grid-cols-[16rem_minmax(0,1fr)]')}>
+          {draft && !loading ? <InboxQueue drafts={drafts} current={draft.id} onPick={go} head={head} names={names} server={server} /> : null}
+          <DocDock set={set} target={target} spots={spots} onPoint={setLit} open={open} onOpen={setOpen} popOut={draft ? `/orders/inbox/${draft.id}/form` : null} button={false} mainMin={29}>
+            {loading ? (
+              <Note>Loading the drafts from the server.</Note>
+            ) : !draft ? (
+              <Note>{view === 'waiting' ? 'No emails waiting. Each email forwarded to the address above becomes a draft here, and becomes an order when a person creates it, or by itself for clients switched on.' : 'Nothing here.'}</Note>
+            ) : (
               <div ref={details} className="@container min-w-0">
                 <p className="sr-only" aria-live="polite">
                   {`${place}, ${placeOf(draft) ?? draft.message.subject ?? ''}. ${statusLine(draft, live ? problems.length : 0)}`}
@@ -258,7 +262,7 @@ function Inbox() {
                     </Btn>
                   }
                 />
-                <div ref={bar} className="sticky bottom-[calc(var(--bar-h)+env(safe-area-inset-bottom))] z-(--z-sticky) mt-3 border-t border-border bg-card py-3 shadow-float min-[821px]:bottom-0">
+                <div ref={bar} className="@container sticky bottom-[calc(var(--bar-h)+env(safe-area-inset-bottom))] z-(--z-sticky) mt-3 border-t border-border bg-card py-3 min-[821px]:bottom-0">
                   <Fault text={fault} />
                   <div data-actions="" className="flex flex-wrap items-center gap-2">
                     {cancelling ? (
@@ -309,7 +313,7 @@ function Inbox() {
                         </span>
                       </>
                     ) : live ? (
-                      <Btn data-primary="" aria-keyshortcuts="Enter" busy={pending} {...gate} onClick={() => void create()}>
+                      <Btn data-primary="" aria-keyshortcuts="Enter" busy={pending} {...start} onClick={() => (problems.length ? setArrived((n) => n + 1) : void create())}>
                         {draft.reading === 'reading' ? 'Still reading the form…' : problems.length ? `${problems.length} to check first` : 'Create order'}
                         <Key k="Enter" />
                       </Btn>
@@ -358,10 +362,10 @@ function Inbox() {
                   </div>
                 </div>
               </div>
-            </div>
-          </div>
-        )}
-      </DocDock>
+            )}
+          </DocDock>
+        </div>
+      </div>
     </>
   )
 }
