@@ -20,8 +20,8 @@ const TREE_PEOPLE = new Map<string, TreePerson>([
   ['v', { id: 'v', name: LONG.name, level: null, load: 13, target: 12 }],
 ])
 const TREE: TreeStage[] = [
-  { key: '1', number: 'ORD-4821', client: 'First American', product: 'Two Owner Search', tier: 'rush', deptKey: 's', dept: 'Search', deptOrder: 1, personId: 'a', when: <span>Given out by Harry 9:42 IST</span>, reason: LONG.fact },
-  { key: '2', number: 'ORD-4833', client: 'Old Republic', product: 'Current Owner', tier: 'standard', deptKey: 's', dept: 'Search', deptOrder: 1, personId: 'v', when: <span>Automatic 9:40 IST</span>, reason: null },
+  { key: '1', number: 'ORD-4821', client: 'First American', product: 'Two Owner Search', tier: 'rush', deptKey: 's', dept: 'Search', deptOrder: 1, personId: 'a', when: <span>Given out by Harry 9:42 IST</span>, reason: LONG.fact, steps: ['Department: Search — 4 people', 'Level covers Two Owner Search — 3 left', 'Available on the day — 2 left', 'Under target — 2 left', 'Picked: most room 5 of 20'] },
+  { key: '2', number: 'ORD-4833', client: 'Old Republic', product: 'Current Owner', tier: 'standard', deptKey: 's', dept: 'Search', deptOrder: 1, personId: 'v', when: <span>Automatic 9:40 IST</span>, reason: null, steps: [] },
 ]
 
 function TreeSample() {

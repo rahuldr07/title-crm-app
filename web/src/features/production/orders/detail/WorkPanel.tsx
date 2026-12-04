@@ -62,7 +62,7 @@ export function WorkPanel({ o, step, title, scale, defectAt, worker, next, choic
   const timer = server && !!step.stage && HOLDS.has(step.kind)
   const stageRow = o.srv?.stages.find((s) => s.stage === step.stage)
   const shown = step.actions.filter((a) => !(timer && (a.key === 'start' || a.key === 'pause')) && !(a.key === 'move-to' && !choices.length))
-  const primary = shown.find((a) => a.primary)
+  const primary = shown.find((a) => a.primary && !(a.key === 'assign' && o.srv?.giveOut))
   const rest = shown.filter((a) => a !== primary)
   const passes = step.actions.some((a) => a.key === 'finish' || a.key === 'rate-pass')
   const defective = !!score && Number(score) <= defectAt

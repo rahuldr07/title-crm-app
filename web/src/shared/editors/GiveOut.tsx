@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { STAGE_LABEL } from '@/domain/assignment/assignment.api'
 import type { WireGiveOut } from '@/domain/assignment/giveOut.api'
+import { stepsText } from '@/domain/assignment/stepText'
 import { useAssignmentWrites, useAssignmentWritesPending, useGiveOutPreview } from '@/domain/assignment/useAssignmentServer'
 import { useRefusal } from '@/shared/hooks/useRefusal'
 import { dayLabel, istStamp } from '@/shared/lib/ist'
@@ -41,6 +42,7 @@ function treeOf(data: WireGiveOut) {
         personId: `${s.person_id}:${s.day ?? ''}`,
         when: <span>Checkpoint {istStamp(s.checkpoint_at)}</span>,
         reason: s.reason,
+        steps: stepsText(s.trace, s.department_name ?? STAGE_LABEL[s.stage], o.product_name),
       })
     }
   const left = data.orders.flatMap((o) => o.stages.filter((s) => !s.person_id).map((s) => ({ o, s })))

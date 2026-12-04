@@ -74,7 +74,7 @@ function Team({ server, waiting, give = null, desks, first, fault }: { server: b
   )
 }
 
-const AGAIN = 'Give out today’s work again'
+const AGAIN = 'Place today’s work again'
 
 const nobodyLine = (n: number): string => (n ? `${n} ${n === 1 ? 'order can' : 'orders can'} start with nobody on ${n === 1 ? 'it' : 'them'}.` : 'every order that can start has a person.')
 
@@ -95,7 +95,7 @@ function ServerTeam() {
     }
     refuse(null)
     const r = out.value
-    toast({ tone: 'info', title: 'Today’s work given out again', rec: 'Re-run', ...(r ? { text: `${r.placed} placed, ${r.replaced} moved, ${r.kept} kept.` } : {}) })
+    toast({ tone: 'info', title: 'Today’s work placed again', rec: 'Re-run', ...(r ? { text: `${r.placed} placed, ${r.replaced} moved, ${r.kept} kept.` } : {}) })
   }
   return (
     <Team
@@ -120,7 +120,7 @@ function SeedTeam() {
   const again = () =>
     ask({
       intent: 'check',
-      title: 'Give out today’s work again?',
+      title: 'Place today’s work again?',
       body: 'Today’s arrivals are placed again from the start, with the rules as they stand now. The counts on every tab follow the new result.',
       confirm: AGAIN,
       cancel: 'Not now',
@@ -128,7 +128,7 @@ function SeedTeam() {
         book.rerun()
         toast({
           tone: 'info',
-          title: 'Today’s work given out again',
+          title: 'Today’s work placed again',
           rec: 'Re-run',
           text: `${book.board.run.assigns.filter((a) => a.today).length} placed, ${nobodyLine(seedNobody(now()).startNow)}`,
         })

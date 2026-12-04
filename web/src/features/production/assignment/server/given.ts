@@ -1,5 +1,6 @@
 import { createElement } from 'react'
 import type { WireGiven } from '@/domain/assignment/giveOut.api'
+import { stepsText } from '@/domain/assignment/stepText'
 import { wallNow } from '@/shared/lib/clock'
 import { dayLabel, istClock, istDay, zoneLabel } from '@/shared/lib/ist'
 import type { TreePerson, TreeStage } from '@/shared/ui/AssignTree'
@@ -60,10 +61,11 @@ export function givenTree(data: WireGiven, q: string, show: Show) {
     personId: r.person_id,
     when: createElement('span', null, `${howPlaced(r)} ${placedAt(r, data.day)}`),
     reason: r.reason,
+    steps: stepsText(r.trace, r.department_name, r.product_name),
   }))
   const who = new Set(rows.map((r) => r.person_id))
   const rush = rows.filter((r) => r.tier === 'rush').length
-  const flow: FlowRow[] = data.rows.map((r) => ({ client: r.client_name, dept: r.department_name, personId: r.person_id, person: r.person_name }))
+  const flow: FlowRow[] = rows.map((r) => ({ client: r.client_name, dept: r.department_name, personId: r.person_id, person: r.person_name }))
   return {
     stages,
     people,

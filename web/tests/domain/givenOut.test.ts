@@ -25,6 +25,7 @@ const row = (over: Partial<Row>): Row => ({
   placed_by_name: null,
   placed_at: '2026-12-04T06:30:00Z',
   reason: null,
+  trace: [],
   ...over,
 })
 
@@ -86,11 +87,25 @@ describe('the Given out tree', () => {
     expect(givenTree(data, 'tess', 'over').stages).toEqual([])
   })
 
-  it('keys one branch per person per department and feeds the flow every row', () => {
+  it('keys one branch per person per department and feeds the flow only the rows shown', () => {
     const tree = givenTree(data, 'tess', 'all')
     expect(tree.personKeys).toEqual(['p:d-search:sam', 'p:d-typing:tess'])
-    expect(tree.flow).toHaveLength(4)
-    expect(tree.flow[3]).toEqual({ client: 'Harbor Title', dept: 'Typing', personId: 'tess', person: 'Tess' })
+    expect(tree.flow).toEqual([{ client: 'Harbor Title', dept: 'Typing', personId: 'tess', person: 'Tess' }])
+    expect(givenTree(data, '', 'rush').flow).toHaveLength(1)
+  })
+
+  it('tells the steps that placed a stage in plain words', () => {
+    const trace = [
+      { rule: 'department', left: 4, note: '4 in Search' },
+      { rule: 'rule:Harbor only', left: 3, note: 'Harbor only - 4 to 3' },
+      { rule: 'product', left: 3, note: 'Product coverage - 3 to 3' },
+      { rule: 'availability', left: 2, note: 'Availability - 3 to 2' },
+      { rule: 'target', left: 2, note: 'Daily target - 2 to 2' },
+      { rule: 'emptiest', left: 1, note: 'Most room: 5 of 20 before this' },
+    ]
+    const [shown] = givenTree({ ...data, rows: [row({ trace })] }, '', 'all').stages
+    expect(shown?.steps).toEqual(['Department: Search — 4 people', 'Rule “Harbor only” — 3 left', 'Level covers Full search — 3 left', 'Available on the day — 2 left', 'Under target — 2 left', 'Picked: most room 5 of 20'])
+    expect(givenTree(data, '', 'all').stages[0]?.steps).toEqual([])
   })
 
   it('calls the given-out filter by the day it shows', () => {

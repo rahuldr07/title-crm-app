@@ -18,6 +18,8 @@ const WaitingOrder = z.object({
 
 const Waiting = z.object({ orders: z.array(WaitingOrder), total: z.number() })
 
+const PlacementStep = z.object({ rule: z.string(), left: z.number(), note: z.string() })
+
 const GiveOutStage = z.object({
   stage: Stage,
   checkpoint_at: z.string(),
@@ -31,6 +33,7 @@ const GiveOutStage = z.object({
   reason: maybe,
   cause: maybe,
   advice: maybe,
+  trace: z.array(PlacementStep),
 })
 
 const GiveOutOrder = z.object({
@@ -63,6 +66,7 @@ const GivenRow = z.object({
   placed_by_name: maybe,
   placed_at: z.string(),
   reason: maybe,
+  trace: z.array(PlacementStep),
 })
 
 const GivenPerson = z.object({
@@ -78,6 +82,7 @@ const GivenPerson = z.object({
 const Given = z.object({ day: z.string(), rows: z.array(GivenRow), people: z.array(GivenPerson) })
 
 export type WireTier = z.infer<typeof Tier>
+export type WireStep = z.infer<typeof PlacementStep>
 export type WireGiveOut = z.infer<typeof GiveOut>
 export type WireGiven = z.infer<typeof Given>
 

@@ -64,7 +64,7 @@ export function ServerGiven() {
           search={{ label: 'Find a person, order or client', value: q, onChange: (v) => filter({ q: v }) }}
           facets={
             <>
-              <DatePicker label="Day" zone={TZ2} value={parseIso(day)} onChange={(d) => d && set({ day: iso(d), open: '' })} />
+              <DatePicker label="Day" zone={TZ2} value={parseIso(day)} {...(capacity.data ? { min: parseIso(capacity.data.day) } : {})} onChange={(d) => d && set({ day: iso(d), open: '' })} />
               {SHOWS.map(([k, label]) => (
                 <Pill key={k} on={show === k} count={k === 'all' ? undefined : tree.counts[k]} onClick={() => filter({ show: k === 'all' ? '' : k })}>
                   {showLabel(k, label, day)}
@@ -91,7 +91,7 @@ export function ServerGiven() {
         ) : !data.rows.length ? (
           <>
             <Empty
-              title={`Nothing was given out on ${dayLabel(day)}.`}
+              title={`Nothing is planned for ${dayLabel(day)}.`}
               action={
                 mayGive && waiting ? (
                   <Btn variant="outline" onClick={() => go('give')}>

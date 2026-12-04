@@ -23,6 +23,7 @@ export interface TreeStage {
   personId: string
   when: ReactNode
   reason: string | null
+  steps: readonly string[]
 }
 
 export interface TreePerson {
@@ -41,7 +42,7 @@ const rushOf = (rows: readonly TreeStage[]) => rows.filter((r) => r.tier === 'ru
 
 const isOpen = (key: string, toggled: ReadonlySet<string>, people: boolean) => (key.startsWith('d:') || people) !== toggled.has(key)
 
-function Reason({ text, number }: { text: string; number: string }) {
+function Reason({ text, number, steps }: { text: string; number: string; steps: readonly string[] }) {
   return (
     <span className="flex min-w-0 basis-full items-baseline gap-2">
       <span className="truncate">{text}</span>
@@ -51,7 +52,16 @@ function Reason({ text, number }: { text: string; number: string }) {
             Why
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="max-w-96 p-3 text-13">{text}</PopoverContent>
+        <PopoverContent className="max-w-96 p-3 text-13">
+          <p>{text}</p>
+          {steps.length ? (
+            <ol className="mt-2 grid list-decimal gap-0.5 pl-5">
+              {steps.map((s, i) => (
+                <li key={i}>{s}</li>
+              ))}
+            </ol>
+          ) : null}
+        </PopoverContent>
       </Popover>
     </span>
   )
@@ -73,7 +83,7 @@ function OrderRow({ row, plain }: { row: TreeStage; plain: boolean }) {
       </span>
       <TierChip tier={row.tier} />
       {row.when}
-      {row.reason ? plain ? <span className="basis-full">{row.reason}</span> : <Reason text={row.reason} number={row.number} /> : null}
+      {row.reason ? plain && !row.steps.length ? <span className="basis-full">{row.reason}</span> : <Reason text={row.reason} number={row.number} steps={row.steps} /> : null}
     </li>
   )
 }
