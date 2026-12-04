@@ -98,6 +98,7 @@ from titlecrm.modules.orders.schemas import (
     OrderMove,
     OrderOut,
     OrderReopen,
+    PlacementStep,
     QualitySettingsOut,
     QualitySettingsUpdate,
     RatingCreate,
@@ -981,6 +982,10 @@ async def replace_now(ctx: RequestContext) -> ReplaceOut:
     )
 
 
+def _steps(one: Placed | Unplaced) -> list[PlacementStep]:
+    return [PlacementStep.model_validate(step) for step in trace_json(one.trace)]
+
+
 def _given(
     names: Mapping[str, str],
     levels: dict[UUID, str],
@@ -1002,6 +1007,7 @@ def _given(
             reason=one.detail,
             cause=one.cause.value,
             advice=ADVICE[one.cause][1],
+            trace=_steps(one),
         )
     who = one.person
     return GiveOutStage(
@@ -1017,6 +1023,7 @@ def _given(
         reason=one.reason,
         cause=None,
         advice=None,
+        trace=_steps(one),
     )
 
 

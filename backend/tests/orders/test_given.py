@@ -149,3 +149,18 @@ async def test_a_giver_without_a_staff_record_is_named_by_their_account(
     assert {(r["source"], r["placed_by_name"]) for r in rows} == {("given_out", "Asha Rao")}
     stages = http.get(f"{ORDERS}/{made['id']}").json()["stages"]
     assert {s["placed_by_name"] for s in stages} == {"Asha Rao"}
+
+
+def test_finished_work_stays_on_its_day_with_the_steps_that_placed_it(
+    served: Served, tenant: UUID, crew: Crew
+) -> None:
+    http = acts(served, tenant)
+    made = create(http, seed(http))
+    for to in ("wip", "search_qc"):
+        made = {**made, **move(http, made, to).json()}
+    assert by_stage(made)["search"]["status"] == "finished"
+    rows = {r["stage"]: r for r in given(http)["rows"]}
+    assert len(rows) == 5
+    steps = [s["rule"] for s in rows["search"]["trace"]]
+    assert (steps[0], steps[-1]) == ("department", "emptiest")
+    assert all(isinstance(s["left"], int) and s["note"] for s in rows["search"]["trace"])

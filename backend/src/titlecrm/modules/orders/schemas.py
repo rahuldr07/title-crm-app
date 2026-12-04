@@ -775,6 +775,12 @@ class GiveOut(BaseModel):
     order_ids: Annotated[GiveOutIds, Field(min_length=1)]
 
 
+class PlacementStep(BaseModel):
+    rule: str
+    left: int
+    note: str
+
+
 class GiveOutStage(BaseModel):
     stage: Stage
     checkpoint_at: Instant
@@ -788,6 +794,7 @@ class GiveOutStage(BaseModel):
     reason: str | None
     cause: str | None
     advice: str | None
+    trace: list[PlacementStep]
 
 
 class GiveOutOrder(BaseModel):
@@ -844,6 +851,7 @@ class GivenRow(BaseModel):
     placed_by_name: str | None
     placed_at: Instant
     reason: str | None
+    trace: list[PlacementStep]
 
 
 class GivenPerson(BaseModel):

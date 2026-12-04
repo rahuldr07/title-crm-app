@@ -46762,6 +46762,11 @@ components:
           - type: string
           - type: 'null'
           title: Advice
+        trace:
+          items:
+            $ref: '#/components/schemas/PlacementStep'
+          type: array
+          title: Trace
       type: object
       required:
       - stage
@@ -46776,6 +46781,7 @@ components:
       - reason
       - cause
       - advice
+      - trace
       title: GiveOutStage
     GivenOut:
       properties:
@@ -46902,6 +46908,11 @@ components:
           - type: string
           - type: 'null'
           title: Reason
+        trace:
+          items:
+            $ref: '#/components/schemas/PlacementStep'
+          type: array
+          title: Trace
       type: object
       required:
       - order_id
@@ -46921,6 +46932,7 @@ components:
       - placed_by_name
       - placed_at
       - reason
+      - trace
       title: GivenRow
     GlanceOut:
       properties:
@@ -52424,6 +52436,23 @@ components:
       - count
       - value
       title: PipelineOut
+    PlacementStep:
+      properties:
+        rule:
+          type: string
+          title: Rule
+        left:
+          type: integer
+          title: Left
+        note:
+          type: string
+          title: Note
+      type: object
+      required:
+      - rule
+      - left
+      - note
+      title: PlacementStep
     PlatformEventOut:
       properties:
         id:

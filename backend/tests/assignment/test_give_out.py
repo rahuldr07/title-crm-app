@@ -126,6 +126,10 @@ async def test_a_level_limits_who_searches_and_its_name_is_shown(
     for order in shown:
         search = stages(order)["search"]
         assert (search["person_name"], search["level_name"]) == ("Sue", "Seniors")
+        assert [(t["rule"], t["left"]) for t in search["trace"]][-2:] == [
+            ("product", 1),
+            ("emptiest", 1),
+        ]
 
 
 async def test_a_person_on_leave_today_is_passed_over(
@@ -166,6 +170,7 @@ async def test_a_block_rule_leaves_its_stage_for_a_person(
     [shown] = planned(acts(served, tenant), made)
     held = stages(shown)
     assert (held["rts"]["person_id"], held["rts"]["cause"]) == (None, "all_blocked")
+    assert held["rts"]["trace"][-1]["rule"] == "rule:Nobody sends MGR"
     assert held["typing"]["person_name"] in {"Tess", "Tara"}
 
 

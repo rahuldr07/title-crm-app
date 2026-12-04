@@ -104,6 +104,7 @@ from titlecrm.modules.orders.schemas import (
     OrderOut,
     PersonQuality,
     PersonRange,
+    PlacementStep,
     QualityRange,
     QualitySettingsOut,
     RatingEntry,
@@ -823,8 +824,7 @@ async def given(ctx: RequestContext, wanted: GivenFilter) -> GivenOut:
                 found.where(
                     OrderStage.assignee_id.is_not(None),
                     OrderStage.planned_on == day,
-                    OrderStage.status != rules.StageStatus.FINISHED,
-                    Order.status_code.not_in(CLOSED),
+                    Order.status_code != CANCELED,
                 )
             )
         )
@@ -861,9 +861,10 @@ async def given(ctx: RequestContext, wanted: GivenFilter) -> GivenOut:
                 placed_by_name=names.get(stage.placed_by_id) if stage.placed_by_id else None,
                 placed_at=stage.placed_at or ctx.now,
                 reason=stage.placement_reason,
+                trace=[PlacementStep.model_validate(step) for step in stage.placement_trace],
             )
             for stage, order in rows
-            for department in (departments[stage.stage.value],)
+            if (department := departments.get(stage.stage.value)) is not None
             if (person := stage.assignee_id) is not None
         ),
         key=lambda r: (r.department_order, r.person_name, TIER_RANK[r.tier], r.due_at, r.number),
