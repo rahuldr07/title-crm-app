@@ -3,7 +3,7 @@ import { STAGE_LABEL } from '@/domain/assignment/assignment.api'
 import type { WireGiveOut } from '@/domain/assignment/giveOut.api'
 import { useAssignmentWrites, useAssignmentWritesPending, useGiveOutPreview } from '@/domain/assignment/useAssignmentServer'
 import { useRefusal } from '@/shared/hooks/useRefusal'
-import { istStamp } from '@/shared/lib/ist'
+import { dayLabel, istStamp } from '@/shared/lib/ist'
 import { blockedBy } from '@/shared/lib/buttonProps'
 import { Branch } from '@/shared/ui/Branch'
 import { Btn } from '@/shared/ui/Button'
@@ -11,7 +11,8 @@ import { Fault } from '@/shared/ui/Fault'
 import { Note } from '@/shared/ui/Layout'
 import { SkeletonLines } from '@/shared/ui/Skeleton'
 import { useUi } from '@/shared/ui/UiProvider'
-import { AssignTree, TierChip, type TreePerson, type TreeStage } from '@/shared/ui/AssignTree'
+import { AssignTree, type TreePerson, type TreeStage } from '@/shared/ui/AssignTree'
+import { TierChip } from '@/shared/ui/Chip'
 
 const ORDER = Object.keys(STAGE_LABEL)
 
@@ -20,11 +21,14 @@ const orders = (n: number) => `${n} ${n === 1 ? 'order' : 'orders'}`
 function treeOf(data: WireGiveOut) {
   const people = new Map<string, TreePerson>()
   const stages: TreeStage[] = []
+  const first = data.orders.flatMap((o) => o.stages.flatMap((s) => s.day ?? [])).sort()[0]
   for (const o of data.orders)
     for (const s of o.stages) {
       if (!s.person_id) continue
-      const was = people.get(s.person_id)
-      people.set(s.person_id, { id: s.person_id, name: s.person_name ?? 'Someone', level: s.level_name, load: s.load ?? 0, target: s.target, adds: (was?.adds ?? 0) + 1 })
+      const id = `${s.person_id}:${s.day ?? ''}`
+      const was = people.get(id)
+      const name = `${s.person_name ?? 'Someone'}${s.day && s.day !== first ? ` · ${dayLabel(s.day)}` : ''}`
+      people.set(id, { id, name, level: s.level_name, load: s.load ?? 0, target: s.target, adds: (was?.adds ?? 0) + 1 })
       stages.push({
         key: `${o.order_id}-${s.stage}`,
         number: o.number,
@@ -34,7 +38,7 @@ function treeOf(data: WireGiveOut) {
         deptKey: s.department_name ?? s.stage,
         dept: s.department_name ?? STAGE_LABEL[s.stage],
         deptOrder: ORDER.indexOf(s.stage),
-        personId: s.person_id,
+        personId: `${s.person_id}:${s.day ?? ''}`,
         when: <span>Checkpoint {istStamp(s.checkpoint_at)}</span>,
         reason: s.reason,
       })
@@ -110,10 +114,22 @@ function GiveOutFoot({ ids }: { ids: readonly string[] }) {
     const all = out.value.orders.flatMap((o) => o.stages)
     const placed = all.filter((s) => s.person_id).length
     const skipped = out.value.skipped
+    const shown = new Map(preview.data?.orders.flatMap((o) => o.stages.map((s) => [`${o.order_id}-${s.stage}`, s.person_id] as const)))
+    const moved = out.value.orders.flatMap((o) => o.stages.filter((s) => shown.has(`${o.order_id}-${s.stage}`) && shown.get(`${o.order_id}-${s.stage}`) !== s.person_id && shown.get(`${o.order_id}-${s.stage}`) !== null))
+    const elsewhere = moved.filter((s) => s.person_id).length
+    const dropped = moved.length - elsewhere
     closeModal()
     toast({
       title: `${orders(out.value.orders.length)} given out`,
-      text: [`${placed} ${placed === 1 ? 'stage' : 'stages'} placed.`, all.length > placed ? `${all.length - placed} went to Nobody on it.` : '', skipped.length ? `Skipped, already given out: ${skipped.join(', ')}.` : ''].filter(Boolean).join(' '),
+      text: [
+        `${placed} ${placed === 1 ? 'stage' : 'stages'} placed.`,
+        all.length > placed ? `${all.length - placed} went to Nobody on it.` : '',
+        elsewhere ? `${elsewhere} ${elsewhere === 1 ? 'stage' : 'stages'} went to someone other than the preview showed.` : '',
+        dropped ? `${dropped} the preview had placed went to Nobody on it.` : '',
+        skipped.length ? `Left out, no longer waiting: ${skipped.join(', ')}.` : '',
+      ]
+        .filter(Boolean)
+        .join(' '),
     })
   }
   return (
@@ -126,7 +142,7 @@ function GiveOutFoot({ ids }: { ids: readonly string[] }) {
       <Btn variant="outline" onClick={closeModal}>
         Cancel
       </Btn>
-      <Btn busy={busy} onClick={() => void commit()} {...blockedBy(preview.isPending && 'The plan is still loading.', !asked.length && 'Nothing here is waiting any more.', busy && 'A change to who has what is still being saved.')}>
+      <Btn busy={busy} onClick={() => void commit()} {...blockedBy(preview.isError && 'The plan could not be read. Close and try again.', preview.isPending && 'The plan is still loading.', !asked.length && 'Nothing here is waiting any more.', busy && 'A change to who has what is still being saved.')}>
         Give out {orders(asked.length)}
       </Btn>
     </>

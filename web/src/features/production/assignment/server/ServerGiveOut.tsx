@@ -11,7 +11,7 @@ import { Fault } from '@/shared/ui/Fault'
 import { Field } from '@/shared/ui/Form'
 import { Note } from '@/shared/ui/Layout'
 import { SkeletonLines } from '@/shared/ui/Skeleton'
-import { TierChip } from '@/shared/ui/AssignTree'
+import { TierChip } from '@/shared/ui/Chip'
 import { useGiveOutModal } from '@/shared/editors/GiveOut'
 
 export function ServerGiveOut() {
@@ -42,12 +42,12 @@ export function ServerGiveOut() {
     <Card>
       <CardHead
         title={`Waiting to be given out · ${total}`}
-        actions={<Btn onClick={() => open(ids)}>Give out</Btn>}
+        actions={<Btn onClick={() => open(ids)}>{live.length ? `Give out ${live.length} picked` : `Give out all ${orders.length}`}</Btn>}
       />
       <CardBody style={{ paddingBottom: 0 }}>
         <Note bottom={8}>
-          Pick the orders to give out, or press Give out for all {orders.length} shown. Rush goes first, then earliest due.
-          {total > orders.length ? ` Showing the first ${orders.length} of ${total}.` : ''}
+          Pick the orders to give out, or give out all {orders.length} shown. Rush goes first, then earliest due.
+          {total > orders.length ? ` Showing the first ${orders.length} of ${total}. Give these out to see the next ones.` : ''}
         </Note>
         <Field layout="wrap" className="inline-flex items-center gap-2 text-13" label={`Select all ${orders.length}`}>
           <Checkbox field checked={all} onChange={() => setPicked(all ? new Set() : new Set(orders.map((o) => o.order_id)))} />

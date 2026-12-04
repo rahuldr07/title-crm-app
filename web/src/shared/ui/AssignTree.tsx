@@ -6,7 +6,7 @@ import { useGo } from '@/shared/hooks/useGo'
 import { Anchor } from './Anchor'
 import { BarRow } from './Bar'
 import { Branch } from './Branch'
-import { Chip } from './Chip'
+import { Chip, TierChip } from './Chip'
 import { Button } from './primitives/button'
 import { Popover, PopoverContent, PopoverTrigger } from './primitives/popover'
 import { ShowAll } from './ShowAll'
@@ -32,13 +32,6 @@ export interface TreePerson {
   load: number
   target: number | null
   adds?: number
-}
-
-const TIER: Record<WireTier, [string, 'd' | 'r' | 'n']> = { rush: ['Rush', 'd'], priority: ['Priority', 'r'], standard: ['Standard', 'n'] }
-
-export function TierChip({ tier }: { tier: WireTier }) {
-  const [label, kind] = TIER[tier]
-  return <Chip kind={kind}>{label}</Chip>
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
@@ -88,7 +81,7 @@ function PersonBranch({ id, person, rows, open, onToggle, plain }: { id: string;
   const list = useCappedList(rows, { cap: 10, keyOf: (r) => r.key })
   const adds = person.adds ?? 0
   const total = person.load + adds
-  const over = person.target !== null && total > person.target
+  const over = person.target ? total > person.target : false
   const rush = rushOf(rows)
   return (
     <Branch
@@ -98,17 +91,17 @@ function PersonBranch({ id, person, rows, open, onToggle, plain }: { id: string;
       open={open}
       onToggle={onToggle}
       meta={
-        <div className="flex flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-13 sm:grid sm:grid-cols-[minmax(8rem,1fr)_7rem_6rem_4rem]">
           {person.target ? (
-            <div className="min-w-56 flex-1">
-              <BarRow cols="minmax(4rem, auto) minmax(6rem, 1fr) auto" label={person.level ?? ''} value={total} max={person.target} tone={over ? 'bad' : undefined} split={{ carried: person.load, added: adds }} right={loadText(total, person.target)} />
+            <div className="min-w-56 flex-1 sm:min-w-0">
+              <BarRow cols="6rem minmax(6rem, 1fr) 4.5rem" label={person.level ?? ''} labelClass="truncate" value={total} max={person.target} tone={over ? 'bad' : undefined} split={{ carried: person.load, added: adds }} right={loadText(total, person.target)} />
             </div>
           ) : (
-            <span className="text-13">{[person.level, plural(total, 'stage')].filter(Boolean).join(' · ')}</span>
+            <span>{[person.level, plural(total, 'stage')].filter(Boolean).join(' · ')}</span>
           )}
-          {adds ? <span className="text-13">{plural(adds, 'more stage')}</span> : null}
-          {over ? <Chip kind="d">Over target</Chip> : null}
-          {rush ? <span className="text-13">{rush} rush</span> : null}
+          <span>{adds ? plural(adds, 'more stage') : null}</span>
+          <span>{over ? <Chip kind="d">Over target</Chip> : null}</span>
+          <span>{rush ? `${rush} rush` : null}</span>
         </div>
       }
     >

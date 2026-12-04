@@ -27,6 +27,7 @@ const GiveOutStage = z.object({
   level_name: maybe,
   load: z.nullable(z.number()),
   target: z.nullable(z.number()),
+  day: maybe,
   reason: maybe,
   cause: maybe,
   advice: maybe,

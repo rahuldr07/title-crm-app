@@ -4,6 +4,7 @@ import { dueMeta, type Standing } from '@/domain/orders/orderState'
 import { statusGlyph, type StatusGlyph } from '@/domain/orders/statusGlyph'
 import { statusColour, statusName, useStatuses } from '@/domain/company/statuses'
 import type { ChipKind } from '@/data/types'
+import type { WireTier } from '@/domain/assignment/giveOut.api'
 import { now } from '@/shared/lib/clock'
 import { leftWhenStopped } from '@/shared/lib/due'
 import { fmtDate, fmtTime, toIst, usDate } from '@/shared/lib/format'
@@ -33,6 +34,13 @@ function StatusMark({ g }: { g: StatusGlyph }) {
       <path d={MARK[g.kind]} />
     </svg>
   )
+}
+
+const TIER: Record<WireTier, [string, ChipKind]> = { rush: ['Rush', 'd'], priority: ['Priority', 'r'], standard: ['Standard', 'n'] }
+
+export function TierChip({ tier }: { tier: WireTier }) {
+  const [label, kind] = TIER[tier]
+  return <Chip kind={kind}>{label}</Chip>
 }
 
 export function Status({ code, name }: { code: string; name?: string }) {

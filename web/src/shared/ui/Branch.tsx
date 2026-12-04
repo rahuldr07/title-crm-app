@@ -11,11 +11,11 @@ export function Branch({ id, level, title, meta, open, onToggle, children }: { i
   }
   return (
     <li>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 py-1">
-        <Head className={level === 3 ? 'font-semibold' : 'font-medium'}>
-          <button type="button" className="tf-panel__fold" aria-expanded={open} aria-controls={id} onClick={onToggle} onKeyDown={turn}>
+      <div className={level === 4 ? 'grid items-center gap-x-4 gap-y-1 py-1 sm:grid-cols-[12rem_1fr]' : 'flex flex-wrap items-center gap-x-4 gap-y-1 py-1'}>
+        <Head className={level === 3 ? 'font-semibold' : 'min-w-0 font-medium'}>
+          <button type="button" className="tf-panel__fold max-w-full" aria-expanded={open} aria-controls={id} onClick={onToggle} onKeyDown={turn}>
             <Icon name="down" />
-            {title}
+            <span className="truncate">{title}</span>
           </button>
         </Head>
         {meta}

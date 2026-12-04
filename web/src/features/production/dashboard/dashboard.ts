@@ -43,7 +43,7 @@ export function needsOf(input: {
       n: input.mayPlace ? nobody : 0,
       title: nobody === 1 ? 'order can start with nobody on it' : 'orders can start with nobody on them',
       detail: input.firstCheckpoint ?? '',
-      go: 'Give them out',
+      go: 'Open Nobody on it',
       to: { to: '/team', search: { tab: 'place' } },
     },
     {
