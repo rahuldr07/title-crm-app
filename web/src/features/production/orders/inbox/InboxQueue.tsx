@@ -2,7 +2,7 @@ import type { WireDraft } from '@/domain/intake/intake.api'
 import { batchOf, chipOf, placeOf, type Names } from '@/domain/intake/takeIn'
 import { cn } from '@/shared/lib/cn'
 import { TZ, fmtTime } from '@/shared/lib/format'
-import { Press } from '@/shared/ui/Button'
+import { Btn, Press } from '@/shared/ui/Button'
 import { Chip } from '@/shared/ui/Chip'
 import { whenOf } from './draftText'
 
@@ -13,6 +13,9 @@ export function InboxQueue({
   head,
   names,
   server,
+  id,
+  hidden,
+  onHide,
 }: {
   drafts: readonly WireDraft[]
   current: string | null
@@ -20,13 +23,23 @@ export function InboxQueue({
   head: string
   names: Names
   server: boolean
+  id: string
+  hidden: boolean
+  onHide: (() => void) | null
 }) {
   return (
-    <nav aria-label="Emails" className="min-w-0 @min-[52rem]:sticky @min-[52rem]:top-(--topbar-height) @min-[52rem]:max-h-[calc(100dvh-var(--topbar-height))] @min-[52rem]:overflow-auto">
-      <p className="px-1 pb-2 text-sm font-semibold">
-        {head}
-        <span className="font-normal text-ink2"> · rush first, then oldest</span>
-      </p>
+    <nav id={id} hidden={hidden} aria-label="Emails" className="min-w-0 @min-[52rem]:sticky @min-[52rem]:top-(--topbar-height) @min-[52rem]:max-h-[calc(100dvh-var(--topbar-height))] @min-[52rem]:overflow-auto">
+      <div className="flex items-center gap-2 px-1 pb-2">
+        <p className="min-w-0 flex-1 text-sm font-semibold">
+          {head}
+          <span className="font-normal text-ink2"> · rush first, then oldest</span>
+        </p>
+        {onHide ? (
+          <Btn size="sm" variant="ghost" aria-expanded="true" aria-controls={id} data-fold="" onClick={onHide}>
+            Hide list
+          </Btn>
+        ) : null}
+      </div>
       <ul className="flex gap-2 overflow-x-auto pb-2 @min-[52rem]:flex-col @min-[52rem]:overflow-visible">
         {drafts.map((d) => {
           const chip = chipOf(d)

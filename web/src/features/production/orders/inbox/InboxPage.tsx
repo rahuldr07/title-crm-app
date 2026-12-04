@@ -30,6 +30,7 @@ import { InboxHead } from './InboxHead'
 import { InboxToday } from './InboxToday'
 import { useInboxCount } from './inboxCount'
 import { InboxQueue } from './InboxQueue'
+import { LIST_ID, useListFold } from './useListFold'
 
 type View = 'waiting' | 'created' | 'dismissed'
 
@@ -63,6 +64,7 @@ function Inbox() {
   const [open, setOpen] = useState(() => !docsKept(me.id).closed && !matchMedia('(max-width: 820px)').matches)
   const [fault, refuse] = useRefusal()
   const details = useRef<HTMLDivElement>(null)
+  const { frame, shown: listed, rail, fold } = useListFold(me.id)
   const bar = useRef<HTMLDivElement>(null)
   const at = Math.max(0, drafts.findIndex((d) => d.id === cur))
   const draft: WireDraft | null = drafts[at] ?? null
@@ -224,12 +226,21 @@ function Inbox() {
       <Fault text={failed ? 'The drafts could not be read from the server. Reload to try again.' : null} />
       {capped ? <Note bottom={12}>Showing the newest 200 of each kind.</Note> : null}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <Seg label="Show" value={view} onChange={(v) => { setView(v); setCur(null) }} options={[['waiting', 'Waiting', waiting], ['created', 'Created'], ['dismissed', 'Dismissed']]} />
+        <div className="flex flex-wrap items-center gap-2">
+          <Seg label="Show" value={view} onChange={(v) => { setView(v); setCur(null) }} options={[['waiting', 'Waiting', waiting], ['created', 'Created'], ['dismissed', 'Dismissed']]} />
+          {draft && !loading && !listed ? (
+            <Btn size="sm" variant="outline" aria-expanded="false" aria-controls={LIST_ID} data-unfold="" onClick={() => fold(true)}>
+              Show list · {head}
+            </Btn>
+          ) : null}
+        </div>
         <InboxToday today={today} paused={paused} />
       </div>
-      <div className="@container">
-        <div className={cn('grid gap-(--stack)', draft && !loading && '@min-[52rem]:grid-cols-[16rem_minmax(0,1fr)]')}>
-          {draft && !loading ? <InboxQueue drafts={drafts} current={draft.id} onPick={go} head={head} names={names} server={server} /> : null}
+      <div ref={frame} className="@container">
+        <div className={cn('grid gap-(--stack)', draft && !loading && listed && '@min-[52rem]:grid-cols-[16rem_minmax(0,1fr)]')}>
+          {draft && !loading ? (
+            <InboxQueue drafts={drafts} current={draft.id} onPick={go} head={head} names={names} server={server} id={LIST_ID} hidden={!listed} onHide={rail ? () => fold(false) : null} />
+          ) : null}
           <DocDock set={set} target={target} spots={spots} onPoint={setLit} open={open} onOpen={setOpen} popOut={draft ? `/orders/inbox/${draft.id}/form` : null} button={false} mainMin={29}>
             {loading ? (
               <Note>Loading the drafts from the server.</Note>

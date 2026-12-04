@@ -56,6 +56,7 @@ export function tagOf(t: Target | null, set: DocSet | null): string | null {
 interface DocsKept {
   width: number
   closed: boolean
+  list: { roomy: boolean; shown: boolean } | null
 }
 
 const keptKey = (personId: string) => `titlecrm.docs.${personId}`
@@ -66,10 +67,14 @@ export function docsKept(personId: string): DocsKept {
   if (held) return held
   try {
     const raw: unknown = JSON.parse(localStorage.getItem(keptKey(personId)) ?? '{}')
-    const { width, closed } = (raw ?? {}) as Partial<DocsKept>
-    return { width: typeof width === 'number' && width > 0 && width <= 0.7 ? width : 0.45, closed: closed === true }
+    const { width, closed, list } = (raw ?? {}) as Partial<DocsKept>
+    return {
+      width: typeof width === 'number' && width > 0 && width <= 0.7 ? width : 0.45,
+      closed: closed === true,
+      list: typeof list?.roomy === 'boolean' && typeof list.shown === 'boolean' ? { roomy: list.roomy, shown: list.shown } : null,
+    }
   } catch {
-    return { width: 0.45, closed: false }
+    return { width: 0.45, closed: false, list: null }
   }
 }
 
