@@ -19,6 +19,7 @@ from titlecrm.modules.orders import (
     CANCELED,
     SENT,
     SOON_HOURS,
+    give_out_count,
     orders_waiting,
     past_due_count,
     visible_order_ids,
@@ -154,6 +155,7 @@ async def dashboard(ctx: RequestContext) -> DashboardOut:
         due_within_4h=sum(1 for order in running if ctx.now <= order.due_at < ctx.now + soon),
         at_risk=sum(1 for order in running if _at_risk(ctx, calendar, order)),
         unassigned=await waiting_count(ctx) if "assign.view" in ctx.capabilities else None,
+        to_give_out=await give_out_count(ctx) if "assign.manage" in ctx.capabilities else None,
         department_load=[
             DepartmentLoad(
                 department_id=d.id,

@@ -304,6 +304,7 @@ def shape(
         reopen_reason=order.reopen_reason,
         reopen_note=order.reopen_note,
         lock_version=order.lock_version,
+        give_out_pending=order.give_out_pending,
         stages=[
             StageOut.model_validate(s, from_attributes=True).model_copy(
                 update={

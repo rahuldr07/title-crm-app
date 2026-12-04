@@ -153,7 +153,7 @@ async def holders_moved(ctx: RequestContext, orders: Iterable[UUID]) -> None:
 async def auto_place(ctx: RequestContext, order: Order, world: World | None = None) -> None:
     held = await stages_of(ctx, order.id)
     facts = facts_of(order, held.values())
-    if all(s.finished or s.assignee is not None for s in facts.stages):
+    if order.give_out_pending or all(s.finished or s.assignee is not None for s in facts.stages):
         return
     await ensure_settings(ctx)
     world = world or await load_world(ctx)
@@ -261,17 +261,11 @@ def _put(facts: Facts, new: StageFact) -> Facts:
     return replace(facts, stages=tuple(new if s.stage == new.stage else s for s in facts.stages))
 
 
-def plan_replace(
-    world: World,
-    facts: dict[UUID, Facts],
-    visits: list[tuple[UUID, str]],
-    loads: Loads,
-    *,
-    strict: bool,
-) -> list[Step]:
+def plan_replace(world: World, work: OpenWork, loads: Loads, *, strict: bool) -> list[Step]:
     day = world.plan_day
+    facts = work.facts()
     steps: list[Step] = []
-    for order_id, stage in visits:
+    for order_id, stage in work.visits:
         known = facts[order_id]
         held = known.of(stage)
         old, was = held.assignee, held.planned_on
@@ -304,6 +298,8 @@ def plan_replace(
             bump(loads, old, was)
             steps.append(Step(order_id, stage, KEPT, old, None, was, codes))
     for order_id, known in facts.items():
+        if work.orders[order_id].give_out_pending:
+            continue
         placed, _ = place_order(world, known, loads, day)
         steps.extend(Step(order_id, one.stage, PLACED, None, one, one.day) for one in placed)
     return steps
@@ -324,9 +320,7 @@ async def replace_stale(
     work = await open_work(ctx, account, (first, last), lock=True)
     world = await load_world(ctx, work.days)
     loads = await load_counts(ctx, {world.plan_day, *work.days})
-    steps = plan_replace(
-        world, work.facts(), work.visits, loads, strict=rules_changed and world.rerun
-    )
+    steps = plan_replace(world, work, loads, strict=rules_changed and world.rerun)
     tally: defaultdict[str, int] = defaultdict(int)
     for step in steps:
         tally[step.kind] += 1

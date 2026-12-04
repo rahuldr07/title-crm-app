@@ -95,6 +95,7 @@ from titlecrm.modules.sla import SlaCalendar, load_calendar
 from titlecrm.modules.staff import names_of_accounts
 
 ALERT_JOB = "notifications.order_alert"
+RUSH_JOB = "notifications.rush_waiting"
 NUMBER_PREFIX = "ORD"
 NUMBER_WIDTH = 5
 INVOICED = "orders_not_reopened_while_invoiced"
@@ -109,6 +110,8 @@ async def create_order(
     body: OrderCreate,
     source: dict[str, str] | None = None,
     held: Callable[[], Awaitable[None]] | None = None,
+    *,
+    wait: bool = False,
 ) -> OrderDetail:
     ctx.require("orders.create")
     await ctx.set_command("orders.create")
@@ -116,7 +119,7 @@ async def create_order(
     if held is not None:
         await held()
     await ensure_settings(ctx)
-    planned = await plan_order(ctx, body)
+    planned = await plan_order(ctx, body, wait=wait)
     plan = planned.plan
     made = Order(
         tenant_id=ctx.tenant_id,
@@ -143,6 +146,7 @@ async def create_order(
         fee=plan.fee,
         fee_breakdown=planned.breakdown,
         created_by_id=ctx.user_id,
+        give_out_pending=wait,
     )
     ctx.db.add(made)
     await ctx.db.flush()
@@ -178,6 +182,8 @@ async def create_order(
             **(source or {}),
         },
     )
+    if wait and body.tier is rules.Tier.RUSH and RUSH_JOB in app.tasks:
+        await defer(ctx, RUSH_JOB, order_id=made.id)
     return await present_detail(ctx, made, planned.calendar)
 
 
@@ -867,6 +873,7 @@ async def assign_all(ctx: RequestContext, order_id: UUID, body: AssignAll) -> As
     await lock_assignment(ctx)
     await ctx.set_command("orders.assign_all", body.override_reason)
     order = open_for_placing(await lock_order(ctx, order_id))
+    order.give_out_pending = False
     rows = await stages_of(ctx, order.id)
     rest = await rest_of(ctx, order, rows.values())
     over = [one for one in rest.picks if one.over]

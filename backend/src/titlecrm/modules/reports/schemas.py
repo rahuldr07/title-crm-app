@@ -87,6 +87,7 @@ class DashboardOut(BaseModel):
     due_within_4h: int
     at_risk: int
     unassigned: int | None
+    to_give_out: int | None = None
     department_load: list[DepartmentLoad]
     top_clients: list[ClientVolume]
     money: DashboardMoney | None

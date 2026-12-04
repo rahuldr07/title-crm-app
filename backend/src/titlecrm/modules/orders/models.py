@@ -152,6 +152,7 @@ class Order(CompanyRecord):
     reopen_note: Mapped[str | None]
     lock_version: Mapped[int] = mapped_column(server_default=text("0"))
     created_by_id: Mapped[UUID | None]
+    give_out_pending: Mapped[bool] = mapped_column(server_default=text("false"))
 
 
 class OrderStage(CompanyRecord):
@@ -165,7 +166,8 @@ class OrderStage(CompanyRecord):
         one_of("stage", Stage),
         one_of("status", StageStatus),
         CheckConstraint(
-            "placement_source IN ('auto', 'manual', 'replaced')", name="placement_source"
+            "placement_source IN ('auto', 'manual', 'replaced', 'given_out')",
+            name="placement_source",
         ),
         CheckConstraint(
             "(assignee_id IS NULL) = (planned_on IS NULL)"

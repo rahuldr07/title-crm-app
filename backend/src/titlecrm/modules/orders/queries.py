@@ -35,7 +35,7 @@ from titlecrm.modules.assignment import (
     load_world,
     trace_json,
 )
-from titlecrm.modules.clients import client_labels
+from titlecrm.modules.clients import client_labels, product_labels
 from titlecrm.modules.company import staff_zone
 from titlecrm.modules.orders import rules
 from titlecrm.modules.orders.listing import search_clause
@@ -651,12 +651,31 @@ def _waiting() -> Select[tuple[UUID]]:
             OrderStage.assignee_id.is_(None),
             OrderStage.status != literal_column("'finished'"),
             Order.status_code.not_in([literal_column(f"'{code}'") for code in CLOSED]),
+            ~Order.give_out_pending,
         )
     )
 
 
 async def waiting_count(ctx: RequestContext) -> int:
     return await ctx.db.scalar(select(func.count()).select_from(_waiting().subquery())) or 0
+
+
+async def rush_waiting(ctx: RequestContext, order_id: UUID) -> tuple[str, str, UUID | None] | None:
+    order = await ctx.db.get(Order, order_id)
+    if order is None or not order.give_out_pending:
+        return None
+    client = (await client_labels(ctx, {order.client_id}))[order.client_id].name
+    product = (await product_labels(ctx, {order.product_id}))[order.product_id].name
+    due = order.due_at.astimezone(zone(order.deadline_zone))
+    return order.number, f"{client} · {product} · due {due:%b %d, %I:%M %p}", order.created_by_id
+
+
+async def give_out_count(ctx: RequestContext) -> int:
+    waits = [s.code for s in await load_statuses(ctx) if s.kind == rules.EXCEPTION]
+    found = select(func.count()).where(
+        Order.give_out_pending, Order.status_code.not_in([*CLOSED, *waits])
+    )
+    return await ctx.db.scalar(found) or 0
 
 
 def _first(stages: list[ExceptionStage]) -> tuple[datetime, datetime]:
@@ -811,11 +830,7 @@ async def preview_rule(ctx: RequestContext, draft: RuleDraft) -> RulePreview:
     work = await open_work(ctx, None, (None, None), lock=False)
     world = await draft_world(ctx, draft, work.days)
     loads = await load_counts(ctx, {world.plan_day, *work.days})
-    steps = [
-        s
-        for s in plan_replace(world, work.facts(), work.visits, loads, strict=True)
-        if s.kind != CARRIED
-    ]
+    steps = [s for s in plan_replace(world, work, loads, strict=True) if s.kind != CARRIED]
     return RulePreview(
         day=world.plan_day,
         would_place=sum(1 for s in steps if s.kind == PLACED),

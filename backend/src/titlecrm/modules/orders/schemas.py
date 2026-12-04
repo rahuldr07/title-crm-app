@@ -230,6 +230,7 @@ class OrderOut(BaseModel):
     reopen_reason: str | None
     reopen_note: str | None
     lock_version: int
+    give_out_pending: bool
     stages: list[StageOut]
     waiting: WaitOut | None = None
     holder_id: UUID | None = None

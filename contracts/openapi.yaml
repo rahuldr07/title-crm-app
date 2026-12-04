@@ -44172,6 +44172,11 @@ components:
           - type: integer
           - type: 'null'
           title: Unassigned
+        to_give_out:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: To Give Out
         department_load:
           items:
             $ref: '#/components/schemas/DepartmentLoad'
@@ -49952,6 +49957,9 @@ components:
         lock_version:
           type: integer
           title: Lock Version
+        give_out_pending:
+          type: boolean
+          title: Give Out Pending
         stages:
           items:
             $ref: '#/components/schemas/StageOut'
@@ -50062,6 +50070,7 @@ components:
       - reopen_reason
       - reopen_note
       - lock_version
+      - give_out_pending
       - stages
       - events
       - buyers
@@ -50507,6 +50516,9 @@ components:
         lock_version:
           type: integer
           title: Lock Version
+        give_out_pending:
+          type: boolean
+          title: Give Out Pending
         stages:
           items:
             $ref: '#/components/schemas/StageOut'
@@ -50582,6 +50594,7 @@ components:
       - reopen_reason
       - reopen_note
       - lock_version
+      - give_out_pending
       - stages
       title: OrderOut
     OrderPreview:

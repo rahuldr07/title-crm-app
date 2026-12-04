@@ -329,6 +329,7 @@ async def confirm_draft(ctx: RequestContext, draft_id: UUID, body: DraftConfirm)
         wanted,
         {"from_intake": str(draft_id)},
         still_alone if ctx.user_id is None else None,
+        wait=True,
     )
     held = await find_draft(ctx, draft_id, lock=True)
     require_open(held)

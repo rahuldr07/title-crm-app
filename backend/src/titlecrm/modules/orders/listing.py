@@ -227,7 +227,13 @@ class Sieve:
         )
 
     def nobody(self) -> ColumnElement[bool]:
-        return and_(self.open, ~self.held, self.stage_of.is_not(None), self.holder.is_(None))
+        return and_(
+            self.open,
+            ~self.held,
+            ~Order.give_out_pending,
+            self.stage_of.is_not(None),
+            self.holder.is_(None),
+        )
 
     def my_stages(self, *where: ColumnElement[bool]) -> ColumnElement[bool]:
         if self.me is None:
