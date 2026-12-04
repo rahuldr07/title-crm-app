@@ -67,6 +67,7 @@ from titlecrm.modules.orders.placement import (
     PLACED,
     TIER_RANK,
     facts_of,
+    is_waiting,
     load_counts,
     open_work,
     plan_replace,
@@ -685,11 +686,7 @@ async def rush_waiting(ctx: RequestContext, order_id: UUID) -> tuple[str, str, U
 
 
 async def give_out_count(ctx: RequestContext) -> int:
-    waits = [s.code for s in await load_statuses(ctx) if s.kind == rules.EXCEPTION]
-    found = select(func.count()).where(
-        Order.give_out_pending, Order.status_code.not_in([*CLOSED, *waits])
-    )
-    return await ctx.db.scalar(found) or 0
+    return await ctx.db.scalar(select(func.count()).where(await is_waiting(ctx))) or 0
 
 
 async def waiting(ctx: RequestContext) -> WaitingOut:
@@ -707,13 +704,7 @@ async def waiting(ctx: RequestContext) -> WaitingOut:
                 tier=o.tier,
                 received_at=o.received_at,
                 due_at=o.due_at,
-                address=", ".join(
-                    [
-                        o.property_street,
-                        o.property_city,
-                        f"{o.property_state} {o.property_zip or ''}".strip(),
-                    ]
-                ),
+                address=f"{o.property_street}, {o.property_city}",
             )
             for o in orders
         ],

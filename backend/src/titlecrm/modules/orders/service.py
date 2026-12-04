@@ -996,8 +996,8 @@ def _given(
             person_id=None,
             person_name=None,
             level_name=None,
-            load=0,
-            target=0,
+            load=None,
+            target=None,
             day=None,
             reason=one.detail,
             cause=one.cause.value,
@@ -1066,7 +1066,8 @@ async def give_out(
     rows: dict[UUID, dict[rules.Stage, OrderStage]] = defaultdict(dict)
     for row in await ctx.db.scalars(query.with_for_update() if commit else query):
         rows[row.order_id][row.stage] = row
-    world = replace(await load_world(ctx), auto_place=True)
+    loaded = await load_world(ctx)
+    world = replace(loaded, auto_place=True, enforce=replace(loaded.enforce, target=True))
     day = world.plan_day
     loads = await load_counts(ctx, {day})
     start = dict(loads)

@@ -782,8 +782,8 @@ class GiveOutStage(BaseModel):
     person_id: UUID | None
     person_name: str | None
     level_name: str | None
-    load: int
-    target: int
+    load: int | None
+    target: int | None
     day: Day | None
     reason: str | None
     cause: str | None

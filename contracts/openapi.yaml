@@ -46732,10 +46732,14 @@ components:
           - type: 'null'
           title: Level Name
         load:
-          type: integer
+          anyOf:
+          - type: integer
+          - type: 'null'
           title: Load
         target:
-          type: integer
+          anyOf:
+          - type: integer
+          - type: 'null'
           title: Target
         day:
           anyOf:

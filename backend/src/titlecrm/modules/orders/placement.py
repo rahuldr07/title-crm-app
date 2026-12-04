@@ -4,7 +4,7 @@ from dataclasses import dataclass, replace
 from datetime import date
 from uuid import UUID
 
-from sqlalchemy import case, func, or_, select
+from sqlalchemy import ColumnElement, and_, case, func, or_, select
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.jobs import defer
@@ -424,13 +424,17 @@ async def rest_of(ctx: RequestContext, order: Order, stages: Iterable[OrderStage
     return plan_rest(world, facts_of(order, stages), loads, world.plan_day)
 
 
+async def is_waiting(ctx: RequestContext) -> ColumnElement[bool]:
+    waits = [s.code for s in await load_statuses(ctx) if s.kind == rules.EXCEPTION]
+    return and_(Order.give_out_pending, Order.status_code.not_in([*CLOSED, *waits]))
+
+
 async def waiting_orders(
     ctx: RequestContext, ids: Sequence[UUID] | None, *, lock: bool
 ) -> list[Order]:
-    waits = [s.code for s in await load_statuses(ctx) if s.kind == rules.EXCEPTION]
     query = (
         select(Order)
-        .where(Order.give_out_pending, Order.status_code.not_in([*CLOSED, *waits]))
+        .where(await is_waiting(ctx))
         .order_by(case(TIER_RANK, value=Order.tier), Order.due_at, Order.received_at, Order.id)
         .limit(GIVE_OUT_LIMIT)
     )
