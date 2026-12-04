@@ -210,6 +210,13 @@ async def test_a_clean_mail_for_a_switched_on_client_becomes_an_order(rig: Rig) 
             ).scalar_one()
             is None
         )
+        assert db.execute(
+            text(
+                "SELECT o.give_out_pending, count(s.assignee_id) FROM orders o"
+                " JOIN order_stages s ON s.order_id = o.id WHERE o.id = :o GROUP BY o.id"
+            ),
+            {"o": order},
+        ).one() == (True, 0)
         data = db.execute(
             text("SELECT data FROM order_events WHERE order_id = :o AND kind = 'created'"),
             {"o": order},

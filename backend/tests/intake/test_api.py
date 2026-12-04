@@ -254,6 +254,8 @@ async def test_confirming_a_draft_creates_the_order_once_and_links_it(
     assert made.status_code == 201, made.text
     order = made.json()
     assert order["number"] == "ORD-00001"
+    assert order["give_out_pending"] is True
+    assert {s["assignee_id"] for s in order["stages"]} == {None}
     assert (order["client_id"], order["product_id"], order["county_id"]) == (
         ids["HAR"],
         ids["UPD"],

@@ -5,6 +5,7 @@ from typing import Any, override
 import pytest
 from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
+from sqlalchemy import text
 
 from tests.assignment.conftest import base, crew, served
 from tests.attendance.conftest import Someone
@@ -210,6 +211,18 @@ def replace(desk: Desk) -> None:
     ok(desk.as_(desk.admin).post("/api/assignment/replace"))
 
 
+def give_out(desk: Desk) -> None:
+    order = fresh(desk)
+    with desk.owner.begin() as db:
+        db.execute(
+            text("UPDATE orders SET give_out_pending = true WHERE id = :id"), {"id": order["id"]}
+        )
+    body = {"order_ids": [order["id"]]}
+    refused(holder_of(desk, order).post("/api/assignment/give-out", json=body), DENIED)
+    done = ok(desk.as_(desk.lead).post("/api/assignment/give-out", json=body))
+    assert [o["order_id"] for o in done["orders"]] == [order["id"]]
+
+
 def key(method: str, path: str) -> str:
     return f"{method} {path.replace(':uuid', '')}"
 
@@ -232,6 +245,7 @@ CASES: dict[str, Case] = {
     "POST /api/orders/{order_id}/stages/assign-all": assign_all,
     "POST /api/orders/{order_id}/stages/{stage}/unassign": unassign,
     "POST /api/assignment/replace": replace,
+    "POST /api/assignment/give-out": give_out,
 }
 NOT_ORDER_DATA = {"POST /api/quality/settings/change"}
 
