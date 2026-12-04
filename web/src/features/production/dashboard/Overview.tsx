@@ -29,7 +29,7 @@ function Needs({ needs }: { needs: readonly Need[] }) {
             <ListItem
               key={r.key}
               icon={<span className="grid size-9 place-items-center rounded-(--radius-ctl) bg-(--hue-blue-soft) font-medium text-primary tabular-nums">{r.n}</span>}
-              title={r.title}
+              title={r.title.charAt(0).toUpperCase() + r.title.slice(1)}
               detail={r.detail}
               right={<span className="text-13 font-semibold whitespace-nowrap text-primary">{r.go} ›</span>}
               onClick={() => navigate(r.to)}
@@ -48,7 +48,7 @@ function Needs({ needs }: { needs: readonly Need[] }) {
 export function WorkCards({ needs, stages, waiting }: { needs: readonly Need[]; stages: BarListRow[]; waiting: string }) {
   const navigate = useGo()
   return (
-    <div className="mt-(--stack) grid grid-cols-[minmax(0,1fr)] items-stretch gap-4 min-[1080px]:grid-cols-2">
+    <div className="mt-(--stack) grid grid-cols-[minmax(0,1fr)] items-start gap-4 min-[1080px]:grid-cols-2">
       <Needs needs={needs} />
       <Card>
         <CardHead title="Open orders by stage" actions={<LinkButton onClick={() => navigate({ to: '/orders', search: { view: 'board' } })}>Open the board</LinkButton>} />
@@ -72,7 +72,7 @@ export function Workload({ load }: { load: { lines: readonly WorkLine[]; note?: 
         {load.lines.length ? (
           <>
             <div className="max-[639.98px]:hidden">
-              <MatrixTable fit label="Today’s workload by department" className="[&_tbody_:is(th,td)]:bg-transparent [&_:is(th,td):first-child]:shadow-none">
+              <MatrixTable plain label="Today’s workload by department">
                 <thead>
                   <tr>
                     {COLS.map((c) => (
@@ -84,7 +84,7 @@ export function Workload({ load }: { load: { lines: readonly WorkLine[]; note?: 
                   {load.lines.map((l, i) => (
                     <tr key={l.dept}>
                       <td>{i + 1}</td>
-                      <Th scope="row" className="font-normal">{l.dept}</Th>
+                      <Th scope="row" className="bg-transparent font-normal">{l.dept}</Th>
                       <td>{l.staff}</td>
                       <td>{l.work}</td>
                       <td className="font-semibold">{l.room}</td>

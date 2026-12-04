@@ -11,7 +11,7 @@ import { useGo } from '@/shared/hooks/useGo'
 import { useRefusal } from '@/shared/hooks/useRefusal'
 import { blockedBy } from '@/shared/lib/buttonProps'
 import { cn } from '@/shared/lib/cn'
-import { docsKept, type Target } from '@/shared/lib/docView'
+import { DOCK_ROOM, docsKept, type Target } from '@/shared/lib/docView'
 import { Refusal } from '@/shared/lib/refusal'
 import { otherDialogOpen, shortcutAllowed, singleKeysOn } from '@/shared/lib/shortcuts'
 import { Btn } from '@/shared/ui/Button'
@@ -59,6 +59,8 @@ function Inbox() {
   const waiting = useInboxCount() ?? drafts.length
   const [cur, setCur] = useState<string | null>(null)
   const [arrived, setArrived] = useState(0)
+  const [fixing, setFixing] = useState(false)
+  const fresh = useRef(false)
   const [target, setTarget] = useState<Target | null>(null)
   const [lit, setLit] = useState<string | null>(null)
   const [open, setOpen] = useState(() => !docsKept(me.id).closed && !matchMedia('(max-width: 820px)').matches)
@@ -90,6 +92,8 @@ function Inbox() {
     setCur(id)
     setTarget(null)
     setLit(null)
+    setFixing(false)
+    fresh.current = true
     setArrived((n) => n + 1)
   }
   const step = (by: number) => go(drafts[(at + by + drafts.length) % Math.max(1, drafts.length)]?.id)
@@ -113,7 +117,9 @@ function Inbox() {
     el?.focus()
     const fix = el?.closest('[data-fix]')
     const room = innerHeight - (bar.current?.offsetHeight ?? 0) - (document.querySelector('.tf-topbar')?.getBoundingClientRect().height ?? 0)
-    fix?.scrollIntoView({ block: fix.getBoundingClientRect().height > room ? 'start' : 'nearest' })
+    if (fix) fix.scrollIntoView({ block: fix.getBoundingClientRect().height > room ? 'start' : 'nearest' })
+    else if (fresh.current) details.current?.querySelector('h2')?.scrollIntoView({ block: 'start' })
+    fresh.current = false
   }, [arrived])
 
   const manage = server && !caps.manage && 'Taking in an order needs permission to manage order intake.'
@@ -241,7 +247,7 @@ function Inbox() {
           {draft && !loading ? (
             <InboxQueue drafts={drafts} current={draft.id} onPick={go} head={head} names={names} server={server} id={LIST_ID} hidden={!listed} onHide={rail ? () => fold(false) : null} />
           ) : null}
-          <DocDock set={set} target={target} spots={spots} onPoint={setLit} open={open} onOpen={setOpen} popOut={draft ? `/orders/inbox/${draft.id}/form` : null} button={false} mainMin={29}>
+          <DocDock set={set} target={target} spots={spots} onPoint={setLit} open={open} onOpen={setOpen} popOut={draft ? `/orders/inbox/${draft.id}/form` : null} button={false} mainMin={DOCK_ROOM.reviewRem}>
             {loading ? (
               <Note>Loading the drafts from the server.</Note>
             ) : !draft ? (
@@ -263,6 +269,7 @@ function Inbox() {
                   busy={pending}
                   onPoint={point}
                   onFix={fix}
+                  calm={quiet && !fixing}
                   form={
                     <Btn size="sm" variant="outline" aria-pressed={open && !!set} aria-keyshortcuts="o" {...blockedBy(!set && 'The client documents are still loading.')} onClick={() => setOpen(!open)}>
                       <span className="max-[820px]:sr-only">Order form</span>
@@ -295,7 +302,16 @@ function Inbox() {
                           <Key k="Enter" />
                         </Btn>
                         <span className="contents max-[820px]:hidden">
-                          <Btn variant="outline" busy={pending} {...gate} onClick={() => void create(!!like)}>
+                          <Btn
+                            variant="outline"
+                            busy={pending}
+                            {...start}
+                            onClick={() => {
+                              if (!problems.length) return void create(!!like)
+                              setFixing(true)
+                              setArrived((n) => n + 1)
+                            }}
+                          >
                             {like ? 'Create as a new order' : 'Create order'}
                           </Btn>
                         </span>

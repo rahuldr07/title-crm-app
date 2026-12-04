@@ -56,12 +56,12 @@ export function InboxQueue({
                 onClick={() => onPick(d.id)}
                 className={cn('flex w-full flex-col gap-0.5 rounded-ctl px-3 py-1.5 text-left hover:bg-surface2', d.id === current && 'bg-accent-soft hover:bg-accent-soft')}
               >
-                <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                  <span className="min-w-[45%] flex-1 truncate text-sm font-semibold">{where}</span>
+                <span className="truncate text-sm font-semibold">{where}</span>
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <span className="min-w-0 flex-1 truncate text-13 text-ink2">{[client, time, d.orders_in_mail > 1 ? `${d.position + 1}/${d.orders_in_mail}` : null].filter(Boolean).join(' · ')}</span>
                   {rush ? <Chip kind="d">Rush</Chip> : null}
                   <Chip kind={chip.tone}>{chip.text}</Chip>
                 </span>
-                <span className="truncate text-13 text-ink2">{[client, time, d.orders_in_mail > 1 ? `${d.position + 1}/${d.orders_in_mail}` : null].filter(Boolean).join(' · ')}</span>
               </Press>
             </li>
           )

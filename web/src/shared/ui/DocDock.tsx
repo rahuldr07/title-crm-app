@@ -5,7 +5,7 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
 import { useShortcuts } from '@/shared/hooks/useShortcuts'
 import { cn } from '@/shared/lib/cn'
-import { docsKept, keepDocs, type DocSet, type Target } from '@/shared/lib/docView'
+import { DOCK_ROOM, docsKept, keepDocs, type DocSet, type Target } from '@/shared/lib/docView'
 import { Btn, IconButton } from './Button'
 import { focusablesIn } from './focusTrap'
 import { Loading, SkeletonLines } from './Skeleton'
@@ -49,7 +49,7 @@ export function DocDock({
   const opener = useRef<Element | null>(null)
   const keys = useMemo(() => (set ? { o: () => onOpen(!open) } : {}), [set, open, onOpen])
   useShortcuts(keys)
-  const narrow = !phone && !!mainMin && rowWidth > 0 && rowWidth < 280 + mainMin * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16)
+  const narrow = !phone && !!mainMin && rowWidth > 0 && rowWidth < DOCK_ROOM.panelPx + mainMin * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16)
   const overlay = phone || narrow
   const latest = useRef({ open, onOpen })
   const quiet = useRef(false)

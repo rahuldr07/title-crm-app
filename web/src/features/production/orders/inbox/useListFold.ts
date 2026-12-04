@@ -1,16 +1,12 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { docsKept, keepDocs } from '@/shared/lib/docView'
+import { DOCK_ROOM, docsKept, keepDocs } from '@/shared/lib/docView'
 
 export const LIST_ID = 'inbox-list'
 
-const FORM_PX = 450
-
-type Kept = { roomy: boolean; shown: boolean } | null
-
-export function listFold(room: number, rem: number, kept: Kept): { rail: boolean; roomy: boolean; shown: boolean } {
-  const rail = room >= 52 * rem
-  const roomy = !rail || room >= 45 * rem + FORM_PX + 2 * rem
-  return { rail, roomy, shown: !rail || (kept && kept.roomy === roomy ? kept.shown : roomy) }
+export function listFold(room: number, rem: number, kept: boolean | null): { rail: boolean; shown: boolean } {
+  const rail = room >= DOCK_ROOM.railRem * rem
+  const roomy = room >= (DOCK_ROOM.listRem + DOCK_ROOM.reviewRem + 2) * rem + DOCK_ROOM.readablePx
+  return { rail, shown: !rail || (kept ?? roomy) }
 }
 
 export function useListFold(personId: string) {
@@ -28,7 +24,7 @@ export function useListFold(personId: string) {
     return () => seen.disconnect()
   }, [])
 
-  const { rail, roomy, shown } = listFold(room, parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, kept)
+  const { rail, shown } = listFold(room, parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, kept)
 
   useLayoutEffect(() => {
     const list = document.getElementById(LIST_ID)
@@ -41,9 +37,8 @@ export function useListFold(personId: string) {
   }, [shown])
 
   const fold = (show: boolean) => {
-    const list = { roomy, shown: show }
-    keepDocs(personId, { list })
-    setKept(list)
+    keepDocs(personId, { list: show })
+    setKept(show)
     turned.current = show
   }
 

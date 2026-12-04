@@ -58,6 +58,7 @@ export function DraftSheet({
   lit,
   busy,
   form,
+  calm,
   onPoint,
   onFix,
 }: {
@@ -70,6 +71,7 @@ export function DraftSheet({
   lit: string | null
   busy: boolean
   form: ReactNode
+  calm: boolean
   onPoint: Point
   onFix: (body: DraftChange) => Promise<string | null>
 }) {
@@ -93,7 +95,7 @@ export function DraftSheet({
   ]
 
   const line = (r: FieldRow) => {
-    const problem = open && isProblem(r.state)
+    const problem = open && !calm && isProblem(r.state)
     const value = r.state === 'left_for_searcher' && !r.value ? 'Left for the searcher to find' : problem && r.state !== 'unsure' ? (SHOWN[r.state] ?? r.value) : r.value
     const tag = tagOf(r.target, set)
     return (
@@ -101,7 +103,7 @@ export function DraftSheet({
         <span className="w-26 flex-none text-13 text-ink2">{r.label}</span>
         <span className={cn('min-w-0 flex-1 basis-32 break-words', value ? 'font-medium' : 'text-ink2')}>{value ?? 'Not given'}</span>
         <span className="flex items-center gap-1">
-          {problem ? <Chip kind="r">Check</Chip> : ACTED.has(r.state) ? <Chip kind="v">✓ Checked</Chip> : null}
+          {problem ? <Chip kind="r">Check</Chip> : ACTED.has(r.state) ? <Chip kind="v">Checked</Chip> : null}
           {tag && tag !== source ? <Tag t={r.target} set={set} onPoint={onPoint} /> : null}
           {open && !problem && editing !== r.key ? (
             <IconButton
@@ -138,7 +140,7 @@ export function DraftSheet({
   return (
     <div className="min-w-0">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h2 className="text-xl font-semibold break-words">{placeOf(draft) ?? m.subject ?? 'No address read'}</h2>
+        <h2 className="scroll-mt-[calc(var(--topbar-height)+--spacing(4))] text-xl font-semibold break-words">{placeOf(draft) ?? m.subject ?? 'No address read'}</h2>
         <Chip kind={chip.tone}>{chip.text}</Chip>
       </div>
       <p className="mt-1 text-13 break-words text-ink2">{meta.filter(Boolean).join(' · ')}</p>
@@ -161,12 +163,12 @@ export function DraftSheet({
         <CardHead title="Order details" actions={form} />
         <CardBody>
           {source && first ? (
-            <Press label={`Read from ${source}: show where this was read`} className="px-2 text-13 text-ink2 hover:underline" onClick={() => onPoint(first, true)}>
+            <Press label={`Read from ${source}: show where this was read`} className="-mt-3 mb-2 text-13 text-ink2 hover:underline" onClick={() => onPoint(first, true)}>
               Read from {source}
             </Press>
           ) : null}
           <div className="@container">
-            <div className="grid gap-x-6 gap-y-3 @min-[40rem]:grid-cols-2">
+            <div className="grid gap-y-3">
               {GROUPS.map((g) => (
                 <section key={g.title} aria-label={g.title} className="min-w-0">
                   <h3 className="tf-eyebrow px-2">{g.title}</h3>

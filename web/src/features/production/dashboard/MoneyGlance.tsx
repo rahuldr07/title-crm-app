@@ -86,7 +86,7 @@ export function OrderValue({ m }: { m: ServerMoney }) {
 
 export function BusiestClients({ clients }: { clients: WireDashboard['top_clients'] }) {
   const navigate = useGo()
-  const total = clients.reduce((n, c) => n + Number(c.revenue ?? 0), 0)
+  const top = Math.max(0, ...clients.map((c) => Number(c.revenue ?? 0)))
   return (
     <Card>
       <CardHead title="Busiest clients · 30 days" actions={<LinkButton onClick={() => navigate({ to: '/clients' })}>Open clients</LinkButton>} />
@@ -100,7 +100,7 @@ export function BusiestClients({ clients }: { clients: WireDashboard['top_client
             below={
               c.revenue !== null ? (
                 <span className="block h-1 rounded-full bg-surface3">
-                  <span className="block h-full rounded-full bg-primary" style={{ width: `${share(Number(c.revenue), total)}%` }} />
+                  <span className="block h-full rounded-full bg-primary" style={{ width: `${share(Number(c.revenue), top)}%` }} />
                 </span>
               ) : null
             }

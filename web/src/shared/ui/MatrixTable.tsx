@@ -8,7 +8,7 @@ export function MatrixTable({
   style,
   className,
   footer,
-  fit,
+  plain,
   children,
 }: {
   label: string
@@ -16,13 +16,13 @@ export function MatrixTable({
   style?: CSSProperties
   className?: string
   footer?: ReactNode[]
-  fit?: boolean
+  plain?: boolean
   children: ReactNode
 }) {
   return (
-    <div className="tf-table-wrap overflow-auto" {...(fit ? {} : { role: 'region', 'aria-label': `${label}, scrolls sideways`, tabIndex: 0 })}>
+    <div className="tf-table-wrap overflow-auto" {...(plain ? {} : { role: 'region', 'aria-label': `${label}, scrolls sideways`, tabIndex: 0 })}>
       <table
-        className={cx('tf-table tf-table--matrix tf-table--sticky tf-table--pin', className)}
+        className={cx(plain ? 'tf-table' : 'tf-table tf-table--matrix tf-table--sticky tf-table--pin', className)}
         aria-label={label}
         style={min === undefined ? style : { minWidth: min, ...style }}
       >

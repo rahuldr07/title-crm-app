@@ -20,16 +20,16 @@ describe('when the inbox mail list folds', () => {
   const rem = 16
 
   it('always shows the list as a strip below 52rem, whatever was kept', () => {
-    expect(listFold(700, rem, { roomy: true, shown: false })).toEqual({ rail: false, roomy: true, shown: true })
+    expect(listFold(700, rem, false)).toEqual({ rail: false, shown: true })
   })
 
   it('folds a rail when the form panel would not get its room, and shows it when it would', () => {
-    expect(listFold(1021, rem, null)).toMatchObject({ rail: true, roomy: false, shown: false })
-    expect(listFold(1600, rem, null)).toMatchObject({ rail: true, roomy: true, shown: true })
+    expect(listFold(1021, rem, null)).toEqual({ rail: true, shown: false })
+    expect(listFold(1600, rem, null)).toEqual({ rail: true, shown: true })
   })
 
-  it('keeps a person choice only in the width class it was made in', () => {
-    expect(listFold(1021, rem, { roomy: false, shown: true }).shown).toBe(true)
-    expect(listFold(1600, rem, { roomy: false, shown: false }).shown).toBe(true)
+  it('keeps a person choice at any rail width', () => {
+    expect(listFold(1021, rem, true).shown).toBe(true)
+    expect(listFold(1600, rem, false).shown).toBe(false)
   })
 })

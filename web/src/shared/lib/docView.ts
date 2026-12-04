@@ -53,10 +53,12 @@ export function tagOf(t: Target | null, set: DocSet | null): string | null {
   return doc.kind === 'email' ? doc.tag : `${doc.tag}${t.page ? ` p.${t.page}` : ''}`
 }
 
+export const DOCK_ROOM = { panelPx: 280, readablePx: 450, reviewRem: 29, listRem: 16, railRem: 52 } as const
+
 interface DocsKept {
   width: number
   closed: boolean
-  list: { roomy: boolean; shown: boolean } | null
+  list: boolean | null
 }
 
 const keptKey = (personId: string) => `titlecrm.docs.${personId}`
@@ -71,7 +73,7 @@ export function docsKept(personId: string): DocsKept {
     return {
       width: typeof width === 'number' && width > 0 && width <= 0.7 ? width : 0.45,
       closed: closed === true,
-      list: typeof list?.roomy === 'boolean' && typeof list.shown === 'boolean' ? { roomy: list.roomy, shown: list.shown } : null,
+      list: typeof list === 'boolean' ? list : null,
     }
   } catch {
     return { width: 0.45, closed: false, list: null }
