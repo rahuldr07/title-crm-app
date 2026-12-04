@@ -13,7 +13,7 @@ from titlecrm.core.errors import NotFound
 from titlecrm.core.orm import close_to, contains, paged, word_start
 from titlecrm.core.schemas import Page
 from titlecrm.core.words import MOST_FOUND
-from titlecrm.modules.auth import account_statuses
+from titlecrm.modules.auth import account_names, account_statuses
 from titlecrm.modules.staff import rules
 from titlecrm.modules.staff.loading import (
     ctc_entries,
@@ -239,7 +239,8 @@ async def names_of_accounts(ctx: RequestContext, ids: Collection[UUID]) -> dict[
     rows = await ctx.db.execute(
         select(StaffMember.account_id, StaffMember.full_name).where(StaffMember.account_id.in_(ids))
     )
-    return {account: name for account, name in rows if account is not None}
+    staff = {account: name for account, name in rows if account is not None}
+    return {**await account_names(ctx, ids), **staff}
 
 
 async def member_of_account(ctx: RequestContext, account: UUID) -> UUID | None:
