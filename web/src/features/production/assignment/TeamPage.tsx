@@ -20,6 +20,7 @@ import type { RowAction } from '@/shared/ui/RowActions'
 import { TabPanel, Tabs } from '@/shared/ui/Tabs'
 import { useUi } from '@/shared/ui/UiProvider'
 import { ServerGiveOut } from './server/ServerGiveOut'
+import { ServerGiven } from './server/ServerGiven'
 import { checkedDepts, oldTeam, tabOf, TEAM_TABS, type TeamTab } from './team'
 import { TeamLoad } from './TeamLoad'
 import { TeamNow } from './TeamNow'
@@ -32,7 +33,7 @@ function Team({ server, waiting, give = null, desks, first, fault }: { server: b
   const { tab: asked } = useSearch({ from: '/team' })
   const navigate = useGo()
   const lead = can('assign')
-  const tabs = TEAM_TABS.filter(([k]) => k !== 'give' || give !== null)
+  const tabs = TEAM_TABS.filter(([k]) => (k !== 'give' || give !== null) && (k !== 'given' || server))
   const want = tabOf(asked)
   const tab: TeamTab = lead && tabs.some(([k]) => k === want) ? want : 'now'
   const setTab = (label: string) => {
@@ -64,7 +65,7 @@ function Team({ server, waiting, give = null, desks, first, fault }: { server: b
       <Fault text={fault} />
       {lead ? (
         <TabPanel id="team" index={tabs.findIndex(([k]) => k === tab)}>
-          {tab === 'now' ? <TeamNow /> : tab === 'load' ? <TeamLoad /> : tab === 'give' ? <ServerGiveOut /> : <TeamPlace />}
+          {tab === 'now' ? <TeamNow /> : tab === 'load' ? <TeamLoad /> : tab === 'give' ? <ServerGiveOut /> : tab === 'given' ? <ServerGiven /> : <TeamPlace />}
         </TabPanel>
       ) : (
         <TeamNow />

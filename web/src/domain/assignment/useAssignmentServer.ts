@@ -3,7 +3,7 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { AppError } from '@/shared/lib/errors'
 import { createWriteQueue } from '@/shared/lib/writeQueue'
 import { assignAll, assignStage, fetchCapacity, fetchExceptions, fetchMyWork, previewAssignAll, reassignStage, replaceNow, unassignStage, type PlaceBody, type WireStageCode } from './assignment.api'
-import { fetchWaiting, giveOut, previewGiveOut } from './giveOut.api'
+import { fetchGiven, fetchWaiting, giveOut, previewGiveOut } from './giveOut.api'
 
 const KEY = ['assignment']
 
@@ -31,6 +31,11 @@ function useScoped<T>(name: string, load: () => Promise<T>) {
 export const useServerExceptions = () => useScoped('exceptions', fetchExceptions)
 
 export const useServerCapacity = () => useScoped('capacity', fetchCapacity)
+
+export function useGiven(day: string | undefined) {
+  const { account } = useSession()
+  return useQuery({ queryKey: [...KEY, 'given', account?.account_id, account?.tenant_id, day], queryFn: () => fetchGiven(day ?? ''), enabled: useAssignmentOnServer() && !!day, retry: false, staleTime: 10_000 })
+}
 
 export function useMayGiveOut(): boolean {
   const { account } = useSession()

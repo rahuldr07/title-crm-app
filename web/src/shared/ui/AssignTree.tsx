@@ -7,6 +7,8 @@ import { Anchor } from './Anchor'
 import { BarRow } from './Bar'
 import { Branch } from './Branch'
 import { Chip } from './Chip'
+import { Button } from './primitives/button'
+import { Popover, PopoverContent, PopoverTrigger } from './primitives/popover'
 import { ShowAll } from './ShowAll'
 
 export interface TreeStage {
@@ -43,7 +45,23 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 
 const rushOf = (rows: readonly TreeStage[]) => rows.filter((r) => r.tier === 'rush').length
 
-const isOpen = (key: string, toggled: ReadonlySet<string>) => key.startsWith('d:') !== toggled.has(key)
+const isOpen = (key: string, toggled: ReadonlySet<string>, people: boolean) => (key.startsWith('d:') || people) !== toggled.has(key)
+
+function Reason({ text, number }: { text: string; number: string }) {
+  return (
+    <span className="flex min-w-0 basis-full items-baseline gap-2">
+      <span className="truncate">{text}</span>
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button variant="link" aria-label={`Why ${number}`}>
+            Why
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="max-w-96 p-3 text-13">{text}</PopoverContent>
+      </Popover>
+    </span>
+  )
+}
 
 function OrderRow({ row, plain }: { row: TreeStage; plain: boolean }) {
   const navigate = useGo()
@@ -61,7 +79,7 @@ function OrderRow({ row, plain }: { row: TreeStage; plain: boolean }) {
       </span>
       <TierChip tier={row.tier} />
       {row.when}
-      {row.reason ? <span className="basis-full">{row.reason}</span> : null}
+      {row.reason ? plain ? <span className="basis-full">{row.reason}</span> : <Reason text={row.reason} number={row.number} /> : null}
     </li>
   )
 }
@@ -106,7 +124,7 @@ function PersonBranch({ id, person, rows, open, onToggle, plain }: { id: string;
   )
 }
 
-export function AssignTree({ label, stages, people, first, toggled, onToggle, plain = false }: { label: string; stages: readonly TreeStage[]; people: ReadonlyMap<string, TreePerson>; first?: ReactNode; toggled: ReadonlySet<string>; onToggle: (key: string) => void; plain?: boolean }) {
+export function AssignTree({ label, stages, people, first, last, toggled, onToggle, plain = false, peopleOpen = false }: { label: string; stages: readonly TreeStage[]; people: ReadonlyMap<string, TreePerson>; first?: ReactNode; last?: ReactNode; toggled: ReadonlySet<string>; onToggle: (key: string) => void; plain?: boolean; peopleOpen?: boolean }) {
   const depts = [...new Map(stages.map((s) => [s.deptKey, s])).values()].sort((a, b) => a.deptOrder - b.deptOrder)
   const base = useId()
   const fullness = (p: TreePerson | undefined) => (p?.target ? (p.load + (p.adds ?? 0)) / p.target : 0)
@@ -124,18 +142,19 @@ export function AssignTree({ label, stages, people, first, toggled, onToggle, pl
             id={`${base}d${i}`}
             level={3}
             title={d.dept}
-            open={isOpen(key, toggled)}
+            open={isOpen(key, toggled, peopleOpen)}
             onToggle={() => onToggle(key)}
             meta={<span className="text-13 tabular-nums">{[plural(rows.length, 'stage'), plural(ids.length, 'person', 'people'), rush ? `${rush} rush` : ''].filter(Boolean).join(' · ')}</span>}
           >
             {ids.map((pid, j) => {
               const person = people.get(pid)
               const pkey = `p:${d.deptKey}:${pid}`
-              return person ? <PersonBranch key={pkey} id={`${base}d${i}p${j}`} person={person} rows={rows.filter((r) => r.personId === pid)} open={isOpen(pkey, toggled)} onToggle={() => onToggle(pkey)} plain={plain} /> : null
+              return person ? <PersonBranch key={pkey} id={`${base}d${i}p${j}`} person={person} rows={rows.filter((r) => r.personId === pid)} open={isOpen(pkey, toggled, peopleOpen)} onToggle={() => onToggle(pkey)} plain={plain} /> : null
             })}
           </Branch>
         )
       })}
+      {last}
     </ul>
   )
 }

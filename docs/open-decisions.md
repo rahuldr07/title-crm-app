@@ -369,3 +369,9 @@ Decided: `backend/decisions/intake-automatic.md`.
 111. **Mail through the generic hook.** Only Resend's DMARC verdict counts, so mail that still
     arrives by the generic hook is never created automatically. Keep that? Today (as built):
     never automatic.
+
+## Giving out mail orders (4 Dec 2026)
+
+112. **A switch to stop mail orders waiting.** Should a company setting let mail orders be placed
+    as soon as they are made again, as typed-in orders are? Today (as built): every mail order
+    waits until a lead gives it out.

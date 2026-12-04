@@ -10,13 +10,14 @@ import { stageLabel } from '@/domain/orders/stageLabel'
 import { fmtDate, fmtTime, iso, spanText } from '@/shared/lib/format'
 import { dayLabel, istClock, istDay, zoneLabel } from '@/shared/lib/ist'
 
-export type TeamTab = 'now' | 'load' | 'place' | 'give'
+export type TeamTab = 'now' | 'load' | 'place' | 'give' | 'given'
 
 export const TEAM_TABS: [TeamTab, string][] = [
   ['now', 'Now'],
   ['load', 'Today’s load'],
   ['place', 'Nobody on it'],
   ['give', 'To give out'],
+  ['given', 'Given out'],
 ]
 
 export const tabOf = (keyOrLabel: string | undefined): TeamTab => TEAM_TABS.find(([k, l]) => k === keyOrLabel || l === keyOrLabel)?.[0] ?? 'now'

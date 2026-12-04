@@ -88,7 +88,7 @@ const routeTree = rootRoute.addChildren([
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/team',
-    validateSearch: texts('tab', 'view', 'part'),
+    validateSearch: texts('tab', 'view', 'part', 'day', 'open', 'q', 'show'),
     component: page(() => import('@/features/production/assignment/TeamPage')),
   }),
   screen('/orders/inbox', () => import('@/features/production/orders/inbox/InboxPage')),

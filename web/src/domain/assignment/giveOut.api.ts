@@ -44,9 +44,42 @@ const GiveOutOrder = z.object({
 
 const GiveOut = z.object({ orders: z.array(GiveOutOrder), skipped: z.array(z.string()) })
 
+const GivenRow = z.object({
+  order_id: z.string(),
+  number: z.string(),
+  client_name: z.string(),
+  product_name: z.string(),
+  tier: Tier,
+  due_at: z.string(),
+  stage: Stage,
+  department_id: z.string(),
+  department_name: z.string(),
+  department_order: z.number(),
+  person_id: z.string(),
+  person_name: z.string(),
+  level_name: maybe,
+  source: z.string(),
+  placed_by_name: maybe,
+  placed_at: z.string(),
+  reason: maybe,
+})
+
+const GivenPerson = z.object({
+  person_id: z.string(),
+  person_name: z.string(),
+  level_name: maybe,
+  count: z.number(),
+  load: z.number(),
+  target: z.nullable(z.number()),
+})
+
+const Given = z.object({ day: z.string(), rows: z.array(GivenRow), people: z.array(GivenPerson) })
+
 export type WireTier = z.infer<typeof Tier>
 export type WireGiveOut = z.infer<typeof GiveOut>
+export type WireGiven = z.infer<typeof Given>
 
 export const fetchWaiting = () => http.get('/assignment/waiting', { schema: Waiting })
 export const previewGiveOut = (ids: readonly string[]) => http.post('/assignment/give-out/preview', { order_ids: ids }, { schema: GiveOut })
 export const giveOut = (ids: readonly string[]) => http.post('/assignment/give-out', { order_ids: ids }, { schema: GiveOut })
+export const fetchGiven = (day: string) => http.get(`/assignment/given?day=${encodeURIComponent(day)}`, { schema: Given })
