@@ -9,9 +9,9 @@ export type KpiIcon = keyof typeof ICONS
 
 const drawn = (icon: string) => (icon in ICONS ? <Icon name={ICONS[icon as KpiIcon]} /> : icon)
 
-export function Kpis({ children, style, label }: { children: ReactNode; style?: CSSProperties; label?: string }) {
+export function Kpis({ children, style, label, variant }: { children: ReactNode; style?: CSSProperties; label?: string; variant?: 'tile' }) {
   return (
-    <div className="tf-kpis" style={style} {...(label ? { role: 'group', 'aria-label': label } : {})}>
+    <div className="tf-kpis" style={style} data-variant={variant} {...(label ? { role: 'group', 'aria-label': label } : {})}>
       {children}
     </div>
   )
@@ -26,6 +26,7 @@ export function Kpi({
   detailTone,
   tone,
   icon,
+  tint,
   hint,
   onClick,
   pressed,
@@ -38,6 +39,7 @@ export function Kpi({
   detailTone?: 'ok' | 'warn' | 'bad' | undefined
   tone?: 'warn' | 'bad' | 'ok' | undefined
   icon?: KpiIcon | (string & {})
+  tint?: 'blue' | 'plain' | 'green' | 'amber'
   hint?: string
   onClick?: (() => void) | undefined
   pressed?: boolean
@@ -46,7 +48,7 @@ export function Kpi({
   const body = (
     <>
       <span className="tf-metric__label">
-        {title}
+        <span>{title}</span>
         {icon ? <span className="tf-metric__icon">{drawn(icon)}</span> : null}
       </span>
       <span
@@ -61,12 +63,14 @@ export function Kpi({
   const cls = 'tf-metric tf-kpi'
   return onClick ? (
     <Tip text={hint}>
-      <button type="button" className={cls} onClick={onClick} {...(pressed === undefined ? {} : { 'aria-pressed': pressed })}>
+      <button type="button" className={cls} data-tint={tint} onClick={onClick} {...(pressed === undefined ? {} : { 'aria-pressed': pressed })}>
         {body}
       </button>
     </Tip>
   ) : (
-    <div className={cls}>{body}</div>
+    <div className={cls} data-tint={tint}>
+      {body}
+    </div>
   )
 }
 

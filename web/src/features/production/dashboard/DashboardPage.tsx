@@ -26,14 +26,13 @@ import { ONTIMETARGET, onTime30 } from '@/domain/orders/metrics'
 import { useDeliveries } from '@/shared/hooks/useDeliveries'
 import { celebrationsWithin } from '@/domain/people/celebrations'
 import { SkeletonValue } from '@/shared/ui/Skeleton'
-import { TeamWishes } from '@/shared/ui/Wishes'
 import { useStaff } from '@/domain/people/roster'
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { useReportsBook } from '@/domain/reports/reportsBook'
 import { deptLines, insidePromise, worstUnplaced, needsOf, oldestLate, sentOn, waitingCount, waitingNote } from './dashboard'
 import { seedLoad } from '@/domain/assignment/loadRows'
 import { MoneyGlance } from './MoneyGlance'
-import { Needs, OverviewHead, WorkCards } from './Overview'
+import { Anniversaries, OverviewHead, WorkCards, Workload } from './Overview'
 import { ServerDashboard } from './ServerDashboard'
 
 const soonest = (orders: readonly EditedOrder[]): EditedOrder | undefined => orders.filter((o) => orderState(o) === 'soon').sort((a, b) => +a.due - +b.due)[0]
@@ -90,33 +89,27 @@ function Dashboard() {
   return (
     <>
       <OverviewHead sub={`${weekdayShort(iso(now()))} ${fmtDate(now())} · ${heads.available} of ${heads.team} available today · ${heads.checkedIn ? `${heads.checkedIn} checked in now` : 'nobody checked in yet'}`} mayCreate />
-      <Needs needs={needs} />
       <div className="mt-(--stack)">
-        <Kpis label="Today">
-          <Kpi title="Open orders" value={openCount()} detail={`${received.length} came in today`} hint="Open Orders" onClick={() => navigate({ to: '/orders' })} />
-          <Kpi title="Due in 4 hours" value={atRiskCount()} detail={soon ? `${soon.id}, due ${dueMeta(soon.due).rel}` : 'Nothing due that soon'} hint="Open the orders due soon" onClick={() => navigate({ to: '/orders', search: { pill: 'due-soon' } })} />
-          <Kpi
-            title="Sent today"
-            value={sent.length}
-            detail={`${insidePromise(sent)} inside the promise`}
-          />
+        <Kpis label="Today" variant="tile">
+          <Kpi title="Open orders" value={openCount()} icon="list" tint="blue" detail={`${received.length} received today`} hint="Open Orders" onClick={() => navigate({ to: '/orders' })} />
+          <Kpi title="Due in 4 hours" value={atRiskCount()} icon="clock" tint="plain" detail={soon ? `${soon.id}, due ${dueMeta(soon.due).rel}` : 'Nothing due that soon'} hint="Open the orders due soon" onClick={() => navigate({ to: '/orders', search: { pill: 'due-soon' } })} />
+          <Kpi title="Sent today" value={sent.length} icon="check" tint="green" detail={`${insidePromise(sent)} inside the promise`} />
           <Kpi
             title="On time, 30 days"
             value={history.isPending ? <SkeletonValue /> : ot.pct === null ? '—' : `${ot.pct.toFixed(1)}%`}
+            icon="target"
+            tint="amber"
             tone={below ? 'warn' : undefined}
-            detail={`The target is ${ONTIMETARGET}%`}
+            detail={`Target: ${ONTIMETARGET}%`}
             hint="Open Reports › Turnaround"
             onClick={() => navigate({ to: '/reports', search: { tab: 'Turnaround' } })}
           />
         </Kpis>
       </div>
-      <WorkCards stages={stages} waiting={waitingNote(waitingCount(orders), orders, (c) => statusName(c, statuses))} load={can('assign') ? { lines: depts } : null} />
+      <WorkCards needs={needs} stages={stages} waiting={waitingNote(waitingCount(orders), orders, (c) => statusName(c, statuses))} />
+      {can('assign') ? <Workload load={{ lines: depts }} /> : null}
       {can('pricing') ? <MoneyGlance /> : null}
-      {wishes.length ? (
-        <div className="mt-(--stack)">
-          <TeamWishes celebrations={wishes} title="Birthdays and anniversaries this week" />
-        </div>
-      ) : null}
+      <Anniversaries wishes={wishes} title="Birthdays and anniversaries this week" />
     </>
   )
 }

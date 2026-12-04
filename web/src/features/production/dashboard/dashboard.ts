@@ -4,8 +4,16 @@ import { curStageOf, isHeld } from '@/domain/assignment/sla'
 import { ownerOf } from '@/domain/orders/ordersFilter'
 import { deliveryOf, dueMeta, isOpen, orderState } from '@/domain/orders/orderState'
 import { personById } from '@/domain/people/roster'
-import { deptLoad, deptRoom, loadText, type LoadRow } from '@/domain/assignment/loadRows'
+import { canTakeMore, deptLoad, loadText, serverLoad, type LoadRow } from '@/domain/assignment/loadRows'
+import type { WireCapacity } from '@/domain/assignment/assignment.api'
 import { fmtDT, fmtTime, iso, spanText, TZ } from '@/shared/lib/format'
+
+export interface WorkLine {
+  dept: string
+  staff: string
+  work: string
+  room: string
+}
 
 export interface Need {
   key: 'late' | 'nobody' | 'waiting' | 'look'
@@ -94,5 +102,13 @@ export function waitingNote(n: number, orders: readonly Order[], name: (code: st
 
 export const waitingCount = (orders: readonly Order[]): number => orders.filter(waiting).length
 
-export const deptLines = (rows: readonly LoadRow[]): { dept: string; room: string; sub: string }[] =>
-  deptLoad(rows).map((d) => ({ dept: d.dept, room: deptRoom(d), sub: `${d.inn} of ${d.all} available · ${loadText(d.load, d.target)} stages given out` }))
+type DeptLoad = ReturnType<typeof deptLoad>[number]
+
+const workLine = (d: DeptLoad): WorkLine => ({ dept: d.dept, staff: `${d.inn} of ${d.all}`, work: loadText(d.load, d.target), room: canTakeMore(d) })
+
+export const deptLines = (rows: readonly LoadRow[]): WorkLine[] => deptLoad(rows).map(workLine)
+
+const EMPTY = { load: 0, target: 0, inn: 0, all: 0 }
+
+export const serverWork = (depts: readonly { code: string; name: string }[], cap: WireCapacity): WorkLine[] =>
+  depts.map((x) => workLine({ ...(deptLoad(serverLoad({ ...cap, people: cap.people.filter((p) => p.departments[0] === x.code) }))[0] ?? EMPTY), dept: x.name }))

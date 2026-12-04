@@ -22,12 +22,29 @@ const Dashboard = z.object({
   at_risk: z.number(),
   unassigned: z.nullable(z.number()),
   department_load: z.array(
-    z.object({ department_id: z.string(), code: z.string(), name: z.string(), open_orders: z.number(), late_orders: z.number(), people: z.number() }),
+    z.object({ department_id: z.string(), code: z.string(), name: z.string(), open_orders: z.number(), late_orders: z._default(z.number(), 0), people: z.number() }),
   ),
   top_clients: z.array(
     z.object({ client_id: z.string(), code: z.string(), name: z.string(), orders: z.number(), revenue: z.nullable(z.string()) }),
   ),
-  money: z.nullable(z.object({ open_value: z.string(), delivered_week_value: z.string() })),
+  money: z.nullable(
+    z.object({
+      open_value: z.string(),
+      delivered_week_value: z.string(),
+      billing: z.optional(
+        z.nullable(
+          z.object({
+            unbilled_orders: z.number(),
+            unbilled_amount: z.string(),
+            clients_to_bill: z.number(),
+            owed: z.string(),
+            overdue: z.string(),
+            overdue_invoices: z.number(),
+          }),
+        ),
+      ),
+    }),
+  ),
   waiting: z.optional(z.nullable(z.object({ count: z.number(), oldest_started_at: z.nullable(z.string()) }))),
 })
 

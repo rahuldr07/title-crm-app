@@ -35,7 +35,7 @@ function StatusMark({ g }: { g: StatusGlyph }) {
   )
 }
 
-export function Status({ code }: { code: string }) {
+export function Status({ code, name }: { code: string; name?: string }) {
   const statuses = useStatuses()
   const map = { [code]: [code, ''] as [string, string], ...Object.fromEntries(statuses) }
   return (
@@ -43,7 +43,7 @@ export function Status({ code }: { code: string }) {
       <span className="tf-status__dot" aria-hidden="true">
         <StatusMark g={statusGlyph(code, map)} />
       </span>
-      {statusName(code, statuses)}
+      {name ?? statusName(code, statuses)}
     </span>
   )
 }
