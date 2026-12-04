@@ -24,5 +24,8 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    op.execute(
+        "UPDATE order_stages SET placement_source = 'manual' WHERE placement_source = 'given_out'"
+    )
     _sources("'auto', 'manual', 'replaced'")
     op.drop_column("orders", "give_out_pending")

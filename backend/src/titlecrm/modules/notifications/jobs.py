@@ -132,7 +132,7 @@ async def announce_rush_waiting(work: Work, order_id: UUID) -> None:
         if found is None:
             return
         number, about, maker = found
-        audience = await accounts_reaching_all(ctx, "assign.manage")
+        audience = await accounts_holding(ctx, "assign.manage")
         await notify(
             ctx,
             audience - {maker} if maker else audience,

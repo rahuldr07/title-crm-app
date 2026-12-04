@@ -665,12 +665,17 @@ async def waiting_count(ctx: RequestContext) -> int:
 
 async def rush_waiting(ctx: RequestContext, order_id: UUID) -> tuple[str, str, UUID | None] | None:
     order = await ctx.db.get(Order, order_id)
-    if order is None or not order.give_out_pending:
+    if order is None or not order.give_out_pending or order.status_code in CLOSED:
         return None
     client = (await client_labels(ctx, {order.client_id}))[order.client_id].name
     product = (await product_labels(ctx, {order.product_id}))[order.product_id].name
     due = order.due_at.astimezone(zone(order.deadline_zone))
-    return order.number, f"{client} · {product} · due {due:%b %d, %I:%M %p}", order.created_by_id
+    clock = f"{due:%I:%M %p}".lstrip("0")
+    return (
+        order.number,
+        f"{client} · {product} · due {due:%b} {due.day}, {clock} {due:%Z}",
+        order.created_by_id,
+    )
 
 
 async def give_out_count(ctx: RequestContext) -> int:

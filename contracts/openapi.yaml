@@ -44436,6 +44436,7 @@ components:
       - due_within_4h
       - at_risk
       - unassigned
+      - to_give_out
       - department_load
       - top_clients
       - money
