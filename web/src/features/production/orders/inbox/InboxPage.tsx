@@ -1,6 +1,7 @@
 import { Icon } from '@/shared/ui/Icon'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSession } from '@/domain/auth/SessionProvider'
+import { useWaiting } from '@/domain/assignment/useAssignmentServer'
 import { useDraftDocuments } from '@/domain/intake/useDocuments'
 import { useDraftHistory, useInbox } from '@/domain/intake/useInbox'
 import { useIntakeCaps, useIntakeWritesPending } from '@/domain/intake/useIntakeServer'
@@ -14,6 +15,7 @@ import { cn } from '@/shared/lib/cn'
 import { DOCK_ROOM, docsKept, type Target } from '@/shared/lib/docView'
 import { Refusal } from '@/shared/lib/refusal'
 import { otherDialogOpen, shortcutAllowed, singleKeysOn } from '@/shared/lib/shortcuts'
+import { Anchor } from '@/shared/ui/Anchor'
 import { Btn } from '@/shared/ui/Button'
 import { useConfirm } from '@/shared/ui/Confirm'
 import { DocDock } from '@/shared/ui/DocDock'
@@ -57,6 +59,7 @@ function Inbox() {
   const [view, setView] = useState<View>('waiting')
   const { drafts, loading, failed, capped, server, writes, names, today, paused } = useInbox(view)
   const waiting = useInboxCount() ?? drafts.length
+  const toGive = useWaiting().data?.total ?? 0
   const [cur, setCur] = useState<string | null>(null)
   const [arrived, setArrived] = useState(0)
   const [fixingId, setFixingId] = useState<string | null>(null)
@@ -228,6 +231,14 @@ function Inbox() {
   return (
     <>
       <InboxHead />
+      {toGive ? (
+        <Note bottom={12}>
+          {toGive} {toGive === 1 ? 'order is' : 'orders are'} waiting to be given out.{' '}
+          <Anchor href="/team?tab=give" go={() => navigate({ to: '/team', search: { tab: 'give' } })} className="font-semibold text-primary underline">
+            Open Team › To give out
+          </Anchor>
+        </Note>
+      ) : null}
       <Fault text={failed ? 'The drafts could not be read from the server. Reload to try again.' : null} />
       {capped ? <Note bottom={12}>Showing the newest 200 of each kind.</Note> : null}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">

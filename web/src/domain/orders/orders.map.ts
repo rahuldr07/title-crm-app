@@ -95,6 +95,7 @@ export function orderFrom(w: WireOrder & { viewer?: WireViewer | null | undefine
     waiting: w.waiting ? { reason: w.waiting.reason, by: w.waiting.set_by_name, at: etWall(w.waiting.started_at) } : null,
     holder: w.holder_id ? { id: w.holder_id, name: w.holder_name ?? null, state: w.holder_state ?? null } : null,
     sentBack: w.sent_back,
+    giveOut: !!w.give_out_pending,
     charges: w.charge_count,
     viewer: w.viewer ? viewerFrom(w.viewer) : null,
   }

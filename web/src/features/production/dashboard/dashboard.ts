@@ -16,7 +16,7 @@ export interface WorkLine {
 }
 
 export interface Need {
-  key: 'late' | 'nobody' | 'waiting' | 'look'
+  key: 'late' | 'nobody' | 'give' | 'waiting' | 'look'
   n: number
   title: string
   detail: string
@@ -28,6 +28,7 @@ export function needsOf(input: {
   late: number
   oldestLate?: string | undefined
   nobody: number
+  give?: number
   firstCheckpoint?: string | undefined
   approvals: number
   look: number
@@ -44,6 +45,14 @@ export function needsOf(input: {
       detail: input.firstCheckpoint ?? '',
       go: 'Give them out',
       to: { to: '/team', search: { tab: 'place' } },
+    },
+    {
+      key: 'give',
+      n: input.give ?? 0,
+      title: input.give === 1 ? 'order waiting to be given out' : 'orders waiting to be given out',
+      detail: '',
+      go: 'Open To give out',
+      to: { to: '/team', search: { tab: 'give' } },
     },
     {
       key: 'waiting',

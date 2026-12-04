@@ -4,6 +4,7 @@ import { useStatuses } from '@/domain/company/statuses'
 import { TZ, hrs } from '@/shared/lib/format'
 import { Assumption, Banner, Empty, Refusal } from '@/shared/ui/Banner'
 import { Btn, Pill } from '@/shared/ui/Button'
+import { TierChip } from '@/shared/ui/AssignTree'
 import { Chip, Due, LateChip, Status } from '@/shared/ui/Chip'
 import { DataTable } from '@/shared/ui/DataTable'
 import { LoadFailed } from '@/shared/ui/ErrorBoundary'
@@ -96,6 +97,11 @@ export function Pills() {
             <Status key={code} code={code} />
           ))}
           <Status code="A status the company removed" />
+        </Row>
+        <Row>
+          <TierChip tier="rush" />
+          <TierChip tier="priority" />
+          <TierChip tier="standard" />
         </Row>
       </Col>
       <Col label="Late, zone and due: on time, late, both zones, a paused clock and a note">

@@ -3,6 +3,7 @@ import { useSession } from '@/domain/auth/SessionProvider'
 import { AppError } from '@/shared/lib/errors'
 import { createWriteQueue } from '@/shared/lib/writeQueue'
 import { assignAll, assignStage, fetchCapacity, fetchExceptions, fetchMyWork, previewAssignAll, reassignStage, replaceNow, unassignStage, type PlaceBody, type WireStageCode } from './assignment.api'
+import { fetchWaiting, giveOut, previewGiveOut } from './giveOut.api'
 
 const KEY = ['assignment']
 
@@ -30,6 +31,21 @@ function useScoped<T>(name: string, load: () => Promise<T>) {
 export const useServerExceptions = () => useScoped('exceptions', fetchExceptions)
 
 export const useServerCapacity = () => useScoped('capacity', fetchCapacity)
+
+export function useMayGiveOut(): boolean {
+  const { account } = useSession()
+  return useAssignmentOnServer() && !!account?.capabilities.includes('assign.manage')
+}
+
+export function useWaiting() {
+  const { account } = useSession()
+  return useQuery({ queryKey: [...KEY, 'waiting', account?.account_id, account?.tenant_id], queryFn: fetchWaiting, enabled: useMayGiveOut(), retry: false, staleTime: 10_000 })
+}
+
+export function useGiveOutPreview(ids: readonly string[]) {
+  const { account } = useSession()
+  return useQuery({ queryKey: ['give-out-preview', account?.account_id, account?.tenant_id, ...ids], queryFn: () => previewGiveOut(ids), enabled: useMayGiveOut() && ids.length > 0, retry: false, staleTime: 0, gcTime: 0 })
+}
 
 export function useServerMyWork() {
   const { account, authState } = useSession()
@@ -87,5 +103,6 @@ export function useAssignmentWrites() {
     replace: () => attempt(() => replaceNow()),
     previewAll: (orderId: string) => attempt(() => previewAssignAll(orderId)),
     assignAll: (orderId: string, body: { confirm?: string[]; override_reason?: string }) => attempt(() => assignAll(orderId, body)),
+    giveOut: (ids: readonly string[]) => attempt(() => giveOut(ids)),
   }
 }

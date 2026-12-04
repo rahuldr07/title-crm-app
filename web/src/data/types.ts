@@ -250,6 +250,7 @@ export interface ServerOrder {
   waiting: { reason: string | null; by: string | null; at: Date } | null
   holder: { id: string; name: string | null; state: HolderState | null } | null
   sentBack: boolean
+  giveOut?: boolean
   charges: number
   viewer: ServerViewer | null
 }

@@ -65,6 +65,7 @@ export function ServerDashboard() {
     late: d.past_due,
     oldestLate: oldestLate(late.rows, stageName),
     nobody: nobody?.orders ?? 0,
+    give: d.to_give_out ?? 0,
     firstCheckpoint: urgent ? `${urgent} cannot wait: a checkpoint is past or within 4 hours.` : undefined,
     approvals,
     look: teamCounts(others, at).look,

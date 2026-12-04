@@ -24,6 +24,7 @@ import { curStageOf } from '@/domain/assignment/sla'
 import { useStageName } from '@/domain/company/naming'
 import { wallNow } from '@/shared/lib/clock'
 import { useServerMyWork } from '@/domain/assignment/useAssignmentServer'
+import { useGiveOutModal } from '@/shared/editors/GiveOut'
 import { nextNumber, summarise } from '@/domain/assignment/serverQueue'
 import { myQueue } from '@/domain/orders/ordersFilter'
 import { viewQuery } from '@/domain/orders/ordersQuery'
@@ -127,6 +128,8 @@ function OrderView({ base }: { base: Order }) {
   })
   const open = srv.stages.filter((s) => s.status !== 'finished' && !s.assignee).length > 1
   const assignAll = () => (real ? void assigner.assignAll().then(refuse) : flows.assignAll())
+  const giveOut = useGiveOutModal()
+  const waits = !!real?.giveOut && !closed
 
   const openNext = () => {
     if (!next) return toast({ title: 'Nothing else is waiting in your queue', text: 'Every other stage given to you today is finished.', tone: 'info' })
@@ -251,13 +254,20 @@ function OrderView({ base }: { base: Order }) {
           {passed?.order === o.id ? <PassedPanel line={passed.line} next={next?.id ?? null} onNext={openNext} onBack={() => navigate({ to: '/mywork' })} /> : folded ? null : work}
           <Card id="rail" collapsible defaultOpen={false}>
             <CardHead
-              title={`Stages · ${v.facts.promise}`}
+              title={`Stages · ${waits ? 'Waiting to be given out' : v.facts.promise}`}
               actions={
-                mayAssign && open ? (
-                  <Btn size="sm" variant="outline" onClick={assignAll}>
-                    Assign all
-                  </Btn>
-                ) : null
+                <>
+                  {mayAssign && waits && real ? (
+                    <Btn size="sm" onClick={() => giveOut([real.uuid])}>
+                      Give out
+                    </Btn>
+                  ) : null}
+                  {mayAssign && open ? (
+                    <Btn size="sm" variant="outline" onClick={assignAll}>
+                      Assign all
+                    </Btn>
+                  ) : null}
+                </>
               }
             />
             <CardBody>

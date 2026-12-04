@@ -21,6 +21,7 @@ const Dashboard = z.object({
   due_within_4h: z.number(),
   at_risk: z.number(),
   unassigned: z.nullable(z.number()),
+  to_give_out: z._default(z.nullable(z.number()), null),
   department_load: z.array(
     z.object({ department_id: z.string(), code: z.string(), name: z.string(), open_orders: z.number(), late_orders: z._default(z.number(), 0), people: z.number() }),
   ),

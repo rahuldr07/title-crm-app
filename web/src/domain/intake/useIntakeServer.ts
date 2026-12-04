@@ -71,6 +71,7 @@ export function useIntakeWrites() {
         await queryClient.invalidateQueries({ queryKey: ['orders'] })
         void queryClient.invalidateQueries({ queryKey: ['order'] })
         void queryClient.invalidateQueries({ queryKey: ['reports'] })
+        void queryClient.invalidateQueries({ queryKey: ['assignment', 'waiting'] })
       }
     })
   return {

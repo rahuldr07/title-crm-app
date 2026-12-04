@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useSearch } from '@tanstack/react-router'
 import { useRules } from '@/domain/assignment/RulesProvider'
-import { useAssignmentWrites, useAssignmentWritesPending } from '@/domain/assignment/useAssignmentServer'
+import { useAssignmentWrites, useAssignmentWritesPending, useMayGiveOut, useWaiting } from '@/domain/assignment/useAssignmentServer'
 import { useServerNobody } from '@/domain/assignment/useServerNobody'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { mayVisit } from '@/domain/auth/permissions'
@@ -19,6 +19,7 @@ import { RequireCap } from '@/shared/ui/RequireCap'
 import type { RowAction } from '@/shared/ui/RowActions'
 import { TabPanel, Tabs } from '@/shared/ui/Tabs'
 import { useUi } from '@/shared/ui/UiProvider'
+import { ServerGiveOut } from './server/ServerGiveOut'
 import { checkedDepts, oldTeam, tabOf, TEAM_TABS, type TeamTab } from './team'
 import { TeamLoad } from './TeamLoad'
 import { TeamNow } from './TeamNow'
@@ -26,12 +27,14 @@ import { TeamPlace } from './TeamPlace'
 
 const PLACE = TEAM_TABS[2]?.[1] ?? ''
 
-function Team({ server, waiting, desks, first, fault }: { server: boolean; waiting: number; desks: readonly string[]; first: RowAction[]; fault: string | null }) {
+function Team({ server, waiting, give = null, desks, first, fault }: { server: boolean; waiting: number; give?: number | null; desks: readonly string[]; first: RowAction[]; fault: string | null }) {
   const { me, can } = useSession()
   const { tab: asked } = useSearch({ from: '/team' })
   const navigate = useGo()
   const lead = can('assign')
-  const tab: TeamTab = lead ? tabOf(asked) : 'now'
+  const tabs = TEAM_TABS.filter(([k]) => k !== 'give' || give !== null)
+  const want = tabOf(asked)
+  const tab: TeamTab = lead && tabs.some(([k]) => k === want) ? want : 'now'
   const setTab = (label: string) => {
     const next = tabOf(label)
     navigate({ to: '/team', search: next === 'now' ? {} : { tab: next }, replace: true })
@@ -51,8 +54,8 @@ function Team({ server, waiting, desks, first, fault }: { server: boolean; waiti
           lead ? (
             <Tabs
               id="team"
-              tabs={TEAM_TABS.map(([k, l]): string | [string, number | null] => (k === 'place' ? [l, waiting || null] : l))}
-              value={TEAM_TABS.find(([k]) => k === tab)?.[1] ?? PLACE}
+              tabs={tabs.map(([k, l]): string | [string, number | null] => (k === 'place' ? [l, waiting || null] : k === 'give' ? [l, give || null] : l))}
+              value={tabs.find(([k]) => k === tab)?.[1] ?? PLACE}
               onChange={setTab}
             />
           ) : undefined
@@ -60,8 +63,8 @@ function Team({ server, waiting, desks, first, fault }: { server: boolean; waiti
       />
       <Fault text={fault} />
       {lead ? (
-        <TabPanel id="team" index={TEAM_TABS.findIndex(([k]) => k === tab)}>
-          {tab === 'now' ? <TeamNow /> : tab === 'load' ? <TeamLoad /> : <TeamPlace />}
+        <TabPanel id="team" index={tabs.findIndex(([k]) => k === tab)}>
+          {tab === 'now' ? <TeamNow /> : tab === 'load' ? <TeamLoad /> : tab === 'give' ? <ServerGiveOut /> : <TeamPlace />}
         </TabPanel>
       ) : (
         <TeamNow />
@@ -81,6 +84,8 @@ function ServerTeam() {
   const writes = useAssignmentWrites()
   const busy = useAssignmentWritesPending()
   const [fault, refuse] = useRefusal()
+  const mayGive = useMayGiveOut()
+  const toGive = useWaiting().data?.total ?? 0
   const again = async () => {
     const out = await writes.replace()
     if (out.error) {
@@ -95,6 +100,7 @@ function ServerTeam() {
     <Team
       server
       waiting={nobody.data?.orders ?? 0}
+      give={mayGive ? toGive : null}
       desks={(desk.data?.departments ?? []).map((d) => d.name)}
       first={[{ label: AGAIN, refused: busy ? 'A change to who has what is still being saved. Try again in a moment.' : null, onSelect: () => void again() }]}
       fault={fault}
