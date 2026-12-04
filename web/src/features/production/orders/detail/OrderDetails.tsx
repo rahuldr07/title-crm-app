@@ -11,7 +11,7 @@ import { detailLines } from './orderForm'
 
 export type Point = (t: Target | null, show?: boolean) => void
 
-function Tag({ t, set, onPoint }: { t: Target | null; set: DocSet | null; onPoint: Point }) {
+export function Tag({ t, set, onPoint }: { t: Target | null; set: DocSet | null; onPoint: Point }) {
   const text = tagOf(t, set)
   if (!t || !text) return null
   return (
@@ -21,10 +21,10 @@ function Tag({ t, set, onPoint }: { t: Target | null; set: DocSet | null; onPoin
   )
 }
 
-function Row({ t, lit, onPoint, children }: { t: Target | null; lit: string | null; onPoint: Point; children: ReactNode }) {
+export function Row({ t, lit, onPoint, className, children }: { t: Target | null; lit: string | null; onPoint: Point; className?: string | false; children: ReactNode }) {
   return (
     <div
-      className={cn('group flex min-h-8 flex-wrap items-center gap-x-2 rounded-xs px-2 text-sm hover:bg-surface3 [&>:last-child]:ml-auto', t && lit === t.key && 'ring-2 ring-primary')}
+      className={cn('group flex min-h-8 flex-wrap items-center gap-x-2 rounded-xs px-2 text-sm hover:bg-surface3 [&>:last-child]:ml-auto', className, t && lit === t.key && 'ring-2 ring-primary')}
       onPointerEnter={() => onPoint(t)}
       onFocus={() => onPoint(t)}
     >

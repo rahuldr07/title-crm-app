@@ -196,7 +196,7 @@ export function useChoices(): Choices {
   const counties = useCoverage().counties
   return useMemo(
     () => ({
-      client: clients.filter((c) => !server || c.id).map((c) => [server ? (c.id ?? '') : c.n, c.dn || c.n] as const),
+      client: clients.filter((c) => !server || c.id).map((c) => [server ? (c.id ?? '') : c.n, c.n] as const),
       product: server ? products.map((p) => [p.id, p.name] as const) : PRODUCTS.map((p) => [p.id, p.n] as const),
       county: counties.filter((c) => !server || c.id).map((c) => [server ? (c.id ?? '') : `${c.n}, ${c.st}`, `${c.n}, ${c.st}`] as const),
       due: TIERS,
@@ -205,9 +205,9 @@ export function useChoices(): Choices {
   )
 }
 
-const namesOf = (c: Choices): Names => {
+const namesOf = (c: Choices, codes: ReadonlyMap<string, string>): Names => {
   const find = (list: Choices['client']) => (id: string) => list.find(([v]) => v === id)?.[1] ?? id
-  return { client: find(c.client), product: find(c.product), county: find(c.county) }
+  return { client: find(c.client), code: (id) => codes.get(id) ?? find(c.client)(id), product: find(c.product), county: find(c.county) }
 }
 
 export function useInbox(view: View) {
@@ -220,7 +220,8 @@ export function useInbox(view: View) {
   const seed = useSeedDrafts()
   const seedWrites = useSeedWrites(seed)
   const choices = useChoices()
-  const names = useMemo(() => namesOf(choices), [choices])
+  const clients = useClients()
+  const names = useMemo(() => namesOf(choices, new Map(clients.map((c) => [server ? (c.id ?? '') : c.n, c.dn || c.n]))), [choices, clients, server])
   const lists = view === 'waiting' ? [review, ready] : view === 'created' ? [created] : [dismissed]
   const [a, b, c, e] = [review.data, ready.data, created.data, dismissed.data]
   const drafts = useMemo(() => {

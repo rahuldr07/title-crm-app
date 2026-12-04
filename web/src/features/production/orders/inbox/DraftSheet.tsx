@@ -1,14 +1,19 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { DraftChange, IntakeEvent, WireDraft } from '@/domain/intake/intake.api'
-import { problemLine } from '@/domain/intake/history'
-import { GROUPS, batchOf, isProblem, placeOf, targetOf, type FieldKey, type FieldRow, type Names } from '@/domain/intake/takeIn'
+import { problemLine, stepLine } from '@/domain/intake/history'
+import { GROUPS, batchOf, chipOf, isProblem, placeOf, targetOf, type FieldKey, type FieldRow, type Names } from '@/domain/intake/takeIn'
 import { cn } from '@/shared/lib/cn'
 import { tagOf, type DocSet, type Target } from '@/shared/lib/docView'
 import { MONTHS, TZ, fmtTime } from '@/shared/lib/format'
+import { dayLabel, istClock, istDay, zoneLabel } from '@/shared/lib/ist'
 import { Banner } from '@/shared/ui/Banner'
-import { Btn, Press } from '@/shared/ui/Button'
+import { IconButton, Press } from '@/shared/ui/Button'
+import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
-import { IntakeHistory } from '@/shared/ui/IntakeHistory'
+import { Timeline } from '@/shared/ui/DetailList'
+import { Icon } from '@/shared/ui/Icon'
+import { Row, Tag } from '@/features/production/orders/detail/OrderDetails'
+import { common } from '@/features/production/orders/detail/orderForm'
 import { ACTED, changeText, statusLine, whenOf } from './draftText'
 import { FieldFix } from './FieldFix'
 
@@ -18,13 +23,30 @@ const dayMonth = (d: Date) => `${d.getDate()} ${MONTHS[d.getMonth()] ?? ''}`
 
 type Point = (t: Target | null, show?: boolean) => void
 
-function Tag({ t, set, onPoint }: { t: Target | null; set: DocSet | null; onPoint: Point }) {
-  const text = tagOf(t, set)
-  if (!t || !text) return null
+function History({ events, from, open }: { events: readonly IntakeEvent[]; from: string; open: boolean }) {
+  const steps = events.map((e) => ({ e, ...stepLine(e, from) }))
+  const shown = steps.filter((s, i) => s.e.step !== 'checked' || s.text !== steps.slice(0, i).findLast((p) => p.e.step === 'checked')?.text)
+  const days = new Map<string, typeof shown>()
+  for (const s of shown) {
+    const day = istDay(new Date(s.e.at))
+    days.set(day, [...(days.get(day) ?? []), s])
+  }
   return (
-    <Press label={`${text}: show where this was read`} className="tf-badge tf-badge--secondary hover:bg-surface3" onClick={() => onPoint(t, true)}>
-      {text}
-    </Press>
+    <details open={open || steps.some((s) => s.tone === 'bad')} className="mt-4 px-2">
+      <summary className="tf-eyebrow cursor-pointer">History · {shown.length} {shown.length === 1 ? 'step' : 'steps'}</summary>
+      {shown.length ? (
+        [...days].map(([day, list]) => (
+          <section key={day} aria-label={dayLabel(day)}>
+            <p className="mt-2 text-13 text-ink2">
+              {dayLabel(day)} · {zoneLabel()}
+            </p>
+            <Timeline entries={list.map((s, i) => ({ id: `${i}-${s.e.at}`, when: istClock(s.e.at), who: s.text, what: null, tone: s.tone }))} />
+          </section>
+        ))
+      ) : (
+        <p className="tf-muted mt-2">Nothing has been recorded for this mail yet.</p>
+      )}
+    </details>
   )
 }
 
@@ -33,11 +55,11 @@ export function DraftSheet({
   history,
   rows,
   set,
-  place,
   names,
   server,
   lit,
   busy,
+  form,
   onPoint,
   onFix,
 }: {
@@ -45,11 +67,11 @@ export function DraftSheet({
   history: readonly IntakeEvent[]
   rows: readonly FieldRow[]
   set: DocSet | null
-  place: string
   names: Names
   server: boolean
   lit: string | null
   busy: boolean
+  form: ReactNode
   onPoint: Point
   onFix: (body: DraftChange) => Promise<string | null>
 }) {
@@ -59,30 +81,43 @@ export function DraftSheet({
   const like = open ? draft.duplicate_of_order_number : null
   const made = draft.duplicate_of_order_created_at
   const m = draft.message
+  const chip = chipOf(draft)
+  const source = common(rows.flatMap((r) => tagOf(r.target, set) ?? []))
+  const first = rows.find((r) => source && tagOf(r.target, set) === source)?.target
+  const todo = open ? draft.reading === 'reading' || !!left || !!like || draft.kind !== 'new_order' : draft.status === 'dismissed'
+  const meta = [
+    draft.client_id ? names.client(draft.client_id) : null,
+    `from ${m.from_address}`,
+    draft.ordered_by_address && draft.ordered_by_address !== m.from_address ? `ordered by ${draft.ordered_by_name ?? draft.ordered_by_address}` : null,
+    `${fmtTime(whenOf(m.received_at, server))} ${TZ}`,
+    batchOf(draft),
+    `${m.attachments.length} attached`,
+  ]
 
   const line = (r: FieldRow) => {
     const problem = open && isProblem(r.state)
     const value = r.state === 'left_for_searcher' && !r.value ? 'Left for the searcher to find' : problem && r.state !== 'unsure' ? (SHOWN[r.state] ?? r.value) : r.value
+    const tag = tagOf(r.target, set)
     return (
-      <div
-        key={r.key}
-        className={cn('grid gap-x-3 gap-y-1 rounded-ctl px-3 py-2 @min-[34rem]:grid-cols-[9rem_minmax(0,1fr)_auto]', problem && 'bg-warning-soft', lit === r.key && 'ring-2 ring-primary')}
-        onPointerEnter={() => onPoint(r.target)}
-        onFocus={() => onPoint(r.target)}
-      >
-        <span className="pt-0.5 text-13 text-ink2">{r.label}</span>
-        <span className={cn('min-w-0 break-words', value ? 'text-lg font-medium' : 'text-ink2')}>{value ?? 'Not given'}</span>
-        <span className="flex flex-wrap items-center gap-1.5">
+      <Row key={r.key} t={r.target} lit={lit} onPoint={onPoint} className={problem && 'bg-warning-soft hover:bg-warning-soft'}>
+        <span className="w-26 flex-none text-13 text-ink2">{r.label}</span>
+        <span className={cn('min-w-0 flex-1 basis-32 break-words', value ? 'font-medium' : 'text-ink2')}>{value ?? 'Not given'}</span>
+        <span className="flex items-center gap-1">
           {problem ? <Chip kind="r">Check</Chip> : ACTED.has(r.state) ? <Chip kind="v">✓ Checked</Chip> : null}
-          <Tag t={r.target} set={set} onPoint={onPoint} />
+          {tag && tag !== source ? <Tag t={r.target} set={set} onPoint={onPoint} /> : null}
           {open && !problem && editing !== r.key ? (
-            <Btn size="sm" variant="ghost" aria-label={`Edit ${r.label}`} onClick={() => setEditing(r.key)}>
-              Edit
-            </Btn>
+            <IconButton
+              size="icon"
+              label={`Edit ${r.label}`}
+              className="h-7 w-7 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100"
+              onClick={() => setEditing(r.key)}
+            >
+              <Icon name="pencil" />
+            </IconButton>
           ) : null}
         </span>
         {open && (problem || editing === r.key) ? (
-          <div className="@min-[34rem]:col-span-3">
+          <div className="basis-full pb-2">
             <FieldFix
               row={r}
               draft={draft}
@@ -98,63 +133,72 @@ export function DraftSheet({
             />
           </div>
         ) : null}
-      </div>
+      </Row>
     )
   }
 
   return (
     <div className="min-w-0">
-      <p className="text-13 break-words text-ink2">
-        {place}{batchOf(draft) ? ` · ${batchOf(draft)}` : ''} · from {m.from_address}
-        {draft.ordered_by_address && draft.ordered_by_address !== m.from_address ? ` · ordered by ${draft.ordered_by_name ?? draft.ordered_by_address}` : ''} · {fmtTime(whenOf(m.received_at, server))} {TZ} · {m.attachments.length} attached
-      </p>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <h2 className="text-xl font-semibold break-words">{placeOf(draft) ?? m.subject ?? 'No address read'}</h2>
+        <Chip kind={chip.tone}>{chip.text}</Chip>
+      </div>
+      <p className="mt-1 text-13 break-words text-ink2">{meta.filter(Boolean).join(' · ')}</p>
       {draft.client_via === 'forward' ? <p className="text-13 text-ink2">Matched from a forwarded mail</p> : null}
       {m.attachments_dropped ? (
         <p className="text-13 text-ink2">
           {m.attachments_dropped} attachment{m.attachments_dropped === 1 ? ' was' : 's were'} too large or not allowed, and not kept.
         </p>
       ) : null}
-      <h2 className="mt-1 text-xl font-semibold break-words">{placeOf(draft) ?? m.subject ?? 'No address read'}</h2>
-      <p className={cn('mt-1 mb-4 text-sm', left || like || (open && draft.kind !== 'new_order') ? 'text-warning-text' : 'text-success-text')}>
-        {statusLine(draft, open ? left : 0)}
-      </p>
-      {draft.problem ? <Banner tone="warning" title={problemLine(draft.problem, history)} /> : null}
-      {like ? (
-        <Banner tone="warning" title={`Looks like order ${like}${made ? `, created ${dayMonth(whenOf(made, server))}` : ''}.`}>
-          {changeText(draft, names)}
-        </Banner>
-      ) : null}
-      {GROUPS.map((g) => (
-        <section key={g.title} aria-label={g.title} className="mb-4">
-          <h3 className="tf-eyebrow mb-1 px-3">{g.title}</h3>
-          {rows.filter((r) => g.keys.includes(r.key) || (g.title === 'Property' && r.key === 'legal')).map(line)}
-        </section>
-      ))}
-      <section aria-label="Client instructions" className="mb-4">
-        <h3 className="tf-eyebrow mb-1 px-3">
-          Client instructions{draft.instructions.length ? <span className="font-normal"> · these stay at the top of the order page</span> : null}
-        </h3>
-        {draft.instructions.length ? (
-          draft.instructions.map((ins, i) => {
-            const t = targetOf(`instruction-${i}`, 'This instruction', ins.source)
-            return (
-              <div key={i} className={cn('flex flex-wrap items-center gap-2 rounded-ctl px-3 py-2', lit === t.key && 'ring-2 ring-primary')} onPointerEnter={() => onPoint(t)} onFocus={() => onPoint(t)}>
-                <span className="min-w-0 flex-1 basis-60 break-words">{ins.text}</span>
-                {ins.only_in_email ? <Chip kind="r">Only in the email</Chip> : null}
-                <Tag t={t} set={set} onPoint={onPoint} />
-              </div>
-            )
-          })
-        ) : (
-          <p className="px-3 py-2 text-ink2">None on the form or in the email</p>
-        )}
-      </section>
-      <section aria-label="History of this mail" className="mb-4">
-        <h3 className="tf-eyebrow mb-1 px-3">History</h3>
-        <div className="px-3">
-          <IntakeHistory events={history} from={m.from_address} />
-        </div>
-      </section>
+      {todo ? <p className={cn('mt-1 text-sm', open ? 'text-warning-text' : 'text-ink2')}>{statusLine(draft, open ? left : 0)}</p> : null}
+      <div className="mt-3">
+        {draft.problem ? <Banner tone="warning" title={problemLine(draft.problem, history)} /> : null}
+        {like ? (
+          <Banner tone="warning" title={`Looks like order ${like}${made ? `, created ${dayMonth(whenOf(made, server))}` : ''}.`}>
+            {changeText(draft, names)}
+          </Banner>
+        ) : null}
+      </div>
+      <Card>
+        <CardHead title="Order details" actions={form} />
+        <CardBody>
+          {source && first ? (
+            <Press label={`Read from ${source}: show where this was read`} className="mb-2 px-2 text-13 text-ink2 hover:underline" onClick={() => onPoint(first, true)}>
+              Read from {source}
+            </Press>
+          ) : null}
+          <div className="@container">
+            <div className="grid gap-x-6 gap-y-3 @min-[40rem]:grid-cols-2">
+              {GROUPS.map((g) => (
+                <section key={g.title} aria-label={g.title} className="min-w-0">
+                  <h3 className="tf-eyebrow px-2">{g.title}</h3>
+                  {rows.filter((r) => g.keys.includes(r.key) || (g.title === 'Property' && r.key === 'legal')).map(line)}
+                </section>
+              ))}
+              <section aria-label="Client instructions" className="min-w-0">
+                <h3 className="tf-eyebrow px-2">Client instructions</h3>
+                {draft.instructions.length ? (
+                  draft.instructions.map((ins, i) => {
+                    const t = targetOf(`instruction-${i}`, 'This instruction', ins.source)
+                    const tag = tagOf(t, set)
+                    return (
+                      <Row key={i} t={t} lit={lit} onPoint={onPoint}>
+                        <span className="min-w-0 flex-1 basis-40 break-words">{ins.text}</span>
+                        <span className="flex flex-wrap items-center gap-1.5">
+                          {ins.only_in_email ? <Chip kind="r">Only in the email</Chip> : tag && tag !== source ? <Tag t={t} set={set} onPoint={onPoint} /> : null}
+                        </span>
+                      </Row>
+                    )
+                  })
+                ) : (
+                  <p className="px-2 py-1 text-sm text-ink2">None on the form or in the email</p>
+                )}
+              </section>
+            </div>
+          </div>
+          <History events={history} from={m.from_address} open={!!draft.problem} />
+        </CardBody>
+      </Card>
     </div>
   )
 }

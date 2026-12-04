@@ -27,7 +27,7 @@ export const REASON_WORDS: Record<string, string> = {
 
 const skippedAs = (code: string): string => (code === 'intake.duplicate_order' ? 'duplicate' : code.includes('.') ? 'refused' : code)
 
-export function todayOf(waiting: readonly WireDraft[], created: readonly WireDraft[], server: boolean, paused: boolean): { automatic: number; reasons: (readonly [string, number])[] } {
+export function todayOf(waiting: readonly WireDraft[], created: readonly WireDraft[], server: boolean, paused: boolean): { automatic: number; waiting: number; reasons: (readonly [string, number])[] } {
   const key = (d: Date) => d.getFullYear() * 10000 + d.getMonth() * 100 + d.getDate()
   const day = (iso: string) => key(server ? etWall(iso) : new Date(iso))
   const today = key(server ? etWall(wallNow().toISOString()) : now())
@@ -40,6 +40,7 @@ export function todayOf(waiting: readonly WireDraft[], created: readonly WireDra
   const word = (r: string) => REASON_WORDS[r] ?? r
   return {
     automatic: created.filter((d) => d.automatic && day(d.decided_at ?? d.created_at) === today).length,
+    waiting: waiting.filter((d) => day(d.message.received_at) === today).length,
     reasons: [...counts].sort((a, b) => b[1] - a[1] || word(a[0]).localeCompare(word(b[0]))),
   }
 }

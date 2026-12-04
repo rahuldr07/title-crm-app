@@ -1,17 +1,16 @@
 import { REASON_WORDS, type todayOf } from '@/domain/intake/today'
-import { Btn } from '@/shared/ui/Button'
-import { Note } from '@/shared/ui/Layout'
+import { Chip } from '@/shared/ui/Chip'
+import { Tip } from '@/shared/ui/Tip'
 
-export function InboxToday({ today, paused, onOpen }: { today: ReturnType<typeof todayOf>; paused: boolean; onOpen: () => void }) {
+export function InboxToday({ today, paused }: { today: ReturnType<typeof todayOf>; paused: boolean }) {
   return (
-    <div className="mb-3 flex flex-col items-start gap-1">
-      <Btn variant="ghost" size="sm" onClick={onOpen}>
-        Done automatically today: {today.automatic}
-      </Btn>
-      <p className="text-13 text-ink2">
-        {today.reasons.length ? `Waiting today: ${today.reasons.map(([r, n]) => `${REASON_WORDS[r] ?? r} ${n}`).join(' · ')}` : 'Nothing from today is waiting.'}
-      </p>
-      {paused ? <Note>Automatic orders from mail are paused for the whole company.</Note> : null}
-    </div>
+    <span className="flex flex-wrap items-center gap-2 text-13 text-ink2">
+      <Tip text={today.reasons.map(([r, n]) => `${REASON_WORDS[r] ?? r} ${n}`).join(' · ') || undefined}>
+        <span>
+          Today: {today.automatic} automatic · {today.waiting} waiting
+        </span>
+      </Tip>
+      {paused ? <Chip kind="r">Automatic orders paused</Chip> : null}
+    </span>
   )
 }

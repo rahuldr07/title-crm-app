@@ -39,6 +39,7 @@ export const WIRES: Record<FieldKey, readonly string[]> = {
 
 export interface Names {
   client: (id: string) => string
+  code: (id: string) => string
   product: (id: string) => string
   county: (id: string) => string
 }

@@ -19,7 +19,7 @@ interface Line {
   left: boolean
 }
 
-const common = (tags: string[]): string | null => {
+export const common = (tags: string[]): string | null => {
   const count = new Map<string, number>()
   for (const t of tags) count.set(t, (count.get(t) ?? 0) + 1)
   return [...count].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null

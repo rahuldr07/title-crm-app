@@ -90,7 +90,7 @@ export function FieldFix({
 
   if (row.state === 'conflict')
     return (
-      <div data-fix="" className="mt-1 scroll-mt-[calc(var(--topbar-height)+--spacing(4))]">
+      <div data-fix="" className="mt-1 scroll-mt-[calc(var(--topbar-height)+--spacing(4))] scroll-mb-[calc(var(--actions-h,0rem)+--spacing(4))]">
         <p className="mb-2 text-sm">The form and the email say different things. Pick the right one.</p>
         <div className="flex flex-wrap gap-2">
           {row.options.map((o) => (
@@ -121,7 +121,7 @@ export function FieldFix({
     <Input label={row.label} value={text} onChange={(e) => setText(e.target.value)} className="min-w-0 flex-1" />
   )
   return (
-    <div data-fix="" className="mt-1 scroll-mt-[calc(var(--topbar-height)+--spacing(4))]" onKeyDown={enter}>
+    <div data-fix="" className="mt-1 scroll-mt-[calc(var(--topbar-height)+--spacing(4))] scroll-mb-[calc(var(--actions-h,0rem)+--spacing(4))]" onKeyDown={enter}>
       {onCancel ? null : <p className="mb-2 text-sm">{LEAD[row.state] ?? ''}</p>}
       {piece ? (
         <div className="mb-2 max-h-80 overflow-y-auto">

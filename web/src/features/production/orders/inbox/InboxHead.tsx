@@ -23,11 +23,11 @@ function Address() {
   const mailbox = server ? (address.data?.address ?? null) : mailboxAddress(tenant.name)
   if (mailbox)
     return (
-      <>
-        Forward or CC client order emails to <b className="inline-block max-w-full align-bottom font-mono break-all">{mailbox}</b> <CopyButton value={mailbox} what="intake address" />
-      </>
+      <span className="text-13">
+        Forward or CC client order emails to <b className="font-medium break-words">{mailbox}</b> <CopyButton value={mailbox} what="intake address" />
+      </span>
     )
-  return address.isLoading ? 'Loading the intake address.' : 'No intake address yet. Someone who manages order intake opens this page to create it.'
+  return <span className="text-13">{address.isLoading ? 'Loading the intake address.' : 'No intake address yet. Someone who manages order intake opens this page to create it.'}</span>
 }
 
 export function InboxHead() {

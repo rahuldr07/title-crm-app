@@ -219,9 +219,9 @@ function Inbox() {
       <InboxHead />
       <Fault text={failed ? 'The drafts could not be read from the server. Reload to try again.' : null} />
       {capped ? <Note bottom={12}>Showing the newest 200 of each kind.</Note> : null}
-      <InboxToday today={today} paused={paused} onOpen={() => { setView('created'); setCur(null) }} />
-      <div className="mb-3">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <Seg label="Show" value={view} onChange={(v) => { setView(v); setCur(null) }} options={[['waiting', 'Waiting', waiting], ['created', 'Created'], ['dismissed', 'Dismissed']]} />
+        <InboxToday today={today} paused={paused} />
       </div>
       <DocDock set={set} target={target} spots={spots} onPoint={setLit} open={open} onOpen={setOpen} popOut={draft ? `/orders/inbox/${draft.id}/form` : null} button={false}>
         {loading ? (
@@ -230,14 +230,35 @@ function Inbox() {
           <Note>{view === 'waiting' ? 'No emails waiting. Each email forwarded to the address above becomes a draft here, and becomes an order when a person creates it, or by itself for clients switched on.' : 'Nothing here.'}</Note>
         ) : (
           <div className="@container">
-            <div className="grid gap-(--stack) @min-[52rem]:grid-cols-[15.5rem_minmax(0,1fr)]">
+            <div className="grid gap-(--stack) @min-[52rem]:grid-cols-[18rem_minmax(0,1fr)]">
               <InboxQueue drafts={drafts} current={draft.id} onPick={go} head={head} names={names} server={server} />
               <div ref={details} className="@container min-w-0">
                 <p className="sr-only" aria-live="polite">
                   {`${place}, ${placeOf(draft) ?? draft.message.subject ?? ''}. ${statusLine(draft, live ? problems.length : 0)}`}
                 </p>
-                <DraftSheet key={draft.id} draft={draft} history={history} rows={rows} set={set} place={place} names={names} server={server} lit={lit} busy={pending} onPoint={point} onFix={fix} />
-                <div ref={bar} className="sticky bottom-[calc(var(--bar-h)+env(safe-area-inset-bottom))] border-t border-border bg-card py-3 min-[821px]:bottom-0">
+                <DraftSheet
+                  key={draft.id}
+                  draft={draft}
+                  history={history}
+                  rows={rows}
+                  set={set}
+                  names={names}
+                  server={server}
+                  lit={lit}
+                  busy={pending}
+                  onPoint={point}
+                  onFix={fix}
+                  form={
+                    <Btn size="sm" variant="outline" aria-pressed={open && !!set} aria-keyshortcuts="o" {...blockedBy(!set && 'The client documents are still loading.')} onClick={() => setOpen(!open)}>
+                      <span className="max-[820px]:sr-only">Order form</span>
+                      <span className="min-[821px]:hidden">
+                        <Icon name="file" />
+                      </span>
+                      <Key k="O" />
+                    </Btn>
+                  }
+                />
+                <div ref={bar} className="sticky bottom-[calc(var(--bar-h)+env(safe-area-inset-bottom))] z-(--z-sticky) mt-3 border-t border-border bg-card py-3 shadow-float min-[821px]:bottom-0">
                   <Fault text={fault} />
                   <div data-actions="" className="flex flex-wrap items-center gap-2">
                     {cancelling ? (
@@ -333,14 +354,7 @@ function Inbox() {
                         />
                       </span>
                     ) : null}
-                    <span className="flex-1" />
-                    <Btn variant="outline" aria-pressed={open && !!set} aria-keyshortcuts="o" {...blockedBy(!set && 'The client documents are still loading.')} onClick={() => setOpen(!open)}>
-                      <span className="max-[820px]:sr-only">Order form</span>
-                      <span className="min-[821px]:hidden">
-                        <Icon name="file" />
-                      </span>
-                      <Key k="O" />
-                    </Btn>
+                    <span className="ml-auto text-13 text-ink2">{place}</span>
                   </div>
                 </div>
               </div>
