@@ -764,6 +764,63 @@ class ReplaceOut(BaseModel):
     carried: int
 
 
+GiveOutIds = Annotated[list[UUID], Field(max_length=200)]
+
+
+class GiveOutPreview(BaseModel):
+    order_ids: GiveOutIds | None = None
+
+
+class GiveOut(BaseModel):
+    order_ids: Annotated[GiveOutIds, Field(min_length=1)]
+
+
+class GiveOutStage(BaseModel):
+    stage: Stage
+    checkpoint_at: Instant
+    department_name: str | None
+    person_id: UUID | None
+    person_name: str | None
+    level_name: str | None
+    load: int
+    target: int
+    day: Day | None
+    reason: str | None
+    cause: str | None
+    advice: str | None
+
+
+class GiveOutOrder(BaseModel):
+    order_id: UUID
+    number: str
+    client_name: str
+    product_name: str
+    tier: Tier
+    due_at: Instant
+    stages: list[GiveOutStage]
+
+
+class GiveOutOut(BaseModel):
+    orders: list[GiveOutOrder]
+    skipped: list[str]
+
+
+class WaitingOrder(BaseModel):
+    order_id: UUID
+    number: str
+    client_name: str
+    product_name: str
+    tier: Tier
+    received_at: Instant
+    due_at: Instant
+    address: str
+
+
+class WaitingOut(BaseModel):
+    orders: list[WaitingOrder]
+    total: int
+
+
 class PreviewAssignee(BaseModel):
     stage: Stage
     placed: bool

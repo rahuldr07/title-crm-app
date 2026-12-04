@@ -1,10 +1,10 @@
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
 from datetime import date
 from uuid import UUID
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import case, func, or_, select
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.jobs import defer
@@ -34,13 +34,15 @@ from titlecrm.modules.assignment import (
     StageFacts as StageFact,
 )
 from titlecrm.modules.orders import rules
-from titlecrm.modules.orders.loading import record_event, stop_marks
+from titlecrm.modules.orders.loading import load_statuses, record_event, stop_marks
 from titlecrm.modules.orders.models import Order, OrderStage
 from titlecrm.modules.staff import account_of_member
 
 THREAD_JOB = "chat.sync_order_thread"
 CLOSED = (rules.SENT, rules.CANCELED)
 URGENT = {GONE, Soft.UNAVAILABLE.value, Builtin.DEPARTMENT.value, Builtin.SELF_REVIEW.value}
+GIVE_OUT_LIMIT = 200
+TIER_RANK = {rules.Tier.RUSH: 0, rules.Tier.PRIORITY: 1, rules.Tier.STANDARD: 2}
 
 
 @dataclass(frozen=True, slots=True)
@@ -420,3 +422,18 @@ async def rest_of(ctx: RequestContext, order: Order, stages: Iterable[OrderStage
     world = await load_world(ctx)
     loads = await load_counts(ctx, {world.plan_day})
     return plan_rest(world, facts_of(order, stages), loads, world.plan_day)
+
+
+async def waiting_orders(
+    ctx: RequestContext, ids: Sequence[UUID] | None, *, lock: bool
+) -> list[Order]:
+    waits = [s.code for s in await load_statuses(ctx) if s.kind == rules.EXCEPTION]
+    query = (
+        select(Order)
+        .where(Order.give_out_pending, Order.status_code.not_in([*CLOSED, *waits]))
+        .order_by(case(TIER_RANK, value=Order.tier), Order.due_at, Order.received_at, Order.id)
+        .limit(GIVE_OUT_LIMIT)
+    )
+    if ids is not None:
+        query = query.where(Order.id.in_(ids))
+    return list(await ctx.db.scalars(query.with_for_update() if lock else query))

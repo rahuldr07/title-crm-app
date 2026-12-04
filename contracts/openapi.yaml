@@ -14644,6 +14644,237 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemOut'
+  /api/assignment/waiting:
+    get:
+      tags:
+      - assignment
+      summary: Waiting Orders
+      operationId: assignment_waiting_orders
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WaitingOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/assignment/give-out/preview:
+    post:
+      tags:
+      - assignment
+      summary: Preview Give Out
+      operationId: assignment_preview_give_out
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GiveOutPreview'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GiveOutOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+  /api/assignment/give-out:
+    post:
+      tags:
+      - assignment
+      summary: Give Out
+      operationId: assignment_give_out
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GiveOut'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GiveOutOut'
+        '400':
+          description: Bad Request
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '401':
+          description: Unauthorized
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '403':
+          description: Forbidden
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '404':
+          description: Not Found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '409':
+          description: Conflict
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '410':
+          description: Gone
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '413':
+          description: Content Too Large
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '422':
+          description: Unprocessable Content
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '429':
+          description: Too Many Requests
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
+        '500':
+          description: Internal Server Error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemOut'
   /api/assignment/replace:
     post:
       tags:
@@ -46295,6 +46526,157 @@ components:
       - gross
       - tds
       title: Form138RowOut
+    GiveOut:
+      properties:
+        order_ids:
+          items:
+            type: string
+            format: uuid
+          type: array
+          maxItems: 200
+          minItems: 1
+          title: Order Ids
+      type: object
+      required:
+      - order_ids
+      title: GiveOut
+    GiveOutOrder:
+      properties:
+        order_id:
+          type: string
+          format: uuid
+          title: Order Id
+        number:
+          type: string
+          title: Number
+        client_name:
+          type: string
+          title: Client Name
+        product_name:
+          type: string
+          title: Product Name
+        tier:
+          $ref: '#/components/schemas/Tier'
+        due_at:
+          type: string
+          format: date-time
+          title: Due At
+        stages:
+          items:
+            $ref: '#/components/schemas/GiveOutStage'
+          type: array
+          title: Stages
+      type: object
+      required:
+      - order_id
+      - number
+      - client_name
+      - product_name
+      - tier
+      - due_at
+      - stages
+      title: GiveOutOrder
+    GiveOutOut:
+      properties:
+        orders:
+          items:
+            $ref: '#/components/schemas/GiveOutOrder'
+          type: array
+          title: Orders
+        skipped:
+          items:
+            type: string
+          type: array
+          title: Skipped
+      type: object
+      required:
+      - orders
+      - skipped
+      title: GiveOutOut
+    GiveOutPreview:
+      properties:
+        order_ids:
+          anyOf:
+          - items:
+              type: string
+              format: uuid
+            type: array
+            maxItems: 200
+          - type: 'null'
+          title: Order Ids
+      type: object
+      title: GiveOutPreview
+    GiveOutStage:
+      properties:
+        stage:
+          $ref: '#/components/schemas/titlecrm__modules__orders__rules__Stage'
+        checkpoint_at:
+          type: string
+          format: date-time
+          title: Checkpoint At
+        department_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Department Name
+        person_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Person Id
+        person_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Person Name
+        level_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Level Name
+        load:
+          type: integer
+          title: Load
+        target:
+          type: integer
+          title: Target
+        day:
+          anyOf:
+          - type: string
+            format: date
+          - type: 'null'
+          title: Day
+        reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reason
+        cause:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Cause
+        advice:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Advice
+      type: object
+      required:
+      - stage
+      - checkpoint_at
+      - department_name
+      - person_id
+      - person_name
+      - level_name
+      - load
+      - target
+      - day
+      - reason
+      - cause
+      - advice
+      title: GiveOutStage
     GlanceOut:
       properties:
         invoices:
@@ -57699,6 +58081,60 @@ components:
       - county
       - lead
       title: WaitingOn
+    WaitingOrder:
+      properties:
+        order_id:
+          type: string
+          format: uuid
+          title: Order Id
+        number:
+          type: string
+          title: Number
+        client_name:
+          type: string
+          title: Client Name
+        product_name:
+          type: string
+          title: Product Name
+        tier:
+          $ref: '#/components/schemas/Tier'
+        received_at:
+          type: string
+          format: date-time
+          title: Received At
+        due_at:
+          type: string
+          format: date-time
+          title: Due At
+        address:
+          type: string
+          title: Address
+      type: object
+      required:
+      - order_id
+      - number
+      - client_name
+      - product_name
+      - tier
+      - received_at
+      - due_at
+      - address
+      title: WaitingOrder
+    WaitingOut:
+      properties:
+        orders:
+          items:
+            $ref: '#/components/schemas/WaitingOrder'
+          type: array
+          title: Orders
+        total:
+          type: integer
+          title: Total
+      type: object
+      required:
+      - orders
+      - total
+      title: WaitingOut
     WaitingStatusIn:
       properties:
         code:

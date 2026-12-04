@@ -1,4 +1,5 @@
 from titlecrm.modules.assignment.loading import ensure_settings as ensure_settings
+from titlecrm.modules.assignment.loading import level_names as level_names
 from titlecrm.modules.assignment.loading import load_world as load_world
 from titlecrm.modules.assignment.planning import GONE as GONE
 from titlecrm.modules.assignment.planning import Loads as Loads

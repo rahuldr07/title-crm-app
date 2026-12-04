@@ -1,4 +1,6 @@
-from collections.abc import Awaitable, Callable
+from collections import defaultdict
+from collections.abc import Awaitable, Callable, Mapping
+from dataclasses import replace
 from datetime import datetime, timedelta
 from uuid import UUID
 
@@ -14,16 +16,23 @@ from titlecrm.core.jobs import app, defer
 from titlecrm.core.models import Counter
 from titlecrm.core.refusal import Refusal
 from titlecrm.modules.assignment import (
+    ADVICE,
+    Loads,
+    Placed,
     Plan,
+    Unplaced,
     assess,
     ensure_settings,
+    level_names,
     load_world,
     override_keys,
     person_of,
+    place_order,
     refuse_hard,
     soft_codes,
     trace_json,
 )
+from titlecrm.modules.clients import client_labels, product_labels
 from titlecrm.modules.orders import placement, rules
 from titlecrm.modules.orders.loading import (
     check_work,
@@ -59,6 +68,7 @@ from titlecrm.modules.orders.placement import (
     own_load,
     rest_of,
     stages_of,
+    waiting_orders,
     write,
 )
 from titlecrm.modules.orders.placement import (
@@ -74,6 +84,11 @@ from titlecrm.modules.orders.ratings import (
 from titlecrm.modules.orders.schemas import (
     AssignAll,
     AssignAllOut,
+    GiveOut,
+    GiveOutOrder,
+    GiveOutOut,
+    GiveOutPreview,
+    GiveOutStage,
     NoteCreate,
     NoteOut,
     OrderCancel,
@@ -964,3 +979,140 @@ async def replace_now(ctx: RequestContext) -> ReplaceOut:
         kept=done.kept,
         carried=done.carried,
     )
+
+
+def _given(
+    names: Mapping[str, str],
+    levels: dict[UUID, str],
+    start: Loads,
+    checkpoint: datetime,
+    one: Placed | Unplaced,
+) -> GiveOutStage:
+    if isinstance(one, Unplaced):
+        return GiveOutStage(
+            stage=rules.Stage(one.stage),
+            checkpoint_at=checkpoint,
+            department_name=names.get(one.stage),
+            person_id=None,
+            person_name=None,
+            level_name=None,
+            load=0,
+            target=0,
+            day=None,
+            reason=one.detail,
+            cause=one.cause.value,
+            advice=ADVICE[one.cause][1],
+        )
+    who = one.person
+    return GiveOutStage(
+        stage=rules.Stage(one.stage),
+        checkpoint_at=checkpoint,
+        department_name=names.get(one.stage),
+        person_id=who.account_id,
+        person_name=who.name,
+        level_name=levels.get(who.account_id),
+        load=start.get((who.account_id, one.day), 0),
+        target=who.target,
+        day=one.day,
+        reason=one.reason,
+        cause=None,
+        advice=None,
+    )
+
+
+async def _hand_out(
+    ctx: RequestContext,
+    order: Order,
+    held: dict[rules.Stage, OrderStage],
+    placed: list[Placed],
+    checkpoints: dict[rules.Stage, datetime],
+) -> None:
+    for row in held.values():
+        if row.status is not rules.StageStatus.FINISHED:
+            row.checkpoint_at = checkpoints[row.stage]
+    for one in placed:
+        write(
+            ctx,
+            held[rules.Stage(one.stage)],
+            Placement(
+                one.person.account_id, one.day, "given_out", trace_json(one.trace), one.reason
+            ),
+        )
+    order.give_out_pending = False
+    await ctx.db.flush()
+    for one in placed:
+        await record_event(
+            ctx,
+            order.id,
+            rules.Logged.PLACED,
+            data={
+                "stage": one.stage,
+                "from": None,
+                "to": str(one.person.account_id),
+                "source": "given_out",
+            },
+        )
+
+
+async def give_out(
+    ctx: RequestContext, body: GiveOutPreview | GiveOut, *, commit: bool
+) -> GiveOutOut:
+    ctx.require("assign.manage")
+    if commit:
+        await lock_assignment(ctx)
+        await ctx.set_command("orders.give_out")
+    orders = await waiting_orders(ctx, body.order_ids, lock=commit)
+    query = select(OrderStage).where(OrderStage.order_id.in_([o.id for o in orders]))
+    rows: dict[UUID, dict[rules.Stage, OrderStage]] = defaultdict(dict)
+    for row in await ctx.db.scalars(query.with_for_update() if commit else query):
+        rows[row.order_id][row.stage] = row
+    world = replace(await load_world(ctx), auto_place=True)
+    day = world.plan_day
+    loads = await load_counts(ctx, {day})
+    start = dict(loads)
+    calendar = await load_calendar(ctx)
+    levels = await level_names(ctx)
+    clients = await client_labels(ctx, {o.client_id for o in orders})
+    products = await product_labels(ctx, {o.product_id for o in orders})
+    handed: list[GiveOutOrder] = []
+    for order in orders:
+        held = rows[order.id]
+        placed, left = place_order(world, placement_facts(order, held.values()), loads, day)
+        split = dict(
+            calendar.in_zone(order.deadline_zone).checkpoints(
+                ctx.now, order.turnaround_hours, order.product_id, order.tier.value
+            )
+        )
+        checkpoints = {stage: min(split[stage.value], order.due_at) for stage in held}
+        if commit:
+            await _hand_out(ctx, order, held, placed, checkpoints)
+        acted = sorted(
+            [*placed, *left], key=lambda one: rules.STAGE_ORDER.index(rules.Stage(one.stage))
+        )
+        handed.append(
+            GiveOutOrder(
+                order_id=order.id,
+                number=order.number,
+                client_name=clients[order.client_id].name,
+                product_name=products[order.product_id].name,
+                tier=order.tier,
+                due_at=order.due_at,
+                stages=[
+                    _given(world.names, levels, start, checkpoints[rules.Stage(one.stage)], one)
+                    for one in acted
+                ],
+            )
+        )
+    if commit:
+        await holders_moved(ctx, [o.order_id for o in handed if any(s.person_id for s in o.stages)])
+    missing = set(body.order_ids or ()) - {o.id for o in orders}
+    skipped = (
+        list(
+            await ctx.db.scalars(
+                select(Order.number).where(Order.id.in_(missing)).order_by(Order.number)
+            )
+        )
+        if missing
+        else []
+    )
+    return GiveOutOut(orders=handed, skipped=skipped)

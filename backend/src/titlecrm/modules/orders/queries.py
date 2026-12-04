@@ -68,6 +68,7 @@ from titlecrm.modules.orders.placement import (
     load_counts,
     open_work,
     plan_replace,
+    waiting_orders,
 )
 from titlecrm.modules.orders.ratings import (
     FIGURES,
@@ -102,6 +103,8 @@ from titlecrm.modules.orders.schemas import (
     RatingOut,
     RuleEffect,
     RulePreview,
+    WaitingOrder,
+    WaitingOut,
     WorkFilter,
     WorkItem,
 )
@@ -676,6 +679,35 @@ async def give_out_count(ctx: RequestContext) -> int:
         Order.give_out_pending, Order.status_code.not_in([*CLOSED, *waits])
     )
     return await ctx.db.scalar(found) or 0
+
+
+async def waiting(ctx: RequestContext) -> WaitingOut:
+    ctx.require("assign.manage")
+    orders = await waiting_orders(ctx, None, lock=False)
+    clients = await client_labels(ctx, {o.client_id for o in orders})
+    products = await product_labels(ctx, {o.product_id for o in orders})
+    return WaitingOut(
+        orders=[
+            WaitingOrder(
+                order_id=o.id,
+                number=o.number,
+                client_name=clients[o.client_id].name,
+                product_name=products[o.product_id].name,
+                tier=o.tier,
+                received_at=o.received_at,
+                due_at=o.due_at,
+                address=", ".join(
+                    [
+                        o.property_street,
+                        o.property_city,
+                        f"{o.property_state} {o.property_zip or ''}".strip(),
+                    ]
+                ),
+            )
+            for o in orders
+        ],
+        total=await give_out_count(ctx),
+    )
 
 
 def _first(stages: list[ExceptionStage]) -> tuple[datetime, datetime]:
