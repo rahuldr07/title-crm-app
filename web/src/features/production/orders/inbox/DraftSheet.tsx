@@ -14,21 +14,16 @@ import { Timeline } from '@/shared/ui/DetailList'
 import { Icon } from '@/shared/ui/Icon'
 import { Row, Tag, type Point } from '@/features/production/orders/detail/rows'
 import { common } from '@/features/production/orders/detail/orderForm'
-import { ACTED, changeText, statusLine, whenOf } from './draftText'
+import { ACTED, changeText, statusLine, whenOf, withoutRepeats } from './draftText'
 import { FieldFix } from './FieldFix'
 
 const SHOWN: Record<string, string> = { conflict: 'Two different answers', missing: 'Missing', unreadable: 'Could not be read' }
-
-const PERSON = new Set(['changed', 'reopened', 'retried', 'dismissed'])
 
 const dayMonth = (d: Date) => `${d.getDate()} ${MONTHS[d.getMonth()] ?? ''}`
 
 function History({ events, from, open }: { events: readonly IntakeEvent[]; from: string; open: boolean }) {
   const steps = events.map((e) => ({ e, ...stepLine(e, from) }))
-  const shown = steps.filter((s, i) => {
-    const last = steps.slice(0, i).findLast((p) => p.e.step === 'checked' || PERSON.has(p.e.step))
-    return s.e.step !== 'checked' || last?.e.step !== 'checked' || last.text !== s.text
-  })
+  const shown = withoutRepeats(steps)
   const days = new Map<string, typeof shown>()
   for (const s of shown) {
     const day = istDay(new Date(s.e.at))

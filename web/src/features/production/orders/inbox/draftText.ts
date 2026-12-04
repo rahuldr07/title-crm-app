@@ -100,3 +100,12 @@ export function changeText(d: WireDraft, n: Names): string {
 }
 
 export const whenOf = (iso: string, server: boolean): Date => (server ? etWall(iso) : new Date(iso))
+
+const PERSON = new Set(['changed', 'reopened', 'retried', 'dismissed'])
+
+export function withoutRepeats<T extends { e: { step: string }; text: string }>(steps: readonly T[]): T[] {
+  return steps.filter((s, i) => {
+    const last = steps.slice(0, i).findLast((p) => p.e.step === 'checked' || PERSON.has(p.e.step))
+    return s.e.step !== 'checked' || last?.e.step !== 'checked' || last.text !== s.text
+  })
+}

@@ -1,5 +1,5 @@
 import { Icon } from '@/shared/ui/Icon'
-import { Suspense, lazy, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
@@ -53,13 +53,27 @@ export function DocDock({
   const overlay = phone || narrow
   const latest = useRef({ open, onOpen })
   const quiet = useRef(false)
-  useEffect(() => {
+  const shut = useRef(false)
+  const wasNarrow = useRef(false)
+  useLayoutEffect(() => {
     latest.current = { open, onOpen }
   })
-  useEffect(() => {
-    if (!narrow || !latest.current.open) return
-    quiet.current = true
-    latest.current.onOpen(false)
+  useLayoutEffect(() => {
+    if (wasNarrow.current === narrow) return
+    wasNarrow.current = narrow
+    const now = latest.current
+    if (narrow && now.open) {
+      shut.current = true
+      quiet.current = true
+      now.onOpen(false)
+    } else if (!narrow && shut.current && !now.open) {
+      shut.current = false
+      quiet.current = true
+      now.onOpen(true)
+    } else if (!narrow && now.open && (!document.activeElement || document.activeElement === document.body)) {
+      const back = opener.current instanceof HTMLElement && opener.current.isConnected && opener.current !== document.body ? opener.current : document.querySelector<HTMLElement>('[aria-keyshortcuts="o"]')
+      back?.focus()
+    }
   }, [narrow])
 
   useEffect(() => {
@@ -69,14 +83,16 @@ export function DocDock({
       quiet.current = false
       return
     }
+    shut.current = false
     keepDocs(me.id, { closed: !open })
     if (open) opener.current = document.activeElement
     else if (opener.current instanceof HTMLElement && opener.current.isConnected) opener.current.focus()
   }, [open, me.id])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const box = row.current
     if (!box) return
+    setRowWidth(box.getBoundingClientRect().width)
     const seen = new ResizeObserver(() => setRowWidth(box.getBoundingClientRect().width))
     seen.observe(box)
     return () => seen.disconnect()
@@ -94,7 +110,7 @@ export function DocDock({
 
   const shown = !!set && open
   useEffect(() => {
-    if (shown && overlay) sheet.current?.focus()
+    if (shown && overlay && !quiet.current) sheet.current?.focus()
   }, [shown, overlay])
 
   const resize = (f: number) => {

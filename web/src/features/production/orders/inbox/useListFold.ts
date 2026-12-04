@@ -1,9 +1,17 @@
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { docsKept, keepDocs } from '@/shared/lib/docView'
 
 export const LIST_ID = 'inbox-list'
 
 const FORM_PX = 450
+
+type Kept = { roomy: boolean; shown: boolean } | null
+
+export function listFold(room: number, rem: number, kept: Kept): { rail: boolean; roomy: boolean; shown: boolean } {
+  const rail = room >= 52 * rem
+  const roomy = !rail || room >= 45 * rem + FORM_PX + 2 * rem
+  return { rail, roomy, shown: !rail || (kept && kept.roomy === roomy ? kept.shown : roomy) }
+}
 
 export function useListFold(personId: string) {
   const frame = useRef<HTMLDivElement>(null)
@@ -11,23 +19,24 @@ export function useListFold(personId: string) {
   const [kept, setKept] = useState(() => docsKept(personId).list)
   const turned = useRef<boolean | null>(null)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const box = frame.current
     if (!box) return
+    setRoom(box.getBoundingClientRect().width)
     const seen = new ResizeObserver(() => setRoom(box.getBoundingClientRect().width))
     seen.observe(box)
     return () => seen.disconnect()
   }, [])
 
-  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
-  const rail = room >= 52 * rem
-  const roomy = !rail || room >= 45 * rem + FORM_PX + 2 * rem
-  const shown = kept && kept.roomy === roomy ? kept.shown : roomy
+  const { rail, roomy, shown } = listFold(room, parseFloat(getComputedStyle(document.documentElement).fontSize) || 16, kept)
 
-  useEffect(() => {
-    if (turned.current === null) return
-    const to = turned.current ? document.querySelector<HTMLElement>(`#${LIST_ID} [aria-current]`) : document.querySelector<HTMLElement>('[data-unfold]')
+  useLayoutEffect(() => {
+    const list = document.getElementById(LIST_ID)
+    const asked = turned.current
     turned.current = null
+    const lost = !shown && !!list?.contains(document.activeElement)
+    if (asked === null && !lost) return
+    const to = shown ? list?.querySelector<HTMLElement>('[aria-current]') : document.querySelector<HTMLElement>('[data-unfold]')
     to?.focus()
   }, [shown])
 
