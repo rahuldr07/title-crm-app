@@ -105,7 +105,8 @@ const newOrder = async (page, { county, address, client }) => {
 const openOrder = (page, id) => go(page, `/orders/${id}`)
 const unfold = async (page) => {
   const fold = main(page).getByRole('button', { name: /^Stages/ }).first()
-  if ((await fold.count()) && (await fold.getAttribute('aria-expanded')) === 'false') await fold.click()
+  await fold.waitFor()
+  if ((await fold.getAttribute('aria-expanded')) === 'false') await fold.click()
 }
 const assignRest = async (page, why) => {
   await unfold(page)
