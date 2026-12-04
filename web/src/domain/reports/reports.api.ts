@@ -22,7 +22,7 @@ const Dashboard = z.object({
   at_risk: z.number(),
   unassigned: z.nullable(z.number()),
   department_load: z.array(
-    z.object({ department_id: z.string(), code: z.string(), name: z.string(), open_orders: z.number(), people: z.number() }),
+    z.object({ department_id: z.string(), code: z.string(), name: z.string(), open_orders: z.number(), late_orders: z.number(), people: z.number() }),
   ),
   top_clients: z.array(
     z.object({ client_id: z.string(), code: z.string(), name: z.string(), orders: z.number(), revenue: z.nullable(z.string()) }),

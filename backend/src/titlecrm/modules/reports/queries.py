@@ -138,6 +138,11 @@ async def dashboard(ctx: RequestContext) -> DashboardOut:
     running = [order for order in held if order.paused_at is None]
     by_status = Counter(order.status for order in held)
     by_stage = Counter(order.current_stage.value for order in held if order.current_stage)
+    late_by_stage = Counter(
+        order.current_stage.value
+        for order in running
+        if order.current_stage and order.due_at < ctx.now
+    )
     departments = await pipeline_departments(ctx)
     waits = await orders_waiting(ctx)
     return DashboardOut(
@@ -155,6 +160,7 @@ async def dashboard(ctx: RequestContext) -> DashboardOut:
                 code=d.code,
                 name=d.name,
                 open_orders=by_stage.get(d.code, 0),
+                late_orders=late_by_stage.get(d.code, 0),
                 people=d.people,
             )
             for d in departments

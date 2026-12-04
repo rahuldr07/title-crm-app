@@ -46,6 +46,7 @@ class DepartmentLoad(BaseModel):
     code: str
     name: str
     open_orders: int
+    late_orders: int
     people: int
 
 

@@ -44460,6 +44460,9 @@ components:
         open_orders:
           type: integer
           title: Open Orders
+        late_orders:
+          type: integer
+          title: Late Orders
         people:
           type: integer
           title: People
@@ -44469,6 +44472,7 @@ components:
       - code
       - name
       - open_orders
+      - late_orders
       - people
       title: DepartmentLoad
     DepartmentOut:
