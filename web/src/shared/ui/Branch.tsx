@@ -15,7 +15,9 @@ export function Branch({ id, level, title, meta, open, onToggle, children }: { i
         <Head className={level === 3 ? 'font-semibold' : 'min-w-0 font-medium'}>
           <button type="button" className="tf-panel__fold max-w-full" aria-expanded={open} aria-controls={id} onClick={onToggle} onKeyDown={turn}>
             <Icon name="down" />
-            <span className="truncate">{title}</span>
+            <span className="truncate" title={typeof title === 'string' ? title : undefined}>
+              {title}
+            </span>
           </button>
         </Head>
         {meta}

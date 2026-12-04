@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { AppError } from '@/shared/lib/errors'
 import { createWriteQueue } from '@/shared/lib/writeQueue'
@@ -34,7 +34,7 @@ export const useServerCapacity = () => useScoped('capacity', fetchCapacity)
 
 export function useGiven(day: string | undefined) {
   const { account } = useSession()
-  return useQuery({ queryKey: [...KEY, 'given', account?.account_id, account?.tenant_id, day], queryFn: () => fetchGiven(day ?? ''), enabled: useAssignmentOnServer() && !!day, retry: false, staleTime: 10_000 })
+  return useQuery({ queryKey: [...KEY, 'given', account?.account_id, account?.tenant_id, day], queryFn: () => fetchGiven(day ?? ''), enabled: useAssignmentOnServer() && !!day, retry: false, staleTime: 10_000, placeholderData: keepPreviousData })
 }
 
 export function useMayGiveOut(): boolean {

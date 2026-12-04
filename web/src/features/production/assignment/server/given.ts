@@ -1,5 +1,6 @@
 import { createElement } from 'react'
 import type { WireGiven } from '@/domain/assignment/giveOut.api'
+import { wallNow } from '@/shared/lib/clock'
 import { dayLabel, istClock, istDay, zoneLabel } from '@/shared/lib/ist'
 import type { TreePerson, TreeStage } from '@/shared/ui/AssignTree'
 import type { FlowRow } from './AssignFlow'
@@ -13,6 +14,8 @@ export const SHOWS: [Show, string][] = [
   ['given', 'Given out today'],
 ]
 
+export const showLabel = (k: Show, label: string, day: string): string => (k === 'given' && day !== istDay(wallNow()) ? 'Given out that day' : label)
+
 type Row = WireGiven['rows'][number]
 
 function howPlaced(r: Row): string {
@@ -20,7 +23,7 @@ function howPlaced(r: Row): string {
   if (r.source === 'auto') return 'Automatic'
   if (r.source === 'manual') return 'By hand'
   if (r.source === 'replaced') return 'Replaced'
-  return r.source
+  return 'Placed'
 }
 
 const placedAt = (r: Row, day: string): string => {
@@ -60,7 +63,7 @@ export function givenTree(data: WireGiven, q: string, show: Show) {
   }))
   const who = new Set(rows.map((r) => r.person_id))
   const rush = rows.filter((r) => r.tier === 'rush').length
-  const flow: FlowRow[] = data.rows.map((r) => ({ client: r.client_name, dept: r.department_name, person: r.person_name }))
+  const flow: FlowRow[] = data.rows.map((r) => ({ client: r.client_name, dept: r.department_name, personId: r.person_id, person: r.person_name }))
   return {
     stages,
     people,

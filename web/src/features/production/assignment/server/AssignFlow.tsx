@@ -3,6 +3,7 @@ import { ResponsiveContainer, Sankey, type SankeyNodeProps } from 'recharts'
 export interface FlowRow {
   client: string
   dept: string
+  personId: string
   person: string
 }
 
@@ -19,11 +20,11 @@ function keep(names: readonly string[], n: number): ReadonlySet<string> {
 
 function flowOf(rows: readonly FlowRow[]) {
   const clients = keep(rows.map((r) => r.client), 6)
-  const people = keep(rows.map((r) => r.person), 8)
+  const people = keep(rows.map((r) => r.personId), 8)
   const nodes: { name: string }[] = []
   const at = new Map<string, number>()
-  const node = (column: string, name: string): number => {
-    const key = `${column}:${name}`
+  const node = (column: string, id: string, name = id): number => {
+    const key = `${column}:${id}`
     const was = at.get(key)
     if (was !== undefined) return was
     at.set(key, nodes.length)
@@ -40,7 +41,7 @@ function flowOf(rows: readonly FlowRow[]) {
   for (const r of rows) {
     const dept = node('d', r.dept)
     add(node('c', clients.has(r.client) ? r.client : OTHERS), dept)
-    add(dept, node('p', people.has(r.person) ? r.person : OTHERS))
+    add(dept, people.has(r.personId) ? node('p', r.personId, r.person) : node('p', OTHERS))
   }
   return { nodes, links: [...links.values()] }
 }

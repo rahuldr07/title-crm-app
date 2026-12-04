@@ -77,7 +77,7 @@ function OrderRow({ row, plain }: { row: TreeStage; plain: boolean }) {
   )
 }
 
-function PersonBranch({ id, person, rows, open, onToggle, plain }: { id: string; person: TreePerson; rows: readonly TreeStage[]; open: boolean; onToggle: () => void; plain: boolean }) {
+function PersonBranch({ id, person, rows, open, onToggle, plain, hasAdds }: { id: string; person: TreePerson; rows: readonly TreeStage[]; open: boolean; onToggle: () => void; plain: boolean; hasAdds: boolean }) {
   const list = useCappedList(rows, { cap: 10, keyOf: (r) => r.key })
   const adds = person.adds ?? 0
   const total = person.load + adds
@@ -91,7 +91,7 @@ function PersonBranch({ id, person, rows, open, onToggle, plain }: { id: string;
       open={open}
       onToggle={onToggle}
       meta={
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-13 sm:grid sm:grid-cols-[minmax(8rem,1fr)_7rem_6rem_4rem]">
+        <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 text-13 sm:grid ${hasAdds ? 'sm:grid-cols-[minmax(8rem,1fr)_7rem_6rem_4rem]' : 'sm:grid-cols-[minmax(8rem,1fr)_6rem_4rem]'}`}>
           {person.target ? (
             <div className="min-w-56 flex-1 sm:min-w-0">
               <BarRow cols="6rem minmax(6rem, 1fr) 4.5rem" label={person.level ?? ''} labelClass="truncate" value={total} max={person.target} tone={over ? 'bad' : undefined} split={{ carried: person.load, added: adds }} right={loadText(total, person.target)} />
@@ -99,7 +99,7 @@ function PersonBranch({ id, person, rows, open, onToggle, plain }: { id: string;
           ) : (
             <span>{[person.level, plural(total, 'stage')].filter(Boolean).join(' · ')}</span>
           )}
-          <span>{adds ? plural(adds, 'more stage') : null}</span>
+          {hasAdds ? <span>{adds ? plural(adds, 'more stage') : null}</span> : null}
           <span>{over ? <Chip kind="d">Over target</Chip> : null}</span>
           <span>{rush ? `${rush} rush` : null}</span>
         </div>
@@ -120,6 +120,7 @@ function PersonBranch({ id, person, rows, open, onToggle, plain }: { id: string;
 export function AssignTree({ label, stages, people, first, last, toggled, onToggle, plain = false, peopleOpen = false }: { label: string; stages: readonly TreeStage[]; people: ReadonlyMap<string, TreePerson>; first?: ReactNode; last?: ReactNode; toggled: ReadonlySet<string>; onToggle: (key: string) => void; plain?: boolean; peopleOpen?: boolean }) {
   const depts = [...new Map(stages.map((s) => [s.deptKey, s])).values()].sort((a, b) => a.deptOrder - b.deptOrder)
   const base = useId()
+  const hasAdds = [...people.values()].some((p) => p.adds)
   const fullness = (p: TreePerson | undefined) => (p?.target ? (p.load + (p.adds ?? 0)) / p.target : 0)
   return (
     <ul aria-label={label} className="grid gap-1">
@@ -142,7 +143,7 @@ export function AssignTree({ label, stages, people, first, last, toggled, onTogg
             {ids.map((pid, j) => {
               const person = people.get(pid)
               const pkey = `p:${d.deptKey}:${pid}`
-              return person ? <PersonBranch key={pkey} id={`${base}d${i}p${j}`} person={person} rows={rows.filter((r) => r.personId === pid)} open={isOpen(pkey, toggled, peopleOpen)} onToggle={() => onToggle(pkey)} plain={plain} /> : null
+              return person ? <PersonBranch key={pkey} id={`${base}d${i}p${j}`} person={person} rows={rows.filter((r) => r.personId === pid)} open={isOpen(pkey, toggled, peopleOpen)} onToggle={() => onToggle(pkey)} plain={plain} hasAdds={hasAdds} /> : null
             })}
           </Branch>
         )
