@@ -4,7 +4,7 @@ Where Title CRM stands, in one page. Read this first; update it at the end of ev
 The detailed lists are `backend/TASKS.md` and `TASKS.md` (front end); questions for the owner are in
 `docs/open-decisions.md`.
 
-Last updated: 3 Dec 2026.
+Last updated: 4 Dec 2026.
 
 ## In one line
 
@@ -37,6 +37,8 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 4 Dec (overview, branch `rahudr07/reducto-ocr`, not pushed): Overview is four tiles, Needs your attention beside the open orders by stage (each with its late count), a Today's workload table with every department, and Money; "Room today" is gone.
+- 4 Dec (order inbox, branch `rahudr07/reducto-ocr`, not pushed): the inbox gets its height back: the mail list is a column that folds away on narrow screens, the actions sit on one row, the details match the order page, and the Today line reads "Today: N new waiting · N automatic".
 - 3 Dec (order page details card, branch `rahudr07/reducto-ocr`, not pushed): the order page shows its facts once, in "Order details", from the order record (the client form only says where each was read); a field edited by hand reads "Changed since the form" and copies the current value; notes open by default and the cards below sit in one fixed column. Spec `docs/superpowers/specs/2026-12-03-order-details-card-design.md`.
 - 3 Dec (automatic orders from mail, branch `rahudr07/reducto-ocr`, not pushed): a clean draft of a client an
   admin switched on becomes an order by itself when Resend vouched for the sender and Claude agreed;

@@ -79,7 +79,7 @@ const pick = async (page, label, option) => {
 }
 const kpi = async (page, title) => {
   const t = await text(page)
-  const m = t.match(title === 'Received' ? /([\d,]+) came in today/ : new RegExp(`${title}\\n([\\d,]+)`))
+  const m = t.match(title === 'Received' ? /([\d,]+) received today/ : new RegExp(`${title}\\n([\\d,]+)`))
   return m ? Number(m[1].replace(/,/g, '')) : NaN
 }
 const exceptions = async (page) => {
@@ -209,7 +209,7 @@ await main(desk).getByRole('button', { name: 'Create order', exact: true }).clic
 await expect('the inbox creates the order from the clean form', async () => /Order \S+ created/.test(await toasts(desk)))
 const fromMail = (await toasts(desk)).match(/Order (\S+) created/)?.[1]
 await go(desk, '/orders/inbox')
-await expect('the email leaves the inbox once its order is created', async () => !!fromMail && !(await main(desk).getByRole('navigation', { name: 'Emails' }).innerText()).includes('1204 Oak Lane'))
+await expect('the email leaves the inbox once its order is created', async () => !!fromMail && !(await main(desk).getByRole('navigation', { name: 'Emails', includeHidden: true }).textContent()).includes('1204 Oak Lane'))
 const id = await newOrder(desk, { county: 'Fulton', address: '12 Oak St, Atlanta' })
 await expect('the order is taken with its due date', async () => (await toasts(desk)).includes('Order taken'))
 await expect('stages nobody could take wait in Exceptions', async () => (await exceptions(desk)) > before)
