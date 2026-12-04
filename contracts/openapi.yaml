@@ -46820,7 +46820,9 @@ components:
           type: integer
           title: Load
         target:
-          type: integer
+          anyOf:
+          - type: integer
+          - type: 'null'
           title: Target
       type: object
       required:

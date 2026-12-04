@@ -852,7 +852,7 @@ class GivenPerson(BaseModel):
     level_name: str | None
     count: int
     load: int
-    target: int
+    target: int | None
 
 
 class GivenOut(BaseModel):

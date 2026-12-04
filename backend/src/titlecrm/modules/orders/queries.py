@@ -840,7 +840,7 @@ async def given(ctx: RequestContext, wanted: GivenFilter) -> GivenOut:
     names = await names_of_accounts(
         ctx, {p for s, _ in rows for p in (s.assignee_id, s.placed_by_id) if p is not None}
     )
-    given = sorted(
+    listed = sorted(
         (
             GivenRow(
                 order_id=order.id,
@@ -850,9 +850,9 @@ async def given(ctx: RequestContext, wanted: GivenFilter) -> GivenOut:
                 tier=order.tier,
                 due_at=order.due_at,
                 stage=stage.stage,
-                department_id=departments[stage.stage.value].id,
-                department_name=departments[stage.stage.value].name,
-                department_order=departments[stage.stage.value].position or 0,
+                department_id=department.id,
+                department_name=department.name,
+                department_order=department.position or 0,
                 person_id=person,
                 person_name=names.get(person, ""),
                 level_name=levels.get(person),
@@ -862,14 +862,15 @@ async def given(ctx: RequestContext, wanted: GivenFilter) -> GivenOut:
                 reason=stage.placement_reason,
             )
             for stage, order in rows
+            for department in (departments[stage.stage.value],)
             if (person := stage.assignee_id) is not None
         ),
         key=lambda r: (r.department_order, r.person_name, TIER_RANK[r.tier], r.due_at, r.number),
     )
-    counts = Counter(r.person_id for r in given)
+    counts = Counter(r.person_id for r in listed)
     return GivenOut(
         day=day,
-        rows=given,
+        rows=listed,
         people=sorted(
             (
                 GivenPerson(
@@ -878,7 +879,7 @@ async def given(ctx: RequestContext, wanted: GivenFilter) -> GivenOut:
                     level_name=levels.get(person),
                     count=count,
                     load=loads.get((person, day), 0),
-                    target=targets.get(person, 0),
+                    target=targets.get(person),
                 )
                 for person, count in counts.items()
             ),
