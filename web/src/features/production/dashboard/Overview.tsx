@@ -72,7 +72,7 @@ export function Workload({ load }: { load: { lines: readonly WorkLine[]; note?: 
         {load.lines.length ? (
           <>
             <div className="max-[639.98px]:hidden">
-              <MatrixTable label="Today’s workload by department" className="[&_:is(th,td):first-child]:shadow-none">
+              <MatrixTable fit label="Today’s workload by department" className="[&_tbody_:is(th,td)]:bg-transparent [&_:is(th,td):first-child]:shadow-none">
                 <thead>
                   <tr>
                     {COLS.map((c) => (
@@ -84,7 +84,7 @@ export function Workload({ load }: { load: { lines: readonly WorkLine[]; note?: 
                   {load.lines.map((l, i) => (
                     <tr key={l.dept}>
                       <td>{i + 1}</td>
-                      <td>{l.dept}</td>
+                      <Th scope="row" className="font-normal">{l.dept}</Th>
                       <td>{l.staff}</td>
                       <td>{l.work}</td>
                       <td className="font-semibold">{l.room}</td>

@@ -82,7 +82,7 @@ export function ServerDashboard() {
   const load = !can('assign')
     ? null
     : capacity.data
-      ? { lines: serverWork(d.department_load, capacity.data) }
+      ? { lines: serverWork(d.department_load, capacity.data, (c) => staffBook.wireDepartments.find((w) => w.code === c)?.name ?? stageName(c)) }
       : { lines: [], note: capacity.isPending ? 'Loading workloads.' : 'The workloads could not be read. Reload to try again.' }
   const priced = book.caps.priced
   const bill = d.money?.billing

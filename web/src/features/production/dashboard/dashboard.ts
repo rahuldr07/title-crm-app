@@ -110,5 +110,9 @@ export const deptLines = (rows: readonly LoadRow[]): WorkLine[] => deptLoad(rows
 
 const EMPTY = { load: 0, target: 0, inn: 0, all: 0 }
 
-export const serverWork = (depts: readonly { code: string; name: string }[], cap: WireCapacity): WorkLine[] =>
-  depts.map((x) => workLine({ ...(deptLoad(serverLoad({ ...cap, people: cap.people.filter((p) => p.departments[0] === x.code) }))[0] ?? EMPTY), dept: x.name }))
+const firstDept = (p: { departments: string[] }): string => p.departments[0] ?? ''
+
+export function serverWork(depts: readonly { code: string; name: string }[], cap: WireCapacity, name: (code: string) => string): WorkLine[] {
+  const rest = [...new Set(cap.people.map(firstDept))].filter((c) => !depts.some((d) => d.code === c)).map((code) => ({ code, name: code ? name(code) : 'No department' }))
+  return [...depts, ...rest].map((x) => workLine({ ...(deptLoad(serverLoad({ ...cap, people: cap.people.filter((p) => firstDept(p) === x.code) }))[0] ?? EMPTY), dept: x.name }))
+}
