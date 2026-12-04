@@ -46805,6 +46805,12 @@ components:
           type: string
           format: uuid
           title: Person Id
+        staff_member_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Staff Member Id
         person_name:
           type: string
           title: Person Name
@@ -46827,6 +46833,7 @@ components:
       type: object
       required:
       - person_id
+      - staff_member_id
       - person_name
       - level_name
       - count

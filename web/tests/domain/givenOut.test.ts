@@ -37,8 +37,8 @@ const data: WireGiven = {
     row({ order_id: 'o1', stage: 'typing', department_id: 'd-typing', department_name: 'Typing', department_order: 3, person_id: 'tess', person_name: 'Tess', source: 'manual' }),
   ],
   people: [
-    { person_id: 'sam', person_name: 'Sam', level_name: null, count: 3, load: 3, target: 2 },
-    { person_id: 'tess', person_name: 'Tess', level_name: 'Seniors', count: 1, load: 1, target: null },
+    { person_id: 'sam', staff_member_id: 'm-sam', person_name: 'Sam', level_name: null, count: 3, load: 3, target: 2 },
+    { person_id: 'tess', staff_member_id: null, person_name: 'Tess', level_name: 'Seniors', count: 1, load: 1, target: null },
   ],
 }
 
@@ -82,7 +82,7 @@ describe('the Given out tree', () => {
 
   it('never calls someone with no target over it', () => {
     const tree = givenTree(data, '', 'all')
-    expect(tree.people.get('tess')).toEqual({ id: 'tess', name: 'Tess', level: 'Seniors', load: 1, target: null })
+    expect(tree.people.get('tess')).toEqual({ id: 'tess', staffId: null, name: 'Tess', level: 'Seniors', load: 1, target: null })
     expect(givenTree(data, 'tess', 'over').stages).toEqual([])
   })
 

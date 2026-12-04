@@ -57,6 +57,7 @@ def test_a_day_lists_every_open_placed_stage_with_its_department_and_person(
     assert orders == sorted(orders)
     people = {p["person_name"]: p for p in listed["people"]}
     assert (people["Sam"]["count"], people["Sam"]["load"], people["Sam"]["target"]) == (1, 1, 10)
+    assert people["Sam"]["staff_member_id"] == str(crew["sam"].member)
     assert sum(p["count"] for p in listed["people"]) == 10
     sam = given(http, person=str(crew["sam"].account))
     assert {r["person_name"] for r in sam["rows"]} == {"Sam"}

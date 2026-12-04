@@ -120,6 +120,7 @@ from titlecrm.modules.permissions import covers
 from titlecrm.modules.staff import (
     account_of_member,
     member_of_account,
+    members_of_accounts,
     names_of_accounts,
     placement_roster,
 )
@@ -868,6 +869,7 @@ async def given(ctx: RequestContext, wanted: GivenFilter) -> GivenOut:
         key=lambda r: (r.department_order, r.person_name, TIER_RANK[r.tier], r.due_at, r.number),
     )
     counts = Counter(r.person_id for r in listed)
+    members = await members_of_accounts(ctx, counts.keys())
     return GivenOut(
         day=day,
         rows=listed,
@@ -875,6 +877,7 @@ async def given(ctx: RequestContext, wanted: GivenFilter) -> GivenOut:
             (
                 GivenPerson(
                     person_id=person,
+                    staff_member_id=members.get(person),
                     person_name=names.get(person, ""),
                     level_name=levels.get(person),
                     count=count,

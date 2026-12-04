@@ -32,6 +32,7 @@ export interface TreePerson {
   load: number
   target: number | null
   adds?: number
+  staffId?: string | null
 }
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
@@ -78,6 +79,8 @@ function OrderRow({ row, plain }: { row: TreeStage; plain: boolean }) {
 }
 
 function PersonBranch({ id, person, rows, open, onToggle, plain, hasAdds }: { id: string; person: TreePerson; rows: readonly TreeStage[]; open: boolean; onToggle: () => void; plain: boolean; hasAdds: boolean }) {
+  const navigate = useGo()
+  const staffId = plain ? null : person.staffId
   const list = useCappedList(rows, { cap: 10, keyOf: (r) => r.key })
   const adds = person.adds ?? 0
   const total = person.load + adds
@@ -105,6 +108,13 @@ function PersonBranch({ id, person, rows, open, onToggle, plain, hasAdds }: { id
         </div>
       }
     >
+      {staffId ? (
+        <li className="py-1 text-13">
+          <Anchor href={`/people/${staffId}`} go={() => navigate({ to: '/people/$personId', params: { personId: staffId } })} className="text-primary underline">
+            Open {person.name}'s page
+          </Anchor>
+        </li>
+      ) : null}
       {list.shown.map((r) => (
         <OrderRow key={r.key} row={r} plain={plain} />
       ))}

@@ -67,6 +67,7 @@ const GivenRow = z.object({
 
 const GivenPerson = z.object({
   person_id: z.string(),
+  staff_member_id: maybe,
   person_name: z.string(),
   level_name: maybe,
   count: z.number(),

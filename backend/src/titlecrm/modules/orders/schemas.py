@@ -848,6 +848,7 @@ class GivenRow(BaseModel):
 
 class GivenPerson(BaseModel):
     person_id: UUID
+    staff_member_id: UUID | None
     person_name: str
     level_name: str | None
     count: int

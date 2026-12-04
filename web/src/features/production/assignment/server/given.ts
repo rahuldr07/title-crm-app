@@ -34,7 +34,7 @@ const placedAt = (r: Row, day: string): string => {
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 
 export function givenTree(data: WireGiven, q: string, show: Show) {
-  const people = new Map<string, TreePerson>(data.people.map((p) => [p.person_id, { id: p.person_id, name: p.person_name, level: p.level_name, load: p.load, target: p.target }]))
+  const people = new Map<string, TreePerson>(data.people.map((p) => [p.person_id, { id: p.person_id, staffId: p.staff_member_id, name: p.person_name, level: p.level_name, load: p.load, target: p.target }]))
   const over = (id: string) => {
     const p = people.get(id)
     return !!p?.target && p.load > p.target

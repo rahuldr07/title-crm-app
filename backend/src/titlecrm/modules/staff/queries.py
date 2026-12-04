@@ -247,6 +247,13 @@ async def member_of_account(ctx: RequestContext, account: UUID) -> UUID | None:
     return await ctx.db.scalar(select(StaffMember.id).where(StaffMember.account_id == account))
 
 
+async def members_of_accounts(ctx: RequestContext, ids: Collection[UUID]) -> dict[UUID, UUID]:
+    rows = await ctx.db.execute(
+        select(StaffMember.account_id, StaffMember.id).where(StaffMember.account_id.in_(ids))
+    )
+    return {account: member for account, member in rows if account is not None}
+
+
 async def departments_of_account(ctx: RequestContext, account: UUID) -> frozenset[UUID]:
     rows = await ctx.db.scalars(
         select(StaffDepartment.department_id)
