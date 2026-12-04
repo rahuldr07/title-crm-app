@@ -17,15 +17,13 @@ import { useUi } from '@/shared/ui/UiProvider'
 import { DocDock } from '@/shared/ui/DocDock'
 import { blockedBy } from '@/shared/lib/buttonProps'
 import { docsKept, type Target } from '@/shared/lib/docView'
-import { cn } from '@/shared/lib/cn'
 import { TZ, TZ2, fmtDT, toIst } from '@/shared/lib/format'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useOrderDocuments } from '@/domain/intake/useDocuments'
 import { curStageOf } from '@/domain/assignment/sla'
 import { useStageName } from '@/domain/company/naming'
-import { OrderSummary } from './OrderSummary'
-import { withOf } from '@/features/production/orders/orderRows'
-import { now, wallNow } from '@/shared/lib/clock'
+import { CountyLinks } from './OrderSections'
+import { wallNow } from '@/shared/lib/clock'
 import { useServerMyWork } from '@/domain/assignment/useAssignmentServer'
 import { nextNumber, summarise } from '@/domain/assignment/serverQueue'
 import { myQueue } from '@/domain/orders/ordersFilter'
@@ -38,7 +36,7 @@ import { addNote } from '@/domain/orders/orderWrites'
 import { etWall } from '@/domain/orders/orders.map'
 import { maySeeOrder, orderAsEdited, orderById, useOrderState, workingOn } from '@/domain/orders/orders'
 import { useOrderPageWrites } from '@/domain/orders/useOrderPage'
-import { hereOf, stageNameOf } from '@/domain/orders/stepView'
+import { stageNameOf } from '@/domain/orders/stepView'
 import { useOrderByNumber, useOrderWritesPending } from '@/domain/orders/useOrdersServer'
 import { useStaff, whoName } from '@/domain/people/roster'
 import type { Order } from '@/data/types'
@@ -48,9 +46,7 @@ import { ChargeForm } from './CostForm'
 import { OrderActivity } from './OrderActivity'
 import { OrderCharges } from './OrderCharges'
 import { OrderDetails } from './OrderDetails'
-import { ReadThisFirst } from './ReadThisFirst'
-import { StageBoard } from './StageBoard'
-import { boardStageOf, spotsOf, type BoardStage } from './orderForm'
+import { spotsOf } from './orderForm'
 import { OrderHead } from './OrderHead'
 import { DiscussButton, ThreadLine } from './OrderThread'
 import { NotYourOrder } from './OrderUnavailable'
@@ -94,8 +90,6 @@ function OrderView({ base }: { base: Order }) {
   const [target, setTarget] = useState<Target | null>(null)
   const [lit, setLit] = useState<string | null>(null)
   const [shown, setShown] = useState(() => !docsKept(me.id).closed && matchMedia('(min-width: 1280px)').matches)
-  const [seeAs, setSeeAs] = useState<{ order: string; stage: BoardStage } | null>(null)
-  const stage = seeAs?.order === o.id ? seeAs.stage : boardStageOf(hereOf(srv, v.waits.map((s) => s.code)))
   const point = (t: Target | null, show?: boolean) => {
     setTarget(t)
     if (show) setShown(true)
@@ -238,17 +232,13 @@ function OrderView({ base }: { base: Order }) {
             </span>
             {!docs.set && (docs.failed || docs.form) ? <span className="text-13 text-ink2 min-[821px]:hidden">{docs.failed ? 'The client documents could not be read from the server. Reload to try again.' : 'No client form: typed in by hand.'}</span> : null}
             <DiscussButton orderId={real?.uuid} />
-            {act ? (
-              <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/commitment', search: { order: o.id } })}>
-                Commitment report
-              </Btn>
-            ) : null}
           </>
         }
         meta={meta}
         work={folded ? work : undefined}
         more={[
           ...(act ? [{ label: 'Add a charge', refused: v.charges.note ?? v.charges.addOff, onSelect: addCharge }] : []),
+          ...(act ? [{ label: 'Commitment report', onSelect: () => navigate({ to: '/commitment', search: { order: o.id } }) }] : []),
           ...(real && act
             ? [
                 ...(mayReopen(real.code) ? [{ label: 'Reopen', refused: pending ? 'Another change is being saved.' : server.reopenOff, onSelect: server.openReopen }] : []),
@@ -260,25 +250,9 @@ function OrderView({ base }: { base: Order }) {
       <Fault text={fault} />
       {act || v.reading ? null : <Banner tone="info" margin="0 0 12px" title="You can view this order. Only the people on it can change it." />}
       <DocDock set={docs.set} target={target} spots={spots} onPoint={setLit} open={shown} onOpen={setShown} popOut={`/orders/${o.id}/form`}>
-        <div className="@container grid gap-3">
-          <OrderSummary o={o} place={v.place} who={withOf(o, now(), whoName).who} />
-          {docs.form ? (
-            <>
-              <ReadThisFirst order={o} form={docs.form} set={docs.set} stage={stage} lit={lit} onPoint={point} />
-              <StageBoard orderId={o.id} form={docs.form} set={docs.set} stage={stage} county={v.county} lit={lit} onSee={(to) => setSeeAs({ order: o.id, stage: to })} onPoint={point} />
-            </>
-          ) : null}
-          {passed?.order === o.id ? (
-            <PassedPanel
-              line={passed.line}
-              next={next?.id ?? null}
-              onNext={openNext}
-              onBack={() => navigate({ to: '/mywork' })}
-            />
-          ) : folded ? null : (
-            work
-          )}
-          <Card id="rail">
+        <div className="@container grid content-start gap-3">
+          {passed?.order === o.id ? <PassedPanel line={passed.line} next={next?.id ?? null} onNext={openNext} onBack={() => navigate({ to: '/mywork' })} /> : folded ? null : work}
+          <Card id="rail" collapsible defaultOpen={false}>
             <CardHead
               title={`Stages · ${v.facts.promise}`}
               actions={
@@ -293,7 +267,19 @@ function OrderView({ base }: { base: Order }) {
               <Track label="Order progress" end="Sent" steps={rail} />
             </CardBody>
           </Card>
-          <div className={cn('grid items-start gap-3', !docked && '@min-[50rem]:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]')}>
+          {real ? <ServerOrderEdit srv={real} order={o.id} /> : null}
+          {docs.form ? (
+            <OrderDetails form={docs.form} set={docs.set} lit={lit} onPoint={point} />
+          ) : (
+            <Card id="order">
+              <CardHead title="Order fields" />
+              <CardBody>
+                <Note margin={0}>{docs.failed ? 'The client documents could not be read from the server. Reload to try again.' : docs.set ? 'This order was typed in by hand, so it has no client form to read fields from.' : 'Loading the client form.'}</Note>
+              </CardBody>
+            </Card>
+          )}
+          <div className="grid grid-flow-row-dense items-start gap-3 @min-[36rem]:grid-cols-3 [&_.tf-heading]:whitespace-nowrap [&>*:has([aria-expanded=true])]:col-span-full">
+            <OrderCharges rows={v.charges.costs.map((c) => ({ ...c, when: when(c.at) }))} total={v.charges.total} fee={v.charges.fee} note={v.charges.note} addOff={v.charges.addOff} onAdd={addCharge} />
             <OrderActivity
               {...v.feed}
               when={when}
@@ -305,19 +291,8 @@ function OrderView({ base }: { base: Order }) {
               onRemove={(id) => void pageWrites.removeNote(id).then(refuse)}
               thread={<ThreadLine orderId={real?.uuid} />}
             />
-            <div className="grid min-w-0 gap-3">
-              <OrderCharges
-                rows={v.charges.costs.map((c) => ({ ...c, when: when(c.at) }))}
-                total={v.charges.total}
-                fee={v.charges.fee}
-                note={v.charges.note}
-                addOff={v.charges.addOff}
-                onAdd={addCharge}
-              />
-              {real ? <ServerOrderEdit srv={real} order={o.id} /> : null}
-            </div>
+            <CountyLinks county={v.county} place={v.place} />
           </div>
-          {docs.form ? <OrderDetails form={docs.form} set={docs.set} lit={lit} onPoint={point} /> : null}
         </div>
       </DocDock>
       <div aria-hidden className="h-20 min-[640px]:hidden" />

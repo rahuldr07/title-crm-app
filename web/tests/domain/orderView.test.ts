@@ -119,7 +119,7 @@ describe('sectionOf', () => {
       'charges',
       'activity',
       'activity',
-      'board',
+      'links',
       'order',
       null,
     ])

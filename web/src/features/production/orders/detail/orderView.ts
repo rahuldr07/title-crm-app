@@ -73,8 +73,8 @@ const SECTION: Readonly<Record<string, string>> = {
   costs: 'charges',
   history: 'activity',
   notes: 'activity',
-  county: 'board',
-  'county links': 'board',
+  county: 'links',
+  'county links': 'links',
   documents: 'order',
 }
 

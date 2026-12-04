@@ -24,7 +24,7 @@ interface Props {
 
 export function OrderCharges({ rows, total, fee, addOff, note, onAdd }: Props) {
   return (
-    <Card id="charges" collapsible>
+    <Card id="charges" collapsible defaultOpen={false}>
       <CardHead
         title={rows.length ? `Charges · ${rows.length}` : 'Charges'}
         actions={
