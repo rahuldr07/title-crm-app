@@ -24,13 +24,13 @@ interface Props {
 
 export function OrderCharges({ rows, total, fee, addOff, note, onAdd }: Props) {
   return (
-    <Card id="charges" collapsible defaultOpen={false}>
+    <Card id="charges">
       <CardHead
-        title={rows.length ? `Charges · ${rows.length}` : 'Charges'}
+        title={rows.length ? `Credit card · ${rows.length}` : 'Credit card'}
         actions={
           addOff ? null : (
             <Btn variant="outline" size="sm" onClick={onAdd}>
-              Add a charge
+              Add entry
             </Btn>
           )
         }

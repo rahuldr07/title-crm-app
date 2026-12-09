@@ -107,8 +107,10 @@ const staff = async () => {
   await page.getByRole('main').getByRole('button', { name: 'Open the order' }).click()
   await expect('the card opens the order being worked', async () => /^\/orders\/[^/]+$/.test(new URL(page.url()).pathname))
   await page.locator('#work').waitFor({ timeout: 10_000 })
+  const tabOn = (name) => page.getByRole('main').getByRole('tab', { name: new RegExp(`^${name}`) }).click()
+  await tabOn('Credit Card')
   const charges = page.locator('#charges')
-  await charges.getByRole('button', { name: 'Add a charge' }).click()
+  await charges.getByRole('button', { name: 'Add entry' }).click()
   const cost = page.getByRole('dialog', { name: 'Add a pass-through cost' })
   await cost.getByRole('textbox', { name: 'What for' }).fill('County fee')
   await cost.getByRole('spinbutton', { name: 'Amount' }).fill('12.50')
@@ -121,8 +123,9 @@ const staff = async () => {
     'f runs the next step: the stage is passed on, or the panel says why not',
     async () => (await page.getByText(/ finished$/).count()) > 0 || (await page.locator('#work [role="alert"]').count()) > 0,
   )
-  for (const [id, name] of [['rail', 'stage rail'], ['work', 'work panel'], ['activity', 'activity'], ['charges', 'charges'], ['order', 'details'], ['links', 'county links']]) {
-    await expect(`the order shows its ${name}`, async () => (await page.locator(`#${id}`).innerText()).trim().length > 0)
+  for (const [tab, id, name] of [['Details', 'work', 'work panel'], ['Details', 'order', 'details'], ['Details', 'rail', 'assignments'], ['Credit Card', 'charges', 'credit card entries'], ['Notes', 'notes', 'notes'], ['County Links', 'links', 'county links'], ['History', 'activity', 'history']]) {
+    await tabOn(tab)
+    await expect(`the order's ${tab} tab shows its ${name}`, async () => (await page.locator(`#${id}`).innerText()).trim().length > 0)
   }
   await page.getByRole('main').getByRole('radio', { name: 'Notes' }).click()
   await expect('the activity filter narrows to notes', async () => (await page.getByRole('main').getByRole('radio', { name: 'Notes' }).getAttribute('aria-checked')) === 'true')
@@ -140,7 +143,7 @@ const staff = async () => {
   )
   const order = new URL(page.url()).pathname
   await open(page, `${order}?tab=History`)
-  await expect('an old History link scrolls to Activity', () => page.evaluate(() => Math.abs(document.getElementById('activity')?.getBoundingClientRect().top ?? 999) < 200))
+  await expect('an old History link opens the History tab', async () => (await page.getByRole('main').getByRole('tab', { name: 'History', exact: true }).getAttribute('aria-selected')) === 'true' && (await page.locator('#activity').count()) === 1)
 
   await open(page, '/attend')
   await expect('/attend lands a person on My time', async () => new URL(page.url()).pathname === '/me/time')
@@ -636,12 +639,15 @@ const readAll = async () => {
   await page.keyboard.press('Escape')
   await open(page, `/orders/${OTHER}`)
   await expect('another person’s order opens with the view-only banner', async () => (await page.getByText(VIEW_ONLY).count()) === 1)
-  await expect('and offers no step, no note box and no added charge', async () =>
-    (await page.locator('#work [data-primary]').count()) === 0 &&
-    (await page.getByRole('main').getByRole('textbox', { name: 'Add a note' }).count()) === 0 &&
-    (await page.locator('#charges').getByRole('button', { name: 'Add a charge' }).count()) === 0,
-  )
-  await expect('its charges, activity and stages still show', async () => (await page.locator('#charges').count()) === 1 && (await page.locator('#activity').innerText()).trim().length > 0 && (await page.locator('#rail').innerText()).trim().length > 0)
+  await expect('and offers no step', async () => (await page.locator('#work [data-primary]').count()) === 0)
+  await expect('its stages still show on Details', async () => (await page.locator('#rail').innerText()).trim().length > 0)
+  await open(page, `/orders/${OTHER}?tab=Notes`)
+  await expect('Notes offers no note box', async () => (await page.locator('#notes').count()) === 1 && (await page.getByRole('main').getByRole('textbox', { name: 'Add a note' }).count()) === 0)
+  await open(page, `/orders/${OTHER}?tab=Credit%20Card`)
+  await expect('Credit card shows the charges and offers no Add entry', async () => (await page.locator('#charges').count()) === 1 && (await page.locator('#charges').getByRole('button', { name: 'Add entry' }).count()) === 0)
+  await open(page, `/orders/${OTHER}?tab=History`)
+  await expect('History still shows', async () => (await page.locator('#activity').innerText()).trim().length > 0)
+  await open(page, `/orders/${OTHER}`)
   await page.getByRole('button', { name: /^More actions|^Actions for/ }).first().click()
   await expect('⋯ offers only what reading needs', async () => {
     const items = await page.getByRole('menuitem').allInnerTexts()
@@ -704,13 +710,13 @@ const serverReadOnly = async () => {
   })
   const page = await context.newPage()
   page.on('pageerror', (e) => failures.push(`server staff threw: ${e.message}`))
-  await open(page, `/orders/${SERVER_ORDER.number}`)
+  await open(page, `/orders/${SERVER_ORDER.number}?tab=Credit%20Card`)
   await expect('on the server, another person’s order shows the view-only banner', async () => (await page.getByText(VIEW_ONLY).count()) === 1, 10_000)
-  await expect('with its charges and amounts, and no note box or Add a charge', async () =>
-    (await page.locator('#charges').innerText()).includes('$18.00') &&
-    (await page.getByRole('main').getByRole('textbox', { name: 'Add a note' }).count()) === 0 &&
-    (await page.locator('#charges').getByRole('button', { name: 'Add a charge' }).count()) === 0,
+  await expect('with its charges and amounts, and no Add entry', async () =>
+    (await page.locator('#charges').innerText()).includes('$18.00') && (await page.locator('#charges').getByRole('button', { name: 'Add entry' }).count()) === 0,
   )
+  await open(page, `/orders/${SERVER_ORDER.number}?tab=Notes`)
+  await expect('and no note box', async () => (await page.locator('#notes').count()) === 1 && (await page.getByRole('main').getByRole('textbox', { name: 'Add a note' }).count()) === 0, 10_000)
   viewer.may_note = true
   await page.reload({ waitUntil: 'domcontentloaded' })
   const note = page.getByRole('main').getByRole('textbox', { name: 'Add a note' })

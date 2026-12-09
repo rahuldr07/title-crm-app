@@ -66,16 +66,21 @@ export const seedNotes = (notes: readonly { id: string; at: Date; by: string; te
 export const seedCosts = (costs: readonly { id: string; at: Date; by: string; what: string; amt: number }[], money: (n: number) => string): FeedCost[] =>
   costs.map((c) => ({ id: c.id, at: c.at, by: c.by, kind: c.what, payee: null, amount: money(c.amt) }))
 
-const SECTION: Readonly<Record<string, string>> = {
-  details: 'order',
-  assignment: 'rail',
-  quality: 'work',
-  costs: 'charges',
-  history: 'activity',
-  notes: 'activity',
-  county: 'links',
-  'county links': 'links',
-  documents: 'order',
+export const ORDER_TABS = ['Details', 'Pricing', 'QC Rating', 'Documents', 'Credit Card', 'History', 'Notes', 'County Links'] as const
+
+export type OrderTab = (typeof ORDER_TABS)[number]
+
+const OLD_TABS: Readonly<Record<string, OrderTab>> = {
+  assignment: 'Details',
+  quality: 'QC Rating',
+  qc: 'QC Rating',
+  costs: 'Credit Card',
+  charges: 'Credit Card',
+  county: 'County Links',
 }
 
-export const sectionOf = (tab: string | undefined): string | null => (tab ? (SECTION[tab.toLowerCase()] ?? null) : null)
+export function tabOf(asked: string | undefined, pricing: boolean): OrderTab {
+  const key = (asked ?? '').toLowerCase()
+  const tab = ORDER_TABS.find((t) => t.toLowerCase() === key) ?? OLD_TABS[key] ?? 'Details'
+  return tab === 'Pricing' && !pricing ? 'Details' : tab
+}

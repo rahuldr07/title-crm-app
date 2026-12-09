@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useParams, useSearch } from '@tanstack/react-router'
 import { useGo } from '@/shared/hooks/useGo'
 import { useRefusal } from '@/shared/hooks/useRefusal'
@@ -6,6 +6,7 @@ import { useShortcuts, type ShortcutKeys } from '@/shared/hooks/useShortcuts'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
 import { Card, CardBody, CardHead } from '@/shared/ui/Card'
+import { Tabs } from '@/shared/ui/Tabs'
 import { Due, Status } from '@/shared/ui/Chip'
 import { CopyButton } from '@/shared/ui/CopyButton'
 import { Fault } from '@/shared/ui/Fault'
@@ -16,7 +17,7 @@ import { Track } from '@/shared/ui/Track'
 import { useUi } from '@/shared/ui/UiProvider'
 import { DocDock } from '@/shared/ui/DocDock'
 import { blockedBy } from '@/shared/lib/buttonProps'
-import { docsKept, type Target } from '@/shared/lib/docView'
+import { docsKept } from '@/shared/lib/docView'
 import { TZ, TZ2, fmtDT, toIst } from '@/shared/lib/format'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useOrderDocuments } from '@/domain/intake/useDocuments'
@@ -32,9 +33,11 @@ import { useOrdersList } from '@/domain/orders/useOrdersList'
 import { mayCancel, mayReopen } from '@/domain/orders/orderMoves'
 import { useOrderBook } from '@/domain/orders/orderBook'
 import { deliveryOf, standingOf } from '@/domain/orders/orderState'
-import { addNote } from '@/domain/orders/orderWrites'
+import { addNote, stageWorkRefusal } from '@/domain/orders/orderWrites'
 import { etWall } from '@/domain/orders/orders.map'
-import { maySeeOrder, orderAsEdited, orderById, partiesOf, useOrderState, workingOn } from '@/domain/orders/orders'
+import { docsOf, maySeeOrder, orderAsEdited, orderById, partiesOf, useOrderState, workingOn } from '@/domain/orders/orders'
+import { countyName } from '@/domain/counties/counties'
+import { useClients } from '@/domain/company/clients'
 import { useOrderPageWrites } from '@/domain/orders/useOrderPage'
 import { stageNameOf } from '@/domain/orders/stepView'
 import { useOrderByNumber, useOrderWritesPending } from '@/domain/orders/useOrdersServer'
@@ -45,16 +48,17 @@ import { lastOrdersView } from '@/features/production/orders/ordersView'
 import { ChargeForm } from './CostForm'
 import { OrderActivity } from './OrderActivity'
 import { OrderCharges } from './OrderCharges'
-import { OrderDetails } from './OrderDetails'
-import { moreRows, spotsOf } from './orderForm'
+import { DetailsTab } from './DetailsTab'
+import { detailValues, shown } from './detailsForm'
+import { spotsOf } from './orderForm'
+import { DocumentsTab, PricingTab, QualityTab } from './RecordTabs'
 import { OrderHead } from './OrderHead'
 import { DiscussButton, ThreadLine } from './OrderThread'
 import { NotYourOrder } from './OrderUnavailable'
 import { ServerOrderEdit } from './ServerOrderEdit'
 import { SeedStagePick, ServerStagePick } from './StagePick'
 import { PassedPanel, WorkPanel, isWhereItIs } from './WorkPanel'
-import { focusPart } from './focusPart'
-import { sectionOf } from './orderView'
+import { ORDER_TABS, tabOf, type OrderTab } from './orderView'
 import { useOrderFlows } from './useOrderFlows'
 import { useOrderView } from './useOrderView'
 import { useServerAssign } from './useServerAssign'
@@ -84,23 +88,15 @@ function OrderView({ base }: { base: Order }) {
   const queue = useOrdersList(useMemo(() => viewQuery('mine-now', { limit: 100 }), []), { queue: false, grows: false, filtered: false, skip: !!real }).rows
   const myWork = useServerMyWork()
   const [passed, setPassed] = useState<{ order: string; line: string } | null>(null)
-  const tab = useSearch({ from: '/orders/$orderId' }).tab
+  const pricing = can('pricing')
+  const tab = tabOf(useSearch({ from: '/orders/$orderId' }).tab, pricing)
+  const setTab = (t: OrderTab) => navigate({ to: '/orders/$orderId', params: { orderId: o.id }, search: t === 'Details' ? {} : { tab: t }, replace: true })
+  const clients = useClients()
   const docs = useOrderDocuments(o)
   const spots = useMemo(() => (docs.form ? spotsOf(docs.form) : []), [docs.form])
-  const [target, setTarget] = useState<Target | null>(null)
-  const [lit, setLit] = useState<string | null>(null)
-  const [shown, setShown] = useState(() => !docsKept(me.id).closed && matchMedia('(min-width: 1280px)').matches)
-  const point = (t: Target | null, show?: boolean) => {
-    setTarget(t)
-    if (show) setShown(true)
-  }
-  const docked = shown && !!docs.set
-
-  const formReady = !!docs.form
-  useEffect(() => {
-    const id = sectionOf(tab)
-    if (id) focusPart(id, true)
-  }, [tab, formReady])
+  const [docShown, setShown] = useState(() => !docsKept(me.id).closed && matchMedia('(min-width: 1280px)').matches)
+  const shownDoc = docShown
+  const docked = shownDoc && !!docs.set
 
   const folded = !v.reading && isWhereItIs(v.step.kind) && passed?.order !== o.id
   const closed = !!o.done || o.stt === 'canc' || srv.code === 'canceled'
@@ -158,6 +154,22 @@ function OrderView({ base }: { base: Order }) {
   }
 
   const when = (at: Date) => `${fmtDT(at)} ${TZ}`
+  const form = docs.form
+  const parties = partiesOf(o)
+  const before = detailValues(o.pr, { ...parties, legal: parties.legal || (form?.legal_description ?? ''), parcel: parties.parcel || (form?.parcel ?? '') })
+  const current = srv.stages.find((s) => s.status !== 'finished')
+  const facts = {
+    clientFull: shown(clients.find((c) => c.n === o.cl)?.dn),
+    county: o.co ? countyName(o.co, o.st) : null,
+    fee: v.charges.fee?.fee ?? null,
+    copyCost: v.charges.total,
+    assignedTo: current ? (current.assigneeName ?? (current.assignee ? whoName(current.assignee) : null)) : null,
+    department: current ? v.title(current.stage) : null,
+    received: when(o.recv),
+    sellers: form?.sellers.length ? form.sellers.join(', ') : shown(o.seller),
+    lender: shown(form?.lender),
+    instructions: form?.instructions.length ? form.instructions.map((i) => i.text).join(' ') : shown(o.instr),
+  }
   const whenIst = (at: Date) => `${fmtDT(toIst(at))} ${TZ2}`
   const nextId = real ? nextNumber(summarise(myWork.data?.items ?? [], wallNow()).open, o.id) : nextNumber(myQueue(queue, me.id).map((i) => ({ number: i.o.id })), o.id)
   const next = nextId ? { id: nextId } : null
@@ -222,7 +234,7 @@ function OrderView({ base }: { base: Order }) {
                 aria-pressed={docked}
                 aria-keyshortcuts="o"
                 {...blockedBy(!docs.set && (docs.failed ? 'The client documents could not be read from the server. Reload to try again.' : docs.form ? 'This order was typed in by hand, so there is no client form.' : 'The client documents are still loading.'))}
-                onClick={() => setShown(!shown)}
+                onClick={() => setShown(!shownDoc)}
               >
                 Order form
                 <kbd aria-hidden="true" className="tf-kbd ml-1 border-current text-current opacity-80 pointer-coarse:hidden">
@@ -249,50 +261,68 @@ function OrderView({ base }: { base: Order }) {
       />
       <Fault text={fault} />
       {act || v.reading ? null : <Banner tone="info" margin="0 0 12px" title="You can view this order. Only the people on it can change it." />}
-      <DocDock set={docs.set} target={target} spots={spots} onPoint={setLit} open={shown} onOpen={setShown} popOut={`/orders/${o.id}/form`}>
+      <DocDock set={docs.set} target={null} spots={spots} onPoint={() => undefined} open={shownDoc} onOpen={setShown} popOut={`/orders/${o.id}/form`}>
         <div className="@container grid content-start gap-3">
           {passed?.order === o.id ? <PassedPanel line={passed.line} next={next?.id ?? null} onNext={openNext} onBack={() => navigate({ to: '/mywork' })} /> : folded ? null : work}
-          <Card id="rail" collapsible defaultOpen={false}>
-            <CardHead
-              title={`Stages · ${v.facts.promise}`}
-              actions={
-                mayAssign && open ? (
-                  <Btn size="sm" variant="outline" onClick={assignAll}>
-                    Assign all
-                  </Btn>
-                ) : null
-              }
-            />
-            <CardBody>
-              <Track label="Order progress" end="Sent" steps={rail} />
-            </CardBody>
-          </Card>
-          {real ? <ServerOrderEdit srv={real} order={o.id} /> : null}
-          {docs.form ? (
-            <OrderDetails form={docs.form} set={docs.set} lit={lit} onPoint={point} more={moreRows(docs.form, partiesOf(o))} />
-          ) : (
-            <Card id="order">
-              <CardHead title="Order fields" />
-              <CardBody>
-                <Note margin={0}>{docs.failed ? 'The client documents could not be read from the server. Reload to try again.' : docs.set ? 'This order was typed in by hand, so it has no client form to read fields from.' : 'Loading the client form.'}</Note>
-              </CardBody>
-            </Card>
-          )}
-          <div className="grid grid-flow-row-dense items-start gap-3 @min-[36rem]:grid-cols-3 [&_.tf-heading]:whitespace-nowrap [&>*:has([aria-expanded=true])]:col-span-full">
-            <OrderCharges rows={v.charges.costs.map((c) => ({ ...c, when: when(c.at) }))} total={v.charges.total} fee={v.charges.fee} note={v.charges.note} addOff={v.charges.addOff} onAdd={addCharge} />
-            <OrderActivity
-              {...v.feed}
-              when={when}
-              busy={pending}
-              postOff={v.noteOff}
-              readOnly={!act}
-              onPost={postNote}
-              removable={(id) => act && !!real && v.feed.notes.some((n) => n.id === id && n.mine)}
-              onRemove={(id) => void pageWrites.removeNote(id).then(refuse)}
-              thread={<ThreadLine orderId={real?.uuid} />}
-            />
-            <CountyLinks county={v.county} place={v.place} />
-          </div>
+          <Tabs<OrderTab>
+            tabs={ORDER_TABS.filter((t) => t !== 'Pricing' || pricing).map((t): OrderTab | [OrderTab, number | null] =>
+              t === 'Notes' ? [t, v.feed.notes.length || null] : t === 'Credit Card' ? [t, v.charges.costs.length || null] : t === 'Documents' && !real ? [t, docsOf(o.id).length || null] : t,
+            )}
+            value={tab}
+            onChange={setTab}
+          >
+            {tab === 'Details' ? (
+              <DetailsTab
+                key={JSON.stringify(before)}
+                o={o}
+                me={me}
+                server={!!real}
+                before={before}
+                facts={facts}
+                onRefuse={refuse}
+                onNote={postNote}
+                onSaved={(id) => toast({ title: 'Order saved', rec: id })}
+                serverEdit={real ? <ServerOrderEdit srv={real} order={o.id} /> : null}
+                assignments={
+                  <Card id="rail">
+                    <CardHead
+                      title={`Assignments · ${v.facts.promise}`}
+                      actions={
+                        mayAssign && open ? (
+                          <Btn size="sm" variant="outline" onClick={assignAll}>
+                            Assign all
+                          </Btn>
+                        ) : null
+                      }
+                    />
+                    <CardBody>
+                      <Track label="Order progress" end="Sent" steps={rail} />
+                    </CardBody>
+                  </Card>
+                }
+              />
+            ) : null}
+            {tab === 'Pricing' ? <PricingTab fee={v.charges.fee} total={v.charges.total} /> : null}
+            {tab === 'QC Rating' ? <QualityTab srv={srv} title={v.title} rated={v.rated} /> : null}
+            {tab === 'Documents' ? <DocumentsTab me={me} orderId={o.id} docs={docsOf(o.id)} locked={stageWorkRefusal(me, o.id, 'adding or editing its documents')} server={!!real} onRefuse={refuse} /> : null}
+            {tab === 'Credit Card' ? <OrderCharges rows={v.charges.costs.map((c) => ({ ...c, when: when(c.at) }))} total={v.charges.total} fee={v.charges.fee} note={v.charges.note} addOff={v.charges.addOff} onAdd={addCharge} /> : null}
+            {tab === 'History' || tab === 'Notes' ? (
+              <OrderActivity
+                key={tab}
+                mode={tab === 'Notes' ? 'notes' : 'history'}
+                {...v.feed}
+                when={when}
+                busy={pending}
+                postOff={v.noteOff}
+                readOnly={!act}
+                onPost={postNote}
+                removable={(id) => act && !!real && v.feed.notes.some((n) => n.id === id && n.mine)}
+                onRemove={(id) => void pageWrites.removeNote(id).then(refuse)}
+                thread={<ThreadLine orderId={real?.uuid} />}
+              />
+            ) : null}
+            {tab === 'County Links' ? <CountyLinks county={v.county} place={v.place} /> : null}
+          </Tabs>
         </div>
       </DocDock>
       <div aria-hidden className="h-20 min-[640px]:hidden" />
