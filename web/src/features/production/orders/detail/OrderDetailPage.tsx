@@ -34,7 +34,7 @@ import { useOrderBook } from '@/domain/orders/orderBook'
 import { deliveryOf, standingOf } from '@/domain/orders/orderState'
 import { addNote } from '@/domain/orders/orderWrites'
 import { etWall } from '@/domain/orders/orders.map'
-import { maySeeOrder, orderAsEdited, orderById, useOrderState, workingOn } from '@/domain/orders/orders'
+import { maySeeOrder, orderAsEdited, orderById, partiesOf, useOrderState, workingOn } from '@/domain/orders/orders'
 import { useOrderPageWrites } from '@/domain/orders/useOrderPage'
 import { stageNameOf } from '@/domain/orders/stepView'
 import { useOrderByNumber, useOrderWritesPending } from '@/domain/orders/useOrdersServer'
@@ -46,7 +46,7 @@ import { ChargeForm } from './CostForm'
 import { OrderActivity } from './OrderActivity'
 import { OrderCharges } from './OrderCharges'
 import { OrderDetails } from './OrderDetails'
-import { spotsOf } from './orderForm'
+import { moreRows, spotsOf } from './orderForm'
 import { OrderHead } from './OrderHead'
 import { DiscussButton, ThreadLine } from './OrderThread'
 import { NotYourOrder } from './OrderUnavailable'
@@ -269,7 +269,7 @@ function OrderView({ base }: { base: Order }) {
           </Card>
           {real ? <ServerOrderEdit srv={real} order={o.id} /> : null}
           {docs.form ? (
-            <OrderDetails form={docs.form} set={docs.set} lit={lit} onPoint={point} />
+            <OrderDetails form={docs.form} set={docs.set} lit={lit} onPoint={point} more={moreRows(docs.form, partiesOf(o))} />
           ) : (
             <Card id="order">
               <CardHead title="Order fields" />

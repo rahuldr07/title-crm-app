@@ -7,6 +7,7 @@ import { Press } from '@/shared/ui/Button'
 import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
 import { CopyButton } from '@/shared/ui/CopyButton'
+import type { MoreRows } from './orderForm'
 
 export type Point = (t: Target | null, show?: boolean) => void
 
@@ -34,7 +35,7 @@ function Row({ t, lit, onPoint, className, children }: { t: Target | null; lit: 
 
 const KEYS: Partial<Record<string, readonly FieldKey[]>> = { Property: ['address', 'county', 'parcel', 'legal'] }
 
-export function OrderDetails({ form, set, lit, onPoint }: { form: OrderForm; set: DocSet | null; lit: string | null; onPoint: Point }) {
+export function OrderDetails({ form, set, lit, onPoint, more = {} }: { form: OrderForm; set: DocSet | null; lit: string | null; onPoint: Point; more?: MoreRows }) {
   const rows = checkRows(form)
   const line = (key: FieldKey) => {
     const r = rows.find((x) => x.key === key)
@@ -62,24 +63,13 @@ export function OrderDetails({ form, set, lit, onPoint }: { form: OrderForm; set
             <section key={g.title} aria-label={g.title} className="@container min-w-0">
               <h3 className="tf-eyebrow px-2">{g.title}</h3>
               {(KEYS[g.title] ?? g.keys).map(line)}
-              {g.title === 'Order'
-                ? (
-                    [
-                      ['Received', form.received],
-                      ['Effective date', form.effective],
-                    ] as const
-                  ).map(([k, v]) =>
-                    v ? (
-                      <Row key={k} t={null} lit={lit} onPoint={onPoint}>
-                        <span className="w-26 flex-none text-13 text-ink2">{k}</span>
-                        <span className="min-w-0 flex-1 basis-32 font-medium break-words">{v}</span>
-                        <span className="flex items-center">
-                          <CopyButton value={v} what={k.toLowerCase()} />
-                        </span>
-                      </Row>
-                    ) : null,
-                  )
-                : null}
+              {[...(g.title === 'Order' ? [['Received', form.received] as const] : []), ...(more[g.title] ?? [])].map(([k, v, empty]) => (
+                <Row key={k} t={null} lit={lit} onPoint={onPoint}>
+                  <span className="w-26 flex-none text-13 text-ink2">{k}</span>
+                  <span className={cn('min-w-0 flex-1 basis-32 break-words', v ? 'font-medium' : 'text-ink2')}>{v ?? empty ?? 'Not given'}</span>
+                  <span className="flex items-center">{v ? <CopyButton value={v} what={k.toLowerCase()} /> : null}</span>
+                </Row>
+              ))}
             </section>
           ))}
           <section aria-label="Client instructions" className="@container min-w-0">
