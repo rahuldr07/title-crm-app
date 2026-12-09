@@ -5,7 +5,8 @@ import { Status } from '@/shared/ui/Chip'
 import { Select, Textarea } from '@/shared/ui/Controls'
 import { Input } from '@/shared/ui/Input'
 import { DatePicker } from '@/shared/ui/DatePicker'
-import { Field, Fields, FormActions, ReadOnly } from '@/shared/ui/Form'
+import { Field, Fields, FormActions } from '@/shared/ui/Form'
+import { FixedBox } from './FixedBox'
 import { Note } from '@/shared/ui/Layout'
 import { blockedBy } from '@/shared/lib/buttonProps'
 import { fmtUsDate, isDate, parseUsDate, TZ, usDate } from '@/shared/lib/format'
@@ -42,9 +43,7 @@ interface Props {
 
 const DATES: readonly DetailKey[] = ['ef', 'oe']
 
-const Fixed = ({ v, date }: { v: string | null; date?: boolean }) => (
-  <ReadOnly>{v ? (date ? fmtUsDate(v) : v) : <span className="text-ink2">Not given</span>}</ReadOnly>
-)
+const Fixed = ({ v, date, long }: { v: string | null; date?: boolean; long?: boolean }) => <FixedBox long={!!long}>{v ? (date ? fmtUsDate(v) : v) : null}</FixedBox>
 
 export function DetailsTab({ o, me, server, before, facts, assignments, serverEdit, onRefuse, onNote, onSaved }: Props) {
   const products = useProducts()
@@ -64,7 +63,7 @@ export function DetailsTab({ o, me, server, before, facts, assignments, serverEd
       const v = k === 'pr' ? (products.find((p) => p.id === vals.pr)?.n ?? vals.pr) : shown(vals[k])
       return (
         <Field key={k} label={label} as="text" wide={!!opts.wide}>
-          <Fixed v={v} date={DATES.includes(k)} />
+          <Fixed v={v} date={DATES.includes(k)} long={!!opts.long} />
         </Field>
       )
     }
@@ -93,7 +92,7 @@ export function DetailsTab({ o, me, server, before, facts, assignments, serverEd
 
   const text = (label: string, v: ReactNode, wide = false) => (
     <Field key={label} label={label} as="text" wide={wide}>
-      {typeof v === 'string' || v === null ? <Fixed v={v} /> : <ReadOnly>{v}</ReadOnly>}
+      {typeof v === 'string' || v === null ? <Fixed v={v} long={wide} /> : <FixedBox>{v}</FixedBox>}
     </Field>
   )
 
@@ -137,9 +136,9 @@ export function DetailsTab({ o, me, server, before, facts, assignments, serverEd
             {box('la', 'Loan amount', { mono: true })}
             {facts.fee === null ? null : text('Search fee', <span className="font-mono tabular-nums">{facts.fee}</span>)}
             <Field label="Copy cost" as="text">
-              <ReadOnly>
+              <FixedBox>
                 <span data-charge="" className="font-mono tabular-nums">{facts.copyCost}</span>
-              </ReadOnly>
+              </FixedBox>
             </Field>
             {box('oe', 'Old effective date')}
             {box('nr', 'Names run')}

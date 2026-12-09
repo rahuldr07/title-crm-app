@@ -41,7 +41,7 @@ export function OrderCharges({ rows, total, fee, addOff, note, onAdd }: Props) {
         ) : rows.length ? (
           <ul className="m-0 grid list-none gap-2 p-0">
             {rows.map((c) => (
-              <li key={c.id} data-charge="" className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5">
+              <li key={c.id} data-charge="" className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 rounded-ctl border border-border bg-card px-3.5 py-3">
                 <b className="min-w-0 wrap-anywhere">{c.kind}</b>
                 <b className="font-mono tabular-nums">{c.amount}</b>
                 <span className="col-span-2 text-13">

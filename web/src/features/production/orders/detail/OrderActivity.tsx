@@ -46,7 +46,7 @@ export function OrderActivity({ events, notes, costs, waiting, when, postOff, re
     <Card id={mode === 'notes' ? 'notes' : 'activity'} className="min-w-0">
       <CardHead title={mode === 'notes' ? 'Notes' : 'History'} />
       <CardBody>
-        <div className="grid gap-3">
+        <div className="grid gap-3 [&_.tf-feed]:grid [&_.tf-feed]:gap-2 [&_.tf-feed>li]:rounded-ctl [&_.tf-feed>li]:border [&_.tf-feed>li]:border-border [&_.tf-feed>li]:bg-card [&_.tf-feed>li]:px-3.5">
           {mode === 'notes' ? thread : null}
           {mode === 'notes' ? null : <div className="-mx-1 overflow-x-auto px-1 pb-1 [&>[role=radiogroup]]:flex-nowrap pointer-coarse:[&_[role=radio]]:min-w-11 max-[639px]:[&_[role=radio]]:min-w-11 max-[639px]:[&_[role=radio]]:px-2.5">
             <Seg label="Show" options={FILTERS} value={filter} onChange={setFilter} />

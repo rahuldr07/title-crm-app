@@ -4,7 +4,8 @@ import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Input } from '@/shared/ui/Input'
 import { Select } from '@/shared/ui/Controls'
 import { DataTable } from '@/shared/ui/DataTable'
-import { KeyValues } from '@/shared/ui/DetailList'
+import { Chip } from '@/shared/ui/Chip'
+import { Field, Fields } from '@/shared/ui/Form'
 import { Note } from '@/shared/ui/Layout'
 import { blockedBy } from '@/shared/lib/buttonProps'
 import { fmtUsDate, parseUsDate } from '@/shared/lib/format'
@@ -12,6 +13,7 @@ import type { ServerOrder } from '@/data/types'
 import { whoName } from '@/domain/people/roster'
 import { addDoc, setDoc } from '@/domain/orders/orderWrites'
 import type { OrderActor, OrderDoc } from '@/domain/orders/orders'
+import { FixedBox } from './FixedBox'
 
 const DOC_KINDS = ['Deed', 'Mortgage', 'Assignment', 'Judgment', 'Tax', 'Plat']
 
@@ -22,13 +24,23 @@ export function PricingTab({ fee, total }: { fee: { fee: string; sum: string } |
     <Card>
       <CardHead title="Pricing" />
       <CardBody>
-        <KeyValues
-          rows={[
-            ['Search fee', <span className="font-mono tabular-nums">{fee ? fee.fee : 'Not priced'}</span>],
-            ['Copy cost', <span data-charge="" className="font-mono tabular-nums">{total}</span>],
-            ['Total', <b className="font-mono tabular-nums">{fee ? fee.sum : total}</b>],
-          ]}
-        />
+        <Fields>
+          <Field label="Search fee" as="text">
+            <FixedBox>
+              <span className="font-mono tabular-nums">{fee ? fee.fee : 'Not priced'}</span>
+            </FixedBox>
+          </Field>
+          <Field label="Copy cost" as="text">
+            <FixedBox>
+              <span data-charge="" className="font-mono tabular-nums">{total}</span>
+            </FixedBox>
+          </Field>
+          <Field label="Total" as="text">
+            <FixedBox>
+              <b className="font-mono tabular-nums">{fee ? fee.sum : total}</b>
+            </FixedBox>
+          </Field>
+        </Fields>
         <Note top={12}>Copy cost is every charge recorded under Credit card.</Note>
       </CardBody>
     </Card>
@@ -40,37 +52,26 @@ export function QualityTab({ srv, title, rated }: { srv: ServerOrder; title: (ke
     const s = srv.stages.find((x) => x.stage === key)
     if (!s) return []
     const worker = s.finishedBy ?? s.assignee
-    const r = rated?.[key]
-    return [
-      {
-        id: key,
-        c: [
-          { v: title(key) },
-          { v: s.assigneeName ?? (worker ? whoName(worker) : 'Nobody yet') },
-          r ? { v: String(r.score), mono: true } : { v: 'Not rated yet', chip: 'n' as const },
-          { v: r?.by ?? '—' },
-        ],
-      },
-    ]
+    return [{ key, who: s.assigneeName ?? (worker ? whoName(worker) : 'Nobody yet'), r: rated?.[key] }]
   })
   return (
     <Card>
       <CardHead title="QC rating" />
-      <DataTable
-        frame={false}
-        noun="rated stages"
-        mobile="cards"
-        emptyText="This order has no stage that is rated."
-        cols={[
-          { l: 'Stage', f: 1, sort: false, card: 'primary' },
-          { l: 'Worked by', f: 1, sort: false, card: 'secondary' },
-          { l: 'Score', w: 140, sort: false, card: 'secondary' },
-          { l: 'Rated by', f: 1, sort: false },
-        ]}
-        rows={rows}
-      />
       <CardBody>
-        <Note margin={0}>A stage is rated by whoever holds its QC stage, from the panel at the top of the order.</Note>
+        {rows.length ? (
+          <ul className="m-0 grid list-none gap-2 p-0" aria-label="Rated stages">
+            {rows.map((x) => (
+              <li key={x.key} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-ctl border border-border bg-card px-3.5 py-3">
+                <b className="min-w-0 wrap-anywhere">{x.who}</b>
+                <Chip>{title(x.key)}</Chip>
+                <span className="ml-auto text-13">{x.r ? <>Rated <b className="font-mono tabular-nums">{x.r.score}</b> by {x.r.by}</> : 'Not rated yet'}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="m-0 text-13">This order has no stage that is rated.</p>
+        )}
+        <Note top={12}>A stage is rated by whoever holds its QC stage, from the panel at the top of the order.</Note>
       </CardBody>
     </Card>
   )
