@@ -296,7 +296,7 @@ function OrderView({ base }: { base: Order }) {
                       }
                     />
                     <CardBody>
-                      <Track label="Order progress" end="Sent" steps={rail} />
+                      <Track label="Order progress" steps={rail} boxed />
                     </CardBody>
                   </Card>
                 }

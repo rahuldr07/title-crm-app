@@ -13,7 +13,7 @@ import type { ServerOrder } from '@/data/types'
 import { whoName } from '@/domain/people/roster'
 import { addDoc, setDoc } from '@/domain/orders/orderWrites'
 import type { OrderActor, OrderDoc } from '@/domain/orders/orders'
-import { FixedBox } from './FixedBox'
+import { FixedBox } from '@/shared/ui/FixedBox'
 
 const DOC_KINDS = ['Deed', 'Mortgage', 'Assignment', 'Judgment', 'Tax', 'Plat']
 

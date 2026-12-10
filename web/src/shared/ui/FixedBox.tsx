@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { ReadOnly } from '@/shared/ui/Form'
+import { ReadOnly } from './Form'
 import { cn } from '@/shared/lib/cn'
 
 export function FixedBox({ children, long = false }: { children: ReactNode; long?: boolean }) {
