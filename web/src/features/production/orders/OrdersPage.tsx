@@ -29,6 +29,7 @@ import { savedViews, useTablePrefs } from '@/shared/ui/tablePrefs'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useInboxCount } from './inbox/inboxCount'
 import { OrderPeek } from './OrderPeek'
+import { StageCircles } from './StageCircles'
 import { OrdersBoard } from './OrdersBoard'
 import { OrdersFilterBar } from './OrdersFilterBar'
 import { MY_NEEDS, NEEDS, OrdersHead, SAVED } from './OrdersHead'
@@ -161,6 +162,7 @@ export default function Orders() {
         },
         { v: o.prop, raw: <span className="block max-w-[32ch] truncate" title={o.prop || undefined}>{o.prop || 'No address on file'}</span>, s: [o.co, o.st].filter(Boolean).join(', ') },
         { raw: <Status code={o.stt} />, sort: statusName(o.stt, statuses) },
+        ...(wide ? [{ raw: <StageCircles order={o} /> }] : []),
         ...(parted ? [part ? { v: part.mine ? part.line || 'At my stage' : 'View only', s: part.mine ? null : part.line || null, sort: part.mine ? 0 : 1 } : { v: w.who || null, s: w.state || null, sort: w.who }] : []),
         { v: fmtDT(o.due), raw: <Due bare at={o.due} sent={deliveryOf(o)} standing={standingOf(o)} zone={TZ} />, sort: +o.due },
         ...(signed ? [{ v: signs || null, small: true, sort: signs }] : []),
@@ -270,7 +272,8 @@ export default function Orders() {
             { l: 'Order', w: 140, card: 'primary' },
             { l: 'Property', w: 160, f: 1.4, card: 'secondary', skey: 'property' },
             { l: 'Stage', w: 130, card: 'secondary', skey: 'stage' },
-            ...(parted ? [{ l: wide ? 'Assigned to' : 'Your part', w: 150, card: wide ? ('hide' as const) : ('secondary' as const), ...(wide ? { skey: 'holder' } : {}) }] : []),
+            ...(wide ? [{ l: 'Stages', w: 172, sort: false, card: 'hide' as const }] : []),
+            ...(parted ? [{ l: wide ? 'Assigned to' : 'Your part', w: 150, card: wide ? ('hide' as const) : ('secondary' as const), ...(wide ? { skey: 'holder', hideBelow: 'xl' as const } : {}) }] : []),
             { l: `Due (${TZ})`, w: 150, card: 'secondary', skey: 'due' },
             ...(signed ? [{ l: 'Signals', w: 120, hideBelow: 'lg' as const }] : []),
           ]}

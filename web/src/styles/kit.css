@@ -309,6 +309,7 @@ html:has(.tf-bottomnav):has([data-actions]):not([data-look="classic"], [data-loo
 .tf-cell-who > div:not([data-look="classic"], [data-look="classic"] *) { min-width: 0; }
 .tf-avatar--lg:not([data-look="classic"], [data-look="classic"] *) { width: 3.5rem; height: 3.5rem; font-size: var(--text-lg); }
 button.tf-avatar:not([data-look="classic"], [data-look="classic"] *) { padding: 0; border: 0; cursor: pointer; }
+button.tf-avatar--empty:not([data-look="classic"], [data-look="classic"] *) { border: 1px dashed var(--control); }
 .tf-avatar--empty:not([data-look="classic"], [data-look="classic"] *) { border: 1px dashed var(--control); background: none; color: var(--ink2); }
 .tf-avatar--conflict:not([data-look="classic"], [data-look="classic"] *) { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--danger-solid); }
 .tf-avatar[data-state]:not([data-look="classic"], [data-look="classic"] *)::after { content: ""; position: absolute; right: -1px; bottom: -1px; width: 0.75rem; height: 0.75rem; border: 2px solid var(--sf, var(--background)); border-radius: var(--radius-full); background: var(--control); }
