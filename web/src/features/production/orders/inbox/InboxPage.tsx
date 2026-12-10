@@ -15,7 +15,6 @@ import { Btn } from '@/shared/ui/Button'
 import { useConfirm } from '@/shared/ui/Confirm'
 import { DocDock } from '@/shared/ui/DocDock'
 import { Fault } from '@/shared/ui/Fault'
-import { Glyph } from '@/shared/ui/IntentIcon'
 import { Note } from '@/shared/ui/Layout'
 import { RequireCap } from '@/shared/ui/RequireCap'
 import { RowActions } from '@/shared/ui/RowActions'
@@ -51,9 +50,10 @@ function Inbox() {
   const caps = useIntakeCaps()
   const pending = useIntakeWritesPending()
   const [view, setView] = useState<View>('waiting')
-  const { drafts, loading, failed, capped, server, writes, names } = useInbox(view)
+  const { drafts, counts, loading, failed, capped, server, writes, names } = useInbox(view)
   const waiting = useInboxCount() ?? drafts.length
   const [cur, setCur] = useState<string | null>(null)
+  const [shut, setShut] = useState(false)
   const [arrived, setArrived] = useState(0)
   const [target, setTarget] = useState<Target | null>(null)
   const [lit, setLit] = useState<string | null>(null)
@@ -78,6 +78,7 @@ function Inbox() {
   const go = (id: string | undefined) => {
     if (!id) return
     refuse(null)
+    setShut(false)
     setCur(id)
     setTarget(null)
     setLit(null)
@@ -166,7 +167,7 @@ function Inbox() {
   }
 
   const enter = () => {
-    if (!live) return
+    if (!live || shut) return
     if (problems.length) return setArrived((n) => n + 1)
     if (revised) return update.disabled || pending ? undefined : void apply()
     if (like) return closed.disabled || pending ? undefined : dismiss(`Duplicate of order ${like}`)
@@ -208,17 +209,16 @@ function Inbox() {
       <Fault text={failed ? 'The drafts could not be read from the server. Reload to try again.' : null} />
       {capped ? <Note bottom={12}>Showing the newest 200 of each kind.</Note> : null}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <Seg label="Show" value={view} onChange={(v) => { setView(v); setCur(null) }} options={[['waiting', 'Waiting', waiting], ['created', 'Created'], ['dismissed', 'Dismissed']]} />
-        <span className="text-13 text-ink2">{head} · Rush first, then oldest</span>
+        <Seg label="Show" value={view} onChange={(v) => { setView(v); setCur(null) }} options={[['waiting', 'Waiting', waiting], ['created', 'Created', counts.created], ['dismissed', 'Dismissed', counts.dismissed]]} />
+        <span className="text-13 text-ink2">
+          <span className="sr-only">{head} · </span>Rush first, then oldest
+        </span>
       </div>
-      <div className="mb-3 text-13 text-ink2">
-        <Address />
-      </div>
-      {!loading && draft ? <InboxQueue drafts={drafts} current={draft.id} onPick={go} names={names} server={server} /> : null}
+      {!loading && draft ? <InboxQueue drafts={drafts} current={draft.id} shown={!shut} onPick={(id) => (id === draft.id ? setShut(!shut) : go(id))} names={names} server={server} /> : null}
       <DocDock set={set} target={target} spots={spots} onPoint={setLit} open={open} onOpen={setOpen} popOut={draft ? `/orders/inbox/${draft.id}/form` : null} button={false}>
         {loading ? (
           <Note>Loading the drafts from the server.</Note>
-        ) : !draft ? (
+        ) : shut ? null : !draft ? (
           <Note>{view === 'waiting' ? 'No emails waiting. Each email forwarded to the address above becomes a draft here, and nothing becomes an order until a person presses Create order.' : 'Nothing here.'}</Note>
         ) : (
           <div className="@container">
@@ -227,7 +227,12 @@ function Inbox() {
                 <p className="sr-only" aria-live="polite">
                   {`${place}, ${placeOf(draft) ?? draft.message.subject ?? ''}. ${statusLine(draft, live ? problems.length : 0)}`}
                 </p>
-                <DraftSheet key={draft.id} draft={draft} rows={rows} set={set} place={place} names={names} server={server} lit={lit} busy={pending} onPoint={point} onFix={fix} />
+                <DraftSheet key={draft.id} draft={draft} rows={rows} set={set} names={names} server={server} lit={lit} busy={pending} onPoint={point} onFix={fix} docs={
+                  <Btn variant="outline" aria-pressed={open && !!set} aria-keyshortcuts="o" {...blockedBy(!set && 'The client documents are still loading.')} onClick={() => setOpen(!open)}>
+                    {open && set ? 'Hide client documents' : 'View client documents'}
+                    <Key k="O" />
+                  </Btn>
+                } />
                 <div ref={bar} className="sticky bottom-[calc(var(--bar-h)+env(safe-area-inset-bottom))] border-t border-border bg-card py-3 min-[821px]:bottom-0">
                   <Fault text={fault} />
                   <div data-actions="" className="flex flex-wrap items-center gap-2">
@@ -268,6 +273,7 @@ function Inbox() {
                         Bring back
                       </Btn>
                     )}
+                    <span className="flex-1" />
                     <span className="contents max-[820px]:hidden">
                       {drafts.length > 1 ? (
                         <Btn variant="outline" aria-keyshortcuts="ArrowDown" onClick={() => step(1)}>
@@ -293,16 +299,6 @@ function Inbox() {
                         />
                       </span>
                     ) : null}
-                    <span className="flex-1" />
-                    <Btn variant="outline" aria-pressed={open && !!set} aria-keyshortcuts="o" {...blockedBy(!set && 'The client documents are still loading.')} onClick={() => setOpen(!open)}>
-                      <span className="max-[820px]:sr-only">Order form</span>
-                      <span className="min-[821px]:hidden">
-                        <Glyph>
-                          <path d="M4 1.5h5.5L12 4v10.5H4zM9.5 1.5V4H12M6 7.5h4M6 10h4" />
-                        </Glyph>
-                      </span>
-                      <Key k="O" />
-                    </Btn>
                   </div>
                 </div>
               </div>
@@ -310,6 +306,9 @@ function Inbox() {
           </div>
         )}
       </DocDock>
+      <p className="mt-4 text-13 text-ink2">
+        <Address />
+      </p>
     </>
   )
 }
