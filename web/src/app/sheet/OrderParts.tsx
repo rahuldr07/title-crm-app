@@ -9,7 +9,6 @@ import { Textarea } from '@/shared/ui/Controls'
 import { Timeline } from '@/shared/ui/DetailList'
 import { Kanban } from '@/shared/ui/Kanban'
 import { Track } from '@/shared/ui/Track'
-import { FixedBox } from '@/shared/ui/FixedBox'
 import { WorkControl, type WorkState } from '@/shared/ui/WorkButton'
 import { StageTiles } from '@/shared/ui/WorkDesk'
 import type { DocSet, Target } from '@/shared/lib/docView'
@@ -209,10 +208,10 @@ export function OrderParts() {
       <span className="gal-small" role="status">
         {picked ? `Would open the person picker for ${picked}.` : 'A stage with a caret opens the person picker.'}
       </span>
-      <span className="gal-label">Boxed, as on the order page's Assignments: a white box to pick, a locked grey box for a held stage</span>
+      <span className="gal-label">Circles, as on the order page's Assignments: a circle to pick who does a stage, a locked one for a held stage</span>
       <Track
-        label="Boxed order progress"
-        boxed
+        label="Order progress in circles"
+        circles
         steps={[
           { label: 'Search', state: 'done', who: 'Sathya Moorthy', meta: 'Done' },
           { label: 'Typing', state: 'now', who: 'Pavan Kumar', by: '6:34 AM IST · in 3h 34m', onPick: () => setPicked('Typing') },
@@ -220,9 +219,6 @@ export function OrderParts() {
           { label: 'RTS', state: 'todo' },
         ]}
       />
-      <span className="gal-label">A value fixed here, in a locked box, and one not given</span>
-      <FixedBox>Closing is Friday. Call before sending.</FixedBox>
-      <FixedBox>{null}</FixedBox>
       <span className="gal-label">Blocked with nobody on it, and waiting on someone else</span>
       <Track
         label="A blocked order"
