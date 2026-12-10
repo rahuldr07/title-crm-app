@@ -75,7 +75,7 @@ export function PersonWorkTab({
 
       <Kpis style={{ marginTop: 16 }}>
         <Kpi title="Finished today" value={`${work.done} of ${work.cap}`} detail={`${work.given} given today`} hint="Their day, stage by stage" onClick={onStages} />
-        <Kpi title="Still to do" value={stillToDo(work)} detail={work.carried ? `${work.carried} carried in from earlier days` : 'nothing carried in'} />
+        <Kpi title="Still to do" value={stillToDo(work)} detail={work.carried ? `${work.carried} pending from previous days` : 'none from before'} />
         {covered ? null : (
           <>
             <Kpi title="Finished in the period" value={value(t ? t.c : '—')} detail={rangeLabel} />

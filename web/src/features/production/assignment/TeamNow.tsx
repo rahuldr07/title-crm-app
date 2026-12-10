@@ -89,7 +89,7 @@ function Desk({ rows, zone, mayOpen, loading, failed }: { rows: readonly DeskRow
                 r.on ? { v: r.on.line, s: r.on.sub, sort: r.on.number } : { v: r.away ? '' : (r.idle ?? '—') },
                 r.checkpoint ? { v: r.checkpoint.at, s: r.checkpoint.rel, tone: r.checkpoint.late ? ('bad' as const) : undefined } : { v: r.away ? '' : '—' },
                 r.today
-                  ? { raw: <span className="block whitespace-normal">{r.today.todo} pending<span className="block text-13 text-ink2">{`${r.today.done} completed${r.today.carried ? ` · ${r.today.carried} from earlier days` : ''}${r.today.behind ? ` · ${r.today.behind} behind` : ''}`}</span></span>, sort: r.today.todo }
+                  ? { raw: <span className="block whitespace-normal">{r.today.todo} pending<span className="block text-13 text-ink2">{`${r.today.done} completed${r.today.carried ? ` · ${r.today.carried} pending from previous days` : ''}${r.today.behind ? ` · ${r.today.behind} behind` : ''}`}</span></span>, sort: r.today.todo }
                   : { v: '' },
               ],
             }

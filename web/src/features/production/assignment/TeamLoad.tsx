@@ -44,7 +44,7 @@ function Load({ rows }: { rows: readonly LoadRow[] }) {
         { l: 'Department', w: 130, f: 0, card: 'secondary' },
         { l: 'Completed', w: 110, f: 0, num: true, card: 'secondary' },
         { l: 'Pending', w: 100, f: 0, num: true, card: 'secondary' },
-        { l: 'From earlier days', w: 140, f: 0, num: true },
+        { l: 'Pending from previous days', w: 190, f: 0 },
         { l: 'Load', card: 'secondary' },
       ]}
       rows={rows
@@ -58,7 +58,7 @@ function Load({ rows }: { rows: readonly LoadRow[] }) {
             { v: r.dept },
             { v: r.away ? '—' : r.done, mono: true, sort: r.done },
             { v: r.away ? '—' : Math.max(0, r.load - r.done), mono: true, sort: r.load - r.done },
-            { v: r.carried || '—', mono: true, sort: r.carried },
+            { raw: <span className="block text-center font-mono tabular-nums">{r.carried || '—'}</span>, sort: r.carried },
             { v: r.away ? 'Not in today' : loadText(r.load, r.target), s: r.away ? undefined : personRoom(r) },
           ],
         }))}
