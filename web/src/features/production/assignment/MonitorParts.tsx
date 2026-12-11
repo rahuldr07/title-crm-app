@@ -125,7 +125,7 @@ export function DeptTable({ rows, onPick, onNotify }: { rows: readonly ChartRow[
           { v: d.t.risk, mono: true, ...(d.t.risk ? { tone: 'warn' as const } : {}) },
           { v: d.t.late, mono: true, ...(d.t.late ? { tone: 'bad' as const } : {}) },
           { raw: <Progress pct={d.t.pct} />, sort: d.t.pct },
-          { raw: <Btn size="sm" onClick={() => onNotify(d.key)}>Notify lead</Btn> },
+          { raw: <Btn variant="secondary" size="sm" onClick={() => onNotify(d.key)}>Notify lead</Btn> },
         ],
       }))}
       emptyText="Nobody is on the assignment roster yet."
@@ -170,8 +170,8 @@ export function StaffTable({ members, onQueue, onNotify }: { members: readonly M
             {
               raw: (
                 <div className="flex gap-2">
-                  <Btn size="sm" onClick={() => onQueue(x.id)}>Queue</Btn>
-                  <Btn size="sm" onClick={() => onNotify(x)}>Notify</Btn>
+                  <Btn variant="secondary" size="sm" onClick={() => onQueue(x.id)}>Queue</Btn>
+                  <Btn variant="secondary" size="sm" onClick={() => onNotify(x)}>Notify</Btn>
                 </div>
               ),
             },
@@ -209,7 +209,7 @@ export function OrderQueue({ tasks, at, onOpen, onNotify, memberOf, emptyText }:
             { v: k.stage, s: k.owner },
             { v: clockText(k, at), tone: k.late ? 'bad' : k.risk ? 'warn' : 'ok', sort: k.at?.getTime() ?? Infinity },
             { v: k.reason, ...(k.hours ? { s: `Stage budget ${hoursText(k.hours)}` } : {}) },
-            { raw: who ? <Btn size="sm" onClick={() => onNotify(who)}>Notify member</Btn> : null },
+            { raw: who ? <Btn variant="secondary" size="sm" onClick={() => onNotify(who)}>Notify member</Btn> : null },
           ],
         }
       })}
