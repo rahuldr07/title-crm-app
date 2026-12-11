@@ -1002,3 +1002,4 @@
 :root[data-ui="reference"] .tf-foot--bulk:not([data-look="classic"], [data-look="classic"] *) { padding-block: var(--space-1); background: var(--accent-soft); color: var(--foreground); }
 :root[data-ui="reference"] .tf-foot--cards:not([data-look="classic"], [data-look="classic"] *) { position: static; flex-direction: column; align-items: stretch; gap: var(--space-2); margin-top: var(--space-2); padding: var(--space-3); border-top-width: 1px; border-radius: var(--radius-card); white-space: normal; }
 :root[data-ui="reference"] .tf-foot--cards .tf-foot__count:not([data-look="classic"], [data-look="classic"] *) { margin: 0; }
+:root[data-ui="reference"] .tf-nav-item[aria-current="page"]:hover:not([data-look="classic"], [data-look="classic"] *) { background: var(--primary); }
