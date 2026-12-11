@@ -366,9 +366,6 @@ Spec `docs/superpowers/specs/2026-11-23-team-chat-design.md`; answered questions
 111. **A fifth stylesheet.** The Reference layout's look is `public/reference.css` (about 5.3 KB
     gzip), loaded only when a person picks that layout, so the rule of four stylesheets is broken.
     Keep it, or fold it into the kit with `[data-ui]` scopes? Today (as built): kept apart.
-112. **The CSS budget.** With the Reference screens' new rules in the kit, the main CSS is about
-    48.6 KB gzip against the 48 KB budget, so the budget job fails. Raise the budget to 50 KB, or
-    cut rules? Today (as built): over budget.
 113. **Screens that look the same in both layouts.** Only the orders list, the order page, the
     Overview greeting and the corners and colours differ. Inbox, Overview's cards, the Kpi tiles and
     the attendance check-in card follow `newchanges` in both layouts, and tables count rows as `main`

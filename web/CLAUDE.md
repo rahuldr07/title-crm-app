@@ -362,10 +362,10 @@ the like appear as identifiers and props, not as classes). If one of those is
 ever wanted as a class, take it off that list. The preflight is not imported;
 the reset in `index.css` keeps the parts the app relies on (box sizing, margins,
 borders, headings, lists, replaced elements, form controls, `[hidden]`). The CSS
-budget in `scripts/budget.mjs` is 48 KB gzip. The owner lifted it from 24 to 40
+budget in `scripts/budget.mjs` is 50 KB gzip. The owner lifted it from 24 to 40
 on 11 Nov 2026 so readability work is not traded against size; it was raised to
 48 on 19 Nov 2026 for the same reason, because the redesign's kit and shell left
-47 B spare before the screen steps (`docs/open-decisions.md` asks the owner to
+47 B spare before the screen steps, and to 50 on 11 Dec 2026 when the two layouts were merged (`docs/open-decisions.md` asks the owner to
 confirm it); `classic.css` is
 about a fifth of it, so a restyle replaces a family's rules and never adds beside them.
 

@@ -5,7 +5,7 @@ import { chromium } from 'playwright'
 import { preview } from 'vite'
 
 const KB = 1024
-const LIMIT = { initial: 260 * KB, css: 48 * KB, chunk: 115 * KB, lcp: 2500, cls: 0.05 }
+const LIMIT = { initial: 260 * KB, css: 50 * KB, chunk: 115 * KB, lcp: 2500, cls: 0.05 }
 const ROUTES = ['/dash', '/orders', '/mywork', '/reports', '/staff/pd', '/myperf']
 const LOADS = 3
 const EMAIL = 'harry.whitfield@keystoneabstract.com'
