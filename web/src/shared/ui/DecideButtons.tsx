@@ -116,12 +116,13 @@ export function DecideButtons({
     )
   return (
     <span ref={pair} className="flex gap-2">
-      <Btn size="sm" busy={busy} onClick={() => void run('approved')}>
+      <Btn size="sm" busy={busy} className="border-transparent bg-success-soft text-success-text hover:bg-success-soft hover:brightness-95" onClick={() => void run('approved')}>
         Approve
       </Btn>
       <Btn
         size="sm"
-        variant="outline"
+        variant="secondary"
+        className="border-transparent bg-danger-soft text-danger-text hover:bg-danger-soft hover:brightness-95"
         busy={busy}
         data-decline=""
         data-step=""
