@@ -19,6 +19,7 @@ import type { RowAction } from './RowActions'
 
 export interface Col {
   l: string
+  head?: ReactNode
   w?: number
   f?: number
   sort?: boolean

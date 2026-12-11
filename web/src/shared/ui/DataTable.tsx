@@ -277,7 +277,7 @@ export function DataTable({
                 <HeadCell
                   key={c.id}
                   className={colClass(i)}
-                  label={label}
+                  label={cols[i]?.head ?? label}
                   name={label || `Column ${n + 1}`}
                   width={widths[c.id]}
                   minWidth={cols[i]?.w}

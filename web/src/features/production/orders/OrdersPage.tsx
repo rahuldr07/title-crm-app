@@ -29,7 +29,7 @@ import { savedViews, useTablePrefs } from '@/shared/ui/tablePrefs'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useInboxCount } from './inbox/inboxCount'
 import { OrderPeek } from './OrderPeek'
-import { StageCircles } from './StageCircles'
+import { StageCircles, StagesHead } from './StageCircles'
 import { OrdersBoard } from './OrdersBoard'
 import { OrdersFilterBar } from './OrdersFilterBar'
 import { MY_NEEDS, NEEDS, OrdersHead, SAVED } from './OrdersHead'
@@ -272,7 +272,7 @@ export default function Orders() {
             { l: 'Order', w: 140, card: 'primary' },
             { l: 'Property', w: 160, f: 1.4, card: 'secondary', skey: 'property' },
             { l: 'Stage', w: 130, card: 'secondary', skey: 'stage' },
-            ...(wide ? [{ l: 'Stages', w: 172, sort: false, card: 'hide' as const }] : []),
+            ...(wide ? [{ l: 'Stages', head: <StagesHead />, w: 172, sort: false, card: 'hide' as const }] : []),
             ...(parted ? [{ l: wide ? 'Assigned to' : 'Your part', w: 150, card: wide ? ('hide' as const) : ('secondary' as const), ...(wide ? { skey: 'holder', hideBelow: 'xl' as const } : {}) }] : []),
             { l: `Due (${TZ})`, w: 150, card: 'secondary', skey: 'due' },
             ...(signed ? [{ l: 'Signals', w: 120, hideBelow: 'lg' as const }] : []),

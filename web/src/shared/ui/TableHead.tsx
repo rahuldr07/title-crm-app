@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react'
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { MAX_WIDTH, MIN_WIDTH, clampWidth, fitWidth, frozenWidths } from '@/shared/lib/tableGrid'
 import { setWidth } from './tablePrefs'
@@ -27,7 +27,7 @@ export function HeadCell({
   className,
 }: {
   className?: string | undefined
-  label: string
+  label: ReactNode
   name: string
   width: number | undefined
   minWidth: number | undefined

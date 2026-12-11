@@ -13,7 +13,23 @@ import { SeedStagePick, ServerStagePick } from './detail/StagePick'
 import { useOrderFlows } from './detail/useOrderFlows'
 import { useServerAssign } from './detail/useServerAssign'
 
-const SHORT: Record<string, string> = { search: 'S', search_qc: 'SQC', typing: 'T', typing_qc: 'TQC', rts: 'RTS' }
+const SHORT = [
+  ['search', 'S'],
+  ['search_qc', 'SQC'],
+  ['typing', 'T'],
+  ['typing_qc', 'TQC'],
+  ['rts', 'RTS'],
+] as const
+
+export const StagesHead = () => (
+  <span className="flex gap-0.5" aria-label="Stages">
+    {SHORT.map(([k, s]) => (
+      <span key={k} className="w-8 text-center" aria-hidden>
+        {s}
+      </span>
+    ))}
+  </span>
+)
 
 export function StageCircles({ order }: { order: Order }) {
   const { can } = useSession()
@@ -57,7 +73,7 @@ export function StageCircles({ order }: { order: Order }) {
         const open = may && s.status !== 'finished'
         const said = who ? `${label}: ${who}` : `${label}: nobody yet`
         return (
-          <li key={s.stage} className="flex w-8 flex-col items-center gap-0.5">
+          <li key={s.stage} className="flex w-8 justify-center">
             <Avatar
               small
               name={who}
@@ -67,9 +83,6 @@ export function StageCircles({ order }: { order: Order }) {
               {...(s.status === 'finished' ? { style: { opacity: 0.6 } } : {})}
             />
             {open ? null : <span className="tf-sr-only">{said}{s.status === 'finished' ? ', done' : ', fixed here'}</span>}
-            <span className="text-xs text-ink2" aria-hidden>
-              {SHORT[s.stage] ?? label.slice(0, 3)}
-            </span>
           </li>
         )
       })}
