@@ -27,7 +27,7 @@ export function StageDots({ order, big }: { order: Order; big?: boolean }) {
                 style={{
                   width: now ? nowSize : size,
                   height: now ? nowSize : size,
-                  borderRadius: nowSize / 2,
+                  borderRadius: radius.dot,
                   backgroundColor: done ? c.stage.sent.solid : now ? tone.solid : c.surface,
                   borderWidth: now ? (big ? 4 : 3) : done ? 0 : 1.5,
                   borderColor: now ? tone.soft : c.borderStrong,
@@ -58,8 +58,33 @@ export function StageDots({ order, big }: { order: Order; big?: boolean }) {
   )
 }
 
+export function StageBar({ order }: { order: Order }) {
+  const { c } = useTheme()
+  const current = at(order)
+  const idx = order.status === 'sent' ? STAGES.length : STAGES.indexOf(current as (typeof STAGES)[number])
+  const tone = c.stage[toneOfStatus(current)]
+  const label = order.status === 'sent' ? 'Sent' : order.status === 'on_hold' ? `On hold at ${statusLabel(current).toLowerCase()}` : statusLabel(current)
+  return (
+    <View style={{ gap: 6 }} accessibilityLabel={`${label}, step ${Math.min(idx + 1, STAGES.length)} of ${STAGES.length}`}>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <Text v="caption" style={{ color: order.status === 'on_hold' ? c.warningText : tone.text, fontWeight: '700', flex: 1 }}>
+          {label}
+        </Text>
+        <Text v="caption" tone="muted">
+          {order.status === 'sent' ? 'Done' : `Step ${idx + 1} of ${STAGES.length}`}
+        </Text>
+      </View>
+      <View style={{ flexDirection: 'row', gap: 3 }}>
+        {STAGES.map((s, i) => (
+          <View key={s} style={{ flex: 1, height: 4, borderRadius: radius.dot, backgroundColor: i < idx ? c.success : i === idx ? (order.status === 'on_hold' ? c.warning : tone.solid) : c.surfaceMuted }} />
+        ))}
+      </View>
+    </View>
+  )
+}
+
 export function OrderCard({ order }: { order: Order }) {
-  const { c, shadow, dark } = useTheme()
+  const { c } = useTheme()
   const d = due(order)
   const edge = order.standing === 'late' ? c.danger : order.status === 'on_hold' ? c.stage.hold.solid : 'transparent'
   return (
@@ -67,12 +92,9 @@ export function OrderCard({ order }: { order: Order }) {
       accessibilityRole="button"
       accessibilityLabel={`Order ${order.number}, ${order.client_file_number ?? ''}, ${statusLabel(order.status)}, ${d.text}`}
       onPress={() => router.push(`/orders/${order.id}`)}
-      style={({ pressed }) => [
-        { backgroundColor: pressed ? c.surfacePressed : c.surface, borderRadius: radius.card, padding: layout.cardPad, overflow: 'hidden', gap: 2 },
-        dark ? null : shadow.card,
-      ]}
+      style={({ pressed }) => ({ backgroundColor: pressed ? c.surfacePressed : c.surface, borderRadius: radius.card, borderWidth: 1, borderColor: c.border, padding: layout.cardPad, overflow: 'hidden', gap: 2 })}
     >
-      <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, backgroundColor: edge }} />
+      <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 3, backgroundColor: edge }} />
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space[2] }}>
         <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
           <Text v="headline" numberOfLines={1} style={{ flexShrink: 1 }}>
@@ -91,9 +113,9 @@ export function OrderCard({ order }: { order: Order }) {
       <Text v="footnote" tone="muted" numberOfLines={1}>
         {order.client_name} · {order.county_id} County · {order.number}
       </Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: space[3], paddingTop: space[3], borderTopWidth: 1, borderTopColor: c.border }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[4], marginTop: space[3] }}>
         <View style={{ flex: 1 }}>
-          <StageDots order={order} />
+          <StageBar order={order} />
         </View>
         {order.holder_name ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>

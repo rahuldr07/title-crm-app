@@ -75,19 +75,19 @@ export const layout = {
 } as const
 
 export const radius = {
-  xs: 6,
-  control: 14,
-  chip: 8,
-  card: 20,
-  sheet: 24,
-  full: 9999,
+  xs: 12,
+  control: 12,
+  chip: 12,
+  card: 12,
+  sheet: 12,
+  dot: 9999,
 } as const
 
 const font = 'System'
 const mono = font
 
 export const type = {
-  largeTitle: { fontFamily: font, fontSize: 30, lineHeight: 36, fontWeight: '700', letterSpacing: -0.6 },
+  largeTitle: { fontFamily: font, fontSize: 28, lineHeight: 34, fontWeight: '700', letterSpacing: -0.5 },
   title: { fontFamily: font, fontSize: 22, lineHeight: 28, fontWeight: '700', letterSpacing: -0.2 },
   headline: { fontFamily: font, fontSize: 17, lineHeight: 22, fontWeight: '600', letterSpacing: 0 },
   body: { fontFamily: font, fontSize: 17, lineHeight: 24, fontWeight: '400', letterSpacing: 0 },

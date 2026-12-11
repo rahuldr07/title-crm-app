@@ -244,14 +244,14 @@ function Notes({ o }: { o: OrderDetail }) {
             placeholderTextColor={c.textMuted}
             multiline
             accessibilityLabel="Add a note"
-            style={[type.body as TextStyle, { flex: 1, minHeight: 44, maxHeight: 120, borderRadius: 20, backgroundColor: c.surfaceMuted, paddingHorizontal: space[4], paddingTop: 10, paddingBottom: 10, color: c.text }]}
+            style={[type.body as TextStyle, { flex: 1, minHeight: 44, maxHeight: 120, borderRadius: radius.control, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface, paddingHorizontal: space[4], paddingTop: 10, paddingBottom: 10, color: c.text }]}
           />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Save note"
             disabled={!text.trim() || add.isPending}
             onPress={() => add.mutate({ order: o, body: text.trim() }, { onSuccess: () => setText('') })}
-            style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: text.trim() ? c.primary : c.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}
+            style={{ width: 44, height: 44, borderRadius: radius.control, backgroundColor: text.trim() ? c.primary : c.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}
           >
             <Icon name="arrow-up" color={text.trim() ? c.textOnPrimary : c.textMuted} />
           </Pressable>

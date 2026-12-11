@@ -75,13 +75,13 @@ export function Button({
   const fill: Record<ButtonVariant, [string, string, string?]> = {
     primary: [c.primary, c.textOnPrimary],
     secondary: [c.primarySoft, c.primarySoftText],
-    outline: [c.surface, c.text, c.borderStrong],
+    outline: [c.surface, c.text, c.border],
     ghost: ['transparent', c.primary],
     danger: [c.danger, c.textOnDanger],
     dangerQuiet: [c.dangerSoft, c.dangerText],
   }
   const [bg, fg, border] = fill[variant]
-  const height = size === 'lg' ? 50 : size === 'md' ? 44 : 36
+  const height = size === 'lg' ? 48 : size === 'md' ? 44 : 34
   const off = disabled || busy
   return (
     <View style={style}>
@@ -128,17 +128,18 @@ export function Button({
 }
 
 export function Card({ children, style, tinted, flush }: { children: ReactNode; style?: StyleProp<ViewStyle>; tinted?: boolean; flush?: boolean }) {
-  const { c, shadow, dark } = useTheme()
+  const { c } = useTheme()
   return (
     <View
       style={[
         {
           backgroundColor: tinted ? c.band : c.surface,
           borderRadius: radius.card,
+          borderWidth: 1,
+          borderColor: tinted ? 'transparent' : c.border,
           padding: flush ? 0 : layout.cardPad,
           overflow: flush ? 'hidden' : 'visible',
         },
-        dark || tinted ? null : shadow.card,
         style,
       ]}
     >
@@ -198,8 +199,8 @@ export function ListRow({
 export function IconTile({ name, tone }: { name: IconName; tone?: string }) {
   const { c } = useTheme()
   return (
-    <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: c.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}>
-      <Icon name={name} size={20} color={tone ?? c.textSecondary} />
+    <View style={{ width: 32, height: 32, borderRadius: radius.control, backgroundColor: c.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}>
+      <Icon name={name} size={18} color={tone ?? c.textSecondary} />
     </View>
   )
 }
@@ -219,8 +220,8 @@ export function Pill({ label, tone, dot }: { label: string; tone: StageTone | 's
               ? [c.neutralSoft, c.neutralText, c.borderStrong]
               : [c.stage[tone].soft, c.stage[tone].text, c.stage[tone].solid]
   return (
-    <View style={{ height: 24, borderRadius: radius.chip, paddingHorizontal: space[2], backgroundColor: bg, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' }}>
-      {dot ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: solid }} /> : null}
+    <View style={{ height: 22, borderRadius: radius.chip, paddingHorizontal: space[2], backgroundColor: bg, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' }}>
+      {dot ? <View style={{ width: 6, height: 6, borderRadius: radius.dot, backgroundColor: solid }} /> : null}
       <RNText maxFontSizeMultiplier={1.3} style={[type.caption as TextStyle, { color: fg, fontWeight: '600' }]}>
         {label}
       </RNText>
@@ -230,10 +231,10 @@ export function Pill({ label, tone, dot }: { label: string; tone: StageTone | 's
 
 export function SectionHeader({ label, count, action, onAction }: { label: string; count?: number; action?: string; onAction?: () => void }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: space[8], marginBottom: space[2], paddingHorizontal: space[1] }}>
-      <Text v="subhead" tone="secondary" style={{ fontWeight: '700', flex: 1 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 36, marginTop: space[6], marginBottom: space[1], paddingHorizontal: space[1] }}>
+      <Text v="footnote" tone="muted" style={{ fontWeight: '600', flex: 1, textTransform: 'uppercase', letterSpacing: 0.6 }}>
         {label}
-        {count !== undefined ? <Text v="footnote" tone="muted">{`  ${count}`}</Text> : null}
+        {count !== undefined ? `  ${count}` : null}
       </Text>
       {action ? <Button label={action} variant="ghost" size="sm" onPress={onAction} /> : null}
     </View>
@@ -243,7 +244,7 @@ export function SectionHeader({ label, count, action, onAction }: { label: strin
 export function Segmented<T extends string>({ options, value, onChange }: { options: readonly (readonly [T, string])[]; value: T; onChange: (v: T) => void }) {
   const { c, shadow } = useTheme()
   return (
-    <View accessibilityRole="tablist" style={{ height: 40, backgroundColor: c.surfaceMuted, borderRadius: radius.full, padding: 3, flexDirection: 'row' }}>
+    <View accessibilityRole="tablist" style={{ height: 40, backgroundColor: c.surfaceMuted, borderRadius: radius.control, padding: 3, flexDirection: 'row' }}>
       {options.map(([k, label]) => {
         const on = k === value
         return (
@@ -255,7 +256,7 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
               void Haptics.selectionAsync()
               onChange(k)
             }}
-            style={[{ flex: 1, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.surface : 'transparent' }, on ? shadow.card : null]}
+            style={[{ flex: 1, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.surface : 'transparent' }, on ? shadow.card : null]}
           >
             <Text v="subhead" tone={on ? undefined : 'muted'} style={{ fontWeight: '600' }} numberOfLines={1}>
               {label}
@@ -269,14 +270,14 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
 
 export function FilterChip({ label, on, count, onPress, tone, icon }: { label: string; on: boolean; count?: number; onPress: () => void; tone?: StageTone; icon?: IconName }) {
   const { c } = useTheme()
-  const bg = on ? (tone ? c.stage[tone].soft : c.text) : 'transparent'
-  const fg = on ? (tone ? c.stage[tone].text : c.background) : c.textSecondary
+  const bg = on ? (tone ? c.stage[tone].soft : c.primarySoft) : c.surface
+  const fg = on ? (tone ? c.stage[tone].text : c.primarySoftText) : c.textSecondary
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
       onPress={onPress}
-      style={{ height: 36, borderRadius: radius.full, paddingHorizontal: space[3], backgroundColor: bg, borderWidth: on ? 0 : 1, borderColor: c.border, flexDirection: 'row', alignItems: 'center', gap: 6 }}
+      style={{ height: 34, borderRadius: radius.chip, paddingHorizontal: space[3], backgroundColor: bg, borderWidth: 1, borderColor: on ? 'transparent' : c.border, flexDirection: 'row', alignItems: 'center', gap: 6 }}
     >
       {icon ? <Ionicons name={icon} size={16} color={fg} /> : null}
       <RNText style={[type.subhead as TextStyle, { color: fg, fontWeight: on ? '600' : '400' }]}>{label}</RNText>
@@ -289,7 +290,7 @@ export function SearchBar({ value, onChange, placeholder }: { value: string; onC
   const { c } = useTheme()
   const [focus, setFocus] = useState(false)
   return (
-    <View style={{ height: 48, borderRadius: radius.full, backgroundColor: c.surface, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space[4], gap: space[2], borderWidth: focus ? 2 : 1, borderColor: focus ? c.ring : c.border }}>
+    <View style={{ height: 44, borderRadius: radius.control, backgroundColor: c.surface, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space[3], gap: space[2], borderWidth: 1, borderColor: focus ? c.ring : c.border }}>
       <Icon name="search" size={18} />
       <TextInput
         value={value}
@@ -300,7 +301,7 @@ export function SearchBar({ value, onChange, placeholder }: { value: string; onC
         onBlur={() => setFocus(false)}
         returnKeyType="search"
         autoCorrect={false}
-        style={[type.body as TextStyle, { flex: 1, color: c.text, paddingVertical: 0 }]}
+        style={[type.callout as TextStyle, { flex: 1, color: c.text, paddingVertical: 0, outlineWidth: 0 }]}
       />
       {value ? (
         <Pressable accessibilityLabel="Clear search" hitSlop={12} onPress={() => onChange('')}>
@@ -329,11 +330,11 @@ export function Field({
       </Text>
       <View
         style={{
-          height: 50,
+          height: 48,
           borderRadius: radius.control,
           backgroundColor: c.surface,
           borderWidth: focus || error ? 2 : 1,
-          borderColor: error ? c.danger : focus ? c.ring : c.borderStrong,
+          borderColor: error ? c.danger : focus ? c.ring : c.border,
           flexDirection: 'row',
           alignItems: 'center',
           paddingHorizontal: space[3],
@@ -369,7 +370,7 @@ export function Banner({ text, tone, icon, onPress }: { text: string; tone: 'suc
   const { c } = useTheme()
   const [bg, fg] = tone === 'success' ? [c.successSoft, c.successText] : tone === 'warning' ? [c.warningSoft, c.warningText] : tone === 'danger' ? [c.dangerSoft, c.dangerText] : [c.infoSoft, c.infoText]
   return (
-    <Pressable disabled={!onPress} onPress={onPress} style={{ borderRadius: 12, padding: space[3], backgroundColor: bg, flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+    <Pressable disabled={!onPress} onPress={onPress} style={{ borderRadius: radius.control, padding: space[3], minHeight: 48, backgroundColor: bg, flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
       <Ionicons name={icon ?? 'information-circle-outline'} size={20} color={fg} />
       <RNText style={[type.subhead as TextStyle, { color: fg, flex: 1 }]}>{text}</RNText>
       {onPress ? <Ionicons name="chevron-forward" size={16} color={fg} /> : null}
@@ -380,7 +381,7 @@ export function Banner({ text, tone, icon, onPress }: { text: string; tone: 'suc
 export function Note({ title, text }: { title?: string; text: string }) {
   const { c } = useTheme()
   return (
-    <View style={{ borderRadius: 12, padding: space[3], backgroundColor: c.noteSurface, borderWidth: 1, borderColor: c.noteBorder, gap: 2 }}>
+    <View style={{ borderRadius: radius.control, padding: space[3], backgroundColor: c.noteSurface, borderWidth: 1, borderColor: c.noteBorder, gap: 2 }}>
       {title ? <RNText style={[type.subhead as TextStyle, { color: c.noteText, fontWeight: '600' }]}>{title}</RNText> : null}
       <RNText style={[type.subhead as TextStyle, { color: c.noteText }]}>{text}</RNText>
     </View>
@@ -391,8 +392,8 @@ export function EmptyState({ icon, title, text, action, onAction }: { icon: Icon
   const { c } = useTheme()
   return (
     <View style={{ alignItems: 'center', alignSelf: 'center', maxWidth: 280, paddingVertical: space[10], gap: space[1] }}>
-      <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: c.surfaceMuted, alignItems: 'center', justifyContent: 'center', marginBottom: space[3] }}>
-        <Icon name={icon} size={36} />
+      <View style={{ width: 64, height: 64, borderRadius: radius.card, backgroundColor: c.surfaceMuted, alignItems: 'center', justifyContent: 'center', marginBottom: space[3] }}>
+        <Icon name={icon} size={30} />
       </View>
       <Text v="headline" style={{ textAlign: 'center' }}>
         {title}
@@ -407,7 +408,7 @@ export function EmptyState({ icon, title, text, action, onAction }: { icon: Icon
 
 const HUES: StageTone[] = ['search', 'searchQc', 'typing', 'typingQc', 'rts', 'sent']
 
-export function Avatar({ name, size = 36 }: { name: string; size?: 24 | 36 | 44 | 64 }) {
+export function Avatar({ name, size = 36 }: { name: string; size?: 24 | 32 | 36 | 44 | 64 }) {
   const { c } = useTheme()
   const hue = HUES[[...name].reduce((n, ch) => n + ch.charCodeAt(0), 0) % HUES.length] ?? 'search'
   const initials = name
@@ -416,7 +417,7 @@ export function Avatar({ name, size = 36 }: { name: string; size?: 24 | 36 | 44 
     .slice(0, 2)
     .map((p) => p[0]?.toUpperCase())
     .join('')
-  const t = size === 24 ? type.caption : size === 64 ? type.title : { ...type.subhead, fontWeight: '600' as const }
+  const t = size === 24 ? type.caption : size === 32 ? { ...type.footnote, fontWeight: '600' as const } : size === 64 ? type.title : { ...type.subhead, fontWeight: '600' as const }
   return (
     <View accessibilityLabel={name} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.stage[hue].soft, alignItems: 'center', justifyContent: 'center' }}>
       <RNText style={[t as TextStyle, { color: c.stage[hue].text }]}>{initials}</RNText>
@@ -424,26 +425,24 @@ export function Avatar({ name, size = 36 }: { name: string; size?: 24 | 36 | 44 
   )
 }
 
-export function Meter({ value, max }: { value: number; max: number }) {
+export function Meter({ value, max, tone }: { value: number; max: number; tone?: string }) {
   const { c } = useTheme()
   const pct = max > 0 ? Math.min(1, value / max) : 0
   return (
-    <View style={{ height: 6, borderRadius: 3, backgroundColor: c.meter.track, overflow: 'hidden' }}>
-      <View style={{ width: `${pct * 100}%`, height: 6, backgroundColor: pct >= 1 ? c.success : c.meter.done }} />
+    <View style={{ height: 6, borderRadius: radius.dot, backgroundColor: c.meter.track, overflow: 'hidden' }}>
+      <View style={{ width: `${pct * 100}%`, height: 6, borderRadius: radius.dot, backgroundColor: tone ?? (pct >= 1 ? c.success : c.meter.done) }} />
     </View>
   )
 }
 
 export function Kpi({ label, value, detail, tone, onPress, wide, children }: { label: string; value: string; detail?: string; tone?: 'danger' | 'warning' | 'success'; onPress?: () => void; wide?: boolean; children?: ReactNode }) {
-  const { c, shadow, dark } = useTheme()
+  const { c } = useTheme()
   return (
     <Pressable
       disabled={!onPress}
       onPress={onPress}
-      style={({ pressed }) => [
-        { flexBasis: wide ? '100%' : '47%', flexGrow: 1, minHeight: 96, padding: space[4], backgroundColor: pressed ? c.surfacePressed : c.surface, borderRadius: radius.card, gap: space[1] },
-        dark ? null : shadow.card,
-      ]}
+      accessibilityRole={onPress ? 'button' : undefined}
+      style={({ pressed }) => ({ flexBasis: wide ? '100%' : '47%', flexGrow: 1, minHeight: 92, padding: space[4], backgroundColor: pressed ? c.surfacePressed : c.surface, borderRadius: radius.card, borderWidth: 1, borderColor: c.border, gap: space[1] })}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <Text v="footnote" tone="muted" style={{ flex: 1 }}>
@@ -525,7 +524,7 @@ export function Sheet({ open, onClose, title, subtitle, children }: { open: bool
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end' }}>
         <Pressable accessibilityLabel="Close" onPress={onClose} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: c.overlay }} />
         <View style={[{ backgroundColor: c.surfaceRaised, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, paddingHorizontal: space[4], paddingTop: space[5], paddingBottom: insets.bottom + space[4], gap: space[4] }, shadow.sheet]}>
-          <View style={{ position: 'absolute', top: 8, alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: c.borderStrong, opacity: 0.4 }} />
+          <View style={{ position: 'absolute', top: 8, alignSelf: 'center', width: 36, height: 4, borderRadius: radius.dot, backgroundColor: c.borderStrong, opacity: 0.4 }} />
           <View>
             <Text v="title">{title}</Text>
             {subtitle ? (
@@ -552,4 +551,101 @@ export function Loading() {
 
 export function Failed({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   return <EmptyState icon="cloud-offline-outline" title="Couldn't load this" text={error instanceof Error ? error.message : 'Check your connection and try again.'} action={onRetry ? 'Try again' : undefined} onAction={onRetry} />
+}
+
+export function Tabs<T extends string>({ options, value, onChange }: { options: readonly (readonly [T, string])[]; value: T; onChange: (v: T) => void }) {
+  const { c } = useTheme()
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, borderBottomWidth: 1, borderBottomColor: c.border }} contentContainerStyle={{ gap: space[5] }}>
+      {options.map(([k, label]) => {
+        const on = k === value
+        return (
+          <Pressable
+            key={k}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            onPress={() => {
+              void Haptics.selectionAsync()
+              onChange(k)
+            }}
+            style={{ height: 44, justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: on ? c.primary : 'transparent', marginBottom: -1 }}
+          >
+            <Text v="subhead" tone={on ? undefined : 'muted'} style={{ fontWeight: on ? '600' : '500' }}>
+              {label}
+            </Text>
+          </Pressable>
+        )
+      })}
+    </ScrollView>
+  )
+}
+
+export function StatusDot({ color, size = 8 }: { color: string; size?: number }) {
+  return <View style={{ width: size, height: size, borderRadius: radius.dot, backgroundColor: color }} />
+}
+
+export function Divider() {
+  const { c } = useTheme()
+  return <View style={{ height: 1, backgroundColor: c.border }} />
+}
+
+export function KeyValue({ label, value, last, tone }: { label: string; value: string; last?: boolean; tone?: 'danger' | 'warning' | 'success' | 'muted' }) {
+  const { c } = useTheme()
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: space[4], gap: space[3], borderBottomWidth: last ? 0 : 1, borderBottomColor: c.border }}>
+      <Text v="subhead" tone="muted" style={{ flex: 1 }}>
+        {label}
+      </Text>
+      <Text v="subhead" tone={tone} style={{ flexShrink: 1, textAlign: 'right', fontWeight: '500', fontVariant: ['tabular-nums'] }}>
+        {value}
+      </Text>
+    </View>
+  )
+}
+
+export function Bars({ data, max, target, height = 96 }: { data: { label: string; value: number; tone?: string; caption?: string }[]; max?: number; target?: number; height?: number }) {
+  const { c } = useTheme()
+  const top = Math.max(1, max ?? 0, target ?? 0, ...data.map((d) => d.value))
+  return (
+    <View style={{ gap: space[2] }}>
+      <View style={{ height, flexDirection: 'row', alignItems: 'flex-end', gap: space[2] }}>
+        {target ? <View style={{ position: 'absolute', left: 0, right: 0, bottom: (target / top) * height, borderTopWidth: 1, borderStyle: 'dashed', borderTopColor: c.borderStrong }} /> : null}
+        {data.map((d, i) => (
+          <View key={`${d.label}-${i}`} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', height }}>
+            {d.caption ? (
+              <Text v="caption" tone="muted" style={{ marginBottom: 2, fontVariant: ['tabular-nums'] }}>
+                {d.caption}
+              </Text>
+            ) : null}
+            <View style={{ width: '70%', maxWidth: 28, height: Math.max(d.value > 0 ? 4 : 2, (d.value / top) * (height - 18)), backgroundColor: d.value > 0 ? (d.tone ?? c.primary) : c.surfaceMuted }} />
+          </View>
+        ))}
+      </View>
+      <View style={{ flexDirection: 'row', gap: space[2] }}>
+        {data.map((d, i) => (
+          <Text key={`${d.label}-l-${i}`} v="caption" tone="muted" style={{ flex: 1, textAlign: 'center' }} numberOfLines={1}>
+            {d.label}
+          </Text>
+        ))}
+      </View>
+    </View>
+  )
+}
+
+export function Stat({ label, value, tone, detail }: { label: string; value: string; tone?: 'danger' | 'warning' | 'success'; detail?: string }) {
+  return (
+    <View style={{ flex: 1, gap: 2, minWidth: 0 }}>
+      <Text v="caption" tone="muted" numberOfLines={1}>
+        {label}
+      </Text>
+      <Text v="headline" tone={tone} style={{ fontVariant: ['tabular-nums'] }} numberOfLines={1}>
+        {value}
+      </Text>
+      {detail ? (
+        <Text v="caption" tone="muted" numberOfLines={1}>
+          {detail}
+        </Text>
+      ) : null}
+    </View>
+  )
 }

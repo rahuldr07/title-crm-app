@@ -80,10 +80,10 @@ export default function SignIn() {
       >
         <View
           style={{
-            backgroundColor: c.primary,
+            flex: 1,
             paddingTop: insets.top + space[12],
-            paddingBottom: space[12] + radius.sheet,
             paddingHorizontal: layout.gutter,
+            paddingBottom: insets.bottom + space[8],
           }}
         >
           {step === "code" ? (
@@ -104,7 +104,7 @@ export default function SignIn() {
                 justifyContent: "center",
               }}
             >
-              <Icon name="chevron-back" size={26} color={c.textOnPrimary} />
+              <Icon name="chevron-back" size={26} color={c.text} />
             </Pressable>
           ) : null}
           <View
@@ -112,51 +112,37 @@ export default function SignIn() {
               width: "100%",
               maxWidth: layout.maxContentWidth,
               alignSelf: "center",
-              gap: space[2],
             }}
           >
             <View
               style={{
-                width: 56,
-                height: 56,
-                borderRadius: 16,
-                backgroundColor: c.textOnPrimary,
+                flexDirection: "row",
                 alignItems: "center",
-                justifyContent: "center",
-                marginBottom: space[4],
+                gap: space[3],
+                marginBottom: space[12],
               }}
             >
-              <Icon name="document-text" size={30} color={c.primary} />
+              <View
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: radius.control,
+                  backgroundColor: c.primary,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Icon name="document-text" size={22} color={c.textOnPrimary} />
+              </View>
+              <View>
+                <Text v="headline">Title CRM</Text>
+                <Text v="footnote" tone="muted">
+                  Borassus Infotech
+                </Text>
+              </View>
             </View>
-            <Text v="largeTitle" style={{ color: c.textOnPrimary }}>
-              Title CRM
-            </Text>
-            <Text v="callout" style={{ color: c.textOnPrimary, opacity: 0.8 }}>
-              Every order and every stage, wherever you are.
-            </Text>
-          </View>
-        </View>
-        <View
-          style={{
-            flex: 1,
-            marginTop: -radius.sheet,
-            borderTopLeftRadius: radius.sheet,
-            borderTopRightRadius: radius.sheet,
-            backgroundColor: c.background,
-            paddingTop: space[8],
-            paddingHorizontal: layout.gutter,
-            paddingBottom: insets.bottom + space[8],
-          }}
-        >
-          <View
-            style={{
-              width: "100%",
-              maxWidth: layout.maxContentWidth,
-              alignSelf: "center",
-            }}
-          >
-            <Text v="title" accessibilityRole="header">
-              {step === "credentials" ? "Sign in" : "Check it’s you"}
+            <Text v="largeTitle" accessibilityRole="header">
+              {step === "credentials" ? "Sign in to your workspace" : "Check it’s you"}
             </Text>
             <Text
               v="subhead"
@@ -213,8 +199,8 @@ export default function SignIn() {
                       tone="muted"
                       style={{ textAlign: "center" }}
                     >
-                      Demo: sign in as staff@demo or lead@demo with any
-                      password, then code 123456.
+                      Demo: staff@demo, lead@demo, hr@demo or admin@demo
+                      with any password, then code 123456.
                     </Text>
                   ) : null}
                 </>

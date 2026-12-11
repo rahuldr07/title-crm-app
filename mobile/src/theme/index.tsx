@@ -12,7 +12,7 @@ export type ThemeChoice = 'system' | ThemeName
 export type Theme = { c: Palette; shadow: typeof shadow | typeof shadowDark; dark: boolean; name: ThemeName; choice: ThemeChoice; choose: (t: ThemeChoice) => void }
 
 const KEY = 'theme'
-const CHOICES: readonly ThemeChoice[] = ['system', 'day', 'paper', 'night', 'mocha']
+const CHOICES: readonly ThemeChoice[] = ['system', 'clay', 'forest', 'graphite', 'night']
 
 const read = async (): Promise<string | null> => {
   if (Platform.OS === 'web') return globalThis.localStorage?.getItem(KEY) ?? null
@@ -46,7 +46,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setChoice(t)
       void write(t).catch(() => undefined)
     }
-    const name: ThemeName = choice === 'system' ? (scheme === 'dark' ? 'night' : 'day') : choice
+    const name: ThemeName = choice === 'system' ? (scheme === 'dark' ? 'night' : 'clay') : choice
     return build(name, choice, choose)
   }, [choice, scheme])
   return <Ctx.Provider value={theme}>{children}</Ctx.Provider>
@@ -55,7 +55,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 export function useTheme(): Theme {
   const t = useContext(Ctx)
   const scheme = useColorScheme()
-  return t ?? build(scheme === 'dark' ? 'night' : 'day', 'system', () => undefined)
+  return t ?? build(scheme === 'dark' ? 'night' : 'clay', 'system', () => undefined)
 }
 
 const STAGE_TONE: Record<string, StageTone> = {
