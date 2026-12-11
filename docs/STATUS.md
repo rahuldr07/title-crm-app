@@ -37,6 +37,11 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 11 Dec: Team › Work monitor, after the owner's Work Monitor reference: figures for assigned, completion,
+  at risk and delayed that filter the queue, a warning naming the department that needs attention, department
+  performance, a department's staff workload and its order queue by checkpoint with the reason each stage waits.
+  Notify drafts a message to copy (nothing can send one: open decision 109). Staff have no Work monitor (110).
+  On the server the queue is each person's working order only, until the desk returns every held stage.
 - 1 Dec (second polish pass against the CTA reference, one commit a page): shared look first (outline buttons and
   view toggles on `--field` edges with 8 px corners, a blue-edged search that takes the room the view chips leave,
   table body in full ink with the header tint on pinned cells, filled neutral tags, banner buttons on the right,

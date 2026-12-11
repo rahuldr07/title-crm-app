@@ -23,6 +23,7 @@ import { checkedDepts, oldTeam, tabOf, TEAM_TABS, type TeamTab } from './team'
 import { TeamLoad } from './TeamLoad'
 import { TeamNow } from './TeamNow'
 import { TeamPlace } from './TeamPlace'
+import { WorkMonitor } from './WorkMonitor'
 import { TeamExport } from './teamExport'
 import { Btn } from '@/shared/ui/Button'
 
@@ -67,7 +68,7 @@ function Team({ server, waiting, desks, first, fault }: { server: boolean; waiti
       <Fault text={fault} />
       {lead ? (
         <TabPanel id="team" index={TEAM_TABS.findIndex(([k]) => k === tab)}>
-          {tab === 'now' ? <TeamNow /> : tab === 'load' ? <TeamLoad /> : <TeamPlace />}
+          {tab === 'now' ? <TeamNow /> : tab === 'load' ? <TeamLoad /> : tab === 'monitor' ? <WorkMonitor /> : <TeamPlace />}
         </TabPanel>
       ) : (
         <TeamNow />

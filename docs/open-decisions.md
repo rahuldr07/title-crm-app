@@ -350,3 +350,13 @@ Spec `docs/superpowers/specs/2026-11-23-team-chat-design.md`; answered questions
 108. **Chat membership in the audit log.** Audit readers can see who messages whom (direct-message
     pairs), group titles and membership history in the audit log. Is that acceptable, or should
     chat membership be left out of the audit screen? Today (as built): shown.
+
+## Work monitor (11 Dec 2026)
+
+109. **Sending an alert from Team › Work monitor.** The reference sends a lead or a staff member an
+    in-app alert (and later Microsoft Teams). The backend has no endpoint that creates a notification,
+    and departments have no named lead. Add a send-notification write and a department lead? Today (as
+    built): Notify drafts the message and copies it; nothing is sent.
+110. **A staff member's own Work monitor.** The reference gives staff "My priority queue" with their
+    late and at-risk stages. Team is only for people who assign work. Put it on My work, or leave My
+    work's queue as it is? Today (as built): no staff view.
