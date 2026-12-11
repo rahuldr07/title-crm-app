@@ -76,6 +76,7 @@ function Head({ o }: { o: OrderDetail }) {
 }
 
 function Work({ o }: { o: OrderDetail }) {
+  const { c } = useTheme()
   const step = o.stages.find((s) => s.stage === (o.resume_status ?? o.status))
   const returned = o.sent_back ? o.notes.at(-1) : undefined
   return (
@@ -110,7 +111,7 @@ function Work({ o }: { o: OrderDetail }) {
             compact
             title={statusLabel(s.stage)}
             subtitle={s.finished_at ? `${s.finished_by_name ?? 'Done'} · ${day(s.finished_at)} ${clock(s.finished_at)}` : s.assignee_name ? `${s.assignee_name}${s.status === 'in_progress' ? ', working' : ''}` : 'Not placed'}
-            leading={<View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: undefined }} />}
+            leading={<View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: s.status === 'finished' ? c.success : s.status === 'unplaced' ? c.borderStrong : c.stage[toneOfStatus(s.stage)].solid }} />}
             trailing={<Pill label={s.status === 'finished' ? 'Done' : s.status === 'in_progress' ? 'Working' : s.status === 'assigned' ? 'Assigned' : 'Waiting'} tone={s.status === 'finished' ? 'success' : s.status === 'in_progress' ? toneOfStatus(s.stage) : 'neutral'} />}
             last={i === a.length - 1}
           />

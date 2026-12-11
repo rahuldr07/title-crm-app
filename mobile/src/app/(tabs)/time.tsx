@@ -6,7 +6,7 @@ import { useBalances, usePunch, useToday } from '@/data/hooks'
 import type { WorkLocation } from '@/data/types'
 import { space, useTheme } from '@/theme'
 import { clock, hm, num } from '@/ui/format'
-import { Button, Card, Failed, Icon, Kpi, ListRow, Loading, Pill, Screen, SectionHeader, Segmented, Text } from '@/ui/kit'
+import { Button, Card, Failed, Icon, Kpi, ListRow, Loading, Screen, SectionHeader, Segmented, Text } from '@/ui/kit'
 
 const DAY_LABEL = {
   rest: 'Rest day',
@@ -67,8 +67,12 @@ export default function Time() {
               <Text v="headline" style={{ flex: 1 }}>
                 {DAY_LABEL[t.day.status]}
               </Text>
-              {t.day.shift_name ? <Pill label={t.day.shift_name} tone="neutral" /> : null}
             </View>
+            {t.day.shift_name ? (
+              <Text v="footnote" tone="muted" style={{ marginTop: -space[3] }}>
+                {t.day.shift_name}
+              </Text>
+            ) : null}
             <Text v="largeTitle" style={{ fontVariant: ['tabular-nums'] }}>
               {hm(t.day.worked_minutes)}
             </Text>

@@ -12,6 +12,7 @@ export function StageDots({ order, big }: { order: Order; big?: boolean }) {
   const current = at(order)
   const idx = order.status === 'sent' ? STAGES.length : STAGES.indexOf(current as (typeof STAGES)[number])
   const size = big ? 24 : 10
+  const nowSize = big ? 24 : 14
   return (
     <View style={{ flexDirection: big ? 'column' : 'row', alignItems: big ? 'stretch' : 'center', gap: 6 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: big ? 'space-between' : 'flex-start' }}>
@@ -24,12 +25,14 @@ export function StageDots({ order, big }: { order: Order; big?: boolean }) {
               <View
                 accessibilityLabel={`${statusLabel(s)}${done ? ', done' : now ? ', current' : ''}`}
                 style={{
-                  width: size,
-                  height: size,
-                  borderRadius: size / 2,
+                  width: now ? nowSize : size,
+                  height: now ? nowSize : size,
+                  borderRadius: nowSize / 2,
                   backgroundColor: done ? c.stage.sent.solid : now ? tone.solid : c.surface,
-                  borderWidth: done || now ? (now ? 3 : 0) : 1.5,
+                  borderWidth: now ? (big ? 4 : 3) : done ? 0 : 1.5,
                   borderColor: now ? tone.soft : c.borderStrong,
+                  alignItems: 'center',
+                  justifyContent: 'center',
                 }}
               />
               {i < STAGES.length - 1 ? <View style={{ height: big ? 2 : 1, width: big ? undefined : 6, flex: big ? 1 : undefined, backgroundColor: c.border }} /> : null}
@@ -37,8 +40,8 @@ export function StageDots({ order, big }: { order: Order; big?: boolean }) {
           )
         })}
         {!big ? (
-          <Text v="caption" style={{ marginLeft: 6, color: c.stage[toneOfStatus(current)].text }}>
-            {order.status === 'sent' ? 'Sent' : statusShort(current)}
+          <Text v="caption" style={{ marginLeft: 8, color: c.stage[toneOfStatus(current)].text, fontWeight: '700' }}>
+            {order.status === 'sent' ? 'Sent' : order.status === 'on_hold' ? 'On hold' : statusLabel(current)}
           </Text>
         ) : null}
       </View>
@@ -65,30 +68,30 @@ export function OrderCard({ order }: { order: Order }) {
       accessibilityLabel={`Order ${order.number}, ${order.client_file_number ?? ''}, ${statusLabel(order.status)}, ${d.text}`}
       onPress={() => router.push(`/orders/${order.id}`)}
       style={({ pressed }) => [
-        { backgroundColor: pressed ? c.surfacePressed : c.surface, borderRadius: radius.card, borderWidth: 1, borderColor: c.border, padding: layout.cardPad, overflow: 'hidden', gap: 2 },
+        { backgroundColor: pressed ? c.surfacePressed : c.surface, borderRadius: radius.card, padding: layout.cardPad, overflow: 'hidden', gap: 2 },
         dark ? null : shadow.card,
       ]}
     >
-      <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 3, backgroundColor: edge }} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
-        <Text v="code" tone="muted" numberOfLines={1} style={{ flex: 1 }}>
-          {order.number} · {order.client_code} · {order.product_code}
-        </Text>
-        <Text v="footnote" tone={d.tone === 'muted' ? 'muted' : d.tone} style={{ fontWeight: '600' }}>
+      <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, backgroundColor: edge }} />
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space[2] }}>
+        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+          <Text v="headline" numberOfLines={1} style={{ flexShrink: 1 }}>
+            {order.client_file_number ?? order.property_street}
+          </Text>
+          {order.tier !== 'standard' ? <Pill label={order.tier === 'rush' ? 'Rush' : 'Priority'} tone="danger" /> : null}
+          {order.sent_back ? <Pill label="Returned" tone="warning" /> : null}
+        </View>
+        <Text v="footnote" tone={d.tone === 'muted' ? 'muted' : d.tone} style={{ fontWeight: '600', marginTop: 2 }}>
           {d.text}
         </Text>
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
-        <Text v="headline" numberOfLines={1} style={{ flexShrink: 1 }}>
-          {order.client_file_number ?? order.property_street}
-        </Text>
-        {order.tier !== 'standard' ? <Pill label={order.tier === 'rush' ? 'Rush' : 'Priority'} tone="danger" /> : null}
-        {order.sent_back ? <Pill label="Returned" tone="warning" /> : null}
-      </View>
       <Text v="subhead" tone="secondary" numberOfLines={1}>
-        {order.property_street}, {order.property_city} · {order.county_id}, {order.property_state}
+        {order.property_street}, {order.property_city}, {order.property_state}
       </Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: space[3] }}>
+      <Text v="footnote" tone="muted" numberOfLines={1}>
+        {order.client_name} · {order.county_id} County · {order.number}
+      </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: space[3], paddingTop: space[3], borderTopWidth: 1, borderTopColor: c.border }}>
         <View style={{ flex: 1 }}>
           <StageDots order={order} />
         </View>

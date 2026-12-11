@@ -3,11 +3,11 @@ import { Alert, View } from 'react-native'
 import { moreFor } from '@/auth/access'
 import { useSession } from '@/auth/session'
 import { API_URL } from '@/data/server'
-import { space, useTheme } from '@/theme'
+import { PALETTES, space, useTheme } from '@/theme'
 import { Avatar, Card, IconTile, ListRow, Screen, SectionHeader, Text } from '@/ui/kit'
 
 export default function More() {
-  const { c } = useTheme()
+  const { c, choice } = useTheme()
   const { me, has, signOut } = useSession()
   const groups = moreFor(has)
   return (
@@ -40,6 +40,7 @@ export default function More() {
       ))}
       <SectionHeader label="App" />
       <Card flush>
+        <ListRow title="Appearance" subtitle={choice === 'system' ? 'Match my phone' : PALETTES[choice].label} leading={<IconTile name="color-palette-outline" />} chevron onPress={() => router.push('/more/appearance')} />
         <ListRow title={API_URL ? 'Connected to the office server' : 'Demo data'} subtitle={API_URL || 'Set EXPO_PUBLIC_API_URL to use real data.'} leading={<IconTile name="server-outline" />} />
         <ListRow
           title="Sign out"

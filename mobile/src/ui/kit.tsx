@@ -136,8 +136,6 @@ export function Card({ children, style, tinted, flush }: { children: ReactNode; 
           backgroundColor: tinted ? c.band : c.surface,
           borderRadius: radius.card,
           padding: flush ? 0 : layout.cardPad,
-          borderWidth: tinted ? 0 : 1,
-          borderColor: c.border,
           overflow: flush ? 'hidden' : 'visible',
         },
         dark || tinted ? null : shadow.card,
@@ -233,7 +231,7 @@ export function Pill({ label, tone, dot }: { label: string; tone: StageTone | 's
 export function SectionHeader({ label, count, action, onAction }: { label: string; count?: number; action?: string; onAction?: () => void }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: space[8], marginBottom: space[2], paddingHorizontal: space[1] }}>
-      <Text v="footnote" tone="muted" style={{ fontWeight: '600', flex: 1 }}>
+      <Text v="subhead" tone="secondary" style={{ fontWeight: '700', flex: 1 }}>
         {label}
         {count !== undefined ? <Text v="footnote" tone="muted">{`  ${count}`}</Text> : null}
       </Text>
@@ -245,7 +243,7 @@ export function SectionHeader({ label, count, action, onAction }: { label: strin
 export function Segmented<T extends string>({ options, value, onChange }: { options: readonly (readonly [T, string])[]; value: T; onChange: (v: T) => void }) {
   const { c, shadow } = useTheme()
   return (
-    <View accessibilityRole="tablist" style={{ height: 36, backgroundColor: c.surfaceMuted, borderRadius: radius.control, padding: 2, flexDirection: 'row' }}>
+    <View accessibilityRole="tablist" style={{ height: 40, backgroundColor: c.surfaceMuted, borderRadius: radius.full, padding: 3, flexDirection: 'row' }}>
       {options.map(([k, label]) => {
         const on = k === value
         return (
@@ -257,7 +255,7 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
               void Haptics.selectionAsync()
               onChange(k)
             }}
-            style={[{ flex: 1, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.surface : 'transparent' }, on ? shadow.card : null]}
+            style={[{ flex: 1, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.surface : 'transparent' }, on ? shadow.card : null]}
           >
             <Text v="subhead" tone={on ? undefined : 'muted'} style={{ fontWeight: '600' }} numberOfLines={1}>
               {label}
@@ -271,8 +269,8 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
 
 export function FilterChip({ label, on, count, onPress, tone, icon }: { label: string; on: boolean; count?: number; onPress: () => void; tone?: StageTone; icon?: IconName }) {
   const { c } = useTheme()
-  const bg = on ? (tone ? c.stage[tone].soft : c.primarySoft) : c.surface
-  const fg = on ? (tone ? c.stage[tone].text : c.primarySoftText) : c.textSecondary
+  const bg = on ? (tone ? c.stage[tone].soft : c.text) : 'transparent'
+  const fg = on ? (tone ? c.stage[tone].text : c.background) : c.textSecondary
   return (
     <Pressable
       accessibilityRole="button"
@@ -291,7 +289,7 @@ export function SearchBar({ value, onChange, placeholder }: { value: string; onC
   const { c } = useTheme()
   const [focus, setFocus] = useState(false)
   return (
-    <View style={{ height: 44, borderRadius: radius.control, backgroundColor: c.surfaceMuted, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space[3], gap: space[2], borderWidth: 2, borderColor: focus ? c.ring : 'transparent' }}>
+    <View style={{ height: 48, borderRadius: radius.full, backgroundColor: c.surface, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space[4], gap: space[2], borderWidth: focus ? 2 : 1, borderColor: focus ? c.ring : c.border }}>
       <Icon name="search" size={18} />
       <TextInput
         value={value}
@@ -350,7 +348,7 @@ export function Field({
           placeholderTextColor={c.textMuted}
           onFocus={() => setFocus(true)}
           onBlur={() => setFocus(false)}
-          style={[type.body as TextStyle, { flex: 1, color: c.text, paddingVertical: 0 }]}
+          style={[type.body as TextStyle, { flex: 1, color: c.text, paddingVertical: 0, outlineWidth: 0 }]}
         />
         {secure ? (
           <Pressable accessibilityLabel={shown ? 'Hide password' : 'Show password'} hitSlop={12} onPress={() => setShown((s) => !s)}>
@@ -443,7 +441,7 @@ export function Kpi({ label, value, detail, tone, onPress, wide, children }: { l
       disabled={!onPress}
       onPress={onPress}
       style={({ pressed }) => [
-        { flexBasis: wide ? '100%' : '47%', flexGrow: 1, minHeight: 96, padding: space[4], backgroundColor: pressed ? c.surfacePressed : c.surface, borderRadius: radius.card, borderWidth: 1, borderColor: c.border, gap: space[1] },
+        { flexBasis: wide ? '100%' : '47%', flexGrow: 1, minHeight: 96, padding: space[4], backgroundColor: pressed ? c.surfacePressed : c.surface, borderRadius: radius.card, gap: space[1] },
         dark ? null : shadow.card,
       ]}
     >

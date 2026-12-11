@@ -1,0 +1,100 @@
+import * as SecureStore from 'expo-secure-store'
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Platform, useColorScheme } from 'react-native'
+import { PALETTES, type ThemeName } from './palettes'
+import { shadow, shadowDark, type Palette, type StageTone } from './tokens'
+
+export * from './tokens'
+export { PALETTES, type ThemeName } from './palettes'
+
+export type ThemeChoice = 'system' | ThemeName
+
+export type Theme = { c: Palette; shadow: typeof shadow | typeof shadowDark; dark: boolean; name: ThemeName; choice: ThemeChoice; choose: (t: ThemeChoice) => void }
+
+const KEY = 'theme'
+const CHOICES: readonly ThemeChoice[] = ['system', 'day', 'paper', 'night', 'mocha']
+
+const read = async (): Promise<string | null> => {
+  if (Platform.OS === 'web') return globalThis.localStorage?.getItem(KEY) ?? null
+  return SecureStore.getItemAsync(KEY)
+}
+
+const write = async (v: string) => {
+  if (Platform.OS === 'web') return globalThis.localStorage?.setItem(KEY, v)
+  await SecureStore.setItemAsync(KEY, v)
+}
+
+const build = (name: ThemeName, choice: ThemeChoice, choose: (t: ThemeChoice) => void): Theme => {
+  const p = PALETTES[name]
+  return { c: p.c, dark: p.dark, shadow: p.dark ? shadowDark : shadow, name, choice, choose }
+}
+
+const Ctx = createContext<Theme | null>(null)
+
+export function ThemeProvider({ children }: { children: ReactNode }) {
+  const scheme = useColorScheme()
+  const [choice, setChoice] = useState<ThemeChoice>('system')
+  useEffect(() => {
+    void read()
+      .then((v) => {
+        if (v && (CHOICES as readonly string[]).includes(v)) setChoice(v as ThemeChoice)
+      })
+      .catch(() => undefined)
+  }, [])
+  const theme = useMemo(() => {
+    const choose = (t: ThemeChoice) => {
+      setChoice(t)
+      void write(t).catch(() => undefined)
+    }
+    const name: ThemeName = choice === 'system' ? (scheme === 'dark' ? 'night' : 'day') : choice
+    return build(name, choice, choose)
+  }, [choice, scheme])
+  return <Ctx.Provider value={theme}>{children}</Ctx.Provider>
+}
+
+export function useTheme(): Theme {
+  const t = useContext(Ctx)
+  const scheme = useColorScheme()
+  return t ?? build(scheme === 'dark' ? 'night' : 'day', 'system', () => undefined)
+}
+
+const STAGE_TONE: Record<string, StageTone> = {
+  search: 'search',
+  search_qc: 'searchQc',
+  typing: 'typing',
+  typing_qc: 'typingQc',
+  rts: 'rts',
+  sent: 'sent',
+  cancelled: 'cancelled',
+  canceled: 'cancelled',
+}
+
+export const toneOfStatus = (status: string): StageTone => STAGE_TONE[status] ?? 'hold'
+
+const STAGE_LABEL: Record<string, string> = {
+  search: 'Search',
+  search_qc: 'Search QC',
+  typing: 'Typing',
+  typing_qc: 'Typing QC',
+  rts: 'Ready to send',
+  sent: 'Sent',
+  new: 'New',
+  cancelled: 'Cancelled',
+  canceled: 'Cancelled',
+}
+
+const STAGE_SHORT: Record<string, string> = {
+  search: 'S',
+  search_qc: 'SQC',
+  typing: 'T',
+  typing_qc: 'TQC',
+  rts: 'RTS',
+  sent: 'Sent',
+}
+
+export const statusLabel = (status: string): string =>
+  STAGE_LABEL[status] ?? status.replace(/_/g, ' ').replace(/^./, (x) => x.toUpperCase())
+
+export const statusShort = (status: string): string => STAGE_SHORT[status] ?? 'Hold'
+
+export const STAGES = ['search', 'search_qc', 'typing', 'typing_qc', 'rts'] as const

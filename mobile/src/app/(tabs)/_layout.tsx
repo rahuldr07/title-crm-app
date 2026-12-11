@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons'
 import { Tabs } from 'expo-router'
+import { Platform } from 'react-native'
 import { isLead, SHOW } from '@/auth/access'
 import { useSession } from '@/auth/session'
-import { layout, useTheme } from '@/theme'
+import { useTheme } from '@/theme'
 
 export default function TabsLayout() {
   const { has } = useSession()
@@ -14,9 +15,8 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: c.tabIconActive,
         tabBarInactiveTintColor: c.tabIcon,
-        tabBarStyle: { backgroundColor: c.tabBar, borderTopColor: c.border },
+        tabBarStyle: { backgroundColor: c.tabBar, borderTopColor: c.border, ...(Platform.OS === 'web' ? { height: 64, paddingTop: 6, paddingBottom: 8 } : null) },
         tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
-        tabBarItemStyle: { minHeight: layout.touch },
       }}
     >
       <Tabs.Screen
