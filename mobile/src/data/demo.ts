@@ -1,0 +1,421 @@
+import type { Source } from './source'
+import type { Activity, Me, Note, Order, OrderDetail, OrderList, Payslip, Stage, StageRow, Target, Today } from './types'
+
+const wait = (ms = 250) => new Promise((r) => setTimeout(r, ms))
+const hoursFromNow = (h: number) => new Date(Date.now() + h * 3600_000).toISOString()
+
+const STAFF_CAPS = ['own', 'orders.view.own', 'orders.move', 'orders.work', 'leave.request', 'payslips.own', 'attendance.punch', 'chat.use']
+const LEAD_CAPS = [
+  'own',
+  'all',
+  'assign',
+  'qc',
+  'orders.view.all',
+  'orders.move',
+  'orders.work',
+  'orders.create',
+  'dashboard.view',
+  'assign.view',
+  'assign.manage',
+  'quality.rate',
+  'leave.approve',
+  'attendance.approve',
+  'attendance.view',
+  'reports.view',
+  'leave.request',
+  'payslips.own',
+  'attendance.punch',
+  'chat.use',
+]
+
+const DEMO_USERS: Record<string, { name: string; caps: string[]; role: string }> = {
+  'staff@demo': { name: 'Priya Raman', caps: STAFF_CAPS, role: 'Search' },
+  'lead@demo': { name: 'Arjun Mehta', caps: LEAD_CAPS, role: 'Team lead' },
+}
+
+const meFor = (email: string): Me => {
+  const u = DEMO_USERS[email] ?? DEMO_USERS['staff@demo']!
+  return {
+    account_id: `acc-${email}`,
+    tenant_id: 'demo',
+    email,
+    name: u.name,
+    company: 'demo',
+    company_name: 'Borassus Infotech (demo)',
+    session_id: 'demo-session',
+    remember: true,
+    expires_at: hoursFromNow(24 * 30),
+    idle_minutes: 30,
+    capabilities: u.caps,
+    grants: {},
+    withheld: [],
+    impersonation: null,
+    roles: [{ id: 'r1', name: u.role, primary: true, ends_at: null }],
+  }
+}
+
+const STAGES: Stage[] = ['search', 'search_qc', 'typing', 'typing_qc', 'rts']
+const PEOPLE = ['Priya Raman', 'Kiran Rao', 'Divya Nair', 'Sanjay Kumar', 'Meena Iyer']
+
+const CLIENTS = [
+  ['DLX', 'Dixon & Lasseter'],
+  ['FKT', 'Firstkey Title'],
+  ['NST', 'Northstar Abstract'],
+  ['CLR', 'Clearpath Title'],
+] as const
+
+const PLACES = [
+  ['1408 Magnolia Ave', 'Savannah', 'GA', 'Chatham'],
+  ['77 Harbor View Dr', 'Tampa', 'FL', 'Hillsborough'],
+  ['3021 Oak Ridge Ln', 'Plano', 'TX', 'Collin'],
+  ['516 W Elm St', 'Columbus', 'OH', 'Franklin'],
+  ['89 Pinecrest Rd', 'Asheville', 'NC', 'Buncombe'],
+  ['2200 Lakeshore Blvd', 'Chicago', 'IL', 'Cook'],
+  ['14 Willow Ct', 'Phoenix', 'AZ', 'Maricopa'],
+  ['640 Cedar Hill Rd', 'Nashville', 'TN', 'Davidson'],
+] as const
+
+type Seed = { status: string; due: number; holder?: string | null; tier?: Order['tier']; waiting?: string; sentBack?: boolean; working?: boolean }
+
+const SEEDS: Seed[] = [
+  { status: 'search', due: 3, holder: 'Priya Raman', working: true },
+  { status: 'search', due: 5, holder: 'Priya Raman' },
+  { status: 'search', due: -1.5, holder: 'Priya Raman', tier: 'rush' },
+  { status: 'search', due: 20, holder: 'Priya Raman', sentBack: true },
+  { status: 'search_qc', due: 6, holder: 'Kiran Rao' },
+  { status: 'typing', due: 2, holder: 'Divya Nair', working: true },
+  { status: 'typing', due: 9, holder: null },
+  { status: 'typing_qc', due: 1, holder: 'Meena Iyer' },
+  { status: 'rts', due: 4, holder: 'Sanjay Kumar' },
+  { status: 'search', due: 30, holder: null, tier: 'priority' },
+  { status: 'search', due: 48, holder: 'Priya Raman', waiting: 'Waiting on county: recorder site is down' },
+  { status: 'sent', due: -20, holder: null },
+  { status: 'search', due: -3, holder: 'Kiran Rao' },
+  { status: 'typing', due: 26, holder: 'Priya Raman' },
+]
+
+const NAMES = ['Johnson', 'Martinez', 'Williams', 'Patel', 'Nguyen', 'Brown', 'Garcia', 'Miller', 'Davis', 'Lopez', 'Wilson', 'Anderson', 'Thomas', 'Moore']
+
+function stagesFor(s: Seed): StageRow[] {
+  const at = s.status === 'sent' ? STAGES.length : STAGES.indexOf(s.status as Stage)
+  return STAGES.map((stage, i) => ({
+    stage,
+    status: i < at ? 'finished' : i === at ? (s.working ? 'in_progress' : s.holder ? 'assigned' : 'unplaced') : 'unplaced',
+    started_at: i < at || (i === at && s.working) ? hoursFromNow(-6 + i) : null,
+    working_since: i === at && s.working ? hoursFromNow(-0.7) : null,
+    finished_at: i < at ? hoursFromNow(-5 + i) : null,
+    finished_by_id: i < at ? `p${i}` : null,
+    finished_by_name: i < at ? PEOPLE[(i + 1) % PEOPLE.length] : null,
+    checkpoint_at: null,
+    assignee_id: i === at && s.holder ? `p-${s.holder}` : i < at ? `p${i}` : null,
+    assignee_name: i === at ? (s.holder ?? null) : i < at ? PEOPLE[(i + 1) % PEOPLE.length] : null,
+    planned_on: null,
+    placed_by_id: null,
+    placed_by_name: null,
+    placed_at: null,
+    placement_source: null,
+    placement_reason: null,
+    override_reason: null,
+    overridden: [],
+    placement_trace: [],
+  }))
+}
+
+function makeOrder(s: Seed, i: number): Order {
+  const [code, client] = CLIENTS[i % CLIENTS.length]!
+  const [street, city, state, county] = PLACES[i % PLACES.length]!
+  const due = hoursFromNow(s.due)
+  const standing: Order['standing'] = s.status === 'sent' ? 'done' : s.waiting ? 'paused' : s.due < 0 ? 'late' : s.due < 4 ? 'soon' : 'open'
+  return {
+    id: `o${i + 1}`,
+    number: `${code}-2026-${String(240 + i).padStart(4, '0')}`,
+    client_id: code,
+    client_code: code,
+    client_name: client,
+    product_id: 'fs',
+    product_code: i % 3 === 0 ? 'FS' : i % 3 === 1 ? 'CO' : 'TS',
+    product_name: i % 3 === 0 ? 'Full search' : i % 3 === 1 ? 'Current owner' : 'Two owner',
+    client_file_number: `${NAMES[i % NAMES.length]}-${4100 + i}`,
+    tier: s.tier ?? 'standard',
+    status: s.waiting ? 'on_hold' : s.status,
+    resume_status: s.waiting ? s.status : null,
+    standing,
+    sla_standing: standing === 'late' ? 'breached' : standing === 'soon' ? 'at_risk' : 'on_track',
+    property_street: street,
+    property_city: city,
+    property_state: state,
+    property_zip: null,
+    county_id: county,
+    received_at: hoursFromNow(-30 + i),
+    promise_hours: 48,
+    turnaround_hours: 48,
+    due_at: due,
+    paused_at: s.waiting ? hoursFromNow(-26) : null,
+    delivered_at: s.status === 'sent' ? hoursFromNow(-22) : null,
+    delivery_method: s.status === 'sent' ? 'email' : null,
+    parcel_number: `${10 + i}-${2040 + i * 7}-000`,
+    effective_on: null,
+    instructions: i % 4 === 0 ? 'Include all open mortgages and the last vesting deed. Client needs tax status.' : null,
+    rate_card_id: null,
+    fee: '45.00',
+    fee_breakdown: null,
+    cancelled_at: null,
+    cancelled_by_id: null,
+    cancel_reason: null,
+    cancel_note: null,
+    reopened_at: null,
+    reopened_by_id: null,
+    reopen_reason: null,
+    reopen_note: null,
+    lock_version: 1,
+    stages: stagesFor(s),
+    waiting: s.waiting
+      ? { status: 'on_hold', from_status: s.status, waiting_on: 'county', reason: s.waiting.replace(/^Waiting on county: /, ''), started_at: hoursFromNow(-26), set_by_id: null, set_by_name: s.holder ?? null }
+      : null,
+    holder_id: s.holder ? `p-${s.holder}` : null,
+    holder_name: s.holder ?? null,
+    holder_state: s.working ? 'working' : s.holder ? 'idle' : null,
+    sent_back: !!s.sentBack,
+    charge_count: 0,
+  }
+}
+
+let orders: Order[] = SEEDS.map(makeOrder)
+const notes: Record<string, Note[]> = {
+  o4: [{ id: 'n1', body: 'QC: the 2019 mortgage release is missing. Please add it and the chain of title.', visibility: 'internal', author_id: 'p-Kiran', author_name: 'Kiran Rao', created_at: hoursFromNow(-3) }],
+}
+const activity: Record<string, Activity[]> = {}
+let session: Me | null = null
+let punches: Today['punches'] = []
+
+const NEXT: Record<string, string> = { search: 'search_qc', search_qc: 'typing', typing: 'typing_qc', typing_qc: 'rts', rts: 'sent' }
+const BACK: Record<string, string> = { search_qc: 'search', typing_qc: 'typing' }
+
+function targetsFor(o: Order): Target[] {
+  if (o.status === 'on_hold') return [{ code: o.resume_status ?? 'search', kind: 'main', needs_reason: false, needs_rating: false }]
+  const next = NEXT[o.status]
+  if (!next) return []
+  const qc = o.status.endsWith('_qc')
+  const out: Target[] = [{ code: next, kind: next === 'sent' ? 'terminal' : 'main', needs_reason: false, needs_rating: qc }]
+  const back = BACK[o.status]
+  if (back) out.push({ code: back, kind: 'exception', needs_reason: true, needs_rating: true })
+  out.push({ code: 'on_hold', kind: 'exception', needs_reason: true, needs_rating: false })
+  return out
+}
+
+function log(o: Order, kind: string, from: string | null, to: string | null, reason?: string | null) {
+  const list = activity[o.id] ?? []
+  list.unshift({ id: `a${Date.now()}`, kind, from_status_code: from, to_status_code: to, reason: reason ?? null, note: null, data: {}, actor_id: null, actor_name: session?.name ?? null, occurred_at: new Date().toISOString() })
+  activity[o.id] = list
+}
+
+const mine = (o: Order) => o.holder_name === session?.name
+
+function list(view: string, q?: string, stage?: string[]): OrderList {
+  const open = orders.filter((o) => o.standing !== 'done' && o.standing !== 'canceled')
+  const byView: Record<string, (o: Order) => boolean> = {
+    open: (o) => o.standing !== 'done',
+    late: (o) => o.standing === 'late',
+    due_soon: (o) => o.standing === 'soon',
+    waiting: (o) => o.status === 'on_hold',
+    nobody: (o) => o.standing !== 'done' && !o.holder_name,
+    delivered: (o) => o.standing === 'done',
+    all: () => true,
+    mine_now: (o) => mine(o) && o.standing !== 'done',
+    to_check: (o) => o.status.endsWith('_qc'),
+    coming: () => false,
+    finished: (o) => o.standing === 'done',
+  }
+  const visible = session?.capabilities.includes('orders.view.all') ? orders : orders.filter(mine)
+  const text = (q ?? '').trim().toLowerCase()
+  const rows = visible
+    .filter(byView[view] ?? byView.open!)
+    .filter((o) => !stage?.length || stage.includes(o.status === 'on_hold' ? (o.resume_status ?? '') : o.status))
+    .filter((o) => !text || [o.number, o.client_file_number, o.property_street, o.property_city, o.county_id, o.client_name].some((v) => v?.toLowerCase().includes(text)))
+    .sort((a, b) => a.due_at.localeCompare(b.due_at))
+  const stageCounts: Record<string, number> = {}
+  for (const o of open) stageCounts[o.resume_status ?? o.status] = (stageCounts[o.resume_status ?? o.status] ?? 0) + 1
+  const viewCounts = Object.fromEntries(Object.entries(byView).map(([k, f]) => [k, visible.filter(f).length]))
+  return { rows, total: rows.length, next: null, counts: { view: viewCounts, stage: stageCounts, due: {}, with: {}, client: {}, product: {}, tier: {}, county: {}, state: {}, signal: {} } }
+}
+
+const find = (id: string) => {
+  const o = orders.find((x) => x.id === id)
+  if (!o) throw new Error('That order is no longer on file.')
+  return o
+}
+
+const update = (id: string, f: (o: Order) => Order) => {
+  orders = orders.map((o) => (o.id === id ? f({ ...o, lock_version: o.lock_version + 1 }) : o))
+}
+
+const PAYSLIPS: Payslip[] = ['2026-11', '2026-10', '2026-09', '2026-08'].map((m, i) => ({
+  payslip_id: `ps${i}`,
+  month: `${m}-01`,
+  gross: (42000 + (i === 0 ? 1800 : 0)).toFixed(2),
+  deductions: (3960 + (i === 0 ? 150 : 0)).toFixed(2),
+  net: (38040 + (i === 0 ? 1650 : 0)).toFixed(2),
+  published_at: `${m}-28T10:00:00Z`,
+}))
+
+export const demo: Source = {
+  demo: true,
+  async signIn(email, password) {
+    await wait(400)
+    const key = email.trim().toLowerCase()
+    if (!DEMO_USERS[key] || password.length < 4) throw new Error('Email or password is not right. In the demo, use staff@demo or lead@demo with any password.')
+    pending = key
+    return { kind: 'code', methods: ['email_code', 'totp'] }
+  },
+  async verify(_method, code) {
+    await wait(400)
+    if (code.replace(/\D/g, '') !== '123456') throw new Error('That code is not right. In the demo the code is 123456.')
+    session = meFor(pending ?? 'staff@demo')
+  },
+  async me() {
+    await wait(120)
+    return session
+  },
+  async signOut() {
+    session = null
+  },
+  async orders(q) {
+    await wait()
+    return list(q.view, q.q, q.stage)
+  },
+  async order(id) {
+    await wait()
+    const o = find(id)
+    const may = o.standing !== 'done' && (mine(o) || !!session?.capabilities.includes('orders.view.all'))
+    const at = o.stages.find((s) => s.stage === (o.resume_status ?? o.status))
+    const detail: OrderDetail = {
+      ...o,
+      events: [],
+      buyers: [`${o.client_file_number?.split('-')[0] ?? 'Buyer'} Family Trust`],
+      sellers: ['Estate of R. Holloway'],
+      notes: notes[o.id] ?? [],
+      costs: [],
+      activity: [
+        ...(activity[o.id] ?? []),
+        { id: 'a0', kind: 'created', from_status_code: null, to_status_code: 'search', reason: null, note: null, data: {}, actor_id: null, actor_name: 'Order inbox', occurred_at: o.received_at },
+      ],
+      viewer: {
+        targets: may ? targetsFor(o) : [],
+        may_start: may && at?.status === 'assigned' && mine(o),
+        may_note: may,
+        may_rate: may && o.status.endsWith('_qc'),
+        may_add_charge: false,
+        refusals: may ? {} : { move: 'Only the person working this stage, or a lead, can move it.' },
+      },
+    }
+    return detail
+  },
+  async start(order, stage) {
+    await wait()
+    update(order.id, (o) => ({ ...o, holder_state: 'working', stages: o.stages.map((s) => (s.stage === stage ? { ...s, status: 'in_progress', started_at: s.started_at ?? new Date().toISOString(), working_since: new Date().toISOString() } : s)) }))
+    log(order, 'started', order.status, order.status)
+  },
+  async move(order, input) {
+    await wait()
+    const from = order.status
+    update(order.id, (o) => {
+      if (input.to === 'on_hold')
+        return { ...o, status: 'on_hold', resume_status: o.status, standing: 'paused', waiting: { status: 'on_hold', from_status: o.status, waiting_on: 'client', reason: input.reason ?? null, started_at: new Date().toISOString(), set_by_id: null, set_by_name: session?.name ?? null } }
+      const to = input.to
+      const idx = STAGES.indexOf(to as Stage)
+      const holder = to === 'sent' ? null : (PEOPLE[(idx + 2) % PEOPLE.length] ?? null)
+      return {
+        ...o,
+        status: to,
+        resume_status: null,
+        waiting: null,
+        standing: to === 'sent' ? 'done' : o.standing === 'paused' ? 'open' : o.standing,
+        delivered_at: to === 'sent' ? new Date().toISOString() : null,
+        sent_back: !!BACK[from] && BACK[from] === to,
+        holder_name: o.status === 'on_hold' ? o.holder_name : holder,
+        holder_state: 'idle',
+        stages: o.status === 'on_hold' ? o.stages : stagesFor({ status: to, due: 0, holder }),
+      }
+    })
+    log(order, 'moved', from, input.to, input.reason)
+  },
+  async addNote(order, body) {
+    await wait()
+    notes[order.id] = [...(notes[order.id] ?? []), { id: `n${Date.now()}`, body, visibility: 'internal', author_id: 'me', author_name: session?.name ?? null, created_at: new Date().toISOString() }]
+  },
+  async today() {
+    await wait()
+    const first = punches.find((p) => p.direction === 'in')
+    const last = [...punches].reverse()[0]
+    const on = last?.direction === 'in'
+    const worked = punches.reduce((acc, p, i) => {
+      if (p.direction !== 'in') return acc
+      const end = punches[i + 1]?.punched_at ?? new Date().toISOString()
+      return acc + (Date.parse(end) - Date.parse(p.punched_at)) / 60000
+    }, 0)
+    return {
+      day: {
+        staff_member_id: 'me',
+        work_on: new Date().toISOString().slice(0, 10),
+        status: punches.length ? (on ? 'in_progress' : 'present') : 'upcoming',
+        shift_id: 's1',
+        shift_name: 'Day shift 9:30 AM to 6:30 PM',
+        first_in: first?.punched_at ?? null,
+        last_out: on ? null : (last?.punched_at ?? null),
+        worked_minutes: Math.round(worked),
+        late_minutes: 0,
+        overtime_minutes: 0,
+        missing: null,
+        flagged: false,
+        holiday: false,
+        location: null,
+      },
+      punches,
+      on_the_clock: on,
+      staff_tz: 'Asia/Kolkata',
+      last_location: null,
+    }
+  },
+  async punch(p) {
+    await wait()
+    punches = [...punches, { id: `pu${punches.length}`, staff_member_id: 'me', direction: p.direction, punched_at: new Date().toISOString(), work_on: new Date().toISOString().slice(0, 10), source: 'mobile', site_id: p.location === 'office' ? 'office' : null, flag_reason: p.latitude === undefined ? 'no_location' : null, located: p.latitude !== undefined }]
+  },
+  async balances() {
+    await wait()
+    const b = (code: string, name: string, left: number, taken: number, paid = true) => ({ leave_type_id: code, code, name, paid, is_comp_off: false, year_start: '2026-04-01', year_end: '2027-03-31', opening: 0, earned: left + taken, taken, pending: 0, expired: 0, left })
+    return { staff_member_id: 'me', full_name: session?.name ?? '', days_per_month: 1.5, days_per_month_override: null, balances: [b('CL', 'Casual leave', 5, 3), b('SL', 'Sick leave', 6, 1), b('EL', 'Earned leave', 9.5, 2), b('LOP', 'Unpaid leave', 0, 0, false)] }
+  },
+  async payslips() {
+    await wait()
+    return PAYSLIPS
+  },
+  async dashboard() {
+    await wait()
+    const open = orders.filter((o) => o.standing !== 'done')
+    const by: Record<string, number> = {}
+    for (const o of open) by[o.status] = (by[o.status] ?? 0) + 1
+    return {
+      throughput: { received_today: 18, received_week: 96, delivered_today: 11, delivered_week: 81 },
+      on_time: { delivered: 81, late: 4, rate_bps: 9530, target_bps: 9500, meets_target: true },
+      open_orders: open.length,
+      open_by_status: Object.entries(by).map(([status, count]) => ({ status, count })),
+      past_due: open.filter((o) => o.standing === 'late').length,
+      due_within_4h: open.filter((o) => o.standing === 'soon').length,
+      at_risk: open.filter((o) => o.sla_standing === 'at_risk').length,
+      unassigned: open.filter((o) => !o.holder_name).length,
+      department_load: [
+        { department_id: 'd1', code: 'SR', name: 'Search', open_orders: by.search ?? 0, people: 6 },
+        { department_id: 'd2', code: 'TY', name: 'Typing', open_orders: by.typing ?? 0, people: 4 },
+        { department_id: 'd3', code: 'QC', name: 'QC', open_orders: (by.search_qc ?? 0) + (by.typing_qc ?? 0), people: 3 },
+      ],
+      top_clients: CLIENTS.map(([code, name], i) => ({ client_id: code, code, name, orders: 40 - i * 8, revenue: null })),
+      money: null,
+    }
+  },
+  async notifications() {
+    await wait()
+    return { items: [], unread_count: 0, next_before_at: null, next_before_id: null }
+  },
+}
+
+let pending: string | null = null

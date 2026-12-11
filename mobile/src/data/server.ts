@@ -1,0 +1,119 @@
+import createClient, { type Middleware } from 'openapi-fetch'
+import type { paths } from '@/api/schema'
+import type { Source } from './source'
+
+export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? ''
+
+let csrf: string | null = null
+
+const client = createClient<paths>({ baseUrl: API_URL, credentials: 'include' })
+
+const withCsrf: Middleware = {
+  async onRequest({ request }) {
+    if (request.method === 'GET') return request
+    if (!csrf) {
+      const res = await fetch(`${API_URL}/api/auth/csrf`, { credentials: 'include' })
+      if (res.ok) csrf = ((await res.json()) as { token: string }).token
+    }
+    if (csrf) request.headers.set('x-csrf-token', csrf)
+    return request
+  },
+  async onResponse({ response }) {
+    if (response.status === 403) csrf = null
+    return response
+  },
+}
+
+client.use(withCsrf)
+
+function detail(error: unknown, fallback: string): string {
+  if (error && typeof error === 'object' && 'detail' in error) {
+    const d = (error as { detail: unknown }).detail
+    if (typeof d === 'string') return d
+    if (d && typeof d === 'object' && 'message' in d && typeof (d as { message: unknown }).message === 'string') return (d as { message: string }).message
+  }
+  return fallback
+}
+
+function must<T>(r: { data?: T; error?: unknown }, fallback: string): T {
+  if (r.error !== undefined || r.data === undefined) throw new Error(detail(r.error, fallback))
+  return r.data
+}
+
+const done = (r: { error?: unknown; response: Response }, fallback: string) => {
+  if (r.error !== undefined || !r.response.ok) throw new Error(detail(r.error, fallback))
+}
+
+export const server: Source = {
+  demo: false,
+  async signIn(email, password) {
+    const r = await client.POST('/api/auth/sign-in/password', { body: { email, password, remember: true } })
+    const out = must(r, 'Email or password is not right.')
+    return out.next === 'signed_in' ? { kind: 'signed_in' } : { kind: 'code', methods: out.methods }
+  },
+  async verify(method, code) {
+    const path = method === 'totp' ? '/api/auth/sign-in/totp' : method === 'recovery_code' ? '/api/auth/sign-in/recovery-code' : '/api/auth/sign-in/email-code'
+    const r = await client.POST(path, { body: { code } })
+    must(r, 'That code is not right.')
+  },
+  async me() {
+    const r = await client.GET('/api/auth/me')
+    if (r.response.status === 401) return null
+    return must(r, 'Could not load your account.')
+  },
+  async signOut() {
+    await client.POST('/api/auth/sign-out')
+    csrf = null
+  },
+  async orders(q) {
+    const r = await client.GET('/api/orders/list', { params: { query: { view: q.view, q: q.q || undefined, stage: q.stage, counts: true, limit: 100 } } })
+    return must(r, 'Could not load orders.')
+  },
+  async order(id) {
+    const r = await client.GET('/api/orders/{order_id}', { params: { path: { order_id: id } } })
+    return must(r, 'Could not load this order.')
+  },
+  async start(order, stage) {
+    const r = await client.POST('/api/orders/{order_id}/stages/{stage}/start', { params: { path: { order_id: order.id, stage } } })
+    done(r, 'Could not start this stage.')
+  },
+  async move(order, input) {
+    const r = await client.POST('/api/orders/{order_id}/move', {
+      params: { path: { order_id: order.id } },
+      body: {
+        expected_status: order.status,
+        lock_version: order.lock_version,
+        to: input.to,
+        reason: input.reason ?? null,
+        note: input.note ?? null,
+        rating: input.score ? { score: input.score, note: input.note ?? null } : null,
+      },
+    })
+    done(r, 'Could not move this order.')
+  },
+  async addNote(order, body) {
+    const r = await client.POST('/api/orders/{order_id}/notes/add', { params: { path: { order_id: order.id } }, body: { body, visibility: 'internal' } })
+    done(r, 'Could not save the note.')
+  },
+  async today() {
+    return must(await client.GET('/api/attendance/today'), 'Could not load today.')
+  },
+  async punch(p) {
+    const r = await client.POST('/api/attendance/punch', {
+      body: { direction: p.direction, location: p.location, location_consent: p.latitude !== undefined, latitude: p.latitude ?? null, longitude: p.longitude ?? null, accuracy_metres: p.accuracy ?? null },
+    })
+    done(r, 'Could not record the punch.')
+  },
+  async balances() {
+    return must(await client.GET('/api/leave/balances'), 'Could not load leave.')
+  },
+  async payslips() {
+    return must(await client.GET('/api/payslips'), 'Could not load payslips.')
+  },
+  async dashboard() {
+    return must(await client.GET('/api/dashboard'), 'Could not load the overview.')
+  },
+  async notifications() {
+    return must(await client.GET('/api/notifications', { params: { query: { limit: 50 } } }), 'Could not load notifications.')
+  },
+}
