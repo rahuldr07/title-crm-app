@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { Icon } from './Icon'
 import { Tip } from './Tip'
 import { cx, toneText } from './style'
+import { useVariant } from '@/shared/lib/appearance'
 
 const ICONS = { alert: 'alert', clock: 'clock', list: 'list', swap: 'swap', check: 'approve', inbox: 'inbox', target: 'bullseye', star: 'star', eye: 'eye', shield: 'shield', repeat: 'repeat', pause: 'pause' } as const
 
@@ -45,12 +46,22 @@ export function Kpi({
   pressed?: boolean
 }) {
   const shown = valueTone ?? tone
+  const reference = useVariant() === 'reference'
   const body = (
     <>
-      <span className="tf-metric__icon" aria-hidden="true">
-        {drawn(icon ?? (shown ? TONE_ICON[shown] : 'list'))}
-      </span>
-      <span className="tf-metric__label">{title}</span>
+      {reference ? (
+        <>
+          <span className="tf-metric__icon" aria-hidden="true">
+            {drawn(icon ?? (shown ? TONE_ICON[shown] : 'list'))}
+          </span>
+          <span className="tf-metric__label">{title}</span>
+        </>
+      ) : (
+        <span className="tf-metric__label">
+          {title}
+          {icon ? <span className="tf-metric__icon">{drawn(icon)}</span> : null}
+        </span>
+      )}
       <span
         className={cx('tf-metric__value', shown && toneText[shown])}
         style={valueSize === undefined ? undefined : ({ '--kpi-v': typeof valueSize === 'number' ? `${valueSize}px` : valueSize } as CSSProperties)}
@@ -63,12 +74,12 @@ export function Kpi({
   const cls = 'tf-metric tf-kpi'
   return onClick ? (
     <Tip text={hint}>
-      <button type="button" className={cls} data-tone={shown} onClick={onClick} {...(pressed === undefined ? {} : { 'aria-pressed': pressed })}>
+      <button type="button" className={cls} data-tone={reference ? shown : undefined} onClick={onClick} {...(pressed === undefined ? {} : { 'aria-pressed': pressed })}>
         {body}
       </button>
     </Tip>
   ) : (
-    <div className={cls} data-tone={shown}>{body}</div>
+    <div className={cls} data-tone={reference ? shown : undefined}>{body}</div>
   )
 }
 

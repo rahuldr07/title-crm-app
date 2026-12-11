@@ -22,6 +22,7 @@ import { useMoreRight } from '@/shared/hooks/useMoreRight'
 import { colId, resolve, serverSortOf, serverSorting, stock, textOf, type DataTableProps } from './tableModel'
 import { RowActions } from './RowActions'
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
+import { useVariant } from '@/shared/lib/appearance'
 
 export interface DataRow {
   id: string
@@ -42,7 +43,7 @@ export function DataTable({
   pills,
   tiles,
   reset,
-  serial = true,
+  serial,
   pageSize,
   activePill,
   homePill = 'all',
@@ -92,6 +93,7 @@ export function DataTable({
   const setQuery = onQuery ?? setInnerQuery
   const [localSort, setSorting] = useState<SortingState>([])
   const prefs = useTablePrefs()
+  const reference = useVariant() === 'reference'
   const chosen = usePageSize()
   const on = featuresOf(features, paged)
   const size = paged ? (pageSize ?? chosen) : Math.max(rows.length, 1)
@@ -188,7 +190,7 @@ export function DataTable({
   }, [pageIndex, size])
 
   const shownCols = table.getVisibleLeafColumns().map((c) => ({ c, i: columns.findIndex((x) => x.id === c.id) }))
-  const numbered = serial && !cards
+  const numbered = (serial ?? reference) && !cards
   const lead = (on.select ? 1 : 0) + (numbered ? 1 : 0)
   const firstNo = pageIndex * size + 1
   const { widths, widen, fit, fixed, tableWidth } = useColumnWidths({

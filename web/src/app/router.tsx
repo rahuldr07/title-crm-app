@@ -13,6 +13,7 @@ import { RoutePending } from './RoutePending'
 import { useDateFormat } from '@/shared/hooks/useDateFormat'
 import { safeNext } from '@/shared/lib/nextPath'
 import { LookContext } from '@/shared/ui/look'
+import { currentAppearance, useVariant } from '@/shared/lib/appearance'
 import { hosted } from './Hosted'
 import { moved } from './Moved'
 import { MOVED_PATHS } from './redirects'
@@ -43,6 +44,18 @@ function page(load: Load, look?: 'classic') {
   return preload ? Object.assign(Page, { preload }) : Page
 }
 
+function byLayout(reference: Load, original: Load) {
+  const Reference = page(reference)
+  const Original = page(original)
+  function Layout() {
+    return useVariant() === 'reference' ? <Reference /> : <Original />
+  }
+  const preload = async () => {
+    await (currentAppearance().ui === 'reference' ? reference : original)()
+  }
+  return Object.assign(Layout, { preload })
+}
+
 const screen = <P extends string>(path: P, load: Load) =>
   createRoute({ getParentRoute: () => rootRoute, path, component: page(load) })
 
@@ -64,12 +77,12 @@ const routeTree = rootRoute.addChildren([
     getParentRoute: () => rootRoute,
     path: '/orders',
     validateSearch: ordersSearch,
-    component: page(() => import('@/features/production/orders/OrdersPage')),
+    component: byLayout(() => import('@/features/production/orders/OrdersPage'), () => import('@/features/production/orders/original/OrdersPage')),
   }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/orders/new',
-    component: page(() => import('@/features/production/orders/NewOrderPage')),
+    component: byLayout(() => import('@/features/production/orders/NewOrderPage'), () => import('@/features/production/orders/original/NewOrderPage')),
   }),
   createRoute({
     getParentRoute: () => rootRoute,
@@ -77,7 +90,7 @@ const routeTree = rootRoute.addChildren([
     remountDeps: ({ params }) => params.orderId,
     validateSearch: (s: Record<string, unknown>): { tab?: string } =>
       typeof s.tab === 'string' ? { tab: s.tab } : {},
-    component: page(() => import('@/features/production/orders/detail/OrderDetailPage')),
+    component: byLayout(() => import('@/features/production/orders/detail/OrderDetailPage'), () => import('@/features/production/orders/original/detail/OrderDetailPage')),
   }),
   createRoute({
     getParentRoute: () => rootRoute,
@@ -91,7 +104,7 @@ const routeTree = rootRoute.addChildren([
     validateSearch: texts('tab', 'view', 'part'),
     component: page(() => import('@/features/production/assignment/TeamPage')),
   }),
-  screen('/orders/inbox', () => import('@/features/production/orders/inbox/InboxPage')),
+  createRoute({ getParentRoute: () => rootRoute, path: '/orders/inbox', component: byLayout(() => import('@/features/production/orders/inbox/InboxPage'), () => import('@/features/production/orders/original/inbox/InboxPage')) }),
   screen('/orders/$orderId/form', () => import('@/features/production/orders/FormWindow')),
   screen('/orders/inbox/$draftId/form', () => import('@/features/production/orders/FormWindow')),
   createRoute({

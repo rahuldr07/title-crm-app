@@ -1200,7 +1200,7 @@ i[data-tone="rest"]:not([data-look="classic"], [data-look="classic"] *) { --bt: 
   height: 100%;
   font-size: var(--text-base);
 }
-.tf-kpis--plain > .tf-kpi > .tf-metric__icon:not([data-look="classic"], [data-look="classic"] *), .tf-metric:not(.tf-kpi) .tf-metric__icon:not([data-look="classic"], [data-look="classic"] *) {
+.tf-kpis--plain > .tf-kpi > .tf-metric__icon:not([data-look="classic"], [data-look="classic"] *), :root[data-ui="reference"] .tf-metric:not(.tf-kpi) .tf-metric__icon:not([data-look="classic"], [data-look="classic"] *) {
   display: none;
 }
 .tf-board__col:has(> .tf-board__more) .tf-board__cards:not([data-look="classic"], [data-look="classic"] *) {
@@ -1225,11 +1225,11 @@ i[data-tone="rest"]:not([data-look="classic"], [data-look="classic"] *) { --bt: 
   z-index: 1;
   background: var(--card);
 }
-.tf-table td:is(:first-child, .tf-table__tick + td, .tf-table__no + td):not(.tf-table__tick, .tf-table__no):not([data-look="classic"], [data-look="classic"] *) {
+:root[data-ui="reference"] .tf-table td:is(:first-child, .tf-table__tick + td, .tf-table__no + td):not(.tf-table__tick, .tf-table__no):not([data-look="classic"], [data-look="classic"] *) {
   color: var(--foreground);
   font-size: var(--text-sm);
 }
-.tf-table td:is(:first-child, .tf-table__tick + td, .tf-table__no + td):not(.tf-table__tick, .tf-table__no) b:not([data-look="classic"], [data-look="classic"] *) {
+:root[data-ui="reference"] .tf-table td:is(:first-child, .tf-table__tick + td, .tf-table__no + td):not(.tf-table__tick, .tf-table__no) b:not([data-look="classic"], [data-look="classic"] *) {
   font-weight: var(--weight-regular);
 }
 .tf-table-wrap--page .tf-table--sticky thead th:not([data-look="classic"], [data-look="classic"] *) {
@@ -1289,7 +1289,7 @@ i[data-tone="rest"]:not([data-look="classic"], [data-look="classic"] *) { --bt: 
   bottom: 0;
   z-index: 2;
 }
-:has(.tf-bottomnav) .tf-foot:not(.tf-foot--cards):not([data-look="classic"], [data-look="classic"] *) {
+:root[data-ui="reference"] :has(.tf-bottomnav) .tf-foot:not(.tf-foot--cards):not([data-look="classic"], [data-look="classic"] *) {
   bottom: calc(var(--bar-h) + env(safe-area-inset-bottom, 0px));
 }
 @media (pointer: coarse), (max-width: 639.98px) {

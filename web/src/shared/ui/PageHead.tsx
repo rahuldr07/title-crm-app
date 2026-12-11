@@ -4,6 +4,7 @@ import { Btn, Parent } from './Button'
 import { Glyph } from './IntentIcon'
 import { RowActions, type RowAction } from './RowActions'
 import { useTitlePart } from '@/shared/hooks/useTitlePart'
+import { useVariant } from '@/shared/lib/appearance'
 
 export function PageHead({
   eyebrow,
@@ -34,7 +35,8 @@ export function PageHead({
 }) {
   useTitlePart('page', title)
   const Root = band ? 'header' : 'div'
-  const exported = more?.find((a) => /^Export\b/.test(a.label) && !a.refused)
+  const reference = useVariant() === 'reference'
+  const exported = reference ? more?.find((a) => /^Export\b/.test(a.label) && !a.refused) : undefined
   const rest = exported ? more?.filter((a) => a !== exported) : more
   const acts =
     actions || more?.length ? (

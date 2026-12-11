@@ -7,6 +7,7 @@ import { Button } from './primitives/button'
 import { Tip } from './Tip'
 import { Why } from './Why'
 import { useModalHold } from './UiProvider'
+import { useVariant } from '@/shared/lib/appearance'
 
 function useGate(disabled: boolean | undefined, why: string | undefined) {
   const id = useId()
@@ -42,9 +43,10 @@ export function Btn({
   }) {
   const gate = useGate(disabled, why)
   const waiting = useModalHold(rest.busy)
+  const shown = useVariant() === 'reference' ? loud(variant, rest.children) : variant
   return (
     <>
-      <Button type={submit ? 'submit' : 'button'} variant={loud(variant, rest.children)} size={size} {...gate.attrs} {...rest} {...(waiting ? WAIT : {})} />
+      <Button type={submit ? 'submit' : 'button'} variant={shown} size={size} {...gate.attrs} {...rest} {...(waiting ? WAIT : {})} />
       {gate.note}
     </>
   )
