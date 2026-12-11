@@ -126,6 +126,24 @@
 :root[data-ui="reference"] .tf-btn--link:not([data-look="classic"], [data-look="classic"] *) {
   font-weight: var(--weight-semibold);
 }
+:root[data-ui="reference"] .tf-btn--primary:not([data-look="classic"], [data-look="classic"] *) { border-color: transparent; background: var(--primary); color: var(--primary-foreground); }
+:root[data-ui="reference"] .tf-btn--primary:is(:hover, :active):not([data-look="classic"], [data-look="classic"] *) { background: color-mix(in srgb, var(--primary) 88%, var(--foreground)); }
+:root[data-ui="reference"] .tf-btn--secondary:not([data-look="classic"], [data-look="classic"] *) { border-color: transparent; background: var(--accent-soft); }
+:root[data-ui="reference"] .tf-btn--secondary:is(:hover, :active):not([data-look="classic"], [data-look="classic"] *) { background: color-mix(in srgb, var(--accent-soft) 88%, var(--foreground)); }
+:root[data-ui="reference"] .tf-btn--danger:not([data-look="classic"], [data-look="classic"] *) { border-color: transparent; background: var(--danger-text); color: var(--card); }
+:root[data-ui="reference"] .tf-btn--danger:is(:hover, :active):not([data-look="classic"], [data-look="classic"] *) { background: color-mix(in srgb, var(--danger-text) 88%, var(--foreground)); }
+:root[data-ui="reference"] .tf-btn--destructive:not([data-look="classic"], [data-look="classic"] *) { border-color: var(--danger-solid); color: var(--danger-text); }
+:root[data-ui="reference"] .tf-btn--ghost:not([data-look="classic"], [data-look="classic"] *) { padding-inline: var(--space-3); border-color: transparent; background: transparent; }
+:root[data-ui="reference"] .tf-btn--sm:not([data-look="classic"], [data-look="classic"] *) { min-height: var(--btn-h-sm); padding-inline: var(--space-3-5); font-size: var(--text-sm); }
+:root[data-ui="reference"] .tf-btn--sm:not([data-look="classic"], [data-look="classic"] *)::after { content: ""; position: absolute; inset: -4px 0; }
+:root[data-ui="reference"] .tf-btn--lg:not([data-look="classic"], [data-look="classic"] *) { min-height: calc(var(--ctl-h) + var(--space-2)); padding-inline: var(--space-5); font-size: var(--text-base); }
+:root[data-ui="reference"] .tf-btn--icon:not([data-look="classic"], [data-look="classic"] *) { flex: none; width: var(--ctl-h); height: var(--ctl-h); min-height: 0; padding: 0; }
+:root[data-ui="reference"] .tf-btn--ghost.tf-btn--icon:not([data-look="classic"], [data-look="classic"] *) { color: var(--ink2); }
+:root[data-ui="reference"] .tf-btn--ghost.tf-btn--icon:hover:not([data-look="classic"], [data-look="classic"] *) { color: var(--foreground); }
+:root[data-ui="reference"] .tf-btn--link:not([data-look="classic"], [data-look="classic"] *) { min-height: 0; padding: 0; border: 0; border-radius: var(--radius-xs); background: none; color: var(--accent-text); font-weight: var(--weight-semibold); text-decoration: var(--link-deco); }
+:root[data-ui="reference"] .tf-btn--link:hover:not([data-look="classic"], [data-look="classic"] *) { background: none; text-decoration: underline; text-underline-offset: 3px; }
+:root[data-ui="reference"] .tf-savebar--draft .tf-btn--primary:not([aria-disabled="true"]):not([data-look="classic"], [data-look="classic"] *) { background: var(--card); color: var(--foreground); }
+:root[data-ui="reference"] .tf-savebar--draft .tf-btn--primary:not([aria-disabled="true"]):hover:not([data-look="classic"], [data-look="classic"] *) { background: color-mix(in srgb, var(--card) 88%, var(--foreground)); }
 :root[data-ui="reference"] .tf-chip:not([data-look="classic"], [data-look="classic"] *) {
   border: var(--bw) solid var(--border);
   background: var(--card);
@@ -969,3 +987,18 @@
 }
 }
 }
+:root[data-ui="reference"] .tf-chip--urgent:not([data-look="classic"], [data-look="classic"] *) { color: var(--danger-text); }
+:root[data-ui="reference"] .tf-chip--urgent[aria-pressed="true"]:not([data-look="classic"], [data-look="classic"] *) { background: var(--danger-soft); }
+:root[data-ui="reference"] .tf-chip--waiting:not([data-look="classic"], [data-look="classic"] *) { color: var(--warning-text); }
+:root[data-ui="reference"] .tf-chip--waiting[aria-pressed="true"]:not([data-look="classic"], [data-look="classic"] *) { background: var(--warning-soft); }
+:root[data-ui="reference"] .tf-chip--set:not([data-look="classic"], [data-look="classic"] *),
+:root[data-ui="reference"] .tf-chip--set:hover:not([data-look="classic"], [data-look="classic"] *) { padding-right: var(--space-1); border-color: transparent; background: var(--surface2); cursor: default; }
+:root[data-ui="reference"] .tf-chip--set:not([data-look="classic"], [data-look="classic"] *) { padding-right: 0; }
+:root[data-ui="reference"] .tf-pagehead--band.tf-pagehead--tabs .tf-underline-tabs:not([data-look="classic"], [data-look="classic"] *) { margin-bottom: 0; }
+:root[data-ui="reference"] .tf-badge--success:not([data-look="classic"], [data-look="classic"] *) { border-color: transparent; --ps: var(--success-soft); --pt: var(--success-text); --pd: var(--success-solid); }
+:root[data-ui="reference"] .tf-badge--warning:not([data-look="classic"], [data-look="classic"] *) { border-color: transparent; --ps: var(--warning-soft); --pt: var(--warning-text); --pd: var(--warning-solid); }
+:root[data-ui="reference"] .tf-badge--info:not([data-look="classic"], [data-look="classic"] *) { border-color: transparent; --ps: var(--info-soft); --pt: var(--info-text); --pd: var(--info-solid); }
+:root[data-ui="reference"] .tf-badge--danger:not([data-look="classic"], [data-look="classic"] *) { border-color: transparent; --ps: var(--danger-soft); --pt: var(--danger-text); --pd: var(--danger-solid); }
+:root[data-ui="reference"] .tf-foot--bulk:not([data-look="classic"], [data-look="classic"] *) { padding-block: var(--space-1); background: var(--accent-soft); color: var(--foreground); }
+:root[data-ui="reference"] .tf-foot--cards:not([data-look="classic"], [data-look="classic"] *) { position: static; flex-direction: column; align-items: stretch; gap: var(--space-2); margin-top: var(--space-2); padding: var(--space-3); border-top-width: 1px; border-radius: var(--radius-card); white-space: normal; }
+:root[data-ui="reference"] .tf-foot--cards .tf-foot__count:not([data-look="classic"], [data-look="classic"] *) { margin: 0; }
