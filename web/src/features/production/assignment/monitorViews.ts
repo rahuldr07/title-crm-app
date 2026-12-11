@@ -9,11 +9,11 @@ export type Watch = 'all' | 'risk' | 'late' | 'safe' | 'blocked' | Exclude<Bucke
 const H = 3600_000
 
 export const BUCKETS: { key: Bucket; label: string; bar: string }[] = [
-  { key: 'late', label: 'Overdue', bar: 'bg-danger-solid' },
-  { key: 'h1', label: 'Due within 1h', bar: 'bg-warning-solid' },
-  { key: 'soon', label: `Due in 1–${SOON_HOURS}h`, bar: 'bg-hue-amber-solid' },
-  { key: 'h12', label: `Due in ${SOON_HOURS}–12h`, bar: 'bg-info-solid' },
-  { key: 'later', label: 'More than 12h', bar: 'bg-success-solid' },
+  { key: 'late', label: 'Overdue', bar: 'bg-(--wm-late)' },
+  { key: 'h1', label: 'Due within 1h', bar: 'bg-(--wm-h1)' },
+  { key: 'soon', label: `Due in 1–${SOON_HOURS}h`, bar: 'bg-(--wm-soon)' },
+  { key: 'h12', label: `Due in ${SOON_HOURS}–12h`, bar: 'bg-(--wm-h12)' },
+  { key: 'later', label: 'More than 12h', bar: 'bg-(--wm-later)' },
 ]
 
 export function bucketOf(t: Pick<Task, 'at' | 'late'>, ref: Date): Bucket {

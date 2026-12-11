@@ -6,18 +6,18 @@ import { useDesk } from '@/domain/orders/useDesk'
 import { useStaff } from '@/domain/people/roster'
 import { useGo } from '@/shared/hooks/useGo'
 import { now, wallNow } from '@/shared/lib/clock'
-import { Banner, Empty } from '@/shared/ui/Banner'
+import { Empty } from '@/shared/ui/Banner'
 import { Btn, LinkButton } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
 import { Select } from '@/shared/ui/Controls'
-import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { Note } from '@/shared/ui/Layout'
 import { SectionHead } from '@/shared/ui/PageHead'
 import { inBar } from '@/shared/ui/style'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useCopy } from '@/shared/ui/useCopy'
 import { byUrgency, deptRows, seedMonitor, serverMonitor, totalsOf, type Member, type Monitor } from './monitor'
-import { CapacityChart, DeadlineChart, DelayDrivers, HealthChart, Track, WorkloadChart, type ChartRow } from './MonitorCharts'
+import { CapacityChart, DeadlineChart, DelayDrivers, HealthChart, WorkloadChart, type ChartRow } from './MonitorCharts'
+import { Metric, Notice } from './MonitorLook'
 import { inWatch, leadNote, memberNote, ordered, RISK_WORDS, share, WATCH_TITLE, type Watch } from './monitorViews'
 import { DeptTable, Insights, OrderQueue, StaffTable } from './MonitorParts'
 
@@ -114,18 +114,18 @@ function Board({ m, at, loading, note }: { m: Monitor; at: Date; loading?: boole
         </span>
       </div>
       {note ? <Note>{note}</Note> : null}
-      <Kpis label="Today’s stage work">
-        <Kpi title="Assigned today" icon="list" value={t.total} detail={<>{`${t.done} completed · ${t.pending} pending`}<Track pct={t.pct} /></>} onClick={() => setWatch('all')} pressed={watch === 'all' && !person} />
-        <Kpi title="Completion rate" icon="check" value={`${t.pct}%`} detail={<>{`${t.done} of ${t.total} stage tasks`}<Track pct={t.pct} className="bg-success-solid" /></>} />
-        <Kpi title="At risk" icon="clock" value={t.risk} tone={t.risk ? 'warn' : undefined} detail={<>{RISK_WORDS}<Track pct={share(t.risk, t.total)} className="bg-warning-solid" /></>} onClick={() => toQueue(watch === 'risk' ? 'all' : 'risk')} pressed={watch === 'risk'} />
-        <Kpi title="Overdue" icon="alert" value={t.late} tone={t.late ? 'bad' : undefined} detail={<>Checkpoint passed<Track pct={share(t.late, t.total)} className="bg-danger-solid" /></>} onClick={() => toQueue(watch === 'late' ? 'all' : 'late')} pressed={watch === 'late'} />
-      </Kpis>
+      <div className="grid grid-cols-2 gap-3 @min-[48rem]:grid-cols-4" role="group" aria-label="Today’s stage work">
+        <Metric title="Assigned today" icon="tasks" tone="blue" value={t.total} sub={`${t.done} completed · ${t.pending} pending`} pct={t.pct} onClick={() => setWatch('all')} pressed={watch === 'all' && !person} />
+        <Metric title="Completion rate" icon="check" tone="good" value={`${t.pct}%`} sub={`${t.done} of ${t.total} stage tasks`} pct={t.pct} />
+        <Metric title="At risk" icon="risk" tone="warn" value={t.risk} sub={RISK_WORDS} pct={share(t.risk, t.total)} onClick={() => toQueue(watch === 'risk' ? 'all' : 'risk')} pressed={watch === 'risk'} />
+        <Metric title="Overdue" icon="late" tone="bad" value={t.late} sub="Checkpoint passed" pct={share(t.late, t.total)} onClick={() => toQueue(watch === 'late' ? 'all' : 'late')} pressed={watch === 'late'} />
+      </div>
       {t.late + t.risk && target ? (
-        <Banner tone="warning" margin={0} title={dept ? `${targetT.late} overdue · ${targetT.risk} at risk in ${dept}` : `${target} needs attention.`} action={<Btn variant="primary" size="sm" onClick={() => lead(target)}>Notify {target} lead</Btn>}>
+        <Notice clear={false} title={dept ? `${targetT.late} overdue · ${targetT.risk} at risk in ${dept}` : `${target} needs attention.`} action={<Btn variant="primary" size="sm" onClick={() => lead(target)}>Notify {target} lead</Btn>}>
           {dept ? 'Look at the earliest checkpoints first. Move work to whoever has room, or clear what it waits on, before the next stage is held up.' : `${targetT.late} overdue and ${targetT.risk} at-risk stage tasks. Review the staff workloads and tell the lead what comes first.`}
-        </Banner>
+        </Notice>
       ) : (
-        <Banner tone="success" margin={0} title="Every checkpoint is on track.">Nothing in this view is overdue or due within the next few hours.</Banner>
+        <Notice clear title="Every checkpoint is on track.">Nothing in this view is overdue or due within the next few hours.</Notice>
       )}
       <div className="grid gap-4 @min-[52rem]:grid-cols-2">
         <WorkloadChart

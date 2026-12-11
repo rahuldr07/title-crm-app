@@ -1,10 +1,9 @@
 import { Btn, LinkButton } from '@/shared/ui/Button'
-import { Card } from '@/shared/ui/Card'
 import { DataTable } from '@/shared/ui/DataTable'
 import { Note } from '@/shared/ui/Layout'
-import { cn } from '@/shared/lib/cn'
 import type { Member, Task, Totals } from './monitor'
-import { Track, type ChartRow } from './MonitorCharts'
+import type { ChartRow } from './MonitorCharts'
+import { ROW_BTN, Tile, Track } from './MonitorLook'
 import { clockText, hoursText, urgent } from './monitorViews'
 
 interface Insight {
@@ -17,9 +16,9 @@ interface Insight {
 
 function InsightCard({ x }: { x: Insight }) {
   return (
-    <Card outline padded>
-      <span className="flex items-center gap-2 text-13 font-semibold">
-        <span className={cn('inline-block h-2.5 w-2.5 rounded-full', x.tone === 'bad' ? 'bg-danger-solid' : x.tone === 'warn' ? 'bg-warning-solid' : 'bg-success-solid')} aria-hidden />
+    <div className="min-w-0 rounded-card border border-border bg-card p-4">
+      <span className="flex items-center gap-2 text-13 font-semibold text-ink2">
+        <Tile small tone={x.tone ?? 'good'} name={x.tone === 'bad' ? 'late' : x.tone === 'warn' ? 'risk' : 'check'} />
         {x.label}
       </span>
       <strong className="mt-2 block text-lg">{x.value}</strong>
@@ -27,7 +26,7 @@ function InsightCard({ x }: { x: Insight }) {
       {x.act ? (
         <LinkButton className="mt-2 font-semibold" onClick={x.act[1]}>{`${x.act[0]} ›`}</LinkButton>
       ) : null}
-    </Card>
+    </div>
   )
 }
 
@@ -125,7 +124,7 @@ export function DeptTable({ rows, onPick, onNotify }: { rows: readonly ChartRow[
           { v: d.t.risk, mono: true, ...(d.t.risk ? { tone: 'warn' as const } : {}) },
           { v: d.t.late, mono: true, ...(d.t.late ? { tone: 'bad' as const } : {}) },
           { raw: <Progress pct={d.t.pct} />, sort: d.t.pct },
-          { raw: <Btn variant="secondary" size="sm" onClick={() => onNotify(d.key)}>Notify lead</Btn> },
+          { raw: <Btn variant="ghost" size="sm" className={ROW_BTN} onClick={() => onNotify(d.key)}>Notify lead</Btn> },
         ],
       }))}
       emptyText="Nobody is on the assignment roster yet."
@@ -165,13 +164,13 @@ export function StaffTable({ members, onQueue, onNotify }: { members: readonly M
             { v: x.done, mono: true },
             { v: x.pending, mono: true, ...(x.carried ? { s: `${x.carried} from previous days` } : {}) },
             { raw: lateRisk(x.late, x.risk), sort: x.late * 100 + x.risk },
-            { raw: <div className="w-20"><span className="font-mono tabular-nums">{`${load} / ${x.cap}`}</span><Track pct={x.cap ? (100 * load) / x.cap : 0} className={load > x.cap ? 'bg-danger-solid' : 'bg-primary'} /></div>, sort: x.cap ? load / x.cap : 0 },
+            { raw: <div className="w-20"><span className="font-mono tabular-nums">{`${load} / ${x.cap}`}</span><Track pct={x.cap ? (100 * load) / x.cap : 0} tone={load > x.cap ? 'bad' : 'blue'} /></div>, sort: x.cap ? load / x.cap : 0 },
             { v: hoursText(x.hours), sort: x.hours },
             {
               raw: (
                 <div className="flex gap-2">
-                  <Btn variant="secondary" size="sm" onClick={() => onQueue(x.id)}>Queue</Btn>
-                  <Btn variant="secondary" size="sm" onClick={() => onNotify(x)}>Notify</Btn>
+                  <Btn variant="ghost" size="sm" className={ROW_BTN} onClick={() => onQueue(x.id)}>Queue</Btn>
+                  <Btn variant="ghost" size="sm" className={ROW_BTN} onClick={() => onNotify(x)}>Notify</Btn>
                 </div>
               ),
             },
@@ -209,7 +208,7 @@ export function OrderQueue({ tasks, at, onOpen, onNotify, memberOf, emptyText }:
             { v: k.stage, s: k.owner },
             { v: clockText(k, at), tone: k.late ? 'bad' : k.risk ? 'warn' : 'ok', sort: k.at?.getTime() ?? Infinity },
             { v: k.reason, ...(k.hours ? { s: `Stage budget ${hoursText(k.hours)}` } : {}) },
-            { raw: who ? <Btn variant="secondary" size="sm" onClick={() => onNotify(who)}>Notify member</Btn> : null },
+            { raw: who ? <Btn variant="ghost" size="sm" className={ROW_BTN} onClick={() => onNotify(who)}>Notify member</Btn> : null },
           ],
         }
       })}
