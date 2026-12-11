@@ -1,5 +1,21 @@
 import type {
+  AttendanceDecision,
   Balances,
+  Capacity,
+  Correction,
+  Day,
+  Department,
+  LeaveDecision,
+  LeaveRequest,
+  Overtime,
+  Punch,
+  PersonQuality,
+  Range,
+  Role,
+  SecurityEvent,
+  Staff,
+  StaffEvent,
+  TimeWorked,
   Dashboard,
   Me,
   MoveInput,
@@ -32,4 +48,21 @@ export interface Source {
   payslips(): Promise<Payslip[]>
   dashboard(): Promise<Dashboard>
   notifications(): Promise<NotificationPage>
+  roles(): Promise<Role[]>
+  staff(): Promise<Staff[]>
+  departments(): Promise<Department[]>
+  staffMember(id: string): Promise<Staff>
+  staffHistory(id: string): Promise<StaffEvent[]>
+  days(range: Range, staffId?: string): Promise<Day[]>
+  punches(range: Range, staffId?: string): Promise<Punch[]>
+  signIns(accountId?: string): Promise<SecurityEvent[]>
+  quality(range: Range, personId?: string): Promise<PersonQuality[]>
+  timeWorked(range: Range, personId?: string): Promise<TimeWorked[]>
+  capacity(): Promise<Capacity>
+  leaveRequests(pending: boolean): Promise<LeaveRequest[]>
+  corrections(pending: boolean): Promise<Correction[]>
+  overtime(pending: boolean): Promise<Overtime[]>
+  decideLeave(id: string, decision: LeaveDecision, note: string | null): Promise<void>
+  decideCorrection(id: string, decision: AttendanceDecision, note: string | null): Promise<void>
+  decideOvertime(id: string, decision: AttendanceDecision, note: string | null): Promise<void>
 }

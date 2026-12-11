@@ -1,4 +1,5 @@
 import type { Source } from './source'
+import * as roster from './roster'
 import type { Activity, Me, Note, Order, OrderDetail, OrderList, Payslip, Stage, StageRow, Target, Today } from './types'
 
 const wait = (ms = 250) => new Promise((r) => setTimeout(r, ms))
@@ -28,18 +29,44 @@ const LEAD_CAPS = [
   'chat.use',
 ]
 
-const DEMO_USERS: Record<string, { name: string; caps: string[]; role: string }> = {
-  'staff@demo': { name: 'Priya Raman', caps: STAFF_CAPS, role: 'Search' },
-  'lead@demo': { name: 'Arjun Mehta', caps: LEAD_CAPS, role: 'Team lead' },
+const HR_CAPS = [
+  'own',
+  'people.view',
+  'people.manage',
+  'people.personal',
+  'attendance.view',
+  'attendance.approve',
+  'attendance.roster',
+  'leave.view',
+  'leave.approve',
+  'leave.manage',
+  'pay.view',
+  'payroll.prepare',
+  'hiring.view',
+  'leave.request',
+  'payslips.own',
+  'attendance.punch',
+  'chat.use',
+]
+
+const ADMIN_CAPS = [...LEAD_CAPS, 'people.view', 'people.manage', 'people.personal', 'leave.view', 'quality.view', 'clients.view', 'roles.view', 'roles.manage', 'audit.view', 'company.edit', 'settings.edit', 'reports.export']
+
+const DEMO_USERS: Record<string, { key: string; caps: string[]; role: string }> = {
+  'staff@demo': { key: 'priya', caps: STAFF_CAPS, role: 'Processor' },
+  'lead@demo': { key: 'arjun', caps: [...LEAD_CAPS, 'people.view', 'leave.view', 'quality.view'], role: 'Team lead' },
+  'hr@demo': { key: 'lakshmi', caps: HR_CAPS, role: 'HR' },
+  'admin@demo': { key: 'rahul', caps: ADMIN_CAPS, role: 'Admin' },
 }
+
+const nameOf = (key: string) => roster.SEEDS.find((s) => s.key === key)?.name ?? key
 
 const meFor = (email: string): Me => {
   const u = DEMO_USERS[email] ?? DEMO_USERS['staff@demo']!
   return {
-    account_id: `acc-${email}`,
+    account_id: roster.accountOf(u.key),
     tenant_id: 'demo',
     email,
-    name: u.name,
+    name: nameOf(u.key),
     company: 'demo',
     company_name: 'Borassus Infotech (demo)',
     session_id: 'demo-session',
@@ -263,7 +290,7 @@ export const demo: Source = {
   async signIn(email, password) {
     await wait(400)
     const key = email.trim().toLowerCase()
-    if (!DEMO_USERS[key] || password.length < 4) throw new Error('Email or password is not right. In the demo, use staff@demo or lead@demo with any password.')
+    if (!DEMO_USERS[key] || password.length < 4) throw new Error('Email or password is not right. In the demo, use staff@demo, lead@demo, hr@demo or admin@demo with any password.')
     pending = key
     return { kind: 'code', methods: ['email_code', 'totp'] }
   },
@@ -415,6 +442,76 @@ export const demo: Source = {
   async notifications() {
     await wait()
     return { items: [], unread_count: 0, next_before_at: null, next_before_id: null }
+  },
+  async roles() {
+    await wait()
+    return roster.roleList()
+  },
+  async staff() {
+    await wait()
+    return roster.staffList()
+  },
+  async departments() {
+    await wait(100)
+    return roster.DEPARTMENTS
+  },
+  async staffMember(id) {
+    await wait()
+    const s = roster.staffList().find((x) => x.id === id)
+    if (!s) throw new Error('That person is no longer on file.')
+    return s
+  },
+  async staffHistory(id) {
+    await wait()
+    return roster.historyOf(id)
+  },
+  async days(range, staffId) {
+    await wait()
+    return roster.daysIn(range, staffId)
+  },
+  async punches(range, staffId) {
+    await wait()
+    return roster.punchesIn(range, staffId)
+  },
+  async signIns(accountId) {
+    await wait()
+    return roster.signInsFor(accountId).slice(0, 100)
+  },
+  async quality(range, personId) {
+    await wait()
+    return roster.qualityIn(range, personId)
+  },
+  async timeWorked(range, personId) {
+    await wait()
+    return roster.timeWorkedIn(range, personId)
+  },
+  async capacity() {
+    await wait()
+    return roster.capacityNow((name) => orders.filter((o) => o.holder_name === name && o.standing !== 'done').length)
+  },
+  async leaveRequests(pending) {
+    await wait()
+    return roster.leaveList(pending)
+  },
+  async corrections(pending) {
+    await wait()
+    return roster.correctionList(pending)
+  },
+  async overtime(pending) {
+    await wait()
+    return roster.overtimeList(pending)
+  },
+  async decideLeave(id, decision, note) {
+    await wait()
+    roster.decideLeave(id, decision, note, session?.account_id ?? '')
+  },
+  async decideCorrection(id, decision, note) {
+    await wait()
+    roster.decideCorrection(id, decision, note, session?.account_id ?? '')
+  },
+  async decideOvertime(id, decision, note) {
+    await wait()
+    roster.decideOvertime(id, decision, note, session?.account_id ?? '')
   },
 }
 

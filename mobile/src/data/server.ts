@@ -116,4 +116,57 @@ export const server: Source = {
   async notifications() {
     return must(await client.GET('/api/notifications', { params: { query: { limit: 50 } } }), 'Could not load notifications.')
   },
+  async roles() {
+    const r = await client.GET('/api/permissions/roles')
+    return r.data ?? []
+  },
+  async staff() {
+    return must(await client.GET('/api/staff', { params: { query: { limit: 200 } } }), 'Could not load people.')
+  },
+  async departments() {
+    return must(await client.GET('/api/departments'), 'Could not load departments.')
+  },
+  async staffMember(id) {
+    return must(await client.GET('/api/staff/{staff_id}', { params: { path: { staff_id: id } } }), 'Could not load this person.')
+  },
+  async staffHistory(id) {
+    return must(await client.GET('/api/staff/{staff_id}/history', { params: { path: { staff_id: id }, query: { limit: 100 } } }), 'Could not load their history.')
+  },
+  async days(range, staffId) {
+    return must(await client.GET('/api/attendance/days', { params: { query: { first: range.first, last: range.last, staff_member_id: staffId ?? null } } }), 'Could not load attendance.')
+  },
+  async punches(range, staffId) {
+    return must(await client.GET('/api/attendance/punches', { params: { query: { first: range.first, last: range.last, staff_member_id: staffId ?? null } } }), 'Could not load punches.')
+  },
+  async signIns(accountId) {
+    const r = await client.GET('/api/auth/security-events', { params: { query: { account_id: accountId ?? null, kind: 'session', limit: 100 } } })
+    return must(r, 'Could not load sign-ins.').events
+  },
+  async quality(range, personId) {
+    return must(await client.GET('/api/quality/people', { params: { query: { since: range.first, until: range.last, person_id: personId ?? null } } }), 'Could not load quality.')
+  },
+  async timeWorked(range, personId) {
+    return must(await client.GET('/api/orders/time-worked', { params: { query: { since: range.first, until: range.last, person_id: personId ?? null } } }), 'Could not load time worked.')
+  },
+  async capacity() {
+    return must(await client.GET('/api/assignment/capacity'), 'Could not load the team.')
+  },
+  async leaveRequests(pending) {
+    return must(await client.GET('/api/leave/requests', { params: { query: { pending, limit: 100 } } }), 'Could not load leave requests.')
+  },
+  async corrections(pending) {
+    return must(await client.GET('/api/attendance/corrections', { params: { query: { pending, limit: 100 } } }), 'Could not load corrections.')
+  },
+  async overtime(pending) {
+    return must(await client.GET('/api/attendance/overtime', { params: { query: { pending, limit: 100 } } }), 'Could not load overtime.')
+  },
+  async decideLeave(id, decision, note) {
+    done(await client.POST('/api/leave/requests/{request_id}/decide', { params: { path: { request_id: id } }, body: { decision, note } }), 'Could not save the decision.')
+  },
+  async decideCorrection(id, decision, note) {
+    done(await client.POST('/api/attendance/corrections/{correction_id}/decide', { params: { path: { correction_id: id } }, body: { decision, note } }), 'Could not save the decision.')
+  },
+  async decideOvertime(id, decision, note) {
+    done(await client.POST('/api/attendance/overtime/{claim_id}/decide', { params: { path: { claim_id: id } }, body: { decision, note } }), 'Could not save the decision.')
+  },
 }

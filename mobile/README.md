@@ -10,7 +10,7 @@ npm ci
 npx expo start
 ```
 
-Open it in Expo Go, an Android emulator or the iOS simulator. With `EXPO_PUBLIC_API_URL` unset the app runs on demo data: sign in as `staff@demo` or `lead@demo` with any password of four or more characters, then the code `123456`.
+Open it in Expo Go, an Android emulator or the iOS simulator. With `EXPO_PUBLIC_API_URL` unset the app runs on demo data: sign in as `staff@demo`, `lead@demo`, `hr@demo` or `admin@demo` with any password of four or more characters, then the code `123456`.
 
 To use a real server, copy `.env.example` to `.env` and set `EXPO_PUBLIC_API_URL` to the backend's address.
 

@@ -28,3 +28,27 @@ export type MoveInput = { to: string; reason?: string | null; note?: string | nu
 export type PunchInput = { direction: Direction; location: WorkLocation; latitude?: number; longitude?: number; accuracy?: number }
 
 export type OrdersQuery = { view: OrderView; q?: string; stage?: string[] }
+
+export type Staff = S['StaffOut']
+export type Department = S['DepartmentOut']
+export type Day = S['DayOut']
+export type Punch = S['PunchOut']
+export type SecurityEvent = S['SecurityEventOut']
+export type PersonQuality = S['PersonQuality']
+export type TimeWorked = S['TimeWorked']
+export type Capacity = S['CapacityOut']
+export type StaffEvent = S['titlecrm__modules__staff__schemas__EventOut']
+export type LeaveRequest = S['titlecrm__modules__leave__schemas__RequestOut']
+export type Correction = S['CorrectionOut']
+export type Overtime = S['OvertimeOut']
+export type LeaveDecision = S['titlecrm__modules__leave__rules__Decision']
+export type AttendanceDecision = S['titlecrm__modules__attendance__models__Decision']
+
+export type Role = Pick<S['RoleOut'], 'id' | 'name' | 'members'>
+
+export type Range = { first: string; last: string }
+
+export type Approval =
+  | { kind: 'leave'; item: LeaveRequest }
+  | { kind: 'correction'; item: Correction }
+  | { kind: 'overtime'; item: Overtime }

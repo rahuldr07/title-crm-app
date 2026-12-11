@@ -29,7 +29,7 @@ export const SHOW: Record<string, (has: Has) => boolean> = {
   '/orders': () => true,
   '/team': (has) => has('assign') || has('qc'),
   '/approvals': (has) => any(has, 'leave.approve', 'attendance.approve', 'loans.approve'),
-  '/counties': (has) => !has('all') || (has('assign') && !has('people')),
+  '/counties': (has) => (!has('all') && has('orders.work')) || (has('assign') && !has('people')),
   '/clients': (has) => has('pricing') && has('clients.view'),
   '/billing': (has) => has('pricing') && has('invoices.view'),
   '/people': (has) => has('people'),
@@ -41,6 +41,8 @@ export const SHOW: Record<string, (has: Has) => boolean> = {
   '/settings': () => true,
   '/me/time': (has) => has('leave.request'),
   '/me/pay': (has) => has('payslips.own'),
+  '/me/clock': (has) => has('all') && has('leave.request'),
+  '/audit': (has) => has('audit.view'),
 }
 
 export type MoreItem = { label: string; to: string; icon: IconName; route?: string }
@@ -49,8 +51,6 @@ export const MORE: readonly { group: string; items: MoreItem[] }[] = [
   {
     group: 'Work',
     items: [
-      { label: 'Team', to: '/team', icon: 'people-outline' },
-      { label: 'Approvals', to: '/approvals', icon: 'checkmark-done-outline' },
       { label: 'Counties', to: '/counties', icon: 'map-outline' },
     ],
   },
@@ -64,7 +64,6 @@ export const MORE: readonly { group: string; items: MoreItem[] }[] = [
   {
     group: 'People',
     items: [
-      { label: 'People', to: '/people', icon: 'person-outline' },
       { label: 'Team time', to: '/time', icon: 'time-outline' },
       { label: 'Payroll', to: '/payroll', icon: 'wallet-outline' },
       { label: 'Hiring', to: '/hiring', icon: 'person-add-outline' },
@@ -78,11 +77,50 @@ export const MORE: readonly { group: string; items: MoreItem[] }[] = [
     ],
   },
   {
+    group: 'Security',
+    items: [{ label: 'Sign-in activity', to: '/audit', icon: 'shield-checkmark-outline', route: '/more/sign-ins' }],
+  },
+  {
     group: 'Me',
-    items: [{ label: 'My pay', to: '/me/pay', icon: 'card-outline', route: '/more/pay' }],
+    items: [
+      { label: 'My time and leave', to: '/me/clock', icon: 'time-outline', route: '/time' },
+      { label: 'My pay', to: '/me/pay', icon: 'card-outline', route: '/more/pay' },
+    ],
   },
 ]
+
+export const ROLE_TITLE: Record<RoleKind, string> = { admin: 'Admin', manager: 'Manager', hr: 'HR', staff: 'Staff' }
 
 export const moreFor = (has: Has) => MORE.map((g) => ({ group: g.group, items: g.items.filter((i) => SHOW[i.to]?.(has)) })).filter((g) => g.items.length > 0)
 
 export const isLead = (has: Has) => has('all')
+
+export type RoleKind = 'admin' | 'manager' | 'hr' | 'staff'
+
+export function roleKind(has: Has): RoleKind {
+  if (has('all') && (has('roles.manage') || has('audit.view'))) return 'admin'
+  if (has('all')) return 'manager'
+  if (has('people.view') && has('attendance.view')) return 'hr'
+  return 'staff'
+}
+
+export type TabName = 'home' | 'orders' | 'people' | 'approvals' | 'time' | 'more'
+
+export const TABS: Record<RoleKind, TabName[]> = {
+  admin: ['home', 'orders', 'people', 'approvals', 'more'],
+  manager: ['home', 'orders', 'people', 'approvals', 'more'],
+  hr: ['home', 'people', 'approvals', 'time', 'more'],
+  staff: ['home', 'orders', 'time', 'more'],
+}
+
+export const HOME_LABEL: Record<RoleKind, string> = { admin: 'Overview', manager: 'Overview', hr: 'Today', staff: 'My work' }
+
+export const PEOPLE_LABEL: Record<RoleKind, string> = { admin: 'People', manager: 'Team', hr: 'People', staff: 'People' }
+
+export const canApprove = (has: Has) => ({ leave: has('leave.approve'), attendance: has('attendance.approve') })
+
+export const seesPeople = (has: Has) => has('people.view') || has('attendance.view')
+
+export const seesSignIns = (has: Has) => has('audit.view')
+
+export const seesPersonal = (has: Has) => has('people.personal')

@@ -4,6 +4,21 @@ React Native, Expo SDK 58, Expo Router. Tokens are in `tokens.ts` (`light`, `dar
 
 The palettes follow the web Reference layout: navy primary `#1F4E8C`, page `#F7F9FC`, white cards with 18pt corners, and its own dark set (`#0A111D` page, `#111A2B` card, `#86ACEB` primary).
 
+## Roles
+
+The tab bar and home screen follow the role, from `roleKind` in `src/auth/access.ts`:
+
+- **Staff**: My work, Orders, My time, More.
+- **Manager** (runs orders): Overview, Orders, Team, Approvals, More.
+- **HR** (people and attendance): Today, People, Approvals, My time, More. Today is the attendance board: who is in, late, not in yet, away, missing punches and who is leaving.
+- **Admin** (manager plus roles or audit): as Manager, plus recent sign-ins on Overview and Sign-in activity under More.
+
+A person's profile has Performance, Attendance, Sign-ins and Activity. App sign-in and sign-out times come from the audit log, so only people with `audit.view` see them; everyone else sees attendance punches there.
+
+## Shape and colour
+
+One corner radius, 12, on every card, control, chip, field and sheet. Only avatars and status dots are round. Cards have a 1px `border` and no shadow. Themes are Clay (default light), Forest, Graphite and Night (dark); "Match my phone" uses Clay and Night.
+
 ## 1. Principles
 
 1. **One column, one job per screen.** Gutter is `layout.gutter` (16). Sections are separated by `layout.sectionGap` (32), cards inside a section by `layout.cardGap` (12). No side-by-side panels on phones.
@@ -30,7 +45,7 @@ The palettes follow the web Reference layout: navy primary `#1F4E8C`, page `#F7F
 ## 3. Components
 
 ### Button
-Height 50 (`lg`, default for primary actions), 44 (`md`), 36 (`sm`, inline only, with hitSlop to 44). Radius `radius.control` (10). Label `type.button`; `sm` uses `type.subhead` at weight 600. Horizontal padding `space[5]`. Optional 20pt leading icon with `space[2]` gap.
+Height 50 (`lg`, default for primary actions), 44 (`md`), 36 (`sm`, inline only, with hitSlop to 44). Radius `radius.control` (12). Label `type.button`; `sm` uses `type.subhead` at weight 600. Horizontal padding `space[5]`. Optional 20pt leading icon with `space[2]` gap.
 
 | Variant | Fill | Label | Border |
 |---|---|---|---|
@@ -44,13 +59,13 @@ Height 50 (`lg`, default for primary actions), 44 (`md`), 36 (`sm`, inline only,
 States: pressed uses `primaryPressed` / `dangerPressed` or `opacity.pressed` plus scale 0.98; disabled uses `opacity.disabled` and shows the reason as `type.footnote` `textMuted` under the button; busy swaps the label for a spinner and keeps the width. Full width inside cards and sheets. Light haptic on primary press.
 
 ### ListRow
-Min height `layout.rowHeight` (56); compact `layout.rowHeightCompact` (44). Padding `space[4]` horizontal, `space[3]` vertical. Layout: leading slot (Avatar 36 or 24pt icon in a 36pt `surfaceMuted` rounded square, radius 10) / `space[3]` / title `type.body` `text` over subtitle `type.footnote` `textMuted` / trailing slot (value in `type.callout` `textSecondary`, chip, or 16pt chevron in `textMuted`). Separator is a hairline `border`, inset to the title's left edge, absent on the last row. Pressed fill `surfacePressed`. Rows sit grouped inside a Card with zero padding.
+Min height `layout.rowHeight` (56); compact `layout.rowHeightCompact` (44). Padding `space[4]` horizontal, `space[3]` vertical. Layout: leading slot (Avatar 36 or 24pt icon in a 36pt `surfaceMuted` rounded square, radius 12) / `space[3]` / title `type.body` `text` over subtitle `type.footnote` `textMuted` / trailing slot (value in `type.callout` `textSecondary`, chip, or 16pt chevron in `textMuted`). Separator is a hairline `border`, inset to the title's left edge, absent on the last row. Pressed fill `surfacePressed`. Rows sit grouped inside a Card with zero padding.
 
 ### Card
-Background `surface`, radius `radius.card` (18), padding `layout.cardPad` (16), 1px `border`. Light mode adds `shadow.card`; dark mode adds none. Card header: `type.headline` title left, optional ghost `sm` action right, `space[3]` below. A **tinted card** (Now card, punch card) uses `band` as its fill with no border.
+Background `surface`, radius `radius.card` (12), padding `layout.cardPad` (16), 1px `border`. No shadow in any theme. Card header: `type.headline` title left, optional ghost `sm` action right, `space[3]` below. A **tinted card** (Now card, punch card) uses `band` as its fill with no border.
 
 ### Pill / StatusChip
-Height 24, radius `radius.chip` (8), horizontal padding `space[2]`, label `type.caption` at weight 600. Fill is the tone's `soft`, label its `text`. Optional 6pt leading dot in `solid`.
+Height 24, radius `radius.chip` (12), horizontal padding `space[2]`, label `type.caption` at weight 600. Fill is the tone's `soft`, label its `text`. Optional 6pt leading dot in `solid`.
 
 | Stage | Tone key | Short label |
 |---|---|---|
@@ -68,10 +83,10 @@ Status tones outside stages: `success` (approved, on time), `warning` (due soon,
 **Due label** is text, not a chip: `type.footnote` weight 600 in `dangerText` (late), `warningText` (under 2h), `textMuted` (later). Wording follows the web: "Late by 2h", "Due in 45m", "Due Fri 6:00 PM IST".
 
 ### Segmented control
-Height 36, track `surfaceMuted`, radius `radius.control`, 2pt inner padding. Selected segment: `surface` fill, radius 8, `shadow.card`, label `type.subhead` weight 600 `text`. Unselected: `textMuted`. Two to four segments, equal width. Thumb slides in `motion.base`. Past four options, use a filter chip row instead.
+Height 36, track `surfaceMuted`, radius `radius.control`, 2pt inner padding. Selected segment: `surface` fill, radius 12, `shadow.card`, label `type.subhead` weight 600 `text`. Unselected: `textMuted`. Two to four segments, equal width. Thumb slides in `motion.base`. Past four options, use a filter chip row instead.
 
 ### BottomSheet
-Background `surfaceRaised`, top radius `radius.sheet` (24), `shadow.sheet`, scrim `overlay`. Grabber 36x4, `borderStrong` at 40% opacity, 8pt from top. Content padding `space[4]` sides, `space[5]` top, bottom safe area plus `space[4]`. Title `type.title`, optional one-line `type.subhead` `textMuted` under it. Snap points: content height (default) and 92% for forms with a keyboard. Actions pinned at the bottom: primary full width `lg`, then a ghost "Cancel". Drag down or scrim tap dismisses unless the form is dirty, in which case a confirm appears.
+Background `surfaceRaised`, top radius `radius.sheet` (12), `shadow.sheet`, scrim `overlay`. Grabber 36x4, `borderStrong` at 40% opacity, 8pt from top. Content padding `space[4]` sides, `space[5]` top, bottom safe area plus `space[4]`. Title `type.title`, optional one-line `type.subhead` `textMuted` under it. Snap points: content height (default) and 92% for forms with a keyboard. Actions pinned at the bottom: primary full width `lg`, then a ghost "Cancel". Drag down or scrim tap dismisses unless the form is dirty, in which case a confirm appears.
 
 An **action sheet** is the same sheet holding compact ListRows (44pt) with a leading icon; destructive rows use `dangerText` and sit last after an 8pt gap.
 
@@ -84,7 +99,7 @@ Sizes 24, 36, 44, 64. Circle. Initials in `type.caption` (24), `type.subhead` we
 ### KPI tile
 Card with padding `space[4]`, min height 96. Label `type.footnote` `textMuted` on top; value `type.figure`; optional detail `type.footnote` below (tone colour when it carries a state). Tiles sit in a two-column grid, gap `space[3]`. One hero tile may span both columns and add a 6pt Meter. A tile is tappable when it filters a list; then it shows a 16pt chevron top right.
 
-**Meter**: 6pt high, radius full, track `meter.track`, fill `meter.done`; fill turns `success` at 100%.
+**Meter**: 6pt high, radius 12, track `meter.track`, fill `meter.done`; fill turns `success` at 100%.
 
 ### Section header
 `type.footnote` at weight 600, `textMuted`, sentence case (not uppercase), left aligned at the gutter. Optional count after the label in `textMuted` weight 400, optional ghost `sm` action on the right ("See all"). `space[8]` above, `space[2]` below.
@@ -96,7 +111,7 @@ Height 44, radius `radius.control`, fill `surfaceMuted`, no border. 18pt magnifi
 Full-row swipe, action panel revealed under the row, each action 76pt wide with a 22pt icon over a `type.caption` label. Trailing (swipe left) holds the constructive or primary move; leading (swipe right) holds the secondary one. A full swipe past 60% of the width fires the first action with a medium haptic. Fills: approve / done `success`, decline `danger`, assign / move `primary`, hold `warning`; labels use the matching on-colour (`textOnPrimary`, `textOnDanger`, or `surface`). Every swipe action is also reachable by long-press menu and on the detail screen. Destructive swipes never fire on full swipe; they open a confirm sheet.
 
 ### Smaller pieces
-- **Filter chip**: height 36, radius full, padding `space[3]`, `type.subhead`. Off: `surface` with 1px `border`, `textSecondary`. On: `primarySoft`, `primarySoftText`, weight 600, no border. Optional count after the label.
+- **Filter chip**: height 36, radius 12, padding `space[3]`, `type.subhead`. Off: `surface` with 1px `border`, `textSecondary`. On: `primarySoft`, `primarySoftText`, weight 600, no border. Optional count after the label.
 - **Banner**: card-width strip, radius 12, padding `space[3]`, tone `Soft` fill and `Text` label, 20pt icon. Used for offline, returned work, and location problems.
 - **Note** (returned / hold reason): `noteSurface` fill, 1px `noteBorder`, `noteText`, radius 12.
 - **Text field**: height 50, radius `radius.control`, `surface` fill, 1px `borderStrong`; focus 2px `ring`; error 2px `danger` with `type.footnote` `dangerText` below. Label above in `type.subhead` weight 600.
@@ -201,12 +216,12 @@ Row (72pt): Avatar 44 (people) or a 44pt `surfaceMuted` rounded square with a do
 Header: Avatar 24 plus name (people), or order number plus a StatusChip (orders); tapping it opens the person or the order.
 
 - Inverted FlashList, gutter `space[4]`.
-- **Bubbles**: max width 78%, radius 18 with the tail-side corner at 6, padding `space[3]` horizontal and `space[2]` vertical, `type.body`. Mine: `primary` fill, `textOnPrimary`, right. Theirs: `surfaceMuted` fill, `text`, left; in group and order threads, sender name in `type.caption` `textMuted` above the first bubble of a run and Avatar 24 beside the last.
+- **Bubbles**: max width 78%, radius 12, padding `space[3]` horizontal and `space[2]` vertical, `type.body`. Mine: `primary` fill, `textOnPrimary`, right. Theirs: `surfaceMuted` fill, `text`, left; in group and order threads, sender name in `type.caption` `textMuted` above the first bubble of a run and Avatar 24 beside the last.
 - 2pt between bubbles in a run, `space[3]` between runs. Day separators centred in `type.caption` `textMuted`.
 - Time shows under the last bubble of a run (`type.caption` `textMuted`); own messages add "Sent" / "Read". Failed sends show `dangerText` "Not sent. Tap to retry".
 - **System lines** (stage moves, assignments) are centred `type.footnote` `textMuted`, no bubble.
 - **Order references** in text render as a tappable inline pill (`primarySoft`).
-- **Composer**: pinned above the keyboard, `surface` fill, top hairline. 44pt attach button, multiline field (min 40, max 120, radius 20, `surfaceMuted` fill, `type.body`), 44pt circular send button in `primary` that appears when there is text. Long-press a bubble: sheet with Copy, Reply, and (own, recent) Delete.
+- **Composer**: pinned above the keyboard, `surface` fill, top hairline. 44pt attach button, multiline field (min 40, max 120, radius 12, `surfaceMuted` fill, `type.body`), 44pt circular send button in `primary` that appears when there is text. Long-press a bubble: sheet with Copy, Reply, and (own, recent) Delete.
 
 ### 4.8 My time
 Large title "My time"; subtitle line under it with today's date in IST, `type.subhead` `textMuted`.

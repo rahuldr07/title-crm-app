@@ -1,6 +1,6 @@
 import { router } from 'expo-router'
 import { Alert, View } from 'react-native'
-import { moreFor } from '@/auth/access'
+import { moreFor, roleKind, ROLE_TITLE } from '@/auth/access'
 import { useSession } from '@/auth/session'
 import { API_URL } from '@/data/server'
 import { PALETTES, space, useTheme } from '@/theme'
@@ -17,7 +17,7 @@ export default function More() {
         <View style={{ flex: 1 }}>
           <Text v="headline">{me?.name ?? 'Signed in'}</Text>
           <Text v="footnote" tone="muted">
-            {me?.company_name}
+            {ROLE_TITLE[roleKind(has)]} · {me?.company_name}
           </Text>
         </View>
       </Card>
@@ -29,6 +29,7 @@ export default function More() {
               <ListRow
                 key={i.to}
                 title={i.label}
+                subtitle={i.route ? undefined : 'On the web for now'}
                 leading={<IconTile name={i.icon} />}
                 chevron
                 onPress={() => (i.route ? router.push(i.route as '/more/pay') : router.push({ pathname: '/more/soon', params: { name: i.label } }))}
