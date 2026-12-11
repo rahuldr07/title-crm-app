@@ -229,8 +229,9 @@ function OrderView({ base }: { base: Order }) {
           <>
             <span className="contents max-[820px]:hidden">
               <Btn
-                variant="outline"
+                variant="secondary"
                 size="sm"
+                className="bg-hue-violet-text text-card hover:bg-hue-violet-solid"
                 aria-pressed={docked}
                 aria-keyshortcuts="o"
                 {...blockedBy(!docs.set && (docs.failed ? 'The client documents could not be read from the server. Reload to try again.' : docs.form ? 'This order was typed in by hand, so there is no client form.' : 'The client documents are still loading.'))}
