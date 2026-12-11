@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { SessionProvider, useSession } from '@/auth/session'
-import { useTheme } from '@/theme'
+import { ThemeProvider as AppTheme, useTheme } from '@/theme'
 
 void SplashScreen.preventAutoHideAsync()
 
@@ -22,6 +22,7 @@ function Routes() {
     <ThemeProvider value={{ ...base, colors: { ...base.colors, background: c.background, card: c.surface, text: c.text, border: c.border, primary: c.primary } }}>
       <StatusBar style={dark ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="index" />
         <Stack.Protected guard={!!me}>
           <Stack.Screen name="(tabs)" />
         </Stack.Protected>
@@ -39,9 +40,11 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <QueryClientProvider client={client}>
-          <SessionProvider>
-            <Routes />
-          </SessionProvider>
+          <AppTheme>
+            <SessionProvider>
+              <Routes />
+            </SessionProvider>
+          </AppTheme>
         </QueryClientProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
