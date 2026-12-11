@@ -1,33 +1,25 @@
 import { useMemo, useState } from 'react'
+import { useServerCapacity } from '@/domain/assignment/useAssignmentServer'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useDayLoads } from '@/domain/orders/dayLoad'
 import { useDesk } from '@/domain/orders/useDesk'
 import { useStaff } from '@/domain/people/roster'
 import { useGo } from '@/shared/hooks/useGo'
 import { now, wallNow } from '@/shared/lib/clock'
-import { spanText } from '@/shared/lib/format'
 import { Banner, Empty } from '@/shared/ui/Banner'
-import { Btn } from '@/shared/ui/Button'
+import { Btn, LinkButton } from '@/shared/ui/Button'
 import { Card } from '@/shared/ui/Card'
 import { Select } from '@/shared/ui/Controls'
-import { DataTable } from '@/shared/ui/DataTable'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { Note } from '@/shared/ui/Layout'
 import { SectionHead } from '@/shared/ui/PageHead'
 import { inBar } from '@/shared/ui/style'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useCopy } from '@/shared/ui/useCopy'
-import { clockText, deptRows, leadNote, memberNote, seedMonitor, serverMonitor, SOON_WORDS, totalsOf, watched, type Member, type Monitor, type Task, type Watch } from './monitor'
-
-function Message({ to, text }: { to: string; text: string }) {
-  return (
-    <div className="grid gap-3">
-      <Note>To: {to}</Note>
-      <div className="rounded-ctl border border-border bg-surface2 p-3 whitespace-pre-line">{text}</div>
-      <Note>Title CRM cannot send alerts yet. Copy the message and send it in chat or Teams.</Note>
-    </div>
-  )
-}
+import { byUrgency, deptRows, seedMonitor, serverMonitor, totalsOf, type Member, type Monitor } from './monitor'
+import { CapacityChart, DeadlineChart, DelayDrivers, HealthChart, Track, WorkloadChart, type ChartRow } from './MonitorCharts'
+import { inWatch, leadNote, memberNote, ordered, RISK_WORDS, share, WATCH_TITLE, type Watch } from './monitorViews'
+import { DeptTable, Insights, OrderQueue, StaffTable } from './MonitorParts'
 
 function useNotify() {
   const { openModal, closeModal } = useUi()
@@ -36,7 +28,13 @@ function useNotify() {
     openModal({
       title: 'Message preview',
       size: 'sm',
-      body: <Message to={to} text={text} />,
+      body: (
+        <div className="grid gap-3">
+          <Note>To: {to}</Note>
+          <div className="rounded-ctl border border-border bg-surface2 p-3 whitespace-pre-line">{text}</div>
+          <Note>Title CRM cannot send alerts yet. Copy the message and send it in chat or Teams.</Note>
+        </div>
+      ),
       footer: (
         <>
           <Btn variant="outline" onClick={closeModal}>Cancel</Btn>
@@ -46,169 +44,140 @@ function useNotify() {
     })
 }
 
-const Progress = ({ pct }: { pct: number }) => (
-  <div>
-    <span className="font-mono tabular-nums">{pct}%</span>
-    <span className="mt-1 block h-1.5 w-24 overflow-hidden rounded-full bg-surface3" aria-hidden>
-      <span className="block h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
-    </span>
-  </div>
-)
+const SECTIONS = [
+  ['wm-overview', 'Overview'],
+  ['wm-departments', 'Departments'],
+  ['wm-staff', 'Staff workload'],
+  ['wm-queue', 'Priority orders'],
+] as const
 
-function Board({ m, at, loading }: { m: Monitor; at: Date; loading?: boolean }) {
+const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ block: 'start' })
+
+function Board({ m, at, loading, note }: { m: Monitor; at: Date; loading?: boolean; note?: string }) {
   const navigate = useGo()
   const notify = useNotify()
   const [dept, setDept] = useState('')
-  const [watch, setWatch] = useState<Watch>('all')
-  const depts = deptRows(m)
-  const [picked, setPicked] = useState('')
-  const focus = dept || (depts.some((d) => d.dept === picked) ? picked : (depts[0]?.dept ?? ''))
+  const [watch, setWatchRaw] = useState<Watch>('all')
+  const [person, setPerson] = useState<string | null>(null)
   const people = dept ? m.members.filter((x) => x.dept === dept) : m.members
+  const ids = new Set(people.map((x) => x.id))
+  const tasks = m.tasks.filter((k) => ids.has(k.ownerId))
   const t = totalsOf(people)
-  const target = dept || (depts[0]?.dept ?? '')
+  const depts: ChartRow[] = deptRows(m).map((d) => ({ key: d.dept, name: d.dept, t: d }))
+  const rows: ChartRow[] = dept ? byUrgency(people).map((x) => ({ key: x.id, name: x.name, t: totalsOf([x]) })) : depts
+  const target = dept || (depts[0]?.key ?? '')
   const targetT = totalsOf(m.members.filter((x) => x.dept === target))
-  const scope = dept || (watch === 'all' ? focus : '')
-  const queuePeople = new Set(m.members.filter((x) => !scope || x.dept === scope).map((x) => x.id))
-  const queue = watched(m.tasks.filter((k) => k.ownerId && queuePeople.has(k.ownerId)), watch)
-  const carried = m.members.filter((x) => queuePeople.has(x.id)).reduce((n, x) => n + x.carried, 0)
-  const pick = (w: Watch) => setWatch(watch === w ? 'all' : w)
+  const queue = ordered(tasks.filter((k) => (!person || k.ownerId === person) && inWatch(k, watch, at)))
+  const carried = people.filter((x) => !person || x.id === person).reduce((n, x) => n + x.carried, 0)
+  const memberOf = (id: string) => m.members.find((x) => x.id === id)
+  const setWatch = (w: Watch) => {
+    setWatchRaw(w)
+    setPerson(null)
+  }
+  const toQueue = (w: Watch) => {
+    setWatch(w)
+    jump('wm-queue')
+  }
+  const pickDept = (d: string) => {
+    setDept(d)
+    setWatch('all')
+  }
+  const pickPerson = (id: string) => {
+    setWatchRaw('all')
+    setPerson(id)
+    jump('wm-queue')
+  }
   const lead = (d: string) => notify(`${d} lead`, leadNote(d, totalsOf(m.members.filter((x) => x.dept === d))))
   const member = (x: Member) => notify(x.name, memberNote(x, m.tasks))
-  const memberOf = (k: Task) => m.members.find((x) => x.id === k.ownerId)
+  const open = (n: string) => navigate({ to: '/orders/$orderId', params: { orderId: n } })
+  const who = person ? memberOf(person) : undefined
+  const filtered = watch !== 'all' || !!person
+  const scope = dept || 'All departments'
+  const ranked = byUrgency(people)
 
   return (
-    <div className="flex min-w-0 flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <Select label="Department" className={inBar} options={[['', 'All departments'] as const, ...m.depts.map((d) => [d, d] as const)]} value={dept} onChange={(v) => { setDept(v); setWatch('all') }} />
-        <Note>Track delivery risks, find where work is stuck and act on it.</Note>
+    <div className="flex min-w-0 flex-col gap-4" id="wm-overview">
+      <div>
+        <span className="text-13 font-semibold">Operations dashboard</span>
+        <Note>Delivery health, team performance and priority work in one place.</Note>
       </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <Select label="Department" className={inBar} options={[['', 'All departments'] as const, ...m.depts.map((d) => [d, d] as const)]} value={dept} onChange={pickDept} />
+        <nav aria-label="Work monitor sections" className="flex flex-wrap items-center gap-1">
+          {SECTIONS.filter(([id]) => id !== 'wm-departments' || !dept).map(([id, label]) => (
+            <Btn key={id} variant="ghost" size="sm" onClick={() => jump(id)}>{label}</Btn>
+          ))}
+        </nav>
+        <span className="ml-auto text-13">
+          Viewing: <b>{scope}</b>
+          {dept ? <> · <LinkButton onClick={() => pickDept('')}>Clear department</LinkButton></> : null}
+        </span>
+      </div>
+      {note ? <Note>{note}</Note> : null}
       <Kpis label="Today’s stage work">
-        <Kpi title="Assigned today" value={t.total} detail={`${t.done} completed · ${t.pending} pending`} onClick={() => setWatch('all')} pressed={watch === 'all'} icon="list" />
-        <Kpi title="Completion" value={`${t.pct}%`} detail={`${t.done} of ${t.total} tasks`} tone="ok" />
-        <Kpi title="At risk" value={t.risk} detail={SOON_WORDS} tone={t.risk ? 'warn' : undefined} icon="clock" onClick={() => pick('risk')} pressed={watch === 'risk'} />
-        <Kpi title="Delayed" value={t.late} detail="Checkpoint already missed" tone={t.late ? 'bad' : undefined} icon="alert" onClick={() => pick('late')} pressed={watch === 'late'} />
+        <Kpi title="Assigned today" icon="list" value={t.total} detail={<>{`${t.done} completed · ${t.pending} pending`}<Track pct={t.pct} /></>} onClick={() => setWatch('all')} pressed={watch === 'all' && !person} />
+        <Kpi title="Completion rate" icon="check" value={`${t.pct}%`} detail={<>{`${t.done} of ${t.total} stage tasks`}<Track pct={t.pct} className="bg-success-solid" /></>} />
+        <Kpi title="At risk" icon="clock" value={t.risk} tone={t.risk ? 'warn' : undefined} detail={<>{RISK_WORDS}<Track pct={share(t.risk, t.total)} className="bg-warning-solid" /></>} onClick={() => toQueue(watch === 'risk' ? 'all' : 'risk')} pressed={watch === 'risk'} />
+        <Kpi title="Overdue" icon="alert" value={t.late} tone={t.late ? 'bad' : undefined} detail={<>Checkpoint passed<Track pct={share(t.late, t.total)} className="bg-danger-solid" /></>} onClick={() => toQueue(watch === 'late' ? 'all' : 'late')} pressed={watch === 'late'} />
       </Kpis>
-      {target && (targetT.late || targetT.risk) ? (
-        <Banner
-          tone="warning"
-          margin={0}
-          title={dept ? `${targetT.late} delayed · ${targetT.risk} at risk in ${dept}` : `${target} needs attention.`}
-          action={<Btn variant="primary" size="sm" onClick={() => lead(target)}>Notify {target} lead</Btn>}
-        >
-          {dept ? 'Look at the earliest checkpoints first. Move work to whoever has room, or clear what it is waiting on, before the next stage is held up.' : `${targetT.late} delayed and ${targetT.risk} at-risk stage tasks. Review the staff workloads below and tell the lead what to do first.`}
+      {t.late + t.risk && target ? (
+        <Banner tone="warning" margin={0} title={dept ? `${targetT.late} overdue · ${targetT.risk} at risk in ${dept}` : `${target} needs attention.`} action={<Btn variant="primary" size="sm" onClick={() => lead(target)}>Notify {target} lead</Btn>}>
+          {dept ? 'Look at the earliest checkpoints first. Move work to whoever has room, or clear what it waits on, before the next stage is held up.' : `${targetT.late} overdue and ${targetT.risk} at-risk stage tasks. Review the staff workloads and tell the lead what comes first.`}
         </Banner>
       ) : (
-        <Banner tone="success" margin={0} title="Every checkpoint is on track.">Nothing is late or due within the next few hours.</Banner>
+        <Banner tone="success" margin={0} title="Every checkpoint is on track.">Nothing in this view is overdue or due within the next few hours.</Banner>
       )}
+      <div className="grid gap-4 @min-[52rem]:grid-cols-2">
+        <WorkloadChart
+          rows={rows}
+          title={dept ? 'Workload by team member' : 'Workload by department'}
+          {...(dept ? {} : { onPick: pickDept })}
+          foot={
+            <>
+              <span>{dept ? <><b>{people.length}</b> team members · {t.total} tasks assigned</> : <><b>All departments</b> · Pick a department to see its people</>}</span>
+              <LinkButton onClick={() => (dept ? pickDept('') : jump('wm-staff'))}>{dept ? 'All departments ›' : 'View staff ›'}</LinkButton>
+            </>
+          }
+        />
+        <HealthChart t={t} watch={watch} onWatch={toQueue} />
+      </div>
+      <DelayDrivers tasks={tasks} />
+      <Insights
+        depts={dept ? null : depts}
+        members={ranked}
+        tasks={tasks}
+        t={t}
+        deptOf={(id) => memberOf(id)?.dept ?? ''}
+        pickDept={pickDept}
+        pickPerson={pickPerson}
+        openOrder={open}
+        showHeld={() => toQueue('blocked')}
+      />
+      <div className="grid gap-4 @min-[52rem]:grid-cols-2">
+        <DeadlineChart tasks={tasks} at={at} watch={watch} onWatch={toQueue} />
+        <CapacityChart rows={rows} t={t} />
+      </div>
       {!dept ? (
-        <section>
+        <section id="wm-departments">
           <SectionHead>Department performance</SectionHead>
-          <Note bottom={12}>Compare workloads and find the department that needs attention. Pick a row to see its staff.</Note>
-          <DataTable
-            noun="departments"
-            paged={false}
-            mobile="cards"
-            min={760}
-            loading={!!loading}
-            features={{ menu: false }}
-            cols={[
-              { l: 'Department', w: 150, f: 0, card: 'primary' },
-              { l: 'Assigned', w: 100, f: 0, num: true, card: 'secondary' },
-              { l: 'Done', w: 80, f: 0, num: true },
-              { l: 'Pending', w: 90, f: 0, num: true },
-              { l: 'At risk', w: 80, f: 0, num: true, card: 'secondary' },
-              { l: 'Late', w: 70, f: 0, num: true, card: 'secondary' },
-              { l: 'Progress', w: 130, f: 0 },
-              { l: 'Action', pin: 'end', sort: false },
-            ]}
-            rows={depts.map((d) => ({
-              id: d.dept,
-              onClick: () => setPicked(d.dept),
-              label: `Show ${d.dept} staff`,
-              ...(d.dept === focus ? { className: 'is-back' } : {}),
-              c: [
-                { v: d.dept, s: d.late ? 'Delayed' : d.risk ? 'At risk' : 'On track', ...(d.late ? { bad: true } : {}) },
-                { v: d.total, mono: true },
-                { v: d.done, mono: true },
-                { v: d.pending, mono: true },
-                { v: d.risk, mono: true, ...(d.risk ? { tone: 'warn' as const } : {}) },
-                { v: d.late, mono: true, ...(d.late ? { tone: 'bad' as const } : {}) },
-                { raw: <Progress pct={d.pct} />, sort: d.pct },
-                { raw: <Btn size="sm" onClick={() => lead(d.dept)}>Notify lead</Btn> },
-              ],
-            }))}
-            emptyText="Nobody is on the assignment roster yet."
-          />
+          <Note bottom={12}>Compare workloads and find the department that needs attention. Pick a row to see it alone.</Note>
+          <DeptTable rows={depts} onPick={pickDept} onNotify={lead} />
         </section>
       ) : null}
-      <section>
-        <SectionHead>{focus} · Staff workload</SectionHead>
-        <Note bottom={12}>Work held up by another stage or a waiting status is counted apart, so a late stage is not blamed on the person holding it.</Note>
-        <DataTable
-          noun="people"
-          paged={false}
-          mobile="cards"
-          min={720}
-          loading={!!loading}
-          features={{ menu: false }}
-          cols={[
-            { l: 'Staff member', w: 220, f: 0, card: 'primary' },
-            { l: 'Assigned', w: 100, f: 0, num: true, card: 'secondary' },
-            { l: 'Done', w: 80, f: 0, num: true },
-            { l: 'Pending', w: 90, f: 0, num: true, card: 'secondary' },
-            { l: 'Late / at risk', w: 150, f: 0, card: 'secondary' },
-            { l: 'Action', pin: 'end', sort: false },
-          ]}
-          rows={m.members
-            .filter((x) => x.dept === focus)
-            .map((x) => ({
-              id: x.id,
-              c: [
-                { v: x.name, who: x.name, s: x.away ? 'Not in today' : x.blocked ? `${x.blocked} held up by another stage` : 'Available for assigned work' },
-                { v: x.done + x.pending, mono: true },
-                { v: x.done, mono: true },
-                { v: x.pending, mono: true, ...(x.carried ? { s: `${x.carried} from previous days` } : {}) },
-                { raw: <span><span className={x.late ? 'text-danger-text' : undefined}>{x.late} late</span> · <span className={x.risk ? 'text-warning-text' : undefined}>{x.risk} at risk</span></span>, sort: x.late * 100 + x.risk },
-                { raw: <Btn size="sm" onClick={() => member(x)}>Notify</Btn> },
-              ],
-            }))}
-          emptyText="Nobody in this department is on the roster."
-        />
+      <section id="wm-staff">
+        <SectionHead>{`${scope} · Staff workload and capacity`}</SectionHead>
+        <Note bottom={12}>Most urgent first. Work held up by a waiting status or an earlier stage is shown apart from the person’s own queue.</Note>
+        <StaffTable members={ranked} onQueue={pickPerson} onNotify={member} />
       </section>
-      <section>
-        <SectionHead>{watch === 'late' ? 'Delayed stages' : watch === 'risk' ? 'Stages at risk' : `${scope} · Order queue`}</SectionHead>
-        <Note bottom={12}>Oldest overdue first, then the nearest checkpoint. The order’s clock never resets here.{carried ? ` ${carried} pending from previous days are counted above but not listed.` : ''}</Note>
-        <DataTable
-          noun="stages"
-          paged={false}
-          mobile="cards"
-          min={760}
-          loading={!!loading}
-          features={{ menu: false }}
-          cols={[
-            { l: 'Order', w: 130, f: 0, card: 'primary' },
-            { l: 'Stage / owner', w: 170, f: 0, card: 'secondary' },
-            { l: 'Checkpoint timer', w: 160, f: 0, card: 'secondary' },
-            { l: 'Reason / status', card: 'secondary' },
-            { l: 'Next action', pin: 'end', sort: false },
-          ]}
-          rows={queue.map((k) => {
-            const who = memberOf(k)
-            return {
-              id: k.id,
-              onClick: () => navigate({ to: '/orders/$orderId', params: { orderId: k.order } }),
-              label: `Open ${k.order}`,
-              c: [
-                { v: k.order, id: true },
-                { v: k.stage, s: k.owner },
-                { v: clockText(k, at), tone: k.late ? 'bad' : k.risk ? 'warn' : 'ok', sort: k.at?.getTime() ?? Infinity },
-                { v: k.reason, ...(k.hours ? { s: `Stage budget ${spanText(k.hours * 3600_000)}` } : {}) },
-                { raw: who ? <Btn size="sm" onClick={() => member(who)}>Notify member</Btn> : null },
-              ],
-            }
-          })}
-          emptyText={watch === 'all' ? 'Nobody here has a stage on the desk.' : 'No stage matches this filter. Pick Assigned today to see them all.'}
-        />
+      <section id="wm-queue">
+        <SectionHead action={filtered ? <Btn variant="outline" size="sm" onClick={() => setWatch('all')}>Clear filter</Btn> : undefined}>
+          {watch !== 'all' ? WATCH_TITLE[watch] : who ? `${who.name} · Priority orders` : `${scope} · Priority orders`}
+        </SectionHead>
+        <Note bottom={12}>
+          {`${queue.length} shown. Oldest overdue first, then the nearest checkpoint; the order’s clock never resets here.`}
+          {carried ? ` ${carried} pending from previous days are counted above but not listed.` : ''}
+        </Note>
+        {loading ? null : <OrderQueue tasks={queue} at={at} onOpen={open} onNotify={member} memberOf={memberOf} emptyText={filtered ? 'No stage matches this filter. Clear it to see them all.' : 'Nobody here has a stage on the desk.'} />}
       </section>
       <Note>Stage tasks are counted once, in the department that holds them now; these are not customer order totals. A delay caused by missing documents or a late handoff needs clearing, not blame.</Note>
     </div>
@@ -226,6 +195,7 @@ function SeedMonitorView() {
 
 function ServerMonitorView() {
   const desk = useDesk()
+  const capacity = useServerCapacity()
   const at = wallNow()
   if (desk.isError) {
     return (
@@ -235,11 +205,14 @@ function ServerMonitorView() {
     )
   }
   const names = new Map((desk.data?.departments ?? []).map((d) => [d.id, d.name]))
+  const caps = new Map((capacity.data?.people ?? []).map((p) => [p.name, p.target]))
   return (
-    <>
-      <Note bottom={12}>On the server the queue lists the order each person is working now; a full list of every held stage needs a server change.</Note>
-      <Board m={serverMonitor(desk.data?.people ?? [], names, at)} at={at} loading={desk.isPending} />
-    </>
+    <Board
+      m={serverMonitor(desk.data?.people ?? [], names, caps, at)}
+      at={at}
+      loading={desk.isPending}
+      note="On the server the queue lists the order each person is working now, and stage time is not known; a full list of every held stage needs a server change."
+    />
   )
 }
 

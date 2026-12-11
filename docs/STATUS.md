@@ -37,7 +37,9 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
-- 11 Dec: Team › Work monitor, after the owner's Work Monitor reference: figures for assigned, completion,
+- 11 Dec: Team › Work monitor rebuilt on the owner's Complete Insights reference (workload by department,
+  delivery health, why stages are late, insight cards, deadline pressure and capacity added). First built on the
+  earlier Work Monitor reference: figures for assigned, completion,
   at risk and delayed that filter the queue, a warning naming the department that needs attention, department
   performance, a department's staff workload and its order queue by checkpoint with the reason each stage waits.
   Notify drafts a message to copy (nothing can send one: open decision 109). Staff have no Work monitor (110).
