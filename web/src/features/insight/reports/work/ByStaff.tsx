@@ -4,7 +4,8 @@ import { useGo } from '@/shared/hooks/useGo'
 import { Avatar } from '@/shared/ui/Avatar'
 import { Btn } from '@/shared/ui/Button'
 import { Select } from '@/shared/ui/Controls'
-import { Card } from '@/shared/ui/Card'
+import { Card, CardHead } from '@/shared/ui/Card'
+import { inBar } from '@/shared/ui/style'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { EmbedHead, SectionHead } from '@/shared/ui/PageHead'
 import { DeptChart, WorkFilter, WorkTable, useWorkFilter } from './WorkRows'
@@ -30,6 +31,8 @@ export function ByStaff({ initial }: { initial?: string | undefined }) {
   const stageName = useStageName()
   const [sel, setSel] = useState(initial ?? 'all')
   const [focus, setFocus] = useState('all')
+  const [dept, setDept] = useState('')
+  const depts = [...new Set(worked.flatMap((x) => x.s.dep))]
   const { filter, setFilter, query, setQuery, match, empty, narrowed } = useWorkFilter()
 
   const picker = (
@@ -51,42 +54,38 @@ export function ByStaff({ initial }: { initial?: string | undefined }) {
 
     return (
       <>
-        <EmbedHead
-          title="Staff workload"
-          actions={picker}
-        />
-
         <FocusKpis
           focus={focus}
           onFocus={setFocus}
           cards={[
             {
               key: 'all',
-              title: 'Stage tasks today',
+              title: 'Tasks assigned today',
               value: totDone + totPend,
-              detail: `across ${worked.length} people`,
+              detail: `Across ${worked.length} people`,
               count: totDone + totPend,
             },
             {
               key: 'done',
               title: 'Completed',
               value: <span className="text-success-text">{totDone}</span>,
-              detail: `${totDone + totPend ? Math.round((totDone / (totDone + totPend)) * 100) : 0}% of the day`,
+              tone: 'ok',
+              detail: `${totDone + totPend ? Math.round((totDone / (totDone + totPend)) * 100) : 0}% of tasks completed`,
               count: totDone,
             },
             {
               key: 'pend',
-              title: 'Still pending',
+              title: 'Pending tasks',
               value: totPend,
               tone: 'warn',
-              detail: <span className="text-warning-text">on someone's desk now</span>,
+              detail: <span className="text-warning-text">Awaiting completion</span>,
               count: totPend,
             },
             {
               key: 'idle',
-              title: 'Still holding work',
+              title: 'Staff with pending work',
               value: worked.filter((x) => x.pend > 0).length,
-              detail: `of the ${worked.length} given work today · live load is on Team`,
+              detail: `Of ${worked.length} staff assigned work`,
               count: everyone.filter((x) => x.dep.length).length,
             },
           ]}
@@ -96,19 +95,29 @@ export function ByStaff({ initial }: { initial?: string | undefined }) {
           <WorkFocus focus={focus} mode="staff" onBack={() => setFocus('all')} />
         ) : (
           <>
-        <DeptChart />
-        <SectionHead>Everyone, completed against pending</SectionHead>
+        <Card top={16} bottom={16}>
+        <CardHead title="Staff workload" actions={picker} />
         <DataTable
           noun="people"
+          frame={false}
           min={720}
+          features={{ menu: false }}
+          search="Search staff"
+          facets={depts.length > 1 ? <Select label="Filter by department" className={inBar} options={[['', 'All departments'] as const, ...depts.map((d) => [d, stageName(d)] as const)]} value={dept} onChange={setDept} /> : undefined}
+          parts={dept ? [`in ${stageName(dept)}`] : []}
+          onClear={dept ? () => setDept('') : undefined}
+          reset="Reset filters"
           cols={[
-            { l: 'Staff', w: 180, f: 0 },
-            { l: 'Departments', w: 150, f: 0 },
-            { l: 'Completed / pending' },
-            { l: 'Total', w: 90, f: 0, num: true },
+            { l: 'Staff', w: 170, f: 0 },
+            { l: 'Department', w: 120, f: 0 },
+            { l: 'Completed', w: 90, f: 0, num: true },
+            { l: 'Pending', w: 80, f: 0, num: true },
+            { l: 'Total', w: 70, f: 0, num: true },
+            { l: 'Progress' },
           ]}
-          rows={worked.map((x) => ({
+          rows={worked.filter((x) => !dept || x.s.dep.includes(dept)).map((x) => ({
             id: x.s.id,
+            search: `${x.s.n} ${x.s.dep.map(stageName).join(' ')}`,
             onClick: () => setSel(x.s.id),
             c: [
               {
@@ -128,24 +137,28 @@ export function ByStaff({ initial }: { initial?: string | undefined }) {
                 sort: x.s.n,
               },
               { v: x.s.dep.map(stageName).join(', '), small: true, tone: 'gr' },
+              { v: x.done, mono: true },
+              { v: x.pend, mono: true },
+              { v: x.tot, mono: true },
               {
                 raw: (
-                  <>
-                    <Split pct={x.pct} />
-                    <div className="tf-cell-sub font-mono tabular-nums">
-                      {x.done} done · {x.pend} to go · {x.pct}%
-                    </div>
-                  </>
+                  <span className="flex items-center gap-3">
+                    <span className="min-w-0 flex-1">
+                      <Split pct={x.pct} />
+                    </span>
+                    <span className="w-10 text-right text-13 tabular-nums">{x.pct}%</span>
+                  </span>
                 ),
                 sort: x.pct,
               },
-              { v: x.tot, mono: true },
             ],
           }))}
-          emptyText="Nobody has stage work today. People appear here as soon as the engine assigns them an order."
+          emptyText={worked.length ? 'Nobody matches these filters. Reset them to see everyone.' : 'Nobody has stage work today. People appear here as soon as the engine assigns them an order.'}
         />
+        </Card>
+        <DeptChart />
         <Note top={12}>
-          Filled: completed. Open anyone for their orders.
+          The bar is completed against everything given today. Open anyone for their orders.
         </Note>
 
           </>
@@ -179,7 +192,7 @@ export function ByStaff({ initial }: { initial?: string | undefined }) {
         }
       />
 
-      <Kpis>
+      <Kpis plain>
         <Kpi title="Assigned today" value={r.tot} detail={`of a ${r.s.cap} target`} />
         <Kpi title="Completed" value={r.done} valueTone="ok" detail={`${r.pct}%`} />
         <Kpi

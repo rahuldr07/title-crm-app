@@ -32,16 +32,15 @@ export function RunTab({
   const unpaid = totals.lop.reduce((a, x) => a + x.unpaid, 0)
   return (
     <>
-      <RunStatus facts={facts} step={nowStep(stage, reviewed)} line={line} action={action} />
       <PayFigures
         items={[
-          ['On the payroll', totals.list.length, bankNote ?? 'all payable'],
+          ['Employees on payroll', totals.list.length, bankNote ?? 'all payable'],
           ['Gross earnings', inr(totals.gross), unpaid ? `${unpaid} unpaid day${unpaid === 1 ? '' : 's'} taken off` : 'before deductions'],
           ['Deductions', inr(totals.ded), deductionParts(totals).map(([k]) => k).join(' · ') || 'none this month'],
           [PAY_WORDS.paid, inr(payParts(totals).paid), totals.claims ? `incl. ${inr(totals.claims)} claims` : `to ${totals.list.length - noBank} bank accounts`],
         ]}
       />
-      <RulesLine />
+      <RunStatus facts={facts} step={nowStep(stage, reviewed)} line={line} action={action} />
       <PayrollSteps
         facts={facts}
         stage={stage}
@@ -52,6 +51,7 @@ export function RunTab({
           bank: <SeedFiles month={facts.month} totals={totals} bank />,
         }}
       />
+      <RulesLine />
     </>
   )
 }

@@ -1,4 +1,3 @@
-import { Icon } from '@/shared/ui/Icon'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useDraftDocuments } from '@/domain/intake/useDocuments'
@@ -24,7 +23,7 @@ import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { useUi } from '@/shared/ui/UiProvider'
 import { canApply, statusLine } from './draftText'
 import { DraftSheet } from './DraftSheet'
-import { InboxHead } from './InboxHead'
+import { Address, InboxHead } from './InboxHead'
 import { useInboxCount } from './inboxCount'
 import { InboxQueue } from './InboxQueue'
 
@@ -51,9 +50,10 @@ function Inbox() {
   const caps = useIntakeCaps()
   const pending = useIntakeWritesPending()
   const [view, setView] = useState<View>('waiting')
-  const { drafts, loading, failed, capped, server, writes, names } = useInbox(view)
+  const { drafts, counts, loading, failed, capped, server, writes, names } = useInbox(view)
   const waiting = useInboxCount() ?? drafts.length
   const [cur, setCur] = useState<string | null>(null)
+  const [shut, setShut] = useState(false)
   const [arrived, setArrived] = useState(0)
   const [target, setTarget] = useState<Target | null>(null)
   const [lit, setLit] = useState<string | null>(null)
@@ -78,6 +78,7 @@ function Inbox() {
   const go = (id: string | undefined) => {
     if (!id) return
     refuse(null)
+    setShut(false)
     setCur(id)
     setTarget(null)
     setLit(null)
@@ -166,7 +167,7 @@ function Inbox() {
   }
 
   const enter = () => {
-    if (!live) return
+    if (!live || shut) return
     if (problems.length) return setArrived((n) => n + 1)
     if (revised) return update.disabled || pending ? undefined : void apply()
     if (like) return closed.disabled || pending ? undefined : dismiss(`Duplicate of order ${like}`)
@@ -207,23 +208,31 @@ function Inbox() {
       <InboxHead />
       <Fault text={failed ? 'The drafts could not be read from the server. Reload to try again.' : null} />
       {capped ? <Note bottom={12}>Showing the newest 200 of each kind.</Note> : null}
-      <div className="mb-3">
-        <Seg label="Show" value={view} onChange={(v) => { setView(v); setCur(null) }} options={[['waiting', 'Waiting', waiting], ['created', 'Created'], ['dismissed', 'Dismissed']]} />
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <Seg label="Show" value={view} onChange={(v) => { setView(v); setCur(null) }} options={[['waiting', 'Waiting', waiting], ['created', 'Created', counts.created], ['dismissed', 'Dismissed', counts.dismissed]]} />
+        <span className="text-13 text-ink2">
+          <span className="sr-only">{head} · </span>Rush first, then oldest
+        </span>
       </div>
+      {!loading && draft ? <InboxQueue drafts={drafts} current={draft.id} shown={!shut} onPick={(id) => (id === draft.id ? setShut(!shut) : go(id))} names={names} server={server} /> : null}
       <DocDock set={set} target={target} spots={spots} onPoint={setLit} open={open} onOpen={setOpen} popOut={draft ? `/orders/inbox/${draft.id}/form` : null} button={false}>
         {loading ? (
           <Note>Loading the drafts from the server.</Note>
-        ) : !draft ? (
+        ) : shut ? null : !draft ? (
           <Note>{view === 'waiting' ? 'No emails waiting. Each email forwarded to the address above becomes a draft here, and nothing becomes an order until a person presses Create order.' : 'Nothing here.'}</Note>
         ) : (
           <div className="@container">
-            <div className="grid gap-(--stack) @min-[52rem]:grid-cols-[15.5rem_minmax(0,1fr)]">
-              <InboxQueue drafts={drafts} current={draft.id} onPick={go} head={head} names={names} server={server} />
-              <div ref={details} className="@container min-w-0">
+            <div className="grid gap-(--stack)">
+              <div ref={details} className="@container min-w-0 rounded-card border border-border p-(--card-pad)">
                 <p className="sr-only" aria-live="polite">
                   {`${place}, ${placeOf(draft) ?? draft.message.subject ?? ''}. ${statusLine(draft, live ? problems.length : 0)}`}
                 </p>
-                <DraftSheet key={draft.id} draft={draft} rows={rows} set={set} place={place} names={names} server={server} lit={lit} busy={pending} onPoint={point} onFix={fix} />
+                <DraftSheet key={draft.id} draft={draft} rows={rows} set={set} names={names} server={server} lit={lit} busy={pending} onPoint={point} onFix={fix} docs={
+                  <Btn variant="outline" aria-pressed={open && !!set} aria-keyshortcuts="o" {...blockedBy(!set && 'The client documents are still loading.')} onClick={() => setOpen(!open)}>
+                    {open && set ? 'Hide client documents' : 'View client documents'}
+                    <Key k="O" />
+                  </Btn>
+                } />
                 <div ref={bar} className="sticky bottom-[calc(var(--bar-h)+env(safe-area-inset-bottom))] border-t border-border bg-card py-3 min-[821px]:bottom-0">
                   <Fault text={fault} />
                   <div data-actions="" className="flex flex-wrap items-center gap-2">
@@ -264,6 +273,7 @@ function Inbox() {
                         Bring back
                       </Btn>
                     )}
+                    <span className="flex-1" />
                     <span className="contents max-[820px]:hidden">
                       {drafts.length > 1 ? (
                         <Btn variant="outline" aria-keyshortcuts="ArrowDown" onClick={() => step(1)}>
@@ -289,14 +299,6 @@ function Inbox() {
                         />
                       </span>
                     ) : null}
-                    <span className="flex-1" />
-                    <Btn variant="outline" aria-pressed={open && !!set} aria-keyshortcuts="o" {...blockedBy(!set && 'The client documents are still loading.')} onClick={() => setOpen(!open)}>
-                      <span className="max-[820px]:sr-only">Order form</span>
-                      <span className="min-[821px]:hidden">
-                        <Icon name="file" />
-                      </span>
-                      <Key k="O" />
-                    </Btn>
                   </div>
                 </div>
               </div>
@@ -304,6 +306,9 @@ function Inbox() {
           </div>
         )}
       </DocDock>
+      <p className="mt-4 text-13 text-ink2">
+        <Address />
+      </p>
     </>
   )
 }

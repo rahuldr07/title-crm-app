@@ -1,7 +1,10 @@
 import { PAY_WORDS } from '@/domain/payroll/payWords'
 import { Btn } from '@/shared/ui/Button'
-import { Card, Label } from '@/shared/ui/Card'
+import { Card, CardBody, CardHead } from '@/shared/ui/Card'
+import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { Note } from '@/shared/ui/Layout'
+
+const DETAIL: Record<string, string> = { 'Gross earnings': 'Before deductions', Deductions: 'Amount deducted' }
 
 export function LatestPay({
   month,
@@ -17,29 +20,28 @@ export function LatestPay({
   onOpen: () => void
 }) {
   return (
-    <Card padded>
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0">
-          <Label>{month}</Label>
-          <p className="font-mono tabular-nums text-title">{paid}</p>
-          <Note top={8}>{PAY_WORDS.paid}</Note>
-        </div>
-        <Btn variant="outline" onClick={onOpen} aria-label={`Open the ${month} payslip`}>
-          Open the payslip
-        </Btn>
-      </div>
-      <p className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-sm">
-        {parts.map(([label, value]) => (
-          <span key={label}>
-            {label} <b className="font-mono tabular-nums">{value}</b>
-          </span>
-        ))}
+    <Card>
+      <CardHead
+        title={`Latest salary · ${month}`}
+        actions={
+          <Btn variant="outline" onClick={onOpen} aria-label={`Open the ${month} payslip`}>
+            View payslip
+          </Btn>
+        }
+      />
+      <CardBody>
+        <Kpis label={`${month} pay`}>
+          {parts.map(([label, value]) => (
+            <Kpi key={label} title={label} value={value} detail={DETAIL[label]} />
+          ))}
+          <Kpi title={PAY_WORDS.paid} value={paid} tone="ok" detail="Net pay" />
+        </Kpis>
         {unpaidDays ? (
-          <span>
+          <Note top={12}>
             {unpaidDays} unpaid day{unpaidDays === 1 ? '' : 's'}
-          </span>
+          </Note>
         ) : null}
-      </p>
+      </CardBody>
     </Card>
   )
 }

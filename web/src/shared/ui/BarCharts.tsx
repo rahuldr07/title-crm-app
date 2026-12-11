@@ -3,13 +3,15 @@ import { HUES, type HueName } from '@/shared/lib/hue'
 import { share } from '@/shared/lib/share'
 
 export type BarTone = 'accent' | 'carry' | 'rest' | HueName
-export interface BarSeg { tone: BarTone; value: number }
+interface BarSeg { tone: BarTone; value: number }
 export interface BarListRow { id: string; label: ReactNode; sub?: ReactNode; segs: BarSeg[]; mark?: number; value: ReactNode; valueSub?: ReactNode }
 
 const real = (v: number | undefined) => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
 
+const ONE_BLUE: readonly string[] = ['violet', 'teal', 'pink']
+
 function Bar({ tone, style }: { tone: BarTone | 'mark'; style?: CSSProperties }) {
-  const hue = (HUES as readonly string[]).includes(tone) ? { '--bt': `var(--hue-${tone}-solid)` } : null
+  const hue = (HUES as readonly string[]).includes(tone) ? { '--bt': `var(--hue-${ONE_BLUE.includes(tone) ? 'blue' : tone}-solid)` } : null
   return <i data-tone={tone} style={{ ...hue, ...style }} />
 }
 

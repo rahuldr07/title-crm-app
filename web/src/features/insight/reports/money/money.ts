@@ -38,7 +38,7 @@ export function moneyCsv(months: (MoneyRow & { m: string })[]): ReportCsv {
   return {
     name: 'money-by-month',
     rows: [
-      ['Month', 'Invoices', 'Orders', 'Billed', 'Paid against it', 'Still owed', 'Overdue'],
+      ['Month', 'Invoices', 'Orders', 'Billed', 'Paid', 'Still owed', 'Overdue'],
       ...months.map((x) => [x.m, x.invoices, x.orders, x.billed, x.paid, x.owed, x.overdue]),
     ],
   }

@@ -50,16 +50,16 @@ export function MoneyTab() {
 
   return (
     <>
-      <Kpis>
+      <Kpis plain>
         <Kpi title="Billed" valueSize="var(--text-page)" value={money(all.billed)} detail={`${all.invoices} invoices · ${all.orders.toLocaleString()} orders`} />
         <Kpi title="Paid" valueSize="var(--text-page)" value={money(all.paid)} valueTone="ok" detail={`${rate}% of what was billed`} />
-        <Kpi title="Still owed" valueSize="var(--text-page)" value={money(all.owed)} valueTone={all.owed ? 'warn' : 'ok'} detail="billed and not yet paid" />
+        <Kpi title="Still owed" valueSize="var(--text-page)" value={money(all.owed)} valueTone={all.owed ? 'warn' : 'ok'} detail="Billed and not yet paid" />
         <Kpi
           title="Overdue"
           valueSize="var(--text-page)"
           value={money(all.overdue)} valueTone={all.overdue ? 'bad' : 'ok'}
           tone={all.overdue ? 'bad' : undefined}
-          detail="past the client’s terms"
+          detail="Past the payment due date"
         />
         <Kpi
           title="Ready to invoice"
@@ -92,16 +92,17 @@ export function MoneyTab() {
       <SectionHead>By month</SectionHead>
       <DataTable
         noun="months"
-        min={900}
+        min={760}
+        features={{ menu: false }}
         mobile="cards"
        
         footer={['All months', String(all.invoices), all.orders.toLocaleString(), ...totalCells, payrollTotal ? inr(payrollTotal) : '—']}
         cols={[
-          { l: 'Month', w: 120, f: 0, card: 'primary' },
-          { l: 'Invoices', w: 90, f: 0, num: true, card: 'secondary' },
+          { l: 'Month', w: 96, f: 0, card: 'primary' },
+          { l: 'Invoices', w: 80, f: 0, num: true, card: 'secondary' },
           { l: 'Orders invoiced', w: 90, f: 0, num: true, card: 'secondary' },
           { l: 'Billed', num: true, card: 'secondary' },
-          { l: 'Paid against it', num: true, card: 'secondary' },
+          { l: 'Paid', num: true, card: 'secondary' },
           { l: 'Still owed', num: true, card: 'secondary' },
           { l: 'Overdue', num: true, card: 'secondary' },
           { l: 'Payroll cost (₹)', num: true, card: 'secondary' },
@@ -119,13 +120,14 @@ export function MoneyTab() {
         emptyText="No invoices have been raised yet, so there is nothing to total by month. Invoices raised on the Billing screen appear here."
       />
       <Note top={10}>
-        “Paid against it” is paid on that month’s invoices, whenever it arrived. No margin until an exchange rate is set.
+        “Paid” is paid on that month’s invoices, whenever it arrived. No margin until an exchange rate is set.
       </Note>
 
       <SectionHead>Ageing of what is owed</SectionHead>
       <DataTable
         noun="clients"
-        min={820}
+        min={720}
+        features={{ menu: false }}
         mobile="cards"
        
         footer={[ageAll.cl, ...AGE_BUCKETS.map((b) => (ageAll.owed[b] ? money(ageAll.owed[b]) : '—')), money(ageAll.total)]}
@@ -145,13 +147,14 @@ export function MoneyTab() {
       <SectionHead>By client</SectionHead>
       <DataTable
         noun="clients"
-        min={820}
+        min={720}
+        features={{ menu: false }}
         mobile="cards"
        
         footer={['All clients', String(all.invoices), all.orders.toLocaleString(), ...totalCells]}
         cols={[
           { l: 'Client', f: 1.2, card: 'primary' },
-          { l: 'Invoices', w: 90, f: 0, num: true, card: 'secondary' },
+          { l: 'Invoices', w: 80, f: 0, num: true, card: 'secondary' },
           { l: 'Orders invoiced', w: 90, f: 0, num: true, card: 'secondary' },
           { l: 'Billed', num: true, card: 'secondary' },
           { l: 'Paid', num: true, card: 'secondary' },

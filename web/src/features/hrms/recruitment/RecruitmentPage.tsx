@@ -2,6 +2,7 @@ import { useStageName } from '@/domain/company/naming'
 import { useState } from 'react'
 import { useSearch } from '@tanstack/react-router'
 import { Btn, LinkButton } from '@/shared/ui/Button'
+import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { TabPanel, Tabs } from '@/shared/ui/Tabs'
 import { Seg } from '@/shared/ui/Seg'
 import { HiringBoard } from './HiringBoard'
@@ -97,17 +98,17 @@ function Recruitment() {
       ),
     })
 
-  const counts: Record<HiringTab, number> = { Candidates: live.length, Openings: openings.length, 'Joined and out': closed.length }
+  const counts: Record<HiringTab, number> = { Candidates: live.length, Openings: openings.length, 'Joined and exited': closed.length }
   const opened = candidates.find((c) => c.id === peek)
 
   return (
     <>
       <PageHead
         title="Hiring"
-        sub={`${plural(openings.length, 'opening')} · ${plural(seats, 'seat')} to fill · ${plural(live.length, 'candidate')}`}
+        sub={`${plural(seats, 'position')} to fill`}
         actions={
           <Btn onClick={apply} disabled={!openings.length} why="Raise an opening first; a candidate applies to one.">
-            Add a candidate
+            ＋ Add a candidate
           </Btn>
         }
         more={[{ label: 'New opening', onSelect: raise }]}
@@ -117,13 +118,18 @@ function Recruitment() {
       <TabPanel id="hiring" index={HIRING_TABS.indexOf(tab)}>
         {tab === 'Candidates' ? (
           <>
-            <div className="mb-4">
+            <div className="mb-4 flex flex-wrap items-center gap-3">
               <Seg
                 label="Opening"
                 value={active}
                 onChange={(j) => show('Candidates', j)}
                 options={[['all', 'All', live.length] as const, ...openings.map((o) => [o.id, segLabel(o), live.filter((c) => c.job === o.id).length] as const)]}
               />
+              {active !== 'all' ? (
+                <Btn variant="outline" onClick={() => show('Candidates', 'all')}>
+                  Reset filters
+                </Btn>
+              ) : null}
             </div>
             {shown.length ? (
               <HiringBoard
@@ -154,10 +160,10 @@ function Recruitment() {
                 )}
               />
             ) : (
-              <Empty>{candidates.some((c) => active === 'all' || c.job === active) ? 'Nobody left on the board for this opening. See Joined and out.' : 'Nobody has applied yet.'}</Empty>
+              <Empty>{candidates.some((c) => active === 'all' || c.job === active) ? 'Nobody left on the board for this opening. See Joined and exited.' : 'Nobody has applied yet.'}</Empty>
             )}
           </>
-        ) : tab === 'Joined and out' ? (
+        ) : tab === 'Joined and exited' ? (
           <DataTable
             noun="candidates"
             mobile="cards"
@@ -177,10 +183,23 @@ function Recruitment() {
             }))}
           />
         ) : (
+          <>
+          <Kpis label="Openings in figures">
+            <Kpi title="Openings" value={openings.length} detail="raised and still open" />
+            <Kpi title="Positions to fill" value={seats} detail={`across ${plural(openings.length, 'opening')}`} />
+            <Kpi title="On the board" value={live.length} detail="candidates in progress" />
+            <Kpi title="At offer" tone="ok" value={live.filter((c) => c.stage === 'Offer' || c.stage === 'Verification').length} detail="offer or verification" />
+          </Kpis>
+          <div className="my-3 flex justify-end">
+            <Btn variant="outline" onClick={() => show('Candidates')}>
+              Review candidates
+            </Btn>
+          </div>
           <DataTable
             noun="openings"
             mobile="cards"
-            min={860}
+            min={760}
+            features={{ menu: false }}
             emptyText="No opening is raised yet. Use New opening in the ⋯ menu to start one."
             cols={[{ l: 'Opening', f: 2 }, { l: 'Filled', card: 'secondary' }, { l: 'On the board', num: true }, { l: 'At offer', num: true }, { l: 'Opened', card: 'secondary' }, { l: 'Why', f: 3, card: 'secondary' }]}
             rows={openings.map((o) => {
@@ -201,6 +220,7 @@ function Recruitment() {
               }
             })}
           />
+          </>
         )}
       </TabPanel>
       {opened ? <CandidatePanel c={opened} times={timesOf(opened)} onClose={() => setPeek(null)} /> : null}

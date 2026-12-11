@@ -182,7 +182,7 @@ export default function AttendanceRulesSection() {
   const book = useAttendanceBook()
   return (
     <RequireCap cap="people">
-      <ServerScreen title="Attendance rules and sites" needs={['attendance.punch']} connected={book.server} server={<SetupPanel />} seed={<SeedRules />} />
+      <ServerScreen title="Attendance rules and locations" needs={['attendance.punch']} connected={book.server} server={<SetupPanel />} seed={<SeedRules />} />
     </RequireCap>
   )
 }

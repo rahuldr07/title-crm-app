@@ -4,7 +4,7 @@ Where Title CRM stands, in one page. Read this first; update it at the end of ev
 The detailed lists are `backend/TASKS.md` and `TASKS.md` (front end); questions for the owner are in
 `docs/open-decisions.md`.
 
-Last updated: 2 Dec 2026.
+Last updated: 11 Dec 2026.
 
 ## In one line
 
@@ -37,6 +37,19 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 11 Dec (branch `ui-switch`): `main` and `newchanges` merged, with both looks kept behind a
+  per-person Layout choice in Settings › Appearance (Reference, the default, or Original). The
+  choice is stored per person in the browser and on the server (`appearance` module, migration
+  0085, `GET /api/appearance`, `POST /api/appearance/change`), so it follows a person to every
+  device. Reference styling is `public/reference.css`, loaded only for that layout. The migration is
+  not applied anywhere yet. Open decisions 111 to 113.
+- 11 Dec: Team › Work monitor rebuilt on the owner's Complete Insights reference (workload by department,
+  delivery health, why stages are late, insight cards, deadline pressure and capacity added). First built on the
+  earlier Work Monitor reference: figures for assigned, completion,
+  at risk and delayed that filter the queue, a warning naming the department that needs attention, department
+  performance, a department's staff workload and its order queue by checkpoint with the reason each stage waits.
+  Notify drafts a message to copy (nothing can send one: open decision 109). Staff have no Work monitor (110).
+  On the server the queue is each person's working order only, until the desk returns every held stage.
 - 2 Dec (CI, branch `rahudr07/ci`, not pushed): main's CI had failed on every push since 18 Nov on
   lab vitals alone (a different route just over 2.5 s each run, the header search box being the
   largest paint), which also hid every browser check after it. On the owner's ruling, vitals now
@@ -121,6 +134,185 @@ is live.
   drops), an odd last figure tile spans the row, a card's labels do not wrap and the chat order card
   stays inside its bubble. Not yet done: MatrixTable (grids such as roles and
   month attendance) is not paged.
+- 1 Dec (second polish pass against the CTA reference, one commit a page): shared look first (outline buttons and
+  view toggles on `--field` edges with 8 px corners, a blue-edged search that takes the room the view chips leave,
+  table body in full ink with the header tint on pinned cells, filled neutral tags, banner buttons on the right,
+  24 px page top). Overview: New order is the head's button, the two cards share a row height, birthdays and work
+  anniversaries with a Today tag. Orders: an order summary card at the top of the order page, five cards a board
+  column with View all (the list filtered to that stage), the inbox's emails as a row above the details. Team:
+  Export CSV of the Now rows on screen, an All departments select, Orders to assign; the workload graph kept.
+  Billing: This month is one step picker with that step's rows; All invoices gains a search. Team time: Today's
+  department cards, a department summary and shift starts on Schedule. Payroll: the Lock attendance dialog says what
+  is frozen and what is not counted. Hiring: Openings figures and Review candidates. Reports: the day picker in the
+  head, the day tables folded, a searchable staff workload with a department filter. Settings, My time: the
+  reference's tinted panels. Approvals already had no Export CSV; Clients and People took the wider search from the
+  shared change.
+- 28 Nov (Settings against the CTA reference, Company profile and the section list): sections Attendance rules and
+  locations, Leave rules and types, Delivery time targets and Quality check scoring (addresses unchanged; "sla",
+  "turnaround", "qc", "policy" and "kinds" still find them), the setup notice "N setup steps need attention ·
+  Review your workspace setup · Open setup checklist", the date format's "Example: …" and Close workspace. Kept:
+  the app's sub-line (the reference's is demo text), saving as each field changes (no Cancel and Save changes
+  pair) and the sections' own content; only Company profile is designed in the reference. `flows-setup.mjs` finds
+  the renamed button.
+- 28 Nov (My pay against the CTA reference, checked as Uma Sankar): sub-line "View salary payments, payslips and
+  expense claims.", Latest salary with View payslip, the card's and table's Gross earnings and Deductions (were
+  Earned and Taken off), Upcoming payroll ("Expected on the … payslip"), Overtime approved, Payslip history with an
+  Actions column, "Total · 3 months" and "… paid to account · ₹0 tax deducted". Kept: "Paid to account" for net
+  pay (the shared pay word, `PAY_WORDS.paid`; the reference says Net pay), Download only per row (no separate
+  View), Claims and Advance below; the reference's Payslips and Claims tabs are demo-only.
+- 28 Nov (My time against the CTA reference, checked as Uma Sankar): sub-line "Check in, request leave and track your
+  attendance.", "＋ New request" (was Ask for…), "Request reviewer: …" beside My requests, Attendance this month
+  with "August 2026: …" and See attendance, and Attendance correction in the request flow and list (as Approvals
+  says it). Kept: the shift tiles in the check-in card (the shift left the sub-line), the next 7 days, leave left
+  and the month calendar; the reference's Requests, Attendance and Schedule tabs are demo-only. `journeys.mjs` and
+  `flows-hr.mjs` find the renamed button, lines and request.
+- 28 Nov (My work against the CTA reference, `/mywork`, checked as JP Ramesh): sub-line "See what needs attention
+  and what to work on next.", the next order's label Priority order and its due block Client due (ET), the notes
+  Daily QC target and Checks to reach target, To check next without "in due order", and Team updates with Read
+  update and Post update. Kept: sentence-case "My work" (the nav and every other title), the check-in card, the
+  queue as a list (the reference draws it as a table with Quick view), and the header's name line on the server is
+  now the same sub-line.
+- 28 Nov (Petty cash against the CTA reference, `/petty`): "＋ Add an entry", Count cash (button and dialog), tiles
+  Cash available, Spent since last count, Last counted ("13 days ago") and Last cash check with the reference's
+  notes, the due card "Cash count is due" on an accent fill, the receipts line, Cash transactions with Purpose and
+  Person and the voucher as a tag (Missing receipt in red), Cash count history with Cash difference, and the ledger
+  fits 1203 px. Kept: the balance and counts tiles still open their detail; the reference's per-row Add voucher is
+  left out (no write attaches a voucher to an entry). `flows-hr.mjs` and `shots.mjs` find the renamed buttons.
+- 28 Nov (Hiring against the CTA reference): sub-line "N positions to fill", "＋ Add a candidate", the tab Joined and
+  exited (`?tab=Joined and out` still lands on it), and Reset filters beside the opening picker while one is picked.
+  Kept: the board's drag and move (the reference's "Edit / move" button per card), the stage scroll hints and New
+  opening in ⋯; the reference's Export CSV is left out (Hiring has no export). `flows-hr.mjs` finds the new tab and
+  button.
+- 28 Nov (Reports against the CTA reference): Export CSV, a one-line intro on each tab (`TAB_INTRO`), Day's view
+  Assigned (was Given out; `?sub=Given out` still lands on it), the reference's tile names and notes on Day, Work,
+  Quality, Turnaround and Money (the tiles still filter, with "Show these" as their tooltip), the sections Orders by
+  client and stage and Orders by client and product, and every table fits 1203 px (narrower columns, no header
+  menus on the Quality and Money tables, the month table's Paid). Kept: the day picker in the bar, the tables open
+  (the reference folds them behind View details), and the app's explanatory notes.
+- 28 Nov (Billing against the CTA reference): the tab Outstanding payments (was Who owes what; `?view=owed`
+  unchanged), the tile Earlier overdue invoices, the steps Payments to record and Overdue invoices from earlier
+  months, and the ageing table fits 1203 px (narrower figures, no header menus). Kept: the late banner with its
+  link, the step checklist and the rows' Details and Amount (the reference's Billed, Paid and Balance columns would
+  need figures the step rows do not carry).
+- 28 Nov (Clients against the CTA reference): sub-line "Everyone you work for and everyone you are talking to.",
+  "＋ Add prospect", tiles All records, Clients, Prospects, Needs follow-up and Lost with the reference's notes, Reset
+  filters while a view or search is set, the column Current status, narrower columns so every view fits 1203 px,
+  and the page scrolls (no `fill`). Kept: row click opens the record (the reference's per-row ⋯ "Edit" would be a
+  new action), the ⋯ menu and the prospects board.
+- 28 Nov (Payroll against the CTA reference): tabs Payroll costs and filings and Leaving employees (the old
+  addresses still land on them), the tile Employees on payroll, the figures first and the step banner under them on
+  an accent fill, the steps in one "Payroll run — Jul 2026" panel with every step's line shown and a status pill
+  (`Steps status`: Current step, Pending, Done; Billing's checklist is unchanged), step names Calculate salaries and
+  Review payroll, and the Pay settings line last. Kept: the Payroll, Payslips, Loans strip above the title (a shared
+  host pattern), the ⋯ menu, the app's pay-day line and step sentences (the reference has demo text there).
+  `shots.mjs` opens the renamed costs tab.
+- 28 Nov (Team time against the CTA reference): tabs Schedule and Late arrivals (old Roster, Late marks and Late
+  logins addresses still land on them), "N available time requests in Approvals" and "Today's staff attendance".
+  Kept: the editable seven-day roster (the reference's Schedule is a read-only summary), the late-mark list and the
+  presence note (the reference has demo text there). `flows-hr.mjs` finds the new tab and line.
+- 28 Nov (People against the CTA reference, owner approved 1–10): sub-line "Manage everyone in your organization.
+  …", "＋ Add person", tiles Active employees, Checked in now, Away today and Disabled with the reference's notes,
+  All as a chip in the filter row (`DataTable` pill `chip`; Active stays the default view), an always-shown "All
+  departments" dropdown, Reset filters while a view, search or department is set, columns Person and Actions, the
+  department as a blue tag, and narrower columns with the email cut short, so the table fits 1203 px and the page
+  scrolls (no `fill`). The ⋯ menu (import, export, departments), the 20 px title and the footer count stay.
+  `shots.mjs` finds the renamed Add person button.
+- 28 Nov (Approvals against the CTA reference, owner approved): sub-line "Review and respond to staff requests.",
+  the bulk button "Review N eligible requests" (same confirm), the chip and row label Attendance corrections, and
+  each request as a line in one bordered panel (`ApprovalCard line`, `.tf-reqs`): name and a blue kind tag, the date
+  line ending with the reason, and one quiet line of facts. Export CSV is left out: Approvals has no export.
+  `flows-hr.mjs` finds the Attendance correction card. My time still words its own request "Punch correction".
+- 28 Nov (Team against the CTA reference, owner approved): sub-line "See each staff member's work and availability
+  today.", tabs Today's workload and Unassigned, tiles Team members, Needs attention, Checked in now and Away today
+  with the reference's notes (`DataTable` pill `detail`), columns Work status, Current or next order, Due (ET) and
+  Today's tasks ("N pending / N completed · N from earlier days"), and a Reset filters button while a view, search
+  or department is set (`DataTable reset`). Export CSV is left out: Team has no export. `journeys.mjs` and
+  `flows-orders.mjs` find the Unassigned tab.
+- 28 Nov (Overview against the CTA reference, owner approved): tile notes "received today", "sent on time",
+  "Target: 98%"; Sent today opens Orders › Delivered; Needs your attention reads Orders are past due, Orders ready to
+  be assigned, Requests awaiting approval and Staff member needs attention, the late line "Oldest: … · 6h late ·
+  Search · unassigned", and the links end in →; Room today is Today's workload ("117 of 122", "5 more tasks");
+  money tiles Outstanding payments and Past the payment due date. New order in the tile row, compact tiles and
+  Birthdays only stay, by the owner's earlier choices.
+- 28 Nov (Orders against the CTA reference, owner approved seven changes): the lead's sub-line "Manage, track and
+  update title search orders.", tiles Overdue orders, Unassigned orders, Due in 4 hours, Waiting orders, each with a note,
+  an All pill in the filter bar in place of Clear, a Reset all filters button shown while a filter or search is set (a disabled button must say why, so it is not shown greyed), Assigned to
+  with Unassigned, and the order copy and quick-look icons always shown. Paging stays at 6 (the reference shows its
+  12 samples on one page). `journeys.mjs` finds the Overdue orders tile.
+- 28 Nov (Overview): the celebrations card is "Birthdays this week" and lists birthdays only (owner); work
+  anniversaries are no longer shown there. My work's own greeting still counts both.
+- 28 Nov (reference colours and Orders paging, branch `newchanges`, local only): owner: "all like how it is in
+  the reference file". `--heading` `#253247` on titles and headings, `--field` `#D6DFED` on field edges, group labels
+  in `--placeholder`, and stage pills and bars in one blue (violet, teal and pink map to blue; amber and green stay),
+  which overrides the per-status hue from Settings › Workflow for those three. Field edges are now about 1.3:1 on
+  white, under WCAG 1.4.11's 3:1, by the owner's choice. Orders on a desktop shows 6 orders a page in every view
+  (`DataTable pageSize`, the page in `?p=`); the phone cards still grow.
+- 28 Nov (type and Overview, branch `newchanges`, local only): the face is the system font, the reference file's
+  stack (`system-ui`, `-apple-system`, `BlinkMacSystemFont`, `"Segoe UI"`) after the Inter it names but never
+  loads; the two Inter files and their `@font-face` rules are gone. Page titles are 20 px (18 on phones) with a
+  13 px sub-line on every page, and card and section headings 15 px (owner: small, the same everywhere). Overview's
+  tiles are a compact row (`Kpis compact`) ending in a large New order button, which left the page head.
+- 28 Nov (page-by-page pass on the CTA reference, branch `newchanges`, local only): `DataTable` numbers its rows in a
+  pinned S.No. lead column (display order, page offset; not on phone cards; `serial={false}` opts out; with a
+  tick the name pins third, `tf-table--num3`). `PageHead` shows a page's first unrefused "Export…" menu item as
+  an Export CSV button (Orders, Clients, Billing, Payroll, People, Petty cash, Team time; none is added where the
+  app has no export). My time: the check-in card takes `figures` and shows Today's shift, Starts in and Late
+  after as tiles in place of its line. My pay: the latest payslip as Earned, Taken off and Paid to account
+  tiles. My work: the day's target as three tiles above the work. Overview's Room today and every billing
+  step are `MatrixTable`s. The order inbox queue is a wrapping grid of cards. Not done from the reference:
+  its row ⋯ and Export CSV where the app has no such action, its inbox "Show details" toggle (picking a card
+  already opens it), and New order as a dialog (owner: keep the page).
+- 28 Nov (CTA reference, `Title CRM - CTA Updated.html`, branch `newchanges`): the CTA buttons already matched
+  (primary `#2164BD`, 8 px, 14 px at 500); what they open now follows it. Every dialog: a ruled header with
+  a 22 px semibold title and a boxed 36 px close, 18 x 22 px body and footer, help at 12 px, corners 14 px,
+  the reference's shadow and a 40% navy backdrop. Add prospect opens wide (two columns). Approvals' Decline
+  opens "Decline request" (name and kind under the title, the reason in a tinted box, pill Cancel and Send)
+  instead of the inline box. New order stays a page (owner, 28 Nov) with tinted sections. Not done: the
+  reference's Order inbox workspace (owner: its own step).
+- 26 Nov (second reference, fonts, motion and colours, branch `newchanges`): motion is off as in the
+  reference (duration tokens 0 ms; `--duration-turn` 150 ms for chevrons; sign-in, tabs, drawer and
+  row-flash effects made still; spinners, skeletons, the toast countdown and drag-and-drop keep
+  theirs). Colours: tags as the reference (blue `#E7EEF8`/`#385E8D`, green `#E6F3EB`, red
+  `#FAEAE8`/`#983734`, amber `#F9EFDC`/`#80571E`), tiles a lighter mix of them, untoned tiles
+  alternate blue and grey, table heads `#EEF2F8`-like with darker meta, cells in `--ink2` with the
+  first column in ink, ids in the link blue, blue-tinted avatars, a navy `--inverse` for toasts, the
+  draft bar and tooltips (each other theme keeps its `--foreground`), a softer float shadow. Fonts:
+  sidebar items and buttons at 500/400 as the reference, tags 12 px 500, table 13 px with the first
+  column 14, the title tracked -0.02em. Kept against the reference: field borders at 3:1, group
+  labels at 12 px, two inks (no third heading colour), stage colours from the workflow settings.
+- 26 Nov (second reference, `Title_CRM_Final_Development.html`, branch `newchanges`, local only): the
+  calmer Day palette (primary `#2164BD`, ink `#344054`, meta `#5D697B`, page `#F1F4F9`, pastel states and
+  hues), cards 10 px and the sheet 12 px, the title 26 px. Figure tiles are pastel with a tinted
+  edge and a 36 px icon square; the second untoned tile is neutral; a pressed tile is outlined in
+  the primary with a tick; on phones tiles drop the icon. As the reference says, the filters are
+  the tiles: `DataTable` takes `tiles` and draws its pills as tile buttons (Clients, People, Team),
+  and the Orders "Needs you" chips are tiles; the duplicate tile rows of 25 Nov are gone. Reports
+  tiles are tinted without icons. Not built: the reference's S.No. column (it would move the
+  pinned column, group spans, skeletons and footers of every table) and its per-row ⋯ outside
+  People.
+- 25 Nov (reference theme, branch `newchanges`, local only, `plans/reference-theme.md`): the owner's
+  reference (`Title_CRM_Reports_Simplified.html`) applied to the whole front end through the
+  tokens, the kit and the shell; no screen, option, route, write or data changed, and nothing in
+  `domain/`, `data/`, `web/server`, `backend/` or `contracts/`. Day takes the reference's colours
+  (shell `#F0F4FA`, white sheet with a hairline, primary `#0861E7`); the other six themes keep their
+  colours and take the shared shapes (every non-contrast theme now draws `--edge` in its own
+  `--border`). Inter replaces Google Sans Flex (vendored, OFL); body, cells, buttons, tabs and fields
+  are 14 px, the page title 27 px semibold; corners 8 (buttons, fields, sidebar items), 12 (cards,
+  tiles, panels), 16 (sheet, dialog), round for chips and tags. Sidebar 222 px with "Title CRM" in
+  blue, the company in a card, uppercase group labels and the current item filled blue; the top
+  bar has a rule under it; figures are bordered white tiles; panels, requests and card items are
+  white cards, nested panels and board lanes stay tinted; segmented switches are chips; table heads
+  are grey. Where the reference falls below AA, the AA value wins: `--ink2` `#55627A` (the
+  reference's `#647187`), field borders `#7A88A0`; headings stay within the three weights; typed
+  fields keep 16 px on phones. The Commitment report is unchanged (`classic.css` and its block
+  untouched; `look:guard` not run here, see below). `foundation-kit.test.ts` holds the new radii and
+  title. Walked at 1440 and 420 px in Day and Night: Overview, Orders, the order page, My work, Team,
+  Approvals, Clients, Billing, People, Payroll, Hiring, Settings › Workflow, My time, New order,
+  Chat, Counties, Reports, the palette, the account menu, a confirm and sign-out. Not run here: the
+  Playwright scripts (smoke, journeys, flows, check:pricing, look:guard and the budget's LCP half),
+  because this machine lacks the Chromium build Playwright 1.65 wants; and the four repo tests
+  `dates`, `gallery`, `hygiene` and `legacyNames` fail on Windows paths on `main` too, with the same
+  offences before and after. The owner chose a local preview; nothing is pushed.
 - 25 Nov (search everything, `plans/search-everything.md`, spec
   `docs/superpowers/specs/2026-11-23-search-everything-design.md`; 99df10dd to b4096279): Ctrl K opens
   one search box that finds orders (by number, buyer, seller, address, parcel, county, client,

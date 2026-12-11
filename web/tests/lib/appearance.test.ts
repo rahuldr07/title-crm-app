@@ -17,10 +17,10 @@ async function load(device?: string, dark = false) {
 
 afterEach(() => vi.unstubAllGlobals())
 
-const DEFAULT: Appearance = { mode: 'system', day: 'day', night: 'night', text: 'normal', density: 'compact' }
+const DEFAULT: Appearance = { ui: 'reference', mode: 'system', day: 'day', night: 'night', text: 'normal', density: 'compact' }
 
 describe('reading a stored appearance', () => {
-  it('starts on Match system, Day and Night, normal text and compact rows', async () => {
+  it('starts on the reference layout, Match system, Day and Night, normal text and compact rows', async () => {
     expect((await load()).currentAppearance()).toEqual(DEFAULT)
   })
 
@@ -30,8 +30,8 @@ describe('reading a stored appearance', () => {
   })
 
   it('falls back field by field, keeping each theme on its own side', async () => {
-    const a = await load(JSON.stringify({ mode: 'night', day: 'mocha', night: 'lamplight', text: 'huge', density: 'comfortable' }))
-    expect(a.currentAppearance()).toEqual({ mode: 'night', day: 'day', night: 'lamplight', text: 'normal', density: 'comfortable' })
+    const a = await load(JSON.stringify({ ui: 'odd', mode: 'night', day: 'mocha', night: 'lamplight', text: 'huge', density: 'comfortable' }))
+    expect(a.currentAppearance()).toEqual({ ui: 'reference', mode: 'night', day: 'day', night: 'lamplight', text: 'normal', density: 'comfortable' })
     expect((await load('{not json')).currentAppearance()).toEqual(DEFAULT)
   })
 })
@@ -41,11 +41,12 @@ describe('applying an appearance', () => {
     const a = await load()
     a.setAppearanceOwner('pd')
     a.setAppearance({ mode: 'night', night: 'mocha', text: 'large', density: 'compact' })
-    expect(html.dataset).toEqual({ theme: 'mocha', text: 'large', density: 'compact' })
+    expect(html.dataset).toEqual({ theme: 'mocha', ui: 'reference', text: 'large', density: 'compact' })
     expect(JSON.parse(saved.get('titlecrm.theme.pd') ?? '')).toMatchObject({ mode: 'night', night: 'mocha' })
     expect(saved.get('titlecrm.theme')).toBe(saved.get('titlecrm.theme.pd'))
-    a.setAppearance({ text: 'normal', density: 'comfortable' })
-    expect(html.dataset).toEqual({ theme: 'mocha' })
+    a.setAppearance({ ui: 'main', text: 'normal', density: 'comfortable' })
+    expect(html.dataset).toEqual({ theme: 'mocha', ui: 'main' })
+    expect(JSON.parse(saved.get('titlecrm.theme.pd') ?? '')).toMatchObject({ ui: 'main' })
   })
 
   it('follows the device between the day and night themes on Match system', async () => {

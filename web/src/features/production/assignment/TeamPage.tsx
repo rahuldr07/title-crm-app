@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearch } from '@tanstack/react-router'
 import { useRules } from '@/domain/assignment/RulesProvider'
 import { useAssignmentWrites, useAssignmentWritesPending } from '@/domain/assignment/useAssignmentServer'
@@ -23,6 +23,9 @@ import { checkedDepts, oldTeam, tabOf, TEAM_TABS, type TeamTab } from './team'
 import { TeamLoad } from './TeamLoad'
 import { TeamNow } from './TeamNow'
 import { TeamPlace } from './TeamPlace'
+import { WorkMonitor } from './WorkMonitor'
+import { TeamExport } from './teamExport'
+import { Btn } from '@/shared/ui/Button'
 
 const PLACE = TEAM_TABS[2]?.[1] ?? ''
 
@@ -36,17 +39,21 @@ function Team({ server, waiting, desks, first, fault }: { server: boolean; waiti
     const next = tabOf(label)
     navigate({ to: '/team', search: next === 'now' ? {} : { tab: next }, replace: true })
   }
+  const exportRun = useRef<(() => void) | null>(null)
+  const [canExport, setCanExport] = useState(false)
+  const exporter = useMemo(() => ({ run: exportRun, ready: setCanExport }), [])
   const more: RowAction[] = [
     ...first,
     ...(mayVisit(me, 'hiring') ? [{ label: 'Hiring', onSelect: () => navigate({ to: '/hiring' }) }] : []),
   ]
 
   return (
-    <>
+    <TeamExport.Provider value={exporter}>
       <PageHead
         title={!lead && desks.length === 1 ? `${desks[0] ?? ''} desk` : 'Team'}
-        sub={server ? 'Who is working on what right now. It refreshes every minute.' : 'Who has what today, from the orders as they stand.'}
+        sub={server ? 'See each staff member’s work and availability today. It refreshes every minute.' : 'See each staff member’s work and availability today.'}
         more={lead ? more : undefined}
+        actions={tab === 'now' ? <Btn variant="outline" disabled={!canExport} why="There is nobody on the team list to export yet." onClick={() => exportRun.current?.()}>Export CSV</Btn> : undefined}
         tabs={
           lead ? (
             <Tabs
@@ -61,12 +68,12 @@ function Team({ server, waiting, desks, first, fault }: { server: boolean; waiti
       <Fault text={fault} />
       {lead ? (
         <TabPanel id="team" index={TEAM_TABS.findIndex(([k]) => k === tab)}>
-          {tab === 'now' ? <TeamNow /> : tab === 'load' ? <TeamLoad /> : <TeamPlace />}
+          {tab === 'now' ? <TeamNow /> : tab === 'load' ? <TeamLoad /> : tab === 'monitor' ? <WorkMonitor /> : <TeamPlace />}
         </TabPanel>
       ) : (
         <TeamNow />
       )}
-    </>
+    </TeamExport.Provider>
   )
 }
 

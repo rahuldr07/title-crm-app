@@ -183,7 +183,7 @@ function Scores({
           },
           {
             key: 'unrated',
-            title: 'Rated',
+            title: 'Rated checks',
             value: <span className={cover < 90 ? 'text-warning-text' : 'text-success-text'}>{cover}%</span>,
             tone: cover < 90 ? 'warn' : undefined,
             detail: `${rows.length.toLocaleString()} of ${opportunities.toLocaleString()} checks`,
@@ -198,10 +198,10 @@ function Scores({
           },
           {
             key: 'defects',
-            title: 'Defects logged',
+            title: 'Quality issues found',
             value: defects.length,
             tone: defects.length ? 'bad' : undefined,
-            detail: 'a score of 3 or below',
+            detail: 'A score of 3 or below',
             count: defects.length,
           },
         ]}
@@ -233,14 +233,14 @@ function Scores({
           <DataTable
             noun="people"
             min={860}
-           
+            features={{ menu: false }}
             cols={[
-              { l: 'Staff', w: 190, f: 0 },
+              { l: 'Staff', w: 150, f: 0 },
               { l: 'Rated', w: 80, f: 0, num: true },
-              { l: 'Defects', w: 90, f: 0, num: true },
-              { l: 'Score', w: 130, f: 0, num: true },
+              { l: 'Defects', w: 80, f: 0, num: true },
+              { l: 'Score', w: 110, f: 0, num: true },
               { l: 'Stages', w: 90, f: 0, num: true },
-              { l: 'On budget', w: 120, f: 0, num: true },
+              { l: 'On budget', w: 100, f: 0, num: true },
               { l: 'Standing' },
             ]}
             rows={people.map((p) => {

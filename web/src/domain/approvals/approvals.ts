@@ -4,7 +4,7 @@ export type ApprovalKind = 'leave' | 'correction' | 'overtime' | 'swap' | 'compo
 
 export const KIND_LABEL: Record<ApprovalKind, string> = {
   leave: 'Leave',
-  correction: 'Punch corrections',
+  correction: 'Attendance corrections',
   overtime: 'Overtime',
   swap: 'Shift swaps',
   compoff: 'Comp-offs',

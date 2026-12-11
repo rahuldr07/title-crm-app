@@ -161,7 +161,7 @@ export function DeptChart() {
   return (
     <Card top={18}>
       <CardHead
-        title="Stage tasks finished, by department"
+        title="Department progress"
         actions={
           <Legend
             items={[

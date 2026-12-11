@@ -2,9 +2,11 @@ import type { ReactNode } from 'react'
 import type { ChipKind } from '@/data/types'
 import { cn } from '@/shared/lib/cn'
 import { toneText } from './style'
+import { Avatar } from './Avatar'
+import { Kpi, Kpis } from './Kpi'
 import { Chip } from './Chip'
 import { Empty } from './Banner'
-import { Btn } from './Button'
+import { Btn, Pill } from './Button'
 import { SkeletonText } from './Skeleton'
 
 export interface Cell {
@@ -19,14 +21,27 @@ export interface Cell {
   tone?: 'ok' | 'warn' | 'bad' | 'gr' | undefined
   small?: boolean
   hidden?: boolean
+  who?: string
 }
 
-export const cellBody = (x: Cell) => (
+const cellText = (x: Cell) => (
   <>
     {x.raw ? x.raw : x.chip ? <Chip kind={x.chip}>{x.v}</Chip> : <div className={cn(x.mono && 'font-mono tabular-nums', x.id && 'font-semibold whitespace-nowrap tabular-nums text-primary', x.small && 'text-13', x.tone && toneText[x.tone]) || undefined}>{x.v}</div>}
     {x.s ? <div className={cn('tf-cell-sub', x.bad && 'text-danger-text')}>{x.s}</div> : null}
   </>
 )
+
+export const cellBody = (x: Cell) =>
+  x.who ? (
+    <div className="tf-cell-who">
+      <span aria-hidden="true">
+        <Avatar name={x.who} small />
+      </span>
+      <div>{cellText(x)}</div>
+    </div>
+  ) : (
+    cellText(x)
+  )
 
 const BAR = ['w-3/5', 'w-2/5', 'w-1/2', 'w-1/3']
 
@@ -66,11 +81,13 @@ export function EmptyRow({ span, text, action, onClear, clearLabel }: { span: nu
   )
 }
 
-export function FootRow({ select, scope, cells }: { select: boolean; scope: boolean; cells: { id: string; cls: string | undefined; body: ReactNode }[] }) {
+export function FootRow({ lead, scope, cells }: { lead: number; scope: boolean; cells: { id: string; cls: string | undefined; body: ReactNode }[] }) {
   return (
     <tfoot>
       <tr>
-        {select ? <td /> : null}
+        {Array.from({ length: lead }, (_, n) => (
+          <td key={`lead${n}`} />
+        ))}
         {cells.map((c, n) => (
           <td className={cn(n > 0 && 'font-mono', c.cls)} key={c.id}>
             {c.body}
@@ -79,5 +96,47 @@ export function FootRow({ select, scope, cells }: { select: boolean; scope: bool
         ))}
       </tr>
     </tfoot>
+  )
+}
+
+export function TileChips({ pills, active, onPick }: { pills: readonly { key: string; label: string; chip?: boolean }[]; active: string; onPick: (key: string) => void }) {
+  const chips = pills.filter((p) => p.chip)
+  return chips.length ? (
+    <>
+      {chips.map((p) => (
+        <Pill key={p.key} on={p.key === active} onClick={() => onPick(p.key)}>
+          {p.label}
+        </Pill>
+      ))}
+    </>
+  ) : null
+}
+
+export function ResetAnd({ label, onReset, children }: { label: string | undefined; onReset: (() => void) | undefined; children: ReactNode }) {
+  return (
+    <>
+      {label && onReset ? (
+        <Btn variant="outline" onClick={onReset}>
+          {label}
+        </Btn>
+      ) : null}
+      {children}
+    </>
+  )
+}
+
+export const NoHead = () => (
+  <th scope="col" className="tf-table__no">
+    S.No.
+  </th>
+)
+
+export function PillTiles({ noun, pills, active, onPick }: { noun: string; pills: readonly { key: string; label: string; detail?: string; chip?: boolean; count?: number; urgent?: boolean; meaning?: 'ok' | 'warn' | 'bad' }[]; active: string; onPick: (key: string) => void }) {
+  return (
+    <Kpis label={`Show ${noun}`} style={{ marginBottom: 'var(--gap)' }}>
+      {pills.filter((p) => !p.chip).map((p) => (
+        <Kpi key={p.key} title={p.label} value={p.count ?? 0} detail={p.detail} tone={p.meaning ?? (p.urgent && p.count ? 'warn' : undefined)} pressed={p.key === active} onClick={() => onPick(p.key)} />
+      ))}
+    </Kpis>
   )
 }

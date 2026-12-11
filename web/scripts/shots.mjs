@@ -54,7 +54,7 @@ const acts = {
     await page.getByRole('dialog').waitFor()
   },
   entry: async (page) => {
-    await page.getByRole('button', { name: 'Add an entry' }).click()
+    await page.getByRole('button', { name: /Add an entry$/ }).click()
     await page.getByRole('dialog').waitFor()
   },
   range90: async (page) => {
@@ -83,7 +83,7 @@ const acts = {
     await page.getByRole('dialog', { name: / link — / }).waitFor()
   },
   addStaff: async (page) => {
-    await page.getByRole('button', { name: /Add a person/ }).first().click()
+    await page.getByRole('button', { name: /Add (a )?person/ }).first().click()
     await page.getByRole('dialog').waitFor()
   },
   editRole: async (page) => {
@@ -288,7 +288,7 @@ const all = process.env.SHOTS_GALLERY ? gallery : [
   ['payroll-approve', '/payroll', 1440, false, EMAIL, 'approve'],
   ['payroll-approve-dark', '/payroll', 1440, true, EMAIL, 'approve'],
   ['payroll-register', '/payroll?tab=Register', 1440, false],
-  ['payroll-cost', '/payroll?tab=Cost+and+statutory', 1440, false],
+  ['payroll-cost', '/payroll?tab=Payroll+costs+and+filings', 1440, false],
   ['payroll-leavers', '/payroll?tab=Leavers', 1440, false],
   ['payroll-june', '/payroll?m=Jun+2026', 1440, false],
   ['payroll-dark', '/payroll', 1440, true],

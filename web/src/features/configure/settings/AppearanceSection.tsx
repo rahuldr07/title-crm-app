@@ -12,6 +12,11 @@ const MODES = [
   ['night', 'When the device is in dark mode, use', 'Dark themes'],
 ] as const
 
+const LAYOUT = [
+  ['reference', 'Reference', 'Figure tiles that filter, tabs on the order page and the reference colours. New people start here.'],
+  ['main', 'Original', 'Filter chips beside the search, one folded order page, the warm themes and pill fields.'],
+] as const
+
 const TEXT = [
   ['normal', 'Normal', '16 px. Fits the most on a screen.'],
   ['large', 'Large', '18 px. Everything grows together.'],
@@ -112,7 +117,12 @@ export default function AppearanceSection() {
   const appearance = useAppearance()
   return (
     <>
-      <SettingsSection title="Theme" sub="Only you see these choices, and they are saved as you make them.">
+      <SettingsSection title="Layout" sub="Only you see these choices, and they are saved as you make them, on every device you sign in on.">
+        <Card padded>
+          <Choices name="ap-ui" label="Layout" options={LAYOUT} value={appearance.ui} onChange={(ui) => setAppearance({ ui })} />
+        </Card>
+      </SettingsSection>
+      <SettingsSection title="Theme">
         <Card padded>
           <Themes appearance={appearance} />
         </Card>

@@ -8,6 +8,7 @@ export function Avatar({
   big,
   state,
   title,
+  label: named,
   onClick,
   style,
 }: {
@@ -17,13 +18,14 @@ export function Avatar({
   big?: boolean
   state?: 'in' | 'work' | 'break' | 'away' | 'off' | undefined
   title?: string | undefined
+  label?: string | undefined
   onClick?: ((e: React.MouseEvent) => void) | undefined
   style?: CSSProperties
 }) {
   const cls = `tf-avatar${small ? ' tf-avatar--sm' : big ? ' tf-avatar--lg' : ''}${name ? ' tf-avatar--brand' : ' tf-avatar--empty'}${conflict ? ' tf-avatar--conflict' : ''}`
   const text = name ? initials(name) : '·'
   const label = title ?? name ?? 'Unassigned'
-  const unnamed = name ? {} : { 'aria-label': label }
+  const unnamed = named ? { 'aria-label': named } : name ? {} : { 'aria-label': label }
   if (onClick) {
     return (
       <button type="button" className={cls} data-state={state} title={label} {...unnamed} onClick={onClick} style={style}>

@@ -13,9 +13,9 @@ function Line({ month, line }: { month: string; line: string }) {
   return (
     <Card padded top={24}>
       <p className="m-0 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <b className="font-semibold">{monthLabel(month)} so far</b>
-        <span className="min-w-0 flex-1 basis-64">{line}</span>
-        <LinkButton onClick={() => go({ to: '/me/time', search: { part: 'stats' } })}>See Stats ›</LinkButton>
+        <b className="font-semibold">Attendance this month</b>
+        <span className="min-w-0 flex-1 basis-64">{monthLabel(month)}: {line}</span>
+        <LinkButton onClick={() => go({ to: '/me/time', search: { part: 'stats' } })}>See attendance</LinkButton>
       </p>
     </Card>
   )

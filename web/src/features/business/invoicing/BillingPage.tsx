@@ -165,6 +165,7 @@ function Billing() {
       <TabPanel id="billing" index={labels.indexOf(label)}>
         {view === 'month' ? (
           <BillingMonth
+            key={month}
             onAll={() => go('invoices')}
             onOwed={() => go('owed')}
             late={d.figures.late > 0 ? `${money(d.figures.late)} late across ${plural(d.overdue.length, 'invoice')}` : null}
@@ -176,7 +177,7 @@ function Billing() {
               { title: 'To bill', value: money(d.figures.toBill), detail: `${plural(d.figures.toBillOrders, 'order')} not on an invoice` },
               { title: `Invoiced in ${month}`, value: money(d.figures.invoiced), detail: plural(d.figures.invoices, 'invoice') },
               { title: 'Paid', value: money(d.figures.paid), detail: d.figures.invoiced ? `${Math.round((d.figures.paid / d.figures.invoiced) * 100)}% collected` : 'nothing invoiced yet' },
-              { title: 'Late from earlier', value: money(d.figures.late), detail: plural(d.overdue.length, 'invoice'), bad: d.figures.late > 0 },
+              { title: 'Earlier overdue invoices', value: money(d.figures.late), detail: plural(d.overdue.length, 'invoice'), bad: d.figures.late > 0 },
             ]}
           />
         ) : view === 'invoices' ? (

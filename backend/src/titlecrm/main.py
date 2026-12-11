@@ -29,6 +29,7 @@ from titlecrm.core.observability import configure_logging, configure_sentry
 from titlecrm.core.schemas import ProblemOut
 from titlecrm.infrastructure import pwned
 from titlecrm.metadata import load
+from titlecrm.modules.appearance.router import router as appearance_router
 from titlecrm.modules.attendance.router import router as attendance_router
 from titlecrm.modules.audit.router import router as audit_router
 from titlecrm.modules.auth import dependencies as auth_dependencies
@@ -151,6 +152,7 @@ ROUTERS = (
     search_router,
     attendance_router,
     notifications_router,
+    appearance_router,
     leave_router,
     privacy_router,
     platform_router,

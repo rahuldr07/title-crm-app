@@ -19,6 +19,7 @@ import type { RowAction } from './RowActions'
 
 export interface Col {
   l: string
+  head?: ReactNode
   w?: number
   f?: number
   sort?: boolean
@@ -44,15 +45,22 @@ interface TablePill {
   key: string
   label: string
   said?: string
+  detail?: string
+  chip?: boolean
   count?: number
   urgent?: boolean
   tone?: 'waiting'
+  meaning?: 'ok' | 'warn' | 'bad'
 }
 
 export interface DataTableProps {
   cols: Col[]
   rows: DataRow[]
   pills?: TablePill[]
+  tiles?: boolean
+  reset?: string
+  serial?: boolean
+  pageSize?: number
   activePill?: string
   homePill?: string
   onPill?: (key: string) => void

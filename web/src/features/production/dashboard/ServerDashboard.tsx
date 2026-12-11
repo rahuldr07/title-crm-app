@@ -25,7 +25,7 @@ import { useReportsBook } from '@/domain/reports/reportsBook'
 import { dayLabel, istDay } from '@/shared/lib/ist'
 import { deptLines, needsOf, oldestLate, waitingNote } from './dashboard'
 import { Money } from './MoneyGlance'
-import { Needs, OverviewHead, WorkCards } from './Overview'
+import { OverviewHead, WorkCards } from './Overview'
 
 export function ServerDashboard() {
   const navigate = useGo()
@@ -45,7 +45,7 @@ export function ServerDashboard() {
   const available = team.filter((p) => p.state !== 'leave' && p.state !== 'off').length
   const inn = team.filter((p) => p.state === 'working' || p.state === 'idle' || p.state === 'waiting').length
   const sub = `${weekdayShort(today)} ${dayLabel(today)}${team.length ? ` · ${available} of ${team.length} available today · ${inn ? `${inn} checked in now` : 'nobody checked in yet'}` : ''}`
-  const head = <OverviewHead sub={sub} mayCreate={orderBook.caps.create} />
+  const head = <OverviewHead sub={sub} add={orderBook.caps.create} />
 
   if (!d || book.unread.includes('dashboard')) {
     return (
@@ -87,10 +87,9 @@ export function ServerDashboard() {
   return (
     <>
       {head}
-      <Needs needs={needs} />
-      <div className="mt-(--stack)">
+      <div>
         <Kpis label="Today">
-          <Kpi title="Open orders" value={d.open_orders} detail={`${d.throughput.received_today} came in today`} hint="Open Orders" onClick={() => navigate({ to: '/orders' })} />
+          <Kpi title="Open orders" value={d.open_orders} detail={`${d.throughput.received_today} received today`} hint="Open Orders" onClick={() => navigate({ to: '/orders' })} />
           <Kpi
             title="Due in 4 hours"
             value={d.due_within_4h}
@@ -100,20 +99,23 @@ export function ServerDashboard() {
           />
           <Kpi
             title="Sent today"
+            tone="ok"
             value={d.throughput.delivered_today}
             detail={`${d.throughput.delivered_week} this week`}
+            hint="Open Orders › Delivered"
+            onClick={() => navigate({ to: '/orders', search: { pill: 'delivered' } })}
           />
           <Kpi
             title="On time, 30 days"
             value={pctText(ot.pct)}
             tone={ot.meets === false ? 'warn' : undefined}
-            detail={`The target is ${ot.target}%`}
+            detail={`Target: ${ot.target}%`}
             hint="Open Reports › Turnaround"
             onClick={() => navigate({ to: '/reports', search: { tab: 'Turnaround' } })}
           />
         </Kpis>
       </div>
-      <WorkCards stages={stages} waiting={waitingNote(d.waiting?.count ?? 0, [], String)} load={load} />
+      <WorkCards needs={needs} stages={stages} waiting={waitingNote(d.waiting?.count ?? 0, [], String)} load={load} />
       {priced && (d.money || d.top_clients.length) ? (
         <Money>
           {d.money ? (

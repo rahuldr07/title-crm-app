@@ -60,7 +60,7 @@ export function ServerHiring() {
   const shown = live.filter((c) => active === 'all' || c.opening_id === active)
   const closed = book.candidates.filter((c) => c.staff_member_id || c.stage === 'joined' || c.stage === 'rejected')
   const seats = open.reduce((a, o) => a + Math.max(0, o.seats - o.filled), 0)
-  const counts: Record<HiringTab, number> = { Candidates: live.length, Openings: book.openings.length, 'Joined and out': closed.length }
+  const counts: Record<HiringTab, number> = { Candidates: live.length, Openings: book.openings.length, 'Joined and exited': closed.length }
   const opened = book.candidates.find((c) => c.id === peek)
 
   const close = (o: { id: string; title: string }) =>
@@ -81,10 +81,10 @@ export function ServerHiring() {
     <>
       <PageHead
         title="Hiring"
-        sub={`${plural(open.length, 'opening')} · ${plural(seats, 'seat')} to fill · ${plural(live.length, 'candidate')}`}
+        sub={`${plural(seats, 'position')} to fill`}
         actions={
           <Btn {...blockedBy(manage)} onClick={() => openModal({ title: 'Add a candidate', body: <CandidateModal onDone={done} /> })}>
-            Add a candidate
+            ＋ Add a candidate
           </Btn>
         }
         more={[{ label: 'New opening', refused: manage, onSelect: () => openModal({ title: 'New opening', body: <OpeningModal onDone={done} /> }) }]}
@@ -98,13 +98,18 @@ export function ServerHiring() {
       <TabPanel id="hiring" index={HIRING_TABS.indexOf(tab)}>
         {tab === 'Candidates' ? (
           <>
-            <div className="mb-4">
+            <div className="mb-4 flex flex-wrap items-center gap-3">
               <Seg
                 label="Opening"
                 value={active}
                 onChange={(j) => show('Candidates', j)}
                 options={[['all', 'All', live.length] as const, ...open.map((o) => [o.id, o.title, live.filter((c) => c.opening_id === o.id).length] as const)]}
               />
+              {active !== 'all' ? (
+                <Btn variant="outline" onClick={() => show('Candidates', 'all')}>
+                  Reset filters
+                </Btn>
+              ) : null}
             </div>
             {shown.length ? (
               <HiringBoard
@@ -130,10 +135,10 @@ export function ServerHiring() {
                 )}
               />
             ) : (
-              <Empty>{book.candidates.length ? 'Nobody left on the board for this opening. See Joined and out.' : 'Nobody has applied yet.'}</Empty>
+              <Empty>{book.candidates.length ? 'Nobody left on the board for this opening. See Joined and exited.' : 'Nobody has applied yet.'}</Empty>
             )}
           </>
-        ) : tab === 'Joined and out' ? (
+        ) : tab === 'Joined and exited' ? (
           <DataTable
             noun="candidates"
             mobile="cards"

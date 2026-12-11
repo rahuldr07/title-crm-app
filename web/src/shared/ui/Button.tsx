@@ -20,6 +20,12 @@ const WAIT = { 'aria-disabled': true, onClick: (e: { preventDefault: () => void 
 
 type BtnVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'destructive' | 'danger' | 'hero' | 'inverse'
 
+const QUIET = /^(cancel|close|back|not now|keep|no\b|discard|clear|undo)/i
+
+const textOf = (n: ReactNode): string => (typeof n == 'string' ? n : Array.isArray(n) ? n.map(textOf).join('') : '')
+
+const loud = (variant: BtnVariant, children: ReactNode): BtnVariant => (variant === 'outline' && !QUIET.test(textOf(children)) ? 'primary' : variant)
+
 export function Btn({
   variant = 'primary',
   size,
@@ -38,7 +44,7 @@ export function Btn({
   const waiting = useModalHold(rest.busy)
   return (
     <>
-      <Button type={submit ? 'submit' : 'button'} variant={variant} size={size} {...gate.attrs} {...rest} {...(waiting ? WAIT : {})} />
+      <Button type={submit ? 'submit' : 'button'} variant={loud(variant, rest.children)} size={size} {...gate.attrs} {...rest} {...(waiting ? WAIT : {})} />
       {gate.note}
     </>
   )

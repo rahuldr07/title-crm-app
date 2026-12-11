@@ -20,7 +20,7 @@ export interface ChatOrder {
   works: boolean
 }
 
-interface OrderThread {
+export interface OrderThread {
   id: string | null
   count: number
   member: boolean

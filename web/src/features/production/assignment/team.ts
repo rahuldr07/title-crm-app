@@ -10,12 +10,13 @@ import { stageLabel } from '@/domain/orders/stageLabel'
 import { fmtDate, fmtTime, iso, spanText } from '@/shared/lib/format'
 import { dayLabel, istClock, istDay, zoneLabel } from '@/shared/lib/ist'
 
-export type TeamTab = 'now' | 'load' | 'place'
+export type TeamTab = 'now' | 'load' | 'place' | 'monitor'
 
 export const TEAM_TABS: [TeamTab, string][] = [
   ['now', 'Now'],
-  ['load', 'Today’s load'],
-  ['place', 'Nobody on it'],
+  ['load', 'Today’s workload'],
+  ['place', 'Unassigned'],
+  ['monitor', 'Work monitor'],
 ]
 
 export const tabOf = (keyOrLabel: string | undefined): TeamTab => TEAM_TABS.find(([k, l]) => k === keyOrLabel || l === keyOrLabel)?.[0] ?? 'now'
@@ -30,11 +31,13 @@ export function oldTeam(part: string | undefined, tab: string | undefined): { to
 }
 
 export const TEAM_VIEWS: [TeamViewKey, string][] = [
-  ['all', 'Everyone else'],
-  ['look', 'Needs a look'],
+  ['all', 'Team members'],
+  ['look', 'Needs attention'],
   ['working', 'Checked in now'],
   ['away', 'Away today'],
 ]
+
+export const VIEW_NOTES: Record<TeamViewKey, string> = { all: 'Excludes you', look: 'Review workload', working: 'Currently checked in', away: 'On leave or off shift' }
 
 export const viewOf = (key: string | undefined): TeamViewKey => TEAM_VIEWS.find(([k]) => k === key)?.[0] ?? 'all'
 

@@ -261,7 +261,7 @@ function StageEditor({
           <span className="flex flex-wrap items-center gap-3">
             <span>{hours ? `${hours.pct}% of the deadline, ${timeAllowed(hours.hours)} on a 24-hour order (after the ${buffer}% buffer).` : 'Not set.'}</span>
             <Btn size="sm" variant="outline" onClick={onBudget}>
-              Change in SLA and turnaround
+              Change in Delivery time targets
             </Btn>
           </span>
         </Field>

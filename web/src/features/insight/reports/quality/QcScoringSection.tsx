@@ -54,7 +54,7 @@ function QcScoring() {
           if (refuse(setQcRule(me, rule.k, on))) toast({ title: on ? 'Rule turned on' : 'Rule turned off', rec: rule.n })
         }}
       />
-      <DraftBar drafts={[words.handle]} busy={words.saving} onSaved={() => toast({ title: 'QC scoring saved' })} />
+      <DraftBar drafts={[words.handle]} busy={words.saving} onSaved={() => toast({ title: 'Quality check scoring saved' })} />
     </>
   )
 }

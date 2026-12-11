@@ -9,7 +9,7 @@ import type { AskKind } from './myTime'
 
 const STEP: Record<AskKind, { name: string; title: string }> = {
   leave: { name: 'Leave', title: 'When are you off?' },
-  fix: { name: 'Punch correction', title: 'Which punch is wrong?' },
+  fix: { name: 'Attendance correction', title: 'Which punch is wrong?' },
   ot: { name: 'Overtime', title: 'Which extra time?' },
   swap: { name: 'Shift swap', title: 'Who takes which shift?' },
   adv: { name: 'Advance', title: 'How much, and over how long?' },

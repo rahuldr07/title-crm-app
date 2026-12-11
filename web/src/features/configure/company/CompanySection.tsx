@@ -79,11 +79,13 @@ function Company() {
   return (
     <>
       {left ? (
-        <Banner tone="info" title={`${left} setup step${left === 1 ? '' : 's'} need${left === 1 ? 's' : ''} a look`} action={
+        <Banner tone="info" title={`${left} setup step${left === 1 ? '' : 's'} need${left === 1 ? 's' : ''} attention`} action={
           <Btn variant="outline" size="sm" onClick={() => navigate({ to: '/settings/$section', params: { section: 'setup' } })}>
-            Open the setup checklist
+            Open setup checklist
           </Btn>
-        } />
+        }>
+          Review your workspace setup.
+        </Banner>
       ) : null}
       <SettingsSection title="Company">
         <Card padded>
@@ -125,7 +127,7 @@ function Company() {
               label="Date format"
               hint={
                 <>
-                  Today reads <b className="font-mono tabular-nums">{fmtDate(now())}</b>.
+                  Example: <b className="font-mono tabular-nums">{fmtDate(now())}</b>
                 </>
               }
             >
@@ -141,6 +143,7 @@ function Company() {
               />
             </Field>
             <Field label="Plan" as="text">
+              <div className="grid justify-items-start gap-2 rounded-card border border-border bg-surface2 p-3">
               <ReadOnly>{plan || 'Not on the server yet'}</ReadOnly>
               {over > 0 ? (
                 <div className="grid justify-items-start gap-2">
@@ -152,6 +155,7 @@ function Company() {
                   </Btn>
                 </div>
               ) : null}
+              </div>
             </Field>
           </Fields>
         </Card>
@@ -191,7 +195,7 @@ function Company() {
               detail="Every user loses access at once, and there is nothing to come back to."
               right={
                 <Btn variant="destructive" size="sm" onClick={confirmClose}>
-                  Close
+                  Close workspace
                 </Btn>
               }
             />

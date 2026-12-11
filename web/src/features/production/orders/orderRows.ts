@@ -40,7 +40,7 @@ export function stageLine(o: Order, at: Date, stageName: (k: string) => string):
   return cur ? `by ${checkpointClock(cur.at)} · ${cur.behind ? 'behind its checkpoint' : 'on track'}` : ''
 }
 
-const NOBODY = 'Nobody yet'
+const NOBODY = 'Unassigned'
 
 export function withOf(o: Order, at: Date, name: (id: string) => string): { who: string; state: string } {
   if (!isOpen(o)) return { who: '', state: '' }

@@ -6,12 +6,20 @@ export const REPORT_TABS = ['Day', 'Work', 'Quality', 'Turnaround', 'Money'] as 
 
 export type ReportTab = (typeof REPORT_TABS)[number]
 
-export const DAY_VIEWS = ['Received', 'Given out'] as const
+export const TAB_INTRO: Record<ReportTab, string> = {
+  Day: 'Daily order activity and progress.',
+  Work: 'See how much work is completed and what is still pending.',
+  Quality: 'Review QC scores, defects and staff performance.',
+  Turnaround: 'Track delivery speed and identify delays.',
+  Money: 'See billed, collected and outstanding amounts.',
+}
+
+export const DAY_VIEWS = ['Received', 'Assigned'] as const
 export const WORK_VIEWS = ['By person', 'By department'] as const
 
 const OLD = new Map<string, { tab: ReportTab; sub?: string }>([
   ['Received', { tab: 'Day' }],
-  ['Assigned', { tab: 'Day', sub: 'Given out' }],
+  ['Assigned', { tab: 'Day', sub: 'Assigned' }],
   ['By staff', { tab: 'Work', sub: 'By person' }],
   ['By department', { tab: 'Work', sub: 'By department' }],
   ['Aging', { tab: 'Turnaround', sub: 'Open by age' }],
@@ -19,7 +27,7 @@ const OLD = new Map<string, { tab: ReportTab; sub?: string }>([
 ])
 
 export function tabOf(param: string | undefined, sub: string | undefined, priced: boolean): { tab: ReportTab; sub?: string } {
-  const hit = OLD.get(param ?? '') ?? { tab: REPORT_TABS.find((t) => t === param) ?? 'Day', ...(sub ? { sub } : {}) }
+  const hit = OLD.get(param ?? '') ?? { tab: REPORT_TABS.find((t) => t === param) ?? 'Day', ...(sub ? { sub: sub === 'Given out' ? 'Assigned' : sub } : {}) }
   return hit.tab === 'Money' && !priced ? { tab: 'Day' } : hit
 }
 

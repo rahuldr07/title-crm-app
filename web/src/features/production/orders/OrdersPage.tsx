@@ -20,15 +20,17 @@ import { now, wallNow } from '@/shared/lib/clock'
 import { csvName, downloadCSV } from '@/shared/lib/csv'
 import { TZ, fmtDT } from '@/shared/lib/format'
 import { Banner } from '@/shared/ui/Banner'
-import { Btn, IconButton, LinkButton } from '@/shared/ui/Button'
+import { Btn, IconButton, LinkButton, Pill } from '@/shared/ui/Button'
 import { Due, Status } from '@/shared/ui/Chip'
 import { CopyButton } from '@/shared/ui/CopyButton'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
 import { Seg } from '@/shared/ui/Seg'
 import { savedViews, usePageSize } from '@/shared/ui/tablePrefs'
 import { useUi } from '@/shared/ui/UiProvider'
+import { useVariant } from '@/shared/lib/appearance'
 import { useInboxCount } from './inbox/inboxCount'
 import { OrderPeek } from './OrderPeek'
+import { StageCircles, StagesHead } from './StageCircles'
 import { OrdersBoard } from './OrdersBoard'
 import { OrdersFilterBar } from './OrdersFilterBar'
 import { MY_NEEDS, NEEDS, OrdersHead, SAVED } from './OrdersHead'
@@ -48,6 +50,7 @@ const RECORDS: readonly string[] = ['delivered', 'finished', 'all']
 const BOARDLESS: readonly string[] = ['delivered', 'finished']
 
 const BOARD_ROWS = 100
+const PAGE_ROWS = 6
 
 export default function Orders() {
   const statuses = useStatuses()
@@ -79,13 +82,15 @@ export default function Orders() {
   const board = view.view === 'board'
   const record = RECORDS.includes(pill)
   const home = homeSort(pill)
-  const size = usePageSize()
+  const reference = useVariant() === 'reference'
+  const chosen = usePageSize()
+  const size = reference && !phone ? PAGE_ROWS : chosen
   const page = Math.max(0, (Number(view.p) || 1) - 1)
   const filterKey = JSON.stringify(savedSearch({ ...view, q: searchOf({ query: view.q }) ?? '' }))
-  const orderQuery = useMemo(() => queryOf(JSON.parse(filterKey) as OrdersView, pill, board ? BOARD_ROWS : size, record && !board ? page * size : 0), [filterKey, pill, board, size, record, page])
+  const orderQuery = useMemo(() => queryOf(JSON.parse(filterKey) as OrdersView, pill, board ? BOARD_ROWS : size, !board && (record || (reference && !phone)) ? page * size : 0), [filterKey, pill, board, size, record, page, phone, reference])
   const filters = orderQuery.filters
   const filtered = filtersSet(filters) > 0 || !!searchOf(filters)
-  const list = useOrdersList(orderQuery, { queue: board || !record, grows: board || !record || phone, filtered })
+  const list = useOrdersList(orderQuery, { queue: board || !record, grows: board || phone || (!reference && !record), filtered })
   const owner = `${me.id}|${tenant.id}`
   useEffect(() => rememberOrderList(orderQuery, owner), [orderQuery, owner])
   const shown = list.rows
@@ -141,7 +146,7 @@ export default function Orders() {
           v: touch ? o.id : (
             <span className="inline-flex items-center gap-1">
               {o.id}
-              <span className="tf-reveal">
+              <span className={reference ? 'inline-flex items-center' : 'tf-reveal'}>
                 <CopyButton value={o.id} what="order number" />
                 <IconButton size="icon" className="h-7 w-7" label={`Quick look at order ${o.id}`} onClick={() => peek(o.id)}>
                   <Icon name="eye" />
@@ -159,13 +164,14 @@ export default function Orders() {
         },
         { v: o.prop, raw: <span className="block max-w-[32ch] truncate" title={o.prop || undefined}>{o.prop || 'No address on file'}</span>, s: [o.co, o.st].filter(Boolean).join(', ') },
         { raw: <Status code={o.stt} />, sort: statusName(o.stt, statuses) },
+        ...(wide ? [{ raw: <StageCircles order={o} /> }] : []),
         ...(parted ? [part ? { v: part.mine ? part.line || 'At my stage' : 'View only', s: part.mine ? null : part.line || null, sort: part.mine ? 0 : 1 } : { v: w.who || null, s: w.state || null, sort: w.who }] : []),
         { v: fmtDT(o.due), raw: <Due bare at={o.due} sent={deliveryOf(o)} standing={standingOf(o)} zone={TZ} />, sort: +o.due },
         { raw: <StageHolders order={o} nameOf={nameOf} stageName={stageName} onPick={assignStage(o)} /> },
         ...(signed ? [{ v: signs || null, small: true, sort: signs }] : []),
       ],
     }
-  }), [shown, at, nameOf, stageName, statuses, open, peek, wide, me, touch, parted, signed, assignStage])
+  }), [shown, at, nameOf, stageName, statuses, open, peek, wide, me, touch, parted, signed, assignStage, reference])
 
 
   const clearFilters = () => {
@@ -197,7 +203,8 @@ export default function Orders() {
       setView={setView}
       onClear={clearFilters}
       menu={menu}
-      lead={needs.some((key) => key === pill || (pillCounts.get(key) ?? 0) > 0) ? <NeedsYou items={needs.map((key) => ({ key, count: pillCounts.get(key) ?? 0 }))} active={pill} onPick={(key) => pick(key ?? pills[0]!.key)} /> : undefined}
+      lead={!reference && needs.some((key) => key === pill || (pillCounts.get(key) ?? 0) > 0) ? <NeedsYou items={needs.map((key) => ({ key, count: pillCounts.get(key) ?? 0 }))} active={pill} onPick={(key) => pick(key ?? pills[0]!.key)} /> : undefined}
+      views={reference && needs.length ? <Pill on={!needs.includes(pill)} onClick={() => pick(pills[0]!.key)}>All</Pill> : undefined}
       counted={board}
       noun={COUNT_NOUN[pill] ?? 'orders'}
       saved={saved.map((v) => v.name)}
@@ -213,7 +220,7 @@ export default function Orders() {
         needs={needs}
         onPick={pick}
         inbox={inbox}
-        sub={lead ? undefined : wide ? 'Every order in the company. Only the people on an order can change it.' : viewer.qc ? 'Orders you check, and the ones on their way to you.' : 'The orders you are on. You can work the ones at your stage and read the rest.'}
+        sub={lead ? (reference ? 'Manage, track and update title search orders.' : undefined) : wide ? 'Every order in the company. Only the people on an order can change it.' : viewer.qc ? 'Orders you check, and the ones on their way to you.' : 'The orders you are on. You can work the ones at your stage and read the rest.'}
         actions={
           <>
             {readAll ? <Seg label="Whose orders" value={wide ? 'all' : 'mine'} onChange={(v) => navigate({ to: '/orders', search: { ...(v === 'all' ? { scope: 'all' } : {}), ...(board ? { view: 'board' } : {}) }, replace: true })} options={[['mine', 'Mine'], ['all', 'All orders']]} /> : null}
@@ -224,6 +231,8 @@ export default function Orders() {
         more={[{ label: 'Export', onSelect: exportOrders }]}
       />
 
+      {reference ? <NeedsYou items={needs.map((key) => ({ key, count: pillCounts.get(key) ?? 0 }))} active={pill} onPick={(key) => pick(key ?? pills[0]!.key)} /> : null}
+
       {board ? (
         <div className="tf-fill">
           {filterBar()}
@@ -233,9 +242,9 @@ export default function Orders() {
             </Banner>
           ) : (
             <>
-              <OrdersBoard orders={shown} onOpen={openFromBoard} nameOf={nameOf} at={at} />
+              <OrdersBoard orders={shown} onOpen={openFromBoard} onAll={(stage) => navigate({ to: '/orders', search: { ...view, view: undefined, p: undefined, stage } })} nameOf={nameOf} at={at} />
               <p className="m-0 mt-3 flex flex-wrap items-center gap-3 text-13" aria-live="polite">
-                {list.loading ? 'Loading the orders.' : `Showing ${shown.length} of ${list.total} orders.`}
+                {list.loading ? 'Loading the orders.' : `Each column shows its first five, counted from ${shown.length} of ${list.total} orders${list.more ? ' loaded so far' : ''}. View all opens the full list.`}
                 {list.more ? <Btn variant="outline" onClick={list.more}>Show more</Btn> : null}
                 {list.failed ? <LinkButton onClick={list.retry}>Could not refresh. Try again</LinkButton> : null}
               </p>
@@ -260,19 +269,21 @@ export default function Orders() {
             failed: list.failed,
             onRetry: list.retry,
           }}
-          features={{ select: lead }}
+          features={{ select: lead, ...(reference ? { menu: false } : {}) }}
           min={980}
           cols={[
-            { l: 'Order', w: 150, card: 'primary' },
+            { l: 'Order', w: 140, card: 'primary' },
             { l: 'Property', w: 160, f: 1.4, card: 'secondary', skey: 'property' },
-            { l: 'Stage', w: 140, card: 'secondary', skey: 'stage' },
-            ...(parted ? [{ l: wide ? 'With' : 'Your part', w: 170, card: wide ? ('hide' as const) : ('secondary' as const), ...(wide ? { skey: 'holder' } : {}) }] : []),
+            { l: 'Stage', w: 130, card: 'secondary', skey: 'stage' },
+            ...(wide ? [{ l: 'Stages', head: <StagesHead />, w: 172, sort: false, card: 'hide' as const }] : []),
+            ...(parted ? [{ l: wide ? 'Assigned to' : 'Your part', w: 150, card: wide ? ('hide' as const) : ('secondary' as const), ...(wide ? { skey: 'holder', hideBelow: 'xl' as const } : {}) }] : []),
             { l: `Due (${TZ})`, w: 150, card: 'secondary', skey: 'due' },
             { l: 'Stage owners', w: 200, card: 'hide' as const, sort: false },
             ...(signed ? [{ l: 'Signals', w: 120, hideBelow: 'lg' as const }] : []),
           ]}
           rows={rows}
-          {...(RECORDS.includes(pill) ? { page: (Number(view.p) || 1) - 1, onPage: (i: number) => navigate({ to: '/orders', search: { ...view, p: i ? String(i + 1) : undefined }, replace: true }) } : { kind: 'queue' as const })}
+          {...(reference && !phone ? { pageSize: PAGE_ROWS } : {})}
+          {...(RECORDS.includes(pill) || (reference && !phone) ? { page: (Number(view.p) || 1) - 1, onPage: (i: number) => navigate({ to: '/orders', search: { ...view, p: i ? String(i + 1) : undefined }, replace: true }) } : { kind: 'queue' as const })}
           emptyText={list.failed ? 'The orders could not be read from the server.' : list.base ? 'No orders in this view match these filters. Remove a filter above, or clear them all.' : wide ? 'No orders are in this view.' : 'Nothing here right now. Orders show up here on their own when they reach you.'}
         />
       )}

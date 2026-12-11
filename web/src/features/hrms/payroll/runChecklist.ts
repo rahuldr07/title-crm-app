@@ -57,12 +57,12 @@ export function stepCopy(f: CopyFacts): Record<PayStep, StepCopy> {
       ? { title: 'Start the run', doneTitle: 'Run started', text: `${f.month} has no pay run yet. Starting one works out every figure from salaries, attendance and leave.`, done: 'Started. The figures follow attendance and leave until the run is approved.' }
       : { title: 'Lock attendance', doneTitle: 'Attendance locked', text: `Days present, paid leave and unpaid days for ${f.month} are frozen, so the figures stop moving.`, done: `Locked. ${plural(f.unpaid ?? 0, 'unpaid day')} in all.` },
     figures: {
-      title: 'Work out pay',
+      title: 'Calculate salaries',
       doneTitle: 'Pay worked out',
       text: 'Salary × attendance, with provident fund, ESI, professional tax and income tax taken off.',
       done: `Figured for ${people}${f.figuredOn ? ` on ${f.figuredOn}` : ''}.`,
     },
-    review: { title: 'Review the run', doneTitle: 'Reviewed', text: 'Check these before anyone is paid. Each line says what is unusual this month.', done: 'Reviewed.' },
+    review: { title: 'Review payroll', doneTitle: 'Reviewed', text: 'Check these before anyone is paid. Each line says what is unusual this month.', done: 'Reviewed.' },
     approve: { title: 'Approve payroll', doneTitle: 'Approved', text: 'Your sign-off. After this the month is closed to edits and nobody’s figure can change.', done: f.by ? `Approved by ${f.by}.` : 'Approved.' },
     publish: {
       title: 'Publish payslips',

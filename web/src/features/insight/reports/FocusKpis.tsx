@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import { Btn } from '@/shared/ui/Button'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
-import { cx } from '@/shared/ui/style'
 import { Banner } from '@/shared/ui/Banner'
 
 export interface FocusCard {
@@ -10,7 +9,7 @@ export interface FocusCard {
   value: ReactNode
   detail: ReactNode
   count?: number
-  tone?: 'bad' | 'warn' | undefined
+  tone?: 'ok' | 'bad' | 'warn' | undefined
 }
 
 export function FocusKpis({
@@ -23,7 +22,7 @@ export function FocusKpis({
   onFocus: (key: string) => void
 }) {
   return (
-    <Kpis>
+    <Kpis plain>
       {cards.map((c) => {
         const on = focus === c.key
         const live = c.count === undefined || c.count > 0
@@ -35,19 +34,8 @@ export function FocusKpis({
             tone={c.tone}
             pressed={on}
             onClick={live ? () => onFocus(on ? 'all' : c.key) : undefined}
-            detail={
-              <>
-                {c.detail}
-                {live ? (
-                  <>
-                    {' '}
-                    <span className={cx(on ? 'text-primary' : 'text-foreground', 'text-xs whitespace-nowrap')}>
-                      · {on ? 'showing these' : 'show these'}
-                    </span>
-                  </>
-                ) : null}
-              </>
-            }
+            {...(live ? { hint: on ? 'Showing these' : 'Show these' } : {})}
+            detail={c.detail}
           />
         )
       })}

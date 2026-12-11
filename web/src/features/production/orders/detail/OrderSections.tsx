@@ -6,10 +6,10 @@ import { CopyButton } from '@/shared/ui/CopyButton'
 import { LinkPill } from '@/shared/ui/LinkPill'
 import { WebLink } from '@/shared/ui/WebLink'
 
-export function CountyLinks({ county, place }: { county: County | undefined; place: string }) {
+export function CountyLinks({ county, place, fold = false }: { county: County | undefined; place: string; fold?: boolean }) {
   const { linkTypes } = useCoverage()
   return (
-    <Card id="links" collapsible defaultOpen={false}>
+    <Card id="links" {...(fold ? { collapsible: true, defaultOpen: false } : {})}>
       <CardHead title="County links" />
       <CardBody>
         {county ? (

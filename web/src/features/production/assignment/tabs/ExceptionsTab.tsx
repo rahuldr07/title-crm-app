@@ -5,7 +5,7 @@ import { useStageName } from '@/domain/company/naming'
 import { useGo } from '@/shared/hooks/useGo'
 import { Btn } from '@/shared/ui/Button'
 import { Card, CardBody, CardHead } from '@/shared/ui/Card'
-import { Chip, Due } from '@/shared/ui/Chip'
+import { Chip, Due, Status } from '@/shared/ui/Chip'
 import { Empty, Banner } from '@/shared/ui/Banner'
 import { PersonPicker } from '@/shared/ui/PersonPicker'
 import { SecHead } from '@/shared/ui/PageHead'
@@ -22,7 +22,6 @@ import { assignedToast } from '@/domain/orders/assignToast'
 import { whoName, useStaff } from '@/domain/people/roster'
 import { DataTable } from '@/shared/ui/DataTable'
 import { Note } from '@/shared/ui/Layout'
-import { fmtDT } from '@/shared/lib/format'
 import { EXCLUSION, outsideCoverage } from '@/features/production/assignment/exceptions'
 import { inUrgency, unplacedOrders, type Unplaced } from '@/domain/orders/unplaced'
 import { useRules } from '@/domain/assignment/RulesProvider'
@@ -183,7 +182,7 @@ export function ExceptionsTab({ board }: { board: AssignmentBoard }) {
       {ready.length ? (
         <Card bottom="var(--space-3)">
           <CardHead
-            title="Can start now"
+            title="Orders to assign"
             actions={<Chip kind={urgent ? 'd' : 'r'}>{urgent ? `${urgent} cannot wait · ${ready.length} in all` : `${ready.length} order${ready.length === 1 ? '' : 's'}`}</Chip>}
           />
           <CardBody style={{ paddingBottom: 0 }}>
@@ -192,14 +191,15 @@ export function ExceptionsTab({ board }: { board: AssignmentBoard }) {
           <DataTable
             frame={false}
             noun="orders"
-            min={900}
+            min={760}
             mobile="cards"
-           
+            features={{ menu: false }}
             cols={[
-              { l: 'Order', w: 150, f: 0, card: 'primary' },
+              { l: 'Order', w: 130, f: 0, card: 'primary' },
+              { l: 'Property', w: 170, f: 0, card: 'secondary' },
+              { l: 'Stage', w: 120, f: 0, card: 'secondary' },
               { l: 'Due (ET)', w: 140, f: 0, card: 'secondary' },
-              { l: 'Checkpoint (ET)', w: 180, f: 0, card: 'secondary' },
-              { l: 'Give it to', sort: false, card: 'secondary' },
+              { l: 'Action', sort: false, card: 'secondary' },
             ]}
             rows={ready.map((u) => {
               const e = u.first
@@ -208,18 +208,17 @@ export function ExceptionsTab({ board }: { board: AssignmentBoard }) {
                 id: u.id,
                 c: [
                   orderCell(u),
+                  { v: u.order?.prop || 'No address on file', s: u.first.o.co ? `${u.first.o.co}, ${u.first.o.st}` : u.first.o.st },
+                  { raw: <Status code={u.order?.stt ?? e.stage} />, sort: stageName(e.stage) },
                   dueCell(u),
-                  u.by
-                    ? { sort: +u.by, raw: <span className="tabular-nums whitespace-nowrap">{fmtDT(u.by)}</span>, s: u.behind ? 'already behind it' : u.urgent ? 'within 4 hours' : `${stageName(e.stage)} done by then`, bad: u.behind }
-                    : { v: 'None' },
                   {
                     raw: (
                       <div className="grid min-w-0 max-w-104 gap-2">
                         <div className="text-13">
-                          <b className="font-semibold">{stageName(e.stage)}</b> · {why}
+                          {why}
                         </div>
                         <div className="flex min-w-0 flex-wrap items-center gap-2">
-                          <div className="w-72 min-w-0 max-w-full">
+                          <div className="w-60 min-w-0 max-w-full">
                             <PersonPicker
                               label={`Give ${u.id} ${stageName(e.stage)} to`}
                               stage={e.stage}

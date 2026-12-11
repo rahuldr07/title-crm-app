@@ -83,7 +83,7 @@ const staff = async () => {
   await page.getByRole('main').getByRole('radio', { name: 'Home' }).click()
   await page.getByRole('main').getByRole('button', { name: 'Check in' }).click()
   await expect('checking in as Home marks the day Home', says(page, /home · change/))
-  await page.getByRole('main').getByRole('button', { name: 'Ask for…' }).click()
+  await page.getByRole('main').getByRole('button', { name: /New request$/ }).click()
   await page.getByRole('dialog').getByRole('button', { name: /^Shift swap/ }).click()
   const swap = page.getByRole('dialog')
   const day = swap.getByRole('textbox', { name: 'Which day' })
@@ -107,8 +107,10 @@ const staff = async () => {
   await page.getByRole('main').getByRole('button', { name: 'Open the order' }).click()
   await expect('the card opens the order being worked', async () => /^\/orders\/[^/]+$/.test(new URL(page.url()).pathname))
   await page.locator('#work').waitFor({ timeout: 10_000 })
-  await page.getByRole('main').getByRole('button', { name: /^Actions for/ }).first().click()
-  await page.getByRole('menuitem', { name: 'Add a charge' }).click()
+  const tabOn = (name) => page.getByRole('main').getByRole('tab', { name: new RegExp(`^${name}`) }).click()
+  await tabOn('Credit Card')
+  const charges = page.locator('#charges')
+  await charges.getByRole('button', { name: 'Add entry' }).click()
   const cost = page.getByRole('dialog', { name: 'Add a pass-through cost' })
   await cost.getByRole('textbox', { name: 'What for' }).fill('County fee')
   await cost.getByRole('spinbutton', { name: 'Amount' }).fill('12.50')
@@ -121,8 +123,9 @@ const staff = async () => {
     'f runs the next step: the stage is passed on, or the panel says why not',
     async () => (await page.getByText(/ finished$/).count()) > 0 || (await page.locator('#work [role="alert"]').count()) > 0,
   )
-  for (const [id, name] of [['rail', 'stages'], ['work', 'action bar'], ['order', 'fields']]) {
-    await expect(`the order shows its ${name}`, async () => (await page.locator(`#${id}`).innerText()).trim().length > 0)
+  for (const [tab, id, name] of [['Details', 'work', 'work panel'], ['Details', 'order', 'details'], ['Details', 'rail', 'assignments'], ['Credit Card', 'charges', 'credit card entries'], ['Notes', 'notes', 'notes'], ['County Links', 'links', 'county links'], ['History', 'activity', 'history']]) {
+    await tabOn(tab)
+    await expect(`the order's ${tab} tab shows its ${name}`, async () => (await page.locator(`#${id}`).innerText()).trim().length > 0)
   }
   await expect(
     'the order shows no $ outside its charges',
@@ -136,11 +139,14 @@ const staff = async () => {
       })).includes('$'),
     0,
   )
+  const order = new URL(page.url()).pathname
+  await open(page, `${order}?tab=History`)
+  await expect('an old History link opens the History tab', async () => (await page.getByRole('main').getByRole('tab', { name: 'History', exact: true }).getAttribute('aria-selected')) === 'true' && (await page.locator('#activity').count()) === 1)
 
   await open(page, '/attend')
   await expect('/attend lands a person on My time', async () => new URL(page.url()).pathname === '/me/time')
   await expect('and shows their own time, with a Stats part beside it', async () =>
-    (await says(page, /my requests[^]*so far[^]*see stats[^]*your next 7 days/)()) && (await page.getByRole('main').getByRole('tab', { name: 'Stats' }).count()) + (await page.getByRole('main').getByRole('radio', { name: 'Stats' }).count()) > 0,
+    (await says(page, /my requests[^]*attendance this month[^]*see attendance/)()) && (await page.getByRole('main').getByRole('tab', { name: 'Stats' }).count()) + (await page.getByRole('main').getByRole('radio', { name: 'Stats' }).count()) > 0,
   )
 
   await open(page, '/me/time?part=stats')
@@ -226,7 +232,7 @@ const sendBack = async () => {
 const lead = async () => {
   const page = await signIn(LEAD)
   await open(page, '/team?tab=place')
-  const exceptions = page.getByRole('main').getByRole('tab', { name: /^Nobody on it( \d+)?$/ })
+  const exceptions = page.getByRole('main').getByRole('tab', { name: /^Unassigned( \d+)?$/ })
   const count = async () => Number((await exceptions.innerText()).match(/\d+/)?.[0] ?? 0)
   const before = await count()
   report(before > 0, `there are orders to place now (${before})`)
@@ -372,7 +378,7 @@ const admin = async () => {
   await expect('Clear filters drops every tag', async () => (await main.getByRole('button', { name: /^Remove Client:/ }).count()) === 0)
 
   console.log('\nthe Needs you line applies a view and clears it')
-  const late = main.getByRole('group', { name: 'Needs you' }).getByRole('button', { name: /^Late\s*\d+$/ })
+  const late = main.getByRole('group', { name: 'Needs you' }).getByRole('button', { name: /^Overdue orders\s*\d+/ })
   await late.click()
   await expect('a part shows pressed once applied', async () => (await late.getAttribute('aria-pressed')) === 'true')
   await late.click()
@@ -632,8 +638,20 @@ const readAll = async () => {
   await open(page, `/orders/${OTHER}`)
   await expect('another person’s order opens with the view-only banner', async () => (await page.getByText(VIEW_ONLY).count()) === 1)
   await expect('and offers no step', async () => (await page.locator('#work [data-primary]').count()) === 0)
-  await expect('its stages and fields still show', async () => (await page.locator('#rail').innerText()).trim().length > 0 && (await page.locator('#order').innerText()).trim().length > 0)
-  await expect('and no ⋯ menu, since reading needs none', async () => (await page.getByRole('main').getByRole('button', { name: /^Actions for/ }).count()) === 0)
+  await expect('its stages still show on Details', async () => (await page.locator('#rail').innerText()).trim().length > 0)
+  await open(page, `/orders/${OTHER}?tab=Notes`)
+  await expect('Notes offers no note box', async () => (await page.locator('#notes').count()) === 1 && (await page.getByRole('main').getByRole('textbox', { name: 'Add a note' }).count()) === 0)
+  await open(page, `/orders/${OTHER}?tab=Credit%20Card`)
+  await expect('Credit card shows the charges and offers no Add entry', async () => (await page.locator('#charges').count()) === 1 && (await page.locator('#charges').getByRole('button', { name: 'Add entry' }).count()) === 0)
+  await open(page, `/orders/${OTHER}?tab=History`)
+  await expect('History still shows', async () => (await page.locator('#activity').innerText()).trim().length > 0)
+  await open(page, `/orders/${OTHER}`)
+  await page.getByRole('button', { name: /^More actions|^Actions for/ }).first().click()
+  await expect('⋯ offers only what reading needs', async () => {
+    const items = await page.getByRole('menuitem').allInnerTexts()
+    return items.length > 0 && items.every((t) => /links/i.test(t))
+  })
+  await page.keyboard.press('Escape')
   await page.context().close()
 }
 
@@ -690,10 +708,20 @@ const serverReadOnly = async () => {
   })
   const page = await context.newPage()
   page.on('pageerror', (e) => failures.push(`server staff threw: ${e.message}`))
-  await open(page, `/orders/${SERVER_ORDER.number}`)
+  await open(page, `/orders/${SERVER_ORDER.number}?tab=Credit%20Card`)
   await expect('on the server, another person’s order shows the view-only banner', async () => (await page.getByText(VIEW_ONLY).count()) === 1, 10_000)
-  await expect('and offers no step', async () => (await page.locator('#work [data-primary]').count()) === 0)
-  await expect('and no write was sent', async () => writes.length === 0)
+  await expect('with its charges and amounts, and no Add entry', async () =>
+    (await page.locator('#charges').innerText()).includes('$18.00') && (await page.locator('#charges').getByRole('button', { name: 'Add entry' }).count()) === 0,
+  )
+  await open(page, `/orders/${SERVER_ORDER.number}?tab=Notes`)
+  await expect('and no note box', async () => (await page.locator('#notes').count()) === 1 && (await page.getByRole('main').getByRole('textbox', { name: 'Add a note' }).count()) === 0, 10_000)
+  viewer.may_note = true
+  await page.reload({ waitUntil: 'domcontentloaded' })
+  const note = page.getByRole('main').getByRole('textbox', { name: 'Add a note' })
+  await note.waitFor({ timeout: 10_000 })
+  await note.fill('Checked the county copy')
+  await page.getByRole('main').getByRole('button', { name: 'Add note' }).click()
+  await expect('a write the server refuses is refused and its reason shown', async () => writes.some((w) => w.endsWith('/notes/add')) && (await page.getByText(NOT_YOURS).count()) > 0, 10_000)
   await context.close()
 }
 

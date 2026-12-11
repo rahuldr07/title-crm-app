@@ -62,7 +62,4 @@ export function deptLoad(rows: readonly LoadRow[]): { dept: string; load: number
 
 export const loadText = (load: number, target: number): string => (target > 0 ? `${load} of ${target}` : String(load))
 
-export const deptRoom = (d: { load: number; target: number; inn: number }): string =>
-  !d.inn ? 'Nobody available' : d.target <= 0 ? 'No target set' : d.target > d.load ? `Room for ${d.target - d.load}` : 'Full'
-
 export const personRoom = (r: LoadRow): string => (r.target <= 0 ? 'no target set' : r.target > r.load ? `room for ${r.target - r.load}` : 'At target')

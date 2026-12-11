@@ -216,10 +216,11 @@ export function ServerBilling() {
           <ServerInvoiceList matrix={unread.includes('matrix') ? null : (data?.matrix ?? null)} grid={grid} setGrid={setGrid} onOpen={open} search={search} setSearch={setSearch} />
         ) : view === 'unbilled' ? (
           <ServerUnbilled unbilled={unread.includes('unbilled') ? null : unbilled} manage={manage} busy={pending} onDraft={draftOne} />
-        ) : view === 'owed' && tab === 'Who owes what' ? (
-          ageing.failed ? <Banner tone="danger">Who owes what could not be read from the server.</Banner> : <ServerOwed rows={ageRows(ageing.rows ?? [])} today={today} />
+        ) : view === 'owed' && tab === 'Outstanding payments' ? (
+          ageing.failed ? <Banner tone="danger">Outstanding payments could not be read from the server.</Banner> : <ServerOwed rows={ageRows(ageing.rows ?? [])} today={today} />
         ) : (
           <BillingMonth
+            key={month}
             onAll={() => go('invoices')}
             onOwed={() => go('owed')}
             late={toCents(d.figures.late) > 0n ? `${usd(d.figures.late)} late across ${plural(d.facts.overdue, 'invoice')}` : null}
@@ -231,7 +232,7 @@ export function ServerBilling() {
               { title: 'To bill', value: usd(d.figures.toBill), detail: `${plural(d.figures.toBillOrders, 'order')} not on an invoice` },
               { title: `Invoiced in ${label}`, value: usd(d.figures.invoiced), detail: plural(d.figures.invoices, 'invoice') },
               { title: 'Paid', value: usd(d.figures.paid), detail: 'payments recorded on these invoices' },
-              { title: 'Late from earlier', value: usd(d.figures.late), detail: plural(d.facts.overdue, 'invoice'), bad: toCents(d.figures.late) > 0n },
+              { title: 'Earlier overdue invoices', value: usd(d.figures.late), detail: plural(d.facts.overdue, 'invoice'), bad: toCents(d.figures.late) > 0n },
             ]}
           />
         )}

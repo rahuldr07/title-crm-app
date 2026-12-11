@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useContext, useEffect, useMemo, useState } from 'react'
 import { useSearch } from '@tanstack/react-router'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { STAFF_CAPABILITY } from '@/domain/auth/permissions'
@@ -15,9 +15,12 @@ import { zoneLabel } from '@/shared/lib/ist'
 import { Empty } from '@/shared/ui/Banner'
 import { Card } from '@/shared/ui/Card'
 import { Chip } from '@/shared/ui/Chip'
-import { Combobox } from '@/shared/ui/Combobox'
+import { Select } from '@/shared/ui/Controls'
+import { inBar } from '@/shared/ui/style'
 import { DataTable } from '@/shared/ui/DataTable'
-import { deskCounts, deskFor, seedDesk, serverDesk, TEAM_VIEWS, teamState, viewOf, type DeskRow } from './team'
+import { csvName, downloadCSV } from '@/shared/lib/csv'
+import { inTeamView, TeamExport, teamCsv } from './teamExport'
+import { deskCounts, deskFor, seedDesk, serverDesk, TEAM_VIEWS, teamState, VIEW_NOTES, viewOf, type DeskRow } from './team'
 
 function Desk({ rows, zone, mayOpen, loading, failed }: { rows: readonly DeskRow[]; zone: string; mayOpen: (number: string) => boolean; loading?: boolean; failed?: boolean }) {
   const { can } = useSession()
@@ -30,6 +33,16 @@ function Desk({ rows, zone, mayOpen, loading, failed }: { rows: readonly DeskRow
   const shown = dept ? rows.filter((r) => r.dept.split(', ').includes(dept)) : rows
   const counts = deskCounts(shown)
   const depts = [...new Set(rows.flatMap((r) => (r.dept ? r.dept.split(', ') : [])))]
+  const { run: exportRef, ready } = useContext(TeamExport)
+  const usable = !loading && !failed && shown.length > 0
+  useEffect(() => {
+    exportRef.current = () => downloadCSV(csvName('team'), teamCsv(shown.filter((r) => inTeamView(r, view)), zone))
+    ready(usable)
+    return () => {
+      exportRef.current = null
+      ready(false)
+    }
+  }, [exportRef, ready, usable, shown, view, zone])
 
   return (
     <>
@@ -38,21 +51,24 @@ function Desk({ rows, zone, mayOpen, loading, failed }: { rows: readonly DeskRow
           noun="people"
          
           mobile="cards"
-          min={880}
+          min={760}
+          features={{ menu: false }}
           loading={!!loading}
-          pills={TEAM_VIEWS.map(([key, label]) => ({ key, label, count: counts[key] }))}
+          pills={TEAM_VIEWS.map(([key, label]) => ({ key, label, detail: VIEW_NOTES[key], count: counts[key], ...(key === 'look' && counts[key] ? { meaning: 'warn' as const } : key === 'working' && counts[key] ? { meaning: 'ok' as const } : {}) }))}
+          tiles
+          reset="Reset filters"
           activePill={view}
           onPill={(next) => navigate({ to: '/team', search: next === 'all' ? {} : { view: next }, replace: true })}
           search="Search people"
-          facets={lead && depts.length > 1 ? <Combobox facet label="Department" options={depts.map((d) => ({ v: d, label: d }))} value={dept} onChange={setDept} /> : undefined}
+          facets={lead && depts.length > 1 ? <Select label="Filter by department" className={inBar} options={[['', 'All departments'] as const, ...depts.map((d) => [d, d] as const)]} value={dept} onChange={setDept} /> : undefined}
           parts={dept ? [`in ${dept}`] : []}
           onClear={dept ? () => setDept('') : undefined}
           cols={[
-            { l: 'Person', w: 200, f: 0, card: 'primary' },
-            { l: 'State', w: 190, f: 0, card: 'secondary' },
-            { l: 'On order', card: 'secondary' },
-            { l: `Checkpoint (${zone})`, w: 190, f: 0, sort: false, card: 'secondary' },
-            { l: 'Today', w: 150, f: 0, card: 'secondary' },
+            { l: 'Person', w: 155, f: 0, card: 'primary' },
+            { l: 'Work status', w: 155, f: 0, card: 'secondary' },
+            { l: 'Current or next order', card: 'secondary' },
+            { l: `Due (${zone})`, w: 145, f: 0, sort: false, card: 'secondary' },
+            { l: 'Today’s tasks', w: 140, f: 0, card: 'secondary' },
           ]}
           rows={shown.map((r) => {
             const person = opens ? r.personId : undefined
@@ -68,12 +84,12 @@ function Desk({ rows, zone, mayOpen, loading, failed }: { rows: readonly DeskRow
               search: [r.name, r.on?.number ?? '', r.on?.sub ?? ''].join(' '),
               ...(open ? { onClick: open, label: person ? `Open ${r.name}` : `Open order ${order ?? ''}, ${r.name}` } : {}),
               c: [
-                { v: r.name, s: r.dept },
+                { v: r.name, s: r.dept, who: r.name },
                 { raw: <Chip kind={r.state[1]}>{r.state[0]}</Chip>, sort: r.state[0] },
                 r.on ? { v: r.on.line, s: r.on.sub, sort: r.on.number } : { v: r.away ? '' : (r.idle ?? '—') },
                 r.checkpoint ? { v: r.checkpoint.at, s: r.checkpoint.rel, tone: r.checkpoint.late ? ('bad' as const) : undefined } : { v: r.away ? '' : '—' },
                 r.today
-                  ? { v: `${r.today.todo} to do`, s: `${r.today.done} done${r.today.carried ? ` · ${r.today.carried} carried in` : ''}${r.today.behind ? ` · ${r.today.behind} behind` : ''}`, sort: r.today.todo }
+                  ? { raw: <span className="block whitespace-normal">{r.today.todo} pending<span className="block text-13 text-ink2">{`${r.today.done} completed${r.today.carried ? ` · ${r.today.carried} pending from previous days` : ''}${r.today.behind ? ` · ${r.today.behind} behind` : ''}`}</span></span>, sort: r.today.todo }
                   : { v: '' },
               ],
             }

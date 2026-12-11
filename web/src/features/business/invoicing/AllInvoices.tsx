@@ -30,6 +30,7 @@ export function AllInvoices({ grid, setGrid, onClient }: { grid: boolean; setGri
   const [range, setRange] = useState<DateRange>(EMPTY_RANGE)
   const [dates, setDates] = useState(false)
   const [status, setStatus] = useState('all')
+  const [q, setQ] = useState('')
   const [openId, setOpenId] = useState<string | null>(null)
   const [measure, setMeasure] = useState<Measure>('amt')
   const clients = useClients()
@@ -45,15 +46,16 @@ export function AllInvoices({ grid, setGrid, onClient }: { grid: boolean; setGri
     })
 
   const shown = grid ? 'all' : status
-  const filtered = client !== 'all' || !!range.from || !!range.to || shown !== 'all'
+  const needle = grid ? '' : q.trim().toLowerCase()
+  const filtered = client !== 'all' || !!range.from || !!range.to || shown !== 'all' || !!needle
 
   const inScope = useMemo(
     () => all.filter((i) => (client === 'all' || i.cl === client) && inRange(i, range)),
     [all, client, range],
   )
   const rows = useMemo(
-    () => owedFirst(inScope.filter((i) => shown === 'all' || i.st === shown), clients),
-    [inScope, shown, clients],
+    () => owedFirst(inScope.filter((i) => (shown === 'all' || i.st === shown) && (!needle || `${i.id} ${i.cl}`.toLowerCase().includes(needle))), clients),
+    [inScope, shown, clients, needle],
   )
   const months = invoiceMonths(all)
   const month = rangeMonth(range, months)
@@ -64,6 +66,7 @@ export function AllInvoices({ grid, setGrid, onClient }: { grid: boolean; setGri
     setRange(EMPTY_RANGE)
     setDates(false)
     setStatus('all')
+    setQ('')
   }
 
   const setMonth = (m: string) => {
@@ -71,7 +74,7 @@ export function AllInvoices({ grid, setGrid, onClient }: { grid: boolean; setGri
     setRange(rangeForMonth(m))
   }
 
-  const statusPills = pillsOf(inScope, status)
+  const statusPills = pillsOf(needle ? inScope.filter((i) => `${i.id} ${i.cl}`.toLowerCase().includes(needle)) : inScope, status)
   const period = periodOf(range, months, dates)
   const setPeriod = (v: string) => {
     setDates(v === 'custom')
@@ -87,9 +90,21 @@ export function AllInvoices({ grid, setGrid, onClient }: { grid: boolean; setGri
     <>
     <FilterBar
       label="Invoice filters"
-      facets={
+      views={
         <>
           <Seg label="Show invoices as" value={grid ? 'grid' : 'list'} onChange={(v) => setGrid(v === 'grid')} options={SHAPES} />
+          {!grid ? (
+            <QuickViews
+              views={statusPills.map(([key, label, count]) => ({ key, label, count, urgent: key === 'overdue' && !!count }))}
+              active={status}
+              onPick={setStatus}
+            />
+          ) : null}
+        </>
+      }
+      search={grid ? undefined : { label: 'Search invoice number or client', value: q, onChange: setQ }}
+      facets={
+        <>
           <Combobox
             facet
             label="Client"
@@ -124,13 +139,7 @@ export function AllInvoices({ grid, setGrid, onClient }: { grid: boolean; setGri
               />
             </>
           ) : null}
-          {!grid ? (
-            <QuickViews
-              views={statusPills.map(([key, label, count]) => ({ key, label, count, urgent: key === 'overdue' && !!count }))}
-              active={status}
-              onPick={setStatus}
-            />
-          ) : <Seg label="Show" value={measure} onChange={setMeasure} options={MEASURES} />}
+          {grid ? <Seg label="Show" value={measure} onChange={setMeasure} options={MEASURES} /> : null}
         </>
       }
       summary={grid && filtered ? filterSummary(rows.length, all.length, 'invoices', [scope]) : undefined}

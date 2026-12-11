@@ -5,7 +5,7 @@ import { Avatar } from './Avatar'
 import { Banner } from './Banner'
 import { Card, Label } from './Card'
 import { List, ListItem } from './List'
-import { cn } from '@/shared/lib/cn'
+import { Chip } from './Chip'
 import {
   aboutOther,
   whenWord,
@@ -65,7 +65,7 @@ export function TeamWishes({
               icon={<Avatar name={c.person.n} />}
               title={aboutOther(c)}
               detail={`${c.person.dep.map(stageName).join(', ') || 'No department'} · ${fmtDate(c.at)}`}
-              right={<span className={cn('text-13', c.inDays === 0 && 'text-success-text')}>{whenWord(c.inDays)}</span>}
+              right={<Chip kind={c.inDays === 0 ? 'v' : 'b'}>{whenWord(c.inDays).replace(/^./, (l) => l.toUpperCase())}</Chip>}
               onClick={() => navigate({ to: '/people/$personId', params: { personId: c.person.id } })}
             />
           ))}

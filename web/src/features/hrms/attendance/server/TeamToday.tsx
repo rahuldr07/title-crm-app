@@ -37,7 +37,7 @@ export function TeamToday() {
       {waiting ? (
         <Banner
           tone="info"
-          title={`${waiting} waiting in Approvals`}
+          title={`${waiting} available time request${waiting === 1 ? '' : 's'} in Approvals`}
           action={
             <Btn variant="outline" size="sm" onClick={() => go({ to: '/approvals' })}>
               Open Approvals
@@ -53,7 +53,7 @@ export function TeamToday() {
         <Kpi title="Working from home" value={home} detail={`of ${days.data.length} on the team`} />
         <Kpi title="Flagged punches" value={flagged} detail="outside a site or no location" />
       </Kpis>
-      <SectionHead>Who is in today</SectionHead>
+      <SectionHead>Today’s staff attendance</SectionHead>
       <List>
         {days.data.map((d) => {
           const [label, kind] = DAY_STATUS[d.status]

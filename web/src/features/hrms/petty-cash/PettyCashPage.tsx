@@ -70,7 +70,7 @@ function PettyCash() {
 
   const openCount = () =>
     openModal({
-      title: 'Count the box',
+      title: 'Count cash',
       body: (
         <CountForm
           expected={balance}
@@ -141,7 +141,7 @@ function PettyCash() {
               openCount()
             }}
           >
-            Count the box
+            Count cash
           </Btn>
           <Btn onClick={closeModal}>Close</Btn>
         </>
@@ -156,16 +156,14 @@ function PettyCash() {
   const rows = [...ledger].reverse()
   const spentSince = total(entries.filter((e) => e.kind === 'debit' && (!last || e.d > last.d)))
   const dueCard = due ? (
-    <Card padded className="mt-(--stack)">
+    <Card padded className="mt-(--stack) bg-accent-soft">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div className="min-w-0 flex-[1_1_18rem]">
-          <h2 className="tf-heading">A count is due</h2>
-          <p className="mt-1 text-sm text-warning-text">
-            {last ? `Last counted ${fmtDate(last.d)} IST, ${daysSince(last.d)} days ago` : 'Nobody has counted the box yet'} · counted every {cfg.countEvery}
-          </p>
+          <h2 className="tf-heading">Cash count is due</h2>
+          <p className="mt-1 text-sm text-ink2">Count the cash and compare it with the recorded balance.</p>
         </div>
         <Btn onClick={openCount} disabled={!!countRefusal(me)} why={countRefusal(me) ?? ''}>
-          Count the box
+          Count cash
         </Btn>
       </div>
     </Card>
@@ -182,42 +180,42 @@ function PettyCash() {
           <>
             {due ? null : (
               <Btn variant="outline" onClick={openCount} disabled={!!countRefusal(me)} why={countRefusal(me) ?? ''}>
-                Count the box
+                Count cash
               </Btn>
             )}
             <Btn variant={due ? 'outline' : 'primary'} onClick={addEntry}>
-              Add an entry
+              ＋ Add an entry
             </Btn>
           </>
         }
         figures={
           <Kpis>
             <Kpi
-              title="In the box now"
+              title="Cash available"
               value={inr(glance.inBox)}
               valueTone={balance < cfg.float * LOW ? 'warn' : undefined}
               tone={balance < cfg.float * LOW ? 'warn' : undefined}
-              detail={`float ${inr(cfg.float)}`}
+              detail={`Cash fund ${inr(cfg.float)}`}
               icon="›"
               hint="How this balance is arrived at"
               onClick={showBalance}
             />
-            <Kpi title="Spent since the last count" value={inr(spentSince)} detail={last ? `since ${fmtDate(last.d)} IST` : 'paid out of the box'} />
+            <Kpi title="Spent since last count" value={inr(spentSince)} detail={last ? `Since ${fmtDate(last.d)} IST` : 'Paid out of the box'} />
             <Kpi
               title="Last counted"
               value={glance.lastCount ? fmtDate(glance.lastCount) : 'never'}
               tone={due ? 'warn' : undefined}
-              detail={`IST · ${due ? `${last ? `${daysSince(last.d)} days ago · ` : ''}a count is due` : last ? `by ${last.by}` : 'never counted'}`}
+              detail={last ? `${daysSince(last.d)} days ago${due ? '' : ` · by ${last.by}`}` : 'Never counted'}
               detailTone={due ? 'warn' : undefined}
               icon="›"
               hint="Every count of the box"
               onClick={focusCounts}
             />
             <Kpi
-              title="At the last count"
+              title="Last cash check"
               value={glance.short === null ? '—' : glance.short ? `${shortWords(glance.short)} ${inr(Math.abs(glance.short))}` : 'Matched'}
-              tone={glance.short ? 'bad' : undefined}
-              detail={glance.short === null ? 'not counted yet' : 'against the ledger'}
+              tone={glance.short ? 'bad' : glance.short === 0 ? 'ok' : undefined}
+              detail={glance.short === null ? 'Not counted yet' : 'Compared with cash records'}
             />
           </Kpis>
         }
@@ -227,7 +225,7 @@ function PettyCash() {
 
       {noReceipt.length ? (
         <Banner tone="warning" top={16}>
-          {noReceipt.length} payment{noReceipt.length === 1 ? '' : 's'} with no receipt, {inr(total(noReceipt))} in all. The ledger marks each one.
+          {noReceipt.length} payment{noReceipt.length === 1 ? '' : 's'} with no receipt, {inr(total(noReceipt))} in all. Missing receipts are marked in the table.
         </Banner>
       ) : null}
 

@@ -60,6 +60,7 @@ export function DecideButtons({
   noun,
   rec,
   inline,
+  about,
   ask: label = 'Reason (optional, the person sees it)',
   onSettled,
   onDecide,
@@ -70,6 +71,7 @@ export function DecideButtons({
   noun: string
   rec: string
   inline?: boolean
+  about?: string
   ask?: string
   onSettled: (fault: string | null) => void
   onDecide: (decision: Outcome, note?: string) => Promise<string | null>
@@ -114,16 +116,17 @@ export function DecideButtons({
     )
   return (
     <span ref={pair} className="flex gap-2">
-      <Btn size="sm" busy={busy} onClick={() => void run('approved')}>
+      <Btn size="sm" busy={busy} className="border-transparent bg-success-soft text-success-text hover:bg-success-soft hover:brightness-95" onClick={() => void run('approved')}>
         Approve
       </Btn>
       <Btn
         size="sm"
-        variant="outline"
+        variant="secondary"
+        className="border-transparent bg-danger-soft text-danger-text hover:bg-danger-soft hover:brightness-95"
         busy={busy}
         data-decline=""
         data-step=""
-        onClick={() => (inline ? setAsking(true) : openModal({ title: `Decline this ${noun}?`, body: ask(closeModal) }))}
+        onClick={() => (inline ? setAsking(true) : openModal({ title: about ? 'Decline request' : `Decline this ${noun}?`, ...(about ? { description: about } : {}), body: <div className="tf-decline">{ask(closeModal)}</div> }))}
       >
         Decline
       </Btn>

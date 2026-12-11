@@ -1,4 +1,4 @@
-export const TEAM_TABS = ['Today', 'Roster', 'Month', 'Late marks'] as const
+export const TEAM_TABS = ['Today', 'Schedule', 'Month', 'Late arrivals'] as const
 
 export type AttendanceTab = (typeof TEAM_TABS)[number]
 
@@ -6,7 +6,9 @@ const OLD: Record<string, AttendanceTab> = {
   'By month': 'Month',
   'This month': 'Month',
   Patterns: 'Month',
-  'Late logins': 'Late marks',
+  'Late logins': 'Late arrivals',
+  'Late marks': 'Late arrivals',
+  Roster: 'Schedule',
   Approvals: 'Today',
 }
 

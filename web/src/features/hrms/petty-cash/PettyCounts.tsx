@@ -17,7 +17,7 @@ export function PettyCounts({
 }) {
   return (
     <div ref={panelRef} tabIndex={-1}>
-      <SectionHead>Counts of the box</SectionHead>
+      <SectionHead>Cash count history</SectionHead>
       <DataTable
         noun="counts"
         min={720}
@@ -26,7 +26,7 @@ export function PettyCounts({
           { l: 'Date (IST)', w: 120, f: 0, card: 'secondary' },
           { l: 'Counted', w: 120, f: 0, num: true },
           { l: 'Ledger', w: 120, f: 0, num: true },
-          { l: 'Short or over', w: 150, f: 0, card: 'primary' },
+          { l: 'Cash difference', w: 150, f: 0, card: 'primary' },
           { l: 'By', w: 150, f: 0 },
           { l: 'Note' },
         ]}
@@ -46,7 +46,7 @@ export function PettyCounts({
               ],
             }
           })}
-        emptyText="Nobody has counted the box yet. Count the box to check the ledger against the cash."
+        emptyText="Nobody has counted the cash yet. Count cash to check the records against the box."
       />
     </div>
   )

@@ -9,9 +9,11 @@ export type KpiIcon = keyof typeof ICONS
 
 const drawn = (icon: string) => (icon in ICONS ? <Icon name={ICONS[icon as KpiIcon]} /> : icon)
 
-export function Kpis({ children, style, label }: { children: ReactNode; style?: CSSProperties; label?: string }) {
+const TONE_ICON = { bad: 'alert', warn: 'clock', ok: 'check' } as const
+
+export function Kpis({ children, style, label, plain, compact }: { children: ReactNode; style?: CSSProperties; label?: string; plain?: boolean; compact?: boolean }) {
   return (
-    <div className="tf-kpis" style={style} {...(label ? { role: 'group', 'aria-label': label } : {})}>
+    <div className={cx('tf-kpis', plain && 'tf-kpis--plain', compact && 'tf-kpis--compact')} style={style} {...(label ? { role: 'group', 'aria-label': label } : {})}>
       {children}
     </div>
   )
@@ -45,10 +47,10 @@ export function Kpi({
   const shown = valueTone ?? tone
   const body = (
     <>
-      <span className="tf-metric__label">
-        {title}
-        {icon ? <span className="tf-metric__icon">{drawn(icon)}</span> : null}
+      <span className="tf-metric__icon" aria-hidden="true">
+        {drawn(icon ?? (shown ? TONE_ICON[shown] : 'list'))}
       </span>
+      <span className="tf-metric__label">{title}</span>
       <span
         className={cx('tf-metric__value', shown && toneText[shown])}
         style={valueSize === undefined ? undefined : ({ '--kpi-v': typeof valueSize === 'number' ? `${valueSize}px` : valueSize } as CSSProperties)}
@@ -61,12 +63,12 @@ export function Kpi({
   const cls = 'tf-metric tf-kpi'
   return onClick ? (
     <Tip text={hint}>
-      <button type="button" className={cls} onClick={onClick} {...(pressed === undefined ? {} : { 'aria-pressed': pressed })}>
+      <button type="button" className={cls} data-tone={shown} onClick={onClick} {...(pressed === undefined ? {} : { 'aria-pressed': pressed })}>
         {body}
       </button>
     </Tip>
   ) : (
-    <div className={cls}>{body}</div>
+    <div className={cls} data-tone={shown}>{body}</div>
   )
 }
 

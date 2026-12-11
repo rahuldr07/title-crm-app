@@ -1,4 +1,5 @@
 import { Btn } from '@/shared/ui/Button'
+import { Chip } from '@/shared/ui/Chip'
 import { SectionHead } from '@/shared/ui/PageHead'
 import { fmtDate } from '@/shared/lib/format'
 import { inr } from '@/domain/company/money'
@@ -9,18 +10,18 @@ import { DataTable } from '@/shared/ui/DataTable'
 export function PettyLedger({ rows, cfg, onAdd }: { rows: LedgerRow[]; cfg: PettyConfig; onAdd: () => void }) {
   return (
     <>
-      <SectionHead>The ledger</SectionHead>
+      <SectionHead>Cash transactions</SectionHead>
       <DataTable
         noun="entries"
-        min={920}
+        min={760}
         mobile="cards"
         cols={[
           { l: 'Date (IST)', w: 120, f: 0, card: 'secondary' },
-          { l: 'What for', card: 'primary' },
-          { l: 'Who', w: 150, f: 0 },
+          { l: 'Purpose', card: 'primary' },
+          { l: 'Person', w: 140, f: 0 },
           { l: 'Amount', w: 130, f: 0, num: true },
           { l: 'Balance', w: 120, f: 0, num: true, card: 'secondary' },
-          { l: 'Voucher', w: 130, f: 0 },
+          { l: 'Voucher', w: 140, f: 0 },
         ]}
         rows={rows.map((e) => {
           const credit = e.kind === 'credit'
@@ -38,9 +39,9 @@ export function PettyLedger({ rows, cfg, onAdd }: { rows: LedgerRow[]; cfg: Pett
               { v: inr(e.after), mono: true, sort: e.after },
               {
                 raw: e.receipt ? (
-                  <span className="text-success-text text-13">✓ {e.ref}</span>
+                  <Chip kind="v">{e.ref}</Chip>
                 ) : (
-                  <span className="text-danger-text text-13">none</span>
+                  <Chip kind="d">Missing receipt</Chip>
                 ),
                 sort: e.receipt ? e.ref : undefined,
               },
