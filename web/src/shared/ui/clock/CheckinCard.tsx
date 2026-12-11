@@ -175,7 +175,7 @@ export function CheckinCard(p: CheckinProps) {
   }
   const tiles =
     p.figures && sh && out ? (
-      <Kpis label="Today’s shift" style={{ marginTop: 'var(--gap)' }}>
+      <Kpis label="Today’s shift" style={{ margin: 'var(--gap) 0 var(--stack)' }}>
         <Kpi title="Today’s shift" icon="clock" value={`${sh.from}–${sh.to}`} detail={`${p.zone} · ${sh.name}`} />
         <Kpi title="Starts in" icon="target" value={s.kind === 'before' ? (s.startsIn ? span(s.startsIn) : 'Now') : 'Started'} detail={`at ${sh.from} ${p.zone}`} />
         <Kpi title="Late after" icon="alert" value={lateAfter} tone="warn" detail={p.zone} />
