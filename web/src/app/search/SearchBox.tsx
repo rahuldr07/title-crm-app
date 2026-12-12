@@ -4,7 +4,7 @@ import { useStatuses } from '@/domain/company/statuses'
 import { statusCode } from '@/domain/clients/clients.map'
 import { CLIENT_CAPABILITY } from '@/domain/company/clients'
 import { remember } from '@/domain/search/recents'
-import { totalOf, type SeedScope } from '@/domain/search/search'
+import { leaveSeen, totalOf, type SeedScope } from '@/domain/search/search'
 import { ordersAddress, readWords } from '@/domain/search/searchWords'
 import { useFound, useFoundWithout } from '@/domain/search/useFound'
 import { now, wallNow } from '@/shared/lib/clock'
@@ -62,7 +62,7 @@ export default function SearchBox({ open, onOpenChange, landing, onHelp }: { ope
       clients: can(CLIENT_CAPABILITY),
       prospects: can(CLIENT_CAPABILITY),
       invoices: can('pricing') && can('invoices.view'),
-      leaveToday: can('leave.view') || can('leave.approve'),
+      leaveToday: leaveSeen(me, can),
     }),
     [me, can],
   )

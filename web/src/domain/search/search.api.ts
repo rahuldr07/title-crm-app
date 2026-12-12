@@ -25,7 +25,7 @@ const OrderHit = z.object({
 
 const SearchOut = z.object({
   orders: Hits(OrderHit),
-  people: Hits(z.object({ id: z.string(), name: z.string(), departments: z.array(z.string()), on_leave_today: z.nullable(z.boolean()) })),
+  people: Hits(z.object({ id: z.string(), name: z.string(), departments: z.array(z.string()), on_leave_today: z.nullable(z.boolean()), account_id: z.nullable(z.string()) })),
   clients: Hits(z.object({ id: z.string(), name: z.string(), code: z.string(), active: z.boolean() })),
   prospects: Hits(z.object({ id: z.string(), company_name: z.string(), contact: z.nullable(z.string()), status: z.string() })),
   counties: Hits(z.object({ id: z.string(), name: z.string(), state: z.string() })),
@@ -76,7 +76,7 @@ export function foundOf(w: Wire, names: Names): Found {
   const prospects = hits(w.prospects, (p): FoundItem => ({ key: `/clients/prospects/${p.id}`, label: p.company_name, hint: 'Prospect', ...(p.contact ? { sub: p.contact } : {}) }))
   return {
     orders: hits(w.orders, (h) => orderOf(h, names)),
-    people: hits(w.people, (p): FoundItem => ({ key: `/people/${p.id}`, label: p.name, hint: 'Person', sub: [...p.departments, ...(p.on_leave_today ? ['On leave today'] : [])].join(' · ') })),
+    people: hits(w.people, (p): FoundItem => ({ key: `/people/${p.id}`, label: p.name, hint: 'Person', ...(p.account_id ? { account: p.account_id } : {}), sub: [...p.departments, ...(p.on_leave_today ? ['On leave today'] : [])].join(' · ') })),
     clients: clientsGroup(clients, prospects),
     counties: hits(w.counties, (c): FoundItem => ({ key: `/counties?c=${c.id}`, label: c.name, hint: 'County', sub: c.state })),
     invoices: hits(w.invoices, (i): FoundItem => ({ key: `/billing/${i.id}`, label: i.number ?? 'Draft invoice', hint: 'Invoice', sub: [i.client_name, i.period_month, i.status, ...(names.pricing ? [usd(i.total)] : [])].filter(Boolean).join(' · ') })),

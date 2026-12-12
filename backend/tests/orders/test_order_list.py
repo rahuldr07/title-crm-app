@@ -146,7 +146,9 @@ def test_search_covers_number_property_file_number_and_client_name(
     by_name = ids_of(http.get(LIST, params={"q": "client zzz", "limit": 100}))
     assert set(by_name) == {made[n]["id"] for n in ("soon", "held", "off")}
     assert http.get(LIST, params={"q": "a"}).status_code == 422
-    assert http.get(LIST, params={"q": "%%"}).json()["rows"] == []
+    assert ids_of(http.get(LIST, params={"q": "%%", "limit": 100})) == ids_of(
+        http.get(LIST, params={"limit": 100})
+    )
 
 
 def test_every_sort_pages_the_same_way_by_offset_and_by_cursor(

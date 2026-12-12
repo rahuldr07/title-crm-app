@@ -36,7 +36,7 @@ const clientHolds = (c: Client, word: string, fuzzy: boolean): boolean => near(c
 const peopleOf = (ws: readonly string[], fuzzy: boolean, scope: SeedScope, at: Date): Row[] =>
   currentStaff()
     .filter((p) => p.active !== false && scope.person(p.id) && every(ws, (w) => near(p.n, w, fuzzy)))
-    .map((p) => ({ item: { key: `/people/${p.id}`, label: p.n, hint: 'Person', sub: [...p.dep, ...(scope.leaveToday && onLeaveOn(p.id, at) ? ['On leave today'] : [])].join(' · ') }, texts: [p.n] }))
+    .map((p) => ({ item: { key: `/people/${p.id}`, label: p.n, hint: 'Person', account: p.id, sub: [...p.dep, ...(scope.leaveToday(p) && onLeaveOn(p.id, at) ? ['On leave today'] : [])].join(' · ') }, texts: [p.n] }))
 
 const clientsOf = (ws: readonly string[], fuzzy: boolean): Row[] =>
   currentClients()

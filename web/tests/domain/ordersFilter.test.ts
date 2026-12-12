@@ -129,6 +129,7 @@ describe('filter counts', () => {
   it('matches the search text ignoring case and padding', () => {
     expect(matchesQuery(A, `  ${A.prop.split(' ')[1]!.toUpperCase()} `)).toBe(true)
     expect(matchesQuery(A, 'zzzz-no-such')).toBe(false)
+    expect(matchesQuery(A, 'a b')).toBe(true)
   })
 
   it('names whoever holds the stage the order is at', () => {

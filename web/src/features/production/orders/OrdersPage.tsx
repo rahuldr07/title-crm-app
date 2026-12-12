@@ -69,7 +69,7 @@ export default function Orders() {
   useEffect(() => rememberOrdersView(view), [view])
 
   const setView = (patch: OrdersView) => {
-    const next = Object.fromEntries(Object.entries({ ...view, ...('peek' in patch ? {} : { p: '' }), ...patch }).filter(([k, v]) => v && v !== (k === 'pill' ? pills[0]?.key : 'all'))) as OrdersView
+    const next = Object.fromEntries(Object.entries({ ...view, ...('peek' in patch ? {} : { p: '' }), ...patch }).filter(([k, v]) => v && v !== (k === 'pill' ? pills[0]?.key : k === 'scope' ? '' : 'all'))) as OrdersView
     navigate({ to: '/orders', search: next, replace: true })
   }
   const { query, setQuery, clear } = useUrlQuery(view.q ?? '', (q) => setView({ q }))

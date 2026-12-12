@@ -52295,12 +52295,19 @@ components:
           - type: boolean
           - type: 'null'
           title: On Leave Today
+        account_id:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+          title: Account Id
       type: object
       required:
       - id
       - name
       - departments
       - on_leave_today
+      - account_id
       title: PersonHitOut
     PersonHitsOut:
       properties:

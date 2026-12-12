@@ -14,7 +14,7 @@ from titlecrm.modules.counties import CountyName, counties_starting
 from titlecrm.modules.intake import lenders_starting
 from titlecrm.modules.invoices import InvoiceHit, InvoiceHits, search_invoices
 from titlecrm.modules.leads import LeadName, leads_starting
-from titlecrm.modules.leave import on_leave
+from titlecrm.modules.leave import on_leave_seen
 from titlecrm.modules.orders import (
     Named,
     OrderHit,
@@ -243,7 +243,7 @@ async def _people(
     first = _first(group, lambda person: person.full_name, word)
     departments = await department_names(ctx, {d for _, p in first for d in p.department_ids})
     away = (
-        await on_leave(ctx, [member for member, _ in first], today)
+        await on_leave_seen(ctx, [member for member, _ in first], today)
         if _allowed(ctx, "leave.view") or _allowed(ctx, "leave.approve")
         else None
     )
@@ -256,7 +256,8 @@ async def _people(
                 departments=sorted(
                     departments[d] for d in person.department_ids if d in departments
                 ),
-                on_leave_today=None if away is None else member in away,
+                on_leave_today=None if away is None else away.get(member),
+                account_id=person.account_id,
             )
             for member, person in first
         ],
