@@ -8,7 +8,7 @@ import { radius, space, toneOfStatus, useTheme } from '@/theme'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useSession } from '@/auth/session'
 import { AssignSheet, stageName, type AssignTarget } from '@/ui/assign'
-import { FlowChart } from '@/ui/flow'
+import { FlowPair } from '@/ui/flow'
 import { FlowFull } from '@/ui/flowfull'
 import { clock, due } from '@/ui/format'
 import { Avatar, Banner, Button, Card, EmptyState, Failed, Icon, Loading, Meter, Pill, SearchBar, Sheet, TAB_CLEARANCE, Text } from '@/ui/kit'
@@ -483,15 +483,8 @@ export function GivenTab({ today, nobody, toGive, onTab }: { today: string; nobo
                   </Pressable>
                 </View>
                 <Pressable accessibilityLabel="Open the chart full screen" onPress={() => setBig(true)}>
-                  <FlowChart rows={t.flow} />
+                  <FlowPair rows={t.flow} />
                 </Pressable>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                  {['Clients', 'Departments', 'People'].map((h) => (
-                    <Text key={h} v="caption" tone="muted" style={{ fontWeight: '600' }}>
-                      {h}
-                    </Text>
-                  ))}
-                </View>
               </Card>
               <FlowFull open={big} rows={t.flow} title={`Who was given what, ${label === 'Today' ? 'today' : label}`} onClose={() => setBig(false)} />
               {filtered ? null : (
@@ -536,38 +529,50 @@ export function GivenTab({ today, nobody, toGive, onTab }: { today: string; nobo
                               <Icon name={on ? 'chevron-up' : 'chevron-down'} size={16} color={c.textMuted} />
                             </Pressable>
                             {on ? (
-                              <View style={{ paddingHorizontal: space[3], paddingBottom: space[3], gap: space[2] }}>
+                              <View>
                                 {p.rows.map((r) => {
                                   const wk = `${r.order_id}-${r.stage}`
                                   return (
-                                    <View key={wk} style={{ flexDirection: 'row', borderRadius: 12, backgroundColor: c.surfaceMuted, overflow: 'hidden' }}>
-                                      <View style={{ width: 3, backgroundColor: r.tier === 'rush' ? c.danger : r.tier === 'priority' ? c.warning : tone.solid }} />
-                                      <View style={{ flex: 1, paddingVertical: space[3], paddingLeft: space[3], gap: 3 }}>
-                                        <Pressable onPress={() => router.push(`/orders/${r.order_id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
-                                          <Text v="footnote" style={{ fontWeight: '700', flexShrink: 1 }} numberOfLines={1}>
-                                            {r.number}
-                                          </Text>
-                                          {r.tier !== 'standard' ? <TierPill tier={r.tier} /> : null}
-                                        </Pressable>
-                                        <Text v="caption" tone="secondary" numberOfLines={1}>{`${r.client_name} · ${r.product_name}`}</Text>
-                                        <Text v="caption" tone="muted">{`${howPlaced(r)} · ${clock(r.placed_at)}`}</Text>
-                                        {r.trace.length || r.reason ? (
-                                          <Pressable hitSlop={6} onPress={() => setWhy(why === wk ? null : wk)} style={{ flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 2 }}>
-                                            <Text v="caption" style={{ fontWeight: '600', color: c.accent }}>
-                                              {why === wk ? 'Hide why' : `Why ${p.name.split(' ')[0]}`}
+                                    <View key={wk} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space[2], marginLeft: 64, paddingRight: space[3], paddingVertical: space[3], borderTopWidth: 1, borderColor: c.border }}>
+                                      <View style={{ flex: 1, gap: 2 }}>
+                                        <Pressable onPress={() => router.push(`/orders/${r.order_id}`)} style={{ gap: 2 }}>
+                                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+                                            <Text v="subhead" style={{ fontWeight: '600', flexShrink: 1 }} numberOfLines={1}>
+                                              {r.number}
                                             </Text>
-                                            <Icon name={why === wk ? 'chevron-up' : 'chevron-down'} size={12} color={c.accent} />
-                                          </Pressable>
-                                        ) : null}
+                                            {r.tier !== 'standard' ? (
+                                              <Text v="caption" style={{ fontWeight: '600', color: r.tier === 'rush' ? c.danger : c.warning }}>
+                                                {r.tier === 'rush' ? 'Rush' : 'Priority'}
+                                              </Text>
+                                            ) : null}
+                                            <Text v="caption" tone="muted" style={{ marginLeft: 'auto' }}>
+                                              {clock(r.placed_at)}
+                                            </Text>
+                                          </View>
+                                          <Text v="footnote" tone="secondary" numberOfLines={1}>{`${r.client_name} · ${r.product_name}`}</Text>
+                                        </Pressable>
+                                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+                                          <Text v="caption" tone="muted" numberOfLines={1} style={{ flexShrink: 1 }}>
+                                            {howPlaced(r)}
+                                          </Text>
+                                          {r.trace.length || r.reason ? (
+                                            <Pressable hitSlop={8} onPress={() => setWhy(why === wk ? null : wk)} style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+                                              <Text v="caption" style={{ fontWeight: '600', color: c.accent }}>
+                                                {why === wk ? 'Hide' : 'Why'}
+                                              </Text>
+                                              <Icon name={why === wk ? 'chevron-up' : 'chevron-down'} size={11} color={c.accent} />
+                                            </Pressable>
+                                          ) : null}
+                                        </View>
                                         {why === wk ? (
-                                          <View style={{ gap: 2, marginTop: 2 }}>
+                                          <View style={{ gap: 3, marginTop: space[2], padding: space[3], borderRadius: 12, backgroundColor: c.surfaceMuted }}>
                                             {r.reason ? (
-                                              <Text v="caption" tone="secondary">
+                                              <Text v="caption" style={{ fontWeight: '600' }}>
                                                 {r.reason}
                                               </Text>
                                             ) : null}
-                                            {r.trace.map((s, n) => (
-                                              <Text key={n} v="caption" tone="secondary">{`${n + 1}. ${stepText(s, r.department_name, r.product_name)}`}</Text>
+                                            {r.trace.map((st, n) => (
+                                              <Text key={n} v="caption" tone="secondary">{`${n + 1}. ${stepText(st, r.department_name, r.product_name)}`}</Text>
                                             ))}
                                           </View>
                                         ) : null}
@@ -576,11 +581,11 @@ export function GivenTab({ today, nobody, toGive, onTab }: { today: string; nobo
                                         <Pressable
                                           accessibilityRole="button"
                                           accessibilityLabel={`Give ${r.number} ${stageName(r.stage)} to someone else`}
-                                          hitSlop={4}
+                                          hitSlop={6}
                                           onPress={() => setTarget({ orderId: r.order_id, stage: r.stage, number: r.number, holderId: undefined, holderName: r.person_name })}
-                                          style={({ pressed }) => ({ alignSelf: 'center', marginHorizontal: space[3], width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? c.surfacePressed : c.surface, borderWidth: 1, borderColor: c.border })}
+                                          style={({ pressed }) => ({ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? c.surfacePressed : c.surfaceMuted })}
                                         >
-                                          <Icon name="swap-horizontal" size={17} color={c.text} />
+                                          <Icon name="swap-horizontal" size={16} color={c.textSecondary} />
                                         </Pressable>
                                       ) : null}
                                     </View>

@@ -1,17 +1,12 @@
 import { useState } from 'react'
-import { View } from 'react-native'
-import Svg, { G, Path, Rect, Text as SvgText, TSpan } from 'react-native-svg'
+import { Text as RNText, View } from 'react-native'
+import Svg, { G, Path, Rect, Text as SvgText } from 'react-native-svg'
 import { type StageTone, useTheme } from '@/theme'
 import { familyFor } from '@/theme/tokens'
 
 export type FlowRow = { client: string; dept: string; deptOrder: number; personId: string; person: string; tone: StageTone }
 
-type Node = { col: number; key: string; name: string; value: number; y: number; h: number; rank: number; tone: StageTone }
-type Link = { s: Node; t: Node; v: number; sy: number; ty: number }
-
 const OTHERS = 'Others'
-const PAD = 12
-const BAR = 6
 const short = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s)
 
 function keep(names: string[], n: number) {
@@ -21,133 +16,256 @@ function keep(names: string[], n: number) {
   return new Set(ranked.length > n + 1 ? ranked.slice(0, n).map(([x]) => x) : ranked.map(([x]) => x))
 }
 
-function layout(rows: FlowRow[], height: number, full: boolean) {
+type Side = { key: string; name: string; value: number; y: number; h: number; tone: StageTone | null; rank: number }
+type Bond = { s: Side; t: Side; v: number; tone: StageTone; sy: number; sw: number; ty: number; tw: number }
+
+const UNIT = 11
+const MIN = 30
+const GAP = 8
+
+function pair(items: { s: string; sName: string; sTone: StageTone | null; sRank: number; t: string; tName: string; tTone: StageTone | null; tRank: number; tone: StageTone }[]) {
+  const left = new Map<string, Side>()
+  const right = new Map<string, Side>()
+  const bonds = new Map<string, Bond>()
+  const at = (m: Map<string, Side>, key: string, name: string, tone: StageTone | null, rank: number) => {
+    const was = m.get(key)
+    if (was) return was
+    const n: Side = { key, name, value: 0, y: 0, h: 0, tone, rank }
+    m.set(key, n)
+    return n
+  }
+  for (const it of items) {
+    const s = at(left, it.s, it.sName, it.sTone, it.sRank)
+    const t = at(right, it.t, it.tName, it.tTone, it.tRank)
+    s.value += 1
+    t.value += 1
+    const id = `${it.s}>${it.t}`
+    const b = bonds.get(id) ?? { s, t, v: 0, tone: it.tone, sy: 0, sw: 0, ty: 0, tw: 0 }
+    b.v += 1
+    bonds.set(id, b)
+  }
+  const order = (a: Side, b: Side) => (a.key === OTHERS ? 1 : 0) - (b.key === OTHERS ? 1 : 0) || a.rank - b.rank || b.value - a.value || a.name.localeCompare(b.name)
+  const cols = [[...left.values()].sort(order), [...right.values()].sort(order)]
+  const tall = (c: Side[]) => c.reduce((a, n) => a + Math.max(MIN, n.value * UNIT), 0) + GAP * Math.max(0, c.length - 1)
+  const height = Math.max(...cols.map(tall))
+  for (const c of cols) {
+    let y = (height - tall(c)) / 2
+    for (const n of c) {
+      n.y = y
+      n.h = Math.max(MIN, n.value * UNIT)
+      y += n.h + GAP
+    }
+  }
+  const bs = [...bonds.values()]
+  for (const n of cols[0]) {
+    let o = n.y
+    for (const b of bs.filter((x) => x.s === n).sort((a, z) => a.t.y - z.t.y)) {
+      b.sy = o
+      b.sw = (b.v / n.value) * n.h
+      o += b.sw
+    }
+  }
+  for (const n of cols[1]) {
+    let o = n.y
+    for (const b of bs.filter((x) => x.t === n).sort((a, z) => a.s.y - z.s.y)) {
+      b.ty = o
+      b.tw = (b.v / n.value) * n.h
+      o += b.tw
+    }
+  }
+  return { cols, bonds: bs, height }
+}
+
+function Pair({ title, data }: { title: string; data: ReturnType<typeof pair> }) {
+  const { c } = useTheme()
+  const [width, setWidth] = useState(0)
+  const nw = Math.min(156, Math.floor(width * 0.42))
+  const chars = Math.max(6, Math.floor((nw - 34) / 6.6))
+  const node = (n: Side, x: number, key: string) => {
+    const fill = n.tone ? c.stage[n.tone].soft : c.surfaceMuted
+    const ink = n.tone ? c.stage[n.tone].text : c.text
+    const cy = n.y + n.h / 2
+    return (
+      <G key={key}>
+        <Rect x={x} y={n.y} width={nw} height={n.h} rx={9} fill={fill} />
+        {n.tone ? <Rect x={x} y={n.y + 6} width={3} height={n.h - 12} rx={1.5} fill={c.stage[n.tone].solid} /> : null}
+        <SvgText x={x + 10} y={cy} dy={4} fontSize={12} fontFamily={familyFor('500')} fill={ink}>
+          {short(n.name, chars)}
+        </SvgText>
+        <SvgText x={x + nw - 10} y={cy} dy={4} textAnchor="end" fontSize={12} fontFamily={familyFor('600')} fill={n.tone ? ink : c.textSecondary}>
+          {String(n.value)}
+        </SvgText>
+      </G>
+    )
+  }
+  const x0 = nw
+  const x1 = width - nw
+  const m = (x0 + x1) / 2
+  return (
+    <View style={{ gap: 8 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        {title.split('|').map((h) => (
+          <Head key={h} text={h} />
+        ))}
+      </View>
+      <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ height: data.height }}>
+        {width > 0 ? (
+          <Svg width={width} height={data.height}>
+            {data.bonds.map((b, i) => (
+              <Path
+                key={i}
+                d={`M${x0},${b.sy} C${m},${b.sy} ${m},${b.ty} ${x1},${b.ty} L${x1},${b.ty + b.tw} C${m},${b.ty + b.tw} ${m},${b.sy + b.sw} ${x0},${b.sy + b.sw} Z`}
+                fill={c.stage[b.tone].solid}
+                fillOpacity={0.26}
+              />
+            ))}
+            {data.cols[0].map((n) => node(n, 0, `l${n.key}`))}
+            {data.cols[1].map((n) => node(n, width - nw, `r${n.key}`))}
+          </Svg>
+        ) : null}
+      </View>
+    </View>
+  )
+}
+
+function Head({ text }: { text: string }) {
+  const { c } = useTheme()
+  return <RNText style={{ fontSize: 11, letterSpacing: 0.4, textTransform: 'uppercase', color: c.textMuted, fontFamily: familyFor('600') }}>{text}</RNText>
+}
+
+export function FlowPair({ rows }: { rows: FlowRow[] }) {
   const clients = keep(
     rows.map((r) => r.client),
-    full ? 40 : 5,
+    5,
   )
   const people = keep(
     rows.map((r) => r.personId),
-    full ? 60 : 7,
+    7,
   )
-  const nodes = new Map<string, Node>()
-  const node = (col: number, key: string, name: string, rank: number, tone: StageTone = 'hold') => {
-    const id = `${col}:${key}`
-    const was = nodes.get(id)
-    if (was) return was
-    const n: Node = { col, key, name, value: 0, y: 0, h: 0, rank, tone }
-    nodes.set(id, n)
-    return n
-  }
-  const links = new Map<string, Link>()
-  const add = (s: Node, t: Node) => {
-    const id = `${s.col}:${s.key}>${t.key}`
-    const l = links.get(id) ?? { s, t, v: 0, sy: 0, ty: 0 }
-    l.v += 1
-    links.set(id, l)
-  }
-  for (const r of rows) {
-    const d = node(1, r.dept, r.dept, r.deptOrder, r.tone)
-    const c = clients.has(r.client) ? node(0, r.client, r.client, 0) : node(0, OTHERS, OTHERS, 0)
-    const p = people.has(r.personId) ? node(2, r.personId, r.person, 0) : node(2, OTHERS, OTHERS, 0)
-    add(c, d)
-    add(d, p)
-  }
-  const all = [...nodes.values()]
-  const ls = [...links.values()]
-  for (const n of all) n.value = Math.max(ls.filter((l) => l.s === n).reduce((a, l) => a + l.v, 0), ls.filter((l) => l.t === n).reduce((a, l) => a + l.v, 0))
-  for (const n of all.filter((x) => x.col === 2)) {
-    const into = ls.filter((l) => l.t === n).sort((a, b) => b.v - a.v)[0]
-    n.rank = into ? into.s.rank : 0
-    n.tone = into ? into.s.tone : 'hold'
-  }
-  const cols = [0, 1, 2].map((col) =>
-    all
-      .filter((n) => n.col === col)
-      .sort((a, b) => (a.key === OTHERS ? 1 : 0) - (b.key === OTHERS ? 1 : 0) || a.rank - b.rank || b.value - a.value || a.name.localeCompare(b.name)),
+  const first = pair(
+    rows.map((r) => {
+      const k = clients.has(r.client) ? r.client : OTHERS
+      return { s: k, sName: k, sTone: null, sRank: 0, t: r.dept, tName: r.dept, tTone: r.tone, tRank: r.deptOrder, tone: r.tone }
+    }),
   )
-  const k = Math.min(...cols.filter((c) => c.length).map((c) => (height - PAD * (c.length - 1)) / c.reduce((a, n) => a + n.value, 0)))
-  for (const c of cols) {
-    const total = c.reduce((a, n) => a + n.value * k, 0) + PAD * (c.length - 1)
-    let y = (height - total) / 2
-    for (const n of c) {
-      n.y = y
-      n.h = Math.max(n.value * k, 2)
-      y += n.h + PAD
-    }
-  }
-  for (const n of all) {
-    let o = n.y
-    for (const l of ls.filter((x) => x.s === n).sort((a, b) => a.t.y - b.t.y)) {
-      l.sy = o
-      o += l.v * k
-    }
-    let i = n.y
-    for (const l of ls.filter((x) => x.t === n).sort((a, b) => a.s.y - b.s.y)) {
-      l.ty = i
-      i += l.v * k
-    }
-  }
-  return { cols, links: ls, k }
-}
-
-function band(x0: number, x1: number, sy: number, ty: number, w: number) {
-  const m = (x0 + x1) / 2
-  return `M${x0},${sy} C${m},${sy} ${m},${ty} ${x1},${ty} L${x1},${ty + w} C${m},${ty + w} ${m},${sy + w} ${x0},${sy + w} Z`
-}
-
-export const flowSize = (rows: FlowRow[]) => Math.max(new Set(rows.map((r) => r.client)).size, new Set(rows.map((r) => r.personId)).size, new Set(rows.map((r) => r.dept)).size)
-
-export function FlowChart({ rows, size }: { rows: FlowRow[]; size?: { width: number; height: number } }) {
-  const { c } = useTheme()
-  const [measured, setWidth] = useState(0)
-  const full = !!size
-  const width = size?.width ?? measured
-  const height = size?.height ?? Math.max(180, Math.min(9, flowSize(rows)) * 30)
-  const PILL = full ? 136 : 92
-  const fs = full ? 14 : 11
-  const { cols, links, k } = layout(rows, height, full)
-  const mid = width / 2
-  const xOf = (col: number) => (col === 0 ? 0 : col === 1 ? mid - PILL / 2 : width - BAR)
-  const right = (col: number) => (col === 1 ? mid + PILL / 2 : xOf(col) + BAR)
-  const gap = mid - PILL / 2 - BAR
-  const chars = full ? 60 : Math.max(6, Math.floor((gap - 22) / 6.4))
-  const font = familyFor('500')
-  const label = (x: number, y: number, anchor: 'start' | 'end', name: string, n: number, key: string) => (
-    <G key={key}>
-      {[true, false].map((halo) => (
-        <SvgText key={String(halo)} x={x} y={y} dy={4} textAnchor={anchor} fontSize={fs} fontFamily={font} fill={halo ? c.surface : c.text} stroke={halo ? c.surface : undefined} strokeWidth={halo ? 3 : 0} strokeLinejoin="round">
-          {short(name, chars)}
-          <TSpan fill={halo ? c.surface : c.textSecondary}>{` ${n}`}</TSpan>
-        </SvgText>
-      ))}
-    </G>
+  const second = pair(
+    rows.map((r) => {
+      const k = people.has(r.personId) ? r.personId : OTHERS
+      return { s: r.dept, sName: r.dept, sTone: r.tone, sRank: r.deptOrder, t: k, tName: people.has(r.personId) ? r.person : OTHERS, tTone: null, tRank: 0, tone: r.tone }
+    }),
   )
   return (
-    <View onLayout={(e) => !full && setWidth(e.nativeEvent.layout.width)} style={{ height, width: full ? width : undefined }} accessibilityLabel="Flow of stages from clients to departments to people">
-      {width > 0 ? (
-        <Svg width={width} height={height}>
-          {links.map((l, i) => (
-            <Path key={i} d={band(right(l.s.col), xOf(l.t.col), l.sy, l.ty, l.v * k)} fill={c.stage[l.s.col === 1 ? l.s.tone : l.t.tone].solid} fillOpacity={0.22} />
-          ))}
-          {cols[0]?.map((n) => (
-            <Rect key={`c${n.key}`} x={0} y={n.y} width={BAR} height={n.h} rx={2} fill={c.textMuted} />
-          ))}
-          {cols[2]?.map((n) => (
-            <Rect key={`p${n.key}`} x={width - BAR} y={n.y} width={BAR} height={n.h} rx={2} fill={c.stage[n.tone].solid} />
-          ))}
-          {cols[1]?.map((n) => (
-            <G key={`d${n.key}`}>
-              <Rect x={mid - PILL / 2} y={n.y + n.h / 2 - Math.max(n.h, fs + 8) / 2} width={PILL} height={Math.max(n.h, fs + 8)} rx={Math.min(8, Math.max(n.h, fs + 8) / 2)} fill={c.stage[n.tone].soft} stroke={c.stage[n.tone].solid} strokeWidth={1.5} />
-              <SvgText x={mid} y={n.y + n.h / 2} dy={4} textAnchor="middle" fontSize={fs} fontFamily={familyFor('600')} fill={c.stage[n.tone].text}>
-                {`${short(n.name, full ? 30 : 12)} ${n.value}`}
+    <View style={{ gap: 18 }}>
+      <Pair title="Clients|Departments" data={first} />
+      <Pair title="Departments|People" data={second} />
+    </View>
+  )
+}
+
+const W_NODE = 168
+const W_GAP = 120
+const W_HEAD = 30
+
+function wide(rows: FlowRow[]) {
+  const cols: Map<string, Side>[] = [new Map(), new Map(), new Map()]
+  const bonds = new Map<string, Bond & { from: number }>()
+  const at = (col: number, key: string, name: string, tone: StageTone | null, rank: number) => {
+    const m = cols[col]
+    const was = m.get(key)
+    if (was) return was
+    const n: Side = { key, name, value: 0, y: 0, h: 0, tone, rank }
+    m.set(key, n)
+    return n
+  }
+  const bond = (from: number, s: Side, t: Side, tone: StageTone) => {
+    const id = `${from}:${s.key}>${t.key}`
+    const b = bonds.get(id) ?? { s, t, v: 0, tone, sy: 0, sw: 0, ty: 0, tw: 0, from }
+    b.v += 1
+    bonds.set(id, b)
+  }
+  for (const r of rows) {
+    const cl = at(0, r.client, r.client, null, 0)
+    const d = at(1, r.dept, r.dept, r.tone, r.deptOrder)
+    const p = at(2, r.personId, r.person, null, 0)
+    cl.value += 1
+    d.value += 1
+    p.value += 1
+    bond(0, cl, d, r.tone)
+    bond(1, d, p, r.tone)
+  }
+  const order = (a: Side, b: Side) => a.rank - b.rank || b.value - a.value || a.name.localeCompare(b.name)
+  const list = cols.map((m) => [...m.values()].sort(order))
+  const hOf = (n: Side) => Math.max(36, n.value * 16)
+  const tall = (c: Side[]) => c.reduce((a, n) => a + hOf(n), 0) + 12 * Math.max(0, c.length - 1)
+  const inner = Math.max(...list.map(tall), 120)
+  for (const c of list) {
+    let y = W_HEAD + (inner - tall(c)) / 2
+    for (const n of c) {
+      n.y = y
+      n.h = hOf(n)
+      y += n.h + 12
+    }
+  }
+  const bs = [...bonds.values()]
+  for (const c of list)
+    for (const n of c) {
+      let o = n.y
+      for (const b of bs.filter((x) => x.s === n).sort((a, z) => a.t.y - z.t.y)) {
+        b.sy = o
+        b.sw = (b.v / n.value) * n.h
+        o += b.sw
+      }
+      let i = n.y
+      for (const b of bs.filter((x) => x.t === n).sort((a, z) => a.s.y - z.s.y)) {
+        b.ty = i
+        b.tw = (b.v / n.value) * n.h
+        i += b.tw
+      }
+    }
+  return { list, bonds: bs, width: W_NODE * 3 + W_GAP * 2, height: W_HEAD + inner + 8 }
+}
+
+export const wideSize = (rows: FlowRow[]) => {
+  const w = wide(rows)
+  return { width: w.width, height: w.height }
+}
+
+export function FlowWide({ rows }: { rows: FlowRow[] }) {
+  const { c } = useTheme()
+  const w = wide(rows)
+  const xOf = (col: number) => col * (W_NODE + W_GAP)
+  return (
+    <Svg width={w.width} height={w.height}>
+      {['Clients', 'Departments', 'People'].map((h, col) => (
+        <SvgText key={h} x={xOf(col) + 2} y={14} fontSize={11} letterSpacing={0.6} fontFamily={familyFor('600')} fill={c.textMuted}>
+          {h.toUpperCase()}
+        </SvgText>
+      ))}
+      {w.bonds.map((b, i) => {
+        const x0 = xOf(b.from) + W_NODE
+        const x1 = xOf(b.from + 1)
+        const m = (x0 + x1) / 2
+        return <Path key={i} d={`M${x0},${b.sy} C${m},${b.sy} ${m},${b.ty} ${x1},${b.ty} L${x1},${b.ty + b.tw} C${m},${b.ty + b.tw} ${m},${b.sy + b.sw} ${x0},${b.sy + b.sw} Z`} fill={c.stage[b.tone].solid} fillOpacity={0.26} />
+      })}
+      {w.list.map((col, ci) =>
+        col.map((n) => {
+          const x = xOf(ci)
+          const ink = n.tone ? c.stage[n.tone].text : c.text
+          const cy = n.y + n.h / 2
+          return (
+            <G key={`${ci}${n.key}`}>
+              <Rect x={x} y={n.y} width={W_NODE} height={n.h} rx={10} fill={n.tone ? c.stage[n.tone].soft : c.surfaceMuted} />
+              {n.tone ? <Rect x={x} y={n.y + 7} width={3} height={n.h - 14} rx={1.5} fill={c.stage[n.tone].solid} /> : null}
+              <SvgText x={x + 12} y={cy} dy={4.5} fontSize={13} fontFamily={familyFor('500')} fill={ink}>
+                {short(n.name, 19)}
+              </SvgText>
+              <SvgText x={x + W_NODE - 12} y={cy} dy={4.5} textAnchor="end" fontSize={13} fontFamily={familyFor('600')} fill={n.tone ? ink : c.textSecondary}>
+                {String(n.value)}
               </SvgText>
             </G>
-          ))}
-          {cols[0]?.map((n) => label(BAR + 6, n.y + n.h / 2, 'start', n.name, n.value, `cl${n.key}`))}
-          {cols[2]?.map((n) => label(width - BAR - 6, n.y + n.h / 2, 'end', n.name, n.value, `pl${n.key}`))}
-        </Svg>
-      ) : null}
-    </View>
+          )
+        }),
+      )}
+    </Svg>
   )
 }

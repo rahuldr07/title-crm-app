@@ -5,7 +5,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 import { scheduleOnRN } from 'react-native-worklets'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { radius, space, useTheme } from '@/theme'
-import { FlowChart, flowSize, type FlowRow } from '@/ui/flow'
+import { FlowWide, type FlowRow, wideSize } from '@/ui/flow'
 import { Icon, Text } from '@/ui/kit'
 
 const MAX = 4
@@ -22,14 +22,15 @@ function Round({ icon, label, onPress }: { icon: 'add' | 'remove' | 'scan-outlin
 function Canvas({ rows, area }: { rows: FlowRow[]; area: { width: number; height: number } }) {
   const { c } = useTheme()
   const box = { width: area.width, height: area.height - 64 }
-  const w = Math.max(560, box.width)
-  const size = { width: w, height: Math.max((box.height * w) / box.width, flowSize(rows) * 40) }
+  const size = wideSize(rows)
   const fit = Math.min(box.width / size.width, box.height / size.height) * 0.96
-  const scale = useSharedValue(fit)
-  const tx = useSharedValue(0)
+  const start = Math.max(fit, Math.min(1, box.height / size.height))
+  const startX = Math.max(0, (size.width * start - box.width) / 2 + space[3])
+  const scale = useSharedValue(start)
+  const tx = useSharedValue(startX)
   const ty = useSharedValue(0)
-  const [zoom, setZoom] = useState(1)
-  const report = (s: number) => setZoom(Math.round((s / fit) * 100) / 100)
+  const [zoom, setZoom] = useState(start)
+  const report = (s: number) => setZoom(Math.round(s * 100) / 100)
   const clamp = (s: number) => {
     'worklet'
     return Math.min(Math.max(s, fit * 0.6), MAX)
@@ -94,7 +95,7 @@ function Canvas({ rows, area }: { rows: FlowRow[]; area: { width: number; height
       <GestureDetector gesture={gesture}>
         <View style={{ width: box.width, height: box.height, overflow: 'hidden', backgroundColor: c.surface }}>
           <Animated.View style={[{ position: 'absolute', left: (box.width - size.width) / 2, top: (box.height - size.height) / 2, width: size.width, height: size.height }, style]}>
-            <FlowChart rows={rows} size={size} />
+            <FlowWide rows={rows} />
           </Animated.View>
         </View>
       </GestureDetector>
@@ -122,17 +123,10 @@ export function FlowFull({ open, rows, title, onClose }: { open: boolean; rows: 
           <View style={{ flex: 1 }}>
             <Text v="headline">{title}</Text>
             <Text v="caption" tone="secondary">
-              Pinch or use + and − to zoom. Drag to move. Double tap to zoom in or fit.
+              Drag to move around and pinch to zoom. The square button shows the whole chart.
             </Text>
           </View>
           <Round icon="close" label="Close the chart" onPress={onClose} />
-        </View>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: space[4], paddingTop: space[2] }}>
-          {['Clients', 'Departments', 'People'].map((h) => (
-            <Text key={h} v="caption" tone="muted" style={{ fontWeight: '600' }}>
-              {h}
-            </Text>
-          ))}
         </View>
         <View style={{ flex: 1, marginBottom: insets.bottom }} onLayout={(e) => setBox({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}>
           {open && box ? <Canvas key={`${box.width}x${box.height}`} rows={rows} area={box} /> : null}
