@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Btn, LinkButton } from '@/shared/ui/Button'
 import { DataTable } from '@/shared/ui/DataTable'
 import { Note } from '@/shared/ui/Layout'
@@ -132,11 +133,19 @@ export function DeptTable({ rows, onPick, onNotify }: { rows: readonly ChartRow[
   )
 }
 
+const FIRST = 6
+
 export function StaffTable({ members, onQueue, onNotify }: { members: readonly Member[]; onQueue: (id: string) => void; onNotify: (m: Member) => void }) {
+  const [all, setAll] = useState(false)
+  const [query, setQuery] = useState('')
+  const shown = all || query.trim() || members.length <= FIRST ? members : members.slice(0, FIRST)
   return (
     <DataTable
       noun="people"
       paged={false}
+      query={query}
+      onQuery={setQuery}
+      {...(members.length > FIRST && !query.trim() ? { below: <LinkButton onClick={() => setAll(!all)}>{all ? 'Show fewer' : `View all staff (${members.length})`}</LinkButton> } : {})}
       mobile="cards"
       min={980}
       features={{ menu: false }}
@@ -152,7 +161,7 @@ export function StaffTable({ members, onQueue, onNotify }: { members: readonly M
         { l: 'Stage time', w: 100, f: 0 },
         { l: 'Action', pin: 'end', sort: false },
       ]}
-      rows={members.map((x) => {
+      rows={shown.map((x) => {
         const load = x.done + x.pending
         return {
           id: x.id,
@@ -186,7 +195,7 @@ export function OrderQueue({ tasks, at, onOpen, onNotify, memberOf, emptyText }:
   return (
     <DataTable
       noun="stages"
-      paged={false}
+      pageSize={FIRST}
       mobile="cards"
       min={780}
       features={{ menu: false }}
