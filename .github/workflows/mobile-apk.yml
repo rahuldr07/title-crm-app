@@ -1,0 +1,69 @@
+name: Mobile APK
+
+on:
+  push:
+    branches: [mobile-app]
+    paths: ['mobile/**', '.github/workflows/mobile-apk.yml']
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: mobile
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    name: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('mobile/package-lock.json') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - run: npm ci
+
+      - name: Generate the Android project
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Build the APK
+        working-directory: mobile/android
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Name the APK
+        run: cp android/app/build/outputs/apk/release/app-release.apk "title-crm-${{ github.run_number }}.apk"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: title-crm-apk
+          path: mobile/title-crm-${{ github.run_number }}.apk
+
+      - name: Publish a test release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "mobile-apk-${{ github.run_number }}" "title-crm-${{ github.run_number }}.apk"
+          --target "${{ github.sha }}" --prerelease --latest=false
+          --title "Title CRM Android test ${{ github.run_number }}"
+          --notes "Android test build from ${{ github.sha }} on mobile-app. Signed with a test key, demo data. Sign in as staff@demo, lead@demo, hr@demo or admin@demo with any password and code 123456."
