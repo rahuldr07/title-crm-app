@@ -37,6 +37,12 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 12 Dec (branch `ui-switch`): the leave form's Who else is on leave panel shows only approved
+  leave in the person's own departments unless the viewer holds `leave.view`, covers every month
+  the request runs into, and is hidden while leave comes from the server. Order documents keep
+  their dates editable after a type is picked; the Orders list uses the saved page size in both
+  layouts; a table's `below` row also shows on phone cards. Initial JS budget 261 KB (owner,
+  12 Dec).
 - 11 Dec (branch `ui-switch`): `main` and `newchanges` merged, with both looks kept behind a
   per-person Layout choice in Settings › Appearance (Reference, the default, or Original). The
   choice is stored per person in the browser and on the server (`appearance` module, migration

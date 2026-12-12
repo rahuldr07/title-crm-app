@@ -7,12 +7,12 @@ export interface OffDay {
   off: readonly Leave[]
 }
 
-export function othersOff(leave: readonly Leave[], personId: string, month: Date): { days: (OffDay | null)[]; list: Leave[] } {
+export function othersOff(leave: readonly Leave[], personId: string, month: Date, seen: (l: Leave) => boolean = () => true): { days: (OffDay | null)[]; list: Leave[] } {
   const y = month.getFullYear()
   const m = month.getMonth()
   const first = new Date(y, m, 1)
   const last = new Date(y, m + 1, 0)
-  const live = leave.filter((l) => l.who !== personId && (l.st === 'approved' || l.st === 'pending'))
+  const live = leave.filter((l) => l.who !== personId && (l.st === 'approved' || l.st === 'pending') && seen(l))
   const list = live.filter((l) => iso(l.from) <= iso(last) && iso(l.to) >= iso(first)).sort((a, b) => a.from.getTime() - b.from.getTime())
   const lead = (first.getDay() + 6) % 7
   const days: (OffDay | null)[] = Array.from({ length: lead }, () => null)
@@ -21,4 +21,11 @@ export function othersOff(leave: readonly Leave[], personId: string, month: Date
     days.push({ key, day: d, off: list.filter((l) => iso(l.from) <= key && iso(l.to) >= key) })
   }
   return { days, list }
+}
+
+export function monthsBetween(start: Date, end: Date): Date[] {
+  const out: Date[] = []
+  const stop = new Date(end.getFullYear(), end.getMonth(), 1)
+  for (let m = new Date(start.getFullYear(), start.getMonth(), 1); m <= stop && out.length < 3; m = new Date(m.getFullYear(), m.getMonth() + 1, 1)) out.push(m)
+  return out
 }

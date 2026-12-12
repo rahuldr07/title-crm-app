@@ -50,7 +50,6 @@ const RECORDS: readonly string[] = ['delivered', 'finished', 'all']
 const BOARDLESS: readonly string[] = ['delivered', 'finished']
 
 const BOARD_ROWS = 100
-const PAGE_ROWS = 6
 
 export default function Orders() {
   const statuses = useStatuses()
@@ -83,8 +82,7 @@ export default function Orders() {
   const record = RECORDS.includes(pill)
   const home = homeSort(pill)
   const reference = useVariant() === 'reference'
-  const chosen = usePageSize()
-  const size = reference && !phone ? PAGE_ROWS : chosen
+  const size = usePageSize()
   const page = Math.max(0, (Number(view.p) || 1) - 1)
   const filterKey = JSON.stringify(savedSearch({ ...view, q: searchOf({ query: view.q }) ?? '' }))
   const orderQuery = useMemo(() => queryOf(JSON.parse(filterKey) as OrdersView, pill, board ? BOARD_ROWS : size, !board && (record || (reference && !phone)) ? page * size : 0), [filterKey, pill, board, size, record, page, phone, reference])
@@ -282,7 +280,6 @@ export default function Orders() {
             ...(signed ? [{ l: 'Signals', w: 120, hideBelow: 'lg' as const }] : []),
           ]}
           rows={rows}
-          {...(reference && !phone ? { pageSize: PAGE_ROWS } : {})}
           {...(RECORDS.includes(pill) || (reference && !phone) ? { page: (Number(view.p) || 1) - 1, onPage: (i: number) => navigate({ to: '/orders', search: { ...view, p: i ? String(i + 1) : undefined }, replace: true }) } : { kind: 'queue' as const })}
           emptyText={list.failed ? 'The orders could not be read from the server.' : list.base ? 'No orders in this view match these filters. Remove a filter above, or clear them all.' : wide ? 'No orders are in this view.' : 'Nothing here right now. Orders show up here on their own when they reach you.'}
         />

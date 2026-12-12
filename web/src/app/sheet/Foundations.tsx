@@ -1,4 +1,5 @@
 import { Icon } from '@/shared/ui/Icon'
+import { Glyph } from '@/shared/ui/IntentIcon'
 import { HUES } from '@/shared/lib/hue'
 import { MailButton } from '@/shared/ui/Anchor'
 import { Btn, IconButton, LinkButton, Press } from '@/shared/ui/Button'
@@ -189,6 +190,11 @@ export function Buttons() {
             <IconButton size="icon" label="Add a charge" disabled why="The order is already invoiced.">
               <Plus />
             </IconButton>
+            <span className="inline-flex h-4 w-4">
+              <Glyph>
+                <path d="M4 6l4 4 4-4" />
+              </Glyph>
+            </span>
             <span className="gal-mono">4192254-2</span>
             <CopyButton value="4192254-2" what="order number" />
           </Row>

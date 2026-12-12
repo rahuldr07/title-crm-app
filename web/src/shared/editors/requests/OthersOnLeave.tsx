@@ -1,22 +1,43 @@
+import type { Leave } from '@/data/types'
+import { useSession } from '@/domain/auth/SessionProvider'
+import { useLeaveBook } from '@/domain/leave/leaveBook'
 import { useLeave } from '@/domain/leave/leaveStore'
-import { whoName } from '@/domain/people/roster'
+import { useStaff, whoName } from '@/domain/people/roster'
 import { cn } from '@/shared/lib/cn'
 import { fmtDate, iso, monthLabel } from '@/shared/lib/format'
 import { Chip } from '@/shared/ui/Chip'
-import { othersOff } from './othersOff'
+import { monthsBetween, othersOff } from './othersOff'
 
 const WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 
 const first = (name: string) => name.split(' ')[0] ?? name
 
 export function OthersOnLeave({ personId, start, end }: { personId: string; start: Date; end: Date }) {
+  const { me, can } = useSession()
+  const book = useLeaveBook()
   const leave = useLeave()
-  const { days, list } = othersOff(leave, personId, start)
+  const staff = useStaff()
+  if (book.server) return null
+  const all = can('leave.view')
+  const mine = staff.find((p) => p.id === personId)?.dep ?? me.dep
+  const near = new Set(staff.filter((p) => p.active !== false && p.dep.some((x) => mine.includes(x))).map((p) => p.id))
+  const seen = (l: Leave) => (all ? true : l.st === 'approved' && near.has(l.who))
+  return (
+    <>
+      {monthsBetween(start, end).map((m) => (
+        <Month key={iso(m)} leave={leave} personId={personId} month={m} start={start} end={end} seen={seen} />
+      ))}
+    </>
+  )
+}
+
+function Month({ leave, personId, month, start, end, seen }: { leave: readonly Leave[]; personId: string; month: Date; start: Date; end: Date; seen: (l: Leave) => boolean }) {
+  const { days, list } = othersOff(leave, personId, month, seen)
   const from = iso(start)
   const to = iso(end)
   return (
-    <section aria-label={`Who else is on leave in ${monthLabel(start)}`} className="mb-4 rounded-card border border-border p-3">
-      <h3 className="tf-heading mb-2">Who else is on leave in {monthLabel(start)}</h3>
+    <section aria-label={`Who else is on leave in ${monthLabel(month)}`} className="mb-4 rounded-card border border-border p-3">
+      <h3 className="tf-heading mb-2">Who else is on leave in {monthLabel(month)}</h3>
       <div aria-hidden="true" className="grid grid-cols-7 gap-1 text-center text-xs">
         {WEEK.map((w) => (
           <span key={w} className="font-semibold text-ink2">

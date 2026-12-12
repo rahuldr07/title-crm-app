@@ -91,7 +91,7 @@ export function DocumentsTab({ me, orderId, docs, locked, server, onRefuse }: { 
   }
   const edit = (d: OrderDoc, key: 'kind' | 'recorded' | 'bookPage' | 'instrument', v: string) => onRefuse(setDoc(me, orderId, d.id, key, v))
   const typed = (d: OrderDoc, key: 'recorded' | 'bookPage' | 'instrument', label: string, placeholder: string) =>
-    d.kind ? { v: d[key] ? (key === 'recorded' ? fmtUsDate(d[key]) : d[key]) : '—', mono: true, ...(key === 'recorded' && d.recorded ? { sort: parseUsDate(d.recorded).getTime() } : {}) } : { raw: <Input mono label={label} placeholder={placeholder} {...blockedBy(locked)} value={d[key]} onChange={(e) => edit(d, key, e.target.value)} /> }
+    locked ? { v: d[key] ? (key === 'recorded' ? fmtUsDate(d[key]) : d[key]) : '—', mono: true, ...(key === 'recorded' && d.recorded ? { sort: parseUsDate(d.recorded).getTime() } : {}) } : { raw: <Input mono label={label} placeholder={placeholder} value={d[key]} onChange={(e) => edit(d, key, e.target.value)} /> }
   return (
     <Card>
       <CardHead
