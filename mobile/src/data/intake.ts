@@ -244,6 +244,18 @@ export function makeIntake(deps: IntakeDeps) {
       duplicate_of_order_version: dup?.lock_version ?? null,
       duplicate_of_order_created_at: dup?.received_at ?? null,
       text_body: s.body,
+      problem: null,
+      ordered_by_address: s.from[0],
+      ordered_by_name: s.from[1],
+      client_via: 'sender',
+      forwarded_by_client: false,
+      kind: s.status === 'dismissed' ? 'not_order' : 'new_order',
+      position: 1,
+      orders_in_mail: 1,
+      automatic: false,
+      reasons: null,
+      skipped: null,
+      history: [],
     }
   })
 
@@ -257,12 +269,12 @@ export function makeIntake(deps: IntakeDeps) {
   }
   const decided = () => ({ decided_by_id: deps.me()?.id ?? null, decided_at: new Date().toISOString() })
   const strip = (d: DraftDetail): Draft => {
-    const { text_body: _, ...rest } = d
+    const { text_body: _, history: __, ...rest } = d
     return rest
   }
 
   return {
-    address: () => ({ address: 'orders.borassus@in.titlecrm.example', created_at: ago(60 * 24 * 90), can_rotate: false }),
+    address: () => ({ address: 'orders.borassus@in.titlecrm.example', created_at: ago(60 * 24 * 90), can_rotate: false, automatic_paused: false }),
     list(status: DraftStatus | 'waiting'): Draft[] {
       const keep = status === 'waiting' ? (d: Draft) => d.status === 'ready' || d.status === 'needs_review' : (d: Draft) => d.status === status
       return drafts.filter(keep).map(strip)

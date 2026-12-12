@@ -40,6 +40,7 @@ export function searchDemo(q: string, orders: Order[], caps: string[]): SearchRe
     name: s.name,
     departments: s.dept.map((d) => roster.DEPARTMENTS.find((x) => x.code === d)?.name ?? d),
     on_leave_today: s.today === 'leave',
+    account_id: roster.accountOf(s.key),
   }))
   const clients = biz.clients.filter((c) => fits(terms, c.name, c.code)).map((c) => ({ id: c.id, name: c.name, code: c.code, active: c.active }))
   const counties = biz.counties.filter((c) => fits(terms, c.name, c.state, `${c.name} ${c.state}`)).map((c) => ({ id: c.id, name: c.name, state: c.state }))

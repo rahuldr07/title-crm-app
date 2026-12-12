@@ -5,7 +5,7 @@ import { makeChat } from './chat'
 import { demoNames, makeIntake } from './intake'
 import { NeedsConfirm } from './problem'
 import * as roster from './roster'
-import type { Activity, DeskState, Me, Note, Order, OrderDetail, OrderList, Payslip, Stage, StageRow, Target, Today } from './types'
+import type { Activity, DeskState, GiveOut, GiveOutStage, GivenRow, Me, PlacementStep, Note, Order, OrderDetail, OrderList, Payslip, Stage, StageRow, Target, Today } from './types'
 
 const wait = (ms = 250) => new Promise((r) => setTimeout(r, ms))
 const hoursFromNow = (h: number) => new Date(Date.now() + h * 3600_000).toISOString()
@@ -114,7 +114,7 @@ const PLACES = [
   ['640 Cedar Hill Rd', 'Nashville', 'TN', 'Davidson'],
 ] as const
 
-type Seed = { status: string; due: number; holder?: string | null; tier?: Order['tier']; waiting?: string; sentBack?: boolean; working?: boolean }
+type Seed = { status: string; due: number; holder?: string | null; tier?: Order['tier']; waiting?: string; sentBack?: boolean; working?: boolean; pending?: boolean }
 
 const SEEDS: Seed[] = [
   { status: 'search', due: 3, holder: 'Priya Raman', working: true },
@@ -131,6 +131,11 @@ const SEEDS: Seed[] = [
   { status: 'sent', due: -20, holder: null },
   { status: 'search', due: -3, holder: 'Kiran Rao' },
   { status: 'typing', due: 26, holder: 'Priya Raman' },
+  { status: 'search', due: 7, holder: null, tier: 'rush', pending: true },
+  { status: 'search', due: 22, holder: null, pending: true },
+  { status: 'search', due: 30, holder: null, tier: 'priority', pending: true },
+  { status: 'search', due: 44, holder: null, pending: true },
+  { status: 'search', due: 46, holder: null, pending: true },
 ]
 
 const NAMES = ['Johnson', 'Martinez', 'Williams', 'Patel', 'Nguyen', 'Brown', 'Garcia', 'Miller', 'Davis', 'Lopez', 'Wilson', 'Anderson', 'Thomas', 'Moore']
@@ -185,7 +190,7 @@ function makeOrder(s: Seed, i: number): Order {
     property_state: state,
     property_zip: null,
     county_id: county,
-    received_at: hoursFromNow(-30 + i),
+    received_at: hoursFromNow(s.pending ? -(SEEDS.length - i) * 0.6 : -30 + i),
     promise_hours: 48,
     turnaround_hours: 48,
     due_at: due,
@@ -216,6 +221,7 @@ function makeOrder(s: Seed, i: number): Order {
     holder_state: s.working ? 'working' : s.holder ? 'idle' : null,
     sent_back: !!s.sentBack,
     charge_count: 0,
+    give_out_pending: !!s.pending,
   }
 }
 
@@ -307,25 +313,82 @@ const chat = makeChat({
 
 const stageOf = (o: Order): Stage => (o.status === 'on_hold' ? (o.resume_status ?? 'search') : o.status) as Stage
 
-const unplaced = () => orders.filter((o) => o.standing !== 'done' && o.standing !== 'canceled' && !o.holder_name)
+const unplaced = () => orders.filter((o) => o.standing !== 'done' && o.standing !== 'canceled' && !o.holder_name && !o.give_out_pending)
 
 const CAUSES: Record<string, { title: string; advice: string; rule: string }> = {
   search: { title: 'No searcher had room', advice: 'Every searcher for this client was at the day’s target. Give it to someone by hand, or raise a target.', rule: 'Searchers for this client, most room first' },
   typing: { title: 'No typist for this product', advice: 'Nobody in Typing is set up for this product yet. Pick someone by hand.', rule: 'Typists who do this product' },
 }
 
-function placeOn(orderId: string, stage: Stage, who: { id: string; name: string }) {
+type Placed = { source: string; by: string | null; at: string; reason: string | null; trace: PlacementStep[] }
+const placed = new Map<string, Placed>()
+
+const deptOf = (stage: Stage) => roster.DEPARTMENTS.find((d) => d.code === stage) ?? roster.DEPARTMENTS[0]!
+
+function traceFor(stage: Stage, pick: { name: string; room: number; target: number }) {
+  const all = roster.capacityNow(loadOf).people.filter((p) => p.departments.includes(deptOf(stage).name))
+  const here = all.filter((p) => p.available && !p.away)
+  const room = here.filter((p) => p.room > 0)
+  return [
+    { rule: 'department', left: all.length, note: '' },
+    { rule: 'availability', left: here.length, note: '' },
+    { rule: 'target', left: room.length, note: '' },
+    { rule: 'emptiest', left: 1, note: `Most room: ${pick.name} with ${pick.room} of ${pick.target}` },
+  ]
+}
+
+function placeOn(orderId: string, stage: Stage, who: { id: string; name: string }, how: Omit<Placed, 'at'> = { source: 'manual', by: session?.name ?? null, reason: 'Picked by hand', trace: [] }) {
+  placed.set(`${orderId}-${stage}`, { ...how, at: new Date().toISOString() })
   update(orderId, (o) => ({
     ...o,
     holder_id: who.id,
     holder_name: who.name,
     holder_state: 'idle',
+    give_out_pending: false,
     stages: o.stages.map((st) => (st.stage === stage ? { ...st, status: 'assigned', assignee_id: who.id, assignee_name: who.name, placed_by_id: session?.account_id ?? null, placed_by_name: session?.name ?? null, placed_at: new Date().toISOString() } : st)),
   }))
 }
 
 function loadOf(name: string) {
   return orders.filter((o) => o.holder_name === name && o.standing !== 'done').length
+}
+
+const pendingOrders = () =>
+  orders
+    .filter((o) => o.give_out_pending && o.standing !== 'done' && o.standing !== 'canceled')
+    .sort((a, b) => TIER_RANK[a.tier] - TIER_RANK[b.tier] || a.due_at.localeCompare(b.due_at))
+
+const TIER_RANK: Record<Order['tier'], number> = { rush: 0, priority: 1, standard: 2 }
+
+function planGiveOut(ids: string[], commit: boolean): GiveOut {
+  const want = new Set(ids)
+  const rows = pendingOrders().filter((o) => want.has(o.id))
+  const skipped = ids.filter((id) => !rows.some((o) => o.id === id)).map((id) => orders.find((o) => o.id === id)?.number ?? id)
+  const extra = new Map<string, number>()
+  const out = rows.map((o) => {
+    const stage = stageOf(o)
+    const d = deptOf(stage)
+    const people = roster
+      .capacityNow(loadOf)
+      .people.filter((p) => p.departments.includes(d.name) && p.available && !p.away)
+      .map((p) => ({ ...p, load: p.load + (extra.get(p.staff_member_id) ?? 0) }))
+      .map((p) => ({ ...p, room: p.target - p.load }))
+      .filter((p) => p.room > 0)
+      .sort((a, b) => b.room - a.room || a.name.localeCompare(b.name))
+    const pick = people[0]
+    const checkpoint_at = new Date(Math.min(new Date(o.due_at).getTime() - 4 * 3_600_000, Date.now() + 8 * 3_600_000)).toISOString()
+    const base = { stage, checkpoint_at, department_name: d.name, day: roster.capacityNow(loadOf).day }
+    const st: GiveOutStage = pick
+      ? { ...base, person_id: pick.staff_member_id, person_name: pick.name, level_name: `Level ${(pick.target % 3) + 1}`, load: pick.load + 1, target: pick.target, reason: `Most room in ${d.name}: ${pick.room} of ${pick.target} left`, cause: null, advice: null, trace: traceFor(stage, pick) }
+      : { ...base, person_id: null, person_name: null, level_name: null, load: null, target: null, reason: `Everyone in ${d.name} is at their daily target or away.`, cause: 'no_room', advice: 'Give it to someone by hand on Nobody on it, or raise a target.', trace: [] }
+    if (pick && !commit) extra.set(pick.staff_member_id, (extra.get(pick.staff_member_id) ?? 0) + 1)
+    if (commit) {
+      if (pick) placeOn(o.id, stage, { id: pick.staff_member_id, name: pick.name }, { source: 'given_out', by: session?.name ?? null, reason: st.reason, trace: st.trace })
+      else update(o.id, (x) => ({ ...x, give_out_pending: false }))
+    }
+    return { order_id: o.id, number: o.number, client_name: o.client_name, product_name: o.product_name, tier: o.tier, due_at: o.due_at, stages: [st] }
+  })
+  return { orders: out, skipped }
 }
 
 let made = 0
@@ -351,6 +414,7 @@ const intake = makeIntake({
       county_id: d.county_id,
       parcel_number: d.parcel_number,
       received_at: new Date().toISOString(),
+      give_out_pending: true,
     }
     orders = [o, ...orders]
     return o
@@ -502,11 +566,12 @@ export const demo: Source = {
       past_due: open.filter((o) => o.standing === 'late').length,
       due_within_4h: open.filter((o) => o.standing === 'soon').length,
       at_risk: open.filter((o) => o.sla_standing === 'at_risk').length,
-      unassigned: open.filter((o) => !o.holder_name).length,
+      unassigned: open.filter((o) => !o.holder_name && !o.give_out_pending).length,
+      to_give_out: pendingOrders().length,
       department_load: [
-        { department_id: 'd1', code: 'SR', name: 'Search', open_orders: by.search ?? 0, people: 6 },
-        { department_id: 'd2', code: 'TY', name: 'Typing', open_orders: by.typing ?? 0, people: 4 },
-        { department_id: 'd3', code: 'QC', name: 'QC', open_orders: (by.search_qc ?? 0) + (by.typing_qc ?? 0), people: 3 },
+        { department_id: 'd1', code: 'SR', name: 'Search', open_orders: by.search ?? 0, late_orders: 1, people: 6 },
+        { department_id: 'd2', code: 'TY', name: 'Typing', open_orders: by.typing ?? 0, late_orders: 0, people: 4 },
+        { department_id: 'd3', code: 'QC', name: 'QC', open_orders: (by.search_qc ?? 0) + (by.typing_qc ?? 0), late_orders: 0, people: 3 },
       ],
       top_clients: CLIENTS.map(([code, name], i) => ({ client_id: code, code, name, orders: 40 - i * 8, revenue: null })),
       money: null,
@@ -598,6 +663,46 @@ export const demo: Source = {
       const carried = orders.filter((o) => o.holder_name === p.name && o.standing !== 'done' && new Date(o.received_at) < start).length
       return { id: p.staff_member_id, name: p.name, dept: p.departments[0] ?? 'No department', carried, given: p.load - carried, load: p.load, target: p.target, away: p.away ? 'on leave' : p.available ? null : 'not in yet' }
     })
+  },
+  async waiting() {
+    await wait()
+    const rows = pendingOrders()
+    return { total: rows.length, orders: rows.map((o) => ({ order_id: o.id, number: o.number, client_name: o.client_name, product_name: o.product_name, tier: o.tier, received_at: o.received_at, due_at: o.due_at, address: `${o.property_street}, ${o.property_city}, ${o.property_state}` })) }
+  },
+  async giveOutPreview(ids) {
+    await wait()
+    return planGiveOut(ids, false)
+  },
+  async giveOut(ids) {
+    await wait(600)
+    return planGiveOut(ids, true)
+  },
+  async given(day) {
+    await wait()
+    const today = roster.capacityNow(loadOf).day
+    const on = day ?? today
+    const rows: GivenRow[] =
+      on !== today
+        ? []
+        : orders
+            .filter((o) => o.holder_name && o.standing !== 'done' && o.standing !== 'canceled')
+            .map((o, i) => {
+              const stage = stageOf(o)
+              const d = deptOf(stage)
+              const p = placed.get(`${o.id}-${stage}`)
+              const who = roster.SEEDS.find((x) => x.name === o.holder_name)
+              const auto = { source: i % 5 === 3 ? 'manual' : 'auto', by: i % 5 === 3 ? 'Arjun Mehta' : null, at: new Date(Math.max(new Date(o.received_at).getTime(), Date.now() - (i + 1) * 37 * 60_000)).toISOString(), reason: i % 5 === 3 ? 'Picked by hand' : 'Most room in the department', trace: traceFor(stage, { name: o.holder_name ?? '', room: 3, target: who?.target ?? 12 }) }
+              const h = p ?? auto
+              return { order_id: o.id, number: o.number, client_name: o.client_name, product_name: o.product_name, tier: o.tier, due_at: o.due_at, stage, department_id: d.id, department_name: d.name, department_order: d.pipeline_position ?? 0, person_id: who ? roster.staffOf(who.key) : o.holder_id ?? `p-${o.holder_name}`, person_name: o.holder_name ?? '', level_name: who ? `Level ${(who.target % 3) + 1}` : null, source: h.source, placed_by_name: h.by, placed_at: h.at, reason: h.reason, trace: h.trace }
+            })
+    const cap = roster.capacityNow(loadOf).people
+    const ids = [...new Set(rows.map((r) => r.person_id))]
+    const people = ids.map((id) => {
+      const r = rows.find((x) => x.person_id === id)!
+      const c = cap.find((x) => x.name === r.person_name)
+      return { person_id: id, staff_member_id: c?.staff_member_id ?? null, person_name: r.person_name, level_name: r.level_name, count: rows.filter((x) => x.person_id === id).length, load: c?.load ?? 0, target: c?.target ?? null }
+    })
+    return { day: on, rows, people }
   },
   async exceptions() {
     await wait()

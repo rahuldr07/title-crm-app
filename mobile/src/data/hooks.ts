@@ -336,12 +336,24 @@ export const useRecordPetty = (boxId: string) => {
 
 export const useDesk = (departmentId?: string) => useQuery({ queryKey: ['desk', departmentId ?? null], queryFn: () => source.desk(departmentId), refetchInterval: 60_000 })
 export const useLoadToday = (enabled = true) => useQuery({ queryKey: ['load-today'], queryFn: () => source.loadToday(), enabled, refetchInterval: 120_000 })
+export const useWaiting = (enabled = true) => useQuery({ queryKey: ['waiting'], queryFn: () => source.waiting(), enabled, refetchInterval: 60_000 })
+export const useGiveOutPreview = (ids: string[], enabled = true) => useQuery({ queryKey: ['give-out-preview', ...ids], queryFn: () => source.giveOutPreview(ids), enabled: enabled && ids.length > 0, staleTime: 0, gcTime: 0 })
+export const useGiven = (day?: string) => useQuery({ queryKey: ['given', day ?? null], queryFn: () => source.given(day), refetchInterval: 120_000 })
+export function useGiveOut() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (ids: string[]) => source.giveOut(ids),
+    onSuccess: () => {
+      for (const key of ['waiting', 'given', 'exceptions', 'capacity', 'desk', 'load-today', 'orders', 'order', 'dashboard']) void qc.invalidateQueries({ queryKey: [key] })
+    },
+  })
+}
 export const useExceptions = (enabled = true) => useQuery({ queryKey: ['exceptions'], queryFn: () => source.exceptions(), enabled, refetchInterval: 120_000 })
 
 const useTeamRefresh = () => {
   const qc = useQueryClient()
   return () => {
-    for (const key of ['exceptions', 'capacity', 'desk', 'load-today', 'orders', 'order', 'dashboard']) void qc.invalidateQueries({ queryKey: [key] })
+    for (const key of ['exceptions', 'capacity', 'desk', 'load-today', 'waiting', 'given', 'orders', 'order', 'dashboard']) void qc.invalidateQueries({ queryKey: [key] })
   }
 }
 

@@ -59,6 +59,7 @@ export const clients: Client[] = [
   billing_email: email as string | null,
   phone: phone as string | null,
   deal_value: deal as string | null,
+  intake_automatic: false,
 }))
 
 type InvSeed = [string, number, InvoiceStatus, number, number]

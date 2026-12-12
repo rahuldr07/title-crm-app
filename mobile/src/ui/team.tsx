@@ -301,7 +301,7 @@ function Key({ color, label }: { color: string; label: string }) {
 export function TabRow<T extends string>({ tabs, value, onChange }: { tabs: [T, string, number?][]; value: T; onChange: (t: T) => void }) {
   const { c } = useTheme()
   return (
-    <View accessibilityRole="tablist" style={{ flexDirection: 'row', borderBottomWidth: 1, borderColor: c.border, gap: space[5] }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" style={{ borderBottomWidth: 1, borderColor: c.border, marginHorizontal: -space[5] }} contentContainerStyle={{ gap: space[5], paddingHorizontal: space[5] }}>
       {tabs.map(([k, label, n]) => {
         const on = k === value
         return (
@@ -328,6 +328,6 @@ export function TabRow<T extends string>({ tabs, value, onChange }: { tabs: [T, 
           </Pressable>
         )
       })}
-    </View>
+    </ScrollView>
   )
 }

@@ -3,15 +3,22 @@ import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Alert, Pressable, View } from 'react-native'
 import { useSession } from '@/auth/session'
-import { useExceptions, useReplaceToday } from '@/data/hooks'
+import { useExceptions, useReplaceToday, useWaiting } from '@/data/hooks'
 import type { ExceptionStage } from '@/data/types'
 import { space, useTheme } from '@/theme'
 import { AssignSheet, stageName, type AssignTarget } from '@/ui/assign'
 import { due } from '@/ui/format'
 import { Banner, Button, Card, EmptyState, Failed, Icon, Loading, Pill, Screen, SectionHeader, Text } from '@/ui/kit'
+import { GiveOutTab, GivenTab } from '@/ui/giveout'
+import { useNow } from '@/ui/now'
 import { TabRow, TeamLoad, TeamNow } from '@/ui/team'
 
-type Tab = 'now' | 'load' | 'place'
+type Tab = 'now' | 'load' | 'place' | 'give' | 'given'
+
+const dayKey = (t: number) => {
+  const d = new Date(t)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
 
 export default function Team() {
   const { c } = useTheme()
@@ -26,9 +33,12 @@ export default function Team() {
   const qc = useQueryClient()
   const [busy, setBusy] = useState(false)
   const waiting = ex.data?.total ?? 0
+  const toGive = useWaiting(manage)
+  const toGiveCount = toGive.data?.total ?? 0
+  const today = dayKey(useNow())
   const refresh = async () => {
     setBusy(true)
-    await Promise.all(['desk', 'load-today', 'exceptions', 'capacity'].map((k) => qc.invalidateQueries({ queryKey: [k] })))
+    await Promise.all(['desk', 'load-today', 'exceptions', 'capacity', 'waiting', 'given'].map((k) => qc.invalidateQueries({ queryKey: [k] })))
     setBusy(false)
   }
   const giveOut = () =>
@@ -63,6 +73,8 @@ export default function Team() {
               ['now', 'Now'],
               ['load', 'Today’s load'],
               ['place', 'Nobody on it', waiting],
+              ...(manage ? ([['give', 'To give out', toGiveCount]] as [Tab, string, number][]) : []),
+              ['given', 'Given out'],
             ]}
             value={tab}
             onChange={setTab}
@@ -78,6 +90,10 @@ export default function Team() {
         <TeamNow lead={lead} />
       ) : tab === 'load' ? (
         <TeamLoad />
+      ) : tab === 'give' && manage ? (
+        <GiveOutTab onDone={setDone} />
+      ) : tab === 'given' ? (
+        <GivenTab today={today} nobody={waiting} toGive={manage ? toGiveCount : 0} onTab={setTab} />
       ) : ex.isPending ? (
         <Loading />
       ) : ex.error ? (

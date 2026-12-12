@@ -66,6 +66,9 @@ import type {
   Replaced,
   Desk,
   LoadRow,
+  Waiting,
+  GiveOut,
+  Given,
 } from './types'
 
 export interface Source {
@@ -99,6 +102,10 @@ export interface Source {
   exceptions(): Promise<Exceptions>
   desk(departmentId?: string): Promise<Desk>
   loadToday(): Promise<LoadRow[]>
+  waiting(): Promise<Waiting>
+  giveOutPreview(ids: string[]): Promise<GiveOut>
+  giveOut(ids: string[]): Promise<GiveOut>
+  given(day?: string): Promise<Given>
   assign(orderId: string, stage: Stage, input: AssignInput): Promise<void>
   replaceToday(): Promise<Replaced>
   intakeAddress(): Promise<IntakeAddress>
