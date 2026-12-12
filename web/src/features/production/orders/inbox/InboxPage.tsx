@@ -61,8 +61,9 @@ function Inbox() {
   const [fault, refuse] = useRefusal()
   const details = useRef<HTMLDivElement>(null)
   const bar = useRef<HTMLDivElement>(null)
-  const at = Math.max(0, drafts.findIndex((d) => d.id === cur))
-  const draft: WireDraft | null = drafts[at] ?? null
+  const found = drafts.findIndex((d) => d.id === cur)
+  const at = Math.max(0, found)
+  const draft: WireDraft | null = found >= 0 ? (drafts[found] ?? null) : null
   const set = useDraftDocuments(draft)
   const rows = useMemo(() => (draft ? rowsOf(draft, names) : []), [draft, names])
   const problems = problemsOf(rows)
@@ -214,11 +215,13 @@ function Inbox() {
           <span className="sr-only">{head} · </span>Rush first, then oldest
         </span>
       </div>
-      {!loading && draft ? <InboxQueue drafts={drafts} current={draft.id} shown={!shut} onPick={(id) => (id === draft.id ? setShut(!shut) : go(id))} names={names} server={server} /> : null}
+      {!loading && drafts.length ? <InboxQueue drafts={drafts} current={draft?.id ?? null} shown={!shut} onPick={(id) => (id === draft?.id ? setShut(!shut) : go(id))} names={names} server={server} /> : null}
       <DocDock set={set} target={target} spots={spots} onPoint={setLit} open={open} onOpen={setOpen} popOut={draft ? `/orders/inbox/${draft.id}/form` : null} button={false}>
         {loading ? (
           <Note>Loading the drafts from the server.</Note>
-        ) : shut ? null : !draft ? (
+        ) : shut ? null : !draft && drafts.length ? (
+          <Note>Pick an email above to see its details.</Note>
+        ) : !draft ? (
           <Note>{view === 'waiting' ? 'No emails waiting. Each email forwarded to the address above becomes a draft here, and nothing becomes an order until a person presses Create order.' : 'Nothing here.'}</Note>
         ) : (
           <div className="@container">
