@@ -27,6 +27,7 @@ export function ServerGiven() {
       nobody={nobody && day === capacity.data?.day ? nobody : 0}
       mayGive={mayGive}
       waiting={waiting}
+      server
     />
   )
 }

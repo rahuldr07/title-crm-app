@@ -24,7 +24,11 @@ export interface TreeStage {
   when: ReactNode
   reason: string | null
   steps: readonly string[]
+  orderId?: string
+  stage?: string
 }
+
+export type TreeReassign = (row: TreeStage) => (() => void) | undefined
 
 export interface TreePerson {
   id: string
@@ -67,8 +71,9 @@ function Reason({ text, number, steps }: { text: string; number: string; steps: 
   )
 }
 
-function OrderRow({ row, plain }: { row: TreeStage; plain: boolean }) {
+function OrderRow({ row, plain, reassign }: { row: TreeStage; plain: boolean; reassign?: TreeReassign | undefined }) {
   const navigate = useGo()
+  const change = reassign?.(row)
   return (
     <li className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 py-1 text-13">
       {plain ? (
@@ -83,12 +88,17 @@ function OrderRow({ row, plain }: { row: TreeStage; plain: boolean }) {
       </span>
       <TierChip tier={row.tier} />
       {row.when}
+      {change ? (
+        <Button variant="link" aria-label={`Reassign ${row.dept} on ${row.number}`} onClick={change}>
+          Reassign
+        </Button>
+      ) : null}
       {row.reason ? plain && !row.steps.length ? <span className="basis-full">{row.reason}</span> : <Reason text={row.reason} number={row.number} steps={row.steps} /> : null}
     </li>
   )
 }
 
-function PersonBranch({ id, person, rows, open, onToggle, plain, hasAdds }: { id: string; person: TreePerson; rows: readonly TreeStage[]; open: boolean; onToggle: () => void; plain: boolean; hasAdds: boolean }) {
+function PersonBranch({ id, person, rows, open, onToggle, plain, hasAdds, reassign }: { id: string; person: TreePerson; rows: readonly TreeStage[]; open: boolean; onToggle: () => void; plain: boolean; hasAdds: boolean; reassign?: TreeReassign | undefined }) {
   const navigate = useGo()
   const staffId = plain ? null : person.staffId
   const list = useCappedList(rows, { cap: 10, keyOf: (r) => r.key })
@@ -126,7 +136,7 @@ function PersonBranch({ id, person, rows, open, onToggle, plain, hasAdds }: { id
         </li>
       ) : null}
       {list.shown.map((r) => (
-        <OrderRow key={r.key} row={r} plain={plain} />
+        <OrderRow key={r.key} row={r} plain={plain} reassign={reassign} />
       ))}
       {list.hidden ? (
         <li>
@@ -137,7 +147,7 @@ function PersonBranch({ id, person, rows, open, onToggle, plain, hasAdds }: { id
   )
 }
 
-export function AssignTree({ label, stages, people, first, last, toggled, onToggle, plain = false, peopleOpen = false }: { label: string; stages: readonly TreeStage[]; people: ReadonlyMap<string, TreePerson>; first?: ReactNode; last?: ReactNode; toggled: ReadonlySet<string>; onToggle: (key: string) => void; plain?: boolean; peopleOpen?: boolean }) {
+export function AssignTree({ label, stages, people, first, last, toggled, onToggle, plain = false, peopleOpen = false, reassign }: { label: string; stages: readonly TreeStage[]; people: ReadonlyMap<string, TreePerson>; first?: ReactNode; last?: ReactNode; toggled: ReadonlySet<string>; onToggle: (key: string) => void; plain?: boolean; peopleOpen?: boolean; reassign?: TreeReassign | undefined }) {
   const depts = [...new Map(stages.map((s) => [s.deptKey, s])).values()].sort((a, b) => a.deptOrder - b.deptOrder)
   const base = useId()
   const hasAdds = [...people.values()].some((p) => p.adds)
@@ -163,7 +173,7 @@ export function AssignTree({ label, stages, people, first, last, toggled, onTogg
             {ids.map((pid, j) => {
               const person = people.get(pid)
               const pkey = `p:${d.deptKey}:${pid}`
-              return person ? <PersonBranch key={pkey} id={`${base}d${i}p${j}`} person={person} rows={rows.filter((r) => r.personId === pid)} open={isOpen(pkey, toggled, peopleOpen)} onToggle={() => onToggle(pkey)} plain={plain} hasAdds={hasAdds} /> : null
+              return person ? <PersonBranch key={pkey} id={`${base}d${i}p${j}`} person={person} rows={rows.filter((r) => r.personId === pid)} open={isOpen(pkey, toggled, peopleOpen)} onToggle={() => onToggle(pkey)} plain={plain} hasAdds={hasAdds} reassign={reassign} /> : null
             })}
           </Branch>
         )

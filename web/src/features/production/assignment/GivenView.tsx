@@ -8,17 +8,23 @@ import { dayLabel } from '@/shared/lib/ist'
 import { Anchor } from '@/shared/ui/Anchor'
 import { AssignTree } from '@/shared/ui/AssignTree'
 import { Empty } from '@/shared/ui/Banner'
-import { Btn, Pill } from '@/shared/ui/Button'
+import { Btn, IconButton, Pill } from '@/shared/ui/Button'
 import { Card, CardBody } from '@/shared/ui/Card'
 import { DatePicker } from '@/shared/ui/DatePicker'
 import { Fault } from '@/shared/ui/Fault'
 import { FilterBar } from '@/shared/ui/FilterBar'
+import { Icon } from '@/shared/ui/Icon'
 import { SkeletonLines } from '@/shared/ui/Skeleton'
+import { useUi } from '@/shared/ui/UiProvider'
+import { flowTitle } from './flowTitle'
 import { givenTree, showLabel, SHOWS, type Show } from './server/given'
+import { useGivenReassign } from './useGivenReassign'
 
 const AssignFlow = lazy(() => import('./server/AssignFlow').then((m) => ({ default: m.AssignFlow })))
 
 const GivenFlow = lazy(() => import('./GivenFlow').then((m) => ({ default: m.GivenFlow })))
+
+const FlowZoom = lazy(() => import('./FlowZoom').then((m) => ({ default: m.FlowZoom })))
 
 type Search = { day?: string; open?: string; q?: string; show?: string }
 
@@ -33,12 +39,15 @@ export interface GivenViewProps {
   nobody: number
   mayGive: boolean
   waiting: number
+  server?: boolean
 }
 
-export function GivenView({ data, day, today, loading, error, min, max, nobody, mayGive, waiting }: GivenViewProps) {
+export function GivenView({ data, day, today, loading, error, min, max, nobody, mayGive, waiting, server = false }: GivenViewProps) {
   const search: Search = useSearch({ from: '/team' })
   const navigate = useGo()
   const reference = useVariant() === 'reference'
+  const { openModal } = useUi()
+  const reassign = useGivenReassign(server)
   const set = (next: Search) => navigate({ to: '/team', search: (was: Search) => ({ ...was, ...next }), replace: true })
   const go = (tab: string) => navigate({ to: '/team', search: { tab } })
   const show: Show = SHOWS.find(([k]) => k === search.show)?.[0] ?? 'all'
@@ -52,6 +61,19 @@ export function GivenView({ data, day, today, loading, error, min, max, nobody, 
     set({ open: [...next].join(',') })
   }
   const filter = (next: Search) => set({ ...next, open: '' })
+  const enlarge = () => {
+    const title = reference ? flowTitle(day, today) : `Given out on ${dayLabel(day)}`
+    openModal({
+      title,
+      size: 'lg',
+      description: 'Drag to move. Scroll, pinch or use the buttons to zoom.',
+      body: (
+        <Suspense fallback={<SkeletonLines lines={8} />}>
+          <FlowZoom rows={tree.flow} reference={reference} label={title} />
+        </Suspense>
+      ),
+    })
+  }
   const allOpen = !filtered && tree.personKeys.every((k) => toggled.has(k))
   const nobodyRow = nobody ? (
     <li className="flex flex-wrap items-center gap-x-4 py-1">
@@ -126,12 +148,17 @@ export function GivenView({ data, day, today, loading, error, min, max, nobody, 
           <>
             {reference ? (
               <Suspense fallback={<div aria-hidden="true" className="mb-4 h-72 rounded-card border border-border" />}>
-                <GivenFlow rows={tree.flow} day={day} today={today} />
+                <GivenFlow rows={tree.flow} day={day} today={today} onEnlarge={enlarge} />
               </Suspense>
             ) : (
-              <Suspense fallback={<div aria-hidden="true" className="mb-3 hidden h-56 sm:block" />}>
-                <AssignFlow rows={tree.flow} />
-              </Suspense>
+              <div className="relative mb-3 flex justify-end sm:mb-0 sm:block">
+                <Suspense fallback={<div aria-hidden="true" className="mb-3 hidden h-56 sm:block" />}>
+                  <AssignFlow rows={tree.flow} />
+                </Suspense>
+                <IconButton size="icon" label="Enlarge chart" className="sm:absolute sm:top-0 sm:right-0" onClick={enlarge}>
+                  <Icon name="expand" size={20} />
+                </IconButton>
+              </div>
             )}
             <AssignTree
               label={`Who was given what on ${dayLabel(day)}`}
@@ -141,6 +168,7 @@ export function GivenView({ data, day, today, loading, error, min, max, nobody, 
               onToggle={toggle}
               peopleOpen={filtered}
               last={nobodyRow}
+              reassign={reassign}
             />
           </>
         )}

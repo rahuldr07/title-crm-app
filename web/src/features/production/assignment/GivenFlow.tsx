@@ -1,5 +1,7 @@
 import { ResponsiveContainer, Sankey, Tooltip, type SankeyNodeProps, type TooltipContentProps } from 'recharts'
-import { dayLabel } from '@/shared/lib/ist'
+import { IconButton } from '@/shared/ui/Button'
+import { Icon } from '@/shared/ui/Icon'
+import { flowTitle } from './flowTitle'
 import type { FlowRow } from './server/AssignFlow'
 
 const OTHERS = 'Others'
@@ -51,10 +53,10 @@ function rank(rows: readonly FlowRow[], keyOf: (r: FlowRow) => string, nameOf: (
   return { list: [...kept, { key: OTHERS, name: OTHERS, n: rest }], kept: new Set(kept.map((r) => r.key)) }
 }
 
-export function givenFlow(rows: readonly FlowRow[]) {
-  const clients = rank(rows, (r) => r.client, (r) => r.client, 6)
-  const depts = rank(rows, (r) => r.dept, (r) => r.dept, 8)
-  const people = rank(rows, (r) => r.personId, (r) => r.person, 8)
+export function givenFlow(rows: readonly FlowRow[], all = false) {
+  const clients = rank(rows, (r) => r.client, (r) => r.client, all ? Infinity : 6)
+  const depts = rank(rows, (r) => r.dept, (r) => r.dept, all ? Infinity : 8)
+  const people = rank(rows, (r) => r.personId, (r) => r.person, all ? Infinity : 8)
   const colour = new Map(clients.list.map((c, i) => [c.key, c.key === OTHERS ? QUIET : (HUES[i % HUES.length] ?? QUIET)]))
   const nodes: FlowNode[] = []
   const at = new Map<string, number>()
@@ -118,7 +120,7 @@ function FlowTip({ active, payload, total }: Partial<TooltipContentProps> & { to
   )
 }
 
-function FlowBox({ x, y, width, height, payload }: SankeyNodeProps) {
+export function FlowBox({ x, y, width, height, payload }: SankeyNodeProps) {
   const node = isNode(payload) ? payload : null
   const column = node?.column ?? 0
   const left = column === 0
@@ -155,12 +157,12 @@ function NarrowColumn({ title, list, total, colourOf }: { title: string; list: r
   )
 }
 
-export function GivenFlow({ rows, day, today }: { rows: readonly FlowRow[]; day: string; today: string }) {
+export function GivenFlow({ rows, day, today, onEnlarge }: { rows: readonly FlowRow[]; day: string; today: string; onEnlarge?: () => void }) {
   const flow = givenFlow(rows)
   const [clients, depts, people] = flow.columns
   const tall = Math.max(clients.length, depts.length, people.length)
   const height = Math.max(220, tall * 34 + 24)
-  const title = day === today ? 'Where today’s work went' : `Where the work went on ${dayLabel(day)}`
+  const title = flowTitle(day, today)
   const sub = `${plural(rows.length, 'stage')} from ${plural(clients.length, 'client')} to ${plural(depts.length, 'team')} and ${plural(people.length, 'person', 'people')}`
   return (
     <figure className="mb-4 rounded-card border border-border bg-card p-4">
@@ -169,7 +171,14 @@ export function GivenFlow({ rows, day, today }: { rows: readonly FlowRow[]; day:
           <b className="text-sm font-semibold">{title}</b>
           <span className="text-13 text-ink2">{sub}</span>
         </span>
-        <span className="rounded-xs border border-border bg-surface2 px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-ink2">Clients → teams → people</span>
+        <span className="flex items-center gap-2">
+          <span className="rounded-xs border border-border bg-surface2 px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-ink2">Clients → teams → people</span>
+          {onEnlarge ? (
+            <IconButton size="icon" label="Enlarge chart" onClick={onEnlarge}>
+              <Icon name="expand" size={20} />
+            </IconButton>
+          ) : null}
+        </span>
       </figcaption>
       <div aria-hidden="true" className="mt-3 hidden sm:block">
         <div className="grid grid-cols-3 border-b border-border pb-1.5 text-xs font-semibold text-ink2">

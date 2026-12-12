@@ -10,6 +10,10 @@ type Row = WireGiven['rows'][number]
 
 const WIRE_STAGE: Record<string, Row['stage']> = { Search: 'search', 'Search QC': 'search_qc', Typing: 'typing', 'Typing QC': 'typing_qc', RTS: 'rts' }
 
+const SEED_STAGE = new Map(Object.entries(WIRE_STAGE).map(([seed, wire]) => [wire as string, seed]))
+
+export const seedStageOf = (wire: string): string | undefined => SEED_STAGE.get(wire)
+
 const BUILTIN: Record<string, string> = { r1: 'department', r7: 'product', r2: 'availability', r3: 'target', r4: 'self_review', r8: 'emptiest' }
 
 interface SeedPlan {

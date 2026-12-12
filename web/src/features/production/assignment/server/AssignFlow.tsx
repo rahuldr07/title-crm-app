@@ -18,9 +18,9 @@ function keep(names: readonly string[], n: number): ReadonlySet<string> {
   return new Set(ranked.length > n + 1 ? ranked.slice(0, n).map(([name]) => name) : ranked.map(([name]) => name))
 }
 
-function flowOf(rows: readonly FlowRow[]) {
-  const clients = keep(rows.map((r) => r.client), 6)
-  const people = keep(rows.map((r) => r.personId), 8)
+export function flowOf(rows: readonly FlowRow[], all = false) {
+  const clients = keep(rows.map((r) => r.client), all ? Infinity : 6)
+  const people = keep(rows.map((r) => r.personId), all ? Infinity : 8)
   const nodes: { name: string }[] = []
   const at = new Map<string, number>()
   const node = (column: string, id: string, name = id): number => {
@@ -46,7 +46,7 @@ function flowOf(rows: readonly FlowRow[]) {
   return { nodes, links: [...links.values()] }
 }
 
-function FlowNode({ x, y, width, height, payload }: SankeyNodeProps) {
+export function FlowNode({ x, y, width, height, payload }: SankeyNodeProps) {
   const left = payload.depth === 0
   return (
     <g>

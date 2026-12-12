@@ -49,6 +49,8 @@ is live.
   opening a screen early loads the layout the person uses. Team's Given out (Assigned) tab now
   shows on seed data too, built from today's placements, and Reference draws its flow chart as
   a captioned clients → teams → people card with client colours, a tooltip and a phone layout.
+  Given out's chart has an Enlarge button in both layouts (a large dialog that pans and zooms,
+  0.25x–4x, and shows everyone), and each stage row has Reassign for `assign` on an open order.
 - 12 Dec (branch `ui-switch`, main brought in): main's 107 new commits of 12 Dec are merged in.
   Original shows the new main (Team's To give out and Given out, the four-tile Overview with
   Today's workload, the Order details card, the inbox Today line, list fold and mail history);

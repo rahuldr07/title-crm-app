@@ -51,6 +51,8 @@ export function givenTree(data: WireGiven, q: string, show: Show) {
   const rows = data.rows.filter((r) => found(r) && pass[show](r))
   const stages: TreeStage[] = rows.map((r) => ({
     key: `${r.order_id}-${r.stage}`,
+    orderId: r.order_id,
+    stage: r.stage,
     number: r.number,
     client: r.client_name,
     product: r.product_name,
