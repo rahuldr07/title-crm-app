@@ -73,8 +73,6 @@ export const Track = ({ pct, tone = 'blue' }: { pct: number; tone?: Tone }) => (
 
 const Tag = ({ children }: { children: string }) => <span className="rounded-xs border border-(--wm-line2) bg-(--wm-soft) px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-ink2">{children}</span>
 
-export const ROW_BTN = 'border border-border bg-card text-foreground hover:bg-(--wm-soft)'
-
 export const PICKED = 'bg-(--wm-soft) inset-ring inset-ring-(--wm-line2)'
 
 export function Panel({ title, sub, tag, children, foot }: { title: string; sub?: string; tag?: string; children: ReactNode; foot?: ReactNode }) {

@@ -4,7 +4,7 @@ import { DataTable } from '@/shared/ui/DataTable'
 import { Note } from '@/shared/ui/Layout'
 import type { Member, Task, Totals } from './monitor'
 import type { ChartRow } from './MonitorCharts'
-import { ROW_BTN, Tile, Track } from './MonitorLook'
+import { Tile, Track } from './MonitorLook'
 import { clockText, hoursText, urgent } from './monitorViews'
 
 interface Insight {
@@ -125,7 +125,7 @@ export function DeptTable({ rows, onPick, onNotify }: { rows: readonly ChartRow[
           { v: d.t.risk, mono: true, ...(d.t.risk ? { tone: 'warn' as const } : {}) },
           { v: d.t.late, mono: true, ...(d.t.late ? { tone: 'bad' as const } : {}) },
           { raw: <Progress pct={d.t.pct} />, sort: d.t.pct },
-          { raw: <Btn variant="ghost" size="sm" className={ROW_BTN} onClick={() => onNotify(d.key)}>Notify lead</Btn> },
+          { raw: <Btn variant="ghost" size="sm" className={NOTIFY_BTN} onClick={() => onNotify(d.key)}>Notify lead</Btn> },
         ],
       }))}
       emptyText="Nobody is on the assignment roster yet."
@@ -134,6 +134,10 @@ export function DeptTable({ rows, onPick, onNotify }: { rows: readonly ChartRow[
 }
 
 const FIRST = 6
+
+const QUEUE_BTN = 'border-transparent bg-accent-soft text-accent-text hover:bg-accent-soft hover:brightness-95'
+
+const NOTIFY_BTN = 'border-transparent bg-hue-violet-soft text-hue-violet-text hover:bg-hue-violet-soft hover:brightness-95'
 
 export function StaffTable({ members, onQueue, onNotify }: { members: readonly Member[]; onQueue: (id: string) => void; onNotify: (m: Member) => void }) {
   const [all, setAll] = useState(false)
@@ -149,7 +153,7 @@ export function StaffTable({ members, onQueue, onNotify }: { members: readonly M
       mobile="cards"
       min={980}
       features={{ menu: false }}
-      search="Search people"
+      search="Search by staff member or department"
       cols={[
         { l: 'Staff member', w: 210, f: 0, card: 'primary' },
         { l: 'Department', w: 120, f: 0 },
@@ -172,14 +176,14 @@ export function StaffTable({ members, onQueue, onNotify }: { members: readonly M
             { v: load, mono: true },
             { v: x.done, mono: true },
             { v: x.pending, mono: true, ...(x.carried ? { s: `${x.carried} from previous days` } : {}) },
-            { raw: lateRisk(x.late, x.risk), sort: x.late * 100 + x.risk },
+            { raw: <div className="pl-6">{lateRisk(x.late, x.risk)}</div>, sort: x.late * 100 + x.risk },
             { raw: <div className="w-20"><span className="font-mono tabular-nums">{`${load} / ${x.cap}`}</span><Track pct={x.cap ? (100 * load) / x.cap : 0} tone={load > x.cap ? 'bad' : 'blue'} /></div>, sort: x.cap ? load / x.cap : 0 },
             { v: hoursText(x.hours), sort: x.hours },
             {
               raw: (
                 <div className="flex gap-2">
-                  <Btn variant="ghost" size="sm" className={ROW_BTN} onClick={() => onQueue(x.id)}>Queue</Btn>
-                  <Btn variant="ghost" size="sm" className={ROW_BTN} onClick={() => onNotify(x)}>Notify</Btn>
+                  <Btn variant="ghost" size="sm" className={QUEUE_BTN} onClick={() => onQueue(x.id)}>Queue</Btn>
+                  <Btn variant="ghost" size="sm" className={NOTIFY_BTN} onClick={() => onNotify(x)}>Notify</Btn>
                 </div>
               ),
             },
@@ -199,6 +203,7 @@ export function OrderQueue({ tasks, at, onOpen, onNotify, memberOf, emptyText }:
       mobile="cards"
       min={780}
       features={{ menu: false }}
+      search="Search by order no., stage or owner"
       cols={[
         { l: 'Order', w: 130, f: 0, card: 'primary' },
         { l: 'Stage / owner', w: 170, f: 0, card: 'secondary' },
@@ -212,12 +217,13 @@ export function OrderQueue({ tasks, at, onOpen, onNotify, memberOf, emptyText }:
           id: k.id,
           onClick: () => onOpen(k.order),
           label: `Open ${k.order}`,
+          search: `${k.order} ${k.stage} ${k.owner}`,
           c: [
             { v: k.order, id: true },
             { v: k.stage, s: k.owner },
             { v: clockText(k, at), tone: k.late ? 'bad' : k.risk ? 'warn' : 'ok', sort: k.at?.getTime() ?? Infinity },
             { v: k.reason, ...(k.hours ? { s: `Stage budget ${hoursText(k.hours)}` } : {}) },
-            { raw: who ? <Btn variant="ghost" size="sm" className={ROW_BTN} onClick={() => onNotify(who)}>Notify member</Btn> : null },
+            { raw: who ? <Btn variant="ghost" size="sm" className={NOTIFY_BTN} onClick={() => onNotify(who)}>Notify member</Btn> : null },
           ],
         }
       })}
