@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { demo } from './demo'
 import { API_URL, server } from './server'
 import type { Source } from './source'
-import type { AttendanceDecision, Approval, LeaveDecision, MoveInput, Order, OrdersQuery, PunchInput, Range, Stage } from './types'
+import type { AttendanceDecision, Approval, InvoiceStatus, LeaveDecision, MoveInput, Order, OrdersQuery, PunchInput, Range, ReportKind, Stage } from './types'
 
 export const source: Source = API_URL ? server : demo
 
@@ -136,4 +136,49 @@ export function useOnLeaveToday(enabled = true) {
   const q = useLeaveAll(enabled)
   const today = dateKey(useNow())
   return new Set((q.data ?? []).filter((l) => l.status === 'approved' && l.starts_on <= today && l.ends_on >= today).map((l) => l.staff_member_id))
+}
+
+export const useCounties = () => useQuery({ queryKey: ['counties'], queryFn: () => source.counties(), staleTime: 10 * 60_000 })
+
+export const useClients = () => useQuery({ queryKey: ['clients'], queryFn: () => source.clients(), staleTime: 10 * 60_000 })
+
+export const useGlance = (clientId?: string) => useQuery({ queryKey: ['glance', clientId ?? 'all'], queryFn: () => source.glance(clientId) })
+
+export const useAgeing = () => useQuery({ queryKey: ['ageing'], queryFn: () => source.ageing() })
+
+export const useInvoices = (status?: InvoiceStatus, clientId?: string) => useQuery({ queryKey: ['invoices', status ?? 'all', clientId ?? 'all'], queryFn: () => source.invoices(status, clientId) })
+
+export const usePayrollRuns = () => useQuery({ queryKey: ['payroll-runs'], queryFn: () => source.payrollRuns() })
+
+export const usePayrollCost = (runId: string | undefined) => useQuery({ queryKey: ['payroll-cost', runId], queryFn: () => source.payrollCost(runId!), enabled: !!runId })
+
+export const useOpenings = () => useQuery({ queryKey: ['openings'], queryFn: () => source.openings() })
+
+export const useCandidates = () => useQuery({ queryKey: ['candidates'], queryFn: () => source.candidates() })
+
+export function useMoveCandidate() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, reject }: { id: string; reject?: string }) => (reject ? source.rejectCandidate(id, reject) : source.advanceCandidate(id)),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: ['candidates'] })
+      void qc.invalidateQueries({ queryKey: ['openings'] })
+    },
+  })
+}
+
+export const usePettyBoxes = () => useQuery({ queryKey: ['petty-boxes'], queryFn: () => source.pettyBoxes() })
+
+export const usePettyLedger = (boxId: string) => useQuery({ queryKey: ['petty-ledger', boxId], queryFn: () => source.pettyLedger(boxId) })
+
+export const useReport = (kind: ReportKind, range: Range) => useQuery({ queryKey: ['report', kind, range.first, range.last], queryFn: () => source.report(kind, range) })
+
+export const useNotifications = () => useQuery({ queryKey: ['notifications'], queryFn: () => source.notifications(), refetchInterval: 120_000 })
+
+export function useReadNotification() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id?: string) => source.readNotification(id),
+    onSettled: () => void qc.invalidateQueries({ queryKey: ['notifications'] }),
+  })
 }

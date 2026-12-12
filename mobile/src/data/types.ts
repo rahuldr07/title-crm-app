@@ -52,3 +52,24 @@ export type Approval =
   | { kind: 'leave'; item: LeaveRequest }
   | { kind: 'correction'; item: Correction }
   | { kind: 'overtime'; item: Overtime }
+
+export type County = S['CountyOut']
+export type CountyLink = S['titlecrm__modules__counties__schemas__LinkOut']
+export type LinkHealth = S['LinkHealth']
+export type Client = S['ClientOut']
+export type Glance = S['GlanceOut']
+export type Ageing = S['AgeingOut']
+export type Invoice = S['InvoiceOut']
+export type InvoiceList = S['InvoiceList']
+export type InvoiceStatus = S['InvoiceStatus']
+export type PayrollRun = S['titlecrm__modules__payroll__schemas__RunOut']
+export type Opening = S['OpeningOut']
+export type Candidate = S['CandidateOut']
+export type CandidateStage = S['titlecrm__modules__recruitment__rules__Stage']
+export type PettyBox = S['BoxOut']
+export type LedgerRow = S['LedgerRowOut']
+export type Report = S['ReportOut']
+export type ReportKind = S['ReportKind']
+export type Grouping = S['Grouping']
+export type AppNotification = S['NotificationOut']
+export type PayrollCost = S['titlecrm__modules__payroll__schemas__CostOut']

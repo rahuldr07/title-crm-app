@@ -1,4 +1,5 @@
 import type { Source } from './source'
+import * as biz from './business'
 import * as roster from './roster'
 import type { Activity, Me, Note, Order, OrderDetail, OrderList, Payslip, Stage, StageRow, Target, Today } from './types'
 
@@ -41,15 +42,19 @@ const HR_CAPS = [
   'leave.approve',
   'leave.manage',
   'pay.view',
+  'payroll.view',
   'payroll.prepare',
   'hiring.view',
+  'recruitment.view',
+  'recruitment.manage',
+  'petty_cash.view',
   'leave.request',
   'payslips.own',
   'attendance.punch',
   'chat.use',
 ]
 
-const ADMIN_CAPS = [...LEAD_CAPS, 'people.view', 'people.manage', 'people.personal', 'leave.view', 'quality.view', 'clients.view', 'roles.view', 'roles.manage', 'audit.view', 'company.edit', 'settings.edit', 'reports.export']
+const ADMIN_CAPS = [...LEAD_CAPS, 'people.view', 'people.manage', 'people.personal', 'leave.view', 'quality.view', 'clients.view', 'invoices.view', 'payroll.view', 'recruitment.view', 'recruitment.manage', 'petty_cash.view', 'roles.view', 'roles.manage', 'audit.view', 'company.edit', 'settings.edit', 'reports.export']
 
 const DEMO_USERS: Record<string, { key: string; caps: string[]; role: string }> = {
   'staff@demo': { key: 'priya', caps: STAFF_CAPS, role: 'Processor' },
@@ -441,7 +446,8 @@ export const demo: Source = {
   },
   async notifications() {
     await wait()
-    return { items: [], unread_count: 0, next_before_at: null, next_before_id: null }
+    const items = session?.capabilities.some((k) => k === 'dashboard.view' || k === 'audit.view') ? biz.notifications : biz.notifications.filter((n) => n.kind === 'security_alert')
+    return { items: items.map((n) => ({ ...n })), unread_count: items.filter((n) => !n.read_at).length, next_before_at: null, next_before_id: null }
   },
   async roles() {
     await wait()
@@ -512,6 +518,68 @@ export const demo: Source = {
   async decideOvertime(id, decision, note) {
     await wait()
     roster.decideOvertime(id, decision, note, session?.account_id ?? '')
+  },
+  async counties() {
+    await wait()
+    return biz.counties
+  },
+  async clients() {
+    await wait()
+    return biz.clients
+  },
+  async glance(clientId) {
+    await wait()
+    return biz.glanceFor(clientId)
+  },
+  async ageing() {
+    await wait()
+    return biz.ageing()
+  },
+  async invoices(status, clientId) {
+    await wait()
+    return biz.invoiceList(status, clientId)
+  },
+  async payrollRuns() {
+    await wait()
+    return biz.payrollRuns
+  },
+  async payrollCost(runId) {
+    await wait()
+    const run = biz.payrollRuns.find((r) => r.id === runId)
+    const t = biz.PAYROLL_TOTALS[run?.month ?? ''] ?? { gross: 503100, net: 456800 }
+    return { month: run?.month ?? '', lines: [], total: t.gross.toFixed(2), net_pay: t.net.toFixed(2), remit: [] }
+  },
+  async openings() {
+    await wait()
+    return biz.openings
+  },
+  async candidates() {
+    await wait()
+    return biz.candidates.map((c) => ({ ...c }))
+  },
+  async advanceCandidate(id) {
+    await wait()
+    biz.moveCandidate(id, 'next')
+  },
+  async rejectCandidate(id, reason) {
+    await wait()
+    biz.moveCandidate(id, 'reject', reason)
+  },
+  async pettyBoxes() {
+    await wait()
+    return biz.pettyBoxes
+  },
+  async pettyLedger(boxId) {
+    await wait()
+    return biz.ledgerFor(boxId)
+  },
+  async report(kind, range) {
+    await wait(400)
+    return biz.reportFor(kind, range)
+  },
+  async readNotification(id) {
+    await wait(100)
+    biz.readNotifications(id)
   },
 }
 

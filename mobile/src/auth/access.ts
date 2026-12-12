@@ -30,14 +30,15 @@ export const SHOW: Record<string, (has: Has) => boolean> = {
   '/team': (has) => has('assign') || has('qc'),
   '/approvals': (has) => any(has, 'leave.approve', 'attendance.approve', 'loans.approve'),
   '/counties': (has) => (!has('all') && has('orders.work')) || (has('assign') && !has('people')),
-  '/clients': (has) => has('pricing') && has('clients.view'),
-  '/billing': (has) => has('pricing') && has('invoices.view'),
+  '/clients': (has) => has('clients.view'),
+  '/billing': (has) => has('invoices.view'),
   '/people': (has) => has('people'),
-  '/time': (has) => has('all') && (has('people') || has('assign')),
-  '/payroll': (has) => has('pricing') && any(has, 'pay.view', 'payroll.view'),
-  '/hiring': (has) => has('people') && any(has, 'hiring.view', 'recruitment.view'),
-  '/petty': (has) => has('pricing') && any(has, 'petty.view', 'petty_cash.view'),
-  '/reports': (has) => has('all'),
+  '/time': (has) => has('attendance.view'),
+  '/payroll': (has) => has('payroll.view'),
+  '/hiring': (has) => has('recruitment.view'),
+  '/petty': (has) => has('petty_cash.view'),
+  '/reports': (has) => has('reports.view'),
+  '/notifications': () => true,
   '/settings': () => true,
   '/me/time': (has) => has('leave.request'),
   '/me/pay': (has) => has('payslips.own'),
@@ -45,35 +46,35 @@ export const SHOW: Record<string, (has: Has) => boolean> = {
   '/audit': (has) => has('audit.view'),
 }
 
-export type MoreItem = { label: string; to: string; icon: IconName; route?: string }
+export type MoreItem = { label: string; to: string; icon: IconName; route: string }
 
 export const MORE: readonly { group: string; items: MoreItem[] }[] = [
   {
     group: 'Work',
     items: [
-      { label: 'Counties', to: '/counties', icon: 'map-outline' },
+      { label: 'Counties', to: '/counties', icon: 'map-outline', route: '/more/counties' },
     ],
   },
   {
     group: 'Business',
     items: [
-      { label: 'Clients', to: '/clients', icon: 'briefcase-outline' },
-      { label: 'Billing', to: '/billing', icon: 'receipt-outline' },
+      { label: 'Clients', to: '/clients', icon: 'briefcase-outline', route: '/more/clients' },
+      { label: 'Billing', to: '/billing', icon: 'receipt-outline', route: '/more/billing' },
     ],
   },
   {
     group: 'People',
     items: [
-      { label: 'Team time', to: '/time', icon: 'time-outline' },
-      { label: 'Payroll', to: '/payroll', icon: 'wallet-outline' },
-      { label: 'Hiring', to: '/hiring', icon: 'person-add-outline' },
+      { label: 'Team time', to: '/time', icon: 'time-outline', route: '/more/team-time' },
+      { label: 'Payroll', to: '/payroll', icon: 'wallet-outline', route: '/more/payroll' },
+      { label: 'Hiring', to: '/hiring', icon: 'person-add-outline', route: '/more/hiring' },
     ],
   },
   {
     group: 'Office',
     items: [
-      { label: 'Petty cash', to: '/petty', icon: 'cash-outline' },
-      { label: 'Reports', to: '/reports', icon: 'bar-chart-outline' },
+      { label: 'Petty cash', to: '/petty', icon: 'cash-outline', route: '/more/petty' },
+      { label: 'Reports', to: '/reports', icon: 'bar-chart-outline', route: '/more/reports' },
     ],
   },
   {
@@ -85,6 +86,7 @@ export const MORE: readonly { group: string; items: MoreItem[] }[] = [
     items: [
       { label: 'My time and leave', to: '/me/clock', icon: 'time-outline', route: '/time' },
       { label: 'My pay', to: '/me/pay', icon: 'card-outline', route: '/more/pay' },
+      { label: 'Notifications', to: '/notifications', icon: 'notifications-outline', route: '/more/notifications' },
     ],
   },
 ]

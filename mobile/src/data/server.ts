@@ -169,4 +169,50 @@ export const server: Source = {
   async decideOvertime(id, decision, note) {
     done(await client.POST('/api/attendance/overtime/{claim_id}/decide', { params: { path: { claim_id: id } }, body: { decision, note } }), 'Could not save the decision.')
   },
+  async counties() {
+    return must(await client.GET('/api/counties'), 'Could not load counties.')
+  },
+  async clients() {
+    return must(await client.GET('/api/clients'), 'Could not load clients.')
+  },
+  async glance(clientId) {
+    return must(await client.GET('/api/invoices/glance', { params: { query: { client_id: clientId ?? null } } }), 'Could not load billing.')
+  },
+  async ageing() {
+    return must(await client.GET('/api/invoices/ageing'), 'Could not load what is owed.')
+  },
+  async invoices(status, clientId) {
+    return must(await client.GET('/api/invoices/list', { params: { query: { status: status ?? null, client_id: clientId ?? null } } }), 'Could not load invoices.')
+  },
+  async payrollRuns() {
+    return must(await client.GET('/api/payroll/runs'), 'Could not load payroll.')
+  },
+  async payrollCost(runId) {
+    return must(await client.GET('/api/payroll/runs/{run_id}/cost', { params: { path: { run_id: runId } } }), 'Could not load the payroll cost.')
+  },
+  async openings() {
+    return must(await client.GET('/api/recruitment/openings', { params: { query: { limit: 100 } } }), 'Could not load openings.')
+  },
+  async candidates() {
+    return must(await client.GET('/api/recruitment/candidates', { params: { query: { limit: 200 } } }), 'Could not load candidates.')
+  },
+  async advanceCandidate(id) {
+    done(await client.POST('/api/recruitment/candidates/{candidate_id}/advance', { params: { path: { candidate_id: id } } }), 'Could not move the candidate on.')
+  },
+  async rejectCandidate(id, reason) {
+    done(await client.POST('/api/recruitment/candidates/{candidate_id}/reject', { params: { path: { candidate_id: id } }, body: { reason } }), 'Could not reject the candidate.')
+  },
+  async pettyBoxes() {
+    return must(await client.GET('/api/petty-cash/boxes'), 'Could not load petty cash.')
+  },
+  async pettyLedger(boxId) {
+    return must(await client.GET('/api/petty-cash/boxes/{box_id}/ledger', { params: { path: { box_id: boxId }, query: { limit: 100 } } }), 'Could not load the cash book.')
+  },
+  async report(kind, range) {
+    return must(await client.GET('/api/reports/{kind}', { params: { path: { kind }, query: { since: range.first, until: range.last } } }), 'Could not run the report.')
+  },
+  async readNotification(id) {
+    if (id) done(await client.POST('/api/notifications/{notification_id}/read', { params: { path: { notification_id: id } } }), 'Could not mark it read.')
+    else done(await client.POST('/api/notifications/read-all'), 'Could not mark them read.')
+  },
 }

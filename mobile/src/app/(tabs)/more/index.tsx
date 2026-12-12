@@ -29,10 +29,9 @@ export default function More() {
               <ListRow
                 key={i.to}
                 title={i.label}
-                trailing={i.route ? undefined : <Text v="footnote" tone="muted">On the web</Text>}
                 leading={<IconTile name={i.icon} />}
                 chevron
-                onPress={() => (i.route ? router.push(i.route as '/more/pay') : router.push({ pathname: '/more/soon', params: { name: i.label } }))}
+                onPress={() => router.push(i.route as '/more/pay')}
                 last={n === a.length - 1}
               />
             ))}

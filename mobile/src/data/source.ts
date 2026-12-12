@@ -29,6 +29,20 @@ import type {
   SignInStep,
   Stage,
   Today,
+  Ageing,
+  Candidate,
+  Client,
+  County,
+  Glance,
+  InvoiceList,
+  InvoiceStatus,
+  LedgerRow,
+  Opening,
+  PayrollCost,
+  PayrollRun,
+  PettyBox,
+  Report,
+  ReportKind,
 } from './types'
 
 export interface Source {
@@ -65,4 +79,19 @@ export interface Source {
   decideLeave(id: string, decision: LeaveDecision, note: string | null): Promise<void>
   decideCorrection(id: string, decision: AttendanceDecision, note: string | null): Promise<void>
   decideOvertime(id: string, decision: AttendanceDecision, note: string | null): Promise<void>
+  counties(): Promise<County[]>
+  clients(): Promise<Client[]>
+  glance(clientId?: string): Promise<Glance>
+  ageing(): Promise<Ageing>
+  invoices(status?: InvoiceStatus, clientId?: string): Promise<InvoiceList>
+  payrollRuns(): Promise<PayrollRun[]>
+  payrollCost(runId: string): Promise<PayrollCost>
+  openings(): Promise<Opening[]>
+  candidates(): Promise<Candidate[]>
+  advanceCandidate(id: string): Promise<void>
+  rejectCandidate(id: string, reason: string): Promise<void>
+  pettyBoxes(): Promise<PettyBox[]>
+  pettyLedger(boxId: string): Promise<LedgerRow[]>
+  report(kind: ReportKind, range: Range): Promise<Report>
+  readNotification(id?: string): Promise<void>
 }
