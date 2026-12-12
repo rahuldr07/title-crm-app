@@ -50,7 +50,7 @@ dev = [
   "hypothesis>=6.168.0",
 ]
 prod = [
-  "psycopg[c]>=3.3.5",
+  "psycopg[c]>=3.3.9",
 ]
 
 [build-system]
