@@ -101,13 +101,15 @@ function Board({ m, at, loading, note }: { m: Monitor; at: Date; loading?: boole
         <span className="text-13 font-semibold">Operations dashboard</span>
         <Note>Delivery health, team performance and priority work in one place.</Note>
       </div>
+      <nav aria-label="Work monitor sections" className="grid grid-cols-2 gap-3 @min-[48rem]:grid-cols-4">
+        {SECTIONS.filter(([id]) => id !== 'wm-departments' || !dept).map(([id, label]) => (
+          <Btn key={id} variant="ghost" className="h-auto justify-start rounded-card border border-(--wm-line2) bg-(--wm-tile) px-4 py-3 font-semibold text-(--wm-tile-ink) hover:bg-(--wm-tile) hover:brightness-95" onClick={() => jump(id)}>
+            {label}
+          </Btn>
+        ))}
+      </nav>
       <div className="flex flex-wrap items-center gap-3">
         <Select label="Department" className={inBar} options={[['', 'All departments'] as const, ...m.depts.map((d) => [d, d] as const)]} value={dept} onChange={pickDept} />
-        <nav aria-label="Work monitor sections" className="flex flex-wrap items-center gap-1">
-          {SECTIONS.filter(([id]) => id !== 'wm-departments' || !dept).map(([id, label]) => (
-            <Btn key={id} variant="ghost" size="sm" onClick={() => jump(id)}>{label}</Btn>
-          ))}
-        </nav>
         <span className="ml-auto text-13">
           Viewing: <b>{scope}</b>
           {dept ? <> · <LinkButton onClick={() => pickDept('')}>Clear department</LinkButton></> : null}

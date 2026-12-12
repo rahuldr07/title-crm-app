@@ -118,7 +118,7 @@ export function DeptTable({ rows, onPick, onNotify }: { rows: readonly ChartRow[
         onClick: () => onPick(d.key),
         label: `Show ${d.name}`,
         c: [
-          { v: d.name, s: d.t.late ? 'Delayed' : d.t.risk ? 'At risk' : 'On track', ...(d.t.late ? { bad: true } : {}) },
+          { raw: <b className="text-15 font-semibold text-accent-text">{d.name}</b>, sort: d.name, s: d.t.late ? 'Delayed' : d.t.risk ? 'At risk' : 'On track', ...(d.t.late ? { bad: true } : {}) },
           { v: d.t.total, mono: true },
           { v: d.t.done, mono: true },
           { v: d.t.pending, mono: true },
