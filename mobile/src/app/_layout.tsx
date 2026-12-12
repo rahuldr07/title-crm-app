@@ -8,6 +8,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { LockProvider, useLock } from '@/auth/lock'
 import { SessionProvider, useSession } from '@/auth/session'
+import { DrawerProvider } from '@/ui/drawer'
 import { LockOffer, LockScreen } from '@/ui/lock'
 import { ThemeProvider as AppTheme, useTheme } from '@/theme'
 
@@ -36,6 +37,7 @@ function Routes() {
   return (
     <ThemeProvider value={{ ...base, colors: { ...base.colors, background: c.background, card: c.surface, text: c.text, border: c.border, primary: c.primary } }}>
       <StatusBar style={dark ? 'light' : 'dark'} />
+      <DrawerProvider>
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="index" />
         <Stack.Protected guard={!!me}>
@@ -47,6 +49,7 @@ function Routes() {
           <Stack.Screen name="sign-in" />
         </Stack.Protected>
       </Stack>
+      </DrawerProvider>
       {lock.locked ? <LockScreen /> : <LockOffer />}
     </ThemeProvider>
   )

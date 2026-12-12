@@ -1,5 +1,6 @@
 import createClient, { type Middleware } from 'openapi-fetch'
 import type { paths } from '@/api/schema'
+import { NeedsConfirm } from './problem'
 import type { Source } from './source'
 
 export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? ''
@@ -150,6 +151,58 @@ export const server: Source = {
   },
   async capacity() {
     return must(await client.GET('/api/assignment/capacity'), 'Could not load the team.')
+  },
+  async exceptions() {
+    return must(await client.GET('/api/assignment/exceptions'), 'Could not load the work nobody has.')
+  },
+  async assign(orderId, stage, input) {
+    const r = await client.POST('/api/orders/{order_id}/stages/{stage}/assign', { params: { path: { order_id: orderId, stage } }, body: input })
+    if (r.error !== undefined && r.error && typeof r.error === 'object' && 'confirm' in r.error && Array.isArray(r.error.confirm) && r.error.confirm.length) {
+      throw new NeedsConfirm(detail(r.error, 'Please check this before assigning.'), r.error.confirm as string[])
+    }
+    done(r, 'Could not assign this order.')
+  },
+  async replaceToday() {
+    return must(await client.POST('/api/assignment/replace'), 'Could not give out today\'s work again.')
+  },
+  async intakeAddress() {
+    return must(await client.GET('/api/intake/address'), 'Could not load the intake address.')
+  },
+  async intakeNames() {
+    const [cl, pr, co] = await Promise.allSettled([client.GET('/api/clients'), client.GET('/api/products'), client.GET('/api/counties')])
+    const map = <T,>(x: PromiseSettledResult<{ data?: T[] }>, f: (v: T) => [string, string]) => Object.fromEntries(x.status === 'fulfilled' ? (x.value.data ?? []).map(f) : [])
+    return {
+      clients: map(cl, (c) => [c.id, c.name]),
+      products: map(pr, (p) => [p.id, p.name]),
+      counties: map(co, (c) => [c.id, `${c.name}, ${c.state}`]),
+    }
+  },
+  async drafts(status) {
+    const all = must(await client.GET('/api/intake/drafts', { params: { query: { limit: 100, status: status === 'waiting' ? null : status } } }), 'Could not load the inbox.')
+    return status === 'waiting' ? all.filter((d) => d.status === 'ready' || d.status === 'needs_review') : all
+  },
+  async draftCount() {
+    return must(await client.GET('/api/intake/drafts/count'), 'Could not count the inbox.').count
+  },
+  async draft(id) {
+    return must(await client.GET('/api/intake/drafts/{draft_id}', { params: { path: { draft_id: id } } }), 'Could not load this email.')
+  },
+  async changeDraft(id, change) {
+    done(await client.POST('/api/intake/drafts/{draft_id}/change', { params: { path: { draft_id: id } }, body: change }), 'Could not save this change.')
+  },
+  async createFromDraft(id, confirmDuplicate) {
+    const r = await client.POST('/api/intake/drafts/{draft_id}/create-order', { params: { path: { draft_id: id } }, body: { confirm_duplicate: confirmDuplicate } })
+    const o = must(r, 'Could not create the order.')
+    return { id: o.id, number: o.number }
+  },
+  async applyDraft(id, expectedStatus, lockVersion) {
+    done(await client.POST('/api/intake/drafts/{draft_id}/apply-to-order', { params: { path: { draft_id: id } }, body: { expected_status: expectedStatus, lock_version: lockVersion } }), 'Could not update the order.')
+  },
+  async dismissDraft(id, reason) {
+    done(await client.POST('/api/intake/drafts/{draft_id}/dismiss', { params: { path: { draft_id: id } }, body: { reason } }), 'Could not dismiss this email.')
+  },
+  async reopenDraft(id) {
+    done(await client.POST('/api/intake/drafts/{draft_id}/reopen', { params: { path: { draft_id: id } } }), 'Could not bring this email back.')
   },
   async leaveRequests(pending) {
     return must(await client.GET('/api/leave/requests', { params: { query: { pending, limit: 100 } } }), 'Could not load leave requests.')

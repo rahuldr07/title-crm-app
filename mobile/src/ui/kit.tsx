@@ -20,6 +20,7 @@ import {
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { familyFor, layout, opacity, radius, space, type, useTheme, type StageTone } from '@/theme'
+import { useMenu } from '@/ui/menu'
 
 export type IconName = ComponentProps<typeof Ionicons>['name']
 
@@ -504,12 +505,13 @@ export function RoundButton({ icon, label, onPress }: { icon: IconName; label: s
   )
 }
 
-export function PillHeader({ title, sub, status, icon, onBack, right }: { title: string; sub?: string; status?: string; icon?: IconName; onBack?: () => void; right?: ReactNode }) {
+export function PillHeader({ title, sub, status, icon, onBack, right, menu }: { title: string; sub?: string; status?: string; icon?: IconName; onBack?: () => void; right?: ReactNode; menu?: boolean }) {
   const { c } = useTheme()
   const insets = useSafeAreaInsets()
+  const drawer = useMenu()
   return (
     <View style={{ paddingTop: insets.top + space[2], paddingHorizontal: layout.gutter, paddingBottom: space[3], backgroundColor: c.background, flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
-      {onBack ? <RoundButton icon="chevron-back" label="Back" onPress={onBack} /> : null}
+      {onBack ? <RoundButton icon="chevron-back" label="Back" onPress={onBack} /> : menu && drawer ? <RoundButton icon="reorder-two" label="Open menu" onPress={drawer.open} /> : null}
       {title ? (
         <View style={{ flexShrink: 1, minHeight: 52, borderRadius: radius.pill, backgroundColor: c.surface, paddingLeft: icon ? 6 : space[5], paddingRight: space[5], flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
           {icon ? (
@@ -568,7 +570,7 @@ export function Screen({
 }) {
   const { c } = useTheme()
   const insets = useSafeAreaInsets()
-  const head = title ? <PillHeader title={title} sub={subtitle} status={status} icon={icon} right={right} /> : null
+  const head = title ? <PillHeader title={title} sub={subtitle} status={status} icon={icon} right={right} menu /> : null
   if (!scroll)
     return (
       <View style={{ flex: 1, backgroundColor: c.background }}>

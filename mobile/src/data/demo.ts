@@ -2,6 +2,8 @@ import type { Source } from './source'
 import * as biz from './business'
 import { searchDemo } from './search'
 import { makeChat } from './chat'
+import { demoNames, makeIntake } from './intake'
+import { NeedsConfirm } from './problem'
 import * as roster from './roster'
 import type { Activity, Me, Note, Order, OrderDetail, OrderList, Payslip, Stage, StageRow, Target, Today } from './types'
 
@@ -21,6 +23,8 @@ const LEAD_CAPS = [
   'dashboard.view',
   'assign.view',
   'assign.manage',
+  'intake.view',
+  'intake.manage',
   'quality.rate',
   'leave.approve',
   'attendance.approve',
@@ -301,6 +305,58 @@ const chat = makeChat({
   },
 })
 
+const stageOf = (o: Order): Stage => (o.status === 'on_hold' ? (o.resume_status ?? 'search') : o.status) as Stage
+
+const unplaced = () => orders.filter((o) => o.standing !== 'done' && o.standing !== 'canceled' && !o.holder_name)
+
+const CAUSES: Record<string, { title: string; advice: string; rule: string }> = {
+  search: { title: 'No searcher had room', advice: 'Every searcher for this client was at the day’s target. Give it to someone by hand, or raise a target.', rule: 'Searchers for this client, most room first' },
+  typing: { title: 'No typist for this product', advice: 'Nobody in Typing is set up for this product yet. Pick someone by hand.', rule: 'Typists who do this product' },
+}
+
+function placeOn(orderId: string, stage: Stage, who: { id: string; name: string }) {
+  update(orderId, (o) => ({
+    ...o,
+    holder_id: who.id,
+    holder_name: who.name,
+    holder_state: 'idle',
+    stages: o.stages.map((st) => (st.stage === stage ? { ...st, status: 'assigned', assignee_id: who.id, assignee_name: who.name, placed_by_id: session?.account_id ?? null, placed_by_name: session?.name ?? null, placed_at: new Date().toISOString() } : st)),
+  }))
+}
+
+function loadOf(name: string) {
+  return orders.filter((o) => o.holder_name === name && o.standing !== 'done').length
+}
+
+let made = 0
+const intake = makeIntake({
+  orders: () => orders,
+  me: () => (session ? { id: session.account_id, name: session.name } : null),
+  create: (d) => {
+    made += 1
+    const base = makeOrder({ status: 'search', due: d.tier === 'rush' ? 20 : 44, holder: null, tier: d.tier }, orders.length)
+    const code = d.client_id ?? base.client_id
+    const o: Order = {
+      ...base,
+      id: `o-new-${made}`,
+      number: `${code}-2026-${String(300 + made).padStart(4, '0')}`,
+      client_id: code,
+      client_code: code,
+      client_name: CLIENTS.find(([c]) => c === code)?.[1] ?? base.client_name,
+      client_file_number: d.client_file_number ?? base.client_file_number,
+      property_street: d.property_street ?? base.property_street,
+      property_city: d.property_city ?? base.property_city,
+      property_state: d.property_state ?? base.property_state,
+      property_zip: d.property_zip,
+      county_id: d.county_id,
+      parcel_number: d.parcel_number,
+      received_at: new Date().toISOString(),
+    }
+    orders = [o, ...orders]
+    return o
+  },
+})
+
 export const demo: Source = {
   ...chat,
   demo: true,
@@ -506,6 +562,88 @@ export const demo: Source = {
   async capacity() {
     await wait()
     return roster.capacityNow((name) => orders.filter((o) => o.holder_name === name && o.standing !== 'done').length)
+  },
+  async exceptions() {
+    await wait()
+    const rows = unplaced()
+    const groups = Object.entries(CAUSES)
+      .map(([cause, c]) => {
+        const stages = rows.filter((o) => (stageOf(o) === 'search' ? 'search' : 'typing') === cause)
+        return {
+          cause,
+          title: c.title,
+          advice: c.advice,
+          count: stages.length,
+          stages: stages.map((o) => ({ order_id: o.id, number: o.number, client_id: o.client_id, stage: stageOf(o), detail: `${o.client_name} · ${o.property_city ?? ''}`, rule: c.rule, received_at: o.received_at, due_at: o.due_at, checkpoint_at: null, trace: [] })),
+        }
+      })
+      .filter((g) => g.count > 0)
+    const cap = roster.capacityNow(loadOf)
+    return { day: cap.day, total: rows.length, ready: cap.people.filter((p) => p.available && p.room > 0).length, groups }
+  },
+  async assign(orderId, stage, input) {
+    await wait()
+    const person = roster.capacityNow(loadOf).people.find((p) => p.staff_member_id === input.staff_member_id)
+    if (!person) throw new Error('That person is not on the team any more.')
+    const o = find(orderId)
+    if (input.expected_assignee_id !== undefined && (o.holder_id ?? null) !== (input.expected_assignee_id ?? null)) throw new Error('Someone else changed this order. Pull down to see who has it now.')
+    if (person.away && !input.confirm.includes('away')) throw new NeedsConfirm(`${person.name} is on leave today.`, ['away'])
+    if (!person.available && !person.away && !input.confirm.includes('not_in')) throw new NeedsConfirm(`${person.name} has not clocked in yet.`, ['not_in'])
+    if (person.room <= 0 && !input.confirm.includes('over_target')) throw new NeedsConfirm(`${person.name} is already at the day’s target of ${person.target}.`, ['over_target'])
+    placeOn(orderId, stage, { id: person.staff_member_id, name: person.name })
+    log(find(orderId), 'assigned', null, null, person.name)
+  },
+  async replaceToday() {
+    await wait(600)
+    let placed = 0
+    for (const o of unplaced()) {
+      const pick = roster
+        .capacityNow(loadOf)
+        .people.filter((p) => p.available && p.room > 0)
+        .sort((a, b) => b.room - a.room)[0]
+      if (!pick) break
+      placeOn(o.id, stageOf(o), { id: pick.staff_member_id, name: pick.name })
+      placed += 1
+    }
+    return { placed, replaced: 0, cleared: 0, kept: orders.filter((o) => o.holder_name && o.standing !== 'done').length - placed, carried: unplaced().length }
+  },
+  async intakeAddress() {
+    await wait()
+    return intake.address()
+  },
+  async intakeNames() {
+    return { ...demoNames(CLIENTS), counties: Object.fromEntries(PLACES.map((p) => [p[3], `${p[3]}, ${p[2]}`])) }
+  },
+  async drafts(status) {
+    await wait()
+    return intake.list(status)
+  },
+  async draftCount() {
+    return intake.count()
+  },
+  async draft(id) {
+    await wait()
+    return intake.detail(id)
+  },
+  async changeDraft(id, change) {
+    await wait()
+    intake.change(id, change)
+  },
+  async createFromDraft(id, confirmDuplicate) {
+    await wait(500)
+    return intake.create(id, confirmDuplicate)
+  },
+  async applyDraft(id) {
+    await wait()
+    intake.apply(id)
+  },
+  async dismissDraft(id, reason) {
+    await wait()
+    intake.dismiss(id, reason)
+  },
+  async reopenDraft(id) {
+    await wait()
+    intake.reopen(id)
   },
   async leaveRequests(pending) {
     await wait()

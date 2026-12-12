@@ -9,6 +9,7 @@ import type { OrderDetail, Target } from '@/data/types'
 import { layout, radius, space, statusLabel, toneOfStatus, type, useTheme } from '@/theme'
 import { ago, clock, day, due } from '@/ui/format'
 import { Avatar, Button, Card, EmptyState, Failed, Icon, ListRow, Loading, Note, Segmented, Sheet, Text , TAB_CLEARANCE } from '@/ui/kit'
+import { AssignSheet, type AssignTarget } from '@/ui/assign'
 import { StageDots } from '@/ui/orders'
 
 type Part = 'work' | 'details' | 'activity' | 'notes'
@@ -109,7 +110,10 @@ function OrderChat({ orderId }: { orderId: string }) {
 
 function Work({ o }: { o: OrderDetail }) {
   const { c } = useTheme()
+  const { has } = useSession()
+  const [target, setTarget] = useState<AssignTarget | null>(null)
   const step = o.stages.find((s) => s.stage === (o.resume_status ?? o.status))
+  const canAssign = has('assign.manage') && !!step && step.status !== 'finished' && o.status !== 'sent'
   const returned = o.sent_back ? o.notes.at(-1) : undefined
   return (
     <>
@@ -127,7 +131,18 @@ function Work({ o }: { o: OrderDetail }) {
               ? `Delivered ${o.delivered_at ? day(o.delivered_at) : ''} by ${o.delivery_method ?? 'email'}.`
               : 'Nobody has this stage yet.'}
         </Text>
+        {canAssign && step ? (
+          <Button
+            label={step.assignee_name ? 'Give it to someone else' : 'Assign'}
+            icon="person-add-outline"
+            variant="secondary"
+            size="md"
+            style={{ marginTop: space[2] }}
+            onPress={() => setTarget({ orderId: o.id, stage: step.stage, number: o.number, holderId: step.assignee_id ?? null, holderName: step.assignee_name ?? null })}
+          />
+        ) : null}
       </Card>
+      <AssignSheet target={target} onClose={() => setTarget(null)} />
       {o.instructions ? (
         <Card style={{ gap: space[1] }}>
           <Text v="footnote" tone="muted">

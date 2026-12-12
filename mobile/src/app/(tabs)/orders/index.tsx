@@ -1,14 +1,14 @@
 import { FlashList } from '@shopify/flash-list'
-import { useLocalSearchParams } from 'expo-router'
+import { router, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { isLead } from '@/auth/access'
 import { useSession } from '@/auth/session'
-import { useOrders } from '@/data/hooks'
+import { useDraftCount, useOrders } from '@/data/hooks'
 import type { OrderView } from '@/data/types'
-import { layout, space, STAGES, statusLabel, toneOfStatus, useTheme } from '@/theme'
-import { EmptyState, Failed, FilterChip, Loading, PillHeader, SearchBar, TAB_CLEARANCE, Text } from '@/ui/kit'
+import { layout, radius, space, STAGES, statusLabel, toneOfStatus, useTheme } from '@/theme'
+import { EmptyState, Failed, FilterChip, Icon, Loading, PillHeader, SearchBar, TAB_CLEARANCE, Text, Txt } from '@/ui/kit'
 import { OrderCard } from '@/ui/orders'
 
 const LEAD_VIEWS: [OrderView, string][] = [
@@ -52,7 +52,7 @@ export default function Orders() {
   const counts = list.data?.counts
   return (
     <View style={{ flex: 1, backgroundColor: c.background }}>
-      <PillHeader title="Orders" icon="file-tray-full-outline" sub={list.data ? `${list.data.total} in this view` : undefined} status={counts?.view.late ? `${counts.view.late} late` : undefined} />
+      <PillHeader title="Orders" icon="file-tray-full-outline" sub={list.data ? `${list.data.total} in this view` : undefined} status={counts?.view.late ? `${counts.view.late} late` : undefined} menu right={has('intake.view') ? <InboxButton /> : undefined} />
       <View style={{ paddingHorizontal: layout.gutter, gap: space[3] }}>
         <SearchBar value={text} onChange={setText} placeholder="Order number, name, address, county" />
       </View>
@@ -95,5 +95,23 @@ export default function Orders() {
         />
       )}
     </View>
+  )
+}
+
+function InboxButton() {
+  const { c } = useTheme()
+  const n = useDraftCount().data ?? 0
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={n ? `Inbox, ${n} waiting` : 'Inbox'} onPress={() => router.push('/orders/inbox')} style={({ pressed }) => ({ height: 44, paddingHorizontal: space[3], borderRadius: radius.pill, backgroundColor: pressed ? c.surfacePressed : 'transparent', flexDirection: 'row', alignItems: 'center', gap: 6 })}>
+      <Icon name="mail-outline" size={21} color={c.text} />
+      <Text v="subhead" style={{ fontWeight: '600' }}>
+        Inbox
+      </Text>
+      {n ? (
+        <View style={{ minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: radius.pill, backgroundColor: c.accent, alignItems: 'center', justifyContent: 'center' }}>
+          <Txt style={{ color: '#FFFFFF', fontSize: 11, lineHeight: 13, fontWeight: '600' }}>{n > 9 ? '9+' : n}</Txt>
+        </View>
+      ) : null}
+    </Pressable>
   )
 }

@@ -64,6 +64,7 @@ export default function Chat() {
       <PillHeader
         title="Chat"
         icon="chatbubbles-outline"
+        menu
         sub={q.data ? (unread ? undefined : 'All caught up') : undefined}
         status={unread ? `${unread} unread in ${unreadChats} ${unreadChats === 1 ? 'chat' : 'chats'}` : undefined}
         right={

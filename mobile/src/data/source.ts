@@ -55,6 +55,15 @@ import type {
   SearchResult,
   Report,
   ReportKind,
+  AssignInput,
+  Draft,
+  DraftChange,
+  DraftDetail,
+  DraftStatus,
+  Exceptions,
+  IntakeAddress,
+  IntakeNames,
+  Replaced,
 } from './types'
 
 export interface Source {
@@ -85,6 +94,19 @@ export interface Source {
   quality(range: Range, personId?: string): Promise<PersonQuality[]>
   timeWorked(range: Range, personId?: string): Promise<TimeWorked[]>
   capacity(): Promise<Capacity>
+  exceptions(): Promise<Exceptions>
+  assign(orderId: string, stage: Stage, input: AssignInput): Promise<void>
+  replaceToday(): Promise<Replaced>
+  intakeAddress(): Promise<IntakeAddress>
+  intakeNames(): Promise<IntakeNames>
+  drafts(status: DraftStatus | 'waiting'): Promise<Draft[]>
+  draftCount(): Promise<number>
+  draft(id: string): Promise<DraftDetail>
+  changeDraft(id: string, change: DraftChange): Promise<void>
+  createFromDraft(id: string, confirmDuplicate: boolean): Promise<{ id: string; number: string }>
+  applyDraft(id: string, expectedStatus: string, lockVersion: number): Promise<void>
+  dismissDraft(id: string, reason: string): Promise<void>
+  reopenDraft(id: string): Promise<void>
   leaveRequests(pending: boolean): Promise<LeaveRequest[]>
   corrections(pending: boolean): Promise<Correction[]>
   overtime(pending: boolean): Promise<Overtime[]>

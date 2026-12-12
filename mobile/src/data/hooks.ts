@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { demo } from './demo'
 import { API_URL, server } from './server'
 import type { Source } from './source'
-import type { AttendanceDecision, Approval, ChatMessage, EntryInput, ChatPage, Mute, Reaction, InvoiceStatus, LeaveDecision, MoveInput, Order, OrdersQuery, PunchInput, Range, ReportKind, Stage } from './types'
+import type { AssignInput, DraftChange, DraftStatus, AttendanceDecision, Approval, ChatMessage, EntryInput, ChatPage, Mute, Reaction, InvoiceStatus, LeaveDecision, MoveInput, Order, OrdersQuery, PunchInput, Range, ReportKind, Stage } from './types'
 
 export const source: Source = API_URL ? server : demo
 
@@ -332,4 +332,76 @@ export const useRecordPetty = (boxId: string) => {
       void qc.invalidateQueries({ queryKey: ['petty-boxes'] })
     },
   })
+}
+
+export const useExceptions = (enabled = true) => useQuery({ queryKey: ['exceptions'], queryFn: () => source.exceptions(), enabled, refetchInterval: 120_000 })
+
+const useTeamRefresh = () => {
+  const qc = useQueryClient()
+  return () => {
+    for (const key of ['exceptions', 'capacity', 'orders', 'order', 'dashboard']) void qc.invalidateQueries({ queryKey: [key] })
+  }
+}
+
+export const useAssign = () => {
+  const refresh = useTeamRefresh()
+  return useMutation({
+    mutationFn: (v: { orderId: string; stage: Stage; input: AssignInput }) => source.assign(v.orderId, v.stage, v.input),
+    onSuccess: refresh,
+  })
+}
+
+export const useReplaceToday = () => {
+  const refresh = useTeamRefresh()
+  return useMutation({ mutationFn: () => source.replaceToday(), onSuccess: refresh })
+}
+
+export const useIntakeAddress = () => useQuery({ queryKey: ['intake-address'], queryFn: () => source.intakeAddress(), staleTime: 10 * 60_000 })
+
+export const useIntakeNames = () => useQuery({ queryKey: ['intake-names'], queryFn: () => source.intakeNames(), staleTime: 10 * 60_000 })
+
+export const useDrafts = (status: DraftStatus | 'waiting') => useQuery({ queryKey: ['drafts', status], queryFn: () => source.drafts(status), refetchInterval: 60_000 })
+
+export const useDraftCount = (enabled = true) => useQuery({ queryKey: ['drafts', 'count'], queryFn: () => source.draftCount(), enabled, refetchInterval: 60_000 })
+
+export const useDraft = (id: string) => useQuery({ queryKey: ['draft', id], queryFn: () => source.draft(id), refetchInterval: (q) => (q.state.data?.reading === 'reading' ? 5_000 : false) })
+
+const useDraftRefresh = (id: string) => {
+  const qc = useQueryClient()
+  return () => {
+    void qc.invalidateQueries({ queryKey: ['draft', id] })
+    void qc.invalidateQueries({ queryKey: ['drafts'] })
+  }
+}
+
+export const useChangeDraft = (id: string) => {
+  const refresh = useDraftRefresh(id)
+  return useMutation({ mutationFn: (c: DraftChange) => source.changeDraft(id, c), onSuccess: refresh })
+}
+
+export const useCreateFromDraft = (id: string) => {
+  const refresh = useDraftRefresh(id)
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (confirmDuplicate: boolean) => source.createFromDraft(id, confirmDuplicate),
+    onSuccess: () => {
+      refresh()
+      void qc.invalidateQueries({ queryKey: ['orders'] })
+    },
+  })
+}
+
+export const useApplyDraft = (id: string) => {
+  const refresh = useDraftRefresh(id)
+  return useMutation({ mutationFn: (v: { status: string; version: number }) => source.applyDraft(id, v.status, v.version), onSuccess: refresh })
+}
+
+export const useDismissDraft = (id: string) => {
+  const refresh = useDraftRefresh(id)
+  return useMutation({ mutationFn: (reason: string) => source.dismissDraft(id, reason), onSuccess: refresh })
+}
+
+export const useReopenDraft = (id: string) => {
+  const refresh = useDraftRefresh(id)
+  return useMutation({ mutationFn: () => source.reopenDraft(id), onSuccess: refresh })
 }

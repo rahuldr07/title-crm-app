@@ -15,6 +15,7 @@ export default function MoreStack() {
       <Stack.Screen name="team-time" options={{ title: 'Team time' }} />
       <Stack.Screen name="payroll" options={{ title: 'Payroll' }} />
       <Stack.Screen name="hiring" options={{ title: 'Hiring' }} />
+      <Stack.Screen name="team" options={{ title: 'Team' }} />
       <Stack.Screen name="petty" options={{ title: 'Petty cash' }} />
       <Stack.Screen name="petty-box" options={{ title: 'Cash book' }} />
       <Stack.Screen name="reports" options={{ title: 'Reports' }} />

@@ -2,7 +2,7 @@
 
 Every item in More now opens a real screen. These are the features I'd add next, most useful first.
 
-Built so far: one search box on Home, petty cash entries with a receipt photo, and the Face ID or fingerprint app lock. The receipt photo stays on the phone until the API takes an upload; the entry is saved with its receipt marked.
+Built so far: one search box on Home, petty cash entries with a receipt photo, and the Face ID or fingerprint app lock. The receipt photo stays on the phone until the API takes an upload; the entry is saved with its receipt marked. Also built: the side menu for each role, the Team screen with assigning, and the mailbox Inbox with its email drafts.
 
 1. **Push notifications.** Late orders, approvals waiting, county sites going down and new sign-ins arrive on the lock screen, with a tap straight to the item. Needs Expo push tokens stored per session on the backend.
 2. **Approve from the notification.** Leave, corrections and overtime get Approve and Decline buttons on the notification itself, so a manager answers in two seconds.
