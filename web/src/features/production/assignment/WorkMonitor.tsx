@@ -51,7 +51,11 @@ const SECTIONS = [
   ['wm-queue', 'Priority orders'],
 ] as const
 
-const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ block: 'start' })
+const jump = (id: string) => {
+  const el = document.getElementById(id)
+  el?.scrollIntoView({ block: 'start' })
+  el?.focus({ preventScroll: true })
+}
 
 function Board({ m, at, loading, note }: { m: Monitor; at: Date; loading?: boolean; note?: string }) {
   const navigate = useGo()
@@ -96,7 +100,7 @@ function Board({ m, at, loading, note }: { m: Monitor; at: Date; loading?: boole
   const ranked = byUrgency(people)
 
   return (
-    <div className="flex min-w-0 flex-col gap-4" id="wm-overview">
+    <div className="flex min-w-0 flex-col gap-4" id="wm-overview" tabIndex={-1}>
       <div>
         <span className="text-13 font-semibold">Operations dashboard</span>
         <Note>Delivery health, team performance and priority work in one place.</Note>
@@ -158,28 +162,28 @@ function Board({ m, at, loading, note }: { m: Monitor; at: Date; loading?: boole
         <CapacityChart rows={rows} t={t} />
       </div>
       {!dept ? (
-        <section id="wm-departments">
+        <section id="wm-departments" tabIndex={-1}>
           <SectionHead>Department performance</SectionHead>
           <Note bottom={12}>Compare workloads and find the department that needs attention. Pick a row to see it alone.</Note>
           <DeptTable rows={depts} onPick={pickDept} onNotify={lead} />
         </section>
       ) : null}
-      <section id="wm-staff">
+      <section id="wm-staff" tabIndex={-1}>
         <SectionHead>{`${scope} · Staff workload and capacity`}</SectionHead>
         <Note bottom={12}>Most urgent first. Work held up by a waiting status or an earlier stage is shown apart from the person’s own queue.</Note>
         <StaffTable members={ranked} onQueue={pickPerson} onNotify={member} />
       </section>
-      <section id="wm-queue">
+      <section id="wm-queue" tabIndex={-1}>
         <SectionHead action={filtered ? <Btn variant="outline" size="sm" onClick={() => setWatch('all')}>Clear filter</Btn> : undefined}>
           {watch !== 'all' ? WATCH_TITLE[watch] : who ? `${who.name} · Priority orders` : `${scope} · Priority orders`}
         </SectionHead>
         <Note bottom={12}>
-          {`${queue.length} shown. Oldest overdue first, then the nearest checkpoint; the order’s clock never resets here.`}
+          {`${queue.length} ${queue.length === 1 ? 'stage' : 'stages'}. Oldest overdue first, then the nearest checkpoint; the order’s clock never resets here.`}
           {carried ? ` ${carried} pending from previous days are counted above but not listed.` : ''}
         </Note>
         {loading ? null : <OrderQueue tasks={queue} at={at} onOpen={open} onNotify={member} memberOf={memberOf} emptyText={filtered ? 'No stage matches this filter. Clear it to see them all.' : 'Nobody here has a stage on the desk.'} />}
       </section>
-      <Note>Stage tasks are counted once, in the department that holds them now; these are not customer order totals. A delay caused by missing documents or a late handoff needs clearing, not blame.</Note>
+      <Note>Stage tasks are counted once, under the first department of the person who holds them; these are not customer order totals. A delay caused by missing documents or a late handoff needs clearing, not blame.</Note>
     </div>
   )
 }

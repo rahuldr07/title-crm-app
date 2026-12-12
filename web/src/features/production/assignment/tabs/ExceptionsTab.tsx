@@ -5,7 +5,7 @@ import { useStageName } from '@/domain/company/naming'
 import { useGo } from '@/shared/hooks/useGo'
 import { Btn } from '@/shared/ui/Button'
 import { Card, CardBody, CardHead } from '@/shared/ui/Card'
-import { Chip, Due, Status } from '@/shared/ui/Chip'
+import { Chip, Due } from '@/shared/ui/Chip'
 import { Empty, Banner } from '@/shared/ui/Banner'
 import { PersonPicker } from '@/shared/ui/PersonPicker'
 import { SecHead } from '@/shared/ui/PageHead'
@@ -209,7 +209,7 @@ export function ExceptionsTab({ board }: { board: AssignmentBoard }) {
                 c: [
                   orderCell(u),
                   { v: u.order?.prop || 'No address on file', s: u.first.o.co ? `${u.first.o.co}, ${u.first.o.st}` : u.first.o.st },
-                  { raw: <Status code={u.order?.stt ?? e.stage} />, sort: stageName(e.stage) },
+                  { v: stageName(e.stage), sort: stageName(e.stage) },
                   dueCell(u),
                   {
                     raw: (

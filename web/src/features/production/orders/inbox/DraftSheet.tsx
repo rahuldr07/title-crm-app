@@ -48,10 +48,11 @@ function Tag({ t, set, onPoint }: { t: Target | null; set: DocSet | null; onPoin
 }
 
 const named = (key: FieldKey): ReactNode =>
-  NEEDED.has(key) || key === 'county' ? (
+  NEEDED.has(key) ? (
     <>
       {NAME[key]}
       <span aria-hidden="true"> *</span>
+      <span className="tf-sr-only"> (required)</span>
     </>
   ) : (
     NAME[key]

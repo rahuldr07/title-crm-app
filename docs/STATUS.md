@@ -42,7 +42,11 @@ is live.
   the request runs into, and is hidden while leave comes from the server. Order documents keep
   their dates editable after a type is picked; the Orders list uses the saved page size in both
   layouts; a table's `below` row also shows on phone cards. Initial JS budget 261 KB (owner,
-  12 Dec).
+  12 Dec). Later the same day: the order inbox no longer goes blank after a draft is collapsed
+  and the view changed; the Work monitor's jump links move focus, its queue counts stages and its
+  footnote says departments are counted by the holder's first department; the Exceptions stage
+  column shows the stage; required draft fields are announced, and county is no longer starred;
+  opening a screen early loads the layout the person uses.
 - 11 Dec (branch `ui-switch`): `main` and `newchanges` merged, with both looks kept behind a
   per-person Layout choice in Settings › Appearance (Reference, the default, or Original). The
   choice is stored per person in the browser and on the server (`appearance` module, migration

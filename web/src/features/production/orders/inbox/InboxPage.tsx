@@ -209,7 +209,7 @@ function Inbox() {
       <Fault text={failed ? 'The drafts could not be read from the server. Reload to try again.' : null} />
       {capped ? <Note bottom={12}>Showing the newest 200 of each kind.</Note> : null}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <Seg label="Show" value={view} onChange={(v) => { setView(v); setCur(null) }} options={[['waiting', 'Waiting', waiting], ['created', 'Created', counts.created], ['dismissed', 'Dismissed', counts.dismissed]]} />
+        <Seg label="Show" value={view} onChange={(v) => { setView(v); setCur(null); setShut(false) }} options={[['waiting', 'Waiting', waiting], ['created', 'Created', counts.created], ['dismissed', 'Dismissed', counts.dismissed]]} />
         <span className="text-13 text-ink2">
           <span className="sr-only">{head} · </span>Rush first, then oldest
         </span>
@@ -218,9 +218,9 @@ function Inbox() {
       <DocDock set={set} target={target} spots={spots} onPoint={setLit} open={open} onOpen={setOpen} popOut={draft ? `/orders/inbox/${draft.id}/form` : null} button={false}>
         {loading ? (
           <Note>Loading the drafts from the server.</Note>
-        ) : shut ? null : !draft ? (
-          <Note>{view === 'waiting' ? 'No emails waiting. Each email forwarded to the address above becomes a draft here, and nothing becomes an order until a person presses Create order.' : 'Nothing here.'}</Note>
-        ) : (
+        ) : !draft ? (
+          <Note>{view === 'waiting' ? 'No emails waiting. Each email forwarded to the address below becomes a draft here, and nothing becomes an order until a person presses Create order.' : 'Nothing here.'}</Note>
+        ) : shut ? null : (
           <div className="@container">
             <div className="grid gap-(--stack)">
               <div ref={details} className="@container min-w-0 rounded-card border border-border p-(--card-pad)">

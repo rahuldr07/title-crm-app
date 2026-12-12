@@ -25,7 +25,9 @@ const rootRoute = createRootRoute({
   errorComponent: RouteError,
 })
 
-function page(load: Load, look?: 'classic') {
+type Screen = (() => React.JSX.Element) & { preload?: () => Promise<void> | undefined }
+
+function page(load: Load, look?: 'classic'): Screen {
   const Screen = lazyRouteComponent(load)
   function Page() {
     useDateFormat()
@@ -51,7 +53,9 @@ function byLayout(reference: Load, original: Load) {
     return useVariant() === 'reference' ? <Reference /> : <Original />
   }
   const preload = async () => {
-    await (currentAppearance().ui === 'reference' ? reference : original)()
+    const ref = currentAppearance().ui === 'reference'
+    const pick = ref ? Reference : Original
+    await (pick.preload ? pick.preload() : (ref ? reference : original)())
   }
   return Object.assign(Layout, { preload })
 }

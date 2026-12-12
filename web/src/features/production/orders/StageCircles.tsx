@@ -22,7 +22,8 @@ const SHORT = [
 ] as const
 
 export const StagesHead = () => (
-  <span className="flex gap-0.5" aria-label="Stages">
+  <span className="flex gap-0.5">
+    <span className="tf-sr-only">Stages</span>
     {SHORT.map(([k, s]) => (
       <span key={k} className="w-8 text-center" aria-hidden>
         {s}
