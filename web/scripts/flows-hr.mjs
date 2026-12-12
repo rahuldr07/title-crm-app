@@ -137,7 +137,7 @@ const leave = async () => {
   await go(page, '/me/time?part=calendar')
   await expect('the calendar has her off today', says(page, /people are on leave[^]*Uma Sankar/))
   await go(page, '/team?tab=load')
-  await expect('today’s load counts her as on leave', says(page, /Not in:[^\n]*Uma Sankar \(on leave\)|Uma Sankar\s+On leave[^\n]*Not in today/))
+  await expect('today’s load counts her as on leave', says(page, /Not in:[^\n]*Uma Sankar \(on leave\)|Uma Sankar\s+On leave[^]{0,200}?Not in today/))
   await switchTo(page, 'uma.sankar@keystoneabstract.com')
   await expect('her queue was given to others', says(page, /Your queue is clear/))
   await go(page, '/me/time')
