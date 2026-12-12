@@ -215,4 +215,71 @@ export const server: Source = {
     if (id) done(await client.POST('/api/notifications/{notification_id}/read', { params: { path: { notification_id: id } } }), 'Could not mark it read.')
     else done(await client.POST('/api/notifications/read-all'), 'Could not mark them read.')
   },
+  async conversations() {
+    return must(await client.GET('/api/chat/conversations'), 'Could not load your conversations.')
+  },
+  async conversation(id) {
+    return must(await client.GET('/api/chat/conversations/{conversation_id}', { params: { path: { conversation_id: id } } }), 'Could not open this conversation.')
+  },
+  async messages(id, beforeSeq) {
+    return must(await client.GET('/api/chat/conversations/{conversation_id}/messages', { params: { path: { conversation_id: id }, query: { before_seq: beforeSeq ?? null, limit: 50 } } }), 'Could not load the messages.')
+  },
+  async send(id, body, clientId, replyToSeq) {
+    return must(await client.POST('/api/chat/conversations/{conversation_id}/messages/add', { params: { path: { conversation_id: id } }, body: { body, client_id: clientId, reply_to_seq: replyToSeq ?? null } }), 'Could not send the message.')
+  },
+  async editMessage(messageId, body) {
+    return must(await client.POST('/api/chat/messages/{message_id}/change', { params: { path: { message_id: messageId } }, body: { body } }), 'Could not edit the message.')
+  },
+  async removeMessage(messageId) {
+    return must(await client.POST('/api/chat/messages/{message_id}/remove', { params: { path: { message_id: messageId } } }), 'Could not remove the message.')
+  },
+  async react(messageId, emoji, on) {
+    const path = { params: { path: { message_id: messageId } }, body: { emoji } }
+    return on ? must(await client.POST('/api/chat/messages/{message_id}/reactions/add', path), 'Could not add the reaction.') : must(await client.POST('/api/chat/messages/{message_id}/reactions/remove', path), 'Could not take the reaction off.')
+  },
+  async saveToNote(messageId, orderId) {
+    done(await client.POST('/api/chat/messages/{message_id}/save-to-note', { params: { path: { message_id: messageId } }, body: { order_id: orderId } }), 'Could not save it to the order notes.')
+  },
+  async readTo(id, seq) {
+    done(await client.POST('/api/chat/conversations/{conversation_id}/read', { params: { path: { conversation_id: id } }, body: { seq } }), 'Could not mark it read.')
+  },
+  async seen(id, seq) {
+    return must(await client.GET('/api/chat/conversations/{conversation_id}/seen', { params: { path: { conversation_id: id }, query: { seq } } }), 'Could not load who has seen it.')
+  },
+  async members(id) {
+    return must(await client.GET('/api/chat/conversations/{conversation_id}/members', { params: { path: { conversation_id: id }, query: { limit: 200 } } }), 'Could not load the members.').people
+  },
+  async chatPeople() {
+    return must(await client.GET('/api/chat/people', { params: { query: { limit: 200 } } }), 'Could not load people.').people
+  },
+  async presence(ids) {
+    return must(await client.GET('/api/chat/presence', { params: { query: { ids } } }), 'Could not load who is in.')
+  },
+  async chatUnread() {
+    return must(await client.GET('/api/chat/unread'), 'Could not load unread messages.')
+  },
+  async openDirect(accountId) {
+    return must(await client.POST('/api/chat/directs/open', { body: { account_id: accountId } }), 'Could not start the conversation.')
+  },
+  async newGroup(title, memberIds) {
+    return must(await client.POST('/api/chat/groups/add', { body: { title, member_ids: memberIds, who_adds: 'owners' } }), 'Could not create the group.')
+  },
+  async mute(id, duration) {
+    done(await client.POST('/api/chat/conversations/{conversation_id}/mute', { params: { path: { conversation_id: id } }, body: { duration } }), 'Could not change notifications.')
+  },
+  async pin(id, on) {
+    done(await client.POST('/api/chat/conversations/{conversation_id}/pin', { params: { path: { conversation_id: id } }, body: { on } }), 'Could not pin it.')
+  },
+  async hide(id, on) {
+    done(await client.POST('/api/chat/conversations/{conversation_id}/hide', { params: { path: { conversation_id: id } }, body: { on } }), 'Could not hide it.')
+  },
+  async leave(id) {
+    done(await client.POST('/api/chat/conversations/{conversation_id}/leave', { params: { path: { conversation_id: id } } }), 'Could not leave the group.')
+  },
+  async orderThread(orderId) {
+    return must(await client.GET('/api/chat/orders/{order_id}/thread', { params: { path: { order_id: orderId } } }), 'Could not load the order chat.')
+  },
+  async openOrderThread(orderId) {
+    return must(await client.POST('/api/chat/orders/{order_id}/thread/open', { params: { path: { order_id: orderId } } }), 'Could not open the order chat.')
+  },
 }

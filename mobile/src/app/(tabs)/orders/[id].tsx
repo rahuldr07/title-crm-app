@@ -1,9 +1,10 @@
 import * as Haptics from 'expo-haptics'
-import { Stack, useLocalSearchParams } from 'expo-router'
+import { router, Stack, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { Alert, Pressable, ScrollView, TextInput, View, type TextStyle } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useAddNote, useMove, useOrder, useStart } from '@/data/hooks'
+import { useSession } from '@/auth/session'
+import { useAddNote, useMove, useOpenOrderThread, useOrder, useOrderThread, useStart } from '@/data/hooks'
 import type { OrderDetail, Target } from '@/data/types'
 import { layout, radius, space, statusLabel, toneOfStatus, type, useTheme } from '@/theme'
 import { ago, clock, day, due } from '@/ui/format'
@@ -71,7 +72,38 @@ function Head({ o }: { o: OrderDetail }) {
       <View style={{ marginTop: space[3] }}>
         <StageDots order={o} big />
       </View>
+      <OrderChat orderId={o.id} />
     </View>
+  )
+}
+
+function OrderChat({ orderId }: { orderId: string }) {
+  const { c } = useTheme()
+  const { has } = useSession()
+  const on = has('chat.use')
+  const t = useOrderThread(orderId, on)
+  const open = useOpenOrderThread()
+  if (!on) return null
+  const n = t.data?.messages ?? 0
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={n ? `Order chat, ${n} messages` : 'Start an order chat'}
+      disabled={open.isPending}
+      onPress={() => open.mutate(orderId, { onSuccess: (conv) => router.push({ pathname: '/conversation/[id]', params: { id: conv.id } }), onError: (e) => Alert.alert('Could not open the chat', e.message) })}
+      style={({ pressed }) => ({ marginTop: space[3], flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 48, borderRadius: radius.pill, paddingLeft: space[4], paddingRight: space[3], backgroundColor: pressed ? c.surfacePressed : c.surface })}
+    >
+      <Icon name="chatbubbles-outline" size={20} color={c.accent} />
+      <Text v="subhead" style={{ flex: 1, fontWeight: '500' }}>
+        {n ? 'Order chat' : 'Talk about this order'}
+      </Text>
+      {n ? (
+        <Text v="footnote" tone="muted">
+          {n} {n === 1 ? 'message' : 'messages'}
+        </Text>
+      ) : null}
+      <Icon name="chevron-forward" size={16} color={c.borderStrong} />
+    </Pressable>
   )
 }
 

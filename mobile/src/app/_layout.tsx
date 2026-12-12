@@ -28,6 +28,7 @@ function Routes() {
         <Stack.Screen name="index" />
         <Stack.Protected guard={!!me}>
           <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="conversation/[id]" />
         </Stack.Protected>
         <Stack.Protected guard={!me}>
           <Stack.Screen name="sign-in" />

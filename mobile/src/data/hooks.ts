@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { demo } from './demo'
 import { API_URL, server } from './server'
 import type { Source } from './source'
-import type { AttendanceDecision, Approval, InvoiceStatus, LeaveDecision, MoveInput, Order, OrdersQuery, PunchInput, Range, ReportKind, Stage } from './types'
+import type { AttendanceDecision, Approval, ChatMessage, ChatPage, Mute, Reaction, InvoiceStatus, LeaveDecision, MoveInput, Order, OrdersQuery, PunchInput, Range, ReportKind, Stage } from './types'
 
 export const source: Source = API_URL ? server : demo
 
@@ -180,5 +180,140 @@ export function useReadNotification() {
   return useMutation({
     mutationFn: (id?: string) => source.readNotification(id),
     onSettled: () => void qc.invalidateQueries({ queryKey: ['notifications'] }),
+  })
+}
+
+export const useConversations = () => useQuery({ queryKey: ['conversations'], queryFn: () => source.conversations(), refetchInterval: 15_000 })
+
+export const useConversation = (id: string) => useQuery({ queryKey: ['conversation', id], queryFn: () => source.conversation(id), refetchInterval: 15_000 })
+
+export const useMessages = (id: string) => useQuery({ queryKey: ['messages', id], queryFn: () => source.messages(id), refetchInterval: 5_000 })
+
+export const useChatPeople = (enabled = true) => useQuery({ queryKey: ['chat-people'], queryFn: () => source.chatPeople(), staleTime: 10 * 60_000, enabled })
+
+export const usePresence = (ids: string[]) => {
+  const key = [...new Set(ids)].sort()
+  return useQuery({ queryKey: ['presence', key], queryFn: () => source.presence(key), enabled: key.length > 0, staleTime: 60_000, refetchInterval: 60_000 })
+}
+
+export const useChatUnread = (enabled = true) => useQuery({ queryKey: ['chat-unread'], queryFn: () => source.chatUnread(), refetchInterval: 20_000, enabled })
+
+export const useSeen = (id: string, seq: number | null) => useQuery({ queryKey: ['seen', id, seq], queryFn: () => source.seen(id, seq ?? 0), enabled: seq !== null, refetchInterval: 10_000 })
+
+export const useMembers = (id: string, enabled = true) => useQuery({ queryKey: ['members', id], queryFn: () => source.members(id), enabled })
+
+export const useOrderThread = (orderId: string, enabled = true) => useQuery({ queryKey: ['order-thread', orderId], queryFn: () => source.orderThread(orderId), enabled })
+
+function useChatRefresh() {
+  const qc = useQueryClient()
+  return (id?: string) => {
+    void qc.invalidateQueries({ queryKey: ['conversations'] })
+    void qc.invalidateQueries({ queryKey: ['chat-unread'] })
+    if (id) {
+      void qc.invalidateQueries({ queryKey: ['messages', id] })
+      void qc.invalidateQueries({ queryKey: ['conversation', id] })
+      void qc.invalidateQueries({ queryKey: ['seen', id] })
+    }
+  }
+}
+
+function usePatchMessage(id: string) {
+  const qc = useQueryClient()
+  return (m: ChatMessage) => qc.setQueryData<ChatPage>(['messages', id], (p) => (p ? { ...p, messages: p.messages.map((x) => (x.id === m.id || x.client_id === m.client_id ? m : x)) } : p))
+}
+
+export function useSend(id: string) {
+  const qc = useQueryClient()
+  const refresh = useChatRefresh()
+  const patch = usePatchMessage(id)
+  return useMutation({
+    mutationFn: ({ body, clientId, replyToSeq }: { body: string; clientId: string; replyToSeq: number | null; author: string }) => source.send(id, body, clientId, replyToSeq),
+    onMutate: ({ body, clientId, replyToSeq, author }) => {
+      qc.setQueryData<ChatPage>(['messages', id], (p) => {
+        if (!p) return p
+        const seq = (p.messages[p.messages.length - 1]?.seq ?? 0) + 0.5
+        const temp: ChatMessage = { id: `pending-${clientId}`, seq, conversation_id: id, author_id: author, body, mentions: [], orders: [], reply_to_seq: replyToSeq, client_id: clientId, edited_at: null, removed_at: null, created_at: new Date().toISOString(), reactions: {} }
+        return { ...p, messages: [...p.messages, temp] }
+      })
+    },
+    onSuccess: patch,
+    onSettled: () => refresh(id),
+  })
+}
+
+export function useEditMessage(id: string) {
+  const refresh = useChatRefresh()
+  const patch = usePatchMessage(id)
+  return useMutation({ mutationFn: ({ messageId, body }: { messageId: string; body: string }) => source.editMessage(messageId, body), onSuccess: patch, onSettled: () => refresh(id) })
+}
+
+export function useRemoveMessage(id: string) {
+  const refresh = useChatRefresh()
+  const patch = usePatchMessage(id)
+  return useMutation({ mutationFn: (messageId: string) => source.removeMessage(messageId), onSuccess: patch, onSettled: () => refresh(id) })
+}
+
+export function useReact(id: string) {
+  const qc = useQueryClient()
+  const patch = usePatchMessage(id)
+  return useMutation({
+    mutationFn: ({ messageId, emoji, on }: { messageId: string; emoji: Reaction; on: boolean; me: string }) => source.react(messageId, emoji, on),
+    onMutate: ({ messageId, emoji, on, me }) => {
+      qc.setQueryData<ChatPage>(['messages', id], (p) =>
+        p
+          ? {
+              ...p,
+              messages: p.messages.map((m) => {
+                if (m.id !== messageId) return m
+                const by = (m.reactions[emoji] ?? []).filter((a) => a !== me)
+                return { ...m, reactions: { ...m.reactions, [emoji]: on ? [...by, me] : by } }
+              }),
+            }
+          : p,
+      )
+    },
+    onSuccess: patch,
+  })
+}
+
+export function useSaveToNote() {
+  const qc = useQueryClient()
+  return useMutation({ mutationFn: ({ messageId, orderId }: { messageId: string; orderId: string }) => source.saveToNote(messageId, orderId), onSuccess: (_d, v) => void qc.invalidateQueries({ queryKey: ['order', v.orderId] }) })
+}
+
+export function useReadTo(id: string) {
+  const refresh = useChatRefresh()
+  return useMutation({ mutationFn: (seq: number) => source.readTo(id, seq), onSettled: () => refresh() })
+}
+
+export function useOpenDirect() {
+  const refresh = useChatRefresh()
+  return useMutation({ mutationFn: (accountId: string) => source.openDirect(accountId), onSettled: () => refresh() })
+}
+
+export function useNewGroup() {
+  const refresh = useChatRefresh()
+  return useMutation({ mutationFn: ({ title, memberIds }: { title: string; memberIds: string[] }) => source.newGroup(title, memberIds), onSettled: () => refresh() })
+}
+
+export function useOpenOrderThread() {
+  const qc = useQueryClient()
+  const refresh = useChatRefresh()
+  return useMutation({
+    mutationFn: (orderId: string) => source.openOrderThread(orderId),
+    onSettled: (_d, _e, orderId) => {
+      refresh()
+      void qc.invalidateQueries({ queryKey: ['order-thread', orderId] })
+    },
+  })
+}
+
+export type ChatSetting = { kind: 'mute'; duration: Mute } | { kind: 'pin'; on: boolean } | { kind: 'hide'; on: boolean } | { kind: 'leave' }
+
+export function useChatSetting(id: string) {
+  const refresh = useChatRefresh()
+  return useMutation({
+    mutationFn: (s: ChatSetting) => (s.kind === 'mute' ? source.mute(id, s.duration) : s.kind === 'pin' ? source.pin(id, s.on) : s.kind === 'hide' ? source.hide(id, s.on) : source.leave(id)),
+    onSettled: () => refresh(id),
   })
 }

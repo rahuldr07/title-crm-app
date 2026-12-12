@@ -1,5 +1,15 @@
 import type {
   AttendanceDecision,
+  ChatMessage,
+  ChatPage,
+  ChatPerson,
+  ChatUnread,
+  Conversation,
+  Mute,
+  OrderThread,
+  Presence,
+  Reaction,
+  Seen,
   Balances,
   Capacity,
   Correction,
@@ -94,4 +104,26 @@ export interface Source {
   pettyLedger(boxId: string): Promise<LedgerRow[]>
   report(kind: ReportKind, range: Range): Promise<Report>
   readNotification(id?: string): Promise<void>
+  conversations(): Promise<Conversation[]>
+  conversation(id: string): Promise<Conversation>
+  messages(id: string, beforeSeq?: number): Promise<ChatPage>
+  send(id: string, body: string, clientId: string, replyToSeq?: number | null): Promise<ChatMessage>
+  editMessage(messageId: string, body: string): Promise<ChatMessage>
+  removeMessage(messageId: string): Promise<ChatMessage>
+  react(messageId: string, emoji: Reaction, on: boolean): Promise<ChatMessage>
+  saveToNote(messageId: string, orderId: string): Promise<void>
+  readTo(id: string, seq: number): Promise<void>
+  seen(id: string, seq: number): Promise<Seen>
+  members(id: string): Promise<ChatPerson[]>
+  chatPeople(): Promise<ChatPerson[]>
+  presence(ids: string[]): Promise<Presence[]>
+  chatUnread(): Promise<ChatUnread>
+  openDirect(accountId: string): Promise<Conversation>
+  newGroup(title: string, memberIds: string[]): Promise<Conversation>
+  mute(id: string, duration: Mute): Promise<void>
+  pin(id: string, on: boolean): Promise<void>
+  hide(id: string, on: boolean): Promise<void>
+  leave(id: string): Promise<void>
+  orderThread(orderId: string): Promise<OrderThread>
+  openOrderThread(orderId: string): Promise<Conversation>
 }

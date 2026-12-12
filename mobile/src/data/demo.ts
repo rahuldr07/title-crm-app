@@ -1,5 +1,6 @@
 import type { Source } from './source'
 import * as biz from './business'
+import { makeChat } from './chat'
 import * as roster from './roster'
 import type { Activity, Me, Note, Order, OrderDetail, OrderList, Payslip, Stage, StageRow, Target, Today } from './types'
 
@@ -290,7 +291,16 @@ const PAYSLIPS: Payslip[] = ['2026-11', '2026-10', '2026-09', '2026-08'].map((m,
   published_at: `${m}-28T10:00:00Z`,
 }))
 
+const chat = makeChat({
+  me: () => session,
+  orders: () => orders,
+  note: (orderId, body) => {
+    notes[orderId] = [...(notes[orderId] ?? []), { id: `n${Date.now()}`, body, visibility: 'internal', author_id: 'me', author_name: session?.name ?? null, created_at: new Date().toISOString() }]
+  },
+})
+
 export const demo: Source = {
+  ...chat,
   demo: true,
   async signIn(email, password) {
     await wait(400)

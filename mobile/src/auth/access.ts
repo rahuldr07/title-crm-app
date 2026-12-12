@@ -106,13 +106,13 @@ export function roleKind(has: Has): RoleKind {
   return 'staff'
 }
 
-export type TabName = 'home' | 'orders' | 'people' | 'approvals' | 'time' | 'more'
+export type TabName = 'home' | 'orders' | 'chat' | 'people' | 'approvals' | 'time' | 'more'
 
 export const TABS: Record<RoleKind, TabName[]> = {
-  admin: ['home', 'orders', 'people', 'approvals', 'more'],
-  manager: ['home', 'orders', 'people', 'approvals', 'more'],
-  hr: ['home', 'people', 'approvals', 'time', 'more'],
-  staff: ['home', 'orders', 'time', 'more'],
+  admin: ['home', 'orders', 'chat', 'people', 'approvals', 'more'],
+  manager: ['home', 'orders', 'chat', 'people', 'approvals', 'more'],
+  hr: ['home', 'chat', 'people', 'approvals', 'time', 'more'],
+  staff: ['home', 'orders', 'chat', 'time', 'more'],
 }
 
 export const HOME_LABEL: Record<RoleKind, string> = { admin: 'Overview', manager: 'Overview', hr: 'Today', staff: 'My work' }
