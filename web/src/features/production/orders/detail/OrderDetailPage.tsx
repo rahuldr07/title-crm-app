@@ -273,7 +273,7 @@ function OrderView({ base }: { base: Order }) {
                 onClick={() => setShown(!shownDoc)}
               >
                 Order form
-                <kbd aria-hidden="true" className="tf-kbd ml-1 border-current text-current opacity-80 pointer-coarse:hidden">
+                <kbd aria-hidden="true" className="tf-kbd ml-1 border-current text-current opacity-90 pointer-coarse:hidden">
                   O
                 </kbd>
               </Btn>
@@ -319,7 +319,7 @@ function OrderView({ base }: { base: Order }) {
                   onRefuse={refuse}
                   onNote={postNote}
                   onSaved={(id) => toast({ title: 'Order saved', rec: id })}
-                  serverEdit={real ? <ServerOrderDetails srv={real} order={o.id} form={docs.form} place={v.place} set={docs.set} failed={docs.failed} lit={lit} onPoint={point} /> : null}
+                  serverEdit={real ? <ServerOrderDetails srv={real} order={o.id} form={docs.form} place={v.place} set={docs.set} failed={docs.failed} lit={lit} onPoint={point} /> : docs.form ? <OrderDetails id="read" form={docs.form} detail={null} place={v.place} set={docs.set} failed={docs.failed} lit={lit} onPoint={point} edit={null} /> : null}
                   assignments={
                     <Card id="rail">
                       <CardHead

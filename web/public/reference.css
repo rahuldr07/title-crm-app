@@ -65,6 +65,7 @@
 }
 :root[data-ui="reference"][data-theme="mocha"] {
   --placeholder: #82879F;
+  --accent-soft: #3F3A57;
   --edge: #45475A;
 }
 :root[data-ui="reference"][data-theme="lamplight"] {
@@ -342,6 +343,9 @@
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
+:root[data-ui="reference"]:is([data-theme="day"], [data-theme="paper"]) .tf-sidebar__group:not([data-look="classic"], [data-look="classic"] *) {
+  color: color-mix(in srgb, var(--placeholder) 40%, var(--ink2));
+}
 :root[data-ui="reference"] .tf-nav-item:not([data-look="classic"], [data-look="classic"] *),
 :root[data-ui="reference"] .tf-sidebar__ws:not([data-look="classic"], [data-look="classic"] *) {
   padding: 0 0.75rem;
@@ -394,6 +398,21 @@
 }
 :root[data-ui="reference"] .tf-topbar__search:not([data-look="classic"], [data-look="classic"] *) {
   border-color: color-mix(in srgb, var(--primary) 28%, var(--ref-field));
+}
+:root[data-ui="reference"] .tf-topbar__search.tf-btn--primary:not([data-look="classic"], [data-look="classic"] *) {
+  background: var(--card);
+  color: var(--ink2);
+}
+:root[data-ui="reference"] .tf-topbar__search.tf-btn--primary:is(:hover, :active):not([data-look="classic"], [data-look="classic"] *) {
+  background: var(--surface2);
+}
+@media (max-width: 820px) {
+:root[data-ui="reference"] .tf-column:not([data-look="classic"], [data-look="classic"] *) {
+  margin: 0;
+}
+:root[data-ui="reference"] .tf-topbar:not([data-look="classic"], [data-look="classic"] *) {
+  padding: 8px 8px 8px 4px;
+}
 }
 :root[data-ui="reference"] .tf-clock b:not([data-look="classic"], [data-look="classic"] *),
 :root[data-ui="reference"] .tf-who b:not([data-look="classic"], [data-look="classic"] *) {

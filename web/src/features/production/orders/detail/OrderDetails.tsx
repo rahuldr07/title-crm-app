@@ -19,6 +19,7 @@ export function OrderDetails({
   lit,
   onPoint,
   edit,
+  id = 'order',
 }: {
   form: OrderForm | null
   detail: WireOrderDetail | null
@@ -28,11 +29,12 @@ export function OrderDetails({
   lit: string | null
   onPoint: Point
   edit: ReactNode
+  id?: string
 }) {
   const { groups, instructions, changedInstructions, source, first } = detailLines(form, detail, place, set)
   const lead = failed ? 'The client’s documents could not be read.' : set ? (source ? `Read from ${source}` : null) : form ? 'Typed in by hand' : null
   return (
-    <Card id="order">
+    <Card id={id}>
       <CardHead title="Order details" actions={edit} />
       <CardBody>
         {lead ? (

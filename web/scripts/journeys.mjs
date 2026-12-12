@@ -1,6 +1,5 @@
 import { chromium } from 'playwright'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { original } from './layout.mjs'
 
 const BASE = process.env.JOURNEYS_URL ?? 'http://localhost:4173'
 const PASSWORD = 'titlecrm-dev'
@@ -39,7 +38,6 @@ const browser = await chromium.launch(launchOptions)
 
 const signIn = async (email) => {
   const context = await browser.newContext()
-  await context.addInitScript(original)
   await context.route((url) => url.pathname.startsWith('/api/'), (route) => route.abort())
   const page = await context.newPage()
   page.on('pageerror', (e) => failures.push(`${email} threw: ${e.message}`))
@@ -260,7 +258,7 @@ const lead = async () => {
 
   console.log('\na person opened from Team')
   await open(page, '/team?tab=load')
-  await page.getByRole('main').getByRole('link').filter({ hasText: /\w/ }).and(page.locator('[href^="/people/"]')).first().click()
+  await page.getByRole('main').getByRole('link').filter({ hasText: /\w/ }).and(page.locator('[href^="/people/"]')).or(page.getByRole('main').getByRole('row', { name: /^Open / })).first().click()
   await expect('lands on the Work tab', async () => (await page.getByRole('main').getByRole('tab', { name: 'Work', exact: true }).getAttribute('aria-selected')) === 'true')
   await expect('with Work, Quality and Time only', async () => (await page.getByRole('main').getByRole('tab').allInnerTexts()).map((t) => t.trim()).join() === 'Work,Quality,Time')
   await page.getByRole('main').getByRole('tab', { name: 'Time', exact: true }).click()
@@ -580,7 +578,7 @@ const admin = async () => {
   await expect(
     'and it is in the order register',
     async () =>
-      new RegExp(`^\\s*${number}\\s[\\s\\S]*12 Journey St, Johnstown\\s+Cambria, PA`).test(
+      new RegExp(`^\\s*(?:\\d+\\s+)?${number}\\s[\\s\\S]*12 Journey St, Johnstown\\s+Cambria, PA`).test(
         await page.getByRole('main').getByRole('row', { name: `Open order ${number}`, exact: true }).innerText({ timeout: 500 }),
       ),
   )
@@ -648,12 +646,7 @@ const readAll = async () => {
   await open(page, `/orders/${OTHER}?tab=History`)
   await expect('History still shows', async () => (await page.locator('#activity').innerText()).trim().length > 0)
   await open(page, `/orders/${OTHER}`)
-  await page.getByRole('button', { name: /^More actions|^Actions for/ }).first().click()
-  await expect('⋯ offers only what reading needs', async () => {
-    const items = await page.getByRole('menuitem').allInnerTexts()
-    return items.length > 0 && items.every((t) => /links/i.test(t))
-  })
-  await page.keyboard.press('Escape')
+  await expect('and no ⋯ menu, since reading needs none', async () => (await page.getByRole('main').getByRole('button', { name: /^Actions for/ }).count()) === 0)
   await page.context().close()
 }
 
@@ -693,7 +686,6 @@ const serverReadOnly = async () => {
   const viewer = { targets: [], may_start: false, may_note: false, may_rate: false, may_add_charge: false, refusals: { note: NOT_YOURS, start: NOT_YOURS, add_charge: 'Only the person on the stage can record a charge.' } }
   const writes = []
   const context = await browser.newContext()
-  await context.addInitScript(original)
   await context.route((url) => url.pathname.startsWith('/api/'), (route) => {
     const url = new URL(route.request().url())
     const me = { account_id: 'acc-staff', tenant_id: '00000000-0000-4000-8000-0000000000aa', email: 'sam@example.test', name: 'Sam Staff', company: 'keystone', company_name: 'Keystone Abstract', session_id: 's1', remember: false, expires_at: new Date(Date.now() + 86_400_000).toISOString(), idle_minutes: 60, capabilities: ['orders.view', 'orders.read_all', 'orders.work', 'orders.move.own', 'orders.charges'], withheld: [] }
@@ -801,7 +793,6 @@ const menu = async () => {
 
 const firstVisit = async () => {
   const context = await browser.newContext()
-  await context.addInitScript(original)
   await context.route('**/api/**', (route) =>
     route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ error: { code: 'unauthenticated', message: 'Sign in' } }) }),
   )

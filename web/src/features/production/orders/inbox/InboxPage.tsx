@@ -35,7 +35,7 @@ import { LIST_ID } from './useListFold'
 type View = 'waiting' | 'created' | 'dismissed'
 
 const Key = ({ k }: { k: string }) => (
-  <kbd aria-hidden="true" className="tf-kbd ml-1 border-current text-current opacity-80 pointer-coarse:hidden max-[820px]:hidden @max-[32rem]:hidden">
+  <kbd aria-hidden="true" className="tf-kbd ml-1 border-current text-current opacity-90 pointer-coarse:hidden max-[820px]:hidden @max-[32rem]:hidden">
     {k}
   </kbd>
 )

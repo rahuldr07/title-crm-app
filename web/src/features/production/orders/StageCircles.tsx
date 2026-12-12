@@ -81,7 +81,7 @@ export function StageCircles({ order }: { order: Order }) {
               title={open ? (who ? `${who}, ${label}. Choose who does it` : `Assign ${label}, nobody yet`) : `${said}${s.status === 'finished' ? ', done' : ''}`}
               label={open ? (who ? `${who}, ${label} on ${order.id}. Choose who does it` : `Assign ${label} on ${order.id}, nobody yet`) : undefined}
               {...(open ? { onClick: () => pick(s.stage) } : {})}
-              {...(s.status === 'finished' ? { style: { opacity: 0.6 } } : {})}
+              {...(s.status === 'finished' ? { style: { background: 'var(--surface2)', color: 'var(--ink2)' } } : {})}
             />
             {open ? null : <span className="tf-sr-only">{said}{s.status === 'finished' ? ', done' : ', fixed here'}</span>}
           </li>

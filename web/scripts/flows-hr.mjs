@@ -1,6 +1,5 @@
 import { chromium } from 'playwright'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { original } from './layout.mjs'
 
 const BASE = process.env.PREVIEW_URL ?? 'http://localhost:4173'
 const WIDTH = Number(process.env.FLOWS_WIDTH ?? 1440)
@@ -32,7 +31,6 @@ const enter = async (page, email) => {
 }
 const start = async (email) => {
   const context = await browser.newContext({ viewport: { width: WIDTH, height: WIDTH > 500 ? 900 : 844 } })
-  await context.addInitScript(original)
   await context.route((u) => u.pathname.startsWith('/api/'), (r) => r.abort())
   const page = await context.newPage()
   page.on('pageerror', (e) => failures.push(`${email} threw: ${e.message}`))
@@ -78,7 +76,7 @@ const hiring = async () => {
   const page = await start('harry.whitfield@keystoneabstract.com')
   const m = main(page)
   await go(page, '/hiring')
-  const seats = async () => Number((await m.innerText()).match(/(\d+) seats? to fill/)?.[1])
+  const seats = async () => Number((await m.innerText()).match(/(\d+) (?:seats?|positions?) to fill/)?.[1])
   const before = await seats()
   await m.getByRole('button', { name: /Add a candidate$/ }).click()
   const form = page.getByRole('dialog')
@@ -139,7 +137,7 @@ const leave = async () => {
   await go(page, '/me/time?part=calendar')
   await expect('the calendar has her off today', says(page, /people are on leave[^]*Uma Sankar/))
   await go(page, '/team?tab=load')
-  await expect('today’s load counts her as on leave', says(page, /Not in:[^\n]*Uma Sankar \(on leave\)/))
+  await expect('today’s load counts her as on leave', says(page, /Not in:[^\n]*Uma Sankar \(on leave\)|Uma Sankar\s+On leave[^\n]*Not in today/))
   await switchTo(page, 'uma.sankar@keystoneabstract.com')
   await expect('her queue was given to others', says(page, /Your queue is clear/))
   await go(page, '/me/time')
