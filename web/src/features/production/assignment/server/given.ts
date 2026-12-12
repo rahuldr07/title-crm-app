@@ -15,7 +15,7 @@ export const SHOWS: [Show, string][] = [
   ['given', 'Given out today'],
 ]
 
-export const showLabel = (k: Show, label: string, day: string): string => (k === 'given' && day !== istDay(wallNow()) ? 'Given out that day' : label)
+export const showLabel = (k: Show, label: string, day: string, today: string = istDay(wallNow())): string => (k === 'given' && day !== today ? 'Given out that day' : label)
 
 type Row = WireGiven['rows'][number]
 
