@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics'
 import { router } from 'expo-router'
 import { useState } from 'react'
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native'
@@ -12,6 +11,7 @@ import { FlowPair } from '@/ui/flow'
 import { FlowFull } from '@/ui/flowfull'
 import { clock, due } from '@/ui/format'
 import { Avatar, Banner, Button, Card, EmptyState, Failed, Icon, Loading, Meter, Pill, SearchBar, Sheet, TAB_CLEARANCE, Text } from '@/ui/kit'
+import { feel } from '@/ui/haptics'
 
 const orders = (n: number) => `${n} ${n === 1 ? 'order' : 'orders'}`
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
@@ -70,7 +70,7 @@ export function GiveOutTab({ onDone }: { onDone: (text: string) => void }) {
   const live = rows.filter((o) => picked.has(o.order_id)).map((o) => o.order_id)
   const all = live.length === rows.length
   const pick = (id: string) => {
-    void Haptics.selectionAsync()
+    feel('pick')
     setPicked((was) => {
       const next = new Set(was)
       if (!next.delete(id)) next.add(id)
@@ -221,7 +221,7 @@ function GiveOutSheet({ ids, onClose, onDone }: { ids: string[]; onClose: () => 
     setError(null)
     give.mutate(asked, {
       onSuccess: (out) => {
-        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+        feel('done')
         const st = out.orders.flatMap((o) => o.stages)
         const placed = st.filter((s) => s.person_id).length
         onDone(
@@ -372,7 +372,7 @@ function Tile({ label, n, on, tone, onPress }: { label: string; n: number; on: b
       accessibilityState={{ selected: on }}
       accessibilityLabel={`${label}, ${n}`}
       onPress={() => {
-        void Haptics.selectionAsync()
+        feel('pick')
         onPress()
       }}
       style={({ pressed }) => [{ flex: 1, paddingVertical: space[3], paddingHorizontal: space[2], borderRadius: radius.card, backgroundColor: c.surface, borderWidth: 1.5, borderColor: on ? c.accent : 'transparent', alignItems: 'center', gap: 2, transform: [{ scale: pressed ? 0.97 : 1 }] }, shadow.card]}

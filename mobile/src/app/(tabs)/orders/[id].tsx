@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics'
 import { router, Stack, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { Alert, Pressable, ScrollView, TextInput, View, type TextStyle } from 'react-native'
@@ -11,6 +10,7 @@ import { ago, clock, day, due } from '@/ui/format'
 import { Avatar, Button, Card, EmptyState, Failed, Icon, ListRow, Loading, Note, Segmented, Sheet, Text , TAB_CLEARANCE } from '@/ui/kit'
 import { AssignSheet, type AssignTarget } from '@/ui/assign'
 import { StageDots } from '@/ui/orders'
+import { feel } from '@/ui/haptics'
 
 type Part = 'work' | 'details' | 'activity' | 'notes'
 
@@ -346,7 +346,7 @@ function ActionBar({ o }: { o: OrderDetail }) {
       {
         onSuccess: () => {
           setAsking(null)
-          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+          feel(t.code === 'on_hold' ? 'careful' : 'done')
         },
         onError: (e) => Alert.alert('Not moved', e.message),
       },

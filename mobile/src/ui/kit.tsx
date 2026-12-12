@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons'
-import * as Haptics from 'expo-haptics'
 import { type ComponentProps, type ReactNode, useState } from 'react'
 import {
   ActivityIndicator,
@@ -21,6 +20,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { familyFor, layout, opacity, radius, space, type, useTheme, type StageTone } from '@/theme'
 import { useMenu } from '@/ui/menu'
+import { feel } from '@/ui/haptics'
 
 export type IconName = ComponentProps<typeof Ionicons>['name']
 
@@ -102,7 +102,7 @@ export function Button({
         disabled={off}
         hitSlop={size === 'sm' ? 4 : 0}
         onPress={() => {
-          if (variant === 'primary') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+          if (variant === 'primary') feel('press')
           onPress?.()
         }}
         style={({ pressed }) => ({
@@ -271,7 +271,7 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
             onPress={() => {
-              void Haptics.selectionAsync()
+              feel('pick')
               onChange(k)
             }}
             style={[{ flex: 1, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? (dark ? c.background : c.surface) : 'transparent', borderWidth: on && dark ? 1 : 0, borderColor: c.border }, on && !dark ? shadow.card : null]}
@@ -295,7 +295,7 @@ export function FilterChip({ label, on, count, onPress, icon }: { label: string;
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
       onPress={() => {
-        void Haptics.selectionAsync()
+        feel('pick')
         onPress()
       }}
       style={[{ height: 36, borderRadius: radius.chip, paddingHorizontal: 14, backgroundColor: bg, flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: dark && !on ? 1 : 0, borderColor: c.border }, on ? null : shadow.card]}
@@ -584,7 +584,7 @@ export function Screen({
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingTop: space[2], paddingHorizontal: layout.gutter, paddingBottom: insets.bottom + TAB_CLEARANCE + space[4] }}
-        refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={c.textMuted} /> : undefined}
+        refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={() => (feel('edge'), onRefresh())} tintColor={c.textMuted} /> : undefined}
       >
         {children}
       </ScrollView>

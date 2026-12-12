@@ -7,6 +7,7 @@ import { useSession } from '@/auth/session'
 import { useApprovals, useConversations } from '@/data/hooks'
 import { layout, radius, space, useTheme } from '@/theme'
 import { Txt } from '@/ui/kit'
+import { feel } from '@/ui/haptics'
 
 type Glyph = React.ComponentProps<typeof Ionicons>['name']
 
@@ -30,7 +31,7 @@ export default function TabsLayout() {
   const title: Record<TabName, string> = { home: HOME_LABEL[kind], orders: 'Orders', chat: 'Chat', people: PEOPLE_LABEL[kind], approvals: 'Approvals', time: 'My time', more: 'More' }
   const screen = (name: TabName) => <Tabs.Screen key={name} name={name} options={{ title: title[name], href: shown.includes(name) ? undefined : null }} />
   return (
-    <Tabs screenOptions={{ headerShown: false }} tabBar={(p) => <PillTabs routes={p.state.routes.map((r) => r.name)} index={p.state.index} shown={shown} title={title} dot={waiting > 0} chats={chats} onPress={(name) => { const r = p.state.routes.find((x) => x.name === name); if (r) p.navigateToTab(r.key) }} />}>
+    <Tabs screenOptions={{ headerShown: false }} tabBar={(p) => <PillTabs routes={p.state.routes.map((r) => r.name)} index={p.state.index} shown={shown} title={title} dot={waiting > 0} chats={chats} onPress={(name) => { const r = p.state.routes.find((x) => x.name === name); if (!r) return; if (r.key !== p.state.routes[p.state.index]?.key) feel('pick'); p.navigateToTab(r.key) }} />}>
       {(['home', 'orders', 'chat', 'people', 'approvals', 'time', 'more'] as const).map(screen)}
     </Tabs>
   )

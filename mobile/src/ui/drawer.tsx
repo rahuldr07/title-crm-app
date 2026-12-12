@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics'
 import { router, usePathname } from 'expo-router'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Animated, Easing, Modal, Pressable, ScrollView, useWindowDimensions, View } from 'react-native'
@@ -9,11 +8,12 @@ import { useApprovals, useConversations, useDraftCount } from '@/data/hooks'
 import { radius, space, useTheme } from '@/theme'
 import { Avatar, Icon, Text, Txt } from '@/ui/kit'
 import { MenuContext } from '@/ui/menu'
+import { feel } from '@/ui/haptics'
 
 export function DrawerProvider({ children }: { children: ReactNode }) {
   const [shown, setShown] = useState(false)
   const open = useCallback(() => {
-    void Haptics.selectionAsync()
+    feel('pick')
     setShown(true)
   }, [])
   const value = useMemo(() => ({ open }), [open])

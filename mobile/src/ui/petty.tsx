@@ -1,5 +1,4 @@
 import { Image } from 'expo-image'
-import * as Haptics from 'expo-haptics'
 import * as ImagePicker from 'expo-image-picker'
 import { useState } from 'react'
 import { Platform, Pressable, View } from 'react-native'
@@ -9,6 +8,7 @@ import type { PettyBox } from '@/data/types'
 import { radius, space, useTheme } from '@/theme'
 import { inr } from '@/ui/format'
 import { Banner, Button, Field, Icon, Segmented, Sheet, Text } from '@/ui/kit'
+import { feel } from '@/ui/haptics'
 
 type Kind = 'debit' | 'credit'
 type When = 'today' | 'yesterday'
@@ -72,7 +72,7 @@ export function EntrySheet({ box, open, onClose }: { box: PettyBox; open: boolea
       {
         onSuccess: (row) => {
           if (photo) keepReceipt(receiptKey(box.id, row.voucher), photo)
-          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+          feel('done')
           close()
         },
       },

@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics'
 import { router, Stack, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { Alert, View } from 'react-native'
@@ -9,6 +8,7 @@ import { layout, space, useTheme } from '@/theme'
 import { ago, clock, day } from '@/ui/format'
 import { change, chipOf, GROUPS, isProblem, problemsOf, rowsOf, size, STATE, TYPABLE, type FieldRow } from '@/ui/intake'
 import { Banner, Button, Card, Failed, Field, Icon, ListRow, Loading, Pill, Screen, SectionHeader, Sheet, Text } from '@/ui/kit'
+import { feel } from '@/ui/haptics'
 
 export default function DraftScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
@@ -49,7 +49,7 @@ function Body({ d, refreshing, onRefresh }: { d: DraftDetail; refreshing: boolea
   const open = d.status === 'ready' || d.status === 'needs_review'
   const reading = d.reading === 'reading'
   const made = (o: { id: string; number: string }) => {
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+    feel('done')
     Alert.alert(`Order ${o.number} created`, 'The form and email are saved on it.', [
       { text: 'Back to inbox', style: 'cancel', onPress: () => router.back() },
       { text: 'Open order', onPress: () => router.replace(`/orders/${o.id}`) },
@@ -66,7 +66,7 @@ function Body({ d, refreshing, onRefresh }: { d: DraftDetail; refreshing: boolea
       { status: d.duplicate_of_order_status ?? '', version: d.duplicate_of_order_version ?? 0 },
       {
         onSuccess: () => {
-          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+          feel('done')
           Alert.alert(`${d.duplicate_of_order_number} updated`, 'The new email and files are saved on it.')
         },
         onError: (e) => Alert.alert('Not updated', e.message),
@@ -255,6 +255,7 @@ function DismissSheet({ draftId, open, onClose }: { draftId: string; open: boole
         onPress={() =>
           dismiss.mutate(reason.trim(), {
             onSuccess: () => {
+              feel('careful')
               setReason('')
               onClose()
               router.back()

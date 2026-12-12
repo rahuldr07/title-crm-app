@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics'
 import { useState } from 'react'
 import { ScrollView, View } from 'react-native'
 import { useAssign, useCapacity } from '@/data/hooks'
@@ -6,6 +5,7 @@ import { NeedsConfirm } from '@/data/problem'
 import type { CapacityRow, Stage } from '@/data/types'
 import { space, useTheme } from '@/theme'
 import { Avatar, Banner, Button, Card, Failed, ListRow, Loading, Meter, Pill, Sheet, Text } from '@/ui/kit'
+import { feel } from '@/ui/haptics'
 
 export type AssignTarget = { orderId: string; stage: Stage; number: string; holderId: string | null | undefined; holderName: string | null }
 
@@ -42,7 +42,7 @@ export function AssignSheet({ target, onClose, onDone }: { target: AssignTarget 
       { orderId: target.orderId, stage: target.stage, input: { staff_member_id: person.staff_member_id, expected_assignee_id: target.holderId, confirm } },
       {
         onSuccess: () => {
-          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+          feel('done')
           setAsk(null)
           onDone?.(person.name)
           close()

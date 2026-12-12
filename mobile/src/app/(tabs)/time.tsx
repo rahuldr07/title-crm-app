@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics'
 import * as Location from 'expo-location'
 import { useState } from 'react'
 import { Alert, View } from 'react-native'
@@ -7,6 +6,7 @@ import type { WorkLocation } from '@/data/types'
 import { layout, radius, space, useTheme } from '@/theme'
 import { clock, hm, num } from '@/ui/format'
 import { Button, Card, Failed, Icon, Kpi, ListRow, Loading, Screen, SectionHeader, Segmented, Text } from '@/ui/kit'
+import { feel } from '@/ui/haptics'
 
 const DAY_LABEL = {
   rest: 'Rest day',
@@ -47,7 +47,7 @@ export default function Time() {
     punch.mutate(
       { direction, location: where, ...spot },
       {
-        onSuccess: () => void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
+        onSuccess: () => feel('done'),
         onError: (e) => Alert.alert('Punch not recorded', e.message),
       },
     )

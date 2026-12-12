@@ -5,6 +5,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 import { scheduleOnRN } from 'react-native-worklets'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { radius, space, useTheme } from '@/theme'
+import { feel } from '@/ui/haptics'
 import { FlowWide, type FlowRow, wideSize } from '@/ui/flow'
 import { Icon, Text } from '@/ui/kit'
 
@@ -31,6 +32,10 @@ function Canvas({ rows, area }: { rows: FlowRow[]; area: { width: number; height
   const ty = useSharedValue(0)
   const [zoom, setZoom] = useState(start)
   const report = (s: number) => setZoom(Math.round(s * 100) / 100)
+  const settle = (s: number) => {
+    report(s)
+    if (s >= MAX - 0.01 || s <= fit * 0.6 + 0.01) feel('edge')
+  }
   const clamp = (s: number) => {
     'worklet'
     return Math.min(Math.max(s, fit * 0.6), MAX)
@@ -48,7 +53,7 @@ function Canvas({ rows, area }: { rows: FlowRow[]; area: { width: number; height
     },
     onDeactivate: () => {
       'worklet'
-      scheduleOnRN(report, scale.value)
+      scheduleOnRN(settle, scale.value)
     },
   })
   const pan = usePanGesture({
@@ -71,6 +76,7 @@ function Canvas({ rows, area }: { rows: FlowRow[]; area: { width: number; height
       tx.value = withTiming(zoomed ? 0 : fx - (fx - tx.value) * (next / scale.value))
       ty.value = withTiming(zoomed ? 0 : fy - (fy - ty.value) * (next / scale.value))
       scale.value = withTiming(next)
+      scheduleOnRN(feel, 'pick')
       scheduleOnRN(report, next)
     },
   })
@@ -82,12 +88,15 @@ function Canvas({ rows, area }: { rows: FlowRow[]; area: { width: number; height
     tx.set(withTiming(tx.get() * (next / now)))
     ty.set(withTiming(ty.get() * (next / now)))
     scale.set(withTiming(next))
+    if (next === now) feel('edge')
+    else feel('pick')
     report(next)
   }
   const reset = () => {
     tx.set(withTiming(0))
     ty.set(withTiming(0))
     scale.set(withTiming(fit))
+    feel('pick')
     report(fit)
   }
   return (

@@ -1,5 +1,5 @@
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, useFonts } from '@expo-google-fonts/inter'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
@@ -9,10 +9,12 @@ import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { LockProvider, useLock } from '@/auth/lock'
 import { SessionProvider, useSession } from '@/auth/session'
 import { DrawerProvider } from '@/ui/drawer'
+import { feel, loadVibration } from '@/ui/haptics'
 import { LockOffer, LockScreen } from '@/ui/lock'
 import { ThemeProvider as AppTheme, useTheme } from '@/theme'
 
 void SplashScreen.preventAutoHideAsync()
+loadVibration()
 
 function Locked() {
   const { me, loading } = useSession()
@@ -56,7 +58,7 @@ function Routes() {
 }
 
 export default function RootLayout() {
-  const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1 } } }))
+  const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1 } }, mutationCache: new MutationCache({ onError: (_e, _v, _c, m) => (m.meta?.quiet ? undefined : feel('failed')) }) }))
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>

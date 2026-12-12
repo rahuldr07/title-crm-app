@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics'
 import { router } from 'expo-router'
 import { useState } from 'react'
 import { Pressable, ScrollView, View } from 'react-native'
@@ -9,6 +8,7 @@ import { stageName } from '@/ui/assign'
 import { clock } from '@/ui/format'
 import { type IconName, Card, EmptyState, Failed, FilterChip, Icon, ListRow, Loading, Pill, SearchBar, SectionHeader, Sheet, Text } from '@/ui/kit'
 import { useNow } from '@/ui/now'
+import { feel } from '@/ui/haptics'
 
 type View4 = 'all' | 'look' | 'working' | 'away'
 type Tone = 'success' | 'warning' | 'danger' | 'neutral'
@@ -168,7 +168,7 @@ export function TeamNow({ lead }: { lead: boolean }) {
                 title={d.name}
                 trailing={(dept ?? '') === d.id ? <Icon name="checkmark" size={18} color={c.accent} /> : undefined}
                 onPress={() => {
-                  void Haptics.selectionAsync()
+                  feel('pick')
                   setDept(d.id || undefined)
                   setPicking(false)
                 }}
@@ -311,7 +311,7 @@ export function TabRow<T extends string>({ tabs, value, onChange }: { tabs: [T, 
               accessibilityRole="tab"
               accessibilityState={{ selected: on }}
               onPress={() => {
-                void Haptics.selectionAsync()
+                feel('pick')
                 onChange(k)
               }}
               style={[{ height: 38, paddingHorizontal: 14, borderRadius: radius.pill, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: on ? (dark ? c.surfaceMuted : c.surface) : 'transparent' }, on ? shadow.card : null]}

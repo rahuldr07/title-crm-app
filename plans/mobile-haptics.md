@@ -1,6 +1,6 @@
 # Mobile haptics
 
-A plan for how the phone app should feel under the thumb. Nothing here is built yet.
+How the phone app should feel under the thumb. Built on 2026-12-12; still to be felt on a real iPhone and Android phone.
 
 ## Where it stands
 
@@ -43,7 +43,7 @@ A plan for how the phone app should feel under the thumb. Nothing here is built 
   - Full chart: zoom reaching fit or the 400% limit `edge`; double tap zoom `pick`.
 - **Approvals:** approve `done`; reject `careful`; approve all `firm` then `done`.
 - **Petty cash:** sent `done`; Face ID or fingerprint confirm failed `failed`.
-- **Time:** clock in or out `done`; going past the daily hours `careful` once.
+- **Time:** clock in or out `done`. Going past the daily hours `careful` once is not built yet.
 - **Chat:** send `press`; long press a message `firm`; pick a reaction `pick`.
 - **Settings:** theme, toggles `pick`; sign out sheet opening `careful`.
 - **Any action that fails** (the server says no, or the phone is offline): `failed`, once, from one place.
@@ -52,8 +52,8 @@ A plan for how the phone app should feel under the thumb. Nothing here is built 
 
 1. `src/ui/haptics.ts` exports `feel(name)`. It maps the seven names to the calls above, skips web, skips when the setting is off, and ignores a second call within 80 ms.
 2. Replace the 20 direct `expo-haptics` calls with `feel(...)`, then add the missing places in the list.
-3. Add a "Vibration" switch to More > Appearance, on by default, saved with the theme.
-4. Failed actions: give the `QueryClient` a `MutationCache` whose `onError` calls `feel('failed')` when the mutation's `meta.feel` is set, so only actions the person started buzz.
+3. A "Vibration" switch in More, under App, on by default, saved on the phone.
+4. Failed actions: the `QueryClient`'s `MutationCache` calls `feel('failed')` on every failed mutation, because every mutation is started by a press. A mutation that runs by itself sets `meta.quiet`.
 5. Lint: forbid importing `expo-haptics` outside `src/ui/haptics.ts`.
 
 ## Testing

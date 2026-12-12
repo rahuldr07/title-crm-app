@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { canApprove } from '@/auth/access'
@@ -8,6 +7,7 @@ import type { Approval } from '@/data/types'
 import { layout, radius, space, useTheme } from '@/theme'
 import { ago, clock, day, hm, num } from '@/ui/format'
 import { Avatar, Banner, Button, Card, EmptyState, Failed, Field, FilterChip, Loading, Pill, Screen, Sheet, Text } from '@/ui/kit'
+import { feel } from '@/ui/haptics'
 
 type Filter = 'all' | 'leave' | 'attendance'
 
@@ -47,7 +47,7 @@ export default function Approvals() {
       { approval: open.a, yes: open.yes, note: note.trim() || null },
       {
         onSuccess: () => {
-          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+          feel(open.yes ? 'done' : 'careful')
           setDone(`${open.yes ? 'Approved' : 'Declined'} ${open.a.item.full_name.split(' ')[0]}'s ${d.kind.toLowerCase()}.`)
           setOpen(null)
           setNote('')

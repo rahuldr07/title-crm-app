@@ -5,6 +5,7 @@ import { useLock } from '@/auth/lock'
 import { useSession } from '@/auth/session'
 import { API_URL } from '@/data/server'
 import { PALETTES, space, useTheme } from '@/theme'
+import { feel, setVibration, useVibration } from '@/ui/haptics'
 import { Avatar, Card, IconTile, ListRow, Screen, SectionHeader, Text } from '@/ui/kit'
 
 export default function More() {
@@ -14,6 +15,7 @@ export default function More() {
   const lock = useLock()
   const canLock = lock.kind !== 'none'
   const flip = () => (lock.enabled ? lock.turnOff() : void lock.turnOn())
+  const buzz = useVibration()
   return (
     <Screen title="More" icon="ellipsis-horizontal">
       <Card hero style={{ flexDirection: 'row', alignItems: 'center', gap: space[4] }}>
@@ -52,6 +54,13 @@ export default function More() {
           trailing={<Switch value={lock.enabled} onValueChange={flip} disabled={!canLock} trackColor={{ true: c.accent, false: c.border }} accessibilityLabel="App lock" />}
           onPress={canLock ? flip : undefined}
         />
+        <ListRow
+          title="Vibration"
+          subtitle={buzz ? 'On for picks, saves and errors' : 'Off'}
+          leading={<IconTile name="phone-portrait-outline" />}
+          trailing={<Switch value={buzz} onValueChange={setVibration} trackColor={{ true: c.accent, false: c.border }} accessibilityLabel="Vibration" />}
+          onPress={() => setVibration(!buzz)}
+        />
         <ListRow title={API_URL ? 'Office server' : 'Demo data'} subtitle={API_URL || 'Sample people and orders'} leading={<IconTile name="server-outline" />} last />
       </Card>
       <Card flush style={{ marginTop: 28 }}>
@@ -60,10 +69,10 @@ export default function More() {
           danger
           leading={<IconTile name="log-out-outline" tone={c.dangerText} />}
           onPress={() =>
-            Alert.alert('Sign out?', undefined, [
+            (feel('careful'), Alert.alert('Sign out?', undefined, [
               { text: 'Cancel', style: 'cancel' },
               { text: 'Sign out', style: 'destructive', onPress: () => void signOut() },
-            ])
+            ]))
           }
           last
         />

@@ -1,7 +1,7 @@
-import * as Haptics from 'expo-haptics'
 import { Pressable, View } from 'react-native'
 import { PALETTES, radius, space, useTheme, type ThemeChoice, type ThemeName } from '@/theme'
 import { Card, Icon, ListRow, Screen, SectionHeader, Text } from '@/ui/kit'
+import { feel } from '@/ui/haptics'
 
 const NAMES = Object.keys(PALETTES) as ThemeName[]
 
@@ -45,7 +45,7 @@ function Swatch({ name, on, onPress }: { name: ThemeName; on: boolean; onPress: 
 export default function Appearance() {
   const { c, choice, choose } = useTheme()
   const pick = (t: ThemeChoice) => {
-    void Haptics.selectionAsync()
+    feel('pick')
     choose(t)
   }
   return (

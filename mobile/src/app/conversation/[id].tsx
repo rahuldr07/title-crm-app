@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics'
 import { router, useLocalSearchParams } from 'expo-router'
 import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type TextStyle } from 'react-native'
@@ -11,6 +10,7 @@ import { clock } from '@/ui/format'
 import { Body, clientId, ConvAvatar, EDIT_MINUTES, firstLine, OrderBubble, presenceTone, REACTIONS, rowsOf, type Row } from '@/ui/chat'
 import { Avatar, Button, Card, EmptyState, Failed, fontStyle, Icon, ListRow, Loading, RoundButton, Segmented, Sheet, Text, Txt } from '@/ui/kit'
 import { useNow } from '@/ui/now'
+import { feel } from '@/ui/haptics'
 
 const SAY: Record<Reaction, string> = { '👍': 'Thumbs up', '✅': 'Done', '👀': 'Looking', '🙏': 'Thanks' }
 
@@ -74,7 +74,7 @@ function Thread({ id }: { id: string }) {
     setMore(page.more)
   }
   const toggle = (m: ChatMessage, e: Reaction) => {
-    void Haptics.selectionAsync()
+    feel('pick')
     react.mutate({ messageId: m.id, emoji: e, on: !(m.reactions[e] ?? []).includes(mine), me: mine })
   }
   const retry = (m: ChatMessage) => {
@@ -303,7 +303,7 @@ function RowView({
           disabled={pending || removed}
           delayLongPress={280}
           onLongPress={() => {
-            void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+            feel('firm')
             onLong(m)
           }}
           onPress={() => {
@@ -438,7 +438,7 @@ function Composer({ conv, me, members, reply, editing, onDone, onFail }: { conv:
   const body = text.trim()
   const go = () => {
     if (!body) return
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+    feel('press')
     if (editing) {
       edit.mutate({ messageId: editing.id, body }, { onError: (e) => Alert.alert('Could not edit it', e.message) })
     } else {

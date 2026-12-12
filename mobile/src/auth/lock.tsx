@@ -2,6 +2,7 @@ import * as LocalAuthentication from 'expo-local-authentication'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AppState, Platform } from 'react-native'
 import { readKey, writeKey } from '@/ui/store'
+import { feel } from '@/ui/haptics'
 
 const KEY = 'app-lock'
 const ASKED = 'app-lock-asked'
@@ -87,8 +88,13 @@ export function LockProvider({ signedIn, loading, children }: { signedIn: boolea
   const check = useCallback(async (prompt: string) => {
     setError(null)
     const r = await LocalAuthentication.authenticateAsync({ promptMessage: prompt, cancelLabel: 'Cancel', disableDeviceFallback: false })
-    if (r.success) return true
-    setError(failText(r.error))
+    if (r.success) {
+      feel('done')
+      return true
+    }
+    const why = failText(r.error)
+    if (why) feel('failed')
+    setError(why)
     return false
   }, [])
 

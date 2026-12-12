@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics'
 import { useMemo, useState } from 'react'
 import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -9,6 +8,7 @@ import { layout, radius, space, useTheme } from '@/theme'
 import { Badge, ConvAvatar, listTime, openConversation, presenceTone, PRESENCE_WORD } from '@/ui/chat'
 import { Avatar, Button, Card, EmptyState, Failed, Field, FilterChip, Icon, ListRow, Loading, PillHeader, SearchBar, Segmented, Sheet, TAB_CLEARANCE, Text } from '@/ui/kit'
 import { useNow } from '@/ui/now'
+import { feel } from '@/ui/haptics'
 
 type Filter = 'all' | 'unread' | 'direct' | 'groups' | 'orders'
 
@@ -171,7 +171,7 @@ function ConvRow({ conv, presence, me, now, last, onLong }: { conv: Conversation
       accessibilityLabel={`${conv.title}${hot ? `, ${conv.unread} unread` : ''}${conv.mentions ? ', mentions you' : ''}. ${line}`}
       onPress={() => openConversation(conv.id)}
       onLongPress={() => {
-        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+        feel('firm')
         onLong()
       }}
       style={({ pressed }) => ({ backgroundColor: pressed ? c.surfacePressed : 'transparent', flexDirection: 'row', alignItems: 'center', paddingLeft: space[4], gap: space[3] })}

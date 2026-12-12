@@ -11,6 +11,7 @@ import { useSession } from "@/auth/session";
 import { source } from "@/data/hooks";
 import { layout, radius, space, useTheme } from "@/theme";
 import { Banner, Button, Field, Icon, Segmented, Text } from "@/ui/kit";
+import { feel } from '@/ui/haptics'
 
 type Method = "email_code" | "totp" | "recovery_code";
 
@@ -45,6 +46,7 @@ export default function SignIn() {
     try {
       await f();
     } catch (e) {
+      feel('failed');
       setError(
         e instanceof Error ? e.message : "Something went wrong. Try again.",
       );
