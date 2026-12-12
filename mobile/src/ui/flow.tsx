@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { View } from 'react-native'
 import Svg, { G, Path, Rect, Text as SvgText, TSpan } from 'react-native-svg'
-import { useTheme } from '@/theme'
+import { type StageTone, useTheme } from '@/theme'
 import { familyFor } from '@/theme/tokens'
 
-export type FlowRow = { client: string; dept: string; deptOrder: number; personId: string; person: string }
+export type FlowRow = { client: string; dept: string; deptOrder: number; personId: string; person: string; tone: StageTone }
 
-type Node = { col: number; key: string; name: string; value: number; y: number; h: number; rank: number }
+type Node = { col: number; key: string; name: string; value: number; y: number; h: number; rank: number; tone: StageTone }
 type Link = { s: Node; t: Node; v: number; sy: number; ty: number }
 
 const OTHERS = 'Others'
@@ -31,11 +31,11 @@ function layout(rows: FlowRow[], height: number, full: boolean) {
     full ? 60 : 7,
   )
   const nodes = new Map<string, Node>()
-  const node = (col: number, key: string, name: string, rank: number) => {
+  const node = (col: number, key: string, name: string, rank: number, tone: StageTone = 'hold') => {
     const id = `${col}:${key}`
     const was = nodes.get(id)
     if (was) return was
-    const n: Node = { col, key, name, value: 0, y: 0, h: 0, rank }
+    const n: Node = { col, key, name, value: 0, y: 0, h: 0, rank, tone }
     nodes.set(id, n)
     return n
   }
@@ -47,7 +47,7 @@ function layout(rows: FlowRow[], height: number, full: boolean) {
     links.set(id, l)
   }
   for (const r of rows) {
-    const d = node(1, r.dept, r.dept, r.deptOrder)
+    const d = node(1, r.dept, r.dept, r.deptOrder, r.tone)
     const c = clients.has(r.client) ? node(0, r.client, r.client, 0) : node(0, OTHERS, OTHERS, 0)
     const p = people.has(r.personId) ? node(2, r.personId, r.person, 0) : node(2, OTHERS, OTHERS, 0)
     add(c, d)
@@ -59,6 +59,7 @@ function layout(rows: FlowRow[], height: number, full: boolean) {
   for (const n of all.filter((x) => x.col === 2)) {
     const into = ls.filter((l) => l.t === n).sort((a, b) => b.v - a.v)[0]
     n.rank = into ? into.s.rank : 0
+    n.tone = into ? into.s.tone : 'hold'
   }
   const cols = [0, 1, 2].map((col) =>
     all
@@ -127,18 +128,18 @@ export function FlowChart({ rows, size }: { rows: FlowRow[]; size?: { width: num
       {width > 0 ? (
         <Svg width={width} height={height}>
           {links.map((l, i) => (
-            <Path key={i} d={band(right(l.s.col), xOf(l.t.col), l.sy, l.ty, l.v * k)} fill={c.accent} fillOpacity={0.16} />
+            <Path key={i} d={band(right(l.s.col), xOf(l.t.col), l.sy, l.ty, l.v * k)} fill={c.stage[l.s.col === 1 ? l.s.tone : l.t.tone].solid} fillOpacity={0.22} />
           ))}
           {cols[0]?.map((n) => (
-            <Rect key={`c${n.key}`} x={0} y={n.y} width={BAR} height={n.h} rx={2} fill={c.accent} />
+            <Rect key={`c${n.key}`} x={0} y={n.y} width={BAR} height={n.h} rx={2} fill={c.textMuted} />
           ))}
           {cols[2]?.map((n) => (
-            <Rect key={`p${n.key}`} x={width - BAR} y={n.y} width={BAR} height={n.h} rx={2} fill={c.accent} />
+            <Rect key={`p${n.key}`} x={width - BAR} y={n.y} width={BAR} height={n.h} rx={2} fill={c.stage[n.tone].solid} />
           ))}
           {cols[1]?.map((n) => (
             <G key={`d${n.key}`}>
-              <Rect x={mid - PILL / 2} y={n.y + n.h / 2 - Math.max(n.h, fs + 8) / 2} width={PILL} height={Math.max(n.h, fs + 8)} rx={Math.min(8, Math.max(n.h, fs + 8) / 2)} fill={c.accent} />
-              <SvgText x={mid} y={n.y + n.h / 2} dy={4} textAnchor="middle" fontSize={fs} fontFamily={familyFor('600')} fill={c.surface}>
+              <Rect x={mid - PILL / 2} y={n.y + n.h / 2 - Math.max(n.h, fs + 8) / 2} width={PILL} height={Math.max(n.h, fs + 8)} rx={Math.min(8, Math.max(n.h, fs + 8) / 2)} fill={c.stage[n.tone].soft} stroke={c.stage[n.tone].solid} strokeWidth={1.5} />
+              <SvgText x={mid} y={n.y + n.h / 2} dy={4} textAnchor="middle" fontSize={fs} fontFamily={familyFor('600')} fill={c.stage[n.tone].text}>
                 {`${short(n.name, full ? 30 : 12)} ${n.value}`}
               </SvgText>
             </G>

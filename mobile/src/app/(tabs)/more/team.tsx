@@ -8,12 +8,20 @@ import type { ExceptionStage } from '@/data/types'
 import { space, useTheme } from '@/theme'
 import { AssignSheet, stageName, type AssignTarget } from '@/ui/assign'
 import { due } from '@/ui/format'
-import { Banner, Button, Card, EmptyState, Failed, Icon, Loading, Pill, Screen, SectionHeader, Text } from '@/ui/kit'
+import { type IconName, Banner, Button, Card, EmptyState, Failed, Icon, Loading, Pill, Screen, SectionHeader, Text } from '@/ui/kit'
 import { GiveOutTab, GivenTab } from '@/ui/giveout'
 import { useNow } from '@/ui/now'
 import { TabRow, TeamLoad, TeamNow } from '@/ui/team'
 
 type Tab = 'now' | 'load' | 'place' | 'give' | 'given'
+
+const INTRO: Record<Tab, string> = {
+  now: 'Who is on what right now. It refreshes every minute.',
+  load: 'Each person’s work today against their daily target.',
+  place: 'Orders that can start now but have nobody on them.',
+  give: 'Orders made from mail wait here until you give them out.',
+  given: 'Who was given what on a day, and how it got to them.',
+}
 
 const dayKey = (t: number) => {
   const d = new Date(t)
@@ -54,33 +62,32 @@ export default function Team() {
       },
     ])
   const open = (s: ExceptionStage) => setTarget({ orderId: s.order_id, stage: s.stage, number: s.number, holderId: null, holderName: null })
+  const tabs: [Tab, string, number?, IconName?][] = lead
+    ? [
+        ['now', 'Now', undefined, 'pulse-outline'],
+        ['load', 'Load', undefined, 'bar-chart-outline'],
+        ['place', 'Nobody on it', waiting, 'alert-circle-outline'],
+        ...(manage ? ([['give', 'To give out', toGiveCount, 'paper-plane-outline']] as [Tab, string, number, IconName][]) : []),
+        ['given', 'Given out', undefined, 'git-branch-outline'],
+      ]
+    : []
+  const pick = (t: Tab) => {
+    setDone(null)
+    setTab(t)
+  }
   return (
-    <Screen refreshing={busy} onRefresh={() => void refresh()}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
-        <Text v="footnote" tone="secondary" style={{ flex: 1 }}>
-          Who has what today, from the orders as they stand. It refreshes every minute.
-        </Text>
+    <Screen refreshing={busy} onRefresh={() => void refresh()} scroll={!(lead && tab === 'give' && manage)}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+        <View style={{ flex: 1 }}>{lead ? <TabRow tabs={tabs} value={tab} onChange={pick} /> : null}</View>
         {manage ? (
-          <Pressable accessibilityLabel="More" hitSlop={8} onPress={giveOut} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}>
+          <Pressable accessibilityLabel="More" hitSlop={8} onPress={giveOut} style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: c.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="ellipsis-horizontal" size={18} color={c.text} />
           </Pressable>
         ) : null}
       </View>
-      {lead ? (
-        <View style={{ marginTop: space[3] }}>
-          <TabRow
-            tabs={[
-              ['now', 'Now'],
-              ['load', 'Today’s load'],
-              ['place', 'Nobody on it', waiting],
-              ...(manage ? ([['give', 'To give out', toGiveCount]] as [Tab, string, number][]) : []),
-              ['given', 'Given out'],
-            ]}
-            value={tab}
-            onChange={setTab}
-          />
-        </View>
-      ) : null}
+      <Text v="footnote" tone="secondary" style={{ marginTop: space[3] }}>
+        {INTRO[lead ? tab : 'now']}
+      </Text>
       {done ? (
         <View style={{ marginTop: space[3] }}>
           <Banner tone="success" icon="checkmark-circle-outline" text={done} onPress={() => setDone(null)} />
@@ -93,7 +100,7 @@ export default function Team() {
       ) : tab === 'give' && manage ? (
         <GiveOutTab onDone={setDone} />
       ) : tab === 'given' ? (
-        <GivenTab today={today} nobody={waiting} toGive={manage ? toGiveCount : 0} onTab={setTab} />
+        <GivenTab today={today} nobody={waiting} toGive={manage ? toGiveCount : 0} onTab={pick} />
       ) : ex.isPending ? (
         <Loading />
       ) : ex.error ? (

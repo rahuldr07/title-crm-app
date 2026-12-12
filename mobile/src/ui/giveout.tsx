@@ -4,13 +4,14 @@ import { useState } from 'react'
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native'
 import { useGiveOut, useGiveOutPreview, useGiven, useWaiting } from '@/data/hooks'
 import type { GiveOut, GiveOutStage, Given, GivenRow, Order, PlacementStep } from '@/data/types'
-import { space, useTheme } from '@/theme'
+import { radius, space, toneOfStatus, useTheme } from '@/theme'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useSession } from '@/auth/session'
 import { AssignSheet, stageName, type AssignTarget } from '@/ui/assign'
 import { FlowChart } from '@/ui/flow'
 import { FlowFull } from '@/ui/flowfull'
 import { clock, due } from '@/ui/format'
-import { Banner, Button, Card, EmptyState, Failed, FilterChip, Icon, Loading, Pill, SearchBar, SectionHeader, Sheet, Text } from '@/ui/kit'
+import { Avatar, Banner, Button, Card, EmptyState, Failed, Icon, Loading, Meter, Pill, SearchBar, Sheet, TAB_CLEARANCE, Text } from '@/ui/kit'
 
 const orders = (n: number) => `${n} ${n === 1 ? 'order' : 'orders'}`
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
@@ -40,8 +41,25 @@ function Check({ on }: { on: boolean }) {
   return <Icon name={on ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={on ? c.accent : c.borderStrong} />
 }
 
-export function GiveOutTab({ onDone }: { onDone: (text: string) => void }) {
+function TierCount({ label, n, tone }: { label: string; n: number; tone: 'danger' | 'warning' | 'neutral' }) {
   const { c } = useTheme()
+  const dot = tone === 'danger' ? c.danger : tone === 'warning' ? c.warning : c.borderStrong
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, opacity: n ? 1 : 0.45 }}>
+      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: dot }} />
+      <Text v="footnote" tone="secondary">
+        {label}
+      </Text>
+      <Text v="footnote" style={{ fontWeight: '700', fontVariant: ['tabular-nums'] }}>
+        {n}
+      </Text>
+    </View>
+  )
+}
+
+export function GiveOutTab({ onDone }: { onDone: (text: string) => void }) {
+  const { c, shadow } = useTheme()
+  const insets = useSafeAreaInsets()
   const waiting = useWaiting()
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set())
   const [asking, setAsking] = useState<string[] | null>(null)
@@ -60,51 +78,102 @@ export function GiveOutTab({ onDone }: { onDone: (text: string) => void }) {
     })
   }
   const ids = live.length ? live : rows.map((o) => o.order_id)
+  const tier = (t: Order['tier']) => rows.filter((o) => o.tier === t).length
+  const next = [...rows].sort((a, b) => a.due_at.localeCompare(b.due_at))[0]
+  const nd = next ? due(next) : null
   return (
-    <View style={{ marginTop: space[4], gap: space[3] }}>
-      <Text v="footnote" tone="secondary">
-        {`Pick the orders to give out, or give out all ${rows.length}. Rush goes first, then the earliest due.${total > rows.length ? ` Showing the first ${rows.length} of ${total}.` : ''}`}
-      </Text>
-      <Card flush>
-        <Pressable onPress={() => setPicked(all ? new Set() : new Set(rows.map((o) => o.order_id)))} style={{ flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[4], paddingVertical: space[3], borderBottomWidth: 1, borderColor: c.border }}>
-          <Check on={all} />
-          <Text v="footnote" style={{ fontWeight: '600', flex: 1 }}>{`Waiting to be given out · ${total}`}</Text>
-          <Text v="footnote" tone="secondary">
-            {all ? 'Clear' : 'Select all'}
+    <View style={{ flex: 1, marginTop: space[3] }}>
+      <ScrollView style={{ marginHorizontal: -space[5] }} contentContainerStyle={{ paddingHorizontal: space[5], paddingBottom: insets.bottom + TAB_CLEARANCE + 84, gap: space[3] }} showsVerticalScrollIndicator={false}>
+        <Card style={{ gap: space[3] }}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space[3] }}>
+            <View style={{ flex: 1 }}>
+              <Text v="figure" style={{ fontVariant: ['tabular-nums'] }}>
+                {total}
+              </Text>
+              <Text v="footnote" tone="secondary">
+                {total === 1 ? 'order waiting to be given out' : 'orders waiting to be given out'}
+              </Text>
+            </View>
+            {nd ? (
+              <View style={{ alignItems: 'flex-end' }}>
+                <Text v="caption" tone="muted">
+                  First due
+                </Text>
+                <Text v="callout" tone={nd.tone === 'danger' ? 'danger' : nd.tone === 'warning' ? 'warning' : undefined} style={{ fontWeight: '600' }}>
+                  {nd.text}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+          <View style={{ height: 1, backgroundColor: c.border }} />
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            <TierCount label="Rush" n={tier('rush')} tone="danger" />
+            <TierCount label="Priority" n={tier('priority')} tone="warning" />
+            <TierCount label="Standard" n={tier('standard')} tone="neutral" />
+          </View>
+        </Card>
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: space[2] }}>
+          <Text v="footnote" tone="secondary" style={{ flex: 1 }}>
+            Rush goes first, then the earliest due.
           </Text>
-        </Pressable>
-        {rows.map((o, i) => {
+          <Pressable hitSlop={8} onPress={() => setPicked(all ? new Set() : new Set(rows.map((o) => o.order_id)))}>
+            <Text v="footnote" style={{ fontWeight: '600', color: c.accent }}>
+              {all ? 'Clear all' : 'Select all'}
+            </Text>
+          </Pressable>
+        </View>
+        {rows.map((o) => {
           const d = due(o)
+          const on = picked.has(o.order_id)
+          const stripe = o.tier === 'rush' ? c.danger : o.tier === 'priority' ? c.warning : c.border
           return (
             <Pressable
               key={o.order_id}
               accessibilityRole="checkbox"
-              accessibilityState={{ checked: picked.has(o.order_id) }}
+              accessibilityState={{ checked: on }}
               accessibilityLabel={`Pick ${o.number}`}
               onPress={() => pick(o.order_id)}
-              style={({ pressed }) => ({ flexDirection: 'row', gap: space[3], paddingHorizontal: space[4], paddingVertical: space[3], borderBottomWidth: i === rows.length - 1 ? 0 : 1, borderColor: c.border, backgroundColor: pressed ? c.surfaceMuted : 'transparent' })}
+              style={({ pressed }) => [{ flexDirection: 'row', borderRadius: radius.card, overflow: 'hidden', backgroundColor: c.surface, borderWidth: 1.5, borderColor: on ? c.accent : 'transparent', transform: [{ scale: pressed ? 0.985 : 1 }] }, shadow.card]}
             >
-              <View style={{ paddingTop: 2 }}>
-                <Check on={picked.has(o.order_id)} />
-              </View>
-              <View style={{ flex: 1, gap: 3 }}>
+              <View style={{ width: 4, backgroundColor: stripe }} />
+              <View style={{ flex: 1, padding: space[4], gap: 4 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
-                  <Text v="callout" style={{ fontWeight: '600', flex: 1 }} numberOfLines={1}>
+                  <Text v="headline" style={{ flex: 1, fontVariant: ['tabular-nums'] }} numberOfLines={1}>
                     {o.number}
                   </Text>
-                  <TierPill tier={o.tier} />
+                  {o.tier !== 'standard' ? <TierPill tier={o.tier} /> : null}
+                  <Check on={on} />
                 </View>
-                <Text v="footnote" tone="secondary" numberOfLines={1}>{`${o.client_name} · ${o.product_name}`}</Text>
-                <Text v="caption" tone="muted" numberOfLines={1}>
-                  {o.address}
-                </Text>
-                <Text v="caption" tone={d.tone === 'danger' ? 'danger' : d.tone === 'warning' ? 'warning' : 'secondary'} style={{ fontWeight: '500' }}>{`${d.text} · came in ${clock(o.received_at)}`}</Text>
+                <Text v="subhead" tone="secondary" numberOfLines={1}>{`${o.client_name} · ${o.product_name}`}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                  <Icon name="location-outline" size={13} color={c.textMuted} />
+                  <Text v="footnote" tone="muted" numberOfLines={1} style={{ flex: 1 }}>
+                    {o.address}
+                  </Text>
+                </View>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2], marginTop: space[2] }}>
+                  <Pill label={d.text} tone={d.tone === 'muted' ? 'neutral' : d.tone} dot />
+                  <Text v="caption" tone="muted">{`Came in ${clock(o.received_at)}`}</Text>
+                </View>
               </View>
             </Pressable>
           )
         })}
-      </Card>
-      <Button label={live.length ? `Give out ${live.length} picked` : `Give out all ${rows.length}`} icon="git-branch-outline" size="lg" onPress={() => setAsking(ids)} />
+        {total > rows.length ? (
+          <Text v="footnote" tone="muted" style={{ textAlign: 'center' }}>{`Showing the first ${rows.length} of ${total}.`}</Text>
+        ) : null}
+      </ScrollView>
+      <View style={[{ position: 'absolute', left: 0, right: 0, bottom: insets.bottom + TAB_CLEARANCE - space[5], flexDirection: 'row', alignItems: 'center', gap: space[3], padding: space[2], paddingLeft: space[4], borderRadius: radius.pill, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border }, shadow.card]}>
+        <View style={{ flex: 1 }}>
+          <Text v="footnote" style={{ fontWeight: '600' }}>
+            {live.length ? `${live.length} picked` : `All ${rows.length}`}
+          </Text>
+          <Text v="caption" tone="muted">
+            You see who gets what first
+          </Text>
+        </View>
+        <Button label={live.length ? `Give out ${live.length}` : 'Give out all'} icon="paper-plane-outline" onPress={() => setAsking(ids)} />
+      </View>
       {asking ? (
         <GiveOutSheet
           ids={asking}
@@ -250,12 +319,6 @@ function GiveOutSheet({ ids, onClose, onDone }: { ids: string[]; onClose: () => 
 
 type Show = 'all' | 'rush' | 'over' | 'given'
 
-const SHOWS: [Show, string][] = [
-  ['all', 'All'],
-  ['rush', 'Rush'],
-  ['over', 'Over target'],
-  ['given', 'Given out today'],
-]
 
 function howPlaced(r: GivenRow) {
   if (r.source === 'given_out') return r.placed_by_name ? `Given out by ${r.placed_by_name}` : 'Given out'
@@ -284,7 +347,7 @@ function treeOf(data: Given, q: string, show: Show) {
   const pass: Record<Show, (r: GivenRow) => boolean> = { all: () => true, rush: (r) => r.tier === 'rush', over: (r) => over(r.person_id), given: (r) => r.source === 'given_out' }
   const find = q.trim().toLowerCase()
   const rows = data.rows.filter((r) => (!find || [r.person_name, r.number, r.client_name].some((t) => t.toLowerCase().includes(find))) && pass[show](r))
-  const depts = [...new Map(rows.map((r) => [r.department_id, { id: r.department_id, name: r.department_name, order: r.department_order }])).values()].sort((a, b) => a.order - b.order)
+  const depts = [...new Map(rows.map((r) => [r.department_id, { id: r.department_id, name: r.department_name, order: r.department_order, tone: toneOfStatus(r.stage) }])).values()].sort((a, b) => a.order - b.order)
   const tree = depts.map((d) => {
     const mine = rows.filter((r) => r.department_id === d.id)
     const ids = [...new Set(mine.map((r) => r.person_id))]
@@ -296,8 +359,48 @@ function treeOf(data: Given, q: string, show: Show) {
     counts: { all: data.rows.length, rush: data.rows.filter(pass.rush).length, over: new Set(data.rows.filter(pass.over).map((r) => r.person_id)).size, given: data.rows.filter(pass.given).length } satisfies Record<Show, number>,
     summary: [plural(rows.length, 'stage'), plural(new Set(rows.map((r) => r.person_id)).size, 'person', 'people'), rush ? `${rush} rush` : ''].filter(Boolean).join(' · '),
     any: rows.length > 0,
-    flow: rows.map((r) => ({ client: r.client_name, dept: r.department_name, deptOrder: r.department_order, personId: r.person_id, person: r.person_name })),
+    flow: rows.map((r) => ({ client: r.client_name, dept: r.department_name, deptOrder: r.department_order, personId: r.person_id, person: r.person_name, tone: toneOfStatus(r.stage) })),
   }
+}
+
+function Tile({ label, n, on, tone, onPress }: { label: string; n: number; on: boolean; tone?: 'danger' | 'warning'; onPress: () => void }) {
+  const { c, shadow } = useTheme()
+  const color = tone === 'danger' ? c.danger : tone === 'warning' ? c.warning : c.text
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: on }}
+      accessibilityLabel={`${label}, ${n}`}
+      onPress={() => {
+        void Haptics.selectionAsync()
+        onPress()
+      }}
+      style={({ pressed }) => [{ flex: 1, paddingVertical: space[3], paddingHorizontal: space[2], borderRadius: radius.card, backgroundColor: c.surface, borderWidth: 1.5, borderColor: on ? c.accent : 'transparent', alignItems: 'center', gap: 2, transform: [{ scale: pressed ? 0.97 : 1 }] }, shadow.card]}
+    >
+      <Text v="title" style={{ color: n ? color : c.textMuted, fontVariant: ['tabular-nums'] }}>
+        {n}
+      </Text>
+      <Text v="caption" tone={on ? undefined : 'secondary'} style={{ fontWeight: on ? '600' : '500', textAlign: 'center' }} numberOfLines={1}>
+        {label}
+      </Text>
+    </Pressable>
+  )
+}
+
+function LoadMeter({ load, target }: { load: number; target: number | null }) {
+  const { c } = useTheme()
+  const tone = !target ? c.textMuted : load > target ? c.danger : load >= target ? c.warning : c.success
+  return (
+    <View style={{ width: 76, alignItems: 'flex-end', gap: 5 }}>
+      <Text v="footnote" style={{ fontWeight: '600', fontVariant: ['tabular-nums'] }}>
+        {target ? `${load}` : String(load)}
+        {target ? <Text v="footnote" tone="muted">{` / ${target}`}</Text> : null}
+      </Text>
+      <View style={{ width: 76 }}>
+        <Meter value={load} max={target ?? load} tone={tone} height={5} />
+      </View>
+    </View>
+  )
 }
 
 export function GivenTab({ today, nobody, toGive, onTab }: { today: string; nobody: number; toGive: number; onTab: (t: 'place' | 'give') => void }) {
@@ -317,6 +420,7 @@ export function GivenTab({ today, nobody, toGive, onTab }: { today: string; nobo
   const filtered = !!q.trim() || show !== 'all'
   const keys = t?.tree.flatMap((d) => d.people.map((p) => `${d.id}:${p.id}`)) ?? []
   const allOpen = keys.length > 0 && keys.every((k) => open.has(k))
+  const label = dayLabel(day, today)
   const toggle = (k: string) =>
     setOpen((was) => {
       const next = new Set(was)
@@ -324,156 +428,178 @@ export function GivenTab({ today, nobody, toGive, onTab }: { today: string; nobo
       return next
     })
   return (
-    <View style={{ marginTop: space[4], gap: space[3] }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+    <View style={{ marginTop: space[3], gap: space[3] }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2], backgroundColor: c.surface, borderRadius: radius.pill, padding: 4, borderWidth: 1, borderColor: c.border }}>
         <DayButton icon="chevron-back" label="Day before" onPress={() => setDay(shiftDay(day, -1))} />
-        <View style={{ flex: 1, alignItems: 'center' }}>
-          <Text v="headline">{dayLabel(day, today)}</Text>
-          <Text v="caption" tone="secondary">
-            Who was given what
+        <View style={{ flex: 1, alignItems: 'center', flexDirection: 'row', justifyContent: 'center', gap: 6 }}>
+          <Icon name="calendar-outline" size={15} color={c.textSecondary} />
+          <Text v="callout" style={{ fontWeight: '600' }}>
+            {label}
           </Text>
         </View>
         <DayButton icon="chevron-forward" label="Day after" disabled={day >= today} onPress={() => setDay(shiftDay(day, 1))} />
       </View>
       {moved ? <Banner tone="success" icon="checkmark-circle-outline" text={moved} onPress={() => setMoved(null)} /> : null}
-      <SearchBar value={q} onChange={setQ} placeholder="Find a person, order or client" />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space[5] }} contentContainerStyle={{ gap: space[2], paddingHorizontal: space[5], paddingVertical: 2 }}>
-        {SHOWS.map(([k, label]) => (
-          <FilterChip key={k} label={k === 'given' && day !== today ? 'Given out that day' : label} count={k === 'all' || !t ? undefined : t.counts[k]} on={show === k} onPress={() => setShow(k)} />
-        ))}
-      </ScrollView>
       {given.isPending ? (
         <Loading />
       ) : given.error ? (
         <Failed error={given.error} onRetry={() => void given.refetch()} />
       ) : !data?.rows.length ? (
-        <EmptyState icon="calendar-clear-outline" title={`Nothing is planned for ${dayLabel(day, today).toLowerCase() === 'today' ? 'today' : dayLabel(day, today)}`} text="Pick another day, or check To give out for orders still waiting." action={toGive ? 'Open To give out' : undefined} onAction={() => onTab('give')} />
-      ) : !t?.any ? (
-        <EmptyState
-          icon="search-outline"
-          title="No one matches"
-          text="Try another name, order number or client."
-          action="Clear filters"
-          onAction={() => {
-            setQ('')
-            setShow('all')
-          }}
-        />
-      ) : (
+        <EmptyState icon="calendar-clear-outline" title={`Nothing is planned for ${label === 'Today' ? 'today' : label}`} text="Pick another day, or check To give out for orders still waiting." action={toGive ? 'Open To give out' : undefined} onAction={() => onTab('give')} />
+      ) : t ? (
         <>
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <Text v="footnote" tone="secondary" style={{ flex: 1 }}>
-              {t.summary}
-            </Text>
-            {filtered ? null : (
-              <Pressable hitSlop={8} onPress={() => setOpen(allOpen ? new Set() : new Set(keys))}>
-                <Text v="footnote" style={{ fontWeight: '600', color: c.accent }}>
-                  {allOpen ? 'Close all' : 'Open all'}
-                </Text>
-              </Pressable>
-            )}
+          <View style={{ flexDirection: 'row', gap: space[2] }}>
+            <Tile label="Stages" n={t.counts.all} on={show === 'all'} onPress={() => setShow('all')} />
+            <Tile label="Rush" n={t.counts.rush} tone="danger" on={show === 'rush'} onPress={() => setShow(show === 'rush' ? 'all' : 'rush')} />
+            <Tile label="Over target" n={t.counts.over} tone="warning" on={show === 'over'} onPress={() => setShow(show === 'over' ? 'all' : 'over')} />
+            <Tile label="Given out" n={t.counts.given} on={show === 'given'} onPress={() => setShow(show === 'given' ? 'all' : 'given')} />
           </View>
-          <Card style={{ gap: space[3] }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
-              <Text v="footnote" style={{ fontWeight: '600', flex: 1 }}>
-                Clients to departments to people
-              </Text>
-              <Pressable accessibilityRole="button" accessibilityLabel="Enlarge the chart" hitSlop={8} onPress={() => setBig(true)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 4, height: 32, paddingHorizontal: space[3], borderRadius: 16, backgroundColor: pressed ? c.surfacePressed : c.surfaceMuted })}>
-                <Icon name="expand-outline" size={15} color={c.text} />
-                <Text v="caption" style={{ fontWeight: '600' }}>
-                  Enlarge
-                </Text>
-              </Pressable>
-            </View>
-            <Pressable accessibilityLabel="Open the chart full screen" onPress={() => setBig(true)}>
-              <FlowChart rows={t.flow} />
-            </Pressable>
-            <FlowFull open={big} rows={t.flow} title={`Who was given what, ${dayLabel(day, today).toLowerCase() === 'today' ? 'today' : dayLabel(day, today)}`} onClose={() => setBig(false)} />
-          </Card>
-          {t.tree.map((d) => (
-            <View key={d.id}>
-              <SectionHeader label={d.name} count={d.count} />
-              <Card flush>
-                {d.people.map((p, i) => {
-                  const k = `${d.id}:${p.id}`
-                  const on = filtered || open.has(k)
-                  const target = p.person?.target ?? null
-                  const load = p.person?.load ?? 0
-                  const over = !!target && load > target
-                  return (
-                    <View key={k} style={{ borderBottomWidth: i === d.people.length - 1 ? 0 : 1, borderColor: c.border }}>
-                      <Pressable onPress={() => toggle(k)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[4], paddingVertical: space[3], backgroundColor: pressed ? c.surfaceMuted : 'transparent' })}>
-                        <Icon name={on ? 'chevron-down' : 'chevron-forward'} size={16} color={c.textMuted} />
-                        <View style={{ flex: 1 }}>
-                          <Text v="callout" style={{ fontWeight: '600' }} numberOfLines={1}>
-                            {p.name}
-                          </Text>
-                          <Text v="caption" tone="secondary">
-                            {[p.person?.level_name, plural(p.rows.length, 'stage')].filter(Boolean).join(' · ')}
-                          </Text>
-                        </View>
-                        <Pill label={target ? `${load} of ${target}` : String(load)} tone={over ? 'danger' : target && load >= target ? 'warning' : 'success'} />
-                      </Pressable>
-                      {on ? (
-                        <View style={{ paddingLeft: space[4] + 16 + space[3], paddingRight: space[4], paddingBottom: space[3], gap: space[3] }}>
-                          {p.rows.map((r) => {
-                            const wk = `${r.order_id}-${r.stage}`
-                            return (
-                              <View key={wk} style={{ gap: 3, borderLeftWidth: 2, borderColor: r.tier === 'rush' ? c.danger : c.border, paddingLeft: space[3] }}>
-                                <Pressable onPress={() => router.push(`/orders/${r.order_id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
-                                  <Text v="footnote" style={{ fontWeight: '700', color: c.accent, flex: 1 }} numberOfLines={1}>{`${r.number} · ${r.client_name}`}</Text>
-                                  {r.tier !== 'standard' ? <TierPill tier={r.tier} /> : null}
-                                </Pressable>
-                                <Text v="caption" tone="secondary">{`${r.product_name} · ${howPlaced(r)} ${clock(r.placed_at)}`}</Text>
-                                {lead ? (
-                                  <Pressable
-                                    accessibilityRole="button"
-                                    accessibilityLabel={`Give ${r.number} ${stageName(r.stage)} to someone else`}
-                                    hitSlop={6}
-                                    onPress={() => setTarget({ orderId: r.order_id, stage: r.stage, number: r.number, holderId: undefined, holderName: r.person_name })}
-                                    style={({ pressed }) => ({ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4, height: 30, paddingHorizontal: space[3], borderRadius: 15, borderWidth: 1, borderColor: c.border, backgroundColor: pressed ? c.surfacePressed : 'transparent' })}
-                                  >
-                                    <Icon name="swap-horizontal" size={14} color={c.text} />
-                                    <Text v="caption" style={{ fontWeight: '600' }}>
-                                      Give to someone else
-                                    </Text>
-                                  </Pressable>
-                                ) : null}
-                                {r.reason ? (
-                                  <Text v="caption" tone="secondary">
-                                    {r.reason}
-                                  </Text>
-                                ) : null}
-                                {r.trace.length ? (
-                                  <Pressable hitSlop={6} onPress={() => setWhy(why === wk ? null : wk)}>
-                                    <Text v="caption" style={{ fontWeight: '600', color: c.accent }}>
-                                      {why === wk ? 'Hide why' : 'Why this person'}
-                                    </Text>
-                                  </Pressable>
-                                ) : null}
-                                {why === wk
-                                  ? r.trace.map((s, n) => (
-                                      <Text key={n} v="caption" tone="secondary">{`${n + 1}. ${stepText(s, r.department_name, r.product_name)}`}</Text>
-                                    ))
-                                  : null}
-                              </View>
-                            )
-                          })}
-                        </View>
-                      ) : null}
-                    </View>
-                  )
-                })}
+          <SearchBar value={q} onChange={setQ} placeholder="Find a person, order or client" />
+          {!t.any ? (
+            <EmptyState
+              icon="search-outline"
+              title="No one matches"
+              text="Try another name, order number or client."
+              action="Clear filters"
+              onAction={() => {
+                setQ('')
+                setShow('all')
+              }}
+            />
+          ) : (
+            <>
+              <Card style={{ gap: space[3] }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+                  <View style={{ flex: 1 }}>
+                    <Text v="callout" style={{ fontWeight: '600' }}>
+                      How the work flowed
+                    </Text>
+                    <Text v="caption" tone="secondary">
+                      {t.summary}
+                    </Text>
+                  </View>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Enlarge the chart" hitSlop={8} onPress={() => setBig(true)} style={({ pressed }) => ({ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? c.surfacePressed : c.surfaceMuted })}>
+                    <Icon name="expand-outline" size={17} color={c.text} />
+                  </Pressable>
+                </View>
+                <Pressable accessibilityLabel="Open the chart full screen" onPress={() => setBig(true)}>
+                  <FlowChart rows={t.flow} />
+                </Pressable>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                  {['Clients', 'Departments', 'People'].map((h) => (
+                    <Text key={h} v="caption" tone="muted" style={{ fontWeight: '600' }}>
+                      {h}
+                    </Text>
+                  ))}
+                </View>
               </Card>
-            </View>
-          ))}
-          {nobody && day === today ? (
-            <Pressable onPress={() => onTab('place')} style={{ marginTop: space[3] }}>
-              <Banner tone="warning" icon="alert-circle-outline" text={`${nobody === 1 ? '1 order can start with nobody on it' : `${nobody} orders can start with nobody on them`}. Open Nobody on it.`} onPress={() => onTab('place')} />
-            </Pressable>
-          ) : null}
+              <FlowFull open={big} rows={t.flow} title={`Who was given what, ${label === 'Today' ? 'today' : label}`} onClose={() => setBig(false)} />
+              {filtered ? null : (
+                <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginBottom: -space[2] }}>
+                  <Pressable hitSlop={8} onPress={() => setOpen(allOpen ? new Set() : new Set(keys))}>
+                    <Text v="footnote" style={{ fontWeight: '600', color: c.accent }}>
+                      {allOpen ? 'Close all' : 'Open all'}
+                    </Text>
+                  </Pressable>
+                </View>
+              )}
+              {t.tree.map((d) => {
+                const tone = c.stage[d.tone]
+                return (
+                  <View key={d.id} style={{ gap: space[2] }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2], marginTop: space[2] }}>
+                      <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: tone.solid }} />
+                      <Text v="label" tone="secondary" style={{ flex: 1 }}>
+                        {d.name}
+                      </Text>
+                      <Text v="footnote" tone="muted">
+                        {plural(d.count, 'stage')}
+                      </Text>
+                    </View>
+                    <Card flush>
+                      {d.people.map((p, i) => {
+                        const k = `${d.id}:${p.id}`
+                        const on = filtered || open.has(k)
+                        return (
+                          <View key={k} style={{ borderBottomWidth: i === d.people.length - 1 ? 0 : 1, borderColor: c.border }}>
+                            <Pressable onPress={() => toggle(k)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[4], paddingVertical: space[3], backgroundColor: pressed ? c.surfacePressed : 'transparent' })}>
+                              <Avatar name={p.name} size={36} />
+                              <View style={{ flex: 1 }}>
+                                <Text v="callout" style={{ fontWeight: '600' }} numberOfLines={1}>
+                                  {p.name}
+                                </Text>
+                                <Text v="caption" tone="secondary">
+                                  {[p.person?.level_name, plural(p.rows.length, 'stage')].filter(Boolean).join(' · ')}
+                                </Text>
+                              </View>
+                              <LoadMeter load={p.person?.load ?? 0} target={p.person?.target ?? null} />
+                              <Icon name={on ? 'chevron-up' : 'chevron-down'} size={16} color={c.textMuted} />
+                            </Pressable>
+                            {on ? (
+                              <View style={{ paddingHorizontal: space[3], paddingBottom: space[3], gap: space[2] }}>
+                                {p.rows.map((r) => {
+                                  const wk = `${r.order_id}-${r.stage}`
+                                  return (
+                                    <View key={wk} style={{ flexDirection: 'row', borderRadius: 12, backgroundColor: c.surfaceMuted, overflow: 'hidden' }}>
+                                      <View style={{ width: 3, backgroundColor: r.tier === 'rush' ? c.danger : r.tier === 'priority' ? c.warning : tone.solid }} />
+                                      <View style={{ flex: 1, paddingVertical: space[3], paddingLeft: space[3], gap: 3 }}>
+                                        <Pressable onPress={() => router.push(`/orders/${r.order_id}`)} style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+                                          <Text v="footnote" style={{ fontWeight: '700', flexShrink: 1 }} numberOfLines={1}>
+                                            {r.number}
+                                          </Text>
+                                          {r.tier !== 'standard' ? <TierPill tier={r.tier} /> : null}
+                                        </Pressable>
+                                        <Text v="caption" tone="secondary" numberOfLines={1}>{`${r.client_name} · ${r.product_name}`}</Text>
+                                        <Text v="caption" tone="muted">{`${howPlaced(r)} · ${clock(r.placed_at)}`}</Text>
+                                        {r.trace.length || r.reason ? (
+                                          <Pressable hitSlop={6} onPress={() => setWhy(why === wk ? null : wk)} style={{ flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 2 }}>
+                                            <Text v="caption" style={{ fontWeight: '600', color: c.accent }}>
+                                              {why === wk ? 'Hide why' : `Why ${p.name.split(' ')[0]}`}
+                                            </Text>
+                                            <Icon name={why === wk ? 'chevron-up' : 'chevron-down'} size={12} color={c.accent} />
+                                          </Pressable>
+                                        ) : null}
+                                        {why === wk ? (
+                                          <View style={{ gap: 2, marginTop: 2 }}>
+                                            {r.reason ? (
+                                              <Text v="caption" tone="secondary">
+                                                {r.reason}
+                                              </Text>
+                                            ) : null}
+                                            {r.trace.map((s, n) => (
+                                              <Text key={n} v="caption" tone="secondary">{`${n + 1}. ${stepText(s, r.department_name, r.product_name)}`}</Text>
+                                            ))}
+                                          </View>
+                                        ) : null}
+                                      </View>
+                                      {lead ? (
+                                        <Pressable
+                                          accessibilityRole="button"
+                                          accessibilityLabel={`Give ${r.number} ${stageName(r.stage)} to someone else`}
+                                          hitSlop={4}
+                                          onPress={() => setTarget({ orderId: r.order_id, stage: r.stage, number: r.number, holderId: undefined, holderName: r.person_name })}
+                                          style={({ pressed }) => ({ alignSelf: 'center', marginHorizontal: space[3], width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: pressed ? c.surfacePressed : c.surface, borderWidth: 1, borderColor: c.border })}
+                                        >
+                                          <Icon name="swap-horizontal" size={17} color={c.text} />
+                                        </Pressable>
+                                      ) : null}
+                                    </View>
+                                  )
+                                })}
+                              </View>
+                            ) : null}
+                          </View>
+                        )
+                      })}
+                    </Card>
+                  </View>
+                )
+              })}
+              {nobody && day === today ? <Banner tone="warning" icon="alert-circle-outline" text={`${nobody === 1 ? '1 order can start with nobody on it' : `${nobody} orders can start with nobody on them`}. Open Nobody on it.`} onPress={() => onTab('place')} /> : null}
+            </>
+          )}
         </>
-      )}
+      ) : null}
       <AssignSheet target={target} onClose={() => setTarget(null)} onDone={(name) => setMoved(`${target?.number ?? 'Order'} ${target ? stageName(target.stage) : ''} given to ${name}.`)} />
     </View>
   )

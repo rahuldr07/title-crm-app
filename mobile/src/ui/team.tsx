@@ -7,7 +7,7 @@ import type { DeskPerson, LoadRow } from '@/data/types'
 import { radius, space, useTheme, type StageTone } from '@/theme'
 import { stageName } from '@/ui/assign'
 import { clock } from '@/ui/format'
-import { Card, EmptyState, Failed, FilterChip, Icon, ListRow, Loading, Pill, SearchBar, SectionHeader, Sheet, Text } from '@/ui/kit'
+import { type IconName, Card, EmptyState, Failed, FilterChip, Icon, ListRow, Loading, Pill, SearchBar, SectionHeader, Sheet, Text } from '@/ui/kit'
 import { useNow } from '@/ui/now'
 
 type View4 = 'all' | 'look' | 'working' | 'away'
@@ -298,36 +298,39 @@ function Key({ color, label }: { color: string; label: string }) {
   )
 }
 
-export function TabRow<T extends string>({ tabs, value, onChange }: { tabs: [T, string, number?][]; value: T; onChange: (t: T) => void }) {
-  const { c } = useTheme()
+export function TabRow<T extends string>({ tabs, value, onChange }: { tabs: [T, string, number?, IconName?][]; value: T; onChange: (t: T) => void }) {
+  const { c, shadow, dark } = useTheme()
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" style={{ borderBottomWidth: 1, borderColor: c.border, marginHorizontal: -space[5] }} contentContainerStyle={{ gap: space[5], paddingHorizontal: space[5] }}>
-      {tabs.map(([k, label, n]) => {
-        const on = k === value
-        return (
-          <Pressable
-            key={k}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
-            onPress={() => {
-              void Haptics.selectionAsync()
-              onChange(k)
-            }}
-            style={{ paddingVertical: space[3], flexDirection: 'row', alignItems: 'center', gap: 6, borderBottomWidth: 2.5, borderColor: on ? c.accent : 'transparent', marginBottom: -1 }}
-          >
-            <Text v="callout" tone={on ? undefined : 'secondary'} style={{ fontWeight: on ? '600' : '500' }}>
-              {label}
-            </Text>
-            {n ? (
-              <View style={{ minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6, backgroundColor: on ? c.accent : c.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}>
-                <Text v="caption" style={{ fontWeight: '700', color: on ? c.surface : c.textSecondary }}>
-                  {n}
-                </Text>
-              </View>
-            ) : null}
-          </Pressable>
-        )
-      })}
-    </ScrollView>
+    <View style={{ backgroundColor: dark ? c.surface : c.surfaceMuted, borderRadius: radius.pill, padding: 4 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" contentContainerStyle={{ gap: 2 }}>
+        {tabs.map(([k, label, n, icon]) => {
+          const on = k === value
+          return (
+            <Pressable
+              key={k}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
+              onPress={() => {
+                void Haptics.selectionAsync()
+                onChange(k)
+              }}
+              style={[{ height: 38, paddingHorizontal: 14, borderRadius: radius.pill, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: on ? (dark ? c.surfaceMuted : c.surface) : 'transparent' }, on ? shadow.card : null]}
+            >
+              {icon ? <Icon name={icon} size={15} color={on ? c.accent : c.textSecondary} /> : null}
+              <Text v="footnote" tone={on ? undefined : 'secondary'} style={{ fontWeight: on ? '600' : '500' }}>
+                {label}
+              </Text>
+              {n ? (
+                <View style={{ minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 5, backgroundColor: on ? c.accent : c.borderStrong, alignItems: 'center', justifyContent: 'center' }}>
+                  <Text v="caption" style={{ fontSize: 11, lineHeight: 14, fontWeight: '700', color: c.surface }}>
+                    {n}
+                  </Text>
+                </View>
+              ) : null}
+            </Pressable>
+          )
+        })}
+      </ScrollView>
+    </View>
   )
 }
