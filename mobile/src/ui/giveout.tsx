@@ -5,8 +5,10 @@ import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native'
 import { useGiveOut, useGiveOutPreview, useGiven, useWaiting } from '@/data/hooks'
 import type { GiveOut, GiveOutStage, Given, GivenRow, Order, PlacementStep } from '@/data/types'
 import { space, useTheme } from '@/theme'
-import { stageName } from '@/ui/assign'
+import { useSession } from '@/auth/session'
+import { AssignSheet, stageName, type AssignTarget } from '@/ui/assign'
 import { FlowChart } from '@/ui/flow'
+import { FlowFull } from '@/ui/flowfull'
 import { clock, due } from '@/ui/format'
 import { Banner, Button, Card, EmptyState, Failed, FilterChip, Icon, Loading, Pill, SearchBar, SectionHeader, Sheet, Text } from '@/ui/kit'
 
@@ -306,6 +308,10 @@ export function GivenTab({ today, nobody, toGive, onTab }: { today: string; nobo
   const [show, setShow] = useState<Show>('all')
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
   const [why, setWhy] = useState<string | null>(null)
+  const [big, setBig] = useState(false)
+  const [target, setTarget] = useState<AssignTarget | null>(null)
+  const [moved, setMoved] = useState<string | null>(null)
+  const lead = useSession().has('assign')
   const data = given.data
   const t = data ? treeOf(data, q, show) : null
   const filtered = !!q.trim() || show !== 'all'
@@ -329,6 +335,7 @@ export function GivenTab({ today, nobody, toGive, onTab }: { today: string; nobo
         </View>
         <DayButton icon="chevron-forward" label="Day after" disabled={day >= today} onPress={() => setDay(shiftDay(day, 1))} />
       </View>
+      {moved ? <Banner tone="success" icon="checkmark-circle-outline" text={moved} onPress={() => setMoved(null)} /> : null}
       <SearchBar value={q} onChange={setQ} placeholder="Find a person, order or client" />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space[5] }} contentContainerStyle={{ gap: space[2], paddingHorizontal: space[5], paddingVertical: 2 }}>
         {SHOWS.map(([k, label]) => (
@@ -367,14 +374,21 @@ export function GivenTab({ today, nobody, toGive, onTab }: { today: string; nobo
             )}
           </View>
           <Card style={{ gap: space[3] }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              {['Clients', 'Departments', 'People'].map((h) => (
-                <Text key={h} v="caption" tone="muted" style={{ fontWeight: '600' }}>
-                  {h}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+              <Text v="footnote" style={{ fontWeight: '600', flex: 1 }}>
+                Clients to departments to people
+              </Text>
+              <Pressable accessibilityRole="button" accessibilityLabel="Enlarge the chart" hitSlop={8} onPress={() => setBig(true)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 4, height: 32, paddingHorizontal: space[3], borderRadius: 16, backgroundColor: pressed ? c.surfacePressed : c.surfaceMuted })}>
+                <Icon name="expand-outline" size={15} color={c.text} />
+                <Text v="caption" style={{ fontWeight: '600' }}>
+                  Enlarge
                 </Text>
-              ))}
+              </Pressable>
             </View>
-            <FlowChart rows={t.flow} />
+            <Pressable accessibilityLabel="Open the chart full screen" onPress={() => setBig(true)}>
+              <FlowChart rows={t.flow} />
+            </Pressable>
+            <FlowFull open={big} rows={t.flow} title={`Who was given what, ${dayLabel(day, today).toLowerCase() === 'today' ? 'today' : dayLabel(day, today)}`} onClose={() => setBig(false)} />
           </Card>
           {t.tree.map((d) => (
             <View key={d.id}>
@@ -411,6 +425,20 @@ export function GivenTab({ today, nobody, toGive, onTab }: { today: string; nobo
                                   {r.tier !== 'standard' ? <TierPill tier={r.tier} /> : null}
                                 </Pressable>
                                 <Text v="caption" tone="secondary">{`${r.product_name} · ${howPlaced(r)} ${clock(r.placed_at)}`}</Text>
+                                {lead ? (
+                                  <Pressable
+                                    accessibilityRole="button"
+                                    accessibilityLabel={`Give ${r.number} ${stageName(r.stage)} to someone else`}
+                                    hitSlop={6}
+                                    onPress={() => setTarget({ orderId: r.order_id, stage: r.stage, number: r.number, holderId: undefined, holderName: r.person_name })}
+                                    style={({ pressed }) => ({ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4, height: 30, paddingHorizontal: space[3], borderRadius: 15, borderWidth: 1, borderColor: c.border, backgroundColor: pressed ? c.surfacePressed : 'transparent' })}
+                                  >
+                                    <Icon name="swap-horizontal" size={14} color={c.text} />
+                                    <Text v="caption" style={{ fontWeight: '600' }}>
+                                      Give to someone else
+                                    </Text>
+                                  </Pressable>
+                                ) : null}
                                 {r.reason ? (
                                   <Text v="caption" tone="secondary">
                                     {r.reason}
@@ -446,6 +474,7 @@ export function GivenTab({ today, nobody, toGive, onTab }: { today: string; nobo
           ) : null}
         </>
       )}
+      <AssignSheet target={target} onClose={() => setTarget(null)} onDone={(name) => setMoved(`${target?.number ?? 'Order'} ${target ? stageName(target.stage) : ''} given to ${name}.`)} />
     </View>
   )
 }

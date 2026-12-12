@@ -7,7 +7,7 @@ import type { CapacityRow, Stage } from '@/data/types'
 import { space, useTheme } from '@/theme'
 import { Avatar, Banner, Button, Card, Failed, ListRow, Loading, Meter, Pill, Sheet, Text } from '@/ui/kit'
 
-export type AssignTarget = { orderId: string; stage: Stage; number: string; holderId: string | null; holderName: string | null }
+export type AssignTarget = { orderId: string; stage: Stage; number: string; holderId: string | null | undefined; holderName: string | null }
 
 const STAGE: Record<string, string> = { search: 'Search', search_qc: 'Search QC', typing: 'Typing', typing_qc: 'Typing QC', rts: 'Ready to send' }
 

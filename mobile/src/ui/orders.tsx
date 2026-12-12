@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native'
 import type { Order } from '@/data/types'
 import { layout, radius, space, STAGES, statusLabel, statusShort, toneOfStatus, useTheme } from '@/theme'
 import { due } from './format'
-import { Avatar, ListRow, Pill, Text } from './kit'
+import { Avatar, Icon, ListRow, Pill, Text } from './kit'
 
 const at = (o: Order) => (o.status === 'on_hold' ? (o.resume_status ?? 'search') : o.status)
 
@@ -85,7 +85,7 @@ export function StageBar({ order }: { order: Order }) {
   )
 }
 
-export function OrderCard({ order }: { order: Order }) {
+export function OrderCard({ order, onReassign }: { order: Order; onReassign?: (o: Order) => void }) {
   const { c, shadow, dark } = useTheme()
   const d = due(order)
   return (
@@ -117,7 +117,21 @@ export function OrderCard({ order }: { order: Order }) {
         <View style={{ flex: 1 }}>
           <StageBar order={order} />
         </View>
-        {order.holder_name ? (
+        {onReassign && order.standing !== 'done' ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={order.holder_name ? `Reassign ${order.number}, now with ${order.holder_name}` : `Assign ${order.number}`}
+            hitSlop={6}
+            onPress={() => onReassign(order)}
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: order.holder_name ? 3 : space[3], paddingRight: space[3], height: 30, borderRadius: radius.pill, backgroundColor: pressed ? c.surfacePressed : c.surfaceMuted })}
+          >
+            {order.holder_name ? <Avatar name={order.holder_name} size={24} /> : null}
+            <Text v="footnote" tone={order.holder_name ? undefined : 'warning'} style={{ fontWeight: '600' }}>
+              {order.holder_name ? 'Reassign' : 'Assign'}
+            </Text>
+            <Icon name="swap-horizontal" size={14} color={c.textSecondary} />
+          </Pressable>
+        ) : order.holder_name ? (
           <Avatar name={order.holder_name} size={24} />
         ) : order.standing !== 'done' ? (
           <Text v="footnote" tone="warning" style={{ fontWeight: '600' }}>

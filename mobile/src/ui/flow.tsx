@@ -11,7 +11,6 @@ type Link = { s: Node; t: Node; v: number; sy: number; ty: number }
 
 const OTHERS = 'Others'
 const PAD = 12
-const PILL = 92
 const BAR = 6
 const short = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s)
 
@@ -22,14 +21,14 @@ function keep(names: string[], n: number) {
   return new Set(ranked.length > n + 1 ? ranked.slice(0, n).map(([x]) => x) : ranked.map(([x]) => x))
 }
 
-function layout(rows: FlowRow[], height: number) {
+function layout(rows: FlowRow[], height: number, full: boolean) {
   const clients = keep(
     rows.map((r) => r.client),
-    5,
+    full ? 40 : 5,
   )
   const people = keep(
     rows.map((r) => r.personId),
-    7,
+    full ? 60 : 7,
   )
   const nodes = new Map<string, Node>()
   const node = (col: number, key: string, name: string, rank: number) => {
@@ -96,22 +95,27 @@ function band(x0: number, x1: number, sy: number, ty: number, w: number) {
   return `M${x0},${sy} C${m},${sy} ${m},${ty} ${x1},${ty} L${x1},${ty + w} C${m},${ty + w} ${m},${sy + w} ${x0},${sy + w} Z`
 }
 
-export function FlowChart({ rows }: { rows: FlowRow[] }) {
+export const flowSize = (rows: FlowRow[]) => Math.max(new Set(rows.map((r) => r.client)).size, new Set(rows.map((r) => r.personId)).size, new Set(rows.map((r) => r.dept)).size)
+
+export function FlowChart({ rows, size }: { rows: FlowRow[]; size?: { width: number; height: number } }) {
   const { c } = useTheme()
-  const [width, setWidth] = useState(0)
-  const most = Math.max(new Set(rows.map((r) => r.client)).size, new Set(rows.map((r) => r.personId)).size, new Set(rows.map((r) => r.dept)).size)
-  const height = Math.max(180, Math.min(9, most) * 30)
-  const { cols, links, k } = layout(rows, height)
+  const [measured, setWidth] = useState(0)
+  const full = !!size
+  const width = size?.width ?? measured
+  const height = size?.height ?? Math.max(180, Math.min(9, flowSize(rows)) * 30)
+  const PILL = full ? 136 : 92
+  const fs = full ? 14 : 11
+  const { cols, links, k } = layout(rows, height, full)
   const mid = width / 2
   const xOf = (col: number) => (col === 0 ? 0 : col === 1 ? mid - PILL / 2 : width - BAR)
   const right = (col: number) => (col === 1 ? mid + PILL / 2 : xOf(col) + BAR)
   const gap = mid - PILL / 2 - BAR
-  const chars = Math.max(6, Math.floor((gap - 22) / 6.4))
+  const chars = full ? 60 : Math.max(6, Math.floor((gap - 22) / 6.4))
   const font = familyFor('500')
   const label = (x: number, y: number, anchor: 'start' | 'end', name: string, n: number, key: string) => (
     <G key={key}>
       {[true, false].map((halo) => (
-        <SvgText key={String(halo)} x={x} y={y} dy={4} textAnchor={anchor} fontSize={11} fontFamily={font} fill={halo ? c.surface : c.text} stroke={halo ? c.surface : undefined} strokeWidth={halo ? 3 : 0} strokeLinejoin="round">
+        <SvgText key={String(halo)} x={x} y={y} dy={4} textAnchor={anchor} fontSize={fs} fontFamily={font} fill={halo ? c.surface : c.text} stroke={halo ? c.surface : undefined} strokeWidth={halo ? 3 : 0} strokeLinejoin="round">
           {short(name, chars)}
           <TSpan fill={halo ? c.surface : c.textSecondary}>{` ${n}`}</TSpan>
         </SvgText>
@@ -119,7 +123,7 @@ export function FlowChart({ rows }: { rows: FlowRow[] }) {
     </G>
   )
   return (
-    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ height }} accessibilityLabel="Flow of stages from clients to departments to people">
+    <View onLayout={(e) => !full && setWidth(e.nativeEvent.layout.width)} style={{ height, width: full ? width : undefined }} accessibilityLabel="Flow of stages from clients to departments to people">
       {width > 0 ? (
         <Svg width={width} height={height}>
           {links.map((l, i) => (
@@ -133,9 +137,9 @@ export function FlowChart({ rows }: { rows: FlowRow[] }) {
           ))}
           {cols[1]?.map((n) => (
             <G key={`d${n.key}`}>
-              <Rect x={mid - PILL / 2} y={n.y + n.h / 2 - Math.max(n.h, 18) / 2} width={PILL} height={Math.max(n.h, 18)} rx={Math.min(8, Math.max(n.h, 18) / 2)} fill={c.accent} />
-              <SvgText x={mid} y={n.y + n.h / 2} dy={4} textAnchor="middle" fontSize={11} fontFamily={familyFor('600')} fill={c.surface}>
-                {`${short(n.name, 12)} ${n.value}`}
+              <Rect x={mid - PILL / 2} y={n.y + n.h / 2 - Math.max(n.h, fs + 8) / 2} width={PILL} height={Math.max(n.h, fs + 8)} rx={Math.min(8, Math.max(n.h, fs + 8) / 2)} fill={c.accent} />
+              <SvgText x={mid} y={n.y + n.h / 2} dy={4} textAnchor="middle" fontSize={fs} fontFamily={familyFor('600')} fill={c.surface}>
+                {`${short(n.name, full ? 30 : 12)} ${n.value}`}
               </SvgText>
             </G>
           ))}

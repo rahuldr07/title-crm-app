@@ -6,7 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { isLead } from '@/auth/access'
 import { useSession } from '@/auth/session'
 import { useDraftCount, useOrders } from '@/data/hooks'
-import type { OrderView } from '@/data/types'
+import type { Order, OrderView, Stage } from '@/data/types'
+import { AssignSheet, type AssignTarget } from '@/ui/assign'
 import { layout, radius, space, STAGES, statusLabel, toneOfStatus, useTheme } from '@/theme'
 import { EmptyState, Failed, FilterChip, Icon, Loading, PillHeader, SearchBar, TAB_CLEARANCE, Text, Txt } from '@/ui/kit'
 import { OrderCard } from '@/ui/orders'
@@ -32,6 +33,8 @@ export default function Orders() {
   const { c } = useTheme()
   const insets = useSafeAreaInsets()
   const { has } = useSession()
+  const [target, setTarget] = useState<AssignTarget | null>(null)
+  const reassign = has('assign') ? (o: Order) => setTarget({ orderId: o.id, stage: (o.status === 'on_hold' ? (o.resume_status ?? 'search') : o.status) as Stage, number: o.number, holderId: o.holder_id ?? null, holderName: o.holder_name ?? null }) : undefined
   const views = isLead(has) ? LEAD_VIEWS : STAFF_VIEWS
   const asked = useLocalSearchParams<{ view?: string }>().view
   const valid = (v?: string): v is OrderView => !!v && views.some(([k]) => k === v)
@@ -75,7 +78,7 @@ export default function Orders() {
           keyExtractor={(o) => o.id}
           renderItem={({ item }) => (
             <View style={{ paddingHorizontal: layout.gutter, paddingBottom: layout.cardGap }}>
-              <OrderCard order={item} />
+              <OrderCard order={item} onReassign={reassign} />
             </View>
           )}
           ListHeaderComponent={
@@ -94,6 +97,7 @@ export default function Orders() {
           contentContainerStyle={{ paddingBottom: insets.bottom + TAB_CLEARANCE + space[4] }}
         />
       )}
+      <AssignSheet target={target} onClose={() => setTarget(null)} />
     </View>
   )
 }
