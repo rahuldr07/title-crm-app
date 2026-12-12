@@ -52,7 +52,7 @@ is live.
   Today's workload, the Order details card, the inbox Today line, list fold and mail history);
   Reference keeps its look and gains the same features (Team's Ready to assign and Assigned tabs,
   give-out counts, per-stage late counts, mail history, Try again, dismiss reasons). The layout
-  migration is now 0095, after main's 0094. Initial JS is 261.4 KB against the 261 KB budget.
+  migration is now 0095, after main's 0094. Initial JS is 261.4 KB; its budget is now 280 KB (owner, 12 Dec).
 - 12 Dec (branch `ui-switch`, owner's rule): the two layouts are fully separate in look and share
   every feature. Original now renders main's look on every screen, not only Orders, with
   newchanges' features drawn in main's style (board cap, order details and documents cards, inbox
