@@ -17,7 +17,7 @@ A person's profile has Performance, Attendance, Sign-ins and Activity. App sign-
 
 ## Shape and colour
 
-One corner radius, 12, on every card, control, chip, field and sheet. Only avatars and status dots are round. Cards have a 1px `border` and no shadow. Themes are Clay (default light), Forest, Graphite and Night (dark); "Match my phone" uses Clay and Night.
+One corner radius, 12, on every card, control, chip, field and sheet. Only avatars and status dots are round. Cards have no border and a soft `shadow.card` on light themes; on Night they get a 1px `border` instead. Themes are Ink (default light, neutral with black accents), Clay, Forest and Night (dark); "Match my phone" uses Ink and Night. The reasoning and the per-screen plan are in `plans/mobile-premium.md` at the repository root.
 
 ## 1. Principles
 
@@ -29,7 +29,7 @@ One corner radius, 12, on every card, control, chip, field and sheet. Only avata
 6. **Figures read like figures.** Money and counts use `type.figure` or `type.figureSmall` with tabular numerals (`fontVariant: ['tabular-nums']`), right-aligned in rows.
 7. **44pt minimum touch target** (`layout.touch`). Small visuals (chips, dots) get `hitSlop` to reach it.
 8. **Light and dark are equal.** Never hard-code a hex in a component. In dark mode, depth comes from `surface` vs `surfaceRaised` and a 1px `border`, not from shadows.
-9. **System font, Dynamic Type respected.** `allowFontScaling` stays on; cap at 1.3x for chips and tab labels only.
+9. **Inter, Dynamic Type respected.** Inter at 400, 500 and 600 (`fonts`, `familyFor` in `tokens.ts`); the kit's `fontStyle` picks the family from the weight. `allowFontScaling` stays on; cap at 1.3x for chips and tab labels only.
 10. **Quiet motion.** `motion.fast` (120ms) for press states, `motion.base` (200ms) for content changes, the spring for sheets. Honour Reduce Motion by replacing slides with fades.
 
 ## 2. Navigation shell
@@ -45,7 +45,7 @@ One corner radius, 12, on every card, control, chip, field and sheet. Only avata
 ## 3. Components
 
 ### Button
-Height 50 (`lg`, default for primary actions), 44 (`md`), 36 (`sm`, inline only, with hitSlop to 44). Radius `radius.control` (12). Label `type.button`; `sm` uses `type.subhead` at weight 600. Horizontal padding `space[5]`. Optional 20pt leading icon with `space[2]` gap.
+Height 52 (`lg`, default for primary actions), 44 (`md`), 36 (`sm`, inline only, with hitSlop to 44). Radius `radius.control` (12). Label `type.button`. Primary is `primary` fill; secondary is `surfaceMuted` with `text`; ghost is `text` with no fill. Pressed scale 0.97. Optional 20pt leading icon with `space[2]` gap.
 
 | Variant | Fill | Label | Border |
 |---|---|---|---|
@@ -59,10 +59,10 @@ Height 50 (`lg`, default for primary actions), 44 (`md`), 36 (`sm`, inline only,
 States: pressed uses `primaryPressed` / `dangerPressed` or `opacity.pressed` plus scale 0.98; disabled uses `opacity.disabled` and shows the reason as `type.footnote` `textMuted` under the button; busy swaps the label for a spinner and keeps the width. Full width inside cards and sheets. Light haptic on primary press.
 
 ### ListRow
-Min height `layout.rowHeight` (56); compact `layout.rowHeightCompact` (44). Padding `space[4]` horizontal, `space[3]` vertical. Layout: leading slot (Avatar 36 or 24pt icon in a 36pt `surfaceMuted` rounded square, radius 12) / `space[3]` / title `type.body` `text` over subtitle `type.footnote` `textMuted` / trailing slot (value in `type.callout` `textSecondary`, chip, or 16pt chevron in `textMuted`). Separator is a hairline `border`, inset to the title's left edge, absent on the last row. Pressed fill `surfacePressed`. Rows sit grouped inside a Card with zero padding.
+Min height `layout.rowHeight` (52), with an avatar `layout.rowHeightAvatar` (60), compact `layout.rowHeightCompact` (44). Leading slot is a bare 21pt icon in `textSecondary` or an Avatar; title `type.body` weight 500 over subtitle `type.footnote` `textMuted`; trailing value in `textSecondary`, plain status text, or a chevron in `borderStrong`. Separator is a hairline inset to the title's left edge, absent on the last row. Rows sit grouped inside a Card with zero padding.
 
 ### Card
-Background `surface`, radius `radius.card` (12), padding `layout.cardPad` (16), 1px `border`. No shadow in any theme. Card header: `type.headline` title left, optional ghost `sm` action right, `space[3]` below. A **tinted card** (Now card, punch card) uses `band` as its fill with no border.
+Background `surface`, radius `radius.card` (12), padding `layout.cardPad` (16), no border, `shadow.card` (Night: 1px `border`, no shadow). One **hero** card per screen (padding `layout.heroPad`, a `type.display` figure). A **tinted** card uses `surfaceMuted`. Section labels sit above cards in sentence case, `textSecondary`, with an optional text-link action.
 
 ### Pill / StatusChip
 Height 24, radius `radius.chip` (12), horizontal padding `space[2]`, label `type.caption` at weight 600. Fill is the tone's `soft`, label its `text`. Optional 6pt leading dot in `solid`.
@@ -111,10 +111,10 @@ Height 44, radius `radius.control`, fill `surfaceMuted`, no border. 18pt magnifi
 Full-row swipe, action panel revealed under the row, each action 76pt wide with a 22pt icon over a `type.caption` label. Trailing (swipe left) holds the constructive or primary move; leading (swipe right) holds the secondary one. A full swipe past 60% of the width fires the first action with a medium haptic. Fills: approve / done `success`, decline `danger`, assign / move `primary`, hold `warning`; labels use the matching on-colour (`textOnPrimary`, `textOnDanger`, or `surface`). Every swipe action is also reachable by long-press menu and on the detail screen. Destructive swipes never fire on full swipe; they open a confirm sheet.
 
 ### Smaller pieces
-- **Filter chip**: height 36, radius 12, padding `space[3]`, `type.subhead`. Off: `surface` with 1px `border`, `textSecondary`. On: `primarySoft`, `primarySoftText`, weight 600, no border. Optional count after the label.
-- **Banner**: card-width strip, radius 12, padding `space[3]`, tone `Soft` fill and `Text` label, 20pt icon. Used for offline, returned work, and location problems.
-- **Note** (returned / hold reason): `noteSurface` fill, 1px `noteBorder`, `noteText`, radius 12.
-- **Text field**: height 50, radius `radius.control`, `surface` fill, 1px `borderStrong`; focus 2px `ring`; error 2px `danger` with `type.footnote` `dangerText` below. Label above in `type.subhead` weight 600.
+- **Filter chip**: height 36, radius 12, padding `space[3]`, `type.subhead`. Off: `surface` with `shadow.card`, `text`. On: `text` fill with `background` label. Optional count after the label. Haptic tick on press.
+- **Attention card**: one card titled "Needs attention" with a row per item, a red, amber or grey dot, a count and a chevron. It replaces stacked banners. Pills are kept for exceptions only (late, rush, returned).
+- **Note** (returned / hold reason): `surfaceMuted` fill, info icon, `textSecondary`, radius 12.
+- **Text field**: height 52, radius `radius.control`, `surface` fill, 1px `borderStrong`; focus border in `text`; error 2px `danger` with `type.footnote` `dangerText` below. Label above in `type.label`.
 - **Toast**: floats 12pt above the tab bar, `text` fill with `background`-coloured label (inverted), radius 12, `shadow.float`, 3s, one optional "Undo" action.
 - **Skeleton**: `skeleton` blocks matching the final layout; no spinners on first load.
 

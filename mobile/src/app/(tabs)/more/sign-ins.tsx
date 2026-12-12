@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { useSignIns } from '@/data/hooks'
 import type { SecurityEvent } from '@/data/types'
 import { space, useTheme } from '@/theme'
@@ -25,7 +25,7 @@ export default function SignInActivity() {
   return (
     <Screen refreshing={q.isRefetching} onRefresh={() => void q.refetch()}>
       <SearchBar value={text} onChange={setText} placeholder="Search by name or email" />
-      <View style={{ flexDirection: 'row', gap: space[2], marginTop: space[3] }}>
+      <View style={{ flexDirection: 'row', gap: space[2], marginTop: space[3], marginBottom: space[2] }}>
         <FilterChip label="All" on={filter === 'all'} onPress={() => setFilter('all')} />
         <FilterChip label="Signed in" on={filter === 'in'} onPress={() => setFilter('in')} icon="log-in-outline" />
         <FilterChip label="Signed out" on={filter === 'out'} onPress={() => setFilter('out')} icon="log-out-outline" />
@@ -42,23 +42,25 @@ export default function SignInActivity() {
             <SectionHeader label={day(list[0]!.at)} count={list.length} />
             <Card flush>
               {list.map((e, i, a) => (
-                <View key={e.id} style={{ flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[4], paddingVertical: space[3], borderBottomWidth: i === a.length - 1 ? 0 : 1, borderBottomColor: c.border }}>
-                  <Avatar name={e.account_name ?? e.account_email ?? '?'} size={32} />
+                <View key={e.id} style={{ flexDirection: 'row', alignItems: 'center', gap: space[3], paddingLeft: space[4] }}>
+                  <Avatar name={e.account_name ?? e.account_email ?? '?'} size={36} presence={IN.has(e.kind) ? c.success : c.borderStrong} />
+                  <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: 12, paddingRight: space[4], borderBottomWidth: i === a.length - 1 ? 0 : StyleSheet.hairlineWidth, borderBottomColor: c.border }}>
                   <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text v="subhead" style={{ fontWeight: '600' }} numberOfLines={1}>
+                    <Text v="body" style={{ fontWeight: '500' }} numberOfLines={1}>
                       {e.account_name ?? e.account_email}
                     </Text>
-                    <Text v="caption" tone="muted" numberOfLines={1}>
+                    <Text v="footnote" tone="muted" numberOfLines={1}>
                       {[e.device, e.ip_address].filter(Boolean).join(' · ')}
                     </Text>
                   </View>
                   <View style={{ alignItems: 'flex-end' }}>
-                    <Text v="caption" style={{ fontWeight: '600', color: IN.has(e.kind) ? c.successText : c.textSecondary }}>
-                      {IN.has(e.kind) ? 'Signed in' : 'Signed out'}
-                    </Text>
-                    <Text v="subhead" tone="muted" style={{ fontVariant: ['tabular-nums'] }}>
+                    <Text v="subhead" style={{ fontVariant: ['tabular-nums'] }}>
                       {clock(e.at)}
                     </Text>
+                    <Text v="footnote" tone="muted">
+                      {IN.has(e.kind) ? 'In' : 'Out'}
+                    </Text>
+                  </View>
                   </View>
                 </View>
               ))}

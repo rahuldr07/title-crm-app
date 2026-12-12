@@ -1,7 +1,7 @@
 import { FlashList } from '@shopify/flash-list'
 import { useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { RefreshControl, ScrollView, View } from 'react-native'
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { isLead } from '@/auth/access'
 import { useSession } from '@/auth/session'
@@ -53,16 +53,21 @@ export default function Orders() {
   return (
     <View style={{ flex: 1, backgroundColor: c.background, paddingTop: insets.top }}>
       <View style={{ paddingHorizontal: layout.gutter, paddingTop: space[2], gap: space[3] }}>
-        <Text v="largeTitle" accessibilityRole="header">
-          Orders
-        </Text>
+        <View>
+          <Text v="footnote" tone="secondary" style={{ fontWeight: '500' }}>
+            {list.data ? `${list.data.total} in this view` : ' '}
+          </Text>
+          <Text v="largeTitle" accessibilityRole="header">
+            Orders
+          </Text>
+        </View>
         <SearchBar value={text} onChange={setText} placeholder="Order number, name, address, county" />
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: space[2], paddingHorizontal: layout.gutter, paddingVertical: space[3] }}>
         {views.map(([k, label]) => (
           <FilterChip key={k} label={label} on={view === k} count={counts?.view[k]} onPress={() => setView(k)} />
         ))}
-        <View style={{ width: 1, backgroundColor: c.border, marginHorizontal: space[1] }} />
+        <View style={{ width: StyleSheet.hairlineWidth, backgroundColor: c.borderStrong, marginHorizontal: space[1], marginVertical: space[2] }} />
         {STAGES.map((s) => (
           <FilterChip key={s} label={statusLabel(s)} tone={toneOfStatus(s)} on={stage === s} count={counts?.stage[s]} onPress={() => setStage(stage === s ? null : s)} />
         ))}
@@ -82,7 +87,7 @@ export default function Orders() {
           )}
           ListHeaderComponent={
             <Text v="footnote" tone="muted" style={{ paddingHorizontal: layout.gutter, paddingBottom: space[2] }}>
-              {list.data.total} {list.data.total === 1 ? 'order' : 'orders'} · due soonest first
+              Due soonest first
             </Text>
           }
           ListEmptyComponent={

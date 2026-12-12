@@ -1,3 +1,4 @@
+import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, useFonts } from '@expo-google-fonts/inter'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
@@ -13,10 +14,12 @@ void SplashScreen.preventAutoHideAsync()
 function Routes() {
   const { me, loading } = useSession()
   const { c, dark } = useTheme()
+  const [fontsReady, fontError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold })
+  const ready = !loading && (fontsReady || !!fontError)
   useEffect(() => {
-    if (!loading) void SplashScreen.hideAsync()
-  }, [loading])
-  if (loading) return null
+    if (ready) void SplashScreen.hideAsync()
+  }, [ready])
+  if (!ready) return null
   const base = dark ? DarkTheme : DefaultTheme
   return (
     <ThemeProvider value={{ ...base, colors: { ...base.colors, background: c.background, card: c.surface, text: c.text, border: c.border, primary: c.primary } }}>

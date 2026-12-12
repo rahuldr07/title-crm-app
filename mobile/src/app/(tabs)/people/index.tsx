@@ -3,8 +3,8 @@ import { useState } from 'react'
 import { ScrollView, View } from 'react-native'
 import { PEOPLE_LABEL, roleKind } from '@/auth/access'
 import { useSession } from '@/auth/session'
-import { space } from '@/theme'
-import { Card, EmptyState, Failed, FilterChip, Loading, Screen, SearchBar, SectionHeader } from '@/ui/kit'
+import { space, useTheme } from '@/theme'
+import { Card, EmptyState, Failed, FilterChip, Icon, ListRow, Loading, Screen, SearchBar, SectionHeader, Sheet } from '@/ui/kit'
 import { countPresence, PersonRow, useRoster, type PresenceKey } from '@/ui/people'
 
 type Filter = 'all' | 'in' | 'late' | 'notIn' | 'away'
@@ -23,6 +23,8 @@ export default function People() {
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState<Filter>('all')
   const [dep, setDep] = useState<string | null>(null)
+  const [teams, setTeams] = useState(false)
+  const { c } = useTheme()
   const n = countPresence(r.rows)
   const shown = r.rows.filter(
     (row) =>
@@ -38,21 +40,29 @@ export default function People() {
     ['away', 'Away', n.away + n.off],
   ]
   return (
-    <Screen title={PEOPLE_LABEL[roleKind(has)]} subtitle={r.pending ? undefined : `${r.rows.length} people · ${n.in} in today`} refreshing={r.refreshing} onRefresh={r.refetch}>
+    <Screen title={PEOPLE_LABEL[roleKind(has)]} subtitle={r.pending ? undefined : `${n.in + n.left} in · ${n.late} late · ${n.notIn} not in yet`} refreshing={r.refreshing} onRefresh={r.refetch}>
       <SearchBar value={q} onChange={setQ} placeholder="Search by name, role or code" />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: space[3], flexGrow: 0 }} contentContainerStyle={{ gap: space[2] }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: space[3], marginHorizontal: -20, flexGrow: 0 }} contentContainerStyle={{ gap: space[2], paddingHorizontal: 20, paddingVertical: 4 }}>
         {chips.map(([k, label, count]) => (
           <FilterChip key={k} label={label} count={count} on={filter === k} onPress={() => setFilter(k)} />
         ))}
       </ScrollView>
-      {r.departments.length ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: space[2], flexGrow: 0 }} contentContainerStyle={{ gap: space[2] }}>
-          <FilterChip label="All teams" on={!dep} onPress={() => setDep(null)} icon="layers-outline" />
-          {r.departments.map((d) => (
-            <FilterChip key={d.id} label={d.name} on={dep === d.id} onPress={() => setDep(dep === d.id ? null : d.id)} />
+      <Sheet open={teams} onClose={() => setTeams(false)} title="Team">
+        <Card flush>
+          {[{ id: null as string | null, name: 'All teams' }, ...r.departments].map((d, i, a) => (
+            <ListRow
+              key={d.id ?? 'all'}
+              title={d.name}
+              trailing={dep === d.id ? <Icon name="checkmark" size={20} color={c.text} /> : null}
+              onPress={() => {
+                setDep(d.id)
+                setTeams(false)
+              }}
+              last={i === a.length - 1}
+            />
           ))}
-        </ScrollView>
-      ) : null}
+        </Card>
+      </Sheet>
       {r.pending ? (
         <Loading />
       ) : r.error ? (
@@ -61,7 +71,12 @@ export default function People() {
         <EmptyState icon="people-outline" title="Nobody matches" text="Try another filter or search." />
       ) : (
         <View>
-          <SectionHeader label={filter === 'all' ? 'Everyone' : chips.find((c) => c[0] === filter)?.[1] ?? ''} count={shown.length} />
+          <SectionHeader
+            label={`${dep ? (r.departments.find((d) => d.id === dep)?.name ?? 'Team') : 'All teams'}${filter === 'all' ? '' : ` · ${chips.find((x) => x[0] === filter)?.[1] ?? ''}`}`}
+            count={shown.length}
+            action={r.departments.length ? 'Team' : undefined}
+            onAction={() => setTeams(true)}
+          />
           <Card flush>
             {shown.map((row, i, a) => (
               <PersonRow key={row.person.id} row={row} onPress={() => router.push(`/people/${row.person.id}`)} last={i === a.length - 1} />

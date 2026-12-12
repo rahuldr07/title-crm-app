@@ -10,10 +10,10 @@ function Swatch({ name, on, onPress }: { name: ThemeName; on: boolean; onPress: 
   const p = PALETTES[name].c
   return (
     <Pressable accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={PALETTES[name].label} onPress={onPress} style={{ flexBasis: '47%', flexGrow: 1, gap: space[2] }}>
-      <View style={{ borderRadius: radius.card, borderWidth: on ? 2.5 : 1, borderColor: on ? c.primary : c.border, padding: on ? 2 : 3.5 }}>
+      <View style={{ borderRadius: radius.card, borderWidth: on ? 2 : 1, borderColor: on ? c.text : c.border, padding: on ? 3 : 4 }}>
         <View style={{ height: 132, borderRadius: radius.control - 4, backgroundColor: p.background, padding: space[3], gap: 8, overflow: 'hidden' }}>
           <View style={{ height: 10, width: '55%', borderRadius: 5, backgroundColor: p.text, opacity: 0.85 }} />
-          <View style={{ backgroundColor: p.surface, borderRadius: 8, padding: 8, gap: 6 }}>
+          <View style={{ backgroundColor: p.surface, borderRadius: 8, padding: 8, gap: 6, borderWidth: PALETTES[name].dark ? 1 : 0, borderColor: p.border }}>
             <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
               <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: p.stage.search.solid }} />
               <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: p.stage.searchQc.solid }} />
@@ -30,7 +30,7 @@ function Swatch({ name, on, onPress }: { name: ThemeName; on: boolean; onPress: 
         <Text v="subhead" style={{ fontWeight: '600', flex: 1 }}>
           {PALETTES[name].label}
         </Text>
-        {on ? <Icon name="checkmark-circle" size={18} color={c.primary} /> : null}
+        {on ? <Icon name="checkmark-circle" size={18} color={c.text} /> : null}
       </View>
       <Text v="footnote" tone="muted" style={{ paddingHorizontal: space[1], marginTop: -space[2] }}>
         {PALETTES[name].blurb}
@@ -50,9 +50,9 @@ export default function Appearance() {
       <Card flush>
         <ListRow
           title="Match my phone"
-          subtitle="Clay in light mode, Night in dark mode"
+          subtitle="Ink in light mode, Night in dark mode"
           leading={<Icon name="phone-portrait-outline" color={c.textSecondary} />}
-          trailing={choice === 'system' ? <Icon name="checkmark-circle" size={20} color={c.primary} /> : null}
+          trailing={choice === 'system' ? <Icon name="checkmark-circle" size={20} color={c.text} /> : null}
           onPress={() => pick('system')}
           last
         />

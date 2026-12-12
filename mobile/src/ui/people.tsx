@@ -1,9 +1,9 @@
-import { Pressable, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 import { useDays, useDepartments, useOnLeaveToday, useRoles, useStaff, todayRange } from '@/data/hooks'
 import type { Day, Staff } from '@/data/types'
-import { space, useTheme } from '@/theme'
+import { space, useTheme, type Palette } from '@/theme'
 import { clock, hm } from './format'
-import { Avatar, Icon, Pill, Text } from './kit'
+import { Avatar, Icon, Text } from './kit'
 
 export type PresenceKey = 'in' | 'late' | 'home' | 'left' | 'leave' | 'absent' | 'notIn' | 'off' | 'missing'
 
@@ -21,14 +21,23 @@ export function presenceOf(d: Day | undefined, onLeave: boolean): Presence {
   return { key: 'in', label: `In since ${clock(d.first_in)}`, detail: d.location === 'office' ? 'At the office' : 'Punched in', tone: 'success' }
 }
 
+export function presenceColor(p: Presence, c: Palette): string | undefined {
+  if (p.key === 'in' || p.key === 'home') return c.success
+  if (p.key === 'late') return c.warning
+  if (p.key === 'absent' || p.key === 'missing') return c.danger
+  return undefined
+}
+
 export function PersonLine({ person, role, presence, right }: { person: Pick<Staff, 'full_name' | 'employment_status'>; role: string; presence?: Presence; right?: string }) {
   const { c } = useTheme()
+  const status = right ?? (presence ? presence.label : undefined)
+  const tone = presence && !right ? (presence.key === 'late' ? 'warning' : presence.key === 'absent' || presence.key === 'missing' ? 'danger' : 'muted') : 'muted'
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3], flex: 1 }}>
-      <Avatar name={person.full_name} size={36} />
-      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+      <Avatar name={person.full_name} size={40} presence={presence ? presenceColor(presence, c) : undefined} />
+      <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
-          <Text v="callout" style={{ fontWeight: '600', flexShrink: 1 }} numberOfLines={1}>
+          <Text v="body" style={{ fontWeight: '500', flexShrink: 1 }} numberOfLines={1}>
             {person.full_name}
           </Text>
           {person.employment_status === 'on_notice' ? <Icon name="exit-outline" size={14} color={c.warning} /> : null}
@@ -37,10 +46,9 @@ export function PersonLine({ person, role, presence, right }: { person: Pick<Sta
           {role}
         </Text>
       </View>
-      {presence ? <Pill label={presence.label} tone={presence.tone} dot /> : null}
-      {right ? (
-        <Text v="subhead" tone="muted" style={{ fontVariant: ['tabular-nums'] }}>
-          {right}
+      {status?.trim() ? (
+        <Text v="footnote" tone={tone} style={{ fontVariant: ['tabular-nums'], fontWeight: tone === 'muted' ? '400' : '600' }}>
+          {status}
         </Text>
       ) : null}
     </View>
@@ -91,9 +99,11 @@ export function PersonRow({ row, last, onPress, right, sub }: { row: RosterRow; 
       disabled={!onPress}
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={`${row.person.full_name}, ${row.role}, ${row.presence.label}`}
-      style={({ pressed }) => ({ backgroundColor: pressed ? c.surfacePressed : 'transparent', paddingHorizontal: space[4], paddingVertical: space[3], borderBottomWidth: last ? 0 : 1, borderBottomColor: c.border })}
+      style={({ pressed }) => ({ backgroundColor: pressed ? c.surfacePressed : 'transparent', paddingLeft: space[4] })}
     >
-      <PersonLine person={row.person} role={sub ?? (row.departments[0] ? `${row.role} · ${row.departments[0]}` : row.role)} presence={right ? undefined : row.presence} right={right} />
+      <View style={{ paddingRight: space[4], paddingVertical: 10, borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth, borderBottomColor: c.border, marginLeft: 0 }}>
+        <PersonLine person={row.person} role={sub ?? (row.departments[0] ? `${row.role} · ${row.departments[0]}` : row.role)} presence={row.presence} right={right} />
+      </View>
     </Pressable>
   )
 }

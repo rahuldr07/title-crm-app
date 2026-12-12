@@ -1,15 +1,15 @@
 import { Stack, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
-import { Linking, View } from 'react-native'
+import { Linking, StyleSheet, View } from 'react-native'
 import { seesPersonal, seesSignIns } from '@/auth/access'
 import { useSession } from '@/auth/session'
 import { lastDays, useDays, usePunches, useQuality, useSignIns, useStaffHistory, useTimeWorked } from '@/data/hooks'
 import type { Day, Punch, SecurityEvent, Staff, StaffEvent } from '@/data/types'
-import { space, statusLabel, useTheme } from '@/theme'
+import { radius, space, statusLabel, toneOfStatus, useTheme } from '@/theme'
 import { clock, day, hm, num } from '@/ui/format'
-import { Avatar, Bars, Banner, Card, EmptyState, Failed, Icon, IconTile, KeyValue, ListRow, Loading, Note, Pill, Screen, SectionHeader, Segmented, Stat, StatusDot, Tabs, Text, type IconName } from '@/ui/kit'
+import { Avatar, Bars, Button, Card, EmptyState, Failed, Icon, KeyValue, Loading, Note, Pill, Screen, SectionHeader, Segments, Stat, StatusDot, Tabs, Text, type IconName } from '@/ui/kit'
 import { useNow } from '@/ui/now'
-import { useRoster, type RosterRow } from '@/ui/people'
+import { presenceColor, useRoster, type RosterRow } from '@/ui/people'
 
 type Tab = 'performance' | 'attendance' | 'signins' | 'activity'
 type Span = '7' | '30'
@@ -31,7 +31,7 @@ export default function Person() {
     <Screen refreshing={r.refreshing} onRefresh={r.refetch}>
       <Stack.Screen options={{ title: row.person.full_name }} />
       <Header row={row} personal={seesPersonal(has)} />
-      <View style={{ marginTop: space[5] }}>
+      <View style={{ marginTop: space[6] }}>
         <Tabs
           options={[
             ['performance', 'Performance'],
@@ -43,22 +43,11 @@ export default function Person() {
           onChange={setTab}
         />
       </View>
-      {tab === 'performance' || tab === 'attendance' ? (
-        <View style={{ marginTop: space[4] }}>
-          <Segmented
-            options={[
-              ['7', 'Last 7 days'],
-              ['30', 'Last 30 days'],
-            ]}
-            value={span}
-            onChange={setSpan}
-          />
-        </View>
-      ) : null}
-      {tab === 'performance' ? <Performance person={row.person} days={Number(span)} /> : null}
-      {tab === 'attendance' ? <Attendance person={row.person} days={Number(span)} /> : null}
+      {tab === 'performance' ? <Performance person={row.person} days={Number(span)} onSpan={() => setSpan(span === '7' ? '30' : '7')} /> : null}
+      {tab === 'attendance' ? <Attendance person={row.person} days={Number(span)} onSpan={() => setSpan(span === '7' ? '30' : '7')} /> : null}
       {tab === 'signins' ? <SignIns person={row.person} audit={audit} /> : null}
       {tab === 'activity' ? <Activity person={row.person} audit={audit} /> : null}
+      <Details row={row} />
     </Screen>
   )
 }
@@ -66,35 +55,50 @@ export default function Person() {
 function Header({ row, personal }: { row: RosterRow; personal: boolean }) {
   const { c } = useTheme()
   const p = row.person
+  const tone = row.presence.key === 'late' ? 'warning' : row.presence.key === 'absent' || row.presence.key === 'missing' ? 'danger' : 'secondary'
+  return (
+    <View style={{ gap: space[4], marginTop: space[2] }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[4] }}>
+        <Avatar name={p.full_name} size={64} presence={presenceColor(row.presence, c)} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text v="title">{p.full_name}</Text>
+          <Text v="subhead" tone="secondary" numberOfLines={1}>
+            {row.role}
+            {row.departments.length ? ` · ${row.departments.join(', ')}` : ''}
+          </Text>
+          <Text v="footnote" tone={tone} style={{ fontWeight: tone === 'secondary' ? '400' : '600' }}>
+            {row.presence.label}
+          </Text>
+        </View>
+      </View>
+      {p.work_email || (personal && p.phone_e164) ? (
+        <View style={{ flexDirection: 'row', gap: space[2] }}>
+          {personal && p.phone_e164 ? <Button label="Call" icon="call-outline" variant="secondary" size="md" style={{ flex: 1 }} onPress={() => void Linking.openURL(`tel:${p.phone_e164}`)} /> : null}
+          {p.work_email ? <Button label="Email" icon="mail-outline" variant="secondary" size="md" style={{ flex: 1 }} onPress={() => void Linking.openURL(`mailto:${p.work_email}`)} /> : null}
+        </View>
+      ) : null}
+      {p.employment_status === 'on_notice' ? <Note title="On notice" text={`${p.left_on ? `Last day ${day(p.left_on)}.` : ''}${p.leaving_reason_note ? ` ${p.leaving_reason_note}` : ''}`.trim() || 'Leaving the company.'} /> : null}
+    </View>
+  )
+}
+
+function Details({ row }: { row: RosterRow }) {
+  const p = row.person
   const now = useNow()
   const joined = new Date(p.joined_on)
   const months = Math.max(0, Math.round((now - joined.getTime()) / (30.44 * 86_400_000)))
   const tenure = months >= 12 ? `${Math.floor(months / 12)} yr${months >= 24 ? 's' : ''}${months % 12 ? ` ${months % 12} mo` : ''}` : `${months} mo`
   return (
-    <View style={{ gap: space[4] }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[4], marginTop: space[2] }}>
-        <Avatar name={p.full_name} size={64} />
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text v="title">{p.full_name}</Text>
-          <Text v="subhead" tone="muted">
-            {row.role}
-            {row.departments.length ? ` · ${row.departments.join(', ')}` : ''}
-          </Text>
-          <View style={{ marginTop: space[1] }}>
-            <Pill label={row.presence.label} tone={row.presence.tone} dot />
-          </View>
-        </View>
-      </View>
-      {p.employment_status === 'on_notice' ? <Banner tone="warning" icon="exit-outline" text={`On notice${p.left_on ? `, last day ${day(p.left_on)}` : ''}${p.leaving_reason_note ? `. ${p.leaving_reason_note}` : ''}`} /> : null}
+    <>
+      <SectionHeader label="Details" />
       <Card flush>
         <KeyValue label="Employee code" value={p.employee_code ?? '—'} />
         <KeyValue label="Joined" value={`${joined.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })} · ${tenure}`} />
         <KeyValue label="Daily target" value={p.daily_target_count ? `${p.daily_target_count} orders` : 'No order target'} />
-        <KeyValue label="Today" value={row.presence.detail} last={!p.work_email && !(personal && p.phone_e164)} />
-        {p.work_email ? <ListRow compact title={p.work_email} leading={<Icon name="mail-outline" size={18} color={c.textSecondary} />} onPress={() => void Linking.openURL(`mailto:${p.work_email}`)} last={!(personal && p.phone_e164)} /> : null}
-        {personal && p.phone_e164 ? <ListRow compact title={p.phone_e164} leading={<Icon name="call-outline" size={18} color={c.textSecondary} />} onPress={() => void Linking.openURL(`tel:${p.phone_e164}`)} last /> : null}
+        <KeyValue label="Today" value={row.presence.detail} last={!p.work_email} />
+        {p.work_email ? <KeyValue label="Email" value={p.work_email} last /> : null}
       </Card>
-    </View>
+    </>
   )
 }
 
@@ -111,7 +115,7 @@ const clockOfMinutes = (m: number) => {
   return clock(d.toISOString())
 }
 
-function Performance({ person, days }: { person: Staff; days: number }) {
+function Performance({ person, days, onSpan }: { person: Staff; days: number; onSpan: () => void }) {
   const { c } = useTheme()
   const range = lastDays(days)
   const acc = person.account_id ?? ''
@@ -136,45 +140,54 @@ function Performance({ person, days }: { person: Staff; days: number }) {
   const chart = list.slice(-7).map((d) => ({
     label: new Date(`${d.work_on}T12:00:00`).toLocaleDateString([], { weekday: 'narrow' }),
     value: d.status === 'missing_punch' ? 1 : d.worked_minutes / 60,
-    tone: d.status === 'missing_punch' ? c.danger : d.late_minutes > 0 ? c.warning : c.primary,
-    caption: d.status === 'missing_punch' ? '?' : d.worked_minutes ? `${Math.round(d.worked_minutes / 60)}` : '',
+    tone: d.status === 'missing_punch' ? c.danger : d.late_minutes > 0 ? c.warning : undefined,
   }))
   return (
     <View>
       {person.daily_target_count ? (
         <>
-          <SectionHeader label="Output" />
-          <Card style={{ gap: space[4] }}>
+          <SectionHeader label="Output" action={`Last ${days} days`} onAction={onSpan} />
+          <Card style={{ gap: space[5] }}>
             <View style={{ flexDirection: 'row', gap: space[3] }}>
               <Stat label="Orders done" value={String(orders)} detail={target ? `Target ${target}` : undefined} tone={target ? (orders >= target ? 'success' : orders >= target * 0.85 ? 'warning' : 'danger') : undefined} />
               <Stat label="Per day" value={present.length ? num(orders / present.length) : '—'} detail={`Target ${person.daily_target_count}`} />
               <Stat label="Quality" value={score == null ? '—' : `${num(score)}%`} detail={q ? `${q.defects} ${q.defects === 1 ? 'defect' : 'defects'}` : undefined} tone={score == null ? undefined : Number(score) >= 97 ? 'success' : Number(score) >= 93 ? 'warning' : 'danger'} />
             </View>
             {(tw.data ?? []).length ? (
-              <View style={{ gap: space[2] }}>
-                <Text v="caption" tone="muted">
+              <View style={{ gap: space[3] }}>
+                <Text v="footnote" tone="secondary" style={{ fontWeight: '500' }}>
                   Time on orders by stage
                 </Text>
-                {(tw.data ?? []).map((t) => (
-                  <View key={t.stage} style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
-                    <Text v="subhead" style={{ flex: 1 }}>
-                      {statusLabel(t.stage)}
-                    </Text>
-                    <Text v="subhead" tone="muted" style={{ fontVariant: ['tabular-nums'] }}>
-                      {t.orders} orders · {hm(t.seconds / 60)}
-                    </Text>
-                  </View>
-                ))}
+                <Segments parts={(tw.data ?? []).map((t) => ({ value: t.seconds, color: c.stage[toneOfStatus(t.stage)].solid }))} />
+                <View style={{ gap: space[2] }}>
+                  {(tw.data ?? []).map((t) => (
+                    <View key={t.stage} style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+                      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.stage[toneOfStatus(t.stage)].solid }} />
+                      <Text v="subhead" style={{ flex: 1 }}>
+                        {statusLabel(t.stage)}
+                      </Text>
+                      <Text v="subhead" tone="secondary" style={{ fontVariant: ['tabular-nums'] }}>
+                        {t.orders} orders · {hm(t.seconds / 60)}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
               </View>
             ) : null}
           </Card>
         </>
       ) : null}
-      <SectionHeader label="Hours worked, last 7 days" />
-      <Card style={{ gap: space[3] }}>
+      <SectionHeader label="Hours worked" action={person.daily_target_count ? undefined : `Last ${days} days`} onAction={onSpan} />
+      <Card style={{ gap: space[4] }}>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+          <Text v="figure">{hm(minutes).replace(' 00m', 'h')}</Text>
+          <Text v="subhead" tone="secondary">
+            over {present.length} {present.length === 1 ? 'day' : 'days'}
+          </Text>
+        </View>
         <Bars data={chart} target={9} height={120} />
         <View style={{ flexDirection: 'row', gap: space[4] }}>
-          <Legend color={c.primary} label="On time" />
+          <Legend color={c.text} label="On time" />
           <Legend color={c.warning} label="Late" />
           <Legend color={c.danger} label="Missing punch" />
         </View>
@@ -184,7 +197,6 @@ function Performance({ person, days }: { person: Staff; days: number }) {
         <KeyValue label="Days present" value={`${present.length} of ${worked.length}`} />
         <KeyValue label="Late arrivals" value={String(late.length)} tone={late.length ? 'warning' : undefined} />
         <KeyValue label="Usual first in" value={avgIn === null ? '—' : clockOfMinutes(avgIn)} />
-        <KeyValue label="Time at work" value={hm(minutes)} />
         <KeyValue label="Time on orders" value={onOrders ? hm(onOrders) : '—'} />
         <KeyValue label="Overtime" value={overtime ? hm(overtime) : 'None'} last />
       </Card>
@@ -203,7 +215,7 @@ function Legend({ color, label }: { color: string; label: string }) {
   )
 }
 
-function Attendance({ person, days }: { person: Staff; days: number }) {
+function Attendance({ person, days, onSpan }: { person: Staff; days: number; onSpan: () => void }) {
   const { c } = useTheme()
   const dq = useDays(lastDays(days), person.id)
   if (dq.isPending) return <Loading />
@@ -211,15 +223,15 @@ function Attendance({ person, days }: { person: Staff; days: number }) {
   const list = [...(dq.data ?? [])].sort((a, b) => b.work_on.localeCompare(a.work_on))
   return (
     <View>
-      <SectionHeader label="Day by day" count={list.length} />
+      <SectionHeader label="Day by day" count={list.length} action={`Last ${days} days`} onAction={onSpan} />
       <Card flush>
         {list.map((d, i, a) => {
           const tag: [string, 'success' | 'warning' | 'danger' | 'info' | 'neutral'] | null =
-            d.status === 'rest' ? ['Rest day', 'neutral'] : d.status === 'absent' ? ['Absent', 'danger'] : d.status === 'missing_punch' ? ['Missing punch', 'danger'] : d.status === 'upcoming' ? ['Not in yet', 'neutral'] : d.late_minutes ? [`Late ${d.late_minutes}m`, 'warning'] : d.location === 'home' ? ['Home', 'info'] : null
+            d.status === 'rest' ? ['Rest day', 'neutral'] : d.status === 'absent' ? ['Absent', 'danger'] : d.status === 'missing_punch' ? ['Missing punch', 'danger'] : d.status === 'upcoming' ? ['Not in yet', 'neutral'] : d.late_minutes ? [`Late ${d.late_minutes}m`, 'warning'] : null
           return (
-            <View key={d.work_on} style={{ flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[4], paddingVertical: space[3], borderBottomWidth: i === a.length - 1 ? 0 : 1, borderBottomColor: c.border }}>
+            <View key={d.work_on} style={{ flexDirection: 'row', alignItems: 'center', gap: space[3], marginLeft: space[4], paddingRight: space[4], paddingVertical: space[3], borderBottomWidth: i === a.length - 1 ? 0 : StyleSheet.hairlineWidth, borderBottomColor: c.border }}>
               <View style={{ width: 92 }}>
-                <Text v="subhead" style={{ fontWeight: '600' }}>
+                <Text v="subhead" style={{ fontWeight: '500' }}>
                   {day(`${d.work_on}T12:00:00`)}
                 </Text>
                 <Text v="caption" tone="muted">
@@ -264,21 +276,25 @@ function Timeline({ entries, empty }: { entries: Entry[]; empty: string }) {
           <SectionHeader label={day(list[0]!.at)} />
           <Card flush>
             {list.map((e, i, a) => (
-              <View key={`${e.at}-${i}`} style={{ flexDirection: 'row', gap: space[3], paddingHorizontal: space[4], paddingVertical: space[3], borderBottomWidth: i === a.length - 1 ? 0 : 1, borderBottomColor: c.border, alignItems: 'center' }}>
-                <IconTile name={e.icon} tone={e.tone} />
+              <View key={`${e.at}-${i}`} style={{ flexDirection: 'row', gap: space[3], paddingLeft: space[4], alignItems: 'center' }}>
+                <View style={{ width: 32, height: 32, borderRadius: radius.dot, backgroundColor: c.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}>
+                  <Icon name={e.icon} size={16} color={e.tone} />
+                </View>
+                <View style={{ flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: 12, paddingRight: space[4], borderBottomWidth: i === a.length - 1 ? 0 : StyleSheet.hairlineWidth, borderBottomColor: c.border }}>
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text v="subhead" style={{ fontWeight: '600' }}>
+                  <Text v="subhead" style={{ fontWeight: '500' }}>
                     {e.title}
                   </Text>
                   {e.detail ? (
-                    <Text v="caption" tone="muted" numberOfLines={2}>
+                    <Text v="footnote" tone="muted" numberOfLines={1}>
                       {e.detail}
                     </Text>
                   ) : null}
                 </View>
-                <Text v="subhead" tone="muted" style={{ fontVariant: ['tabular-nums'] }}>
+                <Text v="subhead" tone="secondary" style={{ fontVariant: ['tabular-nums'] }}>
                   {clock(e.at)}
                 </Text>
+                </View>
               </View>
             ))}
           </Card>
@@ -325,7 +341,7 @@ function SignIns({ person, audit }: { person: Staff; audit: boolean }) {
     return <Timeline entries={s.entries.slice(0, 60)} empty="No sign-ins in the last 30 days." />
   }
   return (
-    <View style={{ marginTop: space[4] }}>
+    <View style={{ marginTop: space[5] }}>
       <Note text="App sign-in history is kept for admins. These are the attendance punches, which show when they started and finished work." />
       {p.q.isPending ? <Loading /> : p.q.error ? <Failed error={p.q.error} onRetry={() => void p.q.refetch()} /> : <Timeline entries={p.entries} empty="No punches in the last 14 days." />}
     </View>
@@ -353,7 +369,7 @@ function Activity({ person, audit }: { person: Staff; audit: boolean }) {
   const week = now - 7 * 86_400_000
   const history: Entry[] = (h.data ?? []).flatMap((e) => {
     const t = EVENT_TEXT[e.kind]
-    return t ? [{ at: e.occurred_at, icon: t[1], tone: c.primary, title: t[0] }] : []
+    return t ? [{ at: e.occurred_at, icon: t[1], tone: c.textSecondary, title: t[0] }] : []
   })
   const entries = [...p.entries, ...s.entries.filter((e) => Date.parse(e.at) >= week), ...history]
   return <Timeline entries={entries} empty="No activity recorded." />

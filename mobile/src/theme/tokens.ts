@@ -61,14 +61,16 @@ export const space = {
 } as const
 
 export const layout = {
-  gutter: 16,
-  sectionGap: 32,
+  gutter: 20,
+  sectionGap: 28,
   cardPad: 16,
+  heroPad: 20,
   cardGap: 12,
   touch: 44,
-  rowHeight: 56,
+  rowHeight: 52,
+  rowHeightAvatar: 60,
   rowHeightCompact: 44,
-  tabBarHeight: 56,
+  tabBarHeight: 64,
   headerHeight: 44,
   hairline: 1,
   maxContentWidth: 560,
@@ -83,38 +85,51 @@ export const radius = {
   dot: 9999,
 } as const
 
-const font = 'System'
-const mono = font
-
-export const type = {
-  largeTitle: { fontFamily: font, fontSize: 28, lineHeight: 34, fontWeight: '700', letterSpacing: -0.5 },
-  title: { fontFamily: font, fontSize: 22, lineHeight: 28, fontWeight: '700', letterSpacing: -0.2 },
-  headline: { fontFamily: font, fontSize: 17, lineHeight: 22, fontWeight: '600', letterSpacing: 0 },
-  body: { fontFamily: font, fontSize: 17, lineHeight: 24, fontWeight: '400', letterSpacing: 0 },
-  callout: { fontFamily: font, fontSize: 16, lineHeight: 22, fontWeight: '400', letterSpacing: 0 },
-  subhead: { fontFamily: font, fontSize: 15, lineHeight: 20, fontWeight: '400', letterSpacing: 0 },
-  footnote: { fontFamily: font, fontSize: 13, lineHeight: 18, fontWeight: '400', letterSpacing: 0 },
-  caption: { fontFamily: font, fontSize: 12, lineHeight: 16, fontWeight: '500', letterSpacing: 0.2 },
-  figure: { fontFamily: font, fontSize: 34, lineHeight: 40, fontWeight: '700', letterSpacing: -0.6 },
-  figureSmall: { fontFamily: font, fontSize: 24, lineHeight: 30, fontWeight: '700', letterSpacing: -0.3 },
-  button: { fontFamily: font, fontSize: 17, lineHeight: 22, fontWeight: '600', letterSpacing: 0 },
-  code: { fontFamily: mono, fontSize: 13, lineHeight: 18, fontWeight: '500', letterSpacing: 0.3, fontVariant: ['tabular-nums'] },
+export const fonts = {
+  regular: 'Inter_400Regular',
+  medium: 'Inter_500Medium',
+  semibold: 'Inter_600SemiBold',
 } as const
 
-export const weight = { regular: '400', medium: '500', semibold: '600', bold: '700' } as const
+export const familyFor = (w: string | number | undefined) => {
+  const n = typeof w === 'number' ? w : w === 'bold' ? 700 : Number(w ?? 400) || 400
+  return n >= 600 ? fonts.semibold : n >= 500 ? fonts.medium : fonts.regular
+}
+
+const t = (fontSize: number, lineHeight: number, w: '400' | '500' | '600', letterSpacing: number) => ({ fontFamily: familyFor(w), fontSize, lineHeight, fontWeight: w, letterSpacing })
+
+export const type = {
+  display: { ...t(44, 48, '600', -1.2), fontVariant: ['tabular-nums'] },
+  largeTitle: t(30, 36, '600', -0.8),
+  title: t(22, 28, '600', -0.4),
+  headline: t(17, 22, '600', -0.2),
+  body: t(16, 22, '400', -0.1),
+  callout: t(16, 22, '400', -0.1),
+  subhead: t(15, 20, '400', -0.1),
+  footnote: t(13, 18, '400', 0),
+  caption: t(12, 16, '500', 0.1),
+  label: t(13, 18, '600', 0),
+  tab: t(10, 12, '500', 0.1),
+  figure: { ...t(26, 30, '600', -0.6), fontVariant: ['tabular-nums'] },
+  figureSmall: { ...t(22, 28, '600', -0.4), fontVariant: ['tabular-nums'] },
+  button: t(16, 22, '600', -0.1),
+  code: { ...t(13, 18, '500', 0.2), fontVariant: ['tabular-nums'] },
+} as const
+
+export const weight = { regular: '400', medium: '500', semibold: '600', bold: '600' } as const
 
 export const shadow = {
-  none: { shadowColor: 'transparent', shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0, shadowRadius: 0, elevation: 0 },
-  card: { shadowColor: '#24344B', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.04, shadowRadius: 2, elevation: 0 },
-  float: { shadowColor: '#24344B', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.13, shadowRadius: 24, elevation: 6 },
-  sheet: { shadowColor: '#14233B', shadowOffset: { width: 0, height: -6 }, shadowOpacity: 0.18, shadowRadius: 30, elevation: 16 },
+  none: { boxShadow: 'none' },
+  card: { boxShadow: '0px 1px 2px rgba(20, 20, 18, 0.06), 0px 0px 0px 0.5px rgba(20, 20, 18, 0.07)' },
+  float: { boxShadow: '0px 8px 24px rgba(20, 20, 18, 0.12), 0px 0px 0px 0.5px rgba(20, 20, 18, 0.06)' },
+  sheet: { boxShadow: '0px -8px 28px rgba(20, 20, 18, 0.14)' },
 } as const
 
 export const shadowDark = {
   none: shadow.none,
-  card: { shadowColor: '#000000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.3, shadowRadius: 3, elevation: 0 },
-  float: { shadowColor: '#000000', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.45, shadowRadius: 24, elevation: 0 },
-  sheet: { shadowColor: '#000000', shadowOffset: { width: 0, height: -6 }, shadowOpacity: 0.6, shadowRadius: 30, elevation: 0 },
+  card: { boxShadow: 'none' },
+  float: { boxShadow: '0px 8px 24px rgba(0, 0, 0, 0.5)' },
+  sheet: { boxShadow: '0px -8px 28px rgba(0, 0, 0, 0.6)' },
 } as const
 
 export const motion = {

@@ -64,19 +64,21 @@ export function StageBar({ order }: { order: Order }) {
   const idx = order.status === 'sent' ? STAGES.length : STAGES.indexOf(current as (typeof STAGES)[number])
   const tone = c.stage[toneOfStatus(current)]
   const label = order.status === 'sent' ? 'Sent' : order.status === 'on_hold' ? `On hold at ${statusLabel(current).toLowerCase()}` : statusLabel(current)
+  const nowColor = order.status === 'on_hold' ? c.warning : tone.solid
   return (
-    <View style={{ gap: 6 }} accessibilityLabel={`${label}, step ${Math.min(idx + 1, STAGES.length)} of ${STAGES.length}`}>
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <Text v="caption" style={{ color: order.status === 'on_hold' ? c.warningText : tone.text, fontWeight: '700', flex: 1 }}>
+    <View style={{ gap: 8 }} accessibilityLabel={`${label}, step ${Math.min(idx + 1, STAGES.length)} of ${STAGES.length}`}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <View style={{ width: 7, height: 7, borderRadius: radius.dot, backgroundColor: nowColor }} />
+        <Text v="footnote" style={{ fontWeight: '500', flex: 1 }}>
           {label}
         </Text>
-        <Text v="caption" tone="muted">
-          {order.status === 'sent' ? 'Done' : `Step ${idx + 1} of ${STAGES.length}`}
+        <Text v="footnote" tone="muted" style={{ fontVariant: ['tabular-nums'] }}>
+          {order.status === 'sent' ? 'Done' : `${idx + 1} of ${STAGES.length}`}
         </Text>
       </View>
       <View style={{ flexDirection: 'row', gap: 3 }}>
         {STAGES.map((s, i) => (
-          <View key={s} style={{ flex: 1, height: 4, borderRadius: radius.dot, backgroundColor: i < idx ? c.success : i === idx ? (order.status === 'on_hold' ? c.warning : tone.solid) : c.surfaceMuted }} />
+          <View key={s} style={{ flex: 1, height: 4, borderRadius: radius.dot, backgroundColor: i < idx ? c.text : i === idx ? nowColor : c.surfaceMuted, opacity: i < idx ? 0.8 : 1 }} />
         ))}
       </View>
     </View>
@@ -84,26 +86,24 @@ export function StageBar({ order }: { order: Order }) {
 }
 
 export function OrderCard({ order }: { order: Order }) {
-  const { c } = useTheme()
+  const { c, shadow, dark } = useTheme()
   const d = due(order)
-  const edge = order.standing === 'late' ? c.danger : order.status === 'on_hold' ? c.stage.hold.solid : 'transparent'
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`Order ${order.number}, ${order.client_file_number ?? ''}, ${statusLabel(order.status)}, ${d.text}`}
       onPress={() => router.push(`/orders/${order.id}`)}
-      style={({ pressed }) => ({ backgroundColor: pressed ? c.surfacePressed : c.surface, borderRadius: radius.card, borderWidth: 1, borderColor: c.border, padding: layout.cardPad, overflow: 'hidden', gap: 2 })}
+      style={({ pressed }) => [{ backgroundColor: c.surface, borderRadius: radius.card, borderWidth: dark ? 1 : 0, borderColor: c.border, padding: layout.cardPad, gap: 2, transform: [{ scale: pressed ? 0.985 : 1 }] }, shadow.card]}
     >
-      <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 3, backgroundColor: edge }} />
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space[2] }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
         <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
-          <Text v="headline" numberOfLines={1} style={{ flexShrink: 1 }}>
+          <Text v="headline" numberOfLines={1} style={{ flexShrink: 1, fontVariant: ['tabular-nums'] }}>
             {order.client_file_number ?? order.property_street}
           </Text>
           {order.tier !== 'standard' ? <Pill label={order.tier === 'rush' ? 'Rush' : 'Priority'} tone="danger" /> : null}
           {order.sent_back ? <Pill label="Returned" tone="warning" /> : null}
         </View>
-        <Text v="footnote" tone={d.tone === 'muted' ? 'muted' : d.tone} style={{ fontWeight: '600', marginTop: 2 }}>
+        <Text v="footnote" tone={d.tone === 'muted' ? 'muted' : d.tone} style={{ fontWeight: d.tone === 'muted' ? '400' : '600' }}>
           {d.text}
         </Text>
       </View>
@@ -111,21 +111,18 @@ export function OrderCard({ order }: { order: Order }) {
         {order.property_street}, {order.property_city}, {order.property_state}
       </Text>
       <Text v="footnote" tone="muted" numberOfLines={1}>
-        {order.client_name} · {order.county_id} County · {order.number}
+        {order.client_name} · {order.county_id} County
       </Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[4], marginTop: space[3] }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space[4], marginTop: space[4] }}>
         <View style={{ flex: 1 }}>
           <StageBar order={order} />
         </View>
         {order.holder_name ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Avatar name={order.holder_name} size={24} />
-            <Text v="footnote" tone="secondary">
-              {order.holder_name.split(' ')[0]}
-            </Text>
-          </View>
+          <Avatar name={order.holder_name} size={24} />
         ) : order.standing !== 'done' ? (
-          <Pill label="Unassigned" tone="warning" />
+          <Text v="footnote" tone="warning" style={{ fontWeight: '600' }}>
+            Unassigned
+          </Text>
         ) : null}
       </View>
     </Pressable>
@@ -139,18 +136,27 @@ export function OrderRow({ order, last, sub }: { order: Order; last?: boolean; s
     <ListRow
       title={order.client_file_number ?? order.number}
       subtitle={sub ?? `${order.county_id}, ${order.property_state} · ${order.client_name}`}
-      leading={
-        <View style={{ width: 44 }}>
-          <Pill label={statusShort(current)} tone={toneOfStatus(current)} />
-        </View>
-      }
+      leading={<StageMark status={current} hold={order.status === 'on_hold'} />}
       trailing={
-        <Text v="footnote" tone={d.tone === 'muted' ? 'muted' : d.tone} style={{ fontWeight: '600' }}>
+        <Text v="footnote" tone={d.tone === 'muted' ? 'muted' : d.tone} style={{ fontWeight: d.tone === 'muted' ? '400' : '600' }}>
           {d.text}
         </Text>
       }
       onPress={() => router.push(`/orders/${order.id}`)}
       last={last}
     />
+  )
+}
+
+function StageMark({ status, hold }: { status: string; hold: boolean }) {
+  const { c } = useTheme()
+  const tone = c.stage[toneOfStatus(status)]
+  return (
+    <View style={{ width: 36, height: 36, borderRadius: radius.control, backgroundColor: c.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}>
+      <Text v="caption" style={{ fontWeight: '600', color: c.textSecondary, fontSize: 11 }}>
+        {statusShort(status)}
+      </Text>
+      <View style={{ position: 'absolute', top: 4, right: 4, width: 6, height: 6, borderRadius: radius.dot, backgroundColor: hold ? c.warning : tone.solid }} />
+    </View>
   )
 }

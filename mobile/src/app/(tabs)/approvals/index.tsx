@@ -5,7 +5,7 @@ import { canApprove } from '@/auth/access'
 import { useSession } from '@/auth/session'
 import { useApprovals, useDecide } from '@/data/hooks'
 import type { Approval } from '@/data/types'
-import { space, useTheme } from '@/theme'
+import { layout, radius, space, useTheme } from '@/theme'
 import { ago, clock, day, hm, num } from '@/ui/format'
 import { Avatar, Banner, Button, Card, EmptyState, Failed, Field, FilterChip, Loading, Pill, Screen, Sheet, Text } from '@/ui/kit'
 
@@ -70,7 +70,7 @@ export default function Approvals() {
       ) : !shown.length ? (
         <EmptyState icon="checkmark-done-outline" title="Nothing waiting" text="New leave, punch fixes and overtime claims show up here." />
       ) : (
-        <View style={{ gap: space[3] }}>
+        <View style={{ gap: layout.cardGap }}>
           {shown.map((a) => (
             <ApprovalCard key={`${a.kind}-${a.item.id}`} a={a} onDecide={(yes) => (setNote(''), setOpen({ a, yes }))} />
           ))}
@@ -91,18 +91,17 @@ function ApprovalCard({ a, onDecide }: { a: Approval; onDecide: (yes: boolean) =
   const d = describe(a)
   const mine = a.item.can_decide
   return (
-    <Card style={{ gap: space[3] }}>
+    <Card style={{ gap: space[4] }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
-        <Avatar name={a.item.full_name} size={36} />
+        <Avatar name={a.item.full_name} size={40} />
         <View style={{ flex: 1 }}>
-          <Text v="callout" style={{ fontWeight: '600' }}>
+          <Text v="body" style={{ fontWeight: '500' }}>
             {a.item.full_name}
           </Text>
-          <Text v="caption" tone="muted">
-            Asked {ago(a.item.created_at)}
+          <Text v="footnote" tone="muted">
+            {d.kind} · asked {ago(a.item.created_at)}
           </Text>
         </View>
-        <Pill label={d.kind} tone={a.kind === 'leave' ? 'info' : a.kind === 'overtime' ? 'warning' : 'neutral'} />
       </View>
       <View style={{ gap: 2 }}>
         <Text v="headline">{d.what}</Text>
@@ -111,16 +110,16 @@ function ApprovalCard({ a, onDecide }: { a: Approval; onDecide: (yes: boolean) =
         </Text>
       </View>
       {d.reason ? (
-        <View style={{ borderLeftWidth: 2, borderLeftColor: c.border, paddingLeft: space[3] }}>
+        <View style={{ backgroundColor: c.surfaceMuted, borderRadius: radius.control, paddingHorizontal: space[3], paddingVertical: space[2] }}>
           <Text v="subhead" tone="secondary">
             {d.reason}
           </Text>
         </View>
       ) : null}
-      {d.flag ? <Pill label={d.flag} tone="warning" dot /> : null}
+      {d.flag ? <Pill label={d.flag} tone="warning" /> : null}
       {mine ? (
         <View style={{ flexDirection: 'row', gap: space[2] }}>
-          <Button label="Decline" variant="outline" size="md" onPress={() => onDecide(false)} style={{ flex: 1 }} />
+          <Button label="Decline" variant="secondary" size="md" onPress={() => onDecide(false)} style={{ flex: 1 }} />
           <Button label="Approve" size="md" onPress={() => onDecide(true)} style={{ flex: 1 }} />
         </View>
       ) : (

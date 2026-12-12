@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Alert, View } from 'react-native'
 import { useBalances, usePunch, useToday } from '@/data/hooks'
 import type { WorkLocation } from '@/data/types'
-import { space, useTheme } from '@/theme'
+import { layout, radius, space, useTheme } from '@/theme'
 import { clock, hm, num } from '@/ui/format'
 import { Button, Card, Failed, Icon, Kpi, ListRow, Loading, Screen, SectionHeader, Segmented, Text } from '@/ui/kit'
 
@@ -61,26 +61,34 @@ export default function Time() {
         <Failed error={today.error} onRetry={() => void today.refetch()} />
       ) : (
         <>
-          <Card style={{ gap: space[4], alignItems: 'stretch' }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
-              <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: t.on_the_clock ? c.success : c.borderStrong }} />
-              <Text v="headline" style={{ flex: 1 }}>
+          <Card hero style={{ gap: space[5] }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+              <View style={{ width: 8, height: 8, borderRadius: radius.dot, backgroundColor: t.on_the_clock ? c.success : t.day.status === 'missing_punch' ? c.danger : c.borderStrong }} />
+              <Text v="footnote" tone="secondary" style={{ fontWeight: '500', flex: 1 }}>
                 {DAY_LABEL[t.day.status]}
+                {t.day.shift_name ? ` · ${t.day.shift_name}` : ''}
               </Text>
             </View>
-            {t.day.shift_name ? (
-              <Text v="footnote" tone="muted" style={{ marginTop: -space[3] }}>
-                {t.day.shift_name}
+            <View style={{ gap: space[1] }}>
+              <Text v="display">{hm(t.day.worked_minutes)}</Text>
+              <Text v="subhead" tone="secondary">
+                worked today
               </Text>
-            ) : null}
-            <Text v="largeTitle" style={{ fontVariant: ['tabular-nums'] }}>
-              {hm(t.day.worked_minutes)}
-            </Text>
-            <Text v="subhead" tone="secondary">
-              {t.day.first_in ? `In at ${clock(t.day.first_in)}` : 'Not punched in yet'}
-              {t.day.last_out ? ` · Out at ${clock(t.day.last_out)}` : ''}
-              {t.day.late_minutes > 0 ? ` · ${t.day.late_minutes} min late` : ''}
-            </Text>
+            </View>
+            <View style={{ flexDirection: 'row', gap: space[3] }}>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text v="footnote" tone="muted">In</Text>
+                <Text v="figureSmall">{t.day.first_in ? clock(t.day.first_in) : '—'}</Text>
+              </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text v="footnote" tone="muted">Out</Text>
+                <Text v="figureSmall">{t.day.last_out ? clock(t.day.last_out) : '—'}</Text>
+              </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text v="footnote" tone="muted">Late</Text>
+                <Text v="figureSmall" tone={t.day.late_minutes > 0 ? 'warning' : undefined}>{t.day.late_minutes > 0 ? `${t.day.late_minutes}m` : '—'}</Text>
+              </View>
+            </View>
             {!t.on_the_clock ? (
               <Segmented<WorkLocation>
                 options={[
@@ -91,16 +99,18 @@ export default function Time() {
                 onChange={setWhere}
               />
             ) : null}
-            <Button
-              label={t.on_the_clock ? 'Punch out' : 'Punch in'}
-              icon={t.on_the_clock ? 'log-out-outline' : 'log-in-outline'}
-              variant={t.on_the_clock ? 'secondary' : 'primary'}
-              busy={locating || punch.isPending}
-              onPress={() => void press()}
-            />
-            <Text v="footnote" tone="muted">
-              Your location is sent with each punch when you allow it.
-            </Text>
+            <View style={{ gap: space[3] }}>
+              <Button
+                label={t.on_the_clock ? 'Punch out' : 'Punch in'}
+                icon={t.on_the_clock ? 'log-out-outline' : 'log-in-outline'}
+                variant={t.on_the_clock ? 'secondary' : 'primary'}
+                busy={locating || punch.isPending}
+                onPress={() => void press()}
+              />
+              <Text v="footnote" tone="muted" style={{ textAlign: 'center' }}>
+                Your location is sent with each punch when you allow it.
+              </Text>
+            </View>
           </Card>
 
           {t.punches.length ? (
@@ -124,7 +134,7 @@ export default function Time() {
 
           <SectionHeader label="Leave left" />
           {balances.data ? (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[3] }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: layout.cardGap }}>
               {balances.data.balances.map((b) => (
                 <Kpi key={b.leave_type_id} label={b.name} value={num(b.left)} detail={`${num(b.taken)} taken${Number(b.pending) ? `, ${num(b.pending)} pending` : ''}`} />
               ))}

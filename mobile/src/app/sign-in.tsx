@@ -119,7 +119,7 @@ export default function SignIn() {
                 flexDirection: "row",
                 alignItems: "center",
                 gap: space[3],
-                marginBottom: space[12],
+                marginBottom: space[10],
               }}
             >
               <View
@@ -193,16 +193,6 @@ export default function SignIn() {
                     onPress={() => void submitCredentials()}
                     style={{ marginTop: space[2] }}
                   />
-                  {source.demo ? (
-                    <Text
-                      v="footnote"
-                      tone="muted"
-                      style={{ textAlign: "center" }}
-                    >
-                      Demo: staff@demo, lead@demo, hr@demo or admin@demo
-                      with any password, then code 123456.
-                    </Text>
-                  ) : null}
                 </>
               ) : (
                 <>
@@ -237,6 +227,21 @@ export default function SignIn() {
                   />
                 </>
               )}
+            </View>
+          </View>
+          <View style={{ marginTop: "auto", paddingTop: space[8], gap: space[2], alignItems: "center" }}>
+            {source.demo ? (
+              <View style={{ backgroundColor: c.surfaceMuted, borderRadius: radius.control, paddingHorizontal: space[4], paddingVertical: space[3], maxWidth: layout.maxContentWidth, width: "100%" }}>
+                <Text v="footnote" tone="secondary" style={{ textAlign: "center" }}>
+                  Demo: staff@demo, lead@demo, hr@demo or admin@demo with any password, then code 123456.
+                </Text>
+              </View>
+            ) : null}
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+              <Icon name="lock-closed" size={12} color={c.textMuted} />
+              <Text v="caption" tone="muted">
+                Two-step sign-in keeps your workspace private
+              </Text>
             </View>
           </View>
         </View>

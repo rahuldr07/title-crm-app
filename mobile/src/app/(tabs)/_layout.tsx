@@ -1,20 +1,20 @@
 import { Ionicons } from '@expo/vector-icons'
 import { Tabs } from 'expo-router'
-import { Platform } from 'react-native'
+import { Platform, StyleSheet } from 'react-native'
 import { canApprove, HOME_LABEL, PEOPLE_LABEL, roleKind, TABS, type TabName } from '@/auth/access'
 import { useSession } from '@/auth/session'
 import { useApprovals } from '@/data/hooks'
-import { useTheme } from '@/theme'
+import { fonts, useTheme } from '@/theme'
 
 type Glyph = React.ComponentProps<typeof Ionicons>['name']
 
 const ICON: Record<TabName, [Glyph, Glyph]> = {
   home: ['home', 'home-outline'],
-  orders: ['documents', 'documents-outline'],
+  orders: ['file-tray-full', 'file-tray-full-outline'],
   people: ['people', 'people-outline'],
-  approvals: ['checkmark-done-circle', 'checkmark-done-circle-outline'],
+  approvals: ['checkmark-circle', 'checkmark-circle-outline'],
   time: ['time', 'time-outline'],
-  more: ['grid', 'grid-outline'],
+  more: ['ellipsis-horizontal-circle', 'ellipsis-horizontal-circle-outline'],
 }
 
 export default function TabsLayout() {
@@ -33,8 +33,8 @@ export default function TabsLayout() {
         title: title[name],
         href: shown.includes(name) ? undefined : null,
         tabBarBadge: name === 'approvals' && waiting ? waiting : undefined,
-        tabBarBadgeStyle: { backgroundColor: c.danger, color: '#FFFFFF', fontSize: 11 },
-        tabBarIcon: ({ color, focused }) => <Ionicons name={ICON[name][focused ? 0 : 1]} size={24} color={color as string} />,
+        tabBarBadgeStyle: { backgroundColor: c.danger, color: '#FFFFFF', fontSize: 10, fontFamily: fonts.semibold, minWidth: 16, height: 16, lineHeight: 16 },
+        tabBarIcon: ({ color, focused }) => <Ionicons name={ICON[name][focused ? 0 : 1]} size={23} color={color as string} />,
       }}
     />
   )
@@ -44,8 +44,8 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: c.tabIconActive,
         tabBarInactiveTintColor: c.tabIcon,
-        tabBarStyle: { backgroundColor: c.tabBar, borderTopColor: c.border, ...(Platform.OS === 'web' ? { height: 70, paddingTop: 6, paddingBottom: 12 } : null) },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
+        tabBarStyle: { backgroundColor: c.tabBar, borderTopColor: c.border, borderTopWidth: StyleSheet.hairlineWidth, elevation: 0, ...(Platform.OS === 'web' ? { height: 72, paddingTop: 8, paddingBottom: 12 } : null) },
+        tabBarLabelStyle: { fontSize: 10, fontFamily: fonts.medium, letterSpacing: 0.1, marginTop: 2 },
       }}
     >
       {(['home', 'orders', 'people', 'approvals', 'time', 'more'] as const).map(screen)}

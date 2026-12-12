@@ -7,7 +7,7 @@ import { useAddNote, useMove, useOrder, useStart } from '@/data/hooks'
 import type { OrderDetail, Target } from '@/data/types'
 import { layout, radius, space, statusLabel, toneOfStatus, type, useTheme } from '@/theme'
 import { ago, clock, day, due } from '@/ui/format'
-import { Avatar, Button, Card, EmptyState, Failed, Icon, ListRow, Loading, Note, Pill, Segmented, Sheet, Text } from '@/ui/kit'
+import { Avatar, Button, Card, EmptyState, Failed, Icon, ListRow, Loading, Note, Segmented, Sheet, Text } from '@/ui/kit'
 import { StageDots } from '@/ui/orders'
 
 type Part = 'work' | 'details' | 'activity' | 'notes'
@@ -83,8 +83,8 @@ function Work({ o }: { o: OrderDetail }) {
     <>
       {o.waiting ? <Note title={`On hold${o.waiting.waiting_on ? `, waiting on ${o.waiting.waiting_on}` : ''}`} text={`${o.waiting.reason ?? 'No reason given.'} Since ${ago(o.waiting.started_at)}.`} /> : null}
       {returned ? <Note title="Returned by QC" text={returned.body} /> : null}
-      <Card style={{ gap: space[1] }}>
-        <Text v="footnote" tone="muted">
+      <Card hero style={{ gap: space[1] }}>
+        <Text v="footnote" tone="secondary" style={{ fontWeight: '500' }}>
           {o.viewer?.targets.length ? 'Your step' : 'Where it is'}
         </Text>
         <Text v="headline">{o.status === 'sent' ? 'Sent to the client' : statusLabel(o.resume_status ?? o.status)}</Text>
@@ -111,8 +111,8 @@ function Work({ o }: { o: OrderDetail }) {
             compact
             title={statusLabel(s.stage)}
             subtitle={s.finished_at ? `${s.finished_by_name ?? 'Done'} · ${day(s.finished_at)} ${clock(s.finished_at)}` : s.assignee_name ? `${s.assignee_name}${s.status === 'in_progress' ? ', working' : ''}` : 'Not placed'}
-            leading={<View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: s.status === 'finished' ? c.success : s.status === 'unplaced' ? c.borderStrong : c.stage[toneOfStatus(s.stage)].solid }} />}
-            trailing={<Pill label={s.status === 'finished' ? 'Done' : s.status === 'in_progress' ? 'Working' : s.status === 'assigned' ? 'Assigned' : 'Waiting'} tone={s.status === 'finished' ? 'success' : s.status === 'in_progress' ? toneOfStatus(s.stage) : 'neutral'} />}
+            leading={<View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: s.status === 'finished' ? c.text : s.status === 'unplaced' ? c.borderStrong : c.stage[toneOfStatus(s.stage)].solid }} />}
+            trailing={<Text v="footnote" tone={s.status === 'finished' ? 'success' : s.status === 'in_progress' ? undefined : 'muted'} style={{ fontWeight: s.status === 'in_progress' ? '600' : '400' }}>{s.status === 'finished' ? 'Done' : s.status === 'in_progress' ? 'Working' : s.status === 'assigned' ? 'Assigned' : 'Waiting'}</Text>}
             last={i === a.length - 1}
           />
         ))}

@@ -11,6 +11,7 @@ import {
   ScrollView,
   Text as RNText,
   TextInput,
+  StyleSheet,
   View,
   type StyleProp,
   type TextProps,
@@ -18,7 +19,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { layout, opacity, radius, space, type, useTheme, type StageTone } from '@/theme'
+import { familyFor, layout, opacity, radius, space, type, useTheme, type StageTone } from '@/theme'
 
 export type IconName = ComponentProps<typeof Ionicons>['name']
 
@@ -40,7 +41,16 @@ export function Text({ v = 'body', tone, style, ...rest }: TextProps & { v?: Var
               : tone === 'success'
                 ? c.successText
                 : c.text
-  return <RNText {...rest} style={[type[v] as TextStyle, { color }, style]} />
+  return <RNText {...rest} style={fontStyle([type[v] as TextStyle, { color }, style])} />
+}
+
+export function fontStyle(style: StyleProp<TextStyle>): TextStyle {
+  const flat = StyleSheet.flatten(style) ?? {}
+  return { ...flat, fontFamily: familyFor(flat.fontWeight), fontWeight: 'normal' }
+}
+
+export function Txt({ style, ...rest }: TextProps) {
+  return <RNText {...rest} style={fontStyle(style)} />
 }
 
 export function Icon({ name, size = 22, color }: { name: IconName; size?: number; color?: string }) {
@@ -72,16 +82,16 @@ export function Button({
   style?: StyleProp<ViewStyle>
 }) {
   const { c } = useTheme()
-  const fill: Record<ButtonVariant, [string, string, string?]> = {
+  const fill: Record<ButtonVariant, [string, string]> = {
     primary: [c.primary, c.textOnPrimary],
-    secondary: [c.primarySoft, c.primarySoftText],
-    outline: [c.surface, c.text, c.border],
-    ghost: ['transparent', c.primary],
+    secondary: [c.surfaceMuted, c.text],
+    outline: [c.surfaceMuted, c.text],
+    ghost: ['transparent', c.text],
     danger: [c.danger, c.textOnDanger],
     dangerQuiet: [c.dangerSoft, c.dangerText],
   }
-  const [bg, fg, border] = fill[variant]
-  const height = size === 'lg' ? 48 : size === 'md' ? 44 : 34
+  const [bg, fg] = fill[variant]
+  const height = size === 'lg' ? 52 : size === 'md' ? 44 : 36
   const off = disabled || busy
   return (
     <View style={style}>
@@ -98,15 +108,13 @@ export function Button({
           height,
           borderRadius: radius.control,
           backgroundColor: bg,
-          borderWidth: border ? 1 : 0,
-          borderColor: border,
           paddingHorizontal: size === 'sm' ? space[3] : space[5],
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',
           gap: space[2],
           opacity: disabled ? opacity.disabled : pressed ? opacity.pressed : 1,
-          transform: [{ scale: pressed ? 0.98 : 1 }],
+          transform: [{ scale: pressed ? 0.97 : 1 }],
         })}
       >
         {busy ? (
@@ -114,7 +122,7 @@ export function Button({
         ) : (
           <>
             {icon ? <Ionicons name={icon} size={20} color={fg} /> : null}
-            <RNText style={[(size === 'sm' ? { ...type.subhead, fontWeight: '600' } : type.button) as TextStyle, { color: fg }]}>{label}</RNText>
+            <Txt style={[(size === 'sm' ? { ...type.subhead, fontWeight: '600' } : type.button) as TextStyle, { color: fg }]}>{label}</Txt>
           </>
         )}
       </Pressable>
@@ -127,19 +135,20 @@ export function Button({
   )
 }
 
-export function Card({ children, style, tinted, flush }: { children: ReactNode; style?: StyleProp<ViewStyle>; tinted?: boolean; flush?: boolean }) {
-  const { c } = useTheme()
+export function Card({ children, style, tinted, flush, hero }: { children: ReactNode; style?: StyleProp<ViewStyle>; tinted?: boolean; flush?: boolean; hero?: boolean }) {
+  const { c, dark, shadow } = useTheme()
   return (
     <View
       style={[
         {
-          backgroundColor: tinted ? c.band : c.surface,
+          backgroundColor: tinted ? c.surfaceMuted : c.surface,
           borderRadius: radius.card,
-          borderWidth: 1,
-          borderColor: tinted ? 'transparent' : c.border,
-          padding: flush ? 0 : layout.cardPad,
+          borderWidth: dark && !tinted ? 1 : 0,
+          borderColor: c.border,
+          padding: flush ? 0 : hero ? layout.heroPad : layout.cardPad,
           overflow: flush ? 'hidden' : 'visible',
         },
+        tinted ? null : shadow.card,
         style,
       ]}
     >
@@ -157,6 +166,7 @@ export function ListRow({
   onPress,
   last,
   compact,
+  danger,
 }: {
   title: string
   subtitle?: string | null
@@ -166,6 +176,7 @@ export function ListRow({
   onPress?: () => void
   last?: boolean
   compact?: boolean
+  danger?: boolean
 }) {
   const { c } = useTheme()
   return (
@@ -175,21 +186,21 @@ export function ListRow({
       accessibilityRole={onPress ? 'button' : undefined}
       style={({ pressed }) => ({ backgroundColor: pressed ? c.surfacePressed : 'transparent' })}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: compact ? layout.rowHeightCompact : layout.rowHeight, paddingHorizontal: space[4], gap: space[3] }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: compact ? layout.rowHeightCompact : subtitle ? layout.rowHeightAvatar : layout.rowHeight, paddingLeft: space[4], gap: space[3] }}>
         {leading}
-        <View style={{ flex: 1, paddingVertical: space[3], borderBottomWidth: last ? 0 : 1, borderBottomColor: c.border, flexDirection: 'row', alignItems: 'center', gap: space[3], alignSelf: 'stretch' }}>
-          <View style={{ flex: 1, justifyContent: 'center' }}>
-            <Text v={compact ? 'callout' : 'body'} numberOfLines={1}>
+        <View style={{ flex: 1, paddingVertical: space[3], paddingRight: space[4], borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth, borderBottomColor: c.border, flexDirection: 'row', alignItems: 'center', gap: space[3], alignSelf: 'stretch' }}>
+          <View style={{ flex: 1, justifyContent: 'center', gap: 1 }}>
+            <Text v="body" numberOfLines={1} style={danger ? { color: c.dangerText } : { fontWeight: '500' }}>
               {title}
             </Text>
             {subtitle ? (
-              <Text v="footnote" tone="muted" numberOfLines={2}>
+              <Text v="footnote" tone="muted" numberOfLines={1}>
                 {subtitle}
               </Text>
             ) : null}
           </View>
           {trailing}
-          {chevron ? <Icon name="chevron-forward" size={16} /> : null}
+          {chevron ? <Icon name="chevron-forward" size={16} color={c.borderStrong} /> : null}
         </View>
       </View>
     </Pressable>
@@ -199,8 +210,8 @@ export function ListRow({
 export function IconTile({ name, tone }: { name: IconName; tone?: string }) {
   const { c } = useTheme()
   return (
-    <View style={{ width: 32, height: 32, borderRadius: radius.control, backgroundColor: c.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}>
-      <Icon name={name} size={18} color={tone ?? c.textSecondary} />
+    <View style={{ width: 28, alignItems: 'center', justifyContent: 'center' }}>
+      <Icon name={name} size={21} color={tone ?? c.textSecondary} />
     </View>
   )
 }
@@ -214,29 +225,35 @@ export function Pill({ label, tone, dot }: { label: string; tone: StageTone | 's
         ? [c.warningSoft, c.warningText, c.warning]
         : tone === 'danger'
           ? [c.dangerSoft, c.dangerText, c.danger]
-          : tone === 'info'
-            ? [c.infoSoft, c.infoText, c.info]
-            : tone === 'neutral'
-              ? [c.neutralSoft, c.neutralText, c.borderStrong]
-              : [c.stage[tone].soft, c.stage[tone].text, c.stage[tone].solid]
+          : tone === 'info' || tone === 'neutral'
+            ? [c.surfaceMuted, c.textSecondary, c.borderStrong]
+            : [c.stage[tone].soft, c.stage[tone].text, c.stage[tone].solid]
   return (
-    <View style={{ height: 22, borderRadius: radius.chip, paddingHorizontal: space[2], backgroundColor: bg, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' }}>
+    <View style={{ height: 24, borderRadius: radius.chip, paddingHorizontal: 9, backgroundColor: bg, flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' }}>
       {dot ? <View style={{ width: 6, height: 6, borderRadius: radius.dot, backgroundColor: solid }} /> : null}
-      <RNText maxFontSizeMultiplier={1.3} style={[type.caption as TextStyle, { color: fg, fontWeight: '600' }]}>
+      <Txt maxFontSizeMultiplier={1.3} style={[type.caption as TextStyle, { color: fg, fontWeight: '600' }]}>
         {label}
-      </RNText>
+      </Txt>
     </View>
   )
 }
 
 export function SectionHeader({ label, count, action, onAction }: { label: string; count?: number; action?: string; onAction?: () => void }) {
+  const { c } = useTheme()
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 36, marginTop: space[6], marginBottom: space[1], paddingHorizontal: space[1] }}>
-      <Text v="footnote" tone="muted" style={{ fontWeight: '600', flex: 1, textTransform: 'uppercase', letterSpacing: 0.6 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'flex-end', minHeight: 32, marginTop: 20, paddingBottom: 8, paddingHorizontal: 2 }}>
+      <Text v="label" tone="secondary" style={{ flex: 1 }}>
         {label}
-        {count !== undefined ? `  ${count}` : null}
+        {count !== undefined ? <Text v="label" tone="muted" style={{ fontWeight: '400' }}>{`  ${count}`}</Text> : null}
       </Text>
-      {action ? <Button label={action} variant="ghost" size="sm" onPress={onAction} /> : null}
+      {action ? (
+        <Pressable hitSlop={10} onPress={onAction} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+          <Text v="footnote" tone="secondary" style={{ fontWeight: '500' }}>
+            {action}
+          </Text>
+          <Icon name="chevron-forward" size={13} color={c.textMuted} />
+        </Pressable>
+      ) : null}
     </View>
   )
 }
@@ -244,7 +261,7 @@ export function SectionHeader({ label, count, action, onAction }: { label: strin
 export function Segmented<T extends string>({ options, value, onChange }: { options: readonly (readonly [T, string])[]; value: T; onChange: (v: T) => void }) {
   const { c, shadow } = useTheme()
   return (
-    <View accessibilityRole="tablist" style={{ height: 40, backgroundColor: c.surfaceMuted, borderRadius: radius.control, padding: 3, flexDirection: 'row' }}>
+    <View accessibilityRole="tablist" style={{ height: 36, backgroundColor: c.surfaceMuted, borderRadius: radius.control, padding: 2, flexDirection: 'row' }}>
       {options.map(([k, label]) => {
         const on = k === value
         return (
@@ -256,9 +273,9 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
               void Haptics.selectionAsync()
               onChange(k)
             }}
-            style={[{ flex: 1, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.surface : 'transparent' }, on ? shadow.card : null]}
+            style={[{ flex: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.surface : 'transparent' }, on ? shadow.card : null]}
           >
-            <Text v="subhead" tone={on ? undefined : 'muted'} style={{ fontWeight: '600' }} numberOfLines={1}>
+            <Text v="footnote" tone={on ? undefined : 'secondary'} style={{ fontWeight: on ? '600' : '500' }} numberOfLines={1}>
               {label}
             </Text>
           </Pressable>
@@ -268,20 +285,23 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
   )
 }
 
-export function FilterChip({ label, on, count, onPress, tone, icon }: { label: string; on: boolean; count?: number; onPress: () => void; tone?: StageTone; icon?: IconName }) {
-  const { c } = useTheme()
-  const bg = on ? (tone ? c.stage[tone].soft : c.primarySoft) : c.surface
-  const fg = on ? (tone ? c.stage[tone].text : c.primarySoftText) : c.textSecondary
+export function FilterChip({ label, on, count, onPress, icon }: { label: string; on: boolean; count?: number; onPress: () => void; tone?: StageTone; icon?: IconName }) {
+  const { c, shadow, dark } = useTheme()
+  const bg = on ? c.text : c.surface
+  const fg = on ? c.surface : c.text
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
-      onPress={onPress}
-      style={{ height: 34, borderRadius: radius.chip, paddingHorizontal: space[3], backgroundColor: bg, borderWidth: 1, borderColor: on ? 'transparent' : c.border, flexDirection: 'row', alignItems: 'center', gap: 6 }}
+      onPress={() => {
+        void Haptics.selectionAsync()
+        onPress()
+      }}
+      style={[{ height: 36, borderRadius: radius.chip, paddingHorizontal: 14, backgroundColor: bg, flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: dark && !on ? 1 : 0, borderColor: c.border }, on ? null : shadow.card]}
     >
-      {icon ? <Ionicons name={icon} size={16} color={fg} /> : null}
-      <RNText style={[type.subhead as TextStyle, { color: fg, fontWeight: on ? '600' : '400' }]}>{label}</RNText>
-      {count !== undefined ? <RNText style={[type.subhead as TextStyle, { color: fg, opacity: 0.75, fontVariant: ['tabular-nums'] }]}>{count}</RNText> : null}
+      {icon ? <Ionicons name={icon} size={15} color={fg} /> : null}
+      <Txt style={[type.footnote as TextStyle, { color: fg, fontWeight: '500' }]}>{label}</Txt>
+      {count !== undefined ? <Txt style={[type.footnote as TextStyle, { color: fg, opacity: 0.6, fontVariant: ['tabular-nums'] }]}>{count}</Txt> : null}
     </Pressable>
   )
 }
@@ -290,8 +310,8 @@ export function SearchBar({ value, onChange, placeholder }: { value: string; onC
   const { c } = useTheme()
   const [focus, setFocus] = useState(false)
   return (
-    <View style={{ height: 44, borderRadius: radius.control, backgroundColor: c.surface, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space[3], gap: space[2], borderWidth: 1, borderColor: focus ? c.ring : c.border }}>
-      <Icon name="search" size={18} />
+    <View style={{ height: 44, borderRadius: radius.control, backgroundColor: c.surfaceMuted, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space[3], gap: space[2], borderWidth: 1, borderColor: focus ? c.borderStrong : 'transparent' }}>
+      <Icon name="search" size={17} color={c.textMuted} />
       <TextInput
         value={value}
         onChangeText={onChange}
@@ -301,7 +321,7 @@ export function SearchBar({ value, onChange, placeholder }: { value: string; onC
         onBlur={() => setFocus(false)}
         returnKeyType="search"
         autoCorrect={false}
-        style={[type.callout as TextStyle, { flex: 1, color: c.text, paddingVertical: 0, outlineWidth: 0 }]}
+        style={[fontStyle(type.callout as TextStyle), { flex: 1, color: c.text, paddingVertical: 0, outlineWidth: 0 }]}
       />
       {value ? (
         <Pressable accessibilityLabel="Clear search" hitSlop={12} onPress={() => onChange('')}>
@@ -325,16 +345,16 @@ export function Field({
   const [shown, setShown] = useState(false)
   return (
     <View style={{ gap: space[1] }}>
-      <Text v="subhead" style={{ fontWeight: '600' }}>
+      <Text v="label" tone="secondary">
         {label}
       </Text>
       <View
         style={{
-          height: 48,
+          height: 52,
           borderRadius: radius.control,
           backgroundColor: c.surface,
-          borderWidth: focus || error ? 2 : 1,
-          borderColor: error ? c.danger : focus ? c.ring : c.border,
+          borderWidth: focus || error ? 1.5 : 1,
+          borderColor: error ? c.danger : focus ? c.text : c.border,
           flexDirection: 'row',
           alignItems: 'center',
           paddingHorizontal: space[3],
@@ -349,7 +369,7 @@ export function Field({
           placeholderTextColor={c.textMuted}
           onFocus={() => setFocus(true)}
           onBlur={() => setFocus(false)}
-          style={[type.body as TextStyle, { flex: 1, color: c.text, paddingVertical: 0, outlineWidth: 0 }]}
+          style={[fontStyle(type.body as TextStyle), { flex: 1, color: c.text, paddingVertical: 0, outlineWidth: 0 }]}
         />
         {secure ? (
           <Pressable accessibilityLabel={shown ? 'Hide password' : 'Show password'} hitSlop={12} onPress={() => setShown((s) => !s)}>
@@ -368,22 +388,31 @@ export function Field({
 
 export function Banner({ text, tone, icon, onPress }: { text: string; tone: 'success' | 'warning' | 'danger' | 'info'; icon?: IconName; onPress?: () => void }) {
   const { c } = useTheme()
-  const [bg, fg] = tone === 'success' ? [c.successSoft, c.successText] : tone === 'warning' ? [c.warningSoft, c.warningText] : tone === 'danger' ? [c.dangerSoft, c.dangerText] : [c.infoSoft, c.infoText]
+  const dot = tone === 'success' ? c.success : tone === 'warning' ? c.warning : tone === 'danger' ? c.danger : c.borderStrong
   return (
-    <Pressable disabled={!onPress} onPress={onPress} style={{ borderRadius: radius.control, padding: space[3], minHeight: 48, backgroundColor: bg, flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
-      <Ionicons name={icon ?? 'information-circle-outline'} size={20} color={fg} />
-      <RNText style={[type.subhead as TextStyle, { color: fg, flex: 1 }]}>{text}</RNText>
-      {onPress ? <Ionicons name="chevron-forward" size={16} color={fg} /> : null}
-    </Pressable>
+    <Card flush>
+      <Pressable disabled={!onPress} onPress={onPress} style={({ pressed }) => ({ padding: space[4], minHeight: 52, backgroundColor: pressed ? c.surfacePressed : 'transparent', flexDirection: 'row', alignItems: 'center', gap: space[3] })}>
+        {icon ? <Ionicons name={icon} size={20} color={dot} /> : <StatusDot color={dot} />}
+        <Text v="subhead" style={{ flex: 1 }}>
+          {text}
+        </Text>
+        {onPress ? <Icon name="chevron-forward" size={16} color={c.borderStrong} /> : null}
+      </Pressable>
+    </Card>
   )
 }
+
+export type AttentionItem = { key: string; text: string; count?: number; tone: 'danger' | 'warning' | 'neutral'; onPress?: () => void }
 
 export function Note({ title, text }: { title?: string; text: string }) {
   const { c } = useTheme()
   return (
-    <View style={{ borderRadius: radius.control, padding: space[3], backgroundColor: c.noteSurface, borderWidth: 1, borderColor: c.noteBorder, gap: 2 }}>
-      {title ? <RNText style={[type.subhead as TextStyle, { color: c.noteText, fontWeight: '600' }]}>{title}</RNText> : null}
-      <RNText style={[type.subhead as TextStyle, { color: c.noteText }]}>{text}</RNText>
+    <View style={{ borderRadius: radius.control, padding: space[3], backgroundColor: c.surfaceMuted, flexDirection: 'row', gap: space[2] }}>
+      <Ionicons name="information-circle-outline" size={18} color={c.textSecondary} style={{ marginTop: 1 }} />
+      <View style={{ flex: 1, gap: 2 }}>
+        {title ? <Txt style={[type.footnote as TextStyle, { color: c.text, fontWeight: '600' }]}>{title}</Txt> : null}
+        <Txt style={[type.footnote as TextStyle, { color: c.textSecondary }]}>{text}</Txt>
+      </View>
     </View>
   )
 }
@@ -392,70 +421,72 @@ export function EmptyState({ icon, title, text, action, onAction }: { icon: Icon
   const { c } = useTheme()
   return (
     <View style={{ alignItems: 'center', alignSelf: 'center', maxWidth: 280, paddingVertical: space[10], gap: space[1] }}>
-      <View style={{ width: 64, height: 64, borderRadius: radius.card, backgroundColor: c.surfaceMuted, alignItems: 'center', justifyContent: 'center', marginBottom: space[3] }}>
-        <Icon name={icon} size={30} />
-      </View>
-      <Text v="headline" style={{ textAlign: 'center' }}>
+      <Icon name={icon} size={40} color={c.borderStrong} />
+      <Text v="headline" style={{ textAlign: 'center', marginTop: space[3] }}>
         {title}
       </Text>
-      <Text v="subhead" tone="muted" style={{ textAlign: 'center' }}>
+      <Text v="footnote" tone="muted" style={{ textAlign: 'center' }}>
         {text}
       </Text>
-      {action ? <Button label={action} variant="secondary" size="md" onPress={onAction} style={{ marginTop: space[5] }} /> : null}
+      {action ? <Button label={action} variant="secondary" size="md" onPress={onAction} style={{ marginTop: space[4] }} /> : null}
     </View>
   )
 }
 
-const HUES: StageTone[] = ['search', 'searchQc', 'typing', 'typingQc', 'rts', 'sent']
-
-export function Avatar({ name, size = 36 }: { name: string; size?: 24 | 32 | 36 | 44 | 64 }) {
+export function Avatar({ name, size = 36, presence }: { name: string; size?: 24 | 32 | 36 | 40 | 44 | 64; presence?: string }) {
   const { c } = useTheme()
-  const hue = HUES[[...name].reduce((n, ch) => n + ch.charCodeAt(0), 0) % HUES.length] ?? 'search'
   const initials = name
     .split(/\s+/)
     .filter(Boolean)
     .slice(0, 2)
     .map((p) => p[0]?.toUpperCase())
     .join('')
-  const t = size === 24 ? type.caption : size === 32 ? { ...type.footnote, fontWeight: '600' as const } : size === 64 ? type.title : { ...type.subhead, fontWeight: '600' as const }
+  const t = size === 24 ? { ...type.caption, fontSize: 10 } : size <= 36 ? { ...type.footnote, fontWeight: '600' as const } : size === 64 ? { ...type.title, fontSize: 24 } : { ...type.subhead, fontWeight: '600' as const }
+  const dot = size >= 64 ? 14 : 10
   return (
-    <View accessibilityLabel={name} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.stage[hue].soft, alignItems: 'center', justifyContent: 'center' }}>
-      <RNText style={[t as TextStyle, { color: c.stage[hue].text }]}>{initials}</RNText>
+    <View accessibilityLabel={name} style={{ width: size, height: size }}>
+      <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}>
+        <Txt style={[t as TextStyle, { color: c.textSecondary }]}>{initials}</Txt>
+      </View>
+      {presence ? <View style={{ position: 'absolute', right: -1, bottom: -1, width: dot, height: dot, borderRadius: radius.dot, backgroundColor: presence, borderWidth: 2, borderColor: c.surface }} /> : null}
     </View>
   )
 }
 
-export function Meter({ value, max, tone }: { value: number; max: number; tone?: string }) {
+export function Meter({ value, max, tone, height = 6 }: { value: number; max: number; tone?: string; height?: number }) {
   const { c } = useTheme()
   const pct = max > 0 ? Math.min(1, value / max) : 0
   return (
-    <View style={{ height: 6, borderRadius: radius.dot, backgroundColor: c.meter.track, overflow: 'hidden' }}>
-      <View style={{ width: `${pct * 100}%`, height: 6, borderRadius: radius.dot, backgroundColor: tone ?? (pct >= 1 ? c.success : c.meter.done) }} />
+    <View style={{ height, borderRadius: radius.dot, backgroundColor: c.meter.track, overflow: 'hidden' }}>
+      <View style={{ width: `${pct * 100}%`, height, borderRadius: radius.dot, backgroundColor: tone ?? c.meter.done }} />
     </View>
   )
 }
 
 export function Kpi({ label, value, detail, tone, onPress, wide, children }: { label: string; value: string; detail?: string; tone?: 'danger' | 'warning' | 'success'; onPress?: () => void; wide?: boolean; children?: ReactNode }) {
-  const { c } = useTheme()
+  const { c, shadow, dark } = useTheme()
   return (
     <Pressable
       disabled={!onPress}
       onPress={onPress}
       accessibilityRole={onPress ? 'button' : undefined}
-      style={({ pressed }) => ({ flexBasis: wide ? '100%' : '47%', flexGrow: 1, minHeight: 92, padding: space[4], backgroundColor: pressed ? c.surfacePressed : c.surface, borderRadius: radius.card, borderWidth: 1, borderColor: c.border, gap: space[1] })}
+      style={({ pressed }) => [
+        { flexBasis: wide ? '100%' : '46%', flexGrow: 1, minHeight: 96, padding: space[4], backgroundColor: c.surface, borderRadius: radius.card, borderWidth: dark ? 1 : 0, borderColor: c.border, gap: 2, transform: [{ scale: pressed ? 0.98 : 1 }] },
+        shadow.card,
+      ]}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <Text v="footnote" tone="muted" style={{ flex: 1 }}>
+        <Text v="footnote" tone="secondary" style={{ flex: 1, fontWeight: '500' }} numberOfLines={1}>
           {label}
         </Text>
-        {onPress ? <Icon name="chevron-forward" size={16} /> : null}
+        {onPress ? <Icon name="chevron-forward" size={15} color={c.borderStrong} /> : null}
       </View>
-      <Text v={wide ? 'figure' : 'figureSmall'} tone={tone} style={{ fontVariant: ['tabular-nums'] }}>
+      <Text v={wide ? 'display' : 'figure'} tone={tone === 'danger' ? 'danger' : undefined} style={{ marginTop: 4 }}>
         {value}
       </Text>
       {children}
       {detail ? (
-        <Text v="footnote" tone={tone ?? 'muted'}>
+        <Text v="footnote" tone={tone === 'success' ? 'success' : tone === 'warning' ? 'warning' : 'muted'} numberOfLines={1}>
           {detail}
         </Text>
       ) : null}
@@ -483,16 +514,16 @@ export function Screen({
   const { c } = useTheme()
   const insets = useSafeAreaInsets()
   const head = title ? (
-    <View style={{ paddingTop: space[2], paddingBottom: space[3], flexDirection: 'row', alignItems: 'flex-end' }}>
+    <View style={{ paddingTop: space[3], paddingBottom: space[5], flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
       <View style={{ flex: 1 }}>
-        <Text v="largeTitle" accessibilityRole="header">
-          {title}
-        </Text>
         {subtitle ? (
-          <Text v="subhead" tone="muted">
+          <Text v="footnote" tone="muted" style={{ fontWeight: '500', marginBottom: 2 }}>
             {subtitle}
           </Text>
         ) : null}
+        <Text v="largeTitle" accessibilityRole="header">
+          {title}
+        </Text>
       </View>
       {right}
     </View>
@@ -507,7 +538,7 @@ export function Screen({
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: c.background }}
-      contentContainerStyle={{ paddingTop: insets.top + space[2], paddingHorizontal: layout.gutter, paddingBottom: space[16] }}
+      contentContainerStyle={{ paddingTop: insets.top + space[2], paddingHorizontal: layout.gutter, paddingBottom: space[16] + space[8] }}
       refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={c.textMuted} /> : undefined}
     >
       {head}
@@ -523,7 +554,7 @@ export function Sheet({ open, onClose, title, subtitle, children }: { open: bool
     <Modal visible={open} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end' }}>
         <Pressable accessibilityLabel="Close" onPress={onClose} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: c.overlay }} />
-        <View style={[{ backgroundColor: c.surfaceRaised, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, paddingHorizontal: space[4], paddingTop: space[5], paddingBottom: insets.bottom + space[4], gap: space[4] }, shadow.sheet]}>
+        <View style={[{ backgroundColor: c.surfaceRaised, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, paddingHorizontal: layout.gutter, paddingTop: space[8], paddingBottom: insets.bottom + space[5], gap: space[5] }, shadow.sheet]}>
           <View style={{ position: 'absolute', top: 8, alignSelf: 'center', width: 36, height: 4, borderRadius: radius.dot, backgroundColor: c.borderStrong, opacity: 0.4 }} />
           <View>
             <Text v="title">{title}</Text>
@@ -554,30 +585,7 @@ export function Failed({ error, onRetry }: { error: unknown; onRetry?: () => voi
 }
 
 export function Tabs<T extends string>({ options, value, onChange }: { options: readonly (readonly [T, string])[]; value: T; onChange: (v: T) => void }) {
-  const { c } = useTheme()
-  return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, borderBottomWidth: 1, borderBottomColor: c.border }} contentContainerStyle={{ gap: space[5] }}>
-      {options.map(([k, label]) => {
-        const on = k === value
-        return (
-          <Pressable
-            key={k}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
-            onPress={() => {
-              void Haptics.selectionAsync()
-              onChange(k)
-            }}
-            style={{ height: 44, justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: on ? c.primary : 'transparent', marginBottom: -1 }}
-          >
-            <Text v="subhead" tone={on ? undefined : 'muted'} style={{ fontWeight: on ? '600' : '500' }}>
-              {label}
-            </Text>
-          </Pressable>
-        )
-      })}
-    </ScrollView>
-  )
+  return <Segmented options={options} value={value} onChange={onChange} />
 }
 
 export function StatusDot({ color, size = 8 }: { color: string; size?: number }) {
@@ -586,14 +594,14 @@ export function StatusDot({ color, size = 8 }: { color: string; size?: number })
 
 export function Divider() {
   const { c } = useTheme()
-  return <View style={{ height: 1, backgroundColor: c.border }} />
+  return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: c.border }} />
 }
 
 export function KeyValue({ label, value, last, tone }: { label: string; value: string; last?: boolean; tone?: 'danger' | 'warning' | 'success' | 'muted' }) {
   const { c } = useTheme()
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: space[4], gap: space[3], borderBottomWidth: last ? 0 : 1, borderBottomColor: c.border }}>
-      <Text v="subhead" tone="muted" style={{ flex: 1 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 46, marginLeft: space[4], paddingRight: space[4], gap: space[3], borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth, borderBottomColor: c.border }}>
+      <Text v="subhead" tone="secondary" style={{ flex: 1 }}>
         {label}
       </Text>
       <Text v="subhead" tone={tone} style={{ flexShrink: 1, textAlign: 'right', fontWeight: '500', fontVariant: ['tabular-nums'] }}>
@@ -609,21 +617,16 @@ export function Bars({ data, max, target, height = 96 }: { data: { label: string
   return (
     <View style={{ gap: space[2] }}>
       <View style={{ height, flexDirection: 'row', alignItems: 'flex-end', gap: space[2] }}>
-        {target ? <View style={{ position: 'absolute', left: 0, right: 0, bottom: (target / top) * height, borderTopWidth: 1, borderStyle: 'dashed', borderTopColor: c.borderStrong }} /> : null}
+        {target ? <View style={{ position: 'absolute', left: 0, right: 0, bottom: (target / top) * height, height: 1, backgroundColor: c.border }} /> : null}
         {data.map((d, i) => (
           <View key={`${d.label}-${i}`} style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', height }}>
-            {d.caption ? (
-              <Text v="caption" tone="muted" style={{ marginBottom: 2, fontVariant: ['tabular-nums'] }}>
-                {d.caption}
-              </Text>
-            ) : null}
-            <View style={{ width: '70%', maxWidth: 28, height: Math.max(d.value > 0 ? 4 : 2, (d.value / top) * (height - 18)), backgroundColor: d.value > 0 ? (d.tone ?? c.primary) : c.surfaceMuted }} />
+            <View style={{ width: '62%', maxWidth: 22, height: Math.max(4, (d.value / top) * height), borderTopLeftRadius: 6, borderTopRightRadius: 6, borderBottomLeftRadius: 2, borderBottomRightRadius: 2, backgroundColor: d.value > 0 ? (d.tone ?? c.text) : c.surfaceMuted, opacity: d.value > 0 && !d.tone ? 0.85 : 1 }} />
           </View>
         ))}
       </View>
       <View style={{ flexDirection: 'row', gap: space[2] }}>
         {data.map((d, i) => (
-          <Text key={`${d.label}-l-${i}`} v="caption" tone="muted" style={{ flex: 1, textAlign: 'center' }} numberOfLines={1}>
+          <Text key={`${d.label}-l-${i}`} v="caption" tone="muted" style={{ flex: 1, textAlign: 'center', fontWeight: '400' }} numberOfLines={1}>
             {d.label}
           </Text>
         ))}
@@ -635,17 +638,116 @@ export function Bars({ data, max, target, height = 96 }: { data: { label: string
 export function Stat({ label, value, tone, detail }: { label: string; value: string; tone?: 'danger' | 'warning' | 'success'; detail?: string }) {
   return (
     <View style={{ flex: 1, gap: 2, minWidth: 0 }}>
-      <Text v="caption" tone="muted" numberOfLines={1}>
+      <Text v="footnote" tone="secondary" numberOfLines={1}>
         {label}
       </Text>
-      <Text v="headline" tone={tone} style={{ fontVariant: ['tabular-nums'] }} numberOfLines={1}>
+      <Text v="figureSmall" tone={tone === 'danger' ? 'danger' : undefined} numberOfLines={1}>
         {value}
       </Text>
       {detail ? (
-        <Text v="caption" tone="muted" numberOfLines={1}>
+        <Text v="caption" tone="muted" numberOfLines={1} style={{ fontWeight: '400' }}>
           {detail}
         </Text>
       ) : null}
     </View>
+  )
+}
+
+export function Attention({ title = 'Needs attention', items }: { title?: string; items: AttentionItem[] }) {
+  const { c } = useTheme()
+  if (!items.length) return null
+  return (
+    <Card flush>
+      <View style={{ paddingHorizontal: space[4], paddingTop: space[4], paddingBottom: space[1] }}>
+        <Text v="label">{title}</Text>
+      </View>
+      {items.map((it, i) => (
+        <Pressable
+          key={it.key}
+          disabled={!it.onPress}
+          onPress={it.onPress}
+          accessibilityRole={it.onPress ? 'button' : undefined}
+          style={({ pressed }) => ({ backgroundColor: pressed ? c.surfacePressed : 'transparent', paddingLeft: space[4], flexDirection: 'row', alignItems: 'center', gap: space[3] })}
+        >
+          <StatusDot color={it.tone === 'danger' ? c.danger : it.tone === 'warning' ? c.warning : c.borderStrong} />
+          <View style={{ flex: 1, minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: space[2], paddingRight: space[4], borderBottomWidth: i === items.length - 1 ? 0 : StyleSheet.hairlineWidth, borderBottomColor: c.border }}>
+            <Text v="subhead" style={{ flex: 1 }} numberOfLines={1}>
+              {it.text}
+            </Text>
+            {it.count !== undefined ? (
+              <Text v="headline" style={{ fontVariant: ['tabular-nums'] }}>
+                {it.count}
+              </Text>
+            ) : null}
+            {it.onPress ? <Icon name="chevron-forward" size={15} color={c.borderStrong} /> : null}
+          </View>
+        </Pressable>
+      ))}
+    </Card>
+  )
+}
+
+export function Segments({ parts, height = 8 }: { parts: { value: number; color: string }[]; height?: number }) {
+  const { c } = useTheme()
+  const total = parts.reduce((n, p) => n + p.value, 0)
+  return (
+    <View style={{ height, flexDirection: 'row', gap: 2, borderRadius: radius.dot, overflow: 'hidden', backgroundColor: total ? 'transparent' : c.meter.track }}>
+      {parts
+        .filter((p) => p.value > 0)
+        .map((p, i) => (
+          <View key={i} style={{ flex: p.value, backgroundColor: p.color }} />
+        ))}
+    </View>
+  )
+}
+
+export function Legend({ items }: { items: { label: string; value: string | number; color: string }[] }) {
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: space[2] }}>
+      {items.map((it) => (
+        <View key={it.label} style={{ width: '50%', flexDirection: 'row', alignItems: 'center', gap: space[2], paddingRight: space[3] }}>
+          <StatusDot color={it.color} />
+          <Text v="footnote" tone="secondary" style={{ flex: 1 }} numberOfLines={1}>
+            {it.label}
+          </Text>
+          <Text v="footnote" style={{ fontWeight: '600', fontVariant: ['tabular-nums'] }}>
+            {it.value}
+          </Text>
+        </View>
+      ))}
+    </View>
+  )
+}
+
+export function Hero({ label, value, unit, detail, onPress, right, children }: { label: string; value: string; unit?: string; detail?: string; onPress?: () => void; right?: ReactNode; children?: ReactNode }) {
+  const { c } = useTheme()
+  return (
+    <Pressable disabled={!onPress} onPress={onPress} accessibilityRole={onPress ? 'button' : undefined} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.985 : 1 }] })}>
+      <Card hero style={{ gap: space[4] }}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text v="footnote" tone="secondary" style={{ fontWeight: '500' }}>
+              {label}
+            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+              <Text v="display">{value}</Text>
+              {unit ? (
+                <Text v="subhead" tone="secondary">
+                  {unit}
+                </Text>
+              ) : null}
+            </View>
+            {detail ? (
+              <Text v="footnote" tone="muted">
+                {detail}
+              </Text>
+            ) : null}
+          </View>
+          {right}
+          {onPress && !right ? <Icon name="chevron-forward" size={17} color={c.borderStrong} /> : null}
+        </View>
+        {children}
+      </Card>
+    </Pressable>
   )
 }
