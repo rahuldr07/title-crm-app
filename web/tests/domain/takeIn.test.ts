@@ -5,7 +5,7 @@ import { seedWaiting } from '@/domain/intake/seedWaiting'
 import { chipOf, problemsOf, queueOf, rowsOf, type Names } from '@/domain/intake/takeIn'
 
 const AT = new Date('2026-08-03T12:00:00Z')
-const names: Names = { client: (id) => id, product: (id) => id, county: (id) => id }
+const names: Names = { client: (id) => id, code: (id) => id, product: (id) => id, county: (id) => id }
 const seeded = seedDrafts(AT)
 const byId = (id: string): WireDraft => {
   const found = seeded.find((d) => d.id === id)
@@ -53,7 +53,7 @@ describe('a draft in the Order inbox', () => {
   })
 
   it('counts the seed drafts still waiting without loading them', () => {
-    expect(seedWaiting({})).toBe(4)
-    expect(seedWaiting({ 'seed-hw-0981': { order: '4192401-1' }, 'seed-ks-7714': { dismissed: 'Duplicate' }, 'seed-bw-11852': 'kept' })).toBe(2)
+    expect(seedWaiting({})).toBe(7)
+    expect(seedWaiting({ 'seed-hw-0981': { order: '4192401-1' }, 'seed-ks-7714': { dismissed: 'Duplicate' }, 'seed-bw-11852': 'kept' })).toBe(5)
   })
 })

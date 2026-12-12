@@ -8,6 +8,7 @@ export interface DraftDecision {
   applied?: boolean
   dismissed?: string
   changes?: DraftChange[]
+  retried?: string
 }
 
 type MailHandled = 'kept' | 'dismissed' | DraftDecision

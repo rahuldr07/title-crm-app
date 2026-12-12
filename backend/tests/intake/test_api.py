@@ -34,7 +34,12 @@ def test_the_address_is_made_on_first_read_by_a_manager_and_rotated(
     served: Served, tenant: UUID, owner: Engine
 ) -> None:
     viewer = acting(served, tenant, *VIEW)
-    assert viewer.get(ADDRESS).json() == {"address": None, "created_at": None, "can_rotate": False}
+    assert viewer.get(ADDRESS).json() == {
+        "address": None,
+        "created_at": None,
+        "can_rotate": False,
+        "automatic_paused": False,
+    }
     assert problem(viewer.post(f"{ADDRESS}/rotate")) == (403, "permissions.missing")
     manager = acting(served, tenant, *MANAGE)
     first = manager.get(ADDRESS).json()
@@ -89,6 +94,8 @@ def test_every_route_needs_its_permission(served: Served, tenant: UUID) -> None:
         ("post", f"{DRAFTS}/{some}/dismiss"),
         ("post", f"{DRAFTS}/{some}/reopen"),
         ("get", f"{DRAFTS}/{some}/documents"),
+        ("get", f"/api/intake/aliases?client_id={some}"),
+        ("post", f"/api/intake/aliases/{some}/remove"),
     ):
         body: dict[str, str] = {"reason": "x"} if path.endswith("dismiss") else {}
         refused = nobody.request(method, path, json=body if method == "post" else None)
@@ -175,7 +182,12 @@ async def test_a_complete_message_is_listed_ready_with_its_evidence(
     assert ready["evidence"]["client_id"] == "From: Karen Doyle <orders@keystonesettlement.example>"
     detail = http.get(f"{DRAFTS}/{ready['id']}").json()
     assert "Closing is scheduled for December 3rd." in detail["text_body"]
-    assert {k: v for k, v in detail.items() if k != "text_body"} == ready
+    assert [(e["step"], e["result"]) for e in detail["history"]] == [
+        ("received", "done"),
+        ("read_email", "done"),
+        ("checked", "done"),
+    ]
+    assert {k: v for k, v in detail.items() if k not in ("text_body", "history")} == ready
     assert listed[0]["missing"] == [
         "client_id",
         "product_id",
@@ -242,6 +254,8 @@ async def test_confirming_a_draft_creates_the_order_once_and_links_it(
     assert made.status_code == 201, made.text
     order = made.json()
     assert order["number"] == "ORD-00001"
+    assert order["give_out_pending"] is True
+    assert {s["assignee_id"] for s in order["stages"]} == {None}
     assert (order["client_id"], order["product_id"], order["county_id"]) == (
         ids["HAR"],
         ids["UPD"],
@@ -519,3 +533,20 @@ def test_the_new_permissions_follow_who_sees_every_order_and_who_creates_them(
         "accounts": ["intake.view"],
     }
     assert set(EVERYTHING) >= {"intake.view", "intake.manage"}
+
+
+async def test_a_draft_returns_who_ordered_it(
+    served: Served, tenant: UUID, company_engine: AsyncEngine
+) -> None:
+    http = acting(served, tenant)
+    world(http)
+    await deliver(company_engine, tenant, "forwarded_gmail")
+    await deliver(company_engine, tenant, "plain_full")
+    found = {
+        draft["message"]["from_address"]: (draft["ordered_by_address"], draft["ordered_by_name"])
+        for draft in drafts(http)
+    }
+    assert found == {
+        "pat.morgan.closings@gmail.com": ("desk@northwaylending.example", "Lender Desk"),
+        "orders@keystonesettlement.example": ("orders@keystonesettlement.example", "Karen Doyle"),
+    }

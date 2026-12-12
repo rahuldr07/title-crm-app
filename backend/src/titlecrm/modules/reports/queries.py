@@ -19,6 +19,7 @@ from titlecrm.modules.orders import (
     CANCELED,
     SENT,
     SOON_HOURS,
+    give_out_count,
     orders_waiting,
     past_due_count,
     visible_order_ids,
@@ -138,6 +139,11 @@ async def dashboard(ctx: RequestContext) -> DashboardOut:
     running = [order for order in held if order.paused_at is None]
     by_status = Counter(order.status for order in held)
     by_stage = Counter(order.current_stage.value for order in held if order.current_stage)
+    late_by_stage = Counter(
+        order.current_stage.value
+        for order in running
+        if order.current_stage and order.due_at < ctx.now
+    )
     departments = await pipeline_departments(ctx)
     waits = await orders_waiting(ctx)
     return DashboardOut(
@@ -149,12 +155,14 @@ async def dashboard(ctx: RequestContext) -> DashboardOut:
         due_within_4h=sum(1 for order in running if ctx.now <= order.due_at < ctx.now + soon),
         at_risk=sum(1 for order in running if _at_risk(ctx, calendar, order)),
         unassigned=await waiting_count(ctx) if "assign.view" in ctx.capabilities else None,
+        to_give_out=await give_out_count(ctx) if "assign.manage" in ctx.capabilities else None,
         department_load=[
             DepartmentLoad(
                 department_id=d.id,
                 code=d.code,
                 name=d.name,
                 open_orders=by_stage.get(d.code, 0),
+                late_orders=late_by_stage.get(d.code, 0),
                 people=d.people,
             )
             for d in departments

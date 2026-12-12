@@ -66,3 +66,6 @@ export const deptRoom = (d: { load: number; target: number; inn: number }): stri
   !d.inn ? 'Nobody available' : d.target <= 0 ? 'No target set' : d.target > d.load ? `Room for ${d.target - d.load}` : 'Full'
 
 export const personRoom = (r: LoadRow): string => (r.target <= 0 ? 'no target set' : r.target > r.load ? `room for ${r.target - r.load}` : 'At target')
+
+export const canTakeMore = (d: { load: number; target: number; inn: number }): string =>
+  !d.inn ? 'Nobody available' : d.target <= 0 ? 'No target set' : d.target > d.load ? `${d.target - d.load} more task${d.target - d.load === 1 ? '' : 's'}` : 'Full'

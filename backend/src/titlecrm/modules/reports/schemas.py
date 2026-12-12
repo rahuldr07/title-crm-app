@@ -46,6 +46,7 @@ class DepartmentLoad(BaseModel):
     code: str
     name: str
     open_orders: int
+    late_orders: int
     people: int
 
 
@@ -86,6 +87,7 @@ class DashboardOut(BaseModel):
     due_within_4h: int
     at_risk: int
     unassigned: int | None
+    to_give_out: int | None
     department_load: list[DepartmentLoad]
     top_clients: list[ClientVolume]
     money: DashboardMoney | None

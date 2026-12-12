@@ -7,9 +7,11 @@ from titlecrm.modules.orders.queries import DeliveredOrder as DeliveredOrder
 from titlecrm.modules.orders.queries import LateOrder as LateOrder
 from titlecrm.modules.orders.queries import OrderFacts as OrderFacts
 from titlecrm.modules.orders.queries import OrderLikeness as OrderLikeness
+from titlecrm.modules.orders.queries import OrderRef as OrderRef
 from titlecrm.modules.orders.queries import alert_facts as alert_facts
 from titlecrm.modules.orders.queries import delivered_order_count as delivered_order_count
 from titlecrm.modules.orders.queries import delivered_orders as delivered_orders
+from titlecrm.modules.orders.queries import give_out_count as give_out_count
 from titlecrm.modules.orders.queries import hold_delivered as hold_delivered
 from titlecrm.modules.orders.queries import late_orders as late_orders
 from titlecrm.modules.orders.queries import numbered_orders as numbered_orders
@@ -20,6 +22,7 @@ from titlecrm.modules.orders.queries import order_facts as order_facts
 from titlecrm.modules.orders.queries import order_numbers as order_numbers
 from titlecrm.modules.orders.queries import orders_waiting as orders_waiting
 from titlecrm.modules.orders.queries import past_due_count as past_due_count
+from titlecrm.modules.orders.queries import rush_waiting as rush_waiting
 from titlecrm.modules.orders.queries import stage_holders as stage_holders
 from titlecrm.modules.orders.queries import visible_order_ids as visible_order_ids
 from titlecrm.modules.orders.queries import waiting_count as waiting_count

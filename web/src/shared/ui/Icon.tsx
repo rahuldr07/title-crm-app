@@ -60,6 +60,7 @@ export type IconName =
   | 'trash'
   | 'swap'
   | 'copy'
+  | 'pencil'
   | 'columns'
   | 'drag'
   | 'asc'

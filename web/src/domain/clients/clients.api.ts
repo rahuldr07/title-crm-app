@@ -7,6 +7,7 @@ const Client = z.object({
   name: z.string(),
   active: z.boolean(),
   invoices_every_order: z.boolean(),
+  intake_automatic: z.nullish(z.boolean()),
   priority_divisor: z.nullable(z.number()),
   rush_divisor: z.nullable(z.number()),
   rush_minimum_hours: z.nullable(z.number()),
@@ -59,7 +60,7 @@ export const fetchClients = () => http.get('/clients', { schema: z.array(Client)
 export const addClient = (body: { code: string; name: string; invoices_every_order: boolean }) =>
   http.post('/clients/add', body, { schema: Client })
 
-export const changeClient = (id: string, body: { invoices_every_order: boolean }) =>
+export const changeClient = (id: string, body: Partial<{ invoices_every_order: boolean; intake_automatic: boolean }>) =>
   http.post(`/clients/${id}/change`, body, { schema: Client })
 
 export const setClientActive = (id: string, active: boolean) =>

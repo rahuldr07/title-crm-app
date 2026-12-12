@@ -25,6 +25,41 @@ class DraftStatus(StrEnum):
     DISMISSED = "dismissed"
 
 
+class DraftKind(StrEnum):
+    NEW_ORDER = "new_order"
+    CHANGE = "change"
+    CANCEL = "cancel"
+    QUESTION = "question"
+    NOT_ORDER = "not_order"
+
+
+class Step(StrEnum):
+    RECEIVED = "received"
+    READ_EMAIL = "read_email"
+    READ_FILES = "read_files"
+    READ_WITH_CLAUDE = "read_with_claude"
+    CHECKED = "checked"
+    CHANGED = "changed"
+    ORDER_CREATED = "order_created"
+    RETRIED = "retried"
+    DISMISSED = "dismissed"
+    REOPENED = "reopened"
+    RECOVERED = "recovered"
+    MATCHED = "matched"
+
+
+class AliasKind(StrEnum):
+    CLIENT_ADDRESS = "client_address"
+    PRODUCT = "product"
+    COUNTY = "county"
+
+
+class Result(StrEnum):
+    DONE = "done"
+    FAILED = "failed"
+    SKIPPED = "skipped"
+
+
 def to_account(local: str) -> ForeignKeyConstraint:
     return ForeignKeyConstraint(["tenant_id", local], ["accounts.tenant_id", "accounts.id"])
 
@@ -81,6 +116,7 @@ class IntakeMessage(CompanyRecord):
         one_of("status", MessageStatus),
         CheckConstraint("(status = 'failed') = (failure_reason IS NOT NULL)", name="failure"),
         CheckConstraint("raw_size >= 0 AND attachments_dropped >= 0", name="sizes"),
+        CheckConstraint("dmarc IN ('pass', 'fail', 'unknown')", name="dmarc"),
         audited=False,
     )
 
@@ -96,6 +132,7 @@ class IntakeMessage(CompanyRecord):
     text_body: Mapped[str]
     rfc_message_id: Mapped[str | None]
     content_hash: Mapped[str]
+    dmarc: Mapped[str] = mapped_column(server_default=text("'unknown'"))
     raw_key: Mapped[str | None]
     raw_size: Mapped[int]
     attachments_dropped: Mapped[int] = mapped_column(server_default=text("0"))
@@ -160,6 +197,68 @@ class IntakePage(CompanyRecord):
     lines: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
 
 
+class IntakeEvent(CompanyRecord):
+    __tablename__ = "intake_events"
+    __table_args__ = company_table_args(
+        ForeignKeyConstraint(
+            ["tenant_id", "message_id"],
+            ["intake_messages.tenant_id", "intake_messages.id"],
+            ondelete="CASCADE",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "draft_id"],
+            ["intake_drafts.tenant_id", "intake_drafts.id"],
+            ondelete="SET NULL (draft_id)",
+        ),
+        to_account("actor_id"),
+        Index("ix_intake_events_tenant_id_message_id_at", "tenant_id", "message_id", "at"),
+        one_of("step", Step),
+        one_of("result", Result),
+        access="append",
+        audited=False,
+    )
+
+    message_id: Mapped[UUID]
+    draft_id: Mapped[UUID | None]
+    at: Mapped[datetime]
+    step: Mapped[Step] = mapped_column(Choice(Step))
+    result: Mapped[Result] = mapped_column(Choice(Result))
+    detail: Mapped[dict[str, Any]] = mapped_column(server_default=text("'{}'::jsonb"))
+    actor_id: Mapped[UUID | None]
+
+
+class IntakeAlias(CompanyRecord):
+    __tablename__ = "intake_aliases"
+    __table_args__ = company_table_args(
+        UniqueConstraint(
+            "tenant_id", "kind", "client_id", "text", postgresql_nulls_not_distinct=True
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "client_id"], ["clients.tenant_id", "clients.id"], ondelete="CASCADE"
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "learned_from_draft_id"],
+            ["intake_drafts.tenant_id", "intake_drafts.id"],
+            ondelete="SET NULL (learned_from_draft_id)",
+        ),
+        to_account("by_id"),
+        Index("ix_intake_aliases_tenant_id_target_id", "tenant_id", "target_id"),
+        one_of("kind", AliasKind),
+        CheckConstraint("length(text) BETWEEN 1 AND 320", name="text"),
+        CheckConstraint("kind <> 'client_address' OR client_id IS NULL", name="address"),
+        CheckConstraint("learned_via IN ('sender', 'forward')", name="learned_via"),
+    )
+
+    kind: Mapped[AliasKind] = mapped_column(Choice(AliasKind))
+    client_id: Mapped[UUID | None]
+    text: Mapped[str]
+    target_id: Mapped[UUID]
+    learned_from_draft_id: Mapped[UUID | None]
+    by_id: Mapped[UUID | None]
+    learned_via: Mapped[str | None]
+    learned_dmarc: Mapped[str | None]
+
+
 class IntakeDraft(CompanyRecord):
     __tablename__ = "intake_drafts"
     __table_args__ = company_table_args(
@@ -168,13 +267,19 @@ class IntakeDraft(CompanyRecord):
             ["intake_messages.tenant_id", "intake_messages.id"],
             ondelete="CASCADE",
         ),
-        UniqueConstraint("tenant_id", "message_id"),
+        UniqueConstraint("tenant_id", "message_id", "position"),
         ForeignKeyConstraint(["tenant_id", "client_id"], ["clients.tenant_id", "clients.id"]),
         ForeignKeyConstraint(["tenant_id", "product_id"], ["products.tenant_id", "products.id"]),
         ForeignKeyConstraint(
             ["tenant_id", "county_id"],
             ["counties.tenant_id", "counties.id"],
             ondelete="SET NULL (county_id)",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "client_alias_id"],
+            ["intake_aliases.tenant_id", "intake_aliases.id"],
+            ondelete="SET NULL (client_alias_id)",
+            use_alter=True,
         ),
         to_order("duplicate_of_order_id"),
         to_order("order_id"),
@@ -183,14 +288,27 @@ class IntakeDraft(CompanyRecord):
         Index("ix_intake_drafts_tenant_id_status_created_at", "tenant_id", "status", "created_at"),
         Index("ix_intake_drafts_tenant_id_created_at_id", "tenant_id", "created_at", "id"),
         Index("ix_intake_drafts_tenant_id_order_id", "tenant_id", "order_id"),
+        Index(
+            "ix_intake_drafts_tenant_id_read_client",
+            "tenant_id",
+            text("(read_values->>'client_id')"),
+            "created_at",
+        ),
         one_of("status", DraftStatus),
+        one_of("kind", DraftKind),
+        CheckConstraint("position >= 0", name="position"),
         CheckConstraint("tier IN ('standard', 'priority', 'rush')", name="tier"),
         CheckConstraint("status <> 'created' OR decided_at IS NOT NULL", name="created"),
         CheckConstraint("(status = 'dismissed') = (dismiss_reason IS NOT NULL)", name="dismissed"),
         CheckConstraint("reading IN ('reading', 'done')", name="reading"),
+        CheckConstraint("client_via IN ('sender', 'forward')", name="client_via"),
+        CheckConstraint("claude_check IN ('agreed', 'disagreed', 'several')", name="claude_check"),
+        CheckConstraint("problem IN ('too_large', 'unreadable', 'not_fetched')", name="problem"),
     )
 
     message_id: Mapped[UUID]
+    position: Mapped[int] = mapped_column(server_default=text("0"))
+    kind: Mapped[DraftKind] = mapped_column(Choice(DraftKind), server_default=text("'new_order'"))
     status: Mapped[DraftStatus] = mapped_column(Choice(DraftStatus))
     client_id: Mapped[UUID | None]
     client_file_number: Mapped[str | None]
@@ -213,6 +331,12 @@ class IntakeDraft(CompanyRecord):
     parcel_number: Mapped[str | None]
     legal_description: Mapped[str | None]
     lender: Mapped[str | None]
+    ordered_by_address: Mapped[str | None]
+    ordered_by_name: Mapped[str | None]
+    client_via: Mapped[str | None]
+    client_alias_id: Mapped[UUID | None]
+    forwarded_by_client: Mapped[bool] = mapped_column(server_default=text("false"))
+    said: Mapped[dict[str, Any]] = mapped_column(server_default=text("'{}'::jsonb"))
     former_names: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
     instructions: Mapped[list[dict[str, Any]]] = mapped_column(
         JSONB, server_default=text("'[]'::jsonb")
@@ -220,3 +344,8 @@ class IntakeDraft(CompanyRecord):
     readings: Mapped[dict[str, Any]] = mapped_column(server_default=text("'{}'::jsonb"))
     reading: Mapped[str] = mapped_column(server_default=text("'done'"))
     applied: Mapped[bool] = mapped_column(server_default=text("false"))
+    problem: Mapped[str | None]
+    claude_check: Mapped[str | None]
+    reasons: Mapped[list[str] | None] = mapped_column(JSONB)
+    read_values: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    agreed: Mapped[bool | None]

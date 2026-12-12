@@ -63,6 +63,7 @@ class CompanySettings(CompanyRecord):
     date_format: Mapped[DateFormat] = mapped_column(
         Choice(DateFormat), server_default=text("'dd MMM yyyy'")
     )
+    intake_automatic_paused: Mapped[bool] = mapped_column(server_default=text("false"))
 
 
 class Holiday(CompanyRecord):

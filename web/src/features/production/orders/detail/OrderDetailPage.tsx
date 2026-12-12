@@ -26,6 +26,7 @@ import { curStageOf } from '@/domain/assignment/sla'
 import { useStageName } from '@/domain/company/naming'
 import { wallNow } from '@/shared/lib/clock'
 import { useServerMyWork } from '@/domain/assignment/useAssignmentServer'
+import { useGiveOutModal } from '@/shared/editors/GiveOut'
 import { nextNumber, summarise } from '@/domain/assignment/serverQueue'
 import { myQueue } from '@/domain/orders/ordersFilter'
 import { viewQuery } from '@/domain/orders/ordersQuery'
@@ -48,7 +49,7 @@ import { lastOrdersView } from '@/features/production/orders/ordersView'
 import { ChargeForm } from './CostForm'
 import { OrderActivity } from './OrderActivity'
 import { OrderCharges } from './OrderCharges'
-import { CountyLinks } from './OrderSections'
+import { CountyLinks, MailHistory } from './OrderSections'
 import { OrderDetails } from './OrderDetails'
 import { DetailsTab } from './DetailsTab'
 import { detailValues, shown } from './detailsForm'
@@ -58,7 +59,7 @@ import { DiscussButton, ThreadLine } from './OrderThread'
 import { focusPart } from './focusPart'
 import { OrderHead } from './OrderHead'
 import { NotYourOrder } from './OrderUnavailable'
-import { ServerOrderEdit } from './ServerOrderEdit'
+import { ServerOrderDetails } from './ServerOrderEdit'
 import { SeedStagePick, ServerStagePick } from './StagePick'
 import { PassedPanel, WorkPanel, isWhereItIs } from './WorkPanel'
 import { ORDER_TABS, sectionOf, tabOf, type OrderTab } from './orderView'
@@ -142,6 +143,23 @@ function OrderView({ base }: { base: Order }) {
   })
   const open = srv.stages.filter((s) => s.status !== 'finished' && !s.assignee).length > 1
   const assignAll = () => (real ? void assigner.assignAll().then(refuse) : flows.assignAll())
+  const giveOut = useGiveOutModal()
+  const waits = !!real?.giveOut && !closed
+
+  const railActions = (
+    <>
+      {mayAssign && waits && real ? (
+        <Btn size="sm" onClick={() => giveOut([real.uuid])}>
+          Give out
+        </Btn>
+      ) : null}
+      {mayAssign && open ? (
+        <Btn size="sm" variant="outline" onClick={assignAll}>
+          Assign all
+        </Btn>
+      ) : null}
+    </>
+  )
 
   const openNext = () => {
     if (!next) return toast({ title: 'Nothing else is waiting in your queue', text: 'Every other stage given to you today is finished.', tone: 'info' })
@@ -197,7 +215,7 @@ function OrderView({ base }: { base: Order }) {
     <>
       {folded ? <Status code={o.stt} /> : null}
       {o.prop ? (
-        <span className="inline-flex items-center gap-1 font-mono">
+        <span className="inline-flex items-center gap-1">
           {o.id}
           <CopyButton value={o.id} what="order number" />
         </span>
@@ -280,7 +298,7 @@ function OrderView({ base }: { base: Order }) {
       <Fault text={fault} />
       {act || v.reading ? null : <Banner tone="info" margin="0 0 12px" title="You can view this order. Only the people on it can change it." />}
       {reference ? (
-        <DocDock set={docs.set} target={null} spots={spots} onPoint={() => undefined} open={shownDoc} onOpen={setShown} popOut={`/orders/${o.id}/form`}>
+        <DocDock set={docs.set} target={target} spots={spots} onPoint={setLit} open={shownDoc} onOpen={setShown} popOut={`/orders/${o.id}/form`}>
           <div className="@container grid content-start gap-3">
             {passed?.order === o.id ? <PassedPanel line={passed.line} next={next?.id ?? null} onNext={openNext} onBack={() => navigate({ to: '/mywork' })} /> : folded ? null : work}
             <Tabs<OrderTab>
@@ -301,18 +319,12 @@ function OrderView({ base }: { base: Order }) {
                   onRefuse={refuse}
                   onNote={postNote}
                   onSaved={(id) => toast({ title: 'Order saved', rec: id })}
-                  serverEdit={real ? <ServerOrderEdit srv={real} order={o.id} /> : null}
+                  serverEdit={real ? <ServerOrderDetails srv={real} order={o.id} form={docs.form} place={v.place} set={docs.set} failed={docs.failed} lit={lit} onPoint={point} /> : null}
                   assignments={
                     <Card id="rail">
                       <CardHead
-                        title={`Assignments · ${v.facts.promise}`}
-                        actions={
-                          mayAssign && open ? (
-                            <Btn size="sm" variant="outline" onClick={assignAll}>
-                              Assign all
-                            </Btn>
-                          ) : null
-                        }
+                        title={`Assignments · ${waits ? 'Waiting to be given out' : v.facts.promise}`}
+                        actions={railActions}
                       />
                       <CardBody>
                         <Track label="Order progress" steps={rail} circles />
@@ -340,6 +352,7 @@ function OrderView({ base }: { base: Order }) {
                   thread={<ThreadLine orderId={real?.uuid} />}
                 />
               ) : null}
+              {tab === 'History' && docs.history.length ? <MailHistory events={docs.history} /> : null}
               {tab === 'County Links' ? <CountyLinks county={v.county} place={v.place} /> : null}
             </Tabs>
           </div>
@@ -350,25 +363,23 @@ function OrderView({ base }: { base: Order }) {
             {passed?.order === o.id ? <PassedPanel line={passed.line} next={next?.id ?? null} onNext={openNext} onBack={() => navigate({ to: '/mywork' })} /> : folded ? null : work}
             <Card id="rail" collapsible defaultOpen={false}>
               <CardHead
-                title={`Stages · ${v.facts.promise}`}
-                actions={
-                  mayAssign && open ? (
-                    <Btn size="sm" variant="outline" onClick={assignAll}>
-                      Assign all
-                    </Btn>
-                  ) : null
-                }
+                title={`Stages · ${waits ? 'Waiting to be given out' : v.facts.promise}`}
+                actions={railActions}
               />
               <CardBody>
                 <Track label="Order progress" end="Sent" steps={rail} />
               </CardBody>
             </Card>
-            {real ? <ServerOrderEdit srv={real} order={o.id} /> : null}
-            {docs.form ? <OrderDetails form={docs.form} set={docs.set} lit={lit} onPoint={point} /> : docs.failed ? null : <Note margin={0}>This order was typed in by hand, so it has no client form to read fields from.</Note>}
-            <div className="grid grid-flow-row-dense items-start gap-3 @min-[36rem]:grid-cols-3 [&_.tf-heading]:whitespace-nowrap [&>*:has([aria-expanded=true])]:col-span-full">
-              <OrderCharges fold rows={v.charges.costs.map((c) => ({ ...c, when: when(c.at) }))} total={v.charges.total} fee={v.charges.fee} note={v.charges.note} addOff={v.charges.addOff} onAdd={addCharge} />
+            {real ? (
+              <ServerOrderDetails srv={real} order={o.id} form={docs.form} place={v.place} set={docs.set} failed={docs.failed} lit={lit} onPoint={point} />
+            ) : docs.form ? (
+              <OrderDetails form={docs.form} detail={null} place={v.place} set={docs.set} failed={docs.failed} lit={lit} onPoint={point} edit={null} />
+            ) : null}
+            <div className="grid items-start gap-3">
               <OrderActivity {...v.feed} when={when} busy={pending} postOff={v.noteOff} readOnly={!act} onPost={postNote} removable={(id) => act && !!real && v.feed.notes.some((n) => n.id === id && n.mine)} onRemove={(id) => void pageWrites.removeNote(id).then(refuse)} />
-              <CountyLinks fold county={v.county} place={v.place} />
+              <CountyLinks county={v.county} place={v.place} />
+              <OrderCharges rows={v.charges.costs.map((c) => ({ ...c, when: when(c.at) }))} total={v.charges.total} fee={v.charges.fee} note={v.charges.note} addOff={v.charges.addOff} onAdd={addCharge} />
+              {docs.history.length ? <MailHistory events={docs.history} /> : null}
             </div>
           </div>
         </DocDock>

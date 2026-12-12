@@ -67,8 +67,12 @@ async def test_a_message_is_stored_and_becomes_one_draft_for_review(
 ) -> None:
     receipt = await deliver(company_engine, tenant, "attachment_pdf", extract=False)
     assert receipt.outcome is Outcome.ACCEPTED
-    [message], drafts = await rows(company_engine, tenant)
-    assert (message.id, message.status, drafts) == (receipt.message_id, MessageStatus.NEW, [])
+    [message], [started] = await rows(company_engine, tenant)
+    assert (message.id, message.status, started.message_id) == (
+        receipt.message_id,
+        MessageStatus.NEW,
+        message.id,
+    )
     assert (message.from_address, message.from_name) == (
         "harbortitle@gmail.com",
         "Harbor Title Orders",
@@ -206,12 +210,12 @@ async def test_an_oversized_message_is_recorded_as_failed_and_not_kept(
     monkeypatch.setattr(parsing, "MAX_MESSAGE_BYTES", 500)
     receipt = await deliver(company_engine, tenant, mail("<big@client.example>", "x" * 2000))
     assert receipt.outcome is Outcome.FAILED
-    [message], drafts = await rows(company_engine, tenant)
-    assert (message.status, message.raw_key, message.text_body, drafts) == (
+    [message], [draft] = await rows(company_engine, tenant)
+    assert (message.status, message.raw_key, message.text_body, draft.problem) == (
         MessageStatus.FAILED,
         None,
         "",
-        [],
+        "too_large",
     )
     assert message.failure_reason is not None
     assert "larger than" in message.failure_reason
@@ -228,8 +232,12 @@ async def test_an_unreadable_message_is_recorded_as_failed_and_not_kept(
     monkeypatch.setattr(parsing, "_parse", broken)
     receipt = await deliver(company_engine, tenant, mail("<deep@client.example>", "body"))
     assert receipt.outcome is Outcome.FAILED
-    [message], drafts = await rows(company_engine, tenant)
-    assert (message.status, message.raw_key, drafts) == (MessageStatus.FAILED, None, [])
+    [message], [draft] = await rows(company_engine, tenant)
+    assert (message.status, message.raw_key, draft.problem) == (
+        MessageStatus.FAILED,
+        None,
+        "unreadable",
+    )
     assert message.failure_reason is not None
     assert "could not be read" in message.failure_reason
     assert files(stored) == []

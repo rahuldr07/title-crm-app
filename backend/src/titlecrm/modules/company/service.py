@@ -44,6 +44,16 @@ async def change_company(ctx: RequestContext, body: CompanyUpdate) -> CompanyOut
     return await _profile(ctx)
 
 
+async def pause_intake(ctx: RequestContext, paused: bool) -> None:
+    await ctx.db.execute(
+        insert(CompanySettings)
+        .values(tenant_id=ctx.tenant_id, intake_automatic_paused=paused)
+        .on_conflict_do_update(
+            index_elements=["tenant_id"], set_={"intake_automatic_paused": paused}
+        )
+    )
+
+
 async def add_holiday(ctx: RequestContext, body: HolidayCreate) -> HolidayOut:
     ctx.require("company.manage")
     await ctx.set_command("company.add_holiday")

@@ -183,8 +183,6 @@ def matching(
     products: Sequence[ProductLabel],
     fuzzy: bool = False,
 ) -> ColumnElement[bool]:
-    if not said:
-        return false()
     each = [_holds(w, named.get(w, NAMED_NONE), products, fuzzy) for w in said]
     every = intersect(*each) if len(each) > 1 else each[0]
     found = identifier(text)
@@ -227,7 +225,13 @@ class Sieve:
         )
 
     def nobody(self) -> ColumnElement[bool]:
-        return and_(self.open, ~self.held, self.stage_of.is_not(None), self.holder.is_(None))
+        return and_(
+            self.open,
+            ~self.held,
+            ~Order.give_out_pending,
+            self.stage_of.is_not(None),
+            self.holder.is_(None),
+        )
 
     def my_stages(self, *where: ColumnElement[bool]) -> ColumnElement[bool]:
         if self.me is None:
@@ -378,7 +382,10 @@ async def _filters(
     found: dict[str, ColumnElement[bool]] = {}
     if wanted.q is not None:
         said = search_words(wanted.q)
-        found["q"] = matching(wanted.q, said, await _named(ctx, said), await active_products(ctx))
+        if said:
+            found["q"] = matching(
+                wanted.q, said, await _named(ctx, said), await active_products(ctx)
+            )
     if wanted.stage:
         found["stage"] = Order.status_code.in_(wanted.stage)
     if wanted.due:

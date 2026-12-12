@@ -36,6 +36,20 @@ const Instruction = z.object({ text: z.string(), source: z.nullable(Source), onl
 
 const Change = z.object({ field: z.string(), order: z.nullable(z.string()), draft: z.nullable(z.string()) })
 
+const Step = z.string()
+
+const Event = z.object({
+  at: z.string(),
+  step: Step,
+  result: z.enum(['done', 'failed', 'skipped']),
+  detail: z.record(z.string(), z.unknown()),
+  by: z.nullable(z.string()),
+})
+
+const flag = z.pipe(z.nullish(z.boolean()), z.transform((v) => v ?? false))
+
+const DraftKind = z.enum(['new_order', 'change', 'cancel', 'question', 'not_order'])
+
 const Draft = z.object({
   id: z.string(),
   status: z.enum(['ready', 'needs_review', 'created', 'dismissed']),
@@ -70,11 +84,25 @@ const Draft = z.object({
   duplicate_of_order_status: z.nullable(z.string()),
   duplicate_of_order_version: z.nullable(z.number()),
   duplicate_of_order_created_at: z.nullable(z.string()),
+  problem: z.nullable(z.string()),
+  ordered_by_address: z.nullish(z.string()),
+  ordered_by_name: z.nullish(z.string()),
+  client_via: z.nullish(z.enum(['sender', 'forward'])),
+  forwarded_by_client: z.optional(z.boolean()),
+  kind: z.pipe(z.nullish(DraftKind), z.transform((v) => v ?? 'new_order')),
+  position: z.pipe(z.nullish(z.number()), z.transform((v) => v ?? 0)),
+  orders_in_mail: z.pipe(z.nullish(z.number()), z.transform((v) => v ?? 1)),
+  automatic: flag,
+  reasons: z.pipe(z.nullish(z.array(z.string())), z.transform((v) => v ?? null)),
+  skipped: z.nullish(z.string()),
+  decided_at: z.pipe(z.nullish(z.string()), z.transform((v) => v ?? null)),
 })
 
-const DraftDetail = z.extend(Draft, { text_body: z.nullable(z.string()) })
+const DraftDetail = z.extend(Draft, { text_body: z.nullable(z.string()), history: z.array(Event) })
 
-const Address = z.object({ address: z.nullable(z.string()), created_at: z.nullable(z.string()), can_rotate: z.boolean() })
+const Address = z.object({ address: z.nullable(z.string()), created_at: z.nullable(z.string()), can_rotate: z.boolean(), automatic_paused: flag })
+
+const Shadow = z.object({ decided: z.number(), would_create: z.number(), right: z.number(), automatic: z.boolean(), paused: z.boolean() })
 
 const Made = z.object({ number: z.string() })
 
@@ -106,9 +134,22 @@ const OrderDocuments = z.object({
   lender: z.nullable(z.string()),
   former_names: z.array(z.string()),
   applied_at: z.nullable(z.string()),
+  history: z.array(Event),
+})
+
+const Alias = z.object({
+  id: z.string(),
+  kind: z.enum(['client_address', 'product', 'county']),
+  text: z.string(),
+  target_id: z.string(),
+  target_name: z.nullable(z.string()),
+  learned_at: z.string(),
+  by: z.nullable(z.string()),
 })
 
 export type WireDraft = z.infer<typeof Draft>
+export type DraftKind = z.infer<typeof DraftKind>
+export type IntakeEvent = z.infer<typeof Event>
 export type Source = z.infer<typeof Source>
 export type Reading = z.infer<typeof Reading>
 export type Instruction = z.infer<typeof Instruction>
@@ -136,6 +177,8 @@ export interface DraftChange {
 
 export const fetchIntakeAddress = () => http.get('/intake/address', { schema: Address })
 export const rotateIntakeAddress = () => http.post('/intake/address/rotate', undefined, { schema: Address })
+export const pauseAutomatic = (paused: boolean) => http.post('/intake/automatic', { paused }, { schema: Address })
+export const fetchShadow = (clientId: string) => http.get(`/intake/clients/${encodeURIComponent(clientId)}/shadow`, { schema: Shadow })
 export type DraftStatus = WireDraft['status']
 
 export const fetchDrafts = (status: DraftStatus) => http.get(`/intake/drafts?status=${status}&limit=200`, { schema: z.array(Draft) })
@@ -144,6 +187,7 @@ export const changeDraft = (id: string, body: DraftChange) => http.post(`/intake
 export const createFromDraft = (id: string, confirmDuplicate: boolean) =>
   http.post(`/intake/drafts/${id}/create-order`, confirmDuplicate ? { confirm_duplicate: true } : {}, { schema: Made })
 export const dismissDraft = (id: string, reason: string) => http.post(`/intake/drafts/${id}/dismiss`, { reason }, { schema: DraftDetail })
+export const retryDraft = (id: string) => http.post(`/intake/drafts/${id}/retry`, undefined, { schema: DraftDetail })
 export const reopenDraft = (id: string) => http.post(`/intake/drafts/${id}/reopen`, undefined, { schema: DraftDetail })
 
 export const applyToOrder = (id: string, seen: Seen) => http.post(`/intake/drafts/${id}/apply-to-order`, seen, { schema: OrderDetail })
@@ -153,3 +197,6 @@ export const fetchOrderDocuments = (orderUuid: string) => http.get(`/intake/orde
 
 export const pageImageHref = (pageId: string, size: 'full' | 'thumb'): string => `/api/intake/pages/${pageId}/image?size=${size}`
 export const attachmentHref = (id: string): string => `/api/intake/attachments/${id}`
+
+export const fetchAliases = (clientId: string) => http.get(`/intake/aliases?client_id=${encodeURIComponent(clientId)}`, { schema: z.array(Alias) })
+export const removeAlias = (id: string) => http.post(`/intake/aliases/${id}/remove`, undefined)

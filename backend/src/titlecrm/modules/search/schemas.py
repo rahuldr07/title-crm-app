@@ -47,6 +47,7 @@ class PersonHitOut(BaseModel):
     name: str
     departments: list[str]
     on_leave_today: bool | None
+    account_id: UUID | None
 
 
 class ClientHitOut(BaseModel):

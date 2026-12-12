@@ -10,12 +10,14 @@ import { stageLabel } from '@/domain/orders/stageLabel'
 import { fmtDate, fmtTime, iso, spanText } from '@/shared/lib/format'
 import { dayLabel, istClock, istDay, zoneLabel } from '@/shared/lib/ist'
 
-export type TeamTab = 'now' | 'load' | 'place' | 'monitor'
+export type TeamTab = 'now' | 'load' | 'place' | 'give' | 'given' | 'monitor'
 
 const TEAM_TABS: [TeamTab, string][] = [
   ['now', 'Now'],
   ['load', 'Today’s workload'],
   ['place', 'Unassigned'],
+  ['give', 'Ready to assign'],
+  ['given', 'Assigned'],
   ['monitor', 'Work monitor'],
 ]
 
@@ -23,6 +25,8 @@ const MAIN_TABS: [TeamTab, string][] = [
   ['now', 'Now'],
   ['load', 'Today’s load'],
   ['place', 'Nobody on it'],
+  ['give', 'To give out'],
+  ['given', 'Given out'],
   ['monitor', 'Work monitor'],
 ]
 

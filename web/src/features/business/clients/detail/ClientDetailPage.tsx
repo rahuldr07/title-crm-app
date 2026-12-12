@@ -40,6 +40,8 @@ import { useInvoiceActions } from '@/shared/editors/invoices/useInvoiceActions'
 import { ClientStatement } from './ClientStatement'
 import { ClientOrders } from './ClientOrders'
 import { ClientContacts } from './ClientContacts'
+import { ClientAliases } from './ClientAliases'
+import { ClientIntake } from './ClientIntake'
 import { ClientTerms } from './ClientTerms'
 import { usePrefixes } from './prefixes'
 import { statementMail } from './statementMail'
@@ -212,7 +214,13 @@ function ClientDetail() {
         {tab === 'Invoices' ? <ClientInvoices client={c} invoices={mine} /> : null}
         {tab === 'Statement' ? <ClientStatement client={c} /> : null}
         {tab === 'Rates and turnaround' ? <ClientTerms client={c} prefixes={prefixes[c.n] ?? []} rates={server && caps.viewRates && pricing} /> : null}
-        {tab === 'Contacts and notes' ? <ClientContacts client={c} /> : null}
+        {tab === 'Contacts and notes' ? (
+          <>
+            <ClientContacts client={c} />
+            {server && c.id ? <ClientIntake clientId={c.id} /> : null}
+            {server && c.id ? <ClientAliases clientId={c.id} name={c.n} /> : null}
+          </>
+        ) : null}
       </Tabs>
       {server && tab === 'Overview' ? <Note top={16}>Email, phone, payment terms other than per order, and deal value are not on the server yet.</Note> : null}
     </>

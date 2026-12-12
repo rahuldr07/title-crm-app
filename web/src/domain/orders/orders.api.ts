@@ -102,6 +102,7 @@ const Order = z.object({
   reopen_reason: when,
   reopen_note: when,
   lock_version: z.number(),
+  give_out_pending: z.optional(z.boolean()),
   stages: z.array(Stage),
   waiting: z.optional(z.nullable(Wait)),
   holder_id: named,

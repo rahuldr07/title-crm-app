@@ -130,7 +130,7 @@ export function ServerExceptions({ data, people, now }: { data: WireExceptions; 
       ) : (
         <Card>
           <Empty good title="Every stage has a person">
-            New orders are given out as they arrive. Anything the rules cannot place shows up here.
+            Orders typed in are given out as they arrive; mail orders wait under To give out. Anything the rules cannot place shows up here.
           </Empty>
         </Card>
       )}

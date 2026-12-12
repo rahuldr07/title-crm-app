@@ -163,3 +163,39 @@ def test_a_message_nested_too_deep_to_read_keeps_only_its_headers() -> None:
         (),
     )
     assert found.from_address == "karen@client.example"
+
+
+def test_dmarc_is_read_from_authentication_results() -> None:
+    def read(*results: str) -> str:
+        made = message()
+        for found in results:
+            made["Authentication-Results"] = found
+        return parsing.parse(made.as_bytes()).dmarc
+
+    assert read("mx.example; dmarc=pass header.from=client.example") == "pass"
+    assert read("mx.example; dmarc=FAIL header.from=client.example") == "fail"
+    assert read("mx.example; dmarc=bestguesspass") == "unknown"
+    assert read() == "unknown"
+    assert read("mx.example; dmarc=fail", "mx.other; dmarc=pass") == "fail"
+
+
+def test_an_attached_forward_is_written_into_the_text() -> None:
+    inner = EmailMessage()
+    inner["From"] = "Orders <orders@keystonesettlement.example>"
+    inner["To"] = "desk@receiver.example"
+    inner["Subject"] = "Order 26-0412"
+    inner.set_content("File # KS-26-0412\nProduct: Two Owner Search")
+    inner.add_attachment(
+        b"%PDF-1.4 inner", maintype="application", subtype="pdf", filename="inner.pdf"
+    )
+    outer = message("Please see the attached order.", sender="Pat <pat@outer.example>")
+    outer.add_attachment(inner, filename="Order 26-0412.eml")
+    found = parsing.parse(outer.as_bytes())
+    lines = found.text.split("\n")
+    assert lines[0] == "Please see the attached order."
+    start = lines.index(parsing.FORWARDED)
+    assert lines[start + 1] == "From: Orders <orders@keystonesettlement.example>"
+    assert lines.index("File # KS-26-0412") > start + 1
+    assert [(a.filename, a.content_type) for a in found.attachments] == [
+        ("inner.pdf", "application/pdf")
+    ]

@@ -8,7 +8,9 @@ import { savedViews, useTablePrefs } from '@/shared/ui/tablePrefs'
 import { NEEDS, OrdersHead, SAVED } from '@/features/production/orders/OrdersHead'
 import { lastOrdersView, queryOf } from '@/features/production/orders/ordersView'
 import { useOrdersList } from '@/domain/orders/useOrdersList'
-import { useIntakeAddress, useIntakeCaps } from '@/domain/intake/useIntakeServer'
+import { useBook } from '@/domain/clients/clientBook'
+import { useUi } from '@/shared/ui/UiProvider'
+import { useIntakeAddress, useIntakeCaps, useIntakeWrites } from '@/domain/intake/useIntakeServer'
 import { CopyButton } from '@/shared/ui/CopyButton'
 import { useInboxCount } from '@/features/production/orders/inbox/inboxCount'
 
@@ -21,11 +23,11 @@ function Address() {
   const mailbox = server ? (address.data?.address ?? null) : mailboxAddress(tenant.name)
   if (mailbox)
     return (
-      <>
-        Forward or CC client order emails to <b className="inline-block max-w-full align-bottom font-mono break-all">{mailbox}</b> <CopyButton value={mailbox} what="intake address" />
-      </>
+      <span className="text-13">
+        Forward or CC client order emails to <b className="font-medium break-words">{mailbox}</b> <CopyButton value={mailbox} what="intake address" />
+      </span>
     )
-  return address.isLoading ? 'Loading the intake address.' : 'No intake address yet. Someone who manages order intake opens this page to create it.'
+  return <span className="text-13">{address.isLoading ? 'Loading the intake address.' : 'No intake address yet. Someone who manages order intake opens this page to create it.'}</span>
 }
 
 export function InboxHead() {
@@ -39,6 +41,15 @@ export function InboxHead() {
   const tabs = pills.map((p) => ({ ...p, count: counts?.view[p.key] ?? 0 }))
   const saved = savedViews(me.id)
   const count = useInboxCount()
+  const server = useIntakeCaps().view
+  const { caps } = useBook()
+  const { toast } = useUi()
+  const writes = useIntakeWrites()
+  const paused = useIntakeAddress().data?.automatic_paused ?? false
+  const pause = async () => {
+    const out = await writes.pause(!paused)
+    toast(out.error ? { title: 'Not changed', text: out.error, tone: 'warn' } : { title: paused ? 'Automatic orders resumed' : 'Automatic orders paused' })
+  }
   return (
     <OrdersHead
       views={[...tabs, ...saved.map((v) => ({ key: `${SAVED}${v.name}`, label: v.name }))]}
@@ -51,6 +62,9 @@ export function InboxHead() {
       sub={<Address />}
       inbox={count}
       more={[
+        ...(server
+          ? [{ label: paused ? 'Resume automatic orders' : 'Pause automatic orders', refused: caps.manageClients ? null : 'Pausing needs permission to manage clients.', onSelect: () => void pause() }]
+          : []),
         {
           label: 'Mailbox settings',
           refused: can('config') ? null : 'Mailbox settings are for people who can change company settings. Ask a company admin for access.',

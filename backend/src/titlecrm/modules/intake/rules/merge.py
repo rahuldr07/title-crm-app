@@ -63,6 +63,7 @@ class Merged:
     instructions: list[dict[str, object]]
     former_names: list[str]
     form: str | None
+    disagreed: tuple[str, ...] = ()
 
 
 def missing(held: dict[str, object]) -> list[str]:
@@ -156,17 +157,21 @@ def _reading(
 
 def _fold(
     reads: dict[str, Read], claude: Read | None
-) -> tuple[dict[str, Read], set[tuple[str, str]]]:
+) -> tuple[dict[str, Read], set[tuple[str, str]], list[str]]:
     folded = dict(reads)
     claimed: set[tuple[str, str]] = set()
+    disagreed: list[str] = []
     for name, found in (claude.fields if claude else dict[str, Found]()).items():
         document = found.where.document
         held = folded.get(document, NOTHING)
         ours = held.fields.get(name)
-        if ours is None or (found.sure and not _same(ours.value, found.value)):
+        differs = ours is not None and not _same(ours.value, found.value)
+        if differs and name not in disagreed:
+            disagreed.append(name)
+        if ours is None or (found.sure and differs):
             folded[document] = replace(held, fields={**held.fields, name: found})
             claimed.add((document, name))
-    return folded, claimed
+    return folded, claimed, disagreed
 
 
 def _instructions(
@@ -203,7 +208,7 @@ def merge(
     previous: Mapping[str, dict[str, object]],
     claude: Read | None = None,
 ) -> Merged:
-    reads, claimed = _fold({"email": email, **files}, claude)
+    reads, claimed, disagreed = _fold({"email": email, **files}, claude)
     email = reads.pop("email")
     form = max(
         (document for document, read in reads.items() if read.fields or read.scanned),
@@ -255,7 +260,12 @@ def merge(
         if not any(same_text(name, kept) for kept in former):
             former.append(name)
     return Merged(
-        values, readings, _instructions(first, email, claude, form is not None), former, form
+        values,
+        readings,
+        _instructions(first, email, claude, form is not None),
+        former,
+        form,
+        tuple(disagreed),
     )
 
 

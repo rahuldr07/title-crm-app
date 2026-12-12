@@ -6,7 +6,7 @@ from titlecrm.modules.staff import PlacementRoster
 from titlecrm.modules.staff.queries import RosterDepartment
 
 STAGES = ("search", "search_qc", "typing", "typing_qc", "rts")
-DEPARTMENTS = {code: RosterDepartment(uuid7(), code, code.title(), True) for code in STAGES}
+DEPARTMENTS = {code: RosterDepartment(uuid7(), code, code.title(), True, None) for code in STAGES}
 ROSTER = PlacementRoster(people=(), departments=tuple(DEPARTMENTS.values()))
 WORKS = [StageAccessFact(code, DEPARTMENTS[code].id, "works") for code in STAGES]
 SEED_SEES = [

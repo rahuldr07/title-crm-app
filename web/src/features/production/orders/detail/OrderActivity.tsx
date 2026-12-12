@@ -43,7 +43,7 @@ export function OrderActivity({ events, notes, costs, waiting, when, postOff, re
   const feed = activityFeed(events, notes, costs, filter, waiting)
 
   return (
-    <Card id={mode === 'notes' ? 'notes' : 'activity'} className="min-w-0" {...(mode ? {} : { collapsible: true, defaultOpen: false })}>
+    <Card id={mode === 'notes' ? 'notes' : 'activity'} className="min-w-0" {...(mode ? {} : { collapsible: true })}>
       <CardHead title={mode === 'notes' ? 'Notes' : mode === 'history' ? 'History' : 'Notes and activity'} />
       <CardBody>
         <div className="grid gap-3 [&_.tf-feed]:grid [&_.tf-feed]:gap-2 [&_.tf-feed>li]:rounded-ctl [&_.tf-feed>li]:border [&_.tf-feed>li]:border-border [&_.tf-feed>li]:bg-card [&_.tf-feed>li]:px-3.5">

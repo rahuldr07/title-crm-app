@@ -8,6 +8,7 @@ FEWEST_LETTERS = 4
 TWO_EDITS_FROM = 7
 MOST_FOUND = 200
 SHORTEST_WORD = 2
+MOST_WORDS = 8
 
 
 def words(text: str) -> tuple[str, ...]:
@@ -15,7 +16,8 @@ def words(text: str) -> tuple[str, ...]:
 
 
 def search_words(text: str) -> tuple[str, ...]:
-    return tuple(word for word in words(text) if len(word) >= SHORTEST_WORD)
+    kept = dict.fromkeys(word for word in words(text) if len(word) >= SHORTEST_WORD)
+    return tuple(kept)[:MOST_WORDS]
 
 
 def bare(text: str) -> str:

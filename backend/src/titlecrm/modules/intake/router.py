@@ -15,11 +15,14 @@ from starlette.datastructures import Headers
 from titlecrm.core.config import settings
 from titlecrm.core.dependencies import Command, Query
 from titlecrm.core.errors import Invalid, NotFound, Unauthorized
-from titlecrm.core.inbound import signed
-from titlecrm.modules.intake import queries, service
-from titlecrm.modules.intake.jobs import Envelope, file_body, receive_message
+from titlecrm.core.inbound import signed, svix_signed
+from titlecrm.modules.intake import learning, queries, service
+from titlecrm.modules.intake.jobs import Envelope, file_body, receive_message, take_resend
 from titlecrm.modules.intake.schemas import (
     AddressOut,
+    AliasFilter,
+    AliasOut,
+    AutomaticChange,
     DocumentsOut,
     DraftApply,
     DraftChange,
@@ -32,6 +35,10 @@ from titlecrm.modules.intake.schemas import (
     InboundMail,
     InboundReceipt,
     OrderDocumentsOut,
+    ResendEvent,
+    ResendKind,
+    ResendMail,
+    ShadowOut,
 )
 from titlecrm.modules.orders import OrderDetail
 
@@ -61,11 +68,33 @@ async def rotate_address(ctx: Command) -> AddressOut:
     return await service.rotate_address(ctx)
 
 
+@router.post("/automatic")
+async def pause_automatic(body: AutomaticChange, ctx: Command) -> AddressOut:
+    return await service.pause_automatic(ctx, body)
+
+
 @router.get("/drafts")
 async def list_drafts(
     wanted: Annotated[DraftFilter, fastapi.Query()], ctx: Query
 ) -> list[DraftOut]:
     return await queries.drafts(ctx, wanted)
+
+
+@router.get("/aliases")
+async def list_aliases(
+    wanted: Annotated[AliasFilter, fastapi.Query()], ctx: Query
+) -> list[AliasOut]:
+    return await queries.aliases(ctx, wanted)
+
+
+@router.post("/aliases/{alias_id:uuid}/remove", status_code=204)
+async def remove_alias(alias_id: UUID, ctx: Command) -> None:
+    await learning.remove_alias(ctx, alias_id)
+
+
+@router.get("/clients/{client_id:uuid}/shadow")
+async def get_shadow(client_id: UUID, ctx: Query) -> ShadowOut:
+    return await queries.shadow(ctx, client_id)
 
 
 @router.get("/drafts/count")
@@ -128,6 +157,11 @@ async def dismiss_draft(draft_id: UUID, body: DraftDismiss, ctx: Command) -> Dra
     return await service.dismiss_draft(ctx, draft_id, body)
 
 
+@router.post("/drafts/{draft_id:uuid}/retry")
+async def retry_draft(draft_id: UUID, ctx: Command) -> DraftDetail:
+    return await service.retry_draft(ctx, draft_id)
+
+
 @router.post("/drafts/{draft_id:uuid}/reopen")
 async def reopen_draft(draft_id: UUID, ctx: Command) -> DraftDetail:
     return await service.reopen_draft(ctx, draft_id)
@@ -152,6 +186,36 @@ async def download_attachment(attachment_id: UUID, ctx: Query) -> StreamingRespo
             "cache-control": "private, no-store",
         },
     )
+
+
+@hooks_router.post(
+    "/inbound/resend",
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {"application/json": {"schema": ResendEvent.model_json_schema()}},
+        }
+    },
+)
+async def receive_resend(request: Request) -> InboundReceipt:
+    secret = settings().resend_webhook_secret
+    if secret is None:
+        raise NotFound("intake.hook_not_found", NOT_FOUND)
+    body = await request.body()
+    headers = request.headers
+    if not svix_signed(secret.get_secret_value(), headers, body, datetime.now(UTC)):
+        raise Unauthorized("intake.bad_signature", "The signature is missing, wrong or too old.")
+    if headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
+        raise Invalid("intake.not_json", "Send the event as application/json.")
+    try:
+        if ResendKind.model_validate_json(body).type != "email.received":
+            return InboundReceipt(received=True)
+        event = ResendEvent.model_validate_json(body)
+        mail = ResendMail.model_validate(event.data)
+    except ValidationError:
+        raise Invalid("intake.bad_event", "The event needs type and data.email_id.") from None
+    await take_resend(request.app.state.engine, headers["svix-id"], mail)
+    return InboundReceipt(received=True)
 
 
 @hooks_router.post(

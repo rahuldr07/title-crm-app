@@ -1,4 +1,4 @@
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import datetime
@@ -32,10 +32,11 @@ from titlecrm.modules.assignment import (
     away_on,
     diagnose,
     draft_world,
+    level_names,
     load_world,
     trace_json,
 )
-from titlecrm.modules.clients import client_labels
+from titlecrm.modules.clients import client_labels, product_labels
 from titlecrm.modules.company import staff_zone
 from titlecrm.modules.orders import rules
 from titlecrm.modules.orders.listing import search_clause
@@ -64,10 +65,13 @@ from titlecrm.modules.orders.placement import (
     CLOSED,
     KEPT,
     PLACED,
+    TIER_RANK,
     facts_of,
+    is_waiting,
     load_counts,
     open_work,
     plan_replace,
+    waiting_orders,
 )
 from titlecrm.modules.orders.ratings import (
     FIGURES,
@@ -90,18 +94,25 @@ from titlecrm.modules.orders.schemas import (
     ExceptionGroup,
     ExceptionsOut,
     ExceptionStage,
+    GivenFilter,
+    GivenOut,
+    GivenPerson,
+    GivenRow,
     MyWorkOut,
     OrderDetail,
     OrderFilter,
     OrderOut,
     PersonQuality,
     PersonRange,
+    PlacementStep,
     QualityRange,
     QualitySettingsOut,
     RatingEntry,
     RatingOut,
     RuleEffect,
     RulePreview,
+    WaitingOrder,
+    WaitingOut,
     WorkFilter,
     WorkItem,
 )
@@ -110,6 +121,7 @@ from titlecrm.modules.permissions import covers
 from titlecrm.modules.staff import (
     account_of_member,
     member_of_account,
+    members_of_accounts,
     names_of_accounts,
     placement_roster,
 )
@@ -651,12 +663,55 @@ def _waiting() -> Select[tuple[UUID]]:
             OrderStage.assignee_id.is_(None),
             OrderStage.status != literal_column("'finished'"),
             Order.status_code.not_in([literal_column(f"'{code}'") for code in CLOSED]),
+            ~Order.give_out_pending,
         )
     )
 
 
 async def waiting_count(ctx: RequestContext) -> int:
     return await ctx.db.scalar(select(func.count()).select_from(_waiting().subquery())) or 0
+
+
+async def rush_waiting(ctx: RequestContext, order_id: UUID) -> tuple[str, str, UUID | None] | None:
+    order = await ctx.db.get(Order, order_id)
+    if order is None or not order.give_out_pending or order.status_code in CLOSED:
+        return None
+    client = (await client_labels(ctx, {order.client_id}))[order.client_id].name
+    product = (await product_labels(ctx, {order.product_id}))[order.product_id].name
+    due = order.due_at.astimezone(zone(order.deadline_zone))
+    clock = f"{due:%I:%M %p}".lstrip("0")
+    return (
+        order.number,
+        f"{client} · {product} · due {due:%b} {due.day}, {clock} {due:%Z}",
+        order.created_by_id,
+    )
+
+
+async def give_out_count(ctx: RequestContext) -> int:
+    return await ctx.db.scalar(select(func.count()).where(await is_waiting(ctx))) or 0
+
+
+async def waiting(ctx: RequestContext) -> WaitingOut:
+    ctx.require("assign.manage")
+    orders = await waiting_orders(ctx, None, lock=False)
+    clients = await client_labels(ctx, {o.client_id for o in orders})
+    products = await product_labels(ctx, {o.product_id for o in orders})
+    return WaitingOut(
+        orders=[
+            WaitingOrder(
+                order_id=o.id,
+                number=o.number,
+                client_name=clients[o.client_id].name,
+                product_name=products[o.product_id].name,
+                tier=o.tier,
+                received_at=o.received_at,
+                due_at=o.due_at,
+                address=f"{o.property_street}, {o.property_city}",
+            )
+            for o in orders
+        ],
+        total=await give_out_count(ctx),
+    )
 
 
 def _first(stages: list[ExceptionStage]) -> tuple[datetime, datetime]:
@@ -757,6 +812,86 @@ async def capacity(ctx: RequestContext, wanted: DayFilter) -> CapacityOut:
     )
 
 
+async def given(ctx: RequestContext, wanted: GivenFilter) -> GivenOut:
+    ctx.require("assign.view")
+    day = wanted.day or local_date(ctx.now, zone(await staff_zone(ctx)))
+    found = select(OrderStage, Order).join(Order, Order.id == OrderStage.order_id)
+    if wanted.person is not None:
+        found = found.where(OrderStage.assignee_id == wanted.person)
+    rows = (
+        (
+            await ctx.db.execute(
+                found.where(
+                    OrderStage.assignee_id.is_not(None),
+                    OrderStage.planned_on == day,
+                    Order.status_code != CANCELED,
+                )
+            )
+        )
+        .tuples()
+        .all()
+    )
+    roster = await placement_roster(ctx)
+    departments = {d.code: d for d in roster.departments}
+    targets = {p.account_id: p.target for p in roster.people}
+    levels = await level_names(ctx)
+    loads = await load_counts(ctx, {day})
+    clients = await client_labels(ctx, {o.client_id for _, o in rows})
+    products = await product_labels(ctx, {o.product_id for _, o in rows})
+    names = await names_of_accounts(
+        ctx, {p for s, _ in rows for p in (s.assignee_id, s.placed_by_id) if p is not None}
+    )
+    listed = sorted(
+        (
+            GivenRow(
+                order_id=order.id,
+                number=order.number,
+                client_name=clients[order.client_id].name,
+                product_name=products[order.product_id].name,
+                tier=order.tier,
+                due_at=order.due_at,
+                stage=stage.stage,
+                department_id=department.id,
+                department_name=department.name,
+                department_order=department.position or 0,
+                person_id=person,
+                person_name=names.get(person, ""),
+                level_name=levels.get(person),
+                source=stage.placement_source or "",
+                placed_by_name=names.get(stage.placed_by_id) if stage.placed_by_id else None,
+                placed_at=stage.placed_at or ctx.now,
+                reason=stage.placement_reason,
+                trace=[PlacementStep.model_validate(step) for step in stage.placement_trace],
+            )
+            for stage, order in rows
+            if (department := departments.get(stage.stage.value)) is not None
+            if (person := stage.assignee_id) is not None
+        ),
+        key=lambda r: (r.department_order, r.person_name, TIER_RANK[r.tier], r.due_at, r.number),
+    )
+    counts = Counter(r.person_id for r in listed)
+    members = await members_of_accounts(ctx, counts.keys())
+    return GivenOut(
+        day=day,
+        rows=listed,
+        people=sorted(
+            (
+                GivenPerson(
+                    person_id=person,
+                    staff_member_id=members.get(person),
+                    person_name=names.get(person, ""),
+                    level_name=levels.get(person),
+                    count=count,
+                    load=loads.get((person, day), 0),
+                    target=targets.get(person),
+                )
+                for person, count in counts.items()
+            ),
+            key=lambda p: p.person_name,
+        ),
+    )
+
+
 async def my_work(ctx: RequestContext, wanted: WorkFilter) -> MyWorkOut:
     ctx.require("assign.own")
     mine = await member_of_account(ctx, ctx.user_id) if ctx.user_id else None
@@ -811,11 +946,7 @@ async def preview_rule(ctx: RequestContext, draft: RuleDraft) -> RulePreview:
     work = await open_work(ctx, None, (None, None), lock=False)
     world = await draft_world(ctx, draft, work.days)
     loads = await load_counts(ctx, {world.plan_day, *work.days})
-    steps = [
-        s
-        for s in plan_replace(world, work.facts(), work.visits, loads, strict=True)
-        if s.kind != CARRIED
-    ]
+    steps = [s for s in plan_replace(world, work, loads, strict=True) if s.kind != CARRIED]
     return RulePreview(
         day=world.plan_day,
         would_place=sum(1 for s in steps if s.kind == PLACED),

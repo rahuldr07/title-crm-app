@@ -1,10 +1,12 @@
 import json
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 from uuid import UUID
 
 import pytest
 
+from tests.intake.forms import gmail_forward
 from titlecrm.modules.intake import parsing, rules
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -568,3 +570,222 @@ def test_same_text_ignores_case_and_punctuation() -> None:
     assert rules.same_text("12 Elm St.", "12 elm st")
     assert not rules.same_text("", "")
     assert not rules.same_text("12 Elm St", "14 Elm St")
+
+
+OUTLOOK = """Please process.
+
+-----Original Message-----
+From: Jo Park [mailto:jo@park.example]
+Sent: Thursday, November 5, 2026 12:15 PM
+To: Desk
+Subject: Re: Order 5
+
+File # AB-1234
+Property: 5 Oak St, Dover, DE 19901
+> quoted line
+File # ZZ-9999
+"""
+
+
+def test_forward_blocks_and_their_senders() -> None:
+    gmail = gmail_forward(
+        ["Old Republic Order Desk OUTGOING ONLY <orders@keystonesettlement.example>"], "Inner"
+    )
+    [block] = rules.forwards(gmail.split("\n"))
+    assert (block.address, block.name, block.subject) == (
+        "orders@keystonesettlement.example",
+        "Old Republic Order Desk OUTGOING ONLY",
+        "Order 26-0412",
+    )
+    [found] = rules.forwards(OUTLOOK.split("\n"))
+    assert (found.address, found.name, found.subject) == (
+        "jo@park.example",
+        "Jo Park",
+        "Re: Order 5",
+    )
+    assert found.date == "Thursday, November 5, 2026 12:15 PM"
+    assert rules.forwards(["________________________", "Just prose", ""]) == ()
+    assert rules.forwards(["____________________", "Sent: today", "To: Desk", "", "Body"]) == ()
+    assert rules.forwards(["---------- Forwarded message ---------", "Hello there", ""]) == ()
+    chain = gmail_forward(
+        ["<helpdesk@forwarder.example>", "Orders <orders@keystonesettlement.example>"], "Inner"
+    )
+    assert rules.senders(mail(chain, sender="pat@outer.example")) == (
+        ("orders@keystonesettlement.example", "Orders"),
+        ("helpdesk@forwarder.example", None),
+        ("pat@outer.example", None),
+    )
+    assert rules.senders(mail("Plain", sender="pat@outer.example")) == (
+        ("pat@outer.example", None),
+    )
+
+
+def test_the_innermost_body_is_read_first_and_a_forward_is_never_cut() -> None:
+    found = mail(OUTLOOK, subject="Order", sender="pat@outer.example")
+    assert read(OUTLOOK)["client_file_number"] == "AB-1234"
+    chain = gmail_forward(
+        ["Helpdesk <helpdesk@forwarder.example>", "Orders <orders@keystonesettlement.example>"],
+        "File # KS-5555\nProduct: Two Owner Search\n> File # ZZ-1\nNot read",
+    )
+    source = rules.email_source(mail(chain, subject="Fwd: Order"))
+    assert source.lines[:3] == (
+        "Subject: Fwd: Order",
+        "File # KS-5555",
+        "Product: Two Owner Search",
+    )
+    assert "File # ZZ-1" not in source.lines
+    assert "Not read" not in source.lines
+    assert not any(line.startswith(("From:", "Date:", "To:")) for line in source.lines)
+    for text in (OUTLOOK, chain):
+        stored = text.split("\n")
+        made = rules.email_source(mail(text, subject="Order"))
+        for line, where in zip(made.lines, made.wheres, strict=True):
+            if where.line is not None:
+                assert stored[where.line].strip() == line
+    assert rules.email_source(found).lines[1] == "File # AB-1234"
+
+
+def test_finders_try_aliases_first() -> None:
+    assert rules.said_product(["File: 1", "Product:  Two Owner. ", "Full Search"], [2]) == [
+        ("Two Owner", 1),
+        ("Full Search", 2),
+    ]
+    assert rules.said_product(["Type: ", "Full Search"], [1]) == [("Full Search", 1)]
+    two_owner, full = UUID(int=12), UUID(int=13)
+    learned = {"two owner": rules.Alias(UUID(int=50), full, None)}
+    taught = rules.Aliases({}, learned, {})
+    assert rules.find_product(["Product: Two Owner Search"], PRODUCTS, (), taught) == (
+        PRODUCTS[1].id,
+        0,
+    )
+    assert rules.find_product(["Product: Two  OWNER"], ON_FORMS, (), taught) == (full, 0)
+    assert rules.find_product(["Full Search", "Two Owner"], ON_FORMS, [1], taught) == (full, 1)
+    assert rules.find_product(["Product: Two Owner"], ON_FORMS) == (UUID(int=15), 0)
+    assert two_owner == PRODUCTS[1].id
+
+    key, lib = UUID(int=1), UUID(int=2)
+    chain = gmail_forward(
+        ["Desk <desk@libertyabstract.example>", "Orders <orders@oldrep.example>"], "x"
+    )
+    forwarded = mail(chain, sender="pat@outer.example")
+    plain = rules.match_client(forwarded, CLIENTS)
+    assert plain is not None
+    assert (plain.id, plain.via) == (lib, "forward")
+    inner = rules.Aliases({"orders@oldrep.example": rules.Alias(UUID(int=51), key, None)}, {}, {})
+    found = rules.match_client(forwarded, CLIENTS, inner)
+    assert found is not None
+    assert (found.id, found.via, found.alias) == (key, "forward", UUID(int=51))
+    over_billing = rules.Aliases(
+        {"desk@libertyabstract.example": rules.Alias(UUID(int=51), key, None)}, {}, {}
+    )
+    found = rules.match_client(
+        mail("x", sender="Desk@LibertyAbstract.example"), CLIENTS, over_billing
+    )
+    assert found is not None
+    assert (found.id, found.via, found.alias) == (lib, "sender", None)
+    found = rules.match_client(forwarded, CLIENTS, over_billing)
+    assert found is not None
+    assert (found.id, found.alias) == (lib, None)
+    outer = rules.Aliases({"pat@outer.example": rules.Alias(UUID(int=51), key, None)}, {}, {})
+    found = rules.match_client(forwarded, CLIENTS, outer)
+    assert found is not None
+    assert (found.id, found.via) == (lib, "forward")
+    found = rules.match_client(mail("x", sender="pat@outer.example"), CLIENTS, outer)
+    assert found is not None
+    assert (found.id, found.via) == (key, "sender")
+
+    bucks = rules.Alias(UUID(int=52), UUID(int=21), None)
+    held = rules.Aliases({}, {}, {"bucks co": bucks})
+    lines = ["County: Bucks Co"]
+    assert rules.find_county(lines, COUNTIES, "PA", [], held) == (UUID(int=21), 0)
+    assert rules.find_county(lines, COUNTIES, None, [], held) == (UUID(int=21), 0)
+    assert rules.find_county(lines, COUNTIES, "NJ", [], held) is None
+    assert rules.find_county(lines, COUNTIES, "NJ", [], rules.NO_ALIASES) is None
+
+
+def test_aliases_drop_inactive_targets_and_overlay_the_clients_own() -> None:
+    key, lib, lost = UUID(int=1), UUID(int=2), UUID(int=99)
+    learned = [
+        rules.Learned(UUID(int=61), "product", None, "two owner", UUID(int=12), None),
+        rules.Learned(UUID(int=62), "product", key, "two owner", UUID(int=13), None),
+        rules.Learned(UUID(int=63), "product", lib, "lib only", UUID(int=14), None),
+        rules.Learned(UUID(int=64), "product", None, "gone", lost, None),
+        rules.Learned(UUID(int=65), "county", None, "bucks co", UUID(int=21), None),
+        rules.Learned(UUID(int=66), "county", None, "nowhere", lost, None),
+        rules.Learned(UUID(int=67), "client_address", None, "a@old.example", key, None),
+        rules.Learned(UUID(int=68), "client_address", None, "b@old.example", lost, None),
+    ]
+
+    def made(sender: str, client: UUID | None = None) -> rules.Aliases:
+        return rules.aliases(learned, mail("x", sender=sender), CLIENTS, PRODUCTS, COUNTIES, client)
+
+    own = made("orders@keystonesettlement.example")
+    assert {t: a.target for t, a in own.products.items()} == {"two owner": UUID(int=13)}
+    assert set(own.counties) == {"bucks co"}
+    assert set(own.addresses) == {"a@old.example"}
+    other = made("desk@libertyabstract.example")
+    assert {t: a.target for t, a in other.products.items()} == {
+        "two owner": UUID(int=12),
+        "lib only": UUID(int=14),
+    }
+    unknown = made("nobody@elsewhere.example")
+    assert {t: a.target for t, a in unknown.products.items()} == {"two owner": UUID(int=12)}
+    chosen = made("nobody@elsewhere.example", lib)
+    assert set(chosen.products) == {"two owner", "lib only"}
+
+
+CLEAN = rules.Judged(
+    kind="new_order",
+    values={
+        "client_id": "c",
+        "product_id": "p",
+        "county_id": "k",
+        "property_street": "12 Elm St",
+        "property_city": "Dover",
+        "property_state": "DE",
+    },
+    readings={},
+    alike=False,
+    claude="agreed",
+    trusted=True,
+    touched=False,
+    forwarded=False,
+    alias_unverified=False,
+    not_in_latest_reading=False,
+)
+
+
+def judged(**held: Any) -> rules.Judged:
+    return replace(CLEAN, **held)
+
+
+def test_verdict_lists_its_reasons_in_order() -> None:
+    assert rules.verdict(judged()) == []
+    alone = {
+        "kind": {"kind": "question"},
+        "client": {"values": {**CLEAN.values, "client_id": None}},
+        "product": {"values": {**CLEAN.values, "product_id": None}},
+        "county": {"values": {**CLEAN.values, "county_id": None}},
+        "address": {"values": {**CLEAN.values, "property_city": None}},
+        "to_check": {"readings": {"parcel_number": {"state": "missing"}}},
+        "duplicate": {"alike": True},
+        "claude": dict.fromkeys(("claude",)),
+        "claude_disagreed": {"claude": "disagreed"},
+        "several": {"claude": "several"},
+        "dmarc": {"trusted": False},
+        "forwarded": {"forwarded": True},
+        "alias_unverified": {"alias_unverified": True},
+        "not_in_latest_reading": {"not_in_latest_reading": True},
+        "touched": {"touched": True},
+    }
+    assert list(alone) == list(rules.REASONS)
+    for reason, held in alone.items():
+        assert rules.verdict(judged(**held)) == [reason]
+    everything: dict[str, Any] = {}
+    for held in alone.values():
+        everything.update(held)
+    everything["values"] = dict.fromkeys(CLEAN.values)
+    everything["claude"] = None
+    assert rules.verdict(judged(**everything)) == [
+        name for name in rules.REASONS if name not in ("claude_disagreed", "several")
+    ]

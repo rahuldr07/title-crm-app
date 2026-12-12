@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { AssignTree, type TreePerson, type TreeStage } from '@/shared/ui/AssignTree'
 import { BarGrid, BarRow, Meter, Split } from '@/shared/ui/Bar'
 import { BarList, ColumnChart, Legend, StackBar } from '@/shared/ui/BarCharts'
 import { LineChart } from '@/shared/ui/Chart'
@@ -12,6 +14,26 @@ const IN = [18, 24, 21, 30, 26, 9, 0]
 const OUT = [15, 22, 25, 27, 29, 12, 0]
 const LATE = [0, 2, 0, 5, 1, 0, 0]
 const DAYS = Array.from({ length: 14 }, (_, i) => ({ day: new Date(2026, 6, 21 + i), total: IN[i % 7] ?? 0, late: LATE[i % 7] ?? 0 }))
+
+const TREE_PEOPLE = new Map<string, TreePerson>([
+  ['a', { id: 'a', name: 'Asha Rao', level: 'Level 2', load: 10, target: 12 }],
+  ['v', { id: 'v', name: LONG.name, level: null, load: 13, target: 12 }],
+])
+const TREE: TreeStage[] = [
+  { key: '1', number: 'ORD-4821', client: 'First American', product: 'Two Owner Search', tier: 'rush', deptKey: 's', dept: 'Search', deptOrder: 1, personId: 'a', when: <span>Given out by Harry 9:42 IST</span>, reason: LONG.fact, steps: ['Department: Search — 4 people', 'Level covers Two Owner Search — 3 left', 'Available on the day — 2 left', 'Under target — 2 left', 'Picked: most room 5 of 20'] },
+  { key: '2', number: 'ORD-4833', client: 'Old Republic', product: 'Current Owner', tier: 'standard', deptKey: 's', dept: 'Search', deptOrder: 1, personId: 'v', when: <span>Automatic 9:40 IST</span>, reason: null, steps: [] },
+]
+
+function TreeSample() {
+  const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set(['p:s:a']))
+  const toggle = (key: string) =>
+    setToggled((was) => {
+      const next = new Set(was)
+      if (!next.delete(key)) next.add(key)
+      return next
+    })
+  return <AssignTree label="Who was given what" stages={TREE} people={TREE_PEOPLE} toggled={toggled} onToggle={toggle} />
+}
 
 const STACK = [
   { name: 'Search', tone: 'blue', value: 310, text: '5 h 10 min' },
@@ -81,6 +103,9 @@ export function Charts() {
         <StackBar label="Average order" parts={STACK} />
       </Col>
       <DeliveryColumns title="Delivered by day" days={DAYS} />
+      <Col label="Assignment tree: department, person, orders">
+        <TreeSample />
+      </Col>
       <Col label="Long text in a 20rem box">
         <div className="gal-row items-start">
           <Narrow>

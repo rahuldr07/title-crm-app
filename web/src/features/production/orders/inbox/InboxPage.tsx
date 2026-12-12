@@ -1,16 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSession } from '@/domain/auth/SessionProvider'
+import { useWaiting } from '@/domain/assignment/useAssignmentServer'
 import { useDraftDocuments } from '@/domain/intake/useDocuments'
-import { useInbox } from '@/domain/intake/useInbox'
+import { useDraftHistory, useInbox } from '@/domain/intake/useInbox'
 import { useIntakeCaps, useIntakeWritesPending } from '@/domain/intake/useIntakeServer'
+import { canRetry } from '@/domain/intake/history'
 import { LABELS, placeOf, problemsOf, rowsOf, targetOf } from '@/domain/intake/takeIn'
 import type { DraftChange, WireDraft } from '@/domain/intake/intake.api'
 import { useGo } from '@/shared/hooks/useGo'
 import { useRefusal } from '@/shared/hooks/useRefusal'
 import { blockedBy } from '@/shared/lib/buttonProps'
-import { docsKept, type Target } from '@/shared/lib/docView'
+import { DOCK_ROOM, docsKept, keepDocs, type Target } from '@/shared/lib/docView'
 import { Refusal } from '@/shared/lib/refusal'
 import { otherDialogOpen, shortcutAllowed, singleKeysOn } from '@/shared/lib/shortcuts'
+import { Anchor } from '@/shared/ui/Anchor'
 import { Btn } from '@/shared/ui/Button'
 import { useConfirm } from '@/shared/ui/Confirm'
 import { DocDock } from '@/shared/ui/DocDock'
@@ -21,16 +24,18 @@ import { RowActions } from '@/shared/ui/RowActions'
 import { Seg } from '@/shared/ui/Seg'
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { useUi } from '@/shared/ui/UiProvider'
-import { canApply, statusLine } from './draftText'
+import { DISMISS_AS, canApply, dismissReason, statusLine } from './draftText'
 import { DraftSheet } from './DraftSheet'
 import { Address, InboxHead } from './InboxHead'
+import { InboxToday } from './InboxToday'
 import { useInboxCount } from './inboxCount'
 import { InboxQueue } from './InboxQueue'
+import { LIST_ID } from './useListFold'
 
 type View = 'waiting' | 'created' | 'dismissed'
 
 const Key = ({ k }: { k: string }) => (
-  <kbd aria-hidden="true" className="tf-kbd ml-1 border-current text-current opacity-80 pointer-coarse:hidden max-[820px]:hidden">
+  <kbd aria-hidden="true" className="tf-kbd ml-1 border-current text-current opacity-80 pointer-coarse:hidden max-[820px]:hidden @max-[32rem]:hidden">
     {k}
   </kbd>
 )
@@ -50,20 +55,26 @@ function Inbox() {
   const caps = useIntakeCaps()
   const pending = useIntakeWritesPending()
   const [view, setView] = useState<View>('waiting')
-  const { drafts, counts, loading, failed, capped, server, writes, names } = useInbox(view)
+  const { drafts, counts, loading, failed, capped, server, writes, names, today, paused } = useInbox(view)
   const waiting = useInboxCount() ?? drafts.length
+  const toGive = useWaiting().data?.total ?? 0
   const [cur, setCur] = useState<string | null>(null)
   const [shut, setShut] = useState(false)
   const [arrived, setArrived] = useState(0)
+  const [fixingId, setFixingId] = useState<string | null>(null)
+  const fresh = useRef(false)
   const [target, setTarget] = useState<Target | null>(null)
   const [lit, setLit] = useState<string | null>(null)
   const [open, setOpen] = useState(() => !docsKept(me.id).closed && !matchMedia('(max-width: 820px)').matches)
   const [fault, refuse] = useRefusal()
   const details = useRef<HTMLDivElement>(null)
+  const [listed, setListed] = useState(() => docsKept(me.id).list ?? true)
+  const turned = useRef(false)
   const bar = useRef<HTMLDivElement>(null)
   const at = Math.max(0, drafts.findIndex((d) => d.id === cur))
   const draft: WireDraft | null = drafts[at] ?? null
   const set = useDraftDocuments(draft)
+  const history = useDraftHistory(draft)
   const rows = useMemo(() => (draft ? rowsOf(draft, names) : []), [draft, names])
   const problems = problemsOf(rows)
   const spots = useMemo(
@@ -73,6 +84,9 @@ function Inbox() {
   const live = draft?.status === 'ready' || draft?.status === 'needs_review'
   const like = live ? draft.duplicate_of_order_number : null
   const revised = !!like && !!draft?.changes.length
+  const dismissAs = draft && (draft.kind === 'cancel' || draft.kind === 'question' || draft.kind === 'not_order') ? dismissReason(draft.kind, !!like) : null
+  const cancelling = live && draft?.kind === 'cancel' && !!like
+  const quiet = live && !!dismissAs && !cancelling
   const place = `${at + 1} of ${view === 'waiting' ? waiting : drafts.length}`
 
   const go = (id: string | undefined) => {
@@ -82,6 +96,7 @@ function Inbox() {
     setCur(id)
     setTarget(null)
     setLit(null)
+    fresh.current = true
     setArrived((n) => n + 1)
   }
   const step = (by: number) => go(drafts[(at + by + drafts.length) % Math.max(1, drafts.length)]?.id)
@@ -105,12 +120,17 @@ function Inbox() {
     el?.focus()
     const fix = el?.closest('[data-fix]')
     const room = innerHeight - (bar.current?.offsetHeight ?? 0) - (document.querySelector('.tf-topbar')?.getBoundingClientRect().height ?? 0)
-    fix?.scrollIntoView({ block: fix.getBoundingClientRect().height > room ? 'start' : 'nearest' })
+    if (fix) fix.scrollIntoView({ block: fix.getBoundingClientRect().height > room ? 'start' : 'nearest' })
+    else if (fresh.current) details.current?.querySelector('h2')?.scrollIntoView({ block: 'start' })
+    fresh.current = false
   }, [arrived])
 
   const manage = server && !caps.manage && 'Taking in an order needs permission to manage order intake.'
-  const wait = draft?.reading === 'reading' ? 'The form is still being read. Create waits, so the order is not made from the email alone.' : problems.length ? `Still to check: ${problems.map((k) => LABELS[k]).join(', ')}`.replace(/([^.])$/, '$1.') : null
-  const gate = blockedBy(manage, server && !caps.create && 'Creating an order needs permission to create orders.', wait)
+  const reading = draft?.reading === 'reading' && 'The form is still being read. Create waits, so the order is not made from the email alone.'
+  const wait = reading || (problems.length ? `Still to check: ${problems.map((k) => LABELS[k]).join(', ')}`.replace(/([^.])$/, '$1.') : null)
+  const making = server && !caps.create && 'Creating an order needs permission to create orders.'
+  const gate = blockedBy(manage, making, wait)
+  const start = blockedBy(manage, making, reading)
   const closed = blockedBy(server && !caps.manage && 'Changing a draft needs permission to manage order intake.')
   const update = blockedBy(manage, !!draft && !canApply(draft) && 'Only the product, speed or county changed. Ask a lead to change it on the order.', wait)
 
@@ -158,6 +178,10 @@ function Inbox() {
     })
   }
 
+  const again = () => {
+    if (draft) void writes.retry(draft.id).then((o) => refuse(o.error))
+  }
+
   const fix = async (body: DraftChange): Promise<string | null> => {
     if (!draft) return null
     const out = await writes.change(draft.id, body)
@@ -168,6 +192,8 @@ function Inbox() {
 
   const enter = () => {
     if (!live || shut) return
+    if (cancelling) return navigate({ to: '/orders/$orderId', params: { orderId: like } })
+    if (quiet) return closed.disabled || pending ? undefined : dismiss(dismissAs)
     if (problems.length) return setArrived((n) => n + 1)
     if (revised) return update.disabled || pending ? undefined : void apply()
     if (like) return closed.disabled || pending ? undefined : dismiss(`Duplicate of order ${like}`)
@@ -196,6 +222,15 @@ function Inbox() {
     return () => window.removeEventListener('keydown', onKey)
   }, [me.id, authState])
 
+  useEffect(() => {
+    if (!turned.current) return
+    turned.current = false
+    const to = listed ? document.getElementById(LIST_ID)?.querySelector<HTMLElement>('[aria-current]') : document.querySelector<HTMLElement>('[data-unfold]')
+    to?.focus()
+  }, [listed])
+
+  const fold = (show: boolean) => { keepDocs(me.id, { list: show }); turned.current = true; setListed(show) }
+
   const point = (t: Target | null, show?: boolean) => {
     setTarget(t)
     if (show) setOpen(true)
@@ -206,20 +241,40 @@ function Inbox() {
   return (
     <>
       <InboxHead />
+      {toGive ? (
+        <Note bottom={12}>
+          {toGive} {toGive === 1 ? 'order is' : 'orders are'} waiting to be given out.{' '}
+          <Anchor href="/team?tab=give" go={() => navigate({ to: '/team', search: { tab: 'give' } })} className="font-semibold text-primary underline">
+            Open Team › To give out
+          </Anchor>
+        </Note>
+      ) : null}
       <Fault text={failed ? 'The drafts could not be read from the server. Reload to try again.' : null} />
       {capped ? <Note bottom={12}>Showing the newest 200 of each kind.</Note> : null}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <Seg label="Show" value={view} onChange={(v) => { setView(v); setCur(null); setShut(false) }} options={[['waiting', 'Waiting', waiting], ['created', 'Created', counts.created], ['dismissed', 'Dismissed', counts.dismissed]]} />
-        <span className="text-13 text-ink2">
-          <span className="sr-only">{head} · </span>Rush first, then oldest
+        <span className="flex flex-wrap items-center gap-2">
+          <Seg label="Show" value={view} onChange={(v) => { setView(v); setCur(null); setShut(false) }} options={[['waiting', 'Waiting', waiting], ['created', 'Created', counts.created], ['dismissed', 'Dismissed', counts.dismissed]]} />
+          {draft && !loading ? (
+            listed ? (
+              <Btn size="sm" variant="ghost" aria-expanded="true" aria-controls={LIST_ID} data-fold="" onClick={() => fold(false)}>Hide list</Btn>
+            ) : (
+              <Btn size="sm" variant="outline" aria-expanded="false" aria-controls={LIST_ID} data-unfold="" onClick={() => fold(true)}>Show list · {head}</Btn>
+            )
+          ) : null}
+        </span>
+        <span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-13 text-ink2">
+          <InboxToday today={today} paused={paused} />
+          <span>
+            <span className="sr-only">{head} · </span>Rush first, then oldest
+          </span>
         </span>
       </div>
-      {!loading && draft ? <InboxQueue drafts={drafts} current={draft.id} shown={!shut} onPick={(id) => (id === draft.id ? setShut(!shut) : go(id))} names={names} server={server} /> : null}
-      <DocDock set={set} target={target} spots={spots} onPoint={setLit} open={open} onOpen={setOpen} popOut={draft ? `/orders/inbox/${draft.id}/form` : null} button={false}>
+      {!loading && draft ? <InboxQueue drafts={drafts} current={draft.id} shown={!shut} onPick={(id) => (id === draft.id ? setShut(!shut) : go(id))} names={names} server={server} id={LIST_ID} hidden={!listed} /> : null}
+      <DocDock set={set} target={target} spots={spots} onPoint={setLit} open={open} onOpen={setOpen} popOut={draft ? `/orders/inbox/${draft.id}/form` : null} button={false} mainMin={DOCK_ROOM.reviewRem}>
         {loading ? (
           <Note>Loading the drafts from the server.</Note>
         ) : !draft ? (
-          <Note>{view === 'waiting' ? 'No emails waiting. Each email forwarded to the address below becomes a draft here, and nothing becomes an order until a person presses Create order.' : 'Nothing here.'}</Note>
+          <Note>{view === 'waiting' ? 'No emails waiting. Each email forwarded to the address below becomes a draft here, and becomes an order when a person creates it, or by itself for clients switched on.' : 'Nothing here.'}</Note>
         ) : shut ? null : (
           <div className="@container">
             <div className="grid gap-(--stack)">
@@ -227,16 +282,49 @@ function Inbox() {
                 <p className="sr-only" aria-live="polite">
                   {`${place}, ${placeOf(draft) ?? draft.message.subject ?? ''}. ${statusLine(draft, live ? problems.length : 0)}`}
                 </p>
-                <DraftSheet key={draft.id} draft={draft} rows={rows} set={set} names={names} server={server} lit={lit} busy={pending} onPoint={point} onFix={fix} docs={
+                <DraftSheet key={draft.id} draft={draft} history={history} rows={rows} set={set} names={names} server={server} lit={lit} busy={pending} onPoint={point} onFix={fix} calm={quiet && fixingId !== draft.id} docs={
                   <Btn variant="outline" aria-pressed={open && !!set} aria-keyshortcuts="o" {...blockedBy(!set && 'The client documents are still loading.')} onClick={() => setOpen(!open)}>
                     {open && set ? 'Hide client documents' : 'View client documents'}
                     <Key k="O" />
                   </Btn>
                 } />
-                <div ref={bar} className="sticky bottom-[calc(var(--bar-h)+env(safe-area-inset-bottom))] border-t border-border bg-card py-3 min-[821px]:bottom-0">
+                <div ref={bar} className="sticky bottom-[calc(var(--bar-h)+env(safe-area-inset-bottom))] z-(--z-sticky) border-t border-border bg-card py-3 min-[821px]:bottom-0">
                   <Fault text={fault} />
                   <div data-actions="" className="flex flex-wrap items-center gap-2">
-                    {live && revised ? (
+                    {cancelling ? (
+                      <>
+                        <Btn data-primary="" aria-keyshortcuts="Enter" onClick={() => navigate({ to: '/orders/$orderId', params: { orderId: like } })}>
+                          Open order {like}
+                          <Key k="Enter" />
+                        </Btn>
+                        <span className="contents max-[820px]:hidden">
+                          <Btn variant="outline" busy={pending} {...closed} onClick={() => dismiss(DISMISS_AS.cancel)}>
+                            Dismiss
+                          </Btn>
+                        </span>
+                      </>
+                    ) : quiet ? (
+                      <>
+                        <Btn data-primary="" aria-keyshortcuts="Enter" busy={pending} {...closed} onClick={() => dismiss(dismissAs)}>
+                          Dismiss
+                          <Key k="Enter" />
+                        </Btn>
+                        <span className="contents max-[820px]:hidden">
+                          <Btn
+                            variant="outline"
+                            busy={pending}
+                            {...start}
+                            onClick={() => {
+                              if (!problems.length) return void create(!!like)
+                              setFixingId(draft.id)
+                              setArrived((n) => n + 1)
+                            }}
+                          >
+                            {like ? 'Create as a new order' : 'Create order'}
+                          </Btn>
+                        </span>
+                      </>
+                    ) : live && revised ? (
                       <>
                         <Btn data-primary="" aria-keyshortcuts="Enter" busy={pending} {...update} onClick={() => void apply()}>
                           Update<span className="max-[820px]:hidden"> order</span> {like}
@@ -260,7 +348,7 @@ function Inbox() {
                         </span>
                       </>
                     ) : live ? (
-                      <Btn data-primary="" aria-keyshortcuts="Enter" busy={pending} {...gate} onClick={() => void create()}>
+                      <Btn data-primary="" aria-keyshortcuts="Enter" busy={pending} {...start} onClick={() => (problems.length ? setArrived((n) => n + 1) : void create())}>
                         {draft.reading === 'reading' ? 'Still reading the form…' : problems.length ? `${problems.length} to check first` : 'Create order'}
                         <Key k="Enter" />
                       </Btn>
@@ -273,6 +361,11 @@ function Inbox() {
                         Bring back
                       </Btn>
                     )}
+                    {live && canRetry(draft, history) ? (
+                      <Btn variant="outline" busy={pending} {...closed} onClick={again}>
+                        Try again
+                      </Btn>
+                    ) : null}
                     <span className="flex-1" />
                     <span className="contents max-[820px]:hidden">
                       {drafts.length > 1 ? (
@@ -281,7 +374,7 @@ function Inbox() {
                           <Key k="↓" />
                         </Btn>
                       ) : null}
-                      {live && !like ? (
+                      {live && !like && !quiet ? (
                         <Btn variant="outline" busy={pending} {...closed} onClick={() => dismiss()}>
                           Not an order
                         </Btn>
@@ -292,9 +385,11 @@ function Inbox() {
                         <RowActions
                           name="this email"
                           actions={[
-                            ...(live && like ? [{ label: 'Create as a new order', refused: saving ?? gate.why ?? null, onSelect: () => void create(true) }] : []),
+                            ...(quiet && !like ? [{ label: 'Create order', refused: saving ?? gate.why ?? null, onSelect: () => void create() }] : []),
+                            ...(cancelling ? [{ label: 'Dismiss', refused: saving ?? closed.why ?? null, onSelect: () => dismiss(DISMISS_AS.cancel) }] : []),
+                            ...(live && like && !cancelling ? [{ label: 'Create as a new order', refused: saving ?? gate.why ?? null, onSelect: () => void create(true) }] : []),
                             ...(drafts.length > 1 ? [{ label: 'Skip', onSelect: () => step(1) }] : []),
-                            ...(live && !like ? [{ label: 'Not an order', refused: saving ?? closed.why ?? null, onSelect: () => dismiss() }] : []),
+                            ...(live && !like && !quiet ? [{ label: 'Not an order', refused: saving ?? closed.why ?? null, onSelect: () => dismiss() }] : []),
                           ]}
                         />
                       </span>

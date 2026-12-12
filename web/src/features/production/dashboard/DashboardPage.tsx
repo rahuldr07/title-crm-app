@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
 import { useVariant } from '@/shared/lib/appearance'
-import { Kpi, Kpis } from '@/shared/ui/Kpi'
+import { Kpi, Kpis, type KpiIcon } from '@/shared/ui/Kpi'
 import { RequireCap } from '@/shared/ui/RequireCap'
 import { Status } from '@/shared/ui/Chip'
 import { openExceptions, useOrders, type EditedOrder } from '@/domain/orders/orders'
@@ -27,14 +27,13 @@ import { ONTIMETARGET, onTime30 } from '@/domain/orders/metrics'
 import { useDeliveries } from '@/shared/hooks/useDeliveries'
 import { celebrationsWithin } from '@/domain/people/celebrations'
 import { SkeletonValue } from '@/shared/ui/Skeleton'
-import { TeamWishes } from '@/shared/ui/Wishes'
 import { useStaff } from '@/domain/people/roster'
 import { ServerScreen } from '@/shared/ui/ServerScreen'
 import { useReportsBook } from '@/domain/reports/reportsBook'
 import { deptLines, insidePromise, worstUnplaced, needsOf, oldestLate, sentOn, waitingCount, waitingNote } from './dashboard'
 import { seedLoad } from '@/domain/assignment/loadRows'
 import { MoneyGlance } from './MoneyGlance'
-import { Needs, OverviewHead, WorkCards } from './Overview'
+import { Anniversaries, OverviewHead, WorkCards } from './Overview'
 import { ServerDashboard } from './ServerDashboard'
 
 const soonest = (orders: readonly EditedOrder[]): EditedOrder | undefined => orders.filter((o) => orderState(o) === 'soon').sort((a, b) => +a.due - +b.due)[0]
@@ -44,6 +43,7 @@ function Dashboard() {
   const allStaff = useStaff()
   const navigate = useGo()
   const reference = useVariant() === 'reference'
+  const tile = (icon: KpiIcon, tint: 'blue' | 'plain' | 'green' | 'amber') => (reference ? {} : { icon, tint })
   const orders = useOrders()
   const statuses = useStatuses()
   const stageName = useStageName()
@@ -87,20 +87,19 @@ function Dashboard() {
       value: s.n,
       valueSub: s.late ? `${s.late} late` : undefined,
     }))
-  const depts = deptLines(seedLoad(desks, loads, now()), reference)
+  const depts = deptLines(seedLoad(desks, loads, now()))
   const wishes = celebrationsWithin(allStaff, now(), 7)
 
   return (
     <>
-      <OverviewHead sub={`${weekdayShort(iso(now()))} ${fmtDate(now())} · ${heads.available} of ${heads.team} available today · ${heads.checkedIn ? `${heads.checkedIn} checked in now` : 'nobody checked in yet'}`} add />
-      {reference ? null : <Needs needs={needs} />}
+      <OverviewHead sub={`${weekdayShort(iso(now()))} ${fmtDate(now())} · ${heads.available} of ${heads.team} available today · ${heads.checkedIn ? `${heads.checkedIn} checked in now` : 'nobody checked in yet'}`} mayCreate />
       <div className={reference ? undefined : 'mt-(--stack)'}>
-        <Kpis label="Today">
-          <Kpi title="Open orders" value={openCount()} detail={`${received.length} ${reference ? 'received' : 'came in'} today`} hint="Open Orders" onClick={() => navigate({ to: '/orders' })} />
-          <Kpi title="Due in 4 hours" value={atRiskCount()} detail={soon ? `${soon.id}, due ${dueMeta(soon.due).rel}` : 'Nothing due that soon'} hint="Open the orders due soon" onClick={() => navigate({ to: '/orders', search: { pill: 'due-soon' } })} />
+        <Kpis label="Today" {...(reference ? {} : { variant: 'tile' as const })}>
+          <Kpi title="Open orders" value={openCount()} {...tile('list', 'blue')} detail={`${received.length} received today`} hint="Open Orders" onClick={() => navigate({ to: '/orders' })} />
+          <Kpi title="Due in 4 hours" value={atRiskCount()} {...tile('clock', 'plain')} detail={soon ? `${soon.id}, due ${dueMeta(soon.due).rel}` : 'Nothing due that soon'} hint="Open the orders due soon" onClick={() => navigate({ to: '/orders', search: { pill: 'due-soon' } })} />
           <Kpi
             title="Sent today"
-            {...(reference ? { tone: 'ok' as const } : {})}
+            {...(reference ? { tone: 'ok' as const } : tile('check', 'green'))}
             value={sent.length}
             detail={`${insidePromise(sent)} ${reference ? 'sent on time' : 'inside the promise'}`}
             hint="Open Orders › Delivered"
@@ -109,8 +108,9 @@ function Dashboard() {
           <Kpi
             title="On time, 30 days"
             value={history.isPending ? <SkeletonValue /> : ot.pct === null ? '—' : `${ot.pct.toFixed(1)}%`}
+            {...tile('target', 'amber')}
             tone={below ? 'warn' : undefined}
-            detail={reference ? `Target: ${ONTIMETARGET}%` : `The target is ${ONTIMETARGET}%`}
+            detail={`Target: ${ONTIMETARGET}%`}
             hint="Open Reports › Turnaround"
             onClick={() => navigate({ to: '/reports', search: { tab: 'Turnaround' } })}
           />
@@ -118,11 +118,7 @@ function Dashboard() {
       </div>
       <WorkCards needs={needs} stages={stages} waiting={waitingNote(waitingCount(orders), orders, (c) => statusName(c, statuses))} load={can('assign') ? { lines: depts } : null} />
       {can('pricing') ? <MoneyGlance /> : null}
-      {wishes.length ? (
-        <div className="mt-(--stack)">
-          <TeamWishes celebrations={wishes} title={reference ? 'Birthdays & work anniversaries this week' : 'Birthdays and anniversaries this week'} />
-        </div>
-      ) : null}
+      <Anniversaries wishes={wishes} title={reference ? 'Birthdays & work anniversaries this week' : 'Birthdays and anniversaries this week'} />
     </>
   )
 }

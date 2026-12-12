@@ -1,10 +1,10 @@
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StringConstraints
 
 from titlecrm.core.schemas import Instant, Page, Text
-from titlecrm.modules.intake.models import DraftStatus
+from titlecrm.modules.intake.models import AliasKind, DraftKind, DraftStatus, Result, Step
 from titlecrm.modules.intake.rules import Tier
 
 Line = Annotated[Text, Field(min_length=1, max_length=200)]
@@ -35,6 +35,11 @@ class AddressOut(BaseModel):
     address: str | None
     created_at: Instant | None
     can_rotate: bool
+    automatic_paused: bool
+
+
+class AutomaticChange(BaseModel):
+    paused: StrictBool
 
 
 class AttachmentOut(BaseModel):
@@ -101,6 +106,14 @@ class ChangeOut(BaseModel):
     draft: str | None
 
 
+class EventOut(BaseModel):
+    at: Instant
+    step: Step
+    result: Result
+    detail: dict[str, Any]
+    by: str | None
+
+
 class DraftOut(BaseModel):
     id: UUID
     status: DraftStatus
@@ -139,10 +152,30 @@ class DraftOut(BaseModel):
     duplicate_of_order_status: str | None
     duplicate_of_order_version: int | None
     duplicate_of_order_created_at: Instant | None
+    problem: str | None
+    ordered_by_address: str | None
+    ordered_by_name: str | None
+    client_via: Literal["sender", "forward"] | None
+    forwarded_by_client: bool
+    kind: DraftKind
+    position: int
+    orders_in_mail: int
+    automatic: bool
+    reasons: list[str] | None
+    skipped: str | None
+
+
+class ShadowOut(BaseModel):
+    decided: int
+    would_create: int
+    right: int
+    automatic: bool
+    paused: bool
 
 
 class DraftDetail(DraftOut):
     text_body: str
+    history: list[EventOut]
 
 
 class PageOut(BaseModel):
@@ -182,11 +215,26 @@ class OrderDocumentsOut(BaseModel):
     lender: str | None
     former_names: list[str]
     applied_at: Instant | None
+    history: list[EventOut]
 
 
 class DraftFilter(Page):
     status: DraftStatus | None = None
     limit: Annotated[int, Field(ge=1, le=200)] = 50
+
+
+class AliasFilter(BaseModel):
+    client_id: UUID
+
+
+class AliasOut(BaseModel):
+    id: UUID
+    kind: AliasKind
+    text: str
+    target_id: UUID
+    target_name: str | None
+    learned_at: Instant
+    by: str | None
 
 
 class DraftChange(BaseModel):
@@ -229,6 +277,25 @@ class InboundMail(BaseModel):
     event_id: Annotated[Text, Field(min_length=1, max_length=200)]
     recipient: Annotated[Text, Field(min_length=3, max_length=320)]
     raw_mime: Annotated[Text, Field(min_length=1)]
+
+
+class ResendMail(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    email_id: Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{1,100}$")]
+    to: list[str] = []
+    received_for: list[str] = []
+    sender: str = Field("", alias="from")
+    subject: str = ""
+
+
+class ResendKind(BaseModel):
+    type: str
+
+
+class ResendEvent(BaseModel):
+    type: str
+    data: ResendMail | None = None
 
 
 class InboundReceipt(BaseModel):
@@ -275,3 +342,8 @@ class ClaudeReading(BaseModel):
     lender: ClaudeField
     former_names: list[str]
     instructions: list[ClaudeInstruction]
+
+
+class ClaudeMail(BaseModel):
+    kind: DraftKind
+    orders: list[ClaudeReading]

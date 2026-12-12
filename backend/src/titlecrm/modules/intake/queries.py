@@ -9,9 +9,28 @@ from titlecrm.core.context import RequestContext
 from titlecrm.core.errors import NotFound
 from titlecrm.core.orm import close_to, paged, word_start
 from titlecrm.core.words import MOST_FOUND
-from titlecrm.modules.intake.loading import OPEN, find_draft, present, present_one, shown_status
-from titlecrm.modules.intake.models import IntakeAttachment, IntakeDraft, IntakeMessage, IntakePage
+from titlecrm.modules.clients import active_products, automatic_clients, product_labels
+from titlecrm.modules.company import intake_paused
+from titlecrm.modules.counties import county_names
+from titlecrm.modules.intake.loading import (
+    OPEN,
+    events_of,
+    find_draft,
+    present,
+    present_one,
+    shown_status,
+)
+from titlecrm.modules.intake.models import (
+    AliasKind,
+    IntakeAlias,
+    IntakeAttachment,
+    IntakeDraft,
+    IntakeMessage,
+    IntakePage,
+)
 from titlecrm.modules.intake.schemas import (
+    AliasFilter,
+    AliasOut,
     DocumentsOut,
     DraftCount,
     DraftDetail,
@@ -24,10 +43,13 @@ from titlecrm.modules.intake.schemas import (
     PageOut,
     ReadingOut,
     Role,
+    ShadowOut,
 )
 from titlecrm.modules.orders import visible_order_ids
 from titlecrm.modules.permissions import covers
+from titlecrm.modules.staff import names_of_accounts
 
+SHADOW_WINDOW = 50
 INLINE_SAFE = frozenset(
     {
         "application/pdf",
@@ -224,6 +246,7 @@ async def order_documents(ctx: RequestContext, order_id: UUID) -> OrderDocuments
             lender=None,
             former_names=[],
             applied_at=None,
+            history=[],
         )
     newest = drafts[0]
     return OrderDocumentsOut(
@@ -236,4 +259,71 @@ async def order_documents(ctx: RequestContext, order_id: UUID) -> OrderDocuments
         lender=newest.lender,
         former_names=list(newest.former_names),
         applied_at=newest.decided_at if newest.applied else None,
+        history=await events_of(ctx, newest.message_id, newest.id),
+    )
+
+
+async def aliases(ctx: RequestContext, wanted: AliasFilter) -> list[AliasOut]:
+    ctx.require("clients.view")
+    rows = list(
+        await ctx.db.scalars(
+            select(IntakeAlias)
+            .where(
+                (IntakeAlias.client_id == wanted.client_id)
+                | (
+                    (IntakeAlias.kind == AliasKind.CLIENT_ADDRESS)
+                    & (IntakeAlias.target_id == wanted.client_id)
+                )
+            )
+            .order_by(IntakeAlias.kind, IntakeAlias.text, IntakeAlias.id)
+        )
+    )
+    active = {p.id for p in await active_products(ctx)}
+    products = {
+        i: label.name if i in active else f"{label.name} (inactive)"
+        for i, label in (
+            await product_labels(
+                ctx, {row.target_id for row in rows if row.kind is AliasKind.PRODUCT}
+            )
+        ).items()
+    }
+    counties = {c.id: f"{c.name}, {c.state}" for c in await county_names(ctx)}
+    by = {row.by_id for row in rows if row.by_id is not None}
+    people = await names_of_accounts(ctx, by) if by else {}
+    names = {AliasKind.PRODUCT: products, AliasKind.COUNTY: counties}
+    return [
+        AliasOut(
+            id=row.id,
+            kind=row.kind,
+            text=row.text,
+            target_id=row.target_id,
+            target_name=names.get(row.kind, {}).get(row.target_id),
+            learned_at=row.updated_at,
+            by=people.get(row.by_id) if row.by_id else None,
+        )
+        for row in rows
+    ]
+
+
+async def shadow(ctx: RequestContext, client_id: UUID) -> ShadowOut:
+    ctx.require("clients.view")
+    rows = (
+        await ctx.db.execute(
+            select(IntakeDraft.reasons, IntakeDraft.agreed)
+            .where(
+                IntakeDraft.read_values["client_id"].astext == str(client_id),
+                IntakeDraft.decided_by_id.is_not(None),
+                IntakeDraft.reasons.is_not(None),
+            )
+            .order_by(IntakeDraft.created_at.desc(), IntakeDraft.id.desc())
+            .limit(SHADOW_WINDOW)
+        )
+    ).all()
+    would = [row for row in rows if not row.reasons]
+    return ShadowOut(
+        decided=len(rows),
+        would_create=len(would),
+        right=sum(1 for row in would if row.agreed),
+        automatic=client_id in await automatic_clients(ctx),
+        paused=await intake_paused(ctx),
     )

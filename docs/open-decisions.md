@@ -310,7 +310,8 @@ Spec `docs/superpowers/specs/2026-11-23-pdf-orders-and-order-form-design.md`.
 99. **A revised order for one already in work.** When the inbox catches a revision of an open
     order, should it update that order, or always go to a lead? Today (as built): the person taking
     it in may apply it to the existing order; a person still confirms, and the change is recorded
-    in the order's activity. Product, speed and county changes are listed but left for a lead.
+    in the order's activity. Product, speed and county changes are listed but left for a lead. A
+    revision is never created automatically.
 100. **Name format for searching.** Do your counties want "LAST, FIRST"? If it varies by county, the
     format could be stored with the county links. Today (as built): every name, the former name
     included, is offered as `LAST, FIRST M` everywhere; no per-county format is stored.
@@ -318,6 +319,7 @@ Spec `docs/superpowers/specs/2026-11-23-pdf-orders-and-order-form-design.md`.
     which means sending the client's form (names, addresses) to Anthropic, processed in the US.
     May we, and from which hosting? Today (as built): off until an API key is configured; typed
     PDFs are still read by rules, and scanned pages are marked "could not be read" for a person.
+    Automatic creation needs it.
 
 ## Search (23 Nov 2026)
 
@@ -351,22 +353,40 @@ Spec `docs/superpowers/specs/2026-11-23-team-chat-design.md`; answered questions
     pairs), group titles and membership history in the audit log. Is that acceptable, or should
     chat membership be left out of the audit screen? Today (as built): shown.
 
+## Intake reading (2 Dec 2026)
+
+109. **Limits on reading mail with Claude.** One global key reads every mail, with no per-company
+    switch and no daily cap. Should each company be able to switch it off, and should there be a daily
+    cap on mails read? Today (as built): one global key, no cap; a mail whose sender failed DMARC or
+    that holds nothing is not sent.
+
+## Automatic orders from mail (2 Dec 2026)
+
+Decided: `backend/decisions/intake-automatic.md`.
+
+110. **Figures before switching on.** Should a client need a minimum (say 20 decided, 95% right)
+    before an admin may switch it on? Today (as built): none; the admin decides from the figures.
+111. **Mail through the generic hook.** Only Resend's DMARC verdict counts, so mail that still
+    arrives by the generic hook is never created automatically. Keep that? Today (as built):
+    never automatic.
+
+## Giving out mail orders (4 Dec 2026)
+
+112. **A switch to stop mail orders waiting.** Should a company setting let mail orders be placed
+    as soon as they are made again, as typed-in orders are? Today (as built): every mail order
+    waits until a lead gives it out.
 ## Work monitor (11 Dec 2026)
 
-109. **Sending an alert from Team › Work monitor.** The reference sends a lead or a staff member an
+113. **Sending an alert from Team › Work monitor.** The reference sends a lead or a staff member an
     in-app alert (and later Microsoft Teams). The backend has no endpoint that creates a notification,
     and departments have no named lead. Add a send-notification write and a department lead? Today (as
     built): Notify drafts the message and copies it; nothing is sent.
-110. **A staff member's own Work monitor.** The reference gives staff "My priority queue" with their
+114. **A staff member's own Work monitor.** The reference gives staff "My priority queue" with their
     late and at-risk stages. Team is only for people who assign work. Put it on My work, or leave My
     work's queue as it is? Today (as built): no staff view.
 
 ## Two layouts (11 Dec 2026)
 
-111. **A fifth stylesheet.** The Reference layout's look is `public/reference.css` (about 5.3 KB
+115. **A fifth stylesheet.** The Reference layout's look is `public/reference.css` (about 5.3 KB
     gzip), loaded only when a person picks that layout, so the rule of four stylesheets is broken.
     Keep it, or fold it into the kit with `[data-ui]` scopes? Today (as built): kept apart.
-113. **Screens that look the same in both layouts.** Only the orders list, the order page, the
-    Overview greeting and the corners and colours differ. Inbox, Overview's cards, the Kpi tiles and
-    the attendance check-in card follow `newchanges` in both layouts, and tables count rows as `main`
-    does. Should any of these differ per layout too? Today (as built): shared.

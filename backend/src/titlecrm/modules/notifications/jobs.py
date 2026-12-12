@@ -16,7 +16,7 @@ from titlecrm.modules.notifications import rules
 from titlecrm.modules.notifications.delivery import Notice, notify
 from titlecrm.modules.notifications.models import OutgoingEmail
 from titlecrm.modules.notifications.rules import Kind
-from titlecrm.modules.orders import LateOrder, OrderAlert, alert_facts, late_orders
+from titlecrm.modules.orders import LateOrder, OrderAlert, alert_facts, late_orders, rush_waiting
 from titlecrm.modules.permissions import accounts_holding, accounts_reaching_all, describe_role
 from titlecrm.modules.staff import member_of_account, names_of_accounts
 
@@ -121,6 +121,27 @@ async def announce_order_alert(
                 ),
                 f"/orders/{order_id}",
                 f"order-{alert.value}:{order_id}:{at.isoformat()}",
+            ),
+        )
+
+
+@task("notifications.rush_waiting", attempts=3)
+async def announce_rush_waiting(work: Work, order_id: UUID) -> None:
+    async with work.write() as ctx:
+        found = await rush_waiting(ctx, order_id)
+        if found is None:
+            return
+        number, about, maker = found
+        audience = await accounts_holding(ctx, "assign.manage")
+        await notify(
+            ctx,
+            audience - {maker} if maker else audience,
+            Kind.ORDER_BREACHED,
+            Notice(
+                f"Rush order {number} is waiting to be given out",
+                about,
+                "/team?tab=give",
+                f"rush-waiting:{order_id}",
             ),
         )
 

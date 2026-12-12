@@ -12,9 +12,9 @@ const drawn = (icon: string) => (icon in ICONS ? <Icon name={ICONS[icon as KpiIc
 
 const TONE_ICON = { bad: 'alert', warn: 'clock', ok: 'check' } as const
 
-export function Kpis({ children, style, label, plain, compact }: { children: ReactNode; style?: CSSProperties; label?: string; plain?: boolean; compact?: boolean }) {
+export function Kpis({ children, style, label, plain, compact, variant }: { children: ReactNode; style?: CSSProperties; label?: string; plain?: boolean; compact?: boolean; variant?: 'tile' }) {
   return (
-    <div className={cx('tf-kpis', plain && 'tf-kpis--plain', compact && 'tf-kpis--compact')} style={style} {...(label ? { role: 'group', 'aria-label': label } : {})}>
+    <div className={cx('tf-kpis', plain && 'tf-kpis--plain', compact && 'tf-kpis--compact')} style={style} data-variant={variant} {...(label ? { role: 'group', 'aria-label': label } : {})}>
       {children}
     </div>
   )
@@ -29,6 +29,7 @@ export function Kpi({
   detailTone,
   tone,
   icon,
+  tint,
   hint,
   onClick,
   pressed,
@@ -41,6 +42,7 @@ export function Kpi({
   detailTone?: 'ok' | 'warn' | 'bad' | undefined
   tone?: 'warn' | 'bad' | 'ok' | undefined
   icon?: KpiIcon | (string & {})
+  tint?: 'blue' | 'plain' | 'green' | 'amber'
   hint?: string
   onClick?: (() => void) | undefined
   pressed?: boolean
@@ -58,7 +60,7 @@ export function Kpi({
         </>
       ) : (
         <span className="tf-metric__label">
-          {title}
+          <span>{title}</span>
           {icon ? <span className="tf-metric__icon">{drawn(icon)}</span> : null}
         </span>
       )}
@@ -74,12 +76,14 @@ export function Kpi({
   const cls = 'tf-metric tf-kpi'
   return onClick ? (
     <Tip text={hint}>
-      <button type="button" className={cls} data-tone={reference ? shown : undefined} onClick={onClick} {...(pressed === undefined ? {} : { 'aria-pressed': pressed })}>
+      <button type="button" className={cls} data-tone={reference ? shown : undefined} data-tint={reference ? undefined : tint} onClick={onClick} {...(pressed === undefined ? {} : { 'aria-pressed': pressed })}>
         {body}
       </button>
     </Tip>
   ) : (
-    <div className={cls} data-tone={reference ? shown : undefined}>{body}</div>
+    <div className={cls} data-tone={reference ? shown : undefined} data-tint={reference ? undefined : tint}>
+      {body}
+    </div>
   )
 }
 

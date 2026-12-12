@@ -3,8 +3,8 @@ from alembic import op
 
 from migrations.helpers import company_keys, company_table, stamps
 
-revision = "0085"
-down_revision = "0084"
+revision = "0095"
+down_revision = "0094"
 branch_labels = None
 depends_on = None
 

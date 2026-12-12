@@ -4,6 +4,7 @@ import { dueMeta, type Standing } from '@/domain/orders/orderState'
 import { statusGlyph, type StatusGlyph } from '@/domain/orders/statusGlyph'
 import { statusColour, statusName, useStatuses } from '@/domain/company/statuses'
 import type { ChipKind } from '@/data/types'
+import type { WireTier } from '@/domain/assignment/giveOut.api'
 import { now } from '@/shared/lib/clock'
 import { leftWhenStopped } from '@/shared/lib/due'
 import { fmtDate, fmtTime, toIst, usDate } from '@/shared/lib/format'
@@ -35,7 +36,14 @@ function StatusMark({ g }: { g: StatusGlyph }) {
   )
 }
 
-export function Status({ code }: { code: string }) {
+const TIER: Record<WireTier, [string, ChipKind]> = { rush: ['Rush', 'd'], priority: ['Priority', 'r'], standard: ['Standard', 'n'] }
+
+export function TierChip({ tier }: { tier: WireTier }) {
+  const [label, kind] = TIER[tier]
+  return <Chip kind={kind}>{label}</Chip>
+}
+
+export function Status({ code, name }: { code: string; name?: string }) {
   const statuses = useStatuses()
   const map = { [code]: [code, ''] as [string, string], ...Object.fromEntries(statuses) }
   return (
@@ -43,7 +51,7 @@ export function Status({ code }: { code: string }) {
       <span className="tf-status__dot" aria-hidden="true">
         <StatusMark g={statusGlyph(code, map)} />
       </span>
-      {statusName(code, statuses)}
+      {name ?? statusName(code, statuses)}
     </span>
   )
 }

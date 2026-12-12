@@ -12,10 +12,12 @@ import { orderFromDraft } from '@/domain/orders/orderFromDraft'
 import { handleMail, useMailHandled, type DraftDecision } from '@/domain/orders/intakeMail'
 import type { Seen } from '@/domain/orders/orders.api'
 import { now } from '@/shared/lib/clock'
-import type { DraftChange, Reading, WireDraft } from './intake.api'
+import type { DraftChange, IntakeEvent, Reading, WireDraft } from './intake.api'
 import { isProblem, placeOf, queueOf, type Names } from './takeIn'
+import { todayOf } from './today'
 import { seedDrafts } from './seedDrafts'
-import { useDrafts, useIntakeCaps, useIntakeWrites, type IntakeOutcome } from './useIntakeServer'
+import { seedHistory } from './seedHistory'
+import { useDraft, useDrafts, useIntakeAddress, useIntakeCaps, useIntakeWrites, type IntakeOutcome } from './useIntakeServer'
 
 type View = 'waiting' | 'created' | 'dismissed'
 
@@ -55,13 +57,25 @@ function decided(d: WireDraft, how: DraftDecision | string | undefined): WireDra
   const next = (how.changes ?? []).reduce(changed, d)
   if (how.order) return { ...next, status: 'created', order_number: how.order, applied: !!how.applied }
   if (how.dismissed) return { ...next, status: 'dismissed', dismiss_reason: how.dismissed }
-  return { ...next, status: toCheck(next).length || next.missing.length || next.duplicate_of_order_number ? 'needs_review' : 'ready' }
+  return { ...next, status: toCheck(next).length || next.missing.length || next.duplicate_of_order_number || next.kind !== 'new_order' ? 'needs_review' : 'ready' }
 }
 
 export function useSeedDrafts(): WireDraft[] {
   const handled = useMailHandled()
   return useMemo(() => seedDrafts(now()).map((d) => decided(d, handled[d.id])), [handled])
 }
+
+export function useDraftHistory(draft: WireDraft | null): IntakeEvent[] {
+  const server = useIntakeCaps().view
+  const { me } = useSession()
+  const handled = useMailHandled()
+  const served = useDraft(server && draft ? draft.id : null).data?.history
+  const id = draft?.id
+  const seeded = useMemo(() => (!server && id ? seedHistory(id, handled[id], me.n, now()) : []), [server, id, handled, me.n])
+  return server ? (served ?? []) : seeded
+}
+
+const CANNOT_RETRY = 'This mail could not be read; ask the client to send it again.'
 
 const inView = (d: WireDraft, view: View) =>
   view === 'waiting' ? d.status === 'ready' || d.status === 'needs_review' : d.status === (view === 'created' ? 'created' : 'dismissed')
@@ -156,6 +170,12 @@ function useSeedWrites(drafts: WireDraft[]) {
         const d = find(id)
         return d && inView(d, 'waiting') ? save(id, { ...kept(id), dismissed: reason }) : closed
       },
+      retry: (id: string) => {
+        const d = find(id)
+        if (!d || !inView(d, 'waiting')) return closed
+        if (d.problem === 'too_large' || d.problem === 'unreadable') return Promise.resolve(refused(CANNOT_RETRY, 'intake.cannot_retry'))
+        return save(id, { ...kept(id), retried: now().toISOString() })
+      },
       reopen: (id: string) => {
         if (find(id)?.status !== 'dismissed') return Promise.resolve(refused('Only a dismissed draft can be reopened.', 'intake.draft_not_dismissed'))
         const { dismissed: _was, ...rest } = kept(id)
@@ -176,7 +196,7 @@ export function useChoices(): Choices {
   const counties = useCoverage().counties
   return useMemo(
     () => ({
-      client: clients.filter((c) => !server || c.id).map((c) => [server ? (c.id ?? '') : c.n, c.dn || c.n] as const),
+      client: clients.filter((c) => !server || c.id).map((c) => [server ? (c.id ?? '') : c.n, c.n] as const),
       product: server ? products.map((p) => [p.id, p.name] as const) : PRODUCTS.map((p) => [p.id, p.n] as const),
       county: counties.filter((c) => !server || c.id).map((c) => [server ? (c.id ?? '') : `${c.n}, ${c.st}`, `${c.n}, ${c.st}`] as const),
       due: TIERS,
@@ -185,9 +205,9 @@ export function useChoices(): Choices {
   )
 }
 
-const namesOf = (c: Choices): Names => {
+const namesOf = (c: Choices, codes: ReadonlyMap<string, string>): Names => {
   const find = (list: Choices['client']) => (id: string) => list.find(([v]) => v === id)?.[1] ?? id
-  return { client: find(c.client), product: find(c.product), county: find(c.county) }
+  return { client: find(c.client), code: (id) => codes.get(id) ?? find(c.client)(id), product: find(c.product), county: find(c.county) }
 }
 
 export function useInbox(view: View) {
@@ -200,14 +220,20 @@ export function useInbox(view: View) {
   const seed = useSeedDrafts()
   const seedWrites = useSeedWrites(seed)
   const choices = useChoices()
-  const names = useMemo(() => namesOf(choices), [choices])
+  const clients = useClients()
+  const names = useMemo(() => namesOf(choices, new Map(clients.map((c) => [server ? (c.id ?? '') : c.n, c.dn || c.n]))), [choices, clients, server])
   const lists = view === 'waiting' ? [review, ready] : view === 'created' ? [created] : [dismissed]
   const [a, b, c, e] = [review.data, ready.data, created.data, dismissed.data]
   const drafts = useMemo(() => {
     const fetched = view === 'waiting' ? [...(a ?? []), ...(b ?? [])] : (view === 'created' ? c : e) ?? []
     return queueOf(server ? fetched : seed.filter((d) => inView(d, view)))
   }, [server, seed, view, a, b, c, e])
-  const writes = server ? { change: live.change, create: live.create, apply: live.apply, dismiss: live.dismiss, reopen: live.reopen } : seedWrites
+  const paused = useIntakeAddress().data?.automatic_paused ?? false
+  const today = useMemo(
+    () => (server ? todayOf([...(a ?? []), ...(b ?? [])], c ?? [], true, paused) : todayOf(seed.filter((d) => inView(d, 'waiting')), seed.filter((d) => inView(d, 'created')), false, false)),
+    [server, seed, a, b, c, paused],
+  )
+  const writes = server ? { change: live.change, create: live.create, apply: live.apply, dismiss: live.dismiss, reopen: live.reopen, retry: live.retry } : seedWrites
   const counts = { created: server ? (c?.length ?? 0) : seed.filter((d) => inView(d, 'created')).length, dismissed: server ? (e?.length ?? 0) : seed.filter((d) => inView(d, 'dismissed')).length }
-  return { drafts, counts, loading: server && lists.some((q) => q.isLoading), failed: server && lists.some((q) => q.isError), capped: server && lists.some((q) => (q.data?.length ?? 0) >= 200), server, writes, names }
+  return { drafts, counts, loading: server && lists.some((q) => q.isLoading), failed: server && lists.some((q) => q.isError), capped: server && lists.some((q) => (q.data?.length ?? 0) >= 200), server, writes, names, today, paused }
 }

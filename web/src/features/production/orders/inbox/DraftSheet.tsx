@@ -1,18 +1,21 @@
 import { useState, type ReactNode } from 'react'
-import type { DraftChange, WireDraft } from '@/domain/intake/intake.api'
-import { GROUPS, isProblem, placeOf, targetOf, type FieldKey, type FieldRow, type Names } from '@/domain/intake/takeIn'
+import type { DraftChange, IntakeEvent, WireDraft } from '@/domain/intake/intake.api'
+import { problemLine, stepLine } from '@/domain/intake/history'
+import { GROUPS, batchOf, isProblem, placeOf, targetOf, type FieldKey, type FieldRow, type Names } from '@/domain/intake/takeIn'
 import { useChoices, type Choices } from '@/domain/intake/useInbox'
 import { cn } from '@/shared/lib/cn'
 import { tagOf, type DocSet, type Target } from '@/shared/lib/docView'
 import { MONTHS, TZ, fmtTime } from '@/shared/lib/format'
+import { dayLabel, istClock, istDay, zoneLabel } from '@/shared/lib/ist'
 import { Banner } from '@/shared/ui/Banner'
 import { Press } from '@/shared/ui/Button'
 import { Chip } from '@/shared/ui/Chip'
 import { Select, Textarea } from '@/shared/ui/Controls'
+import { Timeline } from '@/shared/ui/DetailList'
 import { Fault } from '@/shared/ui/Fault'
 import { Field, ReadOnly } from '@/shared/ui/Form'
 import { Input } from '@/shared/ui/Input'
-import { ACTED, NEEDED, PICKED, bodyOf, changeText, startOf, statusLine, whenOf } from './draftText'
+import { ACTED, NEEDED, PICKED, bodyOf, changeText, startOf, statusLine, whenOf, withoutRepeats } from './draftText'
 import { FieldFix } from './FieldFix'
 
 const TITLE: Record<string, string> = { Order: 'Order details', Property: 'Property', People: 'People' }
@@ -44,6 +47,33 @@ function Tag({ t, set, onPoint }: { t: Target | null; set: DocSet | null; onPoin
     <Press label={`${text}: show where this was read`} className="tf-badge tf-badge--secondary hover:bg-surface3" onClick={() => onPoint(t, true)}>
       {text}
     </Press>
+  )
+}
+
+function History({ events, from, open }: { events: readonly IntakeEvent[]; from: string; open: boolean }) {
+  const steps = events.map((e) => ({ e, ...stepLine(e, from) }))
+  const shown = withoutRepeats(steps)
+  const days = new Map<string, typeof shown>()
+  for (const s of shown) {
+    const day = istDay(new Date(s.e.at))
+    days.set(day, [...(days.get(day) ?? []), s])
+  }
+  return (
+    <details open={open || steps.some((s) => s.tone === 'bad')} className="border-t border-border py-4">
+      <summary className="tf-heading cursor-pointer">History · {shown.length} {shown.length === 1 ? 'step' : 'steps'}</summary>
+      {shown.length ? (
+        [...days].map(([day, list]) => (
+          <section key={day} aria-label={dayLabel(day)}>
+            <p className="mt-3 text-13 text-ink2">
+              {dayLabel(day)} · {zoneLabel()}
+            </p>
+            <Timeline entries={list.map((s, i) => ({ id: `${i}-${s.e.at}`, when: istClock(s.e.at), who: s.text, what: null, tone: s.tone }))} />
+          </section>
+        ))
+      ) : (
+        <p className="tf-muted mt-3">Nothing has been recorded for this mail yet.</p>
+      )}
+    </details>
   )
 }
 
@@ -106,6 +136,7 @@ function Control({ row, draft, choices, names, onFix }: { row: FieldRow; draft: 
 
 export function DraftSheet({
   draft,
+  history,
   rows,
   set,
   names,
@@ -113,10 +144,12 @@ export function DraftSheet({
   lit,
   busy,
   docs,
+  calm,
   onPoint,
   onFix,
 }: {
   draft: WireDraft
+  history: readonly IntakeEvent[]
   rows: readonly FieldRow[]
   set: DocSet | null
   names: Names
@@ -124,6 +157,7 @@ export function DraftSheet({
   lit: string | null
   busy: boolean
   docs: ReactNode
+  calm: boolean
   onPoint: Point
   onFix: (body: DraftChange) => Promise<string | null>
 }) {
@@ -133,9 +167,17 @@ export function DraftSheet({
   const like = open ? draft.duplicate_of_order_number : null
   const made = draft.duplicate_of_order_created_at
   const m = draft.message
+  const meta = [
+    draft.client_id ? names.client(draft.client_id) : null,
+    m.from_address,
+    draft.ordered_by_address && draft.ordered_by_address !== m.from_address ? `ordered by ${draft.ordered_by_name ?? draft.ordered_by_address}` : null,
+    `${fmtTime(whenOf(m.received_at, server))} ${TZ}`,
+    batchOf(draft),
+    m.attachments.length ? `${m.attachments.length} attached` : null,
+  ]
 
   const box = (r: FieldRow) => {
-    const problem = open && isProblem(r.state)
+    const problem = open && !calm && isProblem(r.state)
     const marks = (
       <span className="flex flex-wrap items-center gap-1.5">
         {problem ? <Chip kind="r">Check</Chip> : ACTED.has(r.state) ? <Chip kind="v">✓ Checked</Chip> : null}
@@ -172,18 +214,17 @@ export function DraftSheet({
 
   return (
     <div className="min-w-0">
-      <p className="text-13 break-words text-ink2">
-        {m.from_address} · {fmtTime(whenOf(m.received_at, server))} {TZ}
-        {m.attachments.length ? ` · ${m.attachments.length} attached` : ''}
-      </p>
+      <p className="text-13 break-words text-ink2">{meta.filter(Boolean).join(' · ')}</p>
+      {draft.client_via === 'forward' ? <p className="text-13 text-ink2">Matched from a forwarded mail</p> : null}
       {m.attachments_dropped ? (
         <p className="text-13 text-ink2">
           {m.attachments_dropped} attachment{m.attachments_dropped === 1 ? ' was' : 's were'} too large or not allowed, and not kept.
         </p>
       ) : null}
-      <h2 className="mt-1 text-xl font-semibold break-words">{placeOf(draft) ?? m.subject ?? 'No address read'}</h2>
+      <h2 className="mt-1 scroll-mt-[calc(var(--topbar-height)+--spacing(4))] text-xl font-semibold break-words">{placeOf(draft) ?? m.subject ?? 'No address read'}</h2>
       <p className={cn('mt-1 text-sm', left || like ? 'text-warning-text' : 'text-ink2')}>{statusLine(draft, open ? left : 0)}</p>
       <div className="mt-3 mb-4">{docs}</div>
+      {draft.problem ? <Banner tone="warning" title={problemLine(draft.problem, history)} /> : null}
       {like ? (
         <Banner tone="warning" title={`Looks like order ${like}${made ? `, created ${dayMonth(whenOf(made, server))}` : ''}.`}>
           {changeText(draft, names)}
@@ -217,6 +258,7 @@ export function DraftSheet({
           )}
         </div>
       </section>
+      <History events={history} from={m.from_address} open={!!draft.problem} />
     </div>
   )
 }

@@ -293,7 +293,7 @@ def test_the_trace_explains_each_narrowing_and_ends_with_the_pick() -> None:
     assert "target" in keys
     assert keys[-1] == "emptiest"
     assert found.trace[-1].left == 1
-    assert "A" in found.reason
+    assert found.reason.startswith("Most room: 0 ")
 
 
 def test_stale_means_a_hard_break_or_a_lost_day_and_soft_ones_only_when_strict() -> None:

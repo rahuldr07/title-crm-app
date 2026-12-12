@@ -1,6 +1,8 @@
+import base64
 import hashlib
 import hmac
 import logging
+from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid7
@@ -39,6 +41,29 @@ def signed(
     fresh = abs(now - sent) <= TOLERANCE
     matches = hmac.compare_digest(sign(secret, timestamp, body).encode(), signature.encode())
     return matches and fresh
+
+
+def svix_signed(secret: str, headers: Mapping[str, str], body: bytes, now: datetime) -> bool:
+    message_id = headers.get("svix-id")
+    timestamp = headers.get("svix-timestamp")
+    signatures = headers.get("svix-signature")
+    if message_id is None or timestamp is None or signatures is None or not timestamp.isascii():
+        return False
+    if not timestamp.isdigit() or len(timestamp) > TIMESTAMP_DIGITS:
+        return False
+    if abs(now - datetime.fromtimestamp(int(timestamp), UTC)) > TOLERANCE:
+        return False
+    try:
+        key = base64.b64decode(secret.removeprefix("whsec_"))
+    except ValueError:
+        return False
+    digest = hmac.new(key, f"{message_id}.{timestamp}.".encode() + body, hashlib.sha256).digest()
+    expected = base64.b64encode(digest)
+    return any(
+        hmac.compare_digest(expected, entry[3:].encode())
+        for entry in signatures.split()
+        if entry.startswith("v1,")
+    )
 
 
 async def receive(

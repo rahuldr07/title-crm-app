@@ -152,7 +152,7 @@ export function narrowPool(o: Candidate, stage: string, opts: NarrowOptions = {}
   const p = pool[0]
   if (!p) return stop('self', 'r4')
 
-  const note = `emptiest — ${p.n} at ${at(p.id)}/${p.cap}`
+  const note = `Most room: ${at(p.id)} of ${p.cap} before this`
   steps.push({ r: 'r8', before: pool.length, after: pool.length, note })
   trace.push({ r: 'r8', left: 1, note })
 

@@ -1,11 +1,11 @@
 import { Icon } from '@/shared/ui/Icon'
-import { Suspense, lazy, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
 import { useShortcuts } from '@/shared/hooks/useShortcuts'
 import { cn } from '@/shared/lib/cn'
-import { docsKept, keepDocs, type DocSet, type Target } from '@/shared/lib/docView'
+import { DOCK_ROOM, docsKept, keepDocs, type DocSet, type Target } from '@/shared/lib/docView'
 import { Btn, IconButton } from './Button'
 import { focusablesIn } from './focusTrap'
 import { Loading, SkeletonLines } from './Skeleton'
@@ -24,6 +24,7 @@ export function DocDock({
   onOpen,
   popOut,
   button = true,
+  mainMin,
   children,
 }: {
   set: DocSet | null
@@ -34,6 +35,7 @@ export function DocDock({
   onOpen: (open: boolean) => void
   popOut: string | null
   button?: boolean
+  mainMin?: number
   children: ReactNode
 }) {
   const { me } = useSession()
@@ -47,18 +49,50 @@ export function DocDock({
   const opener = useRef<Element | null>(null)
   const keys = useMemo(() => (set ? { o: () => onOpen(!open) } : {}), [set, open, onOpen])
   useShortcuts(keys)
+  const narrow = !phone && !!mainMin && rowWidth > 0 && rowWidth < DOCK_ROOM.panelPx + mainMin * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16)
+  const overlay = phone || narrow
+  const latest = useRef({ open, onOpen })
+  const quiet = useRef(false)
+  const shut = useRef(false)
+  const wasNarrow = useRef(false)
+  useLayoutEffect(() => {
+    latest.current = { open, onOpen }
+  })
+  useLayoutEffect(() => {
+    if (wasNarrow.current === narrow) return
+    wasNarrow.current = narrow
+    const now = latest.current
+    if (narrow && now.open) {
+      shut.current = true
+      quiet.current = true
+      now.onOpen(false)
+    } else if (!narrow && shut.current && !now.open) {
+      shut.current = false
+      quiet.current = true
+      now.onOpen(true)
+    } else if (!narrow && now.open && (!document.activeElement || document.activeElement === document.body)) {
+      const back = opener.current instanceof HTMLElement && opener.current.isConnected && opener.current !== document.body ? opener.current : document.querySelector<HTMLElement>('[aria-keyshortcuts="o"]')
+      back?.focus()
+    }
+  }, [narrow])
 
   useEffect(() => {
     if (was.current === open) return
     was.current = open
+    if (quiet.current) {
+      quiet.current = false
+      return
+    }
+    shut.current = false
     keepDocs(me.id, { closed: !open })
     if (open) opener.current = document.activeElement
     else if (opener.current instanceof HTMLElement && opener.current.isConnected) opener.current.focus()
   }, [open, me.id])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const box = row.current
     if (!box) return
+    setRowWidth(box.getBoundingClientRect().width)
     const seen = new ResizeObserver(() => setRowWidth(box.getBoundingClientRect().width))
     seen.observe(box)
     return () => seen.disconnect()
@@ -76,8 +110,8 @@ export function DocDock({
 
   const shown = !!set && open
   useEffect(() => {
-    if (shown && phone) sheet.current?.focus()
-  }, [shown, phone])
+    if (shown && overlay && !quiet.current) sheet.current?.focus()
+  }, [shown, overlay])
 
   const resize = (f: number) => {
     const box = row.current
@@ -159,7 +193,7 @@ export function DocDock({
   return (
     <div ref={row} className="flex items-start">
       <div className="min-w-0 flex-1">{children}</div>
-      {shown && !phone ? (
+      {shown && !overlay ? (
         <>
           <div
             role="separator"
@@ -177,7 +211,7 @@ export function DocDock({
           <aside
             aria-label="The client's order form"
             className="sticky top-(--topbar-height) flex h-[calc(100dvh-var(--topbar-height)---spacing(4))] min-w-0 flex-col overflow-hidden rounded-card border border-border"
-            style={{ flex: `0 0 clamp(280px, ${Math.round(width * 1000) / 10}%, 70%)` }}
+            style={{ flex: `0 0 clamp(280px, ${Math.round(width * 1000) / 10}%, ${mainMin ? `min(70%, calc(100% - ${mainMin}rem))` : '70%'})` }}
           >
             {panel}
           </aside>
@@ -191,18 +225,24 @@ export function DocDock({
             document.body,
           )
         : null}
-      {shown && phone
+      {shown && overlay
         ? createPortal(
-            <div
-              ref={sheet}
-              role="dialog"
-              aria-modal="true"
-              aria-label="The client's order form"
-              tabIndex={-1}
-              className="fixed inset-0 z-(--z-overlay) flex flex-col bg-background pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]"
-              onKeyDown={trap}
-            >
-              {panel}
+            <div className={cn(narrow && 'fixed inset-0 z-(--z-overlay) flex justify-end bg-(--scrim)')} onClick={(e) => (e.target === e.currentTarget ? onOpen(false) : undefined)}>
+              <div
+                ref={sheet}
+                role="dialog"
+                aria-modal="true"
+                aria-label="The client's order form"
+                tabIndex={-1}
+                className={
+                  narrow
+                    ? 'flex h-full w-[min(36rem,100%)] flex-col bg-background shadow-modal'
+                    : 'fixed inset-0 z-(--z-overlay) flex flex-col bg-background pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]'
+                }
+                onKeyDown={trap}
+              >
+                {panel}
+              </div>
             </div>,
             document.body,
           )

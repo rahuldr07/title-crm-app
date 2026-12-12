@@ -57,6 +57,12 @@ def stored(tmp_path: Path, app_url: str, monkeypatch: pytest.MonkeyPatch) -> Ite
     settings.cache_clear()
 
 
+@pytest.fixture
+def keyed(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("TITLECRM_ANTHROPIC_API_KEY", "sk-test")
+    settings.cache_clear()
+
+
 @pytest.fixture(autouse=True)
 async def staff(company_engine: AsyncEngine, tenant: UUID) -> None:
     PEOPLE[tenant] = await person(company_engine, tenant)

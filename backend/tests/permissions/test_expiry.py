@@ -166,7 +166,7 @@ async def test_the_person_and_the_giver_are_told_once_when_the_second_role_ends(
         (
             giver,
             "security_alert",
-            "A colleague's second role has ended",
+            "Asha Rao's second role has ended",
             "Payroll cover, which you gave until 2 Nov 2026, has ended.",
             None,
         ),

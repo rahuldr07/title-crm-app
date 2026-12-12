@@ -1,6 +1,6 @@
 import re
-from collections.abc import Sequence
-from dataclasses import dataclass
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Literal
 from uuid import UUID
@@ -172,7 +172,19 @@ MAX_ITEM = 500
 MAX_HEADING = 40
 MAX_CITY = 60
 PLACES = ("city", "state", "zip")
-QUOTED = re.compile(r"^(?:>|On .{0,80} wrote:$|-{2,}\s*Original Message)", re.IGNORECASE)
+QUOTED = re.compile(r"^(?:>|On .{0,80} wrote:$)", re.IGNORECASE)
+FORWARD = re.compile(
+    r"^(?:-{2,}\s*(?:Forwarded message|Original Message)\s*-{2,}|_{10,}|Begin forwarded message:)$",
+    re.IGNORECASE,
+)
+GMAIL = re.compile(r"^-{2,}\s*Forwarded message\s*-{2,}$", re.IGNORECASE)
+HEADER = re.compile(r"^\*{0,2}(From|Date|Sent|Subject|To|Cc)\*{0,2}:\*{0,2}\s*(.*)$", re.IGNORECASE)
+LABEL_LIKE = re.compile(r"^[A-Za-z][\w /#.-]{0,30}:\s")
+REPLY = re.compile(r"^\s*(?:re|aw|sv)\s*:", re.IGNORECASE)
+MAX_HEADERS = 12
+SENDER = re.compile(r"[\w.+'-]+@[\w-]+(?:\.[\w-]+)+")
+NAME_TAIL = re.compile(r"(?:\s|<|\[mailto:|[\"'*])+$", re.IGNORECASE)
+MAX_ADDRESS = 320
 
 
 class Tier(StrEnum):
@@ -204,11 +216,45 @@ class CountyFact:
 
 
 @dataclass(frozen=True, slots=True)
+class Alias:
+    id: UUID
+    target: UUID
+    learned_from: UUID | None
+
+
+@dataclass(frozen=True, slots=True)
+class Aliases:
+    addresses: Mapping[str, Alias]
+    products: Mapping[str, Alias]
+    counties: Mapping[str, Alias]
+
+
+NO_ALIASES = Aliases({}, {}, {})
+
+
+@dataclass(frozen=True, slots=True)
+class Learned:
+    id: UUID
+    kind: str
+    client_id: UUID | None
+    text: str
+    target: UUID
+    learned_from: UUID | None
+
+
+@dataclass(frozen=True, slots=True)
 class Mail:
     from_address: str
     from_name: str | None
     subject: str
     text: str
+    reply: bool = field(init=False)
+    chain: tuple[Forward, ...] = field(init=False)
+
+    def __post_init__(self) -> None:
+        reply = REPLY.match(self.subject) is not None
+        object.__setattr__(self, "reply", reply)
+        object.__setattr__(self, "chain", forwards(self.text.split("\n"), reply=reply))
 
 
 @dataclass(frozen=True, slots=True)
@@ -250,6 +296,7 @@ class Read:
     instructions: tuple[Instruction, ...]
     former_names: tuple[str, ...]
     scanned: bool = False
+    said: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -270,16 +317,123 @@ class Pair:
     last: bool
 
 
+@dataclass(frozen=True, slots=True)
+class Forward:
+    start: int
+    end: int
+    address: str
+    name: str | None
+    subject: str
+    date: str
+
+
+def _folded(lines: Sequence[str], at: int, previous: str) -> bool:
+    if LABEL_LIKE.match(lines[at].strip()):
+        return False
+    following = lines[at + 1].strip() if at + 1 < len(lines) else ""
+    return HEADER.match(following) is not None or previous.rstrip().endswith((",", "<"))
+
+
+def _block(lines: Sequence[str], start: int, first: int, *, unmarked: bool) -> Forward | None:
+    fields: dict[str, str] = {}
+    last = ""
+    end = first
+    while end < len(lines) and lines[end].strip():
+        if end - first >= MAX_HEADERS:
+            return None
+        line = lines[end].strip()
+        header = HEADER.match(line)
+        if header:
+            last = header.group(1).lower()
+            fields.setdefault(last, header.group(2).strip()[:MAX_LINE])
+        elif not last:
+            return None
+        elif _folded(lines, end, fields[last]):
+            fields[last] = f"{fields[last]} {line}"[:MAX_LINE]
+        else:
+            break
+        end += 1
+    found = SENDER.search(fields.get("from", ""))
+    if not found:
+        return None
+    if unmarked and not ("subject" in fields and ("sent" in fields or "date" in fields)):
+        return None
+    name = NAME_TAIL.sub("", fields["from"][: found.start()]).strip(" \"'*")[:MAX_NAME]
+    return Forward(
+        start,
+        end + 1 if end < len(lines) and not lines[end].strip() else end,
+        found.group().lower()[:MAX_ADDRESS],
+        name or None,
+        fields.get("subject", ""),
+        fields.get("date") or fields.get("sent", ""),
+    )
+
+
+def _marked(lines: Sequence[str], start: int) -> Forward | None:
+    first = start + 1
+    while first < min(start + 3, len(lines)) and not lines[first].strip():
+        first += 1
+    return _block(lines, start, first, unmarked=False)
+
+
+def _unmarked(lines: Sequence[str], at: int) -> Forward | None:
+    header = HEADER.match(lines[at].strip())
+    if not header or header.group(1).lower() != "from" or (at and lines[at - 1].strip()):
+        return None
+    return _block(lines, at, at, unmarked=True)
+
+
+def forwards(lines: Sequence[str], *, reply: bool = False) -> tuple[Forward, ...]:
+    found: list[Forward] = []
+    index = 0
+    while index < len(lines):
+        line = lines[index].strip()
+        block = None
+        if FORWARD.match(line):
+            block = None if reply and not GMAIL.match(line) else _marked(lines, index)
+        elif not reply:
+            block = _unmarked(lines, index)
+        if block:
+            found.append(block)
+        index = block.end if block else index + 1
+    return tuple(found)
+
+
+def senders(mail: Mail) -> tuple[tuple[str, str | None], ...]:
+    found = [(f.address, f.name) for f in reversed(mail.chain)]
+    if mail.from_address:
+        found.append((mail.from_address, mail.from_name))
+    return tuple(found)
+
+
+def _quote(lines: Sequence[str], at: int, reply: bool) -> bool:
+    line = lines[at].strip()
+    if QUOTED.match(line):
+        return True
+    if not reply:
+        return False
+    return (FORWARD.match(line) is not None and not GMAIL.match(line)) or (
+        _unmarked(lines, at) is not None
+    )
+
+
 def email_source(mail: Mail) -> Source:
     lines: list[str] = [f"Subject: {mail.subject}"] if mail.subject.strip() else []
     wheres: list[Where] = [Where("email", None, None, None)] if lines else []
-    for number, raw in enumerate(mail.text.split("\n")):
-        line = raw.strip()
-        if QUOTED.match(line):
-            break
-        if line:
-            lines.append(line[:MAX_LINE])
-            wheres.append(Where("email", None, None, number))
+    text = mail.text.split("\n")
+    blocks = mail.chain
+    inside = {n for b in blocks for n in range(b.start, b.end)}
+    body = blocks[-1].end if blocks else 0
+    for run in (range(body, len(text)), range(body)):
+        for number in run:
+            if number in inside:
+                continue
+            if _quote(text, number, mail.reply):
+                break
+            line = text[number].strip()
+            if line:
+                lines.append(line[:MAX_LINE])
+                wheres.append(Where("email", None, None, number))
     return Source("email", "email", tuple(lines), tuple(wheres), scanned=False)
 
 
@@ -337,19 +491,51 @@ def _domain(address: str) -> str:
     return address.rsplit("@", maxsplit=1)[-1].lower() if "@" in address else ""
 
 
-def match_client(mail: Mail, clients: list[ClientFact]) -> tuple[UUID, str] | None:
-    sender = mail.from_address.lower()
-    if not sender:
-        return None
-    shown = f"From: {mail.from_name} <{sender}>" if mail.from_name else f"From: {sender}"
+@dataclass(frozen=True, slots=True)
+class ClientMatch:
+    id: UUID
+    shown: str
+    via: str
+    alias: UUID | None = None
+
+
+def client_of(sender: str, clients: list[ClientFact]) -> UUID | None:
     exact = [c for c in clients if c.email and c.email.lower() == sender]
     if len(exact) == 1:
-        return exact[0].id, shown
+        return exact[0].id
     domain = _domain(sender)
     if not domain or domain in PUBLIC_DOMAINS:
         return None
     same = {c.id for c in clients if c.email and _domain(c.email) == domain}
-    return (next(iter(same)), shown) if len(same) == 1 else None
+    return next(iter(same)) if len(same) == 1 else None
+
+
+def sender_is_client(mail: Mail, clients: list[ClientFact]) -> bool:
+    return bool(mail.from_address) and client_of(mail.from_address.lower(), clients) is not None
+
+
+def normal(text: str) -> str:
+    return " ".join(text.split()).casefold()
+
+
+def match_client(
+    mail: Mail, clients: list[ClientFact], aliases: Aliases = NO_ALIASES
+) -> ClientMatch | None:
+    found_senders = senders(mail)
+    for position, (address, name) in enumerate(found_senders):
+        sender = address.lower()
+        outer = bool(mail.from_address) and position == len(found_senders) - 1
+        found = client_of(sender, clients)
+        alias = None if found else aliases.addresses.get(normal(sender))
+        if alias:
+            found = alias.target
+        if found is not None:
+            who = f"{name} <{sender}>" if name else sender
+            via = alias.id if alias else None
+            if outer:
+                return ClientMatch(found, f"From: {who}", "sender", via)
+            return ClientMatch(found, f"Forwarded from: {who}", "forward", via)
+    return None
 
 
 def find_file_number(lines: list[str]) -> tuple[str, int] | None:
@@ -376,9 +562,25 @@ def _mentions(line: str, product: ProductFact) -> bool:
     return re.search(rf"(?<![\w-]){re.escape(product.code)}(?![\w-])", line) is not None
 
 
+def said_product(lines: list[str], ticked: Sequence[int] = ()) -> list[tuple[str, int]]:
+    labels = [PRODUCT_LABEL.match(line) for line in lines]
+    found = [
+        (line[m.end() :], at) for at, (line, m) in enumerate(zip(lines, labels, strict=True)) if m
+    ]
+    found += [(lines[at], at) for at in ticked if not labels[at]]
+    cut = [(text.strip(" ,.;:")[:MAX_VALUE], index) for text, index in found]
+    return [(text, index) for text, index in cut if text]
+
+
 def find_product(
-    lines: list[str], products: list[ProductFact], ticked: Sequence[int] = ()
+    lines: list[str],
+    products: list[ProductFact],
+    ticked: Sequence[int] = (),
+    aliases: Aliases = NO_ALIASES,
 ) -> tuple[UUID, int] | None:
+    for text, index in said_product(lines, ticked):
+        if alias := aliases.products.get(normal(text)):
+            return alias.target, index
     ordered = sorted(products, key=lambda p: (-len(p.name), p.code))
     labelled = [index for index, line in enumerate(lines) if PRODUCT_LABEL.match(line)]
     subject: list[int] = [0] if lines and lines[0].startswith("Subject:") else []
@@ -565,9 +767,7 @@ def _ticked(line: str) -> str:
     return " ".join(chosen)
 
 
-def find_county(
-    lines: list[str], counties: list[CountyFact], state: str | None, held: list[Pair]
-) -> tuple[UUID, int] | None:
+def said_county(lines: list[str], held: list[Pair]) -> list[tuple[str, int]]:
     named = [(pair.value, pair.index) for pair in held if pair.key == "county"]
     named += [
         (found.group(1), index)
@@ -575,15 +775,36 @@ def find_county(
         for pattern in (COUNTY_BEFORE, COUNTY_AFTER)
         for found in pattern.finditer(line)
     ]
+    return named
+
+
+def find_county(
+    lines: list[str],
+    counties: list[CountyFact],
+    state: str | None,
+    held: list[Pair],
+    aliases: Aliases = NO_ALIASES,
+) -> tuple[UUID, int] | None:
+    named = said_county(lines, held)
     for name, index in named:
-        words = name.lower().split()[:4]
-        for start in range(len(words)):
-            for end in range(len(words), start, -1):
-                wanted = " ".join(words[start:end])
-                matching = [c for c in counties if c.name.lower().removesuffix(" county") == wanted]
-                chosen = [c for c in matching if c.state == state] if state else matching
-                if len(chosen) == 1:
-                    return chosen[0].id, index
+        alias = aliases.counties.get(normal(name))
+        if alias and any(c.id == alias.target and c.state == state for c in counties):
+            return alias.target, index
+    for name, index in named:
+        if found := county_named(name, counties, state):
+            return found, index
+    return None
+
+
+def county_named(name: str, counties: list[CountyFact], state: str | None) -> UUID | None:
+    words = name.lower().split()[:4]
+    for start in range(len(words)):
+        for end in range(len(words), start, -1):
+            wanted = " ".join(words[start:end])
+            matching = [c for c in counties if c.name.lower().removesuffix(" county") == wanted]
+            chosen = [c for c in matching if c.state == state] if state else matching
+            if len(chosen) == 1:
+                return chosen[0].id
     return None
 
 
@@ -617,6 +838,7 @@ def read_source(
     clients: list[ClientFact],
     products: list[ProductFact],
     counties: list[CountyFact],
+    aliases: Aliases = NO_ALIASES,
 ) -> Read:
     lines = list(source.lines)
     loose = source.kind == "file"
@@ -625,14 +847,13 @@ def read_source(
     address = find_address(lines)
     place = find_place(lines, address, held)
     state = place["state"][0] if "state" in place else None
+    ticked = [at for at, line in enumerate(lines) if chosen[at] != line]
     hits: dict[str, tuple[object, int] | None] = {
         "client_file_number": find_file_number(lines),
-        "product_id": find_product(
-            chosen, products, [at for at, line in enumerate(lines) if chosen[at] != line]
-        ),
+        "product_id": find_product(chosen, products, ticked, aliases),
         "tier": find_tier(chosen),
         **{f"property_{name}": hit for name, hit in place.items()},
-        "county_id": find_county(lines, counties, state, held),
+        "county_id": find_county(lines, counties, state, held, aliases),
         "buyers": find_names(held, "buyers"),
         "sellers": find_names(held, "sellers"),
         "parcel_number": find_parcel(held),
@@ -648,9 +869,11 @@ def read_source(
         for name, hit in hits.items()
         if hit is not None
     }
-    client = match_client(mail, clients) if source.kind == "email" else None
+    client = match_client(mail, clients, aliases) if source.kind == "email" else None
     if client is not None:
-        fields["client_id"] = Found(client[0], Where(source.document, None, None, None), client[1])
+        fields["client_id"] = Found(
+            client.id, Where(source.document, None, None, None), client.shown
+        )
     return Read(
         fields,
         tuple(
@@ -659,4 +882,43 @@ def read_source(
         ),
         find_former(lines, held),
         source.scanned,
+        (
+            *(("product", text) for text, _ in said_product(chosen, ticked)),
+            *(("county", text) for text, _ in said_county(lines, held)),
+        ),
     )
+
+
+def aliases(
+    learned: Sequence[Learned],
+    mail: Mail,
+    clients: list[ClientFact],
+    products: list[ProductFact],
+    counties: list[CountyFact],
+    client: UUID | None = None,
+) -> Aliases:
+    targets = {
+        "client_address": {c.id for c in clients},
+        "product": {p.id for p in products},
+        "county": {c.id for c in counties},
+    }
+    kept = [row for row in learned if row.target in targets.get(row.kind, ())]
+    addresses = {
+        row.text: Alias(row.id, row.target, row.learned_from)
+        for row in kept
+        if row.kind == "client_address"
+    }
+    if client is None:
+        found = match_client(mail, clients, Aliases(addresses, {}, {}))
+        client = found.id if found else None
+
+    def overlaid(kind: str) -> dict[str, Alias]:
+        rows = [row for row in kept if row.kind == kind]
+        return {
+            row.text: Alias(row.id, row.target, row.learned_from)
+            for own in (False, True)
+            for row in rows
+            if (row.client_id is not None) == own and (not own or row.client_id == client)
+        }
+
+    return Aliases(addresses, overlaid("product"), overlaid("county"))

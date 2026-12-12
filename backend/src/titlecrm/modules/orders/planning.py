@@ -75,7 +75,7 @@ def breakdown(
     }
 
 
-async def plan_order(ctx: RequestContext, body: OrderCreate) -> OrderPlan:
+async def plan_order(ctx: RequestContext, body: OrderCreate, *, wait: bool = False) -> OrderPlan:
     received_at = body.received_at or ctx.now
     late = rules.check_received(received_at, ctx.now, "orders.backdate" in ctx.capabilities)
     if late is not None:
@@ -105,15 +105,22 @@ async def plan_order(ctx: RequestContext, body: OrderCreate) -> OrderPlan:
     checkpoints = dict(
         calendar.checkpoints(received_at, plan.turnaround_hours, body.product_id, body.tier.value)
     )
-    world = await load_world(ctx)
-    facts = OrderFacts(
-        client_id=body.client_id,
-        product_id=body.product_id,
-        stages=tuple(StageFacts(stage.value, False, None, None, None, ()) for stage in rules.Stage),
-    )
-    placed, unplaced = place_order(
-        world, facts, await load_counts(ctx, {world.plan_day}), world.plan_day
-    )
+    placed: list[Placed] = []
+    unplaced: list[Unplaced] = []
+    names: dict[UUID, str] = {}
+    if not wait:
+        world = await load_world(ctx)
+        facts = OrderFacts(
+            client_id=body.client_id,
+            product_id=body.product_id,
+            stages=tuple(
+                StageFacts(stage.value, False, None, None, None, ()) for stage in rules.Stage
+            ),
+        )
+        placed, unplaced = place_order(
+            world, facts, await load_counts(ctx, {world.plan_day}), world.plan_day
+        )
+        names = {p.account_id: p.name for p in world.people}
     return OrderPlan(
         received_at=received_at,
         found=found,
@@ -126,7 +133,7 @@ async def plan_order(ctx: RequestContext, body: OrderCreate) -> OrderPlan:
         county=county,
         placed=placed,
         unplaced=unplaced,
-        names={p.account_id: p.name for p in world.people},
+        names=names,
     )
 
 

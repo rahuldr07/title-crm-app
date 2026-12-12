@@ -1,5 +1,5 @@
 import type { Box, Doc, DocSet, Target } from '@/shared/lib/docView'
-import { attachmentHref, type DraftChange, type Documents, type pageImageHref, type Reading, type Source, type WireDraft } from './intake.api'
+import { attachmentHref, type DraftChange, type DraftKind, type Documents, type pageImageHref, type Reading, type Source, type WireDraft } from './intake.api'
 
 export type FieldKey = 'client' | 'file' | 'product' | 'due' | 'address' | 'county' | 'parcel' | 'sellers' | 'buyers' | 'lender' | 'legal'
 
@@ -39,6 +39,7 @@ export const WIRES: Record<FieldKey, readonly string[]> = {
 
 export interface Names {
   client: (id: string) => string
+  code: (id: string) => string
   product: (id: string) => string
   county: (id: string) => string
 }
@@ -58,6 +59,25 @@ const RANK = ['conflict', 'unreadable', 'missing', 'unsure', 'left_for_searcher'
 const ACTED = new Set(['typed', 'chosen', 'confirmed', 'left_for_searcher'])
 const MISSING: Reading = { state: 'missing', source: null, options: [], by: 'rules' }
 const TIER: Record<string, string> = { standard: 'Standard', priority: 'Priority', rush: 'Rush' }
+
+const PROBLEMS_OF_MAIL: Record<string, { chip: string; line: string }> = {
+  too_large: { chip: 'Couldn’t read: too large', line: 'This mail is too large to read. Ask the client to send it again.' },
+  unreadable: { chip: 'Couldn’t read the mail', line: 'This mail could not be read. Ask the client to send it again.' },
+  not_fetched: { chip: 'Couldn’t fetch the mail', line: 'The mail could not be fetched from the mail provider. Try again to fetch it.' },
+}
+
+const UNKNOWN_PROBLEM = { chip: 'Needs a look', line: 'This mail needs a look.' }
+
+export const problemOfMail = (problem: string): { chip: string; line: string } => PROBLEMS_OF_MAIL[problem] ?? UNKNOWN_PROBLEM
+
+export const KINDS: Record<Exclude<DraftKind, 'new_order'>, { word: string; tone: 'r' | 'b' | 'n'; chip: (number: string | null) => string }> = {
+  change: { word: 'a change', tone: 'r', chip: (n) => (n ? `Change to ${n}` : 'Change to an order') },
+  cancel: { word: 'a cancellation', tone: 'r', chip: (n) => (n ? `Cancel ${n}` : 'Cancel an order') },
+  question: { word: 'a question', tone: 'b', chip: () => 'A question' },
+  not_order: { word: 'not an order', tone: 'n', chip: () => 'Not an order' },
+}
+
+export const batchOf = (d: Pick<WireDraft, 'position' | 'orders_in_mail'>): string | null => (d.orders_in_mail > 1 ? `${d.position + 1} of ${d.orders_in_mail} in this mail` : null)
 
 export const isProblem = (state: string): boolean => PROBLEMS.has(state)
 
@@ -133,18 +153,21 @@ export const problemsOf = (rows: FieldRow[]): FieldKey[] => rows.filter((r) => i
 const problemKeys = (d: WireDraft): FieldKey[] => KEYS.filter((key) => hasProblem(d, key))
 
 export function chipOf(d: WireDraft): { text: string; tone: 'v' | 'r' | 'b' | 'n' } {
-  if (d.status === 'created') return { text: `Done · ${d.order_number ?? ''}`, tone: 'v' }
+  if (d.status === 'created') return { text: `${d.automatic ? 'Done automatically' : 'Done'} · ${d.order_number ?? ''}`, tone: 'v' }
   if (d.status === 'dismissed') return { text: 'Dismissed', tone: 'n' }
-  if (d.reading === 'reading') return { text: 'Still reading', tone: 'b' }
-  if (d.duplicate_of_order_number) return { text: `Looks like ${d.duplicate_of_order_number}`, tone: 'r' }
   const left = problemKeys(d).length
+  const filled = (d.problem === 'too_large' || d.problem === 'unreadable') && !left
+  if (d.problem && !filled) return { text: problemOfMail(d.problem).chip, tone: 'r' }
+  if (d.reading === 'reading') return { text: 'Still reading', tone: 'b' }
+  if (d.kind !== 'new_order') return { text: KINDS[d.kind].chip(d.duplicate_of_order_number), tone: KINDS[d.kind].tone }
+  if (d.duplicate_of_order_number) return { text: `Looks like ${d.duplicate_of_order_number}`, tone: 'r' }
   if (!left) return { text: 'Ready', tone: 'v' }
   const hard = Object.values(d.readings).some((r) => r.state === 'unsure' || r.state === 'unreadable')
   return { text: `${hard ? 'Hard to read · ' : ''}${left} to check`, tone: 'r' }
 }
 
 export const queueOf = (ds: readonly WireDraft[]): WireDraft[] =>
-  [...ds].sort((a, b) => Number(b.tier === 'rush') - Number(a.tier === 'rush') || a.message.received_at.localeCompare(b.message.received_at))
+  [...ds].sort((a, b) => Number(b.tier === 'rush') - Number(a.tier === 'rush') || a.message.received_at.localeCompare(b.message.received_at) || a.message.id.localeCompare(b.message.id) || a.position - b.position)
 
 const stem = (name: string): string => name.replace(/\.[^.]+$/, '').replace(/[_\s]+/g, ' ').trim()
 

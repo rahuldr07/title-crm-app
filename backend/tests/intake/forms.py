@@ -14,6 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from tests.intake.conftest import company
+from titlecrm.core.config import settings
 from titlecrm.core.database import transaction
 from titlecrm.core.jobs import Work
 from titlecrm.modules.intake import jobs
@@ -218,6 +219,33 @@ def inked(png: bytes, box: Box) -> bool:
         return darkest < 128
 
 
+def gmail_forward(senders: Sequence[str], body: str, subject: str = "Order 26-0412") -> str:
+    first, _, second = subject.partition(" ")
+    blocks: list[str] = []
+    for position, sender in enumerate(senders):
+        name, _, address = sender.partition("<")
+        shown = f"From: {sender}"
+        if len(sender) > 40:
+            shown = f"From: {name}<\n{address}"
+        lines = [
+            "---------- Forwarded message ---------",
+            shown,
+            "Date: Thu, Nov 5, 2026 at 12:15 PM",
+            f"Subject: {first}\n{second}",
+            "To: Desk <desk@receiver.example>",
+            "",
+        ]
+        if position < len(senders) - 1:
+            lines += ["Thanks & Regards,", name.strip() or address.split("@")[0], ""]
+        blocks.append("\n".join(lines))
+    return "\n".join(blocks) + "\n" + body + "\n"
+
+
+def rtf(lines: Sequence[str]) -> bytes:
+    body = "".join(f"{line}\\par\n" for line in lines)
+    return ("{\\rtf1\\ansi\\deff0 {\\fonttbl{\\f0 Helvetica;}}\\f0\\fs24 " + body + "}").encode()
+
+
 def mail(
     body: str,
     *,
@@ -247,4 +275,7 @@ async def reading(engine: AsyncEngine, tenant: UUID) -> list[UUID]:
 
 async def read_all(engine: AsyncEngine, tenant: UUID) -> None:
     for message in await reading(engine, tenant):
-        await jobs.read_documents(Work(company(tenant), engine), message)
+        work = Work(company(tenant), engine)
+        await jobs.read_documents(work, message)
+        if settings().anthropic_api_key is None:
+            await jobs.read_with_claude(work, message)

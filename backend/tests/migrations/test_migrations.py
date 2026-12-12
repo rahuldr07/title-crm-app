@@ -25,6 +25,16 @@ from titlecrm.core.database import SCHEMA_REVISION
 
 VENDORED = {"0003"}
 EXCLUDED = {
+    "0094": ("constraint-missing-not-valid",),
+    "0093": ("constraint-missing-not-valid", "require-concurrent-index-creation"),
+    "0092": ("constraint-missing-not-valid",),
+    "0091": (
+        "constraint-missing-not-valid",
+        "disallowed-unique-constraint",
+    ),
+    "0090": ("constraint-missing-not-valid",),
+    "0087": ("constraint-missing-not-valid",),
+    "0085": ("constraint-missing-not-valid",),
     "0083": ("require-concurrent-index-creation", "require-concurrent-index-deletion"),
     "0081": ("require-concurrent-index-creation", "require-concurrent-index-deletion"),
     "0080": ("constraint-missing-not-valid",),
@@ -994,3 +1004,59 @@ def test_0082_gives_the_lead_read_all_and_leaves_a_customised_lead_alone(
     assert after == {("Lead", 2, 1), ("Wider lead", 1, 0)}
     assert version == 2
     assert undone == before
+
+
+def test_0094_downgrade_turns_given_out_stages_into_manual_ones(
+    alembic_runner: MigrationContext, alembic_engine: Engine
+) -> None:
+    alembic_runner.migrate_up_to("0094")
+    tenant, client, product, order, who = uuid7(), uuid7(), uuid7(), uuid7(), uuid7()
+    with alembic_engine.begin() as db:
+        scoped(db, tenant)
+        db.execute(
+            text("INSERT INTO tenants (id, slug, name, status) VALUES (:t, :t, 'Co', 'active')"),
+            {"t": tenant},
+        )
+        db.execute(text("SELECT install_workflow_defaults(:t)"), {"t": tenant})
+        db.execute(
+            text(
+                "INSERT INTO accounts (id, tenant_id, email, name, status)"
+                " VALUES (:id, :t, 'a@acme.example', 'Asha', 'active')"
+            ),
+            {"id": who, "t": tenant},
+        )
+        db.execute(
+            text("INSERT INTO clients (id, tenant_id, code, name) VALUES (:i, :t, 'ABC', 'A')"),
+            {"i": client, "t": tenant},
+        )
+        db.execute(
+            text("INSERT INTO products (id, tenant_id, code, name) VALUES (:i, :t, 'PRO', 'P')"),
+            {"i": product, "t": tenant},
+        )
+        db.execute(
+            text(
+                "INSERT INTO orders (id, tenant_id, number, client_id, product_id, tier,"
+                " status_code, property_street, property_city, property_state, received_at,"
+                " promise_hours, turnaround_hours, due_at, fee, fee_breakdown, give_out_pending)"
+                " VALUES (:i, :t, 'ORD-1', :c, :p, 'standard', 'search', '1 Main', 'Austin',"
+                " 'TX', now(), 24, 24, now(), 30, '{}', true)"
+            ),
+            {"i": order, "t": tenant, "c": client, "p": product},
+        )
+        db.execute(
+            text(
+                "INSERT INTO order_stages (id, tenant_id, order_id, stage, status, assignee_id,"
+                " planned_on, placed_at, placement_source) VALUES (:i, :t, :o, 'search',"
+                " 'assigned', :w, current_date, now(), 'given_out')"
+            ),
+            {"i": uuid7(), "t": tenant, "o": order, "w": who},
+        )
+    alembic_runner.migrate_down_to("0093")
+    with alembic_engine.begin() as db:
+        scoped(db, tenant)
+        source = db.scalar(text("SELECT placement_source FROM order_stages"))
+    alembic_runner.migrate_up_to("0094")
+    with alembic_engine.begin() as db:
+        scoped(db, tenant)
+        waiting = db.scalar(text("SELECT give_out_pending FROM orders"))
+    assert (source, waiting) == ("manual", False)

@@ -112,6 +112,11 @@ async def client_contacts(ctx: RequestContext) -> list[ClientContact]:
     return [ClientContact(row.id, row.code, row.name, row.billing_email) for row in rows]
 
 
+async def automatic_clients(ctx: RequestContext) -> frozenset[UUID]:
+    rows = await ctx.db.scalars(select(Client.id).where(Client.active, Client.intake_automatic))
+    return frozenset(rows)
+
+
 async def active_products(ctx: RequestContext) -> list[ProductLabel]:
     rows = await ctx.db.scalars(
         select(Product).where(Product.active).order_by(Product.code, Product.id)

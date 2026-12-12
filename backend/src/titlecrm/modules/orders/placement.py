@@ -1,10 +1,10 @@
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
 from datetime import date
 from uuid import UUID
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import ColumnElement, and_, case, func, or_, select
 
 from titlecrm.core.context import RequestContext
 from titlecrm.core.jobs import defer
@@ -34,13 +34,15 @@ from titlecrm.modules.assignment import (
     StageFacts as StageFact,
 )
 from titlecrm.modules.orders import rules
-from titlecrm.modules.orders.loading import record_event, stop_marks
+from titlecrm.modules.orders.loading import load_statuses, record_event, stop_marks
 from titlecrm.modules.orders.models import Order, OrderStage
 from titlecrm.modules.staff import account_of_member
 
 THREAD_JOB = "chat.sync_order_thread"
 CLOSED = (rules.SENT, rules.CANCELED)
 URGENT = {GONE, Soft.UNAVAILABLE.value, Builtin.DEPARTMENT.value, Builtin.SELF_REVIEW.value}
+GIVE_OUT_LIMIT = 200
+TIER_RANK = {rules.Tier.RUSH: 0, rules.Tier.PRIORITY: 1, rules.Tier.STANDARD: 2}
 
 
 @dataclass(frozen=True, slots=True)
@@ -153,7 +155,7 @@ async def holders_moved(ctx: RequestContext, orders: Iterable[UUID]) -> None:
 async def auto_place(ctx: RequestContext, order: Order, world: World | None = None) -> None:
     held = await stages_of(ctx, order.id)
     facts = facts_of(order, held.values())
-    if all(s.finished or s.assignee is not None for s in facts.stages):
+    if order.give_out_pending or all(s.finished or s.assignee is not None for s in facts.stages):
         return
     await ensure_settings(ctx)
     world = world or await load_world(ctx)
@@ -261,17 +263,11 @@ def _put(facts: Facts, new: StageFact) -> Facts:
     return replace(facts, stages=tuple(new if s.stage == new.stage else s for s in facts.stages))
 
 
-def plan_replace(
-    world: World,
-    facts: dict[UUID, Facts],
-    visits: list[tuple[UUID, str]],
-    loads: Loads,
-    *,
-    strict: bool,
-) -> list[Step]:
+def plan_replace(world: World, work: OpenWork, loads: Loads, *, strict: bool) -> list[Step]:
     day = world.plan_day
+    facts = work.facts()
     steps: list[Step] = []
-    for order_id, stage in visits:
+    for order_id, stage in work.visits:
         known = facts[order_id]
         held = known.of(stage)
         old, was = held.assignee, held.planned_on
@@ -304,6 +300,8 @@ def plan_replace(
             bump(loads, old, was)
             steps.append(Step(order_id, stage, KEPT, old, None, was, codes))
     for order_id, known in facts.items():
+        if work.orders[order_id].give_out_pending:
+            continue
         placed, _ = place_order(world, known, loads, day)
         steps.extend(Step(order_id, one.stage, PLACED, None, one, one.day) for one in placed)
     return steps
@@ -324,9 +322,7 @@ async def replace_stale(
     work = await open_work(ctx, account, (first, last), lock=True)
     world = await load_world(ctx, work.days)
     loads = await load_counts(ctx, {world.plan_day, *work.days})
-    steps = plan_replace(
-        world, work.facts(), work.visits, loads, strict=rules_changed and world.rerun
-    )
+    steps = plan_replace(world, work, loads, strict=rules_changed and world.rerun)
     tally: defaultdict[str, int] = defaultdict(int)
     for step in steps:
         tally[step.kind] += 1
@@ -426,3 +422,22 @@ async def rest_of(ctx: RequestContext, order: Order, stages: Iterable[OrderStage
     world = await load_world(ctx)
     loads = await load_counts(ctx, {world.plan_day})
     return plan_rest(world, facts_of(order, stages), loads, world.plan_day)
+
+
+async def is_waiting(ctx: RequestContext) -> ColumnElement[bool]:
+    waits = [s.code for s in await load_statuses(ctx) if s.kind == rules.EXCEPTION]
+    return and_(Order.give_out_pending, Order.status_code.not_in([*CLOSED, *waits]))
+
+
+async def waiting_orders(
+    ctx: RequestContext, ids: Sequence[UUID] | None, *, lock: bool
+) -> list[Order]:
+    query = (
+        select(Order)
+        .where(await is_waiting(ctx))
+        .order_by(case(TIER_RANK, value=Order.tier), Order.due_at, Order.received_at, Order.id)
+        .limit(GIVE_OUT_LIMIT)
+    )
+    if ids is not None:
+        query = query.where(Order.id.in_(ids))
+    return list(await ctx.db.scalars(query.with_for_update() if lock else query))

@@ -48,7 +48,9 @@ def company(tenant: UUID) -> RequestContext:
 async def summary(engine: AsyncEngine, tenant: UUID, message: UUID) -> list[str]:
     async with transaction(engine, company(tenant), read_only=True) as ctx:
         held = await ctx.db.get_one(IntakeMessage, message)
-        draft = await ctx.db.scalar(select(IntakeDraft).where(IntakeDraft.message_id == message))
+        draft = await ctx.db.scalar(
+            select(IntakeDraft).where(IntakeDraft.message_id == message, IntakeDraft.position == 0)
+        )
     lines = [f"message {held.id}: {held.status.value}"]
     if draft is not None:
         lines.append(f"draft {draft.id}: {draft.status.value}")

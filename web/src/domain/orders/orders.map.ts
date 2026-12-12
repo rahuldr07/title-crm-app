@@ -95,6 +95,7 @@ export function orderFrom(w: WireOrder & { viewer?: WireViewer | null | undefine
     waiting: w.waiting ? { reason: w.waiting.reason, by: w.waiting.set_by_name, at: etWall(w.waiting.started_at) } : null,
     holder: w.holder_id ? { id: w.holder_id, name: w.holder_name ?? null, state: w.holder_state ?? null } : null,
     sentBack: w.sent_back,
+    giveOut: !!w.give_out_pending,
     charges: w.charge_count,
     viewer: w.viewer ? viewerFrom(w.viewer) : null,
   }
@@ -146,6 +147,7 @@ export function historyFrom(activity: readonly WireActivity[], look: Pick<Lookup
     const by = e.actor_name ?? who(e.actor_id)
     const at = etWall(e.occurred_at)
     const waitsOn = on ? (WAITS_ON[on] ?? null) : null
+    if (e.kind === 'created' && e.data.from_intake && !e.actor_id) return [at, 'Created automatically from mail', by, `Starts in ${name(e.to_status_code)}`]
     if (e.kind === 'created') return [at, 'Order received', by, `Starts in ${name(e.to_status_code)}`]
     if (e.kind === 'moved') return [at, `Moved to ${name(e.to_status_code)}`, by, joined([`from ${name(e.from_status_code)}`, waitsOn, e.reason, e.note])]
     if (e.kind === 'wait_started') return [at, `Moved to ${name(e.to_status_code)}`, by, joined([`from ${name(e.from_status_code)}`, WAITS_ON[text(e.data.waiting_on) ?? ''] ?? null, e.reason])]

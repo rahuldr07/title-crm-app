@@ -36,6 +36,7 @@ export function clientFrom(w: WireClient): Client {
     p: '',
     terms: w.invoices_every_order ? PER_ORDER : DEFAULT_TERMS,
     active: w.active,
+    intakeAutomatic: w.intake_automatic ?? false,
     priorityDivisor: w.priority_divisor,
     rushDivisor: w.rush_divisor,
     rushMinimumHours: w.rush_minimum_hours,

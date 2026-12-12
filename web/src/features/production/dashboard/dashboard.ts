@@ -4,11 +4,19 @@ import { curStageOf, isHeld } from '@/domain/assignment/sla'
 import { ownerOf } from '@/domain/orders/ordersFilter'
 import { deliveryOf, dueMeta, isOpen, orderState } from '@/domain/orders/orderState'
 import { personById } from '@/domain/people/roster'
-import { deptLoad, deptRoom, loadText, type LoadRow } from '@/domain/assignment/loadRows'
+import { canTakeMore, deptLoad, loadText, serverLoad, type LoadRow } from '@/domain/assignment/loadRows'
+import type { WireCapacity } from '@/domain/assignment/assignment.api'
 import { fmtDT, fmtTime, iso, spanText, TZ } from '@/shared/lib/format'
 
+export interface WorkLine {
+  dept: string
+  staff: string
+  work: string
+  room: string
+}
+
 export interface Need {
-  key: 'late' | 'nobody' | 'waiting' | 'look'
+  key: 'late' | 'nobody' | 'give' | 'waiting' | 'look'
   n: number
   title: string
   detail: string
@@ -20,6 +28,7 @@ export function needsOf(input: {
   late: number
   oldestLate?: string | undefined
   nobody: number
+  give?: number
   firstCheckpoint?: string | undefined
   approvals: number
   look: number
@@ -36,8 +45,16 @@ export function needsOf(input: {
         n: input.mayPlace ? nobody : 0,
         title: nobody === 1 ? 'order can start with nobody on it' : 'orders can start with nobody on them',
         detail: input.firstCheckpoint ?? '',
-        go: 'Give them out',
+        go: 'Open Nobody on it',
         to: { to: '/team', search: { tab: 'place' } },
+      },
+      {
+        key: 'give',
+        n: input.give ?? 0,
+        title: input.give === 1 ? 'order waiting to be given out' : 'orders waiting to be given out',
+        detail: '',
+        go: 'Open To give out',
+        to: { to: '/team', search: { tab: 'give' } },
       },
       {
         key: 'waiting',
@@ -60,6 +77,14 @@ export function needsOf(input: {
       detail: input.firstCheckpoint ?? '',
       go: 'Assign now',
       to: { to: '/team', search: { tab: 'place' } },
+    },
+    {
+      key: 'give',
+      n: input.give ?? 0,
+      title: input.give === 1 ? 'Order waiting to be given out' : 'Orders waiting to be given out',
+      detail: '',
+      go: 'Open ready to assign',
+      to: { to: '/team', search: { tab: 'give' } },
     },
     {
       key: 'waiting',
@@ -119,8 +144,17 @@ export function waitingNote(n: number, orders: readonly Order[], name: (code: st
 
 export const waitingCount = (orders: readonly Order[]): number => orders.filter(waiting).length
 
-const roomText = (d: { load: number; target: number; inn: number }): string =>
-  !d.inn ? 'Nobody available' : d.target <= 0 ? 'No target set' : d.target > d.load ? `${d.target - d.load} more task${d.target - d.load === 1 ? '' : 's'}` : 'Full'
+type DeptLoad = ReturnType<typeof deptLoad>[number]
 
-export const deptLines = (rows: readonly LoadRow[], reference = true): { dept: string; room: string; sub: string; avail: string; given: string }[] =>
-  deptLoad(rows).map((d) => ({ dept: d.dept, room: reference ? roomText(d) : deptRoom(d), avail: `${d.inn} of ${d.all}`, given: loadText(d.load, d.target), sub: `${d.inn} of ${d.all} available · ${loadText(d.load, d.target)} stages given out` }))
+const workLine = (d: DeptLoad): WorkLine => ({ dept: d.dept, staff: `${d.inn} of ${d.all}`, work: loadText(d.load, d.target), room: canTakeMore(d) })
+
+export const deptLines = (rows: readonly LoadRow[]): WorkLine[] => deptLoad(rows).map(workLine)
+
+const EMPTY = { load: 0, target: 0, inn: 0, all: 0 }
+
+const firstDept = (p: { departments: string[] }): string => p.departments[0] ?? ''
+
+export function serverWork(depts: readonly { code: string; name: string }[], cap: WireCapacity, name: (code: string) => string): WorkLine[] {
+  const rest = [...new Set(cap.people.map(firstDept))].filter((c) => !depts.some((d) => d.code === c)).map((code) => ({ code, name: code ? name(code) : 'No department' }))
+  return [...depts, ...rest].map((x) => workLine({ ...(deptLoad(serverLoad({ ...cap, people: cap.people.filter((p) => firstDept(p) === x.code) }))[0] ?? EMPTY), dept: x.name }))
+}

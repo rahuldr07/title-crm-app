@@ -191,6 +191,7 @@ export interface Client {
   terms: string
   active: boolean
   deal?: number | undefined
+  intakeAutomatic?: boolean | undefined
   priorityDivisor?: number | null | undefined
   rushDivisor?: number | null | undefined
   rushMinimumHours?: number | null | undefined
@@ -249,6 +250,7 @@ export interface ServerOrder {
   waiting: { reason: string | null; by: string | null; at: Date } | null
   holder: { id: string; name: string | null; state: HolderState | null } | null
   sentBack: boolean
+  giveOut?: boolean
   charges: number
   viewer: ServerViewer | null
 }

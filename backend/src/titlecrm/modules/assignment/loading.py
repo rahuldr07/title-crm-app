@@ -96,6 +96,25 @@ async def coverage_by_member(ctx: RequestContext) -> dict[UUID, rules.Coverage]:
     return found
 
 
+async def level_names(ctx: RequestContext) -> dict[UUID, str]:
+    named = dict(
+        (
+            await ctx.db.execute(
+                select(AssignmentLevelMember.staff_member_id, AssignmentLevel.name).join(
+                    AssignmentLevel, AssignmentLevel.id == AssignmentLevelMember.level_id
+                )
+            )
+        )
+        .tuples()
+        .all()
+    )
+    return {
+        p.account_id: named[p.member_id]
+        for p in (await placement_roster(ctx)).people
+        if p.member_id in named
+    }
+
+
 def as_rules(held: Iterable[CustomRuleOut]) -> tuple[rules.CustomRule, ...]:
     return tuple(
         rules.CustomRule(

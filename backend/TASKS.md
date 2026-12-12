@@ -25,7 +25,7 @@ invariants are in `web/CLAUDE.md`.
 - Title CRM is a multi-tenant B2B SaaS for US title-search and abstract companies whose production team
   (about 28 people per company) works from India. Scope document: `Title-CRM-PRD.pdf` (17 Sep 2026),
   written against the prototype.
-- Modules: order intake from email (AI extracts fields, a person confirms); the order pipeline
+- Modules: order intake from email (AI extracts fields; a person confirms, or the order is made by itself for a client an admin switched on); the order pipeline
   (Search → Search QC → Typing → Typing QC → RTS, with exception branches Doc Req, Hold, Fee Approval,
   Eff Date, Clarification, Canceled); a rules-based assignment engine; the SLA clock; invoicing in USD;
   leads; a full India HRMS (attendance, leave, payroll with PF/ESI/PT/TDS, payslips, statutory files,
@@ -656,9 +656,10 @@ of the task can start without it.
   BE-13: moving a linked account into or out of a department that carries grants (change, invite, reactivate) needs `permissions.manage` and a step-up and writes a permission event; `set_pay` needs a step-up for sealed and bank fields, locks the member `FOR NO KEY UPDATE`, maps a number clash by exact constraint name and returns `PayOut` only with `people.pay.view`; leaving or reactivating an account with a non-default role, a granting department or `permissions.manage` needs `permissions.manage` and a step-up, nobody records their own leaving, the last day is bounded to today and joining cannot pass it; CTC history is append-only `staff_ctc_history` (read with `people.pay.view` at `/pay/history`), chosen over un-redacting `annual_ctc` in the audit log because the audit log is read with `audit.view`, which does not imply pay access; the log scrubber hides `uan`, `esic_number`, `bank_ifsc`, `bank_account_name`, `annual_ctc` and `csv`; a QC pairing to a retired department is refused; personal fields (phone, personal email, address, emergency contact, date of birth) are returned only to `people.manage` holders and the person.
   BE-18, BE-22, BE-23: money columns are excluded from the audit log; the invoice-lines trigger also runs on insert and checks the new invoice, and `void_note`, `created_by_id` and `issued_by_id` freeze with the invoice; an order's ratings are limited to the rater and the rated person without `quality.view`; a rating older than the stage's latest finish no longer counts after a redo; an order on an issued invoice cannot be reopened until the invoice is fully credited (a trigger, answered as 409 `orders.invoiced`) and issuing holds the orders `FOR SHARE`; lead CSV import answers 422 on `csv.Error`; invoices gain a `credited` status and a `partly_paid` flag that survives overdue; issue dates may not pass before the start of last month, and payments and credit notes may not pre-date the invoice; the CSV formula guard looks past leading whitespace and control characters; invoice filters run in SQL and the export is capped at 5000 invoices; `lock_lead` uses `FOR NO KEY UPDATE`; a closed lead cannot be re-flagged.
   Deferred: a department code race on concurrent creation, and the web screens for the credited status, CTC history and the `partly_paid` flag.
-- **BE-24 · Email intake** · depends on BE-15, BE-05, BE-11 · **In review (first cut)** (migrations 0059, 0080)
+- **BE-24 · Email intake** · depends on BE-15, BE-05, BE-11 · **In review (first cut)** (migrations 0059, 0080, 0093)
   Decided 12 Nov 2026: a forwarding address per company first, the storage provider chosen later, and
-  a person always confirms a draft. Built: `infrastructure/storage.py` (one interface, a local-disk
+  a person always confirms a draft (replaced for switched-on clients, 2 Dec 2026:
+  `backend/decisions/intake-automatic.md`). Built: `infrastructure/storage.py` (one interface, a local-disk
   driver, keys under the company's id); `intake_addresses`, `intake_messages`, `intake_attachments`
   and `intake_drafts`; `intake.receive_message` (company from the recipient, an unknown one logged
   and answered like any other; dedupe by event id, Message-ID and content hash; size and attachment
@@ -669,6 +670,28 @@ of the task can start without it.
   dismiss, reopen, attachment download) and `intake` in `/api/badges`; capabilities `intake.view` and
   `intake.manage`, two catalogue permissions in the orders area; `scripts/intake_send.py` for local
   trials. `ARCHITECTURE.md` section 8 has the design.
+  Nothing lost, and a history (2 Dec 2026, migrations 0085, 0086): every accepted mail is a draft at
+  store time (a mail too large or unreadable too, with its `problem`), every step is an
+  `intake_events` row returned as `history`, a job's last failure lands on the row, `intake.sweep`
+  repairs a row or a reading that stopped, and `POST /api/intake/drafts/{id}/retry` tries again.
+  Design in `ARCHITECTURE.md` section 8.
+  Forwarded mail and Word forms (2 Dec 2026, migration 0088): the rules read the innermost forwarded
+  body first and take the client from each sender of the chain, innermost first; the draft returns
+  `ordered_by_address` and `ordered_by_name`; an attached forward is written into the text; Word
+  order forms are converted by LibreOffice in the reading child; Claude reads every mail when the
+  key is set. Tested in `tests/intake/test_forwards.py`, `test_office.py` and the rules, parsing and
+  API tests; the Word cases need `soffice` and are skipped without it.
+  Sorting and splitting (3 Dec 2026, migration 0091): a draft has a `position` and a `kind`
+  (`new_order`, `change`, `cancel`, `question`, `not_order`); Claude's answer is a `ClaudeMail`, one
+  draft per order (at most 20), a change or cancel is linked to the open order and waits for a
+  person, a second reading keeps each position and closes only the extra open drafts; `DraftOut`
+  gains `kind`, `position` and `orders_in_mail`. Tested in `tests/intake/test_sorting.py`.
+  Learning (3 Dec 2026, migration 0092): `intake_aliases` keeps the text a person corrected a client,
+  product or county from; `GET /api/intake/aliases` and `POST /api/intake/aliases/{id}/remove`; the
+  rules try learned names first; `matched` and `learned` in the history. Tested in
+  `tests/intake/test_learning.py`; design in `ARCHITECTURE.md` section 8.
+  Mail in through Resend (2 Dec 2026, migration 0087): `POST /hooks/v1/inbound/resend` with the Svix
+  verifier, `intake.fetch_resend`, a `not_fetched` row that Try again fills, and `dmarc` on each message.
   Client order forms (23 Nov 2026, migration 0080; spec
   `docs/superpowers/specs/2026-11-23-pdf-orders-and-order-form-design.md`, the design in
   `ARCHITECTURE.md` section 8, web side in `TASKS.md` D4): `intake.read_documents` on the `pdf` queue

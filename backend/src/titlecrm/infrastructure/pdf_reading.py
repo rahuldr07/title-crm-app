@@ -2,12 +2,18 @@ import asyncio
 import ctypes
 import io
 import json
+import os
 import resource
+import shutil
+import signal
+import subprocess
 import sys
 import tempfile
 import warnings
+from contextlib import suppress
 from dataclasses import dataclass
 from enum import StrEnum
+from functools import partial
 from pathlib import Path
 
 import pypdfium2
@@ -20,9 +26,30 @@ from titlecrm.core.database import outside_transaction
 type Box = tuple[float, float, float, float]
 
 IMAGES = (b"\x89PNG", b"\xff\xd8\xff", b"II*\x00", b"MM\x00*")
+OFFICE = (b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1", b"PK\x03\x04", b"{\\rtf")
+OFFICE_ENDINGS = (".doc", ".docx", ".rtf", ".odt")
+OFFICE_TYPES = (
+    "application/msword",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/rtf",
+    "text/rtf",
+    "application/vnd.oasis.opendocument.text",
+)
 WIDTH = 1600
 THUMB = 160
 SCANNED_BELOW = 20
+MAX_FILE_BYTES = 256 << 20
+SCRIPTING = "/org.openoffice.Office.Common/Security/Scripting"
+SETTINGS = (
+    (SCRIPTING, "MacroSecurityLevel", "3"),
+    (SCRIPTING, "DisableMacrosExecution", "true"),
+    (SCRIPTING, "DisableActiveContent", "true"),
+    (SCRIPTING, "BlockUntrustedRefererLinks", "true"),
+    ("/org.openoffice.Office.Writer/Content/Update", "Link", "2"),
+    ("/org.openoffice.Office.Writer/Content/Update", "Field", "false"),
+    ("/org.openoffice.Office.Writer/Content/Update", "Chart", "false"),
+    ("/org.openoffice.Office.Calc/Content/Update", "Link", "1"),
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,7 +91,38 @@ UNREADABLE = FileReading(ReadState.UNREADABLE, 0, ())
 def kind_of(data: bytes, content_type: str, filename: str) -> str | None:
     if content_type == "application/pdf" or filename.lower().endswith(".pdf"):
         return "pdf" if b"%PDF-" in data[:1024] else None
+    name = filename.lower()
+    if (content_type in OFFICE_TYPES or name.endswith(OFFICE_ENDINGS)) and data.startswith(OFFICE):
+        ending = name.rpartition(".")[2]
+        if "." + ending in OFFICE_ENDINGS:
+            return ending
+        return (
+            "doc" if data.startswith(OFFICE[0]) else "rtf" if data.startswith(OFFICE[2]) else "docx"
+        )
     return "image" if data.startswith(IMAGES) else None
+
+
+def child_env(folder: Path) -> dict[str, str]:
+    return {
+        "PATH": os.environ.get("PATH", "/usr/local/bin:/usr/bin:/bin"),
+        "LANG": "C.UTF-8",
+        "HOME": str(folder),
+    }
+
+
+def write_profile(profile: Path) -> None:
+    items = "".join(
+        f'<item oor:path="{path}"><prop oor:name="{name}" oor:op="fuse">'
+        f"<value>{value}</value></prop></item>"
+        for path, name, value in SETTINGS
+    )
+    user = profile / "user"
+    user.mkdir(parents=True, exist_ok=True)
+    (user / "registrymodifications.xcu").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<oor:items xmlns:oor="http://openoffice.org/2001/registry" '
+        f'xmlns:xs="http://www.w3.org/2001/XMLSchema">{items}</oor:items>'
+    )
 
 
 async def read_file(data: bytes, content_type: str, filename: str) -> FileReading:
@@ -87,15 +145,17 @@ async def read_file(data: bytes, content_type: str, filename: str) -> FileReadin
             stdin=asyncio.subprocess.PIPE,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.DEVNULL,
+            start_new_session=True,
+            env=child_env(Path(tmp)),
         )
         try:
             out, _ = await asyncio.wait_for(child.communicate(data), found.pdf_read_seconds)
         except TimeoutError:
             return UNREADABLE
         finally:
-            if child.returncode is None:
-                child.kill()
-                await child.wait()
+            with suppress(ProcessLookupError):
+                os.killpg(child.pid, signal.SIGKILL)
+            await child.wait()
         if child.returncode != 0:
             return UNREADABLE
         if out.strip() == b"locked":
@@ -236,14 +296,48 @@ def read_image(data: bytes, folder: Path, max_pages: int) -> tuple[int, list[dic
         return getattr(image, "n_frames", 1), pages
 
 
+def read_office(
+    ending: str, data: bytes, folder: Path, max_pages: int
+) -> tuple[int, list[dict[str, object]]]:
+    soffice = shutil.which("soffice")
+    if soffice is None:
+        raise FileNotFoundError("soffice")
+    source = folder / f"source.{ending}"
+    source.write_bytes(data)
+    write_profile(folder / "profile")
+    subprocess.run(
+        [
+            soffice,
+            "--headless",
+            "--norestore",
+            "--nolockcheck",
+            f"-env:UserInstallation={(folder / 'profile').as_uri()}",
+            "--convert-to",
+            "pdf",
+            "--outdir",
+            str(folder / "out"),
+            str(source),
+        ],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        check=True,
+        env={"HOME": str(folder), "PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"},
+    )
+    return read_pdf((folder / "out" / "source.pdf").read_bytes(), folder, max_pages)
+
+
 def main() -> None:
     kind, tmp, max_pages, memory_mb, seconds = sys.argv[1:]
     memory = int(memory_mb) * 1024 * 1024
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    resource.setrlimit(resource.RLIMIT_FSIZE, (MAX_FILE_BYTES, MAX_FILE_BYTES))
     resource.setrlimit(resource.RLIMIT_AS, (memory, memory))
     resource.setrlimit(resource.RLIMIT_CPU, (int(seconds), int(seconds)))
     folder = Path(tmp)
-    reader = read_pdf if kind == "pdf" else read_image
+    reader = (
+        read_pdf if kind == "pdf" else read_image if kind == "image" else partial(read_office, kind)
+    )
     page_count, pages = reader(sys.stdin.buffer.read(), folder, int(max_pages))
     scanned = sum(bool(page["scanned"]) for page in pages)
     state = (

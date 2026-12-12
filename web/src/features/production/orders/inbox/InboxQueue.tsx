@@ -1,5 +1,5 @@
 import type { WireDraft } from '@/domain/intake/intake.api'
-import { chipOf, placeOf, type Names } from '@/domain/intake/takeIn'
+import { batchOf, chipOf, placeOf, type Names } from '@/domain/intake/takeIn'
 import { cn } from '@/shared/lib/cn'
 import { TZ, fmtTime } from '@/shared/lib/format'
 import { Press } from '@/shared/ui/Button'
@@ -14,6 +14,8 @@ export function InboxQueue({
   onPick,
   names,
   server,
+  id,
+  hidden,
 }: {
   drafts: readonly WireDraft[]
   current: string | null
@@ -21,9 +23,11 @@ export function InboxQueue({
   onPick: (id: string) => void
   names: Names
   server: boolean
+  id: string
+  hidden: boolean
 }) {
   return (
-    <nav aria-label="Emails" className="mb-(--stack) min-w-0">
+    <nav id={id} hidden={hidden} aria-label="Emails" className="mb-(--stack) min-w-0">
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-3">
         {drafts.map((d) => {
           const chip = chipOf(d)
@@ -32,10 +36,11 @@ export function InboxQueue({
           const time = `${fmtTime(whenOf(d.message.received_at, server))} ${TZ}`
           const rush = d.tier === 'rush'
           const open = d.id === current && shown
+          const batch = batchOf(d)
           return (
             <li key={d.id} className="min-w-0">
               <Press
-                label={[where, client, time, rush ? 'Rush' : null, chip.text].filter(Boolean).join(', ')}
+                label={[where, client, batch, time, rush ? 'Rush' : null, chip.text].filter(Boolean).join(', ')}
                 aria-current={d.id === current || undefined}
                 aria-expanded={open}
                 onClick={() => onPick(d.id)}
@@ -43,7 +48,7 @@ export function InboxQueue({
               >
                 <span className="text-sm font-semibold break-words">{where}</span>
                 <span className="text-13 text-ink2">
-                  {client} · {time}
+                  {[client, time, d.orders_in_mail > 1 ? `${d.position + 1}/${d.orders_in_mail}` : null].filter(Boolean).join(' · ')}
                 </span>
                 <span className="flex flex-wrap gap-1.5">
                   {rush ? <Chip kind="d">Rush</Chip> : null}

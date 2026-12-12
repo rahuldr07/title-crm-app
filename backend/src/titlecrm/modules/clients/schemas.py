@@ -106,7 +106,14 @@ class ClientUpdate(BaseModel):
     @model_validator(mode="before")
     @classmethod
     def required(cls, data: Any) -> Any:
-        return _never_null(data, "name", "invoices_every_order", "payment_terms_days", "timezone")
+        return _never_null(
+            data,
+            "name",
+            "invoices_every_order",
+            "payment_terms_days",
+            "timezone",
+            "intake_automatic",
+        )
 
     name: Name | SkipJsonSchema[None] = None
     invoices_every_order: StrictBool | SkipJsonSchema[None] = None
@@ -118,6 +125,7 @@ class ClientUpdate(BaseModel):
     billing_email: Email | None = None
     phone: Phone | None = None
     deal_value: DealValue | None = None
+    intake_automatic: StrictBool | SkipJsonSchema[None] = None
 
 
 class ClientOut(BaseModel):
@@ -136,6 +144,7 @@ class ClientOut(BaseModel):
     billing_email: str | None
     phone: str | None
     deal_value: Money | None
+    intake_automatic: bool
 
 
 class ClientFilter(BaseModel):

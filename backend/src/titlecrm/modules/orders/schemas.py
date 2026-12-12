@@ -230,6 +230,7 @@ class OrderOut(BaseModel):
     reopen_reason: str | None
     reopen_note: str | None
     lock_version: int
+    give_out_pending: bool
     stages: list[StageOut]
     waiting: WaitOut | None = None
     holder_id: UUID | None = None
@@ -761,6 +762,112 @@ class ReplaceOut(BaseModel):
     cleared: int
     kept: int
     carried: int
+
+
+GiveOutIds = Annotated[list[UUID], Field(max_length=200)]
+
+
+class GiveOutPreview(BaseModel):
+    order_ids: GiveOutIds | None = None
+
+
+class GiveOut(BaseModel):
+    order_ids: Annotated[GiveOutIds, Field(min_length=1)]
+
+
+class PlacementStep(BaseModel):
+    rule: str
+    left: int
+    note: str
+
+
+class GiveOutStage(BaseModel):
+    stage: Stage
+    checkpoint_at: Instant
+    department_name: str | None
+    person_id: UUID | None
+    person_name: str | None
+    level_name: str | None
+    load: int | None
+    target: int | None
+    day: Day | None
+    reason: str | None
+    cause: str | None
+    advice: str | None
+    trace: list[PlacementStep]
+
+
+class GiveOutOrder(BaseModel):
+    order_id: UUID
+    number: str
+    client_name: str
+    product_name: str
+    tier: Tier
+    due_at: Instant
+    stages: list[GiveOutStage]
+
+
+class GiveOutOut(BaseModel):
+    orders: list[GiveOutOrder]
+    skipped: list[str]
+
+
+class WaitingOrder(BaseModel):
+    order_id: UUID
+    number: str
+    client_name: str
+    product_name: str
+    tier: Tier
+    received_at: Instant
+    due_at: Instant
+    address: str
+
+
+class WaitingOut(BaseModel):
+    orders: list[WaitingOrder]
+    total: int
+
+
+class GivenFilter(BaseModel):
+    day: IsoDay | None = None
+    person: UUID | None = None
+
+
+class GivenRow(BaseModel):
+    order_id: UUID
+    number: str
+    client_name: str
+    product_name: str
+    tier: Tier
+    due_at: Instant
+    stage: Stage
+    department_id: UUID
+    department_name: str
+    department_order: int
+    person_id: UUID
+    person_name: str
+    level_name: str | None
+    source: str
+    placed_by_name: str | None
+    placed_at: Instant
+    reason: str | None
+    trace: list[PlacementStep]
+
+
+class GivenPerson(BaseModel):
+    person_id: UUID
+    staff_member_id: UUID | None
+    person_name: str
+    level_name: str | None
+    count: int
+    load: int
+    target: int | None
+
+
+class GivenOut(BaseModel):
+    day: Day
+    rows: list[GivenRow]
+    people: list[GivenPerson]
 
 
 class PreviewAssignee(BaseModel):

@@ -27,6 +27,7 @@ interface Mail {
   name: string
   subject: string
   files: [string, string, number][]
+  mail?: string
 }
 
 const BLANK: Omit<WireDraft, 'id' | 'created_at' | 'message'> = {
@@ -60,6 +61,13 @@ const BLANK: Omit<WireDraft, 'id' | 'created_at' | 'message'> = {
   duplicate_of_order_status: null,
   duplicate_of_order_version: null,
   duplicate_of_order_created_at: null,
+  problem: null,
+  kind: 'new_order',
+  position: 0,
+  orders_in_mail: 1,
+  automatic: false,
+  reasons: null,
+  decided_at: null,
 }
 
 function draft(at: Date, id: string, m: Mail, over: Partial<WireDraft>): WireDraft {
@@ -69,7 +77,7 @@ function draft(at: Date, id: string, m: Mail, over: Partial<WireDraft>): WireDra
     id,
     created_at: received,
     message: {
-      id: `${id}-mail`,
+      id: m.mail ?? `${id}-mail`,
       received_at: received,
       from_address: m.from,
       from_name: m.name,
@@ -162,6 +170,7 @@ function fax(at: Date): WireDraft {
   return draft(at, 'seed-ks-7714', { minutes: 27, from: 'fax@kesslerabstract.example', name: 'Kessler Abstract Co.', subject: 'Fax: search request (1 page)', files: [[f, 'fax_0548.pdf', 96_256]] }, {
     client_id: 'Kessler Abstract Co.',
     client_file_number: 'KS-7714',
+    reasons: ['dmarc'],
     product_id: 'TOS',
     property_street: '415 Quarry St',
     property_city: 'Easton',
@@ -247,4 +256,55 @@ function kept(at: Date): WireDraft {
   })
 }
 
-export const seedDrafts = (at: Date): WireDraft[] => [clean(at), conflict(at), fax(at), revision(at), kept(at)]
+function large(at: Date): WireDraft {
+  return draft(at, 'seed-lg-0033', { minutes: 14, from: 'closings@harborlight.example', name: 'T. Sample', subject: 'Closing package, 9 Pier Rd (scanned set)', files: [] }, {
+    problem: 'too_large',
+    reasons: ['client'],
+    missing: ['product_id', 'property_street', 'property_city', 'property_state'],
+  })
+}
+
+function batch(at: Date): WireDraft[] {
+  const f = 'seed-bt-0412-form'
+  const mail = { minutes: 65, from: 'orders@example.com', name: 'M. Sample', subject: 'Two orders: 31 Birch Ct and 77 Elm St', files: [[f, 'MGR_orders_0412.pdf', 212_992]] as [string, string, number][], mail: 'seed-bt-0412-mail' }
+  const order = (n: 1 | 2, street: string, zip: string, file: string, parcel: string, seller: string, buyer: string, state: Reading['state'] = 'read') =>
+    draft(at, `seed-bt-0412-${n}`, mail, {
+      status: state === 'read' ? 'ready' : 'needs_review',
+      client_id: 'MGR',
+      client_file_number: file,
+      product_id: 'LIEN',
+      property_street: street,
+      property_city: 'Johnstown',
+      property_state: 'PA',
+      property_zip: zip,
+      county_id: 'Cambria, PA',
+      parcel_number: parcel,
+      sellers: [seller],
+      buyers: [buyer],
+      position: n - 1,
+      orders_in_mail: 2,
+      readings: {
+        client_id: read(mailLine(null, 'orders@example.com')),
+        client_file_number: read(on(f, n, 3, `Our file no. ${file}`), 'claude', state),
+        product_id: read(on(f, n, 4, 'Search type ☒ Lien Search ☐ Legal & Vesting'), 'claude'),
+        tier: read(on(f, n, 5, 'Turnaround ☐ RUSH ☒ Standard'), 'claude'),
+        ...place(on(f, n, 7, `Address ${street}, Johnstown, PA ${zip}`), 'claude'),
+        county_id: read(on(f, n, 8, 'County Cambria'), 'claude'),
+        parcel_number: read(on(f, n, 9, `Parcel / Tax ID ${parcel}`), 'claude'),
+        sellers: read(on(f, n, 11, `Owner / Seller ${seller}`), 'claude'),
+        buyers: read(on(f, n, 12, `Buyer / Borrower ${buyer}`), 'claude'),
+      },
+    })
+  return [order(1, '31 Birch Ct', '15905', 'MGR-0412-A', '23-021-031.000', 'Pat J. Sample', 'Kim Example'), order(2, '77 Elm St', '15906', 'MGR-0412-B', '23-022-077.000', 'Jo K. Sample', 'Sam Example', 'unsure')]
+}
+
+function question(at: Date): WireDraft {
+  return draft(at, 'seed-q-0415', { minutes: 8, from: 'orders@example.com', name: 'M. Sample', subject: `Question about order ${KEPT}`, files: [] }, {
+    client_id: 'MGR',
+    kind: 'question',
+    missing: ['product_id', 'property_street', 'property_city', 'property_state'],
+    readings: { client_id: read(mailLine(null, 'orders@example.com')) },
+  })
+}
+
+export const seedDrafts = (at: Date): WireDraft[] => [clean(at), conflict(at), fax(at), ...batch(at), revision(at), question(at), kept(at), large(at)]

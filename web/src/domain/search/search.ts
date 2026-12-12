@@ -20,6 +20,7 @@ export interface FoundItem {
   label: string
   hint: string
   sub?: string
+  account?: string
 }
 
 export interface OrderFound {
@@ -57,8 +58,11 @@ export interface SeedScope {
   clients: boolean
   prospects: boolean
   invoices: boolean
-  leaveToday: boolean
+  leaveToday: (person: { id: string; dep: readonly string[] }) => boolean
 }
+
+export const leaveSeen = (me: { id: string; dep: readonly string[] } | null, can: (key: string) => boolean): SeedScope['leaveToday'] => (p) =>
+  can('leave.view') || (can('leave.approve') && !!me && (p.id === me.id || p.dep.some((d) => me.dep.includes(d))))
 
 const IDENTIFIERS = new Set(['number', 'parcel', 'client_file_number'])
 

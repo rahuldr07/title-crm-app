@@ -16,6 +16,7 @@ from titlecrm.modules.staff.queries import existing_members as existing_members
 from titlecrm.modules.staff.queries import lock_departments as lock_departments
 from titlecrm.modules.staff.queries import member_of_account as member_of_account
 from titlecrm.modules.staff.queries import members_in_departments as members_in_departments
+from titlecrm.modules.staff.queries import members_of_accounts as members_of_accounts
 from titlecrm.modules.staff.queries import names_of_accounts as names_of_accounts
 from titlecrm.modules.staff.queries import pay_identifiers as pay_identifiers
 from titlecrm.modules.staff.queries import payees as payees

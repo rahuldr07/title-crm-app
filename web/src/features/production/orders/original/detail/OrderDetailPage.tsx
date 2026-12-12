@@ -24,6 +24,7 @@ import { curStageOf } from '@/domain/assignment/sla'
 import { useStageName } from '@/domain/company/naming'
 import { wallNow } from '@/shared/lib/clock'
 import { useServerMyWork } from '@/domain/assignment/useAssignmentServer'
+import { useGiveOutModal } from '@/shared/editors/GiveOut'
 import { nextNumber, summarise } from '@/domain/assignment/serverQueue'
 import { myQueue } from '@/domain/orders/ordersFilter'
 import { viewQuery } from '@/domain/orders/ordersQuery'
@@ -46,7 +47,7 @@ import { lastOrdersView } from '@/features/production/orders/ordersView'
 import { ChargeForm } from '@/features/production/orders/detail/CostForm'
 import { OrderActivity } from './OrderActivity'
 import { OrderCharges } from './OrderCharges'
-import { CountyLinks } from './OrderSections'
+import { CountyLinks, MailHistory } from './OrderSections'
 import { OrderFacts } from './OrderFacts'
 import { DocumentsTab } from '@/features/production/orders/detail/RecordTabs'
 import { detailValues, shown as present } from '@/features/production/orders/detail/detailsForm'
@@ -54,7 +55,7 @@ import { OrderDetails } from '@/features/production/orders/detail/OrderDetails'
 import { spotsOf } from '@/features/production/orders/detail/orderForm'
 import { OrderHead } from '@/features/production/orders/detail/OrderHead'
 import { NotYourOrder } from '@/features/production/orders/detail/OrderUnavailable'
-import { ServerOrderEdit } from '@/features/production/orders/detail/ServerOrderEdit'
+import { ServerOrderDetails } from '@/features/production/orders/detail/ServerOrderEdit'
 import { SeedStagePick, ServerStagePick } from '@/features/production/orders/detail/StagePick'
 import { PassedPanel, WorkPanel, isWhereItIs } from '@/features/production/orders/detail/WorkPanel'
 import { focusPart } from '@/features/production/orders/detail/focusPart'
@@ -135,6 +136,8 @@ function OrderView({ base }: { base: Order }) {
   })
   const open = srv.stages.filter((s) => s.status !== 'finished' && !s.assignee).length > 1
   const assignAll = () => (real ? void assigner.assignAll().then(refuse) : flows.assignAll())
+  const giveOut = useGiveOutModal()
+  const waits = !!real?.giveOut && !closed
 
   const openNext = () => {
     if (!next) return toast({ title: 'Nothing else is waiting in your queue', text: 'Every other stage given to you today is finished.', tone: 'info' })
@@ -185,7 +188,7 @@ function OrderView({ base }: { base: Order }) {
     <>
       {folded ? <Status code={o.stt} /> : null}
       {o.prop ? (
-        <span className="inline-flex items-center gap-1 font-mono">
+        <span className="inline-flex items-center gap-1">
           {o.id}
           <CopyButton value={o.id} what="order number" />
         </span>
@@ -270,27 +273,39 @@ function OrderView({ base }: { base: Order }) {
           {passed?.order === o.id ? <PassedPanel line={passed.line} next={next?.id ?? null} onNext={openNext} onBack={() => navigate({ to: '/mywork' })} /> : folded ? null : work}
           <Card id="rail" collapsible defaultOpen={false}>
             <CardHead
-              title={`Stages · ${v.facts.promise}`}
+              title={`Stages · ${waits ? 'Waiting to be given out' : v.facts.promise}`}
               actions={
-                mayAssign && open ? (
-                  <Btn size="sm" variant="outline" onClick={assignAll}>
-                    Assign all
-                  </Btn>
-                ) : null
+                <>
+                  {mayAssign && waits && real ? (
+                    <Btn size="sm" onClick={() => giveOut([real.uuid])}>
+                      Give out
+                    </Btn>
+                  ) : null}
+                  {mayAssign && open ? (
+                    <Btn size="sm" variant="outline" onClick={assignAll}>
+                      Assign all
+                    </Btn>
+                  ) : null}
+                </>
               }
             />
             <CardBody>
               <Track label="Order progress" end="Sent" steps={rail} />
             </CardBody>
           </Card>
-          <OrderFacts me={me} orderId={o.id} facts={facts} before={before} />
-          {real ? <ServerOrderEdit srv={real} order={o.id} /> : null}
-          {docs.form ? <OrderDetails form={docs.form} set={docs.set} lit={lit} onPoint={point} /> : docs.failed ? null : <Note margin={0}>This order was typed in by hand, so it has no client form to read fields from.</Note>}
-          <div className="grid grid-flow-row-dense items-start gap-3 @min-[36rem]:grid-cols-3 [&_.tf-heading]:whitespace-nowrap [&>*:has([aria-expanded=true])]:col-span-full">
-            <OrderCharges rows={v.charges.costs.map((c) => ({ ...c, when: when(c.at) }))} total={v.charges.total} fee={v.charges.fee} note={v.charges.note} addOff={v.charges.addOff} onAdd={addCharge} />
+          {real ? (
+            <ServerOrderDetails srv={real} order={o.id} form={docs.form} place={v.place} set={docs.set} failed={docs.failed} lit={lit} onPoint={point} />
+          ) : docs.form ? (
+            <OrderDetails form={docs.form} detail={null} place={v.place} set={docs.set} failed={docs.failed} lit={lit} onPoint={point} edit={null} />
+          ) : (
+            <OrderFacts me={me} orderId={o.id} facts={facts} before={before} />
+          )}
+          <div className="grid items-start gap-3">
             <OrderActivity {...v.feed} when={when} busy={pending} postOff={v.noteOff} readOnly={!act} onPost={postNote} removable={(id) => act && !!real && v.feed.notes.some((n) => n.id === id && n.mine)} onRemove={(id) => void pageWrites.removeNote(id).then(refuse)} />
             <CountyLinks county={v.county} place={v.place} />
+            <OrderCharges rows={v.charges.costs.map((c) => ({ ...c, when: when(c.at) }))} total={v.charges.total} fee={v.charges.fee} note={v.charges.note} addOff={v.charges.addOff} onAdd={addCharge} />
             {real ? null : <DocumentsTab fold me={me} orderId={o.id} docs={docsOf(o.id)} locked={stageWorkRefusal(me, o.id, 'adding or editing its documents')} server={false} onRefuse={refuse} />}
+            {docs.history.length ? <MailHistory events={docs.history} /> : null}
           </div>
         </div>
       </DocDock>

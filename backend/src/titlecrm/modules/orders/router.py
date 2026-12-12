@@ -25,6 +25,11 @@ from titlecrm.modules.orders.schemas import (
     DeskOut,
     EntryPage,
     ExceptionsOut,
+    GivenFilter,
+    GivenOut,
+    GiveOut,
+    GiveOutOut,
+    GiveOutPreview,
     MyWorkOut,
     NoteCreate,
     NoteOut,
@@ -55,6 +60,7 @@ from titlecrm.modules.orders.schemas import (
     StageUnassign,
     TimeRange,
     TimeWorked,
+    WaitingOut,
     WorkFilter,
 )
 
@@ -228,6 +234,26 @@ async def my_work(wanted: Annotated[WorkFilter, fastapi.Query()], ctx: Query) ->
 @assignment_router.post("/rules/preview")
 async def preview_rule(body: RuleDraft, ctx: Query) -> RulePreview:
     return await queries.preview_rule(ctx, body)
+
+
+@assignment_router.get("/waiting")
+async def waiting_orders(ctx: Query) -> WaitingOut:
+    return await queries.waiting(ctx)
+
+
+@assignment_router.get("/given")
+async def given_out(wanted: Annotated[GivenFilter, fastapi.Query()], ctx: Query) -> GivenOut:
+    return await queries.given(ctx, wanted)
+
+
+@assignment_router.post("/give-out/preview")
+async def preview_give_out(body: GiveOutPreview, ctx: Query) -> GiveOutOut:
+    return await service.give_out(ctx, body, commit=False)
+
+
+@assignment_router.post("/give-out")
+async def give_out(body: GiveOut, ctx: Command) -> GiveOutOut:
+    return await service.give_out(ctx, body, commit=True)
 
 
 @assignment_router.post("/replace")

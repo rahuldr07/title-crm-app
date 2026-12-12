@@ -4,39 +4,62 @@ import hashlib
 import logging
 import re
 from collections.abc import AsyncIterator, Sequence
-from dataclasses import dataclass
-from datetime import UTC, datetime
+from dataclasses import dataclass, replace
+from datetime import UTC, datetime, timedelta
+from functools import partial
 from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid7
 
-from sqlalchemy import Row, or_, select, text
+from procrastinate import JobContext
+from sqlalchemy import Row, exists, or_, select, text, update
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from titlecrm.core import security
 from titlecrm.core.config import settings
-from titlecrm.core.context import RequestContext, Scope, SystemActor
+from titlecrm.core.context import RequestContext, Scope, SystemActor, platform_context
 from titlecrm.core.database import transaction
-from titlecrm.core.jobs import Work, task
-from titlecrm.infrastructure import claude, storage
+from titlecrm.core.errors import Problem
+from titlecrm.core.inbound import handled, receive
+from titlecrm.core.jobs import Work, current_engine, defer, in_flight, periodic, task
+from titlecrm.core.models import InboundEvent
+from titlecrm.infrastructure import claude, email, storage
 from titlecrm.infrastructure.pdf_reading import read_file
-from titlecrm.modules.intake import parsing
-from titlecrm.modules.intake.loading import CLAUDE, OPEN, READ
+from titlecrm.modules.intake import parsing, rules, service
+from titlecrm.modules.intake.history import Result, Step, note
+from titlecrm.modules.intake.loading import AUTOMATIC, CLAUDE, OPEN, READ, lock_message
 from titlecrm.modules.intake.models import (
     IntakeAttachment,
     IntakeDraft,
+    IntakeEvent,
     IntakeMessage,
     IntakePage,
+    MessageStatus,
 )
 from titlecrm.modules.intake.reading import (
     SCANNED,
     StoredFile,
     StoredPage,
+    conclude,
+    read_email_note,
     record_claude,
     record_pages,
+    reread,
 )
-from titlecrm.modules.intake.receiving import Incoming, Outcome, extract_draft, record
-from titlecrm.modules.intake.schemas import ClaudeReading
+from titlecrm.modules.intake.receiving import (
+    FETCH,
+    NOT_FETCHED,
+    TOO_LARGE,
+    Incoming,
+    Outcome,
+    Unfetched,
+    extract_draft,
+    new_draft,
+    record,
+    record_unfetched,
+    to_read,
+)
+from titlecrm.modules.intake.schemas import ClaudeMail, ResendMail
 
 log = logging.getLogger("titlecrm.intake")
 LOOKUP = text("SELECT tenant_id, address_id FROM intake_tenant_by_address(:local)")
@@ -44,6 +67,9 @@ LOCAL = re.compile(r"[a-z0-9][a-z0-9-]{0,62}[a-z0-9]")
 RECEIVER = "intake.receive"
 MAX_BYTES = 24_000_000
 MAX_IMAGES = 100
+STALE_AFTER = timedelta(minutes=10)
+SWEEP = "intake.sweep"
+STALE = text("SELECT tenant_id, message_id, kind FROM intake_stale_messages(:before)")
 PROMPT = (Path(__file__).parent / "templates" / "claude_reading.txt").read_text()
 
 
@@ -53,6 +79,8 @@ class Envelope:
     raw: bytes
     provider: str
     event_id: str
+    dmarc: str | None = None
+    delivered: tuple[UUID, UUID] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,15 +89,19 @@ class Receipt:
     message_id: UUID | None
 
 
+async def _lookup(ctx: RequestContext, recipient: str) -> Row[Any] | None:
+    local, _, domain = recipient.strip().lower().rpartition("@")
+    if domain == settings().intake_domain and LOCAL.fullmatch(local):
+        return (await ctx.db.execute(LOOKUP, {"local": local})).first()
+    return None
+
+
 async def _resolve(
     engine: AsyncEngine, envelope: Envelope, now: datetime
 ) -> tuple[UUID, UUID] | None:
-    local, _, domain = envelope.recipient.strip().lower().rpartition("@")
     anonymous = RequestContext(scope=Scope.ANONYMOUS, actor=SystemActor(RECEIVER), now=now)
     async with transaction(engine, anonymous) as ctx:
-        found = None
-        if domain == settings().intake_domain and LOCAL.fullmatch(local):
-            found = (await ctx.db.execute(LOOKUP, {"local": local})).first()
+        found = await _lookup(ctx, envelope.recipient)
         if found is None:
             await security.record(
                 ctx,
@@ -86,11 +118,97 @@ async def _resolve(
     return found.tenant_id, found.address_id
 
 
+async def take_resend(
+    engine: AsyncEngine, svix_id: str, mail: ResendMail, now: datetime | None = None
+) -> int:
+    now = now or datetime.now(UTC)
+    anonymous = RequestContext(scope=Scope.ANONYMOUS, actor=SystemActor(RECEIVER), now=now)
+    companies: dict[UUID, tuple[UUID, str]] = {}
+    async with transaction(engine, anonymous) as ctx:
+        for recipient in (*mail.received_for, *mail.to):
+            found = await _lookup(ctx, recipient)
+            if found is not None and found.tenant_id not in companies:
+                companies[found.tenant_id] = (found.address_id, recipient.strip().lower()[:320])
+        if not companies:
+            await security.record(
+                ctx,
+                "intake.rejected",
+                None,
+                {
+                    "provider": "resend",
+                    "event_id": svix_id[:200],
+                    "recipients": len(mail.received_for) + len(mail.to),
+                    "email_id": mail.email_id[:200],
+                },
+            )
+            return 0
+    for tenant_id, (address_id, recipient) in companies.items():
+        company = RequestContext(
+            scope=Scope.TENANT, actor=SystemActor(RECEIVER), tenant_id=tenant_id, now=now
+        )
+        payload = {
+            "email_id": mail.email_id,
+            "recipient": recipient,
+            "address_id": str(address_id),
+            "from": mail.sender[:320],
+            "subject": mail.subject[:500],
+        }
+        async with transaction(engine, company) as ctx:
+            await ctx.set_command(RECEIVER)
+            await receive(ctx, "resend.webhook", svix_id, payload, FETCH)
+    return len(companies)
+
+
+async def fetch_gave_up(work: Work, facts: dict[str, Any], error: str) -> None:
+    event = UUID(str(facts["event"]))
+    async with work.write() as ctx:
+        payload = await ctx.db.scalar(select(InboundEvent.payload).where(InboundEvent.id == event))
+        if payload is None:
+            return
+        await record_unfetched(
+            ctx,
+            Unfetched(
+                UUID(payload["address_id"]),
+                payload["recipient"],
+                payload["email_id"],
+                payload["from"],
+                payload["subject"],
+                error,
+            ),
+        )
+        await handled(ctx, event)
+
+
+@task(FETCH, attempts=5, on_give_up=fetch_gave_up)
+async def fetch_resend(work: Work, event: UUID) -> None:
+    async with work.read() as ctx:
+        payload = await ctx.db.scalar(select(InboundEvent.payload).where(InboundEvent.id == event))
+    if payload is None:
+        return
+    found = await email.received(payload["email_id"], parsing.MAX_MESSAGE_BYTES)
+    tenant_id = work.ctx.tenant_id
+    if tenant_id is None:
+        raise RuntimeError("The fetch job has no company")
+    envelope = Envelope(
+        payload["recipient"],
+        found.raw,
+        "resend",
+        payload["email_id"],
+        found.dmarc,
+        (tenant_id, UUID(payload["address_id"])),
+    )
+    receipt = await receive_message(work.engine, envelope)
+    if receipt.outcome is Outcome.REJECTED:
+        raise RuntimeError("The fetched mail was not delivered to its company")
+    async with work.write() as ctx:
+        await handled(ctx, event)
+
+
 async def receive_message(
     engine: AsyncEngine, envelope: Envelope, now: datetime | None = None
 ) -> Receipt:
     now = now or datetime.now(UTC)
-    resolved = await _resolve(engine, envelope, now)
+    resolved = envelope.delivered or await _resolve(engine, envelope, now)
     if resolved is None:
         log.warning("intake %s event refused: unknown recipient", envelope.provider)
         return Receipt(Outcome.REJECTED, None)
@@ -124,6 +242,7 @@ async def receive_message(
         raw_key=raw_key,
         attachment_keys=keys,
         parsed=parsed,
+        dmarc=envelope.dmarc or parsed.dmarc,
     )
     try:
         async with transaction(engine, company) as ctx:
@@ -146,13 +265,40 @@ async def file_body(key: str) -> AsyncIterator[bytes]:
     yield await storage.get(key)
 
 
-@task("intake.extract", attempts=3)
+async def gave_up(step: Step, work: Work, facts: dict[str, Any], error: str) -> None:
+    async with work.write() as ctx:
+        await ctx.set_command("intake.give_up")
+        event = UUID(str(facts["event"])) if "event" in facts else None
+        held = None
+        if event is not None:
+            held = await ctx.db.scalar(
+                select(IntakeMessage)
+                .where(IntakeMessage.inbound_event_id == event)
+                .with_for_update()
+            )
+            message = held.id if held else None
+        else:
+            message = UUID(str(facts["message"]))
+        if message is None:
+            return
+        await lock_message(ctx, message)
+        await ctx.db.execute(
+            update(IntakeDraft).where(IntakeDraft.message_id == message).values(reading="done")
+        )
+        await note(ctx, message, step, Result.FAILED, {"error": error})
+        if event is not None and held is not None:
+            if held.status is MessageStatus.NEW:
+                held.status = MessageStatus.DRAFTED
+            await handled(ctx, event)
+
+
+@task("intake.extract", attempts=3, on_give_up=partial(gave_up, Step.READ_EMAIL))
 async def extract(work: Work, event: UUID) -> None:
     async with work.write() as ctx:
         await extract_draft(ctx, event)
 
 
-@task(READ, queue="pdf", attempts=3)
+@task(READ, queue="pdf", attempts=3, on_give_up=partial(gave_up, Step.READ_FILES))
 async def read_documents(work: Work, message: UUID) -> None:
     async with work.read() as ctx:
         files = (
@@ -169,7 +315,12 @@ async def read_documents(work: Work, message: UUID) -> None:
             )
         ).all()
         tenant_id = ctx.tenant_id
-    if tenant_id is None or not files:
+    if tenant_id is None:
+        return
+    if not files:
+        async with work.write() as ctx:
+            await ctx.set_command(READ)
+            await conclude(ctx, message)
         return
     found: dict[UUID, StoredFile] = {}
     written: list[str] = []
@@ -210,7 +361,7 @@ def _block(kind: str, media_type: str, data: bytes) -> dict[str, object]:
 
 
 async def _content(
-    files: Sequence[Row[Any]], images: Sequence[Row[Any]], mail: Row[Any]
+    files: Sequence[Row[Any]], images: Sequence[Row[Any]], email: str
 ) -> list[dict[str, object]] | None:
     content: list[dict[str, object]] = []
     size = count = 0
@@ -235,16 +386,15 @@ async def _content(
         size, count = size + added, count + pictures
         content.append({"type": "text", "text": f"Document {number}"})
         content.extend(blocks)
-    email = f"Document {len(files) + 1} (the email)\nSubject: {mail.subject}\n\n{mail.text_body}"
-    content.append({"type": "text", "text": email})
+    content.append({"type": "text", "text": f"Document {len(files) + 1} (the email)\n{email}"})
     return content
 
 
-@task(CLAUDE, attempts=3)
+@task(CLAUDE, attempts=3, on_give_up=partial(gave_up, Step.READ_WITH_CLAUDE))
 async def read_with_claude(work: Work, message: UUID) -> None:
     async with work.read() as ctx:
-        status = await ctx.db.scalar(
-            select(IntakeDraft.status).where(IntakeDraft.message_id == message)
+        wanted = await ctx.db.scalar(
+            select(exists().where(IntakeDraft.message_id == message, IntakeDraft.status.in_(OPEN)))
         )
         files = (
             await ctx.db.execute(
@@ -274,18 +424,147 @@ async def read_with_claude(work: Work, message: UUID) -> None:
         ).all()
         mail = (
             await ctx.db.execute(
-                select(IntakeMessage.subject, IntakeMessage.text_body).where(
-                    IntakeMessage.id == message
-                )
+                select(
+                    IntakeMessage.from_address,
+                    IntakeMessage.from_name,
+                    IntakeMessage.subject,
+                    IntakeMessage.text_body,
+                    IntakeMessage.dmarc,
+                ).where(IntakeMessage.id == message)
             )
         ).one()
+        email = "\n".join(
+            rules.email_source(
+                rules.Mail(mail.from_address, mail.from_name, mail.subject, mail.text_body)
+            ).lines
+        )
     reading = None
+    blank = not files and not email.strip()
+    unread: tuple[Result, dict[str, object]] | None = None
     try:
-        if status in OPEN:
-            content = await _content(files, images, mail)
-            if content is not None:
-                reading = await claude.parse(system=PROMPT, content=content, output=ClaudeReading)
+        if settings().anthropic_api_key is None:
+            unread = (Result.SKIPPED, {"reason": "no key"})
+        elif not wanted:
+            unread = (Result.SKIPPED, {"reason": "closed"})
+        elif mail.dmarc == "fail":
+            unread = (Result.SKIPPED, {"reason": "sender not verified"})
+        elif (content := None if blank else await _content(files, images, email)) is None:
+            unread = (Result.SKIPPED, {"reason": "nothing to send"})
+        else:
+            reading = await claude.parse(system=PROMPT, content=content, output=ClaudeMail)
     except Exception as error:
+        unread = (Result.FAILED, {"error": type(error).__name__})
         log.warning("claude reading of message %s failed with %s", message, type(error).__name__)
     async with work.write() as ctx:
-        await record_claude(ctx, message, reading, [file.id for file in files])
+        await record_claude(ctx, message, reading, [file.id for file in files], unread)
+
+
+async def automatic_gave_up(work: Work, facts: dict[str, Any], error: str) -> None:
+    draft = UUID(str(facts["draft"]))
+    async with work.write() as ctx:
+        await ctx.set_command("intake.give_up")
+        found = await ctx.db.scalar(
+            select(IntakeDraft).where(IntakeDraft.id == draft).with_for_update()
+        )
+        if found is None or found.status not in OPEN:
+            return
+        await note(
+            ctx, found.message_id, Step.ORDER_CREATED, Result.FAILED, {"error": error}, found.id
+        )
+
+
+@task(AUTOMATIC, attempts=3, on_give_up=automatic_gave_up)
+async def create_automatically(work: Work, draft: UUID) -> None:
+    try:
+        async with work.write() as ctx:
+            await service.create_automatically(
+                replace(ctx, capabilities=service.AUTOMATIC_CAPABILITIES), draft
+            )
+    except Problem as error:
+        async with work.write() as ctx:
+            await service.not_created(
+                replace(ctx, capabilities=service.AUTOMATIC_CAPABILITIES), draft, error.code
+            )
+
+
+async def _recover(ctx: RequestContext, message_id: UUID) -> None:
+    message = await ctx.db.get(IntakeMessage, message_id, with_for_update=True)
+    if message is None or message.status not in (MessageStatus.NEW, MessageStatus.FAILED):
+        return
+    held = await ctx.db.scalar(select(IntakeDraft.id).where(IntakeDraft.message_id == message_id))
+    if held is not None:
+        return
+    files = list(
+        await ctx.db.scalars(
+            select(IntakeAttachment).where(IntakeAttachment.message_id == message_id)
+        )
+    )
+    failed = message.status is MessageStatus.FAILED
+    problem = None
+    if failed:
+        problem = {TOO_LARGE: "too_large", NOT_FETCHED: "not_fetched"}.get(
+            message.failure_reason or "", "unreadable"
+        )
+    documents = not failed and to_read(files)
+    await new_draft(ctx, message, problem=problem, documents=documents)
+    if not failed:
+        await reread(ctx, message_id, after=read_email_note(ctx, message_id))
+        message.status = MessageStatus.DRAFTED
+        if message.inbound_event_id is not None:
+            await handled(ctx, message.inbound_event_id)
+    if documents:
+        await defer(ctx, READ, queueing_lock=f"intake.read:{message_id}", message=message_id)
+    await note(ctx, message_id, Step.RECOVERED, Result.DONE, {"problem": problem})
+
+
+async def _unstick(ctx: RequestContext, message_id: UUID) -> None:
+    await lock_message(ctx, message_id)
+    stopped = await ctx.db.scalar(
+        update(IntakeDraft)
+        .where(
+            IntakeDraft.message_id == message_id,
+            IntakeDraft.reading == "reading",
+            ~select(IntakeMessage.id)
+            .where(IntakeMessage.id == message_id, IntakeMessage.status == MessageStatus.NEW)
+            .exists(),
+            ~or_(*(in_flight(name, "message", IntakeDraft.message_id) for name in (READ, CLAUDE))),
+        )
+        .values(reading="done")
+        .returning(IntakeDraft.id)
+    )
+    if stopped is not None:
+        files_read = await ctx.db.scalar(
+            select(
+                exists().where(
+                    IntakeEvent.message_id == message_id,
+                    IntakeEvent.step == Step.READ_FILES,
+                    IntakeEvent.result == Result.DONE,
+                )
+            )
+        )
+        step = Step.READ_WITH_CLAUDE if files_read else Step.READ_FILES
+        await note(ctx, message_id, step, Result.FAILED, {"error": "stopped"})
+
+
+async def repair(engine: AsyncEngine, now: datetime) -> int:
+    async with transaction(engine, platform_context(SWEEP, now), read_only=True) as ctx:
+        stale = list(await ctx.db.execute(STALE, {"before": now - STALE_AFTER}))
+    for row in stale:
+        scoped = RequestContext(
+            scope=Scope.TENANT, actor=SystemActor(SWEEP), tenant_id=row.tenant_id, now=now
+        )
+        try:
+            async with transaction(engine, scoped) as ctx:
+                await ctx.set_command(SWEEP)
+                if row.kind == "no_draft":
+                    await _recover(ctx, row.message_id)
+                else:
+                    await _unstick(ctx, row.message_id)
+        except Exception:
+            log.exception("could not repair %s intake message %s", row.kind, row.message_id)
+    return len(stale)
+
+
+@periodic(SWEEP, "*/5 * * * *")
+async def sweep(context: JobContext, timestamp: int) -> None:
+    await repair(current_engine(), datetime.now(UTC))

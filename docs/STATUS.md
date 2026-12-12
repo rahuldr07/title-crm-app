@@ -4,7 +4,7 @@ Where Title CRM stands, in one page. Read this first; update it at the end of ev
 The detailed lists are `backend/TASKS.md` and `TASKS.md` (front end); questions for the owner are in
 `docs/open-decisions.md`.
 
-Last updated: 11 Dec 2026.
+Last updated: 12 Dec 2026.
 
 ## In one line
 
@@ -47,6 +47,12 @@ is live.
   footnote says departments are counted by the holder's first department; the Exceptions stage
   column shows the stage; required draft fields are announced, and county is no longer starred;
   opening a screen early loads the layout the person uses.
+- 12 Dec (branch `ui-switch`, main brought in): main's 107 new commits of 12 Dec are merged in.
+  Original shows the new main (Team's To give out and Given out, the four-tile Overview with
+  Today's workload, the Order details card, the inbox Today line, list fold and mail history);
+  Reference keeps its look and gains the same features (Team's Ready to assign and Assigned tabs,
+  give-out counts, per-stage late counts, mail history, Try again, dismiss reasons). The layout
+  migration is now 0095, after main's 0094. Initial JS is 261.4 KB against the 261 KB budget.
 - 12 Dec (branch `ui-switch`, owner's rule): the two layouts are fully separate in look and share
   every feature. Original now renders main's look on every screen, not only Orders, with
   newchanges' features drawn in main's style (board cap, order details and documents cards, inbox
@@ -56,17 +62,57 @@ is live.
 - 11 Dec (branch `ui-switch`): `main` and `newchanges` merged, with both looks kept behind a
   per-person Layout choice in Settings › Appearance (Reference, the default, or Original). The
   choice is stored per person in the browser and on the server (`appearance` module, migration
-  0085, `GET /api/appearance`, `POST /api/appearance/change`), so it follows a person to every
+  0095, `GET /api/appearance`, `POST /api/appearance/change`), so it follows a person to every
   device. Reference styling is `public/reference.css`, loaded only for that layout. The migration is
-  not applied anywhere yet. The CSS budget is now 50 KB (owner, 11 Dec). Open decisions 111
-  and 113.
+  not applied anywhere yet. The CSS budget is now 50 KB (owner, 11 Dec). Open decision 115.
 - 11 Dec: Team › Work monitor rebuilt on the owner's Complete Insights reference (workload by department,
   delivery health, why stages are late, insight cards, deadline pressure and capacity added). First built on the
   earlier Work Monitor reference: figures for assigned, completion,
   at risk and delayed that filter the queue, a warning naming the department that needs attention, department
   performance, a department's staff workload and its order queue by checkpoint with the reason each stage waits.
-  Notify drafts a message to copy (nothing can send one: open decision 109). Staff have no Work monitor (110).
+  Notify drafts a message to copy (nothing can send one: open decision 113). Staff have no Work monitor (114).
   On the server the queue is each person's working order only, until the desk returns every held stage.
+- 4 Dec (give out mail orders, branch `rahudr07/reducto-ocr`, not pushed): mail orders now wait; a lead gives them out from Team › To give out (rush first, never over a target, checkpoints restart at give-out); Team › Given out shows who got what as a tree, each person linking to their page, with a flow summary; a rush mail order notifies the leads. Decisions `backend/decisions/give-out-mail-orders.md`, open decision 112. Spec `docs/superpowers/specs/2026-12-04-give-out-mail-orders-design.md`.
+- 4 Dec (overview, branch `rahudr07/reducto-ocr`, not pushed): Overview is four tiles, Needs your attention beside the open orders by stage (each with its late count), a Today's workload table with every department, and Money; "Room today" is gone.
+- 4 Dec (order inbox, branch `rahudr07/reducto-ocr`, not pushed): the inbox gets its height back: the mail list is a column that folds away on narrow screens, the actions sit on one row, the details match the order page, and the Today line reads "Today: N new waiting · N automatic".
+- 3 Dec (order page details card, branch `rahudr07/reducto-ocr`, not pushed): the order page shows its facts once, in "Order details", from the order record (the client form only says where each was read); a field edited by hand reads "Changed since the form" and copies the current value; notes open by default and the cards below sit in one fixed column. Spec `docs/superpowers/specs/2026-12-03-order-details-card-design.md`.
+- 3 Dec (automatic orders from mail, branch `rahudr07/reducto-ocr`, not pushed): a clean draft of a client an
+  admin switched on becomes an order by itself when Resend vouched for the sender and Claude agreed;
+  per-client figures, a company pause and the inbox line "Done automatically today" (migration 0093).
+  Tests in `backend/tests/intake/test_automatic.py`; decision `backend/decisions/intake-automatic.md`;
+  open decisions 110 and 111. Review fixes: the job rechecks the draft, the switch and the pause under its locks;
+  only Resend's DMARC counts when learning an address; Claude must read and agree on product, county and street.
+- 3 Dec (intake learns from corrections, branch `rahudr07/reducto-ocr`, not pushed): when a person changes
+  a draft's client, product or county, the text that was read is kept as a learned name (migration 0092)
+  and tried first on the next mail; an admin sees and removes them on the client page. Tests in
+  `backend/tests/intake/test_learning.py`; design in `backend/ARCHITECTURE.md` section 8.
+- 3 Dec (sorting and splitting intake mail, branch `rahudr07/reducto-ocr`, not pushed): a mail is sorted
+  by kind (`new_order`, `change`, `cancel`, `question`, `not_order`) and a mail with several orders
+  becomes one draft each (`position`, up to 20, migration 0091); a change or cancel is linked to the
+  open order and waits for a person; the web inbox shows the kind and "N of M in this mail". Tests in
+  `backend/tests/intake/test_sorting.py`; design in `backend/ARCHITECTURE.md` section 8. Review fixes: orders
+  of one mail are not duplicates of each other, a re-reading brings back an order it dismissed and leaves
+  extras open when a lower draft is closed, and a reading locks the mail before its drafts.
+- 2 Dec (intake review fixes, branch `rahudr07/reducto-ocr`, not pushed): a draft records how its
+  client was matched (`client_via`, `forwarded_by_client`, migration 0090; the rule Phase F follows is
+  in `backend/ARCHITECTURE.md` section 8), forward parsing is bounded and Outlook forwards without a
+  marker unwrap, a reply's quote is not a forward, Word files are read with macros and link updates off
+  and a secret-free child environment, and Claude is skipped for an empty mail or a failed DMARC. Egress
+  must be blocked for the `pdf` worker at deploy. Open decision 109 asks about a per-company switch and
+  a daily cap.
+- 2 Dec (forwarded mail and Word forms, branch `rahudr07/reducto-ocr`, not pushed): intake reads the
+  innermost body of a forwarded mail and the ordering company from the chain of senders, shows who
+  ordered, reads Word order forms through LibreOffice, and reads every mail with Claude when the key
+  is set. Tested (`backend/tests/intake/test_forwards.py`, `test_office.py`); the four Word cases are
+  skipped where `soffice` is not installed (this machine), so the image check of Task 3 stands as their
+  record. Tests never call Anthropic. Design: `backend/ARCHITECTURE.md` section 8.
+- 2 Dec (mail in through Resend, branch `rahudr07/reducto-ocr`, not pushed): `POST /hooks/v1/inbound/resend` fetches each received mail through `intake.fetch_resend`; one that cannot be fetched is a row Try again fills. Design and settings: `backend/ARCHITECTURE.md` section 8. Tests never call Resend.
+- 2 Dec (intake history, branch `rahudr07/reducto-ocr`, not pushed): mail intake no longer loses a
+  mail. Every accepted mail is a row on the inbox at once (a mail too large or unreadable too, with
+  its problem), every step is written to a history shown on the row and the order, a job's last
+  failure lands on the row, a 5-minute sweep repairs a row or a reading that stopped, and a person
+  can Try again. Tested (`backend/tests/intake/test_history.py`, `web/tests/domain/intakeHistory.test.ts`);
+  accuracy of the reading itself is untouched. Design: `backend/ARCHITECTURE.md` section 8.
 - 2 Dec (CI, branch `rahudr07/ci`, not pushed): main's CI had failed on every push since 18 Nov on
   lab vitals alone (a different route just over 2.5 s each run, the header search box being the
   largest paint), which also hid every browser check after it. On the owner's ruling, vitals now

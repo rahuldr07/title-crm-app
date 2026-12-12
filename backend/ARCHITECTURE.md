@@ -174,7 +174,7 @@ through the owner's `__init__.py`.
 | `sla` | business | SLA rules, client promise rules, stage budgets, clock settings and pause statuses; due dates and checkpoints | BE-14, BE-16 |
 | `assignment` | business | assignment rules, levels, coverage and qualification; the placement engine | BE-17 |
 | `orders` | business | orders, stages (assignee, `planned_on`, `checkpoint_at`), order events, notes, costs, documents, QC ratings and QC rules, commitment reports | BE-15, BE-18, BE-19 |
-| `intake` | business | forwarding addresses (`intake_addresses`), received messages and their attachments (`intake_messages`, `intake_attachments`; the bytes are in file storage), drafts (`intake_drafts`, with the evidence line of every field and the fields a person corrected) | BE-24 |
+| `intake` | business | forwarding addresses (`intake_addresses`), received messages and their attachments (`intake_messages`, `intake_attachments`; the bytes are in file storage), learned names (`intake_aliases`), drafts (`intake_drafts`, with the evidence line of every field and the fields a person corrected) | BE-24 |
 | `leads` | business | leads, contacts, notes | BE-23 |
 | `invoices` | business | issued invoices and their lines (frozen), payments, credit notes | BE-22 |
 | `chat` | business | conversations (direct, department room, group, Announcements, order thread), counters (`last_seq`), membership, each member's read pointer, mute, pin and hide, messages with their mentions, orders, revisions and reactions, the chat settings | team chat |
@@ -1046,6 +1046,11 @@ request never waits behind the nightly re-placement for longer than that.
   `attendance:<company>:<person>` advisory lock; a comp-off is refused (claim or approval) once the
   day carries a live overtime claim, and a pay run leaves out overtime on a day already taken as an
   approved comp-off, because `attendance` cannot read `leave`.
+- A person and the automatic job confirm one draft. Both go through `confirm_draft`: the assignment
+  lock, then the draft row, which must still be open, so the second to commit rolls back with 409
+  `intake.draft_closed` (a job that loses writes nothing) and the order made by the first stays alone. The
+  automatic path checks for a like open order again right after the assignment lock, so two jobs
+  for drafts with the same details make one order.
 
 ### The assignment engine
 
@@ -1268,7 +1273,8 @@ across companies, through `count_unhandled_events()`, and logs an error when the
 Decided on 12 Nov 2026: mail arrives through one forwarding address per company (connecting a Gmail
 or Outlook mailbox comes later), the file storage provider is chosen later (section 2,
 `infrastructure/storage.py`), and a person always confirms: a message becomes a draft, never an
-order by itself.
+order by itself. For a client an admin switches on, a clean draft becomes an order by itself
+(`decisions/intake-automatic.md`, below).
 
 **The address.** `intake_addresses` holds one active row per company (a partial unique index). The
 local part is the company's slug, a hyphen and 12 random characters from a 31-letter alphabet
@@ -1288,7 +1294,10 @@ is the one way in, whatever delivers the mail:
    policy with defects tolerated (`intake/parsing.py`): at most 10 MiB a message, 200 parts, 20
    attachments of 8 MiB each (the rest are dropped and counted), 200,000 characters of text.
    `text/plain` is preferred; HTML is reduced to text by a tag stripper that drops `script`,
-   `style` and `head` and fetches nothing. An attachment's name loses its path, control characters
+   `style` and `head` and fetches nothing. An attached `message/rfc822` part is written into the
+   text after the body, as a `---------- Forwarded message ---------` block with its `From`, `Date`,
+   `Subject` and `To` lines and then its own text (its files are attachments of the message; the
+   `.eml` part itself is not). An attachment's name loses its path, control characters
    and anything outside a short safe set, and is never part of a storage key.
 3. With no transaction open, the raw message goes to `<tenant>/intake/<message id>/raw.eml` and each
    attachment to `.../attachment-<n>`.
@@ -1299,13 +1308,88 @@ is the one way in, whatever delivers the mail:
    the size limit is stored as `failed` with its headers only. Files written for a message that
    was not accepted are deleted after the transaction; a crash between the write and the row leaves
    an unreferenced file, never a row without one.
-5. `intake.extract(event)` builds the draft and marks the event handled in one transaction. The
-   draft is unique per message, and the job does nothing for a message that is no longer `new`.
-   A message with an attachment that could be a document (a PDF or PNG, JPEG or TIFF image, by
-   type or name, or any `application/octet-stream` file, since the reader decides by the file's
-   first bytes) gets `reading = 'reading'` on its draft and queues
-   `intake.read_documents(message)`; one without is `done` at once. The draft's first values are
-   the email's, through `reading.reread()`.
+5. The same transaction makes the row: `receiving.new_draft()` inserts the draft with the message
+   (`ON CONFLICT DO NOTHING` on `(tenant_id, message_id, position)`, position 0), so every accepted mail is on the inbox
+   at once as `needs_review`, `reading = 'reading'` when it has an attachment that could be a
+   document (a PDF or PNG, JPEG or TIFF image, by type or name, or any `application/octet-stream`
+   file, since the reader decides by the file's first bytes) and `done` otherwise. A mail stored as
+   `failed` gets its draft too, with `problem` `too_large` or `unreadable` (a check on the column
+   also allows `not_fetched`, unused yet), `reading = 'done'` and a `received failed` event; a
+   person can still fill it in and create the order by hand, and Try again is refused for it.
+6. `intake.extract(event)` reads the email into that draft and marks the event handled in one
+   transaction; it does nothing for a message that is no longer `new` and creates no draft. A draft
+   still `reading` gets `intake.read_documents(message)` queued; the draft's first values are the
+   email's, through `reading.reread()`, which writes `read_email` before `checked`.
+
+**History.** `intake_events` (migration 0085; append-only, not audited, company row-level security)
+holds one row per step of a message: `step` (`received`, `read_email`, `read_files`,
+`read_with_claude`, `checked`, `changed`, `order_created`, `retried`, `dismissed`, `reopened`,
+`recovered`), `result` (`done`, `failed`, `skipped`), `detail` (JSON: counts, a reason, or
+`{error: <exception class>}`, never a message) and `actor_id` (a person's step; none for a job's).
+`intake.history.note()` writes one inside the transaction that does the work and `history()` reads
+them in order; the draft detail and the order's documents return them as `history`. A Claude
+reading is `skipped` with a reason (`no key`, `closed`, `nothing to send`), `failed` with the error
+class or `no answer`, or `done` with the field count; the job runs without a key and sends
+nothing.
+
+**Sorting and splitting a mail** (migration 0091). A mail can hold no order, one or several, so a
+draft has a `position` (0 for the draft made with the message; the unique key is `(tenant_id,
+message_id, position)`) and a `kind`: `new_order`, `change`, `cancel`, `question` or `not_order`.
+Claude sets the kind; without its answer the rules' rule applies (`new_order` when the mail has a
+form or a property address, else `question`). Only a `new_order` can be `ready`; any other kind is
+`needs_review`, and a change or a cancel is linked to the client's open order through
+`duplicate_of_order_id` (same client and file number or address), so a person sees the order it
+concerns. With no matched client there is no link. Claude answers a `ClaudeMail` (`kind` and
+`orders`, one `ClaudeReading` each); `reading.record_claude()` keeps the first `MAX_ORDERS` (20)
+and writes the full count on the `read_with_claude` event (`orders`, `kind`), makes positions
+1..n, and rereads each draft from its own order; once a mail is split, the rules' own values
+for the mail are dropped (only the client stays) because they cannot tell the orders apart. A second reading of the same mail
+(Try again, files re-read) keeps the draft at each position and a person's corrections; when it
+finds fewer orders, only the extra drafts that are still open are dismissed by the system with
+the reason "A new reading of this mail found fewer orders." (a person can reopen one), and a
+created draft is never touched. When a lower position is already closed (created, or dismissed
+by a person), the extras are left open for a person, because the count cannot tell which order
+went. A later reading that finds those orders again brings back the drafts the system dismissed
+(a `reopened` event "Found again on a new reading of this mail."). Drafts of a split mail are
+identified by position, so a re-reading that lists the orders in a different sequence can mix
+corrected fields between drafts; the person checks each draft. Orders of one mail are not
+duplicates of each other: an open order created from another draft of the same message counts as
+alike only when the address matches, not on the file number alone. Locks are taken in one order,
+the message row first and then its drafts, by a person's action and by every job that updates all
+the drafts of a mail. What a draft shares with its mail: `reading` (written for every
+draft of the message), `problem` (only on a failed mail, which is never split) and the mail-level
+events (`received`, `read_email`, `read_files`, `read_with_claude`, `retried`, `recovered`), which
+carry no `draft_id` and show on every draft. What it keeps for itself: `checked` (written for each
+draft, even when two verdicts are equal) and a person's `changed`, `order_created`, `dismissed`
+and `reopened`. The message is `dismissed` only when every one of its drafts is, and any draft
+brought back sets it `drafted`. The sweep still looks for a message with no draft at all
+(`no_draft`); a split mail always has its position 0, so it is left alone.
+
+**A job's last failure.** `core.jobs.task(..., on_give_up=)` runs its handler in its own
+transaction after the final attempt is recorded in `job_failures`. The three intake jobs' handler
+(`jobs.gave_up`) sets the draft's `reading` to `done` and writes `<step> failed` with the error
+class, so a person sees the failure and can try again; a handler that raises is logged and never
+changes the job's own failure.
+
+**The sweep.** `intake.sweep` (every 5 minutes, `jobs.repair()`) asks `intake_stale_messages()`
+(migration 0086, platform scope, a definer function) for two kinds of row. A message created more
+than 10 minutes ago that is `new` or `failed` and has no draft gets its draft through `new_draft()`
+(so it never doubles a row), the email read, `DRAFTED` and, with documents, a queued reading, and a
+`recovered` event. A draft whose own `updated_at` is more than 10 minutes old, still `reading`, with
+no `intake.read_documents` or `intake.read_with_claude` job `todo` or `doing`, gets `reading =
+'done'` and `read_files failed {error: "stopped"}`; a draft whose message is still `new` is left
+alone, since `intake.extract` has not run yet. Each row is its own transaction, and one failing is
+logged and skipped.
+
+**Trying again.** `POST /api/intake/drafts/{id}/retry` (`intake.manage`) queues what is actually
+missing: `intake.read_documents` when some attachment still has `read_state IS NULL`, otherwise
+`intake.read_with_claude`, under the queueing locks `intake.read:<message>` and
+`intake.claude:<message>` (so a second press queues nothing). It also re-reads the email when no
+`read_email` event is done, sets `reading = 'reading'` and writes `retried`. When
+`intake.read_documents` finds nothing left to read it still ends like `record_pages()`: it queues
+Claude when a form or a scanned file is wanted, else sets `reading = 'done'`, so no path leaves
+`reading` stuck. A closed draft is 409 `intake.draft_closed`; a mail with a `problem` is 409
+`intake.cannot_retry`.
 
 **Reading the files.** `intake.read_documents` runs on the `pdf` queue (3 attempts, one job per
 message through the queueing lock `intake.read:<message id>`). It loads the message's attachments
@@ -1318,25 +1402,33 @@ not yet read (`read_state IS NULL`), then, with no transaction open, gets each f
 `ON CONFLICT DO NOTHING` on the attachment and page number), sets each attachment's `read_state`
 (`read`, `scanned`, `partly_scanned`, `unreadable`, `locked`, `not_a_document`), `page_count` and
 `pages_kept`, reads an open draft again with `reread()`, and sets the draft's `reading` to `done`
-unless it queues the Claude reading below. A bad file is
-a state on its attachment, never a failed job; when the job does fail, the images it wrote are
-deleted, and a retry skips the attachments already recorded. A job that gave up leaves its files
-unread (`read_state` NULL) and its draft's `reading` column as it was, so "still reading" is worked
-out where it is read: `loading.still_reading()` holds when `reading` is `reading` and a `todo` or
-`doing` `intake.read_documents` or `intake.read_with_claude` job for the message exists
-(`core.jobs.in_flight`). The stored status leaves reading out,
-and a `ready` draft that is still reading is shown and filtered as `needs_review`
-(`loading.shown_status()`), and the draft's `reading` field says `reading` only while
+unless it queues the Claude reading below. A bad file is a state on its attachment, never a failed
+job; when the job does fail, the images it wrote are deleted, and a retry skips the attachments
+already recorded. A job that gave up leaves its files unread (`read_state` NULL) and sets its
+draft's `reading` to `done` (above); "still reading" is still worked out where it is read, since a
+draft can be `reading` while its job waits or runs: `loading.still_reading()` holds when `reading`
+is `reading` and a `todo` or `doing` `intake.read_documents` or `intake.read_with_claude` job for
+the message exists (`core.jobs.in_flight`). The stored status leaves reading out, and a `ready`
+draft that is still reading is shown and filtered as `needs_review` (`loading.shown_status()`), and
+the draft's `reading` field says `reading` only while
 `still_reading()` holds. `intake_pages` is append-only and not audited (`enable_tenant_rls()` and
 `grant_app()`); its rows go with their attachment. The draft's `applied` is not filled yet.
 
 **Extraction** (`intake/rules/`) is deterministic; a Claude reading, when configured, is merged
 over it (below).
-`rules.read_source()` reads one source at a time, line by line: the email (the subject and the body
-up to the first quoted reply, blank lines dropped) and each read attachment (every page's lines in
+`rules.read_source()` reads one source at a time, line by line: the email (the subject, then the
+innermost forwarded body, then the notes of those who forwarded it, outermost last, never a
+forward block's own header lines; blank lines dropped; a run ends at its first quoted reply, `>` or
+`On ... wrote:`, but a forward marker never ends it) and each read attachment (every page's lines in
 order). Each line keeps its place (`Where`: the document, the 1-based page and the line's box for a
 file, the body line's 0-based index for the email), so every value found keeps its place and the
-exact line it was read from. Labels are found anywhere in a line, so a form row that holds two
+exact line it was read from (an email line's index is its line in the stored text, whatever order
+the lines are read in). `rules.forwards()` finds the forward blocks: a marker line (`---------- Forwarded
+message ---------`, `-----Original Message-----`, a line of ten or more underscores, `Begin forwarded
+message:`) followed by header lines (`From`, `Date` or `Sent`, `Subject`, `To`, `Cc`, a long one
+wrapped onto the next line) with a `From` that holds an address; a marker without such headers is
+prose, not a block. A block's headers must end within 12 lines (`MAX_HEADERS`) and end at the first blank line or the first line that is neither a header nor the fold of one, so reading is linear and a block never swallows the body after it; the chain is computed once per `rules.Mail` and reused. A header run with no marker, after a blank line, that starts with a `From` holding an address and has `Sent` or `Date` and `Subject` within the cap (Outlook plain text, also `*From:*`) is a block too. When the subject starts with `RE:`, `AW:` or `SV:`, only the Gmail `---------- Forwarded message ---------` marker makes a forward; the other markers and an unmarked header run are quotes, cut like `>` and never in the sender chain. `rules.senders()` gives the sender of each block, innermost first, then the
+mail's own sender. Labels are found anywhere in a line, so a form row that holds two
 pairs ("Borrower Name John Smith Seller Name Mary Jones", as pdfium merges columns on one
 baseline) gives both; a value runs to the next label. In the email a label needs a colon; on a
 form it may stand without one at the start of a line, or mid-line when it starts with a capital,
@@ -1351,7 +1443,7 @@ from the text after a ticked box (before it, when the line ends in a box, as in 
 
 | Field | Rule |
 | --- | --- |
-| client | the email's sender only: the address equal to one active client's `billing_email`, or, for a domain that is not a public mail provider, the sender's domain equal to the domain of exactly one client's |
+| client | each sender of the chain, innermost forward first, then the mail's own sender: for each in turn, an address equal to one active client's `billing_email`, or, for a domain that is not a public mail provider, a domain equal to the domain of exactly one client's; the first sender that matches decides; the sender it came from is the quote (`From: ...` for the mail's own sender, `Forwarded from: ...` for one inside a forward block). The draft's `client_via` says how it matched (`sender`: the mail's own sender; `forward`: only a sender inside a forward block; null: none, or a person chose the client), and `forwarded_by_client` is true when the mail's own sender itself matches a client (migration 0090); a learned address (see Learning) is tried after the billing and domain rules and keeps the same `client_via` (an alias on the mail's own sender is `sender`, on one inside a forward only is `forward`). The draft's `ordered_by_address` and `ordered_by_name` (migration 0088) are the innermost sender, the mail's own sender when nothing is forwarded |
 | file number | a labelled value (`File`, `Order`, `Loan`, `Escrow`, `Ref`, `Case`, with `No`, `Number` or `#`) holding a digit |
 | product | an active product's name anywhere, or its code as an exact upper-case word, never inside the address; a `Product:` or `Search type:` line first, then a line with a ticked box, then the subject, then the rest |
 | tier | `rush` wins over `priority`, `expedite`, `urgent` and `ASAP`; `no rush` is not a rush |
@@ -1395,12 +1487,37 @@ is not still reading its files, and `needs_review` otherwise, with whatever was 
 same file number or the same street, city and state, and is worked out again after every
 correction. The golden cases are the `.eml` files in `tests/intake/fixtures/` with `expected.json`.
 
+**Word files.** A `.doc`, `.docx`, `.rtf` or `.odt` file (by type or ending, with the format's first
+bytes) is converted to a PDF by LibreOffice (`soffice --headless --convert-to pdf`) inside the same
+limited child, under the same seconds, memory and page limits, and then read like a PDF. LibreOffice
+runs in the child's own session, which the parent kills as a group. The Python child starts with
+`pdf_reading.child_env()`: `PATH`, `LANG` and `HOME` (the run's temporary folder) only, no
+`TITLECRM_*` variable, and sets `RLIMIT_FSIZE` (256 MB), memory, CPU and no core
+files (no `RLIMIT_NPROC`: it counts every process of the user, so a busy host would refuse to start
+LibreOffice; cap processes with the container's pids limit at deploy). Each run's LibreOffice profile gets a `registrymodifications.xcu` (`write_profile()`) with
+macro security at its highest level (3), macro execution and active content off, untrusted referer
+links blocked, and link updates never (Writer `Update/Link` 2, Calc `Update/Link` 1: the two schemas number
+"never" differently). This is containment, not a sandbox: LibreOffice can still open a
+file the document names, so network egress must be blocked at deploy for the `pdf`-queue worker (a
+deploy requirement, not enforced in code). A conversion that fails or times out marks the file
+`unreadable`. The image grows by about 380 MB with LibreOffice.
+
+**Who the client is, and what Phase F may trust.** A forwarded body is written by whoever sent the mail, so a forged inner `From` can name any client. The draft therefore records how the client was matched (`client_via`, `forwarded_by_client`). Phase F (automatic creation) refuses to create an order by itself unless `client_via = sender`, or `client_via = forward`, `forwarded_by_client` is true and the inner client is the outer sender's own client; any other draft goes to a person.
+
 **Reading with Claude.** Only when `TITLECRM_ANTHROPIC_API_KEY` is set; without it nothing is
-sent anywhere, and the fields of a scanned form stay `unreadable` for a person to type.
-`record_pages()` then queues `intake.read_with_claude(message)` (default queue, 3 attempts, the
-queueing lock `intake.claude:<message id>`) for an open draft whose message has a form or a scanned
-attachment, and leaves `reading` as `reading`. The job does nothing but finish a draft that is no
-longer open. Otherwise, with no transaction open, it sends one request through
+sent anywhere, and the fields of a scanned form stay `unreadable` for a person to type. With the key
+set every mail is read with Claude, with or without attachments: `receiving.to_read()` makes a draft
+`reading` when it has documents or the key is set, and a mail with no document goes through
+`intake.read_documents`, which concludes at once, to `intake.read_with_claude`, whose request then
+holds only `Document 1 (the email)` (the lines `email_source()` gives, as the rules read them). The
+rules still go first and Claude's values are checked against the text as before.
+`reading.conclude()` (called by `record_pages()` and by `intake.read_documents` when nothing is left
+to read) queues `intake.read_with_claude(message)` (default queue, 3 attempts, the queueing lock
+`intake.claude:<message id>`) for an open draft when the key is set, whatever the message holds, and
+without the key only when it has a form or a scanned attachment, and leaves `reading` as `reading`. The job does nothing but finish a draft that is no
+longer open, and skips the call (`skipped`, with a reason) when the message's `dmarc` is `fail`
+(`sender not verified`; the rules still read it) or when there is no subject, no body and no file
+(`nothing to send`). Otherwise, with no transaction open, it sends one request through
 `infrastructure/claude.parse()`: `beta.messages.create` on `TITLECRM_INTAKE_MODEL`
 (`claude-sonnet-5-5`, `max_tokens` 16,000) with `output_config.format` built from the Pydantic
 `schemas.ClaudeReading`, `inference_geo="us"`, and the static prompt
@@ -1487,6 +1604,32 @@ changes those on the order. The draft becomes `created` with `order_id` set and 
 new status, so the contract keeps its enum); a stale lock version is the order's usual 409. A
 person types a parcel of at most 60 characters, the order's limit.
 
+**Learning.** `intake_aliases` (migration 0092; company row-level security, `kind` `client_address`,
+`product` or `county`, `client_id` null for everyone's, `text` normalised, `target_id`,
+`learned_from_draft_id`, `by_id`, and for an address `learned_via` (`sender` when it was the learning
+mail's own sender, `forward` when it came from inside a forward) and `learned_dmarc`) is unique on
+company, kind, client and text. `change_draft` learns, in the same transaction, for a field the
+person typed (state `typed`, not a picked option, a confirmation or a clearing) whose value now
+differs from before. `client_id` learns the draft's `ordered_by_address` as an address of the chosen
+client, only when the person changes the client itself, and never an address of the company's own
+accounts or one the plain rules (billing address or domain) already give to a client; when the
+address is already an alias of another client it is deleted instead (the address serves two
+clients), and the `changed` event says so in `forgotten`. `product_id` and `county_id` learn only the
+text of the draft's `said` that the replaced reading's quote contains, or the one text said when the
+field was not read, for the draft's client and only when it has one; a county text the plain rules
+already resolve to a county is not learned. The `changed` event gains `learned` (the field names).
+Lookup is exact after `rules.normal` (collapsed spaces, case-folded; no punctuation folding, no
+fuzzy step, no domain step): an address alias is tried after the plain billing and domain rules, so an
+admin's setting wins, and a product or county alias comes before the finder's own rule, the client's
+own row before everyone's, per sender for the client (innermost first), only when the target is
+still active, and a county only inside the property's state. A draft whose client came through an
+alias keeps its id in `client_alias_id` (null when the alias is removed). A hit that sets a field the
+person has not corrected writes a `matched` event (`field`, `text`, `learned_from`). `GET
+/api/intake/aliases?client_id=` (`clients.view`) lists a client's learned names, a product that is
+inactive with "(inactive)", and the addresses that lead to it, and `POST
+/api/intake/aliases/{id}/remove` (`clients.manage`) deletes one, 404 `intake.alias_not_found` for
+any other company's.
+
 **Permissions.** `intake.view` and `intake.manage` (migration 0059) sit in the orders area at
 company scope: the admin and ops templates hold both, sales and accounts hold `intake.view`, and
 every existing role that held `orders.view` for the whole company got `intake.view`, and every one
@@ -1499,8 +1642,26 @@ so far is `generic`: `X-Titlecrm-Timestamp` (Unix seconds) and `X-Titlecrm-Signa
 refused with 401 when missing, wrong or more than 5 minutes off. Without the secret, or for
 another provider, the route answers 404. It answers `{"received": true}` for a known and an
 unknown recipient alike, logs the provider, the outcome and the message id, never the body, and
-sits behind the flood limit like every route. A provider with its own scheme (Standard Webhooks
-for Resend) is one more entry beside `generic` with its own verifier.
+sits behind the flood limit like every route. A provider with its own scheme is one more entry
+beside `generic` with its own verifier.
+
+**Mail in through Resend.** `POST /hooks/v1/inbound/resend` is its own route, ahead of the
+`{provider}` one. `core.inbound.svix_signed` checks the Standard Webhooks headers `svix-id`,
+`svix-timestamp` and `svix-signature` (any one `v1,` entry may match, 5 minutes of tolerance)
+against `TITLECRM_RESEND_WEBHOOK_SECRET`; without it the route answers 404. The webhook must be
+subscribed to `email.received` only: another type is answered 200 and ignored, but one without
+`data.email_id` is a 422 that Resend retries. `take_resend` makes one `resend.webhook` event per
+company reached (the addresses in `received_for` and `to`, keyed on `svix-id`), and an address
+that belongs to nobody is logged as `intake.rejected` and answered 200 like a known one. The
+`intake.fetch_resend` job (5 attempts) gets the mail with `infrastructure.email.received`: the API
+call carries `TITLECRM_RESEND_API_KEY`, the raw download goes to the `https` link Resend gives
+without the key, and the size is capped at `MAX_MESSAGE_BYTES`. Resend's DMARC verdict is kept in
+`intake_messages.dmarc` (`pass`, `fail` or `unknown`; `unknown` lets the raw mail's own
+`Authentication-Results`, parsed by `parsing.dmarc_of`, decide). A fetch that gives up leaves a
+`not_fetched` row (a failed message and its draft, with the sender and subject from the webhook);
+Try again queues `intake.fetch_resend` again and `_refill` fills that same row from the raw mail
+(a mail that had already arrived through another event becomes a dismissed duplicate), and a repeated
+give-up adds another `received failed` note to the same row.
 `uv run python -m scripts.intake_send --company <slug> file.eml` feeds a file through the same
 `receive_message` in development and test only.
 
@@ -1519,8 +1680,20 @@ on a short list (PDF, common images, text, CSV, Office files, zip) and `applicat
 otherwise; a page image is `image/png`, `inline`, `private, max-age=86400, immutable`; both carry
 `nosniff`. Files are read from storage after the request's transaction has closed.
 
-**Not built yet:** the Resend
-verifier; mailbox connections; the confirmation mail to the client; the accuracy report over
+**Automatic orders (2 Dec 2026, migration 0093).** `rules/verdict.py` turns a `Judged` draft into
+the reasons it is not clean, in the order of `REASONS`; `loading.judge` builds it (it needs the
+database, the rules stay standard-library only) and `recheck` writes it into the `checked` event.
+A reading with no person's correction stores the verdict as `reasons` and the values as
+`read_values`; a person's decision sets `agreed` when the confirmed values equal them, and
+`queries.shadow` counts the last 50 decided drafts. `intake.create_automatically` is deferred from
+`reread` when the verdict is empty, the client is switched on and the company is not paused, with
+`intake.auto:<draft>` as its queueing lock. It runs with `intake.manage` and `orders.create`, judges
+again, and either calls `confirm_draft` or writes `order_created` skipped. Trust is Resend's own
+DMARC `pass` only; `forwarded`, `alias_unverified` and `not_in_latest_reading` hold a draft whose
+client came from a forward, an unverified learned address or an order the latest reading dropped.
+`POST /api/intake/automatic` pauses every automatic creation of the company.
+
+**Not built yet:** mailbox connections; the confirmation mail to the client; the accuracy report over
 `corrected`; retention of inbound mail (`privacy` lists it with `enforced: false`, and its files
 are not yet removed with the rows or at offboarding); message text and files are stored as
 received, not sealed.

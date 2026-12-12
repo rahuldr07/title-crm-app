@@ -106,6 +106,10 @@ async def client_calendar(ctx: RequestContext) -> ClientCalendar:
     )
 
 
+async def intake_paused(ctx: RequestContext) -> bool:
+    return bool(await ctx.db.scalar(select(CompanySettings.intake_automatic_paused)))
+
+
 async def staff_zone(ctx: RequestContext) -> str:
     found = await ctx.db.scalar(select(CompanySettings.staff_tz))
     return found if found is not None else DEFAULT_STAFF_ZONE
