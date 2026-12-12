@@ -6,6 +6,7 @@ import { useGiveOut, useGiveOutPreview, useGiven, useWaiting } from '@/data/hook
 import type { GiveOut, GiveOutStage, Given, GivenRow, Order, PlacementStep } from '@/data/types'
 import { space, useTheme } from '@/theme'
 import { stageName } from '@/ui/assign'
+import { FlowChart } from '@/ui/flow'
 import { clock, due } from '@/ui/format'
 import { Banner, Button, Card, EmptyState, Failed, FilterChip, Icon, Loading, Pill, SearchBar, SectionHeader, Sheet, Text } from '@/ui/kit'
 
@@ -293,6 +294,7 @@ function treeOf(data: Given, q: string, show: Show) {
     counts: { all: data.rows.length, rush: data.rows.filter(pass.rush).length, over: new Set(data.rows.filter(pass.over).map((r) => r.person_id)).size, given: data.rows.filter(pass.given).length } satisfies Record<Show, number>,
     summary: [plural(rows.length, 'stage'), plural(new Set(rows.map((r) => r.person_id)).size, 'person', 'people'), rush ? `${rush} rush` : ''].filter(Boolean).join(' · '),
     any: rows.length > 0,
+    flow: rows.map((r) => ({ client: r.client_name, dept: r.department_name, deptOrder: r.department_order, personId: r.person_id, person: r.person_name })),
   }
 }
 
@@ -364,7 +366,16 @@ export function GivenTab({ today, nobody, toGive, onTab }: { today: string; nobo
               </Pressable>
             )}
           </View>
-          <Flow rows={data.rows} />
+          <Card style={{ gap: space[3] }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              {['Clients', 'Departments', 'People'].map((h) => (
+                <Text key={h} v="caption" tone="muted" style={{ fontWeight: '600' }}>
+                  {h}
+                </Text>
+              ))}
+            </View>
+            <FlowChart rows={t.flow} />
+          </Card>
           {t.tree.map((d) => (
             <View key={d.id}>
               <SectionHeader label={d.name} count={d.count} />
@@ -445,43 +456,5 @@ function DayButton({ icon, label, onPress, disabled }: { icon: 'chevron-back' | 
     <Pressable accessibilityLabel={label} disabled={disabled} onPress={onPress} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.surfaceMuted, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.35 : 1 }}>
       <Icon name={icon} size={18} color={c.text} />
     </Pressable>
-  )
-}
-
-function Flow({ rows }: { rows: GivenRow[] }) {
-  const { c } = useTheme()
-  const clients = [...new Set(rows.map((r) => r.client_name))].map((name) => ({ name, n: rows.filter((r) => r.client_name === name).length })).sort((a, b) => b.n - a.n)
-  const depts = [...new Map(rows.map((r) => [r.department_name, r.department_order])).entries()].sort((a, b) => a[1] - b[1]).map(([name]) => ({ name, n: rows.filter((r) => r.department_name === name).length }))
-  const max = Math.max(...clients.map((x) => x.n), ...depts.map((x) => x.n), 1)
-  const col = (title: string, items: { name: string; n: number }[]) => (
-    <View style={{ flex: 1, gap: space[2] }}>
-      <Text v="caption" tone="muted" style={{ fontWeight: '600' }}>
-        {title}
-      </Text>
-      {items.slice(0, 6).map((x) => (
-        <View key={x.name} style={{ gap: 3 }}>
-          <View style={{ flexDirection: 'row' }}>
-            <Text v="caption" style={{ flex: 1 }} numberOfLines={1}>
-              {x.name}
-            </Text>
-            <Text v="caption" style={{ fontWeight: '700', fontVariant: ['tabular-nums'] }}>
-              {x.n}
-            </Text>
-          </View>
-          <View style={{ height: 6, borderRadius: 3, backgroundColor: c.meter.track }}>
-            <View style={{ width: `${(x.n / max) * 100}%`, height: 6, borderRadius: 3, backgroundColor: c.accent }} />
-          </View>
-        </View>
-      ))}
-    </View>
-  )
-  return (
-    <Card style={{ flexDirection: 'row', gap: space[3], alignItems: 'flex-start' }}>
-      {col('From clients', clients)}
-      <View style={{ paddingTop: space[6] }}>
-        <Icon name="arrow-forward" size={16} color={c.textMuted} />
-      </View>
-      {col('To departments', depts)}
-    </Card>
   )
 }
