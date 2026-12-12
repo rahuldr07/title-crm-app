@@ -10,7 +10,7 @@ from titlecrm.core.dependencies import Identity, identity
 
 __all__ = ["served", "staff"]
 PARAM = re.compile(r"\{[^}]+\}")
-MEMBER_READS = ["GET /api/permissions/catalogue -> 200"]
+MEMBER_READS = ["GET /api/permissions/catalogue -> 200", "GET /api/appearance -> 200"]
 
 
 def test_a_signed_in_person_without_capabilities_gets_nothing_from_any_route(
