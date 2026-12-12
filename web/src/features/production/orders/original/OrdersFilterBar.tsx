@@ -160,7 +160,7 @@ export function OrdersFilterBar({
           </>
         ) : undefined
       }
-      onClear={any && counted ? onClear : undefined}
+      onClear={any ? onClear : undefined}
       clearLabel="Clear filters"
       {...(any && !active ? { onSave: askName } : {})}
       view={

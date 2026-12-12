@@ -9,6 +9,7 @@ import { stageLabel } from '@/domain/orders/stageLabel'
 import { useBudget } from '@/domain/assignment/turnaround'
 import { timeAllowed, stageWindows } from '@/domain/assignment/sla'
 import { useGo } from '@/shared/hooks/useGo'
+import { useVariant } from '@/shared/lib/appearance'
 import { useMediaQuery } from '@/shared/hooks/useMediaQuery'
 import { Card } from '@/shared/ui/Card'
 import { Btn } from '@/shared/ui/Button'
@@ -204,6 +205,7 @@ function StageEditor({
   onBudget: () => void
 }) {
   const stageName = useStageName()
+  const reference = useVariant() === 'reference'
   const depts = useDepartments()
   const box = useRef<HTMLDivElement>(null)
   const head = useRef<HTMLElement>(null)
@@ -261,7 +263,7 @@ function StageEditor({
           <span className="flex flex-wrap items-center gap-3">
             <span>{hours ? `${hours.pct}% of the deadline, ${timeAllowed(hours.hours)} on a 24-hour order (after the ${buffer}% buffer).` : 'Not set.'}</span>
             <Btn size="sm" variant="outline" onClick={onBudget}>
-              Change in Delivery time targets
+              {reference ? 'Change in Delivery time targets' : 'Change in SLA and turnaround'}
             </Btn>
           </span>
         </Field>

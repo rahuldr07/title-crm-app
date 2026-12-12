@@ -31,9 +31,11 @@ import { useOrdersList } from '@/domain/orders/useOrdersList'
 import { mayCancel, mayReopen } from '@/domain/orders/orderMoves'
 import { useOrderBook } from '@/domain/orders/orderBook'
 import { deliveryOf, standingOf } from '@/domain/orders/orderState'
-import { addNote } from '@/domain/orders/orderWrites'
+import { addNote, stageWorkRefusal } from '@/domain/orders/orderWrites'
 import { etWall } from '@/domain/orders/orders.map'
-import { maySeeOrder, orderAsEdited, orderById, useOrderState, workingOn } from '@/domain/orders/orders'
+import { docsOf, maySeeOrder, orderAsEdited, orderById, partiesOf, useOrderState, workingOn } from '@/domain/orders/orders'
+import { countyName } from '@/domain/counties/counties'
+import { useClients } from '@/domain/company/clients'
 import { useOrderPageWrites } from '@/domain/orders/useOrderPage'
 import { stageNameOf } from '@/domain/orders/stepView'
 import { useOrderByNumber, useOrderWritesPending } from '@/domain/orders/useOrdersServer'
@@ -45,6 +47,9 @@ import { ChargeForm } from '@/features/production/orders/detail/CostForm'
 import { OrderActivity } from './OrderActivity'
 import { OrderCharges } from './OrderCharges'
 import { CountyLinks } from './OrderSections'
+import { OrderFacts } from './OrderFacts'
+import { DocumentsTab } from '@/features/production/orders/detail/RecordTabs'
+import { detailValues, shown as present } from '@/features/production/orders/detail/detailsForm'
 import { OrderDetails } from '@/features/production/orders/detail/OrderDetails'
 import { spotsOf } from '@/features/production/orders/detail/orderForm'
 import { OrderHead } from '@/features/production/orders/detail/OrderHead'
@@ -85,6 +90,7 @@ function OrderView({ base }: { base: Order }) {
   const [passed, setPassed] = useState<{ order: string; line: string } | null>(null)
   const tab = useSearch({ from: '/orders/$orderId' }).tab
   const docs = useOrderDocuments(o)
+  const clients = useClients()
   const spots = useMemo(() => (docs.form ? spotsOf(docs.form) : []), [docs.form])
   const [target, setTarget] = useState<Target | null>(null)
   const [lit, setLit] = useState<string | null>(null)
@@ -123,7 +129,9 @@ function OrderView({ base }: { base: Order }) {
   const rail = v.rail.map((s, i) => {
     const row = srv.stages[i]
     const inPanel = panelAssigns && row?.stage === v.step.stage
-    return mayAssign && row && row.status !== 'finished' && !inPanel ? { ...s, ...(s.who || s.meta !== 'Nobody yet' ? {} : { meta: undefined }), onPick: () => pickStage(row.stage) } : s
+    const r = row && (row.stage === 'search' || row.stage === 'typing') ? v.rated?.[row.stage] : undefined
+    const step = r && s.meta === `Rated ${r.score}` ? { ...s, meta: `Rated ${r.score} by ${r.by}` } : s
+    return mayAssign && row && row.status !== 'finished' && !inPanel ? { ...step, ...(step.who || step.meta !== 'Nobody yet' ? {} : { meta: undefined }), onPick: () => pickStage(row.stage) } : step
   })
   const open = srv.stages.filter((s) => s.status !== 'finished' && !s.assignee).length > 1
   const assignAll = () => (real ? void assigner.assignAll().then(refuse) : flows.assignAll())
@@ -161,6 +169,17 @@ function OrderView({ base }: { base: Order }) {
   const next = nextId ? { id: nextId } : null
   const passedLine = (key: string) =>
     key === 'mark-sent' ? 'Marked sent to the client.' : v.next ? `Passed on to ${v.next.title}. ${v.next.who ? `${v.next.who} has it now.` : 'Nobody holds it yet, so a lead assigns it.'}` : 'Passed on.'
+
+  const parties = partiesOf(o)
+  const before = real ? null : detailValues(o.pr, { ...parties, legal: parties.legal || (docs.form?.legal_description ?? ''), parcel: parties.parcel || (docs.form?.parcel ?? '') })
+  const current = srv.stages.find((s) => s.status !== 'finished')
+  const holderName = current ? (current.assigneeName ?? (current.assignee ? whoName(current.assignee) : null)) : null
+  const facts = {
+    clientFull: present(clients.find((c) => c.n === o.cl)?.dn),
+    county: o.co ? countyName(o.co, o.st) : null,
+    holder: current ? `${holderName ?? 'Nobody yet'} · ${v.title(current.stage)}` : 'Every stage is done',
+    received: when(o.recv),
+  }
 
   const meta = (
     <>
@@ -264,12 +283,14 @@ function OrderView({ base }: { base: Order }) {
               <Track label="Order progress" end="Sent" steps={rail} />
             </CardBody>
           </Card>
+          <OrderFacts me={me} orderId={o.id} facts={facts} before={before} />
           {real ? <ServerOrderEdit srv={real} order={o.id} /> : null}
           {docs.form ? <OrderDetails form={docs.form} set={docs.set} lit={lit} onPoint={point} /> : docs.failed ? null : <Note margin={0}>This order was typed in by hand, so it has no client form to read fields from.</Note>}
           <div className="grid grid-flow-row-dense items-start gap-3 @min-[36rem]:grid-cols-3 [&_.tf-heading]:whitespace-nowrap [&>*:has([aria-expanded=true])]:col-span-full">
             <OrderCharges rows={v.charges.costs.map((c) => ({ ...c, when: when(c.at) }))} total={v.charges.total} fee={v.charges.fee} note={v.charges.note} addOff={v.charges.addOff} onAdd={addCharge} />
             <OrderActivity {...v.feed} when={when} busy={pending} postOff={v.noteOff} readOnly={!act} onPost={postNote} removable={(id) => act && !!real && v.feed.notes.some((n) => n.id === id && n.mine)} onRemove={(id) => void pageWrites.removeNote(id).then(refuse)} />
             <CountyLinks county={v.county} place={v.place} />
+            {real ? null : <DocumentsTab fold me={me} orderId={o.id} docs={docsOf(o.id)} locked={stageWorkRefusal(me, o.id, 'adding or editing its documents')} server={false} onRefuse={refuse} />}
           </div>
         </div>
       </DocDock>

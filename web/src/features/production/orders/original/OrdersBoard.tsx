@@ -9,6 +9,7 @@ import { statusKey } from '@/domain/clients/clients.map'
 import { orderAsEdited, orderById, type OrderActor } from '@/domain/orders/orders'
 import { setOrderField } from '@/domain/orders/orderWrites'
 import { deliveryOf, dueMeta, isOpen, standingOf } from '@/domain/orders/orderState'
+import { BOARD_FOLD } from '@/domain/orders/stageCounts'
 import { stageKind } from '@/domain/orders/statusGlyph'
 import { now } from '@/shared/lib/clock'
 import { TZ, fmtTime } from '@/shared/lib/format'
@@ -19,6 +20,7 @@ import { LinkButton } from '@/shared/ui/Button'
 import { useUi } from '@/shared/ui/UiProvider'
 import { ProductCode } from '@/features/production/orders/ProductCode'
 import { ReasonForm } from '@/features/production/orders/detail/StepForms'
+import { capped } from '@/features/production/orders/boardCap'
 import { withOf, yourPart } from './orderRows'
 import { asksReason, boardColumnOf, boardColumns, boardLanes, boardMove, boardRefusal, cardDay, retiredRefusal } from '@/features/production/orders/orderBoard'
 
@@ -56,7 +58,9 @@ function WaitAsk({ me, o, to, name, close }: { me: OrderActor; o: Order; to: str
   )
 }
 
-export function OrdersBoard({ orders, onOpen, nameOf, at }: { orders: readonly Order[]; onOpen: (id: string) => void; nameOf: (id: string) => string; at: Date }) {
+const BOARD_CAP = 5
+
+export function OrdersBoard({ orders, onOpen, onAll, nameOf, at }: { orders: readonly Order[]; onOpen: (id: string) => void; onAll: (stage: string) => void; nameOf: (id: string) => string; at: Date }) {
   const { me, can } = useSession()
   const lead = can('all')
   const statuses = useStatuses()
@@ -64,12 +68,26 @@ export function OrdersBoard({ orders, onOpen, nameOf, at }: { orders: readonly O
   const open = orders.filter(isOpen)
   const retired = useWorkflow().statuses.flatMap((s) => (s.retired ? [statusKey(s.code)] : []))
   const columns = boardColumns(statuses, open.map((o) => o.stt))
+  const { shown, counts } = capped(open, boardColumnOf, BOARD_CAP)
   return (
     <Kanban
       label="Orders by stage, scrolls sideways"
-      columns={columns.map(([key, [name]]) => ({ key, label: name, empty: `No open orders are on ${name}.` }))}
+      columns={columns.map(([key, [name]]) => {
+        const count = counts.get(key) ?? 0
+        return {
+          key,
+          label: name,
+          empty: `No open orders are on ${name}.`,
+          count,
+          more: count > BOARD_CAP ? (
+            <LinkButton className="tf-board__more self-start pointer-coarse:min-h-11 max-sm:min-h-11" label={`See all ${count} orders on ${name} in the list`} onClick={() => onAll([key, ...Object.keys(BOARD_FOLD).filter((k) => BOARD_FOLD[k] === key)].join('|'))}>
+              See all {count} in the list
+            </LinkButton>
+          ) : undefined,
+        }
+      })}
       lanes={boardLanes(columns)}
-      items={open}
+      items={shown}
       idOf={(o) => o.id}
       columnOf={boardColumnOf}
       nameOf={(o) => `Order ${o.id}`}

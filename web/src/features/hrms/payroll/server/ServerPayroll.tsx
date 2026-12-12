@@ -25,11 +25,13 @@ import { CostPanel } from './CostPanel'
 import { LeaversPanel } from './LeaversPanel'
 import { RegisterPanel } from './RegisterPanel'
 import { RunPanel } from './RunPanel'
-import { PAYROLL_TABS, payrollSearch, payrollTab, type PayrollTab as Tab } from '@/features/hrms/payroll/payrollView'
+import { MAIN_TAB_NAME, PAYROLL_TABS, payrollSearch, payrollTab, type PayrollTab as Tab } from '@/features/hrms/payroll/payrollView'
+import { useVariant } from '@/shared/lib/appearance'
 import { CLOSED_TO_EDITS, nowStep, primaryLabel, stageOfServer } from '@/features/hrms/payroll/runChecklist'
 import { StepPrimary } from '@/features/hrms/payroll/PayrollSteps'
 
 export function ServerPayroll() {
+  const reference = useVariant() === 'reference'
   const go = useGo()
   const book = usePayrollBook()
   const writes = usePayrollWrites()
@@ -171,7 +173,7 @@ export function ServerPayroll() {
         sub={`${name} · ${label}${d ? ` · ${d.totals.people} people` : ''}`}
         actions={<Select label="Payroll month" className="w-44" value={month} onChange={(m) => view(tab, m)} options={months.map((m) => [m, monthName(m)] as const)} />}
         more={more}
-        tabs={<Tabs id="payroll" tabs={[...PAYROLL_TABS]} value={tab} onChange={setTab} />}
+        tabs={<Tabs id="payroll" tabs={PAYROLL_TABS.map((t): Tab | [Tab, null, string] => { const shown = reference ? undefined : MAIN_TAB_NAME[t]; return shown ? [t, null, shown] : t })} value={tab} onChange={setTab} />}
       />
 
       {book.unread.includes('runs') ? (

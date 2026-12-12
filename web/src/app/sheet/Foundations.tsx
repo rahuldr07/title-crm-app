@@ -1,6 +1,7 @@
 import { Icon } from '@/shared/ui/Icon'
 import { Glyph } from '@/shared/ui/IntentIcon'
 import { HUES } from '@/shared/lib/hue'
+import { useVariant } from '@/shared/lib/appearance'
 import { MailButton } from '@/shared/ui/Anchor'
 import { Btn, IconButton, LinkButton, Press } from '@/shared/ui/Button'
 import { CopyButton } from '@/shared/ui/CopyButton'
@@ -94,8 +95,9 @@ export function Colour() {
 }
 
 export function TypeScale() {
+  const font = useVariant() === 'reference' ? 'The device’s own font (Segoe UI on Windows)' : 'Google Sans Flex'
   return (
-    <Section id="type" n="02" title="Type" intro="The device’s own font (Segoe UI on Windows) for everything you read, Roboto Mono for anything you compare: money, counts, order numbers, dates and times. Ten steps, three weights.">
+    <Section id="type" n="02" title="Type" intro={`${font} for everything you read, Roboto Mono for anything you compare: money, counts, order numbers, dates and times. Ten steps, three weights.`}>
       <div>
         {STEPS.map(([token, spec, text]) => (
           <div className="gal-type" key={token}>
@@ -154,6 +156,7 @@ const Plus = () => (
 
 export function Buttons() {
   const why = 'Needs the server, which is not connected yet.'
+  const reference = useVariant() === 'reference'
   return (
     <Section id="buttons" n="05" title="Buttons" intro="One primary action per area; the rest step down in weight. Destructive is the quiet red outline, danger the filled red a confirmed loss uses. Hero and inverse are old names that draw as primary and ghost.">
       {SIZES.map((size) => (
@@ -190,11 +193,13 @@ export function Buttons() {
             <IconButton size="icon" label="Add a charge" disabled why="The order is already invoiced.">
               <Plus />
             </IconButton>
-            <span className="inline-flex h-4 w-4">
-              <Glyph>
-                <path d="M4 6l4 4 4-4" />
-              </Glyph>
-            </span>
+            {reference ? (
+              <span className="inline-flex h-4 w-4">
+                <Glyph>
+                  <path d="M4 6l4 4 4-4" />
+                </Glyph>
+              </span>
+            ) : null}
             <span className="gal-mono">4192254-2</span>
             <CopyButton value="4192254-2" what="order number" />
           </Row>

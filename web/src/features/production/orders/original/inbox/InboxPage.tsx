@@ -51,7 +51,7 @@ function Inbox() {
   const caps = useIntakeCaps()
   const pending = useIntakeWritesPending()
   const [view, setView] = useState<View>('waiting')
-  const { drafts, loading, failed, capped, server, writes, names } = useInbox(view)
+  const { drafts, counts, loading, failed, capped, server, writes, names } = useInbox(view)
   const waiting = useInboxCount() ?? drafts.length
   const [cur, setCur] = useState<string | null>(null)
   const [arrived, setArrived] = useState(0)
@@ -208,7 +208,7 @@ function Inbox() {
       <Fault text={failed ? 'The drafts could not be read from the server. Reload to try again.' : null} />
       {capped ? <Note bottom={12}>Showing the newest 200 of each kind.</Note> : null}
       <div className="mb-3">
-        <Seg label="Show" value={view} onChange={(v) => { setView(v); setCur(null) }} options={[['waiting', 'Waiting', waiting], ['created', 'Created'], ['dismissed', 'Dismissed']]} />
+        <Seg label="Show" value={view} onChange={(v) => { setView(v); setCur(null) }} options={[['waiting', 'Waiting', waiting], ['created', 'Created', counts.created], ['dismissed', 'Dismissed', counts.dismissed]]} />
       </div>
       <DocDock set={set} target={target} spots={spots} onPoint={setLit} open={open} onOpen={setOpen} popOut={draft ? `/orders/inbox/${draft.id}/form` : null} button={false}>
         {loading ? (

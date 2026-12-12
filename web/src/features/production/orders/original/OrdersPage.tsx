@@ -233,9 +233,9 @@ export default function Orders() {
             </Banner>
           ) : (
             <>
-              <OrdersBoard orders={shown} onOpen={openFromBoard} nameOf={nameOf} at={at} />
+              <OrdersBoard orders={shown} onOpen={openFromBoard} onAll={(stage) => navigate({ to: '/orders', search: { ...view, view: undefined, p: undefined, stage } })} nameOf={nameOf} at={at} />
               <p className="m-0 mt-3 flex flex-wrap items-center gap-3 text-13" aria-live="polite">
-                {list.loading ? 'Loading the orders.' : `Showing ${shown.length} of ${list.total} orders.`}
+                {list.loading ? 'Loading the orders.' : `Showing ${shown.length} of ${list.total} orders, the first five in each column.`}
                 {list.more ? <Btn variant="outline" onClick={list.more}>Show more</Btn> : null}
                 {list.failed ? <LinkButton onClick={list.retry}>Could not refresh. Try again</LinkButton> : null}
               </p>

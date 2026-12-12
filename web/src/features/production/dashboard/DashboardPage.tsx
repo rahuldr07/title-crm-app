@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
+import { useVariant } from '@/shared/lib/appearance'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { RequireCap } from '@/shared/ui/RequireCap'
 import { Status } from '@/shared/ui/Chip'
@@ -33,7 +34,7 @@ import { useReportsBook } from '@/domain/reports/reportsBook'
 import { deptLines, insidePromise, worstUnplaced, needsOf, oldestLate, sentOn, waitingCount, waitingNote } from './dashboard'
 import { seedLoad } from '@/domain/assignment/loadRows'
 import { MoneyGlance } from './MoneyGlance'
-import { OverviewHead, WorkCards } from './Overview'
+import { Needs, OverviewHead, WorkCards } from './Overview'
 import { ServerDashboard } from './ServerDashboard'
 
 const soonest = (orders: readonly EditedOrder[]): EditedOrder | undefined => orders.filter((o) => orderState(o) === 'soon').sort((a, b) => +a.due - +b.due)[0]
@@ -42,6 +43,7 @@ function Dashboard() {
   const { me, can } = useSession()
   const allStaff = useStaff()
   const navigate = useGo()
+  const reference = useVariant() === 'reference'
   const orders = useOrders()
   const statuses = useStatuses()
   const stageName = useStageName()
@@ -61,13 +63,14 @@ function Dashboard() {
   const late = pastDue().length
   const needs = needsOf({
     late,
-    oldestLate: oldestLate(orders, stageName),
+    oldestLate: oldestLate(orders, stageName, reference),
     nobody: startNow.length,
     firstCheckpoint: worstUnplaced(unplaced, now(), stageName),
     approvals,
     look,
     mayPlace: can('assign'),
     mayDecide: menuFor(whoOf(me)).some((g) => g.t.some((t) => t.to === '/approvals')),
+    reference,
   })
 
   const received = receivedOn(orders, iso(now()))
@@ -84,21 +87,22 @@ function Dashboard() {
       value: s.n,
       valueSub: s.late ? `${s.late} late` : undefined,
     }))
-  const depts = deptLines(seedLoad(desks, loads, now()))
+  const depts = deptLines(seedLoad(desks, loads, now()), reference)
   const wishes = celebrationsWithin(allStaff, now(), 7)
 
   return (
     <>
       <OverviewHead sub={`${weekdayShort(iso(now()))} ${fmtDate(now())} · ${heads.available} of ${heads.team} available today · ${heads.checkedIn ? `${heads.checkedIn} checked in now` : 'nobody checked in yet'}`} add />
-      <div>
+      {reference ? null : <Needs needs={needs} />}
+      <div className={reference ? undefined : 'mt-(--stack)'}>
         <Kpis label="Today">
-          <Kpi title="Open orders" value={openCount()} detail={`${received.length} received today`} hint="Open Orders" onClick={() => navigate({ to: '/orders' })} />
+          <Kpi title="Open orders" value={openCount()} detail={`${received.length} ${reference ? 'received' : 'came in'} today`} hint="Open Orders" onClick={() => navigate({ to: '/orders' })} />
           <Kpi title="Due in 4 hours" value={atRiskCount()} detail={soon ? `${soon.id}, due ${dueMeta(soon.due).rel}` : 'Nothing due that soon'} hint="Open the orders due soon" onClick={() => navigate({ to: '/orders', search: { pill: 'due-soon' } })} />
           <Kpi
             title="Sent today"
-            tone="ok"
+            {...(reference ? { tone: 'ok' as const } : {})}
             value={sent.length}
-            detail={`${insidePromise(sent)} sent on time`}
+            detail={`${insidePromise(sent)} ${reference ? 'sent on time' : 'inside the promise'}`}
             hint="Open Orders › Delivered"
             onClick={() => navigate({ to: '/orders', search: { pill: 'delivered' } })}
           />
@@ -106,7 +110,7 @@ function Dashboard() {
             title="On time, 30 days"
             value={history.isPending ? <SkeletonValue /> : ot.pct === null ? '—' : `${ot.pct.toFixed(1)}%`}
             tone={below ? 'warn' : undefined}
-            detail={`Target: ${ONTIMETARGET}%`}
+            detail={reference ? `Target: ${ONTIMETARGET}%` : `The target is ${ONTIMETARGET}%`}
             hint="Open Reports › Turnaround"
             onClick={() => navigate({ to: '/reports', search: { tab: 'Turnaround' } })}
           />
@@ -116,7 +120,7 @@ function Dashboard() {
       {can('pricing') ? <MoneyGlance /> : null}
       {wishes.length ? (
         <div className="mt-(--stack)">
-          <TeamWishes celebrations={wishes} title="Birthdays & work anniversaries this week" />
+          <TeamWishes celebrations={wishes} title={reference ? 'Birthdays & work anniversaries this week' : 'Birthdays and anniversaries this week'} />
         </div>
       ) : null}
     </>

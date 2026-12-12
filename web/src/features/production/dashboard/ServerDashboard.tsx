@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
+import { useVariant } from '@/shared/lib/appearance'
 import { wallNow } from '@/shared/lib/clock'
 import { Banner } from '@/shared/ui/Banner'
 import { Card } from '@/shared/ui/Card'
@@ -25,10 +26,11 @@ import { useReportsBook } from '@/domain/reports/reportsBook'
 import { dayLabel, istDay } from '@/shared/lib/ist'
 import { deptLines, needsOf, oldestLate, waitingNote } from './dashboard'
 import { Money } from './MoneyGlance'
-import { OverviewHead, WorkCards } from './Overview'
+import { Needs, OverviewHead, WorkCards } from './Overview'
 
 export function ServerDashboard() {
   const navigate = useGo()
+  const reference = useVariant() === 'reference'
   const { me, can } = useSession()
   const book = useReportsBook()
   const orderBook = useOrderBook()
@@ -61,13 +63,14 @@ export function ServerDashboard() {
   const urgent = nobody?.urgent ?? 0
   const needs = needsOf({
     late: d.past_due,
-    oldestLate: oldestLate(late.rows, stageName),
+    oldestLate: oldestLate(late.rows, stageName, reference),
     nobody: nobody?.orders ?? 0,
     firstCheckpoint: urgent ? `${urgent} cannot wait: a checkpoint is past or within 4 hours.` : undefined,
     approvals,
     look: teamCounts(others, at).look,
     mayPlace: can('assign'),
     mayDecide: menuFor(whoOf(me)).some((g) => g.t.some((t) => t.to === '/approvals')),
+    reference,
   })
   const ot = onTimeView(d.on_time)
     const stages = d.department_load.map((x) => ({
@@ -80,16 +83,17 @@ export function ServerDashboard() {
   const load = !can('assign')
     ? null
     : capacity.data
-      ? { lines: deptLines(serverLoad(capacity.data)) }
+      ? { lines: deptLines(serverLoad(capacity.data), reference) }
       : { lines: [], note: capacity.isPending ? 'Loading workloads.' : 'The workloads could not be read. Reload to try again.' }
   const priced = book.caps.priced
 
   return (
     <>
       {head}
-      <div>
+      {reference ? null : <Needs needs={needs} />}
+      <div className={reference ? undefined : 'mt-(--stack)'}>
         <Kpis label="Today">
-          <Kpi title="Open orders" value={d.open_orders} detail={`${d.throughput.received_today} received today`} hint="Open Orders" onClick={() => navigate({ to: '/orders' })} />
+          <Kpi title="Open orders" value={d.open_orders} detail={`${d.throughput.received_today} ${reference ? 'received' : 'came in'} today`} hint="Open Orders" onClick={() => navigate({ to: '/orders' })} />
           <Kpi
             title="Due in 4 hours"
             value={d.due_within_4h}
@@ -99,7 +103,7 @@ export function ServerDashboard() {
           />
           <Kpi
             title="Sent today"
-            tone="ok"
+            {...(reference ? { tone: 'ok' as const } : {})}
             value={d.throughput.delivered_today}
             detail={`${d.throughput.delivered_week} this week`}
             hint="Open Orders › Delivered"
@@ -109,7 +113,7 @@ export function ServerDashboard() {
             title="On time, 30 days"
             value={pctText(ot.pct)}
             tone={ot.meets === false ? 'warn' : undefined}
-            detail={`Target: ${ot.target}%`}
+            detail={reference ? `Target: ${ot.target}%` : `The target is ${ot.target}%`}
             hint="Open Reports › Turnaround"
             onClick={() => navigate({ to: '/reports', search: { tab: 'Turnaround' } })}
           />

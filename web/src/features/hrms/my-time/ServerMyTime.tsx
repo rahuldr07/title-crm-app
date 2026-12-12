@@ -11,7 +11,8 @@ import { useGo } from '@/shared/hooks/useGo'
 import { useOpenFromSearch } from '@/shared/hooks/useOpenFromSearch'
 import { useRefusal } from '@/shared/hooks/useRefusal'
 import { wallNow } from '@/shared/lib/clock'
-import { dayLabel, istDay } from '@/shared/lib/ist'
+import { dayLabel, istDay, zoneLabel } from '@/shared/lib/ist'
+import { useVariant } from '@/shared/lib/appearance'
 import { Refusal } from '@/shared/lib/refusal'
 import { Banner } from '@/shared/ui/Banner'
 import { Btn } from '@/shared/ui/Button'
@@ -29,6 +30,7 @@ import { askKind } from './myTime'
 import { serverRequests } from './serverRequests'
 
 export function ServerMyTime() {
+  const reference = useVariant() === 'reference'
   const attendance = useAttendanceBook()
   const leave = useLeaveBook()
   const loans = useLoansBook()
@@ -44,6 +46,7 @@ export function ServerMyTime() {
   const mineId = leave.balances?.staff_member_id ?? attendance.today?.day.staff_member_id
   const unread = [attendanceUnread(attendance.unread), leaveUnread(leave.unread)].filter(Boolean).join(', ')
   const noRecord = attendance.noRecord || leave.noRecord
+  const shift = attendance.shifts.find((s) => s.id === attendance.today?.day.shift_id)
 
   useOpenFromSearch(askKind(apply), apply, ask, () => go({ to: '/me/time', search: {}, replace: true }))
 
@@ -82,8 +85,8 @@ export function ServerMyTime() {
     <>
       <PageHead
         title="My time"
-        sub="Check in, request leave and track your attendance."
-        actions={<Btn onClick={() => ask()}>＋ New request</Btn>}
+        sub={reference ? 'Check in, request leave and track your attendance.' : shift ? `${shift.name}, ${shift.starts_at}–${shift.ends_at} ${zoneLabel()}` : 'No shift on your roster today'}
+        actions={<Btn onClick={() => ask()}>{reference ? '＋ New request' : 'Ask for…'}</Btn>}
       />
       {noRecord ? (
         <Banner tone="warning" title="Your account has no staff record">

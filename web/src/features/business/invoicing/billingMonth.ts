@@ -30,12 +30,18 @@ export function billingView(asked: string | undefined): BillingView {
   return (asked && Object.hasOwn(OLD_VIEWS, asked) ? OLD_VIEWS[asked] : undefined) ?? 'month'
 }
 
-export const VIEWS: [BillingView, string][] = [
+const VIEWS: [BillingView, string][] = [
   ['month', 'This month'],
   ['invoices', 'All invoices'],
   ['unbilled', 'Unbilled orders'],
   ['owed', 'Outstanding payments'],
 ]
+
+const MAIN_LABELS: Partial<Record<BillingView, string>> = { owed: 'Who owes what' }
+
+export const viewsFor = (reference: boolean): [BillingView, string][] => (reference ? VIEWS : VIEWS.map(([v, l]) => [v, MAIN_LABELS[v] ?? l]))
+
+export const MAIN_STEP_TITLES: Partial<Record<BillStep, string>> = { pay: 'Payments in', overdue: 'Late from earlier months' }
 
 export const STEP_COPY: Record<BillStep, { title: string; now: string; none: string; tag: string }> = {
   bill: { title: 'Ready to bill', now: 'These clients are ready to bill for {m}. Every order sent to them in the month is counted once.', none: 'Every client is drafted.', tag: 'to do' },

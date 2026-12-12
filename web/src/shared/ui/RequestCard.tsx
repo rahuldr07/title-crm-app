@@ -3,6 +3,7 @@ import type { ChipKind } from '@/data/types'
 import { Avatar } from './Avatar'
 import { Chip } from './Chip'
 import { Held, holdScope } from './Held'
+import { useVariant } from '@/shared/lib/appearance'
 
 export interface RequestStatus { kind: ChipKind; label: string }
 
@@ -52,7 +53,8 @@ export function ApprovalCard({
   own?: string
   line?: boolean
 }) {
-  if (line) {
+  const reference = useVariant() === 'reference'
+  if (line && reference) {
     return (
       <article className="tf-req tf-req--line" tabIndex={-1} aria-label={`${who}, ${kind}`}>
         <Avatar name={who} />

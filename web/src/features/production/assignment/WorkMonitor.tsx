@@ -5,6 +5,7 @@ import { useDayLoads } from '@/domain/orders/dayLoad'
 import { useDesk } from '@/domain/orders/useDesk'
 import { useStaff } from '@/domain/people/roster'
 import { useGo } from '@/shared/hooks/useGo'
+import { useVariant } from '@/shared/lib/appearance'
 import { now, wallNow } from '@/shared/lib/clock'
 import { Empty } from '@/shared/ui/Banner'
 import { Btn, LinkButton } from '@/shared/ui/Button'
@@ -17,7 +18,7 @@ import { useUi } from '@/shared/ui/UiProvider'
 import { useCopy } from '@/shared/ui/useCopy'
 import { byUrgency, deptRows, seedMonitor, serverMonitor, totalsOf, type Member, type Monitor } from './monitor'
 import { CapacityChart, DeadlineChart, DelayDrivers, HealthChart, WorkloadChart, type ChartRow } from './MonitorCharts'
-import { Metric, Notice } from './MonitorLook'
+import { MAIN_COLOURS, Metric, Metrics, Notice } from './MonitorLook'
 import { inWatch, leadNote, memberNote, ordered, RISK_WORDS, share, WATCH_TITLE, type Watch } from './monitorViews'
 import { DeptTable, Insights, OrderQueue, StaffTable } from './MonitorParts'
 
@@ -59,6 +60,7 @@ const jump = (id: string) => {
 
 function Board({ m, at, loading, note }: { m: Monitor; at: Date; loading?: boolean; note?: string }) {
   const navigate = useGo()
+  const reference = useVariant() === 'reference'
   const notify = useNotify()
   const [dept, setDept] = useState('')
   const [watch, setWatchRaw] = useState<Watch>('all')
@@ -100,7 +102,7 @@ function Board({ m, at, loading, note }: { m: Monitor; at: Date; loading?: boole
   const ranked = byUrgency(people)
 
   return (
-    <div className="flex min-w-0 flex-col gap-4" id="wm-overview" tabIndex={-1}>
+    <div className="flex min-w-0 flex-col gap-4" id="wm-overview" tabIndex={-1} style={reference ? undefined : MAIN_COLOURS}>
       <div>
         <span className="text-13 font-semibold">Operations dashboard</span>
         <Note>Delivery health, team performance and priority work in one place.</Note>
@@ -118,12 +120,12 @@ function Board({ m, at, loading, note }: { m: Monitor; at: Date; loading?: boole
         </span>
       </div>
       {note ? <Note>{note}</Note> : null}
-      <div className="grid grid-cols-2 gap-3 @min-[48rem]:grid-cols-4" role="group" aria-label="Today’s stage work">
+      <Metrics>
         <Metric title="Assigned today" icon="tasks" tone="blue" value={t.total} sub={`${t.done} completed · ${t.pending} pending`} pct={t.pct} onClick={() => setWatch('all')} pressed={watch === 'all' && !person} />
         <Metric title="Completion rate" icon="check" tone="good" value={`${t.pct}%`} sub={`${t.done} of ${t.total} stage tasks`} pct={t.pct} />
         <Metric title="At risk" icon="risk" tone="warn" value={t.risk} sub={RISK_WORDS} pct={share(t.risk, t.total)} onClick={() => toQueue(watch === 'risk' ? 'all' : 'risk')} pressed={watch === 'risk'} />
         <Metric title="Overdue" icon="late" tone="bad" value={t.late} sub="Checkpoint passed" pct={share(t.late, t.total)} onClick={() => toQueue(watch === 'late' ? 'all' : 'late')} pressed={watch === 'late'} />
-      </div>
+      </Metrics>
       {t.late + t.risk && target ? (
         <Notice clear={false} title={dept ? `${targetT.late} overdue · ${targetT.risk} at risk in ${dept}` : `${target} needs attention.`} action={<Btn variant="primary" size="sm" onClick={() => lead(target)}>Notify {target} lead</Btn>}>
           {dept ? 'Look at the earliest checkpoints first. Move work to whoever has room, or clear what it waits on, before the next stage is held up.' : `${targetT.late} overdue and ${targetT.risk} at-risk stage tasks. Review the staff workloads and tell the lead what comes first.`}

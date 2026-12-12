@@ -18,6 +18,7 @@ import { Inline, Note } from '@/shared/ui/Layout'
 import { LinkButton, Pill } from '@/shared/ui/Button'
 import { FilterBar } from '@/shared/ui/FilterBar'
 import { Conversations } from './Conversations'
+import { useVariant } from '@/shared/lib/appearance'
 
 export function MonthTab({
   list,
@@ -30,6 +31,7 @@ export function MonthTab({
   onMonth: (m: string) => void
   openPerson: (id: string) => void
 }) {
+  const reference = useVariant() === 'reference'
   const clock = useTimeclock()
   const leave = useLeave()
   const runs = useRuns()
@@ -77,14 +79,13 @@ export function MonthTab({
         noun="people"
         min={1020}
         mobile="cards"
-        features={{ menu: false }}
         cols={[
-          { l: 'Name', w: 180, f: 0 },
-          { l: 'Department', w: 110, f: 0 },
-          { l: 'Present', w: 80, f: 0 },
-          { l: 'At home', w: 80, f: 0 },
-          { l: 'Leave', w: 70, f: 0 },
-          { l: 'Unpaid', w: 70, f: 0 },
+          { l: 'Name', w: reference ? 180 : 190, f: 0 },
+          { l: 'Department', w: reference ? 110 : 130, f: 0 },
+          { l: 'Present', w: reference ? 80 : 100, f: 0 },
+          { l: 'At home', w: reference ? 80 : 100, f: 0 },
+          { l: 'Leave', w: reference ? 70 : 100, f: 0 },
+          { l: 'Unpaid', w: reference ? 70 : 100, f: 0 },
           { l: 'Of the working days' },
         ]}
         rows={rows.map(({ p, x, pct }) => ({
@@ -128,8 +129,7 @@ export function MonthTab({
           <DataTable
             mobile="cards"
             noun="punches"
-            min={640}
-            features={{ menu: false }}
+            min={reference ? 640 : 720}
             cols={[
               { l: 'Date', w: 110, f: 0 },
               { l: 'Who', w: 180, f: 0 },

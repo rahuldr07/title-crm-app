@@ -1,7 +1,15 @@
 import { Card, Label } from '@/shared/ui/Card'
 import type { ComingRow } from './myPay'
+import { useVariant } from '@/shared/lib/appearance'
+import { OriginalComingNext } from './original/ComingNext'
 
-export function ComingNext({ month, rows, show, before }: { month: string; rows: readonly ComingRow[]; show: (amount: number) => string; before?: string | undefined }) {
+type ComingNextProps = { month: string; rows: readonly ComingRow[]; show: (amount: number) => string; before?: string | undefined }
+
+export function ComingNext(p: ComingNextProps) {
+  return useVariant() === 'reference' ? <ReferenceComingNext {...p} /> : <OriginalComingNext {...p} />
+}
+
+function ReferenceComingNext({ month, rows, show, before }: ComingNextProps) {
   if (!rows.length) return null
   return (
     <div className="grid gap-(--gap) min-[640px]:grid-cols-2">

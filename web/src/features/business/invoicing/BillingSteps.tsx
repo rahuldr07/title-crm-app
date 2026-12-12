@@ -6,11 +6,13 @@ import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
 import { Held } from '@/shared/ui/Held'
 import { Btn, LinkButton } from '@/shared/ui/Button'
 import { Chip } from '@/shared/ui/Chip'
+import { useVariant } from '@/shared/lib/appearance'
+import { MainBillingMonth } from './original/BillingSteps'
 import { billingSteps, monthAfter, STEP_COPY, stepText, type BillingFacts, type BillStep } from './billingMonth'
 
 export interface BillRow { key: string; title: ReactNode; detail: ReactNode; amount: string; action?: ReactNode }
 
-export interface Figure { title: string; value: string; detail: string; bad?: boolean }
+interface Figure { title: string; value: string; detail: string; bad?: boolean }
 
 const SHOWN = 5
 
@@ -41,7 +43,13 @@ const Rows = ({ rows }: { rows: BillRow[] }) => (
   </MatrixTable>
 )
 
-export function BillingMonth({ month, facts, rows, blocked, figures, late, onAll, onOwed }: { month: string; onAll: () => void; onOwed: () => void; facts: BillingFacts; rows: Record<BillStep, BillRow[]>; blocked: BillRow[]; figures: Figure[]; late: string | null }) {
+export interface BillingMonthProps { month: string; onAll: () => void; onOwed: () => void; facts: BillingFacts; rows: Record<BillStep, BillRow[]>; blocked: BillRow[]; figures: Figure[]; late: string | null }
+
+export function BillingMonth(p: BillingMonthProps) {
+  return useVariant() === 'reference' ? <RefBillingMonth {...p} /> : <MainBillingMonth {...p} />
+}
+
+function RefBillingMonth({ month, facts, rows, blocked, figures, late, onAll, onOwed }: BillingMonthProps) {
   const steps = billingSteps(facts)
   const sel = steps.find((x) => x.state === 'now' && x.count) ?? steps.find((x) => x.count) ?? steps[0]
   const next = monthAfter(month)

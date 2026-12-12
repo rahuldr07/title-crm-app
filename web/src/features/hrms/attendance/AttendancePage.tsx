@@ -27,7 +27,9 @@ import { TodayTab } from './tabs/TodayTab'
 import { RosterTab } from './tabs/RosterTab'
 import { MonthTab } from './tabs/MonthTab'
 import { LateTab } from './tabs/LateTab'
-import { SETUP_TABS, attendanceTab, TEAM_TABS, type AttendanceTab as Tab } from './attendanceTabs'
+import { MAIN_TAB_NAME, SETUP_TABS, attendanceTab, TEAM_TABS, type AttendanceTab as Tab } from './attendanceTabs'
+import { OriginalTodayTab } from './tabs/original/TodayTab'
+import { useVariant } from '@/shared/lib/appearance'
 import { homeWorked } from '@/domain/attendance/month'
 import { monthRows } from './attendance'
 import { useRulesLink } from '@/shared/hooks/useRulesLink'
@@ -36,6 +38,7 @@ import { useSession } from '@/domain/auth/SessionProvider'
 const TIME_KINDS: readonly ApprovalKind[] = ['correction', 'overtime', 'swap']
 
 function Attendance() {
+  const reference = useVariant() === 'reference'
   const everyone = useStaff()
   const stageName = useStageName()
   const navigate = useGo()
@@ -65,12 +68,18 @@ function Attendance() {
   const heads = headcount(list, now(), clock.markOf)
   const waiting = useApprovals().waiting.filter((r) => TIME_KINDS.includes(r.kind)).length
 
-  const tabs: [Tab, number | null][] = TEAM_TABS.map((t) => [t, t === 'Late arrivals' ? openLate.length || null : null])
+  const tabs: [Tab, number | null, string?][] = TEAM_TABS.map((t) => {
+    const count = t === 'Late arrivals' ? openLate.length || null : null
+    const shown = reference ? undefined : MAIN_TAB_NAME[t]
+    return shown ? [t, count, shown] : [t, count]
+  })
 
   const sub =
     tab === 'Month'
       ? `${month} · ${list.length} people · All times IST`
-      : tab === 'Late arrivals'
+      : tab === 'Schedule' && !reference
+        ? 'A week at a time, up to four weeks ahead, with holidays, leave and swaps · All times IST'
+        : tab === 'Late arrivals'
           ? `Last 30 days · ${lateGraceMins} minutes of grace before a punch counts as late · All times IST`
           : `${fmtDate(today)} · All times IST`
 
@@ -99,6 +108,8 @@ function Attendance() {
     toast({ title: 'Export ready', rec: out.name, text: `${out.rows.length - 1} marks` })
   }
 
+  const Today = reference ? TodayTab : OriginalTodayTab
+
   const stateOf = (p: Person): [string, 'v' | 'b' | 'r' | 'n'] => {
     const m = clock.markOf(p.id)
     const s = presenceOf(p, now(), m)
@@ -126,7 +137,7 @@ function Attendance() {
 
       <TabPanel id="attend" index={tabs.findIndex((t) => (Array.isArray(t) ? t[0] : t) === tab)}>
         {tab === 'Today' ? (
-          <TodayTab
+          <Today
             list={list}
             heads={heads}
             starts={dayStarts(list, now())}

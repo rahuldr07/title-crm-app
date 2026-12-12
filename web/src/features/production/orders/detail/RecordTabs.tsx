@@ -77,7 +77,7 @@ export function QualityTab({ srv, title, rated }: { srv: ServerOrder; title: (ke
   )
 }
 
-export function DocumentsTab({ me, orderId, docs, locked, server, onRefuse }: { me: OrderActor; orderId: string; docs: readonly OrderDoc[]; locked: string | null; server: boolean; onRefuse: (why: string | null) => void }) {
+export function DocumentsTab({ me, orderId, docs, locked, server, onRefuse, fold = false }: { me: OrderActor; orderId: string; docs: readonly OrderDoc[]; locked: string | null; server: boolean; onRefuse: (why: string | null) => void; fold?: boolean }) {
   const notBuilt = useNotBuilt()
   if (server) {
     return (
@@ -93,9 +93,9 @@ export function DocumentsTab({ me, orderId, docs, locked, server, onRefuse }: { 
   const typed = (d: OrderDoc, key: 'recorded' | 'bookPage' | 'instrument', label: string, placeholder: string) =>
     locked ? { v: d[key] ? (key === 'recorded' ? fmtUsDate(d[key]) : d[key]) : '—', mono: true, ...(key === 'recorded' && d.recorded ? { sort: parseUsDate(d.recorded).getTime() } : {}) } : { raw: <Input mono label={label} placeholder={placeholder} value={d[key]} onChange={(e) => edit(d, key, e.target.value)} /> }
   return (
-    <Card>
+    <Card {...(fold ? { id: 'documents', collapsible: true, defaultOpen: false } : {})}>
       <CardHead
-        title="Documents"
+        title={fold && docs.length ? `Documents · ${docs.length}` : 'Documents'}
         actions={
           <Btn size="sm" variant="outline" {...blockedBy(locked)} onClick={() => onRefuse(addDoc(me, orderId))}>
             Add document
@@ -106,7 +106,7 @@ export function DocumentsTab({ me, orderId, docs, locked, server, onRefuse }: { 
         frame={false}
         noun="documents"
         mobile="cards"
-        emptyText="No documents yet. Add document records one by hand."
+        emptyText={fold ? 'No documents yet. Add one by hand.' : 'No documents yet. Add document records one by hand.'}
         cols={[
           { l: 'Type', f: 1.2, card: 'primary' },
           { l: 'Rec date', w: 130, card: 'secondary' },

@@ -11,8 +11,9 @@ import { Card } from '@/shared/ui/Card'
 import { DataTable } from '@/shared/ui/DataTable'
 import { Select } from '@/shared/ui/Controls'
 import { inBar } from '@/shared/ui/style'
+import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { Note } from '@/shared/ui/Layout'
-import { loadText, personRoom, seedLoad, serverLoad, type LoadRow } from '@/domain/assignment/loadRows'
+import { deptLoad, deptRoom, loadText, personRoom, seedLoad, serverLoad, type LoadRow } from '@/domain/assignment/loadRows'
 
 function Load({ rows }: { rows: readonly LoadRow[] }) {
   const { can } = useSession()
@@ -28,12 +29,18 @@ function Load({ rows }: { rows: readonly LoadRow[] }) {
     )
   }
   return (
+    <>
+    <Kpis label="Department load">
+      {deptLoad(rows.filter((r) => !dept || r.dept === dept)).map((d) => (
+        <Kpi key={d.dept} title={d.dept} value={loadText(d.load, d.target)} detail={`${deptRoom(d)} · ${d.inn} of ${d.all} in`} />
+      ))}
+    </Kpis>
+    <div className="mt-(--stack)">
     <DataTable
       noun="people"
       paged={false}
       mobile="cards"
       min={720}
-      features={{ menu: false }}
       search="Search people"
       facets={depts.length > 1 ? <Select label="Filter by department" className={inBar} options={[['', 'All departments'] as const, ...depts.map((d) => [d, d] as const)]} value={dept} onChange={setDept} /> : undefined}
       parts={dept ? [`in ${dept}`] : []}
@@ -59,11 +66,13 @@ function Load({ rows }: { rows: readonly LoadRow[] }) {
             { v: r.away ? '—' : r.done, mono: true, sort: r.done },
             { v: r.away ? '—' : Math.max(0, r.load - r.done), mono: true, sort: r.load - r.done },
             { raw: <span className="block text-center font-mono tabular-nums">{r.carried || '—'}</span>, sort: r.carried },
-            { v: r.away ? 'Not in today' : loadText(r.load, r.target), s: r.away ? undefined : personRoom(r) },
+            { v: r.away ? 'Not in today' : loadText(r.load, r.target), s: r.away ? undefined : `${personRoom(r)} · ${r.given} given today` },
           ],
         }))}
       emptyText="Nobody matches these filters. Reset them to see everyone."
     />
+    </div>
+    </>
   )
 }
 

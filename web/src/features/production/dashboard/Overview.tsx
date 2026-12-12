@@ -9,7 +9,7 @@ import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { Note } from '@/shared/ui/Layout'
 import { List, ListItem } from '@/shared/ui/List'
 import { MatrixTable, Th } from '@/shared/ui/MatrixTable'
-import { PageHead } from '@/shared/ui/PageHead'
+import { PageHead, SectionHead } from '@/shared/ui/PageHead'
 import type { Need } from './dashboard'
 
 export function OverviewHead({ sub, add }: { sub: string; add?: boolean }) {
@@ -22,16 +22,47 @@ export function OverviewHead({ sub, add }: { sub: string; add?: boolean }) {
       title="Overview"
       sub={sub}
       actions={add ? (
-        <Btn variant="primary" onClick={() => navigate({ to: '/orders/new' })}>
-          ＋ New order
-        </Btn>
+        main ? (
+          <Btn onClick={() => navigate({ to: '/orders/new' })}>New order</Btn>
+        ) : (
+          <Btn variant="primary" onClick={() => navigate({ to: '/orders/new' })}>
+            ＋ New order
+          </Btn>
+        )
       ) : undefined}
     />
   )
 }
 
-function Needs({ needs }: { needs: readonly Need[] }) {
+export function Needs({ needs }: { needs: readonly Need[] }) {
   const navigate = useGo()
+  if (useVariant() === 'main') {
+    return (
+      <section>
+        <SectionHead>Needs you now</SectionHead>
+        {needs.length ? (
+          <List>
+            {needs.map((r) => (
+              <ListItem
+                key={r.key}
+                icon={<span className="block min-w-9 text-center text-page font-medium tabular-nums">{r.n}</span>}
+                title={r.title}
+                detail={r.detail}
+                right={<span className="text-13 font-semibold whitespace-nowrap text-primary">{r.go} ›</span>}
+                onClick={() => navigate(r.to)}
+              />
+            ))}
+          </List>
+        ) : (
+          <Card>
+            <Empty good title="Nothing needs you right now">
+              No late orders, every stage has a person, and your inbox is empty.
+            </Empty>
+          </Card>
+        )}
+      </section>
+    )
+  }
   return (
     <Card>
       <CardHead title="Needs your attention" />
@@ -71,19 +102,36 @@ function BarCard({ title, link, onLink, label, rows, max, note }: { title: strin
 
 export function WorkCards({ needs, stages, waiting, load }: { needs: readonly Need[]; stages: BarListRow[]; waiting: string; load: { lines: readonly { dept: string; room: string; sub: string; avail?: string; given?: string }[]; note?: string } | null }) {
   const navigate = useGo()
+  const reference = useVariant() === 'reference'
   return (
     <div className="mt-(--stack) grid grid-cols-[minmax(0,1fr)] items-stretch gap-4 min-[1080px]:grid-cols-2">
-      <Needs needs={needs} />
+      {reference ? <Needs needs={needs} /> : null}
       <BarCard
-        title="Open orders by stage"
-        link="Open the board →"
+        title={reference ? 'Open orders by stage' : 'Where the open orders are'}
+        link={reference ? 'Open the board →' : 'Open the board'}
         onLink={() => navigate({ to: '/orders', search: { view: 'board' } })}
         label="Open orders by stage, as the board counts them"
         rows={stages}
         max={Math.max(0, ...stages.map((r) => Number(r.value) || 0))}
         note={waiting}
       />
-      {load ? (
+      {load && !reference ? (
+        <Card>
+          <CardHead title="Room today" actions={<LinkButton onClick={() => navigate({ to: '/team', search: { tab: 'load' } })}>See each person</LinkButton>} />
+          {load.lines.length ? (
+            <List bare>
+              {load.lines.map((l) => (
+                <ListItem key={l.dept} title={l.dept} detail={l.sub} right={<span className="text-13 font-semibold whitespace-nowrap">{l.room}</span>} />
+              ))}
+            </List>
+          ) : null}
+          {load.note ? (
+            <CardBody>
+              <Note>{load.note}</Note>
+            </CardBody>
+          ) : null}
+        </Card>
+      ) : load ? (
         <Card className="min-[1080px]:col-span-2">
           <CardHead title="Today’s workload" actions={<LinkButton onClick={() => navigate({ to: '/team', search: { tab: 'load' } })}>See each person →</LinkButton>} />
           {load.lines.length ? (

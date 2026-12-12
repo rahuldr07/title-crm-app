@@ -4,6 +4,7 @@ import { Btn } from '@/shared/ui/Button'
 import { Textarea } from '@/shared/ui/Controls'
 import { Field, Fields, FormActions } from '@/shared/ui/Form'
 import { useUi } from '@/shared/ui/UiProvider'
+import { useVariant } from '@/shared/lib/appearance'
 
 type Outcome = 'approved' | 'refused'
 
@@ -77,6 +78,7 @@ export function DecideButtons({
   onDecide: (decision: Outcome, note?: string) => Promise<string | null>
 }) {
   const { openModal, closeModal, toast } = useUi()
+  const reference = useVariant() === 'reference'
   const [asking, setAsking] = useState(false)
   const [back, setBack] = useState(0)
   const pair = useRef<HTMLSpanElement>(null)
@@ -116,17 +118,17 @@ export function DecideButtons({
     )
   return (
     <span ref={pair} className="flex gap-2">
-      <Btn size="sm" busy={busy} className="border-transparent bg-success-soft text-success-text hover:bg-success-soft hover:brightness-95" onClick={() => void run('approved')}>
+      <Btn size="sm" busy={busy} className={reference ? 'border-transparent bg-success-soft text-success-text hover:bg-success-soft hover:brightness-95' : undefined} onClick={() => void run('approved')}>
         Approve
       </Btn>
       <Btn
         size="sm"
-        variant="secondary"
-        className="border-transparent bg-danger-soft text-danger-text hover:bg-danger-soft hover:brightness-95"
+        variant={reference ? 'secondary' : 'outline'}
+        className={reference ? 'border-transparent bg-danger-soft text-danger-text hover:bg-danger-soft hover:brightness-95' : undefined}
         busy={busy}
         data-decline=""
         data-step=""
-        onClick={() => (inline ? setAsking(true) : openModal({ title: about ? 'Decline request' : `Decline this ${noun}?`, ...(about ? { description: about } : {}), body: <div className="tf-decline">{ask(closeModal)}</div> }))}
+        onClick={() => (inline ? setAsking(true) : openModal(reference ? { title: about ? 'Decline request' : `Decline this ${noun}?`, ...(about ? { description: about } : {}), body: <div className="tf-decline">{ask(closeModal)}</div> } : { title: `Decline this ${noun}?`, body: ask(closeModal) }))}
       >
         Decline
       </Btn>

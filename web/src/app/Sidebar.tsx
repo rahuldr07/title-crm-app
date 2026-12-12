@@ -15,6 +15,7 @@ import { useNavCounts } from './useNavCounts'
 import { shiftOf } from '@/domain/attendance/workingDay'
 import { Note } from '@/shared/ui/Layout'
 import { Icon, RouteIcon } from './navIcons'
+import { useVariant } from '@/shared/lib/appearance'
 
 const NAV_KEY = 'titlecrm.nav'
 
@@ -42,6 +43,7 @@ export function Sidebar({
   const counts = useNavCounts()
   const { openModal, closeModal } = useUi()
   const navigate = useGo()
+  const reference = useVariant() === 'reference'
 
   const menu = menuFor(whoOf(me))
   const rest = menu.map((g) => ({ ...g, t: g.t.filter((t) => !skip.includes(t.to)) })).filter((g) => g.t.length)
@@ -135,9 +137,13 @@ export function Sidebar({
           <span className="tf-sidebar__logo" aria-hidden>
             T
           </span>
-          <span>
-            Title <b>CRM</b>
-          </span>
+          {reference ? (
+            <span>
+              Title <b>CRM</b>
+            </span>
+          ) : (
+            'Title CRM'
+          )}
         </div>
         {drawer.open ? (
           <IconButton size="icon" label="Close navigation" onClick={onClose}>

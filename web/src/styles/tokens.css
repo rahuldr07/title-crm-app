@@ -1093,4 +1093,6 @@ main:has([data-look="classic"]),
 }
 :root {
   --duration-turn: 150ms;
+  --duration-eyebrow: 150ms;
+  --duration-sheet: 220ms;
 }

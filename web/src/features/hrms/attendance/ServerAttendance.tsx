@@ -13,9 +13,11 @@ import { RosterPanel } from './server/RosterPanel'
 import { useRulesLink } from '@/shared/hooks/useRulesLink'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { TeamToday } from './server/TeamToday'
-import { attendanceTab, TEAM_TABS, type AttendanceTab as Tab } from './attendanceTabs'
+import { MAIN_TAB_NAME, attendanceTab, TEAM_TABS, type AttendanceTab as Tab } from './attendanceTabs'
+import { useVariant } from '@/shared/lib/appearance'
 
 export function ServerAttendance() {
+  const reference = useVariant() === 'reference'
   const book = useAttendanceBook()
   const { can } = useSession()
   const rules = useRulesLink('attendance', can('all') && can('people'))
@@ -23,7 +25,10 @@ export function ServerAttendance() {
   const { tab: tabParam } = useSearch({ from: '/time' })
   const tab = attendanceTab(tabParam)
   const setTab = (t: Tab) => navigate({ to: '/time', search: t === 'Today' ? {} : { tab: t }, replace: true })
-  const tabs: [Tab, number | null][] = TEAM_TABS.map((t) => [t, null])
+  const tabs: [Tab, number | null, string?][] = TEAM_TABS.map((t) => {
+    const shown = reference ? undefined : MAIN_TAB_NAME[t]
+    return shown ? [t, null, shown] : [t, null]
+  })
   return (
     <>
       <PageHead

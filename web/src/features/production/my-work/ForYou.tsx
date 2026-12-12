@@ -2,11 +2,13 @@ import { Btn } from '@/shared/ui/Button'
 import { Card, CardBody, CardHead } from '@/shared/ui/Card'
 import { List, ListItem } from '@/shared/ui/List'
 import type { ForYouRow } from './myWork'
+import { useVariant } from '@/shared/lib/appearance'
 
-export function ForYou({ rows, onPost }: { rows: readonly ForYouRow[]; onPost?: () => void }) {
+export function ForYou({ rows, onPost, dept }: { rows: readonly ForYouRow[]; onPost?: () => void; dept?: string }) {
+  const reference = useVariant() === 'reference'
   return (
     <Card>
-      <CardHead title="Team updates" />
+      <CardHead title={reference ? 'Team updates' : 'For you'} />
       {rows.length ? (
         <List bare>
           {rows.map((r) => (
@@ -32,7 +34,7 @@ export function ForYou({ rows, onPost }: { rows: readonly ForYouRow[]; onPost?: 
             {rows.length ? null : <p className="m-0 text-sm text-ink2">Nothing needs you right now.</p>}
             {onPost ? (
               <Btn variant="outline" onClick={onPost}>
-                Post update
+                {reference ? 'Post update' : `Post an update to ${dept ?? 'your team'}`}
               </Btn>
             ) : null}
           </div>

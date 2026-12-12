@@ -4,10 +4,12 @@ import { useGo } from '@/shared/hooks/useGo'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { Skeleton, SkeletonPage } from '@/shared/ui/Skeleton'
 import { safeNext } from '@/shared/lib/nextPath'
+import { useVariant } from '@/shared/lib/appearance'
 
 const PUBLIC = new Set(['/platform', '/signin', '/invite', '/reset-password', '/recover', '/forgot-password'])
 
 function SkeletonShell() {
+  const round = useVariant() === 'reference' ? 'rounded-ctl' : 'rounded-full'
   return (
     <>
       <span role="status" className="sr-only">
@@ -20,7 +22,7 @@ function SkeletonShell() {
             <Skeleton className="h-4 w-24" />
           </div>
           {Array.from({ length: 8 }, (_, i) => (
-            <Skeleton key={i} className="h-(--nav-h) rounded-ctl" />
+            <Skeleton key={i} className={`h-(--nav-h) ${round}`} />
           ))}
         </div>
         <div className="tf-main">

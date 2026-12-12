@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { useGo } from '@/shared/hooks/useGo'
+import { useVariant } from '@/shared/lib/appearance'
 import { LinkButton } from '@/shared/ui/Button'
 import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { SectionHead } from '@/shared/ui/PageHead'
@@ -14,9 +15,10 @@ const FIT = 'var(--text-page)'
 
 export function Money({ children }: { children: ReactNode }) {
   const navigate = useGo()
+  const reference = useVariant() === 'reference'
   return (
     <section>
-      <SectionHead action={<LinkButton onClick={() => navigate({ to: '/billing' })}>Open billing →</LinkButton>}>Money</SectionHead>
+      <SectionHead action={<LinkButton onClick={() => navigate({ to: '/billing' })}>{reference ? 'Open billing →' : 'Open Billing'}</LinkButton>}>Money</SectionHead>
       {children}
     </section>
   )
@@ -24,6 +26,7 @@ export function Money({ children }: { children: ReactNode }) {
 
 export function MoneyGlance() {
   const navigate = useGo()
+  const reference = useVariant() === 'reference'
   const clients = useClients()
   const orders = useOrders()
   useInvoiceStore()
@@ -35,25 +38,25 @@ export function MoneyGlance() {
           title="Ready to bill"
           value={money(g.unbilledAmt)}
           valueSize={FIT}
-          detail={`${g.unbilled.toLocaleString()} order${g.unbilled === 1 ? '' : 's'} · ${g.clientsToBill} client${g.clientsToBill === 1 ? '' : 's'}`}
+          detail={`${g.unbilled.toLocaleString()} order${g.unbilled === 1 ? '' : 's'}${reference ? '' : ' sent and not yet invoiced'} · ${g.clientsToBill} client${g.clientsToBill === 1 ? '' : 's'}`}
           hint="Open Billing › Unbilled orders"
           onClick={() => navigate({ to: '/billing', search: { view: 'unbilled' } })}
         />
         <Kpi
-          title="Outstanding payments"
+          title={reference ? 'Outstanding payments' : 'Billed, not yet paid'}
           value={money(g.outstanding)}
           valueSize={FIT}
-          detail="Across all unpaid invoices"
-          hint="Open Billing › Outstanding payments"
+          detail={reference ? 'Across all unpaid invoices' : 'across every open invoice'}
+          hint={reference ? 'Open Billing › Outstanding payments' : 'Open Billing › Who owes what'}
           onClick={() => navigate({ to: '/billing', search: { view: 'owed' } })}
         />
         <Kpi
-          title="Past the payment due date"
+          title={reference ? 'Past the payment due date' : 'Past the client’s terms'}
           value={money(g.overdue)}
           valueSize={FIT}
           {...(g.overdue ? { tone: 'warn' as const } : {})}
           detail={`${g.overdueInvoices} invoice${g.overdueInvoices === 1 ? '' : 's'}`}
-          hint="Open Billing › Outstanding payments"
+          hint={reference ? 'Open Billing › Outstanding payments' : 'Open Billing › Who owes what'}
           onClick={() => navigate({ to: '/billing', search: { view: 'owed' } })}
         />
       </Kpis>

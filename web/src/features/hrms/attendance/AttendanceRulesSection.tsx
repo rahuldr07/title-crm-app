@@ -25,6 +25,7 @@ import { durationText, parseDuration } from './rules'
 import { lateSummary, overtimeSummary } from './lateAndOvertime'
 import { Sites } from './tabs/Sites'
 import { SetupPanel } from './server/SetupPanel'
+import { useVariant } from '@/shared/lib/appearance'
 
 function NumberField({ label, value, unit, hint, step, onChange, invalid }: { label: string; value: number; unit: string; hint: string; step: number; onChange: (v: number) => void; invalid: boolean }) {
   return (
@@ -179,10 +180,11 @@ function SeedRules() {
 }
 
 export default function AttendanceRulesSection() {
+  const reference = useVariant() === 'reference'
   const book = useAttendanceBook()
   return (
     <RequireCap cap="people">
-      <ServerScreen title="Attendance rules and locations" needs={['attendance.punch']} connected={book.server} server={<SetupPanel />} seed={<SeedRules />} />
+      <ServerScreen title={reference ? 'Attendance rules and locations' : 'Attendance rules and sites'} needs={['attendance.punch']} connected={book.server} server={<SetupPanel />} seed={<SeedRules />} />
     </RequireCap>
   )
 }

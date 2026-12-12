@@ -1,4 +1,5 @@
-import { KIND_LABEL, type ApprovalKind, type ApprovalRow } from '@/domain/approvals/approvals'
+import { KIND_LABEL, kindLabel, type ApprovalKind, type ApprovalRow } from '@/domain/approvals/approvals'
+import type { UiVariant } from '@/shared/lib/appearance'
 
 export const KIND_NOUN: Record<ApprovalKind, string> = {
   leave: 'leave',
@@ -20,11 +21,14 @@ export const cleanOf = (rows: readonly ApprovalRow[]): ApprovalRow[] => rows.fil
 
 export const nextFocus = (index: number, count: number): number | null => (index < count ? index : count ? count - 1 : null)
 
+export const waitingText = (n: number): string =>
+  n === 0 ? 'Nothing is waiting for you.' : n === 1 ? '1 request is waiting for you.' : `${n} requests are waiting for you.`
+
 export const decidedText = (row: Pick<ApprovalRow, 'who' | 'label' | 'fact'>, note?: string): string =>
   `${row.who} · ${row.label} · ${row.fact}${note ? ` · “${note}”` : ''}`
 
-export function cleanLabel(rows: readonly ApprovalRow[]): string {
+export function cleanLabel(rows: readonly ApprovalRow[], ui: UiVariant = 'reference'): string {
   const kinds = kindsIn(rows)
   const [only] = kinds
-  return kinds.length === 1 && only ? `Approve ${rows.length} ${KIND_LABEL[only[0]].toLowerCase()}` : `Approve ${rows.length}: ${kinds.map(([k, n]) => `${n} ${KIND_NOUN[k]}`).join(', ')}`
+  return kinds.length === 1 && only ? `Approve ${rows.length} ${kindLabel(only[0], ui).toLowerCase()}` : `Approve ${rows.length}: ${kinds.map(([k, n]) => `${n} ${KIND_NOUN[k]}`).join(', ')}`
 }

@@ -15,10 +15,13 @@ import { fmtDate, iso, usDate } from '@/shared/lib/format'
 import type { Person } from '@/data/types'
 import { Zone } from '@/shared/ui/Zone'
 import { rosterDay, weekFrom } from '@/domain/attendance/roster'
+import { SectionHead } from '@/shared/ui/PageHead'
+import { useVariant } from '@/shared/lib/appearance'
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
 export function RosterTab({ list, today, stateOf }: { list: Person[]; today: Date; stateOf: (p: Person) => [string, 'v' | 'b' | 'r' | 'n'] }) {
+  const reference = useVariant() === 'reference'
   const clock = useTimeclock()
   const stageName = useStageName()
   const [week, setWeek] = useState(0)
@@ -46,7 +49,7 @@ export function RosterTab({ list, today, stateOf }: { list: Person[]; today: Dat
         <MatrixTable label={`Department schedule, ${fmtDate(today)}`} min={0}>
           <thead>
             <tr>
-              <Th className="tf-table__no">S.No.</Th>
+              {reference ? <Th className="tf-table__no">S.No.</Th> : null}
               <Th>Department</Th>
               <Th>Scheduled</Th>
               <Th>Shift starts (IST)</Th>
@@ -57,7 +60,7 @@ export function RosterTab({ list, today, stateOf }: { list: Person[]; today: Dat
           <tbody>
             {summary.map((r, n) => (
               <tr key={r.d}>
-                <td className="tf-table__no">{n + 1}</td>
+                {reference ? <td className="tf-table__no">{n + 1}</td> : null}
                 <td>{stageName(r.d)}</td>
                 <td className="tabular-nums">{r.n}</td>
                 <td className="tabular-nums">{r.starts}</td>
@@ -75,7 +78,6 @@ export function RosterTab({ list, today, stateOf }: { list: Person[]; today: Dat
           noun="people"
           pageSize={5}
           min={0}
-          features={{ menu: false }}
           cols={[
             { l: 'Employee', w: 220, f: 0 },
             { l: 'Department', w: 160, f: 0 },
@@ -98,7 +100,7 @@ export function RosterTab({ list, today, stateOf }: { list: Person[]; today: Dat
           emptyText="Nobody is on the roster yet."
         />
       </Card>
-      <h2 className="tf-heading mb-3">Week ahead</h2>
+      {reference ? <h2 className="tf-heading mb-3">Week ahead</h2> : <SectionHead>Week ahead</SectionHead>}
       <Inline wrap gap={8} justify="space-between" className="mb-3">
         <Inline wrap gap={8}>
           {week > 0 ? (
@@ -128,16 +130,16 @@ export function RosterTab({ list, today, stateOf }: { list: Person[]; today: Dat
         </div>
       </Inline>
       <Card>
-        <MatrixTable label={`Who works which shift, ${fmtDate(days[0] ?? today)} to ${fmtDate(last)}`} min={190 + 7 * 84}>
+        <MatrixTable label={`Who works which shift, ${fmtDate(days[0] ?? today)} to ${fmtDate(last)}`} min={reference ? 190 + 7 * 84 : 220 + 7 * 96}>
           <thead>
             <tr>
-              <Th className="min-w-42">
+              <Th className={reference ? 'min-w-42' : 'min-w-47.5'}>
                 Who · shift <Zone z="IST" />
               </Th>
               {days.map((d) => {
                 const h = holidayOn(d)
                 return (
-                  <Th key={iso(d)} className="text-center min-w-21">
+                  <Th key={iso(d)} className={reference ? 'text-center min-w-21' : 'text-center min-w-24'}>
                     {DAY_NAMES[d.getDay()]}
                     <div className="tf-muted font-normal text-13">
                       {fmtDate(d)}
@@ -164,8 +166,8 @@ export function RosterTab({ list, today, stateOf }: { list: Person[]; today: Dat
                   {days.map((d) => {
                     const day = rosterDay(p, d, clock.swaps)
                     return (
-                      <td key={iso(d)} className={day.label === 'Rest' ? 'text-center bg-surface2 text-13 text-ink2' : 'text-center'}>
-                        {day.chip ? <Chip kind={day.chip}>{day.label}</Chip> : day.label === 'Rest' ? 'Rest' : <span className="text-13 text-ink2 tabular-nums"><span className="sr-only">Working from </span>{startOf(p)}</span>}
+                      <td key={iso(d)} className={day.label === 'Rest' ? (reference ? 'text-center bg-surface2 text-13 text-ink2' : 'text-center bg-surface2') : 'text-center'}>
+                        {day.chip ? <Chip kind={day.chip}>{day.label}</Chip> : day.label === 'Rest' ? (reference ? 'Rest' : <span className="sr-only">Rest day</span>) : <span className="text-13 text-ink2 tabular-nums"><span className="sr-only">Working from </span>{startOf(p)}</span>}
                       </td>
                     )
                   })}
@@ -176,7 +178,9 @@ export function RosterTab({ list, today, stateOf }: { list: Person[]; today: Dat
         </MatrixTable>
       </Card>
       <Note top={10}>
-        Each working day shows when the person’s shift starts. Shaded is their weekly rest day, and leave, holidays and swaps are tagged.
+        {reference
+          ? 'Each working day shows when the person’s shift starts. Shaded is their weekly rest day, and leave, holidays and swaps are tagged.'
+          : 'An ordinary day shows when the person’s own shift starts and shaded is their weekly rest day; only what differs is named.'}
       </Note>
     </>
   )

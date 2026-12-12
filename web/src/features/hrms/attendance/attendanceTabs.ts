@@ -2,6 +2,8 @@ export const TEAM_TABS = ['Today', 'Schedule', 'Month', 'Late arrivals'] as cons
 
 export type AttendanceTab = (typeof TEAM_TABS)[number]
 
+export const MAIN_TAB_NAME: Partial<Record<AttendanceTab, string>> = { Schedule: 'Roster', 'Late arrivals': 'Late marks' }
+
 const OLD: Record<string, AttendanceTab> = {
   'By month': 'Month',
   'This month': 'Month',

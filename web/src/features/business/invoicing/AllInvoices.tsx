@@ -19,6 +19,7 @@ import { MEASURES, periodOf, periodOptions, rangeLabelOf, rangeOfPeriod, scopeLa
 import { InvoicePeek } from '@/shared/editors/invoices/InvoicePeek'
 import { filterSummary } from '@/shared/lib/filterSummary'
 import { FilterBar } from '@/shared/ui/FilterBar'
+import { useVariant } from '@/shared/lib/appearance'
 
 const SHAPES = [
   ['list', 'Each invoice'],
@@ -26,6 +27,7 @@ const SHAPES = [
 ] as const
 
 export function AllInvoices({ grid, setGrid, onClient }: { grid: boolean; setGrid: (on: boolean) => void; onClient: (code: string) => void }) {
+  const reference = useVariant() === 'reference'
   const [client, setClient] = useState('all')
   const [range, setRange] = useState<DateRange>(EMPTY_RANGE)
   const [dates, setDates] = useState(false)
@@ -86,25 +88,34 @@ export function AllInvoices({ grid, setGrid, onClient }: { grid: boolean; setGri
     run(i)
   }
 
+  const shape = <Seg label="Show invoices as" value={grid ? 'grid' : 'list'} onChange={(v) => setGrid(v === 'grid')} options={SHAPES} />
+  const quick = !grid ? (
+    <QuickViews
+      views={statusPills.map(([key, label, count]) => ({ key, label, count, urgent: key === 'overdue' && !!count }))}
+      active={status}
+      onPick={setStatus}
+    />
+  ) : null
+  const measureSeg = grid ? <Seg label="Show" value={measure} onChange={setMeasure} options={MEASURES} /> : null
+
   return (
     <>
     <FilterBar
       label="Invoice filters"
-      views={
-        <>
-          <Seg label="Show invoices as" value={grid ? 'grid' : 'list'} onChange={(v) => setGrid(v === 'grid')} options={SHAPES} />
-          {!grid ? (
-            <QuickViews
-              views={statusPills.map(([key, label, count]) => ({ key, label, count, urgent: key === 'overdue' && !!count }))}
-              active={status}
-              onPick={setStatus}
-            />
-          ) : null}
-        </>
-      }
+      {...(reference
+        ? {
+            views: (
+              <>
+                {shape}
+                {quick}
+              </>
+            ),
+          }
+        : {})}
       search={grid ? undefined : { label: 'Search invoice number or client', value: q, onChange: setQ }}
       facets={
         <>
+          {reference ? null : shape}
           <Combobox
             facet
             label="Client"
@@ -139,7 +150,7 @@ export function AllInvoices({ grid, setGrid, onClient }: { grid: boolean; setGri
               />
             </>
           ) : null}
-          {grid ? <Seg label="Show" value={measure} onChange={setMeasure} options={MEASURES} /> : null}
+          {grid ? measureSeg : reference ? null : quick}
         </>
       }
       summary={grid && filtered ? filterSummary(rows.length, all.length, 'invoices', [scope]) : undefined}

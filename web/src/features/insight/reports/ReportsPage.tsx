@@ -18,6 +18,7 @@ import { ByDepartment } from './work/ByDepartment'
 import { Quality } from './quality/Quality'
 import { MoneyTab } from './money/MoneyTab'
 import { useSession } from '@/domain/auth/SessionProvider'
+import { useVariant } from '@/shared/lib/appearance'
 import { useReportExporter } from './reportExport'
 import { useOrderBook } from '@/domain/orders/orderBook'
 import { ServerReports } from './server/ServerReports'
@@ -33,6 +34,7 @@ function Reports() {
   const { sw, dw, focus } = search
   const navigate = useGo()
   const { can } = useSession()
+  const reference = useVariant() === 'reference'
   const tabs = REPORT_TABS.filter((t) => t !== 'Money' || can('pricing'))
   const { tab, sub } = tabOf(search.tab, search.sub, can('pricing'))
   const views = tab === 'Day' ? DAY_VIEWS : tab === 'Work' ? WORK_VIEWS : null
@@ -89,12 +91,12 @@ function Reports() {
         title="Reports"
         sub={`${periodText(tab, day, range)} · order times in ${TZ}`}
         actions={
-          tab === 'Day' || can('reports.export') ? (
+          (reference && tab === 'Day') || can('reports.export') ? (
           <>
-            {tab === 'Day' ? <ReportPeriod tab={tab} day={day} onDay={setDay} range={range} onRange={setRange} /> : null}
+            {reference && tab === 'Day' ? <ReportPeriod tab={tab} day={day} onDay={setDay} range={range} onRange={setRange} /> : null}
             {can('reports.export') ? (
               <Btn variant="outline" onClick={exportTab} {...blockedBy(loading && 'The report is still loading.', !exporter && 'This report has nothing to export.')}>
-                Export CSV
+                {reference ? 'Export CSV' : 'Export'}
               </Btn>
             ) : null}
           </>
@@ -104,13 +106,14 @@ function Reports() {
       />
 
       <TabPanel id="reports" index={tabs.indexOf(tab)}>
+        {reference ? null : <ReportPeriod tab={tab} day={day} onDay={setDay} range={range} onRange={setRange} />}
         {views && view ? (
           <div className="mb-3">
-            <Seg label="View" options={views.map((v) => [v, v] as const)} value={view} onChange={(v) => go(tab, { sub: v === views[0] ? undefined : v })} />
+            <Seg label="View" options={views.map((v) => [v, !reference && v === 'Assigned' ? 'Given out' : v] as const)} value={view} onChange={(v) => go(tab, { sub: v === views[0] ? undefined : v })} />
           </div>
         ) : null}
-        <p className="mb-3 text-ink2">{TAB_INTRO[tab]}</p>
-        {tab === 'Day' ? null : <ReportPeriod tab={tab} day={day} onDay={setDay} range={range} onRange={setRange} />}
+        {reference ? <p className="mb-3 text-ink2">{TAB_INTRO[tab]}</p> : null}
+        {!reference || tab === 'Day' ? null : <ReportPeriod tab={tab} day={day} onDay={setDay} range={range} onRange={setRange} />}
         {view === 'Received' ? <Received day={day} initialFocus={focus} /> : null}
         {view === 'Assigned' ? <Assigned day={day} onOpenStaff={() => openStaff()} /> : null}
         {view === 'By person' ? <ByStaff key={person ?? 'all'} initial={person} /> : null}

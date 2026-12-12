@@ -6,12 +6,14 @@ import { List, ListItem } from '@/shared/ui/List'
 import { Note } from '@/shared/ui/Layout'
 import { useUi } from '@/shared/ui/UiProvider'
 import { useGo } from '@/shared/hooks/useGo'
+import { useVariant } from '@/shared/lib/appearance'
 import { dayLabel } from '@/shared/lib/ist'
 import { useLeaveBook } from '@/domain/leave/leaveBook'
 import { compKindText, compOffState, daysText, plural } from '@/domain/leave/leave.map'
 import { CompOffClaimForm } from '@/shared/editors/requests/CompOffClaimForm'
 
 export function CompOffPanel() {
+  const reference = useVariant() === 'reference'
   const book = useLeaveBook()
   const { toast } = useUi()
   const hasType = book.types.some((t) => t.is_comp_off)
@@ -23,7 +25,7 @@ export function CompOffPanel() {
     <>
       {hasType ? null : (
         <Banner tone="warning" title="No compensatory leave is set up">
-          Working a rest day or a holiday earns nothing until a company admin adds a compensatory kind of leave in Settings, under Leave rules and types.
+          Working a rest day or a holiday earns nothing until a company admin adds a compensatory kind of leave in Settings, under {reference ? 'Leave rules and types' : 'Leave policy and kinds'}.
         </Banner>
       )}
       <Card>

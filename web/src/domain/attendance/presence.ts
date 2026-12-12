@@ -2,6 +2,7 @@ import type { DayMark, Person } from '@/data/types'
 import { availOn, staffDay } from '@/domain/leave/leave'
 import { pad, toIst } from '@/shared/lib/format'
 import { elapsed, inWindow, ist, mins, shiftOf } from './workingDay'
+import type { UiVariant } from '@/shared/lib/appearance'
 
 export type Presence = 'in' | 'break' | 'done' | 'due' | 'missing' | 'leave' | 'off'
 
@@ -17,6 +18,8 @@ export const PRESENCE: Record<Presence, string> = {
 
 export const PRESENCE_TERMS =
   'The team: everyone in a department, you included. Available: expected at work today, not on leave or off shift. Checked in now: has checked in and not yet out. On leave and Off shift: away today. Team’s Team members is the same team without you.'
+
+export const presenceTerms = (ui: UiVariant): string => (ui === 'main' ? PRESENCE_TERMS.replace('Team’s Team members', 'Team’s Everyone else') : PRESENCE_TERMS)
 
 type Member = Pick<Person, 'id' | 'avail' | 'shift' | 'dep' | 'active'>
 

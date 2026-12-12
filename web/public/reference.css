@@ -84,6 +84,8 @@
   --duration-base: 0ms;
   --duration-medium: 0ms;
   --duration-slow: 0ms;
+  --duration-eyebrow: 0ms;
+  --duration-sheet: 0ms;
 }
 }
 @layer design {

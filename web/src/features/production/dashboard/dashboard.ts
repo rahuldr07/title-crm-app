@@ -4,7 +4,7 @@ import { curStageOf, isHeld } from '@/domain/assignment/sla'
 import { ownerOf } from '@/domain/orders/ordersFilter'
 import { deliveryOf, dueMeta, isOpen, orderState } from '@/domain/orders/orderState'
 import { personById } from '@/domain/people/roster'
-import { deptLoad, loadText, type LoadRow } from '@/domain/assignment/loadRows'
+import { deptLoad, deptRoom, loadText, type LoadRow } from '@/domain/assignment/loadRows'
 import { fmtDT, fmtTime, iso, spanText, TZ } from '@/shared/lib/format'
 
 export interface Need {
@@ -25,8 +25,32 @@ export function needsOf(input: {
   look: number
   mayPlace: boolean
   mayDecide: boolean
+  reference?: boolean
 }): Need[] {
   const { late, nobody, approvals, look } = input
+  if (input.reference === false) {
+    const main: Need[] = [
+      { key: 'late', n: late, title: `${late === 1 ? 'order is' : 'orders are'} past due`, detail: input.oldestLate ?? '', go: 'See them in Orders', to: { to: '/orders', search: { pill: 'late' } } },
+      {
+        key: 'nobody',
+        n: input.mayPlace ? nobody : 0,
+        title: nobody === 1 ? 'order can start with nobody on it' : 'orders can start with nobody on them',
+        detail: input.firstCheckpoint ?? '',
+        go: 'Give them out',
+        to: { to: '/team', search: { tab: 'place' } },
+      },
+      {
+        key: 'waiting',
+        n: input.mayDecide ? approvals : 0,
+        title: `${approvals === 1 ? 'request is' : 'requests are'} waiting for your answer`,
+        detail: '',
+        go: 'Open Approvals',
+        to: { to: '/approvals' },
+      },
+      { key: 'look', n: look, title: `${look === 1 ? 'person needs' : 'people need'} a look`, detail: '', go: 'Open Team', to: { to: '/team', search: { view: 'look' } } },
+    ]
+    return main.filter((r) => r.n > 0)
+  }
   const rows: Need[] = [
     { key: 'late', n: late, title: late === 1 ? 'Order is past due' : 'Orders are past due', detail: input.oldestLate ?? '', go: 'View orders', to: { to: '/orders', search: { pill: 'late' } } },
     {
@@ -50,12 +74,13 @@ export function needsOf(input: {
   return rows.filter((r) => r.n > 0)
 }
 
-export function oldestLate(orders: readonly Order[], stageName: (k: string) => string): string | undefined {
+export function oldestLate(orders: readonly Order[], stageName: (k: string) => string, reference = true): string | undefined {
   const [o] = orders.filter((x) => orderState(x) === 'late').sort((a, b) => +a.due - +b.due)
   if (!o) return undefined
   const stage = curStageOf(o)
   const who = o.srv?.holder?.name ?? personById(ownerOf(o))?.n
   const late = dueMeta(o.due).late
+  if (!reference) return `The oldest is ${o.id}${late ? `, ${late} late` : ''}${stage ? `, in ${stageName(stage)} ${who ? `with ${who}` : 'with nobody on it'}` : ''}.`
   return [`Oldest: ${o.id}`, late ? `${late} late` : '', stage ? stageName(stage) : '', stage ? (who ?? 'unassigned') : ''].filter(Boolean).join(' · ')
 }
 
@@ -97,5 +122,5 @@ export const waitingCount = (orders: readonly Order[]): number => orders.filter(
 const roomText = (d: { load: number; target: number; inn: number }): string =>
   !d.inn ? 'Nobody available' : d.target <= 0 ? 'No target set' : d.target > d.load ? `${d.target - d.load} more task${d.target - d.load === 1 ? '' : 's'}` : 'Full'
 
-export const deptLines = (rows: readonly LoadRow[]): { dept: string; room: string; sub: string; avail: string; given: string }[] =>
-  deptLoad(rows).map((d) => ({ dept: d.dept, room: roomText(d), avail: `${d.inn} of ${d.all}`, given: loadText(d.load, d.target), sub: `${d.inn} of ${d.all} available · ${loadText(d.load, d.target)} stages given out` }))
+export const deptLines = (rows: readonly LoadRow[], reference = true): { dept: string; room: string; sub: string; avail: string; given: string }[] =>
+  deptLoad(rows).map((d) => ({ dept: d.dept, room: reference ? roomText(d) : deptRoom(d), avail: `${d.inn} of ${d.all}`, given: loadText(d.load, d.target), sub: `${d.inn} of ${d.all} available · ${loadText(d.load, d.target)} stages given out` }))

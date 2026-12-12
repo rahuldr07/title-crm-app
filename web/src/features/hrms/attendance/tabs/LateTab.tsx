@@ -21,6 +21,7 @@ import { useState } from 'react'
 import { Select } from '@/shared/ui/Controls'
 import { inBar } from '@/shared/ui/style'
 import { useStageName } from '@/domain/company/naming'
+import { useVariant } from '@/shared/lib/appearance'
 
 const REPEAT_AT = 3
 
@@ -40,6 +41,7 @@ export function LateTab({
   const { toast } = useUi()
   const [fault, refuse] = useRefusal()
   const clock = useTimeclock()
+  const reference = useVariant() === 'reference'
   const [part, setPart] = useState<'people' | 'punches'>('punches')
   const stageName = useStageName()
   const [touched, setTouched] = useState<string[]>([])
@@ -89,7 +91,7 @@ export function LateTab({
           tone="warning"
           title={`${repeat.length} ${repeat.length === 1 ? 'person is' : 'people are'} late ${REPEAT_AT} or more times, often enough to be a pattern`}
           action={
-            <Btn variant="primary" size="sm" onClick={() => {
+            <Btn variant={reference ? 'primary' : 'outline'} size="sm" onClick={() => {
               setPart('punches')
               pickFilter('repeat')
             }}>
@@ -115,9 +117,8 @@ export function LateTab({
         noun="people"
         min={880}
         mobile="cards"
-        features={{ menu: false }}
         cols={[
-          { l: 'Name', w: 180, f: 0, card: 'primary' },
+          { l: 'Name', w: reference ? 180 : 200, f: 0, card: 'primary' },
           { l: 'Shift (IST)', w: 130, f: 0 },
           { l: 'Times', w: 90, f: 0, card: 'secondary' },
           { l: 'Total late', w: 100, f: 0, card: 'secondary' },
@@ -182,15 +183,14 @@ export function LateTab({
         mobile="cards"
        
         noun="late punches"
-        min={800}
-        features={{ menu: false }}
+        min={reference ? 800 : 900}
         cols={[
-          { l: 'Date', w: 100, f: 0 },
-          { l: 'Who', w: 160, f: 0 },
-          { l: 'Shift', w: 100, f: 0, hideBelow: 'xl' },
-          { l: 'Due in (IST)', w: 90, f: 0 },
-          { l: 'Punched (IST)', w: 100, f: 0 },
-          { l: 'Late by', w: 70, f: 0 },
+          { l: 'Date', w: reference ? 100 : 110, f: 0 },
+          { l: 'Who', w: reference ? 160 : 180, f: 0 },
+          reference ? { l: 'Shift', w: 100, f: 0, hideBelow: 'xl' } : { l: 'Shift', w: 120, f: 0 },
+          { l: 'Due in (IST)', w: reference ? 90 : 110, f: 0 },
+          { l: 'Punched (IST)', w: reference ? 100 : 110, f: 0 },
+          { l: 'Late by', w: reference ? 70 : 90, f: 0 },
           { l: 'Reason given' },
           { l: '', w: 100, f: 0, sort: false },
         ]}

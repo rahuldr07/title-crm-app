@@ -13,12 +13,14 @@ import { WorkingCard } from '@/shared/ui/WorkingCard'
 import { Zone } from '@/shared/ui/Zone'
 import { addressOf, dueWords, isReturned, metaOf, passFocus, takeFocus } from './myWork'
 import { ReturnedNote } from './ReturnedNote'
+import { useVariant } from '@/shared/lib/appearance'
 
 const RUNS: ReadonlySet<string> = new Set(['start', 'finish', 'mark-sent'])
 const HOLDS: ReadonlySet<string> = new Set(['work', 'rate', 'deliver'])
 
 export function NowCard({ order, started, waits = false }: { order: Order; started: boolean; waits?: boolean }) {
   const navigate = useGo()
+  const reference = useVariant() === 'reference'
   const { o, step } = useOrderStep(order)
   const { run, busy } = useStepRun(o, step.stage)
   const [fault, setFault] = useState<string | null>(null)
@@ -63,10 +65,10 @@ export function NowCard({ order, started, waits = false }: { order: Order; start
 
   return (
     <WorkingCard
-      label={waits ? 'Waiting on you' : !started ? 'Priority order' : checkedBy(step.stage) ? 'Checking now' : 'Working now'}
+      label={waits ? 'Waiting on you' : !started ? (reference ? 'Priority order' : 'Up next') : checkedBy(step.stage) ? 'Checking now' : 'Working now'}
       stage={<Status code={o.stt} />}
       due={{
-        label: 'Client due (ET)',
+        label: reference ? 'Client due (ET)' : 'Due to the client',
         value: due.late ? <span className="text-danger-text">{due.left}</span> : due.left,
         lines: [
           <>

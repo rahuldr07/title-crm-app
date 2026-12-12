@@ -16,6 +16,7 @@ import { stageRows } from './deliveryStats'
 import { TurnaroundOutcomeFocus, TurnaroundSpreadFocus, TurnaroundWorstFocus } from './TurnaroundFocus'
 import { TurnaroundOverview } from './TurnaroundOverview'
 import { ReportLoading } from '@/features/insight/reports/ReportLoading'
+import { useVariant } from '@/shared/lib/appearance'
 
 export function Turnaround({
   deliveries,
@@ -28,6 +29,7 @@ export function Turnaround({
   range: RangeState
   onRange: (next: RangeState) => void
 }) {
+  const reference = useVariant() === 'reference'
   const navigate = useGo()
   const stageName = useStageName()
   const [focus, setFocus] = useState('all')
@@ -93,7 +95,7 @@ export function Turnaround({
             title: 'On time',
             value: <span className={pct >= ONTIMETARGET ? 'text-success-text' : 'text-warning-text'}>{pct}%</span>,
             tone: pct < ONTIMETARGET ? 'warn' : undefined,
-            detail: `Target ${ONTIMETARGET}%`,
+            detail: `${reference ? 'Target' : 'target'} ${ONTIMETARGET}%`,
             count: onTime,
           },
           {
@@ -101,23 +103,23 @@ export function Turnaround({
             title: 'Late',
             value: <span className={late.length ? 'text-danger-text' : 'text-success-text'}>{late.length}</span>,
             tone: late.length ? 'bad' : undefined,
-            detail: `Of ${d.length} delivered`,
+            detail: `${reference ? 'Of' : 'of'} ${d.length} delivered`,
             count: late.length,
           },
           {
             key: 'spread',
-            title: 'Typical delivery time (median)',
+            title: reference ? 'Typical delivery time (median)' : 'Median turnaround',
             value: <span className="font-mono tabular-nums text-page">{hh(med)}</span>,
-            detail: `Average ${hh(avg)}`,
+            detail: `${reference ? 'Average' : 'mean'} ${hh(avg)}`,
             count: d.length,
           },
           ...(worst
             ? [
                 {
                   key: 'worst',
-                  title: 'Stage most often over time limit',
+                  title: reference ? 'Stage most often over time limit' : 'Worst stage',
                   value: <span className="text-xl">{stageName(worst.st)}</span>,
-                  detail: <span className="text-warning-text">{worst.overPct}% exceed the time limit</span>,
+                  detail: <span className="text-warning-text">{reference ? `${worst.overPct}% exceed the time limit` : `over budget on ${worst.overPct}%`}</span>,
                   count: worst.over,
                 },
               ]

@@ -2,6 +2,7 @@ import { Icon } from '@/shared/ui/Icon'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Chip } from './Chip'
 import { Held } from './Held'
+import { useVariant } from '@/shared/lib/appearance'
 
 export type StepState = 'done' | 'now' | 'todo'
 export interface Step { id: string; title: string; tag?: string; text: ReactNode; state: StepState; body?: ReactNode; keep?: boolean; action?: ReactNode; undo?: ReactNode }
@@ -60,10 +61,12 @@ function Item({ s, n, status }: { s: Step; n: number; status?: boolean | undefin
 }
 
 export function Steps({ label, steps, status }: { label: string; steps: Step[]; status?: boolean }) {
+  const reference = useVariant() === 'reference'
+  const shown = status && reference
   return (
     <ol className="tf-steps" aria-label={label}>
       {steps.map((s, i) => (
-        <Item key={s.id} s={s} n={i + 1} status={status} />
+        <Item key={s.id} s={s} n={i + 1} status={shown} />
       ))}
     </ol>
   )

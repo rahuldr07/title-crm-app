@@ -8,6 +8,7 @@ import { Chip } from './Chip'
 import { Empty } from './Banner'
 import { Btn, Pill } from './Button'
 import { SkeletonText } from './Skeleton'
+import { useVariant } from '@/shared/lib/appearance'
 
 export interface Cell {
   v?: ReactNode
@@ -31,17 +32,20 @@ const cellText = (x: Cell) => (
   </>
 )
 
-export const cellBody = (x: Cell) =>
-  x.who ? (
+function WhoCell({ x, who }: { x: Cell; who: string }) {
+  return useVariant() === 'reference' ? (
     <div className="tf-cell-who">
       <span aria-hidden="true">
-        <Avatar name={x.who} small />
+        <Avatar name={who} small />
       </span>
       <div>{cellText(x)}</div>
     </div>
   ) : (
     cellText(x)
   )
+}
+
+export const cellBody = (x: Cell) => (x.who ? <WhoCell x={x} who={x.who} /> : cellText(x))
 
 const BAR = ['w-3/5', 'w-2/5', 'w-1/2', 'w-1/3']
 

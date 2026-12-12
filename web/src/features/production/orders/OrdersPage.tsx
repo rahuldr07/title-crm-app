@@ -267,7 +267,7 @@ export default function Orders() {
             failed: list.failed,
             onRetry: list.retry,
           }}
-          features={{ select: lead, ...(reference ? { menu: false } : {}) }}
+          features={{ select: lead }}
           min={980}
           cols={[
             { l: 'Order', w: 140, card: 'primary' },

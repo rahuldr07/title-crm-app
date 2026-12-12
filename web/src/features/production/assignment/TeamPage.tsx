@@ -19,20 +19,22 @@ import { RequireCap } from '@/shared/ui/RequireCap'
 import type { RowAction } from '@/shared/ui/RowActions'
 import { TabPanel, Tabs } from '@/shared/ui/Tabs'
 import { useUi } from '@/shared/ui/UiProvider'
-import { checkedDepts, oldTeam, tabOf, TEAM_TABS, type TeamTab } from './team'
+import { useVariant } from '@/shared/lib/appearance'
+import { checkedDepts, oldTeam, tabOf, teamTabs, type TeamTab } from './team'
 import { TeamLoad } from './TeamLoad'
+import { TeamLoad as OriginalTeamLoad } from './original/TeamLoad'
 import { TeamNow } from './TeamNow'
 import { TeamPlace } from './TeamPlace'
 import { WorkMonitor } from './WorkMonitor'
 import { TeamExport } from './teamExport'
 import { Btn } from '@/shared/ui/Button'
 
-const PLACE = TEAM_TABS[2]?.[1] ?? ''
-
 function Team({ server, waiting, desks, first, fault }: { server: boolean; waiting: number; desks: readonly string[]; first: RowAction[]; fault: string | null }) {
   const { me, can } = useSession()
   const { tab: asked } = useSearch({ from: '/team' })
   const navigate = useGo()
+  const reference = useVariant() === 'reference'
+  const tabs = teamTabs(reference)
   const lead = can('assign')
   const tab: TeamTab = lead ? tabOf(asked) : 'now'
   const setTab = (label: string) => {
@@ -42,24 +44,27 @@ function Team({ server, waiting, desks, first, fault }: { server: boolean; waiti
   const exportRun = useRef<(() => void) | null>(null)
   const [canExport, setCanExport] = useState(false)
   const exporter = useMemo(() => ({ run: exportRun, ready: setCanExport }), [])
+  const exportsHere = !reference && tab === 'now'
+  const exportItem: RowAction[] = exportsHere ? [{ label: 'Export the list as CSV', refused: canExport ? null : 'There is nobody on the team list to export yet.', onSelect: () => exportRun.current?.() }] : []
   const more: RowAction[] = [
     ...first,
     ...(mayVisit(me, 'hiring') ? [{ label: 'Hiring', onSelect: () => navigate({ to: '/hiring' }) }] : []),
+    ...exportItem,
   ]
 
   return (
     <TeamExport.Provider value={exporter}>
       <PageHead
         title={!lead && desks.length === 1 ? `${desks[0] ?? ''} desk` : 'Team'}
-        sub={server ? 'See each staff member’s work and availability today. It refreshes every minute.' : 'See each staff member’s work and availability today.'}
-        more={lead ? more : undefined}
-        actions={tab === 'now' ? <Btn variant="outline" disabled={!canExport} why="There is nobody on the team list to export yet." onClick={() => exportRun.current?.()}>Export CSV</Btn> : undefined}
+        sub={reference ? (server ? 'See each staff member’s work and availability today. It refreshes every minute.' : 'See each staff member’s work and availability today.') : server ? 'Who is working on what right now. It refreshes every minute.' : 'Who has what today, from the orders as they stand.'}
+        more={lead ? more : exportsHere ? exportItem : undefined}
+        actions={reference && tab === 'now' ? <Btn variant="outline" disabled={!canExport} why="There is nobody on the team list to export yet." onClick={() => exportRun.current?.()}>Export CSV</Btn> : undefined}
         tabs={
           lead ? (
             <Tabs
               id="team"
-              tabs={TEAM_TABS.map(([k, l]): string | [string, number | null] => (k === 'place' ? [l, waiting || null] : l))}
-              value={TEAM_TABS.find(([k]) => k === tab)?.[1] ?? PLACE}
+              tabs={tabs.map(([k, l]): string | [string, number | null] => (k === 'place' ? [l, waiting || null] : l))}
+              value={tabs.find(([k]) => k === tab)?.[1] ?? tabs[2]?.[1] ?? ''}
               onChange={setTab}
             />
           ) : undefined
@@ -67,8 +72,8 @@ function Team({ server, waiting, desks, first, fault }: { server: boolean; waiti
       />
       <Fault text={fault} />
       {lead ? (
-        <TabPanel id="team" index={TEAM_TABS.findIndex(([k]) => k === tab)}>
-          {tab === 'now' ? <TeamNow /> : tab === 'load' ? <TeamLoad /> : tab === 'monitor' ? <WorkMonitor /> : <TeamPlace />}
+        <TabPanel id="team" index={tabs.findIndex(([k]) => k === tab)}>
+          {tab === 'now' ? <TeamNow /> : tab === 'load' ? (reference ? <TeamLoad /> : <OriginalTeamLoad />) : tab === 'monitor' ? <WorkMonitor /> : <TeamPlace />}
         </TabPanel>
       ) : (
         <TeamNow />

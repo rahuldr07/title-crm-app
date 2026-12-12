@@ -102,7 +102,6 @@ export function DeptTable({ rows, onPick, onNotify }: { rows: readonly ChartRow[
       paged={false}
       mobile="cards"
       min={760}
-      features={{ menu: false }}
       cols={[
         { l: 'Department', w: 150, f: 0, card: 'primary' },
         { l: 'Assigned', w: 100, f: 0, num: true, card: 'secondary' },
@@ -148,7 +147,6 @@ export function StaffTable({ members, onQueue, onNotify }: { members: readonly M
       {...(members.length > FIRST && !query.trim() ? { below: <LinkButton onClick={() => setAll(!all)}>{all ? 'Show fewer' : `View all staff (${members.length})`}</LinkButton> } : {})}
       mobile="cards"
       min={980}
-      features={{ menu: false }}
       search="Search people"
       cols={[
         { l: 'Staff member', w: 210, f: 0, card: 'primary' },
@@ -198,7 +196,6 @@ export function OrderQueue({ tasks, at, onOpen, onNotify, memberOf, emptyText }:
       pageSize={FIRST}
       mobile="cards"
       min={780}
-      features={{ menu: false }}
       cols={[
         { l: 'Order', w: 130, f: 0, card: 'primary' },
         { l: 'Stage / owner', w: 170, f: 0, card: 'secondary' },

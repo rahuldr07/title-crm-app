@@ -47,6 +47,12 @@ is live.
   footnote says departments are counted by the holder's first department; the Exceptions stage
   column shows the stage; required draft fields are announced, and county is no longer starred;
   opening a screen early loads the layout the person uses.
+- 12 Dec (branch `ui-switch`, owner's rule): the two layouts are fully separate in look and share
+  every feature. Original now renders main's look on every screen, not only Orders, with
+  newchanges' features drawn in main's style (board cap, order details and documents cards, inbox
+  counts, staff and load filters, late sort, schedule tables, quick requests, hiring figures).
+  Reference keeps newchanges' look and gains main's column menus, the Unassigned checkpoint and
+  department load totals. Reference stays the default layout (owner, 12 Dec).
 - 11 Dec (branch `ui-switch`): `main` and `newchanges` merged, with both looks kept behind a
   per-person Layout choice in Settings › Appearance (Reference, the default, or Original). The
   choice is stored per person in the browser and on the server (`appearance` module, migration

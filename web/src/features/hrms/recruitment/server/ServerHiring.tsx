@@ -15,7 +15,8 @@ import { hiringRefusal, useHiringBook } from '@/domain/recruitment/hiringBook'
 import { useHiringWrites, useHiringWritesPending } from '@/domain/recruitment/useHiringServer'
 import { EMPLOYMENT_LABEL, nextStage, PIPELINE, STAGE_LABEL, unreadNames, years } from '@/domain/recruitment/hiring.map'
 import { HiringBoard } from '@/features/hrms/recruitment/HiringBoard'
-import { HIRING_TABS, hiringSearch, hiringTab, type HiringTab } from '@/features/hrms/recruitment/hiringTabs'
+import { HIRING_TABS, MAIN_TAB_NAME, hiringSearch, hiringTab, type HiringTab } from '@/features/hrms/recruitment/hiringTabs'
+import { useVariant } from '@/shared/lib/appearance'
 import type { WireCandidate } from '@/domain/recruitment/hiring.api'
 import { fmtDate } from '@/shared/lib/format'
 import { wallNow } from '@/shared/lib/clock'
@@ -37,6 +38,7 @@ const moveRefusal = (c: WireCandidate, to: string): string | null => {
 }
 
 export function ServerHiring() {
+  const reference = useVariant() === 'reference'
   const book = useHiringBook()
   const writes = useHiringWrites()
   const busy = useHiringWritesPending()
@@ -81,14 +83,14 @@ export function ServerHiring() {
     <>
       <PageHead
         title="Hiring"
-        sub={`${plural(seats, 'position')} to fill`}
+        sub={reference ? `${plural(seats, 'position')} to fill` : `${plural(open.length, 'opening')} · ${plural(seats, 'seat')} to fill · ${plural(live.length, 'candidate')}`}
         actions={
           <Btn {...blockedBy(manage)} onClick={() => openModal({ title: 'Add a candidate', body: <CandidateModal onDone={done} /> })}>
-            ＋ Add a candidate
+            {reference ? '＋ Add a candidate' : 'Add a candidate'}
           </Btn>
         }
         more={[{ label: 'New opening', refused: manage, onSelect: () => openModal({ title: 'New opening', body: <OpeningModal onDone={done} /> }) }]}
-        tabs={<Tabs id="hiring" tabs={HIRING_TABS.map((t): [HiringTab, number | null] => [t, counts[t] || null])} value={tab} onChange={(t) => show(t)} />}
+        tabs={<Tabs id="hiring" tabs={HIRING_TABS.map((t): [HiringTab, number | null, string?] => { const shown = reference ? undefined : MAIN_TAB_NAME[t]; return shown ? [t, counts[t] || null, shown] : [t, counts[t] || null] })} value={tab} onChange={(t) => show(t)} />}
       />
       {book.unread.length ? (
         <Banner tone="danger" title="Part of recruitment could not be read from the server">
@@ -135,7 +137,7 @@ export function ServerHiring() {
                 )}
               />
             ) : (
-              <Empty>{book.candidates.length ? 'Nobody left on the board for this opening. See Joined and exited.' : 'Nobody has applied yet.'}</Empty>
+              <Empty>{book.candidates.length ? `Nobody left on the board for this opening. See ${reference ? 'Joined and exited' : 'Joined and out'}.` : 'Nobody has applied yet.'}</Empty>
             )}
           </>
         ) : tab === 'Joined and exited' ? (

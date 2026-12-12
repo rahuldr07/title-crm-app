@@ -49,10 +49,10 @@ export const SECTION_WORDS: Record<string, string> = {
   security: 'audit log privacy support access',
 }
 
-export function findSections(shown: readonly Pick<Section, 'id' | 'label' | 'group'>[], query: string): string[] {
+export function findSections(shown: readonly Pick<Section, 'id' | 'label' | 'mainLabel' | 'group'>[], query: string): string[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
   const has = (text: string) => words.every((w) => text.includes(w))
   const named = shown.filter((s) => has(s.label.toLowerCase()))
-  const found = shown.filter((s) => !named.includes(s) && has(`${s.label} ${s.group} ${SECTION_WORDS[s.id] ?? ''}`.toLowerCase()))
+  const found = shown.filter((s) => !named.includes(s) && has(`${s.label} ${s.mainLabel ?? ''} ${s.group} ${SECTION_WORDS[s.id] ?? ''}`.toLowerCase()))
   return [...named, ...found].map((s) => s.id)
 }

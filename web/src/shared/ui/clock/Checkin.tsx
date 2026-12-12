@@ -18,6 +18,7 @@ import { staffZoneName, zoneLabel } from '@/shared/lib/ist'
 import { Fault } from '@/shared/ui/Fault'
 import { useUi } from '@/shared/ui/UiProvider'
 import { CheckinCard } from './CheckinCard'
+import { useVariant } from '@/shared/lib/appearance'
 
 const firstName = (n: string) => n.split(' ')[0] ?? n
 
@@ -27,7 +28,8 @@ const useFix = () => {
 }
 
 export function Checkin({ figures }: { figures?: boolean }) {
-  return useSession().account ? <ServerCheckin figures={figures} /> : <SeedCheckin figures={figures} />
+  const shown = useVariant() === 'reference' && figures
+  return useSession().account ? <ServerCheckin figures={shown} /> : <SeedCheckin figures={shown} />
 }
 
 function SeedCheckin({ figures }: { figures?: boolean | undefined }) {

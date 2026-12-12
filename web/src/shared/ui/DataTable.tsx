@@ -94,6 +94,7 @@ export function DataTable({
   const [localSort, setSorting] = useState<SortingState>([])
   const prefs = useTablePrefs()
   const reference = useVariant() === 'reference'
+  const tiled = !!tiles && reference
   const chosen = usePageSize()
   const on = featuresOf(features, paged)
   const size = paged ? (pageSize ?? chosen) : Math.max(rows.length, 1)
@@ -357,16 +358,16 @@ export function DataTable({
   useTableSay({ say, page: pageIndex, pages: table.getPageCount(), size, matched, picked: live.size, hushed })
   const body = (
     <>
-      {tiles && pills ? <PillTiles noun={noun} pills={pills} active={active} onPick={setActive} /> : null}
+      {tiled && pills ? <PillTiles noun={noun} pills={pills} active={active} onPick={setActive} /> : null}
       {bar ? bar(viewMenu) : hasBar ? (
         <FilterBar
           pipeline={pipeline}
           search={search ? { label: search, value: query, onChange: setQuery } : undefined}
-          views={pills && !tiles ? <QuickViews views={pills} active={active} onPick={setActive} /> : pills ? <TileChips pills={pills} active={active} onPick={setActive} /> : null}
+          views={pills && !tiled ? <QuickViews views={pills} active={active} onPick={setActive} /> : pills ? <TileChips pills={pills} active={active} onPick={setActive} /> : null}
           facets={facets}
           compact={fill || phone}
           more={more?.length ? <RowActions name={noun} actions={more} /> : null}
-          view={<ResetAnd label={reset} onReset={filtered ? clear : undefined}>{viewMenu}</ResetAnd>}
+          view={<ResetAnd label={reference ? reset : undefined} onReset={filtered ? clear : undefined}>{viewMenu}</ResetAnd>}
         />
       ) : null}
 

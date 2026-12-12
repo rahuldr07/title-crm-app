@@ -1,9 +1,10 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { HUES, type HueName } from '@/shared/lib/hue'
 import { share } from '@/shared/lib/share'
+import { useVariant } from '@/shared/lib/appearance'
 
 export type BarTone = 'accent' | 'carry' | 'rest' | HueName
-interface BarSeg { tone: BarTone; value: number }
+export interface BarSeg { tone: BarTone; value: number }
 export interface BarListRow { id: string; label: ReactNode; sub?: ReactNode; segs: BarSeg[]; mark?: number; value: ReactNode; valueSub?: ReactNode }
 
 const real = (v: number | undefined) => (typeof v === 'number' && Number.isFinite(v) ? v : 0)
@@ -11,7 +12,8 @@ const real = (v: number | undefined) => (typeof v === 'number' && Number.isFinit
 const ONE_BLUE: readonly string[] = ['violet', 'teal', 'pink']
 
 function Bar({ tone, style }: { tone: BarTone | 'mark'; style?: CSSProperties }) {
-  const hue = (HUES as readonly string[]).includes(tone) ? { '--bt': `var(--hue-${ONE_BLUE.includes(tone) ? 'blue' : tone}-solid)` } : null
+  const one = useVariant() === 'reference' && ONE_BLUE.includes(tone)
+  const hue = (HUES as readonly string[]).includes(tone) ? { '--bt': `var(--hue-${one ? 'blue' : tone}-solid)` } : null
   return <i data-tone={tone} style={{ ...hue, ...style }} />
 }
 

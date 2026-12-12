@@ -23,6 +23,7 @@ import { labelOf } from '@/shared/lib/format'
 import { loadOf, teamLoad, useDayLoads } from '@/domain/orders/dayLoad'
 import { Inline, Note } from '@/shared/ui/Layout'
 import { capacityWarn, deptLoadRows, thinDepartments } from './workload'
+import { useVariant } from '@/shared/lib/appearance'
 
 const FOCI = ['all', 'done', 'pend', 'exc']
 
@@ -35,6 +36,7 @@ export function ByDepartment({
   initialFocus?: string | undefined
   onOpenStaff: (id: string) => void
 }) {
+  const reference = useVariant() === 'reference'
   const { depts, dwork } = useLiveWork()
   const loads = useDayLoads(useStaff())
   useOrderState()
@@ -93,7 +95,7 @@ export function ByDepartment({
           cards={[
             {
               key: 'all',
-              title: 'Tasks assigned today',
+              title: reference ? 'Tasks assigned today' : 'Stage tasks today',
               value: td + tp,
               detail: `on ${pipelineToday().orders.length} orders`,
               count: td + tp,
@@ -102,12 +104,12 @@ export function ByDepartment({
               key: 'done',
               title: 'Completed',
               value: <span className="text-success-text">{td}</span>,
-              detail: `${td + tp ? Math.round((td / (td + tp)) * 100) : 0}% of tasks completed`,
+              detail: `${td + tp ? Math.round((td / (td + tp)) * 100) : 0}% ${reference ? 'of tasks completed' : 'of the day'}`,
               count: td,
             },
             {
               key: 'pend',
-              title: 'Pending tasks',
+              title: reference ? 'Pending tasks' : 'Still pending',
               value: tp,
               tone: 'warn',
               detail: <span className="text-warning-text">in a queue right now</span>,

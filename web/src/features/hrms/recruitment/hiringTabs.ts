@@ -2,6 +2,8 @@ export const HIRING_TABS = ['Candidates', 'Openings', 'Joined and exited'] as co
 
 export type HiringTab = (typeof HIRING_TABS)[number]
 
+export const MAIN_TAB_NAME: Partial<Record<HiringTab, string>> = { 'Joined and exited': 'Joined and out' }
+
 const OLD_TABS: Record<string, HiringTab> = { Pipeline: 'Candidates', 'Open positions': 'Openings', 'Joined and out': 'Joined and exited' }
 
 export const hiringTab = (asked: string | undefined): HiringTab =>

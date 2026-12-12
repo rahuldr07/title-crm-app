@@ -6,12 +6,14 @@ import { Kpi, Kpis } from '@/shared/ui/Kpi'
 import { List, ListItem } from '@/shared/ui/List'
 import { Note } from '@/shared/ui/Layout'
 import { SectionHead } from '@/shared/ui/PageHead'
+import { useVariant } from '@/shared/lib/appearance'
 import { useStaff } from '@/domain/people/roster'
 import { useAttendanceBook } from '@/domain/attendance/attendanceBook'
 import { istToday, useDays } from '@/domain/attendance/useAttendanceServer'
 import { DAY_STATUS, dayLine, toDecide } from '@/domain/attendance/attendance.map'
 
 export function TeamToday() {
+  const reference = useVariant() === 'reference'
   const book = useAttendanceBook()
   const staff = useStaff()
   const day = istToday()
@@ -37,7 +39,7 @@ export function TeamToday() {
       {waiting ? (
         <Banner
           tone="info"
-          title={`${waiting} available time request${waiting === 1 ? '' : 's'} in Approvals`}
+          title={reference ? `${waiting} available time request${waiting === 1 ? '' : 's'} in Approvals` : `${waiting} waiting in Approvals`}
           action={
             <Btn variant="outline" size="sm" onClick={() => go({ to: '/approvals' })}>
               Open Approvals
@@ -53,7 +55,7 @@ export function TeamToday() {
         <Kpi title="Working from home" value={home} detail={`of ${days.data.length} on the team`} />
         <Kpi title="Flagged punches" value={flagged} detail="outside a site or no location" />
       </Kpis>
-      <SectionHead>Today’s staff attendance</SectionHead>
+      <SectionHead>{reference ? 'Today’s staff attendance' : 'Who is in today'}</SectionHead>
       <List>
         {days.data.map((d) => {
           const [label, kind] = DAY_STATUS[d.status]
