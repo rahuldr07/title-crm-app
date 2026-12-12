@@ -152,6 +152,13 @@ export const server: Source = {
   async capacity() {
     return must(await client.GET('/api/assignment/capacity'), 'Could not load the team.')
   },
+  async desk(departmentId) {
+    return must(await client.GET('/api/orders/desk', { params: { query: departmentId ? { department_id: departmentId } : {} } }), 'Could not load who is working on what.')
+  },
+  async loadToday() {
+    const cap = must(await client.GET('/api/assignment/capacity'), 'Could not load today’s load.')
+    return cap.people.map((p) => ({ id: p.staff_member_id, name: p.name, dept: p.departments[0] ?? 'No department', carried: 0, given: p.load, load: p.load, target: p.target, away: p.away ? 'on leave' : p.available ? null : 'not in yet' }))
+  },
   async exceptions() {
     return must(await client.GET('/api/assignment/exceptions'), 'Could not load the work nobody has.')
   },

@@ -64,6 +64,8 @@ import type {
   IntakeAddress,
   IntakeNames,
   Replaced,
+  Desk,
+  LoadRow,
 } from './types'
 
 export interface Source {
@@ -95,6 +97,8 @@ export interface Source {
   timeWorked(range: Range, personId?: string): Promise<TimeWorked[]>
   capacity(): Promise<Capacity>
   exceptions(): Promise<Exceptions>
+  desk(departmentId?: string): Promise<Desk>
+  loadToday(): Promise<LoadRow[]>
   assign(orderId: string, stage: Stage, input: AssignInput): Promise<void>
   replaceToday(): Promise<Replaced>
   intakeAddress(): Promise<IntakeAddress>

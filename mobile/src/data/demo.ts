@@ -5,7 +5,7 @@ import { makeChat } from './chat'
 import { demoNames, makeIntake } from './intake'
 import { NeedsConfirm } from './problem'
 import * as roster from './roster'
-import type { Activity, Me, Note, Order, OrderDetail, OrderList, Payslip, Stage, StageRow, Target, Today } from './types'
+import type { Activity, DeskState, Me, Note, Order, OrderDetail, OrderList, Payslip, Stage, StageRow, Target, Today } from './types'
 
 const wait = (ms = 250) => new Promise((r) => setTimeout(r, ms))
 const hoursFromNow = (h: number) => new Date(Date.now() + h * 3600_000).toISOString()
@@ -562,6 +562,42 @@ export const demo: Source = {
   async capacity() {
     await wait()
     return roster.capacityNow((name) => orders.filter((o) => o.holder_name === name && o.standing !== 'done').length)
+  },
+  async desk(departmentId) {
+    await wait()
+    const now = Date.now()
+    const open = (name: string) => orders.filter((o) => o.holder_name === name && o.standing !== 'done' && o.standing !== 'canceled')
+    const people = roster.SEEDS.filter((s) => s.target > 0)
+      .map((s, i) => {
+        const held = open(s.name)
+        const here = s.today === 'in' || s.today === 'late' || s.today === 'home'
+        const on = here ? (held.find((o) => o.holder_state === 'working') ?? (i % 3 ? held[0] : undefined)) : undefined
+        const state: DeskState = s.today === 'leave' ? 'leave' : s.today === 'left' ? 'done' : !here ? 'off' : on ? 'working' : held.length ? 'idle' : 'waiting'
+        const lateBy = i === 1 ? 3 : -2.5 - i
+        return {
+          account_id: roster.accountOf(s.key),
+          name: s.name,
+          department_ids: s.dept.map((d) => `d-${d}`),
+          state,
+          working: on ? { order_id: on.id, number: on.number, address: `${on.property_street}, ${on.property_city}, ${on.property_state}`, stage: stageOf(on), since: new Date(now - (i + 2) * 11 * 60_000).toISOString(), checkpoint_at: new Date(now - lateBy * 3_600_000).toISOString() } : null,
+          last_action_at: here ? new Date(now - (i + 1) * 7 * 60_000).toISOString() : null,
+          last_action: here ? 'Saved notes' : null,
+          to_do: held.length,
+          behind: held.filter((o) => new Date(o.due_at).getTime() < now).length,
+          finished_today: here || s.today === 'left' ? ((i * 5 + 3) % 9) + 2 : 0,
+        }
+      })
+      .filter((p) => !departmentId || p.department_ids.includes(departmentId))
+    return { as_of: new Date(now).toISOString(), departments: roster.DEPARTMENTS.map((d) => ({ id: d.id, name: d.name })), people }
+  },
+  async loadToday() {
+    await wait()
+    const start = new Date()
+    start.setHours(0, 0, 0, 0)
+    return roster.capacityNow(loadOf).people.map((p) => {
+      const carried = orders.filter((o) => o.holder_name === p.name && o.standing !== 'done' && new Date(o.received_at) < start).length
+      return { id: p.staff_member_id, name: p.name, dept: p.departments[0] ?? 'No department', carried, given: p.load - carried, load: p.load, target: p.target, away: p.away ? 'on leave' : p.available ? null : 'not in yet' }
+    })
   },
   async exceptions() {
     await wait()

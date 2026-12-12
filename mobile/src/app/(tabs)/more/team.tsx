@@ -1,87 +1,104 @@
 import { router } from 'expo-router'
 import { useState } from 'react'
-import { Alert, View } from 'react-native'
+import { useQueryClient } from '@tanstack/react-query'
+import { Alert, Pressable, View } from 'react-native'
 import { useSession } from '@/auth/session'
-import { useCapacity, useExceptions, useReplaceToday } from '@/data/hooks'
+import { useExceptions, useReplaceToday } from '@/data/hooks'
 import type { ExceptionStage } from '@/data/types'
-import { layout, space, useTheme } from '@/theme'
-import { AssignSheet, byRoom, roomOf, stageName, type AssignTarget } from '@/ui/assign'
+import { space, useTheme } from '@/theme'
+import { AssignSheet, stageName, type AssignTarget } from '@/ui/assign'
 import { due } from '@/ui/format'
-import { Avatar, Banner, Button, Card, EmptyState, Failed, ListRow, Loading, Meter, Pill, Screen, SectionHeader, Segmented, Text } from '@/ui/kit'
+import { Banner, Button, Card, EmptyState, Failed, Icon, Loading, Pill, Screen, SectionHeader, Text } from '@/ui/kit'
+import { TabRow, TeamLoad, TeamNow } from '@/ui/team'
 
-type Tab = 'now' | 'unassigned'
+type Tab = 'now' | 'load' | 'place'
 
 export default function Team() {
   const { c } = useTheme()
   const { has } = useSession()
-  const assigns = has('assign')
+  const lead = has('assign')
   const manage = has('assign.manage')
-  const [tab, setTab] = useState<Tab>(assigns ? 'unassigned' : 'now')
-  const cap = useCapacity()
-  const ex = useExceptions(assigns)
+  const [tab, setTab] = useState<Tab>('now')
+  const ex = useExceptions(lead)
   const replace = useReplaceToday()
   const [target, setTarget] = useState<AssignTarget | null>(null)
   const [done, setDone] = useState<string | null>(null)
-  const people = [...(cap.data?.people ?? [])].sort(byRoom)
-  const load = people.reduce((n, p) => n + p.load, 0)
-  const goal = people.reduce((n, p) => n + p.target, 0)
-  const ready = people.filter((p) => p.available && !p.away && p.room > 0).length
+  const qc = useQueryClient()
+  const [busy, setBusy] = useState(false)
   const waiting = ex.data?.total ?? 0
-  const refresh = () => void (cap.refetch(), assigns ? ex.refetch() : undefined)
+  const refresh = async () => {
+    setBusy(true)
+    await Promise.all(['desk', 'load-today', 'exceptions', 'capacity'].map((k) => qc.invalidateQueries({ queryKey: [k] })))
+    setBusy(false)
+  }
   const giveOut = () =>
-    Alert.alert('Give out today’s work again?', 'Work nobody has started is shared out again by today’s rules. Work someone is already doing stays with them.', [
+    Alert.alert('Give out today’s work again?', 'Today’s arrivals are placed again from the start, with the rules as they stand now. Work someone has started stays with them.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Give it out',
         onPress: () =>
           replace.mutate(undefined, {
-            onSuccess: (r) => setDone(r.placed ? `${r.placed} ${r.placed === 1 ? 'order was' : 'orders were'} given out.${r.carried ? ` ${r.carried} still need someone.` : ''}` : 'Nothing new could be given out. Everyone with room already has work.'),
+            onSuccess: (r) => setDone(`Today’s work given out again. ${r.placed} placed, ${r.replaced} moved, ${r.kept} kept.`),
             onError: (e) => Alert.alert('Not done', e.message),
           }),
       },
     ])
   const open = (s: ExceptionStage) => setTarget({ orderId: s.order_id, stage: s.stage, number: s.number, holderId: null, holderName: null })
   return (
-    <Screen refreshing={cap.isRefetching || ex.isRefetching} onRefresh={refresh}>
-      <Card hero style={{ gap: space[3] }}>
-        <View style={{ flexDirection: 'row', gap: space[4] }}>
-          <Stat label="Today’s work" value={`${load} of ${goal}`} />
-          <Stat label="Have room" value={String(ready)} />
-          {assigns ? <Stat label="Need someone" value={String(waiting)} tone={waiting ? c.dangerText : undefined} /> : null}
-        </View>
-        <Meter value={load} max={goal} tone={c.accent} height={8} />
-        {manage ? <Button label="Give out today’s work again" icon="shuffle-outline" variant="secondary" size="md" busy={replace.isPending} onPress={giveOut} /> : null}
-      </Card>
-      {done ? (
-        <View style={{ marginTop: layout.cardGap }}>
-          <Banner tone="success" icon="checkmark-circle-outline" text={done} onPress={() => setDone(null)} />
-        </View>
-      ) : null}
-      {assigns ? (
-        <View style={{ marginTop: space[5] }}>
-          <Segmented
-            options={[
-              ['unassigned', waiting ? `Need someone · ${waiting}` : 'Need someone'],
-              ['now', 'Workload'],
+    <Screen refreshing={busy} onRefresh={() => void refresh()}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
+        <Text v="footnote" tone="secondary" style={{ flex: 1 }}>
+          Who has what today, from the orders as they stand. It refreshes every minute.
+        </Text>
+        {manage ? (
+          <Pressable accessibilityLabel="More" hitSlop={8} onPress={giveOut} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="ellipsis-horizontal" size={18} color={c.text} />
+          </Pressable>
+        ) : null}
+      </View>
+      {lead ? (
+        <View style={{ marginTop: space[3] }}>
+          <TabRow
+            tabs={[
+              ['now', 'Now'],
+              ['load', 'Today’s load'],
+              ['place', 'Nobody on it', waiting],
             ]}
             value={tab}
             onChange={setTab}
           />
         </View>
       ) : null}
-      {tab === 'unassigned' ? (
-        ex.isPending ? (
-          <Loading />
-        ) : ex.error ? (
-          <Failed error={ex.error} onRetry={() => void ex.refetch()} />
-        ) : !ex.data?.groups.length ? (
-          <EmptyState icon="checkmark-done-outline" title="Everyone has work" text="Every open order has someone on it. New orders are given out as they come in." />
-        ) : (
-          ex.data.groups.map((g) => (
+      {done ? (
+        <View style={{ marginTop: space[3] }}>
+          <Banner tone="success" icon="checkmark-circle-outline" text={done} onPress={() => setDone(null)} />
+        </View>
+      ) : null}
+      {tab === 'now' || !lead ? (
+        <TeamNow lead={lead} />
+      ) : tab === 'load' ? (
+        <TeamLoad />
+      ) : ex.isPending ? (
+        <Loading />
+      ) : ex.error ? (
+        <Failed error={ex.error} onRetry={() => void ex.refetch()} />
+      ) : !ex.data?.groups.length ? (
+        <EmptyState icon="checkmark-done-outline" title="Everyone has work" text="Every open order has someone on it. New orders are given out as they come in." />
+      ) : (
+        <View style={{ marginTop: space[4] }}>
+          <Text v="footnote" tone="secondary">
+            {`${waiting} ${waiting === 1 ? 'order can' : 'orders can'} start now with nobody on ${waiting === 1 ? 'it' : 'them'}, the most urgent at the top.`}
+          </Text>
+          {ex.data.ready === 0 ? (
+            <View style={{ marginTop: space[3] }}>
+              <Banner tone="warning" icon="alert-circle-outline" text="Nobody with room is in right now. Orders wait until someone has room or you give them out by hand." />
+            </View>
+          ) : null}
+          {ex.data.groups.map((g) => (
             <View key={g.cause}>
               <SectionHeader label={`${g.title} · ${g.count}`} />
               <Card flush>
-                <View style={{ paddingHorizontal: space[4], paddingTop: space[3] }}>
+                <View style={{ paddingHorizontal: space[4], paddingVertical: space[3], borderBottomWidth: 1, borderColor: c.border }}>
                   <Text v="footnote" tone="secondary">
                     {g.advice}
                   </Text>
@@ -89,56 +106,30 @@ export default function Team() {
                 {g.stages.map((s, i, a) => {
                   const d = due(s)
                   return (
-                    <ListRow
+                    <Pressable
                       key={`${s.order_id}-${s.stage}`}
-                      title={s.number}
-                      subtitle={`${stageName(s.stage)} · ${s.detail} · ${d.text}`}
-                      trailing={manage ? <Button label="Assign" size="sm" variant="secondary" onPress={() => open(s)} /> : undefined}
                       onPress={() => router.push(`/orders/${s.order_id}`)}
-                      last={i === a.length - 1}
-                    />
+                      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[4], paddingVertical: space[3], borderBottomWidth: i === a.length - 1 ? 0 : 1, borderColor: c.border, backgroundColor: pressed ? c.surfaceMuted : 'transparent' })}
+                    >
+                      <View style={{ flex: 1, gap: 4 }}>
+                        <Text v="callout" style={{ fontWeight: '600', color: c.accent }} numberOfLines={1}>
+                          {s.number}
+                        </Text>
+                        <Text v="footnote" tone="secondary" numberOfLines={1}>
+                          {`${stageName(s.stage)} · ${s.detail}`}
+                        </Text>
+                        <Pill label={d.text} tone={d.tone === 'muted' ? 'neutral' : d.tone} dot />
+                      </View>
+                      {manage ? <Button label="Give it to" size="sm" variant="secondary" onPress={() => open(s)} /> : null}
+                    </Pressable>
                   )
                 })}
               </Card>
             </View>
-          ))
-        )
-      ) : cap.isPending ? (
-        <Loading />
-      ) : cap.error ? (
-        <Failed error={cap.error} onRetry={() => void cap.refetch()} />
-      ) : (
-        <>
-          <SectionHeader label="Who has room" />
-          <Card flush>
-            {people.map((p, i, a) => {
-              const room = roomOf(p)
-              return (
-                <View key={p.staff_member_id}>
-                  <ListRow title={p.name} subtitle={`${p.departments.join(', ') || 'No team'} · ${p.load} of ${p.target}`} leading={<Avatar name={p.name} size={36} />} trailing={<Pill label={room.label} tone={room.tone} />} last={i === a.length - 1} />
-                  <View style={{ position: 'absolute', left: space[4] + 36 + space[3], right: space[4], bottom: 6 }}>
-                    <Meter value={p.load} max={p.target} tone={p.room <= 0 ? c.danger : c.success} height={3} />
-                  </View>
-                </View>
-              )
-            })}
-          </Card>
-        </>
+          ))}
+        </View>
       )}
       <AssignSheet target={target} onClose={() => setTarget(null)} onDone={(name) => setDone(`Given to ${name}.`)} />
     </Screen>
-  )
-}
-
-function Stat({ label, value, tone }: { label: string; value: string; tone?: string }) {
-  return (
-    <View style={{ flex: 1, gap: 2 }}>
-      <Text v="footnote" tone="secondary" style={{ fontWeight: '500' }}>
-        {label}
-      </Text>
-      <Text v="title" style={tone ? { color: tone } : undefined}>
-        {value}
-      </Text>
-    </View>
   )
 }

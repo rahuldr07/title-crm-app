@@ -334,12 +334,14 @@ export const useRecordPetty = (boxId: string) => {
   })
 }
 
+export const useDesk = (departmentId?: string) => useQuery({ queryKey: ['desk', departmentId ?? null], queryFn: () => source.desk(departmentId), refetchInterval: 60_000 })
+export const useLoadToday = (enabled = true) => useQuery({ queryKey: ['load-today'], queryFn: () => source.loadToday(), enabled, refetchInterval: 120_000 })
 export const useExceptions = (enabled = true) => useQuery({ queryKey: ['exceptions'], queryFn: () => source.exceptions(), enabled, refetchInterval: 120_000 })
 
 const useTeamRefresh = () => {
   const qc = useQueryClient()
   return () => {
-    for (const key of ['exceptions', 'capacity', 'orders', 'order', 'dashboard']) void qc.invalidateQueries({ queryKey: [key] })
+    for (const key of ['exceptions', 'capacity', 'desk', 'load-today', 'orders', 'order', 'dashboard']) void qc.invalidateQueries({ queryKey: [key] })
   }
 }
 
