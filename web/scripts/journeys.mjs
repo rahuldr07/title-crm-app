@@ -1,5 +1,6 @@
 import { chromium } from 'playwright'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { original } from './layout.mjs'
 
 const BASE = process.env.JOURNEYS_URL ?? 'http://localhost:4173'
 const PASSWORD = 'titlecrm-dev'
@@ -38,6 +39,7 @@ const browser = await chromium.launch(launchOptions)
 
 const signIn = async (email) => {
   const context = await browser.newContext()
+  await context.addInitScript(original)
   await context.route((url) => url.pathname.startsWith('/api/'), (route) => route.abort())
   const page = await context.newPage()
   page.on('pageerror', (e) => failures.push(`${email} threw: ${e.message}`))
@@ -691,6 +693,7 @@ const serverReadOnly = async () => {
   const viewer = { targets: [], may_start: false, may_note: false, may_rate: false, may_add_charge: false, refusals: { note: NOT_YOURS, start: NOT_YOURS, add_charge: 'Only the person on the stage can record a charge.' } }
   const writes = []
   const context = await browser.newContext()
+  await context.addInitScript(original)
   await context.route((url) => url.pathname.startsWith('/api/'), (route) => {
     const url = new URL(route.request().url())
     const me = { account_id: 'acc-staff', tenant_id: '00000000-0000-4000-8000-0000000000aa', email: 'sam@example.test', name: 'Sam Staff', company: 'keystone', company_name: 'Keystone Abstract', session_id: 's1', remember: false, expires_at: new Date(Date.now() + 86_400_000).toISOString(), idle_minutes: 60, capabilities: ['orders.view', 'orders.read_all', 'orders.work', 'orders.move.own', 'orders.charges'], withheld: [] }
@@ -798,6 +801,7 @@ const menu = async () => {
 
 const firstVisit = async () => {
   const context = await browser.newContext()
+  await context.addInitScript(original)
   await context.route('**/api/**', (route) =>
     route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ error: { code: 'unauthenticated', message: 'Sign in' } }) }),
   )

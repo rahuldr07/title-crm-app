@@ -1,5 +1,6 @@
 import { chromium } from 'playwright'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { original } from './layout.mjs'
 
 const BASE = process.env.PREVIEW_URL ?? 'http://localhost:4173'
 const WIDTH = Number(process.env.FLOWS_WIDTH ?? 1440)
@@ -31,6 +32,7 @@ const enter = async (page, email) => {
 }
 const start = async (email) => {
   const context = await browser.newContext({ viewport: { width: WIDTH, height: WIDTH > 500 ? 900 : 844 } })
+  await context.addInitScript(original)
   await context.route((u) => u.pathname.startsWith('/api/'), (r) => r.abort())
   const page = await context.newPage()
   page.on('pageerror', (e) => failures.push(`${email} threw: ${e.message}`))

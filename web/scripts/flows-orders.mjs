@@ -1,5 +1,6 @@
 import { chromium } from 'playwright'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { original } from './layout.mjs'
 
 const BASE = process.env.PREVIEW_URL ?? 'http://localhost:4173'
 const SHOTS = process.env.FLOW_SHOTS
@@ -25,6 +26,7 @@ const browser = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-sh
 
 const session = async (width) => {
   const context = await browser.newContext({ viewport: { width, height: width > 600 ? 900 : 844 } })
+  await context.addInitScript(original)
   await context.route((u) => u.pathname.startsWith('/api/'), (r) => r.abort())
   const page = await context.newPage()
   page.on('pageerror', (e) => failures.push(`page threw: ${e.message}`))
