@@ -63,7 +63,7 @@ export function InvoiceTable({
         },
         ...(oneClient
           ? []
-          : [{ v: onClient ? <LinkButton onClick={() => onClient(i.cl)}>{i.cl}</LinkButton> : i.cl, s: i.code !== i.cl ? i.code : undefined, sort: i.cl }]),
+          : [{ v: onClient ? <LinkButton className="text-foreground" onClick={() => onClient(i.cl)}>{i.cl}</LinkButton> : i.cl, s: i.code !== i.cl ? i.code : undefined, sort: i.cl }]),
         { v: money(i.amt), mono: true, sort: i.amt, s: `${i.orders.toLocaleString()} order${i.orders === 1 ? '' : 's'}` },
         bal > 0
           ? {
