@@ -8,7 +8,7 @@ import { useSession } from '@/auth/session'
 import { useOrders } from '@/data/hooks'
 import type { OrderView } from '@/data/types'
 import { layout, space, STAGES, statusLabel, toneOfStatus, useTheme } from '@/theme'
-import { EmptyState, Failed, FilterChip, Loading, SearchBar, Text } from '@/ui/kit'
+import { EmptyState, Failed, FilterChip, Loading, PillHeader, SearchBar, TAB_CLEARANCE, Text } from '@/ui/kit'
 import { OrderCard } from '@/ui/orders'
 
 const LEAD_VIEWS: [OrderView, string][] = [
@@ -51,16 +51,9 @@ export default function Orders() {
   const list = useOrders({ view, q, stage: stage ? [stage] : undefined })
   const counts = list.data?.counts
   return (
-    <View style={{ flex: 1, backgroundColor: c.background, paddingTop: insets.top }}>
-      <View style={{ paddingHorizontal: layout.gutter, paddingTop: space[2], gap: space[3] }}>
-        <View>
-          <Text v="footnote" tone="secondary" style={{ fontWeight: '500' }}>
-            {list.data ? `${list.data.total} in this view` : ' '}
-          </Text>
-          <Text v="largeTitle" accessibilityRole="header">
-            Orders
-          </Text>
-        </View>
+    <View style={{ flex: 1, backgroundColor: c.background }}>
+      <PillHeader title="Orders" icon="file-tray-full-outline" sub={list.data ? `${list.data.total} in this view` : undefined} status={counts?.view.late ? `${counts.view.late} late` : undefined} />
+      <View style={{ paddingHorizontal: layout.gutter, gap: space[3] }}>
         <SearchBar value={text} onChange={setText} placeholder="Order number, name, address, county" />
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: space[2], paddingHorizontal: layout.gutter, paddingVertical: space[3] }}>
@@ -98,7 +91,7 @@ export default function Orders() {
             )
           }
           refreshControl={<RefreshControl refreshing={list.isRefetching} onRefresh={() => void list.refetch()} tintColor={c.textMuted} />}
-          contentContainerStyle={{ paddingBottom: space[16] }}
+          contentContainerStyle={{ paddingBottom: insets.bottom + TAB_CLEARANCE + space[4] }}
         />
       )}
     </View>

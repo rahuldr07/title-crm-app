@@ -56,7 +56,7 @@ export default function Approvals() {
     )
   }
   return (
-    <Screen title="Approvals" subtitle={q.pending ? undefined : q.items.length ? `${q.items.length} waiting for you` : 'All caught up'} refreshing={q.refreshing} onRefresh={q.refetch}>
+    <Screen title="Approvals" icon="checkmark-done-outline" status={q.items.length ? `${q.items.length} waiting for you` : undefined} subtitle={q.pending ? undefined : 'All caught up'} refreshing={q.refreshing} onRefresh={q.refetch}>
       {done ? <Banner tone="success" icon="checkmark-circle-outline" text={done} onPress={() => setDone(null)} /> : null}
       <View style={{ flexDirection: 'row', gap: space[2], marginTop: done ? space[3] : 0, marginBottom: space[4] }}>
         <FilterChip label="All" count={q.items.length} on={filter === 'all'} onPress={() => setFilter('all')} />
@@ -110,7 +110,7 @@ function ApprovalCard({ a, onDecide }: { a: Approval; onDecide: (yes: boolean) =
         </Text>
       </View>
       {d.reason ? (
-        <View style={{ backgroundColor: c.surfaceMuted, borderRadius: radius.control, paddingHorizontal: space[3], paddingVertical: space[2] }}>
+        <View style={{ backgroundColor: c.surfaceMuted, borderRadius: radius.card, paddingHorizontal: space[3], paddingVertical: space[2] }}>
           <Text v="subhead" tone="secondary">
             {d.reason}
           </Text>

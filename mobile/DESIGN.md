@@ -17,7 +17,7 @@ A person's profile has Performance, Attendance, Sign-ins and Activity. App sign-
 
 ## Shape and colour
 
-One corner radius, 12, on every card, control, chip, field and sheet. Only avatars and status dots are round. Cards have no border and a soft `shadow.card` on light themes; on Night they get a 1px `border` instead. Themes are Ink (default light, neutral with black accents), Clay, Forest and Night (dark); "Match my phone" uses Ink and Night. The reasoning and the per-screen plan are in `plans/mobile-premium.md` at the repository root.
+Shapes follow the Claude app: cards and panels share one radius, 22 (`radius.card`); buttons, chips, search, fields, segmented controls, the header and the tab bar are pills (`radius.pill`); avatars and dots are round. Cards have no border; on light themes they carry a soft `shadow.card`. The header is a floating pill with the screen icon in an `accentSoft` circle, the title, and a status line in `accent` for what needs the user; the tab bar is a floating pill with icons only and the active tab in its own pill. Themes are Duet (default: near-black with grey panels and a coral `accent`), Ink, Clay and Forest; "Match my phone" uses Ink and Duet. The reasoning and the per-screen plan are in `plans/mobile-premium.md` at the repository root.
 
 ## 1. Principles
 

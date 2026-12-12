@@ -54,7 +54,7 @@ export default function Time() {
   }
 
   return (
-    <Screen title="My time" refreshing={today.isRefetching} onRefresh={() => void (today.refetch(), balances.refetch())}>
+    <Screen title="My time" icon="time-outline" subtitle="Punches and leave" refreshing={today.isRefetching} onRefresh={() => void (today.refetch(), balances.refetch())}>
       {today.isPending ? (
         <Loading />
       ) : !t ? (

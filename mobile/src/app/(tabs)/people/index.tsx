@@ -40,7 +40,7 @@ export default function People() {
     ['away', 'Away', n.away + n.off],
   ]
   return (
-    <Screen title={PEOPLE_LABEL[roleKind(has)]} subtitle={r.pending ? undefined : `${n.in + n.left} in · ${n.late} late · ${n.notIn} not in yet`} refreshing={r.refreshing} onRefresh={r.refetch}>
+    <Screen title={PEOPLE_LABEL[roleKind(has)]} icon="people-outline" subtitle={r.pending ? undefined : `${n.in + n.left} in · ${n.late} late · ${n.notIn} not in yet`} refreshing={r.refreshing} onRefresh={r.refetch}>
       <SearchBar value={q} onChange={setQ} placeholder="Search by name, role or code" />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: space[3], marginHorizontal: -20, flexGrow: 0 }} contentContainerStyle={{ gap: space[2], paddingHorizontal: 20, paddingVertical: 4 }}>
         {chips.map(([k, label, count]) => (

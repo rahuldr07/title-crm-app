@@ -12,7 +12,7 @@ export type ThemeChoice = 'system' | ThemeName
 export type Theme = { c: Palette; shadow: typeof shadow | typeof shadowDark; dark: boolean; name: ThemeName; choice: ThemeChoice; choose: (t: ThemeChoice) => void }
 
 const KEY = 'theme'
-const CHOICES: readonly ThemeChoice[] = ['system', 'ink', 'clay', 'forest', 'night']
+const CHOICES: readonly ThemeChoice[] = ['duet', 'ink', 'clay', 'forest', 'system']
 
 const read = async (): Promise<string | null> => {
   if (Platform.OS === 'web') return globalThis.localStorage?.getItem(KEY) ?? null
@@ -33,11 +33,12 @@ const Ctx = createContext<Theme | null>(null)
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const scheme = useColorScheme()
-  const [choice, setChoice] = useState<ThemeChoice>('system')
+  const [choice, setChoice] = useState<ThemeChoice>('duet')
   useEffect(() => {
     void read()
       .then((v) => {
-        if (v && (CHOICES as readonly string[]).includes(v)) setChoice(v as ThemeChoice)
+        if (v === 'night') setChoice('duet')
+        else if (v && (CHOICES as readonly string[]).includes(v)) setChoice(v as ThemeChoice)
       })
       .catch(() => undefined)
   }, [])
@@ -46,7 +47,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setChoice(t)
       void write(t).catch(() => undefined)
     }
-    const name: ThemeName = choice === 'system' ? (scheme === 'dark' ? 'night' : 'ink') : choice
+    const name: ThemeName = choice === 'system' ? (scheme === 'dark' ? 'duet' : 'ink') : choice
     return build(name, choice, choose)
   }, [choice, scheme])
   return <Ctx.Provider value={theme}>{children}</Ctx.Provider>
@@ -54,8 +55,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
 export function useTheme(): Theme {
   const t = useContext(Ctx)
-  const scheme = useColorScheme()
-  return t ?? build(scheme === 'dark' ? 'night' : 'ink', 'system', () => undefined)
+  return t ?? build('duet', 'duet', () => undefined)
 }
 
 const STAGE_TONE: Record<string, StageTone> = {

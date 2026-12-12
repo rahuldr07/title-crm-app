@@ -7,7 +7,7 @@ import { useAddNote, useMove, useOrder, useStart } from '@/data/hooks'
 import type { OrderDetail, Target } from '@/data/types'
 import { layout, radius, space, statusLabel, toneOfStatus, type, useTheme } from '@/theme'
 import { ago, clock, day, due } from '@/ui/format'
-import { Avatar, Button, Card, EmptyState, Failed, Icon, ListRow, Loading, Note, Segmented, Sheet, Text } from '@/ui/kit'
+import { Avatar, Button, Card, EmptyState, Failed, Icon, ListRow, Loading, Note, Segmented, Sheet, Text , TAB_CLEARANCE } from '@/ui/kit'
 import { StageDots } from '@/ui/orders'
 
 type Part = 'work' | 'details' | 'activity' | 'notes'
@@ -40,7 +40,7 @@ export default function OrderPage() {
               onChange={setPart}
             />
           </View>
-          <ScrollView contentContainerStyle={{ paddingHorizontal: layout.gutter, paddingBottom: space[16], gap: layout.cardGap }}>
+          <ScrollView contentContainerStyle={{ paddingHorizontal: layout.gutter, paddingBottom: part === 'work' ? space[4] : TAB_CLEARANCE + space[8], gap: layout.cardGap }}>
             {part === 'work' ? <Work o={o} /> : part === 'details' ? <Details o={o} /> : part === 'activity' ? <ActivityList o={o} /> : <Notes o={o} />}
           </ScrollView>
           {part === 'work' ? <ActionBar o={o} /> : null}
@@ -244,14 +244,14 @@ function Notes({ o }: { o: OrderDetail }) {
             placeholderTextColor={c.textMuted}
             multiline
             accessibilityLabel="Add a note"
-            style={[type.body as TextStyle, { flex: 1, minHeight: 44, maxHeight: 120, borderRadius: radius.control, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface, paddingHorizontal: space[4], paddingTop: 10, paddingBottom: 10, color: c.text }]}
+            style={[type.body as TextStyle, { flex: 1, minHeight: 52, maxHeight: 120, borderRadius: 26, backgroundColor: c.surface, paddingHorizontal: space[5], paddingTop: 14, paddingBottom: 14, color: c.text }]}
           />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Save note"
             disabled={!text.trim() || add.isPending}
             onPress={() => add.mutate({ order: o, body: text.trim() }, { onSuccess: () => setText('') })}
-            style={{ width: 44, height: 44, borderRadius: radius.control, backgroundColor: text.trim() ? c.primary : c.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}
+            style={{ width: 52, height: 52, borderRadius: radius.pill, backgroundColor: text.trim() ? c.primary : c.surface, alignItems: 'center', justifyContent: 'center' }}
           >
             <Icon name="arrow-up" color={text.trim() ? c.textOnPrimary : c.textMuted} />
           </Pressable>
@@ -285,7 +285,7 @@ function ActionBar({ o }: { o: OrderDetail }) {
   if (!main && !mayStart) {
     const why = Object.values(o.viewer?.refusals ?? {})[0]
     return why ? (
-      <View style={{ paddingHorizontal: layout.gutter, paddingTop: space[3], paddingBottom: insets.bottom + space[3], borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.surface }}>
+      <View style={{ paddingHorizontal: layout.gutter, paddingTop: space[3], paddingBottom: Math.max(insets.bottom, 12) + 4 + 68 + space[3], backgroundColor: c.background }}>
         <Text v="footnote" tone="muted">
           {why}
         </Text>
@@ -306,9 +306,9 @@ function ActionBar({ o }: { o: OrderDetail }) {
     )
   }
   return (
-    <View style={{ flexDirection: 'row', gap: space[2], paddingHorizontal: layout.gutter, paddingTop: space[3], paddingBottom: insets.bottom + space[3], borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.surface }}>
+    <View style={{ flexDirection: 'row', gap: space[2], paddingHorizontal: layout.gutter, paddingTop: space[3], paddingBottom: Math.max(insets.bottom, 12) + 4 + 68 + space[3], backgroundColor: c.background }}>
       {others.length ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="More moves" onPress={() => setMore(true)} style={{ width: 50, height: 50, borderRadius: radius.control, borderWidth: 1, borderColor: c.borderStrong, alignItems: 'center', justifyContent: 'center' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="More moves" onPress={() => setMore(true)} style={{ width: 52, height: 52, borderRadius: radius.pill, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="ellipsis-horizontal" color={c.text} />
         </Pressable>
       ) : null}
@@ -366,7 +366,7 @@ function AskSheet({ target, from, busy, onClose, onSubmit }: { target: Target; f
           multiline
           autoFocus
           accessibilityLabel="Reason"
-          style={[type.body as TextStyle, { minHeight: 88, borderRadius: radius.control, borderWidth: 1, borderColor: c.borderStrong, padding: space[3], color: c.text, backgroundColor: c.surface, textAlignVertical: 'top' }]}
+          style={[type.body as TextStyle, { minHeight: 88, borderRadius: radius.card, borderWidth: 1, borderColor: c.borderStrong, padding: space[3], color: c.text, backgroundColor: c.surface, textAlignVertical: 'top' }]}
         />
       ) : null}
       <Button label={target.code === 'on_hold' ? 'Put on hold' : 'Confirm'} disabled={!ok} busy={busy} onPress={() => onSubmit({ reason: reason.trim() || undefined, score: score ?? undefined })} />

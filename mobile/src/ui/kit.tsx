@@ -136,14 +136,14 @@ export function Button({
 }
 
 export function Card({ children, style, tinted, flush, hero }: { children: ReactNode; style?: StyleProp<ViewStyle>; tinted?: boolean; flush?: boolean; hero?: boolean }) {
-  const { c, dark, shadow } = useTheme()
+  const { c, shadow } = useTheme()
   return (
     <View
       style={[
         {
           backgroundColor: tinted ? c.surfaceMuted : c.surface,
           borderRadius: radius.card,
-          borderWidth: dark && !tinted ? 1 : 0,
+          borderWidth: 0,
           borderColor: c.border,
           padding: flush ? 0 : hero ? layout.heroPad : layout.cardPad,
           overflow: flush ? 'hidden' : 'visible',
@@ -211,7 +211,7 @@ export function IconTile({ name, tone }: { name: IconName; tone?: string }) {
   const { c } = useTheme()
   return (
     <View style={{ width: 28, alignItems: 'center', justifyContent: 'center' }}>
-      <Icon name={name} size={21} color={tone ?? c.textSecondary} />
+      <Icon name={name} size={22} color={tone ?? c.accent} />
     </View>
   )
 }
@@ -259,9 +259,9 @@ export function SectionHeader({ label, count, action, onAction }: { label: strin
 }
 
 export function Segmented<T extends string>({ options, value, onChange }: { options: readonly (readonly [T, string])[]; value: T; onChange: (v: T) => void }) {
-  const { c, shadow } = useTheme()
+  const { c, shadow, dark } = useTheme()
   return (
-    <View accessibilityRole="tablist" style={{ height: 36, backgroundColor: c.surfaceMuted, borderRadius: radius.control, padding: 2, flexDirection: 'row' }}>
+    <View accessibilityRole="tablist" style={{ height: 44, backgroundColor: dark ? c.surface : c.surfaceMuted, borderRadius: radius.pill, padding: 4, flexDirection: 'row' }}>
       {options.map(([k, label]) => {
         const on = k === value
         return (
@@ -273,7 +273,7 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
               void Haptics.selectionAsync()
               onChange(k)
             }}
-            style={[{ flex: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.surface : 'transparent' }, on ? shadow.card : null]}
+            style={[{ flex: 1, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? (dark ? c.background : c.surface) : 'transparent', borderWidth: on && dark ? 1 : 0, borderColor: c.border }, on && !dark ? shadow.card : null]}
           >
             <Text v="footnote" tone={on ? undefined : 'secondary'} style={{ fontWeight: on ? '600' : '500' }} numberOfLines={1}>
               {label}
@@ -307,10 +307,10 @@ export function FilterChip({ label, on, count, onPress, icon }: { label: string;
 }
 
 export function SearchBar({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
-  const { c } = useTheme()
+  const { c, dark } = useTheme()
   const [focus, setFocus] = useState(false)
   return (
-    <View style={{ height: 44, borderRadius: radius.control, backgroundColor: c.surfaceMuted, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space[3], gap: space[2], borderWidth: 1, borderColor: focus ? c.borderStrong : 'transparent' }}>
+    <View style={{ height: 52, borderRadius: radius.pill, backgroundColor: dark ? c.surface : c.surfaceMuted, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space[5], gap: space[3], borderWidth: 1, borderColor: focus ? c.borderStrong : 'transparent' }}>
       <Icon name="search" size={17} color={c.textMuted} />
       <TextInput
         value={value}
@@ -407,7 +407,7 @@ export type AttentionItem = { key: string; text: string; count?: number; tone: '
 export function Note({ title, text }: { title?: string; text: string }) {
   const { c } = useTheme()
   return (
-    <View style={{ borderRadius: radius.control, padding: space[3], backgroundColor: c.surfaceMuted, flexDirection: 'row', gap: space[2] }}>
+    <View style={{ borderRadius: radius.card, padding: space[3], backgroundColor: c.surfaceMuted, flexDirection: 'row', gap: space[2] }}>
       <Ionicons name="information-circle-outline" size={18} color={c.textSecondary} style={{ marginTop: 1 }} />
       <View style={{ flex: 1, gap: 2 }}>
         {title ? <Txt style={[type.footnote as TextStyle, { color: c.text, fontWeight: '600' }]}>{title}</Txt> : null}
@@ -494,9 +494,61 @@ export function Kpi({ label, value, detail, tone, onPress, wide, children }: { l
   )
 }
 
+export function RoundButton({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+  const { c } = useTheme()
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={4} style={({ pressed }) => ({ width: 52, height: 52, borderRadius: radius.pill, backgroundColor: pressed ? c.surfacePressed : c.surface, alignItems: 'center', justifyContent: 'center' })}>
+      <Icon name={icon} size={22} color={c.text} />
+    </Pressable>
+  )
+}
+
+export function PillHeader({ title, sub, status, icon, onBack, right }: { title: string; sub?: string; status?: string; icon?: IconName; onBack?: () => void; right?: ReactNode }) {
+  const { c } = useTheme()
+  const insets = useSafeAreaInsets()
+  return (
+    <View style={{ paddingTop: insets.top + space[2], paddingHorizontal: layout.gutter, paddingBottom: space[3], backgroundColor: c.background, flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+      {onBack ? <RoundButton icon="chevron-back" label="Back" onPress={onBack} /> : null}
+      {title ? (
+        <View style={{ flexShrink: 1, minHeight: 52, borderRadius: radius.pill, backgroundColor: c.surface, paddingLeft: icon ? 6 : space[5], paddingRight: space[5], flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
+          {icon ? (
+            <View style={{ width: 40, height: 40, borderRadius: radius.pill, backgroundColor: c.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name={icon} size={19} color={c.accent} />
+            </View>
+          ) : null}
+          <View style={{ flexShrink: 1, paddingVertical: 6 }}>
+            <Text v="headline" numberOfLines={1} accessibilityRole="header">
+              {title}
+            </Text>
+            {status ? (
+              <Text v="footnote" numberOfLines={1} style={{ color: c.accent, fontWeight: '500' }}>
+                {status}
+              </Text>
+            ) : sub ? (
+              <Text v="footnote" tone="muted" numberOfLines={1}>
+                {sub}
+              </Text>
+            ) : null}
+          </View>
+        </View>
+      ) : null}
+      <View style={{ flex: 1 }} />
+      {right ? <View style={{ minHeight: 52, borderRadius: radius.pill, backgroundColor: c.surface, flexDirection: 'row', alignItems: 'center', padding: 4, gap: 2 }}>{right}</View> : null}
+    </View>
+  )
+}
+
+export const pillStack = {
+  header: ({ options, back, navigation }: { options: { title?: string }; back?: unknown; navigation: { goBack: () => void } }) => <PillHeader title={options.title ?? ''} onBack={back ? () => navigation.goBack() : undefined} />,
+}
+
+export const TAB_CLEARANCE = 64 + space[8]
+
 export function Screen({
   title,
   subtitle,
+  status,
+  icon,
   children,
   refreshing,
   onRefresh,
@@ -505,6 +557,8 @@ export function Screen({
 }: {
   title?: string
   subtitle?: string
+  status?: string
+  icon?: IconName
   children: ReactNode
   refreshing?: boolean
   onRefresh?: () => void
@@ -513,37 +567,25 @@ export function Screen({
 }) {
   const { c } = useTheme()
   const insets = useSafeAreaInsets()
-  const head = title ? (
-    <View style={{ paddingTop: space[3], paddingBottom: space[5], flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
-      <View style={{ flex: 1 }}>
-        {subtitle ? (
-          <Text v="footnote" tone="muted" style={{ fontWeight: '500', marginBottom: 2 }}>
-            {subtitle}
-          </Text>
-        ) : null}
-        <Text v="largeTitle" accessibilityRole="header">
-          {title}
-        </Text>
-      </View>
-      {right}
-    </View>
-  ) : null
+  const head = title ? <PillHeader title={title} sub={subtitle} status={status} icon={icon} right={right} /> : null
   if (!scroll)
     return (
-      <View style={{ flex: 1, backgroundColor: c.background, paddingTop: insets.top, paddingHorizontal: layout.gutter }}>
+      <View style={{ flex: 1, backgroundColor: c.background }}>
         {head}
-        {children}
+        <View style={{ flex: 1, paddingHorizontal: layout.gutter }}>{children}</View>
       </View>
     )
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: c.background }}
-      contentContainerStyle={{ paddingTop: insets.top + space[2], paddingHorizontal: layout.gutter, paddingBottom: space[16] + space[8] }}
-      refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={c.textMuted} /> : undefined}
-    >
+    <View style={{ flex: 1, backgroundColor: c.background }}>
       {head}
-      {children}
-    </ScrollView>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingTop: space[2], paddingHorizontal: layout.gutter, paddingBottom: insets.bottom + TAB_CLEARANCE + space[4] }}
+        refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={c.textMuted} /> : undefined}
+      >
+        {children}
+      </ScrollView>
+    </View>
   )
 }
 

@@ -16,6 +16,8 @@ export type Palette = {
   primarySoft: string
   primarySoftText: string
   ring: string
+  accent: string
+  accentSoft: string
   danger: string
   dangerPressed: string
   dangerSoft: string
@@ -61,11 +63,11 @@ export const space = {
 } as const
 
 export const layout = {
-  gutter: 20,
+  gutter: 16,
   sectionGap: 28,
-  cardPad: 16,
-  heroPad: 20,
-  cardGap: 12,
+  cardPad: 18,
+  heroPad: 22,
+  cardGap: 10,
   touch: 44,
   rowHeight: 52,
   rowHeightAvatar: 60,
@@ -77,11 +79,12 @@ export const layout = {
 } as const
 
 export const radius = {
-  xs: 12,
-  control: 12,
-  chip: 12,
-  card: 12,
-  sheet: 12,
+  xs: 14,
+  control: 9999,
+  chip: 9999,
+  card: 22,
+  sheet: 28,
+  pill: 9999,
   dot: 9999,
 } as const
 
@@ -103,7 +106,7 @@ export const type = {
   largeTitle: t(30, 36, '600', -0.8),
   title: t(22, 28, '600', -0.4),
   headline: t(17, 22, '600', -0.2),
-  body: t(16, 22, '400', -0.1),
+  body: t(17, 24, '400', -0.2),
   callout: t(16, 22, '400', -0.1),
   subhead: t(15, 20, '400', -0.1),
   footnote: t(13, 18, '400', 0),

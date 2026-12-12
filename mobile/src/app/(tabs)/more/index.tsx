@@ -11,7 +11,7 @@ export default function More() {
   const { me, has, signOut } = useSession()
   const groups = moreFor(has)
   return (
-    <Screen title="More">
+    <Screen title="More" icon="ellipsis-horizontal">
       <Card hero style={{ flexDirection: 'row', alignItems: 'center', gap: space[4] }}>
         <Avatar name={me?.name ?? '?'} size={64} />
         <View style={{ flex: 1, gap: 2 }}>

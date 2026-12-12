@@ -30,7 +30,7 @@ function MyWork() {
   const next = rows.filter((o) => o !== now && o.status !== 'on_hold')
   const finished = done.data?.total ?? 0
   return (
-    <Screen title="My work" subtitle={`${greeting()}, ${me?.name.split(' ')[0] ?? ''}`} right={<MeButton />} refreshing={mine.isRefetching} onRefresh={() => void mine.refetch()}>
+    <Screen title="My work" icon="briefcase-outline" subtitle={`${greeting()}, ${me?.name.split(' ')[0] ?? ''}`} status={waiting.length ? `${waiting.length} on hold` : undefined} right={<MeButton />} refreshing={mine.isRefetching} onRefresh={() => void mine.refetch()}>
       {mine.isPending ? (
         <Loading />
       ) : mine.error ? (
@@ -135,7 +135,7 @@ function Overview({ admin }: { admin: boolean }) {
   const q = useDashboard()
   const d = q.data
   return (
-    <Screen title="Overview" subtitle={today()} right={<MeButton />} refreshing={q.isRefetching} onRefresh={() => void q.refetch()}>
+    <Screen title="Overview" icon="grid-outline" subtitle={today()} status={approvals.items.length ? `${approvals.items.length} ${approvals.items.length === 1 ? 'needs' : 'need'} you` : undefined} right={<MeButton />} refreshing={q.isRefetching} onRefresh={() => void q.refetch()}>
       {q.isPending ? (
         <Loading />
       ) : !d ? (
@@ -218,7 +218,7 @@ function MeButton() {
   const { me } = useSession()
   return (
     <Pressable accessibilityRole="button" accessibilityLabel="Your account" onPress={() => router.push('/more')} hitSlop={8}>
-      <Avatar name={me?.name ?? '?'} size={36} />
+      <Avatar name={me?.name ?? '?'} size={44} />
     </Pressable>
   )
 }
@@ -286,7 +286,7 @@ function HrToday() {
   const byId = new Map(r.rows.map((x) => [x.person.id, x]))
   const notice = r.rows.filter((x) => x.person.employment_status === 'on_notice')
   return (
-    <Screen title="Today" subtitle={today()} right={<MeButton />} refreshing={r.refreshing} onRefresh={r.refetch}>
+    <Screen title="Today" icon="today-outline" subtitle={today()} status={approvals.items.length ? `${approvals.items.length} ${approvals.items.length === 1 ? 'needs' : 'need'} you` : undefined} right={<MeButton />} refreshing={r.refreshing} onRefresh={r.refetch}>
       {r.pending ? (
         <Loading />
       ) : r.error ? (

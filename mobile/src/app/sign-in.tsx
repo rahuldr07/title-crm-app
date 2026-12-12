@@ -126,13 +126,13 @@ export default function SignIn() {
                 style={{
                   width: 40,
                   height: 40,
-                  borderRadius: radius.control,
-                  backgroundColor: c.primary,
+                  borderRadius: radius.pill,
+                  backgroundColor: c.accent,
                   alignItems: "center",
                   justifyContent: "center",
                 }}
               >
-                <Icon name="document-text" size={22} color={c.textOnPrimary} />
+                <Icon name="document-text" size={20} color="#FFFFFF" />
               </View>
               <View>
                 <Text v="headline">Title CRM</Text>
@@ -231,7 +231,7 @@ export default function SignIn() {
           </View>
           <View style={{ marginTop: "auto", paddingTop: space[8], gap: space[2], alignItems: "center" }}>
             {source.demo ? (
-              <View style={{ backgroundColor: c.surfaceMuted, borderRadius: radius.control, paddingHorizontal: space[4], paddingVertical: space[3], maxWidth: layout.maxContentWidth, width: "100%" }}>
+              <View style={{ backgroundColor: c.surfaceMuted, borderRadius: radius.card, paddingHorizontal: space[4], paddingVertical: space[3], maxWidth: layout.maxContentWidth, width: "100%" }}>
                 <Text v="footnote" tone="secondary" style={{ textAlign: "center" }}>
                   Demo: staff@demo, lead@demo, hr@demo or admin@demo with any password, then code 123456.
                 </Text>

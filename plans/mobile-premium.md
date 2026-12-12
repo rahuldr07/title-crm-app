@@ -127,3 +127,14 @@ Stage hues stay, but only as an 8px dot or chart segment. Change `search` from b
 - **Transitions.** Native stack push. Sheets on a spring (damping 28, stiffness 320) with drag to dismiss. Title collapse driven by `useAnimatedScrollHandler` over 0-44px.
 - **Data.** Hero numbers count up over 400ms on first mount. Meters and bars grow over 350ms, staggered 30ms. Approved cards leave with `FadeOut` and `LinearTransition`.
 - **Loading.** Layout-shaped skeletons pulsing at 900ms; spinners only inside buttons. Honour Reduce Motion: fades only.
+
+## Update: the Claude app look (2026-12-12)
+
+The owner asked for the look of the Claude phone app. Changes on top of the plan above:
+
+- Duet becomes the default theme: background #0D0D0D, panels #212121, text #F2F2F2, coral accent #EB8A5E used only for status lines, unread dots and menu icons. Night is replaced by Duet; a saved Night choice opens as Duet.
+- Every palette gains `accent` and `accentSoft`.
+- Cards keep one radius (22). Controls, header and tab bar become pills.
+- A floating pill header replaces the large title; stack screens get a round back button beside it.
+- A floating pill tab bar with icons only replaces the system tab bar.
+- Body text is 17pt, gutter 16.
