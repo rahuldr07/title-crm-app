@@ -1,6 +1,7 @@
 import { router } from 'expo-router'
-import { Alert, View } from 'react-native'
+import { Alert, Switch, View } from 'react-native'
 import { moreFor, roleKind, ROLE_TITLE } from '@/auth/access'
+import { useLock } from '@/auth/lock'
 import { useSession } from '@/auth/session'
 import { API_URL } from '@/data/server'
 import { PALETTES, space, useTheme } from '@/theme'
@@ -10,6 +11,9 @@ export default function More() {
   const { c, choice } = useTheme()
   const { me, has, signOut } = useSession()
   const groups = moreFor(has)
+  const lock = useLock()
+  const canLock = lock.kind !== 'none'
+  const flip = () => (lock.enabled ? lock.turnOff() : void lock.turnOn())
   return (
     <Screen title="More" icon="ellipsis-horizontal">
       <Card hero style={{ flexDirection: 'row', alignItems: 'center', gap: space[4] }}>
@@ -41,6 +45,13 @@ export default function More() {
       <SectionHeader label="App" />
       <Card flush>
         <ListRow title="Appearance" subtitle={choice === 'system' ? 'Match my phone' : PALETTES[choice].label} leading={<IconTile name="color-palette-outline" />} chevron onPress={() => router.push('/more/appearance')} />
+        <ListRow
+          title="App lock"
+          subtitle={canLock ? (lock.enabled ? `Opens with ${lock.label}` : `Off. Turn on to open with ${lock.label}`) : 'Not set up on this phone'}
+          leading={<IconTile name={lock.kind === 'finger' ? 'finger-print-outline' : lock.kind === 'face' ? 'scan-outline' : 'lock-closed-outline'} />}
+          trailing={<Switch value={lock.enabled} onValueChange={flip} disabled={!canLock} trackColor={{ true: c.accent, false: c.border }} accessibilityLabel="App lock" />}
+          onPress={canLock ? flip : undefined}
+        />
         <ListRow title={API_URL ? 'Office server' : 'Demo data'} subtitle={API_URL || 'Sample people and orders'} leading={<IconTile name="server-outline" />} last />
       </Card>
       <Card flush style={{ marginTop: 28 }}>

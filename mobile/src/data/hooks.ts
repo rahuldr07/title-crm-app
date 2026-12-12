@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { demo } from './demo'
 import { API_URL, server } from './server'
 import type { Source } from './source'
-import type { AttendanceDecision, Approval, ChatMessage, ChatPage, Mute, Reaction, InvoiceStatus, LeaveDecision, MoveInput, Order, OrdersQuery, PunchInput, Range, ReportKind, Stage } from './types'
+import type { AttendanceDecision, Approval, ChatMessage, EntryInput, ChatPage, Mute, Reaction, InvoiceStatus, LeaveDecision, MoveInput, Order, OrdersQuery, PunchInput, Range, ReportKind, Stage } from './types'
 
 export const source: Source = API_URL ? server : demo
 
@@ -315,5 +315,21 @@ export function useChatSetting(id: string) {
   return useMutation({
     mutationFn: (s: ChatSetting) => (s.kind === 'mute' ? source.mute(id, s.duration) : s.kind === 'pin' ? source.pin(id, s.on) : s.kind === 'hide' ? source.hide(id, s.on) : source.leave(id)),
     onSettled: () => refresh(id),
+  })
+}
+
+export const useSearch = (q: string) => {
+  const text = q.trim()
+  return useQuery({ queryKey: ['search', text], queryFn: () => source.search(text), enabled: text.length >= 2, staleTime: 60_000, placeholderData: (prev) => prev })
+}
+
+export const useRecordPetty = (boxId: string) => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (input: EntryInput) => source.recordPetty(boxId, input),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['petty-ledger', boxId] })
+      void qc.invalidateQueries({ queryKey: ['petty-boxes'] })
+    },
   })
 }

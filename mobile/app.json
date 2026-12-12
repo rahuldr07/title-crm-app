@@ -57,6 +57,13 @@
         {
           "faceIDPermission": "Title CRM uses Face ID to unlock the app quickly."
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Title CRM uses the camera to photograph petty cash receipts.",
+          "photosPermission": "Title CRM lets you attach a receipt photo you already took."
+        }
       ]
     ],
     "experiments": {

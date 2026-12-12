@@ -9,6 +9,7 @@ import { clock, day, due, greeting } from '@/ui/format'
 import { Attention, Avatar, Button, Icon, Card, EmptyState, Failed, Hero, Kpi, Legend, Loading, Meter, Note, Screen, SectionHeader, Segments, Stat, StatusDot, Text } from '@/ui/kit'
 import { countPresence, PersonRow, useRoster } from '@/ui/people'
 import { useNow } from '@/ui/now'
+import { SearchEntry, searchHint } from '@/ui/search'
 import { OrderRow, StageBar } from '@/ui/orders'
 
 export default function Home() {
@@ -21,7 +22,7 @@ export default function Home() {
 const DAILY_TARGET = 12
 
 function MyWork() {
-  const { me } = useSession()
+  const { me, has } = useSession()
   const mine = useOrders({ view: 'mine_now' })
   const done = useOrders({ view: 'finished' })
   const rows = mine.data?.rows ?? []
@@ -31,6 +32,7 @@ function MyWork() {
   const finished = done.data?.total ?? 0
   return (
     <Screen title="My work" icon="briefcase-outline" subtitle={`${greeting()}, ${me?.name.split(' ')[0] ?? ''}`} status={waiting.length ? `${waiting.length} on hold` : undefined} right={<MeButton />} refreshing={mine.isRefetching} onRefresh={() => void mine.refetch()}>
+      <SearchEntry hint={searchHint(has)} />
       {mine.isPending ? (
         <Loading />
       ) : mine.error ? (
@@ -136,6 +138,7 @@ function Overview({ admin }: { admin: boolean }) {
   const d = q.data
   return (
     <Screen title="Overview" icon="grid-outline" subtitle={today()} status={approvals.items.length ? `${approvals.items.length} ${approvals.items.length === 1 ? 'needs' : 'need'} you` : undefined} right={<MeButton />} refreshing={q.isRefetching} onRefresh={() => void q.refetch()}>
+      <SearchEntry hint={searchHint(has)} />
       {q.isPending ? (
         <Loading />
       ) : !d ? (
@@ -296,6 +299,7 @@ function HrToday() {
   const notice = r.rows.filter((x) => x.person.employment_status === 'on_notice')
   return (
     <Screen title="Today" icon="today-outline" subtitle={today()} status={approvals.items.length ? `${approvals.items.length} ${approvals.items.length === 1 ? 'needs' : 'need'} you` : undefined} right={<MeButton />} refreshing={r.refreshing} onRefresh={r.refetch}>
+      <SearchEntry hint={searchHint(has)} />
       {r.pending ? (
         <Loading />
       ) : r.error ? (

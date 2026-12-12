@@ -205,6 +205,12 @@ export const server: Source = {
   async pettyBoxes() {
     return must(await client.GET('/api/petty-cash/boxes'), 'Could not load petty cash.')
   },
+  async recordPetty(boxId, input) {
+    return must(await client.POST('/api/petty-cash/boxes/{box_id}/entries/add', { params: { path: { box_id: boxId } }, body: input }), 'Could not save the entry.')
+  },
+  async search(q) {
+    return must(await client.GET('/api/search', { params: { query: { q } } }), 'Could not search.')
+  },
   async pettyLedger(boxId) {
     return must(await client.GET('/api/petty-cash/boxes/{box_id}/ledger', { params: { path: { box_id: boxId }, query: { limit: 100 } } }), 'Could not load the cash book.')
   },

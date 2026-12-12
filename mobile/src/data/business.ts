@@ -282,16 +282,35 @@ const LEDGER_SEED: Record<string, [number, 'credit' | 'debit', string, string | 
   ],
 }
 
+const ADDED: Record<string, number> = {}
+
 export function ledgerFor(boxId: string): LedgerRow[] {
   const box = pettyBoxes.find((b) => b.id === boxId)
   if (!box) throw new Error('That cash box is no longer open.')
   let after = Number(box.balance)
+  const top = 120 + (ADDED[boxId] ?? 0)
   return (LEDGER_SEED[boxId] ?? []).map(([ago, kind, what, party, amount, receipt], i) => {
     const before = kind === 'debit' ? after + amount : after - amount
-    const row: LedgerRow = { id: `${boxId}-${i}`, voucher: 120 - i, kind, what, party, amount: money(amount), occurred_on: dateFromNow(-ago), receipt, balance_before: money(before), balance_after: money(after), recorded_by_id: null }
+    const row: LedgerRow = { id: `${boxId}-v${top - i}`, voucher: top - i, kind, what, party, amount: money(amount), occurred_on: dateFromNow(-ago), receipt, balance_before: money(before), balance_after: money(after), recorded_by_id: null }
     after = before
     return row
   })
+}
+
+export function recordEntry(boxId: string, input: { kind: 'credit' | 'debit'; what: string; party?: string | null; amount: string; occurred_on?: string | null; receipt?: boolean }): LedgerRow {
+  const box = pettyBoxes.find((b) => b.id === boxId)
+  if (!box || box.retired) throw new Error('That cash box is no longer open.')
+  const amount = Number(input.amount)
+  if (!(amount > 0)) throw new Error('Enter an amount above zero.')
+  if (input.kind === 'debit' && amount > Number(box.entry_limit)) throw new Error(`Each payment from this box can be up to ₹${Number(box.entry_limit).toLocaleString('en-IN')}.`)
+  const balance = Number(box.balance)
+  if (input.kind === 'debit' && amount > balance) throw new Error('There is not that much cash left in the box.')
+  const ago = input.occurred_on ? Math.max(0, Math.round((Date.parse(dateFromNow(0)) - Date.parse(input.occurred_on)) / 86_400_000)) : 0
+  LEDGER_SEED[boxId] = [[ago, input.kind, input.what.trim(), input.party?.trim() || null, amount, !!input.receipt], ...(LEDGER_SEED[boxId] ?? [])]
+  ADDED[boxId] = (ADDED[boxId] ?? 0) + 1
+  box.balance = money(input.kind === 'debit' ? balance - amount : balance + amount)
+  if (!input.receipt && input.kind === 'debit') box.unvouched += 1
+  return ledgerFor(boxId)[0]!
 }
 
 export const REPORTS: { kind: ReportKind; label: string; group: Grouping }[] = [

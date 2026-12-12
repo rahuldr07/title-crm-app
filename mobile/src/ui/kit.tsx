@@ -306,7 +306,7 @@ export function FilterChip({ label, on, count, onPress, icon }: { label: string;
   )
 }
 
-export function SearchBar({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
+export function SearchBar({ value, onChange, placeholder, autoFocus }: { value: string; onChange: (v: string) => void; placeholder: string; autoFocus?: boolean }) {
   const { c, dark } = useTheme()
   const [focus, setFocus] = useState(false)
   return (
@@ -320,8 +320,9 @@ export function SearchBar({ value, onChange, placeholder }: { value: string; onC
         onFocus={() => setFocus(true)}
         onBlur={() => setFocus(false)}
         returnKeyType="search"
+        autoFocus={autoFocus}
         autoCorrect={false}
-        style={[fontStyle(type.callout as TextStyle), { flex: 1, color: c.text, paddingVertical: 0, outlineWidth: 0 }]}
+        style={[fontStyle(type.callout as TextStyle), { flex: 1, minWidth: 0, color: c.text, paddingVertical: 0, outlineWidth: 0 }]}
       />
       {value ? (
         <Pressable accessibilityLabel="Clear search" hitSlop={12} onPress={() => onChange('')}>

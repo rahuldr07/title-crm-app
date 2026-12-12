@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { Linking, View } from 'react-native'
 import { useCounties } from '@/data/hooks'
@@ -25,7 +26,8 @@ const worst = (c: County): 'success' | 'warning' | 'danger' | 'neutral' => {
 export default function Counties() {
   const { c } = useTheme()
   const q = useCounties()
-  const [text, setText] = useState('')
+  const { q: start } = useLocalSearchParams<{ q?: string }>()
+  const [text, setText] = useState(start ?? '')
   const [issues, setIssues] = useState(false)
   const [open, setOpen] = useState<County | null>(null)
   const all = q.data ?? []

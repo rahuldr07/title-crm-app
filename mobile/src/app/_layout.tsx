@@ -6,16 +6,28 @@ import { StatusBar } from 'expo-status-bar'
 import { useEffect, useState } from 'react'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { LockProvider, useLock } from '@/auth/lock'
 import { SessionProvider, useSession } from '@/auth/session'
+import { LockOffer, LockScreen } from '@/ui/lock'
 import { ThemeProvider as AppTheme, useTheme } from '@/theme'
 
 void SplashScreen.preventAutoHideAsync()
 
+function Locked() {
+  const { me, loading } = useSession()
+  return (
+    <LockProvider signedIn={!!me} loading={loading}>
+      <Routes />
+    </LockProvider>
+  )
+}
+
 function Routes() {
   const { me, loading } = useSession()
+  const lock = useLock()
   const { c, dark } = useTheme()
   const [fontsReady, fontError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold })
-  const ready = !loading && (fontsReady || !!fontError)
+  const ready = !loading && lock.ready && (fontsReady || !!fontError)
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync()
   }, [ready])
@@ -29,11 +41,13 @@ function Routes() {
         <Stack.Protected guard={!!me}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="conversation/[id]" />
+          <Stack.Screen name="search" />
         </Stack.Protected>
         <Stack.Protected guard={!me}>
           <Stack.Screen name="sign-in" />
         </Stack.Protected>
       </Stack>
+      {lock.locked ? <LockScreen /> : <LockOffer />}
     </ThemeProvider>
   )
 }
@@ -46,7 +60,7 @@ export default function RootLayout() {
         <QueryClientProvider client={client}>
           <AppTheme>
             <SessionProvider>
-              <Routes />
+              <Locked />
             </SessionProvider>
           </AppTheme>
         </QueryClientProvider>

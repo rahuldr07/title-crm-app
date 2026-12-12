@@ -1,4 +1,3 @@
-import type { Order } from '@/data/types'
 
 const span = (mins: number) => {
   const m = Math.abs(Math.round(mins))
@@ -19,7 +18,7 @@ export const ago = (iso: string) => {
   return mins < 1 ? 'just now' : `${span(mins)} ago`
 }
 
-export function due(o: Pick<Order, 'due_at' | 'standing' | 'delivered_at'>): { text: string; tone: 'danger' | 'warning' | 'muted' | 'success' } {
+export function due(o: { due_at: string; standing?: string | null; delivered_at?: string | null }): { text: string; tone: 'danger' | 'warning' | 'muted' | 'success' } {
   if (o.standing === 'done') return { text: o.delivered_at ? `Sent ${day(o.delivered_at)}` : 'Sent', tone: 'success' }
   if (o.standing === 'paused') return { text: 'On hold', tone: 'warning' }
   const mins = (Date.parse(o.due_at) - Date.now()) / 60000

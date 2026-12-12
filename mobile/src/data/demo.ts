@@ -1,5 +1,6 @@
 import type { Source } from './source'
 import * as biz from './business'
+import { searchDemo } from './search'
 import { makeChat } from './chat'
 import * as roster from './roster'
 import type { Activity, Me, Note, Order, OrderDetail, OrderList, Payslip, Stage, StageRow, Target, Today } from './types'
@@ -49,13 +50,14 @@ const HR_CAPS = [
   'recruitment.view',
   'recruitment.manage',
   'petty_cash.view',
+  'petty_cash.record',
   'leave.request',
   'payslips.own',
   'attendance.punch',
   'chat.use',
 ]
 
-const ADMIN_CAPS = [...LEAD_CAPS, 'people.view', 'people.manage', 'people.personal', 'leave.view', 'quality.view', 'clients.view', 'invoices.view', 'payroll.view', 'recruitment.view', 'recruitment.manage', 'petty_cash.view', 'roles.view', 'roles.manage', 'audit.view', 'company.edit', 'settings.edit', 'reports.export']
+const ADMIN_CAPS = [...LEAD_CAPS, 'people.view', 'people.manage', 'people.personal', 'leave.view', 'quality.view', 'clients.view', 'invoices.view', 'payroll.view', 'recruitment.view', 'recruitment.manage', 'petty_cash.view', 'petty_cash.record', 'roles.view', 'roles.manage', 'audit.view', 'company.edit', 'settings.edit', 'reports.export']
 
 const DEMO_USERS: Record<string, { key: string; caps: string[]; role: string }> = {
   'staff@demo': { key: 'priya', caps: STAFF_CAPS, role: 'Processor' },
@@ -578,6 +580,15 @@ export const demo: Source = {
   async pettyBoxes() {
     await wait()
     return biz.pettyBoxes
+  },
+  async recordPetty(boxId, input) {
+    await wait()
+    return biz.recordEntry(boxId, input)
+  },
+  async search(q) {
+    await wait(150)
+    const visible = session?.capabilities.includes('orders.view.all') ? orders : orders.filter(mine)
+    return searchDemo(q, visible, session?.capabilities ?? [])
   },
   async pettyLedger(boxId) {
     await wait()

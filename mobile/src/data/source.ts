@@ -46,11 +46,13 @@ import type {
   Glance,
   InvoiceList,
   InvoiceStatus,
+  EntryInput,
   LedgerRow,
   Opening,
   PayrollCost,
   PayrollRun,
   PettyBox,
+  SearchResult,
   Report,
   ReportKind,
 } from './types'
@@ -102,6 +104,8 @@ export interface Source {
   rejectCandidate(id: string, reason: string): Promise<void>
   pettyBoxes(): Promise<PettyBox[]>
   pettyLedger(boxId: string): Promise<LedgerRow[]>
+  recordPetty(boxId: string, input: EntryInput): Promise<LedgerRow>
+  search(q: string): Promise<SearchResult>
   report(kind: ReportKind, range: Range): Promise<Report>
   readNotification(id?: string): Promise<void>
   conversations(): Promise<Conversation[]>
