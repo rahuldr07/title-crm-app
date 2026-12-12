@@ -81,8 +81,8 @@ export function ProspectBody({ facts: f, writes }: { facts: ProspectFacts; write
         more={f.more}
       />
       {open ? (
-        <div className="mb-(--stack) grid gap-2">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="mb-(--stack) grid min-w-0 gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
             <Seg label="Stage" value={f.stages.some(([k]) => k === f.stage) ? f.stage : ''} onChange={(to) => void run(() => writes.stage(to))} options={f.stages} />
             <span className="text-sm text-ink2">› Make a client or Mark lost</span>
           </div>
