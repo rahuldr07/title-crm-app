@@ -21,9 +21,9 @@ A plan for how the phone app should feel under the thumb. Nothing here is built 
 | --- | --- | --- | --- |
 | `pick` | Changed a choice: tab, filter, checkbox, segment, day | selection | `Segment_Tick` |
 | `press` | Pressed a main button that starts something | light impact | `Virtual_Key` |
-| `firm` | A bigger commit: give out all, approve many, long press menu | medium impact | `Long_Press` |
+| `firm` | A bigger commit: give out all, approve many, long press menu | medium impact | `Gesture_Start` |
 | `done` | It worked: saved, assigned, sent for approval, clocked in | success | `Confirm` |
-| `careful` | Something to look at: rejected, put on hold, a danger sheet opened | warning | `Gesture_Threshold_Activate` |
+| `careful` | Something to look at: rejected, put on hold, a danger sheet opened | warning | `Long_Press` |
 | `failed` | It did not work: wrong code, save failed, offline | error | `Reject` |
 | `edge` | Hit a limit: chart zoom at fit or max, list pulled to refresh | rigid impact, soft | `Clock_Tick` |
 
