@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { demo } from './demo'
 import { API_URL, server } from './server'
 import type { Source } from './source'
-import type { AssignInput, DraftChange, DraftStatus, AttendanceDecision, Approval, ChatMessage, EntryInput, ChatPage, Mute, Reaction, InvoiceStatus, LeaveDecision, MoveInput, Order, OrdersQuery, PunchInput, Range, ReportKind, Stage } from './types'
+import type { AssignInput, DraftChange, DraftStatus, AttendanceDecision, Approval, ChatMessage, EntryInput, ChatPage, Mute, Reaction, InvoiceStatus, LeaveDecision, MoveInput, NotificationPage, Order, OrdersQuery, PunchInput, Range, ReportKind, Stage } from './types'
 
 export const source: Source = API_URL ? server : demo
 
@@ -179,6 +179,15 @@ export function useReadNotification() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (id?: string) => source.readNotification(id),
+    onMutate: async (id?: string) => {
+      await qc.cancelQueries({ queryKey: ['notifications'] })
+      const at = new Date().toISOString()
+      qc.setQueryData<NotificationPage>(['notifications'], (page) => {
+        if (!page) return page
+        const items = page.items.map((n) => (!id || n.id === id ? { ...n, read_at: n.read_at ?? at } : n))
+        return { ...page, items, unread_count: items.filter((n) => !n.read_at).length }
+      })
+    },
     onSettled: () => void qc.invalidateQueries({ queryKey: ['notifications'] }),
   })
 }

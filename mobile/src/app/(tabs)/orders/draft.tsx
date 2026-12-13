@@ -7,7 +7,7 @@ import type { DraftDetail } from '@/data/types'
 import { layout, space, useTheme } from '@/theme'
 import { ago, clock, day } from '@/ui/format'
 import { change, chipOf, GROUPS, isProblem, problemsOf, rowsOf, size, STATE, TYPABLE, type FieldRow } from '@/ui/intake'
-import { Banner, Button, Card, Failed, Field, Icon, ListRow, Loading, Pill, Screen, SectionHeader, Sheet, Text } from '@/ui/kit'
+import { Banner, Button, Card, Failed, Field, Icon, ListRow, Loading, Pill, Screen, SectionHeader, Linger, Sheet, Text } from '@/ui/kit'
 import { feel } from '@/ui/haptics'
 
 export default function DraftScreen() {
@@ -182,7 +182,9 @@ function Body({ d, refreshing, onRefresh }: { d: DraftDetail; refreshing: boolea
         ) : null}
       </View>
 
-      {field ? <FieldSheet key={field.key} draftId={d.id} row={field} onClose={() => setField(null)} /> : null}
+      <Linger>
+        {field ? <FieldSheet key={field.key} draftId={d.id} row={field} onClose={() => setField(null)} /> : null}
+      </Linger>
       <DismissSheet draftId={d.id} open={dismissing} onClose={() => setDismissing(false)} />
     </Screen>
   )

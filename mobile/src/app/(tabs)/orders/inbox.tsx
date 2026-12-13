@@ -6,7 +6,7 @@ import type { DraftStatus } from '@/data/types'
 import { layout, space, useTheme } from '@/theme'
 import { ago } from '@/ui/format'
 import { chipOf, placeOf, queueOf } from '@/ui/intake'
-import { Card, EmptyState, Failed, Icon, Loading, Pill, Screen, Segmented, Text } from '@/ui/kit'
+import { Card, EmptyState, Failed, Icon, Loading, Pill, Screen, Segmented, Text, Press } from '@/ui/kit'
 
 type View3 = 'waiting' | Extract<DraftStatus, 'created' | 'dismissed'>
 
@@ -66,7 +66,7 @@ export default function Inbox() {
           {rows.map((d) => {
             const chip = chipOf(d)
             return (
-              <Pressable key={d.id} accessibilityRole="button" onPress={() => router.push({ pathname: '/orders/draft', params: { id: d.id } })} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.985 : 1 }] })}>
+              <Press key={d.id} accessibilityRole="button" onPress={() => router.push({ pathname: '/orders/draft', params: { id: d.id } })} scaleTo={0.985}>
                 <Card style={{ gap: space[2] }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
                     <Text v="footnote" tone="secondary" numberOfLines={1} style={{ flex: 1, fontWeight: '500' }}>
@@ -94,7 +94,7 @@ export default function Inbox() {
                     ) : null}
                   </View>
                 </Card>
-              </Pressable>
+              </Press>
             )
           })}
         </View>

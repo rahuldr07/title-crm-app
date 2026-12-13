@@ -579,6 +579,7 @@ export const demo: Source = {
   },
   async notifications() {
     await wait()
+    biz.linkNotifications(orders.filter((o) => o.standing === 'late').map((o) => ({ id: o.id, number: o.number, holder: o.holder_name ?? null })))
     const items = session?.capabilities.some((k) => k === 'dashboard.view' || k === 'audit.view') ? biz.notifications : biz.notifications.filter((n) => n.kind === 'security_alert')
     return { items: items.map((n) => ({ ...n })), unread_count: items.filter((n) => !n.read_at).length, next_before_at: null, next_before_id: null }
   },

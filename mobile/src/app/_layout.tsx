@@ -11,6 +11,8 @@ import { SessionProvider, useSession } from '@/auth/session'
 import { DrawerProvider } from '@/ui/drawer'
 import { feel, loadVibration } from '@/ui/haptics'
 import { LockOffer, LockScreen } from '@/ui/lock'
+import { glide } from '@/ui/kit'
+import { NoticeBanner } from '@/ui/notice'
 import { ThemeProvider as AppTheme, useTheme } from '@/theme'
 
 void SplashScreen.preventAutoHideAsync()
@@ -40,18 +42,19 @@ function Routes() {
     <ThemeProvider value={{ ...base, colors: { ...base.colors, background: c.background, card: c.surface, text: c.text, border: c.border, primary: c.primary } }}>
       <StatusBar style={dark ? 'light' : 'dark'} />
       <DrawerProvider>
-      <Stack screenOptions={{ headerShown: false }}>
+      <Stack screenOptions={{ headerShown: false, ...glide }}>
         <Stack.Screen name="index" />
         <Stack.Protected guard={!!me}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="conversation/[id]" />
-          <Stack.Screen name="search" />
+          <Stack.Screen name="search" options={{ animation: "fade_from_bottom" }} />
         </Stack.Protected>
         <Stack.Protected guard={!me}>
-          <Stack.Screen name="sign-in" />
+          <Stack.Screen name="sign-in" options={{ animation: "fade" }} />
         </Stack.Protected>
       </Stack>
       </DrawerProvider>
+      {me && !lock.locked ? <NoticeBanner /> : null}
       {lock.locked ? <LockScreen /> : <LockOffer />}
     </ThemeProvider>
   )

@@ -8,7 +8,7 @@ import type { ChatMessage, ChatPerson, Conversation, Mute, Presence, Reaction } 
 import { layout, radius, space, type, useTheme } from '@/theme'
 import { clock } from '@/ui/format'
 import { Body, clientId, ConvAvatar, EDIT_MINUTES, firstLine, OrderBubble, presenceTone, REACTIONS, rowsOf, type Row } from '@/ui/chat'
-import { Avatar, Button, Card, EmptyState, Failed, fontStyle, Icon, ListRow, Loading, RoundButton, Segmented, Sheet, Text, Txt } from '@/ui/kit'
+import { Avatar, Button, Card, EmptyState, Failed, fontStyle, Icon, ListRow, Loading, RoundButton, Segmented, Linger, Sheet, Text, Txt } from '@/ui/kit'
 import { useNow } from '@/ui/now'
 import { feel } from '@/ui/haptics'
 
@@ -156,7 +156,8 @@ function Thread({ id }: { id: string }) {
           )
         ) : null}
       </KeyboardAvoidingView>
-      {acting && c0 ? (
+      <Linger>
+        {acting && c0 ? (
         <Actions
           m={acting}
           conv={c0}
@@ -179,7 +180,10 @@ function Thread({ id }: { id: string }) {
           }}
         />
       ) : null}
-      {details && c0 ? <Details conv={c0} members={members.data ?? []} by={by} me={mine} onClose={() => setDetails(false)} /> : null}
+      </Linger>
+      <Linger>
+        {details && c0 ? <Details conv={c0} members={members.data ?? []} by={by} me={mine} onClose={() => setDetails(false)} /> : null}
+      </Linger>
     </View>
   )
 }

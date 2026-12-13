@@ -7,7 +7,7 @@ import { useAddNote, useMove, useOpenOrderThread, useOrder, useOrderThread, useS
 import type { OrderDetail, Target } from '@/data/types'
 import { layout, radius, space, statusLabel, toneOfStatus, type, useTheme } from '@/theme'
 import { ago, clock, day, due } from '@/ui/format'
-import { Avatar, Button, Card, EmptyState, Failed, Icon, ListRow, Loading, Note, Segmented, Sheet, Text , TAB_CLEARANCE } from '@/ui/kit'
+import { Avatar, Button, Card, EmptyState, Failed, Icon, ListRow, Loading, Note, Segmented, Linger, Sheet, Text , TAB_CLEARANCE } from '@/ui/kit'
 import { AssignSheet, type AssignTarget } from '@/ui/assign'
 import { StageDots } from '@/ui/orders'
 import { feel } from '@/ui/haptics'
@@ -374,7 +374,9 @@ function ActionBar({ o }: { o: OrderDetail }) {
         </Card>
         <Button label="Cancel" variant="ghost" onPress={() => setMore(false)} />
       </Sheet>
-      {asking ? <AskSheet target={asking} from={o.status} busy={move.isPending} onClose={() => setAsking(null)} onSubmit={(x) => go(asking, x)} /> : null}
+      <Linger>
+        {asking ? <AskSheet target={asking} from={o.status} busy={move.isPending} onClose={() => setAsking(null)} onSubmit={(x) => go(asking, x)} /> : null}
+      </Linger>
     </View>
   )
 }

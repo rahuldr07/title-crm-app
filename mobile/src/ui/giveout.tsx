@@ -1,6 +1,7 @@
 import { router } from 'expo-router'
 import { useState } from 'react'
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native'
+import Reanimated, { FadeIn, LinearTransition, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated'
 import { useGiveOut, useGiveOutPreview, useGiven, useWaiting } from '@/data/hooks'
 import type { GiveOut, GiveOutStage, Given, GivenRow, Order, PlacementStep } from '@/data/types'
 import { radius, space, toneOfStatus, useTheme } from '@/theme'
@@ -10,7 +11,7 @@ import { AssignSheet, stageName, type AssignTarget } from '@/ui/assign'
 import { FlowPair } from '@/ui/flow'
 import { FlowFull } from '@/ui/flowfull'
 import { clock, due } from '@/ui/format'
-import { Avatar, Banner, Button, Card, EmptyState, Failed, Icon, Loading, Meter, Pill, SearchBar, Sheet, TAB_CLEARANCE, Text } from '@/ui/kit'
+import { Avatar, Banner, Button, Card, EmptyState, Failed, Icon, Loading, Meter, Pill, SearchBar, Linger, Sheet, TAB_CLEARANCE, Text, Press } from '@/ui/kit'
 import { feel } from '@/ui/haptics'
 
 const orders = (n: number) => `${n} ${n === 1 ? 'order' : 'orders'}`
@@ -127,13 +128,13 @@ export function GiveOutTab({ onDone }: { onDone: (text: string) => void }) {
           const on = picked.has(o.order_id)
           const stripe = o.tier === 'rush' ? c.danger : o.tier === 'priority' ? c.warning : c.border
           return (
-            <Pressable
+            <Press
               key={o.order_id}
               accessibilityRole="checkbox"
               accessibilityState={{ checked: on }}
               accessibilityLabel={`Pick ${o.number}`}
               onPress={() => pick(o.order_id)}
-              style={({ pressed }) => [{ flexDirection: 'row', borderRadius: radius.card, overflow: 'hidden', backgroundColor: c.surface, borderWidth: 1.5, borderColor: on ? c.accent : 'transparent', transform: [{ scale: pressed ? 0.985 : 1 }] }, shadow.card]}
+              scaleTo={0.985} style={[{ flexDirection: 'row', borderRadius: radius.card, overflow: 'hidden', backgroundColor: c.surface, borderWidth: 1.5, borderColor: on ? c.accent : 'transparent' }, shadow.card]}
             >
               <View style={{ width: 4, backgroundColor: stripe }} />
               <View style={{ flex: 1, padding: space[4], gap: 4 }}>
@@ -156,7 +157,7 @@ export function GiveOutTab({ onDone }: { onDone: (text: string) => void }) {
                   <Text v="caption" tone="muted">{`Came in ${clock(o.received_at)}`}</Text>
                 </View>
               </View>
-            </Pressable>
+            </Press>
           )
         })}
         {total > rows.length ? (
@@ -174,7 +175,8 @@ export function GiveOutTab({ onDone }: { onDone: (text: string) => void }) {
         </View>
         <Button label={live.length ? `Give out ${live.length}` : 'Give out all'} icon="paper-plane-outline" onPress={() => setAsking(ids)} />
       </View>
-      {asking ? (
+      <Linger>
+        {asking ? (
         <GiveOutSheet
           ids={asking}
           onClose={() => setAsking(null)}
@@ -185,6 +187,7 @@ export function GiveOutTab({ onDone }: { onDone: (text: string) => void }) {
           }}
         />
       ) : null}
+      </Linger>
     </View>
   )
 }
@@ -367,7 +370,7 @@ function Tile({ label, n, on, tone, onPress }: { label: string; n: number; on: b
   const { c, shadow } = useTheme()
   const color = tone === 'danger' ? c.danger : tone === 'warning' ? c.warning : c.text
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
       accessibilityLabel={`${label}, ${n}`}
@@ -375,7 +378,7 @@ function Tile({ label, n, on, tone, onPress }: { label: string; n: number; on: b
         feel('pick')
         onPress()
       }}
-      style={({ pressed }) => [{ flex: 1, paddingVertical: space[3], paddingHorizontal: space[2], borderRadius: radius.card, backgroundColor: c.surface, borderWidth: 1.5, borderColor: on ? c.accent : 'transparent', alignItems: 'center', gap: 2, transform: [{ scale: pressed ? 0.97 : 1 }] }, shadow.card]}
+      scaleTo={0.97} style={[{ flex: 1, paddingVertical: space[3], paddingHorizontal: space[2], borderRadius: radius.card, backgroundColor: c.surface, borderWidth: 1.5, borderColor: on ? c.accent : 'transparent', alignItems: 'center', gap: 2 }, shadow.card]}
     >
       <Text v="title" style={{ color: n ? color : c.textMuted, fontVariant: ['tabular-nums'] }}>
         {n}
@@ -383,7 +386,7 @@ function Tile({ label, n, on, tone, onPress }: { label: string; n: number; on: b
       <Text v="caption" tone={on ? undefined : 'secondary'} style={{ fontWeight: on ? '600' : '500', textAlign: 'center' }} numberOfLines={1}>
         {label}
       </Text>
-    </Pressable>
+    </Press>
   )
 }
 
@@ -499,7 +502,7 @@ export function GivenTab({ today, nobody, toGive, onTab }: { today: string; nobo
               {t.tree.map((d) => {
                 const tone = c.stage[d.tone]
                 return (
-                  <View key={d.id} style={{ gap: space[2] }}>
+                  <Reanimated.View key={d.id} layout={glideRows} style={{ gap: space[2] }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2], marginTop: space[2] }}>
                       <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: tone.solid }} />
                       <Text v="label" tone="secondary" style={{ flex: 1 }}>
@@ -514,7 +517,7 @@ export function GivenTab({ today, nobody, toGive, onTab }: { today: string; nobo
                         const k = `${d.id}:${p.id}`
                         const on = filtered || open.has(k)
                         return (
-                          <View key={k} style={{ borderBottomWidth: i === d.people.length - 1 ? 0 : 1, borderColor: c.border }}>
+                          <Reanimated.View key={k} layout={glideRows} style={{ borderBottomWidth: i === d.people.length - 1 ? 0 : 1, borderColor: c.border }}>
                             <Pressable onPress={() => toggle(k)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[4], paddingVertical: space[3], backgroundColor: pressed ? c.surfacePressed : 'transparent' })}>
                               <Avatar name={p.name} size={36} />
                               <View style={{ flex: 1 }}>
@@ -526,10 +529,10 @@ export function GivenTab({ today, nobody, toGive, onTab }: { today: string; nobo
                                 </Text>
                               </View>
                               <LoadMeter load={p.person?.load ?? 0} target={p.person?.target ?? null} />
-                              <Icon name={on ? 'chevron-up' : 'chevron-down'} size={16} color={c.textMuted} />
+                              <Turn up={on} size={16} color={c.textMuted} />
                             </Pressable>
                             {on ? (
-                              <View>
+                              <Reanimated.View entering={showRows}>
                                 {p.rows.map((r) => {
                                   const wk = `${r.order_id}-${r.stage}`
                                   return (
@@ -560,12 +563,12 @@ export function GivenTab({ today, nobody, toGive, onTab }: { today: string; nobo
                                               <Text v="caption" style={{ fontWeight: '600', color: c.accent }}>
                                                 {why === wk ? 'Hide' : 'Why'}
                                               </Text>
-                                              <Icon name={why === wk ? 'chevron-up' : 'chevron-down'} size={11} color={c.accent} />
+                                              <Turn up={why === wk} size={11} color={c.accent} />
                                             </Pressable>
                                           ) : null}
                                         </View>
                                         {why === wk ? (
-                                          <View style={{ gap: 3, marginTop: space[2], padding: space[3], borderRadius: 12, backgroundColor: c.surfaceMuted }}>
+                                          <Reanimated.View entering={showRows} style={{ gap: 3, marginTop: space[2], padding: space[3], borderRadius: 12, backgroundColor: c.surfaceMuted }}>
                                             {r.reason ? (
                                               <Text v="caption" style={{ fontWeight: '600' }}>
                                                 {r.reason}
@@ -574,7 +577,7 @@ export function GivenTab({ today, nobody, toGive, onTab }: { today: string; nobo
                                             {r.trace.map((st, n) => (
                                               <Text key={n} v="caption" tone="secondary">{`${n + 1}. ${stepText(st, r.department_name, r.product_name)}`}</Text>
                                             ))}
-                                          </View>
+                                          </Reanimated.View>
                                         ) : null}
                                       </View>
                                       {lead ? (
@@ -591,13 +594,13 @@ export function GivenTab({ today, nobody, toGive, onTab }: { today: string; nobo
                                     </View>
                                   )
                                 })}
-                              </View>
+                              </Reanimated.View>
                             ) : null}
-                          </View>
+                          </Reanimated.View>
                         )
                       })}
                     </Card>
-                  </View>
+                  </Reanimated.View>
                 )
               })}
               {nobody && day === today ? <Banner tone="warning" icon="alert-circle-outline" text={`${nobody === 1 ? '1 order can start with nobody on it' : `${nobody} orders can start with nobody on them`}. Open Nobody on it.`} onPress={() => onTab('place')} /> : null}
@@ -607,6 +610,25 @@ export function GivenTab({ today, nobody, toGive, onTab }: { today: string; nobo
       ) : null}
       <AssignSheet target={target} onClose={() => setTarget(null)} onDone={(name) => setMoved(`${target?.number ?? 'Order'} ${target ? stageName(target.stage) : ''} given to ${name}.`)} />
     </View>
+  )
+}
+
+const glideRows = LinearTransition.springify().damping(26).stiffness(260)
+const showRows = FadeIn.duration(220)
+
+export function Turn({ up, size, color }: { up: boolean; size: number; color: string }) {
+  const still = useReducedMotion()
+  const r = useSharedValue(up ? 180 : 0)
+  const [seen, setSeen] = useState(up)
+  if (seen !== up) {
+    setSeen(up)
+    r.set(still ? (up ? 180 : 0) : withSpring(up ? 180 : 0, { damping: 20, stiffness: 260 }))
+  }
+  const spin = useAnimatedStyle(() => ({ transform: [{ rotate: `${r.get()}deg` }] }))
+  return (
+    <Reanimated.View style={spin}>
+      <Icon name="chevron-down" size={size} color={color} />
+    </Reanimated.View>
   )
 }
 

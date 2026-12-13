@@ -1,9 +1,9 @@
 import { router } from 'expo-router'
-import { Pressable, View } from 'react-native'
+import { View } from 'react-native'
 import { usePettyBoxes } from '@/data/hooks'
 import { layout, space, useTheme } from '@/theme'
 import { day, inr } from '@/ui/format'
-import { Card, EmptyState, Failed, Icon, Loading, Meter, Pill, Screen, Text } from '@/ui/kit'
+import { Card, EmptyState, Failed, Icon, Loading, Meter, Pill, Screen, Text, Press } from '@/ui/kit'
 
 export default function Petty() {
   const { c } = useTheme()
@@ -22,7 +22,7 @@ export default function Petty() {
           {boxes.map((b) => {
             const low = Number(b.balance) < Number(b.float_amount) * 0.4
             return (
-              <Pressable key={b.id} accessibilityRole="button" onPress={() => router.push({ pathname: '/more/petty-box', params: { id: b.id, name: b.name } })} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.985 : 1 }] })}>
+              <Press key={b.id} accessibilityRole="button" onPress={() => router.push({ pathname: '/more/petty-box', params: { id: b.id, name: b.name } })} scaleTo={0.985}>
                 <Card hero style={{ gap: space[4] }}>
                   <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
                     <View style={{ flex: 1, gap: 2 }}>
@@ -43,7 +43,7 @@ export default function Petty() {
                     <Pill label={`Up to ${inr(b.entry_limit)} each`} tone="neutral" />
                   </View>
                 </Card>
-              </Pressable>
+              </Press>
             )
           })}
         </View>

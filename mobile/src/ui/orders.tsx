@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native'
 import type { Order } from '@/data/types'
 import { layout, radius, space, STAGES, statusLabel, statusShort, toneOfStatus, useTheme } from '@/theme'
 import { due } from './format'
-import { Avatar, Icon, ListRow, Pill, Text } from './kit'
+import { Avatar, Icon, ListRow, Pill, Text, Press } from './kit'
 
 const at = (o: Order) => (o.status === 'on_hold' ? (o.resume_status ?? 'search') : o.status)
 
@@ -89,11 +89,11 @@ export function OrderCard({ order, onReassign }: { order: Order; onReassign?: (o
   const { c, shadow, dark } = useTheme()
   const d = due(order)
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       accessibilityLabel={`Order ${order.number}, ${order.client_file_number ?? ''}, ${statusLabel(order.status)}, ${d.text}`}
       onPress={() => router.push(`/orders/${order.id}`)}
-      style={({ pressed }) => [{ backgroundColor: c.surface, borderRadius: radius.card, borderWidth: dark ? 1 : 0, borderColor: c.border, padding: layout.cardPad, gap: 2, transform: [{ scale: pressed ? 0.985 : 1 }] }, shadow.card]}
+      scaleTo={0.985} style={[{ backgroundColor: c.surface, borderRadius: radius.card, borderWidth: dark ? 1 : 0, borderColor: c.border, padding: layout.cardPad, gap: 2 }, shadow.card]}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
         <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
@@ -139,7 +139,7 @@ export function OrderCard({ order, onReassign }: { order: Order; onReassign?: (o
           </Text>
         ) : null}
       </View>
-    </Pressable>
+    </Press>
   )
 }
 

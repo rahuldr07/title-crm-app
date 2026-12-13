@@ -362,6 +362,27 @@ export const notifications: AppNotification[] = [
   { id: 'n4', kind: 'lead_follow_up', title: 'Follow up with Harbor Land Services', body: 'You planned to send them a price list this week.', link: null, read_at: daysFromNow(-1.5), created_at: daysFromNow(-2) },
 ]
 
+let linked = false
+let started = 0
+
+export function linkNotifications(late: { id: string; number: string; holder: string | null }[]) {
+  const now = Date.now()
+  if (!linked && late[0]) {
+    linked = true
+    started = now
+    const n1 = notifications.find((n) => n.id === 'n1')
+    if (n1) Object.assign(n1, { title: `Order ${late[0].number} is late`, body: late[0].holder ? `It is past its due time and still with ${late[0].holder}.` : 'It is past its due time and nobody has it yet.', link: `/orders/${late[0].id}` })
+    const n2 = notifications.find((n) => n.id === 'n2')
+    if (n2) n2.link = '/linkcheck'
+    const n3 = notifications.find((n) => n.id === 'n3')
+    if (n3) n3.link = '/security'
+  }
+  const next = late[1]
+  if (next && started && now - started > 90_000 && !notifications.some((n) => n.id === 'n5')) {
+    notifications.unshift({ id: 'n5', kind: 'order_breached', title: `Order ${next.number} is late`, body: next.holder ? `It just went past its due time with ${next.holder}.` : 'It just went past its due time and nobody has it yet.', link: `/orders/${next.id}`, read_at: null, created_at: new Date(now).toISOString() })
+  }
+}
+
 export function readNotifications(id?: string) {
   const at = new Date().toISOString()
   for (const n of notifications) if (!id || n.id === id) n.read_at ??= at

@@ -2,11 +2,12 @@ import { router } from 'expo-router'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { canApprove, roleKind, seesSignIns } from '@/auth/access'
 import { useSession } from '@/auth/session'
+import { Bell } from '@/ui/notice'
 import { lastDays, useApprovals, useDashboard, useDays, useNotifications, useOrders, useSignIns } from '@/data/hooks'
 import type { Order } from '@/data/types'
 import { layout, space, statusLabel, toneOfStatus, useTheme } from '@/theme'
 import { clock, day, due, greeting } from '@/ui/format'
-import { Attention, Avatar, Button, Icon, Card, EmptyState, Failed, Hero, Kpi, Legend, Loading, Meter, Note, Screen, SectionHeader, Segments, Stat, StatusDot, Text } from '@/ui/kit'
+import { Attention, Avatar, Button, Card, EmptyState, Failed, Hero, Kpi, Legend, Loading, Meter, Note, Screen, SectionHeader, Segments, Stat, StatusDot, Text } from '@/ui/kit'
 import { countPresence, PersonRow, useRoster } from '@/ui/people'
 import { useNow } from '@/ui/now'
 import { SearchEntry, searchHint } from '@/ui/search'
@@ -219,15 +220,11 @@ function TeamToday() {
 
 function MeButton() {
   const { me } = useSession()
-  const { c } = useTheme()
   const n = useNotifications()
   const unread = n.data?.unread_count ?? 0
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[1] }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={unread ? `Notifications, ${unread} new` : 'Notifications'} onPress={() => router.push('/more/notifications')} hitSlop={6} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name="notifications-outline" size={22} color={c.text} />
-        {unread ? <View style={{ position: 'absolute', top: 9, right: 10, width: 9, height: 9, borderRadius: 9, backgroundColor: c.accent, borderWidth: 1.5, borderColor: c.surface }} /> : null}
-      </Pressable>
+      <Bell unread={unread} onPress={() => router.push('/more/notifications')} />
       <Pressable accessibilityRole="button" accessibilityLabel="Your account" onPress={() => router.push('/more')} hitSlop={8}>
         <Avatar name={me?.name ?? '?'} size={44} />
       </Pressable>

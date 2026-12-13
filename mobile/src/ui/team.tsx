@@ -1,6 +1,7 @@
 import { router } from 'expo-router'
 import { useState } from 'react'
 import { Pressable, ScrollView, View } from 'react-native'
+import Reanimated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated'
 import { useDesk, useLoadToday } from '@/data/hooks'
 import type { DeskPerson, LoadRow } from '@/data/types'
 import { radius, space, useTheme, type StageTone } from '@/theme'
@@ -300,9 +301,24 @@ function Key({ color, label }: { color: string; label: string }) {
 
 export function TabRow<T extends string>({ tabs, value, onChange }: { tabs: [T, string, number?, IconName?][]; value: T; onChange: (t: T) => void }) {
   const { c, shadow, dark } = useTheme()
+  const still = useReducedMotion()
+  const [spots, setSpots] = useState<Record<string, { x: number; w: number }>>({})
+  const spot = spots[value]
+  const x = useSharedValue(spot?.x ?? 0)
+  const w = useSharedValue(spot?.w ?? 0)
+  const [seen, setSeen] = useState<{ x: number; w: number } | null>(null)
+  if (spot && (seen?.x !== spot.x || seen?.w !== spot.w)) {
+    const first = !seen
+    setSeen(spot)
+    const go = (v: number) => (first || still ? v : withSpring(v, { damping: 26, stiffness: 300, mass: 0.8 }))
+    x.set(go(spot.x))
+    w.set(go(spot.w))
+  }
+  const thumb = useAnimatedStyle(() => ({ width: w.get(), transform: [{ translateX: x.get() }] }))
   return (
     <View style={{ backgroundColor: dark ? c.surface : c.surfaceMuted, borderRadius: radius.pill, padding: 4 }}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" contentContainerStyle={{ gap: 2 }}>
+        {spot ? <Reanimated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, height: 38, borderRadius: radius.pill, backgroundColor: dark ? c.surfaceMuted : c.surface }, shadow.card, thumb]} /> : null}
         {tabs.map(([k, label, n, icon]) => {
           const on = k === value
           return (
@@ -310,11 +326,16 @@ export function TabRow<T extends string>({ tabs, value, onChange }: { tabs: [T, 
               key={k}
               accessibilityRole="tab"
               accessibilityState={{ selected: on }}
+              onLayout={(e) => {
+                const { x: px, width } = e.nativeEvent.layout
+                setSpots((m) => (m[k]?.x === px && m[k]?.w === width ? m : { ...m, [k]: { x: px, w: width } }))
+              }}
               onPress={() => {
+                if (on) return
                 feel('pick')
                 onChange(k)
               }}
-              style={[{ height: 38, paddingHorizontal: 14, borderRadius: radius.pill, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: on ? (dark ? c.surfaceMuted : c.surface) : 'transparent' }, on ? shadow.card : null]}
+              style={[{ height: 38, paddingHorizontal: 14, borderRadius: radius.pill, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: on && !spot ? (dark ? c.surfaceMuted : c.surface) : 'transparent' }, on && !spot ? shadow.card : null]}
             >
               {icon ? <Icon name={icon} size={15} color={on ? c.accent : c.textSecondary} /> : null}
               <Text v="footnote" tone={on ? undefined : 'secondary'} style={{ fontWeight: on ? '600' : '500' }}>

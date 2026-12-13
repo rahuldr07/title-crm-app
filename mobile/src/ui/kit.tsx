@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons'
-import { type ComponentProps, type ReactNode, useCallback, useEffect, useState } from 'react'
+import { type ComponentProps, type ReactNode, createContext, useCallback, useContext, useEffect, useState } from 'react'
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -62,6 +62,32 @@ export function Icon({ name, size = 22, color }: { name: IconName; size?: number
   return <Ionicons name={name} size={size} color={color ?? c.textMuted} />
 }
 
+const PressBase = Reanimated.createAnimatedComponent(Pressable)
+
+export function Press({ scaleTo = 0.97, style, pressedStyle, onPressIn, onPressOut, disabled, ...rest }: Omit<ComponentProps<typeof Pressable>, 'style'> & { scaleTo?: number; style?: StyleProp<ViewStyle>; pressedStyle?: StyleProp<ViewStyle> }) {
+  const still = useReducedMotion()
+  const scale = useSharedValue(1)
+  const [down, setDown] = useState(false)
+  const moved = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }))
+  return (
+    <PressBase
+      {...rest}
+      disabled={disabled}
+      onPressIn={(e) => {
+        if (pressedStyle) setDown(true)
+        if (!still) scale.set(withSpring(scaleTo, { damping: 22, stiffness: 520, mass: 0.5 }))
+        onPressIn?.(e)
+      }}
+      onPressOut={(e) => {
+        if (pressedStyle) setDown(false)
+        scale.set(withSpring(1, { damping: 13, stiffness: 320, mass: 0.6 }))
+        onPressOut?.(e)
+      }}
+      style={[style, down ? pressedStyle : null, moved]}
+    />
+  )
+}
+
 type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'dangerQuiet'
 
 export function Button({
@@ -99,7 +125,7 @@ export function Button({
   const off = disabled || busy
   return (
     <View style={style}>
-      <Pressable
+      <Press
         accessibilityRole="button"
         accessibilityState={{ disabled: !!off, busy: !!busy }}
         disabled={off}
@@ -108,7 +134,8 @@ export function Button({
           if (variant === 'primary') feel('press')
           onPress?.()
         }}
-        style={({ pressed }) => ({
+        scaleTo={0.96}
+        style={{
           height,
           borderRadius: radius.control,
           backgroundColor: bg,
@@ -117,9 +144,9 @@ export function Button({
           alignItems: 'center',
           justifyContent: 'center',
           gap: space[2],
-          opacity: disabled ? opacity.disabled : pressed ? opacity.pressed : 1,
-          transform: [{ scale: pressed ? 0.97 : 1 }],
-        })}
+          opacity: disabled ? opacity.disabled : 1,
+        }}
+        pressedStyle={{ opacity: opacity.pressed }}
       >
         {busy ? (
           <ActivityIndicator color={fg} />
@@ -129,7 +156,7 @@ export function Button({
             <Txt style={[(size === 'sm' ? { ...type.subhead, fontWeight: '600' } : type.button) as TextStyle, { color: fg }]}>{label}</Txt>
           </>
         )}
-      </Pressable>
+      </Press>
       {disabled && reason ? (
         <Text v="footnote" tone="muted" style={{ marginTop: space[1] }}>
           {reason}
@@ -264,8 +291,20 @@ export function SectionHeader({ label, count, action, onAction }: { label: strin
 
 export function Segmented<T extends string>({ options, value, onChange }: { options: readonly (readonly [T, string])[]; value: T; onChange: (v: T) => void }) {
   const { c, shadow, dark } = useTheme()
+  const still = useReducedMotion()
+  const [wide, setWide] = useState(0)
+  const at = Math.max(0, options.findIndex(([k]) => k === value))
+  const step = wide ? (wide - 8) / options.length : 0
+  const x = useSharedValue(at * step)
+  const [seen, setSeen] = useState({ at, step })
+  if (seen.at !== at || seen.step !== step) {
+    setSeen({ at, step })
+    x.set(still || seen.step !== step ? at * step : withSpring(at * step, { damping: 26, stiffness: 320, mass: 0.8 }))
+  }
+  const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }))
   return (
-    <View accessibilityRole="tablist" style={{ height: 44, backgroundColor: dark ? c.surface : c.surfaceMuted, borderRadius: radius.pill, padding: 4, flexDirection: 'row' }}>
+    <View accessibilityRole="tablist" onLayout={(e) => setWide(e.nativeEvent.layout.width)} style={{ height: 44, backgroundColor: dark ? c.surface : c.surfaceMuted, borderRadius: radius.pill, padding: 4, flexDirection: 'row' }}>
+      {step ? <Reanimated.View pointerEvents="none" style={[{ position: 'absolute', top: 4, bottom: 4, left: 4, width: step, borderRadius: radius.pill, backgroundColor: dark ? c.background : c.surface, borderWidth: dark ? 1 : 0, borderColor: c.border }, dark ? null : shadow.card, thumb]} /> : null}
       {options.map(([k, label]) => {
         const on = k === value
         return (
@@ -274,10 +313,11 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
             onPress={() => {
+              if (on) return
               feel('pick')
               onChange(k)
             }}
-            style={[{ flex: 1, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? (dark ? c.background : c.surface) : 'transparent', borderWidth: on && dark ? 1 : 0, borderColor: c.border }, on && !dark ? shadow.card : null]}
+            style={{ flex: 1, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: on && !step ? (dark ? c.background : c.surface) : 'transparent' }}
           >
             <Text v="footnote" tone={on ? undefined : 'secondary'} style={{ fontWeight: on ? '600' : '500' }} numberOfLines={1}>
               {label}
@@ -294,9 +334,10 @@ export function FilterChip({ label, on, count, onPress, icon }: { label: string;
   const bg = on ? c.text : c.surface
   const fg = on ? c.surface : c.text
   return (
-    <Pressable
+    <Press
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
+      scaleTo={0.94}
       onPress={() => {
         feel('pick')
         onPress()
@@ -306,7 +347,7 @@ export function FilterChip({ label, on, count, onPress, icon }: { label: string;
       {icon ? <Ionicons name={icon} size={15} color={fg} /> : null}
       <Txt style={[type.footnote as TextStyle, { color: fg, fontWeight: '500' }]}>{label}</Txt>
       {count !== undefined ? <Txt style={[type.footnote as TextStyle, { color: fg, opacity: 0.6, fontVariant: ['tabular-nums'] }]}>{count}</Txt> : null}
-    </Pressable>
+    </Press>
   )
 }
 
@@ -471,14 +512,12 @@ export function Meter({ value, max, tone, height = 6 }: { value: number; max: nu
 export function Kpi({ label, value, detail, tone, onPress, wide, children }: { label: string; value: string; detail?: string; tone?: 'danger' | 'warning' | 'success'; onPress?: () => void; wide?: boolean; children?: ReactNode }) {
   const { c, shadow, dark } = useTheme()
   return (
-    <Pressable
+    <Press
       disabled={!onPress}
       onPress={onPress}
       accessibilityRole={onPress ? 'button' : undefined}
-      style={({ pressed }) => [
-        { flexBasis: wide ? '100%' : '46%', flexGrow: 1, minHeight: 96, padding: space[4], backgroundColor: c.surface, borderRadius: radius.card, borderWidth: dark ? 1 : 0, borderColor: c.border, gap: 2, transform: [{ scale: pressed ? 0.98 : 1 }] },
-        shadow.card,
-      ]}
+      scaleTo={0.97}
+      style={[{ flexBasis: wide ? '100%' : '46%', flexGrow: 1, minHeight: 96, padding: space[4], backgroundColor: c.surface, borderRadius: radius.card, borderWidth: dark ? 1 : 0, borderColor: c.border, gap: 2 }, shadow.card]}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <Text v="footnote" tone="secondary" style={{ flex: 1, fontWeight: '500' }} numberOfLines={1}>
@@ -495,16 +534,16 @@ export function Kpi({ label, value, detail, tone, onPress, wide, children }: { l
           {detail}
         </Text>
       ) : null}
-    </Pressable>
+    </Press>
   )
 }
 
 export function RoundButton({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
   const { c } = useTheme()
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={4} style={({ pressed }) => ({ width: 52, height: 52, borderRadius: radius.pill, backgroundColor: pressed ? c.surfacePressed : c.surface, alignItems: 'center', justifyContent: 'center' })}>
+    <Press accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={4} scaleTo={0.9} style={{ width: 52, height: 52, borderRadius: radius.pill, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' }} pressedStyle={{ backgroundColor: c.surfacePressed }}>
       <Icon name={icon} size={22} color={c.text} />
-    </Pressable>
+    </Press>
   )
 }
 
@@ -544,7 +583,10 @@ export function PillHeader({ title, sub, status, icon, onBack, right, menu }: { 
   )
 }
 
+export const glide = { animation: 'ios_from_right', animationDuration: 320, fullScreenGestureEnabled: true } as const
+
 export const pillStack = {
+  ...glide,
   header: ({ options, back, navigation }: { options: { title?: string }; back?: unknown; navigation: { goBack: () => void } }) => <PillHeader title={options.title ?? ''} onBack={back ? () => navigation.goBack() : undefined} />,
 }
 
@@ -595,12 +637,29 @@ export function Screen({
   )
 }
 
-export function Sheet({ open, onClose, title, subtitle, children }: { open: boolean; onClose: () => void; title: string; subtitle?: string; children: ReactNode }) {
+const LingerCtx = createContext<{ open: boolean; gone: () => void } | null>(null)
+
+export function Linger({ children }: { children: ReactNode }) {
+  const live = children !== null && children !== undefined && children !== false
+  const [kept, setKept] = useState<ReactNode>(live ? children : null)
+  if (live && kept !== children) setKept(children)
+  const gone = useCallback(() => setKept(null), [])
+  const shown = live ? children : kept
+  return shown ? <LingerCtx.Provider value={{ open: live, gone }}>{shown}</LingerCtx.Provider> : null
+}
+
+export function Sheet({ open: asked, onClose, title, subtitle, children }: { open: boolean; onClose: () => void; title: string; subtitle?: string; children: ReactNode }) {
+  const linger = useContext(LingerCtx)
+  const open = asked && (linger?.open ?? true)
   const [mounted, setMounted] = useState(open)
   const [kept, setKept] = useState({ title, subtitle, children })
   if (open && !mounted) setMounted(true)
   if (open && (kept.title !== title || kept.subtitle !== subtitle || kept.children !== children)) setKept({ title, subtitle, children })
-  const gone = useCallback(() => setMounted(false), [])
+  const lingering = linger && !linger.open ? linger.gone : null
+  const gone = useCallback(() => {
+    setMounted(false)
+    lingering?.()
+  }, [lingering])
   const shown = open ? { title, subtitle, children } : kept
   return mounted ? (
     <SheetBody open={open} onClose={onClose} onGone={gone} title={shown.title} subtitle={shown.subtitle}>
@@ -621,7 +680,7 @@ function SheetBody({ open, onClose, onGone, title, subtitle, children }: { open:
   useEffect(() => {
     if (open) {
       drag.set(0)
-      shown.set(withTiming(1, { duration: still ? 160 : 300, easing: Easing.out(Easing.cubic) }))
+      shown.set(still ? withTiming(1, { duration: 160 }) : withSpring(1, { damping: 24, stiffness: 230, mass: 0.9 }))
     } else {
       shown.set(
         withTiming(0, { duration: out, easing: Easing.in(Easing.cubic) }, (done) => {
@@ -632,23 +691,24 @@ function SheetBody({ open, onClose, onGone, title, subtitle, children }: { open:
   }, [open, still, out, shown, drag, onGone])
   const leave = useCallback(() => {
     shown.set(
-      withTiming(0, { duration: out, easing: Easing.in(Easing.cubic) }, (done) => {
+      withTiming(0, { duration: drag.get() > 0 ? 170 : out, easing: drag.get() > 0 ? Easing.out(Easing.quad) : Easing.in(Easing.cubic) }, (done) => {
         if (done) scheduleOnRN(onClose)
       }),
     )
-  }, [shown, out, onClose])
+  }, [shown, drag, out, onClose])
   const pull = usePanGesture({
     onUpdate: (e) => {
       'worklet'
-      drag.set(Math.max(0, e.translationY))
+      const y = e.translationY
+      drag.set(y >= 0 ? y : -Math.min(24, Math.sqrt(-y) * 2.4))
     },
     onDeactivate: (e) => {
       'worklet'
-      if (drag.get() > 90 || e.velocityY > 900) scheduleOnRN(leave)
-      else drag.set(withSpring(0, { damping: 22, stiffness: 260 }))
+      if (drag.get() > 90 || e.velocityY > 700) scheduleOnRN(leave)
+      else drag.set(withSpring(0, { damping: 18, stiffness: 280, velocity: e.velocityY }))
     },
   })
-  const backdrop = useAnimatedStyle(() => ({ opacity: shown.value * (1 - Math.min(drag.value / tall.value, 1) * 0.6) }))
+  const backdrop = useAnimatedStyle(() => ({ opacity: Math.min(shown.value, 1) * (1 - Math.min(Math.max(drag.value, 0) / tall.value, 1) * 0.6) }))
   const panel = useAnimatedStyle(() => ({
     opacity: still ? shown.value : 1,
     transform: [{ translateY: (still ? 0 : (1 - shown.value) * (tall.value + 40)) + drag.value }],
@@ -662,7 +722,7 @@ function SheetBody({ open, onClose, onGone, title, subtitle, children }: { open:
           </Reanimated.View>
           <Reanimated.View
             onLayout={(e) => tall.set(e.nativeEvent.layout.height)}
-            style={[{ maxHeight: height - insets.top - space[6], backgroundColor: c.surfaceRaised, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, paddingHorizontal: layout.gutter, paddingBottom: insets.bottom + space[5], gap: space[5] }, shadow.sheet, panel]}
+            style={[{ maxHeight: height - insets.top - space[6] + 48, marginBottom: -48, backgroundColor: c.surfaceRaised, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, paddingHorizontal: layout.gutter, paddingBottom: insets.bottom + space[5] + 48, gap: space[5] }, shadow.sheet, panel]}
           >
             <GestureDetector gesture={pull}>
               <View style={{ paddingTop: space[8], marginHorizontal: -layout.gutter, paddingHorizontal: layout.gutter }}>
@@ -834,7 +894,7 @@ export function Legend({ items }: { items: { label: string; value: string | numb
 export function Hero({ label, value, unit, detail, onPress, right, children }: { label: string; value: string; unit?: string; detail?: string; onPress?: () => void; right?: ReactNode; children?: ReactNode }) {
   const { c } = useTheme()
   return (
-    <Pressable disabled={!onPress} onPress={onPress} accessibilityRole={onPress ? 'button' : undefined} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.985 : 1 }] })}>
+    <Press disabled={!onPress} onPress={onPress} accessibilityRole={onPress ? 'button' : undefined} scaleTo={0.98}>
       <Card hero style={{ gap: space[4] }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
           <View style={{ flex: 1, gap: 2 }}>
@@ -860,6 +920,6 @@ export function Hero({ label, value, unit, detail, onPress, right, children }: {
         </View>
         {children}
       </Card>
-    </Pressable>
+    </Press>
   )
 }
