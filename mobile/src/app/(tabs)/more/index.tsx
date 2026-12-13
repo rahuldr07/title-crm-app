@@ -47,6 +47,7 @@ export default function More() {
       <SectionHeader label="App" />
       <Card flush>
         <ListRow title="Appearance" subtitle={choice === 'system' ? 'Match my phone' : PALETTES[choice].label} leading={<IconTile name="color-palette-outline" />} chevron onPress={() => router.push('/more/appearance')} />
+        <ListRow title="Two-step sign-in" subtitle="Authenticator app and recovery codes" leading={<IconTile name="shield-checkmark-outline" />} chevron onPress={() => router.push('/more/two-step')} />
         <ListRow
           title="App lock"
           subtitle={canLock ? (lock.enabled ? `Opens with ${lock.label}` : `Off. Turn on to open with ${lock.label}`) : 'Not set up on this phone'}

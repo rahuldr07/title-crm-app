@@ -1,4 +1,4 @@
-import type {
+import type { AuthenticatorSetup, SecondFactors, StepUpKind,
   AttendanceDecision,
   ChatMessage,
   ChatPage,
@@ -79,6 +79,12 @@ export interface Source {
   verify(method: string, code: string): Promise<void>
   resendCode(): Promise<void>
   forgotPassword(email: string): Promise<void>
+  secondFactors(): Promise<SecondFactors>
+  startAuthenticator(): Promise<AuthenticatorSetup>
+  confirmAuthenticator(code: string): Promise<SecondFactors>
+  removeAuthenticator(): Promise<SecondFactors>
+  newRecoveryCodes(): Promise<string[]>
+  stepUp(kind: StepUpKind, value: string): Promise<void>
   me(): Promise<Me | null>
   signOut(): Promise<void>
   orders(q: OrdersQuery): Promise<OrderList>
@@ -173,3 +179,5 @@ export interface Source {
   orderThread(orderId: string): Promise<OrderThread>
   openOrderThread(orderId: string): Promise<Conversation>
 }
+
+export const needsStepUp = (e: unknown) => e instanceof Error && (e as Error & { code?: string }).code === 'auth.step_up_required'

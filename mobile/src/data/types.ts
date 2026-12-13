@@ -24,6 +24,9 @@ export type Badges = S['BadgesOut']
 export type SignInStep = { kind: 'code'; methods: string[] } | { kind: 'signed_in' }
 
 export type MoveInput = { to: string; reason?: string | null; note?: string | null; score?: number | null; delivery?: 'email' | 'qualia' | 'titleflow' | null; waitingOn?: 'client' | 'county' | 'lead' | null }
+export type SecondFactors = S['SecondFactorsOut']
+export type AuthenticatorSetup = S['AuthenticatorSetupOut']
+export type StepUpKind = 'password' | 'totp' | 'recovery_code'
 export type CostInput = S['CostCreate']
 export type OrderCost = S['titlecrm__modules__orders__schemas__CostOut']
 

@@ -37,8 +37,14 @@ function detail(error: unknown, fallback: string): string {
   return fallback
 }
 
+function fail(error: unknown, fallback: string) {
+  const e = new Error(detail(error, fallback)) as Error & { code?: string }
+  if (error && typeof error === 'object' && 'code' in error && typeof (error as { code: unknown }).code === 'string') e.code = (error as { code: string }).code
+  return e
+}
+
 function must<T>(r: { data?: T; error?: unknown }, fallback: string): T {
-  if (r.error !== undefined || r.data === undefined) throw new Error(detail(r.error, fallback))
+  if (r.error !== undefined || r.data === undefined) throw fail(r.error, fallback)
   return r.data
 }
 
@@ -63,6 +69,25 @@ export const server: Source = {
   },
   async forgotPassword(email) {
     must(await client.POST('/api/auth/password-reset', { body: { email } }), 'The reset email could not be sent. Try again in a minute.')
+  },
+  async secondFactors() {
+    return must(await client.GET('/api/auth/second-factors'), 'Could not load your sign-in methods.')
+  },
+  async startAuthenticator() {
+    return must(await client.POST('/api/auth/second-factors/totp'), 'Could not start the authenticator setup.')
+  },
+  async confirmAuthenticator(code) {
+    return must(await client.POST('/api/auth/second-factors/totp/confirm', { body: { code } }), 'That code did not match. Try the newest code in the app.')
+  },
+  async removeAuthenticator() {
+    return must(await client.POST('/api/auth/second-factors/totp/remove'), 'Could not remove the authenticator.')
+  },
+  async newRecoveryCodes() {
+    return must(await client.POST('/api/auth/second-factors/recovery-codes'), 'Could not make new recovery codes.').recovery_codes
+  },
+  async stepUp(kind, value) {
+    const r = kind === 'password' ? await client.POST('/api/auth/step-up/password', { body: { password: value } }) : kind === 'totp' ? await client.POST('/api/auth/step-up/totp', { body: { code: value } }) : await client.POST('/api/auth/step-up/recovery-code', { body: { code: value } })
+    done(r, kind === 'password' ? 'That password is not right.' : 'That code is not right.')
   },
   async me() {
     const r = await client.GET('/api/auth/me')
