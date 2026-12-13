@@ -333,14 +333,14 @@ export default function SignIn() {
             {source.demo && (step === 'password' || step === 'code') ? (
               <View style={{ backgroundColor: c.surfaceMuted, borderRadius: radius.card, paddingHorizontal: space[4], paddingVertical: space[3], maxWidth: layout.maxContentWidth, width: '100%' }}>
                 <Text v="footnote" tone="secondary" style={{ textAlign: 'center' }}>
-                  {step === 'password' ? 'Demo: staff@demo, lead@demo, hr@demo or admin@demo with any password.' : 'Demo: the code is 123456.'}
+                  {step === 'password' ? 'Demo: staff@demo, lead@demo, hr@demo or admin@demo with any password. A code is asked for only if two-step sign-in is on.' : 'Demo: the code is 123456.'}
                 </Text>
               </View>
             ) : null}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <Icon name="lock-closed" size={12} color={c.textMuted} />
               <Text v="caption" tone="muted">
-                {step === 'password' && !known ? "First day? Your admin's invite email has your link." : 'Encrypted connection · two-step sign-in'}
+                {step === 'password' && !known ? "First day? Your admin's invite email has your link." : 'Encrypted connection'}
               </Text>
             </View>
           </View>
