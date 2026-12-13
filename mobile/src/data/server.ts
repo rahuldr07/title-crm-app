@@ -58,6 +58,12 @@ export const server: Source = {
     const r = await client.POST(path, { body: { code } })
     must(r, 'That code is not right.')
   },
+  async resendCode() {
+    must(await client.POST('/api/auth/sign-in/email-code/resend'), 'The code could not be sent again. Try in a minute.')
+  },
+  async forgotPassword(email) {
+    must(await client.POST('/api/auth/password-reset', { body: { email } }), 'The reset email could not be sent. Try again in a minute.')
+  },
   async me() {
     const r = await client.GET('/api/auth/me')
     if (r.response.status === 401) return null

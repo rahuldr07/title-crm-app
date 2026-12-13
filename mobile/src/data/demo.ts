@@ -444,6 +444,12 @@ export const demo: Source = {
     if (code.replace(/\D/g, '') !== '123456') throw new Error('That code is not right. In the demo the code is 123456.')
     session = meFor(pending ?? 'staff@demo')
   },
+  async resendCode() {
+    await wait(400)
+  },
+  async forgotPassword() {
+    await wait(500)
+  },
   async me() {
     await wait(120)
     return session

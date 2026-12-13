@@ -77,6 +77,8 @@ export interface Source {
   demo: boolean
   signIn(email: string, password: string): Promise<SignInStep>
   verify(method: string, code: string): Promise<void>
+  resendCode(): Promise<void>
+  forgotPassword(email: string): Promise<void>
   me(): Promise<Me | null>
   signOut(): Promise<void>
   orders(q: OrdersQuery): Promise<OrderList>
