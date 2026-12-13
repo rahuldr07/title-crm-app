@@ -9,8 +9,8 @@ import { useDraftCount, useOrders } from '@/data/hooks'
 import type { Order, OrderView, Stage } from '@/data/types'
 import { AssignSheet, type AssignTarget } from '@/ui/assign'
 import { layout, radius, space, STAGES, statusLabel, toneOfStatus, useTheme } from '@/theme'
-import { EmptyState, Failed, FilterChip, Icon, Loading, PillHeader, SearchBar, TAB_CLEARANCE, Text, Txt } from '@/ui/kit'
-import { OrderCard } from '@/ui/orders'
+import { Card, EmptyState, Failed, FilterChip, Icon, ListRow, Loading, PillHeader, SearchBar, Sheet, TAB_CLEARANCE, Text, Txt } from '@/ui/kit'
+import { at, OrderCard } from '@/ui/orders'
 
 const LEAD_VIEWS: [OrderView, string][] = [
   ['open', 'Open'],
@@ -22,20 +22,33 @@ const LEAD_VIEWS: [OrderView, string][] = [
   ['delivered', 'Sent'],
 ]
 
-const STAFF_VIEWS: [OrderView, string][] = [
-  ['mine_now', 'Mine'],
-  ['late', 'Late'],
-  ['waiting', 'On hold'],
-  ['finished', 'Finished'],
+const staffViews = (checker: boolean): [OrderView, string][] => [checker ? ['to_check', 'To check'] : ['mine_now', 'Mine now'], ['coming', 'Coming to me'], ['waiting', 'Waiting'], ['finished', 'Finished']]
+
+type Sort = 'due' | 'newest' | 'stage' | 'client'
+
+const SORTS: [Sort, string][] = [
+  ['due', 'Due first'],
+  ['newest', 'Newest'],
+  ['stage', 'Stage'],
+  ['client', 'Client'],
 ]
+
+const sorters: Record<Sort, (a: Order, b: Order) => number> = {
+  due: (a, b) => a.due_at.localeCompare(b.due_at),
+  newest: (a, b) => b.received_at.localeCompare(a.received_at),
+  stage: (a, b) => STAGES.indexOf(at(a) as Stage) - STAGES.indexOf(at(b) as Stage) || a.due_at.localeCompare(b.due_at),
+  client: (a, b) => a.client_name.localeCompare(b.client_name) || a.due_at.localeCompare(b.due_at),
+}
 
 export default function Orders() {
   const { c } = useTheme()
   const insets = useSafeAreaInsets()
-  const { has } = useSession()
+  const { has, me } = useSession()
+  const lead = isLead(has)
+  const checker = !lead && !!me?.capabilities.includes('quality.view')
   const [target, setTarget] = useState<AssignTarget | null>(null)
-  const reassign = has('assign') ? (o: Order) => setTarget({ orderId: o.id, stage: (o.status === 'on_hold' ? (o.resume_status ?? 'search') : o.status) as Stage, number: o.number, holderId: o.holder_id ?? null, holderName: o.holder_name ?? null }) : undefined
-  const views = isLead(has) ? LEAD_VIEWS : STAFF_VIEWS
+  const reassign = has('assign') ? (o: Order) => setTarget({ orderId: o.id, stage: at(o) as Stage, number: o.number, holderId: o.holder_id ?? null, holderName: o.holder_name ?? null }) : undefined
+  const views = lead ? LEAD_VIEWS : staffViews(checker)
   const asked = useLocalSearchParams<{ view?: string }>().view
   const valid = (v?: string): v is OrderView => !!v && views.some(([k]) => k === v)
   const [view, setView] = useState<OrderView>(valid(asked) ? asked : views[0]![0])
@@ -53,6 +66,10 @@ export default function Orders() {
   }, [text])
   const list = useOrders({ view, q, stage: stage ? [stage] : undefined })
   const counts = list.data?.counts
+  const [sort, setSort] = useState<Sort>('due')
+  const [sorting, setSorting] = useState(false)
+  const rows = list.data ? [...list.data.rows].sort(sorters[sort]) : []
+  const shown = views.filter(([k]) => lead || k !== 'waiting' || view === k || !!counts?.view[k])
   return (
     <View style={{ flex: 1, backgroundColor: c.background }}>
       <PillHeader title="Orders" icon="file-tray-full-outline" sub={list.data ? `${list.data.total} in this view` : undefined} status={counts?.view.late ? `${counts.view.late} late` : undefined} menu right={has('intake.view') ? <InboxButton /> : undefined} />
@@ -60,7 +77,7 @@ export default function Orders() {
         <SearchBar value={text} onChange={setText} placeholder="Order number, name, address, county" />
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: space[2], paddingHorizontal: layout.gutter, paddingVertical: space[3] }}>
-        {views.map(([k, label]) => (
+        {shown.map(([k, label]) => (
           <FilterChip key={k} label={label} on={view === k} count={counts?.view[k]} onPress={() => setView(k)} />
         ))}
         <View style={{ width: StyleSheet.hairlineWidth, backgroundColor: c.borderStrong, marginHorizontal: space[1], marginVertical: space[2] }} />
@@ -74,17 +91,25 @@ export default function Orders() {
         <Failed error={list.error} onRetry={() => void list.refetch()} />
       ) : (
         <FlashList
-          data={list.data.rows}
+          data={rows}
           keyExtractor={(o) => o.id}
           renderItem={({ item }) => (
             <View style={{ paddingHorizontal: layout.gutter, paddingBottom: layout.cardGap }}>
-              <OrderCard order={item} onReassign={reassign} />
+              <OrderCard order={item} onReassign={reassign} me={lead ? undefined : me} />
             </View>
           )}
           ListHeaderComponent={
-            <Text v="footnote" tone="muted" style={{ paddingHorizontal: layout.gutter, paddingBottom: space[2] }}>
-              Due soonest first
-            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: layout.gutter, paddingBottom: space[2] }}>
+              <Text v="footnote" tone="muted" style={{ flex: 1 }} numberOfLines={1}>
+                {lead ? `${list.data.total} in this view` : view === 'coming' ? 'On their way to you. You can read them.' : 'You can work the ones at your stage and read the rest.'}
+              </Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={`Sort, now ${SORTS.find(([k]) => k === sort)![1]}`} hitSlop={8} onPress={() => setSorting(true)} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <Icon name="swap-vertical" size={14} color={c.textSecondary} />
+                <Text v="footnote" tone="secondary" style={{ fontWeight: '600' }}>
+                  {SORTS.find(([k]) => k === sort)![1]}
+                </Text>
+              </Pressable>
+            </View>
           }
           ListEmptyComponent={
             q || stage ? (
@@ -98,6 +123,13 @@ export default function Orders() {
         />
       )}
       <AssignSheet target={target} onClose={() => setTarget(null)} />
+      <Sheet open={sorting} onClose={() => setSorting(false)} title="Sort orders">
+        <Card flush>
+          {SORTS.map(([k, label], i) => (
+            <ListRow key={k} compact title={label} trailing={sort === k ? <Icon name="checkmark" color={c.accent} /> : undefined} onPress={() => (setSort(k), setSorting(false))} last={i === SORTS.length - 1} />
+          ))}
+        </Card>
+      </Sheet>
     </View>
   )
 }

@@ -23,7 +23,9 @@ export type Badges = S['BadgesOut']
 
 export type SignInStep = { kind: 'code'; methods: string[] } | { kind: 'signed_in' }
 
-export type MoveInput = { to: string; reason?: string | null; note?: string | null; score?: number | null }
+export type MoveInput = { to: string; reason?: string | null; note?: string | null; score?: number | null; delivery?: 'email' | 'qualia' | 'titleflow' | null; waitingOn?: 'client' | 'county' | 'lead' | null }
+export type CostInput = S['CostCreate']
+export type OrderCost = S['titlecrm__modules__orders__schemas__CostOut']
 
 export type PunchInput = { direction: Direction; location: WorkLocation; latitude?: number; longitude?: number; accuracy?: number }
 

@@ -81,7 +81,26 @@ const STAGE_LABEL: Record<string, string> = {
   new: 'New',
   cancelled: 'Cancelled',
   canceled: 'Cancelled',
+  on_hold: 'Hold',
+  hold: 'Hold',
+  doc_req: 'Doc Req',
+  fee_approval: 'Fee Approval',
+  eff_date: 'Eff Date',
+  clarification: 'Clarification',
 }
+
+export type WaitsOn = 'client' | 'county' | 'lead'
+
+export const WAITS: Record<string, { label: string; hint: string; on: WaitsOn }> = {
+  doc_req: { label: 'Doc Req', hint: 'Documents asked for from the client', on: 'client' },
+  clarification: { label: 'Clarification', hint: 'A question for the client', on: 'client' },
+  fee_approval: { label: 'Fee Approval', hint: 'The client has to agree to a fee', on: 'client' },
+  eff_date: { label: 'Eff Date', hint: 'The county has not posted records up to the date yet', on: 'county' },
+  hold: { label: 'Hold', hint: 'Stopped for any other reason', on: 'lead' },
+  on_hold: { label: 'Hold', hint: 'Stopped for any other reason', on: 'lead' },
+}
+
+export const isWaitCode = (status: string) => status in WAITS
 
 const STAGE_SHORT: Record<string, string> = {
   search: 'S',

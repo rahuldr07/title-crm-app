@@ -88,10 +88,24 @@ export const server: Source = {
         to: input.to,
         reason: input.reason ?? null,
         note: input.note ?? null,
+        delivery_method: input.delivery ?? null,
+        waiting_on: input.waitingOn ?? null,
         rating: input.score ? { score: input.score, note: input.note ?? null } : null,
       },
     })
     done(r, 'Could not move this order.')
+  },
+  async pause(order, stage) {
+    const r = await client.POST('/api/orders/{order_id}/stages/{stage}/pause', { params: { path: { order_id: order.id, stage } } })
+    done(r, 'Could not pause this stage.')
+  },
+  async removeNote(order, noteId) {
+    const r = await client.POST('/api/orders/{order_id}/notes/{note_id}/remove', { params: { path: { order_id: order.id, note_id: noteId } } })
+    done(r, 'Could not remove the note.')
+  },
+  async addCost(order, cost) {
+    const r = await client.POST('/api/orders/{order_id}/costs/add', { params: { path: { order_id: order.id } }, body: cost })
+    done(r, 'Could not save the charge.')
   },
   async addNote(order, body) {
     const r = await client.POST('/api/orders/{order_id}/notes/add', { params: { path: { order_id: order.id } }, body: { body, visibility: 'internal' } })

@@ -5,8 +5,9 @@ import { makeChat } from './chat'
 import { demoNames, makeIntake } from './intake'
 import { draftPaper, orderFiles, orderPaper } from './papers'
 import { NeedsConfirm } from './problem'
+import { isWaitCode, WAITS } from '@/theme'
 import * as roster from './roster'
-import type { Activity, DeskState, GiveOut, GiveOutStage, GivenRow, Me, PlacementStep, Note, Order, OrderDetail, OrderList, Payslip, Stage, StageRow, Target, Today } from './types'
+import type { Activity, DeskState, GiveOut, GiveOutStage, GivenRow, Me, PlacementStep, Note, Order, OrderCost, OrderDetail, OrderList, Payslip, Stage, StageRow, Target, Today } from './types'
 
 const wait = (ms = 250) => new Promise((r) => setTimeout(r, ms))
 const hoursFromNow = (h: number) => new Date(Date.now() + h * 3600_000).toISOString()
@@ -231,6 +232,9 @@ const notes: Record<string, Note[]> = {
   o4: [{ id: 'n1', body: 'QC: the 2019 mortgage release is missing. Please add it and the chain of title.', visibility: 'internal', author_id: 'p-Kiran', author_name: 'Kiran Rao', created_at: hoursFromNow(-3) }],
 }
 const activity: Record<string, Activity[]> = {}
+const costs: Record<string, OrderCost[]> = {}
+const WAIT_CODES = ['doc_req', 'clarification', 'fee_approval', 'eff_date', 'on_hold']
+const held = (o: Order) => isWaitCode(o.status)
 let session: Me | null = null
 let punches: Today['punches'] = []
 
@@ -238,14 +242,14 @@ const NEXT: Record<string, string> = { search: 'search_qc', search_qc: 'typing',
 const BACK: Record<string, string> = { search_qc: 'search', typing_qc: 'typing' }
 
 function targetsFor(o: Order): Target[] {
-  if (o.status === 'on_hold') return [{ code: o.resume_status ?? 'search', kind: 'main', needs_reason: false, needs_rating: false }]
+  if (held(o)) return [{ code: o.resume_status ?? 'search', kind: 'main', needs_reason: false, needs_rating: false }, ...WAIT_CODES.filter((w) => w !== o.status).map((w) => ({ code: w, kind: 'exception' as const, needs_reason: w === 'on_hold', needs_rating: false }))]
   const next = NEXT[o.status]
   if (!next) return []
   const qc = o.status.endsWith('_qc')
   const out: Target[] = [{ code: next, kind: next === 'sent' ? 'terminal' : 'main', needs_reason: false, needs_rating: qc }]
   const back = BACK[o.status]
   if (back) out.push({ code: back, kind: 'exception', needs_reason: true, needs_rating: true })
-  out.push({ code: 'on_hold', kind: 'exception', needs_reason: true, needs_rating: false })
+  for (const w of WAIT_CODES) out.push({ code: w, kind: 'exception', needs_reason: w === 'on_hold', needs_rating: false })
   return out
 }
 
@@ -257,22 +261,25 @@ function log(o: Order, kind: string, from: string | null, to: string | null, rea
 
 const mine = (o: Order) => o.holder_name === session?.name
 
+const coming = (o: Order) => o.standing !== 'done' && !held(o) && !o.status.endsWith('_qc') && Number(o.id.replace(/\D/g, '') || 0) % 3 === 0
+
 function list(view: string, q?: string, stage?: string[]): OrderList {
+  const lead = !!session?.capabilities.includes('orders.view.all')
   const open = orders.filter((o) => o.standing !== 'done' && o.standing !== 'canceled')
   const byView: Record<string, (o: Order) => boolean> = {
     open: (o) => o.standing !== 'done',
     late: (o) => o.standing === 'late',
     due_soon: (o) => o.standing === 'soon',
-    waiting: (o) => o.status === 'on_hold',
+    waiting: (o) => held(o) && (lead || mine(o)),
     nobody: (o) => o.standing !== 'done' && !o.holder_name,
     delivered: (o) => o.standing === 'done',
     all: () => true,
     mine_now: (o) => mine(o) && o.standing !== 'done',
-    to_check: (o) => o.status.endsWith('_qc'),
-    coming: () => false,
+    to_check: (o) => o.status.endsWith('_qc') && (lead || mine(o)),
+    coming: (o) => !mine(o) && coming(o),
     finished: (o) => o.standing === 'done',
   }
-  const visible = session?.capabilities.includes('orders.view.all') ? orders : orders.filter(mine)
+  const visible = lead ? orders : orders.filter((o) => mine(o) || coming(o))
   const text = (q ?? '').trim().toLowerCase()
   const rows = visible
     .filter(byView[view] ?? byView.open!)
@@ -459,7 +466,7 @@ export const demo: Source = {
       buyers: [`${o.client_file_number?.split('-')[0] ?? 'Buyer'} Family Trust`],
       sellers: ['Estate of R. Holloway'],
       notes: notes[o.id] ?? [],
-      costs: [],
+      costs: costs[o.id] ?? [],
       activity: [
         ...(activity[o.id] ?? []),
         { id: 'a0', kind: 'created', from_status_code: null, to_status_code: 'search', reason: null, note: null, data: {}, actor_id: null, actor_name: 'Order inbox', occurred_at: o.received_at },
@@ -469,7 +476,7 @@ export const demo: Source = {
         may_start: may && at?.status === 'assigned' && mine(o),
         may_note: may,
         may_rate: may && o.status.endsWith('_qc'),
-        may_add_charge: false,
+        may_add_charge: may && o.standing !== 'done',
         refusals: may ? {} : { move: 'Only the person working this stage, or a lead, can move it.' },
       },
     }
@@ -484,8 +491,8 @@ export const demo: Source = {
     await wait()
     const from = order.status
     update(order.id, (o) => {
-      if (input.to === 'on_hold')
-        return { ...o, status: 'on_hold', resume_status: o.status, standing: 'paused', waiting: { status: 'on_hold', from_status: o.status, waiting_on: 'client', reason: input.reason ?? null, started_at: new Date().toISOString(), set_by_id: null, set_by_name: session?.name ?? null } }
+      if (isWaitCode(input.to))
+        return { ...o, status: input.to, resume_status: held(o) ? o.resume_status : o.status, standing: 'paused', holder_state: 'idle', stages: o.stages.map((s) => (s.status === 'in_progress' ? { ...s, status: 'assigned', working_since: null } : s)), waiting: { status: input.to, from_status: held(o) ? (o.resume_status ?? o.status) : o.status, waiting_on: input.waitingOn ?? WAITS[input.to]?.on ?? 'client', reason: input.reason ?? null, started_at: new Date().toISOString(), set_by_id: null, set_by_name: session?.name ?? null } }
       const to = input.to
       const idx = STAGES.indexOf(to as Stage)
       const holder = to === 'sent' ? null : (PEOPLE[(idx + 2) % PEOPLE.length] ?? null)
@@ -497,16 +504,32 @@ export const demo: Source = {
         standing: to === 'sent' ? 'done' : o.standing === 'paused' ? 'open' : o.standing,
         delivered_at: to === 'sent' ? new Date().toISOString() : null,
         sent_back: !!BACK[from] && BACK[from] === to,
-        holder_name: o.status === 'on_hold' ? o.holder_name : holder,
+        holder_name: held(o) ? o.holder_name : holder,
         holder_state: 'idle',
-        stages: o.status === 'on_hold' ? o.stages : stagesFor({ status: to, due: 0, holder }),
+        delivery_method: to === 'sent' ? (input.delivery ?? 'email') : o.delivery_method,
+        stages: held(o) ? o.stages : stagesFor({ status: to, due: 0, holder }),
       }
     })
     log(order, 'moved', from, input.to, input.reason)
   },
+  async pause(order, stage) {
+    await wait()
+    update(order.id, (o) => ({ ...o, holder_state: 'idle', stages: o.stages.map((s) => (s.stage === stage ? { ...s, status: 'assigned', working_since: null } : s)) }))
+    log(order, 'paused', order.status, order.status)
+  },
+  async removeNote(order, noteId) {
+    await wait()
+    notes[order.id] = (notes[order.id] ?? []).filter((n) => n.id !== noteId)
+  },
+  async addCost(order, cost) {
+    await wait()
+    const row: OrderCost = { id: `c${Date.now()}`, description: cost.description, amount: cost.amount, billable: cost.billable, kind: cost.kind, payee: cost.payee ?? null, paid_how: cost.paid_how ?? null, has_receipt: cost.has_receipt, recorded_by_id: 'me', recorded_by_name: session?.name ?? null, created_at: new Date().toISOString() } as OrderCost
+    costs[order.id] = [...(costs[order.id] ?? []), row]
+    update(order.id, (o) => ({ ...o, charge_count: o.charge_count + 1 }))
+  },
   async addNote(order, body) {
     await wait()
-    notes[order.id] = [...(notes[order.id] ?? []), { id: `n${Date.now()}`, body, visibility: 'internal', author_id: 'me', author_name: session?.name ?? null, created_at: new Date().toISOString() }]
+    notes[order.id] = [...(notes[order.id] ?? []), { id: `n${Date.now()}`, body, visibility: 'internal', author_id: session?.account_id ?? 'me', author_name: session?.name ?? null, created_at: new Date().toISOString() }]
   },
   async today() {
     await wait()

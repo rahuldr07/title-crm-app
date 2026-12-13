@@ -60,6 +60,7 @@ import type {
   DraftChange,
   DraftDetail,
   DocFile,
+  CostInput,
   DraftStatus,
   Exceptions,
   IntakeAddress,
@@ -81,8 +82,11 @@ export interface Source {
   orders(q: OrdersQuery): Promise<OrderList>
   order(id: string): Promise<OrderDetail>
   start(order: Order, stage: Stage): Promise<void>
+  pause(order: Order, stage: Stage): Promise<void>
   move(order: Order, input: MoveInput): Promise<void>
   addNote(order: Order, body: string): Promise<void>
+  removeNote(order: Order, noteId: string): Promise<void>
+  addCost(order: Order, cost: CostInput): Promise<void>
   today(): Promise<Today>
   punch(p: PunchInput): Promise<void>
   balances(): Promise<Balances>

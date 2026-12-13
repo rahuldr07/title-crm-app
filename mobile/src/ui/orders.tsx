@@ -1,11 +1,11 @@
 import { router } from 'expo-router'
 import { Pressable, View } from 'react-native'
 import type { Order } from '@/data/types'
-import { layout, radius, space, STAGES, statusLabel, statusShort, toneOfStatus, useTheme } from '@/theme'
+import { isWaitCode, layout, radius, space, STAGES, statusLabel, statusShort, toneOfStatus, useTheme } from '@/theme'
 import { due } from './format'
-import { Avatar, Icon, ListRow, Pill, Text, Press } from './kit'
+import { Avatar, Icon, ListRow, Pill, Text, Press, type IconName } from './kit'
 
-const at = (o: Order) => (o.status === 'on_hold' ? (o.resume_status ?? 'search') : o.status)
+export const at = (o: Order) => (isWaitCode(o.status) ? (o.resume_status ?? 'search') : o.status)
 
 export function StageDots({ order, big }: { order: Order; big?: boolean }) {
   const { c } = useTheme()
@@ -41,7 +41,7 @@ export function StageDots({ order, big }: { order: Order; big?: boolean }) {
         })}
         {!big ? (
           <Text v="caption" style={{ marginLeft: 8, color: c.stage[toneOfStatus(current)].text, fontWeight: '700' }}>
-            {order.status === 'sent' ? 'Sent' : order.status === 'on_hold' ? 'On hold' : statusLabel(current)}
+            {order.status === 'sent' ? 'Sent' : isWaitCode(order.status) ? statusLabel(order.status) : statusLabel(current)}
           </Text>
         ) : null}
       </View>
@@ -63,8 +63,8 @@ export function StageBar({ order }: { order: Order }) {
   const current = at(order)
   const idx = order.status === 'sent' ? STAGES.length : STAGES.indexOf(current as (typeof STAGES)[number])
   const tone = c.stage[toneOfStatus(current)]
-  const label = order.status === 'sent' ? 'Sent' : order.status === 'on_hold' ? `On hold at ${statusLabel(current).toLowerCase()}` : statusLabel(current)
-  const nowColor = order.status === 'on_hold' ? c.warning : tone.solid
+  const label = order.status === 'sent' ? 'Sent' : isWaitCode(order.status) ? `${statusLabel(order.status)}, waiting at ${statusLabel(current).toLowerCase()}` : statusLabel(current)
+  const nowColor = isWaitCode(order.status) ? c.warning : tone.solid
   return (
     <View style={{ gap: 8 }} accessibilityLabel={`${label}, step ${Math.min(idx + 1, STAGES.length)} of ${STAGES.length}`}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -85,9 +85,32 @@ export function StageBar({ order }: { order: Order }) {
   )
 }
 
-export function OrderCard({ order, onReassign }: { order: Order; onReassign?: (o: Order) => void }) {
+type Who = { account_id: string; name: string }
+
+export const isMine = (o: Order, me: Who) => o.holder_id === me.account_id || o.holder_name === me.name
+
+const since = (iso: string) => {
+  const m = Math.max(1, Math.round((Date.now() - Date.parse(iso)) / 60000))
+  return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ''}`
+}
+
+export function yourPart(o: Order, me: Who): { text: string; tone: 'accent' | 'success' | 'warning' | 'muted'; icon: IconName } {
+  const stage = statusLabel(at(o)).toLowerCase()
+  if (o.standing === 'done') return { text: o.delivered_at ? 'Finished and sent' : 'Finished', tone: 'muted', icon: 'checkmark-done-outline' }
+  if (isMine(o, me)) {
+    if (isWaitCode(o.status)) return { text: o.status === 'doc_req' ? 'Getting the documents' : 'Stopped by you', tone: 'warning', icon: 'pause-circle-outline' }
+    const step = o.stages.find((s) => s.stage === at(o))
+    if (step?.working_since) return { text: `Working ${since(step.working_since)}`, tone: 'success', icon: 'timer-outline' }
+    return { text: 'At my stage', tone: 'accent', icon: 'flag-outline' }
+  }
+  return { text: o.holder_name ? `View only · with ${o.holder_name} at ${stage}` : `View only · nobody yet at ${stage}`, tone: 'muted', icon: 'eye-outline' }
+}
+
+export function OrderCard({ order, onReassign, me }: { order: Order; onReassign?: (o: Order) => void; me?: Who | null }) {
   const { c, shadow, dark } = useTheme()
   const d = due(order)
+  const part = me ? yourPart(order, me) : null
+  const partColor = part ? (part.tone === 'muted' ? c.textMuted : part.tone === 'accent' ? c.accent : part.tone === 'success' ? c.success : c.warning) : c.textMuted
   return (
     <Press
       accessibilityRole="button"
@@ -111,8 +134,16 @@ export function OrderCard({ order, onReassign }: { order: Order; onReassign?: (o
         {order.property_street}, {order.property_city}, {order.property_state}
       </Text>
       <Text v="footnote" tone="muted" numberOfLines={1}>
-        {order.client_name} · {order.county_id} County
+        {order.client_name} · {order.county_id} County{order.charge_count ? ` · ${order.charge_count} ${order.charge_count === 1 ? 'charge' : 'charges'}` : ''}
       </Text>
+      {part ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: space[2] }}>
+          <Icon name={part.icon} size={14} color={partColor} />
+          <Text v="footnote" numberOfLines={1} style={{ color: partColor, fontWeight: part.tone === 'muted' ? '400' : '600', flexShrink: 1 }}>
+            {part.text}
+          </Text>
+        </View>
+      ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space[4], marginTop: space[4] }}>
         <View style={{ flex: 1 }}>
           <StageBar order={order} />
@@ -150,7 +181,7 @@ export function OrderRow({ order, last, sub }: { order: Order; last?: boolean; s
     <ListRow
       title={order.client_file_number ?? order.number}
       subtitle={sub ?? `${order.county_id}, ${order.property_state} · ${order.client_name}`}
-      leading={<StageMark status={current} hold={order.status === 'on_hold'} />}
+      leading={<StageMark status={current} hold={isWaitCode(order.status)} />}
       trailing={
         <Text v="footnote" tone={d.tone === 'muted' ? 'muted' : d.tone} style={{ fontWeight: d.tone === 'muted' ? '400' : '600' }}>
           {d.text}

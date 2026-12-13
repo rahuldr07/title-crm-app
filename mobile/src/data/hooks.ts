@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { demo } from './demo'
 import { API_URL, server } from './server'
 import type { Source } from './source'
-import type { AssignInput, DraftChange, DraftStatus, AttendanceDecision, Approval, ChatMessage, EntryInput, ChatPage, Mute, Reaction, InvoiceStatus, LeaveDecision, MoveInput, NotificationPage, Order, OrdersQuery, PunchInput, Range, ReportKind, Stage } from './types'
+import type { AssignInput, CostInput, DraftChange, DraftStatus, AttendanceDecision, Approval, ChatMessage, EntryInput, ChatPage, Mute, Reaction, InvoiceStatus, LeaveDecision, MoveInput, NotificationPage, Order, OrdersQuery, PunchInput, Range, ReportKind, Stage } from './types'
 
 export const source: Source = API_URL ? server : demo
 
@@ -42,6 +42,30 @@ export function useStart() {
   const refresh = useRefresh()
   return useMutation({
     mutationFn: ({ order, stage }: { order: Order; stage: Stage }) => source.start(order, stage),
+    onSettled: (_d, _e, v) => refresh(v.order.id),
+  })
+}
+
+export function usePause() {
+  const refresh = useRefresh()
+  return useMutation({
+    mutationFn: ({ order, stage }: { order: Order; stage: Stage }) => source.pause(order, stage),
+    onSettled: (_d, _e, v) => refresh(v.order.id),
+  })
+}
+
+export function useRemoveNote() {
+  const refresh = useRefresh()
+  return useMutation({
+    mutationFn: ({ order, noteId }: { order: Order; noteId: string }) => source.removeNote(order, noteId),
+    onSettled: (_d, _e, v) => refresh(v.order.id),
+  })
+}
+
+export function useAddCost() {
+  const refresh = useRefresh()
+  return useMutation({
+    mutationFn: ({ order, cost }: { order: Order; cost: CostInput }) => source.addCost(order, cost),
     onSettled: (_d, _e, v) => refresh(v.order.id),
   })
 }

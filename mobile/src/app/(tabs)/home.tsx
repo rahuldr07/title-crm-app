@@ -5,7 +5,7 @@ import { useSession } from '@/auth/session'
 import { Bell } from '@/ui/notice'
 import { lastDays, useApprovals, useDashboard, useDays, useNotifications, useOrders, useSignIns } from '@/data/hooks'
 import type { Order } from '@/data/types'
-import { layout, space, statusLabel, toneOfStatus, useTheme } from '@/theme'
+import { isWaitCode, layout, space, statusLabel, toneOfStatus, useTheme } from '@/theme'
 import { clock, day, due, greeting } from '@/ui/format'
 import { Attention, Avatar, Button, Card, EmptyState, Failed, Hero, Kpi, Legend, Loading, Meter, Note, Screen, SectionHeader, Segments, Stat, StatusDot, Text } from '@/ui/kit'
 import { countPresence, PersonRow, useRoster } from '@/ui/people'
@@ -28,8 +28,8 @@ function MyWork() {
   const done = useOrders({ view: 'finished' })
   const rows = mine.data?.rows ?? []
   const now = rows.find((o) => o.holder_state === 'working') ?? null
-  const waiting = rows.filter((o) => o.status === 'on_hold')
-  const next = rows.filter((o) => o !== now && o.status !== 'on_hold')
+  const waiting = rows.filter((o) => isWaitCode(o.status))
+  const next = rows.filter((o) => o !== now && !isWaitCode(o.status))
   const finished = done.data?.total ?? 0
   return (
     <Screen title="My work" icon="briefcase-outline" subtitle={`${greeting()}, ${me?.name.split(' ')[0] ?? ''}`} status={waiting.length ? `${waiting.length} on hold` : undefined} right={<MeButton />} refreshing={mine.isRefetching} onRefresh={() => void mine.refetch()}>

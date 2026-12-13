@@ -1,17 +1,17 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { Alert, Pressable, ScrollView, TextInput, View, type TextStyle } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useSession } from '@/auth/session'
-import { useAddNote, useMove, useOpenOrderThread, useOrder, useOrderThread, useStart } from '@/data/hooks'
-import type { OrderDetail, Target } from '@/data/types'
+import { useAddNote, useOpenOrderThread, useOrder, useOrderThread, useRemoveNote } from '@/data/hooks'
+import type { OrderDetail } from '@/data/types'
 import { layout, radius, space, statusLabel, toneOfStatus, type, useTheme } from '@/theme'
 import { ago, clock, day, due } from '@/ui/format'
-import { Avatar, Button, Card, EmptyState, Failed, Icon, ListRow, Loading, Note, Segmented, Linger, Sheet, Text , TAB_CLEARANCE } from '@/ui/kit'
+import { Avatar, Button, Card, EmptyState, Failed, Icon, ListRow, Loading, Note, Segmented, Text, TAB_CLEARANCE } from '@/ui/kit'
 import { AssignSheet, type AssignTarget } from '@/ui/assign'
 import { StageDots } from '@/ui/orders'
 import { OrderFiles } from '@/ui/files'
 import { feel } from '@/ui/haptics'
+import { ActionBar } from '@/ui/moves'
 
 type Part = 'work' | 'details' | 'activity' | 'notes'
 
@@ -118,7 +118,8 @@ function Work({ o }: { o: OrderDetail }) {
   const returned = o.sent_back ? o.notes.at(-1) : undefined
   return (
     <>
-      {o.waiting ? <Note title={`On hold${o.waiting.waiting_on ? `, waiting on ${o.waiting.waiting_on}` : ''}`} text={`${o.waiting.reason ?? 'No reason given.'} Since ${ago(o.waiting.started_at)}.`} /> : null}
+      {!o.viewer?.targets.length && !o.viewer?.may_start && !o.viewer?.may_note && o.status !== 'sent' ? <Note title="View only" text="You can view this order. Only the people on it can change it." /> : null}
+      {o.waiting ? <Note title={`${statusLabel(o.status)}${o.waiting.waiting_on ? `, waiting on the ${o.waiting.waiting_on}` : ''}`} text={`${o.waiting.reason ?? 'No reason given.'} Since ${ago(o.waiting.started_at)}.`} /> : null}
       {returned ? <Note title="Returned by QC" text={returned.body} /> : null}
       <Card hero style={{ gap: space[1] }}>
         <Text v="footnote" tone="secondary" style={{ fontWeight: '500' }}>
@@ -196,6 +197,8 @@ function Details({ o }: { o: OrderDetail }) {
     ],
     ['Client', [['Name', o.client_name], ['Code', o.client_code]]],
   ]
+  const costs = o.costs ?? []
+  if (costs.length) rows.push([`Charges · $${costs.reduce((t, x) => t + Number(x.amount), 0).toFixed(2)}`, costs.map((x) => [`${x.description}${x.payee ? ` · ${x.payee}` : ''}`, `$${Number(x.amount).toFixed(2)}`])])
   return (
     <>
       {rows.map(([title, items]) => (
@@ -262,7 +265,14 @@ function ActivityList({ o }: { o: OrderDetail }) {
 
 function Notes({ o }: { o: OrderDetail }) {
   const { c } = useTheme()
+  const { me } = useSession()
   const add = useAddNote()
+  const remove = useRemoveNote()
+  const drop = (id: string) =>
+    Alert.alert('Remove this note?', 'Everyone on the order stops seeing it.', [
+      { text: 'Keep', style: 'cancel' },
+      { text: 'Remove', style: 'destructive', onPress: () => remove.mutate({ order: o, noteId: id }, { onSuccess: () => feel('careful') }) },
+    ])
   const [text, setText] = useState('')
   return (
     <>
@@ -277,6 +287,11 @@ function Notes({ o }: { o: OrderDetail }) {
               <Text v="footnote" tone="muted">
                 {ago(n.created_at)}
               </Text>
+              {me && n.author_id === me.account_id ? (
+                <Pressable accessibilityRole="button" accessibilityLabel="Remove note" hitSlop={10} onPress={() => drop(n.id)}>
+                  <Icon name="trash-outline" size={18} color={c.textMuted} />
+                </Pressable>
+              ) : null}
             </View>
             <Text v="callout">{n.body}</Text>
           </Card>
@@ -307,121 +322,5 @@ function Notes({ o }: { o: OrderDetail }) {
         </View>
       ) : null}
     </>
-  )
-}
-
-const moveLabel = (from: string, t: Target) => {
-  if (t.code === 'on_hold') return 'Put on hold'
-  if (t.code === 'sent') return 'Mark sent'
-  if (from === 'on_hold') return `Resume ${statusLabel(t.code).toLowerCase()}`
-  if (t.kind === 'exception') return `Return to ${statusLabel(t.code).toLowerCase()}`
-  if (from.endsWith('_qc')) return 'Pass and send on'
-  return `Finish and send to ${statusLabel(t.code)}`
-}
-
-function ActionBar({ o }: { o: OrderDetail }) {
-  const { c } = useTheme()
-  const insets = useSafeAreaInsets()
-  const move = useMove()
-  const start = useStart()
-  const [more, setMore] = useState(false)
-  const [asking, setAsking] = useState<Target | null>(null)
-  const targets = o.viewer?.targets ?? []
-  const main = targets.find((t) => t.kind !== 'exception')
-  const others = targets.filter((t) => t !== main)
-  const stage = o.stages.find((s) => s.stage === o.status)
-  const mayStart = o.viewer?.may_start && stage && stage.status !== 'in_progress'
-  if (!main && !mayStart) {
-    const why = Object.values(o.viewer?.refusals ?? {})[0]
-    return why ? (
-      <View style={{ paddingHorizontal: layout.gutter, paddingTop: space[3], paddingBottom: Math.max(insets.bottom, 12) + 4 + 68 + space[3], backgroundColor: c.background }}>
-        <Text v="footnote" tone="muted">
-          {why}
-        </Text>
-      </View>
-    ) : null
-  }
-  const go = (t: Target, extra?: { reason?: string; score?: number }) => {
-    if ((t.needs_reason && !extra?.reason) || (t.needs_rating && !extra?.score)) return setAsking(t)
-    move.mutate(
-      { order: o, input: { to: t.code, reason: extra?.reason, score: extra?.score } },
-      {
-        onSuccess: () => {
-          setAsking(null)
-          feel(t.code === 'on_hold' ? 'careful' : 'done')
-        },
-        onError: (e) => Alert.alert('Not moved', e.message),
-      },
-    )
-  }
-  return (
-    <View style={{ flexDirection: 'row', gap: space[2], paddingHorizontal: layout.gutter, paddingTop: space[3], paddingBottom: Math.max(insets.bottom, 12) + 4 + 68 + space[3], backgroundColor: c.background }}>
-      {others.length ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="More moves" onPress={() => setMore(true)} style={{ width: 52, height: 52, borderRadius: radius.pill, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name="ellipsis-horizontal" color={c.text} />
-        </Pressable>
-      ) : null}
-      <View style={{ flex: 1 }}>
-        {mayStart ? (
-          <Button label={`Start ${statusLabel(o.status).toLowerCase()}`} icon="play" busy={start.isPending} onPress={() => start.mutate({ order: o, stage: stage.stage }, { onError: (e) => Alert.alert('Not started', e.message) })} />
-        ) : main ? (
-          <Button label={moveLabel(o.status, main)} busy={move.isPending && !asking} onPress={() => go(main)} />
-        ) : null}
-      </View>
-      <Sheet open={more} onClose={() => setMore(false)} title="More moves">
-        <Card flush>
-          {others.map((t, i, a) => (
-            <ListRow key={t.code} compact title={moveLabel(o.status, t)} leading={<Icon name={t.code === 'on_hold' ? 'pause-circle-outline' : 'return-up-back-outline'} color={c.textSecondary} />} onPress={() => (setMore(false), go(t))} last={i === a.length - 1} />
-          ))}
-        </Card>
-        <Button label="Cancel" variant="ghost" onPress={() => setMore(false)} />
-      </Sheet>
-      <Linger>
-        {asking ? <AskSheet target={asking} from={o.status} busy={move.isPending} onClose={() => setAsking(null)} onSubmit={(x) => go(asking, x)} /> : null}
-      </Linger>
-    </View>
-  )
-}
-
-function AskSheet({ target, from, busy, onClose, onSubmit }: { target: Target; from: string; busy: boolean; onClose: () => void; onSubmit: (x: { reason?: string; score?: number }) => void }) {
-  const { c } = useTheme()
-  const [reason, setReason] = useState('')
-  const [score, setScore] = useState<number | null>(null)
-  const ok = (!target.needs_reason || reason.trim().length > 2) && (!target.needs_rating || score !== null)
-  return (
-    <Sheet open onClose={onClose} title={moveLabel(from, target)} subtitle={target.needs_rating ? 'Rate the work you checked.' : 'Say why, so the next person knows.'}>
-      {target.needs_rating ? (
-        <View style={{ flexDirection: 'row', gap: space[2] }}>
-          {[1, 2, 3, 4, 5].map((n) => (
-            <Pressable
-              key={n}
-              accessibilityRole="button"
-              accessibilityLabel={`Score ${n}`}
-              accessibilityState={{ selected: score === n }}
-              onPress={() => setScore(n)}
-              style={{ flex: 1, height: 44, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center', backgroundColor: score === n ? c.primary : c.surfaceMuted }}
-            >
-              <Text v="headline" style={{ color: score === n ? c.textOnPrimary : c.text }}>
-                {n}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
-      {target.needs_reason ? (
-        <TextInput
-          value={reason}
-          onChangeText={setReason}
-          placeholder={target.code === 'on_hold' ? 'What are you waiting for?' : 'What needs fixing?'}
-          placeholderTextColor={c.textMuted}
-          multiline
-          autoFocus
-          accessibilityLabel="Reason"
-          style={[type.body as TextStyle, { minHeight: 88, borderRadius: radius.card, borderWidth: 1, borderColor: c.borderStrong, padding: space[3], color: c.text, backgroundColor: c.surface, textAlignVertical: 'top' }]}
-        />
-      ) : null}
-      <Button label={target.code === 'on_hold' ? 'Put on hold' : 'Confirm'} disabled={!ok} busy={busy} onPress={() => onSubmit({ reason: reason.trim() || undefined, score: score ?? undefined })} />
-      <Button label="Cancel" variant="ghost" onPress={onClose} />
-    </Sheet>
   )
 }
