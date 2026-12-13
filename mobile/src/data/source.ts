@@ -59,6 +59,7 @@ import type {
   Draft,
   DraftChange,
   DraftDetail,
+  DocFile,
   DraftStatus,
   Exceptions,
   IntakeAddress,
@@ -113,6 +114,8 @@ export interface Source {
   drafts(status: DraftStatus | 'waiting'): Promise<Draft[]>
   draftCount(): Promise<number>
   draft(id: string): Promise<DraftDetail>
+  orderFiles(orderId: string): Promise<DocFile[]>
+  fileData(fileId: string): Promise<string>
   changeDraft(id: string, change: DraftChange): Promise<void>
   createFromDraft(id: string, confirmDuplicate: boolean): Promise<{ id: string; number: string }>
   applyDraft(id: string, expectedStatus: string, lockVersion: number): Promise<void>

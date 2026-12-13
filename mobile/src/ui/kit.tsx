@@ -4,6 +4,7 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -64,26 +65,27 @@ export function Icon({ name, size = 22, color }: { name: IconName; size?: number
 
 const PressBase = Reanimated.createAnimatedComponent(Pressable)
 
-export function Press({ scaleTo = 0.97, style, pressedStyle, onPressIn, onPressOut, disabled, ...rest }: Omit<ComponentProps<typeof Pressable>, 'style'> & { scaleTo?: number; style?: StyleProp<ViewStyle>; pressedStyle?: StyleProp<ViewStyle> }) {
+export function Press({ scaleTo = 0.97, dim, style, pressedStyle, onPressIn, onPressOut, disabled, ...rest }: Omit<ComponentProps<typeof Pressable>, 'style'> & { scaleTo?: number; dim?: number; style?: StyleProp<ViewStyle>; pressedStyle?: StyleProp<ViewStyle> }) {
   const still = useReducedMotion()
-  const scale = useSharedValue(1)
-  const [down, setDown] = useState(false)
-  const moved = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }))
+  const down = useSharedValue(0)
+  const moved = useAnimatedStyle(() => (dim ? { opacity: 1 - down.get() * (1 - dim), transform: [{ scale: 1 - down.get() * (1 - scaleTo) }] } : { transform: [{ scale: 1 - down.get() * (1 - scaleTo) }] }))
+  const [held, setHeld] = useState(false)
   return (
     <PressBase
       {...rest}
       disabled={disabled}
+      unstable_pressDelay={40}
       onPressIn={(e) => {
-        if (pressedStyle) setDown(true)
-        if (!still) scale.set(withSpring(scaleTo, { damping: 22, stiffness: 520, mass: 0.5 }))
+        if (pressedStyle) setHeld(true)
+        down.set(still ? 1 : withTiming(1, { duration: 90, easing: Easing.out(Easing.quad) }))
         onPressIn?.(e)
       }}
       onPressOut={(e) => {
-        if (pressedStyle) setDown(false)
-        scale.set(withSpring(1, { damping: 13, stiffness: 320, mass: 0.6 }))
+        if (pressedStyle) setHeld(false)
+        down.set(still ? 0 : withSpring(0, { damping: 15, stiffness: 340, mass: 0.6 }))
         onPressOut?.(e)
       }}
-      style={[style, down ? pressedStyle : null, moved]}
+      style={[style, held ? pressedStyle : null, moved]}
     />
   )
 }
@@ -146,7 +148,7 @@ export function Button({
           gap: space[2],
           opacity: disabled ? opacity.disabled : 1,
         }}
-        pressedStyle={{ opacity: opacity.pressed }}
+        dim={disabled ? undefined : opacity.pressed}
       >
         {busy ? (
           <ActivityIndicator color={fg} />
@@ -583,7 +585,7 @@ export function PillHeader({ title, sub, status, icon, onBack, right, menu }: { 
   )
 }
 
-export const glide = { animation: 'ios_from_right', animationDuration: 320, fullScreenGestureEnabled: true } as const
+export const glide = { animation: 'ios_from_right', animationDuration: 300, fullScreenGestureEnabled: true, freezeOnBlur: true } as const
 
 export const pillStack = {
   ...glide,
@@ -675,12 +677,16 @@ function SheetBody({ open, onClose, onGone, title, subtitle, children }: { open:
   const still = useReducedMotion()
   const shown = useSharedValue(0)
   const drag = useSharedValue(0)
-  const tall = useSharedValue(height * 0.6)
+  const tall = useSharedValue(height)
+  const measured = useSharedValue(false)
   const out = still ? 120 : 220
+  const rise = useCallback(() => {
+    drag.set(0)
+    shown.set(still ? withTiming(1, { duration: 160 }) : withSpring(1, { damping: 26, stiffness: 240, mass: 0.9, overshootClamping: false }))
+  }, [still, drag, shown])
   useEffect(() => {
     if (open) {
-      drag.set(0)
-      shown.set(still ? withTiming(1, { duration: 160 }) : withSpring(1, { damping: 24, stiffness: 230, mass: 0.9 }))
+      if (measured.get()) rise()
     } else {
       shown.set(
         withTiming(0, { duration: out, easing: Easing.in(Easing.cubic) }, (done) => {
@@ -688,7 +694,7 @@ function SheetBody({ open, onClose, onGone, title, subtitle, children }: { open:
         }),
       )
     }
-  }, [open, still, out, shown, drag, onGone])
+  }, [open, out, shown, measured, rise, onGone])
   const leave = useCallback(() => {
     shown.set(
       withTiming(0, { duration: drag.get() > 0 ? 170 : out, easing: drag.get() > 0 ? Easing.out(Easing.quad) : Easing.in(Easing.cubic) }, (done) => {
@@ -721,8 +727,14 @@ function SheetBody({ open, onClose, onGone, title, subtitle, children }: { open:
             <Pressable accessibilityLabel="Close" onPress={leave} style={{ flex: 1 }} />
           </Reanimated.View>
           <Reanimated.View
-            onLayout={(e) => tall.set(e.nativeEvent.layout.height)}
-            style={[{ maxHeight: height - insets.top - space[6] + 48, marginBottom: -48, backgroundColor: c.surfaceRaised, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, paddingHorizontal: layout.gutter, paddingBottom: insets.bottom + space[5] + 48, gap: space[5] }, shadow.sheet, panel]}
+            onLayout={(e) => {
+              tall.set(e.nativeEvent.layout.height)
+              if (!measured.get()) {
+                measured.set(true)
+                if (open) rise()
+              }
+            }}
+            style={[{ maxHeight: height - insets.top - space[6] + 48, marginBottom: -48, backgroundColor: c.surfaceRaised, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, paddingHorizontal: layout.gutter, paddingBottom: insets.bottom + space[5] + 48, gap: space[5] }, Platform.OS === 'android' ? null : shadow.sheet, panel]}
           >
             <GestureDetector gesture={pull}>
               <View style={{ paddingTop: space[8], marginHorizontal: -layout.gutter, paddingHorizontal: layout.gutter }}>

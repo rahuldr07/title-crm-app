@@ -7,7 +7,9 @@ import type { AssignInput, DraftChange, DraftStatus, AttendanceDecision, Approva
 
 export const source: Source = API_URL ? server : demo
 
-export const useOrders = (q: OrdersQuery) => useQuery({ queryKey: ['orders', q], queryFn: () => source.orders(q) })
+const keep = <T,>(prev: T | undefined) => prev
+
+export const useOrders = (q: OrdersQuery) => useQuery({ placeholderData: keep, queryKey: ['orders', q], queryFn: () => source.orders(q) })
 
 export const useOrder = (id: string) => useQuery({ queryKey: ['order', id], queryFn: () => source.order(id) })
 
@@ -84,7 +86,7 @@ export const useStaffHistory = (id: string, enabled = true) => useQuery({ queryK
 export const useDays = (range: Range, staffId?: string, enabled = true) =>
   useQuery({ queryKey: ['days', range.first, range.last, staffId ?? 'all'], queryFn: () => source.days(range, staffId), enabled, refetchInterval: 120_000 })
 
-export const usePunches = (range: Range, staffId?: string, enabled = true) => useQuery({ queryKey: ['punches', range.first, range.last, staffId ?? 'all'], queryFn: () => source.punches(range, staffId), enabled })
+export const usePunches = (range: Range, staffId?: string, enabled = true) => useQuery({ placeholderData: keep, queryKey: ['punches', range.first, range.last, staffId ?? 'all'], queryFn: () => source.punches(range, staffId), enabled })
 
 export const useSignIns = (accountId?: string, enabled = true) => useQuery({ queryKey: ['sign-ins', accountId ?? 'all'], queryFn: () => source.signIns(accountId), enabled })
 
@@ -146,7 +148,7 @@ export const useGlance = (clientId?: string) => useQuery({ queryKey: ['glance', 
 
 export const useAgeing = () => useQuery({ queryKey: ['ageing'], queryFn: () => source.ageing() })
 
-export const useInvoices = (status?: InvoiceStatus, clientId?: string) => useQuery({ queryKey: ['invoices', status ?? 'all', clientId ?? 'all'], queryFn: () => source.invoices(status, clientId) })
+export const useInvoices = (status?: InvoiceStatus, clientId?: string) => useQuery({ placeholderData: keep, queryKey: ['invoices', status ?? 'all', clientId ?? 'all'], queryFn: () => source.invoices(status, clientId) })
 
 export const usePayrollRuns = () => useQuery({ queryKey: ['payroll-runs'], queryFn: () => source.payrollRuns() })
 
@@ -171,7 +173,7 @@ export const usePettyBoxes = () => useQuery({ queryKey: ['petty-boxes'], queryFn
 
 export const usePettyLedger = (boxId: string) => useQuery({ queryKey: ['petty-ledger', boxId], queryFn: () => source.pettyLedger(boxId) })
 
-export const useReport = (kind: ReportKind, range: Range) => useQuery({ queryKey: ['report', kind, range.first, range.last], queryFn: () => source.report(kind, range) })
+export const useReport = (kind: ReportKind, range: Range) => useQuery({ placeholderData: keep, queryKey: ['report', kind, range.first, range.last], queryFn: () => source.report(kind, range) })
 
 export const useNotifications = () => useQuery({ queryKey: ['notifications'], queryFn: () => source.notifications(), refetchInterval: 120_000 })
 
@@ -347,7 +349,7 @@ export const useDesk = (departmentId?: string) => useQuery({ queryKey: ['desk', 
 export const useLoadToday = (enabled = true) => useQuery({ queryKey: ['load-today'], queryFn: () => source.loadToday(), enabled, refetchInterval: 120_000 })
 export const useWaiting = (enabled = true) => useQuery({ queryKey: ['waiting'], queryFn: () => source.waiting(), enabled, refetchInterval: 60_000 })
 export const useGiveOutPreview = (ids: string[], enabled = true) => useQuery({ queryKey: ['give-out-preview', ...ids], queryFn: () => source.giveOutPreview(ids), enabled: enabled && ids.length > 0, staleTime: 0, gcTime: 0 })
-export const useGiven = (day?: string) => useQuery({ queryKey: ['given', day ?? null], queryFn: () => source.given(day), refetchInterval: 120_000 })
+export const useGiven = (day?: string) => useQuery({ placeholderData: keep, queryKey: ['given', day ?? null], queryFn: () => source.given(day), refetchInterval: 120_000 })
 export function useGiveOut() {
   const qc = useQueryClient()
   return useMutation({
@@ -383,7 +385,7 @@ export const useIntakeAddress = () => useQuery({ queryKey: ['intake-address'], q
 
 export const useIntakeNames = () => useQuery({ queryKey: ['intake-names'], queryFn: () => source.intakeNames(), staleTime: 10 * 60_000 })
 
-export const useDrafts = (status: DraftStatus | 'waiting') => useQuery({ queryKey: ['drafts', status], queryFn: () => source.drafts(status), refetchInterval: 60_000 })
+export const useDrafts = (status: DraftStatus | 'waiting') => useQuery({ placeholderData: keep, queryKey: ['drafts', status], queryFn: () => source.drafts(status), refetchInterval: 60_000 })
 
 export const useDraftCount = (enabled = true) => useQuery({ queryKey: ['drafts', 'count'], queryFn: () => source.draftCount(), enabled, refetchInterval: 60_000 })
 
@@ -428,3 +430,6 @@ export const useReopenDraft = (id: string) => {
   const refresh = useDraftRefresh(id)
   return useMutation({ mutationFn: () => source.reopenDraft(id), onSuccess: refresh })
 }
+
+export const useOrderFiles = (orderId: string) => useQuery({ queryKey: ['order-files', orderId], queryFn: () => source.orderFiles(orderId), enabled: !!orderId })
+export const useFileData = (fileId: string) => useQuery({ queryKey: ['file-data', fileId], queryFn: () => source.fileData(fileId), enabled: !!fileId, staleTime: 10 * 60_000, gcTime: 15 * 60_000 })

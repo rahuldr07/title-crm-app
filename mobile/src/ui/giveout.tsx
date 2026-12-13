@@ -517,7 +517,7 @@ export function GivenTab({ today, nobody, toGive, onTab }: { today: string; nobo
                         const k = `${d.id}:${p.id}`
                         const on = filtered || open.has(k)
                         return (
-                          <Reanimated.View key={k} layout={glideRows} style={{ borderBottomWidth: i === d.people.length - 1 ? 0 : 1, borderColor: c.border }}>
+                          <View key={k} style={{ borderBottomWidth: i === d.people.length - 1 ? 0 : 1, borderColor: c.border }}>
                             <Pressable onPress={() => toggle(k)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space[3], paddingHorizontal: space[4], paddingVertical: space[3], backgroundColor: pressed ? c.surfacePressed : 'transparent' })}>
                               <Avatar name={p.name} size={36} />
                               <View style={{ flex: 1 }}>
@@ -596,7 +596,7 @@ export function GivenTab({ today, nobody, toGive, onTab }: { today: string; nobo
                                 })}
                               </Reanimated.View>
                             ) : null}
-                          </Reanimated.View>
+                          </View>
                         )
                       })}
                     </Card>

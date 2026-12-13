@@ -3,6 +3,7 @@ import * as biz from './business'
 import { searchDemo } from './search'
 import { makeChat } from './chat'
 import { demoNames, makeIntake } from './intake'
+import { draftPaper, orderFiles, orderPaper } from './papers'
 import { NeedsConfirm } from './problem'
 import * as roster from './roster'
 import type { Activity, DeskState, GiveOut, GiveOutStage, GivenRow, Me, PlacementStep, Note, Order, OrderDetail, OrderList, Payslip, Stage, StageRow, Target, Today } from './types'
@@ -786,6 +787,21 @@ export const demo: Source = {
   async reopenDraft(id) {
     await wait()
     intake.reopen(id)
+  },
+  async orderFiles(orderId) {
+    await wait()
+    return orderFiles(find(orderId))
+  },
+  async fileData(fileId) {
+    await wait(350)
+    const own = /^doc-(.+)-(form|policy|tax)$/.exec(fileId)
+    if (own) {
+      const o = find(own[1])
+      return orderPaper(o, own[2], [`${o.client_file_number?.split('-')[0] ?? 'Buyer'} Family Trust`], ['Estate of R. Holloway'])
+    }
+    const sent = /^(.+)-f(\d+)$/.exec(fileId)
+    if (!sent) throw new Error('That file is no longer on file.')
+    return draftPaper(intake.detail(sent[1]), Number(sent[2]))
   },
   async leaveRequests(pending) {
     await wait()

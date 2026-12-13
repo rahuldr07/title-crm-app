@@ -1,5 +1,6 @@
 import createClient, { type Middleware } from 'openapi-fetch'
 import type { paths } from '@/api/schema'
+import { bytesToBase64 } from './pdf'
 import { NeedsConfirm } from './problem'
 import type { Source } from './source'
 
@@ -222,6 +223,17 @@ export const server: Source = {
   },
   async reopenDraft(id) {
     done(await client.POST('/api/intake/drafts/{draft_id}/reopen', { params: { path: { draft_id: id } } }), 'Could not bring this email back.')
+  },
+  async orderFiles(orderId) {
+    const r = await client.GET('/api/intake/orders/{order_id}/documents', { params: { path: { order_id: orderId } } })
+    if (r.response.status === 404) return []
+    const docs = must(r, 'Could not load the files on this order.')
+    return docs.messages.flatMap((m) => m.files.filter((f) => f.content_type === 'application/pdf' || f.filename.toLowerCase().endsWith('.pdf')))
+  },
+  async fileData(fileId) {
+    const res = await fetch(`${API_URL}/api/intake/attachments/${encodeURIComponent(fileId)}`, { credentials: 'include' })
+    if (!res.ok) throw new Error('Could not open this file.')
+    return bytesToBase64(new Uint8Array(await res.arrayBuffer()))
   },
   async leaveRequests(pending) {
     return must(await client.GET('/api/leave/requests', { params: { query: { pending, limit: 100 } } }), 'Could not load leave requests.')

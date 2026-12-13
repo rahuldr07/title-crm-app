@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons'
 import { Tabs } from 'expo-router'
-import { Pressable, View } from 'react-native'
+import { Easing, Pressable, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { canApprove, HOME_LABEL, PEOPLE_LABEL, roleKind, TABS, type TabName } from '@/auth/access'
 import { useSession } from '@/auth/session'
@@ -31,7 +31,7 @@ export default function TabsLayout() {
   const title: Record<TabName, string> = { home: HOME_LABEL[kind], orders: 'Orders', chat: 'Chat', people: PEOPLE_LABEL[kind], approvals: 'Approvals', time: 'My time', more: 'More' }
   const screen = (name: TabName) => <Tabs.Screen key={name} name={name} options={{ title: title[name], href: shown.includes(name) ? undefined : null }} />
   return (
-    <Tabs screenOptions={{ headerShown: false, animation: 'shift' }} tabBar={(p) => <PillTabs routes={p.state.routes.map((r) => r.name)} index={p.state.index} shown={shown} title={title} dot={waiting > 0} chats={chats} onPress={(name) => { const r = p.state.routes.find((x) => x.name === name); if (!r) return; if (r.key !== p.state.routes[p.state.index]?.key) feel('pick'); p.navigateToTab(r.key) }} />}>
+    <Tabs screenOptions={{ headerShown: false, freezeOnBlur: true, animation: 'fade', transitionSpec: { animation: 'timing', config: { duration: 160, easing: Easing.out(Easing.quad) } } }} tabBar={(p) => <PillTabs routes={p.state.routes.map((r) => r.name)} index={p.state.index} shown={shown} title={title} dot={waiting > 0} chats={chats} onPress={(name) => { const r = p.state.routes.find((x) => x.name === name); if (!r) return; if (r.key !== p.state.routes[p.state.index]?.key) feel('pick'); p.navigateToTab(r.key) }} />}>
       {(['home', 'orders', 'chat', 'people', 'approvals', 'time', 'more'] as const).map(screen)}
     </Tabs>
   )

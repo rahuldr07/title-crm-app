@@ -6,8 +6,9 @@ import { useApplyDraft, useChangeDraft, useCreateFromDraft, useDismissDraft, use
 import type { DraftDetail } from '@/data/types'
 import { layout, space, useTheme } from '@/theme'
 import { ago, clock, day } from '@/ui/format'
-import { change, chipOf, GROUPS, isProblem, problemsOf, rowsOf, size, STATE, TYPABLE, type FieldRow } from '@/ui/intake'
-import { Banner, Button, Card, Failed, Field, Icon, ListRow, Loading, Pill, Screen, SectionHeader, Linger, Sheet, Text } from '@/ui/kit'
+import { change, chipOf, GROUPS, isProblem, problemsOf, rowsOf, STATE, TYPABLE, type FieldRow } from '@/ui/intake'
+import { Banner, Button, Card, Failed, Field, ListRow, Loading, Pill, Screen, SectionHeader, Linger, Sheet, Text } from '@/ui/kit'
+import { FileRow } from '@/ui/files'
 import { feel } from '@/ui/haptics'
 
 export default function DraftScreen() {
@@ -32,7 +33,6 @@ export default function DraftScreen() {
 }
 
 function Body({ d, refreshing, onRefresh }: { d: DraftDetail; refreshing: boolean; onRefresh: () => void }) {
-  const { c } = useTheme()
   const { has } = useSession()
   const manage = has('intake.manage')
   const creates = has('orders.create')
@@ -88,19 +88,17 @@ function Body({ d, refreshing, onRefresh }: { d: DraftDetail; refreshing: boolea
         <Text v="footnote" tone="muted">
           Came in {ago(d.message.received_at)}, {day(d.message.received_at)} {clock(d.message.received_at)}
         </Text>
-        {d.message.attachments.length ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginTop: space[1] }}>
-            {d.message.attachments.map((a) => (
-              <View key={a.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: space[3], height: 32, borderRadius: 16, backgroundColor: c.surfaceMuted }}>
-                <Icon name="document-attach-outline" size={15} color={c.textSecondary} />
-                <Text v="footnote" numberOfLines={1}>
-                  {a.filename} · {size(a.size)}
-                </Text>
-              </View>
-            ))}
-          </View>
-        ) : null}
       </Card>
+      {d.message.attachments.length ? (
+        <View style={{ marginTop: layout.cardGap }}>
+          <SectionHeader label="Attached files" count={d.message.attachments.length} />
+          <Card flush>
+            {d.message.attachments.map((a, i) => (
+              <FileRow key={a.id} file={a} last={i === d.message.attachments.length - 1} />
+            ))}
+          </Card>
+        </View>
+      ) : null}
 
       <View style={{ gap: layout.cardGap, marginTop: layout.cardGap }}>
         {reading ? <Banner tone="info" icon="hourglass-outline" text="Still reading the attached files. The fields fill in as they are read." /> : null}

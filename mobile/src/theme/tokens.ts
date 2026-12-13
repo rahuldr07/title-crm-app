@@ -135,6 +135,20 @@ export const shadowDark = {
   sheet: { boxShadow: '0px -8px 28px rgba(0, 0, 0, 0.6)' },
 } as const
 
+export const shadowLite = {
+  none: shadow.none,
+  card: { boxShadow: '0px 0px 0px 0.5px rgba(20, 20, 18, 0.09)' },
+  float: { boxShadow: '0px 3px 8px rgba(20, 20, 18, 0.12), 0px 0px 0px 0.5px rgba(20, 20, 18, 0.06)' },
+  sheet: { boxShadow: 'none' },
+} as const
+
+export const shadowLiteDark = {
+  none: shadow.none,
+  card: { boxShadow: 'none' },
+  float: { boxShadow: '0px 3px 8px rgba(0, 0, 0, 0.45)' },
+  sheet: { boxShadow: 'none' },
+} as const
+
 export const motion = {
   fast: 120,
   base: 200,

@@ -48,6 +48,7 @@ function Routes() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="conversation/[id]" />
           <Stack.Screen name="search" options={{ animation: "fade_from_bottom" }} />
+          <Stack.Screen name="pdf" options={{ animation: "slide_from_bottom", animationDuration: 300, gestureEnabled: true, gestureDirection: "vertical", fullScreenGestureEnabled: false }} />
         </Stack.Protected>
         <Stack.Protected guard={!me}>
           <Stack.Screen name="sign-in" options={{ animation: "fade" }} />

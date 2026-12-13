@@ -105,6 +105,7 @@ export type DeskState = S['DeskState']
 export type LoadRow = { id: string; name: string; dept: string; carried: number; given: number; load: number; target: number; away: string | null }
 export type Draft = S['DraftOut']
 export type DraftDetail = S['DraftDetail']
+export type DocFile = Pick<S['FileOut'], 'id' | 'filename' | 'content_type' | 'size' | 'role' | 'page_count'>
 export type DraftStatus = S['DraftStatus']
 export type DraftChange = S['DraftChange']
 export type Reading = S['ReadingOut']

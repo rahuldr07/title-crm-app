@@ -2,14 +2,14 @@ import * as SecureStore from 'expo-secure-store'
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Platform, useColorScheme } from 'react-native'
 import { PALETTES, type ThemeName } from './palettes'
-import { shadow, shadowDark, type Palette, type StageTone } from './tokens'
+import { shadow, shadowDark, shadowLite, shadowLiteDark, type Palette, type StageTone } from './tokens'
 
 export * from './tokens'
 export { PALETTES, type ThemeName } from './palettes'
 
 export type ThemeChoice = 'system' | ThemeName
 
-export type Theme = { c: Palette; shadow: typeof shadow | typeof shadowDark; dark: boolean; name: ThemeName; choice: ThemeChoice; choose: (t: ThemeChoice) => void }
+export type Theme = { c: Palette; shadow: typeof shadow | typeof shadowDark | typeof shadowLite | typeof shadowLiteDark; dark: boolean; name: ThemeName; choice: ThemeChoice; choose: (t: ThemeChoice) => void }
 
 const KEY = 'theme'
 const CHOICES: readonly ThemeChoice[] = ['duet', 'ink', 'clay', 'forest', 'system']
@@ -26,7 +26,7 @@ const write = async (v: string) => {
 
 const build = (name: ThemeName, choice: ThemeChoice, choose: (t: ThemeChoice) => void): Theme => {
   const p = PALETTES[name]
-  return { c: p.c, dark: p.dark, shadow: p.dark ? shadowDark : shadow, name, choice, choose }
+  return { c: p.c, dark: p.dark, shadow: Platform.OS === 'android' ? (p.dark ? shadowLiteDark : shadowLite) : p.dark ? shadowDark : shadow, name, choice, choose }
 }
 
 const Ctx = createContext<Theme | null>(null)

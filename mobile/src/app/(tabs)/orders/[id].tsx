@@ -10,6 +10,7 @@ import { ago, clock, day, due } from '@/ui/format'
 import { Avatar, Button, Card, EmptyState, Failed, Icon, ListRow, Loading, Note, Segmented, Linger, Sheet, Text , TAB_CLEARANCE } from '@/ui/kit'
 import { AssignSheet, type AssignTarget } from '@/ui/assign'
 import { StageDots } from '@/ui/orders'
+import { OrderFiles } from '@/ui/files'
 import { feel } from '@/ui/haptics'
 
 type Part = 'work' | 'details' | 'activity' | 'notes'
@@ -151,6 +152,7 @@ function Work({ o }: { o: OrderDetail }) {
           <Text v="callout">{o.instructions}</Text>
         </Card>
       ) : null}
+      <OrderFiles orderId={o.id} />
       <Card flush>
         {o.stages.map((s, i, a) => (
           <ListRow
