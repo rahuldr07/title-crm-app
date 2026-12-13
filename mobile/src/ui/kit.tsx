@@ -1,23 +1,26 @@
 import { Ionicons } from '@expo/vector-icons'
-import { type ComponentProps, type ReactNode, useState } from 'react'
+import { type ComponentProps, type ReactNode, useCallback, useEffect, useState } from 'react'
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
   Text as RNText,
   TextInput,
   StyleSheet,
+  useWindowDimensions,
   View,
   type StyleProp,
   type TextProps,
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
+import { GestureDetector, GestureHandlerRootView, usePanGesture } from 'react-native-gesture-handler'
+import Reanimated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { scheduleOnRN } from 'react-native-worklets'
 import { familyFor, layout, opacity, radius, space, type, useTheme, type StageTone } from '@/theme'
 import { useMenu } from '@/ui/menu'
 import { feel } from '@/ui/haptics'
@@ -593,25 +596,89 @@ export function Screen({
 }
 
 export function Sheet({ open, onClose, title, subtitle, children }: { open: boolean; onClose: () => void; title: string; subtitle?: string; children: ReactNode }) {
+  const [mounted, setMounted] = useState(open)
+  const [kept, setKept] = useState({ title, subtitle, children })
+  if (open && !mounted) setMounted(true)
+  if (open && (kept.title !== title || kept.subtitle !== subtitle || kept.children !== children)) setKept({ title, subtitle, children })
+  const gone = useCallback(() => setMounted(false), [])
+  const shown = open ? { title, subtitle, children } : kept
+  return mounted ? (
+    <SheetBody open={open} onClose={onClose} onGone={gone} title={shown.title} subtitle={shown.subtitle}>
+      {shown.children}
+    </SheetBody>
+  ) : null
+}
+
+function SheetBody({ open, onClose, onGone, title, subtitle, children }: { open: boolean; onClose: () => void; onGone: () => void; title: string; subtitle?: string; children: ReactNode }) {
   const { c, shadow } = useTheme()
   const insets = useSafeAreaInsets()
+  const { height } = useWindowDimensions()
+  const still = useReducedMotion()
+  const shown = useSharedValue(0)
+  const drag = useSharedValue(0)
+  const tall = useSharedValue(height * 0.6)
+  const out = still ? 120 : 220
+  useEffect(() => {
+    if (open) {
+      drag.set(0)
+      shown.set(withTiming(1, { duration: still ? 160 : 300, easing: Easing.out(Easing.cubic) }))
+    } else {
+      shown.set(
+        withTiming(0, { duration: out, easing: Easing.in(Easing.cubic) }, (done) => {
+          if (done) scheduleOnRN(onGone)
+        }),
+      )
+    }
+  }, [open, still, out, shown, drag, onGone])
+  const leave = useCallback(() => {
+    shown.set(
+      withTiming(0, { duration: out, easing: Easing.in(Easing.cubic) }, (done) => {
+        if (done) scheduleOnRN(onClose)
+      }),
+    )
+  }, [shown, out, onClose])
+  const pull = usePanGesture({
+    onUpdate: (e) => {
+      'worklet'
+      drag.set(Math.max(0, e.translationY))
+    },
+    onDeactivate: (e) => {
+      'worklet'
+      if (drag.get() > 90 || e.velocityY > 900) scheduleOnRN(leave)
+      else drag.set(withSpring(0, { damping: 22, stiffness: 260 }))
+    },
+  })
+  const backdrop = useAnimatedStyle(() => ({ opacity: shown.value * (1 - Math.min(drag.value / tall.value, 1) * 0.6) }))
+  const panel = useAnimatedStyle(() => ({
+    opacity: still ? shown.value : 1,
+    transform: [{ translateY: (still ? 0 : (1 - shown.value) * (tall.value + 40)) + drag.value }],
+  }))
   return (
-    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end' }}>
-        <Pressable accessibilityLabel="Close" onPress={onClose} style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: c.overlay }} />
-        <View style={[{ backgroundColor: c.surfaceRaised, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, paddingHorizontal: layout.gutter, paddingTop: space[8], paddingBottom: insets.bottom + space[5], gap: space[5] }, shadow.sheet]}>
-          <View style={{ position: 'absolute', top: 8, alignSelf: 'center', width: 36, height: 4, borderRadius: radius.dot, backgroundColor: c.borderStrong, opacity: 0.4 }} />
-          <View>
-            <Text v="title">{title}</Text>
-            {subtitle ? (
-              <Text v="subhead" tone="muted">
-                {subtitle}
-              </Text>
-            ) : null}
-          </View>
-          {children}
-        </View>
-      </KeyboardAvoidingView>
+    <Modal visible transparent animationType="none" onRequestClose={leave} statusBarTranslucent navigationBarTranslucent>
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: 'flex-end' }}>
+          <Reanimated.View style={[{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: c.overlay }, backdrop]}>
+            <Pressable accessibilityLabel="Close" onPress={leave} style={{ flex: 1 }} />
+          </Reanimated.View>
+          <Reanimated.View
+            onLayout={(e) => tall.set(e.nativeEvent.layout.height)}
+            style={[{ maxHeight: height - insets.top - space[6], backgroundColor: c.surfaceRaised, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, paddingHorizontal: layout.gutter, paddingBottom: insets.bottom + space[5], gap: space[5] }, shadow.sheet, panel]}
+          >
+            <GestureDetector gesture={pull}>
+              <View style={{ paddingTop: space[8], marginHorizontal: -layout.gutter, paddingHorizontal: layout.gutter }}>
+                <View style={{ position: 'absolute', top: 10, alignSelf: 'center', width: 40, height: 5, borderRadius: radius.dot, backgroundColor: c.borderStrong, opacity: 0.45 }} />
+                <Text v="title">{title}</Text>
+                {subtitle ? (
+                  <Text v="subhead" tone="muted">
+                    {subtitle}
+                  </Text>
+                ) : null}
+              </View>
+            </GestureDetector>
+            {children}
+          </Reanimated.View>
+        </KeyboardAvoidingView>
+      </GestureHandlerRootView>
     </Modal>
   )
 }

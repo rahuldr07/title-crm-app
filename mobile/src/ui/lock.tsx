@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { View } from 'react-native'
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useLock } from '@/auth/lock'
 import { useSession } from '@/auth/session'
@@ -20,7 +21,7 @@ export function LockScreen() {
     void lock.unlock()
   }, [lock])
   return (
-    <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.background, paddingTop: insets.top + space[10], paddingBottom: insets.bottom + space[6], paddingHorizontal: layout.gutter, alignItems: 'center' }}>
+    <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(240)} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.background, paddingTop: insets.top + space[10], paddingBottom: insets.bottom + space[6], paddingHorizontal: layout.gutter, alignItems: 'center' }}>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space[4] }}>
         <Avatar name={me?.name ?? 'Title CRM'} size={64} />
         <View style={{ alignItems: 'center', gap: space[1] }}>
@@ -42,7 +43,7 @@ export function LockScreen() {
         <Button label={`Unlock with ${lock.label}`} onPress={() => void lock.unlock()} />
         <Button label="Sign out and sign in again" variant="ghost" onPress={() => void signOut()} />
       </View>
-    </View>
+    </Animated.View>
   )
 }
 
