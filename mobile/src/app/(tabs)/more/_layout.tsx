@@ -7,6 +7,8 @@ export default function MoreStack() {
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="pay" options={{ title: 'My pay' }} />
       <Stack.Screen name="two-step" options={{ title: 'Two-step sign-in' }} />
+      <Stack.Screen name="authenticator" options={{ title: 'Authenticator app' }} />
+      <Stack.Screen name="recovery-codes" options={{ title: 'Recovery codes' }} />
       <Stack.Screen name="sign-ins" options={{ title: 'Sign-in activity' }} />
       <Stack.Screen name="appearance" options={{ title: 'Appearance' }} />
       <Stack.Screen name="counties" options={{ title: 'Counties' }} />

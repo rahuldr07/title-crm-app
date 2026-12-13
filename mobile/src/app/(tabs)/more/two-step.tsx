@@ -1,247 +1,189 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
-import { Alert, Linking, Platform, Pressable, Share, View } from 'react-native'
-import { SvgXml } from 'react-native-svg'
-import { useSession } from '@/auth/session'
-import { source } from '@/data/hooks'
-import { needsStepUp } from '@/data/source'
-import type { AuthenticatorSetup, SecondFactors, StepUpKind } from '@/data/types'
+import { router } from 'expo-router'
+import { useState, type ReactNode } from 'react'
+import { Alert, View } from 'react-native'
+import Animated, { FadeInDown } from 'react-native-reanimated'
+import { FACTORS_KEY, source } from '@/data/hooks'
 import { radius, space, useTheme } from '@/theme'
-import { CODE_LENGTH, CodeBoxes } from '@/ui/code'
 import { feel } from '@/ui/haptics'
-import { Banner, Button, Card, Failed, Field, Icon, IconTile, Linger, ListRow, Loading, Screen, SectionHeader, Sheet, Text } from '@/ui/kit'
+import { Button, Card, Failed, Icon, Loading, Screen, SectionHeader, Sheet, Text, type IconName } from '@/ui/kit'
+import { useStepUp } from '@/ui/stepup'
 
-const KEY = ['second-factors']
+const CODES = 10
 
-const groups = (secret: string) => secret.replace(/\s/g, '').match(/.{1,4}/g)?.join(' ') ?? secret
+function Medal({ strong }: { strong: boolean }) {
+  const { c } = useTheme()
+  const fg = strong ? c.success : c.warning
+  const bg = strong ? c.successSoft : c.warningSoft
+  return (
+    <View style={{ width: 84, height: 84, borderRadius: 42, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: 60, height: 60, borderRadius: 30, backgroundColor: fg, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name={strong ? 'shield-checkmark' : 'shield-half'} size={30} color="#FFFFFF" />
+      </View>
+    </View>
+  )
+}
 
-function Tag({ on, text }: { on: boolean; text: string }) {
+function Meter({ parts }: { parts: [string, boolean][] }) {
   const { c } = useTheme()
   return (
-    <View style={{ paddingHorizontal: 10, height: 26, borderRadius: radius.pill, justifyContent: 'center', backgroundColor: on ? c.successSoft : c.surfaceMuted }}>
-      <Text v="caption" style={{ color: on ? c.success : c.textSecondary }}>
+    <View style={{ gap: space[2], alignSelf: 'stretch' }}>
+      <View style={{ flexDirection: 'row', gap: 6 }}>
+        {parts.map(([k, on]) => (
+          <View key={k} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: on ? c.success : c.border }} />
+        ))}
+      </View>
+      <View style={{ flexDirection: 'row' }}>
+        {parts.map(([k, on]) => (
+          <View key={k} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+            <Icon name={on ? 'checkmark-circle' : 'ellipse-outline'} size={14} color={on ? c.success : c.textMuted} />
+            <Text v="caption" tone={on ? 'secondary' : 'muted'}>
+              {k}
+            </Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  )
+}
+
+function Tile({ icon, tone }: { icon: IconName; tone: 'accent' | 'success' | 'muted' }) {
+  const { c } = useTheme()
+  const [bg, fg] = tone === 'success' ? [c.successSoft, c.success] : tone === 'accent' ? [c.accentSoft, c.accent] : [c.surfaceMuted, c.textSecondary]
+  return (
+    <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
+      <Icon name={icon} size={22} color={fg} />
+    </View>
+  )
+}
+
+function State({ on, text }: { on: boolean; text: string }) {
+  const { c } = useTheme()
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, height: 26, borderRadius: radius.pill, backgroundColor: on ? c.successSoft : c.surfaceMuted }}>
+      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: on ? c.success : c.textMuted }} />
+      <Text v="caption" style={{ color: on ? c.successText : c.textSecondary }}>
         {text}
       </Text>
     </View>
   )
 }
 
-function Link({ label, onPress }: { label: string; onPress: () => void }) {
-  const { c } = useTheme()
+function Method({ icon, tone, title, text, state, children, delay }: { icon: IconName; tone: 'accent' | 'success' | 'muted'; title: string; text: string; state: ReactNode; children?: ReactNode; delay: number }) {
   return (
-    <Pressable accessibilityRole="button" hitSlop={10} onPress={onPress} style={{ minHeight: 32, justifyContent: 'center', alignSelf: 'center' }}>
-      <Text v="subhead" style={{ fontWeight: '600', color: c.accent }}>
-        {label}
-      </Text>
-    </Pressable>
-  )
-}
-
-function StepUpSheet({ hasApp, onClose, onDone }: { hasApp: boolean; onClose: () => void; onDone: () => void }) {
-  const [kind, setKind] = useState<StepUpKind>(hasApp ? 'totp' : 'password')
-  const [value, setValue] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const send = async (v: string) => {
-    setBusy(true)
-    setError(null)
-    try {
-      await source.stepUp(kind, v.trim())
-      feel('done')
-      onDone()
-    } catch (e) {
-      feel('failed')
-      setValue('')
-      setError(e instanceof Error ? e.message : 'That did not match. Try again.')
-    } finally {
-      setBusy(false)
-    }
-  }
-  const pick = (k: StepUpKind) => (feel('pick'), setKind(k), setValue(''), setError(null))
-  return (
-    <Sheet open onClose={onClose} title="Confirm it's you" subtitle={kind === 'totp' ? 'Enter the 6-digit code from your authenticator app. You stay confirmed for 5 minutes.' : kind === 'password' ? 'Enter your password. You stay confirmed for 5 minutes.' : 'Enter one of your saved recovery codes. It is used up after this.'}>
-      {kind === 'totp' ? (
-        <CodeBoxes key={kind} value={value} onChange={setValue} onComplete={(v) => void send(v)} disabled={busy} invalid={!!error} />
-      ) : (
-        <Field key={kind} label={kind === 'password' ? 'Password' : 'Recovery code'} value={value} onChange={setValue} secure={kind === 'password'} autoFocus autoCapitalize="none" autoCorrect={false} onSubmitEditing={() => value && void send(value)} />
-      )}
-      {error ? <Banner tone="danger" icon="alert-circle-outline" text={error} /> : null}
-      <Button label="Confirm" busy={busy} disabled={kind === 'totp' ? value.length < CODE_LENGTH : value.trim().length < 4} onPress={() => void send(value)} />
-      {kind !== 'totp' && hasApp ? <Link label="Use my authenticator app" onPress={() => pick('totp')} /> : null}
-      {kind !== 'password' ? <Link label="Use my password" onPress={() => pick('password')} /> : null}
-      {kind !== 'recovery_code' ? <Link label="Use a recovery code" onPress={() => pick('recovery_code')} /> : null}
-    </Sheet>
-  )
-}
-
-function SetupSheet({ setup, replacing, onClose, onDone }: { setup: AuthenticatorSetup; replacing: boolean; onClose: () => void; onDone: (f: SecondFactors) => void }) {
-  const { c } = useTheme()
-  const [step, setStep] = useState<1 | 2>(1)
-  const [code, setCode] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const open = async () => {
-    feel('press')
-    try {
-      await Linking.openURL(setup.uri)
-    } catch {
-      Alert.alert('No authenticator app found', 'Install one such as Google Authenticator, Microsoft Authenticator or 1Password, then come back. You can also type the key shown here.')
-    }
-  }
-  const confirm = async (v: string) => {
-    setBusy(true)
-    setError(null)
-    try {
-      const f = await source.confirmAuthenticator(v)
-      feel('done')
-      onDone(f)
-    } catch (e) {
-      feel('failed')
-      setCode('')
-      setError(e instanceof Error ? e.message : 'That code did not match. Try the newest code in the app.')
-    } finally {
-      setBusy(false)
-    }
-  }
-  return step === 1 ? (
-    <Sheet open onClose={onClose} title={replacing ? 'Move to a new authenticator' : 'Add your authenticator app'} subtitle={replacing ? 'Your old app keeps working until the new one is confirmed.' : 'Step 1 of 2. Add Title CRM to an app like Google Authenticator, Microsoft Authenticator or 1Password.'}>
-      {Platform.OS !== 'web' ? <Button label="Open authenticator app" icon="open-outline" onPress={() => void open()} /> : null}
-      <View style={{ flexDirection: 'row', gap: space[4], alignItems: 'center' }}>
-        <View style={{ padding: space[2], borderRadius: 12, backgroundColor: '#FFFFFF' }}>
-          <SvgXml xml={setup.qr_svg} width={112} height={112} />
+    <Animated.View entering={FadeInDown.delay(delay).duration(260)}>
+      <Card style={{ gap: space[3] }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
+          <Tile icon={icon} tone={tone} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text v="headline">{title}</Text>
+            <Text v="footnote" tone="secondary">
+              {text}
+            </Text>
+          </View>
+          {state}
         </View>
-        <View style={{ flex: 1, gap: space[1] }}>
-          <Text v="footnote" tone="secondary">
-            Using another phone? Scan this code with it.
-          </Text>
-          <Text v="footnote" tone="muted" style={{ marginTop: space[2] }}>
-            Or type this key
-          </Text>
-          <Text v="code" selectable style={{ fontSize: 15, letterSpacing: 1, color: c.text }}>
-            {groups(setup.secret)}
-          </Text>
-        </View>
-      </View>
-      <Button label="I've added it" variant="secondary" onPress={() => (feel('pick'), setStep(2))} />
-    </Sheet>
-  ) : (
-    <Sheet open onClose={onClose} title="Enter the code it shows" subtitle="Step 2 of 2. Type the 6-digit code your authenticator app shows for Title CRM.">
-      <CodeBoxes value={code} onChange={(v) => (setCode(v), error && setError(null))} onComplete={(v) => void confirm(v)} disabled={busy} invalid={!!error} />
-      {error ? <Banner tone="danger" icon="alert-circle-outline" text={error} /> : null}
-      <Button label="Turn on" busy={busy} disabled={code.length < CODE_LENGTH} onPress={() => void confirm(code)} />
-      <Link label="Back to the key" onPress={() => (setStep(1), setCode(''), setError(null))} />
-    </Sheet>
+        {children}
+      </Card>
+    </Animated.View>
   )
 }
 
-function CodesSheet({ codes, onClose }: { codes: string[]; onClose: () => void }) {
+function Dots({ left }: { left: number }) {
   const { c } = useTheme()
-  const { me } = useSession()
-  const share = () => void Share.share({ message: `Title CRM recovery codes${me?.email ? ` for ${me.email}` : ''}. Each works once.\n\n${codes.join('\n')}` })
   return (
-    <Sheet open onClose={onClose} title="Save your recovery codes" subtitle="Use one if you lose your phone. Each code works once. Your old codes stopped working just now.">
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', padding: space[3], borderRadius: radius.card, backgroundColor: c.surfaceMuted }}>
-        {codes.map((x) => (
-          <Text key={x} v="code" selectable style={{ width: '50%', paddingVertical: 6, fontSize: 15, textAlign: 'center', color: c.text }}>
-            {x}
-          </Text>
-        ))}
-      </View>
-      <Button label="Share or save" icon="share-outline" variant="secondary" onPress={share} />
-      <Button label="I've saved them" onPress={() => (feel('done'), onClose())} />
-    </Sheet>
+    <View style={{ flexDirection: 'row', gap: 5, alignItems: 'center' }}>
+      {Array.from({ length: CODES }, (_, i) => (
+        <View key={i} style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: i < left ? c.accent : c.border }} />
+      ))}
+    </View>
   )
 }
-
-type Open = { kind: 'stepup'; retry: () => void } | { kind: 'setup'; setup: AuthenticatorSetup } | { kind: 'codes'; codes: string[] } | { kind: 'manage' } | null
 
 export default function TwoStep() {
   const { c } = useTheme()
   const qc = useQueryClient()
-  const q = useQuery({ queryKey: KEY, queryFn: () => source.secondFactors() })
-  const [open, setOpen] = useState<Open>(null)
-  const [busy, setBusy] = useState<string | null>(null)
+  const q = useQuery({ queryKey: FACTORS_KEY, queryFn: () => source.secondFactors() })
   const f = q.data
-  const save = (next: SecondFactors) => qc.setQueryData(KEY, next)
-
-  const guarded = async (name: string, run: () => Promise<void>) => {
-    setBusy(name)
-    try {
-      await run()
-    } catch (e) {
-      if (needsStepUp(e)) setOpen({ kind: 'stepup', retry: () => void guarded(name, run) })
-      else {
-        feel('failed')
-        Alert.alert('That did not work', e instanceof Error ? e.message : 'Try again in a moment.')
-      }
-    } finally {
-      setBusy(null)
-    }
-  }
-
-  const setUp = () => guarded('setup', async () => setOpen({ kind: 'setup', setup: await source.startAuthenticator() }))
-  const codes = () => guarded('codes', async () => {
-    const list = await source.newRecoveryCodes()
-    save({ ...f!, recovery_codes_left: list.length })
-    setOpen({ kind: 'codes', codes: list })
-  })
-  const remove = () =>
-    Alert.alert('Remove the authenticator?', 'You will sign in with a code sent to your email instead.', [
-      { text: 'Keep it', style: 'cancel' },
-      { text: 'Remove', style: 'destructive', onPress: () => void guarded('remove', async () => (save(await source.removeAuthenticator()), feel('careful'))) },
-    ])
+  const [manage, setManage] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const { guard, sheet } = useStepUp(!!f?.authenticator)
 
   if (q.isPending) return <Loading />
   if (!f) return <Failed error={q.error} onRetry={() => void q.refetch()} />
 
+  const app = f.authenticator
+  const left = f.recovery_codes_left
+  const strong = app && left > 0
+  const remove = () =>
+    Alert.alert('Remove the authenticator?', 'You will sign in with a code sent to your work email instead. We email you a notice.', [
+      { text: 'Keep it', style: 'cancel' },
+      {
+        text: 'Remove',
+        style: 'destructive',
+        onPress: () =>
+          void guard(async () => {
+            setBusy(true)
+            try {
+              qc.setQueryData(FACTORS_KEY, await source.removeAuthenticator())
+              feel('careful')
+            } finally {
+              setBusy(false)
+            }
+          }),
+      },
+    ])
+  const newCodes = () =>
+    left
+      ? Alert.alert('Make new recovery codes?', `Your ${left} unused codes stop working as soon as the new ones are made.`, [
+          { text: 'Not now', style: 'cancel' },
+          { text: 'Make new codes', onPress: () => router.push('/more/recovery-codes') },
+        ])
+      : router.push('/more/recovery-codes')
+
   return (
     <Screen>
-      <Card hero style={{ gap: space[2] }}>
-        <IconTile name="shield-checkmark-outline" tone={c.accent} />
-        <Text v="headline" style={{ marginTop: space[1] }}>
-          {f.authenticator ? 'Your account has extra protection' : 'Add an authenticator app'}
-        </Text>
-        <Text v="subhead" tone="secondary">
-          {f.authenticator ? 'After your password, Title CRM asks for a code from your authenticator app. It works even with no signal.' : 'After your password, Title CRM asks for a second check. An authenticator app is faster than waiting for an email and works with no signal.'}
-        </Text>
-        {!f.authenticator ? <Button label="Set up authenticator app" icon="add" busy={busy === 'setup'} onPress={() => void setUp()} style={{ marginTop: space[2] }} /> : null}
-      </Card>
+      <Animated.View entering={FadeInDown.duration(280)}>
+        <Card hero style={{ alignItems: 'center', gap: space[3], paddingVertical: space[6] }}>
+          <Medal strong={strong} />
+          <View style={{ alignItems: 'center', gap: 4 }}>
+            <Text v="title" style={{ textAlign: 'center' }}>
+              {strong ? 'Strong protection' : app ? 'Almost there' : 'Make your sign-in stronger'}
+            </Text>
+            <Text v="subhead" tone="secondary" style={{ textAlign: 'center', maxWidth: 300 }}>
+              {strong ? 'Signing in needs your password and a code from your phone.' : app ? 'Save recovery codes so you can still get in if you lose your phone.' : 'An authenticator app gives you a code in a second, even with no signal.'}
+            </Text>
+          </View>
+          <Meter parts={[['Password', true], ['Authenticator', app], ['Backup codes', left > 0]]} />
+          {!app ? (
+            <Button label="Set up authenticator app" icon="add" onPress={() => (feel('press'), router.push('/more/authenticator'))} style={{ alignSelf: 'stretch', marginTop: space[2] }} />
+          ) : !left ? (
+            <Button label="Save recovery codes" icon="key-outline" onPress={newCodes} style={{ alignSelf: 'stretch', marginTop: space[2] }} />
+          ) : null}
+        </Card>
+      </Animated.View>
       <SectionHeader label="Ways to verify" />
-      <Card flush>
-        <ListRow title="Authenticator app" subtitle={f.authenticator ? 'Codes from the app on your phone' : 'Not set up'} leading={<IconTile name="phone-portrait-outline" />} trailing={<Tag on={f.authenticator} text={f.authenticator ? 'On' : 'Off'} />} onPress={() => (f.authenticator ? setOpen({ kind: 'manage' }) : void setUp())} />
-        <ListRow title="Email code" subtitle="A code sent to your work email" leading={<IconTile name="mail-outline" />} trailing={<Tag on text="On" />} />
-        <ListRow title="Recovery codes" subtitle={f.recovery_codes_left ? `${f.recovery_codes_left} left. Use one if you lose your phone.` : 'None saved yet'} leading={<IconTile name="key-outline" />} trailing={<Text v="subhead" style={{ fontWeight: '600', color: c.accent }}>{f.recovery_codes_left ? 'New codes' : 'Make codes'}</Text>} onPress={() => void codes()} last />
-      </Card>
-      <View style={{ flexDirection: 'row', gap: space[2], paddingHorizontal: space[1], marginTop: space[3] }}>
-        <Icon name="information-circle-outline" size={16} color={c.textMuted} />
+      <View style={{ gap: space[3] }}>
+        <Method icon="phone-portrait-outline" tone={app ? 'success' : 'accent'} title="Authenticator app" text={app ? 'Codes from the app on your phone' : 'Google Authenticator, Microsoft Authenticator, 1Password and others'} state={<State on={app} text={app ? 'On' : 'Off'} />} delay={60}>
+          {app ? <Button label="Manage" variant="secondary" size="md" busy={busy} onPress={() => (feel('pick'), setManage(true))} /> : null}
+        </Method>
+        <Method icon="mail-outline" tone="muted" title="Email code" text="A code sent to your work email. Always available." state={<State on text="On" />} delay={120} />
+        <Method icon="key-outline" tone={left ? 'success' : 'accent'} title="Recovery codes" text={left ? `${left} of ${CODES} left. Each works once if you lose your phone.` : 'One-time codes to get in if you lose your phone'} state={<State on={left > 0} text={left ? 'Saved' : 'None'} />} delay={180}>
+          {left ? <Dots left={left} /> : null}
+          {left || !app ? <Button label={left ? 'Make new codes' : 'Make codes'} variant="secondary" size="md" onPress={newCodes} /> : null}
+        </Method>
+      </View>
+      <View style={{ flexDirection: 'row', gap: space[2], paddingHorizontal: space[1], marginTop: space[4] }}>
+        <Icon name="mail-unread-outline" size={16} color={c.textMuted} />
         <Text v="footnote" tone="muted" style={{ flex: 1 }}>
-          Changes here ask you to confirm it is you, and we email you a notice each time.
+          Every change here asks you to confirm it is you, and we email you a notice so you know if someone else tried.
         </Text>
       </View>
-      <Sheet open={open?.kind === 'manage'} onClose={() => setOpen(null)} title="Authenticator app">
-        <Card flush>
-          <ListRow compact title="Move to a new phone or app" leading={<Icon name="swap-horizontal-outline" color={c.textSecondary} />} onPress={() => (setOpen(null), void setUp())} />
-          <ListRow compact title="Remove authenticator" danger leading={<Icon name="trash-outline" color={c.danger} />} onPress={() => (setOpen(null), remove())} last />
-        </Card>
-        <Button label="Not now" variant="ghost" onPress={() => setOpen(null)} />
+      <Sheet open={manage} onClose={() => setManage(false)} title="Authenticator app" subtitle="It is on. Signing in asks for its 6-digit code.">
+        <Button label="Move to a new phone or app" icon="swap-horizontal-outline" variant="secondary" onPress={() => (setManage(false), router.push('/more/authenticator'))} />
+        <Button label="Remove authenticator" icon="trash-outline" variant="ghost" onPress={() => (setManage(false), remove())} />
       </Sheet>
-      <Linger>{open?.kind === 'stepup' ? <StepUpSheet hasApp={f.authenticator} onClose={() => setOpen(null)} onDone={() => { const r = open.retry; setOpen(null); r() }} /> : null}</Linger>
-      <Linger>
-        {open?.kind === 'setup' ? (
-          <SetupSheet
-            setup={open.setup}
-            replacing={f.authenticator}
-            onClose={() => setOpen(null)}
-            onDone={(next) => {
-              const had = f.recovery_codes_left
-              save(next)
-              setOpen(null)
-              if (!had) void codes()
-            }}
-          />
-        ) : null}
-      </Linger>
-      <Linger>{open?.kind === 'codes' ? <CodesSheet codes={open.codes} onClose={() => setOpen(null)} /> : null}</Linger>
+      {sheet}
     </Screen>
   )
 }

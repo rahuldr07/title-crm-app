@@ -457,3 +457,5 @@ export const useReopenDraft = (id: string) => {
 
 export const useOrderFiles = (orderId: string) => useQuery({ queryKey: ['order-files', orderId], queryFn: () => source.orderFiles(orderId), enabled: !!orderId })
 export const useFileData = (fileId: string) => useQuery({ queryKey: ['file-data', fileId], queryFn: () => source.fileData(fileId), enabled: !!fileId, staleTime: 10 * 60_000, gcTime: 15 * 60_000 })
+
+export const FACTORS_KEY = ['second-factors']
