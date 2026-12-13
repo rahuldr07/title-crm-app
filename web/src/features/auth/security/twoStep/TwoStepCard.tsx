@@ -332,10 +332,15 @@ export function TwoStepCard({ t }: { t: TwoStep }) {
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="tf-heading">Two-step sign-in</h3>
-              {t.factors ? <Chip kind={on ? 'v' : 'r'}>{on ? 'Protected' : 'Password only'}</Chip> : null}
+              {t.factors ? <Chip kind={on ? 'v' : 'n'}>{on ? 'On' : 'Off'}</Chip> : null}
+              <Chip plain>Optional</Chip>
               {t.demo ? <Chip plain>Demo, nothing is saved</Chip> : null}
             </div>
-            <p className="mt-1 text-sm text-(--ink2)">A code from your phone on top of your password, so someone with your password still cannot get in.</p>
+            <p className="mt-1 text-sm text-(--ink2)">
+              {on
+                ? 'You sign in with your password and a code from your phone. You can turn this off at any time.'
+                : 'You sign in with just your password. Turn this on if you want a code from your phone as well, so a stolen password is not enough.'}
+            </p>
           </div>
         </div>
         {t.loading ? (

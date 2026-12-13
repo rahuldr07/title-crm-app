@@ -223,7 +223,7 @@ export function OriginalTwoStepCard({ t }: { t: TwoStep }) {
               </div>
             ) : null}
             <Note top={12} margin={0}>
-              {on ? 'Sign-in asks for a code from your authenticator app after the password.' : 'Add a code from an authenticator app to sign-in, so a password alone is not enough.'}
+              {on ? 'Optional. Sign-in asks for a code from your authenticator app after the password. You can turn it off at any time.' : 'Optional. You sign in with just your password. Set up an authenticator app if you want a code as well.'}
             </Note>
           </>
         )}

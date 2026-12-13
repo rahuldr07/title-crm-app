@@ -42,6 +42,9 @@ is live.
   six-digit code), move it to a new phone, turn it off, and make ten recovery codes to copy or
   download. It uses the server's second-factor endpoints behind the usual step-up check; a demo
   session walks through it with a fixed demo key that a real app can scan, and saves nothing.
+  It is optional for each person: without it they sign in with just their password, and the
+  card says so. Only the company-wide `second_factor_required` setting (off by default) makes it
+  compulsory.
 - 12 Dec (branch `ui-switch`): the leave form's Who else is on leave panel shows only approved
   leave in the person's own departments unless the viewer holds `leave.view`, covers every month
   the request runs into, and is hidden while leave comes from the server. Order documents keep
