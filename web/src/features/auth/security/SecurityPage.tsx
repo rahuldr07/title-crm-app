@@ -1,4 +1,5 @@
 import { Refusal } from '@/shared/lib/refusal'
+import { TwoStepSection } from './twoStep/TwoStepSection'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useGo } from '@/shared/hooks/useGo'
@@ -167,6 +168,9 @@ export default function SecurityPage() {
       <>
         <PageHead title="Security" sub="Where you are signed in, and every sign-in for the last 90 days. Only you see this page." />
         <Note margin={0}>This demo session did not come through the sign-in service, so nothing is recorded for it.</Note>
+        <section aria-label="Two-step sign-in">
+          <TwoStepSection />
+        </section>
         <section aria-labelledby="sec-devices">
           <SectionHead id="sec-devices">My devices</SectionHead>
           <Card>
@@ -240,6 +244,9 @@ export default function SecurityPage() {
           The company log, privacy and support access are in Settings › Security and company log.
         </Banner>
       ) : null}
+      <section aria-label="Two-step sign-in">
+        <TwoStepSection />
+      </section>
       <section aria-labelledby="sec-devices">
         <SectionHead id="sec-devices">My devices</SectionHead>
         <Devices />

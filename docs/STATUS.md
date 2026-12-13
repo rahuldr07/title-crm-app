@@ -37,6 +37,11 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 13 Dec (branch `ui-switch`): Security has a Two-step sign-in section in both layouts. You set up
+  an authenticator app (scan the QR code, type the key or open it on the same device, then enter a
+  six-digit code), move it to a new phone, turn it off, and make ten recovery codes to copy or
+  download. It uses the server's second-factor endpoints behind the usual step-up check; a demo
+  session walks through it with a fixed demo key that a real app can scan, and saves nothing.
 - 12 Dec (branch `ui-switch`): the leave form's Who else is on leave panel shows only approved
   leave in the person's own departments unless the viewer holds `leave.view`, covers every month
   the request runs into, and is hidden while leave comes from the server. Order documents keep
