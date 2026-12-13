@@ -40,7 +40,9 @@ function Setup({ t }: { t: TwoStep }) {
           body: (
             <div className="flex flex-wrap items-start gap-5">
               <img src={pairing.qr} alt="QR code to scan with your authenticator app" width={168} height={168} className="block size-42 bg-white p-2" />
+              <div className="min-w-64 flex-1">
               <DetailList
+                gap={16}
                 rows={[
                   [
                     'Key',
@@ -59,6 +61,7 @@ function Setup({ t }: { t: TwoStep }) {
                   ],
                 ]}
               />
+              </div>
             </div>
           ),
         },

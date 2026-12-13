@@ -291,10 +291,14 @@ function Overview({ t }: { t: TwoStep }) {
           title="Recovery codes"
           status={left > 0 ? <Chip kind={left <= 3 ? 'r' : 'v'}>{left} of 10 left</Chip> : <Chip kind="n">None</Chip>}
           actions={
-            <Btn variant="outline" size="sm" busy={t.busy === 'codes'} disabled={!anyFactor} why="Set up the authenticator app first." onClick={t.renew}>
-              <Icon name="repeat" size={16} />
-              {left > 0 ? 'Make new codes' : 'Make codes'}
-            </Btn>
+            anyFactor ? (
+              <Btn variant="outline" size="sm" busy={t.busy === 'codes'} onClick={t.renew}>
+                <Icon name="repeat" size={16} />
+                {left > 0 ? 'Make new codes' : 'Make codes'}
+              </Btn>
+            ) : (
+              <span className="text-sm text-(--ink2)">Made for you once the app is set up.</span>
+            )
           }
         >
           {left > 0 ? (left <= 3 ? 'You are running low. Make a new set before you lose your phone.' : 'One-time codes for when your phone is not with you.') : 'One-time codes for when your phone is not with you.'}
