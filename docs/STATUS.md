@@ -37,6 +37,7 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
+- 15 Dec: People › Performance (`/performance`, for `people` or `assign`), rebuilt on seed deliveries and QC ratings after the owner's Complete Insights reference: Employee performance (period results, best badge, metric cards, next step, trends, annual review with a hike draft kept in this browser, improvement plan, profile with reports to mark read) and Team performance (rankings, coaching priority, company awards, full results, how scoring works). Search errors are QC defects on Search ratings; Search QC, Typing QC and RTS are scored on time only. On `ui-switch` it is in both layouts and the initial-JS budget stays 280 KB.
 - 13 Dec (branch `ui-switch`): Security has a Two-step sign-in section in both layouts. You set up
   an authenticator app (scan the QR code, type the key or open it on the same device, then enter a
   six-digit code), move it to a new phone, turn it off, and make ten recovery codes to copy or

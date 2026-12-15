@@ -13,6 +13,7 @@ const OF_ROUTE: Record<string, IconName> = {
   '/clients': 'target',
   '/billing': 'dollar',
   '/people': 'people',
+  '/performance': 'chart',
   '/time': 'clock',
   '/payroll': 'rupee',
   '/hiring': 'userplus',

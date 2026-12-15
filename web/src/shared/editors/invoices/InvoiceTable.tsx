@@ -7,6 +7,7 @@ import type { Client, Invoice } from '@/data/types'
 import { DataTable, type DataRow } from '@/shared/ui/DataTable'
 import type { DataTableProps } from '@/shared/ui/tableModel'
 import { Chip } from '@/shared/ui/Chip'
+import { useVariant } from '@/shared/lib/appearance'
 
 const InvoiceAction = ({ invoice: i, onSend, onPay }: { invoice: Invoice; onSend: (i: Invoice) => void; onPay: (i: Invoice) => void }) =>
   !i.sent ? (
@@ -39,6 +40,7 @@ export function InvoiceTable({
   onClient?: (code: string) => void
   clients: Client[]
 }) {
+  const plain = useVariant() === 'reference' ? 'text-foreground' : undefined
   const data: DataRow[] = rows.map((i) => {
     const bal = balance(i)
     const due = dueOn(i, clients.find((c) => c.n === i.cl)?.terms ?? '')
@@ -63,7 +65,7 @@ export function InvoiceTable({
         },
         ...(oneClient
           ? []
-          : [{ v: onClient ? <LinkButton onClick={() => onClient(i.cl)}>{i.cl}</LinkButton> : i.cl, s: i.code !== i.cl ? i.code : undefined, sort: i.cl }]),
+          : [{ v: onClient ? <LinkButton className={plain} onClick={() => onClient(i.cl)}>{i.cl}</LinkButton> : i.cl, s: i.code !== i.cl ? i.code : undefined, sort: i.cl }]),
         { v: money(i.amt), mono: true, sort: i.amt, s: `${i.orders.toLocaleString()} order${i.orders === 1 ? '' : 's'}` },
         bal > 0
           ? {

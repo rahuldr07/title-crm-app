@@ -71,8 +71,9 @@ function Inbox() {
   const [listed, setListed] = useState(() => docsKept(me.id).list ?? true)
   const turned = useRef(false)
   const bar = useRef<HTMLDivElement>(null)
-  const at = Math.max(0, drafts.findIndex((d) => d.id === cur))
-  const draft: WireDraft | null = drafts[at] ?? null
+  const found = drafts.findIndex((d) => d.id === cur)
+  const at = Math.max(0, found)
+  const draft: WireDraft | null = found >= 0 ? (drafts[found] ?? null) : null
   const set = useDraftDocuments(draft)
   const history = useDraftHistory(draft)
   const rows = useMemo(() => (draft ? rowsOf(draft, names) : []), [draft, names])
@@ -269,13 +270,15 @@ function Inbox() {
           </span>
         </span>
       </div>
-      {!loading && draft ? <InboxQueue drafts={drafts} current={draft.id} shown={!shut} onPick={(id) => (id === draft.id ? setShut(!shut) : go(id))} names={names} server={server} id={LIST_ID} hidden={!listed} /> : null}
+      {!loading && drafts.length ? <InboxQueue drafts={drafts} current={draft?.id ?? null} shown={!shut} onPick={(id) => (id === draft?.id ? setShut(!shut) : go(id))} names={names} server={server} id={LIST_ID} hidden={!listed} /> : null}
       <DocDock set={set} target={target} spots={spots} onPoint={setLit} open={open} onOpen={setOpen} popOut={draft ? `/orders/inbox/${draft.id}/form` : null} button={false} mainMin={DOCK_ROOM.reviewRem}>
         {loading ? (
           <Note>Loading the drafts from the server.</Note>
+        ) : shut ? null : !draft && drafts.length ? (
+          <Note>Pick an email above to see its details.</Note>
         ) : !draft ? (
           <Note>{view === 'waiting' ? 'No emails waiting. Each email forwarded to the address below becomes a draft here, and becomes an order when a person creates it, or by itself for clients switched on.' : 'Nothing here.'}</Note>
-        ) : shut ? null : (
+        ) : (
           <div className="@container">
             <div className="grid gap-(--stack)">
               <div ref={details} className="@container min-w-0 rounded-card border border-border p-(--card-pad)">

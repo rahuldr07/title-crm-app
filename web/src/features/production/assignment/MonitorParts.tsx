@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Btn, LinkButton } from '@/shared/ui/Button'
 import { DataTable } from '@/shared/ui/DataTable'
+import { useVariant } from '@/shared/lib/appearance'
 import { Note } from '@/shared/ui/Layout'
 import type { Member, Task, Totals } from './monitor'
 import type { ChartRow } from './MonitorCharts'
@@ -96,6 +97,7 @@ const lateRisk = (late: number, risk: number) => (
 )
 
 export function DeptTable({ rows, onPick, onNotify }: { rows: readonly ChartRow[]; onPick: (d: string) => void; onNotify: (d: string) => void }) {
+  const btn = useRowBtns()
   return (
     <DataTable
       noun="departments"
@@ -117,14 +119,14 @@ export function DeptTable({ rows, onPick, onNotify }: { rows: readonly ChartRow[
         onClick: () => onPick(d.key),
         label: `Show ${d.name}`,
         c: [
-          { v: d.name, s: d.t.late ? 'Delayed' : d.t.risk ? 'At risk' : 'On track', ...(d.t.late ? { bad: true } : {}) },
+          { raw: <b className="text-15 font-semibold text-accent-text">{d.name}</b>, sort: d.name, s: d.t.late ? 'Delayed' : d.t.risk ? 'At risk' : 'On track', ...(d.t.late ? { bad: true } : {}) },
           { v: d.t.total, mono: true },
           { v: d.t.done, mono: true },
           { v: d.t.pending, mono: true },
           { v: d.t.risk, mono: true, ...(d.t.risk ? { tone: 'warn' as const } : {}) },
           { v: d.t.late, mono: true, ...(d.t.late ? { tone: 'bad' as const } : {}) },
           { raw: <Progress pct={d.t.pct} />, sort: d.t.pct },
-          { raw: <Btn variant="ghost" size="sm" className={ROW_BTN} onClick={() => onNotify(d.key)}>Notify lead</Btn> },
+          { raw: <Btn variant="ghost" size="sm" className={btn.notify} onClick={() => onNotify(d.key)}>Notify lead</Btn> },
         ],
       }))}
       emptyText="Nobody is on the assignment roster yet."
@@ -134,7 +136,17 @@ export function DeptTable({ rows, onPick, onNotify }: { rows: readonly ChartRow[
 
 const FIRST = 6
 
+const QUEUE_BTN = 'border-transparent bg-accent-soft text-accent-text hover:bg-accent-soft hover:brightness-95'
+
+const NOTIFY_BTN = 'border-transparent bg-hue-violet-soft text-hue-violet-text hover:bg-hue-violet-soft hover:brightness-95'
+
+function useRowBtns() {
+  const reference = useVariant() === 'reference'
+  return reference ? { queue: QUEUE_BTN, notify: NOTIFY_BTN } : { queue: ROW_BTN, notify: ROW_BTN }
+}
+
 export function StaffTable({ members, onQueue, onNotify }: { members: readonly Member[]; onQueue: (id: string) => void; onNotify: (m: Member) => void }) {
+  const btn = useRowBtns()
   const [all, setAll] = useState(false)
   const [query, setQuery] = useState('')
   const shown = all || query.trim() || members.length <= FIRST ? members : members.slice(0, FIRST)
@@ -147,7 +159,7 @@ export function StaffTable({ members, onQueue, onNotify }: { members: readonly M
       {...(members.length > FIRST && !query.trim() ? { below: <LinkButton onClick={() => setAll(!all)}>{all ? 'Show fewer' : `View all staff (${members.length})`}</LinkButton> } : {})}
       mobile="cards"
       min={980}
-      search="Search people"
+      search="Search by staff member or department"
       cols={[
         { l: 'Staff member', w: 210, f: 0, card: 'primary' },
         { l: 'Department', w: 120, f: 0 },
@@ -170,14 +182,14 @@ export function StaffTable({ members, onQueue, onNotify }: { members: readonly M
             { v: load, mono: true },
             { v: x.done, mono: true },
             { v: x.pending, mono: true, ...(x.carried ? { s: `${x.carried} from previous days` } : {}) },
-            { raw: lateRisk(x.late, x.risk), sort: x.late * 100 + x.risk },
+            { raw: <div className="pl-6">{lateRisk(x.late, x.risk)}</div>, sort: x.late * 100 + x.risk },
             { raw: <div className="w-20"><span className="font-mono tabular-nums">{`${load} / ${x.cap}`}</span><Track pct={x.cap ? (100 * load) / x.cap : 0} tone={load > x.cap ? 'bad' : 'blue'} /></div>, sort: x.cap ? load / x.cap : 0 },
             { v: hoursText(x.hours), sort: x.hours },
             {
               raw: (
                 <div className="flex gap-2">
-                  <Btn variant="ghost" size="sm" className={ROW_BTN} onClick={() => onQueue(x.id)}>Queue</Btn>
-                  <Btn variant="ghost" size="sm" className={ROW_BTN} onClick={() => onNotify(x)}>Notify</Btn>
+                  <Btn variant="ghost" size="sm" className={btn.queue} onClick={() => onQueue(x.id)}>Queue</Btn>
+                  <Btn variant="ghost" size="sm" className={btn.notify} onClick={() => onNotify(x)}>Notify</Btn>
                 </div>
               ),
             },
@@ -190,12 +202,14 @@ export function StaffTable({ members, onQueue, onNotify }: { members: readonly M
 }
 
 export function OrderQueue({ tasks, at, onOpen, onNotify, memberOf, emptyText }: { tasks: readonly Task[]; at: Date; onOpen: (n: string) => void; onNotify: (m: Member) => void; memberOf: (id: string) => Member | undefined; emptyText: string }) {
+  const btn = useRowBtns()
   return (
     <DataTable
       noun="stages"
       pageSize={FIRST}
       mobile="cards"
       min={780}
+      search="Search by order no., stage or owner"
       cols={[
         { l: 'Order', w: 130, f: 0, card: 'primary' },
         { l: 'Stage / owner', w: 170, f: 0, card: 'secondary' },
@@ -209,12 +223,13 @@ export function OrderQueue({ tasks, at, onOpen, onNotify, memberOf, emptyText }:
           id: k.id,
           onClick: () => onOpen(k.order),
           label: `Open ${k.order}`,
+          search: `${k.order} ${k.stage} ${k.owner}`,
           c: [
             { v: k.order, id: true },
             { v: k.stage, s: k.owner },
             { v: clockText(k, at), tone: k.late ? 'bad' : k.risk ? 'warn' : 'ok', sort: k.at?.getTime() ?? Infinity },
             { v: k.reason, ...(k.hours ? { s: `Stage budget ${hoursText(k.hours)}` } : {}) },
-            { raw: who ? <Btn variant="ghost" size="sm" className={ROW_BTN} onClick={() => onNotify(who)}>Notify member</Btn> : null },
+            { raw: who ? <Btn variant="ghost" size="sm" className={btn.notify} onClick={() => onNotify(who)}>Notify member</Btn> : null },
           ],
         }
       })}

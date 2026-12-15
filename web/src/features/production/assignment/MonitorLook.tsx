@@ -44,6 +44,13 @@ const TILE: Record<Tone, string> = {
   bad: 'bg-(--wm-bad) text-(--wm-bad-ink)',
 }
 
+const CARD: Record<Tone, string> = {
+  blue: 'bg-(--wm-tile)',
+  good: 'bg-(--wm-good)',
+  warn: 'bg-(--wm-warn)',
+  bad: 'bg-(--wm-bad)',
+}
+
 const FILL: Record<Tone, string> = {
   blue: 'bg-(--wm-done)',
   good: 'bg-(--wm-later)',
@@ -92,8 +99,8 @@ export const Icon = ({ name, size = 18 }: { name: IconName; size?: number }) => 
   </svg>
 )
 
-export const Tile = ({ tone, name, small }: { tone: Tone; name: IconName; small?: boolean }) => (
-  <span className={cn('grid shrink-0 place-items-center rounded-ctl', small ? 'h-7 w-7' : 'h-9 w-9', TILE[tone])}>
+export const Tile = ({ tone, name, small, card }: { tone: Tone; name: IconName; small?: boolean; card?: boolean }) => (
+  <span className={cn('grid shrink-0 place-items-center rounded-ctl', small ? 'h-7 w-7' : 'h-9 w-9', TILE[tone], card && 'bg-card')}>
     <Icon name={name} size={small ? 16 : 19} />
   </span>
 )
@@ -158,16 +165,16 @@ export function Metric({ title, value, sub, pct, tone, icon, onClick, pressed }:
     <>
       <span className="flex items-center justify-between gap-2">
         <span className="text-13 font-semibold text-ink2">{title}</span>
-        <Tile tone={tone} name={icon} />
+        <Tile tone={tone} name={icon} card />
       </span>
       <strong className="font-mono text-title leading-none font-semibold tabular-nums">{value}</strong>
       <span className="text-xs text-ink2">{sub}</span>
       <Track pct={pct} tone={tone} />
     </>
   )
-  const box = 'flex min-h-32 min-w-0 flex-col justify-between gap-1.5 rounded-card border border-border bg-card p-4 text-left'
+  const box = cn('flex min-h-32 min-w-0 flex-col justify-between gap-1.5 rounded-card border border-border p-4 text-left', CARD[tone])
   return onClick ? (
-    <Press label={`${title}: ${String(value)}. ${sub}`} aria-pressed={!!pressed} className={cn(box, 'hover:bg-(--wm-soft)', pressed && 'border-primary ring-1 ring-primary')} onClick={onClick}>
+    <Press label={`${title}: ${String(value)}. ${sub}`} aria-pressed={!!pressed} className={cn(box, 'hover:brightness-95', pressed && 'border-primary ring-1 ring-primary')} onClick={onClick}>
       {body}
     </Press>
   ) : (
