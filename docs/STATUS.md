@@ -37,7 +37,7 @@ is live.
 
 ## Recent work (local commits, not pushed)
 
-- 15 Dec: People › Performance (`/performance`, for `people` or `assign`), rebuilt on seed deliveries and QC ratings after the owner's Complete Insights reference: Employee performance (period results, best badge, metric cards, next step, trends, annual review with a hike draft kept in this browser, improvement plan, profile with reports to mark read) and Team performance (rankings, coaching priority, company awards, full results, how scoring works). Search errors are QC defects on Search ratings; Search QC, Typing QC and RTS are scored on time only. Initial JS is 36 B over its 260 KB budget with the page's route and menu item: the owner decides whether to lift it.
+- 15 Dec: People › Performance (`/performance`, for `people` or `assign`), rebuilt on seed deliveries and QC ratings after the owner's Complete Insights reference: Employee performance (period results, best badge, metric cards, next step, trends, annual review with a hike draft kept in this browser, improvement plan, profile with reports to mark read) and Team performance (rankings, coaching priority, company awards, full results, how scoring works). Search errors are QC defects on Search ratings; Search QC, Typing QC and RTS are scored on time only. The owner lifted the initial-JS budget to 261 KB for the page's route and menu item (260.1 KB).
 - 11 Dec: Team › Work monitor rebuilt on the owner's Complete Insights reference (workload by department,
   delivery health, why stages are late, insight cards, deadline pressure and capacity added). First built on the
   earlier Work Monitor reference: figures for assigned, completion,
