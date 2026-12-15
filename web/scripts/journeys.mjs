@@ -777,8 +777,8 @@ const PERSONAL = ['My work', 'Orders', 'Counties', 'My time', 'My pay']
 const MENUS = [
   ['staff', STAFF, PERSONAL],
   ['QC', QC, PERSONAL.toSpliced(2, 0, 'Team')],
-  ['lead', LEAD, ['Overview', 'My work', 'Orders', 'Team', 'Approvals', 'Counties', 'Team time', 'Reports', 'My time', 'My pay']],
-  ['admin', ADMIN, ['Overview', 'Orders', 'Team', 'Approvals', 'Clients', 'Billing', 'People', 'Team time', 'Payroll', 'Hiring', 'Petty cash', 'Reports', 'Settings', 'My time', 'My pay']],
+  ['lead', LEAD, ['Overview', 'My work', 'Orders', 'Team', 'Approvals', 'Counties', 'Reports', 'Performance', 'Team time', 'My time', 'My pay']],
+  ['admin', ADMIN, ['Overview', 'Orders', 'Team', 'Approvals', 'Clients', 'Billing', 'People', 'Performance', 'Team time', 'Payroll', 'Hiring', 'Petty cash', 'Reports', 'Settings', 'My time', 'My pay']],
 ]
 
 const menu = async () => {

@@ -25,7 +25,7 @@ export const MENU: readonly NavGroup[] = [
   { l: 'Business', t: [item('Clients', '/clients'), item('Billing', '/billing')] },
   {
     l: 'People',
-    t: [item('People', '/people'), item('Team time', '/time'), item('Payroll', '/payroll'), item('Hiring', '/hiring')],
+    t: [item('People', '/people'), item('Performance', '/performance'), item('Team time', '/time'), item('Payroll', '/payroll'), item('Hiring', '/hiring')],
   },
   { l: 'Office', t: [item('Petty cash', '/petty'), item('Reports', '/reports')] },
   { l: '', t: [item('Settings', '/settings')] },
@@ -45,6 +45,7 @@ const SHAPE: Record<string, PageShape> = {
   mywork: 'dashboard',
   myperf: 'dashboard',
   team: 'dashboard',
+  performance: 'dashboard',
   time: 'dashboard',
   settings: 'settings',
 }

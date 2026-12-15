@@ -52,6 +52,7 @@ const OF_ROUTE: Record<string, IconName> = {
   '/clients': 'target',
   '/billing': 'dollar',
   '/people': 'users',
+  '/performance': 'chart',
   '/time': 'clock',
   '/payroll': 'rupee',
   '/hiring': 'userplus',

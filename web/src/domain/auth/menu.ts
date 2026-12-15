@@ -31,6 +31,7 @@ const SHOW: Record<string, (w: MenuWho) => boolean> = {
   '/clients': (w) => w.has('pricing') && w.has('clients.view'),
   '/billing': (w) => w.has('pricing') && w.has('invoices.view'),
   '/people': (w) => w.has('people'),
+  '/performance': (w) => w.has('people') || w.has('assign'),
   '/time': (w) => w.has('all') && (w.has('people') || w.has('assign')),
   '/payroll': (w) => w.has('pricing') && any(w, 'pay.view', 'payroll.view'),
   '/hiring': (w) => w.has('people') && any(w, 'hiring.view', 'recruitment.view'),
