@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { DataTable } from '@/shared/ui/DataTable'
 import type { Award, Best, Step } from './perfCoach'
-import { periodText, RULES, WEIGHTS, WORKFLOW, labelOf, type Measure, type Mode, type Namer, type PillTone } from './perfModel'
+import { periodText, RULES, WEIGHTS, WORKFLOW, labelOf, type Measure, type Mode, type Namer, type PillTone } from '@/domain/performance/perfModel'
 
 export function Fold({ title, children, open }: { title: string; children: ReactNode; open?: boolean }) {
   return (

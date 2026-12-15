@@ -6,7 +6,7 @@ import { DataTable } from '@/shared/ui/DataTable'
 import { Seg } from '@/shared/ui/Seg'
 import { useUi } from '@/shared/ui/UiProvider'
 import { awardsOf, bestOf, bestPeriodOf, missingOf, stepsOf } from './perfCoach'
-import { isClosed, keysOf, measuresOf, measureText, periodText, rankRows, RULES, scoreOf, snapshotOf, type PerfRecord } from './perfModel'
+import { isClosed, keysOf, measuresOf, measureText, periodText, rankRows, RULES, scoreOf, snapshotOf, type PerfRecord } from '@/domain/performance/perfModel'
 import { AwardTag, Bar, BestTag, Box, Fold, Plan, Scoring, SnapPill, followOf } from './PerfParts'
 import { periodOf, PerfControls, type View } from './PerfControls'
 import type { Member, Perf } from './usePerf'
@@ -16,13 +16,14 @@ export interface Row {
   m: Member
   r: PerfRecord
   score: number | null
+  tie: number
 }
 
 export const rowsOf = (perf: Perf, view: View, members: readonly Member[]): Row[] =>
   members.map((m) => {
     const r = perf.record(m, view.mode, periodOf(view))
     const timing = measuresOf(r).time
-    return { id: m.id, m, r, score: view.mode === 'daily' ? (timing === null ? null : Math.round(timing * 10) / 10) : scoreOf(r, view.mode) }
+    return { id: m.id, m, r, tie: r.completed, score: view.mode === 'daily' ? (timing === null ? null : Math.round(timing * 10) / 10) : scoreOf(r, view.mode) }
   })
 
 export const inScope = (perf: Perf, view: View): Member[] => perf.members.filter((m) => !view.dept || m.stage === view.dept)

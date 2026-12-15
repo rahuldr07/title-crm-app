@@ -1,4 +1,5 @@
 import { useSearch } from '@tanstack/react-router'
+import { BestPerformer } from '@/shared/ui/BestPerformer'
 import type { Leave } from '@/data/types'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { useTimeclock } from '@/domain/attendance/TimeclockProvider'
@@ -89,6 +90,7 @@ function SeedMyTime() {
           <SeedMonthLine me={me} />
         </div>
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--stack)">
+          <BestPerformer />
           <TimeSide me={me} />
         </div>
       </div>

@@ -1,4 +1,5 @@
 import { lazy, Suspense, useMemo, type ReactNode } from 'react'
+import { BestPerformer } from '@/shared/ui/BestPerformer'
 import { useSearch } from '@tanstack/react-router'
 import { whoOf } from '@/domain/auth/menu'
 import { useGo } from '@/shared/hooks/useGo'
@@ -157,6 +158,7 @@ function MyWork({ tabs }: { tabs: ReactNode }) {
             <MyWaiting />
           </div>
           <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--stack) max-[1079px]:contents">
+            <BestPerformer />
             <ForYou rows={forYou} onPost={addUpdate} />
           </div>
         </div>

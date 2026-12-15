@@ -13,7 +13,7 @@ import {
   type Mode,
   type Namer,
   type PerfRecord,
-} from './perfModel'
+} from '@/domain/performance/perfModel'
 
 const ACTIONS: Record<Measure, string> = {
   qc: 'Review the QC comments and add the recurring checks to your pre-submission checklist.',
@@ -130,8 +130,8 @@ export interface Award {
 export function awardsOf(ranks: readonly { id: string; rank: number; score: number }[], period: string, mode: Mode, today: string): Map<string, Award> {
   const out = new Map<string, Award>()
   if (mode === 'daily' || !isClosed(period, today)) return out
-  for (const r of ranks) {
-    if (r.rank === 1) out.set(r.id, { label: mode === 'monthly' ? 'Employee of the Month' : 'Employee of the Year', gold: true, period, score: r.score })
+  for (const [i, r] of ranks.entries()) {
+    if (i === 0) out.set(r.id, { label: mode === 'monthly' ? 'Employee of the Month' : 'Employee of the Year', gold: true, period, score: r.score })
     else if (mode === 'monthly' && r.rank <= 3) out.set(r.id, { label: 'Monthly Top 3', gold: false, period, score: r.score })
   }
   return out
