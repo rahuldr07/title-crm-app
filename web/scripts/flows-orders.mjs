@@ -202,6 +202,7 @@ const deliveredOf = async () => {
 }
 const turnaround = await deliveredOf()
 await go(desk, '/orders/inbox')
+await main(desk).getByRole('navigation', { name: 'Emails' }).getByRole('button').first().click()
 await main(desk).getByRole('button', { name: 'Create order', exact: true }).waitFor()
 await sleep(400)
 await desk.mouse.move(0, 0)
