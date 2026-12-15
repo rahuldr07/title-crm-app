@@ -18,6 +18,7 @@ function Body({ perf }: { perf: Perf }) {
   const { tab, p } = useSearch({ from: '/performance' })
   const navigate = useGo()
   const [view, setView] = useState<View>(() => firstView(perf))
+  const [opened, setOpened] = useState<string>()
   const at = tab === 'team' ? 1 : 0
   const go = (next: 'employee' | 'team', id?: string) =>
     navigate({ to: '/performance', search: { ...(next === 'team' ? { tab: 'team' } : {}), ...(id ? { p: id } : {}) }, replace: true })
@@ -31,9 +32,12 @@ function Body({ perf }: { perf: Perf }) {
       <TabPanel id="performance" index={at}>
         <div className="@container">
           {at === 1 ? (
-            <TeamPerformance perf={perf} view={view} set={setView} admin={can('people')} onOpen={(id) => go('employee', id)} />
+            <TeamPerformance perf={perf} view={view} set={setView} admin={can('people')} onOpen={(id) => {
+                setOpened(id)
+                go('employee', id)
+              }} />
           ) : (
-            <EmployeePerformance perf={perf} view={view} set={setView} picked={p} pick={(id) => go('employee', id)} hikes={can('people')} />
+            <EmployeePerformance perf={perf} view={view} set={setView} picked={p} pick={(id) => go('employee', id)} hikes={can('people')} opened={!!p && p === opened} />
           )}
         </div>
       </TabPanel>

@@ -3,13 +3,14 @@ import { fmtDate, parseIso } from '@/shared/lib/format'
 import { cn } from '@/shared/lib/cn'
 import { Btn, Press } from '@/shared/ui/Button'
 import { DataTable } from '@/shared/ui/DataTable'
-import { Seg } from '@/shared/ui/Seg'
 import { useUi } from '@/shared/ui/UiProvider'
 import { awardsOf, bestOf, bestPeriodOf, missingOf, stepsOf } from './perfCoach'
 import { isClosed, keysOf, measuresOf, measureText, periodText, rankRows, RULES, scoreOf, snapshotOf, type PerfRecord } from '@/domain/performance/perfModel'
 import { AwardTag, Bar, BestTag, Box, Fold, Plan, Scoring, SnapPill, followOf } from './PerfParts'
 import { periodOf, PerfControls, type View } from './PerfControls'
 import type { Member, Perf } from './usePerf'
+
+const FIRST = 5
 
 export interface Row {
   id: string
@@ -30,12 +31,13 @@ export const inScope = (perf: Perf, view: View): Member[] => perf.members.filter
 
 export function TeamPerformance({ perf, view, set, onOpen, admin }: { perf: Perf; view: View; set: (v: View) => void; onOpen: (id: string) => void; admin: boolean }) {
   const { openModal } = useUi()
-  const [top, setTop] = useState<'all' | 'top'>('all')
+  const [all, setAll] = useState(false)
   const period = periodOf(view)
   const byTiming = view.mode === 'daily'
   const rows = rowsOf(perf, view, inScope(perf, view))
   const ranked = rankRows(rows)
-  const shown = top === 'top' ? ranked.slice(0, 10) : [...ranked, ...rows.filter((x) => x.score === null).map((row) => ({ row, score: null, rank: null }))]
+  const listed = [...ranked, ...rows.filter((x) => x.score === null).map((row) => ({ row, score: null, rank: null }))]
+  const shown = all ? listed : listed.slice(0, FIRST)
   const company = view.mode === 'daily' ? [] : rankRows(rowsOf(perf, { ...view, dept: '' }, perf.members)).map((x) => ({ id: x.row.id, rank: x.rank, score: x.score, m: x.row.m }))
   const awards = awardsOf(company, period, view.mode, perf.today)
   const badgeAt = bestPeriodOf(view.mode, period, perf.months, perf.years, perf.today)
@@ -59,13 +61,10 @@ export function TeamPerformance({ perf, view, set, onOpen, admin }: { perf: Perf
         <Box className="overflow-hidden">
           <div className="flex flex-wrap items-start justify-between gap-2 border-b border-(--wm-line2) px-3.5 py-3">
             <div>
-              <h2 className="text-sm font-semibold">{top === 'top' ? 'Top 10 employees' : 'Employee rankings'}</h2>
+              <h2 className="text-sm font-semibold">{all || listed.length <= FIRST ? 'Employee rankings' : `Top ${FIRST} employees`}</h2>
               <p className="text-xs text-ink2">{`${scope} · ${when} · ${byTiming ? 'On-time rate' : 'Overall score'}`}</p>
             </div>
-            <span className="rounded-xs bg-(--wm-tile) px-2 py-1 text-xs text-(--wm-tile-ink)">{top === 'top' ? `${shown.length} of ${ranked.length} ranked` : `${shown.length} ${shown.length === 1 ? 'employee' : 'employees'}`}</span>
-          </div>
-          <div className="mx-3 my-2">
-            <Seg label="Employees shown" options={[['all', 'All employees'], ['top', 'Top 10']]} value={top} onChange={setTop} />
+            <span className="rounded-xs bg-(--wm-tile) px-2 py-1 text-xs text-(--wm-tile-ink)">{shown.length < listed.length ? `${shown.length} of ${listed.length} employees` : `${listed.length} ${listed.length === 1 ? 'employee' : 'employees'}`}</span>
           </div>
           {shown.length ? (
             <ol>
@@ -105,7 +104,16 @@ export function TeamPerformance({ perf, view, set, onOpen, admin }: { perf: Perf
           ) : (
             <p className="px-3 py-2 text-xs text-ink2">No ranked employees for this period.</p>
           )}
-          {shown.length ? <p className="px-3 py-2 text-xs text-ink2">Equal scores share a rank.</p> : null}
+          {shown.length ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+              <p className="text-xs text-ink2">Equal scores share a rank.</p>
+              {listed.length > FIRST ? (
+                <Btn variant="outline" size="sm" onClick={() => setAll(!all)}>
+                  {all ? `Show top ${FIRST}` : `View all ${listed.length} employees`}
+                </Btn>
+              ) : null}
+            </div>
+          ) : null}
         </Box>
         {view.mode === 'monthly' ? (
           <Box>
