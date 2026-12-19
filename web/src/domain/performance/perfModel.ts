@@ -184,11 +184,14 @@ export interface Ranked<T> {
   rank: number
 }
 
-export function rankRows<T extends { id: string; score: number | null }>(rows: readonly T[]): Ranked<T>[] {
-  const scored = rows.flatMap((row) => (row.score === null ? [] : [{ row, score: row.score }])).sort((a, b) => b.score - a.score || a.row.id.localeCompare(b.row.id))
+export function rankRows<T extends { id: string; score: number | null; tie?: number }>(rows: readonly T[]): Ranked<T>[] {
+  const scored = rows
+    .flatMap((row) => (row.score === null ? [] : [{ row, score: row.score }]))
+    .sort((a, b) => b.score - a.score || (b.row.tie ?? 0) - (a.row.tie ?? 0) || a.row.id.localeCompare(b.row.id))
   let rank = 0
   return scored.map((x, i) => {
-    if (i === 0 || x.score !== scored[i - 1]?.score) rank = i + 1
+    const prev = scored[i - 1]
+    if (!prev || x.score !== prev.score || (x.row.tie ?? 0) !== (prev.row.tie ?? 0)) rank = i + 1
     return { ...x, rank }
   })
 }

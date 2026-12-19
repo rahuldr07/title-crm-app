@@ -8,28 +8,32 @@ import { useUi } from '@/shared/ui/UiProvider'
 import { AnnualReview } from './AnnualReview'
 import { Profile, Trend } from './EmployeeParts'
 import { bestOf, bestPeriodOf, feedbackOf, missingOf, nextStepOf, stepsOf } from './perfCoach'
-import { evidenceOf, goalText, keysOf, labelOf, measuresOf, measureText, periodText, scoreOf, snapshotOf, WORKFLOW, type Measure } from './perfModel'
-import { BestCard, Facts, Fold, Plan, Scoring, SnapPill, followOf } from './PerfParts'
+import { evidenceOf, goalText, keysOf, labelOf, measuresOf, measureText, periodText, scoreOf, snapshotOf, standingOf, WORKFLOW, type Measure } from '@/domain/performance/perfModel'
+import { BestCard, Facts, Fold, Plan, Scoring, SnapPill, TINT, followOf } from './PerfParts'
+import { cn } from '@/shared/lib/cn'
+
+const STAND = { good: 'good', focus: 'review', unavailable: 'pending' } as const
 import { periodOf, PerfControls, type View } from './PerfControls'
 import { inScope, rowsOf } from './TeamPerformance'
 import type { Perf } from './usePerf'
 
-export function EmployeePerformance({ perf, view, set, picked, pick, hikes }: { perf: Perf; view: View; set: (v: View) => void; picked: string | undefined; pick: (id: string) => void; hikes: boolean }) {
+export function EmployeePerformance({ perf, view, set, picked, pick, hikes, opened }: { perf: Perf; view: View; set: (v: View) => void; picked: string | undefined; pick: (id: string) => void; hikes: boolean; opened: boolean }) {
   const { openModal } = useUi()
   const [metric, setMetric] = useState<Measure>('qc')
   const [year, setYear] = useState(view.year)
   const period = periodOf(view)
   const members = inScope(perf, view)
   const rows = rowsOf(perf, view, members).sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || a.id.localeCompare(b.id))
-  const row = rows.find((x) => x.id === picked) ?? rows[0]
-  const picker = row ? (
-    <Select label="Employee" className={inBar} options={rows.map((x) => [x.id, x.m.n] as const)} value={row.id} onChange={pick} />
+  const row = rows.find((x) => x.id === picked)
+  const picker = rows.length ? (
+    <Select label="Employee" className={inBar} options={[['', 'Select an employee'] as const, ...rows.map((x) => [x.id, x.m.n] as const)]} value={row?.id ?? ''} onChange={(id) => id && pick(id)} />
   ) : null
   if (!row) {
     return (
       <section aria-label="Employee performance">
-        <PerfControls view={view} set={set} perf={perf} />
-        <p className="text-13">No employees in this view.</p>
+        <PerfControls view={view} set={set} perf={perf} extra={picker} />
+        <p className="my-3 rounded-card border border-(--wm-line2) bg-card px-3.5 py-3 text-13">{rows.length ? 'Choose an employee in the Employee filter to see their performance.' : 'No employees in this view.'}</p>
+        <Scoring mode={view.mode} nm={perf.nm} />
       </section>
     )
   }
@@ -53,7 +57,8 @@ export function EmployeePerformance({ perf, view, set, picked, pick, hikes }: { 
   return (
     <section aria-label="Employee performance">
       <PerfControls view={view} set={set} perf={perf} extra={picker} />
-      <section className="my-3 grid min-w-0 gap-2.5" aria-label={`${m.n} performance analysis`}>
+      <Fold key={m.id} title={`Individual employee performance · ${m.n}`} open={opened}>
+      <section className="my-1 grid min-w-0 gap-2.5" aria-label={`${m.n} performance analysis`}>
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <h2 className="text-base font-semibold">{m.n}</h2>
@@ -68,23 +73,25 @@ export function EmployeePerformance({ perf, view, set, picked, pick, hikes }: { 
           </div>
           <Facts
             items={[
-              ...(view.mode === 'daily' ? [] : [['Overall score', score === null ? 'Pending' : `${score.toFixed(1)} / 100`] as [string, string]]),
+              ...(view.mode === 'daily' ? [] : [['Overall score', score === null ? 'Pending' : `${score.toFixed(1)} / 100`, undefined, state.tone] as const]),
               ['Assigned', r.assigned],
               ['Completed', r.completed],
-              ['On time', values.time === null ? 'No data' : measureText('time', values.time), `${r.onTime} of ${r.timeEligible} measured`],
+              ['On time', values.time === null ? 'No data' : measureText('time', values.time), `${r.onTime} of ${r.timeEligible} measured`, standingOf('time', values.time) === 'good' ? 'good' : values.time === null ? 'pending' : 'review'],
             ]}
           />
         </section>
-        <BestCard best={best} />
         <p className="text-xs text-ink2">{WORKFLOW[m.stage]?.(perf.nm)}</p>
-        <div className="grid grid-cols-2 gap-2 @min-[34rem]:grid-cols-3">
+        <div className="grid min-w-0 gap-2.5 @min-[40rem]:grid-cols-2">
+        <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-2">
           {keys.map((key) => (
-            <div key={key} className="min-w-0 rounded-ctl border border-(--wm-line2) bg-card px-3 py-2.5">
+            <div key={key} className={cn('min-w-0 rounded-ctl border border-(--wm-line2) px-3 py-2.5', TINT[STAND[standingOf(key, values[key])]])}>
               <span className="block text-xs text-ink2">{labelOf(m.stage, key, perf.nm)}</span>
               <strong className="my-0.5 block text-xl">{measureText(key, values[key])}</strong>
               <span className="block text-xs text-ink2">{values[key] === null ? evidenceOf(key, r) : goalText(key)}</span>
             </div>
           ))}
+        </div>
+        <BestCard best={best} />
         </div>
         <div className="rounded-ctl bg-(--wm-tile) px-3 py-2.5 text-xs">
           <strong>{next.title}</strong>
@@ -120,6 +127,7 @@ export function EmployeePerformance({ perf, view, set, picked, pick, hikes }: { 
           <Plan who={`${m.n} · ${perf.nm(m.stage)}`} month={period} steps={stepsOf(r, perf.nm)} missing={missingOf(r, perf.nm)} follow={followOf(missingOf(r, perf.nm))} />
         </Fold>
       ) : null}
+      </Fold>
       <Scoring mode={view.mode} nm={perf.nm} />
       <p className="bg-(--wm-soft) px-3.5 py-2.5 text-xs text-ink2">Performance from delivered orders and QC ratings · IST</p>
     </section>

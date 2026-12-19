@@ -1,5 +1,6 @@
 import { PAYMONTHS } from '@/data/hrms'
 import { useVariant } from '@/shared/lib/appearance'
+import { BestPerformer } from '@/shared/ui/BestPerformer'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { OWNER_ROLE } from '@/domain/auth/permissions'
 import { useStaff } from '@/domain/people/roster'
@@ -131,6 +132,7 @@ function SeedMyPay() {
           {latest && newest ? (
             <LatestPay month={newest} {...shownPay(payFigures({ gross: latest.gross, taken: latest.totalDed, claims: latest.claims, net: latest.net }), inr)} unpaidDays={latest.a.lop} onOpen={() => openPayslip(newest)} />
           ) : null}
+          <BestPerformer />
           <ComingNext month={month} rows={coming} show={inr} before={pending.filter((m) => m !== month).map((m) => `${m} is still with payroll`).join(' · ') || undefined} />
           <section aria-labelledby="my-payslips">
             <SectionHead id="my-payslips">{reference ? 'Payslip history' : 'Payslips'}</SectionHead>

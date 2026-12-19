@@ -1,5 +1,6 @@
 import { useAttendanceBook } from '@/domain/attendance/attendanceBook'
 import { useVariant } from '@/shared/lib/appearance'
+import { BestPerformer } from '@/shared/ui/BestPerformer'
 import { useSession } from '@/domain/auth/SessionProvider'
 import { inr2 } from '@/domain/company/money'
 import { useLeaveBook } from '@/domain/leave/leaveBook'
@@ -97,6 +98,7 @@ export function ServerMyPay() {
           ) : (
             <LatestPay month={monthName(newest.month)} {...shownPay(payFigures({ gross: num(newest.gross), taken: num(newest.deductions), claims: latest.data?.payslip_id === newest.payslip_id ? num(latest.data.reimbursed) : 0, net: num(newest.net) }), inr2)} onOpen={() => openPayslip(newest.month)} />
           )}
+          <BestPerformer />
           <ComingNext month={monthName(month)} rows={coming} show={inr2} />
           {newest && !unread ? (
             <section aria-labelledby="my-payslips">

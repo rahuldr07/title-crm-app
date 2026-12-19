@@ -1,4 +1,5 @@
 import { useSearch } from '@tanstack/react-router'
+import { BestPerformer } from '@/shared/ui/BestPerformer'
 import { useAttendanceBook } from '@/domain/attendance/attendanceBook'
 import { swapsToAnswer, unreadNames as attendanceUnread } from '@/domain/attendance/attendance.map'
 import { useAttendanceWrites, useAttendanceWritesPending } from '@/domain/attendance/useAttendanceServer'
@@ -124,6 +125,7 @@ export function ServerMyTime() {
           <ServerMonthLine />
         </div>
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--stack)">
+          <BestPerformer />
           <ServerLeaveLeft />
         </div>
       </div>

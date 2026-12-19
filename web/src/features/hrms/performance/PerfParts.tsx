@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
 import { DataTable } from '@/shared/ui/DataTable'
 import type { Award, Best, Step } from './perfCoach'
-import { periodText, RULES, WEIGHTS, WORKFLOW, labelOf, type Measure, type Mode, type Namer, type PillTone } from './perfModel'
+import { periodText, RULES, WEIGHTS, WORKFLOW, labelOf, type Measure, type Mode, type Namer, type PillTone } from '@/domain/performance/perfModel'
 
 export function Fold({ title, children, open }: { title: string; children: ReactNode; open?: boolean }) {
   return (
@@ -66,11 +66,13 @@ export const Bar = ({ pct, strong }: { pct: number; strong?: boolean }) => (
   </span>
 )
 
-export function Facts({ items }: { items: readonly [string, ReactNode, ReactNode?][] }) {
+export const TINT: Record<PillTone, string> = { good: 'bg-(--wm-good)', review: 'bg-(--wm-warn)', pending: 'bg-(--wm-tile)' }
+
+export function Facts({ items }: { items: readonly (readonly [string, ReactNode, (ReactNode | undefined)?, (PillTone | undefined)?])[] }) {
   return (
     <dl className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] gap-2">
-      {items.map(([t, v, s]) => (
-        <div key={t} className="min-w-0 rounded-ctl border border-(--wm-line2) bg-(--wm-soft) p-2">
+      {items.map(([t, v, s, tone]) => (
+        <div key={t} className={cn('min-w-0 rounded-ctl border border-(--wm-line2) p-2', TINT[tone ?? 'pending'])}>
           <dt className="text-xs text-ink2">{t}</dt>
           <dd className="my-0.5 text-base font-semibold">{v}</dd>
           {s ? <dd className="text-xs text-ink2">{s}</dd> : null}
@@ -133,7 +135,7 @@ export function Scoring({ mode, nm }: { mode: Mode; nm: Namer }) {
         cols={[{ l: 'Stage', w: 120, f: 0 }, { l: 'Measures', w: 260, f: 0 }, { l: 'How it works' }]}
         rows={Object.entries(WEIGHTS).map(([st, w]) => ({
           id: st,
-          c: [{ v: nm(st) }, { v: Object.entries(w).map(([k, n]) => `${labelOf(st, k as Measure, nm)} ${n}%`).join(' · ') }, { v: WORKFLOW[st]?.(nm) ?? '' }],
+          c: [{ raw: <b className="text-15 font-semibold text-accent-text">{nm(st)}</b>, sort: nm(st) }, { v: Object.entries(w).map(([k, n]) => `${labelOf(st, k as Measure, nm)} ${n}%`).join(' · ') }, { v: WORKFLOW[st]?.(nm) ?? '' }],
         }))}
       />
       <p className="mt-2 text-13">{nm('Search')} errors are the ratings where {nm('Search QC')} marked a defect, counted for the person who did the search.</p>

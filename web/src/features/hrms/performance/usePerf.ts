@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { ASSIGN_STAGES } from '@/data/org'
+import { membersOf, type Member } from '@/domain/performance/best'
 import { refusal, type Actor } from '@/domain/auth/permissions'
 import { useStageName } from '@/domain/company/naming'
 import { useStaff } from '@/domain/people/roster'
@@ -9,13 +9,9 @@ import { persistedStore } from '@/shared/lib/persisted'
 import { useStore } from '@/shared/lib/store'
 import { useDeliveries } from '@/shared/hooks/useDeliveries'
 import { useQcLog } from '@/shared/hooks/useQcLog'
-import { bookOf, recordOf, type Book, type Mode, type Namer, type PerfRecord } from './perfModel'
+import { bookOf, recordOf, type Book, type Mode, type Namer, type PerfRecord } from '@/domain/performance/perfModel'
 
-export interface Member {
-  id: string
-  n: string
-  stage: string
-}
+export type { Member }
 
 export interface Perf {
   loading: boolean
@@ -35,14 +31,7 @@ export function usePerf(): Perf {
   const staff = useStaff()
   const nm = useStageName()
   const today = iso(now())
-  const members = useMemo(
-    () =>
-      staff.flatMap((p) => {
-        const stage = p.active === false ? undefined : ASSIGN_STAGES.find((s) => p.dep.includes(s))
-        return stage ? [{ id: p.id, n: p.n, stage }] : []
-      }),
-    [staff],
-  )
+  const members = useMemo(() => membersOf(staff), [staff])
   const book = useMemo(
     () => bookOf(dels.data ?? [], qc.data ?? [], new Map(members.map((m) => [m.id, m.stage]))),
     [dels.data, qc.data, members],

@@ -1,4 +1,5 @@
 import { useMemo, type ReactNode } from 'react'
+import { BestPerformer } from '@/shared/ui/BestPerformer'
 import { Banner, Empty } from '@/shared/ui/Banner'
 import { Card } from '@/shared/ui/Card'
 import { Fault } from '@/shared/ui/Fault'
@@ -80,6 +81,7 @@ export function ServerMyWork({ tabs }: { tabs: ReactNode }) {
           </div>
           <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--stack) max-[1079px]:contents">
             {reference ? null : target}
+            <BestPerformer />
             {soon.length ? <ForYou rows={soon} /> : null}
           </div>
         </div>

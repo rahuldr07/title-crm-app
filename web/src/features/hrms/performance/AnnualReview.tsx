@@ -10,7 +10,7 @@ import { DataTable } from '@/shared/ui/DataTable'
 import { Field } from '@/shared/ui/Form'
 import { Input } from '@/shared/ui/Input'
 import { useUi } from '@/shared/ui/UiProvider'
-import { evidenceOf, isClosed, monthText, keysOf, labelOf, measuresOf, noData, scoreOf } from './perfModel'
+import { evidenceOf, isClosed, monthText, keysOf, labelOf, measuresOf, noData, scoreOf } from '@/domain/performance/perfModel'
 import { Facts, Fold } from './PerfParts'
 import { saveHike, useHikes, type Hike, type Member, type Perf } from './usePerf'
 

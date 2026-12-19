@@ -4,7 +4,7 @@ import { inBar } from '@/shared/ui/style'
 import { Select } from '@/shared/ui/Controls'
 import { DatePicker } from '@/shared/ui/DatePicker'
 import { Seg } from '@/shared/ui/Seg'
-import { isClosed, periodText, RULES, type Mode } from './perfModel'
+import { isClosed, periodText, RULES, type Mode } from '@/domain/performance/perfModel'
 import type { Perf } from './usePerf'
 
 export interface View {

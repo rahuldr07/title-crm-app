@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { AssignTree, type TreePerson, type TreeStage } from '@/shared/ui/AssignTree'
 import { BarGrid, BarRow, Meter, Split } from '@/shared/ui/Bar'
 import { BarList, ColumnChart, Legend, StackBar } from '@/shared/ui/BarCharts'
+import { BestPerformer } from '@/shared/ui/BestPerformer'
 import { LineChart } from '@/shared/ui/Chart'
 import { DeliveryColumns } from '@/shared/ui/DeliveryColumns'
 import { Col, Narrow, Section } from './Frame'
@@ -103,6 +104,11 @@ export function Charts() {
         <StackBar label="Average order" parts={STACK} />
       </Col>
       <DeliveryColumns title="Delivered by day" days={DAYS} />
+      <Col label="Best performer of the month, from the seed deliveries">
+        <Narrow>
+          <BestPerformer />
+        </Narrow>
+      </Col>
       <Col label="Assignment tree: department, person, orders">
         <TreeSample />
       </Col>

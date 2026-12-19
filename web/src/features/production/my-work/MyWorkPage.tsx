@@ -1,4 +1,5 @@
 import { lazy, Suspense, useMemo, type ReactNode } from 'react'
+import { BestPerformer } from '@/shared/ui/BestPerformer'
 import { useSearch } from '@tanstack/react-router'
 import { useStageName } from '@/domain/company/naming'
 import { whoOf } from '@/domain/auth/menu'
@@ -164,6 +165,7 @@ function MyWork({ tabs }: { tabs: ReactNode }) {
           </div>
           <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--stack) max-[1079px]:contents">
             {reference ? null : <TargetCard done={wk.done} target={me.cap} checking={checking} before={!mark} />}
+            <BestPerformer />
             <ForYou rows={forYou} onPost={addUpdate} {...(reference ? {} : { dept: stageName(me.dep[0] ?? '') || 'your team' })} />
           </div>
         </div>
