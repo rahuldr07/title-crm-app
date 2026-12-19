@@ -78,7 +78,7 @@ is live.
   choice is stored per person in the browser and on the server (`appearance` module, migration
   0095, `GET /api/appearance`, `POST /api/appearance/change`), so it follows a person to every
   device. Reference styling is `public/reference.css`, loaded only for that layout. The migration is
-  not applied anywhere yet. The CSS budget is now 50 KB (owner, 11 Dec). Open decision 115.
+  not applied anywhere yet. The CSS budget is now 51 KB (owner, 19 Dec; it was 50 KB from 11 Dec). Open decision 115.
 - 11 Dec: Team › Work monitor rebuilt on the owner's Complete Insights reference (workload by department,
   delivery health, why stages are late, insight cards, deadline pressure and capacity added). First built on the
   earlier Work Monitor reference: figures for assigned, completion,
